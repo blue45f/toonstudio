@@ -54,14 +54,39 @@ describe("storyboard media persistence and portable ZIP", () => {
     await h.repository.save(after);
     expect(await h.store.ownerRefs(owner)).toEqual([newAsset.hash]);
   });
-  it("rejects a valid-CRC archive when media content does not match its document hash", async () => {
+  it("rejects a valid-CRC archive when media content does not match its document hash without writing unowned CAS blobs", async () => {
     const h = harness(), workspace = await fixture(h);
     const bytes = await buildStudioPackageArchiveBytes([
       { path: "storyboard.json", data: new TextEncoder().encode(JSON.stringify(workspace)) },
       { path: `media/${workspace.artwork[0]!.asset.hash.slice(7)}.bin`, data: Uint8Array.of(4, 3, 2, 1) },
     ], { crc32ExecutionMode: "direct-headless" });
-    await expect(h.repository.importArchive(bytes, workspace.workScope)).rejects.toThrow("내용 해시");
-    expect(await h.repository.load(workspace.workScope)).toBeNull();
+    const target = harness();
+    await expect(target.repository.importArchive(bytes, workspace.workScope)).rejects.toThrow("내용 해시");
+    expect(await target.repository.load(workspace.workScope)).toBeNull();
+    expect(await target.store.list()).toEqual([]);
+  });
+  it("rolls back newly written blobs from earlier entries if a later archive entry fails verification", async () => {
+    const source = harness();
+    const existingTarget = harness();
+    const preserved = await existingTarget.repository.putAsset(Uint8Array.of(9, 9, 9), "image/png");
+    await existingTarget.store.setOwnerRefs("other-scope", [preserved.hash]);
+
+    const base = createStudioAnimaticWorkspace([{ id: "page-1", canvasH: 1280 }], "episode-1");
+    const validImg = await source.repository.putAsset(Uint8Array.of(1, 2, 3, 4), "image/png");
+    const validAudio = await source.repository.putAsset(Uint8Array.of(5, 6, 7, 8), "audio/wav");
+    const workspace: StudioAnimaticWorkspaceDocument = {
+      ...base,
+      artwork: [{ pageId: "page-1", asset: validImg, width: 720, height: 1280, documentWidth: 720, documentHeight: 1280 }],
+      audio: [{ id: "a1", name: "bgm", asset: validAudio, durationMs: 1000, startMs: 0, trimStartMs: 0, trimEndMs: 1000, volume: 1, muted: false, waveform: [0.5] }],
+    };
+    const bytes = await buildStudioPackageArchiveBytes([
+      { path: "storyboard.json", data: new TextEncoder().encode(JSON.stringify(workspace)) },
+      { path: `media/${validImg.hash.slice(7)}.bin`, data: Uint8Array.of(1, 2, 3, 4) },
+      { path: `media/${validAudio.hash.slice(7)}.bin`, data: Uint8Array.of(8, 7, 6, 5) },
+    ], { crc32ExecutionMode: "direct-headless" });
+
+    await expect(existingTarget.repository.importArchive(bytes, workspace.workScope)).rejects.toThrow("내용 해시");
+    expect((await existingTarget.store.list()).map((entry) => entry.hash)).toEqual([preserved.hash]);
   });
   it("rejects unreferenced files instead of silently importing a different archive", async () => {
     const h = harness();

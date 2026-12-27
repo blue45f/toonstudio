@@ -184,4 +184,34 @@ describe("CharacterShaperPaintHud", () => {
     expect((screen.getByRole("button", { name: "채우기" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("status", { name: "표면 드로잉 상태" }).textContent).toContain("상의 텍스처를 칠하는 중");
   });
+
+  it("enables ZIP export strictly according to hasExportablePaintSurface()", () => {
+    const baseRuntime = {
+      setChannel: vi.fn(() => ({ ok: true })),
+      setMaterialMode: vi.fn(),
+      setMaterialIntensity: vi.fn(),
+      hasExportablePaintSurface: vi.fn(() => false),
+    };
+    const { rerender } = render(
+      <CharacterShaperPaintHud
+        h={makeHost({
+          texturePaintSnapshot: { history: { undoCount: 0, redoCount: 0 }, targets: [{ id: "tops", label: "상의" }], activeTargetId: "tops" },
+          texturePaintRuntime: baseRuntime,
+        })}
+        onExit={vi.fn()}
+      />,
+    );
+    expect((screen.getByRole("button", { name: /ZIP/i }) as HTMLButtonElement).disabled).toBe(true);
+
+    rerender(
+      <CharacterShaperPaintHud
+        h={makeHost({
+          texturePaintSnapshot: { history: { undoCount: 1, redoCount: 0 }, targets: [], activeTargetId: null },
+          texturePaintRuntime: { ...baseRuntime, hasExportablePaintSurface: vi.fn(() => true) },
+        })}
+        onExit={vi.fn()}
+      />,
+    );
+    expect((screen.getByRole("button", { name: /ZIP/i }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });

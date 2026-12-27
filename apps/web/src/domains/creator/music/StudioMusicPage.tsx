@@ -97,6 +97,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
   const pending = useRef<AbortController | null>(null);
   const lyricsPending = useRef<AbortController | null>(null);
   const lyricsDraft = useRef("");
+  const briefEditSeqRef = useRef(0);
   const sheetTop = useRef<HTMLDivElement>(null);
   const [entry] = useState(() => musicEntryFromHash(window.location.hash));
   // 작품에서 들어왔거나 안내서가 자리를 짚어 주면 만들기 판을 바로 연다.
@@ -132,9 +133,11 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
     // A lyric draft belongs to the scene that requested it, so never carry a late response
     // into a different episode scope.
     lyricsPending.current?.abort();
-    setBrief((previous) => previous.workId === workId && previous.episodeId === episodeId
-      ? previous
-      : scopeMusicBrief(previous, workId, episodeId));
+    setBrief((previous) => {
+      if (previous.workId === workId && previous.episodeId === episodeId) return previous;
+      briefEditSeqRef.current += 1;
+      return scopeMusicBrief(previous, workId, episodeId);
+    });
     setOnlyWork(Boolean(workId));
     setOnlyEpisode(Boolean(episodeId));
     setBgmLinkedTrackId("");
@@ -166,16 +169,19 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
   const closeSheet = useCallback(() => setSheetOpen(false), []);
 
   const patch = (next: Partial<MusicBrief>) => {
+    briefEditSeqRef.current += 1;
     setBrief((previous) => ({ ...previous, ...next }));
   };
 
   const applyTheme = (themeId: string) => {
+    briefEditSeqRef.current += 1;
     setBrief((previous) => applyMusicThemePack(previous, themeId));
     setNotice(frozenStatus4Text("studio.frozenStatus4.music.themeApplied", "웹툰 테마의 분위기, 악기, 템포, 감정 곡선을 적용했어요. 장면에 맞게 세부 값을 조정하세요."));
     setError("");
   };
 
   const chooseCreationMode = (vocals: boolean) => {
+    briefEditSeqRef.current += 1;
     if (!vocals) lyricsDraft.current = brief.lyrics || lyricsDraft.current;
     setBrief((previous) => ({
       ...previous,
@@ -193,6 +199,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
   const applyAnimeOstStarter = (starterId: string) => {
     const starter = ANIME_OST_STARTERS.find((entry) => entry.id === starterId);
     if (!starter) return;
+    briefEditSeqRef.current += 1;
     setBrief((previous) => ({
       ...previous,
       ...starter.patch,
@@ -222,6 +229,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
     setError("");
     setNotice("");
     const controller = new AbortController();
+    const requestSeq = briefEditSeqRef.current;
     lyricsPending.current = controller;
     setLyricsBusy(true);
     try {
@@ -233,6 +241,13 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
       if (controller.signal.aborted) return;
       if (!result.ok) {
         setError(result.error);
+        return;
+      }
+      if (briefEditSeqRef.current !== requestSeq) {
+        setNotice(bt(
+          "가사 생성 중에 설정이나 가사가 바뀌어 기존 입력을 유지했어요. 새 초안이 필요하면 다시 생성해 주세요.",
+          "Settings or lyrics changed while generating, so your current input was kept. Generate again if you want a new draft.",
+        ));
         return;
       }
       const lyrics = normalizeGeneratedLyrics(result.data.content);
@@ -474,6 +489,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                 <MusicBriefStep
                   brief={brief}
                   busy={busy}
+                  lyricsBusy={lyricsBusy}
                   routeScope={routeScope}
                   patch={patch}
                   onChooseCreationMode={chooseCreationMode}
@@ -547,6 +563,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                 onSaveAgain={saveAgain}
                 onRemove={remove}
                 onReuseTrack={(track) => {
+                  briefEditSeqRef.current += 1;
                   lyricsDraft.current = track.metadata.brief.lyrics;
                   setBrief(scopeMusicBrief(track.metadata.brief, workId, episodeId));
                   setNotice(frozenStatus4Text("studio.frozenStatus4.music.previousSettingsLoaded", "이전 설정을 불러왔어요. 내용을 수정한 뒤 생성하면 새로운 유료 요청이 접수돼요."));

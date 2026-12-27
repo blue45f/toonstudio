@@ -13,10 +13,11 @@
  * PNG · PSD · 컷 갱신 · 썸네일처럼 카메라가 다른 렌더마다 맞는 자리에 그린다. 위치 계산은
  * `character-eye-highlight-placement.ts`, 눈 측정은 `character-eye-highlight-surfaces.ts` 에 있다.
  *
- * 그리기 순서: 오버레이는 투명 목록에서 모델의 다른 투명 그리기보다 먼저(홍채 → 흰자 순) 그린다. 앞에 있는 속눈썹 ·
- * 아이라인 같은 반투명 재질이 그 위에 섞이고, 홍채 오버레이가 깊이를 써서 뒤쪽 흰자 오버레이가 같은 픽셀에 두 번
- * 섞이지 않는다. 오버레이 재질은 모델 재질과 같이 톤 매핑을 받아(뷰포트 · 캡처가 같은 값을 낸다) 흰색 1.0 이 모델의
- * 가장 밝은 흰색과 같다.
+ * 그리기 순서: 불투명 · 알파 컷 눈 표면의 오버레이는 투명 목록에서 모델의 다른 투명 그리기보다 먼저(홍채 → 흰자 순)
+ * 그려 앞에 있는 속눈썹 · 아이라인 같은 반투명 재질이 그 위에 섞이도록 한다. BLEND 반투명 눈 표면의 오버레이는
+ * 원본 그리기와 같은 `renderOrder` 에 두고 깊이를 쓰지 않아(`depthWrite: false`), 원본 반투명 눈 표면이 깊이로
+ * 가려지지 않는다. 오버레이 재질은 모델 재질과 같이 톤 매핑을 받아(뷰포트 · 캡처가 같은 값을 낸다) 흰색 1.0 이
+ * 모델의 가장 밝은 흰색과 같다.
  */
 import * as THREE from "three";
 
@@ -160,7 +161,7 @@ function createOverlayMaterial(shared: SharedUniforms, draw: CharacterEyeSurface
     defines: alpha ? { USE_EYE_ALPHA_MAP: "" } : {},
     transparent: true,
     depthTest: true,
-    depthWrite: true,
+    depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -4,
@@ -202,6 +203,14 @@ function createOverlay(draw: CharacterEyeSurfaceDraw, material: THREE.ShaderMate
   overlay.raycast = () => undefined;
   source.add(overlay);
   return overlay;
+}
+
+function drawIsTransparent(draw: CharacterEyeSurfaceDraw): boolean {
+  const materials = Array.isArray(draw.mesh.material) ? draw.mesh.material : [draw.mesh.material];
+  if (draw.slots !== null) {
+    return draw.slots.some((slot) => Boolean(materials[slot]?.transparent));
+  }
+  return Boolean(materials[0]?.transparent);
 }
 
 function minimumRenderOrder(root: THREE.Object3D): number {
@@ -360,7 +369,10 @@ export class CharacterEyeHighlightRuntime {
     const ordered = [...this.rig.draws].sort((a, b) => (a.role === b.role ? 0 : a.role === "iris" ? -1 : 1));
     ordered.forEach((draw, index) => {
       const material = createOverlayMaterial(this.shared, draw);
-      const mesh = createOverlay(draw, material, this.hidden, base - ordered.length - 1 + index, index);
+      const renderOrder = drawIsTransparent(draw)
+        ? draw.mesh.renderOrder
+        : base - ordered.length - 1 + index;
+      const mesh = createOverlay(draw, material, this.hidden, renderOrder, index);
       mesh.onBeforeRender = (renderer, scene, camera) => this.prepare(renderer, scene, camera);
       this.overlays.push({ mesh, material });
       this.registerOverlay?.(mesh, material);

@@ -2,8 +2,10 @@ import { compareCodeUnitStrings } from "@/shared/lib/compare-code-unit-strings";
 
 import { characterPresetPartById } from "./character-part-preset-bundle";
 import { parseCharacterPartPresetInk, type CharacterPartPresetInk } from "./character-part-preset-ink";
-
-import type { CharacterSlotKind } from "../sculpt-workspace/character-sculpt-contract";
+import {
+  CHARACTER_SLOT_KINDS,
+  type CharacterSlotKind,
+} from "../sculpt-workspace/character-sculpt-contract";
 import type {
   CharacterDocumentV2,
   CharacterSlotSelectionV2,
@@ -333,6 +335,32 @@ function validateSelection(value: unknown): value is CharacterSlotSelectionV2 {
       && Object.values(value.overrides).every((item) => typeof item === "string" || typeof item === "boolean" || isFiniteNumber(item))));
 }
 
+const SLOT_KIND_SET: ReadonlySet<string> = new Set(CHARACTER_SLOT_KINDS);
+
+function isSlotKind(value: unknown): value is CharacterSlotKind {
+  return typeof value === "string" && SLOT_KIND_SET.has(value);
+}
+
+function isTuple(value: unknown, length: number): value is readonly number[] {
+  return Array.isArray(value) && value.length === length && value.every(isFiniteNumber);
+}
+
+function isPresetExpression(value: unknown): value is CharacterDocumentV2["expression"] {
+  return isRecord(value)
+    && (value.activeEntryId === null || (typeof value.activeEntryId === "string" && value.activeEntryId.length <= 256))
+    && isRecord(value.weights)
+    && Object.entries(value.weights).every(([key, weight]) => isString(key, 128) && isFiniteNumber(weight) && weight >= 0 && weight <= 1);
+}
+
+function isPresetPose(value: unknown): value is CharacterDocumentV2["pose"] {
+  if (!isRecord(value)) return false;
+  if (value.activeEntryId !== null && (typeof value.activeEntryId !== "string" || value.activeEntryId.length > 256)) return false;
+  if (!isRecord(value.root) || !isTuple(value.root.position, 3) || !isTuple(value.root.rotation, 4)) return false;
+  if (!isRecord(value.bones) || !Object.entries(value.bones).every(([bone, q]) => isString(bone, 128) && isTuple(q, 4))) return false;
+  if (!isRecord(value.fingers) || !Object.entries(value.fingers).every(([bone, q]) => isString(bone, 128) && isTuple(q, 4))) return false;
+  return [null, "preset", "manual", "photo", "webcam"].includes(value.source as null | string);
+}
+
 function isPresetThumbnail(value: unknown): value is string {
   return typeof value === "string" && value.length <= CHARACTER_PART_PRESET_THUMBNAIL_MAX_CHARS && THUMBNAIL_PREFIX.test(value);
 }
@@ -342,7 +370,7 @@ function validFormatTwoFields(value: Record<string, unknown>, payload: Record<st
   if (payload.parts !== undefined && (!Array.isArray(payload.parts) || payload.parts.length > 32
     || !payload.parts.every((item) => isString(item, 40)))) return false;
   if (payload.slots !== undefined && (!Array.isArray(payload.slots) || payload.slots.length > 16
-    || !payload.slots.every((group) => isRecord(group) && isString(group.slot, 40) && Array.isArray(group.selections)
+    || !payload.slots.every((group) => isRecord(group) && isSlotKind(group.slot) && Array.isArray(group.selections)
       && group.selections.length <= 32 && group.selections.every(validateSelection)))) return false;
   if (payload.ink !== undefined) {
     try {
@@ -363,21 +391,36 @@ export function isCharacterPartPreset(value: unknown): value is CharacterPartPre
   if (!isRecord(value.sourceModel) || !isString(value.sourceModel.assetId) || !isString(value.sourceModel.assetVersion)) return false;
   if (value.sourceModel.topologyFamily !== null && !isString(value.sourceModel.topologyFamily)) return false;
   if (!isRecord(value.payload)) return false;
+  if (value.payload.slot !== undefined && !isSlotKind(value.payload.slot)) return false;
   if (value.payload.selections !== undefined && (!Array.isArray(value.payload.selections) || !value.payload.selections.every(validateSelection))) return false;
   if (value.payload.handPose !== undefined && (value.payload.slot !== "hand-pose"
     || value.payload.selections !== undefined || !isRecord(value.payload.handPose)
     || !Object.entries(value.payload.handPose).every(([side, selection]) => (side === "left" || side === "right") && validateSelection(selection)))) return false;
   if (value.payload.controls !== undefined && (!isRecord(value.payload.controls) || !Object.values(value.payload.controls).every(isFiniteNumber))) return false;
   if (value.payload.colors !== undefined && (!isRecord(value.payload.colors) || !Object.values(value.payload.colors).every((item) => item === null || typeof item === "string"))) return false;
+  if (value.payload.expression !== undefined && !isPresetExpression(value.payload.expression)) return false;
+  if (value.payload.pose !== undefined && !isPresetPose(value.payload.pose)) return false;
+  if (value.payload.cameraShotId !== undefined && value.payload.cameraShotId !== null && !isString(value.payload.cameraShotId, 256)) return false;
   const formatTwo = value.payload.parts !== undefined || value.payload.slots !== undefined || value.payload.ink !== undefined
     || value.thumbnail !== undefined || value.kind === "bundle";
   if (formatTwo && value.schemaVersion !== CHARACTER_PART_PRESET_VERSION) return false;
   if (!validFormatTwoFields(value, value.payload)) return false;
   if (!isRecord(value.compatibility) || !Array.isArray(value.compatibility.topologyFamilies) || !Array.isArray(value.compatibility.requiredCapabilities)) return false;
+  if (!value.compatibility.topologyFamilies.every((item) => isString(item, 128))
+    || !value.compatibility.requiredCapabilities.every((item) => isString(item, 128))) return false;
   if (typeof value.compatibility.allowPartial !== "boolean") return false;
   if (!Array.isArray(value.tags) || value.tags.length > 32 || !value.tags.every((item) => isString(item, 40))) return false;
   if (!CHARACTER_PRESET_SCOPES.some((scope) => scope === value.scope)) return false;
   return isString(value.createdAt) && isString(value.updatedAt);
+}
+
+function normalizeParsedPreset(preset: CharacterPartPreset): CharacterPartPreset {
+  if (preset.payload.ink === undefined) return preset;
+  const ink = parseCharacterPartPresetInk(preset.payload.ink);
+  return Object.freeze({
+    ...preset,
+    payload: Object.freeze({ ...preset.payload, ink }),
+  });
 }
 
 /** 형식 1 → 2. 형식 1 에는 없던 필드는 모두 선택 필드라 값은 그대로 두고 형식 번호만 올린다. */
@@ -392,7 +435,7 @@ export function parseCharacterPartPreset(value: unknown): CharacterPartPreset {
   if (!isCharacterPartPreset(value)) {
     throw new CharacterPartPresetError("CHARACTER_PRESET_INVALID", "캐릭터 프리셋 형식이 올바르지 않아요.");
   }
-  return migrateCharacterPartPreset(value);
+  return migrateCharacterPartPreset(normalizeParsedPreset(value));
 }
 
 /** @deprecated 호환 이름이다. `isCharacterPartPreset` 과 같다. */
@@ -406,13 +449,25 @@ export function parseCharacterPartPresetV1(value: unknown): CharacterPartPreset 
   if (!isCharacterPartPreset(value)) {
     throw new CharacterPartPresetError("CHARACTER_PRESET_INVALID", "캐릭터 프리셋 형식이 올바르지 않아요.");
   }
-  return value;
+  return normalizeParsedPreset(value);
 }
 
-function compatibleWithDocument(preset: CharacterPartPreset, document: CharacterDocumentV2): boolean {
+function compatibilityMismatch(
+  preset: CharacterPartPreset,
+  document: CharacterDocumentV2,
+): { readonly path: string; readonly reason: string } | null {
   const families = preset.compatibility.topologyFamilies;
-  if (families.length === 0) return true;
-  return Boolean(document.model.topologyFamily && families.includes(document.model.topologyFamily));
+  if (families.length > 0 && (!document.model.topologyFamily || !families.includes(document.model.topologyFamily))) {
+    return { path: "model.topologyFamily", reason: "대상 캐릭터 계열과 호환되지 않아요." };
+  }
+  const required = preset.compatibility.requiredCapabilities;
+  if (required.length > 0) {
+    const supported = new Set(document.compatibility.supported);
+    if (required.some((capability) => !supported.has(capability))) {
+      return { path: "compatibility.supported", reason: "대상 캐릭터가 필요한 기능을 모두 지원하지 않아요." };
+    }
+  }
+  return null;
 }
 
 /** 단일 슬롯(`slot` · `selections`)과 묶음(`slots`)을 같은 슬롯 묶음 목록으로 본다. */
@@ -427,12 +482,13 @@ export function applyCharacterPartPreset(
 ): ApplyCharacterPartPresetResult {
   const preset = parseCharacterPartPresetV1(presetInput);
   const skipped: { path: string; reason: string }[] = [];
-  if (!compatibleWithDocument(preset, document) && !preset.compatibility.allowPartial) {
+  const mismatch = compatibilityMismatch(preset, document);
+  if (mismatch && !preset.compatibility.allowPartial) {
     return Object.freeze({
       ok: false,
       document,
       applied: Object.freeze([]),
-      skipped: Object.freeze([{ path: "model.topologyFamily", reason: "대상 캐릭터 계열과 호환되지 않아요." }]),
+      skipped: Object.freeze([mismatch]),
     });
   }
 

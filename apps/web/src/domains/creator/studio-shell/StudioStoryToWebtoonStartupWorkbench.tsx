@@ -174,13 +174,66 @@ const STORY_PRESETS: readonly StoryPresetSpec[] = Object.freeze([
   },
 ]);
 
+export type Lens6PassPreset = "18mm-6pass" | "35mm-6pass" | "85mm-rim";
+export type DubbingMasterPreset = "lufs14-duck12" | "audio2face-60fps";
+export type PrintPortalSpec = "webtoon-800" | "jump-b4-600dpi" | "comiket-a5-cmyk";
+export type MocapPhysicsPreset = "cascadeur-com-ik" | "plask-webcam-60fps" | "live2d-mesh-deform";
+export type EscrowDeliveryGate = "kitsu-30-30-40-c2pa" | "shotgrid-p4-lock" | "c2pa-ed25519-manifest";
+
+export interface StoryDeepPipelineConfig {
+  readonly lens6PassPreset: Lens6PassPreset;
+  readonly dubbingMasterPreset: DubbingMasterPreset;
+  readonly printPortalSpec: PrintPortalSpec;
+  readonly loreGlossaryLocked: boolean;
+  readonly mocapPhysicsPreset: MocapPhysicsPreset;
+  readonly escrowDeliveryGate: EscrowDeliveryGate;
+}
+
+const DEFAULT_PIPELINE_CONFIG: StoryDeepPipelineConfig = {
+  lens6PassPreset: "35mm-6pass",
+  dubbingMasterPreset: "lufs14-duck12",
+  printPortalSpec: "webtoon-800",
+  loreGlossaryLocked: true,
+  mocapPhysicsPreset: "cascadeur-com-ik",
+  escrowDeliveryGate: "kitsu-30-30-40-c2pa",
+};
+
+function resolvePipelineLensSuffix(lens: Lens6PassPreset, locale: "ko" | "en"): string {
+  if (lens === "18mm-6pass") return locale === "ko" ? "18mm 광각 6패스" : "18mm Wide 6-Pass";
+  if (lens === "85mm-rim") return locale === "ko" ? "85mm 림라이트" : "85mm Rim-Light";
+  return locale === "ko" ? "35mm 표준 6패스" : "35mm 6-Pass";
+}
+
+function resolvePipelineMocapSuffix(mocap: MocapPhysicsPreset, locale: "ko" | "en"): string {
+  if (mocap === "plask-webcam-60fps") return locale === "ko" ? "Plask 60fps IK" : "Plask 60fps IK";
+  if (mocap === "live2d-mesh-deform") return locale === "ko" ? "Live2D 메쉬" : "Live2D Mesh";
+  return locale === "ko" ? "Cascadeur 물리 IK" : "Cascadeur CoM IK";
+}
+
+function resolvePipelineAspect(
+  baseAspect: "9:16" | "4:5" | "1:1",
+  printSpec: PrintPortalSpec,
+): "9:16" | "4:5" | "1:1" {
+  if (printSpec === "webtoon-800") return baseAspect;
+  return baseAspect === "1:1" ? "1:1" : "4:5";
+}
+
+function resolvePipelineDuration(baseSec: number, dubbing: DubbingMasterPreset): number {
+  return dubbing === "audio2face-60fps" ? Math.round((baseSec + 0.5) * 10) / 10 : baseSec;
+}
+
 function parseStoryOrFountainToWebtoonCuts(
   rawText: string,
   fallbackPreset: StoryPresetSpec,
   locale: "ko" | "en",
+  pipeline: StoryDeepPipelineConfig = DEFAULT_PIPELINE_CONFIG,
 ): readonly ParsedWebtoonCutSpec[] {
   const source = rawText.trim() || (locale === "ko" ? fallbackPreset.fountainMarkupKo : fallbackPreset.fountainMarkupEn);
   const lines = source.split(/\r?\n/u).map((l) => l.trim()).filter(Boolean);
+  const lensTagKo = resolvePipelineLensSuffix(pipeline.lens6PassPreset, "ko");
+  const lensTagEn = resolvePipelineLensSuffix(pipeline.lens6PassPreset, "en");
+  const mocapTagKo = resolvePipelineMocapSuffix(pipeline.mocapPhysicsPreset, "ko");
+  const mocapTagEn = resolvePipelineMocapSuffix(pipeline.mocapPhysicsPreset, "en");
 
   const panelBlocks: string[][] = [];
   let currentBlock: string[] = [];
@@ -210,19 +263,19 @@ function parseStoryOrFountainToWebtoonCuts(
       const sentence = sentences[idx] ?? sentences[0] ?? (locale === "ko" ? fallbackPreset.loglineKo : fallbackPreset.loglineEn);
       return {
         cutNumber: idx + 1,
-        shotAngleKo: shot.ko,
-        shotAngleEn: shot.en,
-        pose3dPresetKo: shot.poseKo,
-        pose3dPresetEn: shot.poseEn,
+        shotAngleKo: `${shot.ko} · ${lensTagKo}`,
+        shotAngleEn: `${shot.en} · ${lensTagEn}`,
+        pose3dPresetKo: `${shot.poseKo} (${mocapTagKo})`,
+        pose3dPresetEn: `${shot.poseEn} (${mocapTagEn})`,
         speakerKo: idx % 2 === 0 ? "주인공 (DNA-901)" : "상대역 (DNA-402)",
         speakerEn: idx % 2 === 0 ? "Protagonist (DNA-901)" : "Rival (DNA-402)",
         dialogueKo: sentence,
         dialogueEn: sentence,
         sfxKo: idx === 2 ? "파아아앗—!" : "쿠구구궁!",
         sfxEn: idx === 2 ? "FWOOSH—!" : "RUMBLE!",
-        characterDnaSeed: idx % 2 === 0 ? "DNA-901-LOCKED" : "DNA-402-LOCKED",
-        aspectRatio: shot.aspect,
-        shortsDurationSec: 3.5 + idx * 0.5,
+        characterDnaSeed: `${idx % 2 === 0 ? "DNA-901" : "DNA-402"}-${pipeline.loreGlossaryLocked ? "LOCKED" : "FLEX"}`,
+        aspectRatio: resolvePipelineAspect(shot.aspect, pipeline.printPortalSpec),
+        shortsDurationSec: resolvePipelineDuration(3.5 + idx * 0.5, pipeline.dubbingMasterPreset),
       };
     });
   }
@@ -244,25 +297,47 @@ function parseStoryOrFountainToWebtoonCuts(
 
     const shotText = shotMatch?.[1]?.trim() ?? "Dynamic Angle";
     const poseText = poseMatch?.[1]?.trim() ?? "3D Key Pose";
-    const aspect = (aspectMatch?.[1] as "9:16" | "4:5" | "1:1" | undefined) ?? "9:16";
+    const baseAspect = (aspectMatch?.[1] as "9:16" | "4:5" | "1:1" | undefined) ?? "9:16";
 
     return {
       cutNumber: index + 1,
-      shotAngleKo: shotText,
-      shotAngleEn: shotText,
-      pose3dPresetKo: `3D Studio: ${poseText}`,
-      pose3dPresetEn: `3D Studio: ${poseText}`,
+      shotAngleKo: `${shotText} · ${lensTagKo}`,
+      shotAngleEn: `${shotText} · ${lensTagEn}`,
+      pose3dPresetKo: `3D Studio: ${poseText} (${mocapTagKo})`,
+      pose3dPresetEn: `3D Studio: ${poseText} (${mocapTagEn})`,
       speakerKo: speakerRaw,
       speakerEn: speakerRaw,
       dialogueKo: dialogueRaw,
       dialogueEn: dialogueRaw,
       sfxKo: sfxRaw,
       sfxEn: sfxRaw,
-      characterDnaSeed: dnaMatch?.[1] ? `${dnaMatch[1]}-LOCKED` : "DNA-901-LOCKED",
-      aspectRatio: aspect,
-      shortsDurationSec: 3.5 + index * 0.5,
+      characterDnaSeed: `${dnaMatch?.[1] ?? "DNA-901"}-${pipeline.loreGlossaryLocked ? "LOCKED" : "FLEX"}`,
+      aspectRatio: resolvePipelineAspect(baseAspect, pipeline.printPortalSpec),
+      shortsDurationSec: resolvePipelineDuration(3.5 + index * 0.5, pipeline.dubbingMasterPreset),
     };
   });
+}
+
+function formatDeepPipelineSummary(pipeline: StoryDeepPipelineConfig, ko: boolean): string {
+  const lens = resolvePipelineLensSuffix(pipeline.lens6PassPreset, ko ? "ko" : "en");
+  const mocap = resolvePipelineMocapSuffix(pipeline.mocapPhysicsPreset, ko ? "ko" : "en");
+  const dub = pipeline.dubbingMasterPreset === "audio2face-60fps"
+    ? (ko ? "Audio2Face 60fps 립싱크" : "Audio2Face 60fps Lip-Sync")
+    : (ko ? "-14 LUFS 오토더킹" : "-14 LUFS Auto-Duck");
+  const print = pipeline.printPortalSpec === "jump-b4-600dpi"
+    ? "B4 600DPI"
+    : pipeline.printPortalSpec === "comiket-a5-cmyk"
+      ? "A5 350DPI CMYK"
+      : (ko ? "웹툰 800px" : "Webtoon 800px");
+  const glossary = pipeline.loreGlossaryLocked
+    ? (ko ? "용어집 잠금" : "Glossary Locked")
+    : (ko ? "자유 번역" : "Free Terms");
+  const escrow = pipeline.escrowDeliveryGate === "shotgrid-p4-lock"
+    ? "ShotGrid+P4"
+    : pipeline.escrowDeliveryGate === "c2pa-ed25519-manifest"
+      ? (ko ? "로컬 해시 점검" : "Local Hash Gate")
+      : (ko ? "Kitsu 30/30/40" : "Kitsu 30/30/40");
+  return `${lens} · ${dub} · ${print} · ${glossary} · ${mocap} · ${escrow}`;
 }
 
 export function StudioStoryToWebtoonStartupWorkbench({
@@ -277,19 +352,19 @@ export function StudioStoryToWebtoonStartupWorkbench({
   readonly onOpenMotionWebtoon?: (seed: PendingMotionTimelineSeedPayload) => void;
 }) {
   const ko = locale === "ko";
-  const [bridgeNote, setBridgeNote] = useState<string | null>(null);
+  const [bridgeNote, setBridgeNote] = useState<{ readonly ko: string; readonly en: string } | null>(null);
   const [engineMode, setEngineMode] = useState<StoryToWebtoonEngineModeId>("llamagen-tooning-ai");
   const [layoutFormat, setLayoutFormat] = useState<StoryToWebtoonLayoutFormatId>("vertical-webtoon-scroll");
   const [selectedPresetId, setSelectedPresetId] = useState<string>(STORY_PRESETS[0].id);
   const [characterDnaLocked, setCharacterDnaLocked] = useState<boolean>(true);
   const [provenanceShieldLocked, setProvenanceShieldLocked] = useState<boolean>(true);
   const [inpaintedCutIndex, setInpaintedCutIndex] = useState<number | null>(null);
-  const [lens6PassPreset, setLens6PassPreset] = useState<"18mm-6pass" | "35mm-6pass" | "85mm-rim">("35mm-6pass");
-  const [dubbingMasterPreset, setDubbingMasterPreset] = useState<"lufs14-duck12" | "audio2face-60fps">("lufs14-duck12");
-  const [printPortalSpec, setPrintPortalSpec] = useState<"webtoon-800" | "jump-b4-600dpi" | "comiket-a5-cmyk">("webtoon-800");
+  const [lens6PassPreset, setLens6PassPreset] = useState<Lens6PassPreset>("35mm-6pass");
+  const [dubbingMasterPreset, setDubbingMasterPreset] = useState<DubbingMasterPreset>("lufs14-duck12");
+  const [printPortalSpec, setPrintPortalSpec] = useState<PrintPortalSpec>("webtoon-800");
   const [loreGlossaryLocked, setLoreGlossaryLocked] = useState<boolean>(true);
-  const [mocapPhysicsPreset, setMocapPhysicsPreset] = useState<"cascadeur-com-ik" | "plask-webcam-60fps" | "live2d-mesh-deform">("cascadeur-com-ik");
-  const [escrowDeliveryGate, setEscrowDeliveryGate] = useState<"kitsu-30-30-40-c2pa" | "shotgrid-p4-lock" | "c2pa-ed25519-manifest">("kitsu-30-30-40-c2pa");
+  const [mocapPhysicsPreset, setMocapPhysicsPreset] = useState<MocapPhysicsPreset>("cascadeur-com-ik");
+  const [escrowDeliveryGate, setEscrowDeliveryGate] = useState<EscrowDeliveryGate>("kitsu-30-30-40-c2pa");
   const [customScript, setCustomScript] = useState<string>("");
   const [simulreleaseLang, setSimulreleaseLang] = useState<
     "KO" | "EN" | "JA" | "ZH" | "ZH-TW" | "ES" | "FR" | "DE" | "PT" | "ID" | "TH" | "VI" | "AR" | "HI" | "RU" | "TR" | "IT" | "PL"
@@ -300,15 +375,32 @@ export function StudioStoryToWebtoonStartupWorkbench({
     [selectedPresetId],
   );
 
+  const deepPipeline: StoryDeepPipelineConfig = useMemo(
+    () => ({
+      lens6PassPreset,
+      dubbingMasterPreset,
+      printPortalSpec,
+      loreGlossaryLocked,
+      mocapPhysicsPreset,
+      escrowDeliveryGate,
+    }),
+    [
+      lens6PassPreset,
+      dubbingMasterPreset,
+      printPortalSpec,
+      loreGlossaryLocked,
+      mocapPhysicsPreset,
+      escrowDeliveryGate,
+    ],
+  );
+
+  const pipelineSummary = useMemo(() => formatDeepPipelineSummary(deepPipeline, ko), [deepPipeline, ko]);
+
   const displayedInputText =
     customScript ||
     (engineMode === "mangaplay-fountain-markup"
-      ? ko
-        ? activePreset.fountainMarkupKo
-        : activePreset.fountainMarkupEn
-      : ko
-        ? activePreset.loglineKo
-        : activePreset.loglineEn);
+      ? (ko ? activePreset.fountainMarkupKo : activePreset.fountainMarkupEn)
+      : (ko ? activePreset.loglineKo : activePreset.loglineEn));
 
   const generatedCuts = useMemo(
     () =>
@@ -316,8 +408,9 @@ export function StudioStoryToWebtoonStartupWorkbench({
         customScript || (ko ? activePreset.fountainMarkupKo : activePreset.fountainMarkupEn),
         activePreset,
         locale,
+        deepPipeline,
       ),
-    [customScript, activePreset, ko, locale],
+    [customScript, activePreset, ko, locale, deepPipeline],
   );
 
   const handleSelectPreset = (presetId: string) => {
@@ -391,184 +484,51 @@ export function StudioStoryToWebtoonStartupWorkbench({
         aria-label={ko ? "스토리-투-웹툰 변환 엔진 모드" : "Story-to-webtoon engine mode"}
         className="mt-2 flex flex-wrap gap-1.5"
       >
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-llamagen-tooning-ai"
-          aria-pressed={engineMode === "llamagen-tooning-ai"}
-          onClick={() => {
-            setEngineMode("llamagen-tooning-ai");
-            setCustomScript("");
-          }}
-          className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
-            engineMode === "llamagen-tooning-ai"
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card text-fg-2 hover:border-accent/40",
-          )}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-llamagen-tooning-ai" aria-pressed={engineMode === "llamagen-tooning-ai"} onClick={() => { setEngineMode("llamagen-tooning-ai"); setCustomScript(""); }} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "llamagen-tooning-ai" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Compass size={12} aria-hidden="true" />
-          {ko
-            ? "① 스토리 → 웹툰 원클릭 변환 (LlamaGen · 투닝플러스 · 젠툰)"
-            : "1. One-Click Story-to-Webtoon (LlamaGen · Tooning Plus · GenToon)"}
+          {ko ? "① 스토리 → 웹툰 원클릭 변환 (LlamaGen · 투닝플러스 · 젠툰)" : "1. One-Click Story-to-Webtoon (LlamaGen · Tooning Plus · GenToon)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-mangaplay-fountain-markup"
-          aria-pressed={engineMode === "mangaplay-fountain-markup"}
-          onClick={() => {
-            setEngineMode("mangaplay-fountain-markup");
-            setCustomScript("");
-          }}
-          className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
-            engineMode === "mangaplay-fountain-markup"
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card text-fg-2 hover:border-accent/40",
-          )}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-mangaplay-fountain-markup" aria-pressed={engineMode === "mangaplay-fountain-markup"} onClick={() => { setEngineMode("mangaplay-fountain-markup"); setCustomScript(""); }} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "mangaplay-fountain-markup" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Code2 size={12} aria-hidden="true" />
-          {ko
-            ? "② AI-Free 실시간 마크업 콘티 (Mangaplay · Storyboarder)"
-            : "2. AI-Free Live Markup Storyboard (Mangaplay · Storyboarder)"}
+          {ko ? "② AI-Free 실시간 마크업 콘티 (Mangaplay · Storyboarder)" : "2. AI-Free Live Markup Storyboard (Mangaplay · Storyboarder)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-insertoon-shorts-packager"
-          aria-pressed={engineMode === "insertoon-shorts-packager"}
-          onClick={() => {
-            setEngineMode("insertoon-shorts-packager");
-            setLayoutFormat("instatoon-4cut-reels");
-          }}
-          className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
-            engineMode === "insertoon-shorts-packager"
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card text-fg-2 hover:border-accent/40",
-          )}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-insertoon-shorts-packager" aria-pressed={engineMode === "insertoon-shorts-packager"} onClick={() => { setEngineMode("insertoon-shorts-packager"); setLayoutFormat("instatoon-4cut-reels"); }} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "insertoon-shorts-packager" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Clapperboard size={12} aria-hidden="true" />
-          {ko
-            ? "③ 웹툰 → SNS 릴스·쇼츠 자동 변환 (오노마AI 인서툰 · 브루 · 타입캐스트)"
-            : "3. Webtoon-to-Shorts/Reels Packager (Onoma AI Insertoon · Vrew · Typecast)"}
+          {ko ? "③ 웹툰 → SNS 릴스·쇼츠 자동 변환 (오노마AI 인서툰 · 브루 · 타입캐스트)" : "3. Webtoon-to-Shorts/Reels Packager (Onoma AI Insertoon · Vrew · Typecast)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-mantra-ichigo-ocr-typesetter"
-          aria-pressed={engineMode === "mantra-ichigo-ocr-typesetter"}
-          onClick={() => {
-            setEngineMode("mantra-ichigo-ocr-typesetter");
-            setSimulreleaseLang("EN");
-          }}
-          className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
-            engineMode === "mantra-ichigo-ocr-typesetter"
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card text-fg-2 hover:border-accent/40",
-          )}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-mantra-ichigo-ocr-typesetter" aria-pressed={engineMode === "mantra-ichigo-ocr-typesetter"} onClick={() => { setEngineMode("mantra-ichigo-ocr-typesetter"); setSimulreleaseLang("EN"); }} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "mantra-ichigo-ocr-typesetter" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Wand2 size={12} aria-hidden="true" />
-          {ko
-            ? "④ 6개국어 AI OCR·말풍선 인페인팅 식자 (Mantra · Ichigo · Mokuro · cotrans · letr.ai)"
-            : "4. 6-Language AI OCR & Balloon Typesetter (Mantra · Ichigo · Mokuro · cotrans · LETR AI)"}
+          {ko ? "④ 6개국어 AI OCR·말풍선 인페인팅 식자 (Mantra · Ichigo · Mokuro · cotrans · letr.ai)" : "4. 6-Language AI OCR & Balloon Typesetter (Mantra · Ichigo · Mokuro · cotrans · LETR AI)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-domoai-vidu-cavalry-motion"
-          aria-pressed={engineMode === "domoai-vidu-cavalry-motion"}
-          onClick={() => {
-            setEngineMode("domoai-vidu-cavalry-motion");
-            setLayoutFormat("instatoon-4cut-reels");
-          }}
-          className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
-            engineMode === "domoai-vidu-cavalry-motion"
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card text-fg-2 hover:border-accent/40",
-          )}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-domoai-vidu-cavalry-motion" aria-pressed={engineMode === "domoai-vidu-cavalry-motion"} onClick={() => { setEngineMode("domoai-vidu-cavalry-motion"); setLayoutFormat("instatoon-4cut-reels"); }} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "domoai-vidu-cavalry-motion" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Clapperboard size={12} aria-hidden="true" />
-          {ko
-            ? "⑤ 애니메 스타일 모션 & 2D 음소 립싱크 (DomoAI · Vidu · Rhubarb · Cavalry 2D)"
-            : "5. Anime Style Motion & 2D Phoneme Lip-Sync (DomoAI · Vidu · Rhubarb · Cavalry 2D)"}
+          {ko ? "⑤ 애니메 스타일 모션 & 2D 음소 립싱크 (DomoAI · Vidu · Rhubarb · Cavalry 2D)" : "5. Anime Style Motion & 2D Phoneme Lip-Sync (DomoAI · Vidu · Rhubarb · Cavalry 2D)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-iclight-instantid-yolo-relight"
-          aria-pressed={engineMode === "iclight-instantid-yolo-relight"}
-          title={ko ? "실제 재조명은 그림 레이어 ▸ 자동 명암 ▸ AI 입체" : "Real relighting: image layer ▸ Auto shading ▸ AI depth"}
-          onClick={() => {
-            setEngineMode("iclight-instantid-yolo-relight");
-            setLayoutFormat("vertical-webtoon-scroll");
-          }}
-          className={cn(
-            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
-            engineMode === "iclight-instantid-yolo-relight"
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card text-fg-2 hover:border-accent/40",
-          )}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-iclight-instantid-yolo-relight" aria-pressed={engineMode === "iclight-instantid-yolo-relight"} title={ko ? "실제 재조명은 그림 레이어 ▸ 자동 명암 ▸ AI 입체" : "Real relighting: image layer ▸ Auto shading ▸ AI depth"} onClick={() => { setEngineMode("iclight-instantid-yolo-relight"); setLayoutFormat("vertical-webtoon-scroll"); }} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "iclight-instantid-yolo-relight" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Compass size={12} aria-hidden="true" />
-          {ko
-            ? "⑥ 2D 법선 재조명 & 만화 컷·말풍선 검출 (IC-Light · Clipdrop · InstantID · YOLOv8) (미리보기)"
-            : "6. 2D Normal Relighting & Comic Detector (IC-Light · Clipdrop · InstantID · YOLOv8) (preview)"}
+          {ko ? "⑥ 2D 법선 재조명 & 만화 컷·말풍선 검출 (IC-Light · Clipdrop · InstantID · YOLOv8) (미리보기)" : "6. 2D Normal Relighting & Comic Detector (IC-Light · Clipdrop · InstantID · YOLOv8) (preview)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-clo3d-acon-worldlabs-3dgs-stage"
-          aria-pressed={engineMode === "clo3d-acon-worldlabs-3dgs-stage"}
-          onClick={() => setEngineMode("clo3d-acon-worldlabs-3dgs-stage")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "clo3d-acon-worldlabs-3dgs-stage" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-clo3d-acon-worldlabs-3dgs-stage" aria-pressed={engineMode === "clo3d-acon-worldlabs-3dgs-stage"} onClick={() => setEngineMode("clo3d-acon-worldlabs-3dgs-stage")} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "clo3d-acon-worldlabs-3dgs-stage" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Compass size={12} aria-hidden="true" />
           {ko ? "⑦ 3D 의상 드레이프·3DGS·6패스 LT 스테이징 (CLO 3D · ACON3D · World Labs · Shapr3D)" : "7. 3D Garment Drape, 3DGS & 6-Pass LT Stage (CLO 3D · ACON3D · World Labs · Shapr3D)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-rask-heygen-audio2face-130lang-dub"
-          aria-pressed={engineMode === "rask-heygen-audio2face-130lang-dub"}
-          onClick={() => setEngineMode("rask-heygen-audio2face-130lang-dub")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "rask-heygen-audio2face-130lang-dub" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-rask-heygen-audio2face-130lang-dub" aria-pressed={engineMode === "rask-heygen-audio2face-130lang-dub"} onClick={() => setEngineMode("rask-heygen-audio2face-130lang-dub")} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "rask-heygen-audio2face-130lang-dub" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Clapperboard size={12} aria-hidden="true" />
           {ko ? "⑧ 130개국어 보이스클로닝·Audio2Face 립싱크 & 스템 마스터링 (Rask AI · HeyGen · Krisp)" : "8. 130-Lang Voice-Clone, Audio2Face Lip-Sync & Stem Mastering (Rask AI · HeyGen · Krisp)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-comicstudio-vellum-comiket-print-preflight"
-          aria-pressed={engineMode === "comicstudio-vellum-comiket-print-preflight"}
-          onClick={() => { setEngineMode("comicstudio-vellum-comiket-print-preflight"); setLayoutFormat("manga-page-spread"); }}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "comicstudio-vellum-comiket-print-preflight" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-comicstudio-vellum-comiket-print-preflight" aria-pressed={engineMode === "comicstudio-vellum-comiket-print-preflight"} onClick={() => { setEngineMode("comicstudio-vellum-comiket-print-preflight"); setLayoutFormat("manga-page-spread"); }} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "comicstudio-vellum-comiket-print-preflight" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Code2 size={12} aria-hidden="true" />
           {ko ? "⑨ 상업지/단행본 인쇄 조판(잠자리표·모아레 0%) & 98대 포털 투고 (ComicStudio · Vellum · Comiket)" : "9. Print Trim-Bleed Layout & 98-Portal Submission Preflight (ComicStudio · Vellum · Comiket)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-smartling-crowdin-glossary-720locale-qa"
-          aria-pressed={engineMode === "smartling-crowdin-glossary-720locale-qa"}
-          onClick={() => setEngineMode("smartling-crowdin-glossary-720locale-qa")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "smartling-crowdin-glossary-720locale-qa" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-smartling-crowdin-glossary-720locale-qa" aria-pressed={engineMode === "smartling-crowdin-glossary-720locale-qa"} onClick={() => setEngineMode("smartling-crowdin-glossary-720locale-qa")} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "smartling-crowdin-glossary-720locale-qa" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Wand2 size={12} aria-hidden="true" />
           {ko ? "⑩ 세계관 고유명사 글로서리 잠금 & 720+ 국가/75개 언어 QA (Smartling · Crowdin · MemoQ)" : "10. Lore Glossary Lock & 720+ Country / 75-Language QA (Smartling · Crowdin · MemoQ)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-cascadeur-plask-live2d-mocap-rig"
-          aria-pressed={engineMode === "cascadeur-plask-live2d-mocap-rig"}
-          onClick={() => setEngineMode("cascadeur-plask-live2d-mocap-rig")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "cascadeur-plask-live2d-mocap-rig" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-cascadeur-plask-live2d-mocap-rig" aria-pressed={engineMode === "cascadeur-plask-live2d-mocap-rig"} onClick={() => setEngineMode("cascadeur-plask-live2d-mocap-rig")} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "cascadeur-plask-live2d-mocap-rig" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Clapperboard size={12} aria-hidden="true" />
           {ko ? "⑪ 웹캠 모션캡처·물리 무게중심 IK & Live2D 메쉬 리깅 (Cascadeur · Plask AI · Live2D)" : "11. Webcam Mocap, Physics CoM IK & Live2D Mesh Rigging (Cascadeur · Plask AI · Live2D)"}
         </button>
-        <button
-          type="button"
-          data-testid="story-to-webtoon-mode-kitsu-shotgrid-c2pa-escrow-delivery"
-          aria-pressed={engineMode === "kitsu-shotgrid-c2pa-escrow-delivery"}
-          onClick={() => setEngineMode("kitsu-shotgrid-c2pa-escrow-delivery")}
-          className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "kitsu-shotgrid-c2pa-escrow-delivery" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}
-        >
+        <button type="button" data-testid="story-to-webtoon-mode-kitsu-shotgrid-c2pa-escrow-delivery" aria-pressed={engineMode === "kitsu-shotgrid-c2pa-escrow-delivery"} onClick={() => setEngineMode("kitsu-shotgrid-c2pa-escrow-delivery")} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors", engineMode === "kitsu-shotgrid-c2pa-escrow-delivery" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/40")}>
           <Lock size={12} aria-hidden="true" />
           {ko ? "⑫ 8단계 공정 샷 승인·30/30/40 에스크로 & 로컬 해시 납품 점검표 (Kitsu · ShotGrid 참조 프리뷰)" : "12. 8-Stage Shot Sign-Off, 30/30/40 Escrow & Local Hash Delivery Checklist (Kitsu · ShotGrid Preview)"}
         </button>
@@ -677,8 +637,8 @@ export function StudioStoryToWebtoonStartupWorkbench({
             {ko ? `검수·납품: ${escrowDeliveryGate === "kitsu-30-30-40-c2pa" ? "Kitsu 30/30/40 에스크로+출처배지 프리뷰" : escrowDeliveryGate === "shotgrid-p4-lock" ? "ShotGrid+P4 바이너리 잠금 프리뷰" : "로컬 해시 납품 점검표 미리보기"}` : `Delivery/Escrow: ${escrowDeliveryGate === "kitsu-30-30-40-c2pa" ? "Kitsu 30/30/40 Escrow+Provenance Badge Preview" : escrowDeliveryGate === "shotgrid-p4-lock" ? "ShotGrid+P4 Binary Lock Preview" : "Local Hash Delivery Checklist Preview"}`}
           </button>
         </div>
-        <span className="font-mono text-xs text-fg-3">
-          {ko ? `활성 엔진: ${engineMode} · 모아레 0%` : `Active Engine: ${engineMode} · Moire 0%`}
+        <span data-testid="story-to-webtoon-pipeline-summary" className="font-mono text-xs text-fg-3">
+          {ko ? `활성 엔진: ${engineMode} · ${pipelineSummary} · 모아레 0%` : `Active Engine: ${engineMode} · ${pipelineSummary} · Moire 0%`}
         </span>
       </div>
       {/* Live Story / Fountain Script Editor + Real-time Generated Webtoon Cuts */}
@@ -700,8 +660,25 @@ export function StudioStoryToWebtoonStartupWorkbench({
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {(() => {
-                const mapCuts = (): BidirectionalStoryPanel[] => generatedCuts.map((cut) => ({ cutNumber: cut.cutNumber, sceneTag: ko ? activePreset.labelKo : activePreset.labelEn, caption: ko ? cut.pose3dPresetKo : cut.pose3dPresetEn, speaker: ko ? cut.speakerKo : cut.speakerEn, dialogue: ko ? cut.dialogueKo : cut.dialogueEn, sfx: ko ? cut.sfxKo : cut.sfxEn, shot: cut.aspectRatio, cameraAngle: ko ? cut.shotAngleKo : cut.shotAngleEn, dwellSeconds: cut.shortsDurationSec }));
-                const title = ko ? activePreset.labelKo : activePreset.labelEn;
+                const mapCuts = (): BidirectionalStoryPanel[] => generatedCuts.map((cut) => ({
+                  cutNumber: cut.cutNumber,
+                  sceneTag: `${ko ? activePreset.labelKo : activePreset.labelEn} · ${pipelineSummary}`,
+                  caption: `${ko ? cut.pose3dPresetKo : cut.pose3dPresetEn} · ${pipelineSummary}`,
+                  speaker: ko ? cut.speakerKo : cut.speakerEn,
+                  dialogue: ko ? cut.dialogueKo : cut.dialogueEn,
+                  sfx: ko ? cut.sfxKo : cut.sfxEn,
+                  shot: cut.aspectRatio,
+                  cameraAngle: ko ? cut.shotAngleKo : cut.shotAngleEn,
+                  dwellSeconds: cut.shortsDurationSec,
+                }));
+                const title = `${ko ? activePreset.labelKo : activePreset.labelEn} [${printPortalSpec}/${lens6PassPreset}]`;
+                const buildCanvasSeed = () =>
+                  stageStoryToCanvasScriptSeed({
+                    title,
+                    panels: mapCuts(),
+                    autoPanelSlantGutter: printPortalSpec === "webtoon-800",
+                    autoLightingAtmosphere: lens6PassPreset === "85mm-rim",
+                  });
                 return (
                   <>
                     <button
@@ -710,9 +687,12 @@ export function StudioStoryToWebtoonStartupWorkbench({
                       disabled={!onInsertCanvasCuts} title={!onInsertCanvasCuts ? (ko ? "열린 원고에서 스토리 도구를 이용해 주세요." : "Use Story tools inside an open document.") : undefined}
                       onClick={() => {
                         if (!onInsertCanvasCuts) return;
-                        const seed = stageStoryToCanvasScriptSeed({ title, panels: mapCuts() });
-                        onInsertCanvasCuts?.(seed);
-                        setBridgeNote(ko ? `${seed.cutCount}컷을 캔버스 대기열에 담았어요.` : `Staged ${seed.cutCount} panels for Studio Canvas.`);
+                        const seed = buildCanvasSeed();
+                        onInsertCanvasCuts(seed);
+                        setBridgeNote({
+                          ko: `${seed.cutCount}컷(${formatDeepPipelineSummary(deepPipeline, true)})을 캔버스 대기열에 담았어요.`,
+                          en: `Staged ${seed.cutCount} panels (${formatDeepPipelineSummary(deepPipeline, false)}) for Studio Canvas.`,
+                        });
                       }}
                       className="min-h-11 rounded-md border border-accent/40 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent hover:brightness-110"
                     >
@@ -725,24 +705,52 @@ export function StudioStoryToWebtoonStartupWorkbench({
                       onClick={() => {
                         if (!onOpenMotionWebtoon) return;
                         const { motionSeed } = compileStoryToProductionFormats({ title, panels: mapCuts() });
-                        const staged = stageStoryToMotionSeed(motionSeed);
-                        onOpenMotionWebtoon?.(staged);
-                        setBridgeNote(ko ? `${staged.episode.cuts.length}컷 모션 웹툰 시드를 준비했어요.` : `Prepared ${staged.episode.cuts.length}-panel Motion Webtoon seed.`);
+                        const duckingEnabled = dubbingMasterPreset === "lufs14-duck12";
+                        const staged = stageStoryToMotionSeed({
+                          ...motionSeed,
+                          lensIndexTag: `${lens6PassPreset.toUpperCase()}·${printPortalSpec.toUpperCase()}`,
+                          lensAngleKo: pipelineSummary,
+                          episode: {
+                            ...motionSeed.episode,
+                            bgmAutoDucking: duckingEnabled,
+                            cuts: motionSeed.episode.cuts.map((cut) => ({
+                              ...cut,
+                              bgm: { ...cut.bgm, duckingDb: duckingEnabled ? cut.bgm.duckingDb : 0 },
+                            })),
+                          },
+                        });
+                        onOpenMotionWebtoon(staged);
+                        setBridgeNote({
+                          ko: `${staged.episode.cuts.length}컷(${formatDeepPipelineSummary(deepPipeline, true)}) 모션 웹툰 시드를 준비했어요.`,
+                          en: `Prepared ${staged.episode.cuts.length}-panel (${formatDeepPipelineSummary(deepPipeline, false)}) Motion Webtoon seed.`,
+                        });
                       }}
                       className="min-h-11 rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg hover:border-accent/40"
                     >
                       {ko ? "모션 웹툰 열기" : "Open Motion Webtoon"}
                     </button>
+                    {onSelectWorkspacePreset ? (
+                      <button
+                        type="button"
+                        data-testid="story-to-webtoon-apply-canvas"
+                        onClick={() => {
+                          buildCanvasSeed();
+                          setBridgeNote({
+                            ko: `캔버스 열기 준비(${formatDeepPipelineSummary(deepPipeline, true)})`,
+                            en: `Prepared canvas (${formatDeepPipelineSummary(deepPipeline, false)})`,
+                          });
+                          onSelectWorkspacePreset("storyboard");
+                        }}
+                        className="min-h-11 rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:opacity-95"
+                      >
+                        {ko ? "스튜디오 캔버스 열기" : "Open Studio Canvas"}
+                      </button>
+                    ) : null}
                   </>
                 );
               })()}
-              {onSelectWorkspacePreset ? (
-                <button type="button" data-testid="story-to-webtoon-apply-canvas" onClick={() => onSelectWorkspacePreset("storyboard")} className="min-h-11 rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:opacity-95">
-                  {ko ? "스튜디오 캔버스 열기" : "Open Studio Canvas"}
-                </button>
-              ) : null}
             </div>
-            {bridgeNote ? <p className="w-full text-[11px] font-semibold text-good">{bridgeNote}</p> : null}
+            {bridgeNote ? <p className="w-full text-[11px] font-semibold text-good">{ko ? bridgeNote.ko : bridgeNote.en}</p> : null}
           </div>
         </div>
 

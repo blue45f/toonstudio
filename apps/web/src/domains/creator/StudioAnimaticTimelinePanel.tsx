@@ -1,5 +1,7 @@
 import { AlertTriangle, Captions, Check, Download, FileUp, Gauge, MessageSquareText, Pause, Play, RefreshCcw, Repeat2, SkipBack, SkipForward, Trash2, VolumeX, X, ZoomIn } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+
+import { useAnimaticTimelinePlayback } from "./animatic/use-animatic-timeline-playback";
 
 import {
   createStudioAnimaticSqlitePersistence,
@@ -15,8 +17,9 @@ import {
   setStudioAnimaticLoop, setStudioAnimaticPreviewMode, setStudioAnimaticSegmentTiming,
   STUDIO_ANIMATIC_MAX_CUES_PER_SEGMENT, STUDIO_ANIMATIC_MAX_IMPORT_BYTES, studioAnimaticStorageKey,
   validateStudioAnimaticDocument, type StudioAnimaticCueKind, type StudioAnimaticDocument,
-  type StudioAnimaticLoadResult, type StudioAnimaticPageLike, type StudioAnimaticPreviewSample,
-  type StudioAnimaticSegment, type StudioAnimaticStorage, type StudioAnimaticTransitionKind,
+  type StudioAnimaticLoadResult, type StudioAnimaticPageLike, type StudioAnimaticPreviewPlan,
+  type StudioAnimaticPreviewSample, type StudioAnimaticSegment, type StudioAnimaticStorage,
+  type StudioAnimaticTransitionKind,
 } from "./timeline/animatic-timeline";
 
 import { cx } from "@/shared/lib/cx";
@@ -34,13 +37,17 @@ export interface StudioAnimaticTimelinePanelProps {
   readonly onPreviewSample?: (sample: StudioAnimaticPreviewSample) => void;
   readonly renderPreview?: (
     sample: StudioAnimaticPreviewSample,
-    segment: StudioAnimaticSegment
+    segment: StudioAnimaticSegment,
+    plan: StudioAnimaticPreviewPlan
   ) => ReactNode;
   readonly externalDocument?: StudioAnimaticDocument;
   readonly workspaceStatus?: { readonly busy: boolean; readonly error: string | null };
   readonly workspaceControls?: ReactNode;
   readonly timelineExtras?: ReactNode;
-  readonly renderShotThumbnail?: (segment: StudioAnimaticSegment) => ReactNode;
+  readonly renderShotThumbnail?: (
+    segment: StudioAnimaticSegment,
+    plan: StudioAnimaticPreviewPlan
+  ) => ReactNode;
   readonly previewOwnsTransform?: boolean;
   readonly previewOverlay?: (ctx: { readonly timeMs: number }) => ReactNode;
   readonly seekRequest?: { readonly timeMs: number; readonly token: number };
@@ -249,10 +256,11 @@ export function StudioAnimaticTimelinePanel({
   }, [initialDocument, persistenceTarget, workScope]);
 
   const animatic = externalDocument ?? panelState.document;
-  const planned = animatic
-    ? planStudioAnimaticPreview(animatic, effectiveReducedMotion)
-    : null;
-  const plan = planned?.ok ? planned.plan : null;
+  const plan = useMemo(() => {
+    if (!animatic) return null;
+    const planned = planStudioAnimaticPreview(animatic, effectiveReducedMotion);
+    return planned.ok ? planned.plan : null;
+  }, [animatic, effectiveReducedMotion]);
   const selectedSegment =
     animatic?.segments.find((segment) => segment.id === selectedSegmentId)
     ?? animatic?.segments[0]
@@ -278,68 +286,22 @@ export function StudioAnimaticTimelinePanel({
   const playbackFps = plan?.fps ?? 1;
   const playbackLoop = animatic?.loop ?? false;
 
-  const activeSelectedSegmentId = selectedSegment?.id;
-  useEffect(() => {
-    if (activeSelectedSegmentId) onSelectedSegmentChange?.(activeSelectedSegmentId);
-  }, [onSelectedSegmentChange, activeSelectedSegmentId]);
-  useEffect(() => {
-    onPlaybackChange?.(playing, playheadRef.current);
-  }, [onPlaybackChange, playing]);
-  useEffect(() => {
-    if (!seekRequest) return;
-    setPlaying(false);
-    setPlayheadMs(Math.max(0, Math.min(playbackDurationMs, seekRequest.timeMs)));
-  }, [playbackDurationMs, seekRequest]);
-
-  useEffect(() => {
-    if (!effectiveReducedMotion) return;
-    setPlaying(false);
-  }, [effectiveReducedMotion]);
-
-  useEffect(() => {
-    if (!sample) return;
-    onPreviewSample?.(sample);
-  }, [onPreviewSample, sample]);
-
-  useEffect(() => {
-    if (
-      !playing
-      || playbackDurationMs <= 0
-      || effectiveReducedMotion
-      || typeof globalThis.requestAnimationFrame !== "function"
-    ) {
-      return;
-    }
-    const originWall =
-      typeof performance === "undefined" ? 0 : performance.now();
-    const originTimeline = playheadRef.current;
-    let animationFrame = 0;
-    const tick = (now: number) => {
-      const elapsed = originTimeline + Math.max(0, now - originWall);
-      if (elapsed >= playbackDurationMs) {
-        if (playbackLoop) {
-          setPlayheadMs(elapsed % playbackDurationMs);
-        } else {
-          setPlayheadMs(
-            Math.max(0, playbackDurationMs - 1_000 / playbackFps)
-          );
-          setPlaying(false);
-          return;
-        }
-      } else {
-        setPlayheadMs(elapsed);
-      }
-      animationFrame = globalThis.requestAnimationFrame(tick);
-    };
-    animationFrame = globalThis.requestAnimationFrame(tick);
-    return () => globalThis.cancelAnimationFrame?.(animationFrame);
-  }, [
-    effectiveReducedMotion,
+  useAnimaticTimelinePlayback({
     playbackDurationMs,
     playbackFps,
     playbackLoop,
     playing,
-  ]);
+    effectiveReducedMotion,
+    playheadRef,
+    setPlayheadMs,
+    setPlaying,
+    seekRequest,
+    sample,
+    selectedSegmentId: selectedSegment?.id,
+    onSelectedSegmentChange,
+    onPlaybackChange,
+    onPreviewSample,
+  });
 
   function commitDocument(
     document: StudioAnimaticDocument,
@@ -609,7 +571,7 @@ export function StudioAnimaticTimelinePanel({
                     }}
                   >
                     {renderPreview ? (
-                      renderPreview(sample, activeSegment)
+                      renderPreview(sample, activeSegment, plan)
                     ) : (
                       <div className="grid h-full w-full place-items-center rounded-xl border border-line bg-panel/80 p-5 text-center shadow-inner">
                         <div>
@@ -765,7 +727,7 @@ export function StudioAnimaticTimelinePanel({
                         )}
                         style={{ width: timelineCardWidth(durationMs) }}
                       >
-                        {renderShotThumbnail?.(segment)}
+                        {renderShotThumbnail?.(segment, plan)}
                         <span className="block truncate text-xs font-semibold text-fg">
                           {segment.label}
                         </span>

@@ -93,4 +93,28 @@ describe("character render graph", () => {
     expect(plan.passes.find((pass) => pass.id === "surface-ink")?.availability).toBe("unavailable");
     expect(plan.warnings.some((warning) => warning.includes("3D 펜선"))).toBe(true);
   });
+
+  it("treats numeric renderId 0 as valid for canonical hair passes and enforces supportedPasses", () => {
+    const baseManifest = manifest();
+    const zeroHairManifest: CharacterCanonicalManifestV2 = {
+      ...baseManifest,
+      semantics: {
+        ...baseManifest.semantics,
+        renderIds: { face: 1, "hair-front": 0 },
+      },
+      exports: {
+        ...baseManifest.exports,
+        supportedPasses: ["beauty", "flat"],
+      },
+    };
+    const plan = createCharacterRenderGraphPlan({
+      compatibility: compatibility("canonical"),
+      canonicalManifest: zeroHairManifest,
+      requested: ["hair-shadow", "cel-shadow", "outer-outline"],
+    });
+    expect(plan.passes.find((pass) => pass.id === "hair-base")?.availability).toBe("available");
+    expect(plan.passes.find((pass) => pass.id === "hair-shadow")?.availability).toBe("available");
+    expect(plan.passes.find((pass) => pass.id === "cel-shadow")?.availability).toBe("unavailable");
+    expect(plan.passes.find((pass) => pass.id === "outer-outline")?.availability).toBe("unavailable");
+  });
 });

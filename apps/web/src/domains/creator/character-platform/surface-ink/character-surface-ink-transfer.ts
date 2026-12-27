@@ -18,7 +18,6 @@
 import { Mesh, Vector3 } from "three";
 
 import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
-import { createSha256Portable } from "../../studio-sha256";
 import {
   isCharacterSurfaceInkPairId,
   sanitizeCharacterSurfaceInkStyle,
@@ -46,7 +45,11 @@ import {
   createCharacterInkPartContext,
   type CharacterInkPartContext,
 } from "./character-surface-ink-part-classifier";
-import { characterSurfaceSourceMap, characterSurfaceTopologyRevision } from "./character-surface-ink-three-mesh";
+import {
+  characterMeshConnectivitySignature,
+  characterSurfaceSourceMap,
+  characterSurfaceTopologyRevision,
+} from "./character-surface-ink-three-mesh";
 
 import type {
   CharacterInkVector3,
@@ -55,46 +58,9 @@ import type {
   CharacterSurfaceInkStroke,
 } from "./character-surface-ink";
 import type { StudioVrmHeadMeasureTarget } from "../../vrm/studio-vrm-head-measure";
-import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute, Matrix4, Object3D, Scene } from "three";
+import type { Matrix4, Object3D, Scene } from "three";
 
-/* -------------------------------------------------------------------------- */
-/* 연결 서명                                                                   */
-/* -------------------------------------------------------------------------- */
-
-const connectivity = new WeakMap<BufferGeometry, { index: BufferAttribute | null; version: number; count: number; signature: string }>();
-
-/** 정점 수와 삼각형 연결(인덱스)로만 만든 서명. 위치 · 모프가 달라도 같은 기본 메시면 같다. */
-export function characterMeshConnectivitySignature(mesh: Mesh): string {
-  const geometry = mesh.geometry;
-  const position: BufferAttribute | InterleavedBufferAttribute | undefined = geometry.getAttribute("position");
-  const index = studioVrmAuthoringIndex(geometry);
-  const count = position?.count ?? 0;
-  const version = index ? index.version : -1;
-  const cached = connectivity.get(geometry);
-  if (cached && cached.index === index && cached.version === version && cached.count === count) return cached.signature;
-  if (!index) {
-    // 인덱스가 없으면 정점 순서가 곧 연결이라 위치 없이 구별할 수 없다. 같은 경로일 때만 믿는다.
-    const signature = `conn:${count}:none`;
-    connectivity.set(geometry, { index, version, count, signature });
-    return signature;
-  }
-  const hash = createSha256Portable();
-  const bytes = new Uint8Array(8192);
-  const view = new DataView(bytes.buffer);
-  let offset = 0;
-  const write = (value: number) => {
-    view.setUint32(offset, value >>> 0, true);
-    offset += 4;
-    if (offset === bytes.length) { hash.update(bytes); offset = 0; }
-  };
-  write(count);
-  write(index.count);
-  for (let item = 0; item < index.count; item += 1) write(index.getX(item));
-  if (offset) hash.update(bytes.subarray(0, offset));
-  const signature = `conn:${count}:${index.count}:${hash.finalizeHex().slice(0, 32)}`;
-  connectivity.set(geometry, { index, version, count, signature });
-  return signature;
-}
+export { characterMeshConnectivitySignature };
 
 /* -------------------------------------------------------------------------- */
 /* 담기                                                                        */

@@ -191,6 +191,96 @@ export function characterSurfaceSourceMap(scene: Object3D): Map<string, Mesh> {
   return values;
 }
 
+const connectivity = new WeakMap<BufferGeometry, { index: BufferAttribute | null; version: number; count: number; signature: string }>();
+
+/** 정점 수와 삼각형 연결(인덱스)로만 만든 서명. 위치 · 모프가 달라도 같은 기본 메시면 같다. */
+export function characterMeshConnectivitySignature(mesh: Mesh): string {
+  const geometry = mesh.geometry;
+  const position = geometry.getAttribute("position");
+  const index = studioVrmAuthoringIndex(geometry);
+  const count = position?.count ?? 0;
+  const version = index ? index.version : -1;
+  const cached = connectivity.get(geometry);
+  if (cached && cached.index === index && cached.version === version && cached.count === count) return cached.signature;
+  if (!index) {
+    // 인덱스가 없으면 정점 순서가 곧 연결이라 위치 없이 구별할 수 없다. 같은 경로일 때만 믿는다.
+    const signature = `conn:${count}:none`;
+    connectivity.set(geometry, { index, version, count, signature });
+    return signature;
+  }
+  const hash = createSha256Portable();
+  const bytes = new Uint8Array(8192);
+  const view = new DataView(bytes.buffer);
+  let offset = 0;
+  const write = (value: number) => {
+    view.setUint32(offset, value >>> 0, true);
+    offset += 4;
+    if (offset === bytes.length) { hash.update(bytes); offset = 0; }
+  };
+  write(count);
+  write(index.count);
+  for (let item = 0; item < index.count; item += 1) write(index.getX(item));
+  if (offset) hash.update(bytes.subarray(0, offset));
+  const signature = `conn:${count}:${index.count}:${hash.finalizeHex().slice(0, 32)}`;
+  connectivity.set(geometry, { index, version, count, signature });
+  return signature;
+}
+
+const PRESET_INK_PENDING_PREFIX = "preset-ink:";
+
+function matchPendingPresetMesh(
+  meshAssetId: string,
+  expectedTopology: string,
+  sources: ReadonlyMap<string, Mesh>,
+): { readonly mesh: Mesh; readonly path: string } | null {
+  const direct = sources.get(meshAssetId);
+  if (direct && characterMeshConnectivitySignature(direct) === expectedTopology) {
+    return { mesh: direct, path: meshAssetId };
+  }
+  if (expectedTopology.endsWith(":none")) return null;
+  const matches = [...sources.entries()].filter(([, mesh]) => characterMeshConnectivitySignature(mesh) === expectedTopology);
+  const only = matches.length === 1 ? matches[0] : undefined;
+  return only ? { mesh: only[1], path: only[0] } : null;
+}
+
+function resolvePendingPresetInkStroke(
+  stroke: CharacterSurfaceInkStroke,
+  modelKey: string,
+  scene: Object3D,
+  sources: ReadonlyMap<string, Mesh>,
+): CharacterSurfaceInkStroke {
+  if (stroke.status !== "needs-reprojection" || !stroke.topologyRevision.startsWith(PRESET_INK_PENDING_PREFIX)) {
+    return stroke;
+  }
+  const expectedTopology = stroke.topologyRevision.slice(PRESET_INK_PENDING_PREFIX.length);
+  const matched = matchPendingPresetMesh(stroke.meshAssetId, expectedTopology, sources);
+  if (!matched) return stroke;
+  const triangles = stroke.anchors.map((anchor) => characterSurfaceTriangle(matched.mesh, anchor.triangleIndex));
+  if (triangles.some((triangle) => triangle === null)) return stroke;
+  const revision = characterSurfaceTopologyRevision(modelKey, matched.mesh, scene);
+  const anchors = stroke.anchors.map((anchor, index) => {
+    const triangle = triangles[index]!;
+    const [a, b, c] = triangle.positions;
+    const face = new Vector3(...b).sub(new Vector3(...a)).cross(new Vector3(...c).sub(new Vector3(...a))).normalize();
+    const localNormal: CharacterInkVector3 = [face.x, face.y, face.z].every(Number.isFinite) && face.lengthSq() > 0
+      ? [face.x, face.y, face.z]
+      : anchor.localNormal;
+    return Object.freeze({
+      ...anchor,
+      meshAssetId: matched.path,
+      topologyRevision: revision,
+      localNormal: Object.freeze(localNormal),
+    });
+  });
+  return Object.freeze({
+    ...stroke,
+    meshAssetId: matched.path,
+    topologyRevision: revision,
+    status: "valid" as const,
+    anchors: Object.freeze(anchors),
+  });
+}
+
 /** Call only after the current model has attached to its ready capture scene. */
 export function reconcileCharacterSurfaceInkTopology(
   document: CharacterSurfaceInkDocument,
@@ -203,6 +293,11 @@ export function reconcileCharacterSurfaceInkTopology(
   const layers = document.layers.map((layer) => {
     let layerChanged = false;
     const strokes = layer.strokes.map((stroke) => {
+      const upgraded = resolvePendingPresetInkStroke(stroke, modelKey, scene, sources);
+      if (upgraded !== stroke) {
+        changed = layerChanged = true;
+        return upgraded;
+      }
       const source = sources.get(stroke.meshAssetId);
       const status = source && (characterSurfaceTopologyRevision(modelKey, source, scene) === stroke.topologyRevision
         || characterSurfaceLiveTopologyRevision(modelKey, source, scene) === stroke.topologyRevision)
@@ -215,6 +310,32 @@ export function reconcileCharacterSurfaceInkTopology(
     return layerChanged ? Object.freeze({ ...layer, strokes: Object.freeze(strokes) }) : layer;
   });
   return changed ? Object.freeze({ ...document, layers: Object.freeze(layers) }) : document;
+}
+
+/** 복원된 파츠 메시가 붙어 `preset-ink:` 대기 획이 `valid` 가 된 경우에만 원본 문서를 승격한다. */
+export function upgradeReconciledPresetInk(
+  current: CharacterSurfaceInkDocument,
+  reconciled: CharacterSurfaceInkDocument,
+): CharacterSurfaceInkDocument {
+  let changed = false;
+  const reconciledByLayer = new Map(reconciled.layers.map((layer) => [layer.layerId, layer]));
+  const layers = current.layers.map((layer) => {
+    const candidateLayer = reconciledByLayer.get(layer.layerId);
+    if (!candidateLayer) return layer;
+    const byId = new Map(candidateLayer.strokes.map((stroke) => [stroke.strokeId, stroke]));
+    let layerChanged = false;
+    const strokes = layer.strokes.map((stroke) => {
+      if (stroke.status !== "needs-reprojection" || !stroke.topologyRevision.startsWith(PRESET_INK_PENDING_PREFIX)) {
+        return stroke;
+      }
+      const next = byId.get(stroke.strokeId);
+      if (!next || next.status !== "valid") return stroke;
+      changed = layerChanged = true;
+      return next;
+    });
+    return layerChanged ? Object.freeze({ ...layer, strokes: Object.freeze(strokes) }) : layer;
+  });
+  return changed ? Object.freeze({ ...current, layers: Object.freeze(layers) }) : current;
 }
 
 export function disposeCharacterSurfaceInkGroup(group: Group): void {

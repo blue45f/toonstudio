@@ -40,9 +40,29 @@ export class CharacterCapabilityEvidenceError extends Error {
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,255}$/u;
 const HASH = /^[a-f0-9]{64}$/iu;
+const ISO_8601_INSTANT =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|([+-])(\d{2}):(\d{2}))$/u;
+
+function hasValidCalendarParts(match: RegExpExecArray): boolean {
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return false;
+  if (match[7]) {
+    const offsetHour = Number(match[8]);
+    const offsetMinute = Number(match[9]);
+    if (offsetHour > 23 || offsetMinute > 59) return false;
+  }
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  return utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day;
+}
 
 function parseInstant(value: string, field: string): number {
-  const parsed = Date.parse(value);
+  const match = ISO_8601_INSTANT.exec(value);
+  const parsed = match && hasValidCalendarParts(match) ? Date.parse(value) : Number.NaN;
   if (!Number.isFinite(parsed)) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_TIME_INVALID",
@@ -123,7 +143,12 @@ export function presentCharacterCapabilityEvidence(
   const evidence = normalizeCharacterCapabilityEvidence(input);
   const expired = evidence.expiresAt ? Date.parse(evidence.expiresAt) <= now : false;
   if (expired) {
-    return Object.freeze({ label: "검증 중", production: false, tone: "warning", evidenceCount: evidence.artifactRefs.length });
+    const label = evidence.level === "declared"
+      ? "선언됨"
+      : evidence.level === "probed"
+        ? "실험"
+        : "검증 중";
+    return Object.freeze({ label, production: false, tone: "warning", evidenceCount: evidence.artifactRefs.length });
   }
   switch (evidence.level) {
     case "declared":

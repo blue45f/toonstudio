@@ -55,6 +55,7 @@ function StyleTiles({ entries, pictures, onPick, label }: {
 export interface MusicBriefStepProps {
   readonly brief: MusicBrief;
   readonly busy: boolean;
+  readonly lyricsBusy?: boolean;
   readonly routeScope: string;
   readonly patch: (next: Partial<MusicBrief>) => void;
   readonly onChooseCreationMode: (vocals: boolean) => void;
@@ -65,11 +66,12 @@ export interface MusicBriefStepProps {
 
 /** 1단계: 노래인지 배경 음악인지, 어떤 분위기인지, 어떤 장면인지. 나머지는 접어 둔다. */
 export function MusicBriefStep({
-  brief, busy, routeScope, patch, onChooseCreationMode, onApplyAnimeOstStarter, onApplyTheme, onNext,
+  brief, busy, lyricsBusy = false, routeScope, patch, onChooseCreationMode, onApplyAnimeOstStarter, onApplyTheme, onNext,
 }: MusicBriefStepProps) {
   const bt = useBilingual("MusicBriefStep");
   return (
-    <fieldset disabled={busy} className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 border-0 p-0 disabled:opacity-70">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+      <fieldset disabled={busy || lyricsBusy} className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 border-0 p-0 disabled:opacity-70">
       <PictureGrid min="8rem" label={bt("만들 음악", "What to make")} className="grid-cols-2!">
         <PictureTile label={bt("노래", "Song")} scene="fest" selected={brief.vocals} onSelect={() => onChooseCreationMode(true)}
           description={bt("오프닝 · 엔딩 · 캐릭터 송", "Opening, ending, character song")} />
@@ -181,8 +183,9 @@ export function MusicBriefStep({
         </div>
       </SiteDisclosure>
 
-      <SceneAction label={bt("다음: 만들기", "Next: create")} icon={ArrowRight} onSelect={onNext} className="w-full" />
+      </fieldset>
+      <SceneAction label={bt("다음: 만들기", "Next: create")} icon={ArrowRight} onSelect={onNext} disabled={busy} className="w-full" />
       <div className="break-all text-xs text-fg-3" aria-live="polite">{routeScope}</div>
-    </fieldset>
+    </div>
   );
 }

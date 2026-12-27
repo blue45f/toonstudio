@@ -15,6 +15,7 @@ import {
   characterSurfaceTopologyRevision,
   characterSurfaceTriangle,
   reconcileCharacterSurfaceInkTopology,
+  upgradeReconciledPresetInk,
 } from "./character-surface-ink-three-mesh";
 import {
   characterInkAnchorModelPoint,
@@ -230,5 +231,40 @@ describe("적응형 얼굴 조형과 펜선 표면 개정", () => {
     release();
     expect(head.face.geometry).toBe(original);
     expect(characterSurfaceTopologyRevision("model-s", head.face)).toBe(before);
+  });
+
+  it("다시 붙은 비얼굴 파츠의 preset-ink 대기 획을 메시 마운트 뒤 valid 로 승격한다", () => {
+    const sourceHead = createSyntheticInkHead({ ...HEAD_A, name: "GarmentSource" });
+    const hairStroke = {
+      ...syntheticInkStroke(sourceHead, "hair", leftCreasePoints(HEAD_A), "model-src"),
+      partScope: { kind: "hair" } as const,
+    };
+    const captured = captureCharacterPresetInk({
+      document: documentOf([hairStroke]),
+      parts: ["hair"],
+      scene: sourceHead.scene,
+      vrm: sourceHead.vrm,
+    });
+    expect(captured.ink).not.toBeNull();
+
+    // 처음에는 비얼굴 파츠(Hair/Face)가 장면에서 빠져 있어 재투영 대기 상태로 보관된다.
+    const emptyScene = createSyntheticInkHead({ ...HEAD_C, name: "EmptyHead" });
+    const initial = reprojectCharacterPresetInk({
+      ink: captured.ink!,
+      scene: emptyScene.scene,
+      vrm: emptyScene.vrm,
+      modelKey: "model-target",
+      idPrefix: "preset-ink:garment01",
+    });
+    expect(initial.strokes[0]?.status).toBe("needs-reprojection");
+    expect(initial.strokes[0]?.topologyRevision.startsWith("preset-ink:")).toBe(true);
+
+    // 프리셋 커밋 뒤 비얼굴 파츠 메시가 장면에 붙으면 valid 로 복원된다.
+    emptyScene.scene.add(sourceHead.face.clone());
+    const pendingDoc = documentOf(initial.strokes);
+    const reconciled = reconcileCharacterSurfaceInkTopology(pendingDoc, "model-target", emptyScene.scene);
+    const upgraded = upgradeReconciledPresetInk(pendingDoc, reconciled);
+    expect(upgraded.layers[0]?.strokes[0]?.status).toBe("valid");
+    expect(upgraded.layers[0]?.strokes[0]?.topologyRevision.startsWith("preset-ink:")).toBe(false);
   });
 });
