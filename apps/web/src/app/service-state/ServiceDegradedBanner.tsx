@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, RefreshCw, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -9,7 +9,7 @@ import {
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useServiceStatusSlot, type ServiceStatusSlot } from "@/shared/lib/modal-status-slot";
+import { registerEditorSummaryNotice, useServiceStatusSlot, type ServiceStatusSlot } from "@/shared/lib/modal-status-slot";
 import { useOverlayClearance } from "@/shared/lib/overlay-clearance";
 import { cn } from "@/shared/lib/utils";
 import { usePathname } from "@/shared/navigation/navigation";
@@ -332,13 +332,15 @@ interface ServiceStatusNoticeProps {
 /** 모달에는 한 줄 칩, 편집기에는 같은 상태 버튼의 요약과 펼쳐 보는 상세를 제공한다. */
 function ServiceStatusSlotNotice({ slot, ...notice }: ServiceStatusNoticeProps & { readonly slot: ServiceStatusSlot }) {
   const bt = useBilingual(COPY_SCOPE);
+  const compactWarmup = slot.kind === "editor" && notice.tone === "warming" && slot.summary.dataset.studioDrawingSaveSummary === "true";
+  const editorSummary = slot.kind === "editor" && !compactWarmup ? slot.summary : null;
+  useLayoutEffect(() => (editorSummary ? registerEditorSummaryNotice(editorSummary, "service-status") : undefined), [editorSummary]);
   if (slot.kind === "modal") return createPortal(<ServiceStatusSlotChip {...notice} />, slot.element);
   const label = notice.tone === "warming"
     ? bt("온라인 연결 확인 중", "Checking online connection")
     : notice.tone === "recovered"
       ? bt("온라인 기능 복구", "Online features restored")
       : bt("온라인 기능 확인 필요", "Check online features");
-  const compactWarmup = notice.tone === "warming" && slot.summary.dataset.studioDrawingSaveSummary === "true";
   return <>
     {!compactWarmup && createPortal(
       <span role="status" aria-live="polite" aria-atomic="true" title={notice.title}

@@ -330,12 +330,13 @@ function StudioDrawingClarityDesktopBar({
   ] : undefined;
   const densityMenuItem = (id: string) => s.studioMainMenuGroups.flatMap((group) => group.items).find((menuItem) => menuItem.id === id && !menuItem.disabled)?.onSelect;
   const densityFocus = densityMenuItem("density-focus"), densityFull = densityMenuItem("density-full");
+  const hasUtilityButtons = Boolean((working && !drawerQuick) || extras);
   return <>
     <div id="studio-menubar" role="region" tabIndex={-1} aria-label={bt("드로잉 도구와 저장", "Drawing tools and save")}
-      data-studio-app-menubar="true" data-studio-drawing-clarity-header="true" data-studio-single-bar-height="44" data-studio-device-guide-entry={tabletGuideSurface} className="studio-drawing-clarity-header">
+      data-studio-app-menubar="true" data-studio-drawing-clarity-header="true" data-studio-single-bar-height="44" data-studio-device-guide-entry={tabletGuideSurface} data-studio-has-document-trigger="true" data-studio-header-has-utilities={hasUtilityButtons ? "true" : "false"} className="studio-drawing-clarity-header">
       <div className="studio-drawing-header-zone studio-drawing-header-zone--brand" data-studio-header-zone="identity">
         <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
-        <div className="studio-drawing-clarity-title">
+        <div className="studio-drawing-clarity-title" data-studio-has-document-trigger="true">
           <h1 className="sr-only" title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1>
           <StudioDrawingDocumentPopover session={s} stages={documentStages} onTroubleshoot={requestStudioDrawingReliability}
             densityFallback={{ focus: densityFocus ? () => densityFocus() : undefined, full: densityFull ? () => densityFull() : undefined }} />
@@ -390,7 +391,7 @@ function StudioDrawingClarityDesktopBar({
           }}
         />
       </div> : null}
-      <div className="studio-drawing-header-utility-cluster" role="group" data-studio-header-zone="utilities" aria-label={bt("빠른 검색과 미리보기", "Quick search and preview")}>
+      <div className="studio-drawing-header-utility-cluster" role="group" data-studio-header-zone="utilities" data-studio-utility-empty={hasUtilityButtons ? undefined : "true"} aria-label={bt("빠른 검색과 미리보기", "Quick search and preview")}>
         {working && !drawerQuick ? (() => {
           return (
             <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox"

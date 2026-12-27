@@ -37,6 +37,7 @@ import { mountStudioFocusQuickControlsOwner, type StudioFocusQuickControlsOwnerH
 import { flushRegisteredStudioPendingStrokeCommits } from "./studio-pending-stroke-commit-flusher";
 import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
+import { useStudioInspectorDockSide } from "../inspector/inspector-dock";
 import { hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 import type { StudioLinkedCutRefreshRequest } from "../character-platform/sculpt-workspace/StudioCharacterCutRefreshRunner";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
@@ -240,6 +241,27 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   const clarityTablet = Boolean(clarity?.active && tabletShell);
   const clarityPenPromptMounted = Boolean(clarity?.available && tabletShell);
   const clarityMobileChrome = Boolean(clarity?.active && isMobile && !isTablet);
+  const clarityActive = Boolean(clarity?.active);
+  const clarityPanel = clarityActive ? clarity?.panel ?? null : null;
+  const inspectorDockSide = useStudioInspectorDockSide();
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    const setAttr = (name: string, value: string | null) => {
+      if (value) root.setAttribute(name, value);
+      else root.removeAttribute(name);
+    };
+    setAttr("data-studio-clarity-panel", clarityPanel);
+    setAttr("data-studio-clarity-mobile", clarityMobileChrome ? "true" : null);
+    setAttr("data-studio-clarity-tablet", clarityTablet ? "true" : null);
+    setAttr("data-studio-shell-inspector-dock", inspectorDockSide);
+    return () => {
+      root.removeAttribute("data-studio-clarity-panel");
+      root.removeAttribute("data-studio-clarity-mobile");
+      root.removeAttribute("data-studio-clarity-tablet");
+      root.removeAttribute("data-studio-shell-inspector-dock");
+    };
+  }, [clarityPanel, clarityMobileChrome, clarityTablet, inspectorDockSide]);
   const { budget: studioCanvasBudget } = useStudioCanvasBudget({
     isMobile: Boolean(clarityMobileChrome),
     leftPanelOpen: Boolean(s.visibleLeftPanelOpen),
@@ -413,6 +435,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       data-studio-drawing-clarity-panel={clarity?.active ? clarity.panel ?? undefined : undefined}
       data-studio-drawing-clarity-mobile={clarityMobileChrome ? "true" : undefined}
       data-studio-drawing-clarity-tablet={clarityTablet ? "true" : undefined}
+      data-studio-shell-inspector-dock={inspectorDockSide}
       data-studio-work-mode={workMode ?? "all"}
       data-studio-workspace-layout-source={s.studioDrawingClarityBaseline?.source}
       data-studio-drawing-presentation={drawingPresentation}

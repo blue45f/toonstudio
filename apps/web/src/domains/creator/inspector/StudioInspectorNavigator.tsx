@@ -293,9 +293,9 @@ export function StudioInspectorNavigator({
       data-studio-inspector-context-pinned={panelState.contextPinned ? "true" : undefined}
     >
       {mobileSheetHandle ? (
-        <div className="-mx-1.5 -mt-1.5 mb-0.5 lg:hidden">{mobileSheetHandle}</div>
+        <div data-studio-sheet-handle-row="true" className="-mx-1.5 -mt-1.5 mb-0.5 lg:hidden">{mobileSheetHandle}</div>
       ) : null}
-      <div data-studio-inspector-title-row="true" className="mb-1.5 flex min-w-0 items-center justify-between gap-1.5 px-0.5">
+      <div data-studio-inspector-title-row="true" data-studio-inspector-has-close={onRequestClose ? "true" : undefined} className="mb-1.5 flex min-w-0 items-center justify-between gap-1.5 px-0.5">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5">
             {/* 짧은 패널 제목은 줄지 않고(설/정 세로 꺾임 방지), 긴 상태 요약 칩만 말줄임으로 줄인다. */}

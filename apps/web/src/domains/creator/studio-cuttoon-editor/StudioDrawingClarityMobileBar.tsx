@@ -137,7 +137,7 @@ export function StudioDrawingClarityMobileBar({
       data-studio-device-guide-entry={guideSurface ?? undefined}
       className="studio-drawing-clarity-header studio-drawing-clarity-mobile-header">
       <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
-      <div className="studio-drawing-clarity-title flex-1 min-w-0 leading-tight">
+      <div className="studio-drawing-clarity-title flex-1 min-w-0 leading-tight" data-studio-has-mobile-document-trigger="true">
         <h1 className="sr-only" title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1>
         <StudioDrawingMobileDocumentSheet session={s} pageLabel={pageLabel} onTroubleshoot={requestStudioDrawingReliability}
           onOpenPages={() => s.setMobileSheet("pages")} />

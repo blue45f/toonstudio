@@ -6,6 +6,7 @@ import {
   getActiveModalStatusSlot,
   getActiveServiceStatusSlot,
   registerEditorStatusSlot,
+  registerEditorSummaryNotice,
   registerModalStatusSlot,
   subscribeModalStatusSlot,
 } from "./modal-status-slot";
@@ -70,5 +71,39 @@ describe("서비스 알림 자리의 모달 우선순위와 편집기 복귀", (
     close();
     expect(listener).toHaveBeenCalledTimes(2);
     unsubscribe();
+  });
+
+  it("요약 알림 출처가 겹치면 마지막 출처가 해제될 때만 조상 크롬 표식을 지운다", () => {
+    const header = document.createElement("header");
+    header.className = "studio-drawing-clarity-header";
+    const title = document.createElement("div");
+    title.className = "studio-drawing-clarity-title";
+    const button = document.createElement("button");
+    button.setAttribute("data-studio-drawing-save-summary", "true");
+    const summary = document.createElement("span");
+    button.append(summary);
+    title.append(button);
+    header.append(title);
+    document.body.append(header);
+
+    try {
+      const releaseService = registerEditorSummaryNotice(summary, "service-status");
+      const releaseOffline = registerEditorSummaryNotice(summary, "offline-panel");
+      for (const el of [header, title, button, summary]) {
+        expect(el.getAttribute("data-studio-notice-active")).toBe("true");
+      }
+
+      releaseService();
+      for (const el of [header, title, button, summary]) {
+        expect(el.getAttribute("data-studio-notice-active")).toBe("true");
+      }
+
+      releaseOffline();
+      for (const el of [header, title, button, summary]) {
+        expect(el.getAttribute("data-studio-notice-active")).toBeNull();
+      }
+    } finally {
+      header.remove();
+    }
   });
 });

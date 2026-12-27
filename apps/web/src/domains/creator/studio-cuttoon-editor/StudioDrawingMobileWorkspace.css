@@ -49,15 +49,15 @@
 #studio-app-shell[data-studio-drawing-clarity-mobile=true]:not(:lang(ko)) [data-studio-connection-notice-summary] > * { white-space: normal; overflow-wrap: anywhere; }
 
 /* 두 상태 문구가 있을 때 저장 아이콘을 제목 줄에 두어 안내 너비를 확보한다. */
-.studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1:not(.sr-only) {
+.studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-notice-active="true"] h1:not(.sr-only) {
   padding-inline-start: 19px;
 }
 
-.studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
+.studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] {
   position: relative;
 }
 
-.studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-icon] {
+.studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] > [data-studio-save-summary-icon] {
   position: absolute;
   inset-inline-start: 0;
   top: 6px;
@@ -102,11 +102,11 @@
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] > span:not([data-studio-connection-notice-summary]) {
     line-height: 1.2;
   }
-  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1:not(.sr-only) {
+  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-notice-active="true"] h1:not(.sr-only) {
     font-size: 12px;
     line-height: 1.2;
   }
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-text] {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] > [data-studio-save-summary-text] {
     line-height: 1.15;
     max-height: 24px;
   }
@@ -130,7 +130,7 @@
     max-height: var(--studio-mobile-header-height, 44px);
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1:not(.sr-only),
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1:not(.sr-only) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-notice-active="true"] h1:not(.sr-only) {
     position: static;
     inset: auto;
     flex: 0 1 auto;
@@ -150,7 +150,7 @@
     height: var(--studio-mobile-header-height, 44px);
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true],
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] {
     display: inline-flex;
     align-items: center;
     width: auto;
@@ -162,14 +162,14 @@
     line-height: 1.25;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true] > svg,
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-icon] {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] > [data-studio-save-summary-icon] {
     position: static;
     inset: auto;
     margin-bottom: 0;
     flex-shrink: 0;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true] > span,
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-text] {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] > [data-studio-save-summary-text] {
     flex: 0 1 auto;
     min-width: 0;
     max-height: var(--studio-mobile-notice-height, 44px);
@@ -236,7 +236,7 @@
     border-bottom: 0;
     border-radius: 0;
   }
-  body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
+  html[data-studio-clarity-mobile="true"] body :is(
     [data-studio-draft-save-placement="floating"],
     [data-studio-shell-floating-target="offline-readiness"]
   ) {
@@ -348,7 +348,7 @@
 }
 
 /* 레이어 시트: 캔버스를 흐리거나 어둡게 덮지 않아 숨김·표시 결과가 시트 위로 보인다. */
-html:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector[data-studio-mobile-sheet="true"][data-studio-inspector-primary="layers"]) [data-studio-modal-backdrop="true"] {
+html[data-studio-clarity-mobile="true"][data-studio-mobile-layers-sheet="true"] [data-studio-modal-backdrop="true"] {
   background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -429,7 +429,7 @@ html:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-insp
 }
 
 /* 모바일·태블릿에서 선택 빠른 작업바가 떠 있으면 오프라인 배지를 위로 올려 서로 가리지 않게 한다. */
-html:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-selection-actions="true"]) [data-studio-shell-floating-target="offline-readiness"] {
+html[data-studio-clarity-mobile="true"]:has([data-studio-mobile-selection-actions="true"]) [data-studio-shell-floating-target="offline-readiness"] {
   bottom: max(
     calc(var(--studio-canvas-bottom-inset, 7rem) + 4.75rem),
     calc(var(--studio-mobile-dock-measured-height, 4rem) + 4.75rem)
@@ -475,7 +475,7 @@ html:has(:is(
   white-space: nowrap;
 }
 
-body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
+html[data-studio-clarity-mobile="true"] :is(
   [data-studio-draft-save-placement="floating"],
   [data-studio-shell-floating-target="offline-readiness"]
 ) {
@@ -495,7 +495,7 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 @media (max-width: 767px) {
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector :is(
     [data-inspector-chrome="navigator"] [data-studio-inspector-description="true"],
-    [data-inspector-chrome="navigator"] > div:has([data-inspector-control-id="panel.chrome.close"]) > div:first-child,
+    [data-inspector-chrome="navigator"] > div[data-studio-inspector-has-close="true"] > div:first-child,
     [data-studio-layer-quick-create="true"] > span
   ) {
     position: absolute;
@@ -522,7 +522,7 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
     padding: 0;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector:has([data-ai-assist-mobile-row="true"]:not(:empty)) [data-inspector-chrome="navigator"] > div:has(> [data-studio-sheet-drag-handle]) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector:has([data-ai-assist-mobile-row="true"]:not(:empty)) [data-inspector-chrome="navigator"] > div[data-studio-sheet-handle-row="true"] {
     padding-inline-start: 2.875rem;
   }
 
@@ -535,7 +535,7 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
     padding: 0.5rem;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] > :is(div:first-child, [data-studio-layer-quick-create-bar="true"], div:has(> label input[type="search"])) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] > :is(div:first-child, [data-studio-layer-quick-create-bar="true"], [data-studio-layer-search-row="true"]) {
     display: contents;
   }
 
@@ -572,30 +572,30 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
     font-size: 0.75rem;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label:has(input[type="search"]) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label[data-studio-layer-search-label="true"] {
     flex: 0 0 2.75rem;
     width: 2.75rem;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label:has(input[type="search"]) input {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label[data-studio-layer-search-label="true"] input {
     padding-inline-end: 0;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label:has(input[type="search"]) input::placeholder {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label[data-studio-layer-search-label="true"] input::placeholder {
     color: transparent;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label:has(input[type="search"]):is(:focus-within, :has(input:not(:placeholder-shown))) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label[data-studio-layer-search-label="true"]:is(:focus-within, [data-studio-layer-search-filled="true"]) {
     order: 1;
     flex: 1 1 100%;
     width: auto;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label:has(input[type="search"]):is(:focus-within, :has(input:not(:placeholder-shown))) input {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label[data-studio-layer-search-label="true"]:is(:focus-within, [data-studio-layer-search-filled="true"]) input {
     padding-inline-end: 2rem;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label:has(input[type="search"]):is(:focus-within, :has(input:not(:placeholder-shown))) input::placeholder {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-layer-list-header="true"] label[data-studio-layer-search-label="true"]:is(:focus-within, [data-studio-layer-search-filled="true"]) input::placeholder {
     color: var(--color-fg-3);
   }
 }
@@ -613,14 +613,14 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
     grid-column: 1 / -1;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-inspector-chrome="navigator"] > div:has(> [data-studio-sheet-drag-handle]) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-inspector-chrome="navigator"] > div[data-studio-sheet-handle-row="true"] {
     grid-column: 1;
     grid-row: 1;
     margin-block: 0;
     margin-inline-end: 0;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-inspector-chrome="navigator"] > div:has([data-inspector-control-id="panel.chrome.close"]) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-inspector-chrome="navigator"] > div[data-studio-inspector-has-close="true"] {
     grid-column: 2;
     grid-row: 1;
     margin-block: 0;
@@ -768,41 +768,41 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 }
 
 /* 폰 상단 제목 단추: 한 줄 말줄임 제목과 저장 점 하나. 누르면 원고 정보 시트가 열린다. */
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) {
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"] {
   display: flex;
   flex: 1 1 0%;
   min-width: 0;
   align-items: center;
   gap: 4px;
 }
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true],
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"] button[data-studio-drawing-save-summary=true],
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"] button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] {
   display: flex;
   align-items: center;
   padding-block: 0;
 }
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true] > svg,
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-icon] {
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"] button[data-studio-drawing-save-summary=true] > svg,
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"] button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] > [data-studio-save-summary-icon] {
   position: static;
 }
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > [data-studio-save-summary-text] {
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"] button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] > [data-studio-save-summary-text] {
   display: flex;
   align-items: flex-start;
   width: 100%;
   max-height: var(--studio-mobile-notice-height, 40px);
   line-height: 1.2;
 }
-#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) [data-studio-connection-notice-summary] {
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"] [data-studio-connection-notice-summary] {
   width: 100%;
   min-width: 0;
 }
 @media (max-width: 559px) {
   /* 안내 한 개부터 두 줄의 폭을 예약해 준비 상태가 바뀌어도 제목과 캔버스를 밀지 않는다. */
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]):has([data-studio-save-dot-state="problem"], [data-studio-connection-notice-summary]:not(:empty)) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"]:is([data-studio-save-dot-problem="true"], [data-studio-notice-active="true"]) {
     display: grid;
     grid-template-columns: minmax(44px, 1fr) 156px;
   }
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]):has([data-studio-save-dot-state="problem"], [data-studio-connection-notice-summary]:not(:empty)) > [data-studio-mobile-document-trigger] {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title[data-studio-has-mobile-document-trigger="true"]:is([data-studio-save-dot-problem="true"], [data-studio-notice-active="true"]) > [data-studio-mobile-document-trigger] {
     width: 100%;
     max-width: none;
   }
@@ -991,7 +991,7 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 /* 폰·태블릿 크롬에는 유리(흐림) 효과를 쓰지 않는다. 상단 바는 불투명 패널이고, 시트 가림막은 흐림 없이 어둡게만 덮는다.
    작업 패널 머리의 고정 줄도 불투명 패널로 그린다. */
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header,
-html:has(#studio-app-shell:is([data-studio-drawing-clarity-mobile=true], [data-studio-drawing-clarity-tablet=true])) [data-studio-modal-backdrop="true"],
+html:is([data-studio-clarity-mobile="true"], [data-studio-clarity-tablet="true"]) [data-studio-modal-backdrop="true"],
 #studio-app-shell:is([data-studio-drawing-clarity-mobile=true], [data-studio-drawing-clarity-tablet=true]) #studio-inspector :is([data-inspector-chrome="navigator"], header) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -1018,7 +1018,7 @@ html:has(#studio-app-shell:is([data-studio-drawing-clarity-mobile=true], [data-s
 /* 폰 레이어 시트의 행 메뉴(⋯): 목록을 다 덮으면 '위로·아래로 옮기기'를 눌러도 순서가 바뀌는 게 보이지 않는다.
    메뉴를 시트 아래쪽 낮은 면으로 줄여 위쪽 행이 보이게 하고, 옮기기 두 단추를 메뉴 첫 줄로 올린다(나머지는 메뉴 안에서 스크롤). */
 @media (max-width: 767px) {
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [role="dialog"][aria-modal="false"]:has([data-studio-layer-move]) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [role="dialog"][aria-modal="false"][data-studio-has-layer-move="true"] {
     max-height: min(15rem, 32dvh);
     box-shadow: var(--elevation-2);
   }

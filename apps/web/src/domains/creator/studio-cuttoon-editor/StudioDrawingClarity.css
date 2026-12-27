@@ -83,10 +83,10 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
 }
 /* 중요한 안내는 원고명 아래의 24px 자리에 우선 표시한다. 큰 글꼴에서도 행간을 함께 키우고,
    전문과 복구 동작은 같은 버튼의 저장 상세에서 읽는다. 안내가 비면 저장 영수증을 다시 표시한다. */
-.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)){padding-block:19px 1px;}
-.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty))>[data-studio-save-summary-icon]{display:none;}
-.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty))>[data-studio-save-summary-text]{display:block;line-height:1;width:100%;max-height:24px;overflow:hidden;text-overflow:ellipsis;}
-.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) [data-studio-clarity-receipt]{display:none;}
+.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"]{padding-block:19px 1px;}
+.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"]>[data-studio-save-summary-icon]{display:none;}
+.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"]>[data-studio-save-summary-text]{display:block;line-height:1;width:100%;max-height:24px;overflow:hidden;text-overflow:ellipsis;}
+.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"] [data-studio-clarity-receipt]{display:none;}
 .studio-drawing-clarity-title [data-studio-connection-notice-summary]>*{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:focus-visible{outline-offset:-2px}
 .studio-drawing-dialog [data-studio-connection-notice-details]{min-width:0;white-space:normal;overflow-wrap:anywhere}
@@ -183,16 +183,16 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
 .studio-drawing-clarity-pane--inspector{right:0;left:auto;width:var(--studio-drawing-inspector-width);min-width:0;max-width:var(--studio-drawing-inspector-width);overflow:hidden}
 /* 캔버스의 커서·채팅 버튼은 그 위에 열린 레이어 패널의 조작면을 침범하지 않는다. */
 [data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]) #studio-canvas-workspace{isolation:isolate}
-[data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) [data-studio-operation-sync-placement=floating]{right:calc(var(--studio-drawing-inspector-width) + max(.75rem,env(safe-area-inset-right)))}
-body:has(#studio-app-shell[data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-inspector-dock=right]) :is([data-studio-shell-floating-target="offline-readiness"],[data-studio-draft-save-placement="floating"]){right:calc(var(--studio-drawing-inspector-width) + max(.75rem,env(safe-area-inset-right)))}
+[data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true])[data-studio-shell-inspector-dock=right] [data-studio-operation-sync-placement=floating]{right:calc(var(--studio-drawing-inspector-width) + max(.75rem,env(safe-area-inset-right)))}
+html[data-studio-clarity-panel="layers"]:not([data-studio-clarity-mobile="true"])[data-studio-shell-inspector-dock="right"] :is([data-studio-shell-floating-target="offline-readiness"],[data-studio-draft-save-placement="floating"]){right:calc(var(--studio-drawing-inspector-width) + max(.75rem,env(safe-area-inset-right)))}
 [data-studio-inspector-dock=left]>.studio-drawing-clarity-pane--inspector{left:0;right:auto;border-left:0;border-right:1px solid var(--color-line);box-shadow:var(--shadow-2,10px 0 24px -16px color-mix(in oklch,var(--color-fg) 20%,transparent))}
 /* 서랍 폭은 고정이다. 목록이 저장된 옛 폭에 묶이지 않고 서랍을 다 채워야 레이어 이름이 단추에 가리지 않는다. */
 .studio-drawing-clarity-pane--inspector [data-studio-workspace-region]{flex:1 1 auto}
 .studio-drawing-clarity-pane--inspector #studio-inspector{width:100%!important;min-width:0!important;max-width:none!important}
 .studio-drawing-clarity-pane--inspector [data-studio-panel-resizer="true"]{display:none}
 .studio-drawing-clarity-pane--inspector>div:not(.studio-drawing-clarity-pane-heading){min-height:0}
-body:has([data-studio-editor=true][data-studio-drawing-clarity=true]) [data-studio-brush-hud=true]{display:none!important}
-body:has([data-studio-editor=true][data-studio-drawing-clarity=true]) [data-studio-shell-floating-target=document-tools]:has(>button[aria-expanded=false]){display:none}
+html[data-studio-clarity="true"] [data-studio-brush-hud=true]{display:none!important}
+html[data-studio-clarity="true"] [data-studio-shell-floating-target=document-tools]:has(>button[aria-expanded=false]){display:none}
 [data-studio-drawing-clarity=true] :is([data-studio-document-window-hub-bar=true],[data-studio-cinematic-canvas-welcome=collapsed],[data-studio-creative-starter=true][data-studio-quickstart-collapsed=true],[data-studio-workflow-guide]){display:none}
 [data-studio-drawing-clarity=true] [data-studio-status-bar=true]>:nth-child(n+3){display:none}
 [data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-panel=pages]) [data-studio-page-sequence-strip=true]{display:none}
@@ -209,7 +209,7 @@ html:has([data-service-degraded-banner="degraded"]) [data-studio-drawing-clarity
 .studio-drawing-clarity-entry-mobile:empty{display:none}
 .studio-drawing-clarity-entry-mobile>.studio-drawing-clarity-button{width:100%}
 #studio-app-shell[data-studio-editor=true][data-studio-mobile-immersive=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true]) [data-studio-app-menubar=true][data-studio-drawing-clarity-header=true]{position:relative;inset:auto;width:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}
-html:has([data-studio-editor=true][data-studio-mobile-immersive=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true])){scrollbar-gutter:auto}
+html[data-studio-mobile-immersive="true"]:is([data-studio-clarity-mobile="true"],[data-studio-clarity-tablet="true"]){scrollbar-gutter:auto}
 html:not([data-studio-canvas-only=true]) [data-studio-editor=true][data-studio-mobile-immersive=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true]) #studio-workspace{padding-top:0}
 [data-studio-editor=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true]) [data-studio-global-status-rail]:not(:empty){padding-top:0}
 
@@ -235,7 +235,7 @@ html:not([data-studio-canvas-only=true]) [data-studio-editor=true][data-studio-m
   #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-global-status-rail] > [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child {
     inset-block-start: 6.5rem;
   }
-  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) [data-studio-global-status-rail] > [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child {
+  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true])[data-studio-shell-inspector-dock=right] [data-studio-global-status-rail] > [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child {
     inset-inline-end: calc(var(--studio-drawing-inspector-width) + .75rem);
   }
 }
@@ -304,7 +304,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
     left:calc(min(320px,calc(100vw - 56px)) + 56px);
   }
   /* 오른쪽 여백은 셸의 값으로만 넘긴다. :has() 뒤에서 `>:not(…)`을 고르면 화면이 바뀔 때마다 문서 전체를 다시 계산한다. */
-  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]){
+  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true])[data-studio-shell-inspector-dock=right]{
     --studio-canvas-status-rail-end:calc(var(--studio-drawing-inspector-width) + .75rem);
   }
 }
@@ -347,7 +347,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-workflow-step:disabled{opacity:.45;cursor:not-allowed}
 @media (min-width: 1024px) and (max-width: 1599px) {
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header){gap:5px;padding-inline:10px}
-  .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-header-zone--brand{min-width:222px}.studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header):has([data-studio-connection-notice-summary]:not(:empty)) .studio-drawing-header-zone--brand{min-width:264px}
+  .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-header-zone--brand{min-width:222px}.studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header)[data-studio-notice-active="true"] .studio-drawing-header-zone--brand{min-width:264px}
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-title{min-width:44px}
   .studio-drawing-clarity-header :is(.studio-drawing-omnibox,.studio-drawing-clarity-compact-btn,.studio-drawing-clarity-preview-btn,.studio-drawing-clarity-share,.studio-drawing-clarity-export){gap:5px;padding-inline:9px;flex-shrink:0}
   .studio-drawing-workflow-step{padding:0 5px;font-size:11px}
@@ -448,7 +448,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-filter-progress button{flex:none;min-width:44px;min-height:44px;color:var(--color-accent)}
 
 .studio-drawing-selected-tools{display:none}
-.studio-drawing-clarity-context-row:has(> .studio-drawing-selection-slot:not(:empty))>.studio-drawing-selected-tools{display:flex;flex:none;align-items:center;gap:.25rem}
+.studio-drawing-clarity-context-row[data-studio-selection-active="true"]>.studio-drawing-selected-tools{display:flex;flex:none;align-items:center;gap:.25rem}
 
 /* Wave 13 Track 5: Jewel Canvas-Max — 계열별 주얼 OKLCH 시맨틱 컬러 · 동심원 라운드 · 1px 상단 광학 림 · 그리기 중 자동 후퇴 · 왼손잡이 미러 */
 :root{
@@ -574,14 +574,14 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]):not([data-studio-handedness="left"]):not([data-studio-handedness="left-handed"]):is([data-studio-drawing-clarity-panel=brush],[data-studio-drawing-clarity-panel=pages]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
     padding-inline-start:8px;
   }
-  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
+  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true])[data-studio-shell-inspector-dock=right] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
     padding-inline-end:8px;
   }
-  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=left]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
+  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true])[data-studio-shell-inspector-dock=left] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
     padding-inline-start:8px;
   }
-  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-draft-save-placement=floating]{top:calc(6.5rem + env(safe-area-inset-top));bottom:auto;max-width:min(20rem,calc(100vw - 5rem));}
-  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-shell-floating-target="offline-readiness"]{top:calc(9.5rem + env(safe-area-inset-top));bottom:auto;max-width:min(20rem,calc(100vw - 5rem));}
+  html[data-studio-clarity="true"]:not([data-studio-clarity-mobile="true"]) [data-studio-draft-save-placement=floating]{top:calc(6.5rem + env(safe-area-inset-top));bottom:auto;max-width:min(20rem,calc(100vw - 5rem));}
+  html[data-studio-clarity="true"]:not([data-studio-clarity-mobile="true"]) [data-studio-shell-floating-target="offline-readiness"]{top:calc(9.5rem + env(safe-area-inset-top));bottom:auto;max-width:min(20rem,calc(100vw - 5rem));}
   #studio-app-shell[data-studio-stroke-active="true"] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
     opacity:1;
     pointer-events:none;
@@ -993,16 +993,16 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 #studio-app-shell .studio-drawing-ergonomics-bar[data-studio-context-aux="popover"] :is([data-studio-options-trigger="popover"],[data-studio-zoom-menu-trigger="true"],[data-studio-brush-active-pill]):focus-visible{outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){.studio-drawing-row-popover-item{transition:none}}
 .studio-drawing-clarity-header:not(:lang(ko)){--studio-save-notice-inline-size:232px}
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]){display:flex;flex:1 1 0%;min-width:0;align-items:center;gap:4px;overflow:visible}
+.studio-drawing-clarity-title[data-studio-has-document-trigger="true"]{display:flex;flex:1 1 0%;min-width:0;align-items:center;gap:4px;overflow:visible}
 /* 집중처럼 보조 묶음이 비면 빈 테두리 상자와 구분선을 남기지 않는다. */
-.studio-drawing-clarity-header .studio-drawing-header-utility-cluster:not(:has(button)){display:none}
-.studio-drawing-clarity-header:not(:has(.studio-drawing-header-utility-cluster button)) .studio-drawing-header-divider{display:none}
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]):has(>[data-studio-document-chrome-slot] [data-studio-connection-notice-summary]:not(:empty)){min-width:92px}.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger])>[data-studio-document-chrome-slot]{flex:0 1 var(--studio-save-notice-inline-size);min-width:44px;width:var(--studio-save-notice-inline-size)}
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true],
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)){align-items:center;padding-block:0}
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty))>[data-studio-save-summary-text]{display:flex;align-items:center;width:100%;max-height:40px;line-height:1.2}
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) [data-studio-connection-notice-summary]{width:100%;min-width:0}
-.studio-drawing-clarity-header:has([data-studio-document-popover-trigger]):not(:has([data-studio-save-dot-state="problem"])):not(:has([data-studio-connection-notice-summary]:not(:empty))) .studio-drawing-clarity-title>[data-studio-document-chrome-slot]{display:none}
+.studio-drawing-clarity-header .studio-drawing-header-utility-cluster[data-studio-utility-empty="true"]{display:none}
+.studio-drawing-clarity-header[data-studio-header-has-utilities="false"] .studio-drawing-header-divider{display:none}
+.studio-drawing-clarity-title[data-studio-has-document-trigger="true"][data-studio-notice-active="true"]{min-width:92px}.studio-drawing-clarity-title[data-studio-has-document-trigger="true"]>[data-studio-document-chrome-slot]{flex:0 1 var(--studio-save-notice-inline-size);min-width:44px;width:var(--studio-save-notice-inline-size)}
+.studio-drawing-clarity-title[data-studio-has-document-trigger="true"] button[data-studio-drawing-save-summary=true],
+.studio-drawing-clarity-title[data-studio-has-document-trigger="true"] button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"]{align-items:center;padding-block:0}
+.studio-drawing-clarity-title[data-studio-has-document-trigger="true"] button[data-studio-drawing-save-summary=true][data-studio-notice-active="true"]>[data-studio-save-summary-text]{display:flex;align-items:center;width:100%;max-height:40px;line-height:1.2}
+.studio-drawing-clarity-title[data-studio-has-document-trigger="true"] [data-studio-connection-notice-summary]{width:100%;min-width:0}
+.studio-drawing-clarity-header[data-studio-has-document-trigger="true"]:not([data-studio-save-dot-problem="true"]):not([data-studio-notice-active="true"]) .studio-drawing-clarity-title>[data-studio-document-chrome-slot]{display:none}
 /* 되돌리기·다시는 제목 오른쪽(모든 화면 구성 같은 자리). 글자는 접근 이름에 두고 아이콘만 보인다. */
 .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-history{gap:0}
 .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-history button{width:44px;padding:0;justify-content:center}
@@ -1010,7 +1010,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 /* 간단히·집중: 세션 진단 방패는 안정일 때 숨기고, 경고·위험일 때만 보인다. */
 [data-studio-context-aux="popover"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) [data-studio-endurance-guard][data-endurance-status="healthy"]{display:none}
 /* 집중: 옵션 줄이 비면 행2를 접는다. 선택 작업이 생기면 그 자리에 다시 나타난다. */
-.studio-drawing-clarity-context-row[data-studio-context-row-quiet="true"]:not(:has(>.studio-drawing-selection-slot:not(:empty))){display:none}
+.studio-drawing-clarity-context-row[data-studio-context-row-quiet="true"]:not([data-studio-selection-active="true"]){display:none}
 .studio-drawing-clarity-context-row[data-studio-context-row-quiet="true"] .studio-drawing-selected-tools{display:none}
 /* 간단히·집중: 강조 채움은 손에 든 도구 하나. 내보내기는 테두리형으로 둔다. */
 [data-studio-context-aux="popover"] .studio-drawing-clarity-header .studio-drawing-header-action-cluster .studio-drawing-clarity-export{background:transparent;color:var(--color-fg);box-shadow:inset 0 0 0 1px var(--color-line-strong)}
