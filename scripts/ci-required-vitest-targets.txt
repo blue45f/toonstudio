@@ -1379,7 +1379,9 @@ apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-project-archive.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-arm-raise.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-attachment-colors.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-avatar-generate-i18n.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-backpack-fit.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-surface.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-broadcast-i18n.test.tsx
@@ -1389,6 +1391,8 @@ apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-document-round-trip.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-face-i18n.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-garment-detail-geometry.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-garment-joints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-sides.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
@@ -1402,6 +1406,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-joint-rotation-status-text.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-bend.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-drag.integration.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-linked-wardrobe-regions.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-model-facing.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clip-poses.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clips.test.tsx
@@ -1423,6 +1428,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-scene-props-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-semantic-face-morph.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-shoe-last.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skinned-garment.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-body-profile.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-contact-projection.test.ts
