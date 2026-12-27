@@ -328,6 +328,15 @@
   background: color-mix(in oklch, var(--color-raised) 62%, transparent);
   color: var(--color-fg-2);
 }
+@media (width < 400px) {
+  :root [data-site-experience] .site-header[data-site-chrome="header"][data-site-product] .site-header__beta {
+    border-color: transparent;
+    border-radius: 0;
+    padding-inline: 0;
+    background: transparent;
+    letter-spacing: 0.04em;
+  }
+}
 :root [data-site-experience] .site-header[data-site-chrome="header"][data-site-product] .site-header__primary-link {
   border-radius: 0.5rem;
   transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -433,20 +442,40 @@
 :where(
   [data-site-experience]
   details:not(
-    .learn-library-details,
-    .search-facet-group,
+    .bench-fold,
     .create-start-learning-row,
-    .create-start-toolbox,
     .create-start-tool-section,
-    .studio-library-toolbox,
-    .studio-library-shortcuts-fold,
-    .studio-lpc-credits__layers,
-    .studio-cut-layout,
-    .support-center__preview,
+    .create-start-toolbox,
+    .fb-composer,
+    .learn-library-details,
+    .learn-scene-catalog,
+    .learn-section-menu,
+    .manual-translator-disclosure,
+    .market-fold,
     .mk-fold,
-    .pme-notes,
+    .night-mail,
     .pme-disclosure,
-    .site-footer__more
+    .pme-notes,
+    .pricing-fold,
+    .product-tour__tech-fold,
+    .route-purpose-scene-disclosure,
+    .search-facet-group,
+    .search-page-tools,
+    .site-footer__more,
+    .studio-cut-layout,
+    .studio-drawing-all-tools,
+    .studio-drawing-option-material,
+    .studio-library-shortcuts-fold,
+    .studio-library-toolbox,
+    .studio-library-workflow-disclosure,
+    .studio-lpc-credits,
+    .studio-lpc-credits__layers,
+    .studio-review-example,
+    .studio-unified-assets__filters,
+    .studio-vivid-try-sample,
+    .studio-whiteboard-pen-settings,
+    .support-center__preview,
+    .webtoon-route__more
   )
   > summary
   > svg.lucide-chevron-down:last-child:not([class*="rotate-"])
@@ -456,20 +485,40 @@
 :where(
   [data-site-experience]
   details[open]:not(
-    .learn-library-details,
-    .search-facet-group,
+    .bench-fold,
     .create-start-learning-row,
-    .create-start-toolbox,
     .create-start-tool-section,
-    .studio-library-toolbox,
-    .studio-library-shortcuts-fold,
-    .studio-lpc-credits__layers,
-    .studio-cut-layout,
-    .support-center__preview,
+    .create-start-toolbox,
+    .fb-composer,
+    .learn-library-details,
+    .learn-scene-catalog,
+    .learn-section-menu,
+    .manual-translator-disclosure,
+    .market-fold,
     .mk-fold,
-    .pme-notes,
+    .night-mail,
     .pme-disclosure,
-    .site-footer__more
+    .pme-notes,
+    .pricing-fold,
+    .product-tour__tech-fold,
+    .route-purpose-scene-disclosure,
+    .search-facet-group,
+    .search-page-tools,
+    .site-footer__more,
+    .studio-cut-layout,
+    .studio-drawing-all-tools,
+    .studio-drawing-option-material,
+    .studio-library-shortcuts-fold,
+    .studio-library-toolbox,
+    .studio-library-workflow-disclosure,
+    .studio-lpc-credits,
+    .studio-lpc-credits__layers,
+    .studio-review-example,
+    .studio-unified-assets__filters,
+    .studio-vivid-try-sample,
+    .studio-whiteboard-pen-settings,
+    .support-center__preview,
+    .webtoon-route__more
   )
   > summary
   > svg.lucide-chevron-down:last-child:not([class*="rotate-"])

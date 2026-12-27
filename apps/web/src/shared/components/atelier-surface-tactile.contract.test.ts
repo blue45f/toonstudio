@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { oklchContrastRatio } from "@/shared/lib/spectrum-editorial-tokens";
@@ -71,14 +72,52 @@ describe("atelier surface, header, tooltip, and tactile polish contracts", () =>
     expect(experienceCss).toContain('[data-site-experience="vivid"] [data-site-chrome="header"] { border-bottom-color: var(--color-line); background: var(--color-panel); box-shadow: none; }');
     expect(experienceCss).not.toMatch(/transition(?:-property)?\s*:\s*all\b|backdrop-filter\s*:\s*[^;\n]*blur\(/iu);
     expect(experienceCss).toContain("rotate: 180deg;");
-    expect(experienceCss).toContain(".learn-library-details");
-    expect(experienceCss).toContain(".search-facet-group");
-    expect(experienceCss).toContain(".site-footer__more");
+    expect(experienceCss).toContain('@media (width < 400px)');
+    expect(experienceCss).toContain("padding-inline: 0;");
     expect(experienceCss).toContain(':not([class*="rotate-"])');
     expect(experienceCss).toContain(':root[data-design-theme="contrast"] [data-app-tooltip-layer="true"]');
     expect(experienceCss).toContain("@media (forced-colors: active)");
     expect(experienceCss).toContain("@media (prefers-reduced-motion: reduce)");
     expect(experienceCss).toContain("transform: scale(0.98);");
+  });
+
+  it("excludes every existing CSS disclosure with open SVG/chevron rotation to prevent 360deg double-rotate", () => {
+    const srcRoot = `${process.cwd()}/apps/web/src`;
+    const cssFiles: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith(".css") && !full.endsWith("site-experience.css")) cssFiles.push(full);
+      }
+    };
+    walk(srcRoot);
+
+    const openBlock = experienceCss.match(/details\[open\]:not\(([\s\S]*?)\)\s*>\s*summary/u)?.[1] ?? "";
+    const excluded = new Set([...openBlock.matchAll(/\.[a-zA-Z0-9_-]+/gu)].map((match) => match[0]));
+    const missing: string[] = [];
+
+    for (const file of cssFiles) {
+      const stripped = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//gu, "");
+      const lines = stripped.split("\n");
+      for (let i = 0; i < lines.length; i += 1) {
+        if (!/(?:transform\s*:\s*[^;]*rotate\s*\(|(?<![-\w])rotate\s*:\s*[^;]*180)/iu.test(lines[i] ?? "")) continue;
+        const rule = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
+        const selectorPart = rule.slice(0, rule.lastIndexOf("{"));
+        const matches = [...selectorPart.matchAll(/(\.[a-zA-Z0-9_-]+)\[open\]/gu)];
+        for (const match of matches) {
+          const cls = match[1];
+          const tail = selectorPart.slice(match.index ?? 0);
+          if (!cls || /::(?:after|before)\b/u.test(tail)) continue;
+          if (!/(?:svg|chevron|:last-child)/iu.test(tail)) continue;
+          if (!excluded.has(cls) && !experienceCss.includes(`${cls} details[open]`)) {
+            missing.push(`${cls} (${file}:${i + 1})`);
+          }
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
   });
 
   it("keeps site-art-ui.css touch targets at 44px with tactile 150ms feedback and reduced-motion reset", () => {
