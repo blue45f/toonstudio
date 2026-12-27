@@ -6,9 +6,9 @@ export type GarmentShell = Extract<GarmentShape, { kind: "lathe" }>;
 type Point = readonly [number, number, number];
 
 /** 동일한 높이와 각도라면 겉감과 여밈이 늘 같은 단면을 읽는다. 단면마다 폭·깊이·중심이 다르다. */
-export function createGarmentPanelGrid({ profile }: GarmentShell) {
+export function createGarmentPanelGrid({ profile, bodyTopY }: GarmentShell) {
   const bottom = profile[0]!.y;
-  const height = profile[profile.length - 1]!.y - bottom;
+  const height = (bodyTopY ?? profile[profile.length - 1]!.y) - bottom;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];

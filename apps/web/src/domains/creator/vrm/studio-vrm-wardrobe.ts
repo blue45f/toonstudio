@@ -784,6 +784,8 @@ export type GarmentShape =
        * shallow while the waist stays narrow — a single squash cannot express both.
        */
       profile: readonly { radius: number; y: number; depth?: number; centerX?: number; centerZ?: number }[];
+      /** 깃까지 이어 짠 옷에서 품과 배색의 기준이 되는 몸판 윗선. */
+      bodyTopY?: number;
       segments?: number;
       detail?: GarmentPanelDetail;
       tailoring?: "blazer-body" | "blazer-facing" | "blazer-buttons";
@@ -1200,6 +1202,7 @@ export function measuredTorsoClearanceM(
     const centerY = part.offset[0] * m.up[0] + part.offset[1] * m.up[1] + part.offset[2] * m.up[2];
     const hipsAnchored = part.bone === "hips";
     for (const ring of part.shape.profile) {
+      if (part.shape.bodyTopY !== undefined && ring.y > part.shape.bodyTopY) continue;
       // 골반 부착 파츠의 로컬 높이는 hips 관절 기준이라 t로 옮기기 전에 spine 기준으로 맞춘다.
       const spineLocalY = ring.y + (part.torsoCenterY ?? (centerY - (hipsAnchored ? m.hipsToSpine : 0)));
       const body = sampleBodySilhouette(silhouette, torsoT(m, spineLocalY));
@@ -1321,8 +1324,9 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
         flare: jacket ? 1 : undefined, roughness: jacket ? 0.85 : cardigan ? 0.92 : 0.95,
       });
       if (cardigan) parts.push(...cardiganPanels(shell));
-      else if (!m.torso) parts.push(shell);
-      else parts.push(...(jacket ? hoodedJacketPanels(shell) : sweaterPanels(shell)));
+      else if (def.id === "sweater") parts.push(...sweaterPanels(shell, m));
+      else if (m.torso) parts.push(...hoodedJacketPanels(shell));
+      else parts.push(shell);
 
       for (const s of SIDES) {
         const roughness = shell.roughness;
@@ -1353,11 +1357,6 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
         bone: "spine", shape: { kind: "sphere", r: m.shoulderW * 0.34 },
         offset: addVec(scaleVec(m.up, m.spineToNeck * 0.82), scaleVec(negVec(m.footForward.left), m.shoulderW * 0.3)),
         squash: [0.9, 0.82, 0.72], roughness: 0.85,
-      });
-      if (def.id === "sweater") parts.push({
-        bone: "spine",
-        shape: { kind: "cylinder", rTop: m.shoulderW * 0.24, rBottom: m.shoulderW * 0.29, h: m.spineToNeck * 0.18, open: true },
-        offset: scaleVec(m.up, m.spineToNeck), align: m.up, roughness: 0.95,
       });
       break;
     }
@@ -1754,6 +1753,7 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
       break;
   }
 
-  if (def.id !== "blazer") parts.push(...shoulderYokes(cut, parts));
+  // 어깨부터 깃까지 한 장인 니트와 블레이저에는 팔을 들 때 겨드랑이로 밀려 나오는 요크를 덧대지 않는다.
+  if (def.id !== "blazer" && def.id !== "sweater") parts.push(...shoulderYokes(cut, parts));
   return declareGarmentColorRegions(def.id, parts, m.up);
 }
