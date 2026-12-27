@@ -526,6 +526,19 @@ jobs:
         /apps/web/public/assets/studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png
         /apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/bed-single.glb
         /apps/web/public/assets/studio/cc0-20260906/previews/kenney-furniture-bed-single.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/workshop-greeting.png
         /apps/web/public/assets/3d/webtoon-scenes/webtoon-scene-manifest.json
         /apps/web/public/assets/3d/webtoon-scenes/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp
