@@ -117,11 +117,16 @@ describe("Studio mobile immersive preference", () => {
       ),
       "utf8",
     );
+    const applyPreference = preferencesSource.slice(
+      preferencesSource.indexOf("const applyDensityPreference ="),
+      preferencesSource.indexOf("const setStudioUiDensity ="),
+    );
     const densitySetter = preferencesSource.slice(
       preferencesSource.indexOf("const setStudioUiDensity ="),
       preferencesSource.indexOf("const setUiAdvancedToolsExpanded ="),
     );
-    expect(densitySetter).toContain('if (mode === "focus" && !appSettingsRef.current.general.colorPanelPinned) closeRightPanelForFocusModeRef.current();');
+    expect(densitySetter).toContain("applyDensityPreference(mode);");
+    expect(applyPreference).toContain('if (mode === "focus" && !appSettingsRef.current.general.colorPanelPinned) closeRightPanelForFocusModeRef.current();');
     // The host owns the panel state the runtime hook closes over.
     const hostCloser = studioPageSource.slice(
       studioPageSource.indexOf("const closeStudioRightPanelForFocusMode ="),

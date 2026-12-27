@@ -1,0 +1,123 @@
+{
+  "title": "Pottery Teacher",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/22175b0c-3b53-401f-aba2-f623f0c66919",
+  "removedDisconnectedTriangles": 24,
+  "changes": "실제 키에 맞춰 단위를 조정하고 의상과 몸의 관절 가중치를 분리했다. 몸에서 분리된 작은 조각을 제거했다. 접선과 재질, 텍스처 크기를 보정하고 메시를 압축했다.",
+  "checkedAt": "2026-12-27T08:48:18.484Z",
+  "source": {
+    "bytes": 21257528,
+    "sha256": "sha256:13558e5f221a1d01da6ec09b7914f4a96a3577a326c537d9f2d5481837a05aee"
+  },
+  "asset": {
+    "id": "pottery-mentor",
+    "sha256": "sha256:8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de",
+    "bytes": 2796668,
+    "bounds": [
+      0.871556,
+      1.72,
+      0.340994
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "connectedComponents": 1,
+      "nonManifoldEdges": 0,
+      "openEdges": 0,
+      "version": "4.3.2",
+      "source": "decoded-meshopt",
+      "meshCount": 1,
+      "materialCount": 1,
+      "uvSets": 1,
+      "joints": 53,
+      "triangles": 49976,
+      "images": 2,
+      "groundMeters": 0,
+      "bounds": [
+        0.871556,
+        1.72,
+        0.340994
+      ],
+      "hash": "8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0,
+        "messages": []
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0,
+        "messages": []
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 2796668,
+      "score": 100,
+      "passed": true,
+      "triangles": 49976,
+      "vertices": 38004,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 13090,
+        "redundantVertices": 41,
+        "uniquePositions": 24914
+      },
+      "textures": [
+        {
+          "width": 2048,
+          "height": 2048,
+          "mimeType": "image/webp",
+          "bytes": 560136
+        },
+        {
+          "width": 1536,
+          "height": 1536,
+          "mimeType": "image/webp",
+          "bytes": 404406
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 2796668,
+      "score": 100,
+      "passed": true,
+      "triangles": 49976,
+      "vertices": 38004,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 13090,
+        "redundantVertices": 41,
+        "uniquePositions": 24914
+      },
+      "textures": [
+        {
+          "width": 2048,
+          "height": 2048,
+          "mimeType": "image/webp",
+          "bytes": 560136
+        },
+        {
+          "width": 1536,
+          "height": 1536,
+          "mimeType": "image/webp",
+          "bytes": 404406
+        }
+      ],
+      "findings": []
+    }
+  }
+}

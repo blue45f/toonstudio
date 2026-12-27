@@ -475,7 +475,11 @@ pub(super) fn transition_thread(
             == target_status;
         if already_target {
             let (seq, resp) = {
-                let t = data.comment_threads[work_id].get(thread_id).unwrap();
+                let t = data
+                    .comment_threads
+                    .get(work_id)
+                    .and_then(|m| m.get(thread_id))
+                    .ok_or_else(|| ApiError::not_found("팀 검수 댓글을 찾을 수 없어요."))?;
                 (
                     t.latest_activity_sequence,
                     json!({
@@ -501,7 +505,7 @@ pub(super) fn transition_thread(
             .comment_threads
             .get_mut(work_id)
             .and_then(|m| m.get_mut(thread_id))
-            .unwrap();
+            .ok_or_else(|| ApiError::not_found("팀 검수 댓글을 찾을 수 없어요."))?;
         t.status = target_status.to_string();
         t.resolved_by = resolved_by.clone();
         t.resolved_at = resolved_at.clone();
@@ -619,7 +623,7 @@ pub(super) fn reanchor_thread(
                 .comment_threads
                 .get_mut(work_id)
                 .and_then(|m| m.get_mut(thread_id))
-                .unwrap();
+                .ok_or_else(|| ApiError::not_found("팀 검수 댓글을 찾을 수 없어요."))?;
             t.anchor = anchor.clone();
             t.updated_at = now_iso.clone();
             t.latest_activity_sequence = next_seq;
@@ -747,7 +751,7 @@ pub(super) fn set_visibility(
                 .comment_threads
                 .get_mut(work_id)
                 .and_then(|m| m.get_mut(thread_id))
-                .unwrap();
+                .ok_or_else(|| ApiError::not_found("팀 검수 댓글을 찾을 수 없어요."))?;
             t.visibility = visibility.to_string();
             t.updated_at = now_iso.clone();
             t.latest_activity_sequence = next_seq;

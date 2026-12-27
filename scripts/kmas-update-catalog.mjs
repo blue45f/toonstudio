@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 기존 apps/api/data/catalog.json.gz 를 KMAS 전체 목록 응답과 병합한다.
+// 기존 data/catalog/catalog.json.gz 를 KMAS 전체 목록 응답과 병합한다.
 //
 // KMAS_UPDATE_MODE=full-list 로 /openapi/search/bookAndWebtoonList 를 prvKey 만 붙여 호출할 수 있다.
 // 다만 현재 KMAS 원본은 prvKey 단독 전체 목록 호출에 "데이터가 없습니다."를 반환하므로, 기본값은
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CATALOG = process.env.WEBDEX_CATALOG_FILE || path.join(ROOT, "apps/api/data/catalog.json.gz");
+const CATALOG = process.env.WEBDEX_CATALOG_FILE || path.join(ROOT, "data/catalog/catalog.json.gz");
 const BASE = (process.env.KMAS_BASE_URL || "https://www.kmas.or.kr").replace(/\/+$/, "");
 const PRV_KEY = process.env.KMAS_PRV_KEY?.trim();
 const PROXY_BASE = process.env.KMAS_PROXY_BASE?.trim().replace(/\/+$/, "");

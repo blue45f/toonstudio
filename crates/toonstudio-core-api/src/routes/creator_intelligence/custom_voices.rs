@@ -46,11 +46,11 @@ pub(super) struct CustomVoiceRecord {
     pub updated_at_ms: u64,
 }
 
-fn input_400() -> ApiError {
+pub(super) fn input_400() -> ApiError {
     ApiError::bad_request("복제 음성 입력 형식을 확인해 주세요.")
 }
 
-fn missing_404() -> ApiError {
+pub(super) fn missing_404() -> ApiError {
     custom_voice_error(404, "custom_voice_missing", "현재 계정의 복제 음성을 찾을 수 없습니다.")
 }
 
@@ -80,7 +80,7 @@ pub(super) fn public_voice_json(rec: &CustomVoiceRecord) -> Value {
     })
 }
 
-fn require_custom_voice_owner(
+pub(super) fn require_custom_voice_owner(
     state: &CoreState,
     ctx: &RequestContext,
 ) -> Result<String, ApiError> {
@@ -96,14 +96,14 @@ fn require_custom_voice_owner(
     Ok(raw.to_string())
 }
 
-fn require_voice_id(raw: &str) -> Result<String, ApiError> {
+pub(super) fn require_voice_id(raw: &str) -> Result<String, ApiError> {
     if !is_valid_uuid(raw) {
         return Err(input_400());
     }
     Ok(raw.to_string())
 }
 
-fn require_request_key(req: &HttpRequest) -> Result<String, ApiError> {
+pub(super) fn require_request_key(req: &HttpRequest) -> Result<String, ApiError> {
     let key = req.single_header("idempotency-key").map(str::trim).unwrap_or("");
     if !valid_idempotency_key_format(key) {
         return Err(custom_voice_error(400, "custom_voice_key_required", "요청 식별자가 필요합니다."));
@@ -111,14 +111,14 @@ fn require_request_key(req: &HttpRequest) -> Result<String, ApiError> {
     Ok(key.to_string())
 }
 
-fn check_strict_keys(map: &Map<String, Value>, allowed: &[&str]) -> Result<(), ApiError> {
+pub(super) fn check_strict_keys(map: &Map<String, Value>, allowed: &[&str]) -> Result<(), ApiError> {
     if map.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err(input_400());
     }
     Ok(())
 }
 
-fn require_trimmed_str<'a>(map: &'a Map<String, Value>, key: &str, min: usize, max: usize) -> Result<&'a str, ApiError> {
+pub(super) fn require_trimmed_str<'a>(map: &'a Map<String, Value>, key: &str, min: usize, max: usize) -> Result<&'a str, ApiError> {
     map.get(key)
         .and_then(Value::as_str)
         .map(str::trim)
@@ -126,14 +126,14 @@ fn require_trimmed_str<'a>(map: &'a Map<String, Value>, key: &str, min: usize, m
         .ok_or_else(input_400)
 }
 
-fn require_true(map: &Map<String, Value>, key: &str) -> Result<(), ApiError> {
+pub(super) fn require_true(map: &Map<String, Value>, key: &str) -> Result<(), ApiError> {
     if map.get(key).and_then(Value::as_bool) != Some(true) {
         return Err(input_400());
     }
     Ok(())
 }
 
-fn decode_canonical_audio(raw_b64: &str, err_code: &str, err_msg: &str) -> Result<Vec<u8>, ApiError> {
+pub(super) fn decode_canonical_audio(raw_b64: &str, err_code: &str, err_msg: &str) -> Result<Vec<u8>, ApiError> {
     base64_decode_strict(raw_b64)
         .filter(|bytes| base64_encode(bytes) == raw_b64)
         .ok_or_else(|| custom_voice_error(400, err_code, err_msg))
@@ -622,6 +622,11 @@ pub(super) fn handle_custom_voices(
     sub_lower: &[&str],
     sub_orig: &[&str],
 ) -> Result<Option<HttpResponse>, ApiError> {
+    if state.config.is_pg17_domain_enabled("creator-intelligence") {
+        return super::custom_voices_pg17::handle_custom_voices_pg17(
+            state, ledger, req, ctx, sub_lower, sub_orig,
+        );
+    }
     match (&req.method, sub_lower) {
         (HttpMethod::Get | HttpMethod::Head, []) => {
             let owner = require_custom_voice_owner(state, ctx)?;

@@ -72,6 +72,19 @@ describe("StudioReviewPreviewProducerRepository", () => {
     expect(updates).toEqual([[intent.artifactId, submissionId]]);
   });
 
+  it("제한 편집자의 권한이 회수되면 취소 영수증을 남기거나 이전 결과를 반환하지 않는다", async () => {
+    const writeContext = { version: 1 as const, policyVersion: 4, grantIds: ["task"], creations: [], restorations: [] };
+    const denied = new Error("현재 배정된 작업이 없어요.");
+    loadCaptureSourceMock.mockRejectedValueOnce(denied);
+    const client = { release: vi.fn(), query: vi.fn(async (_sql: string) => ({ rows: [] })) };
+    vi.mocked(dbPool.connect).mockResolvedValueOnce(client as unknown as Awaited<ReturnType<typeof dbPool.connect>>);
+    const repo = new StudioReviewPreviewProducerRepository({} as unknown as StudioProjectGraphRepository);
+    await expect(repo.cancel("worker", { ...intent, writeContext })).rejects.toBe(denied);
+    expect(loadCaptureSourceMock).toHaveBeenCalledWith(client, "worker", intent.workId, writeContext);
+    expect(client.query.mock.calls.map(([sql]) => sql)).toEqual(["BEGIN", "ROLLBACK"]);
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+
   it("enforces workSource and target authorization on findPrepared, cancel, and listCaptureAssets so revoked actors are rejected immediately", async () => {
     const key = studioReviewPreviewIntentKey("owner-1", intent);
     const assetId = studioReviewPreviewPageAsset(key, 0);

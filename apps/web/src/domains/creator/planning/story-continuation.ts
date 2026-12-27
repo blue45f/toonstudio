@@ -42,10 +42,40 @@ function scriptLine(text: string) {
   return STORY_CUT_MARKER.exec(raw)?.[5] ?? raw;
 }
 
+const CAST_GUIDE_HEADING = /^#{1,6}\s*(?:등장인물\s*가이드|Character\s+Guide)(?=$|[\s:：])/iu;
+
+/** 인물 소개의 목록만 빼고, 바로 이어 쓴 대사나 다음 장면은 그대로 읽는다. */
+function continuationLines(body: string): string[] {
+  const lines = body.split(/\r?\n/u);
+  if (!body.includes("#")) return lines;
+  let inGuide = false;
+  return lines.filter(line => {
+    const text = line.trim();
+    if (CAST_GUIDE_HEADING.test(text)) {
+      inGuide = true;
+      return false;
+    }
+    if (inGuide) {
+      if (!text) return false;
+      if (/^[-*]\s+/u.test(text)) {
+        const bare = text.replace(/^[-*]\s+/u, "");
+        if (!matchNamedStudioScene(scriptLine(text)) && !STORY_CUT_MARKER.test(bare)) return false;
+      }
+    }
+    inGuide = false;
+    return true;
+  });
+}
+
+function recentScript(body: string, length: number): string {
+  const script = body.includes("#") ? continuationLines(body).join("\n") : body;
+  return script.trimEnd().slice(-length);
+}
+
 /** 빠른 콘티와 ‘내 이야기’에서 온 대본의 마지막 줄은 효과음이나 대사 후보일 수 있다. */
 export function storyEnding(source: StoryContinuationSource): string {
   if (source.nextOpening?.trim()) return compact(source.nextOpening);
-  const lines = source.body.split(/\r?\n/u);
+  const lines = continuationLines(source.body);
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = scriptLine(lines[i] ?? "");
     if (!line || matchNamedStudioScene(line) || /^(?:#|(?:컷|panel)\s*\d+|\[컷\s*\d+\]|(?:효과음|카메라|SFX|Camera|빈 칸|Empty|말풍선\(|Balloon \(|톤:|Tone:|내 이야기 초안|My story draft))/iu.test(line)) continue;
@@ -59,41 +89,25 @@ export function storyEnding(source: StoryContinuationSource): string {
 }
 
 export function suggestStoryDirection(source: StoryContinuationSource): StoryDirection {
-  const text = [source.nextOpening, source.body.slice(-500), source.synopsis.slice(-200), source.logline].join(" ");
+  const text = [source.nextOpening, recentScript(source.body, 500), source.synopsis.slice(-200), source.logline].join(" ");
   if (/고백|마음|약속|사랑|친구|이별|화해|연인|엄마|아버지|love|friend|promise/iu.test(text)) return "relationship";
   if (/배신|거짓|반전|정체|함정|진짜|secret|betray|trap/iu.test(text)) return "reversal";
   return "clue";
 }
 
 const CONTINUATION_METADATA_SPEAKER = /^(?:대사|지문|말풍선(?: 대사)?|장면(?: 연출)?|톤|효과음(?:·3D 힌트)?|카메라(?:·구도)?|빈 칸|Empty|한 줄 로그라인|Logline|SFX|Tone|Action|Camera|Dialogue|Balloon|Scene|Narration|내 이야기 초안|My story draft)$/iu;
-const CAST_GUIDE_HEADING = /^#{1,6}\s*(?:등장인물\s*가이드|Character\s+Guide)(?=$|[\s:：])/iu;
 const MARKDOWN_SUBHEADING = /^#{2,6}\s+\S/u;
 
-function castGuideBulletLines(lines: readonly string[]): readonly boolean[] {
-  let inCastGuide = false;
-  return lines.map((raw) => {
-    const trimmed = raw.trim();
-    if (CAST_GUIDE_HEADING.test(trimmed)) { inCastGuide = true; return false; }
-    if (MARKDOWN_SUBHEADING.test(trimmed) || /^#\s+\S/u.test(trimmed) || matchNamedStudioScene(trimmed)) {
-      inCastGuide = false;
-      return false;
-    }
-    return inCastGuide && /^[-*]\s+/u.test(trimmed);
-  });
-}
-
 export function readLastStoryScene(body: string) {
-  const lines = body.split(/\r?\n/u);
-  const castBullets = castGuideBulletLines(lines);
+  const lines = continuationLines(body);
   let speaker: string | undefined;
   for (let i = lines.length - 1; i >= 0; i--) {
     const raw = (lines[i] ?? "").trim();
-    if (CAST_GUIDE_HEADING.test(raw)) return { speaker: undefined, location: null };
     if (MARKDOWN_SUBHEADING.test(raw)) return { speaker, location: null };
     const line = scriptLine(raw);
     const heading = matchNamedStudioScene(line);
     if (heading) return { speaker, location: heading.location };
-    if (speaker || !line || castBullets[i]) continue;
+    if (speaker || !line) continue;
     const dialogue = readStorySpeaker(line);
     if (!dialogue?.text || !/\p{L}/u.test(dialogue.speaker)) continue;
     if (CONTINUATION_METADATA_SPEAKER.test(dialogue.speaker)) continue;
@@ -151,7 +165,7 @@ export function draftStoryContinuation(input: StoryContinuationInput): StoryDraf
     ]);
   }
 
-  const recent = source.body.slice(-700);
+  const recent = recentScript(source.body, 700);
   if (direction === "clue" && /무전기|수화기|전화|녹음|통화|radio|phone|recording/iu.test(recent) && !/두 번 울린|two rings/iu.test(source.title)) {
     return draft(pick("두 번 울린 소리", "Two rings"), [
       scene(1, firstPlace, opening, pick(`${subject} 숨을 죽이고 귀를 기울인다.`, `${subject} holds their breath and listens.`),

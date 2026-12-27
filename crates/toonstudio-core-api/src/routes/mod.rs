@@ -17,7 +17,7 @@ pub mod catalog_kmas_book;
 mod catalog_reviews;
 pub mod catalog_stateless;
 mod client_limits;
-mod collab_hiring;
+pub(crate) mod collab_hiring;
 pub mod commerce;
 mod commerce_credit_orders;
 mod commerce_market_contract;
@@ -63,13 +63,14 @@ pub mod me;
 pub mod me_canon_world;
 pub mod me_validation;
 mod membership_operations;
-mod membership_wallet;
+pub(crate) mod membership_wallet;
 mod messaging;
 pub mod music_composition;
 pub(crate) mod native_dispatch;
+mod native_dispatch_mixed;
 mod native_dispatch_subdomains;
 mod native_dispatch_table;
-mod oauth_unlink_webhooks;
+pub(crate) mod oauth_unlink_webhooks;
 pub mod operation_policy;
 mod personal_cloud;
 pub mod production_collaboration;
@@ -108,11 +109,12 @@ use studio_realtime_data_plane::RealtimeDataPlaneState;
 
 use crate::catalog_episodes::TitleEpisodesStore;
 use crate::catalog_store::CatalogStore;
-use crate::config::ServerConfig;
+use crate::config::{CoreRuntimeMode, ServerConfig};
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, SystemOutboundHttpClient};
 use crate::pg_read::PgReadPool;
+use crate::pg_rw::PgRwPool;
 use crate::routes::studio_ai::StudioAiRuntime;
 use crate::rust_db_adapter::RustDbStorage;
 use crate::security_middleware::{
@@ -131,6 +133,7 @@ pub struct CoreState {
     ecosystem: std::sync::Mutex<creator_ecosystem::Ecosystem>,
     library_limits: client_limits::ClientLimits,
     order_limits: client_limits::ClientLimits,
+    business_inquiry_limits: business_inquiry::AnonRateLimiter,
     access: std::sync::Mutex<space_access::Access>,
     furniture_limits: space_decoration::Limits,
     decoration: std::sync::Mutex<space_decoration::Decoration>,
@@ -198,12 +201,17 @@ pub struct CoreState {
     pub commerce: Arc<commerce::CommerceState>,
     pub creator_studio: Arc<creator_studio_store::CreatorStudioState>,
     pub pg_read: Option<Arc<PgReadPool>>,
+    pub pg_rw: Option<Arc<PgRwPool>>,
+    pub auth_rate_limiter: crate::pg_rw::auth::rate_limit::AuthRateLimiter,
     pub rust_db_backend: String,
     pub rate_limiter: shared_rate_limit::SharedRateLimiter,
 }
 
 impl CoreState {
     pub fn try_new(config: ServerConfig) -> Result<Self, String> {
+        if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime {
+            return Self::try_with_storage(config, Arc::new(InMemoryStorage::new()), "pg17-direct");
+        }
         let explicit_wal = std::env::var("TOONSTUDIO_RUST_DB_PATH")
             .ok()
             .is_some_and(|v| !v.trim().is_empty());
@@ -246,6 +254,15 @@ impl CoreState {
             )),
             None => None,
         };
+        let pg_rw = match config.pg_rw_settings.as_ref() {
+            Some(settings) => Some(Arc::new(
+                PgRwPool::from_settings(settings).map_err(|e| e.to_string())?,
+            )),
+            None => None,
+        };
+        if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime && pg_rw.is_none() {
+            return Err("pg_rw pool is required in rust-pg17-runtime mode".into());
+        }
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
         let stroke_tsh1 = Arc::new(studio_strokes_tsh1::StudioStrokeTsh1Service::open_from_env()?);
@@ -262,6 +279,7 @@ impl CoreState {
             ecosystem: Default::default(),
             library_limits: Default::default(),
             order_limits: Default::default(),
+            business_inquiry_limits: Default::default(),
             access: Default::default(),
             furniture_limits: Default::default(),
             decoration: Default::default(),
@@ -320,17 +338,25 @@ impl CoreState {
             kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
             realtime_hub: Arc::new(crate::realtime::sio::server::RealtimeHub::new()),
             auth_extended: Arc::new(auth_extended::AuthExtendedState::new()),
+            auth_rate_limiter: crate::pg_rw::auth::rate_limit::AuthRateLimiter::new(),
             commerce: Arc::new(commerce::CommerceState::new()),
             creator_studio: Arc::new(creator_studio_store::CreatorStudioState::new()),
             pg_read,
+            pg_rw,
             rust_db_backend: rust_db_backend.into(),
             rate_limiter: shared_rate_limit::SharedRateLimiter::default(),
         };
-        state
-            .journal
-            .hydrate(&state)
-            .map_err(|_| "domain hydration failed")?;
+        if state.config.runtime_mode != CoreRuntimeMode::RustPg17Runtime {
+            state
+                .journal
+                .hydrate(&state)
+                .map_err(|_| "domain hydration failed")?;
+        }
         Ok(state)
+    }
+
+    pub fn uses_pg17_direct(&self, module: &str) -> bool {
+        self.pg_rw.is_some() && self.config.is_pg17_domain_enabled(module)
     }
 
     pub fn with_storage(
@@ -519,6 +545,10 @@ pub fn dispatch_websocket_upgrade(
                 stroke_tsh1: Some(&state.stroke_tsh1),
                 stroke_user: stroke_user.as_deref(),
                 creator_state: &state.creator_studio,
+                pg17_stroke_active: studio_stroke_access::is_pg17_stroke_access_active(
+                    &state.config,
+                ),
+                pg_rw: state.pg_rw.as_deref(),
                 realtime_plane: state.realtime_plane.as_ref(),
             },
         );

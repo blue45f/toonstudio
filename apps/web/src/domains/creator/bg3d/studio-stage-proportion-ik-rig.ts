@@ -5,7 +5,7 @@
  * 캐릭터 등신비·부위 비율 조정 시 발바닥 Y=0 접지를 유지하고 양발 고정 스쿼트·짝다리 및 30개 손가락 마디를 제어한다.
  */
 
-import { illustratedFingerTurns, STAGE_CLOSED_FIST, STAGE_INDEX_POINT } from "./studio-stage-illustrated-hands";
+import { illustratedFingerTurns, prepareNumberedHand, STAGE_CLOSED_FIST, STAGE_INDEX_POINT } from "./studio-stage-illustrated-hands";
 import {
   resolveStageHumanoidJointMap,
   stageEulerDegreesToQuaternion,
@@ -348,7 +348,8 @@ function parseFingerBoneIdentity(
   name: string,
 ): { readonly side: "left" | "right"; readonly digit: FingerDigit; readonly phalanx: 1 | 2 | 3 } | null {
   const trimmed = name.trim();
-  if (/^(?:j_sec_|j_roll_|j_aim_)/iu.test(trimmed)) return null;
+  // 번호형 뼈대의 계층 검사가 실패하면 보조 본에 적힌 손가락 이름으로 고정축을 적용하지 않는다.
+  if (/^(?:j_sec_|j_roll_|j_aim_|HandLoRA_Bip01_)/iu.test(trimmed)) return null;
   // Mixamo의 네 번째 마디는 손끝 위치 표식이다. 첫 마디의 굽힘·벌림을 중복 적용하지 않는다.
   if (/(?:thumb|index|middle|ring|little|pinky)[_.:-]?(?:0*4|end)(?:$|[_.:-])/iu.test(trimmed)) return null;
 
@@ -385,10 +386,13 @@ export function buildStageHandFingerJointOverrides(
   const curl = clamp(spec.curl01, 0, 1);
   const spread = clamp(spec.spread01, -0.3, 1);
   const thumbOpp = clamp(spec.thumbOpposition01, 0, 1);
-  const illustrated = illustratedFingerTurns(joints, {
-    ...spec, curl01: curl, spread01: spread, thumbOpposition01: thumbOpp,
-  });
+  const values = { ...spec, curl01: curl, spread01: spread, thumbOpposition01: thumbOpp };
+  const illustrated = illustratedFingerTurns(joints, values);
   if (illustrated) return illustrated;
+
+  const left = spec.side !== "right" && prepareNumberedHand(joints, "left");
+  const right = spec.side !== "left" && prepareNumberedHand(joints, "right");
+  if (left || right) return [...(left ? left.pose(values) : []), ...(right ? right.pose(values) : [])];
 
   const overrides: { jointKey: string; rotation: readonly [number, number, number, number] }[] = [];
 

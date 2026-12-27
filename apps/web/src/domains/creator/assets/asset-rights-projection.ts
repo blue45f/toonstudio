@@ -6,7 +6,8 @@ import {
 
 import { panelImportRightsAssetId, parsePanelImportRights } from "../panel-detect/panel-import-rights";
 import { requireStudioBundleSourceCredit, studioBundleCreditMatchesSource } from "../catalog/studio-bundle-source-credit";
-import { resolveVerifiedBg3dSceneRights } from "../contracts/studio-bg3d-lt-layer-element";
+import { resolveAttributedStageLayerModels, resolveVerifiedBg3dSceneRights } from "../contracts/studio-bg3d-lt-layer-element";
+import type { AttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
 import { isToonStudioStandardLicenseId } from "./asset-rights-license-policy";
 
 import type { StudioAssetRightsUsageInput } from "./asset-rights-manifest";
@@ -33,10 +34,44 @@ export interface StudioAssetRightsProjectionPage {
   readonly elements: readonly El[];
 }
 
+type Placement = { readonly pageId: string; readonly elementId: string };
+
+function unverifiedSceneUsage(placement: Placement): StudioAssetRightsUsageInput {
+  return {
+    ...placement,
+    assetId: `3d:${placement.elementId}`,
+    source: { kind: "3d-library", id: placement.elementId },
+    licenseId: "unknown",
+    commercialUse: "unknown",
+    aiTraining: "unknown",
+    redistribution: "unknown",
+    scope: ["current-work", "commercial-publication"],
+  };
+}
+
+function attributedModelUsages(placement: Placement, models: readonly AttributedStageModel[]): StudioAssetRightsUsageInput[] {
+  return models.map(({ id, sha256, provenance }) => ({
+    ...placement,
+    assetId: id,
+    assetVersion: sha256,
+    source: { kind: "ai-generated", id },
+    licenseId: "cc-by-4.0",
+    licenseLabel: provenance.license,
+    licenseUrl: provenance.licenseUrl,
+    attributionRequired: true,
+    attributionText: provenance.attribution,
+    commercialUse: "allowed",
+    aiTraining: "unknown",
+    redistribution: "allowed",
+    expiresAt: null,
+    scope: ["current-work", "commercial-publication"],
+  }));
+}
+
 function imageUsage(
   pageId: string,
   element: Extract<El, { type: "image" }>
-): StudioAssetRightsUsageInput {
+): StudioAssetRightsUsageInput | StudioAssetRightsUsageInput[] {
   const placement = { pageId, elementId: element.id };
   if (element.bundleSourceCredit !== undefined && studioBundleCreditMatchesSource(element.bundleSourceCredit, element.src, element.id)) {
     const credit = requireStudioBundleSourceCredit(element.bundleSourceCredit);
@@ -53,6 +88,15 @@ function imageUsage(
   }
   const community = element.communityAssetCredit;
   if (community) {
+    const models = resolveAttributedStageLayerModels(community, element.bg3dLtBundleId);
+    if (models !== undefined) {
+      // 주선 삭제 후 원본 장면을 넘겨받은 보조 레이어는 두 기록이 모두 일치해야 한다.
+      if (!models || element.vrmScene || (element.bg3dScene
+        && resolveVerifiedBg3dSceneRights(element.bg3dScene)?.assetVersion !== community.assetVersion)) {
+        return unverifiedSceneUsage(placement);
+      }
+      return attributedModelUsages(placement, models);
+    }
     return {
       ...placement,
       assetId: community.assetId,
@@ -123,6 +167,7 @@ function imageUsage(
       hasVrmScene: Boolean(element.vrmScene),
     });
     if (verifiedBg3d) {
+      if (verifiedBg3d.attributedModels) return attributedModelUsages(placement, verifiedBg3d.attributedModels);
       return {
         ...placement,
         assetId: verifiedBg3d.assetId ?? `3d:${element.id}`,
@@ -140,16 +185,7 @@ function imageUsage(
         scope: ["current-work", "commercial-publication"],
       };
     }
-    return {
-      ...placement,
-      assetId: `3d:${element.id}`,
-      source: { kind: "3d-library", id: element.id },
-      licenseId: "unknown",
-      commercialUse: "unknown",
-      aiTraining: "unknown",
-      redistribution: "unknown",
-      scope: ["current-work", "commercial-publication"],
-    };
+    return unverifiedSceneUsage(placement);
   }
   // 컷 자동 감지 가져오기: 사용자가 "권리를 가졌거나 이용 허락을 받은 원고"라고 확인한 기록이 있으면 사용권을
   // 알 수 없음(unknown)이 아니라 사용자 확인(custom)으로 올린다. 이 확인은 허락 범위(상업 게시 포함)·만료·AI 학습·재배포를
@@ -203,11 +239,10 @@ export function* studioAssetRightsPlacements(
 ) {
   for (const page of pages) {
     for (const element of page.elements) {
-      if (element.type === "image") {
-        yield { element, usage: imageUsage(page.id, element) };
-      } else if (element.type === "frame" && element.bundleSourceCredit) {
-        yield { element, usage: imageUsage(page.id, { ...element, type: "image", src: element.bg ?? "", rotation: 0 }) };
-      }
+      if (element.type !== "image" && !(element.type === "frame" && element.bundleSourceCredit)) continue;
+      const projected = imageUsage(page.id, element.type === "image"
+        ? element : { ...element, type: "image", src: element.bg ?? "", rotation: 0 });
+      for (const usage of Array.isArray(projected) ? projected : [projected]) yield { element, usage };
     }
   }
 }

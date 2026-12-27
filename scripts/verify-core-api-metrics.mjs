@@ -10,7 +10,9 @@ import { fileURLToPath } from "node:url";
 const binary = process.argv[2] ?? fileURLToPath(new URL(
   "../crates/target/debug/toonstudio-core-api-server", import.meta.url,
 ));
-const upstream = createServer((_request, response) => response.end("ok"));
+const upstream = createServer((request, response) => {
+  response.end(request.url === "/api/health/capabilities" ? '{"capabilities":{}}' : "ok");
+});
 upstream.listen(0, "127.0.0.1");
 await once(upstream, "listening");
 const sha = "a".repeat(40);
@@ -42,6 +44,8 @@ try {
     if (row.event === "toonstudio_core_api_listening") {
       const port = Number(row.addr.split(":").at(-1));
       await request(port, "GET /api/health/live HTTP/1.1", 200);
+      await request(port, "GET /api/health/ready HTTP/1.1", 200);
+      await request(port, "GET /api/health/capabilities HTTP/1.1", 200);
       await request(port, "GET /api/fortune/capabilities?q=private-sentinel HTTP/1.1", 200);
       await request(port, "GET /private-sentinel HTTP/1.1", 404);
       await request(port, "bad-request", 400);
@@ -59,13 +63,19 @@ try {
   const completed = rows.filter(r => ["rust", "nest", "parse"].includes(r.lane));
   assert.deepEqual(completed.map(r => [r.lane, r.route, r.status, r.count]).sort(), [
     ["nest", "/api/fortune/capabilities", 200, 1],
+    ["nest", "/api/health/capabilities", 200, 1],
     ["parse", "-", 400, 1],
     ["parse", "-", 413, 1],
     ["rust", "/api/health/live", 200, 1],
+    ["rust", "/api/health/ready", 200, 1],
     ["rust", "/unmatched", 404, 1],
   ]);
-  assert.equal(rows.find(r => r.lane === "upstream")?.count, 1);
-  console.log("Rust 직접 응답·프록시·파싱 오류 5건의 단일 집계와 경로 익명화 확인");
+  assert.deepEqual(rows.filter(r => r.lane === "upstream").map(r => [r.route, r.count]).sort(), [
+    ["/api/fortune/capabilities", 1],
+    ["/api/health/capabilities", 1],
+    ["/api/health/ready", 1],
+  ]);
+  console.log("요청 7건의 단일 집계, NestJS 호출 3건의 구간 기록과 경로 익명화 확인");
 } finally {
   clearTimeout(timeout);
   child.stdin.end();

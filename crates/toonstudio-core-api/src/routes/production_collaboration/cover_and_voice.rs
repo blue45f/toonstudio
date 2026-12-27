@@ -25,13 +25,13 @@ use super::ledger::{
     ProductionCollaborationLedger, VoiceCommentaryRecord, WorkAccess,
 };
 
-const MAX_UPLOAD_BYTES: usize = 5 * 1024 * 1024;
-const MAX_COVER_DATA_URL_CHARS: usize = 2_000_000;
+pub(super) const MAX_UPLOAD_BYTES: usize = 5 * 1024 * 1024;
+pub(super) const MAX_COVER_DATA_URL_CHARS: usize = 2_000_000;
 const MAX_VOICE_METADATA_CHARS: usize = 1_048_576;
 const MAX_VOICE_KEYFRAMES: usize = 3_600;
 const DEFAULT_RETENTION_DAYS: u64 = 14;
 const MAX_RETENTION_DAYS: u64 = 30;
-const SIGNED_READ_TTL_SECS: u64 = 300;
+pub(super) const SIGNED_READ_TTL_SECS: u64 = 300;
 const MAX_FIELD_NAME_LEN: usize = 64;
 
 pub(crate) fn handle(
@@ -61,23 +61,23 @@ pub(crate) fn handle(
     }
 }
 
-fn coded_err(status: u16, error: &str, code: &str, msg: &str) -> ApiError {
+pub(super) fn coded_err(status: u16, error: &str, code: &str, msg: &str) -> ApiError {
     ApiError::new(status, json!({"statusCode": status, "error": error, "code": code, "message": msg}))
 }
 
-fn voice_unavailable() -> ApiError {
+pub(super) fn voice_unavailable() -> ApiError {
     coded_err(503, "Service Unavailable", "production_voice_commentary_unavailable", "음성 해설 저장소를 사용할 수 없어요.")
 }
 
-fn cover_invalid() -> ApiError {
+pub(super) fn cover_invalid() -> ApiError {
     coded_err(400, "Bad Request", "production_project_cover_invalid_image", "표지 이미지 형식이 올바르지 않거나 손상됐어요.")
 }
 
-struct MultipartPart {
-    name: String,
-    has_filename: bool,
-    mime: String,
-    body: Vec<u8>,
+pub(super) struct MultipartPart {
+    pub name: String,
+    pub has_filename: bool,
+    pub mime: String,
+    pub body: Vec<u8>,
 }
 
 fn extract_boundary(ct: &str) -> Option<String> {
@@ -98,7 +98,7 @@ fn extract_boundary(ct: &str) -> Option<String> {
     None
 }
 
-fn parse_multipart(req: &HttpRequest, max_parts: usize) -> Result<Vec<MultipartPart>, ApiError> {
+pub(super) fn parse_multipart(req: &HttpRequest, max_parts: usize) -> Result<Vec<MultipartPart>, ApiError> {
     let ct = req.single_header("content-type").ok_or_else(|| ApiError::bad_request("multipart/form-data Content-Type이 필요해요."))?;
     let boundary = extract_boundary(ct).ok_or_else(|| ApiError::bad_request("multipart boundary가 올바르지 않아요."))?;
     let delim = format!("--{boundary}");
@@ -323,9 +323,9 @@ struct VoiceCreateDto {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct VoiceDeleteDto {
-    operation_id: String,
-    expected_sha256: String,
+pub(super) struct VoiceDeleteDto {
+    pub operation_id: String,
+    pub expected_sha256: String,
 }
 
 fn check_compare_source(src: &CompareSourceDto) -> bool {
@@ -344,7 +344,7 @@ fn check_viewport(vp: &CompareViewportDto) -> bool {
         && vp.ty.is_finite() && (-1.0..=1.0).contains(&vp.ty)
 }
 
-fn parse_voice_metadata(raw: &[u8]) -> Result<(String, u64, String, String, Value), ApiError> {
+pub(super) fn parse_voice_metadata(raw: &[u8]) -> Result<(String, u64, String, String, Value), ApiError> {
     let text = std::str::from_utf8(raw).map_err(|_| ApiError::bad_request("metadata UTF-8 오류"))?;
     if text.chars().count() > MAX_VOICE_METADATA_CHARS {
         return Err(ApiError::bad_request("음성 해설 metadata 크기가 1MiB를 초과했어요."));
@@ -407,7 +407,7 @@ fn parse_voice_metadata(raw: &[u8]) -> Result<(String, u64, String, String, Valu
     Ok((op_id, dto.retention_days, dto.track.id, dto.track.episode_id, meta_val))
 }
 
-fn validate_audio(mime: &str, bytes: &[u8]) -> Result<&'static str, ApiError> {
+pub(super) fn validate_audio(mime: &str, bytes: &[u8]) -> Result<&'static str, ApiError> {
     let ct = match mime {
         "audio/webm" => "audio/webm", "audio/ogg" => "audio/ogg", "audio/mpeg" => "audio/mpeg",
         "audio/mp4" => "audio/mp4", "audio/wav" => "audio/wav",
@@ -450,7 +450,7 @@ fn build_view(rec: &VoiceCommentaryRecord, url: Option<String>, actor_id: &str, 
     json!({"track": Value::Object(track), "canDelete": rec.author_user_id == actor_id || manage})
 }
 
-fn require_empty_obj(req: &HttpRequest, allow_empty_body: bool) -> Result<(), ApiError> {
+pub(super) fn require_empty_obj(req: &HttpRequest, allow_empty_body: bool) -> Result<(), ApiError> {
     if allow_empty_body && req.body.iter().all(u8::is_ascii_whitespace) {
         return Ok(());
     }

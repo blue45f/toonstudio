@@ -5,12 +5,43 @@ use serde_json::{json, Value};
 
 use crate::crypto::parse_iso8601_ms;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::security_middleware::{ApiError, RequestContext};
+use crate::pg_rw::studio_project_library as pg_library;
+use crate::pg_rw::{PgRwError, PgRwPool};
+use crate::routes::CoreState;
+use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 use crate::storage::CoreStorage;
 use crate::storage_types::{StorageError, StudioProjectLibraryEntry};
 
-const MAX_LIBRARY_ENTRIES: usize = 5_000;
-const MAX_LIBRARY_SYNC_BYTES: usize = 8 * 1024 * 1024;
+const MAX_LIBRARY_ENTRIES: usize = pg_library::STUDIO_PROJECT_LIBRARY_MAX_ENTRIES;
+const MAX_LIBRARY_SYNC_BYTES: usize = pg_library::MAX_SYNC_PAYLOAD_BYTES;
+
+pub fn matches_library_path(req: &HttpRequest) -> bool {
+    if !matches!(req.method, HttpMethod::Get | HttpMethod::Put) {
+        return false;
+    }
+    req.normalized_lower_path.trim_end_matches('/') == "/api/studio-project-library"
+}
+
+pub fn handle_library_with_state(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &CoreState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if !matches_library_path(req) {
+        return Ok(None);
+    }
+    if !state.uses_pg17_direct("studio-project-library") {
+        return handle(req, ctx, state.storage.as_ref());
+    }
+    let Some(pool) = state.pg_rw.as_deref() else {
+        return Err(database_unavailable_503("studio-project-library"));
+    };
+    match req.method {
+        HttpMethod::Get => get_library_pg(ctx, pool).map(Some),
+        HttpMethod::Put => put_library_pg(req, ctx, pool).map(Some),
+        _ => Ok(None),
+    }
+}
 
 pub fn handle(
     req: &HttpRequest,
@@ -143,6 +174,109 @@ fn put_library(
         .sync_project_library(uid, body.projects, body.deleted_ids)
         .map_err(map_graph_err)?;
     Ok(HttpResponse::json(200, &library_dto(merged)))
+}
+
+fn require_library_user_pg(ctx: &RequestContext) -> Result<&str, ApiError> {
+    ctx.auth_user
+        .as_ref()
+        .map(|u| u.user_id.trim())
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| ApiError::unauthorized(None, "로그인이 필요해요."))
+}
+
+fn library_dto_pg(projects: Vec<StudioProjectLibraryEntry>) -> Value {
+    let mut best_ms: Option<i64> = None;
+    let mut best_iso: Option<String> = None;
+    for entry in &projects {
+        if let Some(ms) = pg_library::parse_iso8601_offset_ms(&entry.updated_at)
+            .or_else(|| parse_iso8601_ms(&entry.updated_at))
+        {
+            if best_ms.is_none_or(|cur| ms > cur) {
+                best_ms = Some(ms);
+                best_iso = Some(entry.updated_at.clone());
+            }
+        }
+    }
+    json!({
+        "projects": projects,
+        "updatedAt": best_iso,
+    })
+}
+
+fn parse_put_body_pg(req: &HttpRequest) -> Result<SyncLibraryBody, ApiError> {
+    if req.body.len() > MAX_LIBRARY_SYNC_BYTES {
+        return Err(ApiError::new(
+            413,
+            json!({ "error": "Payload Too Large", "message": "동기화할 작품 목록이 너무 큽니다." }),
+        ));
+    }
+    let body: SyncLibraryBody = serde_json::from_slice(&req.body).map_err(|_| {
+        ApiError::bad_request("작품 라이브러리 동기화 요청 형식이 올바르지 않아요.")
+    })?;
+    pg_library::validate_sync_request(&body.projects, &body.deleted_ids).map_err(map_pg_rw_error)?;
+    Ok(body)
+}
+
+fn get_library_pg(ctx: &RequestContext, pool: &PgRwPool) -> Result<HttpResponse, ApiError> {
+    let uid = require_library_user_pg(ctx)?;
+    let list = pg_library::get_library(pool, uid).map_err(map_pg_rw_error)?;
+    Ok(private_no_store(200, &library_dto_pg(list)))
+}
+
+fn put_library_pg(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    pool: &PgRwPool,
+) -> Result<HttpResponse, ApiError> {
+    let uid = require_library_user_pg(ctx)?;
+    let body = parse_put_body_pg(req)?;
+    let merged = pg_library::sync_library(pool, uid, body.projects, body.deleted_ids)
+        .map_err(map_pg_rw_error)?;
+    Ok(private_no_store(200, &library_dto_pg(merged)))
+}
+
+fn map_pg_rw_error(err: PgRwError) -> ApiError {
+    match err {
+        PgRwError::Unauthorized(msg) => ApiError::unauthorized(None, &msg),
+        PgRwError::Forbidden(msg) => ApiError::forbidden(&msg),
+        PgRwError::NotFound(msg) => ApiError::not_found(&msg),
+        PgRwError::BadRequest(msg) => ApiError::bad_request(&msg),
+        PgRwError::Conflict {
+            code,
+            message,
+            details,
+        } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
+        PgRwError::RateLimited(msg) => ApiError::new(
+            429,
+            json!({
+                "statusCode": 429,
+                "error": "Too Many Requests",
+                "code": "RATE_LIMITED",
+                "message": msg,
+            }),
+        ),
+        PgRwError::Unavailable(msg) => {
+            log_pg_rw_error("unavailable", &msg);
+            database_unavailable_503("studio-project-library")
+        }
+        PgRwError::InvalidConfig(msg) => {
+            log_pg_rw_error("invalid_config", &msg);
+            database_unavailable_503("studio-project-library")
+        }
+    }
+}
+
+fn log_pg_rw_error(kind: &str, msg: &str) {
+    let redacted = crate::pg_tls::redact_pg_error_text(msg, "");
+    eprintln!(
+        "{}",
+        json!({
+            "level": "error",
+            "event": "pg17_studio_project_library_error",
+            "kind": kind,
+            "message": redacted,
+        })
+    );
 }
 fn require_graph_user(ctx: &RequestContext) -> Result<&str, ApiError> {
     ctx.auth_user
@@ -436,5 +570,174 @@ fn handle_graph(
             Ok(Some(private_no_store(200, &out)))
         }
         _ => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::ServerConfig;
+    use crate::http_types::ResponseBody;
+    use crate::pg_read::PgReadSettings;
+    use crate::pg_tls::PgConnectionMode;
+    use crate::aes_gcm::VerifiedSession;
+    use crate::storage::InMemoryStorage;
+    use bytes::Bytes;
+    use std::collections::HashMap;
+    use std::net::TcpListener;
+    use std::sync::Arc;
+
+    fn make_req(method: HttpMethod, path: &str, body: Bytes) -> HttpRequest {
+        HttpRequest {
+            method,
+            raw_target: path.into(),
+            path: path.into(),
+            normalized_lower_path: path.to_ascii_lowercase(),
+            raw_query: String::new(),
+            query: HashMap::new(),
+            headers: Vec::new(),
+            body,
+        }
+    }
+
+    fn make_ctx(user_id: Option<&str>) -> RequestContext {
+        RequestContext {
+            request_id: "req-lib-test".into(),
+            auth_user: user_id.map(|uid| VerifiedSession {
+                user_id: uid.into(),
+                session_version: 1,
+                expires_at_ms: u64::MAX,
+            }),
+            auth_source: None,
+        }
+    }
+
+    fn json_of(res: HttpResponse) -> Value {
+        let ResponseBody::Bytes(b) = res.body else {
+            panic!("expected bytes");
+        };
+        serde_json::from_slice(&b).unwrap()
+    }
+
+    fn entry_payload(created_at: &str) -> Bytes {
+        Bytes::from(
+            json!({
+                "projects": [{
+                    "id": "lib-1", "title": "첫 화실", "kind": "webtoon", "status": "active",
+                    "statusBeforeTrash": null, "templateId": null, "description": "",
+                    "primaryLocale": "ko-KR", "createdAt": created_at,
+                    "updatedAt": "2026-10-02T00:00:00.000Z", "lastOpenedAt": "2026-10-02T00:00:00.000Z",
+                    "lastOpenedDocumentId": null, "thumbnailUrl": null
+                }],
+                "deletedIds": []
+            })
+            .to_string(),
+        )
+    }
+
+    #[test]
+    fn matches_only_get_and_put_library_routes_with_optional_trailing_slash() {
+        assert!(matches_library_path(&make_req(HttpMethod::Get, "/api/studio-project-library", Bytes::new())));
+        assert!(matches_library_path(&make_req(HttpMethod::Put, "/API/Studio-Project-Library/", Bytes::new())));
+        assert!(!matches_library_path(&make_req(HttpMethod::Post, "/api/studio-project-library", Bytes::new())));
+        assert!(!matches_library_path(&make_req(HttpMethod::Get, "/api/studio-project-library/extra", Bytes::new())));
+        assert!(!matches_library_path(&make_req(HttpMethod::Get, "/api/studio-project-graph/projects/p1", Bytes::new())));
+    }
+
+    #[test]
+    fn enforces_401_auth_413_size_400_validation_and_redacts_pg_errors() {
+        assert_eq!(require_library_user_pg(&make_ctx(None)).unwrap_err().status, 401);
+        let blank_err = require_library_user_pg(&make_ctx(Some("   "))).unwrap_err();
+        assert_eq!(blank_err.status, 401);
+        assert_eq!(blank_err.body["message"], "로그인이 필요해요.");
+
+        let huge = Bytes::from(vec![b' '; MAX_LIBRARY_SYNC_BYTES + 1]);
+        let too_large = parse_put_body_pg(&make_req(HttpMethod::Put, "/api/studio-project-library", huge))
+            .err()
+            .expect("payload > 8 MiB must fail");
+        assert_eq!(too_large.status, 413);
+
+        let bad_offset = entry_payload("2026-10-01T00:00:00");
+        let bad_req = parse_put_body_pg(&make_req(HttpMethod::Put, "/api/studio-project-library", bad_offset))
+            .err()
+            .expect("missing offset must fail");
+        assert_eq!(bad_req.status, 400);
+
+        let unauth = map_pg_rw_error(PgRwError::Unauthorized("로그인이 필요해요.".into()));
+        assert_eq!(unauth.status, 401);
+        let unavail = map_pg_rw_error(PgRwError::Unavailable(concat!("connect postgres", "://", "u:topSecret@db:5432/app").into()));
+        assert_eq!(unavail.status, 503);
+        assert_eq!(unavail.body["code"], "DATABASE_UNAVAILABLE");
+        assert_eq!(unavail.body["capability"], "studio-project-library");
+        assert!(!unavail.body.to_string().contains("topSecret"));
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed_port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let pool = PgRwPool::from_settings(&PgReadSettings {
+            dsn: format!("{}://u:hiddenPw@127.0.0.1:{closed_port}/app?sslmode=disable", "postgres"),
+            max_size: 2,
+            connection_mode: PgConnectionMode::Direct,
+            extra_ca_paths: vec![],
+            cert_sha256_pin: None,
+        })
+        .unwrap();
+        let get_err = get_library_pg(&make_ctx(Some("user-1")), &pool)
+            .err()
+            .expect("closed PG port must return 503");
+        assert_eq!(get_err.status, 503);
+        assert!(!get_err.body.to_string().contains("hiddenPw"));
+        let put_err = put_library_pg(
+            &make_req(HttpMethod::Put, "/api/studio-project-library", entry_payload("2026-10-01T00:00:00.000Z")),
+            &make_ctx(Some("user-1")),
+            &pool,
+        )
+        .err()
+        .expect("closed PG port must return 503");
+        assert_eq!(put_err.status, 503);
+        assert!(!put_err.body.to_string().contains("hiddenPw"));
+    }
+
+    #[test]
+    fn delegates_to_existing_handle_when_pg17_direct_disabled() {
+        let cfg = ServerConfig::from_env_map(|k| match k {
+            "CORE_API_RUNTIME_MODE" => Some("mixed".into()),
+            "LEGACY_API_UPSTREAM_URL" => Some("http://127.0.0.1:49999".into()),
+            _ => None,
+        })
+        .unwrap();
+        let state = CoreState::with_storage(cfg, Arc::new(InMemoryStorage::new()), "in-memory");
+        assert!(!state.uses_pg17_direct("studio-project-library"));
+
+        let unauth = handle_library_with_state(
+            &make_req(HttpMethod::Get, "/api/studio-project-library", Bytes::new()),
+            &make_ctx(None),
+            &state,
+        )
+        .err()
+        .expect("anon request must return 401");
+        assert_eq!(unauth.status, 401);
+
+        let put = handle_library_with_state(
+            &make_req(HttpMethod::Put, "/api/studio-project-library", entry_payload("2026-10-01T00:00:00.000Z")),
+            &make_ctx(Some("user-1")),
+            &state,
+        )
+        .ok()
+        .flatten()
+        .expect("put response");
+        assert_eq!(put.status, 200);
+        let got = handle_library_with_state(
+            &make_req(HttpMethod::Get, "/api/studio-project-library", Bytes::new()),
+            &make_ctx(Some("user-1")),
+            &state,
+        )
+        .ok()
+        .flatten()
+        .expect("get response");
+        assert_eq!(got.status, 200);
+        let parsed = json_of(got);
+        assert_eq!(parsed["projects"].as_array().map(Vec::len), Some(1));
+        assert_eq!(parsed["updatedAt"], "2026-10-02T00:00:00.000Z");
     }
 }

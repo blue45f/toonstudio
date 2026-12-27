@@ -1,6 +1,7 @@
 import { studioMenuVerifierRail } from "./studio-menu-verifier-surface";
 import { visibleStudioControl } from "./studio-shell-interactions";
 import { studioPinnedToolButton } from "./studio-verifier-entry-points";
+import { clickAndWaitForRenderer } from "./studio-verify-render-settle";
 
 import type { StudioRailToolId } from "../../apps/web/src/domains/creator/studio-app-settings";
 import type { Page } from "playwright";
@@ -16,6 +17,7 @@ export const FIRST_RUN_RAIL_TOOL_IDS = [
 export const CLARITY_RAIL_TOOL_IDS = ["select", "pen", "eraser", "fill", "cut-split", "bubble", "bg3d", "pin-comment"] as const;
 
 export const IMAGE_RAIL_ENTRY = { id: "image", label: "이미지·소재", railLabel: "이미지·소재" } as const;
+const SMART_SHAPE_ENTRY = { id: "smart-shape", moreLabel: "스마트 도형", railLabel: "스마트 도형 켜기" } as const;
 
 /** Every first-run tool and the specialized tools added below must remain reachable. */
 const PERSISTENT_RAIL_TOOLS = [
@@ -25,7 +27,7 @@ const PERSISTENT_RAIL_TOOLS = [
   // Fill: when no raster is selected the aria-label becomes the guard reason (still exposed).
   { anyOf: ["색 채우기 (G)", "래스터 이미지 레이어를 먼저 선택하세요."] },
   "사각 선택 (M)",
-  { anyOf: ["스마트 도형 켜기", "스마트 도형 끄기", "스마트 도형"] },
+  SMART_SHAPE_ENTRY.railLabel,
   "색 가져오기 (I / Alt+클릭)",
   "텍스트",
   "말풍선",
@@ -36,21 +38,11 @@ const PERSISTENT_RAIL_TOOLS = [
 export const OPTIONAL_RAIL_TOOLS = [
   { id: "eyedropper", moreLabel: "색 가져오기", railLabel: "색 가져오기 (I / Alt+클릭)" },
   { id: "bubble", moreLabel: "말풍선", railLabel: "말풍선" },
-  {
-    id: "smart-shape",
-    moreLabel: "스마트 도형",
-    railLabel: "스마트 도형 켜기",
-    acceptedRailLabels: ["스마트 도형 켜기", "스마트 도형 끄기", "스마트 도형"],
-  },
+  SMART_SHAPE_ENTRY,
   { id: "shape-rect", moreLabel: "사각형 도형", railLabel: "사각형 도형" },
   { id: "shape-ellipse", moreLabel: "타원 도형", railLabel: "타원 도형" },
   { id: "reference", moreLabel: "참고 이미지", railLabel: "참고 이미지" },
-] as const satisfies readonly {
-  id: StudioRailToolId;
-  moreLabel: string;
-  railLabel: string;
-  acceptedRailLabels?: readonly string[];
-}[];
+] as const satisfies readonly { id: StudioRailToolId; moreLabel: string; railLabel: string }[];
 
 export async function assertRailTools(page: Page): Promise<string[]> {
   const rail = await studioMenuVerifierRail(page);
@@ -88,10 +80,7 @@ export async function assertRailTools(page: Page): Promise<string[]> {
       expectedIds.add(id);
     }
   }
-  for (const toolSpec of OPTIONAL_RAIL_TOOLS) {
-    const { id, moreLabel, railLabel } = toolSpec;
-    const validRailLabels: readonly string[] =
-      "acceptedRailLabels" in toolSpec ? toolSpec.acceptedRailLabels : [railLabel];
+  for (const { id, moreLabel, railLabel } of OPTIONAL_RAIL_TOOLS) {
     const tool = rail.locator(`[data-studio-rail-tool-id="${id}"]`);
     try {
       if (!(await tool.isVisible().catch(() => false))) {
@@ -99,8 +88,8 @@ export async function assertRailTools(page: Page): Promise<string[]> {
         await tool.waitFor({ state: "visible", timeout: 5_000 });
       }
       const exposedLabel = await tool.getAttribute("aria-label") ?? (await tool.innerText()).trim();
-      if (!exposedLabel || !validRailLabels.includes(exposedLabel)) {
-        failures.push(`좌측 레일 추가 도구 라벨 불일치: ${railLabel} / 실제: ${exposedLabel ?? "없음"}`);
+      if (exposedLabel !== railLabel) {
+        failures.push(`좌측 레일 추가 도구 라벨 불일치: ${railLabel} / 실제: ${exposedLabel}`);
       }
     } catch (error) {
       failures.push(
@@ -155,6 +144,19 @@ export async function assertRailTools(page: Page): Promise<string[]> {
     ).catch(() => false);
     if (!ok) failures.push(`좌측 레일 도구 미노출: ${entry.anyOf.join(" | ")}`);
   }
+  // 실제 고정한 버튼의 이름이 켜기 → 끄기 → 켜기로 돌아오는지 확인한다.
+  try {
+    const shape = rail.locator('[data-studio-rail-tool-id="smart-shape"]');
+    for (const label of [SMART_SHAPE_ENTRY.railLabel, "스마트 도형 끄기"]) {
+      await clickAndWaitForRenderer(page, shape.and(rail.getByRole("button", { name: label, exact: true })));
+    }
+    await shape.and(rail.getByRole("button", { name: SMART_SHAPE_ENTRY.railLabel, exact: true }))
+      .waitFor({ state: "visible", timeout: 5_000 });
+    log("  스마트 도형 켜기와 끄기, 초기 상태 복원 확인");
+  } catch (error) {
+    failures.push(`스마트 도형 전환 실패: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
   // Verify the real image action, not a hidden legacy label. An empty selection leaves the document unchanged.
   try {
     const [chooser] = await Promise.all([

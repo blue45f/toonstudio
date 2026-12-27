@@ -14,6 +14,9 @@ mod lti_launch_flow;
 mod lti_state_and_policy;
 mod lti_types;
 mod model;
+mod pg17_core;
+mod pg17_ext;
+mod pg17_lti;
 mod policy;
 mod portfolio_archive;
 mod portfolio_zip;
@@ -37,42 +40,60 @@ use serde_json::{json, Map, Value};
 use super::domain_store::Ledger;
 use super::CoreState;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::PgRwError;
 use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 
 pub(crate) use model::EducationLedger;
 
 const CACHE_PRIVATE_NO_STORE: &str = "private, no-store, max-age=0";
+const EDUCATION_DOMAIN: &str = "education";
+const EDUCATION_LTI_DOMAIN: &str = "education-lti";
 
-/// LTI 1.3 경로 여부를 판별한다(후행 `/` 제거 기준).
-pub(crate) fn is_education_lti_path(lower_path: &str) -> bool {
-    let trimmed = lower_path.trim_end_matches('/');
-    if trimmed == "/api/education/lti"
-        || trimmed.starts_with("/api/education/lti/")
-        || trimmed == "/api/education/lti-platforms"
-        || trimmed.starts_with("/api/education/lti-platforms/")
-    {
-        return true;
-    }
-    if let Some(rest) = trimmed.strip_prefix("/api/education/institutions/") {
-        if let Some(inst_id) = rest.strip_suffix("/lti-platforms") {
-            return !inst_id.is_empty() && !inst_id.contains('/');
-        }
-    }
-    if let Some(rest) = trimmed.strip_prefix("/api/education/submissions/") {
-        if let Some(sub_id) = rest.strip_suffix("/lti-score") {
-            return !sub_id.is_empty() && !sub_id.contains('/');
-        }
-    }
-    false
+#[inline]
+pub(super) fn kw(seg: &str, expected_lower: &str) -> bool {
+    seg.eq_ignore_ascii_case(expected_lower)
 }
 
-/// 교육 도메인(LTI 1.3 포함)·관리자 이용권 장부 경로 여부를 판별한다.
-pub(crate) fn matches_path(lower_path: &str) -> bool {
-    let trimmed = lower_path.trim_end_matches('/');
-    trimmed == "/api/education"
-        || trimmed.starts_with("/api/education/")
-        || trimmed == "/api/admin/education"
-        || trimmed.starts_with("/api/admin/education/")
+/// `//`를 병합하고 `req.path`의 대소문자 구분 식별자를 보존한 세그먼트 목록을 돌려준다.
+pub(super) fn collapsed_orig_segments(req: &HttpRequest) -> Vec<&str> {
+    req.path.split('/').filter(|s| !s.is_empty()).collect()
+}
+
+/// LTI 1.3 경로 여부를 판별한다(`//` 병합 및 ASCII 대소문자 무시).
+pub(crate) fn is_education_lti_path(raw_path: &str) -> bool {
+    let segs: Vec<&str> = raw_path.split('/').filter(|s| !s.is_empty()).collect();
+    matches!(
+        segs.as_slice(),
+        [a, b, c, ..] if kw(a, "api") && kw(b, "education") && (kw(c, "lti") || kw(c, "lti-platforms"))
+    ) || matches!(
+        segs.as_slice(),
+        [a, b, c, inst_id, e]
+            if kw(a, "api")
+                && kw(b, "education")
+                && kw(c, "institutions")
+                && !inst_id.is_empty()
+                && kw(e, "lti-platforms")
+    ) || matches!(
+        segs.as_slice(),
+        [a, b, c, sub_id, e]
+            if kw(a, "api")
+                && kw(b, "education")
+                && kw(c, "submissions")
+                && !sub_id.is_empty()
+                && kw(e, "lti-score")
+    )
+}
+
+/// 교육 도메인(LTI 1.3 포함)·관리자 이용권 장부 경로 여부를 판별한다(`//` 병합 및 ASCII 대소문자 무시).
+pub(crate) fn matches_path(raw_path: &str) -> bool {
+    let segs: Vec<&str> = raw_path.split('/').filter(|s| !s.is_empty()).collect();
+    matches!(
+        segs.as_slice(),
+        [a, b, ..] if kw(a, "api") && kw(b, "education")
+    ) || matches!(
+        segs.as_slice(),
+        [a, b, c, ..] if kw(a, "api") && kw(b, "admin") && kw(c, "education")
+    )
 }
 
 /// 51개 교육 도메인(LTI 1.3 포함) 라우트 진입점.
@@ -82,8 +103,15 @@ pub(crate) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches_path(&req.normalized_lower_path) {
+    if !matches_path(&req.path) {
         return Ok(None);
+    }
+    if is_education_lti_path(&req.path) {
+        if state.config.is_pg17_domain_enabled(EDUCATION_LTI_DOMAIN) {
+            return pg17_lti::handle(state, req, ctx).map_err(with_no_store_err);
+        }
+    } else if state.config.is_pg17_domain_enabled(EDUCATION_DOMAIN) {
+        return handle_pg17_education(state, req, ctx).map_err(with_no_store_err);
     }
     let (lower, orig) = route_segments(req);
     let m = &req.method;
@@ -354,6 +382,75 @@ pub(super) fn service_unavailable(message: &str) -> ApiError {
             "message": message,
         }),
     )
+}
+
+fn handle_pg17_education(
+    state: &CoreState,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if let Some(res) = pg17_core::handle(state, req, ctx)? {
+        return Ok(Some(res));
+    }
+    pg17_ext::handle(state, req, ctx)
+}
+
+pub(super) fn with_no_store_err(mut err: ApiError) -> ApiError {
+    err.headers
+        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
+    err.headers
+        .push(("Cache-Control".into(), CACHE_PRIVATE_NO_STORE.into()));
+    err
+}
+
+pub(super) fn pg_rw_unavailable_503(capability: &str) -> ApiError {
+    with_no_store_err(database_unavailable_503(capability))
+}
+
+pub(super) fn require_user_id_no_store(ctx: &RequestContext) -> Result<&str, ApiError> {
+    require_user_id(ctx).map_err(with_no_store_err)
+}
+
+pub(super) fn parse_json_value_no_store(req: &HttpRequest) -> Result<Value, ApiError> {
+    parse_json_value(req).map_err(with_no_store_err)
+}
+
+pub(super) fn map_pg_rw_err(capability: &str, err: PgRwError) -> ApiError {
+    let mapped = match err {
+        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
+        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::NotFound(m) => ApiError::not_found(&m),
+        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
+        PgRwError::Conflict { code, message, details } => {
+            if code.as_deref() == Some("GONE") {
+                gone(&message)
+            } else if let Some(c) = code {
+                ApiError::conflict(&c, &message, details)
+            } else {
+                let mut body = json!({
+                    "statusCode": 409,
+                    "error": "Conflict",
+                    "message": message,
+                });
+                if let (Some(map), Some(Value::Object(extra))) = (body.as_object_mut(), details) {
+                    map.extend(extra);
+                }
+                ApiError::new(409, body)
+            }
+        }
+        PgRwError::RateLimited(m) => ApiError::new(
+            429,
+            json!({
+                "statusCode": 429,
+                "error": "Too Many Requests",
+                "message": m,
+            }),
+        ),
+        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => {
+            database_unavailable_503(capability)
+        }
+    };
+    with_no_store_err(mapped)
 }
 
 pub(super) fn unavailable() -> ApiError {

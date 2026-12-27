@@ -18,6 +18,7 @@ pub mod operation_policy_logic;
 pub mod outbound_http;
 pub mod pg_read;
 pub mod pg_read_queries;
+pub mod pg_rw;
 pub mod pg_tls;
 mod pg_write;
 pub mod realtime;

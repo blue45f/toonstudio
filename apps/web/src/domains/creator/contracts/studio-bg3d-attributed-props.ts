@@ -1,26 +1,100 @@
-/** 배포 파일과 원고의 출처를 대조하는 데 필요한 값만 둔다. */
+/** 배포본의 해시와 원본 작업을 한 쌍으로 기록한다. 사용자 모델을 파일명으로 식별하지 않는다. */
+const license = Object.freeze({
+  origin: "ai-generated-free-plan",
+  author: "blue45f",
+  generator: "varco-3d",
+  provider: "VARCO 3D",
+  license: "CC BY 4.0",
+  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+  attributionRequired: true,
+  commercialUse: true,
+  externalResources: 0,
+} as const);
+
+function attributedModel(input: {
+  readonly id: string;
+  readonly title: string;
+  readonly byteSize: number;
+  readonly sha256: `sha256:${string}`;
+  readonly taskId: string;
+  readonly sourceHash: `sha256:${string}`;
+  readonly skinned?: boolean;
+  readonly removedFragment?: true;
+}) {
+  const { id, title, sha256, byteSize, taskId, sourceHash, skinned } = input;
+  const changes = (skinned ? "축척·의상 관절 가중치·재질·텍스처 보정" : "축척·재질·텍스처 보정")
+    + (input.removedFragment ? "·분리된 조각 제거" : "");
+  const changesEn = (skinned
+    ? "Adjusted scale, garment skinning, materials and texture size, optimized for the web."
+    : "Adjusted scale, materials and texture size, optimized for the web.")
+    + (input.removedFragment ? " Removed a detached mesh fragment." : "");
+  return Object.freeze({
+    id, title, sha256, byteSize, changesEn,
+    provenance: Object.freeze({
+      ...license,
+      providerTaskId: taskId, sourceUrl: `https://3d.varco.ai/myAssets/${taskId}`, sourceGlbSha256: sourceHash,
+      attribution: `${title} · ${license.author} · ${license.provider} · ${license.license} · ${changes}`,
+      blenderVersion: "4.3.2",
+    } as const),
+  } as const);
+}
+
 export const POTTERY_WHEEL = Object.freeze({
   id: "pottery-wheel",
   title: "Mini Electric Pottery Wheel",
   sha256: "sha256:567fc5ae83dc08aaa7ccfec124db03289fe785f4fe819f59f7db5e2888a96cc2",
   byteSize: 4055152,
+  changesEn: "Modified housing, wheelhead, scale, materials and UVs.",
   provenance: Object.freeze({
-    origin: "ai-generated-free-plan",
-    author: "blue45f",
-    generator: "varco-3d",
-    provider: "VARCO 3D",
+    ...license,
     providerTaskId: "1a1f3adf-5c56-4102-a36b-8186aef17a3d",
     sourceUrl: "https://3d.varco.ai/myAssets/1a1f3adf-5c56-4102-a36b-8186aef17a3d",
     sourceGlbSha256: "sha256:450cfc5a4ea2324faef0dfbfa468d97e07746f2cd66da58e78c9c730dfbae160",
-    license: "CC BY 4.0",
-    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
-    attributionRequired: true,
     attribution: "Mini Electric Pottery Wheel · blue45f · VARCO 3D · CC BY 4.0 · 본체·회전판·축척·재질·UV 보정",
-    commercialUse: true,
-    externalResources: 0,
     blenderVersion: "5.3.0",
   } as const),
 } as const);
+
+export const CERAMIC_SHELVES = attributedModel({
+  id: "ceramic-workshop", title: "Ceramic Studio Shelves", byteSize: 2451948,
+  sha256: "sha256:94ce2f0c3edc41de3b05c7df5c9e46e20852aa7e0ee32dd5c599afda21b79caf",
+  taskId: "5f032db4-06d4-457e-bdde-ba3ff5281569",
+  sourceHash: "sha256:94d14ec37315c320390db1a1765c80a7c755c1c009f1f811008e6b27bb3c2980",
+});
+
+export const GALLERY_CURATOR = attributedModel({
+  id: "gallery-runner", title: "Gallery Curator", byteSize: 2501212,
+  sha256: "sha256:dafc9fc13136ae41e89f19a148b552c40f234b72cda9dcce464f1cbb5622a500",
+  taskId: "ccdc61a4-53eb-4cca-b0e7-81c859f483f2",
+  sourceHash: "sha256:50d769123f8e7572db31cb3703080ef1106a635510c3aa385f162e9a819463f9",
+  skinned: true, removedFragment: true,
+});
+
+export const STAR_ATLAS_KEEPER = attributedModel({
+  id: "heroine-scribe", title: "Star Atlas Keeper", byteSize: 2474948,
+  sha256: "sha256:9ec03a2b810b388058896eab32951e1993ade48c34e08378c56324c0727693a4",
+  taskId: "75388fd7-577a-464b-b319-3f0564fe953b",
+  sourceHash: "sha256:8fa57cc31b48c77464c67795b32d19780c30f289705b8271ee27f0890a4743b3",
+  skinned: true,
+});
+
+export const POTTERY_MENTOR = attributedModel({
+  id: "pottery-mentor", title: "Pottery Teacher", byteSize: 2796668,
+  sha256: "sha256:8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de",
+  taskId: "22175b0c-3b53-401f-aba2-f623f0c66919",
+  sourceHash: "sha256:13558e5f221a1d01da6ec09b7914f4a96a3577a326c537d9f2d5481837a05aee",
+  skinned: true, removedFragment: true,
+});
+
+export type AttributedStageModel = typeof POTTERY_WHEEL | ReturnType<typeof attributedModel>;
+
+export const ATTRIBUTED_STAGE_MODELS: readonly AttributedStageModel[] = Object.freeze([
+  POTTERY_WHEEL, POTTERY_MENTOR, GALLERY_CURATOR, STAR_ATLAS_KEEPER, CERAMIC_SHELVES,
+]);
+
+export function findAttributedStageModel(hash: string): AttributedStageModel | undefined {
+  return ATTRIBUTED_STAGE_MODELS.find(model => model.sha256 === hash);
+}
 
 export function matchesAttributedPropRights(rights: {
   readonly status?: unknown;
@@ -28,8 +102,10 @@ export function matchesAttributedPropRights(rights: {
   readonly licenseName?: unknown;
   readonly attributionRequired?: unknown;
   readonly attribution?: unknown;
-}): boolean {
+}, model?: AttributedStageModel): boolean {
   return rights.status === "licensed" && rights.commercialUse === true
-    && rights.licenseName === POTTERY_WHEEL.provenance.license && rights.attributionRequired === true
-    && rights.attribution === POTTERY_WHEEL.provenance.attribution;
+    && rights.licenseName === license.license && rights.attributionRequired === true
+    && (model
+      ? rights.attribution === model.provenance.attribution
+      : ATTRIBUTED_STAGE_MODELS.some(item => item.provenance.attribution === rights.attribution));
 }

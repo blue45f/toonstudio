@@ -136,9 +136,9 @@ pub(super) fn validate_anchor(val: Option<&Value>) -> Result<Value, ApiError> {
                 if ft.is_empty() || ft.chars().count() > 120 || has_control_chars(ft) {
                     return Err(ApiError::bad_request("앵커 frameId를 확인해 주세요."));
                 }
-                out.as_object_mut()
-                    .unwrap()
-                    .insert("frameId".into(), json!(ft));
+                if let Some(map) = out.as_object_mut() {
+                    map.insert("frameId".into(), json!(ft));
+                }
             }
             Ok(out)
         }

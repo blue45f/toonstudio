@@ -349,6 +349,7 @@ export class StudioReviewPreviewProducerRepository {
 
   async cancel(actor: string, intent: StudioReviewPreviewIntent): Promise<StudioReviewPreviewCaptureStatus> {
     return transaction(async (client) => {
+      // 제한 편집과 일반 편집 모두 취소 전에 현재 원고 권한과 대상을 잠그고 확인한다.
       await workSource(client, actor, intent.workId, intent.writeContext);
       const access = await target(client, actor, intent, false);
       await assertPrepared(client, actor, intent);

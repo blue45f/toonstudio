@@ -84,6 +84,7 @@ export function classifyAssistantAsset(
   if (declared === "environment") return "background";
   if (declared === "prop") return "props";
   const bundledKind = getStudioBg3dBundledAssetKind(entry.id);
+  if (bundledKind === "character") return "character";
   if (bundledKind) return bundledKind === "prop" ? "props" : "background";
   const name = entry.name.toLocaleLowerCase();
   if (/character|avatar|girl|boy|woman|man|person|fairy|knight|witch|캐릭터|인물/u.test(name)) {

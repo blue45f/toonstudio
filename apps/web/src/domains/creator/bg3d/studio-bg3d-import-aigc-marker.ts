@@ -78,7 +78,7 @@ export async function hasStudioBg3dPositiveAigcMarker(blob: Blob): Promise<boole
  */
 export async function persistStudioBg3dVerifiedImportAiUse(
   records: readonly Bg3dVerifiedStoredRecord[],
-  choice: StudioBg3dImportAiUse,
+  selection: StudioBg3dImportAiUse | ((record: Bg3dVerifiedStoredRecord) => StudioBg3dImportAiUse),
   signal: AbortSignal,
   isCurrent: () => boolean,
 ): Promise<StudioBg3dImportAiUseStatus> {
@@ -92,6 +92,7 @@ export async function persistStudioBg3dVerifiedImportAiUse(
       if (seen.has(item.contentHash)) continue;
       seen.add(item.contentHash);
       if (!isCurrent() || signal.aborted) return "cancelled";
+      const choice = typeof selection === "function" ? selection(item) : selection;
       const positive = choice.aiGenerated !== "yes" && item.blob?.size === item.byteSize
         && await hasStudioBg3dPositiveAigcMarker(item.blob);
       if (positive && choice.aiGenerated === "no") {

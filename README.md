@@ -13,7 +13,7 @@
 | 3D 배경 에셋 | 1,929개 | `theme-packs.json` totals.placeableAssets (2026-12-10 실측) |
 | 단일 제작 공정 | 5단계 | `01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견` |
 | 3D 무대 렌더 | 4단계 + 8패스 | 3D 무대 4단계(Build·Pose·Shot·Live Ink) + 8패스 렌더 |
-| 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (`count`, 2026-06-27 스냅샷) |
+| 통합 카탈로그 | 60,234편 | `data/catalog/catalog.json.gz` (`count`, 2026-06-27 스냅샷) |
 | 랭킹 축 | 8축 | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
 | 수집 소스 | 19개 | `scripts/crawl.mjs`의 `DEFAULT_SOURCE_IDS` |
 | DB 마이그레이션 원장 | 169개 (`0001`~`0169`) | `scripts/production-database-migrations.manifest` 169행 (2026-12-17 실측). 운영 DB 적용 여부는 배포 기록으로 따로 확인한다 |
@@ -224,7 +224,7 @@ Fabric.js는 Konva와 장면 모델이 중복되어 제품 런타임 도입 대�
 
 ## 실데이터 수집과 수동 스냅샷 갱신
 
-작품 데이터의 운영 소스는 검토 후 커밋된 `apps/api/data/catalog.json.gz`입니다. 빌드 시
+작품 데이터의 운영 소스는 검토 후 커밋된 `data/catalog/catalog.json.gz`입니다. 빌드 시
 `pnpm catalog:gen`이 이 파일을 `apps/web/public/data/*.json`으로 변환하고, 정적 호스팅/CDN이
 사용자에게 제공합니다. Nest API도 같은 gz 파일을 **부팅 시 한 번만** 읽습니다.
 
