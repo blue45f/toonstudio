@@ -180,7 +180,7 @@ test("전체 Worker 상태 조회 제한 시간이 지나면 멈춘 fetch/body�
   assert.ok(signals.every((signal) => signal.aborted));
 });
 
-for (const status of [401, 403, 503]) {
+for (const status of [401, 403, 404, 503]) {
   test(`활성 버전 조회 HTTP ${status} 실패를 최신 업로드 설정으로 숨기지 않는다`, async () => {
     const calls = [];
     await assert.rejects(() => fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async (url) => {
@@ -193,6 +193,53 @@ for (const status of [401, 403, 503]) {
     assert.ok(calls.every((url) => !url.endsWith("/settings")));
   });
 }
+
+test("활성 버전의 SHA가 없거나 버전 ID가 다르면 최신 업로드를 운영 버전으로 쓰지 않는다", async () => {
+  const bindings = [{ name: "RELEASE_SHA", type: "plain_text", text: targetSha }];
+  for (const result of [{ id: previousVersion, bindings: [] }, { id: targetVersion, bindings }]) {
+    const calls = [];
+    await assert.rejects(() => fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async (url) => {
+      calls.push(url);
+      if (url.endsWith("/deployments")) return managementResponse(workerState(previousVersion, previousSha), url);
+      if (url.endsWith("/settings")) return Response.json({ result: { bindings } });
+      return Response.json({ result });
+    }, immediateRetry), /활성 Worker 버전/u);
+    assert.equal(calls.length, 2);
+  }
+});
+
+test("배포 직후 연결이 끊겨도 같은 SHA를 다시 실행하면 쓰기 전에 중단한다", async () => {
+  const fixture = runnerFixture();
+  try {
+    const failure = new TypeError("fetch failed", { cause: Object.assign(new Error("private-context"), { code: "ECONNRESET" }) });
+    useManagementReadFixture(fixture, { postFailures: [failure, failure, failure] });
+    await assert.rejects(() => fixture.invoke(), /배포 이력.*ECONNRESET/u);
+    const summary = readFileSync(fixture.summary, "utf8");
+    assert.match(summary, /read-published-worker-state/u);
+    assert.doesNotMatch(summary, /private-context|fixture_valid_token/u);
+    const rollback = readFileSync(fixture.rollbackPath, "utf8");
+    await assert.rejects(() => fixture.invoke(), /동일 SHA 중복 배포 차단/u);
+    assert.equal(readFileSync(fixture.rollbackPath, "utf8"), rollback);
+    assert.deepEqual(fixture.events.map(({ stage }) => stage).filter(stage => ["r2", "secret", "publish"].includes(stage)),
+      ["secret", "secret", "r2", "publish"]);
+    fixture.assertNoSuccess();
+  } finally { fixture.close(); }
+});
+
+test("버전 응답의 잘못된 JSON은 본문을 로그에 남기거나 재시도하지 않는다", async () => {
+  let reads = 0;
+  await assert.rejects(() => fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async (url) => {
+    reads += 1;
+    if (url.endsWith("/deployments")) return managementResponse(workerState(previousVersion, previousSha), url);
+    return new Response("private-context");
+  }, immediateRetry), (error) => {
+    assert.ok(error instanceof SyntaxError);
+    assert.match(error.message, /활성 버전.*JSON/u);
+    assert.doesNotMatch(error.message, /private-context/u);
+    return true;
+  });
+  assert.equal(reads, 2);
+});
 
 test("Worker 상태 조회는 배포 비율을 보존하여 분할 트래픽을 단일 전환으로 숨기지 않는다", async () => {
   const state = await fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async (url) => ({
