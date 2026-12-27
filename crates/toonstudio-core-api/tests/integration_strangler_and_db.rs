@@ -152,6 +152,81 @@ fn traffic_analytics_og_and_strangler_proxy() {
     let _ = up_thread.join();
 }
 
+/// 운영(혼합 모드)에서 네이티브 OG 렌더러가 요청을 가로채면 작가·랭킹처럼 그 렌더러가
+/// 모르는 공개 페이지가 검색 로봇에 404로 나가고, 판본의 대표 주소도 빠진다.
+#[test]
+fn mixed_mode_forwards_every_crawler_page_to_the_nest_og_renderer() {
+    let targets = [
+        "/api/og?staticPage=ranking",
+        "/api/og?authorName=%EC%84%9C%EC%97%B0",
+        "/api/og?creatorWorkId=work-1",
+        "/api/og?communityPostId=post-1",
+        "/api/og?slug=mb-C000079357",
+    ];
+    let upstream_listener = TcpListener::bind("127.0.0.1:0").expect("bind mock upstream");
+    let upstream_addr = upstream_listener.local_addr().unwrap();
+    let up_thread = thread::spawn(move || {
+        let mut heads = Vec::new();
+        for _ in 0..targets.len() {
+            let (mut s, _) = upstream_listener.accept().expect("accept proxied request");
+            let mut head = Vec::new();
+            let mut buf = [0u8; 2048];
+            while !head.windows(4).any(|w| w == b"\r\n\r\n") {
+                let n = s.read(&mut buf).expect("read proxied request");
+                assert!(n > 0, "upstream request ended before its headers");
+                head.extend_from_slice(&buf[..n]);
+            }
+            heads.push(String::from_utf8(head).expect("utf-8 request head"));
+            let body = "<!doctype html><title>nest</title>";
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nVary: User-Agent\r\nX-ToonStudio-OG-Source: render-core:public\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            s.write_all(resp.as_bytes())
+                .expect("write upstream response");
+        }
+        heads
+    });
+
+    let mut cfg = base_config();
+    cfg.legacy_api_upstream_url = Some(format!("http://{upstream_addr}"));
+    let (_app, handle) = spawn_server(cfg);
+    let mut client = KeepAliveClient::connect(handle.addr());
+    for target in targets {
+        let res = client.send("GET", target, &[("User-Agent", "Googlebot/2.1")], &[]);
+        assert_eq!(res.status, 200, "{target}");
+        assert_eq!(
+            res.header("x-toonstudio-proxy"),
+            Some("strangler-legacy"),
+            "{target}"
+        );
+        assert_eq!(
+            res.header("x-toonstudio-og-source"),
+            Some("render-core:public"),
+            "{target}"
+        );
+        assert!(
+            res.header("vary").is_some_and(|v| v.contains("User-Agent")),
+            "{target}"
+        );
+    }
+    drop(client);
+    handle.shutdown();
+
+    let heads = up_thread.join().expect("mock upstream");
+    for (target, head) in targets.iter().zip(&heads) {
+        assert!(
+            head.starts_with(&format!("GET {target} HTTP/1.1\r\n")),
+            "{head}"
+        );
+        assert!(
+            head.to_ascii_lowercase()
+                .contains("user-agent: googlebot/2.1"),
+            "{head}"
+        );
+    }
+}
+
 #[test]
 fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_501() {
     // Standalone cutover mode owns the unified Rust SharedRateLimiter: integration-platform

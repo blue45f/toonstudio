@@ -32,7 +32,12 @@ pub fn handle(
         (HttpMethod::Post, "/api/analytics/traffic/share-event") if rust_db_authoritative => {
             record_traffic("share-event", req, config, storage).map(Some)
         }
-        (HttpMethod::Get, "/api/og") => Ok(Some(render_og(req, config, catalog))),
+        // 혼합 모드에서는 작가·랭킹·창작물·커뮤니티 공유 페이지와 판본 대표 주소까지 아는
+        // NestJS 렌더러가 권위자다. 네이티브 렌더러는 작품·마켓·일부 허브만 알아서, 여기서
+        // 가로채면 나머지 공개 페이지가 검색 로봇에 404(noindex)로 나간다.
+        (HttpMethod::Get, "/api/og") if rust_db_authoritative => {
+            Ok(Some(render_og(req, config, catalog)))
+        }
         _ => Ok(None),
     }
 }
