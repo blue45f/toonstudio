@@ -139,7 +139,7 @@ describe("배경과 배우를 따로 배치하기", () => {
 describe("검수한 배경과 개인 소품 구분", () => {
   it("공방과 새 배경 세 개만 등록하고 일반 가구는 뒷벽으로 삼지 않는다", () => {
     expect(STAGE_BACKDROPS.map(item => item.entry.id)).toEqual([
-      CERAMIC_WORKSHOP.id, "moon-bookcase", "ceramic-market", "city-photo-kiosk",
+      CERAMIC_WORKSHOP.id, "moon-bookcase", "ceramic-market", "city-photo-kiosk", "teahouse-porch",
     ]);
     const bed = STUDIO_STAGE_QUICK_PROP_CATALOG.find(item => item.id === "stage-prop-bed");
     if (!bed) throw new Error("가구 카탈로그에 침대가 없습니다.");

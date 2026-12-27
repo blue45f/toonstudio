@@ -5,7 +5,7 @@ import { Box3, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import {
-  ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, OBSERVATORY_KEY, PETAL_CUP, FOLDING_CAMERA,
+  ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, HANOK_TEAHOUSE, OBSERVATORY_KEY, PETAL_CUP, FOLDING_CAMERA,
   findAttributedStageModel,
 } from "../contracts/studio-bg3d-attributed-props";
 import { evaluateStudioBg3dAssetReview } from "./studio-bg3d-asset-review";
@@ -24,6 +24,7 @@ const originals = [
   { model: ARCHIVE_WINDOW, triangles: 31872, thumbnail: "sha256:a63011498045d92ba064e2982ad11f21759b6f83edc8a58aa608edf5eb8807e8" },
   { model: CERAMIC_MARKET, triangles: 30682, thumbnail: "sha256:783c96be66288e7e652ac503aabca0fb42c4041d97c74a6320658f92664cb05f" },
   { model: PHOTO_STOREFRONT, triangles: 21696, thumbnail: "sha256:adec1967433db26c783f40d1b94f13b72483fc8da3d8e000b1f1afee24829aa2" },
+  { model: HANOK_TEAHOUSE, triangles: 31406, thumbnail: "sha256:c25f90669d34475a41c73fb25497b52d2671983eb77c26e8c77aedc6dfa21f4f" },
 ];
 
 const ornaments = [

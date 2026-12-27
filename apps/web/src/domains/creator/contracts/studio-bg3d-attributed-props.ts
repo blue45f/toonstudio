@@ -117,6 +117,14 @@ export const PHOTO_STOREFRONT = attributedModel({
   authoredFromReference: true,
 });
 
+export const HANOK_TEAHOUSE = attributedModel({
+  id: "teahouse-porch", title: "Hanok Tea Room", byteSize: 861412,
+  sha256: "sha256:d4fe292c1372c47e3792a3158e797252434c5d27d5adf76f05dfc1ae44cee1ba",
+  taskId: "2131a1a8-21e7-49a4-9d81-ffd970a8c867",
+  sourceHash: "sha256:d05691a3d30496da37b455caae77e69be2befb7dacc32a4a0a8f981b606f82ba",
+  authoredFromReference: true,
+});
+
 export type AttributedStageModel = typeof POTTERY_WHEEL | ReturnType<typeof attributedModel>;
 
 export const OBSERVATORY_KEY = attributedModel({
@@ -145,7 +153,7 @@ export const FOLDING_CAMERA = attributedModel({
 
 export const ATTRIBUTED_STAGE_MODELS: readonly AttributedStageModel[] = Object.freeze([
   POTTERY_WHEEL, POTTERY_MENTOR, GALLERY_CURATOR, STAR_ATLAS_KEEPER, CERAMIC_SHELVES,
-  ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT,
+  ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, HANOK_TEAHOUSE,
   OBSERVATORY_KEY, PETAL_CUP, FOLDING_CAMERA,
 ]);
 

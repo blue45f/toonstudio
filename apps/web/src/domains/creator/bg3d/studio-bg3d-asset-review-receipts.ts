@@ -103,6 +103,11 @@ const PROP_TECHNICAL_REVIEW = Object.freeze([
 // 카탈로그를 교체해도 이전 파일의 검수 기록을 새 해시에 자동으로 승계하지 않는다.
 const WORKSHOP_REVIEWS = [
   {
+    assetId: "teahouse-porch", sha256: "sha256:d4fe292c1372c47e3792a3158e797252434c5d27d5adf76f05dfc1ae44cee1ba",
+    checkedAt: "2026-12-27T11:54:31.241Z",
+    reportSha256: "sha256:62e0252b0dc695c0c1e904bd368663166fa9c97d0586afcc478996534a59ad0f",
+  },
+  {
     assetId: "eclipse-key", sha256: "sha256:5f07ccc39c6356fbf415a3aec8665370fe8a3aab45a369d1acc981ab0ab0b1d1",
     checkedAt: "2026-12-27T10:50:28.726Z",
     reportSha256: "sha256:ba3b7c52158785bff18dc699757377e4c0be21af32e695af8be8d96a1f877018",

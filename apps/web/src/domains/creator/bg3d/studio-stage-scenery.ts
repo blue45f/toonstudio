@@ -1,4 +1,4 @@
-import { ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT } from "../contracts/studio-bg3d-attributed-props";
+import { ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, HANOK_TEAHOUSE } from "../contracts/studio-bg3d-attributed-props";
 import { createStageDisplayModel, WORKSHOP_BACKDROP } from "./studio-stage-workshop";
 
 /** 정면이 +Z인 실측 배경이다. 배치와 교체, 검수, 로딩이 같은 크기와 파일을 참조한다. */
@@ -20,6 +20,12 @@ const scenery = [
     "주황색 차양과 금빛 커튼, 카메라 간판이 있는 동네 사진관이에요.",
     "A midnight-blue photo studio with a fabric awning, lanterns and gold curtains.",
     ["커튼", "사진관", "골목", "가게", "야경", "도시", "사진", "studio", "camera", "twilight"], "prop", "urban",
+  ),
+  createStageDisplayModel(
+    HANOK_TEAHOUSE, [5.458984, 3.504, 1.624286], "한옥 찻집 마루",
+    "등불이 걸린 처마 아래 찻상과 매화가 놓여 있어요. 열린 문 가운데 두 사람을 세워 보세요.",
+    "Lanterns hang above a tea tray and plum blossoms on a wooden veranda with sliding lattice doors.",
+    ["한옥", "전통", "찻집", "다과", "마루", "기와", "처마", "마당", "사극", "hanok", "teahouse"], "prop", "heritage",
   ),
 ];
 

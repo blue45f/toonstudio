@@ -556,6 +556,9 @@ jobs:
         /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.png
         /apps/web/public/assets/3d/toonstudio-props/workshop/workshop-greeting.png
         /apps/web/public/assets/3d/webtoon-scenes/webtoon-scene-manifest.json
         /apps/web/public/assets/3d/webtoon-scenes/*.webp
