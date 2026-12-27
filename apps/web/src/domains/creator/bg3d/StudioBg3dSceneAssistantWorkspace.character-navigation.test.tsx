@@ -11,7 +11,7 @@ import { createHost } from "./studio-bg3d-assistant-test-host";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 import * as spawner from "./studio-stage-actor-spawner";
 import * as framing from "./useStudioStageFraming";
-import { STUDIO_STAGE_VRM_CHARACTER_CATALOG } from "./studio-stage-actor-catalog";
+import { STUDIO_STAGE_VRM_CHARACTER_CATALOG, STUDIO_STAGE_VRM_WEBTOON_CAST } from "./studio-stage-actor-catalog";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 
 vi.mock("./StudioBg3dEditorViewport", () => ({
@@ -39,6 +39,26 @@ function linkedActor() {
 }
 
 describe("첫 배역을 불러온 뒤 배치 화면으로 이동", () => {
+  it("선택한 장면에 모찌와 서윤을 함께 놓고 원고용 초상으로 기본 인물 여덟 명을 고른다", async () => {
+    const add = vi.spyOn(spawner, "importStageActors").mockResolvedValue(true);
+    const host = createHost({ importMarketplaceModelFiles: vi.fn(), beginStageImport: vi.fn() });
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
+    fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
+    const shelf = screen.getByTestId("scene-assistant-unified-stage-cast");
+    const cards = within(shelf);
+    const names = STUDIO_STAGE_VRM_WEBTOON_CAST.map(entry => entry.labelKo);
+    expect(names).toHaveLength(8);
+    for (const name of names) expect(cards.getByText(name).closest("button")?.querySelector("img")).toBeTruthy();
+    expect(add).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(cards.getByRole("button", { name: /서윤 · 모찌 함께 놓기/u }));
+    });
+    expect(add).toHaveBeenCalledOnce();
+    expect(add.mock.calls[0][1].map(({ entry }) => entry.labelKo)).toEqual(["서윤", expect.stringMatching(/모찌/u)]);
+    expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("arrange");
+  });
+
   it.each(["웹툰 배역", "VRM", "2인 대화"])("%s 선택 시 단독 배역의 카메라 결정을 다시 덮지 않는다", async choice => {
     const frameScene = vi.fn();
     vi.spyOn(framing, "useStudioStageFraming").mockReturnValue({ frameScene, chooseAngle: vi.fn(), status: "idle" });

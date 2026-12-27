@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import { openStageGoals,
+import { changedArea, openStageGoals,
   checkStageAssistantLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
@@ -52,6 +52,65 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         assertClean();
       } finally {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
+    test("서윤과 모찌를 함께 배치해 무릎과 점프를 전환하고 두 손을 한 번에 되돌린다", async ({ page, baseURL }, info) => {
+      test.setTimeout(420_000);
+      const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      try {
+        await prepare(page, "/studio/draft/height-pair-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "bg3d");
+        const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        const editor = await waitForStageAssistant(dialog, activate);
+        await openStageGoals(editor, activate);
+        await activate(editor.locator('[data-scene-goal="character"]'));
+        const shelf = editor.getByTestId("scene-assistant-unified-stage-cast");
+        const duo = shelf.getByRole("button", { name: "서윤 · 모찌 함께 놓기" });
+        await duo.scrollIntoViewIfNeeded();
+        await checkStageAssistantLayout(page, info, "pair-shelf");
+        await page.screenshot({ path: info.outputPath("pair-shelf.png") });
+        await activate(duo);
+        await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        const picker = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
+        const cast = picker.locator("option:enabled");
+        await expect(cast).toHaveCount(2, { timeout: PREPARE });
+        await expect(cast.filter({ hasText: "모찌" })).toHaveCount(1);
+        const first = await cast.filter({ hasText: "서윤" }).getAttribute("value");
+        if (!first) throw new Error("손을 맞댈 서윤을 찾지 못했습니다.");
+        await picker.selectOption(first);
+        const canvas = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const hands = editor.locator("[data-stage-high-five]");
+        const match = hands.getByRole("button", { name: "하이파이브", exact: true });
+        const jump = hands.getByRole("button", { name: "점프", exact: true });
+        const kneel = hands.getByRole("button", { name: "무릎 낮추기" });
+        await expect(match).toBeEnabled({ timeout: PREPARE });
+        await expect(kneel).toHaveAttribute("aria-pressed", "true");
+        await activate(match);
+        await expect(hands.getByRole("status")).toHaveText("두 인물이 손바닥을 맞댔어요.");
+        const low = await renderedStageSample(canvas, undefined, PREPARE);
+        await checkStageAssistantLayout(page, info, "pair-kneel");
+        await page.screenshot({ path: info.outputPath("pair-kneel.png") });
+        await activate(jump);
+        await expect(jump).toHaveAttribute("aria-pressed", "true");
+        await expect(hands.getByRole("status")).toBeEmpty();
+        await activate(match);
+        await expect(hands.getByRole("status")).toHaveText("두 인물이 손바닥을 맞댔어요.");
+        const high = await renderedStageSample(canvas, undefined, PREPARE);
+        expect(changedArea(low, high)).toBeGreaterThan(0.01);
+        await expect(jump).toHaveAttribute("aria-pressed", "true");
+        await checkStageAssistantLayout(page, info, "pair-jump");
+        await page.screenshot({ path: info.outputPath("pair-jump.png") });
+        await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
+        await expect(kneel).toHaveAttribute("aria-pressed", "true");
+        await activate(editor.getByRole("button", { name: "장면 다시 실행" }));
+        await expect(jump).toHaveAttribute("aria-pressed", "true");
+        await expect(cast).toHaveCount(2);
+        await renderedStageSample(canvas, undefined, PREPARE);
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+        if (!page.isClosed()) await page.screenshot({ path: info.outputPath("last-height.png") });
       }
     });
 
