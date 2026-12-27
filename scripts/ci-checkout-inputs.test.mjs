@@ -310,6 +310,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     const require = createRequire(import.meta.url);
     const base = "./apps/web/src/domains/creator/bg3d/";
     const { STUDIO_STAGE_ALL_ACTOR_ENTRIES } = require(base + "studio-stage-actor-catalog.ts");
+    const { WORKSHOP_SCENE } = require(base + "studio-stage-workshop.ts");
     const {
       selectableStageLocations, STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
     } = require(base + "studio-stage-mcp-asset-packs.ts");
@@ -324,6 +325,9 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     process.stdout.write(JSON.stringify([...new Set([
       ...[...STUDIO_STAGE_ALL_ACTOR_ENTRIES, ...packs, ...models].flatMap(({ assetUrl, thumbnailUrl }) =>
         [assetUrl, thumbnailUrl].filter(Boolean)),
+      WORKSHOP_SCENE.thumbnailUrl,
+      ...STUDIO_STAGE_ALL_ACTOR_ENTRIES.filter(({ assetUrl }) => assetUrl.includes("/toonstudio-props/workshop/"))
+        .map(({ assetUrl }) => assetUrl.replace(/\\.glb$/u, ".json")),
       folder + "webtoon-scene-manifest.json",
       ...WEBTOON_STAGE_CAST.flatMap((actor) => ["poses", "expressions"].map((kind) => folder + kind + "/" + actor + ".webp")),
       ...WEBTOON_STAGE_SCENES.flatMap(({ id }) => ["", "-set"].flatMap((suffix) => [
@@ -339,6 +343,8 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     ])]));
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
   assert(urls.includes("/vrm/toonstudio-hero-v1/academy-female-blazer.vrm"));
+  assert(urls.includes("/assets/3d/toonstudio-props/workshop/workshop-greeting.png"));
+  assert(urls.includes("/assets/3d/toonstudio-props/workshop/pottery-mentor.json"));
   assert(urls.includes("/assets/3d/webtoon-scenes/mint-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/riverside-promenade-desktop.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/dahye-mobile.glb"));
@@ -351,6 +357,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   assertTrackedDocumentInputs([manifest, ...files].map((file) => `/${file}`), { cwd: root });
   const unrelated = [
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/workshop/unrelated.zip",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
