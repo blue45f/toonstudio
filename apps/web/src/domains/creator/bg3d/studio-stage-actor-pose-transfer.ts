@@ -7,6 +7,7 @@ import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
 import { recastStageDialoguePose } from "./studio-stage-dialogue-recast";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
+import { preserveStageRecastGaze } from "./studio-stage-recast-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 
 type Joint = StudioBg3dThreeJointDescriptor;
@@ -54,7 +55,9 @@ function sameTurns(left: Turns, right: Turns) {
 
 /** 편집기의 좌우 반전은 몸만 바꾼다. 양손의 수치와 쥐기 전 자세는 본래 손에 남긴다. */
 function actingPose(source: Rig, target: Rig, original: StudioBg3dPoseLayer, offsets: ReadonlyMap<string, Rotation>) {
-  if (source.size) {
+  // 두 사람 대화는 골반을 돌리지 않는다. 이미 교체한 배역도 같은 연기를 이어 갈 수 있다.
+  const hips = source.byName.get("Hips");
+  if (source.size || (hips && !offsets.has(hips.key))) {
     const dialogue = recastStageDialoguePose(source.joints, target.joints, offsets);
     if (dialogue !== undefined) return dialogue;
   }
@@ -178,6 +181,7 @@ export function transferStageActorPose(
     if (targetBase) mapped.multiply(new Quaternion(...targetBase));
     output.set(next.key, mapped.normalize().toArray());
   }
+  if (acting) preserveStageRecastGaze(source.byName, offsets, target.byName, output, original.weight);
   const joints = Array.from(output, ([jointKey, rotationOffset]) => ({ jointKey, rotationOffset }));
   const result = normalizeStudioBg3dPoseLayer({ ...original, joints });
   return result?.joints.length === joints.length ? result : null;

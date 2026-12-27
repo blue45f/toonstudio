@@ -7,7 +7,7 @@ import { normalizeStudioBg3dPoseLayer, type StudioBg3dQuaternion as Rotation } f
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG } from "./studio-stage-actor-catalog";
 import { reflectStageBody } from "./studio-stage-body-reflection";
 import {
-  resolveStageHumanoidJointMap, buildStageJointAngleOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS,
+  resolveStageHumanoidJointMap, buildStageJointAngleOverrides, stageEulerDegreesToQuaternion, STUDIO_STAGE_ACTING_POSE_PRESETS,
   type StudioStageActingPosePreset,
 } from "./studio-stage-pose-presets";
 import { STAGE_VRM_DIALOGUE_GESTURE, STAGE_VRM_ROOMY_SLEEVES } from "./studio-stage-vrm-gestures";
@@ -90,6 +90,18 @@ function buildDialogueStance(slots: Slots, shape: ReturnType<typeof dialogueShap
     return { body: new Map((flip ? reflectStageBody(slots, body) : body).map(j => [j.jointKey, j.rotationOffset])), roll };
   }
   return { wide, poseFor };
+}
+
+/** 배역을 바꿔도 모델 축에서 본 허리와 가슴의 회전은 같다. 양팔을 재검증할 때 내린 팔 쪽을 찾는다. */
+export function stageDialogueMirror(spine: Rotation, chest: Rotation) {
+  const mirror = ([x, y, z, w]: Rotation): Rotation => [x, -y, -z, w];
+  for (const pose of [STAGE_VRM_DIALOGUE_GESTURE, listening, quietExplanation, quietListening]) {
+    if (!pose.spine || !pose.chest) continue;
+    const lower = stageEulerDegreesToQuaternion(...pose.spine);
+    const upper = stageEulerDegreesToQuaternion(...pose.chest);
+    if (same(spine, lower) && same(chest, upper)) return false;
+    if (same(spine, mirror(lower)) && same(chest, mirror(upper))) return true;
+  }
 }
 
 /** 대화 중에는 손목을 따로 돌릴 수 있다. 교체할 때는 손목까지 원래 동작과 일치하는 경우만 받는다. */

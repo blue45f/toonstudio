@@ -11,7 +11,9 @@ import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { resolveStageFaceSupport, stageBodyPosePatch } from "./studio-stage-character-controls";
+import { buildCharacterGazeJointOverrides, solveCharacterGazeTrackingAngles } from "./studio-stage-comic-cut-director";
 import { planStageDialogueActing } from "./studio-stage-dialogue-acting";
+import { planStagePairGaze } from "./studio-stage-guest-gaze";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
@@ -33,15 +35,27 @@ async function load(entry: StudioStageActorCatalogEntry) {
       position: [index ? 0.8 : -0.8, 0.12, 0], rotationYRadians: (index ? -1 : 1) * Math.PI / 2,
       poseId, relaxedPose: true, relaxedHands,
     });
-  function floor(model: BgCustomModelInstance) {
+  const floor = (model: BgCustomModelInstance) => {
     controller.applyFromRestPose(model.pose);
     root.updateMatrixWorld(true);
     const y = model.position[1] + model.scale[1] * measureStageWebtoonSoleY(skin);
     controller.restoreRestPose();
     root.updateMatrixWorld(true);
     return y;
+  };
+  function forward(model: BgCustomModelInstance) {
+    const head = root.getObjectByName("mixamorigHead") ?? root.getObjectByName("mixamorig:Head");
+    if (!head) throw new Error("머리뼈를 찾을 수 없습니다.");
+    root.updateMatrixWorld(true);
+    const inverse = head.matrixWorld.clone().invert();
+    controller.applyFromRestPose(model.pose);
+    root.updateMatrixWorld(true);
+    const direction = new Vector3(0, 0, 1).transformDirection(head.matrixWorld.clone().multiply(inverse));
+    controller.restoreRestPose();
+    root.updateMatrixWorld(true);
+    return direction;
   }
-  return { entry, root, joints, place, floor, model: place(), contentHash: "sha256:" + entry.sha256 };
+  return { entry, root, joints, place, floor, forward, model: place(), contentHash: "sha256:" + entry.sha256 };
 }
 type Actor = Awaited<ReturnType<typeof load>>;
 
@@ -114,6 +128,31 @@ it("대화 자세에서 조절한 서연의 목·허리 회전과 편안한 양�
     const previous = delta(a, name, original, custom);
     expect(previous.angleTo(new Quaternion())).toBeGreaterThan(0.05);
     expect(delta(b, name, base, next).angleTo(previous)).toBeLessThan(1e-6);
+  }
+});
+
+it("상대와 카메라를 보도록 돌린 고개에 새 배역의 기본 각도를 더하지 않는다", async () => {
+  const sian = await load(webtoonStageModel("sian", "desktop"));
+  const model = seoyeon.place("dialogue-explain", true);
+  const partner = { ...doyun, model: doyun.place("relaxed-stand", true, 1) };
+  const pair = planStagePairGaze({ ...seoyeon, model }, partner, "gaze");
+  if (typeof pair === "string") throw new Error(pair);
+  const aim = solveCharacterGazeTrackingAngles({
+    actorHeadWorld: [0, 0, 0], actorYawRadians: 0, targetWorld: [0.42, 0.25, 1],
+  });
+  const look = buildCharacterGazeJointOverrides(seoyeon.joints, aim);
+  const camera = applyBgCustomModelPoseUpdate(model, { joints: [
+    ...(model.pose?.joints ?? []).filter(turn => !look.some(joint => joint.jointKey === turn.jointKey)), ...look,
+  ] });
+  for (const first of [pair[0], camera]) {
+    const second = recast(seoyeon, sian, first);
+    if (!second) throw new Error("시안을 배치할 수 없습니다.");
+    const third = recast(sian, eunha, second);
+    if (!third) throw new Error("은하를 배치할 수 없습니다.");
+    const facing = seoyeon.forward(first);
+    expect(sian.forward(second).angleTo(facing)).toBeLessThan(1e-5);
+    expect(eunha.forward(third).angleTo(facing)).toBeLessThan(1e-5);
+    relaxedHands(eunha, third);
   }
 });
 

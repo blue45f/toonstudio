@@ -4,10 +4,12 @@ import { expect, it } from "vitest";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { applyBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
-import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { transferStageActorPose } from "./studio-stage-actor-pose-transfer";
+import { mirrorStageBodyPose } from "./studio-stage-character-controls";
 import { planStageDialogueActing } from "./studio-stage-dialogue-acting";
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
+import { prepareStageHandSurface } from "./studio-stage-hand-surface";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { stageEulerDegreesToQuaternion } from "./studio-stage-pose-presets";
 import { STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
@@ -23,12 +25,67 @@ function play(a: Hero, b: Hero) {
   return pair;
 }
 
-function recast(actor: Hero, model: BgCustomModelInstance, target: Webtoon) {
+function recast(actor: Pick<Hero, "root">, model: BgCustomModelInstance, target: Webtoon) {
   const incoming = createBgCustomModelInstance(target.entry.id, 0);
   const next = recastStageActor(model, incoming, actor.root, target.root, "주연", target.entry.labelKo);
   if (!next?.pose) throw new Error("대화 중인 인물을 교체하지 못했습니다.");
   return next;
 }
+
+async function fitted(...args: Parameters<typeof loadStageActor>) {
+  const actor = await loadStageActor(...args);
+  prepareStageHandSurface(actor.root, "sha256:" + actor.entry.sha256);
+  return { ...actor, joints: createStudioBg3dThreePoseController(actor.root).joints };
+}
+
+function mirror(actor: Pick<Hero, "joints">, model: BgCustomModelInstance) {
+  if (!model.pose) throw new Error("반전할 자세가 없습니다.");
+  return applyBgCustomModelPoseUpdate(model, { joints: mirrorStageBodyPose(actor.joints, model.pose.joints) });
+}
+
+function samePose(model: BgCustomModelInstance, reference: BgCustomModelInstance) {
+  const saved = new Map(model.pose?.joints.map(j => [j.jointKey, j.rotationOffset]));
+  expect(saved.size).toBe(reference.pose?.joints.length);
+  for (const { jointKey, rotationOffset } of reference.pose?.joints ?? []) {
+    const actual = saved.get(jointKey);
+    if (!actual) throw new Error(jointKey);
+    expect(new Quaternion(...actual).angleTo(new Quaternion(...rotationOffset)), jointKey).toBeLessThan(1e-6);
+  }
+}
+
+it("서연이 말하고 들을 때 시안으로 저장한 원고를 은하로 다시 바꾸고 좌우로 뒤집는다", async () => {
+  const a = await dialogueActor("romance-female", 0), b = await dialogueActor("romance-male", 1);
+  const sian = await fitted("sian", "desktop"), eunha = await fitted("eunha", "mobile");
+  for (const original of [play(a, b)[0], play(b, a)[1]]) {
+    const first = recast(a, original, sian);
+    const [saved] = reopenStageActors([first], [sian.entry]);
+    const direct = recast(a, original, eunha);
+    const second = recast(sian, saved, eunha);
+    samePose(second, direct);
+    samePose(recast(eunha, second, sian), first);
+    samePose(recast(sian, mirror(sian, saved), eunha), mirror(eunha, direct));
+    samePose(recast(eunha, mirror(eunha, second), sian), mirror(sian, first));
+  }
+});
+
+it("배역을 바꾼 뒤 한쪽 팔이나 손목을 따로 돌리면 양쪽 방향 모두 덮어쓰지 않는다", async () => {
+  const a = await dialogueActor("romance-female", 0), b = await dialogueActor("romance-male", 1);
+  const sian = await fitted("sian", "mobile"), eunha = await fitted("eunha", "desktop");
+  const first = recast(b, play(a, b)[1], sian);
+  for (const name of ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "RightUpLeg"]) {
+    const key = sian.joints.find(joint => joint.name === "mixamorig" + name)?.key;
+    const joints = first.pose?.joints.map(turn => turn.jointKey !== key ? turn : {
+      jointKey: turn.jointKey, rotationOffset: new Quaternion(...turn.rotationOffset)
+        .multiply(new Quaternion(...stageEulerDegreesToQuaternion(1, 0, 0))).toArray(),
+    });
+    if (!joints?.some(j => j.jointKey === key)) throw new Error(name);
+    const adjusted = applyBgCustomModelPoseUpdate(first, { joints });
+    const before = structuredClone(adjusted);
+    expect(transferStageActorPose(adjusted.pose, sian.root, eunha.root), name).toBeNull();
+    expect(transferStageActorPose(mirror(sian, adjusted).pose, sian.root, eunha.root), name).toBeNull();
+    expect(adjusted).toEqual(before);
+  }
+});
 
 // 팔을 내린 기본 각도가 달라서 로컬 회전 대신 실제 관절과 손바닥의 방향을 비교한다.
 function sample({ root }: Pick<Hero, "root">, model: BgCustomModelInstance, side: Side) {
@@ -97,6 +154,11 @@ it("60cm 거리에서는 두 사람의 작은 손짓과 양쪽 반전을 유지�
   compare(b, reply, target, "left");
   compare(b, listen, target, "left");
   expect(near.reach).toBeLessThan(far.reach);
+  const next = await fitted("seoyun", "desktop");
+  for (const pose of [reply, listen]) {
+    const first = recast(b, pose, next);
+    samePose(recast(next, first, target), recast(b, pose, target));
+  }
 });
 
 it("직접 고친 목·시선과 손 모양은 옮기고 따로 고친 팔이나 대응하지 않는 눈 관절은 보호한다", async () => {
@@ -120,6 +182,8 @@ it("직접 고친 목·시선과 손 모양은 옮기고 따로 고친 팔이나
   const next = recast(a, speaker, target);
   expect(sample(target, next, "right").gaze.angleTo(sample(a, speaker, "right").gaze)).toBeLessThan(1e-6);
   expect(readStageHand(nextHand, next.pose?.joints ?? []).values).toEqual(spec);
+  const sian = await fitted("sian", "mobile");
+  samePose(recast(target, next, sian), recast(a, speaker, sian));
   for (const key of ["mixamorigRightArm", "mixamorigLeftForeArm", "mixamorigRightHand", "TS_EyeL", "mixamorigLeftLeg"]) {
     expect(transferStageActorPose(edit(speaker, key).pose, a.root, target.root)).toBeNull();
   }
