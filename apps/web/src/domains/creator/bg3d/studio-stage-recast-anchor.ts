@@ -30,9 +30,9 @@ function recastName(actor: Model, incoming: Model, stems: readonly string[], toN
 }
 
 /** XZ는 처음 배치할 때의 바닥 중앙, Y는 현재 포즈에서 가장 낮은 밑창이다. */
-function floorOffset(model: Model, root: Object3D, placement: Placement) {
+function floorOffset(model: Model, root: Object3D, placement: Placement, source = false) {
   const skin = findStageWebtoonSkin(root);
-  if (!skin || skin.body.skeleton.bones.length !== 65) return null;
+  if (!skin || (skin.body.skeleton.bones.length !== 65 && !(source && skin.body.name === "TS_Body"))) return null;
   const offset = new Vector3(...placement.localInsertionPoint)
     .multiply(new Vector3(...model.scale)).applyEuler(new Euler(...model.rotation));
   // 현재 자세에서 정면 기본 자세로 돌아갈 때의 접지 보정량은 두 자세의 밑창 높이 차이다.
@@ -129,7 +129,7 @@ export function recastStageActor(
       ...actor, modelId: incoming.modelId, name: recastName(actor, incoming, [fromName], toName),
       pose, scale, rotation: [...actor.rotation],
     };
-    const previousOffset = floorOffset(actor, from, before), nextOffset = floorOffset(next, to, after);
+    const previousOffset = floorOffset(actor, from, before, true), nextOffset = floorOffset(next, to, after);
     if (!previousOffset || !nextOffset) return null;
     const position = new Vector3(...actor.position).add(previousOffset.sub(nextOffset)).toArray();
     if (!position.every(validCoordinate)) return null;

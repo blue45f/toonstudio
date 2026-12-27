@@ -13,11 +13,11 @@ import { stageModelContentKey } from "./studio-stage-dialogue-pair";
 import { matchPreviousDrawing, type DrawingHistoryHost } from "./studio-stage-drawing-history";
 import { planStagePoseWithProps } from "./studio-stage-hand-prop";
 import { dressStageDrawing, recastStageActor } from "./studio-stage-recast-anchor";
+import { transferStageRecastExpression } from "./studio-stage-recast-expression";
 import { recastStageHighFive } from "./studio-stage-recast-high-five";
-import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { fitStageRecastSeat, restoreStageSeatPose } from "./studio-stage-recast-seat";
-import { readStageRecastNames, readStageRecastRoot } from "./studio-stage-recast-target";
+import { readStageRecastNames, readStageRecastRoot, stageRecastActor } from "./studio-stage-recast-target";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const stoolHashes = new Set(["sha256:" + webtoonStageModel("linden-stool", "desktop").sha256,
@@ -62,6 +62,9 @@ export function planStageRecast(
   const names = readStageRecastNames(cast, from);
   const props = before.customModels.filter(model => model.parentId === instanceId);
   if (!names || (names.drawing && props.length)) rejectStageRecast();
+  const previousFace = before.customModels.find(model => model.id === instanceId && model.modelId === modelId)?.morph;
+  const nextFace = previousFace && transferStageRecastExpression(previousFace, from, cast, to);
+  if (nextFace === null) rejectStageRecast();
   for (const model of props) {
     const attachment = attachments.get(model.modelId);
     if (!attachment || !model.handGrip) rejectStageRecast();
@@ -82,30 +85,34 @@ export function planStageRecast(
     backend: ctx.materialBackend, blocked: false,
   }, instanceId, models => {
     const original = models.find(model => model.id === instanceId && model.modelId === modelId);
-    if (!original) return null;
+    if (!original || !jsonStructuresEqual(original.morph, previousFace)) return null;
+    // 기본 인물의 메시 순번과 빈 레이어는 팔과 좌석 계산에 쓰지 않는다. 검증한 표정을 그 뒤에 복원한다.
+    const separateFace = nextFace && (names.before?.kind === "vrm-character" || !nextFace.targets.length);
+    const body = separateFace ? { ...original, morph: undefined } : original;
+    const withFace = (model: BgCustomModelInstance) => separateFace ? { ...model, morph: nextFace } : model;
     const label = webtoonStageModel(names.after, "desktop").labelKo;
     if (partner) {
       const other = models.find(model => model.id === partner.id && model.modelId === partner.modelId);
       const ids = new Set([instanceId, partner.id]);
-      if (!other || names.drawing || !stageWebtoonActorForHash(partner.hash) || stageLiveSelectionIssue(before, ids)
+      if (!other || names.drawing || !stageRecastActor(partner.hash) || stageLiveSelectionIssue(before, ids)
         || ctx.canRecastStageFamily?.([...ids]) === false || [...before.primitives, ...models].some(item =>
           (item.parentId && ids.has(item.parentId)) || (item.linkedSourceId && ids.has(item.linkedSourceId)))) return null;
-      const pair = recastStageHighFive(original, incoming, from, to, webtoonStageModel(names.before, "desktop").labelKo,
+      const pair = recastStageHighFive(body, incoming, from, to, names.before.labelKo,
         label, other, rootOf(partner.modelId, partner.hash, true));
-      if (!pair) return null;
+      if (!pair || !jsonStructuresEqual(other.morph, pair[1].morph)) return null;
       return {
-        customModels: models.map(model => model === original ? pair[0] : model === other ? pair[1] : model),
+        customModels: models.map(model => model === original ? withFace(pair[0]) : model === other ? pair[1] : model),
         command: { commandId: "studio.bg3d.model.recast", label: "하이파이브 배역 바꾸기", source: "menu" as const },
       };
     }
     const castModel = names.drawing
       ? dressStageDrawing(original, incoming, from, to, names.drawing, cast.targetHash, label)
-      : recastStageActor(restoreStageSeatPose(original, from), incoming, from, to,
-        webtoonStageModel(names.before, "desktop").labelKo, label);
-    const next = names.drawing ? castModel : castModel && fitStageRecastSeat(original, castModel, from, to, stools);
+      : recastStageActor(restoreStageSeatPose(body, from), incoming, from, to,
+        names.before.labelKo, label);
+    const next = names.drawing ? castModel : castModel && fitStageRecastSeat(body, castModel, from, to, stools);
     if (!next) return null;
     return {
-      customModels: models.map(model => model === original ? next : model),
+      customModels: models.map(model => model === original ? withFace(next) : model),
       command: { commandId: "studio.bg3d.model.recast", label: names.drawing ? "배역 입히기" : "배역 바꾸기", source: "menu" as const },
     };
   });
@@ -133,7 +140,7 @@ export function planStageRecast(
   const expected = customModels.find(model => model.id === instanceId);
   if (selected?.kind !== "model" || selected.attachmentId !== attachments.get(incoming.modelId)?.id
     || !expected || !jsonStructuresEqual(selected.pose, expected.pose)
-    || !jsonStructuresEqual(selected.morph, names.drawing ? expected.morph : before.customModels.find(model => model.id === instanceId)?.morph)
+    || !jsonStructuresEqual(selected.morph, names.drawing ? expected.morph : nextFace)
     || !jsonStructuresEqual(document.materialEditing, before.document.materialEditing)
     || !jsonStructuresEqual(document.camera, before.document.camera)
     || !jsonStructuresEqual(document.shots, baseDocument.shots)

@@ -6,7 +6,7 @@ import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from ".
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import type { StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
-import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { stageHeroActorForHash, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 interface HighFivePartner {
@@ -34,11 +34,22 @@ export interface StageRecastCache {
   readonly materialBackend?: StudioBg3dMaterialBackend;
 }
 
+/** 웹툰 배역과 같은 관절을 가진 기본 인물만 원본으로 쓴다. 사용자 VRM과 보관용 판본은 제외한다. */
+export function stageRecastActor(hash: string) {
+  const actor = stageWebtoonActorForHash(hash);
+  return actor ? webtoonStageModel(actor, "desktop") : stageHeroActorForHash(hash);
+}
+
+function matchesSourceSize(attachment: { readonly hash: string; readonly byteSize?: number }) {
+  const entry = stageRecastActor(attachment.hash);
+  return entry?.kind !== "vrm-character" || attachment.byteSize === entry.byteLength;
+}
+
 /** 가져오기 예산을 계산할 때도 최종 교체와 같은 원본과 재질 변형만 신뢰한다. */
 export function readStageRecastRoot(ctx: Partial<StageRecastCache>, modelId: string, attachment: StudioBg3dModelAttachment) {
   const cache = ctx.modelRootCacheRef?.current;
   const model = cache && readStudioBg3dModelCacheEntry(cache, modelId, ctx.materialBackend);
-  return model && model.record.contentHash === attachment.hash && model.record.byteSize === attachment.byteSize
+  return model && matchesSourceSize(attachment) && model.record.contentHash === attachment.hash && model.record.byteSize === attachment.byteSize
     && (model.normalizationScale === undefined || model.normalizationScale === model.root.scale.y)
     ? model.root : undefined;
 }
@@ -73,9 +84,9 @@ export function selectedStageDrawing(host: Selection | undefined, instanceId: st
 
 /** 후보는 웹툰 배역으로 고정한다. 등록된 배역 외에는 포즈가 검증된 데생 인형만 원본으로 받는다. */
 export function readStageRecastNames({ sourceHash, targetHash, drawing }: StageRecast, root?: Object3D) {
-  const before = stageWebtoonActorForHash(sourceHash);
+  const before = stageRecastActor(sourceHash);
   const after = stageWebtoonActorForHash(targetHash);
-  if (!after || before === after) return null;
+  if (!after || stageWebtoonActorForHash(sourceHash) === after) return null;
   if (before && !drawing) return { before, after, drawing: null };
   return !before && drawing && root && jsonStructuresEqual(drawing, readDrawingFigure(root))
     ? { before: null, after, drawing } : null;
@@ -90,7 +101,10 @@ export function stageRecastPartner(host: Pick<StudioStageSpawnerHostLike,
   const scene = host.physicsRuntimeSourceRef?.current;
   const models = scene?.customModels ?? host.customModels ?? [];
   const files = host.attachmentByStorageModelIdRef?.current;
-  const actors = models.filter(model => model.modelId && stageWebtoonActorForHash(files?.get(model.modelId)?.hash));
+  const actors = models.filter(model => {
+    const file = model.modelId && files?.get(model.modelId);
+    return file && stageRecastActor(file.hash);
+  });
   const ids = new Set(actors.map(actor => actor.id));
   if (actors.length !== 2 || ids.size !== 2 || !ids.has(instanceId) || host.sharedCharacters?.length
     || [...models, ...(scene?.primitives ?? [])].some(item =>
@@ -105,7 +119,7 @@ export function stageRecastPartner(host: Pick<StudioStageSpawnerHostLike,
   }
   const partner = actors.find(actor => actor.id !== instanceId);
   const file = partner?.modelId && files?.get(partner.modelId);
-  if (!partner?.modelId || !file || host.modelLibrary?.some(row => row.id === partner.modelId
+  if (!partner?.modelId || !file || !matchesSourceSize(file) || host.modelLibrary?.some(row => row.id === partner.modelId
     && (row.canUse === false || row.contentHash && row.contentHash !== file.hash))) return;
   return { id: partner.id, modelId: partner.modelId, hash: file.hash };
 }
@@ -134,8 +148,8 @@ export function captureStageRecast(host: StudioStageSpawnerHostLike, request: St
     || host.failedCloneIds?.has(instanceId) || host.readyCloneIds?.has(instanceId) === false
     || host.genericModelClassifications?.get(modelId) !== "character") return null;
   const attachment = host.attachmentByStorageModelIdRef?.current.get(modelId);
-  if (!attachment) return null;
-  const source = stageWebtoonActorForHash(attachment.hash) ? undefined : selectedDrawingRoot(host, instanceId, attachment.hash);
+  if (!attachment || !matchesSourceSize(attachment)) return null;
+  const source = stageRecastActor(attachment.hash) ? undefined : selectedDrawingRoot(host, instanceId, attachment.hash);
   const drawing = source && readDrawingFigure(source);
   const partner = request.highFivePartner && stageRecastPartner(host, instanceId);
   if (request.highFivePartner !== undefined && (source || !partner || !jsonStructuresEqual(partner, request.highFivePartner))) return null;

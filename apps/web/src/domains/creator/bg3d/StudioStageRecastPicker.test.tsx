@@ -4,14 +4,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
-import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
-import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets } from "./studio-background-3d-rig";
+import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { planStagePairedPalms } from "./studio-stage-paired-palm";
 import { stageRecastFailure } from "./studio-stage-recast-target";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { isStudioBg3dReservedKeyEvent } from "./studio-bg3d-scene-keyboard";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
-import type { StageFaceHost } from "./studio-stage-character-controls";
+import { resolveStageFaceSupport, type StageFaceHost } from "./studio-stage-character-controls";
 import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
@@ -42,7 +43,120 @@ function openPicker() {
   };
 }
 
+async function heroSelection() {
+  const entry = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-female");
+  if (!entry) throw new Error("서연을 찾지 못했습니다.");
+  const props = { ...target(), currentHash: "sha256:" + entry.sha256 };
+  const { root, byteLength } = await loadStageMesh(entry.assetUrl);
+  const record = { id: entry.id, contentHash: props.currentHash, byteSize: byteLength };
+  const targets = collectStudioBg3dThreeMorphTargets(root);
+  const support = resolveStageFaceSupport(targets, props.currentHash);
+  const selected = { id: props.instanceId, modelId: entry.id, name: "친구" };
+  const h: StageFaceHost = {
+    selectedIds: new Set([selected.id]), selectedModelCacheEntry: { root, record }, selectedModelMorphTargets: targets,
+    selectedCustomModel: selected, genericModelClassifications: new Map([[entry.id, "character"]]),
+    attachmentByStorageModelIdRef: { current: new Map([[entry.id, { hash: props.currentHash, byteSize: byteLength }]]) },
+  };
+  function preset(id: string) {
+    const result = support.presets.find(item => item.preset.id === id);
+    if (!result) throw new Error("표정이 없습니다. " + id);
+    return { enabled: false, weight: 0, targets: result.weights.map(({ key, weight }) => ({ targetKey: key, weightOffset: weight })) };
+  }
+  return { props, h, selected, preset, targets };
+}
+
 describe("장면에서 선택한 인물의 배역 교체", () => {
+  it("꺼 둔 분노는 눈썹을 지원하는 후보에게만 옮기고 슬픔은 입꼬리만 있는 배역에도 허용한다", async () => {
+    const { props, h, selected, preset } = await heroSelection();
+    const update = vi.fn(() => true);
+    const show = (id: string) => <StudioStageRecastPicker {...props} profile="mobile"
+      h={{ ...h, selectedCustomModel: { ...selected, morph: preset(id) }, updateCustomModelMorph: update }} />;
+    const { rerender } = render(show("angry"));
+    const { grid, search } = openPicker();
+    expect(within(grid).getAllByRole("button")).toHaveLength(18);
+    expect(screen.queryByRole("button", { name: "눈썹만 초기화" })).toBeNull();
+    fireEvent.change(search, { target: { value: "민준" } });
+    expect(screen.getByText(/민준.*분노·단호/u)).toBeTruthy();
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+    rerender(show("sorrow"));
+    fireEvent.click(screen.getByRole("button", { name: /배역 교체 민준/u }));
+    expect(props.onSpawn).toHaveBeenCalledExactlyOnceWith([{ entry: webtoonStageModel("minjun", "mobile"), replaceActorId: selected.id }]);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("서연의 놀람은 임의로 지우지 않고 직접 초기화한 뒤 다시 검색한다", async () => {
+    const { props, h, selected, preset } = await heroSelection();
+    const morph = preset("surprised");
+    const update = vi.fn<NonNullable<StageFaceHost["updateCustomModelMorph"]>>((id, patch, mode) => {
+      expect(id).toBe(selected.id);
+      expect(mode).toBe("expression");
+      expect(patch(morph)).toBeNull();
+      const changed = preset("joy");
+      expect(patch(changed)).toBe(changed);
+      return true;
+    });
+    const { rerender } = render(<StudioStageRecastPicker {...props}
+      h={{ ...h, selectedCustomModel: { ...selected, morph }, updateCustomModelMorph: update }} />);
+    fireEvent.click(screen.getByRole("button", { name: "배역 바꾸기" }));
+    expect(screen.getByRole("status").textContent).toContain("놀란 표정");
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "평온·기본으로 변경" }));
+    expect(update).toHaveBeenCalledOnce();
+    expect(props.onSpawn).not.toHaveBeenCalled();
+    rerender(<StudioStageRecastPicker {...props} h={h} />);
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+    expect(within(screen.getByRole("toolbar")).getAllByRole("button")).toHaveLength(22);
+  });
+
+  it("기본 인물의 수동 눈썹만 지우고 입과 전체 강도를 남기며 모호한 개별 모프는 보호한다", async () => {
+    const { props, h, selected, targets } = await heroSelection();
+    const channel = (name: string) => targets.filter(item => item.name === name)
+      .map(item => ({ targetKey: item.key, weightOffset: 0.73 }));
+    const mouth = channel("facs:mouthSmile");
+    const morph = { enabled: false, weight: 0.19, targets: [...mouth, ...channel("facs:browDown")] };
+    const update = vi.fn<NonNullable<StageFaceHost["updateCustomModelMorph"]>>((_, patch) => {
+      expect(patch(morph)).toEqual({ ...morph, targets: mouth });
+      return true;
+    });
+    const show = (values: typeof morph.targets) => <StudioStageRecastPicker {...props}
+      h={{ ...h, selectedCustomModel: { ...selected, morph: { ...morph, targets: values } }, updateCustomModelMorph: update }} />;
+    const { rerender } = render(show(morph.targets));
+    const { grid } = openPicker();
+    expect(within(grid).getAllByRole("button")).toHaveLength(18);
+    fireEvent.click(screen.getByRole("button", { name: "눈썹만 초기화" }));
+    expect(update).toHaveBeenCalledOnce();
+    rerender(show(mouth.slice(1)));
+    expect(screen.getByRole("status").textContent).toContain("부위별");
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    rerender(show(channel("facs:tongueOut")));
+    expect(screen.getByRole("status").textContent).toContain("정밀 편집");
+    expect(screen.queryByRole("button", { name: "평온·기본으로 변경" })).toBeNull();
+    expect(update).toHaveBeenCalledOnce();
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+
+  it("인물 원본과 선택한 얼굴의 캐시가 다르면 표정 초기화와 교체를 모두 막는다", async () => {
+    const { props, h, selected, preset } = await heroSelection();
+    const update = vi.fn(() => true);
+    const actor = { ...selected, morph: preset("surprised") };
+    const file = { hash: props.currentHash, byteSize: 1 };
+    const { rerender } = render(<StudioStageRecastPicker {...props} h={{ ...h, selectedCustomModel: actor, updateCustomModelMorph: update,
+      attachmentByStorageModelIdRef: { current: new Map([[selected.modelId, file]]) } }} />);
+    fireEvent.click(screen.getByRole("button", { name: "배역 바꾸기" }));
+    expect(screen.getByRole("status").textContent).toContain("확인할 수 없어요");
+    expect(screen.queryByRole("button", { name: "평온·기본으로 변경" })).toBeNull();
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    const live = { current: { customModels: [selected] } };
+    rerender(<StudioStageRecastPicker {...props} h={{ ...h, selectedCustomModel: actor, updateCustomModelMorph: update,
+      physicsRuntimeSourceRef: live }} />);
+    fireEvent.click(screen.getByRole("button", { name: "평온·기본으로 변경" }));
+    expect(screen.getByRole("status").textContent).toContain("표정을 바꾸지 못했어요");
+    expect(update).not.toHaveBeenCalled();
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+
   it("저장한 하이파이브를 열면 두 사람의 조정을 먼저 알리고 상대가 잠긴 경우 교체를 막는다", async () => {
     const a = await loadStageActor("sian", "desktop"), b = await loadStageActor("hyeon", "desktop");
     const pair = planStagePairedPalms([

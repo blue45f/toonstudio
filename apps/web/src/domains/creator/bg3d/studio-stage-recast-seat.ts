@@ -1,5 +1,4 @@
 import { Group, MathUtils, Quaternion, Vector3, type Object3D } from "three";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import { jsonStructuresEqual, MAX_WORLD_COORDINATE } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
@@ -7,7 +6,7 @@ import {
   collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController, type StudioBg3dThreeJointDescriptor,
 } from "./studio-background-3d-rig";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
-import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
+import { cloneStudioBg3dPoseRig, groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { stageCafeSeatStatus, type StageCafeFixture } from "./studio-stage-cafe-seating";
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
@@ -106,7 +105,8 @@ function placed(model: Model, copy: Object3D) {
 
 function posedSeat(model: Model, root: Object3D) {
   if (root.parent) return null;
-  const copy = clone(root);
+  const copy = cloneStudioBg3dPoseRig(root)?.copy;
+  if (!copy) return null;
   const frame = placed(model, copy);
   const skin = findStageWebtoonSkin(copy);
   if (!frame || !skin) return null;

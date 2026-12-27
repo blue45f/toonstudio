@@ -3,7 +3,7 @@ import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
 import { readStageRecastNames, readStageRecastRoot, type StageRecast, type StageRecastCache } from "./studio-stage-recast-target";
-import { isStageFaceLayer } from "./studio-stage-face-binding";
+import { transferStageRecastExpression } from "./studio-stage-recast-expression";
 import { planStudioBg3dSceneEntityRemoval } from "./studio-bg3d-scene-removal";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
@@ -221,7 +221,7 @@ function withoutCastForBudget(ctx: ImportContext, replacement: StudioStageReplac
     || models.length !== 1 || !actor || actor.modelId !== modelId || cannotRecast(actor) || actor.handGrip
     || !attachment || attachment.hash !== cast.sourceHash
     || (names.drawing && (actor.pose || actor.morph || scene.customModels.some(item => item.parentId === instanceId)))
-    || (actor.morph && !isStageFaceLayer(root, actor.morph))
+    || (actor.morph && !transferStageRecastExpression(actor.morph, root, cast))
     || usesStudioBg3dSurfaceMaterialEditing(scene.document.materialEditing, actor, cast.sourceHash)
     || ctx.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== modelId
     || ctx.genericModelClassifications.get(modelId) !== "character"

@@ -13,7 +13,8 @@ import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio
 import { withStudioGeneric3dWorkflowMetadata } from "./studio-bg3d-model-runtime-admission";
 import { normalizeStudioBg3dGlbAttachment, STUDIO_BG3D_GLB_MIME } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
-import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { transferStageActorPose } from "./studio-stage-actor-pose-transfer";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
@@ -24,8 +25,15 @@ import { loadStageDrawing } from "./studio-stage-recast.test-fixture";
 import { dressStageDrawing } from "./studio-stage-recast-anchor";
 import { captureStageRecast, stageRecastPartner } from "./studio-stage-recast-target";
 
-async function load(name: "sian" | "hyeon" | "eunha") {
-  const { root, entry } = await loadStageActor(name, name === "eunha" ? "mobile" : "desktop");
+async function loadHero(name: "서연" | "도윤") {
+  const entry = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-" + (name === "서연" ? "female" : "male"));
+  if (!entry) throw new Error("기본 배역을 찾지 못했습니다.");
+  return { ...await loadStageMesh(entry.assetUrl), entry };
+}
+
+async function load(name: "sian" | "hyeon" | "eunha" | "서연" | "도윤") {
+  const { root, entry } = name === "서연" || name === "도윤" ? await loadHero(name)
+    : await loadStageActor(name, name === "eunha" ? "mobile" : "desktop");
   const normalizationScale = computeAutoFitScale(measureBg3dObjectSize(root));
   root.scale.setScalar(normalizationScale);
   root.updateMatrixWorld(true);
@@ -33,7 +41,8 @@ async function load(name: "sian" | "hyeon" | "eunha") {
   const cached = { root, normalizationScale, record, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
     joints: collectStudioBg3dThreeJoints(root) };
   const model = placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0), cached, undefined,
-    { classification: "character", poseId: "relaxed-stand", heightMeters: entry.defaultHeightMeters });
+    { classification: "character", ...(entry.kind === "vrm-character" ? { relaxedPose: true } : { poseId: "relaxed-stand" as const }),
+      heightMeters: entry.defaultHeightMeters ?? undefined });
   const glb = normalizeStudioBg3dGlbAttachment({
     id: "attachment-" + entry.id, name: entry.id + ".glb", source: "local-library",
     byteSize: record.byteSize, hash: record.contentHash, mime: STUDIO_BG3D_GLB_MIME,
@@ -57,10 +66,13 @@ function handPoints(root: Object3D, model: BgCustomModelInstance, side: "left" |
   });
 }
 
-async function setup(start: "standing" | "drawing" | "switched" = "standing", reversed = false) {
-  const [a, b, to] = await Promise.all([load("sian"), load("hyeon"), load("eunha")]);
+async function setup(start: "standing" | "drawing" | "switched" | "투샷" | "혼합" = "standing", reversed = false) {
+  const [a, b, to] = await Promise.all([
+    load(start === "투샷" ? reversed ? "도윤" : "서연" : "sian"),
+    load(start === "투샷" ? reversed ? "서연" : "도윤" : start === "혼합" ? "서연" : "hyeon"), load("eunha"),
+  ]);
   const free = stageHandRig(a.cached.joints, "left", true);
-  if (!free) throw new Error("시안의 왼손이 없습니다.");
+  if (!free) throw new Error("왼손을 찾지 못했습니다.");
   if (start === "drawing") {
     const source = await loadStageDrawing("lead", "calm");
     const dressed = dressStageDrawing(source.model, a.model, source.cached.root, a.root, source.drawing, a.file.hash, a.entry.labelKo);
@@ -71,7 +83,9 @@ async function setup(start: "standing" | "drawing" | "switched" = "standing", re
     if (!initial) throw new Error("처음 맞댈 손을 찾지 못했습니다.");
     [a.model, b.model] = initial;
   } else if (!reversed) {
-    a.model = applyBgCustomModelPoseUpdate(a.model, { joints: free.pose(STAGE_VICTORY_HAND) });
+    const fingers = free.pose(STAGE_VICTORY_HAND);
+    expect(fingers).toHaveLength(15);
+    a.model = applyBgCustomModelPoseUpdate(a.model, { joints: fingers });
   }
   a.model.name = "우리 반 반장";
   const first = { ...a, hand: "right" } as const, second = { ...b, hand: "left" } as const;
@@ -108,7 +122,10 @@ it.each([
   { start: "standing", reversed: true },
   { start: "drawing", reversed: false },
   { start: "switched", reversed: false },
-] as const)("저장한 데스크톱 시안을 모바일 은하로 바꾸며 두 손을 맞추고 함께 되돌린다 · $start 둘째 자리 $reversed", async ({ start, reversed }) => {
+  { start: "투샷", reversed: false },
+  { start: "투샷", reversed: true },
+  { start: "혼합", reversed: false },
+] as const)("저장한 첫 배역을 모바일 은하로 바꾸며 두 손을 맞추고 함께 되돌린다 · $start 둘째 자리 $reversed", async ({ start, reversed }) => {
   const { current, actor, partner, a, b, to, storageIds, plan } = await setup(start, reversed);
   const prior = createStudioBg3dHistorySnapshot(current);
   const raised = highFiveShoulder(a.cached.joints, actor.pose?.joints ?? []);
@@ -126,7 +143,7 @@ it.each([
   expect(reopened.customModels.map(item => item.pose)).toEqual([cast.pose, other.pose]);
   const free = stageHandRig(to.cached.joints, "left", true);
   if (!free) throw new Error("은하의 왼손이 없습니다.");
-  if (!reversed && start === "standing") expect(readStageHand(free, cast.pose?.joints ?? []).values).toMatchObject(STAGE_VICTORY_HAND);
+  if (!reversed && (start === "standing" || start === "투샷" || start === "혼합")) expect(readStageHand(free, cast.pose?.joints ?? []).values).toMatchObject(STAGE_VICTORY_HAND);
   if (start === "switched") {
     const direct = planStagePairedPalms([{ ...to, hand: "left" }, { ...b, hand: "right" }], [2, -1], 0.73);
     if (!direct) throw new Error("은하의 왼손 하이파이브가 필요합니다.");

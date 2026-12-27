@@ -2,6 +2,7 @@ import { ChevronDown, Search, X } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useStageToolAnchor } from "./useStageToolAnchor";
+import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
@@ -11,7 +12,8 @@ import { STAGE_FACE_BROW_KEYS } from "./studio-stage-face-binding";
 import { stageFaceMeasurements } from "./studio-stage-face-measurements";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
-import { selectedStageDrawing, stageRecastPartner, type StageRecastRequest } from "./studio-stage-recast-target";
+import { readStageHeroExpression } from "./studio-stage-recast-expression";
+import { selectedStageDrawing, stageRecastActor, stageRecastPartner, type StageRecastRequest } from "./studio-stage-recast-target";
 import { WEBTOON_STAGE_CAST, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -60,8 +62,9 @@ export function StudioStageRecastPicker(props: Props) {
   "use no memo";
   if (!props.instanceId.trim()) return null;
   const current = stageWebtoonActorForHash(props.currentHash);
-  const drawing = current ? null : selectedStageDrawing(props.h, props.instanceId, props.currentHash);
-  if (!current && !drawing) return null;
+  const actor = stageRecastActor(props.currentHash);
+  const drawing = actor ? null : selectedStageDrawing(props.h, props.instanceId, props.currentHash);
+  if (!actor && !drawing) return null;
   // 같은 배역의 복제본으로 이동해도 이전 검색이나 열린 교체 목록을 이어받지 않는다.
   return <RecastChoices key={props.instanceId + ":" + props.currentHash} {...props} current={current} drawing={drawing} />;
 }
@@ -83,7 +86,7 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
   const [cursor, setCursor] = useState(0);
   const title = drawing ? bt("배역 입히기", "Cast a character") : bt("배역 바꾸기", "Change character");
   const action = drawing ? bt("배역 입히기", "Cast") : bt("배역 교체", "Replace with");
-  const actor = current && webtoonStageModel(current, profile);
+  const actor = current ? webtoonStageModel(current, profile) : stageRecastActor(currentHash);
   const name = actor ? bt(actor.labelKo, actor.labelEn) : h?.selectedCustomModel?.name?.trim() || bt("데생 인형", "Drawing figure");
   const drawingFace = drawing ? drawing.expression ?? "calm" : null;
   // 반입 파일은 현재 기기 설정으로 정하되, 다른 기기에서 저장한 같은 인물도 후보에서 뺀다.
@@ -103,17 +106,29 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
   const [resetFailed, setResetFailed] = useState(false);
   // 잠시 숨긴 눈썹 값도 원고에 남는다. 모델을 받기 전에 실제 배역별 변위 지원 범위를 확인한다.
   const selected = h?.selectedCustomModel;
-  const highFive = expanded && current && selected?.id === instanceId && selected.pose
+  const highFive = expanded && actor && selected?.id === instanceId && selected.pose
     && highFiveShoulder(h?.selectedModelJoints ?? [], selected.pose.joints);
   const highFivePartner = highFive && h ? stageRecastPartner(h, instanceId) : undefined;
-  const usesBrows = expanded && selected?.id === instanceId
-    && selected.morph?.targets.some(({ targetKey }) => STAGE_FACE_BROW_KEYS.has(targetKey));
+  const canChoose = expanded && (!highFive || !!highFivePartner);
+  const morph = selected?.id === instanceId ? selected.morph : undefined;
+  const cache = h?.selectedModelCacheEntry;
+  const file = canChoose && selected?.modelId && h?.attachmentByStorageModelIdRef?.current.get(selected.modelId);
+  const verified = actor && cache && file && !cache.root.parent && cache.record.id === selected?.modelId
+    && cache.record.contentHash === currentHash && file.hash === currentHash
+    && cache.record.byteSize === actor.byteLength && file.byteSize === actor.byteLength;
+  const heroFace = canChoose && actor?.kind === "vrm-character" && morph
+    ? readStageHeroExpression(morph, verified ? h?.selectedModelMorphTargets ?? [] : []) : null;
+  const issue = heroFace?.kind === "blocked" ? heroFace.reason : null;
+  const usesBrows = heroFace ? heroFace.kind !== "blocked" && heroFace.needsBrows
+    : canChoose && current && morph?.targets.some(({ targetKey }) => STAGE_FACE_BROW_KEYS.has(targetKey));
   const terms = words(query);
   const matches = roster.filter(item => terms.every(term => item.text.includes(term)));
   const blocked = usesBrows ? matches.filter(item => !stageFaceMeasurements("sha256:" + item.entry.sha256)?.hasBrows) : [];
   const results = blocked.length ? matches.filter(item => !blocked.includes(item)) : matches;
   const names = blocked.map(item => item.label).join(" · ");
   const active = Math.min(cursor, results.length - 1);
+  const onlyBrows = !heroFace || heroFace.kind === "features";
+  const resetKeys = heroFace ? heroFace.resetKeys : STAGE_FACE_BROW_KEYS;
 
   // 키보드로 열면 곧바로 검색한다. 터치로 열 때는 가상 키보드 대신 첫 줄을 보여 준다.
   useLayoutEffect(() => {
@@ -121,7 +136,7 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
     if (focusSearch.current) search.current?.focus();
     else grid.current?.firstElementChild?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     focusSearch.current = false;
-  }, [expanded]);
+  }, [expanded, issue]);
 
   useLayoutEffect(() => {
     const button = toggle.current;
@@ -144,6 +159,46 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
     setResetFailed(false);
     setCursor(0);
     if (grid.current) grid.current.scrollTop = 0;
+  }
+
+  function resetExpression() {
+    const ids = h?.selectedIdsRef?.current ?? h?.selectedIds;
+    const update = h?.updateCustomModelMorph;
+    const models = h?.physicsRuntimeSourceRef?.current?.customModels;
+    const live = models?.find(model => model.id === instanceId);
+    if (!h || !update || !resetKeys || disabled || !morph || !selected?.modelId
+      || selected.modelId !== h.selectedCustomModel?.modelId
+      || (models && (!live || live.modelId !== selected.modelId || !("morph" in live) || !jsonStructuresEqual(live.morph, morph)))
+      || (heroFace && file !== h.attachmentByStorageModelIdRef?.current.get(selected.modelId))
+      || (ids && (ids.size !== 1 || !ids.has(instanceId)))) { setResetFailed(true); return; }
+    // 안내 뒤에 다른 표정으로 바뀌었다면 새 편집까지 지우지 않는다.
+    const guarded: StageFaceHost = {
+      ...h, updateCustomModelMorph: (id, patch, mode) => update(id,
+        value => jsonStructuresEqual(value, morph) ? patch(value) : value, mode),
+    };
+    if (!applyStageFaceWeights(guarded, instanceId, resetKeys, [])) { setResetFailed(true); return; }
+    filter(query);
+    if (issue) focusSearch.current = true;
+    else search.current?.focus();
+    onExpressionChange?.();
+  }
+
+  function explanation() {
+    if (resetFailed) return onlyBrows
+      ? bt("눈썹을 바꾸지 못했어요. 선택과 잠금을 확인해 주세요.", "Could not reset the brows. Check the selection and lock.")
+      : bt("표정을 바꾸지 못했어요. 선택과 잠금을 확인해 주세요.", "Could not reset the face. Check the selection and lock.");
+    if (issue === "unverified") return bt("이 인물의 표정 정보를 확인할 수 없어요. 인물을 다시 선택해 주세요.",
+      "Couldn’t verify this character’s expression. Select the character again.");
+    if (issue === "detail") return bt("개별 모프를 옮길 수 없어요. 정밀 편집에서 ‘표정·모프 레이어’를 확인해 주세요.",
+      "Individual morph edits can’t be transferred. Review the morph layer in the detailed editor.");
+    if (issue === "surprised") return bt("새 배역에는 놀란 표정이 없어요. 다른 표정을 선택해 주세요.",
+      "The new characters don’t support surprise. Choose another expression.");
+    if (issue === "manual") return bt("눈 감기나 입 벌리기, 부위별로 다르게 조절한 값은 그대로 옮길 수 없어요. 다른 표정을 선택해 주세요.",
+      "Closed eyes, an open mouth or individual mesh edits can’t be transferred. Choose another expression.");
+    if (heroFace?.kind === "preset") return bt(names + " 배역은 ‘분노·단호’ 표정을 지원하지 않아요. 다른 표정을 선택해 주세요.",
+      "Choose a different expression to switch to " + names + ". Anger is unavailable.");
+    return bt(names + " 배역은 눈썹을 초기화한 뒤 선택할 수 있어요. 입 모양은 유지돼요.",
+      "Reset the brows to choose " + names + ". The mouth shape stays the same.");
   }
 
   return (
@@ -185,7 +240,7 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
             "High fives need two visible, unlocked characters with no held props. To leave the high five, choose Stand, then select the touching hand in Hand poses and choose Reset fingers.",
           )}
         </p>}
-        {expanded && (!highFive || highFivePartner) && <>
+        {canChoose && !issue && <>
           {drawing && <p id={poseHint} className="px-1 leading-relaxed text-fg-2">
             {bt("인형의 키와 포즈에 맞춰요.", "Matches the figure’s height and pose.")}
             {drawing.expression === "surprise" && bt(" 놀란 표정은 기본 표정으로 바뀌어요.", " Surprise will use a neutral expression.")}
@@ -231,21 +286,21 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
                   "No other characters match. Try a different name, outfit or height.")}
             </div>
           </div>
-          {blocked.length > 0 && <div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-raised px-2 py-1 leading-relaxed">
-            <span className="min-w-0 flex-1 basis-36" role="status">{resetFailed
-              ? bt("눈썹을 바꾸지 못했어요. 선택과 잠금을 확인해 주세요.", "Could not reset the brows. Check the selection and lock.")
-              : bt(names + " 배역은 눈썹을 초기화한 뒤 선택할 수 있어요. 입 모양은 유지돼요.",
-                "Reset the brows to choose " + names + ". The mouth shape stays the same.")}</span>
-            {h?.updateCustomModelMorph && <button type="button" disabled={disabled || selected?.locked}
-              className={cn("min-h-11 touch-manipulation rounded-lg border border-line bg-card px-2 font-semibold disabled:opacity-50", STUDIO_FOCUS_RING)}
-              onClick={() => {
-                if (!applyStageFaceWeights(h, instanceId, STAGE_FACE_BROW_KEYS, [])) { setResetFailed(true); return; }
-                filter(query);
-                search.current?.focus();
-                onExpressionChange?.();
-              }}>{bt("눈썹만 초기화", "Reset brows only")}</button>}
-          </div>}
-          {results.length > 0 && <div ref={grid} role="toolbar" aria-label={bt("새 배역 후보", "Replacement characters")}
+        </>}
+        {canChoose && (issue || blocked.length > 0) && (
+          <div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-raised px-2 py-1 leading-relaxed">
+            <span className="min-w-0 flex-1 basis-36" role="status">{explanation()}</span>
+            {h?.updateCustomModelMorph && resetKeys && resetKeys.size > 0 && (
+              <button type="button" disabled={disabled || selected?.locked}
+                className={cn("min-h-11 touch-manipulation rounded-lg border border-line bg-card px-2 font-semibold disabled:opacity-50", STUDIO_FOCUS_RING)}
+                onClick={resetExpression}>
+                {onlyBrows ? bt("눈썹만 초기화", "Reset brows only") : bt("평온·기본으로 변경", "Set a neutral expression")}
+              </button>
+            )}
+          </div>
+        )}
+        {canChoose && !issue && results.length > 0 && (
+          <div ref={grid} role="toolbar" aria-label={bt("새 배역 후보", "Replacement characters")}
             className="relative grid max-h-[clamp(7rem,26dvh,13rem)] min-w-0 gap-1 overflow-y-auto p-1"
             style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 4rem), 1fr))" }}
             onKeyDown={event => {
@@ -287,8 +342,8 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
                 {detail && <span className="font-normal tabular-nums text-fg-2">{detail}</span>}
               </button>
             ))}
-          </div>}
-        </>}
+          </div>
+        )}
       </div>
     </div>
   );
