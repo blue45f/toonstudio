@@ -75,7 +75,7 @@ const SPECIALTY_IDS: [&str; 28] = [
 ];
 const COLLAB_STATUSES: [&str; 3] = ["available", "limited", "unavailable"];
 
-fn is_role_project_key(key: &str) -> bool {
+pub(super) fn is_role_project_key(key: &str) -> bool {
     if key == "global" || key == "draft" {
         return true;
     }
@@ -94,7 +94,7 @@ fn is_role_project_key(key: &str) -> bool {
         && !has_control_chars(id)
 }
 
-fn default_role_workspace_doc(profile: Option<&Value>) -> Value {
+pub(super) fn default_role_workspace_doc(profile: Option<&Value>) -> Value {
     let active_role = profile
         .and_then(|p| p.get("activeRole").or_else(|| p.get("primaryRole")))
         .and_then(Value::as_str)
@@ -132,7 +132,7 @@ fn default_role_workspace_doc(profile: Option<&Value>) -> Value {
     })
 }
 
-fn validate_role_workspace_doc(doc: &Value) -> Result<Value, ApiError> {
+pub(super) fn validate_role_workspace_doc(doc: &Value) -> Result<Value, ApiError> {
     let obj = doc
         .as_object()
         .ok_or_else(|| ApiError::bad_request("직무 워크스페이스 문서 형식이 올바르지 않아요."))?;

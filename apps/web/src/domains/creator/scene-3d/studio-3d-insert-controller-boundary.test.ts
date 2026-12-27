@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 interface ModuleShape {
+  readonly file: ts.SourceFile;
   readonly allImports: readonly string[];
   readonly dynamicImports: readonly string[];
   readonly inlineTypeImports: readonly string[];
@@ -68,6 +69,7 @@ function moduleShape(relativePath: string): ModuleShape {
 
   visit(file);
   return {
+    file,
     allImports,
     dynamicImports,
     inlineTypeImports,
@@ -97,7 +99,26 @@ describe("Studio 3D insert controller boundary", () => {
 
     expect(facade.valueImports).toEqual([]);
     expect(facade.dynamicImports).toEqual([]);
-    expect(facade.source).toContain('export * from "../contracts/studio-3d-insert-controller";');
+    const values: string[] = [];
+    const types: string[] = [];
+    for (const statement of facade.file.statements) {
+      if (!ts.isExportDeclaration(statement) || !statement.exportClause || !ts.isNamedExports(statement.exportClause)) {
+        throw new Error("3D 삽입 모듈은 명시한 이름만 재수출해야 합니다.");
+      }
+      expect(statement.moduleSpecifier).toMatchObject({ text: "../contracts/studio-3d-insert-controller" });
+      for (const entry of statement.exportClause.elements) {
+        expect(entry.propertyName).toBeUndefined();
+        (statement.isTypeOnly || entry.isTypeOnly ? types : values).push(entry.name.text);
+      }
+    }
+    expect(values.sort()).toEqual([
+      "applyStudioBg3dInsertResult", "applyStudioVrmInsertResult", "mapStudioBg3dPerspectiveGuidesToAnchor",
+    ]);
+    expect(types.sort()).toEqual([
+      "ApplyStudioBg3dInsertResultInput", "ApplyStudioVrmInsertResultInput", "Studio3dInsertMutationAdmission",
+      "StudioBg3dCanvasPerspectiveGuide", "StudioBg3dInsertHandler", "StudioBg3dPerspectiveGuideAnchor",
+      "StudioVrmInsertHandler", "StudioVrmInsertTarget", "StudioVrmNewImageInsert", "StudioVrmTargetPatch",
+    ]);
   });
 
   it("owns insert payloads in a renderer-neutral type-only leaf with compatibility re-exports", () => {

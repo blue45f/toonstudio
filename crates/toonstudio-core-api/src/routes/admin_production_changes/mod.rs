@@ -3,6 +3,7 @@
 
 pub mod capture_inspect;
 pub mod capture_storage;
+mod pg17;
 pub mod transitions;
 pub mod workflow;
 
@@ -27,6 +28,8 @@ use workflow::{
     PRODUCTION_CHANGE_RECORD_MAX_BYTES, STATUSES,
 };
 
+const DOMAIN_NAME: &str = "admin-production-changes";
+const PRIVATE_NO_STORE: &str = "private, no-store";
 const MAX_VERSION: u64 = 2_147_483_647;
 const CAPTURE_BASE: &str = "/api/admin/production-changes/captures/";
 
@@ -166,8 +169,16 @@ fn check_positive_version(v: &Value) -> Result<u64, ApiError> {
 }
 
 fn with_no_store(mut res: HttpResponse) -> HttpResponse {
-    res.set_header("Cache-Control", "private, no-store");
+    res.set_header("Cache-Control", PRIVATE_NO_STORE);
     res
+}
+
+fn with_no_store_err(mut err: ApiError) -> ApiError {
+    err.headers
+        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
+    err.headers
+        .push(("Cache-Control".into(), PRIVATE_NO_STORE.into()));
+    err
 }
 
 impl ProductionChanges {
@@ -312,6 +323,21 @@ pub(super) fn handle(
     if !matches_path(&req.normalized_lower_path) {
         return Ok(None);
     }
+    if state.config.is_pg17_domain_enabled(DOMAIN_NAME) {
+        let Some(pool) = state.pg_rw.as_deref() else {
+            return Err(with_no_store_err(database_unavailable_503(DOMAIN_NAME)));
+        };
+        return pg17::handle(state, pool, req, ctx);
+    }
+    handle_in_memory(state, ledger, req, ctx).map_err(with_no_store_err)
+}
+
+fn handle_in_memory(
+    state: &CoreState,
+    ledger: &Mutex<ProductionChanges>,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+) -> Result<Option<HttpResponse>, ApiError> {
     let segs: Vec<&str> = req
         .path
         .split('/')
@@ -354,7 +380,21 @@ pub(super) fn handle(
             let backend =
                 CaptureStorageBackend::from_env().ok_or_else(capture_storage_unavailable)?;
             let id = random_uuid_v4();
-            let reference = backend.upload_immutable(state, &id, &upload.mime, &upload.bytes)?;
+            let control_metadata = json!({
+                "documentId": DOMAIN_NAME,
+                "operationId": id,
+                "labels": { "scope": "verification-capture" },
+            })
+            .to_string();
+            let raw_ref = backend.upload_immutable_v2(
+                state,
+                "derived",
+                &upload.bytes,
+                &upload.mime,
+                &control_metadata,
+            )?;
+            let reference: CaptureObjectRef =
+                serde_json::from_value(raw_ref).map_err(|_| capture_storage_unavailable())?;
             let verified_actor = resolve_actor(state, ctx, true)?;
             if verified_actor.user_id != actor.user_id {
                 return Err(ApiError::forbidden("권한이 변경되었어요."));
@@ -485,7 +525,7 @@ pub(super) fn handle(
 mod tests {
     use super::*;
 
-    fn sample_data() -> Value {
+    pub(super) fn sample_data() -> Value {
         json!({
             "title": "합성 변경 요청", "description": "제작 에셋 수정 검토",
             "project": "", "episode": "", "assets": "", "baseRevision": "", "owner": "",

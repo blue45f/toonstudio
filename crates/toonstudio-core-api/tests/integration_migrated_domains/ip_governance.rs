@@ -53,7 +53,8 @@ fn seal_headers_revocation_replay_settlement_and_recovery() {
                 call(c, admin, "POST", REISSUE, fix, 201)["effectiveLevel"],
                 "verified-10-stage"
             );
-            let alerts = call(c, "", "GET", ALERTS, Value::Null, 200);
+            assert_eq!(call(c, "", "GET", ALERTS, Value::Null, 403)["statusCode"], 403);
+            let alerts = call(c, op, "GET", ALERTS, Value::Null, 200);
             assert_eq!(alerts[0]["kind"], "reissuance-restored");
             assert_eq!(alerts[2]["kind"], "revocation-hold");
             assert_eq!(alerts[3]["reasonCode"], "font-license-expired");
@@ -120,7 +121,8 @@ fn seal_headers_revocation_replay_settlement_and_recovery() {
         call(c, admin, "POST", PAY, json!({"grossRevenueKrw":-1}), 400);
         db.set_fail_next_writes(1);
         call(c, op, "POST", REVOKE, revoke.clone(), 503);
-        assert_eq!(call(c, "", "GET", ALERTS, Value::Null, 200), json!([]));
+        assert_eq!(call(c, "", "GET", ALERTS, Value::Null, 403)["statusCode"], 403);
+        assert_eq!(call(c, op, "GET", ALERTS, Value::Null, 200), json!([]));
         assert_eq!(
             call(c, op, "POST", REVOKE, revoke, 201)["effectiveStatus"],
             "revoked"

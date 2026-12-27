@@ -26,11 +26,11 @@ use crate::routes::domain_store::run_ledger;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 
-const GOOGLE_SCOPES: [&str; 5] = [
+pub(super) const GOOGLE_SCOPES: [&str; 5] = [
     "openid", "email", "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/gmail.compose", "https://www.googleapis.com/auth/drive.file",
 ];
-const DRIVE_ARTIFACTS: [&str; 5] = [
+pub(super) const DRIVE_ARTIFACTS: [&str; 5] = [
     "project-backup", "calendar-ics", "provenance-json", "tax-invoice-csv", "tax-invoice-sheet",
 ];
 
@@ -112,7 +112,7 @@ pub(super) fn load_integration_config(state: &CoreState) -> IntegrationConfig {
 }
 
 pub(super) fn sha256_prefixed(data: &[u8]) -> String { format!("sha256:{}", sha256_hex(data)) }
-fn gs<'a>(v: &'a Value, k: &str) -> &'a str { v.get(k).and_then(Value::as_str).unwrap_or("") }
+pub(super) fn gs<'a>(v: &'a Value, k: &str) -> &'a str { v.get(k).and_then(Value::as_str).unwrap_or("") }
 
 pub(super) fn is_valid_email(raw: &str) -> bool {
     if raw.is_empty() || raw.len() > 320 || raw.chars().any(|c| c.is_whitespace() || c.is_control()) { return false; }
@@ -163,7 +163,7 @@ impl ExternalCallError {
     }
 }
 
-fn daily_limit_429(now: u64) -> ApiError {
+pub(super) fn daily_limit_429(now: u64) -> ApiError {
     ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "code": "zero_cost_daily_limit_reached",
         "message": "오늘의 외부 연동 한도에 도달했어요. 무료 운영을 지키려고 정한 한도예요.", "resetsAt": format_iso8601_utc(next_utc_midnight_ms(now)) }))
 }
@@ -299,7 +299,7 @@ fn one_hour_after(iso: &str) -> String {
     format_iso8601_utc(parse_iso8601_ms(iso).and_then(|v| u64::try_from(v).ok()).unwrap_or_else(now_ms).saturating_add(3_600_000))
 }
 
-fn build_calendar_events(agg: &Value, public_origin: Option<&str>) -> Vec<Value> {
+pub(super) fn build_calendar_events(agg: &Value, public_origin: Option<&str>) -> Vec<Value> {
     let (pid, title) = (gs(agg, "projectId"), gs(agg, "title"));
     let path = format!("/production/projects/{}/overview", percent_encode_component(pid));
     let url = public_origin.map_or(path.clone(), |o| format!("{o}{path}"));
@@ -340,7 +340,7 @@ fn fold_ics_line(line: &str) -> String {
     segs.join("\r\n ")
 }
 
-fn build_calendar_ics(agg: &Value, public_origin: Option<&str>) -> String {
+pub(super) fn build_calendar_ics(agg: &Value, public_origin: Option<&str>) -> String {
     let (pid, title, stamp) = (gs(agg, "projectId"), gs(agg, "title"), compact_utc_date(&format_iso8601_utc(now_ms())));
     let mut lines = vec![
         "BEGIN:VCALENDAR".into(), "VERSION:2.0".into(), "CALSCALE:GREGORIAN".into(), "METHOD:PUBLISH".into(),
@@ -359,7 +359,7 @@ fn build_calendar_ics(agg: &Value, public_origin: Option<&str>) -> String {
     format!("{}\r\n", lines.iter().map(|l| fold_ics_line(l)).collect::<Vec<_>>().join("\r\n"))
 }
 
-fn build_provenance(agg: &Value) -> Value {
+pub(super) fn build_provenance(agg: &Value) -> Value {
     let (mut seen, mut ingredients) = (BTreeSet::new(), Vec::new());
     let mut push_ref = |r: &Value| {
         if r.is_object() {
@@ -394,13 +394,13 @@ fn build_provenance(agg: &Value) -> Value {
     })
 }
 
-fn build_project_backup(agg: &Value) -> Value {
+pub(super) fn build_project_backup(agg: &Value) -> Value {
     let (now_iso, d) = (format_iso8601_utc(now_ms()), format!("sha256:{}", canonical_digest(agg)));
     json!({ "schema": "toonstudio.production.backup", "kind": "toonstudio.production.project-backup", "version": 1, "exportedAt": now_iso, "generatedAt": now_iso,
         "projectId": agg["projectId"], "workId": agg["workId"], "aggregateRevision": agg.get("revision").cloned().unwrap_or_else(|| json!(0)), "digest": d, "aggregateDigest": d, "aggregate": agg })
 }
 
-fn build_signing_package(agg: &Value) -> Value {
+pub(super) fn build_signing_package(agg: &Value) -> Value {
     let (agg_d, aud_d) = (format!("sha256:{}", canonical_digest(agg)), format!("sha256:{}", canonical_digest(agg.get("auditEvents").unwrap_or(&json!([])))));
     let arr = |k: &str| agg.get(k).cloned().unwrap_or_else(|| json!([]));
     let mut payload = json!({
@@ -424,7 +424,7 @@ fn csv_cell(val: &str) -> String {
     format!("\"{}\"", safe.replace('"', "\"\""))
 }
 
-fn build_tax_invoice_csv(agg: &Value) -> String {
+pub(super) fn build_tax_invoice_csv(agg: &Value) -> String {
     let vs = |v: Option<&Value>| match v { None | Some(Value::Null) => String::new(), Some(Value::String(s)) => s.clone(), Some(o) => o.to_string() };
     let hdr = ["invoiceId","agreementId","milestoneId","issuerPartyId","recipientPartyId","amountMinor","currency","status","issuedAt","dueAt","externalInvoiceRef","issuanceMode"];
     let mut rows = vec![hdr.iter().map(|c| csv_cell(c)).collect::<Vec<_>>().join(",")];
@@ -437,9 +437,9 @@ fn build_tax_invoice_csv(agg: &Value) -> String {
     format!("\u{FEFF}{}\r\n", rows.join("\r\n"))
 }
 
-struct EmailDraftInput { mutation_id: String, to: Vec<String>, cc: Vec<String>, subject: String, body: String }
+pub(super) struct EmailDraftInput { pub mutation_id: String, pub to: Vec<String>, pub cc: Vec<String>, pub subject: String, pub body: String }
 
-fn parse_email_draft(map: &Map<String, Value>) -> Result<EmailDraftInput, ApiError> {
+pub(super) fn parse_email_draft(map: &Map<String, Value>) -> Result<EmailDraftInput, ApiError> {
     if map.keys().any(|k| !matches!(k.as_str(), "mutationId" | "to" | "cc" | "subject" | "body")) {
         return Err(ApiError::bad_request("허용되지 않은 필드가 포함되어 있어요."));
     }
@@ -457,7 +457,7 @@ fn parse_email_draft(map: &Map<String, Value>) -> Result<EmailDraftInput, ApiErr
 
 // --- Google OAuth & 자격증명 AES-256-GCM ---
 
-fn normalize_production_redirect_path(raw: &str) -> Option<String> {
+pub(super) fn normalize_production_redirect_path(raw: &str) -> Option<String> {
     if raw.is_empty() || raw.len() > 512 || !raw.starts_with('/') || raw.starts_with("//") || raw.bytes().any(|b| b <= 0x1f || b == 0x7f || b == b'\\') { return None; }
     let u = Url::parse(&format!("https://toonstudio.invalid{raw}")).ok()?;
     if u.scheme() != "https" || u.host() != Some(Host::Domain("toonstudio.invalid")) || u.port().is_some() || !u.username().is_empty() || u.password().is_some() { return None; }
@@ -466,20 +466,20 @@ fn normalize_production_redirect_path(raw: &str) -> Option<String> {
     Some(match u.query() { Some(q) => format!("{p}?{q}"), None => p.to_string() })
 }
 
-fn append_redirect_query(path: &str, pairs: &[(&str, &str)]) -> String {
+pub(super) fn append_redirect_query(path: &str, pairs: &[(&str, &str)]) -> String {
     let safe = normalize_production_redirect_path(path).unwrap_or_else(|| "/production".into());
     let Ok(mut u) = Url::parse(&format!("https://toonstudio.invalid{safe}")) else { return "/production".into(); };
     { let mut qp = u.query_pairs_mut(); for (k, v) in pairs { qp.append_pair(k, v); } }
     match u.query() { Some(q) => format!("{}?{q}", u.path()), None => u.path().to_string() }
 }
 
-fn encrypt_google_cred(cred: &Value, key: &[u8; 32]) -> Result<String, ApiError> {
+pub(super) fn encrypt_google_cred(cred: &Value, key: &[u8; 32]) -> Result<String, ApiError> {
     let iv: [u8; 12] = random_bytes(12).ok().and_then(|b| b.try_into().ok()).ok_or_else(|| ApiError::new(503, json!({ "statusCode": 503, "code": "entropy_error" })))?;
     let (ct, tag) = aes256_gcm_encrypt(key, &iv, &[], canonical_json_string(cred).as_bytes());
     Ok(format!("v1.{}.{}.{}", base64url_encode(&iv), base64url_encode(&tag), base64url_encode(&ct)))
 }
 
-fn decrypt_google_cred(raw: &str, key: &[u8; 32]) -> Result<Value, ExternalCallError> {
+pub(super) fn decrypt_google_cred(raw: &str, key: &[u8; 32]) -> Result<Value, ExternalCallError> {
     let bad = || ExternalCallError::deterministic("invalid_credential_envelope");
     let p: Vec<&str> = raw.split('.').collect();
     if p.len() != 4 || p[0] != "v1" { return Err(bad()); }
@@ -489,7 +489,7 @@ fn decrypt_google_cred(raw: &str, key: &[u8; 32]) -> Result<Value, ExternalCallE
     serde_json::from_slice(&plain).map_err(|_| ExternalCallError::deterministic("invalid_credential_payload"))
 }
 
-fn credential_from_token_json(tok: &Value, fallback_refresh: Option<&str>) -> Result<Value, ExternalCallError> {
+pub(super) fn credential_from_token_json(tok: &Value, fallback_refresh: Option<&str>) -> Result<Value, ExternalCallError> {
     let bad = || ExternalCallError::deterministic("invalid_google_token_response");
     let access = tok.get("access_token").and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or_else(bad)?;
     let exp = tok.get("expires_in").and_then(Value::as_u64).ok_or_else(bad)?;
@@ -499,7 +499,7 @@ fn credential_from_token_json(tok: &Value, fallback_refresh: Option<&str>) -> Re
         "scope": tok.get("scope").and_then(Value::as_str).unwrap_or(&GOOGLE_SCOPES.join(" ")) }))
 }
 
-fn google_token_post(state: &CoreState, form: String, timeout_ms: u64) -> Result<Value, ExternalCallError> {
+pub(super) fn google_token_post(state: &CoreState, form: String, timeout_ms: u64) -> Result<Value, ExternalCallError> {
     external_fetch_json(state, "POST", "https://oauth2.googleapis.com/token", vec![("Content-Type".into(), "application/x-www-form-urlencoded".into())], Some(Bytes::from(form)), timeout_ms)
 }
 
@@ -538,9 +538,9 @@ fn load_or_refresh_google_cred(
     Ok(next)
 }
 
-fn auth_hdr(cred: &Value) -> String { format!("{} {}", cred["tokenType"].as_str().unwrap_or("Bearer"), gs(cred, "accessToken")) }
+pub(super) fn auth_hdr(cred: &Value) -> String { format!("{} {}", cred["tokenType"].as_str().unwrap_or("Bearer"), gs(cred, "accessToken")) }
 
-fn attachment_res(ct: &str, filename: &str, body: String) -> HttpResponse {
+pub(super) fn attachment_res(ct: &str, filename: &str, body: String) -> HttpResponse {
     let mut res = HttpResponse::text(200, ct, body);
     res.set_header("Cache-Control", "private, no-store, max-age=0");
     res.set_header("Content-Disposition", &format!("attachment; filename=\"{filename}\""));

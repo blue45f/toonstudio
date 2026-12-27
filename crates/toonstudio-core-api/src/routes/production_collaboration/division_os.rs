@@ -19,11 +19,11 @@ use super::ledger::{
     BinaryLockRecord, DivisionSliceRecord, ProductionCollaborationLedger,
 };
 
-const STAGE_CODES: [&str; 9] = ["script", "storyboard", "bg3d", "line", "flat", "shade", "fx", "lettering", "qa_final"];
-const ROLE_CODES: [&str; 9] = ["pd", "art_director", "writer", "storyboard", "bg3d", "line", "flat", "shade", "finishing_lettering"];
+pub(super) const STAGE_CODES: [&str; 9] = ["script", "storyboard", "bg3d", "line", "flat", "shade", "fx", "lettering", "qa_final"];
+pub(super) const ROLE_CODES: [&str; 9] = ["pd", "art_director", "writer", "storyboard", "bg3d", "line", "flat", "shade", "finishing_lettering"];
 const LAYER_FOLDERS: [&str; 8] = ["00_CONTI", "10_BG3D", "20_LINE", "30_FLAT", "40_SHADE", "50_FX", "60_LETTERING", "99_AD_REDLINE"];
-const QA_VERDICTS: [&str; 4] = ["approved", "conditional", "retake", "rejected"];
-const SETTLEMENT_MODELS: [&str; 4] = ["hybrid-base-plus-royalty", "mg-recoup-rs", "per-cut", "flat"];
+pub(super) const QA_VERDICTS: [&str; 4] = ["approved", "conditional", "retake", "rejected"];
+pub(super) const SETTLEMENT_MODELS: [&str; 4] = ["hybrid-base-plus-royalty", "mg-recoup-rs", "per-cut", "flat"];
 const TEAM_PRESETS: [&str; 3] = ["solo-plus-bg", "duo-line-color", "studio-9-role"];
 
 pub(crate) fn handle(
@@ -48,11 +48,11 @@ pub(crate) fn handle(
     }
 }
 
-fn check(ok: bool, msg: &str) -> Result<(), ApiError> { if ok { Ok(()) } else { Err(ApiError::bad_request(msg)) } }
-fn reject_unknown_query(req: &HttpRequest, allowed: &[&str]) -> Result<(), ApiError> { check(!req.query.keys().any(|k| !allowed.contains(&k.as_str())), "허용되지 않은 쿼리 파라미터가 포함되어 있어요.") }
+pub(super) fn check(ok: bool, msg: &str) -> Result<(), ApiError> { if ok { Ok(()) } else { Err(ApiError::bad_request(msg)) } }
+pub(super) fn reject_unknown_query(req: &HttpRequest, allowed: &[&str]) -> Result<(), ApiError> { check(!req.query.keys().any(|k| !allowed.contains(&k.as_str())), "허용되지 않은 쿼리 파라미터가 포함되어 있어요.") }
 fn de_some_value<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Value>, D::Error> { Value::deserialize(d).map(Some) }
-fn cut_range(v: &Value) -> (i64, i64) { (v["cutStart"].as_i64().unwrap_or(0), v["cutEnd"].as_i64().unwrap_or(0)) }
-fn is_done(v: &Value) -> bool { matches!(v["status"].as_str(), Some("approved" | "stitched")) }
+pub(super) fn cut_range(v: &Value) -> (i64, i64) { (v["cutStart"].as_i64().unwrap_or(0), v["cutEnd"].as_i64().unwrap_or(0)) }
+pub(super) fn is_done(v: &Value) -> bool { matches!(v["status"].as_str(), Some("approved" | "stitched")) }
 fn default_preset() -> String { "studio-9-role".into() }
 fn default_lease_mins() -> i64 { 480 }
 fn default_true() -> bool { true }
@@ -89,7 +89,7 @@ fn resolve_access(state: &CoreState, d: &ProductionCollaborationLedger, project_
     Ok(DivisionAccess { edit: access.edit, is_pd: access.manage_members || roles.contains("pd"), is_ad: roles.contains("art_director") })
 }
 
-fn valid_asset_key(raw: &str) -> Result<String, ApiError> {
+pub(super) fn valid_asset_key(raw: &str) -> Result<String, ApiError> {
     let s = raw.trim();
     let b = s.as_bytes();
     check(!b.is_empty() && b.len() <= 320 && b[0].is_ascii_alphanumeric()
@@ -98,7 +98,7 @@ fn valid_asset_key(raw: &str) -> Result<String, ApiError> {
     Ok(s.to_string())
 }
 
-fn valid_rev_hash(raw: &str) -> Result<String, ApiError> {
+pub(super) fn valid_rev_hash(raw: &str) -> Result<String, ApiError> {
     let s = raw.trim();
     let is_lhex = |x: &str| x.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
     let ok = (6..=160).contains(&s.len()) && if let Some(h) = s.strip_prefix("sha256:") { h.len() == 64 && is_lhex(h) }
@@ -108,14 +108,14 @@ fn valid_rev_hash(raw: &str) -> Result<String, ApiError> {
     Ok(s.to_string())
 }
 
-fn stage_default_role(stage: &str) -> &'static str {
+pub(super) fn stage_default_role(stage: &str) -> &'static str {
     match stage {
         "script" => "writer", "storyboard" => "storyboard", "bg3d" => "bg3d", "line" => "line",
         "flat" => "flat", "shade" => "shade", "fx" | "lettering" => "finishing_lettering", "qa_final" => "art_director", _ => "line",
     }
 }
 
-fn studio_no9_terms(role: &str) -> (i64, i64) {
+pub(super) fn studio_no9_terms(role: &str) -> (i64, i64) {
     match role {
         "pd" => (3_000, 200), "art_director" => (3_500, 180), "writer" => (4_500, 250), "storyboard" => (6_000, 200),
         "bg3d" => (7_500, 120), "line" => (12_000, 300), "flat" => (4_500, 80), "shade" => (6_500, 120), "finishing_lettering" => (4_000, 80), _ => (12_000, 300),
@@ -136,7 +136,7 @@ fn default_folders(stage: &str, preset: &str) -> Vec<String> {
     list.iter().map(|s| (*s).to_string()).collect()
 }
 
-fn decorate_slice(slice: &Value, total_cuts: i64) -> Value {
+pub(super) fn decorate_slice(slice: &Value, total_cuts: i64) -> Value {
     let (s, e) = cut_range(slice);
     let mut o = slice.as_object().cloned().unwrap_or_default();
     o.insert("cutCount".into(), json!(e - s + 1));
@@ -145,7 +145,7 @@ fn decorate_slice(slice: &Value, total_cuts: i64) -> Value {
     Value::Object(o)
 }
 
-fn coverage_complete(slices: &[Value], total_cuts: i64) -> bool {
+pub(super) fn coverage_complete(slices: &[Value], total_cuts: i64) -> bool {
     if slices.is_empty() || total_cuts <= 0 { return false; }
     let mut r: Vec<(i64, i64)> = slices.iter().map(cut_range).collect();
     r.sort_by_key(|x| x.0);
@@ -164,7 +164,7 @@ struct ExplicitSliceDto {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct PartitionDto {
+pub(super) struct PartitionDto {
     project_id: String, stage_code: String, total_cuts: Option<i64>, slice_count: Option<i64>,
     cuts_per_slice: Option<i64>, assignee_user_ids: Option<Vec<String>>, slices: Option<Vec<ExplicitSliceDto>>,
     #[serde(default = "default_preset")] preset: String,
@@ -172,18 +172,18 @@ struct PartitionDto {
     due_at: Option<String>, #[serde(default)] replace_existing: bool,
 }
 
-type SlicePlan = (String, i64, i64, Vec<String>, Option<String>, String, Option<String>);
+pub(super) type SlicePlan = (String, i64, i64, Vec<String>, Option<String>, String, Option<String>);
 
-struct BuiltPlans {
-    project_id: String,
-    stage_code: String,
-    preset: String,
-    replace_existing: bool,
-    total_cuts: i64,
-    plans: Vec<SlicePlan>,
+pub(super) struct BuiltPlans {
+    pub project_id: String,
+    pub stage_code: String,
+    pub preset: String,
+    pub replace_existing: bool,
+    pub total_cuts: i64,
+    pub plans: Vec<SlicePlan>,
 }
 
-fn build_plans(ep_id: &str, dto: PartitionDto, now: u64) -> Result<BuiltPlans, ApiError> {
+pub(super) fn build_plans(ep_id: &str, dto: PartitionDto, now: u64) -> Result<BuiltPlans, ApiError> {
     let pid = require_identity(&dto.project_id, "projectId")?;
     check(STAGE_CODES.contains(&dto.stage_code.as_str()) && TEAM_PRESETS.contains(&dto.preset.as_str())
         && (15..=10_080).contains(&dto.lease_duration_minutes) && dto.due_at.as_deref().is_none_or(|s| parse_iso8601_ms(s).is_some())
@@ -298,15 +298,15 @@ fn partition_slices(state: &CoreState, ledger: &Mutex<ProductionCollaborationLed
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct StitchDto { project_id: Option<String>, slice_ids: Option<Vec<String>>, #[serde(default = "default_true")] stitch_whole_stage: bool, expected_total_cuts: Option<i64> }
+pub(super) struct StitchDto { pub project_id: Option<String>, pub slice_ids: Option<Vec<String>>, #[serde(default = "default_true")] pub stitch_whole_stage: bool, pub expected_total_cuts: Option<i64> }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct MasterSliceDigest { id: String, cut_start: i64, cut_end: i64, latest_rev_hash: Option<String>, allowed_folders: Vec<String> }
+pub(super) struct MasterSliceDigest { pub id: String, pub cut_start: i64, pub cut_end: i64, pub latest_rev_hash: Option<String>, pub allowed_folders: Vec<String> }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct MasterDigest { project_id: String, episode_id: String, stage_code: String, slices: Vec<MasterSliceDigest> }
+pub(super) struct MasterDigest { pub project_id: String, pub episode_id: String, pub stage_code: String, pub slices: Vec<MasterSliceDigest> }
 
 fn stitch_slice(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, req: &HttpRequest, ctx: &RequestContext, raw_sid: &str) -> Result<HttpResponse, ApiError> {
     let actor = resolve_production_actor(state, ctx, "로그인이 필요해요.")?;
@@ -395,7 +395,7 @@ fn stitch_slice(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct AcquireLockDto { project_id: String, asset_key: String, lock_reason: String, #[serde(default = "default_ttl_mins")] ttl_minutes: i64, #[serde(default)] force_takeover: bool }
+pub(super) struct AcquireLockDto { pub project_id: String, pub asset_key: String, pub lock_reason: String, #[serde(default = "default_ttl_mins")] pub ttl_minutes: i64, #[serde(default)] pub force_takeover: bool }
 
 fn acquire_binary_lock(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
     let actor = resolve_production_actor(state, ctx, "로그인이 필요해요.")?;
@@ -467,24 +467,24 @@ fn release_binary_lock(state: &CoreState, ledger: &Mutex<ProductionCollaboration
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct RedlinePointDto { x: f64, y: f64 }
+pub(super) struct RedlinePointDto { x: f64, y: f64 }
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct RedlineStrokeDto {
-    id: String, cut_number: i64, #[serde(skip_serializing_if = "Option::is_none")] color: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")] width: Option<f64>, points: Vec<RedlinePointDto>,
-    #[serde(skip_serializing_if = "Option::is_none")] note: Option<String>, #[serde(skip_serializing_if = "Option::is_none")] voice_pin_url: Option<String>,
+pub(super) struct RedlineStrokeDto {
+    pub id: String, pub cut_number: i64, #[serde(skip_serializing_if = "Option::is_none")] pub color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")] pub width: Option<f64>, pub points: Vec<RedlinePointDto>,
+    #[serde(skip_serializing_if = "Option::is_none")] pub note: Option<String>, #[serde(skip_serializing_if = "Option::is_none")] pub voice_pin_url: Option<String>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct QaInspectDto {
-    project_id: Option<String>, revision_hash: String, palette_drift_max: f64, line_width_cv: f64,
-    #[serde(default)] colorscript_mood_drift: f64, mobile375_ok: bool, rights_bom_ok: bool,
-    #[serde(default)] redline_strokes: Vec<RedlineStrokeDto>, verdict: Option<String>, payee_user_id: Option<String>,
-    role_code: Option<String>, settlement_model: Option<String>, per_cut_rate_krw: Option<i64>,
-    royalty_bps: Option<i64>, mg_advance_krw: Option<i64>, flat_amount_krw: Option<i64>,
+pub(super) struct QaInspectDto {
+    pub project_id: Option<String>, pub revision_hash: String, pub palette_drift_max: f64, pub line_width_cv: f64,
+    #[serde(default)] pub colorscript_mood_drift: f64, pub mobile375_ok: bool, pub rights_bom_ok: bool,
+    #[serde(default)] pub redline_strokes: Vec<RedlineStrokeDto>, pub verdict: Option<String>, pub payee_user_id: Option<String>,
+    pub role_code: Option<String>, pub settlement_model: Option<String>, pub per_cut_rate_krw: Option<i64>,
+    pub royalty_bps: Option<i64>, pub mg_advance_krw: Option<i64>, pub flat_amount_krw: Option<i64>,
 }
 
 fn inspect_slice_qa(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, req: &HttpRequest, ctx: &RequestContext, raw_sid: &str) -> Result<HttpResponse, ApiError> {
@@ -574,7 +574,7 @@ fn inspect_slice_qa(state: &CoreState, ledger: &Mutex<ProductionCollaborationLed
 
 // --- 6 & 7. Pipeline Matrix & Royalty Ledger ---
 
-fn natural_cmp(a: &str, b: &str) -> Ordering {
+pub(super) fn natural_cmp(a: &str, b: &str) -> Ordering {
     let (ab, bb, mut i, mut j) = (a.as_bytes(), b.as_bytes(), 0, 0);
     while i < ab.len() && j < bb.len() {
         if ab[i].is_ascii_digit() && bb[j].is_ascii_digit() {
@@ -666,7 +666,7 @@ fn get_pipeline_matrix(state: &CoreState, ledger: &Mutex<ProductionCollaboration
     Ok(no_store_json(200, &result))
 }
 
-fn parse_q_i64(req: &HttpRequest, key: &str, default: i64, max: i64) -> Result<i64, ApiError> {
+pub(super) fn parse_q_i64(req: &HttpRequest, key: &str, default: i64, max: i64) -> Result<i64, ApiError> {
     match req.query_first(key) { None => Ok(default), Some(v) => v.parse::<i64>().ok().filter(|n| (0..=max).contains(n)).ok_or_else(|| ApiError::bad_request(&format!("{key} 값이 올바르지 않아요."))) }
 }
 

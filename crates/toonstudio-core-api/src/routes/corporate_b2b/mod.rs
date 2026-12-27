@@ -2,6 +2,7 @@
 //! 법인 견적서(10개) 및 법인 결제·세금계산서 장부(13개) 통합 도메인 모듈.
 
 mod billing;
+mod pg17;
 mod quotations;
 
 use std::collections::{BTreeMap, HashSet};
@@ -190,26 +191,20 @@ impl Ledger for CorporateB2bLedger {
 }
 
 pub(super) fn matches_path(path: &str) -> bool {
-    let trimmed = path.trim_end_matches('/');
-    if trimmed == "/api/admin/corporate-quotations"
-        || trimmed.starts_with("/api/admin/corporate-quotations/")
-        || trimmed == "/api/admin/corporate-billing"
-        || trimmed.starts_with("/api/admin/corporate-billing/")
-    {
-        return true;
-    }
-    let Some(rest) = trimmed.strip_prefix("/api/organizations/") else {
-        return false;
-    };
-    let Some((org_id, sub)) = rest.split_once('/') else {
-        return false;
-    };
-    if org_id.is_empty() {
-        return false;
-    }
+    let mut segs = path.split('/').filter(|s| !s.is_empty());
     matches!(
-        sub.split('/').next(),
-        Some("quotations" | "corporate-billing" | "tax-invoices" | "corporate-payments")
+        (segs.next(), segs.next(), segs.next(), segs.next()),
+        (
+            Some("api"),
+            Some("admin"),
+            Some("corporate-quotations" | "corporate-billing"),
+            _,
+        ) | (
+            Some("api"),
+            Some("organizations"),
+            Some(_),
+            Some("quotations" | "corporate-billing" | "tax-invoices" | "corporate-payments"),
+        )
     )
 }
 
@@ -254,12 +249,19 @@ pub(super) fn parse_body_object(req: &HttpRequest) -> Result<Map<String, Value>,
     if req.body.is_empty() {
         return Ok(Map::new());
     }
-    let val: Value = serde_json::from_slice(&req.body)
-        .map_err(|_| ApiError::bad_request("요청 본문 JSON 형식이 올바르지 않아요."))?;
-    Ok(match val {
-        Value::Object(map) => map,
-        _ => Map::new(),
-    })
+    let val: Value = serde_json::from_slice(&req.body).map_err(|_| {
+        bad_request_code(
+            "corporate_b2b_invalid_json",
+            "요청 본문 JSON 형식이 올바르지 않아요.",
+        )
+    })?;
+    match val {
+        Value::Object(map) => Ok(map),
+        _ => Err(bad_request_code(
+            "corporate_b2b_invalid_json",
+            "요청 본문 JSON 형식이 올바르지 않아요.",
+        )),
+    }
 }
 
 pub(super) fn bounded_string(val: Option<&Value>, max_chars: usize) -> String {
@@ -716,5 +718,48 @@ mod tests {
         assert_eq!(report["postpaidOutstanding"]["count"], json!(2));
         assert_eq!(report["postpaidOutstanding"]["amountKrw"], json!(12_000));
         assert_eq!(report["postpaidOutstanding"]["overdueAmountKrw"], json!(7_000));
+    }
+
+    #[test]
+    fn matches_path_collapses_double_slashes_and_rejects_empty_org() {
+        for p in [
+            "/api//admin///corporate-quotations/",
+            "/api/admin//corporate-billing//payments//p1//confirm",
+            "/api//organizations//org-1//quotations",
+            "/api/organizations/org-1//corporate-billing/report",
+            "/api/organizations/org-1//tax-invoices/inv-1",
+            "/api/organizations/org-1//corporate-payments",
+        ] {
+            assert!(matches_path(p), "expected match: {p}");
+        }
+        for p in [
+            "/api/organizations//quotations",
+            "/api/organizations//corporate-billing/report",
+            "/api/admin/corporate-billing-extra",
+            "/api/organizations/org-1/other",
+        ] {
+            assert!(!matches_path(p), "expected reject: {p}");
+        }
+    }
+
+    #[test]
+    fn parse_body_object_rejects_non_object_json_and_allows_empty() {
+        let mk = |body: &'static [u8]| HttpRequest {
+            method: crate::http_types::HttpMethod::Post,
+            raw_target: String::new(),
+            path: "/api/admin/corporate-billing/payments/p1/confirm".into(),
+            normalized_lower_path: "/api/admin/corporate-billing/payments/p1/confirm".into(),
+            raw_query: String::new(),
+            query: std::collections::HashMap::new(),
+            headers: Vec::new(),
+            body: bytes::Bytes::from_static(body),
+        };
+        assert!(parse_body_object(&mk(b"")).unwrap().is_empty());
+        assert_eq!(parse_body_object(&mk(br#"{"a":1}"#)).unwrap()["a"], json!(1));
+        for raw in [b"[]".as_slice(), b"123", br#""x""#, b"null", b"true", b"   "] {
+            let err = parse_body_object(&mk(raw)).unwrap_err();
+            assert_eq!(err.status, 400);
+            assert_eq!(err.body["code"], json!("corporate_b2b_invalid_json"));
+        }
     }
 }

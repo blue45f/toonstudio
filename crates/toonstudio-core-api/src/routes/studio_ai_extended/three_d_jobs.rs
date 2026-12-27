@@ -33,10 +33,10 @@ use crate::security_middleware::{ApiError, RequestContext};
 #[path = "three_d_job_import.rs"]
 mod model_import;
 
-const MAX_LIST_RESULTS: usize = 500;
-const DEFAULT_DEADLINE_MS: u64 = 20 * 60_000;
+pub(super) const MAX_LIST_RESULTS: usize = 500;
+pub(super) const DEFAULT_DEADLINE_MS: u64 = 20 * 60_000;
 
-fn parse_env_budget(var_name: &str, fallback: u64, min: u64) -> u64 {
+pub(super) fn parse_env_budget(var_name: &str, fallback: u64, min: u64) -> u64 {
     std::env::var(var_name)
         .ok()
         .map(|s| s.trim().to_string())
@@ -46,7 +46,7 @@ fn parse_env_budget(var_name: &str, fallback: u64, min: u64) -> u64 {
         .unwrap_or(fallback)
 }
 
-fn quota_exceeded(message: &str) -> ApiError {
+pub(super) fn quota_exceeded(message: &str) -> ApiError {
     ApiError::new(
         429,
         json!({
@@ -78,6 +78,9 @@ pub(super) fn handle_list_jobs(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
+    if state.config.is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN) {
+        return super::pg17_three_d_jobs::handle_list_jobs(state, req, ctx);
+    }
     let user_id = match require_auth_and_csrf(state, req, ctx)? {
         Ok(u) => u,
         Err(csrf) => return Ok(csrf),
@@ -105,6 +108,9 @@ pub(super) fn handle_get_job(
     ctx: &RequestContext,
     job_id: &str,
 ) -> Result<HttpResponse, ApiError> {
+    if state.config.is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN) {
+        return super::pg17_three_d_jobs::handle_get_job(state, req, ctx, job_id);
+    }
     let user_id = match require_auth_and_csrf(state, req, ctx)? {
         Ok(u) => u,
         Err(csrf) => return Ok(csrf),
@@ -135,6 +141,9 @@ pub(super) fn handle_create_job(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
+    if state.config.is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN) {
+        return super::pg17_three_d_jobs::handle_create_job(state, req, ctx);
+    }
     let user_id = match require_auth_and_csrf(state, req, ctx)? {
         Ok(u) => u,
         Err(csrf) => return Ok(csrf),
@@ -319,6 +328,9 @@ pub(super) fn handle_advance_job(
     ctx: &RequestContext,
     job_id: &str,
 ) -> Result<HttpResponse, ApiError> {
+    if state.config.is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN) {
+        return super::pg17_three_d_jobs::handle_advance_job(state, req, ctx, job_id);
+    }
     let user_id = match require_auth_and_csrf(state, req, ctx)? {
         Ok(u) => u,
         Err(csrf) => return Ok(csrf),
@@ -592,6 +604,9 @@ pub(super) fn handle_cancel_job(
     ctx: &RequestContext,
     job_id: &str,
 ) -> Result<HttpResponse, ApiError> {
+    if state.config.is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN) {
+        return super::pg17_three_d_jobs::handle_cancel_job(state, req, ctx, job_id);
+    }
     let user_id = match require_auth_and_csrf(state, req, ctx)? {
         Ok(u) => u,
         Err(csrf) => return Ok(csrf),
@@ -683,6 +698,9 @@ pub(super) fn handle_get_artifact(
     ctx: &RequestContext,
     revision_id: &str,
 ) -> Result<HttpResponse, ApiError> {
+    if state.config.is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN) {
+        return super::pg17_three_d_jobs::handle_get_artifact(state, req, ctx, revision_id);
+    }
     let user_id = match require_auth_and_csrf(state, req, ctx)? {
         Ok(u) => u,
         Err(csrf) => return Ok(csrf),

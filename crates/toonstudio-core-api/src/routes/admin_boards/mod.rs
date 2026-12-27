@@ -60,7 +60,47 @@ fn staff(
         .ok_or_else(forbidden)
 }
 
-pub(super) fn handle(
+const QUALITY_BOARD_PATH: &str = "/api/admin/quality/nestjs";
+const QUALITY_HISTORY_PREFIX: &str = "/api/admin/quality/nestjs/history/";
+const FINAL_SUBMISSION_PATH: &str = "/api/admin/final-submission";
+const FINAL_SUBMISSION_EXPORT_PATH: &str = "/api/admin/final-submission/export";
+const FINAL_SUBMISSION_SAVE_PATH: &str = "/api/admin/final-submission/save";
+
+fn quality_history_revision(path: &str) -> Option<&str> {
+    path.strip_prefix(QUALITY_HISTORY_PREFIX)
+        .filter(|raw| !raw.is_empty() && !raw.contains('/'))
+}
+
+pub(super) fn private_no_store_json(status: u16, data: &serde_json::Value) -> HttpResponse {
+    let mut res = HttpResponse::json(status, data);
+    res.set_header("Cache-Control", "private, no-store");
+    res.set_header("Pragma", "no-cache");
+    res
+}
+
+pub(super) fn matches_quality_path(path: &str) -> bool {
+    path == QUALITY_BOARD_PATH || quality_history_revision(path).is_some()
+}
+
+pub(super) fn matches_final_submission_path(path: &str) -> bool {
+    matches!(
+        path,
+        FINAL_SUBMISSION_PATH | FINAL_SUBMISSION_EXPORT_PATH | FINAL_SUBMISSION_SAVE_PATH
+    )
+}
+
+pub(super) fn matches_business_plan_path(path: &str) -> bool {
+    matches!(
+        path,
+        "/api/admin/business-plan"
+            | "/api/admin/business-plan/export"
+            | "/api/admin/business-plan/access"
+            | "/api/admin/business-plan/claim"
+            | "/api/admin/business-plan/save"
+    )
+}
+
+pub(super) fn handle_business_plan_with_state(
     req: &HttpRequest,
     ctx: &RequestContext,
     state: &CoreState,
@@ -70,62 +110,129 @@ pub(super) fn handle(
     };
     let read = matches!(req.method, HttpMethod::Get | HttpMethod::Head);
     let post = req.method == HttpMethod::Post;
-    let data = match path {
-        "business-plan" | "business-plan/export" | "business-plan/access" if read => {
-            let actor = staff(ctx, state, false, false)?;
-            // 조회와 내보내기도 접근 감사 기록이 남아야 성공한다.
-            run(state, &state.boards.plan, false, |plan| {
-                plan.read(&actor, path)
-            })?
+    let is_read_route =
+        read && matches!(path, "business-plan" | "business-plan/export" | "business-plan/access");
+    let is_post_route = post
+        && matches!(
+            path,
+            "business-plan/claim" | "business-plan/access" | "business-plan/save"
+        );
+    if !is_read_route && !is_post_route {
+        return Ok(None);
+    }
+    if state.config.is_pg17_domain_enabled("business-plan") {
+        let Some(pool) = state.pg_rw.as_deref() else {
+            return Err(business_plan::pg17_unavailable_err());
+        };
+        let data = if is_read_route {
+            business_plan::handle_pg17_read(path, ctx, pool)?
+        } else {
+            business_plan::handle_pg17_post(path, req, ctx, pool)?
+        };
+        return Ok(Some(private_no_store_json(200, &data)));
+    }
+    let actor = staff(ctx, state, false, false)?;
+    let data = if is_read_route {
+        // 조회와 내보내기도 접근 감사 기록이 남아야 성공한다.
+        run(state, &state.boards.plan, false, |plan| {
+            plan.read(&actor, path)
+        })?
+    } else {
+        let body = parse_json(req)?;
+        run(state, &state.boards.plan, false, |plan| match path {
+            "business-plan/claim" => plan.claim(&actor, body),
+            "business-plan/access" => plan.change(state, &actor, body),
+            _ => plan.save(&actor, body),
+        })?
+    };
+    Ok(Some(private_no_store_json(200, &data)))
+}
+
+pub(super) fn handle_quality_with_state(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &CoreState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    let path = req.normalized_lower_path.as_str();
+    let read = matches!(req.method, HttpMethod::Get | HttpMethod::Head);
+    let post = req.method == HttpMethod::Post;
+    if path == QUALITY_BOARD_PATH && (read || post) {
+        if state.config.is_pg17_domain_enabled("admin-nestjs-quality") {
+            return quality::handle_pg17_board(req, ctx, state).map(Some);
         }
-        "business-plan/claim" | "business-plan/access" | "business-plan/save" if post => {
-            let actor = staff(ctx, state, false, false)?;
-            let body = parse_json(req)?;
-            run(state, &state.boards.plan, false, |plan| match path {
-                "business-plan/claim" => plan.claim(&actor, body),
-                "business-plan/access" => plan.change(state, &actor, body),
-                _ => plan.save(&actor, body),
-            })?
-        }
-        "quality/nestjs" if read || post => {
-            let actor = staff(ctx, state, post, true)?;
-            let input = post.then(|| parse_json(req)).transpose()?;
-            run(state, &state.boards.quality, read, |b| {
-                if let Some(body) = input {
-                    b.save(&actor.id, body)?;
-                }
-                b.view(actor.role == "admin")
-            })?
-        }
-        _ if read && path.starts_with("quality/nestjs/history/") => {
+        let actor = staff(ctx, state, post, true)?;
+        let input = post.then(|| parse_json(req)).transpose()?;
+        let data = run(state, &state.boards.quality, read, |b| {
+            if let Some(body) = input {
+                b.save(&actor.id, body)?;
+            }
+            b.view(actor.role == "admin")
+        })?;
+        return Ok(Some(private_no_store_json(200, &data)));
+    }
+    if read {
+        if let Some(raw) = quality_history_revision(path) {
+            if state.config.is_pg17_domain_enabled("admin-nestjs-quality") {
+                return quality::handle_pg17_history(raw, ctx, state).map(Some);
+            }
             staff(ctx, state, false, true)?;
-            let raw = &path["quality/nestjs/history/".len()..];
             let rev = raw
                 .parse::<i32>()
                 .ok()
                 .filter(|n| *n > 0 && n.to_string() == raw)
                 .ok_or_else(|| ApiError::bad_request("유효한 변경 이력 번호가 필요해요."))?;
-            run(state, &state.boards.quality, true, |b| {
+            let data = run(state, &state.boards.quality, true, |b| {
                 b.detail(rev as usize)
-            })?
+            })?;
+            return Ok(Some(private_no_store_json(200, &data)));
         }
-        "final-submission" | "final-submission/export" if read => {
-            let actor = staff(ctx, state, false, false)?;
-            run(state, &state.boards.submissions, true, |b| {
-                Ok(b.view(&actor.id))
-            })?
+    }
+    Ok(None)
+}
+
+pub(super) fn handle_final_submission_with_state(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &CoreState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    let path = req.normalized_lower_path.as_str();
+    let read = matches!(req.method, HttpMethod::Get | HttpMethod::Head);
+    let post = req.method == HttpMethod::Post;
+    if matches!(path, FINAL_SUBMISSION_PATH | FINAL_SUBMISSION_EXPORT_PATH) && read {
+        if state.config.is_pg17_domain_enabled("submission-review") {
+            let export = path == FINAL_SUBMISSION_EXPORT_PATH;
+            return submission::handle_pg17_read(export, ctx, state).map(Some);
         }
-        "final-submission/save" if post => {
-            let actor = staff(ctx, state, false, false)?;
-            let input = parse_json(req)?;
-            run(state, &state.boards.submissions, false, |b| {
-                b.save(&actor.id, input)
-            })?
+        let actor = staff(ctx, state, false, false)?;
+        let data = run(state, &state.boards.submissions, true, |b| {
+            Ok(b.view(&actor.id))
+        })?;
+        return Ok(Some(private_no_store_json(200, &data)));
+    }
+    if path == FINAL_SUBMISSION_SAVE_PATH && post {
+        if state.config.is_pg17_domain_enabled("submission-review") {
+            return submission::handle_pg17_save(req, ctx, state).map(Some);
         }
-        _ => return Ok(None),
-    };
-    let mut res = HttpResponse::json(200, &data);
-    res.set_header("Cache-Control", "private, no-store");
-    res.set_header("Pragma", "no-cache");
-    Ok(Some(res))
+        let actor = staff(ctx, state, false, false)?;
+        let input = parse_json(req)?;
+        let data = run(state, &state.boards.submissions, false, |b| {
+            b.save(&actor.id, input)
+        })?;
+        return Ok(Some(private_no_store_json(200, &data)));
+    }
+    Ok(None)
+}
+
+pub(super) fn handle(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &CoreState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if let Some(res) = handle_quality_with_state(req, ctx, state)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = handle_final_submission_with_state(req, ctx, state)? {
+        return Ok(Some(res));
+    }
+    handle_business_plan_with_state(req, ctx, state)
 }

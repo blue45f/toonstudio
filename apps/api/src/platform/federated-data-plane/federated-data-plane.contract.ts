@@ -14,6 +14,7 @@ export interface FederatedDataPlaneProviderDefinition {
   >;
   readonly applicationHardCapRatio: number;
   readonly trafficWeight: number;
+  readonly lifecycleState?: "retired-forbidden" | "trial-credits-only";
 }
 
 export interface FederatedDataPlaneShardDefinition {
