@@ -76,6 +76,10 @@ const LazyPromoImageJobControls = lazyRetry(() =>
   "PromoImageJobControls",
 );
 const PromoLocaleBatch = lazyRetry(() => import("./PromoLocaleBatch").then((module) => ({ default: module.PromoLocaleBatch })), "PromoLocaleBatch");
+const LazyStudioPromoBrandBatchPanel = lazyRetry(
+  () => import("./batch/StudioPromoBrandBatchPanel").then((module) => ({ default: module.StudioPromoBrandBatchPanel })),
+  "StudioPromoBrandBatchPanel",
+);
 
 export function StudioPromoPage() {
   const bt = useBilingual("StudioPromoPage");
@@ -96,6 +100,7 @@ export function StudioPromoPage() {
   const [progress, setProgress] = useState(0);
   const [quality, setQuality] = useState<720 | 1080>(() => parsePromoQualityParam(searchParams.get("quality")));
   const [localeOpen, setLocaleOpen] = useState(false);
+  const [brandBatchOpen, setBrandBatchOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [hookArchetype, setHookArchetype] = useState<PromoHookArchetypeId>(() => parsePromoHookParam(searchParams.get("hook")));
   const operation = useRef<AbortController | null>(null);
@@ -619,6 +624,14 @@ export function StudioPromoPage() {
             {localeOpen ? (
               <Suspense fallback={<p role="status">{bt("로케일 출력 도구를 불러오는 중이에요…", "Loading the locale export tool…")}</p>}>
                 <PromoLocaleBatch project={project} disabled={busy} />
+              </Suspense>
+            ) : null}
+          </details>
+          <details className="promo-card promo-locale-details" onToggle={(event) => setBrandBatchOpen(event.currentTarget.open)}>
+            <summary>{bt("브랜드 키트 일괄 숏츠 · 외부 영상 툴 인계 ZIP", "Brand-kit batch shorts · external video handoff ZIP")}</summary>
+            {brandBatchOpen ? (
+              <Suspense fallback={<p role="status">{bt("일괄 제작·인계 도구를 불러오는 중이에요…", "Loading batch & handoff tools…")}</p>}>
+                <LazyStudioPromoBrandBatchPanel project={project} disabled={busy} onStatusMessage={(nextMessage) => setMessage(nextMessage)} />
               </Suspense>
             ) : null}
           </details>
