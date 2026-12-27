@@ -9,7 +9,8 @@ import { ensureStudioLinked3dRenderShot } from "../workspace/linked-3d-render-do
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { placeStudioBg3dImage } from "./studio-bg3d-cut-placement";
 import { measureStudioBg3dNextFrame } from "./studio-bg3d-next-frame";
-import { listStudioBg3dCutTargets, planStudioBg3dCutCopy } from "./studio-bg3d-panel-copy";
+import { listStudioBg3dCutTargets } from "./studio-bg3d-cut-targets";
+import { planStudioBg3dCutCopy } from "./studio-bg3d-panel-copy";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 
 const src = "data:image/png;base64,Y29sb3I=";

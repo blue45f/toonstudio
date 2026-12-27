@@ -51,6 +51,13 @@ test("실제 저장소는 동적 import 일관성, 핵심 lazyRetry 전환, 핵�
   const report = checkDynamicImportConsistency({ root: ROOT });
   assert.equal(report.ok, true, report.violations.join("\n"));
   assert.ok(report.metrics.lazyRetryCalls >= 568);
+  const sceneTargets = new Set([
+    "apps/web/src/domains/creator/vrm/studio-vrm-export-glb-container.ts",
+    "apps/web/src/domains/creator/bg3d/studio-bg3d-cut-targets.ts",
+    "apps/web/src/domains/creator/bg3d/studio-bg3d-panel-copy.ts",
+  ]);
+  assert.deepEqual(report.splitModules.filter(file => sceneTargets.has(file)), [],
+    "인형 전송과 빈 컷 조회·복사 모듈의 정적 import와 동적 import가 섞였습니다.");
 });
 
 test("필수 lazyRetry 허브 파일에 원시 lazy()가 재도입되면 실패한다", (t) => {
