@@ -314,7 +314,16 @@ describe.skipIf(!url)("공개 HTTP producer로 배정한 제한 원고의 Postgr
     expect((await h.request("/studio-project-graph/review-captures/complete", { cookie: f.actor.cookie,
       body: { intent: prepared.body, pages: [{ ordinal: 0, sha256: page.body.sha256 }] } })).status).toBe(403);
     expect((await h.request("/studio-project-graph/review-captures/status", { cookie: f.actor.cookie, body: prepared.body })).status).toBe(403);
+    const receiptsBeforeCancel = await h.pool.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM studio_mutation_receipt WHERE "actorUserId" = $1`,
+      [f.actor.id],
+    );
     expect((await h.request("/studio-project-graph/review-captures/cancel", { cookie: f.actor.cookie, body: { intent: prepared.body } })).status).toBe(403);
+    const receiptsAfterCancel = await h.pool.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM studio_mutation_receipt WHERE "actorUserId" = $1`,
+      [f.actor.id],
+    );
+    expect(receiptsAfterCancel.rows[0]?.count).toBe(receiptsBeforeCancel.rows[0]?.count);
     expect((await command(f.projectId, submit(f), f.actor)).status).toBe(403);
     expect(await state(f)).toEqual(before);
   }, 30_000);

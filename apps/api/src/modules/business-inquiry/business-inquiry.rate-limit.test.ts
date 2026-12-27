@@ -65,4 +65,20 @@ describe("기업 문의 접수의 클라이언트별 제한", () => {
     for (let index = 0; index < 30; index += 1) await controller.createInquiry(inquiry(index));
     expect(create).toHaveBeenCalledTimes(30);
   });
+
+  it("허니팟 스팸 요청은 IP 한도를 소진하지 않고 정상 접수 응답을 돌려준다", async () => {
+    const create = vi.fn().mockResolvedValue({ received: true });
+    const controller = new BusinessInquiryController({ create } as never);
+    const ip = "198.51.100.77";
+    for (let index = 0; index < 15; index += 1) {
+      const result = await controller.createInquiry(
+        { ...inquiry(index), faxNumber: "02-0000-0000" },
+        clientRequest(ip),
+      );
+      expect(result).toEqual({ received: true });
+    }
+    expect(create).not.toHaveBeenCalled();
+    expect(await statusOf(() => controller.createInquiry(inquiry(99), clientRequest(ip)))).toBeNull();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
 });

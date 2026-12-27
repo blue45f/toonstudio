@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { statsAreEstimated } from "../estimate";
+import { ratingIsEstimated, statsAreEstimated } from "../estimate";
 
 import { makeTitle } from "./fixtures";
 
@@ -38,5 +38,37 @@ describe("statsAreEstimated", () => {
       availability: [{ platformId: "naver-webtoon", pricing: "free" }],
     });
     expect(statsAreEstimated(t)).toBe(true);
+  });
+});
+
+describe("ratingIsEstimated", () => {
+  it("조회수 보정(statsEstimated)이 켜진 네이버 웹툰도 실제 별점이 있으면 추정 별점으로 숨기지 않는다", () => {
+    const naverWithScore = makeTitle({
+      type: "webtoon",
+      statsEstimated: true,
+      stats: { ratingAvg: 4.9 },
+      availability: [{ platformId: "naver-webtoon", pricing: "free" }],
+    });
+    expect(statsAreEstimated(naverWithScore)).toBe(true);
+    expect(ratingIsEstimated(naverWithScore)).toBe(false);
+  });
+
+  it("별점이 0이면서 statsEstimated인 네이버 웹툰·카카오·웹소설은 별점도 추정으로 본다", () => {
+    expect(
+      ratingIsEstimated(
+        makeTitle({
+          type: "webtoon",
+          statsEstimated: true,
+          stats: { ratingAvg: 0 },
+          availability: [{ platformId: "naver-webtoon", pricing: "free" }],
+        }),
+      ),
+    ).toBe(true);
+    expect(ratingIsEstimated(makeTitle({ type: "webnovel" }))).toBe(true);
+    expect(
+      ratingIsEstimated(
+        makeTitle({ type: "webtoon", availability: [{ platformId: "kakao-webtoon", pricing: "wait-free" }] }),
+      ),
+    ).toBe(true);
   });
 });

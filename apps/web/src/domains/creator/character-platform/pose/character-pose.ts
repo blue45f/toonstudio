@@ -118,10 +118,50 @@ function quaternionAngle(value: CharacterQuaternion): number {
   return 2 * Math.acos(clamp(Math.abs(normalized[3]), -1, 1));
 }
 
+function multiplyCharacterQuaternion(
+  left: CharacterQuaternion,
+  right: CharacterQuaternion,
+): CharacterQuaternion {
+  const [lx, ly, lz, lw] = left;
+  const [rx, ry, rz, rw] = right;
+  return Object.freeze([
+    lw * rx + lx * rw + ly * rz - lz * ry,
+    lw * ry - lx * rz + ly * rw + lz * rx,
+    lw * rz + lx * ry - ly * rx + lz * rw,
+    lw * rw - lx * rx - ly * ry - lz * rz,
+  ]);
+}
+
+function normalizeSignedAngle(value: number): number {
+  let angle = value;
+  while (angle > Math.PI) angle -= Math.PI * 2;
+  while (angle < -Math.PI) angle += Math.PI * 2;
+  return angle;
+}
+
 function clampJoint(value: CharacterQuaternion, limit: CharacterJointLimit): CharacterQuaternion {
-  const angle = quaternionAngle(value);
-  if (angle <= limit.maximumSwingRadians || angle < EPSILON) return normalizeCharacterQuaternion(value);
-  return slerpCharacterQuaternion([0, 0, 0, 1], value, limit.maximumSwingRadians / angle);
+  const normalized = normalizeCharacterQuaternion(value);
+  const angle = quaternionAngle(normalized);
+  const maxSwing = Number.isFinite(limit.maximumSwingRadians) ? Math.max(0, limit.maximumSwingRadians) : Math.PI;
+  const swingBounded = angle > maxSwing && angle >= EPSILON
+    ? slerpCharacterQuaternion([0, 0, 0, 1], normalized, maxSwing / angle)
+    : normalized;
+  const rawTwist = normalizeCharacterQuaternion([0, swingBounded[1], 0, swingBounded[3]]);
+  const twistRadians = normalizeSignedAngle(2 * Math.atan2(rawTwist[1], rawTwist[3]));
+  const minTwist = Number.isFinite(limit.minimumTwistRadians) ? limit.minimumTwistRadians : -Math.PI;
+  const maxTwist = Number.isFinite(limit.maximumTwistRadians) ? limit.maximumTwistRadians : Math.PI;
+  const lowTwist = Math.min(minTwist, maxTwist);
+  const highTwist = Math.max(minTwist, maxTwist);
+  if (twistRadians >= lowTwist - EPSILON && twistRadians <= highTwist + EPSILON) {
+    return swingBounded;
+  }
+  const swing = normalizeCharacterQuaternion(
+    multiplyCharacterQuaternion(swingBounded, [0, -rawTwist[1], 0, rawTwist[3]]),
+  );
+  const halfTwist = clamp(twistRadians, lowTwist, highTwist) * 0.5;
+  return normalizeCharacterQuaternion(
+    multiplyCharacterQuaternion(swing, [0, Math.sin(halfTwist), 0, Math.cos(halfTwist)]),
+  );
 }
 
 function vectorDistance(left: CharacterVector3, right: CharacterVector3): number {
@@ -215,8 +255,16 @@ export function solveCharacterPoseV2(input: CharacterPoseSolveInput): CharacterP
     input.candidate.root.position[1] + groundedBy,
     input.candidate.root.position[2],
   ]);
+  const groundedPositions = input.footPositions
+    ? Object.fromEntries(
+        Object.entries(input.footPositions).map(([bone, pos]) => [
+          bone,
+          Object.freeze([pos[0], pos[1] + groundedBy, pos[2]] as const),
+        ]),
+      )
+    : undefined;
   const warnings = [...input.candidate.warnings];
-  const errors = contactErrors(input.candidate.contacts, input.footPositions);
+  const errors = contactErrors(input.candidate.contacts, groundedPositions);
   for (const contact of input.candidate.contacts) {
     const error = errors[contact.id];
     if (error !== undefined && error > contact.tolerance) warnings.push(`접점 ${contact.id} 오차 ${error.toFixed(3)}m`);

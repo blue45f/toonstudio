@@ -580,4 +580,5 @@ export type StudioCuttoonEditorViewSessionCore = {
   quickMaskTintCanvas: HTMLCanvasElement | null;
   quickMaskTintColor: string;
   quickMaskTintOpacity: number;
+  uiBooleanPreferencesReady?: boolean;
 };

@@ -28,7 +28,7 @@ import { Container } from "@/shared/components/section";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useApiResource } from "@/platform/use-api-resource";
 import { genreEn } from "@/shared/lib/catalog-names-en";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated } from "@/shared/lib/estimate";
 import { toast } from "@/shared/lib/toast-store";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
 import {
@@ -233,7 +233,7 @@ export function RankingTopThreeSpotlight({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <RatingInline
                       value={entry.title.stats.ratingAvg}
-                      estimated={statsAreEstimated(entry.title)}
+                      estimated={ratingIsEstimated(entry.title)}
                       size="xs"
                     />
                     <div className="flex items-center gap-2">

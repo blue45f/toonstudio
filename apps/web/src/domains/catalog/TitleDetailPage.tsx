@@ -67,7 +67,7 @@ import { TitleOst } from "@/shared/components/title-ost";
 import { Badge, GenreChip } from "@/shared/components/ui/chip";
 import { DistributionBars, GenreSpectrum, MeterBar } from "@/shared/components/ui/spectrum-bar";
 import { Stars } from "@/shared/components/ui/stars";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated, statsAreEstimated } from "@/shared/lib/estimate";
 import { useApp } from "@/shared/lib/store";
 import { mergedUniverse } from "@/shared/lib/title-universe";
 import { formatCount } from "@/shared/lib/utils";
@@ -257,12 +257,14 @@ export function TitleDetailPage() {
   const reviewCount = data.reviewCount || title.stats.ratingCount;
   const reviewAvg = data.reviewCount > 0 ? data.reviewAvg : title.stats.ratingAvg;
   const estimated = statsAreEstimated(title);
+  const ratingEstimated = data.reviewCount > 0 ? false : ratingIsEstimated(title);
   const fmtStat = (value: number) => (estimated ? `≈${formatCount(value)}` : formatCount(value));
+  const fmtRatingStat = (value: number) => (ratingEstimated ? `≈${formatCount(value)}` : formatCount(value));
   const stats = [
     { icon: Eye, label: bi("조회", "Views"), value: fmtStat(title.stats.views) },
     { icon: Heart, label: bi("좋아요", "Likes"), value: fmtStat(title.stats.likes) },
     { icon: Bookmark, label: bi("관심", "Bookmarks"), value: fmtStat(title.stats.bookmarks) },
-    { icon: Star, label: bi("평가", "Ratings"), value: fmtStat(reviewCount) },
+    { icon: Star, label: bi("평가", "Ratings"), value: fmtRatingStat(reviewCount) },
   ];
   // 확인된 공개 회차만 내부 안내로 연결하며, 회차가 없는 카탈로그에 1화를 만들지 않는다.
   const episodes = resolveTitleEpisodes(data);
@@ -299,7 +301,7 @@ export function TitleDetailPage() {
     <PageEntrance variant="pop">
     <Container size="wide" className="relative py-4 [word-break:keep-all] lg:py-6">
       <TitleDetailBreadcrumb title={title.title} />
-      <TitleDetailHero title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} trustSeal={trustSeal} />
+      <TitleDetailHero title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} ratingEstimated={ratingEstimated} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} trustSeal={trustSeal} />
       <PersonalContentPreferenceNotice title={title} />
       <TitleEarlyAccessNotice titleId={title.id} />
 

@@ -11,6 +11,8 @@ import { createStudioOpfsMemoryFileSystem } from "../../apps/web/src/domains/cre
 import {
   readDurableStudioAutosaveDocument,
   readDurableStudioAutosaveError,
+  seedDurableStudioAutosaveDocument,
+  unwrapStudioAutosaveSeedPayload,
 } from "./studio-verify-durable-autosave.mjs";
 
 import type { StudioAutosavePayload } from "../../apps/web/src/domains/creator/studio-autosave";
@@ -144,5 +146,24 @@ describe("durable Studio verifier reads the same recovery document as the produc
     expect(await readDurableStudioAutosaveDocument(f.page, key)).toBeNull();
     expect(await readDurableStudioAutosaveError(f.page)).toContain("journal unavailable");
     expect(await readDurableStudioAutosaveError(f.page)).toContain("worker unavailable");
+  });
+
+  it("unwraps versioned V3-V8 autosave envelopes when seeding a durable draft", async () => {
+    const f = fixture();
+    const inner = snapshot(newTime, ["seeded-1"]);
+    const wrapped = JSON.stringify({
+      kind: "studio-legacy-pigment-archive-autosave",
+      version: 6,
+      payload: inner,
+    });
+    const writeSpy = vi.spyOn(f.session, "write");
+    const disposeSpy = vi.spyOn(f.session, "dispose").mockResolvedValueOnce(undefined);
+    expect(unwrapStudioAutosaveSeedPayload(wrapped)).toEqual(inner);
+    await seedDurableStudioAutosaveDocument(f.page, key, wrapped, "fixture-opfs");
+    expect(writeSpy).toHaveBeenCalledWith(inner);
+    expect(disposeSpy).toHaveBeenCalledOnce();
+    const seeded = await readDurableStudioAutosaveDocument(f.page, key);
+    expect(seeded?.savedAt).toBe(newTime);
+    expect(seeded?.pagesList[0]?.elements).toHaveLength(1);
   });
 });

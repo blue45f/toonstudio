@@ -249,7 +249,7 @@ export function useEditorSurfaceRenderSlice({
     timelineFocusedTrackId, timelinePreviewFrame
   } = sceneRecoveryTimelineSlice;
   const {
-    setQuickStartOpen, quickStartOpen, quickComicOpen, setQuickComicOpen, title, description, tagsText,
+    setQuickStartOpen, quickStartOpen, uiBooleanPreferencesReady, quickComicOpen, setQuickComicOpen, title, description, tagsText,
     publishProfile, publishAiUsage, publishAiDisclosure, publishPackageExportBusy,
     publishPackageExportProgress, publishPackageExportStatus, publishCompliance, saving,
     clearWorkMetadataValidationError, publishPreflightResult, publishComplianceResult,
@@ -623,7 +623,7 @@ export function useEditorSurfaceRenderSlice({
     addRenderedImage, gapPenTargetId: gapPen.targetId, selectedId, pixelTool, openSmartShapeEditor,
     ensureStudioToolsCompanionRuntime, companionRuntimeRef, companionReferenceWindowRef,
     announceDrawingShortcut, translate: t, canRefineLiquify, selected, liquifyMode, applyLiquifyStroke,
-    showQuickStartFlag: showQuickStart, quickStartOpen,
+    showQuickStartFlag: showQuickStart, quickStartOpen, uiBooleanPreferencesReady,
     studioLayerLiftGeneralSubjectAvailable: studioLayerLiftGeneralProviderRef.current !== null || Boolean(ensureStudioLayerLiftRuntime),
     applyGroupSelectionState,
     scopedCanvasDrawingAvailable: canStartStudioScopedDrawing(collaborationAccessRef, scopedCanvasBoundaryRef, tool),

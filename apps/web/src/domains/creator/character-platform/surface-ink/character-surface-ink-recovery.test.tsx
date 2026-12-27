@@ -353,4 +353,25 @@ describe("V3 authority가 소유하는 표면 펜선", () => {
     expect(hook.result.current.document.layers[0]?.strokes[0]?.anchors).toBe(f.document.layers[0]?.strokes[0]?.anchors);
     expect(onDocumentChange).not.toHaveBeenCalled(); expect(db.writes.filter((write) => write.key === f.modelKey)).toHaveLength(0);
   });
+
+  it("separates local storage by storageKey while reconciling topology against modelKey", async () => {
+    const f = fixture("shared-model");
+    db.rows.delete(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:${f.modelKey}`);
+    db.rows.set(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:doc:one`, JSON.stringify(f.document));
+    const emptyDoc = createEmptyCharacterSurfaceInkDocument();
+    const hook = renderHook(
+      ({ storageKey }: { storageKey: string }) => useCharacterSurfaceInkRuntime({
+        h: f.h, modelKey: f.modelKey, storageKey, revisionKey: "r1",
+      }),
+      { initialProps: { storageKey: "doc:one" } },
+    );
+    await waitFor(() => expect(hook.result.current.strokeCount).toBe(1));
+    expect(f.rendered()).toBe(1);
+    expect(hook.result.current.document).toEqual(f.document);
+
+    hook.rerender({ storageKey: "doc:two" });
+    await waitFor(() => expect(hook.result.current.document).toEqual(emptyDoc));
+    expect(f.rendered()).toBe(0);
+    expect(JSON.parse(db.rows.get(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:doc:one`)!)).toEqual(f.document);
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { StudioRepositoryInvariantError, type StudioProjectGraphRepository } from "./studio-project-graph.repository";
+import { StudioProjectForbiddenError, StudioRepositoryInvariantError, type StudioProjectGraphRepository } from "./studio-project-graph.repository";
 import { StudioReviewPreviewProducerRepository } from "./studio-review-preview-producer.repository";
 import { studioReviewPreviewDigest, studioReviewPreviewIntentKey, studioReviewPreviewPageAsset,
   type StudioReviewPreviewIntent } from "./studio-review-preview-producer.contract";
@@ -72,25 +72,22 @@ describe("StudioReviewPreviewProducerRepository", () => {
     expect(updates).toEqual([[intent.artifactId, submissionId]]);
   });
 
-  it("allows findPrepared, cancel, and listCaptureAssets when the preparer's access was revoked without calling workSource or target", async () => {
-    const key = studioReviewPreviewIntentKey("editor-revoked", intent);
+  it("enforces workSource and target authorization on findPrepared, cancel, and listCaptureAssets so revoked actors are rejected immediately", async () => {
+    const key = studioReviewPreviewIntentKey("owner-1", intent);
     const assetId = studioReviewPreviewPageAsset(key, 0);
     const inserted: unknown[][] = [];
-    loadCaptureSourceMock.mockRejectedValue(new Error("workSource must not run on cancel/findPrepared/listCaptureAssets"));
-    loadArtifactAccessMock.mockRejectedValue(new Error("target must not run on cancel"));
 
     const makeClient = (prepared = true) => ({
       release: vi.fn(),
       query: vi.fn(async (sqlText: unknown, params: unknown[] = []) => {
         const text = typeof sqlText === "string" ? sqlText : JSON.stringify(sqlText);
-        if (text.includes("FROM creator_work WHERE id = $1 FOR UPDATE")) return { rows: [{ id: intent.workId }] };
-        if (text.includes("FROM studio_artifact artifact")) {
-          return { rows: [{ projectId: intent.projectId, workId: intent.workId, headRevisionId: intent.expectedHeadRevisionId, kind: "review-snapshot" }] };
-        }
         if (text.includes("SELECT response FROM studio_mutation_receipt") && params[2] !== key) {
           return { rows: prepared ? [{ response: { intent } }] : [] };
         }
         if (text.includes("SELECT response FROM studio_mutation_receipt")) return { rows: [] };
+        if (text.includes("FROM studio_revision revision")) {
+          return { rows: [{ rootGraphHash: intent.expectedHeadRootGraphHash, kind: "review-snapshot" }] };
+        }
         if (text.includes("INSERT INTO studio_mutation_receipt")) { inserted.push(params); return { rows: [] }; }
         if (text.includes("FROM creator_work_asset asset")) return { rows: [{ assetId, sha256: pageHash, generated: true }] };
         return { rows: [] };
@@ -102,12 +99,47 @@ describe("StudioReviewPreviewProducerRepository", () => {
       .mockResolvedValueOnce(makeClient(true) as unknown as Awaited<ReturnType<typeof dbPool.connect>>)
       .mockResolvedValueOnce(makeClient(true) as unknown as Awaited<ReturnType<typeof dbPool.connect>>)
       .mockResolvedValueOnce(makeClient(true) as unknown as Awaited<ReturnType<typeof dbPool.connect>>)
-      .mockResolvedValueOnce(makeClient(false) as unknown as Awaited<ReturnType<typeof dbPool.connect>>);
+      .mockResolvedValueOnce(makeClient(false) as unknown as Awaited<ReturnType<typeof dbPool.connect>>)
+      .mockResolvedValueOnce(makeClient(true) as unknown as Awaited<ReturnType<typeof dbPool.connect>>)
+      .mockResolvedValueOnce(makeClient(true) as unknown as Awaited<ReturnType<typeof dbPool.connect>>);
 
-    await expect(repo.findPrepared("editor-revoked", captureOf(intent))).resolves.toEqual(intent);
-    await expect(repo.cancel("editor-revoked", intent)).resolves.toEqual({ status: "cancelled", fingerprint: studioReviewPreviewDigest(intent) });
+    loadCaptureSourceMock.mockResolvedValue({
+      projectId: intent.projectId, workId: intent.workId, ownerUserId: "owner-1",
+      membershipRole: null, membershipStatus: "active", revision: 4, doc,
+    });
+    loadArtifactAccessMock.mockResolvedValue({
+      row: {
+        artifactId: intent.artifactId, projectId: intent.projectId, workId: intent.workId,
+        headRevisionId: intent.expectedHeadRevisionId, approvedRevisionId: null, projectScope: { projectId: intent.projectId },
+        ownerUserId: "owner-1", membershipRole: null, membershipStatus: null,
+      },
+      access: { view: true, comment: true, edit: true, manage: true },
+    });
+
+    await expect(repo.findPrepared("owner-1", captureOf(intent))).resolves.toEqual(intent);
+    await expect(repo.cancel("owner-1", intent)).resolves.toEqual({ status: "cancelled", fingerprint: studioReviewPreviewDigest(intent) });
     expect(inserted).toHaveLength(1);
-    await expect(repo.listCaptureAssets("editor-revoked", intent)).resolves.toEqual([{ assetId, sha256: pageHash, generated: true }]);
-    await expect(repo.cancel("stranger", intent)).rejects.toThrow(StudioRepositoryInvariantError);
+    await expect(repo.listCaptureAssets("owner-1", intent)).resolves.toEqual([{ assetId, sha256: pageHash, generated: true }]);
+    await expect(repo.cancel("owner-1", intent)).rejects.toThrow(StudioRepositoryInvariantError);
+
+    loadCaptureSourceMock.mockRejectedValue(new StudioProjectForbiddenError("edit"));
+    await expect(repo.findPrepared("revoked-actor", captureOf(intent))).rejects.toThrow(StudioProjectForbiddenError);
+    await expect(repo.listCaptureAssets("revoked-actor", intent)).rejects.toThrow(StudioProjectForbiddenError);
+
+    loadCaptureSourceMock.mockResolvedValue({
+      projectId: intent.projectId, workId: intent.workId, ownerUserId: "owner-1",
+      membershipRole: null, membershipStatus: "active", revision: 4, doc,
+    });
+    loadArtifactAccessMock.mockResolvedValue({
+      row: {
+        artifactId: intent.artifactId, projectId: intent.projectId, workId: intent.workId,
+        headRevisionId: intent.expectedHeadRevisionId, approvedRevisionId: null, projectScope: { projectId: intent.projectId },
+        ownerUserId: "owner-1", membershipRole: null, membershipStatus: null,
+      },
+      access: { view: true, comment: false, edit: false, manage: false },
+    });
+    vi.mocked(dbPool.connect).mockResolvedValueOnce(makeClient(true) as unknown as Awaited<ReturnType<typeof dbPool.connect>>);
+    await expect(repo.cancel("revoked-viewer", intent)).rejects.toThrow(StudioProjectForbiddenError);
+    expect(inserted).toHaveLength(1);
   });
 });

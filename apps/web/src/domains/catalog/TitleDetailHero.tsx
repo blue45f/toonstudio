@@ -71,6 +71,7 @@ export function TitleDetailHero({
   reviewAvg,
   reviewCount,
   estimated,
+  ratingEstimated = estimated,
   showAvailability = true,
   firstEpisodeHref,
   trustSeal = null,
@@ -79,6 +80,7 @@ export function TitleDetailHero({
   reviewAvg: number;
   reviewCount: number;
   estimated: boolean;
+  ratingEstimated?: boolean;
   showAvailability?: boolean;
   /** 확인된 공개 회차의 내부 안내 경로. 회차가 확인되지 않으면 null이다. */
   firstEpisodeHref: string | null;
@@ -193,9 +195,9 @@ export function TitleDetailHero({
                 <>
                   <Stars value={reviewAvg} size="lg" />
                   <strong>{reviewAvg.toFixed(1)}</strong>
-                  {estimated ? <span aria-hidden="true">{bi("추정", "est.")}</span> : null}
+                  {ratingEstimated ? <span aria-hidden="true">{bi("추정", "est.")}</span> : null}
                   <span className="sr-only">
-                    {estimated
+                    {ratingEstimated
                       ? formatI18nTemplate(bi("약 {v0}개 평가 (추정)", "≈ {v0} ratings (est.)"), { v0: formatCount(reviewCount) })
                       : formatI18nTemplate(bi("{v0}개의 평가", "{v0} ratings"), { v0: formatCount(reviewCount) })}
                   </span>

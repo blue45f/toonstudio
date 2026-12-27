@@ -60,14 +60,15 @@ async function configureStudio(page: Page): Promise<void> {
 }
 
 async function dismissHydratedQuickStart(page: Page): Promise<void> {
+  // First-use UI preferences resolve asynchronously from the SQLite/OPFS authority, so
+  // wait for the explicit readiness attribute before checking whether the quick-start coach mounted.
+  await page
+    .locator('#studio-app-shell[data-studio-ui-preferences-ready="true"]')
+    .waitFor({ state: "attached", timeout: 10_000 })
+    .catch(() => undefined);
   const quickStart = page.locator('[data-studio-creative-starter="true"]');
-  // First-use UI preferences now resolve from the asynchronous SQLite/OPFS authority. The
-  // retired localStorage seed above is only a compatibility hint, so a cold profile can mount
-  // the modal coach after the editor itself is already attached. Exercise the shipped dismiss
-  // control before opening unrelated 3D menus; otherwise its focus-restoration transaction can
-  // race the menu click and make a healthy menu look unavailable.
   const mounted = await quickStart
-    .waitFor({ state: "visible", timeout: 5_000 })
+    .waitFor({ state: "visible", timeout: 2_000 })
     .then(() => true)
     .catch(() => false);
   if (!mounted) return;

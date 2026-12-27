@@ -381,7 +381,9 @@ export function useCharacterPlatformWorkbench(
       enabled: !options.documentAuthority || (h.status === "ready" && Boolean(h.vrm)),
       initializeDocument: async (initial) => validateCharacterDocumentV3({
         ...initial,
-        surfaceInk: await loadCharacterSurfaceInkDocument(initial.model.assetId),
+        surfaceInk: await loadCharacterSurfaceInkDocument(
+          initial.documentId.trim().length > 0 ? initial.documentId : initial.model.assetId,
+        ),
       }),
     },
   );
@@ -394,6 +396,7 @@ export function useCharacterPlatformWorkbench(
   const surfaceInk = useCharacterSurfaceInkRuntime({
     h,
     modelKey: modelId,
+    storageKey: documentV3.documentId,
     revisionKey: JSON.stringify([documentV3.recipe, documentV3.deformation]),
     authoringDocument: documentV3.surfaceInk,
     readAuthoringSnapshot: authoring.authority.getSnapshot,

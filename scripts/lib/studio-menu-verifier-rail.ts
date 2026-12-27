@@ -25,22 +25,32 @@ const PERSISTENT_RAIL_TOOLS = [
   // Fill: when no raster is selected the aria-label becomes the guard reason (still exposed).
   { anyOf: ["색 채우기 (G)", "래스터 이미지 레이어를 먼저 선택하세요."] },
   "사각 선택 (M)",
-  "스마트 도형",
+  { anyOf: ["스마트 도형 켜기", "스마트 도형 끄기", "스마트 도형"] },
   "색 가져오기 (I / Alt+클릭)",
   "텍스트",
   "말풍선",
   IMAGE_RAIL_ENTRY.railLabel,
 ] as const;
 
-/** More uses catalogue names; the exposed rail also preserves its shortcut suffix. */
+/** More uses catalogue names; the exposed rail also preserves its shortcut suffix or active action label. */
 export const OPTIONAL_RAIL_TOOLS = [
   { id: "eyedropper", moreLabel: "색 가져오기", railLabel: "색 가져오기 (I / Alt+클릭)" },
   { id: "bubble", moreLabel: "말풍선", railLabel: "말풍선" },
-  { id: "smart-shape", moreLabel: "스마트 도형", railLabel: "스마트 도형" },
+  {
+    id: "smart-shape",
+    moreLabel: "스마트 도형",
+    railLabel: "스마트 도형 켜기",
+    acceptedRailLabels: ["스마트 도형 켜기", "스마트 도형 끄기", "스마트 도형"],
+  },
   { id: "shape-rect", moreLabel: "사각형 도형", railLabel: "사각형 도형" },
   { id: "shape-ellipse", moreLabel: "타원 도형", railLabel: "타원 도형" },
   { id: "reference", moreLabel: "참고 이미지", railLabel: "참고 이미지" },
-] as const satisfies readonly { id: StudioRailToolId; moreLabel: string; railLabel: string }[];
+] as const satisfies readonly {
+  id: StudioRailToolId;
+  moreLabel: string;
+  railLabel: string;
+  acceptedRailLabels?: readonly string[];
+}[];
 
 export async function assertRailTools(page: Page): Promise<string[]> {
   const rail = await studioMenuVerifierRail(page);
@@ -78,7 +88,10 @@ export async function assertRailTools(page: Page): Promise<string[]> {
       expectedIds.add(id);
     }
   }
-  for (const { id, moreLabel, railLabel } of OPTIONAL_RAIL_TOOLS) {
+  for (const toolSpec of OPTIONAL_RAIL_TOOLS) {
+    const { id, moreLabel, railLabel } = toolSpec;
+    const validRailLabels: readonly string[] =
+      "acceptedRailLabels" in toolSpec ? toolSpec.acceptedRailLabels : [railLabel];
     const tool = rail.locator(`[data-studio-rail-tool-id="${id}"]`);
     try {
       if (!(await tool.isVisible().catch(() => false))) {
@@ -86,7 +99,7 @@ export async function assertRailTools(page: Page): Promise<string[]> {
         await tool.waitFor({ state: "visible", timeout: 5_000 });
       }
       const exposedLabel = await tool.getAttribute("aria-label") ?? (await tool.innerText()).trim();
-      if (exposedLabel !== railLabel) {
+      if (!exposedLabel || !validRailLabels.includes(exposedLabel)) {
         failures.push(`좌측 레일 추가 도구 라벨 불일치: ${railLabel} / 실제: ${exposedLabel ?? "없음"}`);
       }
     } catch (error) {
