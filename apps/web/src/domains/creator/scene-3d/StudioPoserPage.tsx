@@ -13,7 +13,7 @@
  */
 
 import { Aperture, ArrowLeft, Box, Camera, Clapperboard, Download, Layers, MessageCircle, Shapes, Shirt, Sun, Users, Zap } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { recordCharacterLabTelemetry } from "../character-platform/sculpt-workspace/character-lab-cross-labs-telemetry";
@@ -66,6 +66,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { toast } from "@/shared/lib/toast-store";
 import { parseReturnContext } from "@/shared/navigation/return-context";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { ADVANCED_WEBTOON_POSES } from "./studio-3d-advanced-poses-library";
 import {
   STAGE_CAMERA_LENS_SPECS,
   STAGE_CAMERA_SHOT_SPECS,
@@ -76,16 +77,13 @@ const LazySceneToolsPanel = lazyRetry(
   "StudioScene3dExpansionPanel",
 );
 
-const LazyEmotionStagingBridge = lazy(async () => {
-  const [panelMod, posesMod] = await Promise.all([
-    import("./StudioEmotionStagingSuggestionPanel"),
-    import("./studio-3d-advanced-poses-library"),
-  ]);
+const LazyEmotionStagingBridge = lazyRetry(async () => {
+  const panelMod = await import("./StudioEmotionStagingSuggestionPanel");
   const normalizeCategory = (category: string): "action" | "daily" | "dramatic" | "emotion" =>
     category === "action" || category === "daily" || category === "dramatic" || category === "emotion"
       ? category
       : "dramatic";
-  const catalog = posesMod.ADVANCED_WEBTOON_POSES.map((preset) => ({
+  const catalog = ADVANCED_WEBTOON_POSES.map((preset) => ({
     id: preset.id,
     name: preset.name,
     category: normalizeCategory(preset.category),
@@ -108,7 +106,7 @@ const LazyEmotionStagingBridge = lazy(async () => {
       );
     },
   };
-});
+}, "StudioEmotionStagingSuggestionPanel");
 
 const CAMERA_LENSES = [
   { id: "manga-18mm-foreshorten", lensMm: 18, shortKo: "18mm", shortEn: "18mm", ko: "만화 18mm 과장 투시", en: "Manga 18mm foreshortening", fovDeg: 64 },
