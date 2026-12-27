@@ -47,13 +47,25 @@ describe("Studio product UI preference authority", () => {
     expect(page).toContain("repository.loadAdvancedFillSettings()");
     expect(page).toContain("repository.loadAssetFavorites(studioAuthUserId)");
     // Intentional change (B-08 extraction): boolean-preference hydration moved, revision
-    // fence intact, into studio-page-workspace-persistence.ts beside the page.
-    const workspacePersistence = readFileSync(
-      resolve(
-        process.cwd(),
-        "apps/web/src/domains/creator/project/page-workspace-persistence.ts",
+    // fence intact, into page-workspace-persistence.ts and its split panel-preferences helper.
+    const workspacePersistence = [
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "apps/web/src/domains/creator/project/page-workspace-persistence.ts",
+        ),
+        "utf8",
       ),
-      "utf8",
+      readFileSync(
+        resolve(
+          process.cwd(),
+          "apps/web/src/domains/creator/project/page-workspace-panel-preferences.ts",
+        ),
+        "utf8",
+      ),
+    ].join("\n");
+    expect(workspacePersistence).toContain(
+      'from "./page-workspace-panel-preferences"',
     );
     expect(workspacePersistence).toContain(
       'repository.loadBooleanPreference("ai-notice-acknowledged")',
