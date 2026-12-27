@@ -161,6 +161,61 @@ export const OXLINT_CORRECTNESS_RULES = Object.freeze([
 ]);
 
 const OXLINT_TARGETS = Object.freeze(["apps", "packages", "scripts", "deploy"]);
+const OXLINT_FULL_TRIGGER_FILES = new Set([
+  ".oxlintrc.json",
+  "eslint.config.mjs",
+  "eslint.legacy-exceptions.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+]);
+const OXLINT_LINTABLE_EXT = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/u;
+const OXLINT_SCOPED_MAX_FILES = 100;
+
+function readOxlintIgnoreMatchers() {
+  try {
+    const config = JSON.parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8"));
+    const patterns = Array.isArray(config?.ignorePatterns) ? config.ignorePatterns : [];
+    return patterns
+      .filter((pattern) => typeof pattern === "string" && !pattern.startsWith("!"))
+      .map((pattern) => {
+        let escaped = "";
+        for (let i = 0; i < pattern.length; i += 1) {
+          const ch = pattern[i];
+          if (ch === "*" && pattern[i + 1] === "*") {
+            if (pattern[i + 2] === "/") { escaped += "(?:.*/)?"; i += 2; }
+            else { escaped += ".*"; i += 1; }
+          } else if (ch === "*") escaped += "[^/]*";
+          else if (ch === "?") escaped += "[^/]";
+          else if (ch === "{") escaped += "(?:";
+          else if (ch === "}") escaped += ")";
+          else if (ch === ",") escaped += "|";
+          else if (".+^$()[]|\\".includes(ch)) escaped += `\\${ch}`;
+          else escaped += ch;
+        }
+        return new RegExp(`^${escaped}$`, "u");
+      });
+  } catch {
+    return [];
+  }
+}
+
+function resolveOxlintTargets(files, { changedOnly = false, exists = existsSync } = {}) {
+  if (!changedOnly) return null;
+  const needsFullScan = files.some((file) =>
+    OXLINT_FULL_TRIGGER_FILES.has(file)
+    || /(?:^|\/)(?:package\.json|tsconfig[^/]*\.json)$/u.test(file),
+  );
+  if (needsFullScan) return null;
+  const ignoreMatchers = readOxlintIgnoreMatchers();
+  const scoped = files.filter((file) =>
+    OXLINT_LINTABLE_EXT.test(file)
+    && OXLINT_TARGETS.some((dir) => file.startsWith(`${dir}/`))
+    && !ignoreMatchers.some((matcher) => matcher.test(file))
+    && exists(join(ROOT, file)),
+  );
+  if (scoped.length > OXLINT_SCOPED_MAX_FILES) return null;
+  return scoped;
+}
 
 export function resolveQualityGateCommands(classification) {
   if (classification.docsOnly) return [];
@@ -171,6 +226,11 @@ export function resolveQualityGateCommands(classification) {
   if (classification.needsArchitecture || classification.source) {
     commands.push(["pnpm", ["run", "check:circular-and-barrels"]]);
   }
+  const hasScopedTargets = Array.isArray(classification.oxlintTargets);
+  if (hasScopedTargets && classification.oxlintTargets.length === 0) {
+    return commands;
+  }
+  const oxlintTargets = hasScopedTargets ? classification.oxlintTargets : OXLINT_TARGETS;
   commands.push([
     "pnpm",
     [
@@ -180,7 +240,8 @@ export function resolveQualityGateCommands(classification) {
       "-c",
       ".oxlintrc.json",
       ...OXLINT_CORRECTNESS_RULES.flatMap((rule) => ["--deny", rule]),
-      ...OXLINT_TARGETS,
+      "--",
+      ...oxlintTargets,
     ],
   ]);
   return commands;
@@ -213,12 +274,14 @@ export function classifyChangedFiles(files, options = {}) {
     file.startsWith("apps/web/") && [".tsx", ".css", ".scss"].includes(extname(file)),
   );
   const api = files.some((file) => file.startsWith("apps/api/"));
+  const oxlintTargets = resolveOxlintTargets(files, options);
   return {
     api,
     docsOnly,
     needsArchitecture,
     needsDependencyAudit,
     needsTypecheck,
+    oxlintTargets,
     source,
     typecheckCommands,
     ui,

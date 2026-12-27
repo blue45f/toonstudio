@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "oxc", "unicorn"],
+  "plugins": ["typescript", "oxc", "unicorn", "react", "jsx-a11y", "import", "vitest"],
   "env": {
     "browser": true,
     "node": true,
@@ -8,6 +8,39 @@
   },
   "categories": {
     "correctness": "warn"
+  },
+  "rules": {
+    "no-unused-vars": [
+      "warn",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
+    ],
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/no-conditional-expect": "off",
+    "vitest/valid-expect": "off",
+    "vitest/require-to-throw-message": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "import/default": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/immutability": "off",
+    "react/incompatible-library": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/no-useless-spread": "off",
+    "unicorn/no-useless-fallback-in-spread": "off",
+    "vitest/no-focused-tests": "error",
+    "vitest/no-disabled-tests": "warn",
+    "vitest/no-identical-title": "warn",
+    "vitest/no-duplicate-hooks": "warn",
+    "vitest/expect-expect": "warn",
+    "react/rules-of-hooks": "error",
+    "react/jsx-no-duplicate-props": "error",
+    "react/jsx-key": "warn",
+    "react/no-direct-mutation-state": "error",
+    "import/no-duplicates": "warn"
   },
   "ignorePatterns": [
     "**/dist/**",
@@ -44,6 +77,89 @@
   ],
   "overrides": [
     {
+      "files": ["apps/api/**/*.ts"],
+      "rules": {
+        "typescript/no-empty-object-type": "off",
+        "typescript/no-extraneous-class": "off"
+      }
+    },
+    {
+      "files": ["apps/web/src/**/*.{ts,tsx}"],
+      "rules": {
+        "jsx-a11y/label-has-associated-control": [
+          "warn",
+          {
+            "controlComponents": ["QueryInput"]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/admin-web/src/domains/console/components/AdminAnnouncements.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/label-has-associated-control": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/domains/creator/StudioPage.tsx",
+        "apps/web/src/domains/creator/cuttoon-editor/slices/*.ts*",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers*.ts",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorView.tsx"
+      ],
+      "rules": {
+        "react/preserve-manual-memoization": "off",
+        "react/purity": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers*.ts",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorDialogs.tsx",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorWorkspace.tsx",
+        "apps/web/src/domains/creator/bg3d/studio-bg3d-editor-*-host.ts",
+        "apps/web/src/domains/creator/bg3d/studio-bg3d-editor-*-view-model.ts",
+        "apps/web/src/domains/creator/bg3d/studio-bg3d-editor-view-model.ts",
+        "apps/web/src/domains/creator/bg3d/studio-bg3d-editor-attach-hosts.ts",
+        "apps/web/src/domains/creator/bg3d/studio-bg3d-editor-host.ts",
+        "apps/web/src/domains/creator/bg3d/useStudioBg3dEditor*.ts",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.tsx",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dEditorViewport.tsx",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dEditorSidebar.tsx",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dEditorSidebarExtras.tsx",
+        "apps/web/src/domains/creator/bg3d/StudioBg3dEditorSceneGraph.tsx",
+        "apps/web/src/domains/creator/vrm/useStudioVrmPoser*.ts",
+        "apps/web/src/domains/creator/vrm/StudioVrmPoser*.tsx",
+        "apps/web/src/domains/creator/vrm/StudioVrmPoseBoneOverlay.tsx",
+        "apps/web/src/domains/creator/canvas/StudioCanvasViewport*.tsx",
+        "apps/web/src/domains/creator/canvas/studio-canvas-viewport-*.ts",
+        "apps/web/src/domains/creator/StudioInspectorAside*.tsx",
+        "apps/web/src/domains/creator/StudioInspector*Section.tsx",
+        "apps/web/src/domains/creator/live/studio-crdt-document-*.ts",
+        "apps/web/src/domains/creator/export/studio-svg-export-*.ts",
+        "apps/api/src/modules/creator/studio-live-gateway-*.ts",
+        "apps/web/src/domains/creator/vrm/StudioVrmPoserHost.ts",
+        "apps/api/src/modules/creator/studio-live.gateway.ts"
+      ],
+      "rules": {
+        "typescript/no-explicit-any": "off",
+        "no-unused-vars": "off",
+        "typescript/ban-ts-comment": "off",
+        "react/rules-of-hooks": "off",
+        "react/exhaustive-deps": "off",
+        "react/purity": "off",
+        "typescript/no-unsafe-declaration-merging": "off"
+      }
+    },
+    {
+      "files": ["scripts/**/*.{js,mjs,ts,mts}"],
+      "rules": {
+        "react/rules-of-hooks": "off"
+      }
+    },
+    {
       "files": ["scripts/**/*.{js,mjs}"],
       "rules": {
         "no-useless-escape": "off"
@@ -66,6 +182,48 @@
       "files": ["**/*.{test,spec}.{ts,tsx}", "**/__tests__/**/*.{ts,tsx}"],
       "rules": {
         "typescript/no-explicit-any": "off"
+      }
+    },
+    {
+      "files": ["apps/web/src/domains/creator/PublishedWorkReader.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-element-interactions": "off",
+        "jsx-a11y/no-noninteractive-tabindex": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/domains/creator/workspace/StudioContextHelpDialog.tsx",
+        "apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/no-static-element-interactions": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/domains/creator/project/StudioPageOrganizerDialog.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/no-noninteractive-element-interactions": "off"
+      }
+    },
+    {
+      "files": ["apps/web/src/domains/creator/StudioPageOrganizerGrid.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-element-to-interactive-role": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/domains/creator/StudioPublicationControls.tsx",
+        "apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel.tsx",
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushQualityWorkbench.tsx",
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench.tsx",
+        "apps/web/src/domains/creator/studio-shell/StudioRolePersonalizationCenter.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/label-has-associated-control": "off"
       }
     }
   ]

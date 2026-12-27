@@ -283,6 +283,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+      - name: Fast oxlint check
+        run: pnpm run lint:fast
       - name: Restore ESLint result cache
         id: eslint-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -1216,6 +1218,45 @@ jobs:
       - name: 자체 안료·23종 브러시·GPU 공개 기능 검증
         if: matrix.lane == 'a11y-core'
         run: node scripts/verify-latent-pigment-browser.mjs
+      - name: Compute static catalog cache key
+        id: static-catalog-key
+        if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main')
+        shell: bash
+        run: |
+          set -euo pipefail
+          if digest="$(pnpm exec tsx scripts/build-static-catalog.ts --print-cache-key 2>/dev/null)" && [[ -n "$digest" ]]; then
+            printf 'key=%s-%s-static-catalog-v2-%s\n' \
+              "${RUNNER_OS}" "${RUNNER_ARCH}" "$digest" >> "$GITHUB_OUTPUT"
+            printf 'TOONSTUDIO_CATALOG_CACHE_FILE=%s/.cache/toonstudio-static-catalog/static-catalog.json\n' \
+              "$HOME" >> "$GITHUB_ENV"
+          fi
+      - name: Restore static catalog generator cache
+        id: static-catalog-cache
+        if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main') && steps.static-catalog-key.outputs.key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/toonstudio-static-catalog
+          key: ${{ steps.static-catalog-key.outputs.key }}
+      - name: Apply cached static catalog outputs
+        if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main') && steps.static-catalog-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          CATALOG_CACHE_DIR="$HOME/.cache/toonstudio-static-catalog"
+          if [[ -d "$CATALOG_CACHE_DIR/public/data" ]]; then
+            rm -rf apps/web/public/data apps/web/public/sitemaps apps/web/public/assets/search
+            mkdir -p apps/web/public/assets
+            cp -a "$CATALOG_CACHE_DIR/public/data" apps/web/public/data
+            if [[ -d "$CATALOG_CACHE_DIR/public/sitemaps" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/sitemaps" apps/web/public/sitemaps
+            fi
+            if [[ -f "$CATALOG_CACHE_DIR/public/sitemap.xml" ]]; then
+              cp "$CATALOG_CACHE_DIR/public/sitemap.xml" apps/web/public/sitemap.xml
+            fi
+            if [[ -d "$CATALOG_CACHE_DIR/public/assets/search" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/assets/search" apps/web/public/assets/search
+            fi
+          fi
       - name: Run serious and critical accessibility smoke
         if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main')
         run: pnpm run test:a11y
@@ -1353,14 +1394,67 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Compute static catalog cache key
+        id: static-catalog-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          if digest="$(pnpm exec tsx scripts/build-static-catalog.ts --print-cache-key 2>/dev/null)" && [[ -n "$digest" ]]; then
+            printf 'key=%s-%s-static-catalog-v2-%s\n' \
+              "${RUNNER_OS}" "${RUNNER_ARCH}" "$digest" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore static catalog generator cache
+        id: static-catalog-cache
+        if: steps.static-catalog-key.outputs.key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/toonstudio-static-catalog
+          key: ${{ steps.static-catalog-key.outputs.key }}
       - name: Build API and web without repeating the required web typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=6144
+          STATIC_CATALOG_CACHE_HIT: ${{ steps.static-catalog-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
+          CATALOG_CACHE_DIR="$HOME/.cache/toonstudio-static-catalog"
+          export TOONSTUDIO_CATALOG_CACHE_FILE="$CATALOG_CACHE_DIR/static-catalog.json"
+          if [[ "$STATIC_CATALOG_CACHE_HIT" == "true" ]] && [[ -d "$CATALOG_CACHE_DIR/public/data" ]]; then
+            rm -rf apps/web/public/data apps/web/public/sitemaps apps/web/public/assets/search
+            mkdir -p apps/web/public/assets
+            cp -a "$CATALOG_CACHE_DIR/public/data" apps/web/public/data
+            if [[ -d "$CATALOG_CACHE_DIR/public/sitemaps" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/sitemaps" apps/web/public/sitemaps
+            fi
+            if [[ -f "$CATALOG_CACHE_DIR/public/sitemap.xml" ]]; then
+              cp "$CATALOG_CACHE_DIR/public/sitemap.xml" apps/web/public/sitemap.xml
+            fi
+            if [[ -d "$CATALOG_CACHE_DIR/public/assets/search" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/assets/search" apps/web/public/assets/search
+            fi
+          fi
           mkdir -p artifacts/core
           git rev-parse HEAD > artifacts/core/commit.txt
           (pnpm --filter @webtoon-nest/api build && test -s apps/api/dist/apps/api/src/main.js && node --check apps/api/dist/apps/api/src/main.js && pnpm run build:bundle && pnpm run check:studio-bundle && pnpm run check:product-tour-remotion-chunks && test -s dist/.vite/manifest.json) 2>&1 | tee artifacts/core/build.log
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]] && [[ "$STATIC_CATALOG_CACHE_HIT" != "true" ]] && [[ -d apps/web/public/data ]]; then
+            rm -rf "$CATALOG_CACHE_DIR/public"
+            mkdir -p "$CATALOG_CACHE_DIR/public/assets"
+            cp -a apps/web/public/data "$CATALOG_CACHE_DIR/public/data"
+            if [[ -d apps/web/public/sitemaps ]]; then
+              cp -a apps/web/public/sitemaps "$CATALOG_CACHE_DIR/public/sitemaps"
+            fi
+            if [[ -f apps/web/public/sitemap.xml ]]; then
+              cp apps/web/public/sitemap.xml "$CATALOG_CACHE_DIR/public/sitemap.xml"
+            fi
+            if [[ -d apps/web/public/assets/search ]]; then
+              cp -a apps/web/public/assets/search "$CATALOG_CACHE_DIR/public/assets/search"
+            fi
+          fi
+      - name: Save static catalog generator cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.static-catalog-key.outputs.key != '' && steps.static-catalog-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/toonstudio-static-catalog
+          key: ${{ steps.static-catalog-key.outputs.key }}
       - name: 안료 번들 제외 검사와 지연 청크 원장 보존
         run: |
           set -euo pipefail
