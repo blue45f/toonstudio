@@ -9,15 +9,15 @@ import {
   STUDIO_AUTOSAVE_SQLITE_NAMESPACE,
   createStudioAutosaveSqliteStore,
   studioAutosaveSqliteLastKnownGoodKey,
-} from "../../storage/autosave-sqlite-store";
-import { createStudioAutosaveMonotonicGate } from "../../studio-cuttoon-editor/runtime/studio-autosave-monotonic-gate";
-import { createStudioSaveSyncSignalStore } from "../../workspace/save-sync-signals";
-import { useDocumentAutosaveSlice } from "./useDocumentAutosaveSlice";
-import { readStudioCuttoonEditorHostSource } from "../../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+} from "../storage/autosave-sqlite-store";
+import { createStudioAutosaveMonotonicGate } from "../studio-cuttoon-editor/runtime/studio-autosave-monotonic-gate";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
+import { useDocumentAutosaveSlice } from "./slices/useDocumentAutosaveSlice";
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
-import type { PageState } from "../../project/page-state";
-import type { StudioAutosavePayload } from "../../studio-autosave";
-import type { StudioLocalDatabase } from "../../workspace/local-database";
+import type { PageState } from "../project/page-state";
+import type { StudioAutosavePayload } from "../studio-autosave";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 function memoryDatabase(): StudioLocalDatabase {
   const store = new Map<string, string>();

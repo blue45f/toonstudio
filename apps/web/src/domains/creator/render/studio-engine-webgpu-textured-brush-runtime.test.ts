@@ -662,8 +662,9 @@ describe("textured RGBA16F WebGPU specialist runtime", () => {
       expect(shader).toContain(`@binding(${binding})`);
     }
     expect(shader).toContain("integer_noise");
-    expect(shader).toContain("let asset_grain = textureSample");
-    expect(shader).not.toContain("if (grain_kind");
+    expect(shader).toContain("grain_value = textureSampleLevel(");
+    expect(shader).toContain("if (grain_kind == 1u)");
+    expect(shader).toContain("else if (grain_kind == 2u)");
     expect(shader).toContain("let padded_size = tip_size + vec2f(2.0)");
     expect(shader).toContain(
       "let padded_uv = (uv * tip_size + vec2f(1.0)) / padded_size",
