@@ -136,4 +136,56 @@ describe("StudioHybridLogicalClock & StudioPlanarZigZagStrokeCodec", () => {
       expect.closeTo(0.12, 4), expect.closeTo(0.64, 4), expect.closeTo(0.28, 4), 1,
     ]);
   });
+
+  it("reuses cached DOMRect across repeated sampleSingle calls until invalidated or resized", () => {
+    let rectReads = 0;
+    const fakeCanvas = {
+      width: 400,
+      height: 200,
+      getBoundingClientRect: () => {
+        rectReads += 1;
+        return { left: 10, top: 20, width: 400, height: 200 };
+      },
+    } as unknown as HTMLCanvasElement;
+    const otherCanvas = {
+      width: 400,
+      height: 200,
+      getBoundingClientRect: () => {
+        rectReads += 1;
+        return { left: 50, top: 60, width: 400, height: 200 };
+      },
+    } as unknown as HTMLCanvasElement;
+    const coalescer = new ZeroAllocCanvasPointerCoalescer();
+    const ev = {
+      clientX: 110,
+      clientY: 120,
+      pressure: 0.6,
+      tiltX: 2,
+      tiltY: -1,
+      twist: 0,
+      timeStamp: 16,
+      pointerId: 7,
+    } as PointerEvent;
+
+    const first = coalescer.sampleSingle(ev, fakeCanvas, 0, 0);
+    expect(first.offsetX).toBe(100);
+    expect(first.offsetY).toBe(100);
+    for (let i = 0; i < 60; i += 1) {
+      coalescer.sampleSingle(ev, fakeCanvas, 0, 0);
+    }
+    expect(rectReads).toBe(1);
+
+    coalescer.invalidateLayout();
+    coalescer.sampleSingle(ev, fakeCanvas, 0, 0);
+    expect(rectReads).toBe(2);
+
+    fakeCanvas.width = 500;
+    coalescer.sampleSingle(ev, fakeCanvas, 0, 0);
+    expect(rectReads).toBe(3);
+
+    const switched = coalescer.sampleSingle(ev, otherCanvas, 0, 0);
+    expect(switched.offsetX).toBe(60);
+    expect(switched.offsetY).toBe(60);
+    expect(rectReads).toBe(4);
+  });
 });

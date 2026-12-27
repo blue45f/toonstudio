@@ -181,6 +181,8 @@ export class StudioExtremeOffscreenHostBridge {
       ev.preventDefault();
       this.activePointerId = ev.pointerId;
       try { this.canvas.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
+      // 캔버스 위 패널이 펼쳐지거나 접혀 resize/scroll 없이 위치만 바뀌어도 새 획 좌표가 어긋나지 않도록 갱신한다.
+      this.coalescer.invalidateLayout();
       const s = this.coalescer.sampleSingle(ev, this.canvas, this.viewportX, this.viewportY);
       if (this.sharedZeroCopy) this.producer.onPointerDown(s);
       else this.worker.postMessage({ type: "fallback-pointer", phase: "down", sample: { ...s } } satisfies ExtremeWorkerCommand);

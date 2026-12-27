@@ -1006,7 +1006,7 @@ body[data-studio-app="true"] .route-stage::before,
   isolation: isolate;
   overscroll-behavior: contain;
   backface-visibility: hidden;
-  will-change: opacity, transform, width, left, top;
+  will-change: opacity, transform;
   transition-property: left, top, width, border-color, box-shadow;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
