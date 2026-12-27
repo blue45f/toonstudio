@@ -156,7 +156,8 @@ describe("장면 도우미와 정밀 편집의 시선 상대", () => {
     expect(update).toHaveBeenCalledTimes(1);
     const call = update.mock.calls[0];
     if (!call) throw new Error("시선 명령이 없습니다.");
-    const plan = planBgCustomModelPoseUpdate([speaker, listener, guest], ...call);
+    const [id, patch] = call;
+    const plan = planBgCustomModelPoseUpdate([speaker, listener, guest], id, patch);
     const pose = plan?.customModels[0]?.pose;
     if (!pose) throw new Error("시선이 저장되지 않았습니다.");
     expect(direction(pose).angleTo(new Vector3(2, 0, 4))).toBeLessThan(0.004);

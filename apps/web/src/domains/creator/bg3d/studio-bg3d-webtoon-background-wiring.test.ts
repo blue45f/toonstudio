@@ -75,6 +75,7 @@ const LAZY_MODULES = [
   "./StudioBg3dRoomBuilderDetailControls",
   "./studio-bg3d-room-builder-i18n",
   "./StudioBg3dWebtoonBackgroundPicker",
+  "./studio-bg3d-editable-set",
   "./StudioBg3dBuildNotice",
   "./studio-bg3d-build-notice",
   "./studio-bg3d-webtoon-background-templates",
@@ -104,7 +105,11 @@ describe("웹툰 배경·방 만들기 지연 로드 경계", () => {
     expect(staticImporters("./StudioBg3dRoomBuilderDetailControls")).toEqual(["StudioBg3dRoomBuilderPanel.tsx"]);
     expect(staticImporters("./studio-bg3d-room-builder-i18n")).toEqual(["StudioBg3dRoomBuilderDetailControls.tsx"]);
     expect(staticImporters("./StudioBg3dWebtoonBackgroundPicker")).toEqual([]);
-    expect(staticImporters("./studio-bg3d-webtoon-background-templates")).toEqual(["StudioBg3dWebtoonBackgroundPicker.tsx"]);
+    expect(staticImporters("./studio-bg3d-editable-set")).toEqual(["StudioBg3dWebtoonBackgroundPicker.tsx"]);
+    expect(staticImporters("./studio-bg3d-webtoon-background-templates")).toEqual([
+      "StudioBg3dWebtoonBackgroundPicker.tsx",
+      "studio-bg3d-editable-set.ts",
+    ]);
     expect(staticImporters("./studio-bg3d-street-builder")).toEqual(["studio-bg3d-webtoon-background-templates.ts"]);
     // 안내 모듈과 안내 컴포넌트는 두 지연 청크 안에서만 쓴다.
     expect(staticImporters("./StudioBg3dBuildNotice")).toEqual(["StudioBg3dRoomBuilderPanel.tsx", "StudioBg3dWebtoonBackgroundPicker.tsx"]);
@@ -148,6 +153,7 @@ describe("웹툰 배경·방 만들기 지연 로드 경계", () => {
   it("선택기와 카탈로그·거리 생성기·안내는 three 나 렌더러를 가져오지 않는다", () => {
     for (const file of [
       "StudioBg3dWebtoonBackgroundPicker.tsx",
+      "studio-bg3d-editable-set.ts",
       "StudioBg3dBuildNotice.tsx",
       "studio-bg3d-build-notice.ts",
       "studio-bg3d-webtoon-background-templates.ts",

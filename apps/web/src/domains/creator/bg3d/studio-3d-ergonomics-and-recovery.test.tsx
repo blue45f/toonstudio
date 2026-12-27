@@ -272,7 +272,6 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
           cameraFovDeg={35}
           quadView={false}
           onCameraFovChange={vi.fn()}
-          onCameraPreset={vi.fn()}
         />
         <StudioAsset3dInspectorWorkbench
           onApplyMannequinBodySliders={vi.fn()}
