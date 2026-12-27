@@ -1,9 +1,32 @@
+import { findAttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
 import { bg3dPanelStatusText } from "../studio-bg3d-panel-status-i18n";
-import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS, type StudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { evaluateStudioBg3dAssetReview } from "./studio-bg3d-asset-review";
 import { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS } from "./studio-bg3d-asset-review-receipts";
 
-import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
+import type { Bg3dModelImportItem, Bg3dModelLibraryEntry } from "./bg3d-model-library";
+
+export function bundledEnvironmentImportMetadata(
+  asset: StudioBg3dEnvironmentAsset,
+): Omit<Bg3dModelImportItem, "file"> {
+  const { provenance, sha256 } = asset;
+  const model = findAttributedStageModel(sha256);
+  // 상업적 사용과 원본 재배포는 별개다. 배포용 CC BY 모델의 정본 출처를 공유할 때만
+  // 원본 동봉을 허용한다. 실제 바이트는 아래 해시로 검증한 뒤에만 등록된다.
+  const canRedistribute = model && model.id === asset.id && model.byteSize === asset.byteSize
+    && model.provenance === provenance && provenance.license === "CC BY 4.0";
+  return {
+    expectedSha256: sha256,
+    rights: {
+      status: provenance.license === "CC0-1.0" ? "public-domain" : "licensed",
+      commercialUse: provenance.commercialUse,
+      attributionRequired: provenance.attributionRequired,
+      licenseName: provenance.license === "CC0-1.0" ? "CC0 1.0" : provenance.license,
+      ...(provenance.attributionRequired && { attribution: provenance.attribution, aiGenerated: "yes" as const }),
+    },
+    ...(canRedistribute && { ingress: { kind: "studio-generated", modelFileExport: "allowed" } }),
+  };
+}
 
 /**
  * Deployment-owned environments are available without opening the user's SQLite/OPFS library.
