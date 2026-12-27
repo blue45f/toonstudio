@@ -200,7 +200,7 @@ interface Segment {
 }
 
 /** 약지의 접힌 두 번째 마디를 향해 엄지를 감싼다. 같은 배역 안에서는 한 번만 계산한다. */
-function victoryThumb(segments: readonly Segment[], slim: boolean) {
+function victoryThumb(segments: readonly Segment[], defaultClearance: number) {
   const index = segments.find(s => s.digit.name === "index");
   const pinky = segments.find(s => s.digit.name === "pinky");
   const ring = segments.filter(s => s.digit.name === "ring");
@@ -216,7 +216,7 @@ function victoryThumb(segments: readonly Segment[], slim: boolean) {
     target.addScaledVector(forward.clone().applyQuaternion(aim), length);
   }
   // 검수한 손 표면의 간격을 우선하고, 실측값이 없는 배역에는 골격별 기본 두께를 쓴다.
-  const clearance = root.base.thumbContact ?? (slim ? 0.172 : 0.335);
+  const clearance = root.base.thumbContact ?? defaultClearance;
   target.addScaledVector(forward, -width * 0.115).addScaledVector(across, width * 0.04)
     .addScaledVector(palm, width * clearance);
   const origin = position(root.base);
@@ -242,7 +242,9 @@ function victoryThumb(segments: readonly Segment[], slim: boolean) {
 export function prepareIllustratedHand(
   joints: readonly StageJointDescriptorLike[], hand: StageHandFingerPoseSpec["side"], verifiedActor = false,
 ) {
-  if (!hasIllustratedHands(joints)) return null;
+  const hero = verifiedActor && joints.length > 65 && joints.some(joint => joint.name === "TS_Jaw")
+    && joints.some(joint => /^mixamorig:?HeadTop_End$/u.test(joint.name));
+  if (!hero && !hasIllustratedHands(joints)) return null;
   const named = new Map(joints.map(joint =>
     [joint.name.trim().toLowerCase().replace(/^mixamorig[:_.-]+/u, "mixamorig"), joint] as const));
   const segments: Segment[] = [];
@@ -269,7 +271,11 @@ export function prepareIllustratedHand(
     }
   }
 
-  const contact = verifiedActor && hand !== "both" ? victoryThumb(segments, named.has("ts_headcrown")) : null;
+  // 기본 손 모양과 추가 동작의 회전을 같은 순서로 대조한다. VRM에는 새끼손가락이 약지보다 앞선다.
+  const order = hero ? new Map(joints.map((joint, index) => [joint.key, index])) : null;
+  // 기본 인물 8명의 양손에서 손 너비의 9%를 여유로 두면 엄지와 약지 표면이 0.9~1.6 mm 떨어진다.
+  const clearance = hero ? 0.09 : named.has("ts_headcrown") ? 0.172 : 0.335;
+  const contact = verifiedActor && hand !== "both" ? victoryThumb(segments, clearance) : null;
   // 하이파이브는 캐릭터의 기준 자세와 상관없이 손목에서 중지로 향하는 축을 사용한다.
   const flat = contact && hand !== "both" ? stagePalmBasis(named, hand, true) : null;
   return (spec: Gesture, fixedPressure?: number) => {
@@ -304,6 +310,7 @@ export function prepareIllustratedHand(
       result.push({ jointKey: key, rotation: offset.toArray() });
       parent = delta;
     }
+    if (order) result.sort((a, b) => (order.get(a.jointKey) ?? 0) - (order.get(b.jointKey) ?? 0));
     return result;
   };
 }

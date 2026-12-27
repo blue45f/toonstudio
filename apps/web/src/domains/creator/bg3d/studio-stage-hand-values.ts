@@ -40,10 +40,13 @@ function matches(fingers: Fingers, target: readonly Rotation[]) {
 export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: Hand, verifiedActor = false) {
   const webtoon = verifiedActor && joints.length === 65;
   const hand = prepareIllustratedHand(joints, side, webtoon);
+  // 기본 인물의 주먹·편안한 손은 대화 배치와 같은 계산을 유지한다. 추가 손 모양만 손바닥의 실제 축으로 푼다.
+  const gestureHand = webtoon ? hand : verifiedActor && !hand ? prepareIllustratedHand(joints, side, true) : null;
   const inRange = (v: number, min = 0) => Number.isFinite(v) && v >= min && v <= 1;
   const pose = (values: StageHandValues): Fingers => {
-    if (hand && inRange(values.curl01) && inRange(values.spread01, -0.3) && inRange(values.thumbOpposition01)) {
-      return hand(values);
+    const solve = values.gesture ? gestureHand : hand;
+    if (solve && inRange(values.curl01) && inRange(values.spread01, -0.3) && inRange(values.thumbOpposition01)) {
+      return solve(values);
     }
     return values.gesture ? [] : buildStageHandFingerJointOverrides(joints, { ...values, side });
   };
@@ -64,7 +67,7 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
     presets.push({ spec: STAGE_POINTING_HAND, fingers: pose(STAGE_POINTING_HAND) });
   }
   // 기존 펼침도 원고에서 그대로 읽는다. 새 손 모양은 기준 관절이 모두 확인된 내장 배역에만 더한다.
-  const gestures = hand && webtoon && keys.length === 15 && new Set(keys).size === 15
+  const gestures = gestureHand && keys.length === 15 && new Set(keys).size === 15
     ? [STAGE_OPEN_HAND, STAGE_VICTORY_HAND, STAGE_FLAT_HAND] : [];
   for (const spec of gestures) presets.push({ spec, fingers: pose(spec) });
   const withoutContact = (values: StageHandValues) => hand?.(values, 0) ?? [];

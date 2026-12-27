@@ -14,7 +14,7 @@ import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-char
 import { canEditStageHands, type readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { readStageHand, stageHandRig, STAGE_OPEN_HAND, type StageHandValues } from "./studio-stage-hand-values";
 import { STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
-import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
+import { createStageModelResolver, stageHeroActorForHash, supportsStageHandGrip } from "./studio-stage-model-identity";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
   STAGE_POINTING_HAND, STUDIO_STAGE_HAND_POSE_PRESETS,
@@ -88,7 +88,7 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
   const expanded = !collapsible || opened;
   const offsets = actor?.pose?.joints;
   const hash = expanded && actor && h.selectedModelJoints === joints ? createStageModelResolver(h)(actor).contentHash : null;
-  const verified = supportsStageHandGrip(hash);
+  const verified = supportsStageHandGrip(hash) || !!stageHeroActorForHash(hash);
   const rigs = useMemo(() =>
     (["left", "right"] as const).filter(side => side === "left" ? !leftHeld : !rightHeld)
       .map(side => stageHandRig(joints, side, verified)).filter(rig => rig !== null),

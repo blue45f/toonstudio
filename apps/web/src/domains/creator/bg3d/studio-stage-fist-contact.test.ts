@@ -3,10 +3,11 @@ import { computeBoundsTree, MeshBVH } from "three-mesh-bvh";
 import { describe, expect, it } from "vitest";
 
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
-import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { STUDIO_STAGE_VRM_WEBTOON_CAST } from "./studio-stage-actor-catalog";
+import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { prepareStageHandSurface } from "./studio-stage-hand-surface";
 import { readStageHand, stageHandRig, STAGE_OPEN_HAND } from "./studio-stage-hand-values";
-import { illustratedFingerTurns, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
+import { illustratedFingerTurns, STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import { STAGE_WAIST_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
 // 같은 손가락의 접히는 두 마디와 손가락 뿌리의 공유 피부는 검사 대상에서 뺀다.
@@ -85,6 +86,33 @@ function fingersInsideHand(skin: SkinnedMesh, side: string) {
   const thumb = clenchedHand(skin, side, "thumb");
   return () => palm() || thumb();
 }
+
+it.each(STUDIO_STAGE_VRM_WEBTOON_CAST)("$labelKo 양손의 편 손과 브이를 복원하고 엄지와 약지 사이를 잰다", async entry => {
+  const { root } = await loadStageMesh(entry.assetUrl);
+  const control = createStudioBg3dThreePoseController(root);
+  const skin = root.getObjectByName("TS_Body");
+  if (!(skin instanceof SkinnedMesh)) throw new Error("몸과 손을 찾지 못했습니다.");
+  for (const side of ["left", "right"] as const) {
+    const rig = stageHandRig(control.joints, side, true);
+    if (!rig) throw new Error("손 관절을 찾지 못했습니다.");
+    expect(stageHandRig(control.joints, side)?.gestures).toHaveLength(0);
+    const thumbIndex = clenchedHand(skin, side, "index");
+    const thumbRing = clenchedHand(skin, side, "ring");
+    const fingers = clenchedHand(skin, side, "thumb");
+    for (const spec of [STAGE_OPEN_HAND, STAGE_FLAT_HAND, { ...STAGE_VICTORY_HAND, curl01: 0.86 }, STAGE_VICTORY_HAND]) {
+      const turns = rig.pose(spec);
+      expect(turns.map(turn => turn.jointKey)).toEqual(rig.keys);
+      expect(turns).toHaveLength(15);
+      const joints = turns.map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
+      expect(readStageHand(rig, joints).values).toMatchObject(spec);
+      control.applyFromRestPose({ enabled: true, weight: 1, joints });
+      root.updateMatrixWorld(true);
+      expect(thumbIndex(), side).toBe(false);
+      expect(thumbRing(spec === STAGE_VICTORY_HAND), side).toBe(false);
+      expect(fingers(), side).toBe(false);
+    }
+  }
+});
 
 describe.each(["desktop", "mobile"] as const)("주먹의 접촉 · %s", profile => {
   it.each([["wonjae", "right"], ["harim", "left"], ["seoyun", "left"], ["dohun", "right"], ["dohun", "left"]] as const)(

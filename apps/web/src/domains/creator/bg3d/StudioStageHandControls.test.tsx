@@ -9,7 +9,8 @@ import { readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";
 import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
-import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { STUDIO_STAGE_VRM_WEBTOON_CAST } from "./studio-stage-actor-catalog";
+import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { readStageHand, stageHandRig, STAGE_OPEN_HAND } from "./studio-stage-hand-values";
 import { STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
@@ -88,12 +89,18 @@ describe("장면 손가락 조절", () => {
     expect(screen.queryByRole("button", { name: "브이" })).toBeNull();
   });
 
-  it.each([false, true])("브이와 펼친 손을 각각 한 번에 적용하고 조절·이전 자세·다시 실행을 구분한다 · 간편 %s", async simple => {
-    const { root, entry } = await loadStageActor("seoyun", "mobile");
+  it.each([
+    { simple: false, hero: false }, { simple: true, hero: false },
+    { simple: false, hero: true }, { simple: true, hero: true },
+  ])("브이·펼침의 미세 조절과 실행 취소·다시 실행을 구분한다 · 간편 $simple 기본 인물 $hero", async ({ simple, hero }) => {
+    const native = STUDIO_STAGE_VRM_WEBTOON_CAST.find(item => item.id === "ts-vrm-hero-v1-romance-female");
+    if (!native) throw new Error("서연이 없습니다.");
+    const { root, entry } = hero ? { ...await loadStageMesh(native.assetUrl), entry: native }
+      : await loadStageActor("seoyun", "mobile");
     const descriptors = collectStudioBg3dThreeJoints(root);
     const left = stageHandRig(descriptors, "left", true), right = stageHandRig(descriptors, "right", true);
     if (!left || !right) throw new Error("양손 관절이 필요합니다.");
-    const controls = mount({ ...initial, joints: [] }, descriptors, simple ? ["right"] : undefined, "sha256:" + entry.sha256);
+    const controls = mount({ ...initial, joints: [] }, descriptors, simple ? ["right"] : undefined, "sha256:" + entry.sha256, entry.id);
     if (simple) fireEvent.click(button("손 모양 왼손"));
     fireEvent.click(button("왼손"));
     fireEvent.click(button("브이"));

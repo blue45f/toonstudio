@@ -170,8 +170,12 @@ const bundledStageCharacters: readonly StudioStageActorCatalogEntry[] = Object.f
 
 const webtoonStageCharacters = STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES.map(stageWebtoonCharacter);
 
+export const STUDIO_STAGE_VRM_WEBTOON_CAST = Object.freeze(
+  webtoonStageCharacters.filter(entry => isStudioVrmProductionCatalogEntry(entry.id)),
+);
+
 export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalogEntry[] = Object.freeze([
-  ...webtoonStageCharacters.filter((entry) => isStudioVrmProductionCatalogEntry(entry.id)),
+  ...STUDIO_STAGE_VRM_WEBTOON_CAST,
   ...bundledStageCharacters.filter((entry) => isStudioVrmProductionCatalogEntry(
     entry.id === "stage-vrm-lumi" ? "sample-vrm" : entry.id.slice("stage-vrm-".length),
   )),

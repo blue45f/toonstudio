@@ -1,6 +1,6 @@
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import {
-  isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, STUDIO_STAGE_VRM_CHARACTER_CATALOG, type StudioStageActorCatalogEntry,
+  isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, STUDIO_STAGE_VRM_CHARACTER_CATALOG, STUDIO_STAGE_VRM_WEBTOON_CAST, type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { STUDIO_STAGE_CATALOG_PROPS } from "./studio-stage-mcp-prop-catalog";
@@ -80,6 +80,12 @@ export function stageCatalogEntryForHash(hash: string) {
   return entry?.kind === "vrm-character" && !STUDIO_STAGE_VRM_CHARACTER_CATALOG.includes(entry) ? undefined : entry;
 }
 
+/** 검수한 기본 인물의 표정과 손 모양에만 쓴다. 파일명·표시명·관절 수로 외부 모델을 추정하지 않는다. */
+export function stageHeroActorForHash(hash: string | null | undefined) {
+  const entry = hash && stageCatalogEntryForHash(hash);
+  return entry && STUDIO_STAGE_VRM_WEBTOON_CAST.includes(entry) ? entry : undefined;
+}
+
 /** 보관함의 모델 ID와 배치된 개체 ID를 구분한다. 파일 해시가 있으면 표시명만으로 다른 소품을 연결하지 않는다. */
 export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
   "modelLibrary" | "genericModelClassifications" | "readyCloneIds" | "failedCloneIds" | "attachmentByStorageModelIdRef"
@@ -92,9 +98,9 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     const attachment = host.attachmentByStorageModelIdRef?.current.get(key);
     const hash = (row?.contentHash ?? attachment?.hash)?.trim().toLowerCase().replace(/^sha256:/u, "");
     const verified = hash ? byHash.get(hash) : undefined;
-    // 해시로 확인한 웹툰 배역은 장면 속 별칭을 바꿔도 같은 모델이다.
+    // 해시로 확인한 배역과 기본 인물은 장면 속 별칭을 바꿔도 같은 모델이다.
     // 보관함 이름과 저장 ID는 계속 대조하고, 검증되지 않은 모델에는 이름 충돌 검사를 유지한다.
-    const actor = verified?.kind === "character" && stageWebtoonActorForHash("sha256:" + hash);
+    const actor = verified?.kind === "character" && (stageWebtoonActorForHash("sha256:" + hash) || stageHeroActorForHash("sha256:" + hash));
     const names = actor ? [key, row?.name] : [key, row?.name, model.name];
     const matches = names.map((name) => byName.get(canonicalName(name)));
     const identity = verified ?? matches.find((match) => match != null);
