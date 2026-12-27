@@ -89,7 +89,7 @@ function sourceSignature(source: CharacterFaceRenderSource | null): string {
   const { snapshot, recipe, profile } = source;
   return JSON.stringify([
     source.modelKey, Boolean(source.suspended), snapshot.forgeFace, snapshot.semanticMorphs, snapshot.irisColor, snapshot.handSide,
-    recipe.slots.mouth, profile.status, profile.semanticMorphs, profile.expressions, profile.irisTintable, profile.propsReady,
+    recipe.slots.mouth, profile.modelId, profile.status, profile.semanticMorphs, profile.expressions, profile.irisTintable, profile.propsReady,
   ]);
 }
 

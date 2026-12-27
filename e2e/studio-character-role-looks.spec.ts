@@ -35,6 +35,28 @@ const button = (root: Locator, name: string) => root.getByRole("button", { name,
 const room = (page: Page) => page.locator('[data-character-shaper="true"]');
 const figure = (editor: Locator) => editor.locator("[data-character-shaper-stage] canvas").first();
 
+/** 두 표정이 같은 무표정 사진으로 남지 않는지 픽셀로 확인한다. */
+async function expressionPhoto(card: Locator) {
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toBeInViewport({ ratio: 0.75 });
+  const image = card.locator("img[data-character-face-render]");
+  await expect(image).toBeVisible({ timeout: PREPARE });
+  const frame = await image.boundingBox();
+  if (!frame) throw new Error("표정 미리보기가 화면에 없어요.");
+  expect(frame.width).toBeLessThanOrEqual(frame.height + 1);
+  return image.evaluate(async img => {
+    if (!(img instanceof HTMLImageElement)) throw new Error("표정 미리보기를 확인하세요.");
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 96;
+    canvas.height = 120;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("표정 그림을 읽을 수 없어요.");
+    ctx.drawImage(img, 0, 0, 96, 120);
+    return Array.from(ctx.getImageData(0, 0, 96, 120).data);
+  });
+}
+
 async function openRole(editor: Locator, role: Role, activate: Activate) {
   const dismiss = editor.locator("[data-character-gesture-guide]").getByRole("button", { name: "확인" });
   if (await dismiss.isVisible()) await activate(dismiss);
@@ -174,6 +196,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await expectAppearance(dressed, before);
             await card.scrollIntoViewIfNeeded();
             await expect(card).toBeInViewport({ ratio: 0.95 });
+            if (!mobile) {
+              const joy = editor.locator('[data-character-performance-entry="expression:xf_joy"]');
+              await expect(joy).toHaveAccessibleName("기쁨");
+              await expect(joy).toHaveAttribute("data-character-performance-source", "actor", { timeout: PREPARE });
+            }
             await capture("editor");
             await checkStageAssistantLayout(page, info, prefix + "editor", "character");
           });
@@ -234,6 +261,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await expect(card).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
             await renderedStageSample(figure(source), undefined, PREPARE);
             await capture("reopened");
+            await test.step("다시 연 배역에서 기쁨과 슬픔을 다른 3D 얼굴로 표시한다", async () => {
+              if (mobile) {
+                await source.getByRole("searchbox", { name: /프리셋 검색/u }).clear();
+                await activate(source.locator('[data-character-subslot-tabs] [data-character-slot="expression"]'));
+              }
+              const attr = mobile ? "data-character-slot-card" : "data-character-performance-entry";
+              const joy = await expressionPhoto(source.locator(`[${attr}="expression:xf_joy"]`));
+              const sad = await expressionPhoto(source.locator(`[${attr}="expression:xf_sad"]`));
+              expect(changedArea(joy, sad)).toBeGreaterThan(0.01);
+              await capture("expressions");
+            });
             await activate(source.locator('[data-character-category="props"]'));
             const accessory = source.locator('[data-character-slot-card="accessory:' + role.accessory.propId + '"]');
             await expect(accessory).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });

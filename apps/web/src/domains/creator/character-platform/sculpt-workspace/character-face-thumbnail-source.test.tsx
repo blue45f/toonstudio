@@ -7,6 +7,7 @@ import { DEFAULT_AVATAR_FORGE_STATE } from "../../vrm/studio-vrm-avatar-forge";
 import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 
+import { ExpressionActor, hasOriginalExpressionLook } from "./character-expression-actor";
 import { CHARACTER_FACE_RENDER_UNSUPPORTED_MODEL } from "./character-face-render-plan";
 import {
   CharacterFaceRenderSourceBridge, bumpCharacterFaceRenderStyleRevision, publishCharacterFaceRenderSource, readCharacterFaceRenderSource,
@@ -109,6 +110,47 @@ afterEach(() => {
 });
 
 describe("얼굴 카드 썸네일 훅(G11)", () => {
+  it("표정 시트를 원래 얼굴과 헤어에만 쓰고 의상이나 포즈 변경은 허용한다", () => {
+    expect(hasOriginalExpressionLook(SNAPSHOT)).toBe(true);
+    expect(hasOriginalExpressionLook({ ...SNAPSHOT, customColors: { tops: "#112233" }, activePoseId: "wave" })).toBe(true);
+    expect(hasOriginalExpressionLook({ ...SNAPSHOT, hairStyle: "bun" })).toBe(false);
+    expect(hasOriginalExpressionLook({ ...SNAPSHOT, hairReplaceOriginal: true })).toBe(false);
+    expect(hasOriginalExpressionLook({ ...SNAPSHOT, customColors: { body: "#f5d4bc" } })).toBe(false);
+    expect(hasOriginalExpressionLook({ ...SNAPSHOT, irisColor: "#112233" })).toBe(false);
+    expect(hasOriginalExpressionLook({ ...SNAPSHOT, semanticMorphs: { eyeTilt: 0.4 } })).toBe(false);
+    expect(hasOriginalExpressionLook({ ...SNAPSHOT, forgeFace: { ...SNAPSHOT.forgeFace, headWidth: 0.99 } })).toBe(false);
+  });
+
+  it("같은 ID의 다른 모델과 화면 밖 표정은 그리지 않고 늦게 끝난 이전 얼굴을 버린다", async () => {
+    const joy = findCharacterSlotEntry("expression:xf_joy");
+    if (!joy) throw new Error("표정 프리셋 누락");
+    const vrm = createAuthoringPoseVrm();
+    const replacement = createAuthoringPoseVrm();
+    const probe = (actor: VRM, modelId = "sample") => (
+      <ExpressionActor.Provider value={{ vrm: actor, modelId, original: false, expressions: ["happy"] }}>
+        <Probe entry={joy} />
+      </ExpressionActor.Provider>
+    );
+    act(() => publishCharacterFaceRenderSource({
+      vrm, modelKey: "sample#1#0", faceController: null, profile: { ...PROFILE, expressions: ["happy"] },
+      snapshot: { ...SNAPSHOT, hairStyle: "bun", irisColor: "#6a4a34" }, recipe: createEmptyCharacterRecipe(),
+    }));
+    const view = render(probe(replacement));
+    act(() => setVisible(true));
+    view.rerender(probe(vrm, "other"));
+    act(() => setVisible(true));
+    expect(observers.filter(observer => observer.target)).toHaveLength(0);
+    view.rerender(probe(vrm));
+    expect(renderer.calls).toHaveLength(0);
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(1));
+    expect(renderer.calls[0].request.state).toMatchObject({ irisColor: "#6a4a34", expressionWeights: { happy: 1 } });
+    view.rerender(probe(replacement));
+    expect(renderer.calls[0].signal.aborted).toBe(true);
+    await act(async () => renderer.calls[0].settle({ status: "rendered", url: "blob:wrong-face" }));
+    expect(screen.getByTestId("probe").dataset.url).toBe("");
+  });
+
   it("원고 복원과 배역 적용이 끝난 뒤 마지막 얼굴과 리그로만 촬영한다", async () => {
     const vrm = createAuthoringPoseVrm();
     const view = render(workspace(vrm, { hydrated: false }));

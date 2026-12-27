@@ -2,11 +2,12 @@
  * 뷰포트 아래 표정·포즈·손 모양 썸네일 스트립(참조 아트의 하단 필름 스트립).
  *
  * 카드는 오른쪽 선반과 같은 카탈로그 항목이고, 누르면 같은 적용 명령으로 한 번에 한 Undo 단계만
- * 쌓인다. 포즈·표정은 기본 모델 예시를 먼저 보여 주고 지원하지 않는 모델에는 기존 미리보기를 쓴다.
+ * 쌓인다. 표정은 현재 배우에 맞게 확대하며, 실제로 그릴 수 없는 표정은 도해로 구분한다.
  */
 import { Check } from "lucide-react";
 import { useContext, useId, useMemo, useRef, useState } from "react";
 
+import { ExpressionActor } from "./character-expression-actor";
 import { commitCharacterPresetClick } from "./character-preset-click";
 import { CHARACTER_POSE_GROUPS } from "./character-sculpt-catalog";
 import { CharacterPerformanceTile } from "./CharacterPerformanceTile";
@@ -45,15 +46,19 @@ function PerformanceStripItem({
   readonly onSelect: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const thumbRef = useRef<HTMLSpanElement>(null);
+  const reasonId = useId();
   const tile = useCharacterPerformanceTile(entry, handSide);
   const faceRender = useCharacterFaceThumbnail(entry, thumbRef, !tile.pending && !tile.style);
   return (
     <button
       type="button"
       data-character-performance-entry={entry.id}
+      data-character-performance-source={tile.style ? "example" : faceRender.url ? "actor" : "diagram"}
       aria-pressed={selected}
+      aria-label={entry.slot === "expression" ? entry.label : undefined}
+      aria-describedby={faceRender.fallbackReason ? reasonId : undefined}
       disabled={disabled}
-      title={title}
+      title={faceRender.fallbackReason ? `${title} · ${faceRender.fallbackReason}` : title}
       onClick={onSelect}
     >
       <span ref={thumbRef} className="relative block size-[50px] shrink-0 overflow-hidden rounded-lg bg-canvas/70">
@@ -72,6 +77,7 @@ function PerformanceStripItem({
         )}
       </span>
       <span className="character-performance-strip__label">{entry.label}</span>
+      {faceRender.fallbackReason && <span className="sr-only" id={reasonId}>{faceRender.fallbackReason}</span>}
       {selected ? <Check size={12} aria-hidden className="character-performance-strip__check" /> : null}
     </button>
   );
@@ -86,6 +92,7 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
   const tabListRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<CharacterPerformanceTab>("expression");
   const examples = useContext(PerformanceGalleryModel);
+  const actor = useContext(ExpressionActor);
   const [poseFilter, setPoseFilter] = useState<CharacterPerformancePoseFilter>("featured");
   const entries = useMemo(
     () => listCharacterPerformanceEntries(binding.catalog.entries, tab, poseFilter),
@@ -181,9 +188,11 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
           </div>
         )}
         <p className="character-performance-strip__note">
-          {lockReason ?? (examples
-            ? bt("기본 모델 예시 · 눌러서 내 캐릭터에 적용", "Base model examples · tap to apply to your character")
-            : bt("모양 도해 · 누르면 3D에 바로 적용 · ⌘Z로 되돌리기", "Shape diagrams · tap to apply in 3D · ⌘Z to undo"))}
+          {lockReason ?? (tab === "expression" && actor && (!actor.original || !examples)
+            ? bt("표정 확대 · 미지원 표정은 도해로 표시", "Close-ups · diagrams for unsupported expressions")
+            : examples
+              ? bt("기본 모델 예시 · 눌러서 내 캐릭터에 적용", "Base model examples · tap to apply to your character")
+              : bt("모양 도해 · 누르면 3D에 바로 적용 · ⌘Z로 되돌리기", "Shape diagrams · tap to apply in 3D · ⌘Z to undo"))}
         </p>
       </div>
       <div

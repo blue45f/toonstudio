@@ -41,6 +41,7 @@ import {
   recordCharacterLabTelemetry,
 } from "./character-lab-cross-labs-telemetry";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
+import { ExpressionActor, hasOriginalExpressionLook, useExpressionActor } from "./character-expression-actor";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
@@ -320,6 +321,16 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   // 카드에는 확정된 헤어를 표시하고 드래그 중인 모양은 편집 뷰에만 반영한다.
   const committedDocument = (controller.authoring.snapshot ?? controller.authoring.authority.getSnapshot()).document;
   const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
+  const expressionModel = typeof h.activeModelId === "string" ? h.activeModelId : null;
+  const expressionVrm = h.status === "ready" && binding.profile.status === "ready"
+    && binding.profile.modelId === expressionModel && !controller.hostRuntime.error ? h.vrm ?? null : null;
+  const expressions = binding.profile.expressions;
+  const originalExpressionLook = Boolean(expressionVrm && controller.authoring.hydrated && expressions.length
+    && hasOriginalExpressionLook(binding.snapshot)
+    && !committedDocument.groom.groups.some(group => group.visible && group.guides.length));
+  const expressionActor = useExpressionActor({
+    vrm: expressionVrm, modelId: expressionModel, original: originalExpressionLook, expressions,
+  });
   // 작업실 탭을 옮겨도 구성은 남기되 다른 원고나 원본 모델로 넘기지 않는다.
   const [ensemble, setEnsemble] = useState<{
     scope: typeof captureScope; modelId: string; state: CharacterShaperDuoSceneState;
@@ -456,7 +467,9 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         </>
       ) : (
         <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
-          <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
+          <ExpressionActor.Provider value={expressionActor}>
+            <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
+          </ExpressionActor.Provider>
           <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={stageReturn ? undefined : documentId}
             readDrawing={() => {
               if (!controller.authoring.hydrated || controller.surfaceInk?.inProgress) return null;

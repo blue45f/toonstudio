@@ -32,6 +32,7 @@ vi.mock("./character-face-head-clone", () => ({
         frontSign: 1, eyeCenter: [0, 0.058, 0.075], eyeHalfWidth: 0.069, eyeHalfHeight: 0.02,
         chinY: -0.034, crownY: 0.206, headCenter: [0, 0.09, 0], headHalfWidth: 0.104, faceFront: 0.104,
       },
+      expressions: new Map([["happy", { isBinary: false }], ["blink", { isBinary: true }]]),
       refreshMaterials: calls.refresh, dispose: calls.dispose,
     },
   }),
@@ -77,6 +78,20 @@ afterEach(async () => {
 });
 
 describe("얼굴 카드의 재질과 사진 수명", () => {
+  it("모프가 없거나 이진 표정이 열리지 않으면 같은 무표정 사진을 반복하지 않는다", async () => {
+    const expression = (key: string, expressionWeights: Record<string, number>): CharacterFaceRenderRequest => ({
+      ...request(key), kind: "expression", entryId: "expression:" + key, state: { ...base, expressionWeights },
+    });
+    for (const item of [expression("absent", { surprised: 1 }), expression("partial", { blink: 0.3 })]) {
+      expect(await renderCharacterFaceThumbnail(item)).toMatchObject({ status: "unsupported" });
+    }
+    expect(calls.draw).not.toHaveBeenCalled();
+    for (const item of [expression("joy", { happy: 1 }), expression("neutral", {})]) {
+      expect(await renderCharacterFaceThumbnail(item)).toMatchObject({ status: "rendered" });
+    }
+    expect(calls.draw).toHaveBeenCalledTimes(2);
+  });
+
   it("적용 중 대기열과 재질 검사를 멈추고 같은 리그가 돌아오면 머리와 사진을 재사용한다", async () => {
     const source = readCharacterFaceRenderSource();
     if (!source) throw new Error("얼굴 모델이 필요해요.");

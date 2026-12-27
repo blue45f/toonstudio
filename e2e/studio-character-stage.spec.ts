@@ -97,6 +97,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const place = shaper.locator('[data-character-dock-action="place-bg3d"]');
           await expect(shaper.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
           await expect(place).toBeEnabled({ timeout: PREPARE });
+          if (!mobile) {
+            const faces = shaper.locator('[data-character-performance-strip="expression"] [data-character-performance-render]');
+            await expect(faces).toHaveCount(28, { timeout: PREPARE });
+            await expect(faces.first()).toHaveCSS("background-image", /sample-vrm-expression\.webp/u);
+          }
           for (const [category, slot, preset] of [["face", "face-shape", "oval"], ["pose", "pose", GREETING_POSE]]) {
             await activate(shaper.locator('[data-character-category="' + category + '"]'));
             if (mobile && category === "face") {
@@ -156,9 +161,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
                   };
                 });
                 expect(fit).toEqual({ fields: 2, overflow: 0, cut: false });
-                const faces = shaper.locator('[data-character-performance-strip="expression"] [data-character-performance-render]');
-                await expect(faces).toHaveCount(28, { timeout: PREPARE });
-                await expect(faces.first()).toHaveCSS("background-image", /sample-vrm-expression\.webp/u);
+                const joy = shaper.locator('[data-character-performance-entry="expression:xf_joy"]');
+                await expect(joy).toHaveAttribute("data-character-performance-source", "actor", { timeout: PREPARE });
+                await expect.poll(() => joy.locator("img[data-character-face-render]")
+                  .evaluate(img => img instanceof HTMLImageElement && img.naturalWidth > 0)).toBe(true);
               }
               await page.screenshot({ path: info.outputPath("presets.png") });
             }

@@ -270,6 +270,15 @@ export async function renderCharacterFaceThumbnail(
     if (!source || !current(source)) return { status: "cancelled" };
     const head = headFor(source);
     if (head.build.status === "unsupported") return { status: "unsupported", reason: head.build.reason };
+    if (request.kind === "expression") {
+      // 색상·텍스처만 바꾸는 표정은 머리의 모프 바인드로 재현할 수 없다. 같은 무표정 사진을 반복하지 않는다.
+      const { expressions } = head.build.clone;
+      const weights = Object.entries(request.state.expressionWeights);
+      if (weights.length && !weights.some(([name, weight]) => {
+        const binding = expressions.get(name);
+        return binding && weight > (binding.isBinary ? 0.5 : 0);
+      })) return { status: "unsupported", reason: "이 표정은 얼굴 모양으로 재현할 수 없어 도해로 보여 줘요." };
+    }
     const signature = readStyle(head);
     const key = `${request.key}|${signature}`;
     const hit = cache.get(key);
