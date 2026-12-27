@@ -71,6 +71,27 @@ async function addHair(page: Page, info: TestInfo, activate: Activate) {
     return { width, height, pixels: [canvas.width, canvas.height], scale: canvas.width / width };
   });
   await info.attach("hair-density", { body: JSON.stringify(density), contentType: "application/json" });
+  if (page.viewportSize()?.width === 375) {
+    const adjust = editor.getByRole("combobox", { name: "미리보기에서 조절할 값" });
+    await expect(adjust.locator("option")).toHaveCount(6);
+    await expect(adjust).toBeInViewport({ ratio: 1 });
+    await adjust.selectOption("baseWidth");
+    const value = editor.locator("output");
+    await expect(value).toHaveText("6.5 cm");
+    for (const [name, result] of [["폭 +1cm", "7.5 cm"], ["폭 -1cm", "6.5 cm"]]) {
+      const step = button(editor, name);
+      await expect(step).toBeInViewport({ ratio: 1 });
+      const size = await step.boundingBox();
+      expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(44);
+      await activate(step);
+      await expect(value).toHaveText(result);
+      await expect(apply).toBeEnabled({ timeout: PREPARE });
+      await renderedStageSample(sample);
+      expect((await sample.boundingBox())?.height ?? 0).toBeGreaterThan(300);
+    }
+    expect(await panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    await expect(apply).toBeInViewport({ ratio: 1 });
+  }
   await page.screenshot({ path: info.outputPath("hair-preview.png") });
   await activate(apply);
   await expect(apply).toBeDisabled();
