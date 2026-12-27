@@ -1,4 +1,4 @@
-import { type ReactNode, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { afterPublicFirstPaint } from "./after-public-first-paint";
@@ -62,6 +62,59 @@ const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/St
 const PwaConnectionPulse = lazy(() => import("@/shared/pwa/PwaConnectionPulse").then((m) => ({ default: m.PwaConnectionPulse })));
 const GlobalNoticeBudgetBridge = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/site-experience/GlobalNoticeBudgetBridge").then((m) => ({ default: m.GlobalNoticeBudgetBridge }))));
 const SiteConnectionNotice = lazy(() => import("@/shared/components/site-experience/SiteConnectionNotice").then((m) => ({ default: m.SiteConnectionNotice })));
+
+const PWA_INSTALL_SHOWCASE_OPEN_EVENT = "toonstudio:open-install-showcase";
+
+function DeferredStudioPwaInstallShowcase({ studioEditor }: { readonly studioEditor: boolean }) {
+  const [eagerMounted, setEagerMounted] = useState(!studioEditor);
+  const [activated, setActivated] = useState(!studioEditor);
+  const [LoadedHost, setLoadedHost] = useState<ComponentType | null>(null);
+  const pendingReplayRef = useRef(false);
+
+  useEffect(() => {
+    if (!studioEditor) {
+      setEagerMounted(true);
+      setActivated(true);
+      return;
+    }
+    if (eagerMounted || activated || typeof window === "undefined") return;
+    const onOpen = () => {
+      pendingReplayRef.current = true;
+      setActivated(true);
+    };
+    window.addEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, onOpen, { once: true });
+    return () => window.removeEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, onOpen);
+  }, [activated, eagerMounted, studioEditor]);
+
+  useEffect(() => {
+    if (eagerMounted || !studioEditor || !activated || LoadedHost) return;
+    let active = true;
+    void import("@/shared/pwa/PwaInstallShowcaseHost").then(
+      (module) => {
+        if (active) setLoadedHost(() => module.PwaInstallShowcaseHost);
+      },
+      () => {
+        if (active) {
+          pendingReplayRef.current = false;
+          setActivated(false);
+        }
+      },
+    );
+    return () => { active = false; };
+  }, [LoadedHost, activated, eagerMounted, studioEditor]);
+
+  useEffect(() => {
+    if (!LoadedHost || !pendingReplayRef.current || typeof window === "undefined") return;
+    pendingReplayRef.current = false;
+    window.dispatchEvent(new CustomEvent(PWA_INSTALL_SHOWCASE_OPEN_EVENT));
+  }, [LoadedHost]);
+
+  if (eagerMounted) {
+    return <Suspense fallback={null}><PwaInstallShowcaseHost /></Suspense>;
+  }
+  if (LoadedHost) return <LoadedHost />;
+  return null;
+}
 
 /** 공개 셸 본문 맨 위의 알림 한 줄 자리(첫 방문 베타 안내). 작업공간은 자기 본문 칸에 따로 둔다. */
 const registerShellNoticeSlot = (element: HTMLDivElement | null) => setTopNoticeSlot("shell", element);
@@ -379,7 +432,7 @@ export function AppShell({
       <AccountNudgeHost />
       <AuthModalRequestHost />
       {pwaInstallPromptAllowed ? (
-        <Suspense fallback={null}><PwaInstallShowcaseHost /></Suspense>
+        <DeferredStudioPwaInstallShowcase studioEditor={studioEditor} />
       ) : null}
       <Suspense fallback={null}><PwaConnectionPulse /></Suspense>
       <Suspense fallback={null}><GlobalNoticeBudgetBridge /></Suspense>
