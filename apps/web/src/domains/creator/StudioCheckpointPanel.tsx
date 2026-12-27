@@ -438,6 +438,12 @@ export function StudioCheckpointPanel({
 
   if (!open || typeof document === "undefined") return null;
   const visibleError = visibleTab === "server" ? serverError : error;
+  const renderErrorAlert = (message: string | null) => message ? (
+    <p role="alert" className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad">
+      <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
+      {message}
+    </p>
+  ) : null;
   const comparisonVisible = (visibleTab === "server" && selectedServerRevision !== null) || localComparison !== null;
   const pageLabels = serverComparison?.pageLabels ?? (comparisonProject ? projectPageLabels(comparisonProject) : {});
   const mergedResumeLabels = { ...extractProjectPageLabels(checkpoints[0]?.payload), ...resumePageLabels };
@@ -578,6 +584,7 @@ export function StudioCheckpointPanel({
           </div>
         ) : localComparison ? (
           <div id={`${tabListId}-local-panel`} role="tabpanel" aria-label={`${localComparison.target.name} 시각 비교`} className="flex min-h-0 flex-1 flex-col">
+            {renderErrorAlert(error)}
             <StudioRevisionCompareView compareMode="checkpoint" targetRevision={localComparison.targetOrder} baseRevision={localComparison.baselineOrder}
               comparison={localComparison.comparison} visualCompare={localComparison.visualCompare} textDiffEntries={localComparison.textDiffEntries}
               pageLabels={localComparison.comparison.pageLabels} loading={false} error={null} restoring={interactionLocked} confirmingRestore={false}
@@ -642,12 +649,7 @@ export function StudioCheckpointPanel({
           ) : null}
         </form> : null}
 
-        {visibleError && (
-          <p role="alert" className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad">
-            <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
-            {visibleError}
-          </p>
-        )}
+        {renderErrorAlert(visibleError)}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <StudioHistoryFilmstripBar mode={visibleTab === "server" ? "server" : "local"} interactionLocked={interactionLocked}

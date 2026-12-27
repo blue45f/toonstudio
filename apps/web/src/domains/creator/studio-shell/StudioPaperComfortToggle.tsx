@@ -2,6 +2,7 @@ import { Check, Eye } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./studio-paper-comfort.css";
 import {
@@ -20,9 +21,12 @@ interface StudioPaperComfortToggleProps {
  * 문서 루트 data-studio-paper-comfort 속성을 갱신해 순수 CSS 톤을 즉시 반영한다.
  */
 export function StudioPaperComfortToggle({ onChange }: StudioPaperComfortToggleProps) {
+  const bt = useBilingual("studio.paperComfort");
   const [tone, setTone] = useStudioPaperComfortTone();
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeOption = STUDIO_PAPER_COMFORT_OPTIONS.find((item) => item.id === tone) ?? STUDIO_PAPER_COMFORT_OPTIONS[0]!;
+  const groupLabel = bt("캔버스 바깥 여백 눈보호 톤", "Canvas surround eye-comfort tone");
+  const activeLabel = bt(activeOption.label, activeOption.labelEn);
 
   useEffect(() => {
     syncStudioPaperComfortAttribute(tone);
@@ -54,7 +58,7 @@ export function StudioPaperComfortToggle({ onChange }: StudioPaperComfortToggleP
 
   return (
     <section
-      aria-label="캔버스 바깥 여백 눈보호 톤"
+      aria-label={groupLabel}
       data-testid="studio-paper-comfort-toggle"
       className="space-y-3 [word-break:keep-all]"
     >
@@ -62,20 +66,20 @@ export function StudioPaperComfortToggle({ onChange }: StudioPaperComfortToggleP
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
             <Eye size={15} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>캔버스 바깥 여백 눈보호</span>
+            <span>{bt("캔버스 바깥 여백 눈보호", "Canvas surround eye comfort")}</span>
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
-            {activeOption.description}
+            {bt(activeOption.description, activeOption.descriptionEn)}
           </p>
         </div>
         <span className="inline-flex min-h-7 items-center rounded-full border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2">
-          현재: {activeOption.label}
+          {bt(`현재: ${activeLabel}`, `Current: ${activeLabel}`)}
         </span>
       </div>
 
       <div
         role="radiogroup"
-        aria-label="캔버스 바깥 여백 눈보호 톤"
+        aria-label={groupLabel}
         className="grid grid-cols-1 gap-2 sm:grid-cols-3"
       >
         {STUDIO_PAPER_COMFORT_OPTIONS.map((option, index) => {
@@ -104,7 +108,7 @@ export function StudioPaperComfortToggle({ onChange }: StudioPaperComfortToggleP
                 data-paper-comfort-swatch={option.id}
                 className="size-5 shrink-0 rounded-full border border-line-strong"
               />
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
+              <span className="min-w-0 flex-1 truncate">{bt(option.label, option.labelEn)}</span>
               {checked ? <Check size={14} className="shrink-0 text-accent" aria-hidden="true" /> : null}
             </button>
           );

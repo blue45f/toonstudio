@@ -490,6 +490,12 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     fireEvent.click(within(compareView).getByRole("button", { name: /이 시점 복원/u }));
     expect(props.onRestore).toHaveBeenCalledWith(cpLatest);
 
+    // 로컬 복원이 실패하면 시각 비교 화면을 유지한 채 오류 알림을 표시한다.
+    rerender(<StudioCheckpointPanel {...props} error="복원할 원본 데이터를 읽지 못했어요." />);
+    expect(screen.getByTestId("studio-revision-compare")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("복원할 원본 데이터를 읽지 못했어요.");
+    rerender(<StudioCheckpointPanel {...props} />);
+
     // Esc로 비교 화면만 닫히고 패널 전체는 유지된다.
     fireEvent.keyDown(window, { key: "Escape" });
     expect(props.onClose).not.toHaveBeenCalled();
