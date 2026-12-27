@@ -55,7 +55,13 @@ function continuationLines(body: string): string[] {
       inGuide = true;
       return false;
     }
-    if (inGuide && (!text || /^[-*]\s+/u.test(text))) return false;
+    if (inGuide) {
+      if (!text) return false;
+      if (/^[-*]\s+/u.test(text)) {
+        const bare = text.replace(/^[-*]\s+/u, "");
+        if (!matchNamedStudioScene(scriptLine(text)) && !STORY_CUT_MARKER.test(bare)) return false;
+      }
+    }
     inGuide = false;
     return true;
   });

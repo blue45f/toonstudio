@@ -141,6 +141,12 @@ describe("다음 화 대본 초안", () => {
     expect(storyEnding({ ...source, body })).toBe("Sua: Wait.");
     expect(readLastStoryScene(`${cast}\n### The pier\n- Jo: Stop.`).speaker).toBe("Jo");
     expect(readLastStoryScene(`${cast}\n장면 2 — 항구\n- 솔: 가자.`)).toEqual({ speaker: "솔", location: "항구" });
+
+    const bulletSceneBody = "## 등장인물 가이드\n- 민호: 탐정\n\n- 장면 2 — 항구\n- 솔: 가자.";
+    expect(readLastStoryScene(bulletSceneBody)).toEqual({ speaker: "솔", location: "항구" });
+    expect(storyEnding({ ...source, body: bulletSceneBody })).toBe("솔: 가자.");
+    const bulletCutBody = "## 등장인물 가이드\n- 민호: 탐정\n\n* [컷 2] 솔: 가자.";
+    expect(storyEnding({ ...source, body: bulletCutBody })).toBe("솔: 가자.");
   });
 
   it("미리 정한 도입을 첫 사건에도 적으면 한 번만 쓴다", () => {
