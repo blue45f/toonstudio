@@ -151,8 +151,10 @@ describe("StudioUnifiedBrushPicker", () => {
     expect(inspectorUtilitySource).toContain("onOpenBrushCatalog(event.currentTarget)");
     expect(inspectorUtilitySource).toContain("onOpenBrushCatalog");
     expect(inspectorUtilitySource).not.toContain("<StudioBrushCatalogPortal");
-    expect(studioPageSource).toContain("brushCatalogSession");
-    expect(studioPageSource.match(/<StudioBrushCatalogPortal/g)).toHaveLength(1);
+    expect(studioPageSource.match(/<StudioCuttoonBrushCatalogSlot\b/g)).toHaveLength(1);
+    expect(studioPageSource).toContain("brushCatalogSession={brushCatalogSession}");
+    expect(studioPageSource).toContain("if (!brushCatalogSession) return null;");
+    expect(studioPageSource.match(/<StudioBrushCatalogPortal\b/g)).toHaveLength(1);
   });
 
   it("keeps extracted inspector colour controls explicit and touch friendly", () => {
