@@ -30,7 +30,7 @@ test("회원·반·기관의 FOR SHARE는 updatedAt 한 열의 UPDATE 권한으�
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(172);
+  expect(manifest).toHaveLength(173);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
@@ -56,6 +56,7 @@ test("manifest lists every numbered SQL migration exactly once in order", () => 
     "0170_creator_marketplace_toonstudio_standard_license",
     "0171_studio_3d_generation_storage",
     "0172_traffic_web_vital",
+    "0173_studio_byok_and_lora_guard",
   ]);
   expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(manifest.length);
 });
