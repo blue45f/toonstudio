@@ -274,7 +274,7 @@
     "apps/web/src/domains/creator/vrm/StudioVrmAvatarForgePanel.tsx": 1115,
     "apps/web/src/domains/creator/vrm/StudioVrmJointHandles.tsx": 1517,
     "apps/web/src/domains/creator/vrm/StudioVrmPropPanel.tsx": 1438,
-    "apps/web/src/domains/creator/vrm/StudioVrmWardrobePropsProjection.tsx": 1364,
+    "apps/web/src/domains/creator/vrm/StudioVrmWardrobePropsProjection.tsx": 1334,
     "apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.tsx": 997,
     "apps/web/src/domains/creator/vrm/studio-vrm-asset-sqlite-opfs-repository.ts": 2485,
     "apps/web/src/domains/creator/vrm/studio-vrm-avatar-forge.ts": 1077,
