@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from "react-dom";
 import { StudioColorEditor } from "./color/StudioColorEditor";
 import { StudioSpectralBlendPreviewChip } from "./canvas-chrome/StudioSpectralBlendPreviewChip";
+import { StudioWorkPinnedSwatches } from "./studio-shell/StudioWorkPinnedSwatches";
 import { resolveStudioColorSurfacePosition } from "./color/studio-color-surface-position";
 import { useStudioColorTargetKey, useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
 import { useStudioColorSession } from "./color/useStudioColorSession";
@@ -45,13 +46,14 @@ export type StudioColorPopoverProps = {
   onPinToWorkspace?: () => void;
   historyStatus?: StudioRecentColorsStatus;
   onRetryHistory?: () => void;
+  workId?: string;
 };
 
 export function StudioColorPopover({ value, onChange, recentColors, documentColors = [],
   onUseColor, onPreviewColor, onCommitColor, onCancelColor, onInteractionEnd, onRequestCanvasEyedropper,
   label: givenLabel, purpose = "generic", className, initialOpen = false, initialTab = "quick",
   triggerVariant = "swatch", triggerNone = false, triggerMixed = false, disabled = false,
-  controlId, targetKey: explicitTarget, onRequestOpen, onBeforeOpen, onPinToWorkspace, historyStatus, onRetryHistory,
+  controlId, targetKey: explicitTarget, onRequestOpen, onBeforeOpen, onPinToWorkspace, historyStatus, onRetryHistory, workId,
 }: StudioColorPopoverProps) {
   const bt = useBilingual("studio.colorWindow");
   const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
@@ -213,14 +215,21 @@ export function StudioColorPopover({ value, onChange, recentColors, documentColo
               onOpenManuscriptColors={manuscriptColorCheck ? () => {
                 if (finish(false)) manuscriptColorCheck.setOpen(true, triggerRef.current);
               } : undefined} />
+            <StudioWorkPinnedSwatches
+              workId={workId}
+              activeColor={session.color}
+              onPickColor={change}
+              divider="top"
+              className="mt-3"
+            />
             <details
               data-studio-spectral-blend-disclosure="true"
-              className="mt-3 rounded-xl border border-line bg-card/60"
+              className="mt-3 border-t border-line pt-1"
             >
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between px-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
                 {bt("물감 섞임 미리보기", "Paint mixing preview")}
               </summary>
-              <div className="px-2 pb-2">
+              <div className="px-1 pb-2">
                 <StudioSpectralBlendPreviewChip
                   foregroundHex={session.color}
                   canvasBaseHex={recentColors.find((hex) => hex.toLowerCase() !== session.color.toLowerCase())}
