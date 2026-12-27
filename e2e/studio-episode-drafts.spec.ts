@@ -709,6 +709,12 @@ for (const viewport of viewports) {
       await page.goto("/studio/draft/adjust-page-cut-count", { waitUntil: "domcontentloaded" });
       const canvas = page.locator("[data-studio-canvas-viewport]").first();
       await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 100_000 });
+      // 새 원고에서 컷 도구로 들어가는 단추는 첫 방문 안내가 떠 있어도 온전히 눌려야 한다.
+      const tools = page.getByRole("button", { name: "모든 도구 보기", exact: true });
+      await expect(tools).toBeInViewport({ ratio: 1 });
+      const bounds = await tools.boundingBox();
+      expect(bounds?.width).toBeGreaterThanOrEqual(44);
+      expect(bounds?.height).toBeGreaterThanOrEqual(44);
       const start = await archive(page);
       const existing = start[0]!.elements.filter(e => e.type === "frame").length;
       const expanded = await changePanelCount(page, mobile, existing + 4, info);
