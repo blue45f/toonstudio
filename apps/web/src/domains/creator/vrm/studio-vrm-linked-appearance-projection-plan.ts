@@ -1,5 +1,6 @@
 import { sha256HexPortable } from "../studio-sha256";
 
+import { freezeLinkedWardrobeRegions, inspectLinkedWardrobeRegions } from "./studio-vrm-linked-wardrobe-regions";
 import {
   inspectVrmPropsDocumentForProjection,
   propDefById,
@@ -25,6 +26,7 @@ import {
   type WardrobeSlot,
 } from "./studio-vrm-wardrobe";
 
+import type { GarmentRegionStyles } from "../contracts/character-document/character-garment-look";
 import type { StudioVrmSceneDocument } from "./studio-vrm-scene-document";
 
 export const STUDIO_VRM_LINKED_APPEARANCE_PROJECTION_PLAN_KIND =
@@ -59,6 +61,7 @@ export interface StudioVrmLinkedAppearanceWardrobeSlot {
   readonly fit: number;
   readonly fitMode: WardrobeFitMode;
   readonly fabricId: WardrobeFabricId;
+  readonly regions?: GarmentRegionStyles;
   readonly geometrySource: WardrobeItemDef["geometrySource"];
   readonly quality: WardrobeItemDef["quality"];
 }
@@ -134,13 +137,7 @@ export interface StudioVrmLinkedAppearanceProjectionPlan {
 }
 
 const WARDROBE_ROOT_KEYS = new Set(["version", "slots", "options"]);
-const WARDROBE_EQUIP_KEYS = new Set([
-  "itemId",
-  "color",
-  "fit",
-  "fitMode",
-  "fabricId",
-]);
+const WARDROBE_EQUIP_KEYS = new Set(["itemId", "color", "fit", "fitMode", "fabricId", "regions"]);
 const WARDROBE_OPTION_KEYS = new Set(["autoHideOriginal"]);
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/u;
 
@@ -190,6 +187,7 @@ function inspectWardrobeEquip(
   raw: unknown,
   path: string,
   present: boolean,
+  currentVersion: boolean,
 ): readonly StudioVrmLinkedAppearanceProjectionUnsupportedReason[] {
   if (!present) return Object.freeze([]);
   if (!isRecord(raw)) {
@@ -215,11 +213,14 @@ function inspectWardrobeEquip(
   if (raw.fit !== undefined && (typeof raw.fit !== "number" || !Number.isFinite(raw.fit))) {
     return Object.freeze([reason("wardrobe", "malformed-document", `${path}.fit`)]);
   }
-  if (
-    raw.fitMode !== undefined
-    && raw.fitMode !== "auto"
-    && raw.fitMode !== "manual"
-  ) {
+  if ("regions" in raw) {
+    if (!currentVersion || !Object.hasOwn(raw, "regions")) {
+      return Object.freeze([reason("wardrobe", "partial-document", `${path}.regions`)]);
+    }
+    const issue = inspectLinkedWardrobeRegions(raw.itemId, raw.regions, `${path}.regions`);
+    if (issue) return Object.freeze([reason("wardrobe", issue.code, issue.path)]);
+  }
+  if (raw.fitMode !== undefined && raw.fitMode !== "auto" && raw.fitMode !== "manual") {
     return Object.freeze([reason("wardrobe", "malformed-document", `${path}.fitMode`)]);
   }
   if (
@@ -316,10 +317,8 @@ export function inspectStudioVrmWardrobeForLinkedProjection(
 
     const validationReasons = WARDROBE_SLOTS.flatMap((slot) =>
       inspectWardrobeEquip(
-        slot,
-        slotsRaw[slot],
-        `appearance.wardrobe.slots.${slot}`,
-        Object.hasOwn(slotsRaw, slot),
+        slot, slotsRaw[slot], `appearance.wardrobe.slots.${slot}`, Object.hasOwn(slotsRaw, slot),
+        sourceVersion === VRM_WARDROBE_VERSION,
       ),
     );
     if (validationReasons.length > 0) return unsupportedWardrobe(validationReasons);
@@ -343,6 +342,7 @@ export function inspectStudioVrmWardrobeForLinkedProjection(
         fit: Math.min(WARDROBE_FIT_MAX, Math.max(WARDROBE_FIT_MIN, equip.fit)),
         fitMode: equip.fitMode,
         fabricId: equip.fabricId,
+        ...(equip.regions ? { regions: freezeLinkedWardrobeRegions(equip.regions) } : {}),
         geometrySource: item.geometrySource,
         quality: item.quality,
       })];

@@ -5,25 +5,24 @@ import { Suspense, type ReactElement } from "react";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { attachCharacterDrawing } from "../character-platform/document/character-drawing-snapshot";
 import { fixtureDocument } from "../character-platform/project/character-project.test-fixture";
+import { CHARACTER_ROLE_LOOKS } from "../character-platform/sculpt-workspace/character-role-looks";
+import { AVATAR_FORGE_VERSION, serializeAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { createStudioVrmLinkedAppearanceReadinessPlan } from "../vrm/studio-vrm-linked-appearance-readiness-plan";
 import { DEFAULT_VRM_PROP_RIG_METRICS, resolvePropAttachment } from "../vrm/studio-vrm-prop-rig";
 import { createPropInstance, propDefById, serializeVrmProps, type PropInstance } from "../vrm/studio-vrm-props";
 import {
-  createStudioVrmSceneDocument,
-  type StudioVrmCanonicalData,
+  createStudioVrmSceneDocument, parseStudioVrmSceneDocument, serializeStudioVrmSceneDocument, type StudioVrmCanonicalData,
 } from "../vrm/studio-vrm-scene-document";
 import {
-  FALLBACK_WARDROBE_METRICS,
-  createWardrobeEquip,
-  serializeWardrobe,
+  FALLBACK_WARDROBE_METRICS, createWardrobeEquip, serializeWardrobe, type WardrobeEquip, type WardrobeState,
 } from "../vrm/studio-vrm-wardrobe";
+import { createStudioShared3dSceneSession, type StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 
 import { StudioBg3dSharedVrmAppearanceRuntime } from "./StudioBg3dSharedVrmAppearanceRuntime";
 
-import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
-
+type AttachmentStatus = (key: string, id: string, status: "ready" | "unavailable" | "detached") => void;
 type RegisterProp = (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
 
 const runtimeMocks = vi.hoisted(() => ({
@@ -32,19 +31,13 @@ const runtimeMocks = vi.hoisted(() => ({
   applyCostume: vi.fn(),
   commitCallbacks: [] as Array<((frame: number) => void) | null>,
   invalidate: vi.fn(),
-  propCallbacks: new Map<string, (
-    uid: string,
-    propId: string,
-    status: "ready" | "unavailable" | "detached",
-  ) => void>(),
+  propCallbacks: new Map<string, AttachmentStatus>(),
+  wear: vi.fn<(instance: PropInstance) => void>(),
   propRigRevisions: [] as number[],
   pending: new Set<string>(),
   mounts: new Map<string, RegisterProp>(),
-  wardrobeCallbacks: new Map<string, (
-    slot: string,
-    itemId: string,
-    status: "ready" | "unavailable" | "detached",
-  ) => void>(),
+  wardrobeCallbacks: new Map<string, AttachmentStatus>(),
+  dress: vi.fn<(slot: string, equip: WardrobeEquip) => void>(),
   wardrobeRigRevisions: [] as number[],
   propStatus: "ready" as "ready" | "unavailable",
   wardrobeStatus: "ready" as "ready" | "unavailable",
@@ -75,71 +68,47 @@ vi.mock("../vrm/StudioVrmWardrobePropsProjection", async () => {
   const { useLayoutEffect } = await import("react");
   return {
     StudioVrmPropAttachment: (props: {
-      instance: { uid: string; propId: string };
+      instance: PropInstance;
       rigRevision?: number;
       onProjectionMount?: RegisterProp;
-      onAttachmentStatus?: (
-        uid: string,
-        propId: string,
-        status: "ready" | "unavailable" | "detached",
-      ) => void;
+      onAttachmentStatus?: AttachmentStatus;
     }) => {
       const { instance, onAttachmentStatus, rigRevision, onProjectionMount } = props;
+      runtimeMocks.wear(instance);
       useLayoutEffect(() => {
         if (rigRevision !== undefined) runtimeMocks.propRigRevisions.push(rigRevision);
-        if (onAttachmentStatus) {
-          runtimeMocks.propCallbacks.set(instance.uid, onAttachmentStatus);
-        }
+        if (onAttachmentStatus) runtimeMocks.propCallbacks.set(instance.uid, onAttachmentStatus);
         if (onProjectionMount) runtimeMocks.mounts.set(instance.uid, onProjectionMount);
-        if (!runtimeMocks.pending.has(instance.uid)) onAttachmentStatus?.(
-          instance.uid,
-          instance.propId,
-          runtimeMocks.propStatus,
-        );
+        if (!runtimeMocks.pending.has(instance.uid)) {
+          onAttachmentStatus?.(instance.uid, instance.propId, runtimeMocks.propStatus);
+        }
         return () => {
           runtimeMocks.mounts.delete(instance.uid);
           if (runtimeMocks.propCallbacks.get(instance.uid) === onAttachmentStatus) {
             runtimeMocks.propCallbacks.delete(instance.uid);
           }
-          onAttachmentStatus?.(
-            instance.uid,
-            instance.propId,
-            "detached",
-          );
+          onAttachmentStatus?.(instance.uid, instance.propId, "detached");
         };
       }, [instance.propId, instance.uid, onAttachmentStatus, onProjectionMount, rigRevision]);
       return null;
     },
     StudioVrmWardrobeAttachment: (props: {
       slot: string;
-      equip: { itemId: string };
+      equip: WardrobeEquip;
       rigRevision?: number;
-      onAttachmentStatus?: (
-        slot: string,
-        itemId: string,
-        status: "ready" | "unavailable" | "detached",
-      ) => void;
+      onAttachmentStatus?: AttachmentStatus;
     }) => {
       const { equip, onAttachmentStatus, rigRevision, slot } = props;
+      runtimeMocks.dress(slot, equip);
       useLayoutEffect(() => {
         if (rigRevision !== undefined) runtimeMocks.wardrobeRigRevisions.push(rigRevision);
-        if (onAttachmentStatus) {
-          runtimeMocks.wardrobeCallbacks.set(slot, onAttachmentStatus);
-        }
-        onAttachmentStatus?.(
-          slot,
-          equip.itemId,
-          runtimeMocks.wardrobeStatus,
-        );
+        if (onAttachmentStatus) runtimeMocks.wardrobeCallbacks.set(slot, onAttachmentStatus);
+        onAttachmentStatus?.(slot, equip.itemId, runtimeMocks.wardrobeStatus);
         return () => {
           if (runtimeMocks.wardrobeCallbacks.get(slot) === onAttachmentStatus) {
             runtimeMocks.wardrobeCallbacks.delete(slot);
           }
-          onAttachmentStatus?.(
-            slot,
-            equip.itemId,
-            "detached",
-          );
+          onAttachmentStatus?.(slot, equip.itemId, "detached");
         };
       }, [equip.itemId, onAttachmentStatus, rigRevision, slot]);
       return null;
@@ -148,9 +117,7 @@ vi.mock("../vrm/StudioVrmWardrobePropsProjection", async () => {
       const callbackIndex = runtimeMocks.commitCallbacks.length;
       useLayoutEffect(() => {
         runtimeMocks.commitCallbacks[callbackIndex] = props.onCommitFrame ?? null;
-        return () => {
-          runtimeMocks.commitCallbacks[callbackIndex] = null;
-        };
+        return () => { runtimeMocks.commitCallbacks[callbackIndex] = null; };
       }, [callbackIndex, props.onCommitFrame]);
       return null;
     },
@@ -252,20 +219,13 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     runtimeMocks.wardrobeRigRevisions.length = 0;
     runtimeMocks.propStatus = "ready";
     runtimeMocks.wardrobeStatus = "ready";
-    runtimeMocks.prepare.mockImplementation((
-      _source: StudioShared3dCharacterSource,
-      identityKey: string,
-    ) => ({
+    runtimeMocks.prepare.mockImplementation((_source: StudioShared3dCharacterSource, identityKey: string) => ({
       ok: true,
       prepared: {
         identityKey,
         preparedIdentityKey: `${identityKey}:test-model-generation:7`,
         rigRevision: 7,
-        receipt: {
-          ok: true,
-          applyGeneration: 7,
-          modelGeneration: "test-model-generation",
-        },
+        receipt: { ok: true, applyGeneration: 7, modelGeneration: "test-model-generation" },
         wardrobeMetrics: FALLBACK_WARDROBE_METRICS,
         propRigMetrics: DEFAULT_VRM_PROP_RIG_METRICS,
       },
@@ -273,6 +233,50 @@ describe("Shared Stage linked VRM appearance runtime", () => {
   });
 
   afterEach(() => cleanup());
+
+  it.each(CHARACTER_ROLE_LOOKS)("$name.ko 원고 재개방 후 배색과 장식을 함께 전달한다", look => {
+    const wardrobe: WardrobeState = {};
+    for (const key of ["top", "bottom", "shoes"] as const) {
+      const garment = look[key];
+      const base = createWardrobeEquip(garment.itemId);
+      if (!base) throw new Error("배역 의상을 찾지 못했어요.");
+      wardrobe[key === "top" ? look.top.slot : key] = { ...base, color: garment.color, regions: garment.regions };
+    }
+    const item = createPropInstance(look.accessory.propId, `role-look:${look.id}`);
+    if (!item) throw new Error("배역 장식을 찾지 못했어요.");
+    item.color = look.accessory.color;
+    const base = createStudioVrmSceneDocument();
+    const avatarForge = serializeAvatarForgeState({ version: AVATAR_FORGE_VERSION, hair: look.hair, face: look.face });
+    const saved = serializeStudioVrmSceneDocument({
+      ...base, props: serializeVrmProps([item]),
+      appearance: { ...base.appearance, avatarForge, wardrobe: serializeWardrobe(wardrobe) },
+    });
+    const scene = saved && parseStudioVrmSceneDocument(saved);
+    if (!scene) throw new Error("배역 원고를 다시 열지 못했어요.");
+    const [source] = createStudioShared3dSceneSession([{ elementId: look.id, scene }]).characters;
+    if (!source) throw new Error("배역을 장면에 연결하지 못했어요.");
+    expect(source.compatibility.previewOmissions).toEqual([]);
+    expect(source.scene.appearance.avatarForge).toMatchObject({ hair: look.hair, face: look.face });
+    const plan = createStudioVrmLinkedAppearanceReadinessPlan(source.compatibility.appearanceProjection, {
+      runtimeKey: source.runtimeKey, placementHash: source.placementHash, generation: 7,
+    });
+    expect(plan).toMatchObject({ ok: true, state: { expectedProps: [{ uid: item.uid, propId: item.propId }] } });
+    expect(plan.state?.expectedWardrobe).toHaveLength(3);
+    renderRuntime(source);
+    expect(runtimeMocks.wardrobeCallbacks.size).toBe(3);
+    expect(runtimeMocks.propCallbacks.size).toBe(1);
+    for (const [slot, equip] of Object.entries(wardrobe)) expect(runtimeMocks.dress).toHaveBeenCalledWith(slot, equip);
+    expect(runtimeMocks.wear).toHaveBeenCalledWith(item);
+  });
+
+  it("옷에 없는 부위를 지정하면 다른 장식만 따로 연결하지 않는다", () => {
+    const wardrobe = { version: 2, slots: { top: { itemId: "shirt", regions: { sole: { color: "#336699" } } } } };
+    const source = sourceWithAppearance({ wardrobe });
+    expect(source.compatibility.previewOmissions).toMatchObject([{ code: "wardrobe" }]);
+    renderRuntime(source);
+    expect(runtimeMocks.dress).not.toHaveBeenCalled();
+    expect(runtimeMocks.wear).not.toHaveBeenCalled();
+  });
 
   it.each(["틴트", "옷 가림"])("안경이 준비된 뒤 컵·의상과 함께 나타나고 %s 손실도 감지한다", (loss) => {
     const item = createPropInstance("glasses", "eyes")!;
@@ -542,11 +546,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
         identityKey: `${identityKey}:stale`,
         preparedIdentityKey: "stale-preparation",
         rigRevision: 7,
-        receipt: {
-          ok: true,
-          applyGeneration: 7,
-          modelGeneration: "test-model-generation",
-        },
+        receipt: { ok: true, applyGeneration: 7, modelGeneration: "test-model-generation" },
         wardrobeMetrics: FALLBACK_WARDROBE_METRICS,
         propRigMetrics: DEFAULT_VRM_PROP_RIG_METRICS,
       },
