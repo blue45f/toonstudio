@@ -15,7 +15,7 @@ use super::{
 };
 use crate::pg_rw::{PgRwError, PgRwPool};
 
-const SELECT_TARGET_ARTIFACT_HEAD_RO_SQL: &str = r#"SELECT a."projectId"::text, p."workId"::text, a.kind::text, r.kind::text FROM studio_artifact a JOIN studio_project_graph p ON p.id = a."projectId" JOIN studio_revision r ON r.id = a."headRevisionId" AND r."artifactId" = a.id WHERE a.id = $1::text LIMIT 1"#;
+const SELECT_TARGET_ARTIFACT_HEAD_RO_SQL: &str = r#"SELECT a."projectId"::text, p."workId"::text, a.kind::text FROM studio_artifact a JOIN studio_project_graph p ON p.id = a."projectId" WHERE a.id = $1::text LIMIT 1"#;
 
 const SELECT_CAPTURE_RECEIPT_RO_SQL: &str = r#"SELECT response FROM studio_mutation_receipt WHERE "artifactId" = $1::text AND "actorUserId" = $2::text AND "idempotencyKeyHash" = $3::text LIMIT 1"#;
 
@@ -24,6 +24,22 @@ pub enum CaptureStatusResult {
     Pending,
     Cancelled,
     Completed(Value),
+}
+
+fn validate_capture_artifact_target(
+    t_pid: &str,
+    t_wid: &str,
+    a_kind: &str,
+    project_id: &str,
+    work_id: &str,
+) -> Result<(), PgRwError> {
+    if t_pid != project_id || t_wid != work_id || a_kind != "review-snapshot" {
+        return Err(conflict(
+            "preview-target-mismatch",
+            "검수 스냅샷 아티팩트가 아니에요.",
+        ));
+    }
+    Ok(())
 }
 
 fn strip_intent_fields(intent: &Value) -> Value {
@@ -111,17 +127,8 @@ pub fn read_capture_status_ro(
             let t_pid: String = target.try_get(0).map_err(decode_err)?;
             let t_wid: String = target.try_get(1).map_err(decode_err)?;
             let a_kind: String = target.try_get(2).map_err(decode_err)?;
-            let r_kind: String = target.try_get(3).map_err(decode_err)?;
-            if t_pid != project_id
-                || t_wid != work_id
-                || a_kind != "review-snapshot"
-                || r_kind != "review-snapshot"
-            {
-                return Err(conflict(
-                    "preview-target-mismatch",
-                    "검수 스냅샷 아티팩트가 아니에요.",
-                ));
-            }
+            // headRevisionId는 초기 checkpoint 또는 완료 후 submission으로 이동하므로 아티팩트 종류와 범위만 확인한다.
+            validate_capture_artifact_target(&t_pid, &t_wid, &a_kind, &project_id, &work_id)?;
             let Some(prep_row) = client
                 .query_opt(
                     SELECT_CAPTURE_RECEIPT_RO_SQL,
@@ -208,6 +215,23 @@ mod tests {
             assert_lock_free_read_sql(sql);
             assert_naive_utc_join_safe(sql);
             assert_sequential_placeholders(sql, n);
+        }
+    }
+
+    #[test]
+    fn validates_review_snapshot_artifact_without_restricting_head_revision_kind() {
+        assert!(validate_capture_artifact_target("p1", "w1", "review-snapshot", "p1", "w1").is_ok());
+        for (pid, wid, kind) in [
+            ("p2", "w1", "review-snapshot"),
+            ("p1", "w2", "review-snapshot"),
+            ("p1", "w1", "checkpoint"),
+            ("p1", "w1", "submission"),
+        ] {
+            let err = validate_capture_artifact_target(pid, wid, kind, "p1", "w1").unwrap_err();
+            assert!(matches!(
+                err,
+                PgRwError::Conflict { code: Some(ref c), .. } if c == "preview-target-mismatch"
+            ));
         }
     }
 }

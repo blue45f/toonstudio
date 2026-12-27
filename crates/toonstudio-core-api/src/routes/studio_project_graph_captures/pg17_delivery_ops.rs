@@ -50,7 +50,7 @@ fn delivery_err(status: u16, code: &str, msg: &str) -> ApiError {
     with_private_share_err(err_code(status, code, msg))
 }
 
-fn resolve_pg_operation_mode(pool: &PgRwPool, actor_id: &str) -> Result<String, ApiError> {
+pub(super) fn resolve_pg_operation_mode(pool: &PgRwPool, actor_id: &str) -> Result<String, ApiError> {
     let fp = runtime_license_fingerprint();
     let val = pg_policy::get_public_policy(pool, actor_id, fp.as_deref(), unix_timestamp_ms())
         .map_err(|_| {
@@ -204,6 +204,21 @@ pub(super) fn prepare_delivery(
             "납품 준비 권한이 없어요.",
         )
     })?;
+    let req_hash = canonical_sha256(&json!({
+        "id": id,
+        "operationId": op_id,
+        "subject": subject.to_json(),
+        "title": title,
+        "recipientUserId": recipient_id,
+        "profile": profile_val,
+        "rights": rights_val,
+    }));
+    // 권한 확인 직후, 현재 원본·정책 검증 전에 기존 동일 작업 재생을 먼저 반환한다.
+    if let Some(existing) = pg_deliveries::find_delivery_by_op_ro(pool, actor_id, work_id, &op_id, &req_hash)
+        .map_err(|e| with_private_share_err(map_pg_err(e)))?
+    {
+        return Ok(private_json(200, &super::delivery_public_dto(&existing, None)));
+    }
     if subject.work_id != work_id || recipient_id == actor_id {
         return Err(delivery_err(
             409,
@@ -346,15 +361,6 @@ pub(super) fn prepare_delivery(
     manifest_map.insert("checksum".into(), json!("SHA-256"));
     let manifest_val = Value::Object(manifest_map);
     let manifest_hash = canonical_sha256(&manifest_val);
-    let req_hash = canonical_sha256(&json!({
-        "id": id,
-        "operationId": op_id,
-        "subject": subject.to_json(),
-        "title": title,
-        "recipientUserId": recipient_id,
-        "profile": profile_val,
-        "rights": rights_val,
-    }));
 
     let (_rec, _replayed) = pg_deliveries::prepare_delivery(
         pool,

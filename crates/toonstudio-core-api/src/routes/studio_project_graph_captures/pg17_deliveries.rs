@@ -134,6 +134,7 @@ fn list_deliveries(
     let editable_source = req.query_first("editableSource") == Some("1");
     let rows = pg_deliveries::list_deliveries(pool, actor_id, work_id, editable_source)
         .map_err(|e| with_private_share_err(map_pg_err(e)))?;
+    let mode = ops::resolve_pg_operation_mode(pool, actor_id)?;
     let items: Vec<Value> = rows.iter().map(|r| delivery_public_dto(r, None)).collect();
     Ok(private_json(
         200,
@@ -141,7 +142,7 @@ fn list_deliveries(
             "items": items,
             "recipients": [],
             "canPrepare": false,
-            "mode": Value::Null,
+            "mode": mode,
         }),
     ))
 }
@@ -160,30 +161,24 @@ fn transition(
     let expected_version = i32::try_from(expected_ver).map_err(|_| {
         with_private_share_err(ApiError::bad_request("expectedVersion이 올바르지 않아요."))
     })?;
+    let delivery_id_lower = delivery_id.to_ascii_lowercase();
     let req_hash = canonical_sha256(&canon);
     let input = DeliveryTransitionInput {
         work_id: work_id.to_string(),
-        delivery_id: delivery_id.to_ascii_lowercase(),
+        delivery_id: delivery_id_lower.clone(),
         operation_id: op_id.to_ascii_lowercase(),
         request_hash: req_hash,
         expected_version,
         manifest_digest: digest,
     };
-    let res = match action {
+    let _res = match action {
         "issue" => pg_deliveries::issue_delivery(pool, actor_id, input),
         "cancel" => pg_deliveries::cancel_delivery(pool, actor_id, input),
         "accept" => pg_deliveries::accept_delivery(pool, actor_id, input),
         _ => return Err(delivery_unavailable()),
     }
     .map_err(|e| with_private_share_err(map_pg_err(e)))?;
-    Ok(private_json(
-        200,
-        &json!({
-            "id": delivery_id.to_ascii_lowercase(),
-            "workId": work_id,
-            "state": res.state,
-            "version": res.version,
-            "replayed": res.replayed,
-        }),
-    ))
+    let rec = pg_deliveries::get_delivery(pool, actor_id, work_id, &delivery_id_lower)
+        .map_err(|e| with_private_share_err(map_pg_err(e)))?;
+    Ok(private_json(200, &delivery_public_dto(&rec, None)))
 }
