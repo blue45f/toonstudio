@@ -263,7 +263,7 @@ function CharacterShaperShelfContent({
           </span>
         </div>
         <div data-character-shelf-tools="" className="mt-2 flex gap-2">
-        <div className="relative min-w-0 flex-1">
+        <div data-has-query={draft.length > 0 ? "true" : undefined} className="relative min-w-0 flex-1">
           <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input ref={searchRef} id={searchId} type="search" value={draft} maxLength={512}
             autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={hasRoles ? bt("이름, 배역, 초성 검색", "Name or role") : "이름, 키워드, 초성 검색"}

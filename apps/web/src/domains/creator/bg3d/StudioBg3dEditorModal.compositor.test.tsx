@@ -772,8 +772,15 @@ describe("BG3D modal compositor boundary", () => {
       resolve(process.cwd(), "apps/web/src/domains/creator/bg3d/studio-bg3d-mobile-workspace.css"),
       "utf8",
     );
-    expect(mobileCss).toContain('.scene-assistant:not([data-sheet-state="full"]):has([data-testid="studio-bg3d-engine-unavailable"])');
+    expect(mobileCss).toContain('[data-studio-bg3d-workspace][data-bg3d-engine-panel="unavailable"]');
+    expect(mobileCss).toContain('.scene-assistant:not([data-sheet-state="full"])');
     expect(mobileCss).toContain('[data-testid="studio-bg3d-assistant-error"][data-bg3d-assistant-viewport-dedupe="true"]');
+    const unavailableModal = renderModal(host({
+      readinessState: unavailableReadiness,
+      engineRuntime: { phase: "ready", plan: { status: "unavailable", backend: "webgpu" }, glFactory: null, canvasStage: "waiting-for-canvas" },
+    }));
+    expect(unavailableModal.container.querySelector('[data-studio-bg3d-workspace]')?.getAttribute("data-bg3d-engine-panel"))
+      .toBe("unavailable");
   });
 
   it("간편·정밀 모든 모드에서 WebGL 손실 복구 배너를 모달 본문 상단에 띄우고 2D 복귀 폴백을 연결한다", () => {

@@ -524,7 +524,7 @@ export function StudioBg3dProfessionalWorkspace({
   };
 
   return (
-    <div data-bg3d-professional-workspace="true" className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div data-bg3d-professional-workspace="true" data-bg3d-workspace-live-ink={liveInkMode} className="flex min-h-0 min-w-0 flex-1 flex-col">
       {cutHost != null && <StudioScene3dBg3dCutPanel host={cutHost} preferredExpanded={!compactCutPanel} onEditStage={() => handleSelectShelfStage("pose")} />}
       <div
         data-bg3d-stage-header="true"

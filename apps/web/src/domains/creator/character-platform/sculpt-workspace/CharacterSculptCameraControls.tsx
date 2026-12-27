@@ -61,10 +61,11 @@ const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>>
 };
 
 /** 단일 44px 컴팩트 카메라 필 바 — 모바일에서는 프리셋·정면광·세부 카메라 1줄로 3D 뷰포트를 지키고, 보조 4종은 1탭으로 펼친다. */
-export function CharacterShaperCameraControls({ h, compact, slot, frontLight, detail }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
+export function CharacterShaperCameraControls({ h, compact, slot, frontLight, detail, onCompactExtrasOpenChange }: Pick<CharacterShaperViewportHudProps, "h" | "compact"> & {
   readonly slot?: CharacterSlotKind;
   readonly detail?: CharacterDetailView;
   readonly frontLight?: ReturnType<typeof useCharacterFrontLight>;
+  readonly onCompactExtrasOpenChange?: (open: boolean) => void;
 }) {
   const bt = useBilingual("CharacterShaperCameraControls");
   const extrasId = useId();
@@ -72,6 +73,10 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const localLight = useCharacterFrontLight(h);
   const { locked: frontLightLocked, toggle: handleToggleFrontLight } = frontLight ?? localLight;
   const [compactExtrasOpen, setCompactExtrasOpen] = useState(false);
+  useLayoutEffect(() => {
+    onCompactExtrasOpenChange?.(compactExtrasOpen);
+    return () => onCompactExtrasOpenChange?.(false);
+  }, [compactExtrasOpen, onCompactExtrasOpenChange]);
   const baseCameraId = typeof h.activeCameraId === "string" ? h.activeCameraId : "front";
   const activeCameraId = detail?.presetId ?? baseCameraId;
   const cameraLocked = Boolean(h.viewportCameraInteractionLocked || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing);

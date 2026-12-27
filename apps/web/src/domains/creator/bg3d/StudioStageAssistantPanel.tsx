@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StageToolAnchors, type StageToolName } from "./useStageToolAnchor";
+import { useBg3dLayoutFlag } from "./studio-bg3d-layout-flags";
 import { stageToolScrollPanel } from "./useStageAssistantSheet";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
@@ -38,6 +39,7 @@ export function StudioStageAssistantPanel({ title, handle, steps, detail, onDeta
   }, []);
   const available = tools.filter(([tool]) => targets[tool]);
   const showTools = arrange && available.length > 1;
+  useBg3dLayoutFlag("stageShortcuts", showTools);
 
   // 폭이 좁아도 바로 가기 여섯 개를 한 줄에 두고 정밀 편집은 단계 버튼 옆에 배치한다.
   const compact = useMediaQuery("(max-width: 407px)");
@@ -94,7 +96,8 @@ export function StudioStageAssistantPanel({ title, handle, steps, detail, onDeta
   }
 
   return <StageToolAnchors.Provider value={anchors}>
-    <aside ref={aside} className="scene-assistant__panel" aria-label={bt("장면 도우미", "Scene assistant")}>
+    <aside ref={aside} className="scene-assistant__panel" aria-label={bt("장면 도우미", "Scene assistant")}
+      data-stage-shortcuts-count={showTools ? available.length : undefined}>
       {handle}
       <div className="scene-assistant__panel-head" data-stage-shortcuts={showTools ? available.length : undefined}>
         {showTools ? <>

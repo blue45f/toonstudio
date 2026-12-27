@@ -46,7 +46,7 @@ describe("모바일 시트 스냅 상태 표시", () => {
 
   it.each(["collapsed", "half", "full"] as const)("%s 시트는 세로 본체의 배치를 따르고 헤어 미리보기 동안만 자리를 비운다", (state) => {
     const workspace = (preview: boolean) => (
-      <div data-character-shaper-layout="mobile">
+      <div data-character-shaper-layout="mobile" data-groom-preview-active={preview ? "true" : undefined}>
         <style>{workspaceCss}</style>
         <div data-character-shaper-mobile-body="true" data-tools-open={state === "collapsed" ? undefined : "true"}>
           <div data-character-shaper-mobile-tools="true">
