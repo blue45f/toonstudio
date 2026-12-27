@@ -36,7 +36,7 @@ function readOfflineSignal(): boolean {
 function readAngle(label: string | undefined, target: HTMLElement | null): number {
   const fromLabel = label ? /(-?\d+(?:\.\d+)?)°/u.exec(label) : null;
   if (fromLabel) return Number(fromLabel[1]);
-  const attr = target?.dataset.studioProofRotation ?? target?.getAttribute("data-studio-canvas-rotation");
+  const attr = target?.getAttribute("data-studio-canvas-rotation");
   if (attr && Number.isFinite(Number(attr))) return Number(attr);
   const css = target ? /rotate\((-?\d+(?:\.\d+)?)deg\)/u.exec(target.style.transform) : null;
   return css ? Number(css[1]) : 0;
@@ -80,28 +80,27 @@ export function StudioCanvasQuickProofPopover({
   const viewport = open ? findViewport() : null;
   const activeFlip = flippedHorizontal ?? localView.flip, activeCvd = colorVisionMode ?? localView.cvd;
   const activeAngle = rotationDegrees ?? (rotBind ? readAngle(rotBind.label, null) : (localView.angle ?? readAngle(undefined, viewport)));
-  const canFlip = onToggleFlipHorizontal ? true : flipBind ? !flipBind.disabled : Boolean(viewport);
-  const canResetRot = onResetRotation ? rotationDegrees !== 0 : rotBind ? !rotBind.disabled : Boolean(viewport && activeAngle !== 0);
+  const canFlip = onToggleFlipHorizontal ? true : Boolean(flipBind && !flipBind.disabled);
+  const canResetRot = onResetRotation ? rotationDegrees !== 0 : Boolean(rotBind && !rotBind.disabled);
   const canCvd = onChangeColorVisionMode ? true : cvdBindings.length > 0 ? cvdBindings.some((b) => !b.disabled) : Boolean(viewport);
+  const flipDisabledReason = flipBind?.disabled
+    ? (flipBind.unavailableReason ?? bt("보기 변환이 잠겨 반전할 수 없어요.", "View transform is locked right now."))
+    : !canFlip
+      ? bt("캔버스 반전 명령이 연결되지 않았어요.", "Canvas flip command is not connected.")
+      : undefined;
+  const resetRotDisabledReason = rotBind?.disabled
+    ? (rotBind.unavailableReason ?? bt("보기 변환이 잠겨 각도를 초기화할 수 없어요.", "View transform is locked right now."))
+    : !canResetRot && !onResetRotation
+      ? bt("캔버스 회전 초기화 명령이 연결되지 않았어요.", "Canvas rotation reset command is not connected.")
+      : undefined;
   const handleFlip = useCallback(() => {
     const next = !activeFlip;
     if (onToggleFlipHorizontal) { onToggleFlipHorizontal(); if (flippedHorizontal === undefined) setLocalView((v) => ({ ...v, flip: next })); return; }
-    if (flipBind) { if (flipBind.disabled) return; flipBind.execute(); setLocalView((v) => ({ ...v, flip: next })); return; }
-    const target = findViewport();
-    if (!target) return;
-    target.dataset.studioProofFlipH = next ? "true" : "false";
-    const base = target.style.transform.replace(/\s*scaleX\(-1\)/gu, "").trim();
-    target.style.transform = next ? `${base} scaleX(-1)`.trim() : base;
-    setLocalView((v) => ({ ...v, flip: next }));
+    if (flipBind && !flipBind.disabled) { flipBind.execute(); setLocalView((v) => ({ ...v, flip: next })); }
   }, [activeFlip, flipBind, flippedHorizontal, onToggleFlipHorizontal]);
   const handleResetRot = useCallback(() => {
     if (onResetRotation) { onResetRotation(); setLocalView((v) => ({ ...v, angle: 0 })); return; }
-    if (rotBind) { if (rotBind.disabled) return; rotBind.execute(); setLocalView((v) => ({ ...v, angle: 0 })); return; }
-    const target = findViewport();
-    if (!target) return;
-    target.dataset.studioProofRotation = "0";
-    target.style.transform = target.style.transform.replace(/\s*rotate\([^)]*\)/gu, "").trim();
-    setLocalView((v) => ({ ...v, angle: 0 }));
+    if (rotBind && !rotBind.disabled) { rotBind.execute(); setLocalView((v) => ({ ...v, angle: 0 })); }
   }, [onResetRotation, rotBind]);
   const handleCvd = useCallback((mode: CvdMode) => {
     if (onChangeColorVisionMode) { onChangeColorVisionMode(mode); if (colorVisionMode === undefined) setLocalView((v) => ({ ...v, cvd: mode })); return; }
@@ -122,7 +121,7 @@ export function StudioCanvasQuickProofPopover({
     const target = findViewport(), kf = readKonvaFlip(), dc = readDomCvd(target);
     setLocalView((v) => ({
       ...v,
-      flip: liveRef.current.flippedHorizontal === undefined && (kf !== null || target?.dataset.studioProofFlipH !== undefined) ? (kf ?? target?.dataset.studioProofFlipH === "true") : v.flip,
+      flip: liveRef.current.flippedHorizontal === undefined && kf !== null ? kf : v.flip,
       cvd: liveRef.current.colorVisionMode === undefined && dc !== null ? dc : v.cvd,
       angle: liveRef.current.rotationDegrees === undefined && !liveRef.current.hasRotBind ? readAngle(undefined, target) : v.angle,
     }));
@@ -162,8 +161,8 @@ export function StudioCanvasQuickProofPopover({
             <button ref={closeBtnRef} type="button" onClick={closeAndFocus} aria-label={bt("보기 교정 닫기", "Close view proof")} className={cn("inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-transparent text-fg-2 transition-colors hover:border-line hover:bg-raised hover:text-fg motion-reduce:transition-none", FOCUS_RING)}><X size={15} aria-hidden="true" /></button>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            <button ref={flipBtnRef} type="button" disabled={!canFlip} data-studio-proof-action="flip-horizontal" aria-pressed={activeFlip} aria-keyshortcuts="H" onClick={handleFlip} className={cn(ACTION_BTN, activeFlip ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:bg-raised")}><FlipHorizontal2 size={15} aria-hidden="true" /><span>{bt("좌우 반전", "Flip H")}</span><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[10px] leading-none text-fg-2">H</kbd></button>
-            <button type="button" disabled={!canResetRot} data-studio-proof-action="reset-rotation" onClick={handleResetRot} className={cn(ACTION_BTN, "border-line bg-panel text-fg hover:bg-raised")}><RotateCcw size={15} aria-hidden="true" /><span>{activeAngle !== 0 ? `${bt("각도 0° 맞춤", "Reset 0°")} · ${activeAngle}°` : bt("각도 0° 맞춤", "Reset 0°")}</span></button>
+            <button ref={flipBtnRef} type="button" disabled={!canFlip} title={flipDisabledReason} data-studio-proof-action="flip-horizontal" aria-pressed={activeFlip} aria-keyshortcuts="H" onClick={handleFlip} className={cn(ACTION_BTN, activeFlip ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:bg-raised")}><FlipHorizontal2 size={15} aria-hidden="true" /><span>{bt("좌우 반전", "Flip H")}</span><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[10px] leading-none text-fg-2">H</kbd></button>
+            <button type="button" disabled={!canResetRot} title={resetRotDisabledReason} data-studio-proof-action="reset-rotation" onClick={handleResetRot} className={cn(ACTION_BTN, "border-line bg-panel text-fg hover:bg-raised")}><RotateCcw size={15} aria-hidden="true" /><span>{activeAngle !== 0 ? `${bt("각도 0° 맞춤", "Reset 0°")} · ${activeAngle}°` : bt("각도 0° 맞춤", "Reset 0°")}</span></button>
           </div>
           <div className="space-y-1.5 border-t border-line pt-2.5">
             <p className="text-xs font-semibold text-fg-2">{bt("색약·흑백 명도 교정", "Color vision & grayscale")}</p>

@@ -167,7 +167,7 @@ describe("StudioCanvasQuickProofPopover", () => {
     }
   });
 
-  it("reflects flip, rotation 0° reset, and CVD filter directly on the canvas viewport container when no command bindings are installed", () => {
+  it("disables flip and rotation reset without mutating DOM transform when no runtime command bindings are installed, while keeping CVD filter available", () => {
     render(
       <div>
         <div data-studio-canvas-viewport="true">
@@ -185,14 +185,19 @@ describe("StudioCanvasQuickProofPopover", () => {
     fireEvent.click(screen.getByRole("button", { name: "보기 교정 · 로컬 저장됨" }));
     const dialog = screen.getByRole("dialog", { name: "보기 교정" });
 
-    fireEvent.click(within(dialog).getByRole("button", { name: /좌우 반전/u }));
-    expect(scope.dataset.studioProofFlipH).toBe("true");
-    expect(scope.style.transform).toContain("scaleX(-1)");
+    const flipBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: /좌우 반전/u });
+    const resetBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: /각도 0° 맞춤 · 15°/u });
+    expect(flipBtn.disabled).toBe(true);
+    expect(flipBtn.getAttribute("title")).toBe("캔버스 반전 명령이 연결되지 않았어요.");
+    expect(resetBtn.disabled).toBe(true);
+    expect(resetBtn.getAttribute("title")).toBe("캔버스 회전 초기화 명령이 연결되지 않았어요.");
 
-    fireEvent.click(within(dialog).getByRole("button", { name: /각도 0° 맞춤 · 15°/u }));
-    expect(scope.dataset.studioProofRotation).toBe("0");
-    expect(scope.style.transform).not.toContain("rotate(");
-    expect(scope.style.transform).toContain("scaleX(-1)");
+    fireEvent.click(flipBtn);
+    fireEvent.keyDown(document, { key: "h" });
+    fireEvent.click(resetBtn);
+    expect(scope.dataset.studioProofFlipH).toBeUndefined();
+    expect(scope.dataset.studioProofRotation).toBeUndefined();
+    expect(scope.style.transform).toBe("rotate(15deg)");
 
     fireEvent.click(within(dialog).getByRole("radio", { name: "1형 적록 색각 시뮬레이션" }));
     expect(scope.style.filter).toMatch(/url\(["']?#cvd-protanopia["']?\)/u);
