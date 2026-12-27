@@ -10,15 +10,17 @@ use std::net::IpAddr;
 
 use serde_json::{json, Map, Value};
 
+use super::approved_cut_diff::compare_approved_cuts;
 use super::capture_contracts::is_valid_ordinal_str;
-use super::work_session_reducer::is_work_session_id;
 use super::{
     check_exact_keys, err_code, parse_capture_subject, pg17_deliveries, pg17_media,
-    pg17_pinned_shares, require_entity_id, CACHE_PRIVATE_NO_STORE,
+    pg17_pinned_shares, pg17_work_sessions, require_entity_id, CACHE_PRIVATE_NO_STORE,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::studio_project_graph::capture_attestation::{
+    read_approved_cut_captures_pair, CaptureSubjectPin,
+};
 use crate::pg_rw::studio_project_graph::media_assets::PrivateObjectRef;
-use crate::pg_rw::studio_project_graph::shares as pg_shares;
 use crate::pg_rw::{PgRwError, PgRwPool};
 use crate::routes::admin_production_changes::capture_storage::CONTRACT_PRIVATE_OBJECT_V2;
 use crate::routes::CoreState;
@@ -197,47 +199,41 @@ fn handle_approved_cut_changes(
     {
         return Err(comparison_unavailable());
     }
-    let pair = pg_shares::read_approved_cut_snapshot_pair(
+    let pair = read_approved_cut_captures_pair(
         pool,
         &actor.id,
-        pg_shares::ApprovedCutSubject {
+        CaptureSubjectPin {
+            schema_version: approved.schema_version,
             work_id: approved.work_id.clone(),
             project_id: approved.project_id.clone(),
             artifact_id: approved.artifact_id.clone(),
             review_id: approved.review_id.clone(),
+            revision_id: approved.revision_id.clone(),
+            root_graph_hash: approved.root_graph_hash.clone(),
         },
-        pg_shares::ApprovedCutSubject {
+        CaptureSubjectPin {
+            schema_version: current.schema_version,
             work_id: current.work_id.clone(),
             project_id: current.project_id.clone(),
             artifact_id: current.artifact_id.clone(),
             review_id: current.review_id.clone(),
+            revision_id: current.revision_id.clone(),
+            root_graph_hash: current.root_graph_hash.clone(),
         },
     )
     .map_err(map_pg_err)?;
 
-    if pair.approved.revision_id != approved.revision_id
-        || pair.approved.root_graph_hash != approved.root_graph_hash
-        || pair.current.revision_id != current.revision_id
-        || pair.current.root_graph_hash != current.root_graph_hash
-        || pair.current.status == "cancelled"
-    {
-        return Err(comparison_unavailable());
-    }
-    // `pg_rw::shares::read_approved_cut_snapshot_pair`가 RR RO 스냅샷 핀은 검증하지만
-    // 인증된 sourceSnapshot 객체 참조 저장 계층이 아직 연결되지 않아 fail-closed 503을 반환한다.
-    Err(pg17_op_unavailable(
-        "studio_approved_cut_snapshot_store_unavailable",
-        "승인 컷 비교용 PG17 원본 스냅샷 저장 계층이 아직 연결되지 않았어요.",
+    let changes = compare_approved_cuts(&pair.before_snapshot, &pair.after_snapshot)
+        .map_err(|_| comparison_unavailable())?;
+    Ok(no_store_json(
+        200,
+        &json!({
+            "approved": approved.to_json(),
+            "current": current.to_json(),
+            "decidedAt": pair.decided_at,
+            "changes": changes,
+        }),
     ))
-}
-
-fn require_session_id_no_store<'a>(raw: &'a str, label: &str) -> Result<&'a str, ApiError> {
-    if !is_work_session_id(raw) {
-        return Err(with_no_store_err(ApiError::bad_request(&format!(
-            "{label} 형식이 올바르지 않아요."
-        ))));
-    }
-    Ok(raw)
 }
 
 fn handle_capture_or_preview_unimplemented(
@@ -279,49 +275,6 @@ fn handle_capture_or_preview_unimplemented(
     ))
 }
 
-fn handle_work_sessions_unimplemented(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    sub_l: &[&str],
-    sub_o: &[&str],
-) -> Result<Option<HttpResponse>, ApiError> {
-    let matched = match (&req.method, sub_l) {
-        (HttpMethod::Get | HttpMethod::Head, ["works", _, "work-sessions"])
-        | (HttpMethod::Post, ["works", _, "work-sessions"]) => {
-            let _ = require_pg17_actor(ctx)?;
-            let _ = require_session_id_no_store(sub_o[1], "workId")?;
-            true
-        }
-        (HttpMethod::Get | HttpMethod::Head, ["works", _, "work-sessions", _])
-        | (HttpMethod::Post, ["works", _, "work-sessions", _, "commands"])
-        | (HttpMethod::Get | HttpMethod::Head, ["works", _, "work-sessions", _, "resources"])
-        | (HttpMethod::Get | HttpMethod::Head, ["works", _, "work-sessions", _, "evidence"]) => {
-            let _ = require_pg17_actor(ctx)?;
-            let _ = require_session_id_no_store(sub_o[1], "workId")?;
-            let _ = require_session_id_no_store(sub_o[3], "sessionId")?;
-            true
-        }
-        (
-            HttpMethod::Get | HttpMethod::Head,
-            ["works", _, "work-sessions", _, "operations", _],
-        ) => {
-            let _ = require_pg17_actor(ctx)?;
-            let _ = require_session_id_no_store(sub_o[1], "workId")?;
-            let _ = require_session_id_no_store(sub_o[3], "sessionId")?;
-            let _ = require_session_id_no_store(sub_o[5], "operationId")?;
-            true
-        }
-        _ => false,
-    };
-    if !matched {
-        return Ok(None);
-    }
-    Err(pg17_op_unavailable(
-        "studio_work_session_pg17_unimplemented",
-        "PG17 작업 세션 저장 계층이 아직 연결되지 않았어요.",
-    ))
-}
-
 pub(super) fn handle(
     state: &CoreState,
     req: &HttpRequest,
@@ -358,5 +311,5 @@ pub(super) fn handle(
     if let Some(res) = pg17_deliveries::dispatch(state, pool, req, ctx, &sub_l, sub_o)? {
         return Ok(Some(res));
     }
-    handle_work_sessions_unimplemented(req, ctx, &sub_l, sub_o)
+    pg17_work_sessions::dispatch(pool, req, ctx, &sub_l, sub_o)
 }

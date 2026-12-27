@@ -10,8 +10,8 @@ use serde_json::{json, Value};
 use super::pg17_ext_comments;
 use super::pg17_shared::{
     clean_json_resp, collapsed_segments, kw, load_work_access_pg17, map_pg_rw_err,
-    not_yet_ported_503, parse_json_no_store, parse_query_i64, private_no_store_json,
-    require_actor_403, require_pg_pool, sanitize_creator_json, with_no_store_err,
+    parse_json_no_store, parse_query_i64, private_no_store_json, require_actor_403,
+    require_pg_pool, sanitize_creator_json, with_no_store_err,
 };
 use super::production::{
     capabilities_json, empty_personal_kit_doc, empty_production_doc,
@@ -23,6 +23,7 @@ use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::creator::production_and_workflow as pg_prod;
 use crate::pg_rw::creator::review_links as pg_rl;
+use crate::pg_rw::creator::role_directory as pg_roles;
 use crate::pg_rw::PgRwPool;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
@@ -112,12 +113,10 @@ pub(super) fn handle(
         {
             revoke_review_link(pool, id, link_id, ctx).map(Some)
         }
-        (Get | Head, [a, b, c, _tok])
+        (Get | Head, [a, b, c, tok])
             if kw(a, "api") && kw(b, "creator") && kw(c, "review") =>
         {
-            Err(not_yet_ported_503(
-                "외부 검토 링크 열람은 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            get_external_review(pool, tok).map(Some)
         }
         (Post, [a, b, c, tok, e])
             if kw(a, "api") && kw(b, "creator") && kw(c, "review") && kw(e, "feedback") =>
@@ -236,17 +235,12 @@ pub(super) fn handle(
         (Post, [a, b, c, d])
             if kw(a, "api") && kw(b, "creator") && kw(c, "role-profiles") && kw(d, "batch") =>
         {
-            let _ = require_actor_403(ctx)?;
-            Err(not_yet_ported_503(
-                "직무 공개 프로필 일괄 조회는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            batch_role_profiles(pool, req, ctx).map(Some)
         }
         (Get | Head, [a, b, c])
             if kw(a, "api") && kw(b, "creator") && kw(c, "role-directory") =>
         {
-            Err(not_yet_ported_503(
-                "직무 디렉터리는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            role_directory(pool, req, ctx).map(Some)
         }
 
         // 7. 제한 편집 정책 (2)
@@ -679,5 +673,125 @@ fn add_external_review_feedback(
             "createdAt": created.get("createdAt"),
         }),
     ))
+}
+
+fn gone_err(msg: &str) -> ApiError {
+    with_no_store_err(ApiError::new(
+        410,
+        json!({ "statusCode": 410, "error": "Gone", "message": msg }),
+    ))
+}
+
+fn protect_review_source_data_url(source: &str) -> String {
+    use crate::routes::production_collaboration::{cover_jpeg_decoder, cover_png_codec};
+    if source.len() > 36 * 1024 * 1024 { return String::new(); }
+    let Some((hdr, enc)) = source.split_once(";base64,") else { return String::new(); };
+    let is_png = hdr == "data:image/png";
+    if !is_png && hdr != "data:image/jpeg" { return String::new(); }
+    let Some(bytes) = crate::realtime::ws::handshake::base64_std_decode(enc) else { return String::new(); };
+    let Ok(mut img) = (if is_png { cover_png_codec::decode_png(&bytes) } else { cover_jpeg_decoder::decode_jpeg_oriented(&bytes) }) else {
+        return String::new();
+    };
+    if img.width == 0 || img.height == 0 || u64::from(img.width) * u64::from(img.height) > 40_000_000 {
+        return String::new();
+    }
+    let (w, h) = (img.width as usize, img.height as usize);
+    let Some(px_len) = w.checked_mul(h).and_then(|n| n.checked_mul(4)) else { return String::new(); };
+    if img.data.len() < px_len { return String::new(); }
+    let band_start = h.saturating_sub(((h as f64) * 0.045).round().max(12.0) as usize);
+    for y in 0..h {
+        let bottom = y >= band_start;
+        for x in 0..w {
+            if !bottom && (x + y) % 180 >= 26 { continue; }
+            let strength = if bottom { 0.42_f64 } else { 0.20_f64 };
+            let idx = (y * w + x) * 4;
+            for c in 0..3 {
+                img.data[idx + c] = (f64::from(img.data[idx + c]) * (1.0 - strength) + 96.0 * strength)
+                    .round().clamp(0.0, 255.0) as u8;
+            }
+            img.data[idx + 3] = 255;
+        }
+    }
+    let out = format!("data:image/png;base64,{}", crate::crypto::base64_encode(&cover_png_codec::encode_png_rgba(&img)));
+    if out.len() <= 4_000_000 { out } else { String::new() }
+}
+
+fn get_external_review(pool: &PgRwPool, token: &str) -> Result<HttpResponse, ApiError> {
+    let _ = validate_review_token(token).map_err(with_no_store_err)?;
+    let data = match pg_rl::get_external_review_by_token(pool, token).map_err(map_pg_rw_err)? {
+        pg_rl::ExternalReviewLookup::Active(v) => v,
+        pg_rl::ExternalReviewLookup::NotFound => return Err(with_no_store_err(ApiError::not_found("검토 링크를 찾을 수 없어요."))),
+        pg_rl::ExternalReviewLookup::Revoked => return Err(gone_err("검토 링크가 폐기됐어요.")),
+        pg_rl::ExternalReviewLookup::Expired => return Err(gone_err("검토 링크의 유효 기간이 끝났어요.")),
+    };
+    let link = &data["link"];
+    let work = &data["work"];
+    let watermark = link["watermark"].as_bool().unwrap_or(true);
+    let allow_dl = link["allowDownload"].as_bool().unwrap_or(false);
+    let protect = watermark || !allow_dl;
+    let allowed: HashSet<&str> = link["pageIds"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    let doc_pages = work.get("doc").and_then(|d| d.get("pagesList"));
+    let merged = json!({ "pages": work["pages"], "pagesList": doc_pages });
+    let pages: Vec<Value> = project_work_pages(&merged).into_iter()
+        .filter(|(pid, _, _)| allowed.is_empty() || allowed.contains(pid.as_str()))
+        .map(|(pid, idx, src)| {
+            let final_id = doc_pages.and_then(Value::as_array).and_then(|a| a.get(idx))
+                .and_then(|p| p.get("id")).and_then(Value::as_str).filter(|s| is_opaque_id(s, 160)).unwrap_or(&pid).to_string();
+            if protect {
+                let deriv = protect_review_source_data_url(&src);
+                if deriv.is_empty() { json!({ "id": final_id, "index": idx, "source": "", "unavailable": "owner-reexport-required" }) }
+                else { json!({ "id": final_id, "index": idx, "source": deriv }) }
+            } else {
+                json!({ "id": final_id, "index": idx, "source": src })
+            }
+        }).collect();
+    let cover_raw = work["cover"].as_str().unwrap_or("");
+    let cover = if protect { protect_review_source_data_url(cover_raw) } else { cover_raw.to_string() };
+    Ok(clean_json_resp(200, json!({
+        "link": { "id": link["id"], "role": link["role"], "pageIds": link["pageIds"], "watermark": watermark, "allowDownload": allow_dl, "expiresAt": link["expiresAt"] },
+        "work": { "id": work["id"], "title": work["title"], "description": work["description"], "cover": cover, "pages": pages },
+        "feedback": [],
+    })))
+}
+
+fn batch_role_profiles(pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
+    let actor = require_actor_403(ctx)?;
+    let parsed = parse_json_no_store(req)?;
+    let obj = parsed.as_object().ok_or_else(|| with_no_store_err(ApiError::bad_request("요청 형식이 올바르지 않아요.")))?;
+    if obj.keys().any(|k| k != "userIds") {
+        return Err(with_no_store_err(ApiError::bad_request("허용되지 않은 필드가 포함되어 있어요.")));
+    }
+    let raw_ids = obj.get("userIds").and_then(Value::as_array)
+        .filter(|a| !a.is_empty() && a.len() <= 100)
+        .ok_or_else(|| with_no_store_err(ApiError::bad_request("userIds는 1..=100개여야 해요.")))?;
+    let mut ids = Vec::with_capacity(raw_ids.len());
+    for v in raw_ids {
+        let uid = v.as_str().filter(|s| is_opaque_id(s, 160))
+            .ok_or_else(|| with_no_store_err(ApiError::bad_request("userId 형식을 확인해 주세요.")))?;
+        ids.push(uid.to_string());
+    }
+    let out = pg_roles::batch_role_profiles(pool, actor, ids).map_err(map_pg_rw_err)?;
+    Ok(clean_json_resp(201, out))
+}
+
+fn role_directory(pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
+    let filter = pg_roles::RoleDirectoryFilter {
+        role: req.query_first("role").map(str::to_string),
+        specialty: req.query_first("specialty").map(str::to_string),
+        collaboration_status: req.query_first("collaborationStatus").map(str::to_string),
+        q: req.query_first("q").map(str::to_string),
+        limit: parse_query_i64(req, "limit"),
+        offset: parse_query_i64(req, "offset"),
+    };
+    let mut out = pg_roles::query_role_directory(pool, filter).map_err(map_pg_rw_err)?;
+    sanitize_creator_json(&mut out, false);
+    let mut res = HttpResponse::json(200, &out);
+    if ctx.auth_user.is_none() && !crate::routes::native_dispatch::has_sensitive_auth_headers(req) {
+        res.set_header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    } else {
+        res.set_header("Cache-Control", super::pg17_shared::CACHE_PRIVATE_NO_STORE);
+    }
+    res.set_header("Vary", super::pg17_shared::VARY_AUTH);
+    Ok(res)
 }
 

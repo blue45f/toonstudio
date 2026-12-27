@@ -564,6 +564,10 @@ fn handle_admin_cost_ledger(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
+    let f_prov = req.query_first("provider").map(str::trim).filter(|s| !s.is_empty());
+    let f_model = req.query_first("model").map(str::trim).filter(|s| !s.is_empty());
+    let f_day = req.query_first("dayKey").map(str::trim).filter(|s| !s.is_empty());
+
     if state
         .config
         .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
@@ -576,15 +580,29 @@ fn handle_admin_cost_ledger(
         .map_err(super::pg17_common::with_no_store_err)?;
         let pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
         let _staff = super::pg17_common::require_pg17_staff(pool, user_id)?;
-        return Err(super::pg17_common::pg17_feature_unavailable(
-            "COST_LEDGER_PG17_UNAVAILABLE",
-            "PostgreSQL 직접 연결 모드에서는 원가 원장 집계 조회가 아직 연결되지 않았어요.",
+        let summary = crate::pg_rw::studio_ai::cost_ledger::read_admin_cost_ledger(
+            pool,
+            crate::pg_rw::studio_ai::cost_ledger::CostLedgerQuery {
+                provider: f_prov.map(str::to_string),
+                model: f_model.map(str::to_string),
+                day_key: f_day.map(str::to_string),
+            },
+        )
+        .map_err(|e| super::pg17_common::map_pg_rw_err(super::pg17_common::STUDIO_AI_DOMAIN, e))?;
+        return Ok(super::pg17_common::private_no_store_json(
+            200,
+            &json!({
+                "rows": summary.rows,
+                "calls": summary.calls,
+                "disclaimer": COST_DISCLAIMER,
+                "storedRecords": summary.stored_records,
+                "truncated": summary.truncated,
+                "costTableConnected": false,
+                "source": "postgres:studio_ai_usage_ledger",
+            }),
         ));
     }
     let _admin = require_admin_actor(state, ctx)?;
-    let f_prov = req.query_first("provider").map(str::trim).filter(|s| !s.is_empty());
-    let f_model = req.query_first("model").map(str::trim).filter(|s| !s.is_empty());
-    let f_day = req.query_first("dayKey").map(str::trim).filter(|s| !s.is_empty());
 
     let payload = run_ledger(state, ledger, true, |guard| {
         let mut grouped = BTreeMap::<(String, String, String, String), (u64, u64, u64, f64)>::new();

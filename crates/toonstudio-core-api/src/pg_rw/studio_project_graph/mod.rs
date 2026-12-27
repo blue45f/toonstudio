@@ -11,6 +11,10 @@
 //!   원시 SQLSTATE·제약명·DSN을 숨긴 `PgRwError::Conflict`로 매핑한다.
 
 pub mod access_and_core;
+pub mod capture_attestation;
+pub mod core_graph_reviews;
+mod core_graph_revisions;
+pub mod core_graph_routes;
 mod core_mutations;
 pub mod deliveries;
 pub mod media_assets;
@@ -18,7 +22,9 @@ mod pinned_shares;
 mod review_policy_and_compat;
 pub mod reviews_and_policy;
 pub mod shares;
+pub mod work_sessions;
 mod world_acoustic;
+mod world_acoustic_ops;
 pub mod world_and_sessions;
 
 use serde::{Deserialize, Serialize};

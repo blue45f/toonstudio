@@ -25,6 +25,7 @@ const INSERT_REVIEW_LINK_SQL: &str = r#"INSERT INTO public."creator_work_review_
 const LIST_REVIEW_LINKS_CLIENT_SQL: &str = r#"SELECT rl."id"::text, rl."workId"::text, rl."role"::text, rl."pageIds", rl."watermark"::bool, rl."allowDownload"::bool, to_char((rl."expiresAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((rl."revokedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), rl."createdBy"::text, to_char((rl."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work_review_link" AS rl INNER JOIN public."creator_work" AS w ON w."id" = rl."workId" WHERE rl."workId" = $1::text AND w."userId" = $2::text AND w."deletedAt" IS NULL ORDER BY rl."createdAt" DESC LIMIT $3::int8"#;
 const REVOKE_REVIEW_LINK_SQL: &str = r#"UPDATE public."creator_work_review_link" SET "revokedAt" = now(), "updatedAt" = now() WHERE "id" = $1::text AND "workId" = $2::text AND "revokedAt" IS NULL RETURNING "id"::text, to_char(("revokedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 const FIND_ACTIVE_REVIEW_LINK_BY_HASH_SQL: &str = r#"SELECT rl."id"::text, rl."workId"::text, rl."role"::text, rl."pageIds" FROM public."creator_work_review_link" AS rl INNER JOIN public."creator_work" AS w ON w."id" = rl."workId" WHERE rl."tokenHash" = $1::text AND rl."revokedAt" IS NULL AND rl."expiresAt" > now() AND w."deletedAt" IS NULL LIMIT 1"#;
+const GET_EXTERNAL_REVIEW_BY_HASH_CLIENT_SQL: &str = r#"SELECT rl."id"::text, rl."workId"::text, rl."role"::text, rl."pageIds", rl."watermark"::bool, rl."allowDownload"::bool, to_char((rl."expiresAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), (rl."revokedAt" IS NOT NULL), (rl."expiresAt" <= now()), w."title"::text, w."description"::text, w."cover"::text, w."pages", w."doc" FROM public."creator_work_review_link" AS rl INNER JOIN public."creator_work" AS w ON w."id" = rl."workId" WHERE rl."tokenHash" = $1::text AND w."deletedAt" IS NULL LIMIT 1"#;
 const INSERT_REVIEW_FEEDBACK_SQL: &str = r#"INSERT INTO public."creator_work_review_feedback" ("id", "reviewLinkId", "kind", "reviewerName", "reviewerUserId", "anchor", "body", "createdAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, $6::jsonb, $7::text, now()) RETURNING "id"::text, "kind"::text, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 const LIST_REVIEW_FEEDBACK_CLIENT_SQL: &str = r#"SELECT f."id"::text, f."reviewLinkId"::text, f."kind"::text, f."reviewerName"::text, f."reviewerUserId"::text, f."anchor", f."body"::text, to_char((f."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work_review_feedback" AS f INNER JOIN public."creator_work_review_link" AS rl ON rl."id" = f."reviewLinkId" INNER JOIN public."creator_work" AS w ON w."id" = rl."workId" WHERE rl."id" = $1::text AND w."userId" = $2::text AND w."deletedAt" IS NULL ORDER BY f."createdAt" ASC, f."id" ASC LIMIT $3::int8"#;
 
@@ -144,6 +145,61 @@ pub fn revoke_review_link(pool: &PgRwPool, actor_id: &str, work_id: &str, link_i
     })
 }
 
+#[derive(Debug, Clone)]
+pub enum ExternalReviewLookup {
+    Active(Value),
+    NotFound,
+    Revoked,
+    Expired,
+}
+
+pub fn get_external_review_by_token(
+    pool: &PgRwPool,
+    raw_token: &str,
+) -> Result<ExternalReviewLookup, PgRwError> {
+    let trimmed = raw_token.trim();
+    if trimmed.is_empty() {
+        return Ok(ExternalReviewLookup::NotFound);
+    }
+    let token_hash = sha256_hex(trimmed.as_bytes());
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let Some(r) = client
+                .query_opt(GET_EXTERNAL_REVIEW_BY_HASH_CLIENT_SQL, &[&token_hash])
+                .await
+                .map_err(map_creator_pg_error)?
+            else {
+                return Ok(ExternalReviewLookup::NotFound);
+            };
+            if r.try_get::<_, bool>(7).map_err(decode_err)? {
+                return Ok(ExternalReviewLookup::Revoked);
+            }
+            if r.try_get::<_, bool>(8).map_err(decode_err)? {
+                return Ok(ExternalReviewLookup::Expired);
+            }
+            Ok(ExternalReviewLookup::Active(json!({
+                "link": {
+                    "id": r.try_get::<_, String>(0).map_err(decode_err)?,
+                    "workId": r.try_get::<_, String>(1).map_err(decode_err)?,
+                    "role": r.try_get::<_, String>(2).map_err(decode_err)?,
+                    "pageIds": r.try_get::<_, Value>(3).map_err(decode_err)?,
+                    "watermark": r.try_get::<_, bool>(4).map_err(decode_err)?,
+                    "allowDownload": r.try_get::<_, bool>(5).map_err(decode_err)?,
+                    "expiresAt": r.try_get::<_, String>(6).map_err(decode_err)?,
+                },
+                "work": {
+                    "id": r.try_get::<_, String>(1).map_err(decode_err)?,
+                    "title": r.try_get::<_, String>(9).map_err(decode_err)?,
+                    "description": r.try_get::<_, String>(10).map_err(decode_err)?,
+                    "cover": r.try_get::<_, String>(11).map_err(decode_err)?,
+                    "pages": r.try_get::<_, Value>(12).map_err(decode_err)?,
+                    "doc": r.try_get::<_, Value>(13).map_err(decode_err)?,
+                },
+            })))
+        })
+    })
+}
+
 pub fn submit_review_feedback(pool: &PgRwPool, input: ReviewFeedbackInput) -> Result<Value, PgRwError> {
     let reviewer_name = normalize_non_empty_text(&input.reviewer_name, MAX_FEEDBACK_NAME_CHARS, INVALID_INPUT_MSG)?;
     let body = normalize_bounded_text(&input.body, MAX_FEEDBACK_BODY_CHARS, INVALID_INPUT_MSG)?;
@@ -205,9 +261,10 @@ mod tests {
         assert_tz_utc_to_char,
     };
 
-    const ALL_SQL: [(&str, usize); 6] = [
+    const ALL_SQL: [(&str, usize); 7] = [
         (INSERT_REVIEW_LINK_SQL, 9), (LIST_REVIEW_LINKS_CLIENT_SQL, 3),
         (REVOKE_REVIEW_LINK_SQL, 2), (FIND_ACTIVE_REVIEW_LINK_BY_HASH_SQL, 1),
+        (GET_EXTERNAL_REVIEW_BY_HASH_CLIENT_SQL, 1),
         (INSERT_REVIEW_FEEDBACK_SQL, 7), (LIST_REVIEW_FEEDBACK_CLIENT_SQL, 3),
     ];
 
@@ -219,7 +276,9 @@ mod tests {
             assert_sequential_placeholders(sql, count);
         }
         assert_lock_free_read_sql(LIST_REVIEW_LINKS_CLIENT_SQL);
+        assert_lock_free_read_sql(GET_EXTERNAL_REVIEW_BY_HASH_CLIENT_SQL);
         assert_lock_free_read_sql(LIST_REVIEW_FEEDBACK_CLIENT_SQL);
+        assert_tz_utc_to_char(GET_EXTERNAL_REVIEW_BY_HASH_CLIENT_SQL, r#"rl."expiresAt""#);
         assert_tz_utc_to_char(LIST_REVIEW_LINKS_CLIENT_SQL, r#"rl."revokedAt""#);
         assert!(validate_feedback_anchor(Some(&json!({ "pageId": "p1", "x": 0.5, "y": 0.5 }))).is_ok());
         assert!(validate_feedback_anchor(Some(&json!({ "pageId": "p1", "x": 0.5 }))).is_err());

@@ -29,6 +29,7 @@ const IDEMPOTENCY_CONFLICT_MSG: &str = "같은 요청 식별자로 다른 내용
 
 const SELECT_DRAFT_ROOM_BY_OWNER_DRAFT_SQL: &str = r#"SELECT "roomId"::text, "draftDocumentId"::text, "ownerUserId"::text, "workId"::text, "status"::text, "graphRevision"::int4, "initialSnapshotByteLength"::int4, "provisionIntent"::text, "provisionMutationId"::text, "promotionMutationId"::text, "promotionExpectedWorkRevision"::int4, "promotionFinalStatus"::text, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("lastActivityAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("expiresAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("promotedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_draft_collaboration_room" WHERE "ownerUserId" = $1::text AND "draftDocumentId" = $2::text LIMIT 1"#;
 const SELECT_DRAFT_ROOM_BY_WORK_CLIENT_SQL: &str = r#"SELECT d."roomId"::text, d."draftDocumentId"::text, d."ownerUserId"::text, d."workId"::text, d."status"::text, d."graphRevision"::int4, d."initialSnapshotByteLength"::int4, d."provisionIntent"::text, d."provisionMutationId"::text, d."promotionMutationId"::text, d."promotionExpectedWorkRevision"::int4, d."promotionFinalStatus"::text, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."lastActivityAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."expiresAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."promotedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_draft_collaboration_room" AS d INNER JOIN public."creator_work" AS w ON w."id" = d."workId" WHERE d."workId" = $1::text AND d."ownerUserId" = $2::text AND w."deletedAt" IS NULL LIMIT 1"#;
+const SELECT_DRAFT_ROOM_BY_ROOM_ID_CLIENT_SQL: &str = r#"SELECT d."roomId"::text, d."draftDocumentId"::text, d."ownerUserId"::text, d."workId"::text, d."status"::text, d."graphRevision"::int4, d."initialSnapshotByteLength"::int4, d."provisionIntent"::text, d."provisionMutationId"::text, d."promotionMutationId"::text, d."promotionExpectedWorkRevision"::int4, d."promotionFinalStatus"::text, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."lastActivityAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."expiresAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."promotedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_draft_collaboration_room" AS d INNER JOIN public."creator_work" AS w ON w."id" = d."workId" WHERE d."roomId" = $1::text AND d."ownerUserId" = $2::text AND w."deletedAt" IS NULL LIMIT 1"#;
 const LOCK_DRAFT_ROOM_BY_WORK_FOR_UPDATE_SQL: &str = r#"SELECT "roomId"::text, "draftDocumentId"::text, "ownerUserId"::text, "workId"::text, "status"::text, "graphRevision"::int4, "initialSnapshotByteLength"::int4, "provisionIntent"::text, "provisionMutationId"::text, "promotionMutationId"::text, "promotionExpectedWorkRevision"::int4, "promotionFinalStatus"::text, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("lastActivityAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("expiresAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("promotedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_draft_collaboration_room" WHERE "workId" = $1::text LIMIT 1 FOR UPDATE"#;
 const INSERT_DRAFT_ROOM_SQL: &str = r#"INSERT INTO public."creator_draft_collaboration_room" ("roomId", "draftDocumentId", "ownerUserId", "workId", "status", "graphRevision", "initialSnapshotByteLength", "provisionIntent", "provisionMutationId", "createdAt", "lastActivityAt", "expiresAt", "updatedAt") VALUES ($1::text, $2::text, $3::text, $4::text, 'active', 0, $5::int4, $6::text, $7::text, now(), now(), $8::text::timestamptz, now()) RETURNING "roomId"::text, "draftDocumentId"::text, "ownerUserId"::text, "workId"::text, "status"::text, "graphRevision"::int4, "initialSnapshotByteLength"::int4, "provisionIntent"::text, "provisionMutationId"::text, "promotionMutationId"::text, "promotionExpectedWorkRevision"::int4, "promotionFinalStatus"::text, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("lastActivityAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("expiresAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("promotedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 const PROMOTE_DRAFT_ROOM_SQL: &str = r#"UPDATE public."creator_draft_collaboration_room" SET "status" = 'promoted', "graphRevision" = $2::int4, "promotionMutationId" = $3::text, "promotionExpectedWorkRevision" = $4::int4, "promotionFinalStatus" = $5::text, "promotedAt" = now(), "lastActivityAt" = GREATEST("lastActivityAt", now()), "expiresAt" = GREATEST("expiresAt", now() + interval '1 second'), "updatedAt" = now() WHERE "roomId" = $1::text AND "status" = 'active' RETURNING "roomId"::text, "draftDocumentId"::text, "ownerUserId"::text, "workId"::text, "status"::text, "graphRevision"::int4, "initialSnapshotByteLength"::int4, "provisionIntent"::text, "provisionMutationId"::text, "promotionMutationId"::text, "promotionExpectedWorkRevision"::int4, "promotionFinalStatus"::text, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("lastActivityAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("expiresAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("promotedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
@@ -163,6 +164,19 @@ pub fn get_draft_room_by_work(pool: &PgRwPool, actor_id: &str, work_id: &str) ->
     })
 }
 
+pub fn get_draft_room_by_room_id(pool: &PgRwPool, actor_id: &str, room_id: &str) -> Result<Value, PgRwError> {
+    let actor = require_actor_id(actor_id)?;
+    let rid = normalize_id(room_id, MAX_ID_UTF16_LEN, DRAFT_ROOM_NOT_FOUND_MSG)?;
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let Some(row) = client.query_opt(SELECT_DRAFT_ROOM_BY_ROOM_ID_CLIENT_SQL, &[&rid, &actor]).await.map_err(map_creator_pg_error)? else {
+                return Err(PgRwError::NotFound(DRAFT_ROOM_NOT_FOUND_MSG.to_string()));
+            };
+            decode_draft_room_row(&row)
+        })
+    })
+}
+
 pub fn promote_draft_room(pool: &PgRwPool, actor_id: &str, input: PromoteDraftRoomInput) -> Result<Value, PgRwError> {
     let actor = require_actor_id(actor_id)?;
     let wid = normalize_id(&input.work_id, MAX_ID_UTF16_LEN, DRAFT_ROOM_NOT_FOUND_MSG)?;
@@ -219,9 +233,10 @@ mod tests {
         assert_tz_utc_to_char,
     };
 
-    const ALL_SQL: [(&str, usize); 6] = [
+    const ALL_SQL: [(&str, usize); 7] = [
         (SELECT_DRAFT_ROOM_BY_OWNER_DRAFT_SQL, 2),
         (SELECT_DRAFT_ROOM_BY_WORK_CLIENT_SQL, 2),
+        (SELECT_DRAFT_ROOM_BY_ROOM_ID_CLIENT_SQL, 2),
         (LOCK_DRAFT_ROOM_BY_WORK_FOR_UPDATE_SQL, 1),
         (INSERT_DRAFT_ROOM_SQL, 8),
         (PROMOTE_DRAFT_ROOM_SQL, 5),
@@ -236,7 +251,9 @@ mod tests {
             assert_sequential_placeholders(sql, count);
         }
         assert_lock_free_read_sql(SELECT_DRAFT_ROOM_BY_WORK_CLIENT_SQL);
+        assert_lock_free_read_sql(SELECT_DRAFT_ROOM_BY_ROOM_ID_CLIENT_SQL);
         assert_tz_utc_to_char(SELECT_DRAFT_ROOM_BY_WORK_CLIENT_SQL, r#""expiresAt""#);
+        assert_tz_utc_to_char(SELECT_DRAFT_ROOM_BY_ROOM_ID_CLIENT_SQL, r#""expiresAt""#);
         assert_tz_utc_to_char(PROMOTE_DRAFT_ROOM_SQL, r#""promotedAt""#);
         assert_naive_utc_sql(PROMOTE_WORK_VISIBILITY_SQL);
         assert!(is_valid_draft_room_id(&format!("draft-room_{}", random_uuid_v4())));

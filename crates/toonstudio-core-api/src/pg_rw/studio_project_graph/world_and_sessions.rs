@@ -9,6 +9,10 @@
 use deadpool_postgres::Transaction;
 use serde::{Deserialize, Serialize};
 
+pub use super::world_acoustic_ops::{
+    change_acoustic_door, close_acoustic_session, get_acoustic_door_with_access_ro,
+    ChangeAcousticDoorInput,
+};
 pub use super::world_acoustic::{
     get_acoustic_door_ro, get_current_world_publication, invalidate_acoustic_zone_leases,
     lock_acoustic_work_tx, open_acoustic_session, publish_world, world_artifact_id_for,

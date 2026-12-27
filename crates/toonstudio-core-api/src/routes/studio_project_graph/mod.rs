@@ -5,6 +5,7 @@ mod acoustic_rooms;
 mod compatibility_and_policy;
 mod pg17;
 mod pg17_compat_policy;
+mod pg17_core_graph;
 #[cfg(test)]
 mod pg17_tests;
 mod pg17_version_shares;
@@ -171,6 +172,18 @@ pub fn handle(
         return Ok(Some(r));
     }
     acoustic_rooms::dispatch(state, ledger, req, ctx, sub_l, sub_o)
+}
+
+/// PG17 모드에서 `matches_path`에 포함되지 않는 핵심 18개 프로젝트 그래프 라우트를 처리한다.
+pub fn handle_pg17_core(
+    state: &CoreState,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if !state.config.is_pg17_domain_enabled(pg17::DOMAIN) {
+        return Ok(None);
+    }
+    pg17::handle_core(state, req, ctx)
 }
 
 #[derive(Debug, Clone)]

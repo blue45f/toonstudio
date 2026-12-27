@@ -4,10 +4,8 @@
 //! 핵심 불변식 및 알려진 공백:
 //! - 모든 시각 컬럼은 `bigint` epoch ms (`i64 >= 0`).
 //! - 목록·메타 조회(`list_jobs_by_user`, `get_job_by_id`)는 `artifact_bytes`와 `sealed_identity`를 절대 읽지 않는다.
-//! - 외부 공급자 제출(`submit_to_provider`)은 DB 트랜잭션 밖에서 실행하며 단일 tx 예약(`reserve_job`)과
-//!   소유권·세대 가드 확정(`put_job_with_identity`)만 사용한다.
-//! - **`pg_rw::studio_ai::three_d_jobs`는 `sealed_identity` 읽기/복호화 헬퍼를 제공하지 않으므로**,
-//!   `advance`와 원격 취소가 필요한 `cancel`은 메모리 폴백 없이 `503`으로 fail-closed 한다.
+//! - 외부 공급자 제출·폴링·다운로드·취소는 DB 트랜잭션 밖에서 실행하며, 상태 전이는 소유권·세대 가드를 통과한 짧은 트랜잭션으로만 확정한다.
+//! - `sealed_identity`는 `read_sealed_provider_identity_for_owner`(크레이트 내부·소유자·활성 계정 검증)로만 복호화하며 어떤 HTTP 응답 JSON에도 절대 포함하지 않는다.
 
 use bytes::Bytes;
 use serde_json::{json, Value};
@@ -27,11 +25,13 @@ use super::three_d_storage::{assert_off_wal_storage_ready, seal_provider_identit
 use crate::crypto::{next_utc_midnight_ms, parse_iso8601_ms, sha256_hex, unix_timestamp_ms, utc_month_key};
 use crate::http_types::{HttpRequest, HttpResponse, ResponseBody};
 use crate::pg_rw::studio_ai::three_d_jobs::{
-    check_provider_identity_exists, get_artifact_with_bytes, get_job_by_id, list_jobs_by_user,
-    put_job_with_identity, reserve_job, PutThreeDJobInput, ReserveThreeDJobInput,
-    ReserveThreeDJobOutcome, ThreeDIdentityWrite, ThreeDJobRecord as PgThreeDJobRecord,
-    ThreeDQuotaLimit,
+    get_artifact_with_bytes, get_job_by_id, list_jobs_by_user, put_job_with_identity, reserve_job,
+    PutThreeDJobInput, ReserveThreeDJobInput, ReserveThreeDJobOutcome, ThreeDIdentityWrite,
+    ThreeDJobRecord as PgThreeDJobRecord, ThreeDQuotaLimit,
 };
+
+#[path = "pg17_three_d_job_actions.rs"]
+mod job_actions;
 use crate::security_middleware::{ApiError, RequestContext};
 
 const FORBIDDEN_3D_KEYS: [&str; 4] = [
@@ -362,37 +362,7 @@ pub(super) fn handle_advance_job(
     ctx: &RequestContext,
     job_id: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let user_id = match require_auth_and_csrf(state, req, ctx).map_err(with_no_store_err)? {
-        Ok(u) => u,
-        Err(csrf) => return Ok(csrf),
-    };
-    let _provider_key = require_provider_api_key(req).map_err(with_no_store_err)?;
-    let pool = require_pg_pool(state, STUDIO_AI_DOMAIN)?;
-    let clean_id = job_id.trim();
-    let now_ms = unix_timestamp_ms();
-    let row = get_job_by_id(pool, user_id, clean_id)
-        .map_err(|e| map_pg_rw_err(STUDIO_AI_DOMAIN, e))?
-        .ok_or_else(|| with_no_store_err(ApiError::not_found("3D 생성 작업을 찾을 수 없어요.")))?;
-    let projected = record_json_sanitized(&row, now_ms);
-    if let Ok(rec) = serde_json::from_value::<ThreeDJobRecord>(projected.clone()) {
-        if rec.is_terminal() {
-            return Ok(private_no_store_json(200, &projected));
-        }
-    }
-    let has_identity = check_provider_identity_exists(pool, user_id, clean_id)
-        .map_err(|e| map_pg_rw_err(STUDIO_AI_DOMAIN, e))?
-        .is_some();
-    if !has_identity {
-        return Err(pg17_feature_unavailable(
-            "STUDIO_3D_PROVIDER_IDENTITY_UNAVAILABLE",
-            "3D 공급자 작업 식별자를 찾을 수 없어요.",
-        ));
-    }
-    // `pg_rw::studio_ai::three_d_jobs`는 `sealed_identity` 복호화용 읽기 헬퍼를 제공하지 않는다.
-    Err(pg17_feature_unavailable(
-        "STUDIO_3D_IDENTITY_READ_UNSUPPORTED",
-        "PostgreSQL 직접 연결 모드에서는 봉인된 3D 공급자 식별자 복호화 조회가 아직 연결되지 않았어요.",
-    ))
+    job_actions::handle_advance_job(state, req, ctx, job_id)
 }
 
 pub(super) fn handle_cancel_job(
@@ -401,50 +371,7 @@ pub(super) fn handle_cancel_job(
     ctx: &RequestContext,
     job_id: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let user_id = match require_auth_and_csrf(state, req, ctx).map_err(with_no_store_err)? {
-        Ok(u) => u,
-        Err(csrf) => return Ok(csrf),
-    };
-    let _provider_key = require_provider_api_key(req).map_err(with_no_store_err)?;
-    let pool = require_pg_pool(state, STUDIO_AI_DOMAIN)?;
-    let clean_id = job_id.trim();
-    let now_ms = unix_timestamp_ms();
-    let row = get_job_by_id(pool, user_id, clean_id)
-        .map_err(|e| map_pg_rw_err(STUDIO_AI_DOMAIN, e))?
-        .ok_or_else(|| with_no_store_err(ApiError::not_found("3D 생성 작업을 찾을 수 없어요.")))?;
-    let projected = record_json_sanitized(&row, now_ms);
-    let job: ThreeDJobRecord = serde_json::from_value(projected.clone())
-        .map_err(|_| with_no_store_err(ApiError::not_found("3D 생성 작업을 찾을 수 없어요.")))?;
-    if job.is_terminal() {
-        return Ok(private_no_store_json(200, &projected));
-    }
-    if job.state == "uploading" {
-        return Err(with_no_store_err(ApiError::conflict(
-            "STUDIO_3D_SUBMISSION_PENDING",
-            "3D 생성 제출이 아직 확정되지 않았습니다. 원격 작업 식별자를 받은 뒤 취소해 주세요.",
-            None,
-        )));
-    }
-    if !provider_supports_cancellation(&job.request.provider) {
-        return Err(with_no_store_err(ApiError::conflict(
-            "STUDIO_3D_REMOTE_CANCEL_UNSUPPORTED",
-            "3D 공급자가 원격 취소를 지원하지 않습니다. 기존 작업 상태를 계속 확인할 수 있습니다.",
-            None,
-        )));
-    }
-    let has_identity = check_provider_identity_exists(pool, user_id, clean_id)
-        .map_err(|e| map_pg_rw_err(STUDIO_AI_DOMAIN, e))?
-        .is_some();
-    if !has_identity {
-        return Err(pg17_feature_unavailable(
-            "STUDIO_3D_PROVIDER_IDENTITY_UNAVAILABLE",
-            "3D 공급자 작업 식별자가 없어 취소를 확인할 수 없습니다.",
-        ));
-    }
-    Err(pg17_feature_unavailable(
-        "STUDIO_3D_IDENTITY_READ_UNSUPPORTED",
-        "PostgreSQL 직접 연결 모드에서는 원격 취소에 필요한 공급자 식별자 복호화 조회가 아직 연결되지 않았어요.",
-    ))
+    job_actions::handle_cancel_job(state, req, ctx, job_id)
 }
 
 pub(super) fn handle_get_artifact(

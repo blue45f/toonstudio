@@ -31,6 +31,9 @@ const RESPOND_INVITE_SQL: &str = r#"UPDATE public."creator_work_collaborator" SE
 const UPDATE_COLLABORATOR_ROLE_SQL: &str = r#"UPDATE public."creator_work_collaborator" SET "role" = $3::text, "updatedAt" = now() WHERE "workId" = $1::text AND "userId" = $2::text AND "status" IN ('pending', 'active') AND "role" <> $3::text RETURNING "role"::text, "status"::text, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 const DELETE_COLLABORATOR_SQL: &str = r#"DELETE FROM public."creator_work_collaborator" WHERE "workId" = $1::text AND "userId" = $2::text AND "status" IN ('pending', 'active') RETURNING "role"::text, "status"::text"#;
 const INSERT_COLLAB_EVENT_SQL: &str = r#"INSERT INTO public."creator_work_collaboration_event" ("id", "workId", "actorUserId", "targetUserId", "action", "beforeState", "afterState", "createdAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, $6::jsonb, $7::jsonb, now()) RETURNING "sequence"::int8, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
+// invitationId는 pg_rw/creator/mod.rs 보안 불변 규칙에 따라 투영하지 않는다.
+const LIST_MY_INVITATIONS_CLIENT_SQL: &str = r#"SELECT c."workId"::text, w."title"::text, u."name"::text, c."role"::text, c."status"::text, to_char((c."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work_collaborator" AS c INNER JOIN public."creator_work" AS w ON w."id" = c."workId" INNER JOIN public."user" AS u ON u."id" = w."userId" WHERE c."userId" = $1::text AND c."status" = 'pending' AND w."deletedAt" IS NULL AND u."status" = 'active' AND u."deletedAt" IS NULL AND u."mergedIntoUserId" IS NULL ORDER BY c."updatedAt" DESC, c."workId" DESC LIMIT $2::int8"#;
+const LIST_SHARED_WORKS_RR_SQL: &str = r#"SELECT w."id"::text, w."userId"::text, u."name"::text, w."title"::text, w."format"::text, c."role"::text, c."status"::text, to_char(date_trunc('milliseconds', COALESCE(w."updatedAt", w."createdAt", '1970-01-01 00:00:00'::timestamp)), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work" AS w INNER JOIN public."user" AS u ON u."id" = w."userId" LEFT JOIN public."creator_work_collaborator" AS c ON c."workId" = w."id" AND c."userId" = $1::text WHERE w."deletedAt" IS NULL AND (w."userId" = $1::text OR (u."status" = 'active' AND u."deletedAt" IS NULL AND u."mergedIntoUserId" IS NULL AND c."userId" = $1::text AND c."status" = 'active')) AND ($2::text = '' OR date_trunc('milliseconds', COALESCE(w."updatedAt", w."createdAt", '1970-01-01 00:00:00'::timestamp)) < NULLIF($2::text, '')::timestamp OR (date_trunc('milliseconds', COALESCE(w."updatedAt", w."createdAt", '1970-01-01 00:00:00'::timestamp)) = NULLIF($2::text, '')::timestamp AND w."id" < $3::text)) ORDER BY date_trunc('milliseconds', COALESCE(w."updatedAt", w."createdAt", '1970-01-01 00:00:00'::timestamp)) DESC, w."id" DESC LIMIT $4::int8"#;
 
 pub fn is_valid_collaborator_role(raw: &str) -> bool {
     matches!(raw, "admin" | "editor" | "commenter" | "viewer")
@@ -303,6 +306,145 @@ pub fn remove_collaborator(
     })
 }
 
+fn decode_shared_works_cursor(cursor: &str) -> Result<(String, String), PgRwError> {
+    if cursor.is_empty() || cursor.len() > 512 {
+        return Err(PgRwError::BadRequest("커서 형식이 올바르지 않아요.".to_string()));
+    }
+    let decoded = crate::crypto::base64url_decode(cursor)
+        .ok_or_else(|| PgRwError::BadRequest("커서 형식이 올바르지 않아요.".to_string()))?;
+    let val: Value = serde_json::from_slice(&decoded)
+        .map_err(|_| PgRwError::BadRequest("커서 형식이 올바르지 않아요.".to_string()))?;
+    let Some(obj) = val.as_object() else {
+        return Err(PgRwError::BadRequest("커서 형식이 올바르지 않아요.".to_string()));
+    };
+    if obj.len() != 3 || obj.get("v").and_then(Value::as_i64) != Some(1) {
+        return Err(PgRwError::BadRequest("커서 형식이 올바르지 않아요.".to_string()));
+    }
+    let sort_at = obj
+        .get("sortAt")
+        .and_then(Value::as_str)
+        .filter(|s| crate::crypto::parse_iso8601_ms(s).is_some())
+        .ok_or_else(|| PgRwError::BadRequest("커서 시각이 올바르지 않아요.".to_string()))?;
+    let work_id = obj
+        .get("workId")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty() && s.len() <= MAX_ID_UTF16_LEN)
+        .ok_or_else(|| PgRwError::BadRequest("커서 작품 식별자가 올바르지 않아요.".to_string()))?;
+    // naive UTC timestamp 비교를 위해 끝의 Z만 제거한 ISO 문자열을 SQL로 전달한다.
+    let naive_iso = sort_at.strip_suffix('Z').unwrap_or(sort_at).to_string();
+    Ok((naive_iso, work_id.to_string()))
+}
+
+pub fn list_my_invitations(
+    pool: &PgRwPool,
+    actor_id: &str,
+    limit: Option<i64>,
+) -> Result<Value, PgRwError> {
+    let actor = require_actor_id(actor_id)?;
+    let lim = clamp_limit(limit, 20, 50);
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let rows = client
+                .query(LIST_MY_INVITATIONS_CLIENT_SQL, &[&actor, &lim])
+                .await
+                .map_err(map_creator_pg_error)?;
+            let mut items = Vec::with_capacity(rows.len());
+            for r in &rows {
+                let owner_name: Option<String> = r.try_get(2).map_err(decode_err)?;
+                items.push(json!({
+                    "workId": r.try_get::<_, String>(0).map_err(decode_err)?,
+                    "workTitle": r.try_get::<_, String>(1).map_err(decode_err)?,
+                    "owner": {
+                        "name": owner_name.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "작품 소유자".to_string()),
+                    },
+                    "role": r.try_get::<_, String>(3).map_err(decode_err)?,
+                    "status": r.try_get::<_, String>(4).map_err(decode_err)?,
+                    "invitedAt": r.try_get::<_, String>(5).map_err(decode_err)?,
+                }));
+            }
+            Ok(json!({ "items": items }))
+        })
+    })
+}
+
+pub fn list_shared_works(
+    pool: &PgRwPool,
+    actor_id: &str,
+    limit: Option<i64>,
+    cursor: Option<&str>,
+) -> Result<Value, PgRwError> {
+    let actor = require_actor_id(actor_id)?;
+    let lim = clamp_limit(limit, 20, 50);
+    let fetch_lim = lim + 1;
+    let (cursor_ts, cursor_wid) = match cursor.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => decode_shared_works_cursor(raw)?,
+        None => (String::new(), String::new()),
+    };
+    let use_timeout = pool.parsed_dsn().uses_transaction_pooler;
+    pool.with_client(|mut client| async move {
+        let tx = begin_tx(&mut client, Some(READ_ISOLATION_LEVEL), true, use_timeout).await?;
+        let outcome = async {
+            let rows = tx
+                .query(LIST_SHARED_WORKS_RR_SQL, &[&actor, &cursor_ts, &cursor_wid, &fetch_lim])
+                .await
+                .map_err(map_creator_pg_error)?;
+            let has_more = (rows.len() as i64) > lim;
+            let mut items = Vec::with_capacity(rows.len().min(lim as usize));
+            let mut last_key: Option<(String, String)> = None;
+            for r in rows.iter().take(lim as usize) {
+                let wid: String = r.try_get(0).map_err(decode_err)?;
+                let owner_id: String = r.try_get(1).map_err(decode_err)?;
+                let owner_name: Option<String> = r.try_get(2).map_err(decode_err)?;
+                let title: String = r.try_get(3).map_err(decode_err)?;
+                let format: String = r.try_get(4).map_err(decode_err)?;
+                let role_opt: Option<String> = r.try_get(5).map_err(decode_err)?;
+                let status_opt: Option<String> = r.try_get(6).map_err(decode_err)?;
+                let updated_at: String = r.try_get(7).map_err(decode_err)?;
+                let is_owner = owner_id == actor;
+                let role = if is_owner {
+                    "owner"
+                } else {
+                    match role_opt.as_deref() {
+                        Some("admin") => "admin",
+                        Some("editor") => "editor",
+                        Some("commenter") => "commenter",
+                        _ => "viewer",
+                    }
+                };
+                last_key = Some((updated_at.clone(), wid.clone()));
+                items.push(json!({
+                    "workId": wid,
+                    "title": title,
+                    "format": format,
+                    "owner": {
+                        "name": owner_name.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "작품 소유자".to_string()),
+                    },
+                    "role": role,
+                    "status": "active",
+                    "capabilities": {
+                        "view": true,
+                        "comment": can_comment(is_owner, role_opt.as_deref(), status_opt.as_deref()),
+                        "edit": can_edit_internal(is_owner, role_opt.as_deref(), status_opt.as_deref()),
+                        "manageMembers": can_manage_team(is_owner, role_opt.as_deref(), status_opt.as_deref()),
+                    },
+                    "updatedAt": updated_at,
+                }));
+            }
+            let next_cursor = if has_more {
+                last_key.map(|(sort_at, work_id)| {
+                    let payload = json!({ "v": 1, "sortAt": sort_at, "workId": work_id });
+                    crate::crypto::base64url_encode(payload.to_string().as_bytes())
+                })
+            } else {
+                None
+            };
+            Ok(json!({ "items": items, "nextCursor": next_cursor }))
+        }
+        .await;
+        finish_tx(tx, outcome).await
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -312,7 +454,7 @@ mod tests {
         assert_tz_utc_to_char,
     };
 
-    const ALL_SQL: [(&str, usize); 10] = [
+    const ALL_SQL: [(&str, usize); 12] = [
         (SELECT_WORK_ACCESS_RR_SQL, 2),
         (LOCK_WORK_ACCESS_FOR_UPDATE_SQL, 2),
         (LIST_COLLABORATORS_RR_SQL, 1),
@@ -323,6 +465,8 @@ mod tests {
         (UPDATE_COLLABORATOR_ROLE_SQL, 3),
         (DELETE_COLLABORATOR_SQL, 2),
         (INSERT_COLLAB_EVENT_SQL, 7),
+        (LIST_MY_INVITATIONS_CLIENT_SQL, 2),
+        (LIST_SHARED_WORKS_RR_SQL, 4),
     ];
 
     #[test]
@@ -334,10 +478,15 @@ mod tests {
             assert_no_secret_or_object_path_projection(sql);
             assert_sequential_placeholders(sql, count);
         }
-        for sql in [SELECT_WORK_ACCESS_RR_SQL, LIST_COLLABORATORS_RR_SQL, LIST_COLLAB_EVENTS_RR_SQL] {
+        for sql in [
+            SELECT_WORK_ACCESS_RR_SQL, LIST_COLLABORATORS_RR_SQL, LIST_COLLAB_EVENTS_RR_SQL,
+            LIST_MY_INVITATIONS_CLIENT_SQL, LIST_SHARED_WORKS_RR_SQL,
+        ] {
             assert_lock_free_read_sql(sql);
         }
         assert!(LOCK_WORK_ACCESS_FOR_UPDATE_SQL.contains("FOR UPDATE OF work"));
         assert_tz_utc_to_char(LIST_COLLABORATORS_RR_SQL, r#"c."updatedAt""#);
+        assert_tz_utc_to_char(LIST_MY_INVITATIONS_CLIENT_SQL, r#"c."updatedAt""#);
+        assert!(LIST_SHARED_WORKS_RR_SQL.contains(r#"w."deletedAt" IS NULL"#));
     }
 }

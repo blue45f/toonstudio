@@ -5,8 +5,8 @@
 //!   `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`,
 //!   `X-Robots-Tag: noindex, nofollow` 헤더를 부착한다.
 //! - `tokenHash`·`passwordHash`·`operationId`·`requestHash`는 HTTP 응답에 절대 노출하지 않는다.
-//! - `sources`/`create`/`page`(래스터 바이트)/`publicId` 조회는 `pg_rw` 저장 계층 미구현으로
-//!   fail-closed `503`을 반환한다.
+//! - `sources`는 PG17 캡처 증명(`capture_attestation`) + private `derived` 저장소 설정을 확인한다.
+//! - `create`/`page`(래스터 바이트·워터마크)/`publicId` 조회는 fail-closed `503`을 유지한다.
 
 use std::net::IpAddr;
 
@@ -29,8 +29,12 @@ use super::{
 };
 use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, sha256_hex, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::studio_project_graph::capture_attestation::{
+    read_pinned_share_sources, CaptureSubjectPin,
+};
 use crate::pg_rw::studio_project_graph::shares::{self as pg_shares, PinnedShareRecord};
 use crate::pg_rw::PgRwPool;
+use crate::routes::admin_production_changes::capture_storage::CaptureStorageBackend;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 
@@ -129,9 +133,9 @@ pub(super) fn dispatch(
 ) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, sub_l) {
         (HttpMethod::Post, ["works", _, "pinned-review-shares", "sources"]) => {
-            let _ = require_pg17_actor(ctx).map_err(with_private_share_err)?;
-            let _ = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
-            Err(share_err_private("unavailable"))
+            let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
+            let work_id = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
+            owner_sources(pool, req, &actor.id, work_id).map(Some)
         }
         (HttpMethod::Post, ["works", _, "pinned-review-shares"]) => {
             let _ = require_pg17_actor(ctx).map_err(with_private_share_err)?;
@@ -172,6 +176,64 @@ pub(super) fn dispatch(
         }
         _ => Ok(None),
     }
+}
+
+fn owner_sources(
+    pool: &PgRwPool,
+    req: &HttpRequest,
+    actor_id: &str,
+    work_id: &str,
+) -> Result<HttpResponse, ApiError> {
+    let obj = parse_json_object_no_store(req).map_err(with_private_share_err)?;
+    check_exact_keys(&obj, &["subject", "offset"]).map_err(with_private_share_err)?;
+    let subject = super::parse_capture_subject(obj.get("subject")).map_err(with_private_share_err)?;
+    let offset = obj
+        .get("offset")
+        .and_then(Value::as_u64)
+        .filter(|&o| o <= 99_999)
+        .ok_or_else(|| with_private_share_err(ApiError::bad_request("offset 범위가 올바르지 않아요.")))?
+        as usize;
+    if subject.work_id != work_id {
+        return Err(share_err_private("invalid-source"));
+    }
+    let page = read_pinned_share_sources(
+        pool,
+        actor_id,
+        CaptureSubjectPin {
+            schema_version: subject.schema_version,
+            work_id: subject.work_id.clone(),
+            project_id: subject.project_id.clone(),
+            artifact_id: subject.artifact_id.clone(),
+            review_id: subject.review_id.clone(),
+            revision_id: subject.revision_id.clone(),
+            root_graph_hash: subject.root_graph_hash.clone(),
+        },
+        offset,
+    )
+    .map_err(|e| match e {
+        crate::pg_rw::PgRwError::Conflict {
+            code: Some(ref c), ..
+        } if c == "studio_pinned_share_invalid-source" => share_err_private("invalid-source"),
+        crate::pg_rw::PgRwError::Conflict {
+            code: Some(ref c), ..
+        } if c == "studio_pinned_share_unavailable" => share_err_private("unavailable"),
+        other => with_private_share_err(map_pg_err(other)),
+    })?;
+    if CaptureStorageBackend::from_env()
+        .is_none_or(|b| b.provider_id_for("derived").is_none())
+    {
+        return Err(share_err_private("unavailable"));
+    }
+    Ok(private_json(
+        200,
+        &json!({
+            "subject": subject.to_json(),
+            "pages": page.pages,
+            "nextOffset": page.next_offset,
+            "approved": page.approved,
+            "expiresAt": format_iso8601_utc(unix_timestamp_ms().saturating_add(15_000)),
+        }),
+    ))
 }
 
 fn parse_cursor_query(req: &HttpRequest) -> Result<Option<String>, ApiError> {

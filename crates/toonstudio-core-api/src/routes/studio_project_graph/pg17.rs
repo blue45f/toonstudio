@@ -11,7 +11,8 @@ use std::net::IpAddr;
 use serde_json::{json, Map, Value};
 
 use super::{
-    pg17_compat_policy, pg17_version_shares, pg17_world_acoustic, CACHE_PRIVATE_NO_STORE,
+    pg17_compat_policy, pg17_core_graph, pg17_version_shares, pg17_world_acoustic,
+    CACHE_PRIVATE_NO_STORE,
 };
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpRequest, HttpResponse};
@@ -190,4 +191,20 @@ pub(super) fn handle(
         return Ok(Some(res));
     }
     pg17_world_acoustic::dispatch(pool, req, ctx, &sub_l, sub_o)
+}
+
+pub(super) fn handle_core(
+    state: &CoreState,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+) -> Result<Option<HttpResponse>, ApiError> {
+    let segs = collapsed_segments(&req.path);
+    if segs.len() < 3 || !kw(segs[0], "api") || !kw(segs[1], "studio-project-graph") {
+        return Ok(None);
+    }
+    let pool = require_pg_pool(state)?;
+    let sub_o = &segs[2..];
+    let lower_owned: Vec<String> = sub_o.iter().map(|s| s.to_ascii_lowercase()).collect();
+    let sub_l: Vec<&str> = lower_owned.iter().map(String::as_str).collect();
+    pg17_core_graph::dispatch(pool, req, ctx, &sub_l, sub_o)
 }

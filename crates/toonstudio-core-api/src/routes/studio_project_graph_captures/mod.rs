@@ -15,6 +15,7 @@ mod pg17_media;
 mod pg17_pinned_shares;
 #[cfg(test)]
 mod pg17_tests;
+mod pg17_work_sessions;
 mod pinned_share_guest;
 mod pinned_share_watermark;
 mod pinned_shares;

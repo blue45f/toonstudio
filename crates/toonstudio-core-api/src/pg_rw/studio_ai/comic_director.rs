@@ -46,6 +46,13 @@ RETURNING "id"::text, "userId"::text, "workId"::text, "remixSourceWorkId"::text,
 const SELECT_SESSION_SQL: &str = r#"SELECT "id"::text, "userId"::text, "workId"::text, "remixSourceWorkId"::text, "title"::text, "stage"::text, "status"::text, "revision"::integer, "baseDocumentRevision"::text, "payload", to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
 FROM "studio_ai_comic_director_session" WHERE "userId" = $1::text AND "id" = $2::text LIMIT 1"#;
 
+const DELETE_SESSION_SQL: &str = r#"DELETE FROM "studio_ai_comic_director_session" AS s
+USING public."user" AS u
+WHERE s."userId" = $1::text AND s."id" = $2::text
+  AND u."id" = s."userId" AND u."status" = 'active'
+  AND u."mergedIntoUserId" IS NULL AND u."deletedAt" IS NULL
+RETURNING s."id"::text"#;
+
 const LIST_SESSIONS_SQL: &str = r#"SELECT "id"::text, "userId"::text, "workId"::text, "remixSourceWorkId"::text, "title"::text, "stage"::text, "status"::text, "revision"::integer, "baseDocumentRevision"::text, "payload", to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
 FROM "studio_ai_comic_director_session" WHERE "userId" = $1::text ORDER BY "updatedAt" DESC LIMIT $2::bigint"#;
 
@@ -343,6 +350,20 @@ pub fn list_sessions(pool: &PgRwPool, user_id: &str, limit: i64) -> Result<Vec<C
     })
 }
 
+/// 소유자·활성 계정 검증 후 세션을 삭제한다(`0052` FK `ON DELETE CASCADE`로 하위 5개 테이블 함께 정리).
+pub fn delete_session(pool: &PgRwPool, user_id: &str, session_id: &str) -> Result<bool, PgRwError> {
+    let (uid, sid) = (require_user_id(user_id)?, require_non_empty_id(session_id, "sessionId")?);
+    pool.with_rw_tx(move |tx| {
+        Box::pin(async move {
+            let row = tx
+                .query_opt(DELETE_SESSION_SQL, &[&uid, &sid])
+                .await
+                .map_err(map_ai_pg_error)?;
+            Ok(row.is_some())
+        })
+    })
+}
+
 pub fn update_session(pool: &PgRwPool, user_id: &str, session_id: &str, input: UpdateSessionInput) -> Result<Option<ComicDirectorSession>, PgRwError> {
     let (uid, sid) = (require_user_id(user_id)?, require_non_empty_id(session_id, "sessionId")?);
     let expected = require_positive(input.expected_revision, "expectedRevision")?;
@@ -559,7 +580,7 @@ mod tests {
         }
         for (sql, params) in [
             (LOCK_VISUAL_BIBLE_SQL, 1), (LOCK_JOB_EVENT_SQL, 1), (INSERT_SESSION_SQL, 9),
-            (UPDATE_SESSION_SQL, 13), (LOCK_SESSION_PAYLOAD_SQL, 3), (LOCK_SESSION_ID_SQL, 3),
+            (UPDATE_SESSION_SQL, 13), (DELETE_SESSION_SQL, 2), (LOCK_SESSION_PAYLOAD_SQL, 3), (LOCK_SESSION_ID_SQL, 3),
             (NEXT_VB_META_SQL, 1), (INSERT_VB_SQL, 8), (UPDATE_SESSION_VB_SQL, 4),
             (SUPERSEDE_APPROVALS_SQL, 2), (INSERT_JOB_SQL, 8), (UPDATE_JOB_SQL, 12),
             (INSERT_JOB_EVENT_SQL, 5), (MARK_EXPIRED_JOBS_UNKNOWN_SQL, 2),
@@ -569,6 +590,10 @@ mod tests {
             assert_sequential_placeholders(sql, params);
         }
         assert!(LOCK_VISUAL_BIBLE_SQL.contains("845011213") && LOCK_JOB_EVENT_SQL.contains("845011214"));
+        assert!(DELETE_SESSION_SQL.contains(r#"s."userId" = $1::text"#)
+            && DELETE_SESSION_SQL.contains(r#"u."status" = 'active'"#)
+            && DELETE_SESSION_SQL.contains(r#"u."mergedIntoUserId" IS NULL"#)
+            && DELETE_SESSION_SQL.contains(r#"u."deletedAt" IS NULL"#));
         let filter_pos = LIST_JOB_EVENTS_SQL.find(r#"($4::text IS NULL OR e."jobId" = $4::text)"#);
         let limit_pos = LIST_JOB_EVENTS_SQL.find("LIMIT $5::bigint");
         assert!(filter_pos.is_some() && limit_pos.is_some() && filter_pos < limit_pos);

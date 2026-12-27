@@ -4,11 +4,12 @@
 use serde_json::{json, Value};
 
 use super::pg17_shared::{
-    clean_json_resp, map_pg_rw_err, not_yet_ported_503, optional_viewer, parse_bool_flag,
-    parse_json_no_store, parse_optional_json_no_store, parse_query_i64, require_actor_401,
-    require_visible_work_pg17, with_no_store_err,
+    clean_json_resp, map_pg_rw_err, optional_viewer, parse_bool_flag, parse_json_no_store,
+    parse_optional_json_no_store, parse_query_i64, require_actor_401, require_visible_work_pg17,
+    with_no_store_err,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::creator::publishing_and_social as pg_pub;
 use crate::pg_rw::creator::social_engagement as pg_social;
 use crate::pg_rw::creator::works_and_revisions::{self as pg_works, WorkPayload};
 use crate::pg_rw::creator::assets_and_bundles as pg_assets;
@@ -159,10 +160,9 @@ pub(super) fn dispatch_works(
                 && kw(e, "scheduled-publication")
                 && kw(f, "cancel") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "예약 발행 취소는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let actor = require_actor_401(ctx)?;
+            let out = pg_pub::cancel_scheduled_publication(pool, actor, id).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
         (Get | Head, [a, b, c, id, e])
             if kw(a, "api")
@@ -170,10 +170,16 @@ pub(super) fn dispatch_works(
                 && kw(c, "works")
                 && kw(e, "external-publications") =>
         {
-            let _ = require_visible_work_pg17(pool, id, optional_viewer(ctx))?;
-            Err(not_yet_ported_503(
-                "외부 발행 목록 조회는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let viewer = optional_viewer(ctx);
+            let _ = require_visible_work_pg17(pool, id, viewer)?;
+            let out = pg_pub::list_external_publications(
+                pool,
+                id,
+                viewer,
+                parse_query_i64(req, "limit"),
+            )
+            .map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
         (Post, [a, b, c, id, e])
             if kw(a, "api")
@@ -183,16 +189,16 @@ pub(super) fn dispatch_works(
         {
             super::pg17_works_publishing::save_external_pub(pool, id, req, ctx).map(Some)
         }
-        (Delete, [a, b, c, id, e, _pid])
+        (Delete, [a, b, c, id, e, pid])
             if kw(a, "api")
                 && kw(b, "creator")
                 && kw(c, "works")
                 && kw(e, "external-publications") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "외부 발행 삭제는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let actor = require_actor_401(ctx)?;
+            let out =
+                pg_pub::remove_external_publication(pool, actor, id, pid).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
         _ => Ok(None),
     }

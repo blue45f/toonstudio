@@ -4,7 +4,7 @@
 //! 주의/차이점:
 //! - `list_jobs`는 비잠금 읽기 전용(`CASE WHEN` 투영)으로 유지하며 `mark_expired_jobs_unknown`을 GET에서 호출하지 않는다.
 //! - `pg_rw::studio_ai::comic_director`는 모든 쿼리를 `"userId" = $1::text`로 강제하므로 교차 사용자 스태프 열람 API가 없다.
-//! - `delete_session`은 `pg_rw::studio_ai::comic_director`에 미구현이므로 `DELETE`는 메모리 폴백 없이 `503`으로 fail-closed 한다.
+//! - `delete_session`은 `"userId"` 소유자·활성 계정 검증 후 삭제한다(`0052` FK `ON DELETE CASCADE`; NestJS 컨트롤러에는 DELETE 라우트가 없고 Rust 비-PG17 `comic_director.rs`와 계약 일치).
 
 use serde_json::{json, Value};
 
@@ -15,16 +15,15 @@ use super::comic_director::{
     STATUSES,
 };
 use super::pg17_common::{
-    map_pg_rw_err, pg17_feature_unavailable, private_no_store_json, require_pg_pool,
-    with_no_store_err, STUDIO_AI_DOMAIN,
+    map_pg_rw_err, private_no_store_json, require_pg_pool, with_no_store_err, STUDIO_AI_DOMAIN,
 };
 use super::{is_safe_identifier, parse_json_object, parse_optional_json_object};
 use crate::crypto::{random_uuid_v4, sha256_hex};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::studio_ai::comic_director::{
     append_visual_bible_revision, create_approval, create_artifact, create_job, create_session,
-    current_approval, get_session, list_artifacts, list_job_events, list_jobs, list_sessions,
-    list_visual_bible_revisions, update_job, update_session, ComicDirectorJobEvent,
+    current_approval, delete_session, get_session, list_artifacts, list_job_events, list_jobs,
+    list_sessions, list_visual_bible_revisions, update_job, update_session, ComicDirectorJobEvent,
     CreateApprovalInput, CreateArtifactInput, CreateJobInput, CreateSessionInput,
     PublishVisualBibleInput, UpdateJobInput, UpdateSessionInput,
 };
@@ -211,10 +210,17 @@ fn handle_session_item(
                 ))),
             }
         }
-        HttpMethod::Delete => Err(pg17_feature_unavailable(
-            "COMIC_DIRECTOR_DELETE_UNAVAILABLE",
-            "PostgreSQL 직접 연결 모드에서는 코믹 디렉터 세션 삭제 기능이 아직 연결되지 않았어요.",
-        )),
+        HttpMethod::Delete => {
+            let deleted = delete_session(pool, &uid, sid)
+                .map_err(|e| map_pg_rw_err(STUDIO_AI_DOMAIN, e))?;
+            if !deleted {
+                return Err(not_found_session());
+            }
+            Ok(private_no_store_json(
+                200,
+                &json!({ "deleted": true, "sessionId": sid }),
+            ))
+        }
         _ => Err(with_no_store_err(ApiError::not_found("Cannot handle route"))),
     }
 }

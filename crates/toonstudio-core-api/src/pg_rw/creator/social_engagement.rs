@@ -35,6 +35,8 @@ const DELETE_FOLLOW_SQL: &str = r#"DELETE FROM public."creator_follow" WHERE "fo
 const LIST_WORK_COMMENTS_CLIENT_SQL: &str = r#"SELECT c."id"::text, c."workId"::text, c."userId"::text, c."parentId"::text, c."text"::text, to_char(c."deletedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(c."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(c."updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), u."name"::text, u."avatar"::text, (SELECT count(*)::int8 FROM public."creator_work_comment_like" AS l WHERE l."commentId" = c."id") FROM public."creator_work_comment" AS c INNER JOIN public."creator_work" AS w ON w."id" = c."workId" LEFT JOIN public."user" AS u ON u."id" = c."userId" WHERE c."workId" = $1::text AND w."deletedAt" IS NULL AND c."hidden" = false AND c."deletedAt" IS NULL ORDER BY c."createdAt" ASC, c."id" ASC LIMIT $2::int8"#;
 const CHECK_PARENT_COMMENT_SQL: &str = r#"SELECT "id"::text FROM public."creator_work_comment" WHERE "id" = $1::text AND "workId" = $2::text AND "deletedAt" IS NULL LIMIT 1"#;
 const INSERT_WORK_COMMENT_SQL: &str = r#"INSERT INTO public."creator_work_comment" ("id", "workId", "userId", "parentId", "text", "hidden", "deletedAt", "createdAt", "updatedAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, false, NULL, timezone('UTC', now()), timezone('UTC', now())) RETURNING "id"::text, "workId"::text, "parentId"::text, to_char("createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char("updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
+const UPDATE_WORK_COMMENT_SQL: &str = r#"UPDATE public."creator_work_comment" SET "text" = $4::text, "updatedAt" = timezone('UTC', now()) WHERE "id" = $1::text AND "workId" = $2::text AND "userId" = $3::text AND "hidden" = false AND "deletedAt" IS NULL RETURNING "id"::text, "workId"::text, "userId"::text, "parentId"::text, "text"::text, to_char("createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char("updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
+const GET_UPDATED_COMMENT_META_SQL: &str = r#"SELECT u."name"::text, u."avatar"::text, (SELECT count(*)::int8 FROM public."creator_work_comment_like" AS l WHERE l."commentId" = $1::text) FROM public."user" AS u WHERE u."id" = $2::text LIMIT 1"#;
 const SOFT_DELETE_WORK_COMMENT_SQL: &str = r#"UPDATE public."creator_work_comment" SET "deletedAt" = timezone('UTC', now()), "updatedAt" = timezone('UTC', now()) WHERE "id" = $1::text AND "userId" = $2::text AND "workId" = $3::text AND "deletedAt" IS NULL RETURNING "id"::text, to_char("deletedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 
 // no-ts & timestamptz SQL
@@ -278,6 +280,53 @@ pub fn create_work_comment(pool: &PgRwPool, actor_id: &str, work_id: &str, paren
     })
 }
 
+pub fn update_work_comment(
+    pool: &PgRwPool,
+    actor_id: &str,
+    work_id: &str,
+    comment_id: &str,
+    text: &str,
+) -> Result<Value, PgRwError> {
+    let actor = require_actor_id(actor_id)?;
+    let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
+    let cid = normalize_id(comment_id, MAX_ID_UTF16_LEN, COMMENT_NOT_FOUND_MSG)?;
+    let clean_text = normalize_non_empty_text(text, MAX_COMMENT_TEXT_CHARS, "댓글 내용을 입력해 주세요.")?;
+    pool.with_rw_tx(move |tx| {
+        Box::pin(async move {
+            let (locked_actor, work) = super::lock_user_then_work_tx(tx, &actor, &wid).await?;
+            if work.is_deleted {
+                return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string()));
+            }
+            let Some(r) = tx
+                .query_opt(UPDATE_WORK_COMMENT_SQL, &[&cid, &wid, &locked_actor.user_id, &clean_text])
+                .await
+                .map_err(map_creator_pg_error)?
+            else {
+                return Err(PgRwError::NotFound("수정할 수 있는 댓글을 찾지 못했어요.".to_string()));
+            };
+            let meta = tx
+                .query_opt(GET_UPDATED_COMMENT_META_SQL, &[&cid, &locked_actor.user_id])
+                .await
+                .map_err(map_creator_pg_error)?;
+            let author_name = meta.as_ref().and_then(|m| m.try_get::<_, Option<String>>(0).ok().flatten());
+            let avatar = meta.as_ref().and_then(|m| m.try_get::<_, Option<String>>(1).ok().flatten());
+            let like_count = meta.as_ref().and_then(|m| m.try_get::<_, i64>(2).ok()).unwrap_or(0);
+            Ok(json!({
+                "id": r.try_get::<_, String>(0).map_err(decode_err)?,
+                "workId": r.try_get::<_, String>(1).map_err(decode_err)?,
+                "userId": r.try_get::<_, String>(2).map_err(decode_err)?,
+                "parentId": r.try_get::<_, Option<String>>(3).map_err(decode_err)?,
+                "text": r.try_get::<_, String>(4).map_err(decode_err)?,
+                "createdAt": r.try_get::<_, String>(5).map_err(decode_err)?,
+                "updatedAt": r.try_get::<_, String>(6).map_err(decode_err)?,
+                "authorName": author_name,
+                "avatar": avatar,
+                "likeCount": like_count,
+            }))
+        })
+    })
+}
+
 pub fn soft_delete_work_comment(pool: &PgRwPool, actor_id: &str, work_id: &str, comment_id: &str) -> Result<Value, PgRwError> {
     let actor = require_actor_id(actor_id)?;
     let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
@@ -315,12 +364,13 @@ mod tests {
         assert_tz_utc_to_char,
     };
 
-    const ALL_SQL: [(&str, usize); 17] = [
+    const ALL_SQL: [(&str, usize); 19] = [
         (INSERT_SERIES_SQL, 10), (LIST_PUBLIC_SERIES_CLIENT_SQL, 2), (LIST_CHALLENGES_CLIENT_SQL, 1),
         (INSERT_FOLLOW_SQL, 2), (DELETE_FOLLOW_SQL, 2), (INSERT_WORK_LIKE_SQL, 2),
         (DELETE_WORK_LIKE_SQL, 2), (INSERT_BOOKMARK_SQL, 2), (DELETE_BOOKMARK_SQL, 2),
         (LIST_BOOKMARKS_CLIENT_SQL, 2), (UPSERT_REPORT_SQL, 4), (LIST_WORK_COMMENTS_CLIENT_SQL, 2),
-        (CHECK_PARENT_COMMENT_SQL, 2), (INSERT_WORK_COMMENT_SQL, 5), (SOFT_DELETE_WORK_COMMENT_SQL, 3),
+        (CHECK_PARENT_COMMENT_SQL, 2), (INSERT_WORK_COMMENT_SQL, 5), (UPDATE_WORK_COMMENT_SQL, 4),
+        (GET_UPDATED_COMMENT_META_SQL, 2), (SOFT_DELETE_WORK_COMMENT_SQL, 3),
         (INSERT_COMMENT_LIKE_SQL, 2), (DELETE_COMMENT_LIKE_SQL, 2),
     ];
 
@@ -331,13 +381,16 @@ mod tests {
             assert_no_secret_or_object_path_projection(sql);
             assert_sequential_placeholders(sql, count);
         }
-        for sql in [LIST_PUBLIC_SERIES_CLIENT_SQL, LIST_CHALLENGES_CLIENT_SQL, LIST_BOOKMARKS_CLIENT_SQL, LIST_WORK_COMMENTS_CLIENT_SQL] {
+        for sql in [
+            LIST_PUBLIC_SERIES_CLIENT_SQL, LIST_CHALLENGES_CLIENT_SQL,
+            LIST_BOOKMARKS_CLIENT_SQL, LIST_WORK_COMMENTS_CLIENT_SQL, GET_UPDATED_COMMENT_META_SQL,
+        ] {
             assert_lock_free_read_sql(sql);
         }
         for sql in [
             INSERT_SERIES_SQL, LIST_PUBLIC_SERIES_CLIENT_SQL, LIST_CHALLENGES_CLIENT_SQL,
             INSERT_FOLLOW_SQL, LIST_WORK_COMMENTS_CLIENT_SQL, INSERT_WORK_COMMENT_SQL,
-            SOFT_DELETE_WORK_COMMENT_SQL,
+            UPDATE_WORK_COMMENT_SQL, SOFT_DELETE_WORK_COMMENT_SQL,
         ] {
             assert_naive_utc_sql(sql);
         }

@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 
 use super::pg17::handle as pg17_handle;
 use super::pg17_compat_policy::evaluate_pg_policy_json;
-use super::{matches_path, CACHE_PRIVATE_NO_STORE};
+use super::{handle_pg17_core, matches_path, CACHE_PRIVATE_NO_STORE};
 use crate::aes_gcm::VerifiedSession;
 use crate::config::ServerConfig;
 use crate::crypto::unix_timestamp_ms;
@@ -100,7 +100,9 @@ fn pg17_fails_closed_503_with_no_store_when_pg_rw_is_absent() {
         (HttpMethod::Get, "/api/studio-project-graph/works/w1/space-poll?world=main"),
         (HttpMethod::Post, "/api/studio-project-graph/works/w1/world/publish"),
         (HttpMethod::Get, "/api/studio-project-graph/works/w1/acoustic/zones/z1/door"),
+        (HttpMethod::Post, "/api/studio-project-graph/works/w1/acoustic/door"),
         (HttpMethod::Post, "/api/studio-project-graph/works/w1/acoustic/sessions/open"),
+        (HttpMethod::Post, "/api/studio-project-graph/works/w1/acoustic/sessions/close"),
         (HttpMethod::Post, "/api/studio-project-graph/works/w1/acoustic/conversations/propose"),
     ] {
         let Err(err) = pg17_handle(&state, &make_req(method, path, &[], Value::Null), &u1_cookie, None) else {
@@ -110,6 +112,57 @@ fn pg17_fails_closed_503_with_no_store_when_pg_rw_is_absent() {
         assert_eq!(err.body["code"], json!("DATABASE_UNAVAILABLE"));
         assert_eq!(err_cache_control(&err), Some(CACHE_PRIVATE_NO_STORE));
     }
+}
+
+#[test]
+fn pg17_core_fails_closed_503_with_no_store_when_pg_rw_is_absent() {
+    let disabled_state = test_state();
+    let u1_cookie = ctx_with(Some("u1"), Some(AuthSource::Cookie));
+    assert!(matches!(
+        handle_pg17_core(
+            &disabled_state,
+            &make_req(HttpMethod::Get, "/api/studio-project-graph/projects/p1", &[], Value::Null),
+            &u1_cookie,
+        ),
+        Ok(None)
+    ));
+
+    let mut cfg = ServerConfig::from_env_map(|_| None).expect("default config");
+    cfg.rust_pg17_domains.insert("studio-project-graph".into());
+    let state = CoreState::new(cfg);
+    assert!(state.pg_rw.is_none());
+
+    for (method, path) in [
+        (HttpMethod::Post, "/api/studio-project-graph/projects"),
+        (HttpMethod::Get, "/api/studio-project-graph/projects/p1"),
+        (HttpMethod::Get, "/api/studio-project-graph/works/w1/project"),
+        (HttpMethod::Post, "/api/studio-project-graph/projects/p1/artifacts"),
+        (HttpMethod::Post, "/api/studio-project-graph/projects/p1/blobs"),
+        (HttpMethod::Get, "/api/studio-project-graph/artifacts/a1/revisions"),
+        (HttpMethod::Post, "/api/studio-project-graph/artifacts/a1/revisions"),
+        (HttpMethod::Get, "/api/studio-project-graph/artifacts/a1/conflicts"),
+        (HttpMethod::Post, "/api/studio-project-graph/artifacts/a1/conflict-copies"),
+        (HttpMethod::Post, "/api/studio-project-graph/artifacts/a1/revisions/r1/restore"),
+        (HttpMethod::Get, "/api/studio-project-graph/artifacts/a1/reviews"),
+        (HttpMethod::Post, "/api/studio-project-graph/artifacts/a1/reviews"),
+        (HttpMethod::Get, "/api/studio-project-graph/reviews/rv1"),
+        (HttpMethod::Post, "/api/studio-project-graph/reviews/rv1/decision"),
+        (HttpMethod::Post, "/api/studio-project-graph/reviews/rv1/reviewers"),
+        (HttpMethod::Post, "/api/studio-project-graph/reviews/rv1/comments"),
+        (HttpMethod::Post, "/api/studio-project-graph/review-comments/c1/resolve"),
+        (HttpMethod::Post, "/api/studio-project-graph/review-comments/c1/reopen"),
+    ] {
+        let Err(err) = handle_pg17_core(&state, &make_req(method, path, &[], Value::Null), &u1_cookie) else {
+            panic!("expected 503 ApiError for {path}");
+        };
+        assert_eq!(err.status, 503, "expected 503 for {path}");
+        assert_eq!(err.body["code"], json!("DATABASE_UNAVAILABLE"));
+        assert_eq!(err_cache_control(&err), Some(CACHE_PRIVATE_NO_STORE));
+    }
+    assert!(matches!(
+        handle_pg17_core(&state, &make_req(HttpMethod::Get, "/api/other/x", &[], Value::Null), &u1_cookie),
+        Ok(None)
+    ));
 }
 
 #[test]

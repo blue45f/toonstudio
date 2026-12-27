@@ -10,8 +10,9 @@ use serde_json::Value;
 
 pub use super::review_policy_and_compat::{
     apply_review_policy_command, approve_compatibility_report, create_compatibility_report,
-    get_compatibility_report, get_review_policy, list_review_policy_history,
-    CreateCompatReportInput, ReviewPolicyCommandInput, StudioCompatibilityReportRecord,
+    get_compatibility_report, get_review_policy, list_compatibility_reports,
+    list_review_policy_history, CreateCompatReportInput, ReviewPolicyCommandInput,
+    StudioCompatibilityReportListItem, StudioCompatibilityReportRecord,
     StudioReviewPolicyHistoryPage, StudioReviewPolicyRecord, StudioReviewPolicyVote,
     MAX_POLICY_DEFINITION_BYTES, MAX_POLICY_EVENTS_PER_REVIEW,
 };

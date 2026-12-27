@@ -3,7 +3,7 @@
 //!
 //! - **모든 시각 컬럼은 `bigint` epoch ms (`i64 >= 0`) 정본이다 (`timestamptz`·`clock_timestamp()`·`now()` 금지).**
 //! - `studio_3d_generation_artifacts.artifact_bytes`는 바이트 상한(`20..=64 MiB`)을 검증하며 목록/메타 조회에서 항상 제외.
-//! - `studio_3d_generation_provider_identities.sealed_identity`는 DB 계층에서 절대 조회·반환·복호화하지 않음(쓰기/존재 확인/삭제 전용).
+//! - `studio_3d_generation_provider_identities.sealed_identity`는 목록/메타 조회에서 항상 제외하며, 크레이트 내부 소유자·활성 계정 검증 헬퍼(`read_sealed_provider_identity_for_owner`)만 `Serialize` 미구현·`Debug` 마스킹 래퍼로 읽는다.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -110,6 +110,29 @@ WHERE public.studio_3d_generation_jobs.user_id = EXCLUDED.user_id
   AND public.studio_3d_generation_jobs.state NOT IN ('ready', 'failed', 'cancelled', 'expired')
 RETURNING job_id::text, user_id::text, idempotency_key_hash::text,
   generation::integer, state::text, created_at_ms::bigint, updated_at_ms::bigint, record_json"#;
+
+const UPSERT_JOB_READY_SQL: &str = r#"INSERT INTO public.studio_3d_generation_jobs (
+  job_id, user_id, idempotency_key_hash, generation, state,
+  created_at_ms, updated_at_ms, record_json
+)
+VALUES ($1::text, $2::text, $3::text, $4::integer, $5::text, $6::bigint, $7::bigint, $8::jsonb)
+ON CONFLICT (job_id) DO UPDATE SET
+  generation = EXCLUDED.generation, state = EXCLUDED.state,
+  updated_at_ms = EXCLUDED.updated_at_ms, record_json = EXCLUDED.record_json
+WHERE public.studio_3d_generation_jobs.user_id = EXCLUDED.user_id
+  AND public.studio_3d_generation_jobs.generation < EXCLUDED.generation
+  AND public.studio_3d_generation_jobs.state NOT IN ('ready', 'failed', 'cancelled', 'expired')
+  AND COALESCE(jsonb_typeof(public.studio_3d_generation_jobs.record_json->'cancellationRequestedAtMs'), 'null') = 'null'
+RETURNING job_id::text, user_id::text, idempotency_key_hash::text,
+  generation::integer, state::text, created_at_ms::bigint, updated_at_ms::bigint, record_json"#;
+
+const READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL: &str = r#"SELECT i.sealed_identity::text
+FROM public.studio_3d_generation_provider_identities AS i
+JOIN public.studio_3d_generation_jobs AS j ON j.job_id = i.job_id
+JOIN public."user" AS u ON u.id = j.user_id
+WHERE j.user_id = $1::text AND i.job_id = $2::text
+  AND u."status" = 'active' AND u."mergedIntoUserId" IS NULL AND u."deletedAt" IS NULL
+LIMIT 1"#;
 
 const INSERT_ARTIFACT_SQL: &str = r#"INSERT INTO public.studio_3d_generation_artifacts (
   revision_id, source_job_id, content_hash_sha256, byte_length,
@@ -335,6 +358,20 @@ pub enum ReserveThreeDJobOutcome {
     QuotaExceeded(ThreeDQuotaLimit),
 }
 
+/// 크레이트 내부 전용 봉인 공급자 식별자 래퍼 (`Serialize` 미구현, `Debug` 마스킹).
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct SealedProviderIdentity(String);
+
+impl SealedProviderIdentity {
+    pub(crate) fn as_str(&self) -> &str { &self.0 }
+}
+
+impl std::fmt::Debug for SealedProviderIdentity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SealedProviderIdentity([REDACTED])")
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ThreeDIdentityWrite {
     Keep,
@@ -448,62 +485,66 @@ pub fn put_job(pool: &PgRwPool, input: PutThreeDJobInput) -> Result<Option<Three
     put_job_with_identity(pool, input, ThreeDIdentityWrite::Keep)
 }
 
-pub fn put_artifact(
-    pool: &PgRwPool,
-    input: PutThreeDArtifactInput,
-) -> Result<bool, PgRwError> {
-    let owner_uid = require_user_id(&input.owner_user_id)?;
-    let rev_id = require_non_empty_id(&input.revision_id, "revisionId")?;
-    let job_id = require_non_empty_id(&input.source_job_id, "sourceJobId")?;
+type ValidatedArtifactInput = (String, String, String, String, String, String, Value, Vec<u8>, i64, i64);
+
+fn validate_artifact_input(input: PutThreeDArtifactInput) -> Result<ValidatedArtifactInput, PgRwError> {
+    let (owner_uid, rev_id, job_id) = (require_user_id(&input.owner_user_id)?, require_non_empty_id(&input.revision_id, "revisionId")?, require_non_empty_id(&input.source_job_id, "sourceJobId")?);
     if !is_lower_hex_sha256(&input.content_hash_sha256) {
-        return Err(PgRwError::BadRequest(
-            "contentHashSha256 값은 소문자 SHA-256 64자리 hex여야 해요.".into(),
-        ));
+        return Err(PgRwError::BadRequest("contentHashSha256 값은 소문자 SHA-256 64자리 hex여야 해요.".into()));
     }
     let len = input.artifact_bytes.len();
     if !(MIN_ARTIFACT_BYTES..=MAX_ARTIFACT_BYTES).contains(&len) {
-        return Err(PgRwError::BadRequest(format!(
-            "3D 아티팩트 크기는 {MIN_ARTIFACT_BYTES}..={MAX_ARTIFACT_BYTES} bytes 범위여야 해요."
-        )));
+        return Err(PgRwError::BadRequest(format!("3D 아티팩트 크기는 {MIN_ARTIFACT_BYTES}..={MAX_ARTIFACT_BYTES} bytes 범위여야 해요.")));
     }
     if input.byte_length != len as i64 {
-        return Err(PgRwError::BadRequest(
-            "byteLength와 실제 아티팩트 바이트 길이가 일치하지 않아요.".into(),
-        ));
+        return Err(PgRwError::BadRequest("byteLength와 실제 아티팩트 바이트 길이가 일치하지 않아요.".into()));
     }
     if sha256_hex(&input.artifact_bytes) != input.content_hash_sha256 {
-        return Err(PgRwError::BadRequest(
-            "contentHashSha256 무결성 검증에 실패했어요.".into(),
-        ));
+        return Err(PgRwError::BadRequest("contentHashSha256 무결성 검증에 실패했어요.".into()));
     }
-    let mime = require_non_empty_id(&input.mime_type, "mimeType")?;
-    let object_key = require_non_empty_id(&input.object_key, "objectKey")?;
-    let revision_json =
-        require_json_object(&input.revision_json, MAX_RECORD_JSON_BYTES, "revisionJson")?;
+    let (mime, object_key) = (require_non_empty_id(&input.mime_type, "mimeType")?, require_non_empty_id(&input.object_key, "objectKey")?);
+    let revision_json = require_json_object(&input.revision_json, MAX_RECORD_JSON_BYTES, "revisionJson")?;
     let created = require_epoch_ms(input.created_at_ms, "createdAtMs")?;
-    let hash = input.content_hash_sha256;
-    let bytes = input.artifact_bytes;
+    Ok((owner_uid, rev_id, job_id, input.content_hash_sha256, mime, object_key, revision_json, input.artifact_bytes, input.byte_length, created))
+}
+
+pub fn put_artifact(pool: &PgRwPool, input: PutThreeDArtifactInput) -> Result<bool, PgRwError> {
+    let (owner_uid, rev_id, job_id, hash, mime, object_key, revision_json, bytes, byte_len, created) = validate_artifact_input(input)?;
     pool.with_rw_tx(move |tx| {
         Box::pin(async move {
-            let count = tx
-                .execute(
-                    INSERT_ARTIFACT_SQL,
-                    &[
-                        &rev_id,
-                        &job_id,
-                        &hash,
-                        &input.byte_length,
-                        &mime,
-                        &object_key,
-                        &revision_json,
-                        &bytes,
-                        &created,
-                        &owner_uid,
-                    ],
-                )
-                .await
-                .map_err(map_ai_pg_error)?;
+            let count = tx.execute(INSERT_ARTIFACT_SQL, &[&rev_id, &job_id, &hash, &byte_len, &mime, &object_key, &revision_json, &bytes, &created, &owner_uid]).await.map_err(map_ai_pg_error)?;
             Ok(count == 1)
+        })
+    })
+}
+
+/// 작업 `ready` 확정, 아티팩트 저장, 봉인 공급자 식별자 삭제를 단일 트랜잭션으로 원자 수행한다.
+pub fn complete_job_with_artifact(pool: &PgRwPool, job: PutThreeDJobInput, artifact: PutThreeDArtifactInput) -> Result<Option<ThreeDJobRecord>, PgRwError> {
+    let (job_id, uid, hash, state, created, updated, record_json) = validate_job_input(&job)?;
+    if state != "ready" {
+        return Err(PgRwError::BadRequest("완료 확정 상태는 ready여야 해요.".into()));
+    }
+    let (a_uid, rev_id, a_job_id, a_hash, mime, object_key, revision_json, bytes, byte_len, a_created) = validate_artifact_input(artifact)?;
+    if a_uid != uid || a_job_id != job_id {
+        return Err(PgRwError::BadRequest("아티팩트 소유자 또는 원본 작업이 일치하지 않아요.".into()));
+    }
+    let (lock_key, generation) = (format!("{LOCK_PREFIX}{uid}"), job.generation);
+    pool.with_rw_tx(move |tx| {
+        Box::pin(async move {
+            tx.execute(ADVISORY_LOCK_USER_SQL, &[&lock_key]).await.map_err(map_ai_pg_error)?;
+            let Some(row) = tx.query_opt(UPSERT_JOB_READY_SQL, &[&job_id, &uid, &hash, &generation, &state, &created, &updated, &record_json]).await.map_err(map_ai_pg_error)? else {
+                return Ok(None);
+            };
+            let count = tx.execute(INSERT_ARTIFACT_SQL, &[&rev_id, &job_id, &a_hash, &byte_len, &mime, &object_key, &revision_json, &bytes, &a_created, &uid]).await.map_err(map_ai_pg_error)?;
+            if count != 1 {
+                let existing = tx.query_opt(GET_ARTIFACT_META_SQL, &[&uid, &rev_id]).await.map_err(map_ai_pg_error)?;
+                let matches = existing.as_ref().map(decode_artifact_meta).transpose()?.is_some_and(|m| m.source_job_id == job_id && m.content_hash_sha256 == a_hash);
+                if !matches {
+                    return Err(super::conflict_err(Some("STUDIO_3D_ARTIFACT_CONFLICT"), "3D 아티팩트 저장 중 충돌이 발생했어요."));
+                }
+            }
+            tx.execute(DELETE_PROVIDER_IDENTITY_SQL, &[&uid, &job_id]).await.map_err(map_ai_pg_error)?;
+            decode_job(&row).map(Some)
         })
     })
 }
@@ -589,6 +630,28 @@ pub fn put_provider_identity(pool: &PgRwPool, user_id: &str, job_id: &str, seale
     })
 }
 
+/// `sealed_identity`를 크레이트 내부 전용으로 읽는다(소유자 및 활성·미삭제·미병합 계정 강제).
+pub(crate) fn read_sealed_provider_identity_for_owner(
+    pool: &PgRwPool,
+    user_id: &str,
+    job_id: &str,
+) -> Result<Option<SealedProviderIdentity>, PgRwError> {
+    let (uid, jid) = (require_user_id(user_id)?, require_non_empty_id(job_id, "jobId")?);
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let row = client
+                .query_opt(READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL, &[&uid, &jid])
+                .await
+                .map_err(map_ai_pg_error)?;
+            let Some(row) = row else { return Ok(None); };
+            let raw: String = row.try_get(0).map_err(decode_err)?;
+            let sealed = validate_sealed_identity(&raw)
+                .map_err(|_| PgRwError::Unavailable("저장된 3D 공급자 식별자 형식이 유효하지 않아요.".into()))?;
+            Ok(Some(SealedProviderIdentity(sealed)))
+        })
+    })
+}
+
 /// `sealed_identity` 본문을 반환하지 않고 소유자 검증 후 존재 여부(`updated_at_ms`)만 확인한다.
 pub fn check_provider_identity_exists(pool: &PgRwPool, user_id: &str, job_id: &str) -> Result<Option<i64>, PgRwError> {
     let (uid, jid) = (require_user_id(user_id)?, require_non_empty_id(job_id, "jobId")?);
@@ -642,6 +705,7 @@ mod tests {
             (ADVISORY_LOCK_USER_SQL, 1),
             (INSERT_JOB_RESERVE_SQL, 8),
             (UPSERT_JOB_SQL, 8),
+            (UPSERT_JOB_READY_SQL, 8),
             (INSERT_ARTIFACT_SQL, 10),
             (UPSERT_PROVIDER_IDENTITY_SQL, 4),
             (DELETE_PROVIDER_IDENTITY_SQL, 2),
@@ -651,6 +715,17 @@ mod tests {
             assert_sequential_placeholders(sql, params);
             assert_no_column_in_projections(sql, &["sealed_identity", "sealedIdentity"]);
         }
+        assert_no_runtime_ddl(READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL);
+        assert_lock_free_read_sql(READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL);
+        assert_sequential_placeholders(READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL, 2);
+        assert!(READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL.contains("j.user_id = $1::text")
+            && READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL.contains(r#"u."status" = 'active'"#)
+            && READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL.contains(r#"u."mergedIntoUserId" IS NULL"#)
+            && READ_SEALED_PROVIDER_IDENTITY_FOR_OWNER_SQL.contains(r#"u."deletedAt" IS NULL"#));
+        assert!(UPSERT_JOB_READY_SQL.contains("cancellationRequestedAtMs"));
+        let wrapped = SealedProviderIdentity("top-secret-sealed".into());
+        assert_eq!(format!("{wrapped:?}"), "SealedProviderIdentity([REDACTED])");
+        assert!(!format!("{wrapped:?}").contains("top-secret-sealed"));
         assert!(UPSERT_JOB_SQL.contains("generation < EXCLUDED.generation"));
         assert!(UPSERT_JOB_SQL.contains("state NOT IN ('ready', 'failed', 'cancelled', 'expired')"));
         assert!(INSERT_JOB_RESERVE_SQL.contains("ON CONFLICT DO NOTHING"));

@@ -9,6 +9,7 @@
 //! - `claim_token`, `sealed_identity`, `leaseTokenHash`, 원본 `Idempotency-Key`, DSN, 원시 SQLSTATE 노출 금지.
 
 pub mod comic_director;
+pub mod cost_ledger;
 pub mod layered_stage;
 pub mod monthly_credits;
 pub mod quota_admission;

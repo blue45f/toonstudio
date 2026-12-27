@@ -41,11 +41,11 @@ pub const ADVISORY_LOCK_WORLD_ACOUSTIC_SQL: &str =
 pub const LOCK_WORK_FOR_ACOUSTIC_SQL: &str =
     r#"SELECT id::text, "userId"::text FROM creator_work WHERE id = $1::text AND "deletedAt" IS NULL FOR NO KEY UPDATE"#;
 
-const SELECT_WORLD_PUBLICATION_RO_SQL: &str =
+pub(super) const SELECT_WORLD_PUBLICATION_RO_SQL: &str =
     r#"SELECT o.sequence::bigint, o."resultRevisionId"::text, o."baseRevisionId"::text, o."actorUserId"::text, o.operation, o."payloadHash"::text, r."rootGraphHash"::text, a."projectId"::text, to_char((r."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), rc."requestHash"::text, rc.response FROM studio_operation o JOIN studio_artifact a ON a.id = o."artifactId" JOIN studio_revision r ON r.id = o."resultRevisionId" AND r."artifactId" = a.id LEFT JOIN studio_mutation_receipt rc ON rc."artifactId" = a.id AND rc."resultRevisionId" = r.id AND rc."actorUserId" = o."actorUserId" AND rc."idempotencyKeyHash" = o.operation->>'idempotencyKeyHash' WHERE a.id = $1::text AND o."commandType" = $2::text ORDER BY o.sequence DESC LIMIT 1"#;
-const SELECT_WORLD_RECEIPT_SQL: &str =
+pub(super) const SELECT_WORLD_RECEIPT_SQL: &str =
     r#"SELECT "requestHash"::text, "resultRevisionId"::text, response FROM studio_mutation_receipt WHERE "artifactId" = $1::text AND "actorUserId" = $2::text AND "idempotencyKeyHash" = $3::text LIMIT 1"#;
-const LOCK_WORLD_ARTIFACT_SQL: &str =
+pub(super) const LOCK_WORLD_ARTIFACT_SQL: &str =
     r#"SELECT "projectId"::text, "headRevisionId"::text FROM studio_artifact WHERE id = $1::text FOR UPDATE"#;
 const SELECT_PROJECT_BY_WORK_SQL: &str =
     r#"SELECT id::text FROM studio_project_graph WHERE "workId" = $1::text FOR UPDATE"#;
@@ -53,19 +53,19 @@ const INSERT_PROJECT_GRAPH_SQL: &str =
     r#"INSERT INTO studio_project_graph (id, "workId", "schemaVersion", "authorityVersion", "ownerUserId") VALUES ($1::text, $2::text, 3, 'project-graph-v3', $3::text)"#;
 const INSERT_WORLD_ARTIFACT_SQL: &str =
     r#"INSERT INTO studio_artifact (id, "projectId", kind, title, scope, "headRevisionId", "ownerWorkspaceId") VALUES ($1::text, $2::text, 'asset', 'Published virtual studio world', $3::jsonb, $4::text, $5::text)"#;
-const INSERT_WORLD_REVISION_SQL: &str =
+pub(super) const INSERT_WORLD_REVISION_SQL: &str =
     r#"INSERT INTO studio_revision (id, "artifactId", kind, "rootGraphHash", "operationFirst", "operationLast", "createdBy", "deviceId", "createdAt") VALUES ($1::text, $2::text, 'checkpoint', $3::text, $4::bigint, $5::bigint, $6::text, $7::text, $8::text::timestamptz)"#;
-const INSERT_WORLD_REV_PARENT_SQL: &str =
+pub(super) const INSERT_WORLD_REV_PARENT_SQL: &str =
     r#"INSERT INTO studio_revision_parent ("revisionId", "parentRevisionId", ordinal) VALUES ($1::text, $2::text, 0)"#;
-const SELECT_NEXT_OP_SEQ_SQL: &str =
+pub(super) const SELECT_NEXT_OP_SEQ_SQL: &str =
     r#"SELECT (COALESCE(MAX(sequence), 0) + 1)::bigint FROM studio_operation WHERE "artifactId" = $1::text"#;
-const INSERT_WORLD_OP_SQL: &str =
+pub(super) const INSERT_WORLD_OP_SQL: &str =
     r#"INSERT INTO studio_operation ("artifactId", sequence, "commandId", "baseRevisionId", "resultRevisionId", "actorUserId", "deviceId", "commandType", scope, "payloadHash", operation, "issuedAt") VALUES ($1::text, $2::bigint, $3::text, $4::text, $5::text, $6::text, $7::text, $8::text, $9::jsonb, $10::text, $11::jsonb, $12::text::timestamptz)"#;
-const INSERT_WORLD_RECEIPT_SQL: &str =
+pub(super) const INSERT_WORLD_RECEIPT_SQL: &str =
     r#"INSERT INTO studio_mutation_receipt ("artifactId", "actorUserId", "idempotencyKeyHash", "requestHash", "resultRevisionId", response) VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, $6::jsonb)"#;
 const UPDATE_WORLD_ARTIFACT_HEAD_SQL: &str =
     r#"UPDATE studio_artifact SET "headRevisionId" = $2::text, "updatedAt" = GREATEST("updatedAt", now()) WHERE id = $1::text"#;
-const INCREMENT_ACOUSTIC_CLOCK_SQL: &str =
+pub(super) const INCREMENT_ACOUSTIC_CLOCK_SQL: &str =
     r#"INSERT INTO creator_work_live_lock_clock ("workId", revision) VALUES ($1::text, 1) ON CONFLICT ("workId") DO UPDATE SET revision = creator_work_live_lock_clock.revision + 1, "updatedAt" = statement_timestamp() RETURNING revision::bigint"#;
 const COUNT_ACTIVE_ACOUSTIC_LEASES_SQL: &str =
     r#"SELECT count(*)::bigint FROM creator_work_live_lock WHERE "workId" = $1::text AND "resourceId" LIKE $2::text AND "expiresAt" > statement_timestamp()"#;
@@ -75,7 +75,7 @@ const DELETE_ACOUSTIC_LEASE_SQL: &str =
     r#"DELETE FROM creator_work_live_lock WHERE "workId" = $1::text AND "resourceId" = $2::text"#;
 const SELECT_ACOUSTIC_DOOR_RO_SQL: &str =
     r#"SELECT o.operation->'state', o."resultRevisionId"::text, o.sequence::bigint FROM studio_operation o JOIN studio_mutation_receipt rc ON rc."artifactId" = o."artifactId" AND rc."actorUserId" = o."actorUserId" AND rc."idempotencyKeyHash" = o.operation->>'receiptKey' AND rc.response = o.operation->'state' WHERE o."artifactId" = $1::text AND o."commandType" = $2::text AND o.operation->'state'->'input'->>'zoneId' = $3::text ORDER BY o.sequence DESC LIMIT 1"#;
-const INVALIDATE_ZONE_LEASES_SQL: &str =
+pub(super) const INVALIDATE_ZONE_LEASES_SQL: &str =
     r#"DELETE FROM creator_work_live_lock lease USING studio_mutation_receipt rc WHERE lease."workId" = $1::text AND lease."resourceId" LIKE $2::text AND rc."artifactId" = $3::text AND rc."idempotencyKeyHash" = lease."acquisitionId" AND rc.response->>'workId' = $1::text AND COALESCE(rc.response->'input'->>'zoneId', rc.response->>'zoneId') = $4::text"#;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

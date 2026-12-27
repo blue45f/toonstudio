@@ -213,6 +213,8 @@ fn handle_lora_quota_status(
         .config
         .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
     {
+        // migrations/0001..0171 및 schema/에 LoRA GPU 할당량·표준 큐 테이블이 없고
+        // NestJS StudioLoraGpuQuotaGuard도 인메모리 Map 전용이므로 가짜 0 값 없이 fail-closed 503 유지.
         let _pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
         return Err(super::pg17_common::pg17_feature_unavailable(
             "LORA_GUARD_PG17_UNAVAILABLE",
@@ -285,6 +287,7 @@ fn handle_lora_eligibility(
         .config
         .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
     {
+        // migrations/0001..0171 및 schema/에 LoRA 멱등성·일일 표준 큐 카운터 테이블이 없어 fail-closed 503 유지.
         let _pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
         return Err(super::pg17_common::pg17_feature_unavailable(
             "LORA_GUARD_PG17_UNAVAILABLE",

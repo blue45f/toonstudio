@@ -4,7 +4,7 @@
 use serde_json::{json, Value};
 
 use super::pg17_shared::{
-    clean_json_resp, map_pg_rw_err, not_yet_ported_503, optional_viewer, parse_json_no_store,
+    clean_json_resp, map_pg_rw_err, optional_viewer, parse_json_no_store,
     parse_optional_json_no_store, parse_query_i64, require_actor_401, require_visible_work_pg17,
     with_no_store_err,
 };
@@ -243,17 +243,31 @@ pub(super) fn promote_draft_room(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_actor_401(ctx)?;
     let body = parse_optional_json_no_store(req)?;
-    let Some(work_id) = opt_str(&body, "workId") else {
-        return Err(not_yet_ported_503(
-            "workId 없는 임시 협업 방 승격 조회는 PG17 저장소 인터페이스를 준비 중이에요.",
-        ));
+    let current = match opt_str(&body, "workId") {
+        Some(wid) => {
+            let row = pg_draft::get_draft_room_by_work(pool, actor, &wid).map_err(map_pg_rw_err)?;
+            if row.get("roomId").and_then(Value::as_str) != Some(room_id) {
+                return Err(with_no_store_err(ApiError::not_found(
+                    "임시 협업방을 찾을 수 없어요.",
+                )));
+            }
+            row
+        }
+        None => pg_draft::get_draft_room_by_room_id(pool, actor, room_id).map_err(map_pg_rw_err)?,
     };
-    let current = pg_draft::get_draft_room_by_work(pool, actor, &work_id).map_err(map_pg_rw_err)?;
-    if current.get("roomId").and_then(Value::as_str) != Some(room_id) {
-        return Err(with_no_store_err(ApiError::not_found(
-            "임시 협업방을 찾을 수 없어요.",
-        )));
+    if let Some(doc_id) = opt_str(&body, "draftDocumentId") {
+        if current.get("draftDocumentId").and_then(Value::as_str) != Some(doc_id.as_str()) {
+            return Err(with_no_store_err(ApiError::not_found(
+                "임시 협업방을 찾을 수 없어요.",
+            )));
+        }
     }
+    let work_id = current
+        .get("workId")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| with_no_store_err(ApiError::not_found("임시 협업방을 찾을 수 없어요.")))?
+        .to_string();
     let promotion_mutation_id = opt_str(&body, "promotionMutationId").unwrap_or_else(random_uuid_v4);
     let graph_revision = opt_i32(&body, "graphRevision").unwrap_or(1);
     let expected_work_revision = opt_i32(&body, "expectedWorkRevision")

@@ -3,8 +3,8 @@
 //!
 //! - `0083` 쿼럼 평가(`parallel`·`sequential`, `accessCurrent`, 최신 `(groupId, actorId)` 투표,
 //!   순차 단계 `stateVersion > depVer`)를 DB 트리거와 병행하여 서버 응답에서 일관되게 계산한다.
-//! - `pg_rw::studio_project_graph::reviews_and_policy`에 목록 조회(`list_compatibility_reports`)가
-//!   없으므로 `GET /projects/:projectId/compatibility-reports`는 인메모리 폴백 없이 `503` fail-closed 한다.
+//! - 6개 라우트 전부 PG17 `reviews_and_policy` 저장소에 연결한다(`GET .../compatibility-reports`는
+//!   `LEFT JOIN studio_blob`으로 `sourceMediaType`을 조회한다).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,8 +12,7 @@ use serde_json::{json, Map, Value};
 
 use super::compatibility_and_policy::{parse_report_items, summarize_and_grade};
 use super::pg17::{
-    map_pg_err, no_store_json, parse_json_object_no_store, pg17_op_unavailable,
-    require_pg17_actor, with_no_store_err,
+    map_pg_err, no_store_json, parse_json_object_no_store, require_pg17_actor, with_no_store_err,
 };
 use super::{canonical_sha256, err_code, is_read_method, is_sha256_hex, require_entity_id};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -38,7 +37,7 @@ pub(super) fn dispatch(
 ) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, sub_l) {
         (m, ["projects", _, "compatibility-reports"]) if is_read_method(m) => {
-            list_reports(ctx, sub_o[1]).map(Some)
+            list_reports(pool, ctx, sub_o[1]).map(Some)
         }
         (HttpMethod::Post, ["projects", _, "compatibility-reports"]) => {
             create_report(pool, req, ctx, sub_o[1]).map(Some)
@@ -67,7 +66,7 @@ fn policy_err(status: u16, code: &str) -> ApiError {
     ))
 }
 
-fn compat_record_dto(r: &StudioCompatibilityReportRecord) -> Value {
+fn compat_record_dto(r: &StudioCompatibilityReportRecord, source_media_type: &str) -> Value {
     let mut m = Map::new();
     m.insert("id".into(), json!(r.id));
     if let Some(ref aid) = r.artifact_id {
@@ -85,7 +84,7 @@ fn compat_record_dto(r: &StudioCompatibilityReportRecord) -> Value {
                 "id": format!("source-{id_prefix}"),
                 "sha256": r.source_hash,
                 "size": r.source_size,
-                "mediaType": "application/octet-stream",
+                "mediaType": source_media_type,
                 "role": "source",
             },
             "immutable": true,
@@ -104,13 +103,19 @@ fn compat_record_dto(r: &StudioCompatibilityReportRecord) -> Value {
     Value::Object(m)
 }
 
-fn list_reports(ctx: &RequestContext, raw_pid: &str) -> Result<HttpResponse, ApiError> {
-    let _actor = require_pg17_actor(ctx)?;
-    let _pid = require_entity_id(raw_pid, "projectId").map_err(with_no_store_err)?;
-    Err(pg17_op_unavailable(
-        "studio_compatibility_list_pg17_unimplemented",
-        "호환성 리포트 목록 조회는 아직 PostgreSQL 저장소와 연결되지 않았어요.",
-    ))
+fn list_reports(
+    pool: &PgRwPool,
+    ctx: &RequestContext,
+    raw_pid: &str,
+) -> Result<HttpResponse, ApiError> {
+    let actor = require_pg17_actor(ctx)?;
+    let pid = require_entity_id(raw_pid, "projectId").map_err(with_no_store_err)?;
+    let items = pg_reviews::list_compatibility_reports(pool, &actor.id, pid).map_err(map_pg_err)?;
+    let out: Vec<Value> = items
+        .iter()
+        .map(|it| compat_record_dto(&it.record, &it.source_media_type))
+        .collect();
+    Ok(no_store_json(200, &Value::Array(out)))
 }
 
 fn create_report(
@@ -196,7 +201,7 @@ fn create_report(
     )
     .map_err(map_pg_err)?;
     let record = pg_reviews::get_compatibility_report(pool, &actor.id, &created_id).map_err(map_pg_err)?;
-    Ok(no_store_json(201, &compat_record_dto(&record)))
+    Ok(no_store_json(201, &compat_record_dto(&record, "application/octet-stream")))
 }
 
 fn approve_report(

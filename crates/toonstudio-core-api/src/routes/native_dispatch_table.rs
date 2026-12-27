@@ -274,6 +274,9 @@ pub(super) fn route_native_request(
                 }
             }
             if !rust_db_auth && state.config.is_pg17_domain_enabled("studio-project-graph") {
+                if let Some(res) = studio_project_graph::handle_pg17_core(state, req, ctx)? {
+                    return Ok(Some(res));
+                }
                 let mut err = ApiError::new(
                     503,
                     serde_json::json!({

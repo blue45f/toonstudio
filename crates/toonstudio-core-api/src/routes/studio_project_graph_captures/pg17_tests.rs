@@ -108,9 +108,12 @@ fn fail_closed_503_with_no_store_across_all_eight_subdomains_when_pg_rw_missing(
         (HttpMethod::Post, "/api/studio-project-graph/review-captures/prepare"),
         (HttpMethod::Get, "/api/studio-project-graph/reviews/rv1/previews"),
         (HttpMethod::Get, "/api/creator/works/w1/pinned-review-shares"),
+        (HttpMethod::Post, "/api/creator/works/w1/pinned-review-shares/sources"),
         (HttpMethod::Get, "/api/creator/works/w1/review-deliveries"),
         (HttpMethod::Post, &format!("/api/creator/works/w1/review-deliveries/{uuid}/issue")),
         (HttpMethod::Get, "/api/creator/works/w1/work-sessions"),
+        (HttpMethod::Post, "/api/creator/works/w1/work-sessions/s1/commands"),
+        (HttpMethod::Get, "/api/creator/works/w1/work-sessions/s1/evidence"),
     ] {
         let req = make_req(method, path, json!({}));
         let err = err_of(pg17_handle(&state, &req, &ctx, None));

@@ -78,18 +78,6 @@ pub(crate) fn require_pg_pool(state: &CoreState) -> Result<&PgRwPool, ApiError> 
         .ok_or_else(|| with_no_store_err(database_unavailable_503(CREATOR_DOMAIN)))
 }
 
-pub(crate) fn not_yet_ported_503(message: &str) -> ApiError {
-    with_no_store_err(ApiError::new(
-        503,
-        json!({
-            "statusCode": 503,
-            "error": "Service Unavailable",
-            "code": "CREATOR_PG17_OP_UNAVAILABLE",
-            "message": message,
-        }),
-    ))
-}
-
 pub(crate) fn map_pg_rw_err(err: PgRwError) -> ApiError {
     let mapped = match err {
         PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),

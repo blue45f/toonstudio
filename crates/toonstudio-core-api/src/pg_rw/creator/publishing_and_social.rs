@@ -42,6 +42,14 @@ const GET_PUBLIC_PUBLICATION_BY_SLUG_CLIENT_SQL: &str = r#"SELECT p."id"::text, 
 const UPSERT_PORTFOLIO_ENTRY_SQL: &str = r#"INSERT INTO public."creator_portfolio_entry" ("userId", "workId", "releaseId", "position", "featured", "createdAt", "updatedAt") VALUES ($1::text, $2::text, $3::text, $4::int4, $5::bool, now(), now()) ON CONFLICT ("userId", "workId") DO UPDATE SET "releaseId" = EXCLUDED."releaseId", "position" = EXCLUDED."position", "featured" = EXCLUDED."featured", "updatedAt" = now() RETURNING "userId"::text, "workId"::text, "releaseId"::text, "position"::int4, "featured"::bool, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 const LIST_PORTFOLIO_ENTRIES_CLIENT_SQL: &str = r#"SELECT e."userId"::text, e."workId"::text, e."releaseId"::text, e."position"::int4, e."featured"::bool, to_char((e."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), w."title"::text, w."cover"::text FROM public."creator_portfolio_entry" AS e INNER JOIN public."creator_work" AS w ON w."id" = e."workId" WHERE e."userId" = $1::text AND w."hidden" = false AND w."deletedAt" IS NULL ORDER BY e."featured" DESC, e."position" ASC, e."updatedAt" DESC LIMIT $2::int8"#;
 const UPSERT_EXTERNAL_PUBLICATION_SQL: &str = r#"INSERT INTO public."creator_external_publication" ("id", "workId", "releaseId", "platform", "externalUrl", "status", "publishedAt", "createdAt", "updatedAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, $6::text, NULLIF($7::text, '')::timestamptz, now(), now()) ON CONFLICT ("workId", "platform", "externalUrl") DO UPDATE SET "releaseId" = EXCLUDED."releaseId", "status" = EXCLUDED."status", "publishedAt" = COALESCE(EXCLUDED."publishedAt", public."creator_external_publication"."publishedAt"), "updatedAt" = now() RETURNING "id"::text, "workId"::text, "releaseId"::text, "platform"::text, "externalUrl"::text, "status"::text, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
+const LOCK_PUBLICATION_FOR_CANCEL_SQL: &str = r#"SELECT "state"::text FROM public."creator_work_publication" WHERE "workId" = $1::text LIMIT 1 FOR UPDATE"#;
+const CANCEL_SCHEDULED_PUBLICATION_SQL: &str = r#"UPDATE public."creator_work_publication" SET "state" = 'unpublished', "scheduledAt" = NULL, "unpublishedAt" = now(), "updatedAt" = now() WHERE "workId" = $1::text AND "state" = 'scheduled' RETURNING "id"::text"#;
+const SELECT_WORK_FOR_CANCEL_SCHEDULE_SQL: &str = r#"SELECT "titleId"::text, "title"::text, "description"::text, "cover"::text, "tags", "format"::text, "pages", "doc", "seriesId"::text, "episodeNo"::int4, "challengeId"::text, "remixFromId"::text FROM public."creator_work" WHERE "id" = $1::text AND "deletedAt" IS NULL LIMIT 1"#;
+const UPDATE_WORK_CANCEL_RELEASE_SQL: &str = r#"UPDATE public."creator_work" SET "status" = 'draft', "doc" = jsonb_set(CASE WHEN jsonb_typeof("doc") = 'object' THEN "doc" ELSE '{}'::jsonb END, '{publication}', (CASE WHEN jsonb_typeof("doc"->'publication') = 'object' THEN "doc"->'publication' ELSE '{}'::jsonb END) || '{"visibility":"private","mode":"immediate","scheduledAt":null,"publishedAt":null}'::jsonb, true), "updatedAt" = timezone('UTC', now()) WHERE "id" = $1::text AND "deletedAt" IS NULL"#;
+const UPDATE_WORK_CANCEL_LEGACY_SQL: &str = r#"UPDATE public."creator_work" SET "status" = 'draft', "doc" = $2::jsonb, "revision" = "revision" + 1, "updatedAt" = timezone('UTC', now()) WHERE "id" = $1::text AND "deletedAt" IS NULL RETURNING "revision"::int4"#;
+const DELETE_PORTFOLIO_ENTRY_SQL: &str = r#"DELETE FROM public."creator_portfolio_entry" WHERE "userId" = $1::text AND "workId" = $2::text"#;
+const LIST_EXTERNAL_PUBLICATIONS_CLIENT_SQL: &str = r#"SELECT ep."id"::text, ep."workId"::text, ep."releaseId"::text, ep."platform"::text, ep."externalUrl"::text, ep."status"::text, to_char((ep."publishedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((ep."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((ep."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_external_publication" AS ep INNER JOIN public."creator_work" AS w ON w."id" = ep."workId" WHERE ep."workId" = $1::text AND w."deletedAt" IS NULL AND ((w."userId" = $2::text) OR (w."hidden" = false AND w."status" = 'published' AND ep."status" IN ('published', 'updated'))) ORDER BY ep."updatedAt" DESC, ep."id" DESC LIMIT $3::int8"#;
+const REMOVE_EXTERNAL_PUBLICATION_SQL: &str = r#"UPDATE public."creator_external_publication" SET "status" = 'removed', "updatedAt" = now() WHERE "id" = $1::text AND "workId" = $2::text RETURNING "id"::text, "workId"::text, "releaseId"::text, "platform"::text, "externalUrl"::text, "status"::text, to_char(("publishedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 
 #[derive(Debug, Clone)]
 pub struct PublicationUpsertInput {
@@ -369,6 +377,181 @@ pub fn upsert_external_publication(pool: &PgRwPool, actor_id: &str, input: Exter
     })
 }
 
+pub fn cancel_scheduled_publication(
+    pool: &PgRwPool,
+    actor_id: &str,
+    work_id: &str,
+) -> Result<Value, PgRwError> {
+    let actor = require_actor_id(actor_id)?;
+    let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
+    pool.with_rw_tx(move |tx| {
+        Box::pin(async move {
+            let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
+            if work.is_deleted {
+                return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string()));
+            }
+            if work.owner_user_id != locked_actor.user_id {
+                return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
+            }
+            let pub_row = tx
+                .query_opt(LOCK_PUBLICATION_FOR_CANCEL_SQL, &[&wid])
+                .await
+                .map_err(map_creator_pg_error)?;
+            if let Some(pr) = pub_row {
+                let state: String = pr.try_get(0).map_err(decode_err)?;
+                if state != "scheduled" {
+                    return Err(PgRwError::BadRequest("예약된 공개가 없어요.".to_string()));
+                }
+                if tx
+                    .query_opt(CANCEL_SCHEDULED_PUBLICATION_SQL, &[&wid])
+                    .await
+                    .map_err(map_creator_pg_error)?
+                    .is_none()
+                {
+                    return Err(PgRwError::BadRequest("예약된 공개가 없어요.".to_string()));
+                }
+                tx.execute(UPDATE_WORK_CANCEL_RELEASE_SQL, &[&wid])
+                    .await
+                    .map_err(map_creator_pg_error)?;
+                tx.execute(DELETE_PORTFOLIO_ENTRY_SQL, &[&locked_actor.user_id, &wid])
+                    .await
+                    .map_err(map_creator_pg_error)?;
+                return Ok(json!({ "workId": wid, "source": "release", "state": "unpublished" }));
+            }
+            let Some(wr) = tx
+                .query_opt(SELECT_WORK_FOR_CANCEL_SCHEDULE_SQL, &[&wid])
+                .await
+                .map_err(map_creator_pg_error)?
+            else {
+                return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string()));
+            };
+            let mut doc: Value = wr.try_get(7).map_err(decode_err)?;
+            let is_legacy_scheduled = doc
+                .pointer("/publication/mode")
+                .and_then(Value::as_str)
+                == Some("scheduled");
+            if !is_legacy_scheduled {
+                return Err(PgRwError::BadRequest("예약된 공개가 없어요.".to_string()));
+            }
+            if let Some(doc_obj) = doc.as_object_mut() {
+                let mut pub_obj = doc_obj
+                    .get("publication")
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
+                pub_obj.insert("visibility".into(), json!("private"));
+                pub_obj.insert("mode".into(), json!("immediate"));
+                pub_obj.insert("scheduledAt".into(), Value::Null);
+                pub_obj.insert("publishedAt".into(), Value::Null);
+                doc_obj.insert("publication".into(), Value::Object(pub_obj));
+            }
+            let updated = tx
+                .query_one(UPDATE_WORK_CANCEL_LEGACY_SQL, &[&wid, &doc])
+                .await
+                .map_err(map_creator_pg_error)?;
+            let next_rev: i32 = updated.try_get(0).map_err(decode_err)?;
+            let snapshot = json!({
+                "titleId": wr.try_get::<_, Option<String>>(0).map_err(decode_err)?,
+                "title": wr.try_get::<_, String>(1).map_err(decode_err)?,
+                "description": wr.try_get::<_, String>(2).map_err(decode_err)?,
+                "cover": wr.try_get::<_, String>(3).map_err(decode_err)?,
+                "tags": wr.try_get::<_, Value>(4).map_err(decode_err)?,
+                "format": wr.try_get::<_, String>(5).map_err(decode_err)?,
+                "pages": wr.try_get::<_, Value>(6).map_err(decode_err)?,
+                "doc": doc,
+                "status": "draft",
+                "seriesId": wr.try_get::<_, Option<String>>(8).map_err(decode_err)?,
+                "episodeNo": wr.try_get::<_, Option<i32>>(9).map_err(decode_err)?,
+                "challengeId": wr.try_get::<_, Option<String>>(10).map_err(decode_err)?,
+                "remixFromId": wr.try_get::<_, Option<String>>(11).map_err(decode_err)?,
+            });
+            tx.execute(
+                super::works_and_revisions::INSERT_REVISION_SQL,
+                &[&wid, &next_rev, &snapshot, &Option::<i32>::None],
+            )
+            .await
+            .map_err(map_creator_pg_error)?;
+            Ok(json!({ "workId": wid, "source": "legacy", "state": "unpublished" }))
+        })
+    })
+}
+
+pub fn list_external_publications(
+    pool: &PgRwPool,
+    work_id: &str,
+    viewer_id: Option<&str>,
+    limit: Option<i64>,
+) -> Result<Value, PgRwError> {
+    let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
+    let viewer = viewer_id.map(str::trim).unwrap_or("").to_string();
+    let lim = clamp_limit(limit, 50, 100);
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let rows = client
+                .query(LIST_EXTERNAL_PUBLICATIONS_CLIENT_SQL, &[&wid, &viewer, &lim])
+                .await
+                .map_err(map_creator_pg_error)?;
+            let mut items = Vec::with_capacity(rows.len());
+            for r in &rows {
+                items.push(json!({
+                    "id": r.try_get::<_, String>(0).map_err(decode_err)?,
+                    "workId": r.try_get::<_, String>(1).map_err(decode_err)?,
+                    "releaseId": r.try_get::<_, String>(2).map_err(decode_err)?,
+                    "platform": r.try_get::<_, String>(3).map_err(decode_err)?,
+                    "externalUrl": r.try_get::<_, String>(4).map_err(decode_err)?,
+                    "status": r.try_get::<_, String>(5).map_err(decode_err)?,
+                    "publishedAt": r.try_get::<_, Option<String>>(6).map_err(decode_err)?,
+                    "createdAt": r.try_get::<_, String>(7).map_err(decode_err)?,
+                    "updatedAt": r.try_get::<_, String>(8).map_err(decode_err)?,
+                }));
+            }
+            Ok(Value::Array(items))
+        })
+    })
+}
+
+pub fn remove_external_publication(
+    pool: &PgRwPool,
+    actor_id: &str,
+    work_id: &str,
+    publication_id: &str,
+) -> Result<Value, PgRwError> {
+    let actor = require_actor_id(actor_id)?;
+    let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
+    let pid = normalize_id(publication_id, MAX_ID_UTF16_LEN, "외부 게시 기록을 찾을 수 없어요.")?;
+    pool.with_rw_tx(move |tx| {
+        Box::pin(async move {
+            let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
+            if work.is_deleted {
+                return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string()));
+            }
+            if work.owner_user_id != locked_actor.user_id {
+                return Err(PgRwError::Forbidden(
+                    "작품 소유자만 외부 게시 기록을 관리할 수 있어요.".to_string(),
+                ));
+            }
+            let Some(r) = tx
+                .query_opt(REMOVE_EXTERNAL_PUBLICATION_SQL, &[&pid, &wid])
+                .await
+                .map_err(map_creator_pg_error)?
+            else {
+                return Err(PgRwError::NotFound("외부 게시 기록을 찾을 수 없어요.".to_string()));
+            };
+            Ok(json!({
+                "id": r.try_get::<_, String>(0).map_err(decode_err)?,
+                "workId": r.try_get::<_, String>(1).map_err(decode_err)?,
+                "releaseId": r.try_get::<_, String>(2).map_err(decode_err)?,
+                "platform": r.try_get::<_, String>(3).map_err(decode_err)?,
+                "externalUrl": r.try_get::<_, String>(4).map_err(decode_err)?,
+                "status": r.try_get::<_, String>(5).map_err(decode_err)?,
+                "publishedAt": r.try_get::<_, Option<String>>(6).map_err(decode_err)?,
+                "createdAt": r.try_get::<_, String>(7).map_err(decode_err)?,
+                "updatedAt": r.try_get::<_, String>(8).map_err(decode_err)?,
+            }))
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -378,12 +561,16 @@ mod tests {
         assert_tz_utc_to_char,
     };
 
-    const ALL_SQL: [(&str, usize); 11] = [
+    const ALL_SQL: [(&str, usize); 19] = [
         (SELECT_NEXT_RELEASE_NO_SQL, 1), (INSERT_RELEASE_SQL, 7), (LOCK_RELEASE_SQL, 2),
         (TRANSITION_RELEASE_STATE_SQL, 3), (LIST_RELEASES_CLIENT_SQL, 3),
         (UPSERT_RELEASE_APPROVAL_SQL, 4), (UPSERT_PUBLICATION_SQL, 7),
         (GET_PUBLIC_PUBLICATION_BY_SLUG_CLIENT_SQL, 1), (UPSERT_PORTFOLIO_ENTRY_SQL, 5),
         (LIST_PORTFOLIO_ENTRIES_CLIENT_SQL, 2), (UPSERT_EXTERNAL_PUBLICATION_SQL, 7),
+        (LOCK_PUBLICATION_FOR_CANCEL_SQL, 1), (CANCEL_SCHEDULED_PUBLICATION_SQL, 1),
+        (SELECT_WORK_FOR_CANCEL_SCHEDULE_SQL, 1), (UPDATE_WORK_CANCEL_RELEASE_SQL, 1),
+        (UPDATE_WORK_CANCEL_LEGACY_SQL, 2), (DELETE_PORTFOLIO_ENTRY_SQL, 2),
+        (LIST_EXTERNAL_PUBLICATIONS_CLIENT_SQL, 3), (REMOVE_EXTERNAL_PUBLICATION_SQL, 2),
     ];
 
     #[test]
@@ -393,9 +580,15 @@ mod tests {
             assert_no_secret_or_object_path_projection(sql);
             assert_sequential_placeholders(sql, count);
         }
-        for sql in [LIST_RELEASES_CLIENT_SQL, GET_PUBLIC_PUBLICATION_BY_SLUG_CLIENT_SQL, LIST_PORTFOLIO_ENTRIES_CLIENT_SQL] {
+        for sql in [
+            LIST_RELEASES_CLIENT_SQL, GET_PUBLIC_PUBLICATION_BY_SLUG_CLIENT_SQL,
+            LIST_PORTFOLIO_ENTRIES_CLIENT_SQL, SELECT_WORK_FOR_CANCEL_SCHEDULE_SQL,
+            LIST_EXTERNAL_PUBLICATIONS_CLIENT_SQL,
+        ] {
             assert_lock_free_read_sql(sql);
         }
+        assert_tz_utc_to_char(LIST_EXTERNAL_PUBLICATIONS_CLIENT_SQL, r#"ep."updatedAt""#);
+        assert_tz_utc_to_char(REMOVE_EXTERNAL_PUBLICATION_SQL, r#"updatedAt"#);
         let set_clause = TRANSITION_RELEASE_STATE_SQL.split("WHERE ").next().unwrap();
         for immutable in [
             r#""workId" ="#, r#""ownerUserId" ="#, r#""releaseNo" ="#,

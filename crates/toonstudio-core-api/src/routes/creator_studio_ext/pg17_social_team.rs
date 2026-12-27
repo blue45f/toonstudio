@@ -4,13 +4,16 @@
 use serde_json::{json, Value};
 
 use super::pg17_shared::{
-    clean_json_resp, kw, load_work_access_pg17, map_pg_rw_err, not_yet_ported_503, optional_viewer,
+    clean_json_resp, kw, load_work_access_pg17, map_pg_rw_err, optional_viewer,
     parse_bool_flag, parse_json_no_store, parse_query_i64, public_or_private_read_json,
     require_actor_401, require_visible_work_pg17, sanitize_creator_json, with_no_store_err,
 };
-use super::pg17_works::merge_work_payload;
+use super::pg17_works::{merge_work_payload, opt_i32, opt_str};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::creator::collaborators as pg_collab;
+use crate::pg_rw::creator::role_directory as pg_roles;
+use crate::pg_rw::creator::series_and_directory as pg_series;
+use crate::pg_rw::creator::shared_assets as pg_shared_assets;
 use crate::pg_rw::creator::social_engagement as pg_social;
 use crate::pg_rw::creator::works_and_revisions as pg_works;
 use crate::pg_rw::{PgRwError, PgRwPool};
@@ -111,13 +114,10 @@ pub(super) fn dispatch_social_and_team(
         {
             create_comment(pool, id, req, ctx).map(Some)
         }
-        (Patch, [a, b, c, _id, e, _cid])
+        (Patch, [a, b, c, id, e, cid])
             if kw(a, "api") && kw(b, "creator") && kw(c, "works") && kw(e, "comments") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "작품 댓글 수정은 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            update_comment(pool, id, cid, req, ctx).map(Some)
         }
         (Delete, [a, b, c, id, e, cid])
             if kw(a, "api") && kw(b, "creator") && kw(c, "works") && kw(e, "comments") =>
@@ -136,83 +136,90 @@ pub(super) fn dispatch_social_and_team(
 
         // 내 팀 목록 (2)
         (Get | Head, [a, b, c, d])
-            if kw(a, "api")
-                && kw(b, "creator")
-                && kw(c, "team")
-                && (kw(d, "invitations") || kw(d, "works")) =>
+            if kw(a, "api") && kw(b, "creator") && kw(c, "team") && kw(d, "invitations") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "내 팀 초대·협업 작품 목록은 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let actor = require_actor_401(ctx)?;
+            let out = pg_collab::list_my_invitations(pool, actor, parse_query_i64(req, "limit")).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
+        }
+        (Get | Head, [a, b, c, d])
+            if kw(a, "api") && kw(b, "creator") && kw(c, "team") && kw(d, "works") =>
+        {
+            let actor = require_actor_401(ctx)?;
+            let out = pg_collab::list_shared_works(pool, actor, parse_query_i64(req, "limit"), req.query_first("cursor")).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
 
         // 공유 소재 카탈로그·검수 (10)
         (Get | Head, [a, b, c]) if kw(a, "api") && kw(b, "creator") && kw(c, "assets") => {
-            Err(not_yet_ported_503(
-                "공유 소재 목록 조회는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            list_shared_assets(pool, req, ctx, false).map(Some)
         }
         (Get | Head, [a, b, c, d])
             if kw(a, "api") && kw(b, "creator") && kw(c, "assets") && kw(d, "catalog") =>
         {
-            Err(not_yet_ported_503(
-                "공유 소재 카탈로그는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            list_shared_assets(pool, req, ctx, true).map(Some)
         }
         (Get | Head, [a, b, c, d])
             if kw(a, "api") && kw(b, "creator") && kw(c, "assets") && kw(d, "moderation") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "공유 소재 검수 목록은 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let actor = require_actor_401(ctx)?;
+            let out = pg_shared_assets::list_asset_moderation_queue(pool, actor, req.query_first("status"), parse_query_i64(req, "limit"), parse_query_i64(req, "offset")).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
         (Post, [a, b, c]) if kw(a, "api") && kw(b, "creator") && kw(c, "assets") => {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "공유 소재 게시는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            publish_shared_asset(pool, req, ctx).map(Some)
         }
         (Post, [a, b, c, d])
             if kw(a, "api") && kw(b, "creator") && kw(c, "assets") && kw(d, "generate") =>
         {
             let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "소재 생성은 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            // NestJS(asset-generation.ts:43-52)와 동일하게 운영자 키 과금 방지를 위해 영구 BYOK 503으로 fail-closed 한다.
+            Err(with_no_store_err(ApiError::new(503, json!({
+                "statusCode": 503,
+                "error": "Service Unavailable",
+                "code": "USER_AI_CONNECTION_REQUIRED",
+                "message": "운영측 이미지 생성은 비활성화되어 있어요. 통합 AI 설정에서 본인 이미지 API 키를 연결하세요.",
+                "settingsHref": "/settings/ai",
+                "operatorFunded": false,
+            }))))
         }
-        (Get | Head, [a, b, c, _id, e])
+        (Get | Head, [a, b, c, id, e])
             if kw(a, "api") && kw(b, "creator") && kw(c, "assets") && kw(e, "content") =>
         {
-            Err(not_yet_ported_503(
-                "공유 소재 본문 조회는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let out = pg_shared_assets::get_shared_asset_content(pool, optional_viewer(ctx), id).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
-        (Delete, [a, b, c, _id]) if kw(a, "api") && kw(b, "creator") && kw(c, "assets") => {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "공유 소재 삭제는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+        (Delete, [a, b, c, id]) if kw(a, "api") && kw(b, "creator") && kw(c, "assets") => {
+            let actor = require_actor_401(ctx)?;
+            let out = pg_shared_assets::delete_shared_asset(pool, actor, id).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
-        (Post, [a, b, c, _id, e])
-            if kw(a, "api")
-                && kw(b, "creator")
-                && kw(c, "assets")
-                && (kw(e, "report") || kw(e, "use")) =>
+        (Post, [a, b, c, id, e])
+            if kw(a, "api") && kw(b, "creator") && kw(c, "assets") && kw(e, "report") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "공유 소재 신고·사용 기록은 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let actor = require_actor_401(ctx)?;
+            let body = parse_json_no_store(req)?;
+            let reason = body.get("reason").and_then(Value::as_str).unwrap_or("");
+            let details = body.get("details").and_then(Value::as_str).unwrap_or("");
+            let out = pg_shared_assets::report_shared_asset(pool, actor, id, reason, details).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(201, out)))
         }
-        (Patch, [a, b, c, _id, e])
+        (Post, [a, b, c, id, e])
+            if kw(a, "api") && kw(b, "creator") && kw(c, "assets") && kw(e, "use") =>
+        {
+            let actor = require_actor_401(ctx)?;
+            let out = pg_shared_assets::use_shared_asset(pool, actor, id).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(201, out)))
+        }
+        (Patch, [a, b, c, id, e])
             if kw(a, "api") && kw(b, "creator") && kw(c, "assets") && kw(e, "moderation") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "공유 소재 검수 상태 변경은 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let actor = require_actor_401(ctx)?;
+            let body = parse_json_no_store(req)?;
+            let status = body.get("status").and_then(Value::as_str).unwrap_or("");
+            let note = body.get("note").and_then(Value::as_str).unwrap_or("");
+            let out = pg_shared_assets::moderate_shared_asset(pool, actor, id, status, note).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
 
         // 시리즈 (7)
@@ -222,29 +229,31 @@ pub(super) fn dispatch_social_and_team(
         (Post, [a, b, c]) if kw(a, "api") && kw(b, "creator") && kw(c, "series") => {
             create_series(pool, req, ctx).map(Some)
         }
-        (Get | Head, [a, b, c, _id]) if kw(a, "api") && kw(b, "creator") && kw(c, "series") => {
-            Err(not_yet_ported_503(
-                "시리즈 상세 조회는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+        (Get | Head, [a, b, c, id]) if kw(a, "api") && kw(b, "creator") && kw(c, "series") => {
+            let out = pg_series::get_series_detail(pool, id, optional_viewer(ctx)).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
-        (Patch | Delete, [a, b, c, _id])
-            if kw(a, "api") && kw(b, "creator") && kw(c, "series") =>
-        {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "시리즈 수정·삭제는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+        (Patch, [a, b, c, id]) if kw(a, "api") && kw(b, "creator") && kw(c, "series") => {
+            update_series(pool, id, req, ctx).map(Some)
         }
-        (Get | Head, [a, b, c, _sid, e])
-            if kw(a, "api")
-                && kw(b, "creator")
-                && kw(c, "series")
-                && (kw(e, "scheduled-publications") || kw(e, "stats")) =>
+        (Delete, [a, b, c, id]) if kw(a, "api") && kw(b, "creator") && kw(c, "series") => {
+            let actor = require_actor_401(ctx)?;
+            let out = pg_series::delete_series(pool, actor, id).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
+        }
+        (Get | Head, [a, b, c, sid, e])
+            if kw(a, "api") && kw(b, "creator") && kw(c, "series") && kw(e, "scheduled-publications") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "시리즈 예약 발행·통계는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let actor = require_actor_401(ctx)?;
+            let out = pg_series::list_series_scheduled_publications(pool, actor, sid).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
+        }
+        (Get | Head, [a, b, c, sid, e])
+            if kw(a, "api") && kw(b, "creator") && kw(c, "series") && kw(e, "stats") =>
+        {
+            let actor = require_actor_401(ctx)?;
+            let out = pg_series::get_series_stats(pool, actor, sid).map_err(map_pg_rw_err)?;
+            Ok(Some(clean_json_resp(200, out)))
         }
 
         // 챌린지 (2)
@@ -257,9 +266,16 @@ pub(super) fn dispatch_social_and_team(
 
         // 창작자 디렉터리·프로필·팔로우·피드 (4)
         (Get | Head, [a, b, c]) if kw(a, "api") && kw(b, "creator") && kw(c, "users") => {
-            Err(not_yet_ported_503(
-                "창작자 디렉터리 검색은 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let mut out = pg_roles::search_creator_directory(pool, pg_roles::RoleDirectoryFilter {
+                role: req.query_first("role").map(str::to_string),
+                specialty: req.query_first("specialty").map(str::to_string),
+                collaboration_status: req.query_first("collaborationStatus").map(str::to_string),
+                q: req.query_first("q").map(str::to_string),
+                limit: parse_query_i64(req, "limit"),
+                offset: parse_query_i64(req, "offset"),
+            }).map_err(map_pg_rw_err)?;
+            sanitize_creator_json(&mut out, false);
+            Ok(Some(public_or_private_read_json(req, ctx, &out)))
         }
         (Get | Head, [a, b, c, uid, e])
             if kw(a, "api") && kw(b, "creator") && kw(c, "users") && kw(e, "profile") =>
@@ -274,10 +290,10 @@ pub(super) fn dispatch_social_and_team(
         (Get | Head, [a, b, c, d])
             if kw(a, "api") && kw(b, "creator") && kw(c, "feed") && kw(d, "following") =>
         {
-            let _ = require_actor_401(ctx)?;
-            Err(not_yet_ported_503(
-                "팔로잉 피드는 PG17 저장소 인터페이스를 준비 중이에요.",
-            ))
+            let actor = require_actor_401(ctx)?;
+            let data = pg_series::list_following_feed(pool, actor, parse_query_i64(req, "limit")).map_err(map_pg_rw_err)?;
+            let items = data.get("items").cloned().unwrap_or_else(|| json!([]));
+            Ok(Some(clean_json_resp(200, json!({ "works": items, "items": items }))))
         }
         _ => Ok(None),
     }
@@ -692,6 +708,71 @@ fn get_creator_profile(
         pg_works::get_public_creator_profile(pool, target_uid).map_err(map_pg_rw_err)?
     };
     Ok(clean_json_resp(200, profile))
+}
+
+fn update_comment(pool: &PgRwPool, work_id: &str, comment_id: &str, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
+    let actor = require_actor_401(ctx)?;
+    let _ = require_visible_work_pg17(pool, work_id, Some(actor))?;
+    let body = parse_json_no_store(req)?;
+    let text = body.get("text").and_then(Value::as_str).ok_or_else(|| with_no_store_err(ApiError::bad_request("댓글 내용이 필요해요.")))?;
+    let comment = pg_social::update_work_comment(pool, actor, work_id, comment_id, text).map_err(map_pg_rw_err)?;
+    Ok(clean_json_resp(200, json!({ "comment": comment })))
+}
+
+fn list_shared_assets(pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext, catalog: bool) -> Result<HttpResponse, ApiError> {
+    let filter = pg_shared_assets::SharedAssetListFilter {
+        mine: req.query_first("mine") == Some("1"),
+        limit: parse_query_i64(req, "limit"),
+        offset: parse_query_i64(req, "offset"),
+        search: req.query_first("search").map(str::to_string),
+        tag: req.query_first("tag").map(str::to_string),
+        license: req.query_first("license").map(str::to_string),
+        kind: req.query_first("kind").map(str::to_string),
+        sort: req.query_first("sort").map(str::to_string),
+    };
+    let viewer = optional_viewer(ctx);
+    let out = if catalog { pg_shared_assets::list_shared_asset_catalog(pool, viewer, filter) } else { pg_shared_assets::list_shared_assets(pool, viewer, filter) }.map_err(map_pg_rw_err)?;
+    Ok(clean_json_resp(200, out))
+}
+
+fn publish_shared_asset(pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
+    let actor = require_actor_401(ctx)?;
+    let body = parse_json_no_store(req)?;
+    let req_i32 = |k: &str| opt_i32(&body, k).ok_or_else(|| with_no_store_err(ApiError::bad_request("이미지 크기 값이 필요해요.")));
+    let req_s = |k: &str| opt_str(&body, k).ok_or_else(|| with_no_store_err(ApiError::bad_request("필수 소재 입력값이 비어 있어요.")));
+    let input = pg_shared_assets::PublishSharedAssetInput {
+        name: req_s("name")?,
+        description: body.get("description").and_then(Value::as_str).unwrap_or("").to_string(),
+        tags: body.get("tags").cloned().unwrap_or_else(|| json!([])),
+        data_url: req_s("dataUrl")?,
+        width: req_i32("width")?,
+        height: req_i32("height")?,
+        preview_data_url: req_s("previewDataUrl")?,
+        preview_width: req_i32("previewWidth")?,
+        preview_height: req_i32("previewHeight")?,
+        kind: opt_str(&body, "kind").unwrap_or_else(|| "image".to_string()),
+        license: req_s("license")?,
+        attribution_text: body.get("attributionText").and_then(Value::as_str).unwrap_or("").to_string(),
+        contains_ai: body.get("containsAi").and_then(Value::as_bool).unwrap_or(false),
+        rights_confirmed: body.get("rightsConfirmed").and_then(Value::as_bool) == Some(true),
+    };
+    let out = pg_shared_assets::publish_shared_asset(pool, actor, input).map_err(map_pg_rw_err)?;
+    Ok(clean_json_resp(201, out))
+}
+
+fn update_series(pool: &PgRwPool, id: &str, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
+    let actor = require_actor_401(ctx)?;
+    let body = parse_json_no_store(req)?;
+    let patch = pg_series::SeriesPatchInput {
+        title: body.get("title").and_then(Value::as_str).map(str::to_string),
+        description: body.get("description").or_else(|| body.get("synopsis")).and_then(Value::as_str).map(str::to_string),
+        cover: body.get("cover").and_then(Value::as_str).map(str::to_string),
+        tags: body.get("tags").cloned(),
+        status: body.get("status").and_then(Value::as_str).map(str::to_string),
+        showcase_enabled: body.get("showcaseEnabled").and_then(Value::as_bool),
+    };
+    let out = pg_series::update_series(pool, actor, id, patch).map_err(map_pg_rw_err)?;
+    Ok(clean_json_resp(200, out))
 }
 
 fn set_follow(

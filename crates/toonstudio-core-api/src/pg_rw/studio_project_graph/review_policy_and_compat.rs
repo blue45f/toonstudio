@@ -35,6 +35,10 @@ const SELECT_POLICY_LATEST_VOTES_RO_SQL: &str =
     r#"SELECT DISTINCT ON (payload->>'groupId', "actorId") "actorId"::text, "stateVersion"::integer, payload, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), COALESCE("accessEpoch" = studio_review_policy_actor_epoch($1::text, "actorId"), false) FROM studio_review_policy_event WHERE "reviewId" = $1::text AND "policyVersion" = $2::integer AND kind = 'vote' ORDER BY payload->>'groupId', "actorId", "stateVersion" DESC"#;
 const LIST_POLICY_HISTORY_RO_SQL: &str =
     r#"SELECT id::text, "policyVersion"::integer, "stateVersion"::integer, kind::text, "actorId"::text, payload, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_policy_event WHERE "reviewId" = $1::text AND ($2::integer IS NULL OR "stateVersion" < $2::integer) ORDER BY "stateVersion" DESC LIMIT 26"#;
+const SELECT_PROJECT_ACCESS_FOR_COMPAT_RO_SQL: &str =
+    r#"SELECT w."userId"::text, m.role::text, m.status::text, u.status::text FROM studio_project_graph p JOIN creator_work w ON w.id = p."workId" JOIN "user" u ON u.id = $2::text LEFT JOIN creator_work_collaborator m ON m."workId" = w.id AND m."userId" = $2::text WHERE p.id = $1::text AND w."deletedAt" IS NULL AND u."deletedAt" IS NULL AND u."mergedIntoUserId" IS NULL LIMIT 1"#;
+const LIST_COMPAT_REPORTS_RO_SQL: &str =
+    r#"SELECT r.id::text, r."projectId"::text, r."artifactId"::text, r."sourceFormat"::text, r."sourceFileName"::text, r."sourceHash"::text, r."sourceSize"::bigint, r.grade::text, r.summary, r.items, r."requiresApproval", r."approvedBy"::text, to_char((r."approvedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((r."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), COALESCE(b."mediaType"::text, 'application/octet-stream') FROM studio_compatibility_report r LEFT JOIN studio_blob b ON b.hash = r."sourceHash" WHERE r."projectId" = $1::text ORDER BY r."createdAt" DESC, r.id ASC LIMIT 500"#;
 const SELECT_COMPAT_REPORT_RO_SQL: &str =
     r#"SELECT id::text, "projectId"::text, "artifactId"::text, "sourceFormat"::text, "sourceFileName"::text, "sourceHash"::text, "sourceSize"::bigint, grade::text, summary, items, "requiresApproval", "approvedBy"::text, to_char(("approvedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_compatibility_report WHERE id = $1::text LIMIT 1"#;
 const SELECT_REPORT_ACCESS_RO_SQL: &str =
@@ -106,6 +110,13 @@ pub struct StudioCompatibilityReportRecord {
     pub approved_by: Option<String>,
     pub approved_at: Option<String>,
     pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudioCompatibilityReportListItem {
+    pub record: StudioCompatibilityReportRecord,
+    pub source_media_type: String,
 }
 
 pub struct ReviewPolicyCommandInput {
@@ -398,6 +409,46 @@ pub fn apply_review_policy_command(
     })
 }
 
+pub fn list_compatibility_reports(
+    pool: &PgRwPool,
+    actor_id: &str,
+    project_id: &str,
+) -> Result<Vec<StudioCompatibilityReportListItem>, PgRwError> {
+    let actor = require_user_401(actor_id)?;
+    let pid = require_id(project_id, MAX_IDENTIFIER_CHARS)?;
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let acc = client
+                .query_opt(SELECT_PROJECT_ACCESS_FOR_COMPAT_RO_SQL, &[&pid, &actor])
+                .await
+                .map_err(map_graph_pg_error)?
+                .ok_or_else(|| PgRwError::NotFound(NOT_FOUND_MSG.to_string()))?;
+            let owner_id: String = acc.try_get(0).map_err(decode_err)?;
+            let role: Option<String> = acc.try_get(1).map_err(decode_err)?;
+            let status: Option<String> = acc.try_get(2).map_err(decode_err)?;
+            let user_status: String = acc.try_get(3).map_err(decode_err)?;
+            if user_status != "active"
+                || !resolve_collaboration_access(&actor, &owner_id, role.as_deref(), status.as_deref())
+                    .view
+            {
+                return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
+            }
+            let rows = client
+                .query(LIST_COMPAT_REPORTS_RO_SQL, &[&pid])
+                .await
+                .map_err(map_graph_pg_error)?;
+            let mut out = Vec::with_capacity(rows.len());
+            for row in &rows {
+                out.push(StudioCompatibilityReportListItem {
+                    record: compat_from_row(row)?,
+                    source_media_type: row.try_get(14).map_err(decode_err)?,
+                });
+            }
+            Ok(out)
+        })
+    })
+}
+
 pub fn get_compatibility_report(
     pool: &PgRwPool,
     actor_id: &str,
@@ -505,6 +556,8 @@ mod tests {
             (SELECT_POLICY_LATEST_VOTES_RO_SQL, 2),
             (LIST_POLICY_HISTORY_RO_SQL, 2),
             (SELECT_COMPAT_REPORT_RO_SQL, 1),
+            (SELECT_PROJECT_ACCESS_FOR_COMPAT_RO_SQL, 2),
+            (LIST_COMPAT_REPORTS_RO_SQL, 1),
             (SELECT_REPORT_ACCESS_RO_SQL, 2),
             (SELECT_WORK_BY_PROJECT_RO_SQL, 1),
             (SELECT_POLICY_EVENT_RECEIPT_SQL, 1),
