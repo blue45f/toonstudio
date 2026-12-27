@@ -217,4 +217,97 @@ describe("revenue review and settlement mutations", () => {
     expect(writes).toHaveLength(1);
     expect(doubles.audit).toHaveBeenLastCalledWith("admin-299", "REVENUE_BULK_STATUS_CHANGE", "revenue", null, { eventIds: ["event-1"], status: "approved", note: "검토" });
   });
+
+  it("allows operators to export revenue CSV while awaiting durable audit logging across financial actions", async () => {
+    actor = { ...actor, id: "operator-299", role: "operator" };
+    readResults.push([event({ id: "ev-op-1" })]);
+    let resolveAudit!: () => void;
+    doubles.audit.mockImplementationOnce(() => new Promise<void>((resolve) => { resolveAudit = resolve; }));
+
+    let done = false;
+    const exportPromise = service.exportRevenueCsv("operator-299").then((csv) => {
+      done = true;
+      return csv;
+    });
+    await vi.waitFor(() => expect(doubles.audit).toHaveBeenCalledTimes(1));
+    expect(done).toBe(false);
+    resolveAudit();
+    await expect(exportPromise).resolves.toContain('"ev-op-1"');
+  });
+
+  it.each([
+    [
+      "upsertPlan update",
+      () => {
+        readResults.push([{ id: "plan-1", code: "pro" }], []);
+        writeResults.push([{ id: "plan-1", code: "pro" }]);
+        return service.upsertPlan("admin-299", { ...plan, id: "plan-1" });
+      },
+      "PLAN_UPDATE",
+    ],
+    [
+      "upsertPlan create",
+      () => {
+        readResults.push([]);
+        writeResults.push([{ id: "plan-new", code: "pro" }]);
+        return service.upsertPlan("admin-299", plan);
+      },
+      "PLAN_CREATE",
+    ],
+    [
+      "setRevenueStatus",
+      () => {
+        readResults.push([{ id: "event-1", status: "pending" }], [event({ status: "approved" })]);
+        writeResults.push([{ id: "event-1" }]);
+        return service.setRevenueStatus("admin-299", "event-1", { status: "approved" });
+      },
+      "REVENUE_STATUS_CHANGE",
+    ],
+    [
+      "settleRevenueEvent",
+      () => {
+        readResults.push([{ id: "event-1", status: "paid" }], [event({ status: "paid", settledAt: NOW })]);
+        writeResults.push([{ id: "event-1" }]);
+        return service.settleRevenueEvent("admin-299", "event-1", { settledAt: NOW.toISOString() });
+      },
+      "REVENUE_SETTLEMENT_CHANGE",
+    ],
+  ])("awaits logAuditAction durability before returning from %s", async (_label, invoke, expectedAction) => {
+    let settleAudit!: () => void;
+    doubles.audit.mockImplementation(() => new Promise<void>((resolve) => { settleAudit = resolve; }));
+
+    let settled = false;
+    const pending = invoke().then((res) => {
+      settled = true;
+      return res;
+    });
+    await vi.waitFor(() => expect(doubles.audit).toHaveBeenCalledWith("admin-299", expectedAction, expect.any(String), expect.any(String), expect.any(Object)));
+    expect(settled).toBe(false);
+    settleAudit();
+    await expect(pending).resolves.toMatchObject({ ok: true });
+  });
+
+  it("awaits bulk audit log after individual event audit logs", async () => {
+    const auditActions: string[] = [];
+    let settleBulkAudit!: () => void;
+    doubles.audit.mockImplementation((_uid: string, action: string) => {
+      auditActions.push(action);
+      if (action === "REVENUE_BULK_STATUS_CHANGE") {
+        return new Promise<void>((resolve) => { settleBulkAudit = resolve; });
+      }
+      return Promise.resolve();
+    });
+    readResults.push([{ id: "event-1", status: "pending" }], [event({ status: "approved" })]);
+    writeResults.push([{ id: "event-1" }]);
+
+    let settled = false;
+    const pending = service.bulkSetRevenueStatus("admin-299", ["event-1"], "approved").then((res) => {
+      settled = true;
+      return res;
+    });
+    await vi.waitFor(() => expect(auditActions).toContain("REVENUE_BULK_STATUS_CHANGE"));
+    expect(settled).toBe(false);
+    settleBulkAudit();
+    await expect(pending).resolves.toEqual({ ok: true, count: 1 });
+  });
 });

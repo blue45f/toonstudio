@@ -8,6 +8,7 @@ import {
   assertSameImmutableRevision,
   parseRevisionManifest,
   revisionParentKindIssues,
+  type BlobRef,
   type RevisionManifest,
 } from "./revision";
 import {
@@ -15,7 +16,7 @@ import {
   type StudioScopeRefV1,
 } from "./scope-ref";
 
-import type { ProjectId } from "./ids";
+import type { ProjectId, RevisionId } from "./ids";
 
 export const STUDIO_PROJECT_NODE_KINDS = [
   "series",
@@ -315,8 +316,41 @@ export class ProjectGraphInvariantError extends Error {
   }
 }
 
+function readOwn<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 function frozenRecord<T>(entries: readonly (readonly [string, T])[]): Readonly<Record<string, T>> {
-  return Object.freeze(Object.fromEntries(entries));
+  const record = Object.create(null) as Record<string, T>;
+  for (const [key, value] of entries) {
+    Object.defineProperty(record, key, {
+      value,
+      enumerable: true,
+      configurable: false,
+      writable: false,
+    });
+  }
+  return Object.freeze(record);
+}
+
+function freezeArtifact(artifact: Artifact): Artifact {
+  return Object.freeze({
+    ...artifact,
+    scope: Object.freeze({ ...artifact.scope }),
+  });
+}
+
+function freezeRevisionManifest(revision: RevisionManifest): RevisionManifest {
+  return Object.freeze({
+    ...revision,
+    parentIds: Object.freeze([...revision.parentIds]) as RevisionId[],
+    ...(revision.operationRange !== undefined
+      ? { operationRange: Object.freeze({ ...revision.operationRange }) }
+      : {}),
+    blobRefs: Object.freeze(
+      revision.blobRefs.map((blob) => Object.freeze({ ...blob })),
+    ) as BlobRef[],
+  });
 }
 
 export function createProjectGraphV3(
@@ -350,12 +384,12 @@ export function validateProjectGraphV3(graph: ProjectGraphV3): readonly string[]
     if (artifact.projectId !== graph.projectId || artifact.scope.projectId !== graph.projectId) {
       issues.push(`artifact ${artifact.id} belongs to another project`);
     }
-    const head = graph.revisions[artifact.headRevisionId];
+    const head = readOwn(graph.revisions, artifact.headRevisionId);
     if (!head || head.artifactId !== artifact.id) {
       issues.push(`artifact ${artifact.id} head revision is missing or belongs to another artifact`);
     }
     if (artifact.approvedRevisionId !== undefined) {
-      const approved = graph.revisions[artifact.approvedRevisionId];
+      const approved = readOwn(graph.revisions, artifact.approvedRevisionId);
       if (!approved || approved.artifactId !== artifact.id || approved.kind !== "approved") {
         issues.push(`artifact ${artifact.id} approved revision is invalid`);
       }
@@ -370,13 +404,13 @@ export function validateProjectGraphV3(graph: ProjectGraphV3): readonly string[]
       continue;
     }
     if (key !== revision.id) issues.push(`revision key ${key} does not match id ${revision.id}`);
-    const artifact = graph.artifacts[revision.artifactId];
+    const artifact = readOwn(graph.artifacts, revision.artifactId);
     if (!artifact) {
       issues.push(`revision ${revision.id} references a missing artifact`);
       continue;
     }
     const parents = revision.parentIds.flatMap((parentId) => {
-      const parent = graph.revisions[parentId];
+      const parent = readOwn(graph.revisions, parentId);
       if (!parent) {
         issues.push(`revision ${revision.id} parent ${parentId} is missing`);
         return [];
@@ -398,6 +432,10 @@ function assertProjectGraphV3(graph: ProjectGraphV3): ProjectGraphV3 {
   return graph;
 }
 
+export interface AppendRevisionOptions {
+  readonly expectedHeadRevisionId?: RevisionId;
+}
+
 export function addArtifactWithInitialRevision(
   graph: ProjectGraphV3,
   artifactInput: Artifact,
@@ -405,10 +443,10 @@ export function addArtifactWithInitialRevision(
 ): ProjectGraphV3 {
   const artifact = parseArtifact(artifactInput);
   const revision = parseRevisionManifest(revisionInput);
-  if (graph.artifacts[artifact.id]) {
+  if (readOwn(graph.artifacts, artifact.id)) {
     throw new ProjectGraphInvariantError([`artifact ${artifact.id} already exists`]);
   }
-  if (graph.revisions[revision.id]) {
+  if (readOwn(graph.revisions, revision.id)) {
     throw new ProjectGraphInvariantError([`revision ${revision.id} already exists`]);
   }
   if (
@@ -422,8 +460,8 @@ export function addArtifactWithInitialRevision(
   }
   const next: ProjectGraphV3 = Object.freeze({
     ...graph,
-    artifacts: frozenRecord([...Object.entries(graph.artifacts), [artifact.id, Object.freeze({ ...artifact })]]),
-    revisions: frozenRecord([...Object.entries(graph.revisions), [revision.id, Object.freeze({ ...revision })]]),
+    artifacts: frozenRecord([...Object.entries(graph.artifacts), [artifact.id, freezeArtifact(artifact)]]),
+    revisions: frozenRecord([...Object.entries(graph.revisions), [revision.id, freezeRevisionManifest(revision)]]),
   });
   return assertProjectGraphV3(next);
 }
@@ -431,21 +469,30 @@ export function addArtifactWithInitialRevision(
 export function appendRevision(
   graph: ProjectGraphV3,
   revisionInput: RevisionManifest,
+  options?: AppendRevisionOptions,
 ): ProjectGraphV3 {
   const revision = parseRevisionManifest(revisionInput);
-  const existing = graph.revisions[revision.id];
+  const existing = readOwn(graph.revisions, revision.id);
   if (existing) {
     assertSameImmutableRevision(existing, revision);
     return graph;
   }
 
-  const artifact = graph.artifacts[revision.artifactId];
+  const artifact = readOwn(graph.artifacts, revision.artifactId);
   if (!artifact) {
     throw new ProjectGraphInvariantError([`revision ${revision.id} references a missing artifact`]);
   }
+  if (
+    options?.expectedHeadRevisionId !== undefined
+    && artifact.headRevisionId !== options.expectedHeadRevisionId
+  ) {
+    throw new ProjectGraphInvariantError([
+      `artifact ${artifact.id} expected head ${options.expectedHeadRevisionId}, got ${artifact.headRevisionId}`,
+    ]);
+  }
   const parents: RevisionManifest[] = [];
   for (const parentId of revision.parentIds) {
-    const parent = graph.revisions[parentId];
+    const parent = readOwn(graph.revisions, parentId);
     if (!parent) {
       throw new ProjectGraphInvariantError([`revision ${revision.id} parent ${parentId} is missing`]);
     }
@@ -453,8 +500,13 @@ export function appendRevision(
   }
   const parentIssues = revisionParentKindIssues(revision, parents);
   if (parentIssues.length > 0) throw new ProjectGraphInvariantError(parentIssues);
+  if (revision.kind !== "release" && !revision.parentIds.includes(artifact.headRevisionId)) {
+    throw new ProjectGraphInvariantError([
+      `revision ${revision.id} must descend from current head ${artifact.headRevisionId}`,
+    ]);
+  }
 
-  const nextArtifact: Artifact = Object.freeze({
+  const nextArtifact: Artifact = freezeArtifact({
     ...artifact,
     ...(revision.kind === "release" ? {} : { headRevisionId: revision.id }),
     ...(revision.kind === "approved" ? { approvedRevisionId: revision.id } : {}),
@@ -464,7 +516,7 @@ export function appendRevision(
     ...graph,
     artifacts: frozenRecord(Object.entries(graph.artifacts).map(([id, current]) =>
       id === artifact.id ? [id, nextArtifact] as const : [id, current] as const)),
-    revisions: frozenRecord([...Object.entries(graph.revisions), [revision.id, Object.freeze({ ...revision })]]),
+    revisions: frozenRecord([...Object.entries(graph.revisions), [revision.id, freezeRevisionManifest(revision)]]),
   });
   return assertProjectGraphV3(next);
 }
