@@ -3,15 +3,17 @@ import { setTimeout as sleep } from "node:timers/promises";
 const TRANSIENT_GET_STATUSES = new Set([408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524]);
 const MAX_ATTEMPTS = 3;
 
-export function isTransientWorkerStateStatus(status) {
-  return TRANSIENT_GET_STATUSES.has(status);
-}
+// 예외 메시지와 URL에는 계정 정보가 포함될 수 있어 알려진 연결 오류 코드만 기록한다.
+const NETWORK_CODES = new Set([
+  "ECONNRESET", "ECONNREFUSED", "EAI_AGAIN", "ENOTFOUND", "ETIMEDOUT", "ENETUNREACH",
+  "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT",
+]);
 
 function transportFailure(error) {
   return error instanceof TypeError || error?.name === "AbortError" || error?.name === "TimeoutError";
 }
 
-/** Only the management state GETs are retryable. Never retry publication or relax transition checks. */
+/** 관리 API의 상태 조회만 재시도한다. 발행과 전환 검증은 호출자가 한 번씩 수행한다. */
 export function createWorkerStateReader(fetchImpl, headers, {
   attemptTimeoutMs = 10_000,
   deadlineMs = 30_000,
@@ -23,8 +25,9 @@ export function createWorkerStateReader(fetchImpl, headers, {
     throw new RangeError("[cloud-deploy:cloudflare] Worker 상태 조회 제한 시간이 올바르지 않습니다.");
   }
   const deadline = performance.now() + deadlineMs;
-  const timeoutError = () => new Error("[cloud-deploy:cloudflare] Cloudflare Worker 상태 조회 제한 시간을 초과했습니다.");
-  return async function read(url) {
+  return async function read(url, operation) {
+    const context = `[cloud-deploy:cloudflare] Worker 상태 조회(${operation})`;
+    const timeoutError = () => new Error(`${context} 제한 시간을 초과했습니다.`);
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
       const remaining = deadline - performance.now();
       if (remaining <= 0) throw timeoutError();
@@ -37,8 +40,8 @@ export function createWorkerStateReader(fetchImpl, headers, {
             if (response.ok) {
               return { ok: true, status: response.status, body: await response.json() };
             }
-            // Do not keep an unused response body alive across retries.
-            void response.body?.cancel?.().catch(() => {});
+            // 응답 폐기 실패가 원래 HTTP 상태를 덮어쓰지 않게 한다.
+            void response.body?.cancel?.().catch(() => undefined);
             return { ok: false, status: response.status };
           })(),
           new Promise((_, reject) => {
@@ -48,11 +51,14 @@ export function createWorkerStateReader(fetchImpl, headers, {
             }, Math.max(1, Math.min(attemptTimeoutMs, remaining)));
           }),
         ]);
-        if (result.ok || !isTransientWorkerStateStatus(result.status) || attempt === MAX_ATTEMPTS - 1) return result;
+        if (result.ok || !TRANSIENT_GET_STATUSES.has(result.status) || attempt === MAX_ATTEMPTS - 1) return result;
       } catch (error) {
+        if (error instanceof SyntaxError) throw new SyntaxError(`${context} 응답이 올바른 JSON이 아닙니다.`, { cause: error });
         if (!transportFailure(error)) throw error;
         if (attempt === MAX_ATTEMPTS - 1) {
-          throw new Error("[cloud-deploy:cloudflare] Cloudflare Worker 상태 조회 중 연결 오류가 반복되었습니다.", { cause: error });
+          const code = error.cause?.code ?? error.code;
+          const reason = NETWORK_CODES.has(code) ? code : controller.signal.aborted ? "timeout" : "transport";
+          throw new Error(`${context} GET ${MAX_ATTEMPTS}회 실패 (${reason}).`, { cause: error });
         }
       } finally {
         clearTimeout(timer);
