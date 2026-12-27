@@ -73,7 +73,6 @@ pub const LUMINOUS_ROUND_SIN_24: [f32; LUMINOUS_ROUND_STEPS] = [
     -0.258_819_04,
 ];
 
-#[inline(always)]
 fn round_nearest_ties_to_pos(v: f32) -> f32 {
     if !v.is_finite() {
         return 0.0;
