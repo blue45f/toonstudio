@@ -15,6 +15,7 @@ import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
 import { stageModelSoleY } from "./studio-stage-floor-contact";
 import { stageSoleLift } from "./studio-bg3d-pose-grounding";
+import { measureStageWorkshopHeight } from "./studio-stage-workshop-height";
 import { captureStageCastLayout, placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
@@ -660,7 +661,7 @@ export function arrangeStageDialogueOnHost(
   for (const { subject, x, z, rotationY } of layout) {
     const [beforeX, beforeY, beforeZ] = subject.position;
     const seated = seating.anchored(subject);
-    const footY = !seated && subject.model ? measureStageActorBase(host, subject.model, true)?.base.y : undefined;
+    const footY = !seated && subject.model ? measureStageActorBase(host, subject.model, "arrange")?.base.y : undefined;
     const feet = footY ?? beforeY;
     let y = seated || (footY === undefined && subject.model?.pose?.soleLift) ? beforeY : beforeY - feet;
     if (!seated && rooms.length) {
@@ -681,9 +682,12 @@ export function arrangeStageDialogueOnHost(
 }
 
 /** 발판 중심을 배우의 로컬 좌표로 되돌린다. 슬라이더가 렌더보다 앞서도 최신 배율만 적용한다. */
-function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioStageModel, alignFloor = false) {
+function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioStageModel, purpose: "display" | "resize" | "arrange" = "display") {
   const group = host.primitiveObjectsRef?.current.get(actor.id);
   if (!group || !group.visible) return null;
+  const workshop = purpose === "arrange" ? undefined : measureStageWorkshopHeight(host, actor, group, purpose === "resize");
+  if (workshop !== undefined) return workshop;
+  if (purpose === "resize" && !isStudioStageCastModel(actor, host.genericModelClassifications)) return null;
   const extent = readStageVerticalExtent(group);
   const bounds = extent ? null : readStudioBg3dObjectWorldBounds(group, { visibleOnly: true });
   const foot = extent?.base ?? (bounds && group.position.clone().set(
@@ -695,7 +699,7 @@ function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioSt
   const height = visibleHeight * scale[1] / group.scale.y;
   if (!(height > 0) || !Number.isFinite(height)) return null;
   // 키 표시에는 캐시를 쓴다. 실제 배치 때만 밑창에서 점프 높이를 빼고, 저장할 새 배율로 다시 더한다.
-  const lift = alignFloor ? stageSoleLift({ pose: actor.pose, scale }) : 0;
+  const lift = purpose === "display" ? 0 : stageSoleLift({ pose: actor.pose, scale });
   const jump = lift ? group.position.clone().set(0, 1, 0) : null;
   if (jump) {
     foot.y = stageModelSoleY(group, true) ?? foot.y;
@@ -720,16 +724,13 @@ export function measureStageActorHeight(host: StudioStageSpawnerHostLike, actor:
 }
 
 /** 세 축과 발 위치를 한 번에 갱신한다. 단상 위에서 키를 바꿔도 발을 아래층으로 내리지 않는다. */
-export function applySelectedCharacterHeightMeters(
-  host: StudioStageSpawnerHostLike,
-  targetHeightMeters: number,
-): boolean {
+export function applySelectedCharacterHeightMeters(host: StudioStageSpawnerHostLike, targetHeightMeters: number): boolean {
   const selected = host.getSelectedCustomModel ? host.getSelectedCustomModel() : host.selectedCustomModel;
   if (!selected || selected.locked || selected.visible === false || !host.updateCustomModelTransform
     || host.frozenCut || host.readyCloneIds?.has(selected.id) === false || host.failedCloneIds?.has(selected.id)
-    || !isStudioStageCastModel(selected, host.genericModelClassifications) || !Number.isFinite(targetHeightMeters)) return false;
+    || !Number.isFinite(targetHeightMeters)) return false;
   const target = Math.max(1, Math.min(2.2, targetHeightMeters));
-  const measured = measureStageActorBase(host, selected, true);
+  const measured = measureStageActorBase(host, selected, "resize");
   if (!measured) return false;
   const factor = target / measured.height;
   const resize = (axis: 0 | 1 | 2) => Number((measured.scale[axis] * factor).toFixed(5));
