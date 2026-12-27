@@ -7,6 +7,7 @@ import { LAYOUT_DENSITY, LAYOUT_UI_TYPE, type LayoutDensity } from "./layout/lay
 import { buttonClass } from "./ui/button-utils";
 import {
   ACTIONABLE_EMPTY_STATE_ART,
+  ACTIONABLE_EMPTY_STATE_ART_DIMENSIONS,
   type ActionableEmptyStateArt,
   type ActionableEmptyStateArtOption,
 } from "./actionable-empty-state-art";
@@ -18,7 +19,10 @@ export interface ActionableEmptyStateAction {
   readonly label: string;
 }
 
-const EMPTY_STATE_ART = ACTIONABLE_EMPTY_STATE_ART;
+const LANDSCAPE_ART_SIZE: Readonly<Record<LayoutDensity, string>> = {
+  compact: "aspect-[16/9] w-full max-w-[10rem] sm:w-36",
+  comfortable: "aspect-[16/9] w-full max-w-[18rem] sm:w-64",
+};
 
 export function ActionableEmptyState({
   icon: Icon,
@@ -31,6 +35,7 @@ export function ActionableEmptyState({
   className,
   art = "generic",
   density = "comfortable",
+  imageLoading = "lazy",
 }: {
   readonly icon: LucideIcon;
   readonly title: string;
@@ -45,9 +50,14 @@ export function ActionableEmptyState({
   readonly art?: ActionableEmptyStateArtOption;
   /** 패널·인박스처럼 좁은 표면은 compact로 그림과 여백을 줄인다. 주 행동은 그대로 하나다. */
   readonly density?: LayoutDensity;
+  /** 첫 화면에 바로 보이는 대기·빈 상태 그림은 eager로 즉시 표시한다. */
+  readonly imageLoading?: "eager" | "lazy";
 }) {
   const scale = LAYOUT_DENSITY[density];
-  const [artFailed, setArtFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const artSrc = art === "none" ? null : ACTIONABLE_EMPTY_STATE_ART[art];
+  const artSize = art === "none" ? null : ACTIONABLE_EMPTY_STATE_ART_DIMENSIONS[art];
+  const isLandscape = artSize !== null && artSize.width > artSize.height;
   return (
     <section
       data-slot="empty-state"
@@ -60,16 +70,19 @@ export function ActionableEmptyState({
       )}
     >
       <div className={cn("flex flex-col items-start sm:flex-row sm:items-center", scale.gap)}>
-        {art !== "none" && !artFailed ? (
+        {artSrc && artSize && failedSrc !== artSrc ? (
           <img
-            src={EMPTY_STATE_ART[art]}
+            src={artSrc}
             alt=""
-            width={560}
-            height={560}
-            loading="lazy"
+            width={artSize.width}
+            height={artSize.height}
+            loading={imageLoading}
             decoding="async"
-            onError={() => setArtFailed(true)}
-            className={cn("shrink-0 rounded-2xl border border-line object-cover", scale.art)}
+            onError={() => setFailedSrc(artSrc)}
+            className={cn(
+              "shrink-0 rounded-2xl border border-line bg-card object-cover",
+              isLandscape ? LANDSCAPE_ART_SIZE[density] : scale.art,
+            )}
           />
         ) : <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
           <Icon size={21} aria-hidden="true" />

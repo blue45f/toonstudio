@@ -243,3 +243,39 @@ describe("저장된 연재 예정 알림의 언어", () => {
     } finally { act(() => useI18n.setState({ lang: previous })); }
   });
 });
+
+describe("NotificationCenterPage 따뜻한 빈 상태 삽화", () => {
+  it("빈 알림 화면에서 고요한 화실 책상 삽화와 안심 안내·단일 CTA·텔레메트리·히어로 계약을 유지한다", () => {
+    renderPage();
+    const empty = screen.getByTestId("notification-empty-state");
+    const image = empty.querySelector("img");
+    expect(image?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-notifications.webp");
+    expect(image?.getAttribute("width")).toBe("1280");
+    expect(image?.getAttribute("height")).toBe("720");
+    expect(empty.textContent).toContain("모든 소식을 챙겨 보셨어요");
+    expect(screen.getByRole("link", { name: "연재 알림 설정하기" }).getAttribute("href")).toBe("/library?tab=alerts");
+    expect(screen.getByRole("button", { name: "모두 읽음" })).toHaveProperty("disabled", true);
+    expect(screen.getByTestId("notification-center-atelier-hero")).toBeTruthy();
+    expect(screen.getByTestId("notification-center-telemetry-hud")).toBeTruthy();
+    const disclosure = screen.getByTestId("notification-filters-disclosure") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector("details")).toBeNull();
+  });
+
+  it("영어 빈 알림 화면에는 한글이 섞이지 않고 이미지 오류 시 아이콘 폴백으로 복구한다", () => {
+    const previous = useI18n.getState().lang;
+    try {
+      useI18n.setState({ lang: "en" });
+      renderPage();
+      const empty = screen.getByTestId("notification-empty-state");
+      expect(empty.textContent ?? "").not.toMatch(/[가-힣]/u);
+      const image = empty.querySelector("img");
+      if (!image) throw new Error("알림 빈 상태 그림이 없습니다.");
+      fireEvent.error(image);
+      expect(empty.querySelector("img")).toBeNull();
+      expect(screen.getByRole("link", { name: "Set up release alerts" })).toBeTruthy();
+    } finally {
+      act(() => useI18n.setState({ lang: previous }));
+    }
+  });
+});

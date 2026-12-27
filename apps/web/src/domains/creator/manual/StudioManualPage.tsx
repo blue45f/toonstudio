@@ -15,6 +15,7 @@ import { SceneAction } from "@/shared/components/scene/SceneAction";
 
 import { ManualArticleView } from "./ManualArticleView";
 import { ManualAudioVisualGuideStrip } from "./ManualAudioVisualGuideStrip";
+import { ManualJourneyHubStrip } from "./ManualJourneyHubStrip";
 import { ManualPictureMap } from "./ManualPictureMap";
 import { MANUAL_TOOLS } from "./manual-tools";
 import { ManualToolTiles } from "./ManualToolTiles";
@@ -318,12 +319,18 @@ export function StudioManualPage() {
                   more={moreItems}
                 />
                 {searchBar}
-                {searching ? null : <ManualToolTiles group="main" />}
+                {searching ? null : <ManualJourneyHubStrip currentSearch={location.search} onNavigate={navigateDocument} />}
                 {searching ? null : <ManualPictureMap currentSearch={location.search} onNavigate={navigateDocument} />}
                 {searching ? null : <ManualAudioVisualGuideStrip className="manual-no-print" />}
                 {searching ? null : (
-                  <details className="manual-map-more manual-no-print">
-                    <summary>{bt(`도구 더 보기 ${MANUAL_TOOLS.filter((tool) => !tool.art).length}`, `More tools ${MANUAL_TOOLS.filter((tool) => !tool.art).length}`)}</summary>
+                  <details className="manual-fold manual-no-print">
+                    <summary><strong>{bt(`자주 쓰는 도구 ${MANUAL_TOOLS.filter((tool) => Boolean(tool.art)).length}`, `Core tools ${MANUAL_TOOLS.filter((tool) => Boolean(tool.art)).length}`)}</strong></summary>
+                    <ManualToolTiles group="main" />
+                  </details>
+                )}
+                {searching ? null : (
+                  <details className="manual-fold manual-map-more manual-no-print">
+                    <summary><strong>{bt(`도구 더 보기 ${MANUAL_TOOLS.filter((tool) => !tool.art).length}`, `More tools ${MANUAL_TOOLS.filter((tool) => !tool.art).length}`)}</strong></summary>
                     <ManualToolTiles group="more" />
                   </details>
                 )}

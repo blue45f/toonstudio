@@ -21,6 +21,7 @@ import {
 } from "./PageMotionExplainerBanner";
 import { pageMotionStoryboardSource } from "./page-motion-storyboard-source";
 import { resetFootageCoordinator } from "./manuscript/footage/footage-coordinator";
+import { resetGlobalNoticeBudgetForTest } from "./site-experience/global-notice-budget";
 
 type ObserverCallback = (entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>) => void;
 
@@ -105,12 +106,18 @@ const videoOf = (container: HTMLElement) => container.querySelector("video");
 
 beforeEach(() => {
   reducedMotionMatches = false;
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  resetGlobalNoticeBudgetForTest();
   resetFootageCoordinator();
   installBrowserMocks();
 });
 
 afterEach(() => {
   cleanup();
+  resetGlobalNoticeBudgetForTest();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -283,8 +290,11 @@ describe("PageMotionExplainerBanner", () => {
     expect(summary?.textContent).toContain("보기");
     fireEvent.click(summary!);
     expect(disclosure?.open).toBe(true);
-    fireEvent.click(screen.getByText("설명"));
-    expect(screen.getByText("설명").closest("details")?.hasAttribute("open")).toBe(true);
+    expect(container.querySelector("details details")).toBeNull();
+    const notesButton = screen.getByRole("button", { name: "설명" });
+    expect(notesButton.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(notesButton);
+    expect(notesButton.getAttribute("aria-expanded")).toBe("true");
     expect(disclosure?.open).toBe(true);
     expect(screen.getByTestId("pme-active-step-detail").textContent).toContain("설정 복사");
   });

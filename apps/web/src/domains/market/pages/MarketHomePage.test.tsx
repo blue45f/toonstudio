@@ -205,7 +205,7 @@ describe("MarketHomePage", () => {
     expect(next.getByRole("link", { name: "복식·소품·배경 레퍼런스 찾기" }).getAttribute("href")).toBe("/research/assets");
   });
 
-  it("announces recent-resource skeleton loading", () => {
+  it("announces warm atelier drawer loading without cold gray skeleton boxes", () => {
     useResources.mockReturnValue(marketPage({ loading: true }));
 
     const { container } = render(
@@ -214,9 +214,16 @@ describe("MarketHomePage", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("status").textContent).toContain("최근 공유된 마켓 리소스");
-    expect(container.querySelector("ul[aria-busy='true']")).toBeTruthy();
-    expect(container.querySelectorAll("li[aria-hidden='true']")).toHaveLength(3);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("최근 공유된 마켓 리소스");
+    expect(status.getAttribute("aria-busy")).toBe("true");
+    expect(container.querySelector(".skeleton")).toBeNull();
+    const image = status.querySelector("img");
+    expect(image?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-market.webp");
+    expect(image?.getAttribute("width")).toBe("1280");
+    expect(image?.getAttribute("height")).toBe("720");
+    expect(within(status).getByRole("link", { name: "무료 소재 쓰기" }).getAttribute("href"))
+      .toBe("/studio/assets?view=essentials");
   });
 
   it("links the share CTA directly to the open Studio community share view", () => {
@@ -275,7 +282,8 @@ describe("MarketHomePage", () => {
   });
 
   it("shows the fatal recovery state only when no cached cards are available", () => {
-    useResources.mockReturnValue(marketPage({ error: "offline" }));
+    const reload = vi.fn();
+    useResources.mockReturnValue(marketPage({ error: "offline", reload }));
 
     render(
       <MemoryRouter>
@@ -284,16 +292,23 @@ describe("MarketHomePage", () => {
     );
 
     expect(screen.queryByTestId("resource-cached-resource")).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("최근 공유 리소스를 불러올 수 없어요");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("최근 공유 리소스를 불러올 수 없어요");
+    expect(alert.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-market.webp");
+    fireEvent.click(within(alert).getByRole("button", { name: "다시 시도" }));
+    expect(reload).toHaveBeenCalledOnce();
   });
 });
 
 
-it("빈 공개 마켓에서 가입 없는 기본 소재로 이동할 수 있다", () => {
+it("빈 공개 마켓에서 따뜻한 소재 서랍 삽화와 가입 없는 기본 소재 경로를 보여 준다", () => {
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
+  const empty = screen.getByTestId("market-home-empty");
+  expect(empty.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-market.webp");
   expect(screen.getByRole("link", { name: "무료 소재 쓰기" }).getAttribute("href"))
     .toBe("/studio/assets?view=essentials");
+  expect(screen.getByTestId("market-ranking-transparency-note").textContent).toContain("스폰서 순위 개입 없음");
 });
 
 it("사용권 안내는 접어 두되 네 가지 사용권 링크를 그대로 둔다", () => {
