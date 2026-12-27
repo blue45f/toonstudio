@@ -213,26 +213,42 @@ pub fn luminous_extrude_sections_batch_f32(
     if out_quads_8f32.len() < count * LUMINOUS_QUAD_FLOATS {
         return Err(FastKernelError::BufferLengthMismatch);
     }
-    let mut emitted = 0usize;
-    let mut tmp = [0.0_f32; LUMINOUS_QUAD_FLOATS];
-    for i in 0..count {
-        let s = i * 6;
-        let ok = luminous_extrude_section_quad_f32(
-            sections_6f32[s],
-            sections_6f32[s + 1],
-            sections_6f32[s + 2],
-            sections_6f32[s + 3],
-            sections_6f32[s + 4],
-            sections_6f32[s + 5],
-            &mut tmp,
-        )?;
-        if ok {
-            let dst = emitted * LUMINOUS_QUAD_FLOATS;
-            out_quads_8f32[dst..dst + LUMINOUS_QUAD_FLOATS].copy_from_slice(&tmp);
-            emitted += 1;
-        }
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
+    {
+        return crate::simd_drawing_hotpath::wasm_simd::luminous_extrude_sections_batch_simd(
+            sections_6f32,
+            out_quads_8f32,
+        );
     }
-    Ok(emitted)
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
+    {
+        let mut emitted = 0usize;
+        let mut tmp = [0.0_f32; LUMINOUS_QUAD_FLOATS];
+        for i in 0..count {
+            let s = i * 6;
+            let ok = luminous_extrude_section_quad_f32(
+                sections_6f32[s],
+                sections_6f32[s + 1],
+                sections_6f32[s + 2],
+                sections_6f32[s + 3],
+                sections_6f32[s + 4],
+                sections_6f32[s + 5],
+                &mut tmp,
+            )?;
+            if ok {
+                let dst = emitted * LUMINOUS_QUAD_FLOATS;
+                out_quads_8f32[dst..dst + LUMINOUS_QUAD_FLOATS].copy_from_slice(&tmp);
+                emitted += 1;
+            }
+        }
+        Ok(emitted)
+    }
 }
 
 #[cfg(test)]

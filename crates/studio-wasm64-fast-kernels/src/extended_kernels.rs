@@ -68,24 +68,38 @@ fn round_clamp_u8(v: f32) -> u8 {
 
 /// `#![no_std]` 결정론적 `sqrt(x)` (`x >= 0.0`).
 ///
-/// IEEE-754 비트 초기 추정 후 `f64` 뉴턴-랩슨 5회 반복으로 정규 구간(`x >= 1e-12`)에서 `f32` 정밀도를 보장한다.
+/// `wasm32`/`wasm64` `+simd128`에서는 단일 하드웨어 `f32.sqrt` 명령을 사용하고,
+/// 그 외 `#![no_std]` 타깃에서는 IEEE-754 비트 초기 추정 + `f64` 뉴턴-랩슨 5회로 정규 구간 정밀도를 보장한다.
 #[inline]
 pub(crate) fn sqrt_f32(x: f32) -> f32 {
-    if !x.is_finite() || x <= 0.0 {
-        return 0.0;
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
+    {
+        return crate::simd_drawing_hotpath::wasm_simd::hw_sqrt_f32(x);
     }
-    let x64 = f64::from(x);
-    let guess_bits = (x.to_bits() >> 1).wrapping_add(0x1fc0_0000);
-    let mut y = f64::from(f32::from_bits(guess_bits));
-    if !y.is_finite() || y <= 0.0 {
-        y = 1.0;
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
+    {
+        if !x.is_finite() || x <= 0.0 {
+            return 0.0;
+        }
+        let x64 = f64::from(x);
+        let guess_bits = (x.to_bits() >> 1).wrapping_add(0x1fc0_0000);
+        let mut y = f64::from(f32::from_bits(guess_bits));
+        if !y.is_finite() || y <= 0.0 {
+            y = 1.0;
+        }
+        y = 0.5 * (y + x64 / y);
+        y = 0.5 * (y + x64 / y);
+        y = 0.5 * (y + x64 / y);
+        y = 0.5 * (y + x64 / y);
+        y = 0.5 * (y + x64 / y);
+        y as f32
     }
-    y = 0.5 * (y + x64 / y);
-    y = 0.5 * (y + x64 / y);
-    y = 0.5 * (y + x64 / y);
-    y = 0.5 * (y + x64 / y);
-    y = 0.5 * (y + x64 / y);
-    y as f32
 }
 
 /// `#![no_std]` 결정론적 `(sin(x), cos(x))` 근사기 (`f64` 10차 다항식, 전 `f32` 각도 오차 `< 1e-7`).
