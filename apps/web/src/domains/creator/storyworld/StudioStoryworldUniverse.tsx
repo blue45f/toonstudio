@@ -14,9 +14,13 @@
  * 서버 계약이 필요하고, 다른 작품의 로컬 요소 실재 여부는 그 작품을 열 때만
  * 확정할 수 있어 멤버 표에는 지정 시점 스냅샷으로 표시한다.
  */
+import type { OrgWorldviewCharacter, OrgWorldviewDetail } from "@toonstudio/contracts/org-worldview";
 import { Globe2, Link2, Link2Off, Plus, Save, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { translateNow, useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useApp } from "@/shared/lib/store";
+import { listWorkOrgWorldviews } from "../production-hub/org-worldview-api";
 import "./storyworld-status-i18n";
 
 import type { StoryworldProject } from "./studio-storyworld-causality";
@@ -39,7 +43,11 @@ import {
   type StoryworldUniverse,
   type StoryworldUniverseRegistry,
 } from "./studio-storyworld-universe";
-import { parseStoryworldTagInput } from "./studio-storyworld-editing";
+import {
+  addStoryworldCharacter,
+  parseStoryworldTagInput,
+  updateStoryworldCharacter,
+} from "./studio-storyworld-editing";
 import { loadStoryworldUniverseRegistry, saveStoryworldUniverseRegistry } from "./universe-store";
 
 const SHARED_KIND_LABELS: Readonly<Record<StoryworldSharedElementKind, string>> = {
@@ -222,14 +230,20 @@ function SharedElementCard({ registry, universe, element, project, scopeKey, lor
   );
 }
 
-export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
+export function StudioStoryworldUniverse({ project, scopeKey, loreElements, workId = null, onProjectChange }: {
   readonly project: StoryworldProject;
   readonly scopeKey: string;
   /** 이 작품의 세계관 설정 항목 후보(세계관 설정 허브 소유). 없으면 설정 항목 지정만 비활성 안내가 된다. */
   readonly loreElements?: readonly StoryworldLocalElementOption[];
+  readonly workId?: string | null;
+  readonly onProjectChange?: (next: StoryworldProject) => void;
 }) {
   const t = useT();
+  const bt = useBilingual("StudioStoryworldUniverse");
+  const userId = useApp((state) => state.userId);
   const [registry, setRegistry] = useState<StoryworldUniverseRegistry | null>(null);
+  const [orgWorldviews, setOrgWorldviews] = useState<readonly OrgWorldviewDetail[]>([]);
+  const [orgNotice, setOrgNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -252,6 +266,36 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
     });
     return () => { active = false; };
   }, [attempt]);
+
+  useEffect(() => {
+    setOrgWorldviews([]);
+    setOrgNotice(null);
+    if (!workId || !userId) return;
+    let active = true;
+    void listWorkOrgWorldviews(workId)
+      .then((response) => {
+        if (active) setOrgWorldviews(response.worldviews);
+      })
+      .catch(() => {
+        if (active) setOrgWorldviews([]);
+      });
+    return () => { active = false; };
+  }, [workId, userId]);
+
+  const importOrgCharacter = (character: OrgWorldviewCharacter) => {
+    if (!onProjectChange) {
+      setOrgNotice(bt("이 화면에서는 로컬 캐릭터 복사를 연결할 수 없어요.", "Local character import is unavailable in this view."));
+      return;
+    }
+    const added = addStoryworldCharacter(project, character.name);
+    const description = [character.roleTitle, character.faction, character.description].filter(Boolean).join(" · ");
+    const updated = updateStoryworldCharacter(added.project, added.id, {
+      ...(description ? { description } : {}),
+      ...(character.faction.trim() ? { tags: [character.faction.trim()] } : {}),
+    });
+    onProjectChange(updated);
+    setOrgNotice(`${character.name} · ${bt("로컬 설정에 복사했어요.", "imported into local settings.")}`);
+  };
 
   const universe = useMemo(() => {
     if (!registry) return null;
@@ -298,6 +342,55 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
 
   return (
     <div className="storyworld-tab-stack">
+      {workId && orgWorldviews.length > 0 ? (
+        <section className="storyworld-panel" aria-label={bt("연결된 조직 정본 세계관", "Linked organization canon worldviews")}>
+          <div className="storyworld-panel__heading">
+            <div>
+              <h2><Globe2 aria-hidden size={18} /> {bt("연결된 조직 정본 세계관 (읽기 전용)", "Linked organization canon worldviews (read-only)")}</h2>
+              <p className="storyworld-settings-hint">
+                {bt("조직 정본은 자동으로 복사되지 않아요. 필요한 캐릭터만 아래 버튼으로 이 작품의 로컬 설정에 복사해 주세요.", "Organization canon is never copied automatically. Import individual characters into this work's local settings explicitly.")}
+              </p>
+            </div>
+          </div>
+          {orgNotice ? <p role="status" className="storyworld-settings-hint">{orgNotice}</p> : null}
+          <div className="space-y-3 [word-break:keep-all]">
+            {orgWorldviews.map((detail) => (
+              <article key={detail.worldview.id} className="rounded-xl border border-line bg-card p-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="storyworld-board-card__badge">{bt("조직 정본 · 읽기 전용", "Org canon · read-only")}</span>
+                  <strong className="text-sm text-fg">{detail.worldview.title}</strong>
+                  <span className="text-xs tabular-nums text-fg-3">v{detail.worldview.revision}</span>
+                </div>
+                {detail.worldview.summary ? <p className="mt-1.5 text-xs leading-relaxed text-fg-2">{detail.worldview.summary}</p> : null}
+                {detail.characters.length > 0 ? (
+                  <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {detail.characters.map((character) => (
+                      <li key={character.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-line bg-panel p-2.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-fg">{character.name}</p>
+                          {(character.roleTitle || character.faction) ? (
+                            <p className="text-[11px] text-fg-3">{[character.roleTitle, character.faction].filter(Boolean).join(" · ")}</p>
+                          ) : null}
+                          {character.description ? <p className="mt-1 line-clamp-2 text-xs text-fg-2">{character.description}</p> : null}
+                        </div>
+                        <button
+                          type="button"
+                          className="storyworld-button min-h-11 shrink-0"
+                          onClick={() => importOrgCharacter(character)}
+                        >
+                          <Plus aria-hidden size={14} /> {bt("로컬로 복사", "Import locally")}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 storyworld-settings-hint">{bt("등록된 조직 캐릭터가 없어요.", "No organization characters registered yet.")}</p>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section className="storyworld-panel">
         <div className="storyworld-panel__heading">
           <div>

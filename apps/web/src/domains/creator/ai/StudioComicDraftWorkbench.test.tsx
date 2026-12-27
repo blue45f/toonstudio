@@ -133,3 +133,28 @@ it("후보 표시 후 토큰이 바뀌면 이전 계정의 컷을 적용하지 �
   act(() => useApp.setState({ sessionToken: "fixture-renewed" })); fireEvent.click(apply);
   expect(onApply).not.toHaveBeenCalled();
 });
+
+it("전개 제안 카드를 선택해 다음 장면만 생성하고 비파괴 append 단독 버튼만 노출한다", async () => {
+  const session = { ...seed(), scenes: result.scenes };
+  const onApply = vi.fn().mockReturnValue(true);
+  const nextPlan: StudioComicDraftPlan = { ...result, kind: "ai", defaultApplyMode: "append", provenance: { provider: "gemini", model: "fixture", transport: "server", promptVersion: 1, createdAt: "2026-12-27T00:00:00.000Z" } };
+  const plan = vi.fn<typeof planStudioComicDraft>().mockResolvedValue(nextPlan);
+  const proposeBranches = vi.fn().mockResolvedValue({
+    branches: [
+      { id: "b1", title: "추격전", summary: "골목으로 달린다", beatType: "escalation", directionPrompt: "골목 추격 2컷", tension: "rising" },
+      { id: "b2", title: "정체 폭로", summary: "봉투가 열린다", beatType: "twist", directionPrompt: "봉투 공개 2컷", tension: "twist" },
+    ],
+    provenance: { provider: "gemini", model: "fixture", transport: "server", promptVersion: 1, createdAt: "2026-12-27T00:00:00.000Z" },
+  });
+
+  render(<StudioComicDraftWorkbench session={session} plan={plan} proposeBranches={proposeBranches} onChange={() => {}} onApply={onApply} />);
+  fireEvent.click(screen.getByRole("button", { name: "전개 제안(2~3갈래)" }));
+  await screen.findByText("추격전");
+  fireEvent.click(screen.getAllByRole("button", { name: "이 전개로 다음 장면 생성" })[0]!);
+  await screen.findByText(/다음 장면 후보예요/);
+
+  expect(plan).toHaveBeenCalledWith(session, expect.any(AbortSignal), undefined, "", 2, undefined, { mode: "next-scene", branchDirection: "골목 추격 2컷" });
+  expect(screen.queryByRole("button", { name: "기존 컷 교체" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "기존 컷 뒤에 추가" }));
+  expect(onApply).toHaveBeenCalledWith(session, nextPlan, "append");
+});

@@ -74,21 +74,39 @@ export function buildScenarioScenesPrompt(
   sceneCountHint?: number,
   characterContext = "",
   dialogueLanguage = "ko",
-  options: { readonly strictContextLength?: boolean } = {},
+  options: {
+    readonly strictContextLength?: boolean;
+    readonly mode?: "full" | "next-scene";
+    readonly continuationTail?: string;
+  } = {},
 ): { system: string; user: string } {
   const language = STORY_TOOL_LANGUAGES.find(entry => entry.id === dialogueLanguage);
   if (!language && dialogueLanguage !== "auto") throw new Error("지원하는 대사 언어를 선택해 주세요.");
-  const countInstruction = isValidSceneCountHint(sceneCountHint)
-    ? `정확히 ${Math.round(sceneCountHint)}개의 장면으로 나누세요.`
-    : "스토리 길이에 맞게 자연스럽게 3~8개의 장면으로 나누세요.";
+  const isNextScene = options.mode === "next-scene";
+  const nextSceneCount = Math.max(1, Math.min(4, Math.round(sceneCountHint ?? 2)));
+  const countInstruction = isNextScene
+    ? `직전 장면에 이어지는 다음 장면만 정확히 ${nextSceneCount}개(1~4컷) 생성하세요.`
+    : isValidSceneCountHint(sceneCountHint)
+      ? `정확히 ${Math.round(sceneCountHint)}개의 장면으로 나누세요.`
+      : "스토리 길이에 맞게 자연스럽게 3~8개의 장면으로 나누세요.";
 
   const sanitizedStory = redactCreatorSensitiveText(storyText.trim()).sanitizedText;
   const redactedContext = redactCreatorSensitiveText(characterContext.trim()).sanitizedText;
+  const redactedTail = options.continuationTail
+    ? redactCreatorSensitiveText(options.continuationTail.trim()).sanitizedText
+    : "";
   if (options.strictContextLength && redactedContext.length > 12_000) throw new Error("인물·세계관 문맥이 너무 길어요. 내용을 줄여 주세요. 기준을 생략하지 않았어요.");
   const normalizedCharacterContext = options.strictContextLength ? redactedContext : redactedContext.slice(0, 12_000);
   const system = [
-    "당신은 한국 웹툰 시나리오 작가입니다. 사용자가 입력한 스토리 아이디어를 세로 스크롤 웹툰 장면(컷)으로 나눕니다.",
+    isNextScene
+      ? "당신은 한국 웹툰 시나리오 작가입니다. [직전 장면 문맥] 바로 다음에 이어질 세로 스크롤 웹툰 장면만 작성합니다."
+      : "당신은 한국 웹툰 시나리오 작가입니다. 사용자가 입력한 스토리 아이디어를 세로 스크롤 웹툰 장면(컷)으로 나눕니다.",
     countInstruction,
+    ...(isNextScene
+      ? [
+          "직전 장면의 내용을 다시 그리거나 요약해 중복 컷으로 만들지 말고, 마지막 장면의 장소·시간·의상·소품·감정선에서 곧바로 이어서 전개하세요.",
+        ]
+      : []),
     "다른 설명이나 마크다운 코드블록 없이, 반드시 아래 예시와 동일한 구조의 JSON 객체 하나만 응답하세요.",
     JSON_SHAPE_EXAMPLE,
     "characterDescription: 이야기에 등장하는 주요 인물의 외모(헤어스타일·안경·흉터·문신·의상·시그니처 무기 등)를 한국어 한 문장으로. 특정 인물이 없으면 빈 문자열.",
@@ -108,12 +126,17 @@ export function buildScenarioScenesPrompt(
       : []),
   ].join("\n");
 
-  return {
-    system,
-    user: normalizedCharacterContext
+  const user = isNextScene
+    ? [
+        normalizedCharacterContext ? `[캐릭터 바이블]\n${normalizedCharacterContext}` : "",
+        redactedTail ? `[직전 장면 문맥]\n${redactedTail}` : "",
+        `[다음 장면 방향]\n${sanitizedStory}`,
+      ].filter(Boolean).join("\n\n")
+    : normalizedCharacterContext
       ? `[캐릭터 바이블]\n${normalizedCharacterContext}\n\n[스토리 아이디어]\n${sanitizedStory}`
-      : sanitizedStory,
-  };
+      : sanitizedStory;
+
+  return { system, user };
 }
 
 function normalizedSceneText(value: unknown, maxLength = 240): string {

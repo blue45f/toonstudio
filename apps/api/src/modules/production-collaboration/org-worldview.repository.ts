@@ -218,6 +218,39 @@ export class OrgWorldviewRepository {
     });
   }
 
+  /**
+   * 작품에 연결된 조직 정본 세계관 상세 목록을 조회한다(기존 org_worldview_work_link_work 인덱스 사용).
+   * 작품 소유자 또는 비게스트 조직 구성원만 조회할 수 있고, 권한이 없으면 404로 존재를 감춘다.
+   */
+  async listByWork(actor: string, workId: string): Promise<{ worldviews: readonly OrgWorldviewDetail[] }> {
+    return this.transaction(async (client) => {
+      await this.activeUser(client, actor);
+      const work = (await client.query<{ userId: string }>(
+        `SELECT "userId" "userId" FROM creator_work WHERE id=$1`, [workId])).rows[0];
+      if (!work) throw new NotFoundException("작품을 찾을 수 없습니다.");
+      const isWorkOwner = work.userId === actor;
+      const rows = (await client.query<WorldviewRow & { workPermission: WorldviewPermission; orgRole: OrganizationRole | null }>(
+        `SELECT ${WORLDVIEW_COLUMNS},l.permission "workPermission",m.role "orgRole"
+         FROM org_worldview_work_link l
+         JOIN org_worldview w ON w.id=l.worldview_id
+         LEFT JOIN production_organization_member m ON m.organization_id=w.organization_id AND m.user_id=$2
+         WHERE l.work_id=$1 ORDER BY l.linked_at,w.id`, [workId, actor])).rows;
+      const authorized = rows.flatMap((row) => {
+        const permission = resolveOrgWorldviewPermission({
+          orgRole: row.orgRole ?? null,
+          workPermission: isWorkOwner ? row.workPermission : null,
+        });
+        return permission ? [{ row, permission }] : [];
+      });
+      if (!isWorkOwner && authorized.length === 0) throw new NotFoundException("작품을 찾을 수 없습니다.");
+      const worldviews: OrgWorldviewDetail[] = [];
+      for (const entry of authorized) {
+        worldviews.push(await this.detailOf(client, entry.row, entry.permission));
+      }
+      return { worldviews };
+    });
+  }
+
   async create(actor: string, organizationId: string, input: { title: string; summary: string; mutationId: string })
     : Promise<OrgWorldviewMutationResult> {
     return this.transaction(async (client) => {

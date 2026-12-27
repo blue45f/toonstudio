@@ -2,8 +2,8 @@ import { BadRequestException, Body, Controller, ForbiddenException, Get, Header,
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 import {
   OrgWorldviewChangesQuerySchema, OrgWorldviewCommandSchema, OrgWorldviewCreateSchema,
-  OrgWorldviewListParamsSchema, OrgWorldviewParamsSchema, SharedLibraryCommandSchema,
-  SharedLibraryListQuerySchema, SharedLibraryPlacementCreateSchema,
+  OrgWorldviewListParamsSchema, OrgWorldviewParamsSchema, OrgWorldviewWorkParamsSchema,
+  SharedLibraryCommandSchema, SharedLibraryListQuerySchema, SharedLibraryPlacementCreateSchema,
 } from "./org-worldview.dto";
 import { OrgWorldviewRepository } from "./org-worldview.repository";
 
@@ -48,6 +48,12 @@ export class OrgWorldviewController {
     @Query(new ZodValidationPipe(OrgWorldviewChangesQuerySchema)) query: { since?: string },
     @Headers("x-user-id") userId?: string) {
     return this.repository.changes(actor(userId), params.organizationId, params.worldviewId, query.since);
+  }
+  @Get("/works/:workId/worldviews")
+  @Header("Cache-Control", "private, no-store")
+  listByWork(@Param(new ZodValidationPipe(OrgWorldviewWorkParamsSchema)) params: { workId: string },
+    @Headers("x-user-id") userId?: string) {
+    return this.repository.listByWork(actor(userId), params.workId);
   }
   @Get("/shared-library")
   @Header("Cache-Control", "private, no-store")
