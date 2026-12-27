@@ -1,3 +1,4 @@
+import { stageModelCreditLine } from "../contracts/studio-stage-render-credit";
 import { ATTRIBUTED_STAGE_MODELS, findAttributedStageModel, matchesAttributedPropRights } from "../contracts/studio-bg3d-attributed-props";
 import { injectPngRightsTextChunk } from "../export/studio-png-rights-chunk-codec";
 import { studioBg3dDocumentRequiresSixPassReader } from "../contracts/studio-bg3d-six-pass-settings";
@@ -89,12 +90,7 @@ function stageShotModelCredit(scene: StudioBg3dSceneDocument): string {
       throw new Error("배치한 3D 모델의 원본과 저작자 표시를 확인해 주세요.");
     }
     if (credits.has(model.sha256)) continue;
-    // PNG tEXt는 Latin-1이므로 등록된 영문 출처만 쓴다. 원고의 자유 입력 문구는 복사하지 않는다.
-    const { title, provenance, changesEn } = model;
-    credits.set(model.sha256, [
-      `3D model "${title}" by ${provenance.author} (${provenance.provider})`, provenance.sourceUrl,
-      provenance.license, provenance.licenseUrl, changesEn,
-    ].join(" | "));
+    credits.set(model.sha256, stageModelCreditLine(model));
   }
   return [...credits.values()].join("\n");
 }

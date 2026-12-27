@@ -6,14 +6,16 @@ import {
 
 import { panelImportRightsAssetId, parsePanelImportRights } from "../panel-detect/panel-import-rights";
 import { requireStudioBundleSourceCredit, studioBundleCreditMatchesSource } from "../catalog/studio-bundle-source-credit";
-import { resolveAttributedStageLayerModels, resolveVerifiedBg3dSceneRights } from "../contracts/studio-bg3d-lt-layer-element";
+import { resolveStageRenderSources } from "../contracts/studio-stage-render-credit";
+import type { LicensedStageModel } from "../contracts/studio-stage-licensed-models";
+import { resolveVerifiedBg3dSceneRights } from "../contracts/studio-bg3d-lt-layer-element";
 import type { AttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
 import { isToonStudioStandardLicenseId } from "./asset-rights-license-policy";
 
 import type { StudioAssetRightsUsageInput } from "./asset-rights-manifest";
 import type { El } from "../studio-element-model";
 
-const LT_BUNDLE_PROPS = ["bg3dLtBundleReference", "bg3dLtBundleId", "bg3dLtRole", "bg3dLtRenderMode"] as const;
+const LT_BUNDLE_PROPS = ["bg3dLtBundleReference", "bg3dLtLicensedModelHashes", "bg3dLtBundleId", "bg3dLtRole", "bg3dLtRenderMode"] as const;
 
 /** 스튜디오 내부 절차형 벡터 요소(render/ URI 또는 검증된 proceduralSvg 원본)인지 판별한다. */
 export function isVerifiedProceduralSvgImage(element: El): boolean {
@@ -68,6 +70,16 @@ function attributedModelUsages(placement: Placement, models: readonly Attributed
   }));
 }
 
+function licensedModelUsages(placement: Placement, models: readonly LicensedStageModel[]): StudioAssetRightsUsageInput[] {
+  return models.map(({ id, sha256, license }) => ({
+    ...placement, assetId: id, assetVersion: sha256,
+    source: { kind: "ai-generated", id },
+    licenseId: "custom", licenseLabel: license, attributionRequired: false,
+    commercialUse: "allowed", aiTraining: "prohibited", redistribution: "prohibited",
+    expiresAt: null, scope: ["current-work", "commercial-publication"],
+  }));
+}
+
 function imageUsage(
   pageId: string,
   element: Extract<El, { type: "image" }>
@@ -87,16 +99,15 @@ function imageUsage(
     };
   }
   const community = element.communityAssetCredit;
+  if (community || element.bg3dScene || element.bg3dLtLicensedModelHashes !== undefined) {
+    const sources = resolveStageRenderSources(element);
+    if (sources === null) return unverifiedSceneUsage(placement);
+    if (sources) return [
+      ...attributedModelUsages(placement, sources.attributed),
+      ...licensedModelUsages(placement, sources.licensed),
+    ];
+  }
   if (community) {
-    const models = resolveAttributedStageLayerModels(community, element.bg3dLtBundleId);
-    if (models !== undefined) {
-      // 주선 삭제 후 원본 장면을 넘겨받은 보조 레이어는 두 기록이 모두 일치해야 한다.
-      if (!models || element.vrmScene || (element.bg3dScene
-        && resolveVerifiedBg3dSceneRights(element.bg3dScene)?.assetVersion !== community.assetVersion)) {
-        return unverifiedSceneUsage(placement);
-      }
-      return attributedModelUsages(placement, models);
-    }
     return {
       ...placement,
       assetId: community.assetId,
@@ -167,7 +178,6 @@ function imageUsage(
       hasVrmScene: Boolean(element.vrmScene),
     });
     if (verifiedBg3d) {
-      if (verifiedBg3d.attributedModels) return attributedModelUsages(placement, verifiedBg3d.attributedModels);
       return {
         ...placement,
         assetId: verifiedBg3d.assetId ?? `3d:${element.id}`,
