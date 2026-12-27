@@ -29,6 +29,7 @@ import { createStudioUiPreferencesRepository } from "../apps/web/src/domains/cre
 import { StudioBackgroundPanel } from "../apps/web/src/domains/creator/StudioBackgroundPanel";
 import { buildStudioViewSurfaceMenuItems } from "../apps/web/src/domains/creator/workspace/main-menu-items-authoring";
 
+import { openMissingStudioHuddle } from "./lib/studio-menu-verifier-floating-layout";
 import {
   STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS,
   clickAndWaitForRenderer,
@@ -275,6 +276,34 @@ describe("production menu verifier follows shipped feature entry points", () => 
   });
 });
 
+
+describe("혼자 그리는 화면에서 협업 패널 준비", () => {
+  const timeout = () => Object.assign(new Error("패널이 연결되지 않음"), { name: "TimeoutError" });
+
+  it("첫 열기 요청이 지연 로딩 중 지나간 경우에만 다시 연다", async () => {
+    const open = vi.fn(async () => undefined);
+    const waitFor = vi.fn(async () => undefined).mockRejectedValueOnce(timeout());
+    await openMissingStudioHuddle({ count: async () => 0, waitFor }, open);
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(waitFor).toHaveBeenLastCalledWith({ state: "attached", timeout: 4_000 });
+  });
+
+  it("숨김 상태로 붙은 패널을 다시 열어 표시 문제를 가리지 않는다", async () => {
+    const open = vi.fn(async () => undefined);
+    await openMissingStudioHuddle({ count: async () => 1, waitFor: vi.fn() }, open);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("끝내 연결되지 않거나 창이 닫히면 오류를 그대로 전달한다", async () => {
+    const open = vi.fn(async () => undefined);
+    const panel = { count: async () => 0, waitFor: vi.fn(async () => { throw timeout(); }) };
+    await expect(openMissingStudioHuddle(panel, open)).rejects.toThrow("패널이 연결되지 않음");
+    expect(open).toHaveBeenCalledTimes(3);
+    panel.waitFor.mockRejectedValueOnce(new Error("창이 닫힘"));
+    await expect(openMissingStudioHuddle(panel, open)).rejects.toThrow("창이 닫힘");
+    expect(open).toHaveBeenCalledTimes(4);
+  });
+});
 
 function betaNoticePageFixture(options?: { clickRejects?: boolean }) {
   const acknowledgeClick = vi.fn(async () => {

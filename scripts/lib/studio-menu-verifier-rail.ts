@@ -1,6 +1,7 @@
 import { studioMenuVerifierRail } from "./studio-menu-verifier-surface";
 import { visibleStudioControl } from "./studio-shell-interactions";
 import { studioPinnedToolButton } from "./studio-verifier-entry-points";
+import { clickAndWaitForRenderer } from "./studio-verify-render-settle";
 
 import type { StudioRailToolId } from "../../apps/web/src/domains/creator/studio-app-settings";
 import type { Page } from "playwright";
@@ -150,7 +151,7 @@ export async function assertRailTools(page: Page): Promise<string[]> {
   try {
     const shape = rail.locator('[data-studio-rail-tool-id="smart-shape"]');
     for (const label of [ENABLE_SMART_SHAPE, DISABLE_SMART_SHAPE]) {
-      await shape.and(rail.getByRole("button", { name: label, exact: true })).click({ timeout: 5_000 });
+      await clickAndWaitForRenderer(page, shape.and(rail.getByRole("button", { name: label, exact: true })));
     }
     await shape.and(rail.getByRole("button", { name: ENABLE_SMART_SHAPE, exact: true }))
       .waitFor({ state: "visible", timeout: 5_000 });
