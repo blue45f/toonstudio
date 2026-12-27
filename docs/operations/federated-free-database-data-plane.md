@@ -92,7 +92,7 @@ pnpm run gcp:free-data:check
 
 | 논리 shard | 공급자 | 쓰기 권위 데이터 |
 |---|---|---|
-| `crdb-ledger` | CockroachDB Basic (`trial-credits-only`, 신규 무료 Basic 종료·체험 크레딧 후 유료) | 결제·entitlement·idempotency 원장 |
+| `crdb-ledger` | CockroachDB Basic | 결제·entitlement·idempotency 원장 |
 | `tidb-identity` | TiDB Starter #1 | 사용자·계정·세션·인가 |
 | `tidb-projects` | TiDB Starter #2 | 프로젝트·작품·revision 메타데이터 |
 | `tidb-commerce` | TiDB Starter #3 | 마켓·상품·주문 상태 |
@@ -296,7 +296,7 @@ readiness·인가·가입·저장을 확인해야 성공이다. 실패 시 원�
 다음 공급자는 정책·schema manifest까지 준비됐지만 현재 로컬 세션에 유효한 계정 인증이 없어
 생성하지 않았다.
 
-- CockroachDB Basic (2026-12-27 확인: 신규 클러스터 대상 무료 Basic 티어 종료, 체험 크레딧 소진 뒤 유료 종량제)
+- CockroachDB Basic
 - TiDB Cloud Starter 5개 instance
 - Turso
 - Azure Cosmos DB Free

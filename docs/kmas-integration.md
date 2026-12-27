@@ -23,7 +23,7 @@
 ## 2. 아키텍처 — KMAS는 "읽는 플랫폼"이 아니라 "메타데이터 보강 공식 소스"
 
 기존 카탈로그는 크롤러(`scripts/crawlers/*`) → `Title[]` → `merge-catalog.mjs`(mergeTitle/
-mergeAvailability) → `data/catalog/catalog.json.gz` → `catalog:gen` → 정적 서빙 파이프라인이다.
+mergeAvailability) → `apps/api/data/catalog.json.gz` → `catalog:gen` → 정적 서빙 파이프라인이다.
 KMAS는 사용자가 회차를 읽는 유통 플랫폼이 아니라 **메타데이터·시놉시스·썸네일 URL 보강 소스**이므로,
 availability(보러가기) 플랫폼이 아니라 **enrichment(보강) 소스**로 붙인다.
 

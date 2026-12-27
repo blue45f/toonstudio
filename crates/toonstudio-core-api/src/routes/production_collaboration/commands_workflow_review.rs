@@ -21,15 +21,6 @@ use crate::security_middleware::ApiError;
 pub fn handle_workflow_review_command(
     state: &CoreState, agg: &Value, cmd: &Value, actor_user_id: &str, at: &str,
 ) -> Result<Option<CommandResult>, ApiError> {
-    if str_f(cmd, "type") == "submit-task-output" {
-        return Ok(Some(apply_submit_task_output(state, agg, cmd, actor_user_id, at)?));
-    }
-    handle_workflow_review_command_pure(agg, cmd, actor_user_id, at, 1)
-}
-
-pub(super) fn handle_workflow_review_command_pure(
-    agg: &Value, cmd: &Value, actor_user_id: &str, at: &str, rev_num: i64,
-) -> Result<Option<CommandResult>, ApiError> {
     match str_f(cmd, "type") {
         "configure-workflow" => Ok(Some(CommandResult::agg(apply_configure_workflow(agg, cmd, at)?))),
         "instantiate-workflow" => Ok(Some(CommandResult::agg(apply_instantiate_workflow(agg, cmd, at)?))),
@@ -37,7 +28,7 @@ pub(super) fn handle_workflow_review_command_pure(
         "upsert-deliverable" => Ok(Some(CommandResult::agg(apply_upsert_deliverable(agg, cmd)?))),
         "upsert-submission" => Ok(Some(CommandResult::agg(apply_upsert_submission(agg, cmd, actor_user_id, at)?))),
         "upsert-studio-revision-link" => Ok(Some(apply_upsert_studio_link(agg, cmd, actor_user_id, at)?)),
-        "submit-task-output" => Ok(Some(apply_submit_task_output_with_rev(agg, cmd, actor_user_id, at, rev_num)?)),
+        "submit-task-output" => Ok(Some(apply_submit_task_output(state, agg, cmd, actor_user_id, at)?)),
         "upsert-review-policy" => Ok(Some(CommandResult::agg(apply_upsert_review_policy(agg, cmd, at)?))),
         "record-review-decision" => Ok(Some(apply_record_review_decision(agg, cmd, actor_user_id, at)?)),
         _ => Ok(None),
@@ -594,15 +585,6 @@ fn apply_upsert_studio_link(agg: &Value, cmd: &Value, actor_user_id: &str, at: &
 }
 
 fn apply_submit_task_output(state: &CoreState, agg: &Value, cmd: &Value, actor_user_id: &str, at: &str) -> Result<CommandResult, ApiError> {
-    let rev_num = cmd.pointer("/source/subject").filter(|v| v.is_object()).and_then(|subj| {
-        let rhash = str_f(subj, "rootGraphHash");
-        state.storage.list_revisions(actor_user_id, str_f(subj, "artifactId")).ok()
-            .and_then(|revs| revs.iter().position(|r| r.id == str_f(subj, "revisionId") && r.root_graph_hash == rhash).map(|i| (i + 1) as i64))
-    }).unwrap_or(1);
-    apply_submit_task_output_with_rev(agg, cmd, actor_user_id, at, rev_num)
-}
-
-fn apply_submit_task_output_with_rev(agg: &Value, cmd: &Value, actor_user_id: &str, at: &str, rev_num: i64) -> Result<CommandResult, ApiError> {
     let (tasks, dels, subs, asgns, parties) = (get_arr(agg, "tasks"), get_arr(agg, "deliverables"), get_arr(agg, "submissions"), get_arr(agg, "assignments"), get_arr(agg, "parties"));
     let task = find_by_id(&tasks, str_f(cmd, "taskId")).ok_or_else(|| ApiError::bad_request("제출할 작업을 찾을 수 없어요."))?;
     let at_ms = parse_iso8601_ms(at).unwrap_or(0);
@@ -622,6 +604,8 @@ fn apply_submit_task_output_with_rev(agg: &Value, cmd: &Value, actor_user_id: &s
     if i64_f(subj, "schemaVersion") != Some(1) || str_f(subj, "workId") != str_f(agg, "workId") || rhash.len() != 64 || !rhash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
         return Err(ApiError::bad_request("완료된 저장 원고의 식별·이미지·페이지 연결을 확인한 뒤 제출하세요."));
     }
+    let rev_num = state.storage.list_revisions(actor_user_id, str_f(subj, "artifactId")).ok()
+        .and_then(|revs| revs.iter().position(|r| r.id == str_f(subj, "revisionId") && r.root_graph_hash == rhash).map(|i| (i + 1) as i64)).unwrap_or(1);
     let target = cmd.get("target").filter(|v| v.is_object()).ok_or_else(|| ApiError::bad_request("target이 필요해요."))?;
     let del_id = str_f(target, "deliverableId");
     if !is_valid_identity(del_id) { return Err(ApiError::bad_request("deliverableId가 올바르지 않아요.")); }

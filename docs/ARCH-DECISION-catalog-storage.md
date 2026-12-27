@@ -8,7 +8,7 @@
 Actions에는 크롤 실행, 주기 스케줄러, 관리자 실행 UI, 갱신 API, 파일 폴링, DB 카탈로그 스냅샷이나
 수집 실행 이력을 두지 않습니다.
 
-- 운영 원본: 검토 후 커밋된 `data/catalog/catalog.json.gz`
+- 운영 원본: 검토 후 커밋된 `apps/api/data/catalog.json.gz`
 - 정적 사용자 경로: `pnpm catalog:gen`이 생성한 `apps/web/public/data/*.json`
 - API 경로: 번들된 gz 파일을 프로세스 부팅 시 한 번 읽는 read-only loader
 - 갱신 명령: `pnpm catalog:update:manual`

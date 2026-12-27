@@ -128,7 +128,7 @@ pub(super) fn dispatch(
     }
 }
 
-pub(super) fn require_delivery_uuid(raw: &str) -> Result<&str, ApiError> {
+fn require_delivery_uuid(raw: &str) -> Result<&str, ApiError> {
     if !is_uuid(raw) {
         return Err(ApiError::bad_request("deliveryId는 UUID 형식이어야 해요."));
     }

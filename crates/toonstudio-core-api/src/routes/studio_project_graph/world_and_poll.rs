@@ -161,7 +161,7 @@ fn poll_snapshot_dto(
     })
 }
 
-pub(super) fn validate_world_scope(raw: &str) -> Result<String, ApiError> {
+fn validate_world_scope(raw: &str) -> Result<String, ApiError> {
     let t = raw.trim();
     if t.is_empty() || t.chars().count() > 256 {
         return Err(ApiError::bad_request("world 값은 1~256자여야 해요."));
@@ -327,7 +327,7 @@ fn rect_fields(o: &serde_json::Map<String, Value>) -> Option<(f64, f64, f64, f64
         .then_some((x, y, w, h))
 }
 
-pub(super) fn validate_world_manifest(manifest: &Value) -> Result<(), ApiError> {
+fn validate_world_manifest(manifest: &Value) -> Result<(), ApiError> {
     if serde_json::to_vec(manifest).map(|v| v.len()).unwrap_or(usize::MAX) > MAX_WORLD_MANIFEST_BYTES {
         return Err(ApiError::bad_request("월드 매니페스트 크기가 2MiB를 초과해요."));
     }

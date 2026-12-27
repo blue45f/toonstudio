@@ -122,30 +122,6 @@ pub(super) enum Action<'a> {
     Query,
 }
 
-pub(super) struct ReconcileParams<'a> {
-    pub order_id: &'a str,
-    pub amount: i64,
-    pub mode: &'a str,
-    pub existing_key: Option<&'a str>,
-    pub confirm_id: &'a str,
-    pub cancel_id: &'a str,
-    pub key: &'a str,
-    pub action: Action<'a>,
-}
-
-pub(super) struct VerifiedPayment {
-    pub payment_key: String,
-    pub order_id: String,
-    pub status: String,
-    pub currency: String,
-    pub total_amount: i64,
-    pub balance_amount: i64,
-    pub method: String,
-    pub receipt_url: String,
-    pub approved_at_ms: Option<u64>,
-    pub canceled_at_ms: Option<u64>,
-}
-
 enum Failure {
     Rejected,
     Uncertain,
@@ -180,18 +156,19 @@ impl Toss<'_> {
         }
         serde_json::from_slice(&r.body).map_err(|_| Failure::Uncertain)
     }
-    pub(super) fn fetch_verified(
+    pub(super) fn reconcile(
         &self,
-        params: ReconcileParams<'_>,
-    ) -> Result<VerifiedPayment, ApiError> {
-        if !self.cfg.ready || self.cfg.mode != Some(params.mode) {
+        row: &mut Order,
+        key: &str,
+        action: Action,
+    ) -> Result<(), ApiError> {
+        if !self.cfg.ready || self.cfg.mode != Some(&row.mode) {
             return Err(unavailable(
                 "결제 제공자 설정이 주문 환경과 일치하지 않아요.",
             ));
         }
         let mismatch = || unavailable("결제 응답을 확인할 수 없어요.");
-        let key = params.key;
-        if matches!(key, "" | "." | "..") || params.existing_key.is_some_and(|s| s != key) {
+        if matches!(key, "" | "." | "..") || row.key.as_deref().is_some_and(|s| s != key) {
             return Err(mismatch());
         }
         let path = percent_encode_component(key);
@@ -201,29 +178,29 @@ impl Toss<'_> {
                 unavailable("결제 승인 결과를 확인하고 있어요. 잠시 후 다시 시도해 주세요.")
             })
         };
-        let result = match params.action {
+        let result = match action {
             Action::Confirm => self.request(
                 "confirm",
                 Some((
-                    params.confirm_id,
-                    json!({"orderId": params.order_id, "paymentKey": key, "amount": params.amount}),
+                    &row.confirm_id,
+                    json!({"orderId":row.order_id,"paymentKey":key,"amount":row.amount}),
                 )),
             ),
             Action::Cancel(reason) => self.request(
                 &format!("{path}/cancel"),
-                Some((params.cancel_id, json!({"cancelReason": reason}))),
+                Some((&row.cancel_id, json!({"cancelReason":reason}))),
             ),
             Action::Query => self.request(&path, None),
         };
         let p = match result {
             Ok(v) => v,
-            Err(_) if matches!(params.action, Action::Query) => {
+            Err(_) if matches!(action, Action::Query) => {
                 return Err(unavailable("결제 상태를 확인할 수 없어요."))
             }
             Err(Failure::Uncertain) => query()?,
             Err(Failure::Rejected) => {
                 return Err(ApiError::bad_request(
-                    if matches!(params.action, Action::Confirm) {
+                    if matches!(action, Action::Confirm) {
                         "결제 승인에 실패했어요. 결제 상태를 확인해 주세요."
                     } else {
                         "결제 취소에 실패했어요. Toss 결제 상태를 확인해 주세요."
@@ -238,9 +215,7 @@ impl Toss<'_> {
             .as_str()
             .filter(|s| valid_status(s))
             .ok_or_else(mismatch)?;
-        if p["orderId"] != params.order_id
-            || p["totalAmount"] != params.amount
-            || p["currency"] != "KRW"
+        if p["orderId"] != row.order_id || p["totalAmount"] != row.amount || p["currency"] != "KRW"
         {
             return Err(mismatch());
         }
@@ -249,82 +224,26 @@ impl Toss<'_> {
                 .and_then(parse_iso8601_ms)
                 .and_then(|t| u64::try_from(t).ok())
         };
-        let balance_amount = p["balanceAmount"]
+        row.key = Some(key.into());
+        row.status = status.into();
+        row.balance = p["balanceAmount"]
             .as_i64()
-            .filter(|&v| (0..=params.amount).contains(&v))
-            .ok_or_else(mismatch)?;
-        let receipt_url = p["receipt"]["url"]
+            .unwrap_or(row.amount)
+            .clamp(0, row.amount);
+        row.method = p["method"].as_str().unwrap_or_default().into();
+        row.receipt = p["receipt"]["url"]
             .as_str()
             .and_then(|s| Url::parse(s).ok())
             .filter(|u| u.scheme() == "https" && u.username().is_empty() && u.password().is_none())
             .map(String::from)
             .unwrap_or_default();
-        Ok(VerifiedPayment {
-            payment_key: key.into(),
-            order_id: params.order_id.into(),
-            status: status.into(),
-            currency: "KRW".into(),
-            total_amount: params.amount,
-            balance_amount,
-            method: p["method"].as_str().unwrap_or_default().into(),
-            receipt_url,
-            approved_at_ms: date(&p["approvedAt"]),
-            canceled_at_ms: p["cancels"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|c| date(&c["canceledAt"]))
-                .max(),
-        })
-    }
-    pub(super) fn fetch_snapshot(
-        &self,
-        params: ReconcileParams<'_>,
-    ) -> Result<crate::pg_rw::supporter_payment::TossPaymentSnapshot, ApiError> {
-        let verified = self.fetch_verified(params)?;
-        let total_amount = i32::try_from(verified.total_amount)
-            .map_err(|_| unavailable("결제 응답을 확인할 수 없어요."))?;
-        let balance_amount = i32::try_from(verified.balance_amount).ok();
-        Ok(crate::pg_rw::supporter_payment::TossPaymentSnapshot {
-            payment_key: verified.payment_key,
-            order_id: verified.order_id,
-            status: verified.status,
-            currency: verified.currency,
-            total_amount,
-            balance_amount,
-            method: (!verified.method.is_empty()).then_some(verified.method),
-            receipt_url: (!verified.receipt_url.is_empty()).then_some(verified.receipt_url),
-            approved_at_ms: verified
-                .approved_at_ms
-                .and_then(|ms| i64::try_from(ms).ok()),
-            canceled_at_ms: verified
-                .canceled_at_ms
-                .and_then(|ms| i64::try_from(ms).ok()),
-        })
-    }
-    pub(super) fn reconcile(
-        &self,
-        row: &mut Order,
-        key: &str,
-        action: Action,
-    ) -> Result<(), ApiError> {
-        let verified = self.fetch_verified(ReconcileParams {
-            order_id: &row.order_id,
-            amount: row.amount,
-            mode: &row.mode,
-            existing_key: row.key.as_deref(),
-            confirm_id: &row.confirm_id,
-            cancel_id: &row.cancel_id,
-            key,
-            action,
-        })?;
-        row.key = Some(verified.payment_key);
-        row.status = verified.status;
-        row.balance = verified.balance_amount;
-        row.method = verified.method;
-        row.receipt = verified.receipt_url;
-        row.approved = verified.approved_at_ms;
-        row.canceled = verified.canceled_at_ms;
+        row.approved = date(&p["approvedAt"]);
+        row.canceled = p["cancels"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|c| date(&c["canceledAt"]))
+            .max();
         row.updated = unix_timestamp_ms();
         match action {
             Action::Cancel(reason) => row.reason = reason.into(),

@@ -1,5 +1,5 @@
 // 회차 메타데이터 크롤러 — 작품별 회차 목록(번호·제목·공개일·썸네일)을 공개 메타데이터만
-// 수집해 data/catalog/title-episodes.json 에 { [titleId]: TitleEpisodeEntry } 로 저장한다.
+// 수집해 apps/api/data/title-episodes.json 에 { [titleId]: TitleEpisodeEntry } 로 저장한다.
 // 카탈로그 크롤(scripts/crawl.mjs)·관련 정보 크롤(scripts/crawl-related-info.mjs)과 같은 규약:
 // 개별 목적지 API만 호출, additive(실패해도 기존 항목 유지), resumable(신선한 수집분 스킵),
 // 레이트리밋, 원자적 저장. 컷 이미지 본문은 수집하지 않는다 — 썸네일 URL만 다룬다.
@@ -34,8 +34,8 @@ import {
 } from "./episode-parse.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const CATALOG_GZ = join(ROOT, "data/catalog/catalog.json.gz");
-const OUT = join(ROOT, "data/catalog/title-episodes.json");
+const CATALOG_GZ = join(ROOT, "apps/api/data/catalog.json.gz");
+const OUT = join(ROOT, "apps/api/data/title-episodes.json");
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";

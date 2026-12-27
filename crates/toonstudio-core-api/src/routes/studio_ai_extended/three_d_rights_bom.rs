@@ -129,22 +129,7 @@ pub(super) fn handle_rights_bom_attest(
         .map(str::trim)
         .unwrap_or("");
 
-    let matched_job: Option<ThreeDJobRecord> = if state
-        .config
-        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
-    {
-        if !requested_job_id.is_empty() || raw_provider != "local-parametric" {
-            super::pg17_three_d_jobs::find_ready_job_for_rights_bom(
-                state,
-                user_id,
-                requested_job_id,
-                &normalized_out_hint,
-                raw_asset_id,
-            )?
-        } else {
-            None
-        }
-    } else if !requested_job_id.is_empty() {
+    let matched_job: Option<ThreeDJobRecord> = if !requested_job_id.is_empty() {
         let val = run_ledger(state, ledger, true, |g| {
             let job = g
                 .three_d_jobs

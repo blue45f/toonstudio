@@ -14,13 +14,13 @@ use crate::crypto::{parse_iso8601_ms, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
 
-pub(super) fn private_no_store_json(status: u16, value: &Value) -> HttpResponse {
+fn private_no_store_json(status: u16, value: &Value) -> HttpResponse {
     let mut res = HttpResponse::json(status, value);
     res.set_header("Cache-Control", "private, no-store, max-age=0");
     res
 }
 
-pub(super) fn require_actor(ctx: &RequestContext) -> Result<String, ApiError> {
+fn require_actor(ctx: &RequestContext) -> Result<String, ApiError> {
     let raw = ctx
         .auth_user
         .as_ref()
@@ -32,7 +32,7 @@ pub(super) fn require_actor(ctx: &RequestContext) -> Result<String, ApiError> {
     Ok(raw.to_string())
 }
 
-pub(super) fn parse_project_id(raw: &str) -> Result<String, ApiError> {
+fn parse_project_id(raw: &str) -> Result<String, ApiError> {
     validate_trimmed_id(raw, 160).ok_or_else(|| {
         ApiError::new(
             400,
@@ -46,7 +46,7 @@ pub(super) fn parse_project_id(raw: &str) -> Result<String, ApiError> {
     })
 }
 
-pub(super) fn parse_user_id(raw: &str, label: &str) -> Result<String, ApiError> {
+fn parse_user_id(raw: &str, label: &str) -> Result<String, ApiError> {
     validate_trimmed_id(raw, 160).ok_or_else(|| {
         ApiError::new(
             400,
@@ -60,14 +60,14 @@ pub(super) fn parse_user_id(raw: &str, label: &str) -> Result<String, ApiError> 
     })
 }
 
-pub(super) fn resolve_owner_id(req: &HttpRequest, actor_id: &str) -> Result<String, ApiError> {
+fn resolve_owner_id(req: &HttpRequest, actor_id: &str) -> Result<String, ApiError> {
     match req.query_first("ownerId") {
         Some(raw) if !raw.is_empty() => parse_user_id(raw, "소유자"),
         _ => Ok(actor_id.to_string()),
     }
 }
 
-pub(super) fn forbidden_doc(message: &str) -> ApiError {
+fn forbidden_doc(message: &str) -> ApiError {
     ApiError::new(
         403,
         json!({
@@ -316,7 +316,7 @@ fn invalid_member_err() -> ApiError {
     )
 }
 
-pub(super) fn parse_save_member_body(body: &[u8]) -> Result<(String, Option<String>), ApiError> {
+fn parse_save_member_body(body: &[u8]) -> Result<(String, Option<String>), ApiError> {
     let parsed: Value = serde_json::from_slice(body).map_err(|_| invalid_member_err())?;
     let obj = parsed.as_object().ok_or_else(invalid_member_err)?;
     if obj
@@ -341,7 +341,7 @@ pub(super) fn parse_save_member_body(body: &[u8]) -> Result<(String, Option<Stri
     Ok((role.to_string(), expires_at))
 }
 
-pub(super) fn parse_respond_invite_body(body: &[u8]) -> Result<(String, bool), ApiError> {
+fn parse_respond_invite_body(body: &[u8]) -> Result<(String, bool), ApiError> {
     let err = || {
         ApiError::new(
             400,

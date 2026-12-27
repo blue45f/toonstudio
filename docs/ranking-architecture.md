@@ -21,7 +21,7 @@ returned items and evidence; they do not create a second ranking order.
 
 ## 카탈로그 데이터 경계와 수동 갱신
 
-운영 카탈로그는 `data/catalog/catalog.json.gz`입니다. 빌드가 이 파일을 정적 샤드로 변환하고,
+운영 카탈로그는 `apps/api/data/catalog.json.gz`입니다. 빌드가 이 파일을 정적 샤드로 변환하고,
 Nest API는 같은 파일을 부팅 시 한 번 메모리에 로드합니다. 파일이 없거나 파싱에 실패하면 가짜 seed로
 대체하지 않고 빈 카탈로그로 시작합니다.
 
@@ -206,7 +206,7 @@ Confidence is disclosure metadata, not another ranking factor.
 
 ## Data boundaries
 
-- `data/catalog/catalog.json.gz`: reviewed catalog source bundled with deployments
+- `apps/api/data/catalog.json.gz`: reviewed catalog source bundled with deployments
 - `apps/web/public/data/*.json`: generated CDN catalog and ranking surfaces
 - `apps/web/src/shared/catalog/catalog-static.ts`: browser-side static query boundary
 - `packages/core/src/catalog/catalog-store.ts`: in-memory snapshot used by server read models

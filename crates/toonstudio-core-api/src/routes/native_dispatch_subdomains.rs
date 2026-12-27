@@ -2,8 +2,7 @@
 //! 복합 서브도메인(`/api/admin/*`, `/api/studio/*`, `/api/studio-ai/*`, `/api/creator/*`, `/api/production/*`, catalog) 2단계 디스패처.
 
 use super::native_dispatch::{
-    collapsed_lower_path, dispatch_auth_domain, has_sensitive_auth_headers, matches_domain,
-    resolve_live_auth_ctx,
+    dispatch_auth_domain, has_sensitive_auth_headers, matches_domain, resolve_live_auth_ctx,
 };
 use super::native_dispatch_table::second_api_segment;
 use super::{
@@ -56,27 +55,27 @@ pub(super) fn dispatch_studio_ai(
     }
     let mut owned_ctx = None;
     let verified_ctx = resolve_live_auth_ctx(req, ctx, state, &mut owned_ctx);
-    if let Some(res) = studio_ai::handle_with_state(
+    if let Some(res) = studio_ai::handle(
         req,
         verified_ctx,
-        state,
+        &state.config,
+        state.storage.as_ref(),
+        &state.ai,
         rust_db_auth,
     )? {
         return Ok(Some(res));
     }
-    if (rust_db_auth || state.config.is_pg17_domain_enabled("studio-scenario-node"))
-        && studio_scenario_node::matches_path(path)
-    {
-        if let Some(res) =
-            studio_scenario_node::handle(state, &state.studio_scenario_node, req, ctx)?
-        {
-            return Ok(Some(res));
+    if rust_db_auth {
+        if studio_scenario_node::matches_path(path) {
+            if let Some(res) =
+                studio_scenario_node::handle(state, &state.studio_scenario_node, req, ctx)?
+            {
+                return Ok(Some(res));
+            }
         }
-    }
-    if (rust_db_auth || state.config.is_pg17_domain_enabled("studio-ai"))
-        && studio_ai_extended::matches_standalone_path(path)
-    {
-        return studio_ai_extended::handle(state, &state.studio_ai_ledger, req, ctx);
+        if studio_ai_extended::matches_standalone_path(path) {
+            return studio_ai_extended::handle(state, &state.studio_ai_ledger, req, ctx);
+        }
     }
     Ok(None)
 }
@@ -93,42 +92,34 @@ pub(super) fn dispatch_studio(
             return Ok(Some(res));
         }
     }
-    if let Some(res) = studio_ai::handle_with_state(
+    if let Some(res) = studio_ai::handle(
         req,
         ctx,
-        state,
+        &state.config,
+        state.storage.as_ref(),
+        &state.ai,
         rust_db_auth,
     )? {
         return Ok(Some(res));
     }
-    if !rust_db_auth
-        && super::studio_stroke_access::is_pg17_stroke_access_active(&state.config)
-        && second_api_segment(path) == Some("strokes")
-    {
-        if let Some(res) = super::studio_strokes_tsh1::handle_with_state(req, ctx, state)? {
-            return Ok(Some(res));
-        }
-    }
-    if !rust_db_auth
-        && state.config.is_pg17_domain_enabled("studio-ai")
-        && second_api_segment(path) == Some("ai")
-        && studio_ai_extended::matches_standalone_path(path)
-    {
-        if let Some(res) = studio_ai_extended::handle(state, &state.studio_ai_ledger, req, ctx)? {
-            return Ok(Some(res));
-        }
-    }
     if rust_db_auth {
         match second_api_segment(path) {
             Some("space") => {
-                if space_access::matches(path) {
-                    return space_access::handle_with_state(req, ctx, state);
+                if matches_domain(path, "/api/studio/space/access") {
+                    return space_access::handle(req, ctx, state).map(Some);
                 }
-                if space_decoration::matches(path) {
-                    return space_decoration::handle_with_state(req, ctx, state);
+                if matches_domain(path, "/api/studio/space/decoration")
+                    || matches_domain(path, "/api/studio/space/furniture")
+                {
+                    return space_decoration::handle(req, ctx, state).map(Some);
                 }
                 if space_booking::matches(path) {
-                    return space_booking::handle_with_state(req, ctx, state);
+                    return state.journal.run(
+                        state,
+                        state.creator_studio.as_ref(),
+                        req.method.is_read_only(),
+                        || space_booking::handle(req, ctx, state).map(Some),
+                    );
                 }
             }
             Some("projects" | "shared-projects") => {
@@ -144,7 +135,14 @@ pub(super) fn dispatch_studio(
                 }
             }
             Some("strokes") => {
-                if let Some(res) = studio_strokes_tsh1::handle_with_state(req, ctx, state)? {
+                if let Some(res) = studio_strokes_tsh1::handle(
+                    req,
+                    ctx,
+                    &state.stroke_tsh1,
+                    state.realtime_plane.as_ref(),
+                    Some(&state.realtime_hub),
+                    &state.creator_studio,
+                )? {
                     return Ok(Some(res));
                 }
             }
@@ -188,12 +186,12 @@ pub(super) fn dispatch_creator(
             }
         }
         Some("uploads") => {
-            if let Some(res) = studio_uploads::handle_with_state(req, ctx, state)? {
+            if let Some(res) = studio_uploads::handle(req, ctx, db)? {
                 return Ok(Some(res));
             }
         }
         Some("analytics") => {
-            if let Some(res) = creator_analytics::handle_with_state(req, ctx, state)? {
+            if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
                 return Ok(Some(res));
             }
         }
@@ -242,14 +240,6 @@ pub(super) fn dispatch_creator(
     }
 
     if matches_domain(path, "/api/creator") {
-        if state.config.is_pg17_domain_enabled("studio-team-trash")
-            && studio_team_trash::matches_path(path)
-        {
-            return studio_team_trash::handle_with_state(req, ctx, state);
-        }
-        if state.config.is_pg17_domain_enabled("creator") {
-            return creator_studio::handle_with_state(req, ctx, state);
-        }
         return state.journal.run(
             state,
             state.creator_studio.as_ref(),
@@ -272,19 +262,14 @@ pub(super) fn dispatch_production(
     state: &CoreState,
     path: &str,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    let collapsed = collapsed_lower_path(path);
-    let path = collapsed.as_ref();
     // `/api/production/organizations/:id/sso` 및 `/api/production/operation-policy`는
     // 일반 `production_collaboration`보다 반드시 먼저 판정한다.
     if strangler_proxy::is_org_sso(path) {
-        if state.config.is_pg17_domain_enabled("organization-sso") {
-            return crate::pg_rw::auth::http::handle_org_sso(req, ctx, None, state);
-        }
         if let Some(res) = dispatch_auth_domain(req, ctx, state, path)? {
             return Ok(Some(res));
         }
     }
-    if let Some(res) = operation_policy::handle_with_state(req, ctx, state)? {
+    if let Some(res) = operation_policy::handle(req, ctx, state.storage.as_ref())? {
         return Ok(Some(res));
     }
     if production_collaboration::matches_path(path) {
@@ -303,13 +288,10 @@ pub(super) fn dispatch_admin(
     req: &HttpRequest,
     ctx: &RequestContext,
     peer: Option<std::net::IpAddr>,
-    client_ip: Option<std::net::IpAddr>,
     state: &CoreState,
     path: &str,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    let _db = state.storage.as_ref();
-    let collapsed = collapsed_lower_path(path);
-    let path = collapsed.as_ref();
+    let db = state.storage.as_ref();
     let res = match second_api_segment(path) {
         Some("marketplace") if matches_domain(path, "/api/admin/marketplace/settlements") => {
             return settlement::handle(req, ctx, state).map(Some);
@@ -319,12 +301,12 @@ pub(super) fn dispatch_admin(
                 || matches_domain(path, "/api/admin/incidents")
                 || matches_domain(path, "/api/admin/incident-monitor") =>
         {
-            return incidents::handle_with_state(req, ctx, state);
+            return incidents::handle(req, ctx, state).map(Some);
         }
         Some("supporter-payments") if matches_domain(path, "/api/admin/supporter-payments") => {
             return supporter_payment::handle(req, ctx, state, peer).map(Some);
         }
-        Some("creator-support") => creator_support::handle_with_state(req, ctx, state)?,
+        Some("creator-support") => creator_support::handle(req, ctx, state)?,
         Some("creator-ecosystem") => creator_ecosystem::handle(req, ctx, state, peer)?,
         Some("business-plan" | "quality" | "final-submission") => {
             admin_boards::handle(req, ctx, state)?
@@ -335,7 +317,7 @@ pub(super) fn dispatch_admin(
         Some("support") if customer_support::matches_path(path) => {
             customer_support::handle(state, &state.customer_support, req, ctx, peer)?
         }
-        Some("chunked-uploads") if studio_uploads::is_admin_purge_path(&req.path) => {
+        Some("chunked-uploads") if path == studio_uploads::ADMIN_PURGE_EXPIRED_PATH => {
             studio_uploads::handle_admin_purge(req, ctx, state)?
         }
         Some("production-changes") => {
@@ -359,34 +341,21 @@ pub(super) fn dispatch_admin(
         Some("education") if education::matches_path(path) => {
             education::handle(state, &state.education, req, ctx)?
         }
-        Some("community-participation") => {
-            community_participation::handle_with_state_and_peer(req, ctx, state, peer)?
-        }
-        Some("commerce") if matches_domain(path, "/api/admin/commerce") => {
-            if state.config.is_pg17_domain_enabled("commerce") {
-                commerce::handle_with_core(state, req, ctx)?
-            } else {
-                state.journal.run(
-                    state,
-                    state.commerce.as_ref(),
-                    req.method.is_read_only(),
-                    || commerce::handle_with_core(state, req, ctx),
-                )?
-            }
-        }
-        Some("trash") if path == studio_team_trash::PURGE => {
-            studio_team_trash::handle_with_state(req, ctx, state)?
-        }
-        Some("production") => operation_policy::handle_with_state(req, ctx, state)?,
-        Some("business-inquiries") => {
-            let client_ip_str = client_ip.map(|ip| ip.to_string());
-            business_inquiry::handle_with_state(
-                req,
-                ctx,
-                state,
-                client_ip_str.as_deref().unwrap_or("unknown"),
-            )?
-        }
+        Some("community-participation") => community_participation::handle(req, ctx, db)?,
+        Some("commerce") if matches_domain(path, "/api/admin/commerce") => state.journal.run(
+            state,
+            state.commerce.as_ref(),
+            req.method.is_read_only(),
+            || commerce::handle_with_core(state, req, ctx),
+        )?,
+        Some("trash") if path == studio_team_trash::PURGE => state.journal.run(
+            state,
+            state.creator_studio.as_ref(),
+            req.method.is_read_only(),
+            || studio_team_trash::handle(req, ctx, state),
+        )?,
+        Some("production") => operation_policy::handle(req, ctx, db)?,
+        Some("business-inquiries") => business_inquiry::handle(req, ctx, db)?,
         _ => None,
     };
     if res.is_some() {

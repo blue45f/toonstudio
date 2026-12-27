@@ -85,7 +85,7 @@ describe("deploy-change-scope 변경 영역 분류 및 스마트 배포 계획",
       "packages/contracts/src/ranking.ts",
       "pnpm-lock.yaml",
       "package.json",
-      "data/catalog/catalog.json.gz",
+      "apps/api/data/catalog.json.gz",
     ]) {
       const scope = classifyDeployChangedFiles([sharedFile]);
       assert.equal(scope.webChanged, true, `${sharedFile} must mark webChanged`);

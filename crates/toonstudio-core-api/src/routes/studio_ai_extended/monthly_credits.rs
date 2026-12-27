@@ -15,15 +15,15 @@ use crate::crypto::{next_utc_month_reset_iso, unix_timestamp_ms, utc_day_key, ut
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
 
-pub(super) const BASE_MONTHLY_CREDITS_FREE: u64 = 500;
-pub(super) const DAILY_ACTIVITY_CREDIT_CAP: u64 = 100;
-pub(super) const MONTHLY_ACTIVITY_CREDIT_CAP: u64 = 600;
-pub(super) const GPU_POOL_MONTHLY_CAP_KRW: u64 = 150_000;
-pub(super) const KRW_PER_STUDIO_CREDIT: u64 = 10;
-pub(super) const GPU_POOL_MONTHLY_CAP_CREDITS: u64 = GPU_POOL_MONTHLY_CAP_KRW / KRW_PER_STUDIO_CREDIT;
-pub(super) const SINGLE_USER_MAX_GPU_SHARE_PCT: u64 = 5;
-pub(super) const SINGLE_USER_MAX_MONTHLY_GPU_CREDITS: u64 = 750;
-pub(super) const SINGLE_USER_MAX_MONTHLY_GPU_KRW: u64 = 7_500;
+const BASE_MONTHLY_CREDITS_FREE: u64 = 500;
+const DAILY_ACTIVITY_CREDIT_CAP: u64 = 100;
+const MONTHLY_ACTIVITY_CREDIT_CAP: u64 = 600;
+const GPU_POOL_MONTHLY_CAP_KRW: u64 = 150_000;
+const KRW_PER_STUDIO_CREDIT: u64 = 10;
+const GPU_POOL_MONTHLY_CAP_CREDITS: u64 = GPU_POOL_MONTHLY_CAP_KRW / KRW_PER_STUDIO_CREDIT;
+const SINGLE_USER_MAX_GPU_SHARE_PCT: u64 = 5;
+const SINGLE_USER_MAX_MONTHLY_GPU_CREDITS: u64 = 750;
+const SINGLE_USER_MAX_MONTHLY_GPU_KRW: u64 = 7_500;
 const MAX_USER_MONTH_BUCKETS: usize = 4_096;
 const MAX_USER_DAY_BUCKETS: usize = 8_192;
 const MAX_POOL_MONTHS: usize = 120;
@@ -102,14 +102,14 @@ impl MonthlyCreditsLedger {
     }
 }
 
-pub(super) struct ActivityRule {
-    pub action: &'static str,
-    pub label_ko: &'static str,
-    pub credits: u64,
-    pub daily_grant_limit: u64,
+struct ActivityRule {
+    action: &'static str,
+    label_ko: &'static str,
+    credits: u64,
+    daily_grant_limit: u64,
 }
 
-pub(super) fn resolve_activity_rule(raw: &str) -> Option<ActivityRule> {
+fn resolve_activity_rule(raw: &str) -> Option<ActivityRule> {
     match raw {
         "post" => Some(ActivityRule { action: "post", label_ko: "커뮤니티 게시글 작성", credits: 15, daily_grant_limit: 5 }),
         "comment" => Some(ActivityRule { action: "comment", label_ko: "커뮤니티 댓글 작성", credits: 3, daily_grant_limit: 10 }),
@@ -127,7 +127,7 @@ pub(super) fn matches_path(path: &str) -> bool {
     )
 }
 
-pub(super) fn share_pct(used: u64) -> f64 {
+fn share_pct(used: u64) -> f64 {
     if used == 0 { 0.0 } else { ((used as f64 / GPU_POOL_MONTHLY_CAP_CREDITS as f64) * 10_000.0).round() / 100.0 }
 }
 
@@ -223,7 +223,7 @@ fn record_daily_activity(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn reward_response_json(
+fn reward_response_json(
     granted: bool,
     duplicate: bool,
     reason_code: &str,
@@ -378,7 +378,7 @@ fn handle_activity_reward(
     Ok(json_no_store(200, &payload))
 }
 
-pub(super) fn parse_non_neg_finite(val: &Value, name: &str, max: f64) -> Result<f64, ApiError> {
+fn parse_non_neg_finite(val: &Value, name: &str, max: f64) -> Result<f64, ApiError> {
     let Some(f) = val.as_f64() else {
         return Err(ApiError::bad_request(&format!("{name} 값은 유한한 숫자여야 해요.")));
     };
@@ -389,7 +389,7 @@ pub(super) fn parse_non_neg_finite(val: &Value, name: &str, max: f64) -> Result<
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) fn gpu_budget_json(
+fn gpu_budget_json(
     allowed: bool,
     consumed: bool,
     reason_code: &str,
@@ -568,12 +568,6 @@ pub(super) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if state
-        .config
-        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
-    {
-        return super::pg17_monthly_credits::handle(state, req, ctx);
-    }
     match (&req.method, req.normalized_lower_path.trim_end_matches('/')) {
         (HttpMethod::Post, "/api/studio/ai/monthly-credits/activity-reward") => {
             handle_activity_reward(state, ledger, req, ctx).map(Some)

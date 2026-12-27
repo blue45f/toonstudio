@@ -121,22 +121,12 @@ fn reference_linear_will_handle_natively(
             || matches_domain(path, "/api/admin/incident-monitor")
             || matches_domain(path, "/api/supporter-payments")
             || matches_domain(path, "/api/admin/supporter-payments")
-            || matches_domain(path, "/api/admin/creator-ecosystem")
-            || matches_domain(path, "/api/admin/commerce")
-            || (matches_domain(path, "/api/admin/business-inquiries")
-                && crate::routes::business_inquiry::matches_path(path))
-            || (matches_domain(path, "/api/admin/production")
-                && crate::routes::operation_policy::matches_path(path))
             || path == studio_team_trash::PURGE
             || path == studio_uploads::ADMIN_PURGE_EXPIRED_PATH
             || space_booking::matches(path)
             || collab_hiring::matches_path(path)
             || corporate_b2b::matches_path(path)
             || customer_support::matches_path(path)
-            || crate::routes::creator_support::matches_path(path)
-            || crate::routes::community_participation::matches_path(path)
-            || crate::routes::admin_boards::matches_quality_path(path)
-            || crate::routes::admin_boards::matches_final_submission_path(path)
             || messaging::matches_path(path)
             || oauth_unlink_webhooks::matches_path(path)
             || admin_production_changes::matches_path(path)
@@ -148,7 +138,6 @@ fn reference_linear_will_handle_natively(
             || education::matches_path(path)
             || membership_wallet::matches_path(path)
             || integration_platform::matches_path(path)
-            || crate::routes::studio_projects::matches_library_path(req)
             || creator_intelligence::matches_path(path)
             || studio_ecosystem::matches_path(path)
             || community::matches_path(path)
@@ -397,7 +386,7 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
     // 1. `/api/titles/:id/reviews` beats generic `/api/titles/:id` in authoritative mode,
     //    and returns `None` (no fallback to title detail!) when `!rust_db_auth && pg_read.is_none()`.
     let reviews_req = make_req(HttpMethod::Get, "/api/titles/demo-title/reviews", &[]);
-    let reviews_auth = route_native_request(&reviews_req, &ctx, None, None, None, &state, true)
+    let reviews_auth = route_native_request(&reviews_req, &ctx, None, None, &state, true)
         .expect("reviews ok")
         .expect("reviews handled in rust_db_auth=true");
     assert_eq!(reviews_auth.status, 200);
@@ -405,7 +394,7 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
         let json: serde_json::Value = serde_json::from_slice(b).unwrap();
         assert!(json.is_array(), "expected reviews JSON array: {json}");
     }
-    let reviews_non_auth = route_native_request(&reviews_req, &ctx, None, None, None, &state, false)
+    let reviews_non_auth = route_native_request(&reviews_req, &ctx, None, None, &state, false)
         .expect("reviews non-auth ok");
     assert!(
         reviews_non_auth.is_none(),
@@ -419,15 +408,11 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
         "/api/admin/production/operation-policy",
     ] {
         let op_policy_req = make_req(HttpMethod::Get, policy_path, &[]);
-        let op_policy_res = route_native_request(&op_policy_req, &ctx, None, None, None, &state, true)
-            .expect("operation_policy returns structured response")
+        let op_policy_err = route_native_request(&op_policy_req, &ctx, None, None, &state, true)
+            .err()
             .unwrap_or_else(|| panic!("{policy_path} must be handled by operation_policy"));
-        assert_eq!(op_policy_res.status, 403, "{policy_path}");
-        assert!(op_policy_res
-            .headers
-            .iter()
-            .any(|(k, v)| k.eq_ignore_ascii_case("cache-control") && v == "private, no-store"));
-        assert!(route_native_request(&op_policy_req, &ctx, None, None, None, &state, false)
+        assert_eq!(op_policy_err.status, 403, "{policy_path}");
+        assert!(route_native_request(&op_policy_req, &ctx, None, None, &state, false)
             .expect("non-auth ok")
             .is_none());
     }
@@ -438,11 +423,11 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
         "/api/production/organizations/org-1/sso/providers",
         &[],
     );
-    let org_sso_err = route_native_request(&org_sso_req, &ctx, None, None, None, &state, true)
+    let org_sso_err = route_native_request(&org_sso_req, &ctx, None, None, &state, true)
         .err()
         .expect("org sso requires auth via auth_extended_sso");
     assert_eq!(org_sso_err.status, 403);
-    assert!(route_native_request(&org_sso_req, &ctx, None, None, None, &state, false)
+    assert!(route_native_request(&org_sso_req, &ctx, None, None, &state, false)
         .expect("non-auth ok")
         .is_none());
 
@@ -454,7 +439,7 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
         (HttpMethod::Get, "/api/creator/trash"),
     ] {
         let req = make_req(method, path, &[]);
-        let err = route_native_request(&req, &ctx, None, None, None, &state, true)
+        let err = route_native_request(&req, &ctx, None, None, &state, true)
             .err()
             .unwrap_or_else(|| panic!("{path} handled by studio_team_trash (401/403)"));
         assert!(
@@ -463,7 +448,7 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
             err.status
         );
         assert!(
-            route_native_request(&req, &ctx, None, None, None, &state, false)
+            route_native_request(&req, &ctx, None, None, &state, false)
                 .expect("non-auth ok")
                 .is_none(),
             "{path} must return None when rust_db_auth=false"
@@ -483,7 +468,7 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
         "/api/studio-ai/motion/capabilities",
     ] {
         let req = make_req(HttpMethod::Get, path, &[]);
-        let res = route_native_request(&req, &ctx, None, None, None, &state, false)
+        let res = route_native_request(&req, &ctx, None, None, &state, false)
             .expect("stateless ok")
             .unwrap_or_else(|| panic!("{path} must resolve natively when rust_db_auth=false"));
         assert_eq!(res.status, 200, "{path}");
@@ -493,7 +478,6 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
     let sio = route_native_request(
         &make_req(HttpMethod::Get, "/socket.io/", &[]),
         &ctx,
-        None,
         None,
         None,
         &state,
@@ -506,7 +490,6 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
     let ws_http = route_native_request(
         &make_req(HttpMethod::Get, "/api/studio/strokes/ws", &[]),
         &ctx,
-        None,
         None,
         None,
         &state,

@@ -8,7 +8,7 @@ import { gunzipSync } from "node:zlib";
 
 import type { Title } from "@toonstudio/contracts/types";
 
-const CANDIDATES = ["data/catalog/catalog.json.gz", "data/catalog.json.gz", "catalog.json.gz"];
+const CANDIDATES = ["apps/api/data/catalog.json.gz", "data/catalog.json.gz", "catalog.json.gz"];
 
 type EnvLike = Partial<Record<string, string | undefined>>;
 

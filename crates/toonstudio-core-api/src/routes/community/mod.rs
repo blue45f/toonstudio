@@ -10,8 +10,6 @@ mod cafe_access;
 mod cafes_governance;
 mod governance_members;
 mod governance_moderation;
-mod pg17;
-mod pg17_attachments;
 mod post_replies;
 mod post_validation;
 mod posts_and_replies;
@@ -57,23 +55,20 @@ pub(super) const NO_STORE_CACHE_CONTROL: &str = "no-store, max-age=0";
 pub(super) const PUBLIC_BOARDS_VARY: &str = "Authorization, Cookie, X-User-Id";
 pub(super) const VARY_COOKIE_USER: &str = "Cookie, X-User-Id";
 
+fn matches_prefix(path: &str, prefix: &str) -> bool {
+    path == prefix
+        || path
+            .strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
 pub fn matches_path(path: &str) -> bool {
-    let mut segs = path.split('/').filter(|s| !s.is_empty());
-    let Some(api) = segs.next() else {
-        return false;
-    };
-    if !api.eq_ignore_ascii_case("api") {
+    let trimmed = path.trim_end_matches('/');
+    let lower = trimmed.to_ascii_lowercase();
+    if matches_prefix(&lower, "/api/community/participation") {
         return false;
     }
-    let Some(second) = segs.next() else {
-        return false;
-    };
-    if second.eq_ignore_ascii_case("community") {
-        return !segs
-            .next()
-            .is_some_and(|third| third.eq_ignore_ascii_case("participation"));
-    }
-    second.eq_ignore_ascii_case("reviews")
+    matches_prefix(&lower, "/api/community") || matches_prefix(&lower, "/api/reviews")
 }
 
 pub fn has_auth_headers(req: &HttpRequest) -> bool {
@@ -85,9 +80,6 @@ pub fn handle_public_boards_cacheable(
     ledger: &Mutex<CommunityLedger>,
     req: &HttpRequest,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if state.config.is_pg17_domain_enabled("community") {
-        return pg17::handle_public_boards_cacheable(state, req);
-    }
     if !matches!(req.method, HttpMethod::Get | HttpMethod::Head) {
         return Ok(None);
     }
@@ -106,14 +98,8 @@ pub(in crate::routes) fn handle(
     ctx: &RequestContext,
     peer: Option<IpAddr>,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches_path(&req.path) {
+    if !matches_path(&req.normalized_lower_path) {
         return Ok(None);
-    }
-    if state.config.is_pg17_domain_enabled("community") {
-        if let Some(res) = pg17_attachments::handle(state, runtime, req, ctx)? {
-            return Ok(Some(res));
-        }
-        return pg17::handle(state, runtime, req, ctx, peer);
     }
     let lower: Vec<&str> = req
         .normalized_lower_path

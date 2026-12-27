@@ -1,10 +1,4 @@
-#![forbid(unsafe_code)]
-//! `studio-chunked-upload` 모듈 핸들러 (`/api/creator/uploads/*`, `/api/admin/chunked-uploads/purge-expired`).
-
-#[path = "studio_uploads_pg17.rs"]
-mod pg17;
-
-pub use pg17::is_admin_purge_path;
+//! `studio-chunked-upload` 모듈 핸들러 (`/api/creator/uploads/*`).
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -16,23 +10,11 @@ use crate::security_middleware::{database_unavailable_503, ApiError, RequestCont
 use crate::storage::CoreStorage;
 use crate::storage_types::{StorageError, UploadSessionRecord};
 
-const DOMAIN_NAME: &str = "studio-chunked-upload";
 pub const ADMIN_PURGE_EXPIRED_PATH: &str = "/api/admin/chunked-uploads/purge-expired";
 pub const STUDIO_CHUNK_SIZE_BYTES: u64 = 8 * 1024 * 1024;
 pub const STUDIO_CHUNKED_UPLOAD_MAX_TOTAL_BYTES: u64 = 512 * 1024 * 1024;
 pub const STUDIO_CHUNKED_UPLOAD_MAX_CHUNKS: u32 = 64;
 pub const STUDIO_CHUNKED_UPLOAD_TTL_MS: u64 = 24 * 60 * 60 * 1_000;
-
-pub fn handle_with_state(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    state: &CoreState,
-) -> Result<Option<HttpResponse>, ApiError> {
-    if state.config.is_pg17_domain_enabled(DOMAIN_NAME) {
-        return pg17::handle(req, ctx, state);
-    }
-    handle(req, ctx, state.storage.as_ref())
-}
 
 pub fn handle(
     req: &HttpRequest,
@@ -289,9 +271,6 @@ pub(super) fn handle_admin_purge(
     ctx: &RequestContext,
     state: &CoreState,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if state.config.is_pg17_domain_enabled(DOMAIN_NAME) {
-        return pg17::handle_admin_purge(req, ctx, state);
-    }
     if req.method != HttpMethod::Post || req.normalized_lower_path != ADMIN_PURGE_EXPIRED_PATH {
         return Ok(None);
     }
@@ -362,16 +341,16 @@ mod tests {
             .unwrap();
     }
 
-    fn mk_req(method: HttpMethod, path: &str, body: &'static [u8]) -> HttpRequest {
+    fn purge_req() -> HttpRequest {
         HttpRequest {
-            method,
-            raw_target: path.into(),
-            path: path.into(),
-            normalized_lower_path: path.to_ascii_lowercase(),
+            method: HttpMethod::Post,
+            raw_target: ADMIN_PURGE_EXPIRED_PATH.into(),
+            path: ADMIN_PURGE_EXPIRED_PATH.into(),
+            normalized_lower_path: ADMIN_PURGE_EXPIRED_PATH.into(),
             raw_query: String::new(),
             query: HashMap::new(),
             headers: Vec::new(),
-            body: bytes::Bytes::from_static(body),
+            body: bytes::Bytes::new(),
         }
     }
 
@@ -416,7 +395,7 @@ mod tests {
             store,
             "in-memory",
         );
-        let req = mk_req(HttpMethod::Post, ADMIN_PURGE_EXPIRED_PATH, b"");
+        let req = purge_req();
 
         let unauth = handle_admin_purge(&req, &ctx_for(None), &state).err().unwrap();
         assert_eq!(unauth.status, 403);
@@ -446,48 +425,5 @@ mod tests {
         let payload: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(payload["purgedSessionIds"], json!(["exp-1"]));
         assert_eq!(payload["purgedChunkCount"], json!(1));
-    }
-
-    #[test]
-    fn handle_with_state_keeps_core_storage_path_when_pg17_flag_is_off() {
-        let store = Arc::new(InMemoryStorage::new());
-        seed_user(&store, "u1", "user");
-        let state = CoreState::with_storage(
-            ServerConfig::from_env_map(|_| None).unwrap(),
-            store,
-            "in-memory",
-        );
-        let body = br#"{"fileName":"a.bin","contentType":"application/octet-stream","totalBytes":3}"#;
-        let res = handle_with_state(
-            &mk_req(HttpMethod::Post, "/api/creator/uploads", body),
-            &ctx_for(Some("u1")),
-            &state,
-        )
-        .unwrap()
-        .unwrap();
-        assert_eq!(res.status, 201);
-        let ResponseBody::Bytes(bytes) = res.body else {
-            panic!("expected json bytes");
-        };
-        let created: Value = serde_json::from_slice(&bytes).unwrap();
-        let sid = created["sessionId"].as_str().unwrap();
-        let put_path = format!("/api/creator/uploads/{sid}/chunks/0");
-        let done = handle_with_state(
-            &mk_req(HttpMethod::Put, &put_path, b"abc"),
-            &ctx_for(Some("u1")),
-            &state,
-        )
-        .unwrap()
-        .unwrap();
-        assert_eq!(done.status, 200);
-        let complete_path = format!("/api/creator/uploads/{sid}/complete");
-        let complete = handle_with_state(
-            &mk_req(HttpMethod::Post, &complete_path, b""),
-            &ctx_for(Some("u1")),
-            &state,
-        )
-        .unwrap()
-        .unwrap();
-        assert_eq!(complete.status, 200);
     }
 }

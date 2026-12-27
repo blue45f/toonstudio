@@ -1,7 +1,6 @@
 //! 기업 인증과 제안 권한 검사는 같은 원장 트랜잭션에서 수행한다.
 mod dto;
 mod holdings;
-mod pg17;
 use super::{
     creator_studio_store::{no_store_json, parse_json},
     domain_store::{run_ledger, Ledger},
@@ -354,9 +353,6 @@ pub(super) fn handle(
     state: &CoreState,
     peer: Option<IpAddr>,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if state.config.is_pg17_domain_enabled("creator-ecosystem") {
-        return pg17::handle(req, ctx, state, peer);
-    }
     use HttpMethod::*;
     let path = &req.normalized_lower_path;
     let admin = path.starts_with("/api/admin/creator-ecosystem/");

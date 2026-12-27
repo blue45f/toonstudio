@@ -191,10 +191,10 @@ describe("loadTitleEpisodeEntries — 파일 로드", () => {
   });
 });
 
-describe("커밋된 스냅샷(data/catalog/title-episodes.json) — 구조 회귀 방지", () => {
+describe("커밋된 스냅샷(apps/api/data/title-episodes.json) — 구조 회귀 방지", () => {
   const snapshotFile = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    "../../../../../data/catalog/title-episodes.json",
+    "../../../data/title-episodes.json",
   );
 
   it("실스냅샷의 모든 항목이 검증을 통과하고 회차가 번호순이다", () => {

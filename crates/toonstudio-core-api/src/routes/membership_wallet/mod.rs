@@ -3,10 +3,9 @@
 //! `/api/membership/operations/*`, `/api/admin/membership/operations/*`는 기존 `membership_operations`가 소유한다.
 
 mod billing_and_quotas;
-pub(crate) mod catalog_and_pricing;
+mod catalog_and_pricing;
 mod credit_checkout;
 pub(crate) mod credit_refund;
-mod pg17;
 mod wallet_and_admin;
 pub(super) use wallet_and_admin::grant_fortune_use;
 mod wallet_ledger;
@@ -410,8 +409,7 @@ fn matches_prefix(path: &str, prefix: &str) -> bool {
 }
 
 pub(crate) fn matches_path(lower_path: &str) -> bool {
-    let collapsed = crate::routes::native_dispatch::collapsed_lower_path(lower_path);
-    let trimmed = collapsed.trim_end_matches('/');
+    let trimmed = lower_path.trim_end_matches('/');
     if matches_prefix(trimmed, "/api/membership/operations")
         || matches_prefix(trimmed, "/api/admin/membership/operations")
     {
@@ -493,12 +491,6 @@ pub(crate) fn handle(
 ) -> Result<Option<HttpResponse>, ApiError> {
     if !matches_path(&req.normalized_lower_path) {
         return Ok(None);
-    }
-    if state.config.is_pg17_domain_enabled("membership-wallet") {
-        let Some(pool) = state.pg_rw.as_deref() else {
-            return Err(pg17::unavailable_503());
-        };
-        return pg17::handle(state, pool, req, ctx);
     }
     let (lower, orig) = route_segments(req);
     let now_ms = unix_timestamp_ms();
@@ -763,18 +755,4 @@ pub(crate) fn add_utc_months_ms(ms: u64, months: u32) -> u64 {
     parse_iso8601_ms(&format!("{ny:04}-{nm:02}-{nd:02}{time_part}"))
         .and_then(|v| u64::try_from(v).ok())
         .unwrap_or_else(|| ms.saturating_add(u64::from(months) * 30 * DAY_MS))
-}
-
-#[cfg(test)]
-mod path_match_tests {
-    use super::matches_path;
-
-    #[test]
-    fn matches_path_collapses_double_slashes_and_excludes_operations() {
-        assert!(matches_path("/api/membership//catalog"));
-        assert!(matches_path("/api//admin//membership/catalog/"));
-        assert!(!matches_path("/api/admin//membership/operations"));
-        assert!(!matches_path("/api/membership//operations/overview"));
-        assert!(!matches_path("/api/membership-other"));
-    }
 }

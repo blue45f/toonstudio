@@ -7,7 +7,6 @@ mod edit_engine;
 mod graph_validation;
 mod ledger;
 mod parser_engine;
-mod pg17;
 mod raster_inspector;
 mod request_validation;
 mod types;
@@ -91,12 +90,6 @@ pub fn handle(
             return Ok(Some(csrf));
         }
     }
-    if state
-        .config
-        .is_pg17_domain_enabled(pg17::SCENARIO_NODE_DOMAIN)
-    {
-        return pg17::handle(state, user_id, req, ctx);
-    }
     if lower == "/api/studio-ai/scenario-node/projects" && req.method == HttpMethod::Get {
         return handle_list_projects(state, ledger, user_id).map(Some);
     }
@@ -153,7 +146,7 @@ pub fn handle(
     }
 }
 
-pub(super) fn extract_tail_segment<'a>(lower: &'a str, raw: &'a str, prefix_segments: &[&str]) -> Option<&'a str> {
+fn extract_tail_segment<'a>(lower: &'a str, raw: &'a str, prefix_segments: &[&str]) -> Option<&'a str> {
     let lower_trimmed = lower.trim_end_matches('/');
     let lower_segs: Vec<&str> = lower_trimmed.strip_prefix('/')?.split('/').collect();
     if lower_segs.len() != prefix_segments.len() + 1
@@ -192,7 +185,7 @@ fn require_user(ctx: &RequestContext) -> Result<&str, ApiError> {
         .ok_or_else(|| ApiError::unauthorized(Some("AUTH_REQUIRED"), "시나리오를 저장하거나 실행하려면 로그인해 주세요."))
 }
 
-pub(super) fn bad_op(msg: &str) -> ApiError {
+fn bad_op(msg: &str) -> ApiError {
     ApiError::new(
         400,
         json!({ "statusCode": 400, "error": "Bad Request", "code": "INVALID_SCENARIO_OPERATION", "message": msg }),

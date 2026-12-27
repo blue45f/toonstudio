@@ -19,9 +19,9 @@ use super::domain_store::Ledger;
 use super::CoreState;
 use crate::crypto::sha256_hex;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::pg_rw::{messaging as pg_msg, PgRwPool};
 use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 
+const ROOT_PATH: &str = "/api/messages";
 const CACHE_CONTROL_PRIVATE: &str = "private, no-store, max-age=0";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -243,86 +243,11 @@ fn route_segments(req: &HttpRequest) -> (Vec<&str>, Vec<&str>) {
     (lower, orig)
 }
 
-enum MsgRoute<'a> {
-    ListThreads,
-    GetThread(&'a str),
-    CreateRequest,
-    AcceptRequest(&'a str),
-    DeclineRequest(&'a str),
-    SendMessage(&'a str),
-    MarkRead(&'a str),
-    ArchiveThread(&'a str),
-    MuteThread(&'a str),
-    UnreadCount,
-    GetPreferences,
-    UpdatePreferences,
-    ListBlocks,
-    BlockUser(&'a str),
-    UnblockUser(&'a str),
-    ReportMessage(&'a str),
-}
-
 pub(super) fn matches_path(path: &str) -> bool {
-    let mut segs = path.split('/').filter(|s| !s.is_empty());
-    segs.next().is_some_and(|s| s.eq_ignore_ascii_case("api"))
-        && segs
-            .next()
-            .is_some_and(|s| s.eq_ignore_ascii_case("messages"))
-}
-
-fn parse_route<'a>(
-    method: &HttpMethod,
-    lower: &[&'a str],
-    orig: &[&'a str],
-) -> Option<MsgRoute<'a>> {
-    let id_at = |idx: usize| orig.get(idx).copied().unwrap_or(lower[idx]);
-    match (method, lower) {
-        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "threads"]) => {
-            Some(MsgRoute::ListThreads)
-        }
-        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "threads", _]) => {
-            Some(MsgRoute::GetThread(id_at(3)))
-        }
-        (HttpMethod::Post, ["api", "messages", "requests"]) => Some(MsgRoute::CreateRequest),
-        (HttpMethod::Post, ["api", "messages", "requests", _, "accept"]) => {
-            Some(MsgRoute::AcceptRequest(id_at(3)))
-        }
-        (HttpMethod::Post, ["api", "messages", "requests", _, "decline"]) => {
-            Some(MsgRoute::DeclineRequest(id_at(3)))
-        }
-        (HttpMethod::Post, ["api", "messages", "threads", _, "messages"]) => {
-            Some(MsgRoute::SendMessage(id_at(3)))
-        }
-        (HttpMethod::Post, ["api", "messages", "threads", _, "read"]) => {
-            Some(MsgRoute::MarkRead(id_at(3)))
-        }
-        (HttpMethod::Post, ["api", "messages", "threads", _, "archive"]) => {
-            Some(MsgRoute::ArchiveThread(id_at(3)))
-        }
-        (HttpMethod::Post, ["api", "messages", "threads", _, "mute"]) => {
-            Some(MsgRoute::MuteThread(id_at(3)))
-        }
-        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "unread-count"]) => {
-            Some(MsgRoute::UnreadCount)
-        }
-        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "preferences"]) => {
-            Some(MsgRoute::GetPreferences)
-        }
-        (HttpMethod::Patch, ["api", "messages", "preferences"]) => {
-            Some(MsgRoute::UpdatePreferences)
-        }
-        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "blocks"]) => {
-            Some(MsgRoute::ListBlocks)
-        }
-        (HttpMethod::Post, ["api", "messages", "blocks", _]) => Some(MsgRoute::BlockUser(id_at(3))),
-        (HttpMethod::Delete, ["api", "messages", "blocks", _]) => {
-            Some(MsgRoute::UnblockUser(id_at(3)))
-        }
-        (HttpMethod::Post, ["api", "messages", _, "report"]) => {
-            Some(MsgRoute::ReportMessage(id_at(2)))
-        }
-        _ => None,
-    }
+    path == ROOT_PATH
+        || path
+            .strip_prefix(ROOT_PATH)
+            .is_some_and(|rest| rest.starts_with('/'))
 }
 
 pub(super) fn handle(
@@ -335,248 +260,68 @@ pub(super) fn handle(
         return Ok(None);
     }
     let (lower, orig) = route_segments(req);
-    let Some(route) = parse_route(&req.method, lower.as_slice(), orig.as_slice()) else {
-        return Ok(None);
-    };
-    if state.config.is_pg17_domain_enabled("messaging") {
-        let pool = state
-            .pg_rw
-            .as_deref()
-            .ok_or_else(|| private_no_store_err(database_unavailable_503("messaging")))?;
-        return dispatch_pg17(pool, route, req, ctx).map(Some);
+
+    match (&req.method, lower.as_slice()) {
+        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "threads"]) => {
+            threads::handle_list_threads(state, ledger, req, ctx).map(Some)
+        }
+        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "threads", _]) => {
+            let tid = orig.get(3).copied().unwrap_or(lower[3]);
+            threads::handle_get_thread(state, ledger, req, ctx, tid).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", "requests"]) => {
+            requests::handle_create_request(state, ledger, req, ctx).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", "requests", _, "accept"]) => {
+            let tid = orig.get(3).copied().unwrap_or(lower[3]);
+            requests::handle_accept_request(state, ledger, ctx, tid).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", "requests", _, "decline"]) => {
+            let tid = orig.get(3).copied().unwrap_or(lower[3]);
+            requests::handle_decline_request(state, ledger, ctx, tid).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", "threads", _, "messages"]) => {
+            let tid = orig.get(3).copied().unwrap_or(lower[3]);
+            requests::handle_send_message(state, ledger, req, ctx, tid).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", "threads", _, "read"]) => {
+            let tid = orig.get(3).copied().unwrap_or(lower[3]);
+            threads::handle_mark_read(state, ledger, req, ctx, tid).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", "threads", _, "archive"]) => {
+            let tid = orig.get(3).copied().unwrap_or(lower[3]);
+            threads::handle_archive_thread(state, ledger, req, ctx, tid).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", "threads", _, "mute"]) => {
+            let tid = orig.get(3).copied().unwrap_or(lower[3]);
+            threads::handle_mute_thread(state, ledger, req, ctx, tid).map(Some)
+        }
+        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "unread-count"]) => {
+            threads::handle_unread_count(state, ledger, ctx).map(Some)
+        }
+        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "preferences"]) => {
+            moderation::handle_get_preferences(state, ledger, ctx).map(Some)
+        }
+        (HttpMethod::Patch, ["api", "messages", "preferences"]) => {
+            moderation::handle_update_preferences(state, ledger, req, ctx).map(Some)
+        }
+        (HttpMethod::Get | HttpMethod::Head, ["api", "messages", "blocks"]) => {
+            moderation::handle_list_blocks(state, ledger, ctx).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", "blocks", _]) => {
+            let uid = orig.get(3).copied().unwrap_or(lower[3]);
+            moderation::handle_block_user(state, ledger, ctx, uid).map(Some)
+        }
+        (HttpMethod::Delete, ["api", "messages", "blocks", _]) => {
+            let uid = orig.get(3).copied().unwrap_or(lower[3]);
+            moderation::handle_unblock_user(state, ledger, ctx, uid).map(Some)
+        }
+        (HttpMethod::Post, ["api", "messages", _, "report"]) => {
+            let mid = orig.get(2).copied().unwrap_or(lower[2]);
+            moderation::handle_report_message(state, ledger, req, ctx, mid).map(Some)
+        }
+        _ => Ok(None),
     }
-    match route {
-        MsgRoute::ListThreads => threads::handle_list_threads(state, ledger, req, ctx),
-        MsgRoute::GetThread(tid) => threads::handle_get_thread(state, ledger, req, ctx, tid),
-        MsgRoute::CreateRequest => requests::handle_create_request(state, ledger, req, ctx),
-        MsgRoute::AcceptRequest(tid) => requests::handle_accept_request(state, ledger, ctx, tid),
-        MsgRoute::DeclineRequest(tid) => requests::handle_decline_request(state, ledger, ctx, tid),
-        MsgRoute::SendMessage(tid) => requests::handle_send_message(state, ledger, req, ctx, tid),
-        MsgRoute::MarkRead(tid) => threads::handle_mark_read(state, ledger, req, ctx, tid),
-        MsgRoute::ArchiveThread(tid) => {
-            threads::handle_archive_thread(state, ledger, req, ctx, tid)
-        }
-        MsgRoute::MuteThread(tid) => threads::handle_mute_thread(state, ledger, req, ctx, tid),
-        MsgRoute::UnreadCount => threads::handle_unread_count(state, ledger, ctx),
-        MsgRoute::GetPreferences => moderation::handle_get_preferences(state, ledger, ctx),
-        MsgRoute::UpdatePreferences => {
-            moderation::handle_update_preferences(state, ledger, req, ctx)
-        }
-        MsgRoute::ListBlocks => moderation::handle_list_blocks(state, ledger, ctx),
-        MsgRoute::BlockUser(uid) => moderation::handle_block_user(state, ledger, ctx, uid),
-        MsgRoute::UnblockUser(uid) => moderation::handle_unblock_user(state, ledger, ctx, uid),
-        MsgRoute::ReportMessage(mid) => {
-            moderation::handle_report_message(state, ledger, req, ctx, mid)
-        }
-    }
-    .map(Some)
-}
-
-fn private_no_store_err(mut err: ApiError) -> ApiError {
-    err.headers
-        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
-    err.headers
-        .push(("Cache-Control".into(), CACHE_CONTROL_PRIVATE.into()));
-    err
-}
-
-fn map_pg_err(err: pg_msg::MessagingPgError) -> ApiError {
-    private_no_store_err(err.to_api_error())
-}
-
-fn bad_pg_request() -> ApiError {
-    private_no_store_err(ApiError::bad_request("메시지 요청 내용을 확인해 주세요."))
-}
-
-fn parse_query_usize(raw: &str, min: usize, max: usize) -> Result<usize, ApiError> {
-    let n = raw.trim().parse::<i64>().map_err(|_| bad_pg_request())?;
-    let (lo, hi) = (i64::try_from(min).unwrap_or(0), i64::try_from(max).unwrap_or(i64::MAX));
-    if !(lo..=hi).contains(&n) {
-        return Err(bad_pg_request());
-    }
-    Ok(n as usize)
-}
-
-fn optional_str_field(obj: &Map<String, Value>, key: &str) -> Result<Option<String>, ApiError> {
-    match obj.get(key) {
-        None => Ok(None),
-        Some(v) => v.as_str().map(str::to_string).ok_or_else(bad_pg_request).map(Some),
-    }
-}
-
-fn optional_bool_field(obj: &Map<String, Value>, key: &str) -> Result<Option<bool>, ApiError> {
-    match obj.get(key) {
-        None => Ok(None),
-        Some(v) => v.as_bool().ok_or_else(bad_pg_request).map(Some),
-    }
-}
-
-fn check_allowed_query(req: &HttpRequest, allowed: &[&str]) -> Result<(), ApiError> {
-    for (k, vals) in &req.query {
-        if !allowed.contains(&k.as_str()) || vals.len() > 1 {
-            return Err(bad_pg_request());
-        }
-    }
-    Ok(())
-}
-
-fn dispatch_pg17(
-    pool: &PgRwPool,
-    route: MsgRoute<'_>,
-    req: &HttpRequest,
-    ctx: &RequestContext,
-) -> Result<HttpResponse, ApiError> {
-    let actor = directory::require_auth_user_id(ctx).map_err(private_no_store_err)?;
-    let (status, val) = match route {
-        MsgRoute::ListThreads => {
-            check_allowed_query(req, &["tab", "limit", "offset"])?;
-            let tab = match req.query_first("tab") {
-                None => pg_msg::ThreadListTab::Active,
-                Some(raw) => pg_msg::parse_thread_tab(raw).map_err(map_pg_err)?,
-            };
-            let limit = match req.query_first("limit") {
-                None => pg_msg::DEFAULT_THREAD_LIST_LIMIT,
-                Some(raw) => parse_query_usize(raw, 1, pg_msg::MAX_THREAD_LIST_LIMIT)?,
-            };
-            let offset = match req.query_first("offset") {
-                None => 0,
-                Some(raw) => parse_query_usize(raw, 0, pg_msg::MAX_THREAD_LIST_OFFSET)?,
-            };
-            let q = pg_msg::ListThreadsQuery { tab, limit, offset };
-            (200, pg_msg::list_threads(pool, actor, &q).map_err(map_pg_err)?)
-        }
-        MsgRoute::GetThread(tid) => {
-            check_allowed_query(req, &["before", "limit"])?;
-            let before = req.query_first("before").map(str::to_string);
-            let limit = match req.query_first("limit") {
-                None => pg_msg::DEFAULT_THREAD_DETAIL_LIMIT,
-                Some(raw) => parse_query_usize(raw, 1, pg_msg::MAX_THREAD_DETAIL_LIMIT)?,
-            };
-            let q = pg_msg::GetThreadQuery { before, limit };
-            (200, pg_msg::get_thread(pool, actor, tid, &q).map_err(map_pg_err)?)
-        }
-        MsgRoute::CreateRequest => {
-            let obj = parse_json_object_or_empty(req, false).map_err(private_no_store_err)?;
-            if obj.keys().any(|k| {
-                !matches!(
-                    k.as_str(),
-                    "recipientId" | "category" | "text" | "contextType" | "contextId" | "contextLabel"
-                )
-            }) {
-                return Err(bad_pg_request());
-            }
-            let input = pg_msg::CreateRequestInput {
-                recipient_id: obj.get("recipientId").and_then(Value::as_str).ok_or_else(bad_pg_request)?.to_string(),
-                category: match obj.get("category") {
-                    None => pg_msg::RequestCategory::General,
-                    Some(v) => pg_msg::parse_request_category(v.as_str().ok_or_else(bad_pg_request)?).map_err(map_pg_err)?,
-                },
-                text: obj.get("text").and_then(Value::as_str).ok_or_else(bad_pg_request)?.to_string(),
-                context_type: match obj.get("contextType") {
-                    None => pg_msg::ContextType::Profile,
-                    Some(v) => pg_msg::parse_context_type(v.as_str().ok_or_else(bad_pg_request)?).map_err(map_pg_err)?,
-                },
-                context_id: optional_str_field(&obj, "contextId")?,
-                context_label: optional_str_field(&obj, "contextLabel")?,
-            };
-            (201, pg_msg::create_request(pool, actor, &input).map_err(map_pg_err)?)
-        }
-        MsgRoute::AcceptRequest(tid) => {
-            (200, pg_msg::accept_request(pool, actor, tid).map_err(map_pg_err)?)
-        }
-        MsgRoute::DeclineRequest(tid) => {
-            (200, pg_msg::decline_request(pool, actor, tid).map_err(map_pg_err)?)
-        }
-        MsgRoute::SendMessage(tid) => {
-            let obj = parse_json_object_or_empty(req, false).map_err(private_no_store_err)?;
-            if obj
-                .keys()
-                .any(|k| !matches!(k.as_str(), "text" | "type" | "contextId" | "contextLabel"))
-            {
-                return Err(bad_pg_request());
-            }
-            let input = pg_msg::SendMessageInput {
-                text: obj.get("text").and_then(Value::as_str).ok_or_else(bad_pg_request)?.to_string(),
-                msg_type: match obj.get("type") {
-                    None => pg_msg::MessageKind::Text,
-                    Some(v) => pg_msg::parse_message_kind(v.as_str().ok_or_else(bad_pg_request)?).map_err(map_pg_err)?,
-                },
-                context_id: optional_str_field(&obj, "contextId")?,
-                context_label: optional_str_field(&obj, "contextLabel")?,
-            };
-            (201, pg_msg::send_message(pool, actor, tid, &input).map_err(map_pg_err)?)
-        }
-        MsgRoute::MarkRead(tid) => {
-            let obj = parse_json_object_or_empty(req, true).map_err(private_no_store_err)?;
-            if obj.keys().any(|k| k != "messageId") {
-                return Err(bad_pg_request());
-            }
-            let message_id = optional_str_field(&obj, "messageId")?;
-            (200, pg_msg::mark_read(pool, actor, tid, message_id.as_deref()).map_err(map_pg_err)?)
-        }
-        MsgRoute::ArchiveThread(tid) => {
-            let obj = parse_json_object_or_empty(req, true).map_err(private_no_store_err)?;
-            if obj.keys().any(|k| k != "archived") {
-                return Err(bad_pg_request());
-            }
-            let archived = optional_bool_field(&obj, "archived")?.unwrap_or(true);
-            (200, pg_msg::archive_thread(pool, actor, tid, archived).map_err(map_pg_err)?)
-        }
-        MsgRoute::MuteThread(tid) => {
-            let obj = parse_json_object_or_empty(req, false).map_err(private_no_store_err)?;
-            if obj.len() != 1 || !obj.contains_key("until") {
-                return Err(bad_pg_request());
-            }
-            let until = match obj.get("until") {
-                Some(Value::Null) => None,
-                Some(Value::String(raw)) => Some(raw.as_str()),
-                _ => return Err(bad_pg_request()),
-            };
-            (200, pg_msg::mute_thread(pool, actor, tid, until).map_err(map_pg_err)?)
-        }
-        MsgRoute::UnreadCount => (200, pg_msg::unread_count(pool, actor).map_err(map_pg_err)?),
-        MsgRoute::GetPreferences => {
-            (200, pg_msg::get_preferences(pool, actor).map_err(map_pg_err)?)
-        }
-        MsgRoute::UpdatePreferences => {
-            let obj = parse_json_object_or_empty(req, false).map_err(private_no_store_err)?;
-            if obj
-                .keys()
-                .any(|k| !matches!(k.as_str(), "receiveFrom" | "emailNotification" | "readReceipt"))
-            {
-                return Err(bad_pg_request());
-            }
-            let input = pg_msg::UpdatePreferencesInput {
-                receive_from: match obj.get("receiveFrom") {
-                    None => None,
-                    Some(v) => Some(pg_msg::parse_receive_from(v.as_str().ok_or_else(bad_pg_request)?).map_err(map_pg_err)?),
-                },
-                email_notification: optional_bool_field(&obj, "emailNotification")?,
-                read_receipt: optional_bool_field(&obj, "readReceipt")?,
-            };
-            (200, pg_msg::update_preferences(pool, actor, &input).map_err(map_pg_err)?)
-        }
-        MsgRoute::ListBlocks => (200, pg_msg::list_blocks(pool, actor).map_err(map_pg_err)?),
-        MsgRoute::BlockUser(uid) => {
-            (200, pg_msg::block_user(pool, actor, uid).map_err(map_pg_err)?)
-        }
-        MsgRoute::UnblockUser(uid) => {
-            (200, pg_msg::unblock_user(pool, actor, uid).map_err(map_pg_err)?)
-        }
-        MsgRoute::ReportMessage(mid) => {
-            let obj = parse_json_object_or_empty(req, false).map_err(private_no_store_err)?;
-            if obj.keys().any(|k| !matches!(k.as_str(), "reason" | "details")) {
-                return Err(bad_pg_request());
-            }
-            let reason = obj.get("reason").and_then(Value::as_str).ok_or_else(bad_pg_request)?;
-            let input = pg_msg::ReportMessageInput {
-                reason: pg_msg::parse_report_reason(reason).map_err(map_pg_err)?,
-                details: optional_str_field(&obj, "details")?.unwrap_or_default(),
-            };
-            (201, pg_msg::report_message(pool, actor, mid, &input).map_err(map_pg_err)?)
-        }
-    };
-    Ok(json_response(status, &val))
 }
 
 pub(super) fn json_response(status: u16, value: &Value) -> HttpResponse {

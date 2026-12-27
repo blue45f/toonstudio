@@ -22,10 +22,9 @@ export const FEDERATED_DATA_PLANE_POLICY = {
       "trafficWeight": 1
     },
     "cockroachdb-basic": {
-      "billingBoundary": "free-allowance-with-app-cap",
+      "billingBoundary": "hard-stop-free",
       "applicationHardCapRatio": 0.8,
-      "trafficWeight": 1,
-      "lifecycleState": "trial-credits-only"
+      "trafficWeight": 1
     },
     "azure-cosmos-free": {
       "billingBoundary": "free-allowance-with-app-cap",
@@ -65,14 +64,12 @@ export const FEDERATED_DATA_PLANE_POLICY = {
     "neon-free": {
       "billingBoundary": "hard-stop-free",
       "applicationHardCapRatio": 0.8,
-      "trafficWeight": 1,
-      "lifecycleState": "retired-forbidden"
+      "trafficWeight": 1
     },
     "supabase-free": {
       "billingBoundary": "hard-stop-free",
       "applicationHardCapRatio": 0.8,
-      "trafficWeight": 1,
-      "lifecycleState": "retired-forbidden"
+      "trafficWeight": 1
     },
     "upstash-redis-free": {
       "billingBoundary": "hard-stop-free",

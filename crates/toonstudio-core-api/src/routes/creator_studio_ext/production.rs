@@ -32,7 +32,7 @@ const FORBIDDEN_KIT_KEYS: [&str; 10] = [
     "privatekey",
 ];
 
-pub(super) fn capabilities_json(access: WorkAccess) -> Value {
+fn capabilities_json(access: WorkAccess) -> Value {
     json!({
         "view": access.view,
         "edit": access.edit,
@@ -43,7 +43,7 @@ pub(super) fn capabilities_json(access: WorkAccess) -> Value {
     })
 }
 
-pub(super) fn empty_production_doc(work_id: &str, title: &str, now_iso: &str) -> Value {
+fn empty_production_doc(work_id: &str, title: &str, now_iso: &str) -> Value {
     let trimmed = title.trim();
     json!({
         "schemaVersion": 3,
@@ -63,7 +63,7 @@ pub(super) fn empty_production_doc(work_id: &str, title: &str, now_iso: &str) ->
     })
 }
 
-pub(super) fn empty_personal_kit_doc(now_iso: &str) -> Value {
+fn empty_personal_kit_doc(now_iso: &str) -> Value {
     json!({
         "schemaVersion": 1,
         "updatedAt": now_iso,
@@ -118,7 +118,7 @@ pub(super) fn get_workspace(
     Ok(private_no_store_json(200, &val))
 }
 
-pub(super) fn validate_production_document(work_id: &str, doc: &Value) -> Result<(), ApiError> {
+fn validate_production_document(work_id: &str, doc: &Value) -> Result<(), ApiError> {
     let obj = doc
         .as_object()
         .ok_or_else(|| ApiError::bad_request("제작 운영 문서 형식이 올바르지 않아요."))?;
@@ -283,7 +283,7 @@ pub(super) fn validate_production_document(work_id: &str, doc: &Value) -> Result
     Ok(())
 }
 
-pub(super) fn protected_production_operation(current: &Value, next: &Value) -> Option<&'static str> {
+fn protected_production_operation(current: &Value, next: &Value) -> Option<&'static str> {
     if current.get("roleAssignments") != next.get("roleAssignments")
         || current.get("members") != next.get("members")
     {
@@ -507,7 +507,7 @@ fn inspect_personal_kit_safe(val: &Value, depth: usize, entries: &mut usize) -> 
     }
 }
 
-pub(super) fn validate_personal_kit_doc(doc: &Value) -> Result<(), ApiError> {
+fn validate_personal_kit_doc(doc: &Value) -> Result<(), ApiError> {
     let obj = doc
         .as_object()
         .ok_or_else(|| ApiError::bad_request("Personal Kit 형식이 올바르지 않아요."))?;

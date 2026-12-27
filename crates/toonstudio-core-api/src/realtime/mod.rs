@@ -92,8 +92,6 @@ pub struct WsUpgradeContext<'a> {
     pub stop: &'a Arc<AtomicBool>,
     pub active_ws: &'a Arc<AtomicUsize>,
     pub creator_state: &'a crate::routes::creator_studio_store::CreatorStudioState,
-    pub pg17_stroke_active: bool,
-    pub pg_rw: Option<&'a crate::pg_rw::PgRwPool>,
     pub stroke_user: Option<&'a str>,
     pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
     pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
@@ -157,9 +155,7 @@ pub fn handle_websocket_upgrade(
             .filter(|room| !room.is_empty() && room.len() <= 160)
             .zip(ws_ctx.stroke_user)
             .filter(|(room, user)| {
-                crate::routes::studio_stroke_access::require_access_with_mode(
-                    ws_ctx.pg17_stroke_active,
-                    ws_ctx.pg_rw,
+                crate::routes::studio_stroke_access::require_access(
                     ws_ctx.creator_state,
                     user,
                     room,
@@ -221,8 +217,6 @@ pub fn handle_websocket_upgrade(
         WsStrokeSessionDeps {
             raw_tscr_room,
             creator_state: Some(ws_ctx.creator_state),
-            pg17_stroke_active: ws_ctx.pg17_stroke_active,
-            pg_rw: ws_ctx.pg_rw,
             stroke_tsh1: ws_ctx.stroke_tsh1,
             realtime_plane: ws_ctx.realtime_plane,
         },

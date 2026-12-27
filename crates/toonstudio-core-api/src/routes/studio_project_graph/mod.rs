@@ -1,15 +1,7 @@
-#![forbid(unsafe_code)]
-//! 스튜디오 프로젝트 그래프 6개 서브도메인(28개 라우트) 순수 Rust 원장 및 PG17 핸들러.
+//! 스튜디오 프로젝트 그래프 6개 서브도메인(28개 라우트) 순수 Rust 원장 핸들러.
 
 mod acoustic_rooms;
 mod compatibility_and_policy;
-mod pg17;
-mod pg17_compat_policy;
-mod pg17_core_graph;
-#[cfg(test)]
-mod pg17_tests;
-mod pg17_version_shares;
-mod pg17_world_acoustic;
 mod version_shares;
 mod world_and_poll;
 
@@ -82,67 +74,39 @@ impl Ledger for StudioProjectGraphLedger {
 }
 
 pub fn matches_path(path: &str) -> bool {
-    let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
-    let Some((&a, rest)) = segs.split_first() else { return false };
-    let Some((&b, sub)) = rest.split_first() else { return false };
-    if !a.eq_ignore_ascii_case("api") || !b.eq_ignore_ascii_case("studio-project-graph") {
+    let lower = path.trim_end_matches('/').to_ascii_lowercase();
+    let Some(rest) = lower.strip_prefix("/api/studio-project-graph/") else {
         return false;
-    }
-    match sub {
-        [k0, _] => k0.eq_ignore_ascii_case("version-shares"),
-        [k0, _, k2] => {
-            (k0.eq_ignore_ascii_case("projects") && k2.eq_ignore_ascii_case("compatibility-reports"))
-                || (k0.eq_ignore_ascii_case("compatibility-reports")
-                    && k2.eq_ignore_ascii_case("approve"))
-                || (k0.eq_ignore_ascii_case("reviews") && k2.eq_ignore_ascii_case("policy"))
-                || (k0.eq_ignore_ascii_case("artifacts")
-                    && (k2.eq_ignore_ascii_case("manuscript-snapshots")
-                        || k2.eq_ignore_ascii_case("version-shares")))
-                || (k0.eq_ignore_ascii_case("works")
-                    && (k2.eq_ignore_ascii_case("space-poll") || k2.eq_ignore_ascii_case("world")))
-        }
-        [k0, _, k2, k3] => {
-            (k0.eq_ignore_ascii_case("reviews")
-                && k2.eq_ignore_ascii_case("policy")
-                && (k3.eq_ignore_ascii_case("history") || k3.eq_ignore_ascii_case("commands")))
-                || (k0.eq_ignore_ascii_case("artifacts")
-                    && (k2.eq_ignore_ascii_case("manuscript-snapshots")
-                        || k2.eq_ignore_ascii_case("version-shares")))
-                || (k0.eq_ignore_ascii_case("works")
-                    && k2.eq_ignore_ascii_case("world")
-                    && k3.eq_ignore_ascii_case("publish"))
-                || (k0.eq_ignore_ascii_case("works")
-                    && k2.eq_ignore_ascii_case("acoustic")
-                    && k3.eq_ignore_ascii_case("door"))
-        }
-        [k0, _, k2, k3, k4] => {
-            (k0.eq_ignore_ascii_case("artifacts")
-                && k2.eq_ignore_ascii_case("version-shares")
-                && k4.eq_ignore_ascii_case("revoke"))
-                || (k0.eq_ignore_ascii_case("works")
-                    && k2.eq_ignore_ascii_case("acoustic")
-                    && k3.eq_ignore_ascii_case("sessions")
-                    && (k4.eq_ignore_ascii_case("open")
-                        || k4.eq_ignore_ascii_case("read-open-intent")
-                        || k4.eq_ignore_ascii_case("read")
-                        || k4.eq_ignore_ascii_case("renew")
-                        || k4.eq_ignore_ascii_case("close")))
-                || (k0.eq_ignore_ascii_case("works")
-                    && k2.eq_ignore_ascii_case("acoustic")
-                    && k3.eq_ignore_ascii_case("conversations")
-                    && (k4.eq_ignore_ascii_case("propose")
-                        || k4.eq_ignore_ascii_case("read")
-                        || k4.eq_ignore_ascii_case("change")
-                        || k4.eq_ignore_ascii_case("renew")))
-        }
-        [k0, _, k2, k3, _, k5] => {
-            k0.eq_ignore_ascii_case("works")
-                && k2.eq_ignore_ascii_case("acoustic")
-                && k3.eq_ignore_ascii_case("zones")
-                && k5.eq_ignore_ascii_case("door")
-        }
-        _ => false,
-    }
+    };
+    let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
+    matches!(
+        segs.as_slice(),
+        ["projects", _, "compatibility-reports"]
+            | ["compatibility-reports", _, "approve"]
+            | ["reviews", _, "policy"]
+            | ["reviews", _, "policy", "history"]
+            | ["reviews", _, "policy", "commands"]
+            | ["artifacts", _, "manuscript-snapshots"]
+            | ["artifacts", _, "manuscript-snapshots", _]
+            | ["artifacts", _, "version-shares"]
+            | ["artifacts", _, "version-shares", _]
+            | ["artifacts", _, "version-shares", _, "revoke"]
+            | ["version-shares", _]
+            | ["works", _, "space-poll"]
+            | ["works", _, "world"]
+            | ["works", _, "world", "publish"]
+            | ["works", _, "acoustic", "zones", _, "door"]
+            | ["works", _, "acoustic", "door"]
+            | ["works", _, "acoustic", "sessions", "open"]
+            | ["works", _, "acoustic", "sessions", "read-open-intent"]
+            | ["works", _, "acoustic", "sessions", "read"]
+            | ["works", _, "acoustic", "sessions", "renew"]
+            | ["works", _, "acoustic", "sessions", "close"]
+            | ["works", _, "acoustic", "conversations", "propose"]
+            | ["works", _, "acoustic", "conversations", "read"]
+            | ["works", _, "acoustic", "conversations", "change"]
+            | ["works", _, "acoustic", "conversations", "renew"]
+    )
 }
 
 pub fn handle(
@@ -152,15 +116,21 @@ pub fn handle(
     ctx: &RequestContext,
     peer: Option<IpAddr>,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches_path(&req.path) {
+    if !matches_path(&req.normalized_lower_path) {
         return Ok(None);
     }
-    if state.config.is_pg17_domain_enabled(pg17::DOMAIN) {
-        return pg17::handle(state, req, ctx, peer);
-    }
-    let orig: Vec<&str> = req.path.split('/').filter(|s| !s.is_empty()).collect();
-    let lower_owned: Vec<String> = orig.iter().map(|s| s.to_ascii_lowercase()).collect();
-    let lower: Vec<&str> = lower_owned.iter().map(String::as_str).collect();
+    let lower: Vec<&str> = req
+        .normalized_lower_path
+        .trim_end_matches('/')
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
+    let orig: Vec<&str> = req
+        .path
+        .trim_end_matches('/')
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
     let (sub_l, sub_o) = (lower.get(2..).unwrap_or(&[]), orig.get(2..).unwrap_or(&[]));
     if let Some(r) = compatibility_and_policy::dispatch(state, ledger, req, ctx, sub_l, sub_o)? {
         return Ok(Some(r));
@@ -172,18 +142,6 @@ pub fn handle(
         return Ok(Some(r));
     }
     acoustic_rooms::dispatch(state, ledger, req, ctx, sub_l, sub_o)
-}
-
-/// PG17 모드에서 `matches_path`에 포함되지 않는 핵심 18개 프로젝트 그래프 라우트를 처리한다.
-pub fn handle_pg17_core(
-    state: &CoreState,
-    req: &HttpRequest,
-    ctx: &RequestContext,
-) -> Result<Option<HttpResponse>, ApiError> {
-    if !state.config.is_pg17_domain_enabled(pg17::DOMAIN) {
-        return Ok(None);
-    }
-    pg17::handle_core(state, req, ctx)
 }
 
 #[derive(Debug, Clone)]

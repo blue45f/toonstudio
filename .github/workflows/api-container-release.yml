@@ -124,8 +124,8 @@ jobs:
           done
           find .release/image/apps/api/node_modules -exec touch -h -d '@0' {} +
           cp -a apps/api/dist .release/image/apps/api/dist
-          mkdir -p .release/image/data .release/image/deploy/trust .release/image/deploy/core-api .release/image/crates
-          cp -a data/catalog .release/image/data/catalog
+          cp -a apps/api/data .release/image/apps/api/data
+          mkdir -p .release/image/deploy/trust .release/image/deploy/core-api .release/image/crates
           cp deploy/trust/supabase-prod-ca-2021.crt .release/image/deploy/trust/supabase-prod-ca-2021.crt
           cp deploy/core-api/entrypoint.sh .release/image/deploy/core-api/entrypoint.sh
           chmod 0755 .release/image/deploy/core-api/entrypoint.sh

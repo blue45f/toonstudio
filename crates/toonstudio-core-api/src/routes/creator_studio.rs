@@ -29,19 +29,6 @@ fn is_excluded_creator_subpath(path: &str) -> bool {
         || path.starts_with("/api/creator/marketplace/")
 }
 
-/// `creator` PG17 도메인 활성화 시 `pg_rw::creator` 직접 R/W 경로로 위임하며,
-/// 풀이 없거나 장애가 나면 인메모리 `state.creator_studio`로 폴백하지 않고 `503`으로 fail-closed 한다.
-pub fn handle_with_state(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    state: &crate::routes::CoreState,
-) -> Result<Option<HttpResponse>, ApiError> {
-    if state.config.is_pg17_domain_enabled("creator") {
-        return crate::routes::creator_studio_ext::handle_pg17_creator(state, req, ctx);
-    }
-    handle(req, ctx, state.storage.as_ref(), &state.creator_studio)
-}
-
 pub fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,

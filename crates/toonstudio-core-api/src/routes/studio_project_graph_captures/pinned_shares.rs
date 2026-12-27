@@ -167,7 +167,7 @@ pub(super) fn dispatch(
     }
 }
 
-pub(super) fn require_share_uuid(raw: &str) -> Result<&str, ApiError> {
+fn require_share_uuid(raw: &str) -> Result<&str, ApiError> {
     if !is_uuid(raw) {
         return Err(ApiError::bad_request("shareId는 UUID 형식이어야 해요."));
     }

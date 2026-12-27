@@ -16,7 +16,7 @@ media/
 data/
 
 # Large runtime/catalog payloads that are not architecture sources
-data/catalog/
+apps/api/data/
 apps/web/public/assets/
 apps/web/public/generated/
 third_party/

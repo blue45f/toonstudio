@@ -281,9 +281,6 @@ pub(super) fn handle(
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
     let (lower, orig) = route_segments(req);
-    if let Some(res) = super::pg17::try_handle_billing(state, req, ctx, &lower, &orig)? {
-        return Ok(Some(res));
-    }
     if let Some(res) = handle_admin(state, ledger, req, ctx, &lower, &orig)? {
         return Ok(Some(res));
     }

@@ -459,8 +459,8 @@ export const FREE_TIER_INFRA_ROWS: readonly EngineeringMapRow[] = [
         "Nine candidates that could later hold independent data such as accounts, projects, audit records and AI jobs. Until authentication, usage readings, connection code, permissions and tests are done, they do not count as production capacity.",
       ),
       limit: t(
-        "공급자 한도 중 저장만 발췌(연합 JSON 기록): TiDB 25 GiB·CockroachDB 10 GiB(과거 무료 Basic 기준; 2026-12-27 기준 신규 무료 종료·체험 크레딧 후 유료)·Turso 5 GB·Cosmos 25 GB·DynamoDB 25 GiB·Atlas M0 512 MiB·Convex 512 MiB·Appwrite 2 GiB·MotherDuck 10 GB.",
-        "Storage limits only, from the federation JSON: TiDB 25 GiB, CockroachDB 10 GiB (historical free Basic tier; closed to new clusters as of 2026-12-27, trial credits then paid), Turso 5 GB, Cosmos 25 GB, DynamoDB 25 GiB, Atlas M0 512 MiB, Convex 512 MiB, Appwrite 2 GiB, MotherDuck 10 GB. Request limits are in the JSON.",
+        "공급자 한도 중 저장만 발췌(연합 JSON 기록): TiDB 25 GiB·CockroachDB 10 GiB·Turso 5 GB·Cosmos 25 GB·DynamoDB 25 GiB·Atlas M0 512 MiB·Convex 512 MiB·Appwrite 2 GiB·MotherDuck 10 GB.",
+        "Storage limits only, from the federation JSON: TiDB 25 GiB, CockroachDB 10 GiB, Turso 5 GB, Cosmos 25 GB, DynamoDB 25 GiB, Atlas M0 512 MiB, Convex 512 MiB, Appwrite 2 GiB, MotherDuck 10 GB. Request limits are in the JSON.",
       ),
       "on-exceed": t(
         "연결 전이라 서비스에는 영향이 없습니다. 연결한 뒤에도 사용량 측정값이 없거나 오래되면 실패로 처리하고, 한도가 차도 다른 공급자로 자동 쓰기 전환이나 유료 전환은 하지 않습니다.",

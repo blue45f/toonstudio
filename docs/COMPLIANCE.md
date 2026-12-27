@@ -33,7 +33,7 @@
 
 - **런타임 크롤 기능 없음.** 배포된 서비스는 요청 시점이나 주기 작업으로 외부 플랫폼을 수집하지
   않는다. 크롤 실행 API·관리자 버튼·스케줄러·GitHub Actions 수집 워크플로·DB 실행 이력을 제거했고,
-  랭킹은 커밋된 `data/catalog/catalog.json.gz`에 대한 산식만 사용한다. 갱신은 운영자가 로컬에서
+  랭킹은 커밋된 `apps/api/data/catalog.json.gz`에 대한 산식만 사용한다. 갱신은 운영자가 로컬에서
   `pnpm catalog:update:manual`을 명시적으로 실행하고 결과를 검토·커밋·재배포할 때만 이루어진다.
 - **공식 API 전환(진행 중):** 근본 대응으로 **KMAS(한국만화영상진흥원 만화규장각) 오픈 API**(도서·웹툰
   메타 + `imageDownloadUrl`, REST/JSON, 일 1000회)를 채택. KMAS 메타데이터와 시놉시스는 정당한

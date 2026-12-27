@@ -271,7 +271,7 @@ fn dimensions(b: &[u8]) -> Option<(&'static str, u32, u32)> {
     Some(("webp", w, h))
 }
 
-pub(super) fn image(b: Value) -> Result<(String, Vec<u8>, u32, u32), ApiError> {
+fn image(b: Value) -> Result<(String, Vec<u8>, u32, u32), ApiError> {
     let bad = ApiError::bad_request;
     let raw = b["dataBase64"]
         .as_str()

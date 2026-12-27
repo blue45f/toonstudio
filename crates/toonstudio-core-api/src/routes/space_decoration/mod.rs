@@ -276,242 +276,6 @@ fn scope(raw: &str) -> Result<String, ApiError> {
     Ok(s.into())
 }
 
-pub(super) fn matches(path: &str) -> bool {
-    let mut segs = path.split('/').filter(|s| !s.is_empty());
-    matches!(
-        (segs.next(), segs.next(), segs.next(), segs.next()),
-        (Some("api"), Some("studio"), Some("space"), Some("decoration" | "furniture"))
-    )
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SpaceRoute<'a> {
-    Decoration { key: &'a str, place: &'a str },
-    FurnitureListOrUpload,
-    FurnitureReadUrl { id: &'a str },
-}
-
-fn raw_path_segments(raw_target: &str) -> Vec<&str> {
-    let path_and_query = match raw_target.split_once("://") {
-        Some((scheme, rest))
-            if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") =>
-        {
-            rest.find('/').map_or("/", |idx| &rest[idx..])
-        }
-        _ => raw_target,
-    };
-    let path = path_and_query.split(['?', '#']).next().unwrap_or_default();
-    path.split('/').filter(|seg| !seg.is_empty()).collect()
-}
-
-/// `//`와 대문자 경로 세그먼트를 정규화하되 `scopeKey`·`place`·`id` 원문 대소문자와 `%2F`는 보존한다.
-fn parse_space_route(raw_target: &str) -> Option<SpaceRoute<'_>> {
-    let segs = raw_path_segments(raw_target);
-    if segs.len() < 4
-        || !segs[0].eq_ignore_ascii_case("api")
-        || !segs[1].eq_ignore_ascii_case("studio")
-        || !segs[2].eq_ignore_ascii_case("space")
-    {
-        return None;
-    }
-    match &segs[3..] {
-        [section, key, place] if section.eq_ignore_ascii_case("decoration") => {
-            Some(SpaceRoute::Decoration {
-                key,
-                place,
-            })
-        }
-        [section] if section.eq_ignore_ascii_case("furniture") => {
-            Some(SpaceRoute::FurnitureListOrUpload)
-        }
-        [section, id, action]
-            if section.eq_ignore_ascii_case("furniture")
-                && action.eq_ignore_ascii_case("read-url") =>
-        {
-            Some(SpaceRoute::FurnitureReadUrl { id })
-        }
-        _ => None,
-    }
-}
-
-fn pg17_no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
-    res.set_header("Cache-Control", "no-store, max-age=0");
-    res
-}
-
-fn pg17_no_store_err(mut err: ApiError) -> ApiError {
-    err.headers
-        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
-    err.headers
-        .push(("Cache-Control".into(), "no-store, max-age=0".into()));
-    err
-}
-
-fn map_pg17_error(err: crate::pg_rw::PgRwError) -> ApiError {
-    use crate::pg_rw::{space_decoration as pg_sd, PgRwError};
-    let mapped = match err {
-        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
-        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
-        PgRwError::NotFound(m) => ApiError::not_found(&m),
-        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
-        PgRwError::Conflict { code, message, details } => {
-            if code.as_deref() == Some(pg_sd::PAYLOAD_TOO_LARGE_CODE) {
-                let clean = message
-                    .strip_prefix(pg_sd::PAYLOAD_TOO_LARGE_PREFIX)
-                    .unwrap_or(&message);
-                ApiError::new(
-                    413,
-                    json!({ "statusCode": 413, "error": "Payload Too Large", "message": clean }),
-                )
-            } else if let Some(c) = code {
-                ApiError::conflict(&c, &message, details)
-            } else {
-                let mut body = json!({ "statusCode": 409, "error": "Conflict", "message": message });
-                if let (Some(map), Some(Value::Object(extra))) = (body.as_object_mut(), details) {
-                    for (k, v) in extra {
-                        map.insert(k, v);
-                    }
-                }
-                ApiError::new(409, body)
-            }
-        }
-        PgRwError::RateLimited(m) => ApiError::new(429, json!({ "statusCode": 429, "message": m })),
-        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => {
-            database_unavailable_503("studio-virtual-space-decoration")
-        }
-    };
-    pg17_no_store_err(mapped)
-}
-
-pub(super) fn handle_with_state(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    state: &CoreState,
-) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches(&req.normalized_lower_path) {
-        return Ok(None);
-    }
-    if state
-        .config
-        .is_pg17_domain_enabled("studio-virtual-space-decoration")
-    {
-        let Some(pool) = state.pg_rw.as_deref() else {
-            return Err(pg17_no_store_err(database_unavailable_503(
-                "studio-virtual-space-decoration",
-            )));
-        };
-        return handle_pg17(req, ctx, state, pool).map(Some);
-    }
-    handle(req, ctx, state).map(Some)
-}
-
-fn handle_pg17(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    state: &CoreState,
-    pool: &crate::pg_rw::PgRwPool,
-) -> Result<HttpResponse, ApiError> {
-    use crate::crypto::{random_uuid_v4, sha256_hex};
-    use crate::pg_rw::space_decoration as pg_sd;
-    use crate::routes::admin_production_changes::capture_storage::CaptureStorageBackend;
-    use HttpMethod::*;
-
-    let owner = ctx
-        .auth_user
-        .as_ref()
-        .map(|u| u.user_id.as_str())
-        .filter(|id| !id.trim().is_empty() && !id.contains('\0'))
-        .ok_or_else(|| pg17_no_store_err(ApiError::forbidden("로그인이 필요해요.")))?;
-    let route = parse_space_route(&req.raw_target);
-    let value = match (&req.method, route) {
-        (Get | Head, Some(SpaceRoute::Decoration { key, place })) => {
-            let place = percent_decode_str(place)
-                .ok_or_else(|| pg17_no_store_err(ApiError::not_found("알 수 없는 장소예요.")))?;
-            pg_sd::get_layout(pool, owner, key, &place).map_err(map_pg17_error)?
-        }
-        (Put, Some(SpaceRoute::Decoration { key, place })) => {
-            let place = percent_decode_str(place)
-                .ok_or_else(|| pg17_no_store_err(ApiError::not_found("알 수 없는 장소예요.")))?;
-            let body = parse_json(req).map_err(pg17_no_store_err)?;
-            pg_sd::save_layout(pool, owner, key, &place, &body).map_err(map_pg17_error)?
-        }
-        (Get | Head, Some(SpaceRoute::FurnitureListOrUpload)) => {
-            pg_sd::list_furniture(pool, owner).map_err(map_pg17_error)?
-        }
-        (Post, Some(SpaceRoute::FurnitureListOrUpload)) => {
-            // 비활성·미존재 계정이 레이트리밋 소모, 이미지 재인코딩, 오브젝트 저장소 쓰기까지 도달하지 못하게 먼저 막는다.
-            pg_sd::verify_active_user(pool, owner).map_err(map_pg17_error)?;
-            state.furniture_limits.take(owner).map_err(pg17_no_store_err)?;
-            let backend = CaptureStorageBackend::from_env()
-                .ok_or_else(|| pg17_no_store_err(furniture::unavailable()))?;
-            let body = parse_json(req).map_err(pg17_no_store_err)?;
-            let (name, png, w, h) = furniture::image(body).map_err(pg17_no_store_err)?;
-            let id = random_uuid_v4();
-            let opaque = |s: &str| format!("{s}:{}", sha256_hex(id.as_bytes()));
-            let control = json!({
-                "documentId": opaque("furniture"),
-                "operationId": opaque("furniture-upload"),
-                "labels": { "purpose": "source", "reference": opaque("ref") }
-            })
-            .to_string();
-            let uploaded = backend
-                .upload_immutable_v2(state, "source", &png, "image/png", &control)
-                .map_err(|_| pg17_no_store_err(database_unavailable_503("furniture.storage")))?;
-            let object_path = uploaded["objectPath"]
-                .as_str()
-                .unwrap_or("")
-                .to_owned();
-            let digest = uploaded["digest"].as_str().unwrap_or("").to_owned();
-            pg_sd::insert_furniture(
-                pool,
-                owner,
-                &pg_sd::NewFurnitureRecord {
-                    id,
-                    name,
-                    mime_type: "image/png".into(),
-                    object_path,
-                    digest,
-                    width: w as i32,
-                    height: h as i32,
-                    byte_length: png.len() as i32,
-                },
-            )
-            .map_err(map_pg17_error)?
-        }
-        (Get | Head, Some(SpaceRoute::FurnitureReadUrl { id })) => {
-            let backend = CaptureStorageBackend::from_env()
-                .ok_or_else(|| pg17_no_store_err(furniture::unavailable()))?;
-            let rec = pg_sd::get_furniture_for_read(pool, owner, id).map_err(map_pg17_error)?;
-            let provider_id = backend
-                .provider_id_for("source")
-                .ok_or_else(|| pg17_no_store_err(furniture::unavailable()))?;
-            let obj_ref = json!({
-                "contractVersion": "toonspectrum.private-object-storage.v2",
-                "providerId": provider_id,
-                "purpose": "source",
-                "digest": rec.digest,
-                "objectPath": rec.object_path,
-                "byteLength": rec.byte_length,
-                "contentType": rec.mime_type,
-            });
-            let (url, _) = backend
-                .signed_read_url_v2(state, &obj_ref, 900)
-                .map_err(|_| pg17_no_store_err(database_unavailable_503("furniture.storage")))?;
-            json!({ "url": url, "expiresInSeconds": 900 })
-        }
-        _ => {
-            return Err(pg17_no_store_err(ApiError::not_found(
-                "알 수 없는 배치 범위예요.",
-            )));
-        }
-    };
-    Ok(pg17_no_store_json(
-        if req.method == Post { 201 } else { 200 },
-        &value,
-    ))
-}
-
 pub(super) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -525,7 +289,14 @@ pub(super) fn handle(
         .domain_actor(ctx)?
         .ok_or_else(|| ApiError::forbidden("로그인이 필요해요."))?
         .id;
-    let route = parse_space_route(&req.raw_target);
+    let raw = req
+        .raw_target
+        .split(['?', '#'])
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches('/');
+    let parts = raw.split('/').skip(4).collect::<Vec<_>>();
+    let path = parts.as_slice();
     let get_store = || {
         state
             .config
@@ -533,8 +304,7 @@ pub(super) fn handle(
             .as_ref()
             .ok_or_else(furniture::unavailable)
     };
-    let upload = if matches!((&req.method, &route), (Post, Some(SpaceRoute::FurnitureListOrUpload)))
-    {
+    let upload = if matches!((&req.method, path), (Post, ["furniture"])) {
         state.furniture_limits.take(&owner)?;
         Some(get_store()?.upload(state, parse_json(req)?)?)
     } else {
@@ -543,8 +313,8 @@ pub(super) fn handle(
     let result = run_ledger(state, &state.decoration, req.method.is_read_only(), |d| {
         let empty = Room::default();
         let room = d.owners.get(&owner).unwrap_or(&empty);
-        match (&req.method, &route) {
-            (Get | Head | Put, Some(SpaceRoute::Decoration { key, place })) => {
+        match (&req.method, path) {
+            (Get | Head | Put, ["decoration", key, place]) => {
                 let place = percent_decode_str(place)
                     .filter(|s| district(&json!(s)))
                     .ok_or_else(|| ApiError::not_found("알 수 없는 장소예요."))?;
@@ -558,7 +328,7 @@ pub(super) fn handle(
                     Ok(room.current(&key, &place))
                 }
             }
-            (Get | Head, Some(SpaceRoute::FurnitureListOrUpload)) => Ok(Value::Array(
+            (Get | Head, ["furniture"]) => Ok(Value::Array(
                 room.assets
                     .iter()
                     .rev()
@@ -566,13 +336,13 @@ pub(super) fn handle(
                     .map(Asset::summary)
                     .collect(),
             )),
-            (Post, Some(SpaceRoute::FurnitureListOrUpload)) => {
+            (Post, ["furniture"]) => {
                 let a = upload.ok_or_else(furniture::unavailable)?;
                 let summary = a.summary();
                 d.owners.entry(owner).or_default().assets.push(a);
                 Ok(summary)
             }
-            (Get | Head, Some(SpaceRoute::FurnitureReadUrl { id })) => {
+            (Get | Head, ["furniture", id, "read-url"]) => {
                 let storage = get_store()?;
                 let asset = room
                     .assets
@@ -588,40 +358,4 @@ pub(super) fn handle(
         if req.method == Post { 201 } else { 200 },
         &result,
     ))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn matches_and_parses_duplicate_slash_and_uppercase_space_routes() {
-        assert!(matches("/api/studio/space/decoration/Scope/sky-port"));
-        assert!(matches("//api/studio/space//furniture//abc//read-url"));
-        assert!(!matches("/api/studio/space/decoration-extra/a/b"));
-        assert!(!matches("/api/studio/space/furniture2"));
-        assert_eq!(
-            parse_space_route("/API/Studio/Space//Decoration/Scope%252FA/sky-port/?v=1#top"),
-            Some(SpaceRoute::Decoration {
-                key: "Scope%252FA",
-                place: "sky-port",
-            })
-        );
-        assert_eq!(
-            parse_space_route("https://api.example.test//api/studio/space//FURNITURE/"),
-            Some(SpaceRoute::FurnitureListOrUpload)
-        );
-        assert_eq!(
-            parse_space_route("//api/studio/space/furniture//FurnABC//READ-URL"),
-            Some(SpaceRoute::FurnitureReadUrl { id: "FurnABC" })
-        );
-        assert_eq!(
-            parse_space_route("/api/studio/space/decoration/Scope/sky-port/extra"),
-            None
-        );
-        assert_eq!(
-            parse_space_route("/api/studio/space/decoration//sky-port"),
-            None
-        );
-    }
 }

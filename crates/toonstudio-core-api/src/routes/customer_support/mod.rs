@@ -22,21 +22,10 @@ use serde_json::{Map, Value};
 use super::domain_store::Ledger;
 use super::CoreState;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::pg_rw::PgRwPool;
-use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
+use crate::security_middleware::{ApiError, RequestContext};
 
 use chat_state::ChatEphemeralState;
 use tickets::{SupportAiAttemptRecord, SupportConversationRecord, SupportMessageRecord};
-
-pub(super) fn resolve_pg_pool(state: &CoreState) -> Result<Option<&PgRwPool>, ApiError> {
-    if state.uses_pg17_direct("customer-support") {
-        Ok(state.pg_rw.as_deref())
-    } else if state.config.is_pg17_domain_enabled("customer-support") {
-        Err(database_unavailable_503("customer-support"))
-    } else {
-        Ok(None)
-    }
-}
 
 const AI_CHAT_ROOT: &str = "/api/customer-support";
 const SUPPORT_ROOT: &str = "/api/support";

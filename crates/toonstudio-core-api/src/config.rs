@@ -16,18 +16,6 @@ pub const SESSION_SECRET_MIN_BYTES: usize = 32;
 pub const DEV_FALLBACK_SESSION_SECRET: &str = "toonstudio-insecure-dev-session-secret";
 pub const DEFAULT_CANONICAL_HOST: &str = "www.toonstudio.cloud";
 
-const RUST_DB_R2_ENV_VARS: [&str; 9] = [
-    "TOONSTUDIO_RUST_DB_R2_ENDPOINT",
-    "TOONSTUDIO_RUST_DB_R2_BUCKET",
-    "TOONSTUDIO_RUST_DB_R2_ACCESS_KEY_ID",
-    "TOONSTUDIO_RUST_DB_R2_SECRET_ACCESS_KEY",
-    "TOONSTUDIO_RUST_DB_R2_PREFIX",
-    "TOONSTUDIO_RUST_DB_R2_REGION",
-    "TOONSTUDIO_RUST_DB_R2_WAL_INTERVAL_SECS",
-    "TOONSTUDIO_RUST_DB_R2_SNAPSHOT_INTERVAL_SECS",
-    "TOONSTUDIO_RUST_DB_R2_MAX_DIRTY_BYTES",
-];
-
 pub const PRODUCTION_CORS_ORIGINS: [&str; 2] =
     ["https://www.toonstudio.cloud", "https://toonstudio.cloud"];
 
@@ -66,40 +54,11 @@ impl ApiRuntimeRole {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CoreRuntimeMode {
-    Mixed,
-    RustStandalone,
-    RustPg17Runtime,
-}
-
-impl CoreRuntimeMode {
-    pub fn parse(raw: Option<&str>) -> Result<Self, ConfigError> {
-        let trimmed = raw.map(str::trim).filter(|s| !s.is_empty());
-        match trimmed.unwrap_or("mixed") {
-            "mixed" => Ok(Self::Mixed),
-            "rust-standalone" => Ok(Self::RustStandalone),
-            "rust-pg17-runtime" => Ok(Self::RustPg17Runtime),
-            other => Err(ConfigError::InvalidCoreRuntimeMode(other.to_string())),
-        }
-    }
-
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Mixed => "mixed",
-            Self::RustStandalone => "rust-standalone",
-            Self::RustPg17Runtime => "rust-pg17-runtime",
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConfigError {
     InvalidEdgeOriginSecret,
     InvalidAuthSessionSecret(String),
     InvalidRuntimeRole,
-    InvalidCoreRuntimeMode(String),
-    InvalidPg17Domain(String),
     InvalidPort(String),
     InvalidLegacyUpstreamUrl(String),
     InvalidDatabaseUrl(String),
@@ -113,10 +72,6 @@ impl fmt::Display for ConfigError {
             ),
             Self::InvalidAuthSessionSecret(msg) => write!(f, "{msg}"),
             Self::InvalidRuntimeRole => write!(f, "API_RUNTIME_ROLE is invalid"),
-            Self::InvalidCoreRuntimeMode(val) => {
-                write!(f, "CORE_API_RUNTIME_MODE is invalid: {val}")
-            }
-            Self::InvalidPg17Domain(val) => write!(f, "RUST_PG17_DOMAINS entry is invalid: {val}"),
             Self::InvalidPort(val) => write!(f, "PORT/CORE_API_PORT is invalid: {val}"),
             Self::InvalidLegacyUpstreamUrl(val) => {
                 write!(f, "LEGACY_API_UPSTREAM_URL is invalid: {val}")
@@ -132,8 +87,6 @@ impl ConfigError {
             Self::InvalidEdgeOriginSecret => "INVALID_EDGE_ORIGIN_SECRET",
             Self::InvalidAuthSessionSecret(_) => "INVALID_AUTH_SESSION_SECRET",
             Self::InvalidRuntimeRole => "INVALID_RUNTIME_ROLE",
-            Self::InvalidCoreRuntimeMode(_) => "INVALID_CORE_RUNTIME_MODE",
-            Self::InvalidPg17Domain(_) => "INVALID_PG17_DOMAIN",
             Self::InvalidPort(_) => "INVALID_PORT",
             Self::InvalidLegacyUpstreamUrl(_) => "INVALID_LEGACY_UPSTREAM_URL",
             Self::InvalidDatabaseUrl(_) => "INVALID_DATABASE_URL",
@@ -247,8 +200,6 @@ pub struct ServerConfig {
     pub rate_limit_env: RateLimitEnvConfig,
     pub has_database_url: bool,
     pub runtime_role: ApiRuntimeRole,
-    pub runtime_mode: CoreRuntimeMode,
-    pub rust_pg17_domains: BTreeSet<String>,
     pub cors_allowed_origins: BTreeSet<String>,
     pub legacy_api_upstream_url: Option<String>,
     pub traffic_analytics_hash_secret: Option<String>,
@@ -258,36 +209,11 @@ pub struct ServerConfig {
     pub allow_local_auto_verify_signup: bool,
     pub native_realtime_enabled: bool,
     pub pg_read_settings: Option<PgReadSettings>,
-    pub pg_rw_settings: Option<PgReadSettings>,
     pub pg_write_settings: Option<PgReadSettings>,
 }
 impl ServerConfig {
     pub fn is_production(&self) -> bool {
         self.node_env == "production"
-    }
-
-    pub fn is_pg17_domain_enabled(&self, module: &str) -> bool {
-        if !crate::pg_rw::is_pg17_direct_ready(module) {
-            return false;
-        }
-        if self.runtime_mode == CoreRuntimeMode::RustPg17Runtime && self.rust_pg17_domains.is_empty()
-        {
-            return true;
-        }
-        self.rust_pg17_domains.contains(module)
-    }
-
-    pub fn effective_pg17_domains(&self) -> Vec<&str> {
-        if self.runtime_mode == CoreRuntimeMode::RustPg17Runtime && self.rust_pg17_domains.is_empty()
-        {
-            crate::pg_rw::PG17_DIRECT_READY_DOMAINS.to_vec()
-        } else {
-            self.rust_pg17_domains
-                .iter()
-                .map(String::as_str)
-                .filter(|name| crate::pg_rw::is_pg17_direct_ready(name))
-                .collect()
-        }
     }
 
     pub fn set_auth_session_secret(&mut self, secret: impl Into<String>) {
@@ -329,8 +255,6 @@ impl ServerConfig {
             resolve_edge_origin_secret(get("CLOUDFLARE_EDGE_ORIGIN_SECRET").as_deref())?;
         let auth_session_secret = resolve_auth_session_secret(&get, is_prod)?;
         let runtime_role = ApiRuntimeRole::parse(get("API_RUNTIME_ROLE").as_deref())?;
-        let runtime_mode = CoreRuntimeMode::parse(get("CORE_API_RUNTIME_MODE").as_deref())?;
-        let rust_pg17_domains = parse_rust_pg17_domains(get("RUST_PG17_DOMAINS").as_deref())?;
         let cors_allowed_origins =
             build_cors_origins(get("API_CORS_ALLOWED_ORIGINS").as_deref(), is_prod);
         let legacy_api_upstream_url =
@@ -359,58 +283,7 @@ impl ServerConfig {
             Some("1" | "true" | "yes" | "on")
         );
         let pg_read_settings = resolve_pg_settings(&get, "DATABASE_URL")?;
-        let needs_pg_rw =
-            runtime_mode == CoreRuntimeMode::RustPg17Runtime || !rust_pg17_domains.is_empty();
-        let pg_rw_settings = if needs_pg_rw {
-            resolve_pg_settings_with_pool_env(&get, "DATABASE_URL", "RUST_PG_RW_POOL_MAX")?
-        } else {
-            None
-        };
         let pg_write_settings = resolve_pg_settings(&get, "RUST_PG_WRITE_DSN")?;
-        let has_rust_db_path = get("TOONSTUDIO_RUST_DB_PATH").is_some_and(|v| !v.trim().is_empty());
-        let has_rust_db_r2 = RUST_DB_R2_ENV_VARS
-            .iter()
-            .any(|key| get(key).is_some_and(|v| !v.trim().is_empty()));
-        let allow_partial_pg17_runtime = get("TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME")
-            .as_deref()
-            .map(str::trim)
-            == Some("1");
-        if runtime_mode == CoreRuntimeMode::RustPg17Runtime {
-            if !allow_partial_pg17_runtime {
-                return Err(ConfigError::InvalidCoreRuntimeMode(
-                    "rust-pg17-runtime requires TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME=1 while unported domains remain".into(),
-                ));
-            }
-            if legacy_api_upstream_url.is_some() {
-                return Err(ConfigError::InvalidLegacyUpstreamUrl(
-                    "LEGACY_API_UPSTREAM_URL must not be set in rust-pg17-runtime mode".into(),
-                ));
-            }
-            if pg_rw_settings.is_none() {
-                return Err(ConfigError::InvalidDatabaseUrl(
-                    "DATABASE_URL is required in rust-pg17-runtime mode".into(),
-                ));
-            }
-            if has_rust_db_path {
-                return Err(ConfigError::InvalidDatabaseUrl(
-                    "TOONSTUDIO_RUST_DB_PATH must not be set in rust-pg17-runtime mode".into(),
-                ));
-            }
-            if has_rust_db_r2 {
-                return Err(ConfigError::InvalidDatabaseUrl(
-                    "TOONSTUDIO_RUST_DB_R2_* must not be set in rust-pg17-runtime mode".into(),
-                ));
-            }
-            if pg_write_settings.is_some() {
-                return Err(ConfigError::InvalidDatabaseUrl(
-                    "RUST_PG_WRITE_DSN is forbidden in rust-pg17-runtime mode".into(),
-                ));
-            }
-        } else if !rust_pg17_domains.is_empty() && pg_rw_settings.is_none() {
-            return Err(ConfigError::InvalidDatabaseUrl(
-                "DATABASE_URL is required when RUST_PG17_DOMAINS is set".into(),
-            ));
-        }
         if legacy_api_upstream_url.is_some() && pg_write_settings.is_some() {
             return Err(ConfigError::InvalidDatabaseUrl(
                 "RUST_PG_WRITE_DSN requires standalone mode".into(),
@@ -419,7 +292,8 @@ impl ServerConfig {
 
         let session_crypto = DerivedSessionCrypto::from_secret(&auth_session_secret);
         let rate_limit_env = RateLimitEnvConfig::from_env_fn(&get);
-        let has_database_url = get("DATABASE_URL").is_some_and(|v| !v.trim().is_empty());
+        let has_database_url = get("DATABASE_URL")
+            .is_some_and(|v| !v.trim().is_empty());
 
         Ok(Self {
             furniture_storage: crate::routes::space_decoration::Storage::from_env(&get),
@@ -435,8 +309,6 @@ impl ServerConfig {
             rate_limit_env,
             has_database_url,
             runtime_role,
-            runtime_mode,
-            rust_pg17_domains,
             cors_allowed_origins,
             legacy_api_upstream_url,
             traffic_analytics_hash_secret,
@@ -446,55 +318,12 @@ impl ServerConfig {
             allow_local_auto_verify_signup,
             native_realtime_enabled,
             pg_read_settings,
-            pg_rw_settings,
             pg_write_settings,
         })
     }
 }
 
-fn parse_rust_pg17_domains(raw: Option<&str>) -> Result<BTreeSet<String>, ConfigError> {
-    let mut domains = BTreeSet::new();
-    let mut has_wildcard = false;
-    let Some(value) = raw else {
-        return Ok(domains);
-    };
-    for part in value.split(',') {
-        let token = part.trim().to_ascii_lowercase();
-        if token.is_empty() {
-            continue;
-        }
-        if token == "*" || token == "all" {
-            has_wildcard = true;
-            continue;
-        }
-        if crate::pg_rw::is_pg17_direct_ready(&token) {
-            domains.insert(token);
-        } else {
-            return Err(ConfigError::InvalidPg17Domain(token));
-        }
-    }
-    if has_wildcard {
-        domains.extend(
-            crate::pg_rw::PG17_DIRECT_READY_DOMAINS
-                .iter()
-                .map(|name| (*name).to_string()),
-        );
-    }
-    Ok(domains)
-}
-
 fn resolve_pg_settings<F>(get: &F, name: &str) -> Result<Option<PgReadSettings>, ConfigError>
-where
-    F: Fn(&str) -> Option<String>,
-{
-    resolve_pg_settings_with_pool_env(get, name, "RUST_PG_READ_POOL_MAX")
-}
-
-fn resolve_pg_settings_with_pool_env<F>(
-    get: &F,
-    name: &str,
-    pool_max_env: &str,
-) -> Result<Option<PgReadSettings>, ConfigError>
 where
     F: Fn(&str) -> Option<String>,
 {
@@ -503,9 +332,8 @@ where
     };
     let connection_mode = parse_connection_mode(get("WEBDEX_PG_CONNECTION_MODE").as_deref())
         .map_err(ConfigError::InvalidDatabaseUrl)?;
-    let max_size = parse_pool_max(get(pool_max_env).as_deref()).map_err(|e| {
-        ConfigError::InvalidDatabaseUrl(e.replace("RUST_PG_READ_POOL_MAX", pool_max_env))
-    })?;
+    let max_size = parse_pool_max(get("RUST_PG_READ_POOL_MAX").as_deref())
+        .map_err(ConfigError::InvalidDatabaseUrl)?;
     let cert_sha256_pin = parse_cert_sha256_pin(get("RUST_PG_TLS_CERT_SHA256").as_deref())
         .map_err(ConfigError::InvalidDatabaseUrl)?;
     let extra_ca_paths: Vec<String> = ["NODE_EXTRA_CA_CERTS", "PGSSLROOTCERT"]
@@ -714,5 +542,89 @@ fn normalize_canonical_host(raw: Option<&str>) -> String {
     candidate
 }
 #[cfg(test)]
-#[path = "config_tests.rs"]
-mod tests;
+mod tests {
+    use super::*;
+
+    #[test]
+    fn edge_origin_secret_fails_closed_on_padding_or_short_bytes() {
+        assert_eq!(resolve_edge_origin_secret(None).unwrap(), None);
+        assert_eq!(resolve_edge_origin_secret(Some("")).unwrap(), None);
+        assert_eq!(
+            resolve_edge_origin_secret(Some("short")).unwrap_err(),
+            ConfigError::InvalidEdgeOriginSecret
+        );
+        let valid = "edge-origin-secret-with-at-least-32-bytes";
+        assert_eq!(
+            resolve_edge_origin_secret(Some(&format!("{valid} "))).unwrap_err(),
+            ConfigError::InvalidEdgeOriginSecret
+        );
+        assert_eq!(
+            resolve_edge_origin_secret(Some(valid)).unwrap().as_deref(),
+            Some(valid.as_bytes())
+        );
+    }
+
+    #[test]
+    fn production_cors_excludes_local_and_http_origins() {
+        let origins = build_cors_origins(
+            Some("http://insecure.example,https://app.toonstudio.example/"),
+            true,
+        );
+        assert!(origins.contains("https://www.toonstudio.cloud"));
+        assert!(origins.contains("https://toonstudio.cloud"));
+        assert!(origins.contains("https://app.toonstudio.example"));
+        assert!(!origins.contains("http://insecure.example"));
+        assert!(!origins.contains("http://localhost:5173"));
+    }
+
+    #[test]
+    fn ipv6_and_authority_ports_validate_strictly() {
+        assert_eq!(
+            normalize_origin("http://[::1]:4001"),
+            Some("http://[::1]:4001".into())
+        );
+        assert_eq!(
+            normalize_origin("https://[::1]"),
+            Some("https://[::1]".into())
+        );
+        assert_eq!(normalize_origin("http://[::1]:0"), None);
+        assert_eq!(normalize_origin("http://[::1]:abc"), None);
+        assert_eq!(normalize_origin("http://example.com:"), None);
+        assert_eq!(normalize_origin("http://::1:4001"), None);
+    }
+
+    #[test]
+    fn fails_closed_on_insecure_or_malformed_database_url() {
+        let err = ServerConfig::from_env_map(|k| match k {
+            "DATABASE_URL" => Some(
+                concat!(
+                    "postgres://app",
+                    ":superS3cret",
+                    "@ep-demo.neon.tech/neondb?sslmode=disable"
+                )
+                .into(),
+            ),
+            _ => None,
+        })
+        .unwrap_err();
+        assert_eq!(err.code(), "INVALID_DATABASE_URL");
+        assert!(!err.to_string().contains("superS3cret"));
+
+        let ok = ServerConfig::from_env_map(|k| match k {
+            "DATABASE_URL" => Some(
+                concat!(
+                    "postgres://app",
+                    ":s3cret%40pw",
+                    "@toonstudio-db.db.onpod.local:5432/app?sslmode=no-verify",
+                )
+                .into(),
+            ),
+            "RUST_PG_READ_POOL_MAX" => Some("4".into()),
+            _ => None,
+        })
+        .unwrap();
+        let pg = ok.pg_read_settings.as_ref().unwrap();
+        assert_eq!(pg.max_size, 4);
+        assert!(!format!("{ok:?}").contains("s3cret"));
+    }
+}

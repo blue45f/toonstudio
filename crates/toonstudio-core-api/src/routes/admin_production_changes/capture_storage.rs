@@ -545,6 +545,7 @@ impl CaptureStorageBackend {
         }
     }
 
+    #[cfg(test)]
     pub fn provider_id_for(&self, purpose: &str) -> Option<&str> {
         self.provider_for(purpose)
             .ok()
@@ -639,15 +640,12 @@ impl CaptureStorageBackend {
         }
         let purpose = obj.get("purpose").and_then(Value::as_str).unwrap_or("");
         let provider = self.provider_for(purpose)?;
-        match obj.get("providerId") {
-            Some(Value::String(pid)) if version != CONTRACT_STANDARD => {
-                if pid != provider.provider_id() {
-                    return Err(capture_storage_unavailable());
-                }
+        if let Some(pid) = obj.get("providerId").and_then(Value::as_str) {
+            if pid != provider.provider_id() {
+                return Err(capture_storage_unavailable());
             }
-            Some(_) => return Err(capture_storage_unavailable()),
-            None if version != CONTRACT_STANDARD => return Err(capture_storage_unavailable()),
-            None => {}
+        } else if version != CONTRACT_STANDARD {
+            return Err(capture_storage_unavailable());
         }
         let _ = provider.bucket_for(purpose)?;
         let digest = obj.get("digest").and_then(Value::as_str).unwrap_or("");

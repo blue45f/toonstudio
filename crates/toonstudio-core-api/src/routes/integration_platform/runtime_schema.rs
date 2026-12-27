@@ -9,11 +9,10 @@ use super::runtime_action_types::{
     TrelloInput, WikidataInput, ZoomInput,
 };
 use super::{
-    is_valid_https_url, is_valid_local_date, parse_json_object, parse_strict_iso8601_ms,
-    validation_error,
+    is_valid_https_url, is_valid_local_date, is_valid_uuid, parse_json_object,
+    parse_strict_iso8601_ms, validation_error,
 };
 use crate::http_types::HttpRequest;
-use crate::pg_rw::integration_platform::is_rfc_uuid_lower;
 use crate::security_middleware::ApiError;
 
 fn check_strict_keys(
@@ -615,10 +614,8 @@ pub(super) fn parse_execute_input(req: &HttpRequest) -> Result<RuntimeExecuteInp
     let mutation_id = body
         .get("mutationId")
         .and_then(Value::as_str)
-        .filter(|s| is_rfc_uuid_lower(s))
-        .ok_or_else(|| {
-            validation_error("mutationId", "mutationId must be a lowercase RFC UUID.")
-        })?;
+        .filter(|s| is_valid_uuid(s))
+        .ok_or_else(|| validation_error("mutationId", "mutationId must be a valid UUID."))?;
     let dry_run = def_bool(&body, "dryRun", true, "")?;
     let confirm = def_bool(&body, "confirm", false, "")?;
     if !dry_run && !confirm {

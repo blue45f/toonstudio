@@ -115,7 +115,7 @@ export interface RelatedInfoItem {
   badge?: string; // "공식 PV", "단독 보도" 등
 }
 
-// ── 회차 메타데이터 (크롤 수집 · data/catalog/title-episodes.json 스냅샷) ─────────────
+// ── 회차 메타데이터 (크롤 수집 · apps/api/data/title-episodes.json 스냅샷) ─────────────
 // 플랫폼이 공개하는 회차 목록 메타데이터만 담는다(번호·제목·공개일·썸네일). 컷 이미지
 // 본문은 수집하지 않는다. 웹 소비 계약(apps/web/src/domains/catalog/title-episodes.ts의
 // TitleEpisode)과 필드 단위로 동일하며, 상세 응답 루트의 episodes 로 공급된다.

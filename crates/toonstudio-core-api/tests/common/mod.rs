@@ -246,8 +246,6 @@ pub fn base_config() -> ServerConfig {
         rate_limit_env: toonstudio_core_api::config::RateLimitEnvConfig::default(),
         has_database_url: false,
         runtime_role: ApiRuntimeRole::Full,
-        runtime_mode: toonstudio_core_api::config::CoreRuntimeMode::Mixed,
-        rust_pg17_domains: BTreeSet::new(),
         cors_allowed_origins: cors,
         legacy_api_upstream_url: None,
         traffic_analytics_hash_secret: Some("traffic-salt-1234567890".into()),
@@ -257,7 +255,6 @@ pub fn base_config() -> ServerConfig {
         allow_local_auto_verify_signup: true,
         native_realtime_enabled: false,
         pg_read_settings: None,
-        pg_rw_settings: None,
         pg_write_settings: None,
     }
 }

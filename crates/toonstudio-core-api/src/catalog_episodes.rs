@@ -12,8 +12,8 @@ use crate::gzip_inflate::inflate_gzip;
 use crate::http_types::{HttpRequest, HttpResponse};
 
 const EPISODE_CANDIDATE_FILES: [&str; 6] = [
-    "data/catalog/title-episodes.json",
-    "data/catalog/title-episodes.json.gz",
+    "apps/api/data/title-episodes.json",
+    "apps/api/data/title-episodes.json.gz",
     "data/title-episodes.json",
     "data/title-episodes.json.gz",
     "title-episodes.json",

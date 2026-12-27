@@ -3,13 +3,6 @@
 
 mod collab_ops;
 mod ledger;
-mod pg17_ext;
-mod pg17_ext_comments;
-mod pg17_ext_scoped;
-mod pg17_shared;
-mod pg17_social_team;
-mod pg17_works;
-mod pg17_works_publishing;
 mod production;
 mod review_completion;
 mod review_links;
@@ -18,8 +11,6 @@ mod scoped_write;
 mod team_comments;
 mod team_comments_helpers;
 
-#[cfg(test)]
-mod pg17_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -229,94 +220,59 @@ pub(super) fn is_scoped_work_id(s: &str) -> bool {
 }
 
 pub(crate) fn matches_path(path: &str) -> bool {
-    let segs = pg17_shared::collapsed_segments(path);
-    let kw = pg17_shared::kw;
+    let p = path.trim_end_matches('/');
+    if matches!(
+        p,
+        "/api/creator/studio/personal-kit"
+            | "/api/creator/role-profiles/batch"
+            | "/api/creator/role-directory"
+            | "/api/creator/studio-live/auth-ticket"
+    ) {
+        return true;
+    }
+    if let Some(rest) = p.strip_prefix("/api/creator/role-workspaces/") {
+        return !rest.is_empty() && !rest.contains('/');
+    }
+    if let Some(rest) = p.strip_prefix("/api/creator/review/") {
+        let segs: Vec<&str> = rest.split('/').collect();
+        return matches!(segs.as_slice(), [tok] | [tok, "feedback"] if !tok.is_empty());
+    }
+    let Some(rest) = p.strip_prefix("/api/creator/works/") else {
+        return false;
+    };
+    let segs: Vec<&str> = rest.split('/').collect();
     match segs.as_slice() {
-        [a, b, c, d]
-            if kw(a, "api")
-                && kw(b, "creator")
-                && ((kw(c, "studio") && kw(d, "personal-kit"))
-                    || (kw(c, "role-profiles") && kw(d, "batch"))
-                    || (kw(c, "studio-live") && kw(d, "auth-ticket"))
-                    || kw(c, "role-workspaces")
-                    || kw(c, "review")) =>
+        [id, "production"]
+        | [id, "review-links"]
+        | [id, "screen-share", "ice"]
+        | [id, "voice", "ice"]
+        | [id, "scoped-write"]
+        | [id, "team", "comments"]
+        | [id, "team", "comments", "read"]
+        | [id, "team", "document", "offline-owner-receipt"]
+            if !id.is_empty() =>
         {
             true
         }
-        [a, b, c] if kw(a, "api") && kw(b, "creator") && kw(c, "role-directory") => true,
-        [a, b, c, _tok, e]
-            if kw(a, "api") && kw(b, "creator") && kw(c, "review") && kw(e, "feedback") =>
+        [id, "review-links", link_id, "revoke"] if !id.is_empty() && !link_id.is_empty() => true,
+        [id, "team", "comments", tid] if !id.is_empty() && !tid.is_empty() => true,
+        [id, "team", "comments", tid, action]
+            if !id.is_empty()
+                && !tid.is_empty()
+                && matches!(
+                    *action,
+                    "replies" | "resolve" | "reopen" | "reanchor" | "visibility" | "read"
+                ) =>
         {
             true
         }
-        [a, b, c, _id, e]
-            if kw(a, "api")
-                && kw(b, "creator")
-                && kw(c, "works")
-                && (kw(e, "production") || kw(e, "review-links") || kw(e, "scoped-write")) =>
-        {
-            true
-        }
-        [a, b, c, _id, e, f]
-            if kw(a, "api")
-                && kw(b, "creator")
-                && kw(c, "works")
-                && (((kw(e, "screen-share") || kw(e, "voice")) && kw(f, "ice"))
-                    || (kw(e, "team") && kw(f, "comments"))) =>
-        {
-            true
-        }
-        [a, b, c, _id, e, f, g]
-            if kw(a, "api")
-                && kw(b, "creator")
-                && kw(c, "works")
-                && ((kw(e, "review-links") && kw(g, "revoke"))
-                    || (kw(e, "team") && kw(f, "comments"))
-                    || (kw(e, "team") && kw(f, "document") && kw(g, "offline-owner-receipt"))
-                    || (kw(e, "production-tasks") && kw(g, "review-completion"))) =>
-        {
-            true
-        }
-        [a, b, c, _id, e, f, _tid, h]
-            if kw(a, "api")
-                && kw(b, "creator")
-                && kw(c, "works")
-                && kw(e, "team")
-                && kw(f, "comments")
-                && (kw(h, "replies")
-                    || kw(h, "resolve")
-                    || kw(h, "reopen")
-                    || kw(h, "reanchor")
-                    || kw(h, "visibility")
-                    || kw(h, "read")) =>
+        [id, "production-tasks", task_id, "review-completion"]
+            if !id.is_empty() && !task_id.is_empty() =>
         {
             true
         }
         _ => false,
     }
-}
-
-/// `creator_studio.rs` 비실시간 창작·소셜·팀·발행 64개 라우트를 PG17 직접 R/W로 처리한다.
-pub(in crate::routes) fn handle_pg17_creator(
-    state: &CoreState,
-    req: &HttpRequest,
-    ctx: &RequestContext,
-) -> Result<Option<HttpResponse>, ApiError> {
-    let segs = pg17_shared::collapsed_segments(&req.path);
-    let kw = pg17_shared::kw;
-    if segs.len() < 2 || !kw(segs[0], "api") || !kw(segs[1], "creator") {
-        return Ok(None);
-    }
-    if segs.get(2).is_some_and(|s| {
-        kw(s, "trash") || kw(s, "uploads") || kw(s, "analytics") || kw(s, "marketplace")
-    }) {
-        return Ok(None);
-    }
-    let pool = pg17_shared::require_pg_pool(state)?;
-    if let Some(res) = pg17_works::dispatch_works(pool, req, ctx, &segs)? {
-        return Ok(Some(res));
-    }
-    pg17_social_team::dispatch_social_and_team(pool, req, ctx, &segs)
 }
 
 pub(crate) fn handle(
@@ -325,19 +281,22 @@ pub(crate) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches_path(&req.path) {
+    let lower = req.normalized_lower_path.trim_end_matches('/');
+    if !matches_path(lower) {
         return Ok(None);
     }
-    if state
-        .config
-        .is_pg17_domain_enabled(pg17_shared::CREATOR_DOMAIN)
-    {
-        return pg17_ext::handle(state, req, ctx);
+    let raw = req.path.trim_end_matches('/');
+    let raw_segs: Vec<&str> = raw.strip_prefix('/').unwrap_or(raw).split('/').collect();
+    let low_segs: Vec<&str> = lower
+        .strip_prefix('/')
+        .unwrap_or(lower)
+        .split('/')
+        .collect();
+    if raw_segs.len() != low_segs.len() {
+        return Ok(None);
     }
-    let raw_segs = pg17_shared::collapsed_segments(&req.path);
-    let low_segs: Vec<String> = raw_segs.iter().map(|s| s.to_ascii_lowercase()).collect();
-    let low_refs: Vec<&str> = low_segs.iter().map(String::as_str).collect();
-    match (&req.method, low_refs.as_slice()) {
+
+    match (&req.method, low_segs.as_slice()) {
         // 1. studio-production (9 routes)
         (HttpMethod::Get | HttpMethod::Head, ["api", "creator", "works", _, "production"]) => {
             production::get_workspace(state, ledger, raw_segs[3], ctx).map(Some)

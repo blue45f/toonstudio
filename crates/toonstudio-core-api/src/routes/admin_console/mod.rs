@@ -6,8 +6,6 @@ mod content_reports;
 mod guard_and_audit;
 mod moderation_and_content;
 mod ops_and_system;
-mod pg17;
-mod pg17_content_and_boards;
 mod plans_and_campaigns;
 mod promos_announcements_security;
 mod revenue_ledger;
@@ -18,8 +16,6 @@ mod web_vitals_aggregation;
 mod workboard_traffic_ai;
 mod workboard_validation;
 
-#[cfg(test)]
-mod pg17_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -174,9 +170,6 @@ pub fn handle(
 ) -> Result<Option<HttpResponse>, ApiError> {
     if !matches_path(&req.normalized_lower_path) {
         return Ok(None);
-    }
-    if state.config.is_pg17_domain_enabled("admin") {
-        return pg17::handle(state, req, ctx);
     }
     let lower = split_segments(&req.normalized_lower_path);
     let orig = split_segments(&req.path);

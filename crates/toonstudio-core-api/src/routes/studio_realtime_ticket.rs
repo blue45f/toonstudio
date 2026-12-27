@@ -16,10 +16,10 @@ use crate::crypto::{
     unix_timestamp_ms,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::pg_rw::{studio_realtime_ticket as pg_rt, PgRwError, PgRwPool};
 use crate::security_middleware::{ApiError, AuthSource, RequestContext};
 
-const CACHE_CONTROL_PRIVATE: &str = "private, no-store, max-age=0";
+const ROUTE_PATH: &str = "/api/studio-realtime/tickets";
+const ROUTE_PATH_SLASH: &str = "/api/studio-realtime/tickets/";
 const PROTOCOL_VERSION: u64 = 1;
 const TICKET_CLAIM_VERSION: &str = "toonstudio.realtime-ticket.v1";
 const TICKET_HMAC_CONTEXT: &str = "toonstudio/realtime-ticket/hmac-sha256/v1\n";
@@ -43,12 +43,8 @@ const CAPABILITIES: [(&str, &str); 9] = [
     ("screen-signaling.resume-v1", "screen-signaling"),
 ];
 
-pub(super) fn matches_path(path: &str) -> bool {
-    let mut segs = path.split('/').filter(|s| !s.is_empty());
-    segs.next().is_some_and(|s| s.eq_ignore_ascii_case("api"))
-        && segs.next().is_some_and(|s| s.eq_ignore_ascii_case("studio-realtime"))
-        && segs.next().is_some_and(|s| s.eq_ignore_ascii_case("tickets"))
-        && segs.next().is_none()
+pub(super) fn matches_path(normalized_lower_path: &str) -> bool {
+    matches!(normalized_lower_path, ROUTE_PATH | ROUTE_PATH_SLASH)
 }
 
 #[derive(Debug, Clone)]
@@ -76,20 +72,8 @@ struct TicketScope {
 
 #[derive(Debug, Clone)]
 struct GuestAccess {
-    pg_input: pg_rt::GuestAccessInput,
-}
-
-impl GuestAccess {
-    fn credential(&self) -> &str {
-        match &self.pg_input {
-            pg_rt::GuestAccessInput::Invite { token, .. } => token,
-            pg_rt::GuestAccessInput::EntryCode { code, .. } => code,
-        }
-    }
-
-    fn guest_session_id(&self) -> &str {
-        self.pg_input.guest_session_id()
-    }
+    credential: String,
+    guest_session_id: String,
 }
 
 #[derive(Debug, Clone)]
@@ -137,12 +121,6 @@ where
     if !matches_path(&req.normalized_lower_path) || req.method != HttpMethod::Post {
         return Ok(None);
     }
-    if state.config.is_pg17_domain_enabled("studio-realtime-ticket") {
-        let pool = state.pg_rw.as_deref().ok_or_else(unavailable_error)?;
-        let deployment = resolve_deployment_with_env(&state.config, |k| std::env::var(k).ok());
-        return handle_with_pg17(req, ctx, deployment, pool, unix_timestamp_ms(), random_uuid_v4)
-            .map(Some);
-    }
     let deployment = resolve_deployment_with_env(&state.config, |k| std::env::var(k).ok());
     handle_with_deployment(
         state, req, ctx, deployment, unix_timestamp_ms(), random_uuid_v4, verify_space_guest,
@@ -163,35 +141,6 @@ where
     F: Fn(&str, &str, &str) -> Result<bool, ApiError>,
     N: FnOnce() -> String,
 {
-    handle_with_authorizer(req, ctx, deployment, now_ms, create_nonce, |principal, request| {
-        authorize_request(state, principal, request, now_ms, &verify_space_guest)
-    })
-}
-
-fn handle_with_pg17<N>(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    deployment: DeploymentResolution,
-    pool: &PgRwPool,
-    now_ms: u64,
-    create_nonce: N,
-) -> Result<HttpResponse, ApiError>
-where
-    N: FnOnce() -> String,
-{
-    handle_with_authorizer(req, ctx, deployment, now_ms, create_nonce, |principal, request| {
-        authorize_request_pg17(pool, principal, request, now_ms)
-    })
-}
-
-fn handle_with_authorizer<A, N>(req: &HttpRequest, ctx: &RequestContext, deployment: DeploymentResolution, now_ms: u64, create_nonce: N, authorize: A) -> Result<HttpResponse, ApiError>
-where A: FnOnce(&TicketPrincipal, &IssueRequest) -> Result<AccessGrant, ApiError>, N: FnOnce() -> String {
-    handle_with_authorizer_inner(req, ctx, deployment, now_ms, create_nonce, authorize)
-        .map_err(private_no_store_err)
-}
-
-fn handle_with_authorizer_inner<A, N>(req: &HttpRequest, ctx: &RequestContext, deployment: DeploymentResolution, now_ms: u64, create_nonce: N, authorize: A) -> Result<HttpResponse, ApiError>
-where A: FnOnce(&TicketPrincipal, &IssueRequest) -> Result<AccessGrant, ApiError>, N: FnOnce() -> String {
     let cfg = match deployment {
         DeploymentResolution::Disabled => {
             return Err(ApiError::not_found("실시간 작업실 입장권 발급 경로를 찾을 수 없어요."));
@@ -199,64 +148,37 @@ where A: FnOnce(&TicketPrincipal, &IssueRequest) -> Result<AccessGrant, ApiError
         DeploymentResolution::Misconfigured => return Err(unavailable_error()),
         DeploymentResolution::Enabled(cfg) => cfg,
     };
+    let request = parse_issue_request(&req.body)?;
+    let principal = resolve_principal(ctx, &request, now_ms)?;
     let origin = req
         .single_header("origin")
         .and_then(normalize_origin)
-        .filter(|o| cfg.allowed_origins.contains(o))
         .ok_or_else(|| ApiError::forbidden(FORBIDDEN_MSG))?;
-    if ctx.auth_source == Some(AuthSource::Header) {
-        return Err(ApiError::unauthorized(None, UNAUTHORIZED_MSG));
-    }
-    let request = parse_issue_request(&req.body)?;
-    let principal = resolve_principal(ctx, &request, now_ms)?;
-    if request.provider_id != cfg.provider_id || request.scope.work_id != request.scope.room_id {
+    if !cfg.allowed_origins.contains(&origin)
+        || request.provider_id != cfg.provider_id
+        || request.scope.work_id != request.scope.room_id
+    {
         return Err(ApiError::forbidden(FORBIDDEN_MSG));
     }
-    let grant = authorize(&principal, &request)?;
+    let grant = authorize_request(state, &principal, &request, now_ms, &verify_space_guest)?;
     if !workloads_permitted(&request.workloads, grant) {
         return Err(ApiError::forbidden(FORBIDDEN_MSG));
     }
     let nonce = create_nonce();
     let signed = sign_ticket_response(&cfg, &principal, &request, &origin, grant, now_ms, &nonce)?;
     let mut res = HttpResponse::json(200, &signed);
-    res.set_header("Cache-Control", CACHE_CONTROL_PRIVATE);
+    res.set_header("Cache-Control", "private, no-store, max-age=0");
     res.set_header("Pragma", "no-cache");
     res.set_header("Referrer-Policy", "no-referrer");
     res.set_header("Vary", "Origin");
     Ok(res)
 }
 
-fn private_no_store_err(mut err: ApiError) -> ApiError {
-    err.headers
-        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
-    err.headers
-        .push(("Cache-Control".into(), CACHE_CONTROL_PRIVATE.into()));
-    err
-}
-
-fn map_pg_rw_error(err: PgRwError) -> ApiError {
-    let mapped = match err {
-        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
-        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
-        PgRwError::NotFound(m) => ApiError::not_found(&m),
-        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
-        PgRwError::Conflict { code, message, details } => {
-            ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details)
-        }
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
-        ),
-        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => unavailable_error(),
-    };
-    private_no_store_err(mapped)
-}
-
 fn unavailable_error() -> ApiError {
-    private_no_store_err(ApiError::new(
+    ApiError::new(
         503,
         json!({ "statusCode": 503, "error": "Service Unavailable", "message": UNAVAILABLE_MSG }),
-    ))
+    )
 }
 
 fn resolve_deployment_with_env<E: Fn(&str) -> Option<String>>(
@@ -338,30 +260,24 @@ fn parse_guest_access(val: &Value) -> Option<GuestAccess> {
     if gsid.len() != 16 || !gsid.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b)) {
         return None;
     }
-    let pg_input = match obj.get("kind")?.as_str()? {
+    let credential = match obj.get("kind")?.as_str()? {
         "invite" => {
             let tok = obj.get("token")?.as_str()?;
             if tok.len() != 43 || !tok.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b)) {
                 return None;
             }
-            pg_rt::GuestAccessInput::Invite {
-                token: tok.to_string(),
-                guest_session_id: gsid.into(),
-            }
+            tok.to_string()
         }
         "entry-code" => {
             let code = obj.get("code")?.as_str()?.trim().to_ascii_uppercase();
             if code.len() != 6 || !code.bytes().all(|b| b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789".contains(&b)) {
                 return None;
             }
-            pg_rt::GuestAccessInput::EntryCode {
-                code,
-                guest_session_id: gsid.into(),
-            }
+            code
         }
         _ => return None,
     };
-    Some(GuestAccess { pg_input })
+    Some(GuestAccess { credential, guest_session_id: gsid.into() })
 }
 
 fn resolve_principal(ctx: &RequestContext, req: &IssueRequest, now_ms: u64) -> Result<TicketPrincipal, ApiError> {
@@ -388,7 +304,7 @@ fn resolve_principal(ctx: &RequestContext, req: &IssueRequest, now_ms: u64) -> R
     }
     if let Some(guest) = req.guest_access.as_ref() {
         return Ok(TicketPrincipal {
-            user_id: format!("guest:{}", guest.guest_session_id()),
+            user_id: format!("guest:{}", guest.guest_session_id),
             session_version: 1,
             expires_at_ms: now_ms.saturating_add(GUEST_CREDENTIAL_TTL_MS),
             kind: PrincipalKind::ProjectGuest,
@@ -409,58 +325,15 @@ fn authorize_request<F: Fn(&str, &str, &str) -> Result<bool, ApiError>>(
     }
     if principal.kind == PrincipalKind::ProjectGuest {
         let guest = req.guest_access.as_ref().ok_or_else(|| ApiError::forbidden(FORBIDDEN_MSG))?;
-        if principal.user_id != format!("guest:{}", guest.guest_session_id())
+        if principal.user_id != format!("guest:{}", guest.guest_session_id)
             || !req.workloads.iter().all(|w| w == "presence")
-            || !verify_space_guest(&req.scope.work_id, guest.credential(), "presence").unwrap_or(false)
+            || !verify_space_guest(&req.scope.work_id, &guest.credential, "presence").unwrap_or(false)
         {
             return Err(ApiError::forbidden(FORBIDDEN_MSG));
         }
         return Ok(AccessGrant { view: true, comment: false, authorization_epoch_ms: now_ms.max(1), authorization_expires_at_ms: None });
     }
     authorize_creator_work(state, &principal.user_id, &req.scope.work_id, now_ms)
-}
-
-fn authorize_request_pg17(
-    pool: &PgRwPool,
-    principal: &TicketPrincipal,
-    req: &IssueRequest,
-    now_ms: u64,
-) -> Result<AccessGrant, ApiError> {
-    if is_jam_scope(&req.scope) {
-        return Ok(AccessGrant {
-            view: true,
-            comment: true,
-            authorization_epoch_ms: now_ms.max(1),
-            authorization_expires_at_ms: None,
-        });
-    }
-    let guest = if principal.kind == PrincipalKind::ProjectGuest {
-        Some(
-            req.guest_access
-                .as_ref()
-                .map(|g| &g.pg_input)
-                .ok_or_else(|| ApiError::forbidden(FORBIDDEN_MSG))?,
-        )
-    } else {
-        None
-    };
-    let grant = pg_rt::authorize_ticket_access(
-        pool,
-        &principal.user_id,
-        &req.scope.work_id,
-        &req.scope.room_id,
-        &req.workloads,
-        guest,
-        |work_id, guest_input| pg_rt::verify_guest_via_space_access(pool, work_id, guest_input),
-    )
-    .map_err(map_pg_rw_error)?
-    .ok_or_else(|| ApiError::forbidden(FORBIDDEN_MSG))?;
-    Ok(AccessGrant {
-        view: grant.capabilities.view,
-        comment: grant.capabilities.comment,
-        authorization_epoch_ms: grant.authorization_epoch_ms,
-        authorization_expires_at_ms: grant.authorization_expires_at_ms,
-    })
 }
 
 fn authorize_creator_work(state: &CoreState, actor: &str, work_id: &str, now_ms: u64) -> Result<AccessGrant, ApiError> {
@@ -641,7 +514,6 @@ mod tests {
     use bytes::Bytes;
     use std::sync::Arc;
 
-    const ROUTE_PATH: &str = "/api/studio-realtime/tickets";
     const SECRET: &str = "test-only-cloudflare-ticket-secret-with-more-than-32-bytes";
     const NONCE: &str = "7cf7f16e-944a-4b19-9a7c-745737294c21";
 
@@ -742,48 +614,5 @@ mod tests {
         }));
         let res = handle_with_deployment(&state, &guest_req, &anon, enabled_cfg(&state.config), now_ms, || NONCE.into(), |s, c, p| Ok(s == "proj-1" && c == "AB34EF" && p == "presence")).unwrap();
         assert_eq!(res.status, 200);
-    }
-
-    #[test]
-    fn matches_collapsed_case_insensitive_paths_checks_origin_and_auth_before_parse_and_sets_private_no_store() {
-        assert!(matches_path("//API//Studio-Realtime//TICKETS//"));
-        assert!(matches_path("/api/studio-realtime/tickets/"));
-        assert!(!matches_path("/api/studio-realtime/tickets/extra"));
-        let has_priv = |e: &ApiError| e.headers.iter().any(|(k, v)| k.eq_ignore_ascii_case("cache-control") && v == CACHE_CONTROL_PRIVATE);
-        let state = test_state();
-        let now_ms = 1_785_459_600_000_u64;
-        let anon = RequestContext { request_id: "r".into(), auth_user: None, auth_source: None };
-        let hdr = RequestContext { request_id: "r".into(), auth_user: None, auth_source: Some(AuthSource::Header) };
-        let bad_req = |origin: Option<&str>| {
-            let mut r = post_req(origin, json!({}));
-            r.body = Bytes::from_static(b"{not-json");
-            r
-        };
-        let no_origin = handle_with_deployment(&state, &bad_req(None), &anon, enabled_cfg(&state.config), now_ms, || NONCE.into(), |_, _, _| Ok(false)).err().unwrap();
-        assert!(no_origin.status == 403 && has_priv(&no_origin));
-        let bad_origin = handle_with_deployment(&state, &bad_req(Some("https://evil.example")), &anon, enabled_cfg(&state.config), now_ms, || NONCE.into(), |_, _, _| Ok(false)).err().unwrap();
-        assert!(bad_origin.status == 403 && has_priv(&bad_origin));
-        let hdr_err = handle_with_deployment(&state, &bad_req(Some("https://www.toonstudio.cloud")), &hdr, enabled_cfg(&state.config), now_ms, || NONCE.into(), |_, _, _| Ok(false)).err().unwrap();
-        assert!(hdr_err.status == 401 && has_priv(&hdr_err));
-        let mismatch = post_req(Some("https://www.toonstudio.cloud"), json!({
-            "version": 1, "providerId": "other", "sessionId": "s-1",
-            "scope": { "workId": "work-instant-m5kabcde-i54w", "roomId": "work-instant-m5kabcde-i54w" },
-            "workloads": ["presence"], "capabilities": ["presence.snapshot-v1"]
-        }));
-        let mm_err = handle_with_deployment(&state, &mismatch, &anon, enabled_cfg(&state.config), now_ms, || NONCE.into(), |_, _, _| Ok(false)).err().unwrap();
-        assert!(mm_err.status == 403 && has_priv(&mm_err));
-        let room_mismatch = post_req(Some("https://www.toonstudio.cloud"), json!({
-            "version": 1, "providerId": "cloudflare-realtime-v1", "sessionId": "s-1",
-            "scope": { "workId": "work-instant-m5kabcde-i54w", "roomId": "work-instant-m5kabcde-zzzz" },
-            "workloads": ["presence"], "capabilities": ["presence.snapshot-v1"]
-        }));
-        let rm_err = handle_with_deployment(&state, &room_mismatch, &RequestContext { request_id: "r".into(), auth_user: Some(VerifiedSession { user_id: "u1".into(), session_version: 1, expires_at_ms: now_ms + 60_000 }), auth_source: Some(AuthSource::Cookie) }, enabled_cfg(&state.config), now_ms, || NONCE.into(), |_, _, _| Ok(false)).err().unwrap();
-        assert!(rm_err.status == 403 && has_priv(&rm_err));
-        let dis_err = handle_with_deployment(&state, &bad_req(None), &anon, DeploymentResolution::Disabled, now_ms, || NONCE.into(), |_, _, _| Ok(false)).err().unwrap();
-        assert!(dis_err.status == 404 && has_priv(&dis_err));
-        let mis_err = handle_with_deployment(&state, &bad_req(None), &anon, DeploymentResolution::Misconfigured, now_ms, || NONCE.into(), |_, _, _| Ok(false)).err().unwrap();
-        assert!(mis_err.status == 503 && has_priv(&mis_err));
-        assert!(has_priv(&map_pg_rw_error(PgRwError::BadRequest("bad".into()))));
-        assert!(has_priv(&unavailable_error()));
     }
 }

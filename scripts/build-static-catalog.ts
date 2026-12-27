@@ -2,7 +2,7 @@
 
 // 정적 카탈로그 생성기 — 커밋된 gz 스냅샷을 읽어 apps/web/public/{data,assets/search} 를 만든다.
 //
-//   pnpm catalog:gen                       # data/catalog/catalog.json.gz → apps/web/public/data/*
+//   pnpm catalog:gen                       # apps/api/data/catalog.json.gz → apps/web/public/data/*
 //   pnpm catalog:gen -- --force            # 입력 해시 캐시를 무시하고 전체 재생성
 //   WEBDEX_CATALOG_GZ=path pnpm catalog:gen
 //
@@ -184,7 +184,7 @@ const ROOT = path.resolve(path.dirname(MODULE_PATH), "..");
 const DEFAULT_SRC_GZ =
   process.env.WEBDEX_CATALOG_FILE ??
   process.env.WEBDEX_CATALOG_GZ ??
-  path.join(ROOT, "data/catalog/catalog.json.gz");
+  path.join(ROOT, "apps/api/data/catalog.json.gz");
 const DEFAULT_RELATED_FILE = path.join(ROOT, "data", "related-info.json");
 const DEFAULT_PUBLIC_DIR = path.join(ROOT, "apps", "web", "public");
 const DEFAULT_OUT_DIR = path.join(DEFAULT_PUBLIC_DIR, "data");

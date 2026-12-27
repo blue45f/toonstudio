@@ -22,9 +22,6 @@ const runtime = {
         billingBoundary: provider.billingBoundary,
         applicationHardCapRatio: provider.applicationHardCapRatio,
         trafficWeight: provider.trafficWeight,
-        ...(provider.lifecycleState
-          ? { lifecycleState: provider.lifecycleState }
-          : {}),
       },
     ]),
   ),

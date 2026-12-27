@@ -6,8 +6,6 @@ use super::{
 use crate::{
     crypto::unix_timestamp_ms,
     http_types::{percent_decode_str, HttpMethod, HttpRequest, HttpResponse},
-    pg_rw::{space_booking as pg_sb, PgRwError, PgRwPool},
-    pg_tls::redact_pg_error_text,
     security_middleware::{database_unavailable_503, ApiError, RequestContext},
 };
 use serde::{Deserialize, Serialize};
@@ -372,100 +370,48 @@ impl Spaces {
     }
 }
 const ROOT: &str = "/api/studio/space/";
-const DOMAIN: &str = "studio-virtual-space-booking";
-const NO_STORE: &str = "no-store, max-age=0";
-const LOGIN_REQUIRED_MSG: &str = "로그인이 필요해요.";
-const UNKNOWN_SCOPE_MSG: &str = "알 수 없는 공간 범위예요.";
-
 pub(super) fn matches(path: &str) -> bool {
-    matches!(path.strip_prefix(ROOT).and_then(|p| p.split('/').next()), Some("bookings" | "waitlist" | "gallery-likes"))
+    matches!(
+        path.strip_prefix(ROOT).and_then(|p| p.split('/').next()),
+        Some("bookings" | "waitlist" | "gallery-likes")
+    )
 }
-fn no_store_err(mut err: ApiError) -> ApiError {
-    err.headers.retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
-    err.headers.push(("Cache-Control".into(), NO_STORE.into()));
-    err
-}
-fn unavailable_503() -> ApiError { no_store_err(database_unavailable_503(DOMAIN)) }
-fn log_pg_rw_error(kind: &str, msg: &str) {
-    let redacted = redact_pg_error_text(msg, "");
-    eprintln!("{}", json!({ "level": "error", "event": "pg17_space_booking_error", "kind": kind, "message": redacted }));
-}
-fn map_pg_rw_error(err: PgRwError) -> ApiError {
-    match err {
-        PgRwError::Unauthorized(m) => no_store_err(ApiError::unauthorized(None, &m)),
-        PgRwError::Forbidden(m) => no_store_err(ApiError::forbidden(&m)),
-        PgRwError::NotFound(m) => no_store_err(ApiError::not_found(&m)),
-        PgRwError::BadRequest(m) => no_store_err(ApiError::bad_request(&m)),
-        PgRwError::Conflict { code, message, details } => no_store_err(if let Some(code) = code {
-            ApiError::conflict(&code, &message, details)
-        } else {
-            let mut body = json!({ "statusCode": 409, "error": "Conflict", "message": message });
-            if let (Some(map), Some(Value::Object(extra))) = (body.as_object_mut(), details) {
-                for (k, v) in extra { map.insert(k, v); }
-            }
-            ApiError::new(409, body)
-        }),
-        PgRwError::RateLimited(m) => no_store_err(ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }))),
-        PgRwError::Unavailable(msg) => { log_pg_rw_error("unavailable", &msg); unavailable_503() }
-        PgRwError::InvalidConfig(msg) => { log_pg_rw_error("invalid_config", &msg); unavailable_503() }
+pub(super) fn handle(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &CoreState,
+) -> Result<HttpResponse, ApiError> {
+    use HttpMethod::*;
+    let unavailable = || database_unavailable_503("studio-virtual-space-booking");
+    if !state.storage.is_ready() {
+        return Err(unavailable());
     }
-}
-fn parse_parts(req: &HttpRequest) -> Result<Vec<&str>, ApiError> {
-    let not_found = || no_store_err(ApiError::not_found(UNKNOWN_SCOPE_MSG));
+    let user = state
+        .domain_actor(ctx)?
+        .ok_or_else(|| ApiError::forbidden("로그인이 필요해요."))?;
+    let not_found = || ApiError::not_found("알 수 없는 공간 범위예요.");
     // 디코딩 전에 경계를 나눠 범위 키 안의 %2F와 대소문자를 그대로 보존한다.
-    let raw = req.raw_target.split(['?', '#']).next().ok_or_else(not_found)?.trim_end_matches('/');
-    Ok(raw.split('/').skip(4).collect())
-}
-fn decode_part(parts: &[&str], idx: usize) -> Result<String, ApiError> {
-    parts.get(idx).and_then(|s| percent_decode_str(s)).ok_or_else(|| no_store_err(ApiError::not_found(UNKNOWN_SCOPE_MSG)))
-}
-
-pub(super) fn handle_with_state(req: &HttpRequest, ctx: &RequestContext, state: &CoreState) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches(req.normalized_lower_path.as_str()) { return Ok(None); }
-    if state.config.is_pg17_domain_enabled(DOMAIN) {
-        let Some(pool) = state.pg_rw.as_deref() else { return Err(unavailable_503()); };
-        return dispatch_pg17(req, ctx, pool).map(Some);
-    }
-    state.journal.run(state, state.creator_studio.as_ref(), req.method.is_read_only(), || handle(req, ctx, state).map(Some))
-}
-
-fn dispatch_pg17(req: &HttpRequest, ctx: &RequestContext, pool: &PgRwPool) -> Result<HttpResponse, ApiError> {
-    use HttpMethod::*;
-    let actor = ctx.auth_user.as_ref().map(|u| u.user_id.as_str())
-        .ok_or_else(|| no_store_err(ApiError::forbidden(LOGIN_REQUIRED_MSG)))?;
-    let not_found = || no_store_err(ApiError::not_found(UNKNOWN_SCOPE_MSG));
-    let parts = parse_parts(req)?;
-    let kind = parts.first().ok_or_else(not_found)?.to_ascii_lowercase();
-    // Express @Param("scopeKey")처럼 1회만 디코딩해 %2F 경계·대소문자를 유지하고 2회차 디코딩은 pg_sb에 맡긴다.
-    let scope_key = decode_part(&parts, 1)?;
-    let result = match (&req.method, kind.as_str(), parts.as_slice()) {
-        (Get | Head, "bookings", [_, _]) => pg_sb::get_snapshot(pool, actor, &scope_key),
-        (Post, "bookings", [_, _]) => pg_sb::create_booking(pool, actor, &scope_key, &req.body),
-        (Post, "bookings", [_, _, raw_id, action]) if action.eq_ignore_ascii_case("cancel") => {
-            pg_sb::cancel_booking(pool, actor, &scope_key, raw_id)
-        }
-        (Post, "waitlist", [_, _]) => pg_sb::join_waitlist(pool, actor, &scope_key, &req.body),
-        (Delete, "waitlist", [_, _, raw_id]) => pg_sb::leave_waitlist(pool, actor, &scope_key, raw_id),
-        (Get | Head, "gallery-likes", [_, _]) => pg_sb::get_gallery_likes(pool, actor, &scope_key),
-        (Post, "gallery-likes", [_, _, action]) if action.eq_ignore_ascii_case("toggle") => {
-            pg_sb::toggle_gallery_like(pool, actor, &scope_key, &req.body)
-        }
-        _ => return Err(not_found()),
-    }.map_err(map_pg_rw_error)?;
-    Ok(no_store_json(if req.method == Post { 201 } else { 200 }, &result))
-}
-
-pub(super) fn handle(req: &HttpRequest, ctx: &RequestContext, state: &CoreState) -> Result<HttpResponse, ApiError> {
-    use HttpMethod::*;
-    if !state.storage.is_ready() { return Err(unavailable_503()); }
-    let user = state.domain_actor(ctx)?.ok_or_else(|| ApiError::forbidden(LOGIN_REQUIRED_MSG))?;
-    let not_found = || no_store_err(ApiError::not_found(UNKNOWN_SCOPE_MSG));
-    let parts = parse_parts(req)?;
-    let decode = |i: usize| decode_part(&parts, i);
+    let raw = req
+        .raw_target
+        .split(['?', '#'])
+        .next()
+        .ok_or_else(not_found)?
+        .trim_end_matches('/');
+    let parts: Vec<_> = raw.split('/').skip(4).collect();
+    let decode = |i: usize| {
+        parts
+            .get(i)
+            .and_then(|s| percent_decode_str(s))
+            .ok_or_else(not_found)
+    };
     let key = decode(1)?;
     let key = percent_decode_str(&key).unwrap_or(key);
     let kind = parts.first().ok_or_else(not_found)?.to_ascii_lowercase();
-    let mut studio = state.creator_studio.inner.write().map_err(|_| unavailable_503())?;
+    let mut studio = state
+        .creator_studio
+        .inner
+        .write()
+        .map_err(|_| unavailable())?;
     let scope = Scope::resolve(&key, &user.id, &studio)?;
     let spaces = &mut studio.spaces;
     let result = match (&req.method, kind.as_str(), parts.as_slice()) {
@@ -488,125 +434,8 @@ pub(super) fn handle(req: &HttpRequest, ctx: &RequestContext, state: &CoreState)
         }
         _ => return Err(not_found()),
     };
-    Ok(no_store_json(if req.method == Post { 201 } else { 200 }, &result))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::aes_gcm::VerifiedSession;
-    use crate::config::ServerConfig;
-    use crate::http_types::parse_request_target;
-    use crate::pg_read::PgReadSettings;
-    use crate::pg_tls::PgConnectionMode;
-    use crate::storage::InMemoryStorage;
-    use bytes::Bytes;
-    use std::net::TcpListener;
-    use std::sync::Arc;
-
-    fn make_req(method: HttpMethod, target: &str, body: &[u8]) -> HttpRequest {
-        let (path, normalized_lower_path, raw_query, query) = parse_request_target(target);
-        HttpRequest {
-            method, raw_target: target.into(), path, normalized_lower_path, raw_query, query,
-            headers: vec![], body: Bytes::copy_from_slice(body),
-        }
-    }
-    fn ctx_for(uid: Option<&str>) -> RequestContext {
-        RequestContext {
-            request_id: "req-space-booking-test".into(),
-            auth_user: uid.map(|id| VerifiedSession { user_id: id.into(), session_version: 1, expires_at_ms: u64::MAX }),
-            auth_source: None,
-        }
-    }
-    fn cache_hdr(err: &ApiError) -> Option<&str> {
-        err.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_str())
-    }
-    fn closed_port_pool() -> PgRwPool {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind port");
-        let port = listener.local_addr().expect("local addr").port();
-        drop(listener);
-        PgRwPool::from_settings(&PgReadSettings {
-            dsn: format!("{}://sb:topS3cr3tPw@127.0.0.1:{port}/app?sslmode=disable", "postgres"),
-            max_size: 1, connection_mode: PgConnectionMode::Direct, extra_ca_paths: vec![], cert_sha256_pin: None,
-        }).expect("build closed-port pool")
-    }
-
-    #[test]
-    fn handle_with_state_returns_none_for_unmatched_and_503_when_pg_rw_missing() {
-        let mut cfg = ServerConfig::from_env_map(|_| None).expect("default config");
-        cfg.rust_pg17_domains.insert(DOMAIN.into());
-        let state = CoreState::with_storage(cfg, Arc::new(InMemoryStorage::new()), "in-memory");
-        assert!(state.pg_rw.is_none());
-        let unmatched = make_req(HttpMethod::Get, "/api/studio/space/access/scope1", b"");
-        assert!(handle_with_state(&unmatched, &ctx_for(None), &state).expect("unmatched").is_none());
-
-        let req = make_req(HttpMethod::Get, "/api/studio/space/bookings/%5B%22WorkA%22%2C%22room%2F1%22%5D", b"");
-        let err = handle_with_state(&req, &ctx_for(Some("u1")), &state).err().expect("expected 503");
-        assert_eq!((err.status, err.body["code"].as_str(), err.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some(DOMAIN)));
-        assert_eq!(cache_hdr(&err), Some(NO_STORE));
-    }
-
-    #[test]
-    fn dispatch_pg17_enforces_anon_403_no_store_on_4xx_and_single_scope_decode() {
-        let pool = closed_port_pool();
-        let req = make_req(HttpMethod::Get, "/api/studio/space/bookings/%5B%22WorkA%22%5D", b"");
-        let anon_err = dispatch_pg17(&req, &ctx_for(None), &pool).err().expect("expected 403");
-        assert_eq!((anon_err.status, anon_err.body["message"].as_str(), cache_hdr(&anon_err)), (403, Some(LOGIN_REQUIRED_MSG), Some(NO_STORE)));
-
-        let user = ctx_for(Some("u1"));
-        // 본문/ID 검증은 PG 권한 확인(resolve_access_with_client) 이후 실행되므로 닫힌 포트에서는 400/404 오라클 대신 503으로 실패한다.
-        for (req, expected_status) in [
-            (make_req(HttpMethod::Post, "/api/studio/space/bookings/%5B%22WorkA%22%5D", b"{"), 503),
-            (make_req(HttpMethod::Post, "/api/studio/space/gallery-likes/%5B%22WorkA%22%5D/toggle", br#"{"frameId":123}"#), 503),
-            (make_req(HttpMethod::Post, "/api/studio/space/bookings/%5B%22WorkA%22%5D/%ZZ/cancel", b""), 503),
-            (make_req(HttpMethod::Delete, "/api/studio/space/waitlist/%5B%22WorkA%22%5D/%ZZ", b""), 503),
-            (make_req(HttpMethod::Get, "/api/studio/space/bookings/%ZZ", b""), 404),
-            (make_req(HttpMethod::Get, "/api/studio/space/bookings/%5B%22WorkA%22%5D/extra", b""), 404),
-        ] {
-            let err = dispatch_pg17(&req, &user, &pool).err().expect("expected error");
-            assert_eq!((err.status, cache_hdr(&err)), (expected_status, Some(NO_STORE)));
-        }
-
-        let double_enc = make_req(HttpMethod::Get, "/api/studio/space/bookings/%255B%2522WorkA%2522%252C%2522room%252F1%2522%255D/", b"");
-        let parts = parse_parts(&double_enc).expect("parse parts");
-        assert_eq!(decode_part(&parts, 1).expect("single decode"), "%5B%22WorkA%22%2C%22room%2F1%22%5D");
-    }
-
-    #[test]
-    fn maps_pg_rw_errors_and_redacts_closed_port_503_across_endpoints() {
-        for (err, status) in [
-            (PgRwError::BadRequest("bad".into()), 400),
-            (PgRwError::Forbidden("no".into()), 403),
-            (PgRwError::NotFound("miss".into()), 404),
-            (PgRwError::Conflict { code: None, message: "dup".into(), details: None }, 409),
-        ] {
-            let mapped = map_pg_rw_error(err);
-            assert_eq!((mapped.status, cache_hdr(&mapped)), (status, Some(NO_STORE)));
-        }
-        let unavail = map_pg_rw_error(PgRwError::Unavailable(concat!("postgres", "://", "sb:topS3cr3tPw@db/app").into()));
-        assert_eq!((unavail.status, cache_hdr(&unavail)), (503, Some(NO_STORE)));
-        assert!(!unavail.body.to_string().contains("topS3cr3tPw"));
-
-        let (pool, user) = (closed_port_pool(), ctx_for(Some("u1")));
-        let start = unix_timestamp_ms() as i64 + 60_000;
-        let slot = serde_json::to_vec(&json!({
-            "id": "bk-1", "spaceId": "room-a", "spaceName": "작업실 A", "capacity": 2,
-            "startsAt": start, "endsAt": start + 3_600_000, "bookerNames": ["민수"], "note": ""
-        })).expect("serialize slot");
-        for req in [
-            make_req(HttpMethod::Get, "/api/studio/space/bookings/%5B%22WorkA%22%2C%22room%2F1%22%5D", b""),
-            make_req(HttpMethod::Post, "/api/studio/space/bookings/%5B%22WorkA%22%5D", &slot),
-            make_req(HttpMethod::Post, "/api/studio/space/bookings/%5B%22WorkA%22%5D/bk-1/cancel", b""),
-            make_req(HttpMethod::Post, "/api/studio/space/waitlist/%5B%22WorkA%22%5D", &slot),
-            make_req(HttpMethod::Delete, "/api/studio/space/waitlist/%5B%22WorkA%22%5D/wt-1", b""),
-            make_req(HttpMethod::Get, "/api/studio/space/gallery-likes/%5B%22WorkA%22%5D", b""),
-            make_req(HttpMethod::Post, "/api/studio/space/gallery-likes/%5B%22WorkA%22%5D/toggle", br#"{"frameId":"f-1"}"#),
-        ] {
-            let err = dispatch_pg17(&req, &user, &pool).err().expect("expected 503");
-            assert_eq!((err.status, err.body["code"].as_str(), err.body["capability"].as_str(), cache_hdr(&err)),
-                (503, Some("DATABASE_UNAVAILABLE"), Some(DOMAIN), Some(NO_STORE)));
-            let serialized = err.body.to_string();
-            assert!(!serialized.contains("topS3cr3tPw") && !serialized.contains("postgres://"));
-        }
-    }
+    Ok(no_store_json(
+        if req.method == Post { 201 } else { 200 },
+        &result,
+    ))
 }

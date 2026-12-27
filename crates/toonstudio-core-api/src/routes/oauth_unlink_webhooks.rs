@@ -16,13 +16,13 @@ use crate::crypto::{
 use crate::http_types::{percent_decode_str_plus, HttpMethod, HttpRequest, HttpResponse};
 use crate::security_middleware::ApiError;
 
-pub(crate) const KAKAO_PATH: &str = "/api/webhooks/kakao/unlink";
-pub(crate) const NAVER_PATH: &str = "/api/webhooks/naver/unlink";
-pub(crate) const NAVER_CLOCK_SKEW_SECONDS: u64 = 10 * 60;
-pub(crate) const NAVER_BLOCK_BYTES: usize = 16;
-pub(crate) const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
+const KAKAO_PATH: &str = "/api/webhooks/kakao/unlink";
+const NAVER_PATH: &str = "/api/webhooks/naver/unlink";
+const NAVER_CLOCK_SKEW_SECONDS: u64 = 10 * 60;
+const NAVER_BLOCK_BYTES: usize = 16;
+const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 
-pub(crate) const KAKAO_REFERRER_TYPES: [&str; 5] = [
+const KAKAO_REFERRER_TYPES: [&str; 5] = [
     "ACCOUNT_DELETE",
     "FORCED_ACCOUNT_DELETE",
     "UNLINK_FROM_APPS",
@@ -61,14 +61,14 @@ pub(super) fn handle(req: &HttpRequest, state: &CoreState) -> Result<Option<Http
     }
 }
 
-pub(crate) fn webhook_error(status: u16, message: &str) -> ApiError {
+fn webhook_error(status: u16, message: &str) -> ApiError {
     let mut err = ApiError::new(status, json!({ "error": message }));
     err.headers
         .push(("Cache-Control".to_string(), "no-store".to_string()));
     err
 }
 
-pub(crate) fn env_exact(keys: &[&str]) -> Option<String> {
+fn env_exact(keys: &[&str]) -> Option<String> {
     for &key in keys {
         if let Ok(raw) = std::env::var(key) {
             let trimmed = raw.trim();
@@ -80,12 +80,12 @@ pub(crate) fn env_exact(keys: &[&str]) -> Option<String> {
     None
 }
 
-pub(crate) fn is_ascii_digits(value: &str, min_len: usize, max_len: usize) -> bool {
+fn is_ascii_digits(value: &str, min_len: usize, max_len: usize) -> bool {
     let len = value.len();
     len >= min_len && len <= max_len && value.bytes().all(|b| b.is_ascii_digit())
 }
 
-pub(crate) fn parse_webhook_body(req: &HttpRequest) -> Option<Map<String, Value>> {
+fn parse_webhook_body(req: &HttpRequest) -> Option<Map<String, Value>> {
     let is_form = req.single_header("content-type").is_some_and(|ct| {
         ct.split(';')
             .next()
@@ -117,13 +117,13 @@ pub(crate) fn parse_webhook_body(req: &HttpRequest) -> Option<Map<String, Value>
     }
 }
 
-pub(crate) fn kakao_scalar(body: &Map<String, Value>, key: &str) -> Option<String> {
+fn kakao_scalar(body: &Map<String, Value>, key: &str) -> Option<String> {
     body.get(key)
         .and_then(Value::as_str)
         .map(|s| s.trim().to_string())
 }
 
-pub(crate) fn naver_scalar(body: &Map<String, Value>, key: &str, max_len: usize) -> Option<String> {
+fn naver_scalar(body: &Map<String, Value>, key: &str, max_len: usize) -> Option<String> {
     let raw = body.get(key).and_then(Value::as_str)?;
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed != raw || trimmed.encode_utf16().count() > max_len {

@@ -46,7 +46,7 @@ impl StudioAiRuntime {
     }
 }
 
-pub(in crate::routes) fn require_gateway(ai: &StudioAiRuntime) -> Result<&GatewaySharedState, ApiError> {
+fn require_gateway(ai: &StudioAiRuntime) -> Result<&GatewaySharedState, ApiError> {
     ai.gateway
         .as_deref()
         .ok_or_else(|| ApiError::new(503, json!({ "error": "studio_ai_unavailable" })))
@@ -119,39 +119,13 @@ pub fn handle(
     ai: &StudioAiRuntime,
     rust_db_authoritative: bool,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    let pg17_active = config.is_pg17_domain_enabled("studio-ai");
     match (&req.method, req.path.as_str()) {
         (HttpMethod::Get, "/api/studio-ai/status") => Ok(Some(ai_status(ai, ctx))),
-        (HttpMethod::Post, "/api/studio-ai/chat") if pg17_active => {
-            Err(super::studio_ai_extended::pg17_common::with_no_store_err(
-                crate::security_middleware::database_unavailable_503("studio-ai"),
-            ))
-        }
         (HttpMethod::Post, "/api/studio-ai/chat") => chat(req, ctx, ai).map(Some),
-        (HttpMethod::Post, "/api/studio-ai/chat/stream") if pg17_active => {
-            Err(super::studio_ai_extended::pg17_common::with_no_store_err(
-                crate::security_middleware::database_unavailable_503("studio-ai"),
-            ))
-        }
         (HttpMethod::Post, "/api/studio-ai/chat/stream") => chat_stream(req, ctx, ai).map(Some),
-        (HttpMethod::Get, "/api/studio/ai/free-quota-status")
-        | (HttpMethod::Get, "/api/studio-ai/openai-assist/free-quota-status")
-            if pg17_active =>
-        {
-            Err(super::studio_ai_extended::pg17_common::with_no_store_err(
-                crate::security_middleware::database_unavailable_503("studio-ai"),
-            ))
-        }
         (HttpMethod::Get, "/api/studio/ai/free-quota-status")
         | (HttpMethod::Get, "/api/studio-ai/openai-assist/free-quota-status") => {
             Ok(Some(free_quota_status(ai)))
-        }
-        (HttpMethod::Get, "/api/studio/ai/monthly-credits/status")
-            if rust_db_authoritative && pg17_active =>
-        {
-            Err(super::studio_ai_extended::pg17_common::with_no_store_err(
-                crate::security_middleware::database_unavailable_503("studio-ai"),
-            ))
         }
         (HttpMethod::Get, "/api/studio/ai/monthly-credits/status") if rust_db_authoritative => {
             Ok(Some(monthly_credits_status(ctx, config, storage)))
@@ -160,140 +134,21 @@ pub fn handle(
     }
 }
 
-/// `CoreState` 기반 진입점: `studio-ai` PG17 모드 활성화 시 `crate::pg_rw::studio_ai`를 직접 사용하고
-/// DB 미연결 시 메모리 `quota_gate`/`storage` 폴백 없이 `503`으로 fail-closed 한다.
-#[allow(dead_code)]
-pub fn handle_with_state(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    state: &super::CoreState,
-    rust_db_authoritative: bool,
-) -> Result<Option<HttpResponse>, ApiError> {
-    if !state.config.is_pg17_domain_enabled("studio-ai") {
-        return handle(
-            req,
-            ctx,
-            &state.config,
-            state.storage.as_ref(),
-            &state.ai,
-            rust_db_authoritative,
-        );
-    }
-    match (&req.method, req.path.as_str()) {
-        (HttpMethod::Get, "/api/studio-ai/status") => Ok(Some(ai_status(&state.ai, ctx))),
-        (HttpMethod::Post, "/api/studio-ai/chat") => {
-            let user = ctx.auth_user.as_ref().ok_or_else(login_required)?;
-            let body = validate_chat_body(req)?;
-            let idem_key = req
-                .single_header("idempotency-key")
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(str::to_string)
-                .unwrap_or_else(|| format!("chat-{}", random_uuid_v4()));
-            let out = super::studio_ai_extended::pg17_core::execute_chat_pg17(
-                state, &user.user_id, &idem_key, &req.body, &body,
-            )?;
-            let mut res = HttpResponse::json(
-                200,
-                &json!({
-                    "content": out.content,
-                    "provider": out.provider,
-                    "model": out.model,
-                    "requestId": ctx.request_id,
-                    "cacheHit": out.cache_hit,
-                    "usage": {
-                        "promptTokens": out.prompt_tokens,
-                        "completionTokens": out.completion_tokens,
-                        "totalTokens": out.total_tokens,
-                    }
-                }),
-            );
-            res.set_header("Cache-Control", "no-store, max-age=0");
-            Ok(Some(res))
-        }
-        (HttpMethod::Post, "/api/studio-ai/chat/stream") => {
-            let user = ctx.auth_user.as_ref().ok_or_else(login_required)?;
-            let idem_key = req
-                .single_header("idempotency-key")
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| {
-                    ApiError::bad_request(
-                        "AI 작업 식별자가 없거나 올바르지 않아요. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
-                    )
-                })?
-                .to_string();
-            let body = validate_chat_body(req)?;
-            let out = super::studio_ai_extended::pg17_core::execute_chat_pg17(
-                state, &user.user_id, &idem_key, &req.body, &body,
-            )?;
-            Ok(Some(build_sse_response(ctx, out)))
-        }
-        (HttpMethod::Get, "/api/studio/ai/free-quota-status")
-        | (HttpMethod::Get, "/api/studio-ai/openai-assist/free-quota-status") => {
-            super::studio_ai_extended::pg17_core::free_quota_status_pg17(state, ctx).map(Some)
-        }
-        (HttpMethod::Get, "/api/studio/ai/monthly-credits/status") if rust_db_authoritative => {
-            super::studio_ai_extended::pg17_core::monthly_credits_status_pg17(state, ctx).map(Some)
-        }
-        _ => Ok(None),
-    }
-}
-
-fn build_sse_response(ctx: &RequestContext, out: AiExecutionOutput) -> HttpResponse {
-    let (tx, rx) = mpsc::channel::<String>();
-    let frames = [
-        NormalizedSseFrame::Meta {
-            provider: out.provider,
-            model: out.model,
-            failover_from: None,
-        },
-        NormalizedSseFrame::Delta { text: out.content },
-        NormalizedSseFrame::Usage {
-            usage: StreamTokenUsage {
-                prompt_tokens: out.prompt_tokens,
-                completion_tokens: out.completion_tokens,
-                total_tokens: out.total_tokens,
-            },
-        },
-        NormalizedSseFrame::Done {
-            stop_reason: "stop".to_string(),
-        },
-    ];
-    for frame in &frames {
-        let _ = tx.send(frame.to_sse_wire());
-    }
-    drop(tx);
-    let mut res = HttpResponse {
-        status: 200,
-        headers: vec![
-            ("Content-Type".into(), "text/event-stream; charset=utf-8".into()),
-            ("X-Content-Type-Options".into(), "nosniff".into()),
-            ("Cache-Control".into(), "no-store, max-age=0".into()),
-            ("X-Accel-Buffering".into(), "no".into()),
-            ("X-ToonStudio-Ai-Stream-Mode".into(), "rust-sidecar".into()),
-        ],
-        body: ResponseBody::SseChannel(rx, None),
-    };
-    res.set_header("X-Request-Id", &ctx.request_id);
-    res
-}
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(in crate::routes) struct StudioAiChatBody {
-    pub task: String,
+struct StudioAiChatBody {
+    task: String,
     #[serde(default)]
-    pub provider: Option<String>,
+    provider: Option<String>,
     #[serde(default)]
-    pub provider_order: Option<Vec<String>>,
+    provider_order: Option<Vec<String>>,
     #[serde(default)]
-    pub allow_training_providers: Option<bool>,
+    allow_training_providers: Option<bool>,
     #[serde(default)]
-    pub open_router_policy_version: Option<String>,
-    pub prompt_version: u32,
-    pub system: String,
-    pub user: String,
+    open_router_policy_version: Option<String>,
+    prompt_version: u32,
+    system: String,
+    user: String,
 }
 
 fn login_required() -> ApiError {
@@ -341,7 +196,7 @@ fn validate_chat_body(req: &HttpRequest) -> Result<StudioAiChatBody, ApiError> {
     Ok(body)
 }
 
-pub(in crate::routes) fn text_embedding_16(text: &str) -> Vec<f32> {
+fn text_embedding_16(text: &str) -> Vec<f32> {
     let mut vec = vec![0.0_f32; 16];
     for (idx, b) in text.bytes().enumerate() {
         vec[idx % 16] += (f32::from(b) + 1.0) / 256.0;
@@ -408,17 +263,17 @@ fn ai_status(ai: &StudioAiRuntime, ctx: &RequestContext) -> HttpResponse {
     res
 }
 
-pub(in crate::routes) struct AiExecutionOutput {
-    pub provider: String,
-    pub model: String,
-    pub content: String,
-    pub prompt_tokens: u32,
-    pub completion_tokens: u32,
-    pub total_tokens: u32,
-    pub cache_hit: bool,
+struct AiExecutionOutput {
+    provider: String,
+    model: String,
+    content: String,
+    prompt_tokens: u32,
+    completion_tokens: u32,
+    total_tokens: u32,
+    cache_hit: bool,
 }
 
-pub(in crate::routes) fn parse_preferred_provider(raw: Option<&str>) -> Option<AiProviderId> {
+fn parse_preferred_provider(raw: Option<&str>) -> Option<AiProviderId> {
     match raw? {
         "anthropic" => Some(AiProviderId::Anthropic),
         "cloudflare" => Some(AiProviderId::Cloudflare),
@@ -629,7 +484,47 @@ fn chat_stream(
         .to_string();
     let body = validate_chat_body(req)?;
     let out = execute_ai_gateway(&user.user_id, &idem_key, &req.body, &body, ai)?;
-    Ok(build_sse_response(ctx, out))
+
+    let (tx, rx) = mpsc::channel::<String>();
+    let frames = [
+        NormalizedSseFrame::Meta {
+            provider: out.provider,
+            model: out.model,
+            failover_from: None,
+        },
+        NormalizedSseFrame::Delta { text: out.content },
+        NormalizedSseFrame::Usage {
+            usage: StreamTokenUsage {
+                prompt_tokens: out.prompt_tokens,
+                completion_tokens: out.completion_tokens,
+                total_tokens: out.total_tokens,
+            },
+        },
+        NormalizedSseFrame::Done {
+            stop_reason: "stop".to_string(),
+        },
+    ];
+    for frame in &frames {
+        let _ = tx.send(frame.to_sse_wire());
+    }
+    drop(tx);
+
+    let mut res = HttpResponse {
+        status: 200,
+        headers: vec![
+            (
+                "Content-Type".into(),
+                "text/event-stream; charset=utf-8".into(),
+            ),
+            ("X-Content-Type-Options".into(), "nosniff".into()),
+            ("Cache-Control".into(), "no-store, max-age=0".into()),
+            ("X-Accel-Buffering".into(), "no".into()),
+            ("X-ToonStudio-Ai-Stream-Mode".into(), "rust-sidecar".into()),
+        ],
+        body: ResponseBody::SseChannel(rx, None),
+    };
+    res.set_header("X-Request-Id", &ctx.request_id);
+    Ok(res)
 }
 fn free_quota_status(ai: &StudioAiRuntime) -> HttpResponse {
     let now_ms = unix_timestamp_ms();

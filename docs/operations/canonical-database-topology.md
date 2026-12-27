@@ -80,7 +80,7 @@
 
 다음은 정책/manifest에 정의되어 있으나 **실제 운영 자원으로 생성되었다고 간주하지 않는다**.
 
-- CockroachDB Basic (`trial-credits-only`; 2026-12-27 확인: 신규 무료 Basic 티어 종료, 체험 크레딧 소진 뒤 유료 종량제) — payment/entitlement/idempotency ledger
+- CockroachDB Basic — payment/entitlement/idempotency ledger
 - TiDB Cloud Starter 5개 — identity, projects, commerce, community, collaboration
 - Turso — public catalog/read model
 - Azure Cosmos DB Free — project documents/large JSON

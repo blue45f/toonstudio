@@ -1,6 +1,6 @@
 # 데이터 파이프라인 — 수동 수집 → 검토된 스냅샷 → 배포
 
-ToonStudio의 작품 데이터는 검토 후 커밋된 `data/catalog/catalog.json.gz`를 단일 운영
+ToonStudio의 작품 데이터는 검토 후 커밋된 `apps/api/data/catalog.json.gz`를 단일 운영
 스냅샷으로 사용합니다. 크롤링은 로컬 운영자가 필요할 때만 실행하며, 배포된 웹·API·GitHub
 Actions에는 크롤러 실행이나 주기 갱신 기능이 없습니다.
 
@@ -22,7 +22,7 @@ flowchart TD
   B[("기존 catalog.json.gz")] --> M["scripts/merge-catalog.mjs<br/>upsert + 미수집 기존 작품 유지"]
   F --> M
   M --> V["scripts/validate-catalog.mjs<br/>형태·전체 수·플랫폼별 회귀 검사"]
-  V -->|통과| GZ[("data/catalog/catalog.json.gz")]
+  V -->|통과| GZ[("apps/api/data/catalog.json.gz")]
   V -->|실패| STOP["중단 · 기존 스냅샷 유지"]
   GZ --> GEN["pnpm catalog:gen"]
   GEN --> STATIC[("apps/web/public/data/*.json")]
@@ -53,7 +53,7 @@ pnpm catalog:gen
 ```
 
 `catalog:update:manual`은 새 수집 결과를 바로 운영 파일에 쓰지 않습니다. 먼저 임시 gz 파일을 만들고
-`validate-catalog.mjs`를 통과한 경우에만 `data/catalog/catalog.json.gz`를 교체합니다. 명령이
+`validate-catalog.mjs`를 통과한 경우에만 `apps/api/data/catalog.json.gz`를 교체합니다. 명령이
 실패하면 기존 스냅샷은 유지되고 임시 파일을 조사할 수 있습니다.
 
 ## 단계별 파일 경계
@@ -63,7 +63,7 @@ pnpm catalog:gen
 | 수집 | `scripts/crawl.mjs`, `scripts/crawlers/*.mjs` | 공개 카탈로그 메타데이터를 `Title[]`로 정규화 |
 | 병합 | `scripts/merge-catalog.mjs` | 동일 id upsert, availability 합집합, 이번 실행에서 빠진 기존 작품 유지 |
 | 검증 | `scripts/validate-catalog.mjs` | 불완전 레코드, 전체 건수, 플랫폼 단위 급락을 검사 |
-| 운영 스냅샷 | `data/catalog/catalog.json.gz` | 검토·버전 관리되는 단일 카탈로그 원본 |
+| 운영 스냅샷 | `apps/api/data/catalog.json.gz` | 검토·버전 관리되는 단일 카탈로그 원본 |
 | 정적 생성 | `scripts/build-static-catalog.ts` | 검색·홈·랭킹·캘린더·상세 샤드를 생성 |
 | 브라우저 | `apps/web/src/shared/catalog/catalog-static.ts` | CDN 정적 파일을 읽는 기본 카탈로그 경계 |
 | API 로드 | `apps/api/src/server/catalog-loader.ts`, `catalog-file.ts` | 번들 gz 파일을 부팅 시 한 번 메모리에 로드 |

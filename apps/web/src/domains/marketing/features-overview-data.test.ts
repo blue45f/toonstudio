@@ -15,7 +15,7 @@ import {
 
 import { canonicalSitePath } from "@/shared/lib/site-route-metadata";
 
-const CATALOG_PATH = "data/catalog/catalog.json.gz";
+const CATALOG_PATH = "apps/api/data/catalog.json.gz";
 const PLATFORMS_PATH = "packages/contracts/src/platforms.ts";
 
 interface CatalogSummary {

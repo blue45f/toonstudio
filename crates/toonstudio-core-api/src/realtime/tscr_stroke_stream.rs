@@ -119,27 +119,6 @@ impl TscrStrokeStreamBroker {
         except_session_id: Option<&str>,
         creator_state: &crate::routes::creator_studio_store::CreatorStudioState,
     ) -> usize {
-        self.fanout_raw_ws_tscr_with_mode(
-            work_id,
-            tscr_bytes,
-            except_session_id,
-            false,
-            None,
-            creator_state,
-        )
-    }
-
-    /// `pg17_active == true`일 때는 인메모리 상태를 절대 읽지 않고 단일 잠금 없는 PG17 배치 `SELECT`로
-    /// 허용된 수신자만 선별한다. DB 풀이 없거나 장애가 나면 fail-closed(`0`)로 차단한다.
-    pub fn fanout_raw_ws_tscr_with_mode(
-        &self,
-        work_id: &str,
-        tscr_bytes: &[u8],
-        except_session_id: Option<&str>,
-        pg17_active: bool,
-        pg_rw: Option<&crate::pg_rw::PgRwPool>,
-        creator_state: &crate::routes::creator_studio_store::CreatorStudioState,
-    ) -> usize {
         let candidates: Vec<(String, String, ClientSink)> = {
             let Ok(guard) = self.inner.lock() else {
                 return 0;
@@ -159,24 +138,7 @@ impl TscrStrokeStreamBroker {
         if candidates.is_empty() {
             return 0;
         }
-        let targets: Vec<ClientSink> = if pg17_active {
-            let Some(pool) = pg_rw else {
-                return 0;
-            };
-            let actor_ids: Vec<String> = candidates.iter().map(|(a, _, _)| a.clone()).collect();
-            let Ok(allowed) = crate::routes::studio_stroke_access::filter_authorized_actors_pg17(
-                pool,
-                work_id.trim(),
-                &actor_ids,
-                false,
-            ) else {
-                return 0;
-            };
-            candidates
-                .into_iter()
-                .filter_map(|(actor_id, _, sink)| allowed.contains(&actor_id).then_some(sink))
-                .collect()
-        } else {
+        let targets: Vec<ClientSink> = {
             let Ok(guard) = creator_state.inner.read() else {
                 return 0;
             };

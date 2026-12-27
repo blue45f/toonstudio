@@ -135,7 +135,7 @@ fn zone_door_id(world: &WorldPublicationRecord, zid: &str) -> Result<String, Api
     if zones.iter().filter(|z| z.get("doorId").and_then(Value::as_str) == Some(did)).count() != 1 { return Err(a_err("closed")); }
     Ok(did.into())
 }
-pub(super) fn req_id_str(v: Option<&Value>, max: usize, label: &str) -> Result<String, ApiError> {
+fn req_id_str(v: Option<&Value>, max: usize, label: &str) -> Result<String, ApiError> {
     let s = v.and_then(Value::as_str).unwrap_or("");
     if s.is_empty() || s.len() > max || s != s.trim() || s.chars().any(|c| (c as u32) < 32 || (c as u32) == 127) {
         return Err(ApiError::bad_request(&format!("{label} 형식이 올바르지 않아요.")));
@@ -292,8 +292,8 @@ fn change_door(state: &CoreState, ledger: &Mutex<StudioProjectGraphLedger>, req:
     Ok(no_store_json(200, &out))
 }
 
-pub(super) struct OpenInput { pub(super) world: AcousticWorldPin, pub(super) zone_id: String, pub(super) door_epoch: String, pub(super) conn_id: String, pub(super) client_id: String, pub(super) exp_epoch: Option<String>, pub(super) req_hash: String }
-pub(super) fn parse_open(wid: &str, body: &Map<String, Value>) -> Result<OpenInput, ApiError> {
+struct OpenInput { world: AcousticWorldPin, zone_id: String, door_epoch: String, conn_id: String, client_id: String, exp_epoch: Option<String>, req_hash: String }
+fn parse_open(wid: &str, body: &Map<String, Value>) -> Result<OpenInput, ApiError> {
     let exp_epoch = match body.get("expectedSessionEpoch") {
         Some(Value::Null) => None,
         Some(Value::String(s)) if is_uuid(s) => Some(s.clone()),

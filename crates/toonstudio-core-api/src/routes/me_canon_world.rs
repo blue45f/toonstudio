@@ -5,9 +5,6 @@ use std::collections::{HashMap, HashSet};
 
 use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, random_uuid_v4, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::pg_rw::me as pg_me;
-use crate::pg_rw::{PgRwError, PgRwPool};
-use crate::routes::me::{map_pg_rw_error, private_no_store_err};
 use crate::routes::me_validation::is_valid_base64;
 use crate::security_middleware::{ApiError, RequestContext};
 use crate::storage::CoreStorage;
@@ -25,8 +22,7 @@ pub fn handle(
     ctx: &RequestContext,
     storage: &dyn CoreStorage,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    let path = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
-    match (&req.method, path.as_ref()) {
+    match (&req.method, req.normalized_lower_path.as_str()) {
         (HttpMethod::Get | HttpMethod::Head, "/api/me/canon-characters") => {
             get_canon(ctx, storage).map(Some)
         }
@@ -37,27 +33,6 @@ pub fn handle(
         (HttpMethod::Put, "/api/me/comic-world") => put_comic_world(req, ctx, storage).map(Some),
         _ => Ok(None),
     }
-    .map_err(private_no_store_err)
-}
-
-pub fn handle_pg17(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    pool: &PgRwPool,
-) -> Result<Option<HttpResponse>, ApiError> {
-    let path = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
-    match (&req.method, path.as_ref()) {
-        (HttpMethod::Get | HttpMethod::Head, "/api/me/canon-characters") => {
-            get_canon_pg17(ctx, pool).map(Some)
-        }
-        (HttpMethod::Put, "/api/me/canon-characters") => put_canon_pg17(req, ctx, pool).map(Some),
-        (HttpMethod::Get | HttpMethod::Head, "/api/me/comic-world") => {
-            get_comic_world_pg17(ctx, pool).map(Some)
-        }
-        (HttpMethod::Put, "/api/me/comic-world") => put_comic_world_pg17(req, ctx, pool).map(Some),
-        _ => Ok(None),
-    }
-    .map_err(private_no_store_err)
 }
 
 fn private_no_store(status: u16, body: &Value) -> HttpResponse {
@@ -70,11 +45,11 @@ fn require_canon_owner<'a>(ctx: &'a RequestContext, msg: &str) -> Result<&'a str
         .as_ref()
         .map(|u| u.user_id.trim())
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| private_no_store_err(ApiError::unauthorized(None, msg)))
+        .ok_or_else(|| ApiError::unauthorized(None, msg))
 }
 
 fn map_storage_error(err: StorageError) -> ApiError {
-    let mapped = match err {
+    match err {
         StorageError::Conflict {
             code,
             message,
@@ -83,64 +58,53 @@ fn map_storage_error(err: StorageError) -> ApiError {
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
         other => ApiError::new(500, json!({ "error": other.to_string() })),
-    };
-    private_no_store_err(mapped)
-}
-
-const INVALID_WORLD_MSG: &str =
-    "세계관 자료실의 형식·권리 설정·이미지 크기를 확인해 주세요. 임시 blob 주소는 동기화할 수 없어요.";
-
-fn bad_canon_error() -> ApiError {
-    private_no_store_err(ApiError::new(
-        400,
-        json!({
-            "statusCode": 400,
-            "error": "Bad Request",
-            "code": "invalid_canon_document",
-            "message": "캐릭터 자료실 형식이나 이미지 크기를 확인해 주세요. 임시 blob 주소는 동기화할 수 없어요."
-        }),
-    ))
-}
-
-fn bad_world_error(message: &str) -> ApiError {
-    private_no_store_err(ApiError::new(
-        400,
-        json!({
-            "statusCode": 400,
-            "error": "Bad Request",
-            "code": "invalid_world_document",
-            "message": message
-        }),
-    ))
-}
-
-fn map_world_pg_rw_error(err: PgRwError) -> ApiError {
-    match err {
-        PgRwError::BadRequest(msg) => bad_world_error(&msg),
-        other => map_pg_rw_error(other),
     }
 }
 
-fn parse_canon_put_body(req: &HttpRequest, owner: &str) -> Result<(i64, Value), ApiError> {
-    let body: Value = serde_json::from_slice(&req.body).map_err(|_| bad_canon_error())?;
-    let obj = body.as_object().ok_or_else(bad_canon_error)?;
+fn get_canon(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
+    let owner = require_canon_owner(ctx, "로그인하면 캐릭터 자료실을 동기화할 수 있어요.")?;
+    let snap = storage
+        .get_canon_characters(owner)
+        .map_err(map_storage_error)?;
+    Ok(private_no_store(200, &json!(snap)))
+}
+
+fn put_canon(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
+    let owner = require_canon_owner(ctx, "로그인하면 캐릭터 자료실을 동기화할 수 있어요.")?;
+    let bad_canon = || {
+        ApiError::new(
+            400,
+            json!({
+                "statusCode": 400,
+                "error": "Bad Request",
+                "code": "invalid_canon_document",
+                "message": "캐릭터 자료실 형식이나 이미지 크기를 확인해 주세요. 임시 blob 주소는 동기화할 수 없어요."
+            }),
+        )
+    };
+    let body: Value = serde_json::from_slice(&req.body).map_err(|_| bad_canon())?;
+    let obj = body.as_object().ok_or_else(bad_canon)?;
     if obj.len() != 3 {
-        return Err(bad_canon_error());
+        return Err(bad_canon());
     }
     let expected_owner = obj
         .get("expectedOwnerId")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty() && s.len() <= 160)
-        .ok_or_else(bad_canon_error)?;
+        .ok_or_else(bad_canon)?;
     let base_rev = obj
         .get("baseRevision")
         .and_then(Value::as_i64)
         .filter(|r| (0..=2_147_483_646).contains(r))
-        .ok_or_else(bad_canon_error)?;
+        .ok_or_else(bad_canon)?;
     let doc = validate_canon_document(obj.get("document").unwrap_or(&Value::Null))
-        .map_err(|_| bad_canon_error())?;
+        .map_err(|_| bad_canon())?;
     if expected_owner != owner {
-        return Err(private_no_store_err(ApiError::new(
+        return Err(ApiError::new(
             403,
             json!({
                 "statusCode": 403,
@@ -148,13 +112,40 @@ fn parse_canon_put_body(req: &HttpRequest, owner: &str) -> Result<(i64, Value), 
                 "code": "canon_owner_changed",
                 "message": "로그인 계정이 변경됐어요. 자료실을 다시 열어 주세요."
             }),
-        )));
+        ));
     }
-    Ok((base_rev, doc))
+    let now_iso = format_iso8601_utc(unix_timestamp_ms());
+    let saved = storage
+        .save_canon_characters(owner, base_rev, doc, &now_iso)
+        .map_err(map_storage_error)?;
+    Ok(private_no_store(200, &json!(saved)))
 }
 
-fn parse_world_put_body(req: &HttpRequest, owner: &str) -> Result<(i64, Value), ApiError> {
-    let bad_world = || bad_world_error(INVALID_WORLD_MSG);
+fn get_comic_world(
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
+    let owner = require_canon_owner(ctx, "로그인하면 세계관 자료실을 동기화할 수 있어요.")?;
+    let snap = storage.get_comic_world(owner).map_err(map_storage_error)?;
+    Ok(private_no_store(200, &json!(snap)))
+}
+fn put_comic_world(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
+    let owner = require_canon_owner(ctx, "로그인하면 세계관 자료실을 동기화할 수 있어요.")?;
+    let bad_world = || {
+        ApiError::new(
+            400,
+            json!({
+                "statusCode": 400,
+                "error": "Bad Request",
+                "code": "invalid_world_document",
+                "message": "세계관 자료실의 형식·권리 설정·이미지 크기를 확인해 주세요. 임시 blob 주소는 동기화할 수 없어요."
+            }),
+        )
+    };
     let body: Value = serde_json::from_slice(&req.body).map_err(|_| bad_world())?;
     let obj = body.as_object().ok_or_else(bad_world)?;
     if obj.len() != 3 {
@@ -173,7 +164,7 @@ fn parse_world_put_body(req: &HttpRequest, owner: &str) -> Result<(i64, Value), 
     let doc = validate_world_document(obj.get("document").unwrap_or(&Value::Null))
         .map_err(|_| bad_world())?;
     if expected_owner != owner {
-        return Err(private_no_store_err(ApiError::new(
+        return Err(ApiError::new(
             403,
             json!({
                 "statusCode": 403,
@@ -181,88 +172,12 @@ fn parse_world_put_body(req: &HttpRequest, owner: &str) -> Result<(i64, Value), 
                 "code": "world_owner_changed",
                 "message": "로그인 계정이 변경됐어요. 자료실을 다시 열어 주세요."
             }),
-        )));
+        ));
     }
-    Ok((base_rev, doc))
-}
-
-fn get_canon(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
-    let owner = require_canon_owner(ctx, "로그인하면 캐릭터 자료실을 동기화할 수 있어요.")?;
-    let snap = storage
-        .get_canon_characters(owner)
-        .map_err(map_storage_error)?;
-    Ok(private_no_store(200, &json!(snap)))
-}
-
-fn get_canon_pg17(ctx: &RequestContext, pool: &PgRwPool) -> Result<HttpResponse, ApiError> {
-    let owner = require_canon_owner(ctx, "로그인하면 캐릭터 자료실을 동기화할 수 있어요.")?;
-    let snap = pg_me::get_canon_characters(pool, owner).map_err(map_pg_rw_error)?;
-    Ok(private_no_store(200, &json!(snap)))
-}
-
-fn put_canon(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    storage: &dyn CoreStorage,
-) -> Result<HttpResponse, ApiError> {
-    let owner = require_canon_owner(ctx, "로그인하면 캐릭터 자료실을 동기화할 수 있어요.")?;
-    let (base_rev, doc) = parse_canon_put_body(req, owner)?;
-    let now_iso = format_iso8601_utc(unix_timestamp_ms());
-    let saved = storage
-        .save_canon_characters(owner, base_rev, doc, &now_iso)
-        .map_err(map_storage_error)?;
-    Ok(private_no_store(200, &json!(saved)))
-}
-
-fn put_canon_pg17(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    pool: &PgRwPool,
-) -> Result<HttpResponse, ApiError> {
-    let owner = require_canon_owner(ctx, "로그인하면 캐릭터 자료실을 동기화할 수 있어요.")?;
-    let (base_rev, doc) = parse_canon_put_body(req, owner)?;
-    let saved = pg_me::put_canon_characters(pool, owner, base_rev, doc).map_err(map_pg_rw_error)?;
-    Ok(private_no_store(200, &json!(saved)))
-}
-
-fn get_comic_world(
-    ctx: &RequestContext,
-    storage: &dyn CoreStorage,
-) -> Result<HttpResponse, ApiError> {
-    let owner = require_canon_owner(ctx, "로그인하면 세계관 자료실을 동기화할 수 있어요.")?;
-    let snap = storage.get_comic_world(owner).map_err(map_storage_error)?;
-    Ok(private_no_store(200, &json!(snap)))
-}
-
-fn get_comic_world_pg17(ctx: &RequestContext, pool: &PgRwPool) -> Result<HttpResponse, ApiError> {
-    let owner = require_canon_owner(ctx, "로그인하면 세계관 자료실을 동기화할 수 있어요.")?;
-    let snap = pg_me::get_comic_world(pool, owner).map_err(map_pg_rw_error)?;
-    Ok(private_no_store(200, &json!(snap)))
-}
-
-fn put_comic_world(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    storage: &dyn CoreStorage,
-) -> Result<HttpResponse, ApiError> {
-    let owner = require_canon_owner(ctx, "로그인하면 세계관 자료실을 동기화할 수 있어요.")?;
-    let (base_rev, doc) = parse_world_put_body(req, owner)?;
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let saved = storage
         .save_comic_world(owner, base_rev, doc, &now_iso)
         .map_err(map_storage_error)?;
-    Ok(private_no_store(200, &json!(saved)))
-}
-
-fn put_comic_world_pg17(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    pool: &PgRwPool,
-) -> Result<HttpResponse, ApiError> {
-    let owner = require_canon_owner(ctx, "로그인하면 세계관 자료실을 동기화할 수 있어요.")?;
-    let (base_rev, doc) = parse_world_put_body(req, owner)?;
-    let saved =
-        pg_me::put_comic_world(pool, owner, base_rev, doc).map_err(map_world_pg_rw_error)?;
     Ok(private_no_store(200, &json!(saved)))
 }
 
@@ -687,35 +602,4 @@ pub(crate) fn normalize_comic_world_document(
         ));
     }
     Ok(candidate)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn world_pg_rw_error_maps_bad_request_and_revision_conflict_contract() {
-        let bad = map_world_pg_rw_error(PgRwError::BadRequest(
-            "장소 버전 상한을 넘겨 저장할 수 없어요.".into(),
-        ));
-        assert_eq!(bad.status, 400);
-        assert_eq!(bad.body["code"], "invalid_world_document");
-        assert_eq!(bad.body["message"], "장소 버전 상한을 넘겨 저장할 수 없어요.");
-        assert!(bad.headers.iter().any(|(k, v)| {
-            k.eq_ignore_ascii_case("cache-control") && v == "private, no-store, max-age=0"
-        }));
-
-        let conflict = map_world_pg_rw_error(PgRwError::Conflict {
-            code: Some("world_revision_conflict".into()),
-            message: "다른 화면에서 세계관 자료실이 변경됐어요. 보관할 버전을 선택해 주세요."
-                .into(),
-            details: Some(json!({ "latest": { "ownerId": "u-1", "revision": 3 } })),
-        });
-        assert_eq!(conflict.status, 409);
-        assert_eq!(conflict.body["code"], "world_revision_conflict");
-        assert_eq!(conflict.body["latest"]["revision"], 3);
-        assert!(conflict.headers.iter().any(|(k, v)| {
-            k.eq_ignore_ascii_case("cache-control") && v == "private, no-store, max-age=0"
-        }));
-    }
 }

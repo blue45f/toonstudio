@@ -21,89 +21,10 @@ use crate::crypto::{
     sha256_hex, unix_timestamp_ms,
 };
 use crate::http_types::{HttpRequest, HttpResponse};
-use crate::pg_rw::{studio_ecosystem_byok as pg_byok, PgRwError, PgRwPool};
 use crate::routes::CoreState;
 use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 
 const DEFAULT_BYOK_UPDATED_AT: &str = "2026-11-26T00:00:00.000Z";
-const BYOK_CAPABILITY: &str = "studio-ecosystem";
-const BYOK_CACHE_CONTROL: &str = "private, no-store, max-age=0";
-
-fn byok_no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
-    res.set_header("Cache-Control", BYOK_CACHE_CONTROL);
-    res
-}
-
-fn byok_no_store_err(mut err: ApiError) -> ApiError {
-    err.headers
-        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
-    err.headers
-        .push(("Cache-Control".into(), BYOK_CACHE_CONTROL.into()));
-    err
-}
-
-fn map_byok_pg_rw_error(err: PgRwError) -> ApiError {
-    let mapped = match err {
-        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
-        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
-        PgRwError::NotFound(m) => ApiError::not_found(&m),
-        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
-        PgRwError::Conflict {
-            code,
-            message,
-            details,
-        } => ApiError::conflict(code.as_deref().unwrap_or("conflict"), &message, details),
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
-        ),
-        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => {
-            database_unavailable_503(BYOK_CAPABILITY)
-        }
-    };
-    byok_no_store_err(mapped)
-}
-
-fn verify_pg17_byok_owner(
-    pool: Option<&PgRwPool>,
-    actor: &str,
-    workspace_id: &str,
-) -> Result<bool, ApiError> {
-    let Some(pool) = pool else {
-        return Err(byok_no_store_err(database_unavailable_503(BYOK_CAPABILITY)));
-    };
-    let verified = pg_byok::verify_workspace_owner(pool, actor, workspace_id)
-        .map_err(map_byok_pg_rw_error)?;
-    if !verified {
-        return Err(byok_no_store_err(database_unavailable_503(BYOK_CAPABILITY)));
-    }
-    Ok(true)
-}
-
-fn resolve_byok_owner_for_mode(
-    state: &CoreState,
-    pg17_enabled: bool,
-    pg17_pool: Option<&PgRwPool>,
-    actor: &str,
-    workspace_id_param: &str,
-) -> Result<(String, bool), ApiError> {
-    if pg17_enabled {
-        let verified = verify_pg17_byok_owner(pg17_pool, actor, workspace_id_param)?;
-        let clean_id = pg_byok::normalize_workspace_id(workspace_id_param)
-            .map_err(map_byok_pg_rw_error)?;
-        return Ok((clean_id, verified));
-    }
-    let clean_id = bounded_text(
-        Some(&Value::String(workspace_id_param.to_string())),
-        "작업방 ID",
-        128,
-        true,
-    )
-    .map_err(byok_no_store_err)?;
-    let verified = verify_pg_workspace_owner(state, actor, &clean_id).map_err(byok_no_store_err)?;
-    Ok((clean_id, verified))
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -567,14 +488,14 @@ pub(super) fn handle_get_byok_policy(
     ctx: &RequestContext,
     workspace_id_param: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let actor = require_actor(ctx).map_err(byok_no_store_err)?;
-    let (clean_id, pg_verified) = resolve_byok_owner_for_mode(
-        state,
-        state.config.is_pg17_domain_enabled(BYOK_CAPABILITY),
-        state.pg_rw.as_deref(),
-        &actor,
-        workspace_id_param,
+    let actor = require_actor(ctx)?;
+    let clean_id = bounded_text(
+        Some(&Value::String(workspace_id_param.to_string())),
+        "작업방 ID",
+        128,
+        true,
     )?;
+    let pg_verified = verify_pg_workspace_owner(state, &actor, &clean_id)?;
     let val = with_ledger(state, ledger, true, |data| {
         if !pg_verified {
             assert_standalone_workspace_owner(state, data, &actor, &clean_id)?;
@@ -590,9 +511,8 @@ pub(super) fn handle_get_byok_policy(
             }
             _ => Ok(default_byok_view(&clean_id)),
         }
-    })
-    .map_err(byok_no_store_err)?;
-    Ok(byok_no_store_json(200, &val))
+    })?;
+    Ok(no_store_json(200, &val))
 }
 
 pub(super) fn handle_configure_byok_policy(
@@ -602,42 +522,30 @@ pub(super) fn handle_configure_byok_policy(
     ctx: &RequestContext,
     workspace_id_param: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let actor = require_actor(ctx).map_err(byok_no_store_err)?;
-    // 본문 workspaceId 대신 검증된 경로 workspaceId를 정본으로 사용하고, 본문 파싱 전에 소유권을 검증한다.
-    let (clean_id, pg_verified) = resolve_byok_owner_for_mode(
-        state,
-        state.config.is_pg17_domain_enabled(BYOK_CAPABILITY),
-        state.pg_rw.as_deref(),
-        &actor,
-        workspace_id_param,
+    let actor = require_actor(ctx)?;
+    // 본문 workspaceId 대신 검증된 경로 workspaceId를 정본으로 사용한다.
+    let clean_id = bounded_text(
+        Some(&Value::String(workspace_id_param.to_string())),
+        "작업방 ID",
+        128,
+        true,
     )?;
-    if !pg_verified {
-        with_ledger(state, ledger, true, |data| {
-            assert_standalone_workspace_owner(state, data, &actor, &clean_id)
-        })
-        .map_err(byok_no_store_err)?;
-    }
-    let body = parse_json_object(req).map_err(byok_no_store_err)?;
+    let body = parse_json_object(req)?;
     let Some(enabled) = body.get("enabled").and_then(Value::as_bool) else {
-        return Err(byok_no_store_err(ApiError::bad_request(
-            "자체 AI 키 설정을 확인해 주세요.",
-        )));
+        return Err(ApiError::bad_request("자체 AI 키 설정을 확인해 주세요."));
     };
     let Some(provider) = body.get("provider").and_then(Value::as_str) else {
-        return Err(byok_no_store_err(ApiError::bad_request(
-            "자체 AI 키 설정을 확인해 주세요.",
-        )));
+        return Err(ApiError::bad_request("자체 AI 키 설정을 확인해 주세요."));
     };
     if !BYOK_PROVIDERS.contains(&provider) {
-        return Err(byok_no_store_err(ApiError::bad_request(
-            "자체 AI 키 설정을 확인해 주세요.",
-        )));
+        return Err(ApiError::bad_request("자체 AI 키 설정을 확인해 주세요."));
     }
     let masked_key_hint = if enabled {
-        mask_key_hint(body.get("keyTailHint")).map_err(byok_no_store_err)?
+        mask_key_hint(body.get("keyTailHint"))?
     } else {
         None
     };
+    let pg_verified = verify_pg_workspace_owner(state, &actor, &clean_id)?;
 
     let val = with_ledger(state, ledger, false, |data| {
         if !pg_verified {
@@ -674,83 +582,6 @@ pub(super) fn handle_configure_byok_policy(
         let view = to_byok_view(&stored);
         data.byok_policies.insert(clean_id, stored);
         Ok(view)
-    })
-    .map_err(byok_no_store_err)?;
-    Ok(byok_no_store_json(201, &val))
-}
-
-#[cfg(test)]
-mod tests {
-    use std::net::TcpListener;
-
-    use super::*;
-    use crate::http_types::HttpMethod;
-    use crate::pg_read::PgReadSettings;
-    use crate::pg_tls::PgConnectionMode;
-    use crate::routes::studio_ecosystem::tests::{header_val, make_ctx, make_harness, make_req};
-
-    fn err_header<'a>(err: &'a ApiError, name: &str) -> Option<&'a str> {
-        err.headers
-            .iter()
-            .find(|(k, _)| k.eq_ignore_ascii_case(name))
-            .map(|(_, v)| v.as_str())
-    }
-
-    fn closed_port_pool(secret: &str) -> PgRwPool {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        drop(listener);
-        PgRwPool::from_settings(&PgReadSettings {
-            dsn: format!("postgres://byok:{secret}@127.0.0.1:{port}/app?sslmode=disable"),
-            max_size: 1,
-            connection_mode: PgConnectionMode::Direct,
-            extra_ca_paths: vec![],
-            cert_sha256_pin: None,
-        })
-        .unwrap()
-    }
-
-    #[test]
-    fn pg17_byok_fails_closed_without_standalone_fallback_and_sets_no_store() {
-        let (state, ledger, runtime) = make_harness();
-        ledger.lock().unwrap().set_workspace_owner("ws-pg17", "owner-1");
-
-        let no_pool = resolve_byok_owner_for_mode(&state, true, None, "owner-1", "ws-pg17")
-            .unwrap_err();
-        assert_eq!((no_pool.status, no_pool.body["code"].as_str()), (503, Some("DATABASE_UNAVAILABLE")));
-        assert_eq!(no_pool.body["capability"], BYOK_CAPABILITY);
-        assert_eq!(err_header(&no_pool, "cache-control"), Some(BYOK_CACHE_CONTROL));
-
-        let secret = "byokHiddenPw777";
-        let pool = closed_port_pool(secret);
-        let db_down = resolve_byok_owner_for_mode(&state, true, Some(&pool), "owner-1", "ws-pg17")
-            .unwrap_err();
-        assert_eq!((db_down.status, db_down.body["code"].as_str()), (503, Some("DATABASE_UNAVAILABLE")));
-        assert!(!db_down.body.to_string().contains(secret));
-        assert_eq!(err_header(&db_down, "cache-control"), Some(BYOK_CACHE_CONTROL));
-
-        let bad_ws = resolve_byok_owner_for_mode(&state, true, Some(&pool), "owner-1", "ws\nbad")
-            .unwrap_err();
-        assert_eq!((bad_ws.status, err_header(&bad_ws, "cache-control")), (400, Some(BYOK_CACHE_CONTROL)));
-
-        let bad_req = make_req(HttpMethod::Post, "/api/studio-ecosystem/handoff/byok/ws-pg17", vec![], Some(json!({ "enabled": "invalid" })));
-        let unauth_err = handle_configure_byok_policy(&state, &ledger, &bad_req, &make_ctx(None), "ws-pg17")
-            .err().expect("expected 401");
-        assert_eq!((unauth_err.status, err_header(&unauth_err, "cache-control")), (401, Some(BYOK_CACHE_CONTROL)));
-
-        let forb_err = handle_configure_byok_policy(&state, &ledger, &bad_req, &make_ctx(Some("stranger-1")), "ws-pg17")
-            .err().expect("expected 403");
-        assert_eq!((forb_err.status, err_header(&forb_err, "cache-control")), (403, Some(BYOK_CACHE_CONTROL)));
-
-        let ok_get = handle_get_byok_policy(&state, &ledger, &make_ctx(Some("owner-1")), "ws-pg17").unwrap();
-        assert_eq!((ok_get.status, header_val(&ok_get, "cache-control")), (200, Some(BYOK_CACHE_CONTROL)));
-
-        let mapped_forb = map_byok_pg_rw_error(PgRwError::Forbidden("denied".into()));
-        assert_eq!((mapped_forb.status, err_header(&mapped_forb, "cache-control")), (403, Some(BYOK_CACHE_CONTROL)));
-        assert_eq!(map_byok_pg_rw_error(PgRwError::NotFound("missing".into())).status, 404);
-        let mapped_unavail = map_byok_pg_rw_error(PgRwError::Unavailable(format!("postgres://u:{secret}@host/db")));
-        assert_eq!(mapped_unavail.status, 503);
-        assert!(!mapped_unavail.body.to_string().contains(secret));
-        runtime.shutdown();
-    }
+    })?;
+    Ok(no_store_json(201, &val))
 }

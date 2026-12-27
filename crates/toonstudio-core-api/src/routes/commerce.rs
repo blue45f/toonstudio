@@ -26,8 +26,6 @@ use crate::storage::CoreStorage;
 #[path = "commerce_checkout.rs"]
 mod checkout;
 use checkout::{create_market_order, get_market_quote};
-#[path = "commerce_pg17.rs"]
-mod commerce_pg17;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -264,9 +262,6 @@ pub fn handle_with_core(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if core.config.is_pg17_domain_enabled("commerce") {
-        return commerce_pg17::handle_with_core(core, req, ctx);
-    }
     handle_internal(
         Some(core),
         req,
@@ -284,9 +279,6 @@ pub fn handle(
     storage: &dyn CoreStorage,
     state: &CommerceState,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if config.is_pg17_domain_enabled("commerce") {
-        return Err(commerce_pg17::unavailable_503());
-    }
     handle_internal(None, req, ctx, config, storage, state)
 }
 
@@ -298,8 +290,8 @@ fn handle_internal(
     storage: &dyn CoreStorage,
     state: &CommerceState,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    let path = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
-    match (&req.method, path.as_ref()) {
+    let path = req.normalized_lower_path.as_str();
+    match (&req.method, path) {
         (HttpMethod::Get | HttpMethod::Head, "/api/commerce/config") => {
             Ok(Some(public_config_response(req, ctx, storage, config, state)))
         }
@@ -331,7 +323,7 @@ fn dispatch_dynamic(
     storage: &dyn CoreStorage,
     state: &CommerceState,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    let path = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
+    let path = req.normalized_lower_path.as_str();
     if let Some(rest) = path.strip_prefix("/api/commerce/market/") {
         if let Some(title_id) = rest.strip_suffix("/quote") {
             if req.method == HttpMethod::Get && !title_id.is_empty() && !title_id.contains('/') {

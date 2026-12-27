@@ -340,9 +340,6 @@ pub(super) fn handle(
     use HttpMethod::{Get, Head, Post};
     let (lower, orig) = route_segments(req);
 
-    if let Some(res) = super::pg17::try_handle_quotations(state, req, ctx, &lower, &orig)? {
-        return Ok(Some(res));
-    }
     if let Some(res) = handle_admin(state, ledger, req, ctx, &lower, &orig)? {
         return Ok(Some(res));
     }

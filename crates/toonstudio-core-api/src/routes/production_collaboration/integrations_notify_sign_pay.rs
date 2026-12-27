@@ -37,10 +37,10 @@ const INTERNAL_SUFFIXES: [&str; 9] = [
     ".internal", ".localhost", ".local", ".localdomain", ".home", ".lan", ".test", ".invalid", ".example",
 ];
 const DOCUMENSO_META_MAX_BYTES: usize = 50_000;
-pub(super) const DOCUMENSO_PDF_MAX_BYTES: usize = 20 * 1_024 * 1_024;
-pub(super) const WEB_PUSH_TIMEOUT_MS: u64 = 10_000;
+const DOCUMENSO_PDF_MAX_BYTES: usize = 20 * 1_024 * 1_024;
+const WEB_PUSH_TIMEOUT_MS: u64 = 10_000;
 
-pub(super) struct WebPushPolicy { pub allowed_hosts: Vec<String>, pub max_per_project: usize, pub max_per_user: usize }
+struct WebPushPolicy { allowed_hosts: Vec<String>, max_per_project: usize, max_per_user: usize }
 
 fn is_valid_dns_label(label: &str, alpha_start: bool) -> bool {
     let b = label.as_bytes();
@@ -52,7 +52,7 @@ fn is_valid_dns_label(label: &str, alpha_start: bool) -> bool {
 
 fn is_internal_host(host: &str) -> bool { host == "localhost" || INTERNAL_SUFFIXES.iter().any(|s| host.ends_with(s)) }
 
-pub(super) fn load_web_push_policy() -> WebPushPolicy {
+fn load_web_push_policy() -> WebPushPolicy {
     let mut allowed: Vec<String> = DEFAULT_PUSH_HOSTS.iter().map(|s| (*s).to_string()).collect();
     if let Some(raw) = env_trim("PRODUCTION_WEB_PUSH_EXTRA_ALLOWED_HOSTS") {
         for part in raw.split(|c: char| c.is_whitespace() || c == ',' || c == ';') {
@@ -77,9 +77,9 @@ pub(super) fn load_web_push_policy() -> WebPushPolicy {
     }
 }
 
-pub(super) enum EndpointVerdict { Accepted(Url), HostNotAllowed, Rejected }
+enum EndpointVerdict { Accepted(Url), HostNotAllowed, Rejected }
 
-pub(super) fn classify_push_endpoint(raw: &str, allowed_hosts: &[String]) -> EndpointVerdict {
+fn classify_push_endpoint(raw: &str, allowed_hosts: &[String]) -> EndpointVerdict {
     if raw.is_empty() || raw.len() > 4_096 || raw.bytes().any(|b| b <= 0x20 || b == 0x7f || b == b'\\') {
         return EndpointVerdict::Rejected;
     }
@@ -180,7 +180,7 @@ fn handle_push_unsubscribe(state: &CoreState, ledger: &Mutex<ProductionCollabora
 
 // --- Route 17: 알림 발송 (web-push / generic-webhook / discord / ntfy) ---
 
-pub(super) fn safe_notification_url(raw: Option<&str>, public_origin: Option<&str>) -> Result<Option<String>, ApiError> {
+fn safe_notification_url(raw: Option<&str>, public_origin: Option<&str>) -> Result<Option<String>, ApiError> {
     let Some(val) = raw else { return Ok(None); };
     if val.len() > 2_048 || val.bytes().any(|b| b <= 0x1f || b == 0x7f) || val.contains('\\') {
         return Err(ApiError::bad_request("알림 URL이 올바르지 않아요."));
@@ -202,7 +202,7 @@ pub(super) fn safe_notification_url(raw: Option<&str>, public_origin: Option<&st
     Ok(Some(parsed.to_string()))
 }
 
-pub(super) fn ntfy_title_header(title: &str) -> String {
+fn ntfy_title_header(title: &str) -> String {
     if title.bytes().all(|b| (0x20..=0x7e).contains(&b)) { return title.to_string(); }
     let (mut words, mut cur) = (Vec::new(), String::new());
     for ch in title.chars() {
@@ -352,7 +352,7 @@ fn handle_send_notification(state: &CoreState, ledger: &Mutex<ProductionCollabor
 
 // --- Route 18: Documenso 전자서명 봉투 (multipart PDF + metadata) ---
 
-pub(super) struct ParsedMultipartPdf { pub metadata_raw: String, pub file_bytes: Bytes, pub file_mime: String, pub file_name: String }
+struct ParsedMultipartPdf { metadata_raw: String, file_bytes: Bytes, file_mime: String, file_name: String }
 
 fn extract_quoted_param(header_value: &str, param_name: &str) -> Option<String> {
     for seg in header_value.split(';').skip(1) {
@@ -367,7 +367,7 @@ fn extract_quoted_param(header_value: &str, param_name: &str) -> Option<String> 
     None
 }
 
-pub(super) fn parse_documenso_multipart(req: &HttpRequest) -> Result<ParsedMultipartPdf, ApiError> {
+fn parse_documenso_multipart(req: &HttpRequest) -> Result<ParsedMultipartPdf, ApiError> {
     let ct = req.single_header("content-type").unwrap_or("");
     if !ct.to_ascii_lowercase().starts_with("multipart/form-data") { return Err(ApiError::bad_request("multipart/form-data 요청이 필요해요.")); }
     let boundary = ct.split(';').find_map(|p| {
@@ -423,7 +423,7 @@ pub(super) fn parse_documenso_multipart(req: &HttpRequest) -> Result<ParsedMulti
     Ok(ParsedMultipartPdf { metadata_raw, file_bytes, file_mime, file_name })
 }
 
-pub(super) fn validate_documenso_metadata(raw: &str) -> Result<(String, String, bool, Vec<Value>), ApiError> {
+fn validate_documenso_metadata(raw: &str) -> Result<(String, String, bool, Vec<Value>), ApiError> {
     let bad = || ApiError::bad_request("서명 요청 metadata가 올바르지 않아요.");
     let val: Value = serde_json::from_str(raw).map_err(|_| bad())?;
     let map = val.as_object().ok_or_else(bad)?;
@@ -521,7 +521,7 @@ fn handle_documenso_envelope(state: &CoreState, ledger: &Mutex<ProductionCollabo
 
 // --- Route 19: Toss 결제 승인 및 프로젝트 verified-paid 상업 지급 기록 커밋 ---
 
-pub(super) fn find_active_verifier_assignment(agg: &Value, actor_id: &str) -> Result<(String, String), ApiError> {
+fn find_active_verifier_assignment(agg: &Value, actor_id: &str) -> Result<(String, String), ApiError> {
     let err = || ApiError::forbidden("활성 역할 배정이 있는 프로젝트 구성원만 결제를 검증할 수 있어요.");
     let party_id = agg.get("parties").and_then(Value::as_array)
         .and_then(|a| a.iter().find(|p| p["accountUserId"].as_str() == Some(actor_id)))
