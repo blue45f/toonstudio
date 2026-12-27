@@ -92,6 +92,9 @@ export interface Title {
   // 조회/관심 등 핵심 지표가 합성(추정)값일 때 true. 네이버가 공개 조회수 집계를 비공개로
   // 전환하면 viewCount가 0으로 내려오므로, 0 노출 방지용으로 보정한 작품을 추정으로 표시한다.
   statsEstimated?: boolean;
+  // 별점이 크롤 수집 시점의 실별점(예: 네이버 starScore > 0)이 아니라 합성/보정값일 때 true.
+  // viewCount=0 보정으로 statsEstimated가 켜져도 실별점이 수집된 경우 false로 출처를 보존한다.
+  ratingEstimated?: boolean;
   featured?: boolean; // 에디터 추천
   editorNote?: string; // 에디터 한줄평
   // 관련 정보(유튜브 영상·뉴스 기사·나무위키·블로그 등 실제 목적지 직링크) — 크롤러가 주기적으로
