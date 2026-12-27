@@ -389,6 +389,7 @@ describe("웹툰 유형 프리셋", () => {
     ["specialized-assistant-division", 13],
     ["story-adaptation-collaboration", 8],
     ["webnovel-review", 4],
+    ["animation-production", 7],
   ] as const)("%s 프리셋이 검증을 통과하는 프로필을 만든다", (preset, count) => {
     const profile = createProductionWorkflowPresetProfile("p", preset, at);
     expect(profile.name).toBe(PRODUCTION_WORKFLOW_PRESETS[preset]);
@@ -436,6 +437,18 @@ describe("웹툰 유형 프리셋", () => {
       ["proofread-polish", ["manuscript-intake"], true],
       ["continuity-check", ["proofread-polish"], true],
       ["editorial-approval", ["continuity-check"], true],
+    ]);
+  });
+  it("애니메이션 제작 프리셋은 7단계 병렬 DAG와 원화·시사 검수 필수를 구성한다", () => {
+    const steps = createProductionWorkflowPresetProfile("p", "animation-production", at).steps;
+    expect(steps.map((step) => [step.key, step.defaultRole, step.dependsOn, step.reviewRequired])).toEqual([
+      ["story-lock", "writer", [], false],
+      ["layout", "layout-artist", ["story-lock"], false],
+      ["key-animation", "key-animator", ["layout"], true],
+      ["inbetween", "inbetween-animator", ["key-animation"], false],
+      ["paint-bg", "colorist", ["layout"], false],
+      ["compositing", "compositor", ["inbetween", "paint-bg"], false],
+      ["final-proof", "editor", ["compositing"], true],
     ]);
   });
   it("미종결 작업 수는 닫힌 상태를 제외하고 공정별로 센다", () => {
