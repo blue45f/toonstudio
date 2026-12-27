@@ -132,14 +132,14 @@ describe("생성한 모델을 현재 원고의 장면으로 전달", () => {
       stageTransform: { position: [1, 0, -2], rotationY: 0.3 } } as const;
     const receiver = { ...host(), sharedCharacters: [actor] };
     const { result } = renderHook(() => useStudioGenerated3dHostBridge("page", "artist", true, true));
-    act(() => { expect(result.current.begin({ ...input(), placement: { classification: "set", heightMeters: 3 } })).toBe(true); });
+    act(() => { expect(result.current.begin({ ...input(), placement: { classification: "set", heightMeters: 3, yawOffsetDegrees: -90 } })).toBe(true); });
     render(<StudioGeneratedModelContext.Provider value={result.current}>
       <StudioStageGeneratedModel host={receiver} ready />
     </StudioGeneratedModelContext.Provider>);
     await waitFor(() => expect(receiver.importMarketplaceModelFiles).toHaveBeenCalledOnce());
     const call = receiver.importMarketplaceModelFiles.mock.calls[0];
     expect(call[1]).toEqual({ status: "unknown", commercialUse: false, aiGenerated: "yes" });
-    expect(call[4]).toMatchObject([{ source: "studio-generated", classification: "prop", heightMeters: 3,
+    expect(call[4]).toMatchObject([{ source: "studio-generated", classification: "prop", heightMeters: 3, yawOffsetRadians: -Math.PI / 2,
       stageLayout: { role: "set", x: 1, z: -2, obstacles: [{ cast: true }] } }]);
     expect(call[5]).toBeUndefined();
   });
@@ -238,7 +238,13 @@ describe("생성한 모델을 현재 원고의 장면으로 전달", () => {
     for (const revisionId of ["", "other", "3drev_short", "3drev_" + "a".repeat(65)]) {
       expect(stale({ ...input(), revisionId })).toBe(false);
     }
-    for (const heightMeters of [0, -1, NaN, Infinity, 12.01]) {
+    for (const yawOffsetDegrees of [NaN, -180, 360, 45, Infinity, "90"]) {
+      const invalid = input();
+      Object.assign(invalid.placement, { yawOffsetDegrees });
+      expect(stale(invalid)).toBe(false);
+    }
+    expect(stale({ ...input(), placement: { classification: "set", heightMeters: 0.049 } })).toBe(false);
+    for (const heightMeters of [0, 0.009, -1, NaN, Infinity, 12.01]) {
       expect(stale({ ...input(), placement: { classification: "prop", heightMeters } })).toBe(false);
     }
     expect(stale({ ...input(), ownerId: "reader" })).toBe(false);

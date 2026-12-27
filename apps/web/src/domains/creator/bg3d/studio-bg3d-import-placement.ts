@@ -35,7 +35,7 @@ import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "
 import { planImportedArmRest } from "./studio-stage-imported-arm-rest";
 import { buildStageActingHandOverrides } from "./studio-stage-acting-hand";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
-import { placeStageImport, type StageImportLayout } from "./studio-stage-scene-offset";
+import { placeStageImport, projectStageFloorSize, type StageImportLayout } from "./studio-stage-scene-offset";
 
 interface AdditionalPropPlacement {
   readonly position: readonly [number, number, number];
@@ -54,6 +54,8 @@ export interface StudioBg3dImportPlacement {
   readonly heightMeters?: number;
   readonly position?: readonly [number, number, number];
   readonly rotationYRadians?: number;
+  /** 외부 GLB의 정면을 자동 배치 또는 지정석 방향에서 90도 단위로 보정한다. */
+  readonly yawOffsetRadians?: number;
   readonly relaxedPose?: boolean;
   readonly relaxedHands?: boolean;
   /** 새로 불러오는 인물의 목과 머리를 맞출 주연의 눈 중심이다. 원고에는 좌표를 저장하지 않는다. */
@@ -115,6 +117,11 @@ export function snapshotStudioBg3dImportPlacements(
   placements: StudioBg3dImportPlacements, formats: readonly string[],
 ): StudioBg3dImportPlacements {
   return placements.map((placement, index) => {
+    if (placement?.yawOffsetRadians !== undefined && (placements.length !== 1 || formats[index] !== "glb"
+      || !placement.source || placement.heightMeters === undefined || placement.additionalPlacements
+      || ![0, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI].includes(placement.yawOffsetRadians))) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
     if (placement?.frameFirstActor !== undefined && (placement.frameFirstActor !== true || placements.length !== 1
       || formats[index] !== "glb" || placement.source || placement.classification !== "character" || !placement.relaxedPose
       || placement.relaxedHands || placement.guestGazeTarget || !placement.position || placement.heightMeters === undefined)) {
@@ -214,6 +221,7 @@ export function planStudioBg3dImportPlacements(
     }
     byFile.set(file, {
       ...(options?.source && { source: options.source }),
+      ...(options?.yawOffsetRadians !== undefined && { yawOffsetRadians: options.yawOffsetRadians }),
       ...(options?.frameFirstActor !== undefined && { frameFirstActor: options.frameFirstActor }),
       ...(stageLayout && { stageLayout: {
         ...stageLayout, right: { ...stageLayout.right }, obstacles: stageLayout.obstacles.map(box => ({ ...box })),
@@ -300,7 +308,7 @@ export function createStudioBg3dImportedInstances(
     const placed = placeStudioBg3dImportedModel(instance, cached, mount, target, bounds);
     if (frame && bounds) {
       const pose = placement?.frameFirstActor && placed.pose;
-      frame(frameExternalStageModel(placed, pose?.enabled ? measureOpeningPose(cached.root, pose) : bounds));
+      frame(frameExternalStageModel(placed, pose?.enabled ? measureOpeningPose(cached.root, pose) : bounds, placement?.yawOffsetRadians));
     }
     return extra ? placed : applyStudioBg3dImageCharacterDefaults(placed, cached.root);
   });
@@ -317,10 +325,14 @@ function measureOpeningPose(root: PlacementCache["root"], pose: NonNullable<BgCu
 export function frameExternalStageModel(
   placed: BgCustomModelInstance,
   { size, localInsertionPoint }: ReturnType<typeof measureStudioBg3dPlacementAsset>,
+  yawOffsetRadians = 0,
 ): StudioStageInitialCamera {
   const yaw = placed.rotation[1], scale = placed.scale[0];
   const [x, floor, z] = studioBg3dPositionAtContact(placed.position, localInsertionPoint, yaw, -scale);
-  const width = size[0] * scale, height = size[1] * scale, depth = size[2] * scale;
+  // 모델과 카메라가 함께 돌면 사용자가 바꾼 정면이 첫 화면에 반영되지 않는다.
+  const cameraYaw = yaw - yawOffsetRadians;
+  const { width, depth } = projectStageFloorSize(size[0] * scale, size[2] * scale, yawOffsetRadians);
+  const height = size[1] * scale;
   const fovDegrees = 32;
   // 인물·소품이 가장 가까운 면에서도 프레임의 80% 이내에 들어가도록 한다.
   const halfFrame = Math.max(0.08, height * 0.625);
@@ -328,7 +340,7 @@ export function frameExternalStageModel(
   const center = floor + height / 2;
   return {
     target: [x, center, z],
-    position: [x + Math.sin(yaw) * distance, center, z + Math.cos(yaw) * distance],
+    position: [x + Math.sin(cameraYaw) * distance, center, z + Math.cos(cameraYaw) * distance],
     fovDegrees,
     bundleFrame: { width: width * 0.625 / halfFrame, height: 1, farDepth: distance + depth / 2 },
   };
@@ -365,8 +377,11 @@ export function placeStudioBg3dImportedModel(
   const scale = placement.heightMeters === undefined
     ? resolveStudioBg3dMetricInstanceScale("authored-metres", cached)[0]
     : placement.heightMeters / size[1];
-  const automatic = placement.stageLayout && placeStageImport(placement.stageLayout, size[0] * scale, size[2] * scale, size[1] * scale);
-  const yaw = (placement.rotationYRadians ?? automatic?.rotationYRadians ?? 0) % (2 * Math.PI);
+  const yawOffset = placement.yawOffsetRadians ?? 0;
+  const automatic = placement.stageLayout && placeStageImport(
+    placement.stageLayout, size[0] * scale, size[2] * scale, size[1] * scale, yawOffset,
+  );
+  const yaw = (automatic?.rotationYRadians ?? (placement.rotationYRadians ?? 0) + yawOffset) % (2 * Math.PI);
   const base = placement.position ?? automatic?.position ?? (placement.source ? [0, 0, 0] as const : instance.position);
   const position = studioBg3dPositionAtContact(base, localInsertionPoint, yaw, scale);
   if (!position.every(validCoordinate) || !size.every(value => validCoordinate(value * scale))) {

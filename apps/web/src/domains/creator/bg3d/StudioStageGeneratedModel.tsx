@@ -1,10 +1,11 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { toast } from "@/shared/lib/toast-store";
 import { StudioGeneratedModelContext, type StudioGeneratedModel } from "../ai/studio-generated-3d-product-bridge";
 import { StudioExternalModelImport } from "../ai/StudioExternalModelImport";
 import type { GeneratedModelRole } from "../ai/StudioAi3dModelPlacement";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { findStageActorSpace, readStageImportLayout, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
 interface Props {
@@ -19,7 +20,9 @@ export function StudioStageGeneratedModel(props: Props) {
   return <ImportModel key={model.file.name} {...props} model={model} finish={() => bridge.finish(model)} />;
 }
 
-type ModelToPlace = Pick<StudioGeneratedModel, "file" | "controller" | "origin" | "placement">;
+type ModelToPlace = Pick<StudioGeneratedModel, "file" | "controller" | "origin" | "placement"> & {
+  readonly originButton?: HTMLButtonElement | null;
+};
 
 /** 이미 열린 장면에서는 원고·도구를 전환하지 않고 같은 검수와 배치 경로를 사용한다. */
 export function StudioStageFilePlacement({ host, ready, initialRole, onPlaced }: Props & {
@@ -27,14 +30,26 @@ export function StudioStageFilePlacement({ host, ready, initialRole, onPlaced }:
   readonly onPlaced: () => void;
 }) {
   const [model, setModel] = useState<ModelToPlace | null>(null);
+  const controls = useRef<HTMLFieldSetElement>(null);
+  const restore = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (model || !ready || !restore.current) return;
+    restore.current.focus({ preventScroll: true });
+    restore.current = null;
+  }, [model, ready]);
   return <>
-    <fieldset hidden={model !== null} disabled={!ready || model !== null} className="min-w-0">
-      <StudioExternalModelImport initialRole={initialRole} onInsert={({ file, placement }) => {
-        if (ready && !model) setModel({ origin: "user-file", file, placement, controller: new AbortController() });
-      }} />
+    <fieldset ref={controls} hidden={model !== null} disabled={!ready || model !== null} className="min-w-0">
+      <StudioExternalModelImport initialRole={initialRole} disabled={!ready || model !== null}
+        deviceProfile={chooseStageAssetProfile(host)} onInsert={({ file, placement }) => {
+          if (!ready || model) return;
+          const active = document.activeElement;
+          const originButton = active instanceof HTMLButtonElement && controls.current?.contains(active) ? active : null;
+          setModel({ origin: "user-file", file, placement, controller: new AbortController(), originButton });
+        }} />
     </fieldset>
     {model && <ImportModel host={host} ready={ready} model={model} finish={(added) => {
       model.controller.abort();
+      if (!added) restore.current = model.originButton ?? null;
       setModel(null);
       if (added) onPlaced();
     }} />}
@@ -93,6 +108,9 @@ function ImportModel({ host, ready, model, finish }: Props & {
         const stageLayout = readStageImportLayout(host, classification);
         placement = { source: model.origin, classification: "prop", heightMeters, ...(stageLayout && { stageLayout }) };
       }
+      if (model.placement.yawOffsetDegrees) {
+        placement = { ...placement, yawOffsetRadians: model.placement.yawOffsetDegrees * (Math.PI / 180) };
+      }
       if (model.origin === "studio-generated") {
         const label = classification === "character" ? t("AI 인물", "AI character")
           : classification === "set" ? t("AI 배경", "AI set") : t("AI 소품", "AI prop");
@@ -140,8 +158,19 @@ function ImportModel({ host, ready, model, finish }: Props & {
   }, [phase, place, ready]);
 
   const retry = phase === "failed" || phase === "occupied";
+  const message = useId();
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!model.originButton || !ready) return;
+    const active = document.activeElement;
+    if (active !== document.body && active !== model.originButton
+      && active !== cancelButton.current && active !== retryButton.current) return;
+    const next = retry ? retryButton.current : cancelButton.current;
+    next?.focus({ preventScroll: true });
+  }, [retry, model, ready]);
   return <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-2 py-1.5 text-xs leading-relaxed text-fg [word-break:keep-all]">
-    <p className="flex-1 basis-36" role={retry ? "alert" : "status"}>
+    <p id={message} className="flex-1 basis-36" role={retry ? "alert" : "status"}>
       {phase === "placed"
         ? t("모델을 놓았어요. 소재 정보를 저장하고 있어요.", "Model placed. Saving asset details.")
         : phase === "occupied"
@@ -152,9 +181,9 @@ function ImportModel({ host, ready, model, finish }: Props & {
           ? t("모델을 넣을 장면을 준비하고 있어요.", "Preparing the scene for your model.")
           : t("모델을 확인하고 장면에 배치하고 있어요.", "Checking and placing your model.")}
     </p>
-    {retry && <button type="button" className="min-h-11 min-w-11 rounded-lg bg-accent px-3 font-semibold text-on-accent"
+    {retry && <button ref={retryButton} type="button" aria-describedby={message} className="min-h-11 min-w-11 rounded-lg bg-accent px-3 font-semibold text-on-accent"
       onClick={() => { void place(); }} disabled={!ready}>{t("다시 시도", "Retry")}</button>}
-    {phase !== "placed" && <button type="button" className="min-h-11 min-w-11 rounded-lg border border-line px-3"
+    {phase !== "placed" && <button ref={cancelButton} aria-describedby={message} type="button" className="min-h-11 min-w-11 rounded-lg border border-line px-3"
       onClick={() => { if (!placed.current) finish(false); }}>
       {t("취소", "Cancel")}
     </button>}
