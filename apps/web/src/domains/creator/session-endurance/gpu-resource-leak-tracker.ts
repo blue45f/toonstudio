@@ -40,7 +40,22 @@ import {
   type WatchableGpuDeviceLike,
 } from "./gpu-resource-leak-types";
 
-export * from "./gpu-resource-leak-types";
+export {
+  GPU_TRACKED_RESOURCE_KINDS, SESSION_ENDURANCE_DEFAULT_FPS_WINDOW,
+  SESSION_ENDURANCE_DEFAULT_MAX_RECOVERY_ATTEMPTS, SESSION_ENDURANCE_DEFAULT_VRAM_BUDGET_BYTES,
+  SESSION_ENDURANCE_FPS_CRITICAL_THRESHOLD, SESSION_ENDURANCE_FPS_WARNING_THRESHOLD,
+  SESSION_ENDURANCE_MAX_LEAK_GROWTH_RATIO, SESSION_ENDURANCE_VRAM_CRITICAL_RATIO,
+  SESSION_ENDURANCE_VRAM_WARNING_RATIO, computeFpsMetrics, createEmptyKindRecord, createInitialKindCounters,
+  worstEnduranceStatus,
+} from "./gpu-resource-leak-types";
+export type {
+  ClosableImageBitmapLike, DestroyableGpuResourceLike, DisposableThreeTextureLike, EnduranceHealthStatus,
+  GpuCacheReclaimOptions, GpuCacheReclaimResult, GpuDeviceLostInfoLike, GpuDeviceRecoveryAttachOptions,
+  GpuDeviceRecoveryState, GpuDeviceRecoveryStatus, GpuEnduranceSnapshot, GpuKindUsageBreakdown,
+  GpuResourceHandleByKind, GpuResourceLeakTracker, GpuResourceLeakTrackerOptions, GpuResourceScope,
+  GpuSoakDiagnosticsReport, GpuTrackedResourceKind, MutableKindCounter, TrackGpuResourceInput,
+  WatchableGpuDeviceLike,
+} from "./gpu-resource-leak-types";
 
 interface TrackedEntry {
   readonly id: string;

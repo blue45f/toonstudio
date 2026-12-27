@@ -35,8 +35,20 @@ import {
   type Vec3,
 } from "./multi-actor-stage-types";
 
-export * from "./multi-actor-stage-types";
-export * from "./multi-actor-spring-lighting";
+export {
+  CROQUIS_TIMER_PRESETS, DEFAULT_SPRING_PARAMS, INTERACTION_PRESETS, LIGHTING_MOOD_SPECS, MAX_HEAD_COUNT,
+  MAX_STAGE_ACTORS, MIN_HEAD_COUNT, MIN_STAGE_ACTORS, STAGE_PROP_CATALOG, STANDARD_DESK_HEIGHT_M,
+  clampNumber, degToRad, deriveHeightCm, round3,
+} from "./multi-actor-stage-types";
+export type {
+  ActorAnatomyGuide, ActorLightingSyncEntry, ActorPostureTag, ActorProportionSpec, CollisionOverlapPair,
+  CroquisTimerPreset, CutLightingSyncResult, GltfVrmSpringBoneGroup, InteractionPresetDefinition,
+  InteractionPresetId, LightingMoodId, MultiActorStageState, PropSnapSlot, SimulatedSpringChain,
+  SpringChainKind, SpringNode3D, SpringPhysicsParams, SpringSimulationResult, StageAabb3D, StageActor,
+  StageCollisionResult, StageExportSnapshot, StageLightingAtmosphere, StageProp, StagePropCatalogItem,
+  ThreePointLightChannel, TorsoCapsule3D, Vec3,
+} from "./multi-actor-stage-types";
+export { buildActorAnatomyGuide, buildCutLightingSync, kelvinToHex, projectPointOutsideCapsule, simulateSpringClothHair } from "./multi-actor-spring-lighting";
 
 const EPS = 1e-6;
 const COLLISION_PADDING_M = 0.04;

@@ -17,8 +17,17 @@ import {
   type ContractReviewText,
 } from "./contract-review-types";
 
-export * from "./contract-review-items";
-export * from "./contract-review-types";
+export {
+  CONTRACT_REVIEW_CATEGORIES, CONTRACT_REVIEW_CHECKED_ON, CONTRACT_REVIEW_ITEMS, CONTRACT_REVIEW_SOURCES,
+  getContractReviewCategory, getContractReviewSource,
+} from "./contract-review-items";
+export { CONTRACT_REVIEW_ANSWERS, CONTRACT_REVIEW_CATEGORY_IDS, CONTRACT_REVIEW_SOURCE_IDS } from "./contract-review-types";
+export type {
+  ContractReviewAnswer, ContractReviewAnswers, ContractReviewAttention, ContractReviewCategory,
+  ContractReviewCategoryId, ContractReviewItem, ContractReviewItemStatus, ContractReviewLocale,
+  ContractReviewReference, ContractReviewSource, ContractReviewSourceId, ContractReviewSummary,
+  ContractReviewText,
+} from "./contract-review-types";
 
 /** 이 체크리스트가 따르는 표준계약서 판. 화면·내보내기 문구가 같은 값을 쓴다. */
 export const CONTRACT_REVIEW_STANDARD_EDITION = Object.freeze({

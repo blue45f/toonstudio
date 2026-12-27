@@ -3,7 +3,16 @@ import { z } from "zod";
 import { studioReviewTaskReferenceSchema } from "./review-task-reference";
 import { studioSessionWorkflowSchema, studioSessionWorkflowCommandOptions, isStudioSessionWorkflowCommand, reduceStudioSessionWorkflow } from "./work-session-workflows";
 
-export * from "./work-session-workflows";
+export {
+  emptyStudioSessionWorkflow, isStudioSessionWorkflowCommand, reduceStudioSessionWorkflow,
+  studioSessionAgendaInputSchema, studioSessionAgendaItemSchema, studioSessionMaterialAssetSchema,
+  studioSessionMaterialInputSchema, studioSessionResourcesSchema, studioSessionWorkflowCommandOptions,
+  studioSessionWorkflowCommandSchema, studioSessionWorkflowSchema,
+} from "./work-session-workflows";
+export type {
+  StudioSessionAgendaItem, StudioSessionMaterialAsset, StudioSessionResources, StudioSessionWorkflow,
+  StudioSessionWorkflowCommand,
+} from "./work-session-workflows";
 
 export const STUDIO_WORK_SESSION_ARTIFACT_PREFIX = "studio-work-session:";
 export const studioWorkSessionId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/u);

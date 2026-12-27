@@ -43,7 +43,17 @@ import {
   type WalTimelapseTimeline,
 } from "./wal-timelapse-authorship-types";
 
-export * from "./wal-timelapse-authorship-types";
+export {
+  computeDeterministic64Hex, computeManifestSealPayloadSha256Hex, computePortableDigestAsync,
+  computePortableDigestSync, serializeAuthorshipChainLinkPreimage, verifyAuthorshipHashChain,
+} from "./wal-timelapse-authorship-types";
+export type {
+  AuthorshipChainOpKind, AuthorshipHashChainLink, BrushStrokePointSample, BrushStrokeTelemetryEvent,
+  C2paCompatibleLocalManifest, HashChainVerificationResult, HumanAuthorshipMetrics, HumanAuthorshipTier,
+  IdleGapCompressionSpan, ManifestSealInputs, PortableDigestResult, PortableHashEngine, StrokeOriginKind,
+  TimelapseKeyframe, TimelapseOpKind, TimelapseSamplingMode, TimelapseTargetDurationSec,
+  TimelapseTimelineOptions, WalTimelapseAuthorshipInput, WalTimelapseAuthorshipPackage, WalTimelapseTimeline,
+} from "./wal-timelapse-authorship-types";
 export {
   createSampleAuthorshipTelemetry,
   createSampleAuthorshipWalScenario,

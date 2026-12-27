@@ -40,7 +40,21 @@ export {
   WASM_SCALAR_PROBE_BYTES, WASM_SIMD128_PROBE_BYTES, type WasmBinaryMemorySectionInfo, type WasmValidateFn,
 } from "./wasm64-cpu-tier";
 export { createDualAddressWidthWasmAdapter, DEFAULT_IMPASTO_LIGHT_PARAMS, type DualAddressWidthWasmAdapter };
-export * from "./wasm64-hotpath-types";
+export {
+  DEFAULT_WASM64_HOTPATH_ROUTING, STUDIO_WASM64_CORE_MEMORY64_URL, STUDIO_WASM64_CORE_RELAXED_SIMD_URL,
+  STUDIO_WASM64_CORE_SIMD_URL, STUDIO_WASM64_CORE_URL, STUDIO_WASM64_EXTENDED_SUITE_MEMORY64_URL,
+  STUDIO_WASM64_EXTENDED_SUITE_URL, WASM64_HOTPATH_EXPECTED_ABI, WASM64_HOTPATH_EXPECTED_CAPABILITIES,
+} from "./wasm64-hotpath-types";
+export type {
+  HotpathBenchmarkFixtures, HotpathBenchmarkSuiteResult, HotpathBlurOptions, HotpathBlurResult,
+  HotpathImpastoOptions, HotpathImpastoResult, HotpathKernelBenchmarkEntry, HotpathKm16StripResult,
+  HotpathTileCompositeOptions, HotpathTileCompositeResult, HotpathUnsharpOptions, HotpathUnsharpResult,
+  HotpathXorDeltaResult, ImpastoLightParams, LoadStudioWasm64HotpathOptions, StudioWasm64HotpathMetadata,
+  StudioWasm64HotpathRuntime, StudioWasm64HotpathTelemetry, TileBlendModeCode, Wasm64CpuTier,
+  Wasm64CpuTierProbe, Wasm64ExecutableTier, Wasm64HotpathBackendMode, Wasm64HotpathLoadSource,
+  Wasm64HotpathRouteKey, Wasm64HotpathRoutingConfig, WasmCoreTierCandidate, WasmDirtyRect,
+  ZeroCopyUnsharpViewResult,
+} from "./wasm64-hotpath-types";
 
 interface RawRustWasmExports {
   readonly memory: WebAssembly.Memory;

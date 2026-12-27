@@ -1,6 +1,16 @@
 import type { StudioMannequinVec3 } from "./studio-asset3d-preview-inspector";
 
-export * from "./studio-asset3d-pbr-jfa-wave-engine";
+export {
+  STUDIO_ASSET3D_PBR_PAINT_METRICS, STUDIO_ASSET3D_WAVE_VOXEL_METRICS, auditAsset3dMeshNormalsAndWinding,
+  auditAsset3dSkeletonDraft, computeAsset3dJfaStepSchedule, decodeAsset3dJfaUvCoordRgba8,
+  detectAsset3dMultiviewPosition, encodeAsset3dJfaUvCoordRgba8, evaluateAsset3dBrushStrokeInfluence,
+  evaluateAsset3dDecalCrackFill8Neighbor, evaluateAsset3dHeightToNormalWhiteout,
+  evaluateAsset3dVoxelGridPreviewState, evaluateAsset3dWaveRevealState, extractAsset3dSubmeshPart,
+} from "./studio-asset3d-pbr-jfa-wave-engine";
+export type {
+  StudioAsset3dDraftBoneNode, StudioAsset3dMeshNormalAuditReport, StudioAsset3dMultiviewDirection,
+  StudioAsset3dPbrPaintChannel, StudioAsset3dSkeletonAuditReport, StudioAsset3dSubmeshExtractionResult,
+} from "./studio-asset3d-pbr-jfa-wave-engine";
 
 // ============================================================================
 // 1. Constants & Metrics (SkinWeightSession, RigWeightControls, RigJointList)

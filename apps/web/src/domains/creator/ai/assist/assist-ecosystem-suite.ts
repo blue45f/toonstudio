@@ -61,7 +61,41 @@ import type {
   WebtoonProductionAssistInput,
 } from "./assist-webtoon-production-schemas";
 
-export * from "./assist-ecosystem-schemas";
+export {
+  AsymmetricCostumePropWoundItemSchema, AsymmetricCostumePropWoundLedgerReportSchema,
+  CameraAxisCutSpecSchema, CameraAxisEyelineHeightLockReportSchema, CollarTieLapelNecklineLockReportSchema,
+  CompanionFamiliarScaleLockReportSchema, CrossCutColorScriptAlbedoLockReportSchema,
+  CrossCutColorSwatchLockSchema, GlimnaviColorHintReportSchema, GlimnaviColorHintStrokeSchema,
+  InteriorRoomGeographyLockReportSchema, KritaComistitchSliceSpecSchema, MangaFlowCutIdentityAuditSchema,
+  MangaFlowIdentityVerificationReportSchema, MicroExpressionActingContinuityReportSchema,
+  MicroExpressionBeatTransitionSchema, NovelAdaptationAndIpExpansionReportSchema,
+  NovelAiCharacterRegionSchema, NovelAiLorebookTriggerSchema, NovelAiMultiCharVibeReportSchema,
+  NovelAiVibeTransferSpecSchema, NovelToWebtoonBeatAdaptationSchema, OsmuMediaNoteSchema,
+  ScrollPaceSilentBeatRhythmReportSchema, Snaptoon3dEnvironmentShaderReportSchema,
+  SnaptoonCutEnvironmentSpecSchema, SnaptoonTimePresetSchema, StoryArchetypeKindSchema,
+  SubsurfaceScatteringTearSpecularLockReportSchema, TattooStigmaUvTopologyLockReportSchema,
+  ToonCrafterInbetweenAndStitchReportSchema, ToonCrafterKeyframeBridgeSchema,
+} from "./assist-ecosystem-schemas";
+export type {
+  AsymmetricCostumePropWoundItem, AsymmetricCostumePropWoundLedgerEnvelope,
+  AsymmetricCostumePropWoundLedgerReport, CameraAxisCutSpec, CameraAxisEyelineHeightLockEnvelope,
+  CameraAxisEyelineHeightLockReport, CollarTieLapelNecklineLockEnvelope, CollarTieLapelNecklineLockReport,
+  CompanionFamiliarScaleLockEnvelope, CompanionFamiliarScaleLockReport,
+  CrossCutColorScriptAlbedoLockEnvelope, CrossCutColorScriptAlbedoLockReport, CrossCutColorSwatchLock,
+  GlimnaviColorHintEnvelope, GlimnaviColorHintReport, GlimnaviColorHintStroke,
+  InteriorRoomGeographyLockEnvelope, InteriorRoomGeographyLockReport, KritaComistitchSliceSpec,
+  MangaFlowCutIdentityAudit, MangaFlowIdentityVerificationEnvelope, MangaFlowIdentityVerificationReport,
+  MicroExpressionActingContinuityEnvelope, MicroExpressionActingContinuityReport,
+  MicroExpressionBeatTransition, NovelAdaptationAndIpExpansionEnvelope, NovelAdaptationAndIpExpansionReport,
+  NovelAiCharacterRegion, NovelAiLorebookTrigger, NovelAiMultiCharVibeEnvelope, NovelAiMultiCharVibeReport,
+  NovelAiVibeTransferSpec, NovelToWebtoonBeatAdaptation, OsmuMediaNote, Phase6EcosystemEnvelope,
+  Phase6EcosystemExecutionMeta, ScrollPaceSilentBeatRhythmEnvelope, ScrollPaceSilentBeatRhythmReport,
+  Snaptoon3dEnvironmentShaderEnvelope, Snaptoon3dEnvironmentShaderReport, SnaptoonCutEnvironmentSpec,
+  SnaptoonTimePreset, StoryArchetypeKind, SubsurfaceScatteringTearSpecularLockEnvelope,
+  SubsurfaceScatteringTearSpecularLockReport, TattooStigmaUvTopologyLockEnvelope,
+  TattooStigmaUvTopologyLockReport, ToonCrafterInbetweenAndStitchEnvelope,
+  ToonCrafterInbetweenAndStitchReport, ToonCrafterKeyframeBridge, WebtoonProductionAssistInput,
+} from "./assist-ecosystem-schemas";
 
 function resolveActiveAssistRoute(
   explicit?: Pick<AssistRoute, "apiKey" | "revision" | "model"> | null,

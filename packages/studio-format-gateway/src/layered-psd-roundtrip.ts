@@ -14,7 +14,15 @@ import {
 } from "./layered-psd-types";
 
 
-export * from "./layered-psd-types";
+export {
+  BLEND_TO_FOURCC, FOURCC_TO_BLEND, LAYERED_PSD_LIMITS, assertLayeredPsdDimensions,
+  compositeLayeredDocumentRgba, validateLayeredPsdTree,
+} from "./layered-psd-types";
+export type {
+  DecodedLayeredPsdDocument, DecodedLayeredPsdLayer, LayeredPsdBlendMode, LayeredPsdDecodeAllocation,
+  LayeredPsdDecodeOptions, LayeredPsdEncodeOptions, LayeredPsdGroupInput, LayeredPsdNodeInput,
+  LayeredPsdRasterInput,
+} from "./layered-psd-types";
 export {
   estimateLayeredPsdOrPsbBytes,
   assertLayeredPsdExportFits,

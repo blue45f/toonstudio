@@ -1,200 +1,27 @@
-import {
-  STUDIO_SPECIALIST_PROVIDER_REGISTRY_REVISION,
-  type StudioLoadedSpecialistProvider,
-  type StudioSpecialistProviderDescriptor,
-} from "../render/studio-wasm-provider-registry";
 import { sha256HexPortable } from "../studio-sha256";
 import {
-  cssUrlTargets,
-  hasEventHandlerAttribute,
-  hasForbiddenSvgElement,
-  imageElementTags,
-} from "../svg-safety/studio-svg-source-scan";
+  STUDIO_RESVG_BUDGETS, STUDIO_RESVG_PROVIDER_DESCRIPTOR, STUDIO_RESVG_PROVIDER_REVISION,
+  StudioResvgProviderError,
+  type PreparedRenderRequest, type StudioResvgFit, type StudioResvgFontPolicy,
+  type StudioResvgRenderReceipt, type StudioResvgRenderRequest,
+  type StudioResvgRuntime, type StudioResvgRuntimeLoader, type StudioResvgRuntimeOptions,
+  type StudioResvgSvgProvider,
+} from "./resvg-svg-contract";
+import { hasForbiddenFontFamilyCharacter, sanitizeSvg } from "./resvg-svg-sanitize";
 
-export const STUDIO_RESVG_PROVIDER_REVISION = 1 as const;
-
-export const STUDIO_RESVG_BUDGETS = Object.freeze({
-  maxSvgCodeUnits: 2 * 1024 * 1024,
-  maxDimensionPx: 16_384,
-  maxPixels: 16_777_216,
-  maxRgbaBytes: 67_108_864,
-  maxPngBytes: 67_108_864,
-  maxFontCount: 16,
-  maxFontBytes: 32 * 1024 * 1024,
-  maxFontFamilyCodeUnits: 128,
-  maxLanguages: 16,
-  maxLanguageCodeUnits: 63,
-  maxConcurrentRenders: 2,
-} as const);
-
-export const STUDIO_RESVG_PROVIDER_DESCRIPTOR = Object.freeze({
-  registryRevision: STUDIO_SPECIALIST_PROVIDER_REGISTRY_REVISION,
-  id: "resvg-wasm",
-  label: "resvg SVG rasterization",
-  version: STUDIO_RESVG_PROVIDER_REVISION,
-  priority: 90,
-  implementation: "wasm-library",
-  locality: "main-or-worker",
-  initialization: "lazy",
-  lifecycle: "explicit-destroy",
-  capabilities: Object.freeze([
-    "vector:svg-raster-rgba",
-    "vector:svg-raster-png",
-  ]),
-  runtimeDependencies: Object.freeze(["resvg-wasm"]),
-  renderer: Object.freeze({
-    affinity: "none",
-    ownsSurface: false,
-  }),
-  canonicalBoundary: Object.freeze({
-    structuredCloneInput: true,
-    structuredCloneOutput: true,
-    opaqueRuntimeHandles: "forbidden",
-  }),
-} as const satisfies StudioSpecialistProviderDescriptor);
-
-export type StudioResvgFit =
-  | Readonly<{ mode: "original" }>
-  | Readonly<{ mode: "width"; value: number }>
-  | Readonly<{ mode: "height"; value: number }>
-  | Readonly<{ mode: "zoom"; value: number }>;
-
-export type StudioResvgImagePolicy = "deny" | "embedded-raster-data";
-
-export interface StudioResvgFontPolicy {
-  readonly mode: "none" | "custom-only";
-  readonly fontBuffers?: readonly (ArrayBuffer | ArrayBufferView)[];
-  readonly defaultFontFamily?: string;
-}
-
-export interface StudioResvgRenderRequest {
-  readonly svg: string;
-  readonly fit?: StudioResvgFit;
-  readonly fontPolicy: StudioResvgFontPolicy;
-  readonly imagePolicy: StudioResvgImagePolicy;
-  readonly languages?: readonly string[];
-  readonly background?: string;
-}
-
-export interface StudioResvgRuntimeOptions {
-  readonly fit: StudioResvgFit;
-  readonly fontBuffers: readonly Uint8Array<ArrayBuffer>[];
-  readonly defaultFontFamily: string | null;
-  readonly languages: readonly string[];
-  readonly background: string | null;
-  readonly loadSystemFonts: false;
-  readonly loadFontFiles: false;
-  readonly resolveExternalImages: false;
-  readonly shapeRendering: "geometric-precision";
-  readonly textRendering: "optimize-legibility";
-  readonly imageRendering: "optimize-quality";
-}
-
-export interface StudioResvgRuntime {
-  readonly version: string;
-  createRenderer(svg: string, options: StudioResvgRuntimeOptions): unknown;
-  destroyRenderer(renderer: unknown): void;
-  rendererDimensions(renderer: unknown): Readonly<{
-    width: number;
-    height: number;
-  }>;
-  unresolvedImages(renderer: unknown): readonly string[];
-  render(renderer: unknown): unknown;
-  destroyRenderedImage(image: unknown): void;
-  renderedDimensions(image: unknown): Readonly<{
-    width: number;
-    height: number;
-  }>;
-  rgba(image: unknown): Uint8Array;
-  png(image: unknown): Uint8Array;
-  destroy(): Promise<void> | void;
-}
-
-export type StudioResvgRuntimeLoader =
-  () => Promise<StudioResvgRuntime> | StudioResvgRuntime;
-
-export interface StudioResvgRenderReceipt {
-  readonly kind: "studio-resvg-render-receipt";
-  readonly revision: typeof STUDIO_RESVG_PROVIDER_REVISION;
-  readonly providerId: typeof STUDIO_RESVG_PROVIDER_DESCRIPTOR.id;
-  readonly runtimeVersion: string;
-  readonly requestHash: `sha256:${string}`;
-  readonly sanitizedSvgHash: `sha256:${string}`;
-  readonly width: number;
-  readonly height: number;
-  readonly pixelCount: number;
-  readonly fit: StudioResvgFit;
-  readonly policies: {
-    readonly fonts: "none" | "custom-only";
-    readonly images: StudioResvgImagePolicy;
-    readonly systemFonts: false;
-    readonly fontFiles: false;
-    readonly externalImages: false;
-  };
-  readonly fonts: readonly Readonly<{
-    byteLength: number;
-    hash: `sha256:${string}`;
-  }>[];
-  readonly rgba: {
-    readonly bytes: Uint8Array<ArrayBuffer>;
-    readonly byteLength: number;
-    readonly hash: `sha256:${string}`;
-  };
-  readonly png: {
-    readonly bytes: Uint8Array<ArrayBuffer>;
-    readonly byteLength: number;
-    readonly hash: `sha256:${string}`;
-  };
-  readonly receiptHash: `sha256:${string}`;
-}
-
-export class StudioResvgProviderError extends Error {
-  constructor(
-    readonly code:
-      | "invalid-request"
-      | "unsafe-svg"
-      | "budget-exceeded"
-      | "backpressure"
-      | "runtime-failed"
-      | "invalid-runtime-output"
-      | "disposed",
-    message: string,
-    options?: ErrorOptions,
-  ) {
-    super(message, options);
-    this.name = "StudioResvgProviderError";
-  }
-}
-
-export interface StudioResvgSvgProvider extends StudioLoadedSpecialistProvider {
-  readonly descriptor: typeof STUDIO_RESVG_PROVIDER_DESCRIPTOR;
-  render(request: StudioResvgRenderRequest): Promise<StudioResvgRenderReceipt>;
-  snapshot(): Readonly<{
-    state: "ready" | "destroying" | "destroyed";
-    runtimeLoaded: boolean;
-    activeRenders: number;
-  }>;
-}
-
-interface PreparedRenderRequest {
-  readonly svg: string;
-  readonly fit: StudioResvgFit;
-  readonly fontMode: StudioResvgFontPolicy["mode"];
-  readonly fontBuffers: readonly Uint8Array<ArrayBuffer>[];
-  readonly defaultFontFamily: string | null;
-  readonly imagePolicy: StudioResvgImagePolicy;
-  readonly languages: readonly string[];
-  readonly background: string | null;
-}
+export {
+  STUDIO_RESVG_BUDGETS, STUDIO_RESVG_PROVIDER_DESCRIPTOR, STUDIO_RESVG_PROVIDER_REVISION,
+  StudioResvgProviderError,
+} from "./resvg-svg-contract";
+export type {
+  StudioResvgFit, StudioResvgFontPolicy, StudioResvgImagePolicy, StudioResvgRenderReceipt,
+  StudioResvgRenderRequest, StudioResvgRuntime, StudioResvgRuntimeLoader,
+  StudioResvgRuntimeOptions, StudioResvgSvgProvider,
+} from "./resvg-svg-contract";
 
 const LANGUAGE_PATTERN = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/u;
 const BACKGROUND_PATTERN =
   /^(?:transparent|#[0-9a-f]{3,8}|rgba?\([0-9.,%+\-\s]+\)|hsla?\([0-9.,%+\-\s]+\))$/iu;
-const HREF_ATTRIBUTE_PATTERN =
-  /\b(?:href|xlink:href)\s*=\s*(["'])([\s\S]*?)\1/giu;
-const ANY_HREF_ATTRIBUTE_PATTERN = /\b(?:href|xlink:href)\s*=/giu;
-const DATA_RASTER_IMAGE_PATTERN =
-  /^data:image\/(?:png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/iu;
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10] as const;
 
 function digest(bytes: Uint8Array): `sha256:${string}` {
@@ -209,141 +36,11 @@ function invalid(message: string): never {
   throw new StudioResvgProviderError("invalid-request", message);
 }
 
-function unsafe(message: string): never {
-  throw new StudioResvgProviderError("unsafe-svg", message);
-}
 
 function budget(message: string): never {
   throw new StudioResvgProviderError("budget-exceeded", message);
 }
 
-function decodeXmlReferences(value: string): string {
-  return value.replace(
-    /&(?:#x([0-9a-f]+)|#([0-9]+)|amp|lt|gt|quot|apos);/giu,
-    (entity, hexadecimal: string | undefined, decimal: string | undefined) => {
-      const lower = String(entity).toLowerCase();
-      if (lower === "&amp;") return "&";
-      if (lower === "&lt;") return "<";
-      if (lower === "&gt;") return ">";
-      if (lower === "&quot;") return '"';
-      if (lower === "&apos;") return "'";
-      const codePoint = Number.parseInt(hexadecimal ?? decimal ?? "", hexadecimal ? 16 : 10);
-      if (
-        !Number.isSafeInteger(codePoint)
-        || codePoint < 0
-        || codePoint > 0x10ffff
-      ) {
-        unsafe("SVG contains an invalid character reference.");
-      }
-      return String.fromCodePoint(codePoint);
-    },
-  );
-}
-
-function allowedHref(value: string, imagePolicy: StudioResvgImagePolicy): boolean {
-  const decoded = decodeXmlReferences(value).trim();
-  if (decoded.startsWith("#")) return decoded.length > 1;
-  return (
-    imagePolicy === "embedded-raster-data"
-    && DATA_RASTER_IMAGE_PATTERN.test(decoded)
-  );
-}
-
-function hasForbiddenXmlControl(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    const codeUnit = value.charCodeAt(index);
-    if (
-      codeUnit < 0x20
-      && codeUnit !== 0x09
-      && codeUnit !== 0x0a
-      && codeUnit !== 0x0d
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function hasForbiddenFontFamilyCharacter(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    const codeUnit = value.charCodeAt(index);
-    if (codeUnit < 0x20 || "\"'<>".includes(value[index] ?? "")) return true;
-  }
-  return false;
-}
-
-function sanitizeSvg(
-  value: string,
-  imagePolicy: StudioResvgImagePolicy,
-): string {
-  if (typeof value !== "string") invalid("svg must be a string.");
-  if (value.length === 0) invalid("svg must not be empty.");
-  if (value.length > STUDIO_RESVG_BUDGETS.maxSvgCodeUnits) {
-    budget("SVG source budget exceeded.");
-  }
-  if (hasForbiddenXmlControl(value)) {
-    unsafe("SVG contains forbidden control characters.");
-  }
-  const normalized = value
-    .replace(/^\uFEFF/u, "")
-    .replace(/\r\n?/gu, "\n")
-    .trim();
-  const withoutDeclaration = normalized.replace(
-    /^<\?xml\s+[^?]*\?>\s*/iu,
-    "",
-  );
-  if (!/^<svg(?:\s|>)/iu.test(withoutDeclaration)) {
-    invalid("SVG source must have an svg document root.");
-  }
-  if (
-    /<!doctype\b|<!entity\b/iu.test(normalized)
-    || /<\?(?!xml\b)/iu.test(normalized)
-  ) {
-    unsafe("SVG declarations and processing instructions are not allowed.");
-  }
-  if (
-    hasForbiddenSvgElement(normalized)
-    || hasEventHandlerAttribute(normalized)
-    || /\bxml:base\s*=/iu.test(normalized)
-    || /(?:javascript|vbscript)\s*:/iu.test(normalized)
-    || /@(?:import|font-face|namespace)\b/iu.test(normalized)
-    || /(?:expression|-moz-binding)\s*\(/iu.test(normalized)
-  ) {
-    unsafe("SVG contains active or externally resolved content.");
-  }
-
-  const hrefMatches = [...normalized.matchAll(HREF_ATTRIBUTE_PATTERN)];
-  const hrefAttributeCount =
-    normalized.match(ANY_HREF_ATTRIBUTE_PATTERN)?.length ?? 0;
-  if (hrefMatches.length !== hrefAttributeCount) {
-    unsafe("SVG href attributes must use quoted values.");
-  }
-  for (const match of hrefMatches) {
-    if (!allowedHref(match[2] ?? "", imagePolicy)) {
-      unsafe("SVG contains a disallowed href resource.");
-    }
-  }
-  for (const rawTarget of cssUrlTargets(normalized)) {
-    const target = decodeXmlReferences(rawTarget).trim();
-    if (!target.startsWith("#") || target.length === 1) {
-      unsafe("SVG contains a disallowed CSS URL resource.");
-    }
-  }
-
-  const imageElements = imageElementTags(normalized);
-  if (imagePolicy === "deny" && imageElements.length > 0) {
-    unsafe("SVG image elements are disabled by policy.");
-  }
-  if (imagePolicy === "embedded-raster-data") {
-    for (const tag of imageElements) {
-      const href = [...tag.matchAll(HREF_ATTRIBUTE_PATTERN)][0]?.[2];
-      if (!href || !allowedHref(href, imagePolicy) || href.trim().startsWith("#")) {
-        unsafe("SVG image elements require embedded raster data.");
-      }
-    }
-  }
-  return normalized;
-}
 
 function copyBytes(
   source: ArrayBuffer | ArrayBufferView,
