@@ -66,6 +66,7 @@ import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
 import { StudioStagePrivateAssets } from "./StudioStagePrivateAssets";
 import type { AddStudioStageModels } from "./StudioStageCatalogPlacement";
+import { stageRecastFailure } from "./studio-stage-recast-target";
 import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint, usesStageActorOpeningView } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, GoalToggle, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
@@ -547,8 +548,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         selectedCount={selectedCount} objectCount={objectCount}
         placementActive={placementActive}
         busy={busy}
-        onRecast={models => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, models), false,
-          bt("배역을 바꾸지 못했어요. 손에 든 소품과 의자 위치, 잠금을 확인해 주세요.", "Character unchanged. Check held props, seating and locks."))}
+        onRecast={items => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, items), false, stageRecastFailure(items[0], bt))}
         onAddFurniture={(label, models, isCurrent) => void spawnCast(label, () => importStageActors(h, models, undefined, isCurrent), false)}
         onReturnToChoose={returnToChoose}
       />

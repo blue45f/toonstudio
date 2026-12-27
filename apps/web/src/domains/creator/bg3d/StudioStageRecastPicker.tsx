@@ -9,8 +9,9 @@ import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review"
 import { applyStageFaceWeights, type StageFaceHost } from "./studio-stage-character-controls";
 import { STAGE_FACE_BROW_KEYS } from "./studio-stage-face-binding";
 import { stageFaceMeasurements } from "./studio-stage-face-measurements";
+import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
-import { selectedStageDrawing } from "./studio-stage-recast-target";
+import { selectedStageDrawing, stageRecastPartner, type StageRecastRequest } from "./studio-stage-recast-target";
 import { WEBTOON_STAGE_CAST, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -71,7 +72,7 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
   const controls = useId();
   const summary = useId();
   const hint = useId();
-  const drawingHint = useId();
+  const poseHint = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const focusSearch = useRef(false);
@@ -102,6 +103,9 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
   const [resetFailed, setResetFailed] = useState(false);
   // 잠시 숨긴 눈썹 값도 원고에 남는다. 모델을 받기 전에 실제 배역별 변위 지원 범위를 확인한다.
   const selected = h?.selectedCustomModel;
+  const highFive = expanded && current && selected?.id === instanceId && selected.pose
+    && highFiveShoulder(h?.selectedModelJoints ?? [], selected.pose.joints);
+  const highFivePartner = highFive && h ? stageRecastPartner(h, instanceId) : undefined;
   const usesBrows = expanded && selected?.id === instanceId
     && selected.morph?.targets.some(({ targetKey }) => STAGE_FACE_BROW_KEYS.has(targetKey));
   const terms = words(query);
@@ -172,8 +176,17 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
         <ChevronDown size={16} aria-hidden className={cn("shrink-0", expanded && "rotate-180")} />
       </button>
       <div id={controls} hidden={!expanded} className="space-y-1.5 border-t border-line p-1.5">
-        {expanded && <>
-          {drawing && <p id={drawingHint} className="px-1 leading-relaxed text-fg-2">
+        {highFive && <p id={poseHint} role="status" className="px-1 leading-relaxed text-fg">
+          {highFivePartner ? bt(
+            "하이파이브에 맞춰 두 사람의 팔과 손, 시선, 간격을 다시 조절해요. 맞댄 손이나 자세를 직접 수정했다면 교체하지 않아요.",
+            "Both characters’ arms, hands, gaze and spacing will adjust for the high five. Changes to the touching hands or pose will block the swap.",
+          ) : bt(
+            "배역 두 명이 보여야 하이파이브를 유지할 수 있어요. 두 사람의 잠금과 손 소품을 확인하세요. 자세를 바꿔도 된다면 ‘서기’를 누르고 ‘손 모양’에서 맞댄 손을 골라 ‘손가락 초기화’를 누르세요.",
+            "High fives need two visible, unlocked characters with no held props. To leave the high five, choose Stand, then select the touching hand in Hand poses and choose Reset fingers.",
+          )}
+        </p>}
+        {expanded && (!highFive || highFivePartner) && <>
+          {drawing && <p id={poseHint} className="px-1 leading-relaxed text-fg-2">
             {bt("인형의 키와 포즈에 맞춰요.", "Matches the figure’s height and pose.")}
             {drawing.expression === "surprise" && bt(" 놀란 표정은 기본 표정으로 바뀌어요.", " Surprise will use a neutral expression.")}
             {drawing.expression === "angry" && bt(" ‘기본 표정’으로 표시된 배역은 화난 표정을 지원하지 않아요.",
@@ -187,7 +200,7 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
                 "Press Down Arrow for the first result or Up Arrow for the last. Press Enter on a result to change the character.",
               )}</span>
               <input ref={search} type="search" value={query} disabled={disabled} maxLength={64} autoComplete="off"
-                aria-describedby={drawing ? drawingHint + " " + hint : hint}
+                aria-describedby={drawing || highFive ? poseHint + " " + hint : hint}
                 enterKeyHint="search" spellCheck={false} aria-label={bt("새 배역 검색", "Search replacement characters")}
                 placeholder={drawing ? bt("이름·옷차림", "Name or outfit") : bt("이름·옷차림·키", "Name, outfit or cm")}
                 className={cn("min-h-11 w-full min-w-0 rounded-lg border border-line bg-field pl-8 pr-11 text-base text-fg [&::-webkit-search-cancel-button]:appearance-none",
@@ -254,6 +267,7 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
             }}>
             {results.map(({ id, entry, label, detail, outfit }, index) => (
               <button type="button" key={entry.id} disabled={disabled} tabIndex={index === active ? 0 : -1}
+                aria-describedby={highFive ? poseHint : undefined}
                 aria-label={[action, label, detail, outfit].filter(Boolean).join(" ")}
                 title={outfit} onFocus={() => setCursor(index)}
                 className={cn("flex min-h-11 min-w-11 touch-manipulation flex-col items-center gap-0.5 rounded-lg border border-line bg-card py-1 font-semibold max-sm:py-0.5 hover:border-accent hover:bg-raised disabled:opacity-50",
@@ -265,7 +279,8 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
                   if (panel && event.detail === 0 && button.ownerDocument.activeElement === button) {
                     keyboardSelection.set(panel, { instanceId, from: currentHash, to: id });
                   } else if (panel) keyboardSelection.delete(panel);
-                  onSpawn([{ entry, replaceActorId: instanceId }]);
+                  const request: StageRecastRequest = { entry, replaceActorId: instanceId, ...(highFivePartner && { highFivePartner }) };
+                  onSpawn([request]);
                 }}>
                 <Portrait src={entry.thumbnailUrl} name={label} />
                 <span className="max-w-full">{label}</span>

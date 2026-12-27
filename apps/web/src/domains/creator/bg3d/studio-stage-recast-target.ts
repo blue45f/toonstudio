@@ -4,12 +4,22 @@ import { readDrawingFigure, type DrawingFigure } from "../scene-3d/studio-manneq
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
-import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
+import { normalizeStudioBg3dPoseLayer, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import type { StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
+interface HighFivePartner {
+  readonly id: string;
+  readonly modelId: string;
+  readonly hash: string;
+}
+
+export type StageRecastRequest = StageSpawnSpec & { readonly highFivePartner?: HighFivePartner };
+
 export interface StageRecast {
+  /** 원고에는 쓰지 않는다. 두 사람을 함께 조정한다고 알린 요청에서만 상대역을 고정한다. */
+  readonly highFivePartner?: HighFivePartner;
   readonly sourceHash: string;
   readonly targetHash: string;
   /** 다운로드 중 원본의 포즈와 신장이 바뀌지 않았는지 대조하는 임시 값이다. */
@@ -71,7 +81,45 @@ export function readStageRecastNames({ sourceHash, targetHash, drawing }: StageR
     ? { before: null, after, drawing } : null;
 }
 
-export function captureStageRecast(host: StudioStageSpawnerHostLike, request: StageSpawnSpec): StudioStageReplacement | null {
+/** 원고에는 하이파이브의 상대 ID가 없다. 배역이 둘로 정해진 장면만 후보로 보고 실제 접촉은 두 원본으로 검증한다. */
+export function stageRecastPartner(host: Pick<StudioStageSpawnerHostLike,
+  "physicsRuntimeSourceRef" | "customModels" | "attachmentByStorageModelIdRef" | "modelLibrary" | "sharedCharacters"
+  | "genericModelClassifications" | "readyCloneIds" | "failedCloneIds" | "effectivelyVisibleLayerIds">,
+  instanceId: string,
+): HighFivePartner | undefined {
+  const scene = host.physicsRuntimeSourceRef?.current;
+  const models = scene?.customModels ?? host.customModels ?? [];
+  const files = host.attachmentByStorageModelIdRef?.current;
+  const actors = models.filter(model => model.modelId && stageWebtoonActorForHash(files?.get(model.modelId)?.hash));
+  const ids = new Set(actors.map(actor => actor.id));
+  if (actors.length !== 2 || ids.size !== 2 || !ids.has(instanceId) || host.sharedCharacters?.length
+    || [...models, ...(scene?.primitives ?? [])].some(item =>
+      (item.parentId && ids.has(item.parentId)) || (item.linkedSourceId && ids.has(item.linkedSourceId)))) return;
+  for (const actor of actors) {
+    const pose = "pose" in actor && normalizeStudioBg3dPoseLayer(actor.pose);
+    if (!pose || !pose.enabled || pose.weight !== 1 || pose.joints.length < 7
+      || actor.locked || actor.visible === false || actor.parentId || actor.linkedSourceId || actor.handGrip
+      || !actor.modelId || host.genericModelClassifications?.get(actor.modelId) !== "character"
+      || host.readyCloneIds?.has(actor.id) === false || host.failedCloneIds?.has(actor.id)
+      || host.effectivelyVisibleLayerIds?.has(actor.id) === false) return;
+  }
+  const partner = actors.find(actor => actor.id !== instanceId);
+  const file = partner?.modelId && files?.get(partner.modelId);
+  if (!partner?.modelId || !file || host.modelLibrary?.some(row => row.id === partner.modelId
+    && (row.canUse === false || row.contentHash && row.contentHash !== file.hash))) return;
+  return { id: partner.id, modelId: partner.modelId, hash: file.hash };
+}
+
+export function stageRecastFailure(request: StageRecastRequest | undefined, bt: (ko: string, en: string) => string) {
+  if (request?.highFivePartner) return bt(
+    "두 사람의 하이파이브를 유지할 수 없어 교체하지 않았어요. 잠금을 확인하세요. 자세를 바꿔도 된다면 ‘대화 배치’에서 ‘하이파이브’를 다시 맞춘 뒤 교체하세요.",
+    "Both characters are unchanged. Check their locks. If you can replace the current pose, apply High five again in Dialogue placement before changing the character.",
+  );
+  return bt("배역을 바꾸지 못했어요. 팔이나 손 자세가 맞지 않거나 소품·의자·잠금이 원인일 수 있어요. 자세를 바꿔도 된다면 ‘서기’로 다시 시도하세요.",
+    "Character unchanged. Check the arm and hand poses, props, seating and locks. If you can change the pose, try Stand.");
+}
+
+export function captureStageRecast(host: StudioStageSpawnerHostLike, request: StageRecastRequest): StudioStageReplacement | null {
   const { replaceActorId: instanceId, entry } = request;
   const scene = host.physicsRuntimeSourceRef?.current;
   const original = scene?.customModels?.find(model => model.id === instanceId);
@@ -89,7 +137,11 @@ export function captureStageRecast(host: StudioStageSpawnerHostLike, request: St
   if (!attachment) return null;
   const source = stageWebtoonActorForHash(attachment.hash) ? undefined : selectedDrawingRoot(host, instanceId, attachment.hash);
   const drawing = source && readDrawingFigure(source);
-  const cast = { sourceHash: attachment.hash, targetHash: "sha256:" + entry.sha256, ...(drawing && { drawing }) };
+  const partner = request.highFivePartner && stageRecastPartner(host, instanceId);
+  if (request.highFivePartner !== undefined && (source || !partner || !jsonStructuresEqual(partner, request.highFivePartner))) return null;
+  const partnerFile = partner && host.attachmentByStorageModelIdRef?.current.get(partner.modelId);
+  const cast = { sourceHash: attachment.hash, targetHash: "sha256:" + entry.sha256,
+    ...(drawing && { drawing }), ...(partner && { highFivePartner: partner }) };
   const names = readStageRecastNames(cast, source);
   if (!names) return null;
   const registered = webtoonStageModel(names.after, "desktop");
@@ -100,7 +152,9 @@ export function captureStageRecast(host: StudioStageSpawnerHostLike, request: St
   const sources = host.modelLibrary?.filter(row => row.id === modelId) ?? [];
   if (sources.length > 1 || sources.some(row => row.canUse === false || row.contentHash && row.contentHash !== cast.sourceHash)) return null;
   const initialSelection = host.selectedIdsRef?.current ?? host.selectedIds;
-  const family = scene.customModels?.filter(item => item.id === instanceId || item.parentId === instanceId) ?? [];
+  const readFamily = () => scene.customModels?.filter(item =>
+    item.id === instanceId || item.parentId === instanceId || item.id === partner?.id) ?? [];
+  const family = readFamily();
   if (source && (family.length !== 1 || host.selectedCustomModel?.modelId !== modelId)) return null;
   const ids = family.map(item => item.id);
   const initial = JSON.stringify(family);
@@ -114,7 +168,9 @@ export function captureStageRecast(host: StudioStageSpawnerHostLike, request: St
       && family.every(item => !host.failedCloneIds?.has(item.id) && host.readyCloneIds?.has(item.id) !== false)
       && host.attachmentByStorageModelIdRef?.current.get(modelId) === attachment && attachment.hash === cast.sourceHash
       && scene.customModels?.find(model => model.id === instanceId) === original
-      && JSON.stringify(scene.customModels?.filter(item => item.id === instanceId || item.parentId === instanceId)) === initial;
+      && (!partner || (host.attachmentByStorageModelIdRef?.current.get(partner.modelId) === partnerFile
+        && jsonStructuresEqual(partner, stageRecastPartner(host, instanceId))))
+      && JSON.stringify(readFamily()) === initial;
   };
   return isCurrent() ? { instanceId, modelId, cast, targets: [{ instanceId, modelId }], isCurrent } : null;
 }

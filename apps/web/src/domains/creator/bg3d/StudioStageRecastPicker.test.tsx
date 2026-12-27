@@ -3,6 +3,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
+import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { planStagePairedPalms } from "./studio-stage-paired-palm";
+import { stageRecastFailure } from "./studio-stage-recast-target";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { isStudioBg3dReservedKeyEvent } from "./studio-bg3d-scene-keyboard";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
@@ -38,6 +43,43 @@ function openPicker() {
 }
 
 describe("장면에서 선택한 인물의 배역 교체", () => {
+  it("저장한 하이파이브를 열면 두 사람의 조정을 먼저 알리고 상대가 잠긴 경우 교체를 막는다", async () => {
+    const a = await loadStageActor("sian", "desktop"), b = await loadStageActor("hyeon", "desktop");
+    const pair = planStagePairedPalms([
+      { model: createBgCustomModelInstance(a.entry.id, 0), root: a.root, hand: "right" },
+      { model: createBgCustomModelInstance(b.entry.id, 1), root: b.root, hand: "left" },
+    ], [0, 0], 0.3);
+    if (!pair) throw new Error("두 사람의 하이파이브가 필요합니다.");
+    const models = reopenStageActors(pair, [a.entry, b.entry]);
+    const [actor, partner] = models;
+    const props = { ...target(), currentHash: "sha256:" + a.entry.sha256, instanceId: actor.id };
+    const partnerHash = "sha256:" + b.entry.sha256;
+    const h: StageFaceHost = {
+      selectedCustomModel: actor, selectedModelJoints: collectStudioBg3dThreeJoints(a.root), customModels: models,
+      genericModelClassifications: new Map(models.map(model => [model.modelId, "character"])),
+      attachmentByStorageModelIdRef: { current: new Map([
+        [actor.modelId, { hash: props.currentHash }], [partner.modelId, { hash: partnerHash }],
+      ]) },
+    };
+    const { rerender } = render(<StudioStageRecastPicker {...props} h={h} profile="mobile" />);
+    const { grid, search } = openPicker();
+    const message = screen.getByText(/하이파이브에 맞춰 두 사람/u);
+    const button = within(grid).getByRole("button", { name: /은하/u });
+    expect(search.getAttribute("aria-describedby")?.split(" ")).toContain(message.id);
+    expect(button.getAttribute("aria-describedby")).toBe(message.id);
+    fireEvent.click(button);
+    expect(props.onSpawn).toHaveBeenCalledExactlyOnceWith([{
+      entry: webtoonStageModel("eunha", "mobile"), replaceActorId: actor.id,
+      highFivePartner: { id: partner.id, modelId: partner.modelId, hash: partnerHash },
+    }]);
+    expect(stageRecastFailure(props.onSpawn.mock.calls[0][0][0], ko => ko)).toContain("하이파이브");
+    rerender(<StudioStageRecastPicker {...props} h={{ ...h, customModels: [actor, { ...partner, locked: true }] }} profile="mobile" />);
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.getByRole("status").textContent).toMatch(/하이파이브.*잠금.*서기.*손가락 초기화/u);
+    expect(props.onSpawn).toHaveBeenCalledOnce();
+  });
+
   it.each(["mobile", "desktop"] as const)("%s에서 선택한 인형에만 모든 배역을 열고 키보드로 입힌 뒤 선택을 유지한다", async profile => {
     const { selection, model, cached } = await loadStageDrawing(profile === "mobile" ? "lead" : "partner");
     const props = { ...target(), currentHash: cached.record.contentHash, instanceId: model.id };
