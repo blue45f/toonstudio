@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Euler, Group, Matrix4, MeshBasicMaterial, SphereGeometry, Vector3 } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { MeshBVH } from "three-mesh-bvh";
+import { computeBoundsTree, MeshBVH } from "three-mesh-bvh";
 import { expect, it } from "vitest";
 
 import { solveStudioMannequinDuoPlacement } from "../scene-3d/studio-mannequin-duo-composition";
@@ -108,8 +108,8 @@ function surface({ model, root, side }: DrawingContactActor) {
     triangles.push(index[i], index[i + 1], index[i + 2]);
   }
   const geometry = new BufferGeometry().setAttribute("position", vertices).setIndex(triangles);
-  const tree = new MeshBVH(geometry);
-  geometry.boundsTree = tree;
+  const tree = computeBoundsTree.call(geometry);
+  if (!(tree instanceof MeshBVH)) throw new Error("손 사이 간격을 재려면 삼각형 트리가 필요해요.");
   return { geometry, tree, fingers };
 }
 
