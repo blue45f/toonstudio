@@ -48,6 +48,12 @@ async function openRole(editor: Locator, role: Role, activate: Activate) {
   if (await toggle.getAttribute("aria-expanded") === "false") await activate(toggle);
   const list = styles.getByRole("group", { name: "배역별 스타일" });
   await expect(list.getByRole("button")).toHaveCount(roles.length);
+  const query = { florist: "꽃집 산호색", "chestnut-vendor": "ㄱㅂㅈㅅ", "rain-traveler": "노란우비" }[role.id];
+  const search = editor.getByRole("searchbox", { name: /프리셋 검색/u });
+  await search.fill(query);
+  await expect(list.getByRole("button")).toHaveCount(1);
+  await expect(search).toBeFocused();
+  await expect(editor.getByText("검색 결과가 없어요", { exact: true })).toHaveCount(0);
   const card = list.getByTestId("character-role-" + role.id);
   await expect(card).toHaveAccessibleName(role.label);
   await expect(card).toBeEnabled({ timeout: PREPARE });

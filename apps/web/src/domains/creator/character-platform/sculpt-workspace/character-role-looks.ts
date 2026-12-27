@@ -1,6 +1,8 @@
 import type { GarmentRegionStyles } from "../../contracts/character-document/character-garment-look";
 import type { AvatarForgeBodyPresetId, AvatarForgeFaceParams, AvatarForgeHairParams } from "../../vrm/studio-vrm-avatar-forge";
 
+import { createCharacterSearchMatcher } from "./character-sculpt-discovery";
+
 type Garment = {
   readonly itemId: string;
   readonly color: string;
@@ -21,6 +23,15 @@ export interface CharacterRoleLook {
   readonly top: Garment & { readonly slot: "outer" | "top" };
   readonly bottom: Garment;
   readonly shoes: Garment;
+}
+
+/** 이름을 붙여 입력해도 찾되, 정확히 맞는 배역의 원래 편집 설정을 그대로 반환한다. */
+export function searchCharacterRoles(query: string) {
+  const matches = createCharacterSearchMatcher(query);
+  if (!matches) return [];
+  return CHARACTER_ROLE_LOOKS.filter(({ name, details }) => matches([
+    name.ko, name.ko.replace(/\s/gu, ""), name.en, details.ko, details.ko.replace(/\s/gu, ""), details.en,
+  ]));
 }
 
 export const CHARACTER_ROLE_LOOKS = [

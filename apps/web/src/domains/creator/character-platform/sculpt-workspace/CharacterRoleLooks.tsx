@@ -58,12 +58,13 @@ function RolePortrait({ look }: { readonly look: CharacterRoleLook }) {
   );
 }
 
-export function CharacterRoleLooks({ binding, disabled }: {
+export function CharacterRoleLooks({ binding, disabled, results }: {
+  readonly results?: readonly CharacterRoleLook[];
   readonly binding: CharacterShaperBinding;
   readonly disabled: boolean;
 }) {
   const bt = useBilingual("CharacterRoleLooks");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(results));
   const [failed, setFailed] = useState(false);
   const listId = useId();
   const controls = binding.roleLooks;
@@ -91,7 +92,7 @@ export function CharacterRoleLooks({ binding, disabled }: {
               "Choose a model with outfit measurements and accessory anchors.")}
         </p>
         {open && <div className="grid gap-1.5" role="group" aria-label={title}>
-          {CHARACTER_ROLE_LOOKS.map(look => {
+          {(results ?? CHARACTER_ROLE_LOOKS).map(look => {
             const label = bt(look.name.ko, look.name.en);
             const active = controls.matches(look);
             const issue = controls.accessoryIssue(look);
