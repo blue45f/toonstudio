@@ -3,10 +3,11 @@ import type { Object3D } from "three";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { isWithinWorldBounds } from "./studio-bg3d-inference-math";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
-import { planStagePairedPalms, stagePalmRig, type StagePalmActor } from "./studio-stage-paired-palm";
+import { planStagePairedPalms, stageHighFiveFingers, stagePalmRig, type StagePalmActor } from "./studio-stage-paired-palm";
 import { recastStageActor } from "./studio-stage-recast-anchor";
 
 type Model = BgCustomModelInstance;
+type Turns = NonNullable<Model["pose"]>["joints"];
 
 function participant(model: Model, root: Object3D) {
   if (root.parent || model.locked || model.visible === false || model.parentId || model.linkedSourceId
@@ -21,21 +22,26 @@ function participant(model: Model, root: Object3D) {
   const free = rig[hand === "left" ? "right" : "left"];
   const keys = new Set(free.fingers.flat().map(joint => joint.key));
   const joints = model.pose.joints.filter(joint => keys.has(joint.jointKey));
-  return { model, root, hand, yaw: model.rotation[1] - rig.yaw, freePose: joints.length ? { ...model.pose, joints } : undefined };
+  return { model, root, hand, free, yaw: model.rotation[1] - rig.yaw, freePose: joints.length ? { ...model.pose, joints } : undefined };
+}
+
+function sameTurns(before: Turns, solved: Turns, epsilon: number) {
+  if (before.length !== solved.length) return false;
+  const saved = new Map(before.map(joint => [joint.jointKey, joint.rotationOffset]));
+  return saved.size === before.length && solved.every(({ jointKey, rotationOffset }) => {
+    const turn = saved.get(jointKey);
+    return turn && (turn.every((value, i) => Math.abs(value - rotationOffset[i]) < epsilon)
+      || turn.every((value, i) => Math.abs(value + rotationOffset[i]) < epsilon));
+  });
 }
 
 // 어깨의 방향만으로 손끝이나 시선의 수동 편집을 알 수 없다. 저장된 두 사람을 같은 조건으로 다시 풀어 대조한다.
 function matches(before: Model, solved: Model) {
-  if (!before.pose || !solved.pose || before.pose.joints.length !== solved.pose.joints.length
+  if (!before.pose || !solved.pose
     || !before.position.every((value, i) => Math.abs(value - solved.position[i]) < 1e-7)) return false;
   const difference = before.rotation[1] - solved.rotation[1];
-  if (!(Math.abs(Math.atan2(Math.sin(difference), Math.cos(difference))) < 1e-7)) return false;
-  const saved = new Map(before.pose.joints.map(joint => [joint.jointKey, joint.rotationOffset]));
-  return solved.pose.joints.every(({ jointKey, rotationOffset }) => {
-    const turn = saved.get(jointKey);
-    return turn && (turn.every((value, i) => Math.abs(value - rotationOffset[i]) < 1e-7)
-      || turn.every((value, i) => Math.abs(value + rotationOffset[i]) < 1e-7));
-  });
+  return Math.abs(Math.atan2(Math.sin(difference), Math.cos(difference))) < 1e-7
+    && sameTurns(before.pose.joints, solved.pose.joints, 1e-7);
 }
 
 /** 두 사람의 간격과 팔을 함께 맞춘다고 안내한 교체만 받는다. 맞대지 않은 손의 손가락은 일반 교체와 똑같이 옮긴다. */
@@ -50,8 +56,16 @@ export function recastStageHighFive(
     const solve = (first: StagePalmActor) => planStagePairedPalms([first, b], center, a.yaw);
     const previous = solve(a);
     if (!previous || !matches(actor, previous[0]) || !matches(partner, previous[1])) return null;
-    const model = recastStageActor({ ...actor, pose: a.freePose }, incoming, from, to, fromName, toName);
+    // 맞댈 손을 바꾸면 먼저 맞댄 손에 자동 벌림이 남는다. 15마디가 모두 일치할 때만 새 손뼈에서 다시 만든다.
+    const spread = a.freePose && sameTurns(a.freePose.joints, stageHighFiveFingers(a.free), 1e-12);
+    const model = recastStageActor({ ...actor, pose: spread ? undefined : a.freePose }, incoming, from, to, fromName, toName);
     if (!model) return null;
+    if (spread) {
+      const rig = stagePalmRig(to);
+      if (!rig) return null;
+      const joints = stageHighFiveFingers(rig[a.hand === "left" ? "right" : "left"]);
+      model.pose = { enabled: true, weight: 1, joints };
+    }
     const pair = solve({ model, root: to, hand: a.hand });
     return pair?.every(item => isWithinWorldBounds(item.position)) ? pair : null;
   } catch {

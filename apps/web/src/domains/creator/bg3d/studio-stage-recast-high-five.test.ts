@@ -16,9 +16,12 @@ import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } 
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { transferStageActorPose } from "./studio-stage-actor-pose-transfer";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
+import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import { planStagePairedPalms, stagePalmRig } from "./studio-stage-paired-palm";
 import { planStageRecast } from "./studio-stage-recast";
+import { loadStageDrawing } from "./studio-stage-recast.test-fixture";
+import { dressStageDrawing } from "./studio-stage-recast-anchor";
 import { captureStageRecast, stageRecastPartner } from "./studio-stage-recast-target";
 
 async function load(name: "sian" | "hyeon" | "eunha") {
@@ -54,11 +57,22 @@ function handPoints(root: Object3D, model: BgCustomModelInstance, side: "left" |
   });
 }
 
-async function setup(reversed = false) {
+async function setup(start: "standing" | "drawing" | "switched" = "standing", reversed = false) {
   const [a, b, to] = await Promise.all([load("sian"), load("hyeon"), load("eunha")]);
   const free = stageHandRig(a.cached.joints, "left", true);
   if (!free) throw new Error("시안의 왼손이 없습니다.");
-  if (!reversed) a.model = applyBgCustomModelPoseUpdate(a.model, { joints: free.pose(STAGE_VICTORY_HAND) });
+  if (start === "drawing") {
+    const source = await loadStageDrawing("lead", "calm");
+    const dressed = dressStageDrawing(source.model, a.model, source.cached.root, a.root, source.drawing, a.file.hash, a.entry.labelKo);
+    if (!dressed) throw new Error("인형에 시안 배역을 입히지 못했습니다.");
+    a.model = dressed;
+  } else if (start === "switched") {
+    const initial = planStagePairedPalms([{ ...a, hand: "left" }, { ...b, hand: "right" }], [2, -1], 0.73);
+    if (!initial) throw new Error("처음 맞댈 손을 찾지 못했습니다.");
+    [a.model, b.model] = initial;
+  } else if (!reversed) {
+    a.model = applyBgCustomModelPoseUpdate(a.model, { joints: free.pose(STAGE_VICTORY_HAND) });
+  }
   a.model.name = "우리 반 반장";
   const first = { ...a, hand: "right" } as const, second = { ...b, hand: "left" } as const;
   const pair = planStagePairedPalms(reversed ? [second, first] : [first, second], [2, -1], 0.73);
@@ -89,9 +103,16 @@ async function setup(reversed = false) {
   return { ctx, request, current, actor, partner, a, b, to, storageIds, plan };
 }
 
-it.each([false, true])("저장한 데스크톱 시안을 모바일 은하로 바꾸며 두 손을 맞추고 함께 되돌린다 · 둘째 자리 %s", async reversed => {
-  const { current, actor, partner, a, b, to, storageIds, plan } = await setup(reversed);
+it.each([
+  { start: "standing", reversed: false },
+  { start: "standing", reversed: true },
+  { start: "drawing", reversed: false },
+  { start: "switched", reversed: false },
+] as const)("저장한 데스크톱 시안을 모바일 은하로 바꾸며 두 손을 맞추고 함께 되돌린다 · $start 둘째 자리 $reversed", async ({ start, reversed }) => {
+  const { current, actor, partner, a, b, to, storageIds, plan } = await setup(start, reversed);
   const prior = createStudioBg3dHistorySnapshot(current);
+  const raised = highFiveShoulder(a.cached.joints, actor.pose?.joints ?? []);
+  expect(raised?.key).toBe(a.cached.joints.find(joint => joint.name.endsWith("RightShoulder"))?.key);
   expect(transferStageActorPose(actor.pose, a.root, to.root)).toBeNull();
   const result = plan();
   if (!result) throw new Error("하이파이브 교체 계획이 없습니다.");
@@ -105,7 +126,14 @@ it.each([false, true])("저장한 데스크톱 시안을 모바일 은하로 바
   expect(reopened.customModels.map(item => item.pose)).toEqual([cast.pose, other.pose]);
   const free = stageHandRig(to.cached.joints, "left", true);
   if (!free) throw new Error("은하의 왼손이 없습니다.");
-  if (!reversed) expect(readStageHand(free, cast.pose?.joints ?? []).values).toMatchObject(STAGE_VICTORY_HAND);
+  if (!reversed && start === "standing") expect(readStageHand(free, cast.pose?.joints ?? []).values).toMatchObject(STAGE_VICTORY_HAND);
+  if (start === "switched") {
+    const direct = planStagePairedPalms([{ ...to, hand: "left" }, { ...b, hand: "right" }], [2, -1], 0.73);
+    if (!direct) throw new Error("은하의 왼손 하이파이브가 필요합니다.");
+    const fingers = (model: BgCustomModelInstance) => model.pose?.joints.filter(turn => free.keys.includes(turn.jointKey));
+    expect(fingers(cast)).toHaveLength(15);
+    expect(fingers(cast)).toEqual(fingers(direct[0]));
+  }
   const left = handPoints(to.root, reopened.customModels[0], "right");
   const right = handPoints(b.root, reopened.customModels[1], "left");
   let closest = Infinity;
@@ -129,9 +157,23 @@ it.each([false, true])("저장한 데스크톱 시안을 모바일 은하로 바
   expect(current.customModels).toEqual(prior.customModels);
 });
 
+it("인형에서 옮긴 쇄골을 한쪽만 조절해도 양쪽 모두 원래대로 쓴다", async () => {
+  const { a, b } = await setup("drawing");
+  const keys = new Set(a.cached.joints.filter(joint => joint.name.endsWith("Shoulder")).map(joint => joint.key));
+  const original = a.model.pose?.joints.filter(turn => keys.has(turn.jointKey));
+  if (!original || original.length !== 2) throw new Error("인형의 양쪽 쇄골이 필요합니다.");
+  const model = applyBgCustomModelPoseUpdate(a.model, { joints: original.map((turn, i) => i ? turn
+    : { ...turn, rotationOffset: [0, Math.sin(0.01), 0, Math.cos(0.01)] }) });
+  const solved = planStagePairedPalms([{ ...a, model, hand: "right" }, { ...b, hand: "left" }], [2, -1], 0.73);
+  expect(solved?.[0].pose?.joints.filter(turn => keys.has(turn.jointKey))).toEqual(model.pose?.joints);
+  expect(highFiveShoulder(a.cached.joints, solved?.[0].pose?.joints ?? [])).toBeNull();
+});
+
 it("맞댄 손가락·시선·팔·한 사람의 위치를 직접 편집하면 두 배역 모두 보존한다", async () => {
-  const { a, b, actor, partner, current, plan } = await setup();
-  for (const [source, model, name] of [[a, actor, "RightHandIndex1"], [b, partner, "Head"], [a, actor, "LeftArm"]] as const) {
+  const { a, b, actor, partner, current, plan } = await setup("switched");
+  for (const [source, model, name] of [
+    [a, actor, "RightHandIndex1"], [a, actor, "LeftHandIndex1"], [b, partner, "Head"], [a, actor, "LeftArm"],
+  ] as const) {
     const key = source.cached.joints.find(joint => joint.name.endsWith(name))?.key;
     const pose = model.pose;
     if (!pose?.joints.some(joint => joint.jointKey === key)) throw new Error("편집할 관절이 없습니다.");
@@ -157,6 +199,11 @@ it("다운로드 중 상대역이 편집되거나 숨겨지거나 교체되면 �
   files.set(partner.modelId, { ...previous, id: "changed-id" });
   expect(target?.isCurrent()).toBe(false);
   files.set(partner.modelId, previous);
+  const prop = createBgCustomModelInstance("phone", 2);
+  current.customModels.push({ ...prop, parentId: partner.id, handGrip: { side: "right", before: [] } });
+  expect(target?.isCurrent()).toBe(false);
+  expect(captureStageRecast(ctx, request)).toBeNull();
+  current.customModels.pop();
   partner.name = "새 이름";
   expect(target?.isCurrent()).toBe(false);
   partner.locked = true;

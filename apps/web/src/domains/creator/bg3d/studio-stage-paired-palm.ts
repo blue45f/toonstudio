@@ -173,8 +173,14 @@ export function stagePalmRig(root: Object3D) {
 function keepPose(rig: Rig, rest: Rig["left"], pose: StudioBg3dPoseLayer | undefined): Changes {
   if (!pose?.enabled || pose.weight <= 0) return [];
   const keys = new Set(rest.fingers.flat().map(joint => joint.key));
-  const previous = highFiveShoulder(rig.joints, pose.joints);
-  for (const arm of [rig.left, rig.right]) if (arm.clavicle.key !== previous?.key) keys.add(arm.clavicle.key);
+  // 인형에 배역을 입히면 돌리지 않은 쇄골도 양쪽 모두 기록된다. 한쪽이라도 조절했으면 그대로 쓴다.
+  const shoulders = pose.joints.filter(({ jointKey }) => jointKey === rig.left.clavicle.key || jointKey === rig.right.clavicle.key);
+  const neutral = shoulders.length === 2 && shoulders.every(({ rotationOffset: [x, y, z, w] }) =>
+    Math.hypot(x, y, z) < 1e-12 && Math.abs(Math.abs(w) - 1) < 1e-12);
+  if (!neutral) {
+    const previous = highFiveShoulder(rig.joints, pose.joints);
+    for (const joint of shoulders) if (joint.jointKey !== previous?.key) keys.add(joint.jointKey);
+  }
   return pose.joints.filter(joint => keys.has(joint.jointKey)).map(joint => pose.weight === 1 ? joint : {
     jointKey: joint.jointKey,
     rotationOffset: new Quaternion(...joint.rotationOffset).normalize().slerp(identity, 1 - pose.weight).normalize().toArray(),
@@ -204,21 +210,23 @@ function measure({ root, model, hand }: StagePalmActor) {
 }
 type Actor = NonNullable<ReturnType<typeof measure>>;
 
-/** 중수골에서 시작해 손끝으로 갈수록 살짝 말고, 엄지는 접촉면 밖으로 연다. */
-function spread(joints: Changes, arm: Rig["left"], palm: Quaternion, tilt: Quaternion) {
+/** 손목과 손가락에 공통인 접촉면 기울기는 로컬 회전에서 상쇄된다. 내린 손에도 같은 벌림을 재현한다. */
+export function stageHighFiveFingers(arm: Rig["left"]) {
+  const joints: Changes = [];
+  const palm = basis(up, forward).multiply(arm.palm);
   const fan = [-1.05, -0.15, -0.015, 0.12, 0.27];
   arm.fingers.forEach((chain, i) => {
     let parent = palm;
     chain.forEach((joint, k) => {
       const next = chain[k + 1];
       if (!next) return;
-      const target = new Vector3(arm.side * (fan[i] ?? 0), 1, i === 0 ? -0.14 : -0.06 + 0.075 * k)
-        .applyQuaternion(tilt);
+      const target = new Vector3(arm.side * (fan[i] ?? 0), 1, i === 0 ? -0.14 : -0.06 + 0.075 * k);
       const delta = aim(parent, next.point.clone().sub(joint.point), target);
       write(joints, joint, parent, delta);
       parent = delta;
     });
   });
+  return joints;
 }
 
 function setArm(joints: Changes, arm: Rig["left"], upper: Vector3, lower: Vector3, palm: Quaternion, clavicle = identity) {
@@ -301,7 +309,7 @@ function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, ce
   if (hand !== other.hand) turn.multiply(new Quaternion().setFromAxisAngle(up, highFivePalmYaw(arm.side)));
   const palm = turn.clone().multiply(basis(up, forward)).multiply(arm.palm);
   if (!saved && !opposite) write(joints, arm.clavicle, identity, clavicle);
-  spread(joints, arm, palm, turn);
+  joints.push(...stageHighFiveFingers(arm));
   setArm(joints, arm, solution.elbow.clone().sub(arm.shoulder.point), wrist.clone().sub(solution.elbow), palm, clavicle);
   const down = loweredHandDirection(rest.side);
   setArm(joints, rest, new Vector3(0.24 * rest.side, -1, -0.05), down,
