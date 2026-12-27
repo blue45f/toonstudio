@@ -10,7 +10,7 @@ const EMPTY_SWATCHES: readonly string[] = Object.freeze([]);
 
 type PinMutationStatus = "added" | "exists" | "full" | "invalid";
 
-export interface PinWorkSwatchResult {
+interface PinWorkSwatchResult {
   readonly colors: readonly string[];
   readonly status: PinMutationStatus;
 }
@@ -21,7 +21,7 @@ const snapshotCache = new Map<string, { readonly raw: string; readonly colors: r
 
 let storageListenerAttached = false;
 
-export function normalizeWorkPaletteWorkId(workId?: string | null): string {
+function normalizeWorkPaletteWorkId(workId?: string | null): string {
   const trimmed = typeof workId === "string" ? workId.trim() : "";
   return trimmed.length > 0 ? trimmed : DEFAULT_WORK_ID;
 }
@@ -101,7 +101,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-export function readWorkPinnedSwatches(workId?: string | null): readonly string[] {
+function readWorkPinnedSwatches(workId?: string | null): readonly string[] {
   const key = normalizeWorkPaletteWorkId(workId);
   const stored = readAllFromStorage();
   if (stored === null) {
@@ -129,7 +129,7 @@ function writeWorkSwatches(key: string, nextColors: readonly string[]): readonly
   return cached;
 }
 
-export function pinWorkSwatch(workId: string | null | undefined, hex: string): PinWorkSwatchResult {
+function pinWorkSwatch(workId: string | null | undefined, hex: string): PinWorkSwatchResult {
   const key = normalizeWorkPaletteWorkId(workId);
   const current = readWorkPinnedSwatches(key);
   const normalized = normalizeHexColor(hex);
@@ -139,7 +139,7 @@ export function pinWorkSwatch(workId: string | null | undefined, hex: string): P
   return { colors: writeWorkSwatches(key, [...current, normalized]), status: "added" };
 }
 
-export function unpinWorkSwatch(workId: string | null | undefined, hex: string): readonly string[] {
+function unpinWorkSwatch(workId: string | null | undefined, hex: string): readonly string[] {
   const key = normalizeWorkPaletteWorkId(workId);
   const current = readWorkPinnedSwatches(key);
   const normalized = normalizeHexColor(hex);

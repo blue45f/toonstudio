@@ -1,24 +1,17 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
 import {
   StudioSelectionContextBar,
-  type StudioBubbleInlineState,
   type StudioSelectionContextBarHandlers,
 } from "../selection/StudioSelectionContextBar";
 import { StudioColorPalettePanel } from "../StudioColorPalettePanel";
 import { StudioColorPopover } from "../StudioColorPopover";
 import { StudioPaletteLibraryPanel, type StudioPaletteLibraryRepository } from "../StudioPaletteLibraryPanel";
-import {
-  MAX_WORK_PINNED_SWATCHES,
-  normalizeWorkPaletteWorkId,
-  pinWorkSwatch,
-  readWorkPinnedSwatches,
-  unpinWorkSwatch,
-} from "./studio-work-palette-pins";
+import { MAX_WORK_PINNED_SWATCHES, useWorkPinnedSwatches } from "./studio-work-palette-pins";
 import { StudioWorkPinnedSwatches } from "./StudioWorkPinnedSwatches";
 
 vi.mock("../color/color-palette", () => ({
@@ -57,22 +50,34 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("studio-work-palette-pins", () => {
+describe("useWorkPinnedSwatches", () => {
   it("isolates up to 6 normalized inks per work id and avoids silent eviction", () => {
-    expect(normalizeWorkPaletteWorkId("")).toBe("default-work");
+    const { result: blankWork } = renderHook(() => useWorkPinnedSwatches(""));
+    expect(blankWork.current.workId).toBe("default-work");
+
+    const { result: workA } = renderHook(() => useWorkPinnedSwatches("work-a"));
+    const { result: workB } = renderHook(() => useWorkPinnedSwatches("work-b"));
     const inputs = ["#AAA", "#112233", "#223344", "#334455", "#445566", "#556677"];
-    for (const hex of inputs) {
-      expect(pinWorkSwatch("work-a", hex).status).toBe("added");
-    }
-    expect(pinWorkSwatch("work-a", "#aaaaaa").status).toBe("exists");
-    expect(pinWorkSwatch("work-a", "#778899")).toEqual({
+
+    act(() => {
+      for (const hex of inputs) {
+        expect(workA.current.pin(hex).status).toBe("added");
+      }
+    });
+
+    expect(workA.current.pin("#aaaaaa").status).toBe("exists");
+    expect(workA.current.pin("#778899")).toEqual({
       colors: ["#aaaaaa", "#112233", "#223344", "#334455", "#445566", "#556677"],
       status: "full",
     });
-    expect(pinWorkSwatch("work-a", "not-a-color").status).toBe("invalid");
-    expect(readWorkPinnedSwatches("work-a")).toHaveLength(MAX_WORK_PINNED_SWATCHES);
-    expect(readWorkPinnedSwatches("work-b")).toEqual([]);
-    expect(unpinWorkSwatch("work-a", "#AAA")).toHaveLength(5);
+    expect(workA.current.pin("not-a-color").status).toBe("invalid");
+    expect(workA.current.colors).toHaveLength(MAX_WORK_PINNED_SWATCHES);
+    expect(workB.current.colors).toEqual([]);
+
+    act(() => {
+      workA.current.unpin("#AAA");
+    });
+    expect(workA.current.colors).toHaveLength(5);
   });
 
   it("falls back safely when localStorage throws", () => {
@@ -82,11 +87,17 @@ describe("studio-work-palette-pins", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("quota");
     });
-    const res = pinWorkSwatch("work-err", "#123456");
-    expect(res.status).toBe("added");
-    expect(readWorkPinnedSwatches("work-err")).toEqual(["#123456"]);
-    unpinWorkSwatch("work-err", "#123456");
-    expect(readWorkPinnedSwatches("work-err")).toEqual([]);
+
+    const { result } = renderHook(() => useWorkPinnedSwatches("work-err"));
+    act(() => {
+      expect(result.current.pin("#123456").status).toBe("added");
+    });
+    expect(result.current.colors).toEqual(["#123456"]);
+
+    act(() => {
+      result.current.unpin("#123456");
+    });
+    expect(result.current.colors).toEqual([]);
   });
 });
 
@@ -106,7 +117,7 @@ describe("StudioWorkPinnedSwatches shared reuse", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "해제" }));
     fireEvent.click(screen.getByRole("button", { name: "고정 색 #225588 해제" }));
-    expect(readWorkPinnedSwatches("work-ui")).toEqual([]);
+    expect(screen.queryByRole("button", { name: "고정 색 #225588 선택" })).toBeNull();
   });
 
   it("syncs pinned swatches across palette panel, color popover, and library panel", async () => {
@@ -124,7 +135,10 @@ describe("StudioWorkPinnedSwatches shared reuse", () => {
   });
 
   it("renders zero Hangul when switched to English", () => {
-    pinWorkSwatch("work-en", "#cc3322");
+    render(<StudioWorkPinnedSwatches workId="work-en" activeColor="#cc3322" onPickColor={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "#CC3322 현재 색 고정" }));
+    cleanup();
+
     showStudioIn("en");
     render(<StudioWorkPinnedSwatches workId="work-en" activeColor="#225588" onPickColor={vi.fn()} />);
     expect(hangulOnScreen(document.body)).toEqual([]);
@@ -166,13 +180,12 @@ describe("StudioSelectionContextBar inline bubble editing", () => {
     });
 
     try {
-      const bubbleInlineState: StudioBubbleInlineState = { text: "안녕", fontSize: 24, textAlign: "center" };
       const onChangeBubbleInline = vi.fn();
       const bag: StudioSelectionContextBarHandlers = {
         onQuickAction: vi.fn(),
         onReorder: vi.fn(),
         onAlign: vi.fn(),
-        bubbleInlineState,
+        bubbleInlineState: { text: "안녕", fontSize: 24, textAlign: "center" },
         onChangeBubbleInline,
         getSelectionRect: () => ({ left: 500, top: 360, width: 160, height: 80 }),
         getCanvasRect: () => ({ left: 0, top: 44, width: 1440, height: 856 }),

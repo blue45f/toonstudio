@@ -11,7 +11,7 @@ import {
   useWorkPinnedSwatches,
 } from "./studio-work-palette-pins";
 
-export interface StudioWorkPinnedSwatchesProps {
+interface StudioWorkPinnedSwatchesProps {
   readonly workId?: string | null;
   readonly activeColor?: string | null;
   readonly onPickColor: (hex: string) => void;

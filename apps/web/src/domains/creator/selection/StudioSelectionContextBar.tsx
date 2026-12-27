@@ -47,9 +47,9 @@ export type StudioSelectionAlignMode =
 
 export type StudioSelectionReorderDirection = "front" | "back" | "forward" | "backward";
 export type StudioSelectionKind = "object" | "bubble" | "stroke";
-export type StudioBubbleInlineTextAlign = "left" | "center" | "right";
+type StudioBubbleInlineTextAlign = "left" | "center" | "right";
 
-export interface StudioBubbleInlineState {
+interface StudioBubbleInlineState {
   readonly text: string;
   readonly fontSize: number;
   readonly textAlign: StudioBubbleInlineTextAlign;
