@@ -10,6 +10,7 @@
 
 import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document/character-garment-look";
 import { cutStudioVrmBlazerPanels } from "./studio-vrm-blazer-cut";
+import { cutStudioVrmShoe } from "./studio-vrm-shoe-last";
 import { declareGarmentColorRegions } from "./studio-vrm-wardrobe-region-declarations";
 import {
   sampleBodySilhouette,
@@ -1077,6 +1078,10 @@ function shoeParts(
   const fwd = m.footForward[side];
   const down = negVec(m.up);
   const lowerLeg = m.lowerLeg[side];
+  if (style === "sneakers" || style === "boots" || style === "longboots") {
+    const { sole, toe, shaft, body } = cutStudioVrmShoe(m, side, style, fit);
+    return shaft ? [sole, toe, limbSleeve(legBone, lowerLeg, shaft), body] : [sole, toe, body];
+  }
   // 신발은 발 메시를 "감싸야" 보인다 — 실측 발 치수보다 한 치수 크게 잡는다.
   const footLen = Math.max(m.ankleH * 2.3, lowerLeg.len * 0.52) * fit;
   const footW = footLen * 0.46;
@@ -1090,7 +1095,6 @@ function shoeParts(
     shape: { kind: "box", w: footW, h: soleH, d: footLen },
     offset: addVec(scaleVec(fwd, footLen * 0.32), scaleVec(down, soleDrop)),
     align: m.up,
-    color: style === "sneakers" ? "#ffffff" : undefined,
     roughness: 0.85,
   });
   // 발등/토 — 앞쪽 반구.
@@ -1103,7 +1107,7 @@ function shoeParts(
       roughness: 0.7,
     });
   }
-  if (style === "sneakers" || style === "loafers" || style === "heels") {
+  if (style === "loafers" || style === "heels") {
     // 발목 아래 몸통 — 발등·뒤꿈치를 덮는다.
     parts.push({
       bone,
@@ -1122,34 +1126,6 @@ function shoeParts(
       offset: addVec(scaleVec(fwd, -footLen * 0.16), scaleVec(down, soleDrop * 0.5)),
       align: m.up,
       roughness: 0.45,
-    });
-  }
-  if (style === "boots" || style === "longboots") {
-    // 부츠 샤프트 — 종아리 본을 따라 올라감.
-    const coverage = style === "boots" ? 0.4 : 0.88;
-    // 종아리 실측이 있으면 샤프트는 길이 비례식이 아니라 실측 둘레 + 최소 여유를 따른다.
-    const calfProfile = m.limbs?.[side].lowerLeg;
-    const measuredCalfR = calfProfile
-      ? maxLimbRadiusBetween(calfProfile, 1 - coverage, 1) + 0.01
-      : null;
-    const r = Math.max(footW * 0.72, measuredCalfR ?? lowerLeg.len * 0.15 * fit);
-    parts.push(
-      limbSleeve(legBone, lowerLeg, {
-        start: 1 - coverage,
-        coverage,
-        r,
-        flare: 0.92,
-        roughness: 0.62,
-      })
-    );
-    // 발목 연결부(부츠 몸통과 샤프트 사이 빈틈 방지).
-    parts.push({
-      bone,
-      shape: { kind: "cylinder", rTop: footW * 0.72, rBottom: footW * 0.78, h: Math.max(m.ankleH, footW), open: true },
-      offset: addVec(scaleVec(fwd, footLen * 0.04), scaleVec(down, soleDrop * 0.35)),
-      align: m.up,
-      squash: [1, 1, 1.18],
-      roughness: 0.62,
     });
   }
   if (style === "sandals") {
