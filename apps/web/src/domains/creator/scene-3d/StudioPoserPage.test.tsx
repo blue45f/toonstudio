@@ -159,6 +159,7 @@ function renderPage(initialEntry = "/studio/poser", session = readyGuest): void 
 async function openMore(item: string): Promise<HTMLElement> {
   fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
   fireEvent.click(screen.getByRole("menuitem", { name: item }));
+  await act(() => vi.dynamicImportSettled());
   return screen.findByRole("dialog");
 }
 function closeSheet(): void {
@@ -242,7 +243,9 @@ describe("StudioPoserPage (/studio/poser)", () => {
     };
     try {
       send();
-      await waitFor(() => expect(buildStageModel).toHaveBeenCalledTimes(1));
+      // 변환 모듈을 불러온 뒤 실제 전송이 대기 중인 시점에서 원고를 바꾼다.
+      await act(() => vi.dynamicImportSettled());
+      expect(buildStageModel).toHaveBeenCalledTimes(1);
       await openMore("넣을 곳");
       const choice = screen.getByRole("combobox", { name: "대상 원고 문서" });
       expect(choice).toHaveProperty("value", "d1");
@@ -253,6 +256,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
       expect(offer).not.toHaveBeenCalled();
       expect(screen.getByTestId("poser-panel")).toBeTruthy();
       send();
+      await act(() => vi.dynamicImportSettled());
       expect((await screen.findByTestId("location")).textContent).toBe("/studio/p/p1/d/d1");
       expect(offer).toHaveBeenCalledTimes(1);
       expect(buildStageModel).toHaveBeenCalledTimes(2);
@@ -320,6 +324,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
       fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "대사로 추천", checked }));
     };
     toggle(false);
+    await act(() => vi.dynamicImportSettled());
     const panel = within(await screen.findByRole("region", region));
     fireEvent.change(panel.getByRole("textbox"), { target: { value: "너 때문에 다 망쳤어. 화나 죽겠어!" } });
     const [pose] = await panel.findAllByRole("button", { name: "이 포즈 적용" });
@@ -350,6 +355,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
     for (const item of screen.getAllByRole("menuitem")) expect(item.textContent).not.toContain("VARCO");
     fireEvent.click(screen.getByRole("menuitem", { name: "체형·의상 정밀" }));
+    await act(() => vi.dynamicImportSettled());
     await screen.findByRole("dialog", { name: "체형·의상" });
     expect(screen.getByTestId("studio-poser-varco3d-workbench-dock")).toBeTruthy();
 
