@@ -477,7 +477,7 @@ export function StudioCheckpointPanel({
   function handleRestoreResume(target: StudioSessionResumeState) {
     const labels = { ...extractProjectPageLabels(safeReadProject(getCurrentProject, checkpoints[0]?.payload)), ...resumePageLabels };
     if (onNavigateServerChange && Object.prototype.hasOwnProperty.call(labels, target.lastPageId)) {
-      onNavigateServerChange({ pageId: target.lastPageId, elementId: null });
+      onNavigateServerChange({ pageId: target.lastPageId });
       if (target.scrollLeft !== undefined && target.scrollTop !== undefined && typeof requestAnimationFrame === "function") {
         requestAnimationFrame(() => { applyViewportScroll(target); });
       }

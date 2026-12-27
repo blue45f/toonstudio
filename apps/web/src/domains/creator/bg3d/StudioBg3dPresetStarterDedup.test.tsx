@@ -38,20 +38,18 @@ vi.mock("./StudioReferenceRebuildPresets", () => ({
 function baseLibraryProps(): ComponentProps<typeof StudioBg3dAssetLibraryPanelWithPresets> {
   return {
     entries: [],
-    selectedId: null,
-    isUploading: false,
-    isRestoringScene: false,
+    libraryStatus: "ready",
     deletingModelId: null,
+    isUploading: false,
+    importProgress: null,
+    isRestoringScene: false,
+    deviceProfileLabel: "데스크톱",
+    onFileChange: vi.fn(),
+    onCancelImport: vi.fn(),
     onAdd: vi.fn(),
     onDelete: vi.fn(),
-    onFileChange: vi.fn(),
-    onSelect: vi.fn(),
-    onRetry: vi.fn(),
-    loadStatus: "ready",
-    loadError: null,
-    deviceProfileLabel: "데스크톱",
     localBlendScopeKey: "page-a/bg-a",
-  } as ComponentProps<typeof StudioBg3dAssetLibraryPanelWithPresets>;
+  };
 }
 
 beforeEach(() => {
