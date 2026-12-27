@@ -1,6 +1,7 @@
 const { describe, test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
@@ -189,6 +190,31 @@ describe("Onpod 사후 검증과 실패 증거 보존", () => {
       return new Response(null, { status: 403 });
     }, { verifyHealthImpl: async () => { throw new Error("기동 실패"); } }), /기동 실패/u);
     assert.equal(directCalls, 0);
+  });
+
+  test("API 이미지 빌드는 data 아래 카탈로그만 내려받는다", () => {
+    const workflow = parse(readFileSync(join(ROOT, ".github/workflows/cloud-production-deploy.yml"), "utf8"));
+    const steps = workflow.jobs["build-api-container"].steps;
+    const checkout = steps.find(step => step.uses?.startsWith("actions/checkout@"));
+    const patterns = checkout.with["sparse-checkout"];
+    assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
+    const cwd = mkdtempSync(join(tmpdir(), "api-catalog-checkout-"));
+    const git = (args, input) => execFileSync("git", args, { cwd, input, stdio: "pipe" });
+    try {
+      git(["init", "--quiet"]);
+      mkdirSync(join(cwd, "data/catalog"), { recursive: true });
+      const files = ["catalog.json.gz", "title-episodes.json", "adaptation-seen.json"];
+      for (const file of files) writeFileSync(join(cwd, "data/catalog", file), "{}");
+      writeFileSync(join(cwd, "data/other.json"), "{}");
+      git(["add", "data"]);
+      git(["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
+        "commit", "--quiet", "-m", "카탈로그 빌드 입력 확인"]);
+      git(["sparse-checkout", "set", "--no-cone", "--stdin"], patterns);
+      for (const file of files) assert.ok(existsSync(join(cwd, "data/catalog", file)), file);
+      assert.equal(existsSync(join(cwd, "data/other.json")), false);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   test("실패 시에도 기존 복구 기록과 새 진단 기록을 함께 업로드한다", () => {
