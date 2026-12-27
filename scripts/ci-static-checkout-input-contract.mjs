@@ -134,6 +134,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...heroIds.map((id) => `${asset}3d/characters/thumbnails/toonstudio-hero-v1/${id}.png`),
     ...["sample-vrm", "erika", "robert", "shion", "rose", "orion"].map((id) => `${asset}3d/characters/thumbnails/refined-v2/${id}.png`),
     `${asset}3d/sofa.glb`,
+    `${asset}3d/toonstudio-props/pottery-wheel.glb`,
     `${asset}studio/cc0-20260906/assets/polyhaven-outdoor-table-chair-set-01/outdoor_table_chair_set_01.glb`,
     `${asset}studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png`,
     `${asset}studio/cc0-20260906/assets/kenney-furniture/bed-single.glb`,
@@ -160,7 +161,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 184);
+  assert.equal(stageSet.size, 185);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
