@@ -84,6 +84,29 @@ it("설정을 원고에 쓰지 않고 같은 작업실에서만 유지하며 다
   expect(rows.size).toBe(0);
 });
 
+it.each([false, true])("원본과 민머리에서는 커트가 필요한 조절만 감춘다 (원본 숨김 %s)", replaceOriginal => {
+  const forge = createAvatarForgeState();
+  const h = vrmPoserHostFixture({
+    activeModelId: "seo", status: "ready", vrm: { scene: new Group() }, detectedOriginalHairCount: 1,
+    avatarForgeState: { ...forge, hair: { ...forge.hair, replaceOriginal } },
+  });
+  const { result } = renderHook(() => useCharacterShaperBinding(h, { runtimeOnly: true }));
+  const { container } = render(<CharacterShaperHairInspector h={h} binding={result.current} locked={false} />);
+  const sections = Array.from(container.querySelectorAll("summary"), summary => summary.textContent);
+  expect(sections[0]).toBe("앞·옆·뒷머리 조합");
+  expect(sections).toEqual(expect.arrayContaining(["추천 헤어 조합", "머리 장식", "머리카락 움직임"]));
+  for (const title of ["앞머리 모양과 길이", "하이라이트·브릿지", "길이·볼륨·컬"]) {
+    expect(sections).not.toContain(title);
+  }
+  const toggle = screen.getByRole("switch", { name: /원본 헤어 감추기/u });
+  expect(toggle.hasAttribute("disabled")).toBe(false);
+  expect(toggle.getAttribute("aria-checked")).toBe(String(replaceOriginal));
+  fireEvent.click(screen.getByText("헤어 팔레트", { selector: "summary" }));
+  expect(screen.getByRole("button", { name: "로즈 핑크" }).hasAttribute("disabled")).toBe(false);
+  expect(screen.queryByRole("slider", { name: "끝 색 시작 위치" })).toBeNull();
+  expect(screen.queryByRole("slider", { name: "경계 부드러움" })).toBeNull();
+});
+
 async function loadHairModel() {
   const data = Uint8Array.from(readFileSync(join(process.cwd(), "apps/web/public/vrm/toonstudio-hero-v1/romance-female.vrm")));
   const loader = new GLTFLoader().register(parser => new VRMLoaderPlugin(parser));
@@ -191,6 +214,32 @@ it("서연 원본을 염색한 뒤 머리핀을 달아도 시점과 색을 유�
     await settle();
     expect(current().h.avatarForgeState.hair.style).toBe("none");
     expect(current().h.customColors.hair).toBe("#9d174d");
+
+    // 추천 조합을 취소하고 같은 원본에서 옆머리만 바꿀 때도 두 색이 이어져야 한다.
+    panel.rerender(inspector(true));
+    fireEvent.click(screen.getByText("앞·옆·뒷머리 조합", { selector: "summary" }));
+    const side = screen.getByRole("combobox", { name: "3분할 옆머리 파츠" });
+    side.focus();
+    fireEvent.change(side, { target: { value: "side-wave" } });
+    await settle();
+    panel.rerender(inspector(true));
+    expect(document.activeElement).toBe(side);
+    expect(side.closest("details")?.open).toBe(true);
+    expect(current().binding.history.length).toBe(3);
+    const dye = { baseColor: "#9d174d", tipColor: "#fbcfe8" };
+    const cut = { ...dye, style: "bob", replaceOriginal: true, sidePart: "side-wave" };
+    expect(current().h.avatarForgeState.hair).toMatchObject(cut);
+    expect(buildAvatarForgeHairParts(current().h.avatarForgeState)).toContainEqual(expect.objectContaining({ role: "side", ...dye }));
+    fireEvent.click(screen.getByText("헤어 팔레트", { selector: "summary" }));
+    expect(screen.getByRole("slider", { name: "끝 색 시작 위치" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "경계 부드러움" })).toBeTruthy();
+    act(() => current().binding.undo());
+    await settle();
+    expect(current().h.avatarForgeState.hair).toMatchObject({ ...dye, style: "none", replaceOriginal: false });
+    act(() => current().binding.redo());
+    await settle();
+    expect(current().h.avatarForgeState.hair).toMatchObject(cut);
+    expect(current().h.vrmPropItems.some(item => item.propId === "petalHairClip")).toBe(true);
   } finally {
     hook.unmount();
     VRMUtils.deepDispose(vrm.scene);

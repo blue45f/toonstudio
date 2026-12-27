@@ -381,7 +381,8 @@ describe("CharacterShaperInspector per slot", () => {
     const original = renderInspector("hair", {
       binding: makeBinding({ recipe: makeRecipe({ slots: { ...makeRecipe().slots, hair: "hair:original" } }) }),
     });
-    expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("앞, 옆, 뒷머리 중 한 부위를 선택");
+    expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("부위별 커트나 추천 조합");
+    expect(screen.queryByTestId("shaper-hair-inspector-shortcuts")).toBeNull();
     fireEvent.click(screen.getByText("앞·옆·뒷머리 조합"));
     fireEvent.change(screen.getByRole("combobox", { name: "3분할 옆머리 파츠" }), { target: { value: "side-wave" } });
     expect(original.binding.commitHairParams).toHaveBeenLastCalledWith(

@@ -82,8 +82,7 @@ export function CharacterShaperHairInspector({
   );
   const replaceOriginal = binding.snapshot.hairReplaceOriginal ?? hair.replaceOriginal;
   const originalHairCount = binding.profile.originalHairMeshCount ?? 0;
-  // 원본 헤어를 쓰는 동안 아래 설정은 절차형 헤어에만 반영되어 화면에 보이지 않는다. 먼저 알린다.
-  const usingOriginalHair = characterSlotSelection(binding.recipe, "hair").includes(ORIGINAL_HAIR_ENTRY_ID);
+  const hasCut = hair.style !== "none" && !characterSlotSelection(binding.recipe, "hair").includes(ORIGINAL_HAIR_ENTRY_ID);
   const accentMode: AvatarForgeHairAccentMode = hair.accentMode ?? "none";
   const accentColor = hair.accentColor ?? AVATAR_FORGE_DEFAULT_HAIR_ACCENT_COLOR;
   const tied = hair.backPart
@@ -94,22 +93,25 @@ export function CharacterShaperHairInspector({
 
   return (
     <div className="[word-break:keep-all] [&>details]:py-1 [&>details>div]:pb-2">
-      {usingOriginalHair ? (
-        <div className="px-3 pt-3" data-character-hair-original-note="true">
-          <InspectorNote>
-            {bt("원본 헤어를 사용 중이에요. 추천 조합이나 앞, 옆, 뒷머리 중 한 부위를 선택해 편집하세요.",
-              "Original hair is active. Choose a combination or edit the front, sides or back.")}
-          </InspectorNote>
-        </div>
-      ) : null}
-      <CharacterHairCombinations hair={hair} binding={binding} locked={locked} />
-      <CharacterAccessoryEditor h={h} binding={binding} locked={locked} hairOnly />
       <CharacterShaperHairAdvancedControls
         binding={binding} locked={locked} hair={hair}
         baseColor={baseColor} tipColor={tipColor}
-        usingOriginalHair={usingOriginalHair} replaceOriginal={Boolean(replaceOriginal)}
+        hasCut={hasCut} replaceOriginal={Boolean(replaceOriginal)}
       />
-      <InspectorSection title={bt("앞머리 모양과 길이", "Bangs and fringe length")} collapsible defaultOpen={false}>
+      {!hasCut && (
+        <div className="px-3 pb-2" data-character-hair-original-note={replaceOriginal ? undefined : "true"}>
+          <InspectorNote>
+            {replaceOriginal || !originalHairCount
+              ? bt("부위별 커트나 추천 조합을 고르면 길이와 컬을 조절할 수 있어요.",
+                "Choose a section or a combination to adjust length and curl.")
+              : bt("원본 헤어는 바로 염색할 수 있어요. 길이와 컬을 조절하려면 부위별 커트나 추천 조합을 고르세요.",
+                "You can dye the original hair. Choose a section or a combination to adjust length and curl.")}
+          </InspectorNote>
+        </div>
+      )}
+      <CharacterHairCombinations hair={hair} binding={binding} locked={locked} />
+      <CharacterAccessoryEditor h={h} binding={binding} locked={locked} hairOnly />
+      {hasCut && <InspectorSection title={bt("앞머리 모양과 길이", "Bangs and fringe length")} collapsible defaultOpen={false}>
         <CharacterChipGroup
           label="앞머리 형태"
           value={hair.frontPart ? null : binding.snapshot.hairBangStyle ?? hair.bangStyle}
@@ -122,7 +124,7 @@ export function CharacterShaperHairInspector({
           onSelect={(id) => binding.commitHairParams({ bangStyle: id }, `헤어: 앞머리 ${id}`)}
         />
         <HairRange binding={binding} hair={hair} limitKey="fringe" locked={locked} onCommit={commitNumber} />
-      </InspectorSection>
+      </InspectorSection>}
       <InspectorSection title={bt("헤어 팔레트", "Hair palette")} collapsible defaultOpen={false}>
         <CharacterChipGroup
           label="헤어 팔레트"
@@ -162,10 +164,10 @@ export function CharacterShaperHairInspector({
             binding.commitHairParams({ tipColor: color }, "헤어: 끝 색");
           }}
         />
-        <HairRange binding={binding} hair={hair} limitKey="gradientPosition" locked={locked} onCommit={commitNumber} />
-        <HairRange binding={binding} hair={hair} limitKey="gradientSoftness" locked={locked} onCommit={commitNumber} />
+        {hasCut && <HairRange binding={binding} hair={hair} limitKey="gradientPosition" locked={locked} onCommit={commitNumber} />}
+        {hasCut && <HairRange binding={binding} hair={hair} limitKey="gradientSoftness" locked={locked} onCommit={commitNumber} />}
       </InspectorSection>
-      <InspectorSection
+      {hasCut && <InspectorSection
         title={bt("하이라이트·브릿지", "Highlights and streaks")}
         collapsible defaultOpen={false}
         hint="브릿지는 앞머리·옆머리 한 갈래와 가르마 쪽 줄무늬를, 이너 컬러는 겉머리 안쪽과 늘어진 머리 아래쪽을 물들여요."
@@ -200,8 +202,8 @@ export function CharacterShaperHairInspector({
             binding.commitHairParams({ accentColor: color }, "헤어: 하이라이트 색");
           }}
         />
-      </InspectorSection>
-      <InspectorSection title={bt("길이·볼륨·컬", "Length, volume and curl")} collapsible defaultOpen={false}>
+      </InspectorSection>}
+      {hasCut && <InspectorSection title={bt("길이·볼륨·컬", "Length, volume and curl")} collapsible defaultOpen={false}>
         <div
           data-testid="shaper-hair-inspector-shortcuts"
           className="grid grid-cols-3 gap-1.5"
@@ -233,11 +235,14 @@ export function CharacterShaperHairInspector({
         ) : (
           <InspectorNote>묶음 높이는 포니테일, 트윈테일, 번, 땋은 머리·반묶음에서 조절할 수 있어요.</InspectorNote>
         )}
+      </InspectorSection>}
+      <div className="px-3 py-2">
         <InspectorToggleRow
-          label="원본 헤어 감추기"
+          label={bt("원본 헤어 감추기", "Hide original hair")}
           hint={
             originalHairCount > 0
-              ? `모델이 가진 헤어 메시 ${originalHairCount}개를 숨기고 절차형 헤어만 남겨요.`
+              ? bt("원본 머리카락만 숨겨요. 직접 만든 커트와 머리 장식은 그대로 남아요.",
+                "Only the original hair is hidden. Your custom cut and hair accessories stay visible.")
               : frozenStatus3Text("studio.frozenStatus3.shaper.noOriginalHairMesh", "이 모델에는 감출 원본 헤어 메시가 없어요.")
           }
           checked={Boolean(replaceOriginal)}
@@ -248,7 +253,7 @@ export function CharacterShaperHairInspector({
               replaceOriginal ? "헤어: 원본 헤어 표시" : "헤어: 원본 헤어 감추기",
             )}
         />
-      </InspectorSection>
+      </div>
       <CharacterHairMotionControls h={h} binding={binding} hair={hair} locked={locked} />
     </div>
   );

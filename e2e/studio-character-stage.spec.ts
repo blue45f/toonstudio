@@ -328,6 +328,21 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(back).toHaveAttribute("aria-pressed", "true");
           await checkStageAssistantLayout(reopened, info, "hair-back", "character");
           await reopened.screenshot({ path: info.outputPath("hair-back.png") });
+          await activate(room.getByRole("tab", { name: "정밀 조절", exact: true }));
+          const palette = room.locator('[data-character-inspector-section="헤어 팔레트"]');
+          await activate(palette.locator("summary"));
+          await activate(button(palette, "로즈 핑크"));
+          const parts = room.locator('[data-character-inspector-section="앞·옆·뒷머리 조합"]');
+          await activate(parts.locator("summary"));
+          const side = parts.getByRole("combobox", { name: "3분할 옆머리 파츠" });
+          await side.selectOption("side-wave");
+          await expect(side).toHaveValue("side-wave");
+          await expect(palette.getByLabel("모발 끝 색 HEX 값")).toHaveValue("#FBCFE8");
+          await activate(button(strip, "헤어 측면"));
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await side.scrollIntoViewIfNeeded();
+          await checkStageAssistantLayout(reopened, info, "hair-side", "character");
+          await reopened.screenshot({ path: info.outputPath("hair-side.png") });
           await activate(submit);
           await expect(room).toBeHidden({ timeout: PREPARE });
           await expect(editor).toBeVisible({ timeout: PREPARE });
@@ -371,7 +386,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           expect(after.snapshot.background.camera).toEqual(saved.snapshot.background.camera);
           expect(after.placement).toEqual(saved.placement);
           expect(after.snapshot.character).toMatchObject({
-            appearance: { avatarForge: { hair: { style: "bob" } } },
+            appearance: { avatarForge: { hair: { style: "bob", sidePart: "side-wave", baseColor: "#9d174d", tipColor: "#fbcfe8" } } },
           });
         });
         assertClean();

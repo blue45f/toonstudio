@@ -19,25 +19,27 @@ type HairAdvancedControlsProps = Pick<CharacterShaperInspectorProps, "binding"> 
   readonly hair: AvatarForgeHairParams;
   readonly baseColor: string;
   readonly tipColor: string;
-  readonly usingOriginalHair: boolean;
+  readonly hasCut: boolean;
   readonly replaceOriginal: boolean;
 };
 
 export function CharacterShaperHairAdvancedControls({
-  binding, locked, hair, baseColor, tipColor, usingOriginalHair, replaceOriginal,
+  binding, locked, hair, baseColor, tipColor, hasCut, replaceOriginal,
 }: HairAdvancedControlsProps) {
   const t = useT();
   const bt = useBilingual("CharacterShaperHairAdvancedControls");
-  const palette = currentHairPalette(hair, binding.profile.originalHairColors, binding.snapshot.customColors.hair);
+  const palette = currentHairPalette(
+    hair, binding.profile.originalHairColors, binding.snapshot.customColors.hair, binding.recipe.colors.hairTip,
+  );
   const partColors = HAIR_SECTIONS.some(({ id }) => hair[`${id}Tint`]);
   function commitPart(patch: Partial<AvatarForgeHairParams>, label: string) {
-    const activation = usingOriginalHair || hair.style === "none"
-      ? { ...AVATAR_FORGE_HAIR_STYLE_RECIPES.bob, style: "bob" as const,
-          baseColor: palette?.baseColor ?? baseColor,
-          tipColor: palette?.tipColor ?? tipColor }
-      : {};
+    const activation = hasCut ? {} : {
+      ...AVATAR_FORGE_HAIR_STYLE_RECIPES.bob, style: "bob" as const,
+      baseColor: palette?.baseColor ?? baseColor,
+      tipColor: palette?.tipColor ?? tipColor,
+    };
     binding.commitHairParams(resolveHairCommitPatch({ ...activation, ...patch }, {
-      style: usingOriginalHair ? "none" : hair.style, replaceOriginal,
+      style: hasCut ? hair.style : "none", replaceOriginal,
     }), label);
   }
   return (
@@ -55,13 +57,13 @@ export function CharacterShaperHairAdvancedControls({
           return (
             <div key={id} className="space-y-1">
               <label className="flex items-center justify-between gap-2 text-xs text-fg-2">
-                <span>{label}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
                 <select
                   aria-label={t(`studio.character.hairParts.${id}Select`, `3분할 ${name} 파츠`)}
                   disabled={locked}
                   value={hair[partKey] ?? ""}
                   onChange={(event) => commitPart({ [partKey]: event.currentTarget.value || undefined }, `헤어: ${label}`)}
-                  className="min-h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                  className="min-h-11 min-w-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                 >
                   <option value="">{t("studio.character.hairParts.base", "기본 스타일")}</option>
                   {options.map((option) => (
