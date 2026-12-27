@@ -46,10 +46,6 @@ function StatefulExportPanel(overrides: Partial<StudioExportMenuPanelProps> = {}
         setExportTransparent(next);
         overrides.setExportTransparent?.(next);
       }}
-      setExportPresetId={(next) => {
-        setExportPresetId(next);
-        overrides.setExportPresetId?.(next);
-      }}
       setWatermark={(next) => {
         setWatermark(next);
         overrides.setWatermark?.(next);
@@ -64,6 +60,10 @@ function StatefulExportPanel(overrides: Partial<StudioExportMenuPanelProps> = {}
         rubyReceipts: [],
       }))}
       {...overrides}
+      setExportPresetId={(next) => {
+        setExportPresetId(next);
+        overrides.setExportPresetId?.(next);
+      }}
       exportFormat={exportFormat}
       exportScale={exportScale}
       exportPresetId={exportPresetId}
@@ -480,10 +480,12 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
 
   it("웹툰 투고 활성 시 배율·DPI 변경은 투고처를 해제하고, 기본 내려받기 CTA는 분할 내보내기를 실행한다 (#4161)", async () => {
     const onDownloadSingle = vi.fn();
+    const setExportPresetId = vi.fn();
     const onSlice = vi.fn(async () => ({ files: 3, oversized: 0, targetWidth: 800, format: "jpg" as const }));
     render(
       <StatefulExportPanel
         onDownloadCurrentPage={onDownloadSingle}
+        setExportPresetId={setExportPresetId}
         exportPresetSlicesFromDocument={onSlice}
       />,
     );
@@ -500,10 +502,12 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     expect(onSlice).toHaveBeenCalledOnce();
     expect(onDownloadSingle).not.toHaveBeenCalled();
 
-    // 배율을 바꾸면 exportPresetId와 함께 웹툰 투고처도 해제된다.
+    // 배율을 바꾸면 exportPresetId와 함께 웹툰 투고처도 한 번만 해제된다.
+    setExportPresetId.mockClear();
     const manual = screen.getByTestId("studio-export-manual-controls") as HTMLDetailsElement;
     fireEvent.click(manual.querySelector("summary")!);
     fireEvent.click(within(manual).getByRole("button", { name: "2×" }));
+    expect(setExportPresetId).toHaveBeenCalledExactlyOnceWith(null);
     expect(webtoon.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByTestId("studio-export-webtoon-slice-action")).toBeNull();
 

@@ -229,8 +229,8 @@ const PATCH_FORK_OWN_ROWS: readonly EngineeringMapRow[] = [
       license: t("원본 라이선스를 따름", "Follows each original"),
       mode: t("설치 단계(pnpm)", "Install step (pnpm)"),
       note: t(
-        "패치 14개: CSP 3(manifold-3d·ktx2-encoder의 new Function 제거, glTF Transform 지연 로드), ag-psd·R3F·p5.brush 각 1. 나머지 8개는 braces·minimatch 보안, Capacitor CLI·node-gyp tar 8, native-run plist 5, temp fs.rm 교체, sqlite-wasm 저장 복구, apitally 오류 원문·스택 차단입니다.",
-        "14 patches: CSP 3 (manifold-3d/ktx2-encoder, glTF Transform), ag-psd 1, R3F 1, p5.brush 1; eight cover braces/minimatch security, Capacitor CLI/node-gyp tar 8, native-run plist 5, temp fs.rm, sqlite-wasm save recovery, and apitally error-payload suppression.",
+        "패치 14개: CSP 3(manifold-3d·ktx2-encoder eval 제거, glTF Transform), ag-psd·R3F·p5.brush 각 1, braces·minimatch·Capacitor·node-gyp tar 8·native-run plist 5, temp fs.rm, sqlite-wasm 복구, apitally 오류 차단.",
+        "14 patches: CSP 3 (manifold-3d/ktx2-encoder, glTF Transform), ag-psd, R3F, p5.brush; rest cover braces/minimatch, Capacitor/node-gyp tar 8, native-run plist 5, temp fs.rm, sqlite-wasm recovery, apitally error block.",
       ),
     },
     evidence: [
