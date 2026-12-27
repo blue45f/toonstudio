@@ -24,6 +24,10 @@ import { isStudioWorkspaceRoutePathname } from "./routes/studio-route-predicates
 import { isAmbientRouteAllowed } from "@/shared/ambient/ambient-routes";
 import { isPublicCreativeRoute, supportsPwaInstallPrompts } from "@/shared/components/site-public-routes";
 import { setTopNoticeSlot } from "@/shared/components/site-header-beta-notice-store";
+import {
+  GLOBAL_NOTICE_PRIORITY,
+  syncExternalGlobalNotices,
+} from "@/shared/components/site-experience/global-notice-budget";
 import { SiteExperienceFrame } from "@/shared/components/site-experience/SiteExperienceFrame";
 import { supportsSiteExperience } from "@/shared/components/site-experience/site-experience-policy";
 import { WorkspaceAccountContext } from "@/shared/components/workspace/workspace-account-context";
@@ -64,6 +68,68 @@ const SiteConnectionNotice = lazy(() => import("@/shared/components/site-experie
 
 /** 공개 셸 본문 맨 위의 알림 한 줄 자리(첫 방문 베타 안내). 작업공간은 자기 본문 칸에 따로 둔다. */
 const registerShellNoticeSlot = (element: HTMLDivElement | null) => setTopNoticeSlot("shell", element);
+
+const NON_BANNER_SERVICE_PLACEMENTS = new Set(["header", "modal-slot", "editor-summary"]);
+
+function collectExternalGlobalNotices(): Array<{ readonly id: string; readonly priority: number }> {
+  if (typeof document === "undefined") return [];
+  const active: Array<{ readonly id: string; readonly priority: number }> = [];
+  if (document.querySelector('.pwa-pulse[data-state="offline"]') !== null) {
+    active.push({ id: "external:pwa-offline", priority: GLOBAL_NOTICE_PRIORITY.pwaOffline });
+  }
+  if (document.querySelector('.pwa-pulse[data-state="sync-error"]') !== null) {
+    active.push({ id: "external:pwa-sync-error", priority: GLOBAL_NOTICE_PRIORITY.connectionError });
+  }
+  for (const node of document.querySelectorAll<HTMLElement>("[data-service-degraded-banner]")) {
+    const placement = node.dataset.serviceStatusPlacement ?? "";
+    if (NON_BANNER_SERVICE_PLACEMENTS.has(placement)) continue;
+    const state = node.dataset.serviceDegradedBanner;
+    if (state === "degraded") {
+      active.push({ id: "external:service-degraded", priority: GLOBAL_NOTICE_PRIORITY.connectionError });
+    } else if (state === "warming") {
+      active.push({ id: "external:service-warming", priority: GLOBAL_NOTICE_PRIORITY.importantTask });
+    }
+  }
+  if (document.querySelector('.pwa-pulse[data-state="syncing"]') !== null) {
+    active.push({ id: "external:pwa-syncing", priority: GLOBAL_NOTICE_PRIORITY.importantTask });
+  }
+  if (
+    document.querySelector("[data-studio-status-error-dismiss]") !== null
+    || document.querySelector('aside a[href="/studio/import"]') !== null
+  ) {
+    active.push({ id: "external:important-task", priority: GLOBAL_NOTICE_PRIORITY.importantTask });
+  }
+  return active;
+}
+
+/** 셸 외부 모듈(서비스 상태·오프라인 펄스·오류 알림)의 표시 상태를 단일 안내 상한에 동기화한다. */
+function GlobalNoticeBudgetBridge() {
+  useEffect(() => {
+    if (typeof document === "undefined" || !document.body) return undefined;
+    const sync = () => syncExternalGlobalNotices(collectExternalGlobalNotices());
+    sync();
+    if (typeof MutationObserver === "undefined") {
+      return () => syncExternalGlobalNotices([]);
+    }
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [
+        "data-state",
+        "data-service-degraded-banner",
+        "data-service-status-placement",
+        "data-studio-status-error-dismiss",
+      ],
+    });
+    return () => {
+      observer.disconnect();
+      syncExternalGlobalNotices([]);
+    };
+  }, []);
+  return null;
+}
 
 function CreatorContinuityTracker() {
   const { pathname, search } = useLocation();
@@ -381,6 +447,7 @@ export function AppShell({
         <Suspense fallback={null}><PwaInstallShowcaseHost /></Suspense>
       ) : null}
       <Suspense fallback={null}><PwaConnectionPulse /></Suspense>
+      <GlobalNoticeBudgetBridge />
       <Suspense fallback={null}>{typeof window !== "undefined" && "launchQueue" in window && <StudioPwaFileNotice />}</Suspense>
       {showGlobalOverlays && !immersiveVirtualExperience && isCreatorOnboardingEntry(pathname, search) ? (
         <Suspense fallback={null}><CreatorAdaptiveOnboardingGate /></Suspense>

@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { resetGlobalNoticeBudgetForTest } from "./site-experience/global-notice-budget";
+
 /**
  * 베타 안내 말풍선의 열림 상태. 메뉴 판의 '베타 안내' 칸·첫 방문 안내(도메인 게이트)가
  * 같은 말풍선 하나를 연다. 말풍선을 그리는 곳은 셸마다 하나(공개 머리 또는 작업공간 탐색)라
@@ -129,4 +131,5 @@ export function resetSiteBetaNoticeForTest(): void {
   sequence = 0;
   hosts.length = 0;
   hostListeners.clear();
+  resetGlobalNoticeBudgetForTest();
 }
