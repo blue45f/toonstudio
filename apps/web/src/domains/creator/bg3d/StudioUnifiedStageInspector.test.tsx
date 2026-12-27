@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { BoxGeometry, Mesh } from "three";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
+import { applyBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
+import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { stageHandRig } from "./studio-stage-hand-values";
+import { STAGE_CLOSED_FIST } from "./studio-stage-illustrated-hands";
+import { planStagePairedPalms } from "./studio-stage-paired-palm";
 import type { StageFormation } from "./studio-stage-formation";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { loadStageDrawing } from "./studio-stage-recast.test-fixture";
@@ -600,6 +607,67 @@ describe("선택한 모델의 관절과 얼굴에 맞는 캐릭터 조작", () =
     expect(h.updateCustomModelPose).toHaveBeenCalledTimes(4);
     fireEvent.click(screen.getByRole("button", { name: "Detach from left hand" }));
     expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({ propId: phone.id, hand: "left", release: true }));
+  });
+
+  it("저장한 하이파이브는 한 명만 반전하지 않고 두 손을 다시 고르는 방법을 안내한다", async () => {
+    const a = await loadStageActor("sian", "desktop"), b = await loadStageActor("hyeon", "desktop");
+    const joints = collectStudioBg3dThreeJoints(a.root);
+    const left = stageHandRig(joints, "left", true);
+    const shoulder = joints.find(joint => joint.name.endsWith("RightShoulder"));
+    if (!left || !shoulder) throw new Error("왼손과 오른쪽 쇄골이 필요합니다.");
+    const fist = applyBgCustomModelPoseUpdate(createBgCustomModelInstance(a.entry.id, 0), {
+      joints: left.pose(STAGE_CLOSED_FIST),
+    });
+    const pair = planStagePairedPalms([
+      { model: fist, root: a.root, hand: "right" },
+      { model: createBgCustomModelInstance(b.entry.id, 1), root: b.root, hand: "left" },
+    ], [0, 0], 0.3);
+    if (!pair) throw new Error("두 사람의 하이파이브가 필요합니다.");
+    const [actor, partner] = reopenStageActors(pair, [a.entry, b.entry]);
+    if (!actor.pose) throw new Error("저장한 자세를 찾지 못했습니다.");
+    expect(actor.pose.joints.filter(j => left.keys.includes(j.jointKey))).toEqual(fist.pose?.joints);
+    const original = structuredClone([actor, partner]);
+    const h = createMockHost();
+    let live = actor;
+    const view = (other = partner) => <StudioUnifiedStageInspector h={{
+      ...h, customModels: [live, other], selectedCustomModel: live, getSelectedCustomModel: () => live,
+      selectedIds: new Set([live.id]), selectedModelJoints: joints, selectedModelMorphTargets: [],
+      genericModelClassifications: new Map([[actor.modelId, "character"], [partner.modelId, "character"]]),
+    }} activeStage="pose" onSelectStage={vi.fn()} />;
+    const { rerender } = render(view());
+    const mirror = () => screen.getByTestId("unified-cast-mirror-pose-btn");
+    const hint = () => document.getElementById(mirror().getAttribute("aria-describedby") ?? "");
+    expect(mirror()).toHaveProperty("disabled", true);
+    expect(hint()?.textContent).toMatch(/장면 도우미.*인물별 손 선택.*하이파이브/u);
+    fireEvent.click(mirror());
+    act(() => { useI18n.getState().setLang("en"); });
+    rerender(view({ ...partner, locked: true }));
+    expect(mirror()).toHaveProperty("disabled", true);
+    expect(hint()?.textContent).toMatch(/Choose hands.*High five/u);
+    fireEvent.click(mirror());
+    expect([actor, partner]).toEqual(original);
+    expect(h.updateCustomModelPose).not.toHaveBeenCalled();
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+
+    const manual = applyBgCustomModelPoseUpdate(actor, {
+      joints: actor.pose.joints.map(j => j.jointKey === shoulder.key ? { ...j, rotationOffset: [0, 0.6, 0, 0.8] } : j),
+    });
+    live = manual;
+    rerender(view());
+    expect(mirror()).toHaveProperty("disabled", false);
+    expect(hint()).toBeNull();
+    live = actor;
+    fireEvent.click(mirror());
+    expect(h.updateCustomModelPose).not.toHaveBeenCalled();
+    live = manual;
+    rerender(view());
+    fireEvent.click(mirror());
+    expect(h.updateCustomModelPose).toHaveBeenCalledOnce();
+    const mirrored = applyBgCustomModelPoseUpdate(manual, h.updateCustomModelPose.mock.calls[0][1]);
+    expect(mirrored.pose?.joints).not.toEqual(manual.pose?.joints);
+    expect(mirrored.pose?.joints.find(j => j.jointKey === shoulder.key))
+      .toEqual(manual.pose?.joints.find(j => j.jointKey === shoulder.key));
+    expect(mirrored.pose?.joints.filter(j => left.keys.includes(j.jointKey))).toEqual(fist.pose?.joints);
   });
 
   it("선택·배역·쥔 손이 바뀌면 기존 미세 조절과 소품 분리 이벤트를 거절한다", () => {

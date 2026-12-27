@@ -24,6 +24,7 @@ import {
 } from "./studio-stage-character-controls";
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
 import { StudioStageHandControls } from "./StudioStageHandControls";
+import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { useStageHandSelection } from "./useStageHandSelection";
 import { canEditStageHands, isStagePoseTarget, readStageHeldProps, stageArmSide, stageFreeArmPreset } from "./studio-stage-grip-occupancy";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
@@ -148,6 +149,11 @@ export function StudioUnifiedStageCastSection({
     return Boolean(side && held[side]);
   };
   const actingPresets = useStageActingPoses(selectedModelJoints, canPose);
+  const pose = selectedCustomModel?.pose;
+  const highFive = Boolean(characterSubMode === "pose" && actingPresets.length && pose?.enabled && pose.weight === 1
+    && highFiveShoulder(selectedModelJoints, pose.joints));
+  const mirrorHint = controlIdPrefix + "-mirror-hint";
+  const mirrorDisabled = moving || h.frozenCut || !pose?.joints.length || highFive;
   const unchanged = () => onNotice?.(bt("포즈가 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.",
     "Pose unchanged. Check its current value and lock."));
 
@@ -180,8 +186,10 @@ export function StudioUnifiedStageCastSection({
   };
 
   const handleMirrorSelectedPose = () => {
-    const pose = selectedCustomModel?.pose;
-    if (moving || !selectedCustomModel || !pose?.joints.length || !isStagePoseTarget(h, selectedCustomModel)) return;
+    if (mirrorDisabled || !selectedCustomModel || !isStagePoseTarget(h, selectedCustomModel)) return;
+    // 같은 배역도 클릭 직전에 하이파이브나 손 편집이 적용되면 화면에 보인 자세와 달라진다.
+    const live = h.getSelectedCustomModel?.() ?? h.selectedCustomModel;
+    if (!live || !("pose" in live) || live.pose !== pose) return unchanged();
     if (!applyStagePose(h, selectedCustomModel.id, stageMirrorPosePatch(selectedModelJoints, h))) return unchanged();
     onNotice?.(bt("선택한 인물의 몸 포즈를 좌우로 반전했어요.", "Mirrored this character’s body pose."));
   };
@@ -361,9 +369,10 @@ export function StudioUnifiedStageCastSection({
                   <button
                     type="button"
                     data-testid="unified-cast-mirror-pose-btn"
-                    disabled={moving || !selectedCustomModel.pose?.joints.length}
+                    disabled={mirrorDisabled}
+                    aria-describedby={highFive ? mirrorHint : undefined}
                     onClick={handleMirrorSelectedPose}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-2 enabled:hover:bg-raised enabled:hover:text-fg disabled:cursor-not-allowed disabled:bg-raised"
                   >
                     <FlipHorizontal2 size={12} aria-hidden />
                     {bt("좌우 반전", "Mirror")}
@@ -377,6 +386,12 @@ export function StudioUnifiedStageCastSection({
                     {bt("포즈 초기화", "Reset")}
                   </button>
                 </div>
+                {highFive && (
+                  <p id={mirrorHint} className="mb-2 text-xs text-fg-2 [word-break:keep-all]">
+                    {bt("한 사람만 반전하면 맞댄 손이 어긋나요. 장면 도우미(간편)의 ‘배치’에서 두 사람을 고르고 ‘인물별 손 선택’ 후 ‘하이파이브’를 눌러 자세를 다시 맞추세요.",
+                      "Mirroring one character would break the high five. In Scene Assistant → Arrange, select both characters, open “Choose hands” and press “High five” to pose them together.")}
+                  </p>
+                )}
                 <StudioStageActingPoses
                   actor={selectedCustomModel}
                   hash={hash}
