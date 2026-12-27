@@ -6,7 +6,7 @@ import { CharacterShaperOutputDock } from "./CharacterSculptOutputDock";
 
 import type { ExportCharacterSemanticPsdInput } from "./character-sculpt-semantic-psd";
 import type { CharacterTurnaroundExportInput } from "./character-sculpt-turnaround-export";
-import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
+import type { CharacterShaperBinding, CharacterShaperOutputDockProps } from "./character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const exportPsd = vi.hoisted(() => vi.fn());
@@ -49,8 +49,9 @@ function fixture(previewEntryId: string | null = null) {
     captureRef: { current: { gl: { domElement: document.createElement("canvas") }, scene: {}, camera: {} } },
   } as unknown as StudioVrmPoserHost;
   const binding = { busyReason: null, previewEntryId } as unknown as CharacterShaperBinding;
-  const element = (h = host, compact = false, collapsedSettings = false) => <CharacterShaperOutputDock h={h} binding={binding} drawer={null}
-    onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={compact} collapsedSettings={collapsedSettings} />;
+  const element = (h: CharacterShaperOutputDockProps["h"] = host, compact = false, collapsedSettings = false) =>
+    <CharacterShaperOutputDock h={h} binding={binding} drawer={null}
+      onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={compact} collapsedSettings={collapsedSettings} />;
   return { host, operation, releaseHelpers, element };
 }
 
