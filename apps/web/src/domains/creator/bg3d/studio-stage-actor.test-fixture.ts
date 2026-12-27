@@ -11,6 +11,7 @@ import {
   normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, STUDIO_BG3D_GLB_MIME,
 } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
@@ -37,7 +38,7 @@ export async function loadStageActor(name: WebtoonStageActor, profile: "desktop"
 }
 
 /** 손의 회전 부호 한 곳만 정본과 달라도 원고 변환 시 인물이 빠질 수 있다. */
-export function reopenStageActors(models: readonly BgCustomModelInstance[], entries: ReturnType<typeof webtoonStageModel>[]) {
+export function reopenStageActors(models: readonly BgCustomModelInstance[], entries: readonly Pick<StudioStageActorCatalogEntry, "id" | "sha256" | "byteLength">[]) {
   const attachments = entries.map(entry => {
     const item = normalizeStudioBg3dGlbAttachment({
       id: "attachment-" + entry.id, name: entry.id + ".glb", source: "local-library",

@@ -12,6 +12,8 @@ import { readStudioMannequinHandBounds } from "./perspective/studio-mannequin-ha
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 import { resolveStudioMannequinImportedSkinPickedJoint } from "./imported-rig/studio-mannequin-imported-skin-picking";
+import type { QuickExpressionPresetId } from "./studio-3d-tactile-pose-controls";
+import { createStudioMannequinFace } from "./studio-mannequin-face";
 import {
   buildSplayedHandDigitPrimitives,
   buildStudioMannequinEcorchePrimitives,
@@ -62,6 +64,7 @@ export interface StudioMannequinBodyMeshUserData {
 }
 
 export interface StudioMannequinFigureEcorcheState {
+  readonly expression?: QuickExpressionPresetId;
   readonly surfaceMode: StudioMannequinSurfaceMode;
   readonly pectoralVolume: number;
   readonly muscleDefinition: number;
@@ -162,6 +165,7 @@ export function createStudioMannequinSceneFigure(input: {
   root.name = `studio-mannequin-figure:${id}`;
   let spec = input.spec;
   let ecorcheState: StudioMannequinFigureEcorcheState = {
+    expression: id === "lead" ? input.initialEcorcheState?.expression ?? "calm" : "calm",
     surfaceMode: resolveStudioMannequinSurfaceMode(input.initialEcorcheState?.surfaceMode ?? "ecorche"),
     pectoralVolume: input.initialEcorcheState?.pectoralVolume ?? 1,
     muscleDefinition: input.initialEcorcheState?.muscleDefinition ?? 1,
@@ -172,6 +176,7 @@ export function createStudioMannequinSceneFigure(input: {
   let joints = new Map<StudioMannequinJointId, THREE.Group>();
   let jointScaleProjection = createStudioMannequinJointScaleProjection(joints);
   let bodyMeshes: THREE.Mesh[] = [];
+  let face: ReturnType<typeof createStudioMannequinFace> | null = null;
   const digits = new Map<"left" | "right", { key: string; meshes: Set<THREE.Mesh> }>();
   let outlineMeshes: THREE.Mesh[] = [];
   let effectorHandles: THREE.Mesh[] = [];
@@ -183,6 +188,7 @@ export function createStudioMannequinSceneFigure(input: {
   let selectedJointId: StudioMannequinJointId | null = null;
 
   function disposeGraph(): void {
+    face = null;
     digits.clear();
     for (const outline of outlineMeshes) outline.removeFromParent();
     outlineMeshes = [];
@@ -398,7 +404,7 @@ export function createStudioMannequinSceneFigure(input: {
         userData.studioMannequinTorsoSkinned === true &&
         (selectedJointId === "pelvis" || selectedJointId === "spine" || selectedJointId === "chest");
       mesh.material =
-        isTorsoMatch || userData.studioMannequinJointId === selectedJointId
+        isTorsoMatch || (userData.studioMannequinJointId === selectedJointId && userData.studioMannequinMaterialRole !== "eye")
           ? materials.selected
           : palette[userData.studioMannequinMaterialRole];
     }
@@ -571,7 +577,13 @@ export function createStudioMannequinSceneFigure(input: {
     }
     jointScaleProjection = createStudioMannequinJointScaleProjection(joints);
 
+    let hasEyeGuides = false;
     for (const primitive of spec.primitives) {
+      // 눈의 기준점은 포즈 추출용 스펙에 남기고, 화면과 장면 전송에는 실제 표면에 붙은 얼굴만 쓴다.
+      if (primitive.jointId === "head" && primitive.materialRole === "eye") {
+        hasEyeGuides = true;
+        continue;
+      }
       if (primitive.handPart === "digit" || primitive.handPart === "fingertip"
         || shouldSkipLegacyCoreBodyPrimitive(primitive, ecorcheState.surfaceMode)) continue;
       const jointGroup = joints.get(primitive.jointId);
@@ -617,6 +629,17 @@ export function createStudioMannequinSceneFigure(input: {
           detectDynamicBulgeTag(prim),
         );
       }
+    }
+
+    const head = joints.get("head");
+    const shell = bodyMeshes.find(mesh => mesh.parent === head && mesh.userData.studioMannequinMaterialRole === "body");
+    if (hasEyeGuides && head && shell) {
+      face = createStudioMannequinFace(shell, spec);
+      face.apply(ecorcheState.expression ?? "calm");
+      const mesh = new THREE.Mesh(face.geometry, materials.palette().eye);
+      mesh.name = "studio-mannequin-face";
+      attachBodyMesh(head, mesh, "head", "eye");
+      mesh.castShadow = false;
     }
 
     const handleRadius = resolveStudioMannequinEffectorHandleRadius(spec);
@@ -679,6 +702,11 @@ export function createStudioMannequinSceneFigure(input: {
       };
       if (previous.surfaceMode === ecorcheState.surfaceMode && previous.pectoralVolume === ecorcheState.pectoralVolume
         && previous.muscleDefinition === ecorcheState.muscleDefinition) {
+        if (previous.expression !== ecorcheState.expression) {
+          face?.apply(ecorcheState.expression ?? "calm");
+          if (previous.fingerPose === ecorcheState.fingerPose && previous.leftSplayDeg === ecorcheState.leftSplayDeg
+            && previous.rightSplayDeg === ecorcheState.rightSplayDeg) return false;
+        }
         syncDigits();
         applySelectionTint();
         return false;

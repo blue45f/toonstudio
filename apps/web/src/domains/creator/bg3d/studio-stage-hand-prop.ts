@@ -1,5 +1,6 @@
 import type { Object3D } from "three";
 
+import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
@@ -10,6 +11,7 @@ import {
 import { resolveStudioBg3dMetricInstanceScale } from "./studio-bg3d-model-metric-policy";
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
 import { planStageHandPropPose, releaseStageArm } from "./studio-stage-hand-prop-pose";
+import { readStageGripRig } from "./studio-stage-grip-rig";
 import { stageGripShape } from "./studio-stage-grip-shapes";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
@@ -150,15 +152,46 @@ export function planStageHandProp(
   return [pair[0], { ...pair[1], ...local, parentId: actorId }];
 }
 
+type PosePlan<Command> = (models: readonly BgCustomModelInstance[]) => { customModels: BgCustomModelInstance[]; command: Command } | null;
+
+/** 잠그거나 숨긴 소품은 잠시라도 풀지 않는다. 빈손 손가락 외에 손목·몸·배율·가중치까지 같아야 한다. */
+function planFreeFingers<Command>(h: GripPlanHost, prop: BgCustomModelInstance, apply: PosePlan<Command>) {
+  const live = h.physicsRuntimeSourceRef.current;
+  const actor = live.customModels.find(model => model.id === prop.parentId);
+  const side = prop.handGrip?.side;
+  if (h.blocked || !h.modelRootCacheRef?.current || !actor?.pose?.enabled || actor.pose.weight !== 1 || actor.handGrip || prop.linkedSourceId
+    || (side !== "left" && side !== "right") || stageLiveSelectionIssue(live, new Set([actor.id]))) return null;
+  const entry = editable(h, actor, actor.modelId);
+  if (!entry || !supportsStageHandGrip(entry.record.contentHash)) return null;
+  let fingers: Set<string>;
+  try {
+    const arm = readStageGripRig(entry.root)?.[side === "left" ? "right" : "left"];
+    if (!arm) return null;
+    fingers = new Set(arm.fingers.flat().map(joint => joint.key));
+  } catch {
+    // 실제 관절 연결이 불완전하면 이름만으로 빈손을 추측하지 않는다.
+    return null;
+  }
+  const fixed = (model: BgCustomModelInstance) => ({
+    ...model, pose: model.pose && { ...model.pose, joints: model.pose.joints.filter(joint => !fingers.has(joint.jointKey)) },
+  });
+  const plan = apply(live.customModels);
+  if (!plan || live !== h.physicsRuntimeSourceRef.current || plan.customModels.length !== live.customModels.length) return null;
+  return live.customModels.every((model, i) => model === actor
+    ? jsonStructuresEqual(fixed(actor), fixed(plan.customModels[i]))
+    : model === plan.customModels[i]) ? plan : null;
+}
+
 /** 쥐기 전의 두 팔로 새 포즈를 계산한다. 소품 하나라도 다시 놓을 수 없으면 원래 장면을 유지한다. */
 export function planStagePoseWithProps<Command>(
-  h: GripPlanHost, actorId: string,
-  apply: (models: readonly BgCustomModelInstance[]) => { customModels: BgCustomModelInstance[]; command: Command } | null,
+  h: GripPlanHost, actorId: string, apply: PosePlan<Command>,
 ) {
   const live = h.physicsRuntimeSourceRef.current;
   const props = live.customModels.filter(item => item.parentId === actorId && item.handGrip);
   if (!props.length) return apply(live.customModels);
   if (props.length > 2 || new Set(props.map(prop => prop.handGrip?.side)).size !== props.length) return null;
+  if (props.length === 1 && (h.effectivelyVisibleLayerIds?.has(props[0].id) === false ||
+    stageLiveSelectionIssue(live, new Set([props[0].id])))) return planFreeFingers(h, props[0], apply);
   let models = live.customModels;
   const working = () => ({ ...h, physicsRuntimeSourceRef: { current: { ...live, customModels: models } } });
   const put = ([actor, prop]: readonly [BgCustomModelInstance, BgCustomModelInstance]) => {

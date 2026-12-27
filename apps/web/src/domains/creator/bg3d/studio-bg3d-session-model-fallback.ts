@@ -2,11 +2,11 @@ import { readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-characte
 import { StudioBg3dThreeOperationError, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { isStudioLocalDatabaseSoftDegradeError } from "../workspace/local-database-ownership";
 import { mergeStudioGeneric3dWorkflowMaps } from "../workspace/generic-3d-workflow-metadata";
-import { bindStudioBg3dImageCharacterScale, planStudioBg3dImportBindings } from "./studio-bg3d-import-source-binding";
+import { bindStudioBg3dImageCharacterScale, planStudioBg3dImportBindings, studioBg3dPlacementName } from "./studio-bg3d-import-source-binding";
 
 import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
 import { planStageRecast } from "./studio-stage-recast";
-import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, stageOpeningView, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import {
   createStudioBg3dImportedInstances,
@@ -46,6 +46,9 @@ export interface SessionFallbackPlacementParams {
   readonly ctx: Pick<
     StudioBg3dModelImportActionsContext,
     | "attachmentByStorageModelIdRef"
+    | "canRecastStageFamily"
+    | "historyRef"
+    | "historyCommandTimelineRef"
     | "commitImmediateHistoryTransition"
     | "deviceQuality"
     | "genericModelClassifications"
@@ -215,8 +218,9 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
           record.id, liveModels.length + stagedPlacements.length, scale, cached, mount, placement,
           !params.initialCamera && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
         );
+        const name = placement?.label ?? studioBg3dPlacementName(record.id, record.name, attachment);
         for (const instance of instances) {
-          stagedPlacements.push(nameNewStudioBg3dCustomModel(instance, placement?.label ?? record.name, {
+          stagedPlacements.push(nameNewStudioBg3dCustomModel(instance, name, {
             primitives: liveScene.primitives, customModels: [...liveModels, ...stagedPlacements],
           }));
         }
@@ -257,7 +261,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         records, nextAttachmentByStorageId, plannedSourceFormats,
       );
       commitWithStageModelBindings(ctx, nextAttachmentByStorageId, nextStorageIdByAttachment, () => {
-        commitStudioBg3dModelImport(ctx, current, placements, params.initialCamera ?? openingView,
+        commitStudioBg3dModelImport(ctx, current, placements, params.initialCamera ?? stageOpeningView(ctx, plannedPlacements, openingView),
           params.replacement ? ctx.physicsRuntimeSourceRef.current : undefined, grip, recast);
       });
       ctx.setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));

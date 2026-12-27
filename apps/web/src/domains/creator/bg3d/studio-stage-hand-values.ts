@@ -1,5 +1,5 @@
 import {
-  handContactPressure, prepareIllustratedHand, STAGE_VICTORY_HAND, type IllustratedHandValues,
+  handContactPressure, hasStageHeroHandRig, prepareIllustratedHand, STAGE_FLAT_HAND, STAGE_VICTORY_HAND, type IllustratedHandValues,
 } from "./studio-stage-illustrated-hands";
 import {
   STAGE_POINTING_HAND, STAGE_WAIST_HAND,
@@ -27,19 +27,19 @@ function polarity(a: Rotation, b: Rotation) {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1;
 }
 
-function matches(fingers: Fingers, target: readonly Rotation[]) {
+function matches(fingers: Fingers, target: readonly Rotation[], tolerance = 0.00001) {
   return fingers.length === target.length && fingers.every(({ rotation }, index) => {
     const expected = target[index];
     if (!expected) return false;
     const sign = polarity(rotation, expected);
-    return rotation.every((value, axis) => Math.abs(value - sign * expected[axis]) < 0.00001);
+    return rotation.every((value, axis) => Math.abs(value - sign * expected[axis]) < tolerance);
   });
 }
 
 /** 지원 범위는 관절 수가 아니라 실제로 어느 조절값을 바꿨을 때 손이 움직이는지로 판정한다. */
 export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: Hand, verifiedActor = false) {
-  const webtoon = verifiedActor && joints.length === 65;
-  const hand = prepareIllustratedHand(joints, side, webtoon);
+  const verified = verifiedActor && (joints.length === 65 || hasStageHeroHandRig(joints));
+  const hand = prepareIllustratedHand(joints, side, verified);
   const inRange = (v: number, min = 0) => Number.isFinite(v) && v >= min && v <= 1;
   const pose = (values: StageHandValues): Fingers => {
     if (hand && inRange(values.curl01) && inRange(values.spread01, -0.3) && inRange(values.thumbOpposition01)) {
@@ -64,12 +64,13 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
     presets.push({ spec: STAGE_POINTING_HAND, fingers: pose(STAGE_POINTING_HAND) });
   }
   // 기존 펼침도 원고에서 그대로 읽는다. 새 손 모양은 기준 관절이 모두 확인된 내장 배역에만 더한다.
-  const gestures = hand && webtoon && keys.length === 15 && new Set(keys).size === 15
-    ? [STAGE_OPEN_HAND, STAGE_VICTORY_HAND] : [];
+  const complete = keys.length === 15 && new Set(keys).size === 15;
+  const gestures = hand && verified && complete
+    ? [STAGE_OPEN_HAND, STAGE_VICTORY_HAND, STAGE_FLAT_HAND] : [];
   for (const spec of gestures) presets.push({ spec, fingers: pose(spec) });
   const withoutContact = (values: StageHandValues) => hand?.(values, 0) ?? [];
   const withPressure = (values: StageHandValues) => hand?.(values, handContactPressure(values)) ?? [];
-  return { side, keys, pose, controls, point, presets, gestures, thumbs, withoutContact, withPressure };
+  return { side, keys, complete, pose, controls, point, presets, gestures, thumbs, withoutContact, withPressure };
 }
 
 /**
@@ -130,14 +131,19 @@ function fitHandValues(
   return null;
 }
 
-/** 선택·실행 취소·다시 열기를 모두 똑같이 처리하고, 별도의 편집 이력을 만들지 않는다. */
-export function readStageHand(rig: StageHandRig, joints: readonly StudioBg3dJointPoseOverride[]) {
+/** 쥐기 0%에서는 검지만 펴도 같은 회전이 된다. 방금 입력한 값은 15마디 전부와 대조한 뒤에만 쓴다. */
+export function readStageHand(
+  rig: StageHandRig, joints: readonly StudioBg3dJointPoseOverride[], input?: StageHandValues,
+) {
   const byKey = new Map(joints.map(joint => [joint.jointKey, joint.rotationOffset]));
   const touched = rig.keys.some(key => byKey.has(key));
   const target = rig.keys.map(key => byKey.get(key) ?? rest);
   let values: StageHandValues | null = neutral;
   let rotationMode: "pose" | "withPressure" | "withoutContact" = "pose";
-  if (touched) {
+  if (input && rig.complete && byKey.size === joints.length && rig.keys.every(key => byKey.has(key))
+    && matches(rig.pose(input), target, 1e-12)) {
+    values = input;
+  } else if (touched) {
     const preset = rig.presets.find(candidate => matches(candidate.fingers, target));
     // 손끝을 모으면 각 마디의 운동 범위가 달라진다. 기본 자세에서 풀리지 않을 때만 모은 손에서 다시 맞춘다.
     const fit = (point: boolean, pose = rig.pose) => fitHandValues(rig, target, point, neutral, pose)

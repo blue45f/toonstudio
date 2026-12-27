@@ -6,6 +6,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
 
+import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import {
@@ -13,10 +14,11 @@ import {
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
+import { potteryWheel, stagePotteryWheel } from "./studio-bg3d-pottery-wheel";
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { commitStudioBg3dModelImport } from "./studio-bg3d-stage-import";
-import { importStageActors } from "./studio-stage-actor-spawner";
+import { bundledStageRecord, importStageActors } from "./studio-stage-actor-spawner";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { isStageWearableProp, stageTabletop, tabletopChoices } from "./studio-stage-tabletop";
 import { planStageTabletop, selectedTabletop, type StageTabletopHost } from "./studio-stage-tabletop-scene";
@@ -73,6 +75,46 @@ const tables = [
 ];
 
 describe("상판에 소품 놓기", () => {
+  it("검수된 원목 서랍 책상 두 종류에만 물레의 실제 치수를 적용한다", () => {
+    const { id } = POTTERY_WHEEL;
+    expect(isStageWearableProp(id)).toBe(false);
+    const desks: string[] = [];
+    for (const { hash, url } of tables) {
+      const surface = stageTabletop(hash);
+      if (!surface) throw new Error("상판 실측값이 없습니다.");
+      const item = tabletopChoices(surface).find(choice => choice.entry.id === id);
+      if (url.includes("/study-desk-")) {
+        expect(item?.entry).toBe(stagePotteryWheel);
+        expect(item?.size).toEqual([0.45776318, 0.27, 0.4979493]);
+        desks.push(url);
+      } else {
+        expect(item).toBeUndefined();
+        expect(planStageTabletop(hostFor(hash, new Group()), id)).toBe("unavailable");
+      }
+    }
+    expect(desks.map(url => url.split("/").pop())).toEqual(["study-desk-desktop.glb", "study-desk-mobile.glb"]);
+    const h = hostFor("sha256:" + "0".repeat(64), new Group());
+    h.customModels[0].name = "원목 서랍 책상";
+    expect(planStageTabletop(h, id)).toBe("unavailable");
+  });
+
+  it("물레의 반 너비와 5mm 간격을 확보해 옆으로 옮기고 상판이 좁으면 추가하지 않는다", () => {
+    const desk = tables.find(({ url }) => url.endsWith("study-desk-mobile.glb"));
+    if (!desk) throw new Error("모바일 책상이 없습니다.");
+    const table = new Mesh(new BoxGeometry(1.125, 0.75, 0.659));
+    const h = hostFor(desk.hash, table);
+    const blocker = new Mesh(new BoxGeometry(0.12, 0.1, 0.2));
+    blocker.position.set(0.15, 0.43, 0);
+    h.primitiveObjectsRef.current.set("item", blocker);
+    const occupied = { ...h, primitives: [{ id: "item" }] };
+    const { position } = plan(occupied, stagePotteryWheel.id);
+    expect(position.x + potteryWheel.bounds[0] / 2).toBeCloseTo(0.15 - 0.06 - 0.005, 6);
+    expect(position.z).toBeCloseTo(0);
+    blocker.position.x = 0;
+    expect(planStageTabletop(occupied, stagePotteryWheel.id)).toBe("full");
+    expect(planStageTabletop(occupied, cup)).not.toBe("full");
+  });
+
   it.each(tables)("실제 상판과 소품의 바닥 중심과 네 귀가 2mm 안에 맞는다 · $url", async ({ hash, url }) => {
     const surface = stageTabletop(hash);
     if (!surface) throw new Error("상판 실측값이 없습니다.");
@@ -297,6 +339,65 @@ describe("상판과 소품 함께 선택", () => {
 });
 
 describe("상판 소품을 장면에 반영할 때", () => {
+  it("물레 한 대의 GLB와 출처를 보존하고 실제 책상과 함께 선택한다", async ({ onTestFinished }) => {
+    const desk = tables.find(({ url }) => url.endsWith("study-desk-desktop.glb"));
+    if (!desk) throw new Error("원목 서랍 책상이 없습니다.");
+    const table = await readModel(desk.url);
+    table.rotation.y = 0.61;
+    table.position.set(1.3, 0, -2.7);
+    const h = { ...hostFor(desk.hash, table), setSelectedIds: vi.fn() };
+    const [model] = h.customModels;
+    model.position = table.position.toArray();
+    model.rotation = [0, table.rotation.y, 0];
+    const { id, sha256, byteSize, provenance } = POTTERY_WHEEL;
+    const { key, spec } = plan(h, id);
+    const current = () => plan(h, id).key === key;
+    await expect(importStageActors(h, [spec, plan(h, cup).spec], fetchAsset, current)).resolves.toBe(false);
+    expect(h.importMarketplaceModelFiles).not.toHaveBeenCalled();
+
+    // 테스트에서는 웹 워커 대신 같은 검증기를 직접 실행해 실제 배포 파일을 보관함에 준비한다.
+    vi.stubGlobal("fetch", fetchAsset);
+    onTestFinished(() => { vi.unstubAllGlobals(); });
+    const { getStoredBg3dModelV12, createStudioBg3dModelAttachment } = await import("./bg3d-model-library");
+    const record = await getStoredBg3dModelV12(id, { executionBackend: "direct" });
+    if (!record) throw new Error("물레의 배포 원본을 확인할 수 없습니다.");
+    const expectedRights = { status: "licensed", commercialUse: true, licenseName: provenance.license,
+      attributionRequired: true, attribution: provenance.attribution };
+    expect(createStudioBg3dModelAttachment(record, { attachmentId: "wheel" })).toMatchObject({
+      source: "bundled", hash: sha256, byteSize, rights: expectedRights,
+    });
+    h.importMarketplaceModelFiles.mockResolvedValue(true);
+    await expect(importStageActors(h, [spec], fetchAsset, current)).resolves.toBe(true);
+    expect(h.importMarketplaceModelFiles).toHaveBeenCalledOnce();
+    const [files, rights, , mount, placements] = h.importMarketplaceModelFiles.mock.calls[0];
+    expect(files).toHaveLength(1);
+    expect(bundledStageRecord(files)).toBe(record);
+    expect(rights).toMatchObject({ ...expectedRights, aiGenerated: "yes" });
+    expect(placements).toHaveLength(1);
+    const root = await readModel(spec.entry.assetUrl);
+    const dimensions = new Box3().setFromObject(root, true).getSize(new Vector3());
+    potteryWheel.bounds.forEach((length, i) => expect(dimensions.getComponent(i)).toBeCloseTo(length, 6));
+    const wheel = placeStudioBg3dImportedModel(createBgCustomModelInstance(id, 1), { root, joints: [] }, mount, placements?.[0]);
+    root.position.fromArray(wheel.position);
+    root.rotation.set(...wheel.rotation);
+    root.scale.fromArray(wheel.scale);
+    const bounds = new Box3().setFromObject(root, true);
+    expect(bounds.min.y).toBeCloseTo(new Box3().setFromObject(table, true).max.y, 5);
+    expect(bounds.max.y - bounds.min.y).toBeCloseTo(0.27, 5);
+    expect(wheel.rotation[1]).toBeCloseTo(table.rotation.y);
+    h.customModels.push(wheel);
+    h.primitiveObjectsRef.current.set(wheel.id, root);
+    h.attachmentByStorageModelIdRef.current.set(wheel.modelId, { hash: sha256 });
+    const anchor = selectedTabletopSupport(h);
+    if (!anchor) throw new Error("책상을 선택하지 못했습니다.");
+    const ids = new Set([model.id, wheel.id]);
+    expect(planTabletopSelection(h, anchor)).toEqual(ids);
+    expect(stageTabletopContacts(h, h.customModels, [], ids)).toEqual(new Map([[wheel.id, model.id]]));
+    expect(planStageTabletop(h, id)).toBe("full");
+    h.attachmentByStorageModelIdRef.current.set(wheel.modelId, { hash: provenance.sourceGlbSha256 });
+    expect(planTabletopSelection(h, anchor)).toBe("empty");
+  });
+
   it("원점이 중앙인 실제 노트북의 바닥을 맞추고 추가·취소·다시 실행을 한 번에 처리한다", async () => {
     const table = new Mesh(new BoxGeometry(1.107, 0.72, 0.972));
     table.position.set(3, 0.36, -2);

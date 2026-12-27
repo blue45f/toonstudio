@@ -68,7 +68,7 @@ describe("인물 표정과 장면 실행 취소", () => {
       bind();
       expect(applyStageFaceWeights(select(), "lead", new Set(["blink"]), [{ key: "blink", weight }], true)).toBe(true);
       expect(live.current.customModels[0]?.morph).toEqual(blink(weight));
-      expect(h.stageFaceGesture?.current).toBe(live.current);
+      expect(h.stageCharacterGesture?.current).toBe(live.current);
       expect(timeline.cursor).toBe(1);
     }
     h.finishStageFaceGesture?.("lead");
@@ -99,7 +99,7 @@ describe("인물 표정과 장면 실행 취소", () => {
     expect(h.updateCustomModelMorph("lead", blink(0.4), "expression-drag")).toBe(true);
     h.replaceCanonicalDocumentState({ customModels: initial.customModels });
     h.finishStageFaceGesture?.("lead");
-    expect(h.stageFaceGesture).toBeNull();
+    expect(h.stageCharacterGesture).toBeNull();
     expect(timeline.cursor).toBe(1);
     expect(live.current.customModels[0]?.morph).toBeUndefined();
   });

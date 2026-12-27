@@ -170,11 +170,18 @@ describe("배치 방식의 renderer variant cache 경계", () => {
 });
 
 describe("attachStudioBg3dEditorRecipeHost — 성공 경로", () => {
-  it("번들 소품은 일반 모델 배치 방식을 쓸 수 있다", async () => {
-    const context = createHost({ modelId: "ts-bg3d-reviewed-prop" });
+  it("번들 소품의 일반 모델 배치 방식도 미리보기와 같은 표시 이름을 쓴다", async () => {
+    const modelId = "ts-bg3d-reviewed-prop";
+    const modelPlacementName = vi.fn(() => "원목 서랍 책상");
+    const context = createHost({ modelId, patch: {
+      ensureModelRootCached: vi.fn(async () => ({ id: modelId, name: "study-desk-desktop" })),
+      modelPlacementName,
+    } });
     await expect(context.host.placeCustomModelWithRecipe(context.modelId, "human-scale")).resolves.toBe(true);
     expect(context.host.ensureModelRootCached).toHaveBeenCalledOnce();
     expect(context.live.customModels).toHaveLength(1);
+    expect(modelPlacementName).toHaveBeenCalledWith(modelId, "study-desk-desktop", ATTACHMENT);
+    expect(context.live.customModels[0]?.name).toBe("원목 서랍 책상 1");
   });
 
   it("빈 장면의 소품 배치는 배경 카메라·실내 조명 설정을 덮어쓰지 않는다", async () => {

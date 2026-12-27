@@ -12,8 +12,8 @@ export function deferredCapture<Value>() {
 /** 실제 환경 게시·획득·세대 검증을 사용하며 캡처 계약을 mock하지 않는다. */
 export function installCaptureSubmissionEnvironment(adapter: StudioBg3dCaptureAdapter, fingerprint = "capture-submission-fixture") {
   const scene = {}, renderer = {};
-  const publish = () => publishStudioBg3dCaptureEnvironment(scene, renderer, {
-    fingerprint, ready: Promise.resolve(true), isApplied: () => true,
+  const publish = (ready = Promise.resolve(true)) => publishStudioBg3dCaptureEnvironment(scene, renderer, {
+    fingerprint, ready, isApplied: () => true,
   });
   const producer = publish();
   registerStudioBg3dCaptureEnvironmentAdapter(adapter,

@@ -1,12 +1,13 @@
 "use no memo";
 import { Check } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { cn } from "@/shared/lib/utils";
 import { useStageToolAnchor } from "./useStageToolAnchor";
+import { useStageCharacterSlider } from "./useStageCharacterSlider";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { applyStageFaceWeights, resolveStageFaceSupport, type StageFaceHost } from "./studio-stage-character-controls";
@@ -27,17 +28,10 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
   const anchor = useStageToolAnchor("face");
   const bt = useBilingual("StudioUnifiedStageInspector");
   const actor = h.selectedCustomModel;
-  const actorId = actor?.id;
-  const dragging = useRef(false);
-  const completeGesture = useRef(h.finishStageFaceGesture);
-  useEffect(() => { completeGesture.current = h.finishStageFaceGesture; }, [h.finishStageFaceGesture]);
+  const slider = useStageCharacterSlider(actor?.id, h.finishStageFaceGesture, actor?.modelId);
   const [unavailable, setUnavailable] = useState<string>();
   const [notice, setNotice] = useState<string | null>(null);
   const support = useMemo(() => resolveStageFaceSupport(targets, hash), [targets, hash]);
-  useEffect(() => () => {
-    if (dragging.current && actorId) completeGesture.current?.(actorId);
-    dragging.current = false;
-  }, [actorId]);
   if (!actor || !h.updateCustomModelMorph || !support.keys.size) return null;
   const name = stageWebtoonActorForHash(hash);
   const count = support.presets.length;
@@ -48,11 +42,6 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
   const active = new Map((actor.morph?.enabled && actor.morph.weight > 0 ? actor.morph.targets : [])
     .filter(item => support.keys.has(item.targetKey) && item.weightOffset !== 0)
     .map(item => [item.targetKey, item.weightOffset]));
-  const finish = () => {
-    if (!dragging.current) return;
-    dragging.current = false;
-    h.finishStageFaceGesture?.(actor.id);
-  };
   const apply = (keys: ReadonlySet<string>, weights: readonly { key: string; weight: number }[], drag = false) => {
     if (busy || actor.modelId !== h.selectedCustomModel?.modelId || !applyStageFaceWeights(h, actor.id, keys, weights, drag)) {
       (onNotice ?? setNotice)(bt("표정이 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.", "Expression unchanged. Check its current value and lock."));
@@ -123,20 +112,10 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
                     disabled={busy}
                     value={value}
                     aria-valuetext={Math.round(value * 100) + "%"}
-                    onPointerDown={(event) => {
-                      if (!h.finishStageFaceGesture || event.button !== 0) return;
-                      event.currentTarget.setPointerCapture?.(event.pointerId);
-                      dragging.current = true;
-                    }}
-                    onPointerUp={finish}
-                    onPointerCancel={finish}
-                    onLostPointerCapture={finish}
-                    onBlur={finish}
-                    onChange={(event) => {
-                      const next = Number(event.currentTarget.value);
+                    {...slider((next, dragging) => {
                       const keys = next === 0 ? [] : next > 0 ? positive : negative;
-                      apply(new Set([...positive, ...negative]), keys.map(key => ({ key, weight: Math.abs(next) })), dragging.current);
-                    }}
+                      apply(new Set([...positive, ...negative]), keys.map(key => ({ key, weight: Math.abs(next) })), dragging);
+                    })}
                     className="min-h-11 w-full accent-accent"
                   />
                   {corners || field === "innerBrow" ? <div aria-hidden="true" className="flex justify-between text-fg-2">

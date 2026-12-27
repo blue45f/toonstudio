@@ -29,6 +29,7 @@ import { type StageActorDetailView } from "./useStageActorDetailView";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { useStageToolAnchor } from "./useStageToolAnchor";
+import { useStageHandSelection } from "./useStageHandSelection";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
@@ -51,6 +52,8 @@ interface SceneAssistantArrangeStepProps {
   readonly placementActive: boolean;
   readonly busy: boolean;
   readonly onExpressionChange?: () => void;
+  readonly onFocusSelection?: (trigger: HTMLButtonElement) => void;
+  readonly onFrameAll?: () => void;
   readonly onRecast?: (models: readonly StageSpawnSpec[]) => void;
   readonly onAddFurniture?: AddStageFurniture;
   readonly onReturnToChoose: (goal: StudioBg3dAssistantGoal) => void;
@@ -67,6 +70,8 @@ export function SceneAssistantArrangeStep({
   placementActive,
   busy,
   onExpressionChange,
+  onFocusSelection,
+  onFrameAll,
   onRecast,
   onAddFurniture,
   onReturnToChoose,
@@ -109,6 +114,7 @@ export function SceneAssistantArrangeStep({
   const framed = model ?? (issue === "locked" && subject && h.selectedCustomModel?.id === subject.id
     && !h.selectedPrimitive && subject.visible !== false ? h.selectedCustomModel : null);
   const hash = framed && createStageModelResolver(h)(framed).contentHash;
+  const handSelection = useStageHandSelection(h, framed, hash);
   const canFrameActor = !placementActive && issue !== "hidden" && issue !== "stale"
     && h.updateCameraLens && h.viewportApiRef && stageWebtoonActorForHash(hash);
   const linkedDetail = actor && h.viewportApiRef && h.updateCameraLens && actor.elementId === h.effectiveSelectedSharedCharacterElementId
@@ -124,6 +130,16 @@ export function SceneAssistantArrangeStep({
             <span className="inline-flex items-center gap-1"><Layers3 size={14} aria-hidden />
               {bt("항목 {n}개", "{n} objects").replace("{n}", String(objectCount))}
             </span>
+            {choices.nodes.length > 1 && h.updateCameraLens && h.viewportApiRef && onFrameAll && (
+              <button type="button" onClick={onFrameAll}
+                disabled={movementLocked || h.cameraFrameLocked || h.frozenCut || Boolean(detail?.restore)}
+                aria-label={bt("장면 전체 보기", "Fit entire scene")}
+                title={h.cameraFrameLocked ? bt("구도 고정을 먼저 풀어 주세요.", "Unlock framing first.")
+                  : bt("현재 각도에서 보이는 모든 항목을 한 화면에 담아요.", "Fit all visible objects at the current angle.")}
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-fg hover:bg-raised focus-visible:outline-accent disabled:opacity-50">
+                <Maximize2 size={14} aria-hidden />{bt("전체 보기", "Fit all")}
+              </button>
+            )}
             {position?.every(Number.isFinite) && (
               <span data-stage-selection-position className="flex flex-wrap gap-x-2 tabular-nums text-fg">
                 <span>{bt("가로", "Across")} {Math.round(position[0] * 100)} cm</span>
@@ -167,7 +183,8 @@ export function SceneAssistantArrangeStep({
           profile={chooseStageAssetProfile(h)} onSpawn={onRecast} />
       )}
       {detail && canFrameActor && framed && (
-        <StageActorDetailTools key={framed.id + ":" + hash} detail={detail} locked={Boolean(h.cameraFrameLocked)} />
+        <StageActorDetailTools key={framed.id + ":" + hash} detail={detail} locked={Boolean(h.cameraFrameLocked)}
+          handSelection={handSelection} />
       )}
       {selectedCount > 0 ? (
         <section aria-labelledby="scene-assistant-transform-title">
@@ -220,7 +237,8 @@ export function SceneAssistantArrangeStep({
             </button>
           ) : null}
           {!(detail && canFrameActor) && !h.focusSelectionDisabledReason ? (
-            <button type="button" disabled={movementLocked || placementActive} onClick={h.focusSelectedEntity}>
+            <button type="button" disabled={movementLocked || placementActive}
+              onClick={event => onFocusSelection ? onFocusSelection(event.currentTarget) : h.focusSelectedEntity()}>
               <Focus size={15} aria-hidden /> 선택 항목 보기
             </button>
           ) : null}
@@ -262,10 +280,11 @@ export function SceneAssistantArrangeStep({
       ) : null}
       {!placementActive && model && h.updateCustomModelPose && (
         <StudioStageHandControls key={"hands:" + model.id} h={h} joints={joints}
-          held={readStageHeldProps(h, model.id)} busy={editBlocked} collapsible />
+          held={readStageHeldProps(h, model.id)} handSelection={handSelection} busy={editBlocked} collapsible />
       )}
       {!placementActive && model && onAddFurniture && h.commitStageHandProp && (
-        <StudioStageGripTools key={"grip:" + model.id} actorId={model.id} h={h} busy={editBlocked} onAdd={onAddFurniture} />
+        <StudioStageGripTools key={"grip:" + model.id} actorId={model.id} h={h} busy={editBlocked}
+          handSelection={handSelection} onAdd={onAddFurniture} />
       )}
       {!placementActive && (alignable || (dialoguePair?.cast.actors.length ?? 0) > 1) && (
         <section aria-label={bt("대화 배치", "Dialogue placement")}>

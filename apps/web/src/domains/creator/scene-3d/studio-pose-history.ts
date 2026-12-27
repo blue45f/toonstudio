@@ -8,19 +8,44 @@
  */
 
 import type { StudioMannequinHandState } from "./studio-mannequin-ecorche-anatomy";
+import type { StudioMannequinBodyParams, StudioMannequinBodyPresetId } from "./studio-mannequin-model";
+import type { QuickExpressionPresetId } from "./studio-3d-tactile-pose-controls";
 import type {
   StudioMannequinContrappostoSide,
   StudioMannequinHandContactMap,
+  StudioMannequinPersistentPartner,
+  StudioMannequinPersistentState,
   StudioMannequinPose,
 } from "./studio-mannequin-poses";
 
 /** 되돌리기/다시실행 히스토리 최대 보관 깊이. */
 export const STUDIO_POSE_HISTORY_MAX_DEPTH = 30 as const;
 
+/** 파일을 교체할 때만 두 배역의 상태와 상대의 독립 편집 이력을 함께 보관한다. */
+export interface StudioPoseDocumentSnapshot {
+  readonly state: StudioMannequinPersistentState;
+  readonly partnerHistory: StudioPoseHistory<StudioMannequinPersistentPartner>;
+  readonly morphBase: StudioMannequinBodyParams | null;
+  readonly bodyPreset: StudioMannequinBodyPresetId;
+  readonly posePreset: string | null;
+}
+
 /** 포즈 스냅샷과 함께 오가는 선택적 의미론적 접촉·동세 메타데이터. */
 export interface StudioMannequinPoseSemanticMeta {
+  readonly document?: StudioPoseDocumentSnapshot;
+  /** 2인 프리셋은 주인공의 자세와 상대 배치만 바꾼다. 체형·표정·렌즈는 그대로 둔다. */
+  readonly duo?: {
+    readonly partner: StudioMannequinPersistentPartner | null;
+    readonly partnerHistory: StudioPoseHistory<StudioMannequinPersistentPartner>;
+    readonly posePreset: string | null;
+  };
+  /** 표정 버튼은 손과 몸의 동작을 건드리지 않는다. */
+  readonly expression?: QuickExpressionPresetId;
+  readonly expressionOnly?: boolean;
   /** 손가락까지 변경한 명령만 양손의 굽힘과 벌림을 함께 되돌린다. */
   readonly hands?: StudioMannequinHandState;
+  /** 손이나 두 인물의 배치를 수정한 순간의 체형이다. */
+  readonly contactBody?: StudioMannequinBodyParams;
   /** 두 인형이 함께 바뀐 명령을 연결한다. 저장 파일에는 쓰지 않는다. */
   readonly linkedEdit?: symbol;
   /** 시선 편집은 복원할 때도 목과 머리만 바꾼다. */
@@ -44,6 +69,23 @@ export function nextLinkedPoseEdit<T>(history: StudioPoseHistory<T>, direction: 
   return (direction === "undo" ? history.pastMeta?.at(-1) : history.futureMeta?.[0])?.linkedEdit;
 }
 
+export type StudioPoseIndependentEdit = "partner" | "body" | "camera";
+
+/** 다른 편집이 덮일 첫 교체 명령부터 그 결과를 전제로 한 뒤의 명령까지만 버린다. */
+export function pruneConflictingPoseRedo<T>(history: StudioPoseHistory<T>, edit: StudioPoseIndependentEdit): StudioPoseHistory<T> {
+  const { futureMeta } = history;
+  if (!futureMeta) return history;
+  // 2인 구도는 두 인물의 체형과 상대 배치에 의존하지만 렌즈를 바꾸지는 않는다.
+  const boundary = futureMeta.findIndex(meta => meta?.document || (edit !== "camera" && meta?.duo));
+  if (boundary < 0) return history;
+  const retained = futureMeta.slice(0, boundary);
+  return {
+    past: history.past, future: history.future.slice(0, boundary),
+    ...(history.pastMeta && { pastMeta: history.pastMeta }),
+    ...(retained.some(Boolean) && { futureMeta: retained }),
+  };
+}
+
 /** 빈 히스토리를 만든다. */
 export function createStudioPoseHistory<TPose = StudioMannequinPose>(): StudioPoseHistory<TPose> {
   return { past: [], future: [] };
@@ -59,6 +101,9 @@ function normalizeHistoryMeta(
   meta: StudioMannequinPoseSemanticMeta | undefined,
   action: StudioMannequinPoseSemanticMeta | undefined,
 ): StudioMannequinPoseSemanticMeta | undefined {
+  if (action?.document) return meta?.document ? { document: meta.document } : undefined;
+  const expression = action?.expression ? meta?.expression : undefined;
+  if (action?.expressionOnly && expression) return { expression, expressionOnly: true };
   const linkedEdit = action?.linkedEdit;
   const left = meta?.handContacts?.left;
   const right = meta?.handContacts?.right;
@@ -74,11 +119,15 @@ function normalizeHistoryMeta(
       ? meta.contrapposto
       : undefined;
   const hands = action?.hands ? meta?.hands : undefined;
-  if (!handContacts && !contrapposto && !hands && !linkedEdit && !action?.gazeOnly) return undefined;
+  const duo = action?.duo ? meta?.duo : undefined;
+  if (!expression && !handContacts && !contrapposto && !hands && !duo && !linkedEdit && !action?.gazeOnly) return undefined;
   return {
+    ...(expression ? { expression } : {}),
     ...(linkedEdit ? { linkedEdit } : {}),
     ...(action?.gazeOnly ? { gazeOnly: true } : {}),
     ...(hands ? { hands } : {}),
+    ...(duo ? { duo } : {}),
+    ...((hands || duo) && meta?.contactBody && (handContacts || contrapposto) ? { contactBody: meta.contactBody } : {}),
     ...(handContacts ? { handContacts } : {}),
     ...(contrapposto ? { contrapposto } : {}),
   };

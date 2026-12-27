@@ -56,6 +56,22 @@ function readCaptureCameraWindowState(camera: StudioBg3dCaptureFrameViewCamera) 
   ];
 }
 
+export class StudioBg3dCaptureFrameChangedError extends Error {
+  constructor() {
+    super("촬영 중 구도가 바뀌어 원고를 변경하지 않았어요. 화면 비율과 구도를 확인하고 다시 시도해 주세요.");
+    this.name = "StudioBg3dCaptureFrameChangedError";
+  }
+}
+
+/** 카메라 객체를 재사용하면서 같은 화면의 크기나 렌즈만 바뀐 경우도 구별한다. */
+export function createStudioBg3dCaptureWindowMatcher(camera: StudioBg3dCaptureFrameViewCamera) {
+  const applied = readCaptureCameraWindowState(camera);
+  return () => {
+    const current = readCaptureCameraWindowState(camera);
+    return current.length === applied.length && current.every((value, index) => Object.is(value, applied[index]));
+  };
+}
+
 /** 렌더러가 촬영 직전의 화면 구도를 그릴 수 있도록 카메라별로 렌즈 설정만 빌려준다. */
 function displayLens(camera: StudioBg3dCaptureFrameViewCamera) {
   const { aspect, left, right, top, bottom, view } = camera;
@@ -82,11 +98,7 @@ function restoreOwnedCaptureWindow(
   lens: DisplayLens,
   restore: () => void,
 ): () => void {
-  const applied = readCaptureCameraWindowState(camera);
-  const matches = () => {
-    const current = readCaptureCameraWindowState(camera);
-    return current.length === applied.length && current.every((value, index) => Object.is(value, applied[index]));
-  };
+  const matches = createStudioBg3dCaptureWindowMatcher(camera);
   const window = { lens, matches };
   captureWindows.set(camera, window);
   return () => {

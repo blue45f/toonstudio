@@ -158,6 +158,38 @@ export function captureStageImportLayout(
   };
 }
 
+/** 인물만 있는 장면에서는 첫 장소의 앞면을 촬영 방향에 맞추고 인물 뒤에 놓는다.
+ * 상판과 소품을 따로 밀면 받침에서 떨어지므로 한 덩어리로 회전하고 이동한다.
+ */
+export function placeStageSetBehindCast(layout: StageImportLayout | undefined, items: readonly StageSpawnSpec[]) {
+  if (!layout || layout.role !== "set" || layout.nearPlane === undefined || !items.length
+    || !layout.obstacles.length || layout.obstacles.some(box => !box.cast)
+    || items.some(item => item.entry.kind !== "stage-prop" || !item.positionOffset || !item.footprintMeters
+      || item.additionalPlacements || item.gripTarget)) return;
+  const { x, z, right, obstacles } = layout;
+  const toward = stageTowardCamera(right);
+  const yaw = Math.atan2(toward.x, toward.z);
+  const left = Math.min(...obstacles.map(box => box.x - box.halfWidth));
+  const edge = Math.max(...obstacles.map(box => box.x + box.halfWidth));
+  const across = (left + edge) / 2;
+  const back = Math.min(...obstacles.map(box => box.z - box.halfDepth));
+  const front = Math.max(...items.map(footprint).map(box => box.z + box.halfDepth));
+  const depth = back - front - CLEARANCE;
+  if (![across, depth, yaw].every(Number.isFinite)) return;
+  return items.map((item): StageSpawnSpec => {
+    const [px, height, pz] = item.positionOffset ?? [0, 0, 0];
+    return {
+      ...item,
+      positionOffset: [
+        x + right.x * (across + px) + toward.x * (depth + pz),
+        height,
+        z + right.z * (across + px) + toward.z * (depth + pz),
+      ],
+      rotationYRadians: (item.rotationYRadians ?? 0) + yaw,
+    };
+  });
+}
+
 /** 높이 보정 후의 실측 폭과 깊이를 사용한다. 화면 기준 뒤는 -Z, 오른쪽은 +X다. */
 export function placeStageImport(layout: StageImportLayout, width: number, depth: number, height: number) {
   const { x, z, right, obstacles, role } = layout;

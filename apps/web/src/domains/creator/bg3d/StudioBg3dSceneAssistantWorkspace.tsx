@@ -66,7 +66,8 @@ import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
 import { StudioStagePrivateAssets } from "./StudioStagePrivateAssets";
 import type { AddStudioStageModels } from "./StudioStageCatalogPlacement";
-import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint } from "./studio-stage-actor-spawner";
+import { stageRecastFailure } from "./studio-stage-recast-target";
+import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint, usesStageActorOpeningView } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, GoalToggle, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
@@ -81,6 +82,7 @@ export type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./studio
 const LazyStudio3dWebtoonProPanel = lazy(() => import("../scene-3d/dcc-rig-interop/Studio3dWebtoonPanel"));
 
 interface StudioBg3dSceneAssistantWorkspaceProps {
+  readonly pendingPose?: boolean;
   readonly detailMemory?: StageActorDetailMemory;
   readonly h: StudioBg3dSceneAssistantHost;
   readonly onOpenProfessional: (tab: StudioBg3dDetailTab) => void;
@@ -269,7 +271,7 @@ function ChooseStep({
   );
 }
 export function StudioBg3dSceneAssistantWorkspace({
-  h, onOpenProfessional, viewport, onHostChange, detailMemory,
+  h, onOpenProfessional, viewport, onHostChange, detailMemory, pendingPose = false,
 }: StudioBg3dSceneAssistantWorkspaceProps) {
   const bt = useBilingual("StudioBg3dSceneAssistantWorkspace");
   const editor = h as unknown as StudioBg3dEditorHostBag;
@@ -277,7 +279,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const framingSelection = useStageFramingSelection(h);
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
-  const incomingModel = useContext(StudioGeneratedModelContext)?.incoming;
+  const incomingModel = Boolean(useContext(StudioGeneratedModelContext)?.incoming) || pendingPose;
   const startWithCast = startsWithLinkedCast(h);
   // 원고에서 넘어온 인물은 복원 직후 촬영 대상에 등록된다. 그 사이에 빈 장면용 전체 목록을 펼치지 않는다.
   const waitingForCast = h.operation === "insert" && Boolean(h.liveSharedSceneSession?.enteringElementId);
@@ -300,8 +302,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [startSlot, setStartSlot] = useState<HTMLDivElement | null>(null);
   // 첫 화면에는 장면 그림과 시작 단추 하나만 남긴다.
   const picking = step === "choose" && !hasScene;
-  const { sheetState, setSheetState, panelScrollRef, sheetHandleRef, aspectSelectRef, viewCrop, openInsertSettings }
-    = useStageAssistantSheet(h.open, step);
+  const { sheetState, setSheetState, panelScrollRef, sheetHandleRef, aspectSelectRef, viewCrop, viewSelection, openPanel }
+    = useStageAssistantSheet(h, step, narrow);
   const [cameraChoice, setCameraChoice] = useState<string | StageActorFraming>("threeQuarter");
   const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
@@ -339,8 +341,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     h.isCapturing || h.renderingThumbnail || restoringScene || readinessPhase === "initializing" || h.isUploadingModel
     || h.isBatchRenderingShots || h.applyingTemplateId || h.deletingModelId,
   );
-  const busy = activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
-  const canPreview = !incomingModel && step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
+  const busy = incomingModel || activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
+  const canPreview = step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
     && !waitingForCast && !h.sharedCharacters?.length && !h.canRedo && Boolean(h.importMarketplaceModelFiles)
     && !h.immersiveSceneActive && readinessPhase === "ready";
   const compact: StudioStagePreviewSurface["compact"] = narrow && sheetState !== "peek"
@@ -350,7 +352,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     ? { target: previewTarget, compact, onClose: () => togglePreview(true) } : null;
   const preparingText = preparingModel ? bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`) : null;
   const foldedNotice = narrow && sheetState === "peek" && step === "arrange" && !placementActive
-    ? preparingText || (placementError && (h.error || placementError)) : null;
+    ? preparingText || h.error || placementError : null;
   const historyLocked = busy || placementActive || h.physicsInteractionLocked;
   const cameraControls = { h, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: (framing?: StageActorFraming) => {
     setCameraChoice(framing ?? "");
@@ -363,10 +365,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     || Boolean(h.immersiveSceneActive)
     || Boolean(h.sharedStageUpdateBlockedReason) || Boolean(h.sixPassLtInsertUnavailableReason);
   const framing = useStudioStageFraming(h, cameraControls.busy, setCameraChoice);
-  const actorDetail = useStageActorDetailView(h, cameraControls.busy, () => {
-    if (narrow && sheetState === "full") setSheetState("half");
-    cameraControls.onApplied();
-  }, detailMemory);
+  const revealStage = () => { if (narrow && sheetState === "full") setSheetState("half"); };
+  const actorDetail = useStageActorDetailView(h, cameraControls.busy, () => { revealStage(); cameraControls.onApplied(); }, detailMemory);
 
   useEffect(() => {
     if (!modalOpen) {
@@ -500,7 +500,6 @@ export function StudioBg3dSceneAssistantWorkspace({
       setPreparingModel(null);
     }
   };
-
   const addPair = () => {
     void spawnCast(bt("2인 대화 투샷", "Dialogue pair"), () => {
       if (!cast) return spawnDialogueDuoOnHost(h);
@@ -517,7 +516,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         onCastChange={setCast}
         onAddModels={(label, models, isCurrent) => spawnCast(label, () => isCurrent
           ? importStageActors(h, models, undefined, isCurrent) : importStageActors(h, models),
-          !models[0]?.initialCamera, stagePlacementHint(models[0], bt))}
+          !models[0]?.initialCamera && !(models.length === 1 && usesStageActorOpeningView(models[0].entry)),
+          stagePlacementHint(models[0], bt))}
         goal={goal} showGoals={!picking || goalsOpen}
         selectedSceneId={studioBg3dAssistantLocationId(h.primitives ?? [])}
         assets={assistantAssets}
@@ -529,7 +529,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         onBrowsePlaces={() => setSheetState("full")} onAssetAdd={addAsset}
         onLocationChanged={first => { setStep("arrange"); setSheetState(first ? "half" : "peek"); }}
         onStageCatalogSpawn={(entry) => {
-          void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry));
+          void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry), !usesStageActorOpeningView(entry));
         }}
         onSpawnDialogueDuo={addPair}
         onOpenProfessional={() => openDetail("models")}
@@ -538,18 +538,17 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "arrange") {
     stepContent = (
       <SceneAssistantArrangeStep
-        h={h} dialoguePair={dialoguePair} detail={actorDetail}
+        h={h} dialoguePair={dialoguePair} detail={actorDetail} onFocusSelection={viewSelection}
+        onFrameAll={() => { revealStage(); framing.chooseAngle(); }}
         onExpressionChange={onHostChange ?? refreshMutableHost}
         floor={previewTarget && !editor.effectiveIsQuadView && editor.mainViewTrackRef ? {
           target: previewTarget, track: editor.mainViewTrackRef,
-          onOpen: () => { if (narrow && sheetState === "full") setSheetState("half"); },
+          onOpen: revealStage,
         } : undefined}
-        selectedCount={selectedCount}
-        objectCount={objectCount}
+        selectedCount={selectedCount} objectCount={objectCount}
         placementActive={placementActive}
         busy={busy}
-        onRecast={models => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, models), false,
-          bt("배역을 바꾸지 못했어요. 손에 든 소품과 의자 위치, 잠금을 확인해 주세요.", "Character unchanged. Check held props, seating and locks."))}
+        onRecast={items => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, items), false, stageRecastFailure(items[0], bt))}
         onAddFurniture={(label, models, isCurrent) => void spawnCast(label, () => importStageActors(h, models, undefined, isCurrent), false)}
         onReturnToChoose={returnToChoose}
       />
@@ -711,7 +710,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         onDetail={picking && detailTab === "templates" ? undefined : () => openDetail(detailTab)}
         action={picking ? <GoalToggle buttonRef={goalToggle} goal={goal} open={goalsOpen} onToggle={() => setGoalsOpen(value => !value)} /> : undefined}
         handle={<SheetHandle state={sheetState} onChange={setSheetState} buttonRef={sheetHandleRef} placementActive={placementActive}
-          onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openInsertSettings : undefined} />}
+          onOpenTools={step === "arrange" && sheetState === "peek" && !placementActive ? openPanel : undefined}
+          onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openPanel : undefined} />}
       >
         {inlineSteps => <>
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>

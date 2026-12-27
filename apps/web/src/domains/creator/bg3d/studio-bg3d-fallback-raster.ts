@@ -2,13 +2,18 @@ import { StudioBg3dSectionCaptureError } from "./studio-bg3d-section-capture";
 import { StudioBg3dRenderEffectsError } from "./studio-bg3d-render-effects-registry";
 import { StudioBg3dOutputScopeError } from "./studio-bg3d-output-object-scope";
 import type { StudioBg3dCapturedRaster } from "./studio-bg3d-capture-adapter";
+import { StudioBg3dCaptureEnvironmentError } from "./studio-bg3d-capture-environment-receipt";
+import type { StudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
+import { StudioBg3dCaptureFrameChangedError } from "./studio-bg3d-capture-frame-view-offset";
 import type { StudioBg3dLtRenderSettings } from "./studio-bg3d-editor-runtime-bindings";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
 import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-client";
+import { StudioBg3dManuscriptCaptureError } from "./studio-bg3d-manuscript-bands";
 import { StudioBg3dMaterialCaptureError } from "./studio-bg3d-material-errors";
 
 export interface CaptureStudioBg3dFallbackCanvasRasterInput {
   readonly viewportHost: HTMLElement | null;
+  readonly frame?: StudioBg3dCaptureFrame;
   readonly width: number;
   readonly height: number;
   readonly background: {
@@ -31,120 +36,45 @@ function resolveBoundedFallbackSize(width: number, height: number): { readonly w
   };
 }
 
-function drawSafeArchitecturalBackdrop(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  background: { readonly color: string; readonly alpha: number },
-): void {
-  if (background.alpha > 0) {
-    ctx.fillStyle = background.color || "#f5f4f0";
-    ctx.fillRect(0, 0, width, height);
-  }
-  const horizonY = Math.round(height * 0.56);
-  ctx.strokeStyle = "rgba(31, 68, 53, 0.32)";
-  ctx.lineWidth = Math.max(1, Math.round(Math.min(width, height) / 360));
-  ctx.beginPath();
-  ctx.moveTo(0, horizonY);
-  ctx.lineTo(width, horizonY);
-  const vpX = Math.round(width * 0.5);
-  for (let i = -3; i <= 3; i += 1) {
-    ctx.moveTo(vpX, horizonY);
-    ctx.lineTo(vpX + i * Math.round(width * 0.28), height);
-  }
-  ctx.stroke();
-}
-
 export function hasVisibleCanvasPixels(data: Uint8ClampedArray): boolean {
-  const pixelCount = Math.floor(data.length / 4);
-  if (pixelCount <= 0) return false;
-  const stride = pixelCount <= 262_144 ? 1 : Math.max(1, Math.floor(pixelCount / 65_536));
-  for (let pixel = 0; pixel < pixelCount; pixel += stride) {
-    if ((data[pixel * 4 + 3] ?? 0) > 0) return true;
+  for (let alpha = 3; alpha < data.length; alpha += 4) {
+    if ((data[alpha] ?? 0) > 0) return true;
   }
-  const lastAlphaIndex = (pixelCount - 1) * 4 + 3;
-  return (data[lastAlphaIndex] ?? 0) > 0;
+  return false;
 }
 
-/**
- * Safe 2D canvas raster fallback when headless/software WebGL multi-pass readback
- * or environment verification fails during interactive BG3D cut application.
- */
+/** GPU 읽기만 실패했을 때 같은 구도의 실제 화면을 복사한다. 빈 버퍼나 임시 배경은 원고에 넣지 않는다. */
 export function captureStudioBg3dFallbackCanvasRaster(
   input: CaptureStudioBg3dFallbackCanvasRasterInput,
 ): StudioBg3dCapturedRaster {
-  const { width, height } = resolveBoundedFallbackSize(input.width, input.height);
-  const rgba = new Uint8ClampedArray(width * height * 4);
-
-  if (typeof document === "undefined") {
-    return Object.freeze({ width, height, rgba });
+  const live = input.viewportHost?.querySelector("canvas");
+  if (!live || !live.width || !live.height) throw new Error("복사할 3D 화면이 없어요.");
+  const frame = input.frame ?? { x: 0, y: 0, width: live.width, height: live.height };
+  // 원고 프레임은 화면 중앙에 있다. 촬영 도중 원본 버퍼가 바뀌면 이전 좌표로 잘라 내지 않는다.
+  if (Math.round(frame.width + 2 * frame.x) !== live.width || Math.round(frame.height + 2 * frame.y) !== live.height) {
+    throw new StudioBg3dCaptureFrameChangedError();
   }
-
-  const canvas = document.createElement("canvas");
+  const { width, height } = resolveBoundedFallbackSize(input.width, input.height);
+  const canvas = live.ownerDocument.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   try {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) return Object.freeze({ width, height, rgba });
-
-    let drewLiveCanvas = false;
-    const liveCanvas = input.viewportHost?.querySelector("canvas");
-    if (
-      liveCanvas instanceof HTMLCanvasElement &&
-      liveCanvas.width > 0 &&
-      liveCanvas.height > 0
-    ) {
-      const probeCanvas = document.createElement("canvas");
-      probeCanvas.width = width;
-      probeCanvas.height = height;
-      try {
-        const probeCtx = probeCanvas.getContext("2d", { willReadFrequently: true });
-        if (probeCtx) {
-          probeCtx.clearRect(0, 0, width, height);
-          probeCtx.drawImage(liveCanvas, 0, 0, width, height);
-          const liveProbe = probeCtx.getImageData(0, 0, width, height);
-          if (hasVisibleCanvasPixels(liveProbe.data)) {
-            ctx.clearRect(0, 0, width, height);
-            ctx.drawImage(probeCanvas, 0, 0, width, height);
-            if (input.background.alpha > 0) {
-              ctx.globalCompositeOperation = "destination-over";
-              ctx.fillStyle = input.background.color || "#ffffff";
-              ctx.fillRect(0, 0, width, height);
-              ctx.globalCompositeOperation = "source-over";
-            }
-            drewLiveCanvas = true;
-          }
-        }
-      } catch {
-        drewLiveCanvas = false;
-      } finally {
-        probeCanvas.width = 1;
-        probeCanvas.height = 1;
-      }
-    }
-
-    if (!drewLiveCanvas) {
-      drawSafeArchitecturalBackdrop(ctx, width, height, input.background);
-    }
-
-    const imageData = ctx.getImageData(0, 0, width, height);
-    rgba.set(imageData.data);
-  } catch {
-    // Keep neutral opaque fill when canvas readback is blocked in restricted environments.
+    if (!ctx) throw new Error("3D 화면을 복사할 수 없어요.");
+    ctx.drawImage(live, frame.x, frame.y, frame.width, frame.height, 0, 0, width, height);
+    let rgba = ctx.getImageData(0, 0, width, height).data;
+    if (!hasVisibleCanvasPixels(rgba)) throw new Error("복사할 3D 화면에 보이는 픽셀이 없어요.");
     if (input.background.alpha > 0) {
-      for (let i = 0; i < rgba.length; i += 4) {
-        rgba[i] = 244;
-        rgba[i + 1] = 242;
-        rgba[i + 2] = 236;
-        rgba[i + 3] = 255;
-      }
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = input.background.color || "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      rgba = ctx.getImageData(0, 0, width, height).data;
     }
+    return Object.freeze({ width, height, rgba });
   } finally {
     canvas.width = 1;
     canvas.height = 1;
   }
-
-  return Object.freeze({ width, height, rgba });
 }
 
 export function resolveStudioBg3dInsertFailureMessage(
@@ -152,6 +82,14 @@ export function resolveStudioBg3dInsertFailureMessage(
   insertPhase: string,
   preferLinkedVrmMessage: boolean,
 ): string {
+  if (insertFailure instanceof StudioBg3dCaptureFrameChangedError) return insertFailure.message;
+  if (insertFailure instanceof StudioBg3dCaptureEnvironmentError) {
+    if (insertFailure.code === "timeout") return insertFailure.message;
+    return "배경과 조명이 준비되지 않아 원고를 변경하지 않았어요. 설정을 확인한 뒤 다시 시도해 주세요.";
+  }
+  if (insertFailure instanceof StudioBg3dManuscriptCaptureError) {
+    return "고해상도 촬영이 중단되어 원고를 변경하지 않았어요. 장면을 확인하고 다시 시도해 주세요.";
+  }
   if (insertFailure instanceof StudioBg3dMaterialCaptureError) return insertFailure.message;
   if (insertFailure instanceof StudioBg3dSectionCaptureError) return insertFailure.message;
   if (insertFailure instanceof StudioBg3dRenderEffectsError) return insertFailure.message;
@@ -195,6 +133,8 @@ export function recoverStudioBg3dCaptureOrRethrow(
     input.aborted ||
     (primaryCaptureError instanceof Error &&
       (primaryCaptureError.name === "AbortError" || primaryCaptureError.name === "TimeoutError"));
+  if (primaryCaptureError instanceof StudioBg3dManuscriptCaptureError || primaryCaptureError instanceof StudioBg3dCaptureEnvironmentError
+    || primaryCaptureError instanceof StudioBg3dCaptureFrameChangedError) throw primaryCaptureError;
   if (isAbortOrTimeout || input.sixPassLocked || input.effectsLocked || input.objectScopeLocked || input.sectionLocked || primaryCaptureError instanceof StudioBg3dSectionCaptureError || primaryCaptureError instanceof StudioBg3dMaterialCaptureError
     || primaryCaptureError instanceof StudioBg3dRenderEffectsError || primaryCaptureError instanceof StudioBg3dOutputScopeError) throw primaryCaptureError;
   return captureStudioBg3dFallbackCanvasRaster(input);

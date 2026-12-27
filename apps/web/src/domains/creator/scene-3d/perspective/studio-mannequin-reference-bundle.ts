@@ -52,6 +52,7 @@ export function studioMannequinReferenceSignature(figures: readonly StudioManneq
     figures: figures.map(figure => {
       figure.root.updateWorldMatrix(true, true);
       return {
+        expression: figure.getEcorcheState().expression,
         root: figure.root.uuid, joints: [...figure.joints()].map(([id, joint]) => [id, ...joint.matrixWorld.elements]),
         meshes: figure.bodyMeshes().map(mesh => [mesh.uuid, mesh.geometry.uuid, mesh.visible, ...mesh.matrixWorld.elements,
           ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map(material => material.uuid)]),

@@ -6,6 +6,7 @@ import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-valid
 import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
 import { tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade } from "./studio-bg3d-session-model-fallback";
 import { createStudioBg3dBabylonDiagnosticDocument } from "./studio-bg3d-specialist-diagnostic-support";
+import { STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 
 import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
 
@@ -55,29 +56,34 @@ function buildMinimalGlbFile(name = "artist_desk.glb"): File {
 
 describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
   it.each([
-    { withCamera: false, generated: false },
-    { withCamera: true, generated: false },
-    { withCamera: true, generated: true },
-  ])("저장소가 잠겨도 원본 권한을 보존한다 (첫 구도 $withCamera, 생성물 $generated)", async ({ withCamera, generated }) => {
+    { withCamera: false, generated: false, reviewed: false },
+    { withCamera: false, generated: false, reviewed: true },
+    { withCamera: true, generated: false, reviewed: true },
+    { withCamera: true, generated: true, reviewed: false },
+  ])("저장소가 잠겨도 원본 권한과 배치 이름을 보존한다 (첫 구도 $withCamera, 생성물 $generated, 검수본 $reviewed)", async ({ withCamera, generated, reviewed }) => {
     mocks.prepare.mockClear();
-    const hash = `sha256:${"a".repeat(64)}` as const;
+    const desk = reviewed && STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");
+    if (reviewed && !desk) throw new Error("책상 원본이 없습니다.");
+    const hash = desk ? desk.sha256 : "sha256:" + "a".repeat(64);
+    const name = desk ? "study-desk-mobile" : "artist_desk";
+    const byteSize = desk ? desk.byteSize : 256;
     mocks.prepare.mockResolvedValueOnce({
       id: "session-desk-1",
       storageVersion: 2,
-      name: "artist_desk",
+      name,
       format: "glb",
-      blob: buildMinimalGlbFile(),
+      blob: buildMinimalGlbFile(name + ".glb"),
       thumbnail: null,
       createdAt: 1,
       updatedAt: 1,
       contentHash: hash,
-      byteSize: 256,
+      byteSize,
       mime: "model/gltf-binary",
       validationVersion: 1,
       validatedAt: 1,
       validatorProfile: "desktop",
       validatorMetrics: {
-        byteSize: 256,
+        byteSize,
         jsonByteSize: 64,
         binByteSize: 64,
         nodes: 1,
@@ -98,9 +104,10 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
     });
     mocks.createAttachment.mockResolvedValueOnce({
       id: "att-desk-1",
-      name: "artist_desk",
+      name,
+      source: "local-library",
       hash,
-      byteSize: 256,
+      byteSize,
       mime: "model/gltf-binary",
       rights: { status: "licensed", commercialUse: true, attributionRequired: false },
     });
@@ -120,7 +127,7 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
 
     const committed = await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
       cause: new Error("SqliteUnavailableError: Studio OPFS SQLite is already owned by another page"),
-      canonicalInputs: [buildMinimalGlbFile()],
+      canonicalInputs: [buildMinimalGlbFile(name + ".glb")],
       rights: { status: "licensed", commercialUse: true, attributionRequired: false },
       policy: { profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES },
       session,
@@ -176,6 +183,9 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
       });
     } else {
       expect(applyView).not.toHaveBeenCalled();
+      expect(replaceCanonicalDocumentState.mock.calls[0]?.[0]).toMatchObject({
+        customModels: [{ name: reviewed ? "원목 서랍 책상 1" : "artist_desk 1" }],
+      });
     }
     expect(setSurfaceSnapStatus).toHaveBeenCalledWith(
       expect.objectContaining({ tone: "info" }),

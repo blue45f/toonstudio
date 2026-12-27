@@ -16,7 +16,6 @@ import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 
 import type { MouseEventHandler, ReactNode, RefObject } from "react";
 
-import { StudioStageGeneratedModel } from "./StudioStageGeneratedModel";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -25,7 +24,8 @@ import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { useStageActorDetailMemory } from "./useStageActorDetailView";
-import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
+import { StageDialoguePairBoundary, type StageDialogueHistory } from "./StageDialoguePairBoundary";
+import { StageHandSelectionBoundary } from "./StageHandSelectionBoundary";
 import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
@@ -34,6 +34,7 @@ import { StudioBg3dHeaderMenu } from "./StudioBg3dHeaderMenu";
 import { StudioStageCameraHistory } from "./StudioStageCameraHistory";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
+import { StudioStageArrivals } from "./StudioStagePoseArrival";
 import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
 import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
@@ -75,6 +76,9 @@ import {
 } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
 import type { StageShotFileAction } from "./studio-stage-shot-file";
+import { StudioBg3dInsertProgress } from "./StudioBg3dInsertProgress";
+import { preventStudioBg3dInsertRepeat } from "./studio-bg3d-return-focus";
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import {
   DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
   type Bg3dWallCutawayConfig,
@@ -90,7 +94,7 @@ interface StudioBg3dShotBatchProgress {
   readonly total: number;
 }
 
-export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistantHost,
+export interface StudioBg3dEditorModalHost extends StageDialogueHistory, Pick<StudioBg3dSceneAssistantHost,
   "isRestoringScene" | "operation" | "cutWorkId" | "cutDocumentKey" | "cutCopy" | "frozenCut"
   | "cameraFrameLocked" | "captureInFlightRef" | "isTransforming" | "placementActive" | "placementSession"
   | "renderingThumbnail" | "isUploadingModel"
@@ -103,6 +107,7 @@ export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistant
   readonly shotBatchProgress: StudioBg3dShotBatchProgress | null;
   readonly shotBatchAbortRef: RefObject<AbortController | null>;
   readonly isCapturing: boolean;
+  readonly ltInsertAbortRef?: StudioBg3dEditorHostBag["ltInsertAbortRef"];
   readonly deletingModelId: string | null;
   readonly webXrSessionState: StudioWebXrSessionState;
   readonly requestUserClose: () => void | Promise<true | void>;
@@ -112,6 +117,8 @@ export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistant
   readonly onInsert?: StudioBackground3DProps["onInsert"];
   readonly outlinerController: StudioBg3dSceneOutlinerController;
   readonly sharedStageSessionScopeKey?: string;
+  readonly modalAssetSessionRef?: StudioBg3dEditorHostBag["modalAssetSessionRef"];
+  readonly recoveryScope?: StudioBackground3DProps["recoveryScope"];
   readonly readinessState?: StudioBg3dReadinessSnapshot;
   readonly resourceRecovery?: StudioBg3dResourceRecoveryPorts;
   readonly outputPreview?: StudioBg3dOutputPreviewPorts;
@@ -360,9 +367,13 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     else viewportMount.remove();
   }, [viewportMount]);
   useLayoutEffect(() => notifyStudioBg3dViewportLayoutChange(viewportMount), [experienceMode, viewportMount]);
+  const [pendingPose, setPendingPose] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const batchCancel = useRef<HTMLButtonElement>(null);
   const fileAction = isBatchRenderingShots ? shotBatchProgress?.sceneFile : undefined;
+  const activeTask = !isBatchRenderingShots && !previewCaptureOwner && isCapturing ? h.ltInsertAbortRef?.current : null;
+  const insertion = activeTask instanceof StudioBg3dInsertTask ? activeTask : null;
+  const showActions = !isBatchRenderingShots && !insertion;
   useLayoutEffect(() => {
     // 도우미와 캔버스는 촬영 중 inert 상태라 헤더에서 중단할 수 있어야 한다.
     if (open && isBatchRenderingShots) batchCancel.current?.focus({ preventScroll: true });
@@ -420,6 +431,8 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
       );
 
   const engineReady = h.readinessState?.phase === "ready";
+  const stageImportReady = engineReady && !storyBlocked && !h.cutCopy && !h.frozenCut && !h.isTransforming
+    && !h.isUploadingModel && !h.placementActive && h.placementSession?.phase !== "preview" && !h.immersiveSceneActive;
   // 준비가 끝난 간편 화면에는 엔진 이름을 보이지 않는다. 불러오는 중과 문제가 있을 때, 저화질일 때만 알린다.
   const quietEngine = experienceMode === "simple" && engineReady && !h.resourceRecovery?.lowQualityActive;
   const openTemplates = () => {
@@ -431,6 +444,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
   return (
     <div
       ref={modalDialogRef}
+      onKeyDownCapture={preventStudioBg3dInsertRepeat}
       aria-hidden={!open || undefined}
       aria-modal={open ? "true" : undefined}
       aria-labelledby="studio-bg3d-dialog-title"
@@ -499,18 +513,14 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
               (!h.readinessState || quietEngine) && "sm:ml-auto",
             )}
           >
-            {experienceMode === "simple" && hasContent && h.cameraNavigation && !detailMemory.bookmark && !isBatchRenderingShots && (
+            {experienceMode === "simple" && hasContent && h.cameraNavigation && !detailMemory.bookmark && showActions && (
               <StudioStageCameraHistory h={h} controller={h.cameraNavigation.controller}
                 activeShotId={sceneDoc.activeShotId ?? null} busy={storyBlocked} />
             )}
-            {!isBatchRenderingShots && <div
+            {showActions && <div
               className="flex shrink-0 items-center rounded-lg border border-line bg-card p-0 sm:p-0.5"
               role="group"
-              aria-label={translateCurrentStaticSourceText(
-                "domains.creator.bg3d.StudioBg3dEditorModal",
-                "ko",
-                "3D 편집 모드",
-              )}
+              aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dEditorModal", "ko", "3D 편집 모드")}
             >
               {experienceMode === "simple" ? null : <button
                 type="button"
@@ -538,7 +548,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 <span className="sm:hidden">정밀</span>
               </button>
             </div>}
-            {fileAction ? (
+            {insertion ? <StudioBg3dInsertProgress task={insertion} /> : fileAction ? (
               <>
                 <span data-testid="bg3d-batch-progress" role="status" className="text-xs font-semibold text-fg">
                   {fileAction.phase === "saving" ? bt("파일 저장 중", "Saving file")
@@ -591,19 +601,15 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 </button>
               </>
             ) : null}
-            {!isBatchRenderingShots && (
+            {showActions && (
               <StudioBg3dHeaderMenu modelerPath={modelerPath} routed={Boolean(navigate)}
                 locked={framingCaptureOwner} guideOpen={guideOpen} onGuideOpenChange={setGuideOpen}
                 onOpenTemplates={experienceMode === "simple" ? openTemplates : undefined} />
             )}
-            {!isBatchRenderingShots && (
+            {showActions && (
               <button
                 type="button"
-                aria-label={translateCurrentStaticSourceText(
-                  "domains.creator.bg3d.StudioBg3dEditorModal",
-                  "ko",
-                  "닫기",
-                )}
+                aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dEditorModal", "ko", "닫기")}
                 data-bg3d-initial-focus="true"
                 title={isCapturing || deletingModelId !== null
                   ? translateCurrentStaticSourceText(
@@ -698,13 +704,17 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
         <StudioStageFramingTraceBoundary enabled={experienceMode === "simple" && !storyBlocked}>
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
-          <StageDialoguePairBoundary shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
-          {open && <StudioStageGeneratedModel host={h}
-            ready={engineReady && !storyBlocked && !h.cutCopy && !h.frozenCut && !h.isTransforming
-              && !h.isUploadingModel && !h.placementActive && h.placementSession?.phase !== "preview" && !h.immersiveSceneActive} />}
+          <StageDialoguePairBoundary h={h} shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
+          <StageHandSelectionBoundary h={h}>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {open && <StudioStageArrivals host={h} empty={!hasContent} engineReady={engineReady} pendingPose={pendingPose}
+            sessionRef={h.modalAssetSessionRef} onPendingChange={setPendingPose}
+            targetKey={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey,
+              h.operation, h.cutWorkId, h.recoveryScope?.pageId, h.recoveryScope?.elementId, h.cutCopy?.source.bundleId, h.cutCopy?.frameId])}
+            ready={stageImportReady} />}
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
-              detailMemory={detailMemory}
+              pendingPose={pendingPose} detailMemory={detailMemory}
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
               onHostChange={refreshViewport}
@@ -776,6 +786,8 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
               }
             />
           )}
+          </div>
+          </StageHandSelectionBoundary>
           </StageDialoguePairBoundary>
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h as unknown as StudioBg3dEditorHostBag} simplified={experienceMode === "simple"}
             onOpenProSuite={() => openDetails("view")} />, viewportMount)}

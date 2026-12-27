@@ -70,8 +70,9 @@ interface GroomControl {
   readonly increase: string;
 }
 
-function GroomProfileValue({ control, profile, disabled, change }: {
+function GroomProfileValue({ control, profile, disabled, change, compact = false }: {
   readonly control: GroomControl;
+  readonly compact?: boolean;
   readonly profile: CharacterGroomProfile;
   readonly disabled: boolean;
   readonly change: (value: number) => void;
@@ -87,20 +88,22 @@ function GroomProfileValue({ control, profile, disabled, change }: {
     change(value);
   }
   return <div className="min-w-0 space-y-1 text-xs text-fg-2">
-    <label htmlFor={id} className="block font-medium">{label}</label>
+    {!compact && <label htmlFor={id} className="block font-medium">{label}</label>}
     <div className="flex min-w-0 items-center rounded-xl border border-line bg-card focus-within:border-accent">
       <button type="button" className={STEP_BUTTON} title={decrease} aria-label={decrease}
         disabled={disabled || smaller >= current} onClick={() => choose(smaller)}>
         <Minus size={16} aria-hidden />
       </button>
-      <input id={id} type="number" role="spinbutton" inputMode={min < 0 ? undefined : "decimal"} min={min} max={max} step={step}
+      {compact ? <output aria-label={label} className="min-w-0 flex-1 text-center font-semibold tabular-nums text-fg">
+        {shown}{unit}
+      </output> : <input id={id} type="number" role="spinbutton" inputMode={min < 0 ? undefined : "decimal"} min={min} max={max} step={step}
         className={cn(INPUT, "min-w-0 flex-1 scroll-my-28 px-0 text-center font-semibold tabular-nums [appearance:textfield]",
           "[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none")}
         value={shown} aria-valuetext={shown === "" ? undefined : `${shown}${unit}`}
         disabled={disabled} onBlur={() => setTyping(null)} onChange={({ currentTarget }) => {
           setTyping(currentTarget.value);
           if (Number.isFinite(currentTarget.valueAsNumber)) change(currentTarget.valueAsNumber / scale);
-        }} />
+        }} />}
       <button type="button" className={STEP_BUTTON} title={increase} aria-label={increase}
         disabled={disabled || larger <= current} onClick={() => choose(larger)}>
         <Plus size={16} aria-hidden />
@@ -142,6 +145,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
   const [pointIndex, setPointIndex] = useState(0);
+  const [previewKey, setPreviewKey] = useState<ProfileKey>("lengthScale");
   const [error, setError] = useState<string | null>(null);
   const snapshot = authoring.snapshot;
   const activeDraft = draft?.base === snapshot.document ? draft : null;
@@ -256,6 +260,8 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
       increase: t("studio.character.groom.lockRotateForward", "뿌리 회전 +5°") },
   ];
 
+  const previewControl = profileControls.find(control => control.key === previewKey);
+
   return <section ref={panel} aria-label={t("studio.character.groom.panel", "헤어 가이드 편집")}
     className="min-w-0 space-y-3 [word-break:keep-all]">
     {!compactPreview ? <><p className="text-xs leading-relaxed text-fg-3">{t("studio.character.groom.description", "머리카락 가닥의 시작점을 머리에 붙인 채로 모양을 다듬을 수 있어요. 미리보기에서 적용하면 지금 다듬은 모양이 저장돼요.")}</p>
@@ -333,6 +339,20 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
         ? t("studio.character.groom.anchorAttached", "머리카락이 머리에 붙었어요. 포즈나 표정을 바꿔도 함께 움직여요. 길이, 폭, 표시는 계속 편집할 수 있어요. 앵커 좌표 재배치와 자동 재투영은 지원하지 않아요.")
         : t("studio.character.groom.anchorPending", "머리카락 붙일 위치를 확인하고 있어요. 확인이 끝나면 머리카락이 표시돼요. 토폴로지가 다르거나 앵커가 여러 점이거나 프리미티브가 따로 있으면 원본을 그대로 둬요.")}</p> : null}
     </> : null}</> : null}
+    {compactPreview && ownPreview && group?.visible && guide && previewControl && (
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_10rem] items-center gap-2">
+        <select aria-label={t("studio.character.groom.previewControl", "미리보기에서 조절할 값")}
+          className={cn(INPUT, "min-w-0 bg-card px-1 text-xs font-semibold")} disabled={groupDisabled} value={previewKey}
+          onChange={({ currentTarget }) => {
+            const control = profileControls.find(item => item.key === currentTarget.value);
+            if (control) setPreviewKey(control.key);
+          }}>
+          {profileControls.map(control => <option key={control.key} value={control.key}>{control.label}</option>)}
+        </select>
+        <GroomProfileValue compact control={previewControl} profile={group.profile} disabled={groupDisabled}
+          change={value => profileChange(previewControl.key, value)} />
+      </div>
+    )}
     <div className={cn("flex flex-wrap gap-2", !compactPreview && "sticky bottom-0 z-10 gap-1 border-t border-line bg-panel py-2 [&>button]:min-w-11 [&>button]:flex-1 [&>button]:px-1 [&>button]:py-1")}>
       {!compactPreview ? <button type="button" className={BUTTON} disabled={disabled || !activeDraft} onClick={() => preview(groom)}>{t("studio.character.groom.preview", "헤어 미리보기")}</button> : null}
       <button type="button" className={cn(BUTTON, "border-accent/50 text-accent")} disabled={disabled || !ownPreview || runtime.status !== "ready"} onClick={() => {

@@ -1,11 +1,23 @@
 import type { StudioMannequinLoftTubeSpec } from "./studio-mannequin-ecorche-anatomy";
 import type {
+  StudioMannequinBodyParams,
+  StudioMannequinSpec,
   StudioMannequinFingerName,
   StudioMannequinHandFingerPose,
   StudioMannequinJointId,
   StudioMannequinPrimitiveSpec,
   StudioMannequinVec3,
 } from "./studio-mannequin-model";
+
+export function studioMannequinHandLength(heightM: number, params: StudioMannequinBodyParams) {
+  return 0.085 * heightM * params.armLength * (params.handScale ?? 1);
+}
+
+/** 손목 로컬 좌표의 손바닥 중앙 표면. 서로 다른 체형의 여유 폭은 접촉 계산에서만 더한다. */
+export function studioMannequinPalmPoint({ heightM, params }: StudioMannequinSpec, margin = 0): StudioMannequinVec3 {
+  const length = studioMannequinHandLength(heightM, params);
+  return [0, -0.32 * length, (0.116 + margin) * length];
+}
 
 const RAD = Math.PI / 180;
 const ZERO: StudioMannequinVec3 = [0, 0, 0];

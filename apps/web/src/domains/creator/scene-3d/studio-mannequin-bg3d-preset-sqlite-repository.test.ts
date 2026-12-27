@@ -353,6 +353,7 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
     const authored: StudioMannequinPersistentState = {
       ...duoMannequinState(),
       rig: {
+        expression: "smile",
         handContacts: { left: "hip", right: "chin" },
         contrapposto: "left",
         quadView: true,
@@ -366,6 +367,7 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
       STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
     );
     expect((JSON.parse(raw!) as { version: number }).version).toBe(3);
+    expect(saved.rig?.expression).toBe("smile");
     expect(raw).toBe(serializeStudioMannequinState(saved));
 
     const reopened = createStudioMannequinStateSqliteRepository({
@@ -374,6 +376,8 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
     await expect(reopened.load()).resolves.toEqual(saved);
 
     const invalidRigCandidates = [
+      { ...mannequinState(), rig: { expression: "calm" } },
+      { ...mannequinState(), rig: { expression: "missing", cameraFovDeg: 22 } },
       { ...mannequinState(), rig: {} },
       { ...mannequinState(), rig: { cameraFovDeg: 35 } },
       { ...mannequinState(), rig: { cameraFovDeg: 140 } },

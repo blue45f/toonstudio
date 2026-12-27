@@ -319,6 +319,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                       <StudioPanelLoading label={t("studio.canvas.panelLoading.webtoonBackgroundTools", "웹툰 배경 도구를 불러오는 중이에요…")} />
                     )}>
                       <StudioBg3dWebtoonBackgroundPicker
+                        availableParts={Math.max(0, sceneBaseDocument.budgets.complexity.maxNodes - primitives.length - customModels.length)}
                         disabled={isCapturing || isRestoringScene || physicsInteractionLocked}
                         autoCutaway={webtoonAutoCutaway}
                         onAutoCutawayChange={setWebtoonAutoCutaway}

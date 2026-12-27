@@ -4,9 +4,7 @@ import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioBg3dReaCompetitorProfile } from "./studio-bg3d-rea-primitives";
 import {
   planStudioBg3dRoomBuild,
-  STUDIO_BG3D_ROOM_WALL_LABELS,
   type StudioBg3dRoomBuildOptions,
-  type StudioBg3dRoomBuildPlan,
   type StudioBg3dRoomSpec,
 } from "./studio-bg3d-room-builder";
 import { rotateStudioBg3dRoomYaw, studioBg3dRoomFurnitureParts } from "./studio-bg3d-room-furniture";
@@ -30,9 +28,10 @@ export function createStudioBg3dSetTint(style: StudioBg3dReaCompetitorProfile) {
   return (hex: string, prop = false): string => {
     if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
     const [red, green, blue] = rgb(hex);
-    const x = red * r / 255;
-    const y = green * g / 255;
-    const z = blue * b / 255;
+    // 재질의 고유색을 남겨 따뜻한 실내에서도 피부·나무·흰 가전이 구별되게 한다.
+    const x = red * (0.58 + 0.42 * r / 255);
+    const y = green * (0.58 + 0.42 * g / 255);
+    const z = blue * (0.58 + 0.42 * b / 255);
     const gray = 0.2126 * x + 0.7152 * y + 0.0722 * z;
     const channel = (value: number, nightTone: number) => {
       const color = gray + (value - gray) * (accentProps && prop ? 1.24 : saturation);
@@ -50,7 +49,12 @@ export function tintStudioBg3dSetParts(parts: BgPrimitive[], style: StudioBg3dRe
     if (part.tags?.includes("rea-ceiling-light")) return part;
     const prop = part.tags?.some((tag) =>
       tag === "varco3d-prop" || tag === "varco3d-prop-detail" || tag === "tripo3d-bg-kit");
-    return { ...part, color: tint(part.color, prop) };
+    const color = tint(part.color, prop);
+    const material = part.materialOverride;
+    if (material?.emissiveIntensity && material.emissiveColor) {
+      return { ...part, color, materialOverride: { ...material, emissiveColor: tint(material.emissiveColor) } };
+    }
+    return { ...part, color };
   });
 }
 
@@ -104,6 +108,7 @@ export function planStudioBg3dSetRoom(
 ) {
   const roomSpec = direction ? directRoom(spec, direction, existingCount) : spec;
   const plan = planStudioBg3dRoomBuild(roomSpec, existingCount, idFactory, {
+    revealInterior: true,
     autoCutawayCamera: direction?.autoCutaway && direction.style.architecturalDressingFlags.cutawayWalls ? direction.view : null,
   });
   if (!direction || direction.style.architecturalDressingFlags.ceilingLightGrid) {
@@ -130,48 +135,4 @@ export function planStudioBg3dSetRoom(
     }
   }
   return { ...plan, roomSpec };
-}
-
-/**
- * 10×8m 디오라마의 장식만 새 방 안쪽 면에 맞춘다. 벽·유리·몰딩·등은 실제 방이 만든 것을
- * 한 번만 사용해야 규모를 바꾸거나 단면을 열어도 허공에 가짜 창이 남지 않는다.
- */
-export function fitStudioBg3dSetDecor(
-  room: StudioBg3dRoomBuildPlan & { readonly roomSpec: StudioBg3dRoomSpec },
-  details: readonly BgPrimitive[],
-  existingCount: number,
-): BgPrimitive[] {
-  const { width, depth, wallHeight, wallThickness } = room.roomSpec;
-  const sx = (width - wallThickness) / 9.6;
-  const sy = wallHeight / 3.5;
-  const sz = (depth - wallThickness) / 7.6;
-  const decor = details.filter((part) => part.id.startsWith("varco-diorama-focal-"));
-  const tags = decor[0]?.tags ?? [];
-  const parts = room.primitives.map((part) =>
-    part.tags?.includes("rea-ceiling-light") || part.name?.endsWith(" 창틀")
-      ? { ...part, tags: [...(part.tags ?? []), ...tags] }
-      : part);
-  for (const [index, part] of decor.entries()) {
-    const [x, y, z] = part.position;
-    const [w, h, d] = part.scale;
-    const onCeiling = part.id.startsWith("varco-diorama-focal-chandelier-");
-    if (onCeiling && room.roomSpec.ceiling === "none") continue;
-    const wall = z <= -3.55 ? "north" : z >= 3.55 ? "south" : null;
-    const hidden = (wall && room.hiddenWalls.includes(wall)) || (onCeiling && room.hiddenCeiling);
-    // 가로로 돌린 손잡이 봉은 로컬 Y가 방의 너비 축이다.
-    const horizontal = Math.abs(part.rotation[2]) === Math.PI / 2;
-    parts.push({
-      ...part,
-      id: `${part.id}_${existingCount + index}`,
-      ...(wall ? { name: `${STUDIO_BG3D_ROOM_WALL_LABELS[wall]} 장식` } : {}),
-      ...(onCeiling ? { name: "천장 샹들리에" } : {}),
-      scale: horizontal ? [w * sy, h * sx, d * sz] : [w * sx, h * sy, d * sz],
-      position: [
-        room.anchorX + x * sx, y * sy,
-        wall ? Math.sign(z) * ((depth - wallThickness - d * sz) / 2 - 0.01) : z * sz,
-      ],
-      ...(hidden ? { visible: false } : {}),
-    });
-  }
-  return parts;
 }

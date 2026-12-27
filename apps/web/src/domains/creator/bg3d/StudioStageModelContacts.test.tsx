@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createRoot, extend } from "@react-three/fiber";
+import { createRoot, extend, getRootState } from "@react-three/fiber";
 import { act } from "@testing-library/react";
 import { StrictMode } from "react";
 import {
@@ -11,6 +11,7 @@ import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { StudioStageModelContacts } from "./StudioStageModelContacts";
 import { hideStudioBg3dCaptureExcludedObjects, hideStudioBg3dDepthExcludedObjects } from "./studio-bg3d-capture-exclusion";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { createStudioBg3dThreeSixPassSceneGuard } from "./studio-bg3d-three-six-pass-scene-current";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
 
 extend({ InstancedMesh, PlaneGeometry, MeshBasicMaterial });
@@ -66,9 +67,31 @@ it("StrictMode에서 발밑만 그린다. 배경·손 소품을 빼고 컬러 �
     restoreDepth();
     restoreColor();
     expect(mesh.visible).toBe(true);
-    expect((await render(["actor", "cup"])).count).toBe(0);
+    const state = getRootState(mesh);
+    if (!state) throw new Error("장면의 렌더 상태가 없습니다.");
+    const guard = () => createStudioBg3dThreeSixPassSceneGuard(scene, state.gl, "원고 분할");
+    const initial = guard();
+    state.advance(performance.now(), false);
+    expect(initial).not.toThrow();
+
+    actor.position.x += 0.25;
+    state.advance(performance.now(), false);
+    expect(initial).toThrow(/장면이 변경/);
+    const moved = guard();
+    actor.scale.setScalar(1.5);
+    state.advance(performance.now(), false);
+    expect(moved).toThrow(/장면이 변경/);
+
+    const scaled = guard();
+    const version = mesh.instanceMatrix.version;
     expect((await render(["room", "cup"])).count).toBe(0);
+    expect(mesh.instanceMatrix.version).toBe(version);
+    expect(scaled).toThrow(/장면이 변경/);
+    const hidden = guard();
+    expect((await render(["actor", "cup"])).count).toBe(0);
+    expect(hidden).not.toThrow();
     expect((await render()).count).toBe(1);
+    expect(hidden).toThrow(/장면이 변경/);
     actor.position.y += 0.25;
     expect((await render()).count).toBe(0);
     await act(async () => { root.render(null); });

@@ -1,6 +1,7 @@
 import { reflectStageBody } from "./studio-stage-body-reflection";
 import { buildStageActingHandOverrides, mirrorStageActingHands, stageActingHandChange } from "./studio-stage-acting-hand";
 import { isStagePoseTarget, readStageHeldProps } from "./studio-stage-grip-occupancy";
+import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import {
   buildStageExpressionMorphWeights,
@@ -13,7 +14,7 @@ import type { StageMorphTargetLike, StudioUnifiedStageHostLike } from "./studio-
 import type { StudioBg3dJointPoseOverride } from "./studio-bg3d-scene-document-types";
 
 export type StageCharacterPoseHost = Pick<StudioUnifiedStageHostLike,
-  "selectedCustomModel" | "customModels" | "selectedModelJoints" | "updateCustomModelPose" |
+  "selectedCustomModel" | "customModels" | "selectedModelCacheEntry" | "selectedModelJoints" | "updateCustomModelPose" | "finishStageHandGesture" |
   "genericModelClassifications" | "selectedIds" | "selectedIdsRef" | "modelLibrary" | "getCustomModels" | "getSelectedCustomModel" |
   "physicsRuntimeSourceRef" | "attachmentByStorageModelIdRef" | "isCapturing" | "captureInFlightRef" |
   "isRestoringScene" | "isBatchRenderingShots" | "isUploadingModel" | "applyingTemplateId" | "deletingModelId" |
@@ -52,14 +53,15 @@ function canEdit(h: Host, id: string) {
     && !h.dollyZoom?.isActive() && editableStageCharacter(h)?.id === id;
 }
 
-export function applyStagePose(h: Host, id: string, update: PoseUpdater) {
+export function applyStagePose(h: Host, id: string, update: PoseUpdater, edit?: "hand-drag") {
   if (!h.updateCustomModelPose || !canEdit(h, id)) return false;
   const layer = h.selectedCustomModel?.pose;
   const inactive = layer && (!layer.enabled || layer.weight === 0);
-  const changed: unknown = h.updateCustomModelPose(id, (current) => {
+  const patch: PoseUpdater = current => {
     const next = update(current);
     return inactive ? { ...next, enabled: true, weight: 1 } : next;
-  });
+  };
+  const changed: unknown = edit ? h.updateCustomModelPose(id, patch, edit) : h.updateCustomModelPose(id, patch);
   return changed !== false;
 }
 
@@ -69,9 +71,10 @@ export function stageBodyPosePatch(
   overrides: readonly { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[],
 ): PoseUpdater {
   const bodyKeys = new Set([...resolveStageHumanoidJointMap(joints).values()].map(joint => joint.key));
-  return current => ({
-    joints: [...current.joints.filter(item => !bodyKeys.has(item.jointKey)), ...overrides],
-  });
+  return current => {
+    const shoulder = highFiveShoulder(joints, current.joints);
+    return { joints: [...current.joints.filter(item => !bodyKeys.has(item.jointKey) && item.jointKey !== shoulder?.key), ...overrides] };
+  };
 }
 
 function withActingHands(pose: readonly StudioBg3dJointPoseOverride[], changes: ReturnType<typeof stageActingHandChange>) {
@@ -120,7 +123,9 @@ export function resolveStageHandSupport(joints: readonly StageJointDescriptorLik
 export function mirrorStageBodyPose(
   joints: readonly StageJointDescriptorLike[], pose: readonly StudioBg3dJointPoseOverride[],
 ) {
-  return reflectStageBody(resolveStageHumanoidJointMap(joints), pose);
+  const reflected = reflectStageBody(resolveStageHumanoidJointMap(joints), pose);
+  const shoulder = highFiveShoulder(joints, pose);
+  return shoulder ? reflected.map(joint => joint.jointKey === shoulder.key ? shoulder.opposite : joint) : reflected;
 }
 
 /** 양손에 소품을 들었더라도 소품을 잠시 푼 상태의 관절만 반전한다. */

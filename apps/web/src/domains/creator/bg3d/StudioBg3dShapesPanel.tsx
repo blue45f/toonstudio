@@ -2,6 +2,7 @@ import { StudioBg3dModelMaterialPanel } from "./StudioBg3dModelMaterialPanel";
 import { useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { stageHeldJointSide } from "./studio-stage-grip-occupancy";
+import { stageSelectionNotice } from "./studio-stage-selection";
 
 import {
   STUDIO_BG3D_CONTROL_BUTTON as CONTROL_BUTTON,
@@ -281,6 +282,8 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
     selectedMorphOverride,
   } = context;
   const heldSide = selectedCustomModel && stageHeldJointSide(context, selectedCustomModel.id, selectedModelJoints, selectedPoseJointKey);
+  const heldProp = Boolean(selectedCustomModel?.handGrip);
+  const modelLocked = heldProp ? isBgObjectLocked(selectedCustomModel) : selectedIsLocked;
   return (
 <section hidden={hidden} aria-busy={disabled || undefined}>
                 {disabled ? <p role="status" className="mb-3 text-xs text-fg-3">3D 장면을 준비하고 있어요. 엔진 선택은 보기 탭에서 할 수 있어요.</p> : null}
@@ -648,11 +651,7 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                             className={ICON_BUTTON}
                             onClick={() => toggleCustomModelFlag(selectedCustomModel.id, "visible")}
                           >
-                            {isBgObjectVisible(selectedCustomModel) ? (
-                              <Eye size={14} aria-hidden />
-                            ) : (
-                              <EyeOff size={14} aria-hidden />
-                            )}
+                            {isBgObjectVisible(selectedCustomModel) ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
                           </button>
                           <button
                             type="button"
@@ -661,11 +660,7 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                             className={cx(ICON_BUTTON, isBgObjectLocked(selectedCustomModel) && "border-accent/40 bg-accent-soft text-accent")}
                             onClick={() => toggleCustomModelFlag(selectedCustomModel.id, "locked")}
                           >
-                            {isBgObjectLocked(selectedCustomModel) ? (
-                              <Lock size={14} aria-hidden />
-                            ) : (
-                              <Unlock size={14} aria-hidden />
-                            )}
+                            {isBgObjectLocked(selectedCustomModel) ? <Lock size={14} aria-hidden /> : <Unlock size={14} aria-hidden />}
                           </button>
                           <button
                             type="button"
@@ -731,17 +726,17 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                         </div>
                       </div>
 
-                      {selectedIsLocked ? (
-                        <p className="rounded-lg border border-line bg-raised/60 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
-                          잠긴 객체예요. 위치, 회전, 크기를 바꾸려면 잠금을 해제하세요.
+                      {modelLocked || heldProp ? (
+                        <p className="rounded-lg border border-line bg-raised/60 px-2.5 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                          {modelLocked ? "잠긴 객체예요. 위치, 회전, 크기를 바꾸려면 잠금을 해제하세요." : stageSelectionNotice("held-prop")}
                         </p>
                       ) : null}
 
-                                            <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-col gap-1.5">
                         <label className="flex flex-col gap-1.5 text-xs font-medium text-fg-2">부모 계층 (Parent)
                         <select
                           className="h-9 w-full rounded border border-line bg-card px-2 text-xs text-fg focus:border-accent"
-                          disabled={selectedIsLocked}
+                          disabled={modelLocked}
                           value={selectedCustomModel.parentId || ""}
                           onChange={(e) => {
                             const newParentId = e.target.value || null;
@@ -760,6 +755,7 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                         </label>
                       </div>
 
+                      <fieldset className="min-w-0 space-y-3 disabled:opacity-50" disabled={modelLocked || heldProp}>
                       <Vec3Field
                         label="위치"
                         values={selectedCustomModel.position}
@@ -800,11 +796,12 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                           updateCustomModelTransform(selectedCustomModel.id, { scale: next });
                         }}
                       />
+                      </fieldset>
 
                       <div className="space-y-2">
                         <StudioBg3dModelMaterialPanel key={selectedCustomModel.id} override={selectedCustomModel.materialOverride}
-                          disabled={selectedIsLocked} onChange={(update, atomic) => updateCustomModelMaterial(selectedCustomModel.id, update, atomic)} />
-                        <StudioBg3dSurfaceLookBar disabled={selectedIsLocked} color={selectedCustomModel.materialOverride?.color ?? "#ffffff"} materialId={selectedCustomModel.materialOverride?.surfaceMaterialId ?? null} onSelectMaterial={(_entry, override) => { updateCustomModelMaterial(selectedCustomModel.id, override); }} onApplyLook={(look) => { updateCustomModelMaterial(selectedCustomModel.id, (current) => ({ ...current, color: look.color, colorMode: "replace", ...(look.materialId ? { surfaceMaterialId: look.materialId } : {}) })); }} />
+                          disabled={modelLocked} onChange={(update, atomic) => updateCustomModelMaterial(selectedCustomModel.id, update, atomic)} />
+                        <StudioBg3dSurfaceLookBar disabled={modelLocked} color={selectedCustomModel.materialOverride?.color ?? "#ffffff"} materialId={selectedCustomModel.materialOverride?.surfaceMaterialId ?? null} onSelectMaterial={(_entry, override) => { updateCustomModelMaterial(selectedCustomModel.id, override); }} onApplyLook={(look) => { updateCustomModelMaterial(selectedCustomModel.id, (current) => ({ ...current, color: look.color, colorMode: "replace", ...(look.materialId ? { surfaceMaterialId: look.materialId } : {}) })); }} />
                       </div>
 
                       <div className="space-y-2 rounded-xl border border-line bg-card/55 p-2.5">

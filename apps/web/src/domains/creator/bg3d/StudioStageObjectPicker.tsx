@@ -1,11 +1,12 @@
 "use no memo";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, LockKeyhole, Map as MapIcon, UserRound, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, LockKeyhole, Map as MapIcon, UserRound, UsersRound, X } from "lucide-react";
 import { lazy, Suspense, useId, useRef, useState, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { readStageObjectChoices } from "./studio-stage-object-choices";
+import { resolveStageCast, stageDialoguePlacementIssue } from "./studio-stage-dialogue-pair";
 import { stageCharacterIssue } from "./studio-stage-character-readiness";
 
 const StudioStageOverheadPlan = lazy(() => import("./StudioStageOverheadPlan"));
@@ -36,6 +37,15 @@ export function StudioStageObjectPicker({ h, busy, choices, children }: Props) {
     if (next) pick(next.id);
   };
   const multiple = Boolean(choose && visible.length > 1);
+  const pair = multiple && !h.frozenCut && clearObjects && objectCount > 0 && objectCount <= 2
+    ? resolveStageCast(h).actors : [];
+  const models = pair.flatMap(person => {
+    if (!person.model || person.locked || stageDialoguePlacementIssue(person) || person.status !== "ready"
+      || person.model.linkedSourceId || !visible.some(node => node.id === person.model?.id && !node.locked)) return [];
+    return [person.model.id];
+  });
+  const twoPeople = pair.length === 2 && models.length === 2 && models[0] !== models[1]
+    && [...(h.selectedIds ?? [])].every(id => models.includes(id));
   const actor = cast.length === 1 && objectCount === 1 && !(multiple && expanded) ? cast[0] : null;
   const shortcut = actor && !actor.locked && !h.frozenCut && h.commitSharedCharacterTransform
     && h.includeSharedCharactersInCapture !== false && h.sharedCharacterCaptureElementIds?.length === 1
@@ -91,7 +101,22 @@ export function StudioStageObjectPicker({ h, busy, choices, children }: Props) {
           }}>
           <UserRound size={16} aria-hidden className="shrink-0" />{bt("내 인물 조정", "Adjust my character")}
         </button>}
-        {multiple && <button type="button" disabled={busy} aria-controls={listId} aria-expanded={expanded}
+        {twoPeople && clearObjects && <button type="button" disabled={busy}
+          aria-label={objectCount === 2 ? bt("한 명만 선택", "Select one character") : bt("둘 함께 선택", "Select both characters")}
+          className={actionClass + " [word-break:keep-all]"}
+          onClick={() => {
+            setExpanded(false);
+            setPlanOpen(false);
+            // 먼저 고른 배역을 앞에 두면 다시 한 명을 고를 때 편집하던 손과 표정으로 돌아간다.
+            const first = [...(h.selectedIds ?? [])][0];
+            if (!first || !models.includes(first)) return;
+            if (objectCount === 2) pick(first);
+            else clearObjects(new Set([first, ...models]));
+          }}>
+          {objectCount === 2 ? <UserRound size={16} aria-hidden className="shrink-0" /> : <UsersRound size={16} aria-hidden className="shrink-0" />}
+          {objectCount === 2 ? bt("한 명만", "One") : bt("둘 함께", "Both")}
+        </button>}
+        {multiple && !(twoPeople && visible.length === 2) && <button type="button" disabled={busy} aria-controls={listId} aria-expanded={expanded}
           className={actionClass}
           onClick={() => { setPlanOpen(false); setExpanded(open => !open); }}>
           <ListChecks size={16} aria-hidden className="shrink-0" />{bt("여러 개 선택", "Select multiple")}

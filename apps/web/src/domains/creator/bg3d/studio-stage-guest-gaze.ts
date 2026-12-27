@@ -154,15 +154,18 @@ export function planStagePairGaze(firstSubject: Subject, secondSubject: Subject,
   if (a === "pose" || b === "pose") return "pose";
 
   // 목을 돌리면 얼굴 중심도 움직인다. 양쪽을 같은 시점에서 갱신하고 매번 중립 자세에서 출발해 누적을 막는다.
+  // 손을 맞댈 만큼 가까우면 얼굴이 이동하는 비율이 크다. 먼 거리에서는 방향이 안정되는 대로 끝낸다.
   let left = new Quaternion(), right = new Quaternion();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 16; i++) {
     const delta = face(b, right).sub(face(a, left));
     if (!delta.toArray().every(Number.isFinite) || delta.lengthSq() < 0.2 ** 2) return "distance";
     const first = look(a, delta), second = look(b, delta.negate());
     if (typeof first === "string") return first;
     if (typeof second === "string") return second;
+    const settled = left.dot(first) > 1 - 1e-15 && right.dot(second) > 1 - 1e-15;
     left = first;
     right = second;
+    if (settled) break;
   }
   const first = withGaze(a, left), second = withGaze(b, right);
   if (!first || !second) return "pose";

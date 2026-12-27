@@ -1,11 +1,64 @@
-import { Box3, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
+import { Box3, Group, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { studioMannequinBoundsFitCamera } from "./studio-mannequin-capture-camera";
+import { cameraPresetDirection, dialogueCameraAngle } from "./perspective/studio-mannequin-camera-presets";
+import { captureMannequinStoryboardCamera, readMannequinStageView, readStudioMannequinFramingBounds, studioMannequinBoundsFitCamera } from "./studio-mannequin-capture-camera";
 
 import { fitStudioMannequinCameraToBounds, type StudioMannequinBounds } from "./studio-mannequin-camera-framing";
 import { STUDIO_MANNEQUIN_BODY_PRESETS, buildStudioMannequinSpec } from "./studio-mannequin-model";
 import { resolveStudioMannequinEffectorHandleRadius } from "./studio-mannequin-scene-figure";
+
+it("마주 보는 대화와 나란히 선 대화에서 두 사람을 포개지 않는다", () => {
+  expect(dialogueCameraAngle()).toBe("front");
+  for (const offset of [[0, 0, 0.52], [0, 0, -0.69], [0.91, 0, 0], [-0.73, 0, 0]] as const) {
+    const eye = new Vector3(...cameraPresetDirection(dialogueCameraAngle(offset)));
+    expect(eye.dot(new Vector3(...offset))).toBeCloseTo(0, 8);
+  }
+});
+
+it.each([new OrthographicCamera(-4, 4, 1, -1, 0.1, 20), new PerspectiveCamera(42, 4, 0.1, 20)])(
+  "전신을 옮길 때 손끝을 포함한 범위를 남기고 직접 정한 화면의 여백은 보존한다", camera => {
+    const target = new Vector3(0, 1, 0);
+    camera.position.set(0, 1, 3);
+    camera.lookAt(target);
+    const model = new Box3(new Vector3(-0.53, 0.1, -0.16), new Vector3(0.8, 1.92, 0.18));
+    const manual = readMannequinStageView(camera, target, 42);
+    expect(manual.sourceFrame?.aspect).toBe(4);
+    const framed = readMannequinStageView(camera, target, 42, model);
+    const aspect = framed.sourceFrame?.aspect;
+    if (!aspect) throw new Error("인물 영역을 계산하지 못했습니다.");
+    expect(aspect).toBeLessThan(1);
+    expect(new Vector3(0.8, 1.92, 0.18).project(camera).x * 4 / aspect).toBeCloseTo(0.88, 8);
+    expect(framed.position).toEqual(manual.position);
+    expect(framed.target).toEqual(manual.target);
+    expect(readMannequinStageView(camera, target, 42, new Box3())).toEqual(manual);
+    expect(readMannequinStageView(camera, target, 42, model.expandByScalar(10))).toEqual(manual);
+  },
+);
+
+it.each(["perspective", "orthographic"])("콘티가 %s 카메라의 수동 이동·확대·타깃을 되돌린다", (projection) => {
+  const perspective = new PerspectiveCamera(51, 0.65, 0.05, 60);
+  const ortho = new OrthographicCamera(-1, 1, 1, -1, 0.05, 60);
+  const camera = projection === "perspective" ? perspective : ortho;
+  const target = new Vector3(0.31, 1.12, -0.43);
+  camera.position.set(-2.15, 1.71, 2.2);
+  camera.lookAt(target);
+  camera.zoom = 1.8;
+  const rotation = camera.quaternion.clone();
+  const restore = captureMannequinStoryboardCamera(camera, target, perspective, ortho);
+  camera.position.set(0, 1, 6);
+  target.set(0, 0.8, 0);
+  camera.lookAt(target);
+  camera.zoom = 1;
+  perspective.fov = 22;
+  restore(null);
+  expect(camera.position.toArray()).toEqual([-2.15, 1.71, 2.2]);
+  expect(target.toArray()).toEqual([0.31, 1.12, -0.43]);
+  expect(camera.quaternion.angleTo(rotation)).toBeLessThan(1e-6);
+  expect(camera.zoom).toBe(1.8);
+  expect(perspective.fov).toBe(51);
+  expect(ortho.right / ortho.top).toBeCloseTo(0.65);
+});
 
 type V3 = readonly [number, number, number];
 
@@ -109,5 +162,24 @@ describe("IK 핸들 크기는 인형 스케일에 비례한다", () => {
     const radius = resolveStudioMannequinEffectorHandleRadius(sd);
     expect(radius).toBeLessThan(sd.headUnit * 0.16 * 0.75);
     expect(radius).toBeCloseTo(sd.heightM * 0.023, 6);
+  });
+});
+
+describe("인형 얼굴 구도", () => {
+  it("반입한 스킨은 머리의 제어 관절로 중심과 방향을 잡는다", () => {
+    const head = new Group();
+    head.position.set(-0.8, 1.08, 0.4);
+    head.rotation.y = -Math.PI / 2;
+    head.updateMatrixWorld(true);
+    const imported = {
+      spec: () => buildStudioMannequinSpec(undefined),
+      joints: () => new Map([["head", head]] as const),
+      bodyMeshes: () => [],
+    };
+    const { box, faceDirection } = readStudioMannequinFramingBounds([imported], imported);
+    expect(box.isEmpty()).toBe(false);
+    expect(box.containsPoint(head.position)).toBe(true);
+    expect(box.getCenter(new Vector3()).y).toBeGreaterThan(head.position.y);
+    expect(faceDirection?.[0]).toBeCloseTo(-1);
   });
 });

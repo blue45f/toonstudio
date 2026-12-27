@@ -9,7 +9,7 @@ import type { StudioBg3dTiledCaptureSession } from "./studio-bg3d-tiled-session"
 
 import { assertStudioBg3dCaptureBudget } from "./studio-bg3d-capture-budget";
 import { acquireStudioBg3dCaptureEnvironmentForAdapter } from "./studio-bg3d-capture-environment-adapter";
-import { attachStudioBg3dCaptureEnvironmentReceipt } from "./studio-bg3d-capture-environment-receipt";
+import { attachStudioBg3dCaptureEnvironmentReceipt, type StudioBg3dCaptureEnvironmentReceipt } from "./studio-bg3d-capture-environment-receipt";
 
 export type StudioBg3dCaptureEngineId =
   | "three"
@@ -85,6 +85,8 @@ export interface StudioBg3dCapturedRaster extends StudioBg3dCaptureSize {
   readonly linearDepthFarMeters?: number;
 }
 
+export type StudioBg3dBandProgress = (completed: number, total: number) => void;
+
 export interface StudioBg3dCaptureAdapter {
   readonly backend: StudioBg3dCaptureBackend;
   readonly engineId: StudioBg3dCaptureEngineId;
@@ -96,6 +98,10 @@ export interface StudioBg3dCaptureAdapter {
   readonly sixPassProfile?: typeof STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1;
   /** Explicit same-renderer tile capability; session freezes the current projection. */
   createTiledCapture?(): StudioBg3dTiledCaptureSession;
+  /** 큰 원고를 소프트웨어로 그릴 때만 사용한다. 각 구간 사이에 취소 상태를 확인한다. */
+  captureSoftwareManuscript?(
+    request: StudioBg3dCaptureRequest, checkpoint: () => void, report?: StudioBg3dBandProgress,
+  ): Promise<StudioBg3dCapturedRaster>;
   getSourceSize(): StudioBg3dCaptureSize;
   capture(request: StudioBg3dCaptureRequest): Promise<StudioBg3dCapturedRaster>;
   /** Release cached capture resources; active GPU work retains its lease until settlement. */
@@ -105,8 +111,12 @@ export interface StudioBg3dCaptureAdapter {
 export interface StudioBg3dCaptureOperationOptions {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
+  /** 환경 준비와 별도로 GPU 출력에 적용할 상한이다. */
+  readonly rasterTimeoutMs?: number;
   /** 캡처 host가 동결한 정본 요청을 실제 적용 세대와 대조한다. */
   readonly expectedEnvironmentFingerprint?: string;
+  /** 환경 준비가 끝난 직후, 첫 렌더 제출과 같은 호출 스택에서 구도를 확인한다. */
+  readonly beforeSubmit?: (environment: StudioBg3dCaptureEnvironmentReceipt | undefined) => void;
 }
 
 export interface AcquireStudioBg3dCaptureAdapterAfterViewTransitionInput {
@@ -447,9 +457,10 @@ export async function captureStudioBg3dRaster(
   const environmentReceipt = environmentReady ? await environmentReady : undefined;
   throwIfCaptureOperationAborted(options.signal);
   environmentReceipt?.assertCurrent(options.expectedEnvironmentFingerprint);
+  options.beforeSubmit?.(environmentReceipt);
   const captured = await waitForStudioBg3dCapturePhase(
     adapter.capture(requestSnapshot),
-    options,
+    options.rasterTimeoutMs === undefined ? options : { ...options, timeoutMs: options.rasterTimeoutMs },
   );
   assertCapturedRaster(captured, requestSnapshot);
   environmentReceipt?.assertCurrent(options.expectedEnvironmentFingerprint);

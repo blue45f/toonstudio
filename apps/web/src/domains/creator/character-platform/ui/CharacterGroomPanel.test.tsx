@@ -177,6 +177,46 @@ describe("CharacterGroomPanel", () => {
     expect(authority.getSnapshot().canUndo).toBe(false);
   });
 
+  it("작은 화면에서 가닥을 보며 여섯 항목을 조절하고 적용 한 번만 기록한다", () => {
+    const authority = fixture({ compact: true, measureHead: true });
+    click("그룹 추가"); click("정수리");
+    const before = authority.getSnapshot().document;
+    const previous = authority.getSnapshot().previewDocument?.groom.groups[0];
+    if (!previous) throw new Error("가닥 미리보기가 필요해요.");
+    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "미리보기에서 조절할 값" });
+    expect(Array.from(select.options, item => item.value)).toEqual(["lengthScale", "baseWidth", "curl", "wave", "taper", "rootRotation"]);
+    const initial = ribbon(authority);
+    const adjust = (value: string, step: string) => {
+      fireEvent.change(select, { target: { value } });
+      click(step);
+      expect(authority.getSnapshot().document).toBe(before);
+      expect(authority.getSnapshot().canUndo).toBe(false);
+      expect(authority.getSnapshot().previewDocument?.groom.groups[0]?.guides).toEqual(previous.guides);
+      expect(screen.queryByRole("spinbutton")).toBeNull();
+    };
+    adjust("lengthScale", "길이 +0.2");
+    adjust("baseWidth", "폭 +1cm");
+    adjust("curl", "말림 +5%");
+    adjust("wave", "물결 +5%");
+    adjust("taper", "끝 가늘기 -5%");
+    adjust("rootRotation", "뿌리 회전 -5°");
+    const next = authority.getSnapshot().previewDocument?.groom;
+    const profile = next?.groups[0]?.profile;
+    for (const key of ["lengthScale", "baseWidth", "curl", "wave", "taper", "rootRotation"] as const) {
+      expect(profile?.[key]).not.toBe(previous.profile[key]);
+    }
+    expect(ribbon(authority)).not.toEqual(initial);
+    click("헤어 적용");
+    expect(authority.getSnapshot().document.groom).toEqual(next);
+    click("저작 실행 취소");
+    expect(authority.getSnapshot().document.groom).toEqual(before.groom);
+    expect(authority.getSnapshot().canUndo).toBe(false);
+    click("다시 실행");
+    expect(authority.getSnapshot().document.groom).toEqual(next);
+    click("왼쪽"); click("뿌리 회전 +5°"); click("헤어 취소");
+    expect(authority.getSnapshot().document.groom).toEqual(next);
+  });
+
   it("작은 화면에서 미리보기를 편집하면 초안을 이어가고 적용·취소는 원본과 이력을 구분한다", () => {
     const authority = fixture({ compact: true });
     click("그룹 추가"); click("가이드 추가"); click("헤어 미리보기");

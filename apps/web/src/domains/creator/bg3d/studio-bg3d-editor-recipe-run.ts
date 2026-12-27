@@ -112,6 +112,7 @@ export interface StudioBg3dEditorRecipeHost {
     isOperationCurrent: () => boolean,
     signal: AbortSignal,
   ) => Promise<unknown>;
+  readonly modelPlacementName?: typeof import("./studio-bg3d-import-source-binding").studioBg3dPlacementName;
   readonly commitImmediateHistoryTransition: (
     primitives: StudioBg3dCanonicalDocumentState["primitives"],
     customModels: readonly BgCustomModelInstance[],
@@ -379,8 +380,10 @@ export async function placeStudioBg3dModelWithRecipe(
           rotation: [plan.rotation[0], plan.rotation[1], plan.rotation[2]],
           scale: [plan.scale[0], plan.scale[1], plan.scale[2]],
         };
+        const name = modelLabel && h.modelPlacementName
+          ? h.modelPlacementName(modelId, modelLabel, attachment) : environment?.name ?? modelLabel ?? attachment.name;
         const next = deps.nameNewCustomModel
-          ? deps.nameNewCustomModel(baseNext, environment?.name ?? modelLabel ?? attachment.name, runtime)
+          ? deps.nameNewCustomModel(baseNext, name, runtime)
           : baseNext;
         const nextCustomModels = [...runtime.customModels, next];
         let beforeDocument = runtime.document;

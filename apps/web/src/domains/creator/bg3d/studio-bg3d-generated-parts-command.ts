@@ -33,7 +33,10 @@ interface GeneratedPartsPorts {
 export function createStudioBg3dGeneratedPartsCommand(ports: GeneratedPartsPorts): StudioBg3dAddGeneratedParts {
   return (buildParts, options = {}) => {
     const live = ports.readRuntime();
-    const parts = buildParts(live.primitives.length, ports.readView());
+    const parts = buildParts(live.primitives.length, ports.readView(), {
+      freeNodes: live.document.budgets.complexity.maxNodes - live.primitives.length - live.customModels.length,
+      occupied: live.primitives,
+    });
     if (parts.length === 0 || !ports.canAdmitSceneNodes(parts.length)) return false;
     const nextPrimitives = [...live.primitives, ...parts];
     if (options.immediateHistory) {

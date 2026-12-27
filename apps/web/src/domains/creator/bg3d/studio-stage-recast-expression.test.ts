@@ -1,0 +1,282 @@
+import { Group, type Object3D } from "three";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { expect, it } from "vitest";
+
+import {
+  computeAutoFitScale, createBgCustomModelInstance, measureBg3dObjectSize, type BgCustomModelInstance,
+} from "../workspace/background-3d-model";
+import {
+  collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets,
+  createStudioBg3dThreeMorphController, createStudioBg3dThreePoseController,
+} from "./studio-background-3d-rig";
+import { StudioBg3dDestructiveMutationGuard } from "./studio-bg3d-destructive-mutation-guard";
+import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import {
+  commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
+import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
+import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
+import { withStudioGeneric3dWorkflowMetadata } from "./studio-bg3d-model-runtime-admission";
+import {
+  normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument,
+  STUDIO_BG3D_GLB_MIME, type StudioBg3dMorphLayer,
+} from "./studio-bg3d-scene-document";
+import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
+import { STUDIO_STAGE_VRM_CHARACTER_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { resolveStageFaceSupport } from "./studio-stage-character-controls";
+import { stageFaceMeasurements } from "./studio-stage-face-measurements";
+import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
+import { planStagePairedPalms } from "./studio-stage-paired-palm";
+import { planStageRecast } from "./studio-stage-recast";
+import { readStageHeroExpression, transferStageRecastExpression } from "./studio-stage-recast-expression";
+import { captureStageRecast, stageRecastActor, stageRecastPartner } from "./studio-stage-recast-target";
+import { findStageWebtoonSkin, measureStageSeatSupport } from "./studio-stage-seat-support";
+import { WEBTOON_STAGE_CAST, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+
+type Model = BgCustomModelInstance;
+type Morph = StudioBg3dMorphLayer;
+const heroes = STUDIO_STAGE_VRM_CHARACTER_CATALOG.filter(entry => stageRecastActor("sha256:" + entry.sha256)?.kind === "vrm-character");
+
+function preset(root: Object3D, hash: string, name: string): Morph {
+  const source = resolveStageFaceSupport(collectStudioBg3dThreeMorphTargets(root), hash);
+  const item = source.presets.find(candidate => candidate.preset.id === name);
+  if (!item) throw new Error("표정이 없습니다. " + name);
+  return { enabled: true, weight: 0.63, targets: item.weights.map(({ key, weight }) => ({ targetKey: key, weightOffset: weight })) };
+}
+
+function features(root: Object3D, facialWeights: Record<string, number>): Morph {
+  return { enabled: false, weight: 0, targets: collectStudioBg3dThreeMorphTargets(root).flatMap(({ key, name }) =>
+    name in facialWeights ? [{ targetKey: key, weightOffset: facialWeights[name] }] : []) };
+}
+
+it.each(heroes)("$labelKo 원본의 5개 얼굴 메시에서 읽은 표정과 지원하는 배역만 연결한다", async entry => {
+  expect(heroes).toHaveLength(8);
+  const { root } = await loadStageMesh(entry.assetUrl);
+  const hash = "sha256:" + entry.sha256;
+  const source = collectStudioBg3dThreeMorphTargets(root);
+  expect(source).toHaveLength(45);
+  const smile = preset(root, hash, "joy"), anger = preset(root, hash, "angry"), sad = preset(root, hash, "sorrow");
+  const surprise = preset(root, hash, "surprised");
+  const manual = features(root, { "facs:mouthSmile": 0.35, "facs:browDown": 0.72 });
+  expect([smile, anger, sad, surprise, manual].map(morph => morph.targets.length)).toEqual([10, 11, 10, 14, 6]);
+  expect(readStageHeroExpression(surprise, source)).toMatchObject({ kind: "blocked", reason: "surprised" });
+  for (const name of WEBTOON_STAGE_CAST) {
+    for (const profile of ["desktop", "mobile"] as const) {
+      const target = "sha256:" + webtoonStageModel(name, profile).sha256;
+      const hasBrows = stageFaceMeasurements(target)?.hasBrows;
+      const transfer = (layer: Morph) => transferStageRecastExpression(layer, root, { sourceHash: hash, targetHash: target });
+      expect(transfer(smile)).toEqual({
+        enabled: true, weight: smile.weight, targets: [{ targetKey: "mesh-0:target-0", weightOffset: 0.95 }],
+      });
+      const sorrow = transfer(sad);
+      expect(sorrow?.targets).toContainEqual({ targetKey: "mesh-0:target-1", weightOffset: 1 });
+      expect(sorrow?.targets).toHaveLength(hasBrows ? 2 : 1);
+      const firm = transfer(anger);
+      if (hasBrows) {
+        expect(firm?.targets).toContainEqual({ targetKey: "mesh-0:target-3", weightOffset: 0.92 });
+        expect(firm?.targets).toContainEqual({
+          targetKey: "mesh-0:target-1", weightOffset: name === "sian" || name === "hajun" ? 0.32 : 0.55,
+        });
+      } else expect(firm).toBeNull();
+      expect(transfer(manual)).toEqual(hasBrows ? {
+        enabled: false, weight: 0, targets: [
+          { targetKey: "mesh-0:target-0", weightOffset: 0.35 }, { targetKey: "mesh-0:target-3", weightOffset: 0.72 },
+        ],
+      } : null);
+    }
+  }
+});
+
+async function load(entry: StudioStageActorCatalogEntry, poseId = "relaxed-stand") {
+  const { root, byteLength } = await loadStageMesh(entry.assetUrl);
+  const record = { id: "stored-" + entry.id, contentHash: `sha256:${entry.sha256}` as const, byteSize: byteLength };
+  prepareStageFaceOffsets(root, record.contentHash);
+  const normalizationScale = computeAutoFitScale(measureBg3dObjectSize(root));
+  root.scale.setScalar(normalizationScale);
+  root.updateMatrixWorld(true);
+  const cached = { root, record, normalizationScale, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+    joints: collectStudioBg3dThreeJoints(root) };
+  const classification: "prop" | "character" = entry.kind === "stage-prop" ? "prop" : "character";
+  const base = createBgCustomModelInstance(record.id, 0);
+  const model = classification === "prop" ? base : placeStudioBg3dImportedModel(base, cached, undefined, {
+    classification, poseId, heightMeters: entry.defaultHeightMeters ?? undefined,
+  });
+  const file = normalizeStudioBg3dGlbAttachment({
+    id: "file-" + entry.id, name: entry.id + ".glb", source: "local-library", mime: STUDIO_BG3D_GLB_MIME,
+    hash: record.contentHash, byteSize: byteLength, rights: { status: "owned", commercialUse: true, attributionRequired: false },
+  });
+  if (!file) throw new Error("배역의 첨부가 없습니다.");
+  return { root, entry, model, cached, classification, contentHash: record.contentHash,
+    file: withStudioGeneric3dWorkflowMetadata(file, { classification, sourceFormat: "glb" }) };
+}
+
+type Asset = Awaited<ReturnType<typeof load>>;
+
+function setup(source: Asset, to: Asset, guest?: Asset) {
+  const items = guest ? [source, guest] : [source];
+  const customModels = items.map(({ model }) => model);
+  const files = new Map(items.map(item => [item.model.modelId, item.file]));
+  const attachments = new Map(files).set(to.model.modelId, to.file);
+  const storage = new Map([...attachments].map(([id, file]) => [file.id, id]));
+  const saved = adaptStudioBg3dRuntimeToDocument({ customModels, primitives: [], attachmentByStorageModelId: files });
+  const current = { customModels, primitives: [], document: saved.document };
+  const { id } = source.model;
+  const ctx = {
+    selectedIdsRef: { current: new Set([id]) }, selectedCustomModel: source.model,
+    selectedModelCacheEntry: source.cached, attachmentByStorageModelIdRef: { current: files },
+    storageModelIdByAttachmentIdRef: { current: storage }, physicsRuntimeSourceRef: { current },
+    genericModelClassifications: new Map(items.map(item => [item.model.modelId, item.classification])),
+    modelRootCacheRef: { current: new Map([...items, to].map(item => [studioBg3dModelCacheKey(item.model.modelId, "webgl"), item.cached])) },
+    captureInFlightRef: { current: false }, sceneRestoreAbortRef: { current: null },
+    destructiveMutationGuardRef: { current: new StudioBg3dDestructiveMutationGuard() }, beginStageImport: () => null,
+  };
+  const highFivePartner = guest?.classification === "character" ? stageRecastPartner(ctx, id) : undefined;
+  if (guest?.classification === "character" && !highFivePartner) throw new Error("맞댄 상대가 없습니다.");
+  const target = captureStageRecast(ctx, { entry: to.entry, replaceActorId: id, highFivePartner });
+  if (!target) throw new Error("교체 대상을 확인할 수 없습니다.");
+  const budget = () => stageImportScene(ctx, target, [{ classification: "character", poseId: "relaxed-stand" }]);
+  const plan = () => planStageRecast(ctx, target, [to.model], attachments, storage);
+  return { ctx, budget, plan, storage, current };
+}
+
+function changeAndReopen(source: Asset, to: Asset, guest?: Asset) {
+  const { current, budget, plan, storage } = setup(source, to, guest);
+  const before = createStudioBg3dHistorySnapshot(current);
+  expect(budget().customModels).toEqual(guest ? [guest.model] : []);
+  const next = plan();
+  if (!next) throw new Error("배역을 바꾸지 못했습니다.");
+  const refs: StudioBg3dHistoryCommandRefs = {
+    historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+  };
+  resetStudioBg3dCommandHistory(refs, before);
+  const after = createStudioBg3dHistorySnapshot({ primitives: [], customModels: next.customModels, document: next.document });
+  commitStudioBg3dHistoryTransition(refs, { before, after, commandId: next.command.commandId });
+  expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toEqual(before);
+  expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toEqual(after);
+  expect(current.customModels).toEqual(before.customModels);
+  const serialized = serializeStudioBg3dSceneDocument(next.document);
+  const document = serialized && parseStudioBg3dSceneDocument(serialized);
+  if (!document) throw new Error("저장한 장면을 다시 열 수 없습니다.");
+  const result = hydrateStudioBg3dDocumentToRuntime({ document, storageModelIdByAttachmentId: storage });
+  expect(result.diagnostics).toEqual([]);
+  expect(result.customModels.map(model => model.morph)).toEqual(next.customModels.map(model => model.morph));
+  expect(result.customModels[0].id).toBe(source.model.id);
+  expect(result.customModels[0].modelId).toBe(to.model.modelId);
+  return result.customModels;
+}
+
+it("하이파이브의 첫 배역만 바꾸고 다른 배역의 고유한 놀람과 두 사람의 손을 보존한다", async () => {
+  const [a, b, to] = await Promise.all([load(heroes[0]), load(heroes[1]), load(webtoonStageModel("sian", "mobile"))]);
+  a.model.morph = preset(a.root, a.file.hash, "angry");
+  b.model.morph = preset(b.root, b.file.hash, "surprised");
+  const pair = planStagePairedPalms([{ ...a, hand: "right" }, { ...b, hand: "left" }], [2, -1], 0.73);
+  if (!pair) throw new Error("기본 인물의 하이파이브를 만들 수 없습니다.");
+  [a.model, b.model] = pair;
+  const [cast, other] = changeAndReopen(a, to, b);
+  expect(cast.morph).toEqual(preset(to.root, to.file.hash, "angry"));
+  expect(other.morph).toEqual(preset(b.root, b.file.hash, "surprised"));
+  const copy = clone(to.root);
+  createStudioBg3dThreeMorphController(copy).applyFromRestWeights(cast.morph);
+  expect(findStageWebtoonSkin(copy)?.body.morphTargetInfluences).toEqual([0, 0.32 * 0.63, 0, 0.92 * 0.63]);
+  expect(findStageWebtoonSkin(to.root)?.body.morphTargetInfluences).toEqual([0, 0, 0, 0]);
+  expect(cast.pose?.joints.length).toBeGreaterThan(15);
+  expect(other.pose?.joints.length).toBeGreaterThan(15);
+});
+
+function seat(actor: Model, root: Object3D) {
+  const copy = clone(root);
+  createStudioBg3dThreePoseController(copy).applyFromRestPose(actor.pose);
+  createStudioBg3dThreeMorphController(copy).applyFromRestWeights(actor.morph);
+  const frame = new Group().add(copy);
+  frame.position.set(...actor.position);
+  frame.rotation.set(...actor.rotation);
+  frame.scale.set(...actor.scale);
+  frame.updateMatrixWorld(true);
+  const support = measureStageSeatSupport(frame);
+  if (!support) throw new Error("좌판을 찾을 수 없습니다.");
+  return support;
+}
+
+it("수동 표정의 적용 여부와 강도를 유지하고 착석 뒤 배역을 다시 바꿔도 같은 의자에 앉는다", async () => {
+  const [source, a, to, chair] = await Promise.all([
+    load(heroes[0]), load(webtoonStageModel("sian", "desktop")), load(webtoonStageModel("eunha", "mobile")),
+    load(webtoonStageModel("linden-stool", "mobile")),
+  ]);
+  source.model.morph = { ...features(source.root, { "facs:mouthFrown": 0.47, "facs:browInnerUp": 0.55 }), weight: 0.35 };
+  const [first] = changeAndReopen(source, a);
+  expect(first.morph).toEqual({ enabled: false, weight: 0.35, targets: [
+    { targetKey: "mesh-0:target-1", weightOffset: 0.47 }, { targetKey: "mesh-0:target-2", weightOffset: 0.55 },
+  ] });
+  a.model = placeStudioBg3dImportedModel({ ...first, pose: undefined }, a.cached, undefined, {
+    classification: "character", heightMeters: source.entry.defaultHeightMeters ?? undefined, poseId: "chair-seated",
+  });
+  const before = seat(a.model, a.root);
+  chair.model = placeStudioBg3dImportedModel(chair.model, chair.cached, undefined, {
+    classification: "prop", heightMeters: before.center[1] - before.floorY,
+    position: [before.center[0], before.floorY, before.center[2]], rotationYRadians: before.rotationY,
+  });
+  const [cast] = changeAndReopen(a, to, chair);
+  expect(cast.morph).toEqual(first.morph);
+  const after = seat(cast, to.root);
+  expect(after.floorY).toBeCloseTo(before.floorY, 7);
+  expect(Math.abs(after.center[1] - before.center[1])).toBeLessThan(0.008);
+  expect(after.center[0]).toBeCloseTo(before.center[0], 7);
+  expect(after.center[2]).toBeCloseTo(before.center[2], 7);
+});
+
+it("수동 편집과 미지원 표정, 뒤늦게 바뀐 선택은 예산 산정과 교체에서 모두 막는다", async () => {
+  const [a, to] = await Promise.all([load(heroes[0]), load(webtoonStageModel("hyeon", "mobile"))]);
+  const smile = preset(a.root, a.file.hash, "joy");
+  const [first, ...rest] = smile.targets;
+  const mouth = features(a.root, { "facs:mouthSmile": 0.8 });
+  for (const morph of [
+    preset(a.root, a.file.hash, "angry"), preset(a.root, a.file.hash, "surprised"),
+    { ...smile, targets: rest }, { ...smile, targets: [{ ...first, weightOffset: first.weightOffset + 0.001 }, ...rest] },
+    { ...mouth, targets: mouth.targets.slice(1) }, { ...mouth, targets: [{ ...mouth.targets[0], weightOffset: 0.6 }, mouth.targets[1]] },
+    features(a.root, { "facs:eyeBlinkRight": 0.1 }), features(a.root, { "facs:jawOpen": 0.7 }),
+    features(a.root, { "facs:mouthSmile": 0.4, "facs:mouthFrown": 0.25 }), features(a.root, { "facs:tongueOut": 0.35 }),
+    features(a.root, { "facs:browInnerUp": 0 }), features(a.root, { "facs:mouthFrown": -0.2 }),
+  ]) {
+    a.model.morph = morph;
+    const { budget, plan } = setup(a, to);
+    expect(budget).toThrow(/배역/u);
+    expect(plan).toThrow(/배역/u);
+    expect(a.model.morph).toBe(morph);
+  }
+  a.model.morph = { ...smile, enabled: false, weight: 0, targets: [...smile.targets].reverse() };
+  expect(changeAndReopen(a, to)[0].morph).toEqual({ ...preset(to.root, to.file.hash, "joy"), enabled: false, weight: 0 });
+  const { ctx, budget, plan } = setup(a, to);
+  const selected = ctx.selectedIdsRef.current;
+  ctx.selectedIdsRef.current = new Set(selected);
+  expect(budget).toThrow(/배역/u);
+  expect(plan).toThrow(/배역/u);
+  ctx.selectedIdsRef.current = selected;
+  a.model.morph = mouth;
+  expect(budget).toThrow(/배역/u);
+  expect(plan).toThrow(/배역/u);
+});
+
+it("정밀 편집에서 초기화한 빈 레이어를 두 번째 교체에서도 유지하고 다른 기기의 잘못된 캐시를 거절한다", async () => {
+  const [source, a, b] = await Promise.all([
+    load(heroes[1]), load(webtoonStageModel("sian", "mobile")), load(webtoonStageModel("seoyun", "desktop")),
+  ]);
+  const smile = preset(source.root, source.file.hash, "joy");
+  const cast = { sourceHash: source.file.hash, targetHash: a.file.hash };
+  expect(transferStageRecastExpression(smile, source.root, cast, b.root)).toBeNull();
+  const desktop = "sha256:" + webtoonStageModel("sian", "desktop").sha256;
+  expect(transferStageRecastExpression(smile, source.root, { ...cast, targetHash: desktop }, a.root)).toBeNull();
+  expect(transferStageRecastExpression(smile, source.root, { ...cast, sourceHash: "unknown" }, a.root)).toBeNull();
+  expect(transferStageRecastExpression(smile, source.root, cast, a.root)).toEqual(preset(a.root, a.file.hash, "joy"));
+  source.model.morph = smile;
+  const { ctx, budget, plan } = setup(source, a);
+  expect(budget().customModels).toEqual([]);
+  ctx.modelRootCacheRef.current.set(studioBg3dModelCacheKey(a.model.modelId, "webgl"), { ...b.cached, record: a.cached.record });
+  expect(plan).toThrow(/배역/u);
+  expect(source.model.morph).toBe(smile);
+  source.model.morph = { enabled: false, weight: 0.27, targets: [] };
+  [a.model] = changeAndReopen(source, a);
+  expect(a.model.morph).toEqual(source.model.morph);
+  expect(changeAndReopen(a, b)[0].morph).toEqual(source.model.morph);
+});

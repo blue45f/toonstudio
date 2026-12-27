@@ -42,11 +42,13 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly customModels?: StudioStageSpawnerHostLike["customModels"];
   readonly genericModelClassifications?: StudioStageSpawnerHostLike["genericModelClassifications"];
   readonly sharedCharacters?: StageCameraHost["sharedCharacters"];
+  readonly selectedModelCacheEntry?: StudioStageSpawnerHostLike["selectedModelCacheEntry"];
   readonly selectedModelJoints?: StudioStageSpawnerHostLike["selectedModelJoints"];
   readonly selectedModelMorphTargets?: StudioUnifiedStageHostLike["selectedModelMorphTargets"];
   readonly updateCustomModelMorph?: StudioUnifiedStageHostLike["updateCustomModelMorph"];
   readonly finishStageFaceGesture?: StudioUnifiedStageHostLike["finishStageFaceGesture"];
   readonly updateCustomModelPose?: StudioStageSpawnerHostLike["updateCustomModelPose"];
+  readonly finishStageHandGesture?: StudioStageSpawnerHostLike["finishStageHandGesture"];
   readonly updateCustomModelTransform?: StudioStageSpawnerHostLike["updateCustomModelTransform"];
   readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
   readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
@@ -156,6 +158,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
   return [
     selectedId ? h.modelLibrary?.find(row => row.id === selectedId)?.contentHash : "",
     selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
+    h.selectedModelCacheEntry?.record.contentHash ?? "",
     h.open ? 1 : 0,
     h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey,
     h.frozenCut ? 1 : 0, h.cutCopy?.source.bundleId ?? "", h.cutCopy?.frameId ?? "",

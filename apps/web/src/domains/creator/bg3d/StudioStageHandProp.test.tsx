@@ -25,14 +25,19 @@ function fixture() {
 describe("장면에서 손에 들 소품을 선택", () => {
   it("같은 소품이 둘이어도 고른 인스턴스와 손만 보낸다", () => {
     const { h, props } = fixture();
-    render(<StudioStageHandProp {...props} />);
+    const chosen = vi.fn();
+    render(<StudioStageHandProp {...props} onChooseHand={chosen} />);
     const item = within(screen.getByRole("group", { name: props.label }));
     fireEvent.click(item.getByRole("button", { name: "왼손에 들기" }));
     fireEvent.click(item.getByRole("button", { name: "오른손에 들기" }));
     expect(h.commitStageHandProp.mock.calls.map(([request]) => [request.propId, request.hand]))
       .toEqual([["other", "left"], ["other", "right"]]);
+    expect(chosen.mock.calls).toEqual([["left"], ["right"]]);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("오른손에 소품을 들었어요");
+    h.commitStageHandProp.mockReturnValueOnce(false);
+    fireEvent.click(item.getByRole("button", { name: "왼손에 들기" }));
+    expect(chosen).toHaveBeenCalledTimes(2);
   });
 
   it("편집 중에는 막고 인물이나 소품이 바뀌면 다시 고르도록 안내한다", () => {

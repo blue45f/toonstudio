@@ -2,12 +2,15 @@ import { Group, SkinnedMesh, Vector3, Vector4, type Object3D, type Skeleton } fr
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
-import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
-import { isStageFaceLayer } from "./studio-stage-face-binding";
+import {
+  collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, createStudioBg3dThreePoseController,
+} from "./studio-background-3d-rig";
+import { isStageFaceLayer, STAGE_HERO_FACE_TARGET_COUNT } from "./studio-stage-face-binding";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
 type SoleDelta = (before: BgCustomModelInstance, after: BgCustomModelInstance) => number;
 const probes = new WeakMap<Object3D, SoleDelta | null>();
+const affectsSole = /^mixamorig:?(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))$/u;
 const footNames = ["LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase"];
 
 function skinnedMeshes(root: Object3D) {
@@ -64,35 +67,22 @@ function createSoleHeightProbe(root: Object3D): SoleDelta | null {
     if (!["Hips", "Spine02", "headfront", "LeftLeg", "RightLeg", ...footNames].every(name => names.has(name))) return null;
     return createPoseDelta(root, skins);
   }
-  if (!findStageWebtoonSkin(root)) return null;
-  // 포즈 ID는 원고에 남지 않는다. 좌우 허벅지와 무릎의 꺾임으로 착석 진입·해제를 구분한다.
-  const legs = new Map<string, string>();
-  for (const { key, name } of collectStudioBg3dThreeJoints(root)) {
-    if (/^mixamorig:?(Left|Right)(UpLeg|Leg)$/u.test(name)) legs.set(key, name);
-  }
-  const seated = ({ pose }: BgCustomModelInstance) => {
-    if (!pose?.enabled || pose.weight <= 0) return false;
-    const bent = new Set<string>();
-    for (const { jointKey, rotationOffset: [x, , , w] } of pose.joints) {
-      const name = legs.get(jointKey);
-      if (!name) continue;
-      // q와 -q는 같은 회전이다. X축 기준 약 45° 이상 접힌 양쪽 다리만 받는다.
-      const sign = name.endsWith("UpLeg") ? -1 : 1;
-      if (2 * x * w * sign > Math.SQRT1_2) bent.add(name);
-    }
-    return bent.size === 4;
-  };
-  // 서기·표정·손가락 작업에는 복제본을 만들지 않는다.
+  const body = findStageWebtoonSkin(root)?.body;
+  if (!body || skins.some(item => item.skeleton !== body.skeleton)) return null;
+  // 한쪽 발만 앞으로 내딛거나 뒤로 물러설 때도 밑창 높이가 변한다. 하체를 쓰지 않는 원고는 복제하지 않는다.
+  const keys = new Set(collectStudioBg3dThreeJoints(root).filter(joint => affectsSole.test(joint.name)).map(joint => joint.key));
+  const moved = ({ pose }: BgCustomModelInstance) => pose?.enabled && pose.weight > 0
+    && pose.joints.some(({ jointKey, rotationOffset: [x, y, z] }) => keys.has(jointKey) && (x !== 0 || y !== 0 || z !== 0));
   let measure: SoleDelta | null | undefined;
   return (before, after) => {
-    if (!seated(before) && !seated(after)) return 0;
+    if (!moved(before) && !moved(after)) return 0;
     if (measure === undefined) measure = createPoseDelta(root, skins);
     return measure?.(before, after) ?? 0;
   };
 }
 
-function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDelta | null {
-  // 렌더링 중인 복제본이나 여러 인물이 공유하는 원본에 시험 포즈를 적용하지 않는다.
+/** 렌더링 중인 복제본이나 여러 인물이 공유하는 원본에 시험 포즈를 적용하지 않는다. */
+export function cloneStudioBg3dPoseRig(root: Object3D, skins: readonly SkinnedMesh[] = skinnedMeshes(root)) {
   const copy = clone(root);
   const copies = skinnedMeshes(copy);
   if (copies.length !== skins.length) return null;
@@ -105,6 +95,13 @@ function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDel
     if (shared) target.skeleton = shared;
     else skeletons.set(source, target.skeleton);
   }
+  return { copy, copies };
+}
+
+function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDelta | null {
+  const rig = cloneStudioBg3dPoseRig(root, skins);
+  if (!rig) return null;
+  const { copy, copies } = rig;
   const webtoon = findStageWebtoonSkin(copy);
   const mesh = skins.length === 1 && !webtoon ? copies[0] : null;
   const soles = mesh && collectSoleVertices(mesh);
@@ -113,7 +110,7 @@ function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDel
   const keys = new Set<string>();
   for (const { key, jointIndex, name } of controller.joints) {
     if (webtoon) {
-      if (/^mixamorig:?(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))$/u.test(name)) keys.add(key);
+      if (affectsSole.test(name)) keys.add(key);
     } else {
       const bone = mesh?.skeleton.bones[jointIndex];
       if (bone && soles?.influences.has(bone)) keys.add(key);
@@ -146,6 +143,18 @@ function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDel
   return (before, after) => measure(before) - measure(after);
 }
 
+/** 기본 인물은 얼굴과 몸·신발이 별도 메시다. 밑창에 변위가 있거나 출처를 모르는 키가 섞이면 보정하지 않는다. */
+function canMeasureSole(root: Object3D, morph: BgCustomModelInstance["morph"]) {
+  if (!morph?.enabled || !morph.targets.length || isStageFaceLayer(root, morph)) return true;
+  const skin = findStageWebtoonSkin(root);
+  if (skin?.body.name !== "TS_Body" || [skin.body, ...skin.soles].some(mesh =>
+    mesh.geometry.morphAttributes.position?.length)) return false;
+  const targets = collectStudioBg3dThreeMorphTargets(root);
+  if (targets.length !== STAGE_HERO_FACE_TARGET_COUNT) return false;
+  const face = new Set(targets.filter(target => target.name.startsWith("facs:")).map(target => target.key));
+  return morph.targets.every(target => face.has(target.targetKey));
+}
+
 /** 원고의 높이를 덮어쓰지 않고 자세가 바꾼 발바닥 높이만 같은 편집에서 상쇄한다. */
 export function groundBgCustomModelPose(
   previous: BgCustomModelInstance,
@@ -154,10 +163,9 @@ export function groundBgCustomModelPose(
 ): BgCustomModelInstance {
   const { constraints, morph } = previous;
   if (!root || previous.parentId || previous.linkedSourceId || previous.locked || previous.animation
-    || (constraints?.enabled && (constraints.aims.length || constraints.twoBoneIks.length))
-    || (morph?.enabled && morph.targets.length && !isStageFaceLayer(root, morph))
-    || (next.morph !== morph && next.morph?.enabled && next.morph.targets.length && !isStageFaceLayer(root, next.morph))) return next;
+    || (constraints?.enabled && (constraints.aims.length || constraints.twoBoneIks.length))) return next;
   try {
+    if (!canMeasureSole(root, morph) || (next.morph !== morph && !canMeasureSole(root, next.morph))) return next;
     let measure = probes.get(root);
     if (measure === undefined) {
       measure = createSoleHeightProbe(root);

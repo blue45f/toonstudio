@@ -10,6 +10,7 @@ import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review"
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { useStageToolAnchor } from "./useStageToolAnchor";
+import type { StageHandSelection } from "./useStageHandSelection";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { isStageHandProp, stageGripShape } from "./studio-stage-grip-shapes";
@@ -34,6 +35,7 @@ type Host = Pick<StudioUnifiedStageHostLike,
 interface Props {
   readonly h: Host;
   readonly actorId: string;
+  readonly handSelection?: StageHandSelection;
   readonly onAdd: AddStageFurniture;
   readonly busy: boolean;
 }
@@ -66,14 +68,17 @@ function inspectGrip(h: Host, actorId: string) {
   return { actor, modelId: actor.modelId, props, ready, blocked };
 }
 
-export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
+export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }: Props) {
   const bt = useBilingual("StudioStageGripTools");
   const anchor = useStageToolAnchor("props");
-  const [hand, choose] = useState<Side>("right");
-  const [error, setError] = useState(false);
-  const current = useRef<Host | null>(null);
+  const [localSide, setLocalSide] = useState<Side>("right");
+  const hand = handSelection?.single ?? localSide;
+  const choose = handSelection?.select ?? setLocalSide;
+  const [failedHand, setFailedHand] = useState<Side | null>(null);
+  if (failedHand && failedHand !== hand) setFailedHand(null);
+  const current = useRef<{ h: Host; hand: Side } | null>(null);
   useLayoutEffect(() => {
-    current.current = h;
+    current.current = { h, hand };
     return () => { current.current = null; };
   });
   const state = inspectGrip(h, actorId);
@@ -100,15 +105,15 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
   const move = (prop: typeof props[number], side: Side, release = false) => {
     if (busy || blocked || !release && !ready || prop.locked) return;
     const ok = gripStageHandProp(h, actorId, prop.model.id, prop.entry.id, side, release);
-    setError(!ok);
-    if (ok) choose(side);
+    setFailedHand(ok ? null : hand);
+    if (ok && side !== hand) choose(side);
   };
   const add = (entry: typeof options[number]) => {
     if (disabled || held || !h.importMarketplaceModelFiles) return;
-    setError(false);
+    setFailedHand(null);
     const gripTarget = { actorId, actorModelId: modelId, hand, assetId: entry.id };
     onAdd(name(entry.id), [{ entry, gripTarget }], () => {
-      const live = current.current && inspectGrip(current.current, actorId);
+      const live = current.current?.hand === hand ? inspectGrip(current.current.h, actorId) : null;
       return Boolean(live?.ready && !live.blocked && live.modelId === modelId
         && !live.props.some(prop => prop.model.handGrip?.side === hand));
     });
@@ -127,7 +132,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
           const item = props.find(prop => prop.model.handGrip?.side === side);
           return <button key={side} type="button" disabled={busy} aria-pressed={hand === side}
             className={button + " aria-pressed:border-accent aria-pressed:bg-accent-soft"}
-            onClick={() => { choose(side); setError(false); }}>
+            onClick={() => { choose(side); setFailedHand(null); }}>
             {hand === side && <Check size={14} aria-hidden className="me-1 inline-block align-middle" />}
             {label(side)}{item && <span className="block font-normal">{name(item.entry.id)}</span>}
           </button>;
@@ -169,7 +174,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
             </details>}
           </>
         )}
-      {error && <p role="alert" className="text-xs text-fg-2">
+      {failedHand && <p role="alert" className="text-xs text-fg-2">
         {bt("손을 바꾸지 못했어요. 인물과 소품의 크기와 잠금을 확인하세요.", "Check character and prop size and lock status.")}
       </p>}
     </section>

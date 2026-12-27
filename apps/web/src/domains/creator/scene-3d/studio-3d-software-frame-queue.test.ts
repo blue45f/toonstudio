@@ -1,7 +1,7 @@
 import { WebGLRenderTarget } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deferBusyStageDisplay, limitStageSoftwareFrames } from "./studio-bg3d-software-frame-queue";
+import { deferBusyStageDisplay, limitStageSoftwareFrames } from "./studio-3d-software-frame-queue";
 
 function fixture() {
   let target: WebGLRenderTarget | null = null;

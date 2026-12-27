@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StoryThreeDBlockingStrip } from "../planning/story-beats/StoryThreeDBlockingStrip";
 import { StudioBg3dAssistantReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
 import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
 import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
@@ -499,6 +500,56 @@ describe("BG3D modal compositor boundary", () => {
     expect(screen.queryByTestId("bg3d-batch-cancel")).toBeNull();
     expect(screen.getByRole("button", { name: /^닫기$/ }).getAttribute("data-bg3d-initial-focus")).toBe("true");
     expect(screen.getByTestId("bg3d-open-hybrid-dcc-link")).toBeDefined();
+  });
+
+  it("원고를 촬영하는 동안 헤더에서 구간을 알리고 해당 요청만 중단한다", () => {
+    const task = new StudioBg3dInsertTask();
+    const view = renderModal(host({ isCapturing: true, ltInsertAbortRef: { current: task } }));
+    const cancel = screen.getByRole("button", { name: "원고 넣기 취소" });
+    expect(document.activeElement).toBe(cancel);
+    expect(cancel.closest("[inert]")).toBeNull();
+    expect(screen.queryByTestId("bg3d-batch-cancel")).toBeNull();
+    expect(screen.queryByRole("group", { name: "3D 편집 모드" })).toBeNull();
+    act(() => task.update({ completed: 2, total: 4 }));
+    const progress = screen.getByTestId("bg3d-insert-progress");
+    expect(progress.textContent).toContain("촬영 2 / 4");
+    expect(progress.querySelector("progress")?.value).toBe(2);
+    fireEvent.click(cancel);
+    expect(task.signal.aborted).toBe(true);
+    expect(progress.textContent).toBe("취소 중");
+    expect(cancel.getAttribute("aria-disabled")).toBe("true");
+    act(() => task.update({ completed: 3, total: 4 }));
+    expect(progress.textContent).toBe("취소 중");
+    view.rerender(createElement(StudioBg3dEditorModal, { h: host() }));
+    expect(screen.queryByTestId("bg3d-insert-progress")).toBeNull();
+  });
+
+  it.each(["simple", "pro"] as const)("%s에서 취소한 Enter를 누르고 있어도 복귀한 원고 넣기·닫기가 실행되지 않는다", async mode => {
+    const task = new StudioBg3dInsertTask(), action = vi.fn();
+    const captureTestChildren = <button type="button" className="scene-assistant__primary" onClick={action}>원고 넣기</button>;
+    const h = host({ defaultExperienceMode: mode, captureTestChildren, requestUserClose: action });
+    const view = renderModal({ ...h, isCapturing: true, ltInsertAbortRef: { current: task } });
+    const cancel = screen.getByRole("button", { name: "원고 넣기 취소" });
+    expect(fireEvent.keyDown(cancel, { key: "Enter", repeat: true })).toBe(false);
+    fireEvent.click(cancel);
+    await act(async () => view.rerender(<StudioBg3dEditorModal h={h} />));
+    const target = screen.getByRole("button", { name: mode === "simple" ? "원고 넣기" : "닫기" });
+    expect(document.activeElement).toBe(target);
+    expect(fireEvent.keyDown(target, { key: "Enter", repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(target, { key: "Enter" })).toBe(true);
+    fireEvent.click(target); expect(action).toHaveBeenCalledOnce();
+  });
+
+  it("원고를 적용하는 동안 취소 버튼은 초점을 유지하며 저장을 중단하지 않는다", () => {
+    const task = new StudioBg3dInsertTask();
+    renderModal(host({ isCapturing: true, ltInsertAbortRef: { current: task } }));
+    const cancel = screen.getByRole("button", { name: "원고 넣기 취소" });
+    act(() => task.update("applying"));
+    expect(document.activeElement).toBe(cancel);
+    expect(screen.getByTestId("bg3d-insert-progress").textContent).toBe("원고에 적용 중");
+    expect(cancel.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(cancel);
+    expect(task.signal.aborted).toBe(false);
   });
 
   it("does not dismiss or expose scene editing while a capture owns the scene", () => {

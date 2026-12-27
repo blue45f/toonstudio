@@ -6,9 +6,8 @@ import {
 } from "../workspace/background-3d-model";
 import { mergeStudioGeneric3dWorkflowMaps } from "../workspace/generic-3d-workflow-metadata";
 import {
-  bindStudioBg3dImageCharacterScale, expandStudioBg3dPlacementRecords, planStudioBg3dImportBindings,
+  bindStudioBg3dImageCharacterScale, expandStudioBg3dPlacementRecords, planStudioBg3dImportBindings, studioBg3dPlacementName,
 } from "./studio-bg3d-import-source-binding";
-
 import type { StudioBg3dEditorRecipeHost } from "./studio-bg3d-editor-recipe-run";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type {
@@ -58,7 +57,7 @@ import {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
 import { planStageRecast } from "./studio-stage-recast";
-import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, stageOpeningView, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { forgetStudioModelStorage, sessionUsesStudioModelStorage } from "./studio-bg3d-session-model-storage";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
@@ -105,9 +104,9 @@ interface StudioBg3dLiveSceneSnapshotRef {
  * Every editor local the model-library import/delete actions read, under the exact names the
  * original `StudioBackground3D` body used. Refs stay refs so reads and mutations keep identity.
  */
-export interface StudioBg3dModelImportActionsContext {
+export interface StudioBg3dModelImportActionsContext extends Partial<Pick<StudioBg3dHistoryCommandRefs, "historyRef" | "historyCommandTimelineRef">> {
   readonly stageCamera?: StudioStageImportCameraContext;
-  readonly historyRef?: StudioBg3dHistoryCommandRefs["historyRef"];
+  readonly canRecastStageFamily?: (ids: readonly string[]) => boolean;
   readonly attachmentByStorageModelIdRef: RefObject<Map<string, StudioBg3dModelAttachment>>;
   readonly captureInFlightRef: RefObject<boolean>;
   readonly destructiveMutationGuardRef: RefObject<StudioBg3dDestructiveMutationGuard>;
@@ -488,11 +487,12 @@ export function createStudioBg3dModelImportActions(
             const scale = resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached);
             const instances = createStudioBg3dImportedInstances(
               record.id, liveModels.length + stagedPlacements.length, scale, cached, mount, placement,
-              !initialCamera && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
+              !initialCamera && !replacement && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
             );
             const skpSource = plannedSkpSourcePaths[index] == null ? null : { contentHash: record.contentHash, name: record.name };
+            const name = placement?.label ?? studioBg3dPlacementName(record.id, record.name, attachment);
             for (const instance of instances) {
-              stagedPlacements.push(nameNewStudioBg3dCustomModel(linkStudioBg3dSkpPlacement(instance, skpSource), placement?.label ?? record.name, {
+              stagedPlacements.push(nameNewStudioBg3dCustomModel(linkStudioBg3dSkpPlacement(instance, skpSource), name, {
                 primitives: liveScene.primitives, customModels: [...liveModels, ...stagedPlacements],
               }));
             }
@@ -548,7 +548,7 @@ export function createStudioBg3dModelImportActions(
             records, nextAttachmentByStorageId, plannedSourceFormats,
           );
           commitWithStageModelBindings(ctx, nextAttachmentByStorageId, nextStorageIdByAttachment, () => {
-            commitStudioBg3dModelImport(ctx, current, placements, initialCamera ?? openingView, replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
+            commitStudioBg3dModelImport(ctx, current, placements, initialCamera ?? stageOpeningView(ctx, plannedPlacements, openingView), replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
           });
           setModelLibrary(libraryEntries);
           setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));

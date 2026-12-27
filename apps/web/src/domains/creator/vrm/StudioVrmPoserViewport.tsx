@@ -27,7 +27,7 @@ import { StudioVrmBroadcastPreviewBridge } from "./StudioVrmBroadcastPreview";
 import { StudioVrmGroundShadow } from "./StudioVrmGroundShadow";
 import { StudioVrmGripContactRefine } from "./StudioVrmGripContactRefine";
 import { StudioVrmJointHandles } from "./StudioVrmJointHandles";
-import { VrmLighting } from "./StudioVrmLighting";
+import { StudioVrmViewportLighting } from "./StudioVrmLighting";
 import { VrmPoseBoneOverlay } from "./StudioVrmPoseBoneOverlay";
 import { VIEWPORT_BTN } from "./StudioVrmPoserTypes";
 import { StudioVrmViewportStatusOverlay } from "./StudioVrmViewportStatusOverlay";
@@ -368,7 +368,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   }}
                 >
                   <StudioVrmCanvasSizeSync dpr={canvasDpr} paused={captureActive} />
-                  {refineInk && vrm ? <StudioVrmStillInk vrm={vrm} /> : null}
+                  {refineInk && vrm ? <StudioVrmStillInk vrm={vrm} captureOperationRef={h.captureOperationRef} /> : null}
                   <CaptureBridge onCaptureUpdate={onCaptureUpdate} onContextLostChange={h.setVrmContextLost} />
                   {broadcastPreviewReceipt ? (
                     <StudioVrmBroadcastPreviewBridge
@@ -391,7 +391,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                     interactionLocked={viewportCameraInteractionLocked || broadcastPreviewActive}
                   />
                   <ViewportController onReady={handleViewportReady} vrm={vrm} presetId={activeCameraId} cutCameraRef={h.cutCameraRef} />
-                  <VrmLighting
+                  <StudioVrmViewportLighting
                     tone={lightingTone}
                     lighting={lighting}
                     env={envVariant}

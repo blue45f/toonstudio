@@ -5,6 +5,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StageActorDetailView, StageDetailFailure } from "./useStageActorDetailView";
+import type { StageHandSelection } from "./useStageHandSelection";
 
 const choices = [
   ["figure", PersonStanding, "전신", "Body"],
@@ -13,12 +14,15 @@ const choices = [
   ["rightHand", Hand, "오른손", "Right hand"],
 ] as const;
 
-export function StageActorDetailTools({ detail, locked }: { detail: StageActorDetailView; locked: boolean }) {
+export function StageActorDetailTools({ detail, locked, handSelection }: {
+  detail: StageActorDetailView; locked: boolean; handSelection?: StageHandSelection;
+}) {
   const bt = useBilingual("StageActorDetailTools");
   const anchor = useStageToolAnchor("detail");
   const [failed, setFailed] = useState<StageDetailFailure | null>(null);
   const [alignHand, setAlignHand] = useState(true);
-  const [hand, setHand] = useState<"leftHand" | "rightHand" | null>(null);
+  // 손 모양을 고르는 것만으로는 카메라를 옮기지 않는다. 손등 맞춤은 실제로 확대한 손에만 적용한다.
+  const [viewedHand, setViewedHand] = useState<"leftHand" | "rightHand" | null>(null);
   const hints = {
     selection: bt("화면에서 인물 한 명을 선택하세요.", "Select one character on the stage."),
     hidden: bt("인물과 소품을 보이게 한 뒤 다시 시도하세요.", "Show the character and prop, then retry."),
@@ -37,8 +41,8 @@ export function StageActorDetailTools({ detail, locked }: { detail: StageActorDe
         title={bt("손을 확대할 때 손등 쪽으로 카메라를 돌립니다.", "Turn toward the back of the hand when zooming in.")}
         onClick={() => {
           const next = !alignHand;
-          if (hand && detail.restore) {
-            const reason = detail.focus(hand, next);
+          if (viewedHand && detail.restore) {
+            const reason = detail.focus(viewedHand, next);
             setFailed(reason);
             if (reason) return;
           }
@@ -51,20 +55,28 @@ export function StageActorDetailTools({ detail, locked }: { detail: StageActorDe
     </div>
     <div role="group" aria-label={bt("선택 인물 확대", "Frame selected character")}
       className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-card p-1">
-      {choices.map(([shot, Icon, ko, en]) => (
-        <button type="button" key={shot} disabled={detail.disabled}
+      {choices.map(([shot, Icon, ko, en]) => {
+        const target = shot === "leftHand" || shot === "rightHand" ? shot : null;
+        const side = target === "leftHand" ? "left" : target === "rightHand" ? "right" : null;
+        const current = side && handSelection?.single === side;
+        return <button type="button" key={shot} disabled={detail.disabled}
+          aria-current={current ? "true" : undefined}
+          title={current ? bt("선택한 손", "Selected hand") : undefined}
           aria-label={shot === "figure" ? bt("전신 보기", "Frame body") : bt(ko + " 크게 보기", "Frame " + en.toLowerCase())}
-          className={"flex min-h-12 min-w-11 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold leading-tight text-fg hover:bg-raised active:bg-accent-soft disabled:text-fg-3 " + STUDIO_FOCUS_RING}
+          className={"relative flex min-h-12 min-w-11 touch-manipulation flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold leading-tight text-fg hover:bg-raised active:bg-accent-soft aria-[current=true]:bg-accent-soft disabled:text-fg-3 " + STUDIO_FOCUS_RING}
           onClick={() => {
-            const target = shot === "leftHand" || shot === "rightHand" ? shot : null;
             const error = target && !alignHand ? detail.focus(target, false) : detail.focus(shot);
-            if (!error) setHand(target);
+            if (!error) {
+              setViewedHand(target);
+              if (side) handSelection?.select(side);
+            }
             setFailed(error);
           }}>
+          {current && <Check aria-hidden size={13} className="absolute right-1 top-1 text-accent" />}
           <Icon size={17} aria-hidden className={shot === "leftHand" ? "-scale-x-100" : undefined} />
           {bt(ko, en)}
-        </button>
-      ))}
+        </button>;
+      })}
     </div>
     {(locked || failed) && <p role="status" className="text-xs leading-relaxed text-fg-2">
       {locked ? bt("구도 고정을 풀면 확대할 수 있어요.", "Unlock framing to zoom in.")

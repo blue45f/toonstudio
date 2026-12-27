@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Color } from "three";
 
 import {
@@ -119,3 +120,6 @@ export function VrmLighting({
     </>
   );
 }
+
+// 같은 조명에서 패널만 갱신할 때 새 Color 객체가 R3F의 다음 프레임을 예약하지 않게 한다.
+export const StudioVrmViewportLighting = memo(VrmLighting);
