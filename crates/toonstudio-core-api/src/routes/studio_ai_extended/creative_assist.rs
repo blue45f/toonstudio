@@ -209,6 +209,18 @@ fn handle_lora_quota_status(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let _user_id = require_session_user_id(ctx, Some("LORA_QUOTA_LOGIN_REQUIRED"), "LoRA GPU 할당량 상태 조회는 로그인이 필요해요.")?;
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        // migrations/0001..0171 및 schema/에 LoRA GPU 할당량·표준 큐 테이블이 없고
+        // NestJS StudioLoraGpuQuotaGuard도 인메모리 Map 전용이므로 가짜 0 값 없이 fail-closed 503 유지.
+        let _pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
+        return Err(super::pg17_common::pg17_feature_unavailable(
+            "LORA_GUARD_PG17_UNAVAILABLE",
+            "PostgreSQL 직접 연결 모드에서는 LoRA GPU 할당량 원장이 아직 연결되지 않았어요.",
+        ));
+    }
     let now_ms = unix_timestamp_ms();
     let (day, month) = (utc_day_key(now_ms), utc_month_key(now_ms));
 
@@ -270,6 +282,17 @@ fn handle_lora_eligibility(
         .ok_or_else(|| ApiError::bad_request("estimatedCostKrw는 0~1,500,000 정수여야 해요."))?;
     if workload != "standard_gpu_queue" {
         return Ok(json_no_store(503, &lora_reject_val(503, "LORA_STAGE_DISABLED", "현재 환경에서는 전용 화풍 LoRA GPU 경로가 비활성화되어 있어요.", false, None)));
+    }
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        // migrations/0001..0171 및 schema/에 LoRA 멱등성·일일 표준 큐 카운터 테이블이 없어 fail-closed 503 유지.
+        let _pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
+        return Err(super::pg17_common::pg17_feature_unavailable(
+            "LORA_GUARD_PG17_UNAVAILABLE",
+            "PostgreSQL 직접 연결 모드에서는 LoRA GPU 자격 심사 원장이 아직 연결되지 않았어요.",
+        ));
     }
 
     let now_ms = unix_timestamp_ms();
@@ -479,10 +502,36 @@ fn handle_creative_assist_post(
     let p_tok = ((raw_input.len() / 4).max(8)) as u64;
     let c_tok = ((data.to_string().len() / 4).max(16)) as u64;
     let now_ms = unix_timestamp_ms();
-    let _ = run_ledger(state, ledger, false, |guard| {
-        record_zero_cost_audit(guard, format!("assist-{}", random_uuid_v4()), "local-zero-cost-fallback", "studio-deterministic-coach", (Some(p_tok), Some(c_tok)), "로컬 결정론적 창작 보조(운영 과금 ₩0)", now_ms);
-        Ok(Value::Null)
-    })?;
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        let pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
+        if let Some(idem) = req.single_header("idempotency-key").map(str::trim).filter(|s| !s.is_empty()) {
+            let receipt = crate::pg_rw::studio_ai::quota_admission::ReceiptMutationInput {
+                user_id: _user_id.to_string(),
+                user_key_hash: crate::crypto::sha256(format!("{_user_id}\0{idem}").as_bytes()),
+                request_hash: crate::crypto::sha256(&req.body),
+                fence: 0,
+            };
+            if let Some(_conflict) = crate::pg_rw::studio_ai::quota_admission::claim_creative_assist_receipt(pool, receipt.clone())
+                .map_err(|e| super::pg17_common::map_pg_rw_err(super::pg17_common::STUDIO_AI_DOMAIN, e))?
+            {
+                return Err(super::pg17_common::with_no_store_err(ApiError::conflict(
+                    "IDEMPOTENCY_REPLAY_BLOCKED",
+                    "이미 처리되었거나 충돌하는 창작 보조 요청이에요.",
+                    None,
+                )));
+            }
+            let _ = crate::pg_rw::studio_ai::quota_admission::mark_receipt_sent(pool, receipt.clone());
+            let _ = crate::pg_rw::studio_ai::quota_admission::mark_receipt_succeeded(pool, receipt);
+        }
+    } else {
+        let _ = run_ledger(state, ledger, false, |guard| {
+            record_zero_cost_audit(guard, format!("assist-{}", random_uuid_v4()), "local-zero-cost-fallback", "studio-deterministic-coach", (Some(p_tok), Some(c_tok)), "로컬 결정론적 창작 보조(운영 과금 ₩0)", now_ms);
+            Ok(Value::Null)
+        })?;
+    }
     Ok(json_no_store(200, &json!({
         "provider": "local-zero-cost-fallback", "providerTier": "local-fallback", "providerBilledUsd": Value::Null,
         "model": "studio-deterministic-coach", "result": { "mode": mode, "data": data },
@@ -530,10 +579,17 @@ fn handle_approved_dialogue_review(
         },
     }]);
     let now_ms = unix_timestamp_ms();
-    let _ = run_ledger(state, ledger, false, |guard| {
-        record_zero_cost_audit(guard, format!("dialogue-review-{}", random_uuid_v4()), "local-zero-cost-fallback", "studio-deterministic-coach", (Some(((approved.len() + current.len()) / 4).max(8) as u64), Some(32)), "로컬 결정론적 승인 대사 비교 검수(운영 과금 ₩0)", now_ms);
-        Ok(Value::Null)
-    })?;
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        let _pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
+    } else {
+        let _ = run_ledger(state, ledger, false, |guard| {
+            record_zero_cost_audit(guard, format!("dialogue-review-{}", random_uuid_v4()), "local-zero-cost-fallback", "studio-deterministic-coach", (Some(((approved.len() + current.len()) / 4).max(8) as u64), Some(32)), "로컬 결정론적 승인 대사 비교 검수(운영 과금 ₩0)", now_ms);
+            Ok(Value::Null)
+        })?;
+    }
     Ok(json_no_store(200, &json!({
         "provider": "local-zero-cost-fallback", "model": "studio-deterministic-coach",
         "costGuaranteedZeroUsd": 0, "paidBillingBlocked": true,
@@ -580,10 +636,17 @@ fn handle_messages(
     let (in_tok, out_tok) = (((total_chars / 3).max(8)) as u64, ((reply.chars().count() / 3).max(12)) as u64);
     let now_ms = unix_timestamp_ms();
     let msg_id = format!("msg_{}", random_uuid_v4());
-    let _ = run_ledger(state, ledger, false, |guard| {
-        record_zero_cost_audit(guard, msg_id.clone(), "local-zero-cost-fallback", "studio-deterministic-coach", (Some(in_tok), Some(out_tok)), "로컬 결정론적 Messages 응답(운영 과금 ₩0)", now_ms);
-        Ok(Value::Null)
-    })?;
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        let _pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
+    } else {
+        let _ = run_ledger(state, ledger, false, |guard| {
+            record_zero_cost_audit(guard, msg_id.clone(), "local-zero-cost-fallback", "studio-deterministic-coach", (Some(in_tok), Some(out_tok)), "로컬 결정론적 Messages 응답(운영 과금 ₩0)", now_ms);
+            Ok(Value::Null)
+        })?;
+    }
     Ok(json_no_store(200, &json!({
         "provider": "local-zero-cost-fallback", "model": "studio-deterministic-coach",
         "costGuaranteedZeroUsd": 0, "paidBillingBlocked": true,
@@ -611,10 +674,17 @@ fn handle_images(
         return Err(ApiError::bad_request("지원하지 않는 promptVersion이에요."));
     }
     let now_ms = unix_timestamp_ms();
-    let _ = run_ledger(state, ledger, false, |guard| {
-        record_zero_cost_audit(guard, format!("img-blocked-{}", random_uuid_v4()), "personal-creator-runtime", "disabled-zero-operator-billing", (Some(0), Some(0)), "유료 서버 이미지 생성 차단(운영 과금 ₩0)", now_ms);
-        Ok(Value::Null)
-    })?;
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        let _pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
+    } else {
+        let _ = run_ledger(state, ledger, false, |guard| {
+            record_zero_cost_audit(guard, format!("img-blocked-{}", random_uuid_v4()), "personal-creator-runtime", "disabled-zero-operator-billing", (Some(0), Some(0)), "유료 서버 이미지 생성 차단(운영 과금 ₩0)", now_ms);
+            Ok(Value::Null)
+        })?;
+    }
     Ok(json_no_store(503, &json!({
         "statusCode": 503, "error": "Service Unavailable", "code": "PERSONAL_CREATOR_RUNTIME_REQUIRED",
         "directBrowserConnection": true, "operatorFunded": false, "paidBillingBlocked": true,

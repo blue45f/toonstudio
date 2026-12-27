@@ -1,7 +1,7 @@
 // 회차 메타데이터 스냅샷 공급 계층.
 //
 // 수집은 로컬 수동 도구(scripts/crawl-episodes.mjs)만 수행하고, 결과는 번들 스냅샷
-// apps/api/data/title-episodes.json 으로 커밋된다. 배포된 API는 catalog-file 과 같은
+// data/catalog/title-episodes.json 으로 커밋된다. 배포된 API는 catalog-file 과 같은
 // 규약으로 부팅 시(첫 상세 요청 시) 한 번 읽어 작품 상세 응답 루트에 episodes 를 붙인다.
 // 스냅샷이 없거나 손상됐으면 회차 없이 기존 상세를 그대로 돌려준다(빈 상태가 정직한 폴백).
 import { existsSync, readFileSync } from "node:fs";
@@ -11,8 +11,8 @@ import { gunzipSync } from "node:zlib";
 import type { Title, TitleEpisode, TitleEpisodeEntry } from "@toonstudio/contracts/types";
 
 const CANDIDATES = [
-  "apps/api/data/title-episodes.json",
-  "apps/api/data/title-episodes.json.gz",
+  "data/catalog/title-episodes.json",
+  "data/catalog/title-episodes.json.gz",
   "data/title-episodes.json",
   "data/title-episodes.json.gz",
   "title-episodes.json",

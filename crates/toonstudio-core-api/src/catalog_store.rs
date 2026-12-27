@@ -504,7 +504,7 @@ fn resolve_catalog_path(explicit_file: Option<&str>) -> Option<PathBuf> {
         return pb.exists().then_some(pb);
     }
     let candidates = [
-        "apps/api/data/catalog.json.gz",
+        "data/catalog/catalog.json.gz",
         "data/catalog.json.gz",
         "catalog.json.gz",
     ];

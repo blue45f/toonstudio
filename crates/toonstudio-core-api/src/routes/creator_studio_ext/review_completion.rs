@@ -15,7 +15,7 @@ use crate::crypto::{format_iso8601_utc, sha256_hex, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
 
-fn completion_err(status: u16, code: &str) -> ApiError {
+pub(super) fn completion_err(status: u16, code: &str) -> ApiError {
     let err_name = match status {
         403 => "Forbidden",
         404 => "Not Found",
@@ -294,10 +294,12 @@ pub(super) fn complete_review_task(
                     .pointer("/evidence/receipt/requestId")
                     .and_then(Value::as_str)
                     == Some(request_id);
-            ctx_json.as_object_mut().unwrap().insert(
-                "evidence".into(),
-                json!({ "receipt": existing.receipt, "current": is_cur }),
-            );
+            if let Some(map) = ctx_json.as_object_mut() {
+                map.insert(
+                    "evidence".into(),
+                    json!({ "receipt": existing.receipt, "current": is_cur }),
+                );
+            }
             return Ok(ctx_json);
         }
         if cur_rev != base_rev || proof_digest != proof_digest_in {
@@ -350,14 +352,13 @@ pub(super) fn complete_review_task(
                 created_at: now_iso,
             },
         );
-        ctx_json
-            .as_object_mut()
-            .unwrap()
-            .insert("baseRevision".into(), json!(next_rev));
-        ctx_json.as_object_mut().unwrap().insert(
-            "evidence".into(),
-            json!({ "receipt": receipt, "current": true }),
-        );
+        if let Some(map) = ctx_json.as_object_mut() {
+            map.insert("baseRevision".into(), json!(next_rev));
+            map.insert(
+                "evidence".into(),
+                json!({ "receipt": receipt, "current": true }),
+            );
+        }
         Ok(ctx_json)
     })?;
     Ok(private_no_store_json(200, &val))

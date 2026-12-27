@@ -67,12 +67,38 @@ pub(crate) fn has_sensitive_auth_headers(req: &HttpRequest) -> bool {
     })
 }
 
+pub(crate) fn collapsed_lower_path(path: &str) -> std::borrow::Cow<'_, str> {
+    if !path.contains("//") {
+        return std::borrow::Cow::Borrowed(path);
+    }
+    let mut out = String::with_capacity(path.len());
+    for seg in path.split('/').filter(|s| !s.is_empty()) {
+        out.push('/');
+        out.push_str(seg);
+    }
+    if out.is_empty() {
+        out.push('/');
+    }
+    std::borrow::Cow::Owned(out)
+}
+
 #[inline]
 pub(super) fn matches_domain(path: &str, root: &str) -> bool {
-    path == root
-        || path
-            .strip_prefix(root)
-            .is_some_and(|suffix| suffix.starts_with('/'))
+    if !path.contains("//") {
+        return path == root
+            || path
+                .strip_prefix(root)
+                .is_some_and(|suffix| suffix.starts_with('/'));
+    }
+    if !path.starts_with('/') {
+        return false;
+    }
+    let mut path_segs = path.split('/').filter(|s| !s.is_empty());
+    let mut root_segs = root.split('/').filter(|s| !s.is_empty()).peekable();
+    if root_segs.peek().is_none() {
+        return path_segs.next().is_none();
+    }
+    root_segs.all(|seg| path_segs.next() == Some(seg))
 }
 
 fn is_sso_outbound_http_route(method: &HttpMethod, path: &str) -> bool {
@@ -164,9 +190,10 @@ pub(super) fn route_request(
     let client_ip = shared_rate_limit::resolve_rate_limit_client_ip_addr(req, peer, &state.config);
 
     let may_proxy_to_legacy = !standalone
-        && strangler_proxy::identify_remaining_module_with_mode(
+        && strangler_proxy::identify_remaining_module_for_config(
             &req.normalized_lower_path,
             rust_db_auth,
+            &state.config,
         )
         .is_some();
     if !may_proxy_to_legacy
@@ -188,6 +215,7 @@ pub(super) fn route_request(
             ctx,
             pg_auth_user,
             peer,
+            client_ip,
             state,
             rust_db_auth,
         )? {
@@ -231,6 +259,7 @@ pub(super) fn route_request(
         ctx,
         pg_auth_user,
         peer,
+        client_ip,
         state,
         rust_db_auth,
     ) {
@@ -253,3 +282,26 @@ pub(super) fn route_request(
 #[cfg(test)]
 #[path = "native_dispatch_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod domain_match_tests {
+    use super::{collapsed_lower_path, matches_domain};
+    use std::borrow::Cow;
+
+    #[test]
+    fn matches_domain_collapses_double_slashes_without_prefix_false_positives() {
+        assert!(matches_domain("/api/me", "/api/me"));
+        assert!(matches_domain("/api//me", "/api/me"));
+        assert!(matches_domain("///api///me//profile", "/api/me"));
+        assert!(matches_domain("/api//admin//workspaces/toonstudio/save", "/api/admin/workspaces/toonstudio"));
+        assert!(matches_domain("/api/admin//membership/operations", "/api/admin/membership/operations"));
+        assert!(!matches_domain("/api//me-other", "/api/me"));
+        assert!(!matches_domain("/api//m", "/api/me"));
+        assert!(!matches_domain("api//me", "/api/me"));
+        assert!(matches_domain("//", "/"));
+        assert!(!matches_domain("//foo", "/"));
+        assert!(matches!(collapsed_lower_path("/api/me"), Cow::Borrowed("/api/me")));
+        assert_eq!(collapsed_lower_path("///api//me//profile/").as_ref(), "/api/me/profile");
+        assert_eq!(collapsed_lower_path("//").as_ref(), "/");
+    }
+}

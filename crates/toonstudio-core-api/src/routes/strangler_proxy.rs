@@ -94,6 +94,8 @@ pub const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/api/admin/quality/nestjs", "admin-nestjs-quality"),
     ("/api/admin/final-submission", "submission-review"),
     ("/api/admin/creator-support", "creator-support"),
+    ("/api/community/participation", "community-participation"),
+    ("/api/admin/community-participation", "community-participation"),
     ("/api/admin/trash/purge-expired", "studio-team-trash"),
     ("/api/creator/trash", "studio-team-trash"),
     ("/api/creator-support", "creator-support"),
@@ -114,6 +116,7 @@ pub const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
     ("/api/admin/commerce", "commerce"),
     ("/api/kmas", "catalog-kmas"),
     ("/api/creator/uploads", "studio-chunked-upload"),
+    ("/api/creator/analytics", "creator-analytics"),
     ("/api/creator", "creator"),
     ("/api/config", "catalog-config"),
     ("/api/studio-project-library", "studio-project-library"),
@@ -125,6 +128,7 @@ pub const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
     ("/api/me", "me"),
     ("/api/feedback", "feedback"),
     ("/api/business", "business-inquiry"),
+    ("/api/admin/business-inquiries", "business-inquiry"),
 ];
 
 fn matches_prefix(path: &str, prefix: &str) -> bool {
@@ -135,7 +139,9 @@ fn matches_prefix(path: &str, prefix: &str) -> bool {
 }
 
 pub(super) fn is_org_sso(path: &str) -> bool {
-    path.strip_prefix("/api/production/organizations/")
+    let collapsed = super::native_dispatch::collapsed_lower_path(path);
+    collapsed
+        .strip_prefix("/api/production/organizations/")
         .and_then(|p| p.split_once('/'))
         .is_some_and(|(id, rest)| !id.is_empty() && matches_prefix(rest, "sso"))
 }
@@ -177,7 +183,7 @@ pub fn identify_remaining_module_with_mode(
             | "/api/admin/production/operation-policy/preview"
             | "/api/admin/production/operation-policy/apply"
     ) {
-        return (!rust_db_authoritative).then_some("production-operation-policy");
+        return (!rust_db_authoritative).then_some("operation-policy");
     }
     if super::production_collaboration::matches_path(path) {
         return (!rust_db_authoritative).then_some("production-collaboration");
@@ -239,6 +245,20 @@ pub fn identify_remaining_module_with_mode(
     None
 }
 
+pub fn identify_remaining_module_for_config(
+    path: &str,
+    rust_db_authoritative: bool,
+    config: &ServerConfig,
+) -> Option<&'static str> {
+    let module = identify_remaining_module_with_mode(path, rust_db_authoritative)?;
+    let flag_domain = match module {
+        "auth-oauth" | "auth-email-verification" | "auth-password" | "auth-account-merge" => "auth",
+        "webhooks" if super::oauth_unlink_webhooks::matches_path(path) => "auth",
+        other => other,
+    };
+    (!config.is_pg17_domain_enabled(flag_domain)).then_some(module)
+}
+
 pub fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -254,7 +274,7 @@ pub fn handle_with_mode(
     rust_db_authoritative: bool,
 ) -> Result<HttpResponse, ApiError> {
     let Some(module_name) =
-        identify_remaining_module_with_mode(&req.normalized_lower_path, rust_db_authoritative)
+        identify_remaining_module_for_config(&req.normalized_lower_path, rust_db_authoritative, config)
     else {
         return Err(ApiError::not_found("Cannot handle route"));
     };

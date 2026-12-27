@@ -37,7 +37,7 @@ fn review_link_summary_json(link: &StoredReviewLink) -> Value {
     })
 }
 
-fn project_work_pages(content: &Value) -> Vec<(String, usize, String)> {
+pub(super) fn project_work_pages(content: &Value) -> Vec<(String, usize, String)> {
     let Some(arr) = content
         .get("pages")
         .or_else(|| content.get("pagesList"))
@@ -260,7 +260,7 @@ pub(super) fn revoke_review_link(
     Ok(private_no_store_json(200, &val))
 }
 
-fn validate_review_token(token: &str) -> Result<String, ApiError> {
+pub(super) fn validate_review_token(token: &str) -> Result<String, ApiError> {
     if !(32..=128).contains(&token.len())
         || !token
             .bytes()
@@ -463,7 +463,7 @@ pub(super) fn add_external_review_feedback(
     Ok(private_no_store_json(201, &val))
 }
 
-fn parse_feedback_anchor(val: Option<&Value>) -> Result<Option<Value>, ApiError> {
+pub(super) fn parse_feedback_anchor(val: Option<&Value>) -> Result<Option<Value>, ApiError> {
     match val {
         None | Some(Value::Null) => Ok(None),
         Some(Value::Object(map)) => {

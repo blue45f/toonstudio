@@ -241,6 +241,10 @@ fn extract_all_items(xml: &str) -> Vec<&str> {
 pub(super) struct KasiCalendarRow {
     pub sol_day: u32,
     pub sol_week: String,
+    pub lun_year: i32,
+    pub lun_month: u8,
+    pub lun_day: u8,
+    pub is_leap: bool,
 }
 
 pub(super) fn fetch_kasi_calendar_page(
@@ -284,7 +288,14 @@ pub(super) fn fetch_kasi_calendar_page(
         {
             return Err("row-mismatch");
         }
-        rows.push(KasiCalendarRow { sol_day: sd, sol_week: sw.into() });
+        rows.push(KasiCalendarRow {
+            sol_day: sd,
+            sol_week: sw.into(),
+            lun_year: ly,
+            lun_month: lm as u8,
+            lun_day: ld as u8,
+            is_leap: leap == "윤",
+        });
     }
     Ok((rows, total))
 }
@@ -296,14 +307,26 @@ pub(super) fn compare_kasi_calendar(month: &str, rows: &[KasiCalendarRow]) -> Re
     if rows.len() != expected { return Err("incomplete"); }
     let mut by_day = BTreeMap::new();
     for r in rows {
-        if by_day.insert(r.sol_day, r.sol_week.as_str()).is_some() { return Err("dup"); }
+        if by_day.insert(r.sol_day, r).is_some() { return Err("dup"); }
     }
     (1..=(expected as u32)).map(|d| {
-        let &sw = by_day.get(&d).ok_or("missing")?;
+        let r = by_day.get(&d).ok_or("missing")?;
+        let lunar = super::korean_lunar::solar_to_lunar(year, m, d).ok_or("lunar-range")?;
         let mut fields: Vec<&'static str> = Vec::new();
-        if WEEK_KO[weekday_sunday_zero(year, m, d)] != sw { fields.push("weekday"); }
+        if WEEK_KO[weekday_sunday_zero(year, m, d)] != r.sol_week { fields.push("weekday"); }
+        if lunar.year != r.lun_year || lunar.month != r.lun_month || lunar.day != r.lun_day {
+            fields.push("lunar-date");
+        }
+        if lunar.intercalation != r.is_leap { fields.push("leap-month"); }
         Ok(json!({ "date": format!("{year:04}-{m:02}-{d:02}"), "matches": fields.is_empty(), "fields": fields }))
     }).collect()
+}
+
+fn is_forbidden_text_char(c: char) -> bool {
+    c == '<'
+        || c == '>'
+        || c.is_control()
+        || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{206F}' | '\u{FEFF}')
 }
 
 pub(super) fn fetch_kasi_special_days_page(
@@ -351,7 +374,7 @@ pub(super) fn fetch_kasi_special_days_page(
         let kind = extract_tag(item, "dateKind").ok_or("kind")?;
         let name = extract_tag(item, "dateName").ok_or("name")?;
         let is_holiday = match extract_tag(item, "isHoliday") { Some("Y") => true, Some("N") => false, _ => return Err("hol") };
-        if kind != kind_code || name.is_empty() || name.chars().count() > 50 || name.chars().any(|c| c == '<' || c == '>' || c.is_control()) || !seen.insert((date.clone(), seq)) {
+        if kind != kind_code || name.is_empty() || name.chars().count() > 50 || name.chars().any(is_forbidden_text_char) || !seen.insert((date.clone(), seq)) {
             return Err("invalid");
         }
         items.push(json!({ "date": date, "sequence": seq, "name": name, "isHoliday": is_holiday }));
@@ -378,7 +401,7 @@ pub(super) fn fetch_free_horoscope(
     let r_sign = data.get("sign").and_then(Value::as_str).ok_or("sign")?;
     let text = data.get("horoscope").and_then(Value::as_str).map(str::trim).ok_or("text")?;
     let len = text.chars().count();
-    if r_date != date || r_period != period || !r_sign.eq_ignore_ascii_case(sign) || !(20..=6_000).contains(&len) || text.chars().any(|c| c == '<' || c == '>' || c.is_control()) {
+    if r_date != date || r_period != period || !r_sign.eq_ignore_ascii_case(sign) || !(20..=6_000).contains(&len) || text.chars().any(is_forbidden_text_char) {
         return Err("mismatch");
     }
     Ok(text.into())
