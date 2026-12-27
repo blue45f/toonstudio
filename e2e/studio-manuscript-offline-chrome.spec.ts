@@ -352,7 +352,7 @@ test("좁은 화면에서도 원고 스크롤 미리보기의 주요 조작을 �
 
   const preview = page.getByRole("dialog", { name: "세로 스크롤 미리보기", exact: true });
   const controls = [
-    ...["좁게", "보통", "넓게", "리듬 분석", "피드백 핀", "자동 스크롤 재생", "현재 페이지로", "닫기"]
+    ...["폰 375px", "태블릿 768px", "와이드", "리듬 분석", "피드백 핀", "자동 스크롤 재생", "현재 페이지로", "닫기"]
       .map((name) => preview.getByRole("button", { name, exact: true })),
     preview.getByRole("combobox", { name: "자동 스크롤 속도" }),
   ];
@@ -369,7 +369,7 @@ test("좁은 화면에서도 원고 스크롤 미리보기의 주요 조작을 �
     }
   }
 
-  const wide = preview.getByRole("button", { name: "넓게", exact: true });
+  const wide = preview.getByRole("button", { name: "와이드", exact: true });
   await wide.focus();
   await page.keyboard.press("Enter");
   await expect(wide).toHaveAttribute("aria-pressed", "true");
