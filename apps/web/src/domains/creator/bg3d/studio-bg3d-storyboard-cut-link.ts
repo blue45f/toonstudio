@@ -15,6 +15,7 @@
  * 모델 바이트·URL·런타임 핸들은 메타에 넣지 않는다. 노드 id와 값 스냅샷만 둔다.
  */
 
+import { readStudioBg3dSoleLift } from "../contracts/studio-bg3d-scene-document-graph";
 import type { StudioBg3dEnvironmentSettings } from "./studio-bg3d-hdri-environment";
 import type {
   StudioBg3dCameraSettings,
@@ -230,6 +231,8 @@ function validatePose(value: unknown, label: string): StudioBg3dPoseLayer | null
   if (value === null) return null;
   if (!isRecord(value)) fail(`${label} 포즈가 올바르지 않아요.`);
   if (typeof value.enabled !== "boolean" || !isFiniteNumber(value.weight)) fail(`${label} 포즈 가중치가 올바르지 않아요.`);
+  const soleLift = readStudioBg3dSoleLift(value.soleLift);
+  if (soleLift === null) fail(`${label} 발바닥 높이가 올바르지 않아요.`);
   if (!Array.isArray(value.joints) || value.joints.length > MAX_JOINT_OVERRIDES) fail(`${label} 관절 포즈가 올바르지 않아요.`);
   const joints = value.joints.map((joint) => {
     if (!isRecord(joint) || typeof joint.jointKey !== "string" || !joint.jointKey) {
@@ -244,7 +247,7 @@ function validatePose(value: unknown, label: string): StudioBg3dPoseLayer | null
       rotationOffset: [rotation[0], rotation[1], rotation[2], rotation[3]] as readonly [number, number, number, number],
     };
   });
-  return { enabled: value.enabled, weight: value.weight, joints };
+  return { enabled: value.enabled, weight: value.weight, ...(soleLift ? { soleLift } : {}), joints };
 }
 
 function validateMorph(value: unknown, label: string): StudioBg3dMorphLayer | null {

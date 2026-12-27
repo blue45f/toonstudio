@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
-  applySelectedCharacterHeightMeters, measureStageActorHeight, type StudioStageSpawnerHostLike,
+  applySelectedCharacterHeightMeters, arrangeCharactersFaceToFaceOnHost, measureStageActorHeight, type StudioStageSpawnerHostLike,
 } from "./studio-stage-actor-spawner";
 import { forgetStageModelFootprint, rememberStageModelFootprint } from "./studio-stage-model-contact";
 
@@ -16,7 +16,13 @@ function floorCenter(bounds: Box3) {
 }
 
 describe("외부 배역 키 조절", () => {
-  it.each([false, true])("원점이 발에서 멀어도 렌더 전 연속 입력에서 발판 XYZ를 보존한다 (접지 캐시 %s)", cached => {
+  it.each([
+    { cached: false, pose: undefined },
+    { cached: true, pose: undefined },
+    { cached: true, pose: { enabled: true, weight: 0.5, soleLift: 0.24, joints: [] } },
+    { cached: false, pose: { enabled: true, weight: 1, soleLift: 0.24, joints: [] } },
+    { cached: true, pose: { enabled: false, weight: 1, soleLift: 0.24, joints: [] } },
+  ])("원점이 발에서 멀어도 연속 입력에서 기준 바닥을 보존한다 (접지 캐시 $cached, 자세 $pose)", ({ cached, pose }) => {
     const parent = new Group();
     parent.position.set(4, 0.45, -2);
     parent.rotation.y = 0.38;
@@ -31,11 +37,13 @@ describe("외부 배역 키 조절", () => {
     parent.add(actor);
     parent.updateMatrixWorld(true);
     const initial = new Box3().setFromObject(actor, true);
+    const lift = pose?.enabled ? pose.soleLift * pose.weight : 0;
     const contact = floorCenter(initial);
+    contact.y -= lift * actor.scale.y;
     if (cached) rememberStageModelFootprint(actor, initial);
     const selected: BgCustomModelInstance = {
       id: "guest", modelId: "personal-glb", position: actor.position.toArray(),
-      rotation: [0, actor.rotation.y, 0], scale: actor.scale.toArray(),
+      rotation: [0, actor.rotation.y, 0], scale: actor.scale.toArray(), pose,
     };
     const transforms: BgCustomModelInstance[] = [];
     const host: StudioStageSpawnerHostLike = {
@@ -64,10 +72,41 @@ describe("외부 배역 키 조절", () => {
         parent.updateMatrixWorld(true);
         const bounds = new Box3().setFromObject(actor, true);
         expect(bounds.max.y - bounds.min.y).toBeCloseTo([1.8, 1.65][index], 5);
-        expect(floorCenter(bounds).distanceTo(contact)).toBeLessThan(1e-6);
+        const foot = floorCenter(bounds);
+        expect(model.pose).toEqual(pose);
+        expect(foot.y - contact.y).toBeCloseTo(lift * model.scale[1], 6);
+        foot.y -= lift * model.scale[1];
+        expect(foot.distanceTo(contact)).toBeLessThan(1e-6);
       }
     } finally {
       forgetStageModelFootprint(actor);
+      body.geometry.dispose();
+      body.material.dispose();
+    }
+  });
+
+  it("마주 보기 정렬에서 두 사람의 지면을 맞춰도 점프한 사람의 발만 공중에 둔다", () => {
+    const body = new Mesh(new BoxGeometry(0.4, 1.5, 0.4), new MeshBasicMaterial());
+    const peer = body.clone();
+    body.position.set(-1, 1.1, 0);
+    peer.position.set(1, 0.9, 0);
+    const models = [body, peer].map((mesh, i): BgCustomModelInstance => ({
+      id: String(i), modelId: "cast", position: mesh.position.toArray(), rotation: [0, 0, 0], scale: [1, 1, 1],
+      pose: i === 0 ? { enabled: true, weight: 1, soleLift: 0.2, joints: [] } : undefined,
+    }));
+    const heights = new Map<string, number>();
+    try {
+      expect(arrangeCharactersFaceToFaceOnHost({
+        customModels: models, genericModelClassifications: new Map([["cast", "character"]]),
+        primitiveObjectsRef: { current: new Map([["0", body], ["1", peer]]) },
+        commitStageFormation: formation => {
+          for (const item of formation.models) heights.set(item.id, item.after.position[1]);
+          return true;
+        },
+      })).toBe(true);
+      expect(heights.get("0")).toBeCloseTo(0.95);
+      expect(heights.get("1")).toBeCloseTo(0.75);
+    } finally {
       body.geometry.dispose();
       body.material.dispose();
     }

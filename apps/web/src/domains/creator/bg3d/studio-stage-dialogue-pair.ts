@@ -1,6 +1,6 @@
 import type { StudioShared3dCharacterRuntimeStatus, StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import { createStageModelResolver } from "./studio-stage-model-identity";
-import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
+import type { StudioBg3dPoseLayer, StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StudioBg3dHandGrip } from "./studio-bg3d-scene-document-types";
 
 type Vec3 = readonly [number, number, number];
@@ -20,6 +20,7 @@ export interface StudioStageModel {
   readonly position?: Vec3;
   readonly rotation?: Vec3;
   readonly scale?: Vec3;
+  readonly pose?: StudioBg3dPoseLayer;
 }
 
 export interface StageDialogueHost {
@@ -55,6 +56,7 @@ export interface StageDialogueActor {
   readonly yaw: number;
   readonly linked?: LinkedActor;
   readonly model?: StudioStageModel;
+  readonly contentHash?: string | null;
   readonly status: StudioShared3dCharacterRuntimeStatus;
   readonly locked: boolean;
   readonly previewOnly?: boolean;
@@ -92,7 +94,7 @@ function modelSubject(h: StageDialogueHost, model: StudioStageModel, locked = fa
     position: model.position ?? [0, 0, 0],
     height: 1.7 * Math.abs(model.scale?.[1] ?? 1),
     yaw: model.rotation?.[1] ?? 0,
-    model,
+    model, contentHash,
     locked: contentHash === null || locked || Boolean(model.locked),
     layerHidden: h.effectivelyVisibleLayerIds?.has(model.id) === false,
     status: contentHash === null || h.failedCloneIds?.has(model.id) ? "unavailable"

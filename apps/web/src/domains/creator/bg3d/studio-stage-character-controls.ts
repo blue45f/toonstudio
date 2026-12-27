@@ -73,7 +73,10 @@ export function stageBodyPosePatch(
   const bodyKeys = new Set([...resolveStageHumanoidJointMap(joints).values()].map(joint => joint.key));
   return current => {
     const shoulder = highFiveShoulder(joints, current.joints);
-    return { joints: [...current.joints.filter(item => !bodyKeys.has(item.jointKey) && item.jointKey !== shoulder?.key), ...overrides] };
+    return {
+      soleLift: 0,
+      joints: [...current.joints.filter(item => !bodyKeys.has(item.jointKey) && item.jointKey !== shoulder?.key), ...overrides],
+    };
   };
 }
 
@@ -103,7 +106,7 @@ export function applyStageActingPose(
   return applyStagePose(h, id, current => {
     // 전신 초기화 직후만 처음 배치와 같은 양손을 만든다. 소품을 잠시 풀어 빈 자세가 된 경우는 제외한다.
     if (!current.joints.length && !held.left && !held.right) {
-      return { joints: [...overrides, ...buildStageActingHandOverrides(joints, preset.id)] };
+      return { soleLift: 0, joints: [...overrides, ...buildStageActingHandOverrides(joints, preset.id)] };
     }
     const changes = stageActingHandChange(joints, current.joints, preset.id, !!held.right);
     return body({ joints: withActingHands(current.joints, changes) });

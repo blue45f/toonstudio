@@ -8,6 +8,7 @@ import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host"
 import { planStageDialogueLayout } from "./studio-stage-dialogue-layout";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { resolveStageCast, type StageDialogueActor, type StageDialogueHost } from "./studio-stage-dialogue-pair";
+import { stageHighFiveMotions, type StageHighFiveMotion } from "./studio-stage-high-five-motion";
 import type { StagePalmSide } from "./studio-stage-paired-palm";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 
@@ -27,13 +28,38 @@ function ready(actor: StageDialogueActor) {
     && !actor.model?.linkedSourceId;
 }
 
+function HeightSketch({ motion }: { motion: StageHighFiveMotion }) {
+  const kneel = motion === "kneel";
+  return <svg width="40" height="30" viewBox="0 0 40 30" fill="none" stroke="currentColor" strokeWidth="1.9"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M2 27h36" strokeWidth="1.1" opacity=".4" />
+    <g transform={kneel ? "translate(0 6)" : undefined}>
+      <circle cx="12" cy="5" r="3.1" fill="currentColor" stroke="none" />
+      <path d="M11 10l-1 6M11 10l5 3 5-5" />
+    </g>
+    <path d={kneel ? "M10 21l6-1 1 6h2M10 21l-1 5H4" : "M10 16l-2 10h2M10 16l5 10h2"} />
+    <g transform={kneel ? undefined : "translate(0 -6)"}>
+      <circle cx="29.5" cy="13" r="3.7" fill="currentColor" stroke="none" />
+      <path d="M30 18l-1 3M30 18l-6-1-3-3" />
+      <path d={kneel ? "M29 21l-2 5h-2M29 21l3 5h2" : "M29 21l-5 1 2 4M29 21l3 4 4-1"} />
+    </g>
+    <path d={kneel ? "M21 9V7m-4 4-1-1m9 1 1-1" : "M21 3V1m-4 4-1-1m9 1 1-1M28 24l-1 1m5-2v2"} strokeWidth="1.4" />
+  </svg>;
+}
+
 export function StudioStageHighFive({ h, pair, disabled }: Props) {
   const bt = useBilingual("StudioStageHighFive");
   const hint = useId();
+  const [picked, setPicked] = useState<{ key: string; motion: StageHighFiveMotion }>();
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [result, setResult] = useState<"done" | "failed" | "changed" | null>(null);
   const [a, b] = pair?.cast.pair ?? [];
   if (!h.commitStageHighFive || !pair?.keys || !a?.model?.modelId || !b?.model?.modelId) return null;
+  const options = stageHighFiveMotions(a, b);
+  const pairKey = JSON.stringify([a.key, b.key]);
+  const jumping = a.model.pose?.soleLift || b.model.pose?.soleLift;
+  const motion = !options ? undefined : picked?.key === pairKey && options[picked.motion] ? picked.motion
+    : options.jump && (jumping || !options.kneel) ? "jump" : "kneel";
   const pending = [a, b].find(actor => !ready(actor));
   const holding = (h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels ?? h.customModels ?? [])
     .some(model => model.handGrip && model.parentId && (model.parentId === a.model?.id || model.parentId === b.model?.id));
@@ -77,9 +103,10 @@ export function StudioStageHighFive({ h, pair, disabled }: Props) {
       ],
       center: [(p.x + q.x) / 2, (p.z + q.z) / 2],
       yaw: p.rotationY,
+      ...(motion && { motion }),
     });
     setResult(done ? "done" : "failed");
-    if (done) pair.remember();
+    if (done) { setPicked(undefined); pair.remember(); }
   }
 
   return <div data-stage-high-five="" className="mt-1.5 rounded-xl border border-line bg-card p-1.5 text-xs text-fg [word-break:keep-all]">
@@ -105,6 +132,22 @@ export function StudioStageHighFive({ h, pair, disabled }: Props) {
         </div>
       </fieldset>)}
     </details>
+    {options && <fieldset disabled={blocked} className="min-w-0 px-1 pb-2">
+      <legend className="py-1 font-semibold">{bt("키 차이 맞추기", "Match heights")}</legend>
+      {options.kneel && options.jump && <div className="grid grid-cols-2 gap-1.5">
+        {(["kneel", "jump"] as const).map(kind => <button key={kind} type="button" aria-pressed={motion === kind}
+          onClick={() => { setPicked({ key: pairKey, motion: kind }); setResult(null); }}
+          className={"flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-lg border border-line px-1 py-2 text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-fg disabled:opacity-55 " + STUDIO_FOCUS_RING}>
+          <HeightSketch motion={kind} />
+          {kind === "kneel" ? bt("무릎 낮추기", "Kneel") : bt("점프", "Jump")}
+        </button>)}
+      </div>}
+      <p className="pt-1 text-fg-2" aria-live="polite">
+        {motion === "kneel"
+          ? bt("큰 인물이 한쪽 무릎을 내려 눈높이를 맞춰요.", "The taller character kneels to meet their partner’s gaze.")
+          : bt("작은 인물이 뛰어올라 손을 맞대요.", "The shorter character jumps to reach the other hand.")}
+      </p>
+    </fieldset>}
     <button type="button" disabled={blocked} onClick={apply} aria-describedby={hint}
       className={"flex min-h-11 w-full min-w-11 items-center justify-center gap-1.5 rounded-lg bg-accent-soft px-2 py-1 font-semibold hover:bg-raised disabled:opacity-55 " + STUDIO_FOCUS_RING}>
       <Hand size={15} aria-hidden />

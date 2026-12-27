@@ -13,6 +13,7 @@ import {
   reissueSceneLinkedCut,
   serializeStoryboardSceneCutMeta,
   storyboardSceneMetaBadgeKo,
+  validateStoryboardSceneCutMeta,
   type StoryboardSceneDocumentView,
 } from "./studio-bg3d-storyboard-cut-link";
 import { Studio3DStoryboardCutStrip, type StoryboardCut } from "../scene-3d/studio-3d-storyboard-cut-strip";
@@ -200,6 +201,28 @@ describe("cameraRollDegreesFromUp / nearestCutAspectRatio", () => {
 });
 
 describe("scene restore round-trip", () => {
+  it("컷을 다시 열면 점프 높이와 실제 위치가 함께 복원되고 같은 컷을 거듭 적용해도 떠오르지 않는다", () => {
+    const document = makeDocument();
+    const actor = document.nodes[0];
+    if (actor?.kind !== "model" || !actor.pose) throw new Error("인물 포즈가 필요합니다.");
+    const jumping = {
+      ...actor, pose: { ...actor.pose, soleLift: 0.3, weight: 0.5 },
+      transform: { ...actor.transform, position: [1, 0.72, -1] as const, scale: [0.8, 0.8, 0.8] as const },
+    };
+    const cut = createStoryboardCutFromSceneCapture({
+      cutId: "jump", cutNumber: 1, sceneId: "scene-1", document: { ...document, nodes: [jumping] },
+    });
+    const meta = parseStoryboardSceneCutMeta(serializeStoryboardSceneCutMeta(cut.sceneMeta));
+    const patch = buildSceneRestorePatch(meta, document);
+    const restored = applySceneRestorePatch(document, patch);
+    expect(restored.nodes[0]).toEqual(jumping);
+    expect(applySceneRestorePatch(restored, patch).nodes[0]).toEqual(jumping);
+    for (const soleLift of [-0.1, 2.01, null, "0.3"]) {
+      const poses = [{ ...meta.poses[0], pose: { ...jumping.pose, soleLift } }];
+      expect(() => validateStoryboardSceneCutMeta({ ...meta, poses })).toThrow(/발바닥 높이/u);
+    }
+  });
+
   it("restores camera, lighting, exposure, poses and the active shot onto a changed document", () => {
     const cut = makeCut();
     const changed = makeDocument();

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   calculateStudioBg3dMultiSelectFollowerTransform,
   composeStudioBg3dDriverWorldMatrix,
@@ -159,6 +160,42 @@ describe("studio-bg3d-multi-transform", () => {
         { primitives: plan.primitives, customModels: plan.customModels },
       ),
     ).toBe(true);
+  });
+
+  it("직접 바닥에 맞춘 배역만 점프를 끝내며, 수동으로 먼저 내린 경우에도 저장값은 한 번만 지운다", () => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.5, 0.4), new THREE.MeshBasicMaterial());
+    mesh.position.set(1, 1.11, -2);
+    const actor: BgCustomModelInstance = {
+      id: "jump", modelId: "actor", position: mesh.position.toArray(), rotation: [0, 0, 0], scale: [1, 1, 1],
+      pose: { enabled: true, weight: 0.5, soleLift: 0.32, joints: [{ jointKey: "skin-0:joint-2", rotationOffset: [0, 0, 0, 1] }] },
+    };
+    const blocked = { ...actor, id: "locked", locked: true };
+    const pending = { ...actor, id: "loading" };
+    const input = {
+      selectedIds: new Set([actor.id, blocked.id, pending.id]), primitives: [], customModels: [actor, blocked, pending],
+      findSupportY: () => 0.2, readSceneObject: (id: string) => id === actor.id ? mesh : undefined,
+    };
+    try {
+      const plan = planStudioBg3dGroundSelection(input);
+      expect(plan.result).toMatchObject({ status: "moved", moved: 1, skipped: 2 });
+      const [landed, locked, loading] = plan.customModels;
+      expect(landed.position[1]).toBeCloseTo(0.95, 6);
+      expect(landed.pose).toEqual({ enabled: true, weight: 0.5, joints: actor.pose?.joints });
+      expect(landed.pose).not.toHaveProperty("soleLift");
+      expect(locked).toBe(blocked);
+      expect(loading).toBe(pending);
+      expect(actor.pose?.soleLift).toBe(0.32);
+      mesh.position.fromArray(landed.position);
+      // 화면에 이전 위치가 남아 있는 동안에는 원고의 점프도 그대로 둔다.
+      expect(planStudioBg3dGroundSelection(input).changed).toBe(false);
+      const manual = planStudioBg3dGroundSelection({ ...input, customModels: [{ ...actor, position: landed.position }] });
+      expect(manual.changed).toBe(true);
+      expect(manual.customModels[0]).toEqual(landed);
+      expect(planStudioBg3dGroundSelection({ ...input, customModels: manual.customModels }).changed).toBe(false);
+    } finally {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
   });
 
   it("회전한 모델의 실제 최저점이 바닥에 닿도록 부모 배율을 반영한 로컬 좌표를 돌려준다", () => {

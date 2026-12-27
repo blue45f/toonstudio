@@ -159,6 +159,12 @@ function normalizeRuntimePayloadLosslessly<Value>(
   return { status: "valid", value: normalized };
 }
 
+function omitGroundedSoleLift(value: unknown): unknown {
+  if (!isJsonRecord(value) || value.soleLift !== 0) return value;
+  const { soleLift: _zero, ...pose } = value;
+  return pose;
+}
+
 function upgradeAimOnlyConstraintLayer(value: unknown): unknown {
   if (
     isJsonRecord(value) &&
@@ -241,7 +247,7 @@ export function modelNodeFromBg3dRuntime(
       ),
     value.pose === undefined
       ? undefined
-      : normalizeRuntimePayloadLosslessly(value.pose, normalizeStudioBg3dPoseLayer),
+      : normalizeRuntimePayloadLosslessly(value.pose, normalizeStudioBg3dPoseLayer, omitGroundedSoleLift),
     value.morph === undefined
       ? undefined
       : normalizeRuntimePayloadLosslessly(value.morph, normalizeStudioBg3dMorphLayer),

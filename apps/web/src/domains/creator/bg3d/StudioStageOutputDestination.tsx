@@ -9,7 +9,7 @@ import { studioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 import { normalizeStudioBg3dCaptureAspectRatio } from "../contracts/studio-bg3d-output-settings";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { measureStudioBg3dNextFrame } from "./studio-bg3d-next-frame";
-import { listStudioBg3dCutTargets } from "./studio-bg3d-panel-copy";
+import { listStudioBg3dCutTargets } from "./studio-bg3d-cut-targets";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { studioBg3dTargetCut } from "./studio-bg3d-target-cut";
 

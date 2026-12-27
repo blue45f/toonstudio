@@ -115,6 +115,25 @@ describe("현재 발 높이와 의자 접촉을 유지하는 화면 이동", () 
       .toMatchObject({ across: 10, depth: 0 });
   });
 
+  it("점프한 채 바닥에서 다음 발판을 고르면 점프 높이를 유지하고 단차만 더한다", async () => {
+    const { host, actor, model, group } = await pose("relaxed-stand");
+    if (!model.pose) throw new Error("기본 포즈가 없습니다.");
+    const height = 0.18;
+    model.pose = { ...model.pose, soleLift: height / model.scale[1] };
+    model.position[1] += height;
+    group.position.fromArray(model.position);
+    group.updateMatrixWorld(true);
+    const room = steppedRoom();
+    host.primitiveObjectsRef.current.set(room.model.id, room.group);
+    const start = context(createHost({ ...host, customModels: [model, room.model], selectedIds: new Set([model.id]) }));
+    expect(stageFootHeight(host, actor, group)).toBeCloseTo(0.16, 4);
+    expect(start.origin[1]).toBeCloseTo(0.16, 4);
+    const move = resolveStageFloorShift(start, { ...left, across: -10 });
+    if (!move || typeof move === "string") throw new Error("계단 위로 옮기지 못했습니다.");
+    expect(move.rise).toBeCloseTo(0.12, 5);
+    expect(model.pose.soleLift).toBe(height / model.scale[1]);
+  });
+
   it("발을 벌렸을 때 중심만 단차를 넘는 위치는 평면도와 촬영 화면에서 모두 거른다", async () => {
     const { host, model } = await pose("dramatic-point");
     const room = steppedRoom();

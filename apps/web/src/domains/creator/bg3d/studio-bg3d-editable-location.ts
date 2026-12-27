@@ -3,7 +3,7 @@ import { uid } from "../workspace/studio-id";
 import { createStudioBg3dLocationDrawing, type StudioBg3dLocationDrawing } from "./studio-bg3d-location-drawing";
 import { drawStudioBg3dNeighborhood } from "./studio-bg3d-neighborhood-sets";
 import { drawConcert, drawGym, drawSubwayCar } from "./studio-bg3d-public-interiors";
-import type { StudioBg3dRoomBuildPlan } from "./studio-bg3d-room-builder";
+import { studioBg3dRoomAnchorX, type StudioBg3dRoomBuildPlan } from "./studio-bg3d-room-builder";
 import { planStudioBg3dSetRoom, type StudioBg3dSetDirection } from "./studio-bg3d-set-direction";
 import { drawStudioBg3dStorySet } from "./studio-bg3d-story-sets";
 import { STUDIO_BG3D_MOOD_PALETTES, type StudioBg3dMoodId, type StudioBg3dWorldShaperSliders } from "./studio-bg3d-webtoon-world-sculpt";
@@ -46,8 +46,7 @@ const spaces: Readonly<Partial<Record<string, LocationSpec>>> = {
   diorama_kpop_concert_stage: { width: 11, depth: 8, height: 5.2, draw: drawConcert, floor: "#272e50", wall: "#15182e" },
 };
 
-function outsideFloor(name: string, width: number, depth: number, color: string, count: number, id: () => string): StudioBg3dRoomBuildPlan {
-  const anchorX = Math.max(0, count) * width / 6;
+function outsideFloor(name: string, width: number, depth: number, color: string, anchorX: number, id: () => string): StudioBg3dRoomBuildPlan {
   return { anchorX, hiddenWalls: [], primitives: [{
     id: id(), kind: "box", name: name + " 바닥", position: [anchorX, -0.05, 0], scale: [width, 0.1, depth], rotation: [0, 0, 0], color,
   }] };
@@ -70,7 +69,7 @@ export function planStudioBg3dEditableLocation({ diorama, sliders, moodId, exist
   const wallThickness = 0.12;
   const floorColor = spec.floor ?? palette.floorColor;
   const plan = spec.outside
-    ? outsideFloor(diorama.labelKo, width, depth, floorColor, existingCount, idFactory)
+    ? outsideFloor(diorama.labelKo, width, depth, floorColor, studioBg3dRoomAnchorX(width, existingCount, direction.anchorX), idFactory)
     : planStudioBg3dSetRoom({
       width: width + wallThickness, depth: depth + wallThickness, wallThickness, wallHeight: height,
       floorColor, wallColor: spec.wall ?? palette.wallColor, furniture: [],

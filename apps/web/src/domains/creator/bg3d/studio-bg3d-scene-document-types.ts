@@ -178,6 +178,8 @@ export interface StudioBg3dJointPoseOverride {
 export interface StudioBg3dPoseLayer {
   readonly enabled: boolean;
   readonly weight: number;
+  /** 포즈 강도 1에서 밑창이 바닥에서 떨어진 모델 로컬 거리. 실제 높이는 이미 위치에 반영돼 있다. */
+  readonly soleLift?: number;
   readonly joints: readonly StudioBg3dJointPoseOverride[];
 }
 

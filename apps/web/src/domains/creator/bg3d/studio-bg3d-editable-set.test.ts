@@ -3,17 +3,35 @@ import {
   STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES as locations, evaluateAsset3dDioramaScenePlacement, suggestDioramaProps,
 } from "../scene-3d/studio-asset3d-character-lab-diorama-catalog";
 import { GEN3D_MCP_GENERATED_MODELS } from "../scene-3d/studio-gen3d-customizer-engine";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { measureBg3dPrimitivesWorldBounds } from "./studio-bg3d-background-object-cluster";
+import { summarizeStudioBg3dHiddenWalls } from "./studio-bg3d-build-notice";
 import { assembleStudioBg3dSet, openStudioSetPreview } from "./studio-bg3d-editable-set";
 import { editableSetLabel } from "./studio-bg3d-editable-set-labels";
 import { STUDIO_BG3D_REA_COMPETITOR_PROFILES as styles } from "./studio-bg3d-rea-primitives";
 import { createDefaultStudioBg3dSceneDocument, parseStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
-import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
-import { tintStudioBg3dSetParts } from "./studio-bg3d-set-direction";
+import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import { tintStudioBg3dSetParts, type StudioBg3dSetDirection } from "./studio-bg3d-set-direction";
 import { DEFAULT_STUDIO_BG3D_WORLD_SHAPER_SLIDERS } from "./studio-bg3d-webtoon-world-sculpt";
 
 const view = { position: [11, 12, 19], target: [0, 1, 0] } as const;
 const capacity = createDefaultStudioBg3dSceneDocument().budgets.complexity.maxNodes;
+// 회전한 상자의 오른쪽 끝은 X=14다. 세트는 창밖 장식까지 포함해 X=14.75에서 시작해야 한다.
+const occupied: BgPrimitive[] = [{
+  id: "existing", kind: "box", position: [12, 1, 0], scale: [1, 2, 4], rotation: [0, Math.PI / 2, 0],
+  color: "#56789a", visible: false, locked: true,
+}];
+
+function buildBeside(dioramaId: string, camera: StudioBg3dSetDirection["view"], autoCutaway = true, style = styles[0]) {
+  const result = assembleStudioBg3dSet({
+    selection: evaluateAsset3dDioramaScenePlacement({ dioramaId, propIds: suggestDioramaProps(dioramaId) }),
+    existingCount: occupied.length, sliders: DEFAULT_STUDIO_BG3D_WORLD_SHAPER_SLIDERS, moodId: "daylight",
+    direction: { style, autoCutaway, view: camera }, space: { freeNodes: capacity - occupied.length, occupied },
+  });
+  if (!result) throw new Error(dioramaId);
+  return result;
+}
+
 const build = (dioramaId: string, scale = 1, style = styles[0],
   propIds: readonly string[] = suggestDioramaProps(dioramaId), freeNodes = capacity) => {
   const result = assembleStudioBg3dSet({
@@ -30,6 +48,69 @@ const build = (dioramaId: string, scale = 1, style = styles[0],
 };
 
 describe("장소와 소품을 도형 한 묶음으로 추가", () => {
+  it.each(["diorama_studio_oneroom", "diorama_school_hallway", "diorama_modern_cafe", "diorama_rofan_imperial_ballroom"])(
+    "%s의 최종 위치에서 카메라 쪽 벽과 그 부품만 숨기고 자동 단면을 꺼도 배치가 같다", id => {
+      const camera = { position: [8, 1.5, 0], target: [20, 1.3, 0] } as const;
+      const before = JSON.stringify({ camera, occupied });
+      const auto = buildBeside(id, camera);
+      const manual = buildBeside(id, camera, false);
+      expect(measureBg3dPrimitivesWorldBounds(auto.primitives).min[0]).toBeCloseTo(14.75, 4);
+      expect(auto.primitives.find(part => part.name === "바닥")?.position[0]).toBe(auto.anchorX);
+      expect(auto.anchorX).toBe(manual.anchorX);
+      expect(manual.primitives.every(part => part.visible !== false)).toBe(true);
+      expect(auto.primitives.map(part => part.position)).toEqual(manual.primitives.map(part => part.position));
+      const west = auto.primitives.filter(part => part.name?.startsWith("왼벽 "));
+      expect(west.some(part => part.name === "왼벽 벽체")).toBe(true);
+      expect(summarizeStudioBg3dHiddenWalls(auto.primitives).ids).toEqual(west.map(part => part.id));
+      expect(JSON.stringify({ camera, occupied })).toBe(before);
+    },
+  );
+
+  it("최종 위치가 실내인 카메라는 벽을 숨기지 않고 바깥에서는 창틀과 창밖 풍경까지 원고에 함께 숨긴다", () => {
+    const place = "diorama_studio_oneroom";
+    const inside = buildBeside(place, { position: [19, 1.5, 0], target: [18, 1.3, 0] });
+    expect(inside.primitives.some(part => part.visible === false)).toBe(false);
+    const camera = { position: [8, 1.5, 0], target: [18, 1.3, 0] } as const;
+    const { primitives } = buildBeside(place, camera);
+    const base = createDefaultStudioBg3dSceneDocument();
+    const saved = adaptStudioBg3dRuntimeToDocument({
+      primitives: [...occupied, ...primitives], customModels: [], attachmentByStorageModelId: new Map(),
+      baseDocument: { ...base, camera: { ...base.camera, ...camera } },
+    });
+    const restored = hydrateStudioBg3dDocumentToRuntime({ document: saved.document, storageModelIdByAttachmentId: new Map() });
+    expect(restored.ok).toBe(true);
+    expect(restored.primitives.find(part => part.id === "existing")).toMatchObject({ visible: false, locked: true });
+    const parts = restored.primitives.filter(part => part.id !== "existing");
+    expect(parts.find(part => part.name === "왼벽 창틀")?.visible).toBe(false);
+    expect(parts.find(part => part.name === "왼벽 창밖 하늘")?.visible).toBe(false);
+    expect(parts.some(part => part.name === "오른벽 벽체" && part.visible !== false)).toBe(true);
+  });
+
+  it("대사 구도는 자동 단면과 별개로 옮긴 카페에서 시선을 가리는 가구만 비운다", () => {
+    const style = styles.find(item => item.set.dialogue);
+    if (!style) throw new Error("대사 구도 연출이 필요합니다.");
+    const cafe = buildBeside("diorama_modern_cafe", view, false);
+    const table = cafe.primitives.find(part => part.name === "테이블 상판");
+    if (!table) throw new Error("카페의 창가 테이블이 필요합니다.");
+    const [x, , z] = table.position;
+    const directed = buildBeside("diorama_modern_cafe", { position: [x, 1.2, 5], target: [x, 0.9, z] }, false, style);
+    expect(directed.anchorX).toBe(cafe.anchorX);
+    expect(directed.primitives.some(part => part.name?.startsWith("테이블 "))).toBe(false);
+    expect(directed.primitives.some(part => part.visible === false)).toBe(false);
+  });
+
+  it("실외 세트도 기존 도형 옆에 두고 선택한 소품의 수와 크기를 유지한다", () => {
+    const place = "diorama_residential_alley";
+    const original = build(place);
+    const placed = buildBeside(place, view);
+    expect(measureBg3dPrimitivesWorldBounds(placed.primitives).min[0]).toBeCloseTo(14.75, 4);
+    expect(placed.primitives.some(part => part.visible === false)).toBe(false);
+    for (const id of suggestDioramaProps(place)) {
+      const sizes = (parts: readonly BgPrimitive[]) => parts.filter(part => part.tags?.includes(id)).map(part => part.scale);
+      expect(sizes(placed.primitives)).toEqual(sizes(original.primitives));
+    }
+  });
+
   it("미리보기를 돌리면 가까운 벽과 창틀만 열고 평면에서는 네 벽을 모두 남긴다", () => {
     const names = ["앞벽", "앞벽 창틀", "왼벽", "뒷벽", "오른벽", "천장", "천장 몰딩", "중앙 탁자", "간접등", "숨긴 의자"];
     const shape = build("diorama_modern_cafe").primitives[0]!;

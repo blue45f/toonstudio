@@ -8,6 +8,14 @@ import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { StudioStageHandControls } from "./StudioStageHandControls";
 import { readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
+import { finishStageCharacterGesture, previewStageCharacterGesture, type StageCharacterGestureHost } from "./studio-bg3d-character-gesture";
+import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import {
+  commitStudioBg3dDebouncedHistory, commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory,
+  stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";
 import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
 import { STUDIO_STAGE_VRM_WEBTOON_CAST } from "./studio-stage-actor-catalog";
@@ -77,16 +85,156 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
   };
 }
 
+function mountHistory(start?: StudioBg3dPoseLayer) {
+  const actor: BgCustomModelInstance = {
+    id: "lead", modelId: "actor", pose: start, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+  };
+  const scene: StudioBg3dCanonicalDocumentSnapshot = {
+    revision: 0, primitives: [], document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, customModels: [actor],
+  };
+  const refs: StudioBg3dHistoryCommandRefs = {
+    historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+  };
+  const live = { current: scene };
+  const snapshot = () => createStudioBg3dHistorySnapshot(live.current);
+  const timeline = resetStudioBg3dCommandHistory(refs, snapshot());
+  const host: StageCharacterGestureHost = {
+    physicsRuntimeSourceRef: live,
+    replaceCanonicalDocumentState: ({ customModels }) => {
+      if (!customModels) throw new Error("손을 조절한 인물이 없습니다.");
+      live.current = { ...live.current, revision: live.current.revision + 1, customModels: [...customModels] };
+      return live.current;
+    },
+    commitImmediateHistoryTransition: (primitives, customModels, document, before, options) => {
+      if (!before) throw new Error("손을 조절하기 전 장면이 없습니다.");
+      const after = createStudioBg3dHistorySnapshot({ primitives, customModels, document });
+      commitStudioBg3dHistoryTransition(refs, { before, after, ...options });
+    },
+  };
+  const h: StudioUnifiedStageHostLike = {
+    selectedIds: new Set([actor.id]), selectedModelJoints: joints,
+    genericModelClassifications: new Map([[actor.modelId, "character"]]),
+    get selectedCustomModel() { return live.current.customModels[0]; },
+    getSelectedCustomModel: () => live.current.customModels[0],
+    finishStageHandGesture: id => finishStageCharacterGesture(host, "hand", id),
+    updateCustomModelPose: (id, update, edit) => {
+      if (!edit) finishStageCharacterGesture(host);
+      const plan = planBgCustomModelPoseUpdate(live.current.customModels, id, update);
+      if (!plan) return false;
+      if (edit === "hand-drag") previewStageCharacterGesture(host, "hand", id, plan.customModels);
+      else {
+        if (plan.command) host.commitImmediateHistoryTransition([], plan.customModels, scene.document, snapshot(), plan.command);
+        host.replaceCanonicalDocumentState(plan);
+      }
+      return true;
+    },
+  };
+  const draw = () => <StudioStageHandControls h={h} joints={joints} held={{}} busy={false} />;
+  const view = render(draw());
+  return {
+    timeline,
+    saved: () => live.current.customModels[0]?.pose,
+    checkpoint: () => commitStudioBg3dDebouncedHistory(refs, { rebasedCurrent: timeline.readState(), next: snapshot() }),
+    step(direction: "undo" | "redo") {
+      finishStageCharacterGesture(host);
+      const result = stepStudioBg3dCommandHistory(refs, direction);
+      if (result?.status !== "applied") throw new Error("손 편집 기록이 없습니다.");
+      host.replaceCanonicalDocumentState({ customModels: result.state.customModels });
+      view.rerender(draw());
+    },
+  };
+}
+
 const button = (name: string) => screen.getByRole("button", { name });
 const slider = (name: string) => screen.getByRole<HTMLInputElement>("slider", { name });
-function adjust(name: string, value: number) {
+function adjust(name: string, ...values: number[]) {
   const input = slider(name);
   fireEvent.pointerDown(input, { pointerId: 1, button: 0 });
-  fireEvent.change(input, { target: { value: String(value) } });
+  for (const value of values) fireEvent.change(input, { target: { value: String(value) } });
   fireEvent.pointerUp(input, { pointerId: 1 });
 }
 
 describe("장면 손가락 조절", () => {
+  it("양손 주먹에서 왼손만 움직였다 원래 값으로 돌아오면 오른손 가리키기를 다시 실행할 수 있다", () => {
+    const h = mountHistory();
+    fireEvent.click(button("주먹"));
+    const fists = h.saved();
+    fireEvent.click(button("오른손"));
+    fireEvent.click(button("가리키기"));
+    const pointed = h.saved();
+    h.step("undo");
+    fireEvent.click(button("왼손"));
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    adjust("손가락 쥐기", 27, 94);
+    expect(h.saved()).toStrictEqual(fists);
+    fireEvent.click(button("주먹"));
+    expect(h.checkpoint().commandCommit.status).toBe("noop");
+    expect(h.timeline.cursor).toBe(1);
+    expect(h.timeline.canRedo).toBe(true);
+    h.step("redo");
+    expect(h.saved()).toStrictEqual(pointed);
+    h.step("undo");
+    adjust("손가락 쥐기", 23, 94, 93);
+    expect(h.timeline.cursor).toBe(2);
+    expect(h.timeline.canRedo).toBe(false);
+    expect(h.saved()?.joints.slice(15)).toEqual(fists?.joints.slice(15));
+    h.step("undo");
+    expect(h.saved()).toStrictEqual(fists);
+  });
+
+  it.each([undefined, initial])("기본값으로 돌아오면 첫 드래그가 추가한 레이어와 손가락을 남기지 않는다 · %j", start => {
+    const h = mountHistory(start);
+    fireEvent.click(button("오른손"));
+    fireEvent.click(button("가리키기"));
+    h.step("undo");
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    adjust("손가락 쥐기", 55, 0);
+    expect(h.saved()).toStrictEqual(start);
+    expect(h.checkpoint().commandCommit.status).toBe("noop");
+    expect(h.timeline.canRedo).toBe(true);
+    h.step("redo");
+    expect(button("가리키기").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("검지만 편 상태에서 0%로 돌아온 드래그는 앞선 검지 선택과 이력을 그대로 둔다", () => {
+    const h = mountHistory();
+    fireEvent.click(button("왼손"));
+    fireEvent.click(button("가리키기"));
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    adjust("손가락 쥐기", 0);
+    const straight = h.saved();
+    adjust("손가락 쥐기", 62, 0);
+    expect(h.saved()).toStrictEqual(straight);
+    expect(h.timeline.cursor).toBe(2);
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("true");
+    adjust("손가락 쥐기", 53);
+    expect(h.saved()?.joints).toEqual(pose({ ...STAGE_INDEX_POINT, side: "left", curl01: 0.53 }));
+  });
+
+  it("처음의 회전 오차와 마디 순서는 보존하고 양손에서 오른손만 달라진 편집은 기록한다", () => {
+    const left = pose({ ...STAGE_INDEX_POINT, side: "left" });
+    const right = pose({ ...STAGE_INDEX_POINT, side: "right", curl01: 0.89 });
+    const [x, y, z, w] = left[0].rotationOffset;
+    const first = { ...left[0], rotationOffset: [x + 1e-14, y, z, w] as const };
+    const start = { ...initial, joints: [first, wrist, ...right, ...left.slice(1)] };
+    const h = mountHistory(start);
+    fireEvent.click(button("왼손"));
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    adjust("손가락 쥐기", 0, 90);
+    expect(h.saved()).toStrictEqual(start);
+    expect(h.timeline.cursor).toBe(0);
+    fireEvent.click(button("양손"));
+    adjust("손가락 쥐기", 44, 90);
+    expect(h.timeline.cursor).toBe(1);
+    expect(h.saved()?.joints.map(item => item.jointKey)).toEqual(start.joints.map(item => item.jointKey));
+    fireEvent.click(button("오른손"));
+    expect(slider("손가락 쥐기").value).toBe("90");
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("true");
+    h.step("undo");
+    expect(h.saved()).toStrictEqual(start);
+    expect(slider("손가락 쥐기").value).toBe("89");
+  });
+
   it("키보드 입력은 한 칸씩 기록하고 드래그는 포인터 해제·취소·포커스 이동 때 한 번만 끝낸다", () => {
     const controls = mount(initial, joints, []);
     const toggle = button("손 모양 양손·손가락");
@@ -148,7 +296,7 @@ describe("장면 손가락 조절", () => {
     adjust("손가락 쥐기", 51);
     controls.show();
     expect(controls.saved().joints).toEqual([
-      wrist, ...right, ...pose({ ...STAGE_INDEX_POINT, side: "left", curl01: 0.51 }),
+      wrist, ...pose({ ...STAGE_INDEX_POINT, side: "left", curl01: 0.51 }), ...right,
     ]);
     fireEvent.click(toggle);
     controls.show(straight);

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { writeStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 import { drawingFigureExtras, type DrawingFigure } from "./studio-mannequin-stage-descriptor";
 import type { StudioMannequinMaterialPalette } from "./studio-mannequin-scene-materials";
 
@@ -156,7 +157,6 @@ export async function buildMannequinStageModel(
       { bufferView: 1, componentType: shortIndices ? 5123 : 5125, count: counts.indices, type: "SCALAR" },
     ],
   };
-  const { writeStudioVrmExportGlb } = await import("../vrm/studio-vrm-export-glb-container");
   return {
     bytes: writeStudioVrmExportGlb({ json, binary }).buffer,
     min: bounds.min.toArray(),

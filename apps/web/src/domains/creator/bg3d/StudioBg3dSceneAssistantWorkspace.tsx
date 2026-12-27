@@ -41,9 +41,7 @@ import { classifyAssistantAsset, describeStudioBg3dEnvironmentUse, orderStudioBg
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
 import {
-  STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
   STUDIO_STAGE_QUICK_PROP_CATALOG,
-  STUDIO_STAGE_VRM_CHARACTER_CATALOG,
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
 import { SceneAssistantArrangeStep } from "./StudioBg3dSceneAssistantArrangeStep";
@@ -62,6 +60,7 @@ import {
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { StudioBg3dSelectionCamera } from "./StudioBg3dEnvironmentCameraButton";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { StudioStageCastShelf } from "./StudioStageCastShelf";
 import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
 import { StudioStagePrivateAssets } from "./StudioStagePrivateAssets";
@@ -205,40 +204,31 @@ function ChooseStep({
           <section aria-labelledby="scene-assistant-assets-title">
             <div className="scene-assistant__section-title">
               <h4 id="scene-assistant-assets-title">
-                {goal === "character" ? "인물·포즈 소재" : "바로 놓는 소품"}
+                {goal === "character" ? bt("인물·포즈 소재", "Characters and poses") : bt("바로 놓는 소품", "Quick props")}
               </h4>
-              <span>선택 후 화면에서 위치만 정하세요</span>
+              <span>{goal === "character" ? bt("같은 장면에 추가", "Add to scene") : bt("선택 후 화면에서 위치만 정하세요", "Select and place in the scene")}</span>
             </div>
             {canSpawnStageCatalog ? (
               <div className="mb-2.5 space-y-2" data-testid="scene-assistant-unified-stage-cast">
                 {goal === "character" ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={onSpawnDialogueDuo}
-                    className="flex min-h-11 w-full items-center justify-between rounded-lg border border-accent/45 bg-accent-soft/35 px-3 py-2 text-left text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-45 [word-break:keep-all]"
-                  >
-                    <span>2인 대화 투샷 바로 배치 (1.3m 마주 보기)</span>
-                    <ArrowRight size={14} aria-hidden />
-                  </button>
-                ) : null}
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(goal === "character"
-                    ? [...STUDIO_STAGE_VRM_CHARACTER_CATALOG.slice(0, 4), ...STUDIO_STAGE_POSE_MANNEQUIN_CATALOG.slice(0, 2)]
-                    : STUDIO_STAGE_QUICK_PROP_CATALOG
-                  ).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onStageCatalogSpawn(item)}
-                      className="flex min-h-12 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
-                    >
-                      <span className="text-xs font-semibold text-accent">{item.badgeKo}</span>
-                      <span className="text-xs font-bold text-fg">{item.labelKo}</span>
-                    </button>
-                  ))}
-                </div>
+                  <StudioStageCastShelf busy={busy} partner={webtoonStageModel(cast?.[0] ?? "seoyun", chooseStageAssetProfile(h))}
+                    onDialogue={onSpawnDialogueDuo} onActor={onStageCatalogSpawn} onAdd={onAddModels} />
+                ) : (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {STUDIO_STAGE_QUICK_PROP_CATALOG.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onStageCatalogSpawn(item)}
+                        className="flex min-h-12 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
+                      >
+                        <span className="text-xs font-semibold text-accent">{item.badgeKo}</span>
+                        <span className="text-xs font-bold text-fg">{item.labelKo}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : null}
             {goal === "character" ? (

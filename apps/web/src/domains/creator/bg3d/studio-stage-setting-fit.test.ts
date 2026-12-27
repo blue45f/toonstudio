@@ -57,12 +57,20 @@ async function load({ entry, rotationYRadians, positionOffset, poseId }: Spec, i
   return { model, cached, entry, group, classification };
 }
 
-async function setup(profile: Profile, from = "coffee-break", to = "before-sunrise") {
+async function setup(profile: Profile, from = "coffee-break", to = "before-sunrise", jump = 0) {
   const source = scene(from), next = scene(to);
   const previous = await Promise.all(planWebtoonStageScene(source, profile, true).map(load));
   const destination = planWebtoonStageScene(next, profile, false);
   const props = await Promise.all(destination.map(load));
   const actors = previous.filter(item => item.classification === "character");
+  if (jump) {
+    const { model, group } = actors[0];
+    if (!model.pose) throw new Error("배역의 시작 포즈가 없습니다.");
+    model.pose = { ...model.pose, soleLift: jump / model.scale[1] };
+    model.position[1] += jump;
+    group.position.fromArray(model.position);
+    group.updateMatrixWorld(true);
+  }
   const customModels = previous.map(item => item.model);
   const { position, target, fovDegrees } = source.withCast;
   const camera = { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera, position, target, fovDegrees };
@@ -92,12 +100,22 @@ async function setup(profile: Profile, from = "coffee-break", to = "before-sunri
   return { h, original, ctx, actors, props, models, items, controller, fit, shifted, check: fit.replacement.assertSettingFit };
 }
 
-it.each(["desktop", "mobile"] as const)("%s에서 카페의 두 사람을 16cm 높은 원룸 발판에 맞추고 한 번에 되돌린다", async profile => {
-  const { original, actors, props, h, models, ctx, fit, shifted, check } = await setup(profile);
+it.each([
+  ["desktop", 0], ["mobile", 0], ["mobile", 0.14],
+] as const)("%s에서 첫 배역의 점프 높이 %sm를 유지하며 원룸 발판에 맞추고 한 번에 되돌린다", async (profile, jump) => {
+  const { original, actors, props, h, models, ctx, fit, shifted, check } = await setup(profile, "coffee-break", "before-sunrise", jump);
   const before = JSON.stringify(original);
   expect(fit.offset[1]).toBeCloseTo(-0.1635, 2);
   const placements = shifted(fit.offset);
   expect(() => check(ctx, shifted([0, 0, 0]))).toThrow("발이나 얼굴");
+  if (jump) {
+    // 공중에 떠 있는 발의 평균에 배경을 놓거나, 그사이 화면의 배역이 움직였으면 거부한다.
+    const [x, y, z] = fit.offset;
+    expect(() => check(ctx, shifted([x, y + jump / 2, z]))).toThrow("발이나 얼굴");
+    actors[0].group.position.y += 0.04;
+    expect(() => check(ctx, placements)).toThrow("발이나 얼굴");
+    actors[0].group.position.fromArray(actors[0].model.position);
+  }
   expect(() => check(ctx, placements)).not.toThrow();
   const refs: StudioBg3dHistoryCommandRefs = {
     historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },

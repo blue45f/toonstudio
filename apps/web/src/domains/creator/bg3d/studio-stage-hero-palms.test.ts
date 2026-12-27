@@ -1,4 +1,4 @@
-import { Euler, SkinnedMesh, Vector3 } from "three";
+import { Euler, Quaternion, SkinnedMesh, Vector3 } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,6 +14,7 @@ import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
 import { commitStageHighFive } from "./studio-stage-high-five";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
+import { stageLegSupport } from "./studio-stage-leg-support";
 import { planStagePairedPalms, stagePalmRig, type StagePalmSide } from "./studio-stage-paired-palm";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 import { WEBTOON_STAGE_CAST, webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -67,6 +68,36 @@ function checkContact(a: ReturnType<typeof sample>, b: ReturnType<typeof sample>
   expect(Math.sqrt(closest)).toBeLessThan(0.01);
 }
 
+it.each(["desktop", "mobile"] as const)("%s에서 가까이 선 서하와 현이 고개를 돌린 뒤의 눈높이를 따라간다", async profile => {
+  const a = await loadActor(webtoonStageModel("seoha", profile), 0);
+  const b = await loadActor(webtoonStageModel("hyeon", profile), 1);
+  function sight(actor: Actor, model: BgCustomModelInstance, iris: Vector3) {
+    const rig = stagePalmRig(actor.root);
+    if (!rig) throw new Error("인물의 골격이 필요합니다.");
+    const head = rig.bone("Head");
+    rig.apply(undefined);
+    const rest = head.getWorldQuaternion(new Quaternion()).invert();
+    rig.apply(model.pose);
+    const facing = head.getWorldQuaternion(new Quaternion()).multiply(rest);
+    const yaw = new Euler(...model.rotation);
+    const eye = head.getWorldPosition(new Vector3()).add(iris.multiplyScalar(actor.root.scale.x).applyQuaternion(facing))
+      .multiply(new Vector3(...model.scale)).applyEuler(yaw).add(new Vector3(...model.position));
+    return { eye, direction: new Vector3(0, 0, 1).applyQuaternion(facing).applyEuler(yaw) };
+  }
+  for (const hand of sides) {
+    const other = hand === "left" ? "right" : "left";
+    const pair = planStagePairedPalms([{ ...a, hand }, { ...b, hand: other }], [2, -1], 0.86);
+    if (!pair) throw new Error("키 차이가 큰 두 인물을 맞댈 수 없습니다.");
+    checkContact(sample(a, pair[0], hand), sample(b, pair[1], other));
+    const one = sight(a, pair[0], new Vector3(-0.0047, 0.092, 0.1126));
+    const two = sight(b, pair[1], new Vector3(-0.003, 0.0327, 0.078));
+    const delta = two.eye.sub(one.eye);
+    expect(one.direction.angleTo(delta)).toBeLessThan(1e-5);
+    expect(two.direction.angleTo(delta.negate())).toBeLessThan(1e-5);
+    for (const { direction } of [one, two]) expect(Math.abs(direction.y)).toBeLessThan(Math.sin(38 * Math.PI / 180));
+  }
+});
+
 function checkShoulder(actor: Actor, model: BgCustomModelInstance, side: StagePalmSide) {
   const rig = stagePalmRig(actor.root);
   if (!rig || !model.pose) throw new Error("손맞춤 자세가 필요합니다.");
@@ -75,6 +106,48 @@ function checkShoulder(actor: Actor, model: BgCustomModelInstance, side: StagePa
   expect(highFiveShoulder(rig.joints, model.pose.joints)?.key).toBe(key);
   expect(rig.joints).toHaveLength(actor.joints.length);
 }
+
+it.each(["desktop", "mobile"] as const)("%s에서 모찌의 손을 바꿔도 다시 뛴 높이가 누적되지 않고 서윤은 같은 바닥에 무릎을 내린다", async profile => {
+  const a = await loadActor(webtoonStageModel("seoyun", profile), 0);
+  const b = await loadActor(findStudioStageActorCatalogEntry("ts-vrm-hero-v1-chibi-mascot"), 1);
+  const center = [-1.8, 2.5] as const;
+  const adult = { ...a, hand: "right" as const }, mascot = { ...b, hand: "left" as const };
+  const first = planStagePairedPalms([adult, mascot], center, 0.6, "jump");
+  if (!first) throw new Error("점프 자세를 만들 수 없습니다.");
+  const lift = first[1].pose?.soleLift;
+  expect(lift).toBeGreaterThan(0);
+  const second = planStagePairedPalms([
+    { ...mascot, model: first[1], hand: "right" }, { ...adult, model: first[0] },
+  ], center, 0.6 - Math.PI, "jump");
+  if (!second) throw new Error("맞댄 손을 바꿀 수 없습니다.");
+  expect(second[0].position[1]).toBeCloseTo(first[1].position[1], 7);
+  expect(second[0].pose?.soleLift).toBeCloseTo(lift ?? 0, 7);
+  const floor = planStagePairedPalms([
+    { ...adult, model: second[1] }, { ...mascot, model: second[0] },
+  ], center, 0.6, "kneel");
+  if (!floor) throw new Error("무릎을 내릴 수 없습니다.");
+  for (const actor of floor) expect(actor.pose?.soleLift).toBeUndefined();
+  // 처음의 편한 자세와 선 자세에서 발목 각도가 달라지므로 기준점은 신발 밑창으로 잰다.
+  const feet = stagePalmRig(b.root);
+  if (!feet) throw new Error("마스코트의 밑창이 필요합니다.");
+  const base = (model: BgCustomModelInstance) => model.position[1] + feet.sole(model.pose) * model.scale[1];
+  expect(base(floor[1])).toBeCloseTo(base(b.model), 7);
+  const rig = stagePalmRig(a.root);
+  if (!rig) throw new Error("발과 무릎이 필요합니다.");
+  rig.apply(floor[0].pose);
+  const shin = rig.bone("LeftLeg").getWorldPosition(new Vector3());
+  const length = shin.distanceTo(rig.bone("LeftFoot").getWorldPosition(new Vector3()));
+  const support = [stageLegSupport(rig.skin, 1), stageLegSupport(rig.skin, -1), stageLegSupport(rig.skin, 1, { center: shin, shin: length })];
+  const y = a.model.position[1] + rig.sole(a.model.pose) * a.model.scale[1];
+  for (const point of support) expect(Math.abs(point * floor[0].scale[1] + floor[0].position[1] - y)).toBeLessThan(0.001);
+  const left = sample(a, floor[0], "right"), right = sample(b, floor[1], "left");
+  expect(left.normal.dot(right.normal)).toBeLessThan(-0.89);
+  expect(left.palm.some(p => right.palm.some(q => p.distanceTo(q) < 0.01))).toBe(true);
+  expect(planStagePairedPalms([adult, { ...mascot, contentHash: undefined }], center, 0.6)).toBeNull();
+  expect(planStagePairedPalms([
+    { ...adult, model: { ...a.model, position: [0, 2, 0] } }, mascot,
+  ], center, 0.6)).toBeNull();
+}, 30_000);
 
 it("대화 투샷의 두 인물을 선택하면 원본과 측정용 복제본이 같은 손의 하이파이브를 인식한다", async () => {
   const a = await loadActor(findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-female"), 0);

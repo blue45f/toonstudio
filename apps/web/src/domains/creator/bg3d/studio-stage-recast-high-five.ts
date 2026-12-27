@@ -2,6 +2,7 @@ import type { Object3D } from "three";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { isWithinWorldBounds } from "./studio-bg3d-inference-math";
+import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { planStagePairedPalms, stageHighFiveFingers, stagePalmRig, type StagePalmActor } from "./studio-stage-paired-palm";
 import { recastStageActor } from "./studio-stage-recast-anchor";
@@ -24,7 +25,8 @@ function participant({ model, root, contentHash }: Participant) {
   const free = rig[hand === "left" ? "right" : "left"];
   const keys = new Set(free.fingers.flat().map(joint => joint.key));
   const joints = model.pose.joints.filter(joint => keys.has(joint.jointKey));
-  return { model, root, hand, free, contentHash, yaw: model.rotation[1] - rig.yaw, freePose: joints.length ? { ...model.pose, joints } : undefined };
+  const freePose = joints.length ? { enabled: true, weight: 1, joints } : undefined;
+  return { model, root, hand, free, contentHash, yaw: model.rotation[1] - rig.yaw, freePose };
 }
 
 function sameTurns(before: Turns, solved: Turns, epsilon: number) {
@@ -32,8 +34,9 @@ function sameTurns(before: Turns, solved: Turns, epsilon: number) {
   const saved = new Map(before.map(joint => [joint.jointKey, joint.rotationOffset]));
   return saved.size === before.length && solved.every(({ jointKey, rotationOffset }) => {
     const turn = saved.get(jointKey);
-    return turn && (turn.every((value, i) => Math.abs(value - rotationOffset[i]) < epsilon)
-      || turn.every((value, i) => Math.abs(value + rotationOffset[i]) < epsilon));
+    return turn?.length === 4 && turn.every(Number.isFinite)
+      && (rotationOffset.every((value, i) => Math.abs(value - turn[i]) < epsilon)
+        || rotationOffset.every((value, i) => Math.abs(value + turn[i]) < epsilon));
   });
 }
 
@@ -41,8 +44,11 @@ function sameTurns(before: Turns, solved: Turns, epsilon: number) {
 function matches(before: Model, solved: Model) {
   if (!before.pose || !solved.pose
     || !before.position.every((value, i) => Math.abs(value - solved.position[i]) < 1e-7)) return false;
+  const lift = before.pose.soleLift, expected = solved.pose.soleLift;
+  const sameLift = lift === undefined ? expected === undefined
+    : Number.isFinite(lift) && lift > 0 && expected !== undefined && Math.abs(lift - expected) < 1e-9;
   const difference = before.rotation[1] - solved.rotation[1];
-  return Math.abs(Math.atan2(Math.sin(difference), Math.cos(difference))) < 1e-7
+  return sameLift && Math.abs(Math.atan2(Math.sin(difference), Math.cos(difference))) < 1e-7
     && sameTurns(before.pose.joints, solved.pose.joints, 1e-7);
 }
 
@@ -55,13 +61,15 @@ export function recastStageHighFive(
     const a = participant(before), b = participant(other);
     if (!a || !b || actor.id === partner.id) return null;
     const center = [(actor.position[0] + partner.position[0]) / 2, (actor.position[2] + partner.position[2]) / 2] as const;
-    const solve = (first: StagePalmActor) => planStagePairedPalms([first, b], center, a.yaw);
-    const previous = solve(a);
+    const motion = actor.pose?.soleLift !== undefined || partner.pose?.soleLift !== undefined ? "jump" : undefined;
+    const solve = (first: StagePalmActor, preferred?: "jump") => planStagePairedPalms([first, b], center, a.yaw, preferred);
+    const previous = solve(a, motion);
     if (!previous || !matches(actor, previous[0]) || !matches(partner, previous[1])) return null;
     // 맞댈 손을 바꾸면 먼저 맞댄 손에 자동 벌림이 남는다. 15마디가 모두 일치할 때만 새 손뼈에서 다시 만든다.
     const spread = a.freePose && sameTurns(a.freePose.joints, stageHighFiveFingers(a.free), 1e-12);
-    const model = recastStageActor({ ...actor, pose: spread ? undefined : a.freePose },
-      after.model, before.root, after.root, before.name, after.name);
+    // 무릎을 꿇거나 뛰어오른 높이를 새 배역의 바닥으로 쓰지 않도록 다리를 편 뒤 같은 밑창 기준으로 교체한다.
+    const standing = groundBgCustomModelPose(actor, { ...actor, pose: spread ? undefined : a.freePose }, before.root);
+    const model = recastStageActor(standing, after.model, before.root, after.root, before.name, after.name);
     if (!model) return null;
     if (spread) {
       const rig = stagePalmRig(after.root);
@@ -69,7 +77,8 @@ export function recastStageHighFive(
       const joints = stageHighFiveFingers(rig[a.hand === "left" ? "right" : "left"]);
       model.pose = { enabled: true, weight: 1, joints };
     }
-    const pair = solve({ model, root: after.root, contentHash: after.contentHash, hand: a.hand });
+    const next = { model, root: after.root, contentHash: after.contentHash, hand: a.hand };
+    const pair = solve(next, motion) ?? (motion ? solve(next) : null);
     return pair?.every(item => isWithinWorldBounds(item.position)) ? pair : null;
   } catch {
     // 잘못된 원본이나 리그가 섞이면 두 사람을 한꺼번에 보존한다.

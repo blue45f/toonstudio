@@ -12,7 +12,8 @@ import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWor
 import { stageFramingAspectRatio } from "./studio-bg3d-camera-composition";
 import { studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
 import { createHost } from "./studio-bg3d-assistant-test-host";
-import { listStudioBg3dCutTargets, planStudioBg3dCutCopy } from "./studio-bg3d-panel-copy";
+import { listStudioBg3dCutTargets } from "./studio-bg3d-cut-targets";
+import { planStudioBg3dCutCopy } from "./studio-bg3d-panel-copy";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 
 vi.mock("./StudioBg3dEditorViewport", () => ({
