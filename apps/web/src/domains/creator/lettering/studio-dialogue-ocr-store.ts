@@ -426,6 +426,24 @@ export function listStudioDialogueOcrCandidates(page: PageState, masterEditMode:
   }));
 }
 
+/** 문서 전체 페이지의 읽을 그림 후보(페이지 순 → 아래 레이어부터). */
+export interface StudioDialogueOcrPageCandidate extends StudioDialogueOcrCandidate {
+  readonly pageIndex: number;
+}
+
+/** 단일 페이지 후보 수집 함수를 모든 페이지에 펼쳐 pageIndex를 함께 돌려준다. */
+export function listAllPagesStudioDialogueOcrCandidates(
+  pages: readonly PageState[],
+  masterEditMode: boolean,
+): StudioDialogueOcrPageCandidate[] {
+  return pages.flatMap((page, pageIndex) =>
+    listStudioDialogueOcrCandidates(page, masterEditMode).map((candidate) => ({
+      ...candidate,
+      pageIndex,
+    })),
+  );
+}
+
 /** 읽기 진행 상태(진행 문구 studio.dialogueOcr.progress.<phase>, 값 {done}/{total}). */
 export interface StudioDialogueOcrScanState {
   /** idle이면 읽지 않는 중. loading(모델 준비) → detect(말풍선 찾기, 조각 단위) → read(글자 읽기, 줄 조각 단위). */

@@ -971,13 +971,13 @@ export async function translateDialogueBatch(
   items: DialogueTranslatableItem[],
   targetLocaleLabel: string,
   glossary: string,
-  transport: StudioTextAiTransport = DEFAULT_TEXT_AI_TRANSPORT
+  transport: StudioTextAiTransport = DEFAULT_TEXT_AI_TRANSPORT, sourceLocaleLabel?: string
 ): Promise<StudioAiResult<StudioTextAiData<{ translations: { id: string; text: string }[] }>>> {
   if (items.length === 0) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.dialogueEmpty", "번역할 대사가 없어요.") };
   if (!isStudioTextAiConfigured(settings, transport)) {
     return { ok: false, code: "not_configured", error: aiErrorText("studio.aiError.client.serverLoginOrApiKeyRequired", "서버 AI에 로그인하거나 설정에서 API 키를 등록하세요.") };
   }
-  const { system, user } = buildTranslationPrompt(items, targetLocaleLabel, glossary);
+  const { system, user } = buildTranslationPrompt(items, targetLocaleLabel, glossary, sourceLocaleLabel);
   const result = await postTextCompletion(settings, {
     task: "translation",
     system,
