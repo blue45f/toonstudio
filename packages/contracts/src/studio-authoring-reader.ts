@@ -81,7 +81,7 @@ export function studioAuthoringCrdtReaders(doc: AuthoringCrdtDocument, decodePen
     if (key === "base:proceduralSvg" || key === "prop:proceduralSvg") required.add(STUDIO_PROCEDURAL_SVG_CAPABILITY);
     if (["base:canvasW", "prop:canvasW", "base:editableFrame", "prop:editableFrame"].includes(key ?? "")
       || ((key === "base:points" || key === "prop:points") && Array.isArray(value) && value.length !== 8)) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);
-    if (key === "base:compositePath" || key === "prop:compositePath") required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
+    if (key === "base:compositePath" || key === "prop:compositePath" || key === "unset:compositePath") required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
     if (key === "base:printFrames" || key === "prop:printFrames" || key === "unset:printFrames"
       || ((key === "base:drawingAssist" || key === "prop:drawingAssist" || key === null) && studioDrawingAssistRequiresPrintGuide(value))
       || (key === null && isStudioPrintFrames(value))) required.add(STUDIO_PRINT_GUIDE_CAPABILITY);

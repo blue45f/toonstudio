@@ -8,7 +8,7 @@ import { createBrushStudioV6Program } from "../apps/web/src/domains/creator/brus
 import { createBrushStudioV6MaterialReceipt } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-receipt";
 import { studioDocumentPersistenceWorkId } from "../apps/web/src/domains/creator/project/document-persistence-scope";
 import { parseStudioWorkspaceRoute } from "../apps/web/src/domains/creator/project/workspace-route";
-import { serializeStudioAutosave, studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
+import { serializeStudioAutosaveBackup, studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 import { withStudioCaptureCpuProfile } from "../scripts/lib/studio-capture-cpu-profile";
 import { withStudioCaptureNativeTrace } from "../scripts/lib/studio-capture-native-trace";
 import { openStudioExportPanel, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
@@ -472,7 +472,8 @@ async function seedAndReopenPigmentDraft(page: Page, route: string, key: string,
   const moduleUrl = await resolveDurableStudioAutosaveModuleUrl(page);
   expect(moduleUrl).not.toBeNull();
   await page.goto("/studio", { waitUntil: "domcontentloaded" }); // 편집기 writer lease를 먼저 반환한다.
-  await seedDurableStudioAutosaveDocument(page, key, serializeStudioAutosave({ version: 2, savedAt: new Date().toISOString(),
+  // OPFS 세션이 저장 봉투를 붙이므로 pagesList가 최상위에 있는 원고 본문을 넘긴다.
+  await seedDurableStudioAutosaveDocument(page, key, serializeStudioAutosaveBackup({ version: 2, savedAt: new Date().toISOString(),
     currentPageId: draft.id, pagesList: [draft] }), moduleUrl);
   await page.goto(route, { waitUntil: "domcontentloaded" });
   const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
@@ -801,7 +802,7 @@ async function verifyClipSemanticExportSettings(page: Page, scale: ClipSemanticS
   const print = panel.locator('[data-studio-export-section="print"]');
   const openPrint = async () => {
     await openFoldsAround(print);
-    if (await print.getAttribute("open") === null) await print.locator("summary").click();
+    if (await print.getAttribute("open") === null) await print.locator(":scope > summary").click();
     await expect(print).toHaveAttribute("open", "");
   };
   await openPrint();
@@ -1022,7 +1023,7 @@ if (process.env.TOONSTUDIO_PIGMENT_CLIP_CONTRAST === "1") {
     const routeFor = (suffix: string) => `/studio/draft/qa-clip-semantic-v28-${nonce}-${suffix}?workspace=draw`;
     const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
     const sourceRoute = routeFor("source");
-    const sourceKey = await seedClipSemanticDraft(page, sourceRoute, serializeStudioAutosave({
+    const sourceKey = await seedClipSemanticDraft(page, sourceRoute, serializeStudioAutosaveBackup({
       version: 2, savedAt: new Date().toISOString(), currentPageId: fixture.page.id, pagesList: [fixture.page],
     }), () => warning.isVisible());
     const before = await savedPage(page, sourceKey, fixture.page.id);

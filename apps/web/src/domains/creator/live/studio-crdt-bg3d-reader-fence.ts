@@ -27,9 +27,14 @@ function hasStudioPreservedDrawReaderCrdt(doc: Y.Doc): boolean {
   return hasPreservedReader(doc, (update) => Y.decodeUpdateV2(update).structs.flatMap((item) =>
     item instanceof Y.Item ? [{ key: item.parentSub, values: item.content.getContent() }] : []));
 }
-function authoringReaders(doc: Y.Doc): string[] {
-  return studioAuthoringCrdtReaders(doc, (update) => Y.decodeUpdateV2(update).structs.flatMap((item) =>
-    item instanceof Y.Item ? [{ key: item.parentSub, values: item.content.getContent() }] : []));
+function authoringReaders(doc: Y.Doc, merged?: Y.Doc): string[] {
+  return studioAuthoringCrdtReaders(doc, (update) => Y.decodeUpdateV2(update).structs.flatMap((item) => {
+    if (!(item instanceof Y.Item)) return [];
+    // 덮어쓰기 증분은 부모 키를 생략한다. 병합으로 풀린 수신 항목만 같은 ID로 찾아 키를 복원한다.
+    const key = item.parentSub ?? (merged && item.id.clock < Y.getState(merged.store, item.id.client)
+      ? Y.getItem(merged.store, item.id).parentSub ?? null : null);
+    return [{ key, values: item.content.getContent() }];
+  }));
 }
 function registry(document: StudioCrdtDocument) { return asStudioCrdtDocumentHost(document).doc.getMap<string>(ROOT); }
 export function studioCrdtBg3dBundleArtifactScope(document: StudioCrdtDocument, workId: string): "origin" | "work" {
@@ -112,25 +117,27 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
     }
   };
   let incomingSnapshot: { readonly preserved: boolean; readonly authoring: ReadonlySet<string> } | null = null;
-  const readIncoming = () => {
+  const readIncoming = (candidate: Y.Doc) => {
     if (incomingSnapshot) return incomingSnapshot;
     const incomingDoc = new Y.Doc();
     try {
       Y.applyUpdate(incomingDoc, bytes);
-      incomingSnapshot = {
+      const snapshot = {
         preserved: hasStudioPreservedDrawReaderCrdt(incomingDoc),
-        authoring: new Set(authoringReaders(incomingDoc)),
+        authoring: new Set(authoringReaders(incomingDoc, candidate)),
       };
-      return incomingSnapshot;
+      // 비동기 검증을 다시 시도할 때 새로 들어온 부모가 증분의 키를 풀 수 있다.
+      if (!incomingDoc.store.pendingStructs) incomingSnapshot = snapshot;
+      return snapshot;
     } finally { incomingDoc.destroy(); }
   };
-  const readHostBaseline = () => {
+  const readHostBaseline = (candidate: Y.Doc) => {
     const allowLocalOnly = authoritative && host.doc.store.pendingStructs === null && host.doc.store.pendingDs === null;
     if (!allowLocalOnly) return null;
     return {
       hostPreserved: hasStudioPreservedDrawReaderCrdt(host.doc),
       hostAuthoring: new Set(authoringReaders(host.doc)),
-      incoming: readIncoming(),
+      incoming: readIncoming(candidate),
     };
   };
   const assertPreservedReader = (candidate: Y.Doc, baseline: ReturnType<typeof readHostBaseline>) => {
@@ -156,7 +163,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
     || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
     || incomingItems.some((item) => item instanceof Y.Item && (
       /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath|grade|printFrames)$/.test(item.parentSub ?? "")
-      || item.parentSub === "unset:grade" || item.parentSub === "unset:printFrames" || item.parentSub === "fillRule"
+      || item.parentSub === "unset:compositePath" || item.parentSub === "unset:grade" || item.parentSub === "unset:printFrames" || item.parentSub === "fillRule"
       || (item.parentSub === "base:drawingAssist" || item.parentSub === "prop:drawingAssist" || item.parentSub === null)
         && item.content.getContent().some(studioDrawingAssistRequiresPrintGuide)
       || item.parentSub === null && item.content.getContent().some(value => value === "evenodd" || isStudioPrintFrames(value))
@@ -169,10 +176,10 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
       && (item.parentSub === "payloadVersion" || item.parentSub === null)
       && item.content.getContent().includes(STUDIO_PRESERVED_DRAW_METADATA_STROKE_VERSION));
   if (candidatePreserved || candidateAuthoring) {
-    const baseline = readHostBaseline();
     const shadow = new Y.Doc();
     try {
       Y.applyUpdate(shadow, Y.encodeStateAsUpdate(host.doc)); Y.applyUpdate(shadow, bytes);
+      const baseline = readHostBaseline(shadow);
       assertPreservedReader(shadow, baseline);
       assertAuthoringReaders(shadow, baseline);
     } finally { shadow.destroy(); }
@@ -199,8 +206,8 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
         const shadow = new Candidate(document.encodeStateAsUpdate());
         try {
           try {
-            const baseline = readHostBaseline();
             shadow.applyUpdate(bytes);
+            const baseline = readHostBaseline(asStudioCrdtDocumentHost(shadow).doc);
             assertPreservedReader(asStudioCrdtDocumentHost(shadow).doc, baseline);
             assertAuthoringReaders(asStudioCrdtDocumentHost(shadow).doc, baseline);
             const retained = registry(shadow);
