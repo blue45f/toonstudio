@@ -64,7 +64,7 @@ export function verifyEarlyHintsOffline(options: { readonly root?: string; reado
       violations.push(`${rule.prefix}: 경로 전용 힌트 ${rule.links.length}개가 상한 ${MAX_ROUTE_SPECIFIC_EARLY_HINTS}개를 넘습니다.`);
     }
     const headers = new Headers();
-    applyDocumentRouteHeaders(`${rule.prefix}/sample`, headers);
+    applyDocumentRouteHeaders(rule.exact ? rule.prefix : `${rule.prefix}/sample`, headers);
     for (const link of links) {
       const target = readEarlyHintTarget(link) ?? "";
       if (!/; rel=preload(?:;|$)/u.test(link)) violations.push(`${rule.prefix}: preload가 아닌 힌트 -> ${link}`);

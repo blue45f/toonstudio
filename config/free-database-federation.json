@@ -305,7 +305,10 @@
     "neon-free": {
       "engine": "postgresql",
       "quotaScope": "neon-account-and-project",
-      "provisioning": "connected",
+      "provisioning": "externally-managed",
+      "lifecycleState": "retired-forbidden",
+      "retiredAt": "2026-10-22",
+      "statusNote": "2026-10-22 소유자 삭제 완료(deploy/DEPLOY_MANIFEST.json retiredInfra.neon). 현역 원장은 서울 onpod toonstudio-db(PostgreSQL 17)이며 재연결·마이그레이션을 금지한다. provisioning은 scripts/free-database-federation.mjs 허용 열거형 제약상 externally-managed로 둔다.",
       "applicationHardCapRatio": 0.8,
       "limits": {
         "projectCount": {
@@ -332,7 +335,10 @@
     "supabase-free": {
       "engine": "postgresql",
       "quotaScope": "supabase-organization",
-      "provisioning": "provisioned",
+      "provisioning": "externally-managed",
+      "lifecycleState": "retired-forbidden",
+      "deployManifestStatus": "legacy-exception-unused",
+      "statusNote": "미사용 레거시 예외(SUPABASE_OBJECT_STORAGE_ENABLED=false, deploy/DEPLOY_MANIFEST.json retiredInfra.supabase). 신규 배포·연결·임의 삭제를 금지하며 현역 원장은 서울 onpod toonstudio-db(PostgreSQL 17)다. provisioning은 scripts/free-database-federation.mjs 허용 열거형 제약상 externally-managed로 둔다.",
       "applicationHardCapRatio": 0.8,
       "limits": {
         "activeProjectCount": {

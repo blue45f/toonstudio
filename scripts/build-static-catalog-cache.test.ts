@@ -109,6 +109,21 @@ describe("build-static-catalog 입력 해시 스킵 캐시", () => {
       expect(home.newest.map(({ id }) => id)).toEqual(["t-1"]);
       expect(home.topRated.map(({ id }) => id)).toEqual(["t-1"]);
       expect(home.waitFree.map(({ id }) => id)).toEqual(["t-1"]);
+      const titlesSnapshot = JSON.parse(readFileSync(path.join(outDir, "titles.json"), "utf8")) as {
+        items: Title[];
+        meta: { total: number; query: string | null; ids: string[]; sort: string; generatedAt: string; source: string };
+      };
+      expect(titlesSnapshot.items.map(({ id }) => id)).toEqual(["t-1", "t-2"]);
+      expect(titlesSnapshot.meta).toMatchObject({
+        total: 2,
+        query: null,
+        ids: [],
+        sort: "popular",
+        source: "static-catalog",
+      });
+      expect(titlesSnapshot.meta.generatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
+      expect(existsSync(path.join(outDir, "ranking/popular-all.json"))).toBe(true);
+      expect(existsSync(path.join(outDir, "explore.json"))).toBe(false);
       expect(existsSync(path.join(outDir, "catalog/manifest.json"))).toBe(true);
       expect(existsSync(path.join(publicDir, "sitemap.xml"))).toBe(true);
 
@@ -151,17 +166,25 @@ describe("build-static-catalog 입력 해시 스킵 캐시", () => {
       expect(existsSync(firstShardPath)).toBe(true);
       expect(newsCalls).toBe(3);
 
+      // 4-b) titles.json 누락 시에도 캐시 미스 → 자동 복구
+      const titlesPath = path.join(outDir, "titles.json");
+      rmSync(titlesPath);
+      const afterTitlesMissing = await run();
+      expect(afterTitlesMissing.skipped).toBe(false);
+      expect(existsSync(titlesPath)).toBe(true);
+      expect(newsCalls).toBe(4);
+
       // 5) manifest 변조 시 캐시 미스 → 자동 복구
       writeFileSync(path.join(outDir, "catalog/manifest.json"), '{"version":1,"count":0,"shards":[]}');
       const afterManifestTamper = await run();
       expect(afterManifestTamper.skipped).toBe(false);
-      expect(newsCalls).toBe(4);
+      expect(newsCalls).toBe(5);
 
       // 6) KST 날짜 변경 시 캐시 무효화
       const nextDay = await run({ kstDate: "2026-11-23" });
       expect(nextDay.skipped).toBe(false);
       expect(nextDay.inputsHash).not.toBe(first.inputsHash);
-      expect(newsCalls).toBe(5);
+      expect(newsCalls).toBe(6);
 
       // 7) 입력 카탈로그 gz 내용 변경 시 캐시 무효화
       writeCatalogGz(srcGz, [
@@ -172,7 +195,7 @@ describe("build-static-catalog 입력 해시 스킵 캐시", () => {
       const afterInputChange = await run({ kstDate: "2026-11-23" });
       expect(afterInputChange.skipped).toBe(false);
       expect(afterInputChange.titleCount).toBe(3);
-      expect(newsCalls).toBe(6);
+      expect(newsCalls).toBe(7);
       expect(existsSync(objectFile)).toBe(false);
 
       // 8) 검색 매니페스트 또는 해당 바이너리 누락 시 같은 입력으로도 재생성한다.
