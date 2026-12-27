@@ -73,6 +73,8 @@ import { STUDIO_EASE } from "./studio-panel-ui";
 import { StudioMobileFilterSelect } from "./filter/StudioMobileFilterSelect";
 import { StudioMobileDrawModeSelector } from "./studio-cuttoon-editor/StudioMobileDrawModeSelector";
 import { StudioMobileBrushQuickBridge } from "./studio-shell/StudioMobileBrushQuickBridge";
+import { StudioCanvasGestureGuidePopover } from "./studio-shell/StudioCanvasGestureGuidePopover";
+import { triggerTactileTick } from "./studio-shell/studio-tactile-feedback";
 import { eraseToIntersectionLabel, eraseToIntersectionTip } from "./drawing/vector-erase-labels";
 import { StudioColorBlindPreviewToggle } from "./StudioColorBlindPreviewToggle";
 import { StudioEraserQuickPicker } from "./workspace/StudioEraserQuickPicker";
@@ -880,7 +882,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 kind="brushes"
                 label={bt("내 브러시 관리", "My brushes")}
                 onDismiss={dismissBrushManager}
-                onSnapChange={setBrushManagerSheetSnap}
+                onSnapChange={(nextSnap) => { triggerTactileTick(); setBrushManagerSheetSnap(nextSnap); }}
                 sheetRef={brushManagerSheetRef}
                 snap={brushManagerSheetSnap}
               />
@@ -953,7 +955,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 kind="draw"
                 label={bt("브러시 설정", "Brush settings")}
                 onDismiss={dismissDrawSettings}
-                onSnapChange={setDrawSheetSnap}
+                onSnapChange={(nextSnap) => { triggerTactileTick(); setDrawSheetSnap(nextSnap); }}
                 sheetRef={drawSheetRef}
                 snap={drawSheetSnap}
               />
@@ -995,7 +997,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             <StudioMobileDrawModeSelector
               drawMode={drawMode}
               labels={{ pen: label.pen, pixel: bt("픽셀 펜", "Pixel pen"), eraser: label.eraser, shape: label.shape }}
-              onSelect={(mode) => activateCanvasTool("draw", mode)}
+              onSelect={(mode) => { triggerTactileTick(); activateCanvasTool("draw", mode); }}
             />
 
             {drawMode === "pixel" ? (
@@ -1363,6 +1365,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             style={{ bottom: safeMobileKeyboardInset }}
           >
             {mobileClarity ? <span id={`${scrollDescriptionId}-pen-retap`} hidden>{bt("다시 누르면 브러시 설정", "Tap again for brush settings")}</span> : null}
+            <StudioCanvasGestureGuidePopover
+              hidden={mobileSheet !== null || brushCatalogOpen || colorToolsOpen || workspaceDockExpanded || quickActionsOpen || showMobileHint || Boolean(selected) || marqueeIds.length > 0}
+              onOpen={() => { setWorkspaceDockExpanded(false); setColorToolsOpen(false); setMobileSheet(null); }}
+            />
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"
               className={cn("grid min-w-0 items-stretch gap-1 [&>span>button]:w-full [&>button]:w-full", mobileClarity ? "grid-cols-7" : "grid-cols-6", mobileClarity && "gap-0.5")}>
               <StudioDockButton
@@ -1381,15 +1387,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 disabled={activeSurfaceReviewLocked}
                 title={activeSurfaceReviewLocked ? bt("편집 잠금을 해제한 뒤 펜을 사용할 수 있어요", "Unlock editing to use the pen") : bt("펜 (B)", "Pen (B)")}
                 onClick={(event) => {
-                  setWorkspaceDockExpanded(false);
-                  setColorToolsOpen(false);
-                  if (penModeActive) {
-                    toggleDrawSettings(event.currentTarget);
-                    return;
-                  }
-                  activateCanvasTool("draw", "pen");
-                  setMenu(null);
-                  setMobileSheet(null);
+                  triggerTactileTick(); setWorkspaceDockExpanded(false); setColorToolsOpen(false);
+                  if (penModeActive) { toggleDrawSettings(event.currentTarget); return; }
+                  activateCanvasTool("draw", "pen"); setMenu(null); setMobileSheet(null);
                 }}
                 aria-pressed={penModeActive}
                 aria-expanded={penModeActive ? drawSettingsOpen : undefined}
@@ -1409,15 +1409,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 disabled={activeSurfaceReviewLocked}
                 title={activeSurfaceReviewLocked ? bt("편집 잠금을 해제한 뒤 지우개를 사용할 수 있어요", "Unlock editing to use the eraser") : bt("지우개 (E)", "Eraser (E)")}
                 onClick={(event) => {
-                  setWorkspaceDockExpanded(false);
-                  setColorToolsOpen(false);
-                  if (eraserModeActive) {
-                    toggleDrawSettings(event.currentTarget);
-                    return;
-                  }
-                  activateCanvasTool("draw", "eraser");
-                  setMenu(null);
-                  setMobileSheet(null);
+                  triggerTactileTick(); setWorkspaceDockExpanded(false); setColorToolsOpen(false);
+                  if (eraserModeActive) { toggleDrawSettings(event.currentTarget); return; }
+                  activateCanvasTool("draw", "eraser"); setMenu(null); setMobileSheet(null);
                 }}
                 aria-pressed={eraserModeActive}
                 aria-expanded={eraserModeActive ? drawSettingsOpen : undefined}
@@ -1425,7 +1419,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               />
               <button type="button" ref={colorToolsButtonRef}
                 aria-label={label.color} aria-controls={`${scrollDescriptionId}-colors`} aria-expanded={colorToolsOpen}
-                onClick={() => { setWorkspaceDockExpanded(false); setMobileSheet(null); setColorToolsOpen((open) => !open); }}
+                onClick={() => { triggerTactileTick(); setWorkspaceDockExpanded(false); setMobileSheet(null); setColorToolsOpen((open) => !open); }}
                 className={cn("flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", colorToolsOpen ? "bg-accent-soft" : "hover:bg-raised")}
               >
                 <span aria-hidden className="relative h-5 w-7">
@@ -1442,7 +1436,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 aria-label={workspaceToggleAccessibleLabel} title={workspaceToggleAccessibleLabel}
                 data-studio-mobile-workspace-toggle="true"
                 onFocus={preloadStudioInspectorDrawingSurface} onPointerDown={preloadStudioInspectorDrawingSurface} onPointerEnter={preloadStudioInspectorDrawingSurface}
-                onClick={() => { setColorToolsOpen(false); setMobileSheet(null); setWorkspaceDockExpanded((expanded) => !expanded); }}
+                onClick={() => { triggerTactileTick(); setColorToolsOpen(false); setMobileSheet(null); setWorkspaceDockExpanded((expanded) => !expanded); }}
                 className={cn("relative flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", workspaceDockExpanded ? "bg-accent-soft text-accent" : "hover:bg-raised")}
               >
                 <Grid3X3 size={18} aria-hidden />
@@ -1482,12 +1476,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 hintDescription={bt("요소를 선택해 옮기고, 크기를 바꾸고, 정렬해요. 세부 값은 속성 패널에서 바꿔요.", "Pick items to move, resize, and align them. Set exact values in Properties.")}
                 hintShortcut="V"
                 active={selectionModeActive}
-                onClick={() => {
-                  setWorkspaceDockExpanded(false);
-                  activateCanvasTool("select");
-                  setMenu(null);
-                  setMobileSheet(null);
-                }}
+                onClick={() => { triggerTactileTick(); setWorkspaceDockExpanded(false); activateCanvasTool("select"); setMenu(null); setMobileSheet(null); }}
                 aria-pressed={selectionModeActive}
               />
               <StudioDockButton
@@ -1504,14 +1493,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 disabled={activeSurfaceReviewLocked}
                 title={activeSurfaceReviewLocked ? bt("편집 잠금을 해제한 뒤 픽셀 펜을 사용할 수 있어요", "Unlock editing to use the pixel pen") : bt("픽셀 펜 (P)", "Pixel pen (P)")}
                 onClick={(event) => {
-                  setWorkspaceDockExpanded(false);
-                  if (pixelModeActive) {
-                    toggleDrawSettings(workspaceToggleRef.current ?? event.currentTarget);
-                    return;
-                  }
-                  activateCanvasTool("draw", "pixel");
-                  setMenu(null);
-                  setMobileSheet(null);
+                  triggerTactileTick(); setWorkspaceDockExpanded(false);
+                  if (pixelModeActive) { toggleDrawSettings(workspaceToggleRef.current ?? event.currentTarget); return; }
+                  activateCanvasTool("draw", "pixel"); setMenu(null); setMobileSheet(null);
                 }}
                 aria-pressed={pixelModeActive}
                 aria-expanded={pixelModeActive ? drawSettingsOpen : undefined}
@@ -1528,12 +1512,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 title={fillBlockedReason
                   ? say("{reason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.", "{reason} Tap to find an image layer you can fill, or to see what's needed.", { reason: fillBlockedReason })
                   : bt("채우기 (G)", "Paint bucket (G)")}
-                onClick={() => {
-                  setWorkspaceDockExpanded(false);
-                  setMenu(null);
-                  setMobileSheet(null);
-                  toggleAdvancedFill();
-                }}
+                onClick={() => { triggerTactileTick(); setWorkspaceDockExpanded(false); setMenu(null); setMobileSheet(null); toggleAdvancedFill(); }}
                 aria-pressed={advancedFillActive}
               />
               <StudioDockButton
@@ -1549,14 +1528,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 disabled={activeSurfaceReviewLocked}
                 title={activeSurfaceReviewLocked ? bt("편집 잠금을 해제한 뒤 도형을 사용할 수 있어요", "Unlock editing to use shapes") : bt("도형", "Shape")}
                 onClick={(event) => {
-                  setWorkspaceDockExpanded(false);
-                  if (shapeModeActive) {
-                    toggleDrawSettings(workspaceToggleRef.current ?? event.currentTarget);
-                    return;
-                  }
-                  activateCanvasTool("draw", "shape");
-                  setMenu(null);
-                  setMobileSheet(null);
+                  triggerTactileTick(); setWorkspaceDockExpanded(false);
+                  if (shapeModeActive) { toggleDrawSettings(workspaceToggleRef.current ?? event.currentTarget); return; }
+                  activateCanvasTool("draw", "shape"); setMenu(null); setMobileSheet(null);
                 }}
                 aria-pressed={shapeModeActive}
                 aria-expanded={shapeModeActive ? drawSettingsOpen : undefined}
@@ -1739,7 +1713,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 <div className="col-span-3 flex min-w-0 items-center justify-between rounded-xl bg-card">
                   <button
                     type="button"
-                    onClick={() => setZoom((z) => clampZoom(z - 0.25))}
+                    onClick={() => { triggerTactileTick(); setZoom((z) => clampZoom(z - 0.25)); }}
                     disabled={zoom <= ZOOM_MIN}
                     title={zoom <= ZOOM_MIN ? bt("최소 배율에 도달했어요.", "Minimum zoom reached.") : bt("축소", "Zoom out")}
                     data-unavailable-reason={zoom <= ZOOM_MIN ? bt("최소 배율에 도달했어요.", "Minimum zoom reached.") : undefined}
@@ -1750,7 +1724,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   </button>
                   <button
                     type="button"
-                    onClick={fitCanvasToWidth}
+                    onClick={() => { triggerTactileTick(); fitCanvasToWidth(); }}
                     className="min-h-11 min-w-11 flex-1 rounded-lg px-1 py-2 text-center text-xs font-semibold tabular-nums text-fg transition-colors hover:bg-raised"
                     aria-label={bt("화면 폭에 맞춤", "Fit to screen width")}
                   >
@@ -1758,7 +1732,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setZoom((z) => clampZoom(z + 0.25))}
+                    onClick={() => { triggerTactileTick(); setZoom((z) => clampZoom(z + 0.25)); }}
                     disabled={zoom >= ZOOM_MAX}
                     title={zoom >= ZOOM_MAX ? bt("최대 배율에 도달했어요.", "Maximum zoom reached.") : bt("확대", "Zoom in")}
                     data-unavailable-reason={zoom >= ZOOM_MAX ? bt("최대 배율에 도달했어요.", "Maximum zoom reached.") : undefined}
