@@ -33,6 +33,7 @@ import {
   type StrokeOp,
   type StrokePropsPatch,
 } from "./stroke-merge-types";
+import { cloneJsonCompatibleValue } from "./stroke-merge-json-clone";
 import type {
   StudioCrdtChange,
   StudioCrdtDrawStrokePayload,
@@ -437,7 +438,7 @@ function projectRecordPayloadClone(
   record: StudioCrdtStrokeRecord,
 ): StudioCrdtDrawStrokePayload {
   // 기준선은 이후 원본 레코드 변형에 흔들리지 않게 깊은 복사로 들고 있는다.
-  return JSON.parse(JSON.stringify(record.payload)) as StudioCrdtDrawStrokePayload;
+  return cloneJsonCompatibleValue(record.payload);
 }
 
 /**

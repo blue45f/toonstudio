@@ -10,6 +10,7 @@
  *   코어 자체는 어떤 순서로 op를 받아도 "로그 순서대로 접기"만으로 결정적이다.
  */
 
+import { cloneJsonCompatibleValue } from "./stroke-merge-json-clone";
 import {
   IDENTITY_TRANSFORM,
   layerOrderKey,
@@ -37,7 +38,7 @@ export function createMergeState(): MergeState {
 }
 
 function clonePayload(payload: StrokeDrawPayload): StrokeDrawPayload {
-  return JSON.parse(JSON.stringify(payload)) as StrokeDrawPayload;
+  return cloneJsonCompatibleValue(payload);
 }
 
 export function cloneMergeState(state: MergeState): MergeState {
