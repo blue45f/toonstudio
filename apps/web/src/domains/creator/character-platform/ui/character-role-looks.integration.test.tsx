@@ -45,7 +45,8 @@ function myClip(id: string, side: HairClipSide): PropInstance {
   return { ...item, color: "#7852b3", rig: { ...item.rig, anchorId: HAIR_CLIP_ANCHORS[side], deltaScale: 1.1 } };
 }
 
-function useFixture({ ready = true, iris = false, items = [], costume, wardrobe = {} }: {
+function useFixture({ ready = true, iris = false, items = [], costume, wardrobe = {}, deferForge }: {
+  deferForge?: (update: () => void) => void;
   ready?: boolean; iris?: boolean; items?: PropInstance[]; costume?: CostumeState; wardrobe?: WardrobeState;
 }) {
   const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);
@@ -68,7 +69,10 @@ function useFixture({ ready = true, iris = false, items = [], costume, wardrobe 
     return { scene, humanoid: { humanBones: { hips: { node: scene } } } };
   }, [iris, costumeMeshes]);
   const host = vrmPoserHostFixture({
-    activeModelId: "user:role-actor", status: "ready", vrm, avatarForgeState, handleAvatarForgeChange,
+    activeModelId: "user:role-actor", status: "ready", vrm, avatarForgeState,
+    handleAvatarForgeChange: deferForge
+      ? (next: typeof avatarForgeState) => deferForge(() => handleAvatarForgeChange(next))
+      : handleAvatarForgeChange,
     transparentBackground: true, customColors, setCustomColors, wardrobeState, setWardrobeState,
     wardrobeMetrics: ready ? {} : null, costumeState, updateCostume, costumeMeshes, wardrobeAutoHide: true,
     equipWardrobeItem: (slot: WardrobeSlot, itemId: string | null) =>
@@ -108,6 +112,60 @@ beforeEach(() => database.clear());
 afterEach(cleanup);
 
 describe("배역에 맞춰 옷과 외형을 함께 바꾸기", () => {
+  it.each(CHARACTER_ROLE_LOOKS)("$name.ko 적용이 계속 진행되면 이전 단계의 시간 초과로 배치를 막지 않는다", async look => {
+    const updates: Array<() => void> = [];
+    const { state } = await fixture({ deferForge: update => updates.push(update) });
+    vi.useFakeTimers();
+    const timer = vi.spyOn(window, "setTimeout");
+    try {
+      act(() => { expect(state().binding.roleLooks?.apply(look, look.name.ko)).toBe(true); });
+      const first = timer.mock.calls.find(([, delay]) => delay === 5000)?.[0];
+      if (typeof first !== "function") throw new Error("첫 단계의 확인 타이머가 없습니다.");
+      expect(state().hostRuntime.pending).toBe(true);
+      let steps = 0;
+      while (updates.length && steps < 12) {
+        await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+        expect(state().hostRuntime.error).toBeNull();
+        expect(state().hostRuntime.pending).toBe(true);
+        await act(async () => { updates.shift()!(); });
+        steps += 1;
+      }
+      expect(steps).toBeGreaterThanOrEqual(2);
+      expect(updates).toHaveLength(0);
+      expect(state().hostRuntime.pending).toBe(false);
+      // 타이머 콜백이 이미 이벤트 큐에 들어간 경우도 뒤늦게 성공 상태를 지우지 않는다.
+      act(() => { first(); vi.advanceTimersByTime(5_000); });
+      expect(state().hostRuntime.error).toBeNull();
+      expect(state().binding.busyReason).toBeFalsy();
+    } finally {
+      timer.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("한 단계에서 응답이 멈추면 알려 주고 같은 배역에 다시 적용할 수 있다", async () => {
+    const updates: Array<() => void> = [];
+    const { state } = await fixture({ deferForge: update => updates.push(update) });
+    const [look] = CHARACTER_ROLE_LOOKS;
+    vi.useFakeTimers();
+    try {
+      act(() => { expect(state().binding.roleLooks?.apply(look, look.name.ko)).toBe(true); });
+      expect(updates).toHaveLength(1);
+      updates.shift();
+      act(() => { vi.advanceTimersByTime(5_000); });
+      expect(state().hostRuntime.pending).toBe(false);
+      expect(state().hostRuntime.error).toContain("적용을 확인하지 못했어요");
+      act(() => state().hostRuntime.retry());
+      expect(state().hostRuntime.pending).toBe(true);
+      for (let i = 0; updates.length && i < 12; i++) act(() => { updates.shift()!(); });
+      expect(updates).toHaveLength(0);
+      expect(state().hostRuntime.pending).toBe(false);
+      expect(state().hostRuntime.error).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each(CHARACTER_ROLE_LOOKS)("$name.ko 카드를 한 단계로 적용하고 비교·취소·복원한다", async look => {
     const phone = prop("smartphone", "phone");
     const wardrobe: WardrobeState = look.id === "rain-traveler" ? {} : {
