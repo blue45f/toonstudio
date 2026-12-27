@@ -1869,9 +1869,11 @@ scripts/lib/studio-capture-cpu-profile.test.ts
 scripts/lib/studio-capture-native-trace.test.ts
 scripts/lib/studio-companion-preview-diagnostics.test.ts
 scripts/lib/studio-companion-request-timeline.test.ts
+scripts/lib/studio-desktop-brush-activation.test.ts
 scripts/lib/studio-drawing-storage-capability.test.ts
 scripts/lib/studio-editor-a11y-audit.test.ts
 scripts/lib/studio-filter-dialog-surface.test.ts
+scripts/lib/studio-filter-menu-workspace.test.ts
 scripts/lib/studio-hokusai-preview-diagnostics.test.ts
 scripts/lib/studio-inapp-route-modal.test.ts
 scripts/lib/studio-inapp-sweep-harness.test.ts
