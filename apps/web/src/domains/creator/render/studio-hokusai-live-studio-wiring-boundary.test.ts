@@ -213,7 +213,16 @@ describe("Studio Hokusai live UI authority wiring", () => {
 
   it("owns a DPR-correct overlay surface and wires its canonical receipt through the viewport", () => {
     expect(VIEWPORT_SOURCE).toContain("data-studio-hokusai-live-overlay");
-    expect(VIEWPORT_SOURCE).toContain("Math.min(4, globalThis.devicePixelRatio || 1)");
+    const overlay = sourceSection(
+      VIEWPORT_SOURCE,
+      "const canvas = hokusaiLiveCanvasRef.current;",
+      "const canvas = livingInkCanvasRef.current;",
+    );
+    expect(overlay).toContain("const dpr = resolveStudioLiveInkOverlayDpr();");
+    expect(overlay).toContain("Math.ceil(hokusaiSurfaceWidth * dpr)");
+    expect(overlay).toContain("Math.ceil(hokusaiSurfaceHeight * dpr)");
+    expect(overlay).toContain("configureStudioTransientCanvas(canvas, backingWidth, backingHeight)");
+    expect(overlay).toContain("devicePixelRatio: dpr");
     expect(VIEWPORT_SOURCE).toContain(
       "onHokusaiCanonicalImageReady={onHokusaiCanonicalImageReady}",
     );
