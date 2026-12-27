@@ -132,12 +132,16 @@ pub fn handle(
                 }
             }
             if let Some(upstream) = config.legacy_api_upstream_url.as_deref() {
+                // 준비 상태는 Rust가 판정하고, NestJS 점검 시간만 별도로 잰다.
+                let _upstream = crate::http_metrics::stage("upstream");
                 probe_upstream_ready(upstream, config, outbound, 2000)?;
             }
             Ok(Some(no_store_json(200, &json!({ "status": "ready" }))))
         }
         "/api/health/capabilities" => {
             if let Some(upstream) = config.legacy_api_upstream_url.as_deref() {
+                crate::http_metrics::lane("nest");
+                let _upstream = crate::http_metrics::stage("upstream");
                 return forward_upstream_capabilities(
                     req.single_header("x-request-id"),
                     upstream,

@@ -525,6 +525,8 @@ pub fn verify_upstream_session(
     } else if let Some(cookie) = req.merged_cookie_header() {
         headers.push(("cookie".to_string(), cookie));
     }
+    // 세션 확인은 원래 요청에 딸린 구간으로만 집계한다.
+    let _session = crate::http_metrics::stage("upstream_session");
     let Ok(res) = outbound.execute(&OutboundRequest {
         method: "GET".into(),
         url: format!("{}/api/auth/session", upstream.trim_end_matches('/')),
