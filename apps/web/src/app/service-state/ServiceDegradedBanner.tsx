@@ -335,6 +335,15 @@ function ServiceStatusSlotNotice({ slot, ...notice }: ServiceStatusNoticeProps &
   const compactWarmup = slot.kind === "editor" && notice.tone === "warming" && slot.summary.dataset.studioDrawingSaveSummary === "true";
   const editorSummary = slot.kind === "editor" && !compactWarmup ? slot.summary : null;
   useLayoutEffect(() => (editorSummary ? registerEditorSummaryNotice(editorSummary, "service-status") : undefined), [editorSummary]);
+  useLayoutEffect(() => {
+    if (slot.kind !== "modal" || !slot.element.classList.contains("space-status-slot")) return undefined;
+    const hud = slot.element.closest<HTMLElement>(".space-hud");
+    if (!hud) return undefined;
+    hud.dataset.statusSlotActive = "true";
+    return () => {
+      delete hud.dataset.statusSlotActive;
+    };
+  }, [slot]);
   if (slot.kind === "modal") return createPortal(<ServiceStatusSlotChip {...notice} />, slot.element);
   const label = notice.tone === "warming"
     ? bt("온라인 연결 확인 중", "Checking online connection")

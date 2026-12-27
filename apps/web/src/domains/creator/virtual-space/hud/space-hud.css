@@ -3,15 +3,15 @@
  * 월드(캔버스)가 100dvh를 채우고, 모든 조작은 그 위에 떠 있는 유리 패널로 둔다.
  * 색은 테마 토큰만 쓴다. 레이어: 캔버스 2 < HUD 10~20 < 우측 패널 30 < 팝오버·시트 40~60.
  */
-html:has(.space-hud),
-body:has(.space-hud) {
+html[data-space-hud-active],
+body[data-space-hud-active] {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
 }
 /* 몰입형 공간에서는 사이트 내비와 OST 플레이어가 HUD·배너를 가리지 않게 숨긴다. */
-body:has(.space-hud) nav[data-site-product],
-body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
+body[data-space-hud-active] nav[data-site-product],
+body[data-space-hud-active] [data-site-ost="mounted"] { display: none !important; }
 
 .space-hud {
   --space-gutter: 12px;
@@ -554,9 +554,9 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 }
 /* 좁은 화면은 상단 가운데 칸이 위치 칩·상단 도구 줄 아래에서 시작하므로, 각 상단 좌측 요소 높이만큼 내린다. */
 @media (max-width: 1023.98px) {
-  .space-hud:has(.space-status-slot:not(:empty)) .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 72px + 44px); }
-  .space-hud:has(.space-top-tools-row) .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 144px); }
-  .space-hud:has(.space-top-tools-row):has(.space-status-slot:not(:empty)) .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 196px); }
+  .space-hud[data-status-slot-active] .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 72px + 44px); }
+  .space-hud[data-space-hud="full"] .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 144px); }
+  .space-hud[data-space-hud="full"][data-status-slot-active] .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 196px); }
 }
 .space-minimap {
   width: var(--space-minimap-width);
@@ -1736,11 +1736,11 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   .space-hud { --space-gutter: 10px; }
   .space-hud__slot--top-left { right: calc(var(--space-gutter) + var(--space-safe-right)); max-width: none; }
   /* 작업 시작 안내 카드는 이동 패드 윗선에서 끝나고 안쪽에서 스크롤한다(폰에서 패드가 카드 아래쪽을 덮던 문제). */
-  .space-hud:has(.space-joystick) .space-hud__slot--top-left:has(> .studio-vspace-office-start) {
+  .space-hud[data-joystick-visible] .space-hud__slot--top-left:has(> .studio-vspace-office-start) {
     bottom: calc(var(--immersive-dock-clearance, var(--space-dock-fallback)) + var(--space-gutter) * 2 + 7.5rem);
   }
-  .space-hud:has(.space-joystick) .space-hud__slot--top-left:has(> .studio-vspace-office-start) > * { flex-shrink: 0; }
-  .space-hud:has(.space-joystick) .space-hud__slot--top-left > .studio-vspace-office-start {
+  .space-hud[data-joystick-visible] .space-hud__slot--top-left:has(> .studio-vspace-office-start) > * { flex-shrink: 0; }
+  .space-hud[data-joystick-visible] .space-hud__slot--top-left > .studio-vspace-office-start {
     flex: 0 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -1748,12 +1748,12 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
     scroll-padding-bottom: 28px;
   }
   /* 높이가 잘리는 폰에서는 줄 사이 여백을 줄여 375×812에서 카드가 다 들어오게 한다. */
-  .space-hud:has(.space-joystick) .studio-vspace-office-start p { margin: 2px 0 8px; }
-  .space-hud:has(.space-joystick) .studio-vspace-office-start footer { margin-top: 4px; }
+  .space-hud[data-joystick-visible] .studio-vspace-office-start p { margin: 2px 0 8px; }
+  .space-hud[data-joystick-visible] .studio-vspace-office-start footer { margin-top: 4px; }
   /* 더 짧은 화면에서 안쪽 스크롤이 남으면 아래 가장자리를 흐려 '아래에 더 있음'을 보인다.
      흐림 폭은 남은 스크롤 거리만큼(최대 28px)이라 거의 다 들어오면 글자를 가리지 않고, 끝까지 내리면 0이 된다. */
   @supports (animation-timeline: scroll()) {
-    .space-hud:has(.space-joystick) .space-hud__slot--top-left > .studio-vspace-office-start {
+    .space-hud[data-joystick-visible] .space-hud__slot--top-left > .studio-vspace-office-start {
       mask-image: linear-gradient(to bottom, black calc(100% - var(--office-start-fade)), transparent);
       animation: office-start-scroll-fade linear both;
       animation-timeline: scroll(self);
@@ -1765,10 +1765,10 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
     right: calc(var(--space-gutter) + var(--space-safe-right));
     left: calc(var(--space-gutter) + var(--space-safe-left));
   }
-  .space-hud:has(.space-top-tools-row) .space-hud__slot--top-center {
+  .space-hud[data-space-hud="full"] .space-hud__slot--top-center {
     top: calc(var(--space-safe-top) + 144px);
   }
-  .space-hud:has(.space-top-tools-row):has(.space-status-slot:not(:empty)) .space-hud__slot--top-center {
+  .space-hud[data-space-hud="full"][data-status-slot-active] .space-hud__slot--top-center {
     top: calc(var(--space-safe-top) + 196px);
   }
   .space-hud__slot--bottom-center { right: 0; bottom: 0; left: 0; gap: 8px; }
@@ -1777,17 +1777,16 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
     align-items: center;
     padding-inline: calc(var(--space-gutter) + var(--space-safe-left)) calc(var(--space-gutter) + var(--space-safe-right));
   }
-  .space-hud:has(.space-joystick) .space-hud__prompts {
+  .space-hud[data-joystick-visible] .space-hud__prompts {
     align-items: flex-start;
     padding-inline: calc(var(--space-gutter) + var(--space-safe-left)) calc(8.5rem + var(--space-gutter));
   }
-  .space-hud[data-handedness="left"]:has(.space-joystick) .space-hud__prompts {
+  .space-hud[data-handedness="left"][data-joystick-visible] .space-hud__prompts {
     align-items: flex-end;
     padding-inline: calc(8.5rem + var(--space-gutter)) calc(var(--space-gutter) + var(--space-safe-right));
   }
   .space-hud[data-control-mode="tap"] .space-hud__prompts,
-  .space-hud[data-handedness="left"][data-control-mode="tap"] .space-hud__prompts,
-  .space-hud:has(.space-hud__stage[data-control-mode="tap"]) .space-hud__prompts {
+  .space-hud[data-handedness="left"][data-control-mode="tap"] .space-hud__prompts {
     align-items: center;
     padding-inline: calc(var(--space-gutter) + var(--space-safe-left)) calc(var(--space-gutter) + var(--space-safe-right));
   }
@@ -1896,10 +1895,10 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 }
 /* 서비스 상태 배너는 좌상단 슬롯으로 이동했으므로, 모바일에서 하단 상호작용 프롬프트가 뜰 때만 '말 걸기' 버튼을 프롬프트 위로 올린다. */
 @media (max-width: 1023.98px) {
-  .space-hud:has(.space-interact-prompt) .space-chat {
+  .space-hud[data-interact-target] .space-chat {
     bottom: calc(var(--immersive-dock-clearance, var(--space-dock-fallback)) + var(--space-safe-bottom) + 74px);
   }
-  .space-hud:has(.space-joystick)[data-handedness="left"] .space-chat {
+  .space-hud[data-joystick-visible][data-handedness="left"] .space-chat {
     bottom: calc(var(--immersive-dock-clearance, var(--space-dock-fallback)) + var(--space-safe-bottom) + 8.5rem);
   }
 }
@@ -1954,10 +1953,10 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   animation: space-rise .24s ease-out both;
 }
 @media (max-width: 1023.98px) {
-  .space-hud:has(.space-joystick) .space-chat--open {
+  .space-hud[data-joystick-visible] .space-chat--open {
     bottom: calc(var(--immersive-dock-clearance, var(--space-dock-fallback)) + var(--space-safe-bottom) + 8.5rem);
   }
-  .space-hud[data-handedness="left"]:has(.space-joystick) .space-chat {
+  .space-hud[data-handedness="left"][data-joystick-visible] .space-chat {
     left: auto;
     right: calc(var(--space-gutter) + var(--space-safe-right));
   }
@@ -2549,7 +2548,7 @@ button.space-location__pulse:hover {
   display: none;
 }
 /* 좌상단 위치 칩에 아틀리에 펄스 알약이 이미 떠 있으면 구역 바 안의 중복 펄스 버튼을 숨긴다. */
-.space-hud__slot--top-left:has(.space-location__pulse) .space-zone-workbar__item--pulse {
+.space-hud[data-location-pulse] .space-zone-workbar__item--pulse {
   display: none;
 }
 /* 하단 프롬프트 자리에 상호작용(E)·카메라 시점 복귀·따라가기·제안 카드가 떠 있는 동안에는 수동 'Enter 말풍선 채팅' 힌트를 접어 2단 적재를 막는다. */
@@ -2557,12 +2556,12 @@ button.space-location__pulse:hover {
   display: none;
 }
 /* 구역 진입 스플래시(1.2초)가 떠 있는 동안에는 상단 근접 스트립이 스플래시 제목과 겹치지 않도록 잠시 물러난다. */
-.space-hud:has(.space-zone-splash) .space-proximity {
+.space-hud[data-zone-splash] .space-proximity {
   opacity: 0;
   pointer-events: none;
 }
 /* 하단 NPC 상호작용 프롬프트(E)가 이미 떠 있으면 화면 상단 중앙을 가리는 중복 NPC 근접 카드를 접는다(팀원 카드는 유지). */
-.space-hud:has(.space-interact-prompt[data-target-kind="npc"]) .space-proximity__card[data-kind="npc"] {
+.space-hud[data-interact-target="npc"] .space-proximity__card[data-kind="npc"] {
   display: none;
 }
 
@@ -2573,8 +2572,8 @@ button.space-location__pulse:hover {
   .space-zone-workbar,
   .space-chat-input__hint { display: none; }
   .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 54px); }
-  .space-hud:has(.space-top-tools-row) .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 106px); }
-  .space-hud:has(.space-joystick) .space-chat--open {
+  .space-hud[data-space-hud="full"] .space-hud__slot--top-center { top: calc(var(--space-safe-top) + 106px); }
+  .space-hud[data-joystick-visible] .space-chat--open {
     bottom: calc(var(--immersive-dock-clearance, var(--space-dock-fallback)) + var(--space-safe-bottom) + 6.5rem);
   }
   .space-mobile-dock { padding: 4px 6px calc(4px + var(--space-safe-bottom)); }
@@ -2605,22 +2604,22 @@ button.space-location__pulse:hover {
 /* 상단 왼쪽 칸에서 위치 칩·상태 칩 아래로 쌓이는 카드(첫 방문 안내·구역 작업 바·조용한 구역 안내)는 공정 바(둘째 줄) 아래에서 시작한다.
    바가 같은 칸 위로 겹쳐 앞 카드의 첫 줄을 가리던 문제를 막는다. 상태 칩 자리(.space-status-slot) 바로 다음 요소 하나만 내리면 나머지는 그 아래로 이어진다. */
 @media (min-width: 1024px) and (min-height: 521px) {
-  .space-hud:has(.studio-office2d-pipeline) .space-hud__slot--top-left > .space-status-slot + * { margin-top: 58px; }
-  .space-hud:has(.studio-office2d-schematic-banner) .space-hud__slot--top-left > .space-status-slot + * { margin-top: 100px; }
+  .space-hud[data-office2d-pipeline] .space-hud__slot--top-left > .space-status-slot + * { margin-top: 58px; }
+  .space-hud[data-office2d-schematic] .space-hud__slot--top-left > .space-status-slot + * { margin-top: 100px; }
 }
 @media (max-width: 1023.98px) and (min-height: 521px) {
-  .space-hud:has(.studio-office2d-pipeline) .space-hud__slot--top-left > .space-status-slot + * { margin-top: 64px; }
-  .space-hud:has(.studio-office2d-pipeline):has(.space-status-slot:not(:empty)) .space-hud__slot--top-left > .space-status-slot + * { margin-top: 82px; }
-  .space-hud:has(.studio-office2d-schematic-banner) .space-hud__slot--top-left > .space-status-slot + * { margin-top: 106px; }
-  .space-hud:has(.studio-office2d-schematic-banner):has(.space-status-slot:not(:empty)) .space-hud__slot--top-left > .space-status-slot + * { margin-top: 124px; }
-  .space-hud:has(.space-silent-zone-badge) .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 72px + 58px); }
-  .space-hud:has(.space-status-slot:not(:empty)):has(.space-silent-zone-badge) .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 72px + 44px + 58px); }
-  .space-hud:has(.space-top-tools-row):has(.space-silent-zone-badge) .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 144px + 58px); }
-  .space-hud:has(.space-top-tools-row):has(.space-status-slot:not(:empty)):has(.space-silent-zone-badge) .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 196px + 58px); }
-  .space-hud:has(.studio-office2d-pipeline):has(.space-silent-zone-badge) .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 74px + 60px + 58px); }
-  .space-hud:has(.studio-office2d-pipeline):has(.space-top-tools-row):has(.space-silent-zone-badge) .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 206px + 58px); }
-  .space-hud:has(.studio-office2d-pipeline):has(.space-status-slot:not(:empty)):has(.space-silent-zone-badge) .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 74px + 60px + 64px + 58px); }
-  .space-hud:has(.studio-office2d-pipeline):has(.space-top-tools-row):has(.space-status-slot:not(:empty)):has(.space-silent-zone-badge) .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 258px + 58px); }
+  .space-hud[data-office2d-pipeline] .space-hud__slot--top-left > .space-status-slot + * { margin-top: 64px; }
+  .space-hud[data-office2d-pipeline][data-status-slot-active] .space-hud__slot--top-left > .space-status-slot + * { margin-top: 82px; }
+  .space-hud[data-office2d-schematic] .space-hud__slot--top-left > .space-status-slot + * { margin-top: 106px; }
+  .space-hud[data-office2d-schematic][data-status-slot-active] .space-hud__slot--top-left > .space-status-slot + * { margin-top: 124px; }
+  .space-hud[data-silent-zone] .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 72px + 58px); }
+  .space-hud[data-status-slot-active][data-silent-zone] .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 72px + 44px + 58px); }
+  .space-hud[data-space-hud="full"][data-silent-zone] .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 144px + 58px); }
+  .space-hud[data-space-hud="full"][data-status-slot-active][data-silent-zone] .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 196px + 58px); }
+  .space-hud[data-office2d-pipeline][data-silent-zone] .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 74px + 60px + 58px); }
+  .space-hud[data-office2d-pipeline][data-space-hud="full"][data-silent-zone] .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 206px + 58px); }
+  .space-hud[data-office2d-pipeline][data-status-slot-active][data-silent-zone] .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 74px + 60px + 64px + 58px); }
+  .space-hud[data-office2d-pipeline][data-space-hud="full"][data-status-slot-active][data-silent-zone] .space-hud__slot--top-center { top: calc(var(--space-safe-top, 0px) + 258px + 58px); }
 }
 
 /* 데스크톱 하단 프롬프트 줄은 왼쪽 '말 걸기' 알약(약 91px)과 오른쪽 배율 막대(빠른 배율 포함 약 300px, 접히면 약 142px)와 같은 높이에 놓인다.
@@ -2657,7 +2656,7 @@ button.space-location__pulse:hover {
   .space-hud:has(.space-status-chip, .space-focus-chip) .space-chat {
     bottom: calc(var(--immersive-dock-clearance, var(--space-dock-fallback)) + var(--space-safe-bottom) + 74px);
   }
-  .space-hud:has(.space-context-suggestion) .space-chat--closed {
+  .space-hud[data-context-suggestion] .space-chat--closed {
     visibility: hidden;
   }
 }
@@ -2681,7 +2680,7 @@ button.space-location__pulse:hover {
     left: calc(var(--space-gutter) + var(--space-safe-left));
     top: calc(var(--space-safe-top) + 124px);
   }
-  .space-hud[data-panel-open][data-hud-layout="desktop"]:has(.studio-office2d-pipeline) .space-hud__slot--top-center {
+  .space-hud[data-panel-open][data-hud-layout="desktop"][data-office2d-pipeline] .space-hud__slot--top-center {
     top: calc(var(--space-safe-top) + 184px);
   }
 }

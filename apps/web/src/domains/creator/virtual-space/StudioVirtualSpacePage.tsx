@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -580,6 +580,18 @@ export function VirtualSpaceExperience({
       peers={snapshot.peers.map((p) => ({ sessionId: p.participant.sessionId, displayName: p.participant.displayName }))} />
   );
   const calmMoreItems = spaceCalmMoreItems({ base: moreItems, toolsExpanded, desktop, media: dockMedia, onToggleTools: () => { overlays.setDockPopover(null); setToolsExpanded((c) => !c); }, onExit: exitSpace });
+  const joystickVisible = touch && worldRuntime.worldReady && experiencePreference.controlMode !== "tap";
+  const interactTargetKind = worldRuntime.worldReady && interactTarget ? interactTarget.kind : undefined;
+  const contextSuggestionVisible = worldRuntime.worldReady && !authoringMode && Boolean(activeSuggestion);
+  const locationPulseVisible = toolsExpanded && !touch && worldRuntime.worldReady && !authoringMode && Boolean(atelierPulse);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.spaceHudActive = "true";
+    document.body.dataset.spaceHudActive = "true";
+    return () => {
+      delete document.documentElement.dataset.spaceHudActive;
+      delete document.body.dataset.spaceHudActive;
+    };
+  }, []);
   return (
     <div data-space-hud={toolsExpanded ? "full" : "calm"}
       data-testid="virtual-space-stage-root"
@@ -588,6 +600,11 @@ export function VirtualSpaceExperience({
       data-dock-popover={overlays.dockPopover ?? undefined} data-world-kind={builtin?.kind ?? "custom"}
       data-engine-status={worldRuntime.engineStatus} data-engine-mode={engineMode} data-handedness={experiencePreference.handedness}
       data-control-mode={experiencePreference.controlMode}
+      data-joystick-visible={joystickVisible ? "true" : undefined}
+      data-interact-target={interactTargetKind}
+      data-silent-zone={socialAndMedia.silentZone.zone ? "true" : undefined}
+      data-context-suggestion={contextSuggestionVisible ? "true" : undefined}
+      data-location-pulse={locationPulseVisible ? "true" : undefined}
     >
       <h1 className="sr-only">{spaceName} · {bt("가상 스튜디오", "Virtual studio")}</h1>
       <div ref={photoStageRef} className="space-hud__stage" data-studio-virtual-space="true" data-handedness={experiencePreference.handedness} data-control-mode={experiencePreference.controlMode} data-quality-preset={experiencePreference.qualityPreset} data-spotlight-active={socialAndMedia.spotlightEventId ? "true" : undefined}>

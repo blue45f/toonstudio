@@ -33,10 +33,10 @@ describe("2D 공정 바 배치 계약 (위치 칩·지도·패널과 겹치지 �
   });
 
   it("서비스 상태 칩이 왼쪽에 생기면 공정 바·평면도 안내·상단 가운데 카드를 같은 높이만큼 내린다", () => {
-    const status = ':has(.space-status-slot:not(:empty))';
+    const status = "[data-status-slot-active]";
     expect(css).toContain(`.space-hud[data-hud-layout="desktop"]${status} .studio-office2d-pipeline {`);
     expect(css).toContain(`.space-hud[data-hud-layout="desktop"]${status} .studio-office2d-schematic-banner {`);
-    expect(css).toContain(`.space-hud:has(.studio-office2d-pipeline)${status} .space-hud__slot--top-center {`);
+    expect(css).toContain(`.space-hud[data-office2d-pipeline]${status} .space-hud__slot--top-center {`);
   });
 
   it("지도 아래로 길어지는 좁은 폭에서는 가로로 밀어 보게 하고 포커스 링이 잘리지 않게 여백을 둔다", () => {
@@ -70,8 +70,8 @@ describe("2D 공정 바 배치 계약 (위치 칩·지도·패널과 겹치지 �
     expect(banner).toMatch(/margin-inline:\s*auto/u);
     const hud = readFileSync(join(directory, "..", "hud", "space-hud.css"), "utf8");
     expect(hud).toContain(".space-silent-zone-badge {");
-    expect(hud).toContain(".space-hud:has(.studio-office2d-pipeline) .space-hud__slot--top-left > .space-status-slot + * { margin-top: 58px; }");
-    expect(hud).toContain(".space-hud:has(.studio-office2d-schematic-banner) .space-hud__slot--top-left > .space-status-slot + * { margin-top: 100px; }");
+    expect(hud).toContain(".space-hud[data-office2d-pipeline] .space-hud__slot--top-left > .space-status-slot + * { margin-top: 58px; }");
+    expect(hud).toContain(".space-hud[data-office2d-schematic] .space-hud__slot--top-left > .space-status-slot + * { margin-top: 100px; }");
   });
 
   it("데스크톱 하단 프롬프트 줄은 왼쪽 말 걸기 버튼과 오른쪽 배율 막대 여백을 비워 두고 집중 제안 카드가 줄바꿈을 허용한다", () => {

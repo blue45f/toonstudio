@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -133,6 +133,21 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
   const claimedSeatIdRef = useRef<string | null>(claimedSeatId);
   claimedSeatIdRef.current = claimedSeatId;
   const hq = isToonHqManifest(manifest);
+  const pipelineVisible = hq && status === "ready";
+  const schematicVisible = schematicMode && status === "ready";
+
+  useLayoutEffect(() => {
+    const hud = containerRef.current?.closest<HTMLElement>(".space-hud");
+    if (!hud) return undefined;
+    if (pipelineVisible) hud.dataset.office2dPipeline = "true";
+    else delete hud.dataset.office2dPipeline;
+    if (schematicVisible) hud.dataset.office2dSchematic = "true";
+    else delete hud.dataset.office2dSchematic;
+    return () => {
+      delete hud.dataset.office2dPipeline;
+      delete hud.dataset.office2dSchematic;
+    };
+  }, [pipelineVisible, schematicVisible]);
 
   const closeSpatialMenu = useCallback(() => {
     setSpatialMenu(null);

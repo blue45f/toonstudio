@@ -25,17 +25,17 @@ describe("space-hud & lobby responsive layout contracts", () => {
     expect(hudCss).toContain(".space-chat__quick-tools {");
     expect(hudCss).toMatch(/\.space-chat__send,\s*\.space-chat__close \{[\s\S]*?width:\s*44px;\s*height:\s*44px;/u);
     expect(hudCss).toContain('.space-hud[data-control-mode="tap"] .space-hud__prompts');
-    expect(hudCss).toContain(".space-hud:has(.space-joystick) .space-hud__prompts");
-    expect(hudCss).toContain(".space-hud:has(.space-joystick) .space-chat--open");
+    expect(hudCss).toContain(".space-hud[data-joystick-visible] .space-hud__prompts");
+    expect(hudCss).toContain(".space-hud[data-joystick-visible] .space-chat--open");
     expect(hudCss).toContain(".space-popover--consent:not(.space-sheet),");
     expect(hudCss).toContain(".space-popover--cowork:not(.space-sheet)");
-    expect(hudCss).toContain(".space-hud:has(.space-top-tools-row) .space-hud__slot--top-center");
+    expect(hudCss).toContain('.space-hud[data-space-hud="full"] .space-hud__slot--top-center');
     expect(office2dCss).toContain("@media (max-width: 767.98px) and (min-height: 521px)");
   });
 
   it("폰에서 작업 시작 카드는 이동 패드 윗선에서 끝나고, 남은 스크롤은 잘린 줄 대신 아래 흐림으로 알린다", () => {
-    const capped = ".space-hud:has(.space-joystick) .space-hud__slot--top-left > .studio-vspace-office-start";
-    expect(hudCss).toContain(".space-hud:has(.space-joystick) .space-hud__slot--top-left:has(> .studio-vspace-office-start) {");
+    const capped = ".space-hud[data-joystick-visible] .space-hud__slot--top-left > .studio-vspace-office-start";
+    expect(hudCss).toContain(".space-hud[data-joystick-visible] .space-hud__slot--top-left:has(> .studio-vspace-office-start) {");
     expect(hudCss).toMatch(new RegExp(`${capped.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")} \\{[^}]*overflow-y: auto;[^}]*scroll-padding-bottom: 28px;`, "u"));
     // 흐림 폭은 남은 스크롤 거리만큼(최대 28px) — 스크롤이 없으면 0이라 글자를 가리지 않는다.
     expect(hudCss).toMatch(/@property --office-start-fade \{[^}]*initial-value: 0px;/u);
