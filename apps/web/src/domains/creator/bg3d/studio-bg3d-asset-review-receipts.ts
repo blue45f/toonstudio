@@ -103,6 +103,21 @@ const PROP_TECHNICAL_REVIEW = Object.freeze([
 // 카탈로그를 교체해도 이전 파일의 검수 기록을 새 해시에 자동으로 승계하지 않는다.
 const WORKSHOP_REVIEWS = [
   {
+    assetId: "caster-wheel-bench", sha256: "sha256:b527c7d685f7a7d90982988bfac4b2c859d0873d47644b3eeaaf48e89c167fb3",
+    checkedAt: "2026-12-27T11:20:02.458Z",
+    reportSha256: "sha256:353e413da337073bde730bca5844c1421f56fe3752a0e66071de92df8a4bad0b",
+  },
+  {
+    assetId: "clay-flower-vase", sha256: "sha256:8fc40e01cb82ab36afb8b09fb72592882bd2ebf271cbe959ab101b59dedd87f7",
+    checkedAt: "2026-12-27T11:20:04.318Z",
+    reportSha256: "sha256:6ec021ad2ff2869eafd2e220aa699b93d516519606cba9d9d5120f453f3e7c65",
+  },
+  {
+    assetId: "ceramic-courier", sha256: "sha256:21a586473843a06f428d223fcc379c683b24bd69b46e9fbb594de9864c0385c3",
+    checkedAt: "2026-12-27T11:20:03.399Z",
+    reportSha256: "sha256:d051cfdf010343554b9c77bce631a3c4c56128eefb2cc753b24ee18f92540e2c",
+  },
+  {
     assetId: "teahouse-porch", sha256: "sha256:d4fe292c1372c47e3792a3158e797252434c5d27d5adf76f05dfc1ae44cee1ba",
     checkedAt: "2026-12-27T11:54:31.241Z",
     reportSha256: "sha256:62e0252b0dc695c0c1e904bd368663166fa9c97d0586afcc478996534a59ad0f",

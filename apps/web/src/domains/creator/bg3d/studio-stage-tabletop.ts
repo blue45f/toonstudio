@@ -1,6 +1,7 @@
 import { potteryWheel, stagePotteryWheel } from "./studio-bg3d-pottery-wheel";
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { isStageHandProp } from "./studio-stage-grip-shapes";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { TABLE_PROP_MODELS } from "./studio-stage-table-props";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -9,7 +10,7 @@ const props = new Map(STUDIO_STAGE_VERIFIED_PROP_PACK.map(entry => [entry.id, en
 
 export function isStageWearableProp(id: string): boolean {
   const slot = props.get(id)?.socketBinding?.slot;
-  return !!slot && slot !== "deskSurface" && slot !== "floorSnap";
+  return isStageHandProp(id) || (!!slot && slot !== "deskSurface" && slot !== "floorSnap");
 }
 
 type Dimensions = readonly [width: number, height: number, depth: number];
@@ -41,11 +42,11 @@ export interface StageTabletop {
 const tea: StageTabletop = {
   size: [0.699, 0.79, 0.698], top: 0.706, center: [0, 0], outline: 0.33,
   fixed: [[-0.284, -0.128, -0.067, 0.084], [0.128, 0.284, -0.067, 0.084], [-0.091, 0.093, -0.09, 0.119]],
-  choices: ["cafe-handled-cup", "eclipse-key", "iced-coffee-cup", "smartphone-tripod", "fantasy-lantern"],
+  choices: ["cafe-handled-cup", "eclipse-key", "clay-flower-vase", "iced-coffee-cup", "smartphone-tripod", "fantasy-lantern"],
 };
 const study: StageTabletop = {
   size: [1.125, 0.75, 0.659], top: 0.75, center: [0, 0], outline: [0.52, 0.31], fixed: [],
-  choices: ["pottery-wheel", "eclipse-key", "cafe-handled-cup", "album-camera", "open-laptop", "iced-coffee-cup", "atelier-desk-lamp", "fantasy-lantern", "fantasy-grimoire", "smartphone-tripod"],
+  choices: ["pottery-wheel", "eclipse-key", "cafe-handled-cup", "album-camera", "clay-flower-vase", "ceramic-courier", "open-laptop", "iced-coffee-cup", "atelier-desk-lamp", "fantasy-lantern", "fantasy-grimoire", "smartphone-tripod"],
 };
 const surfaces = new Map<string, StageTabletop>();
 for (const tier of ["desktop", "mobile"] as const) {

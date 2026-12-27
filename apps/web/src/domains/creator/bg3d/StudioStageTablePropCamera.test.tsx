@@ -5,12 +5,37 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { fitStudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { WORKSHOP_SEAT } from "./studio-stage-workshop";
 import { TABLE_PROP_MODELS, STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 
 afterEach(cleanup);
 
 describe("빈 장면에서 시작하는 소품 컷", () => {
-  it.each(STAGE_TABLE_PROPS)("$entry.labelKo의 실측 바닥점과 네 모서리를 가로·세로 프레임에 담는다", ({ entry, asset }) => {
+  it("역 배경을 첫 화면에 두고 종류와 이름으로 찾거나 검색 조건을 초기화한다", () => {
+    const h = { importMarketplaceModelFiles: vi.fn(), deviceQuality: { profile: "mobile" } };
+    render(<StudioWebtoonStageLibrary h={h} goal="props" busy={false} onAdd={vi.fn()} />);
+    const filter = screen.getByRole("combobox", { name: "소품 종류" });
+    const input = screen.getByRole("searchbox", { name: "건물과 소품 검색" });
+    const visibleIds = () => screen.getAllByTestId(/^webtoon-stage-add-/u)
+      .map(el => el.getAttribute("data-testid")?.slice("webtoon-stage-add-".length));
+    expect(visibleIds().slice(0, 4)).toContain("station");
+    const choose = (value: string) => fireEvent.change(filter, { target: { value } });
+    choose("tabletop");
+    expect(visibleIds()).toEqual(STAGE_TABLE_PROPS.map(({ entry }) => entry.id));
+    choose("companion");
+    expect(visibleIds().sort()).toEqual(["webtoon-ribbon-cat", "webtoon-scarf-corgi"]);
+    choose("furniture");
+    expect(visibleIds().sort()).toEqual(["caster-wheel-bench", "linden-stool", "linden-tea", "mint"]);
+    fireEvent.change(input, { target: { value: "한옥 찻집" } });
+    expect(screen.queryAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(0);
+    choose("backdrop");
+    expect(visibleIds()).toEqual(["teahouse-porch"]);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(visibleIds()).toHaveLength(12);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it.each([WORKSHOP_SEAT, ...STAGE_TABLE_PROPS])("$entry.labelKo의 실측 바닥점과 네 모서리를 가로·세로 프레임에 담는다", ({ entry, asset }) => {
     const add = vi.fn<AddWebtoonModels>();
     const captured: string[] = [];
     const h = { importMarketplaceModelFiles: vi.fn(), deviceQuality: { profile: "mobile" }, sharedCharacterCaptureElementIds: captured };

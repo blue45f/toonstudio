@@ -28,7 +28,7 @@ import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review"
 import { findStageCompanion, STAGE_COMPANIONS } from "./studio-stage-character-props";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { canFitStageSetting } from "./studio-stage-setting-fit";
-import { CERAMIC_WORKSHOP, WORKSHOP_ASSETS, WORKSHOP_CAST, WORKSHOP_SCENE } from "./studio-stage-workshop";
+import { CERAMIC_WORKSHOP, WORKSHOP_ASSETS, WORKSHOP_CAST, WORKSHOP_SCENE, WORKSHOP_SEAT } from "./studio-stage-workshop";
 import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
   inWebtoonScreenOrder, isWebtoonStageCast, planWebtoonStageScene, WEBTOON_STAGE_CAST, webtoonStageIllustration,
@@ -53,8 +53,27 @@ const PAGE_SIZE = 12;
 // 네 장마다 독립 배우를 한 명씩 소개한다. 장면 배역과 전용 포즈 시트 목록은 그대로 둔다.
 const castCards: (WebtoonStageActor | StudioStageActorCatalogEntry)[] = [...WEBTOON_STAGE_CAST];
 WORKSHOP_CAST.forEach((entry, index) => castCards.splice((index + 1) * FEATURED_COUNT - 1, 0, entry));
-const propsWithSource = [...STAGE_BACKDROPS, ...STAGE_TABLE_PROPS];
-const propCards = [...STAGE_COMPANIONS, ...propsWithSource.map(({ entry }) => entry), ...WEBTOON_STAGE_PROPS];
+const singleProps = [WORKSHOP_SEAT, ...STAGE_TABLE_PROPS];
+const propsWithSource = [...STAGE_BACKDROPS, ...singleProps];
+// 첫 네 칸에서 동물과 공간을 모두 둘러볼 수 있게 두 카탈로그의 첫 장면을 나란히 둔다.
+const propCards = [
+  ...STAGE_COMPANIONS, STAGE_BACKDROPS[0].entry, WEBTOON_STAGE_PROPS[0],
+  ...singleProps.map(({ entry }) => entry), ...STAGE_BACKDROPS.slice(1).map(({ entry }) => entry),
+  ...WEBTOON_STAGE_PROPS.slice(1),
+];
+const propFilters = ["backdrop", "furniture", "tabletop", "companion"] as const;
+type PropFilter = (typeof propFilters)[number];
+type LibraryFilter = Scenery | PropFilter;
+const filterNames = {
+  ...SCENERY_NAMES, backdrop: ["배경", "Sets"], furniture: ["가구", "Furniture"],
+  tabletop: ["탁상 소품", "Tabletop"], companion: ["반려동물", "Pets"],
+} as const;
+
+function propFilter(id: string): PropFilter {
+  if (findStageCompanion(id)) return "companion";
+  if (id === WORKSHOP_SEAT.entry.id || id === "linden-stool" || id === "linden-tea" || id === "mint") return "furniture";
+  return STAGE_TABLE_PROPS.some(({ entry }) => entry.id === id) ? "tabletop" : "backdrop";
+}
 const workshopTitle = ["공방에서 나눈 첫인사", "A first greeting in the workshop"] as const;
 
 function searchTerms(value: string) {
@@ -147,7 +166,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const filterRegion = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [space, setSpace] = useState<Scenery | "">("");
+  const [space, setSpace] = useState<LibraryFilter | "">("");
   const [poseId, setPoseId] = useState("");
   const poseIndex = STAGE_POSE_TILES.findIndex(([id]) => id === poseId);
   const pose = poseIndex < 0 ? undefined : STAGE_POSE_TILES[poseIndex];
@@ -166,6 +185,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const profile = chooseStageAssetProfile(h);
   const background = goal === "background";
   const character = goal === "character";
+  const filters: readonly LibraryFilter[] = background ? spaces : propFilters;
   const incoming = startsWithLinkedCast(h);
   function castChoiceLabel(addActors: boolean) {
     if (!incoming) return addActors ? bt("인물과 함께", "With cast") : bt("배경만", "Set only");
@@ -231,7 +251,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
         return {
           id: typeof model === "string" ? model : model.id,
           label: bt(entry.labelKo, entry.labelEn), caption, models,
-          thumbnail: entry.thumbnailUrl, fullSource: undefined, layers: undefined, scenery: undefined,
+          thumbnail: entry.thumbnailUrl, fullSource: undefined, layers: undefined,
+          scenery: character ? undefined : propFilter(typeof model === "string" ? model : model.id),
           text: searchText(models, ...keywords),
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
@@ -255,7 +276,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     focusAfterExpand.current = null;
     if (index !== null) grid.current?.querySelectorAll<HTMLButtonElement>("button")[index]?.focus();
   }, [limit]);
-  function changeFilter(text: string, nextSpace: Scenery | "") {
+  function changeFilter(text: string, nextSpace: LibraryFilter | "") {
     setQuery(text);
     setSpace(nextSpace);
     focusAfterExpand.current = null;
@@ -276,7 +297,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       }
       return;
     }
-    const prop = models.length === 1 && STAGE_TABLE_PROPS.find(item => item.entry === models[0].entry);
+    const prop = models.length === 1 && singleProps.find(item => item.entry === models[0].entry);
     if (prop && !h.canUndo && !h.canRedo && emptyStage(h)) {
       onAdd(label, [{
         entry: prop.entry, positionOffset: [0, 0, 0], initialCamera: frameStageTableProp(prop.asset),
@@ -506,14 +527,15 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             {STAGE_POSE_TILES.map(([id, ko, en]) => <option key={id} value={id}>{bt(ko, en)}</option>)}
           </select>
         )}
-        {background && (
-          <select data-select-native value={space} aria-label={bt("공간 필터", "Filter by setting")} disabled={busy}
-            onChange={event => changeFilter(query, spaces.find(id => id === event.currentTarget.value) ?? "")}
+        {!character && (
+          <select data-select-native value={space} disabled={busy}
+            aria-label={background ? bt("공간 필터", "Filter by setting") : bt("소품 종류", "Prop type")}
+            onChange={event => changeFilter(query, filters.find(id => id === event.currentTarget.value) ?? "")}
             className={cn("min-h-11 min-w-11 max-w-[44%] rounded-xl border bg-field px-2 text-sm font-medium",
               space ? "border-accent text-fg" : "border-line text-fg-2", STUDIO_FOCUS_RING)}>
-            <option value="">{bt("모든 공간", "All settings")}</option>
-            {spaces.map(id => {
-              const [ko, en] = SCENERY_NAMES[id];
+            <option value="">{background ? bt("모든 공간", "All settings") : bt("모든 종류", "All types")}</option>
+            {filters.map(id => {
+              const [ko, en] = filterNames[id];
               return <option key={id} value={id}>{bt(ko, en)}</option>;
             })}
           </select>

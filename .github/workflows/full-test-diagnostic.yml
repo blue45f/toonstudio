@@ -225,6 +225,12 @@ jobs:
         /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.png
         /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.png
@@ -234,6 +240,9 @@ jobs:
         /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.png
         /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.png

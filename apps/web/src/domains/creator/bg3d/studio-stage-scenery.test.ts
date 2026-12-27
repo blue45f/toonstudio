@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, HANOK_TEAHOUSE, OBSERVATORY_KEY, PETAL_CUP, FOLDING_CAMERA,
-  findAttributedStageModel,
+  MAGNOLIA_VASE, LEATHER_SATCHEL, WORKSHOP_STOOL, findAttributedStageModel,
 } from "../contracts/studio-bg3d-attributed-props";
 import { evaluateStudioBg3dAssetReview } from "./studio-bg3d-asset-review";
 import { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS } from "./studio-bg3d-asset-review-receipts";
@@ -16,7 +16,7 @@ import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { STAGE_BACKDROPS, STAGE_SCENERY_ASSETS } from "./studio-stage-scenery";
 import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
-import { WORKSHOP_BACKDROP } from "./studio-stage-workshop";
+import { WORKSHOP_BACKDROP, WORKSHOP_SEAT } from "./studio-stage-workshop";
 
 const read = (url: string) => readFile(new URL("../../../../public" + url, import.meta.url));
 const hash = (bytes: Uint8Array) => "sha256:" + createHash("sha256").update(bytes).digest("hex");
@@ -31,19 +31,24 @@ const ornaments = [
   { model: OBSERVATORY_KEY, triangles: 24804, thumbnail: "sha256:72cd321af5323bc8c025e54b36bb4aa61c287110ee632f618dc538d85a5a168b" },
   { model: PETAL_CUP, triangles: 24056, thumbnail: "sha256:e30b0ec3daf7d76a349d326d9eddfc1f7f4c197f6cb9c4e83181a57e6d22b266" },
   { model: FOLDING_CAMERA, triangles: 27760, thumbnail: "sha256:15bf8d59d716813828fed6e0fdd0d64eb825db60cf3f6bac4e7c5860ff1dd2b5" },
+  { model: MAGNOLIA_VASE, triangles: 30256, thumbnail: "sha256:609bd4745df98d09e1e6af1843ae60bf8a1b48845cffbf6fc4451edc7a426a86" },
+  { model: LEATHER_SATCHEL, triangles: 27840, thumbnail: "sha256:35e14ebcb13115442701d8652b696af2c58fdadb0cfaf23951608c2da0626555" },
+];
+const furniture = [
+  { model: WORKSHOP_STOOL, triangles: 26840, thumbnail: "sha256:d008cac87f141ab862932e23a02a4b7d254279abb1382255aeeb4809f98c9136" },
 ];
 
-describe("직접 제작한 실측 배경과 탁상 소품", () => {
+describe("직접 제작한 실측 배경과 가구, 탁상 소품", () => {
   it("공방을 포함한 배경만 교체 목록에 한 번씩 등록한다", () => {
     expect(STAGE_BACKDROPS.map(item => item.asset)).toEqual([WORKSHOP_BACKDROP.asset, ...STAGE_SCENERY_ASSETS]);
     expect(STAGE_TABLE_PROPS.map(item => item.entry.id).sort()).toEqual(ornaments.map(item => item.model.id).sort());
     expect(STAGE_SCENERY_ASSETS.map(item => item.id).sort()).toEqual(originals.map(item => item.model.id).sort());
   });
 
-  it.each([...originals, ...ornaments])("$model.id의 참조 시안과 직접 제작한 원본, 배포 파일을 구분한다", async ({ model, triangles, thumbnail }) => {
+  it.each([...originals, ...ornaments, ...furniture])("$model.id의 참조 시안과 직접 제작한 원본, 배포 파일을 구분한다", async ({ model, triangles, thumbnail }) => {
     const { id, title, sha256, byteSize, provenance } = model;
     const asset = STAGE_SCENERY_ASSETS.find(item => item.id === id)
-      ?? STAGE_TABLE_PROPS.find(item => item.entry.id === id)?.asset;
+      ?? [WORKSHOP_SEAT, ...STAGE_TABLE_PROPS].find(item => item.entry.id === id)?.asset;
     const entry = findStudioStageActorCatalogEntry(id);
     const receipt = STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.find(item => item.assetId === id);
     if (!asset || !entry || !receipt) throw new Error(id + " 등록 또는 검수 기록 누락");

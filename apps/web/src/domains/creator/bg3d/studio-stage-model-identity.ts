@@ -1,3 +1,4 @@
+import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { WORKSHOP_CAST } from "./studio-stage-workshop";
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import {
@@ -54,7 +55,10 @@ function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, propAs
   }
 }
 
-for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) indexEntry(entry, entry.kind === "stage-prop" ? "prop" : "character");
+for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) {
+  const grip = STAGE_GRIP_CATALOG.find(item => item.entry === entry);
+  indexEntry(entry, entry.kind === "stage-prop" ? "prop" : "character", grip?.id);
+}
 for (const entry of STUDIO_STAGE_TRIPO_SET_PACK) indexEntry(entry, "environment");
 for (const entry of STUDIO_STAGE_CATALOG_PROPS) indexEntry(entry, "prop", entry.id);
 // 원고 속 원본은 이름을 바꿔도 같은 배경으로 취급한다. 새로 추가할 파일은 카탈로그가 결정한다.
@@ -135,9 +139,11 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     const sourceConflict = row === null || (row?.contentHash != null && !stored)
       || (attachment && (!/^sha256:[a-f0-9]{64}$/u.test(attachment.hash) || (stored && stored !== attachment.hash)));
     const contentHash = sourceConflict ? null : attachment?.hash ?? stored;
+    const unidentifiedGrip = STAGE_GRIP_CATALOG.some(item => item.kind === "satchel"
+      && item.id === identity?.propAssetId && item.hash !== contentHash);
     // 분류가 비어 있는 외부 파일과 등록 소품은 모두 prop으로 보일 수 있다.
     const registeredProp = identity?.kind === "prop"
       || (contentHash != null && byHash.get(contentHash.slice("sha256:".length))?.kind === "prop");
-    return { kind, locked: locked || Boolean(actor && sourceConflict), contentHash, registeredProp, propAssetId: invalidProp || row === null ? undefined : identity?.propAssetId };
+    return { kind, locked: locked || unidentifiedGrip || Boolean(actor && sourceConflict), contentHash, registeredProp, propAssetId: invalidProp || unidentifiedGrip || row === null ? undefined : identity?.propAssetId };
   };
 }

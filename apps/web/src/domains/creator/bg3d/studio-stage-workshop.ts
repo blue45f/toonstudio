@@ -1,5 +1,5 @@
 import {
-  CERAMIC_SHELVES, GALLERY_CURATOR, POTTERY_MENTOR, STAR_ATLAS_KEEPER, type AttributedStageModel,
+  CERAMIC_SHELVES, GALLERY_CURATOR, POTTERY_MENTOR, STAR_ATLAS_KEEPER, WORKSHOP_STOOL, type AttributedStageModel,
 } from "../contracts/studio-bg3d-attributed-props";
 import { defineEnvironment, type StudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-definition";
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
@@ -14,7 +14,7 @@ export function createStageDisplayModel(
   description: string,
   summaryEn: string,
   tags: string[],
-  kind: "character" | "prop" | "tabletop" = "character",
+  kind: "character" | "prop" | "tabletop" | "seat" = "character",
   theme: StudioBg3dEnvironmentAsset["theme"] = "education",
 ) {
   const { id, title, sha256, byteSize, provenance } = model;
@@ -26,7 +26,7 @@ export function createStageDisplayModel(
     bounds, sha256, byteSize,
     camera: {
       position: actor ? [0.27, height * 0.75, height * 1.9]
-        : tabletop ? [span * 0.58, height * 0.5 + span * (flat ? 1.8 : 0.84), span * (flat ? 0.9 : 1.88)]
+        : tabletop || kind === "seat" ? [span * 0.58, height * 0.5 + span * (flat ? 1.8 : 0.84), span * (flat ? 0.9 : 1.88)]
         : [0.68, 1.6, 5.97],
       target: [0, height * 0.5, 0], fovDegrees: 38,
     },
@@ -34,8 +34,8 @@ export function createStageDisplayModel(
   const entry: StudioStageActorCatalogEntry = Object.freeze({
     id, kind: actor ? "rigged-character" : "stage-prop",
     labelKo: name, labelEn: title, summaryKo: description, summaryEn,
-    badgeKo: actor ? "전신 · 손 포즈" : tabletop ? "탁상 소품" : "인물 뒤 배경",
-    badgeEn: actor ? "Body & hand poses" : tabletop ? "Tabletop prop" : "Backdrop",
+    badgeKo: actor ? "전신 · 손 포즈" : kind === "seat" ? "좌석" : tabletop ? "탁상 소품" : "인물 뒤 배경",
+    badgeEn: actor ? "Body & hand poses" : kind === "seat" ? "Seat" : tabletop ? "Tabletop prop" : "Backdrop",
     assetUrl: asset.url, thumbnailUrl: asset.thumbnailUrl, sha256: sha256.slice(7), byteLength: byteSize,
     rightsLicenseTier: provenance.license, attribution: provenance.attribution,
     sourceUrl: provenance.sourceUrl, licenseUrl: provenance.licenseUrl,
@@ -65,7 +65,14 @@ export const WORKSHOP_BACKDROP = createStageDisplayModel(
   "A timber display of pottery framing a studio window.", ["공방", "창가", "도예", "선반", "shelves"], "prop",
 );
 
-export const WORKSHOP_ASSETS = Object.freeze([mentor.asset, curator.asset, keeper.asset, WORKSHOP_BACKDROP.asset]);
+export const WORKSHOP_SEAT = createStageDisplayModel(
+  WORKSHOP_STOOL, [0.357611, 0.445, 0.356358], "낮은 작업 의자",
+  "남색 방석을 단풍나무 다리 세 개가 받치고 있어요. 앉는 면의 높이는 약 44cm예요.",
+  "A three-legged maple stool with a piped navy cushion and brass tacks.",
+  ["의자", "공방", "스툴", "착석", "걸상", "앉기", "도예", "stool", "seat"], "seat", "retail",
+);
+
+export const WORKSHOP_ASSETS = Object.freeze([mentor.asset, curator.asset, keeper.asset, WORKSHOP_BACKDROP.asset, WORKSHOP_SEAT.asset]);
 export const WORKSHOP_CAST = Object.freeze([mentor.entry, curator.entry, keeper.entry]);
 export const CERAMIC_WORKSHOP = WORKSHOP_BACKDROP.entry;
 

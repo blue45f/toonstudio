@@ -14,7 +14,7 @@ import {
 import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
 import { STAGE_BACKDROPS } from "./studio-stage-scenery";
 import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
-import { WORKSHOP_CAST } from "./studio-stage-workshop";
+import { WORKSHOP_CAST, WORKSHOP_SEAT } from "./studio-stage-workshop";
 import type { SampleVrm } from "../vrm/vrm-library";
 
 export type StudioStageActorKind = "vrm-character" | "rigged-character" | "pose-mannequin" | "stage-prop";
@@ -394,7 +394,7 @@ export const STUDIO_STAGE_ALL_ACTOR_ENTRIES: readonly StudioStageActorCatalogEnt
   ...bundledStageCharacters,
   ...STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
   ...STUDIO_STAGE_QUICK_PROP_CATALOG,
-  ...WORKSHOP_CAST, ...STAGE_BACKDROPS.map(({ entry }) => entry), ...STAGE_TABLE_PROPS.map(({ entry }) => entry),
+  ...WORKSHOP_CAST, WORKSHOP_SEAT.entry, ...STAGE_BACKDROPS.map(({ entry }) => entry), ...STAGE_TABLE_PROPS.map(({ entry }) => entry),
 ]);
 
 export function findStudioStageActorCatalogEntry(

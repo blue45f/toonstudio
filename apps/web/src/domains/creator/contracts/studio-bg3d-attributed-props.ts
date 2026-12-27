@@ -151,10 +151,35 @@ export const FOLDING_CAMERA = attributedModel({
   authoredFromReference: true,
 });
 
+export const MAGNOLIA_VASE = attributedModel({
+  id: "clay-flower-vase", title: "Magnolia Celadon Vase", byteSize: 408524,
+  sha256: "sha256:8fc40e01cb82ab36afb8b09fb72592882bd2ebf271cbe959ab101b59dedd87f7",
+  taskId: "80d37a0b-2373-4548-8fb7-172ac300fb2c",
+  sourceHash: "sha256:54030d3bde781d57a0386a74ccbee393e09cf4f25255055d9c93897c6378c13a",
+  authoredFromReference: true,
+});
+
+export const LEATHER_SATCHEL = attributedModel({
+  id: "ceramic-courier", title: "Workshop Satchel", byteSize: 796824,
+  sha256: "sha256:21a586473843a06f428d223fcc379c683b24bd69b46e9fbb594de9864c0385c3",
+  taskId: "8d3d3fbc-0856-46c9-80e0-c2afc42cec82",
+  sourceHash: "sha256:1d8601c3f5341ec310714444bb89b29646f0caf99a8a574d3697449282c29695",
+  authoredFromReference: true,
+});
+
+export const WORKSHOP_STOOL = attributedModel({
+  id: "caster-wheel-bench", title: "Studio Stool", byteSize: 403712,
+  sha256: "sha256:b527c7d685f7a7d90982988bfac4b2c859d0873d47644b3eeaaf48e89c167fb3",
+  taskId: "ed9ef79b-4f5a-48fd-a00c-0dc388edd65a",
+  sourceHash: "sha256:950b52281f714cda2c6a250ba806cb14d33b61394f7bfaf0b769e4b17079c755",
+  authoredFromReference: true,
+});
+
 export const ATTRIBUTED_STAGE_MODELS: readonly AttributedStageModel[] = Object.freeze([
   POTTERY_WHEEL, POTTERY_MENTOR, GALLERY_CURATOR, STAR_ATLAS_KEEPER, CERAMIC_SHELVES,
   ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, HANOK_TEAHOUSE,
   OBSERVATORY_KEY, PETAL_CUP, FOLDING_CAMERA,
+  MAGNOLIA_VASE, LEATHER_SATCHEL, WORKSHOP_STOOL,
 ]);
 
 export function findAttributedStageModel(hash: string): AttributedStageModel | undefined {

@@ -76,6 +76,24 @@ const tables = [
 ];
 
 describe("상판에 소품 놓기", () => {
+  it("가방을 상판에 놓을 때 정점 반올림만 무시하고 작가가 바꾼 책상 배율은 따른다", () => {
+    const desk = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");
+    if (!desk) throw new Error("원목 책상 검수 파일이 없어요.");
+    const table = new Mesh(new BoxGeometry(1.125, 0.75, 0.659));
+    const host = hostFor(desk.sha256, table);
+    const height = () => plan(host, "ceramic-courier").spec.entry.furnitureHeightMeters;
+    expect(height()).toBe(0.266);
+    table.scale.set(1.2, 0.75, 1.5);
+    expect(height()).toBeCloseTo(0.266 * 0.75, 9);
+  });
+
+  it("공방 소품 중 손잡이 위치와 손가락 자세를 검수한 공구 가방만 손에 든다", () => {
+    expect(isStageWearableProp("ceramic-courier")).toBe(true);
+    for (const id of ["clay-flower-vase", "caster-wheel-bench", "cafe-handled-cup", "eclipse-key", "album-camera"]) {
+      expect(isStageWearableProp(id)).toBe(false);
+    }
+  });
+
   it("검수된 원목 서랍 책상 두 종류에만 물레의 실제 치수를 적용한다", () => {
     const { id } = POTTERY_WHEEL;
     expect(isStageWearableProp(id)).toBe(false);

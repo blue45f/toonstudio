@@ -14,7 +14,7 @@ import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoo
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, planWebtoonStageScene, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 
 const host = { importMarketplaceModelFiles: vi.fn(), deviceQuality: { profile: "mobile" } };
-const propCount = WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length + STAGE_BACKDROPS.length + STAGE_TABLE_PROPS.length;
+const propCount = WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length + STAGE_BACKDROPS.length + STAGE_TABLE_PROPS.length + 1;
 const linked = {
   elementId: "lead", label: "주인공", runtimeKey: "lead-revision", placementHash: "sha256:placement",
   stageTransform: { position: [1.25, 0, -0.25], rotationY: 0.3 },
