@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   CheckCircle2,
@@ -108,6 +108,11 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
   };
   useEffect(() => { if (status === "ready" && leave) leave(); }, [leave, status]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [canvasElement, setCanvasElement] = useState<HTMLCanvasElement | null>(null);
+  const attachCanvasRef = useCallback((node: HTMLCanvasElement | null) => {
+    canvasRef.current = node;
+    setCanvasElement((current) => (current === node ? current : node));
+  }, []);
   const drawingRef = useRef<{ pointer: number; stroke: WorkstationStroke } | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
@@ -115,9 +120,9 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
     ILLUSTRATED_V11_CREATOR_PERSONAS.find((p) => p.id === station.partnerPersonaId) ??
     ILLUSTRATED_V11_CREATOR_PERSONAS[0];
 
-  // Draw base webtoon cut preview whenever layer toggles or station changes
+  // Draw base webtoon cut preview whenever Portal canvas mounts, layer toggles, or station changes
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = canvasElement ?? canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -125,7 +130,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
     drawWorkstationSheet(ctx, canvas, activeStamp, layers);
     for (const mark of marks) if (mark.kind === "stroke") drawWorkstationStroke(ctx, mark);
     if (drawingRef.current) drawWorkstationStroke(ctx, drawingRef.current.stroke);
-  }, [activeStamp, activeTab, layers, marks, station.id]);
+  }, [activeStamp, activeTab, canvasElement, layers, marks, station.id]);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (blocked || drawingRef.current || !e.isPrimary || e.button !== 0) return;
@@ -396,7 +401,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
 
               <div className="relative overflow-hidden rounded-xl border border-line bg-panel">
                 <canvas
-                  ref={canvasRef}
+                  ref={attachCanvasRef}
                   width={560}
                   height={270}
                   data-testid="workstation-redline-canvas"

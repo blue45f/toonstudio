@@ -24,6 +24,17 @@ const FREE_IMAGE_PROMPT_SYSTEM = [
   "Do not add people, captions, text, logos or watermarks that were not asked for, and do not comment or refuse.",
   "Output only the English prompt, at most 120 words, without quotes.",
 ].join(" ");
+const FREE_IMAGE_BATCH_PROMPT_SYSTEM = [
+  "You translate each numbered webtoon scene prompt into one English prompt for a text-to-image model.",
+  "Keep every concrete detail: characters, continuity anchors, location, time of day, wardrobe, props, weather, lighting, colors, camera angle and art style.",
+  "Return ONLY a strict JSON array of English strings with the exact same length and order as the input array, with no markdown fences or extra commentary.",
+].join(" ");
+
+export interface FreeImagePromptTranslationOptions {
+  readonly translationCache?: Map<string, string>;
+  readonly skipTranslation?: boolean;
+}
+
 let freeImagePromptSequence = 0;
 
 function nextFreeImagePromptOperationId(): string {
@@ -33,12 +44,25 @@ function nextFreeImagePromptOperationId(): string {
   return `free-image-prompt-${entropy}-${freeImagePromptSequence.toString(36)}`.slice(0, 128);
 }
 
+function cleanTranslatedEnglishPrompt(raw: string): string | null {
+  const cleaned = raw.replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/gu, "").trim();
+  return cleaned && !NON_LATIN_SCRIPT.test(cleaned) ? cleaned : null;
+}
+
 /**
  * 무료 이미지 모델(FLUX)은 영어 프롬프트를 가장 잘 따른다. 한국어 등 다른 문자로 쓴 설명은 자동 무료 텍스트 AI로
  * 영어 한 문단으로 바꾸고, 바꾸지 못하면(로그인 전·한도 소진·형식 오류) 원문을 그대로 보낸다.
  */
-export async function freeImageEnglishPrompt(prompt: string, signal?: AbortSignal): Promise<string> {
+export async function freeImageEnglishPrompt(
+  prompt: string,
+  signal?: AbortSignal,
+  options?: FreeImagePromptTranslationOptions,
+): Promise<string> {
   if (!NON_LATIN_SCRIPT.test(prompt)) return prompt;
+  const cacheKey = prompt.trim();
+  const cached = options?.translationCache?.get(cacheKey);
+  if (cached) return cached;
+  if (options?.skipTranslation) return prompt;
   const translated = await completeStudioServerText({
     task: "translation",
     promptVersion: 1,
@@ -47,21 +71,88 @@ export async function freeImageEnglishPrompt(prompt: string, signal?: AbortSigna
     operationId: nextFreeImagePromptOperationId(),
   }, signal);
   if (!translated.ok) return prompt;
-  const english = translated.data.content.replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/gu, "").trim();
-  return english && !NON_LATIN_SCRIPT.test(english) ? english : prompt;
+  const english = cleanTranslatedEnglishPrompt(translated.data.content);
+  if (!english) return prompt;
+  options?.translationCache?.set(cacheKey, english);
+  return english;
+}
+
+function parseBatchPromptJsonArray(content: string, expectedLength: number): readonly string[] | null {
+  const stripped = content
+    .trim()
+    .replace(/^```(?:json)?\s*/iu, "")
+    .replace(/\s*```$/u, "")
+    .trim();
+  try {
+    const parsed: unknown = JSON.parse(stripped);
+    if (!Array.isArray(parsed) || parsed.length !== expectedLength) return null;
+    if (parsed.some((entry) => typeof entry !== "string")) return null;
+    return parsed as string[];
+  } catch {
+    return null;
+  }
 }
 
 /**
- * (1-b) 개인 이미지 키가 없을 때의 배경 생성 — ToonStudio 서버의 무료 이미지 AI(로그인 필요, 하루 장수 제한)로
- * 1024×1024 이미지를 만든다. 크기 선택은 무시되고 정사각형으로 돌려준다(호출부가 칸에 맞춰 배치한다).
+ * Translates unique non-Latin scenario prompts in at most one `/studio-ai/chat` request
+ * so multi-scene batches (up to 24 cuts) do not burn 2 rate-limit slots per scene.
+ */
+export async function translateFreeImageBatchPrompts(
+  prompts: readonly string[],
+  signal?: AbortSignal,
+): Promise<ReadonlyMap<string, string>> {
+  const uniqueNonLatin: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of prompts) {
+    const trimmed = raw.trim();
+    if (!trimmed || !NON_LATIN_SCRIPT.test(trimmed) || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    uniqueNonLatin.push(trimmed);
+  }
+  const result = new Map<string, string>();
+  if (uniqueNonLatin.length === 0) return result;
+  if (uniqueNonLatin.length === 1) {
+    const single = uniqueNonLatin[0]!;
+    const translated = await freeImageEnglishPrompt(single, signal);
+    if (translated !== single) result.set(single, translated);
+    return result;
+  }
+  const translated = await completeStudioServerText({
+    task: "translation",
+    promptVersion: 1,
+    system: FREE_IMAGE_BATCH_PROMPT_SYSTEM,
+    user: JSON.stringify(uniqueNonLatin),
+    operationId: nextFreeImagePromptOperationId(),
+  }, signal);
+  if (!translated.ok) return result;
+  const parsed = parseBatchPromptJsonArray(translated.data.content, uniqueNonLatin.length);
+  if (!parsed) return result;
+  for (let index = 0; index < uniqueNonLatin.length; index += 1) {
+    const cleaned = cleanTranslatedEnglishPrompt(parsed[index] ?? "");
+    if (cleaned) result.set(uniqueNonLatin[index]!, cleaned);
+  }
+  return result;
+}
+
+/**
+ * (1-b) 개인 이미지 키가 없을 때의 배경 생성 — ToonStudio 서버의 무료 이미지 AI(로그인 필요,
+ * 하루 장수 제한)로 1024×1024 이미지를 만든다. 크기 선택은 무시되고 정사각형으로 돌려준다(호출부가 칸에 맞춰 배치한다).
  */
 export async function generateFreeServerBackgroundImage(
   prompt: string,
-  opts: { signal?: AbortSignal; preservePrompt?: boolean } = {}
+  opts: {
+    signal?: AbortSignal;
+    preservePrompt?: boolean;
+    translationCache?: Map<string, string>;
+    skipTranslation?: boolean;
+  } = {}
 ): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string }>> {
   const trimmed = prompt.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
-  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
+  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal, {
+    translationCache: opts.translationCache,
+    skipTranslation: opts.skipTranslation,
+  });
   if (opts.signal?.aborted) {
     return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
@@ -109,7 +200,12 @@ function freeImageReferenceLegend(references: readonly StudioAiResolvedImageRefe
 export async function generateFreeServerCharacterImage(
   referenceSrc: string,
   situationPrompt: string,
-  opts: { signal?: AbortSignal; maxEdge: number },
+  opts: {
+    signal?: AbortSignal;
+    maxEdge: number;
+    translationCache?: Map<string, string>;
+    skipTranslation?: boolean;
+  },
 ): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string }>> {
   const trimmed = situationPrompt.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.characterSituationRequired", "새로 그리고 싶은 상황을 입력하세요.") };
@@ -119,7 +215,10 @@ export async function generateFreeServerCharacterImage(
     return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
   if (!reference) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했어요.") };
-  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
+  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal, {
+    translationCache: opts.translationCache,
+    skipTranslation: opts.skipTranslation,
+  });
   if (opts.signal?.aborted) {
     return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
@@ -143,7 +242,14 @@ export async function generateFreeServerCharacterImage(
 export async function generateFreeServerReferenceImage(
   prompt: string,
   references: readonly StudioAiResolvedImageReference[],
-  opts: { signal?: AbortSignal; maxReferences: number; maxEdge: number; requireAllReferences?: boolean },
+  opts: {
+    signal?: AbortSignal;
+    maxReferences: number;
+    maxEdge: number;
+    requireAllReferences?: boolean;
+    translationCache?: Map<string, string>;
+    skipTranslation?: boolean;
+  },
 ): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string; referenceCount: number }>> {
   const trimmed = prompt.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
@@ -164,10 +270,18 @@ export async function generateFreeServerReferenceImage(
     return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }
   if (payloads.length === 0) {
-    const plain = await generateFreeServerBackgroundImage(trimmed, { signal: opts.signal, preservePrompt: opts.requireAllReferences });
+    const plain = await generateFreeServerBackgroundImage(trimmed, {
+      signal: opts.signal,
+      preservePrompt: opts.requireAllReferences,
+      translationCache: opts.translationCache,
+      skipTranslation: opts.skipTranslation,
+    });
     return plain.ok ? { ok: true, data: { ...plain.data, referenceCount: 0 } } : plain;
   }
-  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
+  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal, {
+    translationCache: opts.translationCache,
+    skipTranslation: opts.skipTranslation,
+  });
   if (opts.signal?.aborted) {
     return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요.") };
   }

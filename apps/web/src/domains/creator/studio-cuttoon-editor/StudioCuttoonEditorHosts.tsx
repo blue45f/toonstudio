@@ -105,7 +105,9 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
       setPaletteMood={setAiPaletteSuggestMood}
       openAssistant={() => setMenu("aiAssist")}
     />
-    <Suspense fallback={null}><TemplateHandoff /></Suspense>
+    <Suspense fallback={null}>
+      <TemplateHandoff projectId={s.studioRoute.projectId ?? (typeof workId === "string" ? workId : null)} />
+    </Suspense>
     {requestedFreshIdeasTool ? (
       <Suspense fallback={null}>
         <StoryRemixToolHost

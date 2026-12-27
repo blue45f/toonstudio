@@ -246,6 +246,14 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     isMaterialBackendCurrent: h.isMaterialBackendCurrent,
     isBlocked: () => Boolean(h.dollyZoom?.isActive()) || h.captureInFlightRef.current || h.sceneRestoreAbortRef.current !== null || h.modelImportAbortRef.current !== null || h.destructiveMutationGuardRef.current.blocksClose || isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current) || h.placementSessionRef.current.phase === "preview",
     replace: h.replaceCanonicalDocumentState, commitHistory: h.commitImmediateHistoryTransition,
+    genericModelSourceFormats: h.genericModelSourceFormats,
+    genericModelClassifications: h.genericModelClassifications,
+    setGenericModelSourceFormats: h.setGenericModelSourceFormats,
+    setGenericModelClassifications: h.setGenericModelClassifications,
+    async refreshLibrary(assertCurrent) {
+      const entries = await R.listBg3dModelLibraryEntries(); assertCurrent();
+      h.setModelLibrary(entries); h.setModelLibraryStatus("ready");
+    },
     notify: () => h.setRefTick((value: number) => value + 1),
   });
   // SketchUp식 추론: 줄자 세션·장면 색인·기즈모 이동 스냅을 서비스 하나로 묶는다.

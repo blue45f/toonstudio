@@ -263,6 +263,17 @@ describe("Virtual Studio character texture residency", () => {
     h.residency.use("peer", [next], standing.key); h.pending.get(next.key)!(false);
     for (let frame = 0; frame < 60; frame++) h.residency.use("peer", [next], standing.key);
     expect(h.load).toHaveBeenCalledTimes(1); expect(h.loaded.has(standing.key)).toBe(true);
+
+    // 쿨다운 이후에는 같은 소유자 유지 상태에서도 실패한 텍스처를 재시도해 복구한다.
+    h.advance(14_999);
+    h.residency.use("peer", [next], standing.key);
+    expect(h.load).toHaveBeenCalledTimes(1);
+
+    h.advance(1);
+    h.residency.use("peer", [next], standing.key);
+    expect(h.load).toHaveBeenCalledTimes(2);
+    h.pending.get(next.key)!(true);
+    expect(h.loaded.has(next.key)).toBe(true);
   });
   it("표정 세트를 선언한 스킨은 상태와 무관하게 face 시트를 상주 목록에 포함한다", () => {
     const presentation = { originX: 0.5, originY: 0.95, displayHeightRatio: 1 };

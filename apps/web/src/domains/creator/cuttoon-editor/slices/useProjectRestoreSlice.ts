@@ -135,7 +135,8 @@ export function useProjectRestoreSlice({
     setPanelGutter, setHasAutosave, setAutosaveChecked, setAutosaveRetryNonce, initialRecoveryAdmission,
     ensureProjectBackupAvailable, autosaveRecoveryCandidateRef, setAutosaveRestoreBlockedReason,
     lifecycleMasterStrokeRecoveryRef, persistPendingStrokeEmergencyAutosaveRef,
-    studioLifecycleDurableGenerationRef, studioLifecycleDurablePendingFingerprintRef
+    studioLifecycleDurableGenerationRef, studioLifecycleDurablePendingFingerprintRef,
+    studioSqliteRecoveryRotationPendingRef
   } = workspacePersistenceSlice;
   const { setFxPanelOpen, fxPanelLoading, setFxPanelLoading } = sceneRecoveryTimelineSlice;
   const {
@@ -343,6 +344,7 @@ export function useProjectRestoreSlice({
             if (!sqlite) throw new Error("SQLite autosave authority is unavailable");
             if (!initialWriteAllowed()) throw new Error("Initial recovery write was not admitted");
             if (!autosaveMonotonicGateRef.current.admitSqliteDispatch(autosaveKey, snapshotSeq)) throw createStudioAutosaveSupersededError();
+            studioSqliteRecoveryRotationPendingRef.current = { key: autosaveKey, snapshotSeq };
             await sqlite.write(autosaveKey, emergency.payload, { mode: "emergency" });
             return "sqlite-fallback" as const;
           }));

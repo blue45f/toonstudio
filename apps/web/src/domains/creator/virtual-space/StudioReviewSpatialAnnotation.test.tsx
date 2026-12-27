@@ -150,4 +150,28 @@ describe("source-mapped spatial placement", () => {
     expect(mounted.container.querySelector("svg polyline")).toBeTruthy();
     expect(choose).not.toHaveBeenCalled();
   });
+
+  it("renders an SVG highlight for object anchors on both placement selection and note location click", () => {
+    const { container } = setup();
+    mode("object");
+    fireEvent.change(screen.getByLabelText("연결할 요소"), { target: { value: "text-a" } });
+    apply();
+    expect(container.querySelector('svg g[data-object-id="text-a"] rect')).toBeTruthy();
+
+    cleanup();
+    const spatial = createStudioReviewSpatialAnchor(mapping, { kind: "object", elementId: "text-a" })!;
+    const frameObjectSpatial = createStudioReviewSpatialAnchor(mapping, { kind: "object", elementId: "frame-a" })!;
+    const notes = [
+      { id: "note-obj", body: "Object note", anchor: { ...spatial, artifactId: "artifact", revisionId: "snapshot", scope: { projectId: "project" } } },
+      { id: "note-frame-obj", body: "Frame object note", anchor: { ...frameObjectSpatial, artifactId: "artifact", revisionId: "snapshot", scope: { projectId: "project" } } },
+    ];
+    const mounted = render(<StudioReviewSpatialAnnotation mapping={mapping} sha256={"b".repeat(64)} expiresAt={Date.now() + 30_000}
+      control={{ selected: null, disabled: true, onSelect: vi.fn() }} editable={false} notes={notes}><img alt="Page" src="/test.png" /></StudioReviewSpatialAnnotation>);
+
+    fireEvent.click(screen.getByRole("button", { name: /의견 1 위치 보기/u }));
+    expect(mounted.container.querySelector('svg g[data-object-id="text-a"] rect')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /의견 2 위치 보기/u }));
+    expect(mounted.container.querySelector("svg rect")?.getAttribute("x")).toBe("100");
+  });
 });

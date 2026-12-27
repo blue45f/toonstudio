@@ -4,18 +4,35 @@ import { createStudioOpenCvImageWorkerClient } from "../workspace/opencv-image-w
 import { assertExactSelectionSize, exactSelectionFromMask } from "./studio-selection-exact-mask";
 
 export type StudioSmallRegionKind = "opaque" | "ink" | "gap";
+export const DEFAULT_STUDIO_SMALL_REGION_WHITE_TOLERANCE = 24;
+
 export interface StudioSmallRegionSelectionOptions {
   kind: StudioSmallRegionKind;
   maxExtent: number;
   flipX?: boolean;
   flipY?: boolean;
+  whiteTolerance?: number;
 }
 
 /** 종이의 RGB와 배경 알파를 구분한 후 연결성 판정은 프로젝트 공통 OpenCV 워커에 맡긴다. */
-export function markStudioSmallRegionCandidates(data: Uint8ClampedArray, kind: StudioSmallRegionKind, output: Uint8Array, start = 0) {
+export function markStudioSmallRegionCandidates(
+  data: Uint8ClampedArray,
+  kind: StudioSmallRegionKind,
+  output: Uint8Array,
+  start = 0,
+  whiteTolerance = DEFAULT_STUDIO_SMALL_REGION_WHITE_TOLERANCE,
+) {
+  const tolerance = Math.max(
+    0,
+    Math.min(128, Math.round(Number.isFinite(whiteTolerance) ? whiteTolerance : DEFAULT_STUDIO_SMALL_REGION_WHITE_TOLERANCE)),
+  );
+  const whiteFloor = 255 - tolerance;
   for (let i = 0; i < data.length; i += 4) {
     const opaque = (data[i + 3] ?? 0) > 0;
-    const paper = data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255;
+    const r = data[i] ?? 0;
+    const g = data[i + 1] ?? 0;
+    const b = data[i + 2] ?? 0;
+    const paper = r >= whiteFloor && g >= whiteFloor && b >= whiteFloor;
     const candidate = kind === "gap" ? !opaque : opaque && (kind === "opaque" || !paper);
     output[start + i / 4] = candidate ? 255 : 0;
   }
@@ -63,7 +80,13 @@ export async function selectStudioSmallRegions(src: string, options: StudioSmall
       const rows = Math.min(canvas.height, height - y);
       ctx.clearRect(0, 0, width, rows);
       ctx.drawImage(image, 0, y, width, rows, 0, 0, width, rows);
-      markStudioSmallRegionCandidates(ctx.getImageData(0, 0, width, rows).data, options.kind, data, y * width);
+      markStudioSmallRegionCandidates(
+        ctx.getImageData(0, 0, width, rows).data,
+        options.kind,
+        data,
+        y * width,
+        options.whiteTolerance,
+      );
       if (y + rows < height) await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
   } finally {
