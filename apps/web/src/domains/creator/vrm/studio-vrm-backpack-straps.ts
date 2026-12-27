@@ -80,6 +80,7 @@ function strapPath(surface: JacketSurface, side: number) {
 }
 
 /** 단면 여덟 점으로 모서리가 둥근 패딩과 가는 허리끈을 잇는다. 두 끝도 닫는다. */
+const SIDE_VERTICES = (ROWS + 1) * SECTION.length + 2;
 function strapGeometry() {
   const geometry = new BufferGeometry(), indices: number[] = [];
   const size = SECTION.length, cap = (ROWS + 1) * size;
@@ -91,12 +92,12 @@ function strapGeometry() {
       indices.push(a, b, a + size, b, b + size, a + size);
     }
   }
-  geometry.setAttribute("position", new Float32BufferAttribute(new Float32Array((cap + 2) * 3), 3));
-  geometry.setIndex(indices);
+  geometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(2 * SIDE_VERTICES * 3), 3));
+  geometry.setIndex(indices.concat(indices.map(i => i + SIDE_VERTICES)));
   return geometry;
 }
 
-function updateStrap(geometry: BufferGeometry, guides: NonNullable<ReturnType<typeof strapPath>>, adjuster: Mesh) {
+function updateStrap(geometry: BufferGeometry, guides: NonNullable<ReturnType<typeof strapPath>>, adjuster: Object3D, offset: number) {
   const curve = new CatmullRomCurve3(guides.map(({ point }) => point));
   const positions = geometry.getAttribute("position");
   const point = new Vector3(), tangent = new Vector3(), normal = new Vector3(), across = new Vector3(), p = new Vector3();
@@ -116,41 +117,84 @@ function updateStrap(geometry: BufferGeometry, guides: NonNullable<ReturnType<ty
     for (let j = 0; j < SECTION.length; j++) {
       const [x, y] = SECTION[j];
       p.copy(point).addScaledVector(across, x * width).addScaledVector(normal, y * width * 0.245);
-      positions.setXYZ(row * SECTION.length + j, p.x, p.y, p.z);
+      positions.setXYZ(offset + row * SECTION.length + j, p.x, p.y, p.z);
     }
-    if (row === 0 || row === ROWS) positions.setXYZ(positions.count - (row ? 1 : 2), point.x, point.y, point.z);
+    if (row === 0 || row === ROWS) positions.setXYZ(offset + SIDE_VERTICES - (row ? 1 : 2), point.x, point.y, point.z);
   }
-  positions.needsUpdate = true;
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
 }
 
-function strapAssembly(object: Object3D, side: number) {
-  const prefix = side < 0 ? "Backpack_Left" : "Backpack_Right";
-  const strap = object.getObjectByName(prefix + "ShoulderStrap");
-  const pad = object.getObjectByName(prefix + "StrapPad");
-  const adjuster = object.getObjectByName(prefix + "Adjuster");
-  if (!(strap instanceof Mesh) || !(pad instanceof Mesh) || !(adjuster instanceof Mesh)
-    || !strap.parent || strap.parent !== pad.parent || strap.parent !== adjuster.parent
-    || !strap.visible || !pad.visible || !adjuster.visible || !strap.matrix.equals(new Matrix4())) return null;
-  const meshes = [strap, ...strap.children.filter((o): o is Mesh => o instanceof Mesh && o.name === strap.name + ":outline")];
-  const originals = meshes.map(m => m.geometry);
-  const position = adjuster.position.clone(), quaternion = adjuster.quaternion.clone();
-  const geometry = strapGeometry();
+function bindOutline(mesh: Mesh) {
+  const original = mesh.geometry;
+  const layers = [mesh, ...mesh.children.filter((o): o is Mesh => o instanceof Mesh && o.name === mesh.name + ":outline")];
+  return (geometry = original) => {
+    for (const layer of layers) layer.geometry = geometry;
+  };
+}
+
+/** 본체와 묶어 그리는 버클 정점만 조절구의 움직임에 맞춰 옮긴다. 기준점은 GLB 로컬이다. */
+function strapAssembly(object: Object3D) {
+  const strap = object.getObjectByName("Backpack_LeftShoulderStrap");
+  const zipper = object.getObjectByName("Backpack_MainZipper");
+  const left = object.getObjectByName("Backpack_LeftAdjuster");
+  const right = object.getObjectByName("Backpack_RightAdjuster");
+  const parent = strap?.parent;
+  if (!parent || !left || !right || !(strap instanceof Mesh) || !(zipper instanceof Mesh)
+    || [zipper, left, right].some(node => node.parent !== parent)
+    || !strap.visible || !zipper.visible || !strap.matrix.equals(new Matrix4()) || !zipper.matrix.equals(new Matrix4())) return null;
+
+  const { position, normal, _adjuster: side } = zipper.geometry.attributes;
+  if (!side || !position || !normal || position.count !== side.count || normal.count !== side.count) return null;
+  const moving = [left, right].map(node => ({
+    node, position: node.position.clone(), rotation: node.quaternion.clone(),
+    fromRest: node.matrix.clone().invert(), indices: [] as number[],
+  }));
+  for (let i = 0; i < side.count; i++) {
+    const id = side.getX(i);
+    if (id !== 0 && id !== 1 && id !== 2) return null;
+    if (id) moving[id - 1].indices.push(i);
+  }
+  if (moving.some(part => !part.indices.length)) return null;
+  const webbing = strapGeometry(), metal = zipper.geometry.clone();
+  const applyStrap = bindOutline(strap), applyMetal = bindOutline(zipper);
+  const point = new Vector3(), transform = new Matrix4();
+  type Path = NonNullable<ReturnType<typeof strapPath>>;
   return {
-    parent: strap.parent,
-    apply(guides: NonNullable<ReturnType<typeof strapPath>>) {
-      updateStrap(geometry, guides, adjuster);
-      meshes.forEach(m => { m.geometry = geometry; });
-      pad.visible = false;
+    parent,
+    apply(a: Path, b: Path) {
+      updateStrap(webbing, a, left, 0);
+      updateStrap(webbing, b, right, SIDE_VERTICES);
+      webbing.attributes.position.needsUpdate = true;
+      webbing.computeVertexNormals();
+      webbing.computeBoundingSphere();
+      const vertices = metal.attributes.position, normals = metal.attributes.normal;
+      for (const { node, fromRest, indices } of moving) {
+        node.updateMatrix();
+        transform.multiplyMatrices(node.matrix, fromRest);
+        for (const i of indices) {
+          point.fromBufferAttribute(position, i).applyMatrix4(transform);
+          vertices.setXYZ(i, point.x, point.y, point.z);
+          point.fromBufferAttribute(normal, i).transformDirection(transform);
+          normals.setXYZ(i, point.x, point.y, point.z);
+        }
+      }
+      vertices.needsUpdate = normals.needsUpdate = true;
+      metal.computeBoundingSphere();
+      applyStrap(webbing);
+      applyMetal(metal);
     },
     restore() {
-      meshes.forEach((m, i) => { m.geometry = originals[i]; });
-      pad.visible = true;
-      adjuster.position.copy(position);
-      adjuster.quaternion.copy(quaternion);
+      applyStrap();
+      applyMetal();
+      for (const { node, position, rotation } of moving) {
+        node.position.copy(position);
+        node.quaternion.copy(rotation);
+        node.updateMatrix();
+      }
     },
-    dispose() { geometry.dispose(); },
+    dispose() {
+      webbing.dispose();
+      metal.dispose();
+    },
   };
 }
 
@@ -162,18 +206,13 @@ export function createStudioVrmBackpackStraps(vrm: VRM, object: Object3D, item: 
     || rig.deltaPosition.some(v => v !== 0) || rig.deltaRotationDeg.some(v => v !== 0)) return null;
   const bones = (["hips", "spine", "chest"] as const).map(b => vrm.humanoid?.getRawBoneNode?.(b));
   if (!bones[0] || !bones[1] || !bones[2]) return null;
-  const left = strapAssembly(object, -1), right = strapAssembly(object, 1);
-  if (!left || !right || left.parent !== right.parent) {
-    left?.dispose();
-    right?.dispose();
-    return null;
-  }
+  const straps = strapAssembly(object);
+  if (!straps) return null;
   const inverse = new Matrix4(), relative = new Matrix4(), previous = bones.map(() => new Matrix4());
   let jacket: SkinnedMesh | undefined, active = false, disposed = false;
   function restore() {
     if (active) {
-      left?.restore();
-      right?.restore();
+      straps?.restore();
       active = false;
     }
     return false;
@@ -186,7 +225,7 @@ export function createStudioVrmBackpackStraps(vrm: VRM, object: Object3D, item: 
         jacket = undefined;
         return restore();
       }
-      inverse.copy(left.parent.matrixWorld).invert();
+      inverse.copy(straps.parent.matrixWorld).invert();
       let changed = current !== jacket;
       for (const [i, bone] of bones.entries()) {
         if (!bone) return restore();
@@ -203,12 +242,10 @@ export function createStudioVrmBackpackStraps(vrm: VRM, object: Object3D, item: 
       try {
         const a = strapPath(surface, -1), b = strapPath(surface, 1);
         if (!a || !b) return restore();
-        left.apply(a);
-        right.apply(b);
+        straps.apply(a, b);
       } catch {
         // 표집 도중 외부 골격이 바뀌어도 한쪽 끈만 남기지 않는다.
-        left.restore();
-        right.restore();
+        straps.restore();
         active = false;
         return false;
       }
@@ -219,8 +256,7 @@ export function createStudioVrmBackpackStraps(vrm: VRM, object: Object3D, item: 
       if (disposed) return;
       disposed = true;
       restore();
-      left.dispose();
-      right.dispose();
+      straps.dispose();
     },
   };
 }

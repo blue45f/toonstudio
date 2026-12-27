@@ -3,8 +3,8 @@
 The six assets in this pack replace the primitive geometry behind the stable
 ``mug``, ``book``, ``cap``, ``glasses``, ``backpack`` and ``stethoscope`` IDs.
 They are authored in metres for the existing Studio VRM attachment profiles.
-Each semantic contact point is represented by a named mesh so automated QA can
-prove that the serialized anchor still lands on real geometry.
+Each semantic contact point has a named node. A merged mesh keeps its contact
+marker at the original local transform.
 
 Run with Blender 5.2 in an isolated background process::
 
@@ -54,11 +54,8 @@ def clear_scene():
             if datablock.users == 0:
                 collection.remove(datablock)
     scene = bpy.context.scene
-    output_override = scene.get("toonspectrum_everyday_props_output_dir")
     for key in list(scene.keys()):
         del scene[key]
-    if output_override:
-        scene["toonspectrum_everyday_props_output_dir"] = output_override
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0
     scene.unit_settings.length_unit = "METERS"
@@ -314,6 +311,7 @@ def root_and_export(asset_id, filename, attachment_origin, dimensions, quality_c
         export_format="GLB",
         export_apply=True,
         export_extras=True,
+        export_attributes=asset_id == "everyday_backpack_v4",
         export_materials="EXPORT",
         export_cameras=False,
         export_lights=False,
@@ -449,6 +447,65 @@ def build_everyday_glasses():
     root_and_export("everyday_glasses_v4", "everyday_glasses.glb", "nose-bridge-centre", "0.15 x 0.18 x 0.07", "headwear")
 
 
+def merge_backpack_parts(canvas, pocket, zipper, webbing):
+    """착용 중 바뀌는 끈과 염색할 몸판을 분리하고 고정 부위의 색은 정점에 담는다."""
+    bpy.context.view_layer.update()
+    groups = {
+        canvas: ("Backpack_MainShell", []),
+        pocket: ("Backpack_FrontPocket", []),
+        zipper: ("Backpack_MainZipper", []),
+        webbing: ("Backpack_LeftShoulderStrap", []),
+    }
+    markers = {}
+    for obj in bpy.context.scene.objects:
+        mesh = obj.data
+        source = mesh.materials[0]
+        if obj.name.endswith(("ShoulderStrap", "StrapPad")):
+            target = webbing
+        elif source == zipper:
+            target = zipper
+            # 고정 금속은 0이다. 앱에서 각 조절구만 원래 소켓의 로컬 좌표로 되돌린다.
+            side = {"Backpack_LeftAdjuster": 1, "Backpack_RightAdjuster": 2}.get(obj.name, 0)
+            attr = mesh.attributes.new("_ADJUSTER", "FLOAT", "POINT")
+            attr.data.foreach_set("value", [side] * len(mesh.vertices))
+        elif source == canvas:
+            target = canvas
+        else:
+            target = pocket
+            colors = mesh.color_attributes.new(name="Fabric", type="FLOAT_COLOR", domain="POINT")
+            colors.data.foreach_set("color", list(source.diffuse_color) * len(mesh.vertices))
+        mesh.materials[0] = target
+        name, members = groups[target]
+        members.append(obj)
+        if obj.name != name:
+            markers[obj.name] = obj.matrix_world.copy()
+
+    # 바탕색을 곱하지 않아야 황갈색 가죽과 짙은 천의 원래 선형 색상이 유지된다.
+    tree = pocket.node_tree
+    color = tree.nodes.new("ShaderNodeVertexColor")
+    color.layer_name = "Fabric"
+    tree.links.new(color.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
+
+    for mat, (name, members) in groups.items():
+        # 위치와 회전을 정점에 굽고 네 메시가 가방 좌표계를 공유하게 한다.
+        bpy.ops.object.select_all(action="DESELECT")
+        merged = bpy.data.objects.new("Backpack", bpy.data.meshes.new(name))
+        bpy.context.scene.collection.objects.link(merged)
+        assign(merged, mat)
+        bpy.context.view_layer.objects.active = merged
+        merged.select_set(True)
+        for obj in members:
+            obj.select_set(True)
+        bpy.ops.object.join()
+        merged.name = name
+        for uv in list(merged.data.uv_layers):
+            merged.data.uv_layers.remove(uv)
+    for name, transform in markers.items():
+        marker = bpy.data.objects.new(name, None)
+        bpy.context.scene.collection.objects.link(marker)
+        marker.matrix_world = transform
+
+
 def build_everyday_backpack():
     clear_scene()
     canvas = material("BackpackV4_WaxedCanvas", (0.095, 0.19, 0.13), roughness=0.82, tintable=True)
@@ -458,14 +515,86 @@ def build_everyday_backpack():
     lining = material("BackpackV4_BackMesh", (0.12, 0.14, 0.13), roughness=0.94)
     label = material("BackpackV4_StudioLabel", (0.76, 0.34, 0.08), roughness=0.58)
 
-    # The persisted anchor basis applies a 180-degree runtime turn. Author the pack volume on
-    # Blender -Y so that turn lands it behind the contact plane, while the straps sweep around
-    # the shoulder toward Blender +Y and finish against the chest.
+    # 착용하면 반 바퀴 도는 가방이다. 봉제선의 치수는 mm로 정하고 앞면은 Blender -Y로 둔다.
+    # 같은 재질의 작은 부품을 묶어 이빨이나 바늘땀마다 그리기 호출이 늘지 않게 한다.
+    pieces = {}
+
+    def add_part(name, mat, points, faces):
+        vertices, polygons, _ = pieces.setdefault(name, ([], [], mat))
+        base = len(vertices)
+        vertices.extend(p * 0.001 for p in points)
+        polygons.extend(tuple(base + i for i in face) for face in faces)
+
+    def strip(name, mat, path, width, height, lift, loop=False):
+        # 가방의 법선을 따라 모서리를 살짝 깎은 직사각 단면을 돌린다.
+        a, b = width / 2, height / 2
+        r = min(a, b) * 0.58
+        section = [(-a + r, -b), (a - r, -b), (a, -b + r), (a, b - r),
+                   (a - r, b), (-a + r, b), (-a, b - r), (-a, -b + r)]
+        vertices, faces = [], []
+        for i, (center, axis) in enumerate(path):
+            prev = path[i - 1 if loop or i else 0][0]
+            follow = path[(i + 1) % len(path) if loop else min(i + 1, len(path) - 1)][0]
+            tangent = (follow - prev).normalized()
+            across = axis.cross(tangent).normalized()
+            normal = tangent.cross(across)
+            vertices.extend(center + across * x + normal * (y + lift) for x, y in section)
+            if i or loop:
+                base, end = ((i - 1) % len(path)) * 8, i * 8
+                for j in range(8):
+                    k = (j + 1) % 8
+                    faces.append((base + j, base + k, end + k, end + j))
+        if not loop:
+            faces.extend((tuple(reversed(range(8))), tuple(range(len(vertices) - 8, len(vertices)))))
+        add_part(name, mat, vertices, faces)
+
+    def eased_angle(t, power):
+        return (abs(sin(t)) ** power + abs(cos(t)) ** power) ** (-1 / power)
+
+    def shell_point(t, depth):
+        # 윗단은 아치형, 바닥은 각진 곡면이다. 폭 290, 높이 384, 등 쪽 한계 -67을 유지한다.
+        radius = max(0, 1 - abs((depth - 25) / 92) ** 2.85) ** (1 / 2.85)
+        # 기존 등판의 위 모서리와 내부 패널의 아래 모서리를 모두 덮는다.
+        radius *= eased_angle(t, 3.18 if cos(t) >= 0 else 5.2)
+        return Vector((145 * radius * sin(t), -depth, 192 * radius * cos(t)))
+
+    def shell(t, depth):
+        around = shell_point(t + 0.001, depth) - shell_point(t - 0.001, depth)
+        along = shell_point(t, depth + 0.05) - shell_point(t, depth - 0.05)
+        return shell_point(t, depth), along.cross(around).normalized()
+
+    def soft_box(name, dims, center, mat, radius):
+        # 둥근 모서리만 부드럽게 잇고 평평한 앞판에는 그늘이 지지 않게 한다.
+        obj = smooth(box(name, dims, center, mat, radius))
+        inset = [size * 0.5 - radius for size in dims]
+        normals = []
+        for v in obj.data.vertices:
+            offset = Vector([x - max(-edge, min(edge, x)) for x, edge in zip(v.co, inset)])
+            normals.append(offset.normalized())
+        obj.data.normals_split_custom_set_from_vertices(normals)
+        return obj
+
+    segments = 64
+    depths = (-66.5, -64, -59, -51, -40, -26, -10, 8, 25, 42, 58, 72, 80, 87, 93, 99, 105, 110, 114, 116.5)
+    points = [Vector((0, 67, 0))]
+    points.extend(shell_point(2 * pi * i / segments, d) for d in depths for i in range(segments))
+    pole = len(points)
+    points.append(Vector((0, -117, 0)))
+    faces = []
+    for i in range(segments):
+        j = (i + 1) % segments
+        faces.append((0, 1 + i, 1 + j))
+        for start in range(1, pole - segments, segments):
+            faces.append((start + i, start + segments + i, start + segments + j, start + j))
+        faces.append((pole - segments + i, pole, pole - segments + j))
+    add_part("Backpack_MainShell", canvas, points, faces)
+
+    # 등판 접점과 양쪽 어깨끈의 이름, 로컬 원점, 패드와 버클 치수는 착용 리그에서 그대로 사용한다.
     box("Backpack_BackContact", (0.225, 0.012, 0.305), (0.0, -0.060, 0.0), lining, 0.012)
-    sphere("Backpack_MainShell", 1.0, (0.0, -0.025, 0.0), canvas, 56, 28, (0.145, 0.092, 0.192))
     box("Backpack_MainPanel", (0.260, 0.130, 0.310), (0.0, -0.020, -0.015), canvas, 0.040)
-    box("Backpack_FrontPocket", (0.205, 0.070, 0.125), (0.0, -0.112, -0.070), pocket, 0.025)
+    soft_box("Backpack_FrontPocket", (0.205, 0.070, 0.125), (0.0, -0.112, -0.070), pocket, 0.025)
     box("Backpack_LaptopDivider", (0.205, 0.008, 0.245), (0.0, -0.045, 0.010), lining, 0.008)
+    trim = "Backpack_ZipperTape"
     for side, x_value in (("Left", -0.092), ("Right", 0.092)):
         tube(f"Backpack_{side}ShoulderStrap", [
             (x_value * 0.72, -0.055, 0.135),
@@ -477,28 +606,97 @@ def build_everyday_backpack():
             (x_value, 0.200, 0.025), webbing, 0.015, (0.0, side == "Left" and -0.07 or 0.07, 0.0))
         box(f"Backpack_{side}Adjuster", (0.040, 0.016, 0.028),
             (x_value, 0.245, -0.090), zipper, 0.005)
-        box(f"Backpack_{side}SidePocket", (0.048, 0.105, 0.105),
+        soft_box(f"Backpack_{side}SidePocket", (0.048, 0.105, 0.105),
             (x_value * 1.55, -0.030, -0.070), pocket, 0.018)
-        tube(f"Backpack_{side}CompressionStrap", [
-            (x_value * 1.45, 0.015, 0.060),
-            (x_value * 1.58, -0.035, 0.020),
-            (x_value * 1.48, -0.075, -0.025),
-        ], 0.006, webbing, 2)
+        # 옆주머니의 둥근 모서리를 따라 입구를 감싸되 원래 폭을 넘지 않는다.
+        sign = -1 if side == "Left" else 1
+        binding = []
+        for corner, (x, d) in enumerate(((148.6, 64.5), (136.6, 64.5), (136.6, -4.5), (148.6, -4.5))):
+            for i in range(4):
+                angle = (3 * corner + i) * pi / 6
+                point = Vector((sign * (x + 14.4 * cos(angle)), -d - 14.4 * sin(angle), -25.5))
+                axis = Vector((sign * cos(angle), -sin(angle), 0.71)).normalized()
+                binding.append((point, axis))
+        strip(trim, webbing, binding, 5.4, 2.6, 0.45, loop=True)
+
+        # 압축끈은 높은 쪽에서 몸판을 따라 내려와 옆주머니 윗단 안쪽에 물린다.
+        strap = [shell(sign * (1.19 + 0.60 * i / 16), -29 + 85 * i / 16) for i in range(17)]
+        strip(f"Backpack_{side}CompressionStrap", webbing, strap, 16, 2.8, 0.35)
+        center, normal = strap[7]
+        along = (strap[8][0] - strap[6][0]).normalized()
+        across = normal.cross(along).normalized()
+        rim = []
+        for i in range(16):
+            t = 2 * pi * i / 16
+            offset = (across * (9.3 * cos(t)) + along * (7.4 * sin(t))) * eased_angle(t, 4)
+            rim.append((center + offset, normal))
+        strip("Backpack_SideBuckles", zipper, rim, 2.5, 2.8, 1.7, loop=True)
+        strip("Backpack_SideBuckles", zipper, [(center + across * x, normal) for x in (-9.5, 9.5)], 2.7, 2.4, 1.8)
+        for index in (2, 12):
+            p, axis = strap[index]
+            strip("Backpack_FasteningStitches", label, [(p + across * x, axis) for x in (-5, 5)], 1.45, 1, 1.8)
     tube("Backpack_TopHandle", [
         (-0.050, -0.030, 0.165),
         (-0.035, -0.045, 0.205),
         (0.035, -0.045, 0.205),
         (0.050, -0.030, 0.165),
     ], 0.008, webbing, 3)
-    # Zipper paths are intentionally separate named metal details.
-    zipper_points = [
-        (0.128 * cos(pi * step / 32), -0.105 - 0.010 * sin(pi * step / 32), 0.095 - 0.185 * step / 32)
-        for step in range(33)
-    ]
-    tube("Backpack_MainZipper", zipper_points, 0.0032, zipper, 2)
-    tube("Backpack_PocketZipper", [(-0.082, -0.150, -0.032), (0.0, -0.151, -0.027), (0.082, -0.150, -0.032)],
-         0.003, zipper, 2)
-    box("Backpack_StudioLabel", (0.060, 0.006, 0.032), (0.0, -0.151, -0.075), label, 0.006)
+    # 금속 이빨과 테이프를 같은 곡면에서 뽑는다. 등판을 향하는 끈과 겹치지 않게 앞 모서리를 따라간다.
+    main = "Backpack_MainZipper"
+    path = [shell(i * pi / 32, 87) for i in range(-15, 16)]
+    strip(trim, webbing, path, 11.5, 2.5, 0.25)
+    strip(main, zipper, path, 3.8, 1.9, 1.75)
+    for sign in (-1, 1):
+        strip(trim, webbing, [shell(sign * t * pi / 32, 87) for t in (14.82, 15.26)], 13, 4.3, 1.45)
+    for i in range(-29, 30):
+        angle = i * pi / 64
+        if abs(angle - 0.74) > 0.06:
+            strip(main, zipper, [shell(angle + delta, 87) for delta in (-0.006, 0.006)], 5.2, 1.4, 2.65)
+    strip(main, zipper, [shell(0.74 + delta, 87) for delta in (-0.044, 0, 0.044)], 11.8, 4.8, 4.1)
+
+    # 앞주머니의 윗단은 모서리가 둥글다. 지퍼는 그 아래 평평한 부분에 두고 손잡이는 고리로 만든다.
+    def front(x, z):
+        return Vector((x, -147, z)), Vector((0, -1, 0))
+
+    pocket_zip = "Backpack_PocketZipper"
+    front_path = [front(76 * sin(t * pi / 16), -39 + 2 * cos(t * pi / 16)) for t in range(-8, 9)]
+    strip(trim, webbing, front_path, 9.0, 2.4, 0.3)
+    strip(pocket_zip, zipper, front_path, 3.1, 1.9, 1.75)
+    strip(pocket_zip, zipper, [front(-55, -37.6), front(-45, -37.4)], 9.0, 4.0, 3.5)
+    main_loop, pocket_loop = [], []
+    for i in range(24):
+        t = 2 * pi * i / 24
+        r = eased_angle(t, 3)
+        u, v = r * cos(t), r * sin(t)
+        main_loop.append(shell(0.74 + 0.038 * u, 95.2 + 7.6 * v))
+        pocket_loop.append(front(-51.5 + 3.9 * u + 1.5 * v, -51.5 + 12 * v))
+    strip(main, zipper, main_loop, 2.35, 2.4, 3.5, loop=True)
+    strip(pocket_zip, zipper, pocket_loop, 2.2, 2.4, 3.5, loop=True)
+
+    # 가죽 표찰과 손바느질. 앞주머니 면에서 뜨던 표찰 뒤에 얇은 받침을 덧댄다.
+    strip(trim, webbing, [front(-33, -75), front(33, -75)], 38, 3.3, 0.7)
+    soft_box("Backpack_StudioLabel", (0.060, 0.0048, 0.032), (0.0, -0.151, -0.075), label, 0.002)
+    # 두 봉우리와 해를 새겨 넣은 표찰의 가장 높은 점까지 원래의 154 mm 안에 둔다.
+    strip(trim, webbing, [front(-19, -82), front(-6, -67), front(7, -82)], 3.2, 1.6, 6.2)
+    strip(trim, webbing, [front(0, -75), front(6, -70), front(17, -82)], 2.8, 1.6, 6.05)
+    sun = [front(14 + 2.6 * cos(i * pi / 6), -68 + 2.6 * sin(i * pi / 6)) for i in range(12)]
+    strip(trim, webbing, sun, 1.8, 1.5, 6.1, loop=True)
+    for x in range(-70, 71, 10):
+        strip("Backpack_FasteningStitches", label, [front(x - 2.9, -101), front(x + 2.9, -101)], 1.45, 1.55, 0.3)
+
+    for name, (vertices, polygons, mat) in pieces.items():
+        # 몸판의 원점은 기존 가방과 동일하게 등판 기준 앞쪽 25 mm에 둔다.
+        origin = Vector((0, -0.025, 0)) if name == "Backpack_MainShell" else Vector()
+        mesh = bpy.data.meshes.new(f"{name}Mesh")
+        mesh.from_pydata([v - origin for v in vertices], [], polygons)
+        mesh.update()
+        obj = bpy.data.objects.new(name, mesh)
+        obj.location = origin
+        bpy.context.scene.collection.objects.link(obj)
+        assign(obj, mat)
+        for polygon in mesh.polygons:
+            polygon.use_smooth = len(polygon.vertices) <= 4
+    merge_backpack_parts(canvas, pocket, zipper, webbing)
     root_and_export("everyday_backpack_v4", "everyday_backpack.glb", "padded-back-contact", "0.33 x 0.42 x 0.40", "large-body")
 
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -6,6 +7,7 @@ import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "t
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import { studioVrmPropAssetRequestUrl } from "../vrm/studio-vrm-prop-asset-runtime";
 import {
   applyStudioVrmPropTint,
   supportsStudioVrmPropTint,
@@ -82,8 +84,8 @@ const EVERYDAY_PROPS: readonly EverydayPropGate[] = [
     filename: "everyday_backpack.glb",
     assetId: "everyday_backpack_v4",
     qualityClass: "large-body",
-    minNodes: 19,
-    minTriangles: 5_000,
+    minNodes: 23,
+    minTriangles: 11_000,
     requiredNodes: ["Backpack_BackContact", "Backpack_MainShell", "Backpack_LeftShoulderStrap", "Backpack_MainZipper"],
     contacts: [{ anchorId: "surface", node: "Backpack_BackContact" }],
   },
@@ -211,8 +213,8 @@ describe("ToonStudio everyday prop pack v4", () => {
     expect(root?.extras).toMatchObject({
       asset_id: gate.assetId,
       // 불변 GLB의 생성 당시 출처는 서비스 표시명 변경과 별개다.
-      asset_author: "ToonSpectrum",
-      asset_generator: EMBEDDED_GENERATOR,
+      asset_author: gate.id === "backpack" ? "ToonStudio" : "ToonSpectrum",
+      asset_generator: gate.id === "backpack" ? GENERATOR_SCRIPT : EMBEDDED_GENERATOR,
       asset_license: "CC0-1.0",
       asset_license_url: CC0_LICENSE_URL,
       units: "metres",
@@ -222,18 +224,53 @@ describe("ToonStudio everyday prop pack v4", () => {
     });
   });
 
-  it.each(EVERYDAY_PROPS)("$id keeps every serialized anchor inside its named contact mesh", async (gate) => {
+  it.each(EVERYDAY_PROPS)("$id 저장된 앵커가 장착 표식 또는 해당 표면에 놓인다", async (gate) => {
     const gltf = await parseScene(gate.filename);
     gltf.scene.updateMatrixWorld(true);
     for (const contactGate of gate.contacts) {
       const contact = gltf.scene.getObjectByName(contactGate.node);
       expect(contact, `${gate.id}/${contactGate.node}`).toBeDefined();
-      const bounds = new Box3().setFromObject(contact!);
+      const bounds = gate.id === "backpack"
+        ? new Box3().expandByPoint(contact!.getWorldPosition(new Vector3()))
+        : new Box3().setFromObject(contact!);
       const anchor = anchorById(gate.id, contactGate.anchorId);
       expect(
         bounds.distanceToPoint(new Vector3(...anchor.position)),
         `${gate.id}/${contactGate.anchorId}: contact gap`,
       ).toBeLessThanOrEqual(0.001);
+    }
+  });
+
+  it("백팩은 색상·접점·양쪽 버클 구분을 유지하며 네 번만 그린다", async () => {
+    const bytes = bundledBytes("everyday_backpack.glb");
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    const url = "/assets/3d/everyday_backpack.glb";
+    expect(studioVrmPropAssetRequestUrl(url)).toBe(`${url}?v=${digest}`);
+    const gltf = await parseScene("everyday_backpack.glb");
+    try {
+      const meshes: Mesh[] = [];
+      gltf.scene.traverse(node => { if (node instanceof Mesh) meshes.push(node); });
+      expect(meshes).toHaveLength(4);
+      expect(meshes.every(node => !Array.isArray(node.material))).toBe(true);
+      const pocket = meshes.find(node => node.name === "Backpack_FrontPocket");
+      const metal = meshes.find(node => node.name === "Backpack_MainZipper");
+      if (!pocket || !metal) throw new Error("백팩 주머니와 잠금장치가 필요합니다.");
+      expect(pocket.geometry.hasAttribute("color")).toBe(true);
+      const id = metal.geometry.getAttribute("_adjuster"), index = metal.geometry.index;
+      if (!id || !index) throw new Error("버클 부위 구분 정보 누락");
+      const ids = new Set<number>();
+      let mixed = 0;
+      for (let i = 0; i < index.count; i += 3) {
+        const face = id.getX(index.getX(i));
+        ids.add(face);
+        if (id.getX(index.getX(i + 1)) !== face || id.getX(index.getX(i + 2)) !== face) mixed++;
+      }
+      expect(ids).toEqual(new Set([0, 1, 2]));
+      expect(mixed).toBe(0);
+      const json = embeddedJson(bytes);
+      expect(JSON.stringify(json.scenes)).not.toContain("output_dir");
+    } finally {
+      VRMUtils.deepDispose(gltf.scene);
     }
   });
 
@@ -435,6 +472,7 @@ describe("ToonStudio everyday prop pack v4", () => {
     expect(existsSync(generatorPath)).toBe(true);
     expect(readFileSync(generatorPath, "utf8")).toContain(`GENERATOR = "${GENERATOR_SCRIPT}"`);
     expect(license).toContain(EMBEDDED_GENERATOR);
+    expect(license).toContain(GENERATOR_SCRIPT);
     expect(license).toContain("CC0 1.0");
     for (const gate of EVERYDAY_PROPS) expect(license).toContain(`\`${gate.filename}\``);
   });

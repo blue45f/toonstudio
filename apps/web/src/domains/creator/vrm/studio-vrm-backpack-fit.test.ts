@@ -87,12 +87,15 @@ describe("여행자 백팩의 등판과 어깨끈", () => {
         .sub(new Vector3(...fit.anchor.position).multiplyScalar(fit.scale).applyQuaternion(bag.quaternion));
       bag.updateMatrixWorld(true);
       const view = shoulderView(vrm);
-      const bounds = (name: string) => {
+      const bounds = (name: string, side = 0) => {
         const mesh = bag.getObjectByName("Backpack_" + name);
         if (!(mesh instanceof Mesh)) throw new Error("가방 조각 누락 " + name);
         const transform = view.clone().multiply(mesh.matrixWorld);
         const box = new Box3(), point = new Vector3(), attr = mesh.geometry.getAttribute("position");
-        for (let i = 0; i < attr.count; i++) box.expandByPoint(point.fromBufferAttribute(attr, i).applyMatrix4(transform));
+        for (let i = 0; i < attr.count; i++) {
+          if (side && attr.getX(i) * side <= 0) continue;
+          box.expandByPoint(point.fromBufferAttribute(attr, i).applyMatrix4(transform));
+        }
         return box;
       };
       const shell = bounds("MainShell"), center = shell.getCenter(new Vector3());
@@ -101,8 +104,9 @@ describe("여행자 백팩의 등판과 어깨끈", () => {
       expect(shell.min.z).toBeLessThan(rear - 0.08);
       expect(Math.abs(shell.max.z - rear)).toBeLessThan(0.055);
       expect(bounds("FrontPocket").min.z).toBeLessThan(shell.min.z);
-      for (const side of ["Left", "Right"]) {
-        expect(Math.abs(bounds(side + "ShoulderStrap").max.y)).toBeLessThan(0.008);
+      // 양쪽 패드와 끈을 한 번에 그리므로 가방 원점의 좌우를 나누어 각각 검사한다.
+      for (const side of [-1, 1]) {
+        expect(Math.abs(bounds("LeftShoulderStrap", side).max.y)).toBeLessThan(0.008);
       }
     } finally {
       VRMUtils.deepDispose(bag);

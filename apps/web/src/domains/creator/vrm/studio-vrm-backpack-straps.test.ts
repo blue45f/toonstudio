@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { VRMUtils } from "@pixiv/three-vrm";
-import { BufferAttribute, Euler, MathUtils, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3 } from "three";
+import { Box3, BufferAttribute, Euler, MathUtils, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
@@ -50,7 +50,13 @@ describe("후드집업 위의 백팩 어깨끈", () => {
       return mesh;
     };
     const originalGeometry = piece("LeftShoulderStrap", original).geometry;
-    const buckle = piece("LeftAdjuster"), initialPosition = buckle.position.clone();
+    const marker = (name: string) => {
+      const node = bag.getObjectByName("Backpack_" + name);
+      if (!node) throw new Error("가방 기준점 누락 " + name);
+      return node;
+    };
+    const buckle = marker("LeftAdjuster"), initialPosition = buckle.position.clone();
+    const zipper = piece("MainZipper"), fixedMetal = zipper.geometry;
     const outline = new Mesh(originalGeometry, new MeshBasicMaterial());
     outline.name = "Backpack_LeftShoulderStrap:outline";
     piece("LeftShoulderStrap").add(outline);
@@ -76,12 +82,28 @@ describe("후드집업 위의 백팩 어깨끈", () => {
       const version = positions.version;
       expect(straps.update()).toBe(true);
       expect(positions.version).toBe(version);
-      for (const side of ["Left", "Right"]) {
-        const geometry = piece(side + "ShoulderStrap").geometry;
-        geometry.computeBoundingBox();
-        expect(geometry.boundingBox?.max.y).toBeGreaterThan(0.16);
-        expect(piece(side + "StrapPad").visible).toBe(false);
-        const center = piece(side + "Adjuster").getWorldPosition(new Vector3());
+      expect(zipper.geometry).not.toBe(fixedMetal);
+      expect(piece("MainZipper", original).geometry).toBe(fixedMetal);
+      const metal = zipper.geometry.attributes;
+      const bounds = [new Box3(), new Box3(), new Box3()];
+      const point = new Vector3(), rest = new Vector3();
+      let fixedError = 0;
+      for (let i = 0; i < metal.position.count; i++) {
+        const part = metal._adjuster.getX(i);
+        point.fromBufferAttribute(metal.position, i);
+        bounds[part].expandByPoint(point);
+        if (!part) fixedError = Math.max(fixedError, point.distanceTo(rest.fromBufferAttribute(fixedMetal.attributes.position, i)));
+      }
+      expect(fixedError).toBe(0);
+      for (const [side, code, sign] of [["Left", 1, -1], ["Right", 2, 1]] as const) {
+        const half = new Box3();
+        for (let i = 0; i < positions.count; i++) {
+          if (positions.getX(i) * sign > 0) half.expandByPoint(point.fromBufferAttribute(positions, i));
+        }
+        expect(half.max.y).toBeGreaterThan(0.16);
+        const anchor = marker(side + "Adjuster");
+        expect(bounds[code].getCenter(new Vector3()).distanceTo(anchor.position)).toBeLessThan(0.001);
+        const center = anchor.getWorldPosition(new Vector3());
         const ray = new Raycaster(center, new Vector3(0, 0, 1).transformDirection(bag.matrixWorld));
         const [hit] = ray.intersectObject(surface.mesh, false);
         expect(hit?.face?.materialIndex).toBe(0);
@@ -101,7 +123,7 @@ describe("후드집업 위의 백팩 어깨끈", () => {
       expect(piece("LeftShoulderStrap").geometry).toBe(originalGeometry);
       expect(outline.geometry).toBe(originalGeometry);
       expect(buckle.position).toEqual(initialPosition);
-      expect(piece("LeftStrapPad").visible).toBe(true);
+      expect(zipper.geometry).toBe(fixedMetal);
       const disposed = vi.fn();
       generated.addEventListener("dispose", disposed);
       vrm.scene.add(surface.mesh);
