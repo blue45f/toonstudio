@@ -142,6 +142,40 @@ it("앞·옆 가닥이 없는 커트에는 뒷머리 조절만 보이고 영어 
   }
 });
 
+it("선택한 옆머리를 없애면 앞머리로 넘어가고 올백에서는 앞머리 형태만 바꿀 수 있다", () => {
+  const state = createAvatarForgeState();
+  const host = vrmPoserHostFixture({
+    activeModelId: "seo", status: "ready", vrm: { scene: new Group() },
+    avatarForgeState: { ...state, hair: { ...state.hair, style: "bob", bangStyle: "full", replaceOriginal: true } },
+  });
+  const { result } = renderHook(() => useCharacterShaperBinding(host, { runtimeOnly: true }));
+  const renderCut = (hair: Partial<typeof state.hair>, compareActive = false, previewEntryId: string | null = null) => {
+    const avatarForgeState = { ...host.avatarForgeState, hair: { ...host.avatarForgeState.hair, ...hair } };
+    return <CharacterShaperHairInspector h={{ ...host, avatarForgeState }}
+      binding={{ ...result.current, compareActive, previewEntryId }} locked={false} />;
+  };
+  const panel = render(renderCut({}));
+  fireEvent.click(screen.getByText("앞·옆·뒷머리 조합", { selector: "summary" }));
+  fireEvent.click(screen.getByText("앞머리 모양과 길이", { selector: "summary" }));
+  fireEvent.click(screen.getByRole("button", { name: "옆머리 다듬기" }));
+  expect(screen.getByRole("slider", { name: "옆머리 길이" })).toBeTruthy();
+  panel.rerender(renderCut({ sidePart: "side-none" }));
+  expect(screen.getByRole("button", { name: "앞머리 다듬기" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("slider", { name: "앞머리" })).toBeTruthy();
+  const shapes = () => within(screen.getByRole("group", { name: "앞머리 형태" })).getAllByRole("button");
+  for (const cut of [{ frontPart: "front-slick-back" }, { bangStyle: "none" }] as const) {
+    panel.rerender(renderCut(cut));
+    expect(screen.queryByRole("slider", { name: "앞머리" })).toBeNull();
+    expect(shapes().every(button => !button.hasAttribute("disabled"))).toBe(true);
+  }
+  for (const binding of [renderCut({}, true), renderCut({}, false, "hair:bob")]) {
+    panel.rerender(binding);
+    expect(shapes().every(button => button.hasAttribute("disabled"))).toBe(true);
+    expect(screen.getByRole("slider", { name: "앞머리" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("slider", { name: "옆머리 길이" }).hasAttribute("disabled")).toBe(true);
+  }
+});
+
 async function loadHairModel() {
   const data = Uint8Array.from(readFileSync(join(process.cwd(), "apps/web/public/vrm/toonstudio-hero-v1/romance-female.vrm")));
   const loader = new GLTFLoader().register(parser => new VRMLoaderPlugin(parser));

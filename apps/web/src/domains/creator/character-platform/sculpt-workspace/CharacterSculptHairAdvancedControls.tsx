@@ -76,15 +76,14 @@ function HairSectionFit({
 }
 
 export function CharacterShaperHairAdvancedControls({
-  binding, locked: inspectorLocked, hair, baseColor, tipColor, hasCut, replaceOriginal,
+  binding, locked, hair, baseColor, tipColor, hasCut, replaceOriginal,
 }: HairAdvancedControlsProps) {
   const t = useT();
   const bt = useBilingual("CharacterShaperHairAdvancedControls");
-  const locked = inspectorLocked || binding.compareActive || binding.previewEntryId != null;
   const [selected, setSelected] = useState<HairSection | null>(null);
   const adjustable = hasCut ? HAIR_SECTIONS.map(({ id }) => ({ id, ...hairSectionAdjustments(hair, id) }))
     .filter(({ width, length }) => width || length) : [];
-  const section = selected ? adjustable.find(part => part.id === selected) : adjustable[0];
+  const section = adjustable.find(part => part.id === selected) ?? adjustable[0];
   const palette = currentHairPalette(
     hair, binding.profile.originalHairColors, binding.snapshot.customColors.hair, binding.recipe.colors.hairTip,
   );

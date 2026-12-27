@@ -18,6 +18,7 @@ import {
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { frozenStatus3Text } from "../../studio-authoring-tools-status-i18n";
+import { hairSectionAdjustments } from "../../vrm/studio-vrm-hair-sections";
 import { CHARACTER_HAIR_PALETTES } from "./character-sculpt-catalog";
 import { characterSlotSelection } from "./character-sculpt-ui-model";
 import { CharacterChipGroup, CharacterColorControl } from "./CharacterSculptControls";
@@ -68,9 +69,10 @@ const HAIR_ACCENT_SWATCHES: readonly CharacterColorSwatch[] = [
 export function CharacterShaperHairInspector({
   h,
   binding,
-  locked,
+  locked: inspectorLocked,
 }: Pick<CharacterShaperInspectorProps, "h" | "binding"> & { readonly locked: boolean }) {
   const bt = useBilingual("CharacterShaperHairInspector");
+  const locked = inspectorLocked || binding.compareActive || binding.previewEntryId != null;
   const forgeState = (h.avatarForgeState ?? null) as AvatarForgeState | null;
   const hair = forgeState?.hair ?? DEFAULT_AVATAR_FORGE_STATE.hair;
   const baseColor = binding.snapshot.hairBaseColor ?? hair.baseColor;
@@ -123,7 +125,9 @@ export function CharacterShaperHairInspector({
           }))}
           onSelect={(id) => binding.commitHairParams({ bangStyle: id }, `헤어: 앞머리 ${id}`)}
         />
-        <HairRange binding={binding} hair={hair} limitKey="fringe" locked={locked} onCommit={commitNumber} />
+        {hairSectionAdjustments(hair, "front").width && (
+          <HairRange binding={binding} hair={hair} limitKey="fringe" locked={locked} onCommit={commitNumber} />
+        )}
       </InspectorSection>}
       <InspectorSection title={bt("헤어 팔레트", "Hair palette")} collapsible defaultOpen={false}>
         <CharacterChipGroup
