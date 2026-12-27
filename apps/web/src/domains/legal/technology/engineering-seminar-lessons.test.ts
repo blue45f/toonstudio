@@ -318,11 +318,16 @@ const LESSON_FACTS: readonly LessonFact[] = [
   {
     lesson: "seminar-input", claim: "안정화 강도 10의 시간 상수 = 8 + 4.8 x 10 = 56 ms, 펜은 초당 120번 보고", needles: ["56ms", "studio-stroke-stabilizer.ts", "백 번"],
     check: () => {
-      const source = flat("apps", "web", "src", "domains", "creator", "brush", "studio-stroke-stabilizer.ts");
-      expect(source).toMatch(/STUDIO_STABILIZER_MIN_TIME_CONSTANT_MS = 8;/u);
-      expect(source).toMatch(/STUDIO_STABILIZER_TIME_CONSTANT_PER_STRENGTH_MS = 4\.8;/u);
+      const facade = flat("apps", "web", "src", "domains", "creator", "brush", "studio-stroke-stabilizer.ts");
+      const math = flat("apps", "web", "src", "domains", "creator", "brush", "stabilizer", "stroke-stabilizer-math.ts");
+      expect(math).toMatch(/STUDIO_STABILIZER_MIN_TIME_CONSTANT_MS = 8;/u);
+      expect(math).toMatch(/STUDIO_STABILIZER_TIME_CONSTANT_PER_STRENGTH_MS = 4\.8;/u);
       expect(8 + 4.8 * 10).toBeCloseTo(56, 6);
-      expect(source).toMatch(/STUDIO_POINTER_DEFAULT_SAMPLE_INTERVAL_MS = 1000 \/ 120;/u);
+      expect(math).toMatch(/STUDIO_POINTER_DEFAULT_SAMPLE_INTERVAL_MS = 1000 \/ 120;/u);
+      expect(facade).toContain('./stabilizer/stroke-stabilizer-math');
+      expect(facade).toContain("STUDIO_STABILIZER_MIN_TIME_CONSTANT_MS");
+      expect(facade).toContain("STUDIO_STABILIZER_TIME_CONSTANT_PER_STRENGTH_MS");
+      expect(facade).toContain("STUDIO_POINTER_DEFAULT_SAMPLE_INTERVAL_MS");
     },
   },
   {
