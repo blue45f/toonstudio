@@ -272,14 +272,14 @@ fn list_titles(
     Ok(catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
         if cache_eligible {
-            if let Ok(guard) = snap.cached_titles_default.lock() {
+            if let Ok(guard) = snap.cached_titles_default.read() {
                 if let Some(ref payload) = *guard {
                     return serve_cached_catalog_payload(req, payload, has_titles);
                 }
             }
             let payload = CachedCatalogPayload::from_json_bytes(build_bytes(snap));
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_titles_default.lock() {
+            if let Ok(mut guard) = snap.cached_titles_default.write() {
                 *guard = Some(payload);
             }
             return res;
@@ -445,7 +445,7 @@ fn get_home(
     catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
         if cache_eligible {
-            if let Ok(guard) = snap.cached_home.lock() {
+            if let Ok(guard) = snap.cached_home.read() {
                 if let Some((ref k, ref payload)) = *guard {
                     if *k == cache_key {
                         return serve_cached_catalog_payload(req, payload, has_titles);
@@ -459,7 +459,7 @@ fn get_home(
                 reviews_status,
             ));
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_home.lock() {
+            if let Ok(mut guard) = snap.cached_home.write() {
                 *guard = Some((cache_key, payload));
             }
             return res;
@@ -567,7 +567,7 @@ fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) ->
     catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
         if cache_eligible {
-            if let Ok(guard) = snap.cached_explore_default.lock() {
+            if let Ok(guard) = snap.cached_explore_default.read() {
                 if let Some(ref payload) = *guard {
                     return serve_cached_catalog_payload(req, payload, has_titles);
                 }
@@ -575,7 +575,7 @@ fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) ->
             let payload =
                 CachedCatalogPayload::from_json_bytes(build_explore_bytes(snap, &params, show));
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_explore_default.lock() {
+            if let Ok(mut guard) = snap.cached_explore_default.write() {
                 *guard = Some(payload);
             }
             return res;

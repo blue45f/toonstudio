@@ -1,9 +1,10 @@
 #![forbid(unsafe_code)]
 //! 4KiB 고정 페이지 버퍼 풀(Clock 교체, Dirty 추적, 프리리스트 할당자, 인메모리/파일 PageDevice).
 
+use crate::fast_int_hash::{FastIntBuildHasher, FastIntMap, FastIntSet};
 use crate::pager_page_device::read_u32_le;
 use crate::storage_traits::{PageDevice, PageId, ToonDbError, PAGE_SIZE};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 #[inline]
 fn write_frame_image(slot: &mut Option<Box<[u8; PAGE_SIZE]>>, data: &[u8; PAGE_SIZE]) {
@@ -53,7 +54,7 @@ struct PagerUndoLog {
     prev_freelist_dirty: bool,
     prev_txn_dirty_pages: BTreeSet<PageId>,
     prev_device_page_count: u32,
-    saved_pages: HashMap<PageId, SavedUndoPage>,
+    saved_pages: FastIntMap<PageId, SavedUndoPage>,
 }
 
 /// 4KiB 고정 페이지 버퍼 풀 + 지연 프레임 할당 + O(1) 프리 스택 + O(D) 더티 셋.
@@ -66,10 +67,10 @@ pub struct PagerBufferPool<D: PageDevice> {
     dirty_frames: BTreeMap<PageId, usize>,
     /// 마지막 WAL 동기화(또는 flush/reset) 이후 현재 트랜잭션이 변경한 페이지만 추적한다.
     txn_dirty_pages: BTreeSet<PageId>,
-    page_table: HashMap<PageId, usize>,
+    page_table: FastIntMap<PageId, usize>,
     clock_hand: usize,
     free_list_cache: Vec<PageId>,
-    free_list_set: HashSet<PageId>,
+    free_list_set: FastIntSet<PageId>,
     freelist_dirty: bool,
     header: DbFileHeader,
     stats: PagerStats,
@@ -89,10 +90,10 @@ impl<D: PageDevice> PagerBufferPool<D> {
             free_frames: (0..cap).rev().collect(),
             dirty_frames: BTreeMap::new(),
             txn_dirty_pages: BTreeSet::new(),
-            page_table: HashMap::with_capacity(cap.min(256)),
+            page_table: FastIntMap::with_capacity_and_hasher(cap.min(256), FastIntBuildHasher),
             clock_hand: 0,
             free_list_cache: Vec::new(),
-            free_list_set: HashSet::new(),
+            free_list_set: FastIntSet::default(),
             freelist_dirty: false,
             header,
             stats: PagerStats {
@@ -399,7 +400,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
             prev_freelist_dirty: self.freelist_dirty,
             prev_txn_dirty_pages: self.txn_dirty_pages.clone(),
             prev_device_page_count: self.device.page_count()?,
-            saved_pages: HashMap::new(),
+            saved_pages: FastIntMap::default(),
         });
         Ok(())
     }
@@ -633,7 +634,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
     }
     fn load_freelist_from_disk(&mut self) -> Result<(), ToonDbError> {
         let mut cursor = self.header.free_list_head;
-        let mut visited = HashSet::new();
+        let mut visited: FastIntSet<PageId> = FastIntSet::default();
         while cursor != 0 {
             if !visited.insert(cursor) {
                 return Err(ToonDbError::Corrupted {
