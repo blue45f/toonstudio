@@ -250,20 +250,34 @@ async function verifyMobileUpdatePrompt(page: Page): Promise<void> {
     }
     await expect(draw).toBeVisible();
     await page.getByRole("button", { name: "브러시 설정 닫기", exact: true }).tap();
-  } else {
-    await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();
-    await page.getByText("모든 원고 도구", { exact: true }).tap();
-    await page.getByRole("button", { name: /원고와 레이어/ }).tap();
-    await page.getByRole("button", { name: "페이지 보기", exact: true }).tap();
-    const pages = page.getByRole("dialog", { name: "페이지 목록" });
-    const handle = pages.locator('[data-studio-sheet-kind="pages"]');
-    await handle.tap();
-    await expect(pages).toHaveAttribute("data-studio-sheet-snap", "full");
-    await handle.tap({ trial: true });
-    await expectPromptAbove(pages, "펼친 페이지 목록");
-    await handle.tap();
-    await expect(pages).toHaveAttribute("data-studio-sheet-snap", "compact");
   }
+
+  await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();
+  await page.getByText("모든 원고 도구", { exact: true }).tap();
+  await page.getByRole("button", { name: /원고와 레이어/ }).tap();
+  await page.getByRole("button", { name: "페이지 보기", exact: true }).tap();
+  const pages = page.getByRole("dialog", { name: "페이지 목록" });
+  const handle = pages.locator('[data-studio-sheet-kind="pages"]');
+  await handle.tap();
+  await expect(pages).toHaveAttribute("data-studio-sheet-snap", "full");
+  await handle.tap({ trial: true });
+  await expectPromptAbove(pages, "펼친 페이지 목록");
+  if (viewport.width > viewport.height) {
+    const search = pages.getByRole("searchbox", { name: "페이지 검색", exact: true });
+    await search.tap();
+    await page.setViewportSize({ width: viewport.width, height: 123 });
+    try {
+      await expect(search).toBeFocused();
+      await expect(search).toBeInViewport({ ratio: 1 });
+      await expectPromptAbove(search, "페이지 검색칸");
+      await search.fill("원고");
+      await expect(search).toHaveValue("원고");
+    } finally {
+      await page.setViewportSize(viewport);
+    }
+  }
+  await handle.tap();
+  await expect(pages).toHaveAttribute("data-studio-sheet-snap", "compact");
   await expectUpdateActionsInView(prompt);
 }
 
