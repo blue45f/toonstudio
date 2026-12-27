@@ -24,6 +24,16 @@ import {
 
 type Side = StageHandFingerPoseSpec["side"];
 type HandState = ReturnType<typeof readStageHand>;
+type Inputs = Partial<Record<HandState["side"], StageHandValues>>;
+type HandEdit = {
+  readonly id: string;
+  readonly modelId?: string;
+  readonly hash?: string | null;
+  readonly rigs: readonly NonNullable<ReturnType<typeof stageHandRig>>[];
+  readonly values: Inputs;
+  readonly pose?: object;
+  readonly pending?: readonly HandState[];
+};
 type Props = {
   readonly h: StageCharacterPoseHost;
   readonly joints: readonly StageJointDescriptorLike[];
@@ -69,7 +79,8 @@ const tile = cn(button, "flex flex-col items-center justify-center gap-0.5 py-1 
 
 function samePose(hand: HandState, values: StageHandValues) {
   const active = hand.values;
-  if (active === STAGE_POINTING_HAND && values.keepIndexExtended) return true;
+  if (active?.keepIndexExtended && values.keepIndexExtended
+    && hand.controls.every(key => active[key] === STAGE_POINTING_HAND[key])) return true;
   return active && hand.touched && active.gesture === values.gesture && hand.controls.every(key => active[key] === values[key])
     && (!hand.point || !!active.keepIndexExtended === !!values.keepIndexExtended);
 }
@@ -88,12 +99,24 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
   const expanded = !collapsible || opened;
   const offsets = actor?.pose?.joints;
   const hash = expanded && actor && h.selectedModelJoints === joints ? createStageModelResolver(h)(actor).contentHash : null;
-  const verified = supportsStageHandGrip(hash) || !!stageHeroActorForHash(hash);
+  const verified = Boolean(supportsStageHandGrip(hash) || stageHeroActorForHash(hash));
   const rigs = useMemo(() =>
     (["left", "right"] as const).filter(side => side === "left" ? !leftHeld : !rightHeld)
       .map(side => stageHandRig(joints, side, verified)).filter(rig => rig !== null),
   [joints, leftHeld, rightHeld, verified]);
-  const hands = useMemo(() => expanded ? rigs.map(rig => readStageHand(rig, offsets ?? [])) : [], [expanded, rigs, offsets]);
+  // 다른 배역이나 실행 취소로 바뀐 포즈에는 방금 조절한 손의 값을 넘기지 않는다.
+  const [last, setLast] = useState<HandEdit>();
+  const current = expanded && !h.isRestoringScene && actor && last && last.id === actor.id
+    && last.modelId === actor.modelId && last.hash === hash && last.rigs === rigs && h.selectedModelJoints === joints
+    && (!h.selectedIds || (h.selectedIds.size === 1 && h.selectedIds.has(actor.id)))
+    && (last.pending || last.pose === actor.pose) ? last : undefined;
+  const pending = current?.pose === actor?.pose ? current?.pending : undefined;
+  const inputs = current?.values;
+  const hands = useMemo(() => expanded
+    ? pending ?? rigs.map(rig => readStageHand(rig, offsets ?? [], inputs?.[rig.side])) : [],
+  [expanded, rigs, offsets, pending, inputs]);
+  if (last && !current) setLast(undefined);
+  else if (current?.pending && !pending) setLast({ ...current, pose: actor?.pose, pending: undefined });
   if (!actor || !h.updateCustomModelPose || !rigs.length) return null;
   const title = bt("손 모양", "Hand poses");
   const scope = rigs.length === 1 ? rigs[0].side === "left" ? bt("왼손", "Left") : bt("오른손", "Right")
@@ -134,23 +157,45 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
   });
   const pressed = (values: StageHandValues) => active && targets.every(hand => samePose(hand, values));
   const custom = targets.some(hand => !hand.values);
+  const remember = (changed: readonly HandState[], values: Inputs) => {
+    // 한쪽을 초기화하거나 복사해도 반대쪽에서 선택한 검지와 벌림은 그대로 둔다.
+    for (const hand of hands) {
+      if (!changed.includes(hand) && hand.complete && hand.touched && hand.values && hand.rotationMode === "pose") {
+        values[hand.side] = hand.values;
+      }
+    }
+    if (!values.left && !values.right) { setLast(undefined); return; }
+    const live = h.getSelectedCustomModel?.();
+    const pose = live?.id === actor.id && live.modelId === actor.modelId && "pose" in live ? live.pose : null;
+    // 정본을 동기 조회할 수 없는 경우에는 다음 포즈가 들어올 때 딱 한 번만 값을 대조한다.
+    const applied = pose && typeof pose === "object" && pose !== actor.pose ? pose : undefined;
+    setLast({ id: actor.id, modelId: actor.modelId, hash, rigs, values,
+      pose: applied ?? actor.pose, pending: applied ? undefined : hands });
+  };
+  const editable = () => {
+    if (busy || !canEditStageHands(h, actor, hands.map(hand => hand.side))) return false;
+    const live = h.getSelectedCustomModel?.() ?? h.selectedCustomModel;
+    if ((live && "pose" in live ? live.pose : undefined) !== actor.pose) return false;
+    return !h.selectedModelJoints || (h.selectedModelJoints === joints && createStageModelResolver(h)(actor).contentHash === hash);
+  };
   const edit = (
     selected: readonly HandState[],
     change: ((hand: HandState) => StageHandValues | null) | null,
     continuous = false,
   ) => {
     // 복사는 원본 손과 대상 손이 모두 비어 있을 때만 시작한다.
-    if (busy || !canEditStageHands(h, actor, hands.map(hand => hand.side))) return;
+    if (!editable()) return;
     const keys = new Set(selected.flatMap(hand => hand.keys));
     const patch: Array<ReturnType<HandState["pose"]>[number]> = [];
+    const next: Inputs = {};
     if (change) {
       for (const hand of selected) {
         const values = change(hand);
         if (!values) return;
-        if (values.gesture && (!verified || h.selectedModelJoints !== joints
-          || createStageModelResolver(h)(actor).contentHash !== hash)) return;
+        if (values.gesture && (!verified || h.selectedModelJoints !== joints)) return;
         const fingers = hand.pose(values);
         if (!fingers.length) return;
+        if (hand.complete) next[hand.side] = values;
         patch.push(...fingers);
       }
     }
@@ -159,7 +204,8 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
       // 드래그는 한 체크포인트에 모으고, 프리셋·복사·초기화는 각각 한 동작으로 기록한다.
       return continuous ? { ...current, joints } : { joints };
     });
-    if (!updated && !continuous) {
+    if (updated) remember(selected, next);
+    else if (!continuous) {
       onNotice?.(bt("손 모양이 그대로예요. 선택한 인물과 잠금을 확인해 주세요.", "Hand pose unchanged. Check the character and its lock."));
     }
   };
@@ -220,9 +266,10 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
               type="button" key={grip.id} className={cn(tile, "col-span-2")} aria-pressed={pressed(grip)}
               data-testid={`unified-hand-pose-chip-${grip.id}`}
               onClick={() => {
-                if (busy || !canEditStageHands(h, actor, targets.map(hand => hand.side))) return;
+                if (!editable()) return;
                 const synced = applyMultiHandSyncToStageHost(h, grip.id, side);
                 if (!synced.syncedActorCount) onNotice?.(bt(synced.summaryKo, synced.summaryEn));
+                else remember(targets, side === "both" ? { left: grip, right: grip } : { [side]: grip });
               }}
             >
               <Icon size={16} aria-hidden />

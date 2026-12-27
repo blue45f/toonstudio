@@ -200,6 +200,7 @@ function hasIllustratedHands(joints: readonly StageJointDescriptorLike[]): boole
 
 interface Segment {
   key: string;
+  outputIndex: number;
   digit: typeof digits[number];
   part: 0 | 1 | 2;
   basis: Palm;
@@ -281,15 +282,24 @@ export function prepareIllustratedHand(
         source.divideScalar(length);
         const { az, pitch } = angles(source, basis);
         segments.push({
-          key: bone.key, digit, part, basis, source, az, pitch, base: bone, length,
+          key: bone.key, outputIndex: segments.length, digit, part, basis, source, az, pitch, base: bone, length,
           inverse: turn(basis, az, pitch).invert(), rest: new Quaternion(...bone.restWorldRotation).normalize(),
         });
       }
     }
   }
 
-  // 기본 손 모양과 추가 동작의 회전을 같은 순서로 대조한다. VRM에는 새끼손가락이 약지보다 앞선다.
-  const order = hero ? new Map(joints.map((joint, index) => [joint.key, index])) : null;
+  // VRM의 새끼손가락은 약지보다 앞선다. 마디 계산은 부모부터 하되 원고에 쓸 순서는 한 번만 정한다.
+  if (hero) {
+    const fingers = new Map(segments.map(segment => [segment.key, segment]));
+    if (fingers.size !== segments.length) return null;
+    let outputIndex = 0;
+    for (const { key } of joints) {
+      const segment = fingers.get(key);
+      if (segment) segment.outputIndex = outputIndex++;
+    }
+    if (outputIndex !== segments.length) return null;
+  }
   // 기본 인물 8명의 양손에서 손 너비의 9%를 여유로 두면 엄지와 약지 표면이 0.9~1.6 mm 떨어진다.
   const clearance = hero ? 0.09 : named.has("ts_headcrown") ? 0.172 : 0.335;
   const contact = verifiedActor && hand !== "both" ? foldedThumb(segments, "ring", clearance) : null;
@@ -311,9 +321,9 @@ export function prepareIllustratedHand(
     const limit = reference.thumbOpposition01;
     const amount = grip ? MathUtils.smoothstep(spec.curl01, 0.78, reference.curl01)
       * MathUtils.smoothstep(spec.thumbOpposition01, 0, limit) : 0;
-    const result: FingerTurn[] = [];
+    const result = new Array<FingerTurn>(segments.length);
     let parent = new Quaternion();
-    for (const { key, digit, part, basis, source, az, pitch, inverse, rest } of segments) {
+    for (const { key, outputIndex, digit, part, basis, source, az, pitch, inverse, rest } of segments) {
       if (part === 0) parent.identity();
       // 손바닥 기준의 누적 굽힘에서 부모가 이미 회전한 양을 빼고 이 마디의 기준축으로 바꾼다.
       const values = digit.name === "ring" || digit.name === "pinky" ? curled : spec;
@@ -338,10 +348,9 @@ export function prepareIllustratedHand(
         delta.slerp(flatFinger(spec, digit, part, flat, source), 1 - amount);
       }
       const offset = rest.clone().invert().multiply(parent.invert()).multiply(delta).multiply(rest).normalize();
-      result.push({ jointKey: key, rotation: offset.toArray() });
+      result[outputIndex] = { jointKey: key, rotation: offset.toArray() };
       parent = delta;
     }
-    if (order) result.sort((a, b) => (order.get(a.jointKey) ?? 0) - (order.get(b.jointKey) ?? 0));
     return result;
   };
 }

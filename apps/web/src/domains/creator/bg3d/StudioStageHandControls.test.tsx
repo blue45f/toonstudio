@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
@@ -12,7 +13,7 @@ import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
 import { STUDIO_STAGE_VRM_WEBTOON_CAST } from "./studio-stage-actor-catalog";
 import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { readStageHand, stageHandRig, STAGE_OPEN_HAND } from "./studio-stage-hand-values";
-import { STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
+import { STAGE_FLAT_HAND, STAGE_INDEX_POINT, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
   STUDIO_STAGE_HAND_POSE_PRESETS,
@@ -260,6 +261,137 @@ describe("장면 손가락 조절", () => {
     expect(button("가리키기").getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("가리키기에서 쥐기를 0%로 내렸다 다시 올리면 왼손 검지만 편 채로 남는다", () => {
+    const controls = mount();
+    fireEvent.click(button("왼손"));
+    fireEvent.click(button("가리키기"));
+    controls.show();
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    adjust("손가락 쥐기", 0);
+    controls.show();
+    const straight = controls.saved();
+    const neutral = { side: "left", curl01: 0, spread01: 0, thumbOpposition01: 0.72 } as const;
+    expect(straight.joints).toEqual([wrist, ...pose(neutral)]);
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("true");
+    adjust("손가락 벌림", 24);
+    controls.show();
+    adjust("손가락 쥐기", 53);
+    controls.show();
+    expect(controls.saved().joints).toEqual([wrist, ...pose({ ...neutral, curl01: 0.53, spread01: 0.24, keepIndexExtended: true })]);
+    expect(controls.saved().weight).toBe(initial.weight);
+    expect(controls.commands).toEqual([true, false, false, false]);
+    controls.show(straight);
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("양손을 같이 펴도 서로 다른 검지 설정을 기억하고 오른손만 바꾸거나 초기화해도 왼손을 보존한다", () => {
+    const left = { side: "left", curl01: 0.9, spread01: 0, thumbOpposition01: 0.72, keepIndexExtended: true } as const;
+    const right = { ...left, side: "right", keepIndexExtended: false } as const;
+    const controls = mount({ ...initial, joints: [wrist, ...pose(left), ...pose(right)] });
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    const point = () => button("검지만 펴기").getAttribute("aria-pressed");
+    expect(point()).toBe("mixed");
+    adjust("손가락 쥐기", 0);
+    controls.show();
+    expect(point()).toBe("mixed");
+    fireEvent.click(button("오른손"));
+    expect(point()).toBe("false");
+    fireEvent.click(button("커피 컵"));
+    controls.show();
+    fireEvent.click(button("손가락 초기화"));
+    controls.show();
+    expect(point()).toBe("false");
+    fireEvent.click(button("왼손"));
+    expect(point()).toBe("true");
+    fireEvent.click(button("오른손에 복사"));
+    controls.show();
+    fireEvent.click(button("양손"));
+    expect(point()).toBe("true");
+    adjust("손가락 쥐기", 60);
+    controls.show();
+    const folded = { ...left, curl01: 0.6 };
+    expect(controls.saved().joints).toEqual([wrist, ...pose(folded), ...pose({ ...folded, side: "right" })]);
+    fireEvent.click(button("손가락 초기화"));
+    controls.show();
+    expect(point()).toBe("false");
+    expect(controls.saved()).toEqual(initial);
+  });
+
+  it("개체·모델·원본 해시·리그가 달라지면 쥐기 0%인 손을 가리키기로 추정하지 않는다", () => {
+    let live = initial;
+    function Hands({ id = "lead", modelId = "webtoon-seoyun", bones = joints, hash = "" }) {
+      const [layer, setLayer] = useState(initial);
+      const actor: BgCustomModelInstance = { id, modelId, pose: layer, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] };
+      const h: StudioUnifiedStageHostLike = {
+        selectedCustomModel: actor, selectedIds: new Set([id]), selectedModelJoints: bones,
+        modelLibrary: hash ? [{ id: modelId, contentHash: hash }] : [],
+        genericModelClassifications: new Map([[modelId, "character"]]), getSelectedCustomModel: () => ({ ...actor, pose: live }),
+        updateCustomModelPose: (target, update) => {
+          const next = planBgCustomModelPoseUpdate([actor], target, update)?.customModels[0].pose;
+          if (!next) return false;
+          live = next;
+          setLayer(next);
+          return true;
+        },
+      };
+      return <StudioStageHandControls h={h} joints={bones} held={{}} busy={false} />;
+    }
+    const { rerender } = render(<Hands />);
+    const point = () => button("검지만 펴기").getAttribute("aria-pressed");
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    for (const props of [{ modelId: "webtoon-dojin" }, { bones: [...joints] }, { id: "partner" }, { hash: "sha256:" + "a".repeat(64) }]) {
+      rerender(<Hands />);
+      fireEvent.click(button("가리키기"));
+      adjust("손가락 쥐기", 0);
+      expect(point()).toBe("true");
+      rerender(<Hands {...props} />);
+      expect(point()).toBe("false");
+      rerender(<Hands />);
+      expect(point()).toBe("false");
+    }
+    const before = live;
+    live = initial;
+    adjust("손가락 쥐기", 77);
+    expect(live).toBe(initial);
+    expect(before.joints).toHaveLength(31);
+  });
+
+  it.each(["기본 인물", "웹툰 배역"])("%s이 쥐기 0%에서 엄지를 조절해도 원래 손의 검지와 관절 순서를 유지한다", async kind => {
+    const native = STUDIO_STAGE_VRM_WEBTOON_CAST.find(item => item.id === "ts-vrm-hero-v1-romance-female");
+    if (!native) throw new Error("서연이 없습니다.");
+    const { root, entry } = kind === "기본 인물" ? { ...await loadStageMesh(native.assetUrl), entry: native }
+      : await loadStageActor("sian", "desktop");
+    const bones = collectStudioBg3dThreeJoints(root);
+    const rig = stageHandRig(bones, "right", true);
+    if (!rig) throw new Error("오른손 관절이 없습니다.");
+    const controls = mount({ ...initial, joints: [] }, bones, ["left"], "sha256:" + entry.sha256, entry.id);
+    fireEvent.click(button("손 모양 오른손"));
+    fireEvent.click(button("가리키기"));
+    controls.show();
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    adjust("손가락 쥐기", 0);
+    controls.show();
+    const straight = controls.saved();
+    expect(rig.pose({ ...STAGE_INDEX_POINT, curl01: 0 })).toEqual(
+      rig.pose({ ...STAGE_INDEX_POINT, curl01: 0, keepIndexExtended: false }),
+    );
+    expect(readStageHand(rig, straight.joints).values?.keepIndexExtended).toBe(false);
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("true");
+    adjust("엄지 맞섬", 46);
+    controls.show();
+    adjust("손가락 쥐기", 87);
+    controls.show();
+    const result = controls.saved();
+    expect(result.joints).toHaveLength(15);
+    expect(readStageHand(rig, result.joints).values).toMatchObject({ ...STAGE_INDEX_POINT, curl01: 0.87, thumbOpposition01: 0.46 });
+    if (kind === "기본 인물") {
+      const keys = bones.filter(bone => /RightHand(?:Index|Middle|Ring|Pinky|Thumb)[123]$/u.test(bone.name)).map(bone => bone.key);
+      expect(result.joints.map(joint => joint.jointKey)).toEqual(keys);
+    }
+    controls.show(straight);
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("다른 모양인 양손을 함께 조절하면 선택한 항목만 통일하고 한쪽 복사·초기화는 한 번에 기록한다", () => {
     const left = { side: "left", curl01: 0.9, spread01: 0, thumbOpposition01: 0.72, keepIndexExtended: true } as const;
     const right = { side: "right", curl01: 0.94, spread01: -0.15, thumbOpposition01: 0.88 } as const;
@@ -315,6 +447,24 @@ describe("장면 손가락 조절", () => {
 });
 
 describe("장면에 저장한 손가락 관절 역산", () => {
+  it("손가락 회전 15개가 모두 같을 때만 입력을 재사용하고 미세 조절 중 역산을 생략한다", () => {
+    const rig = stageHandRig(joints, "left");
+    if (!rig) throw new Error("왼손 관절이 필요합니다.");
+    const input = { curl01: 0, spread01: 0, thumbOpposition01: 0.72, keepIndexExtended: true };
+    const actual = pose({ ...input, side: "left" });
+    const reversed = actual.map(({ jointKey, rotationOffset: [x, y, z, w] }) =>
+      ({ jointKey, rotationOffset: [-x, -y, -z, -w] as const })).reverse();
+    const solve = vi.fn(rig.pose);
+    expect(readStageHand({ ...rig, pose: solve }, reversed, input).values).toBe(input);
+    expect(solve).toHaveBeenCalledOnce();
+    expect(readStageHand(rig, actual).values?.keepIndexExtended).toBe(false);
+    const last = actual[14];
+    const tiny = { ...last, rotationOffset: [0.0000001, 0, 0, 1] as const };
+    for (const saved of [actual.slice(0, 14), [...actual, last], [...actual.slice(0, 14), tiny]]) {
+      expect(readStageHand(rig, saved, input).values?.keepIndexExtended).not.toBe(true);
+    }
+  });
+
   it.each(["left", "right"] as const)("%s 손 프리셋과 미세 조절 수치를 부호가 바뀐 회전에서도 복원한다", side => {
     const rig = stageHandRig(joints, side);
     if (!rig) throw new Error("손 관절이 필요합니다.");
