@@ -210,32 +210,42 @@ async fn lock_operation_tx(
     Ok(())
 }
 
-async fn replay_event_tx(
-    tx: &Transaction<'_>,
-    actor_id: &str,
-    delivery_id: &str,
-    operation_id: &str,
-    request_hash: &str,
-) -> Result<Option<DeliveryActionResult>, PgRwError> {
-    let Some(row) = tx
-        .query_opt(CHECK_EXISTING_EVENT_BY_OP_SQL, &[&actor_id, &operation_id])
-        .await
-        .map_err(map_graph_pg_error)?
-    else {
-        return Ok(None);
-    };
-    let stored_id: String = row.try_get(0).map_err(decode_err)?;
-    let stored_hash: String = row.try_get(1).map_err(decode_err)?;
+fn check_replay_fields(stored_id: &str, stored_hash: &str, delivery_id: &str, request_hash: &str, resp: &Value) -> Result<DeliveryActionResult, PgRwError> {
     if stored_id != delivery_id || stored_hash != request_hash {
-        return Err(conflict(
-            "studio_review_delivery_operation_conflict",
-            "같은 요청 ID가 다른 납품 작업에 이미 쓰였어요.",
-        ));
+        return Err(conflict("studio_review_delivery_operation_conflict", "같은 요청 ID가 다른 납품 작업에 이미 쓰였어요."));
     }
-    let resp: Value = row.try_get(2).map_err(decode_err)?;
     let state = resp.get("state").and_then(Value::as_str).unwrap_or_default().to_string();
     let version = resp.get("version").and_then(Value::as_i64).and_then(|v| i32::try_from(v).ok()).unwrap_or(0);
-    Ok(Some(DeliveryActionResult { state, version, replayed: true }))
+    Ok(DeliveryActionResult { state, version, replayed: true })
+}
+
+fn decode_replay_row(row: &Row, delivery_id: &str, request_hash: &str) -> Result<DeliveryActionResult, PgRwError> {
+    let stored_id: String = row.try_get(0).map_err(decode_err)?;
+    let stored_hash: String = row.try_get(1).map_err(decode_err)?;
+    let resp: Value = row.try_get(2).map_err(decode_err)?;
+    check_replay_fields(&stored_id, &stored_hash, delivery_id, request_hash, &resp)
+}
+
+async fn replay_event_tx(tx: &Transaction<'_>, actor_id: &str, delivery_id: &str, operation_id: &str, request_hash: &str) -> Result<Option<DeliveryActionResult>, PgRwError> {
+    let Some(row) = tx.query_opt(CHECK_EXISTING_EVENT_BY_OP_SQL, &[&actor_id, &operation_id]).await.map_err(map_graph_pg_error)? else {
+        return Ok(None);
+    };
+    decode_replay_row(&row, delivery_id, request_hash).map(Some)
+}
+
+pub fn find_delivery_event_replay_ro(pool: &PgRwPool, actor_id: &str, delivery_id: &str, operation_id: &str, request_hash: &str) -> Result<Option<DeliveryActionResult>, PgRwError> {
+    let actor = require_user_401(actor_id)?;
+    let did = require_uuid_v1_to_5(delivery_id)?;
+    let op_id = require_id(operation_id, MAX_IDENTIFIER_CHARS)?;
+    let req_hash = require_sha256_hex(request_hash)?;
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let Some(row) = client.query_opt(CHECK_EXISTING_EVENT_BY_OP_SQL, &[&actor, &op_id]).await.map_err(map_graph_pg_error)? else {
+                return Ok(None);
+            };
+            decode_replay_row(&row, &did, &req_hash).map(Some)
+        })
+    })
 }
 
 async fn check_manager_ro(client: &PgRwClient<'_>, actor_id: &str, work_id: &str) -> Result<bool, PgRwError> {
@@ -693,6 +703,7 @@ mod tests {
             (LIST_DELIVERIES_RO_SQL, 4),
             (GET_DELIVERY_RO_SQL, 2),
             (GET_DELIVERY_FOR_ACCESS_INTERNAL_RO_SQL, 2),
+            (CHECK_EXISTING_EVENT_BY_OP_SQL, 2),
             (LIST_DELIVERY_EVENTS_RO_SQL, 2),
         ] {
             assert_no_runtime_ddl(sql);
@@ -722,5 +733,31 @@ mod tests {
             assert_naive_utc_join_safe(sql);
             assert_sequential_placeholders(sql, n);
         }
+    }
+
+    #[test]
+    fn check_replay_fields_accepts_matching_event_and_rejects_conflicts() {
+        let did = "12345678-1234-4234-8234-1234567890ab";
+        let other_did = "87654321-1234-4234-8234-1234567890ab";
+        let hash = "a".repeat(64);
+        let other_hash = "b".repeat(64);
+        let resp = json!({ "state": "delivered", "version": 2 });
+
+        let ok = check_replay_fields(did, &hash, did, &hash, &resp).unwrap();
+        assert_eq!(ok.state, "delivered");
+        assert_eq!(ok.version, 2);
+        assert!(ok.replayed);
+
+        let hash_err = check_replay_fields(did, &other_hash, did, &hash, &resp).unwrap_err();
+        assert!(matches!(
+            hash_err,
+            PgRwError::Conflict { code: Some(ref c), .. } if c == "studio_review_delivery_operation_conflict"
+        ));
+
+        let id_err = check_replay_fields(other_did, &hash, did, &hash, &resp).unwrap_err();
+        assert!(matches!(
+            id_err,
+            PgRwError::Conflict { code: Some(ref c), .. } if c == "studio_review_delivery_operation_conflict"
+        ));
     }
 }

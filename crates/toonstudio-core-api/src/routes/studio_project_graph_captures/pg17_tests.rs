@@ -5,7 +5,7 @@
 use bytes::Bytes;
 use serde_json::{json, Value};
 
-use super::pg17::{build_internal_object_ref, handle as pg17_handle};
+use super::pg17::{build_internal_object_ref, handle as pg17_handle, parse_preview_cursor};
 use super::pg17_deliveries::delivery_public_dto;
 use super::pg17_media::{booth_public_dto, voice_public_dto};
 use super::pg17_pinned_shares::pinned_share_owner_dto;
@@ -266,4 +266,22 @@ fn pinned_share_owner_dto_strips_operation_id_and_parse_access_supports_public_i
     assert!(matches!(access, ShareAccessKey::PublicId(ref pid) if pid == share_id));
     assert!(parse_access(Some(&json!({ "publicId": "not-a-uuid" }))).is_err());
     assert!(parse_access(Some(&json!({ "publicId": share_id, "token": "a".repeat(43) }))).is_err());
+}
+
+#[test]
+fn parse_preview_cursor_rejects_empty_ordinal_without_panicking() {
+    let digest = "a".repeat(64);
+    assert_eq!(parse_preview_cursor(&format!(".{digest}")), None);
+    assert_eq!(parse_preview_cursor(".abc"), None);
+    assert_eq!(parse_preview_cursor("1."), None);
+    assert_eq!(parse_preview_cursor(&format!("01.{digest}")), None);
+    assert_eq!(parse_preview_cursor(&format!("1000001.{digest}")), None);
+    assert_eq!(
+        parse_preview_cursor(&format!("0.{digest}")),
+        Some((0, digest.as_str()))
+    );
+    assert_eq!(
+        parse_preview_cursor(&format!("12.{digest}")),
+        Some((12, digest.as_str()))
+    );
 }

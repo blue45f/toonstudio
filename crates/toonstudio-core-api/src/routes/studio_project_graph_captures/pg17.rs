@@ -247,13 +247,16 @@ fn handle_approved_cut_changes(
     ))
 }
 
-fn parse_preview_cursor(raw: &str) -> Option<(usize, &str)> {
+pub(super) fn parse_preview_cursor(raw: &str) -> Option<(usize, &str)> {
     let (ord_s, hex) = raw.split_once('.')?;
     let ord = if ord_s == "0" {
         0
-    } else if ord_s.len() <= 7
-        && ord_s.as_bytes()[0].is_ascii_digit()
-        && ord_s.as_bytes()[0] != b'0'
+    } else if !ord_s.is_empty()
+        && ord_s.len() <= 7
+        && ord_s
+            .as_bytes()
+            .first()
+            .is_some_and(|b| b.is_ascii_digit() && *b != b'0')
         && ord_s.bytes().all(|b| b.is_ascii_digit())
     {
         ord_s.parse::<usize>().ok()?

@@ -385,6 +385,33 @@ pub(super) fn prepare_delivery(
     Ok(private_json(200, &dto))
 }
 
+#[allow(clippy::too_many_arguments)]
+fn validate_download_precondition(
+    row_version: i32,
+    expected_version: i32,
+    row_manifest_digest: &str,
+    digest: &str,
+    row_state: &str,
+    is_manager: bool,
+    current_recipient: bool,
+    replayed: bool,
+) -> Result<(), ApiError> {
+    let version_mismatch = !replayed && row_version != expected_version;
+    if version_mismatch
+        || row_manifest_digest != digest
+        || row_state == "cancelled"
+        || (!is_manager
+            && !(current_recipient && matches!(row_state, "issued" | "delivered" | "accepted")))
+    {
+        return Err(delivery_err(
+            409,
+            "studio_review_delivery_conflict",
+            "다운로드할 수 없는 납품 상태예요.",
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn download_delivery(
     state: &CoreState,
     pool: &PgRwPool,
@@ -405,19 +432,25 @@ pub(super) fn download_delivery(
     let access = pg_deliveries::get_delivery_for_download_ro(pool, actor_id, work_id, &did_lower)
         .map_err(|e| with_private_share_err(map_pg_err(e)))?;
     let row = &access.record;
-    if row.version != expected_version
-        || row.manifest_digest != digest
-        || row.state == "cancelled"
-        || (!access.is_manager
-            && !(access.current_recipient
-                && matches!(row.state.as_str(), "issued" | "delivered" | "accepted")))
-    {
-        return Err(delivery_err(
-            409,
-            "studio_review_delivery_conflict",
-            "다운로드할 수 없는 납품 상태예요.",
-        ));
-    }
+    let replayed = pg_deliveries::find_delivery_event_replay_ro(
+        pool,
+        actor_id,
+        &did_lower,
+        &op_lower,
+        &req_hash,
+    )
+    .map_err(|e| with_private_share_err(map_pg_err(e)))?
+    .is_some();
+    validate_download_precondition(
+        row.version,
+        expected_version,
+        &row.manifest_digest,
+        &digest,
+        row.state.as_str(),
+        access.is_manager,
+        access.current_recipient,
+        replayed,
+    )?;
     let subject = parse_capture_subject(row.source.get("subject")).map_err(|_| {
         delivery_err(
             409,
@@ -613,4 +646,31 @@ pub(super) fn download_delivery(
         &format!("attachment; filename=\"toonstudio-approved-delivery-{did_lower}.zip\""),
     );
     Ok(res)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn download_precondition_allows_replayed_issued_to_delivered_retry_only_when_still_valid() {
+        let digest = "a".repeat(64);
+        let other_digest = "b".repeat(64);
+        // First download moved issued (v1) -> delivered (v2); replay with original expectedVersion=1 succeeds.
+        assert!(validate_download_precondition(2, 1, &digest, &digest, "delivered", false, true, true).is_ok());
+        // Non-replayed stale expectedVersion still fails with 409.
+        let stale = validate_download_precondition(2, 1, &digest, &digest, "delivered", false, true, false).unwrap_err();
+        assert_eq!(stale.status, 409);
+        assert_eq!(stale.body.get("code").and_then(Value::as_str), Some("studio_review_delivery_conflict"));
+        // Even on replay, cancelled state, manifest mismatch, and revoked recipient stay rejected.
+        for bad in [
+            validate_download_precondition(2, 1, &digest, &digest, "cancelled", true, false, true),
+            validate_download_precondition(2, 1, &digest, &other_digest, "delivered", false, true, true),
+            validate_download_precondition(2, 1, &digest, &digest, "delivered", false, false, true),
+        ] {
+            let err = bad.unwrap_err();
+            assert_eq!(err.status, 409);
+            assert_eq!(err.body.get("code").and_then(Value::as_str), Some("studio_review_delivery_conflict"));
+        }
+    }
 }
