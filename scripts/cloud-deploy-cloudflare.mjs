@@ -19,6 +19,7 @@ import {
   isPlaceholderCredentialValue,
   redactSensitiveText,
 } from "./lib/deploy-auth-env.mjs";
+import { createWorkerStateReader, isTransientWorkerStateStatus } from "./lib/cloudflare-worker-state-reader.mjs";
 import { DEFAULT_WEB_URL } from "./verify-production-post-deploy-smoke.mjs";
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
@@ -165,11 +166,10 @@ function extractReleaseShaFromBindings(bindings) {
   return text || null;
 }
 
-export async function fetchActiveWorkerState(accountId, apiToken, scriptName = STATIC_WORKER_NAME, fetchImpl = fetch) {
-  const headers = { authorization: `Bearer ${apiToken}` };
-  const deploymentsRes = await fetchImpl(
+export async function fetchActiveWorkerState(accountId, apiToken, scriptName = STATIC_WORKER_NAME, fetchImpl = fetch, readOptions) {
+  const read = createWorkerStateReader(fetchImpl, { authorization: `Bearer ${apiToken}` }, readOptions);
+  const deploymentsRes = await read(
     `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/deployments`,
-    { headers },
   );
 
   if (!deploymentsRes.ok) {
@@ -178,7 +178,7 @@ export async function fetchActiveWorkerState(accountId, apiToken, scriptName = S
     );
   }
 
-  const deploymentsBody = await deploymentsRes.json();
+  const deploymentsBody = deploymentsRes.body;
   const latestDeployment = deploymentsBody?.result?.deployments?.[0] ?? null;
   const activeVersionId = latestDeployment?.versions?.[0]?.version_id ?? null;
 
@@ -186,28 +186,29 @@ export async function fetchActiveWorkerState(accountId, apiToken, scriptName = S
   // 실제 활성 배포 버전(/versions/{activeVersionId})의 bindings를 우선 조회한다.
   let activeReleaseSha = null;
   if (activeVersionId) {
-    const versionRes = await fetchImpl(
+    const versionRes = await read(
       `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/versions/${activeVersionId}`,
-      { headers },
     );
     if (versionRes.ok) {
-      const versionBody = await versionRes.json();
+      const versionBody = versionRes.body;
       activeReleaseSha = extractReleaseShaFromBindings(versionBody?.result?.resources?.bindings)
         ?? extractReleaseShaFromBindings(versionBody?.result?.bindings);
+    } else if (isTransientWorkerStateStatus(versionRes.status) || [401, 403].includes(versionRes.status)) {
+      // A failed active-version read is not evidence for the latest uploaded settings.
+      throw new Error(`[cloud-deploy:cloudflare] Cloudflare 활성 Worker 버전 조회 실패 (HTTP ${versionRes.status}).`);
     }
   }
 
   if (!activeReleaseSha) {
-    const settingsRes = await fetchImpl(
+    const settingsRes = await read(
       `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/settings`,
-      { headers },
     );
     if (!settingsRes.ok) {
       throw new Error(
         `[cloud-deploy:cloudflare] Cloudflare Worker 설정 조회 실패 (HTTP ${settingsRes.status}).`,
       );
     }
-    const settingsBody = await settingsRes.json();
+    const settingsBody = settingsRes.body;
     activeReleaseSha = extractReleaseShaFromBindings(settingsBody?.result?.bindings);
   }
 
