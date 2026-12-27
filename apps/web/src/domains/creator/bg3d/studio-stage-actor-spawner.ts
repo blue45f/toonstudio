@@ -698,11 +698,11 @@ function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioSt
   const scale = actor.scale ?? group.scale.toArray();
   const height = visibleHeight * scale[1] / group.scale.y;
   if (!(height > 0) || !Number.isFinite(height)) return null;
-  // 키 표시에는 캐시를 쓴다. 실제 배치 때만 밑창에서 점프 높이를 빼고, 저장할 새 배율로 다시 더한다.
+  // 마주 보기에서는 선택 여부와 관계없이 두 복제본의 현재 밑창을 잰다. 키 표시에는 캐시를 쓴다.
   const lift = purpose === "display" ? 0 : stageSoleLift({ pose: actor.pose, scale });
   const jump = lift ? group.position.clone().set(0, 1, 0) : null;
+  if (jump || purpose === "arrange") foot.y = stageModelSoleY(group, Boolean(jump)) ?? foot.y;
   if (jump) {
-    foot.y = stageModelSoleY(group, true) ?? foot.y;
     if (group.parent) jump.setFromMatrixColumn(group.parent.matrixWorld.clone().invert(), 1);
     jump.multiplyScalar(lift / scale[1]);
   }

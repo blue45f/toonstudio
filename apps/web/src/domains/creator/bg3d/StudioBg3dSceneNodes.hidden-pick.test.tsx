@@ -17,6 +17,7 @@ import { applyBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updater
 import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { readStageVerticalExtent, stageContactFootprint } from "./studio-stage-model-contact";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { stageBodySeat, stageModelSoleY } from "./studio-stage-floor-contact";
 import { WORKSHOP_CAST } from "./studio-stage-workshop";
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
@@ -81,7 +82,7 @@ const desk = {
 } as BgPrimitive;
 
 type SurfaceTools = Pick<ComponentProps<typeof BgPrimitiveMesh>, "onSurfacePreview" | "onPaintPointer">;
-type Model = Pick<ComponentProps<typeof BgCustomModelMesh>, "instance" | "cachedRoot">;
+type Model = Pick<ComponentProps<typeof BgCustomModelMesh>, "instance" | "cachedRoot" | "contentHash">;
 
 /** 숨긴 물체가 다시 보이거나 포인터 도구가 바뀌면 해당 렌더의 커밋까지 기다린다. */
 function SceneCommit({ onCommit }: { onCommit: () => void }) {
@@ -235,7 +236,7 @@ it("공방 인물을 처음부터 앉힌 채 열어도 실제 밑창을 재고, 
   };
   const seated = pose("chair-seated"), greeting = pose("dialogue-explain");
   const scene = await mountScene();
-  const show = (instance: Model["instance"], capturing = false) => scene.render([], {}, { instance, cachedRoot: root }, capturing);
+  const show = (instance: Model["instance"], capturing = false) => scene.render([], {}, { instance, cachedRoot: root, contentHash: "sha256:" + entry.sha256 }, capturing);
   try {
     await show(seated);
     const group = scene.groups.get(seated.id);
@@ -246,6 +247,7 @@ it("공방 인물을 처음부터 앉힌 채 열어도 실제 밑창을 재고, 
       return bounds.min.y;
     };
     const seatedY = measure();
+    expect(stageBodySeat(group)?.floorY).toBeCloseTo(seatedY, 4);
     const initial = stageContactFootprint(group);
     await show(seated, true);
     expect(stageContactFootprint(group)).toBe(initial);
@@ -253,6 +255,8 @@ it("공방 인물을 처음부터 앉힌 채 열어도 실제 밑창을 재고, 
     expect(stageContactFootprint(group)).toBe(initial);
     await show(greeting);
     expect(stageContactFootprint(group)).toBe(initial);
+    expect(stageBodySeat(group)).toBeNull();
+    expect(stageModelSoleY(group, false)).toBeCloseTo(new THREE.Box3().setFromObject(group, true).min.y, 4);
     await show(greeting, true);
     expect(measure()).toBeLessThan(seatedY - 0.15);
     const updated = stageContactFootprint(group);

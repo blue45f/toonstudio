@@ -9,7 +9,7 @@ import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import { stageFloorStep, type StagePlanShift } from "./studio-stage-floor-axis";
 import { readStageVerticalExtent, stageContactFootprint } from "./studio-stage-model-contact";
 import { createStageModelResolver } from "./studio-stage-model-identity";
-import { findStageWebtoonSkin, measureStageSeatSupport, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
+import { findStageContactSkin, measureStageSeatSupport, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 import { measureStageCafeFixture, stageCafeFixtureKind, stageSeatIsLevel, type StageCafeFixture } from "./studio-stage-seat-fixtures";
 import { stageSupportRooms } from "./studio-stage-support-surface";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -107,10 +107,10 @@ export function stageSeatedTurnPosition(
   return seat ? stageSeatOrigin(position, seat.center, radians) : undefined;
 }
 
-/** 등록 직후의 경계는 휴식 자세다. 점프한 마스코트도 현재 자세에서 밑창을 다시 잰다. */
+/** 촬영 전 경계에는 이전 자세가 남을 수 있다. 접지용 스킨이 있으면 현재 밑창만 다시 잰다. */
 export function stageModelSoleY(group: Object3D, jumping: boolean) {
   const root = stageContactFootprint(group)?.root ?? (jumping ? group : undefined);
-  const skin = root && findStageWebtoonSkin(root);
+  const skin = root && findStageContactSkin(root);
   if (skin) {
     group.parent?.updateWorldMatrix(true, false);
     group.updateMatrixWorld(true);

@@ -1,13 +1,13 @@
 import { Group, SkinnedMesh, Vector3, Vector4, type Object3D, type Skeleton } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { GALLERY_CURATOR, POTTERY_MENTOR, STAR_ATLAS_KEEPER } from "../contracts/studio-bg3d-attributed-props";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, createStudioBg3dThreePoseController,
 } from "./studio-background-3d-rig";
 import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";
 import { isStageFaceLayer, STAGE_HERO_FACE_TARGET_COUNT } from "./studio-stage-face-binding";
+import { matchesWorkshopLegs, workshopVertexCount } from "./studio-stage-workshop-skin";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
 interface SoleProbe {
@@ -17,28 +17,6 @@ interface SoleProbe {
 const probes = new WeakMap<Object3D, { workshopVertices: number | undefined; probe: SoleProbe | null }>();
 const affectsSole = /^mixamorig:?(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))$/u;
 const footNames = ["LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase"];
-
-// 같은 53관절 이름을 쓰는 외부 모델도 있다. 검증된 해시와 원본별 정점 수가 모두 맞아야 한다.
-const workshopVerticesByHash = new Map<string, number>([
-  [POTTERY_MENTOR.sha256, 38_004], [GALLERY_CURATOR.sha256, 35_618], [STAR_ATLAS_KEEPER.sha256, 35_377],
-]);
-
-function matchesWorkshopLegs(mesh: SkinnedMesh, vertices: number) {
-  const { bones } = mesh.skeleton;
-  if (bones.length !== 53 || mesh.geometry.getAttribute("position")?.count !== vertices) return false;
-  const named = new Map(bones.map(bone => [bone.name, bone]));
-  const root = named.get("Root"), hips = named.get("Hips");
-  if (named.size !== bones.length || !root || !hips || hips.parent !== root) return false;
-  for (const side of ["Left", "Right"]) {
-    let parent = hips;
-    for (const part of ["UpLeg", "Leg", "Foot", "ToeBase"]) {
-      const bone = named.get(side + part);
-      if (!bone || bone.parent !== parent) return false;
-      parent = bone;
-    }
-  }
-  return true;
-}
 
 function skinnedMeshes(root: Object3D) {
   const skins: SkinnedMesh[] = [];
@@ -126,7 +104,7 @@ function soleProbe(root: Object3D, workshopVertices?: number) {
 
 /** 원고의 현재 자세를 읽는다. 수평 회전과 배율을 제외하면 키를 연속으로 바꿔도 같은 밑창 측정값을 쓴다. */
 export function workshopUnitSoleY(root: Object3D, verifiedHash: string, pose?: StudioBg3dPoseLayer) {
-  const vertices = workshopVerticesByHash.get(verifiedHash);
+  const vertices = workshopVertexCount(verifiedHash);
   return vertices === undefined ? undefined : soleProbe(root, vertices)?.unitSoleY?.(pose);
 }
 
@@ -226,7 +204,7 @@ export function groundBgCustomModelPose(
   const { constraints, morph } = previous;
   if (!root || previous.parentId || previous.linkedSourceId || previous.locked || previous.animation
     || (constraints?.enabled && (constraints.aims.length || constraints.twoBoneIks.length))) return next;
-  const workshopVertices = verifiedHash ? workshopVerticesByHash.get(verifiedHash) : undefined;
+  const workshopVertices = workshopVertexCount(verifiedHash);
   try {
     if (!canMeasureSole(root, morph) || (next.morph !== morph && !canMeasureSole(root, next.morph))) return next;
     const probe = soleProbe(root, workshopVertices);

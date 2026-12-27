@@ -1,5 +1,7 @@
 import { Bone, InstancedBufferAttribute, Matrix4, SkinnedMesh, Vector3, type Box3, type InstancedMesh, type Object3D, type Skeleton } from "three";
 
+import { matchesWorkshopLegs, workshopVertexCount } from "./studio-stage-workshop-skin";
+
 interface Foot {
   readonly ankle: Bone;
   readonly toe: Bone;
@@ -22,9 +24,15 @@ interface Footprint {
 }
 
 const footprints = new WeakMap<Object3D, Footprint>();
+const workshopBodies = new WeakMap<Object3D, SkinnedMesh>();
+
+/** 원본과 소품을 제외하고 화면에 놓인 복제본의 몸만 돌려준다. */
+export function stageWorkshopBody(root: Object3D) {
+  return workshopBodies.get(root);
+}
 
 /** 임의의 Foot 표식은 쓰지 않는다. 양발과 골반이 하나의 스킨에서 같은 다리 계층을 이루어야 한다. */
-function pairedFeet({ bones }: Skeleton) {
+function pairedFeet({ bones }: Skeleton, workshop: boolean) {
   if (!bones.every(bone => bone instanceof Bone)) return null;
   const hips = bones.find(bone => bone.name === "Hips" || bone.name === "J_Bip_C_Hips" || /mixamorig:?Hips$/u.test(bone.name));
   if (!hips) return null;
@@ -33,7 +41,7 @@ function pairedFeet({ bones }: Skeleton) {
   const named = new Map(bones.map(bone => [bone.name, bone]));
   if (named.size !== bones.length) return null;
   if (!prefix) {
-    if (bones.length !== 24 || !named.has("Spine02") || !named.has("headfront")) return null;
+    if (!workshop && (bones.length !== 24 || !named.has("Spine02") || !named.has("headfront"))) return null;
   } else if (!named.has(prefix + (bip ? "Spine" : "Spine2"))) return null;
   const leg = (side: "Left" | "Right") => {
     const name = bip ? "J_Bip_" + side[0] + "_" : prefix + side;
@@ -49,22 +57,29 @@ function pairedFeet({ bones }: Skeleton) {
 }
 
 /** 복제본을 측정할 때만 스킨을 찾는다. 몸과 옷이 같은 뼈를 쓰는 VRM은 한 사람으로 센다. */
-function measureFeet(root: Object3D, bounds: Box3, scaleY: number): Feet | null {
+function measureFeet(root: Object3D, bounds: Box3, scaleY: number, hash?: string): Feet | null {
+  const vertices = workshopVertexCount(hash);
+  let skins = 0;
   const seen = new Set<Skeleton>();
   const bones = new Set<Bone>();
-  const actors: { left: Foot; right: Foot }[] = [];
+  const actors: { left: Foot; right: Foot; body: SkinnedMesh }[] = [];
   root.traverseVisible(node => {
     if (node instanceof Bone) bones.add(node);
-    if (!(node instanceof SkinnedMesh) || !node.skeleton || seen.has(node.skeleton)) return;
+    if (!(node instanceof SkinnedMesh) || !node.skeleton) return;
+    skins++;
+    if (seen.has(node.skeleton)) return;
     seen.add(node.skeleton);
-    const feet = pairedFeet(node.skeleton);
-    if (feet) actors.push(feet);
+    if (vertices !== undefined && !matchesWorkshopLegs(node, vertices)) return;
+    const feet = pairedFeet(node.skeleton, vertices !== undefined);
+    if (feet) actors.push({ ...feet, body: node });
   });
+  if (vertices !== undefined && skins !== 1) return null;
   const actor = actors[0];
   if (!actor || actors.some(item => item.left.ankle !== actor.left.ankle || item.right.ankle !== actor.right.ankle)) return null;
   const { left, right } = actor;
   // 바깥 원본이나 다른 복제본의 뼈를 가리키는 스킨은 추적하지 않는다.
   if (!bones.has(left.toe) || !bones.has(right.toe)) return null;
+  if (vertices !== undefined) workshopBodies.set(root, actor.body);
   // 처음부터 한 발을 든 자세라면 아래쪽 발로 양쪽 신발의 밑창 높이를 정한다.
   const ankle = Math.min(left.ankle.matrixWorld.elements[13], right.ankle.matrixWorld.elements[13]) - bounds.min.y;
   const toe = Math.min(left.toe.matrixWorld.elements[13], right.toe.matrixWorld.elements[13]) - bounds.min.y;
@@ -74,14 +89,12 @@ function measureFeet(root: Object3D, bounds: Box3, scaleY: number): Feet | null 
 }
 
 /** 모델 측정에서 이미 얻은 바닥점을 재사용한다. 선택 테두리나 자식 소품은 경계에 넣지 않는다. */
-export function rememberStageModelFootprint(group: Object3D, bounds: Box3, root?: Object3D): void {
+export function rememberStageModelFootprint(group: Object3D, bounds: Box3, root?: Object3D, hash?: string): void {
+  forgetStageModelFootprint(group);
   const size = bounds.getSize(new Vector3());
   const matrix = group.matrixWorld;
   const scale = new Vector3().setFromMatrixScale(matrix);
-  if (bounds.isEmpty() || ![...scale, ...size].every(value => Number.isFinite(value) && value > 0)) {
-    footprints.delete(group);
-    return;
-  }
+  if (bounds.isEmpty() || ![...scale, ...size].every(value => Number.isFinite(value) && value > 0)) return;
   const center = bounds.getCenter(new Vector3());
   center.y = bounds.min.y;
   center.applyMatrix4(matrix.clone().invert());
@@ -93,7 +106,7 @@ export function rememberStageModelFootprint(group: Object3D, bounds: Box3, root?
     width: (across ? size.x : size.z) / scale.x,
     depth: (across ? size.z : size.x) / scale.z,
     height: size.y / scale.y,
-    feet: root ? measureFeet(root, bounds, scale.y) : null,
+    feet: root ? measureFeet(root, bounds, scale.y, hash) : null,
   });
 }
 
@@ -121,6 +134,8 @@ export function stageModelSourceMatrix(group: Object3D) {
 }
 
 export function forgetStageModelFootprint(group: Object3D): void {
+  const root = footprints.get(group)?.root;
+  if (root) workshopBodies.delete(root);
   footprints.delete(group);
 }
 

@@ -42,6 +42,7 @@ import type { StudioBg3dPaintPointerPhase } from "./StudioBg3dSceneNodes";
 interface BgCustomModelMeshProps {
   instance: BgCustomModelInstance;
   cachedRoot: THREE.Object3D | undefined;
+  contentHash?: string;
   animations: readonly THREE.AnimationClip[];
   selected: boolean;
   capturing: boolean;
@@ -84,11 +85,11 @@ function studioBg3dMatricesDiffer(
   );
 }
 
-export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
+export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
   // 소품을 포함한 배치 그룹은 유지한다. 배역을 바꾸거나 되돌릴 때 이전 복제본이
   // 새 배역의 재질·포즈에 한 프레임이라도 연결되지 않도록 렌더 시점에 구분한다.
-  const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot }),
-    [instance.id, instance.modelId, cachedRoot]);
+  const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot, contentHash }),
+    [instance.id, instance.modelId, cachedRoot, contentHash]);
   const [result, setResult] = useState<{
     readonly source: typeof source;
     readonly clone: StudioBg3dEditableThreeClone | null;
@@ -308,9 +309,9 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     // near-edge characters updating instead of visibly popping when they re-enter the frustum.
     worldBounds.radius *= 1.5;
     localBoundsRef.current.copy(worldBounds);
-    rememberStageModelFootprint(group, modelBounds, editableClone.root);
+    rememberStageModelFootprint(group, modelBounds, editableClone.root, contentHash);
     measuredBoundsRef.current = { revision: interaction.boundsRevision, world: group.matrixWorld.clone() };
-  }, [editableClone, hasRigMotion, interaction.boundsRevision, capturing]);
+  }, [editableClone, contentHash, hasRigMotion, interaction.boundsRevision, capturing]);
   useEffect(() => {
     if (!selectionRef.current) return;
     selectionRef.current.invalidate();
