@@ -222,6 +222,43 @@ describe("다음 화 줄거리 기획", () => {
     );
   });
 
+  it.each([
+    ["지우: “돌아보지 마!”", "돌아보지 마."],
+    ["지우：「돌아보지 마」", "돌아보지 마"],
+    ["지우: 돌아보지 마.", "돌아보지 마."],
+    ["“거기 멈춰. 돌아보지 마!”", "돌아보지 마!"],
+    ["지우: 「멈춰.\n돌아보지 마!」", "돌아보지 마."],
+    ['Jiwoo: "Wait. Don’t turn around!"', "Don’t turn around."],
+  ])("마무리 훅과 겹치는 마지막 대사 '%s' 앞에만 빠진 사건을 넣는다", (dialogue, cliffhanger) => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const openingHook = "복도에서 발소리가 난다.";
+    const turningPoints = ["안테나에 전기가 흐른다.", "해나가 무전기를 꺼낸다."];
+    const script = scriptFromEpisodePlan({
+      ...plan, openingHook, synopsis: `장면 1 — 등대\n${dialogue}`, turningPoints, cliffhanger,
+    }, true);
+    expect(script?.body).toBe(`장면 1 — 도입\n${openingHook}\n\n장면 2 — 등대\n${turningPoints.join("\n")}\n${dialogue}`);
+  });
+
+  it.each(["뒷문이 열린다!", "뒷문이 열린다."])("'%s' 속 낱말의 일부를 마무리 훅으로 보지 않는다", phrase => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const dialogue = `지우: “${phrase}”`;
+    const cliffhanger = "문이 열린다.";
+    const script = scriptFromEpisodePlan({ ...plan, synopsis: dialogue, turningPoints: [], cliffhanger }, true);
+    expect(script?.body).toBe(`장면 1 — 도입\n${dialogue}\n\n장면 2 — 마무리\n${cliffhanger}`);
+  });
+
+  it("대사에 적은 사건을 찾아도 화자와 여러 문장으로 된 대사를 함께 둔다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const dialogue = "해나: “들려? 수신 성공! 이제 돌아가자.”";
+    const action = "작은 불빛이 깜빡인다.";
+    const cliffhanger = "무전기에서 다른 목소리가 들린다.";
+    for (const turningPoints of [["수신 성공!"], [action, "수신 성공!"]]) {
+      const script = scriptFromEpisodePlan({ ...plan, synopsis: dialogue, turningPoints, cliffhanger }, true);
+      expect(script?.body.split("\n").filter(line => line && !line.startsWith("장면 ")))
+        .toEqual(turningPoints.length === 1 ? [dialogue, cliffhanger] : [action, dialogue, cliffhanger]);
+    }
+  });
+
   it("줄거리 편집으로 넘길 때 제목 줄만 빼고 사건과 대사를 보존한다", () => {
     const body = "장면 1 — 교실\n그가 돌아온다.\n“잠깐!”\n\n장면 2 — 복도\n발자국이 멈춘다.";
     expect(episodeSynopsisDraft({ ...draft, body }).body).toBe("그가 돌아온다.\n“잠깐!”\n\n발자국이 멈춘다.");

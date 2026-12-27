@@ -1,6 +1,7 @@
 import type { SeasonPlan } from "@toonstudio/contracts/production";
 import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 import { buildStudioStoryAdaptationPlan } from "./story-adaptation";
+import { readStoryScriptLines } from "./story-beats/story-script-parser";
 import type { StoryContinuationSource, StoryDraft } from "./story-continuation";
 import { deriveNextEpisodeOpeningDraft, type EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {
@@ -39,7 +40,13 @@ const sentenceBreak = /\n+|(?<=[.!?。！？]["”’」』]?)\s+/u;
 const OPEN_TO_CLOSE_QUOTE: Readonly<Record<string, string>> = {
   '"': '"', "'": "'", "“": "”", "‘": "’", "「": "」", "『": "』",
 };
-const stripEndingEdges = (s: string) => s.trim().replace(/^["'“‘「『]+/u, "").replace(/[.!?。！？…"”’」』\s]+$/u, "");
+
+// 대본 안쪽에 긴 공백이나 말줄임표가 있어도 맨 끝의 문장부호만 살핀다.
+function withoutClosingMarks(text: string) {
+  let end = text.length;
+  while (end > 0 && /[.!?。！？…"”’」』\s]/u.test(text.charAt(end - 1))) end--;
+  return text.slice(0, end);
+}
 
 function unwrapLeadingQuotes(text: string, at: number, closingChars: string): number {
   let start = at;
@@ -51,31 +58,50 @@ function unwrapLeadingQuotes(text: string, at: number, closingChars: string): nu
   return start;
 }
 
+function insideWord(text: string, at: number) {
+  const letter = /[\p{L}\p{M}\p{N}]/u;
+  return letter.test(text.charAt(at - 1)) && letter.test(text.charAt(at));
+}
+
 function findTrailingEndingIndex(text: string, end: string): number {
   const trimmed = text.trimEnd();
   if (!end || !trimmed) return -1;
   if (trimmed.endsWith(end)) {
     const at = trimmed.length - end.length;
+    if (insideWord(trimmed, at)) return -1;
     return OPEN_TO_CLOSE_QUOTE[end[0] ?? ""] ? at : unwrapLeadingQuotes(trimmed, at, end.slice(-2));
   }
-  const coreEnd = stripEndingEdges(end);
+  const coreEnd = withoutClosingMarks(end).replace(/^["'“‘「『]+/u, "");
   if (!coreEnd) return -1;
-  const trail = /([.!?。！？…"”’」』\s]+)$/u.exec(trimmed)?.[1] ?? "";
-  const bodyEnd = trimmed.length - trail.length;
-  if (!trimmed.slice(0, bodyEnd).endsWith(coreEnd)) return -1;
-  const at = bodyEnd - coreEnd.length;
-  if (at > 0 && /[\p{L}\p{N}]/u.test(trimmed[at - 1] ?? "")) return -1;
-  return unwrapLeadingQuotes(trimmed, at, trail);
+  const body = withoutClosingMarks(trimmed);
+  if (!body.endsWith(coreEnd)) return -1;
+  const at = body.length - coreEnd.length;
+  if (insideWord(trimmed, at)) return -1;
+  return unwrapLeadingQuotes(trimmed, at, trimmed.slice(body.length));
 }
 
-// 핵심 사건이 문장의 일부일 때는 그 문장의 시작 앞에 넣는다.
+function hasPlannedEnding(text: string, end: string) {
+  if (!end) return false;
+  if (findTrailingEndingIndex(text, end) >= 0) return true;
+  // 작가가 마무리 뒤에 장면을 더 쓴 경우에도 같은 문장은 한 번만 쓴다.
+  for (let at = text.indexOf(end); at >= 0; at = text.indexOf(end, at + end.length)) {
+    if (!insideWord(text, at) && !insideWord(text, at + end.length)) return true;
+  }
+  return false;
+}
+
+// 화자와 대사 사이에는 사건을 끼워 넣지 않는다.
+function insertionStart(text: string, at: number): number {
+  const line = readStoryScriptLines(text).find(item => at <= item.start + item.text.length);
+  if (line?.dialogue) return line.start;
+  const parts = text.slice(0, at).split(sentenceBreak);
+  return parts.length > 1 ? at - (parts.at(-1)?.length ?? 0) : at;
+}
+
 function insertBeforeSentence(scene: ScriptScene, at: number, lines: string[]) {
-  const prefix = scene.text.slice(0, at);
-  const parts = prefix.split(sentenceBreak);
-  const start = parts.length > 1 ? at - (parts.at(-1)?.length ?? 0) : prefix.trim() ? at : 0;
-  const before = prefix.slice(0, start).trimEnd();
-  const after = start === 0 && !prefix.trim() ? scene.text.slice(at) : scene.text.slice(start);
-  scene.text = [before, ...lines, after].filter(Boolean).join("\n");
+  const start = insertionStart(scene.text, at);
+  const before = scene.text.slice(0, start).trimEnd();
+  scene.text = [before, ...lines, scene.text.slice(start)].filter(Boolean).join("\n");
 }
 
 /** 앞 장면의 마지막 문장이 결말이면 다음 장면 제목을 기준으로 찾은 사건도 그 앞에 둔다. */
@@ -136,11 +162,12 @@ export function scriptFromEpisodePlan(plan: EpisodePlanWithSynopsis, ko: boolean
   const paragraph = (text: string) => ({ heading: null, text });
   const hasMissingEvents = events.some(event => !event.scene);
   if (parts.length === 1 && !parts[0]?.heading && !hasMissingEvents) {
-    const lines = parts[0]!.text.split(sentenceBreak).filter(Boolean);
+    const lines = readStoryScriptLines(parts[0]!.text)
+      .flatMap(line => line.dialogue ? [line.text] : line.text.split(sentenceBreak)).filter(Boolean);
     if (lines.length >= 3) parts.splice(0, 1, ...[lines[0]!, lines.slice(1, -1).join("\n"), lines.at(-1)!].map(paragraph));
   }
   if (start && !body.includes(start)) parts.unshift(paragraph(start));
-  if (end && !body.includes(end) && end !== start) parts.push(paragraph(end));
+  if (end && end !== start && !hasPlannedEnding(body, end)) parts.push(paragraph(end));
   if (hasMissingEvents) addMissingEvents(parts, events, end);
   if (!parts.length) return null;
   const labels = ko ? ["도입", "전환", "마무리"] : ["Opening", "Turning point", "Closing"];

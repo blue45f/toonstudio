@@ -52,6 +52,25 @@ function nextQuote(line: string, current: string | null): string | null {
   return QUOTE_ENDS[start] && !closesQuote(body.slice(1), start) ? start : null;
 }
 
+/** 기획에서 사건을 끼워 넣을 때 화자부터 닫는 따옴표까지 한 줄로 다룬다. */
+export function readStoryScriptLines(source: string) {
+  const lines: { start: number; text: string; dialogue: boolean }[] = [];
+  let start = 0, offset = 0;
+  let quote: string | null = null;
+  for (const line of source.split("\n")) {
+    const end = offset + line.length;
+    const next = nextQuote(line, quote);
+    if (!next || end === source.length) {
+      const dialogue = Boolean(quote || next || readDialogue(line.trim()));
+      lines.push({ start, text: source.slice(start, end), dialogue });
+      start = end + 1;
+    }
+    offset = end + 1;
+    quote = next;
+  }
+  return lines;
+}
+
 function parseBucket(lines: readonly string[], index: number, number?: number): StoryScriptBucket {
   const actionParts: string[] = [];
   const dialogues: PlotrCutDialogue[] = [];
