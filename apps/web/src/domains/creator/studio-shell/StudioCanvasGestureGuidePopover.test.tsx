@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode, useState } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -191,5 +192,41 @@ describe("StudioCanvasGestureGuidePopover", () => {
     fireEvent.click(screen.getByRole("button", { name: "화면 폭에 맞춤" }));
     expect(vibrate).toHaveBeenCalledWith(8);
     expect(props.stableHandlers.fitCanvasToWidth).toHaveBeenCalledOnce();
+  });
+
+  it("StrictMode에서 1탭 열기 시 onOpen이 1회만 실행되고 부모 상태 갱신 경고가 없으며 브러시 카탈로그 열림 시 숨는다", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const onOpenSpy = vi.fn();
+
+    function StrictParent() {
+      const [parentOpenCount, setParentOpenCount] = useState(0);
+      return (
+        <div>
+          <span data-testid="parent-open-count">{parentOpenCount}</span>
+          <StudioCanvasGestureGuidePopover
+            onOpen={() => {
+              onOpenSpy();
+              setParentOpenCount((count) => count + 1);
+            }}
+          />
+        </div>
+      );
+    }
+
+    const strictView = render(
+      <StrictMode>
+        <StrictParent />
+      </StrictMode>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "터치 제스처 안내" }));
+    expect(screen.getByRole("dialog", { name: "터치 제스처 안내" })).toBeTruthy();
+    expect(onOpenSpy).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("parent-open-count").textContent).toBe("1");
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    strictView.unmount();
+    render(<StudioMobileEditingDock {...makeDockProps({ brushCatalogOpen: true })} />);
+    expect(screen.queryByRole("button", { name: "터치 제스처 안내" })).toBeNull();
   });
 });

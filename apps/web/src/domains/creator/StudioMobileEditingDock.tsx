@@ -1366,7 +1366,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
           >
             {mobileClarity ? <span id={`${scrollDescriptionId}-pen-retap`} hidden>{bt("다시 누르면 브러시 설정", "Tap again for brush settings")}</span> : null}
             <StudioCanvasGestureGuidePopover
-              hidden={mobileSheet !== null || colorToolsOpen || workspaceDockExpanded || quickActionsOpen || showMobileHint || Boolean(selected) || marqueeIds.length > 0}
+              hidden={mobileSheet !== null || brushCatalogOpen || colorToolsOpen || workspaceDockExpanded || quickActionsOpen || showMobileHint || Boolean(selected) || marqueeIds.length > 0}
               onOpen={() => { setWorkspaceDockExpanded(false); setColorToolsOpen(false); setMobileSheet(null); }}
             />
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"

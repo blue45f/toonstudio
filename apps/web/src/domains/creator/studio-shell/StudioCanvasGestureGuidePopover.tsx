@@ -135,11 +135,9 @@ export function StudioCanvasGestureGuidePopover({
         title={title}
         onClick={() => {
           triggerTactileTick();
-          setOpen((current) => {
-            const next = !current;
-            if (next) onOpen?.();
-            return next;
-          });
+          const next = !open;
+          setOpen(next);
+          if (next) onOpen?.();
         }}
         className={cn(
           "pointer-events-auto grid size-11 min-h-11 min-w-11 place-items-center rounded-full border shadow-md transition-[background-color,border-color,color] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none",
