@@ -32,6 +32,17 @@ export function stageFreeArmPreset(preset: StudioStagePropGripPreset, held: Retu
   return { free, preset: { ...preset, rotationsDeg } };
 }
 
+/** 손 모양과 달리 소품을 맞출 때는 팔과 손가락의 회전이 모두 적용돼야 한다. 분리에는 이 조건을 쓰지 않는다. */
+export function readStageGripTarget(h: Host, actorId: string) {
+  const models = h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels ?? h.customModels ?? [];
+  const actor: Host["selectedCustomModel"] = models.find(model => model.id === actorId);
+  // 모델 목록에 요약 정보만 있는 경우에도 같은 배역의 포즈만 참조한다.
+  const selected: Host["selectedCustomModel"] = actor && "pose" in actor ? actor
+    : h.getSelectedCustomModel?.() ?? h.selectedCustomModel;
+  const pose = selected?.id === actorId && selected.modelId === actor?.modelId ? selected.pose : undefined;
+  return { actor, models, poseReady: !pose || (pose.enabled && pose.weight === 1) };
+}
+
 /** 잠그거나 숨긴 소품도 분리하기 전에는 쥐기 동작이 해당 팔과 손가락을 제어한다. */
 export function readStageHeldProps(h: Host, actorId: string | undefined) {
   const held: Partial<Record<Side, StudioStageModel>> = {};
