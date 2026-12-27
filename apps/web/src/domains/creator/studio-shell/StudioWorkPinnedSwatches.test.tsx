@@ -40,12 +40,17 @@ const EMPTY_REPO: StudioPaletteLibraryRepository = {
 
 const NAMESPACE = "toonstudio:work-palette-pins";
 const rows = new Map<string, string>();
-const db = vi.hoisted(() => ({
-  kvGet: vi.fn<(_namespace: string, key: string) => Promise<string | null>>(),
-  kvCompareAndSet: vi.fn<(_namespace: string, key: string, expected: string | null, next: string) => Promise<boolean>>(),
+const { db, acquireDatabase, retryFailedOpen } = vi.hoisted(() => ({
+  db: {
+    kvGet: vi.fn<(_namespace: string, key: string) => Promise<string | null>>(),
+    kvCompareAndSet: vi.fn<(_namespace: string, key: string, expected: string | null, next: string) => Promise<boolean>>(),
+  },
+  acquireDatabase: vi.fn<() => Promise<unknown>>(),
+  retryFailedOpen: vi.fn<() => Promise<boolean>>(),
 }));
 vi.mock("../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => db,
+  acquireStudioLocalDatabase: () => acquireDatabase(),
+  retryFailedStudioLocalDatabaseOpen: () => retryFailedOpen(),
 }));
 
 const channels = new Map<string, TestChannel>();
@@ -62,6 +67,8 @@ beforeEach(() => {
   vi.stubGlobal("BroadcastChannel", TestChannel);
   rows.clear();
   channels.clear();
+  acquireDatabase.mockReset().mockResolvedValue(db);
+  retryFailedOpen.mockReset().mockResolvedValue(false);
   db.kvGet.mockReset().mockImplementation(async (_, key) => rows.get(key) ?? null);
   db.kvCompareAndSet.mockReset().mockImplementation(async (_, key, expected, next) => {
     if ((rows.get(key) ?? null) !== expected) return false;
@@ -240,10 +247,42 @@ describe("useWorkPinnedSwatches", () => {
     act(() => { recovered.result.current.pin("#789"); });
     await waitFor(() => expect(rows.get(key)).toBe('["#778899"]'));
   });
+
+  it("손상된 SQLite JSON은 빈 목록으로 복구하고 여섯 칸 초과 대기 편집은 수용 가능한 칸까지 유지한다", async () => {
+    rows.set("corrupt", "{not-json");
+    const corrupt = renderHook(() => useWorkPinnedSwatches("corrupt"));
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "corrupt"));
+    act(() => { corrupt.result.current.pin("#112233"); });
+    await waitFor(() => expect(rows.get("corrupt")).toBe('["#112233"]'));
+
+    let release: (value: string) => void = () => undefined;
+    db.kvGet.mockReturnValueOnce(new Promise<string>(resolve => { release = resolve; }));
+    const overflow = renderHook(() => useWorkPinnedSwatches("clamp-overflow"));
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "clamp-overflow"));
+    act(() => {
+      overflow.result.current.pin("#aa0000");
+      overflow.result.current.pin("#bb0000");
+    });
+    await act(async () => {
+      const five = '["#101010","#202020","#303030","#404040","#505050"]';
+      rows.set("clamp-overflow", five);
+      release(five);
+    });
+    await waitFor(() => expect(rows.get("clamp-overflow")).toBe('["#101010","#202020","#303030","#404040","#505050","#aa0000"]'));
+    expect(overflow.result.current.colors).toEqual(["#101010", "#202020", "#303030", "#404040", "#505050", "#aa0000"]);
+  });
+
+  it("초기 DB 개방이 한 번 실패해도 다음 편집에서 실패 세대를 해제하고 다시 연결한다", async () => {
+    acquireDatabase.mockRejectedValueOnce(new Error("opfs transient busy")).mockResolvedValue(db);
+    const { result } = renderHook(() => useWorkPinnedSwatches("open-retry"));
+    await waitFor(() => expect(retryFailedOpen).toHaveBeenCalledTimes(2));
+    act(() => { result.current.pin("#336699"); });
+    await waitFor(() => expect(rows.get("open-retry")).toBe('["#336699"]'));
+  });
 });
 
 describe("StudioWorkPinnedSwatches workspace workId across page switches", () => {
-  it("keeps pinned swatches across ownerKey page switches when workspace workId matches", () => {
+  it("keeps pinned swatches across ownerKey page switches when workspace workId matches", async () => {
     const makeWorkspace = (ownerKey: string, workId: string) => ({
       ownerKey,
       workId,
@@ -267,6 +306,7 @@ describe("StudioWorkPinnedSwatches workspace workId across page switches", () =>
     );
     fireEvent.click(screen.getByRole("button", { name: "#225588 현재 색 고정" }));
     expect(screen.getByRole("button", { name: "고정 색 #225588 선택" })).toBeTruthy();
+    await waitFor(() => expect(rows.get("work-1")).toBe('["#225588"]'));
 
     rerender(
       <StudioColorWorkspaceProvider value={makeWorkspace("user:work-1:local:page-2", "work-1")}>
@@ -280,12 +320,13 @@ describe("StudioWorkPinnedSwatches workspace workId across page switches", () =>
         <StudioWorkPinnedSwatches activeColor="#336699" onPickColor={vi.fn()} />
       </StudioColorWorkspaceProvider>,
     );
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "work-2"));
     expect(screen.queryByRole("button", { name: "고정 색 #225588 선택" })).toBeNull();
   });
 });
 
 describe("StudioWorkPinnedSwatches shared reuse", () => {
-  it("pins, selects, removes with >=44px targets and zero button title attributes", () => {
+  it("pins, selects, removes with >=44px targets and zero button title attributes", async () => {
     const onPickColor = vi.fn();
     render(<StudioWorkPinnedSwatches workId="work-ui" activeColor="#225588" onPickColor={onPickColor} />);
     const pinButton = screen.getByRole("button", { name: "#225588 현재 색 고정" });
@@ -297,33 +338,39 @@ describe("StudioWorkPinnedSwatches shared reuse", () => {
     expect(swatch.hasAttribute("title")).toBe(false);
     fireEvent.click(swatch);
     expect(onPickColor).toHaveBeenCalledWith("#225588");
+    await waitFor(() => expect(rows.get("work-ui")).toBe('["#225588"]'));
 
     fireEvent.click(screen.getByRole("button", { name: "해제" }));
     fireEvent.click(screen.getByRole("button", { name: "고정 색 #225588 해제" }));
     expect(screen.queryByRole("button", { name: "고정 색 #225588 선택" })).toBeNull();
+    await waitFor(() => expect(rows.get("work-ui")).toBe("[]"));
   });
 
   it("syncs pinned swatches across palette panel, color popover, and library panel", async () => {
     render(<StudioColorPalettePanel src="sample.png" workId="shared-work" onPickColor={vi.fn()} />);
     await screen.findByRole("button", { name: /#cc3322/ });
     fireEvent.click(screen.getByRole("button", { name: "#CC3322 현재 색 고정" }));
+    await waitFor(() => expect(rows.get("shared-work")).toBe('["#cc3322"]'));
     cleanup();
 
     render(<StudioColorPopover value="#111111" workId="shared-work" onChange={vi.fn()} recentColors={[]} initialOpen />);
-    expect(screen.getByRole("button", { name: "고정 색 #CC3322 선택" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "고정 색 #CC3322 선택" })).toBeTruthy();
     cleanup();
 
     render(<StudioPaletteLibraryPanel workId="shared-work" onPickColor={vi.fn()} repository={EMPTY_REPO} />);
     expect(await screen.findByRole("button", { name: "고정 색 #CC3322 선택" })).toBeTruthy();
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "shared-work"));
   });
 
-  it("renders zero Hangul when switched to English", () => {
+  it("renders zero Hangul when switched to English", async () => {
     render(<StudioWorkPinnedSwatches workId="work-en" activeColor="#cc3322" onPickColor={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "#CC3322 현재 색 고정" }));
+    await waitFor(() => expect(rows.get("work-en")).toBe('["#cc3322"]'));
     cleanup();
 
     showStudioIn("en");
     render(<StudioWorkPinnedSwatches workId="work-en" activeColor="#225588" onPickColor={vi.fn()} />);
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "work-en"));
     expect(hangulOnScreen(document.body)).toEqual([]);
   });
 });

@@ -48,8 +48,8 @@ function sanitizeSwatchList(value: unknown): Swatches {
 
 // SQLite에 해당 작품의 행이 없을 때만 기존 고정색을 읽는다. 모두 해제한 행은 []로 남긴다.
 function readStoredColors(key: string, raw: string | null): Swatches {
-  if (raw !== null) return sanitizeSwatchList(JSON.parse(raw));
   try {
+    if (raw !== null) return sanitizeSwatchList(JSON.parse(raw));
     const previous = window.localStorage.getItem(NAMESPACE);
     if (!previous) return EMPTY_SWATCHES;
     const values: unknown = JSON.parse(previous);
@@ -63,8 +63,11 @@ function readStoredColors(key: string, raw: string | null): Swatches {
 function applyEdits(colors: Swatches, edits: readonly Edit[]): Swatches {
   const next = new Set(colors);
   for (const { color, pinned } of edits) {
-    if (pinned) next.add(color);
-    else next.delete(color);
+    if (pinned) {
+      if (!next.has(color) && next.size < MAX_WORK_PINNED_SWATCHES) next.add(color);
+    } else {
+      next.delete(color);
+    }
   }
   return Object.freeze([...next]);
 }
@@ -100,10 +103,14 @@ async function synchronize(key: string, palette: WorkPalette, superseded = 0) {
     return;
   }
   palette.syncing = true;
+  let dbRuntime: Awaited<typeof import("../workspace/local-database-runtime")> | undefined;
   try {
     runtime ??= import("../workspace/local-database-runtime");
-    const { acquireStudioLocalDatabase } = await runtime;
-    const db = requireStudioAtomicKeyValueDatabase(await acquireStudioLocalDatabase());
+    dbRuntime = await runtime;
+    if (typeof dbRuntime.retryFailedStudioLocalDatabaseOpen === "function") {
+      await dbRuntime.retryFailedStudioLocalDatabaseOpen().catch(() => false);
+    }
+    const db = requireStudioAtomicKeyValueDatabase(await dbRuntime.acquireStudioLocalDatabase());
     for (let attempt = 0; attempt < 3; attempt++) {
       palette.refresh = false;
       const raw = await db.kvGet(NAMESPACE, key);
@@ -115,22 +122,20 @@ async function synchronize(key: string, palette: WorkPalette, superseded = 0) {
       }
       const count = palette.edits.length;
       const next = applyEdits(stored, palette.edits);
-      // 복원이 끝나기 전에 마지막 칸이 다른 탭에서 채워졌다면 기존 여섯 색을 덮어쓰지 않는다.
-      if (next.length > MAX_WORK_PINNED_SWATCHES) {
-        palette.edits.splice(0, count);
-        publish(palette, stored);
-        return;
-      }
-      if (count > 0) {
+      // 여섯 칸 한도를 넘긴 추가분은 잘라내고, 저장 결과와 달라진 경우에만 기록한다.
+      if (count > 0 && next.join() !== stored.join()) {
         if (!await db.kvCompareAndSet(NAMESPACE, key, raw, JSON.stringify(next))) continue;
-        palette.edits.splice(0, count);
-        announce(key, palette);
       }
+      palette.edits.splice(0, count);
+      if (count > 0 && next.join() !== stored.join()) announce(key, palette);
       if (!palette.edits.length) publish(palette, next);
       break;
     }
   } catch {
-    // OPFS 접근 또는 쓰기에 실패해도 빈 목록을 포함한 이 탭의 편집을 유지한다.
+    // 일시적인 Worker 개방 실패는 다음 시도에서 복구할 수 있도록 세대를 비우고 메모리 편집은 유지한다.
+    if (typeof dbRuntime?.retryFailedStudioLocalDatabaseOpen === "function") {
+      await dbRuntime.retryFailedStudioLocalDatabaseOpen().catch(() => false);
+    }
     runtime = undefined;
   } finally {
     palette.syncing = false;
