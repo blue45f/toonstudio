@@ -105,8 +105,8 @@ fn matches_path_collapses_double_slashes_and_ignores_keyword_case() {
 fn fail_closed_503_with_no_store_across_all_eight_subdomains_when_pg_rw_missing() {
     let state = test_state();
     let ctx = ctx_with(Some("u1"));
-    let uuid = "12345678-1234-4234-8234-1234567890ab";
-    for (method, path) in [
+    let sample_delivery_id = "12345678-1234-4234-8234-1234567890ab";
+    for (idx, (method, path)) in [
         (HttpMethod::Post, "/api/studio-project-graph/approved-cut-changes"),
         (HttpMethod::Post, "/api/studio-project-graph/works/w1/recording-booth-assets/query"),
         (HttpMethod::Post, "/api/studio-project-graph/works/w1/review-voice-notes/query"),
@@ -119,15 +119,18 @@ fn fail_closed_503_with_no_store_across_all_eight_subdomains_when_pg_rw_missing(
         (HttpMethod::Post, "/api/creator/pinned-review-shares/page"),
         (HttpMethod::Get, "/api/creator/works/w1/review-deliveries"),
         (HttpMethod::Post, "/api/creator/works/w1/review-deliveries"),
-        (HttpMethod::Post, &format!("/api/creator/works/w1/review-deliveries/{uuid}/issue")),
-        (HttpMethod::Post, &format!("/api/creator/works/w1/review-deliveries/{uuid}/download")),
+        (HttpMethod::Post, &format!("/api/creator/works/w1/review-deliveries/{sample_delivery_id}/issue")),
+        (HttpMethod::Post, &format!("/api/creator/works/w1/review-deliveries/{sample_delivery_id}/download")),
         (HttpMethod::Get, "/api/creator/works/w1/work-sessions"),
         (HttpMethod::Post, "/api/creator/works/w1/work-sessions/s1/commands"),
         (HttpMethod::Get, "/api/creator/works/w1/work-sessions/s1/evidence"),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let req = make_req(method, path, json!({}));
         let err = err_of(pg17_handle(&state, &req, &ctx, None));
-        assert_eq!(err.status, 503, "expected 503 for {path}");
+        assert_eq!(err.status, 503, "expected 503 for route #{idx}");
         assert_eq!(err.body.get("code").and_then(Value::as_str), Some("DATABASE_UNAVAILABLE"));
         assert!(has_header(&err, "cache-control", CACHE_PRIVATE_NO_STORE));
     }
