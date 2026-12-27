@@ -179,7 +179,7 @@ export const WARDROBE_HIDE_COSTUME_SLOTS: Record<WardrobeSlot, CostumeSlot[]> = 
 export function mergeWardrobeCostumeVisibility(
   costume: CostumeState,
   wardrobe: WardrobeState,
-  meshes: readonly { key: string; slot: CostumeSlot }[],
+  meshes: readonly { key: string; slot: CostumeSlot; neckwear?: boolean }[],
   autoHide: boolean,
 ): CostumeState {
   if (!autoHide) return { ...costume, hidden: [...costume.hidden], recolor: { ...costume.recolor } };
@@ -195,8 +195,10 @@ export function mergeWardrobeCostumeVisibility(
     }
   }
 
+  // 목폴라에 파묻힌 원본 목 장식만 제외한다. 안경·귀걸이·직접 장착한 장식은 유지한다.
+  const highNeck = wardrobe.top?.itemId === "sweater";
   const wardrobeMeshKeys = meshes
-    .filter((mesh) => hiddenSlots.has(mesh.slot))
+    .filter((mesh) => hiddenSlots.has(mesh.slot) || (highNeck && mesh.slot === "accessory" && mesh.neckwear))
     .map((mesh) => mesh.key);
 
   return { ...costume, hidden: Array.from(new Set([...costume.hidden, ...wardrobeMeshKeys])), recolor: { ...costume.recolor } };
