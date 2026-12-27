@@ -91,8 +91,8 @@ function createSoleHeightProbe(root: Object3D): SoleDelta | null {
   };
 }
 
-function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDelta | null {
-  // 렌더링 중인 복제본이나 여러 인물이 공유하는 원본에 시험 포즈를 적용하지 않는다.
+/** 렌더링 중인 복제본이나 여러 인물이 공유하는 원본에 시험 포즈를 적용하지 않는다. */
+export function cloneStudioBg3dPoseRig(root: Object3D, skins: readonly SkinnedMesh[] = skinnedMeshes(root)) {
   const copy = clone(root);
   const copies = skinnedMeshes(copy);
   if (copies.length !== skins.length) return null;
@@ -105,6 +105,13 @@ function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDel
     if (shared) target.skeleton = shared;
     else skeletons.set(source, target.skeleton);
   }
+  return { copy, copies };
+}
+
+function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[]): SoleDelta | null {
+  const rig = cloneStudioBg3dPoseRig(root, skins);
+  if (!rig) return null;
+  const { copy, copies } = rig;
   const webtoon = findStageWebtoonSkin(copy);
   const mesh = skins.length === 1 && !webtoon ? copies[0] : null;
   const soles = mesh && collectSoleVertices(mesh);

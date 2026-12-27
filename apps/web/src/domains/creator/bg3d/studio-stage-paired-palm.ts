@@ -1,11 +1,12 @@
 import { Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { cloneStudioBg3dPoseRig } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { highFiveClavicleYaw, highFivePalmYaw, highFiveShoulder, loweredHandDirection } from "./studio-stage-high-five-shoulder";
+import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
 export type StagePalmSide = "left" | "right";
 export interface StagePalmActor {
@@ -83,11 +84,16 @@ function collectVertices(body: SkinnedMesh) {
 
 /** 인스턴스가 같은 원본을 공유해도 편집 중인 스킨이나 원본 관절에 회전을 쓰지 않는다. */
 function readRig(root: Object3D) {
-  const copy = clone(root);
+  const rig = cloneStudioBg3dPoseRig(root);
+  if (!rig) return null;
+  const { copy, copies } = rig;
+  // 대화 투샷의 인물은 몸·머리·옷이 나뉘어 있지만 같은 골격 하나를 쓴다.
   const skins: SkinnedMesh[] = [];
   copy.traverseVisible(node => { if (node instanceof SkinnedMesh) skins.push(node); });
-  const [skin] = skins;
-  if (skins.length !== 1 || !skin?.skeleton?.bones.length) return null;
+  const separate = copies.length > 1 ? findStageWebtoonSkin(copy) : null;
+  const skin = copies.length === 1 ? skins[0] : separate?.body;
+  if (!skin?.skeleton?.bones.length || copies.some(mesh => mesh.skeleton !== skin.skeleton)) return null;
+  if (separate && (skin.name !== "TS_Body" || skins.filter(mesh => mesh.name === "TS_Head").length !== 1)) return null;
   const vertices = collectVertices(skin);
   if (!vertices) return null;
   const controller = createStudioBg3dThreePoseController(copy);
@@ -141,6 +147,7 @@ function readRig(root: Object3D) {
   }
   const sole = (pose?: StudioBg3dPoseLayer) => {
     apply(pose);
+    if (separate) return measureStageWebtoonSoleY(separate);
     let min = Infinity;
     const point = new Vector3();
     for (const i of vertices.feet) min = Math.min(min, skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).y);
@@ -155,6 +162,18 @@ function readRig(root: Object3D) {
     skin.getVertexPosition(i, sample).applyMatrix4(skin.matrixWorld).applyQuaternion(faceFront);
     headFront = Math.max(headFront, sample.z);
   }
+  if (separate) {
+    for (const mesh of skins) {
+      if (mesh.name !== "TS_Head" && !mesh.name.startsWith("TS_HeroHair_")) continue;
+      const count = mesh.geometry.getAttribute("position")?.count;
+      if (!count) return null;
+      for (let i = 0; i < count; i++) {
+        mesh.getVertexPosition(i, sample).applyMatrix4(mesh.matrixWorld).applyQuaternion(faceFront);
+        headFront = Math.max(headFront, sample.z);
+      }
+    }
+  }
+  if (!Number.isFinite(restY) || !Number.isFinite(headFront)) return null;
   return { left: arm("Left"), right: arm("Right"), head, headFront, yaw, faceFront, restY, sole, apply, vertices, skin, bone,
     joints: controller.joints };
 }
