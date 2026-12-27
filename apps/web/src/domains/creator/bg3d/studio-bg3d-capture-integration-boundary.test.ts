@@ -97,7 +97,7 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
     expect(background3dSource).toContain('import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission"');
     const wrapper = captureSubmissionSource.slice(captureSubmissionSource.indexOf("export async function captureStudioBg3dRasterSettled("));
     const submission = wrapper.replace(/\s+/gu, " ");
-    expect(submission).toContain("const observed = observeStudioBg3dCaptureSettlement(adapter, software && bands > 1 ? snapshot => software(snapshot, checkpoint) : undefined)");
+    expect(submission).toContain("const observed = observeStudioBg3dCaptureSettlement(adapter, software && bands > 1 ? snapshot => software(snapshot, checkpoint, options.onBand) : undefined)");
     expect(submission).toContain("return await captureStudioBg3dRaster(observed.adapter, request, budget)");
     expect(submission).toContain("finally { stopped = true; await observed.wait(); }");
     expect(handlers.map(handler => handler.includes("manuscript: true"))).toEqual([false, false, true]);

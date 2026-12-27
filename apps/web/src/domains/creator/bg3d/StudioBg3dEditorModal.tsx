@@ -76,6 +76,8 @@ import {
 } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
 import type { StageShotFileAction } from "./studio-stage-shot-file";
+import { StudioBg3dInsertProgress } from "./StudioBg3dInsertProgress";
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import {
   DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
   type Bg3dWallCutawayConfig,
@@ -104,6 +106,7 @@ export interface StudioBg3dEditorModalHost extends StageDialogueHistory, Pick<St
   readonly shotBatchProgress: StudioBg3dShotBatchProgress | null;
   readonly shotBatchAbortRef: RefObject<AbortController | null>;
   readonly isCapturing: boolean;
+  readonly ltInsertAbortRef?: StudioBg3dEditorHostBag["ltInsertAbortRef"];
   readonly deletingModelId: string | null;
   readonly webXrSessionState: StudioWebXrSessionState;
   readonly requestUserClose: () => void | Promise<true | void>;
@@ -367,6 +370,9 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
   const [guideOpen, setGuideOpen] = useState(false);
   const batchCancel = useRef<HTMLButtonElement>(null);
   const fileAction = isBatchRenderingShots ? shotBatchProgress?.sceneFile : undefined;
+  const activeTask = !isBatchRenderingShots && !previewCaptureOwner && isCapturing ? h.ltInsertAbortRef?.current : null;
+  const insertion = activeTask instanceof StudioBg3dInsertTask ? activeTask : null;
+  const showActions = !isBatchRenderingShots && !insertion;
   useLayoutEffect(() => {
     // 도우미와 캔버스는 촬영 중 inert 상태라 헤더에서 중단할 수 있어야 한다.
     if (open && isBatchRenderingShots) batchCancel.current?.focus({ preventScroll: true });
@@ -505,18 +511,14 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
               (!h.readinessState || quietEngine) && "sm:ml-auto",
             )}
           >
-            {experienceMode === "simple" && hasContent && h.cameraNavigation && !detailMemory.bookmark && !isBatchRenderingShots && (
+            {experienceMode === "simple" && hasContent && h.cameraNavigation && !detailMemory.bookmark && showActions && (
               <StudioStageCameraHistory h={h} controller={h.cameraNavigation.controller}
                 activeShotId={sceneDoc.activeShotId ?? null} busy={storyBlocked} />
             )}
-            {!isBatchRenderingShots && <div
+            {showActions && <div
               className="flex shrink-0 items-center rounded-lg border border-line bg-card p-0 sm:p-0.5"
               role="group"
-              aria-label={translateCurrentStaticSourceText(
-                "domains.creator.bg3d.StudioBg3dEditorModal",
-                "ko",
-                "3D 편집 모드",
-              )}
+              aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dEditorModal", "ko", "3D 편집 모드")}
             >
               {experienceMode === "simple" ? null : <button
                 type="button"
@@ -544,7 +546,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 <span className="sm:hidden">정밀</span>
               </button>
             </div>}
-            {fileAction ? (
+            {insertion ? <StudioBg3dInsertProgress task={insertion} /> : fileAction ? (
               <>
                 <span data-testid="bg3d-batch-progress" role="status" className="text-xs font-semibold text-fg">
                   {fileAction.phase === "saving" ? bt("파일 저장 중", "Saving file")
@@ -597,19 +599,15 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 </button>
               </>
             ) : null}
-            {!isBatchRenderingShots && (
+            {showActions && (
               <StudioBg3dHeaderMenu modelerPath={modelerPath} routed={Boolean(navigate)}
                 locked={framingCaptureOwner} guideOpen={guideOpen} onGuideOpenChange={setGuideOpen}
                 onOpenTemplates={experienceMode === "simple" ? openTemplates : undefined} />
             )}
-            {!isBatchRenderingShots && (
+            {showActions && (
               <button
                 type="button"
-                aria-label={translateCurrentStaticSourceText(
-                  "domains.creator.bg3d.StudioBg3dEditorModal",
-                  "ko",
-                  "닫기",
-                )}
+                aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dEditorModal", "ko", "닫기")}
                 data-bg3d-initial-focus="true"
                 title={isCapturing || deletingModelId !== null
                   ? translateCurrentStaticSourceText(

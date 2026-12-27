@@ -85,6 +85,8 @@ export interface StudioBg3dCapturedRaster extends StudioBg3dCaptureSize {
   readonly linearDepthFarMeters?: number;
 }
 
+export type StudioBg3dBandProgress = (completed: number, total: number) => void;
+
 export interface StudioBg3dCaptureAdapter {
   readonly backend: StudioBg3dCaptureBackend;
   readonly engineId: StudioBg3dCaptureEngineId;
@@ -97,7 +99,9 @@ export interface StudioBg3dCaptureAdapter {
   /** Explicit same-renderer tile capability; session freezes the current projection. */
   createTiledCapture?(): StudioBg3dTiledCaptureSession;
   /** 큰 원고를 소프트웨어로 그릴 때만 사용한다. 각 구간 사이에 취소 상태를 확인한다. */
-  captureSoftwareManuscript?(request: StudioBg3dCaptureRequest, checkpoint: () => void): Promise<StudioBg3dCapturedRaster>;
+  captureSoftwareManuscript?(
+    request: StudioBg3dCaptureRequest, checkpoint: () => void, report?: StudioBg3dBandProgress,
+  ): Promise<StudioBg3dCapturedRaster>;
   getSourceSize(): StudioBg3dCaptureSize;
   capture(request: StudioBg3dCaptureRequest): Promise<StudioBg3dCapturedRaster>;
   /** Release cached capture resources; active GPU work retains its lease until settlement. */

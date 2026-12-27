@@ -1,4 +1,4 @@
-import type { StudioBg3dCapturedRaster, StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
+import type { StudioBg3dBandProgress, StudioBg3dCapturedRaster, StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
 import { STUDIO_BG3D_TILE_HALO, STUDIO_BG3D_TILE_PROFILE, STUDIO_BG3D_TILED_OUTPUT_MAX_EDGE } from "./studio-bg3d-tile-plan";
 import type { StudioBg3dTiledCaptureSession } from "./studio-bg3d-tiled-session";
 
@@ -23,6 +23,7 @@ export async function captureSoftwareManuscript(
   checkpoint: () => void,
   createSession: () => StudioBg3dTiledCaptureSession | null,
   fullFrame: () => Promise<StudioBg3dCapturedRaster>,
+  report?: StudioBg3dBandProgress,
 ): Promise<StudioBg3dCapturedRaster> {
   const { width, height } = request;
   const count = softwareManuscriptBands(request);
@@ -36,7 +37,7 @@ export async function captureSoftwareManuscript(
       checkpoint();
       return fullFrame();
     }
-    return await joinBands(session, request, count, checkpoint);
+    return await joinBands(session, request, count, checkpoint, report);
   } catch (error) {
     if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) throw error;
     throw new StudioBg3dManuscriptCaptureError(error);
@@ -45,6 +46,7 @@ export async function captureSoftwareManuscript(
 
 async function joinBands(
   session: StudioBg3dTiledCaptureSession, request: StudioBg3dCaptureRequest, count: number, checkpoint: () => void,
+  report?: StudioBg3dBandProgress,
 ): Promise<StudioBg3dCapturedRaster> {
   const { width, height } = request;
   try {
@@ -53,6 +55,8 @@ async function joinBands(
     // WebGL은 아래쪽이 원점이다. 2×2 프래그먼트 묶음을 지키고 홀수 높이는 맨 위에서 처리한다.
     const step = 2 * Math.ceil(height / (2 * count));
     const stride = width * 4;
+    const total = Math.ceil(height / step);
+    report?.(0, total);
     for (let end = height; end > 0; end -= step) {
       checkpoint();
       const start = Math.max(0, end - step);
@@ -69,6 +73,7 @@ async function joinBands(
         throw new Error("분할한 원고의 색상 또는 크기가 맞지 않아요.");
       }
       rgba.set(frame.rgba.subarray((start - y) * stride, (end - y) * stride), start * stride);
+      report?.(total - Math.ceil(start / step), total);
     }
     return { width, height, rgba };
   } finally {

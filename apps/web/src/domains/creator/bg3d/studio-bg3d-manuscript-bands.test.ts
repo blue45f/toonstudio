@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { captureSoftwareManuscript, softwareManuscriptBands } from "./studio-bg3d-manuscript-bands";
 import {
   STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1, type StudioBg3dCaptureAdapter,
-  type StudioBg3dCaptureRequest, type StudioBg3dCapturedRaster,
+  type StudioBg3dCaptureRequest, type StudioBg3dCapturedRaster, type StudioBg3dBandProgress,
 } from "./studio-bg3d-capture-adapter";
 import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission";
 import { deferredCapture, installCaptureSubmissionEnvironment } from "./studio-bg3d-capture-submission.test-fixture";
@@ -37,8 +37,8 @@ function fixture() {
   const open = vi.fn<() => StudioBg3dTiledCaptureSession | null>(() => ({ profile: STUDIO_BG3D_TILE_PROFILE, capture, dispose }));
   const original = vi.fn<StudioBg3dCaptureAdapter["capture"]>(async ({ width, height }) =>
     ({ width, height, rgba: new Uint8Array(width * height * 4) }));
-  const render = vi.fn((request: StudioBg3dCaptureRequest, checkpoint: () => void) =>
-    captureSoftwareManuscript(request, checkpoint, open, () => original(request)));
+  const render = vi.fn((request: StudioBg3dCaptureRequest, checkpoint: () => void, report?: StudioBg3dBandProgress) =>
+    captureSoftwareManuscript(request, checkpoint, open, () => original(request), report));
   const adapter: StudioBg3dCaptureAdapter = {
     backend: "three-webgl", engineId: "three", engineVersion: "184", implementationRevision: "software-test",
     graphicsApi: "webgl2", profileId: STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1,
@@ -53,7 +53,9 @@ it.each([[3840, 2160, 4], [2840, 2161, 3], [1080, 3841, 3]])(
     const f = fixture();
     const request = { ...print, width, height };
     expect(softwareManuscriptBands(request)).toBe(count);
-    const result = await f.render(request, vi.fn());
+    const report = vi.fn();
+    const result = await f.render(request, vi.fn(), report);
+    expect(report.mock.calls).toEqual(Array.from({ length: count + 1 }, (_, idx) => [idx, count]));
     expect(result).toMatchObject({ width, height });
     expect(f.windows).toHaveLength(count);
     expect(f.windows.every(area => area.width * area.height < 2_200_000)).toBe(true);
@@ -103,9 +105,9 @@ it.each(["cancel", "timeout"])("원고 촬영 도중 %s이면 GPU가 끝날 때�
   const gate = deferredCapture<StudioBg3dCapturedRaster>();
   f.capture.mockReturnValueOnce(gate.promise);
   const controller = new AbortController();
-  const release = vi.fn();
+  const release = vi.fn(), onBand = vi.fn();
   const result = captureStudioBg3dRasterSettled(f.adapter, print, {
-    signal: controller.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint: authority.fingerprint, manuscript: true,
+    signal: controller.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint: authority.fingerprint, manuscript: true, onBand,
   }).finally(release);
   const failure = expect(result).rejects.toMatchObject({ name: reason === "cancel" ? "AbortError" : "TimeoutError" });
   await vi.advanceTimersByTimeAsync(0);
@@ -116,6 +118,7 @@ it.each(["cancel", "timeout"])("원고 촬영 도중 %s이면 GPU가 끝날 때�
   expect(f.dispose).not.toHaveBeenCalled();
   gate.resolve({ width: 1, height: 1, rgba: new Uint8Array(4) });
   await failure;
+  expect(onBand.mock.calls).toEqual([[0, 4]]);
   expect(f.capture).toHaveBeenCalledOnce();
   expect(f.dispose).toHaveBeenCalledOnce();
   expect(release).toHaveBeenCalledOnce();

@@ -1,4 +1,4 @@
-import { captureStudioBg3dRaster, type StudioBg3dCaptureAdapter, type StudioBg3dCaptureOperationOptions, type StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
+import { captureStudioBg3dRaster, type StudioBg3dBandProgress, type StudioBg3dCaptureAdapter, type StudioBg3dCaptureOperationOptions, type StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
 import { acquireStudioBg3dCaptureEnvironmentForAdapter, registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-capture-environment-adapter";
 import { softwareManuscriptBands } from "./studio-bg3d-manuscript-bands";
 import { StudioBg3dCaptureEnvironmentError } from "./studio-bg3d-capture-environment-receipt";
@@ -49,7 +49,7 @@ export function observeStudioBg3dCaptureSettlement(
 export async function captureStudioBg3dRasterSettled(
   adapter: StudioBg3dCaptureAdapter,
   request: StudioBg3dCaptureRequest,
-  options: StudioBg3dCaptureOperationOptions & { readonly manuscript?: boolean } = {},
+  options: StudioBg3dCaptureOperationOptions & { readonly manuscript?: boolean; readonly onBand?: StudioBg3dBandProgress } = {},
 ) {
   const software = options.manuscript && adapter.backend === "three-webgl"
     ? adapter.captureSoftwareManuscript : undefined;
@@ -59,7 +59,7 @@ export async function captureStudioBg3dRasterSettled(
     if (stopped || options.signal?.aborted) throw new StudioBg3dCaptureEnvironmentError("aborted");
   };
   const observed = observeStudioBg3dCaptureSettlement(adapter, software && bands > 1
-    ? snapshot => software(snapshot, checkpoint) : undefined);
+    ? snapshot => software(snapshot, checkpoint, options.onBand) : undefined);
   // 1개 구간당 기존 30초, 전체 최대 2분. 환경 로딩과 작은 화면의 대기 시간은 바꾸지 않는다.
   const budget = bands > 1 && options.timeoutMs !== undefined
     ? { ...options, rasterTimeoutMs: Math.min(120_000, bands * options.timeoutMs) } : options;

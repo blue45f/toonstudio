@@ -13,6 +13,7 @@ import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission
 import type { StudioBackground3DInsertResult, StudioBg3dLtRenderSettings, StudioBg3dMagicBabylonBackend, StudioBg3dMagicSelectionSnapshot, StudioBg3dSceneDocument } from "./studio-bg3d-editor-runtime-bindings"; import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
 import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy";
 import { studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import { resolveStudioBg3dInsertQualityPlan } from "./studio-bg3d-insert-quality-policy";
 import { confirmStudioBg3dInsertCastFrame } from "./studio-bg3d-insert-cast-frame";
 import { studioBg3dLineNeedsDepth, studioBg3dToneNeedsDepth } from "./studio-bg3d-line-output-rules";
@@ -181,7 +182,7 @@ export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
       ...(adapted.document.output.sixPassLt ? { sixPassLt: Object.freeze({ ...adapted.document.output.sixPassLt }) } : {}),
     });
     ltInsertAbortRef.current?.abort();
-    const insertController = new AbortController();
+    const insertController = new StudioBg3dInsertTask();
     ltInsertAbortRef.current = insertController;
     const insertSceneEpoch = ltInsertSceneEpochRef.current;
     const magicSelectionEpoch = ltMagicSelectionEpochRef.current;
@@ -209,6 +210,8 @@ export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
     const previousLineArtPreview = lineArtPreview;
     ltInsertRestoreLineArtPreviewRef.current = previousLineArtPreview;
     captureInFlightRef.current = true;
+    if (h.error) setError(null);
+    if (h.librarySaveNotice) h.setLibrarySaveNotice(null);
     setCaptureBackgroundSnapshot(backgroundSnapshot);
     setLineArtPreview(false);
     setIsCapturing(true);
@@ -311,6 +314,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         if (!proceed) return;
       }
       const captureBackgroundRequest = studioBg3dCaptureBackgroundRequestFromSnapshot(backgroundSnapshot);
+      insertController.update("capturing");
       const captured = await captureStudioBg3dRasterSettled(captureAdapter, {
         width: captureSize.width,
         height: captureSize.height,
@@ -321,7 +325,10 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         ...(manuscriptCastInk ? { manuscriptCastInk: true } : {}),
         ...(captureAdapter.normalProfile && ltSettingsSnapshot.line.depthEnabled && !ltSettingsSnapshot.line.depthOutlineOnly
           ? { includeNormals: true } : {}),
-      }, { signal: insertController.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint, manuscript: true })
+      }, {
+        signal: insertController.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint, manuscript: true,
+        onBand: (completed, total) => insertController.update({ completed, total }),
+      })
         .catch((error: unknown) => {
           // 대체 화면은 연결 인물이 그려졌다는 보장이 없어 원고의 인물 레이어를 대체할 수 없다.
           if (linkedColorCapture) {
@@ -341,6 +348,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         .finally(releaseCaptureFrameViewOffset);
       if (!isInsertCurrent() || captureAdapterIsStale()) return;
       if (pinnedCut) assertStudioSixPassActorCoverage(sharedCharacters, captured.frozenCastPixels, captured.width * captured.height);
+      insertController.update("processing");
       const ltRenderInput = Object.freeze({
         width: captured.width,
         height: captured.height,
@@ -485,6 +493,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         setError("촬영 중 목적지가 달라졌어요. 원래 컷은 그대로 두고 복사를 중단했어요.");
         return;
       }
+      insertController.update("applying");
       const accepted = await onInsert({
         kind: "separated",
         ...(copy ? { cutCopy: copy } : {}),
@@ -519,7 +528,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       const cancelled = insertController.signal.aborted ||
         (insertFailure instanceof Error && insertFailure.name === "AbortError");
       if (cancelled) {
-        if (ownsInsertSession() && (insertPhase !== "commit" || isInsertCurrent())) {
+        if (!insertController.cancelledByUser && ownsInsertSession() && (insertPhase !== "commit" || isInsertCurrent())) {
           setError("장면·선택 또는 출력 설정이 변경되어 LT 변환을 취소했어요. 최신 상태에서 다시 추가해 주세요.");
         }
         return;
@@ -548,6 +557,9 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         captureInFlightRef.current = false;
       }
       if (ownsCurrentInsert && componentActiveRef.current) {
+        if (insertController.cancelledByUser) {
+          h.setLibrarySaveNotice("원고 넣기를 취소했어요. 편집한 장면은 그대로예요.");
+        }
         setCaptureBackgroundSnapshot(null);
         setLineArtPreview(previousLineArtPreview);
         setIsCapturing(false);

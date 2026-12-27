@@ -1,5 +1,6 @@
 import { BoxGeometry, Group, Mesh, PerspectiveCamera, Scene } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import { captureSoftwareManuscript } from "./studio-bg3d-manuscript-bands";
 import { STUDIO_BG3D_TILE_PROFILE } from "./studio-bg3d-tile-plan";
 import { attachStudioBg3dEditorInsertHost } from "./studio-bg3d-editor-insert-host";
@@ -109,7 +110,7 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false, edge 
     resolveStudioBg3dCaptureFrame, resolveStudioBg3dCaptureFrameCameraSettings, applyStudioBg3dCaptureFrameViewOffset: applyFrame,
     resolveStudioBg3dLtCaptureSize, STUDIO_BG3D_LT_RENDER_MAX_PIXELS: edge ** 2, StudioBg3dLtRenderWorkerError,
     waitForStudioBg3dPaintFrame: async () => undefined,
-    setError: vi.fn(), setIsCapturing, setCaptureBackgroundSnapshot, setLineArtPreview,
+    setError: vi.fn(), setLibrarySaveNotice: vi.fn(), setIsCapturing, setCaptureBackgroundSnapshot, setLineArtPreview,
     encodeStudioBg3dLtLayers: () => ({ layers: [{ role: mobileColor ? "color" : "main-line", pngDataUrl: "layer" }], compositePngDataUrl: "composite" }),
     deriveStudioBg3dVanishingPoints: () => [],
     createStudioBg3dLinkedCharacterCapture: linked ? createStudioBg3dLinkedCharacterCapture : () => undefined,
@@ -364,6 +365,52 @@ it("원고 밖 인물을 확인할 때 취소하면 컷을 건드리지 않고 �
 });
 
 describe("원고 삽입 응답의 편집 세션 소유권", () => {
+  it("직접 중단한 촬영도 제출이 끝난 뒤 잠금을 풀고, 선택과 원고를 유지한다", async () => {
+    vi.useFakeTimers();
+    const f = fixture(false);
+    const { host, abortRef, camera, originalProjection } = f;
+    host.selectedIdsRef.current.add("desk");
+    const job = host.handleInsert?.();
+    await vi.advanceTimersByTimeAsync(0);
+    const task = abortRef.current;
+    if (!(task instanceof StudioBg3dInsertTask)) throw new Error("촬영 중인 삽입 요청이 없어요.");
+    expect(task.read()).toBe("capturing");
+    task.cancel();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(task.read()).toBe("cancelling");
+    expect(host.captureInFlightRef.current).toBe(true);
+    expect(host.setIsCapturing).not.toHaveBeenCalledWith(false);
+    expect(host.setLibrarySaveNotice).not.toHaveBeenCalled();
+    const request = f.capture.mock.calls[0]?.[0];
+    if (!request) throw new Error("캡처 요청이 없어요.");
+    f.submitted.resolve(f.raster(request));
+    await job;
+    expect(host.captureInFlightRef.current).toBe(false);
+    expect(abortRef.current).toBeNull();
+    expect(host.setIsCapturing.mock.calls).toEqual([[true], [false]]);
+    expect(host.setLibrarySaveNotice).toHaveBeenCalledWith(expect.stringMatching(/원고 넣기를 취소/u));
+    expect(host.setError).not.toHaveBeenCalled();
+    expect(Array.from(host.selectedIdsRef.current)).toEqual(["desk"]);
+    expect(camera.projectionMatrix.equals(originalProjection)).toBe(true);
+    expect(f.worker).not.toHaveBeenCalled();
+    expect(f.insert).not.toHaveBeenCalled();
+    expect(host.onClose).not.toHaveBeenCalled();
+  });
+
+  it("원고에 넘긴 뒤의 늦은 취소를 무시하고 실제 수락 여부를 기다린다", async () => {
+    const f = await beginPendingInsert();
+    const task = f.abortRef.current;
+    if (!(task instanceof StudioBg3dInsertTask)) throw new Error("삽입 요청이 없어요.");
+    expect(task.read()).toBe("applying");
+    task.cancel();
+    expect(task.signal.aborted).toBe(false);
+    expect(f.host.onClose).not.toHaveBeenCalled();
+    f.response.resolve(true);
+    await f.job;
+    expect(f.host.onClose).toHaveBeenCalledOnce();
+    expect(f.host.setLibrarySaveNotice).not.toHaveBeenCalled();
+  });
+
   it.each(["성공", "거절", "예외"] as const)("이전 창의 늦은 %s 응답이 같은 원고에서 진행 중인 다음 삽입에 영향을 주지 않는다", async outcome => {
     const f = await beginPendingInsert();
     const { host, scope } = f;

@@ -295,6 +295,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         if (!src) throw new Error("원고에 삽입한 장면이 없습니다.");
         const png = await verifyStageArtwork(page, info, src, "held-portrait");
         expect(Math.abs(png.width - png.height * 4 / 5)).toBeLessThanOrEqual(1);
+        expect(png).toEqual({ width: 1728, height: 2160 });
         expect(saved.scene.attachments).toHaveLength(4);
         expect(saved.scene.nodes).toHaveLength(4);
         const actor = saved.scene.nodes.find(node => node.name.startsWith(replacement));
@@ -359,6 +360,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const editor = await enter(page);
         const library = editor.getByTestId("webtoon-stage-library");
         await openStageFilters(library, activate);
+        const profile = await library.getAttribute("data-profile");
+        expect(["desktop", "mobile"]).toContain(profile);
+        if (mobile) expect(profile).toBe("mobile");
         await library.getByRole("searchbox", { name: "장면 검색" }).fill("벚꽃길");
         const walk = library.getByTestId("webtoon-stage-add-river-friends");
         await expect(walk).toBeVisible();
@@ -408,13 +412,27 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await editor.getByRole("combobox", { name: "삽입 비율" }).selectOption("16-9");
         await activate(primary);
         await expect(editor).toHaveAttribute("data-step", "finish");
+        const dialog = page.getByTestId("studio-bg3d-dialog");
         await activate(primary);
-        await waitForStageInsertion(page.getByTestId("studio-bg3d-dialog"), editor, info);
+        const cancel = dialog.getByRole("button", { name: "원고 넣기 취소", exact: true });
+        await expect(cancel).toBeFocused();
+        await expect(dialog.getByTestId("bg3d-insert-progress")).toBeVisible();
+        await activate(cancel);
+        await expect(editor.getByText(/원고 넣기를 취소했어요/u)).toBeVisible({ timeout: PREPARE });
+        await expect(dialog.getByTestId("bg3d-insert-progress")).toHaveCount(0);
+        await expect(primary).toBeEnabled();
+        await expect(editor).toHaveAttribute("data-step", "finish");
+        await activate(primary);
+        await waitForStageInsertion(dialog, editor, info);
         const saved = await readStage(page, info, "walk-document");
+        expect(saved.scene.output.exportAspectRatio).toBe(16 / 9);
         const inserted = saved.sheet.elements.find(layer => layer.id === saved.layerId);
         if (!inserted?.src) throw new Error("원고에 넣은 산책 장면을 찾지 못했어요.");
         const png = await verifyStageArtwork(page, info, inserted.src, "cherry-walk");
         expect(Math.abs(png.width - png.height * 16 / 9)).toBeLessThanOrEqual(1);
+        // 모바일은 4,194,304픽셀을 넘지 않는 가장 큰 정수 높이로 맞춘다.
+        const renderHeight = profile === "mobile" ? 1535 : 2160;
+        expect(png).toEqual({ width: Math.round(renderHeight * 16 / 9), height: renderHeight });
         expect(saved.scene.attachments).toHaveLength(6);
         expect(saved.scene.nodes).toHaveLength(6);
         const props = saved.scene.nodes.filter(node => node.handGrip);

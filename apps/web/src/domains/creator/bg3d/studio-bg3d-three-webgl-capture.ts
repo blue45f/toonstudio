@@ -34,6 +34,7 @@ import { assertStudioBg3dThreeSixPassScene, captureStudioBg3dThreeSixPassPlanes,
   linearizeStudioBg3dSixPassDepth } from "./studio-bg3d-three-six-pass-capture";
 
 import type {
+  StudioBg3dBandProgress,
   StudioBg3dCaptureAdapter,
   StudioBg3dCapturedRaster,
   StudioBg3dCaptureRequest,
@@ -370,7 +371,7 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
     });
   }
 
-  function drawManuscript(request: StudioBg3dCaptureRequest, checkpoint: () => void) {
+  function drawManuscript(request: StudioBg3dCaptureRequest, checkpoint: () => void, report?: StudioBg3dBandProgress) {
     assertStudioBg3dCaptureRequest(request);
     // 사진 배경은 전체 뷰포트와 카메라 창으로 UV를 정한다. 원고 일부의 크기로 재계산하면 사진이 반복된다.
     if (request.background.alpha !== 0 && scene.background instanceof THREE.Texture && scene.background.mapping === THREE.UVMapping) {
@@ -398,7 +399,7 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
         if (error instanceof StudioBg3dTiledSceneUnsupportedError) return null;
         throw error;
       }
-    }, () => singleFrame(request));
+    }, () => singleFrame(request), report);
   }
 
   return Object.freeze({

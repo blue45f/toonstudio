@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import { readStudioBg3dEditorSource, studioBg3dInsertSignature } from "./read-studio-bg3d-editor-source";
 
 const editorSource = readStudioBg3dEditorSource();
@@ -87,7 +88,8 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
     const afterWorkerFence = insert.indexOf(adapterFence, worker);
     const afterEncodeFence = insert.indexOf(adapterFence, encode);
 
-    expect(insert).toContain("const insertController = new AbortController()");
+    expect(insert).toContain("const insertController = new StudioBg3dInsertTask()");
+    expect(new StudioBg3dInsertTask()).toBeInstanceOf(AbortController);
     expect(insert).toContain("const insertSceneEpoch = ltInsertSceneEpochRef.current");
     expect(insert).toContain("ltInsertAbortRef.current === insertController");
     expect(insert).toContain("ltInsertSceneEpochRef.current === insertSceneEpoch");
