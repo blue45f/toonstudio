@@ -128,6 +128,7 @@ async function selectLayer(page: Page, layer: ImageLayer): Promise<void> {
   const row = page.locator('[id=' + JSON.stringify("studio-layer-" + layer.id) + ']');
   await row.filter({ visible: true }).press("Enter", { timeout: 10_000 });
   await expect(row).toHaveAttribute("aria-selected", "true");
+  // 레이어 트리의 키 입력과 모달을 벗어나 정본 펜 버튼으로 선택 ID를 보존한다.
   await closeInspector(page);
   // 작업 단계에도 ‘펜’ 바로가기가 있다. 선택한 레이어를 유지하는 작화 도구의 펜으로 돌아간다.
   const pen = page.getByRole("button", { name: /^펜(?: [(]B[)])?$/u })
