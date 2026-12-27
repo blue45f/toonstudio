@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import { Boxes, Compass, GitBranch, Layers3, Users, Workflow, type LucideIcon } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import {

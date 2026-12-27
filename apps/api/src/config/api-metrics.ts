@@ -34,9 +34,8 @@ export async function configureApiMetrics(app: INestApplication, role: ApiRuntim
   try {
     const options = apiMetricsOptions(process.env, role);
     if (!options) return;
-    // NestJS 미들웨어 등록 함수라 React 훅 규칙 오탐을 피하려 별칭으로 호출한다.
-    const { useApitally: registerApitally } = await import("apitally/nestjs");
-    registerApitally(app, options);
+    const { useApitally } = await import("apitally/nestjs");
+    useApitally(app, options);
     console.info(JSON.stringify({ event: "api_metrics_configured", env: options.env }));
   } catch {
     console.warn("API 측정을 시작하지 못했습니다. SDK 설치와 수집 설정을 확인하세요.");
