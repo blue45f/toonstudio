@@ -62,9 +62,8 @@ describe("장면 전체 구도", () => {
       readyCloneIds: new Set(["near", "far", "hidden"]), updateCameraLens: commit });
     try {
       expect(fitVisibleStage(host)).toBe("applied");
-      const applied = commit.mock.calls[0]?.[0](camera);
-      expect(applied?.target[0]).toBeCloseTo(4.75);
-      expect(applied?.target[1]).toBeCloseTo(0);
+      const applied = commit.mock.calls[0]?.[0]({ ...camera });
+      expect(applied?.target).toEqual([expect.closeTo(4.75), expect.closeTo(0), expect.any(Number)]);
       expect(port.primitiveObjectsRef.current.size).toBe(1);
       expect(host.setSelectedIds).not.toHaveBeenCalled();
       commit.mockClear();
