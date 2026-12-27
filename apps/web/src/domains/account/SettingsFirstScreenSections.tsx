@@ -4,6 +4,11 @@ import { Link } from "react-router-dom";
 import { RELATED_SETTINGS } from "./SettingsPageSubSections";
 
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  setStudioUiExperienceLevel,
+  useStudioUiExperienceLevel,
+  type StudioUiExperienceLevel,
+} from "@/shared/lib/studio-ui-experience-level";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SettingsPage", ko, en);
@@ -38,41 +43,102 @@ const CREATOR_QUICK_SETTINGS = [
 const DISCLOSURE_SUMMARY_CLASS =
   "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-[color] duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden";
 
-/** 설정 첫 화면의 3개 핵심 설정 카드(settings-creator-quick-links 계약 유지). */
+const DENSITY_OPTIONS: readonly {
+  readonly id: StudioUiExperienceLevel;
+  readonly ko: string;
+  readonly en: string;
+}[] = [
+  { id: "simple", ko: "간편", en: "Simple" },
+  { id: "expert", ko: "전문가", en: "Expert" },
+];
+
+/** 전 페이지 표시 밀도 단일 스위치 + 3개 핵심 설정 카드(settings-creator-quick-links 계약 유지). */
 export function SettingsQuickCards() {
+  const { level, isExpert } = useStudioUiExperienceLevel();
   return (
-    <nav
-      aria-label={bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
-      data-testid="settings-creator-quick-links"
-      className="mb-4 [word-break:keep-all]"
-    >
-      <p className="mb-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-        {bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
-      </p>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-        {CREATOR_QUICK_SETTINGS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="flex min-h-11 flex-col justify-between gap-1 rounded-2xl border border-line bg-card px-4 py-3 text-fg no-underline transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
-            >
-              <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg">
-                <span className="inline-flex items-center gap-1.5">
-                  <Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />
-                  <span>{bi(item.ko, item.en)}</span>
+    <div className="mb-4 space-y-3 [word-break:keep-all]" data-ui-experience={level}>
+      <section
+        aria-label={bi("전 페이지 표시 밀도", "Display density across pages")}
+        data-testid="settings-ui-experience-section"
+        className="flex flex-col gap-3 rounded-2xl border border-line bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="min-w-0 space-y-1">
+          <p className="m-0 text-sm font-semibold text-fg">
+            {bi("표시 밀도", "Display density")}
+          </p>
+          <p className="m-0 text-xs leading-relaxed text-fg-2">
+            {isExpert
+              ? bi(
+                  "보조 메타와 고급 도구 구역까지 바로 펼쳐서 보여 줘요. 권리·요금·AI 안전 고지는 항상 유지돼요.",
+                  "Expands secondary metadata and advanced tool sections. Rights, pricing, and AI safety notices stay visible.",
+                )
+              : bi(
+                  "핵심 항목만 먼저 보여 줘요. 권리·요금·AI 안전 고지는 두 모드 모두 유지돼요.",
+                  "Shows essential items first. Rights, pricing, and AI safety notices stay visible in both modes.",
+                )}
+          </p>
+        </div>
+        <div
+          role="group"
+          aria-label={bi("표시 밀도 선택", "Choose display density")}
+          data-testid="settings-ui-experience-toggle"
+          className="inline-flex shrink-0 items-center gap-1 self-start rounded-xl bg-raised p-1 sm:self-center"
+        >
+          {DENSITY_OPTIONS.map((option) => {
+            const active = level === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                data-testid={`settings-ui-experience-${option.id}`}
+                onClick={() => setStudioUiExperienceLevel(option.id)}
+                className={`inline-flex min-h-11 min-w-20 items-center justify-center rounded-lg px-4 text-sm font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
+                  active
+                    ? "bg-accent text-on-accent"
+                    : "bg-transparent text-fg hover:bg-card"
+                }`}
+              >
+                {bi(option.ko, option.en)}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <nav
+        aria-label={bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
+        data-testid="settings-creator-quick-links"
+        className="[word-break:keep-all]"
+      >
+        <p className="mb-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+          {bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
+        </p>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {CREATOR_QUICK_SETTINGS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="flex min-h-11 flex-col justify-between gap-1 rounded-2xl border border-line bg-card px-4 py-3 text-fg no-underline transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+              >
+                <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />
+                    <span>{bi(item.ko, item.en)}</span>
+                  </span>
+                  <ArrowRight size={14} aria-hidden="true" className="shrink-0 text-fg-2" />
                 </span>
-                <ArrowRight size={14} aria-hidden="true" className="shrink-0 text-fg-2" />
-              </span>
-              <span className="text-xs leading-relaxed text-fg-2">
-                {bi(item.descKo, item.descEn)}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+                <span className="text-xs leading-relaxed text-fg-2">
+                  {bi(item.descKo, item.descEn)}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
   );
 }
 

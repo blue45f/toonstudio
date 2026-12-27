@@ -85,6 +85,7 @@ import {
 } from "@/shared/lib/creator-marketplace-resource-contract";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import Link from "@/shared/navigation/router-link";
 import {
   MARKET_ECOSYSTEM_PRESETS,
@@ -108,6 +109,8 @@ const MARKET_HOME_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[1];
 const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
 const HERO_MEDIA_BTN_CLASS =
   "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const EXPERT_ACTION_CLASS =
+  "inline-flex min-h-11 items-center rounded-lg bg-raised px-3 font-semibold text-fg no-underline transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
 
 function normalizeRightsFilter(id: MarketBeginnerQuickFilterId | undefined): MarketRightsFilterId {
   if (id === "free-cc0" || id === "commercial" || id === "no-ai" || id === "team-ready") {
@@ -125,6 +128,7 @@ function sectionHref(search: string, hash: string, target: "explore" | "sell" | 
 /** 첫 화면은 종류 그림 여섯 장과 돋보기. 둘째 줄 이하의 일은 모두 더보기에 있다. */
 export function MarketHomePage() {
   const t = useBilingual("MarketHomePage");
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   const lang = useI18n((state) => state.lang);
   const isKo = normalizeLocaleCode(lang) === "ko";
   const location = useLocation();
@@ -396,8 +400,17 @@ export function MarketHomePage() {
     { label: t("기업·IP 제휴", "IP licensing"), icon: Briefcase, onSelect: () => goSection("guide") },
   ];
 
+  const nonAiCount = latest.items.filter((item) => item.containsAi === false).length;
+  const commercialCount = latest.items.filter(
+    (item) =>
+      item.license === "cc0-1.0" ||
+      item.license === "cc-by-4.0" ||
+      item.license === "toonspectrum-standard" ||
+      item.license === "toonstudio-standard",
+  ).length;
+
   return (
-    <div className="market-home-front" data-spectrum-domain="market">
+    <div className="market-home-front" data-spectrum-domain="market" data-ui-experience={experienceLevel}>
       <MarketHomeSectionNavigation section={section} />
 
       {section === "buy" ? (
@@ -526,6 +539,26 @@ export function MarketHomePage() {
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
             </div>
+            {isExpert ? (
+              <div
+                data-testid="market-expert-meta-bar"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-xs text-fg-2 [word-break:keep-all]"
+              >
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+                  <span>{t(`불러온 소재 ${latest.items.length}`, `Loaded ${latest.items.length}`)}</span>
+                  <span>{t(`3D ${materials3D.length}`, `3D ${materials3D.length}`)}</span>
+                  <span>{t(`상업 허용 ${commercialCount}`, `Commercial ${commercialCount}`)}</span>
+                  <span>{t(`No-AI ${nonAiCount}`, `No-AI ${nonAiCount}`)}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Link href="/market/compare" className={`${EXPERT_ACTION_CLASS} hover:bg-accent-soft hover:text-accent`}>{t("비교", "Compare")}</Link>
+                  <Link href="/market/seller" className={`${EXPERT_ACTION_CLASS} hover:bg-accent-soft hover:text-accent`}>{t("판매자", "Seller")}</Link>
+                  <Link href="/market/publish" className={`${EXPERT_ACTION_CLASS} hover:bg-accent-soft hover:text-accent`}>{t("등록", "Publish")}</Link>
+                  <button type="button" onClick={handleExportHomeCsv} disabled={presetFilteredItems.length === 0} className={`${EXPERT_ACTION_CLASS} enabled:hover:bg-accent-soft enabled:hover:text-accent disabled:opacity-50`}>{t("CSV 받기", "Export CSV")}</button>
+                  <button type="button" onClick={() => void handleCopyHomeShareLink()} className={`${EXPERT_ACTION_CLASS} hover:bg-accent-soft hover:text-accent`}>{copiedHomeLink ? t("복사됨", "Copied") : t("주소 복사", "Copy link")}</button>
+                </div>
+              </div>
+            ) : null}
 
             {hasFatalLatestError && coveredByGlobalNotice ? (
               <MarketDrawerNotice

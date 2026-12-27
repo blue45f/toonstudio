@@ -1,16 +1,36 @@
 /* The public atelier: artwork leads, warm ink frames it. Never target the editor. */
 [data-site-experience][data-site-visibility="hidden"] .site-experience-ambient::before { animation-play-state: paused; }
 /* Unify legacy public-page themes without changing the drawing workspace tokens. */
-[data-site-experience] { --experience-violet: var(--color-accent); --experience-cyan: var(--color-cool); --experience-coral: var(--color-accent-2, var(--color-accent)); }
+[data-site-experience] {
+  --experience-violet: var(--color-accent);
+  --experience-cyan: var(--color-cool);
+  --experience-coral: var(--color-accent-2, var(--color-accent));
+  /* Modern editorial principle 1: concentric curvature and warm paper luminance layers. */
+  --editorial-radius-outer: 1rem;
+  --editorial-radius-inner: 0.625rem;
+  --editorial-radius-chip: 0.375rem;
+}
 [data-site-experience="vivid"] #main-content .creator-home.creator-experience.creator-flagship { --cf-paper: var(--color-canvas); --cf-card: var(--color-card); --cf-raised: var(--color-raised); --cf-line: var(--color-line); background: radial-gradient(ellipse 58rem 42rem at 96% 5%, color-mix(in oklch, var(--color-accent) 9%, transparent), transparent), radial-gradient(ellipse 45rem 30rem at 0 70%, color-mix(in oklch, var(--color-cool) 7%, transparent), transparent), var(--cf-paper); }
 [data-site-experience="vivid"] .creator-flagship .cf-hero h1 em { color: var(--color-accent); -webkit-text-fill-color: currentColor; }
 [data-site-experience="vivid"] .creator-flagship .cf-kicker { color: var(--color-fg-2); }
-[data-site-experience="vivid"] .creator-flagship .cf-signal { box-shadow: 0 0 0 5px var(--color-accent-soft), 0 0 18px var(--color-accent-soft); }
-[data-site-experience="vivid"] .creator-flagship .cf-primary { box-shadow: 0 10px 30px -18px var(--color-accent-soft); }
+/* Modern editorial principle 4: calm single-ring indicator and focused accent primary action. */
+[data-site-experience="vivid"] .creator-flagship .cf-signal { box-shadow: 0 0 0 4px var(--color-accent-soft); }
+[data-site-experience="vivid"] .creator-flagship .cf-primary { background: var(--color-accent); color: var(--color-on-accent); box-shadow: none; }
 [data-site-experience="vivid"] .creator-flagship .cf-secondary { background: var(--color-panel); border-color: var(--color-line-strong); }
 [data-site-experience="vivid"] .creator-flagship .cf-editorial-strip { background: linear-gradient(90deg, var(--color-accent-soft), transparent, color-mix(in oklch, var(--color-cool) 10%, transparent)); }
-[data-site-experience="vivid"] .creator-flagship :is(.cf-tool-card, .cf-recent-card, .cf-storage-card, .cf-intent), [data-site-experience="vivid"] .creator-flagship .cf-tool-card:nth-child(3n+2), [data-site-experience="vivid"] .creator-flagship .cf-tool-card:nth-child(3n) { border-color: var(--color-line); background: linear-gradient(135deg, color-mix(in oklch, var(--color-accent) 5%, var(--color-card)), var(--color-panel) 78%); }
+[data-site-experience="vivid"] .creator-flagship :is(.cf-tool-card, .cf-recent-card, .cf-storage-card, .cf-intent), [data-site-experience="vivid"] .creator-flagship .cf-tool-card:nth-child(3n+2), [data-site-experience="vivid"] .creator-flagship .cf-tool-card:nth-child(3n) { border-radius: var(--editorial-radius-outer); border-color: var(--color-line); background: var(--color-card); }
 [data-site-experience="vivid"] .creator-flagship .cf-closing { background: radial-gradient(ellipse at 50% 100%, var(--color-accent-soft), transparent 70%); }
+/* Modern editorial principle 1: flatten redundant inner borders inside bordered editorial cards. */
+[data-site-experience] :is(.public-site-next__card, .cf-tool-card, .cf-recent-card, .cf-storage-card) { border-radius: var(--editorial-radius-outer); }
+[data-site-experience] :is(.public-site-next__card, .cf-tool-card, .cf-recent-card, .cf-storage-card) .public-site-next__action { border-radius: var(--editorial-radius-inner); }
+[data-site-experience] .public-site-next__card .public-site-next__action { border-color: transparent; background: var(--color-raised); }
+/* Modern editorial principle 2: Korean editorial typography rhythm and tabular numerals. */
+[data-site-experience] #main-content :is(h1, h2, .public-site-next__copy strong) { word-break: keep-all; text-wrap: balance; letter-spacing: -0.025em; }
+[data-site-experience] #main-content :is(.cf-hero p, .public-site-next__copy p) { word-break: keep-all; line-height: 1.62; }
+[data-site-experience] #main-content :is(.market-home-recent__count, .cf-metric, [data-ui-experience] dd) { font-variant-numeric: tabular-nums; }
+/* Modern editorial principle 3: 1px inset hairline on framed editorial artwork (cutout icons excluded). */
+[data-site-experience] :is(.public-site-next__art, .cf-intent-card-media, .market-resource-card__cover, .market-card__art) > img:not([aria-hidden="true"]),
+[data-site-experience] .scene-panel__still { outline: 1px solid color-mix(in oklch, var(--color-fg) 10%, transparent); outline-offset: -1px; }
 @media (prefers-contrast: more), (forced-colors: active) {
   [data-site-experience="vivid"] .creator-flagship .cf-hero h1 em { background: none; color: var(--color-fg); -webkit-text-fill-color: currentColor; }
 }
@@ -23,8 +43,13 @@
 [data-site-experience] .public-site-next__art::after { background: linear-gradient(0deg, var(--color-panel), transparent 85%); }
 [data-site-experience] .public-site-next__copy p { color: var(--color-fg-2); }
 [data-site-experience] .public-site-next__action { border-color: var(--color-line); }
-@media (prefers-contrast: more), (forced-colors: active) {
+[data-design-theme="contrast"] [data-site-experience] :is(.public-site-next__card, .cf-tool-card, .cf-recent-card, .cf-storage-card) { border-color: var(--color-line-strong); }
+[data-design-theme="contrast"] [data-site-experience] :is(.public-site-next__art, .cf-intent-card-media, .market-resource-card__cover, .market-card__art) > img:not([aria-hidden="true"]),
+[data-design-theme="contrast"] [data-site-experience] .scene-panel__still { outline-color: var(--color-line-strong); }
+@media (forced-colors: active) {
   [data-site-experience] #main-content .creator-flagship .cf-hero h1 em { background: none; color: CanvasText; -webkit-text-fill-color: currentColor; }
   [data-site-experience] .public-site-next__card { color: CanvasText; background: Canvas; border-color: CanvasText; }
   [data-site-experience] .public-site-next__copy p { color: CanvasText; }
+  [data-site-experience] :is(.public-site-next__art, .cf-intent-card-media, .market-resource-card__cover, .market-card__art) > img:not([aria-hidden="true"]),
+  [data-site-experience] .scene-panel__still { outline-color: CanvasText; }
 }
