@@ -572,6 +572,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-scenery.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-shot-psd-credit.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-workshop-fingers.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop-grounding.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop.test.ts
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
