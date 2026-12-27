@@ -131,15 +131,25 @@ function restArm(
   const leg = thigh.origin.distanceTo(knee.origin);
   // 목표 손목은 골반 기준이다. 무릎 위에서는 소매 두께만큼 올리고 허리에서는 옷자락을 감싼다.
   const lap = kind === "lap";
+  // 아래팔 길이에 맞춰 여유 있는 팔은 무릎 바깥으로 뻗고, 엄지 쪽을 살짝 들어 올린다.
+  const reachRatio = lap ? MathUtils.smoothstep(b / a, 0.93, 1.13) : 0;
   const hand = lap
     ? thigh.origin.clone().sub(hip.origin).applyQuaternion(body.hips)
-      .addScaledVector(new Vector3(sign * 0.1, 0.3 + 0.09 * clearance, 0.43), leg)
+      .addScaledVector(new Vector3(
+        sign * (0.05 + 0.1 * reachRatio),
+        0.25 + 0.065 * clearance + 0.07 * reachRatio,
+        0.4 + 0.03 * (clearance + reachRatio),
+      ), leg)
     : new Vector3(-0.41 - 0.1 * clearance, 0.27, 0.15 + 0.05 * clearance).multiplyScalar(a + b);
-  const pole = lap ? new Vector3(sign * 0.78, -0.36, -1) : new Vector3(-1, -0.17, -0.46);
+  const pole = lap ? new Vector3(sign * (0.6 - 0.22 * clearance), -0.36, -1) : new Vector3(-1, -0.17, -0.46);
   const reach = reachStageArm(shoulder, hand, a, b, pole);
   if (!reach) return null;
-  return lap ? [...reach, [-sign * 12, -9, 99], [0, -99, -9]]
-    : [...reach, [43, -73, 53], [76, 1, -65]];
+  if (!lap) return [...reach, [43, -73, 53], [76, 1, -65]];
+  return [
+    ...reach,
+    [-sign * (13 - 9 * clearance + 3 * reachRatio), 8 - 11 * clearance - 6 * reachRatio, 99],
+    [-sign * (40 * clearance - 6), -99, -9],
+  ];
 }
 
 function poseArm(changes: Turns, rig: Rig, body: Torso, side: Side, goal: Arm | Contact) {
@@ -151,7 +161,8 @@ function poseArm(changes: Turns, rig: Rig, body: Torso, side: Side, goal: Arm | 
   const palm = forward.clone().cross(index.origin.clone().sub(little.origin)).normalize();
   if (side === "right") palm.negate();
   const target = typeof goal === "string" ? restArm(goal, rig, body, side, arm, elbow, wrist) : goal;
-  return target && aimStageArm(changes, arm, elbow, wrist, body.chest, { forward, palm }, target);
+  return target && aimStageArm(changes, arm, elbow, wrist, body.chest,
+    { forward, palm }, target, goal === "lap" ? side : undefined);
 }
 
 function poseLeg(
