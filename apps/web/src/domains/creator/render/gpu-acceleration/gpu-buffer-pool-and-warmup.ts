@@ -3,6 +3,8 @@
  *
  * - 2의 거듭제곱(Power-of-Two) 버킷으로 `GPUBuffer` 및 CPU 업로드용 `Float32Array`를 재사용해
  *   프레임당 할당/GC 스파이크를 차단한다.
+ * - `Math.clz32` 기반 O(1) 버킷 계산, 문자열 키 할당 없는 2단 Map, 침입형 이중 연결 LRU 리스트 및
+ *   버킷 내 O(1) swap-remove로 대여·반납·퇴거를 모두 상수 시간에 처리한다.
  * - 메모리 상한(`maxPooledGpuBytes`, `maxPooledFloat32Bytes`) 초과 시 전역 LRU 순서로
  *   유휴 버퍼를 회수하고 즉시 `destroy()`를 호출해 VRAM 누수를 0으로 유지한다.
  * - 유휴 시간 `createComputePipelineAsync` 순차 프리웜업 큐(`GpuPipelineWarmupQueue`)를 함께 제공한다.
@@ -111,9 +113,14 @@ export interface GpuBufferPoolMetrics {
   readonly maxPooledFloat32Bytes: number;
 }
 
-interface TrackedGpuEntry<TBuffer extends GpuNextBufferLike> {
+interface LruLinkedNode<TNode> {
+  lruPrev: TNode | null;
+  lruNext: TNode | null;
+  bucketIndex: number;
+}
+
+interface TrackedGpuEntry<TBuffer extends GpuNextBufferLike> extends LruLinkedNode<TrackedGpuEntry<TBuffer>> {
   readonly buffer: TBuffer;
-  readonly bucketKey: string;
   readonly bucketBytes: number;
   readonly usage: number;
   inUse: boolean;
@@ -122,13 +129,18 @@ interface TrackedGpuEntry<TBuffer extends GpuNextBufferLike> {
   lastReleasedAtMs: number;
 }
 
-interface TrackedFloat32Entry {
+interface TrackedFloat32Entry extends LruLinkedNode<TrackedFloat32Entry> {
   readonly array: Float32Array;
   readonly bucketLength: number;
   readonly byteLength: number;
   inUse: boolean;
   lastUsedSeq: number;
   lastReleasedAtMs: number;
+}
+
+interface IntrusiveLruList<TNode extends LruLinkedNode<TNode>> {
+  head: TNode | null;
+  tail: TNode | null;
 }
 
 const DEFAULT_MAX_POOLED_GPU_BYTES = 64 * 1024 * 1024;
@@ -145,16 +157,60 @@ function defaultNowMs(): number {
   return Date.now();
 }
 
+function lruAppendTail<TNode extends LruLinkedNode<TNode>>(list: IntrusiveLruList<TNode>, node: TNode): void {
+  node.lruPrev = list.tail;
+  node.lruNext = null;
+  if (list.tail) {
+    list.tail.lruNext = node;
+  } else {
+    list.head = node;
+  }
+  list.tail = node;
+}
+
+function lruRemoveNode<TNode extends LruLinkedNode<TNode>>(list: IntrusiveLruList<TNode>, node: TNode): void {
+  const prev = node.lruPrev;
+  const next = node.lruNext;
+  if (prev) {
+    prev.lruNext = next;
+  } else if (list.head === node) {
+    list.head = next;
+  }
+  if (next) {
+    next.lruPrev = prev;
+  } else if (list.tail === node) {
+    list.tail = prev;
+  }
+  node.lruPrev = null;
+  node.lruNext = null;
+}
+
+function swapRemoveFromBucket<TNode extends LruLinkedNode<TNode>>(bucket: TNode[], node: TNode): void {
+  const idx = node.bucketIndex;
+  if (idx < 0 || idx >= bucket.length || bucket[idx] !== node) return;
+  const lastIdx = bucket.length - 1;
+  if (idx !== lastIdx) {
+    const moved = bucket[lastIdx]!;
+    bucket[idx] = moved;
+    moved.bucketIndex = idx;
+  }
+  bucket.pop();
+  node.bucketIndex = -1;
+}
+
+function nextPowerOfTwo32(positiveInt: number): number {
+  if (positiveInt <= 4) return 4;
+  if (positiveInt >= MAX_SAFE_POWER_OF_TWO) return MAX_SAFE_POWER_OF_TWO;
+  return 1 << (32 - Math.clz32(positiveInt - 1));
+}
+
 /**
- * 요청 크기를 최소 단위 이상의 가장 가까운 2의 거듭제곱 버킷으로 올린다.
+ * 요청 크기를 최소 단위 이상의 가장 가까운 2의 거듭제곱 버킷으로 O(1) 올림한다.
  * WebGPU 버퍼는 최소 4바이트 정렬이 필요하므로 `minBucket >= 4`를 유지한다.
  */
 export function computePowerOfTwoBucket(requestedSize: number, minBucket: number): number {
   const safeMin = Math.max(4, Number.isFinite(minBucket) ? Math.floor(minBucket) : 256);
-  let floorPow2 = 4;
-  while (floorPow2 < safeMin && floorPow2 < MAX_SAFE_POWER_OF_TWO) {
-    floorPow2 *= 2;
-  }
+  const floorPow2 = nextPowerOfTwo32(safeMin);
   if (!Number.isFinite(requestedSize) || requestedSize <= floorPow2) {
     return floorPow2;
   }
@@ -162,11 +218,8 @@ export function computePowerOfTwoBucket(requestedSize: number, minBucket: number
   if (ceiled >= MAX_SAFE_POWER_OF_TWO) {
     return Math.ceil(ceiled / 4) * 4;
   }
-  let bucket = floorPow2;
-  while (bucket < ceiled && bucket < MAX_SAFE_POWER_OF_TWO) {
-    bucket *= 2;
-  }
-  return bucket;
+  const bucket = nextPowerOfTwo32(ceiled);
+  return bucket < floorPow2 ? floorPow2 : bucket;
 }
 
 function safeDestroyGpuBuffer(buffer: GpuNextBufferLike): void {
@@ -185,10 +238,14 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
   private readonly minFloat32BucketLength: number;
   private readonly now: () => number;
 
-  private readonly gpuBuckets = new Map<string, TrackedGpuEntry<TBuffer>[]>();
+  // usage -> (bucketBytes -> idle LIFO stack) 2단 Map으로 문자열 키 할당을 제거한다.
+  private readonly gpuBucketsByUsage = new Map<number, Map<number, TrackedGpuEntry<TBuffer>[]>>();
   private readonly gpuEntries = new Map<TBuffer, TrackedGpuEntry<TBuffer>>();
+  private readonly gpuLru: IntrusiveLruList<TrackedGpuEntry<TBuffer>> = { head: null, tail: null };
+
   private readonly float32Buckets = new Map<number, TrackedFloat32Entry[]>();
   private readonly float32Entries = new Map<Float32Array, TrackedFloat32Entry>();
+  private readonly float32Lru: IntrusiveLruList<TrackedFloat32Entry> = { head: null, tail: null };
 
   private seq = 0;
   private disposed = false;
@@ -238,7 +295,7 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
   }
 
   /**
-   * 2의 거듭제곱 버킷에서 `GPUBuffer`를 대여한다.
+   * 2의 거듭제곱 버킷에서 `GPUBuffer`를 O(1) 대여한다.
    * 유휴 버퍼가 있으면 즉시 재사용(hit)하고, 없으면 `device.createBuffer`로 생성한다.
    */
   acquireGpuBuffer(
@@ -255,27 +312,34 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     }
     const normalizedUsage = usage >>> 0;
     const bucketBytes = computePowerOfTwoBucket(requestedBytes, this.minGpuBucketBytes);
-    const bucketKey = `${normalizedUsage}:${bucketBytes}`;
 
     this.gpuAcquires += 1;
     this.seq += 1;
 
-    const bucket = this.gpuBuckets.get(bucketKey);
+    const usageMap = this.gpuBucketsByUsage.get(normalizedUsage);
+    const bucket = usageMap?.get(bucketBytes);
     let entry: TrackedGpuEntry<TBuffer> | undefined;
     let reused = false;
 
     if (bucket && bucket.length > 0) {
-      entry = bucket.pop();
-      if (bucket.length === 0) {
-        this.gpuBuckets.delete(bucketKey);
+      while (bucket.length > 0) {
+        const candidate = bucket.pop()!;
+        candidate.bucketIndex = -1;
+        lruRemoveNode(this.gpuLru, candidate);
+        if (!candidate.destroyed) {
+          entry = candidate;
+          reused = true;
+          this.gpuHits += 1;
+          this.gpuIdleCount -= 1;
+          this.gpuIdleBytes -= entry.bucketBytes;
+          break;
+        }
       }
-      if (entry && !entry.destroyed) {
-        reused = true;
-        this.gpuHits += 1;
-        this.gpuIdleCount -= 1;
-        this.gpuIdleBytes -= entry.bucketBytes;
-      } else {
-        entry = undefined;
+      if (bucket.length === 0) {
+        usageMap!.delete(bucketBytes);
+        if (usageMap!.size === 0) {
+          this.gpuBucketsByUsage.delete(normalizedUsage);
+        }
       }
     }
 
@@ -289,13 +353,15 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
       this.gpuCreated += 1;
       entry = {
         buffer: created,
-        bucketKey,
         bucketBytes,
         usage: normalizedUsage,
         inUse: true,
         destroyed: false,
         lastUsedSeq: this.seq,
         lastReleasedAtMs: 0,
+        lruPrev: null,
+        lruNext: null,
+        bucketIndex: -1,
       };
       this.gpuEntries.set(created, entry);
     } else {
@@ -323,7 +389,7 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     };
   }
 
-  /** 대여한 `GPUBuffer`를 풀에 반납한다(이중 반납은 안전하게 무시된다). */
+  /** 대여한 `GPUBuffer`를 O(1)로 풀에 반납한다(이중 반납은 안전하게 무시된다). */
   releaseGpuBuffer(buffer: TBuffer): boolean {
     const entry = this.gpuEntries.get(buffer);
     if (!entry || !entry.inUse || entry.destroyed) {
@@ -339,7 +405,8 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
       return true;
     }
 
-    const existingBucket = this.gpuBuckets.get(entry.bucketKey);
+    let usageMap = this.gpuBucketsByUsage.get(entry.usage);
+    const existingBucket = usageMap?.get(entry.bucketBytes);
     if (existingBucket && existingBucket.length >= this.maxBuffersPerBucket) {
       this.destroyGpuEntry(entry, true);
       return true;
@@ -350,10 +417,17 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     entry.lastReleasedAtMs = this.now();
 
     if (existingBucket) {
+      entry.bucketIndex = existingBucket.length;
       existingBucket.push(entry);
     } else {
-      this.gpuBuckets.set(entry.bucketKey, [entry]);
+      if (!usageMap) {
+        usageMap = new Map<number, TrackedGpuEntry<TBuffer>[]>();
+        this.gpuBucketsByUsage.set(entry.usage, usageMap);
+      }
+      entry.bucketIndex = 0;
+      usageMap.set(entry.bucketBytes, [entry]);
     }
+    lruAppendTail(this.gpuLru, entry);
     this.gpuIdleCount += 1;
     this.gpuIdleBytes += entry.bucketBytes;
 
@@ -361,14 +435,14 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     return true;
   }
 
-  /** 유휴 GPU 버퍼 총량이 `targetBytes` 이하가 될 때까지 전역 LRU 순으로 `destroy()`한다. */
+  /** 유휴 GPU 버퍼 총량이 `targetBytes` 이하가 될 때까지 전역 LRU 순으로 O(1)씩 `destroy()`한다. */
   trimGpuPoolToBytes(targetBytes: number): number {
     const safeTarget = Math.max(0, Math.floor(targetBytes));
     let evicted = 0;
 
-    while (this.gpuIdleBytes > safeTarget && this.gpuIdleCount > 0) {
-      const victim = this.findOldestIdleGpuEntry();
-      if (!victim) break;
+    while (this.gpuIdleBytes > safeTarget && this.gpuLru.head !== null) {
+      const victim = this.gpuLru.head;
+      lruRemoveNode(this.gpuLru, victim);
       this.removeFromGpuBucket(victim);
       this.gpuIdleCount -= 1;
       this.gpuIdleBytes -= victim.bucketBytes;
@@ -385,30 +459,25 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     const cutoff = nowMs - maxIdleMs;
     let evicted = 0;
 
-    for (const [key, list] of this.gpuBuckets) {
-      const kept: TrackedGpuEntry<TBuffer>[] = [];
-      for (const entry of list) {
-        if (entry.lastReleasedAtMs <= cutoff) {
-          this.gpuIdleCount -= 1;
-          this.gpuIdleBytes -= entry.bucketBytes;
-          this.destroyGpuEntry(entry, true);
-          evicted += 1;
-        } else {
-          kept.push(entry);
-        }
+    let cursor = this.gpuLru.head;
+    while (cursor !== null) {
+      const next = cursor.lruNext;
+      if (cursor.lastReleasedAtMs <= cutoff) {
+        lruRemoveNode(this.gpuLru, cursor);
+        this.removeFromGpuBucket(cursor);
+        this.gpuIdleCount -= 1;
+        this.gpuIdleBytes -= cursor.bucketBytes;
+        this.destroyGpuEntry(cursor, true);
+        evicted += 1;
       }
-      if (kept.length === 0) {
-        this.gpuBuckets.delete(key);
-      } else {
-        this.gpuBuckets.set(key, kept);
-      }
+      cursor = next;
     }
 
     return evicted;
   }
 
   /**
-   * 2의 거듭제곱 원소 버킷에서 CPU 업로드용 `Float32Array`를 대여한다.
+   * 2의 거듭제곱 원소 버킷에서 CPU 업로드용 `Float32Array`를 O(1) 대여한다.
    * 반환된 배열은 최소 `requestedLength` 길이를 보장한다.
    */
   acquireFloat32Array(requestedLength: number, zeroFill = false): PooledFloat32Handle {
@@ -428,18 +497,18 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     let reused = false;
 
     if (bucket && bucket.length > 0) {
-      entry = bucket.pop();
+      entry = bucket.pop()!;
+      entry.bucketIndex = -1;
+      lruRemoveNode(this.float32Lru, entry);
       if (bucket.length === 0) {
         this.float32Buckets.delete(bucketLength);
       }
-      if (entry) {
-        reused = true;
-        this.float32Hits += 1;
-        this.float32IdleCount -= 1;
-        this.float32IdleBytes -= entry.byteLength;
-        if (zeroFill) {
-          entry.array.fill(0, 0, Math.min(requestedLength, entry.array.length));
-        }
+      reused = true;
+      this.float32Hits += 1;
+      this.float32IdleCount -= 1;
+      this.float32IdleBytes -= entry.byteLength;
+      if (zeroFill) {
+        entry.array.fill(0, 0, Math.min(requestedLength, entry.array.length));
       }
     }
 
@@ -453,6 +522,9 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
         inUse: true,
         lastUsedSeq: this.seq,
         lastReleasedAtMs: 0,
+        lruPrev: null,
+        lruNext: null,
+        bucketIndex: -1,
       };
       this.float32Entries.set(array, entry);
     } else {
@@ -474,7 +546,7 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     };
   }
 
-  /** 대여한 `Float32Array`를 풀에 반납한다(이중 반납 안전). */
+  /** 대여한 `Float32Array`를 O(1)로 풀에 반납한다(이중 반납 안전). */
   releaseFloat32Array(array: Float32Array): boolean {
     const entry = this.float32Entries.get(array);
     if (!entry || !entry.inUse) {
@@ -501,10 +573,13 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     entry.lastReleasedAtMs = this.now();
 
     if (existing) {
+      entry.bucketIndex = existing.length;
       existing.push(entry);
     } else {
+      entry.bucketIndex = 0;
       this.float32Buckets.set(entry.bucketLength, [entry]);
     }
+    lruAppendTail(this.float32Lru, entry);
     this.float32IdleCount += 1;
     this.float32IdleBytes += entry.byteLength;
 
@@ -512,27 +587,20 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     return true;
   }
 
-  /** 유휴 `Float32Array` 총량을 LRU 순으로 `targetBytes` 이하로 정리한다. */
+  /** 유휴 `Float32Array` 총량을 전역 LRU 순으로 O(1)씩 `targetBytes` 이하로 정리한다. */
   trimFloat32PoolToBytes(targetBytes: number): number {
     const safeTarget = Math.max(0, Math.floor(targetBytes));
     let evicted = 0;
 
-    while (this.float32IdleBytes > safeTarget && this.float32IdleCount > 0) {
-      let oldest: TrackedFloat32Entry | null = null;
-      for (const bucket of this.float32Buckets.values()) {
-        for (const candidate of bucket) {
-          if (!oldest || candidate.lastUsedSeq < oldest.lastUsedSeq) {
-            oldest = candidate;
-          }
-        }
-      }
-      if (!oldest) break;
-
+    while (this.float32IdleBytes > safeTarget && this.float32Lru.head !== null) {
+      const oldest = this.float32Lru.head;
+      lruRemoveNode(this.float32Lru, oldest);
       const bucket = this.float32Buckets.get(oldest.bucketLength);
       if (bucket) {
-        const idx = bucket.indexOf(oldest);
-        if (idx >= 0) bucket.splice(idx, 1);
-        if (bucket.length === 0) this.float32Buckets.delete(oldest.bucketLength);
+        swapRemoveFromBucket(bucket, oldest);
+        if (bucket.length === 0) {
+          this.float32Buckets.delete(oldest.bucketLength);
+        }
       }
       this.float32IdleCount -= 1;
       this.float32IdleBytes -= oldest.byteLength;
@@ -549,13 +617,15 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     if (this.disposed) return;
     this.disposed = true;
 
-    for (const entry of [...this.gpuEntries.values()]) {
+    for (const entry of this.gpuEntries.values()) {
       if (!entry.destroyed) {
         this.destroyGpuEntry(entry, false);
       }
     }
-    this.gpuBuckets.clear();
+    this.gpuBucketsByUsage.clear();
     this.gpuEntries.clear();
+    this.gpuLru.head = null;
+    this.gpuLru.tail = null;
     this.gpuActiveCount = 0;
     this.gpuIdleCount = 0;
     this.gpuActiveBytes = 0;
@@ -563,6 +633,8 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
 
     this.float32Buckets.clear();
     this.float32Entries.clear();
+    this.float32Lru.head = null;
+    this.float32Lru.tail = null;
     this.float32ActiveCount = 0;
     this.float32IdleCount = 0;
     this.float32IdleBytes = 0;
@@ -597,27 +669,16 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     });
   }
 
-  private findOldestIdleGpuEntry(): TrackedGpuEntry<TBuffer> | null {
-    let oldest: TrackedGpuEntry<TBuffer> | null = null;
-    for (const bucket of this.gpuBuckets.values()) {
-      for (const candidate of bucket) {
-        if (!oldest || candidate.lastUsedSeq < oldest.lastUsedSeq) {
-          oldest = candidate;
-        }
-      }
-    }
-    return oldest;
-  }
-
   private removeFromGpuBucket(entry: TrackedGpuEntry<TBuffer>): void {
-    const bucket = this.gpuBuckets.get(entry.bucketKey);
-    if (!bucket) return;
-    const idx = bucket.indexOf(entry);
-    if (idx >= 0) {
-      bucket.splice(idx, 1);
-    }
+    const usageMap = this.gpuBucketsByUsage.get(entry.usage);
+    const bucket = usageMap?.get(entry.bucketBytes);
+    if (!usageMap || !bucket) return;
+    swapRemoveFromBucket(bucket, entry);
     if (bucket.length === 0) {
-      this.gpuBuckets.delete(entry.bucketKey);
+      usageMap.delete(entry.bucketBytes);
+      if (usageMap.size === 0) {
+        this.gpuBucketsByUsage.delete(entry.usage);
+      }
     }
   }
 

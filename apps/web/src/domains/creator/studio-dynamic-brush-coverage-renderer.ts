@@ -689,76 +689,52 @@ function finitePositive(value: number): boolean {
   return Number.isFinite(value) && value > 0;
 }
 
+function ribbonIsValid(ribbon: NonNullable<StudioDynamicBrushCoverageMark["ribbon"]>): boolean {
+  const kind = ribbon.kind;
+  if (
+    kind !== "flat-nib-ribbon-polygon" && kind !== "paint-roller-ribbon-polygon"
+    && kind !== "dry-media-union-ribbon-polygon" && kind !== "professional-shelf-ribbon-polygon"
+    && kind !== "competitor-specialty-ribbon-polygon"
+  ) return false;
+  const polygons = ribbon.polygons;
+  if (polygons.length === 0) return false;
+  for (let p = 0; p < polygons.length; p += 1) {
+    const pts = polygons[p]!;
+    if (pts.length < 6 || pts.length % 2 !== 0) return false;
+    for (let i = 0; i < pts.length; i += 1) {
+      if (!Number.isFinite(pts[i])) return false;
+    }
+  }
+  if (kind !== "competitor-specialty-ribbon-polygon" || ribbon.contourStyles === undefined) return true;
+  const styles = ribbon.contourStyles;
+  if (styles.length !== polygons.length) return false;
+  for (let i = 0; i < styles.length; i += 1) {
+    const s = styles[i]!;
+    if (
+      (s.role !== "body" && s.role !== "highlight" && s.role !== "shadow")
+      || typeof s.color !== "string" || s.color.length === 0
+      || !Number.isFinite(s.alphaMultiplier) || s.alphaMultiplier <= 0 || s.alphaMultiplier > 1
+    ) return false;
+  }
+  return true;
+}
+
 function markIsValid(mark: StudioDynamicBrushCoverageMark): boolean {
-  return Number.isFinite(mark.x)
-    && Number.isFinite(mark.y)
-    && finitePositive(mark.radiusX)
-    && finitePositive(mark.radiusY)
-    && Number.isFinite(mark.angleRadians)
-    && Number.isFinite(mark.alpha)
-    && typeof mark.color === "string"
-    && mark.color.length > 0
-    && (
-      mark.ribbon === undefined
-      || (
-        (
-          mark.ribbon.kind === "flat-nib-ribbon-polygon"
-          || mark.ribbon.kind === "paint-roller-ribbon-polygon"
-          || mark.ribbon.kind === "dry-media-union-ribbon-polygon"
-          || mark.ribbon.kind === "professional-shelf-ribbon-polygon"
-          || mark.ribbon.kind === "competitor-specialty-ribbon-polygon"
-        )
-        && mark.ribbon.polygons.length > 0
-        && mark.ribbon.polygons.every((points) => (
-          points.length >= 6
-          && points.length % 2 === 0
-          && points.every(Number.isFinite)
-        ))
-        && (
-          mark.ribbon.kind !== "competitor-specialty-ribbon-polygon"
-          || mark.ribbon.contourStyles === undefined
-          || (
-            mark.ribbon.contourStyles.length
-              === mark.ribbon.polygons.length
-            && mark.ribbon.contourStyles.every((style) => (
-              (
-                style.role === "body"
-                || style.role === "highlight"
-                || style.role === "shadow"
-              )
-              && typeof style.color === "string"
-              && style.color.length > 0
-              && Number.isFinite(style.alphaMultiplier)
-              && style.alphaMultiplier > 0
-              && style.alphaMultiplier <= 1
-            ))
-          )
-        )
-      )
-    )
-    && (
-      mark.texture === undefined
-      || (
-        mark.texture.kind === "alpha-map"
-        && studioBrushTextureAlphaMapIsValid(mark.texture.alphaMap)
-      )
-    )
-    && !(mark.texture && mark.falloff)
-    && !(mark.ribbon && (mark.texture || mark.falloff))
-    && (
-      mark.falloff === undefined
-      || (
-        mark.falloff.kind === "analytic-radial"
-        && finitePositive(mark.falloff.exponent)
-        && mark.falloff.exponent >= ANALYTIC_FALLOFF_EXPONENT_MIN
-        && mark.falloff.exponent <= ANALYTIC_FALLOFF_EXPONENT_MAX
-        && (
-          mark.falloff.tone === undefined
-          || mark.falloff.tone
-            === STUDIO_BRUSH_SOFT_FALLOFF_LINEAR_ACCUMULATION_TONE
-        )
-      )
-    );
+  if (
+    !Number.isFinite(mark.x) || !Number.isFinite(mark.y)
+    || !finitePositive(mark.radiusX) || !finitePositive(mark.radiusY)
+    || !Number.isFinite(mark.angleRadians) || !Number.isFinite(mark.alpha)
+    || typeof mark.color !== "string" || mark.color.length === 0
+  ) return false;
+  if (mark.ribbon !== undefined && !ribbonIsValid(mark.ribbon)) return false;
+  if (mark.texture !== undefined && (mark.texture.kind !== "alpha-map" || !studioBrushTextureAlphaMapIsValid(mark.texture.alphaMap))) return false;
+  if ((mark.texture && mark.falloff) || (mark.ribbon && (mark.texture || mark.falloff))) return false;
+  if (mark.falloff === undefined) return true;
+  return mark.falloff.kind === "analytic-radial"
+    && finitePositive(mark.falloff.exponent)
+    && mark.falloff.exponent >= ANALYTIC_FALLOFF_EXPONENT_MIN
+    && mark.falloff.exponent <= ANALYTIC_FALLOFF_EXPONENT_MAX
+    && (mark.falloff.tone === undefined || mark.falloff.tone === STUDIO_BRUSH_SOFT_FALLOFF_LINEAR_ACCUMULATION_TONE);
 }
 
 function proceduralSoftTipFalloffExponent(
@@ -1122,10 +1098,11 @@ export function planStudioDynamicBrushCoverageMarks(
     }
     materialDabVariations = bridgedVariations;
   }
-  const tipDefinitions = [
-    dynamics.tip,
-    ...dynamics.tipLayers.map((layer) => layer.tip),
-  ];
+  const layerCount = dynamics.tipLayers.length;
+  const tipCount = 1 + layerCount;
+  const tipDefinitions: NormalizedStudioBrushTipSettings[] = new Array(tipCount);
+  tipDefinitions[0] = dynamics.tip;
+  for (let i = 0; i < layerCount; i += 1) tipDefinitions[i + 1] = dynamics.tipLayers[i]!.tip;
   const grainActive = dynamics.grain.amount > 0;
   const dualBrush = dynamics.dualBrush;
   const fullTextureAuthority = studioDynamicBrushUsesFullTextureAuthority(dynamics);
@@ -1140,64 +1117,44 @@ export function planStudioDynamicBrushCoverageMarks(
           alphaMap: buildStudioBrushTipAlphaMap(dualBrush.tip),
         }
       : null;
-  const tipUsesAnalyticFalloff = tipDefinitions.map((tip, tipIndex) => (
-    r8GrainSampler === null
-    && grainTile === null
-    && studioBrushTipUsesAnalyticSoftFalloff(
-        tip,
-        tipIndex === 0,
-        dualBrush,
-        fullTextureAuthority,
-      )
-  ));
   /*
    * Linear-accumulation opt-in (dryMediaKernelProgram idiom): only dynamics carrying the exact
    * fresh-authoring `softFalloffLinearProgram` pin mint the versioned tone onto their analytic
-   * falloff marks. Every unpinned snapshot — every persisted pre-wave stroke — plans tone-less
-   * marks and replays its historical sRGB skirt byte-identically. The guard re-validates the pin
-   * here so a hand-built settings object can never reach the linear ramp with a malformed pin.
+   * falloff marks. Every unpinned snapshot plans tone-less marks byte-identically.
    */
   const softFalloffTone: StudioBrushSoftFalloffStampTone | undefined =
-    isStudioSoftFalloffLinearAccumulationProgramPin(
-      dynamics.softFalloffLinearProgram,
-    )
+    isStudioSoftFalloffLinearAccumulationProgramPin(dynamics.softFalloffLinearProgram)
       ? STUDIO_BRUSH_SOFT_FALLOFF_LINEAR_ACCUMULATION_TONE
       : undefined;
   const buildValidatedAnalyticFalloff = (
     tip: NormalizedStudioBrushTipSettings,
   ): StudioDynamicBrushCoverageMark["falloff"] | null => {
     const exponent = proceduralSoftTipFalloffExponent(tip);
-    if (!finitePositive(exponent) || exponent < ANALYTIC_FALLOFF_EXPONENT_MIN || exponent > ANALYTIC_FALLOFF_EXPONENT_MAX) {
-      return null;
-    }
-    return softFalloffTone
-      ? { kind: "analytic-radial", exponent, tone: softFalloffTone }
-      : { kind: "analytic-radial", exponent };
+    if (!finitePositive(exponent) || exponent < ANALYTIC_FALLOFF_EXPONENT_MIN || exponent > ANALYTIC_FALLOFF_EXPONENT_MAX) return null;
+    return softFalloffTone ? { kind: "analytic-radial", exponent, tone: softFalloffTone } : { kind: "analytic-radial", exponent };
   };
-  const tipAnalyticFalloffs = tipDefinitions.map((tip, tipIndex) =>
-    tipUsesAnalyticFalloff[tipIndex] ? buildValidatedAnalyticFalloff(tip) : null,
-  );
+  const tipUsesAnalyticFalloff: boolean[] = new Array(tipCount);
+  const tipAnalyticFalloffs: (StudioDynamicBrushCoverageMark["falloff"] | null)[] = new Array(tipCount);
+  const tipUsesEllipse: boolean[] = new Array(tipCount);
+  const tipAlphaMaps: (StudioBrushTipAlphaMap | null)[] = new Array(tipCount);
+  for (let tipIndex = 0; tipIndex < tipCount; tipIndex += 1) {
+    const tip = tipDefinitions[tipIndex]!;
+    const useAnalytic = r8GrainSampler === null && grainTile === null
+      && studioBrushTipUsesAnalyticSoftFalloff(tip, tipIndex === 0, dualBrush, fullTextureAuthority);
+    const useEllipse = !grainActive && (tipIndex === 0 ? studioBrushDualTipUsesSolidEllipse(tip, dualBrush) : studioBrushTipUsesSolidEllipse(tip));
+    tipUsesAnalyticFalloff[tipIndex] = useAnalytic;
+    tipAnalyticFalloffs[tipIndex] = useAnalytic ? buildValidatedAnalyticFalloff(tip) : null;
+    tipUsesEllipse[tipIndex] = useEllipse;
+    tipAlphaMaps[tipIndex] = dryMediaUnionRibbonAuthority || (tipIndex === 0 && dryMediaKernelTipMaterial !== null) || useEllipse || useAnalytic
+      ? null
+      : tipIndex === 0 ? composeStudioBrushDualTipAlphaMap(tip, dualBrush) : buildStudioBrushTipAlphaMap(tip);
+  }
   const secondaryScreenDualAnalytic =
     decomposedLegacyScreenDual !== null
     && studioBrushTipUsesAnalyticSoftFalloff(decomposedLegacyScreenDual.tip, false, undefined, false);
   const secondaryScreenDualFalloff = secondaryScreenDualAnalytic
     ? buildValidatedAnalyticFalloff(decomposedLegacyScreenDual.tip)
     : null;
-  const tipUsesEllipse = tipDefinitions.map((tip, tipIndex) => (
-    !grainActive && (tipIndex === 0
-      ? studioBrushDualTipUsesSolidEllipse(tip, dualBrush)
-      : studioBrushTipUsesSolidEllipse(tip))
-  ));
-  const tipAlphaMaps = tipDefinitions.map((tip, tipIndex) => (
-    dryMediaUnionRibbonAuthority
-      || (tipIndex === 0 && dryMediaKernelTipMaterial !== null)
-      || tipUsesEllipse[tipIndex]
-      || tipUsesAnalyticFalloff[tipIndex]
-      ? null
-      : tipIndex === 0
-        ? composeStudioBrushDualTipAlphaMap(tip, dualBrush)
-        : buildStudioBrushTipAlphaMap(tip)
-  ));
   if (r8GrainSampler) {
     const enabledMapBytesPerDab = tipAlphaMaps.reduce((total, map, tipIndex) => {
       if (tipIndex > 0 && (dynamics.tipLayers[tipIndex - 1]?.opacity ?? 0) <= 0) {
@@ -1318,9 +1275,12 @@ export function planStudioDynamicBrushCoverageMarks(
     !professionalShelfRibbonAuthority
     && !competitorSpecialtyRibbonAuthority
     && dynamics.tipLayers.length > 0;
-  const dryMediaStreamScratch = streamDryMediaInPlace
-    ? createStudioDryMediaMutableDabScratch()
-    : null;
+  const dryMediaStreamScratch = streamDryMediaInPlace ? createStudioDryMediaMutableDabScratch() : null;
+  const r2OriginsByChannel = new Map<number, Float64Array>();
+  const dabAnchorScratch = new Float64Array(2);
+  const oddStampGrid = stampGrid % 2 === 0 ? stampGrid + 1 : stampGrid;
+  const oddStampHalf = (oddStampGrid - 1) / 2;
+  const antiHalfGrid = Math.max(1, (Math.max(3, stampGrid) - 1) * 0.5);
 
   for (let variationIndex = 0; variationIndex < materialDabVariations.length; variationIndex += 1) {
     const dabs = materialDabVariations[variationIndex]!;
@@ -1354,11 +1314,6 @@ export function planStudioDynamicBrushCoverageMarks(
                 footprintGrainKernel!, x, y, radiusX, radiusY, angleRadians, 0, cosine, sine,
               ) * paperAcrossFootprintWithTrig(x, y, radiusX, radiusY, cosine, sine);
             };
-    const r2OriginsByChannel = new Map<number, Float64Array>();
-    const dabAnchorScratch = new Float64Array(2);
-    const oddStampGrid = stampGrid % 2 === 0 ? stampGrid + 1 : stampGrid;
-    const oddStampHalf = (oddStampGrid - 1) / 2;
-    const antiHalfGrid = Math.max(1, (Math.max(3, stampGrid) - 1) * 0.5);
     const appendSampledTipMap = (
       sampledDab: StudioBrushComposableDab,
       alphaMap: StudioBrushTipAlphaMap,
@@ -1977,29 +1932,11 @@ function candidateScales(
   context: StudioDynamicBrushCoverageDestinationContext,
   _activeDraft: boolean
 ): readonly number[] {
-  const maximumQualityScale = 4;
-  // 텍스처 스탬프는 타일 래스터를 한 번만 리샘플해야 피크 알파가 살아남는다(ADR 0010).
-  // 1× 미만 타일은 조판 뒤 확대 블릿이라 겹침 코어가 무너진다 — 실측 0.8×에서 sumAlpha
-  // 216→81(2026-08-24 패리티 리포트 §8). 그래서 하한은 물리 배율이 아니라 1×이다.
-  const minimum = 1;
-  const physicalScale = destinationPhysicalScale(context);
-  // Below 0.75x we oversample and let the destination transform downsample. This spends extra
-  // pixels but never lowers output quality or changes document-space geometry.
-  //
-  // Above 4x, keeping a 1:1 physical backing store can multiply a stroke's tile count without
-  // bound. Cap the first attempt at the renderer's quality ceiling, then progressively lower only
-  // the *offscreen raster resolution* when the sparse-tile/reference budget cannot admit it.
-  // Geometry, dab alpha and the final stroke-local opacity composite remain unchanged at every
-  // candidate, so budget pressure cannot turn bounded-flow-v2 into legacy per-dab-opacity pixels.
-  const wanted = Math.min(
-    maximumQualityScale,
-    Math.max(minimum, physicalScale),
-  );
-  const candidates = [wanted, 2, 1, minimum];
-  return candidates.filter((scale, index) => (
-    scale <= wanted
-    && candidates.findIndex((candidate) => Math.abs(candidate - scale) < 1e-9) === index
-  ));
+  const wanted = Math.min(4, Math.max(1, destinationPhysicalScale(context)));
+  const out: number[] = Number.isFinite(wanted) ? [wanted] : [];
+  if (2 < wanted - 1e-9) out.push(2);
+  if (1 < wanted - 1e-9) out.push(1);
+  return out;
 }
 
 function planTilesAtScale(
@@ -2042,12 +1979,10 @@ function planTilesAtScale(
     }
   }
 
-  return {
-    bins: [...bins.values()].sort((left, right) => left.tileY - right.tileY || left.tileX - right.tileX),
-    scale,
-    allocatedBytes: bins.size * bytesPerTile,
-    tileMarkReferences,
-  };
+  const binList = bins.size <= 1
+    ? [...bins.values()]
+    : [...bins.values()].sort((left, right) => left.tileY - right.tileY || left.tileX - right.tileX);
+  return { bins: binList, scale, allocatedBytes: bins.size * bytesPerTile, tileMarkReferences };
 }
 
 function planCommittedStreamingTilesAtScale(
@@ -2092,16 +2027,22 @@ function planCommittedStreamingTilesAtScale(
       if (!Number.isSafeInteger(tileMarkReferences)) return null;
     }
 
-    for (const bin of counted.values()) bin.markIndexes = new Uint32Array(bin.count);
-    for (let markIndex = 0; markIndex < markCount; markIndex += 1) {
-      const rOff = markIndex * 4;
-      const minTx = cachedRanges[rOff]!, minTy = cachedRanges[rOff + 1]!, maxTx = cachedRanges[rOff + 2]!, maxTy = cachedRanges[rOff + 3]!;
-      for (let tileY = minTy; tileY <= maxTy; tileY += 1) {
-        for (let tileX = minTx; tileX <= maxTx; tileX += 1) {
-          const key = packCoverageTileKey(tileX, tileY);
-          const bin = lastBin !== null && key === lastKey ? lastBin : (lastKey = key, lastBin = counted.get(key)!);
-          bin.markIndexes[bin.cursor] = markIndex;
-          bin.cursor += 1;
+    if (counted.size === 1 && lastBin !== null && lastBin.count === markCount) {
+      const idx = new Uint32Array(markCount);
+      for (let i = 0; i < markCount; i += 1) idx[i] = i;
+      lastBin.markIndexes = idx;
+    } else {
+      for (const bin of counted.values()) bin.markIndexes = new Uint32Array(bin.count);
+      for (let markIndex = 0; markIndex < markCount; markIndex += 1) {
+        const rOff = markIndex * 4;
+        const minTx = cachedRanges[rOff]!, minTy = cachedRanges[rOff + 1]!, maxTx = cachedRanges[rOff + 2]!, maxTy = cachedRanges[rOff + 3]!;
+        for (let tileY = minTy; tileY <= maxTy; tileY += 1) {
+          for (let tileX = minTx; tileX <= maxTx; tileX += 1) {
+            const key = packCoverageTileKey(tileX, tileY);
+            const bin = lastBin !== null && key === lastKey ? lastBin : (lastKey = key, lastBin = counted.get(key)!);
+            bin.markIndexes[bin.cursor] = markIndex;
+            bin.cursor += 1;
+          }
         }
       }
     }
@@ -2109,7 +2050,9 @@ function planCommittedStreamingTilesAtScale(
     const surfacePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE + STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS * 2;
     const allocatedBytes = counted.size * (surfacePixels * surfacePixels * 4);
     if (!Number.isSafeInteger(allocatedBytes)) return null;
-    const bins = [...counted.values()].sort((left, right) => left.tileY - right.tileY || left.tileX - right.tileX);
+    const bins = counted.size <= 1
+      ? [...counted.values()]
+      : [...counted.values()].sort((left, right) => left.tileY - right.tileY || left.tileX - right.tileX);
     counted.clear();
     return { bins, scale, allocatedBytes, tileMarkReferences };
   } catch {
@@ -2327,7 +2270,7 @@ function renderTileMarksToSurfaceContext(
 ): void {
   surfaceContext.setTransform(1, 0, 0, 1, 0, 0);
   surfaceContext.clearRect(0, 0, surfacePixels, surfacePixels);
-  surfaceContext.globalCompositeOperation = "source-over";
+  if (surfaceContext.globalCompositeOperation !== "source-over") surfaceContext.globalCompositeOperation = "source-over";
   const tx = bleedPixels - bin.tileX * tilePixels, ty = bleedPixels - bin.tileY * tilePixels;
   surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, tx, ty);
   const canDirectTransform = typeof (surfaceContext as { getTransform?: unknown }).getTransform === "function";
@@ -2335,11 +2278,14 @@ function renderTileMarksToSurfaceContext(
   let prevSmooth: boolean | undefined, prevQuality: ImageSmoothingQuality | undefined;
   let dirtyTransform = false;
   try {
+    const markIndexes = bin.markIndexes;
+    const idxCount = markIndexes.length;
     if (canDirectTransform) {
       TILE_BASE_TRANSFORM_SCRATCH[0] = plan.scale; TILE_BASE_TRANSFORM_SCRATCH[1] = 0;
       TILE_BASE_TRANSFORM_SCRATCH[2] = 0; TILE_BASE_TRANSFORM_SCRATCH[3] = plan.scale;
       TILE_BASE_TRANSFORM_SCRATCH[4] = tx; TILE_BASE_TRANSFORM_SCRATCH[5] = ty;
       tileBase = TILE_BASE_TRANSFORM_SCRATCH;
+      if (idxCount > 0) dirtyTransform = true;
       if ("imageSmoothingEnabled" in surfaceContext && surfaceContext.imageSmoothingEnabled !== true) {
         prevSmooth = surfaceContext.imageSmoothingEnabled; surfaceContext.imageSmoothingEnabled = true;
       }
@@ -2347,9 +2293,8 @@ function renderTileMarksToSurfaceContext(
         prevQuality = surfaceContext.imageSmoothingQuality; surfaceContext.imageSmoothingQuality = "high";
       }
     }
-    for (const markIndex of bin.markIndexes) {
-      if (tileBase !== null) dirtyTransform = true;
-      if (renderStudioDynamicBrushCoverageMark(surfaceContext, marks[markIndex]!, 1, factory, tileBase)) dirtyTransform = true;
+    for (let i = 0; i < idxCount; i += 1) {
+      if (renderStudioDynamicBrushCoverageMark(surfaceContext, marks[markIndexes[i]!]!, 1, factory, tileBase)) dirtyTransform = true;
     }
   } finally {
     if (dirtyTransform) surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, tx, ty);
@@ -2372,19 +2317,20 @@ function renderTileMarksToSurfaceContext(
 
 function prepareTileSurfaces(
   plan: TilePlan, marks: readonly StudioDynamicBrushCoverageMark[], factory: StudioCoverageSurfaceFactory,
-  brushId?: string, physicalOpts?: { readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin; readonly enablePhysicalMedia?: boolean },
+  options: { readonly brushId?: string; readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin; readonly enablePhysicalMedia?: boolean },
 ): readonly PreparedTile[] | null {
   const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
   const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
   const surfacePixels = tilePixels + bleedPixels * 2;
   const prepared: PreparedTile[] = [];
   try {
-    for (const bin of plan.bins) {
+    for (let i = 0; i < plan.bins.length; i += 1) {
+      const bin = plan.bins[i]!;
       const surface = factory(surfacePixels, surfacePixels);
       const context = surface?.getContext("2d", { alpha: true });
       if (!surface || !context) { releasePreparedTiles(prepared); return null; }
-      renderTileMarksToSurfaceContext(context, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, { brushId, ...physicalOpts });
-      prepared.push({ ...bin, surface });
+      renderTileMarksToSurfaceContext(context, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, options);
+      prepared.push({ tileX: bin.tileX, tileY: bin.tileY, markIndexes: bin.markIndexes, surface });
     }
     return prepared;
   } catch { releasePreparedTiles(prepared); return null; }
@@ -2449,8 +2395,8 @@ type StudioCommittedCoverageStreamingResult =
  */
 function compositeCommittedCoverageStreaming(
   context: StudioDynamicBrushCoverageDestinationContext, marks: readonly StudioDynamicBrushCoverageMark[],
-  plan: TilePlan, opacity: number, factory: StudioCoverageSurfaceFactory, brushId?: string,
-  physicalOpts?: { readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin; readonly enablePhysicalMedia?: boolean },
+  plan: TilePlan, opacity: number, factory: StudioCoverageSurfaceFactory,
+  options: { readonly brushId?: string; readonly physicalMediaProgram?: StudioPhysicalMediaProgramPin; readonly enablePhysicalMedia?: boolean },
 ): StudioCommittedCoverageStreamingResult {
   const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
   const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
@@ -2468,9 +2414,10 @@ function compositeCommittedCoverageStreaming(
     destinationSaved = true;
     context.globalAlpha = clampAlpha(context.globalAlpha) * opacity;
     const tileLogicalSize = tilePixels / plan.scale;
-    for (const bin of plan.bins) {
+    for (let i = 0; i < plan.bins.length; i += 1) {
+      const bin = plan.bins[i]!;
       phase = "surface";
-      renderTileMarksToSurfaceContext(surfaceContext, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, { brushId, ...physicalOpts });
+      renderTileMarksToSurfaceContext(surfaceContext, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, options);
       phase = "destination";
       destinationStarted = true;
       context.drawImage(surface, bleedPixels, bleedPixels, tilePixels, tilePixels, bin.tileX * tileLogicalSize, bin.tileY * tileLogicalSize, tileLogicalSize, tileLogicalSize);
@@ -2479,7 +2426,7 @@ function compositeCommittedCoverageStreaming(
     destinationSaved = false;
     return { status: "rendered", peakAllocatedBytes };
   } catch {
-    if (destinationSaved) try { context.restore(); } catch {}
+    if (destinationSaved) try { context.restore(); } catch { /* preserve fail-closed result */ }
     const reason = phase === "destination" ? "destination-composite-failed" : "surface-render-failed";
     return destinationStarted ? { status: "partial", reason } : { status: "failed", reason };
   } finally {
@@ -2500,7 +2447,9 @@ export function renderStudioDynamicBrushCoverage(
 ): StudioDynamicBrushCoverageRenderResult {
   const opacity = clampAlpha(options.opacity);
   if (marks.length === 0 || opacity <= 0) return { status: "empty" };
-  if (!marks.every(markIsValid)) return { status: "rejected", reason: "invalid-mark" };
+  for (let i = 0; i < marks.length; i += 1) {
+    if (!markIsValid(marks[i]!)) return { status: "rejected", reason: "invalid-mark" };
+  }
   const cacheKey = !options.activeDraft ? options.committedCacheKey : undefined;
   const tactileReliefMode = cacheKey ? resolveCommittedCoverageReliefMode(options.brushId) : "off";
   const scales = candidateScales(context, options.activeDraft);
@@ -2537,7 +2486,7 @@ export function renderStudioDynamicBrushCoverage(
         selectedPlan = committedPlan;
         break;
       }
-      const streamed = compositeCommittedCoverageStreaming(context, marks, committedPlan, opacity, factory, options.brushId, options);
+      const streamed = compositeCommittedCoverageStreaming(context, marks, committedPlan, opacity, factory, options);
       if (streamed.status !== "rendered") {
         return streamed.status === "partial"
           ? { status: "partial", reason: streamed.reason }
@@ -2569,7 +2518,7 @@ export function renderStudioDynamicBrushCoverage(
   }
   if (!selectedPlan) return { status: "rejected", reason: lastFailure };
 
-  const prepared = selectedCacheEntry?.prepared ?? prepareTileSurfaces(selectedPlan, marks, factory, options.brushId, options);
+  const prepared = selectedCacheEntry?.prepared ?? prepareTileSurfaces(selectedPlan, marks, factory, options);
   if (!prepared) {
     return {
       status: "unavailable",
