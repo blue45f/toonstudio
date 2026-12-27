@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_RASTER_CRDT_VERSION } from "../../../shared/lib/studio-crdt-raster-ops";
@@ -45,6 +46,21 @@ function importedSpecifiers(source: string): string[] {
   return [...withoutComments.matchAll(PRODUCTION_IMPORT)].map((match) => match[1] ?? "");
 }
 
+function forwardedNames(source: string, from: string): string[] {
+  const file = ts.createSourceFile("studio-crdt-raster-ops.ts", source, ts.ScriptTarget.Latest);
+  return file.statements.flatMap((node) => {
+    if (!ts.isExportDeclaration(node) || !node.exportClause || !ts.isNamedExports(node.exportClause)
+      || !node.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier)) {
+      throw new Error("래스터 연산 진입점에는 이름을 지정한 재내보내기만 허용해요.");
+    }
+    expect(node.moduleSpecifier.text).toBe(from);
+    return node.exportClause.elements.map((item) => {
+      expect(item.propertyName).toBeUndefined();
+      return (node.isTypeOnly || item.isTypeOnly ? "type " : "") + item.name.text;
+    });
+  }).sort();
+}
+
 describe("studio production raster-ops import hygiene", () => {
   it("binds STUDIO_RASTER_CRDT_VERSION from the lib implementation through the live facade", () => {
     expect(STUDIO_RASTER_CRDT_VERSION).toBe(1);
@@ -53,7 +69,10 @@ describe("studio production raster-ops import hygiene", () => {
       fileURLToPath(new URL("./studio-crdt-raster-ops.ts", import.meta.url)),
       "utf8",
     );
-    expect(facade).toContain('export * from "../../../shared/lib/studio-crdt-raster-ops"');
+    const shared = readFileSync(join(LIB_ROOT, "studio-crdt-raster-ops.ts"), "utf8");
+    expect(forwardedNames(facade, "../../../shared/lib/studio-crdt-raster-ops")).toEqual(
+      forwardedNames(shared, "@toonstudio/contracts/studio-crdt-raster-ops"),
+    );
     expect(facade).not.toMatch(/studio-crdt-raster-ops\.test/);
   });
 
