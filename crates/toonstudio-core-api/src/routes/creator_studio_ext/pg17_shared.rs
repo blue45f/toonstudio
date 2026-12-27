@@ -16,13 +16,26 @@ pub(crate) const CACHE_PUBLIC_READ: &str =
     "public, max-age=60, s-maxage=300, stale-while-revalidate=900, stale-if-error=86400";
 pub(crate) const VARY_AUTH: &str = "Authorization, Cookie, X-User-Id";
 
-const FORBIDDEN_PROJECTION_KEYS: [&str; 10] = [
+const FORBIDDEN_TEAM_MEMBER_KEYS: [&str; 10] = [
     "payoutHandle",
     "objectPath",
     "deleteToken",
     "tokenHash",
     "passwordHash",
     "invitationId",
+    "providerId",
+    "inviteToken",
+    "recipientBindingHash",
+    "ciphertext",
+];
+
+// 본인 초대함(`GET /api/creator/team/invitations`) 응답만 수락/거절에 필요한 `invitationId`를 보존한다.
+const FORBIDDEN_PERSONAL_INVITATION_KEYS: [&str; 9] = [
+    "payoutHandle",
+    "objectPath",
+    "deleteToken",
+    "tokenHash",
+    "passwordHash",
     "providerId",
     "inviteToken",
     "recipientBindingHash",
@@ -170,32 +183,50 @@ pub(crate) fn parse_bool_flag(body: &Value, keys: &[&str], msg: &str) -> Result<
     Err(with_no_store_err(ApiError::bad_request(msg)))
 }
 
-/// 외부 응답에서 금지 필드(`FORBIDDEN_PROJECTION_KEYS`)를 재귀 제거한다.
-/// `reviewToken`은 `create_review_link` 최초 발급 응답(`allow_review_token = true`)에서만 유지한다.
-pub(crate) fn sanitize_creator_json(val: &mut Value, allow_review_token: bool) {
+fn sanitize_creator_json_with_keys(
+    val: &mut Value,
+    forbidden_keys: &[&str],
+    allow_review_token: bool,
+) {
     match val {
         Value::Object(map) => {
-            for key in FORBIDDEN_PROJECTION_KEYS {
-                map.remove(key);
+            for key in forbidden_keys {
+                map.remove(*key);
             }
             if !allow_review_token {
                 map.remove("reviewToken");
             }
             for child in map.values_mut() {
-                sanitize_creator_json(child, allow_review_token);
+                sanitize_creator_json_with_keys(child, forbidden_keys, allow_review_token);
             }
         }
         Value::Array(arr) => {
             for item in arr {
-                sanitize_creator_json(item, allow_review_token);
+                sanitize_creator_json_with_keys(item, forbidden_keys, allow_review_token);
             }
         }
         _ => {}
     }
 }
 
+/// 외부 응답에서 금지 필드(`FORBIDDEN_TEAM_MEMBER_KEYS`, `invitationId` 포함)를 재귀 제거한다.
+/// `reviewToken`은 `create_review_link` 최초 발급 응답(`allow_review_token = true`)에서만 유지한다.
+pub(crate) fn sanitize_creator_json(val: &mut Value, allow_review_token: bool) {
+    sanitize_creator_json_with_keys(val, &FORBIDDEN_TEAM_MEMBER_KEYS, allow_review_token);
+}
+
+/// 본인 초대함(`GET /api/creator/team/invitations`) 응답에서 `invitationId`를 유지하고 나머지 금지 필드를 제거한다.
+pub(crate) fn sanitize_personal_invitation_json(val: &mut Value) {
+    sanitize_creator_json_with_keys(val, &FORBIDDEN_PERSONAL_INVITATION_KEYS, false);
+}
+
 pub(crate) fn clean_json_resp(status: u16, mut value: Value) -> HttpResponse {
     sanitize_creator_json(&mut value, false);
+    private_no_store_json(status, &value)
+}
+
+pub(crate) fn clean_personal_invitation_json_resp(status: u16, mut value: Value) -> HttpResponse {
+    sanitize_personal_invitation_json(&mut value);
     private_no_store_json(status, &value)
 }
 
@@ -313,4 +344,73 @@ pub(crate) fn require_visible_work_pg17(
         )));
     }
     Ok(work)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splits_invitation_id_filter_between_team_members_and_personal_inbox() {
+        let sample = json!({
+            "items": [{
+                "workId": "work-1",
+                "invitationId": "inv-123",
+                "payoutHandle": "secret-bank",
+                "objectPath": "private/path",
+                "deleteToken": "del-tok",
+                "tokenHash": "tok-hash",
+                "passwordHash": "pw-hash",
+                "providerId": "r2",
+                "inviteToken": "inv-tok",
+                "recipientBindingHash": "bind-hash",
+                "ciphertext": "cipher-blob",
+                "reviewToken": "rev-tok"
+            }]
+        });
+
+        let mut team_payload = sample.clone();
+        sanitize_creator_json(&mut team_payload, false);
+        let team_item = &team_payload["items"][0];
+        assert!(team_item.get("invitationId").is_none());
+        for forbidden in FORBIDDEN_TEAM_MEMBER_KEYS {
+            assert!(team_item.get(forbidden).is_none(), "team leaked {forbidden}");
+        }
+        assert!(team_item.get("reviewToken").is_none());
+        assert_eq!(team_item["workId"], json!("work-1"));
+
+        let mut inbox_payload = sample;
+        sanitize_personal_invitation_json(&mut inbox_payload);
+        let inbox_item = &inbox_payload["items"][0];
+        assert_eq!(inbox_item["invitationId"], json!("inv-123"));
+        for forbidden in FORBIDDEN_PERSONAL_INVITATION_KEYS {
+            assert!(inbox_item.get(forbidden).is_none(), "inbox leaked {forbidden}");
+        }
+        assert!(inbox_item.get("reviewToken").is_none());
+        assert_eq!(inbox_item["workId"], json!("work-1"));
+
+        let mut inbox_array_payload = json!([{
+            "workId": "work-2",
+            "invitationId": "inv-456",
+            "payoutHandle": "secret-bank",
+            "objectPath": "private/path",
+            "deleteToken": "del-tok",
+            "tokenHash": "tok-hash",
+            "passwordHash": "pw-hash",
+            "providerId": "r2",
+            "inviteToken": "inv-tok",
+            "recipientBindingHash": "bind-hash",
+            "ciphertext": "cipher-blob",
+            "reviewToken": "rev-tok"
+        }]);
+        sanitize_personal_invitation_json(&mut inbox_array_payload);
+        let inbox_arr = inbox_array_payload.as_array().expect("root array");
+        assert_eq!(inbox_arr.len(), 1);
+        assert_eq!(inbox_arr[0]["invitationId"], json!("inv-456"));
+        assert_eq!(inbox_arr[0]["workId"], json!("work-2"));
+        for forbidden in FORBIDDEN_PERSONAL_INVITATION_KEYS {
+            assert!(inbox_arr[0].get(forbidden).is_none(), "inbox array leaked {forbidden}");
+        }
+        assert!(inbox_arr[0].get("reviewToken").is_none());
+    }
 }
