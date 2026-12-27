@@ -19,7 +19,6 @@ function makeKvStore(): StudioAsyncKeyValueStore {
     async get(key) { return map.get(key) ?? null; },
     async set(key, value) { map.set(key, value); },
     async delete(key) { map.delete(key); },
-    async listKeys() { return [...map.keys()]; },
   };
 }
 

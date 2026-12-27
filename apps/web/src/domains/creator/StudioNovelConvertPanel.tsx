@@ -54,7 +54,7 @@ import {
   type NovelScriptDraft,
   type NovelSpeakerSource,
 } from "./workspace/novel-convert";
-import { StudioNovelEpisodeQueue } from "./StudioNovelEpisodeQueue";
+import { StudioNovelEpisodeQueue } from "./workspace/StudioNovelEpisodeQueue";
 import type { StudioWriterRoomDocument } from "./studio-writer-room";
 import { readWrittenText, WRITTEN_TEXT_ACCEPT } from "./text-import/read-written-text";
 

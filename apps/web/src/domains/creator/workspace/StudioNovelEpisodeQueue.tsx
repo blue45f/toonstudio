@@ -16,7 +16,7 @@ import {
   buildNovelEpisodeDirectorSession,
   splitNovelIntoEpisodes,
   type NovelEpisodeSplitReason,
-} from "./workspace/novel-episode-splitter";
+} from "./novel-episode-splitter";
 
 export interface StudioNovelEpisodeQueueProps {
   readonly sourceText: string;

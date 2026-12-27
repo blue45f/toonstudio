@@ -114,38 +114,39 @@ function routeUnifiedAsset(
       return true;
     case "local": {
       assertInsertMutationAllowed(toolBelt);
+      const asset = item.source.value;
       const canvasWidth = studioPageCanvasWidth(toolBelt.activePage);
       const placement = resolveStudioInsertPlacement(placementMode, {
         canvasWidth,
         canvasHeight: toolBelt.canvasH,
         selectionBounds,
       });
-      if (item.source.value.kind === "bg3d" && handlers.insertSavedBg3dMaterial) {
-        return handlers.insertSavedBg3dMaterial(item.source.value, { placement });
+      if (asset.kind === "bg3d" && handlers.insertSavedBg3dMaterial) {
+        return handlers.insertSavedBg3dMaterial(asset, { placement });
       }
       if (!placement) {
-        return insertStudioAssetWithProvenance(item.source.value, handlers.addRenderedImage);
+        return insertStudioAssetWithProvenance(asset, handlers.addRenderedImage);
       }
       const placed = createCanvasImageElement({
-        id: `insert-preview:${item.source.value.id}`,
-        src: item.source.value.dataUrl,
+        id: `insert-preview:${asset.id}`,
+        src: asset.dataUrl,
         canvasWidth,
         canvasHeight: toolBelt.canvasH,
-        sourceWidth: item.source.value.width,
-        sourceHeight: item.source.value.height,
+        sourceWidth: asset.width,
+        sourceHeight: asset.height,
         placement,
       });
       return (async () => {
-        const serialMeta = (await readSerialReverseAssetMetadata(item.source.value.id))
-          ?? (item.source.value.contentHash ? await readSerialReverseAssetMetadata(item.source.value.contentHash) : null);
+        const serialMeta = (await readSerialReverseAssetMetadata(asset.id))
+          ?? (asset.contentHash ? await readSerialReverseAssetMetadata(asset.contentHash) : null);
         return handlers.addRenderedImage(
-          item.source.value.dataUrl,
-          item.source.value.width,
-          item.source.value.height,
+          asset.dataUrl,
+          asset.width,
+          asset.height,
           serialMeta?.aiProvenance,
           undefined,
           {
-            ...studioBundleSourceCreditProperties(item.source.value),
+            ...studioBundleSourceCreditProperties(asset),
             ...(serialMeta ? {
               name: serialMeta.name,
               sourceRights: serialMeta.sourceRights,

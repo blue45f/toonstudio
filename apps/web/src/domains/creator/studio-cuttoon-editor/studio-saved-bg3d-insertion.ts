@@ -9,6 +9,7 @@ import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El, ImageEl } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import type { CanvasImagePlacement } from "../studio-image-placement";
+import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 
 export type InsertSavedBg3dMaterial = (asset: StudioAsset, options?: {
   readonly placement?: CanvasImagePlacement;
@@ -36,7 +37,7 @@ interface Context {
   readonly canApplyMutation: (ticket: StudioEditorMutationTicket) => boolean;
   readonly readScope: () => Scope;
   readonly readAssets: () => readonly StudioAsset[];
-  readonly addImage: (src: string, width: number, height: number, provenance?: undefined, animated?: boolean,
+  readonly addImage: (src: string, width: number, height: number, provenance?: StudioPublishAiProvenance | undefined, animated?: boolean,
     patch?: Partial<ImageEl> & { name?: string }, placement?: CanvasImagePlacement) => boolean;
   readonly closeMenu: (menu: object) => void;
   readonly reportReadFailure: () => void;

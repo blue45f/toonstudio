@@ -23,6 +23,7 @@ import { buildStudioProjectArchive, importStudioProjectArchive } from "../projec
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 
 import type { FrameEl, ImageEl } from "../studio-element-model";
+import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 
 const CREDIT = studioBundleCreditFixture();
 const IMAGE: ImageEl = { id: "placed", type: "image", src: CREDIT.renderPath, x: 0, y: 0, width: 10, height: 10, rotation: 0, bundleSourceCredit: CREDIT };
@@ -55,9 +56,9 @@ describe("번들 렌더의 정식 출처 계약", () => {
         src: string,
         width: number,
         height: number,
-        provenance?: undefined,
+        provenance?: StudioPublishAiProvenance | undefined,
         animated?: boolean,
-        patch?: Pick<ImageEl, "bundleSourceCredit" | "communityAssetCredit" | "aiProvenance"> & { name?: string },
+        patch?: Pick<ImageEl, "bundleSourceCredit" | "communityAssetCredit" | "sourceRights" | "aiProvenance"> & { name?: string },
       ) => boolean
     >(() => true);
     const record = createAssetRecord({ name: "공원", dataUrl: IMAGE.src, width: 10, height: 10, contentHash: CREDIT.contentHash, bundleSourceCredit: CREDIT, rights: studioBundleAssetRights(CREDIT) });

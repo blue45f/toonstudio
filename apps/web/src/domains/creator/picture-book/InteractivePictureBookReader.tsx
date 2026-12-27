@@ -356,7 +356,7 @@ export function InteractivePictureBookReader({
         className={cx(
           "relative mx-auto w-full overflow-hidden rounded-xl border border-line bg-card",
           viewMode === "spread" ? "aspect-[2/1]" : "max-w-xl aspect-square",
-          prefersReducedMotion ? "" : "transition-all duration-200",
+          prefersReducedMotion ? "" : "transition-[transform,opacity,background-color,border-color] duration-200",
         )}
       >
         <div
