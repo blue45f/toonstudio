@@ -539,6 +539,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-preview.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-selection.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-straight-alpha-output-pass.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-street-builder.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-three-instancing.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-three-six-pass-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-three-six-pass-scene-current.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-three-webgl-capture.test.ts
@@ -572,6 +573,7 @@ apps/web/src/domains/creator/bg3d/useStudioBg3dPersonalMaterials.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dPrimitivePaintHost.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dSectionAuthoring.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dShotThumbnails.test.tsx
+apps/web/src/domains/creator/bg3d/useStudioStageFraming.test.ts
 apps/web/src/domains/creator/branching-cuttoon/BranchingCuttoonLabPage.test.tsx
 apps/web/src/domains/creator/branching-cuttoon/BranchingCuttoonPlayer.test.tsx
 apps/web/src/domains/creator/branching-cuttoon/BranchingTransferPanel.test.tsx

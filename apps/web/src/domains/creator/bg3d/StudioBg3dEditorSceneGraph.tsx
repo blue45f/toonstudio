@@ -344,6 +344,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
           sourceRoot={batch.sourceRoot}
           attachmentHash={h.materialEditor?.rendering.attachmentHashes.get(batch.modelId)}
           instances={batch.instances}
+          framingObjectsRef={primitiveObjectsRef}
           onSelect={selectForEditing}
           onSurfacePick={handleSurfaceSnapPick}
           onSurfacePreview={
