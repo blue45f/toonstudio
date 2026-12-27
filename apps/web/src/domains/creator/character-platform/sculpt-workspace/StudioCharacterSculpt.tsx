@@ -458,7 +458,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
           <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
           <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={!stageReturn && controller.authoring.hydrated ? documentId : undefined} />
-          <CharacterFaceRenderSourceBridge h={h} binding={binding} />
+          <CharacterFaceRenderSourceBridge h={h} binding={binding} hydrated={controller.authoring.hydrated} hostRuntime={controller.hostRuntime} />
           <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
         </PerformanceGalleryModel.Provider>
       )}

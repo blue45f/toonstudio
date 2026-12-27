@@ -3,7 +3,7 @@ import { compareCodeUnitStrings } from "@/shared/lib/compare-code-unit-strings";
 import { saveStudioCharacterPreview } from "../sculpt-workspace/studio-character-asset-library";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
-import { captureCharacterThumbnail } from "./character-thumbnail-capture";
+import { captureCharacterThumbnail, isThumbnailSubjectVisible } from "./character-thumbnail-capture";
 
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
@@ -14,8 +14,8 @@ interface CharacterRuntimeThumbnailRecord {
   readonly signature: string;
   readonly source: symbol | null;
   readonly entryIds: ReadonlySet<string>;
-  readonly url: string;
-  readonly createdAt: number;
+  readonly blob: Blob;
+  readonly visualIdentity?: string;
 }
 
 interface CharacterRuntimeThumbnailState {
@@ -23,14 +23,15 @@ interface CharacterRuntimeThumbnailState {
   readonly activeSignature: string | null;
   readonly activeSource: symbol | null;
   readonly owner: object | null;
-  readonly records: ReadonlyMap<string, CharacterRuntimeThumbnailRecord>;
+  readonly records: readonly CharacterRuntimeThumbnailRecord[];
+  readonly url: string | null;
   readonly revision: number;
 }
 
 const listeners = new Set<() => void>();
 // Cached PNGs must not keep disposed VRMs, their geometry, or their CPU textures alive.
 const sourceIdentities = new WeakMap<object, symbol>();
-let state: CharacterRuntimeThumbnailState = Object.freeze({ activeModelId: null, activeSignature: null, activeSource: null, owner: null, records: new Map(), revision: 0 });
+let state: CharacterRuntimeThumbnailState = Object.freeze({ activeModelId: null, activeSignature: null, activeSource: null, owner: null, records: [], url: null, revision: 0 });
 
 function sourceIdentity(source: unknown): symbol | null {
   if (source === null || typeof source !== "object") return null;
@@ -61,10 +62,12 @@ function setActiveAppearance(owner: object, modelId: string | null, signature: s
 function appearanceSignature(
   h: StudioVrmPoserHost,
   binding: CharacterShaperBinding,
+  documentId: string | undefined,
   fullState = typeof h.captureFullState === "function" ? h.captureFullState() : h.avatarForgeState,
 ): string {
   // Catalog IDs alone omit custom fit, pose, face and hair values within the same selected card.
   return JSON.stringify({
+    documentId,
     recipe: binding.recipe,
     snapshot: binding.snapshot,
     fullState,
@@ -88,17 +91,12 @@ function revoke(url: string): void {
   if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
 }
 
+// 8장 안에서 최근에 본 외형을 앞으로 옮긴다. 객체 URL은 보이는 한 장만 유지한다.
 function recordThumbnail(record: CharacterRuntimeThumbnailRecord): void {
-  const records = new Map(state.records);
-  const previous = records.get(record.modelId);
-  if (previous && previous.url !== record.url) revoke(previous.url);
-  records.set(record.modelId, record);
-  const ordered = [...records.values()].sort((left, right) => right.createdAt - left.createdAt);
-  for (const stale of ordered.slice(8)) {
-    records.delete(stale.modelId);
-    revoke(stale.url);
-  }
-  publish({ ...state, records, revision: state.revision + 1 });
+  const url = URL.createObjectURL(record.blob);
+  if (state.url && state.url !== url) revoke(state.url);
+  const records = [record, ...state.records.filter(item => item !== record)].slice(0, 8);
+  publish({ ...state, records, url, revision: state.revision + 1 });
 }
 
 function selectedEntryIds(recipe: CharacterShaperBinding["recipe"]): readonly string[] {
@@ -115,9 +113,9 @@ function selectedEntryIds(recipe: CharacterShaperBinding["recipe"]): readonly st
 function thumbnailFor(entryId: string): string | null {
   const modelId = state.activeModelId;
   if (!modelId) return null;
-  const record = state.records.get(modelId);
-  return record?.signature === state.activeSignature && record?.source === state.activeSource
-    && record?.entryIds.has(entryId) ? record.url : null;
+  const record = state.records[0];
+  return record?.modelId === modelId && record.signature === state.activeSignature && record.source === state.activeSource
+    && record.entryIds.has(entryId) ? state.url : null;
 }
 
 export function useCharacterRuntimeThumbnail(entryId: string): string | null {
@@ -125,8 +123,8 @@ export function useCharacterRuntimeThumbnail(entryId: string): string | null {
 }
 
 export function clearCharacterRuntimeThumbnails(): void {
-  for (const record of state.records.values()) revoke(record.url);
-  publish({ activeModelId: null, activeSignature: null, activeSource: null, owner: null, records: new Map(), revision: state.revision + 1 });
+  if (state.url) revoke(state.url);
+  publish({ activeModelId: null, activeSignature: null, activeSource: null, owner: null, records: [], url: null, revision: state.revision + 1 });
 }
 
 export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
@@ -140,7 +138,7 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
   const capture = h.captureRef?.current;
   const source = sourceIdentity(h.vrm ?? capture?.scene);
   // 같은 렌더의 출력 스냅숏만 공유한다. 아래 비동기 완료 검사는 편집 중 바뀐 값까지 다시 읽는다.
-  const signature = appearanceSignature(h, binding, h.captureRenderState);
+  const signature = appearanceSignature(h, binding, documentId, h.captureRenderState);
   const allowed = captureAllowed(h, binding);
   const owner = ownerRef.current;
 
@@ -156,10 +154,12 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
 
   useEffect(() => {
     const ids = selectedEntryIds(binding.recipe);
-    const previous = modelId ? state.records.get(modelId) : null;
-    if (!modelId || !allowed || (!documentId && ids.length === 0) ||
-      (previous?.signature === signature && previous.source === source && previous.documentId === documentId)) return;
+    if (!modelId || !allowed || (!documentId && ids.length === 0)) return;
     if (!capture?.gl || !capture.scene || !capture.camera) return;
+    const visualIdentity = liveRef.current.h.captureVisualAuthorityRef?.current?.identity;
+    const cached = state.records.find(record => record.modelId === modelId && record.source === source
+      && record.documentId === documentId && record.signature === signature && record.visualIdentity === visualIdentity);
+    if (cached && cached === state.records[0]) return;
     // captureRef.current is mutable; retain the identities that produced these pixels.
     const { gl, scene, camera } = capture;
     const controller = new AbortController();
@@ -169,25 +169,27 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
       return !controller.signal.aborted && state.owner === owner && live.documentId === documentId && captureAllowed(live.h, live.binding)
         && live.h.activeModelId === modelId && sourceIdentity(live.h.vrm ?? currentCapture?.scene) === source
         && currentCapture?.gl === gl && currentCapture?.scene === scene
-        && currentCapture?.camera === camera && appearanceSignature(live.h, live.binding) === signature;
+        && currentCapture?.camera === camera && appearanceSignature(live.h, live.binding, live.documentId) === signature;
     };
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
           if (!isCurrent()) return;
           const host = liveRef.current.h;
-          const visualIdentity = host.captureVisualAuthorityRef?.current?.identity;
+          if (host.captureVisualAuthorityRef?.current?.identity !== visualIdentity) return;
           const stillCurrent = () => isCurrent() && liveRef.current.h.captureVisualAuthorityRef?.current?.identity === visualIdentity;
-          const blob = await captureCharacterThumbnail({ gl, scene, camera }, host, "thumbnail", controller.signal);
+          if (cached && (!host.vrm?.scene || !isThumbnailSubjectVisible(host.vrm.scene, scene))) return;
+          const blob = cached?.blob ?? await captureCharacterThumbnail({ gl, scene, camera }, host, "thumbnail", controller.signal);
           if (!blob || !stillCurrent() || typeof URL.createObjectURL !== "function") return;
-          const url = URL.createObjectURL(blob);
-          recordThumbnail(Object.freeze({ documentId, modelId, signature, source, entryIds: new Set(ids), url, createdAt: Date.now() }));
+          recordThumbnail(cached ?? Object.freeze({
+            documentId, modelId, signature, source, visualIdentity, entryIds: new Set(ids), blob,
+          }));
           if (documentId) await saveStudioCharacterPreview(documentId, blob, stillCurrent);
         } catch {
           // Failed or superseded captures retain the clearly labelled diagram fallback.
         }
       })();
-    }, 180);
+    }, cached ? 0 : 180);
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [allowed, binding.recipe, capture, documentId, modelId, owner, signature, source]);
 

@@ -166,6 +166,65 @@ describe("runtime character thumbnail lifecycle", () => {
     expect(capture.revokeUrl).toHaveBeenCalledWith("blob:thumbnail");
   });
 
+  it("실행 취소와 다시 실행은 같은 배역의 PNG를 다시 쓰고 문서 미리보기도 갱신한다", async () => {
+    const normal = host();
+    const role = { ...normal, avatarForgeState: { hair: { length: 0.84 } } };
+    const show = (ports: ReturnType<typeof host>, documentId = "lead") => (
+      <><CharacterRuntimeThumbnailRecorder h={poserTestHost(ports)} binding={binding} documentId={documentId} /><Preview /></>
+    );
+    const a = new Blob(["처음"]), b = new Blob(["배역"]);
+    capture.encode.mockResolvedValueOnce(a).mockResolvedValueOnce(b);
+    capture.createUrl.mockImplementation((blob: Blob) => blob === a ? "blob:first" : "blob:role");
+    const view = render(show(normal));
+    await settleCapture();
+    view.rerender(show(role));
+    await settleCapture();
+    for (const [ports, expected] of [[normal, "blob:first"], [role, "blob:role"]] as const) {
+      view.rerender(show(ports));
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(screen.getByRole("status").textContent).toBe(expected);
+    }
+    expect(capture.read).toHaveBeenCalledTimes(2);
+    expect(capture.encode).toHaveBeenCalledTimes(2);
+    expect(capture.lease).toHaveBeenCalledTimes(2);
+    expect(capture.save.mock.calls.map(([, blob]) => blob)).toEqual([a, b, a, b]);
+    expect(capture.save.mock.calls[2]?.[2]?.()).toBe(false);
+    expect(capture.save.mock.calls[3]?.[2]?.()).toBe(true);
+    view.rerender(show(role, "extra"));
+    expect(screen.getByRole("status").textContent).toBe("empty");
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(3);
+    expect(capture.save).toHaveBeenLastCalledWith("extra", expect.any(Blob), expect.any(Function));
+  });
+
+  it("최근 여덟 외형만 남기고 기록을 비우거나 촬영 대상이 사라지면 재사용하지 않는다", async () => {
+    const h = host();
+    const pose = (index: number) => fixture({ ...h, avatarForgeState: { hair: { length: index / 10 } } });
+    const view = render(pose(0));
+    await settleCapture();
+    for (let index = 1; index < 9; index++) {
+      view.rerender(pose(index));
+      await settleCapture();
+    }
+    expect(capture.read).toHaveBeenCalledTimes(9);
+    view.rerender(pose(1));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(9);
+    view.rerender(pose(0));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(10);
+    h.vrm.scene.removeFromParent();
+    view.rerender(pose(1));
+    await settleCapture();
+    expect(screen.getByRole("status").textContent).toBe("empty");
+    expect(capture.createUrl).toHaveBeenCalledTimes(11);
+    h.captureRef.current.scene.add(h.vrm.scene);
+    act(() => clearCharacterRuntimeThumbnails());
+    view.rerender(pose(8));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(11);
+  });
+
   it("includes full pose and accessory state outside the recipe in appearance identity", async () => {
     const captureFullState = vi.fn().mockReturnValue({ fingerEdits: { leftIndex: 0.2 } });
     const h = host({ captureFullState });

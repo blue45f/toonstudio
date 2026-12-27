@@ -31,6 +31,7 @@ const pageVisible = () => typeof document !== "undefined" && document.visibility
 /** 사진이 준비되기 전이나 모델이 지원하지 않는 카드에는 도해를 표시한다. */
 export function useCharacterFaceThumbnail(entry: CharacterSlotEntry, targetRef: RefObject<Element | null>, enabled = true): CharacterFaceThumbnail {
   const source = useCharacterFaceRenderSource();
+  const suspended = Boolean(source?.suspended);
   const styleRevision = useCharacterFaceRenderStyleRevision();
   const plan = useMemo(() => resolveCharacterFaceRenderPlan(entry, enabled ? source : null), [enabled, entry, source]);
   const request = plan.renderable ? plan.request : null;
@@ -47,6 +48,7 @@ export function useCharacterFaceThumbnail(entry: CharacterSlotEntry, targetRef: 
       setRendered(null);
       return;
     }
+    if (suspended) return;
     const controller = new AbortController();
     const { signal } = controller;
     void import("./character-sculpt-face-thumbnail")
@@ -64,7 +66,7 @@ export function useCharacterFaceThumbnail(entry: CharacterSlotEntry, targetRef: 
         if (!signal.aborted) console.warn("[character-shaper] 얼굴 카드 썸네일을 그리지 못해 도해를 유지해요.", error);
       });
     return () => controller.abort();
-  }, [key, visible, styleRevision]);
+  }, [key, visible, styleRevision, suspended]);
 
   if (!plan.renderable) return plan.reason ? { url: null, fallbackReason: plan.reason } : NO_THUMBNAIL;
   if (!visible || !rendered || rendered.requestKey !== key || rendered.styleRevision !== styleRevision) return NO_THUMBNAIL;

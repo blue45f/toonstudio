@@ -77,6 +77,54 @@ afterEach(async () => {
 });
 
 describe("얼굴 카드의 재질과 사진 수명", () => {
+  it("적용 중 대기열과 재질 검사를 멈추고 같은 리그가 돌아오면 머리와 사진을 재사용한다", async () => {
+    const source = readCharacterFaceRenderSource();
+    if (!source) throw new Error("얼굴 모델이 필요해요.");
+    const visible = new AbortController();
+    const eyes = request("eyes");
+    const photo = await renderCharacterFaceThumbnail(eyes, visible.signal);
+    expect(calls.draw).toHaveBeenCalledOnce();
+    const queued = renderCharacterFaceThumbnail(request("nose"));
+    publishCharacterFaceRenderSource({ ...source, suspended: true });
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await queued).toEqual({ status: "cancelled" });
+    expect(await renderCharacterFaceThumbnail(eyes)).toEqual({ status: "cancelled" });
+    expect(await renderCharacterFaceThumbnail(request("mouth"))).toEqual({ status: "cancelled" });
+    expect(calls.draw).toHaveBeenCalledOnce();
+    publishCharacterFaceRenderSource(source);
+    expect(vi.getTimerCount()).toBe(1);
+    expect(await renderCharacterFaceThumbnail(eyes, visible.signal)).toEqual(photo);
+    expect(calls.draw).toHaveBeenCalledOnce();
+    expect(calls.dispose).not.toHaveBeenCalled();
+    expect(calls.reset).not.toHaveBeenCalled();
+    visible.abort();
+  });
+
+  it("중간 피부색은 건너뛰고 적용을 마친 색만 다시 그리며 닫으면 대기 중인 머리도 해제한다", async () => {
+    const source = readCharacterFaceRenderSource();
+    if (!source) throw new Error("얼굴 모델이 필요해요.");
+    const signal = new AbortController();
+    const eyes = request("eyes");
+    await renderCharacterFaceThumbnail(eyes, signal.signal);
+    publishCharacterFaceRenderSource({ ...source, suspended: true });
+    vi.mocked(characterFaceHeadStyleSignature).mockClear();
+    live.material.color.set("#dca579");
+    vi.advanceTimersByTime(4_000);
+    expect(characterFaceHeadStyleSignature).not.toHaveBeenCalled();
+    live.material.color.set("#f5d4bc");
+    publishCharacterFaceRenderSource(source);
+    await renderCharacterFaceThumbnail(eyes, signal.signal);
+    expect(calls.draw).toHaveBeenCalledTimes(2);
+    expect(calls.refresh).toHaveBeenCalledOnce();
+    publishCharacterFaceRenderSource({ ...source, suspended: true });
+    publishCharacterFaceRenderSource(null);
+    await enqueueCharacterShaperOffscreenJob(() => undefined);
+    expect(calls.dispose).toHaveBeenCalledOnce();
+    expect(calls.reset).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+    signal.abort();
+  });
+
   it("마지막 카드가 사라지면 점검을 멈추고, 복귀하면 바뀐 피부색으로 한 번만 그린다", async () => {
     const a = new AbortController(), b = new AbortController();
     const entry = request("eyes");
@@ -141,19 +189,23 @@ describe("얼굴 카드의 재질과 사진 수명", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it.each(["숨김", "재질 변경", "모델 교체"])("인코딩 중 %s 이후 도착한 사진을 쓰지 않는다", async reason => {
+  it.each(["숨김", "재질 변경", "모델 교체", "원고 복원"])("인코딩 중 %s 이후 도착한 사진을 쓰지 않는다", async reason => {
     const controller = new AbortController();
     const started = Promise.withResolvers<void>();
     const encoded = Promise.withResolvers<string>();
     calls.encode.mockImplementationOnce(() => { started.resolve(); return encoded.promise; });
     const first = renderCharacterFaceThumbnail(request("eyes"), controller.signal);
     await started.promise;
+    const source = readCharacterFaceRenderSource();
+    if (!source) throw new Error("얼굴 모델이 필요해요.");
     if (reason === "숨김") controller.abort();
+    if (reason === "원고 복원") publishCharacterFaceRenderSource({ ...source, suspended: true });
     if (reason === "재질 변경") live.material.color.set("#ad6a49");
     if (reason === "모델 교체") publish("other");
     encoded.resolve("data:image/webp,stale");
     expect(await first).toEqual({ status: "cancelled" });
     controller.abort();
+    if (reason === "원고 복원") publishCharacterFaceRenderSource(source);
     const next = request("eyes", reason === "모델 교체" ? "other" : "main");
     expect(await renderCharacterFaceThumbnail(next)).toMatchObject({ url: "data:image/webp,face" });
     expect(calls.draw).toHaveBeenCalledTimes(2);

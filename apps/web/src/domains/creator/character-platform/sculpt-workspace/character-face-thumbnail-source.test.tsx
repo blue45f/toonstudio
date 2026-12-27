@@ -4,9 +4,13 @@ import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_AVATAR_FORGE_STATE } from "../../vrm/studio-vrm-avatar-forge";
+import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 
 import { CHARACTER_FACE_RENDER_UNSUPPORTED_MODEL } from "./character-face-render-plan";
-import { bumpCharacterFaceRenderStyleRevision, publishCharacterFaceRenderSource } from "./character-face-render-source";
+import {
+  CharacterFaceRenderSourceBridge, bumpCharacterFaceRenderStyleRevision, publishCharacterFaceRenderSource, readCharacterFaceRenderSource,
+} from "./character-face-render-source";
 import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "./character-sculpt-capability";
 import { findCharacterSlotEntry } from "./character-sculpt-catalog";
@@ -76,6 +80,20 @@ function Probe({ entry }: { readonly entry: CharacterSlotEntry }) {
 
 const EYES = findCharacterSlotEntry("eyes:cat")!;
 
+function workspace(vrm: VRM, {
+  hydrated = true, pending = false, compareActive = false, error = null, modelId = "sample", rig = 0, irisColor = null,
+}: {
+  hydrated?: boolean; pending?: boolean; compareActive?: boolean; error?: string | null;
+  modelId?: string; rig?: number; irisColor?: string | null;
+} = {}) {
+  const h = vrmPoserHostFixture({ vrm, status: "ready", activeModelId: modelId, proportionRigRevision: rig });
+  const binding = { profile: PROFILE, snapshot: { ...SNAPSHOT, irisColor }, recipe: createEmptyCharacterRecipe(), compareActive };
+  return <>
+    <Probe entry={EYES} />
+    <CharacterFaceRenderSourceBridge h={h} binding={binding} hydrated={hydrated} hostRuntime={{ pending, error }} />
+  </>;
+}
+
 beforeEach(() => {
   renderer.calls.length = 0;
   observers.length = 0;
@@ -91,6 +109,73 @@ afterEach(() => {
 });
 
 describe("얼굴 카드 썸네일 훅(G11)", () => {
+  it("원고 복원과 배역 적용이 끝난 뒤 마지막 얼굴과 리그로만 촬영한다", async () => {
+    const vrm = createAuthoringPoseVrm();
+    const view = render(workspace(vrm, { hydrated: false }));
+    expect(readCharacterFaceRenderSource()).toBeNull();
+    view.rerender(workspace(vrm, { pending: true, irisColor: "#123456" }));
+    view.rerender(workspace(vrm, { pending: true, irisColor: "#456789", rig: 1 }));
+    expect(readCharacterFaceRenderSource()).toBeNull();
+    expect(renderer.calls).toHaveLength(0);
+
+    const final = workspace(vrm, { irisColor: "#6a4a34", rig: 2 });
+    view.rerender(final);
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(1));
+    expect(renderer.calls[0].request.modelKey).toMatch(/^sample#\d+#2$/u);
+    expect(renderer.calls[0].request.state.irisColor).toBe("#6a4a34");
+    view.rerender(workspace(vrm, { irisColor: "#6a4a34", rig: 2 }));
+    expect(renderer.calls[0].signal.aborted).toBe(false);
+    view.unmount();
+    expect(renderer.calls[0].signal.aborted).toBe(true);
+    expect(readCharacterFaceRenderSource()).toBeNull();
+  });
+
+  it("비교 중에는 직전 사진을 유지하고 적용 중인 얼굴과 늦게 도착한 사진을 건너뛴다", async () => {
+    const vrm = createAuthoringPoseVrm();
+    const view = render(workspace(vrm));
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(1));
+    await act(async () => renderer.calls[0].settle({ status: "rendered", url: "blob:confirmed" }));
+    view.rerender(workspace(vrm, { compareActive: true, irisColor: "#123456" }));
+    expect(renderer.calls[0].signal.aborted).toBe(true);
+    expect(screen.getByTestId("probe").dataset.url).toBe("blob:confirmed");
+    expect(readCharacterFaceRenderSource()?.snapshot.irisColor).toBeNull();
+    view.rerender(workspace(vrm, { pending: true, irisColor: "#456789" }));
+    expect(readCharacterFaceRenderSource()?.suspended).toBe(true);
+    view.rerender(workspace(vrm, { irisColor: "#6a4a34" }));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(2));
+    expect(renderer.calls[1].request.state.irisColor).toBe("#6a4a34");
+    view.rerender(workspace(vrm, { pending: true }));
+    expect(renderer.calls[1].signal.aborted).toBe(true);
+    await act(async () => renderer.calls[1].settle({ status: "rendered", url: "blob:stale" }));
+    expect(screen.getByTestId("probe").dataset.url).toBe("");
+    view.rerender(workspace(vrm, { error: "복원 실패" }));
+    expect(readCharacterFaceRenderSource()).toBeNull();
+    view.rerender(workspace(vrm));
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(3));
+  });
+
+  it("같은 VRM에서도 모델이나 리그를 바꾸면 이전 사진을 제거하고, 같은 ID를 다시 읽어도 구분한다", async () => {
+    const vrm = createAuthoringPoseVrm();
+    const view = render(workspace(vrm));
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(1));
+    await act(async () => renderer.calls[0].settle({ status: "rendered", url: "blob:first" }));
+    view.rerender(workspace(vrm, { pending: true, rig: 1 }));
+    expect(screen.getByTestId("probe").dataset.url).toBe("");
+    expect(readCharacterFaceRenderSource()).toBeNull();
+    view.rerender(workspace(vrm, { rig: 1 }));
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(2));
+    view.rerender(workspace(vrm, { modelId: "other", rig: 1 }));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(3));
+    view.rerender(workspace(createAuthoringPoseVrm(), { modelId: "other", rig: 1 }));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(4));
+    expect(new Set(renderer.calls.map(call => call.request.modelKey)).size).toBe(4);
+  });
+
   it("재질이 바뀌면 같은 얼굴의 예전 사진을 즉시 비우고 마지막 요청만 반영한다", async () => {
     act(() => publish());
     render(<Probe entry={EYES} />);

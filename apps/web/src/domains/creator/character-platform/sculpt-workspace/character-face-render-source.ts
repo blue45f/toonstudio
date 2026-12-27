@@ -20,6 +20,8 @@ export interface CharacterFaceControllerReader {
 export interface CharacterFaceRenderSource extends CharacterFaceRenderInputs {
   readonly vrm: VRM;
   readonly faceController: CharacterFaceControllerReader | null;
+  /** 같은 리그의 마지막 사진은 유지하되, 적용 중인 모델로는 새 사진을 찍지 않는다. */
+  readonly suspended?: boolean;
 }
 
 interface StoreState {
@@ -86,7 +88,7 @@ function sourceSignature(source: CharacterFaceRenderSource | null): string {
   if (!source) return "";
   const { snapshot, recipe, profile } = source;
   return JSON.stringify([
-    source.modelKey, snapshot.forgeFace, snapshot.semanticMorphs, snapshot.irisColor, snapshot.handSide,
+    source.modelKey, Boolean(source.suspended), snapshot.forgeFace, snapshot.semanticMorphs, snapshot.irisColor, snapshot.handSide,
     recipe.slots.mouth, profile.status, profile.semanticMorphs, profile.expressions, profile.irisTintable, profile.propsReady,
   ]);
 }
@@ -104,36 +106,43 @@ function readFaceController(value: unknown): CharacterFaceControllerReader | nul
   return candidate && typeof candidate.getSnapshot === "function" ? (candidate as CharacterFaceControllerReader) : null;
 }
 
-/**
- * 셰이퍼 작업실이 커밋된 얼굴 상태를 카드 렌더로 올리는 브리지. 비교(누르는 동안 처음 상태) 중에는 올리지 않아
- * 보이는 카드가 처음 상태로 다시 그려지지 않는다. 사라지면(닫기 · 고급 편집) 비운다.
- */
-export function CharacterFaceRenderSourceBridge({ h, binding }: {
+/** 원고 복원과 파츠별 적용이 끝난 뒤에만 카드가 라이브 모델을 읽도록 한다. */
+export function CharacterFaceRenderSourceBridge({ h, binding, hydrated, hostRuntime }: {
   readonly h: StudioVrmPoserHost;
-  readonly binding: CharacterShaperBinding;
+  readonly binding: Pick<CharacterShaperBinding, "profile" | "snapshot" | "recipe" | "compareActive">;
+  readonly hydrated: boolean;
+  readonly hostRuntime: { readonly pending: boolean; readonly error: string | null };
 }): null {
   const vrm = (h.vrm ?? null) as VRM | null;
-  const ready = h.status === "ready";
+  const ready = h.status === "ready" && !hostRuntime.error;
   const modelId = typeof h.activeModelId === "string" ? h.activeModelId : null;
   const rigRevision = typeof h.proportionRigRevision === "number" ? h.proportionRigRevision : 0;
   const faceController = readFaceController(h.avatarForgeFaceController);
   const { profile, snapshot, recipe, compareActive } = binding;
+  const suspended = ready && (!hydrated || compareActive || hostRuntime.pending);
 
   useLayoutEffect(() => {
-    if (compareActive) return;
     if (!vrm || !ready) {
       publishCharacterFaceRenderSource(null);
       return;
     }
+    const modelKey = characterFaceRenderModelKey(vrm, modelId, rigRevision);
+    if (suspended) {
+      // 중간 스냅숏은 넘기지 않는다. 모델·리그가 같을 때만 직전 복제본과 사진을 남긴다.
+      const previous = readCharacterFaceRenderSource();
+      if (previous?.modelKey !== modelKey) publishCharacterFaceRenderSource(null);
+      else if (!previous.suspended) publishCharacterFaceRenderSource({ ...previous, suspended: true });
+      return;
+    }
     publishCharacterFaceRenderSource({
       vrm,
-      modelKey: characterFaceRenderModelKey(vrm, modelId, rigRevision),
+      modelKey,
       faceController,
       profile,
       snapshot,
       recipe,
     });
-  }, [compareActive, faceController, modelId, profile, ready, recipe, rigRevision, snapshot, vrm]);
+  }, [faceController, modelId, profile, ready, recipe, rigRevision, snapshot, suspended, vrm]);
 
   useLayoutEffect(() => () => publishCharacterFaceRenderSource(null), []);
   return null;

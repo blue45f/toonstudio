@@ -62,7 +62,7 @@ function visibleBounds(root: Object3D, camera: Camera): Box3 {
 }
 
 // 같은 ID의 모델을 다시 불러오는 동안 장면에서 떨어진 이전 인물의 사진을 버린다.
-function visibleInScene(root: Object3D, scene: Scene): boolean {
+export function isThumbnailSubjectVisible(root: Object3D, scene: Scene): boolean {
   let node: Object3D | null = root;
   while (node && node !== scene && node.visible) node = node.parent;
   return node === scene && scene.visible;
@@ -99,7 +99,7 @@ export async function captureCharacterThumbnail(
   const current = () => {
     const live = h.captureRef?.current;
     return !signal?.aborted && h.vrm === vrm && live?.gl === gl && live.scene === scene && live.camera === camera
-      && h.captureVisualAuthorityRef?.current?.identity === visual && vrm.scene === root && visibleInScene(root, scene);
+      && h.captureVisualAuthorityRef?.current?.identity === visual && vrm.scene === root && isThumbnailSubjectVisible(root, scene);
   };
   if (!current() || typeof h.acquireVrmCaptureOperation !== "function" || typeof h.releaseVrmCaptureOperation !== "function"
     || !h.acquireVrmCaptureOperation(operation, "portrait")) return null;

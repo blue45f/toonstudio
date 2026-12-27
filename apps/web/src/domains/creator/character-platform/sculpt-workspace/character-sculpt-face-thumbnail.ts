@@ -136,6 +136,7 @@ function ensureSourceSubscription(): void {
     const source = readCharacterFaceRenderSource();
     if (!active) return;
     if (source?.modelKey === active.modelKey) {
+      if (source.suspended) return stopStylePoll();
       // 같은 모델이 폐기 작업 전에 다시 열렸으면 기존 머리와 검사 주기를 복구한다.
       startStylePoll();
       return;
@@ -248,7 +249,8 @@ export async function renderCharacterFaceThumbnail(
   request: CharacterFaceRenderRequest,
   signal?: AbortSignal,
 ): Promise<CharacterFaceThumbnailResult> {
-  const current = () => !signal?.aborted && readCharacterFaceRenderSource()?.modelKey === request.modelKey;
+  const current = (source = readCharacterFaceRenderSource()) =>
+    !signal?.aborted && source?.modelKey === request.modelKey && !source.suspended;
   if (!current()) return { status: "cancelled" };
   ensureSourceSubscription();
   if (signal) watchVisibleCard(signal);
@@ -265,7 +267,7 @@ export async function renderCharacterFaceThumbnail(
   }
   const result = await enqueueCharacterShaperOffscreenJob(async (): Promise<CharacterFaceThumbnailResult> => {
     const source = readCharacterFaceRenderSource();
-    if (!source || source.modelKey !== request.modelKey) return { status: "cancelled" };
+    if (!source || !current(source)) return { status: "cancelled" };
     const head = headFor(source);
     if (head.build.status === "unsupported") return { status: "unsupported", reason: head.build.reason };
     const signature = readStyle(head);
