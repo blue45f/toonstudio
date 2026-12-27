@@ -77,6 +77,14 @@ export type IllustratedHandValues = Omit<StageHandFingerPoseSpec, "side"> & {
 };
 type Gesture = IllustratedHandValues;
 
+export const STAGE_CLOSED_FIST = {
+  curl01: 0.94, spread01: -0.15, thumbOpposition01: 0.88,
+} as const satisfies Gesture;
+
+export const STAGE_INDEX_POINT = {
+  curl01: 0.9, spread01: 0, thumbOpposition01: 0.72, keepIndexExtended: true,
+} as const satisfies Gesture;
+
 export const STAGE_FLAT_HAND = {
   gesture: "flat", curl01: 0, spread01: 0.36, thumbOpposition01: 0,
 } as const satisfies Gesture;
@@ -87,7 +95,7 @@ export const STAGE_VICTORY_HAND = {
 
 /** 손끝이 손바닥에 닿는 주먹 자세 이후부터 압력을 나눈다. 검지를 펼 때는 누르지 않는다. */
 export function handContactPressure(spec: Gesture) {
-  return spec.keepIndexExtended ? 0 : MathUtils.clamp((spec.curl01 - 0.94) / 0.06, 0, 1);
+  return spec.keepIndexExtended ? 0 : MathUtils.clamp((spec.curl01 - STAGE_CLOSED_FIST.curl01) / (1 - STAGE_CLOSED_FIST.curl01), 0, 1);
 }
 
 // 검지 끝이 앞을 지날 때만 엄지를 옆으로 빼고, 검지가 손바닥으로 접히면 자연스럽게 덮는다.
@@ -181,6 +189,11 @@ function fingerTarget(
       - MathUtils.degToRad(contactDegrees[part] * pressure));
 }
 
+export function hasStageHeroHandRig(joints: readonly StageJointDescriptorLike[]) {
+  return joints.length > 65 && joints.some(joint => joint.name === "TS_Jaw")
+    && joints.some(joint => /^mixamorig:?HeadTop_End$/u.test(joint.name));
+}
+
 function hasIllustratedHands(joints: readonly StageJointDescriptorLike[]): boolean {
   return joints.some(joint => /^ts_(?:head|portrait)crown$/iu.test(joint.name));
 }
@@ -199,26 +212,31 @@ interface Segment {
   length: number;
 }
 
-/** 약지의 접힌 두 번째 마디를 향해 엄지를 감싼다. 같은 배역 안에서는 한 번만 계산한다. */
-function victoryThumb(segments: readonly Segment[], defaultClearance: number) {
+/** 접힌 손가락의 두 번째 마디에 엄지를 댄다. 마디 길이를 고정한 채 각 손 모양의 접점을 미리 계산한다. */
+function foldedThumb(segments: readonly Segment[], digitName: "index" | "middle" | "ring", defaultClearance: number) {
   const index = segments.find(s => s.digit.name === "index");
   const pinky = segments.find(s => s.digit.name === "pinky");
-  const ring = segments.filter(s => s.digit.name === "ring");
+  const folded = segments.filter(s => s.digit.name === digitName);
   const [root, middle, end] = segments.filter(s => s.digit.name === "thumb");
-  if (!index || !pinky || !root || !middle || !end || ring.length !== 3) return null;
+  if (!index || !pinky || !root || !middle || !end || folded.length !== 3) return null;
   const { basis } = root;
   const { across, forward, palm } = basis;
   const width = position(index.base).distanceTo(position(pinky.base));
-  const target = position(ring[0].base);
-  const curled = { ...STAGE_VICTORY_HAND, spread01: 0 };
-  for (const { digit, part, source, az, pitch, length } of ring.slice(0, 2)) {
+  const target = position(folded[0].base);
+  const curled = digitName === "ring" ? { ...STAGE_VICTORY_HAND, spread01: 0 }
+    : digitName === "index" ? STAGE_CLOSED_FIST : STAGE_INDEX_POINT;
+  for (const { digit, part, source, az, pitch, length } of folded.slice(0, 2)) {
     const aim = fingerTarget(curled, digit, part, basis, source, az, pitch, 0, thumbMotion(curled));
     target.addScaledVector(forward.clone().applyQuaternion(aim), length);
   }
   // 검수한 손 표면의 간격을 우선하고, 실측값이 없는 배역에는 골격별 기본 두께를 쓴다.
   const clearance = root.base.thumbContact ?? defaultClearance;
-  target.addScaledVector(forward, -width * 0.115).addScaledVector(across, width * 0.04)
-    .addScaledVector(palm, width * clearance);
+  // 손 폭에 비해 엄지가 짧은 체형은 검지 안쪽까지 억지로 당기지 않는다.
+  const [alongHand, lateral, depth] = digitName === "ring" ? [-0.115, 0.04, clearance]
+    : digitName === "middle" ? [0.14, 0.04, 0.22]
+    : root.length < width * 0.45 ? [0.04, 0.025, 0.22] : [-0.09, -0.07, 0.18];
+  target.addScaledVector(forward, width * alongHand).addScaledVector(across, width * lateral)
+    .addScaledVector(palm, width * depth);
   const origin = position(root.base);
   const first = forward.clone().multiplyScalar(0.56).addScaledVector(palm, 0.81).addScaledVector(across, 0.13).normalize();
   const reach = middle.length + end.length;
@@ -242,8 +260,7 @@ function victoryThumb(segments: readonly Segment[], defaultClearance: number) {
 export function prepareIllustratedHand(
   joints: readonly StageJointDescriptorLike[], hand: StageHandFingerPoseSpec["side"], verifiedActor = false,
 ) {
-  const hero = verifiedActor && joints.length > 65 && joints.some(joint => joint.name === "TS_Jaw")
-    && joints.some(joint => /^mixamorig:?HeadTop_End$/u.test(joint.name));
+  const hero = hasStageHeroHandRig(joints);
   if (!hero && !hasIllustratedHands(joints)) return null;
   const named = new Map(joints.map(joint =>
     [joint.name.trim().toLowerCase().replace(/^mixamorig[:_.-]+/u, "mixamorig"), joint] as const));
@@ -275,7 +292,9 @@ export function prepareIllustratedHand(
   const order = hero ? new Map(joints.map((joint, index) => [joint.key, index])) : null;
   // 기본 인물 8명의 양손에서 손 너비의 9%를 여유로 두면 엄지와 약지 표면이 0.9~1.6 mm 떨어진다.
   const clearance = hero ? 0.09 : named.has("ts_headcrown") ? 0.172 : 0.335;
-  const contact = verifiedActor && hand !== "both" ? victoryThumb(segments, clearance) : null;
+  const contact = verifiedActor && hand !== "both" ? foldedThumb(segments, "ring", clearance) : null;
+  const fist = hero && hand !== "both" ? foldedThumb(segments, "index", clearance) : null;
+  const point = hero && hand !== "both" ? foldedThumb(segments, "middle", clearance) : null;
   // 하이파이브는 캐릭터의 기준 자세와 상관없이 손목에서 중지로 향하는 축을 사용한다.
   const flat = contact && hand !== "both" ? stagePalmBasis(named, hand, true) : null;
   return (spec: Gesture, fixedPressure?: number) => {
@@ -286,6 +305,12 @@ export function prepareIllustratedHand(
     const curled = victory ? { ...spec, spread01: 0 } : spec;
     const folding = victory ? MathUtils.smoothstep(spec.curl01, 0.65, 0.9) : 0;
     const contactAmount = spec.thumbOpposition01 * folding;
+    const grip = !spec.gesture && (spec.keepIndexExtended ? point : fist);
+    // 휴대폰·펜을 잡는 중간 각도에서는 엄지를 닫지 않는다. 검지를 펴면 중지에 닿도록 한다.
+    const reference = spec.keepIndexExtended ? STAGE_INDEX_POINT : STAGE_CLOSED_FIST;
+    const limit = reference.thumbOpposition01;
+    const amount = grip ? MathUtils.smoothstep(spec.curl01, 0.78, reference.curl01)
+      * MathUtils.smoothstep(spec.thumbOpposition01, 0, limit) : 0;
     const result: FingerTurn[] = [];
     let parent = new Quaternion();
     for (const { key, digit, part, basis, source, az, pitch, inverse, rest } of segments) {
@@ -300,6 +325,12 @@ export function prepareIllustratedHand(
           const lift = MathUtils.degToRad(42 * contactAmount * (1 - folding));
           target.premultiply(new Quaternion().setFromAxisAngle(basis.bendAxis, lift));
         }
+      }
+      if (grip && digit.name === "thumb" && amount > 0) {
+        target.slerp(grip[part], amount);
+        // 접촉 뒤에도 맞섬 조절값을 원고에서 구별하도록 엄지를 조금 더 세운다.
+        const press = Math.max(0, spec.thumbOpposition01 - limit) * amount;
+        if (press) target.premultiply(new Quaternion().setFromAxisAngle(basis.bendAxis, 0.08 * press));
       }
       const delta = target.multiply(inverse);
       if (flat && spec.gesture === "flat") {
@@ -318,5 +349,9 @@ export function prepareIllustratedHand(
 export function illustratedFingerTurns(
   joints: readonly StageJointDescriptorLike[], spec: StageHandFingerPoseSpec, fixedPressure?: number,
 ): FingerTurn[] | null {
+  if (spec.side === "both" && hasStageHeroHandRig(joints)) {
+    const left = prepareIllustratedHand(joints, "left"), right = prepareIllustratedHand(joints, "right");
+    if (left && right) return [...left(spec, fixedPressure), ...right(spec, fixedPressure)];
+  }
   return prepareIllustratedHand(joints, spec.side)?.(spec, fixedPressure) ?? null;
 }

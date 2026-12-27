@@ -5,7 +5,7 @@
  * 캐릭터 등신비·부위 비율 조정 시 발바닥 Y=0 접지를 유지하고 양발 고정 스쿼트·짝다리 및 30개 손가락 마디를 제어한다.
  */
 
-import { illustratedFingerTurns } from "./studio-stage-illustrated-hands";
+import { illustratedFingerTurns, STAGE_CLOSED_FIST, STAGE_INDEX_POINT } from "./studio-stage-illustrated-hands";
 import {
   resolveStageHumanoidJointMap,
   stageEulerDegreesToQuaternion,
@@ -306,13 +306,13 @@ export const STUDIO_STAGE_HAND_POSE_PRESETS: readonly StageHandPosePreset[] = Ob
     id: "closed-fist",
     labelKo: "주먹 쥐기",
     labelEn: "Closed Fist",
-    spec: { curl01: 0.94, spread01: -0.15, thumbOpposition01: 0.88 },
+    spec: STAGE_CLOSED_FIST,
   },
   {
     id: "index-point",
     labelKo: "검지 지목",
     labelEn: "Index Point",
-    spec: { curl01: 0.9, spread01: 0, thumbOpposition01: 0.72, keepIndexExtended: true },
+    spec: STAGE_INDEX_POINT,
   },
   {
     id: "phone-hold",

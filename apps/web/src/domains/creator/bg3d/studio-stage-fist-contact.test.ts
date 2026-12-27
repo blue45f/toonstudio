@@ -11,7 +11,8 @@ import { illustratedFingerTurns, STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./s
 import { STAGE_WAIST_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
 // 같은 손가락의 접히는 두 마디와 손가락 뿌리의 공유 피부는 검사 대상에서 뺀다.
-function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | "index" | "ring") {
+function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | "index" | "middle" | "ring") {
+  const finger = part === "index" || part === "middle" || part === "ring";
   const { position, skinIndex, skinWeight } = skin.geometry.attributes;
   if (!skin.geometry.index) throw new Error("손의 삼각형을 찾지 못했습니다.");
   const indices = skin.geometry.index.array;
@@ -20,7 +21,7 @@ function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | 
     if (!name.startsWith(side + "hand")) return 0;
     if (name.endsWith("hand")) return 1;
     if (name.includes("thumb")) return 2;
-    if (part === "index" || part === "ring") return name.includes(part) ? 4 : 0;
+    if (finger) return name.includes(part) ? 4 : 0;
     return name.endsWith("1") ? 3 : 4;
   });
   const target = part === "palm" ? 1 : part === "thumb" ? 2 : 4;
@@ -31,12 +32,12 @@ function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | 
     for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, j)) j = k;
     groups[i] = joints[skinIndex.getComponent(i, j)];
     if (groups[i]) hand.push(i);
-    if (groups[i] === (part === "index" || part === "ring" ? 2 : 4)) tips.push(i);
+    if (groups[i] === (finger ? 2 : 4)) tips.push(i);
   }
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2];
     if (groups[a] === target && groups[b] === target && groups[c] === target) faces.push(a, b, c);
-    if (part === "ring" && groups[a] === 2 && groups[b] === 2 && groups[c] === 2) thumbFaces.push(a, b, c);
+    if (finger && groups[a] === 2 && groups[b] === 2 && groups[c] === 2) thumbFaces.push(a, b, c);
   }
   expect(tips.length).toBeGreaterThan(0);
   expect(faces.length).toBeGreaterThan(0);
@@ -87,7 +88,7 @@ function fingersInsideHand(skin: SkinnedMesh, side: string) {
   return () => palm() || thumb();
 }
 
-it.each(STUDIO_STAGE_VRM_WEBTOON_CAST)("$labelKo 양손의 편 손과 브이를 복원하고 엄지와 약지 사이를 잰다", async entry => {
+it.each(STUDIO_STAGE_VRM_WEBTOON_CAST)("$labelKo 양손의 브이·주먹·지목을 복원하고 엄지와 접힌 손가락 사이를 잰다", async entry => {
   const { root } = await loadStageMesh(entry.assetUrl);
   const control = createStudioBg3dThreePoseController(root);
   const skin = root.getObjectByName("TS_Body");
@@ -97,9 +98,15 @@ it.each(STUDIO_STAGE_VRM_WEBTOON_CAST)("$labelKo 양손의 편 손과 브이를 
     if (!rig) throw new Error("손 관절을 찾지 못했습니다.");
     expect(stageHandRig(control.joints, side)?.gestures).toHaveLength(0);
     const thumbIndex = clenchedHand(skin, side, "index");
+    const thumbMiddle = clenchedHand(skin, side, "middle");
     const thumbRing = clenchedHand(skin, side, "ring");
     const fingers = clenchedHand(skin, side, "thumb");
-    for (const spec of [STAGE_OPEN_HAND, STAGE_FLAT_HAND, { ...STAGE_VICTORY_HAND, curl01: 0.86 }, STAGE_VICTORY_HAND]) {
+    const fist = STUDIO_STAGE_HAND_POSE_PRESETS.find(p => p.id === "closed-fist")?.spec;
+    const point = STUDIO_STAGE_HAND_POSE_PRESETS.find(p => p.id === "index-point")?.spec;
+    if (!fist || !point) throw new Error("주먹과 지목 프리셋이 필요합니다.");
+    for (const spec of [STAGE_OPEN_HAND, STAGE_FLAT_HAND, { ...STAGE_VICTORY_HAND, curl01: 0.86 }, STAGE_VICTORY_HAND,
+      { ...fist, curl01: 0.89, spread01: 0.16 }, { ...fist, thumbOpposition01: 0.93 },
+      { ...point, curl01: 0.87, thumbOpposition01: 0.78 }, fist, point]) {
       const turns = rig.pose(spec);
       expect(turns.map(turn => turn.jointKey)).toEqual(rig.keys);
       expect(turns).toHaveLength(15);
@@ -107,7 +114,8 @@ it.each(STUDIO_STAGE_VRM_WEBTOON_CAST)("$labelKo 양손의 편 손과 브이를 
       expect(readStageHand(rig, joints).values).toMatchObject(spec);
       control.applyFromRestPose({ enabled: true, weight: 1, joints });
       root.updateMatrixWorld(true);
-      expect(thumbIndex(), side).toBe(false);
+      expect(thumbIndex(spec === fist), side).toBe(false);
+      expect(thumbMiddle(spec === point), side).toBe(false);
       expect(thumbRing(spec === STAGE_VICTORY_HAND), side).toBe(false);
       expect(fingers(), side).toBe(false);
     }
