@@ -80,22 +80,38 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: renderTimeout });
         await expect(editor).toHaveAttribute("data-assistant-has-scene", "true");
         await expect(editor.locator(".scene-assistant__primary")).toBeEnabled({ timeout: renderTimeout });
-        const options = picker(editor).locator("option:enabled");
-        await expect(options).toHaveCount(3, { timeout: PREPARE });
-        for (const { name } of models) await expect(options.filter({ hasText: name })).toHaveCount(1);
-        const ids = await options.evaluateAll(items => items.map(item => item.getAttribute("value")).sort());
-        expect(new Set(ids.filter(Boolean)).size).toBe(3);
+        await expand(editor);
+        await expect(editor).toHaveAttribute("data-assistant-readiness", "ready", { timeout: PREPARE });
+        const select = picker(editor);
+        await expect(select).toBeEnabled({ timeout: PREPARE });
+        // 모바일에서 패널이 전환돼도 같은 시점의 목록으로 이름과 ID를 대조한다.
+        let ids: string[] = [];
+        await expect.poll(async () => {
+          const rows = await select.evaluateAll(elements => {
+            const menu = elements[0];
+            if (elements.length !== 1 || !(menu instanceof HTMLSelectElement) || menu.disabled) return [];
+            return Array.from(menu.options).filter(item => !item.disabled).map(item => ({ id: item.value, label: item.text }));
+          });
+          ids = rows.map(row => row.id).sort();
+          return {
+            size: rows.length, unique: new Set(ids.filter(Boolean)).size,
+            counts: models.map(model => rows.filter(row => row.label.includes(model.name)).length),
+          };
+        }, { timeout: PREPARE }).toEqual({ size: 3, unique: 3, counts: [1, 1, 1] });
         return ids;
       };
       const selectMentor = async (editor: Locator) => {
         await expand(editor);
         const select = picker(editor);
+        await expect(select).toBeEnabled({ timeout: PREPARE });
         const id = await select.locator("option:enabled").filter({ hasText: "도예 선생님" }).getAttribute("value");
         if (!id) throw new Error("도예 선생님을 선택할 수 없어요.");
-        if (await select.inputValue() !== id) await select.selectOption(id);
+        await select.selectOption({ value: id });
         await expect(select).toHaveValue(id);
         await expect(editor.getByTestId("studio-bg3d-viewport"))
           .toHaveAttribute("data-studio-bg3d-viewport-selected-ids", id, { timeout: PREPARE });
+        await expect(editor.getByTestId("studio-bg3d-viewport"))
+          .toHaveAttribute("data-studio-bg3d-viewport-highlighted-ids", id, { timeout: PREPARE });
         const pose = editor.getByTestId("unified-pose-preset-dramatic-point");
         await expect(pose).toBeEnabled({ timeout: PREPARE });
         await expect(pose).toHaveAccessibleName("정면 지목·선언");

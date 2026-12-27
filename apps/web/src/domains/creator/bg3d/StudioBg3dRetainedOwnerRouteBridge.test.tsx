@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioWebXrSessionController } from "../studio-webxr-session";
 
-import { resetStudioBg3dRetainedOwnerForTests } from "./studio-bg3d-retained-owner";
+import {
+  publishStudioBg3dRetainedOwnerLease, reportStudioBg3dRetainedOwnerCleanup, resetStudioBg3dRetainedOwnerForTests,
+  studioBg3dRetainedOwnerSource, updateStudioBg3dRetainedOwnerLease,
+} from "./studio-bg3d-retained-owner";
 import {
   BG3D_RETAINED_OWNER_STALE_RELEASE_MS,
   StudioBg3dRetainedOwnerHost,
@@ -214,6 +217,45 @@ afterEach(() => {
 });
 
 describe("Studio BG3D route-independent WebXR owner", () => {
+  it("씬과 열림 상태가 같으면 구독을 깨우지 않고 닫기와 정리 완료는 각각 한 번만 알린다", () => {
+    const element = <PassiveCanvas id="sculpt" open />;
+    const current = { element, logicalOpen: true };
+    const generation = publishStudioBg3dRetainedOwnerLease(current);
+    if (generation === null) throw new Error("3D 편집기를 시작할 수 없어요.");
+    const published = vi.fn();
+    const leave = studioBg3dRetainedOwnerSource.subscribe(published);
+    try {
+      const initial = studioBg3dRetainedOwnerSource.getSnapshot();
+      expect(updateStudioBg3dRetainedOwnerLease(generation - 1, current)).toBe(false);
+      expect(updateStudioBg3dRetainedOwnerLease(generation, current)).toBe(true);
+      expect(studioBg3dRetainedOwnerSource.getSnapshot()).toBe(initial);
+      expect(published).not.toHaveBeenCalled();
+      const closing = { element: null, logicalOpen: false };
+      updateStudioBg3dRetainedOwnerLease(generation, closing);
+      updateStudioBg3dRetainedOwnerLease(generation, closing);
+      expect(published).toHaveBeenCalledTimes(1);
+      expect(studioBg3dRetainedOwnerSource.getSnapshot()).toMatchObject({ element, cleanupPending: true });
+      expect(reportStudioBg3dRetainedOwnerCleanup(generation - 1, false)).toBe(false);
+      expect(reportStudioBg3dRetainedOwnerCleanup(generation, false)).toBe(true);
+      expect(published).toHaveBeenCalledTimes(2);
+      expect(studioBg3dRetainedOwnerSource.getSnapshot().element).toBeNull();
+    } finally {
+      leave();
+    }
+  });
+
+  it("같은 화면에서 원고가 바뀌어도 상위 셸에 소유자 준비를 한 번만 요청한다", () => {
+    const ready = vi.fn();
+    window.addEventListener("toonstudio:bg3d-retained-owner-needed", ready);
+    try {
+      const view = render(<PassiveRouteOwner id="first" />);
+      view.rerender(<PassiveRouteOwner id="changed" />);
+      expect(ready).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener("toonstudio:bg3d-retained-owner-needed", ready);
+    }
+  });
+
   it("hides the lazy loading overlay immediately when a suspended route detaches", async () => {
     const suspension = new Promise<void>(() => undefined);
     const view = render(
