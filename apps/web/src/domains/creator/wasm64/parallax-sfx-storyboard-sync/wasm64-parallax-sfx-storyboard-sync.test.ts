@@ -347,6 +347,30 @@ describe("wasm64-wave36-parallax-sfx-storyboard-sync", () => {
       expect(storyFirst.syncedAnchors[0]?.position).toEqual({ x: 250, y: 190 });
     });
 
+    it.each([
+      { label: "원고 단독 컷 이동", storyCut: "cut-1", storyOrder: 0, manuCut: "cut-2", manuOrder: 2, policy: "prefer-storyboard-flag-conflict", cutId: "cut-2", cutOrderIndex: 2, syncStatus: "propagated-from-manuscript", conflictCount: 0 },
+      { label: "대본 단독 컷 이동", storyCut: "cut-2", storyOrder: 2, manuCut: "cut-1", manuOrder: 0, policy: "prefer-manuscript-flag-conflict", cutId: "cut-2", cutOrderIndex: 2, syncStatus: "updated-from-storyboard", conflictCount: 0 },
+      { label: "동시 이동 원고 우선", storyCut: "cut-2", storyOrder: 2, manuCut: "cut-3", manuOrder: 3, policy: "prefer-manuscript-flag-conflict", cutId: "cut-3", cutOrderIndex: 3, syncStatus: "conflicted", conflictCount: 1 },
+      { label: "동시 이동 대본 우선", storyCut: "cut-2", storyOrder: 2, manuCut: "cut-3", manuOrder: 3, policy: "prefer-storyboard-flag-conflict", cutId: "cut-2", cutOrderIndex: 2, syncStatus: "conflicted", conflictCount: 1 },
+      { label: "같은 컷에서 대본 순서 변경", storyCut: "cut-1", storyOrder: 4, manuCut: "cut-1", manuOrder: 0, policy: "prefer-manuscript-flag-conflict", cutId: "cut-1", cutOrderIndex: 4, syncStatus: "updated-from-storyboard", conflictCount: 0 },
+    ] as const)("$label 시 컷 배정, 출처, 작가 수동 위치를 보존한다", (fixture) => {
+      const position = { x: 250, y: 190 };
+      const styleOverrides = { fontSizePx: 26, strokeWidthPx: 3.2 };
+      const result = syncStoryboardWithManuscript({
+        baseAnchors: [makeBaseAnchor("anchor", "안녕.")],
+        storyboardAnchors: [makeStoryAnchor("anchor", "안녕.", { cutId: fixture.storyCut, cutOrderIndex: fixture.storyOrder })],
+        manuscriptBalloons: [makeManuBalloon("anchor", "안녕.", { cutId: fixture.manuCut, cutOrderIndex: fixture.manuOrder, position, styleOverrides })],
+        conflictPolicy: fixture.policy,
+      });
+      expect(result.syncedAnchors[0]).toMatchObject({
+        cutId: fixture.cutId, cutOrderIndex: fixture.cutOrderIndex, syncStatus: fixture.syncStatus,
+        position, styleOverrides, artistPositionPreserved: true,
+      });
+      expect(result.conflicts).toHaveLength(fixture.conflictCount);
+      expect(result.summary.propagatedFromManuscriptCount).toBe(Number(fixture.syncStatus === "propagated-from-manuscript"));
+      expect(result.summary.updatedFromStoryboardCount).toBe(Number(fixture.syncStatus === "updated-from-storyboard"));
+    });
+
     it("대본과 원고가 동일한 문장으로 수렴 편집한 경우에는 충돌 없이 병합한다", () => {
       const res = syncStoryboardWithManuscript({
         baseAnchors: [makeBaseAnchor("a-same", "고마워.")],
