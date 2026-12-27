@@ -91,7 +91,7 @@ export const CHARACTER_ROLE_LOOKS = [
     skin: "#f2c5a7", iris: "#34596a",
     hair: {
       style: "pixie", replaceOriginal: true, bangStyle: "side-swept",
-      frontPart: "front-asym-bang", sidePart: "side-layered", backPart: "back-short",
+      frontPart: "front-asym-bang", sidePart: "side-short-burn", backPart: "back-short",
       volume: 1.04, length: 0.78, strandWidth: 0.96, fringe: 0.79, curl: 0.29, shine: 0.27,
       wave: 0.22, ahoge: 0.12, tailHeight: 0.5,
       baseColor: "#873c2e", shadowColor: "#542535", tipColor: "#c36a42",

@@ -8,7 +8,7 @@ import type { ShortHairLock } from "./studio-vrm-short-hair";
 /** 조합한 가닥에 같은 커트가 적용되도록 편집기와 내보내기가 함께 읽는 형상 정보. */
 export type AvatarForgeHairCut = {
   shortLock?: ShortHairLock;
-  sectionCut?: "airy-fringe" | "tucked-bob" | "low-bun" | "tapered-nape";
+  sectionCut?: "airy-fringe" | "swept-fringe" | "tucked-bob" | "low-bun" | "tapered-nape";
 };
 
 export const FRONT_HAIR_PART_OPTIONS = Object.freeze([
@@ -201,6 +201,37 @@ function airyFringe(hair: AvatarForgeHairParams, part: AvatarForgeHairPart): Ava
   };
 }
 
+// 가르마에서 시작해 이마를 대각선으로 쓸어 내린다. 주 갈래의 안쪽에 얇은 가닥을 한 겹 더 놓는다.
+// 높이는 눈과의 간격이다. 관자놀이로 향하는 갈래만 눈꼬리 아래까지 떨어진다.
+const SWEPT_FRINGE: Readonly<Record<string, FringeArc>> = {
+  "bang-sweep-main": [-0.31, 0.424, -0.286, 0.205, 0.189, 0.063],
+  "bang-sweep-short": [-0.417, -0.757, 0.098, 0.227, 0.073, 0.047],
+  "bang-sweep-tail": [0.086, 0.922, -0.017, 0.217, 0.004, 0.048],
+  "bang-sweep-fill-center": [-0.158, 0.627, -0.111, 0.225, 0.151, 0.045],
+  "bang-sweep-temple-left": [-0.622, -0.936, -0.027, 0.175, -0.101, 0.056],
+  "bang-sweep-temple-right": [0.31, 1.055, 0.08, 0.211, -0.113, 0.032],
+  "bang-feather-inner-left": [-0.385, -0.05, -0.19, 0.08, 0.114, 0.039],
+  "bang-feather-inner-right": [-0.227, 0.279, -0.211, 0.077, 0.122, 0.08],
+  "bang-feather-outer-left": [-0.352, -0.479, 0.089, 0.058, 0.111, 0.029],
+  "bang-feather-outer-right": [-0.02, 0.781, -0.092, 0.062, -0.037, 0.069],
+};
+
+function sweptFringe(hair: AvatarForgeHairParams, part: AvatarForgeHairPart): AvatarForgeHairPart {
+  const arc = SWEPT_FRINGE[part.id];
+  if (!arc) return part;
+  const [root, end, bend, width, height, lift] = arc;
+  const asym = hair.frontPart === "front-asym-bang";
+  const azimuth = root - (asym ? 0.18 : 0);
+  const sweep = end + (asym ? 0.1 : 0);
+  const eyeClearance = height + (0.78 - hair.fringe) * 0.56 + (asym ? 0.06 - 0.195 * end : 0);
+  return {
+    ...part, sectionCut: "swept-fringe",
+    scale: [0.56 * width * hair.strandWidth, part.scale[1], (0.018 + 0.145 * width) * hair.strandWidth],
+    taper: width > 0.1 ? 0.38 : 0.73,
+    shortLock: { azimuth, sweep, bend, start: 0.482 + Math.abs(azimuth) * 0.372, end: 1.72 - eyeClearance, eyeClearance, lift },
+  };
+}
+
 function shapeSectionPart(hair: AvatarForgeHairParams, part: AvatarForgeHairPart): AvatarForgeHairPart {
   const [x, y, z] = part.position;
   const [width, length, thickness] = part.scale;
@@ -226,8 +257,6 @@ function shapeSectionPart(hair: AvatarForgeHairParams, part: AvatarForgeHairPart
     return { ...part, position: [x * 0.88, y, z], scale: [width, length * (inner ? 1.28 : 0.84), thickness],
       rotation: [part.rotation[0], part.rotation[1], inner ? -part.rotation[2] : part.rotation[2]] };
   }
-  if (hair.frontPart === "front-asym-bang") {
-    return { ...part, scale: [width, length * (x < 0 ? 0.65 : 1.25), thickness] };
-  }
+  if (hair.frontPart === "front-side-swept" || hair.frontPart === "front-asym-bang") return sweptFringe(hair, part);
   return part;
 }
