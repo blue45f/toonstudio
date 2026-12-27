@@ -136,4 +136,66 @@ describe("StudioReverseAssetSaveBar", () => {
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
     expect(String(mocks.navigate.mock.calls[0]?.[0])).toContain("/studio/lift3d?liftHandoff=");
   });
+
+  it("미지원 MIME(image/svg+xml)은 저장·Lift3D·BYOK 3D 핸드오프를 모두 fail-closed로 거부한다", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<svg/>", {
+      status: 200,
+      headers: { "Content-Type": "image/svg+xml" },
+    })));
+    const rights = createPanelImportRights({
+      confirmed: true,
+      attestedAt: "2026-12-27T10:00:00.000Z",
+      source: { fileName: "vec.svg", mimeType: "image/svg+xml", sizeBytes: 6, width: 64, height: 64, sha256: "e".repeat(64) },
+    });
+    const onOpenByok3d = vi.fn();
+    render(
+      <MemoryRouter>
+        <StudioReverseAssetSaveBar
+          src="data:image/svg+xml;base64,PHN2Zy8+"
+          sourceRights={rights}
+          onOpenByok3d={onOpenByok3d}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "내 소재 저장" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("PNG, JPEG, WebP");
+    expect(mocks.saveAsset).not.toHaveBeenCalled();
+    expect(mocks.saveMetadata).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /Lift3D로 입체화/u }));
+    expect((await screen.findByRole("alert")).textContent).toContain("PNG, JPEG, WebP");
+    expect(mocks.navigate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /BYOK 3D로 보내기/u }));
+    expect((await screen.findByRole("alert")).textContent).toContain("PNG, JPEG, WebP");
+    expect(onOpenByok3d).not.toHaveBeenCalled();
+    expect(consumeStudioAi3dSeedRequest()).toBeNull();
+  });
+
+  it("blob.type이 비어 있으면 data URL 헤더가 png/jpeg/webp일 때만 허용한다", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), {
+      status: 200,
+    })));
+    const onOpenByok3d = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <StudioReverseAssetSaveBar src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onOpenByok3d={onOpenByok3d} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /BYOK 3D로 보내기/u }));
+    expect((await screen.findByRole("alert")).textContent).toContain("PNG, JPEG, WebP");
+    expect(onOpenByok3d).not.toHaveBeenCalled();
+
+    rerender(
+      <MemoryRouter>
+        <StudioReverseAssetSaveBar src="data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=" onOpenByok3d={onOpenByok3d} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /BYOK 3D로 보내기/u }));
+    await waitFor(() => expect(onOpenByok3d).toHaveBeenCalledTimes(1));
+    expect(consumeStudioAi3dSeedRequest()?.file.type).toBe("image/webp");
+  });
 });

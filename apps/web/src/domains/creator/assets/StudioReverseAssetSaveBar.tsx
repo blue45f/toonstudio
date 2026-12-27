@@ -60,12 +60,21 @@ const MIME_TO_EXT: Readonly<Record<string, string>> = Object.freeze({
   "image/webp": "webp",
 });
 
-function inferSupportedMime(rawMime: string): "image/png" | "image/jpeg" | "image/webp" {
+const DATA_URL_SUPPORTED_MIME_PATTERN = /^data:(image\/(?:png|jpeg|webp))[;,]/iu;
+
+function resolveSupportedMime(rawMime: string, src: string): "image/png" | "image/jpeg" | "image/webp" {
   const normalized = rawMime.trim().toLowerCase();
-  if (normalized === "image/jpeg" || normalized === "image/webp" || normalized === "image/png") {
-    return normalized;
+  if (normalized) {
+    if (normalized === "image/jpeg" || normalized === "image/webp" || normalized === "image/png") {
+      return normalized;
+    }
+    throw new Error("PNG, JPEG, WebP 이미지만 저장하거나 3D로 보낼 수 있어요.");
   }
-  return "image/png";
+  const headerMime = DATA_URL_SUPPORTED_MIME_PATTERN.exec(src.trim())?.[1]?.toLowerCase();
+  if (headerMime === "image/jpeg" || headerMime === "image/webp" || headerMime === "image/png") {
+    return headerMime;
+  }
+  throw new Error("PNG, JPEG, WebP 이미지만 저장하거나 3D로 보낼 수 있어요.");
 }
 
 function parseTags(raw: string): string[] {
@@ -91,7 +100,7 @@ async function readImageFileFromSrc(
     throw new Error("원본 이미지를 읽지 못했어요. 다시 시도해 주세요.");
   }
   const blob = await response.blob();
-  const mimeType = inferSupportedMime(blob.type);
+  const mimeType = resolveSupportedMime(blob.type, src);
   const buffer = await blob.arrayBuffer();
   const safeName = baseName.trim().replace(/[\\/]/gu, "_") || "역자산화_소재";
   const ext = MIME_TO_EXT[mimeType] ?? "png";
