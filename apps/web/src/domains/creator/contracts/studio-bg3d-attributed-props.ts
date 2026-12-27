@@ -86,8 +86,8 @@ export const STAR_ATLAS_KEEPER = attributedModel({
 });
 
 export const POTTERY_MENTOR = attributedModel({
-  id: "pottery-mentor", title: "Pottery Teacher", byteSize: 2796668,
-  sha256: "sha256:8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de",
+  id: "pottery-mentor", title: "Pottery Teacher", byteSize: 2796468,
+  sha256: "sha256:2e18f5d473f9e2536e541a814ed64712bb4ca4eb6e3f3f5756cdf457cfcadb1a",
   taskId: "22175b0c-3b53-401f-aba2-f623f0c66919",
   sourceHash: "sha256:13558e5f221a1d01da6ec09b7914f4a96a3577a326c537d9f2d5481837a05aee",
   skinned: true, removedFragment: true,

@@ -168,9 +168,9 @@ const WORKSHOP_REVIEWS = [
     reportSha256: "sha256:0ce0ba45b33cfb846dd4b56adaf692871b3c480bc19015fffff58c3146866667",
   },
   {
-    assetId: "pottery-mentor", sha256: "sha256:8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de",
-    checkedAt: "2026-12-27T08:48:18.484Z",
-    reportSha256: "sha256:71ea24917abfa3b4d70d7915e67913f4f34e53c77703fa1c53477581f0963be2",
+    assetId: "pottery-mentor", sha256: "sha256:2e18f5d473f9e2536e541a814ed64712bb4ca4eb6e3f3f5756cdf457cfcadb1a",
+    checkedAt: "2026-12-27T12:44:52.246Z",
+    reportSha256: "sha256:bd555bd5763ab8f1d664119bad7cfd1922adffce5272b06379a046d80bba6598",
   },
 ] as const;
 
