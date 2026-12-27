@@ -1,24 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mark, RecordingDestination } from "./__fixtures__/studio-brush-coverage.test-fixture";
+import { mark, RecordingDestination } from "../__fixtures__/studio-brush-coverage.test-fixture";
 import {
   applyStudioTactileReliefToImageData,
   applyStudioTactileReliefToTileContext,
   resetStudioTactileReliefRuntimeForTests,
   setStudioTactileReliefMode,
-} from "./brush/studio-tactile-physical-relief-runtime";
+} from "./studio-tactile-physical-relief-runtime";
 import {
   applyVividWatercolorEdgeToContext2d,
   applyVividWatercolorEdgeToImageData,
   STUDIO_PHYSICAL_MEDIA_RUNTIME_KEY,
   type StudioPhysicalMediaBridgeRuntimeApi,
-} from "./brush/studio-watercolor-and-bristle-enhancements";
+} from "./studio-watercolor-and-bristle-enhancements";
 import {
   clearStudioDynamicCoverageCommittedCache,
   disposeStudioDynamicCoverageCommittedCache,
   renderStudioDynamicBrushCoverage,
   type StudioCoverageSurface,
-} from "./studio-dynamic-brush-coverage-renderer";
+} from "../studio-dynamic-brush-coverage-renderer";
 import {
   acquireTileCanvas,
   getTileCanvasPoolStats,

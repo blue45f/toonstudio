@@ -159,7 +159,7 @@ import {
   preloadPhysicalMediaBridgeRuntime,
   resolveRecommendedEnhancementsForBrushId,
 } from "./brush/studio-watercolor-and-bristle-enhancements";
-import { acquireTileCanvas, releaseTileCanvas, trimTileCanvasPool } from "./studio-dynamic-brush-tile-pool";
+import { acquireTileCanvas, releaseTileCanvas, trimTileCanvasPool } from "./brush/studio-dynamic-brush-tile-pool";
 
 export {
   resolveStudioDynamicCoverageCommittedCacheByteBudget,
