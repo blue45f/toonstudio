@@ -9,6 +9,7 @@ use super::pg17::{build_internal_object_ref, handle as pg17_handle};
 use super::pg17_deliveries::delivery_public_dto;
 use super::pg17_media::{booth_public_dto, voice_public_dto};
 use super::pg17_pinned_shares::pinned_share_owner_dto;
+use super::pinned_share_guest::{parse_access, ShareAccessKey};
 use super::{matches_path, CACHE_PRIVATE_NO_STORE};
 use crate::aes_gcm::VerifiedSession;
 use crate::config::ServerConfig;
@@ -106,11 +107,16 @@ fn fail_closed_503_with_no_store_across_all_eight_subdomains_when_pg_rw_missing(
         (HttpMethod::Post, "/api/studio-project-graph/works/w1/recording-booth-assets/query"),
         (HttpMethod::Post, "/api/studio-project-graph/works/w1/review-voice-notes/query"),
         (HttpMethod::Post, "/api/studio-project-graph/review-captures/prepare"),
+        (HttpMethod::Post, "/api/studio-project-graph/review-captures/status"),
         (HttpMethod::Get, "/api/studio-project-graph/reviews/rv1/previews"),
         (HttpMethod::Get, "/api/creator/works/w1/pinned-review-shares"),
+        (HttpMethod::Post, "/api/creator/works/w1/pinned-review-shares"),
         (HttpMethod::Post, "/api/creator/works/w1/pinned-review-shares/sources"),
+        (HttpMethod::Post, "/api/creator/pinned-review-shares/page"),
         (HttpMethod::Get, "/api/creator/works/w1/review-deliveries"),
+        (HttpMethod::Post, "/api/creator/works/w1/review-deliveries"),
         (HttpMethod::Post, &format!("/api/creator/works/w1/review-deliveries/{uuid}/issue")),
+        (HttpMethod::Post, &format!("/api/creator/works/w1/review-deliveries/{uuid}/download")),
         (HttpMethod::Get, "/api/creator/works/w1/work-sessions"),
         (HttpMethod::Post, "/api/creator/works/w1/work-sessions/s1/commands"),
         (HttpMethod::Get, "/api/creator/works/w1/work-sessions/s1/evidence"),
@@ -173,7 +179,13 @@ fn public_dtos_omit_storage_and_secret_fields_and_internal_ref_matches_v2_contra
         work_id: "w1".into(),
         review_id: "rv1".into(),
         created_by: "u1".into(),
-        snapshot: json!({ "input": { "title": "고정 공유" }, "pages": [] }),
+        snapshot: json!({
+            "input": {
+                "title": "고정 공유",
+                "operationId": "87654321-1234-4234-8234-1234567890ab"
+            },
+            "pages": []
+        }),
         snapshot_hash: sha.clone(),
         created_at: "2026-12-27T00:00:00.000Z".into(),
         expires_at: "2027-01-03T00:00:00.000Z".into(),
@@ -226,4 +238,32 @@ fn public_dtos_omit_storage_and_secret_fields_and_internal_ref_matches_v2_contra
     assert_eq!(internal["objectPath"], json!(format!("sha256/aa/{sha}")));
     assert_eq!(internal["byteLength"], json!(256));
     assert_eq!(internal["contentType"], json!("audio/webm"));
+}
+
+#[test]
+fn pinned_share_owner_dto_strips_operation_id_and_parse_access_supports_public_id() {
+    let op_id = "87654321-1234-4234-8234-1234567890ab";
+    let share_id = "12345678-1234-4234-8234-1234567890ab";
+    let dto = pinned_share_owner_dto(&PinnedShareRecord {
+        id: share_id.into(),
+        work_id: "w1".into(),
+        review_id: "rv1".into(),
+        created_by: "u1".into(),
+        snapshot: json!({
+            "input": { "title": "쇼케이스", "purpose": "showcase", "operationId": op_id },
+            "pages": []
+        }),
+        snapshot_hash: "b".repeat(64),
+        created_at: "2026-12-27T00:00:00.000Z".into(),
+        expires_at: "2027-01-03T00:00:00.000Z".into(),
+        revoked_at: None,
+    });
+    assert!(dto["input"].get("operationId").is_none());
+    assert!(!dto.to_string().contains(op_id));
+    assert_eq!(dto["input"]["title"], json!("쇼케이스"));
+
+    let (access, _) = parse_access(Some(&json!({ "publicId": share_id }))).unwrap();
+    assert!(matches!(access, ShareAccessKey::PublicId(ref pid) if pid == share_id));
+    assert!(parse_access(Some(&json!({ "publicId": "not-a-uuid" }))).is_err());
+    assert!(parse_access(Some(&json!({ "publicId": share_id, "token": "a".repeat(43) }))).is_err());
 }

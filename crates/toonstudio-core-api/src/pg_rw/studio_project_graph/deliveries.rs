@@ -38,6 +38,8 @@ const LIST_DELIVERIES_RO_SQL: &str =
     r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_delivery d WHERE d."workId" = $1::text AND ($2::boolean OR d."recipientUserId" = $3::text) AND ($4::boolean OR NOT (d.profile ? 'includeEditableSource')) ORDER BY d."createdAt" DESC, d.id ASC LIMIT 100"#;
 const GET_DELIVERY_RO_SQL: &str =
     r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_delivery d WHERE d.id = $1::text AND d."workId" = $2::text LIMIT 1"#;
+const GET_DELIVERY_FOR_ACCESS_INTERNAL_RO_SQL: &str =
+    r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), d."recipientBindingHash"::text FROM studio_review_delivery d WHERE d.id = $1::text AND d."workId" = $2::text LIMIT 1"#;
 const LIST_DELIVERY_EVENTS_RO_SQL: &str =
     r#"SELECT e."deliveryId"::text, e.sequence::bigint, e."actorUserId"::text, e.action::text, e.response, to_char((e."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_delivery_event e JOIN studio_review_delivery d ON d.id = e."deliveryId" WHERE e."deliveryId" = $1::text AND d."workId" = $2::text ORDER BY e.sequence ASC LIMIT 200"#;
 
@@ -144,6 +146,14 @@ pub struct DeliveryActionResult {
     pub state: String,
     pub version: i32,
     pub replayed: bool,
+}
+
+/// 다운로드 권한 검증 결과 (`recipientBindingHash`는 내부 비교 후 폐기한다).
+pub struct DeliveryDownloadAccess {
+    pub record: ReviewDeliveryPublicRecord,
+    pub is_manager: bool,
+    pub current_recipient: bool,
+    pub recipient_can_receive_source: bool,
 }
 
 fn delivery_from_row(row: &Row) -> Result<ReviewDeliveryPublicRecord, PgRwError> {
@@ -289,6 +299,56 @@ pub fn get_delivery(
                 return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
             }
             Ok(record)
+        })
+    })
+}
+
+pub fn get_delivery_for_download_ro(
+    pool: &PgRwPool,
+    actor_id: &str,
+    work_id: &str,
+    delivery_id: &str,
+) -> Result<DeliveryDownloadAccess, PgRwError> {
+    let actor = require_user_401(actor_id)?;
+    let wid = require_id(work_id, MAX_IDENTIFIER_CHARS)?;
+    let did = require_uuid_v1_to_5(delivery_id)?;
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let is_manager = check_manager_ro(&client, &actor, &wid).await?;
+            let row = client
+                .query_opt(GET_DELIVERY_FOR_ACCESS_INTERNAL_RO_SQL, &[&did, &wid])
+                .await
+                .map_err(map_graph_pg_error)?
+                .ok_or_else(|| PgRwError::NotFound(NOT_FOUND_MSG.to_string()))?;
+            let record = delivery_from_row(&row)?;
+            let stored_hash: String = row.try_get(22).map_err(decode_err)?;
+            let is_recipient = actor == record.recipient_user_id;
+            let binding = if is_recipient || record.profile.get("includeEditableSource").is_some() {
+                super::capture_preview_objects::compute_recipient_binding_on_client(
+                    &client,
+                    &wid,
+                    &record.recipient_user_id,
+                )
+                .await?
+            } else {
+                None
+            };
+            let current_recipient = is_recipient
+                && binding
+                    .as_ref()
+                    .is_some_and(|b| b.digest == stored_hash);
+            let recipient_can_receive_source = binding
+                .as_ref()
+                .is_some_and(|b| b.can_receive_source && b.digest == stored_hash);
+            if !is_manager && !current_recipient {
+                return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
+            }
+            Ok(DeliveryDownloadAccess {
+                record,
+                is_manager,
+                current_recipient,
+                recipient_can_receive_source,
+            })
         })
     })
 }
@@ -632,6 +692,7 @@ mod tests {
             (SELECT_WORK_MEMBER_RO_SQL, 2),
             (LIST_DELIVERIES_RO_SQL, 4),
             (GET_DELIVERY_RO_SQL, 2),
+            (GET_DELIVERY_FOR_ACCESS_INTERNAL_RO_SQL, 2),
             (LIST_DELIVERY_EVENTS_RO_SQL, 2),
         ] {
             assert_no_runtime_ddl(sql);

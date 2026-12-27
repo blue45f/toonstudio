@@ -5,14 +5,16 @@
 //!   `no-referrer`, `nosniff`, `noindex, nofollow`)을 부착한다.
 //! - `operationId`·`requestHash`·`recipientBindingHash`는 공개 JSON에 절대 포함하지 않는다.
 //! - `pg_rw::deliveries`는 `require_uuid_v1_to_5`(소문자 16진수)를 요구하므로 UUID를 소문자로 정규화한다.
-//! - `prepare`·`download`는 `attested_captures` 및 `operation_policy.mode`/수신자 바인딩 계층이
-//!   `pg_rw`에 아직 없어 fail-closed `503`을 반환한다.
+//! - `prepare`·`download`는 `pg_rw::operation_policy`, `capture_preview_objects`,
+//!   `review_delivery_zip`, `CaptureStorageBackend`를 재사용해 PG17에 직접 연결한다.
+
+#[path = "pg17_delivery_ops.rs"]
+mod ops;
 
 use serde_json::{json, Value};
 
 use super::pg17::{
-    map_pg_err, parse_json_object_no_store, pg17_op_unavailable, require_pg17_actor,
-    with_private_share_err,
+    map_pg_err, pg17_op_unavailable, require_pg17_actor, with_private_share_err,
 };
 use super::require_entity_id;
 use super::review_deliveries::{parse_action_body, private_json, require_delivery_uuid};
@@ -69,7 +71,7 @@ pub(super) fn delivery_public_dto(rec: &ReviewDeliveryPublicRecord) -> Value {
 }
 
 pub(super) fn dispatch(
-    _state: &crate::routes::CoreState,
+    state: &crate::routes::CoreState,
     pool: &PgRwPool,
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -83,10 +85,9 @@ pub(super) fn dispatch(
             list_deliveries(pool, req, &actor.id, work_id).map(Some)
         }
         (HttpMethod::Post, ["works", _, "review-deliveries"]) => {
-            let _ = require_pg17_actor(ctx).map_err(with_private_share_err)?;
-            let _ = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
-            let _ = parse_json_object_no_store(req).map_err(with_private_share_err)?;
-            Err(delivery_unavailable())
+            let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
+            let work_id = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
+            ops::prepare_delivery(pool, req, &actor.id, work_id).map(Some)
         }
         (HttpMethod::Post, ["works", _, "review-deliveries", _, "issue"]) => {
             let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
@@ -110,11 +111,7 @@ pub(super) fn dispatch(
             let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
             let work_id = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
             let did = require_delivery_uuid(sub_o[3]).map_err(with_private_share_err)?;
-            let _ = parse_action_body(req, false).map_err(with_private_share_err)?;
-            let did_lower = did.to_ascii_lowercase();
-            let _ = pg_deliveries::get_delivery(pool, &actor.id, work_id, &did_lower)
-                .map_err(|e| with_private_share_err(map_pg_err(e)))?;
-            Err(delivery_unavailable())
+            ops::download_delivery(state, pool, req, &actor.id, work_id, did).map(Some)
         }
         _ => Ok(None),
     }

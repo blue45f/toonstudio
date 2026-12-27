@@ -11,20 +11,31 @@ use std::net::IpAddr;
 use serde_json::{json, Map, Value};
 
 use super::approved_cut_diff::compare_approved_cuts;
-use super::capture_contracts::is_valid_ordinal_str;
+use super::capture_contracts::{is_valid_ordinal_str, parse_intent};
+use super::source_map::derive_review_page_mapping;
 use super::{
-    check_exact_keys, err_code, parse_capture_subject, pg17_deliveries, pg17_media,
+    check_exact_keys, err_code, is_sha256_hex, parse_capture_subject, pg17_deliveries, pg17_media,
     pg17_pinned_shares, pg17_work_sessions, require_entity_id, CACHE_PRIVATE_NO_STORE,
 };
+use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::studio_project_graph::capture_attestation::{
     read_approved_cut_captures_pair, CaptureSubjectPin,
 };
+use crate::pg_rw::studio_project_graph::capture_preview_objects::{
+    read_review_preview_page_objects, ReviewPreviewBatch, ReviewPreviewBatchOutcome,
+};
+use crate::pg_rw::studio_project_graph::capture_status::{
+    read_capture_status_ro, CaptureStatusResult,
+};
 use crate::pg_rw::studio_project_graph::media_assets::PrivateObjectRef;
 use crate::pg_rw::{PgRwError, PgRwPool};
-use crate::routes::admin_production_changes::capture_storage::CONTRACT_PRIVATE_OBJECT_V2;
+use crate::routes::admin_production_changes::capture_storage::{
+    CaptureStorageBackend, CONTRACT_PRIVATE_OBJECT_V2,
+};
 use crate::routes::CoreState;
 use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
+use url::Url;
 
 pub(super) const DOMAIN: &str = "studio-project-graph";
 const MAX_USER_ID_CHARS: usize = 160;
@@ -236,15 +247,212 @@ fn handle_approved_cut_changes(
     ))
 }
 
+fn parse_preview_cursor(raw: &str) -> Option<(usize, &str)> {
+    let (ord_s, hex) = raw.split_once('.')?;
+    let ord = if ord_s == "0" {
+        0
+    } else if ord_s.len() <= 7
+        && ord_s.as_bytes()[0].is_ascii_digit()
+        && ord_s.as_bytes()[0] != b'0'
+        && ord_s.bytes().all(|b| b.is_ascii_digit())
+    {
+        ord_s.parse::<usize>().ok()?
+    } else {
+        return None;
+    };
+    (ord <= 1_000_000 && is_sha256_hex(hex)).then_some((ord, hex))
+}
+
+fn handle_capture_status(
+    pool: &PgRwPool,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+) -> Result<HttpResponse, ApiError> {
+    let actor = require_pg17_actor(ctx)?;
+    let obj = parse_json_object_no_store(req)?;
+    let intent = parse_intent(Some(&Value::Object(obj))).map_err(with_no_store_err)?;
+    if intent.get("writeContext").is_some() {
+        return Err(pg17_op_unavailable(
+            "studio_review_capture_pg17_unimplemented",
+            "제한 편집(writeContext) 검수 캡처 상태 검증이 아직 PG17에 연결되지 않았어요.",
+        ));
+    }
+    let body = match read_capture_status_ro(pool, &actor.id, intent).map_err(map_pg_err)? {
+        CaptureStatusResult::Pending => json!({ "status": "pending" }),
+        CaptureStatusResult::Cancelled => json!({ "status": "cancelled" }),
+        CaptureStatusResult::Completed(subject) => {
+            json!({ "status": "completed", "subject": subject })
+        }
+    };
+    Ok(no_store_json(201, &body))
+}
+
+fn handle_review_previews(
+    state: &CoreState,
+    pool: &PgRwPool,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    raw_review_id: &str,
+) -> Result<HttpResponse, ApiError> {
+    let actor = require_pg17_actor(ctx)?;
+    let review_id = require_entity_id(raw_review_id, "reviewId").map_err(with_no_store_err)?;
+    for key in req.query.keys() {
+        if !matches!(
+            key.as_str(),
+            "projectId" | "workId" | "artifactId" | "revisionId" | "rootGraphHash" | "cursor"
+        ) {
+            return Err(with_no_store_err(ApiError::bad_request(
+                "허용되지 않은 프리뷰 쿼리 파라미터가 포함됐어요.",
+            )));
+        }
+    }
+    let q = |k: &str| -> Result<String, ApiError> {
+        req.query
+            .get(k)
+            .filter(|v| v.len() == 1)
+            .map(|v| v[0].clone())
+            .ok_or_else(|| with_no_store_err(ApiError::bad_request(&format!("{k} 파라미터가 필요해요."))))
+    };
+    let subject = parse_capture_subject(Some(&json!({
+        "schemaVersion": 1,
+        "projectId": q("projectId")?,
+        "workId": q("workId")?,
+        "artifactId": q("artifactId")?,
+        "reviewId": review_id,
+        "revisionId": q("revisionId")?,
+        "rootGraphHash": q("rootGraphHash")?,
+    })))
+    .map_err(with_no_store_err)?;
+    let cursor = match req.query.get("cursor") {
+        None => None,
+        Some(vals) if vals.len() == 1 => {
+            let parsed = parse_preview_cursor(&vals[0])
+                .ok_or_else(|| with_no_store_err(ApiError::bad_request("cursor 형식이 올바르지 않아요.")))?;
+            Some((parsed.0, parsed.1.to_string()))
+        }
+        _ => return Err(with_no_store_err(ApiError::bad_request("cursor 형식이 올바르지 않아요."))),
+    };
+    let preview_res = |body: Value| {
+        let mut res = no_store_json(200, &body);
+        res.set_header("Referrer-Policy", "no-referrer");
+        res
+    };
+    let outcome = read_review_preview_page_objects(
+        pool,
+        &actor.id,
+        CaptureSubjectPin {
+            schema_version: subject.schema_version,
+            work_id: subject.work_id.clone(),
+            project_id: subject.project_id.clone(),
+            artifact_id: subject.artifact_id.clone(),
+            review_id: subject.review_id.clone(),
+            revision_id: subject.revision_id.clone(),
+            root_graph_hash: subject.root_graph_hash.clone(),
+        },
+        cursor,
+        32,
+    )
+    .map_err(|err| match err {
+        PgRwError::Forbidden(_) => with_no_store_err(err_code(
+            403,
+            "studio_project_forbidden",
+            "이 검수에 접근할 권한이 없어요.",
+        )),
+        PgRwError::NotFound(_) => with_no_store_err(err_code(
+            404,
+            "studio_review_preview_not_found",
+            "검수 프리뷰를 찾을 수 없어요.",
+        )),
+        other => map_pg_err(other),
+    })?;
+    let ReviewPreviewBatchOutcome::Ready(batch) = outcome else {
+        let reason = match outcome {
+            ReviewPreviewBatchOutcome::Closed => "closed",
+            ReviewPreviewBatchOutcome::VersionMismatch => "version-mismatch",
+            _ => "preview-unavailable",
+        };
+        return Ok(preview_res(json!({ "ok": false, "reason": reason })));
+    };
+    let ReviewPreviewBatch {
+        subject: cap_subject,
+        source_server_revision,
+        source_snapshot,
+        items,
+        next_cursor,
+    } = *batch;
+    let Some(storage) =
+        CaptureStorageBackend::from_env().filter(|b| b.provider_id_for("derived").is_some())
+    else {
+        return Ok(preview_res(
+            json!({ "ok": false, "reason": "preview-unavailable" }),
+        ));
+    };
+    let mut previews = Vec::with_capacity(items.len());
+    for page in &items {
+        let internal_ref = build_internal_object_ref(&page.object);
+        let Ok((url, expires_at_ms)) = storage.signed_read_url_v2(state, &internal_ref, 30) else {
+            return Ok(preview_res(
+                json!({ "ok": false, "reason": "preview-unavailable" }),
+            ));
+        };
+        let now_ms = unix_timestamp_ms();
+        let Ok(parsed_url) = Url::parse(&url) else {
+            return Ok(preview_res(
+                json!({ "ok": false, "reason": "preview-unavailable" }),
+            ));
+        };
+        if !parsed_url.username().is_empty()
+            || parsed_url.password().is_some()
+            || url.len() > 8_192
+            || expires_at_ms <= now_ms
+            || expires_at_ms > now_ms.saturating_add(30_000)
+        {
+            return Ok(preview_res(
+                json!({ "ok": false, "reason": "preview-unavailable" }),
+            ));
+        }
+        let mapping = derive_review_page_mapping(
+            &source_snapshot,
+            source_server_revision,
+            &cap_subject.root_graph_hash,
+            page.ordinal,
+            page.width,
+            page.height,
+        );
+        previews.push(json!({
+            "sha256": page.sha256,
+            "ordinal": page.ordinal,
+            "mediaType": page.media_type,
+            "byteLength": page.byte_length,
+            "url": url,
+            "expiresAt": expires_at_ms,
+            "mapping": mapping,
+        }));
+    }
+    Ok(preview_res(json!({
+        "ok": true,
+        "subject": cap_subject,
+        "previews": previews,
+        "nextCursor": next_cursor,
+    })))
+}
+
 fn handle_capture_or_preview_unimplemented(
+    state: &CoreState,
+    pool: &PgRwPool,
     req: &HttpRequest,
     ctx: &RequestContext,
     sub_l: &[&str],
     sub_o: &[&str],
 ) -> Result<Option<HttpResponse>, ApiError> {
     let valid = match (&req.method, sub_l) {
+        (HttpMethod::Post, ["review-captures", "status"]) => {
+            return handle_capture_status(pool, req, ctx).map(Some);
+        }
+        (HttpMethod::Get | HttpMethod::Head, ["reviews", _, "previews"]) => {
+            return handle_review_previews(state, pool, req, ctx, sub_o[1]).map(Some);
+        }
         (HttpMethod::Post, ["review-captures", "prepare"])
-        | (HttpMethod::Post, ["review-captures", "status"])
         | (HttpMethod::Post, ["review-captures", "complete"])
         | (HttpMethod::Post, ["review-captures", "cancel"]) => {
             let _ = require_pg17_actor(ctx)?;
@@ -259,19 +467,16 @@ fn handle_capture_or_preview_unimplemented(
             }
             true
         }
-        (HttpMethod::Get | HttpMethod::Head, ["reviews", _, "previews"]) => {
-            let _ = require_pg17_actor(ctx)?;
-            let _ = require_entity_id(sub_o[1], "reviewId").map_err(with_no_store_err)?;
-            true
-        }
         _ => false,
     };
     if !valid {
         return Ok(None);
     }
+    // `prepare|pages|complete|cancel`은 PG17 `studio_scoped_write`, `creator_work_asset` 바이너리 저장,
+    // `deleteToken` 보상 삭제 수명주기, `studio_blob` clean 등록 계층 미이관으로 fail-closed 503을 유지한다.
     Err(pg17_op_unavailable(
         "studio_review_capture_pg17_unimplemented",
-        "PG17 검수 캡처 저장 계층이 아직 연결되지 않았어요.",
+        "PG17 검수 캡처 쓰기 계층(원고 에셋·보상 삭제·제한 편집 검증)이 아직 연결되지 않았어요.",
     ))
 }
 
@@ -302,7 +507,7 @@ pub(super) fn handle(
         if let Some(res) = pg17_media::dispatch(state, pool, req, ctx, &sub_l, sub_o)? {
             return Ok(Some(res));
         }
-        return handle_capture_or_preview_unimplemented(req, ctx, &sub_l, sub_o);
+        return handle_capture_or_preview_unimplemented(state, pool, req, ctx, &sub_l, sub_o);
     }
 
     if let Some(res) = pg17_pinned_shares::dispatch(state, pool, req, ctx, peer, &sub_l, sub_o)? {

@@ -6,7 +6,11 @@
 //!   `X-Robots-Tag: noindex, nofollow` 헤더를 부착한다.
 //! - `tokenHash`·`passwordHash`·`operationId`·`requestHash`는 HTTP 응답에 절대 노출하지 않는다.
 //! - `sources`는 PG17 캡처 증명(`capture_attestation`) + private `derived` 저장소 설정을 확인한다.
-//! - `create`/`page`(래스터 바이트·워터마크)/`publicId` 조회는 fail-closed `503`을 유지한다.
+//! - `create`/`page`(래스터 바이트·워터마크)/`publicId`(쇼케이스 한정) 조회까지 PG17에 연결한다.
+//! - `derived` 저장소 미구성 또는 WebP/디코딩 실패 시 원본 폴백 없이 fail-closed `503`을 반환한다.
+
+#[path = "pg17_pinned_share_ops.rs"]
+mod ops;
 
 use std::net::IpAddr;
 
@@ -15,7 +19,7 @@ use serde_json::{json, Map, Value};
 use super::pg17::{
     map_pg_err, parse_json_object_no_store, require_pg17_actor, with_private_share_err,
 };
-use super::pinned_share_guest::{parse_access, ShareAccessKey};
+use super::pinned_share_guest::parse_access;
 use super::pinned_share_watermark::{
     limit_pinned_share_request, require_pinned_share_browser_origin, PinnedShareRateKind,
 };
@@ -27,7 +31,7 @@ use super::{
     canonical_sha256, check_exact_keys, is_sha256_hex, is_uuid, require_bounded_str,
     require_entity_id,
 };
-use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, sha256_hex, unix_timestamp_ms};
+use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::studio_project_graph::capture_attestation::{
     read_pinned_share_sources, CaptureSubjectPin,
@@ -45,7 +49,10 @@ fn share_err_private(code: &str) -> ApiError {
 }
 
 pub(super) fn pinned_share_owner_dto(rec: &PinnedShareRecord) -> Value {
-    let input = rec.snapshot.get("input").cloned().unwrap_or(Value::Null);
+    let mut input = rec.snapshot.get("input").cloned().unwrap_or(Value::Null);
+    if let Some(obj) = input.as_object_mut() {
+        obj.remove("operationId");
+    }
     json!({
         "id": rec.id,
         "workId": rec.work_id,
@@ -138,9 +145,9 @@ pub(super) fn dispatch(
             owner_sources(pool, req, &actor.id, work_id).map(Some)
         }
         (HttpMethod::Post, ["works", _, "pinned-review-shares"]) => {
-            let _ = require_pg17_actor(ctx).map_err(with_private_share_err)?;
-            let _ = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
-            Err(share_err_private("unavailable"))
+            let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
+            let work_id = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
+            ops::owner_create(pool, req, &actor.id, work_id).map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, ["works", _, "pinned-review-shares"]) => {
             let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
@@ -305,31 +312,6 @@ fn owner_revoke(
     ))
 }
 
-fn resolve_token_share(
-    pool: &PgRwPool,
-    access: &ShareAccessKey,
-) -> Result<(String, PinnedShareRecord), ApiError> {
-    let token = match access {
-        ShareAccessKey::Token(t) => t,
-        // `pg_rw::shares`는 publicId 단건 조회 및 쇼케이스 승인/관리자 재검증을 아직 제공하지 않는다.
-        ShareAccessKey::PublicId(_) => return Err(share_err_private("unavailable")),
-    };
-    let token_hash = sha256_hex(token.as_bytes());
-    let (rec, expired, superseded) = pg_shares::resolve_pinned_share_ro(pool, &token_hash)
-        .map_err(|e| with_private_share_err(map_pg_err(e)))?
-        .ok_or_else(|| share_err_private("not-found"))?;
-    if rec.revoked_at.is_some() {
-        return Err(share_err_private("revoked"));
-    }
-    if expired {
-        return Err(share_err_private("expired"));
-    }
-    if superseded {
-        return Err(share_err_private("superseded"));
-    }
-    Ok((token_hash, rec))
-}
-
 fn has_page_ordinal(rec: &PinnedShareRecord, ordinal: u64) -> bool {
     rec.snapshot
         .get("pages")
@@ -355,7 +337,7 @@ fn guest_view(
         Some(&access_raw),
     )
     .map_err(with_private_share_err)?;
-    let (_, rec) = resolve_token_share(pool, &access)?;
+    let (_, rec) = ops::resolve_guest_share_pg(pool, &access)?;
     Ok(private_json(200, &guest_view_dto(&rec)))
 }
 
@@ -401,16 +383,8 @@ fn guest_page(
         Some(&access_raw),
     )
     .map_err(with_private_share_err)?;
-    let (_, rec) = resolve_token_share(pool, &access)?;
-    let input = rec.snapshot.get("input").unwrap_or(&Value::Null);
-    if intent == "download" && is_download_blocked(input) {
-        return Err(share_err_private("forbidden"));
-    }
-    if !has_page_ordinal(&rec, ordinal) {
-        return Err(share_err_private("forbidden"));
-    }
-    // `pg_rw`에 attested_captures 래스터 객체 참조 계층이 연결되지 않아 fail-closed 503을 반환한다.
-    Err(share_err_private("unavailable"))
+    let (_, rec) = ops::resolve_guest_share_pg(pool, &access)?;
+    ops::guest_page_fetch_and_watermark(state, pool, &access, &rec, ordinal, intent)
 }
 
 fn guest_feedback(
@@ -457,7 +431,10 @@ fn guest_feedback(
     )
     .map_err(with_private_share_err)?;
 
-    let (token_hash, rec) = resolve_token_share(pool, &access)?;
+    let (token_hash, rec) = ops::resolve_guest_share_pg(pool, &access)?;
+    let Some(token_hash) = token_hash else {
+        return Err(share_err_private("forbidden"));
+    };
     let input = rec.snapshot.get("input").unwrap_or(&Value::Null);
     if input.get("role").and_then(Value::as_str) != Some("commenter")
         || input.get("purpose").and_then(Value::as_str) == Some("showcase")
@@ -544,7 +521,10 @@ fn guest_decision(
     )
     .map_err(with_private_share_err)?;
 
-    let (token_hash, rec) = resolve_token_share(pool, &access)?;
+    let (token_hash, rec) = ops::resolve_guest_share_pg(pool, &access)?;
+    let Some(token_hash) = token_hash else {
+        return Err(share_err_private("forbidden"));
+    };
     let input = rec.snapshot.get("input").unwrap_or(&Value::Null);
     if !is_guest_decision_enabled(input)
         || input.get("role").and_then(Value::as_str) != Some("commenter")
