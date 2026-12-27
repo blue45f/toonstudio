@@ -615,7 +615,10 @@ export async function main(args = process.argv.slice(2)) {
     const freeGuard = process.env.CI || process.env.GITHUB_ACTIONS
       ? null
       : clampHeapToFreeMemory(runOptions.heapMb, runOptions.maxBytes, perWorkerFreeForAdaptive(readHostAvailableMemoryBytes(), runOptions.workerConcurrency ?? 1));
-    const effectiveFreeCapMb = freeGuard?.safeFreeCapMb != null && String(runOptions.tuningTier ?? "").includes("+host-heap")
+    const tuningTier = String(runOptions.tuningTier ?? "");
+    const effectiveFreeCapMb = freeGuard?.safeFreeCapMb != null
+      && tuningTier.includes("+host-heap")
+      && !tuningTier.includes("+free-clamped")
       ? Math.max(freeGuard.safeFreeCapMb, Math.floor(runOptions.heapMb * 0.95))
       : (freeGuard?.safeFreeCapMb ?? null);
     const recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: runOptions.heapMb, safeFreeCapMb: effectiveFreeCapMb });

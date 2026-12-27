@@ -2,7 +2,7 @@ import {
   useWorkflowPackRuntimeBindings,
   getLatestWorkflowPackRuntimeBindings,
 } from "../assistant/use-workflow-pack-runtime-consumer";
-import { studioAssetRightsPlacements } from "../assets/asset-rights-projection";
+import { isVerifiedProceduralSvgImage, studioAssetRightsPlacements } from "../assets/asset-rights-projection";
 import { studioExportPreset } from "../save-first/studio-export-presets";
 import type { El } from "../studio-element-model";
 import { isLicenseBlockedForCommercial, type PreflightAssetLicense, type PreflightBubbleBox } from "./studio-commercial-preflight-gate";
@@ -104,8 +104,8 @@ export const STUDIO_EXPORT_DESTINATIONS: readonly StudioExportDestinationSpec[] 
     id: "sns",
     labelKo: "SNS 카드",
     labelEn: "SNS card",
-    subtitleKo: "1080×1080 피드 · sRGB PNG/JPG",
-    subtitleEn: "1080×1080 feed · sRGB PNG/JPG",
+    subtitleKo: "가로 1080px 피드 · sRGB PNG/JPG",
+    subtitleEn: "1080px-wide feed · sRGB PNG/JPG",
     exportTarget: "social",
     exportPresetId: "instagram-square",
     saveFirstPresetId: "sns-card",
@@ -258,6 +258,7 @@ function classifyLicenseFailure(licenseCode: string): "non-commercial" | "unveri
 
 function isLocalWorkImage(element: El): boolean {
   if (element.type !== "image" || element.bg3dScene || element.vrmScene || element.bundleSourceCredit) return false;
+  if (isVerifiedProceduralSvgImage(element)) return true;
   return typeof element.src === "string" && /^(?:data:image\/[^;,\s]+(?:;[^,]*)?,.|blob:\S)/iu.test(element.src.trimStart());
 }
 

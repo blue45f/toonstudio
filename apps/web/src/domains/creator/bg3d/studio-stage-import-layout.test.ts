@@ -50,6 +50,7 @@ function measurePlacedFile(root: Mesh | Group, request: StudioBg3dImportPlacemen
   const [instance] = createStudioBg3dImportedInstances("model", count, [1, 1, 1],
     { root, joints: [], normalizationScale: 1 }, "floor", placement);
   expect(instance).not.toHaveProperty("stageLayout");
+  expect(instance).not.toHaveProperty("yawOffsetRadians");
   const wrapper = new Group();
   wrapper.add(root.clone());
   wrapper.position.set(...instance.position);
@@ -92,6 +93,85 @@ describe("같은 컷의 외부 모델 배치", () => {
     } finally {
       mesh.geometry.dispose();
       mesh.material.dispose();
+    }
+  });
+
+  it.each([0, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI])(
+    "정면을 %s 라디안 보정해도 지정석과 첫 카메라 방향을 지키고 회전한 긴 모델을 담는다", yawOffsetRadians => {
+      const root = new Mesh(new BoxGeometry(0.5, 1, 4), new MeshBasicMaterial());
+      root.position.set(-3, 2.5, 8);
+      const cameras: StudioStageInitialCamera[] = [];
+      try {
+        const [plan] = planFile({
+          source: "user-file", classification: "prop", heightMeters: 1, position: [3, 0.25, 5],
+          rotationYRadians: Math.PI / 2, yawOffsetRadians,
+        });
+        const [model] = createStudioBg3dImportedInstances("model", 0, [1, 1, 1], { root, normalizationScale: 1, joints: [] },
+          "floor", plan, camera => cameras.push(camera));
+        expect(model.rotation[1]).toBeCloseTo(Math.PI / 2 + yawOffsetRadians);
+        const foot = new Vector3(-3, 2, 8).applyAxisAngle(new Vector3(0, 1, 0), model.rotation[1])
+          .add(new Vector3(...model.position));
+        expect(foot.distanceTo(new Vector3(3, 0.25, 5))).toBeLessThan(0.00001);
+        expect(cameras).toHaveLength(1);
+        const view = fitStudioStageInitialCamera(cameras[0], 0.5);
+        if (!view) throw new Error("보정한 모델의 첫 구도를 찾지 못했습니다.");
+        expect(view.target[0]).toBeCloseTo(3);
+        expect(view.target[1]).toBeCloseTo(0.75);
+        expect(view.target[2]).toBeCloseTo(5);
+        expect(view.position[2]).toBeCloseTo(5);
+        const sideways = Math.abs(yawOffsetRadians) === Math.PI / 2;
+        const near = view.position[0] - 3 - (sideways ? 0.25 : 2);
+        const halfWidth = near * Math.tan(view.fovDegrees * Math.PI / 360) * 0.5 / (view.zoom ?? 1);
+        expect(halfWidth).toBeCloseTo((sideways ? 4 : 0.5) * 0.625);
+      } finally {
+        root.geometry.dispose();
+        root.material.dispose();
+      }
+    },
+  );
+
+  it("측면 구도에서 90도 돌린 소품과 배경은 각각 실제 폭과 깊이만큼 주연을 피한다", () => {
+    const root = new Mesh(new BoxGeometry(0.5, 1, 4), new MeshBasicMaterial());
+    root.position.set(2, 1.5, -4);
+    try {
+      const prop = measurePlacedFile(root, { ...prepare("prop", "user-file", 1).request, yawOffsetRadians: Math.PI / 2 });
+      const halfDepth = 0.25 * Math.cos(0.45) + 0.35 * Math.sin(0.45);
+      const gap = -3 - halfDepth - prop.max.z;
+      expect(gap).toBeGreaterThanOrEqual(0.08);
+      expect(gap).toBeLessThan(0.09);
+      expect(prop.max.z - prop.min.z).toBeCloseTo(4);
+      expect(prop.getCenter(new Vector3()).x).toBeCloseTo(2);
+      const set = measurePlacedFile(root, { ...prepare("set", "studio-generated", 1).request, yawOffsetRadians: -Math.PI / 2 });
+      const halfWidth = 0.35 * Math.cos(0.45) + 0.25 * Math.sin(0.45);
+      expect(set.max.x).toBeCloseTo(2 - halfWidth - 0.08);
+      expect(set.max.x - set.min.x).toBeCloseTo(0.5);
+      expect(set.min.y).toBeCloseTo(0);
+      expect(lead.stageTransform).toEqual({ position: [2, 0, -3], rotationY: 0.45 });
+      expect(side.position).toEqual([10, 2, -3]);
+      expect(root.position.toArray()).toEqual([2, 1.5, -4]);
+    } finally {
+      root.geometry.dispose();
+      root.material.dispose();
+    }
+  });
+
+  it("장면이 정해 준 방향에 보정 각도를 더하고 1cm 소품의 바닥과 높이를 지킨다", () => {
+    const root = new Mesh(new BoxGeometry(1, 2, 3), new MeshBasicMaterial());
+    root.position.set(-1, 4, 2);
+    const { request } = prepare("prop", "user-file", 0.01);
+    const stageLayout = { ...request.stageLayout, rotationYRadians: 0.4 };
+    const rotated = { ...request, stageLayout, yawOffsetRadians: -Math.PI / 2 };
+    try {
+      const [model] = createStudioBg3dImportedInstances("tiny", 1, [1, 1, 1],
+        { root, normalizationScale: 1, joints: [] }, "floor", planFile(rotated)[0]);
+      expect(model.rotation[1]).toBeCloseTo(0.4 - Math.PI / 2);
+      expect(stageLayout.rotationYRadians).toBe(0.4);
+      const bounds = measurePlacedFile(root, rotated);
+      expect(bounds.min.y).toBeCloseTo(0, 6);
+      expect(bounds.max.y).toBeCloseTo(0.01, 6);
+    } finally {
+      root.geometry.dispose();
+      root.material.dispose();
     }
   });
 
@@ -148,6 +228,18 @@ describe("같은 컷의 외부 모델 배치", () => {
     for (const conflict of [{ position: [1, 0, 0] as const }, { rotationYRadians: 0 }, { classification: "character" as const }]) {
       expect(() => plan({ ...request, ...conflict })).toThrow(StudioBg3dModelMetricPolicyError);
     }
+  });
+
+  it("외부 GLB 한 건에만 90도 단위의 정면 보정을 허용하고 생략한 값은 추가하지 않는다", () => {
+    const { request, plan } = prepare("prop", "user-file", 0.01);
+    expect(plan(request)[0]).not.toHaveProperty("yawOffsetRadians");
+    for (const yawOffsetRadians of [NaN, Infinity, -Infinity, Math.PI / 4, -Math.PI / 3, 2 * Math.PI]) {
+      expect(() => plan({ ...request, yawOffsetRadians })).toThrow(StudioBg3dModelMetricPolicyError);
+    }
+    const rotated = { ...request, yawOffsetRadians: Math.PI / 2 };
+    expect(() => snapshotStudioBg3dImportPlacements([rotated], ["obj"])).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(() => snapshotStudioBg3dImportPlacements([rotated, rotated], ["glb", "glb"])).toThrow(StudioBg3dModelMetricPolicyError);
+    expect(() => plan({ classification: "prop", heightMeters: 1, yawOffsetRadians: 0 })).toThrow(StudioBg3dModelMetricPolicyError);
   });
 
   it.each(["studio-generated", "user-file"] as const)("%s 소품은 카메라 뒤의 벽을 무시하고, 앞쪽 여백이 부족하면 옆으로 옮긴다", source => {

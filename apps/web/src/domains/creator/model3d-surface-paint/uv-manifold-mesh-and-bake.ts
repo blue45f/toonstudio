@@ -3,6 +3,8 @@
  * 2D UV 시트 순수 PNG 바이너리 베이크 인코더 및 원근 소프트웨어 래스터라이저.
  */
 
+import { calculateStudioCrc32 } from "../studio-crc32";
+
 export interface Vec3 {
   readonly x: number;
   readonly y: number;
@@ -537,22 +539,6 @@ export function renderUvWireframeOverlayRgba(baseRgba: Uint8ClampedArray, texSiz
   return out;
 }
 
-const CRC32_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n += 1) {
-    let c = n;
-    for (let k = 0; k < 8; k += 1) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    table[n] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32Bytes(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < bytes.length; i += 1) crc = (CRC32_TABLE[(crc ^ (bytes[i] ?? 0)) & 0xff] ?? 0) ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
 function adler32Bytes(bytes: Uint8Array): number {
   let s1 = 1;
   let s2 = 0;
@@ -569,7 +555,7 @@ function buildPngChunk(type: string, data: Uint8Array): Uint8Array {
   view.setUint32(0, data.length, false);
   for (let i = 0; i < 4; i += 1) out[4 + i] = type.charCodeAt(i);
   out.set(data, 8);
-  view.setUint32(8 + data.length, crc32Bytes(out.subarray(4, 8 + data.length)), false);
+  view.setUint32(8 + data.length, calculateStudioCrc32(out.subarray(4, 8 + data.length)), false);
   return out;
 }
 
@@ -657,7 +643,7 @@ export function exportBakedUvSheetPng(
     width: size,
     height: size,
     byteLength: pngBytes.length,
-    checksumHex: crc32Bytes(pngBytes).toString(16).padStart(8, "0"),
+    checksumHex: calculateStudioCrc32(pngBytes).toString(16).padStart(8, "0"),
   };
 }
 

@@ -2,7 +2,19 @@ import { EBML_ID, ebmlElement, ebmlFloat64Bytes, ebmlIdBytes, ebmlUintBytes, enc
 
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024;
 const CRC32_ID = 0xbf;
-const SEGMENT_LEVEL_IDS = new Set<number>([EBML_ID.cluster, EBML_ID.info, EBML_ID.tracks, EBML_ID.cues, EBML_ID.seekHead]);
+const TAGS_ID = 0x1254c367;
+const CHAPTERS_ID = 0x1043a770;
+const ATTACHMENTS_ID = 0x1941a469;
+const SEGMENT_LEVEL_IDS = new Set<number>([
+  EBML_ID.cluster,
+  EBML_ID.info,
+  EBML_ID.tracks,
+  EBML_ID.cues,
+  EBML_ID.seekHead,
+  TAGS_ID,
+  CHAPTERS_ID,
+  ATTACHMENTS_ID,
+]);
 interface ElementSpan { id: number; start: number; data: number; end: number }
 
 function concat(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {

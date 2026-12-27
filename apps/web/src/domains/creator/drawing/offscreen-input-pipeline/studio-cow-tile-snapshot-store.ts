@@ -3,6 +3,8 @@
  * - pageWordSlabs(Uint32Array 뷰 캐시)와 2-엔트리 MRU 브랜치 테이블 캐시로 핫패스 해시 조회·바이트 패킹을 제거한다.
  */
 
+import { calculateStudioCrc32 } from "../../studio-crc32";
+
 export const COW_PAGE_SIZE_BYTES = 65_536 as const;
 export const COW_PAGE_WORD_LENGTH = 16_384 as const;
 export const COW_TILE_DIM_PX = 128 as const;
@@ -10,47 +12,12 @@ export const WGSL_SUBTILE_DIM_PX = 16 as const;
 export const SUBTILES_PER_AXIS = 8 as const;
 export const SUBTILE_WORDS_PER_TILE = 2 as const;
 
-const [CRC32_T0, CRC32_T1, CRC32_T2, CRC32_T3] = (() => {
-  const t0 = new Uint32Array(256), t1 = new Uint32Array(256), t2 = new Uint32Array(256), t3 = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let k = 0; k < 8; k += 1) c = (c & 1) !== 0 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
-    t0[i] = c >>> 0;
-  }
-  for (let i = 0; i < 256; i += 1) {
-    const c0 = t0[i] ?? 0, c1 = (c0 >>> 8) ^ (t0[c0 & 0xff] ?? 0);
-    const c2 = (c1 >>> 8) ^ (t0[c1 & 0xff] ?? 0), c3 = (c2 >>> 8) ^ (t0[c2 & 0xff] ?? 0);
-    t1[i] = c1 >>> 0; t2[i] = c2 >>> 0; t3[i] = c3 >>> 0;
-  }
-  return [t0, t1, t2, t3] as const;
-})();
-
 export function computeWordsCrc32(words: Uint32Array): number {
-  let crc = 0xffffffff;
-  for (let wIdx = 0; wIdx < words.length; wIdx += 1) {
-    const q = (crc ^ (words[wIdx] ?? 0)) >>> 0;
-    crc = ((CRC32_T3[q & 0xff] ?? 0) ^ (CRC32_T2[(q >>> 8) & 0xff] ?? 0) ^ (CRC32_T1[(q >>> 16) & 0xff] ?? 0) ^ (CRC32_T0[q >>> 24] ?? 0)) >>> 0;
-  }
-  return (~crc) >>> 0;
+  return calculateStudioCrc32(new Uint8Array(words.buffer, words.byteOffset, words.byteLength));
 }
 
 export function computeBytesCrc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff, i = 0;
-  const len = bytes.byteLength;
-  if ((bytes.byteOffset & 3) === 0 && len >= 16) {
-    const wordLen = len >>> 2;
-    const words = new Uint32Array(bytes.buffer, bytes.byteOffset, wordLen);
-    for (let wIdx = 0; wIdx < wordLen; wIdx += 1) {
-      const q = (crc ^ (words[wIdx] ?? 0)) >>> 0;
-      crc = ((CRC32_T3[q & 0xff] ?? 0) ^ (CRC32_T2[(q >>> 8) & 0xff] ?? 0) ^ (CRC32_T1[(q >>> 16) & 0xff] ?? 0) ^ (CRC32_T0[q >>> 24] ?? 0)) >>> 0;
-    }
-    i = wordLen << 2;
-  }
-  while (i < len) {
-    crc = ((crc >>> 8) ^ (CRC32_T0[(crc ^ (bytes[i] ?? 0)) & 0xff] ?? 0)) >>> 0;
-    i += 1;
-  }
-  return (~crc) >>> 0;
+  return calculateStudioCrc32(bytes);
 }
 
 export class StudioCowTileSnapshotStore {

@@ -27,7 +27,7 @@ describe("verify:early-hints", () => {
   it("현재 저장소의 경로별 힌트·COOP/COEP 계약은 위반 0건이다", () => {
     const report = verifyEarlyHintsOffline();
     expect(report.violations).toEqual([]);
-    expect(report.checkedRoutes).toEqual(expect.arrayContaining(["/studio", "/draw-app", "/search"]));
+    expect(report.checkedRoutes).toEqual(expect.arrayContaining(["/studio", "/draw-app", "/search", "/discover", "/ranking"]));
   });
 
   it("정적 _headers에서 /draw-app/* 격리 헤더가 빠지면 잡아낸다", () => {
@@ -74,6 +74,10 @@ describe("verify:early-hints", () => {
     });
     const report = await verifyEarlyHintsLive({ origin: "https://www.toonstudio.cloud", fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(report.violations).toContain("/search: 배포 응답 Link에 /data/catalog/manifest.json 없음(103 Early Hints 미생성)");
+    expect(report.violations).toContain("/discover: 배포 응답 Link에 /data/home.json 없음(103 Early Hints 미생성)");
+    expect(report.violations).toContain("/ranking: 배포 응답 Link에 /data/ranking/popular-all.json 없음(103 Early Hints 미생성)");
+    expect(report.violations).toContain("/ranking: 배포 응답 Link에 /data/catalog/manifest.json 없음(103 Early Hints 미생성)");
+    expect(report.violations.some((violation) => violation.startsWith("/: "))).toBe(false);
     expect(report.violations.filter(message => message.startsWith("/draw-app: 배포 응답 Link"))).toEqual([
       "/draw-app: 배포 응답 Link에 /i18n/studio/ko.json 없음(103 Early Hints 미생성)",
     ]);

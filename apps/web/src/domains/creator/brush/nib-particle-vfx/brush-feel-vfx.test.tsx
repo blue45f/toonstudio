@@ -315,6 +315,36 @@ describe("nib-tactile-vfx-engine: 6종 매체 프로필 · SoA 고정 풀 · 물
     expect(tilted.indicatorTipX).toBeGreaterThan(tilted.indicatorStartX);
     expect(tilted.indicatorTipY).toBeGreaterThan(tilted.indicatorStartY);
   });
+
+  it("swap-remove 활성 인덱스 풀이 혼합 수명 만료와 색상 캐시 전환을 무누수로 유지한다", () => {
+    const engine = new NibTactileVfxEngine(32);
+    engine.setMode("vivid");
+    engine.ingestSample({ x: 0, y: 0, phase: "down", brushId: "graphite-pencil", timestampMs: 0, strokeColor: " #123456 " });
+    engine.ingestSample({ x: 50, y: 0, phase: "move", brushId: "gpen", speedPxPerMs: 2.5, timestampMs: 10, strokeColor: " #123456 " });
+    const colorIdxFirst = engine.buffers.strokePaletteIndex[engine.totalSpawned - 1];
+    engine.ingestSample({ x: 70, y: 0, phase: "move", brushId: "crayon", pressure: 0.9, timestampMs: 26, strokeRgb: [20, 120, 200] });
+    const rgbIdx = engine.buffers.strokePaletteIndex[engine.totalSpawned - 1];
+    expect(rgbIdx).not.toBe(colorIdxFirst);
+    engine.ingestSample({ x: 90, y: 0, phase: "move", brushId: "graphite-pencil", timestampMs: 42, strokeColor: " #123456 " });
+    expect(engine.buffers.strokePaletteIndex[engine.totalSpawned - 1]).toBe(colorIdxFirst);
+
+    const countActiveBufferFlags = () => {
+      let n = 0;
+      for (let i = 0; i < engine.capacity; i += 1) n += engine.buffers.active[i]!;
+      return n;
+    };
+    expect(engine.activeCount).toBe(countActiveBufferFlags());
+    for (let t = 0; t < 10; t += 1) {
+      const rem = engine.step(50);
+      expect(rem).toBe(countActiveBufferFlags());
+      expect(engine.activeCount).toBe(rem);
+    }
+    expect(engine.activeCount).toBe(0);
+    // 재할당/재활성화 후에도 capacity 및 active 불변식이 유지된다.
+    engine.ingestSample({ x: 10, y: 10, phase: "down", brushId: "watercolor", timestampMs: 600 });
+    expect(engine.activeCount).toBe(countActiveBufferFlags());
+    expect(engine.activeCount).toBeGreaterThan(0);
+  });
 });
 
 describe("StudioNibTactileVfxOverlay: Idle 0% CPU rAF · 브리지 · Reduced Motion · 언마운트 정리 · 위생", () => {

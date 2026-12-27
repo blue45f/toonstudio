@@ -320,6 +320,10 @@ export function useWorkspacePersistenceSlice({
   // outside React history, so lifecycle persistence also checks the pending batch independently.
   const studioLifecycleDurableGenerationRef = useRef(0);
   const studioLifecycleDurablePendingFingerprintRef = useRef("");
+  const studioSqliteRecoveryRotationPendingRef = useRef<{
+    readonly key: string;
+    readonly snapshotSeq: number;
+  } | null>(null);
   const studioLifecycleBaselineScopeRef = useRef<string | null>(null);
   const syncPendingStrokeSignal = () => saveSyncStore.notePendingFingerprint(studioPendingStrokeFingerprint(pendingStrokeCommitsRef.current));
 
@@ -553,7 +557,8 @@ export function useWorkspacePersistenceSlice({
     pendingStrokeRealtimeHistory, deferredStrokePostprocessClientRef, deferredStrokePostprocessControllersRef,
     lifecycleMasterStrokeRecoveryRef, persistPendingStrokeEmergencyAutosaveRef,
     recoverActiveStrokeOnUnmountRef, studioLifecycleDurableGenerationRef,
-    studioLifecycleDurablePendingFingerprintRef, studioLifecycleBaselineScopeRef, syncPendingStrokeSignal,
+    studioLifecycleDurablePendingFingerprintRef, studioSqliteRecoveryRotationPendingRef,
+    studioLifecycleBaselineScopeRef, syncPendingStrokeSignal,
     setTool, tool, primaryToolActivatedRef, setSelectedId, selectedId, setStudioLayerLiftUi, studioLayerLiftUi,
     studioLayerLiftUiRef, studioLayerLiftOptions, setStudioLayerLiftOptions, marqueeIds, setMarqueeIds,
     selectedIdRef, marqueeIdsRef, setActiveGroupId, activeGroupId, activeGroupIdRef, setMarqueeActive,

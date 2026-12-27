@@ -30,7 +30,6 @@ import { mixSpectral38BandSrgb8Into } from "@toonstudio/studio-brush-platform/sp
 
 import { mixSrgb8PaintPigmentInto } from "./stroke-sandbox/pigment/paint-pigment-mixer";
 import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-core";
-import { dodgeBurnBrushFalloff } from "../workspace/dodge-burn-brush";
 import {
   resolveStudioHandFeelMediaLoadV1,
   studioHandFeelTravelSpeedV1,
@@ -296,7 +295,6 @@ export function warmWetMixModel(model: StudioWetMixModel): void {
 }
 
 const SAMPLE_SCRATCH = new Float64Array(3);
-const KM7_DEPOSIT_SCRATCH = new Float64Array(3);
 let kmBridgePreloadTriggered = false;
 
 export function sampleWetMixDabAverage(
@@ -411,16 +409,20 @@ function blurWetMixFootprint(
   amount: number, planes: Float32Array, line: Float32Array, laid?: RetouchTipDab,
 ): void {
   const R = radiusPx, blurRadius = wetMixBlurRadius(R);
-  const foot = laid ?? {
-    minX: Math.floor(center.x - R), maxX: Math.ceil(center.x + R), minY: Math.floor(center.y - R), maxY: Math.ceil(center.y + R),
-  };
-  const minX = clampInt(foot.minX - blurRadius, 0, w - 1), maxX = clampInt(foot.maxX + blurRadius, 0, w - 1);
-  const minY = clampInt(foot.minY - blurRadius, 0, h - 1), maxY = clampInt(foot.maxY + blurRadius, 0, h - 1);
+  const footMinX = laid ? laid.minX : Math.floor(center.x - R);
+  const footMaxX = laid ? laid.maxX : Math.ceil(center.x + R);
+  const footMinY = laid ? laid.minY : Math.floor(center.y - R);
+  const footMaxY = laid ? laid.maxY : Math.ceil(center.y + R);
+  const minX = clampInt(footMinX - blurRadius, 0, w - 1), maxX = clampInt(footMaxX + blurRadius, 0, w - 1);
+  const minY = clampInt(footMinY - blurRadius, 0, h - 1), maxY = clampInt(footMaxY + blurRadius, 0, h - 1);
   const bw = maxX - minX + 1, bh = maxY - minY + 1;
   if (bw <= 0 || bh <= 0 || bw * bh * 4 > planes.length || Math.max(bw, bh) * 4 > line.length) return;
+  const rSq = R * R, edgeStart = R * clamp01(hardness), edgeStartSq = edgeStart * edgeStart;
+  const span = Math.max(1e-6, R - edgeStart);
   for (let y = 0; y < bh; y += 1) {
-    for (let x = 0; x < bw; x += 1) {
-      const idx = ((minY + y) * w + minX + x) * 4, k = (y * bw + x) * 4, a = data[idx + 3]! / 255;
+    let idx = ((minY + y) * w + minX) * 4, k = y * bw * 4;
+    for (let x = 0; x < bw; x += 1, idx += 4, k += 4) {
+      const a = data[idx + 3]! / 255;
       planes[k] = data[idx]! * a;
       planes[k + 1] = data[idx + 1]! * a;
       planes[k + 2] = data[idx + 2]! * a;
@@ -430,12 +432,17 @@ function blurWetMixFootprint(
   for (let y = 0; y < bh; y += 1) boxBlurWetMixLine(planes, y * bw * 4, 4, bw, blurRadius, line);
   for (let x = 0; x < bw; x += 1) boxBlurWetMixLine(planes, x * 4, bw * 4, bh, blurRadius, line);
   for (let y = 0; y < bh; y += 1) {
-    for (let x = 0; x < bw; x += 1) {
-      const px = minX + x, py = minY + y, dx = px - center.x, dy = py - center.y;
-      if (!laid && dx * dx + dy * dy > R * R) continue;
-      const f = (laid ? weightUnderWetMixTip(laid, px, py) : dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness)) * amount;
+    const py = minY + y, dy = py - center.y, dySq = dy * dy;
+    let idx = (py * w + minX) * 4, k = y * bw * 4;
+    for (let x = 0; x < bw; x += 1, idx += 4, k += 4) {
+      const px = minX + x, dx = px - center.x, distSq = dx * dx + dySq;
+      if (!laid && distSq > rSq) continue;
+      const falloff = laid
+        ? weightUnderWetMixTip(laid, px, py)
+        : distSq <= edgeStartSq ? 1 : Math.max(0, 1 - (Math.sqrt(distSq) - edgeStart) / span);
+      const f = falloff * amount;
       if (f <= 0) continue;
-      const idx = (py * w + px) * 4, k = (y * bw + x) * 4, a = data[idx + 3]! / 255;
+      const a = data[idx + 3]! / 255;
       const outA = a + (planes[k + 3]! - a) * f;
       if (outA <= WET_MIX_SAMPLE_EPSILON) {
         data[idx + 3] = 0;
@@ -541,6 +548,22 @@ export function createWetMixStrokeSession(
   const wellColor = { r: 0, g: 0, b: 0 };
   const spectralDepositScratch = new Float64Array(3);
   const sampleOut = new Float64Array(3);
+  const kmPaintTuple: [number, number, number] = [paintR, paintG, paintB];
+  const kmWellTuple: [number, number, number] = [0, 0, 0];
+  const handFeelInput: { speed: number; family: "oil" | "wash" } = { speed: 0, family: spectralMix ? "oil" : "wash" };
+  const hasDabTexture = bristleStreak > 0 || paperGrainDepth > 0;
+  const dabTextureScratch = { tangentX: 1, tangentY: 0, bristleStreak, paperGrainDepth };
+  const perBristleRgb: [number, number, number] = [0, 0, 0];
+  const perBristleStrength = clamp01(settings.perBristleColorJitter ?? 0);
+  const perBristleInput = {
+    baseRgb: perBristleRgb, bristleIndex: 0, bristleCount: 16,
+    hueJitterDeg: 18 * perBristleStrength, saturationJitter01: 0.2 * perBristleStrength,
+    lightnessJitter01: 0.16 * perBristleStrength, seed: 0,
+  };
+  const alphaThresholdValue = settings.alphaThreshold ?? 0;
+  const alphaThresholdInput = { baseSpacingPx: step, velocityPxPerSec: 0, rawAlpha: 0, alphaThreshold01: alphaThresholdValue };
+  const paintRyb = rybMix ? studioFluidPaintRgbToRyb(paintR / 255, paintG / 255, paintB / 255) : null;
+  const paintBack = paintRyb ? studioFluidPaintRybToRgb(paintRyb[0], paintRyb[1], paintRyb[2]) : null;
 
   const radiusOf = (dabIndex: number): number => Math.max(1, safeRadius * dabs[dabIndex]!.size);
   const stampDab = (dabIndex: number, speed: number): void => {
@@ -550,10 +573,8 @@ export function createWetMixStrokeSession(
     const nextP = dabs[dabIndex + 1] ?? p;
     const tangentX = nextP.x - prevP.x || 1;
     const tangentY = nextP.y - prevP.y;
-    const feel = resolveStudioHandFeelMediaLoadV1({
-      speed,
-      family: spectralMix ? "oil" : "wash",
-    });
+    handFeelInput.speed = speed;
+    const feel = resolveStudioHandFeelMediaLoadV1(handFeelInput);
     const laid = tip?.lay(dabIndex);
     if (laid ? averageUnderWetMixTip(data, w, laid, sampleOut) : sampleWetMixDabAverageInto(data, w, h, p, dabRadius, hardness, sampleOut)) {
       const sR = sampleOut[0]!, sG = sampleOut[1]!, sB = sampleOut[2]!;
@@ -579,24 +600,25 @@ export function createWetMixStrokeSession(
       if (settings.kubelkaMunkFast) {
         const kmRuntime = getPhysicalMediaBridgeRuntime();
         if (kmRuntime) {
-          const km = kmRuntime.mixColorsKubelkaMunk([paintR, paintG, paintB], [wellR, wellG, wellB], dabWetness);
+          kmWellTuple[0] = wellR; kmWellTuple[1] = wellG; kmWellTuple[2] = wellB;
+          const km = kmRuntime.mixColorsKubelkaMunk(kmPaintTuple, kmWellTuple, dabWetness);
           depR = km[0];
           depG = km[1];
           depB = km[2];
         } else {
           if (!kmBridgePreloadTriggered) { kmBridgePreloadTriggered = true; void preloadPhysicalMediaBridgeRuntime(); }
-          mixKm7SpectralSrgb8Into(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, KM7_DEPOSIT_SCRATCH);
-          depR = KM7_DEPOSIT_SCRATCH[0]!;
-          depG = KM7_DEPOSIT_SCRATCH[1]!;
-          depB = KM7_DEPOSIT_SCRATCH[2]!;
+          mixKm7SpectralSrgb8Into(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, spectralDepositScratch);
+          depR = spectralDepositScratch[0]!;
+          depG = spectralDepositScratch[1]!;
+          depB = spectralDepositScratch[2]!;
         }
       } else if (spectralMix) {
         if (wellR === cachedMixWellR && wellG === cachedMixWellG && wellB === cachedMixWellB && dabWetness === cachedMixWet) {
           depR = cachedMixOutR; depG = cachedMixOutG; depB = cachedMixOutB;
         } else {
           if (settings.spectralBands === 7) {
-            mixKm7SpectralSrgb8Into(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, KM7_DEPOSIT_SCRATCH);
-            depR = KM7_DEPOSIT_SCRATCH[0]!; depG = KM7_DEPOSIT_SCRATCH[1]!; depB = KM7_DEPOSIT_SCRATCH[2]!;
+            mixKm7SpectralSrgb8Into(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, spectralDepositScratch);
+            depR = spectralDepositScratch[0]!; depG = spectralDepositScratch[1]!; depB = spectralDepositScratch[2]!;
           } else if (settings.spectralBands === 10) {
             wellColor.r = wellR; wellColor.g = wellG; wellColor.b = wellB;
             const mixed = mixStudioSpectralWgmSrgb8(
@@ -613,19 +635,17 @@ export function createWetMixStrokeSession(
           cachedMixWellR = wellR; cachedMixWellG = wellG; cachedMixWellB = wellB; cachedMixWet = dabWetness;
           cachedMixOutR = depR; cachedMixOutG = depG; cachedMixOutB = depB;
         }
-      } else if (rybMix) {
+      } else if (paintRyb && paintBack) {
         // RGB→RYB([1−g, 1−r, 1−b])는 Gossett–Chen 큐브의 역변환이 아니라 왕복하면 색이 바뀐다. 잠재 안료 경로처럼
         // RGB 선형 혼합에 "RYB 혼합 − 두 끝점 왕복값의 선형 혼합"만큼의 차이를 더해, 혼색율 0·1 과 같은 색끼리 섞기에서는
         // 원래 색이 그대로 나오게 한다. 끝점에서 바이트가 정확하도록 a·(1−w) + b·w 꼴로 섞는다.
         const keep = 1 - dabWetness;
-        const paintRyb = studioFluidPaintRgbToRyb(paintR / 255, paintG / 255, paintB / 255);
         const wellRyb = studioFluidPaintRgbToRyb(wellR / 255, wellG / 255, wellB / 255);
         const mixed = studioFluidPaintRybToRgb(
           paintRyb[0] * keep + wellRyb[0] * dabWetness,
           paintRyb[1] * keep + wellRyb[1] * dabWetness,
           paintRyb[2] * keep + wellRyb[2] * dabWetness,
         );
-        const paintBack = studioFluidPaintRybToRgb(paintRyb[0], paintRyb[1], paintRyb[2]);
         const wellBack = studioFluidPaintRybToRgb(wellRyb[0], wellRyb[1], wellRyb[2]);
         depR = clampChannel(paintR * keep + wellR * dabWetness + (mixed[0] - (paintBack[0] * keep + wellBack[0] * dabWetness)) * 255);
         depG = clampChannel(paintG * keep + wellG * dabWetness + (mixed[1] - (paintBack[1] * keep + wellBack[1] * dabWetness)) * 255);
@@ -642,32 +662,27 @@ export function createWetMixStrokeSession(
         depB = paintB + (wellB - paintB) * dabWetness;
       }
     }
-    const perBristleStrength = clamp01(settings.perBristleColorJitter ?? 0);
     if (perBristleStrength > 0) {
-      const varied = computePerBristleColorVariant({
-        baseRgb: [depR, depG, depB],
-        bristleIndex: dabIndex,
-        bristleCount: 16,
-        hueJitterDeg: 18 * perBristleStrength,
-        saturationJitter01: 0.2 * perBristleStrength,
-        lightnessJitter01: 0.16 * perBristleStrength,
-        seed: jitterSeed,
-      });
+      perBristleRgb[0] = depR; perBristleRgb[1] = depG; perBristleRgb[2] = depB;
+      perBristleInput.bristleIndex = dabIndex; perBristleInput.seed = jitterSeed;
+      const varied = computePerBristleColorVariant(perBristleInput);
       depR = varied[0];
       depG = varied[1];
       depB = varied[2];
     }
     const baseDabStrength = strength * load * feel.coverageScale * dilutionScale * p.strength;
-    const dabStrength = settings.alphaThreshold && settings.alphaThreshold > 0
-      ? computeSpeedDynamicsSpacingAndAlphaThreshold({
-          baseSpacingPx: step,
-          velocityPxPerSec: speed,
-          rawAlpha: baseDabStrength,
-          alphaThreshold01: settings.alphaThreshold,
-        }).thresholdedAlpha
-      : baseDabStrength;
+    let dabStrength = baseDabStrength;
+    if (alphaThresholdValue > 0) {
+      alphaThresholdInput.velocityPxPerSec = speed;
+      alphaThresholdInput.rawAlpha = baseDabStrength;
+      dabStrength = computeSpeedDynamicsSpacingAndAlphaThreshold(alphaThresholdInput).thresholdedAlpha;
+    }
     dabColor.r = depR; dabColor.g = depG; dabColor.b = depB;
-    const texture = bristleStreak > 0 || paperGrainDepth > 0 ? { tangentX, tangentY, bristleStreak, paperGrainDepth } : undefined;
+    let texture: WetMixDabTexture | undefined;
+    if (hasDabTexture) {
+      dabTextureScratch.tangentX = tangentX; dabTextureScratch.tangentY = tangentY;
+      texture = dabTextureScratch;
+    }
     if (laid) {
       const textureAt = texture ? planWetMixDabTexture(p, dabRadius, texture) : null;
       layWetMixTip(data, w, laid, dabColor, clamp01(dabStrength) * laid.travel, textureAt);

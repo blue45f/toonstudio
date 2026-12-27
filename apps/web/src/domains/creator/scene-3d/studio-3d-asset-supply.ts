@@ -1,4 +1,5 @@
 import type { StudioAssetRightsPermission } from "../assets/asset-rights-manifest";
+import { hasControlCharacters, requiredText } from "./studio-3d-asset-quality";
 
 export const STUDIO_3D_ASSET_SUPPLY_SOURCES = [
   "first_party",
@@ -108,22 +109,6 @@ export interface Studio3dAssetSupplyDecision {
 
 const SUPPLY_SOURCE_SET = new Set<string>(STUDIO_3D_ASSET_SUPPLY_SOURCES);
 const COMPATIBILITY_MODE_SET = new Set<string>(STUDIO_3D_ASSET_COMPATIBILITY_MODES);
-
-function hasControlCharacters(value: string): boolean {
-  return Array.from(value).some(character => {
-    const codePoint = character.codePointAt(0);
-    return codePoint !== undefined && (codePoint < 32 || codePoint === 127);
-  });
-}
-
-function requiredText(value: string, field: string, maximumLength: number): string {
-  const normalized = value.normalize("NFKC").trim();
-  if (!normalized || normalized.length > maximumLength
-    || hasControlCharacters(normalized)) {
-    throw new TypeError(`${field} 값이 올바르지 않습니다.`);
-  }
-  return normalized;
-}
 
 function hasText(value: string | null, maximumLength = 500): boolean {
   if (value === null) return false;

@@ -28,6 +28,33 @@ import type {
   StudioTranslationMemoryGlossaryRule,
 } from "./studio-translation-glossary";
 import { resolveStudioTranslationMemoryExportError, resolveStudioTranslationMemoryImportError, resolveStudioTranslationMemoryStorageError } from "./status-i18n/studio-producer-error-i18n";
+import {
+  STUDIO_TRANSLATION_MEMORY_FUZZY_THRESHOLD, STUDIO_TRANSLATION_MEMORY_KIND,
+  STUDIO_TRANSLATION_MEMORY_MAX_ENTRIES, STUDIO_TRANSLATION_MEMORY_MAX_EXPORT_BYTES,
+  STUDIO_TRANSLATION_MEMORY_MAX_FUZZY_SUGGESTIONS, STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_BYTES,
+  STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_CANDIDATES, STUDIO_TRANSLATION_MEMORY_MAX_REVISION_CHARS,
+  STUDIO_TRANSLATION_MEMORY_MAX_SCOPE_CHARS, STUDIO_TRANSLATION_MEMORY_MAX_SOURCE_CHARS,
+  STUDIO_TRANSLATION_MEMORY_MAX_SPEAKER_CHARS, STUDIO_TRANSLATION_MEMORY_MAX_TOTAL_CHARS,
+  STUDIO_TRANSLATION_MEMORY_MAX_TRANSLATION_CHARS, STUDIO_TRANSLATION_MEMORY_STORAGE_KEY,
+  STUDIO_TRANSLATION_MEMORY_VERSION,
+  type CreateStudioTranslationMemoryEntryInput, type MergeStudioTranslationMemoryResult,
+  type StoredStudioTranslationMemoryDocument, type StudioTranslationMemoryCreateError,
+  type StudioTranslationMemoryCreateFailure, type StudioTranslationMemoryEntry,
+  type StudioTranslationMemoryExactMatch, type StudioTranslationMemoryExportFailure,
+  type StudioTranslationMemoryExportResult, type StudioTranslationMemoryFieldCode,
+  type StudioTranslationMemoryFuzzySuggestion, type StudioTranslationMemoryImportFailure,
+  type StudioTranslationMemoryImportResult, type StudioTranslationMemoryLoadResult,
+  type StudioTranslationMemoryQuery, type StudioTranslationMemoryQueryResult,
+  type StudioTranslationMemorySaveResult, type StudioTranslationMemoryStatus,
+  type StudioTranslationMemoryStorage,
+} from "./translation-memory/studio-translation-memory-contract";
+import { conservativeSimilarity } from "./translation-memory/studio-translation-memory-fuzzy";
+
+export type {
+  StudioTranslationMemoryConflictKind,
+  StudioTranslationMemoryGlossaryConflict,
+  StudioTranslationMemoryGlossaryRule,
+} from "./studio-translation-glossary";
 
 /** 옮겨 간 이름을 같은 이름으로 다시 내보낸다 — 기존 호출부·테스트는 그대로 컴파일된다. */
 export {
@@ -39,165 +66,30 @@ export {
   STUDIO_TRANSLATION_MEMORY_MAX_LOCALE_CHARS,
 } from "./studio-translation-glossary";
 
+export {
+  STUDIO_TRANSLATION_MEMORY_FUZZY_THRESHOLD, STUDIO_TRANSLATION_MEMORY_KIND,
+  STUDIO_TRANSLATION_MEMORY_MAX_ENTRIES, STUDIO_TRANSLATION_MEMORY_MAX_EXPORT_BYTES,
+  STUDIO_TRANSLATION_MEMORY_MAX_FUZZY_SUGGESTIONS, STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_BYTES,
+  STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_CANDIDATES, STUDIO_TRANSLATION_MEMORY_MAX_REVISION_CHARS,
+  STUDIO_TRANSLATION_MEMORY_MAX_SCOPE_CHARS, STUDIO_TRANSLATION_MEMORY_MAX_SOURCE_CHARS,
+  STUDIO_TRANSLATION_MEMORY_MAX_SPEAKER_CHARS, STUDIO_TRANSLATION_MEMORY_MAX_TOTAL_CHARS,
+  STUDIO_TRANSLATION_MEMORY_MAX_TRANSLATION_CHARS, STUDIO_TRANSLATION_MEMORY_STORAGE_KEY,
+  STUDIO_TRANSLATION_MEMORY_VERSION,
+} from "./translation-memory/studio-translation-memory-contract";
 export type {
-  StudioTranslationMemoryConflictKind,
-  StudioTranslationMemoryGlossaryConflict,
-  StudioTranslationMemoryGlossaryRule,
-} from "./studio-translation-glossary";
-
-export const STUDIO_TRANSLATION_MEMORY_VERSION = 1;
-export const STUDIO_TRANSLATION_MEMORY_KIND =
-  "toonstudio.translation-memory";
-export const STUDIO_TRANSLATION_MEMORY_STORAGE_KEY =
-  "toonstudio-studio-translation-memory:v1";
-
-export const STUDIO_TRANSLATION_MEMORY_MAX_ENTRIES = 2_000;
-export const STUDIO_TRANSLATION_MEMORY_MAX_TOTAL_CHARS = 1_000_000;
-export const STUDIO_TRANSLATION_MEMORY_MAX_SOURCE_CHARS = 4_000;
-export const STUDIO_TRANSLATION_MEMORY_MAX_TRANSLATION_CHARS = 8_000;
-export const STUDIO_TRANSLATION_MEMORY_MAX_SPEAKER_CHARS = 160;
-export const STUDIO_TRANSLATION_MEMORY_MAX_SCOPE_CHARS = 200;
-export const STUDIO_TRANSLATION_MEMORY_MAX_REVISION_CHARS = 160;
-export const STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_BYTES = 2_000_000;
-export const STUDIO_TRANSLATION_MEMORY_MAX_EXPORT_BYTES = 1_500_000;
-export const STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_CANDIDATES =
-  STUDIO_TRANSLATION_MEMORY_MAX_ENTRIES * 4;
-export const STUDIO_TRANSLATION_MEMORY_FUZZY_THRESHOLD = 0.86;
-export const STUDIO_TRANSLATION_MEMORY_MAX_FUZZY_SUGGESTIONS = 3;
-
-export type StudioTranslationMemoryStatus =
-  | "draft"
-  | "reviewed"
-  | "approved";
-
-export interface StudioTranslationMemoryEntry {
-  readonly version: typeof STUDIO_TRANSLATION_MEMORY_VERSION;
-  readonly id: string;
-  readonly workScope: string;
-  readonly sourceText: string;
-  readonly speaker: string;
-  readonly sourceLocale: string;
-  readonly targetLocale: string;
-  readonly translation: string;
-  readonly status: StudioTranslationMemoryStatus;
-  readonly sourceHash: string;
-  readonly sourceRevision: string;
-  readonly stale: boolean;
-  readonly glossaryConflicts: readonly StudioTranslationMemoryGlossaryConflict[];
-  readonly createdAt: number;
-  readonly updatedAt: number;
-}
-
-export interface StudioTranslationMemoryQuery {
-  readonly workScope: string;
-  readonly sourceText: string;
-  readonly speaker?: string;
-  readonly sourceLocale: string;
-  readonly targetLocale: string;
-  readonly sourceRevision: string | number;
-}
-
-export interface CreateStudioTranslationMemoryEntryInput
-  extends StudioTranslationMemoryQuery {
-  readonly translation: string;
-  readonly status?: StudioTranslationMemoryStatus;
-  readonly glossaryRules?: readonly StudioTranslationMemoryGlossaryRule[];
-  readonly now?: number;
-}
-
-export interface StudioTranslationMemoryExactMatch {
-  readonly kind: "exact";
-  readonly entry: StudioTranslationMemoryEntry;
-  readonly stale: boolean;
-  readonly glossaryConflicts: readonly StudioTranslationMemoryGlossaryConflict[];
-  readonly reusable: boolean;
-}
-
-export interface StudioTranslationMemoryFuzzySuggestion {
-  readonly kind: "fuzzy";
-  readonly entry: StudioTranslationMemoryEntry;
-  readonly score: number;
-  readonly autoApply: false;
-  readonly glossaryConflicts: readonly StudioTranslationMemoryGlossaryConflict[];
-  readonly reusable: boolean;
-}
-
-export interface StudioTranslationMemoryQueryResult {
-  readonly exact: StudioTranslationMemoryExactMatch | null;
-  readonly fuzzy: readonly StudioTranslationMemoryFuzzySuggestion[];
-}
-
-export type StudioTranslationMemoryStorage = Pick<
-  Storage,
-  "getItem" | "setItem"
->;
-
-export interface StudioTranslationMemoryLoadResult {
-  readonly entries: readonly StudioTranslationMemoryEntry[];
-  readonly status: "ok" | "empty" | "unavailable" | "invalid";
-  readonly error?: string;
-}
-
-export interface StudioTranslationMemorySaveResult {
-  readonly ok: boolean;
-  readonly error?: string;
-}
-
-export interface StudioTranslationMemoryImportResult {
-  readonly ok: true;
-  readonly entries: readonly StudioTranslationMemoryEntry[];
-  readonly accepted: number;
-  readonly rejected: number;
-  readonly duplicates: number;
-  readonly truncated: number;
-}
-
-/** D4 생산자 계약: 가져오기 실패는 표시 문구가 아니라 구조화 코드+파라미터로 방출한다. 표시는 표시 지점이 status-i18n/studio-producer-error-i18n 리졸버로 해석한다. */
-export type StudioTranslationMemoryImportErrorCode = "importTooLarge" | "importInvalidJson" | "importNotDocument" | "importUnsupportedDocument" | "importTooManyCandidates";
-export interface StudioTranslationMemoryImportError {
-  readonly code: StudioTranslationMemoryImportErrorCode;
-  readonly params?: Readonly<Record<string, string>>;
-}
-export interface StudioTranslationMemoryImportFailure {
-  readonly ok: false;
-  readonly error: StudioTranslationMemoryImportError;
-}
-
-export interface StudioTranslationMemoryExportResult {
-  readonly ok: true;
-  readonly json: string;
-  readonly bytes: number;
-}
-
-/** D4 생산자 계약(R9): 내보내기 실패도 구조화 코드+파라미터로 방출한다. 표시는 표시 지점이 리졸버로 해석하고, SaveResult 문자열 경계에서는 save가 집계자 예외로 해석한다. */
-export type StudioTranslationMemoryExportErrorCode = "exportInvalidEntries" | "exportTooLarge";
-export interface StudioTranslationMemoryExportError { readonly code: StudioTranslationMemoryExportErrorCode; readonly params?: Readonly<Record<string, string>>; }
-export interface StudioTranslationMemoryExportFailure {
-  readonly ok: false;
-  readonly error: StudioTranslationMemoryExportError;
-}
-/** load/save의 저장소 실패 코드. LoadResult·SaveResult가 문자열로 고정된 집계 경계라 방출 지점(load/save) 안에서만 리졸버로 해석한다(집계자 예외, D4). */
-export type StudioTranslationMemoryStorageErrorCode = "storageUnavailable" | "storageReadFailed" | "saveNoStorage" | "saveStorageFull";
-export interface StudioTranslationMemoryStorageError { readonly code: StudioTranslationMemoryStorageErrorCode; readonly params?: Readonly<Record<string, string>>; }
-
-/** D4 생산자 계약(R10): create 실패도 구조화 코드+파라미터로 방출한다. 필드 검증은 한국어 라벨 문자열이 아니라 필드 코드(params.field)를 싣고, 라벨·조사 해석은 표시 지점 리졸버가 담당한다. */
-export type StudioTranslationMemoryFieldCode = "workScope" | "sourceText" | "speaker" | "sourceLanguage" | "targetLanguage" | "translation" | "sourceRevision";
-export type StudioTranslationMemoryCreateErrorCode = "createFieldEmpty" | "createFieldTooLong" | "createUnsupportedStatus" | "createGlossaryConflict";
-export interface StudioTranslationMemoryCreateError { readonly code: StudioTranslationMemoryCreateErrorCode; readonly params?: Readonly<Record<string, string>>; }
-export interface StudioTranslationMemoryCreateFailure { readonly ok: false; readonly error: StudioTranslationMemoryCreateError; }
-
-interface MergeStudioTranslationMemoryResult {
-  readonly entries: readonly StudioTranslationMemoryEntry[];
-  readonly invalid: number;
-  readonly duplicates: number;
-  readonly truncated: number;
-}
-
-interface StoredStudioTranslationMemoryDocument {
-  readonly kind: typeof STUDIO_TRANSLATION_MEMORY_KIND;
-  readonly version: typeof STUDIO_TRANSLATION_MEMORY_VERSION;
-  readonly entries: readonly StudioTranslationMemoryEntry[];
-}
+  CreateStudioTranslationMemoryEntryInput, StudioTranslationMemoryCreateError,
+  StudioTranslationMemoryCreateErrorCode, StudioTranslationMemoryCreateFailure,
+  StudioTranslationMemoryEntry, StudioTranslationMemoryExactMatch,
+  StudioTranslationMemoryExportError, StudioTranslationMemoryExportErrorCode,
+  StudioTranslationMemoryExportFailure, StudioTranslationMemoryExportResult,
+  StudioTranslationMemoryFieldCode, StudioTranslationMemoryFuzzySuggestion,
+  StudioTranslationMemoryImportError, StudioTranslationMemoryImportErrorCode,
+  StudioTranslationMemoryImportFailure, StudioTranslationMemoryImportResult,
+  StudioTranslationMemoryLoadResult, StudioTranslationMemoryQuery,
+  StudioTranslationMemoryQueryResult, StudioTranslationMemorySaveResult,
+  StudioTranslationMemoryStatus, StudioTranslationMemoryStorage,
+  StudioTranslationMemoryStorageError, StudioTranslationMemoryStorageErrorCode,
+} from "./translation-memory/studio-translation-memory-contract";
 
 const STATUS_PRIORITY: Record<StudioTranslationMemoryStatus, number> = {
   draft: 0,
@@ -663,53 +555,7 @@ export function assessStudioTranslationMemoryEntry(
   };
 }
 
-function normalizeForFuzzy(value: string): string {
-  return normalizeCaseInsensitive(value)
-    .replace(/\p{P}+/gu, " ")
-    .replace(/\s+/gu, " ")
-    .trim();
-}
 
-function ngramCounts(value: string): Map<string, number> {
-  const normalized = normalizeForFuzzy(value);
-  const width = normalized.length < 8 ? 2 : 3;
-  const counts = new Map<string, number>();
-  if (normalized.length < width) return counts;
-  for (let index = 0; index <= normalized.length - width; index += 1) {
-    const gram = normalized.slice(index, index + width);
-    counts.set(gram, (counts.get(gram) ?? 0) + 1);
-  }
-  return counts;
-}
-
-function conservativeSimilarity(left: string, right: string): number {
-  const normalizedLeft = normalizeForFuzzy(left);
-  const normalizedRight = normalizeForFuzzy(right);
-  if (
-    normalizedLeft.length < 4
-    || normalizedRight.length < 4
-    || normalizedLeft === normalizedRight
-  ) {
-    return normalizedLeft === normalizedRight ? 1 : 0;
-  }
-  const lengthRatio =
-    Math.min(normalizedLeft.length, normalizedRight.length)
-    / Math.max(normalizedLeft.length, normalizedRight.length);
-  if (lengthRatio < 0.75) return 0;
-  const leftCounts = ngramCounts(normalizedLeft);
-  const rightCounts = ngramCounts(normalizedRight);
-  let intersection = 0;
-  let leftTotal = 0;
-  let rightTotal = 0;
-  for (const count of leftCounts.values()) leftTotal += count;
-  for (const count of rightCounts.values()) rightTotal += count;
-  for (const [gram, count] of leftCounts) {
-    intersection += Math.min(count, rightCounts.get(gram) ?? 0);
-  }
-  if (leftTotal + rightTotal === 0) return 0;
-  const dice = (2 * intersection) / (leftTotal + rightTotal);
-  return dice * 0.85 + lengthRatio * 0.15;
-}
 
 export function queryStudioTranslationMemory(
   entries: readonly StudioTranslationMemoryEntry[],

@@ -1,5 +1,11 @@
 import { equalBytes, validateZipPath, ZipPathRejection } from "@toonstudio/studio-format-gateway/bounded-zip-path";
 
+import {
+  finalizeStudioCrc32,
+  STUDIO_CRC32_INITIAL_STATE,
+  updateStudioCrc32,
+} from "../studio-crc32";
+
 export const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04034b50;
 export const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;
 export const ZIP_END_OF_CENTRAL_DIRECTORY_SIGNATURE = 0x06054b50;
@@ -137,18 +143,6 @@ export interface LocatedEocd {
 }
 
 const textDecoder = new TextDecoder("utf-8", { fatal: true });
-
-const crc32Table = (() => {
-  const table = new Uint32Array(256);
-  for (let index = 0; index < table.length; index += 1) {
-    let value = index;
-    for (let bit = 0; bit < 8; bit += 1) {
-      value = (value & 1) === 1 ? 0xedb8_8320 ^ (value >>> 1) : value >>> 1;
-    }
-    table[index] = value >>> 0;
-  }
-  return table;
-})();
 
 export function zipError(
   code: StudioZipReaderErrorCode,
@@ -616,10 +610,11 @@ export async function validateLocalRecords(
 }
 
 export function calculateCrc32(bytes: Uint8Array, signal?: AbortSignal): number {
-  let crc = 0xffff_ffff;
-  for (let index = 0; index < bytes.byteLength; index += 1) {
-    if ((index & 0xffff) === 0) throwIfAborted(signal);
-    crc = (crc >>> 8) ^ (crc32Table[(crc ^ (bytes[index] ?? 0)) & 0xff] ?? 0);
+  const chunkBytes = 0x1_0000;
+  let state = STUDIO_CRC32_INITIAL_STATE;
+  for (let start = 0; start < bytes.byteLength; start += chunkBytes) {
+    throwIfAborted(signal);
+    state = updateStudioCrc32(state, bytes, start, start + chunkBytes);
   }
-  return (crc ^ 0xffff_ffff) >>> 0;
+  return finalizeStudioCrc32(state);
 }

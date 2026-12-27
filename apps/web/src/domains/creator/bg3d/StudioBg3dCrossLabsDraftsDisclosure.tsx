@@ -96,12 +96,12 @@ export function StudioBg3dCrossLabsDraftsDisclosure({
       <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold text-fg hover:text-accent">
         <span className="inline-flex items-center gap-2">
           <FileText size={15} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-          <span>BG3D Verify AI 5-Lens 요약 · 통합 원고 초안 내보내기</span>
+          <span>5-Lens 초안 · 내보내기</span>
         </span>
-        <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">
+        <span className="rounded-md bg-raised px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">
           {expandedDrafts
-            ? `실측 연동 완료 · 초안 ${expandedDrafts.length}종`
-            : "3대 랩스 실측 대기"}
+            ? `초안 ${expandedDrafts.length}종`
+            : "실측 대기"}
         </span>
       </summary>
 
@@ -139,7 +139,7 @@ export function StudioBg3dCrossLabsDraftsDisclosure({
 
         <div
           data-testid="bg3d-blender-fresh-lens-detail"
-          className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 text-xs"
+          className="flex flex-col gap-2 rounded-lg bg-panel p-3 text-xs"
         >
           <div className="font-semibold text-fg">
             {activeLensRemix.badgeKo}: {activeLensRemix.lensTitle}
@@ -159,18 +159,18 @@ export function StudioBg3dCrossLabsDraftsDisclosure({
         {activeExpandedDraft && expandedDrafts ? (
           <div
             data-testid="bg3d-cross-labs-5lens-draft-export"
-            className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 text-xs"
+            className="flex flex-col gap-2 rounded-lg bg-panel p-3 text-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-fg">
-                Cross-Labs 완성 초안 ({activeExpandedDraft.channelFormatKo})
+                완성 초안 ({activeExpandedDraft.channelFormatKo})
               </span>
               <button
                 type="button"
                 disabled={disabled}
                 data-testid="bg3d-cross-labs-copy-drafts-btn"
                 onClick={() => void handleCopyFullDrafts()}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-card px-3 py-1.5 text-xs font-medium text-fg hover:bg-raised ${MOTION_PRESS}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-card px-3 py-1.5 text-xs font-medium tabular-nums text-fg hover:bg-raised ${MOTION_PRESS}`}
               >
                 <Copy size={14} strokeWidth={1.5} aria-hidden />
                 <span>5-Lens 통합 원고 초안 복사 ({expandedDrafts.length}종)</span>
@@ -194,10 +194,10 @@ export function StudioBg3dCrossLabsDraftsDisclosure({
         ) : (
           <div
             data-testid="bg3d-cross-labs-drafts-pending-notice"
-            className="flex flex-col gap-1 rounded-xl border border-line bg-panel p-3 text-xs text-fg-2"
+            className="flex flex-col gap-1 rounded-lg bg-panel p-3 text-xs text-fg-2"
           >
             <span className="font-semibold text-fg">
-              Cross-Labs 5-Lens 완성 초안 대기 중
+              5-Lens 초안 대기 중
             </span>
             <span>
               {!characterLabMeasured ? CHARACTER_LAB_MEASUREMENT_PENDING_TAG : "캐릭터 작업실 실측 연결됨"}

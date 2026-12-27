@@ -179,6 +179,33 @@ describe("federated data-plane routing", () => {
     )).toThrow(FederatedDataPlaneConfigurationError);
   });
 
+  it("blocks retired-forbidden providers even when explicitly enabled", async () => {
+    const snapshots = new Map([
+      ["neon-legacy-compat", snapshot("neon-legacy-compat")],
+      ["supabase-social-compat", snapshot("supabase-social-compat")],
+    ]);
+    const readSnapshot = vi.fn(async (shardId: string) => snapshots.get(shardId) ?? null);
+    const dataPlane = new FederatedDataPlaneRouter({
+      enabledShardIds: [...snapshots.keys()],
+      snapshots: { readSnapshot },
+      now: () => NOW,
+    });
+
+    await expect(dataPlane.plan({ routeId: "legacy-compat-read" })).resolves.toEqual({
+      outcome: "rejected",
+      routeId: "legacy-compat-read",
+      reason: "AUTHORITY_UNAVAILABLE",
+      rejectedShardIds: ["neon-legacy-compat"],
+    });
+    await expect(dataPlane.plan({ routeId: "social-compat-write" })).resolves.toEqual({
+      outcome: "rejected",
+      routeId: "social-compat-write",
+      reason: "AUTHORITY_UNAVAILABLE",
+      rejectedShardIds: ["supabase-social-compat"],
+    });
+    expect(readSnapshot).not.toHaveBeenCalled();
+  });
+
   it("rejects unknown routes before consulting any provider", async () => {
     const source = { readSnapshot: vi.fn(async () => null) };
     const dataPlane = new FederatedDataPlaneRouter({

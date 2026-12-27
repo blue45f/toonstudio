@@ -1,4 +1,5 @@
 import type { Layer, PixelData } from "ag-psd";
+import { calculateStudioCrc32 } from "../studio-crc32";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import type {
@@ -11,26 +12,6 @@ import type {
 } from "./studio-underpainting-three-layer-engine";
 
 export type UnderpaintingCanvasImageEl = Extract<El, { type: "image" }>;
-
-const CRC32_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let k = 0; k < 8; k += 1) {
-      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32Bytes(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < bytes.length; i += 1) {
-    crc = CRC32_TABLE[(crc ^ (bytes[i] ?? 0)) & 0xff]! ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
 
 function adler32Bytes(bytes: Uint8Array): number {
   let a = 1;
@@ -48,7 +29,7 @@ function buildPngChunk(type: string, data: Uint8Array): Uint8Array {
   view.setUint32(0, data.length, false);
   for (let i = 0; i < 4; i += 1) chunk[4 + i] = type.charCodeAt(i);
   chunk.set(data, 8);
-  const crc = crc32Bytes(chunk.subarray(4, 8 + data.length));
+  const crc = calculateStudioCrc32(chunk.subarray(4, 8 + data.length));
   view.setUint32(8 + data.length, crc, false);
   return chunk;
 }

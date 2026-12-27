@@ -2,7 +2,7 @@
 
 // 정적 카탈로그 생성기 — 커밋된 gz 스냅샷을 읽어 apps/web/public/{data,assets/search} 를 만든다.
 //
-//   pnpm catalog:gen                       # apps/api/data/catalog.json.gz → apps/web/public/data/*
+//   pnpm catalog:gen                       # data/catalog/catalog.json.gz → apps/web/public/data/*
 //   pnpm catalog:gen -- --force            # 입력 해시 캐시를 무시하고 전체 재생성
 //   WEBDEX_CATALOG_GZ=path pnpm catalog:gen
 //
@@ -101,8 +101,32 @@ const CORE_DATA_FILES: readonly string[] = [
   "insights.json",
   "tags.json",
   "authors.json",
+  "titles.json",
+  "ranking/popular-all.json",
   "news.json",
 ];
+
+const TITLES_DEFAULT_LIMIT = 24;
+
+// `/api/titles` 무파라미터 기본 응답 스냅샷(sort=popular, limit=24) —
+// apps/api/src/modules/catalog/catalog.service.ts 및 catalog-static-engine.ts와 같은 형태다.
+// `/api/explore` 무파라미터 원본(전체 60,229편 results)은 경량화해도 약 46.5 MiB로
+// Cloudflare Static Assets 파일 상한(25 MiB)과 애플리케이션 가드(24 MiB)를 넘고,
+// ExplorePage가 results.length를 전체 편수·페이지네이션 기준으로 직접 쓰므로 여기서 임의 절단하지 않는다.
+function buildTitlesSnapshot() {
+  const items = sortTitles(TITLES, "popular").slice(0, TITLES_DEFAULT_LIMIT).map(toListTitle);
+  return {
+    items,
+    meta: {
+      total: items.length,
+      query: null,
+      ids: [] as string[],
+      sort: "popular" as const,
+      generatedAt: new Date().toISOString(),
+      source: "static-catalog" as const,
+    },
+  };
+}
 
 // 랭킹 기본 뷰(축×타입, 필터 없음) 사전계산 — 정적 스냅샷 산식으로 결정적.
 // /ranking 이 전체 카탈로그를 클라이언트에서 로드하지 않고 작은 정적 파일로 즉시 표시한다.
@@ -160,7 +184,7 @@ const ROOT = path.resolve(path.dirname(MODULE_PATH), "..");
 const DEFAULT_SRC_GZ =
   process.env.WEBDEX_CATALOG_FILE ??
   process.env.WEBDEX_CATALOG_GZ ??
-  path.join(ROOT, "apps/api/data/catalog.json.gz");
+  path.join(ROOT, "data/catalog/catalog.json.gz");
 const DEFAULT_RELATED_FILE = path.join(ROOT, "data", "related-info.json");
 const DEFAULT_PUBLIC_DIR = path.join(ROOT, "apps", "web", "public");
 const DEFAULT_OUT_DIR = path.join(DEFAULT_PUBLIC_DIR, "data");
@@ -529,6 +553,7 @@ export async function runStaticCatalogBuild(
   writeJson("insights.json", await getInsightsData());
   writeJson("tags.json", { tags: activeTags() });
   writeJson("authors.json", getAuthorDirectory());
+  writeJson("titles.json", buildTitlesSnapshot());
 
   // 랭킹 기본 뷰 사전계산(축×타입). /ranking 즉시 로드.
   let rankingCount = 0;

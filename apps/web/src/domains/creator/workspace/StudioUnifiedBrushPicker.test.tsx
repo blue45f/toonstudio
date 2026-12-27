@@ -143,6 +143,12 @@ describe("StudioUnifiedBrushPicker", () => {
     expect(pickerSource).toContain("onToggleFavoriteBrush");
   });
 
+  it("편집기의 활성 브러시 세션을 슬롯에 넘기고 세션이 없으면 창을 열지 않는다", () => {
+    expect(studioPageSource).toContain("brushCatalogSession={brushCatalogSession}");
+    expect(studioPageSource).toContain("if (!brushCatalogSession) return null;");
+    expect(studioPageSource.match(/<StudioBrushCatalogPortal\b/g)).toHaveLength(1);
+  });
+
   it("keeps one shared catalogue portal while the desktop sub-tool palette can open it", () => {
     expect(studioPageSource).not.toContain("<StudioUnifiedBrushPicker");
     expect(mobileDockSource.match(/<StudioUnifiedBrushPicker/g)).toHaveLength(1);
@@ -152,6 +158,7 @@ describe("StudioUnifiedBrushPicker", () => {
     expect(inspectorUtilitySource).toContain("onOpenBrushCatalog");
     expect(inspectorUtilitySource).not.toContain("<StudioBrushCatalogPortal");
     expect(studioPageSource).toContain("brushCatalogSession");
+    expect(studioPageSource.match(/<StudioCuttoonBrushCatalogSlot\b/g)).toHaveLength(1);
     expect(studioPageSource.match(/<StudioBrushCatalogPortal/g)).toHaveLength(1);
   });
 

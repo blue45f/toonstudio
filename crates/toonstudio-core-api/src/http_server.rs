@@ -1,5 +1,6 @@
 //! 순수 `std::net::TcpListener` 기반 바운디드 워커 풀 HTTP/1.1 + Keep-Alive + chunked/SSE 서버.
 
+use crate::http_metrics;
 use crate::http_types::write_pair;
 use bytes::Bytes;
 use serde_json::json;
@@ -9,7 +10,7 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::http_server_read::{read_http_request, ReadOutcome, CONNECTION_IO_TIMEOUT};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -24,7 +25,7 @@ const MAX_KEEPALIVE_REQUESTS: usize = 1_000;
 const MAX_RETAINED_HEAD_BUF_BYTES: usize = 16 * 1024;
 
 struct QueueState {
-    streams: VecDeque<TcpStream>,
+    streams: VecDeque<(TcpStream, Instant)>,
     shutdown: bool,
 }
 
@@ -202,13 +203,15 @@ fn accept_loop(listener: TcpListener, stop: Arc<AtomicBool>, pool: Arc<WorkerPoo
                     if guard.shutdown || guard.streams.len() >= MAX_QUEUE_CAPACITY {
                         Some(stream)
                     } else {
-                        guard.streams.push_back(stream);
+                        guard.streams.push_back((stream, Instant::now()));
                         pool.cond.notify_one();
                         None
                     }
                 };
                 if let Some(mut s) = rejected {
-                    send_busy_503(&mut s);
+                    let started = Instant::now();
+                    let failed = send_busy_503(&mut s).is_err();
+                    http_metrics::boundary("busy", started.elapsed(), 503, failed);
                 }
             }
             Err(_) => {
@@ -228,7 +231,7 @@ fn worker_loop(
     active_ws: Arc<AtomicUsize>,
 ) {
     loop {
-        let stream = {
+        let (stream, queued) = {
             let mut guard = match pool.queue.lock() {
                 Ok(g) => g,
                 Err(_) => return,
@@ -247,13 +250,14 @@ fn worker_loop(
                 None => continue,
             }
         };
+        http_metrics::boundary("queue", queued.elapsed(), 0, false);
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             handle_connection(stream, &state, &stop, &active_ws);
         }));
     }
 }
 
-fn send_busy_503(stream: &mut TcpStream) {
+fn send_busy_503(stream: &mut TcpStream) -> std::io::Result<()> {
     let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
     let body = br#"{"statusCode":503,"error":"Service Unavailable","message":"Request could not be completed"}"#;
     let mut ibuf = itoa::Buffer::new();
@@ -263,7 +267,7 @@ fn send_busy_503(stream: &mut TcpStream) {
     );
     head.extend_from_slice(ibuf.format(body.len()).as_bytes());
     head.extend_from_slice(b"\r\nConnection: close\r\n\r\n");
-    let _ = write_pair(stream, &head, body);
+    write_pair(stream, &head, body)
 }
 
 fn handle_connection(
@@ -288,11 +292,29 @@ fn handle_connection(
         if stop.load(Ordering::SeqCst) {
             break;
         }
-        match read_http_request(&mut reader, stop, &mut line_scratch, &mut current_read_timeout) {
+        // Keep-Alive에서 다음 요청을 기다린 시간은 응답 지연에서 제외한다.
+        if !crate::http_server_read::wait_for_request_bytes(
+            &mut reader,
+            stop,
+            &mut current_read_timeout,
+        ) {
+            break;
+        }
+        let started = Instant::now();
+        match read_http_request(
+            &mut reader,
+            stop,
+            &mut line_scratch,
+            &mut current_read_timeout,
+        ) {
             ReadOutcome::Eof => break,
             ReadOutcome::BadRequest => {
                 let res = build_parse_error(400, "Bad Request", "/", &[], state);
-                let _ = write_http_response_with_buf(&mut writer, false, res, false, &mut head_buf);
+                let status = res.status;
+                let failed =
+                    write_http_response_with_buf(&mut writer, false, res, false, &mut head_buf)
+                        .is_err();
+                http_metrics::boundary("parse", started.elapsed(), status, failed);
                 break;
             }
             ReadOutcome::PayloadTooLarge {
@@ -302,35 +324,45 @@ fn handle_connection(
             } => {
                 let msg = format!("Payload exceeds limit ({limit} bytes)");
                 let res = build_parse_error(413, &msg, &path, &headers, state);
-                let _ = write_http_response_with_buf(&mut writer, false, res, false, &mut head_buf);
+                let status = res.status;
+                let failed =
+                    write_http_response_with_buf(&mut writer, false, res, false, &mut head_buf)
+                        .is_err();
+                http_metrics::boundary("parse", started.elapsed(), status, failed);
                 break;
             }
             ReadOutcome::Ready { req, keep_alive } => {
+                let _request = http_metrics::begin(&req, started);
                 if crate::realtime::is_native_ws_upgrade_request(&req, &state.config)
                     || strangler_proxy::is_websocket_upgrade_request(&req)
                 {
+                    http_metrics::lane("rust_ws");
                     let request_id = resolve_request_id(&req);
                     if let Some(res) = check_edge_origin_auth(&req, &state.config, &request_id) {
-                        let _ = write_http_response_with_buf(
+                        let status = res.status;
+                        let result = write_http_response_with_buf(
                             &mut writer,
                             false,
                             res,
                             false,
                             &mut head_buf,
                         );
+                        http_metrics::finish(status, result.is_err(), 0);
                         break;
                     }
                     if let Some(mut res) =
                         check_runtime_role_guard(&req, &state.config, &request_id)
                     {
                         apply_cors_headers(&req, &mut res, &state.config);
-                        let _ = write_http_response_with_buf(
+                        let status = res.status;
+                        let result = write_http_response_with_buf(
                             &mut writer,
                             false,
                             res,
                             false,
                             &mut head_buf,
                         );
+                        http_metrics::finish(status, result.is_err(), 0);
                         break;
                     }
                     crate::routes::dispatch_websocket_upgrade(
@@ -346,6 +378,7 @@ fn handle_connection(
                 }
                 let is_head = req.method == HttpMethod::Head;
                 let res = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let _dispatch = http_metrics::stage("dispatch");
                     dispatch_from_peer(&req, state, peer)
                 })) {
                     Ok(resp) => resp,
@@ -360,7 +393,33 @@ fn handle_connection(
                 if head_buf.capacity() > MAX_RETAINED_HEAD_BUF_BYTES {
                     head_buf = Vec::with_capacity(256 + res.headers.len() * 48);
                 }
-                match write_http_response_with_buf(&mut writer, is_head, res, keep_alive, &mut head_buf) {
+                let status = res.status;
+                let size = match &res.body {
+                    crate::http_types::ResponseBody::Bytes(bytes) => {
+                        if is_head || matches!(status, 204 | 304) {
+                            0
+                        } else {
+                            bytes.len() as u64
+                        }
+                    }
+                    _ => {
+                        http_metrics::lane("rust_sse");
+                        0
+                    }
+                };
+                let outcome = write_http_response_with_buf(
+                    &mut writer,
+                    is_head,
+                    res,
+                    keep_alive,
+                    &mut head_buf,
+                );
+                http_metrics::finish(
+                    status,
+                    outcome.is_err(),
+                    if outcome.is_ok() { size } else { 0 },
+                );
+                match outcome {
                     Ok(true) => continue,
                     _ => break,
                 }

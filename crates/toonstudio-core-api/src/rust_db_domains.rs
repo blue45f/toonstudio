@@ -15,7 +15,11 @@ use crate::storage_domain_types::{
 use crate::storage_types::{StorageError, UserRecord};
 
 fn pair_key(a: &str, b: &str) -> String {
-    sha256_hex(format!("{a}\n{b}").as_bytes())
+    let mut buf = String::with_capacity(a.len() + 1 + b.len());
+    buf.push_str(a);
+    buf.push('\n');
+    buf.push_str(b);
+    sha256_hex(buf.as_bytes())
 }
 
 fn delete_kv_txn(db: &mut DbHandle, txn: TxnId, ns: &str, key: &str) -> Result<(), ToonDbError> {
@@ -242,7 +246,7 @@ pub(crate) fn delete_me_review_db(
         .ok()
         .and_then(|g| g.me_reviews.get(&key).cloned());
     crate::storage_me::delete_me_review(&cache.inner, uid, title_id)?;
-    let Some(old) = prev.clone() else {
+    let Some(old_id) = prev.as_ref().map(|p| p.id.as_str()) else {
         return Ok(());
     };
     if let Err(err) = db.with_txn(fail, |h, txn| {
@@ -250,7 +254,7 @@ pub(crate) fn delete_me_review_db(
         h.execute_in_txn(
             txn,
             "DELETE FROM me_review WHERE id = $1",
-            &[DbValue::Text(old.id.clone())],
+            &[DbValue::Text(old_id.to_string())],
         )?;
         Ok(())
     }) {
@@ -449,14 +453,14 @@ pub(crate) fn mutate_me_collection_db(
     cmd: CollectionMutationCommand,
     now_iso: &str,
 ) -> Result<Value, StorageError> {
-    let target_id = match &cmd {
-        CollectionMutationCommand::Create { client_id, .. } => client_id.clone(),
+    let target_id: Option<&str> = match &cmd {
+        CollectionMutationCommand::Create { client_id, .. } => client_id.as_deref(),
         CollectionMutationCommand::Rename { id, .. }
         | CollectionMutationCommand::Delete { id }
         | CollectionMutationCommand::SetItem { id, .. }
-        | CollectionMutationCommand::Toggle { id, .. } => Some(id.clone()),
+        | CollectionMutationCommand::Toggle { id, .. } => Some(id.as_str()),
     };
-    let prev_col = target_id.as_deref().and_then(|id| {
+    let prev_col = target_id.and_then(|id| {
         cache
             .inner
             .read()

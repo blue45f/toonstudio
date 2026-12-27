@@ -39,7 +39,21 @@ import {
   type GuardrailApplicationResult,
 } from "./perf-doctor-contracts";
 
-export * from "./perf-doctor-contracts";
+export {
+  DEFAULT_RING_CAPACITY, FRAME_PIPELINE_STAGE_IDS, JANK_THRESHOLD_120HZ_MS, JANK_THRESHOLD_60HZ_MS,
+  MAX_RING_CAPACITY, MIN_RING_CAPACITY, PERF_DOCTOR_SCENARIO_IDS,
+} from "./perf-doctor-contracts";
+export type {
+  AdaptiveGuardrailPlan, AdaptiveGuardrailReport, AnalyzeFrameTimeOptions, FrameBudgetGrade,
+  FrameHistogramBin, FrameJankSpikeRecord, FramePipelineStageId, FrameStageBreakdownMs, FrameStageMetric,
+  FrameTimeRingAnalysis, FrameTimeRingBuffer, FrameTimeSample, FrameTimeSampleInput, GpuRuntimeBackend,
+  GpuVramDiagnosis, GpuVramSnapshot, GuardrailApplicationResult, GuardrailComparisonRow,
+  GuardrailPrescriptionStep, GuardrailProfileId, GuardrailVisualImpact, JankSpikeSeverity, JankSpikeSummary,
+  OpfsWalDiagnosis, OpfsWalSnapshot, PerfDoctorScenarioId, RecommendGuardrailInput, RuntimeBottleneckFinding,
+  RuntimeHealthGrade, RuntimeSubsystemId, SparseTileCacheDiagnosis, SparseTileCacheSnapshot,
+  StudioCanvasContextSnapshot, StudioPerfDoctorSnapshot, StudioRuntimeHealthDiagnosis,
+  StudioRuntimeTelemetryInput, TargetRefreshHz, VramPressureLevel, WalCheckpointMode,
+} from "./perf-doctor-contracts";
 
 const PRESSURE_RANK: Readonly<Record<VramPressureLevel, number>> = { nominal: 0, warm: 1, pressure: 2, critical: 3 };
 const BYTES_PER_MB = 1024 * 1024;

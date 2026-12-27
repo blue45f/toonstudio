@@ -350,4 +350,64 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
       expect(screen.queryByText(/복원 적용 중 · 안전을 위해 닫기·탭 이동 잠금/u)).toBeNull();
     });
   });
+
+  it("서로 다른 로컬 문서의 resumeScopeKey는 독립 저장되어 덮어쓰지 않는다", () => {
+    window.localStorage.clear();
+    const docOneProject = parseStudioProjectFile({
+      version: 2,
+      title: "로컬 문서 1",
+      currentPageId: "page-2",
+      pagesList: [
+        { id: "page-1", name: "1컷", elements: [], bg: "#ffffff", bgGrad: null, canvasH: 1800 },
+        { id: "page-2", name: "2컷", elements: [], bg: "#ffffff", bgGrad: null, canvasH: 1800 },
+      ],
+    });
+    const docTwoProject = parseStudioProjectFile({
+      version: 2,
+      title: "로컬 문서 2",
+      currentPageId: "page-1",
+      pagesList: [
+        { id: "page-1", name: "다른 1컷", elements: [], bg: "#ffffff", bgGrad: null, canvasH: 1800 },
+      ],
+    });
+    const scopeOne = JSON.stringify(["document", "user-1", { projectId: "proj-a", documentId: "doc-1" }]);
+    const scopeTwo = JSON.stringify(["document", "user-1", { projectId: "proj-a", documentId: "doc-2" }]);
+
+    const view = render(
+      <StudioCheckpointPanel
+        {...baseProps({
+          serverWorkId: undefined,
+          resumeScopeKey: scopeOne,
+          getCurrentProject: () => docOneProject,
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "위치 기억" }));
+    expect(screen.getByTestId("studio-session-resume-bar").textContent).toContain("2컷");
+
+    view.rerender(
+      <StudioCheckpointPanel
+        {...baseProps({
+          serverWorkId: undefined,
+          resumeScopeKey: scopeTwo,
+          getCurrentProject: () => docTwoProject,
+        })}
+      />,
+    );
+    expect(screen.getByTestId("studio-session-resume-bar").textContent).toContain("기억된 위치 없음");
+    fireEvent.click(screen.getByRole("button", { name: "위치 기억" }));
+    expect(screen.getByTestId("studio-session-resume-bar").textContent).toContain("다른 1컷");
+
+    view.rerender(
+      <StudioCheckpointPanel
+        {...baseProps({
+          serverWorkId: undefined,
+          resumeScopeKey: scopeOne,
+          getCurrentProject: () => docOneProject,
+        })}
+      />,
+    );
+    expect(screen.getByTestId("studio-session-resume-bar").textContent).toContain("2컷");
+    expect(window.localStorage.getItem("toonstudio-studio-session-resume:local-studio-work")).toBeNull();
+  });
 });

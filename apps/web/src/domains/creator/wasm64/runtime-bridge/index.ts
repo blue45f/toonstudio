@@ -99,10 +99,37 @@ export {
   warmStudioWasmDrawingToolsRuntime,
   type StudioWasmDrawingToolsTelemetry,
 } from "./studio-wasm64-drawing-tools-bridge";
-export * from "./studio-wasm64-production-drawing-bridge";
-export * from "./studio-wasm64-natural-media-bridge";
-export * from "./studio-wasm64-hotpath-accelerators";
-export * from "./studio-wasm64-warp-mesh-accelerator";
+export {
+  tryWasmAlphaLockRgba, tryWasmBoxBlurRgbF32, tryWasmCielabToSrgbBatch, tryWasmColorRangeMaskRedmean,
+  tryWasmColorToAlphaInPlace, tryWasmComputeHistogram256, tryWasmExpandDihedralSymmetryPoints,
+  tryWasmGeometricDistortRgba, tryWasmGrabCutSegment, tryWasmLassoPolygonMask, tryWasmMeshLiquifyPoints,
+  tryWasmMixPigmentsKm38, tryWasmQuantizeImageTraceLayers, tryWasmRgbLut256InPlace,
+  tryWasmShrinkSelectionMask, tryWasmSmoothPolylineAroundAnchor, tryWasmSoftFalloffStampRgba,
+  tryWasmSpatialPixelFilterRgba, tryWasmSrgbToCielabBatch, tryWasmTonalColorOpInPlace,
+} from "./studio-wasm64-production-drawing-bridge";
+export {
+  tryWasmApplyCrossMediaRgba, tryWasmApplyImpastoSobelReliefRgba, tryWasmAutoSealPinholesAndTrimBleed,
+  tryWasmCompositeDualBrushF32, tryWasmDepositImpastoBristleRidge, tryWasmGenerateDualBrushTextureTile,
+  tryWasmScanPinholeAndColorBleed, tryWasmSimulateCapillarySoakRgba,
+} from "./studio-wasm64-natural-media-bridge";
+export {
+  HALFTONE_ROT_FLAG_ALPHA_MASK, HALFTONE_ROT_FLAG_INVERT, HALFTONE_ROT_FLAG_MONO,
+  HALFTONE_ROT_PATTERN_CIRCLE, HALFTONE_ROT_PATTERN_CROSS, HALFTONE_ROT_PATTERN_DIAMOND,
+  HALFTONE_ROT_PATTERN_LINE, HALFTONE_ROT_PATTERN_STAR, POLYLINE_ERASE_FLAG_CLOSED,
+  POLYLINE_ERASE_FLAG_REFER_OTHER, POLYLINE_ERASE_FLAG_SELF_INTERSECT, POLYLINE_ERASE_FLAG_TARGET,
+  getHotpathAcceleratorAvailability, tryWasmCompositeRgbaFixedSimd, tryWasmCrc32IeeeU8,
+  tryWasmExtractLtLineartFromGbuffer, tryWasmGaussianBlurRgba, tryWasmHairlineDarkRidgeBinarizeU8,
+  tryWasmHalftoneRotScreenU8, tryWasmKuwaharaInkSmoothRgba, tryWasmMeijsterEdt2dSqF32,
+  tryWasmPackbitsRleDecode, tryWasmPackbitsRleEncode, tryWasmPhotoSketchExtractLines,
+  tryWasmPolylineIntersectEraseSpansF32, tryWasmRcasSharpenTileRgba, tryWasmRgbaToCmykGcrU8,
+  tryWasmSdfGapCloseFloodFillU8, tryWasmSolveCcdSpineIk3d, tryWasmSolveFingerFabrikChain,
+  tryWasmSolveTwoBoneIk3d, tryWasmStampSoftDabRgbaSimd, tryWasmSubinkAntibleedDilateU8,
+  tryWasmUnsharpMaskRgba, tryWasmVectorSimplifyRdp, tryWasmVectorSmoothChaikin,
+  tryWasmWebtoonDedupTilesFnv64, tryWasmWebtoonPlanSmartSlices, tryWasmWetPaperCapillaryStep,
+  tryWasmXorTileDeltaBytes, tryWasmXpbdClothDistanceStep,
+} from "./studio-wasm64-hotpath-accelerators";
+export type { HotpathAcceleratorAvailability, WasmPolylineEraseSpansResult, WasmWebtoonDedupTilesResult } from "./studio-wasm64-hotpath-accelerators";
+export { tryWasmWarpMeshRigidMls } from "./studio-wasm64-warp-mesh-accelerator";
 
 /** 확장 스위트 런타임을 동적 청크로 지연 로드한다 (`preferMemory64: true` 옵션 지원). */
 export async function loadStudioWasm64ExtendedSuite(

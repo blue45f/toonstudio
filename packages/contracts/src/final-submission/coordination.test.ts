@@ -67,4 +67,24 @@ describe("제출 전 조정 원장", () => {
     expect(reconcileFinalSubmissionBoard(changedDoc,previous).coordination?.[0].checkedAt).toBe("");
     expect(parseFinalSubmissionBoard({...previous,coordination:[]},{...previous,coordination:[{...row,action:"배포",status:"승인 대기"}]}).ok).toBe(false);
   });
+  it("PLATFORM-01 조정 항목은 report 외 business·ledger 변경에도 재확인을 요구한다", () => {
+    const row = {...confirmed(),sourceTaskId:"PLATFORM-01"};
+    const previous = {...createEmptyFinalSubmissionBoard(),coordination:[row]};
+    const changedBusiness = {
+      ...previous,
+      documents: previous.documents.map(doc => doc.id === "business" ? {...doc, notes: "사업계획서 첨부 변경"} : doc),
+    };
+    const changedLedger = {
+      ...previous,
+      documents: previous.documents.map(doc => doc.id === "ledger" ? {...doc, notes: "증빙 대장 첨부 변경"} : doc),
+    };
+    expect(parseFinalSubmissionBoard(changedBusiness, previous).ok).toBe(false);
+    expect(parseFinalSubmissionBoard(changedLedger, previous).ok).toBe(false);
+    const reconciledBusiness = reconcileFinalSubmissionBoard(changedBusiness, previous);
+    const reconciledLedger = reconcileFinalSubmissionBoard(changedLedger, previous);
+    expect(reconciledBusiness.coordination?.[0]).toMatchObject({latestVerified: false, checkedAt: "", status: "검토 필요"});
+    expect(reconciledLedger.coordination?.[0]).toMatchObject({latestVerified: false, checkedAt: "", status: "검토 필요"});
+    expect(parseFinalSubmissionBoard(reconciledBusiness, previous).ok).toBe(true);
+    expect(parseFinalSubmissionBoard(reconciledLedger, previous).ok).toBe(true);
+  });
 });

@@ -58,8 +58,23 @@ pub fn handle_ops_governance_command(
 
 fn upsert_field(agg: &Value, key: &str, item: Value) -> Value {
     let mut next = agg.clone();
-    set_arr(&mut next, key, upsert_by_id(&get_arr(agg, key), item));
+    let mut items = get_arr(agg, key);
+    upsert_by_id_in_place(&mut items, item);
+    set_arr(&mut next, key, items);
     next
+}
+
+fn upsert_by_id_in_place(items: &mut Vec<Value>, value: Value) {
+    let tid = str_f(&value, "id");
+    if let Some(slot) = items.iter_mut().find(|e| str_f(e, "id") == tid) {
+        *slot = value;
+    } else {
+        items.push(value);
+    }
+}
+
+fn arr_slice<'a>(v: &'a Value, k: &str) -> &'a [Value] {
+    v.get(k).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
 }
 
 // --- 작업 · 회차 운영 · 보드 · 표지 · 재기준화 ---
@@ -95,17 +110,17 @@ fn apply_upsert_task(agg: &Value, cmd: &Value, at: &str) -> Result<CommandResult
 }
 
 fn apply_upsert_task_batch(agg: &Value, cmd: &Value) -> Result<CommandResult, ApiError> {
-    let tasks = cmd.get("tasks").and_then(Value::as_array).cloned().unwrap_or_default();
+    let tasks = arr_slice(cmd, "tasks");
     if tasks.is_empty() { return Err(ApiError::bad_request("tasks 배열이 비어 있어요.")); }
-    let expected = cmd.get("expectedTasks").and_then(Value::as_array).cloned().unwrap_or_default();
-    assert_batch_preconditions(agg, &tasks, &expected)?;
+    let expected = arr_slice(cmd, "expectedTasks");
+    assert_batch_preconditions(agg, tasks, expected)?;
     let absent = str_vec(cmd, "expectedAbsentTaskIds");
     if absent.iter().collect::<HashSet<_>>().len() != absent.len() || absent.iter().any(|id| !tasks.iter().any(|t| str_f(t, "id") == id)) {
         return Err(ApiError::bad_request("새 작업 사전 조건이 올바르지 않아요."));
     }
     let mut cur = get_arr(agg, "tasks");
     if absent.iter().any(|id| cur.iter().any(|t| str_f(t, "id") == id)) { return Err(conflict_msg("같은 작업이 이미 저장됐어요. 최신 작업을 확인하세요.")); }
-    for t in &tasks { assert_project_identity(agg, t)?; cur = upsert_by_id(&cur, t.clone()); }
+    for t in tasks { assert_project_identity(agg, t)?; upsert_by_id_in_place(&mut cur, t.clone()); }
     let cyc = detect_task_dependency_cycles(&cur);
     if !cyc.is_empty() { return Err(bad_req_extra("작업 묶음의 의존성에 순환이 있어요.", "cycles", json!(cyc))); }
     let mut next = agg.clone();
@@ -117,7 +132,7 @@ fn apply_episode_operations(agg: &Value, cmd: &Value, actor_user_id: &str, at: &
     let (wf_rev, exp_wf) = (agg.pointer("/workflowProfile/revision").and_then(Value::as_i64), i64_f(cmd, "expectedWorkflowRevision"));
     if (wf_rev.is_some() || exp_wf.is_some()) && Some(wf_rev.unwrap_or(0)) != exp_wf { return Err(conflict_msg("제작 공정이 변경됐어요. 최신 설정에서 일정을 다시 확인하세요.")); }
     let (ep_id, ep, plan) = (str_f(cmd, "episodeId"), cmd.get("episode").filter(|v| !v.is_null()), cmd.get("episodePlan").filter(|v| !v.is_null()));
-    let c_tasks = cmd.get("tasks").and_then(Value::as_array).cloned().unwrap_or_default();
+    let c_tasks = arr_slice(cmd, "tasks");
     if ep.is_none() && plan.is_none() && c_tasks.is_empty() { return Err(ApiError::bad_request("회차 운영 명령에 저장할 내용이 없어요.")); }
     if ep.is_some_and(|e| str_f(e, "episodeId") != ep_id) || plan.is_some_and(|p| str_f(p, "episodeId") != ep_id) { return Err(ApiError::bad_request("회차 식별자가 일치하지 않아요.")); }
     let mut next = agg.clone();
@@ -125,13 +140,16 @@ fn apply_episode_operations(agg: &Value, cmd: &Value, actor_user_id: &str, at: &
     if !get_arr(&next, "episodes").iter().any(|e| str_f(e, "episodeId") == ep_id) { return Err(ApiError::bad_request("운영 일정을 저장할 회차가 없어요.")); }
     if let Some(p) = plan { next = apply_planning_record(&next, &json!({ "kind": "episode-plan", "value": p }), actor_user_id)?; }
     let mut tasks = get_arr(&next, "tasks");
-    for t in &c_tasks {
+    let mut probe = next.clone();
+    for t in c_tasks {
         assert_project_identity(&next, t)?;
         if t.pointer("/scope/kind").and_then(Value::as_str) != Some("episode") || t.pointer("/scope/id").and_then(Value::as_str) != Some(ep_id) {
             return Err(ApiError::bad_request("회차 운영 작업의 범위가 대상 회차와 일치하지 않아요."));
         }
-        let mut probe = next.clone(); set_arr(&mut probe, "tasks", tasks.clone());
-        tasks = upsert_by_id(&tasks, normalize_task_timing(&probe, t, at));
+        set_arr(&mut probe, "tasks", tasks);
+        let normalized = normalize_task_timing(&probe, t, at);
+        tasks = probe.as_object_mut().and_then(|o| o.remove("tasks")).and_then(|v| match v { Value::Array(a) => Some(a), _ => None }).unwrap_or_default();
+        upsert_by_id_in_place(&mut tasks, normalized);
     }
     let cyc = detect_task_dependency_cycles(&tasks);
     if !cyc.is_empty() { return Err(bad_req_extra("회차 공정 의존성에 순환이 있어요.", "cycles", json!(cyc))); }
@@ -154,8 +172,8 @@ fn validate_ops_record(agg: &Value, kind: &str, v: &Value, now_ms: i64) -> Vec<S
             if !f64_f(v, "dailyHours").is_some_and(|h| h > 0.0 && h <= 24.0) { iss.push("calendar-daily-hours-invalid".into()); }
             let wd: Vec<i64> = v.get("workingWeekdays").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
             if wd.iter().collect::<HashSet<_>>().len() != wd.len() || wd.iter().any(|&d| !(0..=6).contains(&d)) { iss.push("calendar-weekdays-invalid".into()); }
-            for ex in v.get("exceptions").and_then(Value::as_array).cloned().unwrap_or_default() {
-                if !parse_iso8601_ms(str_f(&ex, "startsAt")).zip(parse_iso8601_ms(str_f(&ex, "endsAt"))).is_some_and(|(s, e)| e > s) { iss.push(format!("calendar-exception-invalid:{}", str_f(&ex, "id"))); }
+            for ex in arr_slice(v, "exceptions") {
+                if !parse_iso8601_ms(str_f(ex, "startsAt")).zip(parse_iso8601_ms(str_f(ex, "endsAt"))).is_some_and(|(s, e)| e > s) { iss.push(format!("calendar-exception-invalid:{}", str_f(ex, "id"))); }
             }
         }
         "schedule-baseline" => {
@@ -235,10 +253,8 @@ fn auto_hash(text: &str) -> String {
 }
 
 fn apply_automation_execution(agg: &Value, cmd: &Value, at: &str) -> Result<CommandResult, ApiError> {
-    let tasks = cmd.get("tasks").and_then(Value::as_array).cloned().unwrap_or_default();
-    let notifs = cmd.get("notifications").and_then(Value::as_array).cloned().unwrap_or_default();
-    let rules = cmd.get("evaluatedRules").and_then(Value::as_array).cloned().unwrap_or_default();
-    if rules.is_empty() || rules.len() > 50 || tasks.len() > 100 || notifs.len() > 500 || !duplicate_ids(&rules).is_empty() {
+    let (tasks, notifs, rules) = (arr_slice(cmd, "tasks"), arr_slice(cmd, "notifications"), arr_slice(cmd, "evaluatedRules"));
+    if rules.is_empty() || rules.len() > 50 || tasks.len() > 100 || notifs.len() > 500 || !duplicate_ids(rules).is_empty() {
         return Err(ApiError::bad_request("automation_execution_limit"));
     }
     let eval_iso = opt_str(&rules[0], "lastEvaluatedAt").ok_or_else(|| conflict_msg("automation_preview_expired"))?;
@@ -248,16 +264,16 @@ fn apply_automation_execution(agg: &Value, cmd: &Value, at: &str) -> Result<Comm
     }
     let (stored, pid) = (get_arr(agg, "automationRules"), str_f(agg, "projectId"));
     let act_a: HashSet<String> = get_arr(agg, "assignments").into_iter().filter(|a| str_f(a, "status") == "active").map(|a| str_f(&a, "id").into()).collect();
-    let mut active_rules = Vec::new();
-    for r in &rules {
+    let mut active_rules: Vec<&Value> = Vec::with_capacity(rules.len());
+    for r in rules {
         let sr = find_by_id(&stored, str_f(r, "id")).filter(|sr| bool_f(sr, "enabled")).ok_or_else(|| conflict_msg("automation_rule_changed"))?;
-        let acts = sr.get("actions").and_then(Value::as_array).cloned().unwrap_or_default();
+        let acts = arr_slice(sr, "actions");
         if str_f(sr, "projectId") != pid || !act_a.contains(str_f(sr, "createdByAssignmentId")) || acts.len() > 20 || acts.iter().any(|a| str_vec(a, "assignmentIds").iter().any(|id| !act_a.contains(id))) {
             return Err(ApiError::bad_request("automation_execution_not_safe"));
         }
-        active_rules.push(sr.clone());
+        active_rules.push(sr);
     }
-    let (mut exp_t, mut exp_n, mut exp_r) = (0usize, 0usize, Vec::new());
+    let (mut exp_t, mut exp_n, mut exp_r) = (0usize, 0usize, Vec::with_capacity(active_rules.len()));
     let (mut kt, mut kn): (HashSet<String>, HashSet<String>) = (get_arr(agg, "tasks").into_iter().map(|t| str_f(&t, "id").into()).collect(), get_arr(agg, "notifications").into_iter().map(|n| str_f(&n, "id").into()).collect());
     let (all_tasks, day_k) = (get_arr(agg, "tasks"), &eval_iso[..10.min(eval_iso.len())]);
     for sr in &active_rules {
@@ -265,7 +281,7 @@ fn apply_automation_execution(agg: &Value, cmd: &Value, at: &str) -> Result<Comm
             let (st, sid) = (str_f(&m, "sourceType"), str_f(&m, "sourceId"));
             let sh = auto_hash(&serde_json::to_string(&m).unwrap_or_default());
             let occ = if str_f(sr, "trigger") == "manual" { eval_iso.to_string() } else if matches!(str_f(sr, "trigger"), "due-soon" | "due-passed" | "capacity-exceeded") { format!("{day_k}:{sh}") } else { sh };
-            for (ai, act) in sr.get("actions").and_then(Value::as_array).cloned().unwrap_or_default().iter().enumerate() {
+            for (ai, act) in arr_slice(sr, "actions").iter().enumerate() {
                 let afp = auto_hash(&json!({ "trigger": sr["trigger"], "conditions": sr["conditions"], "failurePolicy": sr["failurePolicy"], "action": act }).to_string());
                 match str_f(act, "type") {
                     "notify" => {
@@ -282,35 +298,39 @@ fn apply_automation_execution(agg: &Value, cmd: &Value, at: &str) -> Result<Comm
                 }
             }
         }
-        let mut er = sr.clone();
+        let mut er = (*sr).clone();
         if let Some(o) = er.as_object_mut() { o.insert("revision".into(), json!(i64_f(sr, "revision").unwrap_or(0) + 1)); o.insert("lastEvaluatedAt".into(), json!(eval_iso)); o.insert("updatedAt".into(), json!(eval_iso)); }
         exp_r.push(er);
     }
-    if rules != exp_r || tasks.len() != exp_t || notifs.len() != exp_n { return Err(conflict_msg("automation_preview_changed")); }
-    assert_batch_preconditions(agg, &tasks, &[])?;
-    if !duplicate_ids(&notifs).is_empty() { return Err(ApiError::bad_request("자동화 실행 결과에 중복 식별자가 있어요.")); }
+    if rules != exp_r.as_slice() || tasks.len() != exp_t || notifs.len() != exp_n { return Err(conflict_msg("automation_preview_changed")); }
+    assert_batch_preconditions(agg, tasks, &[])?;
+    if !duplicate_ids(notifs).is_empty() { return Err(ApiError::bad_request("자동화 실행 결과에 중복 식별자가 있어요.")); }
     let mut cur_t = all_tasks;
-    for t in &tasks { assert_project_identity(agg, t)?; cur_t = upsert_by_id(&cur_t, t.clone()); }
+    for t in tasks { assert_project_identity(agg, t)?; upsert_by_id_in_place(&mut cur_t, t.clone()); }
     let cyc = detect_task_dependency_cycles(&cur_t);
     if !cyc.is_empty() { return Err(bad_req_extra("자동화 업무 의존성에 순환이 있어요.", "cycles", json!(cyc))); }
     let mut next = agg.clone();
     set_arr(&mut next, "tasks", cur_t);
-    for n in &notifs { fail_issues("자동화 알림을 저장할 수 없어요.", validate_ops_record(&next, "notification", n, srv_ms))?; next = upsert_field(&next, "notifications", n.clone()); }
-    for r in &rules { fail_issues("자동화 실행 상태를 저장할 수 없어요.", validate_ops_record(&next, "automation-rule", r, srv_ms))?; next = upsert_field(&next, "automationRules", r.clone()); }
+    let mut cur_notifs = get_arr(&next, "notifications");
+    for n in notifs { fail_issues("자동화 알림을 저장할 수 없어요.", validate_ops_record(&next, "notification", n, srv_ms))?; upsert_by_id_in_place(&mut cur_notifs, n.clone()); }
+    set_arr(&mut next, "notifications", cur_notifs);
+    let mut cur_rules = get_arr(&next, "automationRules");
+    for r in rules { fail_issues("자동화 실행 상태를 저장할 수 없어요.", validate_ops_record(&next, "automation-rule", r, srv_ms))?; upsert_by_id_in_place(&mut cur_rules, r.clone()); }
+    set_arr(&mut next, "automationRules", cur_rules);
     Ok(CommandResult::with_derived(next, json!({ "taskCount": tasks.len(), "notificationCount": notifs.len(), "evaluatedRuleCount": rules.len() })))
 }
 
 fn apply_schedule_scenario(agg: &Value, cmd: &Value, at: &str) -> Result<CommandResult, ApiError> {
     if !bool_f(&production_schedule_readiness(agg), "complete") { return Err(ApiError::bad_request("schedule_inputs_incomplete")); }
     let bl = cmd.get("baseline").filter(|v| v.is_object()).ok_or_else(|| ApiError::bad_request("baseline이 필요해요."))?;
-    let c_tasks = cmd.get("tasks").and_then(Value::as_array).cloned().unwrap_or_default();
+    let c_tasks = arr_slice(cmd, "tasks");
     let now_ms = parse_iso8601_ms(at).unwrap_or(0);
     let mut iss = validate_ops_record(agg, "schedule-baseline", bl, now_ms);
     let mut cur_t = get_arr(agg, "tasks");
-    for t in &c_tasks {
+    for t in c_tasks {
         assert_project_identity(agg, t)?;
         if find_by_id(&cur_t, str_f(t, "id")).is_none() { iss.push(format!("schedule-task-missing:{}", str_f(t, "id"))); continue; }
-        cur_t = upsert_by_id(&cur_t, t.clone());
+        upsert_by_id_in_place(&mut cur_t, t.clone());
     }
     if !detect_task_dependency_cycles(&cur_t).is_empty() { iss.push("schedule-task-cycle".into()); }
     fail_issues("일정 회복안을 적용할 수 없어요.", iss)?;
@@ -550,7 +570,7 @@ fn apply_change_request(agg: &Value, cmd: &Value) -> Result<CommandResult, ApiEr
 }
 
 fn build_scope_pkg(raw: &Value) -> Result<Value, ApiError> {
-    let (scopes, inputs) = (raw.get("scopes").and_then(Value::as_array).cloned().unwrap_or_default(), raw.get("inputRevisionRefs").and_then(Value::as_array).cloned().unwrap_or_default());
+    let (scopes, inputs) = (arr_slice(raw, "scopes"), arr_slice(raw, "inputRevisionRefs"));
     if scopes.is_empty() || str_vec(raw, "deliverableSpecifications").is_empty() || str_vec(raw, "acceptanceCriteria").is_empty() { return Err(ApiError::bad_request("Scope package requires scopes, specifications, and acceptance criteria.")); }
     if str_f(raw, "status") == "published" && inputs.is_empty() { return Err(ApiError::bad_request("Published scope package requires pinned input revisions.")); }
     let mut di = raw.clone();
@@ -605,8 +625,8 @@ fn apply_upsert_contribution(agg: &Value, cmd: &Value, actor_user_id: &str) -> R
 fn apply_credit_manifest(agg: &Value, cmd: &Value) -> Result<CommandResult, ApiError> {
     let m = cmd.get("manifest").filter(|v| v.is_object()).ok_or_else(|| ApiError::bad_request("manifest가 필요해요."))?;
     assert_project_identity(agg, m)?;
-    let revs = m.get("contentRevisionRefs").and_then(Value::as_array).cloned().unwrap_or_default();
-    let pf = preflight_credit_manifest(Some(m), &revs, &get_arr(agg, "contributions"), &get_arr(agg, "rightsInterests"), &str_vec(cmd, "requiredApproverAssignmentIds"));
+    let revs = arr_slice(m, "contentRevisionRefs");
+    let pf = preflight_credit_manifest(Some(m), revs, &get_arr(agg, "contributions"), &get_arr(agg, "rightsInterests"), &str_vec(cmd, "requiredApproverAssignmentIds"));
     if str_f(m, "status") == "approved" && !bool_f(&pf, "passed") { return Err(bad_req_extra("크레딧 승인 조건이 충족되지 않았어요.", "preflight", pf)); }
     Ok(CommandResult::with_derived(upsert_field(agg, "creditManifests", m.clone()), json!({ "preflight": pf })))
 }
@@ -621,14 +641,14 @@ fn apply_compensation_plan(agg: &Value, cmd: &Value) -> Result<CommandResult, Ap
     let plan = cmd.get("plan").filter(|v| v.is_object()).ok_or_else(|| ApiError::bad_request("plan이 필요해요."))?;
     assert_project_identity(agg, plan)?;
     let mut iss = Vec::new();
-    for r in plan.get("revenueShareRules").and_then(Value::as_array).cloned().unwrap_or_default() {
-        let rid = str_f(&r, "id");
+    for r in arr_slice(plan, "revenueShareRules") {
+        let rid = str_f(r, "id");
         let Some(map) = r.get("partySharesBasisPoints").and_then(Value::as_object).filter(|m| !m.is_empty()) else { iss.push(format!("empty-revenue-share:{rid}")); continue; };
         let (mut tot, mut bad) = (0_i64, false);
         for val in map.values() { match val.as_i64() { Some(n) if (0..=10_000).contains(&n) => tot += n, _ => bad = true } }
         if bad { iss.push(format!("invalid-revenue-share:{rid}")); }
         if tot > 10_000 { iss.push(format!("revenue-share-over-100-percent:{rid}")); }
-        if str_f(&r, "basis") == "net" && str_vec(&r, "deductions").is_empty() { iss.push(format!("net-revenue-deductions-missing:{rid}")); }
+        if str_f(r, "basis") == "net" && str_vec(r, "deductions").is_empty() { iss.push(format!("net-revenue-deductions-missing:{rid}")); }
     }
     if matches!(str_f(plan, "status"), "agreed" | "active") && opt_str(plan, "agreementRevisionRef").is_none() { iss.push("active-compensation-plan-without-agreement".into()); }
     fail_issues("보상·수익 배분 계획이 올바르지 않아요.", iss)?;

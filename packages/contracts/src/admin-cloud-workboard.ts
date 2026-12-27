@@ -43,6 +43,7 @@ export const evidenceSchema = z.object({
   observedAt: date,
   occurredAt: date,
   subjectSha: sha,
+  deployConfigKey: short.optional(),
 }).strict().superRefine((evidence, context) => {
   if (evidence.observedAt && evidence.occurredAt
     && Date.parse(evidence.occurredAt) > Date.parse(evidence.observedAt) + CLOCK_SKEW_MS) {
@@ -67,7 +68,7 @@ const riskEvidenceSchema = z.object({
 }).strict();
 export const verificationCheckSchema = z.object({
   id: requiredShort, label: requiredShort, phase: z.enum(CHECK_PHASES), state: z.enum(CHECK_STATES),
-  subjectSha: sha, environment: short, evidenceUrl: url, logUrl: url,
+  subjectSha: sha, environment: short, deployConfigKey: short.optional(), evidenceUrl: url, logUrl: url,
   observedAt: date, reason: text, required: z.boolean(),
 }).strict();
 export type VerificationCheck = z.infer<typeof verificationCheckSchema>;
@@ -159,16 +160,13 @@ export const auditSchema = z.object({
 /** Sites 등의 원본 이력은 서버 감사 기록으로 승격하지 않고 출처 기록으로 보존한다. */
 export const sourceAuditSchema = auditSchema.extend({ taskId: short }).strict();
 
-export const boardSchema = z.object({
+const boardFieldsSchema = z.object({
   schemaVersion: z.literal(1),
   snapshotAt: date,
   tasks: z.array(taskSchema).max(400),
   audit: z.array(auditSchema).max(200),
   sourceHistory: z.array(sourceAuditSchema).max(200).optional(),
 }).strict().superRefine((board, context) => {
-  if (new TextEncoder().encode(JSON.stringify(board, null, 2)).byteLength > CLOUD_WORKBOARD_JSON_LIMIT) {
-    context.addIssue({ code: "custom", message: "작업 보드 JSON 내보내기 크기는 1.5MB 이하여야 해요." });
-  }
   for (const field of ["tasks", "audit"] as const) {
     const ids = new Set<string>();
     board[field].forEach((item, index) => {
@@ -183,6 +181,18 @@ export const boardSchema = z.object({
     });
   }
 });
+
+export const boardSchema = z.unknown().superRefine((raw, context) => {
+  if (raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
+    try {
+      if (new TextEncoder().encode(JSON.stringify(raw, null, 2)).byteLength > CLOUD_WORKBOARD_JSON_LIMIT) {
+        context.addIssue({ code: "custom", message: "작업 보드 JSON 내보내기 크기는 1.5MB 이하여야 해요." });
+      }
+    } catch {
+      context.addIssue({ code: "custom", message: "작업 보드 JSON 형식을 확인해 주세요." });
+    }
+  }
+}).pipe(boardFieldsSchema);
 
 export type Board = z.infer<typeof boardSchema>;
 
@@ -230,15 +240,16 @@ function sameSha(left: string, right: string): boolean {
   return SHA_PATTERN.test(left) && SHA_PATTERN.test(right) && left.toLowerCase() === right.toLowerCase();
 }
 
-function linkedEvidence(task: Task, link: string, subjectSha?: string): Evidence[] {
+function linkedEvidence(task: Task, link: string, subjectSha?: string, deployConfigKey?: string): Evidence[] {
   const normalized = safeUrl(link);
   return normalized === null ? [] : task.evidence.filter((evidence) => hasObservedEvidence(evidence)
     && safeUrl(evidence.url) === normalized
-    && (subjectSha === undefined || sameSha(evidence.subjectSha, subjectSha)));
+    && (subjectSha === undefined || sameSha(evidence.subjectSha, subjectSha))
+    && (deployConfigKey === undefined || (!!deployConfigKey.trim() && evidence.deployConfigKey === deployConfigKey)));
 }
 
-function hasLinkedEvidence(task: Task, link: string, subjectSha?: string): boolean {
-  return linkedEvidence(task, link, subjectSha).length > 0;
+function hasLinkedEvidence(task: Task, link: string, subjectSha?: string, deployConfigKey?: string): boolean {
+  return linkedEvidence(task, link, subjectSha, deployConfigKey).length > 0;
 }
 
 /** 저장된 이력을 읽는 경계에서는 시간이 지났다는 이유로 전체 보드를 거부하지 않는다. */
@@ -270,8 +281,8 @@ export function recent(value: string, now = Date.now()): boolean {
   return Number.isFinite(now) && Number.isFinite(at) && at <= now + CLOCK_SKEW_MS && at >= now - FRESHNESS_MS;
 }
 
-function currentLinkedEvidence(task: Task, link: string, subjectSha: string, now: number): boolean {
-  return linkedEvidence(task, link, subjectSha).some((item) => recent(item.observedAt, now));
+function currentLinkedEvidence(task: Task, link: string, subjectSha: string, now: number, deployConfigKey?: string): boolean {
+  return linkedEvidence(task, link, subjectSha, deployConfigKey).some((item) => recent(item.observedAt, now));
 }
 
 export function checkTargetSha(task: Task, check: Pick<VerificationCheck, "phase">): string {
@@ -291,8 +302,13 @@ export function checkError(task: Task, check: VerificationCheck, now = Date.now(
   if ((target || check.state !== "해당 없음") && !sameSha(target, check.subjectSha)) {
     return "검증 대상 전체 SHA가 해당 단계의 현재 대상 SHA와 일치해야 해요.";
   }
-  if (check.phase === "deploy" && (!task.deployEnvironment.trim() || check.environment !== task.deployEnvironment)) {
-    return "배포 검증 환경이 배포 대상 환경과 일치해야 해요.";
+  if (check.phase === "deploy" && (
+    !task.deployEnvironment.trim()
+    || check.environment !== task.deployEnvironment
+    || !task.deployConfigKey.trim()
+    || check.deployConfigKey !== task.deployConfigKey
+  )) {
+    return "배포 검증 환경과 설정 식별값이 현재 배포 대상과 일치해야 해요.";
   }
   if (check.phase === "migration" && (!task.migrationTarget.trim() || check.environment !== task.migrationTarget)) {
     return "마이그레이션 검증 환경에 현재 DB 대상을 동일하게 기록해 주세요.";
@@ -350,24 +366,44 @@ export function effectiveMain(task: Task, now = Date.now()): Task["mainInclusion
   return comparisonProof(task, now, true) ? task.mainInclusion : "미확인";
 }
 
+function phaseOpsStateMatches(
+  task: Task,
+  phase: VerificationCheck["phase"],
+  recorded: Task["deployStatus"],
+  now: number,
+): boolean {
+  const checks = task.verificationChecks.filter((check) => check.phase === phase);
+  if (!checks.length) return false;
+  if (recorded === "실패") return checks.some((check) => currentCheckState(task, check, now) === "실패");
+  const required = checks.filter((check) => check.required);
+  if (!required.length) return false;
+  if (checks.some((check) => currentCheckState(task, check, now) === "실패")) return false;
+  if (recorded === "해당 없음") {
+    return required.every((check) => currentCheckState(task, check, now) === "해당 없음");
+  }
+  return required.every((check) => ["통과", "해당 없음"].includes(currentCheckState(task, check, now)))
+    && required.some((check) => currentCheckState(task, check, now) === "통과");
+}
+
 export function effectiveOps(task: Task, key: OpsKey, now = Date.now()): Task["deployStatus"] {
   const recorded = task[`${key}Status`];
   if (["미확인", "승인 대기", "성공 이력"].includes(recorded)) return recorded;
-  const state = recorded === "해당 없음" ? "해당 없음" : recorded === "실패" ? "실패" : "통과";
-  const passed = (phase: VerificationCheck["phase"]) => task.verificationChecks
-    .some((check) => check.phase === phase && currentCheckState(task, check, now) === state);
   if (key === "deploy") {
     const scoped = task.deployConfigKey.trim() && task.deployEnvironment.trim() && SHA_PATTERN.test(task.deploySha);
-    return scoped && passed("deploy") && (recorded === "해당 없음" || currentLinkedEvidence(task, task.deployLink, task.deploySha, now)) ? recorded : "미확인";
+    return scoped && phaseOpsStateMatches(task, "deploy", recorded, now)
+      && (recorded === "해당 없음" || currentLinkedEvidence(task, task.deployLink, task.deploySha, now, task.deployConfigKey))
+      ? recorded : "미확인";
   }
   if (key === "migration") {
     return task.migrationTarget.trim() && SHA_PATTERN.test(checkTargetSha(task, { phase: "migration" }))
-      && (recorded === "해당 없음" || task.migrationIds.length > 0) && passed("migration") ? recorded : "미확인";
+      && (recorded === "해당 없음" || task.migrationIds.length > 0) && phaseOpsStateMatches(task, "migration", recorded, now)
+      ? recorded : "미확인";
   }
   if (key === "cleanup") {
     return task.preservationLink && SHA_PATTERN.test(checkTargetSha(task, { phase: "cleanup" }))
       && task.worktreeCount !== null && task.unmergedBranchCount !== null
-      && task.stashCount !== null && passed("cleanup") ? recorded : "미확인";
+      && task.stashCount !== null && phaseOpsStateMatches(task, "cleanup", recorded, now)
+      ? recorded : "미확인";
   }
   return task[`${key}Note`].trim() && task.evidence.some((item) => ["운영 기록", "사용자 기록"].includes(item.kind)
     && hasObservedEvidence(item) && safeUrl(item.url) && recent(item.observedAt, now)) ? recorded : "미확인";
@@ -396,13 +432,14 @@ export function taskError(task: Task, previous?: Task, now = Date.now()): string
     const old = previous?.verificationChecks.find((item) => item.id === check.id);
     if (!old || JSON.stringify(old) !== JSON.stringify(check)
       || checkTargetSha(task, check) !== checkTargetSha(previous!, check)
-      || ((check.phase === "deploy" || check.phase === "migration")
-        && (task.deployEnvironment !== previous?.deployEnvironment || task.migrationTarget !== previous?.migrationTarget))) {
+      || (check.phase === "deploy"
+        && (task.deployEnvironment !== previous?.deployEnvironment || task.deployConfigKey !== previous?.deployConfigKey))
+      || (check.phase === "migration" && task.migrationTarget !== previous?.migrationTarget)) {
       const error = checkError(task, check, now);
       if (error) return `${check.label}: ${error}`;
     }
   }
-  if (task.stage === "검증 완료" && claimChanged(task, previous, ["stage", "verifiedAt", "verificationChecks", "localSha", "remoteSha", "mainSha", "deploySha", "deployEnvironment", "migrationTarget"])
+  if (task.stage === "검증 완료" && claimChanged(task, previous, ["stage", "verifiedAt", "verificationChecks", "localSha", "remoteSha", "mainSha", "deploySha", "deployEnvironment", "deployConfigKey", "migrationTarget"])
     && effectiveStage(task, now) !== "검증 완료") {
     return "검증 완료에는 24시간 내 확인 시각과 현재 대상의 모든 필수 검증 통과 또는 적용 제외 사유가 필요해요.";
   }
@@ -418,7 +455,7 @@ export function taskError(task: Task, previous?: Task, now = Date.now()): string
     && claimChanged(task, previous, ["deployStatus", "deploySha", "deployEnvironment", "deployConfigKey", "deployLink", "evidence", "verifiedAt", "verificationChecks"])) {
     const current = task.deployStatus === "현재 확인";
     if (!task.deploySha || !task.deployEnvironment.trim() || !task.deployConfigKey.trim() || !task.verifiedAt
-      || !hasLinkedEvidence(task, task.deployLink, task.deploySha)
+      || !hasLinkedEvidence(task, task.deployLink, task.deploySha, task.deployConfigKey)
       || (current && effectiveOps(task, "deploy", now) !== "현재 확인")) {
       return "배포 확인에는 같은 전체 SHA·환경·설정 식별값의 근거와 확인 시각이 필요해요. 현재 확인에는 해당 대상의 최신 배포 검증도 필요해요.";
     }
@@ -477,7 +514,7 @@ export function boardUpdateError(next: Board, previous: Board, now = Date.now())
 export function blankCheck(phase: VerificationCheck["phase"] = "pre"): VerificationCheck {
   return {
     id: `C-${globalThis.crypto.randomUUID()}`, label: PHASE_LABELS[phase], phase, state: "미확인",
-    subjectSha: "", environment: "", evidenceUrl: "", logUrl: "", observedAt: "", reason: "", required: true,
+    subjectSha: "", environment: "", deployConfigKey: "", evidenceUrl: "", logUrl: "", observedAt: "", reason: "", required: true,
   };
 }
 
@@ -509,12 +546,12 @@ export function freshness(task: Task, now = Date.now()): "미확인" | "재확�
     || verifiedAt > Math.max(...observedTimes)) return "미확인";
   // 다른 근거를 새로 읽어도 이전 CI·배포·main 증빙의 확인 시각은 갱신되지 않는다.
   const confirmedTimes = [verifiedAt];
-  const addLinkedTime = (link: string, subjectSha: string) => {
-    confirmedTimes.push(Math.max(...linkedEvidence(task, link, subjectSha).map((evidence) => Date.parse(evidence.observedAt))));
+  const addLinkedTime = (link: string, subjectSha: string, deployConfigKey?: string) => {
+    confirmedTimes.push(Math.max(...linkedEvidence(task, link, subjectSha, deployConfigKey).map((evidence) => Date.parse(evidence.observedAt))));
   };
   if (task.ciStatus === "통과") addLinkedTime(task.ciLink, task.ciSha);
   if (task.mainInclusion !== "미확인") addLinkedTime(task.comparisonLink, task.mainSha);
-  if (["성공 이력", "현재 확인"].includes(task.deployStatus)) addLinkedTime(task.deployLink, task.deploySha);
+  if (["성공 이력", "현재 확인"].includes(task.deployStatus)) addLinkedTime(task.deployLink, task.deploySha, task.deployConfigKey);
   if ([task.migrationStatus, task.accountStatus, task.infraStatus].some((status) => ["성공 이력", "현재 확인"].includes(status))) {
     confirmedTimes.push(Math.max(...observed.filter((evidence) => ["운영 기록", "사용자 기록"].includes(evidence.kind) && safeUrl(evidence.url))
       .map((evidence) => Date.parse(evidence.observedAt))));
@@ -566,7 +603,7 @@ export function duplicateNotes(task: Task, tasks: Task[]): string[] {
   if (task.deploySha && task.deployEnvironment && task.deployConfigKey.trim()
     && deployed.some((other) => other.deployConfigKey === task.deployConfigKey)) {
     const proven = deployed.some((other) => other.deployConfigKey === task.deployConfigKey
-      && hasLinkedEvidence(other, other.deployLink, other.deploySha));
+      && hasLinkedEvidence(other, other.deployLink, other.deploySha, other.deployConfigKey));
     notes.push(proven ? "같은 저장소·SHA·환경·설정의 배포 이력 있음"
       : "같은 저장소·SHA·환경·설정의 배포 기록 후보 · 근거 재확인");
   } else if (task.deploySha && task.deployEnvironment

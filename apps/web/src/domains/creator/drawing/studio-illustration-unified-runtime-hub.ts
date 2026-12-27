@@ -753,5 +753,31 @@ export function getCspCompleteInternalizationManifest() {
 	} as const;
 }
 
-export * from "../../../../../../packages/studio-format-gateway/src/clip-compat-tgcxs-certmdul-mobile-companion";
-export * from "../../../../../../packages/studio-format-gateway/src/clip-compat-urml-puppet-story-animation-roku";
+export {
+  CSP_COMPANION_NAVIGATOR_COMMANDS, CSP_COMPANION_REMOTE_TAB_KINDS, CSP_TGCXS_DEFAULT_CONSTANTS,
+  applyCspAiDisturbanceFilter, applyCspCompanionNavigatorCommand, computeCspVec4SmoothParams,
+  convertCspVectorStrokeToRuler, createDefaultCspCompanionRemoteState, createDefaultCspCxsTextStyle,
+  cutCspVectorStrokesAtIntersection, evaluateCspIccPcsPipeline, judgeCspThinningEdgeAndCross, labToXyzD50,
+  parseCspCxsTextStyle, serializeCspCxsTextStyle, smoothCspVectorV4Stroke, thinCspRasterToCenterlineGraph,
+  xyzD50ToLab,
+} from "../../../../../../packages/studio-format-gateway/src/clip-compat-tgcxs-certmdul-mobile-companion";
+export type {
+  CspAiDisturbanceResult, CspCompanionNavigatorCommand, CspCompanionRemoteState, CspCompanionRemoteTabKind,
+  CspCxsTextStyle, CspIccNamedColorEntry, CspIccPcsEvaluationResult, CspIccPcsStepKind,
+  CspThinningPixelStatus, CspThinningSkeletonResult, CspVec4CutResult, CspVec4EraserMode, CspVec4Point,
+  CspVec4SmoothParams, CspVec4Stroke, CspVectorToRulerResult,
+} from "../../../../../../packages/studio-format-gateway/src/clip-compat-tgcxs-certmdul-mobile-companion";
+export {
+  CSP_CLIP_STUDIO_LAUNCHER_NATIVE_ARCHITECTURE, CSP_KOREAN_EDIT_IMAGE_TOOL_TODB_SPEC,
+  CSP_URML_SUBSYSTEM_MANIFEST, applyCspLayerCompToScene, applyCspUrmlAutoPaintColorize,
+  computeCspAlignAndDistributeRects, computeCspBookbinding3DFlatplanAndSpine,
+  computeCspCircularTextGlyphTransforms, computeCspOnionSkinFrameStack, evaluateCspCamera2DAndTrackLabels,
+  evaluateCspDualBrushWetEdgeAndLmsMix, evaluateCspUrmlHandCapturePose, evaluateCspUrmlPalmDetection,
+  generateCspVectorBalloonAndStreamLineGeometry, solveCspPuppetTransformMesh,
+} from "../../../../../../packages/studio-format-gateway/src/clip-compat-urml-puppet-story-animation-roku";
+export type {
+  CspAlignAxisMode, CspAlignBaseArea, CspAlignableObjectBox, CspBookbindingFlatplanSpec,
+  CspDualBrushCompositeMode, CspLayerCompEntry, CspOnionSkinSettingInfo, CspPuppetPin,
+  CspPuppetTransformSolution, CspUrmlAutoPaintColorizeResult, CspUrmlHandCapturePoseResult,
+  CspUrmlHandKeypoint3D,
+} from "../../../../../../packages/studio-format-gateway/src/clip-compat-urml-puppet-story-animation-roku";

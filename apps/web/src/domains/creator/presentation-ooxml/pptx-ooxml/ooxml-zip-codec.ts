@@ -6,6 +6,8 @@
  * - Store(0) 동기 읽기/쓰기 및 Deflate(8) 비동기 읽기(DecompressionStream) 지원
  */
 
+import { calculateStudioCrc32 } from "../../studio-crc32";
+
 const LOCAL_FILE_HEADER_SIG = 0x04034b50;
 const CENTRAL_DIR_HEADER_SIG = 0x02014b50;
 const EOCD_SIG = 0x06054b50;
@@ -46,18 +48,6 @@ interface ParsedCentralRecord {
   readonly flags: number;
 }
 
-const CRC32_TABLE: Uint32Array = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let crc = i;
-    for (let bit = 0; bit < 8; bit += 1) {
-      crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) >>> 0 : crc >>> 1;
-    }
-    table[i] = crc >>> 0;
-  }
-  return table;
-})();
-
 export function encodeUtf8(text: string): Uint8Array {
   return TEXT_ENCODER.encode(text);
 }
@@ -67,12 +57,7 @@ export function decodeUtf8(bytes: Uint8Array): string {
 }
 
 export function computeCrc32(data: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < data.length; i += 1) {
-    const idx = (crc ^ data[i]) & 0xff;
-    crc = (CRC32_TABLE[idx] ^ (crc >>> 8)) >>> 0;
-  }
-  return (crc ^ 0xffffffff) >>> 0;
+  return calculateStudioCrc32(data);
 }
 
 function normalizeZipPath(rawPath: string): string {

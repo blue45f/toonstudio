@@ -1,4 +1,4 @@
-import { Group, MathUtils, Object3D, PerspectiveCamera, Quaternion, Scene, Vector3 } from "three";
+import { Group, MathUtils, Object3D, PerspectiveCamera, Quaternion, Scene, SkinnedMesh, Vector3 } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { describe, expect, it, vi } from "vitest";
 
@@ -16,13 +16,14 @@ import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
-import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
 import { planStageGuestGaze } from "./studio-stage-guest-gaze";
 import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { findStageWebtoonSkin, measureStageSeatSupport, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
+import { WORKSHOP_CAST } from "./studio-stage-workshop";
 
 async function actor(name: Parameters<typeof loadStageActor>[0], profile: "desktop" | "mobile",
   index: number, seated: boolean, weight = 1) {
@@ -333,6 +334,93 @@ describe("대화 역할을 함께 바꾸는 명령", () => {
     expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(scene);
     expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(first);
     expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(second);
+  });
+});
+
+async function workshopActor(index: number, side: -1 | 1) {
+  const entry = WORKSHOP_CAST[index];
+  const { root } = await loadStageMesh(entry.assetUrl);
+  root.scale.setScalar(1.25);
+  const joints = collectStudioBg3dThreeJoints(root);
+  expect(joints).toHaveLength(53);
+  const base = joints.find(item => item.name === "Root");
+  const preset = STUDIO_STAGE_ACTING_POSE_PRESETS.find(item => item.id === (side < 0 ? "dialogue-explain" : "relaxed-stand"));
+  if (!base || !preset) throw new Error("공방 인물의 기준 관절과 자세가 필요합니다.");
+  const model = createBgCustomModelInstance(entry.id, index, [0.8, 0.8, 0.8]);
+  model.position = [side * 0.61, 0, 0];
+  model.rotation[1] = -side * 1.05;
+  const changes = buildStagePoseJointOverrides(joints, preset);
+  const pose = normalizeStudioBg3dPoseLayer({
+    enabled: true, weight: 0.8, joints: [
+      ...changes.map(item => ({ jointKey: item.jointKey, rotationOffset: item.rotation })),
+      { jointKey: base.key, rotationOffset: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0.07).toArray() },
+    ],
+  });
+  if (!pose) throw new Error("공방 인물의 자세를 적용할 수 없습니다.");
+  model.pose = pose;
+  return { entry, root, joints, model, contentHash: `sha256:${entry.sha256}` as const };
+}
+
+/** 바인드 자세에서 잰 양쪽 홍채 중앙(m)을 화면 복제본의 실제 스킨 행렬로 옮긴다. */
+function measureWorkshopGaze(actor: Awaited<ReturnType<typeof workshopActor>>, model: BgCustomModelInstance) {
+  const centers = new Map([
+    ["pottery-mentor", new Vector3(-0.002391, 1.579047, 0.075486)],
+    ["gallery-runner", new Vector3(0.000637, 1.727816, 0.044185)],
+    ["heroine-scribe", new Vector3(0.001246, 1.624746, 0.087025)],
+  ]);
+  const center = centers.get(actor.entry.id);
+  const copy = clone(actor.root);
+  const body = copy.getObjectByProperty("isSkinnedMesh", true);
+  if (!center || !(body instanceof SkinnedMesh)) throw new Error("공방 인물의 얼굴 메시를 찾지 못했습니다.");
+  const group = new Group().add(copy);
+  group.position.fromArray(model.position);
+  group.rotation.set(...model.rotation);
+  group.scale.fromArray(model.scale);
+  createStudioBg3dThreePoseController(copy).applyFromRestPose(model.pose);
+  group.updateMatrixWorld(true);
+  const { bones, boneInverses } = body.skeleton;
+  const head = bones.findIndex(bone => bone.name === "Head");
+  const deformation = bones[head].matrixWorld.clone().multiply(boneInverses[head]);
+  body.skeleton.dispose();
+  return { center: center.applyMatrix4(deformation), forward: new Vector3(0, 0, 1).transformDirection(deformation) };
+}
+
+describe("공방 53관절 인물의 시선", () => {
+  it.each([[0, 1], [1, 2], [2, 0]] as const)("두 사람의 목·머리만 돌려 눈을 맞추고 한 번에 되돌린다 · %i, %i", async (left, right) => {
+    const a = await workshopActor(left, -1), b = await workshopActor(right, 1);
+    const { host, request, live, original, commit, refs } = setup(a, b);
+    const gaze = { ...request, mode: "gaze" } as const;
+    expect(commitStagePairGaze(host, request)).toBe("blocked");
+    expect(commitStagePairGaze(host, { ...request, mode: "dialogue" })).toBe("blocked");
+    expect(commitStagePairGaze(host, gaze)).toBe("applied");
+    const placed = live.current.customModels;
+    const rendered = [measureWorkshopGaze(a, placed[0]), measureWorkshopGaze(b, placed[1])];
+    for (const [i, subject] of [a, b].entries()) {
+      const aim = rendered[1 - i].center.clone().sub(rendered[i].center);
+      expect(MathUtils.radToDeg(rendered[i].forward.angleTo(aim))).toBeLessThan(0.1);
+      const turns = new Set(subject.joints.filter(j => j.name === "Neck" || j.name === "Head").map(j => j.key));
+      const fixed = (model: BgCustomModelInstance) => model.pose?.joints.filter(j => !turns.has(j.jointKey));
+      expect(fixed(placed[i])).toEqual(fixed(subject.model));
+      expect({ ...placed[i], pose: subject.model.pose }).toEqual(subject.model);
+    }
+    expect(commitStagePairGaze(host, gaze)).toBe("unchanged");
+    expect(commit).toHaveBeenCalledOnce();
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(original.customModels);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(placed);
+    reopenStageActors(placed, [a.entry, b.entry]);
+  });
+
+  it("목표점은 바라보되 미등록 해시나 끊어진 골격은 거부한다", async () => {
+    const guest = await workshopActor(0, -1);
+    const point: [number, number, number] = [0.65, 1.8, 0.1];
+    const turned = planStageGuestGaze(guest, point);
+    if (typeof turned === "string") throw new Error(turned);
+    const { center, forward } = measureWorkshopGaze(guest, turned);
+    expect(MathUtils.radToDeg(forward.angleTo(new Vector3(...point).sub(center)))).toBeLessThan(0.1);
+    expect(planStageGuestGaze({ ...guest, contentHash: "sha256:" + "0".repeat(64) }, point)).toBe("blocked");
+    expect(planStageGuestGaze({ ...guest, joints: guest.joints.slice(1) }, point)).toBe("blocked");
+    const joints = guest.joints.map(j => j.name === "Hips" ? { ...j, parentKey: null } : j);
+    expect(planStageGuestGaze({ ...guest, joints }, point)).toBe("blocked");
   });
 });
 

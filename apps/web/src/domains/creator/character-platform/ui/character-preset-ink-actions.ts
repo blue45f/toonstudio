@@ -7,8 +7,14 @@
 import { Scene } from "three";
 
 import { characterPartPresetHasInk, type CharacterPartPreset } from "../presets/character-part-preset";
-import { mergeCharacterPresetInk, type CharacterPartPresetInk, type CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
+import {
+  mergeCharacterPresetInk,
+  parseCharacterPartPresetInk,
+  type CharacterPartPresetInk,
+  type CharacterPresetInkChoice,
+} from "../presets/character-part-preset-ink";
 import { captureCharacterPresetInk, reprojectCharacterPresetInk } from "../surface-ink/character-surface-ink-transfer";
+import { reconcileCharacterSurfaceInkTopology, upgradeReconciledPresetInk } from "../surface-ink/character-surface-ink-three-mesh";
 import { presetNotice } from "./character-preset-copy";
 import { characterSurfaceInkNotices } from "../surface-ink/character-surface-ink-notices";
 
@@ -16,8 +22,15 @@ import type { CharacterPresetCommitInk } from "../sculpt-workspace/character-scu
 import type { CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
 import type { StudioVrmHeadMeasureTarget } from "../../vrm/studio-vrm-head-measure";
 
+export interface CharacterPresetInkResultCounts {
+  readonly exact: number;
+  readonly canonical: number;
+  readonly failed: number;
+  readonly removed: number;
+}
+
 type CharacterPresetInkCommitPlan =
-  | { readonly ok: true; readonly ink: CharacterPresetCommitInk; readonly summary: string }
+  | { readonly ok: true; readonly ink: CharacterPresetCommitInk; readonly summary: string; readonly stats: CharacterPresetInkResultCounts }
   | { readonly ok: false; readonly reason: string };
 
 let applySequence = 0;
@@ -39,7 +52,7 @@ function characterCaptureScene(capture: unknown): Scene | null {
 }
 
 /** 적용 결과를 한 문장으로 알린다(해요체). */
-function describeInkResult(result: { exact: number; canonical: number; failed: number; removed: number }, choice: CharacterPresetInkChoice): string {
+export function describeCharacterPresetInkResult(result: CharacterPresetInkResultCounts, choice: CharacterPresetInkChoice): string {
   const parts: string[] = [];
   if (choice === "replace" && result.removed > 0) parts.push(presetNotice("그 파츠의 기존 펜선 {count}획을 지웠어요", "Removed existing ink strokes on those parts ({count})", { count: result.removed }));
   if (result.exact > 0) parts.push(presetNotice("펜선 {count}획을 그대로 옮겼어요", "Transferred ink strokes unchanged ({count})", { count: result.exact }));
@@ -66,8 +79,14 @@ export function planCharacterPresetInkCommit(input: {
   readonly current: CharacterSurfaceInkDocument;
   readonly write: (document: CharacterSurfaceInkDocument) => boolean;
 }): CharacterPresetInkCommitPlan | null {
-  const ink = input.preset.payload.ink;
-  if (input.choice === "keep" || !ink || !characterPartPresetHasInk(input.preset)) return null;
+  const rawInk = input.preset.payload.ink;
+  if (input.choice === "keep" || !rawInk || !characterPartPresetHasInk(input.preset)) return null;
+  let ink: CharacterPartPresetInk;
+  try {
+    ink = parseCharacterPartPresetInk(rawInk);
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : presetNotice("프리셋의 펜선 형식이 올바르지 않아요.", "The preset ink format is invalid.") };
+  }
   const scene = characterCaptureScene(input.captureRef?.current);
   if (!scene) return { ok: false, reason: presetNotice("3D 장면이 준비된 뒤 프리셋 펜선을 적용할 수 있어요.", "Wait for the 3D scene to be ready before applying preset ink.") };
   const projected = reprojectCharacterPresetInk({
@@ -78,10 +97,17 @@ export function planCharacterPresetInkCommit(input: {
   if (merged.blocked !== null) {
     return { ok: false, reason: characterSurfaceInkNotices.presetInkBlocked(input.current, input.layerId, merged.blocked) };
   }
+  const stats: CharacterPresetInkResultCounts = {
+    exact: projected.exact,
+    canonical: projected.canonical,
+    failed: projected.failed,
+    removed: merged.removed,
+  };
   return {
     ok: true,
     ink: Object.freeze({ previous: input.current, next: merged.document, write: input.write }),
-    summary: describeInkResult({ ...projected, removed: merged.removed }, input.choice),
+    summary: describeCharacterPresetInkResult(stats, input.choice),
+    stats,
   };
 }
 
@@ -97,4 +123,58 @@ export function captureCharacterBundleInk(input: {
   if (!scene) return { ink: null, skipped: 0, reason: presetNotice("3D 장면이 준비되지 않아 펜선을 담지 못했어요.", "Could not include ink because the 3D scene was not ready.") };
   const captured = captureCharacterPresetInk({ document: input.document, parts: input.inkKeys, scene, vrm: input.vrm });
   return { ink: captured.ink, skipped: captured.skipped, reason: null };
+}
+
+/** 프리셋 적용 직후 새로 붙은 비얼굴 파츠 메시가 라이브 장면에 있으면 재투영 대기 획을 승격한다. */
+export function reconcileCommittedPresetInk(input: {
+  readonly captureRef: CaptureRef;
+  readonly modelKey: string;
+  readonly current: CharacterSurfaceInkDocument;
+  readonly stats: CharacterPresetInkResultCounts;
+  readonly choice: CharacterPresetInkChoice;
+}): { readonly surfaceInk: CharacterSurfaceInkDocument; readonly summary: string } | null {
+  const scene = characterCaptureScene(input.captureRef?.current);
+  if (!scene || input.stats.failed <= 0) return null;
+  const reconciled = reconcileCharacterSurfaceInkTopology(input.current, input.modelKey, scene);
+  const upgraded = upgradeReconciledPresetInk(input.current, reconciled);
+  if (upgraded === input.current) return null;
+  const pendingIds = new Set<string>();
+  for (const layer of input.current.layers) {
+    for (const stroke of layer.strokes) {
+      if (stroke.status === "needs-reprojection" && stroke.topologyRevision.startsWith("preset-ink:")) {
+        pendingIds.add(`${layer.layerId}\0${stroke.strokeId}`);
+      }
+    }
+  }
+  let promoted = 0;
+  for (const layer of upgraded.layers) {
+    for (const stroke of layer.strokes) {
+      if (stroke.status === "valid" && pendingIds.has(`${layer.layerId}\0${stroke.strokeId}`)) promoted += 1;
+    }
+  }
+  return {
+    surfaceInk: upgraded,
+    summary: describeCharacterPresetInkResult({
+      exact: input.stats.exact + promoted,
+      canonical: input.stats.canonical,
+      failed: Math.max(0, input.stats.failed - promoted),
+      removed: input.stats.removed,
+    }, input.choice),
+  };
+}
+
+/** 호스트 동기화 뒤 늦게 붙은 비얼굴 파츠 메시가 장면에 나타나면 대기 중인 프리셋 펜선을 승격한다. */
+export function reconcilePendingPresetInk(
+  captureRef: CaptureRef,
+  modelKey: string,
+  current: CharacterSurfaceInkDocument,
+): CharacterSurfaceInkDocument | null {
+  const hasPending = current.layers.some((layer) =>
+    layer.strokes.some((stroke) => stroke.status === "needs-reprojection" && stroke.topologyRevision.startsWith("preset-ink:")));
+  if (!hasPending) return null;
+  const scene = characterCaptureScene(captureRef?.current);
+  if (!scene) return null;
+  const reconciled = reconcileCharacterSurfaceInkTopology(current, modelKey, scene);
+  const upgraded = upgradeReconciledPresetInk(current, reconciled);
+  return upgraded === current ? null : upgraded;
 }

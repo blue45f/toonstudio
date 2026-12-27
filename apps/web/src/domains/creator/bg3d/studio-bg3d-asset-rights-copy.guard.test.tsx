@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { hasErrorActionGuidance, isFailureCopy, violatesErrorPattern } from "@/shared/language/error-pattern";
 import { findToneViolations, hasMixedTone, registersInFlow } from "@/shared/language/tone-policy";
 
+import { POTTERY_MENTOR } from "../contracts/studio-bg3d-attributed-props";
 import { StudioBg3dAssetAiUseFields } from "./StudioBg3dAssetAiUseFields";
 import { StudioBg3dAssetLibraryPanel } from "./StudioBg3dAssetLibraryPanel";
 import { StudioBg3dAssetRecipeMenu } from "./StudioBg3dAssetRecipeMenu";
@@ -126,6 +127,27 @@ function assertPolite(name: string, text: string) {
 }
 
 const paragraphsOf = (root: ParentNode) => [...root.querySelectorAll("p")].map((node) => node.textContent ?? "").filter(Boolean);
+
+it("등록한 배역과 ID·파일·귀속문이 모두 일치할 때만 원본과 이용 조건을 연결한다", () => {
+  const { id, title, byteSize, sha256, provenance } = POTTERY_MENTOR;
+  const model: Bg3dModelLibraryEntry = {
+    ...ENTRY, id, name: title, source: "sample", byteSize, contentHash: sha256,
+    thumbnail: null, status: "verified", canUse: true, statusMessage: "검증된 GLB 모델입니다.", commercialUse: true,
+  };
+  const details = (item: Bg3dModelLibraryEntry, attribution: string = provenance.attribution) => {
+    const view = buildStudioBg3dAssetRightsView(item, { provenanceOf: () => ({ ...provenance, attribution }) });
+    return <StudioBg3dAssetRightsDetails view={view} id="rights" labelledBy="asset" />;
+  };
+  const { rerender } = render(details(model));
+  expect(screen.getByRole("link", { name: "VARCO 3D 원본" }).getAttribute("href")).toBe(provenance.sourceUrl);
+  expect(screen.getByRole("link", { name: "CC BY 4.0 이용 조건" }).getAttribute("href")).toBe(provenance.licenseUrl);
+  for (const patch of [{ id: "other" }, { byteSize: byteSize + 1 }, { contentHash: HASH }]) {
+    rerender(details({ ...model, ...patch }));
+    expect(screen.queryByRole("link")).toBeNull();
+  }
+  rerender(details(model, "다른 원본"));
+  expect(screen.queryByRole("link")).toBeNull();
+});
 
 describe("권리 브라우저 새 문구의 말투·오류 문형 가드", () => {
   it.each(CONSTANT_COPY)("%s: 해요체 한 가지로만 쓰고 실패 문구면 다음 행동이 있다", (name, text) => {

@@ -277,9 +277,12 @@ impl PgReadPool {
         let dsn = &self.redaction_dsn;
         let res = self.runtime.block_on(async move {
             tokio::time::timeout(QUERY_TIMEOUT, async move {
+                let wait = crate::http_metrics::stage("pg_read_wait");
                 let client = pool.get().await.map_err(|e| {
                     PgReadError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
                 })?;
+                drop(wait);
+                let _operation = crate::http_metrics::stage("pg_read_op");
                 op(client).await.map_err(|e| {
                     PgReadError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
                 })

@@ -30,7 +30,16 @@ import {
 } from "./studio-bg3d-geometry";
 import { resolveBg3dClusterHumanSnapPoints } from "./studio-bg3d-human-snaps";
 
-export * from "./studio-bg3d-upper-catalog";
+export {
+  DEFAULT_UPPER_META, DENSITY_RANK, RECOMMENDED_UPPER_PAIRING_BY_ARCHETYPE,
+  STUDIO_BG3D_LOWER_ARCHETYPE_LABELS_KO, STUDIO_BG3D_V11_UPPER_ARCHETYPES, THEME_PALETTES, UPPER_BLUEPRINTS,
+} from "./studio-bg3d-upper-catalog";
+export type {
+  AssembleBg3dV11RoomPipelineResult, AssembleBg3dV11RoomPipelineSpec, Bg3dHumanSnapPoint, Bg3dHumanSnapRole,
+  Bg3dLivedInJitterOptions, Bg3dV11MountZone, Bg3dV11PrimitiveKind, Bg3dV11RoomAnchor, Bg3dV11RoomDimensions,
+  Bg3dV11ScenePrimitive, Bg3dV11UpperArchetypeId, Bg3dV11UpperArchetypeMeta, Bg3dViewportEdgeMetrics,
+  BuildBg3dV11UpperClusterSpec,
+} from "./studio-bg3d-upper-catalog";
 export {
   computeV11PrimitiveWorldHalfExtents,
   measureV11PrimitivesWorldBounds,

@@ -576,8 +576,8 @@ describe("Catalog file, asset admission, and KMAS environment validation", () =>
           TZ: "Asia/Seoul",
           WEBDEX_PG_POOL_MAX: "3",
           WEBDEX_PG_IDLE_MS: "10000",
-          WEBDEX_CATALOG_FILE: "apps/api/data/catalog.json.gz",
-          WEBDEX_CATALOG_GZ: "apps/api/data/catalog-legacy.json.gz",
+          WEBDEX_CATALOG_FILE: "data/catalog/catalog.json.gz",
+          WEBDEX_CATALOG_GZ: "data/catalog/catalog-legacy.json.gz",
           COVER_IMAGE_POLICY: "proxy",
           COVER_SERVER_TRANSCODE: "off",
           STUDIO_RASTER_ASSET_ADMISSION:

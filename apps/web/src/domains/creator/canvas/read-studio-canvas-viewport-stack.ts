@@ -14,6 +14,7 @@ export const STUDIO_CANVAS_VIEWPORT_STACK = [
   "StudioCanvasViewportDomOverlays.tsx",
   "StudioCanvasViewportHudOverlays.tsx",
   "StudioCanvasModalsOverlay.tsx",
+  "StudioCanvasModalsBody.tsx",
   "StudioCanvasInteractiveOverlays.tsx",
 ] as const;
 

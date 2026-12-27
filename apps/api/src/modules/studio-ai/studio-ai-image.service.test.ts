@@ -219,6 +219,9 @@ describe("StudioAiImageService — 키 없는 무료 이미지 생성", () => {
     const budget: StudioAiImageBudgetStore = {
       todayUsage: vi.fn().mockRejectedValue(new Error("db down")),
       record: vi.fn(),
+      reserve: vi.fn().mockRejectedValue(new Error("db down")),
+      finalizeReservation: vi.fn(),
+      releaseReservation: vi.fn(),
     };
     const { service } = createService({ budget });
 
@@ -233,7 +236,7 @@ describe("StudioAiImageService — 키 없는 무료 이미지 생성", () => {
     vi.stubGlobal("fetch", fetchMock);
     const gate = admissionGate();
     const budget = new InMemoryStudioAiImageBudgetStore();
-    if (phase === "usage") vi.spyOn(budget, "todayUsage").mockRejectedValueOnce(new Error("usage unavailable"));
+    if (phase === "usage") vi.spyOn(budget, "reserve").mockRejectedValueOnce(new Error("usage unavailable"));
     else gate[phase].mockRejectedValueOnce(new Error("admission unavailable"));
     const { service } = createService({ gate, budget });
     const error = await captureHttpException(service.generate("user-1", INPUT, IDEMPOTENCY_KEY));
@@ -248,9 +251,10 @@ describe("StudioAiImageService — 키 없는 무료 이미지 생성", () => {
     vi.stubGlobal("fetch", fetchMock);
     const gate = admissionGate();
     const budget = new InMemoryStudioAiImageBudgetStore();
-    if (phase === "usage") vi.spyOn(budget, "todayUsage").mockImplementationOnce(async () => {
+    if (phase === "usage") vi.spyOn(budget, "reserve").mockImplementationOnce(async (reserveInput) => {
+      const reserved = await InMemoryStudioAiImageBudgetStore.prototype.reserve.call(budget, reserveInput);
       controller.abort();
-      return { ledgerReady: true, userImages: 0, globalUnits: 0 };
+      return reserved;
     });
     else if (phase === "renew") gate.renew.mockImplementationOnce(async (input) => {
       controller.abort();
@@ -382,11 +386,15 @@ describe("StudioAiImageService — 키 없는 무료 이미지 생성", () => {
     vi.stubGlobal("fetch", fetchMock);
     const inner = new InMemoryStudioAiImageBudgetStore();
     const budget: StudioAiImageBudgetStore = {
-      todayUsage: vi.fn(async (userId: string) => {
+      todayUsage: (userId: string) => inner.todayUsage(userId),
+      record: (record) => inner.record(record),
+      reserve: vi.fn(async (input) => {
+        const res = await inner.reserve(input);
         controller.abort();
-        return inner.todayUsage(userId);
+        return res;
       }),
-      record: vi.fn((record) => inner.record(record)),
+      finalizeReservation: vi.fn((id, record) => inner.finalizeReservation(id, record)),
+      releaseReservation: vi.fn((id) => inner.releaseReservation(id)),
     };
     const { service, gate } = createService({ budget });
 
@@ -397,7 +405,9 @@ describe("StudioAiImageService — 키 없는 무료 이미지 생성", () => {
     expect(gate.markSent).not.toHaveBeenCalled();
     expect(gate.abandonBeforeSend).toHaveBeenCalledTimes(1);
     expect(gate.markAmbiguous).not.toHaveBeenCalled();
-    expect(budget.record).not.toHaveBeenCalled();
+    expect(budget.finalizeReservation).not.toHaveBeenCalled();
+    expect(budget.releaseReservation).toHaveBeenCalledTimes(1);
+    expect(inner.records).toHaveLength(0);
   });
 
   it("보낼 권한(markSent)을 얻은 직후 끊기면 제공자에 보내지 않고 사전 거절로 영수증을 푼다", async () => {
@@ -509,6 +519,33 @@ describe("StudioAiImageService — 키 없는 무료 이미지 생성", () => {
     await expect(service.generate("user-1", INPUT, "studio-ai-image-0000000000000002")).resolves.toMatchObject({
       model: "@cf/black-forest-labs/flux-1-schnell",
     });
+  });
+
+  it("서로 다른 사용자의 동시 요청이 겹쳐도 전역 일일 한도(globalDailyImages)를 넘지 않는다", async () => {
+    process.env.STUDIO_AI_IMAGE_GLOBAL_DAILY_LIMIT = "1";
+    let releaseFirstFetch!: () => void;
+    const firstFetchEntered = new Promise<void>((resolve) => {
+      vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((respond) => {
+        resolve();
+        releaseFirstFetch = () => respond(jsonResponse({ success: true, result: { image: GENERATED_PNG } }));
+      })));
+    });
+    const budget = new InMemoryStudioAiImageBudgetStore();
+    const { service } = createService({ budget });
+
+    const firstRequest = service.generate("user-1", INPUT, IDEMPOTENCY_KEY);
+    await firstFetchEntered;
+
+    const secondError = await captureHttpException(
+      service.generate("user-2", INPUT, "studio-ai-image-0000000000000002"),
+    );
+    expect(secondError.getStatus()).toBe(429);
+    expect(secondError.getResponse()).toMatchObject({ code: "FREE_AI_IMAGE_POOL_EXHAUSTED" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    releaseFirstFetch();
+    await expect(firstRequest).resolves.toMatchObject({ model: "@cf/black-forest-labs/flux-1-schnell" });
+    await expect(budget.todayUsage("user-1")).resolves.toMatchObject({ userImages: 1, globalUnits: 1 });
   });
 
   it("참조 모델이 allowlist 밖이면 참조 요청만 503으로 거절한다", async () => {

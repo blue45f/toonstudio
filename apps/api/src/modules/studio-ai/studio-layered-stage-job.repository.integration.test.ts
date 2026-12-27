@@ -328,16 +328,25 @@ describe.skipIf(!url)("Layered stage job 실제 Postgres", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true, result: { image: jpegBase64 } }), { headers: { "content-type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
     if (phase === "admission") gate.acquire.mockRejectedValueOnce(new Error("admission unavailable"));
-    else if (phase === "usage") vi.spyOn(budget, "todayUsage").mockRejectedValueOnce(new Error("usage unavailable"));
-    else vi.spyOn(budget, "todayUsage").mockImplementationOnce(async () => {
+    else if (phase === "usage") vi.spyOn(budget, "reserve").mockRejectedValueOnce(new Error("usage unavailable"));
+    else vi.spyOn(budget, "reserve").mockImplementationOnce(async (input) => {
+      // 예약이 잡힌 뒤 전송 전에 취소해 실제 예약 해제 경로를 거친다.
+      const reserved = await InMemoryStudioAiImageBudgetStore.prototype.reserve.call(budget, input);
       controller.abort();
-      return { ledgerReady: true, userImages: 0, globalUnits: 0 };
+      return reserved;
     });
     const service = new StudioLayeredStageLedgerService(images, wallet, repository);
     const one = { ...region, targetStages: ["lineart"] };
     const first = await service.generateRegion("owner", one, key, controller.signal);
-    expect(first).toMatchObject({ status: "failed", assets: [], failures: [{ retryable: true }] });
+    const code = {
+      admission: "FREE_AI_ADMISSION_UNAVAILABLE",
+      usage: "FREE_AI_USAGE_LEDGER_UNAVAILABLE",
+      "cancel-before-send": "REQUEST_CANCELLED_BEFORE_SEND",
+    }[phase];
+    expect(first).toMatchObject({ status: "failed", assets: [], failures: [{ code, retryable: true }] });
+    expect(gate.markSent).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(budget.records).toHaveLength(0);
     const restarted = new StudioLayeredStageLedgerService(images, wallet, new PostgresLayeredStageJobRepository(scoped));
     const result = await restarted.generateRegion("owner", one, key);
     expect(result.status).toBe("complete");

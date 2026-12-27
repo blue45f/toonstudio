@@ -20,7 +20,7 @@ interface Entry {
 
 /** View-only isolation never edits geometry, texture bytes, or the source asset archive. */
 export class StudioVrmPaintMaterialView {
-  private readonly entries: readonly Entry[];
+  private entries: Entry[];
   selectedId: string | null = null;
   soloId: string | null = null;
 
@@ -29,6 +29,44 @@ export class StudioVrmPaintMaterialView {
       material, id: descriptor.materialLocator,
       originalVisible: material.visible, visible: material.visible, appliedVisible: material.visible,
     }));
+  }
+
+  /** 의상 리컬러 등으로 씬 재질이 복제·교체된 뒤 선택·단독보기·표시 대상을 라이브 재질과 다시 맞춘다. */
+  sync(materials: Iterable<readonly [THREE.Material, { readonly materialLocator: string }]>): boolean {
+    const previousById = new Map(this.entries.map((entry) => [entry.id, entry]));
+    let changed = false;
+    const nextEntries: Entry[] = [];
+    for (const [material, descriptor] of materials) {
+      const id = descriptor.materialLocator;
+      const previous = previousById.get(id);
+      if (previous?.material !== material) changed = true;
+      const visible = previous?.visible ?? material.visible;
+      const originalVisible = previous?.material === material
+        ? previous.originalVisible
+        : material.visible;
+      nextEntries.push({
+        material,
+        id,
+        originalVisible,
+        visible,
+        appliedVisible: material.visible,
+      });
+    }
+    if (nextEntries.length !== this.entries.length) changed = true;
+    const liveMaterials = new Set(nextEntries.map((entry) => entry.material));
+    for (const oldEntry of this.entries) {
+      if (!liveMaterials.has(oldEntry.material) && oldEntry.material.visible === oldEntry.appliedVisible) {
+        oldEntry.material.visible = oldEntry.originalVisible;
+      }
+    }
+    this.entries = nextEntries;
+    if (this.selectedId !== null && !this.entries.some((entry) => entry.id === this.selectedId)) {
+      this.selectedId = null;
+      this.soloId = null;
+      changed = true;
+    }
+    this.applyVisibility();
+    return changed;
   }
 
   selectedMaterial(): THREE.Material | null {

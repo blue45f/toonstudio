@@ -6,7 +6,7 @@ import type { Office2dRendererHost } from "./office2d-renderer";
 import type { Office2dCharacterKey } from "./office2d-sprite-catalog";
 
 export type Office2dRuntimeCallbacks = Pick<StudioVirtualSpacePhaserCanvasProps,
-  | "onLocalState" | "onInteract" | "onNearbyInteractionChange" | "onPeerSelect" | "onCancelFollow" | "onPortal" | "onZoneChange"
+  | "onLocalState" | "onInteract" | "onInteractSheet" | "onNearbyInteractionChange" | "onPeerSelect" | "onCancelFollow" | "onPortal" | "onZoneChange"
   | "onNearbyNpcsChange" | "onStuckChange" | "onGhostModeChange" | "onNpcInteract" | "onSelfImpact" | "onRuntimeMetrics"
   | "onObjectStateChange" | "onTileEffectTrigger" | "onGuideTourChange">;
 

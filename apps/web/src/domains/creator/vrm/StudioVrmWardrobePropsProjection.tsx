@@ -23,7 +23,12 @@ import {
 } from "./studio-vrm-limb-profile";
 import { PHYSICS_PREVIEW_MAX_DELTA } from "./studio-vrm-physics";
 import { refineVrmGripFingerWrap } from "./studio-vrm-poser-utils";
-import { acquireStudioVrmPropAsset, type StudioVrmPropAssetLease } from "./studio-vrm-prop-asset-runtime";
+import {
+  acquireStudioVrmPropAsset,
+  applyStudioVrmPropRendererQuality,
+  type StudioVrmPropAssetLease,
+  type StudioVrmPropQualityRenderer,
+} from "./studio-vrm-prop-asset-runtime";
 import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
 import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import { createStudioVrmTempleContact, studioVrmTempleReference } from "./studio-vrm-temple-contact";
@@ -207,13 +212,7 @@ export type StudioVrmWardrobeCaptureSync = StudioVrmXpbdSkirtCaptureSync;
  * 렌더해 body/head 비균일 스케일의 shear를 피하고, 실제 geometry anchor를 측정된 소켓에 맞춘다.
  */
 export function StudioVrmPropAttachment({
-  vrm,
-  instance,
-  metrics,
-  rigRevision,
-  capturePaused = false,
-  onAttachmentStatus,
-  onProjectionMount,
+  vrm, instance, metrics, rigRevision, capturePaused = false, renderer, onAttachmentStatus, onProjectionMount,
 }: {
   vrm: VRM;
   instance: PropInstance;
@@ -221,13 +220,9 @@ export function StudioVrmPropAttachment({
   /** Re-resolves normalized bone identities after a humanoid rebuild. */
   rigRevision?: number;
   capturePaused?: boolean;
+  renderer?: StudioVrmPropQualityRenderer;
   onProjectionMount?: (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
-  onAttachmentStatus?: (
-    uid: string,
-    propId: string,
-    status: StudioVrmProjectionAttachmentStatus,
-    detail?: "asset-load-failed",
-  ) => void;
+  onAttachmentStatus?: (uid: string, propId: string, status: StudioVrmProjectionAttachmentStatus, detail?: "asset-load-failed") => void;
 }) {
   const boneNode = useMemo(
     () => {
@@ -289,6 +284,7 @@ export function StudioVrmPropAttachment({
 
   useLayoutEffect(() => {
     if (!object) return;
+    applyStudioVrmPropRendererQuality(object, renderer);
     const restoreTint = gltfObject && instance.color !== null
       ? applyStudioVrmPropTint(gltfObject, instance.propId, instance.color)
       : null;
@@ -299,7 +295,7 @@ export function StudioVrmPropAttachment({
       restoreHarmonize();
       restoreTint?.();
     };
-  }, [gltfObject, instance.uid, instance.color, instance.propId, object, onProjectionMount, vrm]);
+  }, [gltfObject, instance.uid, instance.color, instance.propId, object, onProjectionMount, renderer, vrm]);
 
   function reportAttachmentStatus(status: StudioVrmProjectionAttachmentStatus) {
     if (attachmentStatusRef.current === status) return;

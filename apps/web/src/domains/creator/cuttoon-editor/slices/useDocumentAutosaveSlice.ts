@@ -66,7 +66,7 @@ export function useDocumentAutosaveSlice({
     lastAutosaveRetryNonceRef, sharedRecoveryVisit, setInitialRecoveryChecked, initialRecoveryAdmission,
     initialRecoveryBlocked, initialRecoverySessionRevision, projectBackupReadinessRef,
     autosaveRecoveryCandidateRef, setAutosaveRestoreBlockedReason, studioLifecycleDurableGenerationRef,
-    studioLifecycleDurablePendingFingerprintRef
+    studioLifecycleDurablePendingFingerprintRef, studioSqliteRecoveryRotationPendingRef
   } = workspacePersistenceSlice;
   const {
     title, description, tagsText, publishProfile, publishAiUsage, publishAiDisclosure, publishPackageSettings,
@@ -155,8 +155,14 @@ export function useDocumentAutosaveSlice({
         }
         return;
       }
+      const pendingSqliteRotation = studioSqliteRecoveryRotationPendingRef.current;
+      const rotationPendingForKey =
+        pendingSqliteRotation?.key === autosaveKey
+          ? pendingSqliteRotation
+          : null;
       if (
-        scheduledGeneration <= studioLifecycleDurableGenerationRef.current
+        rotationPendingForKey === null
+        && scheduledGeneration <= studioLifecycleDurableGenerationRef.current
         && scheduledPendingFingerprint === studioLifecycleDurablePendingFingerprintRef.current
         && (!isImmediateRetry || saveSyncStore.getSignals().lastFailureAtMs === null)
       ) {
@@ -194,6 +200,7 @@ export function useDocumentAutosaveSlice({
           const savedAt = new Date().toISOString();
           const attempted: Promise<unknown>[] = [];
           if (session) attempted.push(session.clear(savedAt));
+          const sqliteAttemptIndex = sqlite ? attempted.length : -1;
           if (sqlite) attempted.push(sqlite.clear(autosaveKey, savedAt));
           const results = await Promise.allSettled(attempted);
           if (
@@ -207,9 +214,19 @@ export function useDocumentAutosaveSlice({
               "Studio durable autosave tombstones failed",
             );
           }
+          const sqliteCleared =
+            sqliteAttemptIndex === -1
+            || results[sqliteAttemptIndex]?.status === "fulfilled";
           // 새 편집이 clear 도중 시작됐다면 그 편집의 기존 브라우저 복구 슬롯은 보존한다.
           // 뒤따르는 최신 세대 저장이 직렬 OPFS journal을 다시 채운다.
           if (!canPublishSnapshot()) return;
+          if (
+            sqliteCleared
+            && rotationPendingForKey !== null
+            && studioSqliteRecoveryRotationPendingRef.current === rotationPendingForKey
+          ) {
+            studioSqliteRecoveryRotationPendingRef.current = null;
+          }
           globalThis.localStorage.removeItem(autosaveKey);
           globalThis.localStorage.removeItem(
             studioLifecycleAutosaveSidecarKey(autosaveKey)
@@ -279,6 +296,12 @@ export function useDocumentAutosaveSlice({
           ) return;
           if (!canPublishSnapshot()) return;
           if (!autosaveMonotonicGateRef.current.admitDurableReceipt(autosaveKey, snapshotSeq)) return;
+          if (
+            studioSqliteRecoveryRotationPendingRef.current?.key === autosaveKey
+            && studioSqliteRecoveryRotationPendingRef.current.snapshotSeq <= snapshotSeq
+          ) {
+            studioSqliteRecoveryRotationPendingRef.current = null;
+          }
           studioLifecycleDurableGenerationRef.current = Math.max(studioLifecycleDurableGenerationRef.current, scheduledGeneration);
           studioLifecycleDurablePendingFingerprintRef.current = scheduledPendingFingerprint;
           noteStudioSaveSucceeded(receipt.authority);
@@ -316,7 +339,7 @@ export function useDocumentAutosaveSlice({
     clearTimeout(timer);
     busyRetry.dispose();
   };
-  }, [canvasW, autosaveDocumentLeadership, autosaveDocumentLeaseRef, autosaveOpfsSessionRef, autosaveSqliteStoreRef, buildCurrentStudioProjectFileSnapshot, pages, pagesHistory, master, characterBible, writerRoom, aiProvenance, studioComments, releaseSchedule, publicationAnalytics, referenceBoard, scenarioImageReferenceDocument, title, description, tagsText, linkedTitleId, linkedSeriesId, linkedChallengeId, webtoonTheme, panelGutter, currentPageId, publishProfile, publishAiUsage, publishAiDisclosure, publishCompliance, publishPackageSettings, publishPackageCredits, autosaveKey, workHydrated, collaborationDocumentLocked, autosaveChecked, autosaveRetryNonce, initialRecoveryAdmission, initialRecoveryBlocked, collaborationAccessRef, editorMountedRef, hasAutosave, workId, studioRoute.projectId, remixId, sharedDocument, pagesHiRef, pagesHistoryRef, saveSyncStore, studioRevisionProjectGenerationRef, pendingStrokeCommitsRef, studioLifecycleDurableGenerationRef, studioLifecycleDurablePendingFingerprintRef, lastAutosaveRetryNonceRef, setAutosaveRetryNonce, autosaveMonotonicGateRef]);
+  }, [canvasW, autosaveDocumentLeadership, autosaveDocumentLeaseRef, autosaveOpfsSessionRef, autosaveSqliteStoreRef, buildCurrentStudioProjectFileSnapshot, pages, pagesHistory, master, characterBible, writerRoom, aiProvenance, studioComments, releaseSchedule, publicationAnalytics, referenceBoard, scenarioImageReferenceDocument, title, description, tagsText, linkedTitleId, linkedSeriesId, linkedChallengeId, webtoonTheme, panelGutter, currentPageId, publishProfile, publishAiUsage, publishAiDisclosure, publishCompliance, publishPackageSettings, publishPackageCredits, autosaveKey, workHydrated, collaborationDocumentLocked, autosaveChecked, autosaveRetryNonce, initialRecoveryAdmission, initialRecoveryBlocked, collaborationAccessRef, editorMountedRef, hasAutosave, workId, studioRoute.projectId, remixId, sharedDocument, pagesHiRef, pagesHistoryRef, saveSyncStore, studioRevisionProjectGenerationRef, pendingStrokeCommitsRef, studioLifecycleDurableGenerationRef, studioLifecycleDurablePendingFingerprintRef, studioSqliteRecoveryRotationPendingRef, lastAutosaveRetryNonceRef, setAutosaveRetryNonce, autosaveMonotonicGateRef]);
 
   // 서버 자동저장 — 위 로컬 임시저장(브라우저 저장소)과 별개로, 손을 놓은 지 45초가 지나면
   // 조용히 서버에도 임시저장해 기기를 바꾸거나 브라우저 데이터가 사라져도 작업이 남게 한다.

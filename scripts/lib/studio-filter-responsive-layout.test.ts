@@ -62,6 +62,18 @@ describe("필터 게이트는 연결 안내를 보존하고 실제 작업 배치
     expect(source).toContain("result.undoDiff.changedPixels <= result.undoDiff.totalPixels * 0.002");
   });
 
+  it("필터 적용 전 미리보기 캡처와 captureFilterPixels는 currentDocumentClip으로 정렬된 문서 좌표를 사용한다", () => {
+    const source = gate();
+    const clipIndex = source.indexOf("const currentDocumentClip = async () => studioFilterDocumentClip(clip, baselineStage, await stageLocator.boundingBox());");
+    const captureIndex = source.indexOf("const captureFilterPixels = async () => screenshotClipped(page, await currentDocumentClip());");
+    const beforeApplyIndex = source.indexOf("const beforeApply = await captureFilterPixels().catch(() => null);");
+    const applyClickIndex = source.indexOf('await applyButton.click({ timeout: 5_000 });');
+    expect(clipIndex).toBeGreaterThan(-1);
+    expect(captureIndex).toBeGreaterThan(clipIndex);
+    expect(beforeApplyIndex).toBeGreaterThan(captureIndex);
+    expect(applyClickIndex).toBeGreaterThan(beforeApplyIndex);
+  });
+
   it("원본 픽셀과 반응형 영역은 같은 메뉴 작업 배치를 준비한 뒤 측정한다", () => {
     const source = gate();
     const workspaceIndex = source.indexOf("await prepareFilterMenuWorkspace(page)");

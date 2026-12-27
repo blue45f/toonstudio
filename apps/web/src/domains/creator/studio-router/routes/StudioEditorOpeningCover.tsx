@@ -16,12 +16,35 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 type OpeningPhase = "cover" | "lift" | "dock-only" | "done";
 
+const FOCUS_MODE_STORAGE_KEY = "toonstudio-studio-canvas-focus-mode";
+const PRIMARY_CHROME_SELECTOR = '[data-studio-canvas-focus-bar="true"], [data-studio-cinematic-canvas-welcome="true"]';
+
 function readSessionStorage(): Storage | null {
   try {
     return window.sessionStorage;
   } catch {
     return null;
   }
+}
+
+function readInitialFocusChrome(): boolean {
+  if (typeof document === "undefined" || typeof window === "undefined") return false;
+  const attr = document.documentElement.getAttribute("data-studio-canvas-focus-mode");
+  if (attr === "focus") return true;
+  if (attr === "full-tools") return false;
+  try {
+    return window.localStorage.getItem(FOCUS_MODE_STORAGE_KEY) === "focus";
+  } catch {
+    return false;
+  }
+}
+
+function hasVisiblePrimaryChrome(): boolean {
+  if (typeof document === "undefined") return false;
+  for (const element of document.querySelectorAll<HTMLElement>(PRIMARY_CHROME_SELECTOR)) {
+    if (element.getClientRects().length > 0) return true;
+  }
+  return false;
 }
 
 /** 뼈대 한 칸. 조작처럼 보이지 않게 글자·테두리 없이 낮은 면 하나로만 그린다(단추 자리도 테두리 상자가 아니라 면으로). */
@@ -61,8 +84,10 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
     && typeof window.matchMedia === "function"
     && window.matchMedia(STUDIO_EDITOR_OPENING_PHONE_QUERY).matches
   ));
+  const [focusChrome] = useState(readInitialFocusChrome);
   const [phase, setPhase] = useState<OpeningPhase>("cover");
   const [slow, setSlow] = useState(false);
+  const [primaryChromeVisible, setPrimaryChromeVisible] = useState(false);
 
   useLayoutEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -74,7 +99,10 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
     let frame = 0;
     let settled = false;
     let poll = 0;
-    const slowTimer = window.setTimeout(() => setSlow(true), STUDIO_EDITOR_OPENING_SLOW_NOTICE_MS);
+    const slowTimer = window.setTimeout(() => {
+      setPrimaryChromeVisible(hasVisiblePrimaryChrome());
+      setSlow(true);
+    }, STUDIO_EDITOR_OPENING_SLOW_NOTICE_MS);
     const finish = (dockMissing: boolean) => {
       if (settled) return;
       settled = true;
@@ -121,6 +149,7 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
   return (
     <div
       data-studio-editor-opening-cover={phase}
+      data-studio-editor-opening-focus={!phone && focusChrome ? "true" : "false"}
       className="fixed inset-0 z-[130] bg-canvas text-fg-2"
       style={{
         opacity: phase === "lift" ? 0 : 1,
@@ -136,6 +165,16 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
             <span className={`${SLOT} h-2 w-16`} />
           </span>
           <span className="mr-1 grid h-11 w-[3.8rem] place-items-center"><span className={`${SLOT} h-6 w-12`} /></span>
+        </div>
+      ) : focusChrome ? (
+        <div aria-hidden="true" data-studio-editor-opening-focus-bar="true" className="flex h-11 items-center gap-2 border-b border-line bg-panel px-2.5">
+          <span className={`${SLOT} h-6 w-14`} />
+          <span className="mx-auto flex items-center gap-2">
+            {Array.from({ length: 6 }, (_, index) => (
+              <span key={index} className={`${SLOT} size-7`} />
+            ))}
+          </span>
+          <span className={`${SLOT} h-7 w-24`} />
         </div>
       ) : (
         <div aria-hidden="true">
@@ -157,7 +196,7 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
             <span className={`${SLOT} h-2.5 w-20`} />
             <span className={`${SLOT} ml-auto h-7 w-24`} />
           </div>
-          <div className="fixed bottom-0 left-0 top-[88px] flex w-12 flex-col items-center gap-0.5 bg-panel pt-1.5">
+          <div data-studio-editor-opening-rail="true" className="fixed bottom-0 left-0 top-[88px] flex w-12 flex-col items-center gap-0.5 bg-panel pt-1.5">
             {Array.from({ length: 7 }, (_, index) => (
               <span key={index} className="grid size-11 place-items-center"><span className={`${SLOT} size-5`} /></span>
             ))}
@@ -165,7 +204,7 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
         </div>
       )}
       <div aria-hidden="true" data-studio-editor-opening-paper="true"
-        className="pointer-events-none absolute inset-x-0 bottom-16 top-11 grid place-items-center px-10 md:inset-x-12 md:bottom-8 md:top-[88px]">
+        className={`pointer-events-none absolute inset-x-0 bottom-16 top-11 grid place-items-center px-10 md:bottom-8 ${focusChrome ? "md:inset-x-4 md:top-[52px]" : "md:inset-x-12 md:top-[88px]"}`}>
         <div className="aspect-[4/5] max-h-[75%] w-full max-w-sm rounded-2xl border border-line-strong bg-panel shadow-sm" />
       </div>
       {/* 바로 그리기 잉크의 한 줄과 같은 자리·같은 크기(잉크가 걷혀도 글이 움직이지 않게). */}
@@ -175,7 +214,7 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
             ? bt("원고를 여는 데 시간이 걸리고 있어요.", "Opening your draft is taking longer than expected.")
             : bt("원고를 여는 중", "Opening your draft")}
         </p>
-        {slow && phase === "cover" ? (
+        {slow && phase === "cover" && !primaryChromeVisible ? (
           <Link
             to={projectOverviewHref ?? "/studio"}
             className="mt-3 inline-flex min-h-11 items-center rounded-md border border-line-strong px-4 focus-visible:outline-2"

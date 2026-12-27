@@ -6,7 +6,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { chromium } from "playwright";
@@ -23,17 +23,27 @@ const HARNESS_ENTRY = `/@fs/${normalizePath(fileURLToPath(
 // The browser harness intentionally runs many independent direct and Worker/WASM
 // renders. Each Worker render keeps its own 30-second failure timeout; this larger
 // value is only the outer orchestration budget for slower shared ARM runners.
-const DEFAULT_TIMEOUT_MILLISECONDS = 300_000;
-const MINIMUM_TIMEOUT_MILLISECONDS = 60_000;
-const configuredTimeoutMilliseconds = Number.parseInt(
-  process.env.TOONSPECTRUM_HOKUSAI_QUALITY_TIMEOUT_MS ?? "",
-  10,
-);
-const TIMEOUT_MILLISECONDS =
-  Number.isSafeInteger(configuredTimeoutMilliseconds)
-  && configuredTimeoutMilliseconds >= MINIMUM_TIMEOUT_MILLISECONDS
-    ? configuredTimeoutMilliseconds
-    : DEFAULT_TIMEOUT_MILLISECONDS;
+export const DEFAULT_TIMEOUT_MILLISECONDS = 300_000;
+export const MINIMUM_TIMEOUT_MILLISECONDS = 60_000;
+export const MAXIMUM_TIMEOUT_MILLISECONDS = 1_800_000;
+
+export function resolveHokusaiQualityTimeoutMs(
+  rawValue = process.env.TOONSPECTRUM_HOKUSAI_QUALITY_TIMEOUT_MS,
+) {
+  const trimmed = (rawValue ?? "").trim();
+  if (!/^\d+$/u.test(trimmed)) return DEFAULT_TIMEOUT_MILLISECONDS;
+  const parsed = Number.parseInt(trimmed, 10);
+  if (
+    !Number.isSafeInteger(parsed)
+    || parsed < MINIMUM_TIMEOUT_MILLISECONDS
+    || parsed > MAXIMUM_TIMEOUT_MILLISECONDS
+  ) {
+    return DEFAULT_TIMEOUT_MILLISECONDS;
+  }
+  return parsed;
+}
+
+const TIMEOUT_MILLISECONDS = resolveHokusaiQualityTimeoutMs();
 const CSP =
   "default-src 'none'; "
   + "script-src 'self' 'wasm-unsafe-eval'; "
@@ -387,15 +397,20 @@ async function main() { // NOSONAR javascript:S3776
   }
 }
 
-main().catch((error) => {
-  const failure = {
-    status: "error",
-    message: error instanceof Error ? error.message : String(error),
-    stack: error instanceof Error ? error.stack ?? null : null,
-    evidenceDirectory: EVIDENCE_ROOT,
-  };
-  mkdirSync(EVIDENCE_ROOT, { recursive: true });
-  writeJson("summary.json", failure);
-  console.error(JSON.stringify(failure, null, 2));
-  process.exitCode = 1;
-});
+const IS_DIRECT_CLI_EXECUTION = Boolean(process.argv[1])
+  && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (IS_DIRECT_CLI_EXECUTION) {
+  main().catch((error) => {
+    const failure = {
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack ?? null : null,
+      evidenceDirectory: EVIDENCE_ROOT,
+    };
+    mkdirSync(EVIDENCE_ROOT, { recursive: true });
+    writeJson("summary.json", failure);
+    console.error(JSON.stringify(failure, null, 2));
+    process.exitCode = 1;
+  });
+}

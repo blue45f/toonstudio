@@ -281,6 +281,20 @@ describe("Office2dRuntime", () => {
     expect(callbacks.onInteract).toHaveBeenCalledWith(expect.objectContaining({ id: "hq-lounge-coffee", action: "community" }));
   });
 
+  it("onInteractSheet가 연결된 경우 E 키 상호작용은 기본 액션 대신 액션 목록 콜백을 호출한다", () => {
+    const { runtime, bridge, callbacks, run } = setup();
+    const onInteractSheet = vi.fn();
+    (callbacks as Office2dRuntimeCallbacks & { onInteractSheet?: typeof onInteractSheet }).onInteractSheet = onInteractSheet;
+    runtime.start();
+    bridge.requestTeleport({ x: 700, y: 1330 });
+    run(0.2);
+    const interactKey = [...STUDIO_INTERACT_KEY_CODES][0] ?? "KeyE";
+    runtime.keyDown(interactKey);
+    run(0.05);
+    expect(onInteractSheet).toHaveBeenCalledWith(expect.objectContaining({ id: "hq-lounge-coffee", action: "community" }));
+    expect(callbacks.onInteract).not.toHaveBeenCalled();
+  });
+
   it("로비 출입문 포털을 밟으면 캠퍼스 포털을 한 번만 연다", () => {
     const { runtime, bridge, callbacks, run } = setup();
     runtime.start();

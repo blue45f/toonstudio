@@ -2,8 +2,9 @@
  * 유휴 시간 비동기 WebGPU Compute 파이프라인 프리웜업 큐 (`createComputePipelineAsync`).
  *
  * 브라우저 유휴 시간(`requestIdleCallback`, 미지원 환경은 `setTimeout` 폴백)에
- * 셰이더 모듈을 중복 없이 캐시하고 우선순위 순서로 파이프라인을 1개씩 순차 컴파일해
- * 첫 붓터치/스크린톤 실행 시 발생하는 셰이더 컴파일 스터터링을 제거한다.
+ * 셰이더 모듈을 중복 없이 LRU/메모리 상한 내에서 캐시하고 우선순위 순서로 파이프라인을
+ * 1개씩 순차 컴파일해 첫 붓터치/스크린톤 실행 시 발생하는 셰이더 컴파일 스터터링을 제거한다.
+ * 대기열은 `Array.shift()` 없이 head-index 포인터 압축으로 관리하고 백프레셔 상한을 둔다.
  */
 
 import {
@@ -81,6 +82,10 @@ export interface GpuPipelineWarmupMetrics {
   readonly allReady: boolean;
   readonly totalCompileMs: number;
   readonly maxSingleCompileMs: number;
+  readonly droppedCount: number;
+  readonly cachedShaderModules: number;
+  readonly shaderCacheBytes: number;
+  readonly evictedShaderModules: number;
 }
 
 export interface GpuPipelineWarmupQueueOptions {
@@ -89,6 +94,14 @@ export interface GpuPipelineWarmupQueueOptions {
   readonly minIdleBudgetMs?: number;
   /** `requestIdleCallback` 최대 대기 타임아웃(ms, 기본 1200ms). */
   readonly idleTimeoutMs?: number;
+  /** 대기열 백프레셔 상한(기본 64개). 초과 신규 작업은 거부하고 `droppedCount`를 올린다. */
+  readonly maxPendingTasks?: number;
+  /** 보관하는 태스크 레코드 총 상한(기본 128개). */
+  readonly maxRetainedRecords?: number;
+  /** 캐시할 최대 셰이더 모듈 수(기본 32개). */
+  readonly maxShaderModules?: number;
+  /** WGSL 셰이더 캐시 추정 바이트 상한(기본 2 MiB, UTF-16 기준 2 bytes/code unit). */
+  readonly maxShaderCacheBytes?: number;
   readonly now?: () => number;
 }
 
@@ -100,6 +113,17 @@ interface InternalWarmupRecord {
   compileMs: number;
   errorMessage: string | null;
 }
+
+interface CachedShaderModuleEntry {
+  readonly module: GpuNextShaderModuleLike;
+  readonly byteLength: number;
+}
+
+const DEFAULT_MAX_PENDING_TASKS = 64;
+const DEFAULT_MAX_RETAINED_RECORDS = 128;
+const DEFAULT_MAX_SHADER_MODULES = 32;
+const DEFAULT_MAX_SHADER_CACHE_BYTES = 2 * 1024 * 1024;
+const COMPACT_HEAD_THRESHOLD = 32;
 
 function defaultNowMs(): number {
   if (typeof performance !== "undefined" && typeof performance.now === "function") {
@@ -197,12 +221,20 @@ export class GpuPipelineWarmupQueue {
   private readonly scheduler: GpuWarmupIdleScheduler;
   private readonly minIdleBudgetMs: number;
   private readonly idleTimeoutMs: number;
+  private readonly maxPendingTasks: number;
+  private readonly maxRetainedRecords: number;
+  private readonly maxShaderModules: number;
+  private readonly maxShaderCacheBytes: number;
   private readonly now: () => number;
 
   private readonly records = new Map<string, InternalWarmupRecord>();
-  private readonly shaderModules = new Map<string, GpuNextShaderModuleLike>();
+  private readonly shaderModules = new Map<string, CachedShaderModuleEntry>();
   private readonly pendingOrder: string[] = [];
+  private pendingHead = 0;
 
+  private shaderCacheBytes = 0;
+  private evictedShaderModules = 0;
+  private droppedCount = 0;
   private idleHandle: number | null = null;
   private running = false;
   private disposed = false;
@@ -216,6 +248,16 @@ export class GpuPipelineWarmupQueue {
     this.scheduler = options.scheduler ?? createDefaultIdleScheduler();
     this.minIdleBudgetMs = Math.max(0, options.minIdleBudgetMs ?? 4);
     this.idleTimeoutMs = Math.max(50, options.idleTimeoutMs ?? 1200);
+    this.maxPendingTasks = Math.max(1, Math.floor(options.maxPendingTasks ?? DEFAULT_MAX_PENDING_TASKS));
+    this.maxRetainedRecords = Math.max(
+      this.maxPendingTasks,
+      Math.floor(options.maxRetainedRecords ?? DEFAULT_MAX_RETAINED_RECORDS),
+    );
+    this.maxShaderModules = Math.max(1, Math.floor(options.maxShaderModules ?? DEFAULT_MAX_SHADER_MODULES));
+    this.maxShaderCacheBytes = Math.max(
+      1024,
+      Math.floor(options.maxShaderCacheBytes ?? DEFAULT_MAX_SHADER_CACHE_BYTES),
+    );
     this.now = options.now ?? defaultNowMs;
 
     const sorted = [...tasks].sort((a, b) => a.priority - b.priority);
@@ -224,8 +266,23 @@ export class GpuPipelineWarmupQueue {
     }
   }
 
-  enqueue(spec: GpuPipelineWarmupTaskSpec): void {
-    if (this.disposed || this.records.has(spec.id)) return;
+  /**
+   * 대기열에 프리웜업 태스크를 추가한다. 중복 ID는 무시하고, 백프레셔 상한 도달 시 false를 반환한다.
+   * 동일 우선순위는 FIFO로 O(1) 추가하고, 더 높은 우선순위가 오면 이진 탐색으로 제자리에 삽입한다.
+   */
+  enqueue(spec: GpuPipelineWarmupTaskSpec): boolean {
+    if (this.disposed || this.records.has(spec.id)) return false;
+
+    if (this.device !== null && this.queuedPendingLength() >= this.maxPendingTasks) {
+      this.droppedCount += 1;
+      return false;
+    }
+
+    if (this.records.size >= this.maxRetainedRecords && !this.evictOldestSettledRecord()) {
+      this.droppedCount += 1;
+      return false;
+    }
+
     const record: InternalWarmupRecord = {
       spec,
       status: this.device === null ? "cpu-fallback" : "pending",
@@ -236,19 +293,15 @@ export class GpuPipelineWarmupQueue {
     };
     this.records.set(spec.id, record);
     if (this.device !== null) {
-      this.pendingOrder.push(spec.id);
-      this.pendingOrder.sort((left, right) => {
-        const lp = this.records.get(left)?.spec.priority ?? 99;
-        const rp = this.records.get(right)?.spec.priority ?? 99;
-        return lp - rp;
-      });
+      this.insertPendingByPriority(spec.id, spec.priority);
     }
+    return true;
   }
 
   /** 유휴 시간 순차 프리웜업을 시작한다(이미 실행 중이면 중복 예약하지 않는다). */
   start(): void {
     if (this.disposed || this.device === null || this.running) return;
-    if (this.pendingOrder.length === 0) return;
+    if (this.queuedPendingLength() === 0) return;
     this.running = true;
     this.scheduleNextIdleSlice();
   }
@@ -283,18 +336,27 @@ export class GpuPipelineWarmupQueue {
       this.scheduler.cancelIdle(this.idleHandle);
       this.idleHandle = null;
     }
-    for (const id of this.pendingOrder.splice(0)) {
+    for (let i = this.pendingHead; i < this.pendingOrder.length; i += 1) {
+      const id = this.pendingOrder[i];
+      if (!id) continue;
       const record = this.records.get(id);
       if (record && record.status === "pending") {
         record.status = "cancelled";
       }
     }
+    this.pendingOrder.length = 0;
+    this.pendingHead = 0;
   }
 
   dispose(): void {
     this.cancel();
     this.disposed = true;
+    for (const record of this.records.values()) {
+      record.pipeline = null;
+      record.inFlight = null;
+    }
     this.shaderModules.clear();
+    this.shaderCacheBytes = 0;
   }
 
   getMetrics(): GpuPipelineWarmupMetrics {
@@ -337,12 +399,77 @@ export class GpuPipelineWarmupQueue {
       allReady,
       totalCompileMs,
       maxSingleCompileMs,
+      droppedCount: this.droppedCount,
+      cachedShaderModules: this.shaderModules.size,
+      shaderCacheBytes: this.shaderCacheBytes,
+      evictedShaderModules: this.evictedShaderModules,
     });
+  }
+
+  private queuedPendingLength(): number {
+    return this.pendingOrder.length - this.pendingHead;
+  }
+
+  private insertPendingByPriority(id: string, priority: number): void {
+    const len = this.pendingOrder.length;
+    if (len === this.pendingHead) {
+      this.pendingOrder.push(id);
+      return;
+    }
+    const tailId = this.pendingOrder[len - 1]!;
+    const tailPriority = this.records.get(tailId)?.spec.priority ?? 99;
+    if (priority >= tailPriority) {
+      this.pendingOrder.push(id);
+      return;
+    }
+    // 이진 탐색으로 안정 정렬(동일 우선순위 뒤쪽) 삽입 위치를 찾는다.
+    let low = this.pendingHead;
+    let high = len;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      const midId = this.pendingOrder[mid]!;
+      const midPriority = this.records.get(midId)?.spec.priority ?? 99;
+      if (midPriority <= priority) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    this.pendingOrder.push("");
+    this.pendingOrder.copyWithin(low + 1, low, len);
+    this.pendingOrder[low] = id;
+  }
+
+  private compactPendingOrderIfNeeded(): void {
+    if (this.pendingHead === 0) return;
+    const len = this.pendingOrder.length;
+    if (this.pendingHead >= len) {
+      this.pendingOrder.length = 0;
+      this.pendingHead = 0;
+      return;
+    }
+    if (this.pendingHead >= COMPACT_HEAD_THRESHOLD && this.pendingHead * 2 >= len) {
+      const remaining = len - this.pendingHead;
+      this.pendingOrder.copyWithin(0, this.pendingHead, len);
+      this.pendingOrder.length = remaining;
+      this.pendingHead = 0;
+    }
+  }
+
+  private evictOldestSettledRecord(): boolean {
+    for (const [id, record] of this.records) {
+      if (record.status !== "pending" && record.status !== "compiling") {
+        record.pipeline = null;
+        this.records.delete(id);
+        return true;
+      }
+    }
+    return false;
   }
 
   private scheduleNextIdleSlice(): void {
     if (this.disposed || !this.running) return;
-    if (this.pendingOrder.length === 0) {
+    if (this.queuedPendingLength() === 0) {
       this.running = false;
       return;
     }
@@ -365,7 +492,7 @@ export class GpuPipelineWarmupQueue {
       return;
     }
 
-    const nextRecord = this.shiftNextPendingRecord();
+    const nextRecord = this.dequeueNextPendingRecord();
     if (!nextRecord) {
       this.running = false;
       return;
@@ -373,22 +500,24 @@ export class GpuPipelineWarmupQueue {
 
     await this.compileRecord(nextRecord);
 
-    if (!this.disposed && this.running && this.pendingOrder.length > 0) {
+    if (!this.disposed && this.running && this.queuedPendingLength() > 0) {
       this.scheduleNextIdleSlice();
     } else {
       this.running = false;
     }
   }
 
-  private shiftNextPendingRecord(): InternalWarmupRecord | null {
-    while (this.pendingOrder.length > 0) {
-      const id = this.pendingOrder.shift();
-      if (!id) continue;
+  private dequeueNextPendingRecord(): InternalWarmupRecord | null {
+    while (this.pendingHead < this.pendingOrder.length) {
+      const id = this.pendingOrder[this.pendingHead]!;
+      this.pendingHead += 1;
       const record = this.records.get(id);
       if (record && record.status === "pending" && !record.inFlight && !record.pipeline) {
+        this.compactPendingOrderIfNeeded();
         return record;
       }
     }
+    this.compactPendingOrderIfNeeded();
     return null;
   }
 
@@ -398,13 +527,35 @@ export class GpuPipelineWarmupQueue {
     label: string,
   ): GpuNextShaderModuleLike {
     const cached = this.shaderModules.get(wgslCode);
-    if (cached) return cached;
+    if (cached) {
+      // LRU 갱신(삽입 순서 뒤로 이동).
+      this.shaderModules.delete(wgslCode);
+      this.shaderModules.set(wgslCode, cached);
+      return cached.module;
+    }
     const created = device.createShaderModule({
       code: wgslCode,
       label: `gpu-next-shader:${label}`,
     });
-    this.shaderModules.set(wgslCode, created);
+    const byteLength = wgslCode.length * 2;
+    this.shaderModules.set(wgslCode, { module: created, byteLength });
+    this.shaderCacheBytes += byteLength;
+    this.evictShaderModulesToBudget();
     return created;
+  }
+
+  private evictShaderModulesToBudget(): void {
+    while (
+      this.shaderModules.size > 1
+      && (this.shaderModules.size > this.maxShaderModules || this.shaderCacheBytes > this.maxShaderCacheBytes)
+    ) {
+      const oldest = this.shaderModules.entries().next();
+      if (oldest.done) break;
+      const [key, entry] = oldest.value;
+      this.shaderModules.delete(key);
+      this.shaderCacheBytes = Math.max(0, this.shaderCacheBytes - entry.byteLength);
+      this.evictedShaderModules += 1;
+    }
   }
 
   private compileRecord(record: InternalWarmupRecord): Promise<GpuNextComputePipelineLike | null> {

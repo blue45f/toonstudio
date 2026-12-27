@@ -77,4 +77,75 @@ describe("immutable authoring review source map", () => {
     expect(createStudioReviewSpatialAnchor({ status: "unmapped", reason: "legacy-review" }, { kind: "page" })).toBeNull();
     expect(studioReviewPageMappingSchema.safeParse({ ...mapping(), url: "https://untrusted.invalid" }).success).toBe(false);
   });
+  it("accepts camelCase element types such as focusLines and speedLines", () => {
+    const map = deriveStudioReviewPageMapping({
+      width: 800,
+      pagesList: [{
+        id: "page-a",
+        canvasH: 1200,
+        elements: [
+          frame,
+          { id: "fx-focus", type: "focusLines" },
+          { id: "fx-speed", type: "speedLines" },
+        ],
+      }],
+    }, pin);
+    expect(map).toMatchObject({
+      status: "mapped",
+      page: {
+        elements: [
+          { id: "frame-a", type: "frame", origin: "page" },
+          { id: "fx-focus", type: "focusLines", origin: "page" },
+          { id: "fx-speed", type: "speedLines", origin: "page" },
+        ],
+      },
+    });
+    expect(createStudioReviewSpatialAnchor(map, { kind: "object", elementId: "fx-focus" })).not.toBeNull();
+  });
+  it("filters out hidden elements and elements inside hidden or nested-hidden groups", () => {
+    const map = deriveStudioReviewPageMapping({
+      width: 800,
+      pagesList: [{
+        id: "page-a",
+        canvasH: 1200,
+        groups: [
+          { id: "g-hidden", hidden: true },
+          { id: "g-child-hidden", parentId: "g-hidden" },
+          { id: "g-parent-group-hidden", parentGroupId: "g-child-hidden" },
+          { id: "g-visible", hidden: false },
+        ],
+        elements: [
+          frame,
+          { id: "frame-hidden", type: "frame", x: 0, y: 0, width: 50, height: 50, hidden: true },
+          { id: "frame-group-hidden", type: "frame", x: 0, y: 0, width: 50, height: 50, groupId: "g-child-hidden" },
+          { id: "text-hidden", type: "text", hidden: true },
+          { id: "text-group-hidden", type: "text", groupId: "g-hidden" },
+          { id: "text-nested-hidden", type: "text", groupId: "g-parent-group-hidden" },
+          { id: "text-visible", type: "text", groupId: "g-visible" },
+        ],
+      }],
+      master: {
+        groups: [{ id: "m-hidden", hidden: true }],
+        elements: [
+          { id: "master-hidden", type: "text", groupId: "m-hidden" },
+          { id: "master-visible", type: "text" },
+        ],
+      },
+    }, pin);
+    expect(map).toMatchObject({
+      status: "mapped",
+      page: {
+        frames: [{ id: "frame-a" }],
+        elements: [
+          { id: "frame-a", type: "frame", origin: "page" },
+          { id: "text-visible", type: "text", origin: "page" },
+          { id: "master-visible", type: "text", origin: "master" },
+        ],
+      },
+    });
+    expect(createStudioReviewSpatialAnchor(map, { kind: "panel", frameId: "frame-hidden" })).toBeNull();
+    expect(createStudioReviewSpatialAnchor(map, { kind: "object", elementId: "text-nested-hidden" })).toBeNull();
+    expect(createStudioReviewSpatialAnchor(map, { kind: "object", elementId: "master-hidden" })).toBeNull();
+    expect(createStudioReviewSpatialAnchor(map, { kind: "object", elementId: "text-visible" })).not.toBeNull();
+  });
 });

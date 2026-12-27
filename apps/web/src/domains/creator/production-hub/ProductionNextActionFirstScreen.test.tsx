@@ -12,6 +12,7 @@ import { createProductionDemoProject } from "./production-demo";
 import { resetProductionDemoSession } from "./production-demo-adapter";
 import { ProductionProjectPage } from "./ProductionHubPage";
 import { ProductionLandingOverview } from "./ProductionLandingOverview";
+import { ProductionOverviewNextActionCard } from "./ProductionOverviewNextActionCard";
 import { ProductionOverviewSurface } from "./ProductionOverviewSurface";
 import { TeamPeopleOverviewStrip } from "./TeamPeopleOverview";
 
@@ -193,6 +194,57 @@ describe("제작 관리 첫 화면 다음 행동 1개·상태 카드 3개 이하
     const primaryLinks = screen.getAllByRole("link", { name: "막힌 질문에 답하기" });
     expect(primaryLinks).toHaveLength(1);
     expect(primaryLinks[0]?.getAttribute("href")).toBe("/production/projects/sample-project/episodes/episode-12");
+  });
+
+  it("막힌 질문 카드의 마감 안내는 urgentEpisode가 아니라 막힌 질문 회차의 마감을 따른다", () => {
+    const demo = createProductionDemoProject();
+    const aggregate = {
+      ...demo,
+      handoffs: demo.handoffs.map((handoff) => (
+        handoff.id === demo.clarifications.find((thread) => thread.blocking)?.handoffId
+          ? { ...handoff, episodeId: "episode-13" }
+          : handoff
+      )),
+    };
+    render(
+      <MemoryRouter>
+        <ProductionOverviewNextActionCard aggregate={aggregate} now={new Date("2026-09-17T00:00:00.000Z")} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "막힌 질문에 답하기" }).getAttribute("href")).toBe(
+      "/production/projects/sample-project/episodes/episode-13",
+    );
+    expect(screen.getByText("보낸 적 없는 편지 회차에서 답변이 필요해요.")).toBeTruthy();
+    expect(screen.queryByText(/마감 전에 답이 필요해요/u)).toBeNull();
+  });
+
+  it("상위 3개 마감 목록 밖에 있는 막힌 질문 회차도 실제 회차 마감 D-day를 표시한다", () => {
+    const demo = createProductionDemoProject();
+    const episode13 = demo.episodes.find((entry) => entry.episodeId === "episode-13")!;
+    const aggregate = {
+      ...demo,
+      episodes: [
+        ...demo.episodes.map((entry) => (entry.episodeId === "episode-13"
+          ? { ...entry, plannedReleaseAt: "2026-10-02T09:00:00.000Z" }
+          : entry)),
+        ...[1, 2, 3].map((offset) => ({
+          ...episode13,
+          id: `additional-episode-${offset}`,
+          episodeId: `additional-episode-${offset}`,
+          plannedReleaseAt: `2026-09-2${offset}T09:00:00.000Z`,
+        })),
+      ],
+      handoffs: demo.handoffs.map((handoff) => ({ ...handoff, episodeId: "episode-13" })),
+    };
+    render(
+      <MemoryRouter>
+        <ProductionOverviewNextActionCard aggregate={aggregate} now={new Date("2026-09-17T00:00:00.000Z")} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "막힌 질문에 답하기" }).getAttribute("href")).toBe(
+      "/production/projects/sample-project/episodes/episode-13",
+    );
+    expect(screen.getByText("D-16 마감 전에 답이 필요해요.")).toBeTruthy();
   });
 
   it("TeamPeopleOverviewStrip은 중첩 카드 없이 지금 할 일 1개와 상태 카드 3개만 표시한다", () => {

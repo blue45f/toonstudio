@@ -450,7 +450,7 @@ export function GlobalBooksPage() {
           {loading ? <MotionEmptyState kind="loading" title={tx("글로벌 도서 메타데이터를 확인하고 있어요")} description={tx("Open Library·Google Books·openBD 제공처에 검색을 요청하는 중이에요.")} /> : null}
           {requestError ? <p role="alert">{requestError}</p> : null}
           {!query ? <p className="sr-only">{tx("작품명·작가를 입력하면 Open Library와 Google Books를 검색하고, 정확한 ISBN을 입력하면 openBD 일본 판본도 함께 조회해요.")}</p> : null}
-          {!loading && query && !requestError && items.length === 0 ? <MotionEmptyState
+          {!loading && query && !requestError && !hasPartialFailure && items.length === 0 ? <MotionEmptyState
             kind="search"
             title={tx("현재 검색 범위에서 표시할 판본을 찾지 못했어요")}
             description={tx("다른 표기나 ISBN으로 다시 확인하세요.")}
@@ -463,8 +463,24 @@ export function GlobalBooksPage() {
               </button>
             </div>
           ) : null}
-          {hasPartialFailure && items.length > 0 ? <p>{tx("일부 제공처는 응답하지 않았지만 확인된 결과는 계속 표시해요.")}</p> : null}
-          {states.map((state) => state.result?.message ? <p key={state.provider}>{RESOURCE_LABELS[state.provider]} · {state.result.message}</p> : null)}
+          {!requestError && hasPartialFailure ? (
+            <p>
+              {items.length > 0
+                ? tx("일부 제공처는 응답하지 않았지만 확인된 결과는 계속 표시해요.")
+                : bt(
+                    "일부 제공처가 응답하지 않아 전체 판본을 확인하지 못했어요. 아래 상태를 확인한 뒤 다시 시도하세요.",
+                    "Some providers did not respond, so not all editions could be checked. Review the provider status below and try again.",
+                  )}
+            </p>
+          ) : null}
+          {states.map((state) => {
+            const detail = state.error || state.result?.message;
+            return detail ? (
+              <p key={state.provider}>
+                {RESOURCE_LABELS[state.provider]} · {detail}
+              </p>
+            ) : null;
+          })}
         </div>
 
         {requestError || hasPartialFailure ? <button className={RESOURCE_BUTTON} type="button" onClick={() => setRetry((value) => value + 1)}>{tx("다시 시도")}</button> : null}

@@ -263,10 +263,11 @@ export function characterFaceToCanonical(
   side: CharacterInkSide | undefined,
   point: CharacterFaceVec3,
 ): readonly [number, number] {
-  const basis = regionBasis(frame, region, side);
+  const validSide = side === "left" || side === "right" ? side : undefined;
+  const basis = regionBasis(frame, region, validSide);
   const u = ((point[0] - basis.origin[0]) * frame.frontSign) / basis.sx;
-  if (side && featureRegion(region)) {
-    const vertical = verticalBasis(frame, region, side, point[0], point[1] >= frame.eyes[side].center[1]);
+  if (validSide && featureRegion(region)) {
+    const vertical = verticalBasis(frame, region, validSide, point[0], point[1] >= frame.eyes[validSide].center[1]);
     return [u, (point[1] - vertical.origin) / vertical.size];
   }
   return [u, (point[1] - basis.origin[1]) / basis.sy];
@@ -279,10 +280,11 @@ export function characterFaceFromCanonical(
   side: CharacterInkSide | undefined,
   canonical: readonly [number, number],
 ): readonly [number, number] {
-  const basis = regionBasis(frame, region, side);
+  const validSide = side === "left" || side === "right" ? side : undefined;
+  const basis = regionBasis(frame, region, validSide);
   const x = basis.origin[0] + (canonical[0] * basis.sx) * frame.frontSign;
-  if (side && featureRegion(region)) {
-    const vertical = verticalBasis(frame, region, side, x, canonical[1] >= 0);
+  if (validSide && featureRegion(region)) {
+    const vertical = verticalBasis(frame, region, validSide, x, canonical[1] >= 0);
     return [x, vertical.origin + canonical[1] * vertical.size];
   }
   return [x, basis.origin[1] + canonical[1] * basis.sy];

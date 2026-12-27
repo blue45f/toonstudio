@@ -413,6 +413,11 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
     }
   }
 
+  const isFreeClamped = Boolean(effective.memoryGuard?.clamped)
+    || String(effective.tuningTier ?? "").includes("+free-clamped");
+  if (isFreeClamped) {
+    return effective;
+  }
   const nodeOptionsHeapMb = parseNodeOptionsHeapMb(env?.NODE_OPTIONS ?? "");
   if (nodeOptionsHeapMb === null || nodeOptionsHeapMb <= effective.heapMb || totalGiB < 14) {
     return effective;
@@ -421,8 +426,8 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
   const singleWorkerDenseCapMb = effectiveConcurrency === 1
     && totalGiB >= 28
     && freeMemoryBytes !== undefined
-    && (freeMemoryBytes >= 12.5 * GIB || (nodeOptionsHeapMb >= 12288 && freeMemoryBytes >= 7.5 * GIB))
-    ? (freeMemoryBytes >= 12.5 * GIB ? Math.floor(((freeMemoryBytes / MIB) * 0.9) / 64) * 64 : 12288)
+    && freeMemoryBytes >= 12.5 * GIB
+    ? Math.floor(((freeMemoryBytes / MIB) * 0.9) / 64) * 64
     : null;
   const freeCeilingMb = singleWorkerDenseCapMb !== null
     ? Math.max(freeGuard?.safeFreeCapMb ?? 0, singleWorkerDenseCapMb)

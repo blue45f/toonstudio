@@ -114,7 +114,7 @@ export function studioVirtualPlaceIdForLegacyZone(zoneId: string): string | null
 
 export function studioVirtualPlaceWorldScope(placeId: string): string {
   const place = studioVirtualPlaceById(placeId);
-  return sha256HexPortable(TEXT_ENCODER.encode(`toonspectrum:virtual-place:v1:${place.id}`));
+  return sha256HexPortable(TEXT_ENCODER.encode(`toonspectrum:virtual-place:v2:${place.id}`));
 }
 
 export function readStudioVirtualPlaceId(search: string, personal: boolean): string {
@@ -355,7 +355,7 @@ export function studioVirtualPlaceWorldManifest(placeId: string, personal = fals
   ]);
   return registerStudioVirtualWorldPresentation(registerStudioVirtualPlaceSetDressing(Object.freeze({
     id: `toonstudio-place-${place.id}`,
-    version: 100 + index,
+    version: 200 + index,
     width: WORLD_WIDTH,
     height: WORLD_HEIGHT,
     backgroundAssetKey: `place-${place.id}-v1`,

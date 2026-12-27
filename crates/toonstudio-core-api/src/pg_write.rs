@@ -46,7 +46,10 @@ impl PgWritePool {
     ) -> Result<T, StoreError> {
         self.runtime.block_on(async {
             tokio::time::timeout(Duration::from_secs(6), async {
+                let wait = crate::http_metrics::stage("pg_write_wait");
                 let c = self.pool.get().await.map_err(|_| StoreError)?;
+                drop(wait);
+                let _operation = crate::http_metrics::stage("pg_write_op");
                 op(c).await.map_err(|_| StoreError)
             })
             .await

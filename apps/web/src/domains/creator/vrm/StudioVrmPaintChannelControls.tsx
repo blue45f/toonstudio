@@ -17,7 +17,8 @@ export function StudioVrmPaintChannelControls({ channel, supportedChannels, colo
   const text = useSurfacePaintText();
   const channelName = text(`channel.${channel}`);
   const scalar = isStudioVrmTexturePaintScalarChannel(channel);
-  const value = /^#[0-9a-f]{6}$/iu.test(color) ? parseInt(color.slice(3, 5), 16) : 128;
+  const scalarHexSlice = channel === "metalness" ? color.slice(5, 7) : color.slice(3, 5);
+  const value = /^#[0-9a-f]{6}$/iu.test(color) ? parseInt(scalarHexSlice, 16) : 128;
   return <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
     <label className="flex min-w-0 items-center gap-2 text-xs font-semibold">
       <span>{text("channel")}</span>

@@ -2,6 +2,11 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  studioProceduralSvgRenderUri,
+  studioProceduralSvgSourceUri,
+  type StudioProceduralSvgSource,
+} from "@toonstudio/contracts/studio-procedural-svg";
 
 import { useI18n } from "@/shared/lib/i18n-core";
 import { BUILTIN_STUDIO_WORKFLOW_PACKS } from "../assistant/studio-workflow-pack";
@@ -41,10 +46,6 @@ function StatefulExportPanel(overrides: Partial<StudioExportMenuPanelProps> = {}
         setExportTransparent(next);
         overrides.setExportTransparent?.(next);
       }}
-      setExportPresetId={(next) => {
-        setExportPresetId(next);
-        overrides.setExportPresetId?.(next);
-      }}
       setWatermark={(next) => {
         setWatermark(next);
         overrides.setWatermark?.(next);
@@ -59,6 +60,10 @@ function StatefulExportPanel(overrides: Partial<StudioExportMenuPanelProps> = {}
         rubyReceipts: [],
       }))}
       {...overrides}
+      setExportPresetId={(next) => {
+        setExportPresetId(next);
+        overrides.setExportPresetId?.(next);
+      }}
       exportFormat={exportFormat}
       exportScale={exportScale}
       exportPresetId={exportPresetId}
@@ -386,5 +391,169 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
       expect(card.querySelector("img")).toBeNull();
       expect(card.querySelector("svg")).not.toBeNull();
     }
+  });
+
+  it("SNS 카드는 정사각 1080×1080 대신 비율 유지 가로 1080px 피드 안내를 표시한다", () => {
+    render(<StatefulExportPanel />);
+    const sns = screen.getByTestId("studio-export-destination-sns");
+    expect(sns.textContent).toContain("가로 1080px 피드");
+    expect(sns.textContent).not.toContain("1080×1080");
+  });
+
+  it("검증된 procedural-svg 벡터 요소는 통과시키고, 손상된 procedural-svg나 외부 URL은 차단한다 (#4182)", () => {
+    const validSvg: StudioProceduralSvgSource = {
+      version: 1,
+      generatorVersion: 1,
+      kind: "bubble",
+      params: {
+        shapeType: "Ellipse",
+        emotionType: "General",
+        width: 240,
+        height: 140,
+        numPoints: 16,
+        sharpness: 1,
+        radiusVariance: 0,
+        angleVariance: 0,
+        normalSpacing: 16,
+        innerRatio: 0.7,
+        normalLength: 20,
+        lengthVariance: 0,
+        taperWidth: 16,
+        numCurves: 8,
+        convexity: 0.5,
+        exponent: 2,
+        hasTail: false,
+        tailThickness: 12,
+        tailTipOffset: [0, 0],
+      },
+    };
+    const cleared = render(
+      <StatefulExportPanel
+        dialoguePages={[
+          {
+            id: "p1",
+            elements: [
+              {
+                id: "proc-render-1",
+                type: "image",
+                src: studioProceduralSvgRenderUri(validSvg),
+                proceduralSvg: validSvg,
+                x: 0,
+                y: 0,
+                width: 240,
+                height: 140,
+                rotation: 0,
+              } as never,
+              {
+                id: "proc-ref-2",
+                type: "image",
+                src: studioProceduralSvgSourceUri("proc-ref-2"),
+                proceduralSvg: validSvg,
+                x: 10,
+                y: 10,
+                width: 240,
+                height: 140,
+                rotation: 0,
+              } as never,
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(screen.queryByTestId("studio-export-rights-block")).toBeNull();
+    expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(false);
+    cleared.unmount();
+
+    for (const badElement of [
+      { id: "bad-missing", type: "image", src: "procedural-svg://missing", x: 0, y: 0, width: 200, height: 200, rotation: 0 },
+      { id: "bad-uri", type: "image", src: "procedural-svg:render/%zz", proceduralSvg: validSvg, x: 0, y: 0, width: 200, height: 200, rotation: 0 },
+      { id: "bad-http", type: "image", src: "https://external.example/leak.png", proceduralSvg: validSvg, x: 0, y: 0, width: 200, height: 200, rotation: 0 },
+    ]) {
+      const blocked = render(
+        <StatefulExportPanel dialoguePages={[{ id: "p1", elements: [badElement as never] }]} />,
+      );
+      expect(screen.getByTestId("studio-export-rights-block")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
+      blocked.unmount();
+    }
+  });
+
+  it("웹툰 투고 활성 시 배율·DPI 변경은 투고처를 해제하고, 기본 내려받기 CTA는 분할 내보내기를 실행한다 (#4161)", async () => {
+    const onDownloadSingle = vi.fn();
+    const setExportPresetId = vi.fn();
+    const onSlice = vi.fn(async () => ({ files: 3, oversized: 0, targetWidth: 800, format: "jpg" as const }));
+    render(
+      <StatefulExportPanel
+        onDownloadCurrentPage={onDownloadSingle}
+        setExportPresetId={setExportPresetId}
+        exportPresetSlicesFromDocument={onSlice}
+      />,
+    );
+
+    const webtoon = screen.getByTestId("studio-export-destination-webtoon");
+    fireEvent.click(webtoon);
+    expect(webtoon.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-export-destination-readiness").textContent).toContain("세로 1280px 분할");
+
+    // 웹툰 투고 활성 상태에서 주 내려받기 CTA는 단일 페이지가 아니라 세로 분할 내보내기를 실행한다.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "JPG로 내려받기" }));
+    });
+    expect(onSlice).toHaveBeenCalledOnce();
+    expect(onDownloadSingle).not.toHaveBeenCalled();
+
+    // 배율을 바꾸면 exportPresetId와 함께 웹툰 투고처도 한 번만 해제된다.
+    setExportPresetId.mockClear();
+    const manual = screen.getByTestId("studio-export-manual-controls") as HTMLDetailsElement;
+    fireEvent.click(manual.querySelector("summary")!);
+    fireEvent.click(within(manual).getByRole("button", { name: "2×" }));
+    expect(setExportPresetId).toHaveBeenCalledExactlyOnceWith(null);
+    expect(webtoon.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("studio-export-webtoon-slice-action")).toBeNull();
+
+    // 다시 웹툰 투고 선택 후 인쇄·PDF DPI 또는 권장 배율을 바꿔도 투고처가 해제된다.
+    fireEvent.click(webtoon);
+    expect(webtoon.getAttribute("aria-pressed")).toBe("true");
+    const more = document.querySelector<HTMLDetailsElement>('[data-studio-export-more="true"]');
+    if (more && !more.open) fireEvent.click(more.querySelector(":scope > summary")!);
+    const printSection = document.querySelector<HTMLDetailsElement>('[data-studio-export-section="print"]');
+    if (printSection && !printSection.open) fireEvent.click(printSection.querySelector(":scope > summary")!);
+    fireEvent.change(screen.getByTestId("export-geometry-dpi"), { target: { value: "150" } });
+    expect(webtoon.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("studio-export-webtoon-slice-action")).toBeNull();
+
+    fireEvent.click(webtoon);
+    expect(webtoon.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("export-geometry-preset-print300-b6"));
+    expect(webtoon.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(webtoon);
+    expect(webtoon.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByTestId("export-geometry-trim-w"), { target: { value: "148" } });
+    fireEvent.change(screen.getByTestId("export-geometry-trim-h"), { target: { value: "210" } });
+    fireEvent.click(screen.getByTestId("export-geometry-recommend-scale"));
+    expect(webtoon.getAttribute("aria-pressed")).toBe("false");
+
+    // 웹툰 투고 선택 후 직접 고르기에서 PNG(또는 JPG)를 고르면 exportPresetId까지 함께 해제되어 단일 페이지 내보내기로 돌아간다.
+    fireEvent.click(webtoon);
+    expect(webtoon.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(manual).getByRole("button", { name: "PNG" }));
+    expect(webtoon.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("studio-export-webtoon-slice-action")).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "PNG로 내려받기" }));
+    });
+    expect(onDownloadSingle).toHaveBeenCalledOnce();
+
+    // 단행본 인쇄 선택 후 직접 고르기에서 배율 또는 형식을 바꾸면 인쇄 카드 선택이 해제된다.
+    const printCard = screen.getByTestId("studio-export-destination-print");
+    fireEvent.click(printCard);
+    expect(printCard.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(manual).getByRole("button", { name: "2×" }));
+    expect(printCard.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(printCard);
+    expect(printCard.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(manual).getByRole("button", { name: "JPG" }));
+    expect(printCard.getAttribute("aria-pressed")).toBe("false");
   });
 });

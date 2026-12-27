@@ -88,9 +88,20 @@ export class CharacterPoseV3Error extends Error {
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,255}$/u;
 const HASH = /^[a-f0-9]{8,128}$/iu;
-const REGIONS: readonly CharacterPoseRegion[] = [
-  "head", "torso", "left-arm", "right-arm", "left-leg", "right-leg", "left-hand", "right-hand",
-];
+const REGION_SET: Readonly<Record<CharacterPoseRegion, true>> = Object.freeze({
+  head: true,
+  torso: true,
+  "left-arm": true,
+  "right-arm": true,
+  "left-leg": true,
+  "right-leg": true,
+  "left-hand": true,
+  "right-hand": true,
+});
+
+function isPoseRegion(value: string): value is CharacterPoseRegion {
+  return Object.hasOwn(REGION_SET, value);
+}
 
 function finiteTuple(value: readonly number[], length: number): boolean {
   return value.length === length && value.every(Number.isFinite);
@@ -121,7 +132,7 @@ export function validateCharacterPoseDocumentV3(
     throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", "전체 신뢰도는 0~1이어야 해요.");
   }
   for (const [region, value] of Object.entries(input.confidence.regions)) {
-    if (!REGIONS.includes(region as CharacterPoseRegion) || !bounded01(Number(value))) {
+    if (!isPoseRegion(region) || !bounded01(Number(value))) {
       throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", "영역 신뢰도가 올바르지 않아요.");
     }
   }
@@ -138,7 +149,7 @@ export function validateCharacterPoseDocumentV3(
     }
   }
   for (const [region, value] of Object.entries(input.regionWeights)) {
-    if (!REGIONS.includes(region as CharacterPoseRegion) || !bounded01(Number(value))) {
+    if (!isPoseRegion(region) || !bounded01(Number(value))) {
       throw new CharacterPoseV3Error("CHARACTER_POSE_REGION_WEIGHT_INVALID", "영역 가중치는 0~1이어야 해요.");
     }
   }

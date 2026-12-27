@@ -15,6 +15,8 @@ import { unzipSync, zipSync } from "fflate";
 
 import type { Zippable } from "fflate";
 
+import { calculateStudioCrc32 } from "../studio-crc32";
+
 /** Raised from the hand-rolled writer's 100-file ceiling. */
 export const PROMO_ZIP_MAX_FILES = 2_000;
 /** Raised from the hand-rolled writer's 100MB ceiling (uncompressed total). */
@@ -26,24 +28,8 @@ const ZIP_FIXED_MTIME = new Date(Date.UTC(2000, 0, 1));
 /** Extensions that are already compressed; DEFLATE would only burn CPU. */
 const STORE_ONLY_EXTENSION = /\.(?:png|jpe?g|webp|avif|gif|mp4|webm|mp3|ogg|opus|zip|woff2)$/iu;
 
-const crc32Table = (() => {
-  const table = new Uint32Array(256);
-  for (let index = 0; index < table.length; index += 1) {
-    let value = index;
-    for (let bit = 0; bit < 8; bit += 1) {
-      value = (value & 1) === 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
-    }
-    table[index] = value >>> 0;
-  }
-  return table;
-})();
-
 export function promoCrc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (const byte of bytes) {
-    crc = (crc >>> 8) ^ (crc32Table[(crc ^ byte) & 0xff] ?? 0);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
+  return calculateStudioCrc32(bytes);
 }
 
 function assertSafeZipPath(path: string): void {

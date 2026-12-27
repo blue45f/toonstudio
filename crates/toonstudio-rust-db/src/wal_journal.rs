@@ -561,7 +561,18 @@ impl WalJournalStore for WalJournal {
         self.header.checkpoint_seq = checkpoint_seq;
         self.header.frame_seed = self.header.frame_seed.wrapping_add(1);
         let hdr = self.header.encode();
-        let mut rebuilt = Vec::with_capacity(WAL_HEADER_SIZE);
+        let retained_bytes: usize = retained_txns
+            .iter()
+            .map(|t| {
+                t.pages
+                    .iter()
+                    .map(|p| WAL_FRAME_HEADER_SIZE + p.data.len() + WAL_FRAME_TRAILER_SIZE)
+                    .sum::<usize>()
+                    + WAL_FRAME_HEADER_SIZE
+                    + WAL_FRAME_TRAILER_SIZE
+            })
+            .sum();
+        let mut rebuilt = Vec::with_capacity(WAL_HEADER_SIZE + retained_bytes);
         rebuilt.extend_from_slice(&hdr);
         for txn in retained_txns {
             for page in txn.pages {
@@ -585,9 +596,10 @@ impl WalJournalStore for WalJournal {
                 &[],
             );
         }
+        let rebuilt_len = rebuilt.len() as u64;
         match &mut self.backend {
             WalBackend::Memory(buf) => {
-                *buf = rebuilt.clone();
+                *buf = rebuilt;
             }
             WalBackend::File { file, .. } => {
                 file.set_len(0)?;
@@ -596,7 +608,7 @@ impl WalJournalStore for WalJournal {
                 file.sync_data()?;
             }
         }
-        self.valid_bytes_len = rebuilt.len() as u64;
+        self.valid_bytes_len = rebuilt_len;
         self.sync_count += 1;
         Ok(())
     }

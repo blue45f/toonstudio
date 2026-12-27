@@ -248,4 +248,17 @@ describe("multi-actor-physics-compositor engine", () => {
     expect(snapshot.actorCount).toBe(3);
     expect(snapshot.anatomyGuideEnabled).toBe(true);
   });
+
+  it("allocates unique actor IDs when adding an actor after a middle actor is removed", () => {
+    const stage3 = createMultiActorStage({ actorCount: 3 });
+    expect(stage3.actors.map((actor) => actor.id)).toEqual(["actor-1", "actor-2", "actor-3"]);
+
+    const afterRemoval = removeActorFromStage(stage3, "actor-2").stage;
+    expect(afterRemoval.actors.map((actor) => actor.id)).toEqual(["actor-1", "actor-3"]);
+
+    const afterAdd = addActorToStage(afterRemoval).stage;
+    const ids = afterAdd.actors.map((actor) => actor.id);
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
+  });
 });

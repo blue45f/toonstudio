@@ -457,30 +457,33 @@ export interface CharacterApplyPlan {
 /* Export contract                                                             */
 /* -------------------------------------------------------------------------- */
 
-export type CharacterSemanticPassId =
-  | "beauty"
-  | "flat"
-  | "shadow"
-  | "highlight"
+export const CHARACTER_SEMANTIC_PASS_IDS = [
+  "beauty",
+  "flat",
+  "shadow",
+  "highlight",
   /** Outer contour: line ink outside the clean silhouette. */
-  | "line-outer"
+  "line-outer",
   /** Lines inside the silhouette: occlusion edges of the toon outline, or colour edges. */
-  | "line-inner"
+  "line-inner",
   /** 3D pen strokes drawn on the model surface, rendered on their own. */
-  | "line-ink"
+  "line-ink",
   /** The hair's own toon outline, rendered alone to route the hair's lines into its group. */
-  | "line-hair"
-  | "surface-paint"
-  | "mask-face"
-  | "mask-eyes"
-  | "mask-hair"
-  | "mask-skin"
-  | "mask-top"
-  | "mask-bottom"
-  | "mask-shoes"
-  | "mask-accessory"
+  "line-hair",
+  "surface-paint",
+  "mask-face",
+  "mask-eyes",
+  "mask-hair",
+  "mask-skin",
+  "mask-top",
+  "mask-bottom",
+  "mask-shoes",
+  "mask-accessory",
   /** G09 의상 부위 번호 패스(R = 부위 번호, A = 255). 범례는 PSD 요청의 `garmentRegions` 에 따로 싣는다. */
-  | "garment-regions";
+  "garment-regions",
+] as const;
+
+export type CharacterSemanticPassId = (typeof CHARACTER_SEMANTIC_PASS_IDS)[number];
 
 export interface CharacterSemanticPass {
   readonly id: CharacterSemanticPassId;

@@ -21,6 +21,7 @@ import {
   STUDIO_AI_RATE_LIMIT_WINDOW_MS,
 } from "./studio-ai-admission";
 import {
+  STUDIO_AI_CLOUDFLARE_REFERENCE_IMAGE_MODEL_IDS,
   resolveStudioAiCapabilityProviders,
   resolveStudioAiReferenceImageProvider,
   studioAiCapabilityStatuses,
@@ -41,10 +42,9 @@ import {
   resolveStudioAiImageLimits,
   STUDIO_AI_IMAGE_BUDGET_STORE,
   STUDIO_AI_REFERENCE_IMAGE_BUDGET_UNITS,
-  studioAiImageBudgetDecision,
   type StudioAiImageBudgetDecision,
+  type StudioAiImageBudgetReserveResult,
   type StudioAiImageBudgetStore,
-  type StudioAiImageBudgetUsage,
   type StudioAiImageLimits,
 } from "./studio-ai-image-budget";
 import {
@@ -345,21 +345,42 @@ export class StudioAiImageService {
       }
     };
 
-    // lease를 잡은 뒤에 세야 같은 사용자의 직전 요청이 남긴 원장 행까지 포함된다(사용자당 동시 1건).
+    // 전역 일일 한도는 사용자별 lease와 별개로 경쟁하므로 advisory lock 안에서 조회·예약을 원자적으로 잡는다.
+    const firstCandidate = references.length > 0
+      ? resolveStudioAiReferenceImageProvider() ?? undefined
+      : resolveStudioAiCapabilityProviders("image-generation")[0];
+    const reservedModel = firstCandidate?.model
+      ?? (references.length > 0 ? STUDIO_AI_CLOUDFLARE_REFERENCE_IMAGE_MODEL_IDS[0] : "unknown");
+    const requestUnits = references.length > 0 ? STUDIO_AI_REFERENCE_IMAGE_BUDGET_UNITS : 1;
     const limits = resolveStudioAiImageLimits();
-    let usage: StudioAiImageBudgetUsage;
+    const startedAt = new Date();
+    let reservation: StudioAiImageBudgetReserveResult;
     try {
-      usage = await this.imageBudget.todayUsage(userId);
+      reservation = await this.imageBudget.reserve({
+        userId,
+        provider: firstCandidate?.provider ?? "cloudflare",
+        model: reservedModel,
+        requestUnits,
+        limits,
+        startedAt,
+      });
     } catch {
       await abandonBeforeSend();
       throw new StudioAiImageNotSentError(usageLedgerUnavailableException(), "FREE_AI_USAGE_LEDGER_UNAVAILABLE");
     }
-    const requestUnits = references.length > 0 ? STUDIO_AI_REFERENCE_IMAGE_BUDGET_UNITS : 1;
-    const decision = studioAiImageBudgetDecision(usage, limits, requestUnits);
-    if (decision !== "allowed") {
+    if (reservation.decision !== "allowed") {
       await abandonBeforeSend();
-      throw freeImageBudgetException(decision, limits);
+      throw freeImageBudgetException(reservation.decision, limits);
     }
+    const reservationId = reservation.id;
+    const usageBefore = reservation.usageBefore;
+    const releaseReservation = async () => {
+      try {
+        await this.imageBudget.releaseReservation(reservationId);
+      } catch {
+        console.error("[studio-ai] image usage reservation release failed");
+      }
+    };
 
     // 텍스트 경로와 같이, 원장 확인 대기가 lease를 갉아먹지 않도록 보내기 직전에 같은 token/fence로 갱신한다.
     // 더 새 fence가 lease를 가졌으면(만료 뒤 다른 탭이 잡음) 제공자에 보내지 않고 닫는다. 사용자당 동시 1건이
@@ -376,11 +397,13 @@ export class StudioAiImageService {
       // 아래에서 닫힌 상태로 처리한다.
     }
     if (!renewedLease) {
+      await releaseReservation();
       await abandonBeforeSend();
       throw new StudioAiImageNotSentError(admissionUnavailableException(), "FREE_AI_ADMISSION_UNAVAILABLE");
     }
-    // 제공자에 닿기 전에 끊긴 요청은 그림을 만들지 않았으므로 영수증을 풀고 장수에 남기지 않는다.
+    // 제공자에 닿기 전에 끊긴 요청은 그림을 만들지 않았으므로 영수증과 예약 행을 모두 푼다.
     if (clientSignal?.aborted) {
+      await releaseReservation();
       await abandonBeforeSend();
       throw new StudioAiImageNotSentError(clientClosedRequestException(), "REQUEST_CANCELLED_BEFORE_SEND");
     }
@@ -392,14 +415,11 @@ export class StudioAiImageService {
       // 제공자 호출 전에는 저장소 확인이 반드시 필요하다.
     }
     if (!sent) {
+      await releaseReservation();
       await abandonBeforeSend(true);
       throw new StudioAiImageNotSentError(admissionUnavailableException(), "FREE_AI_ADMISSION_UNAVAILABLE");
     }
 
-    const firstCandidate = references.length > 0
-      ? resolveStudioAiReferenceImageProvider() ?? undefined
-      : resolveStudioAiCapabilityProviders("image-generation")[0];
-    const startedAt = new Date();
     const upstream = new AbortController();
     let abortSource: "client" | "timeout" | undefined;
     const abortFromClient = () => {
@@ -415,9 +435,10 @@ export class StudioAiImageService {
     clientSignal?.addEventListener("abort", abortFromClient, { once: true });
     if (clientSignal?.aborted) abortFromClient();
     if (upstream.signal.aborted) {
-      // markSent와 호출 사이에 끊겼다. 제공자에 아무것도 보내지 않았으므로 확정된 사전 거절로 영수증을 푼다.
+      // markSent와 호출 사이에 끊겼다. 제공자에 아무것도 보내지 않았으므로 확정된 사전 거절로 영수증과 예약을 푼다.
       clearTimeout(timer);
       clientSignal?.removeEventListener("abort", abortFromClient);
+      await releaseReservation();
       try {
         await this.admissionGate.abandonSafeRejection(receiptMutation);
       } catch {
@@ -495,10 +516,10 @@ export class StudioAiImageService {
 
     if (receiptOutcome !== "not_sent" && status !== null) {
       try {
-        await this.imageBudget.record({
+        await this.imageBudget.finalizeReservation(reservationId, {
           userId,
           provider: run?.provider ?? firstCandidate?.provider ?? "cloudflare",
-          model: run?.model ?? firstCandidate?.model ?? "unknown",
+          model: run?.model ?? reservedModel,
           attemptCount: run?.failover ? 2 : 1,
           status,
           startedAt,
@@ -506,9 +527,11 @@ export class StudioAiImageService {
         });
       } catch {
         // 이미 만든 이미지는 돌려준다(새 요청 유도 방지). 원장 정합화용 운영 메타데이터만 남긴다.
-        if (run) console.error("[studio-ai] image usage record failed after success", { provider: run.provider });
+        if (run) console.error("[studio-ai] image usage finalize failed after success", { provider: run.provider });
         else if (!failure) failure = usageLedgerUnavailableException();
       }
+    } else {
+      await releaseReservation();
     }
 
     if (failure) throw failure;
@@ -529,7 +552,7 @@ export class StudioAiImageService {
       ...(run.failover ? { failover: run.failover } : {}),
       quota: {
         userDailyLimit: limits.userDailyImages,
-        userRemaining: Math.max(0, limits.userDailyImages - usage.userImages - 1),
+        userRemaining: Math.max(0, limits.userDailyImages - usageBefore.userImages - 1),
       },
       aiDisclosure: {
         aiGenerated: true,

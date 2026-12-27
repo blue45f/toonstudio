@@ -209,17 +209,23 @@ export function cycleNibTactileVfxMode(current: NibTactileVfxMode): NibTactileVf
   return current === "subtle" ? "vivid" : current === "vivid" ? "off" : "subtle";
 }
 
+let cachedProfileBrushId: string | undefined;
+let cachedProfileDrawMode: string | undefined;
+let cachedProfileSpec: NibVfxProfileSpec = NIB_VFX_PROFILES.gpen;
+
 /** 브러시 식별자·드로잉 모드에서 6종 매체 필기감 VFX 프로필을 결정한다. */
 export function resolveNibVfxProfile(brushId?: string, drawMode?: string): NibVfxProfileSpec {
+  if (brushId === cachedProfileBrushId && drawMode === cachedProfileDrawMode) return cachedProfileSpec;
   const modeToken = (drawMode ?? "").trim().toLowerCase();
   const token = (brushId ?? "").trim().toLowerCase();
-  if (modeToken === "eraser" || /(?:eraser|rubber|kneaded|vinyl|지우개)/u.test(token)) return NIB_VFX_PROFILES.eraser;
-  if (/(?:crayon|oil[-_\s]?pastel|craypas|wax|크레파스|크레용|오일파스텔)/u.test(token)) return NIB_VFX_PROFILES.crayon;
-  if (/(?:graphite|pencil|charcoal|pastel|chalk|conte|연필|목탄|파스텔)/u.test(token)) return NIB_VFX_PROFILES["graphite-pencil"];
-  if (/(?:watercolor|water[-_\s]?color|wash|sumi|aquarelle|gouache|수채|먹|워시)/u.test(token)) return NIB_VFX_PROFILES.watercolor;
-  if (/(?:oil|acrylic|impasto|bristle|knife|tempera|유화|아크릴|임파스토)/u.test(token)) return NIB_VFX_PROFILES.oil;
-  if (/(?:g[-_\s]?pen|ink|calligraphy|maru|kabura|saji|fountain|liner|pen|펜|잉크|캘리)/u.test(token)) return NIB_VFX_PROFILES.gpen;
-  return NIB_VFX_PROFILES.gpen;
+  let spec: NibVfxProfileSpec = NIB_VFX_PROFILES.gpen;
+  if (modeToken === "eraser" || /(?:eraser|rubber|kneaded|vinyl|지우개)/u.test(token)) spec = NIB_VFX_PROFILES.eraser;
+  else if (/(?:crayon|oil[-_\s]?pastel|craypas|wax|크레파스|크레용|오일파스텔)/u.test(token)) spec = NIB_VFX_PROFILES.crayon;
+  else if (/(?:graphite|pencil|charcoal|pastel|chalk|conte|연필|목탄|파스텔)/u.test(token)) spec = NIB_VFX_PROFILES["graphite-pencil"];
+  else if (/(?:watercolor|water[-_\s]?color|wash|sumi|aquarelle|gouache|수채|먹|워시)/u.test(token)) spec = NIB_VFX_PROFILES.watercolor;
+  else if (/(?:oil|acrylic|impasto|bristle|knife|tempera|유화|아크릴|임파스토)/u.test(token)) spec = NIB_VFX_PROFILES.oil;
+  cachedProfileBrushId = brushId; cachedProfileDrawMode = drawMode; cachedProfileSpec = spec;
+  return spec;
 }
 
 /**
@@ -297,6 +303,7 @@ export class NibTactileVfxEngine {
   private lastHeadingRad = 0;
   private lastWatercolorRingMs = -1000;
 
+  private readonly activeSlots: Uint16Array;
   private readonly strokePalette: string[];
   private strokePaletteCursor = 0;
   private lastRawStrokeColor = "";
@@ -309,6 +316,7 @@ export class NibTactileVfxEngine {
     const cap = Math.max(16, Math.min(MAX_NIB_VFX_PARTICLES, Math.floor(capacity)));
     this.capacity = cap;
     this.rngState = seed >>> 0 || 1;
+    this.activeSlots = new Uint16Array(cap);
     this.strokePalette = new Array<string>(STROKE_COLOR_PALETTE_SLOTS).fill("CanvasText");
     this.buffers = {
       capacity: cap,
@@ -360,30 +368,31 @@ export class NibTactileVfxEngine {
   }
 
   private resolveStrokePaletteIndex(sample: NibVfxPointerSample): number {
-    let cssColor = "";
+    let rawColor = "";
+    let cssColor: string;
     if (typeof sample.strokeColor === "string" && sample.strokeColor.length > 0) {
-      if (sample.strokeColor === this.lastRawStrokeColor) return this.lastStrokePaletteIdx;
-      cssColor = sample.strokeColor.trim();
+      rawColor = sample.strokeColor;
+      if (rawColor === this.lastRawStrokeColor) return this.lastStrokePaletteIdx;
+      cssColor = rawColor.trim();
+      if (!cssColor) return this.lastStrokePaletteIdx;
+      this.lastStrokeRgb0 = -1;
     } else if (sample.strokeRgb && sample.strokeRgb.length === 3) {
-      const [r, g, b] = sample.strokeRgb;
+      const r = sample.strokeRgb[0], g = sample.strokeRgb[1], b = sample.strokeRgb[2];
       if (r === this.lastStrokeRgb0 && g === this.lastStrokeRgb1 && b === this.lastStrokeRgb2) return this.lastStrokePaletteIdx;
-      this.lastStrokeRgb0 = r; this.lastStrokeRgb1 = g; this.lastStrokeRgb2 = b;
+      this.lastStrokeRgb0 = r; this.lastStrokeRgb1 = g; this.lastStrokeRgb2 = b; this.lastRawStrokeColor = "";
       cssColor = formatRgbAsCssColor4(r, g, b);
-    }
-    if (!cssColor || cssColor === this.lastRawStrokeColor) return this.lastStrokePaletteIdx;
+    } else return this.lastStrokePaletteIdx;
     for (let i = 0; i < STROKE_COLOR_PALETTE_SLOTS; i += 1) {
       if (this.strokePalette[i] === cssColor) {
-        this.lastRawStrokeColor = cssColor;
-        this.lastStrokePaletteIdx = i;
-        return i;
+        if (rawColor) this.lastRawStrokeColor = rawColor;
+        return (this.lastStrokePaletteIdx = i);
       }
     }
     const idx = this.strokePaletteCursor;
-    this.strokePaletteCursor = (this.strokePaletteCursor + 1) % STROKE_COLOR_PALETTE_SLOTS;
+    this.strokePaletteCursor = (idx + 1) % STROKE_COLOR_PALETTE_SLOTS;
     this.strokePalette[idx] = cssColor;
-    this.lastRawStrokeColor = cssColor;
-    this.lastStrokePaletteIdx = idx;
-    return idx;
+    if (rawColor) this.lastRawStrokeColor = rawColor;
+    return (this.lastStrokePaletteIdx = idx);
   }
 
   private allocParticle(
@@ -396,7 +405,10 @@ export class NibTactileVfxEngine {
     this.writeIndex = (idx + 1) % this.capacity;
     const b = this.buffers;
     if (b.active[idx] === 1) this.overwrittenSlots += 1;
-    else { b.active[idx] = 1; this.activeParticleCount += 1; }
+    else {
+      b.active[idx] = 1;
+      this.activeSlots[this.activeParticleCount++] = idx;
+    }
     b.kind[idx] = kindCode; b.subKind[idx] = subKind;
     b.colorSlot[idx] = colorSlot; b.strokePaletteIndex[idx] = strokePaletteIndex;
     b.x[idx] = x; b.y[idx] = y; b.vx[idx] = vx; b.vy[idx] = vy;
@@ -447,10 +459,10 @@ export class NibTactileVfxEngine {
 
     const modeMeta = NIB_TACTILE_VFX_MODE_META[activeMode];
     const hasColor = (typeof sample.strokeColor === "string" && sample.strokeColor.length > 0) || Boolean(sample.strokeRgb);
-    const strokeIdx = this.resolveStrokePaletteIndex(sample);
+    const strokeIdx = hasColor ? this.resolveStrokePaletteIndex(sample) : this.lastStrokePaletteIdx;
     const strokeSlot = hasColor ? NIB_VFX_COLOR_SLOT_STROKE : NIB_VFX_COLOR_SLOT_ACCENT;
-    const heading = this.lastHeadingRad;
-    const normal = heading + Math.PI * 0.5;
+    const heading = this.lastHeadingRad, normal = heading + Math.PI * 0.5;
+    const cosH = Math.cos(heading), sinH = Math.sin(heading), cosN = Math.cos(normal), sinN = Math.sin(normal);
     let spawned = 0;
 
     if (profile.id === "graphite-pencil") {
@@ -467,7 +479,7 @@ export class NibTactileVfxEngine {
         const r = (0.85 + this.nextRandom01() * 1.45) * modeMeta.sizeMultiplier;
         this.allocParticle(
           profile.kindCode, 0, strokeSlot, strokeIdx,
-          x + Math.cos(normal) * perp + Math.cos(heading) * along, y + Math.sin(normal) * perp + Math.sin(heading) * along,
+          x + cosN * perp + cosH * along, y + sinN * perp + sinH * along,
           Math.cos(scatter) * vel, Math.sin(scatter) * vel,
           r, r * 0.5, life, this.nextRandom01() * TAU, (this.nextRandom01() - 0.5) * 0.008,
           profile.drag, profile.gravityPxPerMs2, (0.36 + pressure01 * 0.42) * modeMeta.opacityMultiplier,
@@ -489,7 +501,7 @@ export class NibTactileVfxEngine {
         const r = (1.5 + this.nextRandom01() * 1.9) * modeMeta.sizeMultiplier;
         this.allocParticle(
           profile.kindCode, 0, strokeSlot, strokeIdx,
-          x + Math.cos(normal) * edge, y + Math.sin(normal) * edge,
+          x + cosN * edge, y + sinN * edge,
           Math.cos(eject) * vel, Math.sin(eject) * vel,
           r, r * 0.85, life, this.nextRandom01() * TAU, (this.nextRandom01() - 0.5) * 0.012,
           profile.drag, profile.gravityPxPerMs2, (0.5 + pressure01 * 0.38) * modeMeta.opacityMultiplier,
@@ -535,15 +547,13 @@ export class NibTactileVfxEngine {
       const life = profile.minLifeMs + this.nextRandom01() * (profile.maxLifeMs - profile.minLifeMs);
       const ribbonLen = Math.max(6, brushSizePx * 0.65) * modeMeta.sizeMultiplier;
       this.allocParticle(
-        profile.kindCode, 1, strokeSlot, strokeIdx,
-        x, y, Math.cos(heading) * 0.012, Math.sin(heading) * 0.012,
+        profile.kindCode, 1, strokeSlot, strokeIdx, x, y, cosH * 0.012, sinH * 0.012,
         ribbonLen, Math.max(3, brushSizePx * 0.45), life, heading, 0,
         profile.drag, 0, (0.32 + pressure01 * 0.28) * modeMeta.opacityMultiplier,
       );
       this.allocParticle(
         profile.kindCode, 0, NIB_VFX_COLOR_SLOT_HIGHLIGHT, strokeIdx,
-        x + Math.cos(normal) * ridgeOffset, y + Math.sin(normal) * ridgeOffset,
-        Math.cos(heading) * 0.018, Math.sin(heading) * 0.018,
+        x + cosN * ridgeOffset, y + sinN * ridgeOffset, cosH * 0.018, sinH * 0.018,
         ribbonLen * 0.72, Math.max(1.8, brushSizePx * 0.14), life * 0.9, heading, 0,
         profile.drag, 0, (0.45 + pressure01 * 0.35) * modeMeta.opacityMultiplier,
       );
@@ -556,14 +566,12 @@ export class NibTactileVfxEngine {
       const tailLen = Math.min(34, (10 + speedPxPerMs * 6.5) * modeMeta.sizeMultiplier);
       const life = profile.minLifeMs + this.nextRandom01() * (profile.maxLifeMs - profile.minLifeMs);
       this.allocParticle(
-        profile.kindCode, 0, strokeSlot, strokeIdx,
-        x, y, -Math.cos(heading) * 0.045 * speedBoost, -Math.sin(heading) * 0.045 * speedBoost,
+        profile.kindCode, 0, strokeSlot, strokeIdx, x, y, -cosH * 0.045 * speedBoost, -sinH * 0.045 * speedBoost,
         tailLen, Math.max(1.4, brushSizePx * 0.16), life, heading, 0,
         profile.drag, 0, Math.min(0.9, (0.42 + speedBoost * 0.2) * modeMeta.opacityMultiplier),
       );
       this.allocParticle(
-        profile.kindCode, 1, NIB_VFX_COLOR_SLOT_ACCENT, strokeIdx,
-        x, y, Math.cos(heading) * 0.025, Math.sin(heading) * 0.025,
+        profile.kindCode, 1, NIB_VFX_COLOR_SLOT_ACCENT, strokeIdx, x, y, cosH * 0.025, sinH * 0.025,
         (2.4 + speedBoost * 1.4) * modeMeta.sizeMultiplier, 0.8, life * 0.78, heading, 0.01,
         0.87, 0, Math.min(0.95, 0.56 * modeMeta.opacityMultiplier),
       );
@@ -589,30 +597,27 @@ export class NibTactileVfxEngine {
     return spawned;
   }
 
-  /** 고정 SoA 버퍼를 `dtMs`만큼 적분하고 남은 활성 입자 수를 반환한다(0이면 rAF 즉시 정지). */
+  /** 활성 인덱스 목록만 O(activeCount) 순회·swap-remove 적분하고 남은 활성 입자 수를 반환한다. */
   step(dtMs: number): number {
     if (!Number.isFinite(dtMs) || dtMs <= 0 || this.activeParticleCount === 0) return this.activeParticleCount;
-    const clampedDt = dtMs > 100 ? 100 : dtMs;
-    const frameFactor = clampedDt / FRAME_STEP_MS;
-    const b = this.buffers;
-    let remaining = 0;
-    for (let i = 0; i < this.capacity; i += 1) {
-      if (b.active[i] === 0) continue;
-      const nextAge = b.ageMs[i] + clampedDt;
-      if (nextAge >= b.lifeMs[i]) {
-        b.active[i] = 0;
+    const clampedDt = dtMs > 100 ? 100 : dtMs, frameFactor = clampedDt / FRAME_STEP_MS;
+    const b = this.buffers, activeSlots = this.activeSlots;
+    let count = this.activeParticleCount, pos = 0, lastDrag = -1, lastDragPow = 1;
+    while (pos < count) {
+      const i = activeSlots[pos]!, nextAge = b.ageMs[i]! + clampedDt;
+      if (nextAge >= b.lifeMs[i]!) {
+        b.active[i] = 0; count -= 1;
+        if (pos < count) activeSlots[pos] = activeSlots[count]!;
         continue;
       }
       b.ageMs[i] = nextAge;
-      const dragPow = Math.pow(b.drag[i], frameFactor);
-      b.vx[i] *= dragPow;
-      b.vy[i] = (b.vy[i] + b.gravity[i] * clampedDt) * dragPow;
-      b.x[i] += b.vx[i] * clampedDt;
-      b.y[i] += b.vy[i] * clampedDt;
-      b.angle[i] += b.spin[i] * clampedDt;
-      remaining += 1;
+      const drag = b.drag[i]!;
+      if (drag !== lastDrag) { lastDrag = drag; lastDragPow = Math.pow(drag, frameFactor); }
+      const vx = b.vx[i]! * lastDragPow, vy = (b.vy[i]! + b.gravity[i]! * clampedDt) * lastDragPow;
+      b.vx[i] = vx; b.vy[i] = vy; b.x[i] += vx * clampedDt; b.y[i] += vy * clampedDt; b.angle[i] += b.spin[i]! * clampedDt;
+      pos += 1;
     }
-    this.activeParticleCount = remaining;
-    return remaining;
+    this.activeParticleCount = count;
+    return count;
   }
 }

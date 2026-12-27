@@ -1,3 +1,12 @@
+/**
+ * Alternate, currently UNWIRED Cloudflare Worker entry module for future
+ * federated data-plane routing experiments.
+ *
+ * Production traffic uses `deploy/cloudflare-static/src/index.ts` as configured
+ * by `deploy/cloudflare-static/wrangler.jsonc` (`main: "src/index.ts"`).
+ * Do not deploy or assume runtime parity without explicitly wiring it there
+ * and reconciling all origin contracts.
+ */
 import { hasAuthOrSessionHeaders } from "../edge-api-lane-router.mjs";
 
 import { isPublicReadPath } from "./edge-public-read-fallback";

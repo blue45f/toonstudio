@@ -75,7 +75,29 @@ import {
   type WebtoonProductionAssistInput,
 } from "./assist-webtoon-production-schemas";
 
-export * from "./assist-competitor-full-suite-schemas";
+export {
+  Assist3dHandHeadRigReportSchema, AssistActionWeaponMotionArcReportSchema,
+  AssistBackgroundPerspectiveReportSchema, AssistFoodTablewareBanquetReportSchema,
+  AssistMagicAuraElementalSigilReportSchema, AssistMirrorWaterWindowReflectionReportSchema,
+  AssistSakugaMotionReportSchema, AssistScreenplayLoraBridgeReportSchema, AssistSketchToLineartReportSchema,
+  AssistSpeechBubbleTailOcclusionReportSchema, AssistStyleTransferReportSchema,
+  AssistTurnaroundOrthographicReportSchema, AssistVehicleSteedHarnessReportSchema, WEBTOON_STYLE_PRESETS,
+  buildLocal3dHandHeadPoseAndLtRig, buildLocalActionWeaponMotionArcSmearLock,
+  buildLocalBackgroundPerspectivePropScaleLock, buildLocalFoodTablewareBanquetLock,
+  buildLocalMagicAuraElementalSigilLock, buildLocalMirrorWaterWindowReflectionLock,
+  buildLocalSakugaMotionAndFacialMatrix, buildLocalScreenplayBeatAndLoraLock,
+  buildLocalSketchToLineartLayerSplit, buildLocalSpeechBubbleTailOcclusionLock,
+  buildLocalStyleTransferAndRelighting, buildLocalTurnaroundOrthographicSheetLock,
+  buildLocalVehicleSteedCarriageHarnessLock,
+} from "./assist-competitor-full-suite-schemas";
+export type {
+  Assist3dHandHeadRigReport, AssistActionWeaponMotionArcReport, AssistBackgroundPerspectiveReport,
+  AssistFoodTablewareBanquetReport, AssistMagicAuraElementalSigilReport,
+  AssistMirrorWaterWindowReflectionReport, AssistSakugaMotionReport, AssistScreenplayLoraBridgeReport,
+  AssistSketchToLineartReport, AssistSpeechBubbleTailOcclusionReport, AssistStyleTransferReport,
+  AssistTurnaroundOrthographicReport, AssistVehicleSteedHarnessReport, CompetitorEngineExecutionMeta,
+  WebtoonStylePreset, WebtoonStyleTransferPresetId,
+} from "./assist-competitor-full-suite-schemas";
 
 const MAX_OUTPUT_TOKENS = 4_096;
 /** 콘티 지시문에 한 줄로 들어가는 요약과, 컷 카드에 들어가는 안내의 글자 수. */

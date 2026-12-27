@@ -364,3 +364,56 @@ it("소재 등록 화면 상단에 3대 판매자 탭과 UUID 검증된 내 스�
   expect(screen.getByTestId("market-seller-open-storefront").getAttribute("href"))
     .toBe(`/market/creator/${validUuid}`);
 });
+
+it("clears previous manifestText, sourceName, and submit availability when an invalid file is selected", async () => {
+  const validSource = source(null);
+  const validFile = new File([validSource], "valid.toonmarket.json", { type: "application/json" });
+  Object.defineProperty(validFile, "text", { value: async () => validSource });
+
+  const page = render(view());
+  const input = page.container.querySelector<HTMLInputElement>("#market-authority-manifest-file")!;
+
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [validFile] } });
+  });
+  expect((screen.getByLabelText("공개 Manifest JSON") as HTMLTextAreaElement).value).toBe(validSource);
+  expect(screen.getByText("valid.toonmarket.json")).toBeTruthy();
+  expect(submit().disabled).toBe(false);
+
+  const hugeFile = new File(["x"], "huge.json", { type: "application/json" });
+  Object.defineProperty(hugeFile, "size", { value: 512 * 1024 + 1 });
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [hugeFile] } });
+  });
+  expect((screen.getByLabelText("공개 Manifest JSON") as HTMLTextAreaElement).value).toBe("");
+  expect(screen.queryByText("valid.toonmarket.json")).toBeNull();
+  expect(submit().disabled).toBe(true);
+  expect(screen.getByRole("alert").textContent).toContain("512KB");
+
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [validFile] } });
+  });
+  expect(submit().disabled).toBe(false);
+
+  const wrongType = new File(["plain"], "notes.txt", { type: "text/plain" });
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [wrongType] } });
+  });
+  expect((screen.getByLabelText("공개 Manifest JSON") as HTMLTextAreaElement).value).toBe("");
+  expect(screen.queryByText("valid.toonmarket.json")).toBeNull();
+  expect(submit().disabled).toBe(true);
+
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [validFile] } });
+  });
+  expect(submit().disabled).toBe(false);
+
+  const brokenFile = new File(["{}"], "broken.json", { type: "application/json" });
+  Object.defineProperty(brokenFile, "text", { value: async () => { throw new Error("read fail"); } });
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [brokenFile] } });
+  });
+  expect((screen.getByLabelText("공개 Manifest JSON") as HTMLTextAreaElement).value).toBe("");
+  expect(screen.queryByText("valid.toonmarket.json")).toBeNull();
+  expect(submit().disabled).toBe(true);
+});

@@ -46,6 +46,7 @@ import type {
   StudioBg3dLinkedVrmPreparedState,
   StudioBg3dLinkedVrmRuntimeOwner,
 } from "./studio-bg3d-shared-vrm-runtime";
+import type { StudioBg3dRuntimeAssetQualityInput } from "./studio-bg3d-runtime-asset-quality";
 import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import type { VRM } from "@pixiv/three-vrm";
 import type { Object3D } from "three";
@@ -427,6 +428,8 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   onStatus: (identityKey: string, status: ProjectionStatus) => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
+  const renderer = useThree((state) =>
+    ((state as { readonly gl?: StudioBg3dRuntimeAssetQualityInput["renderer"] }).gl ?? null));
   const identityKey = projectionIdentityKey(source);
   const projection = source.compatibility.appearanceProjection;
   const fullySupported = projection.wardrobe.status !== "unsupported"
@@ -500,6 +503,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
       if (runtimeOwner.vrm !== vrm) throw new Error("stale-vrm-runtime-owner");
       const result = runtimeOwner.prepare(preparedSource, identityKey, {
         projectHandProps: fullySupported,
+        ...(renderer ? { renderer } : {}),
       });
       if (!result.ok) {
         baseProjectionRef.current = {
@@ -571,6 +575,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     fullySupported,
     identityKey,
     invalidate,
+    renderer,
     runtimeOwner,
     vrm,
   ]);
@@ -728,6 +733,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
               instance={instance}
               metrics={effectivePropRigMetrics}
               rigRevision={preparedForIdentity.rigRevision}
+              renderer={renderer}
               onAttachmentStatus={handlePropAttachmentStatus}
               onProjectionMount={handleProjectionMount}
             />

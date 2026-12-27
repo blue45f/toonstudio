@@ -5,7 +5,19 @@ import {
 } from "./studio-brush-quality-foundation";
 import { STUDIO_BRUSH_QUALITY_PORTFOLIO } from "./studio-brush-quality-portfolio-data";
 
-export * from "./studio-brush-quality-foundation";
+export {
+  STUDIO_BRUSH_HAND_FEEL_PROFILES, STUDIO_BRUSH_LIVE_COMMIT_GATES, STUDIO_BRUSH_QUALITY_ENGINE_PINS,
+  STUDIO_BRUSH_QUALITY_PORTFOLIO_VERSION, STUDIO_BRUSH_QUALITY_SCORE_WEIGHTS, STUDIO_BRUSH_TEXTURE_PROFILES,
+  selectStudioBrushQualityEngine, studioBrushQualityOnlyScore, studioBrushQualityTotalScore,
+} from "./studio-brush-quality-foundation";
+export type {
+  StudioBrushHandFeelAxes, StudioBrushHandFeelProfile, StudioBrushHandFeelProfileId,
+  StudioBrushLiveCommitQualityGateId, StudioBrushMeasuredEngineCandidate, StudioBrushMeasuredQualityAxes,
+  StudioBrushQualityBackendId, StudioBrushQualityEngineDecision, StudioBrushQualityEnginePin,
+  StudioBrushQualityEnginePinId, StudioBrushQualityMedium, StudioBrushQualityPortfolioEntry,
+  StudioBrushQualityPortfolioSource, StudioBrushQualityPortfolioTier, StudioBrushTextureAxes,
+  StudioBrushTextureProfile, StudioBrushTextureProfileId,
+} from "./studio-brush-quality-foundation";
 
 export { STUDIO_BRUSH_QUALITY_PORTFOLIO };
 

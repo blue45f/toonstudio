@@ -20,6 +20,8 @@ import { lockStudioReviewPreviewStorage } from "./studio-review-preview-storage"
 import { studioReviewPageRasterSchema, type StudioReviewPageRaster } from "./studio-review-source-map";
 import { loadStudioReviewCaptureSourceRevision } from "./studio-review-capture-source-revision";
 import { loadStudioReviewCaptureSource } from "./studio-review-capture-purpose";
+import { studioCrdtWorkAdvisoryLockQuery } from "../creator/studio-crdt.repository";
+import { studioScopedPg } from "../creator/studio-scoped-write-store";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
 
 export type StudioReviewPreviewCaptureStatus = { readonly status: "pending" | "cancelled" }
@@ -71,6 +73,37 @@ function verifySource(row: SourceRow, input: StudioReviewPreviewCapture): void {
     ? (row.doc as Record<string, unknown>).pagesList : null;
   if (row.revision !== input.sourceServerRevision || studioReviewPreviewDigest(row.doc) !== input.sourceContentDigest
     || !Array.isArray(pages) || pages.length !== input.pageCount) invariant("preview-source-version-mismatch");
+}
+
+async function loadTargetArtifactForCancel(
+  client: PoolClient,
+  intent: StudioReviewPreviewIntent,
+): Promise<{ readonly headRevisionId: string }> {
+  await studioScopedPg(client).query(studioCrdtWorkAdvisoryLockQuery(intent.workId));
+  const work = await client.query<{ id: string }>(
+    `SELECT id FROM creator_work WHERE id = $1 FOR UPDATE`,
+    [intent.workId],
+  );
+  if (work.rows.length !== 1) throw new StudioProjectNotFoundError("work");
+  if (intent.artifactId !== artifactIdFor(intent.workId)) invariant("preview-target-mismatch");
+  const found = await client.query<{
+    projectId: string;
+    workId: string;
+    headRevisionId: string;
+    kind: string;
+  }>(
+    `SELECT artifact."projectId", project."workId", artifact."headRevisionId", artifact.kind
+     FROM studio_artifact artifact
+     JOIN studio_project_graph project ON project.id = artifact."projectId"
+     WHERE artifact.id = $1 FOR UPDATE OF artifact`,
+    [intent.artifactId],
+  );
+  const row = found.rows[0];
+  if (!row) throw new StudioProjectNotFoundError("artifact");
+  if (row.workId !== intent.workId || row.projectId !== intent.projectId || row.kind !== "review-snapshot") {
+    invariant("preview-target-mismatch");
+  }
+  return { headRevisionId: row.headRevisionId };
 }
 
 async function target(client: PoolClient, actor: string, intent: StudioReviewPreviewIntent, checkHead: boolean) {
@@ -206,7 +239,7 @@ export class StudioReviewPreviewProducerRepository {
 
   async findPrepared(actor: string, input: StudioReviewPreviewCapture): Promise<StudioReviewPreviewIntent | null> {
     const client = await dbPool.connect();
-    try { await workSource(client, actor, input.workId, false, input.writeContext); return await preparedReceipt(client, actor, input); }
+    try { return await preparedReceipt(client, actor, input); }
     finally { client.release(); }
   }
 
@@ -334,7 +367,9 @@ export class StudioReviewPreviewProducerRepository {
       }
       // Keep metadata monotonic across clock adjustment and legacy client-dated
       // artifacts without relaxing either database time constraint.
-      await client.query(`UPDATE studio_artifact SET "headRevisionId"=$2,"updatedAt"=GREATEST("createdAt","updatedAt",clock_timestamp()) WHERE id=$1`, [intent.artifactId, checkpointId]);
+      // Advance headRevisionId to the new submission revision whose child is review-snapshot,
+      // matching commitRevision() so later `approved` commits pass approval snapshot head checks.
+      await client.query(`UPDATE studio_artifact SET "headRevisionId"=$2,"updatedAt"=GREATEST("createdAt","updatedAt",clock_timestamp()) WHERE id=$1`, [intent.artifactId, submissionId]);
       const result: StoredReceipt = { status: "completed", fingerprint: studioReviewPreviewDigest(intent), subject: {
         schemaVersion: 1, workId: intent.workId, projectId: intent.projectId, artifactId: intent.artifactId,
         reviewId, revisionId, rootGraphHash: intent.sourceContentDigest } };
@@ -346,14 +381,16 @@ export class StudioReviewPreviewProducerRepository {
 
   async cancel(actor: string, intent: StudioReviewPreviewIntent): Promise<StudioReviewPreviewCaptureStatus> {
     return transaction(async (client) => {
-      await workSource(client, actor, intent.workId, true, intent.writeContext);
-      const access = await target(client, actor, intent, false);
+      // 제한 편집의 취소도 현재 배정을 확인한 뒤 대상과 영수증을 잠근다.
+      // 일반 편집자가 자신의 미완료 업로드를 정리하는 경로는 그대로 둔다.
+      if (intent.writeContext) await workSource(client, actor, intent.workId, true, intent.writeContext);
+      const artifact = await loadTargetArtifactForCancel(client, intent);
       await assertPrepared(client, actor, intent);
       const prior = await receipt(client, actor, intent);
       if (prior) return prior;
       const result: StoredReceipt = { status: "cancelled", fingerprint: studioReviewPreviewDigest(intent) };
       await client.query(`INSERT INTO studio_mutation_receipt ("artifactId","actorUserId","idempotencyKeyHash","requestHash","resultRevisionId",response) VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
-        [intent.artifactId, actor, studioReviewPreviewIntentKey(actor, intent), studioReviewPreviewDigest(intent), access.row.headRevisionId, JSON.stringify(result)]);
+        [intent.artifactId, actor, studioReviewPreviewIntentKey(actor, intent), studioReviewPreviewDigest(intent), artifact.headRevisionId, JSON.stringify(result)]);
       return result;
     });
   }
@@ -361,7 +398,7 @@ export class StudioReviewPreviewProducerRepository {
   async listCaptureAssets(actor: string, intent: StudioReviewPreviewIntent): Promise<readonly { assetId: string; sha256: string; generated: boolean }[]> {
     const client = await dbPool.connect();
     try {
-      await workSource(client, actor, intent.workId, false, intent.writeContext);
+      await assertPrepared(client, actor, intent);
       const key = studioReviewPreviewIntentKey(actor, intent);
       const result = await client.query<{ assetId: string; sha256: string; generated: boolean }>(
         `SELECT asset."assetId", asset.sha256, EXISTS(SELECT 1 FROM creator_work_asset_storage_reference reference

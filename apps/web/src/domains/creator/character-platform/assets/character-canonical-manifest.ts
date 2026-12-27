@@ -1,6 +1,9 @@
 import { compareCodeUnitStrings } from "@/shared/lib/compare-code-unit-strings";
 
-import type { CharacterSemanticPassId } from "../sculpt-workspace/character-sculpt-contract";
+import {
+  CHARACTER_SEMANTIC_PASS_IDS,
+  type CharacterSemanticPassId,
+} from "../sculpt-workspace/character-sculpt-contract";
 
 export const CHARACTER_CANONICAL_MANIFEST_VERSION = 2 as const;
 
@@ -244,6 +247,12 @@ function isSemanticPart(value: string): value is CharacterSemanticPart {
   ].includes(value);
 }
 
+const SEMANTIC_PASS_ID_SET: ReadonlySet<string> = new Set(CHARACTER_SEMANTIC_PASS_IDS);
+
+function isSemanticPassId(value: unknown): value is CharacterSemanticPassId {
+  return typeof value === "string" && SEMANTIC_PASS_ID_SET.has(value);
+}
+
 function isPartSlot(value: unknown): value is CharacterCanonicalPartSlot {
   return typeof value === "string" && [
     "eyes", "irises", "nose", "mouth", "ears", "hair", "top", "bottom", "shoes", "accessory",
@@ -399,8 +408,9 @@ export function isCharacterCanonicalManifestV2(value: unknown): value is Charact
   }
 
   const exports = value.exports;
-  if (!isRecord(exports) || !isStringArray(exports.supportedPasses, 64) || !isRecord(exports.psdLayerMap)) return false;
-  if (!Object.values(exports.psdLayerMap).every(isString)) return false;
+  if (!isRecord(exports) || !Array.isArray(exports.supportedPasses) || exports.supportedPasses.length > 64) return false;
+  if (!exports.supportedPasses.every(isSemanticPassId) || !isRecord(exports.psdLayerMap)) return false;
+  if (!Object.entries(exports.psdLayerMap).every(([key, label]) => isSemanticPassId(key) && isString(label))) return false;
 
   const quality = value.quality;
   if (!isRecord(quality) || !isString(quality.reportFile) || !isFiniteNumber(quality.minimumScore)) return false;
@@ -449,4 +459,46 @@ export function canonicalManifestCapabilityIds(
   if (manifest.fitting.colliders.length > 0) capabilities.add("collision-profile");
   if ((manifest.parts?.length ?? 0) > 0) capabilities.add("modular-character-parts");
   return Object.freeze([...capabilities].sort(compareCodeUnitStrings));
+}
+
+export interface LoadedCharacterModelIdentity {
+  readonly version: string | null;
+  readonly contentSha256: string | null;
+}
+
+export function normalizeCharacterManifestSha256(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  const hex = trimmed.startsWith("sha256:") ? trimmed.slice("sha256:".length) : trimmed;
+  return /^[0-9a-f]{64}$/u.test(hex) ? hex : null;
+}
+
+export function assertCanonicalManifestMatchesModel(
+  manifest: CharacterCanonicalManifestV2,
+  modelId: string,
+  loaded: LoadedCharacterModelIdentity,
+  source: "import" | "stored",
+): void {
+  if (manifest.identity.assetId !== modelId) {
+    throw new CharacterCanonicalManifestError(
+      "CHARACTER_MANIFEST_INVALID",
+      source === "import"
+        ? `현재 모델 식별자: ${modelId}. 매니페스트의 assetId를 확인해 주세요.`
+        : `매니페스트 대상 ${manifest.identity.assetId}과 현재 모델 ${modelId}이 달라요.`,
+    );
+  }
+  if (loaded.version !== null && manifest.identity.version !== loaded.version) {
+    throw new CharacterCanonicalManifestError(
+      "CHARACTER_MANIFEST_INVALID",
+      `현재 모델 버전(${loaded.version})과 매니페스트 버전(${manifest.identity.version})이 달라요.`,
+    );
+  }
+  const manifestSha256 = normalizeCharacterManifestSha256(manifest.provenance.contentSha256);
+  const loadedSha256 = normalizeCharacterManifestSha256(loaded.contentSha256) ?? loaded.contentSha256;
+  if (loadedSha256 !== null && manifestSha256 !== loadedSha256) {
+    throw new CharacterCanonicalManifestError(
+      "CHARACTER_MANIFEST_INVALID",
+      "현재 모델 파일의 SHA-256 해시가 매니페스트와 달라요.",
+    );
+  }
 }

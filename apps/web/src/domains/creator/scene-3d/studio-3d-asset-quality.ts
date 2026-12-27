@@ -256,14 +256,14 @@ export interface Studio3dAssetQualityPassport {
 const HARD_FAILURE_SET = new Set<string>(STUDIO_3D_QUALITY_HARD_FAILURES);
 const PROFILE_SET = new Set<string>(STUDIO_3D_RUNTIME_PROFILES);
 
-function hasControlCharacters(value: string): boolean {
+export function hasControlCharacters(value: string): boolean {
   return Array.from(value).some(character => {
     const codePoint = character.codePointAt(0);
     return codePoint !== undefined && (codePoint < 32 || codePoint === 127);
   });
 }
 
-function requiredText(value: string, field: string, maximumLength: number): string {
+export function requiredText(value: string, field: string, maximumLength: number): string {
   const normalized = value.normalize("NFKC").trim();
   if (!normalized || normalized.length > maximumLength || hasControlCharacters(normalized)) {
     throw new TypeError(`${field} 값이 올바르지 않습니다.`);

@@ -74,13 +74,17 @@ export function DiscoverHubPage() {
   const [query, setQuery] = useState(() => urlQuery);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isComposingRef = useRef(false);
+  const prevUrlQueryRef = useRef(urlQuery);
   const [genresOpened, setGenresOpened] = useState(false);
   const [moodPicksOpened, setMoodPicksOpened] = useState(false);
   const [memoryFinderOpened, setMemoryFinderOpened] = useState(false);
   const [moreToolsOpened, setMoreToolsOpened] = useState(false);
 
   useLayoutEffect(() => {
-    setQuery(urlQuery);
+    if (prevUrlQueryRef.current !== urlQuery) {
+      prevUrlQueryRef.current = urlQuery;
+      setQuery(urlQuery);
+    }
     return takePublicOpening("discover", setQuery);
   }, [urlQuery]);
 

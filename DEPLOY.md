@@ -69,7 +69,7 @@ pnpm catalog:gen
 pnpm run verify
 ```
 
-`pnpm catalog:gen`은 `apps/api/data/catalog.json.gz`를 읽어 `apps/web/public/data/*.json`과 `apps/web/public/data/ranking/*.json`을 만듭니다. 이 산출물은 빌드 시 다시 생성되며, 랭킹 기본 뷰는 `disableLive=true` 스냅샷 산식으로 사전 계산됩니다.
+`pnpm catalog:gen`은 `data/catalog/catalog.json.gz`를 읽어 `apps/web/public/data/*.json`과 `apps/web/public/data/ranking/*.json`을 만듭니다. 이 산출물은 빌드 시 다시 생성되며, 랭킹 기본 뷰는 `disableLive=true` 스냅샷 산식으로 사전 계산됩니다.
 
 ## 2. 정적 웹과 Core API 배포
 
@@ -219,7 +219,7 @@ GitHub는 OAuth App의 Client ID/Secret을 Core API에 주입합니다. 자세�
 없으며, 데이터는 아래 수동 절차로만 바뀝니다.
 
 1. 로컬에서 플랫폼별 robots.txt·이용약관·API 정책·호출량 제한을 확인한다.
-2. `pnpm catalog:update:manual`을 실행해 수집 결과를 기존 `apps/api/data/catalog.json.gz`에 병합하고
+2. `pnpm catalog:update:manual`을 실행해 수집 결과를 기존 `data/catalog/catalog.json.gz`에 병합하고
    `apps/web/public/data/*.json`을 다시 만든다.
 3. `git diff --stat`과 작품 수·플랫폼별 건수·샘플 상세를 검토한다. 관련 정보가 필요하면
    `pnpm related:update:manual`도 별도로 실행한다.

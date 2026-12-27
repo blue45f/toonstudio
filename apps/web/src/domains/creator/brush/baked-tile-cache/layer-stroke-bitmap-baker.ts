@@ -77,7 +77,7 @@ export interface LayerStrokeBitmapBakerOptions {
 }
 
 function clamp01(v: number): number { return v <= 0 ? 0 : v >= 1 ? 1 : v; }
-function clampByte(v: number): number { return v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v); }
+function clampByte(v: number): number { return v <= 0 ? 0 : v >= 255 ? 255 : (v + 0.5) | 0; }
 
 export function makeBakerTileKey(layerId: string, tx: number, ty: number): string {
   return `${layerId}:${tx},${ty}`;
@@ -122,7 +122,7 @@ export function compositeRgbaPixelInto(
     return;
   }
 
-  const da = daByte / 255;
+  const da = BYTE_TO_UNIT[daByte & 255]!;
   const invSa = 1 - sa;
   const outA = sa + da * invSa;
   if (outA <= 1e-6) return;
@@ -164,20 +164,22 @@ export function compositeRgbaPixelInto(
   dst[dstOffset + 3] = clampByte(outA * 255);
 }
 
+const KM_BATCH_RETAIN_CAP = 4096;
 let kmBatchInputs = new Float64Array(0);
 let kmBatchOutputs = new Float64Array(0);
 let kmBatchMeta = new Float64Array(0);
 
-function ensureKmBatchCapacity(sampleCount: number): void {
+function ensureKmBatchCapacity(sampleCount: number, liveCount = 0): void {
   if (kmBatchInputs.length >= sampleCount * 7) return;
   let nextCap = Math.max(256, Math.floor(kmBatchInputs.length / 7) * 2);
   while (nextCap < sampleCount) nextCap *= 2;
   const nextInputs = new Float64Array(nextCap * 7);
   const nextOutputs = new Float64Array(nextCap * 3);
   const nextMeta = new Float64Array(nextCap * 8);
-  nextInputs.set(kmBatchInputs);
-  nextOutputs.set(kmBatchOutputs);
-  nextMeta.set(kmBatchMeta);
+  if (liveCount > 0) {
+    nextInputs.set(kmBatchInputs.subarray(0, liveCount * 7));
+    nextMeta.set(kmBatchMeta.subarray(0, liveCount * 8));
+  }
   kmBatchInputs = nextInputs;
   kmBatchOutputs = nextOutputs;
   kmBatchMeta = nextMeta;
@@ -308,6 +310,8 @@ export function compositeTileSubRectInto(
   const wetStrength = clamp01(options.wetMixStrength ?? 0.85);
   const useWasmBatch = isWasmKm16PigmentMixAvailable();
   let sampleCount = 0;
+  let kmCap = (kmBatchInputs.length / 7) | 0;
+  let kmInputs = kmBatchInputs, kmMeta = kmBatchMeta;
   for (let ly = minY; ly < maxY; ly += 1) {
     let pxIdx = ly * BAKER_TILE_SIZE + minX, offset = pxIdx * 4;
     for (let lx = minX; lx < maxX; ) {
@@ -331,13 +335,16 @@ export function compositeTileSubRectInto(
             if (!useWasmBatch) {
               mixPigmentsKubelkaMunkCompositePixelInto(dstTile, offset, sr, sg, sb, sa, da, outA, wetStrength);
             } else {
-              ensureKmBatchCapacity(sampleCount + 1);
+              if (sampleCount >= kmCap) {
+                ensureKmBatchCapacity(sampleCount + 1, sampleCount);
+                kmInputs = kmBatchInputs; kmMeta = kmBatchMeta; kmCap = (kmInputs.length / 7) | 0;
+              }
               const inOff = sampleCount * 7;
-              kmBatchInputs[inOff] = dstTile[offset]!; kmBatchInputs[inOff + 1] = dstTile[offset + 1]!; kmBatchInputs[inOff + 2] = dstTile[offset + 2]!;
-              kmBatchInputs[inOff + 3] = sr; kmBatchInputs[inOff + 4] = sg; kmBatchInputs[inOff + 5] = sb; kmBatchInputs[inOff + 6] = sa / outA;
+              kmInputs[inOff] = dstTile[offset]!; kmInputs[inOff + 1] = dstTile[offset + 1]!; kmInputs[inOff + 2] = dstTile[offset + 2]!;
+              kmInputs[inOff + 3] = sr; kmInputs[inOff + 4] = sg; kmInputs[inOff + 5] = sb; kmInputs[inOff + 6] = sa / outA;
               const meta = sampleCount * 8;
-              kmBatchMeta[meta] = offset; kmBatchMeta[meta + 1] = sr; kmBatchMeta[meta + 2] = sg; kmBatchMeta[meta + 3] = sb;
-              kmBatchMeta[meta + 4] = sa; kmBatchMeta[meta + 5] = da; kmBatchMeta[meta + 6] = outA; kmBatchMeta[meta + 7] = wetStrength;
+              kmMeta[meta] = offset; kmMeta[meta + 1] = sr; kmMeta[meta + 2] = sg; kmMeta[meta + 3] = sb;
+              kmMeta[meta + 4] = sa; kmMeta[meta + 5] = da; kmMeta[meta + 6] = outA; kmMeta[meta + 7] = wetStrength;
               sampleCount += 1;
             }
           }
@@ -781,5 +788,8 @@ export class LayerStrokeBitmapBaker {
   dispose(): void {
     this.hotTiles.clear(); this.clearMruHotIfMatches(); this.compressedTiles.clear();
     this.layerStrokes.clear(); this.pool.clear(); this.coldReadRing.clear(); this.compressedBytes = 0;
+    if (kmBatchInputs.length > KM_BATCH_RETAIN_CAP * 7) {
+      kmBatchInputs = new Float64Array(0); kmBatchOutputs = new Float64Array(0); kmBatchMeta = new Float64Array(0);
+    }
   }
 }

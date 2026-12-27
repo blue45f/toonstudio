@@ -20,9 +20,8 @@ fn write_overflow_chain<D: PageDevice>(
     pager: &mut PagerBufferPool<D>,
     data: &[u8],
 ) -> Result<PageId, ToonDbError> {
-    let chunks: Vec<&[u8]> = data.chunks(OVERFLOW_CHUNK_CAP).collect();
     let mut next_page = 0u32;
-    for chunk in chunks.into_iter().rev() {
+    for chunk in data.chunks(OVERFLOW_CHUNK_CAP).rev() {
         let mut buf = [0u8; PAGE_SIZE];
         buf[0..4].copy_from_slice(&OVERFLOW_MAGIC.to_le_bytes());
         buf[4..8].copy_from_slice(&next_page.to_le_bytes());

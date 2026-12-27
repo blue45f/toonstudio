@@ -840,4 +840,81 @@ describe("StudioLayerNavigator selection interaction", () => {
       expect(row(/채색, 그룹/).querySelector('[data-studio-layer-drag-handle="group"]')).not.toBeNull();
     });
   });
+
+  describe("외부 선택 동기화, IME typeahead, 확장 그룹 Shift+Space", () => {
+    it("controlled selectedIds가 외부에서 바뀌면 이전 anchor와 키보드 범위를 초기화하고 새 선택에 맞춘다", () => {
+      function ControlledHarness({ selectedIds }: { readonly selectedIds: readonly string[] }) {
+        const [ids, setIds] = useState(selectedIds);
+        return (
+          <>
+            <button type="button" onClick={() => setIds(["front"])}>
+              외부선택
+            </button>
+            <StudioLayerNavigator
+              items={ITEMS}
+              groups={[]}
+              selectedIds={ids}
+              pageKey="ext-sync"
+              localHiddenIds={new Set()}
+              onToggleLocalHidden={() => {}}
+              onSelectionChange={setIds}
+              onAction={() => {}}
+            />
+          </>
+        );
+      }
+
+      render(<ControlledHarness selectedIds={["back"]} />);
+      fireEvent.click(row(/배경 채색/));
+      fireEvent.click(screen.getByRole("button", { name: "외부선택" }));
+      fireEvent.focus(row(/주인공 대사/));
+      fireEvent.keyDown(row(/주인공 대사/), { key: "ArrowDown", shiftKey: true });
+
+      expect(row(/인물 선화/).getAttribute("aria-selected")).toBe("true");
+      expect(row(/주인공 대사/).getAttribute("aria-selected")).toBe("true");
+      expect(row(/배경 채색/).getAttribute("aria-selected")).toBe("false");
+    });
+
+    it("한글 IME Process/compositionend 조합 입력으로 레이어 이름 typeahead 이동이 동작한다", () => {
+      render(<Harness initial={[]} />);
+      const backRow = row(/배경 채색/);
+      backRow.focus();
+      fireEvent.keyDown(backRow, { key: "Process" });
+      fireEvent.compositionEnd(backRow, { data: "인" });
+      expect(document.activeElement).toBe(row(/인물 선화/));
+    });
+
+    it("확장된 그룹 헤더를 클릭한 뒤 Shift+Space를 눌러도 전체 그룹 선택이 유지된다", () => {
+      const group = createLayerGroup("g-cast", "등장인물");
+      const groupItems: StudioLayerNavigatorItem[] = [
+        { id: "c1", type: "draw", label: "선화", zIndex: 2, groupId: group.id },
+        { id: "c2", type: "draw", label: "채색", zIndex: 1, groupId: group.id },
+      ];
+      function GroupHarness() {
+        const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+        return (
+          <StudioLayerNavigator
+            items={groupItems}
+            groups={[group]}
+            selectedIds={selectedIds}
+            pageKey="group-shift-space"
+            localHiddenIds={new Set()}
+            onToggleLocalHidden={() => {}}
+            onSelectionChange={setSelectedIds}
+            onAction={() => {}}
+          />
+        );
+      }
+      render(<GroupHarness />);
+      const header = row(/등장인물, 그룹/);
+      fireEvent.click(header);
+      expect(row(/선화/).getAttribute("aria-selected")).toBe("true");
+      expect(row(/채색/).getAttribute("aria-selected")).toBe("true");
+
+      header.focus();
+      fireEvent.keyDown(header, { key: " ", shiftKey: true });
+      expect(row(/선화/).getAttribute("aria-selected")).toBe("true");
+      expect(row(/채색/).getAttribute("aria-selected")).toBe("true");
+    });
+  });
 });

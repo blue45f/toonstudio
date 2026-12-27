@@ -1,13 +1,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getActiveI18nLocale, translateBilingualValueForActiveLocale, translateCurrentStaticSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, translateCurrentStaticSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowLeft, ArrowRight, Check, LayoutDashboard, Loader2, Compass, UserRound, UsersRound, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getMyProfile, updateMyProfile, type MeProfile } from "@/platform/me-client";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { AiNextStepCopilotBar } from "../ai/AiNextStepCopilotBar";
 import {
   CREATOR_EXPERIENCE_LEVELS,
   CREATOR_ROLE_DEFINITIONS,
@@ -50,138 +49,10 @@ import {
 } from "@/shared/lib/creator-adaptive-onboarding-policy";
 import { useCreatorRoleWorkspace } from "@/shared/lib/use-creator-role-workspace";
 
-import { CreatorOnboardingPreviewSettings } from "./CreatorOnboardingPreviewSettings";
-
 import { PictureTile } from "@/shared/components/scene/PictureTile";
-import { cn } from "@/shared/lib/utils"; import { resolveJosa } from "@/shared/lib/resolve-josa";
-
-const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
-  translateBilingualValueForActiveLocale("CreatorAdaptiveOnboardingGate", ko, en);
-
-const GOAL_LABELS: Readonly<Record<CreatorRoleUsageGoal, { ko: string; en: string }>> = {
-  learning: { ko: "웹툰 제작 배우기", en: "Learn webtoon production" },
-  "first-project": { ko: "첫 작품 만들기", en: "Create my first project" },
-  "personal-project": { ko: "개인 작품 제작", en: "Personal project" },
-  serialization: { ko: "연재 작품 제작", en: "Serialized production" },
-  "drawing-practice": { ko: "그림·작화 연습", en: "Drawing practice" },
-  "story-writing": { ko: "스토리·대본 집필", en: "Story writing" },
-  "character-building": { ko: "캐릭터 제작", en: "Character creation" },
-  "team-production": { ko: "팀 협업", en: "Team production" },
-  portfolio: { ko: "포트폴리오 제작", en: "Portfolio" },
-  "studio-management": { ko: "제작팀 관리", en: "Studio management" },
-  education: { ko: "학생 교육·수업", en: "Teaching & education" },
-  outsourcing: { ko: "외주 작업", en: "Freelance work" },
-};
-
-const ACCOUNT_CONTEXT_COPY: Readonly<Record<CreatorAccountContext, {
-  ko: string;
-  en: string;
-  descriptionKo: string;
-  descriptionEn: string;
-}>> = {
-  individual: {
-    ko: "개인 창작",
-    en: "Individual",
-    descriptionKo: "혼자 만들거나 개인 프로젝트 중심으로 작업해요.",
-    descriptionEn: "Create solo or focus on personal projects.",
-  },
-  education: {
-    ko: "교육",
-    en: "Education",
-    descriptionKo: "학생, 수강생, 강사처럼 배우고 가르치는 흐름에서 써요.",
-    descriptionEn: "Use learning and teaching workflows for students or educators.",
-  },
-  studio: {
-    ko: "팀 · 스튜디오",
-    en: "Team · Studio",
-    descriptionKo: "여러 역할이 함께 만들고 일정, 검수, 인계를 관리해요.",
-    descriptionEn: "Coordinate roles, schedules, reviews and handoffs across a team.",
-  },
-};
-
-const EXPERIENCE_COPY: Readonly<Record<CreatorExperienceLevel, {
-  ko: string;
-  en: string;
-  descriptionKo: string;
-  descriptionEn: string;
-}>> = {
-  beginner: {
-    ko: "처음 · 입문",
-    en: "Beginner",
-    descriptionKo: "제작 흐름과 도구 안내가 도움이 돼요.",
-    descriptionEn: "More guidance around workflow and tools is useful.",
-  },
-  experienced: {
-    ko: "경험 있음",
-    en: "Experienced",
-    descriptionKo: "기본 제작 흐름을 알고 직접 선택하며 작업해요.",
-    descriptionEn: "You know the core workflow and prefer choosing tools directly.",
-  },
-  professional: {
-    ko: "현업 · 전문",
-    en: "Professional",
-    descriptionKo: "연재, 외주, 납품처럼 빠른 작업 동선이 중요해요.",
-    descriptionEn: "Fast paths matter for serialization, client work and delivery.",
-  },
-};
-
-const MODE_COPY: Readonly<Record<CreatorWorkspaceMode, {
-  ko: string;
-  en: string;
-  descriptionKo: string;
-  descriptionEn: string;
-}>> = {
-  guided: {
-    ko: "안내 중심",
-    en: "Guided",
-    descriptionKo: "큰 동선과 설명, 학습 도움을 더 많이 보여줘요.",
-    descriptionEn: "Shows clearer actions, explanations and learning help.",
-  },
-  creator: {
-    ko: "창작 중심",
-    en: "Creator",
-    descriptionKo: "창작 도구와 안내의 균형을 맞춘 기본 작업 환경이에요.",
-    descriptionEn: "Balances creation tools with lightweight guidance.",
-  },
-  production: {
-    ko: "제작 중심",
-    en: "Production",
-    descriptionKo: "현업 제작에 맞춰 한 화면에 정보를 더 보여 주고 작업 동선을 줄여요.",
-    descriptionEn: "Increases information density and fast production paths.",
-  },
-};
-
-// 단계 축소(first-run F2.2 잔여): 목적과 작업 방식은 둘 다 가벼운 선택이라 한 화면으로 합쳤다.
-// 남은 선택은 전부 완료 후 설정에서 바꿀 수 있다.
-const STEP_LABELS = [
-  { ko: "환경 · 경험", en: "Context" },
-  { ko: "역할", en: "Roles" },
-  { ko: "목적 · 작업 방식", en: "Goals & collaboration" },
-  { ko: "화면", en: "Workspace" },
-  { ko: "미리보기", en: "Preview" },
-] as const;
-
-function localized(_locale: CreatorRoleLocale, ko: string, en: string): string {
-  return bi(ko, en);
-}
-
-function selectedRoleLabel(role: CreatorRoleId, locale: CreatorRoleLocale): string {
-  const definition = creatorRoleDefinition(role);
-  return definition ? creatorText(definition.shortLabel, locale) : role;
-}
-
-function toggleDistinct<T>(values: readonly T[], value: T, maximum: number): T[] {
-  if (values.includes(value)) return values.filter((entry) => entry !== value);
-  if (values.length >= maximum) return [...values];
-  return [...values, value];
-}
-
-/** 창 바깥에서 초점을 쥐고 있던 요소. 창을 닫으면 이 자리로 돌려준다. */
-function focusedOutside(dialog: HTMLElement | null): HTMLElement | null {
-  const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || active === document.body || dialog?.contains(active)) return null;
-  return active;
-}
+import { cn } from "@/shared/lib/utils";
+import { ACCOUNT_CONTEXT_COPY, EXPERIENCE_COPY, GOAL_LABELS, MODE_COPY, STEP_LABELS, bi, focusedOutside, localized, selectedRoleLabel, toggleDistinct } from "./creator-adaptive-onboarding-copy";
+import { CreatorAdaptiveOnboardingPreviewStep } from "./CreatorAdaptiveOnboardingPreviewStep";
 
 export function CreatorAdaptiveOnboardingGate({ enabled = true }: { readonly enabled?: boolean }) {
   const { pathname, search } = useLocation();
@@ -781,80 +652,27 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
           ) : null}
 
           {step === 4 ? (
-            <section aria-labelledby="creator-preview-title">
-              <h2 id="creator-preview-title" className="text-lg font-bold text-fg">
-                {localized(locale, "내 작업 환경 미리보기", "Preview your workspace")}
-              </h2>
-              <p className="mt-1 text-sm text-fg-2">
-                {localized(locale, "저장하면 이 구성을 기본값으로 사용해요. 프로젝트 역할이 있는 경우 프로젝트 역할이 우선해요.", "This becomes your default. A project-specific role takes priority inside that project.")}
-              </p>
-              <div className="mt-5 overflow-hidden rounded-3xl border border-accent/30 bg-panel">
-                <div className="border-b border-line bg-accent-soft/40 p-5 sm:p-6">
-                  <div className="flex flex-wrap gap-2 text-xs font-bold">
-                    <span className="rounded-full bg-card px-3 py-1 text-fg-2">{localized(locale, ACCOUNT_CONTEXT_COPY[accountContext].ko, ACCOUNT_CONTEXT_COPY[accountContext].en)}</span>
-                    {experienceLevel ? <span className="rounded-full bg-card px-3 py-1 text-fg-2">{localized(locale, EXPERIENCE_COPY[experienceLevel].ko, EXPERIENCE_COPY[experienceLevel].en)}</span> : null}
-                    <span className="rounded-full bg-card px-3 py-1 text-fg-2">
-                      {collaborationMode === "solo"
-                        ? localized(locale, "혼자 작업", "Solo")
-                        : localized(locale, "팀 협업", "Team")}
-                    </span>
-                    {primaryDefinition ? <span className="rounded-full bg-accent px-3 py-1 text-on-accent">{creatorText(primaryDefinition.label, locale)}</span> : <span className="rounded-full bg-card px-3 py-1 text-fg-2">{localized(locale, "역할 아직 정하지 않음 · 전체 도구 사용", "Role not decided yet · all tools available")}</span>}
-                    <span className="rounded-full bg-card px-3 py-1 text-fg-2">{bi((MODE_COPY[workspaceMode]).ko, (MODE_COPY[workspaceMode]).en)}</span>
-                  </div>
-                  <h3 className="mt-4 text-xl font-bold text-fg">
-                    {primaryDefinition ? creatorText(primaryDefinition.workspaceTitle, locale) : localized(locale, "내 작업실", "My workspace")}
-                  </h3>
-                  <p className="mt-1 text-sm leading-6 text-fg-2">
-                    {primaryDefinition ? creatorText(primaryDefinition.workspaceSummary, locale) : localized(locale, "대표 역할을 선택하면 맞춤 작업실을 미리 볼 수 있어요.", "Choose a primary role to preview your workspace.")}
-                  </p>
-                </div>
-                <div className={cn("grid gap-3 p-4 sm:p-5", workspaceMode === "production" ? "lg:grid-cols-[0.8fr_1.2fr]" : "lg:grid-cols-[1fr_1.4fr]")}>
-                  <div className="rounded-2xl border border-accent/30 bg-accent-soft/30 p-4">
-                    <p className="text-xs font-bold uppercase tracking-wide text-accent">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "PRIMARY ACTION")}</p>
-                    <p className="mt-2 text-sm font-bold text-fg">{localized(locale, experience.primaryAction.labelKo, experience.primaryAction.labelEn)}</p>
-                    {workspaceMode !== "production" ? <p className="mt-1 text-xs leading-5 text-fg-2">{localized(locale, experience.primaryAction.descriptionKo, experience.primaryAction.descriptionEn)}</p> : null}
-                  </div>
-                  <div className={cn("grid gap-2", workspaceMode === "production" ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-                    {experience.navigation.slice(0, workspaceMode === "production" ? 6 : 4).map((item) => (
-                      <div key={item.id} className="rounded-xl border border-line bg-card p-3">
-                        <p className="text-xs font-bold text-fg">{localized(locale, item.labelKo, item.labelEn)}</p>
-                        {workspaceMode === "guided" ? <p className="mt-1 text-xs leading-5 text-fg-3">{localized(locale, item.descriptionKo, item.descriptionEn)}</p> : null}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <CreatorOnboardingPreviewSettings
-                locale={locale}
-                primaryRole={primaryRole}
-                actions={primaryDefinition?.actions ?? []}
-                workspacePreset={workspacePreset}
-                onWorkspacePresetChange={(preset) => {
-                  setWorkspacePresetTouched(true);
-                  setWorkspacePreset(preset);
-                }}
-                notificationPreset={notificationPreset}
-                onNotificationPresetChange={setNotificationPreset}
-                notificationOverrides={workspace.snapshot.document.notificationOverrides}
-              />
-              <p className="mt-3 text-xs leading-5 text-fg-3">
-                {localized(locale, "전체 도구는 항상 ‘모든 도구’와 검색에서 접근할 수 있어요. 개인화는 기능을 숨기거나 권한을 변경하지 않아요.", "All tools remain available through All Tools and search. Personalization never removes capabilities or changes permissions.")}
-              </p>
-              <p className="mt-3 rounded-xl border border-accent/30 bg-accent-soft/40 px-3 py-2 text-xs font-bold leading-5 text-fg">
-                {localized(locale, resolveJosa`완료하면 바로 “${completionAction.labelKo}”(으)로 이동해요.`, `When you finish, you will go straight to “${completionAction.labelEn}”.`)}
-              </p>
-              <AiNextStepCopilotBar
-                className="mt-3"
-                creatorRole={primaryRole}
-                roleLabel={primaryRole ? selectedRoleLabel(primaryRole, locale) : null}
-                goals={goals}
-                goalLabels={goals.map((goal) => bi(GOAL_LABELS[goal].ko, GOAL_LABELS[goal].en))}
-                experienceLevel={experienceLevel}
-                collaborationMode={collaborationMode}
-                accountContext={accountContext}
-                onSelectStep={(step) => { dismiss(); navigate(step.recommendation.node.route); }}
-              />
-            </section>
+            <CreatorAdaptiveOnboardingPreviewStep
+              locale={locale}
+              accountContext={accountContext}
+              experienceLevel={experienceLevel}
+              collaborationMode={collaborationMode}
+              primaryDefinition={primaryDefinition}
+              workspaceMode={workspaceMode}
+              experience={experience}
+              primaryRole={primaryRole}
+              workspacePreset={workspacePreset}
+              onWorkspacePresetChange={(preset) => {
+                setWorkspacePresetTouched(true);
+                setWorkspacePreset(preset);
+              }}
+              notificationPreset={notificationPreset}
+              onNotificationPresetChange={setNotificationPreset}
+              notificationOverrides={workspace.snapshot.document.notificationOverrides}
+              completionAction={completionAction}
+              goals={goals}
+              onSelectNextStep={(route) => { dismiss(); navigate(route); }}
+            />
           ) : null}
 
           {profileError || workspace.error ? (

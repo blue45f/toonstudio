@@ -358,4 +358,53 @@ describe("MotionInteractiveDirectorPanel", () => {
       else Reflect.deleteProperty(window, "SpeechSynthesisUtterance");
     }
   });
+
+  it("rebinds cliffhanger cutId from preview-cut-2 when real cuts are added to an initially empty episode", () => {
+    const emptyEpisode: MotionEpisode = {
+      id: "ep-initially-empty",
+      titleKo: "빈 회차",
+      titleEn: "Empty Episode",
+      characters: [{ id: "char-1", nameKo: "주인공", nameEn: "Hero", presetId: "narrator" }],
+      cuts: [],
+    };
+    const { rerender } = render(<MotionInteractiveDirectorPanel episode={emptyEpisode} defaultOpen />);
+    fireEvent.click(screen.getByTestId("director-tab-branching"));
+    const cutSelect = () => screen.getByTestId("branching-cut-select") as HTMLSelectElement;
+    expect(cutSelect().value).toBe("preview-cut-2");
+
+    const realEpisode: MotionEpisode = {
+      ...emptyEpisode,
+      cuts: [
+        {
+          id: "real-cut-1",
+          imageUrl: "/real-1.webp",
+          altKo: "실제 컷 1",
+          altEn: "Real Cut 1",
+          direction: { ...defaultCutDirection(), durationSeconds: 4 },
+          transitionIn: "cut",
+          bgm: { ...defaultCutBgmCue(), sceneMood: "daily" },
+          dialogues: [],
+        },
+        {
+          id: "real-cut-2",
+          imageUrl: "/real-2.webp",
+          altKo: "실제 컷 2",
+          altEn: "Real Cut 2",
+          direction: { ...defaultCutDirection(), durationSeconds: 5 },
+          transitionIn: "fade",
+          bgm: { ...defaultCutBgmCue(), sceneMood: "tension" },
+          dialogues: [],
+        },
+      ],
+    };
+
+    rerender(<MotionInteractiveDirectorPanel episode={realEpisode} defaultOpen />);
+    expect(cutSelect().value).toBe("real-cut-2");
+    expect(screen.getByTestId("branching-dag-health-badge").textContent).toContain("순환·끊김 없음");
+
+    // Removing the currently bound cut rebinds cleanly to the remaining real cut.
+    rerender(<MotionInteractiveDirectorPanel episode={{ ...realEpisode, cuts: [realEpisode.cuts[0]!] }} defaultOpen />);
+    expect(cutSelect().value).toBe("real-cut-1");
+    expect(screen.getByTestId("branching-dag-health-badge").textContent).toContain("순환·끊김 없음");
+  });
 });

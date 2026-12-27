@@ -13,10 +13,34 @@ export interface CharacterDocumentDiffOptions {
   readonly ignoredPaths?: readonly string[];
 }
 
-const DEFAULT_IGNORED_PATHS = Object.freeze(["revision", "updatedAt"] as const);
+const DEFAULT_IGNORED_PATHS = Object.freeze(["revision", "createdAt", "updatedAt"] as const);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function freezeSnapshot(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
+  if (value === null || typeof value !== "object") return value;
+  const cached = seen.get(value);
+  if (cached !== undefined) return cached;
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    seen.set(value, copy);
+    for (const item of value) copy.push(freezeSnapshot(item, seen));
+    return Object.freeze(copy);
+  }
+  if (!isRecord(value)) return value;
+  const copy: Record<string, unknown> = {};
+  seen.set(value, copy);
+  for (const [key, item] of Object.entries(value)) {
+    Object.defineProperty(copy, key, {
+      value: freezeSnapshot(item, seen),
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+  }
+  return Object.freeze(copy);
 }
 
 function equalAtomic(left: unknown, right: unknown): boolean {
@@ -59,8 +83,8 @@ function appendDiff(
   entries.push({
     path,
     kind: before === undefined ? "added" : after === undefined ? "removed" : "changed",
-    before,
-    after,
+    before: freezeSnapshot(before),
+    after: freezeSnapshot(after),
   });
 }
 

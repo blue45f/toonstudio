@@ -32,6 +32,16 @@ fn lock_read(
         .map_err(|_| StorageError::Unavailable("lock".into()))
 }
 
+fn creator_role_profile_or_empty<'a>(
+    opt: &'a Option<Value>,
+    fallback: &'a mut Option<Value>,
+) -> &'a Value {
+    match opt {
+        Some(p) => p,
+        None => fallback.get_or_insert_with(empty_creator_role_profile),
+    }
+}
+
 pub(crate) fn get_me_snapshot(
     inner: &RwLock<StoreInner>,
     uid: &str,
@@ -40,11 +50,14 @@ pub(crate) fn get_me_snapshot(
     let me = g.users_by_id.get(uid);
     if let Some(u) = me {
         if u.status != "active" {
+            let mut empty_profile = None;
+            let creator_role_profile =
+                creator_role_profile_or_empty(&u.creator_role_profile, &mut empty_profile);
             return Ok(json!({
                 "profile": {
                     "id": uid,
                     "status": u.status,
-                    "creatorRoleProfile": u.creator_role_profile.clone().unwrap_or_else(empty_creator_role_profile),
+                    "creatorRoleProfile": creator_role_profile,
                     "regionSettings": u.region_settings,
                 },
                 "ratings": {},
@@ -58,21 +71,15 @@ pub(crate) fn get_me_snapshot(
     }
     let mut ratings = Map::new();
     for ((u, tid), r) in &g.me_ratings {
-        if u == uid && !tid.starts_with(MARKET_THREAD_PREFIX) {
-            ratings.insert(tid.clone(), json!(f64::from(r.value_x10) / 10.0));
-        }
+        if u == uid && !tid.starts_with(MARKET_THREAD_PREFIX) { ratings.insert(tid.clone(), json!(f64::from(r.value_x10) / 10.0)); }
     }
     let mut reads = Map::new();
     for ((u, tid), r) in &g.me_reads {
-        if u == uid && !tid.starts_with(MARKET_THREAD_PREFIX) {
-            reads.insert(tid.clone(), json!(r.state));
-        }
+        if u == uid && !tid.starts_with(MARKET_THREAD_PREFIX) { reads.insert(tid.clone(), json!(r.state)); }
     }
     let mut subscriptions = Map::new();
     for (u, tid) in g.me_subscriptions.keys() {
-        if u == uid && !tid.starts_with(MARKET_THREAD_PREFIX) {
-            subscriptions.insert(tid.clone(), Value::Bool(true));
-        }
+        if u == uid && !tid.starts_with(MARKET_THREAD_PREFIX) { subscriptions.insert(tid.clone(), Value::Bool(true)); }
     }
     let mut reviews = Map::new();
     for ((u, tid), rv) in &g.me_reviews {
@@ -123,6 +130,9 @@ pub(crate) fn get_me_snapshot(
         })
         .collect();
     let profile = if let Some(u) = me {
+        let mut empty_profile = None;
+        let creator_role_profile =
+            creator_role_profile_or_empty(&u.creator_role_profile, &mut empty_profile);
         json!({
             "id": u.id,
             "name": u.name,
@@ -131,7 +141,7 @@ pub(crate) fn get_me_snapshot(
             "email": u.email,
             "bio": u.bio,
             "status": u.status,
-            "creatorRoleProfile": u.creator_role_profile.clone().unwrap_or_else(empty_creator_role_profile),
+            "creatorRoleProfile": creator_role_profile,
             "regionSettings": u.region_settings,
         })
     } else {
@@ -190,31 +200,33 @@ pub(crate) fn soft_delete_user_inner(
     now_iso: &str,
 ) -> Result<(String, UserRecord), StorageError> {
     let mut g = lock_write(inner)?;
-    let Some(existing) = g.users_by_id.get(uid).cloned() else {
-        return Err(StorageError::BadRequest("사용자를 찾을 수 없어요.".into()));
+    let (old_email, anon_email, updated) = {
+        let Some(existing) = g.users_by_id.get_mut(uid) else {
+            return Err(StorageError::BadRequest("사용자를 찾을 수 없어요.".into()));
+        };
+        if existing.status == "merged" {
+            return Err(StorageError::BadRequest("사용자를 찾을 수 없어요.".into()));
+        }
+        let old_email = existing.email.clone();
+        let digest = sha256_hex(uid.as_bytes());
+        let suffix = &digest[..16.min(digest.len())];
+        let anon_email = format!("deleted-{suffix}@deleted.toonstudio.invalid");
+        existing.email.clone_from(&anon_email);
+        existing.name = Some("탈퇴한 사용자".into());
+        existing.image = None;
+        existing.avatar = "#5b5751".into();
+        existing.bio = None;
+        existing.password_hash = None;
+        existing.status = "deleted".into();
+        existing.session_version += 1;
+        existing.creator_role_profile = Some(empty_creator_role_profile());
+        existing.region_settings = None;
+        existing.deleted_at = Some(now_iso.to_string());
+        existing.linked_providers.clear();
+        (old_email, anon_email, existing.clone())
     };
-    if existing.status == "merged" {
-        return Err(StorageError::BadRequest("사용자를 찾을 수 없어요.".into()));
-    }
-    let old_email = existing.email.clone();
-    let suffix: String = sha256_hex(uid.as_bytes()).chars().take(16).collect();
-    let anon_email = format!("deleted-{suffix}@deleted.toonstudio.invalid");
-    let mut updated = existing;
-    updated.email = anon_email.clone();
-    updated.name = Some("탈퇴한 사용자".into());
-    updated.image = None;
-    updated.avatar = "#5b5751".into();
-    updated.bio = None;
-    updated.password_hash = None;
-    updated.status = "deleted".into();
-    updated.session_version += 1;
-    updated.creator_role_profile = Some(empty_creator_role_profile());
-    updated.region_settings = None;
-    updated.deleted_at = Some(now_iso.to_string());
-    updated.linked_providers.clear();
     g.user_id_by_email.remove(&old_email);
     g.user_id_by_email.insert(anon_email, uid.to_string());
-    g.users_by_id.insert(uid.to_string(), updated.clone());
     Ok((old_email, updated))
 }
 
@@ -309,7 +321,7 @@ pub(crate) fn list_me_reviews_for_title(
     let Ok(g) = inner.read() else {
         return Vec::new();
     };
-    let reviews: Vec<MeReviewRecord> = g
+    let reviews: Vec<&MeReviewRecord> = g
         .me_reviews
         .values()
         .filter(|rv| {
@@ -317,27 +329,25 @@ pub(crate) fn list_me_reviews_for_title(
                 && !rv.hidden
                 && !rv.title_id.trim().starts_with(MARKET_THREAD_PREFIX)
         })
-        .cloned()
         .collect();
     if reviews.is_empty() {
         return Vec::new();
     }
-    let mut likers_by_review: HashMap<String, Vec<String>> = reviews
-        .iter()
-        .map(|rv| (rv.id.clone(), Vec::new()))
-        .collect();
+    let mut likers_by_review: HashMap<&str, Vec<String>> = HashMap::with_capacity(reviews.len());
+    for rv in &reviews {
+        likers_by_review.insert(rv.id.as_str(), Vec::new());
+    }
     for (liker_id, review_id) in g.me_review_likes.keys() {
         if let Some(likers) = likers_by_review.get_mut(review_id.as_str()) {
             likers.push(liker_id.clone());
         }
     }
-    reviews
-        .into_iter()
-        .map(|rv| {
-            let likers = likers_by_review.remove(rv.id.as_str()).unwrap_or_default();
-            (rv, likers)
-        })
-        .collect()
+    let mut out = Vec::with_capacity(reviews.len());
+    for rv in reviews {
+        let likers = likers_by_review.remove(rv.id.as_str()).unwrap_or_default();
+        out.push((rv.clone(), likers));
+    }
+    out
 }
 
 pub(crate) fn list_public_me_review_ids(inner: &RwLock<StoreInner>) -> Vec<String> {
@@ -471,14 +481,11 @@ pub(crate) fn mutate_me_collection(
             Ok((json!({ "ok": true, "id": id }), up, None))
         }
         CollectionMutationCommand::Delete { id } => {
-            let deleted = g
-                .me_collections
-                .get(&id)
-                .is_some_and(|c| c.user_id == uid)
-                .then(|| {
-                    g.me_collections.remove(&id);
-                    id.clone()
-                });
+            let deleted = if g.me_collections.get(&id).is_some_and(|c| c.user_id == uid) {
+                g.me_collections.remove(&id).map(|c| c.id)
+            } else {
+                None
+            };
             Ok((json!({ "ok": true, "id": id }), None, deleted))
         }
         CollectionMutationCommand::SetItem {
@@ -575,7 +582,7 @@ pub(crate) fn merge_me_data(
         }
         for rv in input.reviews {
             let key = (uid.to_string(), rv.title_id.clone());
-            if !g.me_reviews.contains_key(&key) {
+            if let std::collections::hash_map::Entry::Vacant(e) = g.me_reviews.entry(key) {
                 let rid = random_uuid_v4();
                 let rec = MeReviewRecord {
                     id: rid.clone(),
@@ -588,8 +595,9 @@ pub(crate) fn merge_me_data(
                     hidden: false,
                     created_at: rv.created_at,
                 };
-                g.me_review_id_index.insert(rid, key.clone());
-                g.me_reviews.insert(key, rec.clone());
+                let idx_key = e.key().clone();
+                e.insert(rec.clone());
+                g.me_review_id_index.insert(rid, idx_key);
                 touched.reviews.push(rec);
             }
         }
@@ -615,22 +623,23 @@ pub(crate) fn merge_me_data(
         }
         let mut updated_col_ids = HashSet::new();
         for item in input.collections {
-            let resolved_id = if let Some(cid) = &item.client_id {
-                if owned_ids.contains(cid) {
-                    cid.clone()
-                } else if g.me_collections.contains_key(cid) {
-                    random_uuid_v4()
-                } else {
-                    cid.clone()
+            let resolved_id = match item.client_id {
+                Some(cid) => {
+                    let resolved = if owned_ids.contains(&cid) {
+                        cid.clone()
+                    } else if g.me_collections.contains_key(&cid) {
+                        random_uuid_v4()
+                    } else {
+                        cid.clone()
+                    };
+                    col_id_map.insert(cid, Value::String(resolved.clone()));
+                    resolved
                 }
-            } else if let Some(existing) = by_name.get(&item.name) {
-                existing.clone()
-            } else {
-                random_uuid_v4()
+                None => by_name
+                    .get(&item.name)
+                    .cloned()
+                    .unwrap_or_else(random_uuid_v4),
             };
-            if let Some(cid) = &item.client_id {
-                col_id_map.insert(cid.clone(), Value::String(resolved_id.clone()));
-            }
             if !owned_ids.contains(&resolved_id) {
                 let rec = MeCollectionRecord {
                     id: resolved_id.clone(),
@@ -681,6 +690,14 @@ pub(crate) fn get_canon_characters(
         }))
 }
 
+fn canon_conflict(latest: &impl serde::Serialize) -> StorageError {
+    StorageError::Conflict {
+        code: "canon_revision_conflict".into(),
+        message: "다른 화면에서 캐릭터 자료실이 변경됐어요. 보관할 버전을 선택해 주세요.".into(),
+        details: Some(json!({ "latest": latest })),
+    }
+}
+
 pub(crate) fn save_canon_characters(
     inner: &RwLock<StoreInner>,
     owner_id: &str,
@@ -689,32 +706,30 @@ pub(crate) fn save_canon_characters(
     now_iso: &str,
 ) -> Result<CanonSnapshotRecord, StorageError> {
     let mut g = lock_write(inner)?;
-    let current = g
-        .canon_characters
-        .get(owner_id)
-        .cloned()
-        .unwrap_or_else(|| CanonSnapshotRecord {
+    if let Some(slot) = g.canon_characters.get_mut(owner_id) {
+        if slot.revision != base_rev {
+            return Err(canon_conflict(&*slot));
+        }
+        slot.revision += 1;
+        slot.document = doc;
+        slot.updated_at = Some(now_iso.to_string());
+        return Ok(slot.clone());
+    }
+    if base_rev != 0 {
+        return Err(canon_conflict(&CanonSnapshotRecord {
             owner_id: owner_id.to_string(),
             revision: 0,
             document: json!({ "version": 1, "sheets": [], "usage": [] }),
             updated_at: None,
-        });
-    if current.revision != base_rev {
-        return Err(StorageError::Conflict {
-            code: "canon_revision_conflict".into(),
-            message: "다른 화면에서 캐릭터 자료실이 변경됐어요. 보관할 버전을 선택해 주세요."
-                .into(),
-            details: Some(json!({ "latest": current })),
-        });
+        }));
     }
     let next = CanonSnapshotRecord {
         owner_id: owner_id.to_string(),
-        revision: current.revision + 1,
+        revision: 1,
         document: doc,
         updated_at: Some(now_iso.to_string()),
     };
-    g.canon_characters
-        .insert(owner_id.to_string(), next.clone());
+    g.canon_characters.insert(owner_id.to_string(), next.clone());
     Ok(next)
 }
 
@@ -734,6 +749,14 @@ pub(crate) fn get_comic_world(
         }))
 }
 
+fn world_conflict(latest: &impl serde::Serialize) -> StorageError {
+    StorageError::Conflict {
+        code: "world_revision_conflict".into(),
+        message: "다른 화면에서 세계관 자료실이 변경됐어요. 보관할 버전을 선택해 주세요.".into(),
+        details: Some(json!({ "latest": latest })),
+    }
+}
+
 pub(crate) fn save_comic_world(
     inner: &RwLock<StoreInner>,
     owner_id: &str,
@@ -742,28 +765,29 @@ pub(crate) fn save_comic_world(
     now_iso: &str,
 ) -> Result<ComicWorldSnapshotRecord, StorageError> {
     let mut g = lock_write(inner)?;
-    let current =
-        g.comic_worlds
-            .get(owner_id)
-            .cloned()
-            .unwrap_or_else(|| ComicWorldSnapshotRecord {
-                owner_id: owner_id.to_string(),
-                revision: 0,
-                document: json!({ "version": 1, "places": [], "rules": [] }),
-                updated_at: None,
-            });
-    if current.revision != base_rev {
-        return Err(StorageError::Conflict {
-            code: "world_revision_conflict".into(),
-            message: "다른 화면에서 세계관 자료실이 변경됐어요. 보관할 버전을 선택해 주세요."
-                .into(),
-            details: Some(json!({ "latest": current })),
-        });
+    if let Some(slot) = g.comic_worlds.get_mut(owner_id) {
+        if slot.revision != base_rev {
+            return Err(world_conflict(&*slot));
+        }
+        let normalized = normalize_comic_world_document(&doc, &slot.document, now_iso)?;
+        slot.revision += 1;
+        slot.document = normalized;
+        slot.updated_at = Some(now_iso.to_string());
+        return Ok(slot.clone());
     }
-    let normalized = normalize_comic_world_document(&doc, &current.document, now_iso)?;
+    let empty_doc = json!({ "version": 1, "places": [], "rules": [] });
+    if base_rev != 0 {
+        return Err(world_conflict(&ComicWorldSnapshotRecord {
+            owner_id: owner_id.to_string(),
+            revision: 0,
+            document: empty_doc,
+            updated_at: None,
+        }));
+    }
+    let normalized = normalize_comic_world_document(&doc, &empty_doc, now_iso)?;
     let next = ComicWorldSnapshotRecord {
         owner_id: owner_id.to_string(),
-        revision: current.revision + 1,
+        revision: 1,
         document: normalized,
         updated_at: Some(now_iso.to_string()),
     };

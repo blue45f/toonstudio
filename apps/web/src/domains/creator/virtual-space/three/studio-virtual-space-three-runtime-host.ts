@@ -117,7 +117,7 @@ export interface StudioThreeStageMountInput {
     readonly bt: (ko: string, en: string) => string;
     readonly callbacks: Pick<
       StudioVirtualSpaceThreeStageProps,
-      | "onThemePreviewChange" | "onRuntimeMetrics" | "onNpcInteract" | "onLocalState" | "onInteract"
+      | "onThemePreviewChange" | "onRuntimeMetrics" | "onNpcInteract" | "onLocalState" | "onInteract" | "onInteractSheet"
       | "onNearbyInteractionChange" | "onPortal" | "onZoneChange" | "onNearbyNpcsChange"
       | "onEngineStatusChange" | "onPeerSelect" | "onStuckChange" | "onPhotoCaptureToCut"
     >;
@@ -741,7 +741,7 @@ export function mountStudioThreeStageRuntime(
       clearDestination();
       const nearestNpc = nearbyNpcs.find((item) => item.interaction);
       if (nearestNpc?.interaction) latest.callbacks.onNpcInteract?.(nearestNpc.interaction, nearestNpc.npc);
-      else if (closestInteraction) latest.callbacks.onInteract?.(closestInteraction);
+      else if (closestInteraction) (latest.callbacks.onInteractSheet ?? latest.callbacks.onInteract)?.(closestInteraction);
       else {
         const portal = studioWorldPortals(manifest).find((candidate) => Math.hypot(candidate.point.x - currentPoint.x, candidate.point.y - currentPoint.y) <= candidate.radius);
         if (portal) latest.callbacks.onPortal?.(portal);

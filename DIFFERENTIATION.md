@@ -17,7 +17,7 @@
 
 | 항목 | 수치 | 근거·비고 |
 | --- | --- | --- |
-| 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (2026-06-27 스냅샷) |
+| 통합 카탈로그 | 60,234편 | `data/catalog/catalog.json.gz` (2026-06-27 스냅샷) |
 | 수집 소스 | 19개 | `scripts/crawl.mjs`의 `DEFAULT_SOURCE_IDS` |
 | 랭킹 축 | 8축 (산식 공개) | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
 | 장르 스펙트럼 | 18개 장르 | `lib/genre-color.ts` 한 곳에서 정의 |

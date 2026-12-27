@@ -36,6 +36,9 @@ describe("Studio beta notice wiring", () => {
     expect(app, "만들기 시작 화면(/create)에서도 첫 방문 정책을 실어야 첫 진입에 한 번 열린다").toContain(
       '{isStudioRoutePathname(pathname) || pathname === "/create" ? (',
     );
+    expect(app, "이미 확인한 재방문자는 StudioBetaNoticeGate 청크를 요청하지 않는다").toContain(
+      "!hasAcknowledgedStudioBetaNotice()",
+    );
     expect(app, "홈은 베타 안내를 스스로 열지 않는다(머리의 BETA 칩으로만 연다)").not.toContain(
       '{isStudioRoutePathname(pathname) || pathname === "/" ? (',
     );

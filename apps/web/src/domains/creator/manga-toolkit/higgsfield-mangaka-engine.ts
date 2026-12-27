@@ -25,8 +25,25 @@ import {
   type MangakaWidthStyleId,
 } from "./higgsfield-mangaka-types";
 
-export * from "./higgsfield-mangaka-types";
-export * from "./higgsfield-mangaka-qa";
+export {
+  ALLOWED_BALLOON_STYLES_BY_KIND, MANGAKA_GAP_CLASS_BOUNDS, MANGAKA_IDEA_PEOPLE_MAX,
+  MANGAKA_LETTERING_CONSTANTS, MANGAKA_MAX_PHOTO_BYTES, MANGAKA_MAX_SCRIPT_BYTES,
+  MANGAKA_PANEL_ASPECT_RESOLUTIONS, MANGAKA_PORTAL_SPECS, MANGAKA_SCREEN_HEIGHT_PX, MANGAKA_STRIP_CONSTANTS,
+  MANGAKA_STYLE_CONFIGS, classifyMangakaGapPx, classifyMangakaPanelWidth, computeMangakaDeterministicGapPx,
+  computeMangakaFnv1aHash, computeMangakaNormalizedSeed, countMangakaWordsCjkAware,
+  createMangakaCharacterCastLock, matchMangakaCameraYawToAnchorAngle,
+} from "./higgsfield-mangaka-types";
+export type {
+  MangakaAnchorAngleId, MangakaBackgroundTreatmentId, MangakaBalloonStyleId, MangakaBorderStyleId,
+  MangakaCastLockResult, MangakaCharacterCastSheet, MangakaColourTreatment, MangakaGapClassId,
+  MangakaGutterFillId, MangakaLetterKind, MangakaLetterPlaceId, MangakaPanelAlignId, MangakaPanelAspectId,
+  MangakaPanelInputSpec, MangakaPanelRoleId, MangakaPlacedLetterItem, MangakaPortalPresetId,
+  MangakaPortalSpec, MangakaReadingDirection, MangakaRegisterId, MangakaScriptLineInput,
+  MangakaStagedEpisodeStrip, MangakaStagedStripItem, MangakaStyleConfig, MangakaVisualStyleId,
+  MangakaWidthStyleId,
+} from "./higgsfield-mangaka-types";
+export { buildMangakaBg3dSceneBridgePlan, evaluateMangakaStripRules } from "./higgsfield-mangaka-qa";
+export type { MangakaBg3dSceneBridgePlan, MangakaQaReport, MangakaRuleCheckResult } from "./higgsfield-mangaka-qa";
 
 function medianOfNumbers(values: readonly number[]): number {
   if (values.length === 0) return 0;

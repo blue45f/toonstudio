@@ -22,14 +22,14 @@ use crate::storage_types::UserRecord;
 
 pub(super) const OAUTH_STATE_MAX_LENGTH: usize = 512;
 pub(super) const OAUTH_STATE_TTL_MS: u64 = 10 * 60_000;
-pub(super) const OAUTH_CODE_MAX_LENGTH: usize = 2_048;
-pub(super) const OAUTH_COOKIE_MAX_AGE_SECS: u64 = 600;
+pub(crate) const OAUTH_CODE_MAX_LENGTH: usize = 2_048;
+pub(crate) const OAUTH_COOKIE_MAX_AGE_SECS: u64 = 600;
 const AVATAR_COLORS: [&str; 6] = [
     "#ff5a36", "#9b7bff", "#5a8cff", "#22b8a6", "#ff6b9d", "#f4a52a",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum OAuthStatePurpose {
+pub(crate) enum OAuthStatePurpose {
     Login,
     Link { user_id: String },
 }
@@ -66,7 +66,7 @@ pub(crate) fn oauth_link_session_cookie_name(p: OAuthProvider, is_prod: bool) ->
     )
 }
 
-pub(super) fn set_oauth_cookie(
+pub(crate) fn set_oauth_cookie(
     res: &mut HttpResponse,
     name: &str,
     value: &str,
@@ -92,7 +92,7 @@ pub(super) fn set_oauth_cookie(
     );
 }
 
-pub(super) fn clear_oauth_cookie(
+pub(crate) fn clear_oauth_cookie(
     res: &mut HttpResponse,
     name: &str,
     p: OAuthProvider,
@@ -105,7 +105,7 @@ fn apple_link_cookie_key(secret: &str) -> [u8; 32] {
     hmac_sha256(secret.as_bytes(), b"toonstudio:session-cookie:enc1:apple-link")
 }
 
-pub(super) fn encrypt_apple_link_session(token: &str, secret: &str) -> Option<String> {
+pub(crate) fn encrypt_apple_link_session(token: &str, secret: &str) -> Option<String> {
     let iv: [u8; 12] = random_bytes(12).ok()?.try_into().ok()?;
     let (cipher, tag) = aes256_gcm_encrypt(&apple_link_cookie_key(secret), &iv, &[], token.as_bytes());
     Some(format!(
@@ -116,7 +116,7 @@ pub(super) fn encrypt_apple_link_session(token: &str, secret: &str) -> Option<St
     ))
 }
 
-pub(super) fn decrypt_apple_link_session(raw: &str, secret: &str) -> Option<String> {
+pub(crate) fn decrypt_apple_link_session(raw: &str, secret: &str) -> Option<String> {
     if raw.len() > 4_096 {
         return None;
     }
@@ -134,7 +134,7 @@ pub(super) fn decrypt_apple_link_session(raw: &str, secret: &str) -> Option<Stri
     String::from_utf8(plain).ok()
 }
 
-pub(super) fn issue_oauth_state(
+pub(crate) fn issue_oauth_state(
     p: OAuthProvider,
     purpose: OAuthStatePurpose,
     secret: &str,
@@ -158,7 +158,7 @@ pub(super) fn issue_oauth_state(
     Ok(format!("{}.{sig}", base64url_encode(payload.as_bytes())))
 }
 
-pub(super) fn read_oauth_state_context(
+pub(crate) fn read_oauth_state_context(
     p: OAuthProvider,
     raw_state: &str,
     secret: &str,
@@ -198,13 +198,13 @@ pub(super) fn read_oauth_state_context(
     }
 }
 
-pub(super) fn issue_pkce_verifier() -> Result<String, ApiError> {
+pub(crate) fn issue_pkce_verifier() -> Result<String, ApiError> {
     let bytes = random_bytes(48)
         .map_err(|_| ApiError::new(503, json!({ "error": "PKCE 검증값을 생성하지 못했어요." })))?;
     Ok(base64url_encode(&bytes))
 }
 
-pub(super) fn is_valid_pkce_verifier(raw: Option<&str>) -> bool {
+pub(crate) fn is_valid_pkce_verifier(raw: Option<&str>) -> bool {
     let Some(v) = raw else {
         return false;
     };
@@ -213,18 +213,18 @@ pub(super) fn is_valid_pkce_verifier(raw: Option<&str>) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~'))
 }
 
-pub(super) fn create_pkce_code_challenge(verifier: &str) -> String {
+pub(crate) fn create_pkce_code_challenge(verifier: &str) -> String {
     base64url_encode(&sha256(verifier.as_bytes()))
 }
 
-pub(super) fn resolve_oauth_web_base(req: &HttpRequest, config: &ServerConfig, env: &OAuthEnv) -> String {
+pub(crate) fn resolve_oauth_web_base(req: &HttpRequest, config: &ServerConfig, env: &OAuthEnv) -> String {
     if let Some(base) = env.web_app_base_url.as_deref() {
         return base.trim_end_matches('/').to_string();
     }
     resolve_web_base(req, config)
 }
 
-pub(super) fn is_allowed_auth_request_origin(req: &HttpRequest, config: &ServerConfig) -> bool {
+pub(crate) fn is_allowed_auth_request_origin(req: &HttpRequest, config: &ServerConfig) -> bool {
     if !req.has_header("origin") {
         return true;
     }
@@ -246,7 +246,7 @@ pub(super) fn user_auth_block(user: &UserRecord, state: &AuthExtendedState) -> O
     }
 }
 
-pub(super) fn resolve_cookie_session_jwt(req: &HttpRequest, config: &ServerConfig) -> Option<String> {
+pub(crate) fn resolve_cookie_session_jwt(req: &HttpRequest, config: &ServerConfig) -> Option<String> {
     let raw = req.cookie_value(session_cookie_name(config))?;
     decrypt_session_cookie_token(&raw, &config.auth_session_secret)
 }

@@ -62,10 +62,30 @@ import type {
   VrmSourceMaterialSlot,
 } from "./vrm-auto-shader-types";
 
-export * from "./color-science-oklch";
-export * from "./depth-relighting-compositor";
-export * from "./vrm-auto-shader-types";
-export * from "./vrm-dna-presets";
+export {
+  blendOklabRgb, clamp, computeCiede2000Lab, computeCiede2000Rgb, estimateColorTemperatureKelvin,
+  formatOklchCss, lerpHueDeg, linearChannelToSrgb, normalizeHueDeg, oklabToLinearRgbRaw, oklabToOklch,
+  oklchToOklab, oklchToSrgbGamutSafe, roundTo, sampleDominantOklchFromTexture, shortestHueDeltaDeg,
+  srgbChannelToLinear, srgbToCieLab, srgbToOklab, srgbToOklch, srgbToRelativeLuminance, srgbToXyzD65,
+} from "./color-science-oklch";
+export type { CieLabColor, OklabColor, OklchColor, Rgb01, TextureDominantSample, VrmTextureBuffer } from "./color-science-oklch";
+export {
+  DEFAULT_DEPTH_SLICE_CONFIG, anglesToDirectionVec3, directionVec3ToAngles, dotVec3,
+  generateDepthSlicesAndRelightingMap, normalizeVec3, synthesizeVrmPortraitDepthScene,
+} from "./depth-relighting-compositor";
+export type {
+  DepthAndRelightingCompositeResult, DepthLayerSliceOutput, DepthSceneFrameInput, DepthSliceConfig,
+  DepthSliceLayerId, DepthSliceVisibility, ThreePointRelightingConfig, ThreePointRelightingMapOutput,
+  ThreePointRelightingMetrics, Vec3,
+} from "./depth-relighting-compositor";
+export type {
+  DnaColorSample, PerceptualChannelDeltaE00, RawPartShaderType, ShaderDnaTransferOptions, ShaderHarmonyGrade,
+  ShadowTemperatureClass, ThreeColorLike, TransferredVrmPartMaterial, VrmBatchShaderTransferReport,
+  VrmCharacterDnaSource, VrmDnaPresetId, VrmMaterialDnaProfile, VrmMaterialSlotRole, VrmOutlineWidthMode,
+  VrmPartShaderTransferResult, VrmRawPartMaterialInput, VrmReplacementPartKind, VrmRuntimeLike,
+  VrmSceneMaterialLike, VrmSceneObjectLike, VrmSourceMaterialSlot,
+} from "./vrm-auto-shader-types";
+export { DEFAULT_RAW_REPLACEMENT_PARTS, VRM_DNA_PRESET_SOURCES, createSyntheticMaterialTexture } from "./vrm-dna-presets";
 
 function median(values: readonly number[], fallback: number): number {
   if (values.length === 0) return fallback;

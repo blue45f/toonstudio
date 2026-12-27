@@ -24,9 +24,12 @@ import {
 import type { AppState, Collection, AppStore, CollectionOutboxEntry  } from "./store-types";
 
 // Re-export public APIs to maintain backward compatibility
-export * from "./store-types";
-export * from "./store-collection-api";
-export * from "./store-hooks";
+export type {
+  AppState, AppStore, Collection, CollectionHydrationFence, CollectionOutboxEntry, CollectionRollback,
+  HydrateOptions, HydratePayload, RatingScale,
+} from "./store-types";
+export { claimGuestCollectionsForOwner, collectionMergeCollectionsForOwner, discardGuestCollectionRecovery } from "./store-collection-api";
+export { useHydrated, useIsBookmarked, useSavedTitleIds } from "./store-hooks";
 export {
   isCollectionAuthFenceCurrent,
   replayPendingCollectionWrites,

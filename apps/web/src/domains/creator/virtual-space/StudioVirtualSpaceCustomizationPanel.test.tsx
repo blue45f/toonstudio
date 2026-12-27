@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioVirtualSpaceCustomizationPanel } from "./StudioVirtualSpaceCustomizationPanel";
 import {
@@ -17,6 +17,8 @@ vi.mock("./studio-virtual-custom-furniture-client", async (importOriginal) => ({
   ...await importOriginal<typeof import("./studio-virtual-custom-furniture-client")>(),
   listStudioVirtualCustomFurniture: vi.fn(async () => []),
 }));
+
+afterEach(cleanup);
 
 describe("StudioVirtualSpaceCustomizationPanel", () => {
   it("현재 테마의 가구 원본을 목록과 지도에 함께 반영하며 기존 배치를 유지한다", () => {

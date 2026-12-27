@@ -2,7 +2,7 @@ import { reflectStageBody } from "./studio-stage-body-reflection";
 import { buildStageActingHandOverrides, mirrorStageActingHands, stageActingHandChange } from "./studio-stage-acting-hand";
 import { isStagePoseTarget, readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
-import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { createStageModelResolver, hasStageActingHands, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import {
   buildStageExpressionMorphWeights,
   resolveStageHumanoidJointMap,
@@ -99,7 +99,7 @@ export function applyStageActingPose(
   const body = stageBodyPosePatch(joints, overrides);
   // 소품을 다시 쥘 때 포저에는 쥐기 전의 손이 전달된다. 실제 점유 상태는 그 전에 확인한다.
   if ((actor.pose && (!actor.pose.enabled || actor.pose.weight !== 1))
-    || !stageWebtoonActorForHash(createStageModelResolver(h)(actor).contentHash)) {
+    || !hasStageActingHands(createStageModelResolver(h)(actor).contentHash)) {
     return applyStagePose(h, id, body);
   }
   const held = readStageHeldProps(h, id);
@@ -137,7 +137,7 @@ export function stageMirrorPosePatch(joints: readonly StageJointDescriptorLike[]
   const held = h && actor && readStageHeldProps(h, actor.id);
   const mirrorPoint = h && actor && !held?.left && !held?.right && isStagePoseTarget(h, actor)
     && actor.pose?.enabled && actor.pose.weight === 1 && h.selectedModelJoints === joints
-    && stageWebtoonActorForHash(createStageModelResolver(h)(actor).contentHash);
+    && hasStageActingHands(createStageModelResolver(h)(actor).contentHash);
   return (current: { readonly joints: readonly StudioBg3dJointPoseOverride[] }) => {
     const reflected = mirrorStageBodyPose(joints, current.joints);
     return { joints: mirrorPoint ? withActingHands(reflected, mirrorStageActingHands(joints, current.joints)) : reflected };

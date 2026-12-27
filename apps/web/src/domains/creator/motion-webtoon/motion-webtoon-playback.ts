@@ -185,7 +185,7 @@ export class MotionPlaybackController {
     // BGM 큐 — 매 컷 playMood() 호출 + duckingDb가 지정된 컷은 홀드 시간 동안 감쇠 후 복원.
     if (this.deps.bgmEnabled()) {
       this.deps.bgm.playMood(sceneMoodToBgmMood(cut.bgm.sceneMood));
-      const duckDb = clampDuckingDb(cut.bgm.duckingDb);
+      const duckDb = episode.bgmAutoDucking === false ? 0 : clampDuckingDb(cut.bgm.duckingDb);
       if (duckDb < 0) {
         this.deps.bgm.applyDucking?.(duckDb);
         const holdMs = resolveCutDuckHoldMs(cut);

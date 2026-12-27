@@ -34,8 +34,21 @@ import {
   type RawWave3WasmExports,
 } from "./wasm-runtime";
 
-export * from "./types";
-export * from "./js-reference";
+export { STUDIO_WASM64_WAVE3_URL, WAVE3_EXPECTED_ABI_VERSION, WAVE3_EXPECTED_CAPABILITIES } from "./types";
+export type {
+  BiquadFilterKindName, ResampleInterpolationName, StrokeJoinStyleName, StudioWave3Runtime, TileClassName,
+  Wave3ArenaStats, Wave3BackendTier, Wave3BezierFlattenResult, Wave3BiquadEqOptions, Wave3BiquadEqResult,
+  Wave3CmykTacOptions, Wave3CmykTacResult, Wave3DynamicsOptions, Wave3HitTestResult, Wave3MixMasterResult,
+  Wave3MixTrackParam, Wave3PaletteResult, Wave3PaletteSwatch, Wave3ResampleResult, Wave3ReverbOptions,
+  Wave3ReverbResult, Wave3RuntimeMetadata, Wave3SliceConfig, Wave3SliceSpan, Wave3SmartSliceResult,
+  Wave3StrokeOutlineResult, Wave3TileDedupEntry, Wave3TileDedupResult, WindingFillRuleName,
+} from "./types";
+export {
+  jsBiquadEqStereo, jsDedupTilesFnv64, jsDisplayP3ToSrgb, jsExpandVariableWidthStroke,
+  jsExtractPaletteMedianCut, jsFlattenCubicBezier, jsFnv1a64, jsHitTestPolygonBatch, jsMixAndMasterStereo,
+  jsPlanWebtoonSmartSlices, jsResampleMono, jsRgbaToCmykTac, jsSchroederReverbStereo, jsSimplifyPolylineRdp,
+  jsSmoothPolylineChaikin, jsSrgbToDisplayP3,
+} from "./js-reference";
 
 export interface LoadStudioWave3Options {
   readonly wasmUrl?: string;

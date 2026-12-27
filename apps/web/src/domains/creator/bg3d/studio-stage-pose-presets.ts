@@ -7,6 +7,7 @@
  */
 
 import type { StageArmClearance, StageSleeveTurn } from "./studio-stage-arm-contact";
+import { numberedPose } from "./studio-stage-numbered-pose";
 import { fitStageArms, portraitPose } from "./studio-stage-portrait-pose";
 import { STAGE_VRM_DIALOGUE_GESTURE, STAGE_VRM_ROOMY_SLEEVES, seatedOverSkirt, webtoonStanding } from "./studio-stage-vrm-gestures";
 
@@ -32,6 +33,8 @@ export type StageHumanoidBoneSlot =
 export interface StageJointDescriptorLike {
   readonly key: string;
   readonly name: string;
+  /** 같은 스킨에서 확인한 부모 관절이다. 계층을 모르는 리그에서는 생략한다. */
+  readonly parentKey?: string | null;
   /** 관절의 기준 자세 좌표. 공용 모델 루트의 로컬 좌표계다. */
   readonly restPosition?: readonly [number, number, number];
   /** 기준 자세에서 모델 루트를 기준으로 본 축을 나타내는 단위 회전이다. */
@@ -229,11 +232,15 @@ function resolveStageHumanoidRig(joints: readonly StageJointDescriptorLike[]) {
       }
     }
   }
-  // 이 24관절 리그의 척추는 Hips → Spine02 → Spine01 → Spine → neck 순서다.
-  // 일반 리그의 Spine02는 가슴일 수도 있어 이 구조의 고유한 본 조합까지 확인한다.
   const byName = new Map(primaryJoints.map(({ name, joint }) => [name.toLowerCase(), joint] as const));
-  const waist = byName.get("spine02");
-  const chest = byName.get("spine");
+  // 번호가 붙은 척추는 허리부터 목까지 순서가 확인될 때만 가장 위 마디를 가슴으로 쓴다.
+  const lower = byName.get("spine"), middle = byName.get("spine1"), upper = byName.get("spine2");
+  if (!slots.has("chest") && lower && middle && upper && middle.parentKey === lower.key
+    && upper.parentKey === middle.key && slots.get("neck")?.parentKey === upper.key) {
+    slots.set("spine", lower).set("chest", upper);
+  }
+  // 24관절 리그는 Hips → Spine02 → Spine01 → Spine → neck 순서라 고유한 본 조합을 확인한다.
+  const waist = byName.get("spine02"), chest = byName.get("spine");
   if (waist && chest && [
     "hips", "spine01", "headfront", "head_end", "leftshoulder", "rightshoulder",
     "leftarm", "rightarm", "leftforearm", "rightforearm", "leftupleg", "rightupleg", "leftleg", "rightleg",
@@ -715,6 +722,8 @@ export function buildStagePoseJointOverrides(
   restSize?: readonly [number, number, number],
 ): readonly { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[] {
   const { slots, calibrated, extended, webtoon, illustrated } = resolveStageHumanoidRig(joints);
+  const numbered = numberedPose(joints, slots, preset);
+  if (numbered) return numbered;
   const portrait = portraitPose(joints, slots, preset);
   if (portrait) return fitStageArms(joints, slots, preset.id, portrait);
   const extension = extended ? preset.extendedArmRigDeg : undefined;
@@ -746,7 +755,6 @@ export function buildStagePoseJointOverrides(
 /** 같은 배역의 여러 연기 후보를 비교할 때 관절 이름과 축은 한 번만 찾는다. */
 export function buildStageJointAngleOverrides(slots: ContactSlots, rotations: StageJointAngles) {
   const overrides: { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[] = [];
-
   for (const [slot, euler] of Object.entries(rotations) as ReadonlyArray<
     readonly [StageHumanoidBoneSlot, readonly [number, number, number] | undefined]
   >) {
