@@ -772,7 +772,7 @@ export class StudioVrmTexturePaintRuntime {
         if ((existing?.originalTexture ?? current) !== entry.source) return this.fail("source-changed");
       }
       const previousTargets = new Set(this.targets);
-      const before = new Map(this.targets.map((target) => [target, target.imageData.data.slice()]));
+      const before = new Map<PaintTarget, Uint8ClampedArray>();
       const requested = new Map<PaintTarget, Uint8ClampedArray>();
       const rollback = () => {
         for (const target of this.targets.slice()) {
@@ -798,6 +798,7 @@ export class StudioVrmTexturePaintRuntime {
         for (const target of this.targets) {
           const desired = requested.get(target) ?? target.originalPixels;
           if (pixelsEqual(target.imageData.data, desired)) continue;
+          if (previousTargets.has(target)) before.set(target, target.imageData.data.slice());
           target.imageData.data.set(desired);
           if (!this.syncTarget(target)) { rollback(); return this.fail("canvas-unavailable"); }
         }
