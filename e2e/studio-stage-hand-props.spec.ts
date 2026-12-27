@@ -106,6 +106,36 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(point).toHaveAttribute("aria-pressed", "false");
           await redo(editor);
           await expect(point).toHaveAttribute("aria-pressed", "true");
+          const fineTune = fingers.locator("summary").filter({ hasText: "손가락 미세 조절" });
+          await activate(fineTune);
+          const index = fingers.getByRole("button", { name: "검지만 펴기", exact: true });
+          const curl = fingers.getByRole("slider", { name: "손가락 쥐기", exact: true });
+          await expect(curl).toHaveValue("86");
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await curl.press("Home");
+          await expect(curl).toHaveValue("0");
+          await expect(index).toBeDisabled();
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await checkStageAssistantLayout(page, info, "index-open");
+          await page.screenshot({ path: info.outputPath("index-open.png") });
+          await activate(toggle);
+          await expect(toggle).toHaveAttribute("aria-expanded", "false");
+          await activate(toggle);
+          await activate(fineTune);
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await curl.press("End");
+          await expect(curl).toHaveValue("100");
+          await expect(index).toBeEnabled();
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await page.screenshot({ path: info.outputPath("index-curl.png") });
+          await undo(editor);
+          await expect(curl).toHaveValue("0");
+          await redo(editor);
+          await expect(curl).toHaveValue("100");
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await activate(fineTune);
+          await activate(point);
+          await expect(point).toHaveAttribute("aria-pressed", "true");
           const canvas = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
           const original = await renderedStageSample(canvas);
           await activate(editor.getByRole("group", { name: "선택 인물 확대" }).getByRole("button", { name: "왼손 크게 보기" }));
@@ -417,10 +447,19 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const cancel = dialog.getByRole("button", { name: "원고 넣기 취소", exact: true });
         await expect(cancel).toBeFocused();
         await expect(dialog.getByTestId("bg3d-insert-progress")).toBeVisible();
-        await activate(cancel);
+        if (mobile) await activate(cancel);
+        else await page.keyboard.down("Enter");
         await expect(editor.getByText(/원고 넣기를 취소했어요/u)).toBeVisible({ timeout: PREPARE });
         await expect(dialog.getByTestId("bg3d-insert-progress")).toHaveCount(0);
         await expect(primary).toBeEnabled();
+        await expect(primary).toBeFocused();
+        if (!mobile) {
+          // 같은 키를 누르고 있어도 취소 후 되돌아간 삽입 버튼이 다시 동작하지 않는다.
+          await page.keyboard.down("Enter");
+          await page.keyboard.up("Enter");
+          await expect(dialog.getByTestId("bg3d-insert-progress")).toHaveCount(0);
+          await expect(primary).toBeFocused();
+        }
         await expect(editor).toHaveAttribute("data-step", "finish");
         await activate(primary);
         await waitForStageInsertion(dialog, editor, info);
