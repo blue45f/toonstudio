@@ -75,6 +75,125 @@ function runnerFixture({ oldState = workerState(previousVersion, previousSha), n
     close() { rmSync(rootDir, { recursive: true, force: true }); } };
 }
 
+const immediateRetry = { retryDelayMs: 0 };
+function managementResponse(state, url) {
+  return {
+    ok: true, status: 200,
+    json: async () => url.endsWith("/deployments")
+      ? { result: { deployments: [{ id: state.deploymentId, versions: state.activeVersions.map(
+        ({ versionId, percentage }) => ({ version_id: versionId, percentage }),
+      ) }] } }
+      : { result: { resources: { bindings: [{ name: "RELEASE_SHA", type: "plain_text", text: state.activeReleaseSha }] } } },
+  };
+}
+function useManagementReadFixture(fixture, { postFailures = [], postState = workerState(targetVersion, targetSha) } = {}) {
+  let reads = 0;
+  const calls = [];
+  fixture.runtime.readWorkerState = async (accountId, token, name) => {
+    const post = ++reads > 1;
+    fixture.events.push({ stage: post ? "new-state" : "old-state" });
+    return fetchActiveWorkerState(accountId, token, name, async (url, init) => {
+      calls.push({ post, url, method: init?.method ?? "GET" });
+      if (post && url.endsWith("/deployments") && postFailures.length) {
+        const failure = postFailures.shift();
+        if (failure instanceof Error) throw failure;
+        return { ok: false, status: failure };
+      }
+      return managementResponse(post ? postState : workerState(previousVersion, previousSha), url);
+    }, immediateRetry);
+  };
+  return calls;
+}
+
+test("배포 후 Worker 상태의 일시 연결 실패는 조회만 다시 시도하고 publish는 한 번만 실행한다", async () => {
+  const fixture = runnerFixture();
+  try {
+    const calls = useManagementReadFixture(fixture, { postFailures: [new TypeError("fetch failed"), 503] });
+    await fixture.invoke();
+    assert.equal(fixture.events.filter(({ stage }) => stage === "publish").length, 1);
+    assert.equal(calls.filter(({ post, url }) => post && url.endsWith("/deployments")).length, 3);
+    assert.ok(calls.every(({ method }) => method === "GET"));
+    assert.match(readFileSync(fixture.output, "utf8"), new RegExp(`^web_sha=${targetSha}$`, "mu"));
+  } finally { fixture.close(); }
+});
+
+for (const { label, failures, expectedReads } of [
+  { label: "persistent transport", failures: [new TypeError("fetch failed"), new TypeError("fetch failed"), new TypeError("fetch failed")], expectedReads: 3 },
+  { label: "authentication", failures: [401], expectedReads: 1 },
+]) {
+  test(`Worker 상태 ${label} 실패는 한 번만 publish하고 성공 출력을 금지한다`, async () => {
+    const fixture = runnerFixture();
+    try {
+      const calls = useManagementReadFixture(fixture, { postFailures: [...failures] });
+      await assert.rejects(() => fixture.invoke());
+      fixture.assertNoSuccess();
+      assert.equal(calls.filter(({ post, url }) => post && url.endsWith("/deployments")).length, expectedReads);
+      assert.equal(fixture.events.filter(({ stage }) => stage === "publish").length, 1);
+      assert.ok(!fixture.events.some(({ stage }) => stage === "verify" || stage === "smoke"));
+      assert.ok(existsSync(fixture.rollbackPath));
+    } finally { fixture.close(); }
+  });
+}
+
+test("조회 재시도 성공 뒤에도 실제 SHA 불일치·분할 트래픽은 배포 성공으로 간주하지 않는다", async () => {
+  for (const postState of [
+    workerState(targetVersion, previousSha),
+    { ...workerState(targetVersion, targetSha), activeVersions: [{ versionId: targetVersion, percentage: 50 }, { versionId: previousVersion, percentage: 50 }] },
+  ]) {
+    const fixture = runnerFixture();
+    try {
+      useManagementReadFixture(fixture, { postFailures: [new TypeError("fetch failed")], postState });
+      await assert.rejects(() => fixture.invoke(), /Worker 버전.*100%/u);
+      fixture.assertNoSuccess();
+      assert.equal(fixture.events.filter(({ stage }) => stage === "publish").length, 1);
+      assert.ok(existsSync(join(fixture.rootDir, "artifacts/cloud-deploy/web-worker-state.json")));
+    } finally { fixture.close(); }
+  }
+});
+
+test("Worker 상태 조회는 응답 본문 연결 오류도 재시도하되 잘못된 JSON은 재시도하지 않는다", async () => {
+  let attempts = 0;
+  const state = await fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async (url) => {
+    if (url.endsWith("/deployments") && ++attempts === 1) {
+      return { ok: true, status: 200, json: async () => { throw new TypeError("response terminated"); } };
+    }
+    return managementResponse(workerState(targetVersion, targetSha), url);
+  }, immediateRetry);
+  assert.equal(attempts, 2);
+  assert.equal(state.activeReleaseSha, targetSha);
+
+  let malformedReads = 0;
+  await assert.rejects(() => fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async () => {
+    malformedReads += 1;
+    return { ok: true, status: 200, json: async () => { throw new SyntaxError("malformed JSON"); } };
+  }, immediateRetry), SyntaxError);
+  assert.equal(malformedReads, 1);
+});
+
+test("전체 Worker 상태 조회 제한 시간이 지나면 멈춘 fetch/body도 중단한다", async () => {
+  const signals = [];
+  await assert.rejects(() => fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async (_url, { signal }) => {
+    signals.push(signal);
+    return { ok: true, status: 200, json: () => new Promise(() => {}) };
+  }, { attemptTimeoutMs: 10, deadlineMs: 35, retryDelayMs: 0 }), /Worker 상태 조회/u);
+  assert.ok(signals.length >= 1 && signals.length <= 3);
+  assert.ok(signals.every((signal) => signal.aborted));
+});
+
+for (const status of [401, 403, 503]) {
+  test(`활성 버전 조회 HTTP ${status} 실패를 최신 업로드 설정으로 숨기지 않는다`, async () => {
+    const calls = [];
+    await assert.rejects(() => fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async (url) => {
+      calls.push(url);
+      if (url.endsWith("/deployments")) return managementResponse(workerState(targetVersion, targetSha), url);
+      if (url.includes("/versions/")) return { ok: false, status };
+      throw new Error("unexpected settings fallback");
+    }, immediateRetry), new RegExp(`HTTP ${status}`, "u"));
+    assert.equal(calls.filter((url) => url.includes("/versions/")).length, status === 503 ? 3 : 1);
+    assert.ok(calls.every((url) => !url.endsWith("/settings")));
+  });
+}
+
 test("Worker 상태 조회는 배포 비율을 보존하여 분할 트래픽을 단일 전환으로 숨기지 않는다", async () => {
   const state = await fetchActiveWorkerState("c".repeat(32), "fixture-token", "toonspectrum-web", async (url) => ({
     ok: true,
