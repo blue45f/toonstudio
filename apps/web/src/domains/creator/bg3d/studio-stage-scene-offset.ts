@@ -51,11 +51,17 @@ function layoutBoxes(host: StudioStageSpawnerHostLike, classify?: Classify): Obs
   return boxes;
 }
 
+/** 회전한 모델의 바닥 경계를 같은 방향에서 재어 충돌과 첫 구도에 사용한다. */
+export function projectStageFloorSize(width: number, depth: number, yaw: number) {
+  const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
+  return { width: width * c + depth * s, depth: depth * c + width * s };
+}
+
 function footprint({ positionOffset, rotationYRadians = 0, footprintMeters }: StageSpawnSpec): FloorBox {
   const [x, , z] = positionOffset ?? [0, 0, 0];
   const [width, depth] = footprintMeters ?? [0.7, 0.5];
-  const cos = Math.abs(Math.cos(rotationYRadians)), sin = Math.abs(Math.sin(rotationYRadians));
-  return { x, z, halfWidth: (width * cos + depth * sin) / 2, halfDepth: (depth * cos + width * sin) / 2 };
+  const size = projectStageFloorSize(width, depth, rotationYRadians);
+  return { x, z, halfWidth: size.width / 2, halfDepth: size.depth / 2 };
 }
 
 /** 0에서 시작해 서로 이어지는 충돌 구간의 끝까지만 이동한다. */
@@ -191,15 +197,15 @@ export function placeStageSetBehindCast(layout: StageImportLayout | undefined, i
 }
 
 /** 높이 보정 후의 실측 폭과 깊이를 사용한다. 화면 기준 뒤는 -Z, 오른쪽은 +X다. */
-export function placeStageImport(layout: StageImportLayout, width: number, depth: number, height: number) {
+export function placeStageImport(layout: StageImportLayout, width: number, depth: number, height: number, yawOffsetRadians = 0) {
   const { x, z, right, obstacles, role } = layout;
   const toward = stageTowardCamera(right);
   const screenYaw = Math.atan2(toward.x, toward.z);
-  const rotationYRadians = layout.rotationYRadians ?? screenYaw;
+  const rotationYRadians = (layout.rotationYRadians ?? screenYaw) + yawOffsetRadians;
   // 화면 한쪽에 선 인물은 카메라를 향해 비스듬히 선다. 팔을 벌린 폭도 벽까지의 깊이에 포함한다.
-  const c = Math.abs(Math.cos(rotationYRadians - screenYaw)), s = Math.abs(Math.sin(rotationYRadians - screenYaw));
-  const halfWidth = (width * c + depth * s) / 2 + CLEARANCE;
-  const halfDepth = (depth * c + width * s) / 2 + CLEARANCE;
+  const size = projectStageFloorSize(width, depth, rotationYRadians - screenYaw);
+  const halfWidth = size.width / 2 + CLEARANCE;
+  const halfDepth = size.depth / 2 + CLEARANCE;
   const limit = (layout.nearPlane ?? Infinity) - halfDepth;
   let along = Math.min(0, limit);
   const blocking = obstacles.filter(box => box.cast || box.bottom === undefined || box.bottom <= height);
