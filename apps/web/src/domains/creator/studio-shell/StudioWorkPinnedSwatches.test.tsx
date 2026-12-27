@@ -276,8 +276,37 @@ describe("useWorkPinnedSwatches", () => {
     acquireDatabase.mockRejectedValueOnce(new Error("opfs transient busy")).mockResolvedValue(db);
     const { result } = renderHook(() => useWorkPinnedSwatches("open-retry"));
     await waitFor(() => expect(retryFailedOpen).toHaveBeenCalledTimes(2));
+    expect(result.current.sessionOnly).toBe(true);
     act(() => { result.current.pin("#336699"); });
     await waitFor(() => expect(rows.get("open-retry")).toBe('["#336699"]'));
+    expect(result.current.sessionOnly).toBe(false);
+  });
+
+  it("지속적인 DB 개방 실패 중에 색을 고정해도 무제한 재시도 루프에 빠지지 않고 재구독 시 대기 편집을 저장한다", async () => {
+    let rejectOpen: (error: Error) => void = () => undefined;
+    acquireDatabase
+      .mockImplementationOnce(() => new Promise((_, reject) => { rejectOpen = reject; }))
+      .mockRejectedValue(new Error("lock held by another tab"));
+
+    const { result, unmount } = renderHook(() => useWorkPinnedSwatches("locked-loop"));
+    await waitFor(() => expect(acquireDatabase).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      result.current.pin("#114477");
+    });
+
+    await act(async () => {
+      rejectOpen(new Error("lock held by another tab"));
+    });
+    await waitFor(() => expect(result.current.sessionOnly).toBe(true));
+    expect(acquireDatabase).toHaveBeenCalledTimes(1);
+    unmount();
+
+    acquireDatabase.mockReset().mockResolvedValue(db);
+    const reopened = renderHook(() => useWorkPinnedSwatches("locked-loop"));
+    await waitFor(() => expect(rows.get("locked-loop")).toBe('["#114477"]'));
+    expect(reopened.result.current.sessionOnly).toBe(false);
+    expect(reopened.result.current.colors).toEqual(["#114477"]);
   });
 });
 
@@ -371,6 +400,34 @@ describe("StudioWorkPinnedSwatches shared reuse", () => {
     showStudioIn("en");
     render(<StudioWorkPinnedSwatches workId="work-en" activeColor="#225588" onPickColor={vi.fn()} />);
     await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "work-en"));
+    expect(hangulOnScreen(document.body)).toEqual([]);
+  });
+
+  it("shows session-only notice and >=44px retry control on DB lock failure and clears it once retry succeeds", async () => {
+    acquireDatabase.mockRejectedValue(new Error("another tab holds lock"));
+    render(<StudioWorkPinnedSwatches workId="work-ui-lock" activeColor="#225588" onPickColor={vi.fn()} />);
+
+    const retryButton = await screen.findByRole("button", { name: "다시 저장" });
+    expect(retryButton.className).toContain("min-h-11");
+    expect(document.querySelector('[data-studio-pinned-swatches-session-only="true"]')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "#225588 현재 색 고정" }));
+    expect(screen.queryByText(/작품 팔레트에 고정했어요/)).toBeNull();
+    expect(document.querySelector('[data-studio-pinned-swatches-session-only="true"]')).toBeTruthy();
+
+    acquireDatabase.mockReset().mockResolvedValue(db);
+    fireEvent.click(retryButton);
+    await waitFor(() => expect(rows.get("work-ui-lock")).toBe('["#225588"]'));
+    await waitFor(() => {
+      expect(document.querySelector('[data-studio-pinned-swatches-session-only="true"]')).toBeNull();
+    });
+  });
+
+  it("renders session-only notice and retry button without Hangul in English", async () => {
+    showStudioIn("en");
+    acquireDatabase.mockRejectedValueOnce(new Error("lock held"));
+    render(<StudioWorkPinnedSwatches workId="work-en-lock" activeColor="#225588" onPickColor={vi.fn()} />);
+    expect(await screen.findByRole("button", { name: "Retry save" })).toBeTruthy();
     expect(hangulOnScreen(document.body)).toEqual([]);
   });
 });

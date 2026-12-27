@@ -36,7 +36,7 @@ export function StudioWorkPinnedSwatches({
     formatI18nTemplate(bt(ko, en), values);
   const workspace = useStudioColorWorkspace();
   const resolvedWorkId = workId ?? workspace?.workId ?? workspace?.ownerKey ?? null;
-  const { colors, pin, unpin } = useWorkPinnedSwatches(resolvedWorkId);
+  const { colors, sessionOnly, pin, unpin, retry } = useWorkPinnedSwatches(resolvedWorkId);
   const [removeMode, setRemoveMode] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -49,6 +49,10 @@ export function StudioWorkPinnedSwatches({
     if (colors.length === 0 && removeMode) setRemoveMode(false);
   }, [colors.length, removeMode]);
 
+  useEffect(() => {
+    if (sessionOnly) setFeedback(null);
+  }, [sessionOnly]);
+
   const handlePinCurrent = () => {
     if (!normalizedActive || disabled) return;
     const result = pin(normalizedActive);
@@ -56,6 +60,7 @@ export function StudioWorkPinnedSwatches({
       setFeedback(bt("6색이 모두 고정되어 있어요. 하나를 빼고 추가해 주세요.", "All 6 slots are pinned. Remove one first."));
       return;
     }
+    if (sessionOnly) return;
     if (result.status === "added") {
       setFeedback(say("{hex} 색을 작품 팔레트에 고정했어요.", "Pinned {hex} to this work.", { hex: normalizedActive.toUpperCase() }));
       return;
@@ -69,14 +74,16 @@ export function StudioWorkPinnedSwatches({
     if (disabled) return;
     if (removeMode) {
       unpin(hex);
-      setFeedback(say("{hex} 고정을 뺐어요.", "Unpinned {hex}.", { hex: hex.toUpperCase() }));
+      if (!sessionOnly) {
+        setFeedback(say("{hex} 고정을 뺐어요.", "Unpinned {hex}.", { hex: hex.toUpperCase() }));
+      }
       return;
     }
     setFeedback(null);
     onPickColor(hex);
   };
 
-  const statusLine = feedback
+  const statusLine = (sessionOnly ? null : feedback)
     ?? (isFull && !isActivePinned && normalizedActive
       ? bt("6색 가득 참 · 해제 후 추가", "6/6 full · remove one to add")
       : null);
@@ -207,6 +214,33 @@ export function StudioWorkPinnedSwatches({
         <p role="status" aria-live="polite" className="text-xs leading-snug text-fg-3 [word-break:keep-all]">
           {statusLine}
         </p>
+      ) : null}
+
+      {sessionOnly ? (
+        <div
+          role="status"
+          aria-live="polite"
+          data-studio-pinned-swatches-session-only="true"
+          className="flex flex-wrap items-center justify-between gap-2 text-xs leading-snug text-bad [word-break:keep-all]"
+        >
+          <span>
+            {bt(
+              "저장에 실패해 이 창에만 남아 있어요. 새로고침하면 지워질 수 있어요.",
+              "Could not save, so changes are kept in this session only and may clear on reload.",
+            )}
+          </span>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              setFeedback(null);
+              retry();
+            }}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+          >
+            {bt("다시 저장", "Retry save")}
+          </button>
+        </div>
       ) : null}
     </section>
   );

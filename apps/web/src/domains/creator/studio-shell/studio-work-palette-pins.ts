@@ -11,9 +11,12 @@ const EMPTY_SWATCHES: readonly string[] = Object.freeze([]);
 
 type Swatches = readonly string[];
 type Edit = { color: string; pinned: boolean };
+type Snapshot = { readonly colors: Swatches; readonly sessionOnly: boolean };
 
 interface WorkPalette {
   colors: Swatches;
+  sessionOnly: boolean;
+  snapshot: Snapshot;
   edits: Edit[];
   listeners: Set<() => void>;
   syncing: boolean;
@@ -22,12 +25,22 @@ interface WorkPalette {
 }
 
 const palettes = new Map<string, WorkPalette>();
+const EMPTY_SNAPSHOT: Snapshot = Object.freeze({ colors: EMPTY_SWATCHES, sessionOnly: false });
 let runtime: Promise<typeof import("../workspace/local-database-runtime")> | undefined;
 
 function paletteFor(key: string): WorkPalette {
   let palette = palettes.get(key);
   if (!palette) {
-    palette = { colors: EMPTY_SWATCHES, edits: [], listeners: new Set(), syncing: false, refresh: false, channel: null };
+    palette = {
+      colors: EMPTY_SWATCHES,
+      sessionOnly: false,
+      snapshot: EMPTY_SNAPSHOT,
+      edits: [],
+      listeners: new Set(),
+      syncing: false,
+      refresh: false,
+      channel: null,
+    };
     palettes.set(key, palette);
   }
   return palette;
@@ -72,9 +85,11 @@ function applyEdits(colors: Swatches, edits: readonly Edit[]): Swatches {
   return Object.freeze([...next]);
 }
 
-function publish(palette: WorkPalette, next: Swatches) {
-  if (palette.colors.join() === next.join()) return;
+function publish(palette: WorkPalette, next: Swatches, sessionOnly = palette.sessionOnly) {
+  if (palette.colors.join() === next.join() && palette.sessionOnly === sessionOnly) return;
   palette.colors = next;
+  palette.sessionOnly = sessionOnly;
+  palette.snapshot = Object.freeze({ colors: next, sessionOnly });
   for (const notify of palette.listeners) notify();
 }
 
@@ -104,13 +119,16 @@ async function synchronize(key: string, palette: WorkPalette, superseded = 0) {
   }
   palette.syncing = true;
   let dbRuntime: Awaited<typeof import("../workspace/local-database-runtime")> | undefined;
+  let completed = false;
   try {
+    palette.refresh = false;
     runtime ??= import("../workspace/local-database-runtime");
     dbRuntime = await runtime;
     if (typeof dbRuntime.retryFailedStudioLocalDatabaseOpen === "function") {
       await dbRuntime.retryFailedStudioLocalDatabaseOpen().catch(() => false);
     }
     const db = requireStudioAtomicKeyValueDatabase(await dbRuntime.acquireStudioLocalDatabase());
+    let saved = false;
     for (let attempt = 0; attempt < 3; attempt++) {
       palette.refresh = false;
       const raw = await db.kvGet(NAMESPACE, key);
@@ -128,18 +146,30 @@ async function synchronize(key: string, palette: WorkPalette, superseded = 0) {
       }
       palette.edits.splice(0, count);
       if (count > 0 && next.join() !== stored.join()) announce(key, palette);
-      if (!palette.edits.length) publish(palette, next);
+      if (!palette.edits.length) publish(palette, next, false);
+      saved = true;
       break;
     }
+    if (!saved) {
+      // 3회 경합으로 미저장 편집이 남았을 때는 세션 전용 상태를 알리고 수동 재시도를 허용한다.
+      publish(palette, palette.colors, true);
+    }
+    completed = saved;
   } catch {
-    // 일시적인 Worker 개방 실패는 다음 시도에서 복구할 수 있도록 세대를 비우고 메모리 편집은 유지한다.
+    // 일시적인 Worker 개방·쓰기 실패는 세대를 비우고 자동 무한 루프 대신 세션 전용 경고로 전환한다.
+    palette.refresh = false;
     if (typeof dbRuntime?.retryFailedStudioLocalDatabaseOpen === "function") {
       await dbRuntime.retryFailedStudioLocalDatabaseOpen().catch(() => false);
     }
     runtime = undefined;
+    publish(palette, palette.colors, true);
   } finally {
     palette.syncing = false;
-    if (palette.refresh) void synchronize(key, palette);
+    if (completed && palette.refresh && palette.listeners.size > 0) {
+      void synchronize(key, palette);
+    } else {
+      palette.refresh = false;
+    }
   }
 }
 
@@ -154,7 +184,7 @@ function subscribe(key: string, listener: () => void) {
       // 다른 탭의 저장이 확정되면 실패했던 메모리 사본을 새 원본으로 갱신한다.
       void synchronize(key, palette, palette.syncing ? 0 : palette.edits.length);
     };
-    if (!palette.edits.length) void synchronize(key, palette);
+    void synchronize(key, palette);
   }
   return () => {
     palette.listeners.delete(listener);
@@ -174,7 +204,7 @@ function edit(key: string, hex: string, pinned: boolean) {
   if (pinned && colors.length >= MAX_WORK_PINNED_SWATCHES) return { colors, status: "full" } as const;
   const change = { color, pinned };
   palette.edits.push(change);
-  publish(palette, applyEdits(colors, [change]));
+  publish(palette, applyEdits(colors, [change]), palette.sessionOnly);
   void synchronize(key, palette);
   return { colors: palette.colors, status: "added" } as const;
 }
@@ -182,9 +212,13 @@ function edit(key: string, hex: string, pinned: boolean) {
 export function useWorkPinnedSwatches(workId?: string | null) {
   const key = workId?.trim() || DEFAULT_WORK_ID;
   const subscribeWork = useCallback((notify: () => void) => subscribe(key, notify), [key]);
-  const getSnapshot = useCallback(() => palettes.get(key)?.colors ?? EMPTY_SWATCHES, [key]);
-  const colors = useSyncExternalStore(subscribeWork, getSnapshot, () => EMPTY_SWATCHES);
+  const getSnapshot = useCallback(() => palettes.get(key)?.snapshot ?? EMPTY_SNAPSHOT, [key]);
+  const snapshot = useSyncExternalStore(subscribeWork, getSnapshot, () => EMPTY_SNAPSHOT);
   const pin = useCallback((hex: string) => edit(key, hex, true), [key]);
   const unpin = useCallback((hex: string) => edit(key, hex, false).colors, [key]);
-  return { workId: key, colors, pin, unpin };
+  const retry = useCallback(() => {
+    const palette = paletteFor(key);
+    void synchronize(key, palette);
+  }, [key]);
+  return { workId: key, colors: snapshot.colors, sessionOnly: snapshot.sessionOnly, pin, unpin, retry };
 }
