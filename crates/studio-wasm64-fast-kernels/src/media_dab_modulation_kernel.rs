@@ -109,14 +109,11 @@ pub fn media_dab_modulate_sample(
     relief_lighting_strength: f32,
     pressure: f32,
 ) -> MediaDabModulation {
-    let dist = crate::fast_sqrt_f32(local_x * local_x + local_y * local_y);
     let p = clamp_f32(pressure, 0.05, 1.0);
-    let (sa, ca) = crate::sin_cos_f32(angle_rad);
-    let along = local_x * ca + local_y * sa;
-    let rot_y = -local_x * sa + local_y * ca;
 
     match mode {
         1 => {
+            let dist = crate::fast_sqrt_f32(local_x * local_x + local_y * local_y);
             let tooth = fbm_2d(doc_x * 0.24, doc_y * 0.24, seed);
             let edge_warp =
                 (value_noise_2d(doc_x * 0.16, doc_y * 0.16, seed ^ 0x9e37_79b1) - 0.5) * 0.16;
@@ -130,6 +127,10 @@ pub fn media_dab_modulate_sample(
             }
         }
         2 => {
+            let dist = crate::fast_sqrt_f32(local_x * local_x + local_y * local_y);
+            let (sa, ca) = crate::sin_cos_f32(angle_rad);
+            let along = local_x * ca + local_y * sa;
+            let rot_y = -local_x * sa + local_y * ca;
             let rake_freq = bristle_rake_count.max(5.0);
             let drag_noise =
                 value_noise_2d(along * 2.5 + doc_x * 0.08, rot_y * 0.6 + doc_y * 0.08, seed);
@@ -162,6 +163,10 @@ pub fn media_dab_modulate_sample(
             }
         }
         5 => {
+            let dist = crate::fast_sqrt_f32(local_x * local_x + local_y * local_y);
+            let (sa, ca) = crate::sin_cos_f32(angle_rad);
+            let along = local_x * ca + local_y * sa;
+            let rot_y = -local_x * sa + local_y * ca;
             let felt = value_noise_2d(
                 along * 0.85 + doc_x * 0.12,
                 rot_y * 6.5 + doc_y * 0.12,
@@ -183,6 +188,9 @@ pub fn media_dab_modulate_sample(
             }
         }
         _ => {
+            let (sa, ca) = crate::sin_cos_f32(angle_rad);
+            let along = local_x * ca + local_y * sa;
+            let rot_y = -local_x * sa + local_y * ca;
             let dir_x = along * 0.62 + doc_x * 0.52;
             let dir_y = rot_y * 0.95 + doc_y * 0.68;
             let tooth = value_noise_2d(dir_x, dir_y, seed) * 0.55
@@ -217,6 +225,21 @@ pub fn media_dab_modulate_batch_f32(
     let count = inputs_5f32.len() / MEDIA_DAB_INPUT_STRIDE_F32;
     if out_2f32.len() < count * MEDIA_DAB_OUTPUT_STRIDE_F32 {
         return Err(FastKernelError::BufferLengthMismatch);
+    }
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
+    if crate::simd_drawing_hotpath::wasm_simd::media_dab_modulate_batch_simd_no_trig(
+        mode,
+        seed,
+        paper_tooth_threshold,
+        wet_edge_strength,
+        pressure,
+        inputs_5f32,
+        out_2f32,
+    ) {
+        return Ok(count);
     }
     for i in 0..count {
         let s = i * MEDIA_DAB_INPUT_STRIDE_F32;

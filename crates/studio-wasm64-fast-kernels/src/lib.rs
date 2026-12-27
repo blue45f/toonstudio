@@ -31,6 +31,7 @@ pub mod pigment_km16_mix_kernel;
 pub mod pool_and_spatial_kernels;
 mod scratch_pool;
 pub mod simd_compositor;
+mod simd_drawing_hotpath;
 mod supergap_drawing_ffi;
 pub mod supergap_drawing_kernels;
 pub use codec_and_qa_kernels::{
