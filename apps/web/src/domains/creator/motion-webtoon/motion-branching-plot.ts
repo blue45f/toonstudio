@@ -178,7 +178,7 @@ export function validateBranchingPlotGraph(
       issues.push({
         code: "missing-cut",
         nodeId: node.id,
-        messageKo: `분기 노드 '${node.titleKo}'이(가) 현재 회차에 없는 컷(${node.cutId})을 가리켜요.`,
+        messageKo: `이번 회차에서 ‘${node.titleKo}’ 분기에 연결한 컷을 찾을 수 없어요. (컷 ID ${node.cutId})`,
         messageEn: `Branch node '${node.titleEn}' references missing cut (${node.cutId}).`,
       });
     }

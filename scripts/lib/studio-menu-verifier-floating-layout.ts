@@ -1,4 +1,5 @@
 import { runStudioClarityAction } from "./studio-shell-interactions";
+import { waitForRendererQuiet } from "./studio-verify-render-settle";
 
 import type { Locator, Page } from "playwright";
 
@@ -10,6 +11,23 @@ export async function openFloatingArrangementSection(dialog: Locator): Promise<v
   if (await details.getAttribute("open") === null) await summary.click();
 }
 
+/** 참여자가 준비되기 전 지나간 요청만 다시 보낸다. 이미 붙은 패널의 표시 여부는 별도로 검사한다. */
+export async function openMissingStudioHuddle(
+  panel: Pick<Locator, "count" | "waitFor">,
+  open: () => Promise<void>,
+): Promise<void> {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    if (await panel.count()) return;
+    await open();
+    try {
+      await panel.waitFor({ state: "attached", timeout: 4_000 });
+      return;
+    } catch (error) {
+      if (!(error instanceof Error) || error.name !== "TimeoutError" || attempt === 3) throw error;
+    }
+  }
+}
+
 /** 혼자 그리는 Clarity 상태에서 플로팅 배치 제어를 검증할 수 있게 허들을 연다. */
 export async function ensureClarityHuddleOpenForFloatingTest(
   page: Page,
@@ -17,9 +35,12 @@ export async function ensureClarityHuddleOpenForFloatingTest(
   floatingTool: Locator,
 ): Promise<void> {
   if (!drawing || (await floatingTool.isVisible())) return;
-  await page.evaluate(() => {
-    window.dispatchEvent(new CustomEvent("toonspectrum:studio-p2p-huddle:open", { detail: { source: "verify-menus" } }));
-  });
+  await page.locator('html[data-studio-canvas-focus-mode="full-tools"]:not([data-studio-stroke-focus-phase])')
+    .waitFor({ state: "attached", timeout: 10_000 });
+  await waitForRendererQuiet(page, { quietMs: 500, timeoutMs: 5_000 });
+  await openMissingStudioHuddle(floatingTool, () => page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent("toonspectrum:studio-p2p-huddle:open", { detail: { source: "toolbar" } }));
+  }));
 }
 
 /** Clarity 저장/신뢰성 상태 팝오버와 문제 해결 다이얼로그를 함께 검증한다. */

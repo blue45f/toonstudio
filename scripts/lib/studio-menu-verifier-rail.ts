@@ -1,6 +1,7 @@
 import { studioMenuVerifierRail } from "./studio-menu-verifier-surface";
 import { visibleStudioControl } from "./studio-shell-interactions";
 import { studioPinnedToolButton } from "./studio-verifier-entry-points";
+import { clickAndWaitForRenderer } from "./studio-verify-render-settle";
 
 import type { StudioRailToolId } from "../../apps/web/src/domains/creator/studio-app-settings";
 import type { Page } from "playwright";
@@ -143,6 +144,19 @@ export async function assertRailTools(page: Page): Promise<string[]> {
     ).catch(() => false);
     if (!ok) failures.push(`좌측 레일 도구 미노출: ${entry.anyOf.join(" | ")}`);
   }
+  // 실제 고정한 버튼의 이름이 켜기 → 끄기 → 켜기로 돌아오는지 확인한다.
+  try {
+    const shape = rail.locator('[data-studio-rail-tool-id="smart-shape"]');
+    for (const label of [SMART_SHAPE_ENTRY.railLabel, "스마트 도형 끄기"]) {
+      await clickAndWaitForRenderer(page, shape.and(rail.getByRole("button", { name: label, exact: true })));
+    }
+    await shape.and(rail.getByRole("button", { name: SMART_SHAPE_ENTRY.railLabel, exact: true }))
+      .waitFor({ state: "visible", timeout: 5_000 });
+    log("  스마트 도형 켜기와 끄기, 초기 상태 복원 확인");
+  } catch (error) {
+    failures.push(`스마트 도형 전환 실패: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
   // Verify the real image action, not a hidden legacy label. An empty selection leaves the document unchanged.
   try {
     const [chooser] = await Promise.all([
