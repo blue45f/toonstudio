@@ -109,4 +109,38 @@ describe("기존 256 타일 합성의 전체 RGBA 골든", () => {
     expect(pixel(compositor, 1, 1, 100, 100)).toEqual([248, 244, 236, 255]);
     expect(digest(compositor, FOUR_TILES)).toBe("817ad2e6e5d462cff06751067acc5bf30f18b39acf0532b9aa682e2b22b6fcd4");
   });
+
+  it("유효 반경 밖 빈 인접 타일을 할당하지 않고 지연 샘플 링을 512개로 제한한다", () => {
+    const compositor = new DirtyTileCompositor256(512, 256);
+    expect(compositor.paintBrushDab("zero", {
+      dabX: 256, dabY: 128, dabRadiusPx: 30, dabIndex: 0, strokeDistancePx: 0,
+      pressure: 0.01, flow: 0.5, paperPreset: "cold-press", dualMode: "fixed-world", pigmentRgb: [10, 20, 30],
+    })).toBe(0);
+    expect(compositor.getMetrics().allocatedLayerTiles).toBe(0);
+    expect(compositor.getMetrics().pendingDirtyTiles).toBe(0);
+
+    // bbox는 (1,0) 타일까지 걸치지만(250 + 7 = 257), x >= 256.5 픽셀의 alpha는 0.005 이하라 (1,0) 타일을 할당하지 않는다.
+    const dirty = compositor.paintBrushDab("edge-lazy", {
+      dabX: 250, dabY: 128, dabRadiusPx: 8, dabIndex: 0, strokeDistancePx: 0,
+      pressure: 0.02, flow: 0.5, paperToothStrength: 0, paperPreset: "cold-press", dualMode: "fixed-world", pigmentRgb: [40, 80, 160],
+    });
+    expect(dirty).toBe(1);
+    expect(compositor.getMetrics().allocatedLayerTiles).toBe(1);
+    expect(compositor.getMetrics().pendingDirtyTiles).toBe(1);
+    expect(compositor.flushDirtyTiles().flushedTileCount).toBe(1);
+    expect(compositor.getMetrics().allocatedCompositeTiles).toBe(1);
+
+    for (let i = 0; i < 600; i += 1) {
+      compositor.markDirtyRect(0, 0, 16, 16);
+      compositor.flushDirtyTiles();
+    }
+    const metrics = compositor.getMetrics();
+    expect(metrics.flushCount).toBe(601);
+    expect(metrics.p50TileMs).toBeLessThanOrEqual(metrics.p95TileMs);
+    expect(metrics.p95TileMs).toBeLessThanOrEqual(metrics.maxTileMs);
+    expect(metrics.avgTileMs).toBeGreaterThanOrEqual(0);
+    const ring = Reflect.get(compositor, "tileLatencySamplesMs") as Float64Array;
+    expect(ring).toBeInstanceOf(Float64Array);
+    expect(ring.length).toBe(512);
+  });
 });

@@ -138,11 +138,14 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png`,
     `${asset}studio/cc0-20260906/assets/kenney-furniture/bed-single.glb`,
     `${asset}studio/cc0-20260906/previews/kenney-furniture-bed-single.png`,
+    ...["ceramic-workshop", "gallery-runner", "heroine-scribe", "pottery-mentor"]
+      .flatMap((id) => ["glb", "json", "png"].map((ext) => `${asset}3d/toonstudio-props/workshop/${id}.${ext}`)),
+    `${asset}3d/toonstudio-props/workshop/workshop-greeting.png`,
     `${scenes}webtoon-scene-manifest.json`, ...scenePreviews,
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 141);
+  assert.equal(stageSet.size, 154);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -204,7 +207,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       ...routeVisualInputs,
       ...foundationDocumentInputs,
     ],
-    "studio-editing": [],
+    "studio-editing": ["/tests/benchmarks/results/libmypaint-fullsize.json"],
     "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots, ...stageInputs],
     "studio-character": [...[
       "Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer",
@@ -229,8 +232,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const isStageInput = (shard, path) => shard === "studio-3d" && stageSet.has(path);
   const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
     && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path) && !deskInputs.includes(path);
-  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 93, 0, 3, 17]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136 + deskInputs.length, 0, 3 + stageSet.size, 23]);
+  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 93, 1, 3, 17]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136 + deskInputs.length, 1, 3 + stageSet.size, 23]);
   const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -243,8 +246,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   }
   const routeVisualDeclarations = declarations.filter((match) => routeVisualSet.has(match[2]));
   const foundationDocumentDeclarations = declarations.filter((match) => foundationDocumentSet.has(match[2]));
-  assert.equal(originalDeclarations.length, 126, "기존 선언과 가상 오피스 및 손발·천 회귀용 개별 VRM 입력을 보존합니다.");
-  assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 119, "기존에 공유하던 라이선스·VRM과 두 스냅샷 패턴을 반영한 경로 수입니다.");
+  assert.equal(originalDeclarations.length, 127, "브러시 품질 판정 자료와 기존 회귀 입력을 보존합니다.");
+  assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 120, "기존에 공유하던 라이선스·VRM과 두 스냅샷 패턴을 반영한 경로 수입니다.");
   assert.deepEqual(routeVisualDeclarations.map((match) => match[2]).sort(), [...routeVisualInputs].sort());
   assert.ok(routeVisualDeclarations.every((match) => match[1] === "studio-foundation"), "페이지 시각 입력은 foundation만 소유해야 합니다.");
   assert.deepEqual(foundationDocumentDeclarations.map((match) => match[2]).sort(), [...foundationDocumentInputs].sort());
@@ -257,10 +260,10 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       `책상 배치 검사는 모바일 소품을 foundation에 한 번씩만 받습니다. ${path}`);
   }
   const existing = declarations.filter((match) => !isStageInput(match[1], match[2]) && !deskInputs.includes(match[2]));
-  assert.equal(existing.length, 175, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
-  assert.equal(new Set(existing.map((match) => match[2])).size, 162, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
-  assert.equal(declarations.length, 175 + deskInputs.length + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 162 + deskInputs.length + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
+  assert.equal(existing.length, 176, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
+  assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
+  assert.equal(declarations.length, 176 + deskInputs.length + stageInputs.length);
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + deskInputs.length + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }

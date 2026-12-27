@@ -1039,21 +1039,16 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
             serverLoading={serverRevisionLoading}
             serverError={serverRevisionError}
             serverWorkId={workId ?? undefined}
+            resumeScopeKey={documentRuntime?.documentKey ?? (workId ? JSON.stringify(["work", studioAuthUserId ?? "guest", workId]) : cutDocumentKey ? JSON.stringify(["local", studioAuthUserId ?? "guest", cutDocumentKey]) : undefined)}
             getCurrentProject={() => parseStudioProjectFile(currentStudioProjectSnapshot())}
             getCurrentProjectGeneration={() => studioRevisionProjectGenerationRef.current}
             onReloadServer={workId && serverCurrentRevision && sharedDocument?.role === "owner" && loggedIn ? () => void reloadServerRevisions() : undefined}
-            onRestoreServer={workId && serverCurrentRevision && sharedDocument?.role === "owner" && loggedIn
-              ? restoreServerRevision
-              : undefined}
+            onRestoreServer={workId && serverCurrentRevision && sharedDocument?.role === "owner" && loggedIn ? restoreServerRevision : undefined}
             onNavigateServerChange={({ pageId, elementId }) => {
               const targetPage = pages.find((page) => page.id === pageId);
               if (!targetPage) return;
               setCurrentPageId(pageId);
-              setSelectedId(
-                elementId && targetPage.elements.some((element) => element.id === elementId)
-                  ? elementId
-                  : null
-              );
+              setSelectedId(elementId && targetPage.elements.some((element) => element.id === elementId) ? elementId : null);
             }}
           />
       </Suspense>) : null}

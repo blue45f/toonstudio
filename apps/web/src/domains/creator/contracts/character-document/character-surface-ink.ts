@@ -5,7 +5,18 @@ import {
   type CharacterSurfaceInkRibbon,
 } from "./character-surface-ink-schema";
 
-export * from "./character-surface-ink-schema";
+export {
+  CHARACTER_SURFACE_INK_MAX_ANCHORS, CHARACTER_SURFACE_INK_MAX_LAYERS, CHARACTER_SURFACE_INK_MAX_STROKES,
+  CHARACTER_SURFACE_INK_PAIR_ID_PATTERN, characterSurfaceInkPairIssue,
+  createEmptyCharacterSurfaceInkDocument, isCharacterSurfaceInkPairId, sanitizeCharacterSurfaceInkStyle,
+  validateCharacterSurfaceInkDocument,
+} from "./character-surface-ink-schema";
+export type {
+  CharacterInkVector2, CharacterInkVector3, CharacterInkVector4, CharacterSurfaceInkAnchor,
+  CharacterSurfaceInkColorSource, CharacterSurfaceInkDocument, CharacterSurfaceInkLayer,
+  CharacterSurfaceInkPartScope, CharacterSurfaceInkRibbon, CharacterSurfaceInkStroke,
+  CharacterSurfaceInkStyle, CharacterTriangleSurface,
+} from "./character-surface-ink-schema";
 
 const EPSILON = 1e-7;
 

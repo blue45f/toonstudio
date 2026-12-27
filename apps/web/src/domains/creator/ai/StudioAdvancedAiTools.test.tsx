@@ -139,6 +139,70 @@ describe("StudioAdvancedAiTools", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("외부 소품의 실제 치수와 역할별 높이를 유지하고 방향을 고른 뒤 한 번만 넘긴다", async () => {
+    const network = vi.fn();
+    vi.stubGlobal("fetch", network);
+    const insert = vi.fn();
+    renderTools(undefined, insert);
+    fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
+    const field = screen.getByLabelText("이 기기의 GLB 파일");
+    const content = new TextEncoder().encode(JSON.stringify({
+      asset: { version: "2.0" }, nodes: [{ mesh: 0 }], scenes: [{ nodes: [0] }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      accessors: [{ type: "VEC3", count: 3, componentType: 5126, min: [0, 0, 0], max: [0.2, 0.119, 0.04] }],
+    }));
+    const padded = new Uint8Array(Math.ceil(content.length / 4) * 4).fill(32);
+    padded.set(content);
+    const header = new Uint32Array([0x46546c67, 2, 20 + padded.length, padded.length, 0x4e4f534a]);
+    const file = new File([header, padded], "카메라.glb", { type: "model/gltf-binary" });
+    const slice = vi.spyOn(file, "slice");
+    const load = () => fireEvent.change(field, { target: { files: [file] } });
+    const button = (name: string) => screen.getByRole("button", { name });
+    const click = (name: string) => fireEvent.click(button(name));
+    const place = "이 컷의 무대에 놓기";
+    load();
+    await screen.findByRole("button", { name: place });
+    expect(slice.mock.calls).toEqual([[0, 20], [20, file.size]]);
+    const height = screen.getByRole("spinbutton", { name: "전체 높이 (cm)" });
+    expect(height).toHaveProperty("value", "11.9");
+    expect(screen.getByText("예상 폭 20 · 깊이 4 cm")).toBeTruthy();
+    const clockwise = "오른쪽으로 90° 돌리기";
+    for (const degrees of [90, 180, -90, 0]) {
+      click(clockwise);
+      expect(screen.getByText(`배치 방향 ${degrees}°`)).toBeTruthy();
+    }
+    click("왼쪽으로 90° 돌리기");
+    expect(screen.getByText("예상 폭 4 · 깊이 20 cm")).toBeTruthy();
+    click("원래 방향으로 되돌리기");
+    click(clockwise);
+    click("높이 1cm 늘리기");
+    expect(height).toHaveProperty("value", "12.9");
+    click("인물");
+    expect(height).toHaveProperty("value", "170");
+    fireEvent.change(height, { target: { value: "164.5" } });
+    click("소품");
+    expect(height).toHaveProperty("value", "12.9");
+    click("파일 높이 11.9 cm");
+    expect(height).toHaveProperty("value", "11.9");
+    for (const value of ["0.9", "1.01", "1200.1"]) {
+      fireEvent.change(height, { target: { value } });
+      expect(button(place)).toHaveProperty("disabled", true);
+    }
+    fireEvent.change(height, { target: { value: "1" } });
+    expect(button("높이 1cm 줄이기")).toHaveProperty("disabled", true);
+    click(place);
+    expect(insert).toHaveBeenCalledExactlyOnceWith({
+      file, placement: { classification: "prop", heightMeters: 0.01, yawOffsetDegrees: 90 },
+    });
+    click("인물");
+    expect(height).toHaveProperty("value", "164.5");
+    load();
+    await screen.findByRole("button", { name: place });
+    expect(screen.getByRole("spinbutton", { name: "전체 높이 (cm)" })).toHaveProperty("value", "11.9");
+    expect(screen.getByText("배치 방향 0°")).toBeTruthy();
+    expect(network).not.toHaveBeenCalled();
+  });
+
   it("키가 없는 계정은 요청할 때만 완성 모델 내역을 읽고 생성 폼을 열지 않는다", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json([]));
     vi.stubGlobal("fetch", fetchMock);

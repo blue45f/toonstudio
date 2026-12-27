@@ -6,7 +6,18 @@
  *              `MENUv3` 18종 공식 SVG 아이콘 벡터 및 `jquery.parapara.js`·`material_edit.js` 컨트롤러
  */
 
-export * from "./clip-compat-cs3o-foil-sprite-atlas";
+export {
+  CSP_3D_ASSET_42_CATEGORIES, CSP_3D_FACIAL_21_MORPH_CHANNELS, CSP_3D_HEAD_10_FEATURE_POINTS,
+  CSP_BUILTIN_CS3O_CHARACTER_OBJECT_SPECS, CSP_CS3O_CHUNK_TAG, CSP_CS3O_MAGIC_HEADER,
+  CSP_CS3O_SQLITE_TABLE_DDL, CSP_DEFAULT_POSE_VER2_67_BONES, CSP_PWPIECE_SPRITE_ATLAS_ARCHIVES,
+  CSP_REMAINING_RESOURCE_ARCHIVE_SPECS, compileCsp48B1A2B7IndentationDslToXml, encodeCspCs3oObject3dHeader,
+  encodeCspPwPieceSpriteAtlasEntry, evaluateCspPwglFoilStampShading, evaluateCspShadeDsSixStepToon,
+  parseCspCs3oObject3dHeader, parseCspPwPieceSpriteAtlasEntry,
+} from "./clip-compat-cs3o-foil-sprite-atlas";
+export type {
+  CspBuiltinCs3oCharacterObjectSpec, CspCs3oObject3dHeader, CspPwPieceSpriteAtlasEntry,
+  CspPwPieceSpriteSlice, CspPwglFoilStampShaderInput, CspPwglFoilStampShaderResult,
+} from "./clip-compat-cs3o-foil-sprite-atlas";
 
 // ---------------------------------------------------------------------------
 // 5. .spws 8개 테이블 완결 (workspaceshortcutmenu 870행, workspaceshortcuttool 258행,

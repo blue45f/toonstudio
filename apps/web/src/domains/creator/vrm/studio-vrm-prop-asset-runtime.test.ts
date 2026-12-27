@@ -223,4 +223,36 @@ describe("Studio VRM prop GLTF asset runtime", () => {
     expect(materialDispose).toHaveBeenCalledOnce();
     expect(textureDispose).toHaveBeenCalledOnce();
   });
+
+  it("전달된 렌더러의 maxAnisotropy를 복제 소품 텍스처에 적용하고 미전달 시 1로 유지한다", async () => {
+    const rendererSource = createSourceRoot();
+    const rendererRuntime = createStudioVrmPropAssetRuntime({
+      loadRoot: async () => rendererSource.root,
+      cloneRoot: cloneStudioVrmPropAssetRoot,
+      disposeRoot: disposeStudioVrmPropAssetRoot,
+      scheduleCleanup: queueMicrotask,
+    });
+    const fakeRenderer = {
+      capabilities: { getMaxAnisotropy: () => 8 },
+    } as unknown as THREE.WebGLRenderer;
+
+    const withRenderer = await rendererRuntime.acquire("blender_cyber_katana", SOURCE, {
+      renderer: fakeRenderer,
+    });
+    expect(rendererSource.texture.anisotropy).toBe(8);
+    withRenderer.release();
+    await flushCleanup();
+
+    const headlessSource = createSourceRoot();
+    const headlessRuntime = createStudioVrmPropAssetRuntime({
+      loadRoot: async () => headlessSource.root,
+      cloneRoot: cloneStudioVrmPropAssetRoot,
+      disposeRoot: disposeStudioVrmPropAssetRoot,
+      scheduleCleanup: queueMicrotask,
+    });
+    const withoutRenderer = await headlessRuntime.acquire("blender_cyber_katana", SOURCE);
+    expect(headlessSource.texture.anisotropy).toBe(1);
+    withoutRenderer.release();
+    await flushCleanup();
+  });
 });

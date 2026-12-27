@@ -579,3 +579,77 @@ it("원본 읽기 중 A→B→A 전환은 최신 guard가 true여도 이전 선�
   expect(f.history.historyCommandTimelineRef.current).toBeNull();
   expect(seam.save).not.toHaveBeenCalled();
 });
+
+it("파생본 커밋 시 원본 generic3dWorkflow 메타데이터를 승계하고 보관함 refreshLibrary를 호출한다", async () => {
+  const f = fixture();
+  const originalAttachment = f.context.attachments.get(f.original.id)!;
+  f.context.attachments.set(f.original.id, {
+    ...originalAttachment,
+    generic3dWorkflow: { version: 1, classification: "prop", sourceFormat: "obj-mtl" },
+  } as typeof originalAttachment);
+  let classifications: ReadonlyMap<string, "character" | "creature" | "prop"> = new Map([
+    [f.original.id, "prop"],
+  ]);
+  let sourceFormats: ReadonlyMap<string, "glb" | "gltf" | "obj" | "obj-mtl"> = new Map([
+    [f.original.id, "obj-mtl"],
+  ]);
+  const refreshLibrary = vi.fn(async (assertCurrent: () => void) => {
+    assertCurrent();
+  });
+  Object.assign(f.context, {
+    genericModelClassifications: classifications,
+    genericModelSourceFormats: sourceFormats,
+    setGenericModelClassifications: (updater: (prev: typeof classifications) => typeof classifications) => {
+      classifications = updater(classifications);
+    },
+    setGenericModelSourceFormats: (updater: (prev: typeof sourceFormats) => typeof sourceFormats) => {
+      sourceFormats = updater(sourceFormats);
+    },
+    refreshLibrary,
+  });
+
+  const selectedAfterAttachment = readStudioBg3dInplaceSelection(f.context);
+  const prepared = await prepareStudioBg3dInplaceDerivative(
+    () => f.context,
+    selectedAfterAttachment,
+    f.artifact,
+    "test.apply",
+    () => {
+      if (
+        readStudioBg3dInplaceSelection(f.context).revisionKey !==
+        selectedAfterAttachment.revisionKey
+      )
+        throw new Error("stale");
+    },
+  );
+  await prepared.commit();
+
+  expect(refreshLibrary).toHaveBeenCalledOnce();
+  expect(classifications.get(f.derivative.id)).toBe("prop");
+  expect(sourceFormats.get(f.derivative.id)).toBe("obj-mtl");
+  const derivedAttachment = f.context.attachments.get(f.derivative.id) as
+    | (typeof originalAttachment & { generic3dWorkflow?: { version: number; classification?: string; sourceFormat?: string } })
+    | undefined;
+  expect(derivedAttachment?.generic3dWorkflow).toEqual({
+    version: 1,
+    classification: "prop",
+    sourceFormat: "obj-mtl",
+  });
+});
+
+it("파생본 커밋 이후 세션이 만료되면 refreshLibrary의 assertCurrent가 stale로 차단한다", async () => {
+  const f = fixture();
+  let sessionCurrent = true;
+  Object.assign(f.context, {
+    isSessionCurrent: () => sessionCurrent,
+    refreshLibrary: async (assertCurrent: () => void) => {
+      sessionCurrent = false;
+      assertCurrent();
+    },
+  });
+  const refreshSpy = vi.spyOn(f.context, "refreshLibrary" as never);
+  const prepared = await f.prepare();
+  await expect(prepared.commit()).resolves.toBeUndefined();
+  expect(refreshSpy).toHaveBeenCalledOnce();
+  expect(f.context.live.current.customModels[0]?.modelId).toBe(f.derivative.id);
+});

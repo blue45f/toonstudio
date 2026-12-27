@@ -24,6 +24,7 @@ import {
   redactDatabaseUrl,
   resolvePostgresBinary,
   resolvePostgresBinaryDir,
+  runCapture,
   storageHealthUrl,
   webHealthUrl,
 } from "./local-test-stack.mjs";
@@ -331,5 +332,37 @@ it("격리 웹 실행기는 운영 환경과 프록시를 상속하지 않는다
     PATH: "/bin", NEST_API_URL: "http://127.0.0.1:4093",
     TOONSTUDIO_VITE_DISABLE_WATCH: "1", TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS: "1",
     TOONSPECTRUM_VITE_CACHE_DIR: "/tmp/isolated-vite",
+  });
+});
+
+describe("runCapture timeout termination", () => {
+  it("terminateGraceMs가 설정되면 시간 초과 시 SIGTERM을 먼저 보내 정상 정리를 허용한다", async () => {
+    const script = [
+      'process.on("SIGTERM", () => { process.stdout.write("cleanup-ran\\n"); process.exit(0); });',
+      'process.stdout.write("ready\\n");',
+      "setInterval(() => {}, 1000);",
+    ].join(" ");
+    const res = await runCapture(process.execPath, ["-e", script], {
+      timeoutMs: 120,
+      terminateGraceMs: 3000,
+    });
+    assert.equal(res.ok, false);
+    assert.match(res.stdout, /cleanup-ran/u);
+    assert.match(res.stderr, /timed out after 120ms/u);
+  });
+
+  it("SIGTERM을 무시하면 terminateGraceMs 이후 SIGKILL로 강제 종료한다", async () => {
+    const script = [
+      'process.on("SIGTERM", () => { process.stdout.write("ignored-sigterm\\n"); });',
+      "setInterval(() => {}, 1000);",
+    ].join(" ");
+    const started = Date.now();
+    const res = await runCapture(process.execPath, ["-e", script], {
+      timeoutMs: 100,
+      terminateGraceMs: 150,
+    });
+    assert.equal(res.ok, false);
+    assert.match(res.stderr, /timed out after 100ms/u);
+    assert.ok(Date.now() - started < 2000, "SIGKILL 에스컬레이션이 지연되지 않아야 한다");
   });
 });

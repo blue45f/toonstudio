@@ -1,5 +1,5 @@
 import { selectStudioBg3dQualityProfile } from "./studio-bg3d-device-quality";
-import { collectDeviceSignals } from "./studio-bg3d-editor-derivations";
+import { collectDeviceSignals } from "./studio-bg3d-browser-device-signals";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
 export function chooseStageAssetProfile(h: StudioStageSpawnerHostLike) {

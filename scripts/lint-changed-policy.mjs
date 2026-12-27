@@ -43,7 +43,7 @@ export function buildEslintArgs(
   files,
   {
     fix = false,
-    cacheLocation = "node_modules/.cache/eslint/quick/",
+    cacheLocation = "node_modules/.cache/eslint/full/",
   } = {},
 ) {
   return [

@@ -1,4 +1,5 @@
 //! 월별 정산·주문별 원본·관리자 감사 기록은 한 번에 커밋한다. 지급 기록은 송금이 아니다.
+mod pg17;
 mod sales;
 use super::{
     creator_studio_store::parse_json,
@@ -426,6 +427,9 @@ pub(super) fn handle(
     ctx: &RequestContext,
     state: &CoreState,
 ) -> Result<HttpResponse, ApiError> {
+    if state.config.is_pg17_domain_enabled("marketplace-settlement") {
+        return pg17::handle(req, ctx, state);
+    }
     use HttpMethod::*;
     let admin = req.normalized_lower_path.starts_with("/api/admin/");
     let parts = req

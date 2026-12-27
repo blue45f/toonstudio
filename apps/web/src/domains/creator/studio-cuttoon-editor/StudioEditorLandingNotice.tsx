@@ -5,8 +5,16 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_QUICK_START_LANDED_PREFIX, findStudioQuickStartLanding } from "./studio-editor-notice-model";
 
 const TITLE_SELECTOR = "[data-studio-document-popover-trigger]";
+const PRIMARY_CHROME_SELECTOR = '[data-studio-canvas-focus-bar="true"], [data-studio-cinematic-canvas-welcome="true"]';
 const TITLE_WAIT_MS = 6000;
 const QUIET_FOCUS_ATTRIBUTE = "data-studio-landing-focus";
+
+function hasVisiblePrimaryChrome(): boolean {
+  for (const element of document.querySelectorAll<HTMLElement>(PRIMARY_CHROME_SELECTOR)) {
+    if (element.getClientRects().length > 0) return true;
+  }
+  return false;
+}
 
 /**
  * 낭독을 위해 옮긴 초점이라 강조 링은 그리지 않는다(터치·마우스로 들어온 사람 화면에 선택 표시처럼 남는다).
@@ -60,6 +68,11 @@ export function StudioEditorLandingNotice() {
     let frame = 0;
     let releaseQuietFocus: (() => void) | null = null;
     const land = () => {
+      if (hasVisiblePrimaryChrome()) {
+        try { window.sessionStorage.setItem(`${STUDIO_QUICK_START_LANDED_PREFIX}${documentId}`, "1"); } catch { /* 저장소가 막혀도 안내는 한다 */ }
+        if (textRef.current) textRef.current.textContent = "";
+        return;
+      }
       const title = visibleTitle();
       if (!title) {
         if (performance.now() - startedAt < TITLE_WAIT_MS) frame = requestAnimationFrame(land);

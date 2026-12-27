@@ -5,7 +5,14 @@ import { ANIMATIC_WORKSPACE_LIMITS, studioAnimaticWorkspaceAssetRefs, type Studi
 
 import type { StudioAnimaticWorkspaceRepository } from "./studio-animatic-workspace-persistence";
 
-export async function decodeStudioAnimaticAudio(blob: Blob): Promise<AudioBuffer> {
+export async function decodeStudioAnimaticAudio(
+  blob: Blob,
+  remainingBytes: number = ANIMATIC_WORKSPACE_LIMITS.assetBytes,
+): Promise<AudioBuffer> {
+  const overflowMessage = remainingBytes < ANIMATIC_WORKSPACE_LIMITS.assetBytes
+    ? "미리보기에 필요한 이미지·오디오가 256MB를 넘어요. 사용하지 않는 버전이나 트랙을 정리하세요."
+    : "오디오의 압축 해제 크기가 256MB를 넘어요.";
+  if (!Number.isFinite(remainingBytes) || remainingBytes <= 0) throw new Error(overflowMessage);
   const url = URL.createObjectURL(blob);
   const audio = new Audio();
   try {
@@ -19,8 +26,14 @@ export async function decodeStudioAnimaticAudio(blob: Blob): Promise<AudioBuffer
     if (!Number.isFinite(duration) || duration <= 0 || duration > 600) throw new Error("오디오는 최대 10분까지 가져올 수 있어요.");
     const context = new AudioContext();
     try {
+      const sampleRate = typeof context.sampleRate === "number" && Number.isFinite(context.sampleRate) && context.sampleRate > 0
+        ? context.sampleRate
+        : 0;
+      if (sampleRate > 0 && Math.floor(duration * sampleRate) * 4 > remainingBytes) {
+        throw new Error(overflowMessage);
+      }
       const buffer = await context.decodeAudioData(await blob.arrayBuffer());
-      if (buffer.length * buffer.numberOfChannels * 4 > ANIMATIC_WORKSPACE_LIMITS.assetBytes) throw new Error("오디오의 압축 해제 크기가 256MB를 넘어요.");
+      if (buffer.length * buffer.numberOfChannels * 4 > remainingBytes) throw new Error(overflowMessage);
       return buffer;
     } finally { await context.close().catch(() => undefined); }
   } finally {
@@ -54,7 +67,7 @@ export function useStudioAnimaticMedia(workspace: StudioAnimaticWorkspaceDocumen
           decodedBytes += bitmap.width * bitmap.height * 4;
           images.set(ref.hash, bitmap);
         } else {
-          const buffer = await decodeStudioAnimaticAudio(blob);
+          const buffer = await decodeStudioAnimaticAudio(blob, ANIMATIC_WORKSPACE_LIMITS.assetBytes - decodedBytes);
           if (!active) return;
           decodedBytes += buffer.length * buffer.numberOfChannels * 4;
           audio.set(ref.hash, buffer);

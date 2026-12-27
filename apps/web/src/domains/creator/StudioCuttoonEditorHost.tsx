@@ -1,13 +1,12 @@
 "use no memo";
 import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { sanitizeBrushSnapshot } from "./brush/studio-brush-library";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioMarketplaceApplyProvider } from "./assets/StudioMarketplaceApplyContext";
 import { StudioFormalSaveDialogMount as StudioFormalSaveDialog } from "./save-first/StudioFormalSaveDialogMount";
 import { studioAiSuperSuiteModalLoader } from "./ai/studio-ai-super-suite-loader";
 import { runStudioApplyOneLineDirectorBundle } from "./cuttoon-edit/studio-host-director-bundle-helpers";
-import { StudioWebtoonAssistantModal } from "./assistant/StudioWebtoonAssistantModal";
 import { StudioCanvasEyedropperProvider } from "./drawing/StudioCanvasEyedropperProvider";
 import { StudioFilterDialogIntentContext } from "./filter/filter-dialog-intent";
 import { preloadStudioFilterDialog } from "./studio-page-lazy-ui";
@@ -66,6 +65,7 @@ import { usePanelHandlersSlice } from "./cuttoon-editor/slices/usePanelHandlersS
 import { useOptionsBarsSlice } from "./cuttoon-editor/slices/useOptionsBarsSlice";
 import { useLiveOverlayRenderersSlice } from "./cuttoon-editor/slices/useLiveOverlayRenderersSlice";
 import { useCanvasEditHandlesSlice } from "./cuttoon-editor/slices/useCanvasEditHandlesSlice";
+import { StudioWebtoonAssistantModal } from "./assistant/StudioWebtoonAssistantModal";
 import { useCanvasViewportHandlersSlice } from "./cuttoon-editor/slices/useCanvasViewportHandlersSlice";
 import { useEditorSurfaceRenderSlice } from "./cuttoon-editor/slices/useEditorSurfaceRenderSlice";
 
@@ -340,6 +340,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const {
     webtoonAssistantOpen, setWebtoonAssistantOpen, aiSuperSuiteOpen, setAiSuperSuiteOpen
   } = sceneRecoveryTimelineSlice;
+  const [webtoonAssistantMounted, setWebtoonAssistantMounted] = useState(webtoonAssistantOpen);
+  useEffect(() => {
+    if (webtoonAssistantOpen) setWebtoonAssistantMounted(true);
+  }, [webtoonAssistantOpen]);
   const { title } = quickStartViewportSlice;
   const { setAiBgPrompt, setAiAssistTool } = assetGenerationSlice;
   const { commitPages } = pageCommitAndSharingSlice;
@@ -390,14 +394,16 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           onSaveFile={() => { void saveLocalStudioProjectFile(); }}
           onOpenPersonalDrive={openLocalStudioPersonalDrive}
         />
-        <StudioWebtoonAssistantModal
-          open={webtoonAssistantOpen}
-          onClose={() => setWebtoonAssistantOpen(false)}
-          canvasWidth={canvasW} canvasHeight={canvasH}
-          protectedRegions={webtoonAssistantDocumentAnalysis.protectedRegions}
-          panels={webtoonAssistantDocumentAnalysis.panels}
-          pages={pages} currentPageId={currentPageId} onCommitPages={commitPages}
-        />
+        {webtoonAssistantMounted || webtoonAssistantOpen ? (
+          <StudioWebtoonAssistantModal
+            open={webtoonAssistantOpen}
+            onClose={() => setWebtoonAssistantOpen(false)}
+            canvasWidth={canvasW} canvasHeight={canvasH}
+            protectedRegions={webtoonAssistantDocumentAnalysis.protectedRegions}
+            panels={webtoonAssistantDocumentAnalysis.panels}
+            pages={pages} currentPageId={currentPageId} onCommitPages={commitPages}
+          />
+        ) : null}
         {aiSuperSuiteOpen !== null ? (
           <Suspense fallback={aiSuperSuiteOpen ? (
             <div className="fixed inset-0 z-[120] grid place-items-center bg-bg/80 p-4" role="status">

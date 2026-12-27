@@ -796,4 +796,25 @@ describe("drawing save purpose screen", () => {
     expect(pending.className).not.toContain("danger");
     expect(pending.querySelector("svg.lucide-clock.text-warn")).not.toBeNull();
   });
+
+  it("읽기 전용 팔로워 탭에서는 로컬 체크포인트가 있어도 창 닫기 자동 보관 안심 배너를 띄우지 않는다 (#4178)", () => {
+    render(
+      <StudioSaveSyncStatusCenter
+        readOnlyTab
+        journal={createJournalCheckpoint(createEmptyOperationJournal("readonly-follower"), {})}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: /저장 상태 열기/u });
+    expect(trigger.textContent).toContain("다른 탭이 기기 저장 담당");
+    expect(trigger.textContent).not.toContain("이 기기에 저장됨");
+    expect(trigger.getAttribute("data-studio-local-save-state")).toBe("readonly");
+
+    fireEvent.click(trigger);
+    const banner = screen.getByTestId("studio-save-reassurance-banner");
+    expect(banner.textContent).not.toContain("창을 닫아도 이 기기에 자동 보관돼요");
+    expect(banner.textContent).toContain("다른 탭에서 편집 중이라 이 탭의 변경은 저장되지 않아요");
+    expect(banner.className).not.toContain("bg-success/");
+    expect(banner.className).toContain("border-warn/");
+  });
 });

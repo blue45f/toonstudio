@@ -2,6 +2,7 @@ import type {
   Bg3dModelAdmissionOptions, Bg3dVerifiedStoredRecord,
 } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
+import { hasStudioBg3dImportAiUse, type StudioBg3dImportAiUse } from "./studio-bg3d-import-ai-use";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import {
   admitStoredBg3dModelForRenderingV12, importVerifiedBg3dModelsAtomicallyV12,
@@ -15,6 +16,9 @@ interface SessionSource {
   readonly policy: StudioBg3dGlbValidationPolicy;
   /** 실행 취소 이력은 원래 임시 ID를 쓰고, 보관함 삭제와 재개방 검사는 영구 ID를 쓴다. */
   storedId: string | null;
+  aiUse?: StudioBg3dImportAiUse;
+  /** 원본 저장 후 표기만 실패한 경우 같은 영구 레코드로 재시도한다. */
+  pendingAiRecord?: Bg3dVerifiedStoredRecord;
 }
 
 // 다른 원고에 같은 해시가 있어도 임시 원본을 돌려주지 않는다. 연결을 놓으면 Blob도 수거할 수 있다.
@@ -22,7 +26,7 @@ const sources = new WeakMap<Attachment, SessionSource>();
 const temporary = new WeakSet<Bg3dVerifiedStoredRecord>();
 
 export const SESSION_MODEL_STORAGE_NOTICE =
-  "모델 원본을 보관함에 저장하지 못했어요. 다른 작업 창을 닫고 다시 시도해 주세요. 지금 닫으면 임시 모델을 잃을 수 있어요.";
+  "모델 원본이나 권리 표기를 보관함에 저장하지 못했어요. 다른 작업 창을 닫고 다시 시도해 주세요. 지금 닫으면 임시 모델이나 표기를 잃을 수 있어요.";
 
 export function rememberSessionModelSource(
   attachment: Attachment,
@@ -34,6 +38,15 @@ export function rememberSessionModelSource(
   }
   temporary.add(record);
   sources.set(attachment, { record, policy, storedId: null });
+}
+
+export function rememberSessionModelAiUse(
+  attachment: Attachment | undefined, record: Bg3dVerifiedStoredRecord, choice: StudioBg3dImportAiUse,
+) {
+  const source = attachment && sources.get(attachment);
+  if (source?.record === record && !source.aiUse && source.storedId === null && hasStudioBg3dImportAiUse(choice)) {
+    source.aiUse = { ...choice };
+  }
 }
 
 export function readSessionModelSource(attachment: Attachment, storageId: string): Bg3dVerifiedStoredRecord | undefined {
@@ -88,7 +101,32 @@ export function sessionUsesStudioModelStorage(
 export function forgetStudioModelStorage(id: string, connections: ReadonlyMap<string, Attachment>) {
   for (const attachment of connections.values()) {
     const source = sources.get(attachment);
-    if (source?.storedId === id) source.storedId = null;
+    if (source?.storedId === id) {
+      source.storedId = null;
+      delete source.pendingAiRecord;
+    }
+  }
+}
+
+function rememberStoredRecord(source: SessionSource, stored: Bg3dVerifiedStoredRecord) {
+  if (source.storedId === stored.id) return;
+  source.storedId = stored.id;
+  if (source.aiUse) source.pendingAiRecord = stored;
+}
+
+async function persistSessionAiUse(source: SessionSource, signal?: AbortSignal) {
+  const { aiUse, pendingAiRecord } = source;
+  if (!pendingAiRecord || !aiUse) return true;
+  const current = () => !signal?.aborted && source.pendingAiRecord === pendingAiRecord;
+  try {
+    const { persistStudioBg3dVerifiedImportAiUse } = await import("./studio-bg3d-import-aigc-marker");
+    // 한 원본씩 저장해야 이미 기록된 해시와 새 해시가 섞여도 실패한 표기만 구별할 수 있다.
+    const result = await persistStudioBg3dVerifiedImportAiUse([pendingAiRecord], aiUse, signal ?? new AbortController().signal, current);
+    if (!current() || (result !== "saved" && result !== "existing" && result !== "marker-conflict")) return false;
+    delete source.pendingAiRecord;
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -96,7 +134,9 @@ export function forgetStudioModelStorage(id: string, connections: ReadonlyMap<st
 export async function confirmSessionModelStorage(attachment: Attachment, stored: Bg3dVerifiedStoredRecord) {
   const source = sources.get(attachment);
   if (!source || !await verifyStudioModelSourceReuse(source.record, stored)) return false;
-  source.storedId = stored.id;
+  rememberStoredRecord(source, stored);
+  // 호출자는 false를 원본 충돌로 처리한다. 표기만 실패하면 원고에 넣을 때 다시 시도한다.
+  if (source.pendingAiRecord) await persistSessionAiUse(source);
   return true;
 }
 
@@ -105,7 +145,7 @@ function activeSources(models: Models, connections: ReadonlyMap<string, Attachme
   for (const model of models) {
     const attachment = connections.get(model.modelId);
     const source = attachment && sources.get(attachment);
-    if (source && source.storedId === null) active.add(source);
+    if (source && (source.storedId === null || source.pendingAiRecord)) active.add(source);
   }
   return [...active];
 }
@@ -130,12 +170,14 @@ export async function persistTemporaryStudioModels(
   connections: ReadonlyMap<string, Attachment>,
   signal?: AbortSignal,
 ): Promise<boolean> {
-  const pending = activeSources(models, connections);
-  if (!pending.length) return true;
-  const policy = (pending.find(item => item.policy.profile === "mobile") ?? pending[0]!).policy;
+  const active = activeSources(models, connections);
+  const first = active[0];
+  if (!first) return true;
+  const pending = active.filter(source => source.storedId === null);
+  const policy = (pending.find(item => item.policy.profile === "mobile") ?? pending[0] ?? first).policy;
   if (signal?.aborted) return false;
   try {
-    const saved = await importVerifiedBg3dModelsAtomicallyV12(pending.map(({ record }) => ({
+    const saved = !pending.length ? [] : await importVerifiedBg3dModelsAtomicallyV12(pending.map(({ record }) => ({
       file: {
         name: record.name.toLowerCase().endsWith(".glb") ? record.name : record.name + ".glb",
         size: record.byteSize, type: record.mime, arrayBuffer: () => record.blob.arrayBuffer(),
@@ -143,15 +185,19 @@ export async function persistTemporaryStudioModels(
       rights: record.rights, expectedSha256: record.contentHash,
       ...sessionModelIngress(record),
     })), { ...policy, executionBackend: "worker", signal });
-    const receipts = new Map<SessionSource, string>();
+    const receipts = new Map<SessionSource, Bg3dVerifiedStoredRecord>();
     for (const source of pending) {
       const stored = saved.find(record => record.contentHash === source.record.contentHash);
       if (!stored || !await verifyStudioModelSourceReuse(source.record, stored)) return false;
-      receipts.set(source, stored.id);
+      receipts.set(source, stored);
     }
     if (signal?.aborted) return false;
-    for (const [source, id] of receipts) source.storedId = id;
-    return true;
+    for (const [source, stored] of receipts) rememberStoredRecord(source, stored);
+    for (const source of active) {
+      if (signal?.aborted) return false;
+      if (source.pendingAiRecord && !await persistSessionAiUse(source, signal)) return false;
+    }
+    return !signal?.aborted;
   } catch {
     // 잠금이 계속되거나 권리·원본 검증이 실패하면 원고를 변경하지 않고 같은 파일로 재시도할 수 있게 둔다.
     return false;
@@ -170,7 +216,7 @@ export async function canCloseTemporaryStudioDraft(
   if (!isCurrent()) return false;
   if (saved) return true;
   try {
-    return confirmDiscard("모델 원본을 보관함에 저장하지 못했어요. 지금 닫으면 이번 장면을 복원할 수 없어요. 그래도 닫을까요?");
+    return confirmDiscard("모델 원본이나 권리 표기를 보관함에 저장하지 못했어요. 지금 닫으면 장면이나 표기를 잃을 수 있어요. 그래도 닫을까요?");
   } catch {
     // 확인 창이 차단된 브라우저에서는 편집을 유지한다.
     return false;

@@ -40,6 +40,7 @@ interface StudioExportDestinationCardsProps {
   readonly sourceWorkId?: string | null;
   readonly rightsAssets?: readonly PreflightAssetLicense[];
   readonly selectedDestination: StudioExportDestinationId | null;
+  readonly manualOverride?: boolean;
   readonly onSelectDestination: (destinationId: StudioExportDestinationId) => void;
   readonly onOpenRightsFix?: () => void;
   readonly onNavigateToPublish?: (href: string) => void;
@@ -109,6 +110,7 @@ export function StudioExportDestinationCards({
   sourceWorkId = null,
   rightsAssets,
   selectedDestination,
+  manualOverride = false,
   onSelectDestination,
   onOpenRightsFix,
   onNavigateToPublish,
@@ -125,12 +127,14 @@ export function StudioExportDestinationCards({
 
   const activeDestination =
     selectedDestination
-    ?? inferStudioExportDestination({
-      exportPresetId,
-      exportFormat,
-      geometryPresetId,
-      geometryDpi,
-    });
+    ?? (manualOverride
+      ? null
+      : inferStudioExportDestination({
+          exportPresetId,
+          exportFormat,
+          geometryPresetId,
+          geometryDpi,
+        }));
 
   const readiness = evaluateStudioExportDestinationReadiness({
     destinationId: activeDestination,

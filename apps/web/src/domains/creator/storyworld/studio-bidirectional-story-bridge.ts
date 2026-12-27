@@ -395,6 +395,8 @@ export function compileStoryToProductionFormats(
 export function stageStoryToCanvasScriptSeed(input: {
   readonly title: string;
   readonly panels: readonly BidirectionalStoryPanel[];
+  readonly autoLightingAtmosphere?: boolean;
+  readonly autoPanelSlantGutter?: boolean;
 }): PendingStudioScriptSeedPayload {
   const panels = input.panels.map(normalizeStoryPanel);
   const speakerAnchorPresetByCut: Record<number, SpeakerAnchorPreset> = {};
@@ -414,6 +416,12 @@ export function stageStoryToCanvasScriptSeed(input: {
     speakerAnchorPresetByCut,
     locale: "ko",
     cutCountOption: panels.length >= 4 ? 4 : 3,
+    ...(typeof input.autoLightingAtmosphere === "boolean"
+      ? { autoLightingAtmosphere: input.autoLightingAtmosphere }
+      : {}),
+    ...(typeof input.autoPanelSlantGutter === "boolean"
+      ? { autoPanelSlantGutter: input.autoPanelSlantGutter }
+      : {}),
   });
 }
 

@@ -31,6 +31,27 @@ export type StudioShapeFormat =
   | (typeof STUDIO_PRIMARY_SHAPE_FORMATS)[number]
   | (typeof STUDIO_EXTRA_SHAPE_FORMATS)[number];
 
+/** 첫 화면에서 고른 형식·템플릿·크기를 세부 설정 양식으로 넘긴다. */
+export function studioShapeCustomHref(input: {
+  readonly format: StudioShapeFormat;
+  readonly templateId?: string | null;
+  readonly width?: number | null;
+  readonly height?: number | null;
+}): string {
+  const params = new URLSearchParams({ mode: "custom", format: input.format });
+  if (input.templateId) params.set("template", input.templateId);
+  if (
+    input.width !== undefined
+    && input.width !== null
+    && input.height !== undefined
+    && input.height !== null
+  ) {
+    params.set("width", String(input.width));
+    params.set("height", String(input.height));
+  }
+  return `/studio/new?${params.toString()}`;
+}
+
 /**
  * 고른 형식과 템플릿·크기로 작품을 하나 만들고 편집기 주소를 돌려준다.
  * 같은 방문 안에서 같은 선택을 다시 누르면 만든 작품을 다시 연다.

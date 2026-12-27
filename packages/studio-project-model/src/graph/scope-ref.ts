@@ -183,7 +183,7 @@ export function scopeRefKey(scope: ScopeRef): string {
   const parsed = scopeRefSchema.parse(scope) as ScopeRef;
   return SCOPE_REF_KEYS
     .filter((key) => parsed[key] !== undefined)
-    .map((key) => `${key}:${parsed[key]}`)
+    .map((key) => `${key}:${encodeURIComponent(parsed[key]!)}`)
     .join("/");
 }
 

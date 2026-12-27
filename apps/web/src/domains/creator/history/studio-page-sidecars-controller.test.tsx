@@ -40,4 +40,34 @@ describe("source sidecar hydration while editor mutations are locked", () => {
     expect(result.current.characterBible).toBe(source.characterBible);
     expect(result.current.writerRoom).toBe(source.writerRoom);
   });
+
+  it("keeps animatic callbacks stable across rerenders and syncs sidecar refs via commit effects", () => {
+    const markStudioDocumentChanged = vi.fn(() => true);
+    const commitStudioHistoryJournal = vi.fn();
+    const historyJournalRef = {
+      current: createStudioHistoryJournal() as { entries: never[]; cursor: number },
+    };
+    const { result, rerender } = renderHook(() => useStudioSidecarDocuments({
+      markStudioDocumentChanged,
+      commitStudioHistoryJournal,
+      historyJournalRef,
+    }));
+
+    const initialHydrate = result.current.hydrateAnimaticWorkspace;
+    const initialCommit = result.current.commitAnimaticWorkspace;
+    const nextBible = normalizeStudioCharacterBible({
+      version: 1,
+      characters: [{ id: "c1", name: "유나", role: "주연", traits: [] }],
+    });
+
+    act(() => {
+      result.current.setCharacterBible(nextBible);
+    });
+    rerender();
+
+    expect(result.current.characterBible).toBe(nextBible);
+    expect(result.current.characterBibleRef.current).toBe(nextBible);
+    expect(result.current.hydrateAnimaticWorkspace).toBe(initialHydrate);
+    expect(result.current.commitAnimaticWorkspace).toBe(initialCommit);
+  });
 });

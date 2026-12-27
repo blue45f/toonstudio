@@ -59,6 +59,23 @@ function operationFailureKo(operation: string, error: unknown): string {
   return `${operation} 실패: ${reason}`;
 }
 
+function resolveNextSparkSequence(
+  snapshot: VcsProjectSnapshot | null,
+  currentSeq: number,
+): number {
+  let maxSuffix = currentSeq - 1;
+  for (const layer of snapshot?.layers ?? []) {
+    const match = /^layer-spark-(\d+)$/u.exec(layer.layerId);
+    if (match) {
+      const parsed = Number.parseInt(match[1]!, 10);
+      if (Number.isSafeInteger(parsed) && parsed > maxSuffix) {
+        maxSuffix = parsed;
+      }
+    }
+  }
+  return maxSuffix + 1;
+}
+
 function buildViewState(
   engine: OpfsSnapshotVcsEngine,
   latestSnapshot: VcsProjectSnapshot | null,
@@ -119,6 +136,7 @@ export function OpfsSnapshotVcsTab({
       ({ engine, latestSnapshot }) => {
         if (!active) return;
         engineRef.current = engine;
+        seqRef.current = resolveNextSparkSequence(latestSnapshot, seqRef.current);
         onBackendReady?.(engine.backendKind);
         setView(buildViewState(engine, latestSnapshot));
         if (initializationAttempt > 0) onNotify("저장소에 다시 연결했어요.");
@@ -180,7 +198,9 @@ export function OpfsSnapshotVcsTab({
     } finally {
       finishOperation();
     }
-    setView(buildViewState(engine, snap ?? view.latestSnapshot));
+    const restoredSnap = snap ?? view.latestSnapshot;
+    seqRef.current = resolveNextSparkSequence(restoredSnap, seqRef.current);
+    setView(buildViewState(engine, restoredSnap));
     setNewBranchName("");
     onNotify(`"${candidate}" 브랜치를 새로 만들고 전환했어요.`);
   };
@@ -197,6 +217,7 @@ export function OpfsSnapshotVcsTab({
     } finally {
       finishOperation();
     }
+    seqRef.current = resolveNextSparkSequence(snap, seqRef.current);
     setView(buildViewState(engine, snap));
     onNotify(`"${branchName}" 브랜치로 전환했어요.`);
   };
@@ -205,7 +226,8 @@ export function OpfsSnapshotVcsTab({
     const engine = engineRef.current;
     const current = view.latestSnapshot;
     if (!engine || !current || !beginOperation("스냅샷 저장")) return;
-    const seq = seqRef.current;
+    const seq = resolveNextSparkSequence(current, seqRef.current);
+    seqRef.current = seq;
 
     let nextLayers = [...current.layers];
     if (mutationKind === "edit-lineart") {
@@ -261,6 +283,7 @@ export function OpfsSnapshotVcsTab({
     } finally {
       finishOperation();
     }
+    seqRef.current = resolveNextSparkSequence(result.restoredSnapshot, seqRef.current);
     setView(buildViewState(engine, result.restoredSnapshot, result.rollbackCommit?.id ?? targetId));
     onNotify(`커밋 ${targetId} 상태로 손실 없이 되돌렸어요(청크 무결성 검증 통과).`);
   };

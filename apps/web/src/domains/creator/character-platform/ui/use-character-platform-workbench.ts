@@ -3,7 +3,11 @@ import { Euler, Quaternion } from "three";
 
 import { createCharacterCompatibilityReport } from "../compatibility/character-compatibility-report";
 import {
+  assertCanonicalManifestMatchesModel,
+  normalizeCharacterManifestSha256,
   parseCharacterCanonicalManifestV2,
+  type CharacterCanonicalManifestV2,
+  type LoadedCharacterModelIdentity,
 } from "../assets/character-canonical-manifest";
 import { createCharacterRenderGraphPlan } from "../render/character-render-graph";
 import {
@@ -11,11 +15,14 @@ import {
   characterPartPresetHasRecipe,
   createCharacterBundlePreset,
   createCharacterPartPreset,
+  type CharacterPartPreset,
+  type CharacterPresetScope,
 } from "../presets/character-part-preset";
+import { type CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
 import { characterPresetInkKeysForParts } from "../presets/character-part-preset-bundle";
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { presetNotice, presetNoticeCopy, presetStoreErrorLabel } from "./character-preset-copy";
-import { captureCharacterBundleInk, planCharacterPresetInkCommit } from "./character-preset-ink-actions";
+import { captureCharacterBundleInk, planCharacterPresetInkCommit, reconcileCommittedPresetInk, reconcilePendingPresetInk } from "./character-preset-ink-actions";
 import { useCharacterSurfaceInkRuntime } from "../surface-ink/use-character-surface-ink-runtime";
 import { useCharacterShaperMaterialSettings } from "../sculpt-workspace/character-sculpt-session-settings";
 import { projectCharacterAccessories, validateCharacterAccessoryRestore } from "../sculpt-workspace/character-accessory-settings";
@@ -47,20 +54,14 @@ import { characterBodyLayer } from "../application/character-document-body";
 import { sanitizeAvatarForgeState, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { normalizeStudioVrmPoseTranslations } from "../../vrm/studio-vrm-pose-translations";
 
-import type { CharacterCanonicalManifestV2 } from "../assets/character-canonical-manifest";
-import type { CharacterPartPreset, CharacterPresetScope } from "../presets/character-part-preset";
-import type { CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
-import type {
-  CharacterPoseRegion,
-} from "../pose/character-pose";
+import type { CharacterPoseRegion } from "../pose/character-pose";
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
-import type {
-  CharacterSlotKind,
-} from "../sculpt-workspace/character-sculpt-contract";
+import type { CharacterSlotKind } from "../sculpt-workspace/character-sculpt-contract";
 import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
+import type { VrmLibraryEntry } from "../../vrm/vrm-library";
 
 const PRESET_STORE = createCharacterPartPresetStore();
 const MANIFEST_SQLITE_NAMESPACE = "studio-character-canonical-manifests-v12";
@@ -134,14 +135,25 @@ function withManifestStorage<T>(operation: (storage: StudioAsyncKeyValueStore) =
   return result;
 }
 
-function readManifest(modelId: string): Promise<CharacterCanonicalManifestV2 | null> {
+function readLoadedModelIdentity(h: StudioVrmPoserHost, modelId: string): LoadedCharacterModelIdentity {
+  const rawVersion = h.vrm?.meta && typeof h.vrm.meta === "object" && "version" in h.vrm.meta ? h.vrm.meta.version : undefined;
+  const version = typeof rawVersion === "string" && rawVersion.trim().length > 0 ? rawVersion.trim() : null;
+  const entries: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
+  const activeEntry = h.cutPaintSession && h.cutPaintSession.entry.id === modelId
+    ? h.cutPaintSession.entry
+    : entries.find((entry) => entry.id === modelId);
+  return {
+    version,
+    contentSha256: normalizeCharacterManifestSha256(activeEntry?.contentHash),
+  };
+}
+
+function readManifest(modelId: string, loaded: LoadedCharacterModelIdentity): Promise<CharacterCanonicalManifestV2 | null> {
   return withManifestStorage(async (storage) => {
     const raw = await storage.get(modelId);
     if (!raw) return null;
     const parsed = parseCharacterCanonicalManifestV2(JSON.parse(raw));
-    if (parsed.identity.assetId !== modelId) {
-      throw new Error(`매니페스트 대상 ${parsed.identity.assetId}과 현재 모델 ${modelId}이 달라요.`);
-    }
+    assertCanonicalManifestMatchesModel(parsed, modelId, loaded, "stored");
     return parsed;
   });
 }
@@ -221,6 +233,9 @@ export function useCharacterPlatformWorkbench(
   } = {},
 ): CharacterPlatformWorkbenchState {
   const modelId = activeModelId(h, binding);
+  const loadedIdentity = readLoadedModelIdentity(h, modelId);
+  const loadedVersion = loadedIdentity.version;
+  const loadedContentSha256 = loadedIdentity.contentSha256;
   const scopeRef = useRef({ active: false });
   const manifestGenerationRef = useRef(0);
   const documentClock = useMemo(() => ({ modelId, createdAt: new Date().toISOString() }), [modelId]);
@@ -246,7 +261,7 @@ export function useCharacterPlatformWorkbench(
     const generation = ++manifestGenerationRef.current;
     setCanonicalManifest(null);
     setCanonicalError(null);
-    void readManifest(modelId).then((manifest) => {
+    void readManifest(modelId, { version: loadedVersion, contentSha256: loadedContentSha256 }).then((manifest) => {
       if (scope.active && generation === manifestGenerationRef.current) setCanonicalManifest(manifest);
     }).catch((error: unknown) => {
       if (scope.active && generation === manifestGenerationRef.current) {
@@ -254,7 +269,7 @@ export function useCharacterPlatformWorkbench(
       }
     });
     return () => { scope.active = false; };
-  }, [modelId]);
+  }, [modelId, loadedVersion, loadedContentSha256]);
 
   const compatibility = useMemo(
     () =>
@@ -278,6 +293,11 @@ export function useCharacterPlatformWorkbench(
         assetVersion: canonicalManifest?.identity.version ?? "legacy-runtime",
         contentSha256: canonicalManifest?.provenance.contentSha256 ?? null,
         canonical: canonicalManifest !== null,
+        topologyFamily: canonicalManifest?.identity.topologyFamily ?? undefined,
+        topologyRevision: canonicalManifest?.identity.topologyRevision ?? undefined,
+        rigRevision: canonicalManifest?.identity.rigRevision ?? undefined,
+        morphRevision: canonicalManifest?.identity.morphRevision ?? undefined,
+        rendererRevision: canonicalManifest?.identity.rendererRevision ?? undefined,
         transparentBackground: Boolean(h.transparentBackground),
         backgroundColor:
           typeof h.insertBackgroundColor === "string"
@@ -395,10 +415,26 @@ export function useCharacterPlatformWorkbench(
     authoringRedo: authoring.redo,
     authoringCanUndo: authoring.snapshot.canUndo,
     authoringCanRedo: authoring.snapshot.canRedo,
+    onPresetInkReconciled: (next) => {
+      const current = authoring.authority.getSnapshot().document;
+      if (current.surfaceInk === next) return;
+      authoring.authority.replaceDocument(
+        validateCharacterDocumentV3({ ...current, surfaceInk: next }),
+        { clearHistory: false },
+      );
+    },
     // 작업실에서는 이 훅의 자식인 재질 설정 패널에서 고른 실제 외곽선 색을 사용한다.
     outline: options.surfaceInkOutline === undefined ? shaperMaterial : { outlineColorHex: options.surfaceInkOutline },
   });
   const hostRuntime = useCharacterDocumentHostRuntime({ h, binding, current: document, authoring });
+  const authoringEditable = authoring.hydrated && authoring.snapshot.previewCommandId === null;
+  useEffect(() => {
+    if (!authoringEditable) return;
+    const current = authoring.authority.getSnapshot().document;
+    const upgraded = reconcilePendingPresetInk(h.captureRef, modelId, current.surfaceInk);
+    if (!upgraded) return;
+    authoring.authority.replaceDocument(validateCharacterDocumentV3({ ...current, surfaceInk: upgraded }), { clearHistory: false });
+  }, [authoring.authority, authoringEditable, documentV3.surfaceInk, h.avatarForgeState, h.captureRef, h.captureSceneGeneration, h.vrm, h.vrmPropItems, h.wardrobeState, hostRuntime.pending, modelId]);
   const renderExtras = useCharacterRenderExtras({ h, document: documentV3, enabled: authoring.hydrated });
   const eyeHighlight = useCharacterEyeHighlightRuntime({ h, look: documentV3.look.eyeHighlight, enabled: authoring.hydrated });
   const groom = useCharacterGroomRuntime({
@@ -441,11 +477,7 @@ export function useCharacterPlatformWorkbench(
       const generation = ++manifestGenerationRef.current;
       try {
         const parsed = parseCharacterCanonicalManifestV2(JSON.parse(json));
-        if (parsed.identity.assetId !== modelId) {
-          throw new Error(
-            `현재 모델 식별자: ${modelId}. 매니페스트의 assetId를 확인해 주세요.`,
-          );
-        }
+        assertCanonicalManifestMatchesModel(parsed, modelId, { version: loadedVersion, contentSha256: loadedContentSha256 }, "import");
         await saveManifest(modelId, parsed);
         if (!scope.active) return false;
         setCanonicalManifest(parsed);
@@ -464,7 +496,7 @@ export function useCharacterPlatformWorkbench(
         return false;
       }
     },
-    [modelId],
+    [modelId, loadedVersion, loadedContentSha256],
   );
 
   const removeCanonicalManifest = useCallback(async () => {
@@ -585,6 +617,16 @@ export function useCharacterPlatformWorkbench(
       if (!committed.ok) {
         setNotice(committed.reason ? presetStoreErrorLabel(presetNoticeCopy, committed.reason) : presetNotice("프리셋을 적용하지 못했어요.", "Could not apply the preset."));
         return false;
+      }
+      if (plan && authoring.snapshot.previewCommandId === null) {
+        const currentDoc = authoring.authority.getSnapshot().document;
+        const promoted = reconcileCommittedPresetInk({
+          captureRef: h.captureRef, modelKey: modelId, current: currentDoc.surfaceInk, stats: plan.stats, choice: inkChoice ?? "both",
+        });
+        if (promoted) {
+          authoring.authority.replaceDocument(validateCharacterDocumentV3({ ...currentDoc, surfaceInk: promoted.surfaceInk }), { clearHistory: false });
+          summary = promoted.summary;
+        }
       }
       setNotice([presetNotice("{name} 프리셋을 적용했어요.", "Applied preset {name}.", { name: preset.name }), summary].filter(Boolean).join(" "));
       return true;

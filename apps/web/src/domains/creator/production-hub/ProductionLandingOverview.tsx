@@ -20,6 +20,7 @@ import { needsSeriesAttention } from "./series-status";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 interface Copy {
   readonly ko: string;
@@ -52,6 +53,7 @@ export function ProductionLandingOverview({
   readonly inboxItems: readonly ProductionPersonalInboxItem[];
 }) {
   const bt = useBilingual("ProductionLandingOverview");
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   const locale = getCurrentUiLocale();
   const activeEpisodes = sum(projects, (project) => project.activeEpisodeCount);
   const reviewWaiting = sum(projects, (project) => project.reviewTaskCount);
@@ -59,6 +61,9 @@ export function ProductionLandingOverview({
   const blocked = sum(projects, (project) => project.blockedTaskCount);
   const overdue = sum(projects, (project) => project.overdueTaskCount);
   const critical = sum(projects, (project) => project.criticalRiskCount);
+  const unassigned = sum(projects, (project) => project.unassignedTaskCount);
+  const avgHealth = projects.length > 0 ? Math.round(sum(projects, (project) => project.healthScore) / projects.length) : null;
+  const forecastCount = projects.filter((project) => project.forecastFinishAt !== null).length;
   const attention = projects.some(needsSeriesAttention);
   const lowestScore = projects.filter((project) => project.healthScore < 64)
     .sort((left, right) => left.healthScore - right.healthScore)[0];
@@ -77,7 +82,7 @@ export function ProductionLandingOverview({
     .sort((left, right) => right.overdueTaskCount - left.overdueTaskCount)[0];
 
   return (
-    <div className="mb-2 space-y-4" data-spectrum-domain="collab">
+    <div className="mb-2 space-y-4" data-spectrum-domain="collab" data-ui-experience={experienceLevel}>
       <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">{bt("오늘의 제작 현황", "Production at a glance")}</h3>
 
       <div
@@ -288,8 +293,37 @@ export function ProductionLandingOverview({
         </div>
       </div>
 
+      {isExpert ? (
+        <dl
+          data-testid="production-expert-metrics-strip"
+          aria-label={bt("보조 제작 지표", "Secondary production metrics")}
+          className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line/60 pt-3 text-xs tabular-nums sm:grid-cols-4 [word-break:keep-all]"
+        >
+          <div>
+            <dt className="text-fg-2">{bt("평균 점수", "Avg. score")}</dt>
+            <dd className="m-0 mt-0.5 text-sm font-bold text-fg">{avgHealth !== null ? avgHealth : "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-fg-2">{bt("미배정 작업", "Unassigned")}</dt>
+            <dd className="m-0 mt-0.5 text-sm font-bold text-fg">{unassigned}</dd>
+          </div>
+          <div>
+            <dt className="text-fg-2">{bt("위험 신호", "Critical risks")}</dt>
+            <dd className="m-0 mt-0.5 text-sm font-bold text-fg">{critical}</dd>
+          </div>
+          <div>
+            <dt className="text-fg-2">{bt("일정 예측", "Forecasted")}</dt>
+            <dd className="m-0 mt-0.5 text-sm font-bold text-fg">
+              {forecastCount}/{projects.length}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
+
       {projects.length > 0 ? (
         <ProductionHubDisclosure
+          key={experienceLevel}
+          defaultOpen={isExpert}
           className="mt-2 border-0"
           label={bt("작품별 상세 지표", "Per-project metrics")}
           count={projects.length}
@@ -302,6 +336,13 @@ export function ProductionLandingOverview({
                   <th scope="col" className="px-2 py-2 font-semibold [word-break:keep-all]">{bt("진행 회차", "Active ep.")}</th>
                   <th scope="col" className="px-2 py-2 font-semibold [word-break:keep-all]">{bt("검수 대기", "In review")}</th>
                   <th scope="col" className="px-2 py-2 font-semibold [word-break:keep-all]">{bt("막힘 · 초과", "Blocked / late")}</th>
+                  {isExpert ? (
+                    <>
+                      <th scope="col" className="px-2 py-2 font-semibold [word-break:keep-all]">{bt("미배정", "Unassigned")}</th>
+                      <th scope="col" className="px-2 py-2 font-semibold [word-break:keep-all]">{bt("위험", "Risks")}</th>
+                      <th scope="col" className="px-2 py-2 font-semibold [word-break:keep-all]">{bt("예상 마감", "Forecast")}</th>
+                    </>
+                  ) : null}
                   <th scope="col" className="py-2 pl-2 text-right font-semibold [word-break:keep-all]">{bt("점수", "Score")}</th>
                 </tr>
               </thead>
@@ -312,6 +353,13 @@ export function ProductionLandingOverview({
                     <td className="px-2 py-2 text-fg-2">{project.activeEpisodeCount}</td>
                     <td className="px-2 py-2 text-fg-2">{project.reviewTaskCount}</td>
                     <td className="px-2 py-2 text-fg-2">{project.blockedTaskCount} / {project.overdueTaskCount}</td>
+                    {isExpert ? (
+                      <>
+                        <td className="px-2 py-2 text-fg-2">{project.unassignedTaskCount}</td>
+                        <td className="px-2 py-2 text-fg-2">{project.criticalRiskCount}</td>
+                        <td className="px-2 py-2 text-fg-2">{formatProductionDay(project.forecastFinishAt, "—", locale)}</td>
+                      </>
+                    ) : null}
                     <td className="py-2 pl-2 text-right font-semibold text-fg">{project.healthScore}</td>
                   </tr>
                 ))}

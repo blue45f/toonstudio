@@ -1,8 +1,8 @@
 //! `feedback`, `community-participation`, `operation-policy`, `business-inquiry` 인메모리 저장소 연산.
 
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashSet};
-use std::sync::RwLock;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::{Mutex, RwLock};
 
 use crate::crypto::{parse_iso8601_ms, random_uuid_v4};
 use crate::operation_policy_logic::{
@@ -58,37 +58,34 @@ fn progress_label(p: &str) -> &'static str {
 }
 
 pub(crate) fn check_rate_limit(
-    inner: &RwLock<StoreInner>,
+    rate_limits: &Mutex<HashMap<String, Vec<u64>>>,
     key: &str,
     limit: usize,
     window_ms: u64,
     now_ms: u64,
 ) -> bool {
-    let Ok(mut g) = inner.write() else {
+    let Ok(mut map) = rate_limits.lock() else {
         return false;
     };
     let cutoff = now_ms.saturating_sub(window_ms);
-    let recent = g
-        .rate_limits
-        .get(key)
-        .map(|v| {
-            v.iter()
-                .copied()
-                .filter(|&t| t > cutoff)
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    if recent.len() >= limit {
+    if let Some(timestamps) = map.get_mut(key) {
+        let active = timestamps.iter().filter(|&&t| t > cutoff).count();
+        if active >= limit {
+            return false;
+        }
+        timestamps.retain(|&t| t > cutoff);
+        timestamps.push(now_ms);
+        return true;
+    }
+    if limit == 0 {
         return false;
     }
-    let mut updated = recent;
-    updated.push(now_ms);
-    if g.rate_limits.len() >= 10_000 && !g.rate_limits.contains_key(key) {
-        if let Some(oldest) = g.rate_limits.keys().next().cloned() {
-            g.rate_limits.remove(&oldest);
+    if map.len() >= 10_000 {
+        if let Some(oldest) = map.keys().next().cloned() {
+            map.remove(&oldest);
         }
     }
-    g.rate_limits.insert(key.to_string(), updated);
+    map.insert(key.to_string(), vec![now_ms]);
     true
 }
 

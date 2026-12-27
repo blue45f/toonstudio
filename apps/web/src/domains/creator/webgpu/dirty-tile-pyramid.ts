@@ -59,9 +59,31 @@ import type {
   WebGpuDirtyTilePyramidSnapshot,
 } from "./dirty-tile-pyramid-types";
 
-export * from "./dirty-tile-apron-math";
-export * from "./dirty-tile-prefetch-scheduler";
-export type * from "./dirty-tile-pyramid-types";
+export {
+  WEBGPU_DIRTY_TILE_APRON_PX, WEBGPU_DIRTY_TILE_BYTES_PER_PIXEL_RGBA16F,
+  WEBGPU_DIRTY_TILE_BYTES_PER_PIXEL_RGBA8, WEBGPU_DIRTY_TILE_DEFAULT_IDLE_EVICT_MS,
+  WEBGPU_DIRTY_TILE_DEFAULT_MAX_MIP_LEVELS, WEBGPU_DIRTY_TILE_DEFAULT_VRAM_SHARE,
+  WEBGPU_DIRTY_TILE_MIN_RESIDENT_TILES, WEBGPU_DIRTY_TILE_SIZE_PX, buildOpfsTilePath, clampRectToBounds,
+  computeMaxResidentTilesFromVramProfile, computeTileApronBounds, distanceToViewportCenter,
+  formatDirtyTileKey, intersectRects, sanitizeNonNegativeInt, sanitizePositiveInt, unionRects,
+} from "./dirty-tile-apron-math";
+export type {
+  ComputeTileApronBoundsInput, DirtyTileApronInsets, DirtyTileCanvasDimensions, DirtyTileCanvasTransform,
+  DirtyTileCoordinate, DirtyTileRect, DirtyTileRotationDegrees, DirtyTileSampleClampUv, DirtyTileUvCorners,
+  DirtyTileUvPoint, DirtyTileUvRect, TileApronBounds, VramResidentTileProfileInput,
+} from "./dirty-tile-apron-math";
+export { evictIdleOffscreenTiles, planVisibleCutTilePrefetch } from "./dirty-tile-prefetch-scheduler";
+export type {
+  DirtyTileCutBand, DirtyTilePrefetchEntry, DirtyTilePrefetchPriority, DirtyTileSwapDescriptor,
+  DirtyTileSwapInDescriptor, DirtyTileSwapReason, DirtyTileSwapTarget, EvictIdleOffscreenTilesInput,
+  OffscreenIdleTileCandidate, PlanVisibleCutTilePrefetchInput, VisibleCutPrefetchPlan,
+} from "./dirty-tile-prefetch-scheduler";
+export type {
+  DirtyTileCommitBatch, DirtyTileCommitEntry, DirtyTileCommitOptions, DirtyTileMarkResult,
+  DirtyTilePrefetchSyncOptions, DirtyTilePrefetchSyncResult, DirtyTileResidencyState, DirtyTileStateView,
+  DirtyTileSwapAdapter, DirtyTileUploadSubRect, MarkDirtyRectInput, WebGpuDirtyTilePyramidOptions,
+  WebGpuDirtyTilePyramidSnapshot,
+} from "./dirty-tile-pyramid-types";
 
 interface MutableTileRecord {
   readonly tileKey: string;

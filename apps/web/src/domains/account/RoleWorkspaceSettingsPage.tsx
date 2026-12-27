@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
@@ -34,7 +34,7 @@ import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { getMyProfile, updateMyProfile } from "@/platform/me-client";
+import { getMyProfile, subscribeMyProfile, updateMyProfile, type MeProfile } from "@/platform/me-client";
 import type { CreatorRoleProfile } from "@/shared/lib/creator-role-contract";
 import { useI18n } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
@@ -72,6 +72,37 @@ export function RoleWorkspaceSettingsPage() {
     fallback: "profile",
     param: "tab",
   });
+  const [workspaceRevision, setWorkspaceRevision] = useState(0);
+  const workspaceMounted = isMounted("workspace");
+  const tabRef = useRef(tab);
+  const workspaceMountedRef = useRef(workspaceMounted);
+  const lastSyncedProfileRef = useRef<MeProfile | null>(null);
+
+  useEffect(() => {
+    tabRef.current = tab;
+    workspaceMountedRef.current = workspaceMounted;
+  }, [tab, workspaceMounted]);
+
+  const handleProfileSaved = useCallback((updatedProfile: MeProfile) => {
+    if (lastSyncedProfileRef.current === updatedProfile) return;
+    lastSyncedProfileRef.current = updatedProfile;
+    if (tabRef.current !== "workspace" && workspaceMountedRef.current) {
+      setWorkspaceRevision((rev) => rev + 1);
+    }
+  }, []);
+
+  useEffect(() => {
+    lastSyncedProfileRef.current = null;
+    if (!userId || typeof subscribeMyProfile !== "function") return;
+    return subscribeMyProfile((nextProfile) => {
+      if (!nextProfile || nextProfile.id !== userId) return;
+      if (lastSyncedProfileRef.current === nextProfile) return;
+      lastSyncedProfileRef.current = nextProfile;
+      if (tabRef.current !== "workspace" && workspaceMountedRef.current) {
+        setWorkspaceRevision((rev) => rev + 1);
+      }
+    });
+  }, [userId]);
 
   return (
     <Container className="space-y-5 py-4 sm:py-7">
@@ -197,7 +228,7 @@ export function RoleWorkspaceSettingsPage() {
 
       {isMounted("profile") ? (
         <section hidden={tab !== "profile"} aria-label={bi("내 직군", "My role")}>
-          <RoleProfileSettingsSection key={userId ?? ""} userId={userId} />
+          <RoleProfileSettingsSection key={userId ?? ""} userId={userId} onProfileSaved={handleProfileSaved} />
         </section>
       ) : null}
       {isMounted("workspace") ? (
@@ -209,7 +240,7 @@ export function RoleWorkspaceSettingsPage() {
             </div>
           }
         >
-          <StudioLibraryPersonalizePanels key={userId ?? ""} locale={lang} />
+          <StudioLibraryPersonalizePanels key={`${userId ?? ""}:${workspaceRevision}`} locale={lang} />
         </Suspense>
       </section>
       ) : null}
@@ -217,7 +248,13 @@ export function RoleWorkspaceSettingsPage() {
   );
 }
 
-function RoleProfileSettingsSection({ userId }: { readonly userId: string | null }) {
+function RoleProfileSettingsSection({
+  userId,
+  onProfileSaved,
+}: {
+  readonly userId: string | null;
+  readonly onProfileSaved?: (profile: MeProfile) => void;
+}) {
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const [value, setValue] = useState<CreatorRoleProfile | null>(null);
@@ -230,6 +267,7 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
+  const dirtyRef = useRef(dirty);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -237,6 +275,23 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
+
+  useEffect(() => {
+    if (!userId || typeof subscribeMyProfile !== "function") return;
+    return subscribeMyProfile((nextProfile) => {
+      if (!nextProfile || nextProfile.id !== userId) return;
+      setInitialValue(nextProfile.creatorRoleProfile);
+      setLoadError(null);
+      setLoading(false);
+      if (!dirtyRef.current) {
+        setValue(nextProfile.creatorRoleProfile);
+      }
+    });
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) {
@@ -324,6 +379,7 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
       setInitialValue(updated.creatorRoleProfile);
       setDirty(false);
       setSaved(true);
+      onProfileSaved?.(updated);
     } catch (err) {
       if (!mountedRef.current) return;
       setError(

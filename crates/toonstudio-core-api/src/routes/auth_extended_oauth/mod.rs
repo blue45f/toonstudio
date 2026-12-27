@@ -4,7 +4,7 @@
 
 pub(crate) mod jwks;
 pub(crate) mod providers;
-mod state_cookies;
+pub(crate) mod state_cookies;
 
 #[cfg(test)]
 mod tests;

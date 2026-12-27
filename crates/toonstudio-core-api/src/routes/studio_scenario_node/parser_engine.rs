@@ -192,16 +192,25 @@ pub(super) fn synthesize_beat_novel_prose(
         .join("\n")
 }
 
+fn strip_ascii_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    let bytes = s.as_bytes();
+    let plen = prefix.len();
+    if bytes.len() >= plen && bytes[..plen].eq_ignore_ascii_case(prefix.as_bytes()) {
+        Some(&s[plen..])
+    } else {
+        None
+    }
+}
+
 fn is_scene_header_line(line: &str) -> bool {
     let t = line.trim_start();
-    let lower = t.to_lowercase();
-    if let Some(rest) = lower.strip_prefix("s#") {
+    if let Some(rest) = strip_ascii_prefix_ci(t, "s#") {
         return rest.as_bytes().first().is_some_and(u8::is_ascii_digit);
     }
     if let Some(rest) = t.strip_prefix("씬") {
         return rest.trim_start().as_bytes().first().is_some_and(u8::is_ascii_digit);
     }
-    if let Some(rest) = lower.strip_prefix("scene") {
+    if let Some(rest) = strip_ascii_prefix_ci(t, "scene") {
         return rest.trim_start().as_bytes().first().is_some_and(u8::is_ascii_digit);
     }
     if let Some(rest) = t.strip_prefix('#') {
@@ -215,18 +224,17 @@ fn is_scene_header_line(line: &str) -> bool {
 
 fn strip_scene_header_prefix(header: &str) -> Option<String> {
     let t = header.trim();
-    let lower = t.to_lowercase();
-    let after_prefix = if let Some(rest) = lower.strip_prefix("s#") {
+    let after_prefix = if let Some(rest) = strip_ascii_prefix_ci(t, "s#") {
         let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
-        if digits > 0 { Some(&t[2 + digits..]) } else { None }
+        if digits > 0 { Some(&rest[digits..]) } else { None }
     } else if let Some(rest) = t.strip_prefix("씬") {
         let ws = rest.len() - rest.trim_start().len();
         let d = rest[ws..].bytes().take_while(u8::is_ascii_digit).count();
         if d > 0 { Some(&rest[ws + d..]) } else { None }
-    } else if let Some(rest) = lower.strip_prefix("scene") {
+    } else if let Some(rest) = strip_ascii_prefix_ci(t, "scene") {
         let ws = rest.len() - rest.trim_start().len();
         let d = rest[ws..].bytes().take_while(u8::is_ascii_digit).count();
-        if d > 0 { Some(&t[5 + ws + d..]) } else { None }
+        if d > 0 { Some(&rest[ws + d..]) } else { None }
     } else {
         None
     }?;
@@ -298,7 +306,11 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
         .filter(|s| !s.is_empty())
         .unwrap_or("인물 시선과 공간 깊이감을 유지하는 연속성 연출");
 
-    let normalized = input.raw_scenario_text.replace("\r\n", "\n").trim().to_string();
+    let normalized = if input.raw_scenario_text.contains("\r\n") {
+        input.raw_scenario_text.replace("\r\n", "\n").trim().to_string()
+    } else {
+        input.raw_scenario_text.trim().to_string()
+    };
     let blocks = split_scene_blocks(&normalized);
     if blocks.len() > SCENARIO_MAX_SCENES {
         return Err("한 프로젝트의 씬은 200개 이하로 나누어 주세요.");
@@ -319,7 +331,7 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
     }
 
     let mut pre_scenes = Vec::with_capacity(blocks.len());
-    for (idx, block) in blocks.iter().enumerate() {
+    for (idx, block) in blocks.into_iter().enumerate() {
         let lines: Vec<&str> = block.split('\n').map(str::trim).filter(|l| !l.is_empty()).collect();
         let header = lines.first().copied().unwrap_or("");
         let header_stripped = strip_scene_header_prefix(header);
@@ -330,11 +342,12 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
         let scene_title = if truncated_title.is_empty() { format!("씬 {}", idx + 1) } else { truncated_title };
         if !loc_map.contains_key(&loc_name) {
             let id = format!("loc-{}", loc_map.len() + 1);
+            let arch_prompt = format!("{loc_name} 웹툰 배경 공간, 일관된 소실점과 건축 디테일");
             loc_order.push(loc_name.clone());
             loc_map.insert(loc_name.clone(), ScenarioLocationNode {
                 id,
                 name: loc_name.clone(),
-                architecture_prompt: format!("{loc_name} 웹툰 배경 공간, 일관된 소실점과 건축 디테일"),
+                architecture_prompt: arch_prompt,
             });
         }
         let body_lines = if header_stripped.is_some() { &lines[1..] } else { &lines[..] };
@@ -344,15 +357,16 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
             if let Some((speaker, spoken)) = parse_dialogue_line(line) {
                 dialogues.push(ScenarioDialogueTurn { speaker: speaker.clone(), line: spoken });
                 if speaker_seen.insert(speaker.clone()) { scene_speakers.push(speaker.clone()); }
-                if !char_map.contains_key(&speaker) {
-                    let id = format!("char-{}", char_map.len() + 1);
-                    char_order.push(speaker.clone());
-                    char_map.insert(speaker.clone(), ScenarioCharacterNode {
+                if let std::collections::btree_map::Entry::Vacant(e) = char_map.entry(speaker) {
+                    let id = format!("char-{}", char_order.len() + 1);
+                    let sname = e.key().clone();
+                    char_order.push(sname.clone());
+                    e.insert(ScenarioCharacterNode {
                         id,
-                        name: speaker.clone(),
-                        visual_anchor_prompt: format!("{speaker} 고정 외형 시트 레퍼런스"),
+                        visual_anchor_prompt: format!("{sname} 고정 외형 시트 레퍼런스"),
                         personality_note: "시나리오 대사 기반 자동 추출 인물".into(),
-                        consistency_seed: (deterministic_hash(&speaker) % 899_999) + 100_000,
+                        consistency_seed: (deterministic_hash(&sname) % 899_999) + 100_000,
+                        name: sname,
                     });
                 }
             } else {
@@ -362,13 +376,15 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
         if action_lines.is_empty() {
             action_lines.push(scene_title.clone());
         }
+        let time_of_day = infer_time_of_day(&block);
+        let mood = infer_mood(&block);
         pre_scenes.push(PreScene {
-            source_block: block.clone(),
+            source_block: block,
             scene_number: (idx + 1) as u32,
             title: scene_title,
             location_name: loc_name,
-            time_of_day: infer_time_of_day(block),
-            mood: infer_mood(block),
+            time_of_day,
+            mood,
             speaker_names: scene_speakers,
             action_lines,
             dialogues,
@@ -386,22 +402,26 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
         });
     }
 
-    let mut scenes = Vec::with_capacity(pre_scenes.len());
-    let mut prev_prompts = Vec::new();
-    for i in 0..pre_scenes.len() {
-        let pre = &pre_scenes[i];
+    let first_actions: Vec<Option<String>> = pre_scenes
+        .iter()
+        .map(|p| p.action_lines.first().cloned())
+        .collect();
+    let total_scenes = pre_scenes.len();
+    let mut scenes = Vec::with_capacity(total_scenes);
+    let mut prev_prompts = Vec::with_capacity(total_scenes);
+    for (i, pre) in pre_scenes.into_iter().enumerate() {
         let loc = &loc_map[&pre.location_name];
-        let mut names = pre.speaker_names.clone();
-        let mut seen: BTreeSet<String> = names.iter().cloned().collect();
+        let mut names: Vec<&str> = pre.speaker_names.iter().map(String::as_str).collect();
+        let mut seen: BTreeSet<&str> = names.iter().copied().collect();
         for cname in &char_order {
-            if pre.source_block.contains(cname.as_str()) && seen.insert(cname.clone()) {
-                names.push(cname.clone());
+            if pre.source_block.contains(cname.as_str()) && seen.insert(cname.as_str()) {
+                names.push(cname.as_str());
             }
         }
         let char_nodes: Vec<&ScenarioCharacterNode> = if names.is_empty() {
             vec![&char_map[&char_order[0]]]
         } else {
-            names.iter().filter_map(|n| char_map.get(n)).collect()
+            names.iter().filter_map(|n| char_map.get(*n)).collect()
         };
         let scene_id = format!("scene-{}", pre.scene_number);
         let action_joined = if pre.action_lines.is_empty() {
@@ -435,10 +455,10 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
         };
         let cam_motion = if pre.mood == "tense-battle" { "shake" } else if camera_rule == "wide-landscape-establishing" { "pan-right" } else { "zoom-in" };
         let prev_ctx = if i > 0 {
-            format!("이전 맥락({})에서 이어짐", pre_scenes[i - 1].action_lines.first().map(String::as_str).unwrap_or(""))
+            format!("이전 맥락({})에서 이어짐", first_actions[i - 1].as_deref().unwrap_or(""))
         } else { "오프닝 샷".to_string() };
-        let next_ctx = if i + 1 < pre_scenes.len() {
-            format!("다음 샷({})으로 자연스럽게 브리지", pre_scenes[i + 1].action_lines.first().map(String::as_str).unwrap_or(""))
+        let next_ctx = if i + 1 < total_scenes {
+            format!("다음 샷({})으로 자연스럽게 브리지", first_actions[i + 1].as_deref().unwrap_or(""))
         } else { "클라이맥스 여운 유지".to_string() };
         let base_seed = (deterministic_hash(&format!("{scene_id}:{}:{}", pre.time_of_day, pre.mood)) % 900_000) + 100_000;
         let shot = ScenarioDirectorShotNode {
@@ -461,21 +481,21 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
         scenes.push(ScenarioSceneNode {
             id: scene_id,
             scene_number: pre.scene_number,
-            title: pre.title.clone(),
+            title: pre.title,
             location_id: loc.id.clone(),
             location_name: loc.name.clone(),
             time_of_day: pre.time_of_day.into(),
             mood: pre.mood.into(),
             character_ids: char_nodes.iter().map(|c| c.id.clone()).collect(),
-            action_lines: pre.action_lines.clone(),
-            dialogues: pre.dialogues.clone(),
+            action_lines: pre.action_lines,
+            dialogues: pre.dialogues,
             beats: vec![beat],
             cuts: vec![cut],
             shots: vec![shot],
         });
     }
 
-    let mut edges = Vec::new();
+    let mut edges = Vec::with_capacity(scenes.len() * 5);
     for sc in &scenes {
         edges.push(ScenarioGraphEdge { from_id: sc.location_id.clone(), to_id: sc.id.clone(), relation: "located-in".into() });
         for cid in &sc.character_ids {
@@ -486,8 +506,8 @@ pub(super) fn parse_scenario_to_node_graph(input: &ParseReqInput) -> Result<Scen
         for sh in &sc.shots { edges.push(ScenarioGraphEdge { from_id: sh.cut_id.clone(), to_id: sh.id.clone(), relation: "directs-shot".into() }); }
     }
 
-    let characters: Vec<ScenarioCharacterNode> = char_order.iter().map(|n| char_map[n].clone()).collect();
-    let locations: Vec<ScenarioLocationNode> = loc_order.iter().map(|n| loc_map[n].clone()).collect();
+    let characters: Vec<ScenarioCharacterNode> = char_order.into_iter().filter_map(|n| char_map.remove(&n)).collect();
+    let locations: Vec<ScenarioLocationNode> = loc_order.into_iter().filter_map(|n| loc_map.remove(&n)).collect();
     let doc = ScenarioNodeGraphDocument {
         source_text: normalized,
         project_id: format!("proj-scenario-{}", random_uuid_v4()),

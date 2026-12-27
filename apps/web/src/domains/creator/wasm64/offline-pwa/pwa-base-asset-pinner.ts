@@ -39,7 +39,23 @@ import {
   type StoragePersistenceStatus,
 } from "./pwa-base-asset-pinner-guards";
 
-export * from "./pwa-base-asset-pinner-guards";
+export {
+  ALL_WASM64_ASSET_URLS, DEFAULT_AI_STARTER_MANIFEST_URL, DEFAULT_MAX_PIN_BYTES, DEFAULT_MAX_QUOTA_FRACTION,
+  DEFAULT_PWA_BASE_ASSET_DESCRIPTORS, DEFAULT_SEMANTIC_INDEX_256D_URL, DEFAULT_WASM64_CORE_ASSET_URLS,
+  DEFAULT_WASM64_MEMORY64_ASSET_URLS, InMemoryCacheStorage, InMemoryPinCache, PWA_BASE_CACHE_PREFIX,
+  PWA_BASE_STAGING_CACHE_PREFIX, PWA_CACHE_RESET_QUERY_PARAM, PWA_KILL_SWITCH_HEADER,
+  PWA_PURGE_BEFORE_HEADER, WASM_MAGIC_BYTES, buildAssetList, compareVersionCutoff,
+  computeBaseAssetVersionHash, computeSha256Sri, createInMemoryCacheStorage, extractKillSwitchFromHeaders,
+  hasValidWasmMagicHeader, isQuotaExceededError, shouldTriggerEmergencyPurgeFromUrl, validatePwaAssetPayload,
+  verifyAssetSha256Integrity,
+} from "./pwa-base-asset-pinner-guards";
+export type {
+  ActivationContext, ActivationFlushResult, GenerationPointerStore, KillSwitchHeaderDirective,
+  MatchPinnedAssetResolution, PinAssetFailure, PinCacheLike, PinCacheStorageLike, PinFailureReason,
+  PinRunResult, PinStorageEstimate, PinStorageManagerLike, PinnedAssetRecord, PurgeCachesResult,
+  PwaBaseAssetDescriptor, PwaBaseAssetKind, PwaBaseAssetPinnerOptions, PwaBaseAssetPinnerTelemetry,
+  SelfHealResult, StoragePersistenceStatus,
+} from "./pwa-base-asset-pinner-guards";
 
 type StagedAsset = { readonly asset: PwaBaseAssetDescriptor; readonly bytes: Uint8Array; readonly response: Response };
 type FetchValidationOutcome =

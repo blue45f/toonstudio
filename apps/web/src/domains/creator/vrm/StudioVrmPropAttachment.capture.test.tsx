@@ -18,7 +18,10 @@ vi.mock("@react-three/fiber", async (original) => ({
   ...await original<typeof import("@react-three/fiber")>(),
   useFrame: (frame: NonNullable<typeof runtime.frame>) => { runtime.frame = frame; },
 }));
-vi.mock("./studio-vrm-prop-asset-runtime", () => ({ acquireStudioVrmPropAsset: runtime.acquire }));
+vi.mock(import("./studio-vrm-prop-asset-runtime"), async (importOriginal) => ({
+  ...await importOriginal(),
+  acquireStudioVrmPropAsset: runtime.acquire,
+}));
 afterEach(() => { cleanup(); runtime.acquire.mockReset(); runtime.frame = null; });
 
 function mount() {

@@ -10,9 +10,8 @@ import {
 } from "../live/studio-live-layer-ownership";
 import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
-import { findStudioLayerTypeahead, selectStudioLayerKeyboardRange, type StudioLayerTypeaheadState } from "./studio-layer-keyboard-navigation";
 import { studioLayerColorName, studioLayerFlagName, studioLayerKindName, studioLayerRoleName } from "./studio-layer-names";
-import { DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS, buildStudioLayerNavigatorNodes, countActiveStudioLayerFilters, countStudioLayerSelectionOutsideResults, filterStudioLayerNavigatorItems, reduceStudioLayerSelection, summarizeStudioLayerNavigator, type StudioLayerNavigatorFilters, type StudioLayerNavigatorItem, type StudioLayerNavigatorResult, type StudioLayerSelectionMode } from "./studio-layer-navigator";
+import { DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS, buildStudioLayerNavigatorNodes, countActiveStudioLayerFilters, countStudioLayerSelectionOutsideResults, filterStudioLayerNavigatorItems, summarizeStudioLayerNavigator, type StudioLayerNavigatorFilters, type StudioLayerNavigatorItem, type StudioLayerNavigatorResult } from "./studio-layer-navigator";
 import { STUDIO_LAYER_COLORS, STUDIO_LAYER_ROLES, type StudioLayerColor, type StudioLayerRole } from "./studio-layer-role-color";
 import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
@@ -56,6 +55,7 @@ import { STUDIO_LAYER_VIEW_COLOR_SETTINGS } from "./studio-layer-expression-colo
 import { colorStudioLayerRows, getStudioColoredLayers, isStudioLayerColored, subscribeStudioColoredLayers } from "./studio-layer-view-color";
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
+import { useStudioLayerNavigatorSelection, type StudioLayerFocusTarget } from "./use-studio-layer-navigator-selection";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
 import { currentStudioShortcut } from "../shortcuts/studio-command-shortcut";
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "./layers";
@@ -192,15 +192,7 @@ type RenameTarget = { kind: "item" | "group"; id: string; value: string };
 type ActionTarget =
   | { kind: "item" | "group"; id: string }
   | { kind: "batch"; id: "selection" };
-export type FocusTarget =
-  | { key: string; kind: "item"; entry: StudioLayerNavigatorResult }
-  | {
-      key: string;
-      kind: "group";
-      group: LayerGroup;
-      itemIds: readonly string[];
-      expanded: boolean;
-    };
+export type FocusTarget = StudioLayerFocusTarget;
 
 const compactControl = cn(
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all] active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
@@ -283,8 +275,20 @@ export function StudioLayerNavigator({
   const renameInputRef = useRef<HTMLInputElement>(null);
   const rowRefs = useRef(new Map<string, HTMLElement>());
   const expectCreatedLayer = useCreatedStudioLayerReveal({ groups, pageKey, rowRefs });
-  const keyboardRangeAnchorRef = useRef<string | null>(null);
-  const typeaheadRef = useRef<StudioLayerTypeaheadState | null>(null);
+  const selection = useStudioLayerNavigatorSelection({
+    pageKey,
+    selectedIds,
+    rowRefs,
+    setFocusedKey,
+    setSelectionAnchorId,
+    onSelectionChange,
+    onActivateGroup: (groupId) => onAction({ type: "activate-group", groupId }),
+  });
+  const {
+    commitSelectionChange, clearTracking, focusRow, applyItemSelection, selectGroupItems,
+    replaceWithGroupItems, pickDrawingLayer, extendKeyboardSelection, moveRowFocus,
+    runLayerTypeahead, handleTreeItemCompositionEnd, handleShiftSpaceOnGroup,
+  } = selection;
   const dragPayloadRef = useRef<StudioLayerDragPayload | null>(null);
   const dropIntentRef = useRef<StudioLayerDropIntent | null>(null), dragSelectOnDropRef = useRef<(() => void) | null>(null);
 
@@ -420,6 +424,10 @@ export function StudioLayerNavigator({
     }));
   }
   const focusKeySet = new Set(focusTargets.map((target) => target.key));
+  selection.snapshotRef.current = {
+    selectedIds, selectedIdSet, selectionAnchorId, visibleItemIds, resultIds,
+    resultIdSet, focusTargets, focusKeySet, mutationDisabled, buildKeyboardRows,
+  };
   const selectedFocusTarget = focusTargets.find(
     (target) => target.kind === "item" && selectedIdSet.has(target.entry.item.id)
   );
@@ -454,8 +462,6 @@ export function StudioLayerNavigator({
 
   useEffect(() => {
     void pageKey;
-    keyboardRangeAnchorRef.current = null;
-    typeaheadRef.current = null;
     setSelectionAnchorId(null);
     setFocusedKey(null);
     setRenameTarget(null);
@@ -543,90 +549,6 @@ export function StudioLayerNavigator({
     actionTargetKind,
     actionTargetExists,
   ]);
-
-  function applyItemSelection(targetId: string, mode: StudioLayerSelectionMode) {
-    keyboardRangeAnchorRef.current = null;
-    typeaheadRef.current = null;
-    const next = reduceStudioLayerSelection({
-      orderedVisibleIds: visibleItemIds,
-      currentIds: selectedIds,
-      anchorId: selectionAnchorId,
-      targetId,
-      mode,
-      maximum: 500,
-    });
-    setSelectionAnchorId(next.anchorId);
-    onSelectionChange(next.selectedIds);
-  }
-
-  function selectGroupItems(itemIds: readonly string[]) {
-    keyboardRangeAnchorRef.current = null;
-    typeaheadRef.current = null;
-    if (itemIds.length === 0) return;
-    const allSelected = itemIds.every((id) => selectedIdSet.has(id));
-    if (allSelected) {
-      const groupSet = new Set(itemIds);
-      onSelectionChange([...new Set(selectedIds)].filter((id) => !groupSet.has(id)));
-      return;
-    }
-    onSelectionChange([...new Set([...selectedIds, ...itemIds])].slice(0, 500));
-    setSelectionAnchorId(itemIds[0] ?? null);
-  }
-
-  function replaceWithGroupItems(itemIds: readonly string[]) {
-    keyboardRangeAnchorRef.current = null;
-    typeaheadRef.current = null;
-    if (itemIds.length === 0) return;
-    onSelectionChange([...new Set(itemIds)].slice(0, 500));
-    setSelectionAnchorId(itemIds[0] ?? null);
-  }
-
-  function pickDrawingLayer(group: LayerGroup) {
-    keyboardRangeAnchorRef.current = typeaheadRef.current = null;
-    if (!mutationDisabled) onAction({ type: "activate-group", groupId: group.id });
-    onSelectionChange([], { keepTool: true });
-    setSelectionAnchorId(null);
-  }
-
-  function focusRow(key: string) {
-    setFocusedKey(key);
-    rowRefs.current.get(key)?.focus();
-  }
-
-  function extendKeyboardSelection(currentKey: string, targetKey: string, additive: boolean) {
-    const storedAnchor = keyboardRangeAnchorRef.current;
-    const anchorKey = storedAnchor && focusKeySet.has(storedAnchor)
-      ? storedAnchor
-      : focusTargets.find((target) => target.kind === "item" && target.entry.item.id === selectionAnchorId)?.key
-        ?? currentKey;
-    keyboardRangeAnchorRef.current = anchorKey;
-    onSelectionChange(selectStudioLayerKeyboardRange({
-      rows: buildKeyboardRows(), anchorKey, targetKey, selectedIds, additive,
-    }));
-  }
-
-  function moveRowFocus(
-    currentKey: string,
-    key: "ArrowUp" | "ArrowDown" | "Home" | "End",
-    extend: boolean,
-    additive: boolean,
-  ) {
-    if (focusTargets.length === 0) return;
-    const currentIndex = Math.max(0, focusTargets.findIndex((target) => target.key === currentKey));
-    const nextIndex = key === "ArrowUp"
-      ? Math.max(0, currentIndex - 1)
-      : key === "ArrowDown"
-        ? Math.min(focusTargets.length - 1, currentIndex + 1)
-        : key === "Home"
-          ? 0
-          : focusTargets.length - 1;
-    const next = focusTargets[nextIndex];
-    if (next) {
-      if (extend) extendKeyboardSelection(currentKey, next.key, additive);
-      else keyboardRangeAnchorRef.current = null;
-      focusRow(next.key);
-    }
-  }
 
   function beginRename(kind: RenameTarget["kind"], id: string, value: string) {
     if (readOnly) return;
@@ -750,9 +672,9 @@ export function StudioLayerNavigator({
     if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "a") {
       event.preventDefault();
       event.stopPropagation();
-      onSelectionChange(resultIds.slice(0, 500));
+      commitSelectionChange(resultIds.slice(0, 500));
       setSelectionAnchorId(resultIds[0] ?? null);
-      keyboardRangeAnchorRef.current = null;
+      clearTracking({ clearRange: true, clearExpanded: true });
       return;
     }
     if (isStudioLayerClipToggleShortcut(event)) {
@@ -797,15 +719,14 @@ export function StudioLayerNavigator({
     ) {
       event.preventDefault();
       event.stopPropagation();
-      typeaheadRef.current = null;
+      clearTracking({ clearTypeahead: true });
       moveRowFocus(target.key, event.key, event.shiftKey, event.metaKey || event.ctrlKey);
       return;
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       event.stopPropagation();
-      typeaheadRef.current = null;
-      keyboardRangeAnchorRef.current = null;
+      clearTracking({ clearRange: true, clearTypeahead: true });
       if (target.kind === "group") {
         if (target.itemIds.length === 0) return;
         const expanded = target.expanded;
@@ -844,7 +765,11 @@ export function StudioLayerNavigator({
       event.preventDefault();
       event.stopPropagation();
       if (event.shiftKey) {
-        extendKeyboardSelection(target.key, target.key, event.metaKey || event.ctrlKey);
+        const additive = event.metaKey || event.ctrlKey;
+        if (target.kind === "group" && handleShiftSpaceOnGroup(target, additive)) {
+          return;
+        }
+        extendKeyboardSelection(target.key, target.key, additive);
         return;
       }
       if (target.kind === "item") applyItemSelection(target.entry.item.id, "toggle");
@@ -855,13 +780,7 @@ export function StudioLayerNavigator({
     if (!event.metaKey && !event.ctrlKey && !event.altKey && /^[\p{L}\p{N}]$/u.test(event.key)) {
       event.preventDefault();
       event.stopPropagation();
-      keyboardRangeAnchorRef.current = null;
-      const match = findStudioLayerTypeahead({
-        rows: buildKeyboardRows(), currentKey: target.key, key: event.key,
-        previous: typeaheadRef.current, now: event.timeStamp,
-      });
-      typeaheadRef.current = match.state;
-      if (match.key) focusRow(match.key);
+      runLayerTypeahead(target.key, event.key, event.timeStamp);
     }
   }
 
@@ -963,7 +882,11 @@ export function StudioLayerNavigator({
       return;
     }
     // 선택은 놓은 뒤에 바꾼다: 끌기 시작에 선택하면 행·일괄 막대가 커져 목록이 포인터 아래에서 밀려난다.
-    if (!selectedIdSet.has(itemId)) dragSelectOnDrop(() => { onSelectionChange(ids); setSelectionAnchorId(itemId); });
+    if (!selectedIdSet.has(itemId)) dragSelectOnDrop(() => {
+      clearTracking({ clearExpanded: true });
+      commitSelectionChange(ids);
+      setSelectionAnchorId(itemId);
+    });
     seedNativeLayerDrag(event, {
       kind: "items",
       ids,
@@ -999,7 +922,7 @@ export function StudioLayerNavigator({
       sourceGroupId: groupId,
       label: say("{name} 그룹 · {count}개", "group {name} ({count})", { name: groupName, count: itemIds.length }),
     });
-    if (deferGroupSelection) dragSelectOnDrop(() => replaceWithGroupItems(itemIds));
+    if (deferGroupSelection) dragSelectOnDrop(() => replaceWithGroupItems(itemIds, groupId));
   }
 
   function updateItemLayerDrop(
@@ -1105,6 +1028,10 @@ export function StudioLayerNavigator({
     onRowKeyDown: (event, key) => {
       const target = focusTargets.find((candidate) => candidate.key === key);
       if (target) handleTreeItemKeyDown(event, target);
+    },
+    onRowCompositionEnd: (event, key) => {
+      const target = focusTargets.find((candidate) => candidate.key === key);
+      if (target) handleTreeItemCompositionEnd(event, target);
     },
     onRowClick: (event, itemId) => {
       if (isLayerRowControlTarget(event.target)) return;
@@ -1497,10 +1424,11 @@ export function StudioLayerNavigator({
           actionTargetKind={actionTarget?.kind ?? null}
           actionTargetId={actionTarget?.id ?? null}
           actionPopoverId={actionPopoverId}
-          onSelectionChange={onSelectionChange}
+          onSelectionChange={commitSelectionChange}
           visibleItemIds={resultIds}
           setFocusedKey={setFocusedKey}
           handleTreeItemKeyDown={handleTreeItemKeyDown}
+          handleTreeItemCompositionEnd={handleTreeItemCompositionEnd}
           selectGroupItems={selectGroupItems}
           replaceWithGroupItems={replaceWithGroupItems}
           drawingToolActive={drawingToolActive} pickDrawingLayer={pickDrawingLayer}
@@ -1748,7 +1676,9 @@ export function StudioLayerNavigator({
               <button
                 type="button"
                 onClick={() => {
-                  onSelectionChange([]);
+                  clearTracking({ clearExpanded: true });
+                  commitSelectionChange([]);
+                  setSelectionAnchorId(null);
                   setActionTarget(null);
                   globalThis.requestAnimationFrame?.(() => focusTopStudioLayerRow(rowRefs.current));
                 }}

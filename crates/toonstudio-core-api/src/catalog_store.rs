@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, RwLock};
+use std::sync::RwLock;
 
 use crate::catalog_episodes::apply_catalog_public_cache_headers;
 use crate::crypto::sha256_hex;
@@ -267,16 +267,16 @@ pub struct CatalogSnapshot {
     pub static_platform_coverage: Value,
     pub available_platforms: Vec<String>,
     pub search_haystack_lower: Vec<String>,
-    pub cached_home: Mutex<Option<(HomeCacheKey, CachedCatalogPayload)>>,
-    pub cached_explore_default: Mutex<Option<CachedCatalogPayload>>,
-    pub cached_ranking_default: Mutex<Option<CachedCatalogPayload>>,
-    pub cached_tags: Mutex<Option<CachedCatalogPayload>>,
-    pub cached_titles_default: Mutex<Option<CachedCatalogPayload>>,
-    pub cached_search_default: Mutex<Option<CachedCatalogPayload>>,
-    pub cached_authors: Mutex<Option<CachedCatalogPayload>>,
-    pub cached_calendar: Mutex<Option<(usize, CachedCatalogPayload)>>,
-    pub cached_insights: Mutex<Option<CachedCatalogPayload>>,
-    pub cached_title_details: Mutex<HashMap<String, CachedDetailEntry>>,
+    pub cached_home: RwLock<Option<(HomeCacheKey, CachedCatalogPayload)>>,
+    pub cached_explore_default: RwLock<Option<CachedCatalogPayload>>,
+    pub cached_ranking_default: RwLock<Option<CachedCatalogPayload>>,
+    pub cached_tags: RwLock<Option<CachedCatalogPayload>>,
+    pub cached_titles_default: RwLock<Option<CachedCatalogPayload>>,
+    pub cached_search_default: RwLock<Option<CachedCatalogPayload>>,
+    pub cached_authors: RwLock<Option<CachedCatalogPayload>>,
+    pub cached_calendar: RwLock<Option<(usize, CachedCatalogPayload)>>,
+    pub cached_insights: RwLock<Option<CachedCatalogPayload>>,
+    pub cached_title_details: RwLock<HashMap<String, CachedDetailEntry>>,
 }
 
 impl CatalogSnapshot {
@@ -485,16 +485,16 @@ fn build_snapshot(
         static_platform_coverage: json!(plat_counts),
         available_platforms,
         search_haystack_lower,
-        cached_home: Mutex::new(None),
-        cached_explore_default: Mutex::new(None),
-        cached_ranking_default: Mutex::new(None),
-        cached_tags: Mutex::new(None),
-        cached_titles_default: Mutex::new(None),
-        cached_search_default: Mutex::new(None),
-        cached_authors: Mutex::new(None),
-        cached_calendar: Mutex::new(None),
-        cached_insights: Mutex::new(None),
-        cached_title_details: Mutex::new(HashMap::new()),
+        cached_home: RwLock::new(None),
+        cached_explore_default: RwLock::new(None),
+        cached_ranking_default: RwLock::new(None),
+        cached_tags: RwLock::new(None),
+        cached_titles_default: RwLock::new(None),
+        cached_search_default: RwLock::new(None),
+        cached_authors: RwLock::new(None),
+        cached_calendar: RwLock::new(None),
+        cached_insights: RwLock::new(None),
+        cached_title_details: RwLock::new(HashMap::new()),
     }
 }
 
@@ -504,7 +504,7 @@ fn resolve_catalog_path(explicit_file: Option<&str>) -> Option<PathBuf> {
         return pb.exists().then_some(pb);
     }
     let candidates = [
-        "apps/api/data/catalog.json.gz",
+        "data/catalog/catalog.json.gz",
         "data/catalog.json.gz",
         "catalog.json.gz",
     ];

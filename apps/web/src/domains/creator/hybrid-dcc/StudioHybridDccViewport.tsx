@@ -29,7 +29,14 @@ import { useStudioHybridDccToonEditor } from "./materials/useStudioHybridDccToon
 import type { StudioDccWorkbenchMode } from "../project/workspace-route";
 
 // eslint-disable-next-line react-refresh/only-export-components -- preserve the public viewport projection/test contracts
-export * from "./StudioHybridDccViewportCore";
+export { deriveStudioHybridDccViewportSnapshot } from "./StudioHybridDccViewportCore";
+export type {
+  StudioHybridDccBoundaryEndpointPick, StudioHybridDccBoundaryEndpointPickHandler,
+  StudioHybridDccGeometryResource, StudioHybridDccRendererProfileTarget, StudioHybridDccTransformMode,
+  StudioHybridDccTransformSpace, StudioHybridDccViewportAssetSnapshot, StudioHybridDccViewportOverlay,
+  StudioHybridDccViewportProjection, StudioHybridDccViewportProps, StudioHybridDccViewportRenderSource,
+  StudioHybridDccViewportSnapshot, StudioHybridDccViewportView,
+} from "./StudioHybridDccViewportCore";
 const OBJECT_SELECTION = createStudioHybridDccComponentSelection();
 
 export function StudioHybridDccViewport({

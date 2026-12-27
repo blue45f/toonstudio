@@ -25,7 +25,9 @@ export async function listStudioVirtualCustomFurniture(
   signal?: AbortSignal,
 ): Promise<readonly StudioVirtualCustomFurniture[]> {
   const response = await apiFetch("/studio/space/furniture", { method: "GET", signal });
-  if (!response.ok) return [];
+  if (!response.ok) {
+    throw new Error(`Failed to load custom furniture (${response.status ?? "unknown"})`);
+  }
   const body = await response.json().catch(() => null);
   return Array.isArray(body) ? body.filter(isFurniture) : [];
 }

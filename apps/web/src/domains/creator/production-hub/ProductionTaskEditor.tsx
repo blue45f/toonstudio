@@ -9,6 +9,7 @@ import {
   projectScope,
   productionRevisionKey,
   sameProductionRevision,
+  scopeContains,
   type ProductionProjectAggregate,
   type ProductionTask,
   type ProductionTaskStatus,
@@ -79,16 +80,20 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
     setDraft(latest);
     setDue(toLocalDate(latest.dueAt));
   }, [stale, dirty, latest]);
+  const scopeMatches = (entry: ProductionProjectAggregate["assignments"][number]) =>
+    entry.projectId === draft.projectId && scopeContains(entry.scope, draft.scope);
   const assignments = aggregate.assignments.filter(
     (entry) =>
-      entry.status === "active" ||
+      (entry.status === "active" && scopeMatches(entry)) ||
       draft.assignmentIds.includes(entry.id) ||
       draft.reviewerAssignmentIds.includes(entry.id),
   );
   const assignmentName = (id: string) => {
     const assignment = aggregate.assignments.find((entry) => entry.id === id);
     const name = aggregate.parties.find((party) => party.id === assignment?.partyId)?.publicDisplayName ?? id;
-    return `${name}${assignment?.status === "active" ? "" : " · 비활성"}`;
+    const inactive = assignment?.status === "active" ? "" : " · 비활성";
+    const outOfScope = assignment && !scopeMatches(assignment) ? " · 범위 밖" : "";
+    return `${name}${inactive}${outOfScope}`;
   };
   const processKeys = [
     ...new Set([
@@ -331,13 +336,20 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
               <select
                 className={FIELD}
                 value={productionScopeEpisodeId(draft.scope) ?? ""}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const nextScope = event.target.value
+                    ? episodeScope(aggregate.projectId, event.target.value)
+                    : projectScope(aggregate.projectId);
+                  const compatible = (id: string) => {
+                    const entry = aggregate.assignments.find((candidate) => candidate.id === id);
+                    return entry != null && entry.projectId === draft.projectId && scopeContains(entry.scope, nextScope);
+                  };
                   patch({
-                    scope: event.target.value
-                      ? episodeScope(aggregate.projectId, event.target.value)
-                      : projectScope(aggregate.projectId),
-                  })
-                }
+                    scope: nextScope,
+                    assignmentIds: draft.assignmentIds.filter(compatible),
+                    reviewerAssignmentIds: draft.reviewerAssignmentIds.filter(compatible),
+                  });
+                }}
               >
                 <option value="">{productionText("프로젝트 공통")}</option>
                 {aggregate.episodes.map((episode) => (
@@ -373,7 +385,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
                       <input
                         type="checkbox"
                         checked={draft[field].includes(assignment.id)}
-                        disabled={assignment.status !== "active" && !draft[field].includes(assignment.id)}
+                        disabled={(assignment.status !== "active" || !scopeMatches(assignment)) && !draft[field].includes(assignment.id)}
                         onChange={(event) => toggle(field, assignment.id, event.target.checked)}
                         className="size-4"
                       />

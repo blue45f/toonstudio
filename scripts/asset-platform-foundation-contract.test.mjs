@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const root = process.cwd();
@@ -94,9 +95,31 @@ describe("asset platform production migration", () => {
 
 describe("asset platform code contracts", () => {
   it("웹 호환 진입점은 공유 패키지의 동일한 계약을 그대로 전달한다", () => {
-    expect(read("apps/web/src/shared/lib/creator-asset-platform-contract.ts").trim()).toBe(
-      'export * from "@toonstudio/contracts/creator-asset-platform-contract";',
-    );
+    const facadePath = "apps/web/src/shared/lib/creator-asset-platform-contract.ts";
+    const parse = (path) => ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest).statements;
+    const expected = parse(sharedContractPath).flatMap((node) => {
+      if (!ts.canHaveModifiers(node) || !ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) return [];
+      if (ts.isVariableStatement(node)) return node.declarationList.declarations.map((item) => {
+        if (!ts.isIdentifier(item.name)) throw new Error("공유 계약의 변수 이름을 확인해 주세요.");
+        return item.name.text;
+      });
+      if (ts.isFunctionDeclaration(node) && node.name) return [node.name.text];
+      if (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) return ["type " + node.name.text];
+      throw new Error("공유 계약에 새 내보내기 형식이 생겼어요. 계약 검사를 갱신해 주세요.");
+    });
+    // 값과 타입을 구분하고, 별칭이나 웹 전용 구현 없이 공유 계약을 직접 전달해야 한다.
+    const actual = parse(facadePath).flatMap((node) => {
+      if (!ts.isExportDeclaration(node) || !node.exportClause || !ts.isNamedExports(node.exportClause)
+        || !node.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier)) {
+        throw new Error("웹 진입점에는 이름을 지정한 재내보내기만 허용해요.");
+      }
+      expect(node.moduleSpecifier.text).toBe("@toonstudio/contracts/creator-asset-platform-contract");
+      return node.exportClause.elements.map((item) => {
+        expect(item.propertyName).toBeUndefined();
+        return (node.isTypeOnly || item.isTypeOnly ? "type " : "") + item.name.text;
+      });
+    });
+    expect(actual.sort()).toEqual(expected.sort());
   });
 
   it("exports every Drizzle schema from the API database boundary", () => {

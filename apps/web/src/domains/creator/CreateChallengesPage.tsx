@@ -78,6 +78,10 @@ function ChallengeDisclosure({
   const detailsRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const details = detailsRef.current;
+    if (details && initialOpen) details.open = true;
+  }, [initialOpen]);
+  useEffect(() => {
+    const details = detailsRef.current;
     if (!details) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || !details?.open || event.defaultPrevented || event.isComposing) return;
@@ -103,7 +107,6 @@ function ChallengeDisclosure({
     <details
       ref={detailsRef}
       data-testid={testId}
-      open={initialOpen || undefined}
       className={cn("group border-y border-line [word-break:keep-all]", className)}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
@@ -561,7 +564,6 @@ export function CreateChallengesPage() {
                   />
                   {overflowOngoing.length > 0 ? (
                     <ChallengeDisclosure
-                      key={overflowHasSelected ? "ongoing-more-open" : "ongoing-more-closed"}
                       testId="challenge-ongoing-more-disclosure"
                       title={bt("진행 중인 챌린지 더 보기", "More ongoing challenges")}
                       badge={overflowOngoing.length}

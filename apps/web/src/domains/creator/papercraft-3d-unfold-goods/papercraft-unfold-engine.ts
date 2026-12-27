@@ -483,6 +483,7 @@ export function unfoldPapercraftDieline(input: PapercraftUnfoldInput): Papercraf
   const valleyFoldEdges: DielineEdge2D[] = [];
   const glueTabs: GlueTab2D[] = [];
   let pairSeq = 0; let edgeSeq = 0; let maxMismatch = 0;
+  const faceInternalById = new Map(unfoldedFaces.map((uf) => [uf.def.id, uf]));
 
   for (const [k, occs] of edgeOccs.entries()) {
     const hinge = hingeByKey.get(k);
@@ -503,9 +504,17 @@ export function unfoldPapercraftDieline(input: PapercraftUnfoldInput): Papercraf
       const host = sorted[0]; const target = sorted[1];
       if (!host || !target) continue;
       pairSeq += 1;
-      const hostEdgeId = `cut-${(edgeSeq += 1)}`; const targetEdgeId = `cut-${(edgeSeq += 1)}`;
+      const hostEdgeId = `fold-${(edgeSeq += 1)}`; const targetEdgeId = `cut-${(edgeSeq += 1)}`;
+      const hostNormal = faceInternalById.get(host.faceId)?.normal3d;
+      const targetNormal = faceInternalById.get(target.faceId)?.normal3d;
+      const rawDeg = hostNormal && targetNormal ? r1((Math.acos(clamp(dot3(hostNormal, targetNormal), -1, 1)) * 180) / Math.PI) : 90;
+      // 풀칠 탭 연결변(hostEdgeId)은 재단선이 아닌 산접기 힌지로 두고 상대 면의 변(targetEdgeId)만 재단선으로 둔다.
+      mountainFoldEdges.push({
+        id: hostEdgeId, faceId: host.faceId, secondaryFaceId: target.faceId, kind: "mountain", pairNumber: pairSeq,
+        dihedralAngleDeg: rawDeg >= 1 ? rawDeg : 90, dashPattern: MOUNTAIN_FOLD_DASH,
+        pageIndex: host.pageIndex, startMm: host.startMm, endMm: host.endMm, lengthMm: host.lengthMm,
+      });
       cutEdges.push(
-        { id: hostEdgeId, faceId: host.faceId, secondaryFaceId: target.faceId, kind: "cut", pairNumber: pairSeq, dihedralAngleDeg: 0, dashPattern: null, pageIndex: host.pageIndex, startMm: host.startMm, endMm: host.endMm, lengthMm: host.lengthMm },
         { id: targetEdgeId, faceId: target.faceId, secondaryFaceId: host.faceId, kind: "cut", pairNumber: pairSeq, dihedralAngleDeg: 0, dashPattern: null, pageIndex: target.pageIndex, startMm: target.startMm, endMm: target.endMm, lengthMm: target.lengthMm },
       );
       const dx = host.endMm.x - host.startMm.x; const dy = host.endMm.y - host.startMm.y;
@@ -538,9 +547,10 @@ export function unfoldPapercraftDieline(input: PapercraftUnfoldInput): Papercraf
     }
   }
 
+  const foldById = new Map(mountainFoldEdges.map((e) => [e.id, e]));
   const cutById = new Map(cutEdges.map((e) => [e.id, e]));
   const verifiedPairs = glueTabs.filter((t) => {
-    const he = cutById.get(t.hostEdgeId); const te = cutById.get(t.targetEdgeId);
+    const he = foldById.get(t.hostEdgeId); const te = cutById.get(t.targetEdgeId);
     return Boolean(he && te && he.pairNumber === t.pairNumber && te.pairNumber === t.pairNumber && Math.abs(he.lengthMm - te.lengthMm) <= 0.15);
   }).length;
 

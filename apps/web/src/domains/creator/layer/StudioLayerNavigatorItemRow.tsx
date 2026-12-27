@@ -52,6 +52,7 @@ import type { StudioLiveLayerOwnership } from "../live/studio-live-layer-ownersh
 import type { StudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
 import type { StudioLayerKind, StudioLayerNavigatorItem } from "./studio-layer-navigator";
 import type {
+  CompositionEvent as ReactCompositionEvent,
   DragEvent as ReactDragEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
@@ -65,6 +66,10 @@ import { cn } from "@/shared/lib/utils";
 export interface LayerNavigatorRowHandlers {
   onRowFocus: (key: string) => void;
   onRowKeyDown: (event: ReactKeyboardEvent<HTMLElement>, key: string) => void;
+  onRowCompositionEnd?: (
+    event: ReactCompositionEvent<HTMLElement>,
+    key: string
+  ) => void;
   onRowClick: (event: ReactMouseEvent<HTMLElement>, itemId: string) => void;
   onRowDoubleClick: (
     event: ReactMouseEvent<HTMLElement>,
@@ -375,6 +380,7 @@ export const StudioLayerNavigatorItemRow = memo(
           tabIndex={tabStop ? 0 : -1}
           onFocus={() => stableHandlers.onRowFocus(rowKey)}
           onKeyDown={(event) => stableHandlers.onRowKeyDown(event, rowKey)}
+          onCompositionEnd={(event) => stableHandlers.onRowCompositionEnd?.(event, rowKey)}
           onClick={(event) => stableHandlers.onRowClick(event, item.id)}
           onDoubleClick={(event) => stableHandlers.onRowDoubleClick(event, item.id, item.label)}
           onDragOver={(event) => stableHandlers.onItemDragOver?.(event, item.id, rowKey)}
@@ -426,7 +432,7 @@ export const StudioLayerNavigatorItemRow = memo(
             data-studio-layer-row-primary="true"
             // 좁은 행에서는 간격·선택 표시·딱지부터 접어 이름 폭(5rem)을 지킨다.
             // 끄는 동안 비켜 주는 4px 때문에 포인터 밑 요소가 바뀌면 놓기가 취소된다. 그동안은 행만 포인터를 받는다.
-            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-11 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[20rem]/layerrow:flex-wrap transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
+            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-11 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[21.5rem]/layerrow:flex-wrap transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
           >
             <span
               aria-hidden
@@ -600,7 +606,7 @@ export const StudioLayerNavigatorItemRow = memo(
               </span>
             ) : null}
             {/* 마우스용 44px 손잡이가 있는 좁은 행만 작업 버튼을 두 번째 줄로 내려 이름과 조작 영역을 모두 보존한다. 모바일은 기존 1행을 유지한다. */}
-            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[20rem]/layerrow:basis-full [@media(pointer:fine)]:@max-[20rem]/layerrow:justify-end">
+            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[21.5rem]/layerrow:basis-full [@media(pointer:fine)]:@max-[21.5rem]/layerrow:justify-end">
               <button
                 type="button"
                 tabIndex={-1}

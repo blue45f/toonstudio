@@ -93,7 +93,12 @@ function DielineBlueprintSvg(props: {
         {faces.map((f) => <polygon key={f.faceId} data-face={f.faceId} points={toPointsAttr(f.polygonMm, origin)} fill={formatOklch(f.colorOklch, 0.36)} stroke="none" />)}
       </g>
       <g>
-        {tabs.map((t) => <polygon key={t.tabId} points={toPointsAttr(t.polygonMm, origin)} fill={SVG_TAB_FILL} stroke={SVG_CUT_INK} strokeWidth="0.55" />)}
+        {tabs.map((t) => (
+          <g key={t.tabId}>
+            <polygon data-tab={t.tabId} data-pair={t.pairNumber} points={toPointsAttr(t.polygonMm, origin)} fill={SVG_TAB_FILL} stroke="none" />
+            <polyline data-tab-cut={t.tabId} data-pair={t.pairNumber} points={toPointsAttr(t.polygonMm, origin)} fill="none" stroke={SVG_CUT_INK} strokeWidth="0.55" strokeLinejoin="round" />
+          </g>
+        ))}
       </g>
       <g fill="none" stroke={SVG_MOUNTAIN_INK} strokeWidth="0.85" strokeDasharray={MOUNTAIN_FOLD_DASH}>
         {mountains.map((e) => <line key={e.id} x1={e.startMm.x - origin.x} y1={e.startMm.y - origin.y} x2={e.endMm.x - origin.x} y2={e.endMm.y - origin.y} />)}

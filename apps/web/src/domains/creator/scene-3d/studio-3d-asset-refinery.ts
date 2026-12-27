@@ -1,8 +1,9 @@
 import type {
   StudioAssetRightsManifestResult,
 } from "../assets/asset-rights-manifest";
-import type {
-  Studio3dAssetQualityPassport,
+import {
+  requiredText,
+  type Studio3dAssetQualityPassport,
 } from "./studio-3d-asset-quality";
 import type {
   Studio3dAssetSupplyDecision,
@@ -146,21 +147,6 @@ export interface Studio3dAssetReleaseDecision {
 
 const STAGE_SET = new Set<string>(STUDIO_3D_ASSET_REFINERY_STAGES);
 const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
-
-function hasControlCharacters(value: string): boolean {
-  return Array.from(value).some(character => {
-    const codePoint = character.codePointAt(0);
-    return codePoint !== undefined && (codePoint < 32 || codePoint === 127);
-  });
-}
-
-function requiredText(value: string, field: string, maximumLength: number): string {
-  const normalized = value.normalize("NFKC").trim();
-  if (!normalized || normalized.length > maximumLength || hasControlCharacters(normalized)) {
-    throw new TypeError(`${field} 값이 올바르지 않습니다.`);
-  }
-  return normalized;
-}
 
 function timestamp(value: string): string {
   const parsed = Date.parse(value);

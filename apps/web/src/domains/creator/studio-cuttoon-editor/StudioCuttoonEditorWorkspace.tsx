@@ -487,7 +487,9 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
         </div>
         <Suspense fallback={null}><LazyStudioEditorNotices /></Suspense>
         <StudioCuttoonEditorPanels {...s} />
-        <Suspense fallback={null}><LazyStudioCuttoonEditorSessionDialogs {...s} /></Suspense>
+        {s.studioFilterPreparationBusy || s.studioFilterSession || s.studioLayerLiftUi?.open ? (
+          <Suspense fallback={null}><LazyStudioCuttoonEditorSessionDialogs {...s} /></Suspense>
+        ) : null}
         <StudioWorkspaceArrangementToolbar disabled={compact || isMobile || canvasOnlyMode || mobileImmersive || presentationPanelsHidden} />
       </div>
   );

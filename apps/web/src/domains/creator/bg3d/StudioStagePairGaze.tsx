@@ -7,7 +7,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { isStageDialogueActorHash } from "./studio-stage-dialogue-acting";
 import { resolveStageCast, type StageDialogueActor, type StageDialogueHost, type StudioStageModel } from "./studio-stage-dialogue-pair";
-import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { createStageModelResolver, stageWebtoonActorForHash, stageWorkshopActorForHash } from "./studio-stage-model-identity";
 import type { StagePairGazeCommand, StagePairGazeRequest, StagePairGazeResult } from "./studio-stage-pair-gaze";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 
@@ -19,6 +19,10 @@ interface Props {
     & { readonly commitStagePairGaze?: StagePairGazeCommand };
   readonly pair: StageDialoguePair;
   readonly disabled: boolean;
+}
+
+function supportsGaze(hash: string) {
+  return isStageDialogueActorHash(hash) || !!stageWebtoonActorForHash(hash) || !!stageWorkshopActorForHash(hash);
 }
 
 function requestFor(h: StageDialogueHost, actors: readonly StageDialogueActor[], reverse = false): StagePairGazeRequest | null {
@@ -33,7 +37,7 @@ function requestFor(h: StageDialogueHost, actors: readonly StageDialogueActor[],
   const guest = a ?? b;
   const linked = actors.find(actor => actor.linked)?.linked;
   if (actors.length === 2 && guest && linked?.sourceHash && linked.placementHash
-    && (isStageDialogueActorHash(guest.contentHash) || stageWebtoonActorForHash(guest.contentHash))) {
+    && supportsGaze(guest.contentHash)) {
     return { mode: "linked", actors: [guest], target: {
       elementId: linked.elementId, sourceHash: linked.sourceHash, placementHash: linked.placementHash,
     } };
@@ -43,7 +47,7 @@ function requestFor(h: StageDialogueHost, actors: readonly StageDialogueActor[],
     return { actors: reverse ? [b, a] : [a, b], mode: "dialogue" };
   }
   if (stageWebtoonActorForHash(a.contentHash) && stageWebtoonActorForHash(b.contentHash)) return { actors: [a, b] };
-  return [a, b].every(actor => isStageDialogueActorHash(actor.contentHash) || stageWebtoonActorForHash(actor.contentHash))
+  return [a, b].every(actor => supportsGaze(actor.contentHash))
     ? { mode: "gaze", actors: [a, b] } : null;
 }
 

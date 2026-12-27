@@ -16,7 +16,28 @@ import type {
   StudioCodecProviderFailureCode,
 } from "./codec-provider-contract";
 
-export * from "./first-party-will-v1-document-codec-worker-protocol";
+export {
+  STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_WORKER_PROTOCOL_VERSION,
+  StudioFirstPartyWillV1DocumentCodecWorkerProtocolError,
+  createStudioFirstPartyWillV1DocumentCodecWorkerFailureMessage,
+  createStudioFirstPartyWillV1DocumentCodecWorkerProtocolFailure,
+  createStudioFirstPartyWillV1DocumentCodecWorkerRunMessage,
+  isStudioFirstPartyWillV1DocumentCodecWorkerFailureMessage,
+  normalizeStudioFirstPartyWillV1DocumentCodecWorkerRequest,
+  parseStudioFirstPartyWillV1DocumentCodecWorkerRunMessage,
+  parseStudioFirstPartyWillV1DocumentCodecWorkerSuccessMessage,
+  studioFirstPartyWillV1DocumentCodecWorkerRequestTransfers,
+  studioFirstPartyWillV1DocumentCodecWorkerResponseCorrelation,
+  studioFirstPartyWillV1DocumentCodecWorkerSuccessTransfers,
+} from "./first-party-will-v1-document-codec-worker-protocol";
+export type {
+  StudioFirstPartyWillV1DocumentCodecWorkerExpectedResponse,
+  StudioFirstPartyWillV1DocumentCodecWorkerFailureCode,
+  StudioFirstPartyWillV1DocumentCodecWorkerFailureMessage,
+  StudioFirstPartyWillV1DocumentCodecWorkerResponseMessage, StudioFirstPartyWillV1DocumentCodecWorkerResult,
+  StudioFirstPartyWillV1DocumentCodecWorkerRunMessage,
+  StudioFirstPartyWillV1DocumentCodecWorkerSuccessMessage,
+} from "./first-party-will-v1-document-codec-worker-protocol";
 
 export const
 STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_WORKER_DEFAULT_TIMEOUT_MS =

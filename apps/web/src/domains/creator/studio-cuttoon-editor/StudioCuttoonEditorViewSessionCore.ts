@@ -134,7 +134,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   bgSceneSectionsFiltered: { genre: string; scenes: import("./studio-tool-belt-content-types").StudioBgScene[]; }[];
   brush: string;
   brushBaselineController: import("../brush/useStudioBrushBaselineController").StudioBrushBaselineController;
-  brushCatalogSession: { placement: import("../brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement; trigger: HTMLButtonElement; } | null;
+  brushCatalogSession: { placement: import("../brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement; trigger: HTMLButtonElement; fallbackPaletteId?: string | null; } | null;
   brushCursorRef: StudioReadonlyRef<StudioGroupNodeLike | null>;
   brushDynamics: import("../brush/studio-brush-dynamics-types").NormalizedStudioBrushDynamicsSettings;
   brushManagerSheetRef: import("react").RefObject<HTMLDivElement | null>;

@@ -1,6 +1,6 @@
 import { STUDIO_COMPOSITE_FOLDER_CAPABILITY } from "@toonstudio/contracts/studio-composite-folder";
 import { materializeStudioAuthoringFromCrdt } from "@toonstudio/contracts/studio-crdt-authoring";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
 import { assertStudioAuthoringReader } from "../../../../../../apps/api/src/modules/creator/studio-authoring-reader";
@@ -35,8 +35,12 @@ describe("합성 폴더의 서버 왕복", () => {
     const receive = async () => {
       const sync = await api.syncBytes(WORK, remote.encodeStateVector(), STUDIO_CRDT_READER_CAPABILITIES);
       Y.applyUpdate(stored, sync.update);
-      const apply = () => remote.applyUpdate(sync.update);
-      if (sync.requiredReaderCapabilities) expect(() => applyStudioCrdtBg3dReaderUpdate(remote, sync.update, {}, WORK, true, { isActive: () => true, apply })).toThrow("최신 편집기");
+      const apply = vi.fn(() => remote.applyUpdate(sync.update));
+      if (sync.requiredReaderCapabilities) {
+        expect(sync).toMatchObject(required);
+        expect(() => applyStudioCrdtBg3dReaderUpdate(remote, sync.update, {}, WORK, true, { isActive: () => true, apply })).toThrow("최신 편집기");
+        expect(apply).not.toHaveBeenCalled();
+      }
       await applyStudioCrdtBg3dReaderUpdate(remote, sync.update, sync, WORK, true, { isActive: () => true, apply });
       return reconcileStudioCrdtSceneGraphPages<PageState["elements"][number], PageState>([], [], [], remote.getPages(), remote.getLayerGroups()).pages[0]?.groups;
     };

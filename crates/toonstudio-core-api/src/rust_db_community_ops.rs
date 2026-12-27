@@ -16,7 +16,11 @@ use crate::storage_domain_types::{
 use crate::storage_types::StorageError;
 
 fn pair_key(a: &str, b: &str) -> String {
-    sha256_hex(format!("{a}\n{b}").as_bytes())
+    let mut buf = String::with_capacity(a.len() + 1 + b.len());
+    buf.push_str(a);
+    buf.push('\n');
+    buf.push_str(b);
+    sha256_hex(buf.as_bytes())
 }
 
 fn delete_kv_txn(db: &mut DbHandle, txn: TxnId, ns: &str, key: &str) -> Result<(), ToonDbError> {

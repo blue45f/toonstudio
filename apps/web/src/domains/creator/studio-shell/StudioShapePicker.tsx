@@ -24,6 +24,7 @@ import {
   launchStudioShape,
   STUDIO_EXTRA_SHAPE_FORMATS,
   STUDIO_PRIMARY_SHAPE_FORMATS,
+  studioShapeCustomHref,
   type StudioShapeFormat,
 } from "./studio-shape-launch";
 import { STUDIO_QUICK_START_UNSAVED_HREF } from "./use-studio-quick-start-link";
@@ -445,7 +446,15 @@ export function StudioShapePicker() {
             className="studio-shape-custom__row studio-shape-custom__links"
             aria-label={bt("세부 시작 옵션", "More start options")}
           >
-            <Link href={STUDIO_SHAPE_CUSTOM_HREF} className="studio-shape-custom__link min-h-11">
+            <Link
+              href={studioShapeCustomHref({
+                format: selectedFormat,
+                templateId,
+                width: sizeOverride && sizeReady && customSize?.width != null ? customSize.width : undefined,
+                height: sizeOverride && sizeReady && customSize?.height != null ? customSize.height : undefined,
+              })}
+              className="studio-shape-custom__link min-h-11"
+            >
               <SlidersHorizontal size={15} aria-hidden="true" />
               <span>{bt("세부 설정 열기", "Detailed setup")}</span>
             </Link>

@@ -347,3 +347,72 @@ fn skinning_large_2049_vertex_mesh_is_deterministic_and_unit_normal() {
         assert!((nlen - 1.0).abs() < 1e-4);
     }
 }
+
+#[test]
+fn skinning_non_uniform_scale_transforms_normals_by_inverse_transpose() {
+    let scale_2_1_1 = [
+        2.0, 0.0, 0.0, 0.0, // col 0
+        0.0, 1.0, 0.0, 0.0, // col 1
+        0.0, 0.0, 1.0, 0.0, // col 2
+        0.0, 0.0, 0.0, 1.0, // col 3
+    ];
+    let mirror_x = [
+        -2.0, 0.0, 0.0, 0.0, // col 0
+        0.0, 1.0, 0.0, 0.0, // col 1
+        0.0, 0.0, 1.0, 0.0, // col 2
+        0.0, 0.0, 0.0, 1.0, // col 3
+    ];
+    let singular_x = [
+        0.0, 0.0, 0.0, 0.0, // col 0
+        0.0, 1.0, 0.0, 0.0, // col 1
+        0.0, 0.0, 1.0, 0.0, // col 2
+        0.0, 0.0, 0.0, 1.0, // col 3
+    ];
+    let bones = [scale_2_1_1, mirror_x, singular_x];
+    let px = [1.0, 1.0, 1.0, 1.0];
+    let py = [1.0, 1.0, 1.0, 1.0];
+    let pz = [0.0; 4];
+    let nx = [1.0, 1.0, 0.0, 1.0];
+    let ny = [1.0, 1.0, 1.0, 0.0];
+    let nz = [0.0; 4];
+    let j0 = [0u16, 1, 2, 2];
+    let jz = [0u16; 4];
+    let w0 = [1.0_f32; 4];
+    let zw = [0.0_f32; 4];
+    let input = VrmMeshSoaInput {
+        pos_x: &px,
+        pos_y: &py,
+        pos_z: &pz,
+        norm_x: &nx,
+        norm_y: &ny,
+        norm_z: &nz,
+        joints: [&j0, &jz, &jz, &jz],
+        weights: [&w0, &zw, &zw, &zw],
+    };
+    let (mut ox, mut oy, mut oz, mut onx, mut ony, mut onz) =
+        ([0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]);
+    let mut out = VrmMeshSoaOutput {
+        pos_x: &mut ox,
+        pos_y: &mut oy,
+        pos_z: &mut oz,
+        norm_x: &mut onx,
+        norm_y: &mut ony,
+        norm_z: &mut onz,
+    };
+    skin_vrm_mesh_4bone_soa(&input, &bones, &mut out).expect("non-uniform scale ok");
+
+    // 비균등 스케일 (2, 1, 1): 법선 (1, 1, 0) -> (0.5, 1, 0) 정규화 = (0.4472, 0.8944, 0)
+    // 접선 t = (-1, 1, 0) -> t' = (-2, 1, 0) 과 수직이어야 한다.
+    assert!((onx[0] - 0.4472136).abs() < 1e-4);
+    assert!((ony[0] - 0.8944272).abs() < 1e-4);
+    assert!(onz[0].abs() < 1e-5);
+    assert!((onx[0] * -2.0 + ony[0] * 1.0).abs() < 1e-5);
+
+    // 음수 반사 스케일 (-2, 1, 1): det < 0 에서도 부호가 뒤집히지 않는다.
+    assert!((onx[1] + 0.4472136).abs() < 1e-4);
+    assert!((ony[1] - 0.8944272).abs() < 1e-4);
+
+    // 특이 행렬 폴백: 유효 축 법선은 유지되고 영벡터로 붕괴한 법선은 기본 법선 [0, 0, 1]로 폴백
+    assert_eq!((onx[2], ony[2], onz[2]), (0.0, 1.0, 0.0));
+    assert_eq!((onx[3], ony[3], onz[3]), (0.0, 0.0, 1.0));
+}

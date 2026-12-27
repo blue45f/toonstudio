@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! 서버 증명 캡처의 페이지-원고 좌표 매핑(`deriveStudioReviewPageMapping`) 및 공간 앵커 검증기.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{json, Value};
 
@@ -14,7 +14,61 @@ fn is_element_type(raw: &str) -> bool {
         && b[0].is_ascii_lowercase()
         && b[1..]
             .iter()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+            .all(|c| c.is_ascii_alphanumeric() || *c == b'-')
+}
+
+fn collect_hidden_group_ids<'a>(raw_groups: Option<&'a Value>) -> HashSet<&'a str> {
+    let mut hidden = HashSet::new();
+    let Some(groups) = raw_groups.and_then(Value::as_array) else {
+        return hidden;
+    };
+    let mut by_id: HashMap<&'a str, &'a serde_json::Map<String, Value>> = HashMap::new();
+    for item in groups {
+        if let Some(obj) = item.as_object() {
+            if let Some(id) = obj.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                by_id.insert(id, obj);
+            }
+        }
+    }
+    let mut visible: HashSet<&'a str> = HashSet::new();
+    for &id in by_id.keys() {
+        let mut path: Vec<&'a str> = Vec::new();
+        let mut seen: HashSet<&'a str> = HashSet::new();
+        let mut cursor = Some(id);
+        let mut is_hidden = false;
+        while let Some(cur) = cursor {
+            if !seen.insert(cur) {
+                break;
+            }
+            if hidden.contains(cur) {
+                is_hidden = true;
+                break;
+            }
+            if visible.contains(cur) {
+                break;
+            }
+            let Some(group) = by_id.get(cur) else {
+                break;
+            };
+            path.push(cur);
+            if group.get("hidden").and_then(Value::as_bool) == Some(true) {
+                is_hidden = true;
+                break;
+            }
+            cursor = group
+                .get("parentId")
+                .filter(|v| !v.is_null())
+                .or_else(|| group.get("parentGroupId").filter(|v| !v.is_null()))
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty());
+        }
+        if is_hidden {
+            hidden.extend(path);
+        } else {
+            visible.extend(path);
+        }
+    }
+    hidden
 }
 
 fn positive_int_dim(v: Option<&Value>) -> Option<u64> {
@@ -88,10 +142,15 @@ pub(super) fn derive_review_page_mapping(
         return unmapped("source-geometry-unsupported");
     };
     let hide_master = page.get("hideMaster").and_then(Value::as_bool) == Some(true);
+    let mut master_obj = None;
     let master_elements: &[Value] = if let Some(m) = source.get("master") {
         if m.is_null() {
             &[]
-        } else if let Some(arr) = m.as_object().and_then(|o| o.get("elements")).and_then(Value::as_array) {
+        } else if let Some(obj) = m.as_object() {
+            let Some(arr) = obj.get("elements").and_then(Value::as_array) else {
+                return unmapped("source-identity-ambiguous");
+            };
+            master_obj = Some(obj);
             if hide_master { &[] } else { arr.as_slice() }
         } else {
             return unmapped("source-identity-ambiguous");
@@ -99,6 +158,9 @@ pub(super) fn derive_review_page_mapping(
     } else {
         &[]
     };
+    let page_hidden_groups = collect_hidden_group_ids(page.get("groups"));
+    let master_hidden_groups =
+        collect_hidden_group_ids(master_obj.and_then(|m| m.get("groups")));
 
     let mut elements = Vec::with_capacity(page_elements.len() + master_elements.len());
     let mut frames = Vec::new();
@@ -121,6 +183,19 @@ pub(super) fn derive_review_page_mapping(
         };
         if !is_studio_entity_id(id) || !is_element_type(kind) || !seen_ids.insert(id) {
             return unmapped("source-identity-ambiguous");
+        }
+        let hidden_groups = if origin == "page" {
+            &page_hidden_groups
+        } else {
+            &master_hidden_groups
+        };
+        let is_hidden = el.get("hidden").and_then(Value::as_bool) == Some(true)
+            || el
+                .get("groupId")
+                .and_then(Value::as_str)
+                .is_some_and(|gid| hidden_groups.contains(gid));
+        if is_hidden {
+            continue;
         }
         elements.push(json!({ "id": id, "type": kind, "origin": origin }));
         if kind != "frame" || origin != "page" {
@@ -360,5 +435,115 @@ pub(super) fn validate_review_spatial_anchor(mapping: &Value, anchor: &Value) ->
             })
         }
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn derives_camelcase_elements_and_filters_hidden_and_nested_hidden_groups() {
+        let digest = "a".repeat(64);
+        let doc = json!({
+            "width": 800,
+            "pagesList": [{
+                "id": "page-a",
+                "canvasH": 1200,
+                "groups": [
+                    { "id": "g-hidden", "hidden": true },
+                    { "id": "g-child", "parentId": "g-hidden" },
+                    { "id": "g-grandchild", "parentGroupId": "g-child" },
+                    { "id": "g-cycle-a", "parentId": "g-cycle-b" },
+                    { "id": "g-cycle-b", "parentId": "g-cycle-a" },
+                    { "id": "g-visible", "hidden": false }
+                ],
+                "elements": [
+                    { "id": "frame-a", "type": "frame", "x": 10, "y": 20, "width": 200, "height": 100 },
+                    { "id": "frame-hidden", "type": "frame", "x": 0, "y": 0, "width": 50, "height": 50, "hidden": true },
+                    { "id": "frame-group-hidden", "type": "frame", "x": 0, "y": 0, "width": 50, "height": 50, "groupId": "g-child" },
+                    { "id": "fx-focus", "type": "focusLines" },
+                    { "id": "fx-speed", "type": "speedLines", "groupId": "g-visible" },
+                    { "id": "text-hidden", "type": "text", "hidden": true },
+                    { "id": "text-nested-hidden", "type": "text", "groupId": "g-grandchild" },
+                    { "id": "text-cycle-visible", "type": "text", "groupId": "g-cycle-a" }
+                ]
+            }],
+            "master": {
+                "groups": [{ "id": "m-hidden", "hidden": true }],
+                "elements": [
+                    { "id": "master-hidden", "type": "text", "groupId": "m-hidden" },
+                    { "id": "master-visible", "type": "text" }
+                ]
+            }
+        });
+
+        let mapping = derive_review_page_mapping(&doc, 7, &digest, 0, 1600, 2400);
+        assert_eq!(mapping["status"], "mapped");
+        let element_ids: Vec<&str> = mapping["page"]["elements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["id"].as_str())
+            .collect();
+        assert_eq!(
+            element_ids,
+            vec!["frame-a", "fx-focus", "fx-speed", "text-cycle-visible", "master-visible"]
+        );
+        let frame_ids: Vec<&str> = mapping["page"]["frames"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|f| f["id"].as_str())
+            .collect();
+        assert_eq!(frame_ids, vec!["frame-a"]);
+
+        let src_ok = json!({
+            "version": 1, "sourceServerRevision": 7, "sourceContentDigest": digest,
+            "pageOrdinal": 0, "pageId": "page-a", "elementId": "fx-focus"
+        });
+        assert!(validate_review_spatial_anchor(
+            &mapping,
+            &json!({ "kind": "object", "source": src_ok, "objectId": "fx-focus" })
+        ));
+        let src_hidden = json!({
+            "version": 1, "sourceServerRevision": 7, "sourceContentDigest": digest,
+            "pageOrdinal": 0, "pageId": "page-a", "elementId": "text-nested-hidden"
+        });
+        assert!(!validate_review_spatial_anchor(
+            &mapping,
+            &json!({ "kind": "object", "source": src_hidden, "objectId": "text-nested-hidden" })
+        ));
+    }
+
+    #[test]
+    fn matches_js_nullish_parent_group_fallback_when_parent_id_is_null() {
+        let digest = "b".repeat(64);
+        let doc = json!({
+            "width": 800,
+            "pagesList": [{
+                "id": "page-a",
+                "canvasH": 1200,
+                "groups": [
+                    { "id": "g-hidden", "hidden": true },
+                    { "id": "g-null-parent", "parentId": null, "parentGroupId": "g-hidden" },
+                    { "id": "g-empty-parent", "parentId": "", "parentGroupId": "g-hidden" }
+                ],
+                "elements": [
+                    { "id": "hidden-via-fallback", "type": "text", "groupId": "g-null-parent" },
+                    { "id": "visible-empty-parent", "type": "text", "groupId": "g-empty-parent" }
+                ]
+            }]
+        });
+
+        let mapping = derive_review_page_mapping(&doc, 1, &digest, 0, 800, 1200);
+        assert_eq!(mapping["status"], "mapped");
+        let element_ids: Vec<&str> = mapping["page"]["elements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["id"].as_str())
+            .collect();
+        assert_eq!(element_ids, vec!["visible-empty-parent"]);
     }
 }

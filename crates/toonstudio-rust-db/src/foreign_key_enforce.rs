@@ -69,21 +69,33 @@ pub fn enforce_parent_delete<D: PageDevice, W: WalJournalStore>(
     if initial_deletes.is_empty() {
         return Ok(0);
     }
+    let root_lower = root_schema.name.to_ascii_lowercase();
+    if !has_referencing_fk(storage, txn_id, &root_lower) {
+        let mut deleted = 0u64;
+        let mut seen_pks: HashSet<Vec<u8>> = HashSet::with_capacity(initial_deletes.len());
+        for (pk, row) in initial_deletes {
+            if seen_pks.insert(pk.clone()) {
+                storage.stage_row_delete(txn_id, &root_schema.name, pk)?;
+                emit_rag_hook_for_row(txn_id, root_schema, &row, true, sink)?;
+                deleted += 1;
+            }
+        }
+        return Ok(deleted);
+    }
     let schemas = load_all_schemas(storage, txn_id);
     let mut visited: HashSet<(String, Vec<u8>)> = HashSet::new();
-    let mut queue: VecDeque<(String, Vec<u8>, Vec<DbValue>)> = VecDeque::new();
-    let root_lower = root_schema.name.to_ascii_lowercase();
+    let mut queue: VecDeque<(String, Vec<DbValue>)> = VecDeque::new();
 
     for (pk, row) in initial_deletes {
         if visited.insert((root_lower.clone(), pk.clone())) {
-            storage.stage_row_delete(txn_id, &root_schema.name, pk.clone())?;
+            storage.stage_row_delete(txn_id, &root_schema.name, pk)?;
             emit_rag_hook_for_row(txn_id, root_schema, &row, true, sink)?;
-            queue.push_back((root_lower.clone(), pk, row));
+            queue.push_back((root_lower.clone(), row));
         }
     }
 
     let mut total_deleted = queue.len() as u64;
-    while let Some((parent_lower, _parent_pk, parent_row)) = queue.pop_front() {
+    while let Some((parent_lower, parent_row)) = queue.pop_front() {
         let Some(parent_schema) = schemas.get(&parent_lower) else {
             continue;
         };
@@ -116,11 +128,11 @@ pub fn enforce_parent_delete<D: PageDevice, W: WalJournalStore>(
                             storage.stage_row_delete(
                                 txn_id,
                                 &child_schema.name,
-                                child_pk.clone(),
+                                child_pk,
                             )?;
                             emit_rag_hook_for_row(txn_id, child_schema, &child_row, true, sink)?;
                             total_deleted += 1;
-                            queue.push_back((child_lower.clone(), child_pk, child_row));
+                            queue.push_back((child_lower.clone(), child_row));
                         }
                     }
                     ForeignKeyAction::SetNull => {
@@ -172,10 +184,13 @@ pub fn enforce_parent_update<D: PageDevice, W: WalJournalStore>(
     params: &[DbValue],
 ) -> Result<(), ToonDbError> {
     type UpdateWorkItem = (String, Vec<u8>, Vec<DbValue>, Vec<DbValue>);
+    let root_lower = parent_schema.name.to_ascii_lowercase();
+    if !has_referencing_fk(storage, txn_id, &root_lower) {
+        return Ok(());
+    }
     let schemas = load_all_schemas(storage, txn_id);
     let mut visited: HashSet<(String, Vec<u8>)> = HashSet::new();
     let mut queue: VecDeque<UpdateWorkItem> = VecDeque::new();
-    let root_lower = parent_schema.name.to_ascii_lowercase();
     visited.insert((root_lower.clone(), parent_pk.to_vec()));
     queue.push_back((
         root_lower,
@@ -312,6 +327,21 @@ fn stage_fk_row_update<D: PageDevice, W: WalJournalStore>(
     storage.stage_row_write(txn_id, &c_schema.name, new_c_pk.clone(), updated.to_vec())?;
     emit_rag_hook_for_row(txn_id, c_schema, updated, false, sink)?;
     Ok(new_c_pk)
+}
+
+fn has_referencing_fk<D: PageDevice, W: WalJournalStore>(
+    storage: &MvccStorageEngine<D, W>,
+    txn_id: TxnId,
+    parent_lower: &str,
+) -> bool {
+    storage.list_table_names(Some(txn_id)).iter().any(|name| {
+        storage.get_table(Some(txn_id), name).is_some_and(|schema| {
+            schema
+                .foreign_keys
+                .iter()
+                .any(|fk| fk.ref_table.eq_ignore_ascii_case(parent_lower))
+        })
+    })
 }
 
 fn load_all_schemas<D: PageDevice, W: WalJournalStore>(

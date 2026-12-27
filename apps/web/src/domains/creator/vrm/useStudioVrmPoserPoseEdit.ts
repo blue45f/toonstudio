@@ -225,7 +225,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     effectivePropRigMetrics,
     wardrobeAutoHide,
     physicsPreview,
-    vrmRef,
+    vrmRef, texturePaintRuntimeRef,
     directJointRotationTransactionRef,
     jointIkTransactionRef,
     persistentIkResolvedSignatureRef,
@@ -1428,13 +1428,9 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   useEffect(() => {
     applyStudioVrmCostumeState(
       costumeMeshes,
-      mergeWardrobeCostumeVisibility(
-        costumeState,
-        wardrobeState,
-        costumeMeshes,
-        wardrobeAutoHide,
-      ),
+      mergeWardrobeCostumeVisibility(costumeState, wardrobeState, costumeMeshes, wardrobeAutoHide),
     );
+    texturePaintRuntimeRef.current?.refreshMaterialBindings();
   }, [costumeMeshes, costumeState, wardrobeAutoHide, wardrobeState]);
 
   const impl = h.__impl;

@@ -309,6 +309,8 @@ describe("Studio BG3D shot UI integration boundary", () => {
     expect(handler).toContain('contactSheetFallback = "source-unavailable"');
 
     // The public ZIP manifest deliberately excludes the scoped local recovery key.
+    expect(handler).toContain("creditedStageShotArchivePsds(layeredPsds, currentDocument, controller.signal)");
+    expect(handler).toContain("layeredPsds: creditedLayeredPsds");
     expect(handler).toContain(
       "const archive = await buildStudioBg3dShotBatchArchiveInWorker(creditedImages, archiveOptions)",
     );

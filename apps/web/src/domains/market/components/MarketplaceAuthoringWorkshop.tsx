@@ -1402,13 +1402,9 @@ export function MarketplaceAuthoringWorkshop({
             onClick={() => downloadJson(`${normalized.title || "marketplace-draft"}.draft.json`, normalized)}
             className="min-h-11 rounded-lg border border-line bg-card px-4 text-sm font-semibold text-fg"
           >초안 내보내기</button>
-          <button
-            type="button"
-            onClick={() => downloadJson(
-              `${normalized.title || "marketplace-asset"}.toonmarket.json`,
-              buildCreatorMarketplaceAuthoringManifest(normalized),
-            )}
-            className="min-h-11 rounded-lg border border-line bg-card px-4 text-sm font-semibold text-fg"
+          <button type="button" disabled={errors.length > 0}
+            onClick={() => downloadJson(`${normalized.title || "marketplace-asset"}.toonmarket.json`, buildCreatorMarketplaceAuthoringManifest(normalized))}
+            className="min-h-11 rounded-lg border border-line bg-card px-4 text-sm font-semibold text-fg disabled:cursor-not-allowed disabled:opacity-50"
           >패키지 내려받기</button>
           <button
             type="button"

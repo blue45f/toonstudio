@@ -314,7 +314,11 @@ describe.skipIf(!url)("공개 HTTP producer로 배정한 제한 원고의 Postgr
     expect((await h.request("/studio-project-graph/review-captures/complete", { cookie: f.actor.cookie,
       body: { intent: prepared.body, pages: [{ ordinal: 0, sha256: page.body.sha256 }] } })).status).toBe(403);
     expect((await h.request("/studio-project-graph/review-captures/status", { cookie: f.actor.cookie, body: prepared.body })).status).toBe(403);
-    expect((await h.request("/studio-project-graph/review-captures/cancel", { cookie: f.actor.cookie, body: { intent: prepared.body } })).status).toBe(403);
+    const receipts = async () => (await h.pool.query('SELECT "idempotencyKeyHash" FROM studio_mutation_receipt WHERE "artifactId"=$1 ORDER BY 1', [prepared.body.artifactId])).rows;
+    const original = await receipts();
+    const cancelled = await h.request("/studio-project-graph/review-captures/cancel", { cookie: f.actor.cookie, body: { intent: prepared.body } });
+    expect(cancelled.status, "역할 회수 뒤 제한 검수 취소").toBe(403);
+    expect(await receipts()).toEqual(original);
     expect((await command(f.projectId, submit(f), f.actor)).status).toBe(403);
     expect(await state(f)).toEqual(before);
   }, 30_000);
@@ -557,7 +561,8 @@ describe.skipIf(!url)("공개 HTTP producer로 배정한 제한 원고의 Postgr
       });
       const page = await context.newPage();
       await page.goto(`${browserOrigin}/auth/login`, { waitUntil: "domcontentloaded" });
-      const form = page.locator('[data-auth-form="true"]'); await form.waitFor({ timeout: 120_000 });
+      const form = page.locator('[data-auth-form="true"] form').filter({ has: page.locator('input[autocomplete="current-password"]') });
+      await form.waitFor({ timeout: 120_000 });
       await form.locator('input[type="email"]').fill(actor.email);
       await form.locator('input[autocomplete="current-password"]').fill(actor.password);
       await form.locator('button[type="submit"]').click();
@@ -566,6 +571,9 @@ describe.skipIf(!url)("공개 HTTP producer로 배정한 제한 원고의 Postgr
     };
     const panel = async (page: import("playwright").Page) => {
       await page.goto(`${browserOrigin}/production/projects/${f.projectId}/settings`, { waitUntil: "domcontentloaded" });
+      const team = page.getByRole("region", { name: "팀 설정", exact: true });
+      await team.getByRole("button", { name: "도구", exact: true }).click();
+      await page.getByRole("menuitem", { name: "담당 범위 편집", exact: true }).click();
       await page.getByText("실제 원고의 담당 편집 범위 배정", { exact: true }).click({ timeout: 120_000 });
       const section = page.getByRole("region", { name: "실제 직군별 원고 보호", exact: true });
       await section.waitFor(); return section;

@@ -18,6 +18,7 @@ import {
   BAKER_TILE_BYTES,
   DEFAULT_BAKER_MAX_MEMORY_BYTES,
   LayerStrokeBitmapBaker,
+  compositeRgbaPixelInto,
   compressTileRgbaRle,
   decompressTileRgbaRle,
   makeBakerTileKey,
@@ -499,5 +500,25 @@ describe("O(Δ) 증분 스트로크 라이브 버퍼 === 커밋 타일 픽셀 �
     liveChunked.dispose();
     bakerBatch.dispose();
     bakerChunked.dispose();
+  });
+
+  it("compositeRgbaPixelInto 가 경계 알파 바이트(0·1·127·128·254·255)에서 정밀 LUT 결과를 보존한다", () => {
+    const alphas = [0, 1, 127, 128, 254, 255];
+    for (const daByte of alphas) {
+      const dst = new Uint8ClampedArray([120, 80, 40, daByte]);
+      compositeRgbaPixelInto(dst, 0, 200, 150, 50, 128, { mode: "source-over", opacity: 0.75 });
+      const sa = (128 * 0.75) / 255;
+      const da = daByte / 255;
+      const outA = sa + da * (1 - sa);
+      expect(dst[3]).toBe(Math.round(outA * 255));
+      if (daByte === 0) {
+        expect([dst[0], dst[1], dst[2]]).toEqual([200, 150, 50]);
+      } else {
+        const inv = 1 / outA;
+        expect(dst[0]).toBe(Math.round((200 * sa + 120 * da * (1 - sa)) * inv));
+        expect(dst[1]).toBe(Math.round((150 * sa + 80 * da * (1 - sa)) * inv));
+        expect(dst[2]).toBe(Math.round((50 * sa + 40 * da * (1 - sa)) * inv));
+      }
+    }
   });
 });

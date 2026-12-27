@@ -140,8 +140,10 @@ describe("색보정을 모르는 옛 편집기", () => {
       api.applyUpdateBytes({ workId: WORK, updateId: crypto.randomUUID(), actorUserId: "editor", data: local.encodeStateAsUpdate(), readerCapabilities });
     const receive = async () => {
       const sync = await api.syncBytes(WORK, remote.encodeStateVector(), STUDIO_CRDT_READER_CAPABILITIES);
-      const application = { isActive: () => true, apply: () => remote.applyUpdate(sync.update) };
-      if (sync.requiredReaderCapabilities) expect(() => applyStudioCrdtBg3dReaderUpdate(remote, sync.update, {}, WORK, true, application)).toThrow("최신 편집기");
+      const application = { isActive: () => true, apply: vi.fn(() => remote.applyUpdate(sync.update)) };
+      expect(sync).toMatchObject(required);
+      expect(() => applyStudioCrdtBg3dReaderUpdate(remote, sync.update, {}, WORK, true, application)).toThrow("최신 편집기");
+      expect(application.apply).not.toHaveBeenCalled();
       await applyStudioCrdtBg3dReaderUpdate(remote, sync.update, sync, WORK, true, application);
       return opened(remote, []);
     };
@@ -159,6 +161,17 @@ describe("색보정을 모르는 옛 편집기", () => {
     await write(STUDIO_CRDT_READER_CAPABILITIES);
     await expect(api.syncBytes(WORK, null, OLD_READERS)).rejects.toMatchObject(required);
     expect(await receive()).toEqual([page()]);
+  });
+
+  it("로컬에서만 색보정한 페이지의 이름을 서버가 바꾸면 색보정 요구 없이도 이름을 받는다", () => {
+    const local = sharedByOldEditor(), server = new StudioCrdtDocument(local.encodeStateAsUpdate());
+    documents.push(server);
+    publishStudioCrdtSceneGraphDiff(local, [page()], [page({ grade: GRADE })]);
+    publishStudioCrdtSceneGraphDiff(server, [page()], [page({ name: "2화" })]);
+    const bytes = server.encodeStateAsUpdate(local.encodeStateVector());
+    expect(applyStudioCrdtBg3dReaderUpdate(local, bytes, {}, WORK, true,
+      { isActive: () => true, apply: () => local.applyUpdate(bytes) })).toBeNull();
+    expect(opened(local, [])).toEqual([page({ name: "2화", grade: GRADE })]);
   });
 
   it("초기화 표시만 있는 기록도 옛 편집기와 교환하지 않되 색보정 저장본은 열린다", async () => {

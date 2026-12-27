@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import {
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, openStageFilters, PREPARE,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, openStageFilters, PREPARE,
   renderedStageSample, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
@@ -40,10 +40,38 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       await activate(own);
       await expect(own).toHaveAttribute("aria-pressed", "true");
       await checkStageAssistantLayout(page, info, "device");
-      await editor.getByLabel("이 기기의 GLB 파일").setInputFiles("apps/web/public/assets/3d/webtoon-scenes/eunha-mobile.glb");
+      const file = editor.getByLabel("이 기기의 GLB 파일");
+      await file.setInputFiles("apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb");
       const placement = editor.getByRole("group", { name: "무대에 놓을 크기" });
-      await activate(placement.getByRole("button", { name: "인물", exact: true }));
-      await placement.getByRole("spinbutton").fill("167");
+      const button = (name: string) => placement.getByRole("button", { name, exact: true });
+      const preview = (degrees: number) => placement.getByRole("img", { name: "모델 배치 방향 " + degrees + "°", exact: true });
+      const footprint = placement.locator("[data-model-footprint]");
+      const input = placement.getByRole("spinbutton");
+      await activate(button("소품"));
+      await expect(input).toHaveValue("75", { timeout: PREPARE });
+      await expect(footprint).toHaveText("예상 폭 112.5 · 깊이 65.9 cm");
+      await activate(button("모델 미리보기"));
+      await expect(preview(0)).toBeVisible({ timeout: PREPARE });
+      const front = await frameSample(preview(0));
+      await activate(button("오른쪽으로 90° 돌리기"));
+      await expect(footprint).toHaveText("예상 폭 65.9 · 깊이 112.5 cm");
+      await expect(preview(90)).toBeVisible();
+      expect(changedArea(front, await frameSample(preview(90)))).toBeGreaterThan(0.04);
+      await checkStageAssistantLayout(page, info, "desk-preview");
+      await page.screenshot({ path: info.outputPath("desk-preview.png") });
+      await activate(button("원래 방향으로 되돌리기"));
+      await expect(preview(0)).toBeVisible();
+      await activate(button("왼쪽으로 90° 돌리기"));
+      await expect(preview(-90)).toBeVisible();
+      await input.fill("80");
+      await activate(button("파일 높이 75 cm"));
+      await expect(input).toHaveValue("75");
+
+      await file.setInputFiles("apps/web/public/assets/3d/webtoon-scenes/eunha-mobile.glb");
+      await expect(button("원래 방향으로 되돌리기")).toBeDisabled({ timeout: PREPARE });
+      await expect(button("모델 미리보기")).toHaveAttribute("aria-expanded", "false");
+      await activate(button("인물"));
+      await input.fill("167");
       const add = placement.getByRole("button", { name: "이 컷의 무대에 놓기" });
       await add.scrollIntoViewIfNeeded();
       await expect(add).toBeInViewport({ ratio: 0.98 });

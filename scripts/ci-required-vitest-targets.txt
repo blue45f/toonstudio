@@ -338,6 +338,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dProductionPassSelector.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRenderEffects.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRenderEffectsPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRoomBuilderPanel.cutaway.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.preview.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.private-assets.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneNodes.hidden-pick.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneOutliner.organization.test.tsx
@@ -360,6 +361,7 @@ apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImport.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.failure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
+apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-a11y-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-alpha-geometry.test.ts
@@ -557,9 +559,15 @@ apps/web/src/domains/creator/bg3d/studio-linked-3d-render-document.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-reference.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-actor-spawner.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-shot-psd-credit.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-workshop-grounding.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-workshop-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-workshop.test.ts
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.test.tsx
@@ -796,6 +804,7 @@ apps/web/src/domains/creator/contracts/character-document/character-surface-ink-
 apps/web/src/domains/creator/contracts/character-document/character-surface-ink-schema.test.ts
 apps/web/src/domains/creator/contracts/character-document/character-surface-ink.test.ts
 apps/web/src/domains/creator/contracts/studio-bg3d-bundle-reader-version.test.ts
+apps/web/src/domains/creator/contracts/studio-bg3d-lt-layer-element.test.ts
 apps/web/src/domains/creator/contracts/studio-legacy-pigment-archive-persistence.test.ts
 apps/web/src/domains/creator/contracts/studio-work-asset-contract.test.ts
 apps/web/src/domains/creator/creator-promo-kit/serialization-buffer-planner.test.ts
@@ -1416,7 +1425,9 @@ apps/web/src/domains/creator/vrm/use-studio-vrm-webcam-session.test.tsx
 apps/web/src/domains/creator/vrm/useStudioVrmPoserPoseLibrary.test.tsx
 apps/web/src/domains/creator/vrm/vrm-action-silhouette-presets.test.ts
 apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
+apps/web/src/domains/creator/wasm64/autonomous-overnight-finishing-qa/autonomous-overnight-finishing-qa.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
+apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx

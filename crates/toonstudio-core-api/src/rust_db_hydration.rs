@@ -317,40 +317,54 @@ pub(crate) fn init_and_hydrate(
         "SELECT session_id, chunk_index, byte_length, sha256, payload FROM core_state_chunks",
         &[],
     )?;
-    let Ok(mut g) = cache.inner.write() else {
-        return Ok(());
-    };
-    for row in &kv_rows.rows {
-        let (Some(ns), Some(k), Some(json_str)) = (
-            row.first().and_then(DbValue::as_str),
-            row.get(1).and_then(DbValue::as_str),
-            row.get(2).and_then(DbValue::as_str),
-        ) else {
-            continue;
+    let mut hydrated_traffic_events = Vec::new();
+    {
+        let Ok(mut g) = cache.inner.write() else {
+            return Ok(());
         };
-        hydrate_kv_row(&mut g, ns, k, json_str);
+        for row in &kv_rows.rows {
+            let (Some(ns), Some(k), Some(json_str)) = (
+                row.first().and_then(DbValue::as_str),
+                row.get(1).and_then(DbValue::as_str),
+                row.get(2).and_then(DbValue::as_str),
+            ) else {
+                continue;
+            };
+            if ns == "traffic_event" {
+                if let Ok(ev) = serde_json::from_str::<TrafficEventRecord>(json_str) {
+                    hydrated_traffic_events.push(ev);
+                }
+                continue;
+            }
+            hydrate_kv_row(&mut g, ns, k, json_str);
+        }
+        for row in &chunk_rows.rows {
+            let (Some(sid), Some(idx), Some(len), Some(sha), Some(bytes)) = (
+                row.first().and_then(DbValue::as_str),
+                row.get(1).and_then(DbValue::as_i64),
+                row.get(2).and_then(DbValue::as_i64),
+                row.get(3).and_then(DbValue::as_str),
+                row.get(4).and_then(DbValue::as_blob),
+            ) else {
+                continue;
+            };
+            let cidx = idx.max(0) as u32;
+            g.upload_chunks.insert(
+                (sid.to_string(), cidx),
+                UploadChunkRecord {
+                    session_id: sid.to_string(),
+                    chunk_index: cidx,
+                    byte_length: len.max(0) as usize,
+                    sha256: sha.to_string(),
+                    bytes: bytes::Bytes::copy_from_slice(bytes),
+                },
+            );
+        }
     }
-    for row in &chunk_rows.rows {
-        let (Some(sid), Some(idx), Some(len), Some(sha), Some(bytes)) = (
-            row.first().and_then(DbValue::as_str),
-            row.get(1).and_then(DbValue::as_i64),
-            row.get(2).and_then(DbValue::as_i64),
-            row.get(3).and_then(DbValue::as_str),
-            row.get(4).and_then(DbValue::as_blob),
-        ) else {
-            continue;
-        };
-        let cidx = idx.max(0) as u32;
-        g.upload_chunks.insert(
-            (sid.to_string(), cidx),
-            UploadChunkRecord {
-                session_id: sid.to_string(),
-                chunk_index: cidx,
-                byte_length: len.max(0) as usize,
-                sha256: sha.to_string(),
-                bytes: bytes::Bytes::copy_from_slice(bytes),
-            },
-        );
+    if !hydrated_traffic_events.is_empty() {
+        if let Ok(mut events) = cache.traffic_events.write() {
+            events.extend(hydrated_traffic_events);
+        }
     }
     Ok(())
 }
@@ -478,11 +492,7 @@ fn hydrate_kv_row(g: &mut crate::storage::StoreInner, ns: &str, k: &str, json_st
                 g.source_objects.insert(k.to_string(), v);
             }
         }
-        "traffic_event" => {
-            if let Ok(ev) = serde_json::from_str::<TrafficEventRecord>(json_str) {
-                g.traffic_events.push(ev);
-            }
-        }
+        "traffic_event" => {}
         "me_rating" => {
             if let Ok(r) = serde_json::from_str::<MeRatingRecord>(json_str) {
                 g.me_ratings

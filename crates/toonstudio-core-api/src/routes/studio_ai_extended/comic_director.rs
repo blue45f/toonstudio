@@ -21,12 +21,12 @@ const MAX_TOTAL_SESSIONS: usize = 16_384;
 const MAX_ITEMS_PER_SESSION: usize = 128;
 const MAX_JOB_EVENTS_PER_SESSION: usize = 512;
 const MAX_PAYLOAD_BYTES: usize = 2 * 1024 * 1024;
-const STAGES: &[&str] = &["brief", "direction", "production", "finish"];
-const STATUSES: &[&str] = &["draft", "planning", "ready", "generating", "review", "applying", "applied", "cancelled", "failed"];
-const JOB_KINDS: &[&str] = &["generation", "repair", "quality", "decomposition", "apply"];
-const JOB_STATUSES: &[&str] = &["queued", "running", "succeeded", "failed", "cancelled", "unknown"];
-const ARTIFACT_KINDS: &[&str] = &["candidate", "repair", "mask", "quality-report", "layer-manifest", "apply-receipt"];
-const BIBLE_STATUSES: &[&str] = &["draft", "recommended", "approved", "deprecated"];
+pub(super) const STAGES: &[&str] = &["brief", "direction", "production", "finish"];
+pub(super) const STATUSES: &[&str] = &["draft", "planning", "ready", "generating", "review", "applying", "applied", "cancelled", "failed"];
+pub(super) const JOB_KINDS: &[&str] = &["generation", "repair", "quality", "decomposition", "apply"];
+pub(super) const JOB_STATUSES: &[&str] = &["queued", "running", "succeeded", "failed", "cancelled", "unknown"];
+pub(super) const ARTIFACT_KINDS: &[&str] = &["candidate", "repair", "mask", "quality-report", "layer-manifest", "apply-receipt"];
+pub(super) const BIBLE_STATUSES: &[&str] = &["draft", "recommended", "approved", "deprecated"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -148,7 +148,7 @@ impl ComicDirectorLedger {
     }
 }
 
-fn path_segments(path: &str) -> Vec<&str> {
+pub(super) fn path_segments(path: &str) -> Vec<&str> {
     path.trim_end_matches('/').split('/').filter(|s| !s.is_empty()).collect()
 }
 
@@ -170,7 +170,7 @@ pub(super) fn matches_path(path: &str) -> bool {
     )
 }
 
-fn require_user_and_sid(ctx: &RequestContext, sid: Option<&str>) -> Result<String, ApiError> {
+pub(super) fn require_user_and_sid(ctx: &RequestContext, sid: Option<&str>) -> Result<String, ApiError> {
     let uid = require_session_user_id(ctx, Some("COMIC_DIRECTOR_LOGIN_REQUIRED"), "AI 코믹 디렉터 기능을 사용하려면 로그인이 필요해요.")?.to_string();
     if let Some(id) = sid {
         if !is_safe_identifier(id, 160) {
@@ -180,7 +180,7 @@ fn require_user_and_sid(ctx: &RequestContext, sid: Option<&str>) -> Result<Strin
     Ok(uid)
 }
 
-fn parse_payload_obj(val: Option<&Value>, name: &str) -> Result<Value, ApiError> {
+pub(super) fn parse_payload_obj(val: Option<&Value>, name: &str) -> Result<Value, ApiError> {
     let v = match val {
         None => json!({}),
         Some(Value::Object(_)) => val.cloned().unwrap_or_else(|| json!({})),
@@ -192,7 +192,7 @@ fn parse_payload_obj(val: Option<&Value>, name: &str) -> Result<Value, ApiError>
     Ok(v)
 }
 
-fn parse_opt_id(val: Option<&Value>, name: &str) -> Result<Option<String>, ApiError> {
+pub(super) fn parse_opt_id(val: Option<&Value>, name: &str) -> Result<Option<String>, ApiError> {
     match val {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(s)) => {
@@ -203,21 +203,21 @@ fn parse_opt_id(val: Option<&Value>, name: &str) -> Result<Option<String>, ApiEr
     }
 }
 
-fn parse_opt_enum(val: Option<&Value>, allowed: &[&str], name: &str) -> Result<Option<String>, ApiError> {
+pub(super) fn parse_opt_enum(val: Option<&Value>, allowed: &[&str], name: &str) -> Result<Option<String>, ApiError> {
     match val {
         None => Ok(None),
         Some(v) => v.as_str().filter(|s| allowed.contains(s)).map(|s| Some(s.to_string())).ok_or_else(|| ApiError::bad_request(&format!("올바르지 않은 {name}예요."))),
     }
 }
 
-fn parse_opt_u64(val: Option<&Value>, name: &str, min: u64, max: u64) -> Result<Option<u64>, ApiError> {
+pub(super) fn parse_opt_u64(val: Option<&Value>, name: &str, min: u64, max: u64) -> Result<Option<u64>, ApiError> {
     match val {
         None => Ok(None),
         Some(v) => v.as_u64().filter(|&n| (min..=max).contains(&n)).map(Some).ok_or_else(|| ApiError::bad_request(&format!("{name}은 {min}~{max} 정수여야 해요."))),
     }
 }
 
-fn parse_opt_text(val: Option<&Value>, name: &str, max_chars: usize) -> Result<Option<String>, ApiError> {
+pub(super) fn parse_opt_text(val: Option<&Value>, name: &str, max_chars: usize) -> Result<Option<String>, ApiError> {
     match val {
         None => Ok(None),
         Some(Value::String(s)) => {
@@ -635,6 +635,12 @@ fn handle_approval(state: &CoreState, ledger: &Mutex<StudioAiLedger>, req: &Http
 }
 
 pub(super) fn handle(state: &CoreState, ledger: &Mutex<StudioAiLedger>, req: &HttpRequest, ctx: &RequestContext) -> Result<Option<HttpResponse>, ApiError> {
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        return super::pg17_comic_director::handle(state, req, ctx);
+    }
     let (lower, orig) = (path_segments(&req.normalized_lower_path), path_segments(&req.path));
     if lower.len() != orig.len() { return Ok(None); }
     match (&req.method, lower.as_slice()) {

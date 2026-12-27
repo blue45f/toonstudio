@@ -70,8 +70,10 @@ export interface CrossMediaInteractionResult {
   readonly toothVarianceBefore: number; readonly toothVarianceAfter: number;
 }
 
+const INV_255 = 1 / 255;
+const INV_765 = 1 / 765;
 const clamp01 = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 1 : v);
-const clampByte = (v: number): number => (v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v));
+const clampByte = (v: number): number => (v <= 0 ? 0 : v >= 255 ? 255 : (v + 0.5) | 0);
 const pixelLuminance = (r: number, g: number, b: number): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -80,12 +82,12 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function opticalDensity(r: number, g: number, b: number, a: number, paperRgb: readonly [number, number, number]): number {
+function opticalDensity(r: number, g: number, b: number, a: number, pR: number, pG: number, pB: number): number {
   if (a <= 0) return 0;
-  const dr = Math.abs(paperRgb[0] - r) / 255;
-  const dg = Math.abs(paperRgb[1] - g) / 255;
-  const db = Math.abs(paperRgb[2] - b) / 255;
-  return clamp01((0.3 * dr + 0.5 * dg + 0.2 * db + Math.max(dr, dg, db) * 0.55) * (a / 255));
+  const dr = Math.abs(pR - r) * INV_255;
+  const dg = Math.abs(pG - g) * INV_255;
+  const db = Math.abs(pB - b) * INV_255;
+  return clamp01((0.3 * dr + 0.5 * dg + 0.2 * db + Math.max(dr, dg, db) * 0.55) * (a * INV_255));
 }
 
 /** 수채/잉크 모세관 스며들기와 웨트 엣지(마르는 가장자리 안료 농축)를 실제 RGBA 버퍼에서 시뮬레이션한다. */
@@ -96,6 +98,7 @@ export function simulateCapillarySoakAndWetEdge(
   const outRgba = new Uint8ClampedArray(rgba);
   const spec = PAPER_PRESETS[options.paperPreset];
   const paperRgb = options.paperBackground ?? spec.basePaperRgb;
+  const [pR, pG, pB] = paperRgb;
   const paperTile = getWorldPaperHeightfieldTile(options.paperPreset, options.paperSeed ?? 1337);
   const invScale = 1 / Math.max(0.1, options.paperScale ?? 1);
   const soakStrength = clamp01(options.soakStrength ?? 0.65);
@@ -105,7 +108,7 @@ export function simulateCapillarySoakAndWetEdge(
 
   const paperHeights = new Float32Array(pixelCount);
   for (let y = 0; y < height; y += 1) { const row = y * width; for (let x = 0; x < width; x += 1) paperHeights[row + x] = samplePaperHeightFast(paperTile, x + 0.5, y + 0.5, invScale); }
-  const wasmSoak = tryWasmSimulateCapillarySoakRgba(rgba, paperHeights, options.wetnessMap ?? null, width, height, iterations, [paperRgb[0], paperRgb[1], paperRgb[2], spec.absorbency, soakStrength, wetEdgeStrength, granulationStrength]);
+  const wasmSoak = tryWasmSimulateCapillarySoakRgba(rgba, paperHeights, options.wetnessMap ?? null, width, height, iterations, [pR, pG, pB, spec.absorbency, soakStrength, wetEdgeStrength, granulationStrength]);
   if (wasmSoak) return wasmSoak;
   let [curDens, nxtDens] = [new Float32Array(pixelCount), new Float32Array(pixelCount)];
   let [curWet, nxtWet] = [new Float32Array(pixelCount), new Float32Array(pixelCount)];
@@ -118,16 +121,16 @@ export function simulateCapillarySoakAndWetEdge(
     for (let x = 0; x < width; x += 1) {
       const idx = row + x;
       const off = idx * 4;
-      const r = rgba[off] ?? paperRgb[0];
-      const g = rgba[off + 1] ?? paperRgb[1];
-      const b = rgba[off + 2] ?? paperRgb[2];
-      const dens = opticalDensity(r, g, b, rgba[off + 3] ?? 255, paperRgb);
+      const r = rgba[off] ?? pR;
+      const g = rgba[off + 1] ?? pG;
+      const b = rgba[off + 2] ?? pB;
+      const dens = opticalDensity(r, g, b, rgba[off + 3] ?? 255, pR, pG, pB);
       curDens[idx] = dens;
       curWet[idx] = options.wetnessMap ? clamp01(options.wetnessMap[idx] ?? 0) : clamp01(dens * 1.45);
       const invMix = dens > 0.015 ? 1 / Math.max(0.25, Math.min(1, dens * 1.25)) : 0;
-      curR[idx] = invMix > 0 ? clampByte(paperRgb[0] + (r - paperRgb[0]) * invMix) : paperRgb[0];
-      curG[idx] = invMix > 0 ? clampByte(paperRgb[1] + (g - paperRgb[1]) * invMix) : paperRgb[1];
-      curB[idx] = invMix > 0 ? clampByte(paperRgb[2] + (b - paperRgb[2]) * invMix) : paperRgb[2];
+      curR[idx] = invMix > 0 ? clampByte(pR + (r - pR) * invMix) : pR;
+      curG[idx] = invMix > 0 ? clampByte(pG + (g - pG) * invMix) : pG;
+      curB[idx] = invMix > 0 ? clampByte(pB + (b - pB) * invMix) : pB;
     }
   }
 
@@ -139,48 +142,54 @@ export function simulateCapillarySoakAndWetEdge(
   for (let iter = 0; iter < iterations; iter += 1) {
     nxtDens.set(curDens); nxtWet.set(curWet); nxtR.set(curR); nxtG.set(curG); nxtB.set(curB);
     for (let i = 0; i < pixelCount; i += 1) {
-      const m = curDens[i] ?? 0;
-      massR[i] = (curR[i] ?? paperRgb[0]) * m;
-      massG[i] = (curG[i] ?? paperRgb[1]) * m;
-      massB[i] = (curB[i] ?? paperRgb[2]) * m;
+      const m = curDens[i]!;
+      massR[i] = curR[i]! * m;
+      massG[i] = curG[i]! * m;
+      massB[i] = curB[i]! * m;
     }
     for (let y = 1; y < height - 1; y += 1) {
       const row = y * width;
       for (let x = 1; x < width - 1; x += 1) {
         const idx = row + x;
-        const w = curWet[idx] ?? 0;
-        const d = curDens[idx] ?? 0;
+        const w = curWet[idx]!;
+        const d = curDens[idx]!;
         if (w <= 0.02 || d <= 0.005) continue;
-        const nIds = [idx - 1, idx + 1, idx - width, idx + width];
-        const nW = nIds.map((nid) => 0.25 + 0.75 * (1 - (paperHeights[nid] ?? 0.5)));
-        const invWSum = 1 / ((nW[0] ?? 0.25) + (nW[1] ?? 0.25) + (nW[2] ?? 0.25) + (nW[3] ?? 0.25));
+        const n0 = idx - 1, n1 = idx + 1, n2 = idx - width, n3 = idx + width;
+        const w0 = 0.25 + 0.75 * (1 - paperHeights[n0]!);
+        const w1 = 0.25 + 0.75 * (1 - paperHeights[n1]!);
+        const w2 = 0.25 + 0.75 * (1 - paperHeights[n2]!);
+        const w3 = 0.25 + 0.75 * (1 - paperHeights[n3]!);
+        const invWSum = 1 / (w0 + w1 + w2 + w3);
         const outFlow = baseTransfer * w;
         const lostD = d * outFlow;
         const lostW = w * outFlow * 0.85;
-        const [cR, cG, cB] = [curR[idx] ?? paperRgb[0], curG[idx] ?? paperRgb[1], curB[idx] ?? paperRgb[2]];
-        nxtDens[idx] = (nxtDens[idx] ?? 0) - lostD;
-        nxtWet[idx] = (nxtWet[idx] ?? 0) - lostW;
-        massR[idx] = (massR[idx] ?? 0) - cR * lostD;
-        massG[idx] = (massG[idx] ?? 0) - cG * lostD;
-        massB[idx] = (massB[idx] ?? 0) - cB * lostD;
-        for (let k = 0; k < 4; k += 1) {
-          const nIdx = nIds[k] ?? idx;
-          const share = (nW[k] ?? 0.25) * invWSum;
-          const addD = lostD * share;
-          nxtDens[nIdx] = (nxtDens[nIdx] ?? 0) + addD;
-          nxtWet[nIdx] = Math.min(1, (nxtWet[nIdx] ?? 0) + lostW * share);
-          massR[nIdx] = (massR[nIdx] ?? 0) + cR * addD;
-          massG[nIdx] = (massG[nIdx] ?? 0) + cG * addD;
-          massB[nIdx] = (massB[nIdx] ?? 0) + cB * addD;
-        }
+        const cR = curR[idx]!, cG = curG[idx]!, cB = curB[idx]!;
+        nxtDens[idx] = nxtDens[idx]! - lostD;
+        nxtWet[idx] = nxtWet[idx]! - lostW;
+        massR[idx] = massR[idx]! - cR * lostD;
+        massG[idx] = massG[idx]! - cG * lostD;
+        massB[idx] = massB[idx]! - cB * lostD;
+        let share = w0 * invWSum, addD = lostD * share;
+        nxtDens[n0] = nxtDens[n0]! + addD; nxtWet[n0] = Math.min(1, nxtWet[n0]! + lostW * share);
+        massR[n0] = massR[n0]! + cR * addD; massG[n0] = massG[n0]! + cG * addD; massB[n0] = massB[n0]! + cB * addD;
+        share = w1 * invWSum; addD = lostD * share;
+        nxtDens[n1] = nxtDens[n1]! + addD; nxtWet[n1] = Math.min(1, nxtWet[n1]! + lostW * share);
+        massR[n1] = massR[n1]! + cR * addD; massG[n1] = massG[n1]! + cG * addD; massB[n1] = massB[n1]! + cB * addD;
+        share = w2 * invWSum; addD = lostD * share;
+        nxtDens[n2] = nxtDens[n2]! + addD; nxtWet[n2] = Math.min(1, nxtWet[n2]! + lostW * share);
+        massR[n2] = massR[n2]! + cR * addD; massG[n2] = massG[n2]! + cG * addD; massB[n2] = massB[n2]! + cB * addD;
+        share = w3 * invWSum; addD = lostD * share;
+        nxtDens[n3] = nxtDens[n3]! + addD; nxtWet[n3] = Math.min(1, nxtWet[n3]! + lostW * share);
+        massR[n3] = massR[n3]! + cR * addD; massG[n3] = massG[n3]! + cG * addD; massB[n3] = massB[n3]! + cB * addD;
       }
     }
     for (let i = 0; i < pixelCount; i += 1) {
-      const m = nxtDens[i] ?? 0;
+      const m = nxtDens[i]!;
       if (m > 0.004) {
-        nxtR[i] = clampByte((massR[i] ?? 0) / m);
-        nxtG[i] = clampByte((massG[i] ?? 0) / m);
-        nxtB[i] = clampByte((massB[i] ?? 0) / m);
+        const invM = 1 / m;
+        nxtR[i] = clampByte(massR[i]! * invM);
+        nxtG[i] = clampByte(massG[i]! * invM);
+        nxtB[i] = clampByte(massB[i]! * invM);
       }
     }
     [curDens, nxtDens] = [nxtDens, curDens];
@@ -201,22 +210,24 @@ export function simulateCapillarySoakAndWetEdge(
     const row = y * width;
     for (let x = 0; x < width; x += 1) {
       const idx = row + x;
-      const dens = curDens[idx] ?? 0;
-      const wet = curWet[idx] ?? 0;
+      const dens = curDens[idx]!;
+      const wet = curWet[idx]!;
       if (dens <= 0.005) continue;
       const origOff = idx * 4;
+      const origA = rgba[origOff + 3] ?? 255;
       const origDens = opticalDensity(
-        rgba[origOff] ?? paperRgb[0], rgba[origOff + 1] ?? paperRgb[1],
-        rgba[origOff + 2] ?? paperRgb[2], rgba[origOff + 3] ?? 255, paperRgb,
+        rgba[origOff] ?? pR, rgba[origOff + 1] ?? pG,
+        rgba[origOff + 2] ?? pB, origA, pR, pG, pB,
       );
       if (origDens <= 0.01 && dens > 0.015) diffusedPixelCount += 1;
 
-      const wL = x > 0 ? (curWet[idx - 1] ?? 0) : 0;
-      const wR = x < width - 1 ? (curWet[idx + 1] ?? 0) : 0;
-      const wT = y > 0 ? (curWet[idx - width] ?? 0) : 0;
-      const wB = y < height - 1 ? (curWet[idx + width] ?? 0) : 0;
+      const wL = x > 0 ? curWet[idx - 1]! : 0;
+      const wR = x < width - 1 ? curWet[idx + 1]! : 0;
+      const wT = y > 0 ? curWet[idx - width]! : 0;
+      const wB = y < height - 1 ? curWet[idx + width]! : 0;
       const minW = Math.min(wL, wR, wT, wB);
-      const edgeFactor = clamp01(Math.max(Math.hypot(wR - wL, wB - wT) * 0.775, clamp01((wet - minW) * 1.45)));
+      const wgX = wR - wL, wgY = wB - wT;
+      const edgeFactor = clamp01(Math.max(Math.sqrt(wgX * wgX + wgY * wgY) * 0.775, clamp01((wet - minW) * 1.45)));
       const isWetEdge = wet > 0.07 && edgeFactor > 0.22 && minW < wet * 0.85;
 
       let finalDens = dens;
@@ -226,20 +237,21 @@ export function simulateCapillarySoakAndWetEdge(
       } else if (wet > 0.18 && wetEdgeStrength > 0) {
         finalDens = dens * (1 - wetEdgeStrength * 0.16);
       }
-      finalDens *= 1 + granulationStrength * (0.5 - (paperHeights[idx] ?? 0.5)) * 0.48;
+      finalDens *= 1 + granulationStrength * (0.5 - paperHeights[idx]!) * 0.48;
 
       const absorbAlpha = clamp01(1 - Math.exp(-finalDens * 2.05));
-      const deepen = finalDens > 0.42 ? Math.max(0.58, 1 - (finalDens - 0.42) * 0.38) : 1;
-      const outR = clampByte(paperRgb[0] * (1 - absorbAlpha) + (curR[idx] ?? paperRgb[0]) * deepen * absorbAlpha);
-      const outG = clampByte(paperRgb[1] * (1 - absorbAlpha) + (curG[idx] ?? paperRgb[1]) * deepen * absorbAlpha);
-      const outB = clampByte(paperRgb[2] * (1 - absorbAlpha) + (curB[idx] ?? paperRgb[2]) * deepen * absorbAlpha);
-      const outA = Math.max(rgba[origOff + 3] ?? 255, clampByte(absorbAlpha * 255));
+      const invAbsorb = 1 - absorbAlpha;
+      const deepenAbsorb = (finalDens > 0.42 ? Math.max(0.58, 1 - (finalDens - 0.42) * 0.38) : 1) * absorbAlpha;
+      const outR = clampByte(pR * invAbsorb + curR[idx]! * deepenAbsorb);
+      const outG = clampByte(pG * invAbsorb + curG[idx]! * deepenAbsorb);
+      const outB = clampByte(pB * invAbsorb + curB[idx]! * deepenAbsorb);
+      const outA = Math.max(origA, clampByte(absorbAlpha * 255));
       outRgba[origOff] = outR;
       outRgba[origOff + 1] = outG;
       outRgba[origOff + 2] = outB;
       outRgba[origOff + 3] = outA;
 
-      const measured = opticalDensity(outR, outG, outB, outA, paperRgb);
+      const measured = opticalDensity(outR, outG, outB, outA, pR, pG, pB);
       if (isWetEdge) { edgeDensitySum += measured; edgeCount += 1; }
       else if (wet > 0.25) { interiorDensitySum += measured; interiorCount += 1; }
     }
@@ -266,39 +278,49 @@ export function depositImpastoBristleRidge(
   const nx = length > 1e-4 ? -dy / length : 0;
   const ny = length > 1e-4 ? dx / length : 1;
   const radius = Math.max(1.5, params.radiusPx);
+  const radiusSq = radius * radius;
+  const invRadius = 1 / radius;
   const thickness = Math.max(0.1, params.thickness ?? 0.9);
   const bristles = Math.max(3, Math.round(params.bristleCount ?? 7));
+  const bristleFreq = Math.PI * bristles;
   const opacity = clamp01(params.opacity ?? 0.94);
   const [pigR, pigG, pigB] = params.pigmentRgb;
   const rCeil = Math.ceil(radius) + 1;
+  const invSteps = 1 / steps;
   let touched = 0;
 
   for (let s = 0; s <= steps; s += 1) {
-    const cx = params.x0 + dx * (s / steps);
-    const cy = params.y0 + dy * (s / steps);
+    const t = s * invSteps;
+    const cx = params.x0 + dx * t;
+    const cy = params.y0 + dy * t;
     const minX = Math.max(0, Math.floor(cx - rCeil));
     const maxX = Math.min(width - 1, Math.ceil(cx + rCeil));
     const minY = Math.max(0, Math.floor(cy - rCeil));
     const maxY = Math.min(height - 1, Math.ceil(cy + rCeil));
     for (let py = minY; py <= maxY; py += 1) {
       const row = py * width;
+      const ry = py + 0.5 - cy;
+      const rySq = ry * ry;
+      if (rySq > radiusSq) continue;
+      const ryNy = ry * ny;
       for (let px = minX; px <= maxX; px += 1) {
         const rx = px + 0.5 - cx;
-        const ry = py + 0.5 - cy;
-        const dist = Math.hypot(rx, ry);
-        if (dist > radius) continue;
-        const norm = dist / radius;
-        const furrow = 0.62 + 0.38 * Math.cos(((rx * nx + ry * ny) / radius) * Math.PI * bristles);
-        const shoulder = 1 - norm * norm * 0.55 + Math.exp(-Math.pow((norm - 0.72) / 0.16, 2)) * 0.45;
+        const d2 = rx * rx + rySq;
+        if (d2 > radiusSq) continue;
+        const norm = Math.sqrt(d2) * invRadius;
+        const furrow = 0.62 + 0.38 * Math.cos(((rx * nx + ryNy) * invRadius) * bristleFreq);
+        const shoulderDelta = (norm - 0.72) * 6.25;
+        const shoulder = 1 - norm * norm * 0.55 + Math.exp(-(shoulderDelta * shoulderDelta)) * 0.45;
         const localHeight = thickness * shoulder * furrow * (1 - smoothstep(0.86, 1.0, norm));
         const alpha = opacity * (1 - smoothstep(0.78, 1.0, norm));
         if (alpha <= 0.01) continue;
+        const invAlpha = 1 - alpha;
         const idx = row + px;
         if (localHeight > (heightField[idx] ?? 0)) heightField[idx] = Math.min(2.5, localHeight);
         const off = idx * 4;
-        rgba[off] = clampByte(pigR * alpha + (rgba[off] ?? 255) * (1 - alpha));
-        rgba[off + 1] = clampByte(pigG * alpha + (rgba[off + 1] ?? 255) * (1 - alpha));
-        rgba[off + 2] = clampByte(pigB * alpha + (rgba[off + 2] ?? 255) * (1 - alpha));
+        rgba[off] = clampByte(pigR * alpha + (rgba[off] ?? 255) * invAlpha);
+        rgba[off + 1] = clampByte(pigG * alpha + (rgba[off + 1] ?? 255) * invAlpha);
+        rgba[off + 2] = clampByte(pigB * alpha + (rgba[off + 2] ?? 255) * invAlpha);
         rgba[off + 3] = 255;
         touched += 1;
       }
@@ -342,32 +364,35 @@ export function applyImpastoReliefLighting(
   let maxLuminanceBoost = 0;
   let maxShadowDrop = 0;
 
-  const sampleH = (sx: number, sy: number): number => {
-    const cx = sx < 0 ? 0 : sx >= width ? width - 1 : sx;
-    const cy = sy < 0 ? 0 : sy >= height ? height - 1 : sy;
-    const baseH = heightField[cy * width + cx] ?? 0;
-    return !paperTile || paperInfluence <= 0 || baseH <= 0.01
-      ? baseH
-      : baseH + samplePaperHeightFast(paperTile, cx + 0.5, cy + 0.5, 1) * paperInfluence;
-  };
-
   for (let y = 0; y < height; y += 1) {
     const row = y * width;
+    const rowYm = (y > 0 ? y - 1 : 0) * width;
+    const rowYp = (y + 1 < height ? y + 1 : height - 1) * width;
     for (let x = 0; x < width; x += 1) {
       const idx = row + x;
       const centerH = heightField[idx] ?? 0;
-      const gx = sampleH(x + 1, y - 1) + 2 * sampleH(x + 1, y) + sampleH(x + 1, y + 1)
-        - (sampleH(x - 1, y - 1) + 2 * sampleH(x - 1, y) + sampleH(x - 1, y + 1));
-      const gy = sampleH(x - 1, y + 1) + 2 * sampleH(x, y + 1) + sampleH(x + 1, y + 1)
-        - (sampleH(x - 1, y - 1) + 2 * sampleH(x, y - 1) + sampleH(x + 1, y - 1));
-      const slopeMag = Math.hypot(gx, gy);
+      const xm = x > 0 ? x - 1 : 0;
+      const xp = x + 1 < width ? x + 1 : width - 1;
+      const hTL = effHeights[rowYm + xm]!, hTC = effHeights[rowYm + x]!, hTR = effHeights[rowYm + xp]!;
+      const hML = effHeights[row + xm]!, hMR = effHeights[row + xp]!;
+      const hBL = effHeights[rowYp + xm]!, hBC = effHeights[rowYp + x]!, hBR = effHeights[rowYp + xp]!;
+      const gx = hTR + 2 * hMR + hBR - (hTL + 2 * hML + hBL);
+      const gy = hBL + 2 * hBC + hBR - (hTL + 2 * hTC + hTR);
+      const slopeMag = Math.sqrt(gx * gx + gy * gy);
       if (centerH <= 0.002 && slopeMag <= 0.002) continue;
 
-      const invN = 1 / Math.hypot(-gx * reliefScale, -gy * reliefScale, 1);
-      const nx = -gx * reliefScale * invN;
-      const ny = -gy * reliefScale * invN;
+      const sgx = -gx * reliefScale;
+      const sgy = -gy * reliefScale;
+      const invN = 1 / Math.sqrt(sgx * sgx + sgy * sgy + 1);
+      const nx = sgx * invN;
+      const ny = sgy * invN;
       const diffuseDelta = clamp01(nx * lx + ny * ly + invN * lz) - lz;
-      const spec = Math.pow(clamp01(nx * hx + ny * hy + invN * hz), 22) * specularStrength * clamp01(slopeMag * 1.45) * clamp01(centerH * 1.35 + 0.15);
+      const specBase = clamp01(nx * hx + ny * hy + invN * hz);
+      let spec = 0;
+      if (specBase > 0 && specularStrength > 0) {
+        const s2 = specBase * specBase, s4 = s2 * s2, s8 = s4 * s4, s16 = s8 * s8;
+        spec = s16 * s4 * s2 * specularStrength * clamp01(slopeMag * 1.45) * clamp01(centerH * 1.35 + 0.15);
+      }
       const shift = (diffuseDelta >= 0 ? diffuseDelta * 68 : diffuseDelta * 82 * shadowStrength) * reliefDepth + spec * 104;
 
       const off = idx * 4;
@@ -406,30 +431,33 @@ export function applyCrossMediaInteraction(input: CrossMediaInteractionInput): C
   const outRgba = new Uint8ClampedArray(baseRgba);
 
   if (mode === "wax-resist") {
-    const waxMask = input.waxMask ?? new Float32Array(pixelCount);
+    const waxMask = input.waxMask ?? null;
     const resistStrength = clamp01(input.resistStrength ?? 0.94);
-    const defRgb = input.watercolorColor ?? ([38, 108, 178] as const);
+    const [defR, defG, defB] = defWc;
     const defCov = clamp01(input.watercolorCoverage ?? 0.72);
-    let [affectedPixelCount, waxProtectedPixels, openValleyPaintedPixels] = [0, 0, 0];
-    let [waxDepositSum, waxSampleCount, openDepositSum, openSampleCount] = [0, 0, 0, 0];
+    const [pR, pG, pB] = paperRgb;
+    const wcRgba = input.watercolorRgba;
+    const wcMask = input.watercolorMask;
+    let affectedPixelCount = 0, waxProtectedPixels = 0, openValleyPaintedPixels = 0;
+    let waxDepositSum = 0, waxSampleCount = 0, openDepositSum = 0, openSampleCount = 0;
 
     for (let y = 0; y < height; y += 1) {
       const row = y * width;
       for (let x = 0; x < width; x += 1) {
         const idx = row + x;
         const off = idx * 4;
-        const pH = samplePaperHeightFast(paperTile, x + 0.5, y + 0.5, invScale);
-        const wax = clamp01(waxMask[idx] ?? 0);
-        const wR = input.watercolorRgba ? (input.watercolorRgba[off] ?? defRgb[0]) : defRgb[0];
-        const wG = input.watercolorRgba ? (input.watercolorRgba[off + 1] ?? defRgb[1]) : defRgb[1];
-        const wB = input.watercolorRgba ? (input.watercolorRgba[off + 2] ?? defRgb[2]) : defRgb[2];
-        const wCov = input.watercolorRgba
-          ? ((input.watercolorRgba[off + 3] ?? 0) / 255) * (input.watercolorMask ? clamp01(input.watercolorMask[idx] ?? 1) : 1)
-          : input.watercolorMask ? clamp01(input.watercolorMask[idx] ?? 0) : defCov;
+        const pH = sampledPaperH[idx]!;
+        const wax = waxMask ? clamp01(waxMask[idx] ?? 0) : 0;
+        const wR = wcRgba ? (wcRgba[off] ?? defR) : defR;
+        const wG = wcRgba ? (wcRgba[off + 1] ?? defG) : defG;
+        const wB = wcRgba ? (wcRgba[off + 2] ?? defB) : defB;
+        const wCov = wcRgba
+          ? ((wcRgba[off + 3] ?? 0) * INV_255) * (wcMask ? clamp01(wcMask[idx] ?? 1) : 1)
+          : wcMask ? clamp01(wcMask[idx] ?? 0) : defCov;
         if (wCov <= 0.005) continue;
 
         let nMaxWax = 0;
-        if (wax < 0.12) {
+        if (waxMask && wax < 0.12) {
           if (x > 0) nMaxWax = Math.max(nMaxWax, waxMask[idx - 1] ?? 0);
           if (x < width - 1) nMaxWax = Math.max(nMaxWax, waxMask[idx + 1] ?? 0);
           if (y > 0) nMaxWax = Math.max(nMaxWax, waxMask[idx - width] ?? 0);
@@ -437,13 +465,15 @@ export function applyCrossMediaInteraction(input: CrossMediaInteractionInput): C
         }
         const repel = clamp01(wax * resistStrength * (0.88 + 0.22 * pH));
         const accepted = clamp01(wCov * (1 - repel) * (0.72 + 0.52 * (1 - pH) + (nMaxWax > 0.35 ? 0.16 : 0)));
-        const [baseR, baseG, baseB] = [baseRgba[off] ?? paperRgb[0], baseRgba[off + 1] ?? paperRgb[1], baseRgba[off + 2] ?? paperRgb[2]];
-        outRgba[off] = clampByte(baseR * (1 - accepted) + (wR * 0.45 + ((baseR * wR) / 255) * 0.55) * accepted);
-        outRgba[off + 1] = clampByte(baseG * (1 - accepted) + (wG * 0.45 + ((baseG * wG) / 255) * 0.55) * accepted);
-        outRgba[off + 2] = clampByte(baseB * (1 - accepted) + (wB * 0.45 + ((baseB * wB) / 255) * 0.55) * accepted);
+        const invAccepted = 1 - accepted;
+        const baseR = baseRgba[off] ?? pR, baseG = baseRgba[off + 1] ?? pG, baseB = baseRgba[off + 2] ?? pB;
+        const outR = clampByte(baseR * invAccepted + (wR * 0.45 + (baseR * wR * INV_255) * 0.55) * accepted);
+        const outG = clampByte(baseG * invAccepted + (wG * 0.45 + (baseG * wG * INV_255) * 0.55) * accepted);
+        const outB = clampByte(baseB * invAccepted + (wB * 0.45 + (baseB * wB * INV_255) * 0.55) * accepted);
+        outRgba[off] = outR; outRgba[off + 1] = outG; outRgba[off + 2] = outB;
         outRgba[off + 3] = Math.max(baseRgba[off + 3] ?? 255, clampByte(accepted * 255));
 
-        const deposit = (Math.abs((outRgba[off] ?? baseR) - baseR) + Math.abs((outRgba[off + 1] ?? baseG) - baseG) + Math.abs((outRgba[off + 2] ?? baseB) - baseB)) / 765;
+        const deposit = (Math.abs(outR - baseR) + Math.abs(outG - baseG) + Math.abs(outB - baseB)) * INV_765;
         if (deposit > 0.004) affectedPixelCount += 1;
         if (wax >= 0.45) { waxDepositSum += deposit; waxSampleCount += 1; if (repel >= 0.5) waxProtectedPixels += 1; }
         else if (wax <= 0.08) { openDepositSum += deposit; openSampleCount += 1; if (accepted >= 0.25) openValleyPaintedPixels += 1; }
@@ -456,21 +486,22 @@ export function applyCrossMediaInteraction(input: CrossMediaInteractionInput): C
 
   const toolMask = input.toolMask ?? new Float32Array(pixelCount).fill(1);
   const strength = clamp01(input.strength ?? 0.78);
+  const [pR, pG, pB] = paperRgb;
   if (mode === "kneaded-eraser") {
-    let [affectedPixelCount, peakLiftSum, peakCount, valleyLiftSum, valleyCount] = [0, 0, 0, 0, 0];
+    let affectedPixelCount = 0, peakLiftSum = 0, peakCount = 0, valleyLiftSum = 0, valleyCount = 0;
     for (let y = 0; y < height; y += 1) {
       const row = y * width;
       for (let x = 0; x < width; x += 1) {
         const idx = row + x;
         const m = clamp01(toolMask[idx] ?? 0);
         if (m <= 0.01) continue;
-        const pH = samplePaperHeightFast(paperTile, x + 0.5, y + 0.5, invScale);
+        const pH = sampledPaperH[idx]!;
         const lift = clamp01(m * strength * (0.12 + 0.88 * smoothstep(0.18, 0.84, pH)));
         const off = idx * 4;
-        const [srcR, srcG, srcB] = [baseRgba[off] ?? paperRgb[0], baseRgba[off + 1] ?? paperRgb[1], baseRgba[off + 2] ?? paperRgb[2]];
-        const outR = clampByte(srcR + (paperRgb[0] - srcR) * lift);
-        const outG = clampByte(srcG + (paperRgb[1] - srcG) * lift);
-        const outB = clampByte(srcB + (paperRgb[2] - srcB) * lift);
+        const srcR = baseRgba[off] ?? pR, srcG = baseRgba[off + 1] ?? pG, srcB = baseRgba[off + 2] ?? pB;
+        const outR = clampByte(srcR + (pR - srcR) * lift);
+        const outG = clampByte(srcG + (pG - srcG) * lift);
+        const outB = clampByte(srcB + (pB - srcB) * lift);
         outRgba[off] = outR; outRgba[off + 1] = outG; outRgba[off + 2] = outB;
         const gain = pixelLuminance(outR, outG, outB) - pixelLuminance(srcR, srcG, srcB);
         if (Math.abs(gain) > 0.5) affectedPixelCount += 1;
@@ -483,9 +514,18 @@ export function applyCrossMediaInteraction(input: CrossMediaInteractionInput): C
 
   // mode === "blending-stump" (찰필: 주변 봉우리 흑연을 종이 골짜기로 밀어 넣어 매끈하게 펴기)
   const radius = Math.max(1, Math.min(6, Math.round(input.smudgeRadiusPx ?? 3)));
+  const radiusSqLimit = radius * radius + 0.5;
+  const kernelDx: number[] = [], kernelDy: number[] = [], kernelDistWeight: number[] = [];
+  for (let ky = -radius; ky <= radius; ky += 1) {
+    for (let kx = -radius; kx <= radius; kx += 1) {
+      const dist2 = kx * kx + ky * ky;
+      if (dist2 <= radiusSqLimit) { kernelDx.push(kx); kernelDy.push(ky); kernelDistWeight.push(1 / (1 + dist2 * 0.45)); }
+    }
+  }
+  const kernelLen = kernelDx.length;
   const beforeLuma = new Float32Array(pixelCount);
-  const paperHeights = new Float32Array(pixelCount);
-  let [beforeMean, maskCount, varBefore] = [0, 0, 0];
+  const darkAffinity = new Float32Array(pixelCount);
+  let beforeMean = 0, maskCount = 0, varBefore = 0;
   for (let y = 0; y < height; y += 1) {
     const row = y * width;
     for (let x = 0; x < width; x += 1) {
@@ -493,51 +533,52 @@ export function applyCrossMediaInteraction(input: CrossMediaInteractionInput): C
       const off = idx * 4;
       const l = pixelLuminance(baseRgba[off] ?? 255, baseRgba[off + 1] ?? 255, baseRgba[off + 2] ?? 255);
       beforeLuma[idx] = l;
-      paperHeights[idx] = samplePaperHeightFast(paperTile, x + 0.5, y + 0.5, invScale);
+      darkAffinity[idx] = clamp01(1 - l * INV_255) * 6.5;
       if ((toolMask[idx] ?? 0) > 0.1) { beforeMean += l; maskCount += 1; }
     }
   }
   beforeMean = maskCount > 0 ? beforeMean / maskCount : 0;
   for (let i = 0; i < pixelCount; i += 1) {
-    if ((toolMask[i] ?? 0) > 0.1) { const d = (beforeLuma[i] ?? beforeMean) - beforeMean; varBefore += d * d; }
+    if ((toolMask[i] ?? 0) > 0.1) { const d = beforeLuma[i]! - beforeMean; varBefore += d * d; }
   }
 
-  let [affectedPixelCount, valleyDarkenSum, valleyCount, afterMean, varAfter] = [0, 0, 0, 0, 0];
+  let affectedPixelCount = 0, valleyDarkenSum = 0, valleyCount = 0, afterMean = 0, varAfter = 0;
   const afterLuma = new Float32Array(pixelCount);
   for (let y = 0; y < height; y += 1) {
     const row = y * width;
     for (let x = 0; x < width; x += 1) {
       const idx = row + x;
       const m = clamp01(toolMask[idx] ?? 0);
-      if (m <= 0.01) { afterLuma[idx] = beforeLuma[idx] ?? 255; continue; }
-      const pH = paperHeights[idx] ?? 0.5;
+      if (m <= 0.01) { afterLuma[idx] = beforeLuma[idx]!; continue; }
+      const pH = sampledPaperH[idx]!;
       const valleyAffinity = 1 - pH;
-      let [sumR, sumG, sumB, wTotal] = [0, 0, 0, 0];
-      for (let ky = -radius; ky <= radius; ky += 1) {
-        const sRow = Math.max(0, Math.min(height - 1, y + ky)) * width;
-        for (let kx = -radius; kx <= radius; kx += 1) {
-          const dist2 = kx * kx + ky * ky;
-          if (dist2 > radius * radius + 0.5) continue;
-          const nIdx = sRow + Math.max(0, Math.min(width - 1, x + kx));
-          const nOff = nIdx * 4;
-          const weight = (1 / (1 + dist2 * 0.45)) * (1 + clamp01(1 - (beforeLuma[nIdx] ?? 255) / 255) * valleyAffinity * 6.5);
-          sumR += (baseRgba[nOff] ?? paperRgb[0]) * weight;
-          sumG += (baseRgba[nOff + 1] ?? paperRgb[1]) * weight;
-          sumB += (baseRgba[nOff + 2] ?? paperRgb[2]) * weight;
-          wTotal += weight;
-        }
+      let sumR = 0, sumG = 0, sumB = 0, wTotal = 0;
+      for (let k = 0; k < kernelLen; k += 1) {
+        const sy = y + kernelDy[k]!;
+        const cy = sy < 0 ? 0 : sy >= height ? height - 1 : sy;
+        const sx = x + kernelDx[k]!;
+        const cx = sx < 0 ? 0 : sx >= width ? width - 1 : sx;
+        const nIdx = cy * width + cx;
+        const nOff = nIdx * 4;
+        const weight = kernelDistWeight[k]! * (1 + darkAffinity[nIdx]! * valleyAffinity);
+        sumR += (baseRgba[nOff] ?? pR) * weight;
+        sumG += (baseRgba[nOff + 1] ?? pG) * weight;
+        sumB += (baseRgba[nOff + 2] ?? pB) * weight;
+        wTotal += weight;
       }
       const off = idx * 4;
-      const [srcR, srcG, srcB] = [baseRgba[off] ?? paperRgb[0], baseRgba[off + 1] ?? paperRgb[1], baseRgba[off + 2] ?? paperRgb[2]];
+      const srcR = baseRgba[off] ?? pR, srcG = baseRgba[off + 1] ?? pG, srcB = baseRgba[off + 2] ?? pB;
       const blend = clamp01(m * strength * (0.55 + 0.45 * valleyAffinity));
-      const outR = clampByte(srcR * (1 - blend) + (wTotal > 0 ? sumR / wTotal : srcR) * blend);
-      const outG = clampByte(srcG * (1 - blend) + (wTotal > 0 ? sumG / wTotal : srcG) * blend);
-      const outB = clampByte(srcB * (1 - blend) + (wTotal > 0 ? sumB / wTotal : srcB) * blend);
+      const invBlend = 1 - blend;
+      const invW = wTotal > 0 ? 1 / wTotal : 0;
+      const outR = clampByte(srcR * invBlend + (wTotal > 0 ? sumR * invW : srcR) * blend);
+      const outG = clampByte(srcG * invBlend + (wTotal > 0 ? sumG * invW : srcG) * blend);
+      const outB = clampByte(srcB * invBlend + (wTotal > 0 ? sumB * invW : srcB) * blend);
       outRgba[off] = outR; outRgba[off + 1] = outG; outRgba[off + 2] = outB;
       const lAfter = pixelLuminance(outR, outG, outB);
       afterLuma[idx] = lAfter;
       if (m > 0.1) afterMean += lAfter;
-      const diff = (beforeLuma[idx] ?? lAfter) - lAfter;
+      const diff = beforeLuma[idx]! - lAfter;
       if (Math.abs(diff) > 0.4) affectedPixelCount += 1;
       if (pH <= 0.35) { valleyDarkenSum += diff; valleyCount += 1; }
     }

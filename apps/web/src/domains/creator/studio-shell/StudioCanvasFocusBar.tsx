@@ -37,32 +37,41 @@ import {
   type StudioSelectionKind,
   type StudioSelectionReorderDirection,
 } from "../selection/StudioSelectionContextBar";
-import type { StudioSurfaceRect } from "../studio-oncanvas-command-surfaces";
 import type { StudioQuickActionId } from "../studio-quick-actions";
-import {
-  getStudioReliabilityStatusSnapshot,
-  subscribeStudioReliabilityStatus,
-} from "../studio-reliability-status-store";
 import { useStudioDocumentLayout } from "../studio-router/studio-document-layout-context";
+import type { StudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import {
   DEFAULT_STUDIO_CANVAS_FOCUS_MODE,
   STUDIO_CANVAS_FOCUS_CORE_ACTIONS,
   STUDIO_CANVAS_FOCUS_MODE_STORAGE_KEY,
+  hasMenubarFocusBarOwner,
   isStudio2dCanvasFocusWorkspace,
   normalizeStudioCanvasFocusMode,
   readStudioCanvasFocusMode,
   setStudioCanvasFocusMode,
+  subscribeMenubarFocusBarOwner,
   useStudioCanvasFocusMode,
   writeStudioCanvasFocusMode,
   type StudioCanvasFocusCoreActionId,
   type StudioCanvasFocusMode,
 } from "./studio-canvas-focus-mode";
-import type {
-  StudioFocusQuickBubbleVariant,
-  StudioFocusQuickPaletteSection,
+import {
+  getStudioFocusQuickControlsSnapshot,
+  subscribeStudioFocusQuickControls,
+  type StudioFocusQuickBubbleVariant,
+  type StudioFocusQuickPaletteSection,
 } from "./studio-focus-quick-controls-bridge";
+import {
+  readFocusCanvasSelectionSnapshot,
+  readSelectionRectFromCanvas,
+  rectFromElement,
+  SELECTION_BOUNDS_MUTATION_ATTRIBUTES,
+  syncUiDensityFromFocusMode,
+  useStudioFocusBarSaveState,
+  type StudioCanvasFocusSaveState,
+} from "./studio-canvas-focus-save-state";
 
-type StudioCanvasFocusSaveState = "saved" | "saving" | "attention";
+export type { StudioCanvasFocusSaveState };
 type StudioCanvasFocusActiveTool = "pen" | "eraser" | "other";
 
 const LazyStudioFocusQuickPalette = lazy(() =>
@@ -76,6 +85,9 @@ interface StudioCanvasFocusBarProps {
   readonly bubbleOpen?: boolean;
   readonly undoDisabled?: boolean;
   readonly saveState?: StudioCanvasFocusSaveState;
+  readonly resolveLiveSaveState?: boolean;
+  readonly saving?: boolean;
+  readonly saveSyncStore?: StudioSaveSyncSignalStore;
   readonly exporting?: boolean;
   readonly pinned?: boolean;
   readonly onPen: () => void;
@@ -107,7 +119,10 @@ export function StudioCanvasFocusBar({
   activeTool = "pen",
   bubbleOpen = false,
   undoDisabled = false,
-  saveState = "saved",
+  saveState: explicitSaveState,
+  resolveLiveSaveState = false,
+  saving = false,
+  saveSyncStore,
   exporting = false,
   pinned = false,
   onPen,
@@ -122,6 +137,12 @@ export function StudioCanvasFocusBar({
   onSelectBubbleVariant,
 }: StudioCanvasFocusBarProps) {
   const bt = useBilingual("studio.canvasFocus");
+  const liveSaveState = useStudioFocusBarSaveState({
+    saving,
+    saveSyncStore,
+    enabled: explicitSaveState === undefined && resolveLiveSaveState,
+  });
+  const saveState = explicitSaveState ?? (resolveLiveSaveState ? liveSaveState : "saved");
   const paletteId = useId();
   const penBtnRef = useRef<HTMLButtonElement>(null);
   const bubbleBtnRef = useRef<HTMLButtonElement>(null);
@@ -168,7 +189,9 @@ export function StudioCanvasFocusBar({
     ? bt("보관 확인", "Check save")
     : saveState === "saving"
       ? bt("보관 중", "Saving")
-      : bt("보관됨", "Saved");
+      : saveState === "unsaved"
+        ? bt("저장 전", "Not saved yet")
+        : bt("보관됨", "Saved");
   const saveStatusHeading = bt("보관 상태", "Save status");
   const showAllToolsLabel = bt("모든 도구 보기", "Show all tools");
 
@@ -297,14 +320,14 @@ export function StudioCanvasFocusBar({
               "border-line bg-card hover:bg-raised",
               saveState === "attention"
                 ? "border-warn/60 text-warn"
-                : saveState === "saving"
+                : saveState === "saving" || saveState === "unsaved"
                   ? "text-fg-2"
                   : "text-fg",
             )}
           >
             {saveState === "attention" ? (
               <AlertTriangle size={15} className="shrink-0 text-warn" aria-hidden="true" />
-            ) : saveState === "saving" ? (
+            ) : saveState === "saving" || saveState === "unsaved" ? (
               <Clock size={15} className="shrink-0 text-fg-2" aria-hidden="true" />
             ) : (
               <CheckCircle2 size={15} className="shrink-0 text-good" aria-hidden="true" />
@@ -434,31 +457,6 @@ function clickFirstMatchingSelector(selectors: readonly string[]): boolean {
   return false;
 }
 
-function rectFromElement(element: Element | null): StudioSurfaceRect | null {
-  if (!element) return null;
-  const rect = element.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return null;
-  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-}
-
-function readSelectionSnapshot(): {
-  readonly count: number;
-  readonly kind: StudioSelectionKind;
-} {
-  if (typeof document === "undefined") return { count: 0, kind: "object" };
-  const lane = document.querySelector<HTMLElement>(
-    '[data-studio-selection-command-lane="true"], [data-studio-select-options="true"]',
-  );
-  if (!lane) return { count: 0, kind: "object" };
-  const text = lane.textContent ?? "";
-  const match = /(\d+)\s*(?:개\s*선택|selected)/iu.exec(text);
-  const count = match ? Number(match[1]) : 0;
-  if (!Number.isFinite(count) || count <= 0) return { count: 0, kind: "object" };
-  if (/말풍선|bubble|대사/iu.test(text)) return { count, kind: "bubble" };
-  if (/획|stroke|펜/iu.test(text)) return { count, kind: "stroke" };
-  return { count, kind: "object" };
-}
-
 /**
  * Studio 2D 문서 레이아웃에 마운트되어 기본 집중 캔버스 모드와 선택 맥락 바를 조율한다.
  */
@@ -472,26 +470,25 @@ export function StudioCanvasFocusHost() {
     getStudioCommandExecutionBindings,
     getStudioCommandExecutionBindings,
   );
-  const reliability = useSyncExternalStore(
-    subscribeStudioReliabilityStatus,
-    getStudioReliabilityStatusSnapshot,
-    getStudioReliabilityStatusSnapshot,
-  );
   const [activeTool, setActiveTool] = useState<StudioCanvasFocusActiveTool>("pen");
   const [bubbleOpen, setBubbleOpen] = useState(false);
   const [selectionState, setSelectionState] = useState<{
     readonly count: number;
     readonly kind: StudioSelectionKind;
   }>({ count: 0, kind: "object" });
-  const [saveDotState, setSaveDotState] = useState<string | null>(null);
-  useEffect(() => {
-    if (typeof document === "undefined") return undefined;
-    const read = () => setSaveDotState(document.querySelector(".studio-drawing-save-dot")?.getAttribute("data-state") ?? null);
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["data-state"], childList: true });
-    return () => observer.disconnect();
-  }, []);
+  const menubarOwnsFocusBar = useSyncExternalStore(
+    subscribeMenubarFocusBarOwner,
+    hasMenubarFocusBarOwner,
+    () => false,
+  );
+  const quickOwner = useSyncExternalStore(
+    subscribeStudioFocusQuickControls,
+    getStudioFocusQuickControlsSnapshot,
+    getStudioFocusQuickControlsSnapshot,
+  );
+  const saveState = useStudioFocusBarSaveState({
+    enabled: focusEligible && isFocusMode && !menubarOwnsFocusBar,
+  });
 
   useLayoutEffect(() => {
     if (typeof document === "undefined") return undefined;
@@ -527,7 +524,7 @@ export function StudioCanvasFocusHost() {
       return undefined;
     }
     const syncSelection = () => {
-      const next = readSelectionSnapshot();
+      const next = readFocusCanvasSelectionSnapshot();
       setSelectionState((prev) =>
         prev.count === next.count && prev.kind === next.kind ? prev : next,
       );
@@ -536,9 +533,16 @@ export function StudioCanvasFocusHost() {
     const observer = typeof MutationObserver === "function"
       ? new MutationObserver(syncSelection)
       : null;
-    const editor = document.querySelector<HTMLElement>('[data-studio-editor="true"]');
-    if (editor && observer) {
-      observer.observe(editor, { childList: true, subtree: true, characterData: true });
+    const root = document.querySelector<HTMLElement>('[data-studio-editor="true"]')
+      ?? document.querySelector<HTMLElement>("[data-studio-canvas-viewport]");
+    if (root && observer) {
+      observer.observe(root, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: [...SELECTION_BOUNDS_MUTATION_ATTRIBUTES],
+      });
     }
     return () => observer?.disconnect();
   }, [focusEligible, isFocusMode]);
@@ -621,12 +625,19 @@ export function StudioCanvasFocusHost() {
 
   const handleShowAllTools = useCallback(() => {
     setMode("full-tools");
+    syncUiDensityFromFocusMode("simple", true);
   }, [setMode]);
+
+  const resolvedSelectionKind: StudioSelectionKind =
+    selectionState.count === 1 && quickOwner?.bubbleInlineState
+      ? "bubble"
+      : selectionState.kind;
 
   const selectionHandlers: StudioSelectionContextBarHandlers = {
     onQuickAction: (action: StudioQuickActionId) => {
       if (action === "properties") {
         setMode("full-tools");
+        syncUiDensityFromFocusMode("simple", true);
         return;
       }
       const commandMap: Partial<Record<StudioQuickActionId, string>> = {
@@ -643,12 +654,9 @@ export function StudioCanvasFocusHost() {
       if (binding && !binding.disabled) binding.execute();
     },
     onAlign: (_mode: StudioSelectionAlignMode) => undefined,
-    getSelectionRect: () => {
-      if (typeof document === "undefined") return null;
-      return rectFromElement(document.querySelector('[data-studio-selection-bounds="true"]'))
-        ?? rectFromElement(document.querySelector('[data-studio-selection-command-lane="true"]'))
-        ?? rectFromElement(document.querySelector("[data-studio-canvas-viewport]"));
-    },
+    bubbleInlineState: resolvedSelectionKind === "bubble" ? (quickOwner?.bubbleInlineState ?? undefined) : undefined,
+    onChangeBubbleInline: resolvedSelectionKind === "bubble" ? quickOwner?.onChangeBubbleInline : undefined,
+    getSelectionRect: () => readSelectionRectFromCanvas(),
     getCanvasRect: () => {
       if (typeof document === "undefined") return null;
       return rectFromElement(document.querySelector("[data-studio-canvas-viewport]"));
@@ -665,7 +673,10 @@ export function StudioCanvasFocusHost() {
         data-studio-canvas-focus-return-mobile="true"
         data-studio-canvas-focus-toggle="enter-focus-mobile"
         aria-label={focusLabel}
-        onClick={() => setMode("focus")}
+        onClick={() => {
+          setMode("focus");
+          syncUiDensityFromFocusMode("focus");
+        }}
         className={cn(
           "fixed bottom-[calc(max(var(--studio-canvas-bottom-inset,4.5rem),var(--studio-mobile-dock-measured-height,4rem))+0.5rem)] left-2 z-[62] lg:hidden print:hidden",
           "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-card px-3",
@@ -682,36 +693,29 @@ export function StudioCanvasFocusHost() {
 
   const undoBinding = bindings.get("edit.undo");
   const undoDisabled = undoBinding ? undoBinding.disabled : false;
-  const hasAttention = reliability.save?.level === "failed"
-    || reliability.save?.level === "degraded"
-    || reliability.storage?.level === "failed"
-    || reliability.storage?.level === "degraded";
-  const saveState: StudioCanvasFocusSaveState = hasAttention || saveDotState === "problem" || saveDotState === "pending"
-    ? "attention"
-    : saveDotState === "saving"
-      ? "saving"
-      : "saved";
 
   return (
     <>
-      <StudioCanvasFocusBar
-        pinned
-        activeTool={activeTool}
-        bubbleOpen={bubbleOpen}
-        undoDisabled={undoDisabled}
-        saveState={saveState}
-        onPen={handlePen}
-        onEraser={handleEraser}
-        onBubble={handleBubble}
-        onUndo={handleUndo}
-        onOpenSaveStatus={handleOpenSaveStatus}
-        onExport={handleExport}
-        onShowAllTools={handleShowAllTools}
-      />
+      {!menubarOwnsFocusBar ? (
+        <StudioCanvasFocusBar
+          pinned
+          activeTool={activeTool}
+          bubbleOpen={bubbleOpen}
+          undoDisabled={undoDisabled}
+          saveState={saveState}
+          onPen={handlePen}
+          onEraser={handleEraser}
+          onBubble={handleBubble}
+          onUndo={handleUndo}
+          onOpenSaveStatus={handleOpenSaveStatus}
+          onExport={handleExport}
+          onShowAllTools={handleShowAllTools}
+        />
+      ) : null}
       <StudioSelectionContextBar
         visible={selectionState.count > 0}
         selectionCount={selectionState.count}
-        selectionKind={selectionState.kind}
+        selectionKind={resolvedSelectionKind}
         compactCoreOnly
         readOnly={false}
         canDelete

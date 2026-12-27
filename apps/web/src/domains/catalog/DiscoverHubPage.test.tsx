@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
+import { StrictMode, type ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import type { ReactNode } from "react";
 import type { Title } from "@/shared/lib/types";
 
 import { DiscoverHubPage } from "./DiscoverHubPage";
@@ -111,6 +110,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  document.getElementById("public-opening")?.remove();
+  window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
 });
 
@@ -455,5 +456,35 @@ describe("DiscoverHubPage", () => {
     fireEvent.click(moreToggle);
     expect(moreToggle.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("heading", { name: "최근 공개된 작품" })).toBeTruthy();
+  });
+
+  it("StrictMode 이중 마운트에서도 public-opening에서 넘겨받은 검색어를 지우지 않고 이후 URL 변경은 반영한다", async () => {
+    window.history.replaceState(null, "", "/discover");
+    const opening = document.createElement("div");
+    opening.id = "public-opening";
+    opening.dataset.surface = "discover";
+    const openingInput = document.createElement("input");
+    openingInput.value = "lead";
+    opening.append(openingInput);
+    document.body.append(opening);
+
+    mockResource({ data: { ...snapshot(currentKstWeekDay()), spotlight: { ...title("lead"), title: "작품-lead" } } });
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={["/discover"]}>
+          <Routes>
+            <Route path="/discover" element={<><DiscoverHubPage /><Link to="/discover?q=rated">다음 검색</Link></>} />
+          </Routes>
+        </MemoryRouter>
+      </StrictMode>,
+    );
+
+    const searchbox = screen.getByRole("searchbox", { name: "작품명·작가·태그 검색" }) as HTMLInputElement;
+    expect(searchbox.value).toBe("lead");
+    expect(document.getElementById("public-opening")).toBeNull();
+    expect(await within(screen.getByTestId("discover-local-matches")).findByRole("link", { name: "작품-lead" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("link", { name: "다음 검색" }));
+    expect(searchbox.value).toBe("rated");
   });
 });

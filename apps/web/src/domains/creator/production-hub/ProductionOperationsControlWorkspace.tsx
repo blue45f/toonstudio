@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 import "./production-hub-i18n";
 import { deriveCriticalPathSchedule, derivePersonalProductionInbox, deriveProductionFinancialForecast, deriveProductionFlowAnalytics, deriveScheduleRecoveryScenarios, evaluateReleaseReadiness, type EpisodeReleasePlan, type ExternalReviewAccess, type ExternalReviewPermission, type ProductionAutomationRule, type ProductionNotification, type ProductionProjectAggregate, type ProductionSavedView, type ProductionTask, type ResourceCalendar, type ScheduleBaseline, type ScheduleRecoveryScenario } from "@toonstudio/contracts/production";
+import { buildCutAssignmentTasks, cutProcessOptionsForAggregate, eligibleCutAssignmentsForEpisode, findDuplicateCutAssignmentIds } from "./production-cut-assignment";
 
 import type { ProductionClientCommand } from "./production-api";
 import { PRODUCTION_PROCESS_LABELS } from "./production-labels";
@@ -290,7 +291,18 @@ export function ProductionOperationsControlWorkspace({  aggregate,
   const [cutFrom, setCutFrom] = useState(1);
   const [cutTo, setCutTo] = useState(1);
   const [cutProcessKey, setCutProcessKey] = useState("line-art");
+  const cutProcessOptions = useMemo(() => cutProcessOptionsForAggregate(aggregate, {
+    "line-art": hubText("선화"), background: hubText("배경"), color: hubText("채색"), lettering: hubText("식자"), effect: hubText("효과"),
+  }), [aggregate]);
+  const resolvedCutProcessKey = cutProcessOptions.some((option) => option.key === cutProcessKey)
+    ? cutProcessKey : (cutProcessOptions[0]?.key ?? "line-art");
+  const cutEligibleAssignments = useMemo(
+    () => eligibleCutAssignmentsForEpisode(aggregate, assignments, cutEpisodeId),
+    [aggregate, assignments, cutEpisodeId],
+  );
   const [cutAssignmentId, setCutAssignmentId] = useState(defaultAssignmentId);
+  const resolvedCutAssignmentId = cutEligibleAssignments.some((entry) => entry.id === cutAssignmentId)
+    ? cutAssignmentId : (cutEligibleAssignments[0]?.id ?? "");
 
   const [releaseEpisodeId, setReleaseEpisodeId] = useState(episodeIds[0] ?? "");
   const [releasePlatform, setReleasePlatform] = useState("webtoon");
@@ -399,66 +411,20 @@ export function ProductionOperationsControlWorkspace({  aggregate,
   });
 
   const assignCuts = () => run("cuts", async () => {
-    if (!canEdit || !cutAssignmentId || cuts.length === 0) return;
+    if (!canEdit || !resolvedCutAssignmentId || cuts.length === 0) return;
     const lower = Math.max(1, Math.min(cutFrom, cutTo));
     const upper = Math.min(cuts.length, Math.max(cutFrom, cutTo));
     const selectedCuts = cuts.slice(lower - 1, upper);
-    const duplicateCutIds = selectedCuts
-      .filter((cut) => aggregate.tasks.some((task) =>
-        task.scope.kind === "cut"
-        && task.scope.id === cut.cutId
-        && task.processKey === cutProcessKey
-        && !CLOSED_STATUSES.has(task.status)))
-      .map((cut) => cut.cutId);
+    const duplicateCutIds = findDuplicateCutAssignmentIds(aggregate, selectedCuts, resolvedCutProcessKey);
     if (duplicateCutIds.length > 0) {
       throw new Error(hostErrorText("studio.hostError.duplicateProcessCuts", { cutIds: duplicateCutIds.join(", ") }, "이미 같은 공정이 배정된 컷이 있어요: {cutIds}"));
     }
-    const episode = aggregate.episodes.find((entry) => entry.episodeId === cutEpisodeId);
-    const reviewers = assignments
-      .filter((entry) => entry.roleType === "art-lead" || entry.roleType === "editor")
-      .map((entry) => entry.id)
-      .slice(0, 2);
-    const dueAt = aggregate.tasks
-      .filter((task) => task.scope.kind === "episode" && task.scope.id === cutEpisodeId && task.processKey === cutProcessKey)
-      .map((task) => task.dueAt)
-      .filter((value): value is string => Boolean(value))
-      .sort()[0]
-      ?? new Date(now.getTime() + 7 * DAY_MS).toISOString();
-    const tasks: ProductionTask[] = selectedCuts.map((cut) => ({
-      id: id(`task-${cutProcessKey}-${cut.cutId}`),
-      projectId: aggregate.projectId,
-      scope: {
-        kind: "cut",
-        id: cut.cutId,
-        ancestors: [
-          { kind: "project", id: aggregate.projectId },
-          { kind: "episode", id: cut.episodeId },
-          { kind: "scene", id: cut.sceneId },
-        ],
-      },
-      processKey: cutProcessKey,
-      title: `${cutEpisodeId} ${cut.order}컷 ${cutProcessKey}`,
-      status: "ready",
-      assignmentIds: [cutAssignmentId],
-      reviewerAssignmentIds: reviewers,
-      inputRevisionRefs: [episode?.narrativeRevisionRef, episode?.visualRevisionRef]
-        .filter((entry): entry is NonNullable<typeof entry> => entry !== null && entry !== undefined),
-      outputDeliverableIds: [],
-      dependencyTaskIds: [],
-      dueAt,
-      estimateHours: {
-        optimistic: Math.max(0.25, cut.estimatedHours * 0.75),
-        likely: Math.max(0.25, cut.estimatedHours),
-        pessimistic: Math.max(0.5, cut.estimatedHours * 1.5),
-      },
-      completionCriteria: [
-        `${cut.cutId} ${cutProcessKey} 산출물 제출`,
-        "컷 계획의 구도, 카메라, 레이어 요구 충족",
-      ],
-      sourceAgreementMilestoneId: null,
-    }));
+    const tasks = buildCutAssignmentTasks({
+      aggregate, activeAssignmentsList: assignments, selectedCuts,
+      episodeId: cutEpisodeId, processKey: resolvedCutProcessKey, assignmentId: resolvedCutAssignmentId, now, createId: id,
+    });
     await execute({ type: "upsert-task-batch", tasks }, `${tasks.length}개 컷 업무를 배정했어요.`);
-    setNotice(formatI18nTemplate(hubText("{v0}~{v1}번 컷을 {v2}에게 한 번에 배정했어요."), { v0: String(lower), v1: String(upper), v2: String(assignmentName(aggregate, cutAssignmentId)) }));
+    setNotice(formatI18nTemplate(hubText("{v0}~{v1}번 컷을 {v2}에게 한 번에 배정했어요."), { v0: String(lower), v1: String(upper), v2: String(assignmentName(aggregate, resolvedCutAssignmentId)) }));
   });
 
   const currentReleasePlan = (aggregate.releasePlans ?? []).find((plan) =>
@@ -959,14 +925,14 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </select></label>
               <label className="text-xs font-semibold text-fg-2">{hubText("시작 컷")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="number" min={1} max={Math.max(1, cuts.length)} value={cutFrom} onChange={(event) => setCutFrom(Number(event.target.value))} /></label>
               <label className="text-xs font-semibold text-fg-2">{hubText("종료 컷")}<input className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" type="number" min={1} max={Math.max(1, cuts.length)} value={cutTo} onChange={(event) => setCutTo(Number(event.target.value))} /></label>
-              <label className="text-xs font-semibold text-fg-2">{hubText("공정")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutProcessKey} onChange={(event) => setCutProcessKey(event.target.value)}>
-                <option value="line-art">{hubText("선화")}</option><option value="background">{hubText("배경")}</option><option value="color">{hubText("채색")}</option><option value="lettering">{hubText("식자")}</option><option value="effect">{hubText("효과")}</option>
+              <label className="text-xs font-semibold text-fg-2">{hubText("공정")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={resolvedCutProcessKey} onChange={(event) => setCutProcessKey(event.target.value)}>
+                {cutProcessOptions.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
               </select></label>
-              <label className="text-xs font-semibold text-fg-2">{hubText("담당자")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={cutAssignmentId} onChange={(event) => setCutAssignmentId(event.target.value)}>
-                {assignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentName(aggregate, assignment.id)}</option>)}
+              <label className="text-xs font-semibold text-fg-2">{hubText("담당자")}<select className="mt-1.5 min-h-10 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" value={resolvedCutAssignmentId} onChange={(event) => setCutAssignmentId(event.target.value)}>
+                {cutEligibleAssignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentName(aggregate, assignment.id)}</option>)}
               </select></label>
             </div>
-            <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canEdit || busyKey !== null || cuts.length === 0 || !cutAssignmentId} onClick={() => void assignCuts()}>
+            <button type="button" className={cn(buttonClass(), "mt-4 w-full")} disabled={!canEdit || busyKey !== null || cuts.length === 0 || !resolvedCutAssignmentId} onClick={() => void assignCuts()}>
               {busyKey === "cuts" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Scissors className="size-4" aria-hidden="true" />}
               {hubText("선택 범위 업무로 배정")}
             </button>

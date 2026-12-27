@@ -9,6 +9,7 @@ import { getStageLocationMarks, type StageActorMarks } from "./studio-stage-acto
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { planStageSoloActing } from "./studio-stage-solo-acting";
+import { isWorkshopShelfHash } from "./studio-stage-workshop-placement";
 import { stageTabletop } from "./studio-stage-tabletop";
 import { isStageSupportModel, stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
 import type { StageDialogueSpacing } from "./studio-stage-dialogue-layout";
@@ -112,8 +113,8 @@ export function placeBundleCast(
       if (kind === "prop" && !model.handGrip && !model.parentId && !model.linkedSourceId) tables.add(model.id);
       return true;
     }
-    // 외부 GLB는 지정석이나 실내 바닥을 추정하지 않고 보이는 면 앞에 선다.
-    if (!entry && !registeredProp && model.modelId && !model.handGrip && !model.parentId
+    // 공방 선반과 외부 GLB는 보이는 면 앞에 배우를 세운다.
+    if (!entry && (!registeredProp || isWorkshopShelfHash(contentHash)) && model.modelId && !model.handGrip && !model.parentId
       && host.genericModelClassifications?.get(model.modelId) === "prop" && !isStageSupportModel(host, model)) local.add(model.id);
     return true;
   });

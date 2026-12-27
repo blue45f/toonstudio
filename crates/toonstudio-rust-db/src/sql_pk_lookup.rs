@@ -360,9 +360,10 @@ pub(crate) fn check_unique_secondary_indexes_batch<D: PageDevice, W: WalJournalS
                     schema.name, idx.name
                 )));
             }
+            let end_excl = prefix_upper_bound(&prefix);
             let bounds = ScanBounds::Range {
-                start: prefix.clone(),
-                end_excl: prefix_upper_bound(&prefix),
+                start: prefix,
+                end_excl,
             };
             let hits = storage.scan_table_via_index(Some(txn_id), &schema.name, idx_pos, &bounds)?;
             for (other_pk, other_row) in hits {

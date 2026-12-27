@@ -14,31 +14,19 @@ import {
   STUDIO_LISTED_PAINT_BRUSH_CATALOG_ITEMS,
 } from "../apps/web/src/domains/creator/brush/studio-brush-catalog";
 import {
-  normalizeStudioBrushDynamicsSettings,
-  planNormalizedStudioDynamicBrushDabs,
-  resolveStudioBrushDynamicsPresetId,
-  studioBrushDynamicsSettingsForBrushId,
-  type StudioDynamicBrushDepositPipeline,
-  type NormalizedStudioBrushDynamicsSettings,
-  type StudioDynamicBrushDab,
+  combineStudioBrushCrayonFamilyLegVerdict,
+  finalizeStudioBrushCrayonFamilyVerdict,
+} from "../apps/web/src/domains/creator/brush/studio-brush-crayon-family-verdict";
+import {
+  normalizeStudioBrushDynamicsSettings, planNormalizedStudioDynamicBrushDabs, resolveStudioBrushDynamicsPresetId,
+  studioBrushDynamicsSettingsForBrushId, type StudioDynamicBrushDepositPipeline,
+  type NormalizedStudioBrushDynamicsSettings, type StudioDynamicBrushDab,
 } from "../apps/web/src/domains/creator/brush/studio-brush-dynamics";
-import {
-  materializeAllStudioBrushPackSelections,
-  type StudioBrushPackSelection,
-} from "../apps/web/src/domains/creator/brush/studio-brush-pack-runtime";
-import {
-  STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_MARK_BUDGET,
-  STUDIO_DYNAMIC_BRUSH_CAUSAL_STAMP_GRID,
-} from "../apps/web/src/domains/creator/brush/studio-brush-render-budget";
+import { materializeAllStudioBrushPackSelections, type StudioBrushPackSelection } from "../apps/web/src/domains/creator/brush/studio-brush-pack-runtime";
+import { STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_MARK_BUDGET, STUDIO_DYNAMIC_BRUSH_CAUSAL_STAMP_GRID } from "../apps/web/src/domains/creator/brush/studio-brush-render-budget";
 import { resolveStudioBrushRuntimeContract } from "../apps/web/src/domains/creator/brush/studio-brush-runtime-contract";
-import {
-  computeStudioBrushPlanDigest,
-  type StudioBrushQualityBenchMeasurement,
-} from "../apps/web/src/domains/creator/brush/studio-brush-variant-group-manifest";
-import {
-  resolveStudioDynamicBrushMaterialIdentity,
-  type StudioDynamicBrushMaterialIdentity,
-} from "../apps/web/src/domains/creator/brush/studio-dry-media-dynamic-bridge";
+import { computeStudioBrushPlanDigest, type StudioBrushQualityBenchMeasurement } from "../apps/web/src/domains/creator/brush/studio-brush-variant-group-manifest";
+import { resolveStudioDynamicBrushMaterialIdentity, type StudioDynamicBrushMaterialIdentity } from "../apps/web/src/domains/creator/brush/studio-dry-media-dynamic-bridge";
 import { studioDryMediaUnionRibbonCarrierOwnsMaterial } from "../apps/web/src/domains/creator/brush/studio-dry-media-union-ribbon-carrier";
 import {
   planStudioDynamicBrushCoverageMarks,
@@ -282,6 +270,16 @@ export function reduceStudioBrushCrayonFamilyPasses(
     failure: failedPass ? failedPass.failure : cheapest.failure,
     freeze: anyPassWallFreeze || studioBrushCrayonFamilyCpuFreezes(passes.map(passCpuMs), budgetMs),
   };
+}
+
+export { combineStudioBrushCrayonFamilyLegVerdict };
+
+export function finalizeStudioBrushCrayonFamilyRow(
+  passes: readonly StudioBrushCataloguePerfRow[],
+  pairs: readonly StudioBrushCrayonFamilyPair[],
+  maxGrowth: number = STUDIO_BRUSH_CRAYON_FAMILY_MAX_GROWTH,
+): StudioBrushCrayonFamilyRow {
+  return finalizeStudioBrushCrayonFamilyVerdict(reduceStudioBrushCrayonFamilyPasses(passes), reduceStudioBrushCrayonFamilyGrowth(pairs), maxGrowth);
 }
 
 export const STUDIO_BRUSH_CRAYON_FAMILY_IDS = [
@@ -1020,16 +1018,13 @@ export function evaluateStudioBrushCataloguePaintPerfMatrix(): StudioBrushCatalo
         packById,
       });
       pairs.push({ shortElapsedMs: short.elapsedMs, longElapsedMs: long.elapsedMs });
-      passes.push(long);
+      passes.push(combineStudioBrushCrayonFamilyLegVerdict(short, long));
     }
     // The scaling verdict is minimised over PAIRS, not over each leg on its own -- see
     // `reduceStudioBrushCrayonFamilyGrowth`. The CPU reduction below stays independent of it,
     // because the pass with the least concurrent GC need not be the pass with the least
     // preemption.
-    return {
-      ...reduceStudioBrushCrayonFamilyPasses(passes),
-      ...reduceStudioBrushCrayonFamilyGrowth(pairs),
-    } satisfies StudioBrushCrayonFamilyRow;
+    return finalizeStudioBrushCrayonFamilyRow(passes, pairs);
   });
   const observed = new Set(rows.map((row) => row.catalogId));
   const missingCatalogIds = paintIds.filter((id) => !observed.has(id));

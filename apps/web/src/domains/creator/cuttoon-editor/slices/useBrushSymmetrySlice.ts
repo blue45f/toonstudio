@@ -461,8 +461,15 @@ export function useBrushSymmetrySlice({
     placement: import("../../brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement,
     trigger: HTMLButtonElement
   ) {
+    const fallbackPaletteId =
+      trigger
+        .closest('[data-studio-drawing-palette-overlay="palette"]')
+        ?.getAttribute("data-studio-drawing-palette-overlay-id")
+      ?? null;
     setBrushCatalogSession((current) =>
-      current?.placement === placement ? null : { placement, trigger }
+      current?.placement === placement
+        ? null
+        : { placement, trigger, fallbackPaletteId }
     );
   }
 

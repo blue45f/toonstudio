@@ -27,6 +27,8 @@ use crate::routes::studio_strokes_tsh1::StudioStrokeTsh1Service;
 #[derive(Default)]
 pub struct WsStrokeSessionDeps<'a> {
     pub creator_state: Option<&'a crate::routes::creator_studio_store::CreatorStudioState>,
+    pub pg17_stroke_active: bool,
+    pub pg_rw: Option<&'a crate::pg_rw::PgRwPool>,
     pub raw_tscr_room: Option<(String, String)>,
     pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
     pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
@@ -151,15 +153,22 @@ pub fn run_websocket_session_with_strokes(
                     if bytes.len() >= 4 && &bytes[0..4] == b"TSSP" {
                         if is_valid_tssp_spatial_pose(&bytes) {
                             if let Some(state) = stroke_deps.creator_state {
-                                if crate::routes::studio_stroke_access::require_access(
-                                    state, actor_id, work_id, false,
+                                if crate::routes::studio_stroke_access::require_access_with_mode(
+                                    stroke_deps.pg17_stroke_active,
+                                    stroke_deps.pg_rw,
+                                    state,
+                                    actor_id,
+                                    work_id,
+                                    false,
                                 )
                                 .is_ok()
                                 {
-                                    hub.stroke_stream.fanout_raw_ws_tscr(
+                                    hub.stroke_stream.fanout_raw_ws_tscr_with_mode(
                                         work_id,
                                         &bytes,
                                         Some(&eio_sid),
+                                        stroke_deps.pg17_stroke_active,
+                                        stroke_deps.pg_rw,
                                         state,
                                     );
                                 }
@@ -172,8 +181,13 @@ pub fn run_websocket_session_with_strokes(
                         stroke_deps.stroke_tsh1,
                         unwrap_tscr_stroke_wire(&bytes),
                     ) {
-                        if crate::routes::studio_stroke_access::require_access(
-                            state, actor_id, work_id, true,
+                        if crate::routes::studio_stroke_access::require_access_with_mode(
+                            stroke_deps.pg17_stroke_active,
+                            stroke_deps.pg_rw,
+                            state,
+                            actor_id,
+                            work_id,
+                            true,
                         )
                         .is_ok()
                             && svc
@@ -185,10 +199,12 @@ pub fn run_websocket_session_with_strokes(
                                 )
                                 .is_ok()
                         {
-                            hub.stroke_stream.fanout_raw_ws_tscr(
+                            hub.stroke_stream.fanout_raw_ws_tscr_with_mode(
                                 work_id,
                                 &bytes,
                                 Some(&eio_sid),
+                                stroke_deps.pg17_stroke_active,
+                                stroke_deps.pg_rw,
                                 state,
                             );
                             true

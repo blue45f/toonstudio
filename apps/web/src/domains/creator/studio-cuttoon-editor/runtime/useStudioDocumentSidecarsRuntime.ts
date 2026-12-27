@@ -99,6 +99,7 @@ export function useStudioDocumentSidecarsRuntime({
   ): void {
     advanceStudioRevisionProjectGeneration();
     setAiProvenanceState(next);
+    onAcceptedMutation();
   }
 
   const [releaseSchedule, setReleaseScheduleState] = useState<StudioReleaseSchedule>(

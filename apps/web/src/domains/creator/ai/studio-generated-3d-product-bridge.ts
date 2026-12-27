@@ -1,6 +1,7 @@
 import { createContext, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { GeneratedModelPlacement } from "./StudioAi3dModelPlacement";
+import { isModelTurn, MAX_MODEL_HEIGHT_CM, modelHeightFloorCm } from "./studio-model-placement-values";
 
 export type StudioGeneratedModelInput = {
   readonly placement: GeneratedModelPlacement;
@@ -61,7 +62,9 @@ export function useStudioGenerated3dHostBridge(
     const { placement, ownerId: sender } = input;
     if (!live.current || session !== active.current || !session.enabled || sender !== session.ownerId || current.current
       || (placement.classification !== "character" && placement.classification !== "prop" && placement.classification !== "set")
-      || !Number.isFinite(placement.heightMeters) || placement.heightMeters < 0.05 || placement.heightMeters > 12) return false;
+      || (placement.yawOffsetDegrees !== undefined && !isModelTurn(placement.yawOffsetDegrees))
+      || !Number.isFinite(placement.heightMeters) || placement.heightMeters < modelHeightFloorCm(placement.classification) / 100
+      || placement.heightMeters > MAX_MODEL_HEIGHT_CM / 100) return false;
     let file: File;
     if ("file" in input) {
       if (!(input.file instanceof File) || !/\.glb$/iu.test(input.file.name) || input.file.size < 20) return false;
@@ -76,6 +79,7 @@ export function useStudioGenerated3dHostBridge(
       scope: session.scope, ownerId: sender,
       origin: "file" in input ? "user-file" : "studio-generated",
       placement: { classification: placement.classification, heightMeters: placement.heightMeters,
+        ...(placement.yawOffsetDegrees && { yawOffsetDegrees: placement.yawOffsetDegrees }),
         ...(placement.classification === "character" && placement.keepRigPose && { keepRigPose: true as const }) },
       file,
       controller: new AbortController(),

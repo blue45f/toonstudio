@@ -150,7 +150,15 @@ pub(super) fn matches_path(path: &str) -> bool {
         .is_some_and(|rest| !rest.is_empty() && !rest.contains('/'))
 }
 
-fn extract_tail_segment<'a>(lower: &'a str, raw: &'a str, prefix_segments: &[&str]) -> Option<&'a str> {
+pub(super) struct ParsedLayeredStageRequest {
+    pub key: String,
+    pub request_id: String,
+    pub effective_quality: String,
+    pub canonical_input: Value,
+    pub failure: LayeredStageFailureRecord,
+}
+
+pub(super) fn extract_tail_segment<'a>(lower: &'a str, raw: &'a str, prefix_segments: &[&str]) -> Option<&'a str> {
     let lower_trimmed = lower.trim_end_matches('/');
     let lower_segs: Vec<&str> = lower_trimmed.strip_prefix('/')?.split('/').collect();
     if lower_segs.len() != prefix_segments.len() + 1
@@ -181,6 +189,12 @@ pub(super) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        return super::pg17_layered_stage::handle(state, req, ctx);
+    }
     let lower = req.normalized_lower_path.trim_end_matches('/');
     if lower == "/api/studio-ai/layered-stage/status" && req.method == HttpMethod::Get {
         return handle_status(state, ctx).map(Some);
@@ -203,7 +217,7 @@ pub(super) fn handle(
     Ok(None)
 }
 
-fn require_user(ctx: &RequestContext) -> Result<&str, ApiError> {
+pub(super) fn require_user(ctx: &RequestContext) -> Result<&str, ApiError> {
     require_session_user_id(
         ctx,
         Some("AUTH_REQUIRED"),
@@ -211,14 +225,14 @@ fn require_user(ctx: &RequestContext) -> Result<&str, ApiError> {
     )
 }
 
-fn check_cookie_csrf(state: &CoreState, req: &HttpRequest, ctx: &RequestContext) -> Option<HttpResponse> {
+pub(super) fn check_cookie_csrf(state: &CoreState, req: &HttpRequest, ctx: &RequestContext) -> Option<HttpResponse> {
     if req.method.is_csrf_protected() && ctx.auth_source == Some(AuthSource::Cookie) {
         return check_csrf_protection(req, ctx.auth_source, &state.config, &ctx.request_id);
     }
     None
 }
 
-fn commercial_rights_json(plan_id: &str) -> Value {
+pub(super) fn commercial_rights_json(plan_id: &str) -> Value {
     json!({
         "status": "unknown",
         "planAtGeneration": plan_id,
@@ -228,7 +242,7 @@ fn commercial_rights_json(plan_id: &str) -> Value {
     })
 }
 
-fn resolve_user_daily_limit() -> u64 {
+pub(super) fn resolve_user_daily_limit() -> u64 {
     std::env::var("STUDIO_AI_IMAGE_USER_DAILY_LIMIT")
         .ok()
         .and_then(|s| s.trim().parse::<u64>().ok())
@@ -338,7 +352,7 @@ fn is_safe_id(raw: &str) -> bool {
         && raw.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-fn is_valid_job_id(raw: &str) -> bool {
+pub(super) fn is_valid_job_id(raw: &str) -> bool {
     let Some(hex) = raw.strip_prefix("ls_") else { return false; };
     hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
@@ -456,16 +470,9 @@ fn resolve_effective_quality(stored: Option<&str>, requested: Option<&str>) -> S
     }
 }
 
-fn handle_region_generate(
-    state: &CoreState,
-    ledger: &Mutex<StudioAiLedger>,
+pub(super) fn parse_region_generate_request(
     req: &HttpRequest,
-    ctx: &RequestContext,
-) -> Result<HttpResponse, ApiError> {
-    let user_id = require_user(ctx)?;
-    if let Some(csrf) = check_cookie_csrf(state, req, ctx) {
-        return Ok(csrf);
-    }
+) -> Result<ParsedLayeredStageRequest, ApiError> {
     let body = parse_json_object(&req.body, "영역 생성 입력을 확인해 주세요.")?;
     if body.keys().any(|k| !REGION_ALLOWED_KEYS.contains(&k.as_str())) {
         return Err(ApiError::bad_request("영역 생성 입력에 허용되지 않은 필드가 있어요."));
@@ -527,17 +534,8 @@ fn handle_region_generate(
     let key = parse_idempotency_key(req)?;
     let eff_quality = resolve_effective_quality(stored_q.as_deref(), requested_q.as_deref());
     let canonical_input = json!([
-        "region",
-        request_id,
-        project_id,
-        target_stages,
-        mask_canonical,
-        character_id,
-        scene_instruction,
-        bg_ref_hash,
-        stored_q,
-        requested_q,
-        refs,
+        "region", request_id, project_id, target_stages, mask_canonical,
+        character_id, scene_instruction, bg_ref_hash, stored_q, requested_q, refs,
     ]);
     let failure = LayeredStageFailureRecord {
         stage: target_stages[0].clone(),
@@ -547,20 +545,16 @@ fn handle_region_generate(
         message: RETRYABLE_UNAVAILABLE_MSG.to_string(),
         retryable: true,
     };
-    persist_or_replay(
-        state,
-        ledger,
-        user_id,
-        &key,
-        request_id,
-        "region",
-        &eff_quality,
-        &canonical_input,
+    Ok(ParsedLayeredStageRequest {
+        key,
+        request_id: request_id.to_string(),
+        effective_quality: eff_quality,
+        canonical_input,
         failure,
-    )
+    })
 }
 
-fn handle_character_sheet(
+fn handle_region_generate(
     state: &CoreState,
     ledger: &Mutex<StudioAiLedger>,
     req: &HttpRequest,
@@ -570,6 +564,23 @@ fn handle_character_sheet(
     if let Some(csrf) = check_cookie_csrf(state, req, ctx) {
         return Ok(csrf);
     }
+    let parsed = parse_region_generate_request(req)?;
+    persist_or_replay(
+        state,
+        ledger,
+        user_id,
+        &parsed.key,
+        &parsed.request_id,
+        "region",
+        &parsed.effective_quality,
+        &parsed.canonical_input,
+        parsed.failure,
+    )
+}
+
+pub(super) fn parse_character_sheet_request(
+    req: &HttpRequest,
+) -> Result<ParsedLayeredStageRequest, ApiError> {
     let body = parse_json_object(&req.body, "캐릭터 시트 입력을 확인해 주세요.")?;
     if body.keys().any(|k| !SHEET_ALLOWED_KEYS.contains(&k.as_str())) {
         return Err(ApiError::bad_request("캐릭터 시트 입력에 허용되지 않은 필드가 있어요."));
@@ -623,13 +634,7 @@ fn handle_character_sheet(
         selected_views.as_ref().and_then(|v| v.first()).cloned().unwrap_or_else(|| "front".to_string())
     };
     let canonical_input = json!([
-        "character-sheet",
-        request_id,
-        character_name,
-        conversation_brief,
-        mode,
-        selected_views,
-        refs,
+        "character-sheet", request_id, character_name, conversation_brief, mode, selected_views, refs,
     ]);
     let failure = LayeredStageFailureRecord {
         stage: "lineart".to_string(),
@@ -639,16 +644,36 @@ fn handle_character_sheet(
         message: RETRYABLE_UNAVAILABLE_MSG.to_string(),
         retryable: true,
     };
+    Ok(ParsedLayeredStageRequest {
+        key,
+        request_id: request_id.to_string(),
+        effective_quality: "high".to_string(),
+        canonical_input,
+        failure,
+    })
+}
+
+fn handle_character_sheet(
+    state: &CoreState,
+    ledger: &Mutex<StudioAiLedger>,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+) -> Result<HttpResponse, ApiError> {
+    let user_id = require_user(ctx)?;
+    if let Some(csrf) = check_cookie_csrf(state, req, ctx) {
+        return Ok(csrf);
+    }
+    let parsed = parse_character_sheet_request(req)?;
     persist_or_replay(
         state,
         ledger,
         user_id,
-        &key,
-        request_id,
+        &parsed.key,
+        &parsed.request_id,
         "character-sheet",
-        "high",
-        &canonical_input,
-        failure,
+        &parsed.effective_quality,
+        &parsed.canonical_input,
+        parsed.failure,
     )
 }
 

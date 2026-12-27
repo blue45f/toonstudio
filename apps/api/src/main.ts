@@ -7,6 +7,7 @@ import { Logger } from "nestjs-pino";
 import { CapabilityWorkerAppModule } from "./capability-worker-app.module";
 import { ZodValidationPipe } from "./platform/http/zod-validation.pipe";
 import { configureApiBodyParserBoundary } from "./config/api-body-parser-boundary";
+import { configureApiMetrics } from "./config/api-metrics";
 import { configureCors } from "./config/cors";
 import { validateEnv } from "./config/env";
 import { createEdgeOriginAuthMiddleware } from "./config/edge-origin-auth";
@@ -42,6 +43,7 @@ async function bootstrap() {
       ? CapabilityWorkerAppModule
       : (await import("./app.module")).AppModule;
   const app = await NestFactory.create(rootModule, { bodyParser: false, bufferLogs: true });
+  await configureApiMetrics(app, runtimeRole);
   app.useLogger(app.get(Logger)); // 전역 로거를 nestjs-pino 로 교체(예외 필터의 5xx 로깅도 이걸 사용)
   app.enableShutdownHooks();
   app.use(createApiSecurityHeadersMiddleware(process.env));

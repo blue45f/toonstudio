@@ -139,10 +139,11 @@ export function applyDocumentRouteHeaders(
   pathname: string,
   headers: Headers,
   acceptLanguage?: string | null,
+  search?: string | null,
 ): void {
   const normalizedPath = normalizeDocumentPath(pathname);
   const rootLinks = resolveConfiguredRootPreloadLinks();
-  const routeLinks = resolveRouteEarlyHintLinks(normalizedPath, undefined, acceptLanguage);
+  const routeLinks = resolveRouteEarlyHintLinks(normalizedPath, undefined, acceptLanguage, search);
   applyRootHintHeaders(headers, routeLinks.length === 0 ? rootLinks : [...rootLinks, ...routeLinks]);
   if (isCrossOriginIsolatedRoute(normalizedPath)) {
     for (const [name, value] of CROSS_ORIGIN_ISOLATION_HEADER_ENTRIES) headers.set(name, value);
@@ -222,7 +223,7 @@ export async function serveStaticNavigation(
     if (response.ok && isHtml && isDocumentPath && (request.method === "GET" || request.method === "HEAD")) {
       const headers = new Headers(response.headers);
       // 프리렌더된 문서도 SPA 셸 폴백과 같은 경로별 힌트·격리·색인 계약을 받는다.
-      applyDocumentRouteHeaders(decodedPath, headers, request.headers.get("accept-language"));
+      applyDocumentRouteHeaders(decodedPath, headers, request.headers.get("accept-language"), url.search);
       return new Response(response.body, {
         status: response.status,
         statusText: response.statusText,
@@ -235,7 +236,7 @@ export async function serveStaticNavigation(
     const shell = await assets.fetch(new Request(`${url.origin}/`, { method: request.method }));
     if (shell.ok && HTML_CONTENT_TYPE_PATTERN.test(shell.headers.get("content-type") ?? "")) {
       const headers = new Headers(shell.headers);
-      applyDocumentRouteHeaders(decodedPath, headers, request.headers.get("accept-language"));
+      applyDocumentRouteHeaders(decodedPath, headers, request.headers.get("accept-language"), url.search);
       headers.set("cache-control", "no-cache");
       headers.append("vary", "Accept, Sec-Fetch-Mode, Sec-Fetch-Dest");
       const canonicalUrl = resolveDocumentCanonicalUrl(url.pathname);

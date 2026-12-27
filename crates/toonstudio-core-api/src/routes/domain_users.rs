@@ -5,7 +5,7 @@ use crate::pg_read_queries::fetch_auth_user;
 use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 use std::collections::{HashMap, HashSet};
 
-pub(super) struct Actor {
+pub(crate) struct Actor {
     pub id: String,
     pub role: String,
 }
@@ -15,7 +15,7 @@ impl Actor {
     }
 }
 #[derive(Default)]
-pub(super) struct Profile {
+pub(crate) struct Profile {
     pub name: Option<String>,
     pub email: Option<String>,
     pub avatar: Option<String>,
@@ -23,7 +23,7 @@ pub(super) struct Profile {
     pub role: String,
 }
 #[derive(Default)]
-pub(super) struct Profiles(HashMap<String, Profile>);
+pub(crate) struct Profiles(HashMap<String, Profile>);
 impl Profiles {
     pub fn get(&self, id: &str) -> Option<&Profile> {
         self.0.get(id)

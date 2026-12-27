@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 import type { StudioDocumentWorkspaceId } from "../project/document-workspace";
 
@@ -169,4 +169,42 @@ export function useStudioCanvasFocusMode() {
     setMode: setStudioCanvasFocusMode,
     toggle: () => setStudioCanvasFocusMode(mode === "focus" ? "full-tools" : "focus"),
   } as const;
+}
+
+const menubarOwnerListeners = new Set<() => void>();
+let menubarOwnerCount = 0;
+
+export function hasMenubarFocusBarOwner(): boolean {
+  return menubarOwnerCount > 0;
+}
+
+export function subscribeMenubarFocusBarOwner(listener: () => void): () => void {
+  menubarOwnerListeners.add(listener);
+  return () => {
+    menubarOwnerListeners.delete(listener);
+  };
+}
+
+function emitMenubarFocusBarOwners(): void {
+  for (const listener of menubarOwnerListeners) {
+    try {
+      listener();
+    } catch {
+      // 구독자 오류를 격리해 다른 크롬 구독 갱신을 막지 않는다.
+    }
+  }
+}
+
+/** 데스크톱 메뉴바가 집중 캔버스 바를 직접 소유해 그릴 때 부유 호스트의 중복 바를 숨긴다. */
+export function useStudioMenubarFocusBarOwnership(active: boolean): void {
+  useLayoutEffect(() => {
+    if (!active) return undefined;
+    const prev = menubarOwnerCount;
+    menubarOwnerCount += 1;
+    if (prev === 0) emitMenubarFocusBarOwners();
+    return () => {
+      menubarOwnerCount = Math.max(0, menubarOwnerCount - 1);
+      if (menubarOwnerCount === 0) emitMenubarFocusBarOwners();
+    };
+  }, [active]);
 }

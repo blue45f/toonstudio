@@ -136,7 +136,7 @@ fn with_private_headers(mut err: ApiError) -> ApiError {
     err
 }
 
-fn is_valid_token(raw: &str) -> bool {
+pub(super) fn is_valid_token(raw: &str) -> bool {
     (16..=128).contains(&raw.len())
         && raw.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
 }
@@ -194,7 +194,7 @@ fn check_artifact_access(
     Ok(None)
 }
 
-fn next_snapshot_name<'a>(names: impl Iterator<Item = &'a str>) -> String {
+pub(super) fn next_snapshot_name<'a>(names: impl Iterator<Item = &'a str>) -> String {
     let max_n = names
         .filter_map(|n| n.trim().strip_prefix('v')?.parse::<u64>().ok())
         .max()

@@ -112,10 +112,11 @@ export function planBgCustomModelPoseUpdate(
   const requested = typeof update === "function" ? update(model.pose ?? DEFAULT_STUDIO_BG3D_POSE_LAYER) : update;
   const next = applyBgCustomModelPoseUpdate(model, requested);
   if (JSON.stringify(model.pose) === JSON.stringify(next.pose)) return null;
-  const root = cache && readStudioBg3dModelCacheEntry(cache, model.modelId, backend)?.root;
+  const cached = cache && readStudioBg3dModelCacheEntry(cache, model.modelId, backend);
+  const root = cached?.root;
   // 원고를 여는 중에 밑창을 재지 못한 채 점프 표시만 지우면 원래 바닥을 잃는다.
   if (!root && stageSoleLift(model) !== stageSoleLift(next)) return null;
-  const grounded = groundBgCustomModelPose(model, next, root);
+  const grounded = groundBgCustomModelPose(model, next, root, cached?.record?.contentHash);
   // 꺼진 포즈에서 프리셋을 누르면 회전과 함께 활성화 값도 들어온다. 이 한 번의 조작을 바로 기록한다.
   const reactivated = model.pose && (!model.pose.enabled || model.pose.weight === 0)
     && requested?.enabled && requested.weight === 1 && requested.joints !== model.pose.joints;

@@ -210,4 +210,28 @@ describe("눈 하이라이트 — 오버레이 런타임", () => {
       runtime.dispose();
     }
   }, 60_000);
+
+  it("투명 BLEND 눈 표면 위에서도 깊이 버퍼를 덮어쓰지 않고 원본 눈 뒤에 숨기지 않는다", async () => {
+    const vrm = await load("Seed_san.vrm");
+    const runtime = new CharacterEyeHighlightRuntime(vrm);
+    try {
+      runtime.update(ON);
+      const overlays = collectCharacterEyeHighlightOverlays(vrm.scene);
+      expect(overlays.length).toBeGreaterThan(0);
+      for (const overlay of overlays) {
+        if (!(overlay instanceof THREE.Mesh)) continue;
+        const materials = Array.isArray(overlay.material) ? overlay.material : [overlay.material];
+        for (const material of materials) {
+          expect(material.depthWrite).toBe(false);
+        }
+        const source = overlay.parent as THREE.Mesh;
+        const sourceMaterials = Array.isArray(source.material) ? source.material : [source.material];
+        if (sourceMaterials.some((material) => material.transparent === true)) {
+          expect(overlay.renderOrder).toBeGreaterThanOrEqual(source.renderOrder);
+        }
+      }
+    } finally {
+      runtime.dispose();
+    }
+  }, 60_000);
 });

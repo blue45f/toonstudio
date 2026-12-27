@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { collectDeviceSignals } from "./studio-bg3d-editor-derivations";
+import { collectDeviceSignals } from "./studio-bg3d-browser-device-signals";
 
-import type { BrowserNavigatorCapabilities } from "./studio-bg3d-editor-derivations";
+import type { BrowserNavigatorCapabilities } from "./studio-bg3d-browser-device-signals";
 import type { StudioBg3dDeviceSignals } from "./studio-bg3d-device-quality";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 

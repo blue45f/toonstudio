@@ -257,4 +257,24 @@ describe("WGSL 해석(wesl)", () => {
     const broken = STUDIO_ENGINE_WEBGPU_TEXTURED_BRUSH_SHADER.replace("return mix(a, b, f);", "return mix(a, b, f)");
     await expect(link({ weslSrc: { main: broken }, rootModuleName: "main" })).rejects.toThrow();
   });
+
+  it("fs_main 은 균일 제어 흐름에서 팁을 읽은 뒤 빈 픽셀을 조기 반환하고 결 분기는 textureSampleLevel 로 처리한다", () => {
+    const fsStart = STUDIO_ENGINE_WEBGPU_TEXTURED_BRUSH_SHADER.indexOf("fn fs_main(");
+    const fsBody = STUDIO_ENGINE_WEBGPU_TEXTURED_BRUSH_SHADER.slice(fsStart);
+    const tipSampleAt = fsBody.indexOf("textureSample(tip_texture");
+    const earlyOutAt = fsBody.indexOf("if (tip_coverage <= 0.0)");
+    const procBranchAt = fsBody.indexOf("if (grain_kind == 1u)");
+    const noiseCallAt = fsBody.indexOf("integer_noise(");
+    const assetBranchAt = fsBody.indexOf("else if (grain_kind == 2u)");
+    const assetSampleAt = fsBody.indexOf("textureSampleLevel(");
+    expect(tipSampleAt).toBeGreaterThan(0);
+    expect(earlyOutAt).toBeGreaterThan(tipSampleAt);
+    expect(procBranchAt).toBeGreaterThan(earlyOutAt);
+    expect(noiseCallAt).toBeGreaterThan(procBranchAt);
+    expect(assetBranchAt).toBeGreaterThan(noiseCallAt);
+    expect(assetSampleAt).toBeGreaterThan(assetBranchAt);
+    expect(fsBody).not.toContain("textureSample(\n    grain_texture");
+    expect(fsBody).not.toMatch(/textureSample\s*\(\s*grain_texture/u);
+    expect(fsBody).toMatch(/textureSampleLevel\s*\(\s*grain_texture[\s\S]*?0\.0\s*,?\s*\)/u);
+  });
 });

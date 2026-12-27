@@ -20,7 +20,7 @@ import { useStageActorDetailView, type StageActorDetailMemory } from "./useStage
 import { useStageAssistantSheet } from "./useStageAssistantSheet";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
-import { framingScope, useStageFramingSelection } from "./useStageFramingNavigation";
+import { useStageFramingSelection } from "./useStageFramingNavigation";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
 import { StudioStageDialogueShots, type StageActorFraming } from "./StudioStageDialogueShots";
@@ -40,10 +40,7 @@ import { useStudioBg3dLocationChange } from "./useStudioBg3dLocationChange";
 import { classifyAssistantAsset, describeStudioBg3dEnvironmentUse, orderStudioBg3dEnvironmentCards } from "./studio-bg3d-environment-display";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
-import {
-  STUDIO_STAGE_QUICK_PROP_CATALOG,
-  type StudioStageActorCatalogEntry,
-} from "./studio-stage-actor-catalog";
+import { STUDIO_STAGE_QUICK_PROP_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { SceneAssistantArrangeStep } from "./StudioBg3dSceneAssistantArrangeStep";
 import {
   STUDIO_BG3D_ASSISTANT_STEPS,
@@ -90,22 +87,10 @@ interface StudioBg3dSceneAssistantWorkspaceProps {
 }
 
 function ChooseStep({
-  h, preview,
-  onAddModels,
-  cast,
-  onCastChange,
-  goal, showGoals,
-  selectedSceneId,
-  assets,
-  busy,
-  replacesScene,
-  canSpawnStageCatalog,
-  onGoalChange,
-  onSceneSelect,
-  onAssetAdd, onLocationChanged, onBrowsePlaces,
-  onStageCatalogSpawn,
-  onSpawnDialogueDuo,
-  onOpenProfessional,
+  h, preview, onAddModels, cast, onCastChange, goal, showGoals,
+  selectedSceneId, assets, busy, replacesScene, canSpawnStageCatalog,
+  onGoalChange, onSceneSelect, onAssetAdd, onLocationChanged, onBrowsePlaces,
+  onStageCatalogSpawn, onSpawnDialogueDuo, onOpenProfessional,
 }: {
   readonly h: StudioBg3dSceneAssistantHost;
   readonly onAddModels: AddStudioStageModels;
@@ -298,6 +283,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
+  const placementRequest = useRef<{ reveal: boolean } | null>(null);
+  const panelAlert = useRef<HTMLDivElement>(null);
   const hydratedRef = useRef(false);
 
   useEffect(() => {
@@ -341,8 +328,22 @@ export function StudioBg3dSceneAssistantWorkspace({
   const preview = canPreview && previewTarget && (!previewClosed || compact)
     ? { target: previewTarget, compact, onClose: () => togglePreview(true) } : null;
   const preparingText = preparingModel ? bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`) : null;
-  const foldedNotice = narrow && sheetState === "peek" && step === "arrange" && !placementActive
+  const foldedNotice = narrow && sheetState === "peek" && (step === "choose" || step === "arrange") && !preview && !placementActive
     ? preparingText || h.error || placementError : null;
+  const previewError = narrow && picking ? placementError : null;
+  const panelError = h.error || previewError || h.sharedStageUpdateBlockedReason || h.sixPassLtInsertUnavailableReason;
+  const { scope } = framingSelection;
+  useLayoutEffect(() => {
+    setPlacementError(null);
+    return () => { placementRequest.current = null; };
+  }, [modalOpen, step, goal, scope]);
+  // 큰 미리보기의 시작 단추는 준비 중 사라진다. 직접 패널을 열거나 다른 도구로 이동했다면 초점을 지킨다.
+  useLayoutEffect(() => {
+    const request = placementRequest.current;
+    if (!request?.reveal || (narrow && sheetState === "peek")) return;
+    request.reveal = false;
+    if (narrow && placementError && document.activeElement === document.body) panelAlert.current?.focus();
+  }, [narrow, sheetState, placementError]);
   const historyLocked = busy || placementActive || h.physicsInteractionLocked;
   const cameraControls = { h, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: (framing?: StageActorFraming) => {
     setCameraChoice(framing ?? "");
@@ -413,6 +414,7 @@ export function StudioBg3dSceneAssistantWorkspace({
 
   const addAsset = async (asset: AssistantAsset) => {
     if (busy || !asset.canUse) return;
+    setPlacementError(null);
     setPreparingModel(asset.name);
     try {
       if (await h.addCustomModelToScene(asset.id)) {
@@ -474,18 +476,26 @@ export function StudioBg3dSceneAssistantWorkspace({
   const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function" || typeof h.addComposite === "function";
   const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true, errorMessage?: string) => {
     if (busy) return;
+    const request = { reveal: Boolean(preview && narrow && sheetState === "peek") };
+    placementRequest.current = request;
+    const fail = (message: string) => {
+      if (placementRequest.current !== request) return;
+      setPlacementError(message);
+      if (request.reveal) setSheetState("full");
+    };
     setPlacementError(null);
     setPreparingModel(label);
     try {
-      if (!await insert()) {
-        setPlacementError(errorMessage ?? bt("배치하지 못했어요. 저장 공간과 모델 상태를 확인해 주세요.", "Couldn’t add the model. Check storage and model availability."));
-        return;
-      }
+      const placed = await insert();
+      if (placementRequest.current !== request) return;
+      if (!placed) return fail(errorMessage ?? bt(
+        "배치하지 못했어요. 연결 상태와 저장 공간을 확인하고 다시 시도해 주세요.",
+        "Couldn’t add the model. Check your connection and storage, then try again."));
       setStep("arrange");
       setSheetState("half");
       if (autoFrame && !hasScene && !h.sharedCharacters?.length) framing.frameScene();
     } catch {
-      setPlacementError(bt("모델을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.", "Couldn’t load the model. Check your connection and try again."));
+      fail(bt("모델을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.", "Couldn’t load the model. Check your connection and try again."));
     } finally {
       setPreparingModel(null);
     }
@@ -553,7 +563,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         </>}
         guideControls={h.setCompositionGuideMode && (
           <StudioStageGuidePicker active={h.compositionGuideMode ?? "none"} busy={busy}
-            key={JSON.stringify([h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey])}
+            key={scope}
             onChange={mode => {
               h.setCompositionGuideMode?.(mode);
               (onHostChange ?? refreshMutableHost)();
@@ -593,7 +603,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         hasScene={hasScene}
         onOutputStyle={selectOutputStyle}
         aspectControls={aspectControls}
-        fileControls={h.open && <StudioStageShotFile key={framingScope(h)} h={h} disabled={insertDisabled
+        fileControls={h.open && <StudioStageShotFile key={scope} h={h} disabled={insertDisabled
           || Boolean(h.isTransforming || h.physicsInteractionLocked || editor.immersiveTransitionActive
             || editor.objectClipboard?.busy || editor.objectClipboard?.preview || editor.dollyZoom?.isActive())} />}
         onViewCrop={placementActive || sheetState === "peek" ? undefined : viewCrop}
@@ -718,8 +728,8 @@ export function StudioBg3dSceneAssistantWorkspace({
           </p>}
           <StudioStageCharacterCapture h={h} busy={busy}
             sceneActors={dialoguePair.cast.actors.filter(actor => actor.model)} />
-          {(step === "choose" || step === "arrange") && placementError && !h.error ? <p role="alert" className="scene-assistant__notice">{placementError}</p> : null}
-          {preparingText && <p role="status" className="scene-assistant__notice">{preparingText}</p>}
+          {!foldedNotice && placementError && !previewError && !h.error && <p role="alert" className="scene-assistant__notice">{placementError}</p>}
+          {!foldedNotice && preparingText && <p role="status" className="scene-assistant__notice">{preparingText}</p>}
           {stepContent}
           <StudioScene3dBg3dCutPanel host={h} preferredExpanded={false} onEditStage={busy ? undefined : () => changeStep("arrange")} />
           <SceneAssistantTouchGuide />
@@ -756,9 +766,9 @@ export function StudioBg3dSceneAssistantWorkspace({
             {h.librarySaveNotice}
           </div>
         ) : null}
-        {h.error || h.sharedStageUpdateBlockedReason || h.sixPassLtInsertUnavailableReason ? (
-          <div className="scene-assistant__notice" role="alert">
-            {h.error ?? h.sharedStageUpdateBlockedReason ?? h.sixPassLtInsertUnavailableReason}
+        {!foldedNotice && panelError ? (
+          <div className="scene-assistant__notice" role="alert" tabIndex={-1} ref={panelAlert}>
+            {panelError}
           </div>
         ) : null}
 

@@ -1,0 +1,16 @@
+diff --git a/dist/requestObservation.cjs b/dist/requestObservation.cjs
+--- a/dist/requestObservation.cjs
++++ b/dist/requestObservation.cjs
+@@ -101,2 +101,2 @@
+-	if (requestRecord.validationErrors && require_validationErrors.isValidationResponseStatus(statusCode)) require_validationErrors.addValidationErrors(consumerIdentifier, method, route ?? "", requestRecord.validationErrors);
+-	if (statusCode === 500 && requestRecord.exception !== void 0) {
++	if (require_config.getConfig().sampleRate > 0 && requestRecord.validationErrors && require_validationErrors.isValidationResponseStatus(statusCode)) require_validationErrors.addValidationErrors(consumerIdentifier, method, route ?? "", requestRecord.validationErrors);
++	if (require_config.getConfig().sampleRate > 0 && statusCode === 500 && requestRecord.exception !== void 0) {
+diff --git a/dist/requestObservation.js b/dist/requestObservation.js
+--- a/dist/requestObservation.js
++++ b/dist/requestObservation.js
+@@ -100,2 +100,2 @@
+-	if (requestRecord.validationErrors && isValidationResponseStatus(statusCode)) addValidationErrors(consumerIdentifier, method, route ?? "", requestRecord.validationErrors);
+-	if (statusCode === 500 && requestRecord.exception !== void 0) {
++	if (getConfig().sampleRate > 0 && requestRecord.validationErrors && isValidationResponseStatus(statusCode)) addValidationErrors(consumerIdentifier, method, route ?? "", requestRecord.validationErrors);
++	if (getConfig().sampleRate > 0 && statusCode === 500 && requestRecord.exception !== void 0) {

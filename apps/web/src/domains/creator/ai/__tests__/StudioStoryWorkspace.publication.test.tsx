@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStoryWorkspace } from "../StudioStoryWorkspace";
 import { createStoryWorkspaceDocument } from "../story-workspace-document";
+import { storyPublicWorkHref } from "../story-workspace-publication";
 import { createStoryStorageFixture } from "../__fixtures__/story-workspace-storage-fixture";
 import { STORY_WORKSPACE_NAMESPACE } from "../story-workspace-storage";
 import { awaitClosingStoryWrite } from "../story-workspace-close";
@@ -11,6 +12,7 @@ import { deferredStoryResult, storyPublicationFixture, storyReleaseFixture, stor
 
 import type { WorkDetail } from "@/platform/creator-client";
 import type { CreatorCommunityPublicationSummary } from "@/shared/lib/creator-community-publication-contract";
+import { createDefaultCreatorPublicationDirective } from "@/shared/lib/creator-publication-contract";
 
 const api = vi.hoisted(() => ({ createWork: vi.fn(), updateWork: vi.fn(), getWork: vi.fn(), createWorkRelease: vi.fn() }));
 const publicationApi = vi.hoisted(() => ({ publishWorkRelease: vi.fn(), unpublishWork: vi.fn() }));
@@ -78,6 +80,37 @@ describe("스토리 저장·게시 실제 연결", () => {
     await act(async () => { response.resolve(storyPublicationFixture()); });
     expect(screen.getByLabelText("게시된 링크")).toHaveProperty("value", `${window.location.origin}/showcase/work/work-a`);
     expect(screen.getByText("저장한 스토리 릴리스를 공개했습니다.")).toBeTruthy();
+  });
+
+  it("링크가 있는 사람(unlisted) 게시·재오픈 시 canonicalSlug 대신 작품 ID 링크를 사용한다", async () => {
+    publicationApi.publishWorkRelease.mockResolvedValue(
+      storyPublicationFixture({ visibility: "unlisted", canonicalSlug: "unlisted-slug-404" }),
+    );
+    const view = render(<StudioStoryWorkspace actorId="user-a" scriptInput="한정 공개 원고" />);
+    setTitle();
+    fireEvent.change(screen.getByLabelText("게시 범위"), { target: { value: "unlisted" } });
+    fireEvent.click(publishButton());
+    await waitFor(() =>
+      expect(publicationApi.publishWorkRelease).toHaveBeenCalledWith("work-a", "release-a", { visibility: "unlisted" }),
+    );
+    expect(screen.getByLabelText("게시된 링크")).toHaveProperty("value", `${window.location.origin}/showcase/work/work-a`);
+    expect(screen.getByText("저장한 스토리를 링크로 볼 수 있도록 게시했습니다.")).toBeTruthy();
+
+    view.unmount();
+
+    const unlistedWork = storyWorkFixture({
+      status: "published",
+      doc: {
+        story: { version: 1, body: "한정 공개 원고", agentCategory: "webtoon", font: "Pretendard" },
+        publication: { ...createDefaultCreatorPublicationDirective(), visibility: "unlisted", canonicalSlug: "unlisted-slug-404" },
+      },
+    });
+    expect(storyPublicWorkHref(unlistedWork)).toBe("/showcase/work/work-a");
+    api.getWork.mockResolvedValue(unlistedWork);
+    render(<StudioStoryWorkspace actorId="user-a" workId="work-a" workspaceId="unlisted-reopen" />);
+    await waitFor(() =>
+      expect(screen.getByLabelText("게시된 링크")).toHaveProperty("value", `${window.location.origin}/showcase/work/work-a`),
+    );
   });
 
   it("미게시 초안을 저장해도 공개본 보기는 익명 독자 경로를 사용하고 공유 링크와 관리 경로는 유지한다", async () => {

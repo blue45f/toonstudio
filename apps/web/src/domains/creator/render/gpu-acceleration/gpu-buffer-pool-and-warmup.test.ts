@@ -89,6 +89,10 @@ describe("computePowerOfTwoBucket", () => {
     expect(computePowerOfTwoBucket(16, 4)).toBe(16);
     expect(computePowerOfTwoBucket(17, 4)).toBe(32);
     expect(computePowerOfTwoBucket(Number.NaN, 256)).toBe(256);
+    expect(computePowerOfTwoBucket(4, 4)).toBe(4);
+    expect(computePowerOfTwoBucket(-50, 4)).toBe(4);
+    expect(computePowerOfTwoBucket(1 << 29, 256)).toBe(1 << 29);
+    expect(computePowerOfTwoBucket((1 << 29) + 1, 256)).toBe(1 << 30);
   });
 });
 
@@ -301,5 +305,131 @@ describe("GpuPipelineWarmupQueue", () => {
     expect(cpuQueue.getMetrics().backend).toBe("cpu-fallback");
     expect(cpuQueue.getMetrics().cpuFallbackCount).toBe(DEFAULT_GPU_NEXT_WARMUP_TASKS.length);
     expect(await cpuQueue.getOrCreatePipeline("hdr-linear-blend")).toBeNull();
+  });
+
+  it("GpuBufferPool 침입형 LRU·swap-remove·device-loss 예외·Float32 다중 버킷 정리가 누수 없이 동작한다", () => {
+    const { device } = createFakeBufferDevice();
+    const throwingDevice: GpuNextBufferDeviceLike = {
+      createBuffer(descriptor) {
+        return {
+          size: descriptor.size,
+          usage: descriptor.usage,
+          label: descriptor.label,
+          destroy() {
+            throw new Error("device-lost");
+          },
+        };
+      },
+    };
+    const pool = new GpuBufferPool<FakeGpuBuffer>({
+      maxPooledGpuBytes: 1024,
+      maxPooledFloat32Bytes: 1024,
+      maxBuffersPerBucket: 2,
+      minGpuBucketBytes: 256,
+      minFloat32BucketLength: 64,
+    });
+    const storage = GPU_NEXT_BUFFER_USAGE.STORAGE;
+    const uniform = GPU_NEXT_BUFFER_USAGE.UNIFORM;
+
+    // 동일 버킷(256B)에 3개를 동시에 대여해 모두 반납 -> maxBuffersPerBucket(2) 초과분(s3)은 즉시 destroy된다.
+    const s1 = pool.acquireGpuBuffer(device, 256, storage, "s1");
+    const s2 = pool.acquireGpuBuffer(device, 256, storage, "s2");
+    const s3 = pool.acquireGpuBuffer(device, 256, storage, "s3");
+    const u1 = pool.acquireGpuBuffer(device, 512, uniform, "u1");
+    const u2 = pool.acquireGpuBuffer(device, 512, uniform, "u2");
+    s1.release();
+    s2.release();
+    s3.release();
+    expect(s3.buffer.destroyed).toBe(true);
+    u1.release();
+    // u2(512B) 반납 시 총 1536B > 1024B -> s1, s2(각 256B)가 전역 LRU 순으로 회수된다.
+    u2.release();
+    expect(s1.buffer.destroyed).toBe(true);
+    expect(s2.buffer.destroyed).toBe(true);
+    expect(pool.getMetrics().gpuIdleBytes).toBe(1024);
+
+    // 남은 u1, u2는 swap-remove 이후에도 정상 재사용된다.
+    const r1 = pool.acquireGpuBuffer(device, 512, uniform);
+    const r2 = pool.acquireGpuBuffer(device, 512, uniform);
+    expect(r1.reused).toBe(true);
+    expect(r2.reused).toBe(true);
+    r1.release();
+    r2.release();
+
+    // device-lost destroy 예외가 나도 상한 초과 버퍼(lost)는 destroyed로 집계되고 기존 유휴 2개(u1/u2)만 남는다.
+    const destroyedBeforeLost = pool.getMetrics().gpuDestroyed;
+    const lost = pool.acquireGpuBuffer(throwingDevice, 2048, storage);
+    lost.release();
+    expect(pool.getMetrics().gpuDestroyed).toBe(destroyedBeforeLost + 1);
+    expect(pool.getMetrics().gpuIdleCount).toBe(2);
+    expect(pool.getMetrics().gpuActiveCount).toBe(0);
+
+    // Float32 다중 버킷 LRU 정리 검증.
+    const f1 = pool.acquireFloat32Array(64); // 256B
+    const f2 = pool.acquireFloat32Array(128); // 512B
+    const f3 = pool.acquireFloat32Array(128); // 512B
+    f1.release();
+    f2.release();
+    f3.release(); // 총 1280B > 1024B -> f1이 LRU로 퇴거되어야 함.
+    expect(pool.getMetrics().float32IdleBytes).toBe(1024);
+    expect(pool.getMetrics().float32Evictions).toBe(1);
+    const f4 = pool.acquireFloat32Array(64);
+    expect(f4.reused).toBe(false);
+    f4.release();
+
+    pool.dispose();
+    expect(pool.getMetrics().leakedGpuBuffers).toBe(0);
+  });
+
+  it("GpuPipelineWarmupQueue는 head-index 압축·동적 우선순위 삽입·백프레셔·셰이더 캐시 메모리 상한을 강제한다", async () => {
+    const compileOrder: string[] = [];
+    const fakeDevice: GpuNextPipelineDeviceLike = {
+      createShaderModule: ({ label }) => ({ label }),
+      createComputePipelineAsync: async ({ compute, label }) => {
+        compileOrder.push(compute.entryPoint);
+        return { label };
+      },
+    };
+    const manual = createManualIdleScheduler();
+    const queue = new GpuPipelineWarmupQueue(fakeDevice, [], {
+      scheduler: manual.scheduler,
+      minIdleBudgetMs: 1,
+      maxPendingTasks: 40,
+      maxRetainedRecords: 42,
+      maxShaderModules: 2,
+      maxShaderCacheBytes: 1200,
+    });
+
+    // 역순 우선순위와 동일 우선순위를 섞어 등록 -> 안정 우선순위 정렬 검증.
+    expect(queue.enqueue({ id: "low-a", label: "low-a", priority: 5, wgslCode: "/*wgsl-a*/", entryPoint: "low_a" })).toBe(true);
+    expect(queue.enqueue({ id: "high-a", label: "high-a", priority: 0, wgslCode: "/*wgsl-b*/", entryPoint: "high_a" })).toBe(true);
+    expect(queue.enqueue({ id: "high-b", label: "high-b", priority: 0, wgslCode: "/*wgsl-c*/", entryPoint: "high_b" })).toBe(true);
+    for (let i = 0; i < 37; i += 1) {
+      expect(
+        queue.enqueue({ id: `fill-${i}`, label: `fill-${i}`, priority: 3, wgslCode: `/*wgsl-${i}*/`, entryPoint: `fill_${i}` }),
+      ).toBe(true);
+    }
+    // maxPendingTasks(40) 초과 시 백프레셔로 거부하고 droppedCount 증가.
+    expect(queue.enqueue({ id: "overflow", label: "overflow", priority: 0, wgslCode: "/*overflow*/", entryPoint: "overflow" })).toBe(false);
+    expect(queue.getMetrics().droppedCount).toBe(1);
+
+    queue.start();
+    for (let i = 0; i < 40; i += 1) {
+      await manual.runNext(10, false);
+    }
+    expect(compileOrder.slice(0, 2)).toEqual(["high_a", "high_b"]);
+    expect(compileOrder[compileOrder.length - 1]).toBe("low_a");
+    expect(queue.getMetrics().cachedShaderModules).toBeLessThanOrEqual(2);
+    expect(queue.getMetrics().evictedShaderModules).toBeGreaterThan(0);
+
+    // 완료된 레코드가 상한(42)을 넘어도 pending이 아닌 가장 오래된 완료 레코드를 정리하며 수용한다.
+    for (let i = 0; i < 6; i += 1) {
+      expect(queue.enqueue({ id: `post-${i}`, label: `post-${i}`, priority: 1, wgslCode: "/*post*/", entryPoint: `post_${i}` })).toBe(true);
+    }
+    expect(queue.getMetrics().totalTasks).toBeLessThanOrEqual(42);
+
+    queue.dispose();
+    expect(queue.getMetrics().cachedShaderModules).toBe(0);
+    expect(queue.getMetrics().shaderCacheBytes).toBe(0);
   });
 });

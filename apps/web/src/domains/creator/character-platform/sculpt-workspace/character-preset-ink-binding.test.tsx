@@ -4,8 +4,9 @@
  * 펜선이 한 단계로 들어가고 실행 취소 · 다시 실행 한 번에 함께 움직이는지, 워크벤치의 세 가지 펜선 선택지가 맞게
  * 합치는지 본다.
  */
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene } from "three";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
@@ -18,6 +19,7 @@ import {
   type CharacterSurfaceInkStroke,
 } from "../surface-ink/character-surface-ink";
 import { captureCharacterPresetInk } from "../surface-ink/character-surface-ink-transfer";
+import { characterSurfaceObjectPath, characterSurfaceTopologyRevision } from "../surface-ink/character-surface-ink-three-mesh";
 import { classifyCharacterSurfaceInkStroke, createCharacterInkPartContext } from "../surface-ink/character-surface-ink-part-classifier";
 import { HEAD_A, createSyntheticInkHead, leftCreasePoints, syntheticInkStroke } from "../surface-ink/character-ink-head.test-fixture";
 import { useCharacterPlatformWorkbench } from "../ui/use-character-platform-workbench";
@@ -245,5 +247,95 @@ describe("펜선 묶음 프리셋 — V3 문서 바인딩과 워크벤치 선택
     expect(ok).toBe(true);
     expect(hook.result.current.workbench.authoring.snapshot.historyLength).toBe(before.historyLength + 1);
     expect(hook.result.current.h.avatarForgeState.face.headHeight).toBe(1);
+  });
+
+  it("커밋 후 새로 장착되는 비얼굴 파츠 메시 위 프리셋 펜선도 needs-reprojection 에서 valid 로 승격한다", async () => {
+    const sourceScene = new Scene();
+    const sourceRoot = new Group();
+    sourceRoot.name = head.vrm.scene.name || "AvatarRoot";
+    const garmentMesh = new Mesh(new BoxGeometry(0.4, 0.4, 0.4), new MeshBasicMaterial());
+    garmentMesh.name = "CostumeBlazerMesh";
+    sourceRoot.add(garmentMesh);
+    sourceScene.add(sourceRoot);
+    sourceScene.updateMatrixWorld(true);
+
+    const meshAssetId = characterSurfaceObjectPath(garmentMesh);
+    const topologyRevision = characterSurfaceTopologyRevision("src-garment", garmentMesh);
+    const anchorBase = {
+      meshAssetId, topologyRevision, primitiveIndex: 0, triangleIndex: 0,
+      barycentric: [0.6, 0.2, 0.2] as const, localNormal: [0, 0, 1] as const, localTangent: [1, 0, 0] as const,
+      skinIndices: [0, 0, 0, 0] as const, skinWeights: [1, 0, 0, 0] as const, pressure: 0.7, width: 1,
+    };
+    const garmentStroke: CharacterSurfaceInkStroke = {
+      strokeId: "garment-lapel", meshAssetId, topologyRevision, status: "valid", partScope: { kind: "garment", slot: "top" },
+      style: presetCrease.style,
+      anchors: [anchorBase, { ...anchorBase, barycentric: [0.2, 0.6, 0.2] as const }],
+    };
+    const garmentInk = captureCharacterPresetInk({
+      document: inkDocument([garmentStroke]), parts: ["garment:top"], scene: sourceScene, vrm: null,
+    }).ink;
+    expect(garmentInk).not.toBeNull();
+
+    const base = createCharacterPartPreset({
+      presetId: "bundle:garment", name: "상의 펜선 묶음", kind: "character-variant", scope: "personal",
+      document: v2Document(), includeColors: false, includeControls: false,
+    });
+    const garmentPreset: CharacterPartPreset = {
+      ...base,
+      kind: "bundle",
+      payload: {
+        parts: ["face-shape", "top"],
+        slots: [{ slot: "face-shape", selections: [{ entryId: "face-shape:long", entryVersion: "1", providerId: "toonstudio-builtin", catalogRevision: "character-slot-catalog-v1" }] }],
+        ink: garmentInk!,
+      },
+    };
+
+    const dynamicScene = new Scene();
+    const clonedHead = createSyntheticInkHead(HEAD_A);
+    dynamicScene.add(clonedHead.vrm.scene);
+    const attachedGarment = garmentMesh.clone();
+    function useAsyncMountHost() {
+      const [customColors, setCustomColors] = useState<Record<string, string>>({});
+      const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);
+      const [expressionWeights, setExpressionWeights] = useState<Record<string, number>>({});
+      const [activeExpressionId, setActiveExpressionId] = useState("");
+      const captureRef = useMemo(() => ({ current: { scene: dynamicScene } }), []);
+      const hasAttached = avatarForgeState.face.headHeight > 1.05;
+      useEffect(() => {
+        if (hasAttached && !clonedHead.vrm.scene.getObjectByName(attachedGarment.name)) {
+          clonedHead.vrm.scene.add(attachedGarment);
+          clonedHead.vrm.scene.updateMatrixWorld(true);
+        } else if (!hasAttached && attachedGarment.parent) {
+          attachedGarment.parent.remove(attachedGarment);
+        }
+      }, [hasAttached]);
+      return vrmPoserHostFixture({
+        activeModelId: MODEL_ID, status: "ready", vrm: clonedHead.vrm, captureRef, customColors, setCustomColors,
+        avatarForgeState, handleAvatarForgeChange, wardrobeMetrics: {}, wardrobeState: {},
+        setWardrobeState: () => undefined, setExpressionWeights, expressionWeights,
+        activeExpressionId, setActiveExpressionId,
+      });
+    }
+
+    const hook = renderHook(() => {
+      const h = useAsyncMountHost();
+      const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
+      return useCharacterPlatformWorkbench(h, runtime, { documentAuthority: true });
+    });
+    await waitFor(() => expect(hook.result.current.authoring.hydrated).toBe(true));
+    await waitFor(() => expect(hook.result.current.hostRuntime.pending).toBe(false));
+    const before = hook.result.current.authoring.snapshot;
+
+    let ok = false;
+    act(() => { ok = hook.result.current.applyPreset(garmentPreset, "replace"); });
+    expect(ok).toBe(true);
+    await waitFor(() => {
+      const promoted = hook.result.current.authoring.snapshot.document.surfaceInk.layers
+        .flatMap((layer) => layer.strokes)
+        .find((stroke) => stroke.strokeId.startsWith("preset-ink:"));
+      expect(promoted?.status).toBe("valid");
+    });
+    // 승격만 반영하며 추가 undo 단계를 늘리지 않는다.
+    expect(hook.result.current.authoring.snapshot.historyLength).toBe(before.historyLength + 1);
   });
 });

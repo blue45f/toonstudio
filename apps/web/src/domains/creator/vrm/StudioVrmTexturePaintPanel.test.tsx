@@ -4,6 +4,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  StudioVrmPaintChannelControls,
+} from "./StudioVrmPaintChannelControls";
+import {
   StudioVrmTexturePaintPanel,
   type StudioVrmTexturePaintPanelProps,
   type StudioVrmTexturePaintPanelSettings,
@@ -404,5 +407,49 @@ describe("StudioVrmTexturePaintPanel", () => {
     expect((screen.getByLabelText("표면 페인트 HEX 색상") as HTMLInputElement).disabled).toBe(
       false,
     );
+  });
+
+  it("스칼라 채널에서도 스포이드 버튼은 숨기지 않고 금속성 슬라이더는 청색 채널을 읽는다", () => {
+    const onEyedropperToggle = vi.fn();
+    renderPanel({
+      channel: "metalness",
+      supportedChannels: ["baseColor", "roughness", "metalness", "opacity"],
+      onChannelChange: vi.fn(),
+      onEyedropperToggle,
+    });
+
+    const eyedropper = screen.getByRole("button", { name: "표면 스포이드" });
+    expect(eyedropper.closest("[hidden]")).toBeNull();
+    fireEvent.click(eyedropper);
+    expect(onEyedropperToggle).toHaveBeenCalledOnce();
+    expect((screen.getByLabelText("표면 페인트 색상 선택") as HTMLInputElement).hidden).toBe(true);
+    expect((screen.getByLabelText("표면 페인트 HEX 색상") as HTMLInputElement).hidden).toBe(true);
+
+    cleanup();
+    const { rerender } = render(
+      <StudioVrmPaintChannelControls
+        channel="metalness"
+        supportedChannels={["baseColor", "roughness", "metalness"]}
+        color="#1080ff"
+        disabled={false}
+        onChannelChange={vi.fn()}
+        onColorChange={vi.fn()}
+      />,
+    );
+    const metalSlider = screen.getByRole("slider") as HTMLInputElement;
+    expect(metalSlider.value).toBe("255");
+
+    rerender(
+      <StudioVrmPaintChannelControls
+        channel="roughness"
+        supportedChannels={["baseColor", "roughness", "metalness"]}
+        color="#1080ff"
+        disabled={false}
+        onChannelChange={vi.fn()}
+        onColorChange={vi.fn()}
+      />,
+    );
+    const roughSlider = screen.getByRole("slider") as HTMLInputElement;
+    expect(roughSlider.value).toBe("128");
   });
 });
