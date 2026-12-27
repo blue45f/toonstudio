@@ -6,6 +6,7 @@
  *   24fps FCPXML v1.10 + CMX 3600 EDL + 통합 SRT + 한글 립싱크 X-Sheet + Rights BOM 매니페스트를
  *   단일 `.zip` 바이너리로 즉시 패키징한다.
  */
+import { calculateStudioCrc32 } from "../../studio-crc32";
 import { buildAnansiComicInfoXml } from "./story-anansi-comicinfo-xml";
 import { buildEpisodeOklab3dCubeLut } from "./story-anisotropic-kuwahara-and-lut";
 import { buildEpub33RegionNavXhtml } from "./story-balloon-spring-and-guided-epub";
@@ -60,26 +61,9 @@ export const WEBTOON_SUBMISSION_PLATFORMS: Readonly<Record<WebtoonSubmissionPlat
   "global-800": Object.freeze({ id: "global-800", labelKo: "글로벌 웹툰 비율 (800×1280)", targetWidthPx: 800, targetSliceHeightPx: 1280 }),
 });
 
-const CRC32_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let bit = 0; bit < 8; bit += 1) {
-      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
-
-/** IEEE 802.3 표준 부호 없는 32비트 CRC-32 체크섬을 무할당 루프로 계산한다. */
+/** IEEE 802.3 표준 부호 없는 32비트 CRC-32 체크섬을 slicing-by-16 공용 코어로 계산한다. */
 export function computeIEEE8023Crc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < bytes.length; i += 1) {
-    const idx = (crc ^ (bytes[i] ?? 0)) & 0xff;
-    crc = (CRC32_TABLE[idx] ?? 0) ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
+  return calculateStudioCrc32(bytes);
 }
 
 function pngDataUrlToBinaryBytes(dataUrl: string): Uint8Array {

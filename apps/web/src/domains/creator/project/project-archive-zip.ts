@@ -7,6 +7,7 @@
  * codecs stay in studio-project-archive.ts and are consumed through its
  * exported surface.
  */
+import { calculateStudioCrc32 } from "../studio-crc32";
 import type { StudioPackageArchiveSource } from "../studio-package-archive";
 import {
   SAFE_ARCHIVE_PATH_PATTERN,
@@ -48,24 +49,6 @@ function uint16(bytes: Uint8Array, offset: number): number {
 
 function uint32(bytes: Uint8Array, offset: number): number {
   return new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, true);
-}
-
-const crc32Table = (() => {
-  const table = new Uint32Array(256);
-  for (let index = 0; index < table.length; index += 1) {
-    let value = index;
-    for (let bit = 0; bit < 8; bit += 1) {
-      value = (value & 1) === 1 ? 0xedb8_8320 ^ (value >>> 1) : value >>> 1;
-    }
-    table[index] = value >>> 0;
-  }
-  return table;
-})();
-
-function crc32(bytes: Uint8Array): number {
-  let value = 0xffff_ffff;
-  for (const byte of bytes) value = (value >>> 8) ^ (crc32Table[(value ^ byte) & 0xff] ?? 0);
-  return (value ^ 0xffff_ffff) >>> 0;
 }
 
 export function createZipReader(source: StudioPackageArchiveSource, limits: StudioProjectArchiveLimits): ZipReader {
@@ -264,7 +247,7 @@ export async function readVerifiedEntry(
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
   const bytes = await reader.read(entry.dataOffset, entry.uncompressedBytes, signal);
-  if (crc32(bytes) !== entry.crc32) {
+  if (calculateStudioCrc32(bytes) !== entry.crc32) {
     fail("CRC_MISMATCH", "zipEntryCrcFailed", { path: entry.path });
   }
   return bytes;
