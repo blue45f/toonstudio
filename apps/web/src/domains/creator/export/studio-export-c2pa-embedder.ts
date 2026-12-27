@@ -81,8 +81,12 @@ export function parsePngChunks(pngBytes: Uint8Array): readonly PngChunkRecord[] 
   if (!isValidPngBytes(pngBytes)) {
     throw new Error("유효한 PNG 파일 헤더가 아니에요.");
   }
+  if (pngBytes.length < PNG_SIGNATURE_LENGTH + 12) {
+    throw new Error("손상되거나 잘린 PNG 파일이에요.");
+  }
   const chunks: PngChunkRecord[] = [];
   let offset = PNG_SIGNATURE_LENGTH;
+  let sawEnd = false;
   while (offset + 12 <= pngBytes.length) {
     const length = readUint32BE(pngBytes, offset);
     const dataStart = offset + 8;
@@ -91,6 +95,9 @@ export function parsePngChunks(pngBytes: Uint8Array): readonly PngChunkRecord[] 
       throw new Error("손상된 PNG 청크 길이가 감지됐어요.");
     }
     const type = decodeAscii(pngBytes.subarray(offset + 4, dataStart));
+    if (!/^[A-Za-z]{4}$/u.test(type)) {
+      throw new Error("손상된 PNG 청크 형식이 감지됐어요.");
+    }
     const data = pngBytes.subarray(dataStart, dataEnd);
     const expectedCrc = readUint32BE(pngBytes, dataEnd);
     const actualCrc = computeCrc32(pngBytes.subarray(offset + 4, dataEnd));
@@ -102,7 +109,19 @@ export function parsePngChunks(pngBytes: Uint8Array): readonly PngChunkRecord[] 
       crcValid: expectedCrc === actualCrc,
     });
     offset = dataEnd + 4;
-    if (type === "IEND") break;
+    if (type === "IEND") {
+      if (length !== 0) {
+        throw new Error("손상된 PNG IEND 청크가 감지됐어요.");
+      }
+      sawEnd = true;
+      break;
+    }
+  }
+  if (chunks.length === 0 || !sawEnd) {
+    throw new Error("손상되거나 잘린 PNG 파일이에요.");
+  }
+  if (chunks[0]?.type !== "IHDR" || chunks[0].data.length !== 13) {
+    throw new Error("유효한 PNG IHDR 청크가 없어요.");
   }
   return chunks;
 }

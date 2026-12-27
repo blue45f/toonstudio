@@ -2,7 +2,8 @@ import { COMIC_WORLD_SERVER_PATH, StudioComicWorldSnapshotSchema } from "@toonst
 
 import type { StudioAiAssistToolId } from "../studio-ai-assist-ux";
 import type { StudioAiComicDirectorApiClient } from "../studio-ai-comic-director-api";
-import type { StudioAiComicDirectorSessionDocument } from "../studio-ai-comic-director-session";
+import { createStudioAiComicDirectorSession } from "../studio-ai-comic-director-session";
+import { hydrateStudioComicCreationSettings } from "../studio-comic-creation-settings";
 import type { StudioAgentToolTransport } from "./studio-agent-plan-runner";
 import {
   compileStoryPromptForAgent,
@@ -163,15 +164,25 @@ export function createStudioAgentAccountTransport(input: {
         const sessionId = String(args.sessionId);
         const expectedRevision = Number(args.expectedRevision);
         if (expectedRevision === 0) {
-          const baseSession = {
-            version: 1, id: sessionId, workId: null, remixSourceWorkId: null, title: String(args.title),
-            entrySource: "short-story", stage: "brief", status: "draft", revision: 0, baseDocumentRevision: null,
-            storyText: String(args.storyText), characterDescription: "",
-            creationSettings: { version: 1, artStyleId: String(args.artStyleId), dialogueLanguage: String(args.language) },
-            scenes: [], visualBible: { version: 1, revision: 1, status: "draft", entries: [], updatedAt: new Date().toISOString() },
-            automation: { version: 1, mode: "review", maxAutoRetries: 0, paused: true, checkpoints: [] },
-            jobs: [], approval: null, updatedAt: new Date().toISOString(),
-          } as unknown as StudioAiComicDirectorSessionDocument;
+          const creationSettings = hydrateStudioComicCreationSettings({
+            version: 1,
+            artStyleId: args.artStyleId,
+            dialogueLanguage: args.language,
+          });
+          if (!creationSettings) {
+            return {
+              ok: false,
+              code: "invalid_creation_settings",
+              messageKo: "지원하지 않는 화풍 또는 대사 언어예요.",
+            };
+          }
+          const baseSession = createStudioAiComicDirectorSession({
+            id: sessionId,
+            title: String(args.title),
+            entrySource: "short-story",
+            storyText: String(args.storyText),
+            creationSettings,
+          });
           const created = await input.directorApi.createSession(baseSession);
           if (!created.ok) return { ok: false, code: created.code, messageKo: created.message, httpStatus: created.code === "conflict" ? 409 : undefined, serverRevision: created.currentRevision };
           return { ok: true, summaryKo: `콘티 세션 생성 revision ${created.data.revision}`, savedRevision: created.data.revision, output: { id: created.data.id, revision: created.data.revision } };

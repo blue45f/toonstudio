@@ -75,6 +75,7 @@ export function StudioEpisodeLocalizationBatchSection({
   const sourceSelectId = useId();
   const imageSelectId = useId();
   const pasteAreaId = useId();
+  const xliffHintId = useId();
   const [sourceLocale, setSourceLocale] = useState("ko");
   const [verticalWriting, setVerticalWriting] = useState(false);
   const [targetLocales, setTargetLocales] = useState<string[]>(["en", "ja", "es"]);
@@ -99,6 +100,20 @@ export function StudioEpisodeLocalizationBatchSection({
   const effectiveElementId = imageCandidates.some((c) => c.elementId === selectedElementId)
     ? selectedElementId
     : (imageCandidates.find((c) => c.reason === null) ?? imageCandidates[0])?.elementId ?? "";
+  const effectiveImageSrc = useMemo(() => {
+    if (!effectiveElementId) return "";
+    for (const page of pages) {
+      const match = page.elements.find((el) => el.id === effectiveElementId && el.type === "image");
+      if (match && match.type === "image") return match.src;
+    }
+    return "";
+  }, [effectiveElementId, pages]);
+  const visionConsentKey = `${sourceLocale}\0${effectiveElementId}\0${effectiveImageSrc}`;
+  const [prevVisionConsentKey, setPrevVisionConsentKey] = useState(visionConsentKey);
+  if (prevVisionConsentKey !== visionConsentKey) {
+    setPrevVisionConsentKey(visionConsentKey);
+    if (visionConsent) setVisionConsent(false);
+  }
   const effectiveTargets = useMemo(
     () => targetLocales.filter((code) => code !== sourceLocale),
     [sourceLocale, targetLocales],
@@ -106,6 +121,9 @@ export function StudioEpisodeLocalizationBatchSection({
   const hasAnySource = canvasCount > 0 || ocrDrafts.length > 0 || pastedText.trim().length > 0;
   const canRun = !busy && !ocrBusy && effectiveTargets.length > 0 && hasAnySource && (configured || translateChunk !== undefined);
   const bundle = useMemo(() => (result ? buildEpisodeLocalizationExportBundle(result) : null), [result]);
+  const xliffEntries = useMemo(() => (bundle ? Object.entries(bundle.xliffByLocale) : []), [bundle]);
+  const xliffFirstLocale = xliffEntries[0]?.[0] ?? null;
+  const hasMultipleXliff = xliffEntries.length > 1;
 
   useEffect(() => () => { abortRef.current?.abort(); }, []);
 
@@ -420,9 +438,23 @@ export function StudioEpisodeLocalizationBatchSection({
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" onClick={() => void handleDownload("json")} className={btnClass("secondary")}><Download size={12} aria-hidden />JSON</button>
             <button type="button" onClick={() => void handleDownload("csv")} className={btnClass("secondary")}><Download size={12} aria-hidden />CSV</button>
-            <button type="button" onClick={() => void handleDownload("xliff")} className={btnClass("secondary")}><Download size={12} aria-hidden />XLIFF</button>
+            <button
+              type="button"
+              onClick={() => void handleDownload("xliff")}
+              disabled={xliffEntries.length === 0}
+              aria-describedby={hasMultipleXliff ? xliffHintId : undefined}
+              className={btnClass("secondary")}
+            >
+              <Download size={12} aria-hidden />
+              {hasMultipleXliff ? "첫 언어 XLIFF" : "XLIFF"}
+            </button>
             <button type="button" onClick={() => void handleDownload("zip")} className={btnClass("secondary")}><FileArchive size={12} aria-hidden />ZIP</button>
           </div>
+          {hasMultipleXliff && xliffFirstLocale ? (
+            <p id={xliffHintId} role="note" className="text-xs leading-relaxed text-fg-2">
+              첫 언어 XLIFF({localeLabel(xliffFirstLocale)})만 내려받아요. 전체 언어는 ZIP을 이용해 주세요.
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

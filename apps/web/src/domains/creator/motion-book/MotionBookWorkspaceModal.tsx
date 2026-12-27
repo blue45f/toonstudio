@@ -4,7 +4,7 @@
 
 import { BookOpen, Layers, X } from "lucide-react";
 import type { JSX } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { listSerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
@@ -32,6 +32,30 @@ export function MotionBookWorkspaceModal({
   const [activePanelId, setActivePanelId] = useState<string | null>(null);
   const [serialAssets, setSerialAssets] = useState<readonly MotionBookSerialAssetInput[]>([]);
   const [assetNotice, setAssetNotice] = useState<string | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onCloseRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      if (previouslyFocused && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -115,6 +139,7 @@ export function MotionBookWorkspaceModal({
             <span className="text-xs text-fg-2 [word-break:keep-all]">{assetNotice}</span>
           ) : null}
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="모션북 닫기"

@@ -129,11 +129,115 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "JSON" }));
     fireEvent.click(screen.getByRole("button", { name: "CSV" }));
-    fireEvent.click(screen.getByRole("button", { name: "XLIFF" }));
+    expect(screen.getByText(/전체 언어는 ZIP을 이용해 주세요/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "첫 언어 XLIFF" }));
     fireEvent.click(screen.getByRole("button", { name: "ZIP" }));
 
     await waitFor(() => {
       expect(createObjectUrl).toHaveBeenCalledTimes(4);
     });
+  });
+
+  it("원문 언어·선택 이미지·이미지 원본이 바뀌면 외부 전송 동의를 false로 자동 초기화한다", () => {
+    const pagesWithTwoImages = makePages();
+    pagesWithTwoImages[0]!.elements.push({
+      id: "img-2",
+      type: "image",
+      name: "원고 2",
+      src: "data:image/png;base64,AAAA",
+      x: 0,
+      y: 0,
+      width: 720,
+      height: 1200,
+      rotation: 0,
+    });
+
+    const { rerender } = render(
+      <StudioEpisodeLocalizationBatchSection
+        pages={pagesWithTwoImages}
+        configured
+        activeLocale="source"
+        glossary=""
+        measurer={stubMeasurer}
+      />,
+    );
+
+    const localeSelect = screen.getByLabelText("원문 언어");
+    fireEvent.change(localeSelect, { target: { value: "ja" } });
+    const getConsent = () => screen.getByRole("checkbox", { name: /외부 서버 전송에 동의해요/ }) as HTMLInputElement;
+    const getVisionBtn = () => screen.getByRole("button", { name: "서버 비전 OCR로 읽기" }) as HTMLButtonElement;
+
+    fireEvent.click(getConsent());
+    expect(getConsent().checked).toBe(true);
+    expect(getVisionBtn().disabled).toBe(false);
+
+    // 원문 언어 변경 → 동의 해제
+    fireEvent.change(localeSelect, { target: { value: "zh-Hans" } });
+    expect(getConsent().checked).toBe(false);
+    expect(getVisionBtn().disabled).toBe(true);
+
+    // 이전 언어로 돌아가도 해제 유지
+    fireEvent.change(localeSelect, { target: { value: "ja" } });
+    expect(getConsent().checked).toBe(false);
+
+    // 대상 이미지 변경 → 동의 해제
+    fireEvent.click(getConsent());
+    expect(getConsent().checked).toBe(true);
+    fireEvent.change(screen.getByLabelText("OCR 대상 이미지"), { target: { value: "img-2" } });
+    expect(getConsent().checked).toBe(false);
+    expect(getVisionBtn().disabled).toBe(true);
+
+    // 같은 elementId의 이미지 src 변경 → 동의 해제
+    fireEvent.click(getConsent());
+    expect(getConsent().checked).toBe(true);
+    const updatedSrcPages = makePages();
+    updatedSrcPages[0]!.elements.push({
+      id: "img-2",
+      type: "image",
+      name: "원고 2",
+      src: "data:image/png;base64,BBBB",
+      x: 0,
+      y: 0,
+      width: 720,
+      height: 1200,
+      rotation: 0,
+    });
+    rerender(
+      <StudioEpisodeLocalizationBatchSection
+        pages={updatedSrcPages}
+        configured
+        activeLocale="source"
+        glossary=""
+        measurer={stubMeasurer}
+      />,
+    );
+    expect(getConsent().checked).toBe(false);
+    expect(getVisionBtn().disabled).toBe(true);
+  });
+
+  it("단일 대상 언어만 선택하면 기본 XLIFF 버튼 라벨을 표시하고 다중 언어 안내를 숨긴다", async () => {
+    const translateChunk = vi.fn(async (req) => ({
+      ok: true as const,
+      data: { translations: req.items.map((it: { id: string }) => ({ id: it.id, text: "Let's go!" })) },
+    }));
+    render(
+      <StudioEpisodeLocalizationBatchSection
+        pages={makePages()}
+        configured
+        activeLocale="source"
+        glossary=""
+        measurer={stubMeasurer}
+        translateChunk={translateChunk}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "일본어" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "스페인어" }));
+    fireEvent.click(screen.getByRole("button", { name: "일괄 현지화 실행" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "XLIFF" })).toBeTruthy();
+    });
+    expect(screen.queryByText(/전체 언어는 ZIP을 이용해 주세요/)).toBeNull();
   });
 });
