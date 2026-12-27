@@ -133,8 +133,15 @@ pub fn handle_websocket_upgrade(
                 crate::http_types::reason_phrase(res.status),
                 body_bytes.len()
             );
-            let _ = stream.write_all(wire.as_bytes());
-            let _ = stream.write_all(body_bytes);
+            let failed = stream
+                .write_all(wire.as_bytes())
+                .and_then(|_| stream.write_all(body_bytes))
+                .is_err();
+            crate::http_metrics::finish(
+                res.status,
+                failed,
+                if failed { 0 } else { body_bytes.len() as u64 },
+            );
             return;
         }
     };
@@ -157,9 +164,12 @@ pub fn handle_websocket_upgrade(
                 .is_ok()
             });
         let Some((room, user)) = authorized else {
-            let _ = stream.write_all(
-                b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-            );
+            let failed = stream
+                .write_all(
+                    b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                )
+                .is_err();
+            crate::http_metrics::finish(403, failed, 0);
             return;
         };
         Some((room.to_owned(), user.to_owned()))
@@ -169,17 +179,20 @@ pub fn handle_websocket_upgrade(
 
     if active_ws.fetch_add(1, Ordering::SeqCst) >= MAX_NATIVE_WS_CONNECTIONS {
         active_ws.fetch_sub(1, Ordering::SeqCst);
-        let _ = stream.write_all(
+        let failed = stream.write_all(
             b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-        );
+        ).is_err();
+        crate::http_metrics::finish(503, failed, 0);
         return;
     }
 
     let upgrade_bytes = format_ws_switching_protocols(&accept.accept_key);
     if stream.write_all(&upgrade_bytes).is_err() || stream.flush().is_err() {
         active_ws.fetch_sub(1, Ordering::SeqCst);
+        crate::http_metrics::finish(101, true, 0);
         return;
     }
+    crate::http_metrics::finish(101, false, 0);
 
     let is_eio = !is_raw_tscr_ws
         && (req.query.contains_key("EIO")

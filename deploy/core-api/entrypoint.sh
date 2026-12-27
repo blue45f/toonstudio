@@ -6,6 +6,11 @@ export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$APP_ROOT/deploy/trust/supaba
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=320}"
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 
+if [[ -r "$APP_ROOT/RELEASE_SHA" ]]; then
+  RELEASE_SHA="$(<"$APP_ROOT/RELEASE_SHA")"
+  export RELEASE_SHA
+fi
+
 ROLE="${API_RUNTIME_ROLE:-full}"
 RUNTIME_MODE="${CORE_API_RUNTIME_MODE:-mixed}"
 NEST_ENTRY="$APP_ROOT/apps/api/dist/apps/api/src/main.js"

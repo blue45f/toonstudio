@@ -218,6 +218,8 @@ peerDependencyRules:
 # moves v9's public clock shape onto THREE.Timer, and suppresses only the deliberate
 # unmount event. Remove it when a stable R3F release ships the Timer migration.
 patchedDependencies:
+  # 요청 로그를 끈 경우에도 SDK가 따로 내보내는 오류 원문과 스택을 차단한다.
+  apitally@1.0.2: patches/apitally@1.0.2.patch
   '@capacitor/cli@5.7.8': patches/@capacitor__cli@5.7.8.patch
   node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
   braces@3.0.3: patches/braces@3.0.3.patch

@@ -653,6 +653,10 @@ jobs:
             fi
             cp "$API_PACKAGE_CACHE_DIR/package.json" .release/image/apps/api/package.json
             cp -a "$API_PACKAGE_CACHE_DIR/node_modules" .release/image/apps/api/node_modules
+            # 캐시 복원 시에도 원문 전송을 차단한 SDK와 같은 파일만 배포한다.
+            for file in requestObservation.cjs requestObservation.js; do
+              cmp "apps/api/node_modules/apitally/dist/$file" ".release/image/apps/api/node_modules/apitally/dist/$file"
+            done
             find .release/image/apps/api/node_modules -exec touch -h -d '@0' {} +
             cp -a apps/api/dist .release/image/apps/api/dist
             test -s .release/image/apps/api/dist/apps/api/src/main.js
