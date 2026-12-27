@@ -55,6 +55,17 @@ describe("StudioEmptyCutGuideSnap", () => {
     fireEvent.doubleClick(closeup);
     expect(closeup.getAttribute("data-cut-guide-state")).toBe("guide");
 
+    // 실제 브라우저의 detail=1 -> detail=2 -> dblclick 순서에서도 스냅 설정·해제가 정확히 전환된다.
+    fireEvent.click(closeup, { detail: 1 });
+    fireEvent.click(closeup, { detail: 2 });
+    fireEvent.doubleClick(closeup);
+    expect(closeup.getAttribute("data-cut-guide-state")).toBe("snap");
+
+    fireEvent.click(closeup, { detail: 1 });
+    fireEvent.click(closeup, { detail: 2 });
+    fireEvent.doubleClick(closeup);
+    expect(closeup.getAttribute("data-cut-guide-state")).toBe("guide");
+
     // 다시 1탭하면 가이드가 꺼진다.
     fireEvent.click(closeup);
     expect(closeup.getAttribute("data-cut-guide-state")).toBe("off");

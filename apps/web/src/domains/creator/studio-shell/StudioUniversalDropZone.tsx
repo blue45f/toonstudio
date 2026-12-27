@@ -20,7 +20,7 @@ interface ScriptReceiptState {
 }
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp"]);
-const MODEL_3D_EXTENSIONS = new Set(["glb", "gltf", "vrm"]);
+const MODEL_3D_EXTENSIONS = new Set(["glb", "gltf", "obj", "vrm"]);
 const SCRIPT_EXTENSIONS = new Set(["txt", "md"]);
 const MAX_SCRIPT_READ_BYTES = 512 * 1024;
 const FORWARDED_DROP_EVENTS = new WeakSet<Event>();
@@ -41,19 +41,35 @@ function classifyByExtension(name: string): UniversalDropKind | null {
   return null;
 }
 
-function classifyByMime(mime: string): UniversalDropKind | null {
-  const normalized = mime.trim().toLowerCase();
+function classifyByMime(
+  mime: string,
+  options: { readonly allowPlainTextScript?: boolean } = {},
+): UniversalDropKind | null {
+  const normalized = mime.split(";")[0]?.trim().toLowerCase() ?? "";
   if (!normalized) return null;
   if (normalized === "image/png" || normalized === "image/jpeg" || normalized === "image/webp") {
     return "image";
   }
-  if (normalized === "model/gltf-binary" || normalized === "model/gltf+json" || normalized === "model/vrm") {
+  if (normalized === "model/gltf-binary" || normalized === "model/gltf+json" || normalized === "model/obj" || normalized === "model/vrm") {
     return "model-3d";
   }
-  if (normalized === "text/plain" || normalized === "text/markdown") {
+  if (normalized === "text/markdown") {
     return "script";
   }
+  if (normalized === "text/plain") {
+    return options.allowPlainTextScript === false ? null : "script";
+  }
   return null;
+}
+
+function classifyDroppedFile(file: Pick<File, "name" | "type">): UniversalDropKind | null {
+  const byExt = classifyByExtension(file.name);
+  if (byExt) return byExt;
+  const ext = extensionOf(file.name);
+  // .obj·.gpl·.csv처럼 명시적 확장자가 있으면 text/plain MIME이어도 대본 파일로 가로채지 않는다.
+  return classifyByMime(file.type, {
+    allowPlainTextScript: ext === null || SCRIPT_EXTENSIONS.has(ext),
+  });
 }
 
 function transferHasFiles(dataTransfer: DataTransfer | null): boolean {
@@ -76,7 +92,7 @@ function inspectDataTransfer(dataTransfer: DataTransfer | null): DropOverlaySumm
   if (dataTransfer.files && dataTransfer.files.length > 0) {
     for (const file of Array.from(dataTransfer.files)) {
       if (!sampleName && file.name.trim()) sampleName = file.name.trim();
-      const kind = classifyByExtension(file.name) ?? classifyByMime(file.type);
+      const kind = classifyDroppedFile(file);
       if (kind) detected.add(kind);
     }
     return {
@@ -90,7 +106,8 @@ function inspectDataTransfer(dataTransfer: DataTransfer | null): DropOverlaySumm
     for (let index = 0; index < dataTransfer.items.length; index += 1) {
       const item = dataTransfer.items[index];
       if (!item || item.kind !== "file") continue;
-      const kind = classifyByMime(item.type);
+      // dragover 단계에서는 파일명이 없어 text/plain(.obj·.gpl·.txt)을 대본으로 단정하지 않는다.
+      const kind = classifyByMime(item.type, { allowPlainTextScript: false });
       if (kind) detected.add(kind);
     }
   }
@@ -186,6 +203,7 @@ export function StudioUniversalDropZone() {
 
     const onCaptureScriptDragOver = (event: DragEvent) => {
       if (FORWARDED_DROP_EVENTS.has(event) || !isCanvasViewportTarget(event.target)) return;
+      if (!event.dataTransfer?.files || event.dataTransfer.files.length === 0) return;
       const summary = inspectDataTransfer(event.dataTransfer);
       if (!summary || !isScriptOnlySummary(summary)) return;
       event.preventDefault();
@@ -248,19 +266,19 @@ export function StudioUniversalDropZone() {
       if (droppedFiles.length === 0) return;
 
       const canvasFiles = droppedFiles.filter((file) => {
-        const kind = classifyByExtension(file.name) ?? classifyByMime(file.type);
+        const kind = classifyDroppedFile(file);
         return kind === "image" || kind === "model-3d";
       });
       const scriptFile = droppedFiles.find((file) => {
-        const kind = classifyByExtension(file.name) ?? classifyByMime(file.type);
+        const kind = classifyDroppedFile(file);
         return kind === "script";
       });
 
       if (canvasFiles.length === 0 && !scriptFile) {
         setStatusNotice(
           bt(
-            "지원 형식: PNG · JPG · WEBP · GLB · GLTF · VRM · TXT · MD",
-            "Supported formats: PNG · JPG · WEBP · GLB · GLTF · VRM · TXT · MD",
+            "지원 형식: PNG · JPG · WEBP · GLB · GLTF · OBJ · VRM · TXT · MD",
+            "Supported formats: PNG · JPG · WEBP · GLB · GLTF · OBJ · VRM · TXT · MD",
           ),
         );
         return;
@@ -346,8 +364,8 @@ export function StudioUniversalDropZone() {
     if (!overlay) return "";
     if (overlay.unsupported) {
       return bt(
-        "지원 형식: PNG · JPG · WEBP · GLB · GLTF · VRM · TXT · MD",
-        "Supported formats: PNG · JPG · WEBP · GLB · GLTF · VRM · TXT · MD",
+        "지원 형식: PNG · JPG · WEBP · GLB · GLTF · OBJ · VRM · TXT · MD",
+        "Supported formats: PNG · JPG · WEBP · GLB · GLTF · OBJ · VRM · TXT · MD",
       );
     }
     if (overlay.kinds.length === 1) {
@@ -360,7 +378,7 @@ export function StudioUniversalDropZone() {
       if (only === "model-3d") {
         return overlay.sampleName
           ? bt(`3D 모델 놓기 · ${overlay.sampleName} 불러오기`, `Drop 3D model · Import ${overlay.sampleName}`)
-          : bt("3D 모델 놓기 · 무대에 바로 불러오기 (GLB · GLTF · VRM)", "Drop 3D model · Import into stage (GLB · GLTF · VRM)");
+          : bt("3D 모델 놓기 · 무대에 바로 불러오기 (GLB · GLTF · OBJ · VRM)", "Drop 3D model · Import into stage (GLB · GLTF · OBJ · VRM)");
       }
       return overlay.sampleName
         ? bt(`대본 놓기 · ${overlay.sampleName} 내용 확인`, `Drop script · Open ${overlay.sampleName}`)
@@ -378,8 +396,8 @@ export function StudioUniversalDropZone() {
       );
     }
     return bt(
-      "이미지(PNG·JPG·WEBP) · 3D(GLB·GLTF·VRM) · 대본(TXT·MD) 파일을 놓아 배치",
-      "Drop image (PNG·JPG·WEBP), 3D (GLB·GLTF·VRM), or script (TXT·MD) files",
+      "이미지(PNG·JPG·WEBP) · 3D(GLB·GLTF·OBJ·VRM) · 대본(TXT·MD) 파일을 놓아 배치",
+      "Drop image (PNG·JPG·WEBP), 3D (GLB·GLTF·OBJ·VRM), or script (TXT·MD) files",
     );
   };
 

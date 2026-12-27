@@ -1,5 +1,5 @@
 import { Lock } from "lucide-react";
-import { useEffect, useId, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -89,12 +89,37 @@ export function StudioEmptyCutGuideSnap(): ReactElement {
   const activeGuide = useActiveEmptyCutGuide();
   const currentOwnerId = useEmptyCutGuideOverlayOwner();
 
+  const pendingSingleTapPrevRef = useRef<{
+    readonly kind: StudioEmptyCutGuideKind;
+    readonly guide: ReturnType<typeof useActiveEmptyCutGuide>;
+    readonly timerId: number | null;
+  } | null>(null);
+
+  const clearPendingSingleTap = () => {
+    if (pendingSingleTapPrevRef.current?.timerId !== null && pendingSingleTapPrevRef.current?.timerId !== undefined) {
+      window.clearTimeout(pendingSingleTapPrevRef.current.timerId);
+    }
+    pendingSingleTapPrevRef.current = null;
+  };
+
   useEffect(() => registerEmptyCutGuideOwner(ownerId), [ownerId]);
+  useEffect(() => clearPendingSingleTap, []);
 
   const handleTap = (kind: StudioEmptyCutGuideKind, event: MouseEvent<HTMLButtonElement>) => {
     // 더블탭의 두 번째 click은 onDoubleClick 스냅 토글에 맡겨 깜박임을 막는다.
     if (event.detail >= 2) return;
+    clearPendingSingleTap();
     if (activeGuide?.kind === kind) {
+      const timerId = typeof window !== "undefined"
+        ? window.setTimeout(() => {
+          pendingSingleTapPrevRef.current = null;
+        }, 650)
+        : null;
+      pendingSingleTapPrevRef.current = {
+        kind,
+        guide: activeGuide,
+        timerId,
+      };
       setEmptyCutGuideState(null);
       return;
     }
@@ -102,7 +127,12 @@ export function StudioEmptyCutGuideSnap(): ReactElement {
   };
 
   const handleDoubleTap = (kind: StudioEmptyCutGuideKind) => {
-    if (activeGuide?.kind === kind && activeGuide.snapped) {
+    const pending = pendingSingleTapPrevRef.current;
+    clearPendingSingleTap();
+    const prevGuide = pending && pending.kind === kind
+      ? pending.guide
+      : activeGuide;
+    if (prevGuide?.kind === kind && prevGuide.snapped) {
       setEmptyCutGuideState({ kind, snapped: false });
       return;
     }
@@ -110,6 +140,7 @@ export function StudioEmptyCutGuideSnap(): ReactElement {
   };
 
   const handleKeyDown = (kind: StudioEmptyCutGuideKind, event: KeyboardEvent<HTMLButtonElement>) => {
+    clearPendingSingleTap();
     if (event.key === "Enter" && event.shiftKey) {
       event.preventDefault();
       handleDoubleTap(kind);

@@ -4,6 +4,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { StudioOfflinePanelBoundary } from "../../offline/StudioOfflinePanelBoundary";
 import { resolveStudioLocalDocumentSource } from "../../studio-local-document-source";
 import { studioEditorInstanceKey } from "../../workspace/editor-scope";
+import { studioBrowserStorageEstimator } from "../../workspace/browser-storage-estimator";
 import { studioWorkspaceDocumentIdentity } from "../../project/workspace-route";
 import { StudioRouteLoading } from "../../StudioLazySurfaceFallback";
 import { resolveStudioMobileTouchPlan } from "../../hardware/mobile-touch-flow";
@@ -47,17 +48,10 @@ function hasOfflineNavigationFallback(): boolean {
   }
 }
 
-function hasVisibleServiceStatusSlot(): boolean {
-  const slot = getActiveServiceStatusSlot();
-  if (!slot) return false;
-  if (slot.kind === "modal") return true;
-  return slot.element.closest("dialog:not([open]), [hidden]") === null;
-}
-
 function shouldMountStudioOfflinePanelNow(): boolean {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
   if (hasOfflineNavigationFallback()) return true;
-  return hasVisibleServiceStatusSlot();
+  return getActiveServiceStatusSlot() !== null;
 }
 
 function isOfflineAutomationTriggerEvent(event: Event): event is CustomEvent<{ readonly phase: string; readonly message: string }> {
@@ -78,7 +72,6 @@ function DeferredStudioOfflinePanel() {
   useEffect(() => {
     if (needed || typeof window === "undefined") return;
     let active = true;
-    let slotClickCleanup: (() => void) | null = null;
     const activate = () => { if (active) setNeeded(true); };
     const onConnectivity = (event: Event) => {
       if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== "object") return;
@@ -89,25 +82,15 @@ function DeferredStudioOfflinePanel() {
       }
     };
     const syncSlot = () => {
-      slotClickCleanup?.();
-      slotClickCleanup = null;
-      const slot = getActiveServiceStatusSlot();
-      if (!slot) return;
-      if (slot.kind === "modal" || slot.element.closest("dialog:not([open]), [hidden]") === null) {
-        activate();
-        return;
-      }
-      const trigger = slot.summary.closest("button");
-      if (trigger) {
-        trigger.addEventListener("click", activate, { once: true });
-        slotClickCleanup = () => trigger.removeEventListener("click", activate);
-      }
+      // Mount once the editor registers its status slot (even inside a closed save dialog) so the
+      // status-center section attaches and header-summary alerts portal without waiting for a click.
+      if (getActiveServiceStatusSlot() !== null) activate();
     };
     syncSlot();
     const unsubscribeSlot = subscribeModalStatusSlot(syncSlot);
     window.addEventListener("offline", activate);
     window.addEventListener(STUDIO_CONNECTIVITY_EVENT, onConnectivity);
-    void (typeof navigator !== "undefined" ? navigator.storage?.estimate?.() : undefined)
+    void studioBrowserStorageEstimator()?.estimate?.()
       ?.then(({ usage, quota }) => {
         if (typeof usage === "number" && typeof quota === "number" && quota > 0 && usage / quota >= 0.9) {
           activate();
@@ -116,7 +99,6 @@ function DeferredStudioOfflinePanel() {
       .catch(() => undefined);
     return () => {
       active = false;
-      slotClickCleanup?.();
       unsubscribeSlot();
       window.removeEventListener("offline", activate);
       window.removeEventListener(STUDIO_CONNECTIVITY_EVENT, onConnectivity);

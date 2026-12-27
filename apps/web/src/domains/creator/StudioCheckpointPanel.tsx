@@ -53,6 +53,7 @@ export interface StudioCheckpointPanelProps {
   serverError?: string | null;
   onReloadServer?: () => void;
   serverWorkId?: string;
+  resumeScopeKey?: string;
   getCurrentProject?: () => StudioProjectFile;
   getCurrentProjectGeneration?: () => number;
   onRestoreServer?: (
@@ -139,7 +140,7 @@ function safeReadProject(getter: (() => StudioProjectFile) | undefined, fallback
 export function StudioCheckpointPanel({
   open, onClose, checkpoints, error, onCreate, onRestore, onDelete,
   serverRevisions = [], serverCurrentRevision, serverLoading = false, serverError = null,
-  onReloadServer, serverWorkId, getCurrentProject, getCurrentProjectGeneration,
+  onReloadServer, serverWorkId, resumeScopeKey, getCurrentProject, getCurrentProjectGeneration,
   onRestoreServer, onNavigateServerChange,
 }: StudioCheckpointPanelProps) {
   const [name, setName] = useState("");
@@ -177,7 +178,7 @@ export function StudioCheckpointPanel({
   });
   const interactionLocked = serverRestoreBusy;
   const localAtCapacity = checkpoints.length >= STUDIO_CHECKPOINT_LIMIT;
-  const resumeWorkKey = studioResumeWorkKey(serverWorkId);
+  const resumeWorkKey = studioResumeWorkKey(resumeScopeKey ?? serverWorkId);
   const [sessionResume, setSessionResume] = useState<StudioSessionResumeState | null>(() => readStudioSessionResume(resumeWorkKey));
   const [resumeNotice, setResumeNotice] = useState<StudioSessionResumeNotice | null>(null);
   const [resumePageLabels, setResumePageLabels] = useState<Readonly<Record<string, string>>>({});

@@ -126,5 +126,12 @@ describe("studio-session-resume", () => {
     });
     expect(buildStudioSessionResumeFromProject("work-1", { pagesList: [] })).toBeNull();
     expect(studioResumeWorkKey(undefined)).toBe("local-studio-work");
+
+    const sharedPrefix = "a".repeat(165);
+    const keyDoc1 = studioResumeWorkKey(`${sharedPrefix}-doc-1`);
+    const keyDoc2 = studioResumeWorkKey(`${sharedPrefix}-doc-2`);
+    expect(keyDoc1).not.toBe(keyDoc2);
+    expect(keyDoc1.length).toBeLessThanOrEqual(160);
+    expect(keyDoc2.length).toBeLessThanOrEqual(160);
   });
 });

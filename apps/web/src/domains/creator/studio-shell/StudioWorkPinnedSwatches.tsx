@@ -35,7 +35,7 @@ export function StudioWorkPinnedSwatches({
   const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) =>
     formatI18nTemplate(bt(ko, en), values);
   const workspace = useStudioColorWorkspace();
-  const resolvedWorkId = workId ?? workspace?.ownerKey ?? null;
+  const resolvedWorkId = workId ?? workspace?.workId ?? workspace?.ownerKey ?? null;
   const { colors, pin, unpin } = useWorkPinnedSwatches(resolvedWorkId);
   const [removeMode, setRemoveMode] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);

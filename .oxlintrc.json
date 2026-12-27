@@ -80,7 +80,8 @@
       "files": ["apps/api/**/*.ts"],
       "rules": {
         "typescript/no-empty-object-type": "off",
-        "typescript/no-extraneous-class": "off"
+        "typescript/no-extraneous-class": "off",
+        "react/rules-of-hooks": "off"
       }
     },
     {

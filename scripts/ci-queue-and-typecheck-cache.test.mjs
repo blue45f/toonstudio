@@ -156,10 +156,16 @@ test("정본 전체 native 타입 검사는 실패·시간 초과시 영수증�
   assert.doesNotMatch(typecheck, /continue-on-error:|if: failure\(\)|if: always\(\)|\|\|\s*true/u);
 });
 
-test("Core production build는 사용하지 않는 웹 타입 체크포인트를 복원하지 않는다", () => {
+test("Core production build는 사용하지 않는 웹 타입 체크포인트를 복원하지 않고 main 정적 카탈로그 캐시만 저장한다", () => {
   const build = jobBlock(workflows["ci.yml"], "build");
   assert.doesNotMatch(build, /typecheck-shards(?:-key|-cache|\.mjs|\/report\.json)/u);
-  assert.doesNotMatch(build, /uses: actions\/cache\/save@|uses: actions\/cache@/u);
+  assert.doesNotMatch(build, /uses: actions\/cache@/u);
+  const saveMatches = [...build.matchAll(/uses: actions\/cache\/save@[0-9a-f]{40}(?: # v6)?/gu)];
+  assert.equal(saveMatches.length, 1, "build 잡의 actions/cache/save는 main 정적 카탈로그 캐시 1건만 허용합니다");
+  assert.match(
+    build,
+    /- name: Save static catalog generator cache on main\n {8}if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.static-catalog-key\.outputs\.key != '' && steps\.static-catalog-cache\.outputs\.cache-hit != 'true'\n {8}uses: actions\/cache\/save@[0-9a-f]{40}(?: # v6)?\n {8}with:\n {10}path: ~\/\.cache\/toonstudio-static-catalog\n {10}key: \$\{\{ steps\.static-catalog-key\.outputs\.key \}\}/u,
+  );
   assert.match(build, /pnpm --filter @webtoon-nest\/api build && test -s apps\/api\/dist\/apps\/api\/src\/main\.js && node --check apps\/api\/dist\/apps\/api\/src\/main\.js && pnpm run build:bundle && pnpm run check:studio-bundle && pnpm run check:product-tour-remotion-chunks && test -s dist\/\.vite\/manifest\.json/u);
 });
 
