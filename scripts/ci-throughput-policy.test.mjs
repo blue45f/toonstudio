@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { isProtectedActionsRun, selectSupersededActionsRuns } from "./cleanup-superseded-actions-runs.mjs";
+import { select } from "../.github/ci/select.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const directory = fileURLToPath(new URL("../.github/workflows/", import.meta.url));
@@ -233,4 +234,38 @@ test("related-source validation retains documentation evidence without restoring
   assert.ok(text.includes("!/apps/web/public/assets/"));
   assert.ok(text.includes("!/artifacts/"));
   assert.ok(text.includes("pnpm exec vitest related"), "retain the real related tests");
+});
+
+test("select.mjs paths-ignore는 문서 전용 PR에서 full-test-diagnostic과 무관한 스위트를 생략하고 혼합·코드 변경은 유지한다", () => {
+  const fullSuites = JSON.parse(readFileSync(new URL("../.github/ci/full-test-diagnostic.suites.json", import.meta.url), "utf8"));
+  const learningSuites = JSON.parse(readFileSync(new URL("../.github/ci/learning-quality.suites.json", import.meta.url), "utf8"));
+  const collabSuites = JSON.parse(readFileSync(new URL("../.github/ci/studio-collaboration-sync.suites.json", import.meta.url), "utf8"));
+  const pr = { pull_request: { base: { ref: "main" } } };
+  const prOpen = { action: "opened", ...pr };
+
+  assert.deepEqual(select(fullSuites, "pull_request", pr, ["README.md", "docs/adr/0001.md"]).jobs, []);
+  assert.deepEqual(select(fullSuites, "pull_request", pr, ["apps/web/src/shared/styles/studio-route.css"]).jobs, ["full-test-diagnostic"]);
+  assert.deepEqual(select(fullSuites, "pull_request", pr, ["README.md", "apps/web/src/app/App.tsx"]).jobs, ["full-test-diagnostic"]);
+  assert.deepEqual(select(fullSuites, "pull_request", pr, null).jobs, [
+    "full-test-diagnostic",
+    "toonstudio-session-goals",
+    "toonstudio-feature-reachability",
+  ]);
+  assert.deepEqual(select(fullSuites, "pull_request", prOpen, []).jobs, ["full-test-diagnostic"]);
+
+  assert.equal(select(learningSuites, "pull_request", prOpen, ["apps/web/src/domains/creator/brush/a.ts"]).jobs.includes("lighthouse-ci"), false);
+  assert.equal(select(learningSuites, "pull_request", prOpen, ["apps/web/public/vrm/a.vrm"]).jobs.includes("lighthouse-ci"), false);
+  assert.equal(select(learningSuites, "pull_request", prOpen, ["apps/web/src/domains/catalog/ExplorePage.test.tsx"]).jobs.includes("lighthouse-ci"), false);
+  assert.equal(select(learningSuites, "pull_request", prOpen, ["apps/web/src/shared/styles/studio-route.css"]).jobs.includes("lighthouse-ci"), true);
+  assert.equal(select(learningSuites, "pull_request", prOpen, ["apps/web/src/domains/marketing/HomePage.tsx"]).jobs.includes("lighthouse-ci"), true);
+
+  assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/web/src/shared/styles/studio-route.css"]).jobs.includes("architecture-boundaries"), false);
+  assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/web/src/domains/creator/foo.md"]).jobs.includes("architecture-boundaries"), false);
+  assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/web/src/app/App.tsx"]).jobs.includes("architecture-boundaries"), true);
+  assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/web/src/domains/creator/foo.test.ts"]).jobs.includes("architecture-boundaries"), true);
+  assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/admin-web/src/index.css"]).jobs.includes("architecture-boundaries"), true);
+  assert.equal(select(collabSuites, "push", { ref: "refs/heads/main" }, ["apps/web/src/shared/styles/studio-route.css"]).jobs.includes("architecture-boundaries"), false);
+  assert.equal(select(collabSuites, "push", { ref: "refs/heads/main" }, ["apps/web/src/app/App.tsx"]).jobs.includes("architecture-boundaries"), true);
+  assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/web/src/shared/styles/studio-route.css", "apps/web/src/app/App.tsx"]).jobs.includes("architecture-boundaries"), true);
+  assert.equal(select(collabSuites, "pull_request", prOpen, ["apps/brush-lab/docs/license-policy.md"]).jobs.includes("architecture-boundaries"), true);
 });
