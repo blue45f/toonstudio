@@ -152,6 +152,7 @@ describe("StudioUnifiedBrushPicker", () => {
     expect(inspectorUtilitySource).toContain("onOpenBrushCatalog");
     expect(inspectorUtilitySource).not.toContain("<StudioBrushCatalogPortal");
     expect(studioPageSource).toContain("brushCatalogSession");
+    expect(studioPageSource.match(/<StudioCuttoonBrushCatalogSlot\b/g)).toHaveLength(1);
     expect(studioPageSource.match(/<StudioBrushCatalogPortal/g)).toHaveLength(1);
   });
 
