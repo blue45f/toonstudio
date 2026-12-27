@@ -110,7 +110,7 @@ export function StudioCanvasQuickProofPopover({
     if (!target) return;
     const base = target.style.filter.replace(/\s*url\(["']?#cvd-[a-z]+["']?\)/gu, "").trim();
     target.style.filter = [base, colorBlindFilterStyle(mode).filter ?? ""].filter(Boolean).join(" ");
-    setLocalView((v) => ({ ...v, cvd: mode, defs: mode !== "none" && !document.getElementById("cvd-grayscale") }));
+    setLocalView((v) => ({ ...v, cvd: mode, defs: mode !== "none" && (v.defs || !document.getElementById("cvd-grayscale")) }));
   }, [bindings, colorVisionMode, onChangeColorVisionMode]);
   const liveRef = useRef({ canFlip, handleFlip, flippedHorizontal, colorVisionMode, rotationDegrees, hasRotBind: Boolean(rotBind) });
   liveRef.current = { canFlip, handleFlip, flippedHorizontal, colorVisionMode, rotationDegrees, hasRotBind: Boolean(rotBind) };
@@ -128,7 +128,7 @@ export function StudioCanvasQuickProofPopover({
     const onDown = (e: PointerEvent) => { if (e.target instanceof Element && !dialogRef.current?.contains(e.target) && !triggerRef.current?.contains(e.target)) setOpenState(false); };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeAndFocus(); return; }
-      if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && liveRef.current.canFlip) { e.preventDefault(); liveRef.current.handleFlip(); }
+      if ((e.key === "h" || e.key === "H") && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && liveRef.current.canFlip) { e.preventDefault(); e.stopPropagation(); liveRef.current.handleFlip(); }
     };
     document.addEventListener("pointerdown", onDown); document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("pointerdown", onDown); document.removeEventListener("keydown", onKey); };

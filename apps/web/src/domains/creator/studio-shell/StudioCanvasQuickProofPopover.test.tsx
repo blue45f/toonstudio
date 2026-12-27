@@ -139,10 +139,20 @@ describe("StudioCanvasQuickProofPopover", () => {
       expect(flipExec).toHaveBeenCalledTimes(1);
       expect(flipBtn.getAttribute("aria-pressed")).toBe("true");
 
-      // H keyboard shortcut inside open popover toggles flip
-      fireEvent.keyDown(document, { key: "h" });
-      expect(flipExec).toHaveBeenCalledTimes(2);
-      expect(flipBtn.getAttribute("aria-pressed")).toBe("false");
+      // H keyboard shortcut inside open popover toggles flip, ignores key repeat, and does not propagate to window
+      const windowKeySpy = vi.fn();
+      window.addEventListener("keydown", windowKeySpy);
+      try {
+        fireEvent.keyDown(document, { key: "h" });
+        expect(flipExec).toHaveBeenCalledTimes(2);
+        expect(flipBtn.getAttribute("aria-pressed")).toBe("false");
+        expect(windowKeySpy).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(document, { key: "h", repeat: true });
+        expect(flipExec).toHaveBeenCalledTimes(2);
+      } finally {
+        window.removeEventListener("keydown", windowKeySpy);
+      }
 
       fireEvent.click(resetBtn);
       expect(resetRotExec).toHaveBeenCalledOnce();
@@ -187,6 +197,11 @@ describe("StudioCanvasQuickProofPopover", () => {
     fireEvent.click(within(dialog).getByRole("radio", { name: "1형 적록 색각 시뮬레이션" }));
     expect(scope.style.filter).toMatch(/url\(["']?#cvd-protanopia["']?\)/u);
     expect(document.getElementById("cvd-protanopia")).not.toBeNull();
+
+    // Consecutive non-original CVD switch keeps local SVG filter defs mounted
+    fireEvent.click(within(dialog).getByRole("radio", { name: "흑백 명암 미리보기" }));
+    expect(scope.style.filter).toMatch(/url\(["']?#cvd-grayscale["']?\)/u);
+    expect(document.getElementById("cvd-grayscale")).not.toBeNull();
 
     fireEvent.click(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }));
     expect(scope.style.filter).toBe("");
