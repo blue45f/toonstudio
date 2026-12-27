@@ -3,6 +3,8 @@ import { getWorldPaperHeightfieldTile, samplePaperHeightFast, type DualBrushDabS
 
 export const DIRTY_TILE_SIZE = 256;
 const DIRTY_TILE_BYTES = DIRTY_TILE_SIZE * DIRTY_TILE_SIZE * 4;
+const MAX_TILE_LATENCY_SAMPLES = 512;
+const INV_255 = 1 / 255;
 
 export type TileLayerBlendMode = "normal" | "multiply";
 
@@ -25,8 +27,8 @@ interface InternalTileLayer {
   readonly tiles: Map<number, Uint8ClampedArray>;
 }
 
-const clamp01 = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 1 : v);
-const clampByte = (v: number): number => (v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v));
+const clamp01 = (v: number): number => (!(v > 0) ? 0 : v >= 1 ? 1 : v);
+const clampByte = (v: number): number => (!(v > 0) ? 0 : v >= 255 ? 255 : (v + 0.5) | 0);
 
 /** 대형 캔버스에서 변경된 256×256 타일만 O(1) 증분 합성하는 더티 타일 합성 풀. */
 export class DirtyTileCompositor256 {
@@ -41,7 +43,10 @@ export class DirtyTileCompositor256 {
   private readonly paintedCoverage = new DirtyTilePaintedCoverage();
   private readonly compositedTiles = new Map<number, Uint8ClampedArray>();
   private readonly dirtyTileIndices = new Set<number>();
-  private readonly tileLatencySamplesMs: number[] = [];
+  private readonly tileLatencySamplesMs = new Float64Array(MAX_TILE_LATENCY_SAMPLES);
+  private tileLatencyWriteIndex = 0;
+  private tileLatencySampleCount = 0;
+  private lifetimeMaxTileMs = 0;
   private flushCount = 0;
   private totalTilesFlushed = 0;
   private lastFlushedTileCount = 0;
@@ -95,11 +100,14 @@ export class DirtyTileCompositor256 {
     const layer = this.layerIndexById.get(layerId);
     if (!layer) return 0;
     const radius = Math.max(1, params.dabRadiusPx);
-    const reach = Math.ceil(radius * 2.2) + 2;
-    const minX = Math.max(0, Math.floor(params.dabX - reach));
-    const maxX = Math.min(this.canvasWidth - 1, Math.ceil(params.dabX + reach));
-    const minY = Math.max(0, Math.floor(params.dabY - reach));
-    const maxY = Math.min(this.canvasHeight - 1, Math.ceil(params.dabY + reach));
+    const flow = clamp01(params.flow ?? 0.82) * clamp01(params.pressure);
+    // alpha = (1 - d2) * flow * paperFactor <= (1 - d2) * flow, so pixels beyond this radius never exceed 0.005.
+    const effectiveReach = !(flow > 0.005) ? 0 : Math.ceil(radius * Math.sqrt(Math.max(0, 1 - 0.005 / flow))) + 1;
+    if (effectiveReach === 0) return 0;
+    const minX = Math.max(0, Math.floor(params.dabX - effectiveReach));
+    const maxX = Math.min(this.canvasWidth - 1, Math.ceil(params.dabX + effectiveReach));
+    const minY = Math.max(0, Math.floor(params.dabY - effectiveReach));
+    const maxY = Math.min(this.canvasHeight - 1, Math.ceil(params.dabY + effectiveReach));
     if (minX > maxX || minY > maxY) return 0;
 
     const tx0 = Math.floor(minX / DIRTY_TILE_SIZE);
@@ -108,10 +116,13 @@ export class DirtyTileCompositor256 {
     const ty1 = Math.floor(maxY / DIRTY_TILE_SIZE);
     const paperTile = getWorldPaperHeightfieldTile(params.paperPreset, params.seed ?? 1337);
     const invScale = 1 / Math.max(0.1, params.paperScale ?? 1);
-    const flow = clamp01(params.flow ?? 0.82) * clamp01(params.pressure);
     const [pigR, pigG, pigB] = params.pigmentRgb;
+    const dabX = params.dabX;
+    const dabY = params.dabY;
     const invRadius = 1 / radius;
+    const d2Limit = Math.min(1, 1 - 0.005 / flow + 1e-12);
     const toothStrength = clamp01(params.paperToothStrength ?? 0.8);
+    const baseTooth = 1 - toothStrength;
     let dirtyAdded = 0;
 
     for (let ty = ty0; ty <= ty1; ty += 1) {
@@ -121,37 +132,44 @@ export class DirtyTileCompositor256 {
       for (let tx = tx0; tx <= tx1; tx += 1) {
         const tileIndex = ty * this.tilesX + tx;
         let tileBuf = layer.tiles.get(tileIndex);
-        if (!tileBuf) { tileBuf = new Uint8ClampedArray(DIRTY_TILE_BYTES); layer.tiles.set(tileIndex, tileBuf); }
         const originX = tx * DIRTY_TILE_SIZE;
         const lMinX = Math.max(0, minX - originX);
         const lMaxX = Math.min(DIRTY_TILE_SIZE - 1, maxX - originX);
+        let wrote = false;
+        let wroteMinX = DIRTY_TILE_SIZE, wroteMaxX = -1, wroteMinY = DIRTY_TILE_SIZE, wroteMaxY = -1;
         for (let ly = lMinY; ly <= lMaxY; ly += 1) {
           const wy = originY + ly + 0.5;
-          const dy = (wy - params.dabY) * invRadius;
+          const dy = (wy - dabY) * invRadius;
           const dy2 = dy * dy;
-          if (dy2 >= 1) continue;
+          if (dy2 >= d2Limit) continue;
           const rowOff = ly * DIRTY_TILE_SIZE;
           for (let lx = lMinX; lx <= lMaxX; lx += 1) {
             const wx = originX + lx + 0.5;
-            const dx = (wx - params.dabX) * invRadius;
+            const dx = (wx - dabX) * invRadius;
             const d2 = dx * dx + dy2;
-            if (d2 >= 1) continue;
-            const alpha = clamp01((1 - d2) * flow * (1 - toothStrength + toothStrength * samplePaperHeightFast(paperTile, wx, wy, invScale)));
+            if (d2 >= d2Limit) continue;
+            const alpha = clamp01((1 - d2) * flow * (baseTooth + toothStrength * samplePaperHeightFast(paperTile, wx, wy, invScale)));
             if (alpha <= 0.005) continue;
             const off = (rowOff + lx) * 4;
-            const dstA = (tileBuf[off + 3] ?? 0) / 255;
-            const outA = alpha + dstA * (1 - alpha);
+            if (!tileBuf) { tileBuf = new Uint8ClampedArray(DIRTY_TILE_BYTES); layer.tiles.set(tileIndex, tileBuf); }
+            const dstA = tileBuf[off + 3]! * INV_255;
+            const dstWeight = dstA * (1 - alpha);
+            const outA = alpha + dstWeight;
             if (outA > 1e-4) {
               const invOut = 1 / outA;
-              tileBuf[off] = clampByte((pigR * alpha + (tileBuf[off] ?? 0) * dstA * (1 - alpha)) * invOut);
-              tileBuf[off + 1] = clampByte((pigG * alpha + (tileBuf[off + 1] ?? 0) * dstA * (1 - alpha)) * invOut);
-              tileBuf[off + 2] = clampByte((pigB * alpha + (tileBuf[off + 2] ?? 0) * dstA * (1 - alpha)) * invOut);
+              tileBuf[off] = clampByte((pigR * alpha + tileBuf[off]! * dstWeight) * invOut);
+              tileBuf[off + 1] = clampByte((pigG * alpha + tileBuf[off + 1]! * dstWeight) * invOut);
+              tileBuf[off + 2] = clampByte((pigB * alpha + tileBuf[off + 2]! * dstWeight) * invOut);
               tileBuf[off + 3] = clampByte(outA * 255);
+              if (!wrote) { wrote = true; wroteMinX = lx; wroteMaxX = lx; wroteMinY = ly; wroteMaxY = ly; }
+              else { if (lx < wroteMinX) wroteMinX = lx; if (lx > wroteMaxX) wroteMaxX = lx; wroteMaxY = ly; }
             }
           }
         }
-        this.paintedCoverage.record(tileBuf, lMinX, lMinY, lMaxX, lMaxY);
-        if (!this.dirtyTileIndices.has(tileIndex)) { this.dirtyTileIndices.add(tileIndex); dirtyAdded += 1; }
+        if (wrote && tileBuf) {
+          this.paintedCoverage.record(tileBuf, wroteMinX, wroteMinY, wroteMaxX, wroteMaxY);
+          if (!this.dirtyTileIndices.has(tileIndex)) { this.dirtyTileIndices.add(tileIndex); dirtyAdded += 1; }
+        }
       }
     }
     return dirtyAdded;
@@ -183,7 +201,10 @@ export class DirtyTileCompositor256 {
     this.dirtyTileIndices.clear();
     this.flushCount += 1; this.totalTilesFlushed += flushedCount;
     this.lastFlushedTileCount = flushedCount; this.lastFlushMs = elapsedMs;
-    this.tileLatencySamplesMs.push(msPerTile);
+    this.tileLatencySamplesMs[this.tileLatencyWriteIndex] = msPerTile;
+    this.tileLatencyWriteIndex = (this.tileLatencyWriteIndex + 1) % MAX_TILE_LATENCY_SAMPLES;
+    if (this.tileLatencySampleCount < MAX_TILE_LATENCY_SAMPLES) this.tileLatencySampleCount += 1;
+    if (msPerTile > this.lifetimeMaxTileMs) this.lifetimeMaxTileMs = msPerTile;
     return { flushedTileCount: flushedCount, skippedTileCount: this.totalTiles - flushedCount, elapsedMs, msPerTile };
   }
 
@@ -196,11 +217,14 @@ export class DirtyTileCompositor256 {
   getMetrics(): DirtyTileCompositorMetrics {
     let allocatedLayerTiles = 0;
     for (const layer of this.layers) allocatedLayerTiles += layer.tiles.size;
-    const sorted = [...this.tileLatencySamplesMs].sort((a, b) => a - b);
-    const avgTileMs = sorted.length > 0 ? sorted.reduce((acc, v) => acc + v, 0) / sorted.length : 0;
-    const p50TileMs = sorted.length > 0 ? (sorted[Math.floor(sorted.length * 0.5)] ?? 0) : 0;
-    const p95TileMs = sorted.length > 0 ? (sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] ?? 0) : 0;
-    const maxTileMs = sorted.length > 0 ? (sorted[sorted.length - 1] ?? 0) : 0;
+    const count = this.tileLatencySampleCount;
+    const sorted = this.tileLatencySamplesMs.subarray(0, count).slice().sort();
+    let sampleSum = 0;
+    for (let i = 0; i < count; i += 1) sampleSum += sorted[i]!;
+    const avgTileMs = count > 0 ? sampleSum / count : 0;
+    const p50TileMs = count > 0 ? (sorted[Math.floor(count * 0.5)] ?? 0) : 0;
+    const p95TileMs = count > 0 ? (sorted[Math.min(count - 1, Math.ceil(count * 0.95) - 1)] ?? 0) : 0;
+    const maxTileMs = this.lifetimeMaxTileMs;
     return {
       canvasWidth: this.canvasWidth, canvasHeight: this.canvasHeight, tilesX: this.tilesX, tilesY: this.tilesY,
       totalTiles: this.totalTiles, allocatedLayerTiles, allocatedCompositeTiles: this.compositedTiles.size,

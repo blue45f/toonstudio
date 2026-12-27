@@ -130,7 +130,10 @@ export function studioLiveCompositeMode(
 }
 
 function clamp01(v: number): number { return v <= 0 ? 0 : v >= 1 ? 1 : v; }
-function clampByte(v: number): number { return v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v); }
+function clampByte(v: number): number { return v <= 0 ? 0 : v >= 255 ? 255 : (v + 0.5) | 0; }
+const KM_PREVIEW_RETAIN_CAP = 16384;
+const BYTE_TO_UNIT_LUT = new Float64Array(256);
+for (let b = 0; b < 256; b += 1) BYTE_TO_UNIT_LUT[b] = b / 255;
 
 const PREV_ALPHA_COMPLEMENT = new Float64Array(256);
 for (let b = 0; b < 256; b += 1) PREV_ALPHA_COMPLEMENT[b] = 1 - b / 255;
@@ -173,19 +176,25 @@ export class IncrementalDeltaStrokeBuffer {
     this.lastLiveTile = null;
   }
 
-  private ensureKmPreviewCapacity(sampleCount: number): void {
+  private ensureKmPreviewCapacity(sampleCount: number, liveCount = 0): void {
     if (this.kmPreviewInputs.length >= sampleCount * 7) return;
     let nextCap = Math.max(256, Math.floor(this.kmPreviewInputs.length / 7) * 2);
     while (nextCap < sampleCount) nextCap *= 2;
     const grownInputs = new Float64Array(nextCap * 7);
     const grownOutputs = new Float64Array(nextCap * 3);
     const grownMeta = new Float64Array(nextCap * 8);
-    grownInputs.set(this.kmPreviewInputs);
-    grownOutputs.set(this.kmPreviewOutputs);
-    grownMeta.set(this.kmPreviewMeta);
+    if (liveCount > 0) {
+      grownInputs.set(this.kmPreviewInputs.subarray(0, liveCount * 7));
+      grownMeta.set(this.kmPreviewMeta.subarray(0, liveCount * 8));
+    }
     this.kmPreviewInputs = grownInputs;
     this.kmPreviewOutputs = grownOutputs;
     this.kmPreviewMeta = grownMeta;
+  }
+  private trimKmPreviewScratch(): void {
+    if (this.kmPreviewInputs.length > KM_PREVIEW_RETAIN_CAP * 7) {
+      this.kmPreviewInputs = new Float64Array(0); this.kmPreviewOutputs = new Float64Array(0); this.kmPreviewMeta = new Float64Array(0);
+    }
   }
 
   beginStroke(config: DeltaStrokeBrushConfig): void {
@@ -569,6 +578,8 @@ export class IncrementalDeltaStrokeBuffer {
     const opacity = Math.max(0, Math.min(1, compOpts.opacity ?? 1));
     const wetStrength = Math.max(0, Math.min(1, compOpts.wetMixStrength ?? 0.85));
     let kmCount = 0;
+    let kmCap = (this.kmPreviewInputs.length / 7) | 0;
+    let kmInputs = this.kmPreviewInputs, kmMeta = this.kmPreviewMeta;
 
     for (const tile of this.liveTiles.values()) {
       if (tile.maxX <= tile.minX || tile.maxY <= tile.minY) continue;
@@ -599,16 +610,18 @@ export class IncrementalDeltaStrokeBuffer {
                 preview[dstOff] = tileData[srcOff]!;
                 preview[dstOff + 1] = tileData[srcOff + 1]!;
                 preview[dstOff + 2] = tileData[srcOff + 2]!;
-                preview[dstOff + 3] = Math.round(sa * 255);
+                preview[dstOff + 3] = clampByte(sa * 255);
               } else if (sa > 0) {
-                const da = daByte / 255, outA = sa + da * (1 - sa);
+                const da = BYTE_TO_UNIT_LUT[daByte & 255]!, outA = sa + da * (1 - sa);
                 if (outA > 1e-6) {
                   const sr = tileData[srcOff]!, sg = tileData[srcOff + 1]!, sb = tileData[srcOff + 2]!;
                   if (!useWasmKmBatch) {
                     mixPigmentsKubelkaMunkCompositePixelInto(preview, dstOff, sr, sg, sb, sa, da, outA, wetStrength);
                   } else {
-                    this.ensureKmPreviewCapacity(kmCount + 1);
-                    const kmInputs = this.kmPreviewInputs, kmMeta = this.kmPreviewMeta;
+                    if (kmCount >= kmCap) {
+                      this.ensureKmPreviewCapacity(kmCount + 1, kmCount);
+                      kmInputs = this.kmPreviewInputs; kmMeta = this.kmPreviewMeta; kmCap = (kmInputs.length / 7) | 0;
+                    }
                     const inOff = kmCount * 7;
                     kmInputs[inOff] = preview[dstOff]!; kmInputs[inOff + 1] = preview[dstOff + 1]!; kmInputs[inOff + 2] = preview[dstOff + 2]!;
                     kmInputs[inOff + 3] = sr; kmInputs[inOff + 4] = sg; kmInputs[inOff + 5] = sb; kmInputs[inOff + 6] = sa / outA;
@@ -629,9 +642,7 @@ export class IncrementalDeltaStrokeBuffer {
       }
     }
     if (kmCount > 0) {
-      const kmInputs = this.kmPreviewInputs;
       const kmOutputs = this.kmPreviewOutputs;
-      const kmMeta = this.kmPreviewMeta;
       mixPigmentsKubelkaMunkFastBatch(kmInputs.subarray(0, kmCount * 7), kmOutputs.subarray(0, kmCount * 3));
       for (let i = 0; i < kmCount; i += 1) {
         const meta = i * 8;
@@ -692,6 +703,7 @@ export class IncrementalDeltaStrokeBuffer {
     const totalStampedDabs = this.stampedDabCount;
     const finalBounds = this.dirtyBounds;
     this.recycleLiveTiles();
+    this.trimKmPreviewScratch();
     this.activeConfig = null;
     this.activeDefaults = null;
     this.lastSample = null;
@@ -710,6 +722,7 @@ export class IncrementalDeltaStrokeBuffer {
 
   cancelStroke(): void {
     this.recycleLiveTiles();
+    this.trimKmPreviewScratch();
     this.activeConfig = null;
     this.activeDefaults = null;
     this.lastSample = null;
