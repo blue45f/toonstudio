@@ -25,6 +25,7 @@ import {
   evaluateOutsourceSampleSubmission,
   issueOutsourceSampleTest,
 } from "./reader-oom-sample-guard-engine";
+import { createSamplePreflightRightsBomFixture } from "./rights-bom.test-fixtures";
 import { StudioPublishingPreflightPanel } from "./StudioPublishingPreflightPanel";
 
 afterEach(cleanup);
@@ -611,8 +612,25 @@ describe("6. StudioPublishingPreflightPanel UI 및 ProductionPreflightFold 지�
     });
   });
 
+  it("소재 출처가 미연결이면 샘플을 주입하지 않고 정직한 빈 상태와 비활성 대체 버튼을 표시한다", () => {
+    render(<StudioPublishingPreflightPanel projectId="proj-empty" seriesTitle="빈 권리작" episodeNumber={1} />);
+
+    expect(screen.getByTestId("ppf-smart-slice-rights-section")).toBeTruthy();
+    expect(screen.getByTestId("ppf-rights-bom-status").textContent).toContain("소재 미연결");
+    expect(screen.getByTestId("ppf-rights-bom-empty").textContent).toContain("실제 원고 소재를 연결해 점검하세요");
+    expect(screen.getByTestId("ppf-five-preset-status").textContent).toContain("소재 미확인");
+    expect((screen.getByTestId("ppf-rights-apply-cc0") as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("5대 통합 출판 프리셋 전환, Rights BOM CC0 일괄 대체, 1,280px 스마트 컷-세이프 슬라이서 UI가 정상 연동된다", () => {
-    render(<StudioPublishingPreflightPanel projectId="proj-smart" seriesTitle="밤의 우편배달부" episodeNumber={12} />);
+    render(
+      <StudioPublishingPreflightPanel
+        projectId="proj-smart"
+        seriesTitle="밤의 우편배달부"
+        episodeNumber={12}
+        initialRightsBomAssets={createSamplePreflightRightsBomFixture()}
+      />,
+    );
 
     expect(screen.getByTestId("ppf-smart-slice-rights-section")).toBeTruthy();
     expect(screen.getByTestId("ppf-rights-bom-status").textContent).toContain("차단 2건");

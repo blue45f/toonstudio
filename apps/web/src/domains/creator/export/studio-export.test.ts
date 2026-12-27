@@ -8,6 +8,7 @@ import {
   WEBP_QUALITY,
   canCopyImageToClipboard,
   canvasToBlob,
+  canvasToBlobWithMetadata,
   copyCanvasToClipboard,
   detectStudioCanvasRasterMime,
   exportFormatLabel,
@@ -15,6 +16,7 @@ import {
   exportQuality,
   maxFittingScale,
   pageExportFileName,
+  setStudioExportC2paRuntimeConfig,
   splitPagesForExport,
   stripExportFileName,
   stripTotalHeight,
@@ -93,6 +95,39 @@ describe("canvasToBlob exact codec", () => {
         actualMime: "image/webp",
         detectedMime: "image/png",
       });
+  });
+
+  it("reports PNG metadata embed status honestly instead of swallowing C2PA chunk failure", async () => {
+    const clean = await canvasToBlobWithMetadata(canvasReturning(png, "image/png"), "image/png");
+    expect(clean.metadata.embedded).toBe(false);
+    expect(clean.metadata.warningKo).toBeNull();
+
+    setStudioExportC2paRuntimeConfig({
+      enabled: true,
+      aiContributionSource: "human",
+      tdmOptOut: true,
+      episodeTitle: "실패 검증 테스트",
+    });
+    try {
+      // 청크 길이가 실제 바이트를 초과한 손상 PNG는 파서가 오류를 던지므로 실패 여부를 warningKo로 드러내야 한다.
+      const malformed = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+        0x00, 0x00, 0x00, 0xff,
+        0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x00,
+      ]);
+      const result = await canvasToBlobWithMetadata(canvasReturning(malformed, "image/png"), "image/png");
+      expect(result.blob.type).toBe("image/png");
+      expect(result.metadata.embedded).toBe(false);
+      expect(result.metadata.c2paEmbedded).toBe(false);
+      expect(result.metadata.warningKo).toContain("심지 못했어요");
+    } finally {
+      setStudioExportC2paRuntimeConfig({
+        enabled: false,
+        aiContributionSource: "human",
+        tdmOptOut: true,
+      });
+    }
   });
 });
 

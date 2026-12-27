@@ -27,6 +27,7 @@ import {
   applyExportPerturbationShield,
   readStudioExportPerturbationShieldDraft,
 } from "./studio-export-perturbation-shield";
+import { assertExportRightsGateCleared, type ExportRightsGateInput } from "./studio-export-rights-gate";
 
 export const EXPORT_SCALES = [1, 2, 3] as const;
 export type ExportScale = (typeof EXPORT_SCALES)[number];
@@ -299,61 +300,64 @@ export async function blobWithProvenance(blob: Blob, format: string): Promise<Bl
   return new Blob([owned.buffer], { type: blob.type });
 }
 
-export async function canvasToBlob(
+export interface StudioCanvasMetadataEmbedStatus {
+  readonly rightsBomEmbedded: boolean;
+  readonly c2paEmbedded: boolean;
+  readonly embedded: boolean;
+  readonly warningKo: string | null;
+}
+
+export interface StudioCanvasBlobResult {
+  readonly blob: Blob;
+  readonly metadata: StudioCanvasMetadataEmbedStatus;
+}
+
+/** 캔버스 인코딩과 함께 보조 메타데이터(Rights BOM / C2PA) 삽입 성공 여부를 투명하게 돌려준다. */
+export async function canvasToBlobWithMetadata(
   canvas: HTMLCanvasElement,
   type = "image/png",
-  quality?: number
-): Promise<Blob> {
+  quality?: number,
+): Promise<StudioCanvasBlobResult> {
   const requestedMime = normalizeCanvasRasterMime(type);
   if (!requestedMime) {
-    throw new StudioRasterCodecUnavailableError({
-      requestedMime: type,
-      actualMime: "",
-      detectedMime: null,
-    });
+    throw new StudioRasterCodecUnavailableError({ requestedMime: type, actualMime: "", detectedMime: null });
   }
   const targetCanvas = resolveShieldedExportCanvas(canvas);
   const leakGuard = getStudioResourceLeakGuard();
-  const shieldedCanvasId =
-    targetCanvas !== canvas
-      ? leakGuard.trackOffscreenCanvas(targetCanvas, {
-        owner: "export:shielded-canvas",
-        label: requestedMime,
-      })
-      : null;
+  const shieldedCanvasId = targetCanvas !== canvas
+    ? leakGuard.trackOffscreenCanvas(targetCanvas, { owner: "export:shielded-canvas", label: requestedMime })
+    : null;
   let blob: Blob;
   try {
     blob = await new Promise<Blob>((resolve, reject) => {
       targetCanvas.toBlob(
-        (result) => {
-          if (result) resolve(result);
-          else reject(new Error("캔버스를 이미지로 변환하지 못했어요. 배율을 낮춰 다시 시도해주세요."));
-        },
+        (result) => (result ? resolve(result) : reject(new Error("캔버스를 이미지로 변환하지 못했어요. 배율을 낮춰 다시 시도해주세요."))),
         type,
-        quality
+        quality,
       );
     });
   } finally {
-    if (shieldedCanvasId !== null) {
-      leakGuard.release(shieldedCanvasId);
-    }
+    if (shieldedCanvasId !== null) leakGuard.release(shieldedCanvasId);
   }
   const actualMime = normalizeCanvasRasterMime(blob.type);
   const header = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
   const detectedMime = detectStudioCanvasRasterMime(header);
   if (actualMime !== requestedMime || detectedMime !== requestedMime) {
-    throw new StudioRasterCodecUnavailableError({
-      requestedMime,
-      actualMime: blob.type,
-      detectedMime,
-    });
+    throw new StudioRasterCodecUnavailableError({ requestedMime, actualMime: blob.type, detectedMime });
   }
   const taggedBlob = await tagStudioRasterBlobResolution(blob, requestedMime);
+  let rightsBomEmbedded = false;
+  let c2paEmbedded = false;
+  const warnings: string[] = [];
   if (requestedMime === "image/png") {
     try {
       const { embedRightsBomIntoPngBytes } = await import("./studio-unified-preflight-contract");
       const bytes = new Uint8Array(await taggedBlob.arrayBuffer());
       const embedded = embedRightsBomIntoPngBytes(bytes);
+      rightsBomEmbedded = embedded.embedded;
+      if (embedded.keyword !== null && !embedded.embedded) {
+        warnings.push("PNG Rights BOM 청크 삽입 검증에 실패했어요.");
+      }
       let workingBytes = embedded.embedded ? embedded.bytes : bytes;
       if (c2paRuntimeConfig.enabled) {
         const { injectPngC2paMetadataChunk } = await import("./studio-export-c2pa-embedder");
@@ -362,28 +366,48 @@ export async function canvasToBlob(
           aiContributionSource: c2paRuntimeConfig.aiContributionSource,
           tdmOptOut: c2paRuntimeConfig.tdmOptOut,
         });
+        c2paEmbedded = injected.bytes.byteLength > workingBytes.byteLength && injected.injectedKeywords.length > 0;
+        if (!c2paEmbedded) warnings.push("PNG C2PA 출처 청크를 삽입하지 못했어요.");
         workingBytes = injected.bytes;
       }
-      if (embedded.embedded || c2paRuntimeConfig.enabled) {
+      if (rightsBomEmbedded || c2paEmbedded) {
         const owned = new Uint8Array(workingBytes.byteLength);
         owned.set(workingBytes);
-        return new Blob([owned.buffer], { type: "image/png" });
+        return {
+          blob: new Blob([owned.buffer], { type: "image/png" }),
+          metadata: { rightsBomEmbedded, c2paEmbedded, embedded: true, warningKo: warnings.length > 0 ? warnings.join(" ") : null },
+        };
       }
     } catch {
-      // PNG 권한/C2PA 청크 부착은 보조 메타데이터이므로 원본 PNG 출력을 깨뜨리지 않는다.
+      warnings.push("보조 권리·출처 메타데이터를 PNG에 심지 못했어요. 원본 이미지만 반환합니다.");
     }
-  }
-  if (c2paRuntimeConfig.enabled && requestedMime !== "image/png") {
+  } else if (c2paRuntimeConfig.enabled) {
     const format = requestedMime === "image/jpeg" ? "jpg" : "webp";
     const bytes = new Uint8Array(await taggedBlob.arrayBuffer());
     const embedded = await embedProvenanceIntoExportBytes(bytes, format);
+    c2paEmbedded = embedded.embedded;
     if (embedded.embedded) {
       const owned = new Uint8Array(embedded.bytes.byteLength);
       owned.set(embedded.bytes);
-      return new Blob([owned.buffer], { type: requestedMime });
+      return {
+        blob: new Blob([owned.buffer], { type: requestedMime }),
+        metadata: { rightsBomEmbedded: false, c2paEmbedded: true, embedded: true, warningKo: null },
+      };
     }
+    warnings.push("보조 출처 메타데이터를 이미지에 심지 못했어요.");
   }
-  return taggedBlob;
+  return {
+    blob: taggedBlob,
+    metadata: { rightsBomEmbedded, c2paEmbedded, embedded: rightsBomEmbedded || c2paEmbedded, warningKo: warnings.length > 0 ? warnings.join(" ") : null },
+  };
+}
+
+export async function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type = "image/png",
+  quality?: number,
+): Promise<Blob> {
+  return (await canvasToBlobWithMetadata(canvas, type, quality)).blob;
 }
 
 /**
@@ -443,8 +467,10 @@ export async function saveExportBlob(
     readonly pickerTypes?: readonly FilePickerAcceptTypeLike[];
     readonly targetWindow?: FileSystemAccessWindowLike | null;
     readonly handleStore?: FileHandleStoreLike;
+    readonly rightsGate?: ExportRightsGateInput;
   } = {},
 ): Promise<StudioExportSaveOutcome> {
+  if (options.rightsGate) assertExportRightsGateCleared(options.rightsGate);
   const outcome = await saveBlobWithFilePicker(blob, {
     suggestedName: sanitizeStudioDownloadFileName(filename),
     types: options.pickerTypes,
