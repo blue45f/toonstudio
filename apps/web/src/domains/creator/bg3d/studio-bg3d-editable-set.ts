@@ -38,7 +38,7 @@ interface SetChoice {
   readonly space?: StudioBg3dSetSpace | undefined;
 }
 
-function assemble({ selection, sliders, moodId, existingCount, direction }: SetChoice) {
+function assemble({ selection, sliders, moodId, existingCount, direction }: SetChoice, idFactory?: () => string) {
   const { diorama } = selection;
   const palette = STUDIO_BG3D_MOOD_PALETTES[moodId];
   if (selection.mappedBg3dTemplateId === "corridor") {
@@ -46,42 +46,53 @@ function assemble({ selection, sliders, moodId, existingCount, direction }: SetC
     if (entry?.kind !== "room") return null;
     const hall = planStudioBg3dSetRoom({
       ...entry.spec, floorColor: palette.floorColor, wallColor: palette.wallColor,
-    }, existingCount, diorama, direction);
+    }, existingCount, diorama, direction, idFactory);
     const { width, depth, wallHeight, wallThickness, openings, furniture } = hall.roomSpec;
     drawSchoolHallway(createStudioBg3dLocationDrawing({
       id: diorama.id, labelKo: diorama.labelKo, anchorX: hall.anchorX, hiddenWalls: hall.hiddenWalls,
       width: width - wallThickness, depth: depth - wallThickness, height: wallHeight, ceiling: false,
-    }, hall.primitives),
+    }, hall.primitives, idFactory),
     openings.filter(item => item.wall === "north" && item.type === "door").map(item => item.centerOffset),
     furniture.filter(item => item.kind === "locker"));
     return { ...hall, width, depth, height: wallHeight };
   }
   if (diorama.id !== "diorama_modern_cafe" && diorama.id !== "diorama_rofan_imperial_ballroom") {
-    return planStudioBg3dEditableLocation({ diorama, sliders, moodId, existingCount, direction });
+    return planStudioBg3dEditableLocation({ diorama, sliders, moodId, existingCount, direction }, idFactory);
   }
   const cafe = diorama.id === "diorama_modern_cafe";
   const world = instantiateStudioBg3dWebtoonWorld({
     universeId: cafe ? "daily-cafe-street" : "romance-fantasy-palace", sliders, moodId, existingCount, direction,
-  });
+  }, idFactory);
   const { width, depth, wallHeight } = world.roomSpec;
   return { width, depth, height: wallHeight, anchorX: world.anchorX, primitives: world.primitives };
 }
 
+function placeSet(choice: SetChoice) {
+  const { space, direction } = choice;
+  if (!space?.occupied.length) return assemble(choice);
+
+  // 창밖 장식처럼 벽보다 튀어나온 부품도 간격에 포함한다. 측정할 때는 벽과 가구를 모두 둔다.
+  const { style, view } = direction;
+  let part = 0;
+  const local = assemble({
+    ...choice, existingCount: 0,
+    direction: { view, autoCutaway: false, style: { ...style, set: { ...style.set, dialogue: false } } },
+  }, () => String(part++));
+  if (!local) return null;
+  const right = measureBg3dPrimitivesWorldBounds(space.occupied).max[0];
+  const left = measureBg3dPrimitivesWorldBounds(local.primitives).min[0];
+  const anchorX = right + 0.75 - left;
+  if (!Number.isFinite(anchorX)) return null;
+  // 벽·창틀과 대사 구도용 가구를 같은 월드 좌표에서 판정한다. 추가 소품은 실내나 오른쪽에 놓인다.
+  return assemble({ ...choice, direction: { ...direction, anchorX } });
+}
+
 export function assembleStudioBg3dSet(choice: SetChoice) {
-  const set = assemble(choice);
+  const set = placeSet(choice);
   if (!set) return null;
   const { props, diorama } = choice.selection;
   const { space, existingCount } = choice;
   const freeNodes = space?.freeNodes ?? DEFAULT_STUDIO_BG3D_RAW_DOCUMENT.budgets.complexity.maxNodes - existingCount;
   const beside = furnishStudioBg3dSet(set, props, existingCount, diorama.id, freeNodes);
-  if (!space?.occupied.length) return { ...set, beside };
-
-  // 부품 수가 많은 배경도 수백 미터 떨어지지 않도록 실제 끝에서 한 걸음만 띄운다.
-  const right = measureBg3dPrimitivesWorldBounds(space.occupied).max[0];
-  const left = measureBg3dPrimitivesWorldBounds(set.primitives).min[0];
-  const dx = right + 0.75 - left;
-  const primitives = set.primitives.map(part => ({
-    ...part, position: [part.position[0] + dx, part.position[1], part.position[2]] as [number, number, number],
-  }));
-  return { ...set, anchorX: set.anchorX + dx, primitives, beside };
+  return { ...set, beside };
 }
