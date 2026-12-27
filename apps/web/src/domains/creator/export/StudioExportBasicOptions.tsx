@@ -122,7 +122,7 @@ export function StudioExportBasicOptions({
       {front}
       <StudioExportManualControls
         {...{ canvasWidth, canvasHeight, exportScale, exportFormat, quality, locked, formatHelpId, formatHelp, onExportPsd }}
-        setExportScale={(scale) => { setDestination(null); setManualOverride(true); setExportScale(scale); }}
+        setExportScale={(scale) => { setManualOverride(true); setExportScale(scale); }}
         setExportPresetId={(presetId) => { if (presetId === null) setDestination(null); else setManualOverride(false); setExportPresetId(presetId); }}
         geometryDpi={effectiveDpi} describedBy={locked ? busyHelpId : formatHelpId}
         onSelectFormat={(format) => { setDestination(null); setManualOverride(true); setExportPresetId(null); setExportFormat(format); }}
