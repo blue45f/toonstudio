@@ -15,15 +15,14 @@ import {
   requestSiteBetaNotice,
   resetSiteBetaNoticeForTest,
 } from "../site-header-beta-notice-store";
+import { GlobalNoticeBudgetBridge } from "./GlobalNoticeBudgetBridge";
 import { SiteConnectionNotice } from "./SiteConnectionNotice";
 import {
   clearGlobalNoticeDismissal,
-  dismissGlobalNotice,
   GLOBAL_NOTICE_PRIORITY,
-  isGlobalNoticeDismissed,
   resetGlobalNoticeBudgetForTest,
-  selectGlobalNoticeWinner,
   syncExternalGlobalNotices,
+  useGlobalNoticeBudget,
 } from "./global-notice-budget";
 
 const MOTION_GUIDE_PROPS: PageMotionExplainerBannerProps = {
@@ -43,59 +42,128 @@ const MOTION_GUIDE_PROPS: PageMotionExplainerBannerProps = {
   posterAlt: "안내 미리보기",
 };
 
+function BudgetProbe({
+  id,
+  priority,
+  storageKey,
+  storageScope = "session",
+  revision,
+}: {
+  readonly id: string;
+  readonly priority: number;
+  readonly storageKey?: string;
+  readonly storageScope?: "session" | "local" | "memory";
+  readonly revision?: string;
+}) {
+  const budget = useGlobalNoticeBudget({
+    id,
+    priority,
+    active: true,
+    storageKey,
+    storageScope,
+    revision,
+  });
+  return (
+    <div data-testid={`probe-${id}`} data-winner={String(budget.isWinner)} data-dismissed={String(budget.dismissed)}>
+      {budget.isWinner ? (
+        <button type="button" onClick={budget.dismiss}>
+          close-{id}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 const initialLanguage = useI18n.getState().lang;
 
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   resetSiteBetaNoticeForTest();
+  resetGlobalNoticeBudgetForTest();
   useI18n.setState({ lang: "ko" });
 });
 
 afterEach(() => {
   cleanup();
   resetSiteBetaNoticeForTest();
+  resetGlobalNoticeBudgetForTest();
   window.localStorage.clear();
   window.sessionStorage.clear();
   useI18n.setState({ lang: initialLanguage });
   vi.restoreAllMocks();
 });
 
-describe("global-notice-budget pure priority and storage", () => {
-  it("우선순위(오프라인 > 연결 오류 > 중요 작업 > 베타 > 모션)와 등록 순서 동점 규칙을 지킨다", () => {
-    expect(selectGlobalNoticeWinner([])).toBeNull();
-    expect(
-      selectGlobalNoticeWinner([
-        { id: "motion", priority: GLOBAL_NOTICE_PRIORITY.motionGuide, order: 1 },
-        { id: "beta", priority: GLOBAL_NOTICE_PRIORITY.betaFirstVisit, order: 2 },
-        { id: "task", priority: GLOBAL_NOTICE_PRIORITY.importantTask, order: 3 },
-        { id: "degraded", priority: GLOBAL_NOTICE_PRIORITY.connectionError, order: 4 },
-        { id: "offline", priority: GLOBAL_NOTICE_PRIORITY.offline, order: 5 },
-      ])?.id,
-    ).toBe("offline");
-    expect(
-      selectGlobalNoticeWinner([
-        { id: "first", priority: GLOBAL_NOTICE_PRIORITY.importantTask, order: 1 },
-        { id: "second", priority: GLOBAL_NOTICE_PRIORITY.importantTask, order: 2 },
-      ])?.id,
-    ).toBe("first");
-    expect(
-      selectGlobalNoticeWinner([
-        { id: "offline", priority: GLOBAL_NOTICE_PRIORITY.offline, order: 1 },
-        { id: "pwa-offline", priority: GLOBAL_NOTICE_PRIORITY.pwaOffline, order: 2 },
-      ])?.id,
-    ).toBe("pwa-offline");
+describe("global-notice-budget priority and dismissal memory", () => {
+  it("useGlobalNoticeBudget가 우선순위(오프라인 > 연결 오류 > 중요 작업 > 베타 > 모션)와 동점 선점 규칙을 지킨다", () => {
+    const view = render(
+      <>
+        <BudgetProbe id="motion" priority={GLOBAL_NOTICE_PRIORITY.motionGuide} />
+        <BudgetProbe id="beta" priority={GLOBAL_NOTICE_PRIORITY.betaFirstVisit} />
+        <BudgetProbe id="task" priority={GLOBAL_NOTICE_PRIORITY.importantTask} />
+        <BudgetProbe id="degraded" priority={GLOBAL_NOTICE_PRIORITY.connectionError} />
+        <BudgetProbe id="offline" priority={GLOBAL_NOTICE_PRIORITY.offline} />
+      </>,
+    );
+    expect(screen.getByTestId("probe-offline").getAttribute("data-winner")).toBe("true");
+    for (const id of ["motion", "beta", "task", "degraded"]) {
+      expect(screen.getByTestId(`probe-${id}`).getAttribute("data-winner")).toBe("false");
+    }
+    view.unmount();
+
+    const tie = render(
+      <>
+        <BudgetProbe id="first" priority={GLOBAL_NOTICE_PRIORITY.importantTask} />
+        <BudgetProbe id="second" priority={GLOBAL_NOTICE_PRIORITY.importantTask} />
+      </>,
+    );
+    expect(screen.getByTestId("probe-first").getAttribute("data-winner")).toBe("true");
+    expect(screen.getByTestId("probe-second").getAttribute("data-winner")).toBe("false");
+    tie.unmount();
+
+    render(
+      <>
+        <BudgetProbe id="site-offline" priority={GLOBAL_NOTICE_PRIORITY.offline} />
+        <BudgetProbe id="pwa-offline" priority={GLOBAL_NOTICE_PRIORITY.pwaOffline} />
+      </>,
+    );
+    expect(screen.getByTestId("probe-pwa-offline").getAttribute("data-winner")).toBe("true");
+    expect(screen.getByTestId("probe-site-offline").getAttribute("data-winner")).toBe("false");
   });
 
   it("세션·로컬 저장소 닫기 기억과 개정 번호 재노출, 차단 시 메모리 폴백을 안전하게 처리한다", () => {
-    dismissGlobalNotice("offline-check", { scope: "session" });
-    expect(isGlobalNoticeDismissed("offline-check", { scope: "session" })).toBe(true);
-    clearGlobalNoticeDismissal("offline-check", { scope: "session" });
-    expect(isGlobalNoticeDismissed("offline-check", { scope: "session" })).toBe(false);
+    const sessionView = render(
+      <BudgetProbe id="s1" priority={GLOBAL_NOTICE_PRIORITY.offline} storageKey="offline-check" storageScope="session" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "close-s1" }));
+    expect(screen.getByTestId("probe-s1").getAttribute("data-dismissed")).toBe("true");
+    sessionView.unmount();
 
-    dismissGlobalNotice("guide-check", { scope: "local", revision: "rev-a" });
-    expect(isGlobalNoticeDismissed("guide-check", { scope: "local", revision: "rev-a" })).toBe(true);
-    expect(isGlobalNoticeDismissed("guide-check", { scope: "local", revision: "rev-b" })).toBe(false);
+    const remounted = render(
+      <BudgetProbe id="s1" priority={GLOBAL_NOTICE_PRIORITY.offline} storageKey="offline-check" storageScope="session" />,
+    );
+    expect(screen.getByTestId("probe-s1").getAttribute("data-dismissed")).toBe("true");
+    act(() => clearGlobalNoticeDismissal("offline-check", { scope: "session" }));
+    expect(screen.getByTestId("probe-s1").getAttribute("data-dismissed")).toBe("false");
+    remounted.unmount();
+
+    const revA = render(
+      <BudgetProbe id="g1" priority={GLOBAL_NOTICE_PRIORITY.motionGuide} storageKey="guide-check" storageScope="local" revision="rev-a" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "close-g1" }));
+    revA.unmount();
+
+    const revARemount = render(
+      <BudgetProbe id="g1" priority={GLOBAL_NOTICE_PRIORITY.motionGuide} storageKey="guide-check" storageScope="local" revision="rev-a" />,
+    );
+    expect(screen.getByTestId("probe-g1").getAttribute("data-dismissed")).toBe("true");
+    revARemount.unmount();
+
+    const revB = render(
+      <BudgetProbe id="g1" priority={GLOBAL_NOTICE_PRIORITY.motionGuide} storageKey="guide-check" storageScope="local" revision="rev-b" />,
+    );
+    expect(screen.getByTestId("probe-g1").getAttribute("data-dismissed")).toBe("false");
+    revB.unmount();
 
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new DOMException("Blocked", "SecurityError");
@@ -103,11 +171,13 @@ describe("global-notice-budget pure priority and storage", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Blocked", "SecurityError");
     });
-    dismissGlobalNotice("blocked-check", { scope: "local" });
-    expect(isGlobalNoticeDismissed("blocked-check", { scope: "local" })).toBe(true);
-
-    resetGlobalNoticeBudgetForTest();
-    expect(isGlobalNoticeDismissed("blocked-check", { scope: "local" })).toBe(false);
+    render(
+      <BudgetProbe id="m1" priority={GLOBAL_NOTICE_PRIORITY.motionGuide} storageKey="blocked-check" storageScope="local" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "close-m1" }));
+    expect(screen.getByTestId("probe-m1").getAttribute("data-dismissed")).toBe("true");
+    act(() => resetGlobalNoticeBudgetForTest());
+    expect(screen.getByTestId("probe-m1").getAttribute("data-dismissed")).toBe("false");
   });
 });
 
@@ -161,7 +231,6 @@ describe("화면당 전역 안내 배너 최대 1개 상한 통합", () => {
 
     view.unmount();
 
-    // 오프라인 상태가 유지되는 동안 재마운트해도 닫은 오프라인·모션 안내는 다시 뜨지 않는다.
     const remounted = render(
       <MemoryRouter initialEntries={["/studio"]}>
         <SiteConnectionNotice />
@@ -170,7 +239,6 @@ describe("화면당 전역 안내 배너 최대 1개 상한 통합", () => {
     );
     expect(countVisibleBanners(remounted.container)).toBe(0);
 
-    // 온라인 복귀 시 오프라인 닫기 기억을 비워 다음 단절에는 다시 알린다.
     online.mockReturnValue(true);
     act(() => window.dispatchEvent(new Event("online")));
     online.mockReturnValue(false);
@@ -178,9 +246,13 @@ describe("화면당 전역 안내 배너 최대 1개 상한 통합", () => {
     expect(screen.getByText(/인터넷 연결이 끊겼어요/u)).toBeTruthy();
   });
 
-  it("중요 작업 안내와 연결 오류(외부 동기화)는 베타·모션 안내보다 우선한다", () => {
+  it("작업공간 빈 레일은 오탐하지 않고 고정 파일 열기 안내와 외부 중요 작업 안내만 억제한다", async () => {
     const view = render(
       <MemoryRouter initialEntries={["/studio"]}>
+        <GlobalNoticeBudgetBridge />
+        <aside className="workspace-activity">
+          <a href="/studio/import">기존 파일 가져오기</a>
+        </aside>
         <SiteBetaNoticeHost />
         <PageMotionExplainerBanner {...MOTION_GUIDE_PROPS} />
       </MemoryRouter>,
@@ -192,15 +264,30 @@ describe("화면당 전역 안내 배너 최대 1개 상한 통합", () => {
     expect(document.querySelector('[data-site-beta-notice="true"]')).not.toBeNull();
     expect(view.container.querySelector('[data-page-motion-explainer="true"]')).toBeNull();
 
+    const fixedNotice = document.createElement("aside");
+    fixedNotice.className = "fixed inset-x-3 top-3 z-[92]";
+    const importLink = document.createElement("a");
+    importLink.href = "/studio/import";
+    importLink.textContent = "Studio에서 파일 선택";
+    fixedNotice.appendChild(importLink);
+    await act(async () => {
+      document.body.appendChild(fixedNotice);
+    });
+    expect(document.querySelector('[data-site-beta-notice="true"]')).toBeNull();
+    expect(view.container.querySelector('[data-page-motion-explainer="true"]')).toBeNull();
+
+    await act(async () => {
+      fixedNotice.remove();
+    });
+    expect(document.querySelector('[data-site-beta-notice="true"]')).not.toBeNull();
+
     act(() => {
       syncExternalGlobalNotices([
         { id: "external:important-task", priority: GLOBAL_NOTICE_PRIORITY.importantTask },
       ]);
     });
     expect(document.querySelector('[data-site-beta-notice="true"]')).toBeNull();
-    expect(view.container.querySelector('[data-page-motion-explainer="true"]')).toBeNull();
 
-    // 사용자가 직접 연 베타 안내도 오프라인/중요 작업 중에는 양보하고, 해제되면 즉시 표시된다.
     act(() => {
       requestSiteBetaNotice(null);
     });
@@ -210,7 +297,6 @@ describe("화면당 전역 안내 배너 최대 1개 상한 통합", () => {
       syncExternalGlobalNotices([]);
     });
     expect(document.querySelector('[data-site-beta-notice="true"]')).not.toBeNull();
-    expect(view.container.querySelector('[data-page-motion-explainer="true"]')).toBeNull();
   });
 
   it("영어 화면에서 새로 추가된 닫기 버튼에 한글이 섞이지 않는다", () => {

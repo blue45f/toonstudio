@@ -10,20 +10,20 @@ export const GLOBAL_NOTICE_PRIORITY = {
   motionGuide: 20,
 } as const;
 
-export type GlobalNoticeStorageScope = "session" | "local" | "memory";
+type GlobalNoticeStorageScope = "session" | "local" | "memory";
 
-export interface GlobalNoticeEntry {
+interface GlobalNoticeEntry {
   readonly id: string;
   readonly priority: number;
   readonly order: number;
 }
 
-export interface GlobalNoticeDismissOptions {
+interface GlobalNoticeDismissOptions {
   readonly scope?: GlobalNoticeStorageScope;
   readonly revision?: string;
 }
 
-export interface GlobalNoticeBudgetSnapshot {
+interface GlobalNoticeBudgetSnapshot {
   readonly entries: readonly GlobalNoticeEntry[];
   readonly winner: GlobalNoticeEntry | null;
   readonly dismissalVersion: number;
@@ -53,7 +53,7 @@ let currentSnapshot: GlobalNoticeBudgetSnapshot = EMPTY_SNAPSHOT;
  * 등록된 전역 안내 중 가장 우선순위가 높고 먼저 등록된 단일 항목을 반환한다.
  * 동점이면 먼저 등록된 항목이 자리를 유지해 화면 깜빡임을 막는다.
  */
-export function selectGlobalNoticeWinner(
+function selectGlobalNoticeWinner(
   entries: readonly GlobalNoticeEntry[],
 ): GlobalNoticeEntry | null {
   let winner: GlobalNoticeEntry | null = null;
@@ -105,7 +105,7 @@ function storageName(key: string): string {
   return `${STORAGE_KEY_PREFIX}${key}`;
 }
 
-export function isGlobalNoticeDismissed(
+function isGlobalNoticeDismissed(
   key: string,
   options: GlobalNoticeDismissOptions = {},
 ): boolean {
@@ -124,7 +124,7 @@ export function isGlobalNoticeDismissed(
   return memoryDismissals.get(`${scope}:${fullKey}`) === revision;
 }
 
-export function dismissGlobalNotice(
+function dismissGlobalNotice(
   key: string,
   options: GlobalNoticeDismissOptions = {},
 ): void {
@@ -170,7 +170,7 @@ export function clearGlobalNoticeDismissal(
   }
 }
 
-export function registerGlobalNotice(id: string, priority: number): () => void {
+function registerGlobalNotice(id: string, priority: number): () => void {
   const existing = activeEntries.get(id);
   const order = existing ? existing.order : (registrationSequence += 1);
   if (!existing || existing.priority !== priority) {
@@ -214,7 +214,7 @@ export function syncExternalGlobalNotices(
   if (changed) rebuildSnapshot();
 }
 
-export interface UseGlobalNoticeBudgetOptions {
+interface UseGlobalNoticeBudgetOptions {
   readonly id: string;
   readonly priority: number;
   readonly active: boolean;
@@ -223,7 +223,7 @@ export interface UseGlobalNoticeBudgetOptions {
   readonly revision?: string;
 }
 
-export interface UseGlobalNoticeBudgetResult {
+interface UseGlobalNoticeBudgetResult {
   readonly isWinner: boolean;
   readonly yieldedByHigherPriority: boolean;
   readonly winnerId: string | null;
