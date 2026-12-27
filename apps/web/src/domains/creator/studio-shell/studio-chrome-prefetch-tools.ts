@@ -25,13 +25,17 @@ export function triggerStudio3dIntentPrefetch(
   toolId: Prefetch3dToolId,
   warmupScope?: string,
 ): void {
-  void import("@/shared/navigation/predictive-prefetch").then((mod) => {
-    mod.registerStudioPrefetchLoaders(DOMAIN_PREFETCH_LOADERS);
-    mod.prefetchStudio3dToolIntent(toolId, DOMAIN_PREFETCH_LOADERS.preloadBackground3d);
-    if (warmupScope) {
-      mod.warmupEditorPresetsInIdle(warmupScope, DOMAIN_PREFETCH_LOADERS);
-    }
-  });
+  void import("@/shared/navigation/predictive-prefetch")
+    .then((mod) => {
+      mod.registerStudioPrefetchLoaders(DOMAIN_PREFETCH_LOADERS);
+      mod.prefetchStudio3dToolIntent(toolId, DOMAIN_PREFETCH_LOADERS.preloadBackground3d);
+      if (warmupScope) {
+        mod.warmupEditorPresetsInIdle(warmupScope, DOMAIN_PREFETCH_LOADERS);
+      }
+    })
+    .catch(() => {
+      // 선택적 선제 로딩 실패는 도구 실행 흐름을 막지 않는다.
+    });
 }
 
 export function studio3dIntentPrefetchProps(
@@ -46,9 +50,13 @@ export function studio3dIntentPrefetchProps(
 
 export function triggerStudioExportPrefetch(preloadCallback: () => void): void {
   preloadCallback();
-  void import("@/shared/navigation/predictive-prefetch").then((mod) => {
-    mod.prefetchStudioExportIntent(preloadCallback);
-  });
+  void import("@/shared/navigation/predictive-prefetch")
+    .then((mod) => {
+      mod.prefetchStudioExportIntent(preloadCallback);
+    })
+    .catch(() => {
+      // 선택적 선제 로딩 실패는 내보내기 실행 흐름을 막지 않는다.
+    });
 }
 
 export function studioExportPrefetchProps(preloadCallback: () => void) {

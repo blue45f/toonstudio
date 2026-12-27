@@ -178,8 +178,10 @@ describe("통합 커뮤니티 주소 검색", () => {
 
     fireEvent.change(field, { target: { value: "별무리" } });
     fireEvent.compositionEnd(field);
-    await waitFor(() => expect(screen.getByTestId("route-query").textContent).toBe("별무리"));
-    expect(requestQuery(mocks.get.mock.lastCall?.[0]).get("q")).toBe("별무리");
+    await waitFor(() => {
+      expect(screen.getByTestId("route-query").textContent).toBe("별무리");
+      expect(requestQuery(mocks.get.mock.lastCall?.[0]).get("q")).toBe("별무리");
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
     expect(document.activeElement).toBe(field);

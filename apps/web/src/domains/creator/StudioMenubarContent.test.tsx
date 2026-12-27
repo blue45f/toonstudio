@@ -30,6 +30,11 @@ const {
 vi.mock("./workspace/tool-belt-lazy-ui", () => ({
   preloadStudioAssetToolPopoverBody,
 }));
+// 내보내기 hover/focus 시 predictive-prefetch 동적 import가 환경 해제 뒤에 끝나면
+// EnvironmentTeardownError(compute-pressure)로 스위트가 깨질 수 있어 차단한다.
+vi.mock("@/shared/navigation/predictive-prefetch", () => ({
+  prefetchStudioExportIntent: vi.fn(() => false),
+}));
 
 vi.mock("./studio-page-lazy-ui", () => ({
   StudioExportMenuPanel: ({ onCopyToClipboard }: { onCopyToClipboard: () => void }) => (

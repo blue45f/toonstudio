@@ -15,6 +15,13 @@ import { railToolText } from "./rail-tool-text";
 
 vi.mock("../studio-page-lazy-ui", async () => ({ ...(await vi.importActual("../studio-page-lazy-ui")), preloadStudioReferencePanel: vi.fn() }));
 vi.mock("../render/studio-raster-retouch-preload", () => ({ preloadStudioRasterRetouchRuntime: () => Promise.resolve() }));
+// 3D 도구 버튼 hover/focus 시 predictive-prefetch 동적 import가 환경 해제 뒤에 끝나면
+// EnvironmentTeardownError(compute-pressure)로 스위트가 깨질 수 있어 차단한다.
+vi.mock("@/shared/navigation/predictive-prefetch", () => ({
+  registerStudioPrefetchLoaders: vi.fn(),
+  prefetchStudio3dToolIntent: vi.fn(() => false),
+  warmupEditorPresetsInIdle: vi.fn(),
+}));
 
 const PICTURE = { id: "picture", type: "image", src: "data:image/png;base64,AA==", x: 0, y: 0, width: 100, height: 100, rotation: 0 } as const;
 const LINE = { id: "line", type: "draw", points: [0, 0, 9, 9], stroke: "#000", strokeWidth: 2 } as const;
