@@ -453,4 +453,24 @@ describe("무의존성 네이티브 EIO4/SIO5 WebSocket 클라이언트", () => 
     expect(socket.io).toBeDefined();
     socket.disconnect();
   });
+
+  it("비정상적으로 큰 서버 pingInterval·pingTimeout을 상한 내로 제한해 타이머 자원 고갈을 막는다", () => {
+    const socket = createNativeStudioLiveSocket("https://rt.example/studio-live", {
+      ...STUDIO_LIVE_SOCKET_RETRY_POLICY,
+      WebSocketConstructor: FakeWebSocket,
+    });
+    const closed = vi.fn();
+    socket.on("disconnect", closed);
+    socket.connect();
+    const ws = latestWs();
+    ws.serverOpen(1e15, 1e15);
+    ws.serverText('40/studio-live,{"sid":"sio_clamp"}');
+    expect(socket.connected).toBe(true);
+    // 상한 합계(120s + 60s = 180s)에 ping timeout으로 정상 종료돼야 한다.
+    vi.advanceTimersByTime(179_999);
+    expect(closed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(closed).toHaveBeenCalledWith("ping timeout");
+    socket.disconnect();
+  });
 });
