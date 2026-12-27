@@ -3,8 +3,14 @@ import {
   findStudioMarketplaceCc0Asset,
   findStudioOriginalFreeAsset,
 } from "@/domains/creator/public/marketplace-asset-access";
+import { buildAuthoringBrushSnapshot } from "./market-authoring-brush-snapshot";
 import {
-  buildCanonicalBrushSnapshotFromMarketInput,
+  assertAuthoringBundleSupported,
+  assertAuthoringCompatibilityValid,
+  assertBrushEngineNodesValid,
+  resolveAuthoringEngines,
+} from "./market-authoring-envelope-validation";
+import {
   buildCanonicalFilterDefinitionFromMarketInput,
   normalizeCanonicalTemplateId,
 } from "./market-canonical-payload";
@@ -142,30 +148,6 @@ export function authoringUpdateResourceId(source: string): string | null {
   }
 }
 
-function authoringEngines(value: unknown): CreatorMarketplaceResourceEngine[] {
-  const compatibility = isRecord(value) ? value : {};
-  const engines: CreatorMarketplaceResourceEngine[] = [];
-  if (compatibility.canvas2d === true) engines.push("canvas2d");
-  if (compatibility.webgl2 === true) engines.push("webgl2");
-  if (compatibility.webgpu === true) engines.push("webgpu");
-  return engines.length > 0 ? engines : ["canvas2d"];
-}
-
-function asJsonValue(value: unknown, fallback: CreatorMarketplaceJsonValue): CreatorMarketplaceJsonValue {
-  try {
-    return JSON.parse(JSON.stringify(value)) as CreatorMarketplaceJsonValue;
-  } catch {
-    return fallback;
-  }
-}
-
-const ALLOWED_STUDIO_BRUSH_SNAPSHOT_KEYS = new Set([
-  "sourcePresetId", "sourcePresetName", "brushId", "strokeWidth", "brushOpacity",
-  "color", "stabilizer", "stabilizerMode", "postCorrection", "preserveCorners",
-  "pressureCurve", "pressureMinSize", "useVelocityPressure", "velocitySensitivity",
-  "tiltEnabled", "tipAngle", "tipRoundness", "brushDynamics", "stampTuning", "enginePrograms",
-]);
-
 const CANONICAL_STUDIO_PALETTE_COLORS: readonly string[] = [
   "#1e2433", "#4c6ef5", "#f59f00", "#f8f9fa", "#e8590c",
 ];
@@ -267,34 +249,6 @@ function authoringTemplateId(value: Record<string, unknown>): string {
     || text(snapshot.templateId)
     || text(snapshot.id);
   return normalizeCanonicalTemplateId(raw);
-}
-
-function authoringBrushSnapshot(value: Record<string, unknown>): CreatorMarketplaceJsonValue {
-  const brush = isRecord(value.brush) ? value.brush : {};
-  const source = isRecord(value.source) ? value.source : {};
-  const candidates = [brush.studioSnapshot, brush.originalSnapshot, source.studioSnapshot];
-  for (const originalSnapshot of candidates) {
-    if (isRecord(originalSnapshot) && typeof originalSnapshot.brushId === "string" && isRecord(originalSnapshot.brushDynamics)) {
-      const cleaned: Record<string, unknown> = {};
-      for (const [key, entryValue] of Object.entries(originalSnapshot)) {
-        if (ALLOWED_STUDIO_BRUSH_SNAPSHOT_KEYS.has(key) && entryValue !== undefined) {
-          cleaned[key] =
-            key === "sourcePresetId" && typeof entryValue === "string"
-              ? entryValue.replace(/:/gu, "--")
-              : entryValue;
-        }
-      }
-      if (Object.keys(cleaned).length >= 17) {
-        return asJsonValue(cleaned, {});
-      }
-    }
-  }
-  return buildCanonicalBrushSnapshotFromMarketInput({
-    presetFamily: text(brush.presetFamily) || "gpen",
-    strokeWidth: typeof brush.strokeWidth === "number" ? brush.strokeWidth : 7,
-    stabilizer: typeof brush.stabilizer === "number" ? brush.stabilizer : 3,
-    color: typeof brush.color === "string" ? brush.color : undefined,
-  });
 }
 
 interface PublishedReleaseSnapshot {
@@ -414,7 +368,7 @@ function buildDirectAuthoringEntry(
   }
   const definition: Record<string, CreatorMarketplaceJsonValue> =
     mappedKind === "brush"
-      ? { snapshot: authoringBrushSnapshot(value) }
+      ? { snapshot: buildAuthoringBrushSnapshot(value) }
       : mappedKind === "palette"
         ? { colors: authoringPaletteColors(value) }
         : authoringFilterDefinition(value);
@@ -564,6 +518,10 @@ function convertAuthoringEnvelope(
   const technical = isRecord(value.technical) ? value.technical : {};
   const title = boundedText(text(resource.title), 80);
 
+  assertAuthoringBundleSupported(value, translate);
+  assertAuthoringCompatibilityValid(compatibility, translate);
+  const baseEngines = resolveAuthoringEngines(compatibility, translate);
+
   const publishedSnapshot = release.mode === "update"
     ? parsePublishedReleaseSnapshot(value)
     : null;
@@ -655,6 +613,9 @@ function convertAuthoringEnvelope(
       translate("market.authority.thirdPartyNeedsManifest", "제3자 콘텐츠가 포함된 저작 초안은 출처 URL과 원본 사용권 URL을 갖춘 공개 manifest로 별도 내보내야 해요."),
     );
   }
+  if (mappedKind === "brush") {
+    assertBrushEngineNodesValid(value.brush, compatibility, translate);
+  }
 
   let packageId: string;
   if (release.mode === "update") {
@@ -671,7 +632,6 @@ function convertAuthoringEnvelope(
     throw new Error(translate("market.authority.releaseModeRequired", "새 소재 또는 기존 소재 업데이트 중 게시 방식을 선택해 주세요."));
   }
 
-  const baseEngines = authoringEngines(compatibility);
   const engines: CreatorMarketplaceResourceEngine[] =
     (mappedKind === "3d-preset" || mappedKind === "3d-asset") && !baseEngines.includes("three")
       ? [...baseEngines, "three"]

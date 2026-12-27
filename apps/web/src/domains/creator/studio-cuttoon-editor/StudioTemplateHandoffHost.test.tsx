@@ -66,4 +66,27 @@ describe("StudioTemplateHandoffHost", () => {
     });
     expect(readStudioProjectFeatureSuite(window.localStorage, "draft-template-1")).toBeNull();
   });
+
+  it("writes template handoff under projectId on canonical /studio/p/{projectId}/d/{documentId} routes", async () => {
+    window.history.replaceState({}, "", "/studio/p/proj-canon-42/d/doc-1?workspace=comic");
+    writeStudioTemplateHandoff(
+      window.localStorage,
+      createStudioTemplateHandoff(
+        "webtoon-four-panel",
+        new Date().toISOString(),
+        3_600_000,
+      ),
+    );
+
+    render(<StudioTemplateHandoffHost />);
+
+    expect(await screen.findByText("템플릿 적용됨")).toBeTruthy();
+    expect(readStudioProjectFeatureSuite(window.localStorage, "proj-canon-42")).toMatchObject({
+      projectId: "proj-canon-42",
+      design: {
+        template: expect.objectContaining({ id: "template:webtoon-four-panel" }),
+      },
+    });
+    expect(readStudioProjectFeatureSuite(window.localStorage, "draft")).toBeNull();
+  });
 });

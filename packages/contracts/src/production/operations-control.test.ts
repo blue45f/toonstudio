@@ -214,6 +214,26 @@ describe("production operations control", () => {
     expect(inbox.blockingOthers.map((entry) => entry.id)).toContain("doing");
   });
 
+  it("excludes tasks outside the assignment scope from personal inbox buckets including blockingOthers", () => {
+    const base = aggregate([]);
+    const ep1Assignment = { ...base.assignments[0]!, id: "assign-ep1", scope: episodeScope(PROJECT_ID, "episode-1") };
+    const current: ProductionProjectAggregate = {
+      ...base,
+      assignments: [...base.assignments, ep1Assignment],
+      tasks: [
+        { ...task({ id: "ep1-task", title: "1화 작업", hours: 2, status: "in-progress", assignees: ["assign-ep1"] }), scope: episodeScope(PROJECT_ID, "episode-1") },
+        { ...task({ id: "ep2-task", title: "2화 작업", hours: 2, status: "in-progress", assignees: ["assign-ep1"], reviewers: ["assign-ep1"] }), scope: episodeScope(PROJECT_ID, "episode-2") },
+        { ...task({ id: "ep2-blocker", title: "2화 차단", hours: 2, status: "ready", assignees: ["assign-ep1"] }), scope: episodeScope(PROJECT_ID, "episode-2") },
+        { ...task({ id: "ep2-down", title: "2화 후행", hours: 2, dependencies: ["ep2-blocker"], assignees: [OWNER_ASSIGNMENT_ID] }), scope: episodeScope(PROJECT_ID, "episode-2") },
+      ],
+    };
+
+    const ep1Inbox = derivePersonalProductionInbox(current, "assign-ep1", NOW);
+    expect(ep1Inbox.inProgress.map((entry) => entry.id)).toEqual(["ep1-task"]);
+    expect(ep1Inbox.blockingOthers).toEqual([]);
+    expect(ep1Inbox.review).toEqual([]);
+  });
+
   it("requires approved episode state, metadata and immutable submissions for release", () => {
     const current = aggregate([]);
     const submission = {

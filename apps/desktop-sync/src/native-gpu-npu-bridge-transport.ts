@@ -126,6 +126,15 @@ function readU64Le(view: DataView, offset: number): bigint {
   return BigInt(view.getUint32(offset, true)) | (BigInt(view.getUint32(offset + 4, true)) << SHIFT_32_BIGINT);
 }
 
+function extractWave65Sequence(bytes: Uint8Array): bigint | null {
+  if (bytes.byteLength < 16) return null;
+  for (let i = 0; i < 4; i += 1) {
+    if (bytes[i] !== WAVE65_IPC_MAGIC_BYTES[i]) return null;
+  }
+  const seq = readU64Le(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), 8);
+  return seq >= ONE_BIGINT ? seq : null;
+}
+
 function validateSharedMemory(shm: Wave65SharedMemoryMeta, requireZeroCopy: boolean): void {
   if (shm.handleId < ZERO_BIGINT || shm.handleId > MAX_U64_BIGINT) {
     throw new Wave65IpcCodecError("invalid-shm-handle", "공유 메모리 핸들 ID가 u64 범위를 벗어났습니다.");
@@ -315,6 +324,7 @@ interface PendingTurn {
 }
 interface ActiveTurn {
   readonly timer: ReturnType<typeof setTimeout>;
+  readonly expectedSequence: bigint | null;
   readonly resolve: (response: Uint8Array) => void; readonly reject: (error: Error) => void;
 }
 
@@ -323,6 +333,8 @@ export class DesktopNativeGpuNpuDaemonClient {
   private readonly options: DesktopNativeGpuNpuDaemonClientOptions;
   private readonly defaultTimeoutMs: number;
   private child: ChildProcessWithoutNullStreams | null = null;
+  private closingProc: ChildProcessWithoutNullStreams | null = null;
+  private closingPromise: Promise<void> | null = null;
   private resolvedBinaryPath: string | null = null;
   private running = false;
   private rxBuffer: Buffer = Buffer.alloc(0);
@@ -347,6 +359,7 @@ export class DesktopNativeGpuNpuDaemonClient {
 
   async start(): Promise<void> {
     if (this.isRunning) return;
+    if (this.closingPromise) await this.closingPromise;
     const resolved = await resolveGpuNpuDaemonBinaryPath({
       explicitPath: this.options.binaryPath, repoRoot: this.options.repoRoot, env: this.options.env,
     });
@@ -380,22 +393,43 @@ export class DesktopNativeGpuNpuDaemonClient {
       proc.once("error", onError);
     });
 
-    proc.stdout.on("data", (chunk: Buffer) => this.handleStdoutChunk(chunk));
+    proc.stdout.on("data", (chunk: Buffer) => { if (this.child === proc) this.handleStdoutChunk(chunk, proc); });
     proc.stderr.on("data", (chunk: Buffer) => {
+      if (this.child !== proc) return;
       const next = this.stderrTail + chunk.toString("utf8");
       this.stderrTail = next.length > 2048 ? next.slice(next.length - 2048) : next;
     });
     proc.once("exit", (code, signal) => {
+      if (this.child !== proc) return;
       const suffix = this.stderrTail ? `, stderr=${this.stderrTail.trim()}` : "";
-      this.running = false;
-      if (this.child === proc) this.child = null;
+      this.running = false; this.child = null;
       this.failAllPending(new Error(`GPU/NPU 데몬 종료(code=${String(code)}, signal=${String(signal)}${suffix}).`));
     });
     proc.once("error", (err: Error) => {
-      this.running = false;
-      if (this.child === proc) this.child = null;
+      if (this.child !== proc) return;
+      this.running = false; this.child = null;
       this.failAllPending(new Error(`GPU/NPU 데몬 프로세스 오류: ${err.message}`));
     });
+  }
+
+  private trackClosingProcess(proc: ChildProcessWithoutNullStreams): Promise<void> {
+    if (this.closingProc === proc && this.closingPromise) return this.closingPromise;
+    if (proc.exitCode !== null) return Promise.resolve();
+    this.closingProc = proc;
+    const waitClose = new Promise<void>((resolveClose) => {
+      let done = false;
+      const finish = (): void => {
+        if (done) return;
+        done = true; clearTimeout(killTimer);
+        if (this.closingProc === proc) { this.closingProc = null; this.closingPromise = null; }
+        resolveClose();
+      };
+      const killTimer = setTimeout(() => { if (proc.exitCode === null) proc.kill("SIGKILL"); finish(); }, 1_500);
+      proc.once("exit", finish);
+      try { proc.stdin.end(); } catch { proc.kill("SIGTERM"); }
+    });
+    this.closingPromise = waitClose;
+    return waitClose;
   }
 
   async close(): Promise<void> {
@@ -404,23 +438,8 @@ export class DesktopNativeGpuNpuDaemonClient {
     this.child = null;
     this.rxBuffer = Buffer.alloc(0);
     this.failAllPending(new Error("GPU/NPU 데몬 클라이언트가 종료되었습니다."));
-    if (!proc || proc.exitCode !== null) return;
-
-    await new Promise<void>((resolveClose) => {
-      let done = false;
-      const finish = (): void => {
-        if (done) return;
-        done = true;
-        clearTimeout(killTimer);
-        resolveClose();
-      };
-      const killTimer = setTimeout(() => {
-        if (proc.exitCode === null) proc.kill("SIGKILL");
-        finish();
-      }, 1_500);
-      proc.once("exit", finish);
-      try { proc.stdin.end(); } catch { proc.kill("SIGTERM"); }
-    });
+    if (proc && proc.exitCode === null) await this.trackClosingProcess(proc);
+    else if (this.closingPromise) await this.closingPromise;
   }
 
   sendRawPacket(rawBytes: Uint8Array, timeoutMs = this.defaultTimeoutMs): Promise<Uint8Array> {
@@ -494,49 +513,61 @@ export class DesktopNativeGpuNpuDaemonClient {
     const next = this.queue.shift();
     if (!next) return;
 
-    const timer = setTimeout(() => {
-      if (!this.activeTurn) return;
-      const timedOut = this.activeTurn;
-      this.activeTurn = null;
-      timedOut.reject(new Error(`GPU/NPU 데몬 IPC 응답 시간 초과(${next.timeoutMs}ms).`));
-      this.pumpQueue();
-    }, next.timeoutMs);
-
-    this.activeTurn = { timer, resolve: next.resolve, reject: next.reject };
+    const turn: ActiveTurn = {
+      timer: setTimeout(() => {
+        if (this.activeTurn === turn) {
+          this.terminateTaintedDaemon(proc, new Error(`GPU/NPU 데몬 IPC 응답 시간 초과(${next.timeoutMs}ms).`));
+        }
+      }, next.timeoutMs),
+      expectedSequence: extractWave65Sequence(next.requestBytes),
+      resolve: next.resolve,
+      reject: next.reject,
+    };
+    this.activeTurn = turn;
     const header = Buffer.allocUnsafe(4);
     header.writeUInt32LE(next.requestBytes.byteLength, 0);
     const body = Buffer.from(next.requestBytes.buffer, next.requestBytes.byteOffset, next.requestBytes.byteLength);
     proc.stdin.write(Buffer.concat([header, body]), (writeErr) => {
-      if (writeErr && this.activeTurn) {
-        const failed = this.activeTurn;
-        this.activeTurn = null;
-        clearTimeout(failed.timer);
-        failed.reject(new Error(`GPU/NPU 데몬 stdin 기록 실패: ${writeErr.message}`));
-        this.pumpQueue();
+      if (writeErr && this.activeTurn === turn) {
+        this.terminateTaintedDaemon(proc, new Error(`GPU/NPU 데몬 stdin 기록 실패: ${writeErr.message}`));
       }
     });
   }
 
-  private handleStdoutChunk(chunk: Buffer): void {
+  private handleStdoutChunk(chunk: Buffer, proc: ChildProcessWithoutNullStreams): void {
     this.rxBuffer = this.rxBuffer.length === 0 ? chunk : Buffer.concat([this.rxBuffer, chunk]);
-    while (this.rxBuffer.length >= 4) {
+    while (this.rxBuffer.length >= 4 && this.child === proc) {
       const frameLen = this.rxBuffer.readUInt32LE(0);
       if (frameLen === 0 || frameLen > WAVE65_IPC_MAX_PACKET_BYTES) {
-        this.rxBuffer = Buffer.alloc(0);
-        this.failAllPending(new Error(`데몬으로부터 비정상 프레임 길이(${frameLen}B)를 수신했습니다.`));
+        this.terminateTaintedDaemon(proc, new Error(`데몬으로부터 비정상 프레임 길이(${frameLen}B)를 수신했습니다.`));
         return;
       }
       if (this.rxBuffer.length < 4 + frameLen) return;
       const payloadBytes = new Uint8Array(this.rxBuffer.subarray(4, 4 + frameLen));
       this.rxBuffer = this.rxBuffer.subarray(4 + frameLen);
-      if (this.activeTurn) {
-        const settled = this.activeTurn;
+      const turn = this.activeTurn;
+      if (turn) {
+        if (turn.expectedSequence !== null) {
+          const responseSeq = extractWave65Sequence(payloadBytes);
+          if (responseSeq === null || responseSeq !== turn.expectedSequence) {
+            this.terminateTaintedDaemon(proc, new Error(`GPU/NPU 데몬 응답 시퀀스 불일치(기대=${turn.expectedSequence}, 실제=${String(responseSeq)}).`));
+            return;
+          }
+        }
         this.activeTurn = null;
-        clearTimeout(settled.timer);
-        settled.resolve(payloadBytes);
+        clearTimeout(turn.timer);
+        turn.resolve(payloadBytes);
         this.pumpQueue();
       }
     }
+  }
+
+  private terminateTaintedDaemon(proc: ChildProcessWithoutNullStreams, error: Error): void {
+    this.running = false;
+    if (this.child === proc) this.child = null;
+    this.rxBuffer = Buffer.alloc(0);
+    if (proc.exitCode === null) void this.trackClosingProcess(proc);
+    this.failAllPending(error);
   }
 
   private failAllPending(error: Error): void {

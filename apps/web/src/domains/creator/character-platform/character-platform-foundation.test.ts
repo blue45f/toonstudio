@@ -291,4 +291,95 @@ describe("Character Platform V2 foundation", () => {
       missing: [],
     }), { ready: false }).status).toBe("unknown");
   });
+
+  it("ignores reducer mutations to createdAt without emitting false diff receipts", () => {
+    const base = document();
+    const result = dispatchCharacterCommand(
+      base,
+      {
+        commandId: "command:immutable-created-at",
+        kind: "character.created-at.noop",
+        source: "user",
+        expectedRevision: base.revision,
+        label: "createdAt 변조 방지",
+        payload: null,
+      },
+      (current) => ({ ...current, createdAt: "2099-01-01T00:00:00.000Z" }),
+    );
+    expect(result).toMatchObject({ ok: false, code: "no-change", currentRevision: base.revision });
+  });
+
+  it("clones and deep-freezes nested diff before/after values", () => {
+    const before = document();
+    const nestedArray = ["glasses"];
+    const beforeMut = {
+      ...before,
+      recipe: {
+        ...before.recipe,
+        accessories: before.recipe.accessories.map((item) => ({ ...item, notes: nestedArray })),
+      },
+    };
+    const afterMut = {
+      ...beforeMut,
+      compatibility: {
+        ...beforeMut.compatibility,
+        unsupported: ["extra-feature"],
+      },
+    };
+    const entries = diffCharacterDocuments(beforeMut as unknown as typeof before, afterMut as unknown as typeof before);
+    expect(Object.isFrozen(entries)).toBe(true);
+    const entry = entries.find((item) => item.path === "compatibility.unsupported");
+    expect(entry).toBeDefined();
+    expect(Object.isFrozen(entry?.after)).toBe(true);
+    (afterMut.compatibility.unsupported as string[]).push("later-mutation");
+    expect(entry?.after).toEqual(["extra-feature"]);
+  });
+
+  it("treats ready view-only models as ready for beauty passes rather than model-not-ready", () => {
+    const viewerOnlyProfile: CharacterCapabilityProfile = {
+      ...profile,
+      status: "ready",
+      humanoid: false,
+      semanticMorphs: {} as CharacterCapabilityProfile["semanticMorphs"],
+      expressions: [],
+      costumeSlots: [],
+      wardrobeMetricsReady: false,
+      propsReady: false,
+      irisTintable: false,
+      originalHairMeshCount: 0,
+      surfacePaintReady: false,
+    };
+    expect(createCharacterCompatibilityReport(viewerOnlyProfile).grade).toBe("viewer");
+
+    const psdReady = createCharacterExportPreflight({
+      format: "psd",
+      width: 512,
+      height: 512,
+      transparent: true,
+      profile: viewerOnlyProfile,
+    });
+    expect(psdReady.passes.find((pass) => pass.pass === "beauty")?.status).toBe("planned");
+    expect(psdReady.warnings.some((warning) => warning.code === "model-not-ready")).toBe(false);
+    expect(psdReady.warnings.some((warning) => warning.code === "compatibility-limited")).toBe(true);
+
+    const pngReady = createCharacterExportPreflight({
+      format: "png",
+      width: 512,
+      height: 512,
+      transparent: true,
+      profile: viewerOnlyProfile,
+    });
+    expect(pngReady.passes.find((pass) => pass.pass === "beauty")?.status).toBe("planned");
+    expect(pngReady.warnings.some((warning) => warning.code === "model-not-ready")).toBe(false);
+
+    const notReady = createCharacterExportPreflight({
+      format: "psd",
+      width: 512,
+      height: 512,
+      transparent: true,
+      profile: { status: "empty" },
+    });
+    expect(notReady.passes.find((pass) => pass.pass === "beauty")?.status).toBe("skipped");
+    expect(notReady.warnings.some((warning) => warning.code === "model-not-ready")).toBe(true);
+  });
 });

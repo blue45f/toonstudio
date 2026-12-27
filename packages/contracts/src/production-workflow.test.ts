@@ -4,6 +4,7 @@ import { createProductionProjectAggregate } from "./production/aggregate";
 import { episodeScope, projectScope } from "./production/scope";
 import {
   buildProductionWorkflowTasks,
+  canonicalProductionProcessKey,
   countOpenProductionTasksForStep,
   createProductionWorkflowPresetProfile,
   createProductionWorkflowProfile,
@@ -436,5 +437,97 @@ describe("웹툰 유형 프리셋", () => {
     expect(countOpenProductionTasksForStep(tasks, "color")).toBe(1);
     expect(countOpenProductionTasksForStep(tasks, "story-lock")).toBe(1);
     expect(countOpenProductionTasksForStep(tasks, "lettering")).toBe(0);
+  });
+});
+
+describe("공정 안전 경계 (범위·기획 별칭·검수자 유지·자동화)", () => {
+  it("workflowProfile이 없어도 범위 밖·기간 만료 배정 추가와 잘못된 선행 작업을 차단한다", () => {
+    const original = base();
+    const assignment = original.assignments[0]!;
+    const outOfScope = { ...assignment, id: "assign-ep1", scope: episodeScope("p", "episode-1") };
+    const before = {
+      ...original,
+      assignments: [assignment, outOfScope],
+      tasks: [task("t1", { scope: episodeScope("p", "episode-2"), status: "draft", assignmentIds: [] })],
+    };
+    const after = {
+      ...before,
+      tasks: [{ ...before.tasks[0]!, assignmentIds: ["assign-ep1"] }],
+    };
+
+    expect(validateProductionWorkflowMutation(before, after, at).join()).toContain("작업 범위");
+  });
+
+  it("planning 공정 키를 story-lock으로 정규화하고 자동화 후속 draft 작업을 허용한다", () => {
+    expect(canonicalProductionProcessKey("planning")).toBe("story-lock");
+
+    const withProfile = {
+      ...base(),
+      workflowProfile: createProductionWorkflowProfile("p", "solo", at),
+    };
+    const planningDraft = task("draft-planning", {
+      processKey: "planning",
+      status: "draft",
+      assignmentIds: ["assignment:owner:producer"],
+    });
+    expect(validateProductionWorkflowMutation(
+      withProfile,
+      { ...withProfile, tasks: [planningDraft] },
+      at,
+    )).toEqual([]);
+
+    const automationRule = {
+      id: "rule-1",
+      projectId: "p",
+      name: "후속 확인",
+      trigger: "manual" as const,
+      conditions: [],
+      actions: [{
+        type: "create-task" as const,
+        title: "확인",
+        processKey: "producer-follow-up",
+        assignmentIds: ["assignment:owner:producer"],
+        dueInHours: 4,
+      }],
+      failurePolicy: "require-review" as const,
+      enabled: true,
+      revision: 1,
+      lastEvaluatedAt: null,
+      createdByAssignmentId: "assignment:owner:producer",
+      updatedAt: at,
+    };
+    const withAutomation = {
+      ...withProfile,
+      automationRules: [automationRule],
+    };
+    const automationTask = task("automation-task:rule-1:source:2026-09-27", {
+      processKey: "producer-follow-up",
+      status: "draft",
+    });
+    expect(validateProductionWorkflowMutation(
+      withAutomation,
+      { ...withAutomation, tasks: [automationTask] },
+      at,
+    )).toEqual([]);
+  });
+
+  it("이미 internal-review 또는 external-review 상태인 작업에서 검수자를 모두 제거하는 수정을 거절한다", () => {
+    const entry = task("t-review", {
+      processKey: "joint-proof",
+      status: "internal-review",
+      reviewerAssignmentIds: ["assignment:owner:producer"],
+      outputDeliverableIds: ["output"],
+    });
+    const before = {
+      ...base(),
+      workflowProfile: createProductionWorkflowProfile("p", "solo", at),
+      tasks: [entry],
+    };
+
+    for (const reviewStatus of ["internal-review", "external-review"] as const) {
+      const current = { ...before, tasks: [{ ...entry, status: reviewStatus }] };
+      const dropped = { ...current, tasks: [{ ...entry, status: reviewStatus, reviewerAssignmentIds: [] }] };
+      expect(validateProductionWorkflowMutation(current, dropped, at).join()).toContain("검수자 배정");
+    }
   });
 });

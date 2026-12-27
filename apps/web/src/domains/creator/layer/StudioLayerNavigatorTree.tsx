@@ -12,7 +12,7 @@ import type { LayerGroup } from "./layers";
 import type { StudioLayerDropIntent } from "./studio-layer-drag";
 import type { StudioLayerNavigatorNode, StudioLayerNavigatorResult } from "./studio-layer-navigator";
 import type { FocusTarget, StudioLayerNavigatorAction } from "./StudioLayerNavigator";
-import type { DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import type { CompositionEvent as ReactCompositionEvent, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 
 
 
@@ -57,8 +57,9 @@ export interface StudioLayerNavigatorTreeProps {
   visibleItemIds: readonly string[];
   setFocusedKey: (key: string | null) => void;
   handleTreeItemKeyDown: (event: ReactKeyboardEvent<HTMLElement>, target: FocusTarget) => void;
+  handleTreeItemCompositionEnd?: (event: ReactCompositionEvent<HTMLElement>, target: FocusTarget) => void;
   selectGroupItems: (itemIds: readonly string[]) => void;
-  replaceWithGroupItems: (itemIds: readonly string[]) => void;
+  replaceWithGroupItems: (itemIds: readonly string[], groupId?: string) => void;
   drawingToolActive: boolean;
   pickDrawingLayer: (group: LayerGroup) => void;
   beginRename: (kind: "item" | "group", id: string, value: string) => void;
@@ -102,6 +103,7 @@ export function StudioLayerNavigatorTree({
   visibleItemIds,
   setFocusedKey,
   handleTreeItemKeyDown,
+  handleTreeItemCompositionEnd,
   selectGroupItems,
   replaceWithGroupItems,
   drawingToolActive,
@@ -300,6 +302,7 @@ export function StudioLayerNavigatorTree({
               tabIndex={tabStopKey === key ? 0 : -1}
               onFocus={() => setFocusedKey(key)}
               onKeyDown={(event) => handleTreeItemKeyDown(event, target)}
+              onCompositionEnd={(event) => handleTreeItemCompositionEnd?.(event, target)}
               onClick={(event) => {
                 if (isLayerRowControl(event.target)) return;
                 const additive =
@@ -314,7 +317,7 @@ export function StudioLayerNavigatorTree({
                 if (node.empty) return;
                 const itemIds = getGroupItemIds(node.group.id);
                 if (additive) selectGroupItems(itemIds);
-                else replaceWithGroupItems(itemIds);
+                else replaceWithGroupItems(itemIds, node.group.id);
               }}
               onDoubleClick={(event) => {
                 if (isLayerRowControl(event.target)) return;

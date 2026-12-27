@@ -27,6 +27,7 @@ import {
   rebuildCharacterSurfaceInkGroup,
   reconcileCharacterSurfaceInkTopology,
   recolorCharacterSurfaceInkGroup,
+  upgradeReconciledPresetInk,
 } from "./character-surface-ink-three-mesh";
 import { useCharacterSurfaceInkCanvasInput } from "./use-character-surface-ink-canvas-input";
 import { useCharacterSurfaceInkLayerActions } from "./use-character-surface-ink-layer-actions";
@@ -138,6 +139,7 @@ export function useCharacterSurfaceInkRuntime({
   authoringRedo,
   authoringCanUndo = false,
   authoringCanRedo = false,
+  onPresetInkReconciled,
   outline = null,
 }: {
   readonly h: StudioVrmPoserHost;
@@ -148,6 +150,7 @@ export function useCharacterSurfaceInkRuntime({
   readonly authoringReady?: boolean;
   readonly authoringEditable?: boolean;
   readonly onDocumentChange?: (document: CharacterSurfaceInkDocument) => boolean | void;
+  readonly onPresetInkReconciled?: (document: CharacterSurfaceInkDocument) => void;
   readonly authoringUndo?: () => void;
   readonly authoringRedo?: () => void;
   readonly authoringCanUndo?: boolean;
@@ -175,6 +178,7 @@ export function useCharacterSurfaceInkRuntime({
   const documentRef = useRef(document);
   const styleRef = useRef(style);
   const onDocumentChangeRef = useRef(onDocumentChange);
+  const onPresetInkReconciledRef = useRef(onPresetInkReconciled);
   const outlineRef = useRef(outline);
   const inkGroupRef = useRef<Group | null>(null);
   const activeLayerId = resolveCharacterSurfaceInkActiveLayer(document, preferredLayerId);
@@ -187,6 +191,7 @@ export function useCharacterSurfaceInkRuntime({
   useLayoutEffect(() => { documentRef.current = document; }, [document]);
   useEffect(() => { styleRef.current = style; }, [style]);
   useLayoutEffect(() => { onDocumentChangeRef.current = onDocumentChange; }, [onDocumentChange]);
+  useLayoutEffect(() => { onPresetInkReconciledRef.current = onPresetInkReconciled; }, [onPresetInkReconciled]);
   // 펜선 그룹을 다시 짓는 효과보다 먼저 돈다 — 다시 지을 때 늘 지금 외곽선 설정을 쓴다.
   useEffect(() => { outlineRef.current = outline; }, [outline]);
   useEffect(() => {
@@ -245,6 +250,12 @@ export function useCharacterSurfaceInkRuntime({
         setDocument(reconciled);
         return;
       }
+      if (controlled && authoringEditable && reconciled !== document && onPresetInkReconciledRef.current) {
+        const upgraded = upgradeReconciledPresetInk(document, reconciled);
+        if (upgraded !== document) {
+          onPresetInkReconciledRef.current(upgraded);
+        }
+      }
       // V3 미리보기의 파생 상태는 원본 문서나 별도 저장소에 쓰지 않는다.
       if (controlled && reconciled.layers.some((layer) => layer.strokes.some((stroke) => stroke.status !== "valid"))) {
         setNotice(notices.topologyPreserved());
@@ -262,7 +273,7 @@ export function useCharacterSurfaceInkRuntime({
       modelRoot?.removeEventListener("removed", clearGroup);
       clearGroup();
     };
-  }, [controlled, document, h.captureRef, h.captureSceneGeneration, h.status, h.texturePaintInvalidateRef, h.vrm, ready, modelKey, revisionKey]);
+  }, [authoringEditable, controlled, document, h.captureRef, h.captureSceneGeneration, h.status, h.texturePaintInvalidateRef, h.vrm, ready, modelKey, revisionKey]);
 
   // 세션 외곽선 색이 바뀌면 「외곽선 색 따라가기」 리본의 색만 제자리에서 바꾼다(다시 짓지 않는다). 툰 재질 동기화가
   // 같은 변경으로 원본 메시 외곽선 색을 다음 프레임에 바꾸므로, 한 프레임 뒤에 한 번 더 맞춘다.

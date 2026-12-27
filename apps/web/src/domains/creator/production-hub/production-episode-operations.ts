@@ -9,6 +9,10 @@ const DAY_MS = 86_400_000;
 const COMPLETE_TASK_STATUSES = new Set<ProductionTaskStatus>([
   "approved",
   "done",
+]);
+const SETTLED_TASK_STATUSES = new Set<ProductionTaskStatus>([
+  "approved",
+  "done",
   "cancelled",
   "out-of-scope",
 ]);
@@ -200,12 +204,19 @@ function numericEpisodeId(episodeId: string): number | null {
 
 function progressPercent(episode: EpisodeCollaboration, tasks: readonly ProductionTask[]): number {
   if (episode.state === "published") return 100;
-  const completed = (processKey: string) => tasks.some((task) =>
-    task.processKey === processKey && COMPLETE_TASK_STATUSES.has(task.status));
+  const completed = (processKey: string) => {
+    const canonical = canonicalProductionProcessKey(processKey);
+    const active = tasks.filter((task) =>
+      canonicalProductionProcessKey(task.processKey) === canonical &&
+      task.status !== "cancelled" &&
+      task.status !== "out-of-scope");
+    return active.length > 0 && active.every((task) => COMPLETE_TASK_STATUSES.has(task.status));
+  };
   const stages = [
     episode.storyLockApproved || completed("story"),
     episode.thumbnailLockApproved || completed("thumbnail"),
     Boolean(episode.visualRevisionRef) || completed("line-art"),
+    completed("background"),
     completed("color"),
     completed("lettering"),
     episode.jointProofApproved || completed("joint-proof"),
@@ -222,7 +233,7 @@ function daysUntil(timestamp: string, nowMs: number): number {
 function uniqueActiveAssigneeCount(tasks: readonly ProductionTask[]): number {
   const ids = new Set<string>();
   for (const task of tasks) {
-    if (COMPLETE_TASK_STATUSES.has(task.status)) continue;
+    if (SETTLED_TASK_STATUSES.has(task.status)) continue;
     for (const assignmentId of task.assignmentIds) ids.add(assignmentId);
   }
   return Math.max(1, ids.size);
@@ -272,7 +283,7 @@ export function deriveEpisodeOperationsRow(
   const nowMs = now.getTime();
   const daysUntilRelease = releaseAt ? daysUntil(releaseAt, nowMs) : null;
   const completedTasks = tasks.filter((task) => COMPLETE_TASK_STATUSES.has(task.status)).length;
-  const remainingTasks = tasks.filter((task) => !COMPLETE_TASK_STATUSES.has(task.status));
+  const remainingTasks = tasks.filter((task) => !SETTLED_TASK_STATUSES.has(task.status));
   const remainingHours = roundProductionMetric(remainingTasks.reduce(
     (sum, task) => sum + (task.estimateHours?.likely ?? 0),
     0,
@@ -422,8 +433,23 @@ function episodeRevisionRefs(episode: EpisodeCollaboration): readonly RevisionRe
   ].filter((value): value is RevisionRef => value !== null);
 }
 
+function stableTaskHashHex(value: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 0x01000193);
+    h2 = Math.imul(h2 ^ (code + i), 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
+}
+
 function taskIdFor(episodeId: string, processKey: string): string {
-  return `task-${episodeId}-${processKey}`.slice(0, 160);
+  const raw = `task-${episodeId}-${processKey}`;
+  if (raw.length <= 160) return raw;
+  const suffix = `-${stableTaskHashHex(`${episodeId}\0${processKey}`)}-${processKey.slice(0, 40)}`;
+  const prefixBudget = Math.max(0, 160 - 5 - suffix.length);
+  return `task-${episodeId.slice(0, prefixBudget)}${suffix}`.slice(0, 160);
 }
 
 function titlePrefix(plan: EpisodePlan | null, episodeId: string): string {

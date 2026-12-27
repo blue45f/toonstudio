@@ -663,4 +663,28 @@ describe("Studio BG3D shared character surface raycast", () => {
     });
     expect(hit.point[1]).toBeCloseTo(0.1, 7);
   });
+
+  it("threads renderer to loadStudioBg3dLinkedVrm and applyStudioBg3dLinkedCharacterState for texture anisotropy", async () => {
+    const renderer = {
+      capabilities: { getMaxAnisotropy: () => 8 },
+    } as unknown as THREE.WebGLRenderer;
+    const texture = new THREE.Texture();
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: texture })));
+    const vrm = { scene: root, expressionManager: happyExpression(0), update: vi.fn() } as never;
+    const sceneDoc = createStudioVrmSceneDocument();
+    const source = createStudioShared3dSceneSession([
+      { elementId: "character-a", scene: sceneDoc },
+    ]).characters[0]!;
+
+    loadStudioVrmAsset.mockResolvedValue(vrm);
+    await loadStudioBg3dLinkedVrm(sceneDoc, { renderer: renderer as never });
+    expect(loadStudioVrmAsset).toHaveBeenLastCalledWith("/vrm/sample.vrm", {
+      mtoonMaterialType: undefined,
+      renderer,
+    });
+
+    expect(applyStudioBg3dLinkedCharacterState(vrm, source, { renderer })).toBe(true);
+    expect(texture.anisotropy).toBe(8);
+  });
 });

@@ -52,6 +52,7 @@ import type { StudioLiveLayerOwnership } from "../live/studio-live-layer-ownersh
 import type { StudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
 import type { StudioLayerKind, StudioLayerNavigatorItem } from "./studio-layer-navigator";
 import type {
+  CompositionEvent as ReactCompositionEvent,
   DragEvent as ReactDragEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
@@ -65,6 +66,10 @@ import { cn } from "@/shared/lib/utils";
 export interface LayerNavigatorRowHandlers {
   onRowFocus: (key: string) => void;
   onRowKeyDown: (event: ReactKeyboardEvent<HTMLElement>, key: string) => void;
+  onRowCompositionEnd?: (
+    event: ReactCompositionEvent<HTMLElement>,
+    key: string
+  ) => void;
   onRowClick: (event: ReactMouseEvent<HTMLElement>, itemId: string) => void;
   onRowDoubleClick: (
     event: ReactMouseEvent<HTMLElement>,
@@ -375,6 +380,7 @@ export const StudioLayerNavigatorItemRow = memo(
           tabIndex={tabStop ? 0 : -1}
           onFocus={() => stableHandlers.onRowFocus(rowKey)}
           onKeyDown={(event) => stableHandlers.onRowKeyDown(event, rowKey)}
+          onCompositionEnd={(event) => stableHandlers.onRowCompositionEnd?.(event, rowKey)}
           onClick={(event) => stableHandlers.onRowClick(event, item.id)}
           onDoubleClick={(event) => stableHandlers.onRowDoubleClick(event, item.id, item.label)}
           onDragOver={(event) => stableHandlers.onItemDragOver?.(event, item.id, rowKey)}

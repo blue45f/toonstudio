@@ -47,9 +47,13 @@ import {
   selectableSampleVrmUrl,
 } from "../vrm/vrm-library";
 
-import { applyStudioBg3dRuntimeAssetQuality } from "./studio-bg3d-runtime-asset-quality";
+import {
+  applyStudioBg3dRuntimeAssetQuality,
+  type StudioBg3dRuntimeAssetQualityInput,
+} from "./studio-bg3d-runtime-asset-quality";
 
 import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
+import type { StudioVrmGltfCodecRenderer } from "../vrm/studio-vrm-gltf-codec-runtime";
 import type { WardrobeMetrics } from "../vrm/studio-vrm-wardrobe";
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -94,7 +98,10 @@ export interface StudioBg3dLinkedVrmRuntimeOwner {
   readonly prepare: (
     source: StudioShared3dCharacterSource,
     identityKey: string,
-    options?: Readonly<{ projectHandProps?: boolean }>,
+    options?: Readonly<{
+      projectHandProps?: boolean;
+      renderer?: StudioBg3dRuntimeAssetQualityInput["renderer"];
+    }>,
   ) => StudioBg3dLinkedVrmPrepareResult;
   readonly dispose: () => StudioVrmProportionRigApplyResult;
 }
@@ -184,6 +191,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
   let committedReceipt: StudioVrmProportionRigReceipt | null = null;
   let committedWardrobeMetrics: WardrobeMetrics | null = null;
   let committedPropRigMetrics: VrmPropRigMetrics | null = null;
+  let activeRenderer: StudioBg3dRuntimeAssetQualityInput["renderer"] = undefined;
 
   const applyAuthoredState = (
     source: StudioShared3dCharacterSource,
@@ -195,6 +203,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       source.scene.appearance.bodyScale,
     ),
     projectHandProps,
+    ...(activeRenderer ? { renderer: activeRenderer } : {}),
   });
 
   const makePrepared = (
@@ -246,6 +255,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       }
 
       const projectHandProps = options.projectHandProps !== false;
+      if (options.renderer !== undefined) activeRenderer = options.renderer;
       const forge = parseAvatarForgeState(source.scene.appearance.avatarForge);
       const proportionSignature = JSON.stringify(forge.proportions);
 
@@ -370,14 +380,22 @@ async function resolveMToonMaterialType(
  */
 export async function loadStudioBg3dLinkedVrm(
   scene: StudioShared3dCharacterSource["scene"],
-  options: { readonly materialVariant?: StudioVrmMaterialVariant; readonly teamCutResources?: StudioShared3dCharacterSource["teamCutResources"] } = {},
+  options: {
+    readonly materialVariant?: StudioVrmMaterialVariant;
+    readonly renderer?: StudioVrmGltfCodecRenderer | null;
+    readonly teamCutResources?: StudioShared3dCharacterSource["teamCutResources"];
+  } = {},
 ): Promise<VRM> {
   const mtoonMaterialType =
     await resolveMToonMaterialType(options?.materialVariant ?? "webgl-shader");
+  const loadOptions: StudioVrmAssetLoadOptions = {
+    mtoonMaterialType,
+    ...(options.renderer !== undefined ? { renderer: options.renderer } : {}),
+  };
   if (scene.model.source === "bundled") {
     const url = selectableSampleVrmUrl(scene.model.id);
     if (!url) throw new Error("bundled-model-unavailable");
-    if (!options.teamCutResources) return loadStudioVrmAsset(url, { mtoonMaterialType });
+    if (!options.teamCutResources) return loadStudioVrmAsset(url, loadOptions);
   }
   const remote = options.teamCutResources;
   const blob = scene.model.source === "bundled" ? remote?.bundled?.get(scene.model.id)
@@ -385,7 +403,7 @@ export async function loadStudioBg3dLinkedVrm(
   if (!blob) throw new Error("attachment-unavailable");
   const objectUrl = URL.createObjectURL(blob);
   try {
-    return await loadStudioVrmAsset(objectUrl, { mtoonMaterialType });
+    return await loadStudioVrmAsset(objectUrl, loadOptions);
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
@@ -397,6 +415,7 @@ export function applyStudioBg3dLinkedCharacterState(
   options: Readonly<{
     propRigMetrics?: VrmPropRigMetrics;
     projectHandProps?: boolean;
+    renderer?: StudioBg3dRuntimeAssetQualityInput["renderer"];
   }> = {},
 ): boolean {
   const { scene } = source;
@@ -498,6 +517,7 @@ export function applyStudioBg3dLinkedCharacterState(
   applyStudioBg3dRuntimeAssetQuality(vrm.scene, {
     castShadow: true,
     receiveShadow: true,
+    ...(options.renderer ? { renderer: options.renderer } : {}),
     qualityBudget: 1,
   });
   vrm.scene.traverse((object) => {

@@ -397,3 +397,29 @@ describe("실제 BroadcastChannel transport의 reader 협상", () => {
     } finally { a.close(); b.close(); }
   });
 });
+
+describe("로컬 전용 v7/작성 기능이 있는 문서의 권위 서버 동기화", () => {
+  it("로컬 전용 v7 보존 획이 있고 pending이 없으면 메타 없는 권위 서버 동기화를 허용하고 동료 동기화는 거부한다", () => {
+    const localDoc = new StudioCrdtDocument(), serverDoc = new StudioCrdtDocument();
+    try {
+      const localPages = [{
+        id: "page-local", bg: "#ffffff", bgGrad: null, canvasH: 1080,
+        elements: [{ id: "draw-local-v7", type: "draw" as const, points: [0, 0, 10, 10], stroke: "#111111", strokeWidth: 2, colorizeMaskEnabled: false }],
+      }];
+      const serverPages = [{
+        id: "page-server", bg: "#ffffff", bgGrad: null, canvasH: 1080,
+        elements: [{ id: "draw-server-v1", type: "draw" as const, points: [1, 1, 8, 8], stroke: "#222222", strokeWidth: 2 }],
+      }];
+      publishStudioCrdtDrawGraphDiff(localDoc, [], localPages);
+      publishStudioCrdtDrawGraphDiff(serverDoc, [], serverPages);
+      const serverBytes = serverDoc.encodeStateAsUpdate();
+      expect(asStudioCrdtDocumentHost(localDoc).doc.store.pendingStructs).toBeNull();
+      expect(() => applyStudioCrdtBg3dReaderUpdate(localDoc, serverBytes, {}, "work-a", false,
+        { isActive: () => true, apply: () => localDoc.applyUpdate(serverBytes) })).toThrow(/reader/);
+      expect(applyStudioCrdtBg3dReaderUpdate(localDoc, serverBytes, {}, "work-a", true,
+        { isActive: () => true, apply: () => localDoc.applyUpdate(serverBytes) })).toBeNull();
+      expect(localDoc.getStroke("draw-local-v7")?.payload).toMatchObject({ version: 7, extensions: { colorizeMaskEnabled: false } });
+      expect(localDoc.getStroke("draw-server-v1")?.payload).toMatchObject({ version: 1 });
+    } finally { localDoc.destroy(); serverDoc.destroy(); }
+  });
+});

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import type {
   CreatorMarketplaceAcquireReceipt,
@@ -105,6 +105,54 @@ function saveLibraryItems(userId: string, items: readonly AcquiredMarketItem[]):
   }));
 }
 
+interface SharedMarketLibrarySnapshot {
+  readonly userId: string | null;
+  readonly hydratedUserId: string | null;
+  readonly items: AcquiredMarketItem[];
+  readonly releaseIds: ReadonlySet<string>;
+  readonly serverItemCount: number;
+  readonly loading: boolean;
+}
+
+const EMPTY_ITEMS: AcquiredMarketItem[] = [];
+const EMPTY_RELEASE_IDS: ReadonlySet<string> = new Set();
+
+const INITIAL_SHARED_SNAPSHOT: SharedMarketLibrarySnapshot = {
+  userId: null,
+  hydratedUserId: null,
+  items: EMPTY_ITEMS,
+  releaseIds: EMPTY_RELEASE_IDS,
+  serverItemCount: 0,
+  loading: false,
+};
+
+let sharedSnapshot: SharedMarketLibrarySnapshot = INITIAL_SHARED_SNAPSHOT;
+const sharedStoreListeners = new Set<() => void>();
+const consumerUsers = new Map<symbol, string | null>();
+let sharedHydrationGeneration = 0;
+let activeHydrationController: AbortController | null = null;
+let sharedWindowListenersAttached = false;
+
+function setSharedSnapshot(next: SharedMarketLibrarySnapshot): void {
+  sharedSnapshot = next;
+  for (const listener of sharedStoreListeners) listener();
+}
+
+function subscribeSharedSnapshot(listener: () => void): () => void {
+  sharedStoreListeners.add(listener);
+  return () => {
+    sharedStoreListeners.delete(listener);
+  };
+}
+
+function getSharedSnapshot(): SharedMarketLibrarySnapshot {
+  return sharedSnapshot;
+}
+
+function getServerSharedSnapshot(): SharedMarketLibrarySnapshot {
+  return INITIAL_SHARED_SNAPSHOT;
+}
+
 function collectReleaseIds(
   target: Set<string>,
   item: CreatorMarketplaceCloudLibraryItem,
@@ -141,6 +189,162 @@ async function listAllLibraryItems(
   throw new DOMException("Library hydration was aborted", "AbortError");
 }
 
+function hydrateSharedLibrary(targetUserId: string, resetEntitlement: boolean): void {
+  activeHydrationController?.abort();
+  const generation = ++sharedHydrationGeneration;
+  const controller = new AbortController();
+  activeHydrationController = controller;
+  const stored = getStoredLibraryItems(targetUserId);
+  const nextItems = resetEntitlement || stored.length > 0 || sharedSnapshot.items.length === 0
+    ? stored
+    : sharedSnapshot.items;
+  setSharedSnapshot({
+    userId: targetUserId,
+    hydratedUserId: resetEntitlement ? null : sharedSnapshot.hydratedUserId,
+    items: nextItems,
+    releaseIds: resetEntitlement ? EMPTY_RELEASE_IDS : sharedSnapshot.releaseIds,
+    serverItemCount: resetEntitlement ? 0 : sharedSnapshot.serverItemCount,
+    loading: true,
+  });
+
+  // An event only invalidates this account's cache; only the API can confirm ownership.
+  void listAllLibraryItems(controller.signal)
+    .then((cloudItems) => {
+      if (controller.signal.aborted || sharedHydrationGeneration !== generation) return;
+      const nextReleaseIds = new Set<string>();
+      for (const item of cloudItems) collectReleaseIds(nextReleaseIds, item);
+      setSharedSnapshot({
+        ...sharedSnapshot,
+        userId: targetUserId,
+        hydratedUserId: targetUserId,
+        releaseIds: nextReleaseIds,
+        serverItemCount: cloudItems.length,
+        loading: false,
+      });
+    })
+    .catch(() => {
+      if (controller.signal.aborted || sharedHydrationGeneration !== generation) return;
+      setSharedSnapshot({
+        ...sharedSnapshot,
+        userId: targetUserId,
+        hydratedUserId: null,
+        releaseIds: EMPTY_RELEASE_IDS,
+        serverItemCount: 0,
+        loading: false,
+      });
+    })
+    .finally(() => {
+      if (activeHydrationController === controller) activeHydrationController = null;
+      if (!controller.signal.aborted && sharedHydrationGeneration === generation && sharedSnapshot.loading) {
+        setSharedSnapshot({ ...sharedSnapshot, loading: false });
+      }
+    });
+}
+
+function onSharedLibraryEvent(event: Event): void {
+  const detail = (event as CustomEvent<{ userId?: unknown }>).detail;
+  const activeUserId = sharedSnapshot.userId;
+  if (!activeUserId || detail?.userId !== activeUserId) return;
+  hydrateSharedLibrary(activeUserId, false);
+}
+
+function onSharedStorageEvent(event: StorageEvent): void {
+  const activeUserId = sharedSnapshot.userId;
+  if (!activeUserId || event.key !== cacheKey(activeUserId)) return;
+  hydrateSharedLibrary(activeUserId, true);
+}
+
+function attachSharedWindowListeners(): void {
+  if (sharedWindowListenersAttached || typeof window === "undefined") return;
+  window.addEventListener(MARKET_LIBRARY_EVENT, onSharedLibraryEvent);
+  window.addEventListener("storage", onSharedStorageEvent);
+  sharedWindowListenersAttached = true;
+}
+
+function detachSharedWindowListeners(): void {
+  if (!sharedWindowListenersAttached || typeof window === "undefined") return;
+  window.removeEventListener(MARKET_LIBRARY_EVENT, onSharedLibraryEvent);
+  window.removeEventListener("storage", onSharedStorageEvent);
+  sharedWindowListenersAttached = false;
+}
+
+function clearSharedHydrationToSignedOut(notify: boolean): void {
+  activeHydrationController?.abort();
+  activeHydrationController = null;
+  sharedHydrationGeneration += 1;
+  detachSharedWindowListeners();
+  if (sharedSnapshot === INITIAL_SHARED_SNAPSHOT) return;
+  if (notify) setSharedSnapshot(INITIAL_SHARED_SNAPSHOT);
+  else sharedSnapshot = INITIAL_SHARED_SNAPSHOT;
+}
+
+function syncMarketLibraryConsumer(token: symbol, userId: string | null): void {
+  const previousUser = consumerUsers.get(token);
+  consumerUsers.set(token, userId);
+  if (!userId) {
+    if (previousUser && previousUser === sharedSnapshot.userId) {
+      clearSharedHydrationToSignedOut(true);
+    } else if (Array.from(consumerUsers.values()).every((id) => id === null)) {
+      clearSharedHydrationToSignedOut(true);
+    }
+    return;
+  }
+  attachSharedWindowListeners();
+  if (sharedSnapshot.userId !== userId) {
+    hydrateSharedLibrary(userId, true);
+    return;
+  }
+  if (!activeHydrationController && sharedSnapshot.hydratedUserId !== userId) {
+    hydrateSharedLibrary(userId, false);
+  }
+}
+
+function unregisterMarketLibraryConsumer(token: symbol): void {
+  consumerUsers.delete(token);
+  if (consumerUsers.size === 0) {
+    clearSharedHydrationToSignedOut(false);
+    return;
+  }
+  let nextUserId: string | null = null;
+  for (const id of consumerUsers.values()) {
+    if (id !== null) nextUserId = id;
+  }
+  if (!nextUserId) clearSharedHydrationToSignedOut(true);
+}
+
+function applyAcquiredRecordToSharedStore(
+  activeUserId: string,
+  record: CreatorMarketplaceResourceRecord,
+  receipt: Pick<CreatorMarketplaceAcquireReceipt, "libraryItemId" | "updatedAt" | "changed">,
+): void {
+  const current = getStoredLibraryItems(activeUserId);
+  const existing = current.find((item) => item.resourceId === record.id);
+  const next = existing
+    ? current.map((item) =>
+        item.resourceId === record.id
+          ? { ...item, id: receipt.libraryItemId, archived: false, resource: record }
+          : item)
+    : [{
+        id: receipt.libraryItemId,
+        resourceId: record.id,
+        acquiredAt: receipt.updatedAt,
+        archived: false,
+        resource: record,
+      }, ...current];
+  if (sharedSnapshot.userId === activeUserId) {
+    const nextReleaseIds = new Set(sharedSnapshot.releaseIds);
+    nextReleaseIds.add(record.id);
+    setSharedSnapshot({
+      ...sharedSnapshot,
+      hydratedUserId: activeUserId,
+      releaseIds: nextReleaseIds,
+      serverItemCount: Math.max(1, sharedSnapshot.serverItemCount + (receipt.changed ? 1 : 0)),
+      items: next,
+    });
+  }
+  saveLibraryItems(activeUserId, next);
+}
+
 /**
  * Compatibility hook for detail and sticky-market UI.
  *
@@ -156,73 +360,41 @@ export function useMarketLibrary() {
   const userIdRef = useRef<string | null>(userId);
   const generationRef = useRef(0);
   const acquisitionControllersRef = useRef(new Set<AbortController>());
-  const [items, setItems] = useState<AcquiredMarketItem[]>([]);
-  const [releaseIds, setReleaseIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [serverItemCount, setServerItemCount] = useState(0);
-  const [loading, setLoading] = useState(Boolean(userId));
-  const [hydratedUserId, setHydratedUserId] = useState<string | null>(null);
-  const hydrated = userId !== null && hydratedUserId === userId;
+  const tokenRef = useRef<symbol | null>(null);
+  const snapshot = useSyncExternalStore(
+    subscribeSharedSnapshot,
+    getSharedSnapshot,
+    getServerSharedSnapshot,
+  );
 
   useEffect(() => {
     userIdRef.current = userId;
-    const generation = ++generationRef.current;
+    generationRef.current += 1;
     const acquisitions = acquisitionControllersRef.current;
-    let controller: AbortController | null = null;
-    setItems(getStoredLibraryItems(userId));
-    setReleaseIds(new Set());
-    setServerItemCount(0);
-    setHydratedUserId(null);
-    setLoading(Boolean(userId));
+    const token = tokenRef.current ?? Symbol();
+    tokenRef.current = token;
+    syncMarketLibraryConsumer(token, userId);
 
-    if (!userId) return;
-
-    const hydrate = () => {
-      controller?.abort();
-      const request = new AbortController();
-      controller = request;
-      setItems(getStoredLibraryItems(userId));
-      setLoading(true);
-      // An event only invalidates this account's cache; only the API can confirm ownership.
-      void listAllLibraryItems(request.signal)
-        .then((cloudItems) => {
-          if (request.signal.aborted || generationRef.current !== generation) return;
-          const nextReleaseIds = new Set<string>();
-          for (const item of cloudItems) collectReleaseIds(nextReleaseIds, item);
-          setReleaseIds(nextReleaseIds);
-          setServerItemCount(cloudItems.length);
-          setHydratedUserId(userId);
-        })
-        .catch(() => {
-          if (request.signal.aborted || generationRef.current !== generation) return;
-          setReleaseIds(new Set());
-          setServerItemCount(0);
-          setHydratedUserId(null);
-        })
-        .finally(() => {
-          if (!request.signal.aborted && generationRef.current === generation) {
-            setLoading(false);
-          }
-        });
-    };
-
-    const onUpdate = (event: Event) => {
-      const detail = (event as CustomEvent<{ userId?: unknown }>).detail;
-      if (detail?.userId === userId) hydrate();
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === cacheKey(userId)) hydrate();
-    };
-    window.addEventListener(MARKET_LIBRARY_EVENT, onUpdate);
-    window.addEventListener("storage", onStorage);
-    hydrate();
     return () => {
-      controller?.abort();
       for (const request of acquisitions) request.abort();
+      acquisitions.clear();
       generationRef.current += 1;
-      window.removeEventListener(MARKET_LIBRARY_EVENT, onUpdate);
-      window.removeEventListener("storage", onStorage);
     };
   }, [userId]);
+
+  useEffect(() => {
+    return () => {
+      const token = tokenRef.current;
+      tokenRef.current = null;
+      if (token) unregisterMarketLibraryConsumer(token);
+    };
+  }, []);
+
+  const forCurrentUser = userId !== null && snapshot.userId === userId;
+  const hydrated = forCurrentUser && snapshot.hydratedUserId === userId;
+  const loading = userId !== null && (!forCurrentUser || snapshot.loading);
+  const releaseIds = forCurrentUser ? snapshot.releaseIds : EMPTY_RELEASE_IDS;
+  const serverItemCount = hydrated ? snapshot.serverItemCount : 0;
 
   const isAcquired = useCallback(
     (resourceId: string) => hydrated && releaseIds.has(resourceId),
@@ -234,24 +406,7 @@ export function useMarketLibrary() {
     record: CreatorMarketplaceResourceRecord,
     receipt: Pick<CreatorMarketplaceAcquireReceipt, "libraryItemId" | "updatedAt" | "changed">,
   ) => {
-    setReleaseIds((current) => new Set([...current, record.id]));
-    setHydratedUserId(activeUserId);
-    setServerItemCount((current) => Math.max(1, current + (receipt.changed ? 1 : 0)));
-    const current = getStoredLibraryItems(activeUserId);
-    const existing = current.find((item) => item.resourceId === record.id);
-    const next = existing
-      ? current.map((item) => item.resourceId === record.id
-          ? { ...item, id: receipt.libraryItemId, archived: false, resource: record }
-          : item)
-      : [{
-          id: receipt.libraryItemId,
-          resourceId: record.id,
-          acquiredAt: receipt.updatedAt,
-          archived: false,
-          resource: record,
-        }, ...current];
-    saveLibraryItems(activeUserId, next);
-    setItems(next);
+    applyAcquiredRecordToSharedStore(activeUserId, record, receipt);
   }, []);
 
   const performAcquisition = useCallback(
@@ -351,8 +506,10 @@ export function useMarketLibrary() {
     const next = current.map((item) =>
       item.id === target.id ? { ...item, archived } : item,
     );
+    if (sharedSnapshot.userId === activeUserId) {
+      setSharedSnapshot({ ...sharedSnapshot, items: next });
+    }
     saveLibraryItems(activeUserId, next);
-    setItems(next);
   }, []);
 
   const removeItem = useCallback((id: string) => {
@@ -360,15 +517,29 @@ export function useMarketLibrary() {
     if (!activeUserId) return;
     const current = getStoredLibraryItems(activeUserId);
     const next = current.filter((item) => item.id !== id && item.resourceId !== id);
+    if (sharedSnapshot.userId === activeUserId) {
+      setSharedSnapshot({ ...sharedSnapshot, items: next });
+    }
     saveLibraryItems(activeUserId, next);
-    setItems(next);
   }, []);
 
-  const visibleItems = hydrated ? items : [];
+  const visibleItems = useMemo(
+    () => (hydrated ? snapshot.items : EMPTY_ITEMS),
+    [hydrated, snapshot.items],
+  );
+  const activeItems = useMemo(
+    () => visibleItems.filter((item) => !item.archived),
+    [visibleItems],
+  );
+  const archivedItems = useMemo(
+    () => visibleItems.filter((item) => item.archived),
+    [visibleItems],
+  );
+
   return {
     items: visibleItems,
-    activeItems: visibleItems.filter((item) => !item.archived),
-    archivedItems: visibleItems.filter((item) => item.archived),
+    activeItems,
+    archivedItems,
     totalCount: hydrated ? serverItemCount : 0,
     loading,
     hydrated,

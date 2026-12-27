@@ -1,5 +1,6 @@
 import type { CharacterCompatibilityReport } from "../compatibility/character-compatibility-report";
 import type { CharacterCanonicalManifestV2 } from "../assets/character-canonical-manifest";
+import type { CharacterSemanticPassId } from "../sculpt-workspace/character-sculpt-contract";
 
 export type CharacterRenderPassIdV2 =
   | "beauty"
@@ -68,11 +69,28 @@ function featureStatus(
   return report.features.find((feature) => feature.id === id)?.status ?? null;
 }
 
+const MANIFEST_EXPORT_PASS: Readonly<Partial<Record<CharacterRenderPassIdV2, CharacterSemanticPassId>>> = Object.freeze({
+  beauty: "beauty",
+  "base-color": "flat",
+  "cel-shadow": "shadow",
+  highlight: "highlight",
+  "outer-outline": "line-outer",
+  "inner-line": "line-inner",
+});
+
+function hasRenderId(value: number | undefined): boolean {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 function canonicalSupports(manifest: CharacterCanonicalManifestV2 | null, pass: CharacterRenderPassIdV2): boolean {
   if (!manifest) return false;
-  if (["beauty", "base-color", "cel-shadow", "highlight", "outer-outline", "inner-line"].includes(pass)) return true;
+  const mappedExportPass = MANIFEST_EXPORT_PASS[pass];
+  if (mappedExportPass !== undefined) {
+    return manifest.exports.supportedPasses.includes(mappedExportPass);
+  }
   if (pass.startsWith("hair-")) {
-    return Boolean(manifest.semantics.renderIds["hair-front"] || manifest.semantics.renderIds["hair-back"]);
+    return hasRenderId(manifest.semantics.renderIds["hair-front"])
+      || hasRenderId(manifest.semantics.renderIds["hair-back"]);
   }
   if (pass === "surface-paint" || pass === "surface-ink") return true;
   if (["part-id", "material-id", "depth", "normal", "ambient-occlusion"].includes(pass)) return true;

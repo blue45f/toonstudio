@@ -45,4 +45,51 @@ describe("studio rail tool localization", () => {
   it("keeps shell labels authored in Korean", () => {
     expect(localizeStudioRailShellText("그리기", "ko", t)).toBe("그리기");
   });
+
+  it("preserves state-dependent labels for lasso, smart-shape, comment, and frame-anim even with a loaded locale pack", () => {
+    const tWithAll = (key: string) => {
+      if (key === "studio.settings.tool.lasso") return "Lasso";
+      if (key === "studio.settings.tool.smartShape") return "Smart shape";
+      if (key === "studio.settings.tool.comment") return "Location comment";
+      if (key === "studio.settings.tool.frameAnim") return "Frame animation";
+      return ko[key] ?? key;
+    };
+
+    expect(localizeStudioRailToolLabel({
+      toolId: "lasso",
+      authoredLabel: "자유 올가미 · 다시 누르면 다각형 올가미",
+      lang: "en",
+      t: tWithAll,
+    })).toBe("자유 올가미 · 다시 누르면 다각형 올가미");
+    expect(localizeStudioRailToolLabel({
+      toolId: "lasso",
+      authoredLabel: "다각형 올가미 · 다시 누르면 끄기",
+      lang: "ko",
+      t: tWithAll,
+    })).toBe("다각형 올가미 · 다시 누르면 끄기");
+    expect(localizeStudioRailToolLabel({
+      toolId: "smart-shape",
+      authoredLabel: "스마트 도형 끄기",
+      lang: "en",
+      t: tWithAll,
+    })).toBe("스마트 도형 끄기");
+    expect(localizeStudioRailToolLabel({
+      toolId: "comment",
+      authoredLabel: "댓글 핀 배치 취소",
+      lang: "en",
+      t: tWithAll,
+    })).toBe("댓글 핀 배치 취소");
+    expect(localizeStudioRailToolLabel({
+      toolId: "frame-anim",
+      authoredLabel: "이미지 선택하기",
+      lang: "en",
+      t: tWithAll,
+    })).toBe("이미지 선택하기");
+    expect(localizeStudioRailToolLabel({
+      toolId: "lasso",
+      authoredLabel: "올가미 선택",
+      lang: "en",
+      t: tWithAll,
+    })).toBe("Lasso");
+  });
 });

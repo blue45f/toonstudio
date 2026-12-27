@@ -1,5 +1,6 @@
 // 연속성 점검·제작 인사이트·게시 패키지 계산. 세 창 중 하나를 열 때만
 // studio-host-publish-continuity-runtime-loader.ts 의 import() 로 불러온다.
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { StudioCharacterBible } from "../studio-character-bible";
 import type { StudioCommentThread } from "../review/comments";
 import {
@@ -61,7 +62,7 @@ export function buildStudioPublishPackagePlan(
   if (!input.open) return null;
   const canvases = input.pages.map((page) => ({
     id: page.id,
-    width: input.canvasWidth,
+    width: studioPageCanvasWidth(page),
     height: page.canvasH,
   }));
   const slices = planStudioPublishCanvasSlices({

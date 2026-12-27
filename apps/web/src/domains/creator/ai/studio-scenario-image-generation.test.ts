@@ -274,6 +274,65 @@ describe("개인 이미지 키가 없을 때의 무료 이미지 경로", () => 
     expect(generateFreeImage).toHaveBeenCalled();
     expect(current.context.setScenarioStageLabel).toHaveBeenCalledWith("무료 이미지 AI로 장면 이미지 생성 중 · 참조 이미지 없이 1024×1024");
   });
+
+  it("무료 이미지 일괄 생성과 한 컷 재생성 모두 panel.continuity 연속성 앵커를 포함하고 컷 설명을 맨 앞에 둔다", async () => {
+    const continuity = {
+      characterNames: ["하늘"],
+      location: "옥상 정원",
+      time: "노을 질 무렵",
+      costumes: { 하늘: "검은 코트" },
+      props: { 우산: "투명 우산" },
+    };
+    const current = freeSession("background", "@cf/black-forest-labs/flux-1-schnell", null, false);
+    current.context.setScenarioResult((previous) => previous && {
+      ...previous,
+      items: previous.items.map((item, idx) => ({
+        ...item,
+        imagePrompt: `Cut ${idx + 1} rooftop rain`,
+        continuity,
+      })),
+    });
+    vi.spyOn(studioAiFreeImage, "translateFreeImageBatchPrompts").mockResolvedValue(new Map());
+    generateFreeImage.mockResolvedValue({ ok: true, data: { dataUrl: REPLACEMENT_IMAGE, width: 1024, height: 1024, model: "flux" } });
+
+    await current.generate();
+    expect(generateFreeImage).toHaveBeenCalledTimes(2);
+    for (const [idx, call] of generateFreeImage.mock.calls.entries()) {
+      const prompt = String(call?.[0]);
+      expect(prompt.startsWith(`Cut ${idx + 1} rooftop rain`)).toBe(true);
+      expect(prompt).toContain("[이 컷의 연속성]");
+      for (const anchor of ["하늘", "옥상 정원", "노을 질 무렵", "검은 코트", "투명 우산"]) {
+        expect(prompt).toContain(anchor);
+      }
+    }
+
+    generateFreeImage.mockClear();
+    await current.regenerate(0);
+    expect(generateFreeImage).toHaveBeenCalledTimes(1);
+    const singlePrompt = String(generateFreeImage.mock.calls[0]?.[0]);
+    expect(singlePrompt.startsWith("Cut 1 rooftop rain")).toBe(true);
+    expect(singlePrompt).toContain("[이 컷의 연속성]");
+    expect(singlePrompt).toContain("옥상 정원");
+    expect(singlePrompt).toContain("검은 코트");
+    expect(singlePrompt).toContain("투명 우산");
+  });
+
+  it("무료 이미지 다중 컷 일괄 생성은 비라틴 프롬프트를 사전 1회 배치 번역하고 컷별 번역 요청을 막는다", async () => {
+    const batchTranslate = vi.spyOn(studioAiFreeImage, "translateFreeImageBatchPrompts").mockResolvedValue(new Map());
+    const current = freeSession("background", "@cf/black-forest-labs/flux-1-schnell", null, false);
+    current.context.setScenarioResult((previous) => previous && {
+      ...previous,
+      items: previous.items.map((item, idx) => ({ ...item, imagePrompt: `${idx + 1}번 컷 비 오는 밤 골목` })),
+    });
+    generateFreeImage.mockResolvedValue({ ok: true, data: { dataUrl: REPLACEMENT_IMAGE, width: 1024, height: 1024, model: "flux" } });
+
+    await current.generate();
+
+    expect(batchTranslate).toHaveBeenCalledTimes(1);
+    expect(generateFreeImage).toHaveBeenCalledTimes(2);
+    expect(generateFreeImage.mock.calls[0]?.[1]).toMatchObject({ skipTranslation: true });
+    expect(generateFreeImage.mock.calls[1]?.[1]).toMatchObject({ skipTranslation: true });
+  });
 });
 
 describe("reviewed scenario image replacement integrity", () => {
