@@ -121,4 +121,17 @@ describe("ScopeRef", () => {
       "projectId:project-manuscript/episodeId:episode-12/panelId:panel-37",
     );
   });
+
+  it("percent-encodes separators in ScopeRef IDs to avoid slash/colon collisions", () => {
+    const slashProjectKey = scopeRefKey({
+      projectId: brandStudioId<ProjectId>("a/seasonId:b"),
+    });
+    const separateSeasonKey = scopeRefKey({
+      projectId: brandStudioId<ProjectId>("a"),
+      seasonId: "b",
+    });
+    expect(slashProjectKey).toBe("projectId:a%2FseasonId%3Ab");
+    expect(separateSeasonKey).toBe("projectId:a/seasonId:b");
+    expect(slashProjectKey).not.toBe(separateSeasonKey);
+  });
 });

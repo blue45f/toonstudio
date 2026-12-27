@@ -10,7 +10,7 @@ const boundsSchema = z.object({ x: finite, y: finite, width: finite.positive(), 
 const pointSchema = z.object({ x: finite, y: finite }).strict();
 const frameSchema = z.object({ id: identity, bounds: boundsSchema,
   polygon: z.array(pointSchema).min(3).max(10_000).optional() }).strict();
-const elementSchema = z.object({ id: identity, type: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/u),
+const elementSchema = z.object({ id: identity, type: z.string().regex(/^[a-z][a-zA-Z0-9-]{0,63}$/u),
   origin: z.enum(["page", "master"]) }).strict();
 
 export const studioReviewSourceReferenceSchema = z.object({
@@ -34,9 +34,12 @@ export const studioReviewPageMappingSchema = z.discriminatedUnion("status", [
 ]).superRefine((mapping, context) => {
   if (mapping.status !== "mapped") return;
   const { page } = mapping;
-  if (new Set(page.elements.map((element) => element.id)).size !== page.elements.length
-    || new Set(page.frames.map((frame) => frame.id)).size !== page.frames.length
-    || page.frames.some((frame) => !page.elements.some((element) => element.id === frame.id && element.type === "frame"))) {
+  const elementTypes = new Map<string, string>();
+  for (const element of page.elements) elementTypes.set(element.id, element.type);
+  const frameIds = new Set(page.frames.map((frame) => frame.id));
+  if (elementTypes.size !== page.elements.length
+    || frameIds.size !== page.frames.length
+    || page.frames.some((frame) => elementTypes.get(frame.id) !== "frame")) {
     context.addIssue({ code: "custom", message: "Ambiguous authoring identity" });
   }
   // A raster export can round its scaled dimensions by one pixel, but cannot crop/stretch pages.
@@ -51,6 +54,37 @@ const record = (value: unknown): Record<string, unknown> | null => value !== nul
   ? value as Record<string, unknown> : null;
 const unmapped = (reason: StudioReviewMappingFailure): StudioReviewPageMapping => ({ status: "unmapped", reason });
 
+function collectHiddenGroupIds(rawGroups: unknown): Set<string> {
+  const hidden = new Set<string>();
+  if (!Array.isArray(rawGroups)) return hidden;
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const item of rawGroups) {
+    const group = record(item);
+    if (group && typeof group.id === "string" && group.id.length > 0) byId.set(group.id, group);
+  }
+  const visible = new Set<string>();
+  for (const id of byId.keys()) {
+    const path: string[] = [];
+    const seen = new Set<string>();
+    let cursor: string | undefined = id;
+    let isHidden = false;
+    while (cursor !== undefined && !seen.has(cursor)) {
+      if (hidden.has(cursor)) { isHidden = true; break; }
+      if (visible.has(cursor)) break;
+      const group = byId.get(cursor);
+      if (!group) break;
+      seen.add(cursor);
+      path.push(cursor);
+      if (group.hidden === true) { isHidden = true; break; }
+      const parent: unknown = group.parentId ?? group.parentGroupId;
+      cursor = typeof parent === "string" && parent.length > 0 ? parent : undefined;
+    }
+    const target = isHidden ? hidden : visible;
+    for (const visitedId of path) target.add(visitedId);
+  }
+  return hidden;
+}
+
 /** Projects only immutable saved authoring data. Never reads current work or invents missing IDs. */
 export function deriveStudioReviewPageMapping(doc: unknown, input: {
   readonly sourceServerRevision: number; readonly sourceContentDigest: string; readonly ordinal: number;
@@ -64,6 +98,8 @@ export function deriveStudioReviewPageMapping(doc: unknown, input: {
   if (!dimension.safeParse(source.width).success || !dimension.safeParse(page.canvasH).success) return unmapped("source-geometry-unsupported");
   const master = record(source.master);
   if (master && !Array.isArray(master.elements)) return unmapped("source-identity-ambiguous");
+  const pageHiddenGroups = collectHiddenGroupIds(page.groups);
+  const masterHiddenGroups = collectHiddenGroupIds(master?.groups);
   const candidates = [
     ...page.elements.map((element) => ({ element, origin: "page" as const })),
     ...(page.hideMaster === true ? [] : (master?.elements as unknown[] | undefined ?? []).map((element) => ({ element, origin: "master" as const }))),
@@ -74,7 +110,10 @@ export function deriveStudioReviewPageMapping(doc: unknown, input: {
     const element = record(candidate.element);
     const parsed = elementSchema.safeParse({ id: element?.id, type: element?.type, origin: candidate.origin });
     if (!element || !parsed.success || ids.has(parsed.data.id)) return unmapped("source-identity-ambiguous");
-    ids.add(parsed.data.id); elements.push(parsed.data);
+    ids.add(parsed.data.id);
+    const hiddenGroups = candidate.origin === "page" ? pageHiddenGroups : masterHiddenGroups;
+    if (element.hidden === true || (typeof element.groupId === "string" && hiddenGroups.has(element.groupId))) continue;
+    elements.push(parsed.data);
     // Master frames have different semantic ownership and cannot become a page cut by inference.
     if (element.type !== "frame" || candidate.origin !== "page") continue;
     const bounds = boundsSchema.safeParse({ x: element.x, y: element.y, width: element.width, height: element.height });

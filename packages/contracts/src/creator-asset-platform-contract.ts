@@ -561,10 +561,7 @@ export function resolveCreatorMarketplaceEntitlement(
       reason: "권리 검토 중이거나 회수된 릴리스예요.",
     };
   }
-  if (
-    request.availability === "moderation-hold" ||
-    request.availability === "owner-delisted"
-  ) {
+  if (request.availability === "moderation-hold") {
     return {
       code: "deny",
       allowed: false,
@@ -605,6 +602,14 @@ export function resolveCreatorMarketplaceEntitlement(
       continue;
     }
     sawMatchingVersion = true;
+    if (request.organizationId !== null && grant.scope === "personal") {
+      sawTeamScopeProblem = true;
+      continue;
+    }
+    if (request.requestedSeats > grant.seatCount) {
+      sawSeatProblem = true;
+      continue;
+    }
     const expired =
       grant.validUntil !== null && Date.parse(grant.validUntil) < now;
     if (expired) {
@@ -618,14 +623,6 @@ export function resolveCreatorMarketplaceEntitlement(
       }
       continue;
     }
-    if (request.organizationId !== null && grant.scope === "personal") {
-      sawTeamScopeProblem = true;
-      continue;
-    }
-    if (request.requestedSeats > grant.seatCount) {
-      sawSeatProblem = true;
-      continue;
-    }
     return allowDecision(
       request.attributionRequired,
       grant.id,
@@ -633,6 +630,14 @@ export function resolveCreatorMarketplaceEntitlement(
     );
   }
 
+  if (request.availability === "owner-delisted") {
+    return {
+      code: "deny",
+      allowed: false,
+      grantId: null,
+      reason: "현재 배포가 중단된 릴리스예요.",
+    };
+  }
   if (sawSeatProblem) {
     return {
       code: "seat-limit-exceeded",

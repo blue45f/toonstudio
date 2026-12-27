@@ -7,12 +7,14 @@ import {
   assertSafeCallerEnvironment,
   buildExecutionPlan,
   buildIsolatedPostgresTestEnv,
+  buildSmokeStageCaptureOptions,
   CONTRACT_GATE_SPECS,
   DEFAULT_EXHAUSTIVE_DB_PORT,
   formatKoreanReport,
   parseLocalExhaustiveArgs,
   resolveSelectedSuites,
   SafetyBoundaryError,
+  SMOKE_STAGE_TERMINATE_GRACE_MS,
   UsageError,
 } from "./run-local-exhaustive-suite.mjs";
 import { POSTGRES_INTEGRATION_SUITES } from "./run-postgres-integration-tests.mjs";
@@ -249,5 +251,17 @@ describe("run-local-exhaustive-suite dry-run plan and CLI help", () => {
     assert.match(res.stdout, /--postgres-only/u);
     assert.match(res.stdout, /--smoke-only/u);
     assert.match(res.stdout, /--dry-run/u);
+    assert.match(res.stdout, /--timeout-ms.*SIGTERM/u);
+  });
+
+  it("스모크 단계 캡처 옵션은 시간 초과 시 graceful SIGTERM 유예 기간을 지정한다", () => {
+    const opts = buildSmokeStageCaptureOptions({
+      environment: { PATH: "/usr/bin" },
+      postgresBinDir: null,
+      timeoutMs: 120_000,
+    });
+    assert.equal(opts.timeoutMs, 360_000);
+    assert.equal(opts.terminateGraceMs, SMOKE_STAGE_TERMINATE_GRACE_MS);
+    assert.ok(opts.terminateGraceMs >= 5_000);
   });
 });
