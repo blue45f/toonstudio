@@ -314,7 +314,11 @@ describe.skipIf(!url)("공개 HTTP producer로 배정한 제한 원고의 Postgr
     expect((await h.request("/studio-project-graph/review-captures/complete", { cookie: f.actor.cookie,
       body: { intent: prepared.body, pages: [{ ordinal: 0, sha256: page.body.sha256 }] } })).status).toBe(403);
     expect((await h.request("/studio-project-graph/review-captures/status", { cookie: f.actor.cookie, body: prepared.body })).status).toBe(403);
-    expect((await h.request("/studio-project-graph/review-captures/cancel", { cookie: f.actor.cookie, body: { intent: prepared.body } })).status).toBe(403);
+    const receipts = async () => (await h.pool.query('SELECT "idempotencyKeyHash" FROM studio_mutation_receipt WHERE "artifactId"=$1 ORDER BY 1', [prepared.body.artifactId])).rows;
+    const original = await receipts();
+    const cancelled = await h.request("/studio-project-graph/review-captures/cancel", { cookie: f.actor.cookie, body: { intent: prepared.body } });
+    expect(cancelled.status, "역할 회수 뒤 제한 검수 취소").toBe(403);
+    expect(await receipts()).toEqual(original);
     expect((await command(f.projectId, submit(f), f.actor)).status).toBe(403);
     expect(await state(f)).toEqual(before);
   }, 30_000);

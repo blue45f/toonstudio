@@ -381,6 +381,9 @@ export class StudioReviewPreviewProducerRepository {
 
   async cancel(actor: string, intent: StudioReviewPreviewIntent): Promise<StudioReviewPreviewCaptureStatus> {
     return transaction(async (client) => {
+      // 제한 편집의 취소도 현재 배정을 확인한 뒤 대상과 영수증을 잠근다.
+      // 일반 편집자가 자신의 미완료 업로드를 정리하는 경로는 그대로 둔다.
+      if (intent.writeContext) await workSource(client, actor, intent.workId, true, intent.writeContext);
       const artifact = await loadTargetArtifactForCancel(client, intent);
       await assertPrepared(client, actor, intent);
       const prior = await receipt(client, actor, intent);
