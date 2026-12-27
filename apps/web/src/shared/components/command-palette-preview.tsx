@@ -17,7 +17,7 @@ import { CompetitorAliasChip } from "./command-palette-competitor-ui";
 import type { PaletteCommand, PaletteSelectedItem, PaletteStudioTool } from "./command-palette-types";
 
 import { genreEn, PLATFORM_EN, PRICING_SHORT_EN, STATUS_EN, TYPE_EN } from "@/shared/lib/catalog-names-en";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated } from "@/shared/lib/estimate";
 import { genreBorder, genreTextColor, genreTint } from "@/shared/lib/genre-color";
 import { PLATFORMS, PRICING_LABEL } from "@/shared/lib/platforms";
 import { STATUS_LABEL, TYPE_LABEL } from "@/shared/lib/taxonomy";
@@ -159,7 +159,7 @@ export function CommandPalettePreview({
               <div className="pt-0.5">
                 <RatingInline
                   value={t.stats.ratingAvg}
-                  estimated={statsAreEstimated(t)}
+                  estimated={ratingIsEstimated(t)}
                   size="sm"
                 />
               </div>

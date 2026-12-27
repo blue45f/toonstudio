@@ -13,7 +13,7 @@ import { RatingInline } from "./ui/stars";
 import { STATUS_EN, TYPE_EN } from "@/shared/lib/catalog-names-en";
 import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated, statsAreEstimated } from "@/shared/lib/estimate";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { type RankedTitle, type RankAxis } from "@/shared/lib/ranking";
@@ -194,7 +194,7 @@ export const RankRow = memo(function RankRow({
             </span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
+            <RatingInline value={title.stats.ratingAvg} estimated={ratingIsEstimated(title)} size="xs" />
             <span className="hidden text-xs text-fg-3 sm:inline">
               {title.author} · {bt(STATUS_LABEL[title.status], STATUS_EN[title.status])}
             </span>

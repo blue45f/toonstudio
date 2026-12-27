@@ -12,7 +12,7 @@ import { RatingInline } from "./ui/stars";
 import type { UnifiedSearchItem } from "./unified-search";
 
 import { TYPE_EN } from "@/shared/lib/catalog-names-en";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated } from "@/shared/lib/estimate";
 import { genreTextColor } from "@/shared/lib/genre-color";
 import { TYPE_LABEL } from "@/shared/lib/taxonomy";
 import type { Title } from "@/shared/lib/types";
@@ -343,7 +343,7 @@ export function CommandPaletteLeadSections({
                   · {item.author}
                 </span>
               </div>
-              <RatingInline value={item.stats.ratingAvg} estimated={statsAreEstimated(item)} size="xs" />
+              <RatingInline value={item.stats.ratingAvg} estimated={ratingIsEstimated(item)} size="xs" />
               <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
             </Command.Item>
           ))}
@@ -470,7 +470,7 @@ export function CommandPaletteTailSections({
                   · {item.author}
                 </span>
               </div>
-              <RatingInline value={item.stats.ratingAvg} estimated={statsAreEstimated(item)} size="xs" />
+              <RatingInline value={item.stats.ratingAvg} estimated={ratingIsEstimated(item)} size="xs" />
               <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
             </Command.Item>
           ))}

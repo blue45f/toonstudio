@@ -163,8 +163,8 @@ function readPointDetails(view: DataView, start: number, count: number, pointSiz
   return { segmentBounds, values, randomState, tipCounter };
 }
 
-/** 점을 읽는다. 조종점은 점 시작 + `commonPointSize`에서 곡선 종류가 정한 수만큼 읽는다. */
-function readPoints(view: DataView, start: number, count: number, pointSize: number, commonPointSize: number, controlValues: number, withDetails: boolean): ClipVectorPoints {
+/** 점을 읽는다. 조종점은 점 시작 + `commonPointSize`에서 곡선 종류가 정한 수만큼 읽는다. 비유한 실수(NaN/Infinity)가 있으면 null을 돌려준다. */
+function readPoints(view: DataView, start: number, count: number, pointSize: number, commonPointSize: number, controlValues: number, withDetails: boolean): ClipVectorPoints | null {
   const x = new Float64Array(count);
   const y = new Float64Array(count);
   const flags = new Uint32Array(count);
@@ -172,12 +172,20 @@ function readPoints(view: DataView, start: number, count: number, pointSize: num
   const controls = controlValues > 0 ? new Float64Array(count * controlValues) : null;
   for (let index = 0; index < count; index += 1) {
     const at = start + index * pointSize;
-    x[index] = view.getFloat64(at, false);
-    y[index] = view.getFloat64(at + 8, false);
+    const vx = view.getFloat64(at, false);
+    const vy = view.getFloat64(at + 8, false);
+    const vp = view.getFloat32(at + PRESSURE_OFFSET, false);
+    if (!Number.isFinite(vx) || !Number.isFinite(vy) || !Number.isFinite(vp)) return null;
+    x[index] = vx;
+    y[index] = vy;
     flags[index] = view.getUint32(at + POINT_FLAGS_OFFSET, false);
-    pressure[index] = view.getFloat32(at + PRESSURE_OFFSET, false);
+    pressure[index] = vp;
     if (controls !== null) {
-      for (let value = 0; value < controlValues; value += 1) controls[index * controlValues + value] = view.getFloat64(at + commonPointSize + value * 8, false);
+      for (let value = 0; value < controlValues; value += 1) {
+        const vc = view.getFloat64(at + commonPointSize + value * 8, false);
+        if (!Number.isFinite(vc)) return null;
+        controls[index * controlValues + value] = vc;
+      }
     }
   }
   return { count, x, y, flags, pressure, controls, details: withDetails ? readPointDetails(view, start, count, pointSize) : null };
@@ -283,6 +291,17 @@ export function parseClipVectorData(
       return stop("clip-vector-points-exceeded", `점이 ${count}개로 객체당 한도 ${limits.maxPointsPerObject}개를 넘어 이 객체부터 읽지 않았다`);
     }
     if (pointCount + count > budget.points) return stop("clip-vector-point-budget-exceeded", "점 수가 문서 한도를 넘어 이 객체부터 읽지 않았다");
+    const opacity = view.getFloat64(offset + 64, false);
+    const fields = classFields(view, offset + commonSize, kind);
+    if (
+      !Number.isFinite(opacity) ||
+      (fields.brushSize !== null && !Number.isFinite(fields.brushSize)) ||
+      (fields.lineSize !== null && !Number.isFinite(fields.lineSize))
+    ) {
+      return stop("clip-vector-data-invalid", "유한하지 않은 벡터 실수(NaN/Infinity)가 들어 있다");
+    }
+    const points = count === 0 ? (empty ??= emptyPoints(withDetails)) : readPoints(view, offset + headerSize, count, pointSize, commonPointSize, controlValues, withDetails);
+    if (points === null) return stop("clip-vector-data-invalid", "점 좌표나 필압에 유한하지 않은 실수(NaN/Infinity)가 들어 있다");
     objects.push({
       kind,
       headerSize,
@@ -295,10 +314,10 @@ export function parseClipVectorData(
       bounds: { left: view.getInt32(offset + 24, false), top: view.getInt32(offset + 28, false), right: view.getInt32(offset + 32, false), bottom: view.getInt32(offset + 36, false) },
       mainColor: colorAt(view, offset + 40),
       subColor: colorAt(view, offset + 52),
-      opacity: view.getFloat64(offset + 64, false),
+      opacity,
       redraw: commonSize >= REDRAW_HEAD_BYTES ? view.getUint32(offset + COMMON_HEAD_BYTES, false) : null,
-      ...classFields(view, offset + commonSize, kind),
-      points: count === 0 ? (empty ??= emptyPoints(withDetails)) : readPoints(view, offset + headerSize, count, pointSize, commonPointSize, controlValues, withDetails),
+      ...fields,
+      points,
     });
     pointCount += count;
     offset += headerSize + pointBytes;

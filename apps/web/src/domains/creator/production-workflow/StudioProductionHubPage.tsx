@@ -128,14 +128,17 @@ export function StudioProductionHubPage(props: {
     );
   }
 
+  const hasOuterHeading = scopeResolution.valid
+    && (props.surface === "projects" || props.surface === "review");
+
   return (
     <PreserveLinkQueryParams params={preserveDemo ? { demo: "1" } : {}}>
-      {props.surface === "projects" ? (
+      {hasOuterHeading && props.surface === "projects" ? (
         <h1 className="sr-only">{bt("원고 협업", "Draft collaboration")}</h1>
-      ) : props.surface === "review" ? (
+      ) : hasOuterHeading && props.surface === "review" ? (
         <h1 className="sr-only">{bt("검수와 수정", "Review and corrections")}</h1>
       ) : null}
-      <StudioProductionHubPageV2 {...props} />
+      <StudioProductionHubPageV2 {...props} hasOuterHeading={hasOuterHeading} />
       <div className="mx-auto max-w-[1920px] space-y-3 px-3 pb-6 sm:px-5">
         {scopeResolution.valid ? (
           <StudioProductionHubActionBar

@@ -148,6 +148,20 @@ describe("스마트 말풍선 자석 꼬리 및 한국어 줄바꿈 (computeSmar
       { fontSize: 13, width: 267, height: 80, lines: ["締切まであと10分しかないのに、どう", "しよう？！", "ありがとう、また一緒に帰ろう。"] },
     );
   });
+
+  it("세로 스크롤 포맷에서 입력 상한(90자) 단일 문단 대사의 여섯 번째 줄 분량도 끝까지 보존한다", () => {
+    const { panelWidth, panelHeight } = getEasyComicFormat("vertical-scroll");
+    const dialogue90 = `${"가".repeat(89)}끝`;
+    const layout = computeSmartBubbleLayout(
+      { id: "b-90", text: dialogue90, style: "speech", speakerSlot: "left", offsetX: 0, offsetY: 0 },
+      "bust",
+      panelWidth,
+      panelHeight,
+    );
+    expect(layout.fullLineCount).toBeLessThanOrEqual(5);
+    expect(layout.lines.join("")).toBe(dialogue90);
+    expect(layout.lines.at(-1)).toContain("끝");
+  });
 });
 
 describe("감정 기반 연출·SFX·BGM 추천 (recommendEmotionDirection)", () => {

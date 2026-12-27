@@ -253,6 +253,35 @@ function validDigest(value: unknown): value is string {
   return typeof value === "string" && /^sha256:[0-9a-f]{64}$/u.test(value);
 }
 
+const EMBEDDED_LEGACY_REFERENCE_PATTERN = /^(?:data:|blob:)/iu;
+const MEDIA_REFERENCE_KEY_PATTERN = /^(?:src|url|href|uri|image|poster|.*(?:Url|Urls|Src|Href|Uri|Image|Images|Backplate|Thumbnail))$/iu;
+
+function hasEmbeddedLegacyReference(
+  value: unknown,
+  seen: WeakSet<object> = new WeakSet(),
+  inMediaField = false,
+): boolean {
+  if (typeof value === "string") {
+    return inMediaField && EMBEDDED_LEGACY_REFERENCE_PATTERN.test(value.trim());
+  }
+  if (typeof value !== "object" || value === null) return false;
+  if (
+    value instanceof ArrayBuffer
+    || ArrayBuffer.isView(value)
+    || (typeof Blob !== "undefined" && value instanceof Blob)
+  ) {
+    return true;
+  }
+  if (seen.has(value)) return false;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.some((item) => hasEmbeddedLegacyReference(item, seen, inMediaField));
+  }
+  return Object.entries(value as Record<string, unknown>).some(([key, entry]) =>
+    hasEmbeddedLegacyReference(entry, seen, MEDIA_REFERENCE_KEY_PATTERN.test(key)),
+  );
+}
+
 function validateWorkspaceState(
   workspace: StudioProjectWorkspaceStateV1,
 ): readonly StudioProjectArchiveIssue[] {
@@ -317,6 +346,9 @@ export function migrateStudioProjectSnapshotV2ToArchiveV3(input: {
     }
   }
   const assetRevisions = [...(input.assetRevisions ?? [])];
+  const legacyEmbeddedReferencesPresent = assetRevisions.length === 0
+    || hasEmbeddedLegacyReference(input.snapshot.pagesList)
+    || hasEmbeddedLegacyReference(input.snapshot.master);
   const characterBible = migrateStudioCharacterBibleV1ToV2(
     input.snapshot.characterBible,
     {
@@ -354,7 +386,7 @@ export function migrateStudioProjectSnapshotV2ToArchiveV3(input: {
         toVersion: STUDIO_PROJECT_ARCHIVE_VERSION,
         migratedAt: input.createdAt,
         migrationId: "studio-project-snapshot-v2-to-archive-v3",
-        warnings: assetRevisions.length === 0
+        warnings: legacyEmbeddedReferencesPresent
           ? ["v2 요소의 기존 바이너리 참조는 추후 AssetRef v2 스캐너가 승격해야 해요."]
           : [],
       }],
@@ -384,7 +416,7 @@ export function migrateStudioProjectSnapshotV2ToArchiveV3(input: {
     assets: {
       manifestVersion: 1,
       revisions: assetRevisions,
-      legacyEmbeddedReferencesPresent: assetRevisions.length === 0,
+      legacyEmbeddedReferencesPresent,
     },
     publishDraft: { settings: input.snapshot.publishPack },
     operations: {

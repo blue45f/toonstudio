@@ -125,20 +125,35 @@ export function solveCharacterTwoBoneIk(
 
   const upperLength = distance(start, authoredJoint);
   const lowerLength = distance(authoredJoint, authoredEnd);
+  const targetOffset = subtract(target, start);
+  const targetDistance = length(targetOffset);
+  const maximumStretch = Math.max(1, finite(input.stretch, 1));
   const degenerate = upperLength < EPSILON || lowerLength < EPSILON;
   if (degenerate) {
-    const fallbackEnd = distance(start, target) < EPSILON ? authoredEnd : target;
+    const naturalReach = Math.max(upperLength, lowerLength);
+    const reachLimit = naturalReach * maximumStretch;
+    const requestedStretch = naturalReach > EPSILON
+      ? Math.max(1, targetDistance / naturalReach)
+      : 1;
+    const stretchScale = Math.min(maximumStretch, requestedStretch);
+    const effectiveUpperLength = upperLength * stretchScale;
+    const effectiveLowerLength = lowerLength * stretchScale;
+    const fallbackEnd = targetDistance < EPSILON
+      ? (distance(start, authoredEnd) <= reachLimit + EPSILON ? authoredEnd : start)
+      : targetDistance <= reachLimit
+        ? target
+        : add(start, scale(targetOffset, reachLimit / targetDistance));
     return Object.freeze({
       start,
       joint: authoredJoint,
       end: fallbackEnd,
       upperLength,
       lowerLength,
-      effectiveUpperLength: upperLength,
-      effectiveLowerLength: lowerLength,
-      targetDistance: distance(start, target),
+      effectiveUpperLength,
+      effectiveLowerLength,
+      targetDistance,
       solvedDistance: distance(start, fallbackEnd),
-      stretchScale: 1,
+      stretchScale,
       reachable: false,
       clamped: true,
       degenerate: true,
@@ -146,12 +161,9 @@ export function solveCharacterTwoBoneIk(
     });
   }
 
-  const targetOffset = subtract(target, start);
-  const targetDistance = length(targetOffset);
   const originalDirection = normalize(subtract(authoredEnd, start), [1, 0, 0]);
   const direction = normalize(targetOffset, originalDirection);
   const naturalReach = upperLength + lowerLength;
-  const maximumStretch = Math.max(1, finite(input.stretch, 1));
   const requestedStretch = naturalReach > EPSILON
     ? Math.max(1, targetDistance / naturalReach)
     : 1;

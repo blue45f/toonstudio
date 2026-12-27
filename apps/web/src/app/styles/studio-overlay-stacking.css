@@ -25,6 +25,7 @@ html:has([data-studio-status-error-dismiss]) [data-studio-first-publish-suggesti
  * leave the interaction layer instead of covering menu items or trapping pointer events. */
 html:has([role="dialog"][aria-modal="true"]) [data-site-ost="mounted"],
 html:has([role="dialog"][aria-modal="true"]) [data-floating-controls="true"],
+html:has([role="dialog"][aria-modal="true"]) [data-studio-mobile-thumb-arc="true"],
 html:has([role="dialog"][aria-modal="true"]) [data-site-beta-notice="true"],
 html:has([data-studio-beta-notice-host="true"]) [data-site-ost="mounted"] {
   display: none !important;

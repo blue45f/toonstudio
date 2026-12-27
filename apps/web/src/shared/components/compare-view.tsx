@@ -14,7 +14,7 @@ import { GenreSpectrum } from "./ui/spectrum-bar";
 import type { Title } from "@/shared/lib/types";
 
 import { computeCompareVerdict } from "@/shared/lib/compare-verdict";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated, statsAreEstimated } from "@/shared/lib/estimate";
 import { STATUS_LABEL } from "@/shared/lib/taxonomy";
 import { buildThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-remix-bridge";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
@@ -275,8 +275,10 @@ export function CompareView({
                 const isFocused = highlightedLabels.has(m.label);
                 const aWin = m.better === "high" && va > vb && !eitherEstimated;
                 const bWin = m.better === "high" && vb > va && !eitherEstimated;
-                const aEst = !!m.estimable && statsAreEstimated(a);
-                const bEst = !!m.estimable && statsAreEstimated(b);
+                const metricEstimated = (target: Title) =>
+                  (m.label === "별점" ? ratingIsEstimated(target) : statsAreEstimated(target));
+                const aEst = !!m.estimable && metricEstimated(a);
+                const bEst = !!m.estimable && metricEstimated(b);
 
                 let pctA: number;
                 let pctB: number;

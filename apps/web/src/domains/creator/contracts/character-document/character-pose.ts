@@ -115,6 +115,44 @@ function assertId(value: string, field: string): void {
   if (!ID.test(value)) throw new CharacterPoseV3Error("CHARACTER_POSE_ID_INVALID", `${field} 형식이 올바르지 않아요.`);
 }
 
+function freezeVector3(value: CharacterVector3): CharacterVector3 {
+  return Object.freeze([value[0], value[1], value[2]]);
+}
+
+function freezeQuaternion(value: CharacterQuaternion): CharacterQuaternion {
+  return Object.freeze([value[0], value[1], value[2], value[3]]);
+}
+
+function freezeBones(
+  bones: Readonly<Record<string, CharacterQuaternion>>,
+): Readonly<Record<string, CharacterQuaternion>> {
+  return Object.freeze(Object.fromEntries(
+    Object.entries(bones).map(([bone, value]) => [bone, freezeQuaternion(value)]),
+  ));
+}
+
+function freezeLegacySource(legacy: CharacterPoseCandidateV2): CharacterPoseCandidateV2 {
+  return Object.freeze({
+    ...legacy,
+    root: Object.freeze({
+      ...legacy.root,
+      position: freezeVector3(legacy.root.position),
+      rotation: freezeQuaternion(legacy.root.rotation),
+    }),
+    bones: freezeBones(legacy.bones),
+    confidence: Object.freeze({
+      overall: legacy.confidence.overall,
+      regions: Object.freeze({ ...legacy.confidence.regions }),
+      joints: Object.freeze({ ...legacy.confidence.joints }),
+    }),
+    contacts: Object.freeze(legacy.contacts.map((contact) => Object.freeze({
+      ...contact,
+      target: freezeVector3(contact.target),
+    }))),
+    warnings: Object.freeze([...legacy.warnings]),
+  });
+}
+
 export function validateCharacterPoseDocumentV3(
   input: CharacterPoseDocumentV3,
 ): CharacterPoseDocumentV3 {
@@ -168,6 +206,9 @@ export function validateCharacterPoseDocumentV3(
     if (effector.rotation && !finiteTuple(effector.rotation, 4)) {
       throw new CharacterPoseV3Error("CHARACTER_POSE_EFFECTOR_INVALID", `${effector.id} 회전이 올바르지 않아요.`);
     }
+    if (effector.poleTarget && !finiteTuple(effector.poleTarget, 3)) {
+      throw new CharacterPoseV3Error("CHARACTER_POSE_EFFECTOR_INVALID", `${effector.id} Pole Target이 올바르지 않아요.`);
+    }
   }
   for (const contact of input.contacts) {
     acceptUnique(contact.id);
@@ -175,6 +216,9 @@ export function validateCharacterPoseDocumentV3(
     if (!finiteTuple(contact.target, 3) || !bounded01(contact.weight)
       || !Number.isFinite(contact.tolerance) || contact.tolerance < 0) {
       throw new CharacterPoseV3Error("CHARACTER_POSE_CONTACT_INVALID", `${contact.id} 접점이 올바르지 않아요.`);
+    }
+    if (contact.normal && !finiteTuple(contact.normal, 3)) {
+      throw new CharacterPoseV3Error("CHARACTER_POSE_CONTACT_INVALID", `${contact.id} 법선이 올바르지 않아요.`);
     }
   }
   for (const controller of input.fixedControllers) {
@@ -196,15 +240,28 @@ export function validateCharacterPoseDocumentV3(
   }
   return Object.freeze({
     ...input,
-    root: Object.freeze({ ...input.root }),
-    bones: Object.freeze({ ...input.bones }),
+    root: Object.freeze({
+      ...input.root,
+      position: freezeVector3(input.root.position),
+      rotation: freezeQuaternion(input.root.rotation),
+    }),
+    bones: freezeBones(input.bones),
     confidence: Object.freeze({
       overall: input.confidence.overall,
       regions: Object.freeze({ ...input.confidence.regions }),
       joints: Object.freeze({ ...input.confidence.joints }),
     }),
-    effectors: Object.freeze(input.effectors.map((item) => Object.freeze({ ...item }))),
-    contacts: Object.freeze(input.contacts.map((item) => Object.freeze({ ...item }))),
+    effectors: Object.freeze(input.effectors.map((item) => Object.freeze({
+      ...item,
+      target: freezeVector3(item.target),
+      ...(item.rotation ? { rotation: freezeQuaternion(item.rotation) } : {}),
+      ...(item.poleTarget ? { poleTarget: freezeVector3(item.poleTarget) } : {}),
+    }))),
+    contacts: Object.freeze(input.contacts.map((item) => Object.freeze({
+      ...item,
+      target: freezeVector3(item.target),
+      ...(item.normal ? { normal: freezeVector3(item.normal) } : {}),
+    }))),
     fixedControllers: Object.freeze(input.fixedControllers.map((item) => Object.freeze({ ...item }))),
     regionWeights: Object.freeze({ ...input.regionWeights }),
     stylization: Object.freeze({ ...input.stylization }),
@@ -214,5 +271,6 @@ export function validateCharacterPoseDocumentV3(
       inputHash: input.solveReceipt.inputHash.toLowerCase(),
       warnings: Object.freeze([...input.solveReceipt.warnings]),
     }) : null,
+    ...(input.legacySource ? { legacySource: freezeLegacySource(input.legacySource) } : {}),
   });
 }
