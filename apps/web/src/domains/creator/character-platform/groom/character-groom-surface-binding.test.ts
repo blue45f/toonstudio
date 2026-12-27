@@ -93,6 +93,9 @@ describe("두피 표면 앵커 groom", () => {
     expect(attached.x).toBeCloseTo(0.25, 6);
     expect(attached.y).toBeCloseTo(0.25, 6);
     expect(attached.z).toBeCloseTo(0, 6);
+    f.scalp.position.y = 0.2;
+    f.mesh().updateMatrixWorld();
+    expect(f.mesh().matrixWorld.elements[13]).toBeCloseTo(0.2);
     f.bone.position.x = 0.4;
     f.scalp.position.y = 0.3;
     if (!f.scalp.morphTargetInfluences) throw new Error("morph가 없습니다.");
@@ -204,6 +207,10 @@ describe("두피 표면 앵커 groom", () => {
     const mesh = f.mesh();
     const material = mesh.material;
     if (!(material instanceof MToonMaterial)) throw new Error("헤어 툰 재질이 없습니다.");
+    expect(material.color.getHexString()).toBe("ff0000");
+    expect(f.runtime.recolor("#000000", { materialOverrides: [
+      { materialId: "material:hair", baseColor: "#02bb8880", opacity: 0.5 },
+    ] })).toBe(false);
     expect(material.color.getHexString()).toBe("ff0000");
     expect(material.opacity).toBeCloseTo(0.5 * 128 / 255);
     expect(material.isOutline).toBe(false);

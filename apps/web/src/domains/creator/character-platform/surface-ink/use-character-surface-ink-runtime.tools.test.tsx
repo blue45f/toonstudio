@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from "three";
+import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from "three";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addCharacterSurfaceInkStroke, createEmptyCharacterSurfaceInkDocument } from "../../contracts/character-document/character-surface-ink";
@@ -130,6 +130,46 @@ async function uncontrolled(f: Fixture) {
 }
 
 const strokesOf = (document: CharacterSurfaceInkDocument | undefined, layerIndex = 0) => document?.layers[layerIndex]?.strokes ?? [];
+
+describe("빈 펜선 문서", () => {
+  it("첫 획 전에는 장면을 찾지 않고, 마지막 획을 지우면 해제한 뒤 복원할 때 다시 연결한다", () => {
+    const f = fixture();
+    const sceneScan = vi.spyOn(f.scene, "traverse");
+    const modelScan = vi.spyOn(f.root, "traverse");
+    const lookup = vi.spyOn(f.scene, "getObjectById");
+    const empty = createEmptyCharacterSurfaceInkDocument();
+    const { hook } = controlled(f, empty);
+    hook.rerender({ document: createEmptyCharacterSurfaceInkDocument(), outline: { outlineColorHex: "#ff0000" } });
+    expect(lookup).not.toHaveBeenCalled();
+    expect(sceneScan).not.toHaveBeenCalled();
+    expect(modelScan).not.toHaveBeenCalled();
+    expect(f.invalidate).not.toHaveBeenCalled();
+    expect(f.root.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME)).toBeUndefined();
+
+    hook.rerender({ document: f.document, outline: null });
+    const first = f.ribbonMeshes()[0];
+    if (!first) throw new Error("첫 획을 그리지 못했어요.");
+    const dispose = vi.spyOn(first.geometry, "dispose");
+    sceneScan.mockClear();
+    hook.rerender({ document: empty, outline: null });
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(sceneScan).not.toHaveBeenCalled();
+    expect(f.root.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME)).toBeUndefined();
+    hook.rerender({ document: f.document, outline: null });
+    expect(f.ribbonMeshes()).toHaveLength(1);
+    hook.unmount();
+    expect(f.root.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME)).toBeUndefined();
+  });
+
+  it("첫 획 전에도 외곽선 따라가기를 선택하면 모델의 현재 외곽선 견본을 보여 준다", () => {
+    const f = fixture();
+    Object.assign(f.mesh.material, { isMToonMaterial: true, outlineColorFactor: new Color("#712dd2") });
+    const { hook } = controlled(f, createEmptyCharacterSurfaceInkDocument());
+    act(() => hook.result.current.selectBrushStyle("contour"));
+    expect(hook.result.current.outlineColor).toBe("#712dd2");
+    expect(f.root.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME)).toBeUndefined();
+  });
+});
 
 describe("3D 펜선 입력 중 이력 이동", () => {
   it("첫 실행 취소는 진행 중인 펜만 떼고 뒤따른 캡처 해제와 포인터 종료는 아무것도 저장하지 않는다", () => {
