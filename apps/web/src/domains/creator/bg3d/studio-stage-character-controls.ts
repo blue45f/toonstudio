@@ -14,7 +14,7 @@ import type { StageMorphTargetLike, StudioUnifiedStageHostLike } from "./studio-
 import type { StudioBg3dJointPoseOverride } from "./studio-bg3d-scene-document-types";
 
 export type StageCharacterPoseHost = Pick<StudioUnifiedStageHostLike,
-  "selectedCustomModel" | "customModels" | "selectedModelCacheEntry" | "selectedModelJoints" | "updateCustomModelPose" |
+  "selectedCustomModel" | "customModels" | "selectedModelCacheEntry" | "selectedModelJoints" | "updateCustomModelPose" | "finishStageHandGesture" |
   "genericModelClassifications" | "selectedIds" | "selectedIdsRef" | "modelLibrary" | "getCustomModels" | "getSelectedCustomModel" |
   "physicsRuntimeSourceRef" | "attachmentByStorageModelIdRef" | "isCapturing" | "captureInFlightRef" |
   "isRestoringScene" | "isBatchRenderingShots" | "isUploadingModel" | "applyingTemplateId" | "deletingModelId" |
@@ -53,14 +53,15 @@ function canEdit(h: Host, id: string) {
     && !h.dollyZoom?.isActive() && editableStageCharacter(h)?.id === id;
 }
 
-export function applyStagePose(h: Host, id: string, update: PoseUpdater) {
+export function applyStagePose(h: Host, id: string, update: PoseUpdater, edit?: "hand-drag") {
   if (!h.updateCustomModelPose || !canEdit(h, id)) return false;
   const layer = h.selectedCustomModel?.pose;
   const inactive = layer && (!layer.enabled || layer.weight === 0);
-  const changed: unknown = h.updateCustomModelPose(id, (current) => {
+  const patch: PoseUpdater = current => {
     const next = update(current);
     return inactive ? { ...next, enabled: true, weight: 1 } : next;
-  });
+  };
+  const changed: unknown = edit ? h.updateCustomModelPose(id, patch, edit) : h.updateCustomModelPose(id, patch);
   return changed !== false;
 }
 

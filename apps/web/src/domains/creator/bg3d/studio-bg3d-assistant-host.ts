@@ -48,6 +48,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly updateCustomModelMorph?: StudioUnifiedStageHostLike["updateCustomModelMorph"];
   readonly finishStageFaceGesture?: StudioUnifiedStageHostLike["finishStageFaceGesture"];
   readonly updateCustomModelPose?: StudioStageSpawnerHostLike["updateCustomModelPose"];
+  readonly finishStageHandGesture?: StudioStageSpawnerHostLike["finishStageHandGesture"];
   readonly updateCustomModelTransform?: StudioStageSpawnerHostLike["updateCustomModelTransform"];
   readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
   readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];

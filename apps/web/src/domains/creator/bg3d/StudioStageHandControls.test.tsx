@@ -42,6 +42,7 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
   let layer = start;
   const commands: boolean[] = [];
   const onNotice = vi.fn();
+  const finish = vi.fn();
   const draw = (id: string, busy: boolean) => {
     const actor: BgCustomModelInstance = {
       id, modelId, name: "서윤", pose: layer,
@@ -52,6 +53,7 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
         ...actor, id: "prop-" + side, parentId: id, handGrip: { side, before: [] },
       }))],
       selectedModelJoints: descriptors,
+      finishStageHandGesture: finish,
       modelLibrary: contentHash ? [{ id: actor.modelId, contentHash }] : [],
       updateCustomModelPose: (target, update) => {
         const plan = planBgCustomModelPoseUpdate([actor], target, update);
@@ -67,7 +69,7 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
   };
   const { rerender } = render(draw("lead", false));
   return {
-    commands, onNotice, saved: () => layer,
+    commands, onNotice, finish, saved: () => layer,
     show: (saved = layer, id = "lead", busy = false) => {
       layer = saved;
       rerender(draw(id, busy));
@@ -77,9 +79,84 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
 
 const button = (name: string) => screen.getByRole("button", { name });
 const slider = (name: string) => screen.getByRole<HTMLInputElement>("slider", { name });
-const adjust = (name: string, value: number) => fireEvent.change(slider(name), { target: { value: String(value) } });
+function adjust(name: string, value: number) {
+  const input = slider(name);
+  fireEvent.pointerDown(input, { pointerId: 1, button: 0 });
+  fireEvent.change(input, { target: { value: String(value) } });
+  fireEvent.pointerUp(input, { pointerId: 1 });
+}
 
 describe("장면 손가락 조절", () => {
+  it("키보드 입력은 한 칸씩 기록하고 드래그는 포인터 해제·취소·포커스 이동 때 한 번만 끝낸다", () => {
+    const controls = mount(initial, joints, []);
+    const toggle = button("손 모양 양손·손가락");
+    fireEvent.click(toggle);
+    fireEvent.click(button("왼손"));
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    const input = slider("손가락 쥐기");
+    const change = (value: number) => {
+      fireEvent.input(input, { target: { value: String(value) } });
+      controls.show();
+    };
+    for (const n of [1, 2]) {
+      fireEvent.keyDown(input, { key: "ArrowRight" });
+      change(n);
+    }
+    const pointer = { pointerId: 1, button: 0 };
+    fireEvent.pointerDown(input, pointer);
+    change(17);
+    change(32);
+    expect(controls.finish).not.toHaveBeenCalled();
+    fireEvent.pointerUp(input, pointer);
+    fireEvent.lostPointerCapture(input, pointer);
+    fireEvent.blur(input);
+    expect(controls.finish).toHaveBeenCalledExactlyOnceWith("lead");
+    fireEvent.pointerDown(input, pointer);
+    change(40);
+    fireEvent.pointerCancel(input, pointer);
+    fireEvent.pointerDown(input, pointer);
+    change(49);
+    fireEvent.blur(input);
+    expect(controls.finish).toHaveBeenCalledTimes(3);
+    fireEvent.pointerDown(input, pointer);
+    change(52);
+    fireEvent.click(toggle);
+    expect(controls.finish).toHaveBeenCalledTimes(4);
+    expect(controls.commands).toEqual([true, true, false, false, false, false, false]);
+  });
+
+  it("왼손 쥐기가 0%일 때 바깥 패널을 접고 오른손을 조절해도 검지 선택을 보존한다", () => {
+    const controls = mount(initial, joints, []);
+    const toggle = button("손 모양 양손·손가락");
+    fireEvent.click(toggle);
+    fireEvent.click(button("왼손"));
+    fireEvent.click(button("가리키기"));
+    controls.show();
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    adjust("손가락 쥐기", 0);
+    controls.show();
+    const straight = controls.saved();
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    fireEvent.click(button("오른손"));
+    adjust("손가락 벌림", 27);
+    controls.show();
+    const right = controls.saved().joints.slice(-15);
+    fireEvent.click(button("왼손"));
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("true");
+    adjust("손가락 쥐기", 51);
+    controls.show();
+    expect(controls.saved().joints).toEqual([
+      wrist, ...right, ...pose({ ...STAGE_INDEX_POINT, side: "left", curl01: 0.51 }),
+    ]);
+    fireEvent.click(toggle);
+    controls.show(straight);
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("배역 이름이나 손가락 수만으로 브이를 제공하지 않는다", async () => {
     const { root, entry } = await loadStageActor("seoyun", "mobile");
     mount(initial, collectStudioBg3dThreeJoints(root));
@@ -376,6 +453,9 @@ describe("장면 손가락 조절", () => {
       rig.pose({ ...STAGE_INDEX_POINT, curl01: 0, keepIndexExtended: false }),
     );
     expect(readStageHand(rig, straight.joints).values?.keepIndexExtended).toBe(false);
+    fireEvent.click(button("손 모양 오른손"));
+    fireEvent.click(button("손 모양 오른손"));
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
     expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("true");
     adjust("엄지 맞섬", 46);
     controls.show();

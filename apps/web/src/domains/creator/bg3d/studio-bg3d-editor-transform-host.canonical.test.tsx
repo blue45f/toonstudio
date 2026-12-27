@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import { attachStudioBg3dEditorSceneOpsHost } from "./studio-bg3d-editor-scene-ops-host";
 import { attachStudioBg3dEditorTransformHost } from "./studio-bg3d-editor-transform-host";
 import {
   commitStudioBg3dHistoryTransition,
@@ -27,10 +28,16 @@ import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDoc
 // 큰 에디터 배럴 대신 변환 경로가 실제 소비하는 순수 구현만 제공한다. 정본 훅은 교체하지 않는다.
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
   const { applyStudioBg3dSnapToTransform, isBgObjectLocked, isBgObjectTransformBlocked } = await import("./studio-bg3d-object-ops");
-  const { createStudioBg3dHistorySnapshot } = await import("./studio-bg3d-editor-derivations");
+  const { createStudioBg3dHistorySnapshot, studioBg3dHistoryDocumentAtView } = await import("./studio-bg3d-editor-derivations");
+  const { useRef } = await import("react");
+  const { cloneBgCustomModelInstances } = await import("../workspace/background-3d-model");
+  const { clonePrimitives } = await import("../studio-background-3d-primitives");
+  const { applyOrDeferStudioBg3dHistoryCamera } = await import("./studio-bg3d-camera-history-transition");
+  const { isStudioBg3dPhysicsTransientPhase } = await import("./studio-bg3d-physics-ui");
   const { canSetStudioBg3dParent } = await import("./studio-bg3d-hierarchy");
   const { calculateStudioBg3dThreeReparentTransform } = await import("./studio-bg3d-three-hierarchy");
   return { applyStudioBg3dSnapToTransform, isBgObjectLocked, isBgObjectTransformBlocked, createStudioBg3dHistorySnapshot,
+    useRef, cloneBgCustomModelInstances, clonePrimitives, studioBg3dHistoryDocumentAtView, applyOrDeferStudioBg3dHistoryCamera, isStudioBg3dPhysicsTransientPhase,
     canSetStudioBg3dParent, calculateStudioBg3dThreeReparentTransform };
 });
 
@@ -75,7 +82,8 @@ function selectedModel(host: TransformHost) {
   return read();
 }
 
-function fixture(options: Partial<EditorOptions> = {}, modelRootCacheRef?: Parameters<typeof planStageGripRelease>[0]["modelRootCacheRef"]) {
+function fixture(options: Partial<EditorOptions> = {}, modelRootCacheRef?: Parameters<typeof planStageGripRelease>[0]["modelRootCacheRef"],
+  history?: StudioBg3dHistoryCommandRefs) {
   const model = importedModel();
   const immediateHistory = vi.fn<StudioBg3dEditorHostBag["commitImmediateHistoryTransition"]>();
   const initialProps: EditorOptions = { open: true, rendererReady: true, isRestoringScene: false,
@@ -85,7 +93,8 @@ function fixture(options: Partial<EditorOptions> = {}, modelRootCacheRef?: Param
     const objects = useRef(new Map<string, Group>());
     const selected = useRef(new Set([model.id]));
     const [, setRefTick] = useState(0);
-    const host: TransformHost = {
+    const host = useRef<TransformHost>({}).current;
+    Object.assign(host, {
       ...canonical, open: props.open, modelRenderer: props.rendererReady ? {} : null,
       isRestoringScene: props.isRestoringScene, dollyZoom: { isActive: () => props.dollyActive },
       physicsRuntimeSourceRef: canonical.liveSceneRef, primitiveObjectsRef: objects, modelRootCacheRef,
@@ -93,9 +102,15 @@ function fixture(options: Partial<EditorOptions> = {}, modelRootCacheRef?: Param
       selectedEntities: canonical.customModels.filter(item => selected.current.has(item.id)),
       snapSettings: { ...DEFAULT_STUDIO_BG3D_SNAP_SETTINGS, enabled: props.snap },
       commitImmediateHistoryTransition: immediateHistory,
-    };
-    attachStudioBg3dEditorTransformHost(host as unknown as StudioBg3dEditorHostBag);
-    return { canonical, host, objects: objects.current, selected: selected.current };
+    });
+    const editor = host as unknown as StudioBg3dEditorHostBag;
+    if (history) {
+      Object.assign(host, history, { viewportApiRef: { current: null }, pendingInitialCameraRef: { current: null },
+        physicsPhaseRef: { current: "idle" }, setCanUndo: vi.fn(), setCanRedo: vi.fn() });
+      attachStudioBg3dEditorSceneOpsHost(editor);
+    }
+    attachStudioBg3dEditorTransformHost(editor);
+    return { canonical, host, editor, objects: objects.current, selected: selected.current };
   }, { initialProps });
   act(() => { view.result.current.canonical.replaceCanonicalDocumentState({ customModels: [model] }); });
   return { ...view, model, immediateHistory };
@@ -104,6 +119,85 @@ function fixture(options: Partial<EditorOptions> = {}, modelRootCacheRef?: Param
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => {
+  it.each([{ enabled: false, weight: 0.6 }, { enabled: true, weight: 0 }])(
+    "손 프리셋을 눌러 포즈를 다시 켜고 즉시 되돌린다 (활성 $enabled, 강도 $weight)", state => {
+      const refs: StudioBg3dHistoryCommandRefs = {
+        historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+      };
+      const { result, model } = fixture({}, undefined, refs);
+      const h = result.current.editor;
+      const before = { ...state, joints: [] };
+      act(() => { h.replaceCanonicalDocumentState({ customModels: [{ ...model, pose: before }] }); });
+      const timeline = resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(h.physicsRuntimeSourceRef.current));
+      const joints = [{ jointKey: "skin-0:joint-1", rotationOffset: [0.6, 0, 0, 0.8] as const }];
+      const next = { enabled: true, weight: 1, joints };
+      act(() => { h.updateCustomModelPose(model.id, () => next); });
+      expect(timeline.cursor).toBe(1);
+      expect(h.getSelectedCustomModel()?.pose).toEqual(next);
+      act(() => h.doUndo());
+      expect(h.getSelectedCustomModel()?.pose).toEqual(before);
+      act(() => h.doRedo());
+      expect(h.getSelectedCustomModel()?.pose).toEqual(next);
+    },
+  );
+
+  it("손 한쪽의 프리셋과 반대 손의 드래그를 나눠 즉시 실행 취소하고 마지막 값까지 다시 실행한다", () => {
+    const refs: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    const { result, model } = fixture({}, undefined, refs);
+    const h = result.current.editor;
+    const timeline = resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(h.physicsRuntimeSourceRef.current));
+    const left = { jointKey: "skin-0:joint-1", rotationOffset: [0.6, 0, 0, 0.8] } as const;
+    const read = () => h.getSelectedCustomModel();
+    const drag = (angle: number) => act(() => {
+      expect(h.updateCustomModelPose(model.id, current => ({ ...current, joints: [
+        left, { jointKey: "skin-0:joint-2", rotationOffset: [0, Math.sin(angle), 0, Math.cos(angle)] },
+      ] }), "hand-drag")).toBe(true);
+    });
+    act(() => { h.updateCustomModelPose(model.id, () => ({ joints: [left] })); });
+    const preset = read()?.pose;
+    expect(preset?.joints).toEqual([left]);
+    drag(0.1);
+    drag(0.2);
+    drag(0.3);
+    const both = read()?.pose;
+    expect(both?.joints).toHaveLength(2);
+    expect(timeline.cursor).toBe(1);
+    expect(h.stageCharacterGesture?.current).toBe(h.physicsRuntimeSourceRef.current);
+    act(() => h.doUndo());
+    expect(read()?.pose).toEqual(preset);
+    expect(timeline.canRedo).toBe(true);
+    act(() => h.finishStageHandGesture?.(model.id));
+    act(() => h.doRedo());
+    expect(read()?.pose).toEqual(both);
+    expect(timeline.cursor).toBe(2);
+
+    drag(0.4);
+    const edited = read()?.pose;
+    act(() => { h.updateCustomModelMorph(model.id, () => ({ weights: [{ key: "joy", weight: 0.6 }] }), "expression-drag"); });
+    expect(timeline.cursor).toBe(3);
+    act(() => h.finishStageHandGesture?.(model.id));
+    expect(h.stageCharacterGesture?.kind).toBe("face");
+    act(() => { h.updateCustomModelPose(model.id, () => ({ joints: [left] })); });
+    expect(timeline.cursor).toBe(5);
+    act(() => h.doUndo());
+    expect(read()?.pose).toEqual(edited);
+    expect(read()?.morph?.targets[0]?.weightOffset).toBe(0.6);
+    act(() => h.doUndo());
+    expect(read()?.morph).toBeUndefined();
+    expect(read()?.pose).toEqual(edited);
+    act(() => h.doUndo());
+    expect(read()?.pose).toEqual(both);
+    drag(0.5);
+    const restored = { ...model, pose: preset };
+    act(() => { result.current.canonical.replaceCanonicalDocumentState({ customModels: [restored] }); });
+    act(() => h.finishStageHandGesture?.(model.id));
+    expect(read()?.pose).toEqual(preset);
+    expect(timeline.cursor).toBe(2);
+    expect(h.stageCharacterGesture).toBeNull();
+  });
+
   it("손에 든 소품만 좌표·회전·크기·접지로 움직일 수 없고 인물과 함께 이동하거나 분리한 뒤에는 움직인다", async () => {
     const phone = STUDIO_STAGE_VERIFIED_PROP_PACK.find(prop => prop.id === "meshy-prop-handheld-smartphone");
     if (!phone) throw new Error("휴대폰 원본이 필요합니다.");

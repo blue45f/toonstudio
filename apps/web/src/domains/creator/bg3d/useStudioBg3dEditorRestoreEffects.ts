@@ -395,7 +395,7 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
     return scheduleStudioBg3dSceneHistoryCheckpoint({
       refs: commandHistoryRefs, scene: { primitives, customModels, document: sceneBaseDocument },
       isBlocked: () => captureInFlightRef.current || Boolean(cameraLensGestureBeforeViewRef.current) || Boolean(h.ltGradeDocumentGestureRef?.current)
-        || h.stageFaceGesture?.current.customModels === customModels,
+        || h.stageCharacterGesture?.current.customModels === customModels,
       readView: () => viewportApiRef.current?.readView() ?? null,
       onCommit: receipt => { setCanUndo(receipt.canUndo); setCanRedo(receipt.canRedo); },
     });

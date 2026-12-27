@@ -118,7 +118,9 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost, StudioBg3
     updater: (current: Pick<StudioBg3dPoseLayer, "joints">) => {
       readonly joints: readonly { readonly jointKey: string; readonly rotation?: readonly [number, number, number, number] }[];
     },
+    edit?: "hand-drag",
   ) => void;
+  readonly finishStageHandGesture?: (id: string) => void;
   readonly changeSelectedGenericModelClassification?: (
     classification: "character" | "creature" | "prop",
   ) => void;

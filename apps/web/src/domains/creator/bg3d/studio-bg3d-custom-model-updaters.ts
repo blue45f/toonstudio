@@ -111,9 +111,12 @@ export function planBgCustomModelPoseUpdate(
   if (JSON.stringify(model.pose) === JSON.stringify(next.pose)) return null;
   const root = cache && readStudioBg3dModelCacheEntry(cache, model.modelId, backend)?.root;
   const grounded = groundBgCustomModelPose(model, next, root);
+  // 꺼진 포즈에서 프리셋을 누르면 회전과 함께 활성화 값도 들어온다. 이 한 번의 조작을 바로 기록한다.
+  const reactivated = model.pose && (!model.pose.enabled || model.pose.weight === 0)
+    && requested?.enabled && requested.weight === 1 && requested.joints !== model.pose.joints;
   return {
     customModels: models.map(item => item === model ? grounded : item),
-    command: typeof update !== "function" || requested?.enabled === undefined
+    command: typeof update !== "function" || requested?.enabled === undefined || reactivated
       ? { commandId: "studio.bg3d.model.pose", label: "인물 포즈 변경", source: "inspector" } as const
       : null,
   };
