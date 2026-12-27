@@ -7,7 +7,7 @@ import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 
 const directory = "/assets/3d/toonstudio-props/workshop";
 
-function workshopModel(
+export function createStageDisplayModel(
   model: AttributedStageModel,
   bounds: StudioBg3dEnvironmentAsset["bounds"],
   name: string,
@@ -15,11 +15,12 @@ function workshopModel(
   summaryEn: string,
   tags: string[],
   kind: "character" | "prop" = "character",
+  theme: StudioBg3dEnvironmentAsset["theme"] = "education",
 ) {
   const { id, title, sha256, byteSize, provenance } = model;
   const height = bounds[1], actor = kind === "character";
   const asset = defineEnvironment({
-    id, kind, name, description, tags, theme: "education",
+    id, kind, name, description, tags, theme,
     fileName: `${id}.glb`, url: `${directory}/${id}.glb`, thumbnailUrl: `${directory}/${id}.png`,
     bounds, sha256, byteSize,
     camera: {
@@ -30,7 +31,7 @@ function workshopModel(
   const entry: StudioStageActorCatalogEntry = Object.freeze({
     id, kind: actor ? "rigged-character" : "stage-prop",
     labelKo: name, labelEn: title, summaryKo: description, summaryEn,
-    badgeKo: actor ? "전신 · 손 포즈" : "공방 · 선반", badgeEn: actor ? "Body & hand poses" : "Workshop shelves",
+    badgeKo: actor ? "전신 · 손 포즈" : "인물 뒤 배경", badgeEn: actor ? "Body & hand poses" : "Backdrop",
     assetUrl: asset.url, thumbnailUrl: asset.thumbnailUrl, sha256: sha256.slice(7), byteLength: byteSize,
     rightsLicenseTier: provenance.license, attribution: provenance.attribution,
     defaultHeightMeters: actor ? height : null, ...(!actor && { furnitureHeightMeters: height }),
@@ -38,30 +39,30 @@ function workshopModel(
   return { asset, entry };
 }
 
-const mentor = workshopModel(
+const mentor = createStageDisplayModel(
   POTTERY_MENTOR, [0.871556, 1.72, 0.340994], "도예 선생님",
   "남색 앞치마를 두른 도예가. 손을 내밀며 작업 순서를 설명해요.",
   "A potter in an indigo apron, ready to demonstrate a technique.", ["도예", "선생님", "공방", "작업복", "potter"],
 );
-const curator = workshopModel(
+const curator = createStageDisplayModel(
   GALLERY_CURATOR, [0.78549, 1.85, 0.378386], "전시 기획자",
   "살구색 셔츠에 소매를 걷은 기획자. 공방을 찾은 손님으로 연출해 보세요.",
   "A visiting curator in a rolled-sleeve apricot shirt.", ["기획자", "전시", "갤러리", "손님", "curator"],
 );
-const keeper = workshopModel(
+const keeper = createStageDisplayModel(
   STAR_ATLAS_KEEPER, [0.990777, 1.79, 0.308592], "별지도 기록관",
   "짧은 망토와 금빛 견장을 단 기록관. 별을 가리키거나 두 팔을 모을 수 있어요.",
   "An archivist in a short cape with gold epaulettes.", ["천문대", "판타지", "기록관", "망토", "archivist"],
 );
-const workshop = workshopModel(
+export const WORKSHOP_BACKDROP = createStageDisplayModel(
   CERAMIC_SHELVES, [3.787775, 2.21, 0.862052], "도예 공방 창가",
   "창 양옆으로 청자와 화병을 진열한 원목 선반. 인물 뒤에 놓아 대화 장면을 만들어요.",
   "A timber display of pottery framing a studio window.", ["공방", "창가", "도예", "선반", "shelves"], "prop",
 );
 
-export const WORKSHOP_ASSETS = Object.freeze([mentor.asset, curator.asset, keeper.asset, workshop.asset]);
+export const WORKSHOP_ASSETS = Object.freeze([mentor.asset, curator.asset, keeper.asset, WORKSHOP_BACKDROP.asset]);
 export const WORKSHOP_CAST = Object.freeze([mentor.entry, curator.entry, keeper.entry]);
-export const CERAMIC_WORKSHOP = workshop.entry;
+export const CERAMIC_WORKSHOP = WORKSHOP_BACKDROP.entry;
 
 /** 발밑을 기준으로 배치한다. 가구 깊이를 포함해도 두 인물이 선반에 닿지 않는다. */
 const greeting: readonly StageSpawnSpec[] = [

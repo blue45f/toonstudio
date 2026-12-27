@@ -1,0 +1,133 @@
+{
+  "title": "Weekend Pottery Stall",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/8b076158-cebc-4289-a686-90bfd53b632a",
+  "origin": "original-procedural-with-cc-by-reference",
+  "changes": "VARCO 3D의 시안을 참고해 툰스튜디오에서 구조와 치수, 재질을 직접 설계했다. 정점 색과 재질을 한 메시로 묶고 압축했다.",
+  "source": {
+    "format": "toonstudio-uncompressed-glb",
+    "bytes": 795536,
+    "sha256": "sha256:c55f3215f579af01f78f7dfff655e554af056a387a705ebe34cd94c3516ce165"
+  },
+  "asset": {
+    "id": "ceramic-market",
+    "sha256": "sha256:a638012140e55d8a7b1528bb53ffcb052033916ab5ebbd2ff83fe36e540db714",
+    "bytes": 478792,
+    "bounds": [
+      3.019643,
+      2.1,
+      0.997824
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "triangles": 30682,
+      "direction": 0,
+      "degenerate": 0,
+      "materialCount": 1,
+      "textures": [
+        [
+          768,
+          96
+        ],
+        [
+          768,
+          96
+        ]
+      ],
+      "hasVertexColors": true,
+      "hash": "a638012140e55d8a7b1528bb53ffcb052033916ab5ebbd2ff83fe36e540db714",
+      "source": "decoded-meshopt",
+      "version": "4.3.2",
+      "meshCount": 1,
+      "uvSets": 1,
+      "groundMeters": 0.0,
+      "openEdges": 0,
+      "nonManifoldEdges": 0,
+      "bounds": [
+        3.019644,
+        2.1,
+        0.997824
+      ],
+      "decodedSha256": "sha256:813ebf0bfcfb32d7d5bcdb887c16cbeacb5a2c6cd4f9ecf1830073378b3b1364"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 478792,
+      "score": 100,
+      "passed": true,
+      "triangles": 30682,
+      "vertices": 15963,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 2,
+        "redundantVertices": 0,
+        "uniquePositions": 15961
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 9727
+        },
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 24868
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 478792,
+      "score": 100,
+      "passed": true,
+      "triangles": 30682,
+      "vertices": 15963,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 2,
+        "redundantVertices": 0,
+        "uniquePositions": 15961
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 9727
+        },
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 24868
+        }
+      ],
+      "findings": []
+    }
+  },
+  "checkedAt": "2026-12-27T10:23:24.194Z"
+}

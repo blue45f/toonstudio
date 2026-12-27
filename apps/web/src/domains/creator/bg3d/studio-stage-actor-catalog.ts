@@ -12,7 +12,8 @@ import {
   STUDIO_VRM_HERO_V1_ENTRIES,
 } from "../vrm/studio-vrm-hero-catalog-entries";
 import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
-import { CERAMIC_WORKSHOP, WORKSHOP_CAST } from "./studio-stage-workshop";
+import { STAGE_BACKDROPS } from "./studio-stage-scenery";
+import { WORKSHOP_CAST } from "./studio-stage-workshop";
 import type { SampleVrm } from "../vrm/vrm-library";
 
 export type StudioStageActorKind = "vrm-character" | "rigged-character" | "pose-mannequin" | "stage-prop";
@@ -390,7 +391,7 @@ export const STUDIO_STAGE_ALL_ACTOR_ENTRIES: readonly StudioStageActorCatalogEnt
   ...bundledStageCharacters,
   ...STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
   ...STUDIO_STAGE_QUICK_PROP_CATALOG,
-  ...WORKSHOP_CAST, CERAMIC_WORKSHOP,
+  ...WORKSHOP_CAST, ...STAGE_BACKDROPS.map(({ entry }) => entry),
 ]);
 
 export function findStudioStageActorCatalogEntry(

@@ -1,0 +1,98 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { decodePng } from "image-js";
+import { Box3, Mesh, Vector3 } from "three";
+import { describe, expect, it } from "vitest";
+
+import { ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, findAttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
+import { evaluateStudioBg3dAssetReview } from "./studio-bg3d-asset-review";
+import { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS } from "./studio-bg3d-asset-review-receipts";
+import { getStudioBg3dEnvironmentAssetByHash, resolveStudioBg3dCc0CounterpartEnvironment } from "./studio-bg3d-environment-catalog";
+import { loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { STAGE_BACKDROPS, STAGE_SCENERY_ASSETS } from "./studio-stage-scenery";
+import { WORKSHOP_BACKDROP } from "./studio-stage-workshop";
+
+const read = (url: string) => readFile(new URL("../../../../public" + url, import.meta.url));
+const hash = (bytes: Uint8Array) => "sha256:" + createHash("sha256").update(bytes).digest("hex");
+const originals = [
+  { model: ARCHIVE_WINDOW, triangles: 31872, thumbnail: "sha256:a63011498045d92ba064e2982ad11f21759b6f83edc8a58aa608edf5eb8807e8" },
+  { model: CERAMIC_MARKET, triangles: 30682, thumbnail: "sha256:783c96be66288e7e652ac503aabca0fb42c4041d97c74a6320658f92664cb05f" },
+  { model: PHOTO_STOREFRONT, triangles: 21696, thumbnail: "sha256:adec1967433db26c783f40d1b94f13b72483fc8da3d8e000b1f1afee24829aa2" },
+];
+
+describe("인물 뒤에 놓는 실측 배경", () => {
+  it("공방을 포함한 배경만 교체 목록에 한 번씩 등록한다", () => {
+    expect(STAGE_BACKDROPS.map(item => item.asset)).toEqual([WORKSHOP_BACKDROP.asset, ...STAGE_SCENERY_ASSETS]);
+    expect(STAGE_SCENERY_ASSETS.map(item => item.id).sort()).toEqual(originals.map(item => item.model.id).sort());
+  });
+
+  it.each(originals)("$model.id의 참조 시안과 직접 제작한 원본, 배포 파일을 구분한다", async ({ model, triangles, thumbnail }) => {
+    const { id, title, sha256, byteSize, provenance } = model;
+    const asset = STAGE_SCENERY_ASSETS.find(item => item.id === id);
+    const entry = findStudioStageActorCatalogEntry(id);
+    const receipt = STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.find(item => item.assetId === id);
+    if (!asset || !entry || !receipt) throw new Error(id + " 등록 또는 검수 기록 누락");
+    const bytes = await read(asset.url);
+    expect(bytes.length).toBe(byteSize);
+    expect(hash(bytes)).toBe(sha256);
+    expect(findAttributedStageModel(sha256)).toBe(model);
+    expect(getStudioBg3dEnvironmentAssetByHash(sha256)).toBe(asset);
+    expect(resolveStudioBg3dCc0CounterpartEnvironment(id)).toBeNull();
+    expect(asset).toMatchObject({ sha256, byteSize, provenance, normalization: "authored-metres", kind: "prop" });
+    expect(entry).toMatchObject({
+      assetUrl: asset.url, thumbnailUrl: asset.thumbnailUrl, sha256: sha256.slice(7), byteLength: byteSize,
+      labelEn: title, attribution: provenance.attribution, rightsLicenseTier: "CC BY 4.0",
+      kind: "stage-prop", furnitureHeightMeters: asset.bounds[1], defaultHeightMeters: null,
+    });
+    expect(provenance).toMatchObject({
+      origin: "original-procedural-with-cc-by-reference", generator: "toonstudio-procedural",
+      author: "blue45f", provider: "VARCO 3D", license: "CC BY 4.0", attributionRequired: true, commercialUse: true,
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0/", externalResources: 0,
+    });
+    const header = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+    for (const text of [title, provenance.author, provenance.provider, provenance.sourceUrl, provenance.license,
+      provenance.licenseUrl, model.changesEn]) expect(header.asset.copyright).toContain(text);
+    expect(provenance.attribution).toContain("시안 참고");
+    expect(provenance.sourceGlbSha256).not.toBe(sha256);
+    for (const item of [...header.images, ...header.buffers]) expect(item.uri).toBeUndefined();
+    const cover = await read(asset.thumbnailUrl);
+    expect(hash(cover)).toBe(thumbnail);
+    expect(decodePng(cover)).toMatchObject({ width: 800, height: 510 });
+
+    const reportUrl = asset.url.replace(/\.glb$/u, ".json");
+    const report = await read(reportUrl);
+    expect(receipt).toMatchObject({ sha256, reportRef: "apps/web/public" + reportUrl, reportSha256: hash(report) });
+    expect(evaluateStudioBg3dAssetReview(asset, [receipt]).status).toBe("checks-recorded");
+    expect(canSelectStudioStageCatalogEntry(entry)).toBe(true);
+    const clean = { errors: 0, warnings: 0 };
+    const passed = {
+      passed: true, score: 100, fileBytes: byteSize, triangles, drawCalls: 1,
+      topology: { boundaryEdges: 0, nonManifoldEdges: 0, degenerateTriangles: 0 },
+    };
+    expect(JSON.parse(report.toString("utf8"))).toMatchObject({
+      title, checkedAt: receipt.checkedAt, creator: provenance.author, platform: provenance.provider,
+      assetPage: provenance.sourceUrl, license: provenance.license, licenseUrl: provenance.licenseUrl,
+      source: { sha256: provenance.sourceGlbSha256 }, asset: { id, sha256, bytes: byteSize, bounds: asset.bounds },
+      checks: {
+        Blender: { source: "decoded-meshopt", triangles, hash: entry.sha256, groundMeters: 0, openEdges: 0, nonManifoldEdges: 0, direction: 0, degenerate: 0 },
+        "glTF Validator": { file: clean, decoded: clean },
+        "glbforge mobile-hero": passed, "glbforge desktop-hero": passed,
+      },
+    });
+
+    const { root } = await loadStageMesh(asset.url);
+    const meshes: Mesh[] = [];
+    root.traverse(child => { if (child instanceof Mesh) meshes.push(child); });
+    expect(meshes).toHaveLength(1);
+    const geometry = meshes[0].geometry;
+    expect(geometry.getIndex()?.count).toBe(3 * triangles);
+    for (const name of ["normal", "uv", "color"]) {
+      expect(geometry.getAttribute(name).count).toBe(geometry.getAttribute("position").count);
+    }
+    const box = new Box3().setFromObject(root, true);
+    expect(box.min.y).toBeCloseTo(0, 5);
+    box.getSize(new Vector3()).toArray().forEach((length, i) => expect(length).toBeCloseTo(asset.bounds[i], 5));
+  });
+});

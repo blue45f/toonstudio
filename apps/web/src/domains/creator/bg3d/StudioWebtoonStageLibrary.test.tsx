@@ -6,13 +6,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as catalogReview from "./studio-stage-catalog-review";
 import { STAGE_COMPANIONS } from "./studio-stage-character-props";
+import { STAGE_BACKDROPS } from "./studio-stage-scenery";
 import { CERAMIC_WORKSHOP, WORKSHOP_CAST } from "./studio-stage-workshop";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, planWebtoonStageScene, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 
 const host = { importMarketplaceModelFiles: vi.fn(), deviceQuality: { profile: "mobile" } };
-const propCount = WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length + 1;
+const propCount = WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length + STAGE_BACKDROPS.length;
 const linked = {
   elementId: "lead", label: "주인공", runtimeKey: "lead-revision", placementHash: "sha256:placement",
   stageTransform: { position: [1.25, 0, -0.25], rotationY: 0.3 },

@@ -103,6 +103,21 @@ const PROP_TECHNICAL_REVIEW = Object.freeze([
 // 카탈로그를 교체해도 이전 파일의 검수 기록을 새 해시에 자동으로 승계하지 않는다.
 const WORKSHOP_REVIEWS = [
   {
+    assetId: "moon-bookcase", sha256: "sha256:155dba4d40226139f1e7462066cf4550373f38dafdbdc10af01c9163a21d4aae",
+    checkedAt: "2026-12-27T10:23:25.066Z",
+    reportSha256: "sha256:dde4f4ea6ccc175af2c00ededc4dce8d184ace4a0488e1572a03927af5a8874e",
+  },
+  {
+    assetId: "ceramic-market", sha256: "sha256:a638012140e55d8a7b1528bb53ffcb052033916ab5ebbd2ff83fe36e540db714",
+    checkedAt: "2026-12-27T10:23:24.194Z",
+    reportSha256: "sha256:627a1ea91ea3414c8c7a65943c855805ff903c9123e5920726c7461d4a3e2355",
+  },
+  {
+    assetId: "city-photo-kiosk", sha256: "sha256:d01dfb5db9633c2ee674a837ee02e19938c87eff6d36ece38fbf67d38c192563",
+    checkedAt: "2026-12-27T10:23:24.479Z",
+    reportSha256: "sha256:3afb0269b038907c43192713d18a94e0eafb92dcb9f702987a8876c15abe2f52",
+  },
+  {
     assetId: "ceramic-workshop", sha256: "sha256:94ce2f0c3edc41de3b05c7df5c9e46e20852aa7e0ee32dd5c599afda21b79caf",
     checkedAt: "2026-12-27T08:48:23.108Z",
     reportSha256: "sha256:bbc198da184a88873c56e52ed1115216ff260764e990d5004048282f94bb9082",
@@ -143,7 +158,7 @@ export const STUDIO_BG3D_ASSET_REVIEW_RECEIPTS: readonly StudioBg3dAssetReviewRe
     schema: "toonstudio.bg3d-asset-review/1",
     receiptId: `technical-${record.sha256.slice(7)}`,
     ...record,
-    checker: "Blender 4.3.2 · glTF Validator · glbforge 0.11.0 desktop-hero / mobile-hero",
+    checker: "Blender 4.3.2 · glTF Validator · @glbforge/core 0.4.0 desktop-hero / mobile-hero",
     executed: true,
     reportRef: `apps/web/public/assets/3d/toonstudio-props/workshop/${record.assetId}.json`,
     checks: Object.freeze({

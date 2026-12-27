@@ -20,11 +20,15 @@ function attributedModel(input: {
   readonly sourceHash: `sha256:${string}`;
   readonly skinned?: boolean;
   readonly removedFragment?: true;
+  /** VARCO 시안을 참고해 따로 모델링한 경우 sourceHash는 직접 만든 비압축 GLB의 해시다. */
+  readonly authoredFromReference?: true;
 }) {
   const { id, title, sha256, byteSize, taskId, sourceHash, skinned } = input;
-  const changes = (skinned ? "축척·의상 관절 가중치·재질·텍스처 보정" : "축척·재질·텍스처 보정")
+  const changes = input.authoredFromReference ? "시안 참고 · 툰스튜디오에서 구조·치수·재질 직접 제작" : (skinned ? "축척·의상 관절 가중치·재질·텍스처 보정" : "축척·재질·텍스처 보정")
     + (input.removedFragment ? "·분리된 조각 제거" : "");
-  const changesEn = (skinned
+  const changesEn = input.authoredFromReference
+    ? "Geometry, proportions and finishes modeled independently in ToonStudio."
+    : (skinned
     ? "Adjusted scale, garment skinning, materials and texture size, optimized for the web."
     : "Adjusted scale, materials and texture size, optimized for the web.")
     + (input.removedFragment ? " Removed a detached mesh fragment." : "");
@@ -32,6 +36,9 @@ function attributedModel(input: {
     id, title, sha256, byteSize, changesEn,
     provenance: Object.freeze({
       ...license,
+      ...(input.authoredFromReference && {
+        origin: "original-procedural-with-cc-by-reference" as const, generator: "toonstudio-procedural" as const,
+      }),
       providerTaskId: taskId, sourceUrl: `https://3d.varco.ai/myAssets/${taskId}`, sourceGlbSha256: sourceHash,
       attribution: `${title} · ${license.author} · ${license.provider} · ${license.license} · ${changes}`,
       blenderVersion: "4.3.2",
@@ -86,10 +93,35 @@ export const POTTERY_MENTOR = attributedModel({
   skinned: true, removedFragment: true,
 });
 
+export const ARCHIVE_WINDOW = attributedModel({
+  id: "moon-bookcase", title: "Observatory Bookshelves", byteSize: 1109136,
+  sha256: "sha256:155dba4d40226139f1e7462066cf4550373f38dafdbdc10af01c9163a21d4aae",
+  taskId: "c9e64783-7785-4b8c-90ea-01e122d1e165",
+  sourceHash: "sha256:f250e35a4580166e30a7c435b80ddab652f70d962dbdee661620a86f360a1ae5",
+  authoredFromReference: true,
+});
+
+export const CERAMIC_MARKET = attributedModel({
+  id: "ceramic-market", title: "Weekend Pottery Stall", byteSize: 478792,
+  sha256: "sha256:a638012140e55d8a7b1528bb53ffcb052033916ab5ebbd2ff83fe36e540db714",
+  taskId: "8b076158-cebc-4289-a686-90bfd53b632a",
+  sourceHash: "sha256:c55f3215f579af01f78f7dfff655e554af056a387a705ebe34cd94c3516ce165",
+  authoredFromReference: true,
+});
+
+export const PHOTO_STOREFRONT = attributedModel({
+  id: "city-photo-kiosk", title: "Twilight Photo Studio", byteSize: 359160,
+  sha256: "sha256:d01dfb5db9633c2ee674a837ee02e19938c87eff6d36ece38fbf67d38c192563",
+  taskId: "e378c2aa-0e20-48da-8ca1-d17d492e4caf",
+  sourceHash: "sha256:0ed0f3c1bec891aa9f1e47bea79dcdc0e85439cd3b8e4ba5604059c9864984fa",
+  authoredFromReference: true,
+});
+
 export type AttributedStageModel = typeof POTTERY_WHEEL | ReturnType<typeof attributedModel>;
 
 export const ATTRIBUTED_STAGE_MODELS: readonly AttributedStageModel[] = Object.freeze([
   POTTERY_WHEEL, POTTERY_MENTOR, GALLERY_CURATOR, STAR_ATLAS_KEEPER, CERAMIC_SHELVES,
+  ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT,
 ]);
 
 export function findAttributedStageModel(hash: string): AttributedStageModel | undefined {

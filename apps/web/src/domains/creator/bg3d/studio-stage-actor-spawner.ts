@@ -7,7 +7,7 @@
  * 3. 같은 공간 안의 복수 캐릭터(투샷 대화, 마주 보기 정렬, 신장 미터 스케일링)를 즉시 배치·정렬한다.
  */
 
-import { planWorkshopShelf } from "./studio-stage-workshop-placement";
+import { planStageBackdrop } from "./studio-stage-backdrop-placement";
 import { stageMascotPair } from "./studio-stage-mascot-pair";
 import { fetchBundledStageFile } from "./studio-stage-bundled-records";
 import { getLang } from "@/shared/lib/i18n";
@@ -15,7 +15,7 @@ import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
 import { stageModelSoleY } from "./studio-stage-floor-contact";
 import { stageSoleLift } from "./studio-bg3d-pose-grounding";
-import { placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
+import { captureStageCastLayout, placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
@@ -37,6 +37,7 @@ import { stageDialogueSeating } from "./studio-stage-dialogue-seating";
 import { captureStageRecast } from "./studio-stage-recast-target";
 import { captureStageImportLayout, placeStageSetBehindCast, resolveStageSceneOffset, type StageImportLayout, type StageImportMark } from "./studio-stage-scene-offset";
 import { captureStageSettingFit } from "./studio-stage-setting-fit";
+import { captureStageBackdropReplacement } from "./studio-stage-backdrop-replacement";
 import { findStageCompanion } from "./studio-stage-character-props";
 import { captureStageCompanionPlacement } from "./studio-stage-companion-placement";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
@@ -354,10 +355,12 @@ export function readStageImportLayout(
   host: StudioStageSpawnerHostLike, role: StageImportLayout["role"], view = readStageCastFrame(host).view,
   mark?: StageImportMark,
 ) {
-  return captureStageImportLayout(host, role, view, (model) => {
+  const classify = (model: StudioStageModel) => {
     if (isStageSupportModel(host, model)) return null;
-    return isStudioStageCastModel(model, host.genericModelClassifications) ? "cast" : "prop";
-  }, mark);
+    return isStudioStageCastModel(model, host.genericModelClassifications) ? "cast" as const : "prop" as const;
+  };
+  return role === "character" && mark && view ? captureStageCastLayout(host, view, mark, classify)
+    : captureStageImportLayout(host, role, view, classify, mark);
 }
 
 /** 각 인형의 상대 위치와 발 높이를 지키고 일행 전체를 같은 거리만큼 옮긴다. */
@@ -382,6 +385,8 @@ export type StageSpawnSpec = {
   readonly replaceActorId?: string;
   /** 장소 교체 목록에서 직접 고른 경우에만 사용한다. 원고에는 기록하지 않는다. */
   readonly replaceSetting?: readonly StudioStageSettingItem[];
+  /** 검증된 배경 한 개의 앞면과 방향을 보존한다. */
+  readonly replaceBackdrop?: true;
   /** 선택한 웹툰 장면에서 인물들의 발 위치를 기준으로 배경을 맞춘다. */
   readonly fitSetting?: string;
   readonly positionOffset?: readonly [number, number, number];
@@ -394,7 +399,9 @@ export function usesStageActorOpeningView(entry: StudioStageActorCatalogEntry) {
   return (entry.kind === "vrm-character" || entry.kind === "rigged-character") && entry.defaultHeightMeters !== null;
 }
 
-export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSetting"> | undefined, bt: (ko: string, en: string) => string) {
+export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSetting" | "replaceBackdrop"> | undefined, bt: (ko: string, en: string) => string) {
+  if (first?.replaceBackdrop) return bt("배경을 유지했어요. 잠금이나 다른 물체와의 겹침을 확인하고 다시 골라 주세요.",
+    "Backdrop unchanged. Check for locks or overlapping objects and try again.");
   if (first?.fitSetting) return bt("배경을 유지했어요. 발판과 인물 가림을 확인하거나 ‘인물에 배경 맞춤’을 꺼 주세요.",
     "Set unchanged. Check footing and visibility or turn off Fit set to cast.");
   if (findStageCompanion(first?.entry.id)) return bt("동물을 놓지 못했어요. 모델을 다 불러온 뒤 바닥에 빈자리를 마련하고 다시 골라 주세요.",
@@ -450,7 +457,9 @@ export async function importStageActors(
     || actors.some(actor => actor.entry.kind !== "stage-prop" || actor.poseId)))) return false;
   const fit = first.fitSetting !== undefined && target ? captureStageSettingFit(host, actors, target) : undefined;
   if (first.fitSetting !== undefined && !fit) return false;
-  const replacement = fit?.replacement ?? target;
+  const backdrop = first.replaceBackdrop && target ? captureStageBackdropReplacement(host, actors, target) : undefined;
+  if (!backdrop && actors.some(item => item.replaceBackdrop !== undefined)) return false;
+  const replacement = backdrop?.replacement ?? fit?.replacement ?? target;
   const proposedCamera = replacement ? undefined : first.initialCamera;
   // 반려동물을 단독으로 고른 경우에만 발 옆의 빈자리를 찾는다. 묶음 구도와 직접 지정한 좌표를 지킨다.
   const pet = actors.length === 1 && !replacement && !proposedCamera
@@ -463,17 +472,17 @@ export async function importStageActors(
   // 파일을 받기 전의 모달 세션을 고정한다. 같은 호스트가 다른 원고에 재사용될 수 있다.
   const session = host.beginStageImport?.();
   if (host.beginStageImport && !session) return false;
-  const shelf = !placementIsCurrent && planWorkshopShelf(actors);
-  const pending = automatic || shelf ? captureStageActorPlacement(host) : undefined;
+  const planBackdrop = !replacement && !placementIsCurrent ? planStageBackdrop(actors) : undefined;
+  const pending = automatic || planBackdrop ? captureStageActorPlacement(host) : undefined;
   const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
     .catch(() => null);
   if (!files || pending?.() === false || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
     || ((pet || first.surfaceHeightMeters !== undefined) && placementIsCurrent && !placementIsCurrent())
     || (beside && !beside.isCurrent())) return false;
   const before = liveModels(host) ?? host.customModels ?? [];
-  const staged = shelf ? shelf(readStageImportLayout(host, "set"))
+  const staged = planBackdrop ? planBackdrop(readStageImportLayout(host, "set"))
     : proposedCamera?.atmosphere && before.length && !replacement
-      ? placeStageSetBehindCast(readStageImportLayout(host, "set"), actors) : undefined;
+      ? placeStageSetBehindCast(readStageImportLayout(host, "set"), actors) : backdrop?.models;
   const offset = staged ? [0, 0, 0] as const : fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
   if (!offset) return false;

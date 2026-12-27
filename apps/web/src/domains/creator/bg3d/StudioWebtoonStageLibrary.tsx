@@ -16,6 +16,8 @@ import {
 import { StudioStageEmptyPreview, StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
+import { StudioStageBackdropReplacement } from "./StudioStageBackdropReplacement";
+import { STAGE_BACKDROPS } from "./studio-stage-scenery";
 import { StudioStagePoseTile } from "./StudioStagePoseTile";
 import { STAGE_POSE_TILES } from "./useStageActingPoses";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
@@ -49,7 +51,7 @@ const PAGE_SIZE = 12;
 // 네 장마다 독립 배우를 한 명씩 소개한다. 장면 배역과 전용 포즈 시트 목록은 그대로 둔다.
 const castCards: (WebtoonStageActor | StudioStageActorCatalogEntry)[] = [...WEBTOON_STAGE_CAST];
 WORKSHOP_CAST.forEach((entry, index) => castCards.splice((index + 1) * FEATURED_COUNT - 1, 0, entry));
-const propCards = [...STAGE_COMPANIONS, CERAMIC_WORKSHOP, ...WEBTOON_STAGE_PROPS];
+const propCards = [...STAGE_COMPANIONS, ...STAGE_BACKDROPS.map(({ entry }) => entry), ...WEBTOON_STAGE_PROPS];
 const workshopTitle = ["공방에서 나눈 첫인사", "A first greeting in the workshop"] as const;
 
 function searchTerms(value: string) {
@@ -215,7 +217,11 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
         const source = entry.rightsLicenseTier === "CC BY 4.0"
           ? findAttributedStageModel("sha256:" + entry.sha256)?.provenance : undefined;
         const keywords: string[] = source ? [source.attribution] : [];
-        if (character && source) keywords.push(...(WORKSHOP_ASSETS.find(asset => asset.id === entry.id)?.tags ?? []));
+        if (source) {
+          const asset = character ? WORKSHOP_ASSETS.find(item => item.id === entry.id)
+            : STAGE_BACKDROPS.find(item => item.entry.id === entry.id)?.asset;
+          if (asset) keywords.push(...asset.tags);
+        }
         const height = entry.defaultHeightMeters ? `${Math.round(entry.defaultHeightMeters * 100)} cm · ` : "";
         const caption = source ? `${height}${source.author} · ${source.license}`
           : hasActors && findStageCompanion(entry.id) ? bt("인물 옆에 놓기", "Place beside cast") : bt(entry.badgeKo, entry.badgeEn);
@@ -364,6 +370,9 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       {foldable && <div hidden={filtersFolded} className={filtersFolded ? "hidden" : "flex"}>{castControls}</div>}
       {background && withCast && !filtersFolded && (
         <StudioWebtoonCastPicker cast={cast} profile={profile} busy={busy} onChange={onCastChange} />
+      )}
+      {setOnly && setting === null && !filtered && (
+        <StudioStageBackdropReplacement host={h} busy={disabled} onAdd={onAdd} />
       )}
       {setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
         <div className="grid min-w-0 gap-1.5 rounded-xl border border-line bg-panel p-1.5 text-xs text-fg">

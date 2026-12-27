@@ -1,0 +1,149 @@
+{
+  "title": "Observatory Bookshelves",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/c9e64783-7785-4b8c-90ea-01e122d1e165",
+  "origin": "original-procedural-with-cc-by-reference",
+  "changes": "VARCO 3D의 시안을 참고해 툰스튜디오에서 구조와 치수, 재질을 직접 설계했다. 정점 색과 재질을 한 메시로 묶고 압축했다.",
+  "source": {
+    "format": "toonstudio-uncompressed-glb",
+    "bytes": 2178704,
+    "sha256": "sha256:f250e35a4580166e30a7c435b80ddab652f70d962dbdee661620a86f360a1ae5"
+  },
+  "asset": {
+    "id": "moon-bookcase",
+    "sha256": "sha256:155dba4d40226139f1e7462066cf4550373f38dafdbdc10af01c9163a21d4aae",
+    "bytes": 1109136,
+    "bounds": [
+      3.865985,
+      2.89,
+      0.487972
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "triangles": 31872,
+      "direction": 0,
+      "degenerate": 0,
+      "materialCount": 1,
+      "textures": [
+        [
+          768,
+          192
+        ],
+        [
+          768,
+          192
+        ],
+        [
+          768,
+          192
+        ]
+      ],
+      "hasVertexColors": true,
+      "hash": "155dba4d40226139f1e7462066cf4550373f38dafdbdc10af01c9163a21d4aae",
+      "source": "decoded-meshopt",
+      "version": "4.3.2",
+      "meshCount": 1,
+      "uvSets": 1,
+      "groundMeters": 0.0,
+      "openEdges": 0,
+      "nonManifoldEdges": 0,
+      "bounds": [
+        3.865985,
+        2.89,
+        0.487972
+      ],
+      "decodedSha256": "sha256:0d4f31ea75c1fb720f48f94848aae3e2cbcb9df3f3d3dfb341e857fb1a03e352"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 1109136,
+      "score": 100,
+      "passed": true,
+      "triangles": 31872,
+      "vertices": 53518,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 35238,
+        "redundantVertices": 0,
+        "uniquePositions": 18280
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 19381
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 38497
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 549
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 1109136,
+      "score": 100,
+      "passed": true,
+      "triangles": 31872,
+      "vertices": 53518,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 35238,
+        "redundantVertices": 0,
+        "uniquePositions": 18280
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 19381
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 38497
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 549
+        }
+      ],
+      "findings": []
+    }
+  },
+  "checkedAt": "2026-12-27T10:23:25.066Z"
+}
