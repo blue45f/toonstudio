@@ -15,6 +15,11 @@ const linked = {
   elementId: "lead", label: "주인공", runtimeKey: "lead-revision", placementHash: "sha256:placement",
   stageTransform: { position: [1.25, 0, -0.25], rotationY: 0.3 },
 } as const;
+const arriving = {
+  ...host, operation: "insert" as const, liveSharedSceneSession: { enteringElementId: linked.elementId },
+  sharedCharacters: [{ ...linked, stageTransform: { position: [0, 0, 0] as const, rotationY: 0 } }],
+  includeSharedCharactersInCapture: true, hasPendingSharedCharacter: true, sharedCharacterCaptureElementIds: [] as string[],
+};
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -116,19 +121,86 @@ describe("웹툰 장면 선택", () => {
     expect(onAdd).toHaveBeenLastCalledWith(scene.labelKo, items);
   });
 
-  it("같은 편집기에서 모델을 늦게 불러와도 인물 구도로 첫 장소를 연다", () => {
+  it.each(["desktop", "mobile"] as const)("%s에서 인물을 기다리며 찾은 온실을 준비 후 인물 구도로 한 번만 놓는다", profile => {
     const onAdd = vi.fn<AddWebtoonModels>();
-    const lead = { ...linked, stageTransform: { position: [0, 0, 0] as const, rotationY: 0 } };
-    const h = { ...host, sharedCharacters: [lead], sharedCharacterCaptureElementIds: [] as string[], operation: "insert" as const };
+    const h = { ...arriving, deviceQuality: { profile } };
     const library = () => <StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={onAdd} />;
     const { rerender } = render(library());
+    const scene = WEBTOON_STAGE_SCENES.find(item => item.id === "rose-hall");
+    if (!scene) throw new Error("온실 장면이 필요합니다.");
+    const query = screen.getByRole<HTMLInputElement>("searchbox", { name: "장면 검색" });
+    const space = screen.getByRole<HTMLSelectElement>("combobox", { name: "공간 필터" });
+    expect(query.disabled || space.disabled).toBe(false);
+    fireEvent.change(query, { target: { value: "유리 온실" } });
+    fireEvent.change(space, { target: { value: scene.scenery } });
+    const card = screen.getByTestId("webtoon-stage-add-rose-hall");
+    const notice = screen.getByRole("status");
+    expect(notice.textContent).toContain("‘배경만’");
+    expect(screen.getByTestId("webtoon-stage-library").getAttribute("aria-describedby")).toBe(notice.id);
+    expect(screen.getByRole("button", { name: "배경만" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByText(/작업실에서 만든 인물/)).toBeNull();
-    h.sharedCharacterCaptureElementIds = [lead.elementId];
+    expect(card.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(card);
+    expect(onAdd).not.toHaveBeenCalled();
+    h.hasPendingSharedCharacter = false;
+    h.sharedCharacterCaptureElementIds = [linked.elementId];
     rerender(library());
+    expect([query.value, space.value]).toEqual(["유리 온실", scene.scenery]);
     expect(screen.getByText(/작업실에서 만든 인물/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "원고 인물 유지" }).getAttribute("aria-pressed")).toBe("true");
+    expect(card.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(card);
+    expect(onAdd).toHaveBeenCalledOnce();
+    expect(onAdd.mock.calls[0][1].every(item => item.entry.kind === "stage-prop")).toBe(true);
+    expect(onAdd.mock.calls[0][1][0].initialCamera).toMatchObject(scene.withCast);
+  });
+
+  it.each(["배경만", "인물과 함께"])("인물을 불러오는 중에도 ‘%s’ 버튼을 눌러 바로 놓을 수 있다", name => {
+    const onAdd = vi.fn<AddWebtoonModels>();
+    const target = document.createElement("div");
+    render(<StudioWebtoonStageLibrary h={arriving} goal="background" busy={false} onAdd={onAdd}
+      preview={{ target, onClose: vi.fn() }} />);
+    expect(within(target).queryByRole("button", { name: "이 장면으로 시작" })).toBeNull();
+    const choice = screen.getByRole("button", { name, exact: true });
+    fireEvent.click(choice);
+    expect(choice.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText(/원고 인물을 불러오고 있어요/)).toBeNull();
     const scene = WEBTOON_STAGE_SCENES[0];
     fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
-    expect(onAdd.mock.calls[0][1][0].initialCamera).toMatchObject(scene.withCast);
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(scene.labelKo, planWebtoonStageScene(scene, "mobile", name === "인물과 함께"));
+  });
+
+  it.each([
+    { includeSharedCharactersInCapture: false },
+    { hasPendingSharedCharacter: false, sharedCharacterStatuses: { [linked.runtimeKey]: "unavailable" as const } },
+    { liveSharedSceneSession: { enteringElementId: "other" } }, { operation: "update" as const },
+    { canUndo: true }, { canRedo: true }, { customModels: [{ id: "desk" }] },
+  ])("출력 제외·오류·기존 장면은 첫 인물 구도를 기다리지 않는다 %#", changes => {
+    const onAdd = vi.fn<AddWebtoonModels>();
+    const { rerender } = render(<StudioWebtoonStageLibrary h={arriving} goal="background" busy={false} onAdd={onAdd} />);
+    rerender(<StudioWebtoonStageLibrary h={{ ...arriving, ...changes }} goal="background" busy={false} onAdd={onAdd} />);
+    expect(screen.getByRole("button", { name: "배경만" }).getAttribute("aria-pressed")).toBe("true");
+    const scene = WEBTOON_STAGE_SCENES[0];
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-" + scene.id));
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(scene.labelKo, planWebtoonStageScene(scene, "mobile", false));
+  });
+
+  it("원고 인물을 다시 연결한 직후에는 갱신 전 카드로도 배경을 미리 놓지 않는다", () => {
+    const onAdd = vi.fn<AddWebtoonModels>();
+    const h = { ...arriving, includeSharedCharactersInCapture: false, hasPendingSharedCharacter: false };
+    render(<StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={onAdd} />);
+    const card = screen.getByTestId("webtoon-stage-add-rose-hall");
+    expect(card.hasAttribute("disabled")).toBe(false);
+    Object.assign(h, arriving);
+    fireEvent.click(card);
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it.each(["character", "props"] as const)("원고 인물 준비 중에도 %s 목록은 사용할 수 있다", goal => {
+    const onAdd = vi.fn<AddWebtoonModels>();
+    render(<StudioWebtoonStageLibrary h={arriving} goal={goal} busy={false} onAdd={onAdd} />);
+    fireEvent.click(screen.getAllByTestId(/^webtoon-stage-add-/u)[0]);
+    expect(onAdd).toHaveBeenCalledOnce();
   });
 
   it("큰 미리보기에서는 장면을 둘러보고 결정한 묶음만 한 번 추가한다", () => {

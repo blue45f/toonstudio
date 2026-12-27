@@ -21,6 +21,16 @@ const character = (page: Page) => page.locator('[data-character-shaper="true"]')
 const stage = (page: Page) => page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
 const preview = (assistant: Locator) => assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
 
+async function waitForLinkedActor(dialog: Locator, activate: Activate) {
+  const assistant = await waitForStageAssistant(dialog, activate);
+  // 엔진은 인물의 머리카락과 표면 펜선이 준비되기 전에도 카메라를 그릴 수 있다.
+  await test.step("장면에 원고 인물의 외형과 촬영 연결이 반영됐다", async () => {
+    const included = assistant.locator('[data-stage-character-capture="included"] [role="status"]');
+    await expect(included).toHaveText("원고 인물 1명 포함", { timeout: PREPARE });
+  });
+  return assistant;
+}
+
 async function openWorkbench(page: Page, activate: Activate) {
   const room = character(page);
   const launcher = button(room, "캐릭터 세부 편집 열기");
@@ -429,7 +439,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(place);
           await expect(room).toBeHidden({ timeout: PREPARE });
           const dialog = stage(page);
-          const assistant = await waitForStageAssistant(dialog, activate);
+          const assistant = await waitForLinkedActor(dialog, activate);
           if (mobile) {
             const jump = button(assistant, "장소 찾기");
             await expect(jump).toBeEnabled({ timeout: PREPARE });
@@ -442,10 +452,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           } else {
             // ZIP에 원본을 함께 묶을 수 있는 웹툰 세트를 쓴다. 일반 배경의 파일 반출 제한은 그대로 유지한다.
             const library = assistant.getByTestId("webtoon-stage-library");
-            await expect(library.getByRole("button", { name: "원고 인물 유지", exact: true })).toHaveAttribute("aria-pressed", "true");
+            await expect(library.getByRole("button", { name: "원고 인물 유지", exact: true })).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
             await openStageFilters(library, activate);
             await library.getByRole("searchbox", { name: "장면 검색" }).fill("유리 온실");
-            await activate(library.getByTestId("webtoon-stage-add-rose-hall"));
+            const garden = library.getByTestId("webtoon-stage-add-rose-hall");
+            await expect(garden).toBeEnabled({ timeout: PREPARE });
+            await activate(garden);
           }
           await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
           await pickActor(assistant, location);
@@ -494,16 +506,21 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await selectStudioLayerThroughNavigator(current, saved.snapshot.backgroundId);
           await closeMobileInspector(current, activate);
           await openTool(current, "bg3d");
-          const assistant = await waitForStageAssistant(stage(current), activate);
+          const assistant = await waitForLinkedActor(stage(current), activate);
           await activate(button(assistant, "2. 배치·포즈"));
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
           await pickActor(assistant, location);
           await expectInk(preview(assistant));
           await current.screenshot({ path: info.outputPath("reopened-stage.png") });
           const edit = button(assistant, "원본 캐릭터 편집");
           await expect(edit).toBeEnabled({ timeout: PREPARE });
+          await test.step("원본 캐릭터 편집 버튼에 포인터가 닿는다", async () => {
+            if (mobile) await edit.tap({ trial: true });
+            else await edit.click({ trial: true });
+          });
           await activate(edit);
           await expect(button(character(current), "저장하고 장면으로 돌아가기")).toBeEnabled({ timeout: PREPARE });
-          const scale = await outlineControl(current, activate);
+          const scale = await test.step("다시 연 얼굴에서 외곽선 조절을 연다", () => outlineControl(current, activate));
           await expect(scale).toHaveValue("1.65");
           await expect(character(current).getByTestId("shaper-inspector-material-readout")).toContainText("#09090B");
           await current.screenshot({ path: info.outputPath("reopened-tone.png") });

@@ -6,7 +6,9 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import {
   hasStudioStageSettingItems, isStudioStageSettingCurrent, readStudioStageSettingItems, type StudioStageSettingItem,
 } from "./studio-bg3d-selected-model-replacement";
@@ -57,13 +59,24 @@ function searchText(models: readonly StageSpawnSpec[], scene?: StudioWebtoonScen
 }
 
 interface Props {
-  readonly h: StudioStageSpawnerHostLike;
+  readonly h: StudioStageSpawnerHostLike
+    & Pick<StudioBg3dSceneAssistantHost, "operation" | "liveSharedSceneSession" | "primitives" | "canUndo" | "canRedo">
+    & Pick<StudioUnifiedStageHostLike, "includeSharedCharactersInCapture" | "hasPendingSharedCharacter">;
   readonly busy: boolean;
   readonly goal: StudioBg3dAssistantGoal;
   readonly onAdd: AddWebtoonModels;
   readonly cast?: WebtoonStageCast | null;
   readonly preview?: StudioStagePreviewSurface | null;
   readonly onCastChange?: (cast: WebtoonStageCast | null) => void;
+}
+
+/** 촬영 목록이 비어 있어도 출력에서 뺀 인물이나 불러오지 못한 인물은 기다리지 않는다. */
+function awaitingOpeningActor(h: Props["h"]) {
+  return h.operation === "insert" && h.includeSharedCharactersInCapture === true && h.hasPendingSharedCharacter === true
+    && !h.primitives?.length && !h.customModels?.length && !h.canUndo && !h.canRedo
+    && !h.sharedCharacterCaptureElementIds?.length && h.sharedCharacters?.length === 1
+    && h.sharedCharacters[0].elementId === h.liveSharedSceneSession?.enteringElementId
+    && !h.sharedCharacters[0].compatibility?.previewOmissions.length;
 }
 
 /** 목록은 가벼운 정지 화면만 그린다. 실제 3D 모델은 선택한 묶음에 한해 불러온다. */
@@ -85,6 +98,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
 }) {
   const bt = useBilingual("StudioWebtoonStageLibrary");
   const title = useId();
+  const castHint = useId();
   const [includeCast, setIncludeCast] = useState<boolean | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const filterRegion = useId();
@@ -123,10 +137,14 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const setOnly = background && !withCast && !replaceTarget;
   const choices = setting && h.beginStageImport ? readStudioStageSettingItems(h) : [];
   const linked = setOnly && setting === null && incoming;
+  // 자동으로 인물 구도를 잡을 때만 기다린다. 작가가 직접 고른 ‘배경만’이나 ‘인물과 함께’는 바로 놓는다.
+  const autoCast = background && !replaceTarget && setting === null && includeCast === null;
+  const awaitingCast = autoCast && awaitingOpeningActor(h);
+  const selectedCast = replaceTarget || awaitingCast ? null : withCast;
   const anchor = setting?.[0];
   const stale = setting !== null && (!choices.length || (anchor !== undefined && !isStudioStageSettingCurrent(h, setting)));
   const canFit = Boolean(setting && !stale && canFitStageSetting(h, setting));
-  const disabled = busy || (setting !== null && (!anchor || stale || (fitting && !canFit)));
+  const disabled = busy || awaitingCast || (setting !== null && (!anchor || stale || (fitting && !canFit)));
   const checkedIds = new Set(setting?.map(item => item.instanceId));
   const summary = setting?.map(item => `${item.ordinal}. ${item.name}`).join(" · ");
   const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName : null;
@@ -169,7 +187,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const cards = filtered ? catalog.filter(item =>
     (!space || item.scenery === space) && terms.every(term => item.text.includes(term))) : catalog;
   const previewIndex = Math.max(0, cards.findIndex(item => item.id === previewId));
-  const active = background && preview && !replacing ? cards[previewIndex] : null;
+  const active = background && preview && !replacing && !awaitingCast ? cards[previewIndex] : null;
   // 키보드로 더 보기를 누른 경우 새 카드들을 탭 순서에서 건너뛰지 않는다.
   useLayoutEffect(() => {
     const index = focusAfterExpand.current;
@@ -187,6 +205,11 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     changeFilter("", "");
     input.current?.focus();
   }
+  function addModels(label: string, models: readonly StageSpawnSpec[]) {
+    // 출력에 인물을 다시 연결한 직후에는 카드가 갱신되기 전에 눌릴 수 있다.
+    if (disabled || (autoCast && awaitingOpeningActor(h))) return;
+    onAdd(label, models);
+  }
   // 빈 무대에서는 장면 그림부터 보인다. 이미 놓은 인물이나 배경이 있으면 바꿀 것을 바로 고르게 펼쳐 둔다.
   const foldable = background && !hasActors && !target && setting === null;
   const filtersFolded = foldable && !filtersOpen;
@@ -195,11 +218,11 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           <div className="flex flex-wrap gap-0.5 rounded-xl border border-line bg-panel p-0.5" role="group"
             aria-label={bt("장면에 추가할 요소", "Include in the scene")}>
             {[true, false].map(value => (
-              <button key={String(value)} type="button" disabled={busy} aria-pressed={!replaceTarget && withCast === value}
+              <button key={String(value)} type="button" disabled={busy} aria-pressed={selectedCast === value}
                 onClick={() => { setIncludeCast(value); setReplaceSelected(false); setSetting(null); }}
                 className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50",
-                  STUDIO_FOCUS_RING, !replaceTarget && withCast === value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
-                {!replaceTarget && withCast === value && <Check size={14} aria-hidden />}
+                  STUDIO_FOCUS_RING, selectedCast === value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised")}>
+                {selectedCast === value && <Check size={14} aria-hidden />}
                 {castChoiceLabel(value)}
               </button>
             ))}
@@ -228,7 +251,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       previewing={active?.id === id}
       thumbnail={choice.thumbnail} layers={layers} label={label} caption={choice.caption} disabled={disabled}
       {...(replacing ? { replaceTarget: replacing } : {})}
-      onAdd={() => { if (!disabled) onAdd(label, choice.models); }} />;
+      onAdd={() => addModels(label, choice.models)} />;
   };
   const searchLabel = background ? bt("장면 검색", "Search scenes")
     : character ? bt("인물 검색", "Search cast") : bt("건물과 소품 검색", "Search buildings and props");
@@ -244,13 +267,14 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     </button>
   );
   return (
-    <section aria-labelledby={title} className="grid min-w-0 gap-2 [word-break:keep-all] [overflow-wrap:anywhere]"
+    <section aria-labelledby={title} aria-describedby={awaitingCast ? castHint : undefined}
+      className="grid min-w-0 gap-2 [word-break:keep-all] [overflow-wrap:anywhere]"
       data-testid="webtoon-stage-library" data-profile={profile}>
       {active?.thumbnail && preview && (
         <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption}
           showSetOnly={!withCast} layers={active.layers} source={active.thumbnail} fullSource={active.fullSource} count={cards.length}
           index={previewIndex} onPick={index => setPreviewId(cards[index].id)}
-          onAdd={() => { if (!disabled) onAdd(active.label, active.models); }} />
+          onAdd={() => addModels(active.label, active.models)} />
       )}
       {background && preview && !replacing && !cards.length && (
         <StudioStageEmptyPreview surface={preview} busy={busy} onReset={reset} />
@@ -359,8 +383,11 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             `Replace only “${targetName}”. Keep the cast, other props and camera.`)}
         </p>
       )}
-      {linked && <p className="rounded-lg border border-line bg-accent-soft px-3 py-2 text-xs font-semibold text-fg">
-        {bt("작업실에서 만든 인물과 포즈를 그대로 두고 장소를 골라요.", "Choose a setting for your character and pose.")}
+      {(awaitingCast || linked) && <p id={castHint} role="status"
+        className="rounded-lg border border-line bg-accent-soft px-3 py-2 text-xs font-semibold leading-relaxed text-fg">
+        {awaitingCast ? bt("원고 인물을 불러오고 있어요. 구도를 맞추지 않고 바로 놓으려면 ‘배경만’을 누르세요.",
+          "Your character is loading. Choose “Set only” to place the background now without reframing.")
+          : bt("작업실에서 만든 인물과 포즈를 그대로 두고 장소를 골라요.", "Choose a setting for your character and pose.")}
       </p>}
       <div role="search" id={filterRegion} hidden={filtersFolded} aria-labelledby={title}
         className={cn("min-w-0 items-center gap-1.5", filtersFolded ? "hidden" : "flex")}>
@@ -440,7 +467,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           {more}
         </details>
       )}
-      {background && !foldable && !replacing && cards.length > 0 && (
+      {background && !awaitingCast && !foldable && !replacing && cards.length > 0 && (
         <p className="text-xs leading-relaxed text-fg-2">
           {withCast
             ? bt("배경과 인물을 함께 놓고 각각 움직일 수 있어요.", "Move the set and each character independently.")
