@@ -145,4 +145,16 @@ describe("투자 소개 목적별 페이지", () => {
     );
   });
 
+  it("?present=1에서 발표 모드를 닫은 뒤 다른 주제를 눌러도 발표 모드가 다시 열리지 않는다", () => {
+    open("/ir?present=1");
+    expect(screen.getByRole("dialog", { name: "IR 발표 모드" })).not.toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "IR 발표 모드" })).toBeNull();
+    expect(screen.getByTestId("route").textContent).toBe("/ir");
+
+    fireEvent.click(screen.getByRole("link", { name: /제품과 문제/ }));
+    expect(screen.getByTestId("route").textContent).toBe("/ir?brief=problem#ir-problem-title");
+    expect(screen.queryByRole("dialog", { name: "IR 발표 모드" })).toBeNull();
+  });
+
 });
