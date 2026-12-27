@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronRight,
+  Columns2,
   FileText,
   GitCompareArrows,
   Layers3,
@@ -14,10 +15,18 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  SlidersHorizontal,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { LoadingState } from "@/shared/components/LoadingState";
+
+import {
+  CHECKPOINT_PREVIEW_H,
+  CHECKPOINT_PREVIEW_W,
+  type CheckpointVisualComparePair,
+  type CheckpointVisualPreview,
+} from "./checkpoint/checkpoint-visual-compare";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import {
@@ -55,6 +64,13 @@ export interface StudioRevisionCompareViewProps {
   error: string | null;
   restoring: boolean;
   confirmingRestore: boolean;
+  compareMode?: "server" | "checkpoint";
+  headerSubtitle?: string;
+  backButtonLabel?: string;
+  restoreButtonLabel?: string;
+  restoreFooterNote?: string;
+  allowRestoreWithoutDiff?: boolean;
+  visualCompare?: CheckpointVisualComparePair;
   pageLabels?: Readonly<Record<string, string>>;
   textDiffEntries?: readonly StudioRevisionTextDiffEntry[];
   canNavigateChange?: (change: StudioRevisionChange) => boolean;
@@ -205,6 +221,187 @@ const PUBLICATION_RELATION_LABELS: Readonly<Record<string, string>> = {
   remixFromId: "리믹스 원본",
 };
 
+function formatSnapshotStamp(value: string): string {
+  const time = Date.parse(value);
+  return Number.isFinite(time)
+    ? new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short" }).format(time)
+    : value;
+}
+
+function VisualSnapshotSvg({
+  preview,
+  label,
+}: {
+  readonly preview: CheckpointVisualPreview;
+  readonly label: string;
+}) {
+  return (
+    <svg
+      viewBox={`0 0 ${CHECKPOINT_PREVIEW_W} ${CHECKPOINT_PREVIEW_H}`}
+      role="img"
+      aria-label={`${label} 컷 미리보기`}
+      className="h-full w-full"
+      style={{ backgroundColor: preview.bg }}
+    >
+      {preview.shapes.length === 0 ? (
+        <>
+          <rect x="6" y="7" width="32" height="42" rx="3" fill="var(--color-panel)" opacity="0.45" stroke="var(--color-line-strong)" strokeWidth="1" strokeDasharray="3 2" />
+          <text x={CHECKPOINT_PREVIEW_W / 2} y={CHECKPOINT_PREVIEW_H / 2 + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--color-fg-2)">
+            {preview.pageCount > 0 ? `${preview.pageCount}p` : "—"}
+          </text>
+        </>
+      ) : (
+        preview.shapes.map((shape, index) => {
+          if (shape.kind === "stroke" && shape.points) {
+            return (
+              <polyline
+                key={index}
+                points={shape.points}
+                fill="none"
+                stroke="var(--color-fg-2)"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            );
+          }
+          if (shape.kind === "frame") {
+            return <rect key={index} x={shape.x} y={shape.y} width={shape.w} height={shape.h} rx="1.5" fill="none" stroke="var(--color-line-strong)" strokeWidth="1.3" />;
+          }
+          if (shape.kind === "bubble") {
+            return <rect key={index} x={shape.x} y={shape.y} width={shape.w} height={shape.h} rx={Math.min(shape.w, shape.h) / 2} fill="var(--color-panel)" stroke="var(--color-fg-2)" strokeWidth="1" />;
+          }
+          if (shape.kind === "text") {
+            return <rect key={index} x={shape.x} y={shape.y} width={shape.w} height={Math.min(4, shape.h)} rx="1" fill="var(--color-accent)" opacity="0.78" />;
+          }
+          if (shape.kind === "lines") {
+            return <line key={index} x1={shape.x} y1={shape.y} x2={shape.x + shape.w} y2={shape.y + shape.h} stroke="var(--color-fg-3)" strokeWidth="1" />;
+          }
+          return <rect key={index} x={shape.x} y={shape.y} width={shape.w} height={shape.h} rx="1.5" fill="var(--color-raised)" opacity="0.88" />;
+        })
+      )}
+    </svg>
+  );
+}
+
+function StudioVisualCompareSection({
+  visualCompare,
+}: {
+  readonly visualCompare: CheckpointVisualComparePair;
+}) {
+  const [visualMode, setVisualMode] = useState<"side-by-side" | "slider">("side-by-side");
+  const [splitPercent, setSplitPercent] = useState(50);
+  const sliderId = useId();
+  const { before, after } = visualCompare;
+  const handleModeKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    setVisualMode((current) => (current === "side-by-side" ? "slider" : "side-by-side"));
+  };
+
+  return (
+    <section
+      aria-label="스냅샷 시각 비교"
+      data-testid="studio-revision-visual-compare"
+      className="space-y-3 rounded-xl border border-line bg-card/30 p-3 [word-break:keep-all]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-xs font-bold text-fg">시각 비교</h3>
+          <p className="mt-0.5 text-xs tabular-nums text-fg-3">
+            페이지 {before.preview.pageCount} → {after.preview.pageCount} · 요소 {before.preview.elementCount} → {after.preview.elementCount}
+          </p>
+        </div>
+        <div role="radiogroup" aria-label="시각 비교 방식" className="inline-flex rounded-xl border border-line bg-panel p-0.5">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={visualMode === "side-by-side"}
+            onClick={() => setVisualMode("side-by-side")}
+            onKeyDown={handleModeKeyDown}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all] ${visualMode === "side-by-side" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg"}`}
+          >
+            <Columns2 size={13} aria-hidden /> 나란히
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={visualMode === "slider"}
+            onClick={() => setVisualMode("slider")}
+            onKeyDown={handleModeKeyDown}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all] ${visualMode === "slider" ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg"}`}
+          >
+            <SlidersHorizontal size={13} aria-hidden /> 슬라이더
+          </button>
+        </div>
+      </div>
+
+      {visualMode === "side-by-side" ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="studio-revision-visual-side-by-side">
+          {[
+            { tag: "기준", side: before },
+            { tag: "선택", side: after },
+          ].map(({ tag, side }) => (
+            <figure key={`${tag}:${side.id}`} className="space-y-1.5">
+              <figcaption className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate font-semibold text-fg">{tag} · {side.label}</span>
+                <time dateTime={side.createdAt} className="shrink-0 tabular-nums text-fg-3">{formatSnapshotStamp(side.createdAt)}</time>
+              </figcaption>
+              <div className="mx-auto aspect-[44/56] max-h-56 overflow-hidden rounded-lg border border-line bg-panel">
+                <VisualSnapshotSvg preview={side.preview} label={`${tag} ${side.label}`} />
+              </div>
+            </figure>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-2" data-testid="studio-revision-visual-slider-stage">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="truncate font-semibold text-fg-2">기준 · {before.label}</span>
+            <span className="truncate font-semibold text-accent">선택 · {after.label}</span>
+          </div>
+          <div className="relative mx-auto aspect-[44/56] max-h-60 overflow-hidden rounded-lg border border-line bg-panel">
+            <div className="absolute inset-0">
+              <VisualSnapshotSvg preview={after.preview} label={`선택 ${after.label}`} />
+            </div>
+            <div
+              className="absolute inset-0"
+              data-testid="studio-revision-visual-slider-before"
+              style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
+            >
+              <VisualSnapshotSvg preview={before.preview} label={`기준 ${before.label}`} />
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent"
+              style={{ left: `${splitPercent}%` }}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor={sliderId} className="shrink-0 text-xs font-semibold text-fg-2">
+              전후 위치
+            </label>
+            <input
+              id={sliderId}
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={splitPercent}
+              onChange={(event) => setSplitPercent(Number(event.target.value))}
+              aria-label="전후 시각 비교 슬라이더"
+              aria-valuetext={`기준 ${splitPercent}% · 선택 ${100 - splitPercent}%`}
+              className="min-h-11 flex-1 cursor-pointer accent-[var(--color-accent)]"
+            />
+            <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">
+              {splitPercent}%
+            </span>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function StudioRevisionCompareView({
   targetRevision,
   baseRevision,
@@ -213,6 +410,13 @@ export function StudioRevisionCompareView({
   error,
   restoring,
   confirmingRestore,
+  compareMode = "server",
+  headerSubtitle,
+  backButtonLabel,
+  restoreButtonLabel,
+  restoreFooterNote,
+  allowRestoreWithoutDiff = false,
+  visualCompare,
   pageLabels = {},
   textDiffEntries = [],
   canNavigateChange,
@@ -230,8 +434,9 @@ export function StudioRevisionCompareView({
   const diff = comparison?.localToTarget ?? null;
   const unsavedDiff = comparison?.serverToLocal ?? null;
   const totals = diff ? scopeTotals(diff) : null;
-  const restoreMeaningful = Boolean(diff?.hasChanges || unsavedDiff?.hasChanges);
+  const restoreMeaningful = Boolean(allowRestoreWithoutDiff || diff?.hasChanges || unsavedDiff?.hasChanges);
   const publicationImpact = comparison?.publicationImpact;
+  const isCheckpointMode = compareMode === "checkpoint";
 
   useEffect(() => {
     if (restoring) restoreStatusRef.current?.focus();
@@ -242,7 +447,7 @@ export function StudioRevisionCompareView({
 
   return (
     <section
-      aria-label={resolveJosa`서버 저장 #${targetRevision}(으)로 복원할 때의 변경 검토`}
+      aria-label={isCheckpointMode ? "저장 기록 시각 비교 및 변경 검토" : resolveJosa`서버 저장 #${targetRevision}(으)로 복원할 때의 변경 검토`}
       aria-busy={loading || restoring}
       className="flex min-h-0 flex-1 flex-col"
       data-testid="studio-revision-compare"
@@ -252,7 +457,7 @@ export function StudioRevisionCompareView({
           type="button"
           onClick={onBack}
           disabled={restoring}
-          aria-label="서버 버전 목록으로 돌아가기"
+          aria-label={backButtonLabel ?? "서버 버전 목록으로 돌아가기"}
           className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-2 hover:bg-raised disabled:cursor-wait disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <ArrowLeft size={16} aria-hidden />
@@ -262,7 +467,7 @@ export function StudioRevisionCompareView({
             <GitCompareArrows size={15} className="text-accent" aria-hidden /> 변경 검토
           </p>
           <p className="mt-0.5 truncate text-xs text-fg-3">
-            {resolveJosa`현재 편집본 → 서버 저장 #${targetRevision}(으)로 복원하면 · 현재 서버 기준 #${baseRevision}`}
+            {headerSubtitle ?? resolveJosa`현재 편집본 → 서버 저장 #${targetRevision}(으)로 복원하면 · 현재 서버 기준 #${baseRevision}`}
           </p>
         </div>
         <span className="hidden rounded-full border border-accent/25 bg-accent-soft/20 px-2.5 py-1 text-xs font-semibold text-accent sm:inline-flex">
@@ -295,6 +500,7 @@ export function StudioRevisionCompareView({
           </div>
         ) : diff && unsavedDiff && totals ? (
           <div className="space-y-3">
+            {visualCompare ? <StudioVisualCompareSection visualCompare={visualCompare} /> : null}
             {publicationImpact?.statusChange || publicationImpact?.changedRelations.length ? (
               <div className="flex items-start gap-2.5 rounded-xl border border-bad/35 bg-bad/10 px-3 py-3 text-bad">
                 <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden />
@@ -316,7 +522,7 @@ export function StudioRevisionCompareView({
                 </div>
               </div>
             ) : null}
-            {unsavedDiff.hasChanges ? (
+            {isCheckpointMode ? null : unsavedDiff.hasChanges ? (
               <div className="flex items-start gap-2.5 rounded-xl border border-warn/35 bg-warn/10 px-3 py-3 text-warn">
                 <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden />
                 <div>
@@ -417,8 +623,8 @@ export function StudioRevisionCompareView({
                     title={entry.label}
                     beforeText={entry.beforeText}
                     afterText={entry.afterText}
-                    beforeLabel={`기준 r${baseRevision}`}
-                    afterLabel={`서버 r${targetRevision}`}
+                    beforeLabel={isCheckpointMode && visualCompare ? visualCompare.before.label : `기준 r${baseRevision}`}
+                    afterLabel={isCheckpointMode && visualCompare ? visualCompare.after.label : `서버 r${targetRevision}`}
                   />
                 ))}
               </div>
@@ -465,7 +671,7 @@ export function StudioRevisionCompareView({
           ) : (
             <div className="flex items-center gap-2">
               <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
-                {restoreMeaningful ? `복원하면 지금 서버와 편집 상태와는 다른 버전이 새 기록으로 남아요.` : r5CreatorStatusText("r5cat1.creator.revisionCompare.noChangeOnRestore", "복원해도 서버와 편집 내용은 달라지지 않아요.")}
+                {restoreFooterNote ?? (restoreMeaningful ? `복원하면 지금 서버와 편집 상태와는 다른 버전이 새 기록으로 남아요.` : r5CreatorStatusText("r5cat1.creator.revisionCompare.noChangeOnRestore", "복원해도 서버와 편집 내용은 달라지지 않아요."))}
               </p>
               <button
                 ref={requestRestoreRef}
@@ -474,7 +680,7 @@ export function StudioRevisionCompareView({
                 disabled={!restoreMeaningful || restoring}
                 className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <RotateCcw size={14} aria-hidden /> 이 버전 복원
+                <RotateCcw size={14} aria-hidden /> {restoreButtonLabel ?? "이 버전 복원"}
               </button>
             </div>
           )}
