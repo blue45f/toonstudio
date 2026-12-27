@@ -7,6 +7,10 @@ import { createDefaultStudioProjectFeatureSuite, studioProjectFeatureSuiteStorag
 import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import type { CreatorAnalyticsResponse } from "../apps/web/src/domains/creator/analytics/types";
+import type { StudioProjectRecord } from "../apps/web/src/domains/creator/project-graph/studio-project-graph-contract";
+import type { HydratePayload } from "../apps/web/src/shared/lib/store-types";
+
 const viewports = [
   { width: 1440, height: 900 },
   { width: 375, height: 812 },
@@ -25,10 +29,8 @@ test.beforeEach(async ({ context }) => {
   });
   await context.route("**/api/auth/session", route => route.fulfill({ json: { authenticated: false, user: null } }));
   await context.route("**/api/health/capabilities", route => route.fulfill({ json: studioOfflinePreviewCapabilities() }));
-  await context.route("**/api/creator/analytics?period=30d", route => route.fulfill({ json: {
-    seriesId: "", period: "30d", generatedAt: new Date().toISOString(), mock: true,
-    kpis: [], retention: [], trafficSources: [], episodes: [], dropOffEpisodes: [], series: [],
-  } }));
+  // 비회원이 작가 전용 통계를 요청하면 운영과 같은 401 응답으로 검사가 실패한다.
+  await context.route("**/api/creator/analytics**", route => route.fulfill({ status: 401 }));
   await context.route("**/api/studio-ai/**/status", route => route.fulfill({ json: { configured: false, requiresAuth: true } }));
   await context.route("**/api/studio-ai/status", route => route.fulfill({ json: { configured: false, provider: "none", providers: [], capabilities: [], requiresAuth: true } }));
 });
@@ -612,6 +614,30 @@ for (const viewport of viewports) {
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(editor).toBeVisible({ timeout: 90_000 });
       await expect(script).toHaveValue(expected);
+    });
+
+    test("로그인한 작가는 다음 화를 기획할 때 발행한 회차의 독자 반응을 본다", async ({ page }) => {
+      const user = { id: "episode-author", name: "기획 테스트", email: null, image: null, role: "creator" };
+      const publishedAt = "2026-11-20T00:00:00.000Z";
+      const library: HydratePayload = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [], collectionIdMap: {} };
+      const project: StudioProjectRecord = {
+        id: "episode-project", workId: "episode-test", schemaVersion: 3, authorityVersion: "project-graph-v3",
+        ownerUserId: user.id, createdAt: publishedAt, updatedAt: publishedAt, artifacts: [],
+        access: { view: true, comment: true, edit: true, manageMembers: true, respondInvite: false, owner: true, role: "owner" },
+      };
+      const analytics: CreatorAnalyticsResponse = {
+        seriesId: project.workId, period: "30d", generatedAt: publishedAt, mock: false,
+        kpis: [], retention: [], trafficSources: [], dropOffEpisodes: [], series: [],
+        episodes: [{ episode: 1, title: "첫 기차", views: 237, publishedAt }],
+      };
+      await page.route("**/api/auth/session", route => route.fulfill({ json: { authenticated: true, user } }));
+      await page.route("**/api/me/merge", route => route.fulfill({ json: library }));
+      await page.route("**/api/studio-project-graph/works/episode-test/project", route => route.fulfill({ json: project }));
+      await page.route("**/api/creator/analytics?period=30d", route => route.fulfill({ json: analytics }));
+      await page.goto("/studio/p/episode-test/story?view=episodes&uiMode=focus", { waitUntil: "domcontentloaded" });
+      const quotes = page.getByRole("list", { name: "독자 반응 인용" });
+      await expect(quotes).toContainText("1화 독자 반응");
+      await expect(quotes).toContainText("조회 237");
     });
 
     test("아틀리에에서 글 콘티를 조절하고 저장한 뒤 이전 콘티로 복원한다", async ({ page }, info) => {

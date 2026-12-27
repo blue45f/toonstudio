@@ -268,7 +268,7 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
       <PlanningPacingOverview projectId={projectId} pickedEpisodeId={pickedEpisodeId} />
       <div role="tabpanel" id={`story-planning-panel-${activeView}`} aria-labelledby={`story-planning-tab-${activeView}`} data-story-planning-panel={activeView}>
         {activeView === "episodes" ? (
-          <EpisodeSynopsisSurface key={projectId} projectId={projectId} pickedEpisodeId={pickedEpisodeId} onPickEpisode={setPickedEpisodeId} />
+          <EpisodeSynopsisSurface key={projectId} projectId={projectId} currentUserId={currentUserId} pickedEpisodeId={pickedEpisodeId} onPickEpisode={setPickedEpisodeId} />
         ) : activeView === "characters" ? (
           <CharacterSheetSurface projectId={projectId} ownerId={projectOwnerId} onOpenEpisode={openEpisodeInSynopsis} />
         ) : (
@@ -301,10 +301,12 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
 
 function EpisodeSynopsisSurface({
   projectId,
+  currentUserId,
   pickedEpisodeId,
   onPickEpisode,
 }: {
   readonly projectId: string;
+  readonly currentUserId?: string;
   readonly pickedEpisodeId: string | null;
   readonly onPickEpisode: (episodeId: string | null) => void;
 }) {
@@ -349,8 +351,9 @@ function EpisodeSynopsisSurface({
     [source, lore],
   );
   const metricsResource = useApiResource<CreatorAnalyticsResponse>(
-    "/api/creator/analytics?period=30d",
+    currentUserId ? "/api/creator/analytics?period=30d" : null,
     r3c04StatusText("studio.r3c04Status.planning.storyPlanning.metricsLoadFailed", "회차 성과를 불러오지 못했어요."),
+    currentUserId ?? "",
   );
   const episodeMetrics = resolveEpisodeMetricsLoad(metricsResource);
   const appearances = useMemo(() => deriveCharacterAppearancesFromPlans(planning?.plans ?? []), [planning]);
