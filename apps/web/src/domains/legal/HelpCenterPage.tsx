@@ -2,11 +2,13 @@ import {
   Accessibility,
   ArrowRight,
   BookOpen,
+  ChevronDown,
   CircleHelp,
   Compass,
   Database,
   Download,
   GraduationCap,
+  ImageOff,
   LifeBuoy,
   Link2,
   Map as MapIcon,
@@ -58,6 +60,8 @@ export function HelpCenterPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseHelpCenterQueryParam(searchParams.get("q")));
+  const [heroFailed, setHeroFailed] = useState(false);
+  const [faqShelfOpen, setFaqShelfOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const resultId = useId();
   const answerId = `${resultId}-answer`;
@@ -338,12 +342,124 @@ export function HelpCenterPage() {
         </>
       )}
       </div>
-      <div className="mx-auto mt-6 max-w-5xl px-4 pb-8">
+      <section
+        aria-label={bt("도움말 화실 안내", "Atelier help guide")}
+        className="mx-auto mt-2 max-w-[var(--site-content-max,82.5rem)] space-y-4 px-[var(--site-page-gutter,1.5rem)] pb-8 [word-break:keep-all]"
+      >
+        <div
+          data-testid="help-center-atelier-card"
+          className="grid overflow-hidden rounded-2xl border border-line bg-card md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+        >
+          <div className="relative aspect-video w-full overflow-hidden bg-raised">
+            {heroFailed ? (
+              <div
+                role="img"
+                aria-label={bt("햇빛 드는 창가 책상에 정리된 도움말 참고서", "Organized reference books on a sunlit studio desk")}
+                className="flex size-full flex-col items-center justify-center gap-1.5 bg-raised px-4 text-center text-xs font-medium text-fg-2"
+              >
+                <ImageOff size={20} aria-hidden="true" className="text-fg-3" />
+                <span>{bt("도움말 책상", "Help desk")}</span>
+              </div>
+            ) : (
+              <img
+                src="/brand/atelier-page-heroes/help-center-hero.webp"
+                alt={bt("햇빛 드는 창가 책상에 정리된 도움말 참고서와 따뜻한 차", "Reference books and warm tea on a sunlit wooden studio desk")}
+                width={960}
+                height={540}
+                loading="lazy"
+                decoding="async"
+                onError={() => setHeroFailed(true)}
+                className="size-full object-cover"
+              />
+            )}
+          </div>
+          <div className="flex flex-col justify-between gap-4 p-5">
+            <div className="space-y-1.5">
+              <h2 className="m-0 text-lg font-bold tracking-tight text-fg [text-wrap:balance]">
+                {bt("막힌 곳이 있으면 천천히 찾아봐요", "Take a calm look when something gets stuck")}
+              </h2>
+              <p className="m-0 text-sm leading-6 text-fg-2">
+                {bt(
+                  "위 그림 타일을 누르거나 검색하면 바로 해결 방법과 이동 단추가 열려요.",
+                  "Tap a tile above or search to jump straight to the fix.",
+                )}
+              </p>
+            </div>
+            <nav
+              aria-label={bt("자주 찾는 도움 경로", "Quick help paths")}
+              className="flex flex-wrap gap-2"
+            >
+              <Link
+                href="/studio/new"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-[background-color,color,transform] duration-150 hover:bg-accent-soft hover:text-accent active:scale-[0.98] motion-reduce:transition-none"
+              >
+                <span>{bt("처음 시작하기", "First steps")}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+              <Link
+                href="/studio/manual/save-recovery"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-[background-color,color,transform] duration-150 hover:bg-accent-soft hover:text-accent active:scale-[0.98] motion-reduce:transition-none"
+              >
+                <span>{bt("저장·복구 안내", "Save & recovery")}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+              <Link
+                href="/status"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-[background-color,color,transform] duration-150 hover:bg-accent-soft hover:text-accent active:scale-[0.98] motion-reduce:transition-none"
+              >
+                <span>{bt("서비스 상태", "Service status")}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </nav>
+          </div>
+        </div>
+
+        {!searching ? (
+          <details
+            data-testid="help-center-faq-shelf"
+            open={faqShelfOpen}
+            onToggle={(event) => setFaqShelfOpen(event.currentTarget.open)}
+            className="group border-t border-line pt-2"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-[color] duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <CircleHelp size={16} aria-hidden="true" className="shrink-0 text-accent" />
+                <span>{bt("자주 묻는 질문 모아보기", "Frequently asked questions")}</span>
+                <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
+                  {QUESTIONS.filter((entry) => entry.href !== tileQuestion?.href).length}
+                </span>
+              </span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            {faqShelfOpen ? (
+              <ul className="m-0 list-none divide-y divide-line/60 px-1 pb-2 pt-1">
+                {QUESTIONS.filter((entry) => entry.href !== tileQuestion?.href).map((entry) => (
+                  <li key={entry.href} className="py-3">
+                    <p className="m-0 text-sm font-bold text-fg">{bt(...entry.question)}</p>
+                    <p className="m-0 mt-1 text-sm leading-6 text-fg-2">{bt(...entry.answer)}</p>
+                    <Link
+                      href={entry.href}
+                      className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-accent no-underline hover:underline"
+                    >
+                      <span>{bt(...entry.link)}</span>
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </details>
+        ) : null}
+
         <AtelierPageVisualHero
           {...resolveAtelierHorizonHeroLocale("help-center", lang)}
           testId="help-center-hero"
         />
-      </div>
+      </section>
     </>
   );
 }

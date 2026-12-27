@@ -32,6 +32,7 @@ import {
 } from "./about-page-csv";
 import { useFoldOpen } from "./use-fold-open";
 import {
+  AboutAtelierStoryTrio,
   AboutAudienceRoleGrid,
   AboutCreationWorldBanner,
   AboutWorkflowPipelineList,
@@ -179,13 +180,13 @@ const MORE_LINKS = [
 const PROOF_CARDS = [
   {
     href: "/compare/studio#ai-collab-compare", image: "/brand/atelier-editorial/flow-team-02-review.webp",
-    ko: { title: "단발 AI 도구와 뭐가 다른가요?", body: "단발 이미지 생성을 넘어 컷 좌표 핀 검수, 수정본별 버전 고정 승인, 다음 공정 인수 수락이 한 원고 흐름 안에서 이어져요.", cta: "30초 협업·승인 비교 체험" },
-    en: { title: "How is this different from AI generators?", body: "Beyond single-cut generation, pinned panel reviews, revision-locked approvals, and explicit handoffs stay bound to the same episode.", cta: "Try 30s collaboration compare" },
+    ko: { title: "단발 AI 도구와 뭐가 다른가요?", body: "컷 위 핀 검수, 버전 고정 승인, 다음 공정 인수가 한 원고에서 이어져요.", cta: "30초 협업·승인 비교 체험" },
+    en: { title: "How is this different from AI generators?", body: "Pinned panel reviews, locked approvals, and handoffs stay bound to one episode.", cta: "Try 30s collaboration compare" },
   },
   {
     href: "/production#team-pilot-demand", image: "/brand/atelier-editorial/studio-live-collab-desk.webp",
-    ko: { title: "제작팀 2주 파일럿을 찾고 있나요?", body: "로그인 없이 팀 인원·협업 병목·2주 적용 의향을 30초 안에 남기고, 익명 설문 집계도 바로 볼 수 있어요.", cta: "제작팀 수요·파일럿 남기기" },
-    en: { title: "Exploring a 2-week team pilot?", body: "Without signing in, share your team size, bottlenecks, and 2-week pilot intent in 30 seconds, then see the anonymized survey summary.", cta: "Share team pilot demand" },
+    ko: { title: "제작팀 2주 파일럿을 찾고 있나요?", body: "로그인 없이 30초 만에 팀 인원과 병목을 남기고 익명 집계를 바로 봐요.", cta: "제작팀 수요·파일럿 남기기" },
+    en: { title: "Exploring a 2-week team pilot?", body: "Share team size and bottlenecks in 30 seconds without signing in.", cta: "Share team pilot demand" },
   },
 ] as const;
 
@@ -195,6 +196,7 @@ export function AboutPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [resourceQuery, setResourceQuery] = useState(() => parseAboutQueryParam(searchParams.get("q")));
+  const [failedProofSrcs, setFailedProofSrcs] = useState<ReadonlySet<string>>(() => new Set());
   const role = searchParams.get("role");
   const activeRoleHref = parseAboutRoleParam(role?.trim() === "/studio/new" ? "/create" : role, AUDIENCE_HREFS);
 
@@ -297,6 +299,7 @@ export function AboutPage() {
         <PageExtra headOnly><AboutCreationWorldBanner locale={locale} /></PageExtra>
 
         <section aria-labelledby="about-features-title" className="about-overview__tools">
+          <AboutAtelierStoryTrio locale={locale} />
           <PictureGrid label={bi("툰스튜디오 5대 기둥", "ToonStudio five pillars")} min="9rem" className="about-overview__strip">
             {ABOUT_PILLARS.map((pillar) => {
               const copy = bi(pillar.ko, pillar.en);
@@ -378,10 +381,36 @@ export function AboutPage() {
             <div data-testid="about-collab-proof-bridge" className="about-overview__proof">
               {PROOF_CARDS.map((card) => {
                 const copy = bi(card.ko, card.en);
+                const failed = failedProofSrcs.has(card.image);
                 return (
                   <div key={card.href} className="grid content-start gap-2">
-                    <img src={card.image} alt="" width={1280} height={720} loading="lazy" decoding="async"
-                      className="aspect-video w-full rounded-lg object-cover" />
+                    {failed ? (
+                      <div
+                        role="img"
+                        aria-label={copy.title}
+                        className="flex aspect-video w-full items-center justify-center rounded-lg bg-raised text-xs font-medium text-fg-2"
+                      >
+                        {copy.title}
+                      </div>
+                    ) : (
+                      <img
+                        src={card.image}
+                        alt=""
+                        width={1280}
+                        height={720}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() =>
+                          setFailedProofSrcs((prev) => {
+                            if (prev.has(card.image)) return prev;
+                            const next = new Set(prev);
+                            next.add(card.image);
+                            return next;
+                          })
+                        }
+                        className="aspect-video w-full rounded-lg object-cover"
+                      />
+                    )}
                     <h3 className="m-0 text-base font-bold text-fg">{copy.title}</h3>
                     <p className="m-0 text-sm leading-6 text-fg-2">{copy.body}</p>
                     <Link href={card.href} className="inline-flex min-h-11 items-center gap-1.5 justify-self-start text-sm font-bold text-fg underline underline-offset-4">
