@@ -3,8 +3,11 @@ import { Vector3, type Object3D } from "three";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
+import { stageSoleLift } from "./studio-bg3d-pose-grounding";
 import type { StudioStageReplacement, StudioStageSettingItem } from "./studio-bg3d-selected-model-replacement";
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import type { StudioStageModel } from "./studio-stage-dialogue-pair";
+import { stageModelTransformCurrent } from "./studio-stage-floor-contact";
 import { stageContactFootprint } from "./studio-stage-model-contact";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { findStageWebtoonSkin, measureStageSeatSupport, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
@@ -56,11 +59,13 @@ export function canFitStageSetting(h: Host, targets: readonly StudioStageSetting
   return Boolean(fitActors(h, targets));
 }
 
-function readSubject(h: Host, id: string): SettingSubject | undefined {
-  const group = h.primitiveObjectsRef?.current.get(id);
+function readSubject(h: Host, actor: StudioStageModel): SettingSubject | undefined {
+  const group = h.primitiveObjectsRef?.current.get(actor.id);
   const root = group && stageContactFootprint(group)?.root;
-  if (!group || !root || !root.visible) return;
-  root.updateWorldMatrix(true, true);
+  if (!group || !root || !root.visible || !actor.scale) return;
+  if (actor.pose?.soleLift && !stageModelTransformCurrent(actor, group)) return;
+  root.parent?.updateWorldMatrix(true, false);
+  root.updateMatrixWorld(true);
   const skin = findStageWebtoonSkin(root);
   if (!skin || measureStageSeatSupport(root)) return;
   const bones = new Map(skin.body.skeleton.bones.map(bone => [bone.name.replace(/^mixamorig:?/u, ""), bone]));
@@ -75,7 +80,8 @@ function readSubject(h: Host, id: string): SettingSubject | undefined {
   if (!(size > 0.8 && size < 2.3) || hips.y < feet.y + size * 0.35
     || ![...feet, ...head, ...chest, ...hips, ...left, ...right].every(Number.isFinite)) return;
   head.y += size * 0.05;
-  return { feet, head, chest, hips, hands: [left, right] };
+  const floorY = feet.y - stageSoleLift({ pose: actor.pose, scale: actor.scale });
+  return { feet, floorY, head, chest, hips, hands: [left, right] };
 }
 
 const mean = (points: readonly Vector3[]) => points.reduce((sum, p) => sum.add(p), new Vector3()).multiplyScalar(1 / points.length);
@@ -114,11 +120,11 @@ export function captureStageSettingFit(h: Host, models: readonly StageSpawnSpec[
   if (!valid || !marks.length) return;
   const subjects: SettingSubject[] = [];
   for (const actor of actors) {
-    const subject = readSubject(h, actor.id);
+    const subject = readSubject(h, actor);
     if (!subject) return;
     subjects.push(subject);
   }
-  const center = mean(subjects.map(item => item.feet));
+  const center = mean(subjects.map(({ feet, floorY }) => feet.clone().setY(floorY ?? feet.y)));
   const offset = center.sub(mean(marks.map(item => new Vector3(...item.positionOffset)))).toArray();
   const fingerprint = () => JSON.stringify([camera(), actors.map(actor => [
     actor.id, actor.modelId, actor.position, actor.rotation, actor.scale, "pose" in actor && actor.pose,
@@ -146,7 +152,7 @@ export function captureStageSettingFit(h: Host, models: readonly StageSpawnSpec[
       if (!isCurrent() || placements.length !== models.length) reject();
       // 드래그 중에는 정본보다 먼저 복제본의 뼈가 움직일 수 있다.
       const liveSubjects = actors.map((actor, index) => {
-        const current = readSubject(h, actor.id), before = subjects[index];
+        const current = readSubject(h, actor), before = subjects[index];
         if (!current || current.feet.distanceToSquared(before.feet) > 1e-6
           || current.head.distanceToSquared(before.head) > 1e-6 || current.chest.distanceToSquared(before.chest) > 1e-6
           || current.hips.distanceToSquared(before.hips) > 1e-6

@@ -276,7 +276,7 @@ function direct(subject: Prepared, speaker: boolean, close: boolean) {
   function result() {
     if ([...turns].every(([key, value]) => same(saved.get(key), value))) return model;
     const joints = [...turns].map(([jointKey, rotationOffset]) => ({ jointKey, rotationOffset }));
-    const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
+    const pose = normalizeStudioBg3dPoseLayer({ ...model.pose, enabled: true, weight: 1, joints });
     return pose && pose.joints.length === joints.length ? { ...model, pose } : null;
   }
   return { eyes, look, result, turns };

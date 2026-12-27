@@ -2,6 +2,8 @@ import { Euler, Quaternion, type Object3D } from "three";
 
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { StageCameraHost } from "./studio-bg3d-camera-composition";
+import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
+import { stageSoleLift } from "./studio-bg3d-pose-grounding";
 import { blockedStageSeatMove, stageCafeSeatStatus, type StageCafeFixture } from "./studio-stage-cafe-seating";
 import type { StageDialogueActor, StudioStageModel } from "./studio-stage-dialogue-pair";
 import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
@@ -101,7 +103,19 @@ export function stageSeatedTurnPosition(
   return seat ? stageSeatOrigin(position, seat.center, radians) : undefined;
 }
 
-/** 인물 등록 직후의 경계는 휴식 자세다. 원고 포즈를 적용한 뒤의 밑창은 매번 다를 수 있다. */
+/** 등록 직후의 경계는 휴식 자세다. 점프한 마스코트도 현재 자세에서 밑창을 다시 잰다. */
+export function stageModelSoleY(group: Object3D, jumping: boolean) {
+  const root = stageContactFootprint(group)?.root ?? (jumping ? group : undefined);
+  const skin = root && findStageWebtoonSkin(root);
+  if (skin) {
+    group.parent?.updateWorldMatrix(true, false);
+    group.updateMatrixWorld(true);
+    return measureStageWebtoonSoleY(skin);
+  }
+  return jumping ? measureStudioBg3dModelBounds(root ?? group).min.y : readStageVerticalExtent(group)?.base.y;
+}
+
+/** 이동할 지면과 동행 소품의 기준은 점프한 발 아래의 바닥이다. */
 export function stageFootHeight(h: FloorHost, actor: StageDialogueActor, group?: Object3D) {
   if (actor.linked) {
     const source = actor.linked;
@@ -114,15 +128,9 @@ export function stageFootHeight(h: FloorHost, actor: StageDialogueActor, group?:
       }
     }
   }
-  if (!group) return actor.position[1];
-  const root = stageContactFootprint(group)?.root;
-  const skin = root && findStageWebtoonSkin(root);
-  if (skin) {
-    group.parent?.updateWorldMatrix(true, false);
-    group.updateMatrixWorld(true);
-    return measureStageWebtoonSoleY(skin);
-  }
-  return readStageVerticalExtent(group)?.base.y ?? actor.position[1];
+  const lift = actor.model ? stageSoleLift({ pose: actor.model.pose, scale: actor.model.scale ?? [1, 1, 1] }) : 0;
+  const sole = group && stageModelSoleY(group, lift > 0);
+  return (sole ?? actor.position[1]) - lift;
 }
 
 /** 앉아 있는 몸에 정확히 맞는 등록 의자 한 개만 동행한다. 잠금 또는 모호한 접촉은 안내한다. */

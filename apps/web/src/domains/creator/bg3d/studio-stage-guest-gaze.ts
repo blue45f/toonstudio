@@ -115,7 +115,7 @@ function withGaze(actor: Actor, turn: Quaternion) {
     const rotationOffset = rest.clone().invert().multiply(target).multiply(rest).normalize().toArray();
     joints.push({ jointKey: joint.key, rotationOffset });
   }
-  const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight, joints });
+  const pose = normalizeStudioBg3dPoseLayer({ ...model.pose, enabled: true, weight, joints });
   if (!pose || pose.joints.length !== joints.length) return null;
   const same = pose.joints.slice(kept.length).every(j => {
     const prior = model.pose?.joints.find(item => item.jointKey === j.jointKey);

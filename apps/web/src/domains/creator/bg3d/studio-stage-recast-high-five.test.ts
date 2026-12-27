@@ -10,8 +10,10 @@ import {
 } from "./studio-bg3d-history-command-adapter";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
+import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-placement";
 import { withStudioGeneric3dWorkflowMetadata } from "./studio-bg3d-model-runtime-admission";
-import { normalizeStudioBg3dGlbAttachment, STUDIO_BG3D_GLB_MIME } from "./studio-bg3d-scene-document";
+import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
+import { normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, STUDIO_BG3D_GLB_MIME } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
@@ -19,21 +21,29 @@ import { transferStageActorPose } from "./studio-stage-actor-pose-transfer";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
-import { planStagePairedPalms, stagePalmRig } from "./studio-stage-paired-palm";
+import { planStagePairedPalms, stagePalmRig, type StagePalmSide } from "./studio-stage-paired-palm";
 import { planStageRecast } from "./studio-stage-recast";
 import { loadStageDrawing } from "./studio-stage-recast.test-fixture";
 import { dressStageDrawing } from "./studio-stage-recast-anchor";
 import { captureStageRecast, stageRecastPartner } from "./studio-stage-recast-target";
+import type { WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 
-async function loadHero(name: "서연" | "도윤") {
-  const entry = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-" + (name === "서연" ? "female" : "male"));
+const heroes = { 서연: "romance-female", 도윤: "romance-male", 모찌: "chibi-mascot", 아리아: "rofan-empress" };
+type ActorName = WebtoonStageActor | keyof typeof heroes;
+type Actor = Awaited<ReturnType<typeof load>>;
+
+function isHero(name: ActorName): name is keyof typeof heroes {
+  return Object.hasOwn(heroes, name);
+}
+
+async function loadHero(name: keyof typeof heroes) {
+  const entry = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-" + heroes[name]);
   if (!entry) throw new Error("기본 배역을 찾지 못했습니다.");
   return { ...await loadStageMesh(entry.assetUrl), entry };
 }
 
-async function load(name: "sian" | "hyeon" | "eunha" | "서연" | "도윤") {
-  const { root, entry } = name === "서연" || name === "도윤" ? await loadHero(name)
-    : await loadStageActor(name, name === "eunha" ? "mobile" : "desktop");
+async function load(name: ActorName, profile: "desktop" | "mobile" = name === "eunha" ? "mobile" : "desktop") {
+  const { root, entry } = isHero(name) ? await loadHero(name) : await loadStageActor(name, profile);
   const normalizationScale = computeAutoFitScale(measureBg3dObjectSize(root));
   root.scale.setScalar(normalizationScale);
   root.updateMatrixWorld(true);
@@ -87,11 +97,19 @@ async function setup(start: "standing" | "drawing" | "switched" | "투샷" | "�
     expect(fingers).toHaveLength(15);
     a.model = applyBgCustomModelPoseUpdate(a.model, { joints: fingers });
   }
+  return prepareRecast(a, b, to, reversed);
+}
+
+function prepareRecast(a: Actor, b: Actor, to: Actor, reversed: boolean, hand: StagePalmSide = "right") {
   a.model.name = "우리 반 반장";
-  const first = { ...a, hand: "right" } as const, second = { ...b, hand: "left" } as const;
+  const first = { ...a, hand }, second = { ...b, hand: hand === "right" ? "left" : "right" } as const;
   const pair = planStagePairedPalms(reversed ? [second, first] : [first, second], [2, -1], 0.73);
   if (!pair) throw new Error("하이파이브 자세를 만들지 못했습니다.");
   const customModels = reopenStageActors(reversed ? [pair[1], pair[0]] : pair, [a.entry, b.entry]);
+  return prepareSavedRecast(a, b, to, customModels);
+}
+
+function prepareSavedRecast(a: Actor, b: Actor, to: Actor, customModels: BgCustomModelInstance[]) {
   const [actor, partner] = customModels;
   const files = new Map([a, b].map(item => [item.id, item.file]));
   const attachments = new Map(files).set(to.id, to.file);
@@ -115,6 +133,26 @@ async function setup(start: "standing" | "drawing" | "switched" | "투샷" | "�
     return planStageRecast(ctx, target, [incoming], attachments, storageIds);
   };
   return { ctx, request, current, actor, partner, a, b, to, storageIds, plan };
+}
+
+function expectPalmContact(a: Actor, b: Actor, first: BgCustomModelInstance, second: BgCustomModelInstance, hand: StagePalmSide = "right") {
+  const left = handPoints(a.root, first, hand);
+  const right = handPoints(b.root, second, hand === "right" ? "left" : "right");
+  let closest = Infinity;
+  for (const p of left) for (const q of right) closest = Math.min(closest, p.distanceToSquared(q));
+  expect(Math.sqrt(closest)).toBeLessThan(0.01);
+}
+
+function expectPairHistory(prior: ReturnType<typeof createStudioBg3dHistorySnapshot>, result: NonNullable<ReturnType<typeof planStageRecast>>) {
+  const refs: StudioBg3dHistoryCommandRefs = {
+    historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+  };
+  resetStudioBg3dCommandHistory(refs, prior);
+  commitStudioBg3dHistoryTransition(refs, { before: prior, after: createStudioBg3dHistorySnapshot({
+    primitives: [], customModels: result.customModels, document: result.document,
+  }), commandId: result.command.commandId });
+  expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toEqual(prior);
+  expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(result.customModels);
 }
 
 it.each([
@@ -151,11 +189,7 @@ it.each([
     expect(fingers(cast)).toHaveLength(15);
     expect(fingers(cast)).toEqual(fingers(direct[0]));
   }
-  const left = handPoints(to.root, reopened.customModels[0], "right");
-  const right = handPoints(b.root, reopened.customModels[1], "left");
-  let closest = Infinity;
-  for (const p of left) for (const q of right) closest = Math.min(closest, p.distanceToSquared(q));
-  expect(Math.sqrt(closest)).toBeLessThan(0.01);
+  expectPalmContact(to, b, reopened.customModels[0], reopened.customModels[1]);
   const solved = planStagePairedPalms([
     { model: cast, root: to.root, hand: "right", contentHash: to.contentHash },
     { model: other, root: b.root, hand: "left", contentHash: b.contentHash },
@@ -163,16 +197,113 @@ it.each([
   expect(solved?.map(item => item.pose)).toEqual([cast.pose, other.pose]);
   result.customModels.forEach((model, i) => model.position.forEach((value, j) =>
     expect(value).toBeCloseTo(solved?.[i].position[j] ?? NaN, 8)));
-  const refs: StudioBg3dHistoryCommandRefs = {
-    historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
-  };
-  resetStudioBg3dCommandHistory(refs, prior);
-  commitStudioBg3dHistoryTransition(refs, { before: prior, after: createStudioBg3dHistorySnapshot({
-    primitives: [], customModels: result.customModels, document: result.document,
-  }), commandId: result.command.commandId });
-  expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toEqual(prior);
-  expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(result.customModels);
+  expectPairHistory(prior, result);
   expect(current.customModels).toEqual(prior.customModels);
+});
+
+// 원고에서 두 사람이 서 있던 단상을 기준으로 잰다. 모델 원점이나 치마 끝의 높이는 밑창과 다르다.
+const platformY = 0.17;
+
+function soleY(actor: Actor, model: BgCustomModelInstance) {
+  const rig = stagePalmRig(actor.root);
+  if (!rig) throw new Error("발바닥을 찾지 못했습니다.");
+  return model.position[1] + rig.sole(model.pose) * model.scale[1];
+}
+
+async function setupPlatform(from: ActorName, partner: ActorName, target: WebtoonStageActor, reversed: boolean) {
+  const [a, b, to] = await Promise.all([load(from), load(partner), load(target, "mobile")]);
+  const free = stageHandRig(a.cached.joints, reversed ? "right" : "left", true);
+  if (!free) throw new Error("맞대지 않는 손이 필요합니다.");
+  a.model = applyBgCustomModelPoseUpdate(a.model, { joints: free.pose(STAGE_VICTORY_HAND) });
+  for (const actor of [a, b]) actor.model.position[1] += platformY - soleY(actor, actor.model);
+  return prepareRecast(a, b, to, reversed, reversed ? "left" : "right");
+}
+
+function legTurns(actor: Actor, model: BgCustomModelInstance) {
+  const keys = new Set(actor.cached.joints.filter(joint => /(?:Left|Right)(?:UpLeg|Leg|Foot|ToeBase)$/u.test(joint.name))
+    .map(joint => joint.key));
+  return model.pose?.joints.filter(({ jointKey, rotationOffset: [x, y, z] }) =>
+    keys.has(jointKey) && Math.hypot(x, y, z) > 1e-5) ?? [];
+}
+
+function expectFooting(actor: Actor, model: BgCustomModelInstance, motion: "kneel" | "jump" | "stand") {
+  const lift = model.pose?.soleLift;
+  if (motion === "jump") expect(lift).toBeGreaterThan(0);
+  else expect(lift).toBeUndefined();
+  if (motion === "kneel") expect(legTurns(actor, model).length).toBeGreaterThan(0);
+  expect(soleY(actor, model)).toBeCloseTo(platformY + (lift ?? 0) * model.scale[1], 6);
+  const standing = groundBgCustomModelPose(model, { ...model, pose: undefined }, actor.root);
+  expect(soleY(actor, standing)).toBeCloseTo(platformY, 6);
+}
+
+it.each([
+  { from: "seoyun", partner: "모찌", target: "dojin", reversed: false, before: "kneel", after: "kneel" },
+  { from: "dojin", partner: "모찌", target: "dahye", reversed: true, before: "kneel", after: "jump" },
+  { from: "아리아", partner: "모찌", target: "seoyun", reversed: true, before: "jump", after: "jump" },
+  { from: "모찌", partner: "아리아", target: "dojin", reversed: false, before: "jump", after: "jump" },
+] as const)("단상에서 $from → $target 교체 후 $partner 상대역과 $before → $after, 키와 손을 복원한다",
+  async ({ from, partner: name, target, reversed, before, after }) => {
+    const { a, b, to, actor, partner, current, plan, storageIds } = await setupPlatform(from, name, target, reversed);
+    const prior = createStudioBg3dHistorySnapshot(current);
+    const check = (source: Actor, first: BgCustomModelInstance, second: BgCustomModelInstance, motion: "kneel" | "jump") => {
+      const tall = motion === "kneel" ? "kneel" : "stand";
+      const short = motion === "jump" ? "jump" : "stand";
+      expectFooting(source, first, from === "모찌" ? short : tall);
+      expectFooting(b, second, from === "모찌" ? tall : short);
+      expectPalmContact(source, b, first, second, reversed ? "left" : "right");
+    };
+    check(a, actor, partner, before);
+    const result = plan();
+    if (!result) throw new Error("단상의 하이파이브 배역을 교체하지 못했습니다.");
+    const document = parseStudioBg3dSceneDocument(JSON.stringify(result.document));
+    if (!document) throw new Error("저장한 하이파이브를 열지 못했습니다.");
+    const reopened = hydrateStudioBg3dDocumentToRuntime({ document, storageModelIdByAttachmentId: storageIds });
+    expect(reopened.diagnostics).toEqual([]);
+    const [cast, other] = reopened.customModels;
+    expect(cast).toMatchObject({ id: actor.id, modelId: to.id, pose: result.customModels[0].pose });
+    expect(other).toMatchObject({ id: partner.id, modelId: partner.modelId, pose: result.customModels[1].pose });
+    expect(measureStudioBg3dPlacementAsset(to.root).size[1] * cast.scale[1]).toBeCloseTo(a.entry.defaultHeightMeters ?? NaN, 7);
+    expect(other.scale).toEqual(partner.scale);
+    const free = stageHandRig(to.cached.joints, reversed ? "right" : "left", true);
+    if (!free) throw new Error("새 배역이 맞대지 않는 손이 필요합니다.");
+    expect(readStageHand(free, cast.pose?.joints ?? []).values).toMatchObject(STAGE_VICTORY_HAND);
+    check(to, cast, other, after);
+    expectPairHistory(prior, result);
+    expect(current.customModels).toEqual(prior.customModels);
+    if (from === "아리아") {
+      // 서윤과 모찌의 기본 동작은 무릎 꿇기다. 이미 점프한 원고를 다시 열면 그 점프를 기준으로 검증해야 한다.
+      const next = await load("dojin");
+      const continued = prepareSavedRecast(to, b, next, [cast, other]).plan();
+      if (!continued) throw new Error("저장한 점프를 이어서 교체하지 못했습니다.");
+      check(next, continued.customModels[0], continued.customModels[1], "jump");
+    }
+  });
+
+it.each([
+  { from: "seoyun", name: "모찌" }, { from: "아리아", name: "모찌" }, { from: "모찌", name: "아리아" },
+] as const)("$from 또는 $name 다리 관절과 점프 높이를 직접 고치면 양쪽 배역을 보존한다", async ({ from, name }) => {
+  const { a, b, actor, partner, current, plan } = await setupPlatform(from, name, "dojin", false);
+  for (const [source, model] of [[a, actor], [b, partner]] as const) {
+    const pose = model.pose;
+    const foot = source.cached.joints.find(joint => joint.name.endsWith("RightFoot"));
+    if (!pose || !foot) throw new Error("편집할 발이 필요합니다.");
+    const key = legTurns(source, model)[0]?.jointKey ?? foot.key;
+    const edited: typeof pose = { ...pose, joints: [
+      ...pose.joints.filter(joint => joint.jointKey !== key),
+      { jointKey: key, rotationOffset: [Math.sin(0.19), 0, 0, Math.cos(0.19)] },
+    ] };
+    const lift = pose.soleLift ?? 0;
+    for (const change of [edited, { ...pose, soleLift: lift + 0.005 }, ...(lift ? [{ ...pose, soleLift: undefined }] : [])]) {
+      model.pose = change;
+      const prior = createStudioBg3dHistorySnapshot(current);
+      expect(plan).toThrow("배역을 바꾸지 못했어요");
+      expect(current.customModels).toEqual(prior.customModels);
+      model.pose = pose;
+    }
+    model.position[1] += 0.01;
+    expect(plan).toThrow("배역을 바꾸지 못했어요");
+    model.position[1] -= 0.01;
+  }
 });
 
 it("인형에서 옮긴 쇄골을 한쪽만 조절해도 양쪽 모두 원래대로 쓴다", async () => {
