@@ -51,12 +51,13 @@ describe("장면 도우미에서 공간과 소품 바로 놓기", () => {
     const file = new File([header], "작업실.glb", { type: "model/gltf-binary" });
     fireEvent.change(screen.getByLabelText("이 기기의 GLB 파일"), { target: { files: [file] } });
     fireEvent.click(await screen.findByRole("button", { name: /^배경$/u }));
+    fireEvent.click(button("오른쪽으로 90° 돌리기"));
     fireEvent.click(button("이 컷의 무대에 놓기"));
     await waitFor(() => expect(insert).toHaveBeenCalledTimes(1));
     const call = insert.mock.calls[0];
     expect(call?.[0]).toEqual([file]);
     expect(call?.[1]).toEqual({ status: "unknown", commercialUse: false });
-    expect(call?.[4]).toEqual([{ source: "user-file", classification: "prop", heightMeters: 3 }]);
+    expect(call?.[4]).toEqual([{ source: "user-file", classification: "prop", heightMeters: 3, yawOffsetRadians: Math.PI / 2 }]);
     expect(professional).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByTestId("studio-bg3d-scene-assistant").getAttribute("data-step")).toBe("arrange"));
   });

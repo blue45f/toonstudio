@@ -5,6 +5,7 @@ import { StudioGeneratedModelContext, type StudioGeneratedModel } from "../ai/st
 import { StudioExternalModelImport } from "../ai/StudioExternalModelImport";
 import type { GeneratedModelRole } from "../ai/StudioAi3dModelPlacement";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { findStageActorSpace, readStageImportLayout, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
 interface Props {
@@ -29,7 +30,8 @@ export function StudioStageFilePlacement({ host, ready, initialRole, onPlaced }:
   const [model, setModel] = useState<ModelToPlace | null>(null);
   return <>
     <fieldset hidden={model !== null} disabled={!ready || model !== null} className="min-w-0">
-      <StudioExternalModelImport initialRole={initialRole} onInsert={({ file, placement }) => {
+      <StudioExternalModelImport initialRole={initialRole} disabled={!ready || model !== null}
+        deviceProfile={chooseStageAssetProfile(host)} onInsert={({ file, placement }) => {
         if (ready && !model) setModel({ origin: "user-file", file, placement, controller: new AbortController() });
       }} />
     </fieldset>
@@ -92,6 +94,9 @@ function ImportModel({ host, ready, model, finish }: Props & {
       } else {
         const stageLayout = readStageImportLayout(host, classification);
         placement = { source: model.origin, classification: "prop", heightMeters, ...(stageLayout && { stageLayout }) };
+      }
+      if (model.placement.yawOffsetDegrees) {
+        placement = { ...placement, yawOffsetRadians: model.placement.yawOffsetDegrees * (Math.PI / 180) };
       }
       if (model.origin === "studio-generated") {
         const label = classification === "character" ? t("AI 인물", "AI character")

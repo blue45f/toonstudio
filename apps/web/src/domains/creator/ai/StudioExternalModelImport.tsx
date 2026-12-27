@@ -1,7 +1,9 @@
 import { FileBox, Upload, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
+import { chooseStageAssetProfile } from "../bg3d/studio-stage-asset-profile";
+import { readStudioModelSizeHint, type StudioModelSizeHint } from "./studio-model-size-hint";
+import { resolveStudio3dUploadLimitPolicy, type Studio3dDeviceProfile } from "../import-safety/studio-3d-upload-limit-policy";
 import { StudioAi3dModelPlacement, type GeneratedModelRole } from "./StudioAi3dModelPlacement";
 import { aiStatusText } from "./studio-ai-status-i18n";
 import type { StudioGeneratedModelInput } from "./studio-generated-3d-product-bridge";
@@ -9,12 +11,15 @@ import type { StudioGeneratedModelInput } from "./studio-generated-3d-product-br
 const LINK = "inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border border-line bg-panel px-2 text-center text-xs font-semibold text-fg hover:border-accent focus-visible:outline-2 focus-visible:outline-accent";
 
 /** 개인 작업 공간에서 직접 내보낸 GLB는 서버에 올리지 않고 현재 컷의 3D 가져오기 검사를 거친다. */
-export function StudioExternalModelImport({ onInsert, initialRole = "prop" }: {
+export function StudioExternalModelImport({ onInsert, initialRole = "prop", disabled = false, deviceProfile }: {
+  readonly disabled?: boolean;
+  readonly deviceProfile?: Studio3dDeviceProfile;
   readonly initialRole?: GeneratedModelRole;
   readonly onInsert?: ((input: Extract<StudioGeneratedModelInput, { file: File }>) => void) | undefined;
 }) {
   const t = useBilingual("StudioExternalModelImport");
-  const [file, setFile] = useState<File>();
+  const [source, setSource] = useState<{ id: number; file: File; profile: Studio3dDeviceProfile; hint: StudioModelSizeHint | undefined }>();
+  const file = source?.file;
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const request = useRef(0);
@@ -24,11 +29,12 @@ export function StudioExternalModelImport({ onInsert, initialRole = "prop" }: {
 
   const select = async (selected: File) => {
     const id = ++request.current;
-    setFile(undefined);
+    setSource(undefined);
     setError("");
     setReading(true);
     try {
-      const limit = resolveStudio3dUploadLimitPolicy().maxLocalModelBytes;
+      const profile = deviceProfile ?? chooseStageAssetProfile({});
+      const limit = resolveStudio3dUploadLimitPolicy({ profile }).maxLocalModelBytes;
       if (selected.size > limit) {
         setError(t(`이 기기에서는 ${limit / 1048576}MB 이하의 GLB를 선택해 주세요.`,
           `Choose a GLB of up to ${limit / 1048576} MB on this device.`));
@@ -41,7 +47,8 @@ export function StudioExternalModelImport({ onInsert, initialRole = "prop" }: {
         || header.getUint32(8, true) !== selected.size || header.getUint32(16, true) !== 0x4e4f534a) {
         throw new Error("invalid-glb");
       }
-      setFile(selected);
+      const hint = await readStudioModelSizeHint(selected, header);
+      if (id === request.current) setSource({ id, file: selected, profile, hint });
     } catch {
       if (id === request.current) setError(t("GLB 파일을 읽지 못했어요. 모델을 GLB로 다시 내보내 주세요.",
         "Cannot read this GLB. Export the model again in GLB format."));
@@ -68,7 +75,7 @@ export function StudioExternalModelImport({ onInsert, initialRole = "prop" }: {
               ? size + " · " + t("파일 변경", "Change file")
               : t("기기에서 열기 · 생성 크레딧 사용 안 함", "Open locally · No generation credits")}</span>
           </span>
-          <input ref={picker} type="file" accept=".glb,model/gltf-binary" aria-label={chooseLabel}
+          <input ref={picker} type="file" disabled={disabled} accept=".glb,model/gltf-binary" aria-label={chooseLabel}
             aria-describedby={fileDetail} aria-invalid={Boolean(error)}
             className="absolute inset-0 h-full w-full min-w-0 cursor-pointer opacity-0"
             onChange={event => {
@@ -77,22 +84,23 @@ export function StudioExternalModelImport({ onInsert, initialRole = "prop" }: {
               if (selected) void select(selected);
             }} />
         </label>
-        {file && <button type="button" aria-label={t("선택한 GLB 빼기", "Remove selected GLB")}
+        {file && <button type="button" disabled={disabled} aria-label={t("선택한 GLB 빼기", "Remove selected GLB")}
           className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-2 hover:text-fg"
           onClick={() => {
             request.current += 1;
             setError("");
-            setFile(undefined);
+            setSource(undefined);
             picker.current?.focus();
           }}>
           <X size={16} aria-hidden />
         </button>}
       </div>
       {reading && <p role="status" className="text-xs text-fg-2">{t("파일을 확인하고 있어요.", "Checking the file.")}</p>}
-      {file && <StudioAi3dModelPlacement disabled={false} initialRole={initialRole}
+      {source && <StudioAi3dModelPlacement key={source.id} disabled={disabled} initialRole={initialRole}
+        localSource={source}
         label={t("이 컷의 무대에 놓기", "Place on this panel’s stage")}
         onPlace={(placement) => {
-          try { onInsert({ file, placement }); }
+          try { onInsert({ file: source.file, placement }); }
           catch { setError(t("현재 컷에서 열 수 없어요. 원고를 확인해 주세요.", "Cannot open this model. Check the active panel.")); }
         }} />}
       {error && <p role="alert" className="text-xs leading-relaxed text-fg">{error}</p>}
