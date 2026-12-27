@@ -45,9 +45,9 @@ import { CharacterFaceRenderSourceBridge } from "./character-face-render-source"
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
-import { syncCustomAttachmentQuality } from "./character-sculpt-custom-quality";
+import { syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
 import {
-  applyToonMaterialUniformsToVrm, captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS, type ToonMaterialSettings,
+  captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS, type ToonMaterialSettings,
 } from "./character-toon-material-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-sculpt-session-settings";
 import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
@@ -127,23 +127,17 @@ function CharacterShaperMaterialSyncBridge({ h, onMaterial, interactive = true }
   useLayoutEffect(() => onMaterial(shaperMaterial), [onMaterial, shaperMaterial]);
   const { vrm, captureRef, invalidateViewport } = h;
   useEffect(() => {
-    const runSync = () => {
-      const hostScene = (captureRef?.current as { readonly scene?: import("three").Object3D } | null | undefined)?.scene;
-      applyToonMaterialUniformsToVrm(vrm, shaperMaterial);
-      syncCustomAttachmentQuality([vrm?.scene, hostScene], shaperMaterial);
-      invalidateViewport?.();
-    };
-    runSync();
-    // 절차형 헤어·워드로브·소품이 비동기 마운트된 직후 프레임에도 본체 MToon 톤과 100% 일치시킨다.
+    const settle = syncCharacterShaperMaterials(vrm, () => captureRef?.current, shaperMaterial, invalidateViewport);
+    // 늦게 붙은 파츠를 확인하되 이미 그린 화면과 같으면 다음 렌더를 요청하지 않는다.
     const raf = typeof window !== "undefined" && typeof window.requestAnimationFrame === "function"
-      ? window.requestAnimationFrame(runSync)
+      ? window.requestAnimationFrame(settle)
       : null;
     return () => {
       if (raf !== null && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
         window.cancelAnimationFrame(raf);
       }
     };
-  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.avatarForgeState,
+  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.vrmCanvasRecoveryGeneration, h.avatarForgeState,
     h.avatarForgeReferencePreviewActive, h.wardrobeState, h.wardrobeSurfaceReceipts, h.vrmPropItems, h.costumeState]);
 
   useEffect(() => {
