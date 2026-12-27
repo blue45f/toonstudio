@@ -74,6 +74,10 @@ async function acknowledgeStudioBetaNoticeIfPresent(page: Page): Promise<boolean
     .catch(() => false);
   if (!visible) return false;
 
+  const showAll = page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]:visible');
+  if (await showAll.isVisible()) {
+    await showAll.click({ trial: true });
+  }
   const acknowledge = notice.locator(
     '[data-site-beta-notice-acknowledge="true"]',
   );
