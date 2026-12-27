@@ -57,6 +57,8 @@ export function buildStudioVrmHairGeometryIdentity(
     style: hair.style,
     frontPart: hair.frontPart, sidePart: hair.sidePart, backPart: hair.backPart,
     frontTint: hair.frontTint, sideTint: hair.sideTint, backTint: hair.backTint,
+    frontStrandWidth: hair.frontStrandWidth, sideStrandWidth: hair.sideStrandWidth, backStrandWidth: hair.backStrandWidth,
+    sideLength: hair.sideLength, backLength: hair.backLength,
     volume: hair.volume,
     length: hair.length,
     strandWidth: hair.strandWidth,

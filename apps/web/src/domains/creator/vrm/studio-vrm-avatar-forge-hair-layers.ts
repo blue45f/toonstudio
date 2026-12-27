@@ -116,7 +116,7 @@ export function fitHairEnds(parts: readonly AvatarForgeHairPart[], torso: number
       if (hime && part.id.startsWith("temple-bridge-")) end = Math.min(end, 0.47);
       if (hem && part.id.startsWith("hime-back-")) end = Math.min(end, hem * 0.96);
       if (hem && part.id.startsWith("wavy-inner-")) end = Math.min(end, hem * 0.97);
-      if (hem && part.id.startsWith("side-flow-")) end = Math.min(end, hem * 0.84);
+      if (hem && part.id.startsWith("side-flow-")) end = Math.min(end, (shell?.sideFlowHem ?? hem) * 0.84);
       if (hem && part.id.startsWith("back-drape-")) {
         const layer = part.id.endsWith("-center") ? 0.984 : part.id.includes("-outer-") ? 0.94 : 1.01;
         end = Math.min(end, hem * layer);

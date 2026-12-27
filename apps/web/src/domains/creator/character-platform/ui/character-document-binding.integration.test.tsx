@@ -426,7 +426,8 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     if (!hair) throw new Error("헤어 fixture 없음");
     act(() => { hook.result.current.binding.commit(hair); });
     await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair.style).not.toBe("none"));
-    const details = { length: 0.77, volume: 1.13, motionGravity: 0, motionDrag: 1.7, motionStiffness: 0.95 };
+    const details = { length: 0.77, volume: 1.13, motionGravity: 0, motionDrag: 1.7, motionStiffness: 0.95,
+      frontStrandWidth: 116, sideLength: 91, sideStrandWidth: 86, backLength: 108, backStrandWidth: 103 };
     act(() => hook.result.current.binding.commitHairParams(details, "헤어 정밀 편집"));
     await waitFor(() => expect(hook.result.current.h.avatarForgeState.hair).toMatchObject(details));
     act(() => hook.result.current.binding.setCompareActive(true));
@@ -466,11 +467,13 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     await hook.settle(() => { expect(hook.result.current.binding.commit(card).ok).toBe(true); });
     await hook.settle(() => hook.result.current.binding.commitHairParams({
       length: 1.27, wave: 0.36, replaceOriginal: false, frontPart: "front-curtain", sidePart: "side-hime",
+      frontStrandWidth: 111, sideLength: 112, sideStrandWidth: 89, backLength: 94, backStrandWidth: 102,
       sideTint: "#124578", backPart: "back-wolf", gradientSoftness: 0.23, motionGravity: 0.5, motionDrag: 1.4,
     }, "부위별 커트와 색"));
     await hook.settle(() => hook.result.current.binding.commitColor("hairBase", "#ab1234"));
     const saved = hook.result.current.h.avatarForgeState.hair;
     expect(saved).toMatchObject({ style: "bob", replaceOriginal: false, length: 1.27, sideTint: "#124578", baseColor: "#ab1234", motionGravity: 0.5, motionDrag: 1.4 });
+    expect(saved).toMatchObject({ frontStrandWidth: 111, sideLength: 112, sideStrandWidth: 89, backLength: 94, backStrandWidth: 102 });
     const selection = hook.result.current.workbench.document.recipe.slots.hair;
     const name = "원본과 함께 보이는 단발";
     await act(async () => {

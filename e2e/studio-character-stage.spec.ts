@@ -340,7 +340,25 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(palette.getByLabel("모발 끝 색 HEX 값")).toHaveValue("#FBCFE8");
           await activate(button(strip, "헤어 측면"));
           await expect(submit).toBeEnabled({ timeout: PREPARE });
-          await side.scrollIntoViewIfNeeded();
+          await expect(button(parts, "옆머리 다듬기")).toHaveAttribute("aria-pressed", "true");
+          const sideLength = parts.getByRole("slider", { name: "옆머리 길이", exact: true });
+          const sideWidth = parts.getByRole("slider", { name: "옆머리 가닥 폭", exact: true });
+          await sideLength.scrollIntoViewIfNeeded();
+          await expect(sideLength).toHaveValue("100");
+          await sideLength.press("End");
+          await expect(sideLength).toHaveValue("120");
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await sideWidth.press("Home");
+          await expect(sideWidth).toHaveValue("80");
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await activate(button(room, "실행 취소"));
+          await expect(sideWidth).toHaveValue("100");
+          await expect(sideLength).toHaveValue("120");
+          await activate(button(room, "다시 실행"));
+          await expect(sideWidth).toHaveValue("80");
+          await expect(palette.getByLabel("모발 끝 색 HEX 값")).toHaveValue("#FBCFE8");
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await sideLength.scrollIntoViewIfNeeded();
           await checkStageAssistantLayout(reopened, info, "hair-side", "character");
           await reopened.screenshot({ path: info.outputPath("hair-side.png") });
           await activate(submit);
@@ -386,7 +404,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           expect(after.snapshot.background.camera).toEqual(saved.snapshot.background.camera);
           expect(after.placement).toEqual(saved.placement);
           expect(after.snapshot.character).toMatchObject({
-            appearance: { avatarForge: { hair: { style: "bob", sidePart: "side-wave", baseColor: "#9d174d", tipColor: "#fbcfe8" } } },
+            appearance: { avatarForge: { hair: { style: "bob", sidePart: "side-wave", sideLength: 120, sideStrandWidth: 80, baseColor: "#9d174d", tipColor: "#fbcfe8" } } },
           });
         });
         assertClean();

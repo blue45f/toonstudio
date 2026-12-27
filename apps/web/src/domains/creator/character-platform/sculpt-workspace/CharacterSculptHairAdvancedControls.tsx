@@ -1,12 +1,17 @@
+import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
+
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { HAIR_MOTION_KEYS } from "../../vrm/studio-vrm-hair-motion";
 import { hasVrmHairJoints } from "../../vrm/studio-vrm-physics";
-import { HAIR_SECTIONS } from "../../vrm/studio-vrm-hair-sections";
+import { HAIR_SECTIONS, HAIR_SECTION_PERCENT, hairSectionAdjustments, type HairSection } from "../../vrm/studio-vrm-hair-sections";
 import { AVATAR_FORGE_HAIR_STYLE_RECIPES } from "../../vrm/studio-vrm-avatar-forge";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 
 import { currentHairPalette } from "./character-hair-combinations";
+import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
 import { formatCharacterNumber } from "./character-sculpt-precision";
 import { resolveHairCommitPatch } from "./character-sculpt-custom-quality";
 import { CharacterColorControl, CharacterRangeControl } from "./CharacterSculptControls";
@@ -23,11 +28,63 @@ type HairAdvancedControlsProps = Pick<CharacterShaperInspectorProps, "binding"> 
   readonly replaceOriginal: boolean;
 };
 
+type HairFitKey = `${HairSection}StrandWidth` | "sideLength" | "backLength";
+type AdjustableSection = ReturnType<typeof hairSectionAdjustments> & { readonly id: HairSection };
+
+function HairSectionFit({
+  binding, locked, hair, section: available,
+}: Pick<HairAdvancedControlsProps, "binding" | "locked" | "hair"> & { readonly section: AdjustableSection }) {
+  const bt = useBilingual("HairSectionFit");
+  const { min, max, neutral } = HAIR_SECTION_PERCENT;
+  const section = available.id;
+  const controls: { key: HairFitKey; label: string }[] = [];
+  if (available.length && section !== "front") {
+    controls.push({ key: `${section}Length`, label: section === "side"
+      ? bt("옆머리 길이", "Side hair length") : bt("뒷머리 길이", "Back hair length") });
+  }
+  if (available.width) {
+    const width = {
+      front: bt("앞머리 가닥 폭", "Fringe strand width"),
+      side: bt("옆머리 가닥 폭", "Side strand width"),
+      back: bt("뒷머리 가닥 폭", "Back strand width"),
+    };
+    controls.push({ key: `${section}StrandWidth`, label: width[section] });
+  }
+  if (!controls.length) return null;
+  const reset = {
+    front: bt("앞머리 폭을 100%로", "Reset fringe width to 100%"),
+    side: bt("옆머리 치수를 100%로", "Reset side hair to 100%"),
+    back: bt("뒷머리 치수를 100%로", "Reset back hair to 100%"),
+  }[section];
+  const changed = controls.some(({ key }) => (hair[key] ?? neutral) !== neutral);
+  return (
+    <div className="space-y-2">
+      {controls.map(({ key, label }) => (
+        <CharacterPrecisionRange key={key} binding={binding} label={label} editLabel={label}
+          value={hair[key] ?? neutral} min={min} max={max} defaultValue={neutral} step={1}
+          disabled={locked} format={value => Math.round(value) + "%"}
+          stepForValue={value => ({ kind: "forge-hair", hair: { [key]: Math.round(value) } })}
+          onCommit={value => binding.commitHairParams({ [key]: Math.round(value) }, label)} />
+      ))}
+      <button type="button" disabled={!changed || locked}
+        className={cn("flex min-h-11 min-w-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45", STUDIO_FOCUS_RING)}
+        onClick={() => binding.commitHairParams(Object.fromEntries(controls.map(({ key }) => [key, neutral] as const)), reset)}>
+        <RotateCcw size={14} aria-hidden />{reset}
+      </button>
+    </div>
+  );
+}
+
 export function CharacterShaperHairAdvancedControls({
-  binding, locked, hair, baseColor, tipColor, hasCut, replaceOriginal,
+  binding, locked: inspectorLocked, hair, baseColor, tipColor, hasCut, replaceOriginal,
 }: HairAdvancedControlsProps) {
   const t = useT();
   const bt = useBilingual("CharacterShaperHairAdvancedControls");
+  const locked = inspectorLocked || binding.compareActive || binding.previewEntryId != null;
+  const [selected, setSelected] = useState<HairSection | null>(null);
+  const adjustable = hasCut ? HAIR_SECTIONS.map(({ id }) => ({ id, ...hairSectionAdjustments(hair, id) }))
+    .filter(({ width, length }) => width || length) : [];
+  const section = selected ? adjustable.find(part => part.id === selected) : adjustable[0];
   const palette = currentHairPalette(
     hair, binding.profile.originalHairColors, binding.snapshot.customColors.hair, binding.recipe.colors.hairTip,
   );
@@ -52,34 +109,40 @@ export function CharacterShaperHairAdvancedControls({
       <div data-testid="shaper-hair-three-part-strip" className="space-y-2">
         {HAIR_SECTIONS.map(({ id, name, options }) => {
           const partKey = `${id}Part` as const;
-          const tintKey = `${id}Tint` as const;
           const label = t(`studio.character.hairParts.${id}`, name);
+          const canAdjust = adjustable.some(part => part.id === id);
           return (
-            <div key={id} className="space-y-1">
-              <label className="flex items-center justify-between gap-2 text-xs text-fg-2">
-                <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
-                <select
-                  aria-label={t(`studio.character.hairParts.${id}Select`, `3분할 ${name} 파츠`)}
-                  disabled={locked}
-                  value={hair[partKey] ?? ""}
-                  onChange={(event) => commitPart({ [partKey]: event.currentTarget.value || undefined }, `헤어: ${label}`)}
-                  className="min-h-11 min-w-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
-                >
-                  <option value="">{t("studio.character.hairParts.base", "기본 스타일")}</option>
-                  {options.map((option) => (
-                    <option key={option.id} value={option.id}>{t(`studio.character.hairParts.${option.id}`, option.labelKo)}</option>
-                  ))}
-                </select>
-              </label>
-              {partColors && <CharacterColorControl label={t(`studio.character.hairParts.${id}Color`, `${name} 색`)}
-                value={hair[tintKey] ?? baseColor} disabled={locked}
-                allowClear={!!hair[tintKey]}
-                clearLabel={bt("{part} 색을 기본색으로", "Use the base color for {part}").replace("{part}", label)}
-                onCommit={(color) => commitPart({ [tintKey]: color ?? undefined }, `헤어: ${label} 색`)} />}
+            <div key={id} className="grid grid-cols-[minmax(4.5rem,2fr)_minmax(2.75rem,3fr)] items-center gap-2 text-xs text-fg-2">
+              {canAdjust ? (
+                <button type="button" aria-pressed={section?.id === id} disabled={locked}
+                  aria-label={bt("{part} 다듬기", "Adjust {part}").replace("{part}", label)}
+                  onClick={() => setSelected(id)}
+                  className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-1 font-semibold disabled:opacity-45",
+                    STUDIO_FOCUS_RING, section?.id === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card hover:bg-raised")}>
+                  <SlidersHorizontal size={14} aria-hidden className="shrink-0" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+                </button>
+              ) : <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>}
+              <select
+                aria-label={t(`studio.character.hairParts.${id}Select`, `3분할 ${name} 파츠`)}
+                disabled={locked}
+                value={hair[partKey] ?? ""}
+                onChange={(event) => {
+                  setSelected(id);
+                  commitPart({ [partKey]: event.currentTarget.value || undefined }, `헤어: ${label}`);
+                }}
+                className={cn("min-h-11 min-w-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
+              >
+                <option value="">{t("studio.character.hairParts.base", "기본 스타일")}</option>
+                {options.map((option) => (
+                  <option key={option.id} value={option.id}>{t(`studio.character.hairParts.${option.id}`, option.labelKo)}</option>
+                ))}
+              </select>
             </div>
           );
         })}
       </div>
+      {section && <HairSectionFit hair={hair} binding={binding} locked={locked} section={section} />}
       <InspectorToggleRow
         label={t("studio.character.hairParts.tint", "부위별 색상")}
         hint={t("studio.character.hairParts.tintHint", "끄면 세 부위가 헤어 팔레트의 기본색을 따라요.")}
@@ -90,6 +153,15 @@ export function CharacterShaperHairAdvancedControls({
           commitPart({ frontTint: color, sideTint: color, backTint: color }, "헤어: 부위별 색상");
         }}
       />
+      {partColors && HAIR_SECTIONS.map(({ id, name }) => {
+        const tintKey = `${id}Tint` as const;
+        const label = t(`studio.character.hairParts.${id}`, name);
+        return <CharacterColorControl key={id} label={t(`studio.character.hairParts.${id}Color`, `${name} 색`)}
+          value={hair[tintKey] ?? baseColor} disabled={locked}
+          allowClear={!!hair[tintKey]}
+          clearLabel={bt("{part} 색을 기본색으로", "Use the base color for {part}").replace("{part}", label)}
+          onCommit={(color) => commitPart({ [tintKey]: color ?? undefined }, `헤어: ${label} 색`)} />;
+      })}
     </InspectorSection>
   );
 }
