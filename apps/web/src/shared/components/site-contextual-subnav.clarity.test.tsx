@@ -115,6 +115,27 @@ describe("이웃 화면 이름표 하나", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("3대 창작 여정 그룹(그리기·연재/팀·소재/배움)으로 data-journey-group과 목록 구분을 정렬한다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/studio/publish"]}><SiteContextualSubNav /></MemoryRouter>,
+    );
+    const wrapper = container.querySelector('[data-contextual-subnav="studio-hub"]');
+    expect(wrapper?.getAttribute("data-journey-group")).toBe("series-team");
+    const button = screen.getByRole("button", { name: "회차 게시, 창작 스튜디오" });
+    const items = openSwitch(button);
+    expect(items.map((item) => item.getAttribute("href"))).toEqual([
+      "/create",
+      "/studio",
+      "/studio/new",
+      "/studio/comic",
+      "/studio/assets/characters/new",
+      "/studio/import",
+      "/showcase/promo",
+      "/studio/publish",
+      "/publish",
+    ]);
+  });
+
   it("옛 밑줄 줄·더보기 스타일시트는 남아 있지 않다", () => {
     expect(() => readFileSync(resolve(__dirname, "./site-contextual-subnav.css"), "utf8")).toThrow();
   });

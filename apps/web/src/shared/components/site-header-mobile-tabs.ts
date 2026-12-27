@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
+import type { CreationJourneyGroupId } from "./creation-journey-groups";
 import { isSeriesManagementPath } from "./site-series-path";
 
 import {
@@ -21,6 +22,19 @@ export const SITE_MOBILE_BOTTOM_TABS: readonly SiteNavigationItem[] = [
 ];
 
 export type SiteMobileBottomTabId = "home" | "make" | "studio" | "production" | "all-menu";
+
+const MOBILE_TAB_JOURNEY_GROUP: Readonly<Record<SiteMobileBottomTabId, CreationJourneyGroupId | null>> = {
+  home: "draw",
+  make: "draw",
+  studio: "draw",
+  production: "series-team",
+  "all-menu": null,
+};
+
+/** 모바일 하단 다섯 탭을 3대 창작 여정 그룹(그리기 · 연재/팀 · 소재/배움)으로 매핑한다. */
+export function siteMobileTabJourneyGroupId(tabId: string): CreationJourneyGroupId | null {
+  return MOBILE_TAB_JOURNEY_GROUP[tabId as SiteMobileBottomTabId] ?? null;
+}
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
