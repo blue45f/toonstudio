@@ -7,16 +7,9 @@ import { StudioHybridDccPanel } from "./StudioHybridDccPanel";
 import { StudioHybridDccViewport } from "./StudioHybridDccViewportCore";
 import { createStudioHybridDccWorkspace } from "./studio-hybrid-dcc-workspace";
 
+// jsdom에는 캔버스의 표시 여부만 맡긴다. 장면의 Three.js 노드는 DOM 자식이 아니다.
 vi.mock("@react-three/fiber", () => ({
-  Canvas: ({ children }: { readonly children?: React.ReactNode }) => (
-    <div data-testid="r3f-canvas">{children}</div>
-  ),
-  useThree: () => ({ gl: {}, scene: {} }),
-}));
-
-// 이 테스트는 실제 R3F 프레임 루프 대신 상태 표시와 도구 진입을 확인한다.
-vi.mock("./StudioHybridDccOrbitControls", () => ({
-  StudioHybridDccOrbitControls: () => null,
+  Canvas: () => <canvas data-testid="r3f-canvas" />,
 }));
 
 afterEach(() => {
@@ -55,6 +48,7 @@ describe("StudioHybridDcc cold-entry cover & WebGL2 readiness alignment", () => 
 
     const badge = screen.getByTestId("studio-hybrid-dcc-engine-status");
     expect(badge.getAttribute("data-engine-state")).toBe("error");
+    expect(screen.queryByTestId("r3f-canvas")).toBeNull();
     expect(screen.queryByRole("group", { name: "표준 보기와 화면 맞춤" })).toBeNull();
 
     view.rerender(
@@ -68,6 +62,7 @@ describe("StudioHybridDcc cold-entry cover & WebGL2 readiness alignment", () => 
       "ready",
     );
     expect(screen.getByRole("group", { name: "표준 보기와 화면 맞춤" })).toBeDefined();
+    expect(screen.getByTestId("r3f-canvas")).toBeInstanceOf(HTMLCanvasElement);
   });
 
   it("StudioHybridDccPanel이 WebGL2 미지원 환경에서 하단 로그에 모순된 '준비됨' 대신 '3D 미리보기 대기'를 표시한다", async () => {
