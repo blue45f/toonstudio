@@ -453,5 +453,54 @@ describe("studio-living-ink-webgpu-pure-runtime", () => {
       await expect(runtime!.renderFrame(2, "composite")).rejects.toThrow(/empty display frame/i);
       runtime!.dispose();
     });
+
+    it("unmaps and destroys the staging buffer without copying getMappedRange", async () => {
+      installFakeWebGpu([0.25, 0.5, 0.75, 1]);
+      const events: string[] = [];
+      const backing = new Float32Array(CONFIG.fieldWidth * CONFIG.fieldHeight * 4);
+      backing.fill(0.5);
+      const origRequestAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
+      vi.stubGlobal("navigator", {
+        gpu: {
+          requestAdapter: async () => {
+            const adapter = await origRequestAdapter();
+            if (!adapter) return null;
+            const origRequestDevice = adapter.requestDevice.bind(adapter);
+            return {
+              ...adapter,
+              requestDevice: async () => {
+                const device = await origRequestDevice();
+                const origCreateBuffer = device.createBuffer.bind(device);
+                return {
+                  ...device,
+                  createBuffer: (desc: GPUBufferDescriptor) => {
+                    const buf = origCreateBuffer(desc);
+                    if ((desc.usage & GPUBufferUsage.MAP_READ) !== 0) {
+                      return {
+                        ...buf,
+                        mapAsync: async () => { events.push("mapAsync"); },
+                        getMappedRange: () => {
+                          events.push("getMappedRange");
+                          return backing.buffer;
+                        },
+                        unmap: () => { events.push("unmap"); },
+                        destroy: () => { events.push("destroy"); },
+                      };
+                    }
+                    return buf;
+                  },
+                };
+              },
+            };
+          },
+        },
+      });
+      const runtime = await StudioLivingInkWebGpuPureRuntime.tryCreate(CONFIG);
+      expect(runtime).not.toBeNull();
+      const frame = await applyStroke(runtime!);
+      expect(events).toEqual(["mapAsync", "getMappedRange", "unmap", "destroy"]);
+      expect(Array.from((frame.image as unknown as PresentedBitmap).bytes.slice(0, 4))).toEqual([128, 128, 128, 128]);
+      runtime!.dispose();
+    });
   });
 });

@@ -106,16 +106,16 @@ export function measureStudioLivingInkAlphaCoverage(
   let minY = height;
   let maxX = -1;
   let maxY = -1;
-  for (let alphaOffset = 3; alphaOffset < rgba.length; alphaOffset += 4) {
-    if (rgba[alphaOffset] === 0) continue;
-    const pixelIndex = (alphaOffset - 3) / 4;
-    const x = pixelIndex % width;
-    const y = Math.floor(pixelIndex / width);
-    pixelCount += 1;
-    minX = Math.min(minX, x);
-    minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x);
-    maxY = Math.max(maxY, y);
+  let alphaOffset = 3;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1, alphaOffset += 4) {
+      if (rgba[alphaOffset] === 0) continue;
+      pixelCount += 1;
+      if (minY === height) minY = y;
+      maxY = y;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+    }
   }
   return Object.freeze({
     pixelCount,

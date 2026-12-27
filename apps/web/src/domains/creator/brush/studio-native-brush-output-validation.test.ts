@@ -116,4 +116,34 @@ describe("native PNG encoder readback and lifecycle", () => {
     await expect(encodeNativeBrushDocumentFrame({ kind: "bitmap", bitmap: { ...surface, close } as unknown as ImageBitmap }, surface, [] as unknown as NativeBrushDocumentClipEdges)).rejects.toThrow(/crop boundary/);
     expect(close).toHaveBeenCalledTimes(1);
   });
+  it("passes a zero-copy view for full ArrayBuffer pixels and safely copies subarray or SharedArrayBuffer pixels", async () => {
+    const f = canvasFixture();
+    const full = rgba();
+    await encodeNativeBrushDocumentFrame({ kind: "pixels", ...patch, pixels: full }, surface, interior);
+    const fullImage = f.context.putImageData.mock.calls[0]![0] as { data: Uint8ClampedArray };
+    expect(fullImage.data.buffer).toBe(full.buffer);
+    expect(Array.from(fullImage.data)).toEqual(Array.from(full));
+
+    const backing = new Uint8Array(64);
+    const sub = backing.subarray(8, 24);
+    sub[3] = 200;
+    sub[4] = 11;
+    await encodeNativeBrushDocumentFrame({ kind: "pixels", ...patch, pixels: sub }, surface, interior);
+    const subImage = f.context.putImageData.mock.calls[1]![0] as { data: Uint8ClampedArray };
+    expect(subImage.data.buffer).not.toBe(backing.buffer);
+    expect(subImage.data.buffer).toBeInstanceOf(ArrayBuffer);
+    expect(Array.from(subImage.data)).toEqual(Array.from(sub));
+
+    if (typeof SharedArrayBuffer === "function") {
+      const sab = new SharedArrayBuffer(16);
+      const sharedPixels = new Uint8Array(sab);
+      sharedPixels[0] = 33;
+      sharedPixels[3] = 128;
+      await encodeNativeBrushDocumentFrame({ kind: "pixels", ...patch, pixels: sharedPixels }, surface, interior);
+      const sharedImage = f.context.putImageData.mock.calls[2]![0] as { data: Uint8ClampedArray };
+      expect(sharedImage.data.buffer).toBeInstanceOf(ArrayBuffer);
+      expect(sharedImage.data.buffer).not.toBe(sab);
+      expect(Array.from(sharedImage.data)).toEqual(Array.from(sharedPixels));
+    }
+  });
 });

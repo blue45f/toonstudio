@@ -1,4 +1,4 @@
-import { studioOilMapPoint, studioOilReadbackPlan, studioOilWetSettings } from "./studio-oil-readback-plan";
+import { studioOilReadbackPlan, studioOilWetSettings } from "./studio-oil-readback-plan";
 
 import {
   STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR,
@@ -127,14 +127,21 @@ export function paintStudioOilRibbonCarrier(
   } else if (input.destination) {
     const originX = input.destination.originX ?? 0;
     const originY = input.destination.originY ?? 0;
+    let strokePoints = input.points;
+    if (originX !== 0 || originY !== 0) {
+      const pointCount = input.points.length;
+      const shifted = new Array<{ x: number; y: number }>(pointCount);
+      for (let i = 0; i < pointCount; i += 1) {
+        const point = input.points[i]!;
+        shifted[i] = { x: point.x - originX, y: point.y - originY };
+      }
+      strokePoints = shifted;
+    }
     applyStudioOilWetIntoWetStroke(
       input.destination.data,
       input.destination.width,
       input.destination.height,
-      input.points.map((point) => ({
-        x: point.x - originX,
-        y: point.y - originY,
-      })),
+      strokePoints,
       settings
     );
     usedLiveDestination = true;
@@ -155,16 +162,17 @@ export function paintStudioOilRibbonCarrier(
         if (plan) {
           const { transform, rect: { x: devMinX, y: devMinY, width, height } } = plan;
           const image = native.getImageData(devMinX, devMinY, width, height);
-          applyStudioOilWetIntoWetStroke(
-            image.data,
-            width,
-            height,
-            input.points.map((point) => {
-              const mapped = studioOilMapPoint(transform, point.x, point.y);
-              return { x: mapped.x - devMinX, y: mapped.y - devMinY };
-            }),
-            settings
-          );
+          const { a, b, c, d, e, f } = transform;
+          const pointCount = input.points.length;
+          const mappedPoints = new Array<{ x: number; y: number }>(pointCount);
+          for (let i = 0; i < pointCount; i += 1) {
+            const point = input.points[i]!;
+            mappedPoints[i] = {
+              x: (a * point.x + c * point.y + e) - devMinX,
+              y: (b * point.x + d * point.y + f) - devMinY,
+            };
+          }
+          applyStudioOilWetIntoWetStroke(image.data, width, height, mappedPoints, settings);
           native.putImageData(image, devMinX, devMinY);
           usedLiveDestination = true;
         }

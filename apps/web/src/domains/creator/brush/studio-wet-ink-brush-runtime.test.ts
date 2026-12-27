@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   planStudioWetInkBrushReplay,
@@ -334,6 +334,37 @@ describe("off-destination tile composition", () => {
       status: "partial",
       reason: "destination-composite-failed",
     });
+  });
+
+  it("uses zero-copy ImageData for full ArrayBuffer uploads and copies subarray or SharedArrayBuffer uploads", () => {
+    class FakeImageData {
+      constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {}
+    }
+    vi.stubGlobal("ImageData", FakeImageData);
+    try {
+      const base = ready();
+      const first = base.uploads[0]!;
+      const fullRgba = new Uint8ClampedArray(first.width * first.height * 4);
+      fullRgba[3] = 255;
+      const fullSurfaces: FakeSurfaceRecord[] = [];
+      renderStudioWetInkBrushReplay(new FakeDestination(), { ...base, uploads: [{ ...first, rgba: fullRgba }] }, {
+        surfaceFactory: recordingFactory(fullSurfaces),
+      });
+      expect(fullSurfaces[0]!.context.uploads[0]!.data.buffer).toBe(fullRgba.buffer);
+
+      const backing = new Uint8ClampedArray(fullRgba.length + 16);
+      const subRgba = backing.subarray(8, 8 + fullRgba.length);
+      subRgba[3] = 177;
+      const subSurfaces: FakeSurfaceRecord[] = [];
+      renderStudioWetInkBrushReplay(new FakeDestination(), { ...base, uploads: [{ ...first, rgba: subRgba }] }, {
+        surfaceFactory: recordingFactory(subSurfaces),
+      });
+      const copied = subSurfaces[0]!.context.uploads[0]!.data;
+      expect(copied.buffer).not.toBe(backing.buffer);
+      expect(copied[3]).toBe(177);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

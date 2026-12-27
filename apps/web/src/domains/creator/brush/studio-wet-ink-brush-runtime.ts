@@ -421,12 +421,10 @@ function wetInkGeometry(
   ) return null;
 
   const interval = 1_000 / STUDIO_WET_INK_BRUSH_FIXED_RATE_HZ;
-  const samples = Array.from({ length: pointCount }, (_, index) => ({
-    x: element.points[index * 2]! * scale - originCellX,
-    y: element.points[index * 2 + 1]! * scale - originCellY,
-    pressure: clamp01(pressures[index] ?? 0.55),
-    timeMs: index * interval,
-  }));
+  const samples = new Array<{ x: number; y: number; pressure: number; timeMs: number }>(pointCount);
+  for (let index = 0; index < pointCount; index += 1) {
+    samples[index] = { x: element.points[index * 2]! * scale - originCellX, y: element.points[index * 2 + 1]! * scale - originCellY, pressure: clamp01(pressures[index] ?? 0.55), timeMs: index * interval };
+  }
   return { originCellX, originCellY, width, height, samples };
 }
 
@@ -622,12 +620,11 @@ export function depositStudioInkwashWashElement(
     pointCount,
     0.55,
   );
-  const samples = Array.from({ length: pointCount }, (_, index) => ({
-    x: element.points[index * 2]!,
-    y: element.points[index * 2 + 1]!,
-    pressure: clamp01(pressures[index] ?? 0.55),
-    timeMs: index * (1_000 / STUDIO_WET_INK_BRUSH_FIXED_RATE_HZ),
-  }));
+  const interval = 1_000 / STUDIO_WET_INK_BRUSH_FIXED_RATE_HZ;
+  const samples = new Array<{ x: number; y: number; pressure: number; timeMs: number }>(pointCount);
+  for (let index = 0; index < pointCount; index += 1) {
+    samples[index] = { x: element.points[index * 2]!, y: element.points[index * 2 + 1]!, pressure: clamp01(pressures[index] ?? 0.55), timeMs: index * interval };
+  }
   depositStudioInkwashFluidStroke(session, {
     tool: recipe.brushId === "inkwash-water-brush" ? "water" : "pen",
     samples,
@@ -1066,18 +1063,15 @@ function prepareUploads(
         releasePreparedUploads(prepared);
         return null;
       }
-      const imageData = context.createImageData(upload.width, upload.height);
-      if (
-        imageData.width !== upload.width
-        || imageData.height !== upload.height
-        || imageData.data.length !== upload.rgba.length
-      ) {
-        releasePreparedUploads(prepared);
-        surface.width = 1;
-        surface.height = 1;
-        return null;
+      const rgba = upload.rgba;
+      const direct = typeof ImageData === "function" && rgba.buffer instanceof ArrayBuffer && rgba.byteOffset === 0 && rgba.byteLength === rgba.buffer.byteLength && rgba.byteLength === upload.width * upload.height * 4;
+      const imageData = direct ? new ImageData(rgba as Uint8ClampedArray<ArrayBuffer>, upload.width, upload.height) : context.createImageData(upload.width, upload.height);
+      if (!direct) {
+        if (imageData.width !== upload.width || imageData.height !== upload.height || imageData.data.length !== rgba.length) {
+          releasePreparedUploads(prepared); surface.width = 1; surface.height = 1; return null;
+        }
+        imageData.data.set(rgba);
       }
-      imageData.data.set(upload.rgba);
       context.putImageData(imageData, 0, 0);
       prepared.push({ upload, surface });
     }

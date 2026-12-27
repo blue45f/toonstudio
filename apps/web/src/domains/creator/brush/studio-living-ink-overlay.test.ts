@@ -61,4 +61,21 @@ describe("Living Ink canonical alpha coverage", () => {
       coverage: { pixelCount: 0, bounds: null },
     })).toBe(false);
   });
+
+  it("matches exact pixel count and tight bounds on border and single-row alpha frames", () => {
+    const rgba = new Uint8ClampedArray(4 * 6 * 4);
+    rgba[(0 * 6 + 5) * 4 + 3] = 1;
+    rgba[(3 * 6 + 0) * 4 + 3] = 255;
+    rgba[(3 * 6 + 5) * 4 + 3] = 9;
+    expect(measureStudioLivingInkAlphaCoverage(rgba, 6, 4)).toEqual({
+      pixelCount: 3,
+      bounds: { x: 0, y: 0, width: 6, height: 4 },
+    });
+    const single = new Uint8ClampedArray(4 * 3 * 2);
+    single[(1 * 3 + 1) * 4 + 3] = 42;
+    expect(measureStudioLivingInkAlphaCoverage(single, 3, 2)).toEqual({
+      pixelCount: 1,
+      bounds: { x: 1, y: 1, width: 1, height: 1 },
+    });
+  });
 });
