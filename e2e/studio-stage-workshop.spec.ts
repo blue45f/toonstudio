@@ -6,6 +6,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
+import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
 import {
   changedArea, checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, openStageGoals,
   PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
@@ -50,7 +51,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce", acceptDownloads: true,
     });
 
-    test("공방과 두 인물을 한 번에 배치하고 연기 포즈와 출처를 원고에서 다시 연다", async ({ page, context, baseURL }, info) => {
+    test("공방과 두 인물을 한 번에 배치하고 연기 포즈와 출처를 원고에서 다시 연다", async ({ page, browser, context, baseURL }, info) => {
       test.setTimeout(1_200_000);
       const { prepare, openTool, activate, saveDraft, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
       const open = async (current: Page) => {
@@ -189,6 +190,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const manuscript = await readStage(page, info, "workshop-saved");
           await checkWorkshop(manuscript.scene, mentorId);
           await page.screenshot({ path: info.outputPath("workshop-manuscript.png") });
+          if (!mobile) {
+            const source = manuscript.sheet.elements.find(layer => layer.id === manuscript.layerId)?.src;
+            if (!source) throw new Error("원고에 삽입한 도예 공방 컷을 찾을 수 없어요.");
+            await verifyStageArtwork(page, info, source, "workshop");
+          }
           return manuscript;
         });
 
@@ -210,6 +216,28 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(pose).toHaveAttribute("aria-pressed", "true");
           await captureStage(reopened, "workshop-reopened");
         });
+        if (!mobile) {
+          await current.close();
+          await test.step("빈 작업실에서 공방 프로젝트만으로 원본과 손동작을 복구", async () => {
+            await withRestoredStageArchive(browser, info, "workshop", baseURL, prepare, saved.sheet, saved.layerId, async fresh => {
+              const imported = await readStage(fresh, info, "workshop-portable");
+              // 보관함의 키가 달라져도 각 배역에 같은 파일과 출처가 연결돼야 한다.
+              const composition = (scene: WebtoonScene) => ({
+                camera: scene.camera, lighting: scene.lighting, background: scene.background, output: scene.output,
+                nodes: scene.nodes.map(({ name, transform, pose, attachmentId }) => {
+                  const file = scene.attachments.find(item => item.id === attachmentId);
+                  return { name, transform, pose, hash: file?.hash, rights: file?.rights };
+                }),
+              });
+              expect(composition(imported.scene)).toEqual(composition(saved.scene));
+              const { editor: portable } = await open(fresh);
+              await checkObjects(portable);
+              const { pose } = await selectMentor(portable);
+              await expect(pose).toHaveAttribute("aria-pressed", "true");
+              await captureStage(portable, "workshop-portable");
+            });
+          });
+        }
         assertClean();
       } finally {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
