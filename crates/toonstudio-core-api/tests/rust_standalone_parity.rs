@@ -415,6 +415,7 @@ const POSTGRES_OWNED_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
         "/api/analytics/traffic/page-view",
         b"{}",
     ),
+    ("/api/og", "GET", "/api/og", b""),
     ("/api/me", "GET", "/api/me", b""),
     ("/api/feedback", "GET", "/api/feedback/posts", b""),
     (
