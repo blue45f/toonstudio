@@ -107,7 +107,7 @@ describe("새 작품: 핵심 형식 3종과 바로 그리기", () => {
     fireEvent(customOptions, new Event("toggle"));
 
     expect(within(customOptions).getByRole("link", { name: "세부 설정 열기" }).getAttribute("href")).toBe(
-      "/studio/new?mode=custom",
+      "/studio/new?mode=custom&format=vertical-webtoon",
     );
     expect(within(customOptions).getByRole("link", { name: "템플릿" }).getAttribute("href")).toBe("/studio/templates");
     expect(within(customOptions).getByRole("link", { name: "파일 열기" }).getAttribute("href")).toBe("/studio/import");
@@ -115,6 +115,9 @@ describe("새 작품: 핵심 형식 3종과 바로 그리기", () => {
 
     fireEvent.click(within(customOptions).getByRole("button", { name: /일러스트/u }));
     fireEvent.change(within(customOptions).getByLabelText("너비(px)"), { target: { value: "1440" } });
+    expect(within(customOptions).getByRole("link", { name: "세부 설정 열기" }).getAttribute("href")).toBe(
+      "/studio/new?mode=custom&format=illustration&width=1440&height=2560",
+    );
     fireEvent.click(screen.getByRole("button", { name: "바로 그리기" }));
 
     await waitFor(() =>
@@ -125,6 +128,55 @@ describe("새 작품: 핵심 형식 3종과 바로 그리기", () => {
       width: 1440,
       height: 2560,
     });
+  });
+
+  it("고른 형식·템플릿·유효한 사용자 크기를 세부 설정 열기 링크로 끝까지 이어 준다", async () => {
+    const { container } = show();
+    fireEvent.click(screen.getByRole("button", { name: /^4컷 SNS /u }));
+    const customOptions = screen.getByTestId("studio-new-custom-options") as HTMLDetailsElement;
+    customOptions.open = true;
+    fireEvent(customOptions, new Event("toggle"));
+    fireEvent.change(within(customOptions).getByLabelText("템플릿"), { target: { value: "cuttoon-portrait-8" } });
+    fireEvent.change(within(customOptions).getByLabelText("너비(px)"), { target: { value: "1200" } });
+    fireEvent.click(within(customOptions).getByRole("link", { name: "세부 설정 열기" }));
+
+    expect(await screen.findByRole("link", { name: /시작 방법 다시 고르기/u })).toBeTruthy();
+    expect(container.querySelector('[data-studio-create-format="cuttoon"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText<HTMLSelectElement>("시작 템플릿").value).toBe("cuttoon-portrait-8");
+    expect(screen.getByLabelText<HTMLInputElement>("너비(px)").value).toBe("1200");
+    expect(screen.getByLabelText<HTMLInputElement>("높이(px)").value).toBe("1350");
+    expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId("studio-create-direct-start"));
+    await waitFor(() => expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(1));
+    const project = readStudioProjectLibrary(window.localStorage).projects[0]!;
+    expect(readStudioProjectDocuments(window.localStorage, project.id).documents[0]).toMatchObject({
+      width: 1200,
+      height: 1350,
+      pageCount: 8,
+    });
+  });
+
+  it("유효하지 않은 크기를 입력했을 때는 세부 설정 열기가 잘못된 크기를 넘기지 않고 템플릿 기본 크기로 복구한다", async () => {
+    const { container } = show();
+    fireEvent.click(screen.getByRole("button", { name: /^4컷 SNS /u }));
+    const customOptions = screen.getByTestId("studio-new-custom-options") as HTMLDetailsElement;
+    customOptions.open = true;
+    fireEvent(customOptions, new Event("toggle"));
+    fireEvent.change(within(customOptions).getByLabelText("템플릿"), { target: { value: "cuttoon-portrait-8" } });
+    fireEvent.change(within(customOptions).getByLabelText("너비(px)"), { target: { value: "0" } });
+    fireEvent.change(within(customOptions).getByLabelText("높이(px)"), { target: { value: "1600" } });
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "바로 그리기" }).disabled).toBe(true);
+
+    const detailHref = within(customOptions).getByRole("link", { name: "세부 설정 열기" }).getAttribute("href");
+    expect(detailHref).toBe("/studio/new?mode=custom&format=cuttoon&template=cuttoon-portrait-8");
+    fireEvent.click(within(customOptions).getByRole("link", { name: "세부 설정 열기" }));
+
+    expect(await screen.findByRole("link", { name: /시작 방법 다시 고르기/u })).toBeTruthy();
+    expect(container.querySelector('[data-studio-create-format="cuttoon"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText<HTMLSelectElement>("시작 템플릿").value).toBe("cuttoon-portrait-8");
+    expect(screen.getByLabelText<HTMLInputElement>("너비(px)").value).toBe("1080");
+    expect(screen.getByLabelText<HTMLInputElement>("높이(px)").value).toBe("1350");
   });
 
   it("저장 실패 시 이동하지 않고 저장 없이 그리기 경로를 안내한다", () => {

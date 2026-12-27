@@ -1,3 +1,9 @@
+import {
+  isStudioProceduralSvgReference,
+  parseStudioProceduralSvgRenderUri,
+  parseStudioProceduralSvgSource,
+} from "@toonstudio/contracts/studio-procedural-svg";
+
 import { panelImportRightsAssetId, parsePanelImportRights } from "../panel-detect/panel-import-rights";
 import { requireStudioBundleSourceCredit, studioBundleCreditMatchesSource } from "../catalog/studio-bundle-source-credit";
 import { resolveVerifiedBg3dSceneRights } from "../contracts/studio-bg3d-lt-layer-element";
@@ -5,6 +11,22 @@ import { isToonStudioStandardLicenseId } from "./asset-rights-license-policy";
 
 import type { StudioAssetRightsUsageInput } from "./asset-rights-manifest";
 import type { El } from "../studio-element-model";
+
+const LT_BUNDLE_PROPS = ["bg3dLtBundleReference", "bg3dLtBundleId", "bg3dLtRole", "bg3dLtRenderMode"] as const;
+
+/** 스튜디오 내부 절차형 벡터 요소(render/ URI 또는 검증된 proceduralSvg 원본)인지 판별한다. */
+export function isVerifiedProceduralSvgImage(element: El): boolean {
+  if (element.type !== "image" || element.bg3dScene || element.vrmScene || element.bundleSourceCredit) return false;
+  if (LT_BUNDLE_PROPS.some((key) => Reflect.get(element, key) !== undefined)) return false;
+  const src = typeof element.src === "string" ? element.src.trim() : "";
+  if (parseStudioProceduralSvgRenderUri(src)) {
+    return element.proceduralSvg === undefined || parseStudioProceduralSvgSource(element.proceduralSvg) !== null;
+  }
+  return isStudioProceduralSvgReference(
+    { elementType: element.type, src, proceduralSvg: element.proceduralSvg },
+    element.id,
+  );
+}
 
 export interface StudioAssetRightsProjectionPage {
   readonly id: string;
@@ -145,6 +167,21 @@ function imageUsage(
       commercialUse: "unknown",
       aiTraining: "unknown",
       redistribution: "unknown",
+      scope: ["current-work", "commercial-publication"],
+    };
+  }
+  if (isVerifiedProceduralSvgImage(element)) {
+    return {
+      ...placement,
+      assetId: `local:${element.id}`,
+      assetVersion: "1.0.0",
+      source: { kind: "local-upload", id: element.id },
+      licenseId: "creator-owned",
+      licenseLabel: "직접 제작: 스튜디오 절차형 벡터",
+      commercialUse: "allowed",
+      aiTraining: "not-applicable",
+      redistribution: "allowed",
+      expiresAt: null,
       scope: ["current-work", "commercial-publication"],
     };
   }

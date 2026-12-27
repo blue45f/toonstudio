@@ -17,6 +17,7 @@ import {
   summarizeAtelierStages,
 } from "./production-atelier-visuals";
 import { AtelierProcessRibbon, AtelierStageThumb } from "./ProductionAtelierVisuals";
+import { deriveEpisodeOperationsRow } from "./production-episode-operations";
 import { formatProductionDday } from "./production-format";
 import {
   deriveDashboardEpisodes,
@@ -84,19 +85,27 @@ export function ProductionOverviewNextActionCard({
           activeStage: "storyboard",
           useColorStage: false,
         };
-      case "answer-question":
+      case "answer-question": {
+        const episode = aggregate.episodes.find((entry) => entry.episodeId === nextStep.episodeId);
+        const blocker = episode ? deriveEpisodeOperationsRow(aggregate, episode, now, bt) : null;
+        const blockerDday = blocker && blocker.daysUntilRelease !== null
+          ? formatProductionDday(blocker.daysUntilRelease, bt)
+          : null;
         return {
           badge: bt("진행 막힘", "Blocking"),
           tone: "danger",
           headline: nextStep.text,
-          detail: urgentEpisode
-            ? formatI18nTemplate(bt("{v0} 마감 전에 답을 남겨 주세요.", "Share an answer before {v0}."), { v0: dday ?? urgentEpisode.title })
-            : bt("답을 남기면 다음 작업이 바로 열려요.", "Answer once to keep the next stage moving."),
+          detail: blockerDday
+            ? formatI18nTemplate(bt("{v0} 마감 전에 답이 필요해요.", "Needs an answer before {v0}."), { v0: blockerDday })
+            : blocker
+              ? formatI18nTemplate(bt("{v0} 회차에서 답변이 필요해요.", "Needs an answer for {v0}."), { v0: blocker.title })
+              : bt("답변하면 다음 공정이 바로 이어져요.", "Answer to unblock the next stage."),
           ctaLabel: bt("막힌 질문에 답하기", "Answer the blocking question"),
           href: productionEpisodeRoomPath(projectId, nextStep.episodeId),
           activeStage: "line-art",
           useColorStage: false,
         };
+      }
       case "overdue":
         return {
           badge: bt("기한 초과", "Overdue"),

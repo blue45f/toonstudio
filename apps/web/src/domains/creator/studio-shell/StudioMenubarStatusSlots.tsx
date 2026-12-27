@@ -36,7 +36,12 @@ export function StudioMenubarStatusSlots({
           type="button"
           data-studio-canvas-focus-toggle="enter-focus"
           aria-label={focusLabel}
-          onClick={() => setMode("focus")}
+          onClick={() => {
+            setMode("focus");
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new CustomEvent("toonstudio:sync-ui-density", { detail: { mode: "focus" } }));
+            }
+          }}
           className={cn(
             "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg",
             "border border-line bg-card px-2.5 text-xs font-semibold text-fg whitespace-nowrap [word-break:keep-all]",

@@ -37,6 +37,7 @@ export function StudioExportBasicOptions({
   const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`, summaryRef = useRef<HTMLElement>(null), sectionRef = useRef<HTMLElement>(null);
   const busyHelpId = `${instanceId}-busy-help`, transparencyHelpId = `${instanceId}-transparency-help`, signatureHelpId = `${instanceId}-signature-help`;
   const [destination, setDestination] = useState<StudioExportDestinationId | null>(null);
+  const [manualOverride, setManualOverride] = useState(false);
   const [localGeometryPresetId, setLocalGeometryPresetId] = useState<StudioExportGeometryPresetId | null>(null);
   const [localDpi, setLocalDpi] = useState<number>(72);
   const [lastFormat, setLastFormat] = useState<ExportFormat>(exportFormat);
@@ -46,6 +47,33 @@ export function StudioExportBasicOptions({
   }
   const effectiveGeometryPresetId = geometryPresetId !== undefined ? geometryPresetId : localGeometryPresetId;
   const effectiveDpi = geometryDpi ?? localDpi;
+  const [lastPresetId, setLastPresetId] = useState<string | null | undefined>(exportPresetId);
+  if (exportPresetId !== lastPresetId) {
+    setLastPresetId(exportPresetId);
+    if (exportPresetId === null && (destination === "webtoon" || destination === "sns")) {
+      setDestination(null);
+    } else if (exportPresetId !== null) {
+      setManualOverride(false);
+    }
+  }
+  const [lastDpi, setLastDpi] = useState<number>(effectiveDpi);
+  if (effectiveDpi !== lastDpi) {
+    setLastDpi(effectiveDpi);
+    if ((destination === "print" && effectiveDpi < 300) || ((destination === "webtoon" || destination === "sns") && effectiveDpi >= 300)) {
+      setDestination(null);
+    }
+    if (effectiveDpi >= 300) setManualOverride(false);
+  }
+  const [lastGeometryPresetId, setLastGeometryPresetId] = useState<StudioExportGeometryPresetId | null | undefined>(effectiveGeometryPresetId);
+  if (effectiveGeometryPresetId !== lastGeometryPresetId) {
+    setLastGeometryPresetId(effectiveGeometryPresetId);
+    if (destination === "print" && effectiveGeometryPresetId !== "print300-b6" && effectiveGeometryPresetId !== "print300-a4") {
+      setDestination(null);
+    }
+    if (effectiveGeometryPresetId === "print300-b6" || effectiveGeometryPresetId === "print300-a4") {
+      setManualOverride(false);
+    }
+  }
   const locked = busy || isExporting;
   const clipboardLocked = locked || rightsBlocked;
   const outputWidth = Math.max(1, Math.round(canvasWidth * exportScale)), outputHeight = Math.max(1, Math.round(canvasHeight * exportScale));
@@ -67,6 +95,7 @@ export function StudioExportBasicOptions({
   const selectDestination = (next: StudioExportDestinationId) => {
     if (locked) return;
     const patch = resolveStudioExportDestinationPatch(next, canvasWidth, canvasHeight);
+    setManualOverride(false);
     setDestination(next);
     setExportFormat(patch.exportFormat);
     setExportPresetId(patch.exportPresetId);
@@ -79,7 +108,7 @@ export function StudioExportBasicOptions({
     <section ref={sectionRef} data-studio-export-basic="true" aria-labelledby={headingId} aria-label={headingId ? undefined : exportMenuText("title")} className="min-w-0">
       <StudioExportDestinationCards
         {...{ canvasWidth, canvasHeight, exportScale, exportFormat, exportPresetId, locked, activePage, documentPages, sourceWorkId, rightsAssets, onOpenRightsFix, onNavigateToPublish, onRunWebtoonSlice }}
-        geometryPresetId={effectiveGeometryPresetId} geometryDpi={effectiveDpi} selectedDestination={destination} onSelectDestination={selectDestination}
+        geometryPresetId={effectiveGeometryPresetId} geometryDpi={effectiveDpi} selectedDestination={destination} manualOverride={manualOverride} onSelectDestination={selectDestination}
       />
       {activePage ? (
         <div className="studio-export-live-preview mt-2.5">
@@ -92,10 +121,13 @@ export function StudioExportBasicOptions({
       <StudioExportOutputSummary format={exportFormat} width={outputWidth} height={outputHeight} transparent={exportTransparent} watermark={watermark} summaryId={summaryId} summaryRef={summaryRef} />
       {front}
       <StudioExportManualControls
-        {...{ canvasWidth, canvasHeight, exportScale, exportFormat, quality, locked, formatHelpId, formatHelp, setExportScale, setExportPresetId, onExportPsd }}
+        {...{ canvasWidth, canvasHeight, exportScale, exportFormat, quality, locked, formatHelpId, formatHelp, onExportPsd }}
+        setExportScale={(scale) => { setDestination(null); setManualOverride(true); setExportPresetId(null); setExportScale(scale); }}
+        setExportPresetId={(presetId) => { if (presetId === null) setDestination(null); else setManualOverride(false); setExportPresetId(presetId); }}
         geometryDpi={effectiveDpi} describedBy={locked ? busyHelpId : formatHelpId}
-        onSelectFormat={(format) => { setDestination(null); setExportFormat(format); if (format === "webp") setExportPresetId(null); }}
-        onApplyGeometryPreset={applyGeometry} onOpenExchange={children ? () => openExportSection("exchange") : undefined}
+        onSelectFormat={(format) => { setDestination(null); setManualOverride(true); setExportPresetId(null); setExportFormat(format); }}
+        onApplyGeometryPreset={(presetId) => { setDestination(null); setManualOverride(false); setExportPresetId(null); applyGeometry(presetId); }}
+        onOpenExchange={children ? () => openExportSection("exchange") : undefined}
       />
       <StudioExportMoreSection defaultOpen={moreOpen} changedCount={[exportTransparent && exportFormat !== "jpg", watermark.enabled, ...changedSettings].filter(Boolean).length}>
       <StudioExportAppearanceOptions {...{ exportFormat, exportTransparent, watermark, locked, busyHelpId, transparencyHelpId, signatureHelpId, setExportTransparent, setWatermark, returnToDownload }} />

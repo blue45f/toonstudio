@@ -83,7 +83,7 @@ import { StudioExportPrimaryActionBar } from "./StudioExportPrimaryActionBar";
 import { StudioExportProvenanceOptions } from "./StudioExportProvenanceOptions";
 import { StudioSliceBoundaryInspector, type StudioResolvedPresetSlices } from "./StudioSliceBoundaryInspector";
 import { exportMenuText } from "./studio-export-menu-i18n";
-import { useStudioExportRightsGate } from "./studio-export-destinations";
+import { inferStudioExportDestination, useStudioExportRightsGate } from "./studio-export-destinations";
 import type { PreflightAssetLicense } from "./studio-commercial-preflight-gate";
 
 import { cx } from "@/shared/lib/cx";
@@ -1244,7 +1244,7 @@ export function StudioExportMenuPanel({
                 key={preset.id}
                 type="button"
                 data-testid={preset.testId}
-                onClick={() => applyGeometryPreset(preset.id)}
+                onClick={() => { setExportPresetId(null); applyGeometryPreset(preset.id); }}
                 aria-pressed={geometryPresetId === preset.id}
                 className={cx(
                   "min-h-11 min-w-11 rounded-lg border px-2 text-xs font-semibold transition-colors",
@@ -1268,10 +1268,8 @@ export function StudioExportMenuPanel({
                 step={1}
                 value={geometryDpi}
                 onChange={(event) => {
-                  setGeometryPresetId(null);
-                  setGeometryDpi(
-                    clampGeometryNumber(Number(event.target.value), STUDIO_EXPORT_DPI_RANGE)
-                  );
+                  setExportPresetId(null); setGeometryPresetId(null);
+                  setGeometryDpi(clampGeometryNumber(Number(event.target.value), STUDIO_EXPORT_DPI_RANGE));
                 }}
                 className="mt-0.5 h-11 w-full rounded-lg border border-line bg-card px-2 text-base sm:text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 aria-label="내보내기 해상도 DPI"
@@ -1812,8 +1810,7 @@ export function StudioExportMenuPanel({
         {renderAdditionalExports?.(packageContext)}
       </StudioExportSection>
       </StudioExportBasicOptions>
-      {onDownloadCurrentPage ? <StudioExportPrimaryActionBar exportFormat={exportFormat} exportTransparent={exportTransparent} activePage={activePreviewPage}
-        isExporting={isExporting} locked={packageContext.busy || rightsGate.blocked} buttonRef={downloadRef} onDownload={onDownloadCurrentPage} /> : null}
+      {onDownloadCurrentPage ? <StudioExportPrimaryActionBar exportFormat={exportFormat} exportTransparent={exportTransparent} activePage={activePreviewPage} isExporting={isExporting} locked={packageContext.busy || rightsGate.blocked} buttonRef={downloadRef} onDownload={selectedPreset && inferStudioExportDestination({ exportPresetId, exportFormat, geometryPresetId, geometryDpi }) === "webtoon" ? () => void runPresetSliceExport(pageCount > 1 ? "all" : "current", "fresh") : onDownloadCurrentPage} /> : null}
     </div>
   );
 }

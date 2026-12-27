@@ -1,14 +1,26 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import { STUDIO_MENU_BASE_STATE } from "../__fixtures__/studio-main-menu.test-fixture";
+import { renderStudioCanvasStageHud, type StudioCanvasStageHudContext } from "../canvas/StudioCanvasStageHud";
 import {
   getStudioRecentColorsSnapshot,
   resetStudioRecentColorsBridgeForTests,
 } from "../workspace/recent-colors-bridge";
+import {
+  createEmptyOperationJournal,
+  createJournalCheckpoint,
+} from "../workspace/operation-recovery-coordinator";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
+import { buildStudioWindowMenuItems } from "../workspace/main-menu-items-workspace";
+import { defaultStudioAppSettings, type StudioAppSettings } from "../studio-app-settings";
+import { useStudioUiDensityPreference } from "../studio-cuttoon-editor/runtime/useStudioUiDensityPreference";
+import { StudioSaveSyncStatusCenter } from "../StudioSaveSyncStatusCenter";
 import { registerStudioFocusQuickControlsOwner } from "./studio-focus-quick-controls-bridge";
 import {
   installStudioCommandExecutionBindings,
@@ -47,6 +59,7 @@ vi.mock("../workspace/tool-belt-lazy-ui", () => ({
 vi.mock("../studio-page-lazy-ui", () => ({
   StudioExportMenuPanel: () => <div data-studio-export-menu-panel="true" />,
   StudioMainMenu: () => <nav data-studio-main-menu="true" />,
+  StudioLivePressureHudPill: () => null,
   preloadStudioExportMenuPanel: vi.fn(),
 }));
 vi.mock("../StudioWorkspaceMenuGate", () => ({
@@ -96,6 +109,7 @@ afterEach(() => {
   cleanup();
   window.localStorage.clear();
   document.documentElement.removeAttribute("data-studio-canvas-focus-mode");
+  Reflect.deleteProperty(globalThis, "Konva");
   resetStudioCommandExecutionBindingsForTests();
   resetStudioReliabilityStatus();
   resetStudioRecentColorsBridgeForTests();
@@ -539,5 +553,305 @@ describe("StudioFocusQuickPalette", () => {
     const dialog = await screen.findByRole("dialog", { name: "Quick ink and bubble palette" });
     expect(HANGUL_RE.test(dialog.textContent ?? "")).toBe(false);
     expect(HANGUL_RE.test(dialog.getAttribute("aria-label") ?? "")).toBe(false);
+  });
+
+  it("focus 모드에서 .studio-drawing-clarity-context-row가 숨겨져도 전체 뷰포트가 아니라 실시간 선택 bounds로 앵커링한다 (#4173)", () => {
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      rafQueue.push(callback);
+      return rafQueue.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+    const prevWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
+    const prevHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+      configurable: true,
+      get() {
+        return this.dataset?.studioSelectionContextBar === "true" ? 236 : 800;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get() {
+        return this.dataset?.studioSelectionContextBar === "true" ? 52 : 600;
+      },
+    });
+
+    try {
+      setStudioCanvasFocusMode("focus");
+      const { rerender } = render(
+        <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+          <div data-studio-editor="true">
+            <div className="studio-drawing-clarity-context-row" style={{ display: "none" }}>
+              <div data-studio-selection-command-lane="true">1개 선택 · 말풍선</div>
+            </div>
+            <div
+              data-studio-canvas-viewport="true"
+              ref={(el) => {
+                if (el) {
+                  el.getBoundingClientRect = () =>
+                    ({ left: 0, top: 44, width: 1440, height: 856, right: 1440, bottom: 900, x: 0, y: 44, toJSON: () => ({}) }) as DOMRect;
+                }
+              }}
+            >
+              <div
+                data-testid="live-selected-el"
+                data-studio-selected="true"
+                ref={(el) => {
+                  if (el) {
+                    el.getBoundingClientRect = () =>
+                      ({ left: 500, top: 420, width: 120, height: 80, right: 620, bottom: 500, x: 500, y: 420, toJSON: () => ({}) }) as DOMRect;
+                  }
+                }}
+              />
+            </div>
+          </div>
+          <StudioCanvasFocusHost />
+        </StudioDocumentLayoutContext.Provider>,
+      );
+
+      for (const callback of rafQueue.splice(0)) callback(0);
+      const bar = document.body.querySelector<HTMLElement>('[data-studio-selection-context-bar="true"]');
+      expect(bar).not.toBeNull();
+      expect(bar?.style.visibility).toBe("visible");
+      const match = /translate3d\([^,]+,\s*(\d+)px/u.exec(bar?.style.transform ?? "");
+      expect(match).not.toBeNull();
+      expect(Number(match?.[1])).toBeGreaterThan(280);
+
+      const selectedEl = screen.getByTestId("live-selected-el");
+      selectedEl.removeAttribute("data-studio-selected");
+      (globalThis as Record<string, unknown>).Konva = undefined;
+      rerender(
+        <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+          <div data-studio-editor="true">
+            <div className="studio-drawing-clarity-context-row" style={{ display: "none" }}>
+              <div data-studio-selection-command-lane="true">1개 선택 · 말풍선</div>
+            </div>
+            <div
+              data-studio-canvas-viewport="true"
+              ref={(el) => {
+                if (el) {
+                  el.getBoundingClientRect = () =>
+                    ({ left: 0, top: 44, width: 1440, height: 856, right: 1440, bottom: 900, x: 0, y: 44, toJSON: () => ({}) }) as DOMRect;
+                }
+              }}
+            />
+          </div>
+          <StudioCanvasFocusHost />
+        </StudioDocumentLayoutContext.Provider>,
+      );
+      window.dispatchEvent(new Event("resize"));
+      for (const callback of rafQueue.splice(0)) callback(0);
+      expect(document.body.querySelector<HTMLElement>('[data-studio-selection-context-bar="true"]')?.style.visibility).toBe("hidden");
+    } finally {
+      vi.unstubAllGlobals();
+      if (prevWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", prevWidth);
+      if (prevHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", prevHeight);
+    }
+  });
+});
+
+describe("density/focus mode sync & honest save state (#4173, #4178)", () => {
+  it("useStudioUiDensityPreference·StudioMenubarStatusSlots·StudioCanvasFocusHost·StageHud·window.all-tools가 양방향 동기화된다", () => {
+    const initial = defaultStudioAppSettings();
+    const { result } = renderHook(() => {
+      const ref = useRef<StudioAppSettings>(initial);
+      const [settings, setSettings] = useState(initial);
+      ref.current = settings;
+      return useStudioUiDensityPreference({
+        launchDensity: null,
+        appSettingsRef: ref,
+        replaceAppSettings: setSettings,
+        persistAppSettings: vi.fn(),
+        closeRightPanelForFocusModeRef: useRef(() => undefined),
+      });
+    });
+
+    act(() => result.current.setStudioUiDensity("focus"));
+    expect(readStudioCanvasFocusMode(window.localStorage)).toBe("focus");
+
+    const setUiSpy = vi.fn();
+    const menuItems = buildStudioWindowMenuItems({
+      state: { ...STUDIO_MENU_BASE_STATE, uiDensityMode: "focus" },
+      editor: { setStudioUiDensity: setUiSpy } as never,
+      ui: { collapseSidePanels: vi.fn(), expandSidePanels: vi.fn(), toggleLeftPanel: vi.fn() } as never,
+    });
+    const allTools = menuItems.find((item) => item.commandId === "window.all-tools");
+    allTools?.onSelect();
+    expect(setUiSpy).toHaveBeenCalledWith("simple");
+    expect(readStudioCanvasFocusMode(window.localStorage)).toBe("full-tools");
+
+    const slotsView = render(<StudioMenubarStatusSlots />);
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-studio-canvas-focus-toggle="enter-focus"]')!);
+    expect(readStudioCanvasFocusMode(window.localStorage)).toBe("focus");
+    expect(result.current.uiDensityMode).toBe("focus");
+    slotsView.unmount();
+
+    const focusHostView = render(
+      <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+        <StudioCanvasFocusHost />
+      </StudioDocumentLayoutContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "모든 도구 보기" }));
+    expect(readStudioCanvasFocusMode(window.localStorage)).toBe("full-tools");
+    expect(result.current.uiDensityMode).toBe("simple");
+    focusHostView.unmount();
+
+    cleanup();
+    const hudSetDensity = vi.fn();
+    render(
+      <>
+        {renderStudioCanvasStageHud({
+          activeCatalogBrushName: "펜",
+          activePage: { id: "p1", elements: [] },
+          activePageIndex: 0,
+          appSettings: initial,
+          brushOpacity: 1,
+          canvasOnlyMode: false,
+          drawMode: "pen",
+          drawShape: "rect",
+          enterCanvasOnlyMode: vi.fn(),
+          eraserPresetActive: false,
+          fitCanvasToWidth: vi.fn(),
+          isMobile: false,
+          liveDrawPressureStore: {},
+          mobileImmersive: false,
+          pageSequenceOpen: false,
+          pressureCurve: 1,
+          quickShapeActive: false,
+          scale: 1,
+          selected: null,
+          setCanvasOnlyMode: vi.fn(),
+          setPageSequenceOpen: vi.fn(),
+          setStudioUiDensity: hudSetDensity,
+          setZoom: vi.fn(),
+          setZoomLocked: vi.fn(),
+          shapeFill: false,
+          stabilizer: 0,
+          stabilizerMode: "standard",
+          strokeWidth: 4,
+          symmetryType: "none",
+          t: (_k: string, fb?: string) => fb ?? _k,
+          toggleWheelCanvasMode: vi.fn(),
+          tool: "draw",
+          uiDensityMode: "simple",
+          viewBusyReason: undefined,
+          viewTransformSuppressed: false,
+          zoom: 1,
+          zoomInAtLimit: false,
+          zoomInUnavailableReason: undefined,
+          zoomLocked: false,
+          zoomOutAtLimit: false,
+          zoomOutUnavailableReason: undefined,
+        } as unknown as StudioCanvasStageHudContext)}
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /집중/u }));
+    expect(hudSetDensity).toHaveBeenCalledWith("focus");
+    expect(readStudioCanvasFocusMode(window.localStorage)).toBe("focus");
+  });
+
+  it("점(.studio-drawing-save-dot)이 없어도 첫 저장 전·대기 작업 중에는 '보관됨'을 절대 표시하지 않는다", () => {
+    const store = createStudioSaveSyncSignalStore();
+    const view = render(
+      <StudioMenubarContent
+        {...createProps({ uiDensityMode: "focus", saving: false, saveSyncStore: store })}
+      />,
+    );
+
+    const saveBtn = () => document.querySelector<HTMLButtonElement>('[data-studio-focus-action="save-status"]')!;
+    expect(saveBtn().getAttribute("data-studio-focus-save-state")).toBe("unsaved");
+    expect(saveBtn().getAttribute("aria-label")).toBe("보관 상태: 저장 전");
+
+    act(() => {
+      store.noteBaseline(1);
+      store.noteDurableGeneration(1);
+      store.noteDurableReceipt({ savedAtMs: 1_000, authority: "opfs-journal", sequence: 1, revision: 1, generation: 1 });
+      store.noteEditGeneration(2);
+    });
+    expect(saveBtn().getAttribute("data-studio-focus-save-state")).toBe("saving");
+    expect(saveBtn().getAttribute("aria-label")).toBe("보관 상태: 보관 중");
+
+    act(() => {
+      store.noteDurableGeneration(2);
+      store.noteDurableReceipt({ savedAtMs: 2_000, authority: "opfs-journal", sequence: 2, revision: 2, generation: 2 });
+    });
+    expect(saveBtn().getAttribute("data-studio-focus-save-state")).toBe("saved");
+    expect(saveBtn().getAttribute("aria-label")).toBe("보관 상태: 보관됨");
+
+    view.unmount();
+    const centerView = render(
+      <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+        <StudioSaveSyncStatusCenter journal={createEmptyOperationJournal("focus-empty")} />
+        <StudioCanvasFocusHost />
+      </StudioDocumentLayoutContext.Provider>,
+    );
+    expect(saveBtn().getAttribute("data-studio-focus-save-state")).toBe("unsaved");
+
+    const savedJournal = createJournalCheckpoint(createEmptyOperationJournal("focus-pending"), {});
+    centerView.rerender(
+      <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+        <StudioSaveSyncStatusCenter
+          journal={savedJournal}
+          statusOverride={{
+            documentId: "focus-pending",
+            localDurable: true,
+            pendingOperationsCount: 2,
+            lastSavedAt: 1_000,
+            lastCheckpointAt: 1_000,
+            cloudSyncStatus: "pending",
+            summaryText: "",
+          }}
+        />
+        <StudioCanvasFocusHost />
+      </StudioDocumentLayoutContext.Provider>,
+    );
+    expect(saveBtn().getAttribute("data-studio-focus-save-state")).toBe("saving");
+
+    centerView.rerender(
+      <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+        <StudioSaveSyncStatusCenter journal={savedJournal} />
+        <StudioCanvasFocusHost />
+      </StudioDocumentLayoutContext.Provider>,
+    );
+    expect(saveBtn().getAttribute("data-studio-focus-save-state")).toBe("saved");
+
+    centerView.rerender(
+      <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+        <StudioSaveSyncStatusCenter readOnlyTab journal={savedJournal} />
+        <StudioCanvasFocusHost />
+      </StudioDocumentLayoutContext.Provider>,
+    );
+    expect(saveBtn().getAttribute("data-studio-focus-save-state")).toBe("attention");
+  });
+
+  it("데스크톱 집중 모드에서 Menubar와 Host가 함께 마운트돼도 단일 집중 바만 그리고 activeTool·saveSyncStore를 정확히 반영한다", () => {
+    const store = createStudioSaveSyncSignalStore();
+    const stableHandlers = createHandlers();
+    render(
+      <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+        <StudioCanvasFocusHost />
+        <StudioMenubarContent
+          {...createProps({
+            uiDensityMode: "focus",
+            activeTool: "eraser",
+            saving: false,
+            saveSyncStore: store,
+            stableHandlers,
+          })}
+        />
+      </StudioDocumentLayoutContext.Provider>,
+    );
+
+    expect(document.querySelectorAll('[data-studio-canvas-focus-bar="true"]')).toHaveLength(1);
+    const eraserBtn = screen.getByRole("button", { name: "지우개" });
+    const penBtn = screen.getByRole("button", { name: "펜" });
+    expect(eraserBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(penBtn.getAttribute("aria-pressed")).toBe("false");
+
+    // 지우개 활성 상태에서 펜으로 전환 시 첫 클릭에서 퀵 팔레트를 열지 않고 도구만 전환한다.
+    fireEvent.click(penBtn);
+    expect(document.querySelector('[data-studio-focus-quick-palette="ink"]')).toBeNull();
+    expect(screen.getByRole("button", { name: /보관 상태:/ }).getAttribute("data-studio-focus-save-state")).toBe("unsaved");
   });
 });

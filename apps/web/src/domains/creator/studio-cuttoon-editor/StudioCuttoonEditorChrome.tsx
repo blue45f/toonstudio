@@ -376,7 +376,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           psdImportInputRef={psdImportInputRef}
           psdImportStatus={psdImportStatus}
           redoDisabled={menuEditRedoDisabled}
-          saving={saving}
+          saving={saving} saveSyncStore={s.saveSyncStore} activeTool={tool === "draw" ? (drawMode === "eraser" ? "eraser" : "pen") : "other"}
           setAiProvenanceOpen={setAiProvenanceOpen}
           setAnimaticTimelineOpen={setAnimaticTimelineOpen}
           setAssetRightsAuditOpen={setAssetRightsAuditOpen}
