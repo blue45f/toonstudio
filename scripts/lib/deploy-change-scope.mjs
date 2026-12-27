@@ -119,7 +119,7 @@ export function classifyDeployChangedFiles(rawChangedFiles) {
     if (
       SHARED_ROOT_FILES.has(file)
       || file.startsWith("patches/")
-      || file.startsWith("apps/api/data/")
+      || file.startsWith("data/catalog/")
       || file.startsWith("config/deployment/")
     ) {
       areas.shared.push(file);

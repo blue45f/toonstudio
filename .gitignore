@@ -106,7 +106,7 @@ __pycache__/
 *.db
 *.db-journal
 
-# 정적 카탈로그 빌드 산출물 (git 소스는 apps/api/data/catalog.json.gz). pnpm catalog:gen 으로 생성.
+# 정적 카탈로그 빌드 산출물 (git 소스는 data/catalog/catalog.json.gz). pnpm catalog:gen 으로 생성.
 /apps/web/public/data/
 /apps/web/public/assets/search/
 # 로케일 카탈로그 생성기(scripts/generate-app-i18n-catalog.mjs)가 카탈로그와 함께 쓰는 완성도 보고서.
