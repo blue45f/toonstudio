@@ -1,14 +1,17 @@
 import { X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { useStudioColorWorkspace } from "../color/StudioColorWorkspaceContext";
+import {
+  getStudioFocusQuickControlsSnapshot,
+  subscribeStudioFocusQuickControls,
+  type StudioFocusQuickBubbleVariant,
+  type StudioFocusQuickPaletteSection,
+} from "./studio-focus-quick-controls-bridge";
 import { rememberSharedStudioRecentColor } from "../workspace/recent-colors-bridge";
-
-export type StudioFocusQuickPaletteSection = "ink" | "bubble";
-export type StudioFocusQuickBubbleVariant = "speech" | "thought" | "shout";
 
 interface WarmInkSwatch {
   readonly hex: string;
@@ -19,7 +22,6 @@ interface WarmInkSwatch {
 interface QuickBrushStrokePreset {
   readonly width: number;
   readonly chipLabelKo: string;
-  readonly chipAriaLabel: string;
   readonly labelKo: string;
   readonly labelEn: string;
   readonly svgPath: string;
@@ -44,7 +46,6 @@ const QUICK_BRUSH_STROKES: readonly QuickBrushStrokePreset[] = [
   {
     width: 2,
     chipLabelKo: "2px",
-    chipAriaLabel: "브러시 크기 XS 2픽셀",
     labelKo: "가는 펜",
     labelEn: "Fine pen",
     svgPath: "M8 21C22 10 42 26 60 14C69 8 76 11 82 14",
@@ -52,7 +53,6 @@ const QUICK_BRUSH_STROKES: readonly QuickBrushStrokePreset[] = [
   {
     width: 6,
     chipLabelKo: "6px",
-    chipAriaLabel: "브러시 크기 S 6픽셀",
     labelKo: "표준 펜",
     labelEn: "Standard pen",
     svgPath: "M8 21C21 9 41 25 59 13C68 8 76 11 82 14",
@@ -60,7 +60,6 @@ const QUICK_BRUSH_STROKES: readonly QuickBrushStrokePreset[] = [
   {
     width: 12,
     chipLabelKo: "12px",
-    chipAriaLabel: "브러시 크기 M 12픽셀",
     labelKo: "굵은 붓",
     labelEn: "Bold brush",
     svgPath: "M8 20C21 9 41 24 58 13C67 8 75 11 82 15",
@@ -72,68 +71,6 @@ const QUICK_BUBBLE_SILHOUETTES: readonly QuickBubbleSilhouette[] = [
   { id: "thought", labelKo: "생각", labelEn: "Thought" },
   { id: "shout", labelKo: "외침", labelEn: "Shout" },
 ];
-
-function setNativeInputValue(input: HTMLInputElement, value: string): void {
-  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-  if (descriptor?.set) descriptor.set.call(input, value);
-  else input.value = value;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true }));
-}
-
-function applyStudioInkColor(hex: string): void {
-  if (typeof document === "undefined") return;
-  const target = hex.toLowerCase();
-  const recentButtons = document.querySelectorAll<HTMLButtonElement>('button[data-studio-recent-color="true"]');
-  for (const button of recentButtons) {
-    if (button.disabled) continue;
-    if ((button.getAttribute("aria-label") ?? "").toLowerCase().includes(target)) {
-      button.click();
-      return;
-    }
-  }
-  const hexInput = document.querySelector<HTMLInputElement>("[data-studio-color-hex]");
-  if (hexInput && !hexInput.disabled) {
-    setNativeInputValue(hexInput, hex);
-  }
-}
-
-function applyStudioStrokeWidth(preset: QuickBrushStrokePreset): void {
-  if (typeof document === "undefined") return;
-  const chipButton = document.querySelector<HTMLButtonElement>(
-    `button[aria-label="${preset.chipAriaLabel}"]`,
-  );
-  if (chipButton && !chipButton.disabled) {
-    chipButton.click();
-    return;
-  }
-  const rangeInput = document.querySelector<HTMLInputElement>(
-    '[data-studio-draw-primary-control="size"] input[type="range"]',
-  );
-  if (rangeInput && !rangeInput.disabled) {
-    setNativeInputValue(rangeInput, String(preset.width));
-  }
-}
-
-function clickMountedBubbleVariant(variant: StudioFocusQuickBubbleVariant): boolean {
-  if (typeof document === "undefined") return false;
-  const variantButton = document.querySelector<HTMLButtonElement>(
-    `button[data-studio-bubble-variant="${variant}"]`,
-  );
-  if (variantButton && !variantButton.disabled) {
-    variantButton.click();
-    return true;
-  }
-  return false;
-}
-
-function scheduleBubbleVariantClick(variant: StudioFocusQuickBubbleVariant, remainingFrames = 4): void {
-  if (typeof requestAnimationFrame !== "function" || remainingFrames <= 0) return;
-  requestAnimationFrame(() => {
-    if (clickMountedBubbleVariant(variant)) return;
-    scheduleBubbleVariantClick(variant, remainingFrames - 1);
-  });
-}
 
 function BubbleSilhouetteSvg({ id }: { readonly id: StudioFocusQuickBubbleVariant }) {
   if (id === "thought") {
@@ -175,23 +112,23 @@ function BubbleSilhouetteSvg({ id }: { readonly id: StudioFocusQuickBubbleVarian
   );
 }
 
-export interface StudioFocusQuickPaletteProps {
+interface StudioFocusQuickPaletteProps {
   readonly id: string;
   readonly section: StudioFocusQuickPaletteSection;
   readonly activeColor: string;
   readonly activeStrokeWidth: number;
   readonly activeBubbleVariant: StudioFocusQuickBubbleVariant;
   readonly onEnsurePen: () => void;
-  readonly onRequestBubbleMenu: () => void;
-  readonly onSelectColor: (hex: string) => void;
-  readonly onSelectStrokeWidth: (width: number) => void;
-  readonly onSelectBubbleVariant: (variant: StudioFocusQuickBubbleVariant) => void;
+  readonly onSelectColor?: (hex: string) => void;
+  readonly onSelectStrokeWidth?: (width: number) => void;
+  readonly onSelectBubbleVariant?: (variant: StudioFocusQuickBubbleVariant) => void;
   readonly onClose: () => void;
 }
 
 /**
  * 집중 캔버스 44px 상단 바 아래에 띄우는 비차단 잉크 · 획 · 말풍선 퀵 팔레트.
- * 패널 전체를 열지 않고도 잉크 6색, SVG 브러시 획 3종, 말풍선 실루엣 3종을 바로 선택한다.
+ * 편집기 브리지(StudioFocusQuickControlsOwner)를 통해 모바일 375px·Focus 모드에서도
+ * 실제 브러시 주색·굵기·말풍선 삽입으로 곧바로 연결하며, 연결 전에는 disabled로 정직 안내한다.
  */
 export function StudioFocusQuickPalette({
   id,
@@ -200,7 +137,6 @@ export function StudioFocusQuickPalette({
   activeStrokeWidth,
   activeBubbleVariant,
   onEnsurePen,
-  onRequestBubbleMenu,
   onSelectColor,
   onSelectStrokeWidth,
   onSelectBubbleVariant,
@@ -208,14 +144,30 @@ export function StudioFocusQuickPalette({
 }: StudioFocusQuickPaletteProps) {
   const bt = useBilingual("studio.canvasFocus.quickPalette");
   const colorWorkspace = useStudioColorWorkspace();
+  const owner = useSyncExternalStore(
+    subscribeStudioFocusQuickControls,
+    getStudioFocusQuickControlsSnapshot,
+    () => null,
+  );
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstInkRef = useRef<HTMLButtonElement>(null);
   const firstBubbleRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const canChangeColor = Boolean(owner || colorWorkspace || onSelectColor);
+  const canChangeStroke = Boolean(owner || onSelectStrokeWidth);
+  const canAddBubble = Boolean(owner || onSelectBubbleVariant);
+  const missingAnyControl = !canChangeColor || !canChangeStroke || !canAddBubble;
 
   useEffect(() => {
-    const focusTarget = section === "bubble" ? firstBubbleRef.current : firstInkRef.current;
+    const focusTarget =
+      section === "bubble" && canAddBubble
+        ? firstBubbleRef.current
+        : canChangeColor
+          ? firstInkRef.current
+          : closeButtonRef.current;
     focusTarget?.focus({ preventScroll: true });
-  }, [section]);
+  }, [section, canAddBubble, canChangeColor]);
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -240,34 +192,33 @@ export function StudioFocusQuickPalette({
   }, [onClose]);
 
   const handlePickInk = (swatch: WarmInkSwatch) => {
+    if (!canChangeColor) return;
     onEnsurePen();
-    onSelectColor(swatch.hex);
+    onSelectColor?.(swatch.hex);
     rememberSharedStudioRecentColor(swatch.hex);
-    if (colorWorkspace) {
-      colorWorkspace.onPrimaryChange(swatch.hex);
+    if (owner) {
+      owner.setColor(swatch.hex);
       return;
     }
-    applyStudioInkColor(swatch.hex);
+    colorWorkspace?.onPrimaryChange(swatch.hex);
   };
 
   const handlePickStroke = (preset: QuickBrushStrokePreset) => {
+    if (!canChangeStroke) return;
     onEnsurePen();
-    onSelectStrokeWidth(preset.width);
-    applyStudioStrokeWidth(preset);
+    onSelectStrokeWidth?.(preset.width);
+    owner?.setStrokeWidth(preset.width);
   };
 
   const handlePickBubble = (variant: StudioFocusQuickBubbleVariant) => {
-    onSelectBubbleVariant(variant);
-    if (clickMountedBubbleVariant(variant)) {
-      onClose();
-      return;
-    }
-    onRequestBubbleMenu();
-    scheduleBubbleVariantClick(variant);
+    if (!canAddBubble) return;
+    onSelectBubbleVariant?.(variant);
+    owner?.addBubble(variant);
     onClose();
   };
 
-  const normalizedActiveColor = activeColor.toLowerCase();
+  const resolvedColor = (owner?.color ?? colorWorkspace?.primary ?? activeColor).toLowerCase();
+  const resolvedStrokeWidth = owner?.strokeWidth ?? activeStrokeWidth;
 
   return (
     <div
@@ -294,6 +245,7 @@ export function StudioFocusQuickPalette({
           </p>
         </div>
         <button
+          ref={closeButtonRef}
           type="button"
           onClick={onClose}
           aria-label={bt("퀵 팔레트 닫기", "Close quick palette")}
@@ -303,23 +255,30 @@ export function StudioFocusQuickPalette({
         </button>
       </div>
 
+      {missingAnyControl ? (
+        <p role="status" data-studio-focus-quick-unavailable="true" className="rounded-lg bg-raised px-2.5 py-2 text-xs leading-snug text-fg-2">
+          {bt("편집기가 준비되면 색·획·말풍선을 바로 적용할 수 있어요.", "Ready to apply ink, stroke, and bubble once the editor loads.")}
+        </p>
+      ) : null}
+
       <section aria-label={bt("잉크 색상", "Ink colors")} className="space-y-1.5">
         <p className="text-xs font-semibold text-fg-2">{bt("잉크 색", "Ink color")}</p>
         <div role="group" aria-label={bt("따뜻한 잉크 6색", "Six warm ink colors")} className="grid grid-cols-6 gap-1">
           {WARM_INK_SWATCHES.map((swatch, index) => {
-            const active = normalizedActiveColor === swatch.hex.toLowerCase();
+            const active = resolvedColor === swatch.hex.toLowerCase();
             const label = bt(swatch.labelKo, swatch.labelEn);
             return (
               <button
                 key={swatch.hex}
                 ref={index === 0 ? firstInkRef : undefined}
                 type="button"
+                disabled={!canChangeColor}
                 data-studio-focus-ink-swatch={swatch.hex}
                 aria-label={`${label} ${swatch.hex}`}
                 aria-pressed={active}
                 onClick={() => handlePickInk(swatch)}
                 className={cn(
-                  "flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
+                  "flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none",
                   active ? "bg-accent-soft" : "bg-transparent",
                 )}
               >
@@ -341,18 +300,19 @@ export function StudioFocusQuickPalette({
         <p className="text-xs font-semibold text-fg-2">{bt("브러시 획", "Brush stroke")}</p>
         <div role="group" aria-label={bt("브러시 획 3종", "Three brush strokes")} className="grid grid-cols-3 gap-1.5">
           {QUICK_BRUSH_STROKES.map((preset) => {
-            const active = activeStrokeWidth === preset.width;
+            const active = resolvedStrokeWidth === preset.width;
             const label = bt(preset.labelKo, preset.labelEn);
             return (
               <button
                 key={preset.width}
                 type="button"
+                disabled={!canChangeStroke}
                 data-studio-focus-stroke-width={preset.width}
                 aria-label={`${label} ${preset.chipLabelKo}`}
                 aria-pressed={active}
                 onClick={() => handlePickStroke(preset)}
                 className={cn(
-                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
+                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none",
                   active
                     ? "bg-accent-soft text-accent"
                     : "bg-raised/70 text-fg hover:bg-raised",
@@ -385,12 +345,13 @@ export function StudioFocusQuickPalette({
                 key={bubble.id}
                 ref={index === 0 ? firstBubbleRef : undefined}
                 type="button"
+                disabled={!canAddBubble}
                 data-studio-focus-bubble-variant={bubble.id}
                 aria-label={label}
                 aria-pressed={active}
                 onClick={() => handlePickBubble(bubble.id)}
                 className={cn(
-                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
+                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none",
                   active
                     ? "bg-accent-soft text-accent"
                     : "bg-raised/70 text-fg hover:bg-raised",

@@ -33,6 +33,7 @@ import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../re
 import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
+import { registerStudioFocusQuickControlsOwner } from "../studio-shell/studio-focus-quick-controls-bridge";
 import { flushRegisteredStudioPendingStrokeCommits } from "./studio-pending-stroke-commit-flusher";
 import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
@@ -268,6 +269,13 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   );
   const colorWorkspaceSessionRef = useRef(s);
   useLayoutEffect(() => { colorWorkspaceSessionRef.current = s; });
+  useEffect(() => registerStudioFocusQuickControlsOwner({
+    color: s.color,
+    strokeWidth: s.studioOptionsBarsDrawModel.strokeWidth,
+    setColor: (hex) => colorWorkspaceSessionRef.current.studioOptionsBarsHandlers.setColor(hex),
+    setStrokeWidth: (width) => colorWorkspaceSessionRef.current.studioOptionsBarsHandlers.setStrokeWidth(width),
+    addBubble: (variant) => colorWorkspaceSessionRef.current.addBubble(variant, undefined, true),
+  }), [s.color, s.studioOptionsBarsDrawModel.strokeWidth]);
   const handleColorWorkspacePinnedChange = useCallback((pinned: boolean) => {
     const cur = colorWorkspaceSessionRef.current;
     cur.studioLeftToolRailHandlers.commitAppSettings({ ...cur.appSettings, general: { ...cur.appSettings.general, colorPanelPinned: pinned } });

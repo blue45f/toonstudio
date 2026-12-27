@@ -57,11 +57,13 @@ import {
   type StudioCanvasFocusCoreActionId,
   type StudioCanvasFocusMode,
 } from "./studio-canvas-focus-mode";
+import type {
+  StudioFocusQuickBubbleVariant,
+  StudioFocusQuickPaletteSection,
+} from "./studio-focus-quick-controls-bridge";
 
 type StudioCanvasFocusSaveState = "saved" | "saving" | "attention";
 type StudioCanvasFocusActiveTool = "pen" | "eraser" | "other";
-type StudioFocusPaletteSection = "ink" | "bubble";
-type StudioFocusBubbleVariant = "speech" | "thought" | "shout";
 
 const LazyStudioFocusQuickPalette = lazy(() =>
   import("./StudioFocusQuickPalette").then((module) => ({
@@ -85,7 +87,7 @@ interface StudioCanvasFocusBarProps {
   readonly onShowAllTools: () => void;
   readonly onSelectColor?: (hex: string) => void;
   readonly onSelectStrokeWidth?: (width: number) => void;
-  readonly onSelectBubbleVariant?: (variant: StudioFocusBubbleVariant) => void;
+  readonly onSelectBubbleVariant?: (variant: StudioFocusQuickBubbleVariant) => void;
 }
 
 const FOCUS_ACTION_BTN_BASE = cn(
@@ -123,11 +125,11 @@ export function StudioCanvasFocusBar({
   const paletteId = useId();
   const penBtnRef = useRef<HTMLButtonElement>(null);
   const bubbleBtnRef = useRef<HTMLButtonElement>(null);
-  const lastPaletteTriggerRef = useRef<StudioFocusPaletteSection>("ink");
-  const [paletteSection, setPaletteSection] = useState<StudioFocusPaletteSection | null>(null);
+  const lastPaletteTriggerRef = useRef<StudioFocusQuickPaletteSection>("ink");
+  const [paletteSection, setPaletteSection] = useState<StudioFocusQuickPaletteSection | null>(null);
   const [activeColor, setActiveColor] = useState("#16100c");
   const [activeStrokeWidth, setActiveStrokeWidth] = useState(6);
-  const [activeBubbleVariant, setActiveBubbleVariant] = useState<StudioFocusBubbleVariant>("speech");
+  const [activeBubbleVariant, setActiveBubbleVariant] = useState<StudioFocusQuickBubbleVariant>("speech");
 
   const closePaletteAndRestoreFocus = useCallback(() => {
     setPaletteSection(null);
@@ -135,7 +137,7 @@ export function StudioCanvasFocusBar({
     trigger?.focus({ preventScroll: true });
   }, []);
 
-  const openPalette = useCallback((section: StudioFocusPaletteSection) => {
+  const openPalette = useCallback((section: StudioFocusQuickPaletteSection) => {
     lastPaletteTriggerRef.current = section;
     setPaletteSection((prev) => (prev === section ? null : section));
   }, []);
@@ -389,18 +391,30 @@ export function StudioCanvasFocusBar({
             activeBubbleVariant={activeBubbleVariant}
             onEnsurePen={onPen}
             onRequestBubbleMenu={onBubble}
-            onSelectColor={(hex) => {
-              setActiveColor(hex);
-              onSelectColor?.(hex);
-            }}
-            onSelectStrokeWidth={(width) => {
-              setActiveStrokeWidth(width);
-              onSelectStrokeWidth?.(width);
-            }}
-            onSelectBubbleVariant={(variant) => {
-              setActiveBubbleVariant(variant);
-              onSelectBubbleVariant?.(variant);
-            }}
+            onSelectColor={
+              onSelectColor
+                ? (hex) => {
+                    setActiveColor(hex);
+                    onSelectColor(hex);
+                  }
+                : undefined
+            }
+            onSelectStrokeWidth={
+              onSelectStrokeWidth
+                ? (width) => {
+                    setActiveStrokeWidth(width);
+                    onSelectStrokeWidth(width);
+                  }
+                : undefined
+            }
+            onSelectBubbleVariant={
+              onSelectBubbleVariant
+                ? (variant) => {
+                    setActiveBubbleVariant(variant);
+                    onSelectBubbleVariant(variant);
+                  }
+                : undefined
+            }
             onClose={closePaletteAndRestoreFocus}
           />
         </Suspense>
