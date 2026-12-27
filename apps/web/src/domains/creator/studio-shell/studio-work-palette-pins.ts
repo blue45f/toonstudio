@@ -59,15 +59,11 @@ function sanitizeSwatchList(value: unknown): Swatches {
   return unique.length > 0 ? Object.freeze(unique) : EMPTY_SWATCHES;
 }
 
-// SQLite에 해당 작품의 행이 없을 때만 기존 고정색을 읽는다. 모두 해제한 행은 []로 남긴다.
-function readStoredColors(key: string, raw: string | null): Swatches {
+// 현재 SQLite 저장 형식만 읽는다. 레거시 localStorage 키는 읽거나 삭제하지 않는다.
+function readStoredColors(raw: string | null): Swatches {
+  if (raw === null) return EMPTY_SWATCHES;
   try {
-    if (raw !== null) return sanitizeSwatchList(JSON.parse(raw));
-    const previous = window.localStorage.getItem(NAMESPACE);
-    if (!previous) return EMPTY_SWATCHES;
-    const values: unknown = JSON.parse(previous);
-    if (!values || typeof values !== "object" || Array.isArray(values)) return EMPTY_SWATCHES;
-    return sanitizeSwatchList(Object.getOwnPropertyDescriptor(values, key)?.value);
+    return sanitizeSwatchList(JSON.parse(raw));
   } catch {
     return EMPTY_SWATCHES;
   }
@@ -133,7 +129,7 @@ async function synchronize(key: string, palette: WorkPalette, superseded = 0) {
       palette.refresh = false;
       const raw = await db.kvGet(NAMESPACE, key);
       // 복원 도중 들어온 고정·해제만 다시 적용해 다른 탭에서 추가한 색도 보존한다.
-      const stored = readStoredColors(key, raw);
+      const stored = readStoredColors(raw);
       if (superseded) {
         palette.edits.splice(0, superseded);
         superseded = 0;

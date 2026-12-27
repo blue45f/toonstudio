@@ -118,20 +118,23 @@ describe("useWorkPinnedSwatches", () => {
     expect(rows.has("work-b")).toBe(false);
   });
 
-  it("SQLite에 없는 작품만 기존 고정색을 읽고 모두 해제한 뒤에도 예전 값은 쓰거나 지우지 않는다", async () => {
+  it("SQLite에 없는 작품은 빈 목록으로 시작하고 기존 localStorage 데이터는 읽거나 변경하지 않는다", async () => {
     const original = JSON.stringify({ restored: ["#ABC", "#aabbcc", "invalid"], newer: ["#a00"] });
     window.localStorage.setItem(NAMESPACE, original);
     rows.set("newer", '["#225588"]');
-    const write = vi.spyOn(Storage.prototype, "setItem");
+    const getItem = vi.spyOn(Storage.prototype, "getItem");
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
     const { result } = renderHook(() => useWorkPinnedSwatches("restored"));
     const other = renderHook(() => useWorkPinnedSwatches("newer"));
-    await waitFor(() => expect(result.current.colors).toEqual(["#aabbcc"]));
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "restored"));
     await waitFor(() => expect(other.result.current.colors).toEqual(["#225588"]));
+    expect(result.current.colors).toEqual([]);
     expect(db.kvCompareAndSet).not.toHaveBeenCalled();
-    act(() => { result.current.unpin("#ABC"); });
-    await waitFor(() => expect(rows.get("restored")).toBe("[]"));
-    expect(db.kvCompareAndSet).toHaveBeenCalledWith(NAMESPACE, "restored", null, "[]");
-    expect(write).not.toHaveBeenCalled();
+    act(() => { result.current.pin("#ABC"); });
+    await waitFor(() => expect(rows.get("restored")).toBe('["#aabbcc"]'));
+    expect(db.kvCompareAndSet).toHaveBeenCalledWith(NAMESPACE, "restored", null, '["#aabbcc"]');
+    expect(getItem).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
     expect(window.localStorage.getItem(NAMESPACE)).toBe(original);
     expect(rows.get("newer")).toBe('["#225588"]');
   });
