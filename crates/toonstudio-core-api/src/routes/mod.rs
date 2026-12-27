@@ -545,6 +545,10 @@ pub fn dispatch_websocket_upgrade(
                 stroke_tsh1: Some(&state.stroke_tsh1),
                 stroke_user: stroke_user.as_deref(),
                 creator_state: &state.creator_studio,
+                pg17_stroke_active: studio_stroke_access::is_pg17_stroke_access_active(
+                    &state.config,
+                ),
+                pg_rw: state.pg_rw.as_deref(),
                 realtime_plane: state.realtime_plane.as_ref(),
             },
         );

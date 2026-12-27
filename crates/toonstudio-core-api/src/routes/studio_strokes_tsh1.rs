@@ -262,9 +262,9 @@ fn handle_inner(
         req.method != HttpMethod::Get,
     )?;
     match req.method {
-        HttpMethod::Post => post_strokes(req, room_id, default_domain, service, realtime_plane, realtime_hub, creator_state, pg17_active).map(Some),
+        HttpMethod::Post => post_strokes(req, room_id, default_domain, service, realtime_plane, realtime_hub, creator_state, pg17_active, pg_rw).map(Some),
         HttpMethod::Get => get_strokes(req, ctx, room_id, default_domain, service).map(Some),
-        HttpMethod::Delete => delete_stroke_tombstone(req, room_id, default_domain, service, realtime_plane, realtime_hub, creator_state, pg17_active).map(Some),
+        HttpMethod::Delete => delete_stroke_tombstone(req, room_id, default_domain, service, realtime_plane, realtime_hub, creator_state, pg17_active, pg_rw).map(Some),
         _ => Ok(None),
     }
 }
@@ -380,6 +380,7 @@ fn post_strokes(
     realtime_hub: Option<&RealtimeHub>,
     creator_state: &super::creator_studio_store::CreatorStudioState,
     pg17_active: bool,
+    pg_rw: Option<&crate::pg_rw::PgRwPool>,
 ) -> Result<HttpResponse, ApiError> {
     if req.body.len() > MAX_TSH1_WIRE_BODY_BYTES {
         return Err(ApiError::new(
@@ -555,18 +556,20 @@ fn post_strokes(
             let _ = plane.mirror_stroke_ops_no_digest(&room_id, &ops, wall_ms);
         }
     }
-    let broadcast_peers = if pg17_active {
-        0
-    } else {
-        realtime_hub
-            .and_then(|hub| {
-                wrap_stroke_wire_in_tscr_envelope(body_bytes).ok().map(|tscr| {
-                    hub.stroke_stream
-                        .fanout_raw_ws_tscr(&room_id, &tscr, None, creator_state)
-                })
+    let broadcast_peers = realtime_hub
+        .and_then(|hub| {
+            wrap_stroke_wire_in_tscr_envelope(body_bytes).ok().map(|tscr| {
+                hub.stroke_stream.fanout_raw_ws_tscr_with_mode(
+                    &room_id,
+                    &tscr,
+                    None,
+                    pg17_active,
+                    pg_rw,
+                    creator_state,
+                )
             })
-            .unwrap_or(0)
-    };
+        })
+        .unwrap_or(0);
 
     Ok(private_json(
         200,
@@ -663,6 +666,7 @@ fn delete_stroke_tombstone(
     realtime_hub: Option<&RealtimeHub>,
     creator_state: &super::creator_studio_store::CreatorStudioState,
     pg17_active: bool,
+    pg_rw: Option<&crate::pg_rw::PgRwPool>,
 ) -> Result<HttpResponse, ApiError> {
     let stroke_id = req
         .query_first("strokeId")
@@ -733,21 +737,23 @@ fn delete_stroke_tombstone(
     if let Some(plane) = realtime_plane {
         let _ = plane.mirror_stroke_ops_no_digest(&room_id, std::slice::from_ref(&tomb_op), wall_ms);
     }
-    let broadcast_peers = if pg17_active {
-        0
-    } else {
-        realtime_hub
-            .and_then(|hub| {
-                encode_tsht_tombstone_wire(0, fencing_epoch, hlc_packed, actor_id, &domain_id, stroke_id)
-                    .ok()
-                    .and_then(|tsht| wrap_stroke_wire_in_tscr_envelope(&tsht).ok())
-                    .map(|tscr| {
-                        hub.stroke_stream
-                            .fanout_raw_ws_tscr(&room_id, &tscr, None, creator_state)
-                    })
-            })
-            .unwrap_or(0)
-    };
+    let broadcast_peers = realtime_hub
+        .and_then(|hub| {
+            encode_tsht_tombstone_wire(0, fencing_epoch, hlc_packed, actor_id, &domain_id, stroke_id)
+                .ok()
+                .and_then(|tsht| wrap_stroke_wire_in_tscr_envelope(&tsht).ok())
+                .map(|tscr| {
+                    hub.stroke_stream.fanout_raw_ws_tscr_with_mode(
+                        &room_id,
+                        &tscr,
+                        None,
+                        pg17_active,
+                        pg_rw,
+                        creator_state,
+                    )
+                })
+        })
+        .unwrap_or(0);
 
     Ok(private_json(
         200,

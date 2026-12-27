@@ -188,8 +188,7 @@ pub(crate) fn require_access_pg17(
 }
 
 /// WS 팬아웃용 배치 권한 검사: 단일 잠금 없는 `SELECT`로 허용된 `user_id` 집합만 반환한다.
-/// 연동 지점: `realtime/tscr_stroke_stream.rs::fanout_raw_ws_tscr_pg17`.
-#[allow(dead_code)]
+/// 연동 지점: `realtime/tscr_stroke_stream.rs::fanout_raw_ws_tscr_with_mode`.
 pub(crate) fn filter_authorized_actors_pg17(
     pool: &PgRwPool,
     work_id: &str,
