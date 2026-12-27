@@ -2,7 +2,6 @@ import { resolveAdminRedirectHref, resolveAdminRoute } from "@toonstudio/contrac
 import { lazy, Suspense } from "react";
 
 import "../styles/admin.css";
-import { OperationPolicyPanel } from "../../domains/operations/operation-policy/OperationPolicyPanel";
 
 import { AdminAccess } from "./AdminAccess";
 import { AiOperationsAccess } from "./AiOperationsAccess";
@@ -15,6 +14,9 @@ import { WorkspaceAccess } from "./WorkspaceAccess";
 
 const AdminConsoleMount = lazy(() =>
   import("../../domains/console/public/admin-console-entry").then((m) => ({ default: m.AdminConsoleMount })),
+);
+const OperationPolicyPanel = lazy(() =>
+  import("../../domains/operations/operation-policy/OperationPolicyPanel").then((m) => ({ default: m.OperationPolicyPanel })),
 );
 
 function isConsoleDocumentRoute(pathname: string, queryView: string | null): boolean {
@@ -85,7 +87,9 @@ export function AdminApp() {
     </nav>
     {isOpsOverview ? <OpsOverviewAccess /> : isProductionChanges ? <ProductionChangeAccess /> : isAiOperations ? <AiOperationsAccess /> : (isFinalSubmission || isCoordination) ? <FinalSubmissionAccess coordination={isCoordination} /> : isBusinessPlan ? <BusinessPlanAccess /> : isWorkspace ? <WorkspaceAccess /> : isQuality ? <CiQualityAccess view={isCloudWork ? "cloud-work" : isNest ? "nestjs" : "quality"} /> : (
       <AdminAccess label="운영 정책·라이선스">
-        {(actor, access) => <OperationPolicyPanel key={actor.id} onUnauthorized={access.deny} />}
+        {(actor, access) => <Suspense fallback={<p role="status">운영 정책·라이선스 화면을 불러오고 있어요.</p>}>
+          <OperationPolicyPanel key={actor.id} onUnauthorized={access.deny} />
+        </Suspense>}
       </AdminAccess>
     )}
     {isPolicy && <details className="policy-card">

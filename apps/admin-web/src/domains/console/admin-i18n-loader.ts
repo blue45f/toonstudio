@@ -170,7 +170,30 @@ export function adminRestStatusText(
   );
 }
 
+const ADMIN_I18N_FETCH_TIMEOUT_MS = 10_000;
 const pendingLoads = new Map<string, Promise<void>>();
+
+async function fetchAdminI18nDictionary(url: string): Promise<Record<string, string> | null> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(
+    () => controller.abort(new DOMException("다국어 사전 응답 시간이 초과됐어요.", "TimeoutError")),
+    ADMIN_I18N_FETCH_TIMEOUT_MS,
+  );
+  try {
+    const response = await fetch(url, {
+      cache: "force-cache",
+      credentials: "same-origin",
+      signal: controller.signal,
+    });
+    if (!response?.ok) return null;
+    const dictionary: unknown = await response.clone().json();
+    return isStringDictionary(dictionary) ? dictionary : null;
+  } catch {
+    return null;
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
+}
 
 function isStringDictionary(data: unknown): data is Record<string, string> {
   if (!data || typeof data !== "object" || Array.isArray(data)) return false;
@@ -214,35 +237,17 @@ export async function loadAdminI18nLocale(
 
   const job = (async () => {
     // 단일 로케일 번들을 우선 1회 요청하고, 404 또는 실패 시 기존 네임스페이스 병렬 요청으로 폴백한다.
-    try {
-      const response = await fetch(`${normBaseUrl}i18n/admin/${assetLocale}.json`, {
-        cache: "force-cache",
-        credentials: "same-origin",
-      });
-      if (response?.ok) {
-        const dictionary: unknown = await response.clone().json();
-        if (isStringDictionary(dictionary)) {
-          registerAdminEntries(dictionary);
-          return;
-        }
-      }
-    } catch {
-      // 단일 번들 요청 실패 시 네임스페이스 분할 fetch로 폴백한다.
+    const bundled = await fetchAdminI18nDictionary(`${normBaseUrl}i18n/admin/${assetLocale}.json`);
+    if (bundled) {
+      registerAdminEntries(bundled);
+      return;
     }
 
-    const dictionaries = await Promise.all(ADMIN_I18N_NAMESPACES.map(async (namespace) => {
-      try {
-        const response = await fetch(adminI18nAssetUrl(assetLocale, baseUrl, namespace), {
-          cache: "force-cache",
-          credentials: "same-origin",
-        });
-        if (!response?.ok) return null;
-        const dictionary: unknown = await response.clone().json();
-        return isStringDictionary(dictionary) ? dictionary : null;
-      } catch {
-        return null;
-      }
-    }));
+    const dictionaries = await Promise.all(
+      ADMIN_I18N_NAMESPACES.map((namespace) =>
+        fetchAdminI18nDictionary(adminI18nAssetUrl(assetLocale, baseUrl, namespace)),
+      ),
+    );
     const merged: Record<string, string> = {};
     for (const dictionary of dictionaries) {
       if (dictionary) Object.assign(merged, dictionary);

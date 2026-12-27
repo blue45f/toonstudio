@@ -1,6 +1,7 @@
 import { parseNestBoardDocument } from "@toonstudio/contracts/admin-nestjs-quality";
 import { useEffect, useState } from "react";
 
+import { useVisibleInterval } from "../../../shared/lib/use-visible-interval";
 import { AdminOperationsPulseBar } from "../../../shared/ui/AdminOperationsPulseBar";
 
 import { NestEvidence, NestOverview, NestPaths, NestVersions, nestSections } from "./NestBoardViews";
@@ -35,10 +36,7 @@ function NestWorkspace({ role, verified, onUnauthorized }: Omit<Props, "userIden
   const [now, setNow] = useState(Date.now);
   const canEdit = verified && role === "admin" && view?.canEdit === true;
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  useVisibleInterval(() => setNow(Date.now()), 60_000);
   useEffect(() => {
     if (!dirty) return;
     const preventLoss = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };

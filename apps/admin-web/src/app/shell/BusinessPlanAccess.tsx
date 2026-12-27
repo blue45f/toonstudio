@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
-import { BusinessPlanBoard } from "../../domains/business-plan/BusinessPlanBoard";
 import { loadAdminIdentity, type AdminIdentity } from "../../platform/http/admin-identity";
+
+const BusinessPlanBoard = lazy(() =>
+  import("../../domains/business-plan/BusinessPlanBoard").then((module) => ({ default: module.BusinessPlanBoard })),
+);
 
 type Access = { phase: "checking" | "ready" | "denied"; actor: AdminIdentity | null; error: string };
 
@@ -72,7 +75,9 @@ export function BusinessPlanAccess() {
       <button type="button" onClick={() => setAttempt((value) => value + 1)}>관리자 권한 다시 확인</button>
     </div>}
     {access.actor && <div hidden={access.phase !== "ready"} inert={access.phase !== "ready"}>
-      <BusinessPlanBoard key={`${access.actor.id}:${access.actor.role}`} userIdentity={access.actor.id} />
+      <Suspense fallback={<p role="status">사업계획서 화면을 불러오고 있어요.</p>}>
+        <BusinessPlanBoard key={`${access.actor.id}:${access.actor.role}`} userIdentity={access.actor.id} />
+      </Suspense>
     </div>}
   </section>;
 }

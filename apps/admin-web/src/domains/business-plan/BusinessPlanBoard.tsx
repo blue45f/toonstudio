@@ -1,6 +1,7 @@
 import { getChecks, stats, todayKst } from "@toonstudio/contracts/business-plan";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useVisibleInterval } from "../../shared/lib/use-visible-interval";
 import { AdminOperationsPulseBar } from "../../shared/ui/AdminOperationsPulseBar";
 
 import { BusinessPlanPermissions } from "./business-plan-permissions";
@@ -28,7 +29,7 @@ function BusinessPlanWorkspace() {
   const [confirmReload, setConfirmReload] = useState(false);
   const [backupError, setBackupError] = useState("");
   const [, refreshClock] = useState(0);
-  useEffect(() => { const timer = window.setInterval(() => refreshClock((tick) => tick + 1), 60_000); return () => window.clearInterval(timer); }, []);
+  useVisibleInterval(() => refreshClock((tick) => tick + 1), 60_000);
   const now = new Date();
 
   if (denied) return <div className="business-plan"><BusinessPlanError error={error} /></div>;

@@ -1,5 +1,7 @@
 import { assessWorkspaceChange, assessWorkspaceEvidence, assessWorkspaceEvidenceSet, workspaceDuplicateGroups } from "@toonstudio/contracts/admin-workspace";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+import { useVisibleInterval } from "../../shared/lib/use-visible-interval";
 
 import { workspaceDate, WorkspaceBadge, WorkspaceLink } from "./workspace-ui";
 
@@ -10,22 +12,15 @@ const labels = { current: "저장된 관측 기준 유효", stale: "재확인 �
 export function WorkspaceEvidencePanel({ record, now }: { record: WorkspaceRecord; now?: Date }) {
   const [localNow, setLocalNow] = useState(() => new Date());
   const followLocalClock = now === undefined;
-  useEffect(() => {
-    if (!followLocalClock) return;
-    const refresh = () => setLocalNow(new Date());
-    const visible = () => { if (document.visibilityState === "visible") refresh(); };
-    const timer = window.setInterval(refresh, 60_000);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", visible);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", visible);
-    };
-  }, [followLocalClock]);
+  useVisibleInterval(() => setLocalNow(new Date()), 60_000, {
+    enabled: followLocalClock,
+    refreshOnFocus: true,
+    refreshImmediatelyOnVisible: true,
+  });
   const evaluatedAt = now ?? localNow;
   const target = record.evidenceTarget;
   const summary = target ? assessWorkspaceEvidenceSet(record.evidence ?? [], target, evaluatedAt) : null;
+  const supersededEvidenceIds = new Set(summary?.supersededEvidenceIds);
   const change = record.changeIdentity ? assessWorkspaceChange(record.changeIdentity, target && target.kind !== "document" ? target.main : undefined, evaluatedAt) : null;
   return <section className="workspace-panel" aria-label="CI·배포 증거">
     <header className="workspace-panel-header"><div><h3>CI·배포 증거</h3><p>성공 이력, 현재 대상, 실제 배포, 승인을 각각 확인해요.</p></div></header>
@@ -38,7 +33,7 @@ export function WorkspaceEvidencePanel({ record, now }: { record: WorkspaceRecor
         const assessment = target ? assessWorkspaceEvidence(evidence, target, evaluatedAt) : null;
         const current = Boolean(summary?.current && summary.evidenceId === evidence.id);
         const historyLabel = evidence.kind === "deployment" && evidence.phase === "image-built" ? "빌드 이력 · 적용 미확인" : "이전 실행 이력";
-        const label = summary?.supersededEvidenceIds.includes(evidence.id) ? historyLabel : assessment?.current && !current ? "집계 재확인 필요" : assessment ? labels[assessment.status] : "대조 대상 미입력";
+        const label = supersededEvidenceIds.has(evidence.id) ? historyLabel : assessment?.current && !current ? "집계 재확인 필요" : assessment ? labels[assessment.status] : "대조 대상 미입력";
         return <article key={evidence.id} className="workspace-evidence-entry">
           <div className="workspace-inline"><strong>{evidence.kind === "ci" ? `${evidence.workflow} · 실행 ${evidence.runId} / 회차 ${evidence.runAttempt}` : evidence.kind === "deployment" ? `${evidence.provider} · ${evidence.unit} · ${evidence.environment}` : `${evidence.documentId} · ${evidence.version}`}</strong><WorkspaceBadge tone={current ? "good" : assessment?.status === "failed" || assessment?.status === "mismatch" ? "bad" : "warn"}>{label}</WorkspaceBadge></div>
           <p>실제 검증·적용: {workspaceDate(evidence.kind === "ci" ? evidence.completedAt : evidence.kind === "deployment" ? evidence.appliedAt : evidence.verifiedAt)} · 수집: {workspaceDate(evidence.collectedAt)}</p>
@@ -56,5 +51,6 @@ export function WorkspaceEvidencePanel({ record, now }: { record: WorkspaceRecor
 export function WorkspaceDuplicateNotice({ records }: { records: WorkspaceRecord[] }) {
   const groups = workspaceDuplicateGroups(records);
   if (!groups.length) return null;
-  return <section className="workspace-alert" aria-label="중복 작업 확인"><h2>새 작업을 만들기 전에 확인하세요</h2><ul>{groups.map(group => <li key={group.key}>{group.reason === "same-pr" ? "같은 PR" : group.reason === "same-source" ? "같은 원본 항목" : "동일 변경 후보"}: {group.recordIds.map(id => records.find(record => record.id === id)?.title ?? id).join(" · ")}</li>)}</ul><p>PR 번호, 원본 항목, 실제 diff를 대조하고 기존 작업에 연결하세요. 제목이 비슷하다고 자동으로 병합하거나 PR을 새로 만들지 않아요.</p></section>;
+  const titleById = new Map(records.map(record => [record.id, record.title]));
+  return <section className="workspace-alert" aria-label="중복 작업 확인"><h2>새 작업을 만들기 전에 확인하세요</h2><ul>{groups.map(group => <li key={group.key}>{group.reason === "same-pr" ? "같은 PR" : group.reason === "same-source" ? "같은 원본 항목" : "동일 변경 후보"}: {group.recordIds.map(id => titleById.get(id) ?? id).join(" · ")}</li>)}</ul><p>PR 번호, 원본 항목, 실제 diff를 대조하고 기존 작업에 연결하세요. 제목이 비슷하다고 자동으로 병합하거나 PR을 새로 만들지 않아요.</p></section>;
 }

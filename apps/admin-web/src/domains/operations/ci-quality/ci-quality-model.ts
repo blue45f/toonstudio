@@ -39,6 +39,10 @@ export interface QualityFreshness {
 export const CI_QUALITY_REQUIRED_IDS = ["vitest", "playwright", "types", "lint", "csp", "licenses", "bundle", "harness", "architecture", "toolchain", "ci-core", "ci-verify"] as const;
 export const QUALITY_JSON_MAX_LENGTH = 2_000_000;
 export const QUALITY_HISTORY_LIMIT = 200;
+const FORBIDDEN_JSON_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const REQUIRED_ID_SET: ReadonlySet<string> = new Set(CI_QUALITY_REQUIRED_IDS);
+const TEST_CHECK_IDS = new Set(["vitest", "playwright"]);
+const QUALITY_CHECK_IDS = new Set(["types", "lint", "csp", "licenses", "bundle"]);
 const FUTURE_TOLERANCE = 300_000;
 const SHA_PATTERN = /^[a-f0-9]{40}$/iu;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/u;
@@ -137,7 +141,7 @@ function jsonObject(value: unknown): QualityJsonObject | null {
     if (Array.isArray(item)) return item.map(entry => visit(entry, depth + 1));
     if (item && typeof item === "object") {
       return Object.fromEntries(Object.entries(item).map(([key, entry]) => {
-        if (["__proto__", "constructor", "prototype"].includes(key) || key.length > 1000) throw new Error("CI 요약 JSON에 허용하지 않는 키가 있어요.");
+        if (FORBIDDEN_JSON_KEYS.has(key) || key.length > 1000) throw new Error("CI 요약 JSON에 허용하지 않는 키가 있어요.");
         return [key, visit(entry, depth + 1)];
       }));
     }
@@ -152,7 +156,7 @@ function check(value: unknown, now: number): QualityCheck {
   const id = identifier(c.id, "검증 ID");
   const group = c.group;
   if (group !== "tests" && group !== "quality" && group !== "gates") throw new Error("검증 분류가 올바르지 않아요.");
-  const expectedGroup = ["vitest", "playwright"].includes(id) ? "tests" : ["types", "lint", "csp", "licenses", "bundle"].includes(id) ? "quality" : "gates";
+  const expectedGroup = TEST_CHECK_IDS.has(id) ? "tests" : QUALITY_CHECK_IDS.has(id) ? "quality" : "gates";
   if (group !== expectedGroup) throw new Error("필수 검사와 전용 게이트의 분류는 바꿀 수 없어요.");
   const failure = object(c.failure, "실패 분석");
   const classification = failure.classification;
@@ -191,11 +195,13 @@ export function validateQualityBoard(value: unknown, now = Date.now()): QualityB
   const commit = object(b.commit, "기준 커밋");
   if (commit.source !== "remote-main" && commit.source !== "manual") throw new Error("커밋 관측 출처가 올바르지 않아요.");
   const checks = uniqueIds(list(b.checks, "검증 항목", 100).map(c => check(c, now)), "검증 항목");
-  for (const id of CI_QUALITY_REQUIRED_IDS) if (!checks.some(c => c.id === id)) throw new Error(`필수 검증 항목 ${id}가 빠졌어요.`);
+  const checkIds = new Set(checks.map(c => c.id));
+  for (const id of CI_QUALITY_REQUIRED_IDS) if (!checkIds.has(id)) throw new Error(`필수 검증 항목 ${id}가 빠졌어요.`);
   const qa = object(b.qa, "외부 QA 카탈로그");
   if (qa.provider !== "Testifly" || qa.integration !== "reference-only") throw new Error("Testifly는 reference-only 후보로만 관리해요.");
   const approvals = uniqueIds(list(b.approvals, "승인 대기", 3).map(a => approval(a, now)), "승인 대기");
-  if (approvals.length !== 3 || APPROVAL_IDS.some(id => !approvals.some(a => a.id === id))) throw new Error("코드 수정, 외부 배포, 계정 변경의 승인 대기 3종이 모두 필요해요.");
+  const approvalIds = new Set(approvals.map(a => a.id));
+  if (approvals.length !== 3 || APPROVAL_IDS.some(id => !approvalIds.has(id))) throw new Error("코드 수정, 외부 배포, 계정 변경의 승인 대기 3종이 모두 필요해요.");
   const history = uniqueIds(list(b.history, "기록 이력", QUALITY_HISTORY_LIMIT).map(entry => {
     const h = object(entry, "기록 이력");
     return { id: identifier(h.id, "이력 ID"), at: date(h.at, "기록 시각", now), text: text(h.text, "기록 내용", 1000) };
@@ -243,7 +249,7 @@ export function exportQualityBoardJson(board: QualityBoard, now = Date.now()): s
   return encoded;
 }
 export function createQualityGate(input: { name: string; subtitle: string; command: string; source: string }, id: string = `gate-${crypto.randomUUID()}`): QualityCheck {
-  if (!input.name.trim() || CI_QUALITY_REQUIRED_IDS.some(required => required === id)) throw new Error("새 전용 게이트의 이름과 고유 ID가 필요해요.");
+  if (!input.name.trim() || REQUIRED_ID_SET.has(id)) throw new Error("새 전용 게이트의 이름과 고유 ID가 필요해요.");
   return { ...input, id, group: "gates", icon: "shield", status: "unknown", sha: "", executedAt: "", scope: "", logUrl: "", summary: "", stats: { passed: null, failed: null, skipped: null, total: null, duration: null }, failure: { change: "", baseline: "", diff: "", cause: "", action: "", classification: "unknown" }, ciJson: null, updatedAt: "" };
 }
 export function appendQualityHistory(board: QualityBoard, message: string, now = Date.now(), id: string = crypto.randomUUID()): QualityBoard {
