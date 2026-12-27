@@ -151,6 +151,34 @@ function notifyLoss(event: StudioGpuDeviceLossEvent): void {
   }
 }
 
+function adapterSupportsFeature(adapter: GPUAdapter, name: GPUFeatureName): boolean {
+  try {
+    const features = (adapter as { readonly features?: { has?(feature: string): boolean } }).features;
+    return typeof features?.has === "function" && features.has(name);
+  } catch {
+    return false;
+  }
+}
+
+async function requestFabricDevice(
+  adapter: GPUAdapter,
+  generation: number,
+): Promise<GPUDevice | null> {
+  if (!adapterSupportsFeature(adapter, "timestamp-query")) {
+    return adapter.requestDevice();
+  }
+  try {
+    return await adapter.requestDevice({
+      requiredFeatures: ["timestamp-query"],
+    });
+  } catch {
+    // 일부 브라우저·드라이버는 features.has("timestamp-query")가 true여도 요구 시 실패한다.
+    // 이미 dispose 된 세대면 재시도하지 않고, 활성 세대면 옵션 없이 즉시 재시도한다.
+    if (generation !== fabricGeneration) return null;
+    return adapter.requestDevice();
+  }
+}
+
 async function createFabricState(
   gpu: GPU | null,
   generation: number,
@@ -164,7 +192,8 @@ async function createFabricState(
       powerPreference: "high-performance",
     });
     if (!adapter) return null;
-    const device = await adapter.requestDevice();
+    const device = await requestFabricDevice(adapter, generation);
+    if (!device) return null;
     if (generation !== fabricGeneration) {
       // 획득 도중 dispose 됨 — 새 디바이스를 조용히 정리하고 실패로 처리한다.
       safeDestroyDevice(device);
