@@ -323,13 +323,13 @@ describe("studio-dynamic-brush-tile-pool", () => {
     let capturedOptions: CanvasRenderingContext2DSettings | undefined;
     const factory = (w: number, h: number): StudioCoverageSurface => ({
       width: w, height: h,
-      getContext: (kind, opts) => {
+      getContext: (kind: "2d", opts?: CanvasRenderingContext2DSettings) => {
         capturedOptions = opts;
         const ctx = integratedHandle.canvas.getContext(kind, opts);
         if (ctx) vi.spyOn(ctx, "clearRect").mockImplementation(() => undefined);
         return ctx;
       },
-    });
+    } as unknown as StudioCoverageSurface);
     const rendered = renderStudioDynamicBrushCoverage(
       new RecordingDestination(),
       [mark({ x: 64, y: 64, radiusX: 10, radiusY: 10, alpha: 0.5 })],
@@ -347,8 +347,8 @@ describe("studio-dynamic-brush-tile-pool", () => {
     const handle = createMockCanvas(260, 260);
     const factory = (w: number, h: number): StudioCoverageSurface => ({
       width: w, height: h,
-      getContext: (kind, opts) => handle.canvas.getContext(kind, opts),
-    });
+      getContext: (kind: "2d", opts?: CanvasRenderingContext2DSettings) => handle.canvas.getContext(kind, opts),
+    } as unknown as StudioCoverageSurface);
     const mutableMark = mark({ x: 20, y: 20 });
     const mutableMarks = [mutableMark];
     expect(renderStudioDynamicBrushCoverage(
