@@ -1,5 +1,5 @@
 import { attachStudioVrmBlazerUnderarm } from "./studio-vrm-blazer-underarm";
-import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
+import { measureSpineInHips, studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import { createPortal, useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -1007,6 +1007,7 @@ export function measureStudioVrmWardrobeMetrics(vrm: VRM): WardrobeMetrics {
 
   const torso = measureTorsoSilhouette(vrm, { spine: node("spine"), up: upLocal, hips, neck: neckW, leftUpperArm: lUpArm, rightUpperArm: rUpArm });
   return sanitizeWardrobeMetrics({
+    spineInHips: measureSpineInHips(node("hips"), node("spine"), upLocal, torso?.forward),
     source: rigSource, torso: torso?.silhouette, torsoForward: torso?.forward,
     shoulderW: localDistanceBetween("spine", lUpArm, rUpArm),
     hipW: localDistanceBetween("hips", lUpLeg, rUpLeg),

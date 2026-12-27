@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { bodySilhouetteSignature, buildBodySilhouette } from "./studio-vrm-body-silhouette";
 import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
+import { buildGarmentParts } from "./studio-vrm-wardrobe";
 import { buildStudioVrmGarmentGeometry } from "./studio-vrm-skinned-garment";
 import {
   isStudioAuthoredAttachment,
@@ -297,6 +298,29 @@ describe("torso sample pipeline", () => {
 });
 
 describe("measureStudioVrmWardrobeMetrics torso", () => {
+  it.each([0, Math.PI])("골반과 척추 사이의 기울기가 달라도 벨트는 상의와 같은 단면을 따른다 (%s)", yaw => {
+    const rig = createRestRig();
+    const hips = requireBone(rig, "hips");
+    const spine = requireBone(rig, "spine");
+    hips.rotation.set(0.21, yaw, 0);
+    spine.rotation.set(-0.17, yaw, 0);
+    rig.scene.updateMatrixWorld(true);
+    attachEllipticalTorsoMesh(rig, spine, [spine]);
+    const m = measureStudioVrmWardrobeMetrics(rig.vrm);
+    const [shirt] = buildGarmentParts("sweater", m);
+    const belt = buildGarmentParts("wide", m).find(part => part.colorRegion === "belt");
+    if (!belt || !shirt || !m.spineInHips) throw new Error("허리선이 없습니다.");
+    const upper = spine.matrixWorld.clone().multiply(studioVrmGarmentPartMatrix(shirt));
+    const lower = hips.matrixWorld.clone().multiply(studioVrmGarmentPartMatrix(belt));
+    const relative = upper.invert().multiply(lower);
+    const y = new THREE.Vector3(0, 1, 0);
+    const front = new THREE.Vector3(0, 0, 1);
+    expect(y.clone().transformDirection(relative).distanceTo(y)).toBeLessThan(1e-6);
+    expect(front.clone().transformDirection(relative).distanceTo(front)).toBeLessThan(1e-6);
+    const center = new THREE.Vector3().setFromMatrixPosition(relative);
+    expect(Math.hypot(center.x, center.z)).toBeLessThan(1e-6);
+  });
+
   it("가슴과 안쪽 상의를 움직이는 보조 본도 몸통 실측에 포함한다", () => {
     const rig = createRestRig();
     const secondary = new THREE.Bone();

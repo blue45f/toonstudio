@@ -1,5 +1,6 @@
 import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import * as THREE from "three";
+import { buildGarmentDetail } from "./studio-vrm-garment-detail-geometry";
 import { buildStudioVrmBlazerGeometry, shapeStudioVrmBlazerSleeveCap } from "./studio-vrm-blazer-geometry";
 
 import type {
@@ -477,6 +478,7 @@ export function buildStudioVrmGarmentGeometry(shape: GarmentShape): THREE.Buffer
       return new THREE.CylinderGeometry(shape.rTop, shape.rBottom, shape.h, 40, 4, shape.open ?? false);
     case "lathe": {
       const segments = boundedSegments(shape.segments, 40, 40, 256);
+      if (shape.detail) return buildGarmentDetail(shape, shape.detail);
       if (shape.tailoring) return buildStudioVrmBlazerGeometry(shape, segments);
       // 어떤 링도 depth를 선언하지 않으면 단면은 정원이라 회전체와 완전히 같다. 이때는 three
       // 구현을 그대로 써야 기존 아이템의 정점·영수증 서명이 한 비트도 움직이지 않는다.
@@ -895,8 +897,9 @@ function appendContinuousLimb(
     ringRadii.push(THREE.MathUtils.lerp(torso ? radii[0]! : cut, radii[1]!, torso ? t : smoothstep(0.6, 1, t)));
     ringInfluences.push(jointInfluences(upperBoneName, lowerBoneName, THREE.MathUtils.lerp(start, 1, t)));
   }
-  const opposite = torso && boneNodes.get(upperBoneName === "leftUpperArm" ? "rightUpperArm" : "leftUpperArm");
-  if (upperPart.skinMode === "set-in-sleeve" && opposite) {
+  const opposite = upperPart.skinMode === "set-in-sleeve"
+    && boneNodes.get(upperBoneName === "leftUpperArm" ? "rightUpperArm" : "leftUpperArm");
+  if (opposite) {
     const joint = upperBone.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInverse);
     const other = opposite.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInverse);
     const chest = boneIndices.has("chest") ? "chest" : "spine";

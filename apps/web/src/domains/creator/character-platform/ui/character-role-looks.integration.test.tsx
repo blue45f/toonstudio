@@ -238,7 +238,8 @@ describe("배역에 맞춰 옷과 외형을 함께 바꾸기", () => {
     const originals = ["Shirt", "Jacket", "Pants", "Dress", "Boots"];
     expect(visible()).toEqual(originals);
     await settle(() => { expect(state().binding.roleLooks?.apply(florist, florist.name.ko)).toBe(true); });
-    expect(visible()).toEqual(["Shirt"]);
+    expect(visible()).toEqual([]);
+    expect(visible(false)).toEqual(originals);
     await settle(() => { expect(state().binding.roleLooks?.apply(vendor, vendor.name.ko)).toBe(true); });
     expect(visible(false)).toEqual(originals);
     expect(visible()).toEqual(["Jacket"]);
@@ -247,11 +248,13 @@ describe("배역에 맞춰 옷과 외형을 함께 바꾸기", () => {
     await settle(() => state().binding.setCompareActive(false));
     expect(visible()).toEqual(["Jacket"]);
     await settle(() => state().binding.undo());
-    expect(visible()).toEqual(["Shirt"]);
+    expect(visible()).toEqual([]);
+    expect(visible(false)).toEqual(originals);
     await settle(() => state().binding.undo());
     expect(visible()).toEqual(originals);
     await settle(() => state().binding.redo());
-    expect(visible()).toEqual(["Shirt"]);
+    expect(visible()).toEqual([]);
+    expect(visible(false)).toEqual(originals);
   });
 
   it("배역 변경 시 직접 멘 가방은 그대로 두고 장식만 교체한다. 의상 편집도 따로 취소할 수 있다", async () => {
