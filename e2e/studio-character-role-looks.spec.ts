@@ -7,8 +7,8 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
 import {
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE,
-  renderedStageSample, waitForStageAssistant, waitForStageInsertion,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, PREPARE,
+  renderedStageSample, settledStageFrame, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 
 // 앱의 프리셋으로 기대값을 계산하면 잘못 연결된 카드도 통과한다. 원고에 남아야 할 특징을 따로 검사한다.
@@ -144,27 +144,20 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await activate(full);
             await expect(full).toHaveAttribute("aria-pressed", "true");
             const canvas = figure(editor);
-            const sample = async () => {
+            const sample = async (matchesCenter?: (pixels: number[]) => boolean) => {
               await expect(place).toBeEnabled({ timeout: PREPARE });
-              await renderedStageSample(canvas, undefined, PREPARE);
-              return frameSample(canvas, "center");
+              const frame = await settledStageFrame(canvas, { timeout: PREPARE, matchesCenter });
+              return frame.center;
             };
             await expect(card).toHaveAttribute("aria-pressed", "false");
             const before = await sample();
             await activate(card);
             await expect(card).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
             // 선택 표시가 없는 캔버스 가운데만 같은 구도로 비교한다.
-            await expect.poll(async () => changedArea(before, await frameSample(canvas, "center")), {
-              timeout: PREPARE, message: "같은 전신 구도에서 배역의 외형이 실제로 바뀌어야 해요.",
-            }).toBeGreaterThan(0.035);
-            const dressed = await sample();
+            const dressed = await sample(frame => changedArea(before, frame) > 0.035);
             expect(changedArea(before, dressed)).toBeGreaterThan(0.035);
             const expectAppearance = async (expected: number[], other: number[]) => {
-              await expect.poll(async () => {
-                const frame = await frameSample(canvas, "center");
-                return changedArea(expected, frame) < changedArea(other, frame);
-              }, { timeout: PREPARE }).toBe(true);
-              const settled = await sample();
+              const settled = await sample(frame => changedArea(expected, frame) < changedArea(other, frame));
               expect(changedArea(expected, settled)).toBeLessThan(changedArea(other, settled));
             };
             await activate(button(editor, "실행 취소"));
