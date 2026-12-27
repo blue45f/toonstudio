@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { StudioSfxPicker } from "./lettering/StudioSfxPicker";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 
 import { StudioSceneTemplateBrowser } from "./catalog/studio-catalog-lazy-ui";
 import { StudioCharmBarToggleButton } from "./charm/StudioCharmBarControls";
@@ -194,6 +194,13 @@ export function StudioAssetToolPopoverBody({
     saveSelectionAsClip,
     toggleAssetFavorite,
   } = toolBelt.stableHandlers;
+
+  useEffect(() => {
+    if (menu !== "asset") return;
+    void import("./assets/serial-reverse-asset-store")
+      .then((mod) => mod.loadSerialReverseAssetCache())
+      .catch(() => undefined);
+  }, [menu]);
 
   return (
     <>

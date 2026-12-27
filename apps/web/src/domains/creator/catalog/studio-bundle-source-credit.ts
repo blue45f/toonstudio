@@ -1,10 +1,16 @@
 import { requireStudioBundleSourceCredit, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
 
 import { createStudioCommunityAssetCredit, type StudioCommunityAssetCredit } from "../workspace/community-asset-license";
+import {
+  peekSerialReverseAssetMetadata,
+  readSerialReverseAssetMetadata,
+  type SerialReverseAssetMetadata,
+} from "../assets/serial-reverse-asset-store";
 import type { StudioAsset, StudioAssetRightsMetadata } from "../assets/asset-library";
-import type { StudioBundleAsset } from "../workspace/bundle-asset-delivery";
-import type { El, FrameEl, ImageEl } from "../studio-element-model";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
+import type { StudioBundleAsset } from "../workspace/bundle-asset-delivery";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type { El, FrameEl, ImageEl } from "../studio-element-model";
 
 export { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit, studioBundleCreditMatchesSource, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
 
@@ -38,13 +44,13 @@ export function studioBundleSourceCreditProperties(input: { readonly bundleSourc
 }
 
 export type StudioAssetInsertMetadataPatch =
-  Pick<ImageEl, "bundleSourceCredit" | "communityAssetCredit" | "aiProvenance"> & { name?: string };
+  Pick<ImageEl, "bundleSourceCredit" | "communityAssetCredit" | "sourceRights" | "aiProvenance"> & { name?: string };
 
 type AddImage = (
   src: string,
   width: number,
   height: number,
-  provenance?: undefined,
+  provenance?: StudioPublishAiProvenance | undefined,
   animated?: boolean,
   patch?: StudioAssetInsertMetadataPatch,
 ) => boolean;
@@ -124,11 +130,55 @@ export function studioAssetInsertMetadataPatch(input: {
   };
 }
 
-/** 번들 출처·권리·이름 메타데이터를 함께 보존해 캔버스에 이미지를 삽입한다. */
+function serialMetadataPatch(
+  meta: SerialReverseAssetMetadata | null,
+): (Pick<ImageEl, "sourceRights" | "aiProvenance"> & { name?: string }) | null {
+  if (!meta) return null;
+  return {
+    name: meta.name,
+    sourceRights: meta.sourceRights,
+    ...(meta.aiProvenance ? { aiProvenance: meta.aiProvenance } : {}),
+  };
+}
+
+function peekSerialMetadataForAsset(asset: StudioAsset): SerialReverseAssetMetadata | null {
+  return peekSerialReverseAssetMetadata(asset.id)
+    ?? (asset.contentHash ? peekSerialReverseAssetMetadata(asset.contentHash) : null);
+}
+
+function mergeInsertPatch(
+  base: StudioAssetInsertMetadataPatch,
+  serial: (Pick<ImageEl, "sourceRights" | "aiProvenance"> & { name?: string }) | null,
+): StudioAssetInsertMetadataPatch {
+  if (!serial) return base;
+  return {
+    ...base,
+    ...(serial.name ? { name: serial.name } : {}),
+    sourceRights: serial.sourceRights,
+    ...(serial.aiProvenance ? { aiProvenance: serial.aiProvenance } : {}),
+  };
+}
+
+/** 번들 출처·권리·역자산화 메타데이터를 함께 보존해 캔버스에 이미지를 삽입한다. */
 export function insertStudioAssetWithBundleCredit(asset: StudioAsset, addImage: AddImage): boolean {
-  const patch = studioAssetInsertMetadataPatch(asset);
+  const serialPatch = serialMetadataPatch(peekSerialMetadataForAsset(asset));
+  const patch = mergeInsertPatch(studioAssetInsertMetadataPatch(asset), serialPatch);
   if (Object.keys(patch).length === 0) return addImage(asset.dataUrl, asset.width, asset.height);
-  return addImage(asset.dataUrl, asset.width, asset.height, undefined, false, patch);
+  return addImage(asset.dataUrl, asset.width, asset.height, serialPatch?.aiProvenance, false, patch);
+}
+
+/** 저장소에서 연재 역자산화 메타데이터를 읽은 뒤 name·sourceRights·aiProvenance를 복원해 삽입한다. */
+export async function insertStudioAssetWithProvenance(
+  asset: StudioAsset,
+  addImage: AddImage,
+  store?: StudioAsyncKeyValueStore,
+): Promise<boolean> {
+  const serialMeta = (await readSerialReverseAssetMetadata(asset.id, store))
+    ?? (asset.contentHash ? await readSerialReverseAssetMetadata(asset.contentHash, store) : null);
+  const serialPatch = serialMetadataPatch(serialMeta);
+  const patch = mergeInsertPatch(studioAssetInsertMetadataPatch(asset), serialPatch);
+  if (Object.keys(patch).length === 0) return addImage(asset.dataUrl, asset.width, asset.height);
+  return addImage(asset.dataUrl, asset.width, asset.height, serialPatch?.aiProvenance, false, patch);
 }
 
 export function canonicalizeStudioBundleCreditElement(value: unknown): unknown {

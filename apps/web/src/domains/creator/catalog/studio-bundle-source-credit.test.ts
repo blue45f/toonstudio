@@ -2,9 +2,22 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import { StudioWorkAssetElementSchema, StudioWorkAssetManifestSchema, parseStudioWorkAssetStructuredEditValue } from "@toonstudio/contracts/studio-work-asset-contract";
+import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
 import { createAssetRecord } from "../assets/asset-library";
 import { projectStudioAssetRightsUsages } from "../assets/asset-rights-projection";
-import { applyStudioBundleSourcePatch, insertStudioAssetWithBundleCredit, parseStudioBundleSourceCredit, studioBundleAssetRights, studioBundleFrameBackgroundPatch, studioBundleCreditMatchesSource } from "./studio-bundle-source-credit";
+import {
+  clearSerialReverseAssetCacheForTests,
+  saveSerialReverseAssetMetadata,
+} from "../assets/serial-reverse-asset-store";
+import {
+  applyStudioBundleSourcePatch,
+  insertStudioAssetWithBundleCredit,
+  insertStudioAssetWithProvenance,
+  parseStudioBundleSourceCredit,
+  studioBundleAssetRights,
+  studioBundleFrameBackgroundPatch,
+  studioBundleCreditMatchesSource,
+} from "./studio-bundle-source-credit";
 import { studioBundleCreditFixture } from "./studio-bundle-source-credit.test-fixture";
 import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
@@ -179,5 +192,43 @@ describe("번들 렌더의 정식 출처 계약", () => {
     expect(parseStudioProjectFile(project({ ...IMAGE, src, bundleSourceCredit: CREDIT })).pagesList[0]?.elements[0]).toMatchObject({ src });
     expect(studioBundleCreditMatchesSource(CREDIT, src)).toBe(false);
     expect(studioBundleCreditMatchesSource(credit, src)).toBe(true);
+  });
+
+  it("연재 역자산화 소재 삽입 시 name·sourceRights·aiProvenance를 복원한다", async () => {
+    clearSerialReverseAssetCacheForTests();
+    const map = new Map<string, string>();
+    const kv = {
+      get: async (key: string) => map.get(key) ?? null,
+      set: async (key: string, value: string) => { map.set(key, value); },
+      delete: async (key: string) => { map.delete(key); },
+    };
+    const sourceRights = createPanelImportRights({
+      confirmed: true,
+      attestedAt: "2026-12-27T10:00:00.000Z",
+      source: { fileName: "cut.png", mimeType: "image/png", sizeBytes: 12, width: 10, height: 10, sha256: "e".repeat(64) },
+    });
+    const aiProvenance = { action: "edited" as const, provider: "local", model: "cutout" };
+    const contentHash = `sha256:${"f".repeat(64)}` as const;
+    await saveSerialReverseAssetMetadata({
+      assetId: "serial-asset-1",
+      contentHash,
+      name: "12화 주인공 컷",
+      role: "serial-fg",
+      episode: "12화",
+      sourceRights,
+      aiProvenance,
+    }, kv);
+
+    const record = createAssetRecord({ name: "임시 이름", dataUrl: IMAGE.src, width: 10, height: 10, contentHash }, "serial-asset-1");
+    const add = vi.fn(() => true);
+    expect(await insertStudioAssetWithProvenance(record, add, kv)).toBe(true);
+    expect(add).toHaveBeenLastCalledWith(
+      IMAGE.src,
+      10,
+      10,
+      aiProvenance,
+      false,
+      { name: "12화 주인공 컷", sourceRights, aiProvenance },
+    );
   });
 });
