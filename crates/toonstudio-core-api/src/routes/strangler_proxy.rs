@@ -272,6 +272,8 @@ pub fn handle_with_mode(
         ));
     };
 
+    crate::http_metrics::lane("nest");
+    let _upstream = crate::http_metrics::stage("upstream");
     forward_http(req, ctx, upstream_origin)
 }
 
@@ -510,6 +512,7 @@ pub fn handle_websocket_upgrade(
         write_ws_api_error(&mut client_stream, req, err, ctx, config);
         return;
     }
+    crate::http_metrics::lane("nest_ws");
     let mut upstream = match origin.connect_tcp(Duration::from_secs(10)) {
         Ok(s) => s,
         Err(err) => {
@@ -578,8 +581,10 @@ pub fn handle_websocket_upgrade(
         || (!buf.is_empty() && client_stream.write_all(&buf).is_err())
         || client_stream.flush().is_err()
     {
+        crate::http_metrics::finish(101, true, 0);
         return;
     }
+    crate::http_metrics::finish(101, false, 0);
 
     let _ = client_stream.set_write_timeout(None);
     let _ = upstream.set_write_timeout(None);
@@ -672,8 +677,14 @@ fn write_ws_http_response(stream: &mut TcpStream, res: HttpResponse) {
     wire.extend_from_slice(b"Content-Length: ");
     wire.extend_from_slice(lbuf.format(bytes.len()).as_bytes());
     wire.extend_from_slice(b"\r\nConnection: close\r\n\r\n");
-    let _ = write_pair(stream, &wire, &bytes);
-    let _ = stream.flush();
+    let failed = write_pair(stream, &wire, &bytes)
+        .and_then(|_| stream.flush())
+        .is_err();
+    crate::http_metrics::finish(
+        res.status,
+        failed,
+        if failed { 0 } else { bytes.len() as u64 },
+    );
 }
 
 fn write_ws_api_error(

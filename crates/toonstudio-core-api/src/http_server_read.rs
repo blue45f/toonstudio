@@ -92,7 +92,7 @@ fn set_read_timeout_if_changed(
     }
 }
 
-fn wait_for_request_bytes(
+pub(super) fn wait_for_request_bytes(
     reader: &mut BufReader<TcpStream>,
     stop: &AtomicBool,
     current_timeout: &mut Option<Duration>,

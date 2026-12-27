@@ -93,6 +93,7 @@ fn main() {
         })
     );
 
+    let _metrics = toonstudio_core_api::http_metrics::start();
     let shutdown_on_stdin_eof =
         std::env::var("CORE_API_SHUTDOWN_ON_STDIN_EOF").as_deref() == Ok("1");
     if shutdown_on_stdin_eof {

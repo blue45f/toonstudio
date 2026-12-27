@@ -9,6 +9,7 @@ pub mod config;
 pub mod crypto;
 pub mod fortune_zodiac;
 pub mod gzip_inflate;
+pub mod http_metrics;
 pub mod http_server;
 mod http_server_read;
 mod http_server_write;

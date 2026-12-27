@@ -100,6 +100,7 @@ pub(crate) fn write_http_response_with_buf(
             if !is_head {
                 for frame in frames {
                     write_chunk(writer, frame.as_bytes())?;
+                    crate::http_metrics::streamed(frame.len());
                 }
                 writer.write_all(b"0\r\n\r\n")?;
                 writer.flush()?;

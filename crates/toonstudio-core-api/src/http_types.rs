@@ -551,7 +551,9 @@ pub(crate) fn stream_sse_channel(
             return Ok(());
         }
         write_chunk_vectored(w, data)?;
-        w.flush()
+        w.flush()?;
+        crate::http_metrics::streamed(data.len());
+        Ok(())
     };
 
     loop {
