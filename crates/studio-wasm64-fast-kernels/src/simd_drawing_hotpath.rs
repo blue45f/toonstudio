@@ -335,6 +335,8 @@ pub(crate) mod wasm_simd {
         true
     }
 
+    const LUMINOUS_SIMD_MAX_SCALED: f32 = 2_147_483_520.0;
+
     #[inline(always)]
     fn quantize_luminous_f32x4(v: v128) -> v128 {
         let scale = f32x4_splat(crate::LUMINOUS_QUANTIZE_SCALE);
@@ -347,7 +349,7 @@ pub(crate) mod wasm_simd {
         let finite = f32x4_lt(abs_v, f32x4_splat(f32::INFINITY));
         let scaled = f32x4_mul(v, scale);
         // `i32x4_trunc_sat_f32x4` 포화 경계(|scaled| < 2^31) 내에서는 스칼라 `i64` 캐스팅과 일치
-        let in_i32 = f32x4_lt(f32x4_abs(scaled), f32x4_splat(2_147_483_520.0));
+        let in_i32 = f32x4_lt(f32x4_abs(scaled), f32x4_splat(LUMINOUS_SIMD_MAX_SCALED));
         let trunc = f32x4_convert_i32x4(i32x4_trunc_sat_f32x4(scaled));
         let frac = f32x4_sub(scaled, trunc);
         let up = v128_and(one, f32x4_ge(frac, half));
@@ -442,14 +444,36 @@ pub(crate) mod wasm_simd {
                 let ny0 = f32x4_mul(ny, safe_r0);
                 let nx1 = f32x4_mul(nx, safe_r1);
                 let ny1 = f32x4_mul(ny, safe_r1);
-                let qx0 = quantize_luminous_f32x4(f32x4_add(x0, nx0));
-                let qy0 = quantize_luminous_f32x4(f32x4_add(y0, ny0));
-                let qx1 = quantize_luminous_f32x4(f32x4_add(x1, nx1));
-                let qy1 = quantize_luminous_f32x4(f32x4_add(y1, ny1));
-                let qx2 = quantize_luminous_f32x4(f32x4_sub(x1, nx1));
-                let qy2 = quantize_luminous_f32x4(f32x4_sub(y1, ny1));
-                let qx3 = quantize_luminous_f32x4(f32x4_sub(x0, nx0));
-                let qy3 = quantize_luminous_f32x4(f32x4_sub(y0, ny0));
+                let scale = f32x4_splat(crate::LUMINOUS_QUANTIZE_SCALE);
+                let limit = f32x4_splat(LUMINOUS_SIMD_MAX_SCALED);
+                let vx0 = f32x4_add(x0, nx0);
+                let vy0 = f32x4_add(y0, ny0);
+                let vx1 = f32x4_add(x1, nx1);
+                let vy1 = f32x4_add(y1, ny1);
+                let vx2 = f32x4_sub(x1, nx1);
+                let vy2 = f32x4_sub(y1, ny1);
+                let vx3 = f32x4_sub(x0, nx0);
+                let vy3 = f32x4_sub(y0, ny0);
+                let in_range = |v: v128| f32x4_lt(f32x4_abs(f32x4_mul(v, scale)), limit);
+                let all_in_range = v128_and(
+                    v128_and(
+                        v128_and(in_range(vx0), in_range(vy0)),
+                        v128_and(in_range(vx1), in_range(vy1)),
+                    ),
+                    v128_and(
+                        v128_and(in_range(vx2), in_range(vy2)),
+                        v128_and(in_range(vx3), in_range(vy3)),
+                    ),
+                );
+                let range_ok_mask = i32x4_bitmask(all_in_range);
+                let qx0 = quantize_luminous_f32x4(vx0);
+                let qy0 = quantize_luminous_f32x4(vy0);
+                let qx1 = quantize_luminous_f32x4(vx1);
+                let qy1 = quantize_luminous_f32x4(vy1);
+                let qx2 = quantize_luminous_f32x4(vx2);
+                let qy2 = quantize_luminous_f32x4(vy2);
+                let qx3 = quantize_luminous_f32x4(vx3);
+                let qy3 = quantize_luminous_f32x4(vy3);
 
                 let mut xs0 = [0.0f32; 4];
                 let mut ys0 = [0.0f32; 4];
@@ -475,8 +499,8 @@ pub(crate) mod wasm_simd {
                         continue;
                     }
                     let dst = emitted * crate::LUMINOUS_QUAD_FLOATS;
-                    // 거대 좌표(`>= 2^31 / 10000`)는 스칼라 `i64` 양자화로 재계산해 정밀도를 보존한다.
-                    if xs0[lane] == 0.0 && sections_6f32[s + lane * 6].abs() >= 214_748.0 {
+                    // 양자화 전 8개 정점 좌표 중 하나라도 i32 SIMD 범위를 벗어나거나 비유한이면 스칼라 `i64` 경로로 위임한다.
+                    if (range_ok_mask & (1 << lane)) == 0 {
                         let mut tmp = [0.0f32; crate::LUMINOUS_QUAD_FLOATS];
                         let bs = s + lane * 6;
                         if crate::luminous_extrude_section_quad_f32(

@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "4285b63a46b6feca1b8cbddbae7be16fbd2c38f2f3df091fcfe25395f0a3fc38",
+    "sha256": "dbc7dbc4f5c82f62319a540c5051fea031d858bd40bb2d56e6d3708745f57b40",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -61,7 +61,7 @@
       {
         "path": "crates/studio-wasm64-fast-kernels/src",
         "files": 38,
-        "sha256": "03f66ad7847ecfa8c2cb0d5ef4ccf6060b222a35a48bf3e66f6daa83912892a0"
+        "sha256": "c64f9821d56cd7a1db4f76a2311b29191714bad4177b6ea1450c2e9e8a0841c5"
       },
       {
         "path": "crates/studio-wasm64-workflow-kernels/Cargo.toml",
@@ -186,14 +186,14 @@
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels.wasm",
       "assetName": "studio-wasm64-fast-kernels.wasm",
-      "sha256": "175194e212c11fc878948dfd391210d0e6684f2b02d0c50051789dd4b2c98634",
-      "byteLength": 154868
+      "sha256": "0e5d02be2f86ebd22f988bbe9c625595af726ab2093a3db4997b7429bc180fc9",
+      "byteLength": 154904
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm",
       "assetName": "studio-wasm64-fast-kernels-memory64.wasm",
-      "sha256": "22de2e45f034217e95232263e9760f60e75214a9dbfbc1d69ace8ed5d7c82ac6",
-      "byteLength": 160337
+      "sha256": "28313de6bff769f420a7f4d1dc93f7b7e02630c04977ef863735bc2a43f1b690",
+      "byteLength": 160373
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-workflow-kernels.wasm",

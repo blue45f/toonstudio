@@ -277,4 +277,39 @@ mod tests {
         assert!((cap[1] - 20.0).abs() < 1e-3);
         assert!(signed_polygon_area_f32(&cap) > 0.0);
     }
+
+    #[test]
+    fn batch_preserves_large_y_and_mixed_vertex_coordinates() {
+        let sections = [
+            // Lane 0: normal
+            0.0_f32, 0.0, 1.0, 10.0, 0.0, 1.0,
+            // Lane 1: small x, large y (must not collapse y to 0 on SIMD path)
+            10.0, 300_000.0, 1.0, 20.0, 300_000.0, 1.0,
+            // Lane 2: small x0/y0, large x1
+            10.0, 0.0, 1.0, 250_000.0, 0.0, 1.0,
+            // Lane 3: x0 below threshold, x0 + r0 crosses i32 quantization boundary
+            214_747.0, 0.0, 2.0, 214_747.0, 10.0, 2.0,
+        ];
+        let mut out = [0.0_f32; 4 * LUMINOUS_QUAD_FLOATS];
+        let emitted = luminous_extrude_sections_batch_f32(&sections, &mut out).unwrap();
+        assert_eq!(emitted, 4);
+        for lane in 0..4 {
+            let mut expected = [0.0_f32; LUMINOUS_QUAD_FLOATS];
+            let s = lane * 6;
+            assert!(luminous_extrude_section_quad_f32(
+                sections[s],
+                sections[s + 1],
+                sections[s + 2],
+                sections[s + 3],
+                sections[s + 4],
+                sections[s + 5],
+                &mut expected,
+            )
+            .unwrap());
+            assert_eq!(&out[lane * 8..(lane + 1) * 8], &expected);
+        }
+        for vi in 0..4 {
+            assert!((out[8 + vi * 2 + 1] - 300_000.0).abs() <= 2.0);
+        }
+    }
 }
