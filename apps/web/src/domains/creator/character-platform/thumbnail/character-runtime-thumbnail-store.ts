@@ -1,10 +1,13 @@
 import { compareCodeUnitStrings } from "@/shared/lib/compare-code-unit-strings";
 
+import { useCharacterShaperMaterialSettings } from "../sculpt-workspace/character-sculpt-session-settings";
 import { saveStudioCharacterPreview } from "../sculpt-workspace/studio-character-asset-library";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 import { captureCharacterThumbnail, isThumbnailSubjectVisible } from "./character-thumbnail-capture";
 
+import type { CharacterDocumentV3 } from "../document/character-document-document";
+import type { ToonMaterialSettings } from "../sculpt-workspace/character-toon-material-uniforms";
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
@@ -12,7 +15,7 @@ interface CharacterRuntimeThumbnailRecord {
   readonly documentId?: string;
   readonly modelId: string;
   readonly signature: string;
-  readonly source: symbol | null;
+  readonly source: number | null;
   readonly entryIds: ReadonlySet<string>;
   readonly blob: Blob;
   readonly visualIdentity?: string;
@@ -21,7 +24,7 @@ interface CharacterRuntimeThumbnailRecord {
 interface CharacterRuntimeThumbnailState {
   readonly activeModelId: string | null;
   readonly activeSignature: string | null;
-  readonly activeSource: symbol | null;
+  readonly activeSource: number | null;
   readonly owner: object | null;
   readonly records: readonly CharacterRuntimeThumbnailRecord[];
   readonly url: string | null;
@@ -29,15 +32,16 @@ interface CharacterRuntimeThumbnailState {
 }
 
 const listeners = new Set<() => void>();
-// Cached PNGs must not keep disposed VRMs, their geometry, or their CPU textures alive.
-const sourceIdentities = new WeakMap<object, symbol>();
+// 모델과 펜선·헤어 원본은 캐시가 붙들지 않는다. 번호만 PNG의 식별자에 남긴다.
+const sourceIdentities = new WeakMap<object, number>();
+let nextIdentity = 0;
 let state: CharacterRuntimeThumbnailState = Object.freeze({ activeModelId: null, activeSignature: null, activeSource: null, owner: null, records: [], url: null, revision: 0 });
 
-function sourceIdentity(source: unknown): symbol | null {
+function sourceIdentity(source: unknown): number | null {
   if (source === null || typeof source !== "object") return null;
   let identity = sourceIdentities.get(source);
   if (!identity) {
-    identity = Symbol("character-thumbnail-source");
+    identity = ++nextIdentity;
     sourceIdentities.set(source, identity);
   }
   return identity;
@@ -53,21 +57,33 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-function setActiveAppearance(owner: object, modelId: string | null, signature: string | null, source: symbol | null): void {
+function setActiveAppearance(owner: object, modelId: string | null, signature: string | null, source: number | null): void {
   if (state.owner === owner && state.activeModelId === modelId
     && state.activeSignature === signature && state.activeSource === source) return;
   publish({ ...state, owner, activeModelId: modelId, activeSignature: signature, activeSource: source, revision: state.revision + 1 });
 }
 
+interface ThumbnailSubject {
+  readonly documentId?: string;
+  readonly h: StudioVrmPoserHost;
+  readonly binding: CharacterShaperBinding;
+  /** 불러오거나 그리는 중이면 저장용 미리보기를 갱신하지 않는다. */
+  readonly readDrawing?: () => CharacterDocumentV3 | null;
+}
+
 function appearanceSignature(
-  h: StudioVrmPoserHost,
-  binding: CharacterShaperBinding,
-  documentId: string | undefined,
+  { h, binding, documentId, readDrawing, shaperMaterial }: ThumbnailSubject & { readonly shaperMaterial: ToonMaterialSettings },
   fullState = typeof h.captureFullState === "function" ? h.captureFullState() : h.avatarForgeState,
-): string {
-  // Catalog IDs alone omit custom fit, pose, face and hair values within the same selected card.
+): string | null {
+  const drawing = readDrawing?.();
+  if (drawing === null || !captureAllowed(h, binding)) return null;
+  // 작성기가 보존한 불변 섹션을 비교한다. 획·가닥의 모든 좌표를 매 프레임 직렬화하지 않는다.
   return JSON.stringify({
-    documentId,
+    documentId, shaperMaterial,
+    ink: sourceIdentity(drawing?.surfaceInk),
+    hair: sourceIdentity(drawing?.groom),
+    strokes: sourceIdentity(drawing?.geometryStrokes),
+    materials: sourceIdentity(drawing?.look.materialOverrides),
     recipe: binding.recipe,
     snapshot: binding.snapshot,
     fullState,
@@ -127,24 +143,22 @@ export function clearCharacterRuntimeThumbnails(): void {
   publish({ activeModelId: null, activeSignature: null, activeSource: null, owner: null, records: [], url: null, revision: state.revision + 1 });
 }
 
-export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
-  readonly documentId?: string;
-  readonly h: StudioVrmPoserHost;
-  readonly binding: CharacterShaperBinding;
-}) {
+export function CharacterRuntimeThumbnailRecorder(props: ThumbnailSubject) {
+  const { h, binding, documentId } = props;
+  const { shaperMaterial } = useCharacterShaperMaterialSettings();
+  const subject = { ...props, shaperMaterial };
   const ownerRef = useRef({});
-  const liveRef = useRef({ h, binding, documentId });
+  const liveRef = useRef(subject);
   const modelId = typeof h.activeModelId === "string" ? h.activeModelId : null;
   const capture = h.captureRef?.current;
   const source = sourceIdentity(h.vrm ?? capture?.scene);
   // 같은 렌더의 출력 스냅숏만 공유한다. 아래 비동기 완료 검사는 편집 중 바뀐 값까지 다시 읽는다.
-  const signature = appearanceSignature(h, binding, documentId, h.captureRenderState);
-  const allowed = captureAllowed(h, binding);
+  const signature = appearanceSignature(subject, h.captureRenderState);
   const owner = ownerRef.current;
 
   useLayoutEffect(() => {
-    liveRef.current = { h, binding, documentId };
-    setActiveAppearance(owner, modelId, allowed ? signature : null, source);
+    liveRef.current = subject;
+    setActiveAppearance(owner, modelId, signature, source);
   });
   useLayoutEffect(() => () => {
     if (state.owner === owner) {
@@ -154,7 +168,7 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
 
   useEffect(() => {
     const ids = selectedEntryIds(binding.recipe);
-    if (!modelId || !allowed || (!documentId && ids.length === 0)) return;
+    if (!modelId || signature === null || (!documentId && ids.length === 0)) return;
     if (!capture?.gl || !capture.scene || !capture.camera) return;
     const visualIdentity = liveRef.current.h.captureVisualAuthorityRef?.current?.identity;
     const cached = state.records.find(record => record.modelId === modelId && record.source === source
@@ -166,10 +180,10 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
     const isCurrent = () => {
       const live = liveRef.current;
       const currentCapture = live.h.captureRef?.current;
-      return !controller.signal.aborted && state.owner === owner && live.documentId === documentId && captureAllowed(live.h, live.binding)
+      return !controller.signal.aborted && state.owner === owner && live.documentId === documentId
         && live.h.activeModelId === modelId && sourceIdentity(live.h.vrm ?? currentCapture?.scene) === source
         && currentCapture?.gl === gl && currentCapture?.scene === scene
-        && currentCapture?.camera === camera && appearanceSignature(live.h, live.binding, live.documentId) === signature;
+        && currentCapture?.camera === camera && appearanceSignature(live) === signature;
     };
     const timer = window.setTimeout(() => {
       void (async () => {
@@ -191,7 +205,7 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
       })();
     }, cached ? 0 : 180);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [allowed, binding.recipe, capture, documentId, modelId, owner, signature, source]);
+  }, [binding.recipe, capture, documentId, modelId, owner, signature, source]);
 
   return null;
 }

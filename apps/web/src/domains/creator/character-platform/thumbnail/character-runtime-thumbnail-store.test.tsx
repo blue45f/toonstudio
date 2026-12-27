@@ -9,6 +9,10 @@ import {
 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fixtureDocument } from "../project/character-project.test-fixture";
+import { CharacterShaperSessionSettingsProvider } from "../sculpt-workspace/CharacterSculptSessionSettingsProvider";
+import { DEFAULT_TOON_MATERIAL_SETTINGS } from "../sculpt-workspace/character-toon-material-uniforms";
+
 import { CharacterRuntimeThumbnailRecorder, clearCharacterRuntimeThumbnails, useCharacterRuntimeThumbnail } from "./character-runtime-thumbnail-store";
 
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
@@ -195,6 +199,64 @@ describe("runtime character thumbnail lifecycle", () => {
     await settleCapture();
     expect(capture.read).toHaveBeenCalledTimes(3);
     expect(capture.save).toHaveBeenLastCalledWith("extra", expect.any(Blob), expect.any(Function));
+  });
+
+  it("같은 배역에서 펜선·헤어·툰 음영을 바꾸면 새로 찍고 그대로 되돌린 외형만 재사용한다", async () => {
+    const h = poserTestHost(host());
+    const original = fixtureDocument();
+    const ink = { ...original, surfaceInk: { ...original.surfaceInk, layers: original.surfaceInk.layers.map(layer =>
+      ({ ...layer, strokes: layer.strokes.slice(1) })) } };
+    const hair: typeof original = { ...ink, groom: { ...ink.groom, groups: [{
+      groupId: "fringe", name: "앞머리", scalpRegionId: "front", materialId: "hair", visible: true, locked: false,
+      profile: { baseWidth: 0.12, taper: 0.8, lengthScale: 1, curl: 0.2, wave: 0.1, clump: 0.3, noise: 0,
+        rootRotation: 0, lineOnly: false, fill: true, segmentsPerSpan: 4 },
+      guides: [{ guideId: "bang", status: "valid", points: [
+        { position: [0, 1.7, 0], width: 1, twist: 0 }, { position: [0, 1.6, 0.1], width: 0.8, twist: 0 },
+      ] }],
+    }] } };
+    const show = (doc: typeof original, material = DEFAULT_TOON_MATERIAL_SETTINGS) => (
+      <CharacterShaperSessionSettingsProvider initialMaterial={material}>
+        <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId="lead" readDrawing={() => doc} />
+        <Preview />
+      </CharacterShaperSessionSettingsProvider>
+    );
+    const first = new Blob(["펜선 두 획"]);
+    capture.encode.mockResolvedValueOnce(first);
+    const view = render(show(original));
+    await settleCapture();
+    for (const next of [show(ink), show(hair), show(hair, { ...DEFAULT_TOON_MATERIAL_SETTINGS, shadePos: 0.3 })]) {
+      view.rerender(next);
+      expect(screen.getByRole("status").textContent).toBe("empty");
+      await settleCapture();
+    }
+    view.rerender(show(original));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(4);
+    expect(capture.save).toHaveBeenCalledTimes(5);
+    expect(capture.save).toHaveBeenLastCalledWith("lead", first, expect.any(Function));
+  });
+
+  it("그리는 동안은 촬영을 보류하고 PNG 인코딩 도중 먼저 바뀐 펜선도 감지한다", async () => {
+    const h = poserTestHost(host());
+    const original = fixtureDocument();
+    let drawing: typeof original | null = null;
+    const pending = Promise.withResolvers<Blob>();
+    capture.encode.mockReturnValueOnce(pending.promise);
+    const show = () => <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId="lead" readDrawing={() => drawing} />;
+    const view = render(show());
+    await settleCapture();
+    expect(capture.read).not.toHaveBeenCalled();
+    drawing = original;
+    view.rerender(show());
+    await settleCapture();
+    expect(capture.encode).toHaveBeenCalledTimes(1);
+    drawing = { ...original, surfaceInk: { ...original.surfaceInk, layers: [] } };
+    await act(async () => { pending.resolve(new Blob(["옛 그림"])); });
+    expect(capture.createUrl).not.toHaveBeenCalled();
+    expect(capture.save).not.toHaveBeenCalled();
+    view.rerender(show());
+    await settleCapture();
+    expect(capture.save).toHaveBeenCalledTimes(1);
   });
 
   it("최근 여덟 외형만 남기고 기록을 비우거나 촬영 대상이 사라지면 재사용하지 않는다", async () => {

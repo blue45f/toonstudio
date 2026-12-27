@@ -239,6 +239,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const deliver = props.onInsert;
   const { admitOutput } = linked;
   const authoring = controller.authoring.authority;
+  const groomReady = controller.groom?.status === "ready" && !controller.groom.skippedGuideCount;
   const originalHair = runtimeBinding.profile.originalHairColors?.dominantMaterial ?? null;
   const captureDocument = useRef<ReturnType<typeof authoring.getSnapshot>["document"] | null>(null);
   const captureTone = useRef<ToonMaterialSettings | null>(null);
@@ -251,8 +252,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       const { document, previewDocument } = authoring.getSnapshot();
       if (previewDocument || (captureDocument.current && captureDocument.current !== document)
         || (captureTone.current && captureTone.current !== materialRef.current)) return false;
-      if (document.groom.groups.some(group => group.visible && group.guides.length)
-        && (controller.groom?.status !== "ready" || controller.groom.skippedGuideCount)) {
+      if (!groomReady && document.groom.groups.some(group => group.visible && group.guides.length)) {
         throw new Error(bt("헤어 가닥에서 가닥이 모두 보이는지 확인한 뒤 다시 시도해 주세요.",
           "Check that all hair guides are visible in the hair editor, then try again."));
       }
@@ -276,7 +276,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       return scene ? deliver({ ...result, scene }) : false;
     } };
     return () => { place.current = null; };
-  }, [admitOutput, assets, authoring, bt, captureScope, controller.groom, deliver, documentId, linkedCutCapture,
+  }, [admitOutput, assets, authoring, bt, captureScope, deliver, documentId, groomReady, linkedCutCapture,
     h.vrm, originalHair, placement, stageReturn]);
   // 프로젝트 파일 열기는 다른 모델로 바꿀 수 있으므로 캐릭터 자산 선택을 먼저 푼다(모델 바꾸기와 같은 규칙).
   // 열지 못하면(모델을 찾지 못함 등) 풀었던 선택과 컷 연결을 되돌린다.
@@ -457,7 +457,13 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       ) : (
         <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
           <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
-          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={!stageReturn && controller.authoring.hydrated ? documentId : undefined} />
+          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={stageReturn ? undefined : documentId}
+            readDrawing={() => {
+              if (!controller.authoring.hydrated || controller.surfaceInk?.inProgress) return null;
+              const { document, previewDocument } = authoring.getSnapshot();
+              if (previewDocument || (!groomReady && document.groom.groups.some(group => group.visible && group.guides.length))) return null;
+              return document;
+            }} />
           <CharacterFaceRenderSourceBridge h={h} binding={binding} hydrated={controller.authoring.hydrated} hostRuntime={controller.hostRuntime} />
           <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
         </PerformanceGalleryModel.Provider>
