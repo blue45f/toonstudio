@@ -16,7 +16,7 @@ import type { Title } from "@/shared/lib/types";
 
 import { genreEn, STATUS_EN } from "@/shared/lib/catalog-names-en";
 import { isRenderableCoverUrl, proxiedCoverSrc } from "@/shared/lib/cover-proxy";
-import { ratingIsEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated, statsAreEstimated } from "@/shared/lib/estimate";
 import { reducedMotion } from "@/shared/hooks/use-in-view";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useIsBookmarked } from "@/shared/lib/store";
@@ -551,7 +551,7 @@ export function TitleRow({ title, className }: { title: Title; className?: strin
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">
           <RatingInline
             value={title.stats.ratingAvg}
-            count={title.stats.ratingCount}
+            count={statsAreEstimated(title) ? undefined : title.stats.ratingCount}
             estimated={ratingIsEstimated(title)}
             size="xs"
           />
