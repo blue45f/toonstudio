@@ -1,10 +1,11 @@
-import { Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
+import { Euler, MathUtils, Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { cloneStudioBg3dPoseRig } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { planStagePairGaze } from "./studio-stage-guest-gaze";
 import { highFiveClavicleYaw, highFivePalmYaw, highFiveShoulder, loweredHandDirection } from "./studio-stage-high-five-shoulder";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
@@ -12,6 +13,7 @@ export type StagePalmSide = "left" | "right";
 export interface StagePalmActor {
   readonly model: BgCustomModelInstance;
   readonly root: Object3D;
+  readonly contentHash?: string;
   readonly hand: StagePalmSide;
 }
 
@@ -225,7 +227,7 @@ function measure({ root, model, hand }: StagePalmActor) {
   const lift = arm.middle.length() * 0.68 * scale;
   const rest = rig[hand === "left" ? "right" : "left"];
   const kept = keepPose(rig, rest, model.pose);
-  return { rig, model, hand, arm, rest, kept, scale, y, height, length, lift, eyes: y + rig.head.point.y * scale };
+  return { rig, model, hand, arm, rest, kept, scale, y, height, length, lift };
 }
 type Actor = NonNullable<ReturnType<typeof measure>>;
 
@@ -333,8 +335,6 @@ function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, ce
   const down = loweredHandDirection(rest.side);
   setArm(joints, rest, new Vector3(0.24 * rest.side, -1, -0.05), down,
     basis(down, new Vector3(-rest.side, 0, 0)).multiply(rest.palm), opposite);
-  const pitch = Math.atan2(actor.eyes - other.eyes, length + other.length) * 0.7;
-  write(joints, rig.head, identity, new Quaternion().setFromAxisAngle(lateral, pitch));
   const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
   if (!pose || pose.joints.length !== joints.length) return null;
   rig.apply(pose);
@@ -344,6 +344,21 @@ function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, ce
   const rawYaw = yaw + rig.yaw;
   const rotation: BgCustomModelInstance["rotation"] = [0, Math.atan2(Math.sin(rawYaw), Math.cos(rawYaw)), 0];
   return { grid, anchor, pose, rotation, y };
+}
+
+/** 홍채를 측정할 수 없는 개별 모델은 최종 머리 위치를 기준으로 상대를 본다. */
+function facingPartner(actor: Actor, model: BgCustomModelInstance, delta: Vector3) {
+  const { head, yaw } = actor.rig;
+  const target = delta.clone().applyAxisAngle(up, yaw - model.rotation[1]);
+  const pitch = -Math.atan2(target.y, Math.hypot(target.x, target.z));
+  const turn = new Euler(
+    MathUtils.clamp(pitch, -MathUtils.degToRad(38), MathUtils.degToRad(38)),
+    MathUtils.clamp(Math.atan2(target.x, target.z), -MathUtils.degToRad(65), MathUtils.degToRad(65)), 0, "YXZ",
+  );
+  const joints = [...(model.pose?.joints ?? [])];
+  write(joints, head, identity, new Quaternion().setFromEuler(turn));
+  const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
+  return pose?.joints.length === joints.length ? { ...model, pose } : null;
 }
 
 /** 손바닥 아래가 두꺼운 모델도 손끝이 벌어지지 않도록 두 피부가 가장 가까운 줄을 기준으로 기울인다. */
@@ -376,30 +391,51 @@ export function planStagePairedPalms(
 ): readonly [BgCustomModelInstance, BgCustomModelInstance] | null {
   try {
     const a = measure(actors[0]), b = measure(actors[1]);
-    if (!a || !b) return null;
+    if (!a || !b || !Number.isFinite(yaw) || !center.every(Number.isFinite)) return null;
     const desired = (a.height + b.height) / 2 + 0.39 * (a.length + b.length) / 2;
     const contactY = Math.min(desired, a.height + a.lift + a.length * 0.72, b.height + b.lift + b.length * 0.72);
     if (contactY < Math.max(a.height + a.lift - 0.42 * a.length, b.height + b.lift - 0.42 * b.length)) return null;
     const cell = Math.max(a.lift, b.lift) / 24;
-    let left = poseActor(a, b, contactY, yaw, cell, 1), right = poseActor(b, a, contactY, yaw + Math.PI, cell, -1);
+    // 원고의 위치·방향은 마지막에 적용해 같은 포즈를 다시 풀 때 시선에 미세한 오차가 쌓이지 않게 한다.
+    let left = poseActor(a, b, contactY, 0, cell, 1), right = poseActor(b, a, contactY, Math.PI, cell, -1);
     if (!left || !right) return null;
     const closing = closingAngle(left.grid, right.grid, cell);
     if (closing > 0.005) {
-      left = poseActor(a, b, contactY, yaw, cell, 1, closing);
-      right = poseActor(b, a, contactY, yaw + Math.PI, cell, -1, closing);
+      left = poseActor(a, b, contactY, 0, cell, 1, closing);
+      right = poseActor(b, a, contactY, Math.PI, cell, -1, closing);
       if (!left || !right) return null;
     }
     let spacing = -Infinity;
     for (let i = 0; i < left.grid.length; i++) spacing = Math.max(spacing, left.grid[i] + right.grid[i]);
     if (!Number.isFinite(spacing)) return null;
-    const offset = right.anchor.clone().sub(left.anchor)
-      .addScaledVector(forward.clone().applyAxisAngle(up, yaw), -spacing).multiplyScalar(0.5);
+    const offset = right.anchor.clone().sub(left.anchor).addScaledVector(forward, -spacing).multiplyScalar(0.5);
     const result = [
-      { ...a.model, rotation: left.rotation, pose: left.pose, position: [center[0] + offset.x, left.y, center[1] + offset.z] },
-      { ...b.model, rotation: right.rotation, pose: right.pose, position: [center[0] - offset.x, right.y, center[1] - offset.z] },
+      { ...a.model, rotation: left.rotation, pose: left.pose, position: [offset.x, left.y, offset.z] },
+      { ...b.model, rotation: right.rotation, pose: right.pose, position: [-offset.x, right.y, -offset.z] },
     ] satisfies [BgCustomModelInstance, BgCustomModelInstance];
-    return result.every(model => model.position.every(Number.isFinite) && model.rotation.every(Number.isFinite)
-      && model.pose.joints.every(joint => joint.rotationOffset.every(Number.isFinite))) ? result : null;
+    if (!result.every(model => model.position.every(Number.isFinite) && model.rotation.every(Number.isFinite)
+      && model.pose.joints.every(joint => joint.rotationOffset.every(Number.isFinite)))) return null;
+
+    const place = (model: BgCustomModelInstance): BgCustomModelInstance => {
+      const point = new Vector3(...model.position).applyAxisAngle(up, yaw);
+      const rotation = model.rotation[1] + yaw;
+      return { ...model, position: [center[0] + point.x, model.position[1], center[1] + point.z],
+        rotation: [0, Math.atan2(Math.sin(rotation), Math.cos(rotation)), 0] };
+    };
+    // 같은 쪽 손끼리 맞대면 두 사람이 옆으로 비껴선다. 손을 고정한 다음 실제 눈 사이를 잇는다.
+    const [first, second] = actors;
+    if (first.contentHash && second.contentHash) {
+      const aligned = planStagePairGaze(
+        { model: result[0], root: first.root, joints: a.rig.joints, contentHash: first.contentHash },
+        { model: result[1], root: second.root, joints: b.rig.joints, contentHash: second.contentHash }, "gaze",
+      );
+      if (typeof aligned !== "string") return [place(aligned[0]), place(aligned[1])];
+    }
+    const headAt = (actor: Actor, model: BgCustomModelInstance) => actor.rig.head.point.clone().multiplyScalar(actor.scale)
+      .applyAxisAngle(up, model.rotation[1] - actor.rig.yaw).add(new Vector3(...model.position));
+    const delta = headAt(b, result[1]).sub(headAt(a, result[0]));
+    const one = facingPartner(a, result[0], delta), two = facingPartner(b, result[1], delta.negate());
+    return one && two ? [place(one), place(two)] : null;
   } catch {
     // 가져온 스킨의 뼈 또는 바인드 행렬이 불완전하면 둘 다 그대로 둔다.
     return null;

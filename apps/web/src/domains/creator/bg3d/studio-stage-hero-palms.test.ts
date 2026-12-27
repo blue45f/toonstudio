@@ -31,7 +31,7 @@ async function loadActor(entry: StudioStageActorCatalogEntry | null | undefined,
       position: [index ? 0.65 : -0.65, 0, 0], rotationYRadians: (index ? -1 : 1) * Math.PI * 0.5,
       ...(entry.kind === "rigged-character" && { poseId: "relaxed-stand" }),
     });
-  return { root, joints, model };
+  return { root, joints, model, contentHash: `sha256:${entry.sha256}` as const };
 }
 
 type Actor = Awaited<ReturnType<typeof loadActor>>;
@@ -79,8 +79,8 @@ function checkShoulder(actor: Actor, model: BgCustomModelInstance, side: StagePa
 it("대화 투샷의 두 인물을 선택하면 원본과 측정용 복제본이 같은 손의 하이파이브를 인식한다", async () => {
   const a = await loadActor(findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-female"), 0);
   const b = await loadActor(findStudioStageActorCatalogEntry("ts-vrm-hero-v1-romance-male"), 1);
-  const cache = new Map([a, b].map(({ root, model: { modelId } }) => [studioBg3dModelCacheKey(modelId, "webgl"), {
-    root, record: { id: modelId }, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+  const cache = new Map([a, b].map(({ root, model: { modelId }, contentHash }) => [studioBg3dModelCacheKey(modelId, "webgl"), {
+    root, record: { id: modelId, contentHash }, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
   }]));
   const original = { customModels: [a.model, b.model], primitives: [], document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT };
   const physicsRuntimeSourceRef = { current: original };

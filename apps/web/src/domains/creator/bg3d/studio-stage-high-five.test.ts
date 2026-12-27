@@ -1,4 +1,4 @@
-import { Group, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
+import { Group, Quaternion, SkinnedMesh, Vector3 } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { describe, expect, it, vi } from "vitest";
 
@@ -26,12 +26,19 @@ async function readActor(name: "hajun" | "miryeo", profile: "desktop" | "mobile"
   const { root, entry } = await loadStageActor(name, profile);
   const model = createBgCustomModelInstance(entry.id, 0);
   model.position[1] = 0.32;
-  return { root, model, entry };
+  return { root, model, entry, contentHash: `sha256:${entry.sha256}` as const,
+    iris: name === "hajun" ? new Vector3(0.0033, 0.1157, 0.103) : new Vector3(0, 0.0893, 0.121) };
 }
 
-function probe(root: Object3D, model: BgCustomModelInstance, hand: StagePalmSide) {
+function probe({ root, iris }: Awaited<ReturnType<typeof readActor>>, model: BgCustomModelInstance, hand: StagePalmSide) {
   const copy = clone(root);
   const pose = createStudioBg3dThreePoseController(copy);
+  // 실제 머리뼈가 중립 위치에서 회전한 양을 정면 방향과 두 홍채의 중점에 적용한다.
+  const head = copy.getObjectByName("mixamorigHead");
+  if (!head) throw new Error("머리뼈를 찾지 못했습니다.");
+  copy.updateMatrixWorld(true);
+  const inverse = head.matrixWorld.clone().invert().multiply(copy.matrixWorld);
+  const eye = head.getWorldPosition(new Vector3()).applyMatrix4(copy.matrixWorld.clone().invert()).add(iris);
   pose.applyFromRestPose(model.pose);
   const group = new Group();
   group.position.fromArray(model.position);
@@ -64,7 +71,9 @@ function probe(root: Object3D, model: BgCustomModelInstance, hand: StagePalmSide
       }
     }
   }
-  return { floor, normal, points, wrist, head: joint("Head"), tip: joint(prefix + "Middle4") };
+  const motion = head.matrixWorld.clone().multiply(inverse);
+  return { floor, normal, points, wrist, head: joint("Head"), tip: joint(prefix + "Middle4"),
+    eye: eye.applyMatrix4(motion), direction: new Vector3(0, 0, 1).transformDirection(motion) };
 }
 
 describe("두 배역의 하이파이브", () => {
@@ -141,14 +150,21 @@ describe("두 배역의 하이파이브", () => {
     }
   });
 
-  it.each(["desktop", "mobile"] as const)("%s의 키가 다른 실제 스킨에서 네 조합 모두 손바닥과 지면을 맞춘다", async profile => {
+  it.each(["desktop", "mobile"] as const)("%s의 키가 다른 실제 스킨에서 네 조합 모두 손바닥과 발바닥, 양쪽 시선을 맞춘다", async profile => {
     const a = await readActor("hajun", profile), b = await readActor("miryeo", profile);
     const source = a.root.toJSON().object;
     for (const first of sides) for (const second of sides) {
       const result = planStagePairedPalms([{ ...a, hand: first }, { ...b, hand: second }], [2, -1], 0.73);
       if (!result) throw new Error("하이파이브 자세를 만들 수 없습니다.");
+      const shifted = planStagePairedPalms(
+        [{ ...a, hand: first }, { ...b, hand: second }], [-5.2, 6.4], -2.07,
+      );
+      expect(shifted?.map(item => item.pose)).toEqual(result.map(item => item.pose));
       const restored = reopenStageActors(result, [a.entry, b.entry]);
-      const left = probe(a.root, restored[0], first), right = probe(b.root, restored[1], second);
+      const left = probe(a, restored[0], first), right = probe(b, restored[1], second);
+      const line = right.eye.clone().sub(left.eye);
+      expect(left.direction.angleTo(line)).toBeLessThan(0.001);
+      expect(right.direction.angleTo(line.negate())).toBeLessThan(0.001);
       expect(left.floor).toBeCloseTo(0.32, 4);
       expect(right.floor).toBeCloseTo(0.32, 4);
       expect(left.normal.dot(right.normal)).toBeLessThan(-0.89);

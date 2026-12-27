@@ -108,7 +108,8 @@ async function load(entry: StudioStageActorCatalogEntry, poseId = "relaxed-stand
     hash: record.contentHash, byteSize: byteLength, rights: { status: "owned", commercialUse: true, attributionRequired: false },
   });
   if (!file) throw new Error("배역의 첨부가 없습니다.");
-  return { root, entry, model, cached, classification, file: withStudioGeneric3dWorkflowMetadata(file, { classification, sourceFormat: "glb" }) };
+  return { root, entry, model, cached, classification, contentHash: record.contentHash,
+    file: withStudioGeneric3dWorkflowMetadata(file, { classification, sourceFormat: "glb" }) };
 }
 
 type Asset = Awaited<ReturnType<typeof load>>;

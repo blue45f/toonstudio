@@ -26,7 +26,10 @@ export interface StageHighFiveRequest {
 interface HighFiveHost extends Pick<StudioBg3dModelImportActionsContext, "physicsRuntimeSourceRef" | "commitImmediateHistoryTransition"> {
   readonly replaceCanonicalDocumentState: (mutation: { customModels: BgCustomModelInstance[] }) => void;
   readonly modelRootCacheRef: {
-    readonly current: ReadonlyMap<string, StudioBg3dModelCacheEntryIdentity & { readonly root: Object3D }>;
+    readonly current: ReadonlyMap<string, StudioBg3dModelCacheEntryIdentity & {
+      readonly record: { readonly contentHash?: string | null };
+      readonly root: Object3D;
+    }>;
   };
   readonly backend?: StudioBg3dMaterialBackend | "webgl2";
   readonly readyCloneIds?: ReadonlySet<string>;
@@ -45,7 +48,7 @@ function readActor(h: HighFiveHost, models: readonly BgCustomModelInstance[], { 
   const constraints = model.constraints;
   if (constraints?.enabled && (constraints.aims.length || constraints.twoBoneIks.length)) return null;
   const entry = readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, modelId, h.backend);
-  return entry?.root ? { root: entry.root, model, hand } : null;
+  return entry?.root ? { root: entry.root, model, hand, contentHash: entry.record.contentHash ?? undefined } : null;
 }
 
 function samePlacement(before: BgCustomModelInstance, after: BgCustomModelInstance) {

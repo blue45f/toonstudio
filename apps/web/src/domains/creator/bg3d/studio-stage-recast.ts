@@ -97,8 +97,11 @@ export function planStageRecast(
       if (!other || names.drawing || !stageRecastActor(partner.hash) || stageLiveSelectionIssue(before, ids)
         || ctx.canRecastStageFamily?.([...ids]) === false || [...before.primitives, ...models].some(item =>
           (item.parentId && ids.has(item.parentId)) || (item.linkedSourceId && ids.has(item.linkedSourceId)))) return null;
-      const pair = recastStageHighFive(body, incoming, from, to, names.before.labelKo,
-        label, other, rootOf(partner.modelId, partner.hash, true));
+      const pair = recastStageHighFive(
+        { model: body, root: from, contentHash: cast.sourceHash, name: names.before.labelKo },
+        { model: incoming, root: to, contentHash: cast.targetHash, name: label },
+        { model: other, root: rootOf(partner.modelId, partner.hash, true), contentHash: partner.hash },
+      );
       if (!pair || !jsonStructuresEqual(other.morph, pair[1].morph)) return null;
       return {
         customModels: models.map(model => model === original ? withFace(pair[0]) : model === other ? pair[1] : model),

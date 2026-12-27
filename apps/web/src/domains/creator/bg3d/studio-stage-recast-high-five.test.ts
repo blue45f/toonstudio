@@ -50,7 +50,7 @@ async function load(name: "sian" | "hyeon" | "eunha" | "서연" | "도윤") {
   });
   if (!glb) throw new Error("배역 첨부를 만들지 못했습니다.");
   const file = withStudioGeneric3dWorkflowMetadata(glb, { classification: "character", sourceFormat: "glb" });
-  return { model, cached, root, entry, file, id: record.id };
+  return { model, cached, root, entry, file, id: record.id, contentHash: record.contentHash };
 }
 
 function handPoints(root: Object3D, model: BgCustomModelInstance, side: "left" | "right") {
@@ -157,7 +157,8 @@ it.each([
   for (const p of left) for (const q of right) closest = Math.min(closest, p.distanceToSquared(q));
   expect(Math.sqrt(closest)).toBeLessThan(0.01);
   const solved = planStagePairedPalms([
-    { model: cast, root: to.root, hand: "right" }, { model: other, root: b.root, hand: "left" },
+    { model: cast, root: to.root, hand: "right", contentHash: to.contentHash },
+    { model: other, root: b.root, hand: "left", contentHash: b.contentHash },
   ], [2, -1], reversed ? 0.73 + Math.PI : 0.73);
   expect(solved?.map(item => item.pose)).toEqual([cast.pose, other.pose]);
   result.customModels.forEach((model, i) => model.position.forEach((value, j) =>

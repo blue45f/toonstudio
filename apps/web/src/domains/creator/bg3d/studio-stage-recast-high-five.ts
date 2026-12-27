@@ -9,7 +9,9 @@ import { recastStageActor } from "./studio-stage-recast-anchor";
 type Model = BgCustomModelInstance;
 type Turns = NonNullable<Model["pose"]>["joints"];
 
-function participant(model: Model, root: Object3D) {
+type Participant = { model: Model; root: Object3D; contentHash: string };
+
+function participant({ model, root, contentHash }: Participant) {
   if (root.parent || model.locked || model.visible === false || model.parentId || model.linkedSourceId
     || model.animation || model.constraints || model.billboard || model.handGrip
     || model.rotation[0] !== 0 || model.rotation[2] !== 0 || !isWithinWorldBounds(model.position)
@@ -22,7 +24,7 @@ function participant(model: Model, root: Object3D) {
   const free = rig[hand === "left" ? "right" : "left"];
   const keys = new Set(free.fingers.flat().map(joint => joint.key));
   const joints = model.pose.joints.filter(joint => keys.has(joint.jointKey));
-  return { model, root, hand, free, yaw: model.rotation[1] - rig.yaw, freePose: joints.length ? { ...model.pose, joints } : undefined };
+  return { model, root, hand, free, contentHash, yaw: model.rotation[1] - rig.yaw, freePose: joints.length ? { ...model.pose, joints } : undefined };
 }
 
 function sameTurns(before: Turns, solved: Turns, epsilon: number) {
@@ -46,11 +48,11 @@ function matches(before: Model, solved: Model) {
 
 /** 두 사람의 간격과 팔을 함께 맞춘다고 안내한 교체만 받는다. 맞대지 않은 손의 손가락은 일반 교체와 똑같이 옮긴다. */
 export function recastStageHighFive(
-  actor: Model, incoming: Model, from: Object3D, to: Object3D, fromName: string, toName: string,
-  partner: Model, partnerRoot: Object3D,
+  before: Participant & { name: string }, after: Participant & { name: string }, other: Participant,
 ) {
   try {
-    const a = participant(actor, from), b = participant(partner, partnerRoot);
+    const actor = before.model, partner = other.model;
+    const a = participant(before), b = participant(other);
     if (!a || !b || actor.id === partner.id) return null;
     const center = [(actor.position[0] + partner.position[0]) / 2, (actor.position[2] + partner.position[2]) / 2] as const;
     const solve = (first: StagePalmActor) => planStagePairedPalms([first, b], center, a.yaw);
@@ -58,15 +60,16 @@ export function recastStageHighFive(
     if (!previous || !matches(actor, previous[0]) || !matches(partner, previous[1])) return null;
     // 맞댈 손을 바꾸면 먼저 맞댄 손에 자동 벌림이 남는다. 15마디가 모두 일치할 때만 새 손뼈에서 다시 만든다.
     const spread = a.freePose && sameTurns(a.freePose.joints, stageHighFiveFingers(a.free), 1e-12);
-    const model = recastStageActor({ ...actor, pose: spread ? undefined : a.freePose }, incoming, from, to, fromName, toName);
+    const model = recastStageActor({ ...actor, pose: spread ? undefined : a.freePose },
+      after.model, before.root, after.root, before.name, after.name);
     if (!model) return null;
     if (spread) {
-      const rig = stagePalmRig(to);
+      const rig = stagePalmRig(after.root);
       if (!rig) return null;
       const joints = stageHighFiveFingers(rig[a.hand === "left" ? "right" : "left"]);
       model.pose = { enabled: true, weight: 1, joints };
     }
-    const pair = solve({ model, root: to, hand: a.hand });
+    const pair = solve({ model, root: after.root, contentHash: after.contentHash, hand: a.hand });
     return pair?.every(item => isWithinWorldBounds(item.position)) ? pair : null;
   } catch {
     // 잘못된 원본이나 리그가 섞이면 두 사람을 한꺼번에 보존한다.
