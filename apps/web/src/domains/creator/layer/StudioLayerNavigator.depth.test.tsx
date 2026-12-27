@@ -271,7 +271,7 @@ describe("StudioLayerNavigator depth, hairline, and tabular-nums contracts", () 
     expect(STUDIO_LAYER_STATUS_CLASSES.clipping).not.toContain("312");
   });
 
-  it("keeps studio-layer-navigator-depth.css free of backdrop-blur, transition:all, and raw colors while covering all theme modes", () => {
+  it("keeps studio-layer-navigator-depth.css layered cleanly inside @layer components, protects ul group background, and stays free of slop", () => {
     const css = readFileSync(
       resolve(process.cwd(), "apps/web/src/domains/creator/layer/studio-layer-navigator-depth.css"),
       "utf8",
@@ -279,6 +279,15 @@ describe("StudioLayerNavigator depth, hairline, and tabular-nums contracts", () 
     expect(css).not.toMatch(/backdrop-filter|backdrop-blur/iu);
     expect(css).not.toMatch(/transition(?:-property)?\s*:\s*all/iu);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/iu);
+    expect(css).toContain("@layer components");
+    expect(css).toContain(':not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"])');
+    expect(css).toContain('ul[data-studio-layer-depth-rail="folder"]::before');
+    expect(css).toContain('span[data-studio-layer-depth-rail="folder"]');
+    expect(css).toContain('[data-studio-layer-depth-rail-segment="folder"]');
+    expect(css).toContain('span[data-studio-layer-depth-rail="clip"]');
+    expect(css).toContain('[data-studio-layer-depth-rail-segment="clip"]');
+    // ul 컨테이너 자체를 단색 배경으로 칠하는 무접두 [data-studio-layer-depth-rail="folder"] 규칙이 없어야 한다.
+    expect(css).not.toMatch(/(?<![a-z])\[data-studio-layer-depth-rail="folder"\]/u);
     expect(css).toContain(':root[data-theme="light"]');
     expect(css).toContain(':root[data-theme="dark"]');
     expect(css).toContain(':root[data-design-theme="contrast"]');
