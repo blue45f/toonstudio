@@ -256,4 +256,80 @@ describe("StudioUniversalDropZone", () => {
     expect(overlay?.textContent).toContain("GLB");
     expect(overlay?.textContent).toContain("MD");
   });
+
+  it("text/plain MIME의 .obj 3D 파일과 확장자 있는 비대본 파일을 대본으로 오분류하거나 캔버스 드롭을 가로채지 않는다", () => {
+    render(
+      <div data-studio-editor="true">
+        <div data-studio-canvas-viewport="" />
+        <StudioUniversalDropZone />
+      </div>,
+    );
+
+    const viewport = document.querySelector("[data-studio-canvas-viewport]")!;
+    const canvasDropSpy = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    viewport.addEventListener("drop", canvasDropSpy);
+
+    const objFile = new File(["v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3"], "chair.obj", {
+      type: "text/plain",
+    });
+    act(() => {
+      viewport.dispatchEvent(createDragEvent("dragover", [objFile]));
+    });
+    const objOverlay = document.querySelector("[data-studio-universal-drop-overlay='true']");
+    expect(objOverlay?.getAttribute("data-studio-universal-drop-kind")).toBe("model-3d");
+
+    act(() => {
+      viewport.dispatchEvent(createDragEvent("drop", [objFile]));
+    });
+    expect(canvasDropSpy).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("[data-studio-universal-drop-script-receipt='true']")).toBeNull();
+
+    const csvFile = new File(["a,b\n1,2"], "table.csv", { type: "text/plain" });
+    act(() => {
+      viewport.dispatchEvent(createDragEvent("dragover", [csvFile]));
+    });
+    const csvOverlay = document.querySelector("[data-studio-universal-drop-overlay='true']");
+    expect(csvOverlay?.getAttribute("data-studio-universal-drop-kind")).toBe("unsupported");
+
+    act(() => {
+      viewport.dispatchEvent(createDragEvent("drop", [csvFile]));
+    });
+    expect(canvasDropSpy).toHaveBeenCalledTimes(2);
+    expect(document.querySelector("[data-studio-universal-drop-script-receipt='true']")).toBeNull();
+  });
+
+  it("실브라우저 dragover에서 files가 비어 있고 items만 text/plain;charset=utf-8이면 script로 단정하지 않고 dropEffect를 copy로 유지한다", () => {
+    render(
+      <div data-studio-editor="true">
+        <div data-studio-canvas-viewport="" />
+        <StudioUniversalDropZone />
+      </div>,
+    );
+
+    const viewport = document.querySelector("[data-studio-canvas-viewport]")!;
+    const dragoverEvent = new Event("dragover", { bubbles: true, cancelable: true });
+    const dataTransfer = {
+      files: [],
+      types: ["Files"],
+      items: [{ kind: "file", type: "text/plain;charset=utf-8" }],
+      dropEffect: "none",
+    };
+    Object.defineProperty(dragoverEvent, "dataTransfer", { value: dataTransfer });
+
+    act(() => {
+      viewport.dispatchEvent(dragoverEvent);
+    });
+
+    const overlay = document.querySelector("[data-studio-universal-drop-overlay='true']");
+    expect(overlay?.getAttribute("data-studio-universal-drop-kind")).toBe("unknown");
+    expect(dataTransfer.dropEffect).toBe("copy");
+
+    const charsetObj = new File(["v 0 0 0"], "charset.obj", { type: "text/plain;charset=utf-8" });
+    act(() => {
+      viewport.dispatchEvent(createDragEvent("dragover", [charsetObj]));
+    });
+    expect(overlay?.getAttribute("data-studio-universal-drop-kind")).toBe("model-3d");
+  });
 });

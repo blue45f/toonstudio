@@ -32,7 +32,7 @@ const DOCUMENT_TRANSFER_TYPES: ReadonlySet<string> = new Set([
   "application/zip", "application/x-zip-compressed", "application/vnd.comicbook+zip",
   "application/vnd.toonstudio.will-v1-bounded+zip", "application/x-photoshop", "application/octet-stream",
   "image/vnd.adobe.photoshop", "model/gltf-binary", "model/gltf+json", "model/obj", "model/vrm",
-  "application/vnd.sketchup.skp",
+  "application/vnd.sketchup.skp", "text/plain",
 ]);
 
 interface StudioCanvasTransferItemLike {
@@ -54,7 +54,8 @@ export function studioTransferMayCarryCanvasDocument(
   if (!items) return false;
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index];
-    if (item?.kind === "file" && DOCUMENT_TRANSFER_TYPES.has((item.type ?? "").toLowerCase())) return true;
+    const mime = (item?.type ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+    if (item?.kind === "file" && DOCUMENT_TRANSFER_TYPES.has(mime)) return true;
   }
   return false;
 }

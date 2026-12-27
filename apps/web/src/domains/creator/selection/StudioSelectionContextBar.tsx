@@ -49,11 +49,13 @@ export type StudioSelectionReorderDirection = "front" | "back" | "forward" | "ba
 export type StudioSelectionKind = "object" | "bubble" | "stroke";
 type StudioBubbleInlineTextAlign = "left" | "center" | "right";
 
-interface StudioBubbleInlineState {
+export interface StudioBubbleInlineState {
   readonly text: string;
   readonly fontSize: number;
   readonly textAlign: StudioBubbleInlineTextAlign;
 }
+
+export type StudioBubbleInlinePatch = Partial<StudioBubbleInlineState>;
 
 export interface StudioSelectionContextBarHandlers {
   /**
@@ -68,7 +70,7 @@ export interface StudioSelectionContextBarHandlers {
   onEditBubbleText?: () => void;
   /** Optional inline speech-bubble state and mutation hook for in-place editing. */
   bubbleInlineState?: StudioBubbleInlineState;
-  onChangeBubbleInline?: (patch: Partial<StudioBubbleInlineState>) => void;
+  onChangeBubbleInline?: (patch: StudioBubbleInlinePatch) => void;
   /** Optional contextual action when a drawn stroke is selected. */
   onAdjustStroke?: () => void;
   /** Selection bounding box in client coordinates, or null when unavailable. */

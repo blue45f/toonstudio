@@ -32,7 +32,9 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
   const lang = useI18n((state) => state.lang);
   const bt = (ko: string, en: string) => (lang === "en" ? en : ko);
   const scopeRef = useRef<HTMLDivElement>(null);
-  const [isBuilding, setIsBuilding] = useState(false);
+  const [poseBuilding, setPoseBuilding] = useState(false);
+  const [rebuildBuilding, setRebuildBuilding] = useState(false);
+  const isBuilding = poseBuilding || rebuildBuilding;
   const [starterImageFailed, setStarterImageFailed] = useState(false);
   const [extraToolsOpen, setExtraToolsOpen] = useState(false);
   const rights = useStudioBg3dAssetRights(props.entries, getStudioBg3dBundledProvenance);
@@ -127,7 +129,10 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
             type="button"
             aria-expanded={extraToolsOpen}
             data-testid="bg3d-asset-extra-packs-toggle"
-            onClick={() => setExtraToolsOpen((prev) => !prev)}
+            onClick={() => setExtraToolsOpen((prev) => {
+              if (prev) setRebuildBuilding(false);
+              return !prev;
+            })}
             className="flex min-h-11 w-full items-center justify-between rounded-lg bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span>{bt("환경 · 테마 팩 · 재구성 도구", "Environments · theme packs · rebuild")}</span>
@@ -159,7 +164,7 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
                 attributionRequired: false,
               }, signal)
               : handOffFile(file)}
-            onBusyChange={setIsBuilding}
+            onBusyChange={setPoseBuilding}
           />
         </div>
       </details>
@@ -179,7 +184,7 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
           <StudioReferenceRebuildPresets
             disabled={panelDisabled}
             onFile={handOffFile}
-            onBusyChange={setIsBuilding}
+            onBusyChange={setRebuildBuilding}
           />
         </div>
       ) : null}

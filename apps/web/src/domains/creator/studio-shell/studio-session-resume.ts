@@ -66,9 +66,20 @@ function normalizeSavedAt(value: unknown): string {
   return new Date().toISOString();
 }
 
+function hashWorkKeySuffix(raw: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < raw.length; index += 1) {
+    hash ^= raw.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
 function normalizeWorkKey(raw: string): string {
-  const trimmed = raw.trim().slice(0, MAX_KEY_LENGTH);
-  return trimmed || STUDIO_SESSION_RESUME_DEFAULT_WORK_KEY;
+  const trimmed = raw.trim();
+  if (!trimmed) return STUDIO_SESSION_RESUME_DEFAULT_WORK_KEY;
+  if (trimmed.length <= MAX_KEY_LENGTH) return trimmed;
+  return `${trimmed.slice(0, MAX_KEY_LENGTH - 9)}#${hashWorkKeySuffix(trimmed)}`;
 }
 
 function storageKey(workKey: string): string {
