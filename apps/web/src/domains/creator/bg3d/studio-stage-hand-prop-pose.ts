@@ -614,10 +614,8 @@ export function releaseStageArm(root: Object3D, actor: BgCustomModelInstance, gr
     if (!keys || !grip.before.every(j => keys.has(j.jointKey))) return null;
     const kept = actor.pose?.joints.filter(j => !keys.has(j.jointKey)) ?? [];
     const joints = [...kept, ...grip.before];
-    if (!joints.length) return { ...actor, pose: undefined };
-    const pose = normalizeStudioBg3dPoseLayer({
-      enabled: actor.pose?.enabled ?? true, weight: actor.pose?.weight ?? 1, joints,
-    });
+    if (!joints.length && !actor.pose?.soleLift) return { ...actor, pose: undefined };
+    const pose = normalizeStudioBg3dPoseLayer({ ...actor.pose, joints });
     return pose?.joints.length === joints.length ? { ...actor, pose } : null;
   } catch {
     return null;
@@ -755,7 +753,7 @@ export function planStageHandPropPose(
       ...prop, position: position.toArray(), rotation: [angles.x, angles.y, angles.z], handGrip: { side, before },
     } satisfies BgCustomModelInstance;
     // 같은 회전이라도 쿼터니언 부호가 다르면 저장 시 손실로 판정되어 인물이 빠질 수 있다.
-    const canonical = normalizeStudioBg3dPoseLayer(pose);
+    const canonical = normalizeStudioBg3dPoseLayer({ ...actor.pose, ...pose });
     if (!canonical || canonical.joints.length !== pose.joints.length
       || ![...next.position, ...next.rotation].every(Number.isFinite)) return null;
     return [{ ...actor, pose: canonical }, next];

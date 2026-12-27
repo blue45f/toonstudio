@@ -5,6 +5,8 @@ import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
 export interface SettingSubject {
   readonly feet: Vector3;
+  /** 점프한 인물의 배경을 맞출 지면. 몸과 시야의 충돌은 실제 발 위치로 검사한다. */
+  readonly floorY?: number;
   readonly head: Vector3;
   readonly chest: Vector3;
   readonly hips: Vector3;
@@ -12,7 +14,7 @@ export interface SettingSubject {
 }
 
 function protect(subject: SettingSubject, camera: StudioBg3dCameraSettings) {
-  const { feet, head, hips, chest, hands } = subject;
+  const { feet, floorY = feet.y, head, hips, chest, hands } = subject;
   const eye = new Vector3(...camera.position);
   const forward = new Vector3(...camera.target).sub(eye).normalize();
   const side = new Vector3(-forward.z, 0, forward.x).normalize();
@@ -32,8 +34,8 @@ function protect(subject: SettingSubject, camera: StudioBg3dCameraSettings) {
   const range = new Box3().copy(box);
   for (const item of handsBounds) range.union(item);
   for (const item of sight) range.union(item.interval);
-  range.min.y = Math.min(range.min.y, feet.y - 0.5);
-  return { box, handsBounds, sight, range, floor, feet, ground: -Infinity };
+  range.min.y = Math.min(range.min.y, floorY - 0.5);
+  return { box, handsBounds, sight, range, floor, floorY, ground: -Infinity };
 }
 
 /** 캐시의 정점과 행렬을 그대로 두고 배치 예정 위치의 삼각형만 검사한다. */
@@ -104,5 +106,5 @@ export function stageSettingHasClearance(
     }
   }
   // 앞에 바닥판이 없는 파사드라면 작업 공간의 기본 지면이 발판이다.
-  return guards.every(({ feet, ground }) => Math.abs(feet.y - (ground === -Infinity ? 0 : ground)) <= 0.045);
+  return guards.every(({ floorY, ground }) => Math.abs(floorY - (ground === -Infinity ? 0 : ground)) <= 0.045);
 }

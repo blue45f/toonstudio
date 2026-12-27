@@ -12,6 +12,9 @@ import {
 } from "./studio-bg3d-object-ops";
 import { hasStudioBg3dSelectedAncestor } from "./studio-bg3d-template-instance";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
+import { stageModelTransformCurrent } from "./studio-stage-floor-contact";
+import { stageContactFootprint } from "./studio-stage-model-contact";
+import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 import {
   calculateStudioBg3dThreeWorldDeltaTransform,
   type StudioBg3dThreeLocalTransform,
@@ -183,9 +186,14 @@ function groundTarget(input: GroundSelection, entity: BgPrimitive | BgCustomMode
     if (entity.parentId && !object.parent) return null;
     const determinant = object.matrixWorld.determinant();
     if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) return null;
-    const bounds = "kind" in entity ? new THREE.Box3().setFromObject(object, true) : measureStudioBg3dModelBounds(object);
+    // 점프를 끝낼 때는 자식 소품이나 치맛단 대신 지금 자세의 밑창을 지면에 맞춘다.
+    const jump = !("kind" in entity) && entity.pose?.soleLift ? entity : null;
+    if (jump && !stageModelTransformCurrent(jump, object)) return null;
+    const body = jump ? stageContactFootprint(object)?.root ?? object : object;
+    const bounds = "kind" in entity ? new THREE.Box3().setFromObject(object, true) : measureStudioBg3dModelBounds(body);
     if (bounds.isEmpty()) return null;
-    foot = bounds.getCenter(new THREE.Vector3()).setY(bounds.min.y).toArray();
+    const skin = jump && findStageWebtoonSkin(body);
+    foot = bounds.getCenter(new THREE.Vector3()).setY(skin ? measureStageWebtoonSoleY(skin) : bounds.min.y).toArray();
   } else {
     // 캐시의 원본 크기로는 인물의 현재 자세와 원점에서 발까지의 거리를 알 수 없다.
     if (entity.parentId || !("kind" in entity)) return null;
@@ -247,6 +255,7 @@ export function planStudioBg3dGroundSelection(input: GroundSelection): {
     return { changed: false, result: { status: "unavailable" as const }, primitives: [...primitives], customModels: [...customModels] };
   }
   const groundedPositions = new Map<string, Position>();
+  const landed = new Set<string>();
   let already = false;
   let skipped = 0;
   let deltaY: number | null = null;
@@ -262,6 +271,8 @@ export function planStudioBg3dGroundSelection(input: GroundSelection): {
       blocked = blocked && blocked !== failure ? "unavailable" : failure;
       continue;
     }
+    // 수동으로 먼저 내렸더라도 접지 명령 뒤 포즈 초기화가 점프 높이만큼 더 내리지 않게 한다.
+    if (!("kind" in entity) && entity.pose?.soleLift && !input.tabletopSupports?.has(id)) landed.add(id);
     if (!target.deltaY || sameTuple3(entity.position, target.position)) {
       already = true;
       continue;
@@ -280,8 +291,12 @@ export function planStudioBg3dGroundSelection(input: GroundSelection): {
   });
   const nextCustomModels = customModels.map((model) => {
     const nextPos = groundedPositions.get(model.id);
+    if (model.pose && landed.has(model.id)) {
+      const { soleLift: _removed, ...pose } = model.pose;
+      return { ...model, position: nextPos ?? model.position, pose };
+    }
     return nextPos ? { ...model, position: nextPos } : model;
   });
 
-  return { changed: moved > 0, result, primitives: nextPrimitives, customModels: nextCustomModels };
+  return { changed: moved > 0 || landed.size > 0, result, primitives: nextPrimitives, customModels: nextCustomModels };
 }

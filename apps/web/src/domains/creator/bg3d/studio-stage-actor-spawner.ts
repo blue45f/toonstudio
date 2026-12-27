@@ -12,6 +12,8 @@ import { matchesAttributedPropRights, POTTERY_WHEEL } from "../contracts/studio-
 import { getLang } from "@/shared/lib/i18n";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
+import { stageModelSoleY } from "./studio-stage-floor-contact";
+import { stageSoleLift } from "./studio-bg3d-pose-grounding";
 import { placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
@@ -620,11 +622,6 @@ export function canArrangeStudioStageCharacters(
       && !(actor.linked && host.sharedStageUpdateBlockedReason));
 }
 
-function modelBounds(host: StudioStageSpawnerHostLike, model: StudioStageModel) {
-  const object = host.primitiveObjectsRef?.current.get(model.id);
-  return object ? readStudioBg3dObjectWorldBounds(object, { visibleOnly: true }) : null;
-}
-
 export function turnStageDialoguePairOnHost(host: StudioStageSpawnerHostLike, selection: StageDialogueSelection): boolean {
   if (!selection?.[0] || !selection[1]) return false;
   const models = liveModels(host) ?? host.customModels ?? [];
@@ -664,9 +661,9 @@ export function arrangeStageDialogueOnHost(
   for (const { subject, x, z, rotationY } of layout) {
     const [beforeX, beforeY, beforeZ] = subject.position;
     const seated = seating.anchored(subject);
-    const footY = !seated && subject.model ? measureStageActorHeight(host, subject.model)?.baseY : undefined;
+    const footY = !seated && subject.model ? measureStageActorBase(host, subject.model, true)?.base.y : undefined;
     const feet = footY ?? beforeY;
-    let y = seated ? beforeY : footY === undefined ? 0 : beforeY - feet;
+    let y = seated || (footY === undefined && subject.model?.pose?.soleLift) ? beforeY : beforeY - feet;
     if (!seated && rooms.length) {
       const from = stageSupportYAt(rooms, [beforeX, feet, beforeZ]);
       const to = stageSupportYAt(rooms, [x, feet, z]);
@@ -685,11 +682,11 @@ export function arrangeStageDialogueOnHost(
 }
 
 /** 발판 중심을 배우의 로컬 좌표로 되돌린다. 슬라이더가 렌더보다 앞서도 최신 배율만 적용한다. */
-function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioStageModel) {
+function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioStageModel, alignFloor = false) {
   const group = host.primitiveObjectsRef?.current.get(actor.id);
   if (!group || !group.visible) return null;
   const extent = readStageVerticalExtent(group);
-  const bounds = extent ? null : modelBounds(host, actor);
+  const bounds = extent ? null : readStudioBg3dObjectWorldBounds(group, { visibleOnly: true });
   const foot = extent?.base ?? (bounds && group.position.clone().set(
     (bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2,
   ));
@@ -698,10 +695,20 @@ function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioSt
   const scale = actor.scale ?? group.scale.toArray();
   const height = visibleHeight * scale[1] / group.scale.y;
   if (!(height > 0) || !Number.isFinite(height)) return null;
+  // 키 표시에는 캐시를 쓴다. 실제 배치 때만 밑창에서 점프 높이를 빼고, 저장할 새 배율로 다시 더한다.
+  const lift = alignFloor ? stageSoleLift({ pose: actor.pose, scale }) : 0;
+  const jump = lift ? group.position.clone().set(0, 1, 0) : null;
+  if (jump) {
+    foot.y = stageModelSoleY(group, true) ?? foot.y;
+    if (group.parent) jump.setFromMatrixColumn(group.parent.matrixWorld.clone().invert(), 1);
+    jump.multiplyScalar(lift / scale[1]);
+  }
   const local = foot.applyMatrix4(group.matrixWorld.clone().invert());
   const rotation = actor.rotation ? group.rotation.clone().set(...actor.rotation) : group.rotation;
-  const offset = ([x, y, z]: readonly [number, number, number]) =>
-    local.clone().set(local.x * x, local.y * y, local.z * z).applyEuler(rotation);
+  const offset = ([x, y, z]: readonly [number, number, number]) => {
+    const sole = local.clone().set(local.x * x, local.y * y, local.z * z).applyEuler(rotation);
+    return jump ? sole.addScaledVector(jump, -y) : sole;
+  };
   const base = group.position.clone();
   if (actor.position) base.set(...actor.position);
   base.add(offset(scale));
@@ -723,7 +730,7 @@ export function applySelectedCharacterHeightMeters(
     || host.frozenCut || host.readyCloneIds?.has(selected.id) === false || host.failedCloneIds?.has(selected.id)
     || !isStudioStageCastModel(selected, host.genericModelClassifications) || !Number.isFinite(targetHeightMeters)) return false;
   const target = Math.max(1, Math.min(2.2, targetHeightMeters));
-  const measured = measureStageActorBase(host, selected);
+  const measured = measureStageActorBase(host, selected, true);
   if (!measured) return false;
   const factor = target / measured.height;
   const resize = (axis: 0 | 1 | 2) => Number((measured.scale[axis] * factor).toFixed(5));
