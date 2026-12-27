@@ -36,7 +36,7 @@ export function StudioWorkPinnedSwatches({
     formatI18nTemplate(bt(ko, en), values);
   const workspace = useStudioColorWorkspace();
   const resolvedWorkId = workId ?? workspace?.workId ?? workspace?.ownerKey ?? null;
-  const { colors, sessionOnly, pin, unpin, retry } = useWorkPinnedSwatches(resolvedWorkId);
+  const { colors, sessionOnly, loading, pin, unpin, retry } = useWorkPinnedSwatches(resolvedWorkId);
   const [removeMode, setRemoveMode] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -54,8 +54,12 @@ export function StudioWorkPinnedSwatches({
   }, [sessionOnly]);
 
   const handlePinCurrent = () => {
-    if (!normalizedActive || disabled) return;
+    if (!normalizedActive || disabled || loading) return;
     const result = pin(normalizedActive);
+    if (result.status === "loading") {
+      setFeedback(bt("저장된 고정 색을 불러온 뒤 추가할 수 있어요.", "Wait for pinned inks to finish loading."));
+      return;
+    }
     if (result.status === "full") {
       setFeedback(bt("6색이 모두 고정되어 있어요. 하나를 빼고 추가해 주세요.", "All 6 slots are pinned. Remove one first."));
       return;
@@ -71,7 +75,7 @@ export function StudioWorkPinnedSwatches({
   };
 
   const handleSwatchClick = (hex: string) => {
-    if (disabled) return;
+    if (disabled || loading) return;
     if (removeMode) {
       unpin(hex);
       if (!sessionOnly) {
@@ -83,14 +87,17 @@ export function StudioWorkPinnedSwatches({
     onPickColor(hex);
   };
 
-  const statusLine = (sessionOnly ? null : feedback)
-    ?? (isFull && !isActivePinned && normalizedActive
-      ? bt("6색 가득 참 · 해제 후 추가", "6/6 full · remove one to add")
-      : null);
+  const statusLine = loading
+    ? bt("저장된 고정 색을 불러오고 있어요.", "Loading pinned inks...")
+    : (sessionOnly ? null : feedback)
+      ?? (isFull && !isActivePinned && normalizedActive
+        ? bt("6색 가득 참 · 해제 후 추가", "6/6 full · remove one to add")
+        : null);
 
   return (
     <section
       aria-label={bt("이 작품 고정 6색", "Pinned 6 inks for this work")}
+      aria-busy={loading || undefined}
       data-studio-work-pinned-swatches="true"
       className={cn(
         "flex flex-col gap-2",
@@ -104,7 +111,7 @@ export function StudioWorkPinnedSwatches({
           <Pin size={13} className="shrink-0 text-accent" aria-hidden="true" />
           <span>{bt("작품 고정 색", "Pinned inks")}</span>
           <span className="font-mono text-xs text-fg-3 tabular-nums">
-            {colors.length}/{MAX_WORK_PINNED_SWATCHES}
+            {loading ? bt("불러오는 중", "Loading") : `${colors.length}/${MAX_WORK_PINNED_SWATCHES}`}
           </span>
         </div>
 
@@ -113,7 +120,7 @@ export function StudioWorkPinnedSwatches({
             <button
               type="button"
               aria-pressed={removeMode}
-              disabled={disabled}
+              disabled={disabled || loading}
               onClick={() => {
                 setRemoveMode((prev) => !prev);
                 setFeedback(null);
@@ -133,7 +140,7 @@ export function StudioWorkPinnedSwatches({
 
           <button
             type="button"
-            disabled={disabled || !normalizedActive || isActivePinned || isFull}
+            disabled={disabled || loading || !normalizedActive || isActivePinned || isFull}
             onClick={handlePinCurrent}
             aria-label={
               normalizedActive

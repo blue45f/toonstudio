@@ -93,6 +93,10 @@ describe("useWorkPinnedSwatches", () => {
 
     const { result: workA } = renderHook(() => useWorkPinnedSwatches("work-a"));
     const { result: workB } = renderHook(() => useWorkPinnedSwatches("work-b"));
+    expect(workA.current.loading).toBe(true);
+    expect(workA.current.pin("#AAA")).toEqual({ colors: [], status: "loading" });
+    await waitFor(() => expect(workA.current.loading).toBe(false));
+    await waitFor(() => expect(workB.current.loading).toBe(false));
     const inputs = ["#AAA", "#112233", "#223344", "#334455", "#445566", "#556677"];
 
     act(() => {
@@ -139,12 +143,27 @@ describe("useWorkPinnedSwatches", () => {
     expect(rows.get("newer")).toBe('["#225588"]');
   });
 
-  it("복원 중 이미 여섯 칸이 찼다면 저장한 색을 유지하고 다음 편집을 받는다", async () => {
+  it("초기 복원 완료 전에는 고정을 막고 로딩 상태를 표시하며 여섯 칸 복원 후 다음 편집을 받는다", async () => {
     const colors = ["#101010", "#202020", "#303030", "#404040", "#505050", "#606060"];
-    rows.set("filled", JSON.stringify(colors));
+    let releaseRead: (value: string) => void = () => undefined;
+    db.kvGet.mockImplementation(() => new Promise<string>((resolve) => {
+      releaseRead = resolve;
+    }));
     const { result } = renderHook(() => useWorkPinnedSwatches("filled"));
-    act(() => { result.current.pin("#777"); });
-    await waitFor(() => expect(result.current.colors).toEqual(colors));
+    expect(result.current.loading).toBe(true);
+    expect(result.current.pin("#777")).toEqual({ colors: [], status: "loading" });
+    expect(db.kvCompareAndSet).not.toHaveBeenCalled();
+
+    render(<StudioWorkPinnedSwatches workId="filled-ui" activeColor="#778899" onPickColor={vi.fn()} />);
+    const pendingButton = screen.getByRole("button", { name: "#778899 현재 색 고정" }) as HTMLButtonElement;
+    expect(pendingButton.disabled).toBe(true);
+    expect(screen.getByText("저장된 고정 색을 불러오고 있어요.")).toBeTruthy();
+
+    db.kvGet.mockImplementation(async (_, id) => rows.get(id) ?? null);
+    rows.set("filled", JSON.stringify(colors));
+    await act(async () => { releaseRead(JSON.stringify(colors)); });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.colors).toEqual(colors);
     expect(db.kvCompareAndSet).not.toHaveBeenCalled();
     act(() => {
       result.current.unpin("#101010");
@@ -153,23 +172,27 @@ describe("useWorkPinnedSwatches", () => {
     await waitFor(() => expect(rows.get("filled")).toBe(JSON.stringify([...colors.slice(1), "#888888"])));
   });
 
-  it("복원 중 고정·해제를 보존하고 다른 탭이 먼저 쓴 색과 합친다", async () => {
+  it("동기화 중 고정·해제를 보존하고 다른 탭이 먼저 쓴 색과 합친다", async () => {
+    const { result } = renderHook(() => useWorkPinnedSwatches("tab-sync"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
     let release: (value: string) => void = () => undefined;
-    const read = new Promise<string>(resolve => { release = resolve; });
-    db.kvGet.mockReturnValueOnce(read);
-    const { result } = renderHook(() => useWorkPinnedSwatches("loading"));
-    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "loading"));
+    db.kvGet.mockReturnValueOnce(new Promise<string>(resolve => { release = resolve; }));
+    await act(async () => {
+      channels.get(NAMESPACE + ":tab-sync")?.onmessage?.(new MessageEvent("message", { data: "changed" }));
+    });
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledTimes(2));
     act(() => {
       result.current.pin("#123");
       result.current.pin("#456");
       result.current.unpin("#123");
     });
     expect(result.current.colors).toEqual(["#445566"]);
-    rows.set("loading", '["#101010","#202020"]');
+    rows.set("tab-sync", '["#101010","#202020"]');
     await act(async () => { release('["#101010"]'); });
     await waitFor(() => expect(result.current.colors).toEqual(["#101010", "#202020", "#445566"]));
     expect(db.kvCompareAndSet).toHaveBeenCalledTimes(2);
-    expect(rows.get("loading")).toBe('["#101010","#202020","#445566"]');
+    expect(rows.get("tab-sync")).toBe('["#101010","#202020","#445566"]');
   });
 
   it("브라우저 저장소가 차단돼도 SQLite에 저장하고 앞선 쓰기가 늦게 끝나도 최신 선택을 남긴다", async () => {
@@ -184,6 +207,7 @@ describe("useWorkPinnedSwatches", () => {
       return true;
     });
     const { result } = renderHook(() => useWorkPinnedSwatches("slow-write"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => { result.current.pin("#123456"); });
     await waitFor(() => expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1));
     act(() => {
@@ -199,6 +223,7 @@ describe("useWorkPinnedSwatches", () => {
   it("저장 실패 후 다시 열어도 메모리의 색을 우선하고 다른 탭의 새 저장은 다시 읽는다", async () => {
     const key = "work-partial";
     const initial = renderHook(() => useWorkPinnedSwatches(key));
+    await waitFor(() => expect(initial.result.current.loading).toBe(false));
     act(() => { initial.result.current.pin("#112233"); });
     await waitFor(() => expect(rows.get(key)).toBe('["#112233"]'));
     expect(channels.get(NAMESPACE + ":" + key)?.postMessage).toHaveBeenCalledWith("changed");
@@ -231,6 +256,7 @@ describe("useWorkPinnedSwatches", () => {
     const key = "work-get-fail";
     rows.set(key, '["#112233"]');
     const setup = renderHook(() => useWorkPinnedSwatches(key));
+    await waitFor(() => expect(setup.result.current.loading).toBe(false));
     await waitFor(() => expect(setup.result.current.colors).toEqual(["#112233"]));
     setup.unmount();
     db.kvGet.mockRejectedValue(new Error("read-error"));
@@ -254,14 +280,20 @@ describe("useWorkPinnedSwatches", () => {
   it("손상된 SQLite JSON은 빈 목록으로 복구하고 여섯 칸 초과 대기 편집은 수용 가능한 칸까지 유지한다", async () => {
     rows.set("corrupt", "{not-json");
     const corrupt = renderHook(() => useWorkPinnedSwatches("corrupt"));
-    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "corrupt"));
+    await waitFor(() => expect(corrupt.result.current.loading).toBe(false));
     act(() => { corrupt.result.current.pin("#112233"); });
     await waitFor(() => expect(rows.get("corrupt")).toBe('["#112233"]'));
 
+    db.kvGet.mockClear();
+    const overflow = renderHook(() => useWorkPinnedSwatches("clamp-overflow"));
+    await waitFor(() => expect(overflow.result.current.loading).toBe(false));
+
     let release: (value: string) => void = () => undefined;
     db.kvGet.mockReturnValueOnce(new Promise<string>(resolve => { release = resolve; }));
-    const overflow = renderHook(() => useWorkPinnedSwatches("clamp-overflow"));
-    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "clamp-overflow"));
+    await act(async () => {
+      channels.get(NAMESPACE + ":clamp-overflow")?.onmessage?.(new MessageEvent("message", { data: "changed" }));
+    });
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledTimes(2));
     act(() => {
       overflow.result.current.pin("#aa0000");
       overflow.result.current.pin("#bb0000");
@@ -279,6 +311,7 @@ describe("useWorkPinnedSwatches", () => {
     acquireDatabase.mockRejectedValueOnce(new Error("opfs transient busy")).mockResolvedValue(db);
     const { result } = renderHook(() => useWorkPinnedSwatches("open-retry"));
     await waitFor(() => expect(retryFailedOpen).toHaveBeenCalledTimes(2));
+    expect(result.current.loading).toBe(false);
     expect(result.current.sessionOnly).toBe(true);
     act(() => { result.current.pin("#336699"); });
     await waitFor(() => expect(rows.get("open-retry")).toBe('["#336699"]'));
@@ -294,15 +327,18 @@ describe("useWorkPinnedSwatches", () => {
     const { result, unmount } = renderHook(() => useWorkPinnedSwatches("locked-loop"));
     await waitFor(() => expect(acquireDatabase).toHaveBeenCalledTimes(1));
 
-    act(() => {
-      result.current.pin("#114477");
-    });
-
     await act(async () => {
       rejectOpen(new Error("lock held by another tab"));
     });
-    await waitFor(() => expect(result.current.sessionOnly).toBe(true));
-    expect(acquireDatabase).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.sessionOnly).toBe(true);
+
+    act(() => {
+      result.current.pin("#114477");
+    });
+    await waitFor(() => expect(acquireDatabase).toHaveBeenCalledTimes(2));
+    expect(result.current.colors).toEqual(["#114477"]);
+    expect(result.current.sessionOnly).toBe(true);
     unmount();
 
     acquireDatabase.mockReset().mockResolvedValue(db);
@@ -369,7 +405,9 @@ describe("StudioWorkPinnedSwatches workspace workId across page switches", () =>
         <StudioWorkPinnedSwatches activeColor="#225588" onPickColor={vi.fn()} />
       </StudioColorWorkspaceProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "#225588 현재 색 고정" }));
+    const work1Pin = screen.getByRole("button", { name: "#225588 현재 색 고정" }) as HTMLButtonElement;
+    await waitFor(() => expect(work1Pin.disabled).toBe(false));
+    fireEvent.click(work1Pin);
     expect(screen.getByRole("button", { name: "고정 색 #225588 선택" })).toBeTruthy();
     await waitFor(() => expect(rows.get("work-1")).toBe('["#225588"]'));
 
@@ -394,8 +432,9 @@ describe("StudioWorkPinnedSwatches shared reuse", () => {
   it("pins, selects, removes with >=44px targets and zero button title attributes", async () => {
     const onPickColor = vi.fn();
     render(<StudioWorkPinnedSwatches workId="work-ui" activeColor="#225588" onPickColor={onPickColor} />);
-    const pinButton = screen.getByRole("button", { name: "#225588 현재 색 고정" });
+    const pinButton = screen.getByRole("button", { name: "#225588 현재 색 고정" }) as HTMLButtonElement;
     expect(pinButton.className).toContain("min-h-11");
+    await waitFor(() => expect(pinButton.disabled).toBe(false));
     fireEvent.click(pinButton);
 
     const swatch = screen.getByRole("button", { name: "고정 색 #225588 선택" });
@@ -414,7 +453,9 @@ describe("StudioWorkPinnedSwatches shared reuse", () => {
   it("syncs pinned swatches across palette panel, color popover, and library panel", async () => {
     render(<StudioColorPalettePanel src="sample.png" workId="shared-work" onPickColor={vi.fn()} />);
     await screen.findByRole("button", { name: /#cc3322/ });
-    fireEvent.click(screen.getByRole("button", { name: "#CC3322 현재 색 고정" }));
+    const sharedPin = screen.getByRole("button", { name: "#CC3322 현재 색 고정" }) as HTMLButtonElement;
+    await waitFor(() => expect(sharedPin.disabled).toBe(false));
+    fireEvent.click(sharedPin);
     await waitFor(() => expect(rows.get("shared-work")).toBe('["#cc3322"]'));
     cleanup();
 
@@ -429,12 +470,15 @@ describe("StudioWorkPinnedSwatches shared reuse", () => {
 
   it("renders zero Hangul when switched to English", async () => {
     render(<StudioWorkPinnedSwatches workId="work-en" activeColor="#cc3322" onPickColor={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "#CC3322 현재 색 고정" }));
+    const enSeedPin = screen.getByRole("button", { name: "#CC3322 현재 색 고정" }) as HTMLButtonElement;
+    await waitFor(() => expect(enSeedPin.disabled).toBe(false));
+    fireEvent.click(enSeedPin);
     await waitFor(() => expect(rows.get("work-en")).toBe('["#cc3322"]'));
     cleanup();
 
     showStudioIn("en");
     render(<StudioWorkPinnedSwatches workId="work-en" activeColor="#225588" onPickColor={vi.fn()} />);
+    expect(hangulOnScreen(document.body)).toEqual([]);
     await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "work-en"));
     expect(hangulOnScreen(document.body)).toEqual([]);
   });

@@ -11,11 +11,12 @@ const EMPTY_SWATCHES: readonly string[] = Object.freeze([]);
 
 type Swatches = readonly string[];
 type Edit = { color: string; pinned: boolean };
-type Snapshot = { readonly colors: Swatches; readonly sessionOnly: boolean };
+type Snapshot = { readonly colors: Swatches; readonly sessionOnly: boolean; readonly loading: boolean };
 
 interface WorkPalette {
   colors: Swatches;
   sessionOnly: boolean;
+  loaded: boolean;
   snapshot: Snapshot;
   edits: Edit[];
   listeners: Set<() => void>;
@@ -25,7 +26,7 @@ interface WorkPalette {
 }
 
 const palettes = new Map<string, WorkPalette>();
-const EMPTY_SNAPSHOT: Snapshot = Object.freeze({ colors: EMPTY_SWATCHES, sessionOnly: false });
+const EMPTY_SNAPSHOT: Snapshot = Object.freeze({ colors: EMPTY_SWATCHES, sessionOnly: false, loading: true });
 let runtime: Promise<typeof import("../workspace/local-database-runtime")> | undefined;
 
 function paletteFor(key: string): WorkPalette {
@@ -34,6 +35,7 @@ function paletteFor(key: string): WorkPalette {
     palette = {
       colors: EMPTY_SWATCHES,
       sessionOnly: false,
+      loaded: false,
       snapshot: EMPTY_SNAPSHOT,
       edits: [],
       listeners: new Set(),
@@ -81,11 +83,21 @@ function applyEdits(colors: Swatches, edits: readonly Edit[]): Swatches {
   return Object.freeze([...next]);
 }
 
-function publish(palette: WorkPalette, next: Swatches, sessionOnly = palette.sessionOnly) {
-  if (palette.colors.join() === next.join() && palette.sessionOnly === sessionOnly) return;
+function publish(
+  palette: WorkPalette,
+  next: Swatches,
+  sessionOnly = palette.sessionOnly,
+  loaded = palette.loaded,
+) {
+  if (
+    palette.colors.join() === next.join()
+    && palette.sessionOnly === sessionOnly
+    && palette.loaded === loaded
+  ) return;
   palette.colors = next;
   palette.sessionOnly = sessionOnly;
-  palette.snapshot = Object.freeze({ colors: next, sessionOnly });
+  palette.loaded = loaded;
+  palette.snapshot = Object.freeze({ colors: next, sessionOnly, loading: !loaded });
   for (const notify of palette.listeners) notify();
 }
 
@@ -142,13 +154,14 @@ async function synchronize(key: string, palette: WorkPalette, superseded = 0) {
       }
       palette.edits.splice(0, count);
       if (count > 0 && next.join() !== stored.join()) announce(key, palette);
-      if (!palette.edits.length) publish(palette, next, false);
+      if (!palette.edits.length) publish(palette, next, false, true);
+      else if (!palette.loaded) publish(palette, palette.colors, palette.sessionOnly, true);
       saved = true;
       break;
     }
     if (!saved) {
       // 3회 경합으로 미저장 편집이 남았을 때는 세션 전용 상태를 알리고 수동 재시도를 허용한다.
-      publish(palette, palette.colors, true);
+      publish(palette, palette.colors, true, true);
     }
     completed = saved;
   } catch {
@@ -158,7 +171,7 @@ async function synchronize(key: string, palette: WorkPalette, superseded = 0) {
       await dbRuntime.retryFailedStudioLocalDatabaseOpen().catch(() => false);
     }
     runtime = undefined;
-    publish(palette, palette.colors, true);
+    publish(palette, palette.colors, true, true);
   } finally {
     palette.syncing = false;
     if (completed && (palette.edits.length > 0 || (palette.refresh && palette.listeners.size > 0))) {
@@ -194,6 +207,7 @@ function subscribe(key: string, listener: () => void) {
 function edit(key: string, hex: string, pinned: boolean) {
   const palette = paletteFor(key);
   const colors = palette.colors;
+  if (!palette.loaded) return { colors, status: "loading" } as const;
   const color = normalizeHexColor(hex);
   if (!color) return { colors, status: "invalid" } as const;
   if (colors.includes(color) === pinned) return { colors, status: "exists" } as const;
@@ -216,5 +230,13 @@ export function useWorkPinnedSwatches(workId?: string | null) {
     const palette = paletteFor(key);
     void synchronize(key, palette);
   }, [key]);
-  return { workId: key, colors: snapshot.colors, sessionOnly: snapshot.sessionOnly, pin, unpin, retry };
+  return {
+    workId: key,
+    colors: snapshot.colors,
+    sessionOnly: snapshot.sessionOnly,
+    loading: snapshot.loading,
+    pin,
+    unpin,
+    retry,
+  };
 }
