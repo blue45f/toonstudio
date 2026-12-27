@@ -363,7 +363,22 @@ export function fitAvatarForgeHairParts(
   const pixie = shortHairCapStyle(cap?.id ?? "") ?? (cap?.id === "cap-pixie");
   const fitted = fitStudioVrmCurtainFringe(parts, fit);
   const instances = fitHairEnds(fitted, fit.torsoRatio ?? 1).map((part) => avatarForgeHairInstance(part, fit, pixie));
-  fitStudioVrmBraidLinks(instances, fit);
+  const shell = instances.find(({ part }) => part.role === "cap");
+  if (shell && parts.some((part) => part.role === "braid")) {
+    const size = new THREE.Vector3().setFromMatrixScale(shell.matrix);
+    const braids = fitStudioVrmBraidLinks(fitted, fit, [size.x, size.y, size.z], fit.frontSign);
+    for (const { part, matrix } of instances) {
+      const pose = braids.get(part.id);
+      if (!pose) continue;
+      const { rotation: r, scale: s, translation: t } = pose;
+      matrix.set(
+        r[0] * s[0], r[1] * s[1], r[2] * s[2], t[0],
+        r[3] * s[0], r[4] * s[1], r[5] * s[2], t[1],
+        r[6] * s[0], r[7] * s[1], r[8] * s[2], t[2],
+        0, 0, 0, 1,
+      );
+    }
+  }
   const knot = instances.find(({ part }) => part.id === "pony-root");
   const tailIndex = instances.findIndex(({ part }) => part.id === "pony-tail");
   const tail = instances[tailIndex];

@@ -897,7 +897,7 @@ function buildBraidStrand(
         [anchor[0] + sway, anchor[1] - (index + 0.5) * step, anchor[2] - progress * 0.05],
         [0, 0, sway * 1.6],
         [radius, radius * 0.74, radius * 0.92],
-        0
+        index === segments - 1 ? 0.83 : 0
       )
     );
   }

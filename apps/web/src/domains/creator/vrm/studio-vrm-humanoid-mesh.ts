@@ -86,6 +86,7 @@ import {
   type StudioVrmHeadSurface,
 } from "./studio-vrm-humanoid-head";
 import { buildStudioVrmBottomsShell } from "./studio-vrm-humanoid-bottoms";
+import { fitStudioVrmBraidLinks } from "./studio-vrm-hair-braid";
 import { addGeneratedPonytail, fitGeneratedPonytail } from "./studio-vrm-generated-ponytail";
 import { buildStudioVrmSkirtMesh } from "./studio-vrm-generate-skirt-mesh";
 import { buildStudioVrmSkirtRig, type StudioVrmSkirtRig } from "./studio-vrm-generate-skirt-rig";
@@ -1204,11 +1205,13 @@ function planHairRig(
   meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean,
 ): { readonly inputs: readonly GeneratedHairInput[]; readonly hairRig: StudioVrmHairRig | null; readonly hairAutoRig: StudioVrmHairRig | null } {
   // 조형 배율을 입히기 전에 메시와 체인 조인트가 같은 중심선을 공유하게 한다.
+  const cap = scalpFit && meshVersion === 2 && parts.some(part => part.role === "braid") && parts.find(part => part.role === "cap");
+  const braids = cap ? fitStudioVrmBraidLinks(parts, rig.head, fitHairCapToSkull(hairPartTransform(cap, rig.head), rig.head).scale, 1) : undefined;
   const inputs: GeneratedHairInput[] = parts.map((source) => {
     const part = scalpFit ? shapeGeneratedLock(source, state.hair.wave) : source;
     const planned = hairPartTransform(part, rig.head);
     const knot = scalpFit ? seatGeneratedHairKnot(part, planned, rig.head) : undefined;
-    const transform = knot ?? fitHairPartToSkull(part, planned, rig.head, state.hair.fringe);
+    const transform = braids?.get(part.id) ?? knot ?? fitHairPartToSkull(part, planned, rig.head, state.hair.fringe);
     const lock = meshVersion === 2 ? fitStudioVrmGeneratedHairLock(part, transform, rig.head, scalpFit) : undefined;
     return lock ? { part, transform, lock, spine: lock.spineAt } : { part, transform };
   });
