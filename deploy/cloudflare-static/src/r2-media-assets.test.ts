@@ -60,6 +60,22 @@ function mediaHarness(options: {
 }
 
 describe("R2 media offload descriptors", () => {
+  it("개인 참고용 모델은 이전 배포 객체나 정적 파일을 읽지 않는다", async () => {
+    const harness = mediaHarness();
+    const path = "/models/varco3d/figure.glb";
+    expect(cloudflareR2MediaDescriptor(path)).toBeNull();
+    expect(cloudflareR2MediaDescriptor("/models/studio/figure.glb")?.contentType).toBe("model/gltf-binary");
+    for (const init of [{ method: "GET" }, { method: "HEAD" }, { method: "GET", headers: { Range: "bytes=0-100" } }]) {
+      const response = await harness.request(path + "?download=1", init);
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      if (init.method === "HEAD") expect(response.body).toBeNull();
+    }
+    expect(harness.get).not.toHaveBeenCalled();
+    expect(harness.assetFetch).not.toHaveBeenCalled();
+    expect(harness.upstream).not.toHaveBeenCalled();
+  });
+
   it("covers binary media under the offloaded prefixes only", () => {
     expect(cloudflareR2MediaDescriptor("/assets/3d/environments/expansion-v1/library.glb")).toMatchObject({
       contentType: "model/gltf-binary",

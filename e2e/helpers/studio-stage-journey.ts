@@ -176,6 +176,11 @@ export async function checkStagePanelEdges(assistant: Locator) {
 /** 실제 표시된 패널에서 클릭 영역과 가독성을 검사한다. 이동 중인 스크롤 바깥은 다음 조작에서 검사한다. */
 export async function checkStageAssistantLayout(page: Page, info: TestInfo, step: string, area: "scene" | "character" = "scene") {
   const selector = area === "character" ? '[data-character-shaper="true"]' : '[data-testid="studio-bg3d-scene-assistant"]';
+  await checkStudioToolLayout(page, info, step, selector);
+}
+
+/** 선택한 도구 안에서 화면에 드러난 조작 영역과 글자만 측정한다. */
+export async function checkStudioToolLayout(page: Page, info: TestInfo, step: string, selector: string) {
   const layout = await page.locator(selector).evaluate(async root => {
     await document.fonts.ready;
     const visible = (element: Element) => {

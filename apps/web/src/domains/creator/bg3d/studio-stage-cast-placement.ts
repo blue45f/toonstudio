@@ -9,7 +9,7 @@ import { getStageLocationMarks, type StageActorMarks } from "./studio-stage-acto
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { planStageSoloActing } from "./studio-stage-solo-acting";
-import { stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
+import { isStageSupportModel, stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
 import type { StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 
 type Point = readonly [number, number, number];
@@ -92,20 +92,25 @@ export function placeBundleCast(
   if (!models.length || (!host.attachmentByStorageModelIdRef && !host.modelLibrary?.length)) return;
   const resolve = createStageModelResolver(host);
   const rooms = new Set<string>();
+  const local = new Set<string>();
   let clearSet = !live?.primitives?.length;
   const props = models.filter(model => {
     if (model.visible === false || host.effectivelyVisibleLayerIds?.has(model.id) === false) {
       clearSet = false;
       return false;
     }
-    const { kind, contentHash } = resolve(model);
+    const { kind, contentHash, registeredProp } = resolve(model);
     const entry = contentHash && stagePackFile(contentHash.slice("sha256:".length));
     if (!entry || kind === "character" || model.handGrip || model.linkedSourceId || model.parentId
       || host.readyCloneIds?.has(model.id) === false || host.failedCloneIds?.has(model.id)) clearSet = false;
     if (entry && isStageSetLocation(entry)) rooms.add(model.id);
+    // 외부 GLB는 지정석이나 실내 바닥을 추정하지 않고 보이는 면 앞에 선다.
+    if (!entry && !registeredProp && model.modelId && kind !== "character" && !model.handGrip && !model.parentId
+      && host.genericModelClassifications?.get(model.modelId) === "prop" && !isStageSupportModel(host, model)) local.add(model.id);
     return kind !== "character";
   });
-  if (!rooms.size) return;
+  const anchors = rooms.size ? rooms : local;
+  if (!anchors.size) return;
 
   const { view, viewportAspect, measured } = readStageCastFrame(host);
   const right = (view && stageScreenRight(view)) ?? { x: 1, z: 0 };
@@ -120,7 +125,7 @@ export function placeBundleCast(
     const bounds = readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
     if (!bounds) {
       clearSet = false;
-      if (rooms.has(id)) return [];
+      if (anchors.has(id)) return [];
       continue;
     }
     const { min, max } = bounds;
@@ -136,8 +141,9 @@ export function placeBundleCast(
     const distance = selected?.has(id) ? -1 : Math.hypot(x - (view?.target[0] ?? 0), z - (view?.target[2] ?? 0));
     objects.push({ id, across, front, half, distance, x, y: (min[1] + max[1]) / 2, z });
   }
-  const room = objects.filter(item => rooms.has(item.id)).sort((a, b) => a.distance - b.distance)[0];
-  if (!room) return [];
+  const room = objects.filter(item => anchors.has(item.id)).sort((a, b) => a.distance - b.distance)[0];
+  // 화면 뒤에 있는 개인 소품만 남았다면 현재 구도의 빈 바닥을 사용한다.
+  if (!room) return rooms.size ? [] : undefined;
   const { radius, toe } = BUNDLE_CAST_CLEARANCE;
   const frame = resolveStudioBg3dCaptureFrame({
     viewportWidth: 1000 * viewportAspect, viewportHeight: 1000, aspectRatio: live?.document?.output?.exportAspectRatio,
@@ -204,7 +210,9 @@ export function placeBundleCast(
     // 화면에서 머리·발이 잘리는 후보를 뒤로 미룬 뒤 정면에 가깝고 대화 거리가 짧은 자리부터 고른다.
     const lateral = Math.abs(offset) === MIN_CAST_DISTANCE ? MARK_STEP * 2 : Math.abs(offset);
     const distanceCost = pair[0] === -0.39 ? 0.85 : Math.abs(pair[0]) * 0.65;
-    const score = depth + lateral + 24 * crop + (beside ? 0.8 : 0) + distanceCost + obscured(points[0]);
+    // 작은 개인 소품은 배우의 몸통에 가려지지 않도록 옆자리부터 고려한다.
+    const preferSide = local.has(room.id) && room.half < 0.65;
+    const score = depth + lateral + 24 * crop + (beside === preferSide ? 0 : 0.8) + distanceCost + obscured(points[0]);
     const cropped = crop > 0;
     if (!best || (best.cropped && !cropped) || (best.cropped === cropped && score < best.score)) {
       best = { score, points, cropped };

@@ -5,6 +5,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { StudioAppliedFilterPresentation } from "../filter/StudioAppliedFilterPresentation";
+import { StudioGeneratedModelContext, useStudioGenerated3dHostBridge } from "../ai/studio-generated-3d-product-bridge";
 import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
 import { useManuscriptColorCheck } from "../color/use-manuscript-color-check";
 import { StudioExportedStageContext } from "../export/studio-exported-look";
@@ -254,9 +255,12 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     () => !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(masterElements, []),
     [s.masterEditMode, s.activePage.hideMaster, masterElements],
   );
-  const colorWorkspaceOwnerKey = useMemo(
+  const pageOwnerKey = useMemo(
     () => JSON.stringify([s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId]),
     [s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId],
+  );
+  const modelBridge = useStudioGenerated3dHostBridge(
+    pageOwnerKey, studioAuthUserId ?? null, s.admittedBg3dOpen, !s.masterEditMode && s.currentPageId === activePage.id,
   );
   const colorWorkspaceSelectionKey = useMemo(
     () => JSON.stringify([s.selectedId, s.marqueeIds, s.tool, s.layerMaskPaintActive]),
@@ -277,7 +281,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   }, []);
   const colorPanelPinned = s.appSettings.general.colorPanelPinned === true;
   const colorWorkspaceValue = useMemo(() => ({
-    ownerKey: colorWorkspaceOwnerKey,
+    ownerKey: pageOwnerKey,
     selectionKey: colorWorkspaceSelectionKey,
     primary: s.color,
     secondary: s.studioOptionsBarsDrawModel.secondaryColor,
@@ -292,7 +296,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     onRequestSample: s.studioInspectorAsideHandlers.requestInspectorColorSample,
     manuscriptColorCheck,
   }), [
-    colorWorkspaceOwnerKey,
+    pageOwnerKey,
     colorWorkspaceSelectionKey,
     s.color,
     s.studioOptionsBarsDrawModel.secondaryColor,
@@ -323,6 +327,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       onEditSafetyChange={handleStudioLiveEditSafetyChange}
       onAuthoritativeSaveBarrierChange={handleStudioCrdtAuthoritativeSaveBarrierChange}
     >
+    <StudioGeneratedModelContext.Provider value={modelBridge}>
     <StudioColorWorkspaceProvider value={colorWorkspaceValue}>
     <StudioToolHintPreferencesProvider
       mode={appSettings.general.toolHintMode}
@@ -563,6 +568,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     ) : null}
     </StudioToolHintPreferencesProvider>
     </StudioColorWorkspaceProvider>
+    </StudioGeneratedModelContext.Provider>
     </StudioLiveCollaborationProvider>
     </StudioScopedWriteAuthorityContext.Provider>
   );

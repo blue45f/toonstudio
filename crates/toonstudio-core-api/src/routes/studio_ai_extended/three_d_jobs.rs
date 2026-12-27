@@ -19,16 +19,19 @@ use super::three_d_providers::{
     submit_to_provider,
 };
 use super::three_d_providers_http::{
-    provider_error_to_http_response, redact_sensitive_message, ProviderPollState,
+    provider_error_to_http_response, redact_sensitive_message, ProviderDownloadResult, ProviderPollState,
 };
 use super::three_d_storage::{
     assert_off_wal_storage_ready, load_glb_off_wal, open_provider_identity, persist_glb_off_wal,
-    seal_provider_identity,
+    seal_provider_identity, PendingImport,
 };
 use super::{json_no_store, StudioAiLedger};
 use crate::crypto::{sha256_hex, unix_timestamp_ms, utc_day_key, utc_month_key};
 use crate::http_types::{HttpRequest, HttpResponse, ResponseBody};
 use crate::security_middleware::{ApiError, RequestContext};
+
+#[path = "three_d_job_import.rs"]
+mod model_import;
 
 const MAX_LIST_RESULTS: usize = 500;
 const DEFAULT_DEADLINE_MS: u64 = 20 * 60_000;
@@ -55,9 +58,13 @@ fn quota_exceeded(message: &str) -> ApiError {
     )
 }
 
-fn project_job_for_read(job: &ThreeDJobRecord, now_ms: u64) -> ThreeDJobRecord {
+fn project_job_for_read(
+    store: &ThreeDJobsLedger,
+    job: &ThreeDJobRecord,
+    now_ms: u64,
+) -> ThreeDJobRecord {
     let mut out = job.clone();
-    if !out.is_terminal() && now_ms >= out.deadline_at_ms {
+    if job.should_expire(now_ms, store.pending_imports.get(&job.id)) {
         out.state = "expired".into();
         out.terminal_reason = Some("deadline-exceeded".into());
         out.updated_at_ms = out.updated_at_ms.max(out.deadline_at_ms);
@@ -82,7 +89,7 @@ pub(super) fn handle_list_jobs(
             .jobs
             .values()
             .filter(|j| j.user_id == user_id)
-            .map(|j| project_job_for_read(j, now_ms))
+            .map(|j| project_job_for_read(&g.three_d_jobs, j, now_ms))
             .collect();
         items.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms).then_with(|| a.id.cmp(&b.id)));
         items.truncate(MAX_LIST_RESULTS);
@@ -116,7 +123,7 @@ pub(super) fn handle_get_job(
         if job.user_id != user_id {
             return Err(ApiError::forbidden("다른 사용자의 3D 생성 작업에 접근할 수 없어요."));
         }
-        let projected = project_job_for_read(job, now_ms);
+        let projected = project_job_for_read(&g.three_d_jobs, job, now_ms);
         Ok(serde_json::to_value(projected).unwrap_or(Value::Null))
     })?;
     Ok(json_no_store(200, &val))
@@ -155,6 +162,7 @@ pub(super) fn handle_create_job(
         if expire_overdue_jobs(&mut g.three_d_jobs, now_ms) {
             g.revision = g.revision.saturating_add(1);
         }
+        model_import::finish_overdue_for_owner(g, user_id, now_ms)?;
         let store = &mut g.three_d_jobs;
         if let Some(existing) = store
             .jobs
@@ -254,6 +262,12 @@ pub(super) fn handle_create_job(
                 if let Some(j) = g.three_d_jobs.jobs.get_mut(&job_id) {
                     if j.generation == expected_gen && !j.is_terminal() {
                         j.state = "failed".into();
+                        // 생성 접수 전에 공급자가 명시적으로 거부한 요청은 앱 예산을 사용하지 않는다.
+                        if validated.provider_id == super::three_d_input::VARCO_3D_PROVIDER_ID
+                            && matches!(err.response_status, Some(400..=403 | 429))
+                        {
+                            j.actual_credits = Some(0);
+                        }
                         j.generation = j.generation.saturating_add(1);
                         j.updated_at_ms = unix_timestamp_ms();
                         j.terminal_reason = Some(safe_reason.clone());
@@ -326,9 +340,10 @@ pub(super) fn handle_advance_job(
             return Err(ApiError::forbidden("다른 사용자의 3D 생성 작업에 접근할 수 없어요."));
         }
         let sealed = g.three_d_jobs.sealed_identities.get(clean_id).cloned();
-        Ok(json!({ "job": job, "sealed": sealed }))
+        let receipt = g.three_d_jobs.pending_imports.get(clean_id);
+        Ok(json!({ "job": job, "sealed": sealed, "receipt": receipt }))
     })?;
-    let job: ThreeDJobRecord = serde_json::from_value(snap["job"].clone())
+    let mut job: ThreeDJobRecord = serde_json::from_value(snap["job"].clone())
         .map_err(|_| ApiError::not_found("3D 생성 작업을 찾을 수 없어요."))?;
     if job.is_terminal() {
         return Ok(json_no_store(200, &snap["job"]));
@@ -345,6 +360,36 @@ pub(super) fn handle_advance_job(
     };
     let identity = open_provider_identity(state, &job.id, sealed_str)?;
     let provider_id = job.request.provider.as_str();
+
+    // Studio는 같은 모델을 다시 받아도 매번 월간 횟수가 줄어든다.
+    // 원장에 다운로드를 선점한 요청만 파일을 받고, 다른 탭은 현재 상태를 읽는다.
+    let metered = provider_id == "varco-3d" && identity.subscription_key.starts_with("studio");
+    let import = |job: &ThreeDJobRecord, file| match model_import::import_download(
+        state, ledger, job, file, metered,
+    ) {
+        Err(err) if metered && err.status == 409 => {
+            handle_get_job(state, ledger, req, ctx, &job.id)
+        }
+        result => result,
+    };
+    if metered
+        && matches!(
+            job.state.as_str(),
+            "downloading" | "validating" | "importing"
+        )
+    {
+        let pending = if let Some(receipt) = snap.get("receipt").filter(|v| !v.is_null()) {
+            let file = serde_json::from_value(receipt.clone())
+                .map_err(|_| super::three_d_storage::artifact_storage_unavailable())?;
+            Some(PendingImport::Stored(Box::new(file)))
+        } else {
+            state.three_d_artifacts.take_import(&job.id, now_ms)
+        };
+        let Some(file) = pending else {
+            return Ok(json_no_store(200, &snap["job"]));
+        };
+        return import(&job, file);
+    }
 
     // Step 1: 원격 상태 조회 (뮤텍스 밖)
     let poll = match poll_provider(state, provider_id, provider_key, &identity) {
@@ -383,7 +428,7 @@ pub(super) fn handle_advance_job(
                     ledger,
                     &job.id,
                     job.generation,
-                    "generating-texture",
+                    Progress::Texture,
                 )?;
                 return Ok(json_no_store(200, &updated));
             }
@@ -392,16 +437,48 @@ pub(super) fn handle_advance_job(
         ProviderPollState::Succeeded => {}
     }
 
-    let mut current_gen = job.generation;
-    if matches!(job.state.as_str(), "generating-geometry" | "generating-texture") {
-        let dl_val = transition_intermediate(state, ledger, &job.id, current_gen, "downloading")?;
-        current_gen = dl_val["generation"].as_u64().unwrap_or(current_gen + 1);
+    if matches!(
+        job.state.as_str(),
+        "generating-geometry" | "generating-texture"
+    ) {
+        let dl_val = match transition_intermediate(
+            state,
+            ledger,
+            &job.id,
+            job.generation,
+            Progress::Download { metered },
+        ) {
+            Ok(value) => value,
+            Err(err) if metered && err.status == 409 => {
+                return handle_get_job(state, ledger, req, ctx, &job.id);
+            }
+            Err(err) => return Err(err),
+        };
+        if dl_val["state"] != "downloading" {
+            return Ok(json_no_store(200, &dl_val));
+        }
+        job.generation = dl_val["generation"].as_u64().unwrap_or(job.generation + 1);
+        job.deadline_at_ms = dl_val["deadlineAtMs"]
+            .as_u64()
+            .unwrap_or(job.deadline_at_ms);
+        job.state = "downloading".into();
+    } else if metered {
+        return Ok(json_no_store(200, &snap["job"]));
     }
 
     // Step 2: GLB 다운로드 및 v2 헤더 검증 (뮤텍스 밖)
     let downloaded = match download_from_provider(state, provider_id, provider_key, &identity) {
         Ok(d) => d,
-        Err(err) => return Ok(provider_error_to_http_response(&err)),
+        Err(err) => {
+            if metered {
+                // 이동한 파일 서버의 통신 오류도 횟수를 소비했을 수 있어 자동 재요청하지 않는다.
+                transition_terminal(
+                    state, ledger, &job.id, job.generation, "failed",
+                    "모델을 다시 요청하지 않았어요. VARCO 3D에서 완성한 모델과 다운로드 한도를 확인해 주세요.".into(),
+                )?;
+            }
+            return Ok(provider_error_to_http_response(&err));
+        }
     };
     validate_glb_v2(&downloaded.bytes).map_err(|msg| {
         ApiError::new(
@@ -415,75 +492,14 @@ pub(super) fn handle_advance_job(
         )
     })?;
 
-    let val_val = transition_intermediate(state, ledger, &job.id, current_gen, "validating")?;
-    current_gen = val_val["generation"].as_u64().unwrap_or(current_gen + 1);
-    let imp_val = transition_intermediate(state, ledger, &job.id, current_gen, "importing")?;
-    current_gen = imp_val["generation"].as_u64().unwrap_or(current_gen + 1);
+    import(&job, PendingImport::Downloaded(downloaded))
+}
 
-    // Step 3: WAL 외부에 GLB 먼저 영구 저장한 뒤에만 ready 전이 + 봉인 식별자 즉시 삭제
-    let storage_ref = persist_glb_off_wal(
-        state,
-        user_id,
-        &job.id,
-        &downloaded.mime_type,
-        &downloaded.bytes,
-    )?;
-    let content_hash = sha256_hex(&downloaded.bytes);
-    let rev_digest = sha256_hex(format!("{}\0{}", job.id, content_hash).as_bytes());
-    let rev_id = format!("3drev_{}", &rev_digest[..24]);
-    let model_id = format!("model_{}", &content_hash[..24]);
-    let object_key = format!("studio-3d/{user_id}/{}/{content_hash}.glb", job.id);
-    let now_ms = unix_timestamp_ms();
-    let revision = ThreeDArtifactRevision {
-        id: rev_id.clone(),
-        model_id,
-        content_hash_sha256: content_hash,
-        byte_length: downloaded.bytes.len(),
-        mime_type: downloaded.mime_type.to_ascii_lowercase(),
-        object_key,
-        validation_version: "glb-v2-header-v1".into(),
-        created_at_ms: now_ms,
-        source_job_id: job.id.clone(),
-    };
-
-    let ready_val = run_ledger(state, ledger, false, |g| {
-        let j = g
-            .three_d_jobs
-            .jobs
-            .get_mut(&job.id)
-            .ok_or_else(|| ApiError::not_found("3D 생성 작업을 찾을 수 없어요."))?;
-        if j.cancellation_requested_at_ms.is_some() || j.state == "cancelled" {
-            return Err(ApiError::conflict(
-                "STUDIO_3D_JOB_CANCELLED",
-                "취소된 3D 작업에는 결과를 연결할 수 없어요.",
-                None,
-            ));
-        }
-        if j.generation != current_gen || j.state != "importing" {
-            return Err(ApiError::conflict(
-                "STUDIO_3D_STALE_UPDATE",
-                "3D 작업 상태가 동시 갱신되었어요. 최신 상태를 다시 확인해 주세요.",
-                None,
-            ));
-        }
-        j.state = "ready".into();
-        j.generation = j.generation.saturating_add(1);
-        j.updated_at_ms = now_ms;
-        j.actual_credits = Some(j.estimated_credits);
-        j.artifact_revision = Some(revision.clone());
-        let out = serde_json::to_value(&*j).unwrap_or(Value::Null);
-        g.three_d_jobs.artifact_refs.insert(
-            rev_id.clone(),
-            StoredArtifactMetadata {
-                revision: revision.clone(),
-                storage: storage_ref.clone(),
-            },
-        );
-        g.three_d_jobs.sealed_identities.remove(&job.id);
-        g.revision = g.revision.saturating_add(1);
-        Ok(out)
-    })?;
-    Ok(json_no_store(200, &ready_val))
+enum Progress<'a> {
+    Texture,
+    Download { metered: bool },
+    Validate(Option<&'a StoredArtifactMetadata>),
+    Import,
 }
 
 fn transition_intermediate(
@@ -491,7 +507,7 @@ fn transition_intermediate(
     ledger: &Mutex<StudioAiLedger>,
     job_id: &str,
     expected_gen: u64,
-    next_state: &str,
+    step: Progress<'_>,
 ) -> Result<Value, ApiError> {
     run_ledger(state, ledger, false, |g| {
         let j = g
@@ -506,9 +522,28 @@ fn transition_intermediate(
                 None,
             ));
         }
-        j.state = next_state.to_string();
+        let now = unix_timestamp_ms();
+        match step {
+            Progress::Texture => j.state = "generating-texture".into(),
+            Progress::Download { metered: false } => j.state = "downloading".into(),
+            Progress::Download { metered: true } => {
+                j.reserve_export(now);
+                if j.is_terminal() {
+                    g.three_d_jobs.sealed_identities.remove(job_id);
+                }
+            }
+            Progress::Validate(receipt) => {
+                if let Some(file) = receipt {
+                    g.three_d_jobs
+                        .pending_imports
+                        .insert(job_id.to_string(), file.clone());
+                }
+                j.state = "validating".into();
+            }
+            Progress::Import => j.state = "importing".into(),
+        }
         j.generation = j.generation.saturating_add(1);
-        j.updated_at_ms = unix_timestamp_ms();
+        j.updated_at_ms = now;
         g.revision = g.revision.saturating_add(1);
         Ok(serde_json::to_value(&*j).unwrap_or(Value::Null))
     })
@@ -544,6 +579,7 @@ fn transition_terminal(
         j.terminal_reason = Some(reason.chars().take(240).collect());
         let val = serde_json::to_value(&*j).unwrap_or(Value::Null);
         g.three_d_jobs.sealed_identities.remove(job_id);
+        g.three_d_jobs.pending_imports.remove(job_id);
         g.revision = g.revision.saturating_add(1);
         Ok(val)
     })
@@ -633,6 +669,7 @@ pub(super) fn handle_cancel_job(
         j.terminal_reason = Some("user-cancelled".into());
         let val = serde_json::to_value(&*j).unwrap_or(Value::Null);
         g.three_d_jobs.sealed_identities.remove(&job.id);
+        g.three_d_jobs.pending_imports.remove(&job.id);
         g.revision = g.revision.saturating_add(1);
         Ok(val)
     })?;

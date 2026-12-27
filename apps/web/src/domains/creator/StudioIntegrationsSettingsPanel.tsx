@@ -57,7 +57,7 @@ export function StudioIntegrationsSettingsPanel(_legacyProps: StudioIntegrations
     <div className="flex flex-col gap-2">
       <p className="text-xs leading-relaxed text-fg-3">
         AI 연결은 통합 설정에서 메모리 전용 또는 암호화 보관함으로 관리해요. 텍스트·이미지·개인
-        추론은 직접 연결하며, Hyper3D/Rodin 키만 작업 중 일시 전달되고 서버 저장·로그 대상에서 제외돼요.
+        추론은 직접 연결해요. 3D 생성용 키는 AI 3D 탭에서 적용하고, 작업을 요청하면 서버를 통해 해당 서비스로 전달해요.
       </p>
 
       <UnifiedAiSettingsEntryCard

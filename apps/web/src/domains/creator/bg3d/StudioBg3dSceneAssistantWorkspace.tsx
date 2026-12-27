@@ -4,9 +4,9 @@
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import type { StudioStagePreviewSurface } from "./StudioStageScenePreview"; import { useStagePreviewClosed } from "./use-stage-preview-closed";
 import { ArrowLeft, ArrowRight, CircleUserRound, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, Undo2, Upload, UserPlus } from "lucide-react";
-import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
-
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { StudioGeneratedModelContext } from "../ai/studio-generated-3d-product-bridge";
 
 import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3dBg3dCutPanel";
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
@@ -147,7 +147,7 @@ function ChooseStep({
     <div className="scene-assistant__step-body" data-step="choose">
       {showGoals && <GoalPicker goal={goal} onChange={next => { if (next !== goal) change.cancel(); onGoalChange(next); }} />}
       <StudioStageAssistantLibrary key={goal} h={h} goal={goal} busy={busy || change.pending}
-        preview={preview} onBrowse={() => { change.cancel(); onBrowsePlaces(); }} onAdd={onAddModels}>
+        preview={preview} onBrowse={() => { change.cancel(); onBrowsePlaces(); }} onAdd={onAddModels} onFilePlaced={() => onLocationChanged(true)}>
         {goal === "background" && assets.length > 0 && (h.initialLocation || h.locationChange?.keepLinkedActor) ? (
           <div className="scene-assistant__section-title compact">
             <h4>{bt("장소", "Location")}</h4>
@@ -277,6 +277,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const framingSelection = useStageFramingSelection(h);
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
+  const incomingModel = useContext(StudioGeneratedModelContext)?.incoming;
   const startWithCast = startsWithLinkedCast(h);
   // 원고에서 넘어온 인물은 복원 직후 촬영 대상에 등록된다. 그 사이에 빈 장면용 전체 목록을 펼치지 않는다.
   const waitingForCast = h.operation === "insert" && Boolean(h.liveSharedSceneSession?.enteringElementId);
@@ -339,7 +340,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     || h.isBatchRenderingShots || h.applyingTemplateId || h.deletingModelId,
   );
   const busy = activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
-  const canPreview = step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
+  const canPreview = !incomingModel && step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
     && !waitingForCast && !h.sharedCharacters?.length && !h.canRedo && Boolean(h.importMarketplaceModelFiles)
     && !h.immersiveSceneActive && readinessPhase === "ready";
   const compact: StudioStagePreviewSurface["compact"] = narrow && sheetState !== "peek"
@@ -377,12 +378,12 @@ export function StudioBg3dSceneAssistantWorkspace({
       setSheetState("half");
       return;
     }
-    if (restoringScene || readinessPhase !== "ready" || hydratedRef.current) return;
+    if (restoringScene || readinessPhase !== "ready" || hydratedRef.current || incomingModel) return;
     hydratedRef.current = true;
     if (startWithCast || (waitingForCast && !hasScene)) setStep("choose");
     else if (hasScene) setStep("arrange");
     else if (window.matchMedia?.("(max-width: 1023px)")?.matches) setSheetState("full");
-  }, [hasScene, startWithCast, waitingForCast, modalOpen,
+  }, [hasScene, incomingModel, startWithCast, waitingForCast, modalOpen,
     readinessPhase, restoringScene, setPreviewClosed, setSheetState]);
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);

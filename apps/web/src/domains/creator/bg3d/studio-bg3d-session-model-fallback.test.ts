@@ -54,7 +54,11 @@ function buildMinimalGlbFile(name = "artist_desk.glb"): File {
 }
 
 describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
-  it.each([false, true])("OPFS/SQLite 잠금 충돌 시 검증된 GLB를 메모리에 배치한다 (첫 구도 포함 %s)", async (withCamera) => {
+  it.each([
+    { withCamera: false, generated: false },
+    { withCamera: true, generated: false },
+    { withCamera: true, generated: true },
+  ])("저장소가 잠겨도 원본 권한을 보존한다 (첫 구도 $withCamera, 생성물 $generated)", async ({ withCamera, generated }) => {
     mocks.prepare.mockClear();
     const hash = `sha256:${"a".repeat(64)}` as const;
     mocks.prepare.mockResolvedValueOnce({
@@ -122,7 +126,9 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
       session,
       importSignal: new AbortController().signal,
       plannedSourceFormats: ["glb"],
-      ...(withCamera ? { initialCamera, plannedPlacements: [{ label: "작업실 책상" }] } : {}),
+      ...(withCamera ? { initialCamera, plannedPlacements: [{
+        label: "작업실 책상", ...(generated && { source: "studio-generated" as const }),
+      }] } : {}),
       isImportCurrent: () => true,
       uploadOwnedCacheEntries: new Map(),
       ctx: {
@@ -157,6 +163,9 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
 
     expect(committed).toBe(true);
     expect(mocks.prepare).toHaveBeenCalledTimes(1);
+    expect(mocks.prepare.mock.calls[0]?.[0]).toMatchObject({
+      ingress: generated ? { kind: "studio-generated", modelFileExport: "unknown" } : { kind: "user-file", modelFileExport: "allowed" },
+    });
     expect(commitImmediateHistoryTransition).toHaveBeenCalledTimes(1);
     expect(replaceCanonicalDocumentState).toHaveBeenCalledTimes(1);
     expect(setSelectedIds).toHaveBeenCalledTimes(1);

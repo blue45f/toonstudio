@@ -302,9 +302,15 @@ export function cloudflareLargeAssetDescriptor(
   return cloudflareR2MediaDescriptor(pathname);
 }
 
+/** 개인 참고용 모델은 이전 배포의 R2 객체가 남아 있어도 공개 목록에서 제외한다. */
+export function isPrivateModelLibraryPath(pathname: string): boolean {
+  return pathname.startsWith("/models/varco3d/");
+}
+
 export function cloudflareR2MediaDescriptor(
   pathname: string,
 ): CloudflareLargeAssetDescriptor | null {
+  if (isPrivateModelLibraryPath(pathname)) return null;
   if (!R2_MEDIA_SAFE_PATH_PATTERN.test(pathname) || pathname.includes("/../") || pathname.includes("//")) {
     return null;
   }

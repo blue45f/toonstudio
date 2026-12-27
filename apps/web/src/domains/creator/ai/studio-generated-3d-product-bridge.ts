@@ -1,137 +1,88 @@
-import { useEffect } from "react";
+import { createContext, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-export type StudioGenerated3dIntent = "insert" | "save" | "texture-edit";
+import type { GeneratedModelPlacement } from "./StudioAi3dModelPlacement";
 
-export interface StudioGenerated3dArtifactRequest {
-  readonly intent: StudioGenerated3dIntent;
-  readonly blob: Blob;
-  readonly revisionId: string;
+export type StudioGeneratedModelInput = {
+  readonly placement: GeneratedModelPlacement;
+} & ({ readonly blob: Blob; readonly revisionId: string } | { readonly file: File });
+
+type StudioGeneratedModelRequest = StudioGeneratedModelInput & { readonly ownerId: string | null };
+
+export interface StudioGeneratedModel {
+  readonly placement: GeneratedModelPlacement;
+  readonly scope: string;
+  readonly ownerId: string | null;
+  readonly file: File;
+  readonly origin: "studio-generated" | "user-file";
+  readonly controller: AbortController;
+}
+export interface StudioGeneratedModelBridge {
+  readonly scope: string;
+  readonly incoming: StudioGeneratedModel | null;
+  readonly begin: (request: StudioGeneratedModelRequest) => boolean;
+  readonly finish: (model: StudioGeneratedModel) => void;
 }
 
-export interface StudioGenerated3dBridgeStatus {
-  readonly intent: StudioGenerated3dIntent;
-  readonly revisionId: string;
-  readonly status: "accepted" | "failed";
-  readonly message: string;
-}
+/** 툴 팝오버가 닫혀도 해당 원고의 현재 페이지만 모델을 인수할 수 있다. */
+export const StudioGeneratedModelContext = createContext<StudioGeneratedModelBridge | null>(null);
 
-export const STUDIO_GENERATED_3D_REQUEST_EVENT = "toonstudio:generated-3d-request";
-export const STUDIO_GENERATED_3D_STATUS_EVENT = "toonstudio:generated-3d-status";
+export function useStudioGenerated3dHostBridge(
+  scope: string, ownerId: string | null, stageOpen: boolean, enabled: boolean,
+): StudioGeneratedModelBridge {
+  const [request, setRequest] = useState<StudioGeneratedModel | null>(null);
+  const current = useRef<StudioGeneratedModel | null>(null);
+  const live = useRef(false);
+  // 요청을 내려받는 동안 다른 원고를 열었다가 돌아온 경우도 구분한다.
+  const session = useMemo(() => ({ scope, ownerId, enabled }), [scope, ownerId, enabled]);
+  const active = useRef(session);
 
-function validRevisionId(value: string): string {
-  const normalized = value.trim();
-  if (!/^3drev_[a-f0-9]{16,64}$/u.test(normalized)) {
-    throw new TypeError("Generated 3D artifact revision identity is invalid.");
-  }
-  return normalized;
-}
-
-export function requestStudioGenerated3dArtifact(
-  request: StudioGenerated3dArtifactRequest,
-): void {
-  if (!(request.blob instanceof Blob) || request.blob.size < 20 || request.blob.size > 500 * 1024 * 1024) {
-    throw new RangeError("Generated 3D artifact byte size is invalid.");
-  }
-  const revisionId = validRevisionId(request.revisionId);
-  globalThis.dispatchEvent(
-    new CustomEvent<StudioGenerated3dArtifactRequest>(STUDIO_GENERATED_3D_REQUEST_EVENT, {
-      detail: Object.freeze({ ...request, revisionId }),
-    }),
-  );
-}
-
-function emitStatus(status: StudioGenerated3dBridgeStatus): void {
-  globalThis.dispatchEvent(
-    new CustomEvent<StudioGenerated3dBridgeStatus>(STUDIO_GENERATED_3D_STATUS_EVENT, {
-      detail: Object.freeze(status),
-    }),
-  );
-}
-
-function generatedFile(blob: Blob, revisionId: string): File {
-  return new File([blob], `${revisionId}.glb`, {
-    type: blob.type.includes("gltf") ? blob.type : "model/gltf-binary",
-    lastModified: Date.now(),
-  });
-}
-
-function assignFile(input: HTMLInputElement, file: File): void {
-  if (typeof DataTransfer === "function") {
-    const transfer = new DataTransfer();
-    transfer.items.add(file);
-    input.files = transfer.files;
-  } else {
-    Object.defineProperty(input, "files", {
-      configurable: true,
-      value: Object.freeze([file]),
-    });
-  }
-  input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
-}
-
-async function waitForExistingGlbInput(signal: AbortSignal): Promise<HTMLInputElement> {
-  for (let attempt = 0; attempt < 90; attempt += 1) {
-    if (signal.aborted) throw new DOMException("Generated 3D import was cancelled.", "AbortError");
-    const inputs = document.querySelectorAll<HTMLInputElement>(
-      'input[type="file"][data-studio-bg3d-model-import]',
-    );
-    if (inputs.length > 1) throw new Error("The active Studio 3D import destination is ambiguous.");
-    const input = inputs[0];
-    if (input && input.dataset.studioBg3dModelImport === "ready" && !input.matches(":disabled")) return input;
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  }
-  throw new Error("The existing Studio 3D import input did not become available.");
-}
-
-export function useStudioGenerated3dHostBridge(input: {
-  readonly ownerId: string;
-  readonly openObjectInsert: () => void | Promise<void>;
-}): void {
-  const { ownerId, openObjectInsert } = input;
-  useEffect(() => {
-    const active = new Set<AbortController>();
-    const listener = (event: Event) => {
-      if (!(event instanceof CustomEvent)) return;
-      const detail = event.detail as StudioGenerated3dArtifactRequest | undefined;
-      if (!detail) return;
-      const controller = new AbortController();
-      active.add(controller);
-      void (async () => {
-        try {
-          const revisionId = validRevisionId(detail.revisionId);
-          await openObjectInsert();
-          const fileInput = await waitForExistingGlbInput(controller.signal);
-          controller.signal.throwIfAborted();
-          if (!fileInput.isConnected || fileInput.dataset.studioBg3dModelImport !== "ready" || fileInput.matches(":disabled")) {
-            throw new Error("The Studio 3D import destination is no longer ready.");
-          }
-          assignFile(fileInput, generatedFile(detail.blob, revisionId));
-          fileInput.dataset.generated3dIntent = detail.intent;
-          fileInput.dataset.generated3dRevision = revisionId;
-          emitStatus({
-            intent: detail.intent,
-            revisionId,
-            status: "accepted",
-            message: "Generated GLB entered the existing Studio 3D import pipeline.",
-          });
-        } catch (error) {
-          emitStatus({
-            intent: detail.intent,
-            revisionId: detail.revisionId,
-            status: "failed",
-            message: error instanceof Error ? error.message : String(error),
-          });
-        } finally {
-          active.delete(controller);
-        }
-      })();
-    };
-    globalThis.addEventListener(STUDIO_GENERATED_3D_REQUEST_EVENT, listener);
+  const finish = useCallback((model: StudioGeneratedModel) => {
+    if (current.current !== model) return;
+    current.current = null;
+    model.controller.abort();
+    setRequest(null);
+  }, []);
+  useLayoutEffect(() => {
+    live.current = true;
+    active.current = session;
     return () => {
-      globalThis.removeEventListener(STUDIO_GENERATED_3D_REQUEST_EVENT, listener);
-      active.forEach((controller) => controller.abort());
-      active.clear();
+      live.current = false;
+      current.current?.controller.abort();
     };
-  }, [openObjectInsert, ownerId]);
+  }, [session]);
+
+  const incoming = enabled && stageOpen && request?.scope === scope && request.ownerId === ownerId
+    && !request.controller.signal.aborted ? request : null;
+  useLayoutEffect(() => {
+    if (request && !incoming) finish(request);
+  }, [finish, request, incoming]);
+
+  const begin = useCallback((input: StudioGeneratedModelRequest) => {
+    const { placement, ownerId: sender } = input;
+    if (!live.current || session !== active.current || !session.enabled || sender !== session.ownerId || current.current
+      || (placement.classification !== "character" && placement.classification !== "prop" && placement.classification !== "set")
+      || !Number.isFinite(placement.heightMeters) || placement.heightMeters < 0.05 || placement.heightMeters > 12) return false;
+    let file: File;
+    if ("file" in input) {
+      if (!(input.file instanceof File) || !/\.glb$/iu.test(input.file.name) || input.file.size < 20) return false;
+      file = input.file;
+    } else {
+      const { blob, revisionId } = input;
+      if (!sender || !(blob instanceof Blob) || blob.size < 20 || blob.size > 100 * 1024 * 1024
+        || !/^3drev_[a-f0-9]{16,64}$/u.test(revisionId)) return false;
+      file = new File([blob], `${revisionId}.glb`, { type: "model/gltf-binary" });
+    }
+    const model: StudioGeneratedModel = {
+      scope: session.scope, ownerId: sender,
+      origin: "file" in input ? "user-file" : "studio-generated",
+      placement: { classification: placement.classification, heightMeters: placement.heightMeters,
+        ...(placement.classification === "character" && placement.keepRigPose && { keepRigPose: true as const }) },
+      file,
+      controller: new AbortController(),
+    };
+    current.current = model;
+    setRequest(model);
+    return true;
+  }, [session]);
+  return useMemo(() => ({ scope, incoming, begin, finish }), [begin, finish, incoming, scope]);
 }

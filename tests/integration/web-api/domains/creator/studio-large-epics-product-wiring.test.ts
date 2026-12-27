@@ -41,7 +41,12 @@ describe("large Studio epic product wiring", () => {
     );
 
     expect(advancedTools).toContain("useUnifiedAiAuxSettings()");
-    expect(advancedTools).toContain("userId && hasProviderKey");
+    expect(advancedTools).toContain("userId && showPanel");
+    expect(advancedTools).toContain("hasProviderKey || (userId !== undefined && historyOwner === userId)");
+    expect(advancedTools).toContain("onClick={() => setHistoryOwner(userId)}");
+    expect(panel).toContain("const historyOnly = availableProviders.length === 0");
+    expect(panel).toMatch(/const inputValid =\s*!historyOnly &&/u);
+    expect(panel).toContain('historyOnly ? history.filter(item => item.state === "ready") : history');
     expect(advancedTools).toContain(
       "STUDIO_3D_PROVIDERS.filter((provider) => Boolean(studio3dProviderKey(aux.settings, provider)))",
     );
@@ -54,7 +59,11 @@ describe("large Studio epic product wiring", () => {
     expect(advancedTools).toContain("onInsertArtifact={");
     expect(advancedTools).toContain("onSaveArtifact={");
     expect(aiWorkspace).toContain("<StudioAdvancedAiTools");
-    expect(aiWorkspace).toContain("useStudioGenerated3dHostBridge");
+    const editor = source("apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorView.tsx");
+    expect(editor).toContain("const modelBridge = useStudioGenerated3dHostBridge(");
+    expect(editor).toContain("<StudioGeneratedModelContext.Provider value={modelBridge}>");
+    expect(aiWorkspace).toContain("const modelBridge = useContext(StudioGeneratedModelContext)");
+    expect(aiWorkspace).toContain("onInsertGenerated3d={modelBridge && !masterEditMode");
     expect(aiWorkspace).toContain('data-studio-ai-translation-launcher="true"');
     expect(aiWorkspace).toContain('data-studio-ai-localization-qa-launcher="true"');
     expect(panel).toContain("readonly client: Studio3dGenerationHttpClient");

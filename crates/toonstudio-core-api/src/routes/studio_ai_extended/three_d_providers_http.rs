@@ -101,6 +101,12 @@ impl ProviderError {
 
 /// 공급자 오류를 안전한 HTTP 응답으로 변환해 직접 반환한다(`format_exception_response`의 메시지 덮어쓰기 방지).
 pub(super) fn provider_error_to_http_response(err: &ProviderError) -> HttpResponse {
+    let limits = match err.code {
+        "credits-exhausted" => Some(("STUDIO_3D_PROVIDER_CREDITS_EXHAUSTED", "3D 생성 크레딧이 부족해요. 공급자 계정의 잔액을 확인해 주세요.")),
+        "download-limit" => Some(("STUDIO_3D_PROVIDER_DOWNLOAD_LIMIT", "이번 달 모델 다운로드 한도를 모두 사용했어요. 한도 갱신 후 VARCO 3D에서 완성한 모델을 GLB로 내려받아 불러오세요.")),
+        "plan-required" => Some(("STUDIO_3D_PROVIDER_PLAN_REQUIRED", "현재 플랜으로는 이 설정을 사용할 수 없어요. 플랜과 면 수를 확인해 주세요.")),
+        _ => None,
+    };
     let authentication =
         matches!(err.response_status, Some(401 | 403)) || err.code == "authentication";
     let status: u16 = if authentication {
@@ -117,7 +123,9 @@ pub(super) fn provider_error_to_http_response(err: &ProviderError) -> HttpRespon
     } else {
         503
     };
-    let code = if authentication {
+    let code = if let Some((limit, _)) = limits {
+        limit
+    } else if authentication {
         "STUDIO_3D_PROVIDER_KEY_REQUIRED"
     } else if status == 409 {
         "STUDIO_3D_PROVIDER_CONFLICT"
@@ -126,7 +134,9 @@ pub(super) fn provider_error_to_http_response(err: &ProviderError) -> HttpRespon
     } else {
         "STUDIO_3D_PROVIDER_UNAVAILABLE"
     };
-    let message = if authentication {
+    let message = if let Some((_, text)) = limits {
+        text
+    } else if authentication {
         "선택한 3D 공급자의 개인 키와 이용 권한을 확인해 주세요. 기존 작업은 다시 조회할 수 있어요."
     } else if status == 409 {
         "공급자가 현재 요청을 처리할 수 없어요. 기존 작업 상태를 다시 확인해 주세요."
@@ -370,6 +380,90 @@ pub(super) fn parse_retry_after_ms(header: Option<&str>) -> Option<u64> {
     Some(((secs * 1_000.0).round() as u64).clamp(1_000, 300_000))
 }
 
+fn execute_once(
+    state: &CoreState,
+    request: &OutboundRequest,
+    label: &str,
+) -> Result<OutboundResponse, ProviderError> {
+    state.outbound.execute(request).map_err(|e| match e {
+        OutboundError::Timeout => ProviderError {
+            code: "timeout",
+            message: format!("{label} timed out."),
+            retryable: true,
+            response_status: None,
+            retry_after_ms: None,
+            provider_code: None,
+        },
+        OutboundError::TooLarge => {
+            ProviderError::invalid_response(format!("{label} exceeds size limit."), None)
+        }
+        OutboundError::InvalidUrl(_) => {
+            ProviderError::invalid_response(format!("{label} URL is invalid."), None)
+        }
+        OutboundError::Network => {
+            ProviderError::unavailable(format!("{label} network request failed."), None)
+        }
+    })
+}
+
+/// 한 번씩 한도를 차감하는 모델 내보내기는 대기용 303을 따라가지 않는다.
+pub(super) fn download_metered_model(
+    state: &CoreState,
+    url: &str,
+    host: &str,
+    headers: Vec<(String, String)>,
+    max_response_bytes: usize,
+) -> Result<OutboundResponse, ProviderError> {
+    let label = "VARCO Studio GLB download";
+    let origin = assert_safe_provider_url(url, Some(host), label, "invalid-response")?;
+    let response = execute_once(
+        state,
+        &OutboundRequest {
+            method: "GET".into(),
+            url: origin.to_string(),
+            headers,
+            body: None,
+            timeout_ms: PROVIDER_TIMEOUT_MS,
+            max_response_bytes,
+        },
+        label,
+    )?;
+    if !(300..400).contains(&response.status) {
+        return Ok(response);
+    }
+    let invalid = || {
+        ProviderError::invalid_response(
+            "모델 파일 전용 주소로 한 번만 이동할 수 있어요.",
+            Some(response.status),
+        )
+    };
+    if response.status != 302 {
+        return Err(invalid());
+    }
+    let target = assert_safe_provider_url(
+        response.header("location").ok_or_else(invalid)?,
+        None,
+        label,
+        "invalid-response",
+    )?;
+    if target.origin() == origin.origin() && target.path().starts_with("/api/rest/v1/tasks/") {
+        return Err(invalid());
+    }
+    // 같은 출처의 공개 파일에도 인증 정보는 보내지 않는다.
+    execute_with_redirects(
+        state,
+        "GET",
+        target.as_str(),
+        Vec::new(),
+        None,
+        0,
+        None,
+        true,
+        max_response_bytes,
+        label,
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn execute_with_redirects(
     state: &CoreState,
@@ -397,25 +491,7 @@ pub(super) fn execute_with_redirects(
             timeout_ms: PROVIDER_TIMEOUT_MS,
             max_response_bytes,
         };
-        let res = state.outbound.execute(&out_req).map_err(|e| match e {
-            OutboundError::Timeout => ProviderError {
-                code: "timeout",
-                message: format!("{label} timed out."),
-                retryable: true,
-                response_status: None,
-                retry_after_ms: None,
-                provider_code: None,
-            },
-            OutboundError::TooLarge => {
-                ProviderError::invalid_response(format!("{label} exceeds size limit."), None)
-            }
-            OutboundError::InvalidUrl(_) => {
-                ProviderError::invalid_response(format!("{label} URL is invalid."), None)
-            }
-            OutboundError::Network => {
-                ProviderError::unavailable(format!("{label} network request failed."), None)
-            }
-        })?;
+        let res = execute_once(state, &out_req, label)?;
         if (300..400).contains(&res.status) {
             if !is_read || max_redirects == 0 {
                 return Err(ProviderError::invalid_response(

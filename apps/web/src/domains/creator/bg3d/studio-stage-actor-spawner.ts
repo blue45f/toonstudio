@@ -13,7 +13,7 @@ import { getLang } from "@/shared/lib/i18n";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
 import { placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
-import { stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
+import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
 
@@ -32,7 +32,7 @@ import type { StudioBg3dPoseLayer, StudioBg3dSceneDocument } from "./studio-bg3d
 import { planStageDialogueLayout, planStageDialogueTurn, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 import { stageDialogueSeating } from "./studio-stage-dialogue-seating";
 import { captureStageRecast } from "./studio-stage-recast-target";
-import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
+import { captureStageImportLayout, resolveStageSceneOffset, type StageImportLayout, type StageImportMark } from "./studio-stage-scene-offset";
 import { captureStageSettingFit } from "./studio-stage-setting-fit";
 import { findStageCompanion } from "./studio-stage-character-props";
 import { captureStageCompanionPlacement } from "./studio-stage-companion-placement";
@@ -96,6 +96,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
     initialCamera?: StudioStageInitialCamera,
     replacement?: StudioStageReplacement,
     placementIsCurrent?: () => boolean,
+    onPlacementCommitted?: () => void,
   ) => Promise<boolean>;
   readonly addSceneTemplate?: (templateId: string) => boolean;
   readonly addComposite?: (presetId: string) => void;
@@ -334,6 +335,35 @@ function openCastPosition(occupied: readonly (readonly [number, number, number])
       return Number(x.toFixed(3)) || 0;
     }
   }
+}
+
+/** 외부 인물도 기존 배역과 같은 바닥과 빈자리를 쓴다. 자세와 카메라는 덮어쓰지 않는다. */
+export function findStageActorSpace(
+  host: StudioStageSpawnerHostLike, heightMeters: number,
+): (Pick<StudioBg3dImportPlacement, "position" | "rotationYRadians" | "stageLayout"> & { readonly revealRoomId?: string }) | null {
+  const occupied = occupiedStagePositions(host);
+  const marks = placeStageCast(host, occupied, false);
+  if (!marks) {
+    // 지정석은 발판 높이까지 확정된 자리다. 일반 배경 앞의 후보만 디코딩 후 실측 크기로 다시 확인한다.
+    const candidates = placeBundleCast(host, occupied, [heightMeters]);
+    if (candidates && !candidates.length) return null;
+    const view = readStageCastFrame(host).view;
+    const layout = (view || candidates) && readStageImportLayout(host, "character", view, candidates?.[0]);
+    if (layout) return { stageLayout: layout };
+    return occupied.length ? { position: [openCastPosition(occupied, false), 0, 0] } : {};
+  }
+  const [mark] = marks;
+  return mark ?? null;
+}
+
+export function readStageImportLayout(
+  host: StudioStageSpawnerHostLike, role: StageImportLayout["role"], view = readStageCastFrame(host).view,
+  mark?: StageImportMark,
+) {
+  return captureStageImportLayout(host, role, view, (model) => {
+    if (isStageSupportModel(host, model)) return null;
+    return isStudioStageCastModel(model, host.genericModelClassifications) ? "cast" : "prop";
+  }, mark);
 }
 
 export type StageSpawnSpec = {
@@ -631,22 +661,33 @@ export function arrangeStageDialogueOnHost(
   return Boolean(placed && commitStageFormationOnHost(host, placed, models));
 }
 
-/** 현재 자세의 실제 키와 발 높이를 읽는다. 슬라이더가 렌더보다 앞서도 최신 배율을 한 번만 적용한다. */
-export function measureStageActorHeight(host: StudioStageSpawnerHostLike, actor: StudioStageModel) {
+/** 발판 중심을 배우의 로컬 좌표로 되돌린다. 슬라이더가 렌더보다 앞서도 최신 배율만 적용한다. */
+function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioStageModel) {
   const group = host.primitiveObjectsRef?.current.get(actor.id);
   if (!group || !group.visible) return null;
   const extent = readStageVerticalExtent(group);
   const bounds = extent ? null : modelBounds(host, actor);
-  const floor = extent?.base.y ?? bounds?.min[1];
-  if (floor === undefined) return null;
-  const visibleHeight = extent?.height ?? (bounds ? bounds.max[1] - floor : 0);
-  const ratio = (actor.scale?.[1] ?? group.scale.y) / group.scale.y;
-  const height = visibleHeight * ratio;
-  const verticalAxis = group.parent?.matrixWorld.elements[5] ?? 1;
-  if (!(height > 0) || !Number.isFinite(height) || Math.abs(verticalAxis) < 1e-6) return null;
-  const baseY = (actor.position?.[1] ?? group.position.y) +
-    (floor - group.matrixWorld.elements[13]) * ratio / verticalAxis;
-  return Number.isFinite(baseY) ? { height, baseY } : null;
+  const foot = extent?.base ?? (bounds && group.position.clone().set(
+    (bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2,
+  ));
+  if (!foot || group.matrixWorld.determinant() === 0) return null;
+  const visibleHeight = extent?.height ?? (bounds ? bounds.max[1] - foot.y : 0);
+  const scale = actor.scale ?? group.scale.toArray();
+  const height = visibleHeight * scale[1] / group.scale.y;
+  if (!(height > 0) || !Number.isFinite(height)) return null;
+  const local = foot.applyMatrix4(group.matrixWorld.clone().invert());
+  const rotation = actor.rotation ? group.rotation.clone().set(...actor.rotation) : group.rotation;
+  const offset = ([x, y, z]: readonly [number, number, number]) =>
+    local.clone().set(local.x * x, local.y * y, local.z * z).applyEuler(rotation);
+  const base = group.position.clone();
+  if (actor.position) base.set(...actor.position);
+  base.add(offset(scale));
+  return base.toArray().every(Number.isFinite) ? { height, base, scale, offset } : null;
+}
+
+export function measureStageActorHeight(host: StudioStageSpawnerHostLike, actor: StudioStageModel) {
+  const measured = measureStageActorBase(host, actor);
+  return measured && { height: measured.height, baseY: measured.base.y };
 }
 
 /** 세 축과 발 위치를 한 번에 갱신한다. 단상 위에서 키를 바꿔도 발을 아래층으로 내리지 않는다. */
@@ -659,16 +700,16 @@ export function applySelectedCharacterHeightMeters(
     || host.frozenCut || host.readyCloneIds?.has(selected.id) === false || host.failedCloneIds?.has(selected.id)
     || !isStudioStageCastModel(selected, host.genericModelClassifications) || !Number.isFinite(targetHeightMeters)) return false;
   const target = Math.max(1, Math.min(2.2, targetHeightMeters));
-  const measured = measureStageActorHeight(host, selected);
+  const measured = measureStageActorBase(host, selected);
   if (!measured) return false;
   const factor = target / measured.height;
-  const resize = (axis: 0 | 1 | 2) => Number(((selected.scale?.[axis] ?? 1) * factor).toFixed(5));
+  const resize = (axis: 0 | 1 | 2) => Number((measured.scale[axis] * factor).toFixed(5));
   const scale: [number, number, number] = [resize(0), resize(1), resize(2)];
   if (scale.some(value => !Number.isFinite(value) || value <= 0)) return false;
-  const [x, y, z] = selected.position ?? [0, 0, 0];
-  const movedY = measured.baseY + (y - measured.baseY) * factor;
-  if (![x, movedY, z].every(value => Number.isFinite(value) && Math.abs(value) <= 10_000)) return false;
-  host.updateCustomModelTransform(selected.id, { scale, position: [x, movedY, z] }, { snap: false });
+  // 원점이 몸 밖에 있는 GLB도 실제 저장할 세 축의 배율로 보정해 같은 자리에 세운다.
+  const position = measured.base.sub(measured.offset(scale)).toArray();
+  if (!position.every(value => Number.isFinite(value) && Math.abs(value) <= 10_000)) return false;
+  host.updateCustomModelTransform(selected.id, { scale, position }, { snap: false });
   return true;
 }
 

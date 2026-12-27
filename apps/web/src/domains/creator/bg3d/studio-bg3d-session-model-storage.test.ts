@@ -24,7 +24,7 @@ const validation = {
 const write = vi.mocked(importVerifiedBg3dModelsAtomicallyV12);
 const stored = vi.mocked(admitStoredBg3dModelForRenderingV12);
 
-async function source(ingress?: { kind: "user-file" | "studio-generated"; modelFileExport: "allowed" }) {
+async function source(ingress?: { kind: "user-file" | "studio-generated"; modelFileExport: "allowed" | "unknown" }) {
   const path = join(dirname(fileURLToPath(import.meta.url)), "../../../../public/assets/3d/webtoon-scenes/mint-mobile.glb");
   const bytes = new Uint8Array(readFileSync(path));
   const file = { name: "mint.glb", type: "model/gltf-binary", size: bytes.byteLength, arrayBuffer: async () => bytes.slice().buffer };
@@ -108,8 +108,26 @@ describe("다른 작업 창이 보관함을 사용 중일 때 임시로 연 모�
     })).toBe(false);
   });
 
-  it("분류를 바꾼 뒤 원본 저장이 실패해도 연결이 남고 성공하면 새 저장 ID로 중복 기록하지 않는다", async () => {
+  it.each(["studio-generated", "user-file"] as const)("보관함으로 옮긴 %s 원본은 출처와 반출 제한을 모두 유지한다", async (kind) => {
+    const ingress = { kind, modelFileExport: "unknown" } as const;
+    const { record, attachment, models, connections } = await source(ingress);
+    rememberSessionModelSource(attachment, record, policy);
+    const permanent = await source(ingress);
+    write.mockResolvedValueOnce([permanent.record]);
+    expect(await persistTemporaryStudioModels(models, connections)).toBe(true);
+    expect(write.mock.calls[0]?.[0]).toMatchObject([{ ingress, expectedSha256: record.contentHash }]);
+  });
+
+  it("출처를 모르는 임시 레코드를 저장할 때 기기 파일로 바꾸거나 반출을 허용하지 않는다", async () => {
     const { record, attachment, models, connections } = await source();
+    rememberSessionModelSource(attachment, record, policy);
+    write.mockResolvedValueOnce([(await source()).record]);
+    expect(await persistTemporaryStudioModels(models, connections)).toBe(true);
+    expect(write.mock.calls[0]?.[0][0]).not.toHaveProperty("ingress");
+  });
+
+  it("분류를 바꾼 뒤 원본 저장이 실패해도 연결이 남고 성공하면 새 저장 ID로 중복 기록하지 않는다", async () => {
+    const { record, attachment, models, connections } = await source({ kind: "user-file", modelFileExport: "allowed" });
     rememberSessionModelSource(attachment, record, policy);
     connections.set(record.id, retainSessionModelSource(attachment, { ...attachment, metricPolicy: "authored-metres" }));
     expect(hasTemporaryStudioModels(models, connections)).toBe(true);

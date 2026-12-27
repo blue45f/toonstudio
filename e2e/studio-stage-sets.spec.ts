@@ -4,8 +4,9 @@ import { expect, test } from "@playwright/test";
 
 import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 
+import { selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import {
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant,
+  changedArea, checkStageAssistantLayout, checkStudioToolLayout, createStudioStageJourney, frameSample, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
 const sets = [
@@ -19,6 +20,58 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   test.describe(width + "px 장소와 소품 묶음", () => {
     test.use({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce" });
+
+    test("정밀 편집에서 배경 연출을 고르고 카페와 추천 소품을 함께 배치한다", async ({ page, baseURL }, info) => {
+      test.setTimeout(240_000);
+      const { prepare, openTool, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
+      await prepare(page, "/studio/draft/editable-set-" + randomUUID() + "?workspace=draw");
+      await openTool(page, "bg3d");
+      const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+      await openStudioBg3dProfessionalMode(dialog, PREPARE);
+      const viewport = dialog.getByTestId("studio-bg3d-viewport");
+      const fallback = viewport.getByRole("button", { name: "WebGL2로 계속", exact: true }).filter({ visible: true }).first();
+      const canvas = viewport.locator("canvas:visible").first();
+      await expect(fallback.or(canvas).first()).toBeVisible({ timeout: PREPARE });
+      if (await fallback.isVisible()) {
+        await page.screenshot({ path: info.outputPath("choose-engine.png") });
+        await activate(fallback);
+      }
+      await expect(canvas).toBeVisible({ timeout: PREPARE });
+      await selectBg3dUiTask(dialog, "templates");
+      const toggle = dialog.getByTestId("bg3d-world-shaper-toggle");
+      await expect(toggle).toBeEnabled({ timeout: PREPARE });
+      if (await toggle.getAttribute("aria-expanded") !== "true") await activate(toggle);
+      const picker = dialog.getByTestId("bg3d-world-shaper-section");
+      const style = picker.getByTestId("bg3d-rea-competitor-select");
+      const readout = picker.getByTestId("bg3d-rea-competitor-readout");
+      const before = await readout.innerText();
+      await style.selectOption({ index: await style.evaluate(select => (select as HTMLSelectElement).selectedIndex === 0 ? 1 : 0) });
+      await expect(readout).not.toHaveText(before);
+      await style.evaluate(select => select.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: info.outputPath("set-style.png") });
+      const scene = picker.getByTestId("bg3d-varco3d-diorama-select");
+      await expect(scene.locator("option")).toHaveCount(22);
+      await scene.selectOption("diorama_modern_cafe");
+      const props = picker.getByRole("group", { name: "한국 웹툰 소품 선택" });
+      await expect(props.getByRole("button")).toHaveCount(21);
+      const table = props.getByTestId("bg3d-varco3d-prop-prop_cafe_table_set");
+      await expect(table).toHaveAttribute("aria-pressed", "true");
+      await table.scrollIntoViewIfNeeded();
+      const card = picker.getByTestId("bg3d-varco3d-diorama-catalog-section");
+      await card.evaluate(node => node.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: info.outputPath("set-props.png") });
+      await checkStudioToolLayout(page, info, "set-props", '[data-testid="bg3d-varco3d-diorama-catalog-section"]');
+      const hit = await card.locator("select, button").evaluateAll(nodes =>
+        nodes.map(node => Math.min(node.getBoundingClientRect().width, node.getBoundingClientRect().height)));
+      expect(Math.min(...hit)).toBeGreaterThanOrEqual(44);
+      expect(await card.evaluate(node => Math.max(0, node.scrollWidth - node.clientWidth, document.documentElement.scrollWidth - innerWidth))).toBe(0);
+      const blank = await frameSample(canvas);
+      await activate(picker.getByTestId("bg3d-varco3d-diorama-build-btn"));
+      await expect(dialog.getByRole("status").filter({ hasText: "추가 완료" })).toBeVisible({ timeout: PREPARE });
+      await renderedStageSample(canvas, blank, 45_000);
+      await page.screenshot({ path: info.outputPath("placed-set.png") });
+      assertClean();
+    });
 
     test("정밀 편집을 거치지 않고 탐정 사무실에 인물을 추가한 뒤 배경만 남길 수 있다", async ({ page, baseURL }, info) => {
       test.setTimeout(360_000);

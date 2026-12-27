@@ -1,30 +1,26 @@
 import { useMemo, useState, type CSSProperties, type ReactElement } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { ShaperBodySliderValues } from "./studio-sculpt-model";
 import {
   STUDIO_ASSET3D_CHARACTER_LAB_MODULAR_ITEMS,
-  STUDIO_ASSET3D_COMPLETED_TURNAROUND_SHEETS,
   STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES,
-  STUDIO_ASSET3D_LOCAL_GLB_ASSETS,
-  STUDIO_ASSET3D_RETARGETED_MOTION_TASKS,
-  STUDIO_ASSET3D_RIGGED_CHARACTER_ARCHETYPES,
+  STUDIO_ASSET3D_MOTION_PRESETS,
+  STUDIO_ASSET3D_CHARACTER_ARCHETYPES,
   STUDIO_ASSET3D_WEBTOON_PROP_ASSETS,
   composeAsset3dCharacterLabLoadout,
   evaluateAsset3dDioramaScenePlacement,
+  suggestDioramaProps,
   resolveAsset3dArchetypeMannequinApplication,
-  resolveAsset3dLocalGlbAsset,
-  resolveAsset3dTurnaroundViewUrl,
   type StudioAsset3dMannequinPosePresetId,
   type StudioAsset3dTurnaroundAngle,
 } from "./studio-asset3d-character-lab-diorama-catalog";
 import {
   STUDIO_ASSET3D_12VIEW_CAMERA_RING,
-  STUDIO_ASSET3D_ANIMATION_LIBRARY_SUMMARY,
   STUDIO_ASSET3D_POINT_POLICIES,
-  STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS,
-  buildAsset3dCanonicalPartDescriptor,
-  evaluateAsset3dPointPolicyReservation,
-  inspectAsset3d12ViewReconstructionBundle,
+  STUDIO_ASSET3D_PREPARATION_PLANS,
+  planAsset3dPartBinding,
+  planAsset3dTextureView,
   type StudioAsset3d12ViewAngle,
   type StudioAsset3d12ViewMapFamily,
 } from "./studio-asset3d-vibe-pipeline-canonical-bridge";
@@ -70,6 +66,7 @@ export function StudioAsset3dCatalogExecutionPanel({
   accordionGroupName,
   onApplyMannequinBodySliders,
 }: StudioAsset3dCatalogExecutionPanelProps): ReactElement {
+  const bt = useBilingual("StudioAsset3dCatalogExecutionPanel");
   const [selectedArchetypeId, setSelectedArchetypeId] = useState<string>(
     "char_rofan_villainess_empress",
   );
@@ -89,30 +86,23 @@ export function StudioAsset3dCatalogExecutionPanel({
   const [selectedDioramaId, setSelectedDioramaId] = useState<string>(
     "diorama_rofan_imperial_ballroom",
   );
-  const [selectedPropIds, setSelectedPropIds] = useState<readonly string[]>([
-    "prop_school_desk_chair",
-    "prop_cafe_table_set",
-    "prop_pojangmacha_cart",
-  ]);
+  const [pickedPropIds, setPickedPropIds] = useState<readonly string[] | null>(null);
+  const selectedPropIds = useMemo(
+    () => pickedPropIds ?? suggestDioramaProps(selectedDioramaId), [pickedPropIds, selectedDioramaId],
+  );
   const [selected12ViewFamily, setSelected12ViewFamily] =
     useState<StudioAsset3d12ViewMapFamily>("mvAlbedo");
   const [selected12ViewAngle, setSelected12ViewAngle] =
     useState<StudioAsset3d12ViewAngle>("front");
-  const [selectedMotionTaskId, setSelectedMotionTaskId] = useState<string>(
-    "cf5cbba3-4987-49b7-a1d1-079ccfcb09b8",
-  );
-  const [selectedPolicyKey, setSelectedPolicyKey] = useState<string>("task:AI_RIG");
-  const [selectedZeroPointTaskId, setSelectedZeroPointTaskId] = useState<string>(
-    STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS[0]?.taskId ?? "",
-  );
-  const [selectedLocalGlbId, setSelectedLocalGlbId] = useState<string>(
-    STUDIO_ASSET3D_LOCAL_GLB_ASSETS[5]?.id ?? "varco_char_student_council_rigged",
-  );
-  const selectedLocalGlb = useMemo(
-    () => resolveAsset3dLocalGlbAsset(selectedLocalGlbId),
-    [selectedLocalGlbId],
-  );
-
+  const [selectedMotionId, setSelectedMotionId] = useState(STUDIO_ASSET3D_MOTION_PRESETS[0]?.id ?? "");
+  const [selectedPlanId, setSelectedPlanId] = useState(STUDIO_ASSET3D_PREPARATION_PLANS[0]?.id ?? "");
+  const [selectedPolicyKey, setSelectedPolicyKey] = useState("task:AI_RIG");
+  const viewAdvice = {
+    front: bt("정면에서 가발과 눈썹이 겹치는지 살펴보세요.", "Check where the hair meets the eyebrows from the front."),
+    back: bt("뒷면에서 머리카락과 의상 사이의 간격을 확인하세요.", "Check the space between the hair and outfit from behind."),
+    left: bt("왼쪽에서 손과 소품이 몸에 가려지는지 확인하세요.", "Look for hidden hands or props from the left."),
+    right: bt("오른쪽에서 팔을 움직일 공간이 충분한지 확인하세요.", "Check that the arms have room to move on the right."),
+  };
   const wigOptions = useMemo(
     () => STUDIO_ASSET3D_CHARACTER_LAB_MODULAR_ITEMS.filter((item) => item.slot === "head-hair"),
     [],
@@ -160,17 +150,6 @@ export function StudioAsset3dCatalogExecutionPanel({
     ],
   );
 
-  const turnaroundViewUrl = useMemo(
-    () =>
-      characterLabLoadout.primaryTurnaround
-        ? resolveAsset3dTurnaroundViewUrl(
-            characterLabLoadout.primaryTurnaround,
-            selectedTurnaroundAngle,
-          )
-        : "",
-    [characterLabLoadout.primaryTurnaround, selectedTurnaroundAngle],
-  );
-
   const dioramaPlacementPlan = useMemo(
     () =>
       evaluateAsset3dDioramaScenePlacement({
@@ -180,62 +159,44 @@ export function StudioAsset3dCatalogExecutionPanel({
     [selectedDioramaId, selectedPropIds],
   );
 
-  const canonicalWigDescriptor = useMemo(() => {
+  const wigPlan = useMemo(() => {
     const activeWig =
       STUDIO_ASSET3D_CHARACTER_LAB_MODULAR_ITEMS.find((item) => item.id === selectedWigId) ??
       STUDIO_ASSET3D_CHARACTER_LAB_MODULAR_ITEMS[0]!;
-    return buildAsset3dCanonicalPartDescriptor(activeWig);
+    return planAsset3dPartBinding(activeWig);
   }, [selectedWigId]);
 
-  const mv12Inspection = useMemo(
+  const texturePlan = useMemo(
     () =>
-      inspectAsset3d12ViewReconstructionBundle({
+      planAsset3dTextureView({
         angle: selected12ViewAngle,
         mapFamily: selected12ViewFamily,
       }),
     [selected12ViewAngle, selected12ViewFamily],
   );
 
-  const selectedMotionTask = useMemo(
+  const selectedPlan = useMemo(
     () =>
-      STUDIO_ASSET3D_RETARGETED_MOTION_TASKS.find(
-        (entry) => entry.animTaskId === selectedMotionTaskId,
-      ) ?? STUDIO_ASSET3D_RETARGETED_MOTION_TASKS[0]!,
-    [selectedMotionTaskId],
-  );
-
-  const selectedZeroPointTask = useMemo(
-    () =>
-      STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS.find(
-        (entry) => entry.taskId === selectedZeroPointTaskId,
-      ) ?? STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS[0]!,
-    [selectedZeroPointTaskId],
-  );
-
-  const pointReservationEval = useMemo(
-    () =>
-      evaluateAsset3dPointPolicyReservation({
-        targetKey: selectedPolicyKey,
-        quantity: 6,
-        remainingPoints: 0,
-        runningStudioTaskCount: 12,
-      }),
-    [selectedPolicyKey],
+      STUDIO_ASSET3D_PREPARATION_PLANS.find(
+        (entry) => entry.id === selectedPlanId,
+      ) ?? STUDIO_ASSET3D_PREPARATION_PLANS[0]!,
+    [selectedPlanId],
   );
 
   const archetypeMannequinApp = useMemo(
     () =>
       resolveAsset3dArchetypeMannequinApplication({
         archetypeId: selectedArchetypeId,
-        animTaskId: selectedMotionTaskId,
+        motionId: selectedMotionId,
       }),
-    [selectedArchetypeId, selectedMotionTaskId],
+    [selectedArchetypeId, selectedMotionId],
   );
 
   const togglePropSelection = (propId: string): void => {
-    setSelectedPropIds((prev) =>
-      prev.includes(propId) ? prev.filter((id) => id !== propId) : [...prev, propId],
-    );
+    setPickedPropIds((previous) => {
+      const ids = previous ?? selectedPropIds;
+      return ids.includes(propId) ? ids.filter((id) => id !== propId) : [...ids, propId];
+    });
   };
 
   return (
@@ -246,36 +207,29 @@ export function StudioAsset3dCatalogExecutionPanel({
         style={DEFERRED_CATALOG_CONTAINER_STYLE}
         className="rounded-xl border border-line/60 bg-card/90 px-3 py-2 shadow-[0px_2px_4px_-1px_rgba(0,0,0,0.28)]"
       >
-        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-semibold text-fg">
+        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 font-semibold text-fg">
           <span>
-            3D 캐릭터 모듈러 파츠 ({STUDIO_ASSET3D_CHARACTER_LAB_MODULAR_ITEMS.length}
-            종 · 4-View 턴어라운드 {STUDIO_ASSET3D_COMPLETED_TURNAROUND_SHEETS.length}시트) & 3D 배경
-            아이소메트릭 디오라마 ({STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.length}종) · 한국 웹툰 소품
-            ({STUDIO_ASSET3D_WEBTOON_PROP_ASSETS.length}종)
+            {bt("인형 체형과 포즈", "Mannequin shape and pose")} · {bt("부품 조합과 배경 구도", "Part and scene planning")}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="rounded-full bg-good/15 px-2 py-0.5 text-xs font-semibold text-good">
-              66 AI-RIGGED
-            </span>
-            <span className="rounded-[4px] bg-accent-soft px-[6px] py-[3px] text-xs font-semibold leading-none text-accent">
-              4면 · 40장 시트
-            </span>
-          </span>
+          <span className="text-xs text-fg-2">{bt("체형", "Shapes")} {STUDIO_ASSET3D_CHARACTER_ARCHETYPES.length} · {bt("부품", "Parts")} {STUDIO_ASSET3D_CHARACTER_LAB_MODULAR_ITEMS.length}</span>
         </summary>
+        <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+          {bt("인형에 적용할 수 있는 항목은 체형과 포즈예요. 부품은 조합을 위한 참고 목록이며, 모델 파일의 출처와 사용 권한은 확인되지 않았어요.",
+            "You can apply the body shape and pose to your mannequin. Parts are for planning only. Model sources and usage rights are unverified.")}
+        </p>
         <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-3">
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <span className="font-medium text-fg">
-              캐릭터 기본 체형 ({STUDIO_ASSET3D_RIGGED_CHARACTER_ARCHETYPES.length}종)
-              & 가발/의상/액세서리/날개 전체 슬롯
+              {bt("체형과 부품 선택", "Choose a body shape and parts")}
             </span>
             <select
-              aria-label="캐릭터 기본 체형"
+              aria-label={bt("캐릭터 기본 체형", "Body shape")}
               data-testid="varco3d-charlab-archetype-select"
               value={selectedArchetypeId}
               onChange={(e) => setSelectedArchetypeId(e.target.value)}
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
+              className="min-h-11 w-full min-w-0 rounded border border-line bg-panel px-2 text-xs text-fg"
             >
-              {STUDIO_ASSET3D_RIGGED_CHARACTER_ARCHETYPES.map((arch) => (
+              {STUDIO_ASSET3D_CHARACTER_ARCHETYPES.map((arch) => (
                 <option key={arch.id} value={arch.id}>
                   {arch.labelKo} ({arch.headTallRatio}등신)
                 </option>
@@ -289,13 +243,13 @@ export function StudioAsset3dCatalogExecutionPanel({
                   data-testid={`varco3d-charlab-wig-${wig.id}`}
                   aria-pressed={selectedWigId === wig.id}
                   onClick={() => setSelectedWigId(wig.id)}
-                  className={`rounded border px-1.5 py-0.5 text-xs ${
+                  className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs [word-break:keep-all] ${
                     selectedWigId === wig.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
                   }`}
                 >
-                  {wig.labelKo}
+                  {bt(wig.labelKo, wig.labelEn)}
                 </button>
               ))}
             </div>
@@ -307,13 +261,13 @@ export function StudioAsset3dCatalogExecutionPanel({
                   data-testid={`varco3d-charlab-outfit-${outfit.id}`}
                   aria-pressed={selectedOutfitId === outfit.id}
                   onClick={() => setSelectedOutfitId(outfit.id)}
-                  className={`rounded border px-1.5 py-0.5 text-xs ${
+                  className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs [word-break:keep-all] ${
                     selectedOutfitId === outfit.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
                   }`}
                 >
-                  {outfit.labelKo}
+                  {bt(outfit.labelKo, outfit.labelEn)}
                 </button>
               ))}
             </div>
@@ -327,13 +281,13 @@ export function StudioAsset3dCatalogExecutionPanel({
                   onClick={() =>
                     setSelectedAccessoryId((prev) => (prev === acc.id ? "" : acc.id))
                   }
-                  className={`rounded border px-1.5 py-0.5 text-xs ${
+                  className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs [word-break:keep-all] ${
                     selectedAccessoryId === acc.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
                   }`}
                 >
-                  {acc.labelKo}
+                  {bt(acc.labelKo, acc.labelEn)}
                 </button>
               ))}
               {wingOptions.map((wing) => (
@@ -343,22 +297,37 @@ export function StudioAsset3dCatalogExecutionPanel({
                   data-testid={`varco3d-charlab-wing-${wing.id}`}
                   aria-pressed={selectedWingId === wing.id}
                   onClick={() => setSelectedWingId((prev) => (prev === wing.id ? "" : wing.id))}
-                  className={`rounded border px-1.5 py-0.5 text-xs ${
+                  className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs [word-break:keep-all] ${
                     selectedWingId === wing.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
                   }`}
                 >
-                  {wing.labelKo}
+                  {bt(wing.labelKo, wing.labelEn)}
                 </button>
               ))}
             </div>
             <span data-testid="varco3d-charlab-loadout-readout" className="text-xs text-fg-3">
-              장착 파츠: <strong>{characterLabLoadout.equippedItems.length}개</strong> · 폴리곤 예산:{" "}
-              <strong>{characterLabLoadout.totalPolygonBudget.toLocaleString()} tris</strong> · 장르
-              시너지: <strong>{characterLabLoadout.genreSynergyScore}%</strong> · 본 바인딩:{" "}
-              <code>{characterLabLoadout.attachedBones.join(", ")}</code>
+              {bt("선택한 부품", "Selected parts")} <strong>{characterLabLoadout.selectedItems.length}</strong> ·{" "}
+              {bt("예상 삼각형 수", "Estimated triangles")} <strong>{characterLabLoadout.totalPolygonBudget.toLocaleString()}</strong> ·{" "}
+              {bt("장르 일치도", "Genre match")} <strong>{characterLabLoadout.genreSynergyScore}%</strong>
             </span>
+            <label className="mt-1 flex min-w-0 flex-col gap-1 font-medium text-fg">
+              {bt("포즈 선택", "Choose a pose")}
+              <select
+                data-testid="varco3d-retargeted-motion-select"
+                value={selectedMotionId}
+                onChange={(e) => setSelectedMotionId(e.target.value)}
+                className="min-h-11 w-full min-w-0 rounded border border-line bg-panel px-2 text-xs text-fg"
+              >
+                {STUDIO_ASSET3D_MOTION_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>{preset.labelKo}</option>
+                ))}
+              </select>
+            </label>
+            <p className="text-xs text-fg-2 [word-break:keep-all]">
+              {bt("선택한 동작과 가까운 인형 포즈 한 장을 적용해요.", "Apply one mannequin pose that approximates the selected movement.")}
+            </p>
             {onApplyMannequinBodySliders ? (
               <button
                 type="button"
@@ -367,23 +336,21 @@ export function StudioAsset3dCatalogExecutionPanel({
                   onApplyMannequinBodySliders(archetypeMannequinApp.mannequinSliders, {
                     posePresetId: archetypeMannequinApp.posePresetId,
                     archetypeLabelKo: archetypeMannequinApp.archetype.labelKo,
-                    motionLabelKo: archetypeMannequinApp.motionTask?.labelKo,
+                    motionLabelKo: archetypeMannequinApp.motionPreset?.labelKo,
                   })
                 }
-                className="mt-1 rounded-md border border-cool/70 bg-cool px-2.5 py-1 text-xs font-semibold text-on-cool shadow-sm transition-opacity hover:opacity-95"
+                className="mt-1 min-h-11 rounded-md border border-cool/70 bg-cool px-2.5 py-1 text-xs font-semibold text-on-cool shadow-sm transition-opacity hover:opacity-95"
               >
-                데생 인형 포저에 선택 아키타입({archetypeMannequinApp.archetype.headTallRatio}등신)·모션(
-                {archetypeMannequinApp.posePresetId}) 즉시 적용
+                {bt("인형에 체형과 포즈 적용", "Apply shape and pose to the mannequin")}
               </button>
             ) : null}
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <span className="font-medium text-fg">
-              실시간 4-View 직교 턴어라운드 시트 (FOUR_VIEW_GENERATION) & 무기 파츠 (
-              {weaponOptions.length}종)
+              {bt("방향별 확인 사항", "View checklist")}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div
                 aria-hidden="true"
                 data-testid="varco3d-turnaround-2x2-minigrid"
@@ -425,11 +392,11 @@ export function StudioAsset3dCatalogExecutionPanel({
                   onClick={() => setSelectedWeaponId("charlab_weapon_murim_jade_sword")}
                   className="min-h-11 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none"
                 >
-                  무림 장검 장착
+                  {bt("무림 장검 선택", "Select the sword")}
                 </button>
               </div>
             </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="무기 파츠 선택">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("무기 부품 선택", "Choose a weapon")}>
               {weaponOptions.map((weapon) => (
                 <button
                   key={weapon.id}
@@ -443,38 +410,31 @@ export function StudioAsset3dCatalogExecutionPanel({
                       : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg"
                   }`}
                 >
-                  {weapon.labelKo}
+                  {bt(weapon.labelKo, weapon.labelEn)}
                 </button>
               ))}
             </div>
-            <span className="text-xs text-fg-3">
-              전체 완료 시트: <strong>{STUDIO_ASSET3D_COMPLETED_TURNAROUND_SHEETS.length}종</strong>
-            </span>
-            <details className="rounded-lg border border-line/60 px-2 py-1 text-xs text-fg-3">
-              <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
-              <code
-                data-testid="varco3d-turnaround-view-url"
-                className="mt-1 block truncate text-xs text-fg-3"
-              >
-                {turnaroundViewUrl}
-              </code>
-              <span className="mt-0.5 block text-xs text-fg-3">
-                태스크 ID: <code>{characterLabLoadout.primaryTurnaround?.taskId ?? "none"}</code>
-              </span>
-            </details>
+            <p data-testid="varco3d-turnaround-advice" aria-live="polite" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {viewAdvice[selectedTurnaroundAngle]}
+            </p>
+            <ul className="space-y-1 text-xs text-fg-2 [overflow-wrap:anywhere]">
+              {characterLabLoadout.selectedItems.map((item) => (
+                <li key={item.id}>{bt(item.labelKo, item.labelEn)} · {item.attachBoneName}</li>
+              ))}
+            </ul>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <span className="font-medium text-fg">
               3D 배경 아이소메트릭 디오라마 ({STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.length}종) &
-              한국 웹툰 소품 ({STUDIO_ASSET3D_WEBTOON_PROP_ASSETS.length}종) 배치
+              한국 웹툰 소품 ({STUDIO_ASSET3D_WEBTOON_PROP_ASSETS.length}종) 배치 계획
             </span>
             <select
               aria-label="3D 배경 아이소메트릭 디오라마 선택"
               data-testid="varco3d-diorama-select"
               value={selectedDioramaId}
               onChange={(e) => setSelectedDioramaId(e.target.value)}
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
+              className="min-h-11 w-full min-w-0 rounded border border-line bg-panel px-2 text-xs text-fg"
             >
               {STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.map((scene) => (
                 <option key={scene.id} value={scene.id}>
@@ -483,7 +443,7 @@ export function StudioAsset3dCatalogExecutionPanel({
               ))}
             </select>
             <div
-              className="flex max-h-20 flex-wrap gap-1 overflow-y-auto rounded border border-line/50 bg-panel/60 p-1"
+              className="flex max-h-28 flex-wrap gap-1 overflow-y-auto rounded border border-line/50 bg-panel/60 p-1"
               role="group"
               aria-label="한국 웹툰 3D 소품 배치 토글"
             >
@@ -496,10 +456,10 @@ export function StudioAsset3dCatalogExecutionPanel({
                     data-testid={`varco3d-prop-toggle-${prop.id}`}
                     aria-pressed={active}
                     onClick={() => togglePropSelection(prop.id)}
-                    className={`rounded border px-1.5 py-0.5 text-xs ${
+                    className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs [word-break:keep-all] ${
                       active
                         ? "border-accent bg-accent-soft font-semibold text-fg"
-                        : "border-line bg-card text-fg-3"
+                        : "border-line bg-card text-fg-2"
                     }`}
                   >
                     {prop.labelKo}
@@ -507,19 +467,25 @@ export function StudioAsset3dCatalogExecutionPanel({
                 );
               })}
             </div>
-            <span data-testid="varco3d-diorama-plan-readout" className="text-xs text-fg-3">
-              FOV: <strong>{dioramaPlacementPlan.diorama.cameraFovDeg}°</strong> · 고도각:{" "}
-              <strong>{dioramaPlacementPlan.diorama.cameraElevationDeg}°</strong> · 방위각:{" "}
-              <strong>{dioramaPlacementPlan.diorama.cameraAzimuthDeg}°</strong> · 소품 면적:{" "}
-              <strong>{dioramaPlacementPlan.totalFootprintAreaSqMeters}㎡</strong> (매핑 배경:{" "}
-              <code>{dioramaPlacementPlan.mappedBg3dTemplateId}</code>)
-            </span>
-            <code
-              data-testid="varco3d-diorama-portal-url"
-              className="truncate text-xs text-fg-3"
-            >
-              {dioramaPlacementPlan.varcoAssetPortalUrl}
-            </code>
+            <p data-testid="varco3d-diorama-plan-readout" aria-live="polite" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {bt("화각", "Field of view")} <strong>{dioramaPlacementPlan.diorama.cameraFovDeg}°</strong> ·{" "}
+              {bt("고도각", "Elevation")} <strong>{dioramaPlacementPlan.diorama.cameraElevationDeg}°</strong> ·{" "}
+              {bt("방위각", "Azimuth")} <strong>{dioramaPlacementPlan.diorama.cameraAzimuthDeg}°</strong> ·{" "}
+              {bt("소품 면적", "Prop area")} <strong>{dioramaPlacementPlan.totalFootprintAreaSqMeters}㎡</strong>
+            </p>
+            {dioramaPlacementPlan.mappedBg3dTemplateId === "corridor" && (
+              <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                {bt("3D 배경에서 ‘복도’를 고르면 창과 교실 문이 있는 학교 복도를 바로 만들 수 있어요.",
+                  "Choose Corridor in 3D backgrounds to build a school hallway with windows and classroom doors.")}
+              </p>
+            )}
+            <div className="mt-2 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              <strong className="text-fg">{bt("내 3D 파일 가져오기", "Import your own 3D file")}</strong>
+              <p className="mt-1">{bt(
+                "3D 장면의 모델 라이브러리에서 ‘3D 모델 및 연결 파일 가져오기’를 선택하세요. 사용 권한이 있는 GLB 파일을 열어 배경과 함께 배치할 수 있어요.",
+                "Open the Model library in your 3D scene and choose Import 3D models and linked files. Pick a GLB you have permission to use and place it in your scene.",
+              )}</p>
+            </div>
           </div>
         </div>
       </details>
@@ -530,69 +496,39 @@ export function StudioAsset3dCatalogExecutionPanel({
         style={DEFERRED_CATALOG_CONTAINER_STYLE}
         className="rounded-xl border border-line/60 bg-card/90 px-3 py-2 shadow-[0px_2px_4px_-1px_rgba(0,0,0,0.28)]"
       >
-        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-semibold text-fg">
-          <span>
-            표준 캐릭터 연동 · {STUDIO_ASSET3D_12VIEW_CAMERA_RING.length}방향 질감 복원 ·{" "}
-            {STUDIO_ASSET3D_ANIMATION_LIBRARY_SUMMARY.totalClips}종 동작 가져오기 & 최적화 (
-            {STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS.length}종)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="rounded-[4px] bg-accent-soft px-[6px] py-[3px] text-xs font-semibold leading-none text-accent">
-              무료 · 11개 작업
-            </span>
-            <span className="rounded-full bg-good/15 px-2 py-0.5 text-xs font-semibold text-good">
-              12방향 질감
-            </span>
-          </span>
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-fg">
+          {bt("부품 고정 위치와 재질 작업 계획", "Part placement and material planning")}
         </summary>
-        <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-3">
-          <div className="flex flex-col gap-1">
-            <span className="font-medium text-fg">
-              CharacterCanonicalPartDescriptor 브리지 & 0pt 메쉬 최적화 (
-              {STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS.length}종)
+        <div className="mt-2 grid min-w-0 grid-cols-1 gap-3 text-xs text-fg-2 [word-break:keep-all] md:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-2">
+            <strong className="text-fg">{bt("가발 고정 위치 예시", "Suggested hair binding")}</strong>
+            <span data-testid="varco3d-canonical-part-readout" className="[overflow-wrap:anywhere]">
+              {wigPlan.label} · {wigPlan.binding.kind} · {wigPlan.binding.targetBone}
             </span>
-            <span
-              data-testid="varco3d-canonical-part-readout"
-              className="text-xs text-fg-3"
-            >
-              슬롯: <strong>{canonicalWigDescriptor.slot}</strong> · 바인딩:{" "}
-              <strong>{canonicalWigDescriptor.binding.kind}</strong> · 타겟본:{" "}
-              <code>{canonicalWigDescriptor.binding.targetBone}</code> · LOD:{" "}
-              <strong>{canonicalWigDescriptor.lods.length}단계</strong>
+            <span data-testid="varco3d-part-evidence">
+              {bt("참고용 조합이에요. 파일과 이용 허락은 직접 확인해 주세요.",
+                "This is a planning reference. Verify the file and permission before use.")}
             </span>
-            <code
-              data-testid="varco3d-canonical-part-sha256"
-              className="truncate text-xs text-fg-3"
-            >
-              sha256:{canonicalWigDescriptor.source.sha256}
-            </code>
-            <select
-              aria-label="0pt 메쉬 최적화 태스크 선택"
-              data-testid="varco3d-zeropoint-task-select"
-              value={selectedZeroPointTaskId}
-              onChange={(e) => setSelectedZeroPointTaskId(e.target.value)}
-              className="mt-0.5 rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
-            >
-              {STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS.map((task) => (
-                <option key={task.taskId} value={task.taskId}>
-                  {task.labelKo}
-                </option>
-              ))}
-            </select>
-            <span
-              data-testid="varco3d-zeropoint-task-readout"
-              className="text-xs text-fg-3"
-            >
-              0pt 최적화: <strong>{selectedZeroPointTask.operation}</strong> · 소스 메쉬:{" "}
-              <code>{selectedZeroPointTask.sourceTaskId.slice(0, 8)}</code> · 소재:{" "}
-              <strong>{selectedZeroPointTask.assetId}</strong> (0pt)
+            <label className="flex min-w-0 flex-col gap-1">
+              {bt("모델 준비 예시", "Model preparation examples")}
+              <select
+                data-testid="varco3d-preparation-select"
+                value={selectedPlanId}
+                onChange={(e) => setSelectedPlanId(e.target.value)}
+                className="min-h-11 w-full min-w-0 rounded border border-line bg-panel px-2 text-xs text-fg"
+              >
+                {STUDIO_ASSET3D_PREPARATION_PLANS.map((plan) => (
+                  <option key={plan.id} value={plan.id}>{plan.labelKo}</option>
+                ))}
+              </select>
+            </label>
+            <span data-testid="varco3d-preparation-readout" aria-live="polite">
+              {selectedPlan.operation} {selectedPlan.topology} {selectedPlan.polygonCount?.toLocaleString()}
             </span>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <span className="font-medium text-fg">
-              12방향 질감 재구성 ({STUDIO_ASSET3D_12VIEW_CAMERA_RING.length}방향)
-            </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="font-medium text-fg">{bt("재질을 확인할 방향", "Texture review angles")}</span>
             <div className="flex flex-wrap gap-1">
               {MV12_FAMILIES.map((family) => (
                 <button
@@ -601,7 +537,7 @@ export function StudioAsset3dCatalogExecutionPanel({
                   data-testid={`varco3d-12view-family-${family}`}
                   aria-pressed={selected12ViewFamily === family}
                   onClick={() => setSelected12ViewFamily(family)}
-                  className={`rounded border px-1.5 py-0.5 text-xs ${
+                  className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs [word-break:keep-all] ${
                     selected12ViewFamily === family
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -611,12 +547,6 @@ export function StudioAsset3dCatalogExecutionPanel({
                 </button>
               ))}
             </div>
-            <details className="rounded-lg border border-line/60 px-2 py-1 text-xs text-fg-3">
-              <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
-              <p className="mt-1">
-                다각도 PBR 재질 3패스 구성 · 작업 정책 {STUDIO_ASSET3D_POINT_POLICIES.length}종
-              </p>
-            </details>
             <div className="flex flex-wrap gap-1" role="group" aria-label="12-View 카메라 각도 선택">
               {STUDIO_ASSET3D_12VIEW_CAMERA_RING.map((ang) => (
                 <button
@@ -625,7 +555,7 @@ export function StudioAsset3dCatalogExecutionPanel({
                   data-testid={`varco3d-12view-angle-${ang}`}
                   aria-pressed={selected12ViewAngle === ang}
                   onClick={() => setSelected12ViewAngle(ang)}
-                  className={`rounded border px-1.5 py-0.5 text-xs ${
+                  className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs [word-break:keep-all] ${
                     selected12ViewAngle === ang
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -635,88 +565,29 @@ export function StudioAsset3dCatalogExecutionPanel({
                 </button>
               ))}
             </div>
-            <span data-testid="varco3d-12view-stage-readout" className="text-xs text-fg-3">
-              스테이지: <code>{mv12Inspection.pipelineStageKey}</code> · 링 인덱스:{" "}
-              <strong>#{mv12Inspection.ringIndex}</strong>
+            <span data-testid="varco3d-12view-stage-readout" aria-live="polite" className="text-fg-2 [overflow-wrap:anywhere]">
+              {bt("방향", "View")} #{texturePlan.ringIndex + 1} · {texturePlan.angle} · {MV12_FAMILY_LABELS[texturePlan.mapFamily]}
             </span>
-            <code
-              data-testid="varco3d-12view-url-readout"
-              className="truncate text-xs text-fg-3"
-            >
-              {mv12Inspection.objectUrl}
-            </code>
+            <p className="leading-relaxed">{bt("선택한 방향과 재질은 촬영 계획에만 사용해요. 이미지를 생성하거나 내려받지 않아요.",
+              "The view and texture are for planning. No images are generated or downloaded.")}</p>
           </div>
-
-          <div className="flex flex-col gap-1">
-            <span className="font-medium text-fg">
-              실서버 ANIMATE 리타겟팅 ({STUDIO_ASSET3D_RETARGETED_MOTION_TASKS.length}종) & 포인트 정책
-            </span>
-            <select
-              aria-label="실서버 ANIMATE 리타겟팅 태스크 선택"
-              data-testid="varco3d-retargeted-motion-select"
-              value={selectedMotionTaskId}
-              onChange={(e) => setSelectedMotionTaskId(e.target.value)}
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
-            >
-              {STUDIO_ASSET3D_RETARGETED_MOTION_TASKS.map((task) => (
-                <option key={task.animTaskId} value={task.animTaskId}>
-                  {task.labelKo} ({task.animTaskId.slice(0, 8)})
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="VARCO 3D 포인트 정책 선택"
-              data-testid="varco3d-point-policy-select"
-              value={selectedPolicyKey}
-              onChange={(e) => setSelectedPolicyKey(e.target.value)}
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
-            >
-              {STUDIO_ASSET3D_POINT_POLICIES.map((pol) => (
-                <option key={pol.targetKey} value={pol.targetKey}>
-                  {pol.targetKey} ({pol.labelKo})
-                </option>
-              ))}
-            </select>
-            <span
-              data-testid="varco3d-retargeted-policy-readout"
-              className="text-xs text-fg-3"
-            >
-              모션FBX: <code>{selectedMotionTask.animationFbx}</code> · 정책 상태:{" "}
-              <strong>{pointReservationEval.errorCode}</strong> · 가용 워커:{" "}
-              <strong>{pointReservationEval.availableParallelSlots}/30</strong>
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <span className="font-medium text-fg">
-              로컬 번들링 완료 VARCO 3D .glb 소재 ({STUDIO_ASSET3D_LOCAL_GLB_ASSETS.length}종 · /models/varco3d/)
-            </span>
-            <select
-              aria-label="로컬 번들링 VARCO 3D GLB 소재 선택"
-              data-testid="varco3d-local-glb-select"
-              value={selectedLocalGlbId}
-              onChange={(e) => setSelectedLocalGlbId(e.target.value)}
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
-            >
-              {STUDIO_ASSET3D_LOCAL_GLB_ASSETS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  [{item.category}/{item.stage}] {item.labelKo}
-                </option>
-              ))}
-            </select>
-            <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
-              <code data-testid="varco3d-local-glb-url-readout" className="truncate">
-                {selectedLocalGlb.publicUrl}
-              </code>
-              <a
-                href={selectedLocalGlb.publicUrl}
-                download
-                data-testid="varco3d-local-glb-download-link"
-                className="shrink-0 rounded border border-accent bg-accent-soft px-1.5 py-0.5 font-semibold text-fg"
+          <div className="flex min-w-0 flex-col gap-2">
+            <label className="flex min-w-0 flex-col gap-1">
+              {bt("작업 유형 참고", "Operation reference")}
+              <select
+                data-testid="varco3d-point-policy-select"
+                value={selectedPolicyKey}
+                onChange={(e) => setSelectedPolicyKey(e.target.value)}
+                className="min-h-11 w-full min-w-0 rounded border border-line bg-panel px-2 text-xs text-fg"
               >
-                GLB 다운로드
-              </a>
-            </div>
+                {STUDIO_ASSET3D_POINT_POLICIES.map((policy) => (
+                  <option key={policy.targetKey} value={policy.targetKey}>{policy.labelKo}</option>
+                ))}
+              </select>
+            </label>
+            <span data-testid="varco3d-operation-readout" className="[overflow-wrap:anywhere]">{selectedPolicyKey}</span>
+            <p className="leading-relaxed">{bt("목록에서 선택해도 외부 작업을 요청하거나 결제하지 않아요. 실제 요금과 사용 조건은 해당 서비스에서 확인하세요.",
+              "Selecting an operation does not place an order or charge your account. Check prices and usage terms with your provider.")}</p>
           </div>
         </div>
       </details>

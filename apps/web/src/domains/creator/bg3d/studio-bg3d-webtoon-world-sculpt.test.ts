@@ -33,10 +33,14 @@ describe("studio-bg3d-webtoon-world-shaper", () => {
       );
       expect(varcoProps.length).toBe(built.varcoPropPrimitiveIds.length);
       expect(varcoProps[0]?.componentRef?.name.length).toBeGreaterThan(2);
+      for (const part of varcoProps) {
+        expect(part.name).not.toContain("VARCO");
+        expect(part.componentRef?.name).not.toContain("VARCO");
+      }
       expect(varcoProps[0]?.tags).toContain("varco3d");
       expect(varcoProps[0]?.tags).toContain(universeId);
 
-      // 다중 파츠(multi-part) VARCO 히어로 소품 및 REA 천장 몰딩·조명 그리드 검증
+      // 편집용 도형에 기존 원고의 그룹 키와 조명 태그가 남아야 한다.
       const varcoDetailParts = built.primitives.filter((p) =>
         p.tags?.includes("varco3d-prop-detail"),
       );

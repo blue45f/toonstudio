@@ -1,35 +1,52 @@
 import { Box3 } from "three";
 
+import { resolveStudioBg3dCameraNearClip } from "./studio-bg3d-camera-orientation";
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import type { StudioStageModel } from "./studio-stage-dialogue-pair";
+import { stageScreenRight, stageTowardCamera, type StageGroundAxis } from "./studio-stage-floor-axis";
 
 type FloorBox = { x: number; z: number; halfWidth: number; halfDepth: number };
 type Interval = readonly [start: number, end: number];
 const CLEARANCE = 0.08;
 
-function layoutBoxes(host: StudioStageSpawnerHostLike): FloorBox[] {
-  const boxes: FloorBox[] = [];
+type Classify = (model: StudioStageModel) => "cast" | "prop" | null;
+type Obstacle = FloorBox & { readonly cast: boolean; readonly bottom?: number };
+
+function layoutBoxes(host: StudioStageSpawnerHostLike, classify?: Classify): Obstacle[] {
+  const boxes: Obstacle[] = [];
   const liveModels = host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels ?? host.customModels;
-  for (const model of liveModels ?? []) {
-    if (model.visible === false) continue;
+  const models: readonly StudioStageModel[] = classify
+    ? [...(liveModels ?? []), ...(host.physicsRuntimeSourceRef?.current?.primitives ?? [])] : liveModels ?? [];
+  for (const model of models) {
+    if (model.visible === false || (classify && host.effectivelyVisibleLayerIds?.has(model.id) === false)) continue;
+    const kind = classify?.(model);
+    if (kind === null) continue;
+    const cast = kind === "cast";
     const object = host.primitiveObjectsRef?.current.get(model.id);
+    if (classify && object?.visible === false) continue;
     if (object?.isObject3D) {
       // 정점 전체를 매번 스캔하지 않고 캐시된 모델 경계를 월드 좌표에 맞춘다.
       object.updateWorldMatrix(true, false);
       const { min, max } = new Box3().setFromObject(object);
+      // 바닥판 전체를 장애물로 잡으면 그 폭만큼 소품이 카메라 밖으로 밀린다.
+      if (classify && !cast && max.y <= 0.01) continue;
       if ([min.x, max.x, min.z, max.z].every(Number.isFinite)) {
         boxes.push({
-          x: (max.x + min.x) / 2, z: (max.z + min.z) / 2,
+          cast, bottom: min.y, x: (max.x + min.x) / 2, z: (max.z + min.z) / 2,
           halfWidth: (max.x - min.x) / 2, halfDepth: (max.z - min.z) / 2,
         });
         continue;
       }
     }
     const [x, , z] = model.position ?? [0, 0, 0];
-    if (Number.isFinite(x) && Number.isFinite(z)) boxes.push({ x, z, halfWidth: 0.35, halfDepth: 0.3 });
+    if (Number.isFinite(x) && Number.isFinite(z)) boxes.push({ cast, x, z, halfWidth: 0.35, halfDepth: 0.3 });
   }
   for (const character of host.sharedCharacters ?? []) {
     const [x, , z] = character.stageTransform.position;
-    if (Number.isFinite(x) && Number.isFinite(z)) boxes.push({ x, z, halfWidth: 0.35, halfDepth: 0.25 });
+    if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+    const yaw = classify ? character.stageTransform.rotationY : 0;
+    const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
+    boxes.push({ cast: true, x, z, halfWidth: 0.35 * c + 0.25 * s, halfDepth: 0.25 * c + 0.35 * s });
   }
   return boxes;
 }
@@ -85,4 +102,98 @@ export function resolveStageSceneOffset(
     if (-back < Math.abs(lateral) && back >= -1.5) return [0, 0, back];
   }
   return [lateral, 0, 0];
+}
+
+export interface StageImportMark {
+  readonly position: readonly [number, number, number];
+  readonly rotationYRadians: number;
+}
+
+/** 파일을 읽는 동안만 유지한다. 장면에는 계산이 끝난 좌표와 회전만 남긴다. */
+export interface StageImportLayout {
+  readonly role: "prop" | "set" | "character";
+  readonly right: StageGroundAxis;
+  readonly x: number;
+  readonly z: number;
+  readonly nearPlane?: number;
+  readonly rotationYRadians?: number;
+  readonly obstacles: readonly Obstacle[];
+}
+
+export function captureStageImportLayout(
+  host: StudioStageSpawnerHostLike, role: StageImportLayout["role"],
+  view: (Parameters<typeof stageScreenRight>[0] & { readonly nearClip?: number }) | undefined, classify: Classify,
+  mark?: StageImportMark,
+): StageImportLayout | undefined {
+  const boxes = layoutBoxes(host, classify);
+  if (!boxes.length && !view && !mark) return;
+  const axis = view && stageScreenRight(view);
+  const right = axis ?? { x: 1, z: 0 };
+  const toward = stageTowardCamera(right);
+  // 수직으로 내려다볼 때에는 바닥의 어느 한쪽도 카메라 뒤가 아니다.
+  const near = axis && view ? view.position[0] * toward.x + view.position[2] * toward.z
+    - resolveStudioBg3dCameraNearClip(view.nearClip) : undefined;
+  const projectedDepth = (box: FloorBox) => Math.abs(toward.x) * box.halfWidth + Math.abs(toward.z) * box.halfDepth;
+  const visible = near === undefined ? boxes
+    : boxes.filter(box => box.x * toward.x + box.z * toward.z - projectedDepth(box) < near);
+  // 구도의 중심에 가장 가까운 인물을 기준으로 잡는다. 기존 인물·카메라는 움직이지 않는다.
+  const tx = view?.target[0] ?? 0, tz = view?.target[2] ?? 0;
+  let x = mark?.position[0] ?? tx, z = mark?.position[2] ?? tz, distance = Infinity;
+  for (const box of visible) {
+    if (mark || !box.cast) continue;
+    const d = Math.hypot(box.x - tx, box.z - tz);
+    if (d < distance) { distance = d; x = box.x; z = box.z; }
+  }
+  const obstacles = visible.map(box => ({
+    cast: box.cast, bottom: box.bottom,
+    x: (box.x - x) * right.x + (box.z - z) * right.z,
+    z: (box.x - x) * toward.x + (box.z - z) * toward.z,
+    halfWidth: Math.abs(right.x) * box.halfWidth + Math.abs(right.z) * box.halfDepth,
+    halfDepth: projectedDepth(box),
+  }));
+  return {
+    role, x, z, right, obstacles,
+    ...(near !== undefined && { nearPlane: near - x * toward.x - z * toward.z }),
+    ...(mark && { rotationYRadians: mark.rotationYRadians }),
+  };
+}
+
+/** 높이 보정 후의 실측 폭과 깊이를 사용한다. 화면 기준 뒤는 -Z, 오른쪽은 +X다. */
+export function placeStageImport(layout: StageImportLayout, width: number, depth: number, height: number) {
+  const { x, z, right, obstacles, role } = layout;
+  const toward = stageTowardCamera(right);
+  const screenYaw = Math.atan2(toward.x, toward.z);
+  const rotationYRadians = layout.rotationYRadians ?? screenYaw;
+  // 화면 한쪽에 선 인물은 카메라를 향해 비스듬히 선다. 팔을 벌린 폭도 벽까지의 깊이에 포함한다.
+  const c = Math.abs(Math.cos(rotationYRadians - screenYaw)), s = Math.abs(Math.sin(rotationYRadians - screenYaw));
+  const halfWidth = (width * c + depth * s) / 2 + CLEARANCE;
+  const halfDepth = (depth * c + width * s) / 2 + CLEARANCE;
+  const limit = (layout.nearPlane ?? Infinity) - halfDepth;
+  let along = Math.min(0, limit);
+  const blocking = obstacles.filter(box => box.cast || box.bottom === undefined || box.bottom <= height);
+  for (const box of blocking) {
+    if (Math.abs(box.x) >= box.halfWidth + halfWidth) continue;
+    const d = box.halfDepth + halfDepth;
+    if (role === "set") {
+      along = Math.min(along, box.z - d);
+    } else if (!box.cast && box.z + d <= limit
+      && (box.halfWidth >= 1 || (layout.rotationYRadians !== undefined && Math.abs(box.z) < d))) {
+      // 벽과 카메라 사이에 모델 전체가 들어갈 때만 앞으로 옮긴다.
+      along = Math.max(along, box.z + d);
+    }
+  }
+  // 장애물 순서에 따라 빈자리가 달라지지 않도록 최종 깊이에서 가로 간격을 구한다.
+  const intervals: Interval[] = [];
+  if (role !== "set") {
+    for (const box of blocking) {
+      if (!box.cast && box.z + (box.halfDepth + halfDepth) <= along) continue;
+      const w = box.halfWidth + halfWidth;
+      intervals.push([box.x - w, box.x + w]);
+    }
+  }
+  const across = nearestStageLateralOffset(intervals);
+  return {
+    position: [x + right.x * across + toward.x * along, 0, z + right.z * across + toward.z * along] as const,
+    rotationYRadians,
+  };
 }

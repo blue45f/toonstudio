@@ -6,6 +6,7 @@ import { createHost } from "./studio-bg3d-assistant-test-host";
 import * as spawner from "./studio-stage-actor-spawner";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
+import { StudioStageFilePlacement } from "./StudioStageGeneratedModel";
 
 vi.mock("./StudioBg3dEditorViewport", () => ({
   StudioBg3dEditorViewport: () => <div data-testid="scene-viewport" />,
@@ -36,6 +37,64 @@ function scene() {
 }
 
 describe("장면 도우미에서 공간과 소품 바로 놓기", () => {
+  it("내 GLB에서 개인 파일을 바로 검수하고 배치 단계로 진행한다", async () => {
+    const controller = new AbortController();
+    const insert = vi.fn<NonNullable<spawner.StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const h = createHost({
+      beginStageImport: () => ({ signal: controller.signal, isCurrent: () => true, allowInitialCamera: true }),
+      importMarketplaceModelFiles: insert,
+    });
+    const professional = vi.fn();
+    render(<StudioBg3dSceneAssistantWorkspace h={h} onOpenProfessional={professional} />);
+    fireEvent.click(button("내 GLB"));
+    const header = new Uint32Array([0x46546c67, 2, 24, 4, 0x4e4f534a, 0x20207d7b]);
+    const file = new File([header], "작업실.glb", { type: "model/gltf-binary" });
+    fireEvent.change(screen.getByLabelText("이 기기의 GLB 파일"), { target: { files: [file] } });
+    fireEvent.click(await screen.findByRole("button", { name: /^배경$/u }));
+    fireEvent.click(button("이 컷의 무대에 놓기"));
+    await waitFor(() => expect(insert).toHaveBeenCalledTimes(1));
+    const call = insert.mock.calls[0];
+    expect(call?.[0]).toEqual([file]);
+    expect(call?.[1]).toEqual({ status: "unknown", commercialUse: false });
+    expect(call?.[4]).toEqual([{ source: "user-file", classification: "prop", heightMeters: 3 }]);
+    expect(professional).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId("studio-bg3d-scene-assistant").getAttribute("data-step")).toBe("arrange"));
+  });
+
+  it("인물 탭의 내 GLB는 기존 카메라를 유지하고 방금 추가한 인물에만 구도 안내를 붙인다", async () => {
+    const cast = [{ id: "room", modelId: "room-source" }];
+    const setStageCastFrameHint = vi.fn(), onPlaced = vi.fn();
+    const importer = vi.fn<NonNullable<spawner.StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>()
+      .mockImplementation(async () => { cast.push({ id: "new-actor", modelId: "model" }); return true; });
+    const h = { getCustomModels: () => cast, setStageCastFrameHint,
+      beginStageImport: () => ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: false }),
+      importMarketplaceModelFiles: importer };
+    vi.spyOn(spawner, "findStageActorSpace").mockReturnValue({ position: [1, 0.1, 0], rotationYRadians: 0.4, revealRoomId: "room" });
+    render(<StudioStageFilePlacement host={h} ready initialRole="character" onPlaced={onPlaced} />);
+    const file = new File([new Uint32Array([0x46546c67, 2, 24, 4, 0x4e4f534a, 0x20207d7b])], "모델.glb");
+    fireEvent.change(screen.getByLabelText("이 기기의 GLB 파일"), { target: { files: [file] } });
+    expect((await screen.findByRole("button", { name: "인물" })).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("이 컷의 무대에 놓기"));
+    await waitFor(() => expect(onPlaced).toHaveBeenCalledOnce());
+    expect(setStageCastFrameHint).toHaveBeenCalledExactlyOnceWith({ actorId: "new-actor", roomId: "room" });
+    expect(importer.mock.calls[0][4]).toEqual([{
+      source: "user-file", classification: "character", heightMeters: 1.7, position: [1, 0.1, 0], rotationYRadians: 0.4,
+    }]);
+    expect(importer.mock.calls[0][5]).toBeUndefined();
+  });
+
+  it("새 인물을 놓을 때 잠근 배역을 피해 빈 위치를 고르고 숨긴 배역은 세지 않는다", () => {
+    const person = { id: "a", modelId: "guest", position: [0, 0, 0] as const, locked: true };
+    const actor = { ...person, id: "b", position: [0.68, 0, 0] as const };
+    const h = createHost({
+      customModels: [person, actor], genericModelClassifications: new Map([["guest", "character"]]),
+    });
+    expect(spawner.findStageActorSpace(h, 1.7)).toEqual({ position: [-0.68, 0, 0] });
+    expect(spawner.findStageActorSpace({ ...h, customModels: [person, { ...actor, visible: false }] }, 1.7))
+      .toEqual({ position: [0.68, 0, 0] });
+    expect(person.position).toEqual([0, 0, 0]);
+  });
+
   it("장면과 인물 목록을 공간 미리보기와 교대하고, 찾은 묶음 전체를 한 번에 배치한다", async () => {
     const { assistant, importer, search, customModels, h, professional } = scene();
     expect(screen.queryByTestId("webtoon-stage-library")).toBeNull();

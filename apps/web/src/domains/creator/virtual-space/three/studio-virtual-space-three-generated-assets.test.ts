@@ -5,6 +5,9 @@ import { resolve } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "../../bg3d/studio-bg3d-reviewed-prop-catalog";
+import { findVirtualThreeThemeModelRef, VIRTUAL_THREE_THEME_MODEL_IDS } from "./themes/virtual-three-theme-models";
+import { virtualThreeThemeModelDisplaySize } from "./themes/virtual-three-theme-placement";
 import { studioVirtualCampusManifest } from "../studio-virtual-space-campus-world";
 import { studioVirtualToonHqManifest } from "../office2d/hq/toon-hq-manifest";
 import { STUDIO_OFFICE_ENVIRONMENT_KEYS, studioOfficeEnvironmentManifest } from "../studio-virtual-space-office-environments";
@@ -12,6 +15,7 @@ import { studioWorldInteractions } from "../studio-virtual-space-world-manifest"
 import { studioWorldCanOccupy } from "../studio-virtual-space-world-pathfinding";
 import { createStudioThreeGlbLoader, loadStudioThreeModelProps } from "./studio-virtual-space-three-asset-loader";
 import { STUDIO_THREE_GENERATED_ASSETS, studioThreeGeneratedProps, studioThreeManifestProps } from "./studio-virtual-space-three-generated-assets";
+import { STUDIO_THREE_PROPS, STUDIO_THREE_SCALE } from "./studio-virtual-space-three-scene";
 import { buildStudioThreeWorldArchitecture, studioThreeRoomSigns } from "./studio-virtual-space-three-world-layout";
 
 const PUBLIC_ROOT = resolve(import.meta.dirname, "../../../../../public");
@@ -23,7 +27,29 @@ interface CompressedView {
   } };
 }
 
-describe("실생성 Tripo·Varco 3D 장비 연결", () => {
+describe("검수된 3D 작업실 장비 연결", () => {
+  it("원목 책상과 독서 스탠드는 유료 출처와 검수한 실제 크기까지 무대 원본과 일치한다", () => {
+    const { referenceDesk, readingLamp } = VIRTUAL_THREE_THEME_MODEL_IDS;
+    for (const [id, kind, heightMeters] of [[referenceDesk, "workstation", 0.75], [readingLamp, "accent", 1.65]] as const) {
+      const approved = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find((entry) => entry.id === id);
+      if (!approved) throw new Error("검수한 소품이 없습니다.");
+      expect(approved.provenance).toMatchObject({
+        origin: "ai-generated-paid-plan", provider: "Meshy", sourcePlan: "Premium", billingMode: "paid-agent-credits",
+        commercialUse: true, externalResources: 0, blenderVersion: "5.3.0",
+      });
+      expect(approved.bounds[1]).toBeCloseTo(heightMeters, 5);
+      const expected = { id, url: approved.url, byteLength: approved.byteSize, sha256: approved.sha256.slice(7) };
+      expect(STUDIO_THREE_GENERATED_ASSETS.find((asset) => asset.id === id))
+        .toMatchObject({ ...expected, provider: "meshy", heightMeters, grounded: true });
+      expect(findVirtualThreeThemeModelRef(id)).toEqual({ ...expected, source: "generated", provenanceId: id });
+      expect(virtualThreeThemeModelDisplaySize(kind, id)).toEqual({ axis: "height", meters: heightMeters });
+    }
+    for (const id of ["varco-reference-desk", "varco-animated-reference", "meshy-prop-korean-school-desk", "meshy-prop-school-steel-locker"]) {
+      expect(findVirtualThreeThemeModelRef(id)).toBeUndefined();
+      expect(STUDIO_THREE_GENERATED_ASSETS.some((asset) => asset.id === id)).toBe(false);
+    }
+  });
+
   it("실제 바이너리의 SHA·크기·필수 codec을 확인하고 Meshopt 데이터를 복호화한다", async () => {
     const decoder = createStudioThreeGlbLoader().meshoptDecoder;
     if (!decoder) throw new Error("Meshopt decoder가 연결되지 않았습니다.");
@@ -31,12 +57,34 @@ describe("실생성 Tripo·Varco 3D 장비 연결", () => {
     for (const asset of STUDIO_THREE_GENERATED_ASSETS) {
       const bytes = readFileSync(resolve(PUBLIC_ROOT, asset.url.slice(1)));
       expect(bytes.byteLength).toBe(asset.byteLength);
-      expect(bytes.byteLength).toBeGreaterThan(900_000);
+      expect(asset.url).not.toContain("/models/varco3d/");
+      if (asset.provider === "tripo") expect(bytes.byteLength).toBeGreaterThan(900_000);
       expect(createHash("sha256").update(bytes).digest("hex")).toBe(asset.sha256);
       expect(bytes.toString("ascii", 0, 4)).toBe("glTF");
       const jsonLength = bytes.readUInt32LE(12);
-      const document: { asset: { generator?: string }; extensionsRequired?: string[]; bufferViews: CompressedView[]; skins?: unknown[]; animations?: unknown[] } = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8"));
+      const document: {
+        asset: { generator?: string; extras?: { toonstudioProvenance?: unknown } };
+        extensionsRequired?: string[]; bufferViews: CompressedView[]; skins?: unknown[]; animations?: unknown[];
+        images?: { uri?: string; bufferView?: number }[];
+      } = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8"));
       expect(document.asset.generator ?? "").not.toContain("Worldbuild Pipeline");
+      if (asset.provider === "meshy") {
+        const approved = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find((entry) => entry.id === asset.id);
+        if (!approved?.provenance.sourceGlbSha256) throw new Error("검수한 원본 해시가 없습니다.");
+        expect(document.asset.extras?.toonstudioProvenance).toMatchObject({
+          aiGenerated: true, provider: approved.provenance.provider, sourcePlan: approved.provenance.sourcePlan,
+          assetId: asset.id.replace(/-mobile$/u, ""), deliveryTier: "mobile", creditPool: "agent",
+          licenseUrl: approved.provenance.licenseUrl, blenderVersion: approved.provenance.blenderVersion,
+          sourceGlbSha256: approved.provenance.sourceGlbSha256.slice(7),
+        });
+        expect(document.images?.length).toBeGreaterThan(0);
+        for (const image of document.images ?? []) {
+          expect(image.uri).toBeUndefined();
+          expect(document.bufferViews[image.bufferView ?? -1]).toBeDefined();
+        }
+        expect(asset.animated).toBeUndefined();
+        continue;
+      }
       expect(document.extensionsRequired).toContain("EXT_meshopt_compression");
       const compressed = document.bufferViews.flatMap((view) => view.extensions?.EXT_meshopt_compression ? [view.extensions.EXT_meshopt_compression] : []);
       expect(compressed.length).toBeGreaterThan(0);
@@ -57,9 +105,75 @@ describe("실생성 Tripo·Varco 3D 장비 연결", () => {
     for (const manifest of [studioVirtualToonHqManifest(personal), studioVirtualCampusManifest(personal)]) {
       const placements = studioThreeGeneratedProps(manifest);
       expect(placements).toHaveLength(STUDIO_THREE_GENERATED_ASSETS.length);
+      expect(placements).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: VIRTUAL_THREE_THEME_MODEL_IDS.referenceDesk, heightMeters: 0.75 }),
+        expect.objectContaining({ id: VIRTUAL_THREE_THEME_MODEL_IDS.readingLamp, heightMeters: 1.65 }),
+      ]));
       for (const prop of placements) {
         expect(manifest.rooms.some((room) => prop.x >= room.x && prop.x <= room.x + room.width && prop.y >= room.y && prop.y <= room.y + room.height)).toBe(true);
       }
+    }
+  });
+
+  it("실제 책상과 스탠드를 각 방 바닥에 붙이고 기존 장비와 진열 유리에서 띄운다", async () => {
+    const tidal = studioOfficeEnvironmentManifest("tidal-atelier");
+    if (!tidal) throw new Error("해저 작업실이 없습니다.");
+    const hq = studioVirtualToonHqManifest(false);
+    const campus = studioVirtualCampusManifest(false);
+    const { referenceDesk, readingLamp } = VIRTUAL_THREE_THEME_MODEL_IDS;
+
+    for (const manifest of [hq, campus, tidal]) {
+      const generated = studioThreeGeneratedProps(manifest);
+      const props = generated.filter(({ id }) => id === referenceDesk || id === readingLamp);
+      expect(props.map(({ id }) => id)).toEqual(manifest === tidal ? [readingLamp] : [referenceDesk, readingLamp]);
+      const other = manifest === campus ? STUDIO_THREE_PROPS : studioThreeManifestProps(manifest);
+      const scene = new THREE.Scene();
+      const loader = createStudioThreeGlbLoader();
+      vi.spyOn(loader, "loadAsync").mockImplementation((url) => {
+        // 메모리 사본에서만 브라우저 전용 이미지 디코딩을 제외하고 원본 정점·계층·배율을 그대로 읽는다.
+        const bytes = readFileSync(resolve(PUBLIC_ROOT, url.slice(1)));
+        const length = bytes.readUInt32LE(12);
+        const chunk = bytes.subarray(20, 20 + length);
+        const source: { materials: unknown[] } = JSON.parse(chunk.toString("utf8"));
+        const json = JSON.stringify({ ...source, images: [], textures: [], materials: source.materials.map(() => ({})) });
+        if (Buffer.byteLength(json) > length) throw new Error("GLB 메타데이터가 JSON 청크를 넘었습니다.");
+        chunk.fill(0x20);
+        chunk.write(json);
+        return loader.parseAsync(Uint8Array.from(bytes).buffer, "");
+      });
+      const controller = loadStudioThreeModelProps(scene, loader, props, () => false);
+      try {
+        await controller.whenIdle();
+        for (const prop of props) {
+          const approved = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(({ id }) => id === prop.id);
+          const model = scene.getObjectByName(`prop-${prop.id}`);
+          if (!model || !approved) throw new Error("검수한 가구를 불러오지 못했습니다.");
+          const box = new THREE.Box3().setFromObject(model, true);
+          const size = box.getSize(new THREE.Vector3());
+          const center = box.getCenter(new THREE.Vector3());
+          const floor = manifest !== campus ? 0.0325 : prop.id === referenceDesk ? 0.0492 : 0.012;
+          expect(box.min.y).toBeCloseTo(floor, 5);
+          expect(center.x).toBeCloseTo(prop.x * STUDIO_THREE_SCALE, 5);
+          expect(center.z).toBeCloseTo(prop.y * STUDIO_THREE_SCALE, 5);
+          approved.bounds.forEach((meters, axis) => expect(size.getComponent(axis)).toBeCloseTo(meters, 5));
+          for (const item of [...other, ...generated]) {
+            if (item.id !== prop.id) expect(Math.hypot(item.x - prop.x, item.y - prop.y)).toBeGreaterThan(64);
+          }
+          if (manifest === tidal) {
+            const display = manifest.colliders.find((rect) => rect.x <= prop.x && rect.y <= prop.y
+              && rect.x + rect.width >= prop.x && rect.y + rect.height >= prop.y);
+            if (!display) throw new Error("스탠드의 진열 공간이 없습니다.");
+            expect(box.min.x).toBeGreaterThan(display.x * STUDIO_THREE_SCALE + 0.1);
+            expect(box.max.x).toBeLessThan((display.x + display.width) * STUDIO_THREE_SCALE - 0.1);
+            expect(box.min.z).toBeGreaterThan(display.y * STUDIO_THREE_SCALE + 0.1);
+            expect(box.max.z).toBeLessThan((display.y + display.height) * STUDIO_THREE_SCALE - 0.1);
+          }
+        }
+      } finally {
+        controller.dispose();
+        await controller.whenIdle();
+      }
+      expect(scene.children).toHaveLength(0);
     }
   });
 
