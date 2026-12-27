@@ -1,17 +1,29 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useEffect } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getMyProfile, updateMyProfile, type MeProfile } from "@/platform/me-client";
+import { getMyProfile, subscribeMyProfile, updateMyProfile, type MeProfile } from "@/platform/me-client";
 import { normalizeCreatorRoleProfile } from "@/shared/lib/creator-role-contract";
 import { useApp } from "@/shared/lib/store";
 
 import { RoleWorkspaceSettingsPage } from "./RoleWorkspaceSettingsPage";
 
+const { panelMounts, profileListeners } = vi.hoisted(() => ({
+  panelMounts: vi.fn(),
+  profileListeners: new Set<(profile: MeProfile | null) => void>(),
+}));
+
 vi.mock("@/platform/me-client", () => ({
   getMyProfile: vi.fn(),
   updateMyProfile: vi.fn(),
+  subscribeMyProfile: vi.fn((listener: (profile: MeProfile | null) => void) => {
+    profileListeners.add(listener);
+    return () => {
+      profileListeners.delete(listener);
+    };
+  }),
 }));
 
 vi.mock("./CreatorRoleProfileEditor", () => ({
@@ -32,7 +44,12 @@ vi.mock("./CreatorRoleProfileEditor", () => ({
 }));
 
 vi.mock("@/domains/creator/public/role-personalization", () => ({
-  StudioLibraryPersonalizePanels: () => <div data-testid="personalize-panels" />,
+  StudioLibraryPersonalizePanels: () => {
+    useEffect(() => {
+      panelMounts();
+    }, []);
+    return <div data-testid="personalize-panels" />;
+  },
 }));
 
 const profile: MeProfile = {
@@ -63,6 +80,9 @@ function renderPage(entry = "/settings/role") {
 beforeEach(() => {
   vi.mocked(getMyProfile).mockReset();
   vi.mocked(updateMyProfile).mockReset();
+  vi.mocked(subscribeMyProfile).mockClear();
+  panelMounts.mockReset();
+  profileListeners.clear();
   useApp.setState({ userId: null });
 });
 
@@ -189,5 +209,51 @@ describe("내 직군 · 작업환경 설정 (R-3)", () => {
     }));
     expect(screen.queryByText("color")).toBeNull();
     expect(screen.getByText("story")).toBeTruthy();
+  });
+
+  it("직군 탭 저장과 외부 프로필 갱신에 맞춰 마운트된 작업환경 패널과 직군 편집기를 동기화한다", async () => {
+    useApp.setState({ userId: "user-1" });
+    const savedProfile: MeProfile = {
+      ...profile,
+      creatorRoleProfile: normalizeCreatorRoleProfile({ primaryRole: "color" }),
+    };
+    const workspaceUpdated: MeProfile = {
+      ...profile,
+      creatorRoleProfile: normalizeCreatorRoleProfile({ primaryRole: "background" }),
+    };
+    vi.mocked(getMyProfile).mockResolvedValue(profile);
+    vi.mocked(updateMyProfile).mockResolvedValue(savedProfile);
+
+    renderPage("/settings/role?tab=workspace");
+    expect(await screen.findByTestId("personalize-panels")).toBeTruthy();
+    expect(panelMounts).toHaveBeenCalledTimes(1);
+
+    openSwitch("작업환경");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "내 직군" }));
+    expect(await screen.findByText("story")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "직군 바꾸기" }));
+    fireEvent.click(screen.getByRole("button", { name: "직군 프로필 저장" }));
+    await waitFor(() => expect(panelMounts).toHaveBeenCalledTimes(2));
+
+    // 작업환경에서 저장이 발생해 subscribeMyProfile 로 전파되면 저장 전 편집이 없는 한 직군 탭도 즉시 반영된다.
+    openSwitch("내 직군");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "작업환경" }));
+    act(() => {
+      for (const listener of profileListeners) listener(workspaceUpdated);
+    });
+    // 작업환경 탭에 머무르는 동안에는 현재 작업환경 패널을 강제로 다시 마운트하지 않는다.
+    expect(panelMounts).toHaveBeenCalledTimes(2);
+
+    openSwitch("작업환경");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "내 직군" }));
+    expect(within(screen.getByRole("region", { name: "내 직군" })).getByText("background")).toBeTruthy();
+
+    // 저장하지 않은 편집이 있으면 외부 갱신이 편집 중인 값을 덮어쓰지 않는다.
+    fireEvent.click(screen.getByRole("button", { name: "직군 바꾸기" }));
+    act(() => {
+      for (const listener of profileListeners) listener(profile);
+    });
+    expect(within(screen.getByRole("region", { name: "내 직군" })).getByText("color")).toBeTruthy();
   });
 });

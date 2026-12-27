@@ -5,8 +5,6 @@ import {
   type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
 
-export const BG3D_TEMPLATE_LIBRARY_DATABASE_NAME =
-  "toonstudio-studio-bg3d-template-library";
 export const BG3D_TEMPLATE_LIBRARY_DATABASE_VERSION = 2;
 export const BG3D_TEMPLATE_LIBRARY_MAX_ENTRIES = 128;
 export const BG3D_TEMPLATE_LIBRARY_MAX_NAME_LENGTH = 80;

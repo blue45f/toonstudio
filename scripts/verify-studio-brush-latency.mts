@@ -19,10 +19,8 @@ import { pathToFileURL } from "node:url";
 
 import { chromium, type Browser, type Page } from "playwright";
 
-import {
-  STUDIO_ALL_BRUSH_CATALOG_ITEMS,
-  type StudioBrushCatalogItem,
-} from "../apps/web/src/domains/creator/brush/studio-brush-catalog";
+import { STUDIO_ALL_BRUSH_CATALOG_ITEMS, type StudioBrushCatalogItem } from "../apps/web/src/domains/creator/brush/studio-brush-catalog";
+import { isNonFallbackStudioBrushGpuAdapter } from "../apps/web/src/domains/creator/brush/studio-brush-gpu-adapter";
 
 import { openStudioBrushCatalogThroughUi, selectStudioBrushCatalogItemThroughUi, waitForStudioSelectedBrushThroughUi } from "./lib/studio-brush-catalog-interactions";
 import { createStudioBrushFirstContactCpuCapture, type StudioBrushDiagnosticInputSample } from "./lib/studio-brush-first-contact-diagnostics";
@@ -32,12 +30,7 @@ import { verifyStudioBrushPointerDispatchNativeFixture, type StudioBrushPointerD
 import { studioBrushPointerDispatchInitSource } from "./lib/studio-brush-pointer-dispatch-probe";
 import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { isStaticPreviewReadinessResponse, isStaticPreviewReadinessUnavailable } from "./lib/studio-preview-readiness";
-import {
-  cleanScratchDir,
-  findFreePort,
-  stopChildProcess,
-  waitForServer,
-} from "./lib/studio-verify-preview-harness.mjs";
+import { cleanScratchDir, findFreePort, stopChildProcess, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 import {
   STUDIO_BRUSH_COMPETITIVE_DESKTOP_VIEWPORT,
   STUDIO_BRUSH_COMPETITIVE_EXECUTION_CASES,
@@ -84,6 +77,8 @@ const OPTIONAL_LOOPBACK_PREVIEW_PATHS = new Set([
   "/api/analytics/traffic/page-view",
   "/api/analytics/traffic/heartbeat",
 ]);
+
+export { isNonFallbackStudioBrushGpuAdapter };
 interface ScreenPoint {
   readonly x: number;
   readonly y: number;
@@ -635,9 +630,12 @@ async function runBrushLatency(
     if (process.env.TOONSPECTRUM_BRUSH_LATENCY_GPU === "1") {
       const adapterInfo = await page.evaluate(async () => {
         const adapter = await navigator.gpu?.requestAdapter();
-        return adapter ? { vendor: adapter.info.vendor, architecture: adapter.info.architecture, isFallbackAdapter: adapter.info.isFallbackAdapter } : null;
+        if (!adapter) return null;
+        const flag = (adapter as { readonly isFallbackAdapter?: unknown }).isFallbackAdapter
+          ?? (adapter.info as { readonly isFallbackAdapter?: unknown } | undefined)?.isFallbackAdapter;
+        return { vendor: adapter.info.vendor, architecture: adapter.info.architecture, isFallbackAdapter: typeof flag === "boolean" ? flag : null };
       });
-      invariant(adapterInfo && !adapterInfo.isFallbackAdapter, "hardware latency lane requires a non-fallback GPU adapter");
+      invariant(isNonFallbackStudioBrushGpuAdapter(adapterInfo), "hardware latency lane requires a non-fallback GPU adapter");
       writeFileSync(join(SCRATCH, `studio-brush-latency-${caseLabel}-gpu.json`), JSON.stringify({ ...adapterInfo, browserVersion: browser.version() }, null, 2));
     }
     const seedBrush = brush.operation === "erase"

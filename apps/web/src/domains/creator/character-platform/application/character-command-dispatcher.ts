@@ -111,16 +111,19 @@ export function dispatchCharacterCommand<TPayload>(
     return failure(document, "document-identity-changed", "명령은 문서 식별자나 형식 버전을 바꿀 수 없어요.");
   }
 
-  const diff = diffCharacterDocuments(document, reduced);
+  const normalizedReduced: CharacterDocumentV2 = {
+    ...reduced,
+    createdAt: document.createdAt,
+  };
+  const diff = diffCharacterDocuments(document, normalizedReduced);
   if (diff.length === 0) {
     return failure(document, "no-change", "변경할 값이 없어요.");
   }
 
   const committedAt = options.now?.() ?? new Date().toISOString();
   const committed: CharacterDocumentV2 = {
-    ...reduced,
+    ...normalizedReduced,
     revision: document.revision + 1,
-    createdAt: document.createdAt,
     updatedAt: committedAt,
   };
   if (!isCharacterDocumentV2(committed)) {

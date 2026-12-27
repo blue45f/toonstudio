@@ -5,11 +5,11 @@ import { persistSession } from "@/domains/auth/public/session/auth-session-state
 import { StudioPinnedReviewWorkflow } from "./StudioPinnedReviewWorkflow";
 import type { StudioVirtualSpaceVerifiedReview } from "./studio-virtual-space-review-invitation";
 
-const f = vi.hoisted(() => ({ verify: vi.fn(), decide: vi.fn(), revisions: vi.fn(), resolve: vi.fn(), reopen: vi.fn(), assign: vi.fn(), refresh: vi.fn(), revoke: vi.fn(), actor: "reviewer" }));
+const f = vi.hoisted(() => ({ verify: vi.fn(), decide: vi.fn(), revisions: vi.fn(), listReviews: vi.fn(), resolve: vi.fn(), reopen: vi.fn(), assign: vi.fn(), refresh: vi.fn(), revoke: vi.fn(), actor: "reviewer" }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: () => ({ data: { user: { id: f.actor } } }) }));
 vi.mock("./studio-virtual-space-review-invitation", () => ({ verifyStudioVirtualSpaceReviewSubject: f.verify }));
 vi.mock("./studio-review-reviewer-client", () => ({ assignStudioReviewers: f.assign }));
-vi.mock("../project-graph/studio-project-graph-client", () => ({ decideStudioReview: f.decide, listStudioArtifactRevisions: f.revisions, resolveStudioReviewComment: f.resolve, reopenStudioReviewComment: f.reopen }));
+vi.mock("../project-graph/studio-project-graph-client", () => ({ decideStudioReview: f.decide, listStudioArtifactRevisions: f.revisions, listStudioReviews: f.listReviews, resolveStudioReviewComment: f.resolve, reopenStudioReviewComment: f.reopen }));
 const subject = { schemaVersion: 1 as const, workId: "work", projectId: "project", artifactId: "artifact", reviewId: "review", revisionId: "snapshot", rootGraphHash: "a".repeat(64) };
 const comment = { id: "note", body: "Move the final panel.", status: "open", severity: "required", resolutionRevisionId: null };
 function verified(comments: unknown[] = []): StudioVirtualSpaceVerifiedReview {
@@ -174,5 +174,46 @@ describe("Pinned review revision workflow", () => {
     expect(summary).toContain("1화 수정본 B · snapshot");
     expect(summary).toContain("1페이지 · 6컷");
     expect(summary).toContain("전체 0건 · 필수 0건");
+  });
+
+  it("excludes pre-review ancestors/earlier sequence revisions and threads resolutionSourceRef when a subsequent capture exists", async () => {
+    setup(verified([comment]));
+    f.revisions.mockResolvedValue([
+      { id: "rev-head-0", artifactId: "artifact", kind: "checkpoint", parentIds: [], rootGraphHash: "0".repeat(64), operationLast: 1, message: "Initial work" },
+      { id: "rev-pre-sub", artifactId: "artifact", kind: "submission", parentIds: ["rev-head-0"], rootGraphHash: "a".repeat(64), operationLast: 2, message: "Pre-review submission" },
+      { id: "rev-pre-branch", artifactId: "artifact", kind: "checkpoint", parentIds: ["rev-head-0"], rootGraphHash: "1".repeat(64), operationLast: 2, message: "Parallel pre-review edit" },
+      { id: "snapshot", artifactId: "artifact", kind: "review-snapshot", parentIds: ["rev-pre-sub"], rootGraphHash: "a".repeat(64), operationLast: 2, message: "Original capture" },
+      { id: "post-checkpoint", artifactId: "artifact", kind: "checkpoint", parentIds: ["rev-head-0"], rootGraphHash: "b".repeat(64), operationLast: 3, message: "Post-review checkpoint" },
+      { id: "post-submission", artifactId: "artifact", kind: "submission", parentIds: ["post-checkpoint"], rootGraphHash: "b".repeat(64), operationLast: 3, message: "Post-review capture submission" },
+      { id: "post-snapshot", artifactId: "artifact", kind: "review-snapshot", parentIds: ["post-submission"], rootGraphHash: "b".repeat(64), operationLast: 3, message: "Subsequent capture" },
+    ]);
+    f.listReviews.mockResolvedValue([
+      { id: "review-next", artifactId: "artifact", revisionId: "post-snapshot", requestedBy: "writer", title: "Follow-up", status: "open", decidedAt: null, decidedBy: null, createdAt: "2026-09-21T00:00:00Z", updatedAt: "2026-09-21T00:00:00Z", reviewerIds: ["reviewer"], openRequiredCommentCount: 0 },
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "수정한 저장 버전 선택" }));
+    await screen.findByRole("combobox");
+    const optionTexts = screen.getAllByRole("option").map((option) => option.textContent ?? "");
+    expect(optionTexts.some((text) => text.includes("Initial work"))).toBe(false);
+    expect(optionTexts.some((text) => text.includes("Pre-review submission"))).toBe(false);
+    expect(optionTexts.some((text) => text.includes("Parallel pre-review edit"))).toBe(false);
+    expect(optionTexts.some((text) => text.includes("Post-review capture submission"))).toBe(true);
+
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "post-submission" } });
+    fireEvent.click(screen.getByRole("button", { name: "선택 버전으로 해결 기록" }));
+    await waitFor(() => expect(f.resolve).toHaveBeenCalledExactlyOnceWith(
+      "note",
+      "post-submission",
+      "resolved",
+      {
+        schemaVersion: 1,
+        workId: "work",
+        projectId: "project",
+        artifactId: "artifact",
+        reviewId: "review-next",
+        revisionId: "post-snapshot",
+        rootGraphHash: "b".repeat(64),
+      },
+    ));
   });
 });

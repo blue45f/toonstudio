@@ -15,7 +15,7 @@ import {
 import type { StudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";
 
 import {
-  BG3D_TEMPLATE_LIBRARY_DATABASE_NAME, BG3D_TEMPLATE_LIBRARY_DATABASE_VERSION,
+  BG3D_TEMPLATE_LIBRARY_DATABASE_VERSION,
   BG3D_TEMPLATE_LIBRARY_MAX_ENTRIES, Bg3dTemplateLibraryError,
   MAX_NODE_ID_ATTEMPTS, MAX_STORED_ROW_SCAN, STORE_NAME, UTF8_ENCODER,
   canonicalDocument, entriesFromStoredRecords, entryFromStoredRecord, isSafeCreatedAt,
@@ -25,8 +25,11 @@ import {
   type StoredBg3dTemplateRecord,
 } from "./bg3d-template-library-records";
 
+export const BG3D_TEMPLATE_LIBRARY_DATABASE_NAME =
+  "toonstudio-studio-bg3d-template-library";
+
 export {
-  BG3D_TEMPLATE_LIBRARY_DATABASE_NAME, BG3D_TEMPLATE_LIBRARY_DATABASE_VERSION,
+  BG3D_TEMPLATE_LIBRARY_DATABASE_VERSION,
   BG3D_TEMPLATE_LIBRARY_MAX_ENTRIES, BG3D_TEMPLATE_LIBRARY_MAX_NAME_LENGTH,
   BG3D_TEMPLATE_MIGRATION_ERROR_CODES, Bg3dTemplateLibraryError,
   isBg3dTemplateMigrationErrorCode,

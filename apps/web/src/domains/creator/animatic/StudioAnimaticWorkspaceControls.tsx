@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
+import { planStudioAnimaticPreview } from "../timeline/animatic-timeline";
 import { StudioAnimaticCanvas } from "./StudioAnimaticCanvas";
 import { StudioAnimaticKeyframeLane } from "./StudioAnimaticKeyframeLane";
 import { ANIMATIC_WORKSPACE_LIMITS, compareStudioAnimaticSnapshots, moveStudioAnimaticShot, studioAnimaticWorkspaceSnapshot, type StudioAnimaticWorkspaceDocument } from "./studio-animatic-workspace";
@@ -28,7 +29,7 @@ export function StudioAnimaticWorkspaceControls({ workspace, images, selectedSho
   onExportArchive: () => void;
   onImportArchive: (file: File) => void;
   onExportVideo: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
 }) {
   const inputId = useId();
   const [markerLabel, setMarkerLabel] = useState("");
@@ -51,6 +52,15 @@ export function StudioAnimaticWorkspaceControls({ workspace, images, selectedSho
   const shot = workspace.shots.find((item) => item.segmentId === segment?.id);
   const variant = workspace.variants.find((item) => item.id === comparisonId);
   const comparison = variant ? compareStudioAnimaticSnapshots(workspace, variant.snapshot) : null;
+  const currentPlan = useMemo(() => {
+    const planned = planStudioAnimaticPreview(workspace.timeline, false);
+    return planned.ok ? planned.plan : null;
+  }, [workspace.timeline]);
+  const variantPlan = useMemo(() => {
+    if (!variant) return null;
+    const planned = planStudioAnimaticPreview(variant.snapshot.timeline, false);
+    return planned.ok ? planned.plan : null;
+  }, [variant]);
   function shotNote(key: "sequence" | "camera" | "notes", value: string) {
     if (!segment) return;
     const next = { segmentId: segment.id, sequence: "", camera: "", notes: "", ...shot, [key]: value };
@@ -69,7 +79,7 @@ export function StudioAnimaticWorkspaceControls({ workspace, images, selectedSho
         <input id={`${inputId}-archive`} aria-label="스토리보드 작업 ZIP" className="sr-only" type="file" accept=".zip,application/zip" disabled={busy}
           onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) onImportArchive(file); }} />
       </label>
-      {progress !== null ? <><progress aria-label="스토리보드 작업 진행률" className="h-11 max-w-40" max={1} value={progress} /><button className={CONTROL} onClick={onCancel}>영상 내보내기 취소</button></> : null}
+      {progress !== null ? <><progress aria-label="스토리보드 작업 진행률" className="h-11 max-w-40" max={1} value={progress} />{onCancel ? <button type="button" className={CONTROL} onClick={onCancel}>영상 내보내기 취소</button> : null}</> : null}
     </div>
     <p className="text-xs text-fg-3">원고를 갱신하면 실제 그림으로 컷과 카메라 움직임을 재생해요. 오디오·버전·검토 의견도 작업 ZIP에 함께 보관돼요.</p>
     {segment ? <details className="rounded-xl border border-line p-3">
@@ -150,8 +160,8 @@ export function StudioAnimaticWorkspaceControls({ workspace, images, selectedSho
       {variant && comparison ? <div className="mt-2 space-y-2">
         <p className="text-sm">{resolveJosa`${variant.name}과(와) 비교`} · 추가 {comparison.added}컷 · 삭제 {comparison.removed}컷 · 변경 {comparison.changed}컷{comparison.timingChanged ? " · 재생 시간·순서 변경" : ""}{comparison.audioChanged ? " · 오디오 변경" : ""}</p>
         <div className="grid grid-cols-2 gap-2">
-          <figure className="min-w-0"><div className="h-56"><StudioAnimaticCanvas snapshot={variant.snapshot} images={images} timeMs={currentTime()} label="보관한 버전 그림" /></div><figcaption className="text-xs">{variant.name}</figcaption></figure>
-          <figure className="min-w-0"><div className="h-56"><StudioAnimaticCanvas snapshot={workspace} images={images} timeMs={currentTime()} label="현재 버전 그림" /></div><figcaption className="text-xs">현재 작업</figcaption></figure>
+          <figure className="min-w-0"><div className="h-56"><StudioAnimaticCanvas snapshot={variant.snapshot} images={images} plan={variantPlan} timeMs={currentTime()} label="보관한 버전 그림" /></div><figcaption className="text-xs">{variant.name}</figcaption></figure>
+          <figure className="min-w-0"><div className="h-56"><StudioAnimaticCanvas snapshot={workspace} images={images} plan={currentPlan} timeMs={currentTime()} label="현재 버전 그림" /></div><figcaption className="text-xs">현재 작업</figcaption></figure>
         </div>
         <button className={CONTROL} disabled={busy} onClick={() => onCommit({ ...workspace, ...variant.snapshot })}>이 버전으로 복원</button>
         <button className={CONTROL} disabled={busy} onClick={() => { onCommit({ ...workspace, variants: workspace.variants.filter((item) => item.id !== variant.id), reviews: workspace.reviews.map((item) => item.variantId === variant.id ? { ...item, variantId: null } : item) }); setComparisonId(""); }}>보관 버전 삭제</button>

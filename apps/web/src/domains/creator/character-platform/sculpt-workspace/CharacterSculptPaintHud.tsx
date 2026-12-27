@@ -161,7 +161,7 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
               if (h.texturePaintRuntime?.setChannel(next).ok) h.setTexturePaintEyedropperActive?.(false);
             }} />
           <StudioVrmPaintMaterialControls runtime={h.texturePaintRuntime ?? null} snapshot={snapshot} disabled={disabled} />
-          <StudioVrmTextureExportButton runtime={h.texturePaintRuntime ?? null} disabled={disabled || (snapshot?.targets?.length ?? 0) === 0} />
+          <StudioVrmTextureExportButton runtime={h.texturePaintRuntime ?? null} disabled={disabled || !h.texturePaintRuntime?.hasExportablePaintSurface()} />
           <div role="group" aria-label="도구" className="flex shrink-0 items-center gap-1">
             {tools.map((tool) => {
               const Icon = tool.icon;

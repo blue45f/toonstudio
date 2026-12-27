@@ -55,8 +55,9 @@ describe("Studio production command center boundary", () => {
     );
     expect(hubEntrySource).toContain('from "./StudioProductionHubPageProduction"');
     expect(hubEntrySource).not.toContain("useState(");
-    expect(workspaceEntrySource).toContain(
-      'export * from "./studio-production-workspace-runtime"',
+    expect(workspaceEntrySource).not.toContain('export * from "./studio-production-workspace-runtime"');
+    expect(workspaceEntrySource).toMatch(
+      /export\s*\{[^}]*\bcommitStudioProductionWorkspace\b[^}]*\bcreateStudioProductionWorkspaceRepository\b[^}]*\bloadStudioProductionWorkspace\b[^}]*\}\s*from\s*"\.\/studio-production-workspace-runtime"/u,
     );
   });
 

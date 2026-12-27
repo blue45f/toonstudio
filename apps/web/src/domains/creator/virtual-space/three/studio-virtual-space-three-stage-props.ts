@@ -62,6 +62,7 @@ export interface StudioVirtualSpaceThreeStageProps {
   readonly onNpcInteract?: (interaction: StudioWorldInteractionDefinition, npc: StudioWorldNpcDefinition) => void;
   readonly onLocalState: (state: StudioVirtualSpaceEngineLocalState) => void;
   readonly onInteract: (interaction: StudioWorldInteractionDefinition | null) => void;
+  readonly onInteractSheet?: (interaction: StudioWorldInteractionDefinition) => void;
   readonly onNearbyInteractionChange?: (interaction: StudioWorldInteractionDefinition | null) => void;
   readonly onPortal?: (portal: StudioWorldPortalDefinition) => void;
   readonly onZoneChange?: (zone: StudioVirtualSpaceZoneChange) => void;

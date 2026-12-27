@@ -500,6 +500,41 @@ describe("Wave 89: 세계관 상태 불변식 검증기 및 5대 서사 모순 �
     expect(report.explorationTruncated).toBe(false);
     expect(report.contradictions[0]?.counterexample.pathNodeIds).toEqual(["cut-01", "cut-03"]);
   });
+
+  it("순환 재방문 상한(maxCycleRevisitsPerCut)으로 경로 탐색이 중단되면 explorationTruncated=true와 passed=false를 보고한다", () => {
+    const { store, bgHash } = createMiniStore("ep-cycle-truncated");
+    store.addCut({ cutId: "cut-01", cutNumber: 1, titleKo: "입구", nodeKind: "choice", baseLayers: [bgLayer(bgHash)] });
+    store.addCut({ cutId: "cut-02", cutNumber: 2, titleKo: "회랑", nodeKind: "choice", baseLayers: [bgLayer(bgHash)] });
+    store.addCut({
+      cutId: "cut-03",
+      cutNumber: 3,
+      titleKo: "종착",
+      nodeKind: "ending",
+      baseLayers: [bgLayer(bgHash)],
+      ending: { endingId: "end-cyc", endingTitleKo: "탈출 엔딩", endingTag: "good" },
+    });
+    store.addEdge({
+      edgeId: "e-12",
+      fromCutId: "cut-01",
+      toCutId: "cut-02",
+      choiceLabelKo: "앞으로",
+      effects: [{ kind: "adjust-relationship", targetId: "minjae", delta: 1 }],
+    });
+    store.addEdge({
+      edgeId: "e-21",
+      fromCutId: "cut-02",
+      toCutId: "cut-01",
+      choiceLabelKo: "되돌아가기",
+      effects: [{ kind: "adjust-relationship", targetId: "minjae", delta: 1 }],
+    });
+    store.addEdge({ edgeId: "e-13", fromCutId: "cut-01", toCutId: "cut-03", choiceLabelKo: "탈출" });
+
+    const truncatedReport = verifyMultiverseWorldStateInvariants(store.buildEpisodeDag(), { maxCycleRevisitsPerCut: 1 });
+    expect(truncatedReport.contradictions).toHaveLength(0);
+    expect(truncatedReport.explorationTruncated).toBe(true);
+    expect(truncatedReport.passed).toBe(false);
+    expect(truncatedReport.summaryKo).toContain("미완료");
+  });
 });
 
 describe("Wave 89: 인터랙티브 웹툰 패키지 및 비주얼 노벨·Mermaid 내보내기", () => {

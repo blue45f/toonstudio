@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
@@ -36,15 +36,24 @@ export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, pers
   const [repository] = useState(createStudioAnimaticWorkspaceRepository);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exportingVideo, setExportingVideo] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [selectedShot, setSelectedShot] = useState("");
   const [seekRequest, setSeekRequest] = useState<{ timeMs: number; token: number }>();
   const [playback, setPlayback] = useState({ playing: false, timeMs: 0 });
   const playhead = useRef(0);
+  const seekTokenRef = useRef(0);
   const exportAbort = useRef<AbortController | null>(null);
+  const onHydrateRef = useRef(onHydrate);
+  useLayoutEffect(() => {
+    onHydrateRef.current = onHydrate;
+  }, [onHydrate]);
   const current = workspace?.workScope === workScope ? workspace : null;
   const media = useStudioAnimaticMedia(current, repository);
-  const plan = current ? planStudioAnimaticPreview(current.timeline, false) : null;
+  const plan = useMemo(
+    () => (current ? planStudioAnimaticPreview(current.timeline, false) : null),
+    [current],
+  );
   const totalDuration = plan?.ok ? plan.plan.totalDurationMs : 0;
   const audioTracks = current?.audio;
 
@@ -54,14 +63,14 @@ export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, pers
     void (async () => {
       const saved = await repository.load(workScope);
       if (!active) return;
-      if (saved) { onHydrate(saved); return; }
+      if (saved) { onHydrateRef.current(saved); return; }
       const previous = await createStudioAnimaticSqlitePersistence().load(workScope);
       if (!active) return;
       if (previous.status === "invalid" || previous.status === "unavailable") throw new Error(previous.error);
-      onHydrate(createStudioAnimaticWorkspace(pages, workScope, previous.document ?? undefined));
+      onHydrateRef.current(createStudioAnimaticWorkspace(pages, workScope, previous.document ?? undefined));
     })().catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); });
     return () => { active = false; };
-  }, [current, onHydrate, pages, repository, workScope]);
+  }, [current, pages, repository, workScope]);
   useEffect(() => () => { exportAbort.current?.abort(); }, []);
   useEffect(() => {
     if (!playback.playing || !audioTracks?.length || media.busy || media.error) return;
@@ -135,18 +144,25 @@ export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, pers
   return <StudioAnimaticTimelinePanel workScope={workScope} pages={pages} persistence={null}
     externalDocument={current.timeline} reducedMotion={reducedMotion} onClose={onClose} className={className}
     workspaceStatus={{ busy: busy || persistenceStatus.busy || media.busy, error: error ?? media.error ?? persistenceStatus.error }}
-    onDocumentChange={(timeline) => applyEdit({ ...current, timeline })}
+    onDocumentChange={(timeline) => {
+      const segmentIds = new Set(timeline.segments.map((segment) => segment.id));
+      applyEdit({
+        ...current,
+        timeline,
+        shots: current.shots.filter((shot) => segmentIds.has(shot.segmentId)),
+      });
+    }}
     onSelectedSegmentChange={setSelectedShot}
     onPreviewSample={(sample) => { observe(sample); onPlayheadSample?.(sample); }}
     seekRequest={externalSeekRequest ?? seekRequest}
     previewOverlay={previewOverlay}
     onPlaybackChange={(playing, timeMs) => setPlayback((previous) => previous.playing === playing ? previous : { playing, timeMs })}
     previewOwnsTransform
-    renderPreview={(sample) => <StudioAnimaticCanvas snapshot={current} images={media.images} sample={sample} />}
-    renderShotThumbnail={(segment) => <StudioAnimaticCanvas snapshot={current} images={media.images} thumbnail label={`${segment.label} 원고 미리보기`} timeMs={plan?.ok ? plan.plan.segments.find((item) => item.segmentId === segment.id)?.transitionEndMs ?? 0 : 0} />}
+    renderPreview={(sample, _segment, previewPlan) => <StudioAnimaticCanvas snapshot={current} images={media.images} sample={sample} plan={previewPlan} />}
+    renderShotThumbnail={(segment, previewPlan) => <StudioAnimaticCanvas snapshot={current} images={media.images} thumbnail label={`${segment.label} 원고 미리보기`} plan={previewPlan} timeMs={previewPlan.segments.find((item) => item.segmentId === segment.id)?.transitionEndMs ?? 0} />}
     workspaceControls={<StudioAnimaticWorkspaceControls workspace={current} images={media.images} selectedShot={selectedShot}
       busy={busy || media.busy} progress={progress} currentTime={() => playhead.current} totalDuration={totalDuration}
-      onCommit={applyEdit} onSeek={(timeMs) => setSeekRequest({ timeMs, token: Date.now() })}
+      onCommit={applyEdit} onSeek={(timeMs) => setSeekRequest({ timeMs, token: ++seekTokenRef.current })}
       onCapture={() => { void run(captureArtwork); }} onAudioFile={(file) => { void run(() => importAudio(file)); }}
       onExportArchive={() => { void run(async () => downloadBlob(await repository.exportArchive(current), "storyboard-workspace.zip")); }}
       onImportArchive={(file) => { void run(async () => {
@@ -155,10 +171,11 @@ export function StudioAnimaticWorkspacePanel({ workScope, pages, workspace, pers
       }); }}
       onExportVideo={() => { void run(async () => {
         const controller = new AbortController(); exportAbort.current = controller;
+        setExportingVideo(true);
         setProgress(0);
         try { const blob = await exportStudioAnimaticVideo({ snapshot: current, images: media.images, audioBuffers: media.audio, signal: controller.signal, onProgress: setProgress }); downloadBlob(blob, "storyboard-animatic.webm"); }
-        finally { if (exportAbort.current === controller) exportAbort.current = null; }
-      }); }} onCancel={() => exportAbort.current?.abort()} />}
+        finally { setExportingVideo(false); if (exportAbort.current === controller) exportAbort.current = null; }
+      }); }} onCancel={exportingVideo ? () => exportAbort.current?.abort() : undefined} />}
     timelineExtras={
       <div className="space-y-2.5">
         <StudioDirectingKitSection

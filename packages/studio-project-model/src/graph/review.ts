@@ -25,8 +25,8 @@ export const reviewAnchorKindSchema = z.enum([
 export type ReviewAnchorKind = z.infer<typeof reviewAnchorKindSchema>;
 
 export interface ReviewAnchor {
-  readonly artifactId: ArtifactId;
-  readonly revisionId: RevisionId;
+  readonly artifactId: string;
+  readonly revisionId: string;
   readonly scope: ScopeRef;
   readonly kind: ReviewAnchorKind;
   readonly source?: StudioReviewSourceReference;

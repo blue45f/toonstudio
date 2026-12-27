@@ -1,3 +1,4 @@
+import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 import {
   episodeScope,
   projectScope,
@@ -449,18 +450,47 @@ function assignmentName(aggregate: ProductionProjectAggregate, assignmentId: str
   return party?.internalDisplayName || party?.publicDisplayName || assignment?.roleType || assignmentId;
 }
 
+const MATRIX_WORKFLOW_FALLBACKS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  drawing: ["line-art", "sketch", "ink"],
+  "background-3d": ["background", "background-draft", "background-compose"],
+  asset: ["background", "line-art"],
+  audio: ["lettering", "publication"],
+  review: ["joint-proof", "final-proof", "first-proof"],
+  delivery: ["publication", "joint-proof"],
+  release: ["publication"],
+});
+
+function resolveMatrixWorkflowProcessKey(
+  rawKey: string,
+  aggregate: ProductionProjectAggregate,
+): string {
+  const steps = aggregate.workflowProfile?.steps;
+  if (!steps?.length) return rawKey;
+  const canonicalRaw = canonicalProductionProcessKey(rawKey);
+  const direct = steps.find((step) => canonicalProductionProcessKey(step.key) === canonicalRaw);
+  if (direct) return direct.key;
+  for (const fallback of MATRIX_WORKFLOW_FALLBACKS[canonicalRaw] ?? []) {
+    const match = steps.find(
+      (step) => canonicalProductionProcessKey(step.key) === canonicalProductionProcessKey(fallback),
+    );
+    if (match) return match.key;
+  }
+  return steps[0]!.key;
+}
+
 export function buildProductionMatrixCells(
   aggregate: ProductionProjectAggregate,
   processes: readonly ProductionManuscriptProcess[],
 ): readonly ProductionMatrixCell[] {
   return Object.freeze(processes.map((process) => {
     const episodeId = process.artifact.scope.episodeId ?? null;
-    const key = productionProcessKey(process);
+    const key = resolveMatrixWorkflowProcessKey(productionProcessKey(process), aggregate);
+    const canonicalTarget = canonicalProductionProcessKey(key);
     const task = aggregate.tasks.find((candidate) => {
       const sameScope = episodeId
         ? candidate.scope.kind === "episode" && candidate.scope.id === episodeId
         : candidate.scope.kind === "project" && candidate.scope.id === aggregate.projectId;
-      return sameScope && candidate.processKey === key;
+      return sameScope && canonicalProductionProcessKey(candidate.processKey) === canonicalTarget;
     }) ?? null;
     return Object.freeze({
       key: `${episodeId ?? "project"}:${process.artifact.id}`,
@@ -484,6 +514,7 @@ export function buildProductionMatrixTaskUpdates(input: {
 }): readonly ProductionTask[] {
   const selected = input.cells.filter((cell) => input.selectedKeys.has(cell.key));
   const now = input.now ?? new Date().toISOString();
+  const hasWorkflowProfile = Boolean(input.aggregate.workflowProfile);
   return Object.freeze(selected.map((cell) => {
     if (cell.task) {
       return Object.freeze({
@@ -493,15 +524,16 @@ export function buildProductionMatrixTaskUpdates(input: {
         ...(input.status === undefined ? {} : { status: input.status }),
       });
     }
+    const nextStatus = hasWorkflowProfile ? "draft" : (input.status ?? "draft");
     return Object.freeze({
       id: input.idFactory(),
       projectId: input.aggregate.projectId,
       scope: cell.episodeId
         ? episodeScope(input.aggregate.projectId, cell.episodeId)
         : projectScope(input.aggregate.projectId),
-      processKey: productionProcessKey(cell.process),
+      processKey: resolveMatrixWorkflowProcessKey(productionProcessKey(cell.process), input.aggregate),
       title: `${cell.process.artifact.title} · ${cell.process.label}`,
-      status: input.status ?? "ready",
+      status: nextStatus,
       assignmentIds: input.assignmentId ? [input.assignmentId] : [],
       reviewerAssignmentIds: [],
       inputRevisionRefs: [],
@@ -513,7 +545,7 @@ export function buildProductionMatrixTaskUpdates(input: {
       statusChangedAt: now,
       startedAt: null,
       completedAt: null,
-      progressPercent: input.status === "done" ? 100 : 0,
+      progressPercent: nextStatus === "done" ? 100 : 0,
       remainingEstimateHours: null,
       linkedRiskIds: [],
       estimateHours: null,

@@ -219,7 +219,7 @@ export function deriveProductionAutomationExecutionPlan(
             scope: sourceTask?.scope ?? { kind: "project", id: aggregate.projectId, ancestors: [] },
             processKey: action.processKey,
             title: action.title,
-            status: "ready",
+            status: "draft",
             assignmentIds: action.assignmentIds,
             reviewerAssignmentIds: [],
             inputRevisionRefs: sourceTask?.inputRevisionRefs ?? [],

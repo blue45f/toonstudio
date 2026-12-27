@@ -90,7 +90,7 @@ export function buildEpisodeAudioAutomationCurve(
 
   episode.cuts.forEach((cut, cutIndex) => {
     const duration = clampCutDuration(cut.direction.durationSeconds);
-    const duckDb = clampDuckingDb(cut.bgm.duckingDb);
+    const duckDb = episode.bgmAutoDucking === false ? 0 : clampDuckingDb(cut.bgm.duckingDb);
     const targetGain = dbToLinearGain(duckDb);
 
     if (duckDb < 0) {

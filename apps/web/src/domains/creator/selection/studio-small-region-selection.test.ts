@@ -33,4 +33,20 @@ describe("먼지 픽셀 선택", () => {
     expect(mask[4 * width + 6]).toBe(0);
     expect(studioSmallRegionSelection({ width, height, labels, components }, { kind: "gap", maxExtent: 1 })).toBeNull();
   });
+
+  it("remove-from-white(ink) 모드에서 스캔용 미색(#fefefe 등 허용 오차 이내) 바탕을 종이로 판별하고 잉크 먼지만 남긴다", () => {
+    const rgba = new Uint8ClampedArray([
+      254, 254, 254, 255, // #fefefe off-white scan paper
+      235, 232, 231, 255, // subtle textured paper within default whiteTolerance (24)
+      25, 25, 30, 255, // ink dust speck
+      180, 180, 180, 255, // mid-gray line outside tolerance
+    ]);
+    const defaultCandidates = new Uint8Array(4);
+    markStudioSmallRegionCandidates(rgba, "ink", defaultCandidates);
+    expect(Array.from(defaultCandidates)).toEqual([0, 0, 255, 255]);
+
+    const strictCandidates = new Uint8Array(4);
+    markStudioSmallRegionCandidates(rgba, "ink", strictCandidates, 0, 0);
+    expect(Array.from(strictCandidates)).toEqual([255, 255, 255, 255]);
+  });
 });

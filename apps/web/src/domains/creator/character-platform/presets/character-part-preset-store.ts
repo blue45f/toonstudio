@@ -152,7 +152,10 @@ export function createCharacterPartPresetStore(
           ? Object.freeze({ ...preset, version: existing.version + 1,
               createdAt: existing.createdAt, updatedAt: new Date().toISOString() })
           : preset;
-        next = [replacement, ...next.filter((item) => item.presetId !== preset.presetId)].slice(0, MAX_PRESETS);
+        next = [replacement, ...next.filter((item) => item.presetId !== preset.presetId)];
+      }
+      if (next.length > MAX_PRESETS) {
+        throw new Error("프리셋 저장 공간이 가득 찼어요. 사용하지 않는 프리셋을 삭제해 주세요.");
       }
       return next;
     });

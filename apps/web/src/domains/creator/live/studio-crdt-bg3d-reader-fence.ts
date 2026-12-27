@@ -111,14 +111,41 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
       throw error;
     }
   };
-  const assertPreservedReader = (candidate: Y.Doc) => {
-    if ((requiresPreserved || hasStudioPreservedDrawReaderCrdt(candidate))
+  let incomingSnapshot: { readonly preserved: boolean; readonly authoring: ReadonlySet<string> } | null = null;
+  const readIncoming = () => {
+    if (incomingSnapshot) return incomingSnapshot;
+    const incomingDoc = new Y.Doc();
+    try {
+      Y.applyUpdate(incomingDoc, bytes);
+      incomingSnapshot = {
+        preserved: hasStudioPreservedDrawReaderCrdt(incomingDoc),
+        authoring: new Set(authoringReaders(incomingDoc)),
+      };
+      return incomingSnapshot;
+    } finally { incomingDoc.destroy(); }
+  };
+  const readHostBaseline = () => {
+    const allowLocalOnly = authoritative && host.doc.store.pendingStructs === null && host.doc.store.pendingDs === null;
+    if (!allowLocalOnly) return null;
+    return {
+      hostPreserved: hasStudioPreservedDrawReaderCrdt(host.doc),
+      hostAuthoring: new Set(authoringReaders(host.doc)),
+      incoming: readIncoming(),
+    };
+  };
+  const assertPreservedReader = (candidate: Y.Doc, baseline: ReturnType<typeof readHostBaseline>) => {
+    const candidateHasPreserved = hasStudioPreservedDrawReaderCrdt(candidate);
+    const relevantPreserved = baseline && baseline.hostPreserved ? baseline.incoming.preserved : candidateHasPreserved;
+    if ((requiresPreserved || relevantPreserved)
       && (!requiresPreserved || !authoritative && !supportsStudioCrdtReaders(meta, meta.requiredReaderCapabilities ?? []))) {
       throw new Error("획의 보존된 편집 정보를 지원하는 reader 동기화가 필요해요.");
     }
   };
-  const assertAuthoringReaders = (candidate: Y.Doc) => {
-    const required = authoringReaders(candidate);
+  const assertAuthoringReaders = (candidate: Y.Doc, baseline: ReturnType<typeof readHostBaseline>) => {
+    const candidateRequired = authoringReaders(candidate);
+    const required = baseline
+      ? candidateRequired.filter((capability) => !baseline.hostAuthoring.has(capability) || baseline.incoming.authoring.has(capability))
+      : candidateRequired;
     if (required.some((capability) => !meta.requiredReaderCapabilities?.includes(capability))
       || !authoritative && !supportsStudioCrdtReaders(meta, required)) {
       throw new Error("이 원고의 편집 정보를 모두 지원하는 최신 편집기로 동기화해 주세요.");
@@ -142,11 +169,12 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
       && (item.parentSub === "payloadVersion" || item.parentSub === null)
       && item.content.getContent().includes(STUDIO_PRESERVED_DRAW_METADATA_STROKE_VERSION));
   if (candidatePreserved || candidateAuthoring) {
+    const baseline = readHostBaseline();
     const shadow = new Y.Doc();
     try {
       Y.applyUpdate(shadow, Y.encodeStateAsUpdate(host.doc)); Y.applyUpdate(shadow, bytes);
-      assertPreservedReader(shadow);
-      assertAuthoringReaders(shadow);
+      assertPreservedReader(shadow, baseline);
+      assertAuthoringReaders(shadow, baseline);
     } finally { shadow.destroy(); }
   }
   const candidateFeature = registry(document).size > 0 || requiresStudioBg3dBundleReader(meta)
@@ -171,9 +199,10 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
         const shadow = new Candidate(document.encodeStateAsUpdate());
         try {
           try {
+            const baseline = readHostBaseline();
             shadow.applyUpdate(bytes);
-            assertPreservedReader(asStudioCrdtDocumentHost(shadow).doc);
-            assertAuthoringReaders(asStudioCrdtDocumentHost(shadow).doc);
+            assertPreservedReader(asStudioCrdtDocumentHost(shadow).doc, baseline);
+            assertAuthoringReaders(asStudioCrdtDocumentHost(shadow).doc, baseline);
             const retained = registry(shadow);
             for (const [key, value] of immutable) if (retained.get(key) !== value) throw new Error("봉인된 6패스 revision을 지우거나 교체할 수 없어요.");
             await hydrateStudioBg3dSixPassFrontier({ pages: shadow.getPages(true), sceneElements: shadow.getSceneElements({ includeDeleted: true }),

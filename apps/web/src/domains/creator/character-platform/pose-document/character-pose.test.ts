@@ -32,6 +32,7 @@ import {
 } from "./character-pose-rig-kinematics";
 
 import type { CharacterPoseCandidateV2 } from "../pose/character-pose";
+import { validateCharacterPoseDocumentV3 } from "../../contracts/character-document/character-pose";
 
 const candidate: CharacterPoseCandidateV2 = {
   candidateId: "pose:photo-1",
@@ -300,5 +301,43 @@ describe("character-pose-rig-kinematics WASM64 배치 IK · 트위스트 패리�
       expect(Math.abs(uDot)).toBeGreaterThan(1 - 1e-4);
       expect(Math.abs(lDot)).toBeGreaterThan(1 - 1e-4);
     }
+  });
+
+  it("validates exhaustive CharacterPoseRegion keys and rejects unknown or prototype keys", () => {
+    const base = migrateCharacterPoseV2ToV3(candidate);
+    const valid = validateCharacterPoseDocumentV3({
+      ...base,
+      confidence: {
+        overall: 0.9,
+        regions: {
+          head: 0.9,
+          torso: 0.85,
+          "left-arm": 0.8,
+          "right-arm": 0.8,
+          "left-leg": 0.8,
+          "right-leg": 0.8,
+          "left-hand": 0.8,
+          "right-hand": 0.8,
+        },
+        joints: { leftUpperArm: 0.9 },
+      },
+      regionWeights: { head: 1, "right-hand": 0.5 },
+    });
+    expect(valid.confidence.regions.head).toBe(0.9);
+    expect(valid.regionWeights?.["right-hand"]).toBe(0.5);
+
+    const protoPoison = JSON.parse('{"toString":0.5}') as Record<string, number>;
+    expect(() => validateCharacterPoseDocumentV3({
+      ...base,
+      confidence: { ...base.confidence, regions: { invalidRegion: 0.5 } as unknown as typeof base.confidence.regions },
+    })).toThrow(/영역/u);
+    expect(() => validateCharacterPoseDocumentV3({
+      ...base,
+      confidence: { ...base.confidence, regions: protoPoison as unknown as typeof base.confidence.regions },
+    })).toThrow(/영역/u);
+    expect(() => validateCharacterPoseDocumentV3({
+      ...base,
+      regionWeights: { invalidRegion: 0.5 } as unknown as NonNullable<typeof base.regionWeights>,
+    })).toThrow(/영역/u);
   });
 });

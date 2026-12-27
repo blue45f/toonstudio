@@ -51,4 +51,33 @@ describe("내 가구 목록의 네트워크 복구", () => {
     expect(fetchMock.mock.calls.every(([path, init]) => path === "/studio/space/furniture" && init.method === "GET")).toBe(true);
     expect(onDecorations).not.toHaveBeenCalled();
   });
+
+  it("preserves previously loaded items and enters error state on HTTP 401/500/503 instead of showing empty ready state", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([
+      { id: "chair-1", name: "내 의자", width: 64, height: 64, createdAt: "2026-09-28T00:00:00Z" },
+    ]), { status: 200, headers: { "Content-Type": "application/json" } }));
+    // 업로드(POST)는 성공한 뒤 목록 재조회(GET)에서 503을 만나는 상황
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({
+      id: "desk-1", name: "새 책상", width: 64, height: 64, createdAt: "2026-09-29T00:00:00Z",
+    }), { status: 201, headers: { "Content-Type": "application/json" } }));
+    fetchMock.mockResolvedValueOnce(new Response("", { status: 503 }));
+
+    render(<StudioVirtualSpaceCustomFurniturePicker
+      decorations={studioVirtualDecorationPreset("minimal")}
+      selfPoint={{ x: 480, y: 320 }} onDecorations={vi.fn()} />);
+
+    await screen.findByRole("button", { name: "내 의자" });
+
+    const png = new File(
+      [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 64, 0, 0, 0, 64, 8, 6, 0, 0, 0])],
+      "desk.png",
+      { type: "image/png" },
+    );
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [png] } });
+
+    await screen.findByText("가구 목록을 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.");
+    expect(screen.getByRole("button", { name: "내 의자" })).toBeTruthy();
+    expect(screen.queryByText("아직 올린 가구가 없어요.")).toBeNull();
+  });
 });

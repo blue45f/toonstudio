@@ -99,3 +99,44 @@ describe("Poly Haven provider", () => {
     })?.imageUrl).toBeUndefined();
   });
 });
+
+describe("openBD ISBN verification", () => {
+  it.each([
+    { label: "missing summary.isbn", payload: [{ summary: { title: "Missing ISBN Book" } }] },
+    { label: "invalid summary.isbn", payload: [{ summary: { isbn: "12345", title: "Invalid ISBN Book" } }] },
+    { label: "mismatched summary.isbn", payload: [{ summary: { isbn: "9784088820125", title: "Wrong Edition" } }] },
+    { label: "multiple rows", payload: [{ summary: { isbn: "9784088820118", title: "A" } }, null] },
+  ])("rejects $label without falling back to the requested ISBN or caching it", async ({ payload }) => {
+    let calls = 0;
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1) return Response.json(payload);
+      return Response.json([{ summary: { isbn: "9784088820118", title: "Valid Book" } }]);
+    });
+    const engine = createResourceEngine({ fetch: fetcher, env: () => ({}), now: () => Date.parse(stamp) });
+
+    const first = await engine.search({ provider: "openbd", q: "978-4-08-882011-8" });
+    expect(first.status).toBe("unavailable");
+    expect(first.items).toEqual([]);
+
+    const second = await engine.search({ provider: "openbd", q: "9784088820118" });
+    expect(calls).toBe(2);
+    expect(second.status).toBe("ready");
+    expect(second.items[0]).toMatchObject({ id: "openbd:9784088820118", isbn: "9784088820118", title: "Valid Book" });
+  });
+
+  it("accepts a hyphenated summary.isbn matching the requested ISBN and keeps null misses ready", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json([{ summary: { isbn: "978-4-08-882011-8", title: "Matched Comic", author: "A. Author" } }]))
+      .mockResolvedValueOnce(Response.json([null]));
+    const engine = createResourceEngine({ fetch: fetcher, env: () => ({}), now: () => Date.parse(stamp) });
+
+    const matched = await engine.search({ provider: "openbd", q: "9784088820118" });
+    expect(matched.status).toBe("ready");
+    expect(matched.items[0]).toMatchObject({ id: "openbd:9784088820118", isbn: "9784088820118", title: "Matched Comic" });
+
+    const missed = await engine.search({ provider: "openbd", q: "9784088820125" });
+    expect(missed.status).toBe("ready");
+    expect(missed.items).toEqual([]);
+  });
+});

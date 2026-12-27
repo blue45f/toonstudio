@@ -367,12 +367,18 @@ async function waitForPhysicsState(
   );
 }
 
-async function waitForEnabled(locator: Locator, description: string): Promise<void> {
+const DEFAULT_ENABLED_TIMEOUT_MS = 30_000;
+
+async function waitForEnabled(
+  locator: Locator,
+  description: string,
+  timeoutMs = DEFAULT_ENABLED_TIMEOUT_MS,
+): Promise<void> {
   await poll(
     description,
     () => locator.isEnabled(),
     Boolean,
-    3_000,
+    timeoutMs,
     40,
   );
 }

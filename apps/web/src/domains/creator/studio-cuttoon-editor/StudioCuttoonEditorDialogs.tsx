@@ -4,7 +4,7 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
-import { Suspense } from "react";
+import { Suspense, useMemo } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioHybridDccHandoffAnnouncement } from "../scene-3d/viewport-ui/studio-3d-handoff-copy";
 import { STUDIO_INTERCHANGE_IMPORT_PLACEMENT_CHOICES, STUDIO_WILL_V1_IMPORT_PLACEMENT_CHOICES } from "../project/page-editor-runtime-contracts";
@@ -98,6 +98,26 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
     workId,
     studioRoute,
   } = s;
+  const animaticPersistenceStatus = useMemo(
+    () => ({ busy: s.animaticPersistenceBusy, error: s.animaticPersistenceError }),
+    [s.animaticPersistenceBusy, s.animaticPersistenceError],
+  );
+  const animaticWorkspaceIntegration = useMemo(
+    () => ({
+      workspace: s.animaticWorkspace,
+      persistenceStatus: animaticPersistenceStatus,
+      onHydrate: s.hydrateAnimaticWorkspace,
+      onCommit: s.commitAnimaticWorkspace,
+      capturePages: s.handleCapturePagesForIndices,
+    }),
+    [
+      s.animaticWorkspace,
+      animaticPersistenceStatus,
+      s.hydrateAnimaticWorkspace,
+      s.commitAnimaticWorkspace,
+      s.handleCapturePagesForIndices,
+    ],
+  );
   return (
     <>
     {quickAccessPaletteOpen && quickAccessState && quickAccessIntegration ? (
@@ -179,13 +199,7 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
           workScope={effectiveWorkId}
           pages={pages}
           reducedMotion={appSettings.other.reduceMotion}
-          workspaceIntegration={{
-            workspace: s.animaticWorkspace,
-            persistenceStatus: { busy: s.animaticPersistenceBusy, error: s.animaticPersistenceError },
-            onHydrate: s.hydrateAnimaticWorkspace,
-            onCommit: s.commitAnimaticWorkspace,
-            capturePages: s.handleCapturePagesForIndices,
-          }}
+          workspaceIntegration={animaticWorkspaceIntegration}
           onClose={() => setAnimaticTimelineOpen(false)}
         />
       </Suspense>

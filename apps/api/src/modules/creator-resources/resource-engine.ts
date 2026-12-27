@@ -103,6 +103,16 @@ function normalizeIsbn(value: unknown): string {
 function finiteNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
+function validOpenBdShape(url: URL, value: unknown): boolean {
+  if (!Array.isArray(value) || value.length > 1) return false;
+  if (value.length === 0 || value[0] === null) return true;
+  const requestedIsbn = normalizeIsbn(url.searchParams.get("isbn"));
+  if (!requestedIsbn) return false;
+  const raw = value[0];
+  if (typeof raw !== "object" || Array.isArray(raw)) return false;
+  const summary = recordOf(recordOf(raw).summary);
+  return normalizeIsbn(summary.isbn) === requestedIsbn;
+}
 function validUpstreamShape(url: URL, value: unknown): boolean {
   if (typeof value === "string") return validKoreanOpenDataTextShape(url, value);
   if (["open.neis.go.kr", "apis.data.go.kr", "stdict.korean.go.kr"].includes(url.hostname)) return validKoreanOpenDataShape(url, value);
@@ -117,7 +127,7 @@ function validUpstreamShape(url: URL, value: unknown): boolean {
   if (["api.si.edu", "api.europeana.eu", "api.dp.la", "wikimedia.org"].includes(url.hostname)) return validInternationalDiscoveryShape(url, value);
   if (url.hostname === "www.googleapis.com" && url.pathname === "/books/v1/volumes") return validGoogleBooksShape(url, value);
   if (url.hostname === "www.googleapis.com" && url.pathname === "/webfonts/v1/webfonts") return validGoogleFontsShape(url, value);
-  if (url.hostname === "api.openbd.jp") return Array.isArray(value);
+  if (url.hostname === "api.openbd.jp") return validOpenBdShape(url, value);
   const shape = recordOf(value);
   if (url.hostname === "openlibrary.org") {
     const total = finiteNumber(shape.numFound) ?? finiteNumber(shape.num_found);
@@ -515,8 +525,11 @@ export function createResourceEngine(options: ResourceEngineOptions) {
     }
     const item = recordOf(raw);
     const summary = recordOf(item.summary);
+    const resultIsbn = normalizeIsbn(summary.isbn);
+    if (!resultIsbn || resultIsbn !== isbn) {
+      throw new Error("upstream_schema");
+    }
     const title = plainText(summary.title, 300);
-    const resultIsbn = normalizeIsbn(summary.isbn) || isbn;
     const resource = title ? parseResource({
       id: `openbd:${resultIsbn}`,
       provider: "openbd",

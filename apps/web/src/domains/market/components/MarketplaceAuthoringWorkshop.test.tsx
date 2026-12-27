@@ -373,4 +373,28 @@ describe("MarketplaceAuthoringWorkshop", () => {
     fireEvent.click(screen.getByRole("tab", { name: /제작 원본/u }));
     expect((screen.getByTestId("market-authoring-title") as HTMLInputElement).value).toBe("");
   });
+
+  it("disables both package download and apply buttons while blocking diagnostics remain", () => {
+    const onApplyToServerPublish = vi.fn();
+    const base = createCreatorMarketplaceAuthoringDraft("brush");
+    window.localStorage.setItem(
+      CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY,
+      JSON.stringify({
+        ...base,
+        title: "차단 진단 테스트 펜",
+        technical: { qualityScenarios: ["brush-fast-slow", "brush-pressure", "brush-crossing"] },
+        rights: { ...base.rights, originalWorkAttested: true, previewRightsAttested: true },
+        brush: {
+          ...base.brush,
+          engineNodes: base.brush.engineNodes.map((node) => ({ ...node, enabled: false })),
+        },
+      }),
+    );
+
+    render(<MarketplaceAuthoringWorkshop onApplyToServerPublish={onApplyToServerPublish} />);
+    const download = screen.getByRole("button", { name: "패키지 내려받기" }) as HTMLButtonElement;
+    const apply = screen.getByTestId("market-authoring-apply") as HTMLButtonElement;
+    expect(download.disabled).toBe(true);
+    expect(apply.disabled).toBe(true);
+  });
 });
