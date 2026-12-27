@@ -1,6 +1,6 @@
-import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { Fragment } from "react";
 
+import { findAttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
 import { NOTICE_SIZE, NOTICE_TEXT, UNCONFIRMED_TEXT, cx } from "./studio-bg3d-asset-panel-styles";
 import {
   STUDIO_BG3D_ASSET_RIGHTS_DISCLAIMER,
@@ -57,6 +57,7 @@ interface StudioBg3dAssetRightsDetailsProps {
 /** 펼친 카드의 권리 상세. 출처·라이선스·표기 의무·상업 사용 여부를 먼저 보이고 모르는 칸은 모두 '미확인'이다. */
 export function StudioBg3dAssetRightsDetails({ view, id, labelledBy }: StudioBg3dAssetRightsDetailsProps) {
   const notice = describeStudioBg3dAssetRightsBasisNotice(view);
+  const model = view.origin === "bundled" && view.record ? findAttributedStageModel(view.record.contentHash) : undefined;
   return (
     <div
       id={id}
@@ -80,11 +81,12 @@ export function StudioBg3dAssetRightsDetails({ view, id, labelledBy }: StudioBg3
           </Fragment>
         ))}
       </dl>
-      {view.origin === "bundled" && view.entryId === POTTERY_WHEEL.id && view.attributionText === POTTERY_WHEEL.provenance.attribution ? (
+      {model && view.entryId === model.id && view.record?.byteSize === model.byteSize
+        && view.licenseName === model.provenance.license && view.attributionText === model.provenance.attribution ? (
         <div className="mt-1 flex flex-wrap gap-x-4 text-xs font-semibold text-fg">
-          <a className="inline-flex min-h-11 items-center underline" href={POTTERY_WHEEL.provenance.sourceUrl}
+          <a className="inline-flex min-h-11 items-center underline" href={model.provenance.sourceUrl}
             target="_blank" rel="noopener noreferrer">VARCO 3D 원본</a>
-          <a className="inline-flex min-h-11 items-center underline" href={POTTERY_WHEEL.provenance.licenseUrl}
+          <a className="inline-flex min-h-11 items-center underline" href={model.provenance.licenseUrl}
             target="_blank" rel="noopener noreferrer">CC BY 4.0 이용 조건</a>
         </div>
       ) : null}

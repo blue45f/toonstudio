@@ -8,6 +8,7 @@ import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-plac
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
+import { WORKSHOP_CAST } from "./studio-stage-workshop";
 import { planStageDialogueFrame, stageDialogueFrameRequest } from "./studio-stage-dialogue-frame";
 import { STUDIO_STAGE_POSE_MANNEQUIN_CATALOG } from "./studio-stage-actor-catalog";
 import { findStageActorSpace, importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -70,6 +71,21 @@ async function dialogueSpace(file: string, actors: DialogueActor[]) {
 }
 
 describe("두 인물의 대화 구도", () => {
+  it("온실에서 공방 두 배역 또는 VRM과 기록관의 동작을 유지하며 대화 구도로 옮긴다", async () => {
+    for (const [first, second] of [[WORKSHOP_CAST[0], WORKSHOP_CAST[1]], ["romance-female", WORKSHOP_CAST[2]]]) {
+      const actors = [await dialogueActor(first, 0), await dialogueActor(second, 1)];
+      const { ctx, request, customModels, viewport } = await dialogueSpace("botanical_glasshouse.glb", actors);
+      expect(request.actors.map(actor => actor.id)).toEqual(actors.map(actor => actor.model.id));
+      const plan = planStageDialogueFrame(ctx, request, viewport, "webgl");
+      if (!plan) throw new Error("온실 대화 구도 누락");
+      expect(plan.models[0]).toBe(customModels[0]);
+      for (const i of [1, 2]) {
+        expect(plan.models[i].position).not.toEqual(customModels[i].position);
+        expect(plan.models[i].pose).toBeDefined();
+        expect(plan.models[i].pose).toEqual(customModels[i].pose);
+      }
+    }
+  });
   it("장소의 이동·회전·크기를 따라 서고 서로 바라보며 가로와 세로 양쪽에 얼굴이 들어온다", async () => {
     const actors = [await dialogueActor("romance-female", 0), await dialogueActor("romance-male", 1)];
     const metrics = actors.map(({ root }) => measureStudioBg3dPlacementAsset(root));

@@ -9,7 +9,7 @@ import { planStageRecast } from "./studio-stage-recast";
 import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, stageOpeningView, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import {
-  createStudioBg3dImportedInstances,
+  createStudioBg3dImportedInstances, faceImportedStagePair,
   snapshotStudioBg3dImportPlacements, studioBg3dPlacementIngress,
   studioBg3dExtraPropCount,
   studioBg3dImportedWorkflowMaps,
@@ -41,6 +41,8 @@ import {
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
 } from "./studio-bg3d-scene-document";
 import type { StudioGeneric3dSourceFormat } from "../workspace/generic-3d-model-mode";
+import type { StudioBg3dImportAiUse } from "./studio-bg3d-import-ai-use";
+import { rememberSessionModelAiUse } from "./studio-bg3d-session-model-storage";
 
 export interface SessionFallbackPlacementParams {
   readonly ctx: Pick<
@@ -70,6 +72,8 @@ export interface SessionFallbackPlacementParams {
   readonly cause: unknown;
   readonly canonicalInputs: readonly Bg3dModelUploadSource[] | null;
   readonly rights: NonNullable<Bg3dModelImportItem["rights"]>;
+  readonly rightsByIndex?: readonly NonNullable<Bg3dModelImportItem["rights"]>[];
+  readonly aiUse?: StudioBg3dImportAiUse | ((record: Bg3dVerifiedStoredRecord) => StudioBg3dImportAiUse);
   readonly policy: StudioBg3dGlbValidationPolicy;
   readonly session: StudioBg3dModalSession;
   readonly importSignal: AbortSignal;
@@ -108,6 +112,8 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
     return false;
   }
 
+  const perFile = params.rightsByIndex;
+  if (perFile && (perFile.length !== canonicalInputs.length || canonicalInputs.some((_, i) => !perFile[i]))) return false;
   const plannedPlacements = snapshotStudioBg3dImportPlacements(params.plannedPlacements ?? [], plannedSourceFormats);
   let openingView: StudioStageInitialCamera | undefined;
   const extraNodes = studioBg3dExtraPropCount(plannedPlacements, Boolean(params.replacement));
@@ -136,7 +142,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
   for (const [index, file] of canonicalInputs.entries()) {
     assertImportCurrent();
     const record = await libraryModule.prepareVerifiedBg3dModelRecord(
-      { file, rights, ingress: studioBg3dPlacementIngress(plannedPlacements[index]) },
+      { file, rights: perFile?.[index] ?? rights, ingress: studioBg3dPlacementIngress(plannedPlacements[index]) },
       {
         profile: policy.profile,
         budgets: policy.budgets,
@@ -176,6 +182,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         assertCurrent: () => { lease.throwIfRevoked(); assertImportCurrent(); },
       });
       const stagedPlacements: BgCustomModelInstance[] = [];
+      const gazeActors = new Map<string, ModelRootCacheEntry>();
       let stagedBytes = calculateStudioBg3dPlacedModelBytes(
         liveModels,
         ctx.attachmentByStorageModelIdRef.current,
@@ -220,6 +227,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         );
         const name = placement?.label ?? studioBg3dPlacementName(record.id, record.name, attachment);
         for (const instance of instances) {
+          if (placement?.mutualGaze) gazeActors.set(instance.id, cached);
           stagedPlacements.push(nameNewStudioBg3dCustomModel(instance, name, {
             primitives: liveScene.primitives, customModels: [...liveModels, ...stagedPlacements],
           }));
@@ -234,7 +242,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
       assertImportCurrent();
       return {
         nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent,
-        placements: stagedPlacements, records: bindings.map(({ record }) => record),
+        placements: faceImportedStagePair(stagedPlacements, gazeActors), records: bindings.map(({ record }) => record),
       };
     },
     ({ nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent, placements, records }) => {
@@ -264,6 +272,12 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         commitStudioBg3dModelImport(ctx, current, placements, params.initialCamera ?? stageOpeningView(ctx, plannedPlacements, openingView),
           params.replacement ? ctx.physicsRuntimeSourceRef.current : undefined, grip, recast);
       });
+      // 장면에 들어간 원본만 기록한다. 모찌와 인물의 표기는 검증된 해시로 구별하고 SKP는 변환 보고서가 맡는다.
+      for (const [index, record] of records.entries()) {
+        if (!params.aiUse || plannedSourceFormats[index] === "skp") continue;
+        const choice = typeof params.aiUse === "function" ? params.aiUse(record) : params.aiUse;
+        rememberSessionModelAiUse(nextAttachmentByStorageId.get(record.id), record, choice);
+      }
       ctx.setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));
       if (importedClassifications.size) {
         ctx.setGenericModelClassifications(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedClassifications));

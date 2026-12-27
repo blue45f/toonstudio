@@ -1,5 +1,6 @@
 import {
-  handContactPressure, hasStageHeroHandRig, prepareIllustratedHand, STAGE_FLAT_HAND, STAGE_VICTORY_HAND, type IllustratedHandValues,
+  handContactPressure, hasStageHeroHandRig, prepareIllustratedHand, prepareNumberedHand,
+  STAGE_FLAT_HAND, STAGE_VICTORY_HAND, type IllustratedHandValues,
 } from "./studio-stage-illustrated-hands";
 import {
   STAGE_POINTING_HAND, STAGE_WAIST_HAND,
@@ -39,7 +40,9 @@ function matches(fingers: Fingers, target: readonly Rotation[], tolerance = 0.00
 /** 지원 범위는 관절 수가 아니라 실제로 어느 조절값을 바꿨을 때 손이 움직이는지로 판정한다. */
 export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: Hand, verifiedActor = false) {
   const verified = verifiedActor && (joints.length === 65 || hasStageHeroHandRig(joints));
-  const hand = prepareIllustratedHand(joints, side, verified);
+  const illustrated = prepareIllustratedHand(joints, side, verified);
+  const numbered = illustrated ? null : prepareNumberedHand(joints, side);
+  const hand = illustrated ?? numbered?.pose;
   const inRange = (v: number, min = 0) => Number.isFinite(v) && v >= min && v <= 1;
   const pose = (values: StageHandValues): Fingers => {
     if (hand && inRange(values.curl01) && inRange(values.spread01, -0.3) && inRange(values.thumbOpposition01)) {
@@ -57,15 +60,17 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
   const point = supports({ keepIndexExtended: true });
   const presets: { spec: StageHandValues; fingers: Fingers }[] =
     STUDIO_STAGE_HAND_POSE_PRESETS.map(({ spec }) => ({ spec, fingers: pose(spec) }));
-  const thumbs = new Set<string>();
+  const thumbs = new Set<string>(numbered?.thumbKeys);
   if (hand) {
-    for (const joint of joints) if (/thumb/iu.test(joint.name)) thumbs.add(joint.key);
+    if (illustrated) {
+      for (const joint of joints) if (/thumb/iu.test(joint.name)) thumbs.add(joint.key);
+    }
     presets.push({ spec: STAGE_WAIST_HAND, fingers: pose(STAGE_WAIST_HAND) });
     presets.push({ spec: STAGE_POINTING_HAND, fingers: pose(STAGE_POINTING_HAND) });
   }
   // 기존 펼침도 원고에서 그대로 읽는다. 새 손 모양은 기준 관절이 모두 확인된 내장 배역에만 더한다.
   const complete = keys.length === 15 && new Set(keys).size === 15;
-  const gestures = hand && verified && complete
+  const gestures = illustrated && verified && complete
     ? [STAGE_OPEN_HAND, STAGE_VICTORY_HAND, STAGE_FLAT_HAND] : [];
   for (const spec of gestures) presets.push({ spec, fingers: pose(spec) });
   const withoutContact = (values: StageHandValues) => hand?.(values, 0) ?? [];
