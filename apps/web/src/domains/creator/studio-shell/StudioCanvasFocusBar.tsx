@@ -37,9 +37,11 @@ import {
   type StudioSelectionKind,
   type StudioSelectionReorderDirection,
 } from "../selection/StudioSelectionContextBar";
+import type { CvdMode } from "../studio-color-vision-model";
 import type { StudioQuickActionId } from "../studio-quick-actions";
 import { useStudioDocumentLayout } from "../studio-router/studio-document-layout-context";
 import type { StudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
+import { StudioCanvasQuickProofPopover } from "./StudioCanvasQuickProofPopover";
 import {
   DEFAULT_STUDIO_CANVAS_FOCUS_MODE,
   STUDIO_CANVAS_FOCUS_CORE_ACTIONS,
@@ -100,6 +102,13 @@ interface StudioCanvasFocusBarProps {
   readonly onSelectColor?: (hex: string) => void;
   readonly onSelectStrokeWidth?: (width: number) => void;
   readonly onSelectBubbleVariant?: (variant: StudioFocusQuickBubbleVariant) => void;
+  readonly isOffline?: boolean;
+  readonly flippedHorizontal?: boolean;
+  readonly rotationDegrees?: number;
+  readonly colorVisionMode?: CvdMode;
+  readonly onToggleFlipHorizontal?: () => void;
+  readonly onResetRotation?: () => void;
+  readonly onChangeColorVisionMode?: (mode: CvdMode) => void;
 }
 
 const FOCUS_ACTION_BTN_BASE = cn(
@@ -135,6 +144,13 @@ export function StudioCanvasFocusBar({
   onSelectColor,
   onSelectStrokeWidth,
   onSelectBubbleVariant,
+  isOffline,
+  flippedHorizontal,
+  rotationDegrees,
+  colorVisionMode,
+  onToggleFlipHorizontal,
+  onResetRotation,
+  onChangeColorVisionMode,
 }: StudioCanvasFocusBarProps) {
   const bt = useBilingual("studio.canvasFocus");
   const liveSaveState = useStudioFocusBarSaveState({
@@ -370,8 +386,8 @@ export function StudioCanvasFocusBar({
         data-studio-single-bar-height="44"
         data-studio-focus-core-count={STUDIO_CANVAS_FOCUS_CORE_ACTIONS.length}
         className={cn(
-          "flex h-11 min-h-11 max-h-11 w-full min-w-0 items-center justify-between gap-1 sm:gap-1.5",
-          "overflow-x-auto overscroll-x-contain border-b border-line bg-panel px-1.5 sm:px-2 text-fg",
+          "flex h-11 min-h-11 max-h-11 w-full min-w-0 items-center justify-between gap-0.5 sm:gap-1.5",
+          "overflow-x-auto overscroll-x-contain border-b border-line bg-panel px-1 sm:px-2 text-fg",
           "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden print:hidden",
           pinned && "fixed inset-x-0 top-0 z-[55]",
         )}
@@ -379,12 +395,27 @@ export function StudioCanvasFocusBar({
         <div
           role="toolbar"
           aria-label={bt("핵심 작화 도구", "Core drawing tools")}
-          className="flex min-w-0 shrink-0 items-center gap-1"
+          className="flex min-w-0 shrink-0 items-center gap-0.5 sm:gap-1"
         >
           {STUDIO_CANVAS_FOCUS_CORE_ACTIONS.slice(0, 4).map(renderCoreAction)}
         </div>
 
-        <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex min-w-0 shrink-0 items-center gap-0.5 sm:gap-1.5">
+          <StudioCanvasQuickProofPopover
+            saveState={saveState}
+            saving={saving}
+            saveSyncStore={saveSyncStore}
+            isOffline={isOffline}
+            flippedHorizontal={flippedHorizontal}
+            rotationDegrees={rotationDegrees}
+            colorVisionMode={colorVisionMode}
+            onToggleFlipHorizontal={onToggleFlipHorizontal}
+            onResetRotation={onResetRotation}
+            onChangeColorVisionMode={onChangeColorVisionMode}
+            onOpenChange={(nextOpen) => {
+              if (nextOpen) setPaletteSection(null);
+            }}
+          />
           {STUDIO_CANVAS_FOCUS_CORE_ACTIONS.slice(4).map(renderCoreAction)}
           <button
             type="button"
