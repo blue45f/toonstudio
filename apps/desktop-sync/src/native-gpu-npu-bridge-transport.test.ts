@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   computeWave65Crc32Ieee,
@@ -18,6 +18,40 @@ import {
 } from "./native-gpu-npu-bridge-transport.js";
 
 import type { LoopbackGpuNpuBridgeServerHandle } from "./native-gpu-npu-bridge-transport.js";
+import type { ChildProcess, SpawnOptions } from "node:child_process";
+
+const mockDaemonScriptPaths = vi.hoisted(() => new Set<string>());
+
+vi.mock("node:child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:child_process")>();
+  const { resolve: resolvePath } = await import("node:path");
+  const { spawn: realSpawn } = actual;
+
+  function wrappedSpawn(
+    command: string,
+    argsOrOptions?: readonly string[] | SpawnOptions,
+    options?: SpawnOptions,
+  ): ChildProcess {
+    if (typeof command === "string" && mockDaemonScriptPaths.has(resolvePath(command))) {
+      // Windows CreateProcess는 .mjs shebang을 직접 실행할 수 없으므로 node 실행기로 전달한다.
+      if (Array.isArray(argsOrOptions)) {
+        return realSpawn(process.execPath, [command, ...argsOrOptions], options ?? {});
+      }
+      return realSpawn(process.execPath, [command], (argsOrOptions as SpawnOptions | undefined) ?? {});
+    }
+    if (Array.isArray(argsOrOptions)) {
+      return options ? realSpawn(command, argsOrOptions, options) : realSpawn(command, argsOrOptions);
+    }
+    return argsOrOptions
+      ? realSpawn(command, argsOrOptions as SpawnOptions)
+      : realSpawn(command);
+  }
+
+  return {
+    ...actual,
+    spawn: wrappedSpawn as typeof actual.spawn,
+  };
+});
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CRATE_MANIFEST_PATH = join(REPO_ROOT, "crates/studio-native-gpu-npu-bridge/Cargo.toml");
@@ -444,6 +478,7 @@ describe("Wave 71 Desktop Daemon IPC Timeout & Sequence Integrity", () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
+    mockDaemonScriptPaths.clear();
     while (tempDirs.length > 0) {
       const dir = tempDirs.pop();
       if (dir) rmSync(dir, { recursive: true, force: true });
@@ -501,6 +536,7 @@ describe("Wave 71 Desktop Daemon IPC Timeout & Sequence Integrity", () => {
     ].join("\n");
     writeFileSync(scriptPath, script, "utf8");
     chmodSync(scriptPath, 0o755);
+    mockDaemonScriptPaths.add(resolve(scriptPath));
     return scriptPath;
   }
 
