@@ -19,6 +19,7 @@ const capture = vi.hoisted(() => ({
 }));
 vi.mock("../sculpt-workspace/studio-character-asset-library", () => ({ saveStudioCharacterPreview: capture.save }));
 vi.mock("../../vrm/studio-vrm-raster-capture", () => ({
+  captureStudioVrmPreviewRgba: capture.read,
   captureStudioVrmRgba: capture.read,
   encodeStudioVrmCapturePngBlob: capture.encode,
 }));
@@ -70,6 +71,27 @@ describe("runtime character thumbnail lifecycle", () => {
     expect(screen.getByRole("status").textContent).toBe("blob:thumbnail");
     expect(capture.encode).toHaveBeenCalledTimes(1);
     expect(capture.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("미리보기 픽셀을 기다리는 중에도 편집할 수 있고 그 사이에 바뀐 모델의 결과는 버린다", async () => {
+    const pending = Promise.withResolvers<Uint8ClampedArray>();
+    capture.read.mockReturnValueOnce(pending.promise);
+    const h = host();
+    const view = render(fixture(h));
+    await settleCapture();
+    expect(capture.releaseOperation).toHaveBeenCalledExactlyOnceWith("thumbnail");
+    expect(capture.release).toHaveBeenCalledOnce();
+    expect(capture.encode).not.toHaveBeenCalled();
+    view.rerender(fixture({ ...h, activeModelId: "another" }));
+    await act(async () => {
+      pending.resolve(new Uint8ClampedArray(256 * 320 * 4).fill(255));
+      await pending.promise;
+    });
+    expect(capture.encode).not.toHaveBeenCalled();
+    expect(capture.createUrl).not.toHaveBeenCalled();
+    expect(capture.save).not.toHaveBeenCalled();
+    await settleCapture();
+    expect(capture.encode).toHaveBeenCalledOnce();
   });
 
   it("restores helpers and releases capture authority before asynchronous PNG encoding", async () => {

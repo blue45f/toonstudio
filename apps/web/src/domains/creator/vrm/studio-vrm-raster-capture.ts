@@ -154,7 +154,7 @@ export function flipStudioVrmCaptureRows(
 }
 
 /**
- * Render into explicit targets and synchronously read only the raw pixels. PNG compression
+ * Render into explicit targets and read only the raw pixels. PNG compression
  * happens later in a Worker. Using render targets makes capture independent of the browser's
  * default-framebuffer preservation policy, so the interactive Canvas need not opt into
  * `preserveDrawingBuffer`.
@@ -173,10 +173,12 @@ function* captureStudioVrmRgbaTiles(
   camera: THREE.Camera,
   dimensions: StudioVrmRasterCaptureDimensions,
   background: StudioVrmRasterCaptureBackground = {},
-  cooperative = false,
-  prepareTile?: () => (() => void),
-  screenOutlineScale = 1,
-): Generator<StudioVrmCaptureProgress, Uint8ClampedArray | undefined, void> {
+  options: Pick<StudioVrmCooperativeCaptureOptions, "prepareTile" | "screenOutlineScale"> & {
+    cooperative?: boolean;
+    preview?: boolean;
+  } = {},
+): Generator<StudioVrmCaptureProgress & { readback?: Promise<unknown> }, Uint8ClampedArray | undefined, void> {
+  const { cooperative, prepareTile, screenOutlineScale = 1, preview } = options;
   const { width, height } = assertDimensions(dimensions);
   const clearAlpha = typeof background.alpha === "number" && Number.isFinite(background.alpha)
     ? Math.min(1, Math.max(0, background.alpha))
@@ -245,10 +247,12 @@ function* captureStudioVrmRgbaTiles(
         const previousClearAlpha = renderer.getClearAlpha();
         const previousSceneBackground = scene.background;
         let restoreTile: (() => void) | undefined;
+        const w = Math.min(tileWidth, width - left);
+        const h = Math.min(tileHeight, height - top);
+        const pixels = bottomUp.subarray(0, w * h * 4);
+        let readback: Promise<unknown> | undefined;
         try {
           restoreTile = prepareTile?.();
-          const w = Math.min(tileWidth, width - left);
-          const h = Math.min(tileHeight, height - top);
           sceneTarget.setSize(w, h);
           outputTarget.setSize(w, h);
           if (originalProjection) {
@@ -280,12 +284,11 @@ function* captureStudioVrmRgbaTiles(
           renderer.clear(true, true, true);
           renderer.render(scene, camera);
           outputPass.render(renderer, outputTarget, sceneTarget, 0, false);
-          const pixels = bottomUp.subarray(0, w * h * 4);
-          renderer.readRenderTargetPixels(outputTarget, 0, 0, w, h, pixels);
-          // Stitch bottom-up GPU rows directly into the one full-resolution top-down snapshot.
-          for (let row = 0; row < h; row += 1) {
-            const sourceOffset = (h - row - 1) * w * 4;
-            output.set(pixels.subarray(sourceOffset, sourceOffset + w * 4), ((top + row) * width + left) * 4);
+          if (preview && typeof renderer.readRenderTargetPixelsAsync === "function") {
+            // 작은 미리보기는 GPU에 복사 명령만 제출하고, 화면과 카메라를 돌려준 뒤 버퍼를 읽는다.
+            readback = renderer.readRenderTargetPixelsAsync(outputTarget, 0, 0, w, h, pixels);
+          } else {
+            renderer.readRenderTargetPixels(outputTarget, 0, 0, w, h, pixels);
           }
         } finally {
           try {
@@ -303,6 +306,12 @@ function* captureStudioVrmRgbaTiles(
           } finally {
             restoreTile?.();
           }
+        }
+        if (readback) yield { completedTiles, totalTiles, readback };
+        // WebGL은 맨 아래 행부터 읽는다. 타일을 담은 버퍼는 다음 타일을 시작하기 전에 복사한다.
+        for (let row = 0; row < h; row += 1) {
+          const sourceOffset = (h - row - 1) * w * 4;
+          output.set(pixels.subarray(sourceOffset, sourceOffset + w * 4), ((top + row) * width + left) * 4);
         }
         completedTiles += 1;
         yield { completedTiles, totalTiles };
@@ -338,6 +347,34 @@ export function captureStudioVrmRgba(
   while (!step.done) step = tiles.next();
   if (!step.value) throw new Error(captureNotice("unfinished"));
   return step.value;
+}
+
+/**
+ * 전신 카드 한 장만 제출한다. 첫 대기 전에 렌더러·장면 상태를 복구하고, 읽기가 끝나면
+ * 성공·실패에 관계없이 전용 렌더 타깃을 해제한다. 다중 타일 원고는 별도의 취소·진행 경로를 쓴다.
+ */
+export async function captureStudioVrmPreviewRgba(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  dimensions: StudioVrmRasterCaptureDimensions,
+  background: StudioVrmRasterCaptureBackground = {},
+): Promise<Uint8ClampedArray> {
+  const { width, height } = assertDimensions(dimensions);
+  if (Math.max(width, height) > STUDIO_VRM_CAPTURE_TILE_EDGE) throw new RangeError("미리보기 한 장의 크기를 넘었습니다.");
+  const tiles = captureStudioVrmRgbaTiles(renderer, scene, camera, dimensions, background, { preview: true });
+  try {
+    for (;;) {
+      const next = tiles.next();
+      if (next.done) {
+        if (!next.value) throw new Error(captureNotice("unfinished"));
+        return next.value;
+      }
+      if (next.value.readback) await next.value.readback;
+    }
+  } finally {
+    tiles.return(undefined);
+  }
 }
 
 function yieldStudioVrmCapture(signal: AbortSignal | undefined): Promise<void> {
@@ -387,7 +424,9 @@ export async function captureStudioVrmRgbaCooperatively(
   };
   assertCurrent();
   await yieldStudioVrmCapture(options.signal);
-  const tiles = captureStudioVrmRgbaTiles(renderer, scene, camera, dimensions, background, true, options.prepareTile, outlineScale);
+  const tiles = captureStudioVrmRgbaTiles(renderer, scene, camera, dimensions, background, {
+    cooperative: true, prepareTile: options.prepareTile, screenOutlineScale: outlineScale,
+  });
   try {
     for (;;) {
       assertCurrent();

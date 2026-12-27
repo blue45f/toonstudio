@@ -2,7 +2,7 @@ import { Box3, Mesh, PerspectiveCamera, Vector3 } from "three";
 
 import { CAMERA_PRESETS } from "../../vrm/studio-vrm-poser-catalogs";
 import { fitStudioVrmPreviewCamera } from "../../vrm/studio-vrm-preview-framing";
-import { captureStudioVrmRgba, encodeStudioVrmCapturePngBlob } from "../../vrm/studio-vrm-raster-capture";
+import { captureStudioVrmPreviewRgba, captureStudioVrmRgba, encodeStudioVrmCapturePngBlob } from "../../vrm/studio-vrm-raster-capture";
 import { normalizeCameraPresetForVrmForward } from "../../vrm/vrm-forward-axis-normalizer";
 
 import { frameCharacterThumbnail } from "./character-thumbnail-frame";
@@ -104,17 +104,20 @@ export async function captureCharacterThumbnail(
   if (!current() || typeof h.acquireVrmCaptureOperation !== "function" || typeof h.releaseVrmCaptureOperation !== "function"
     || !h.acquireVrmCaptureOperation(operation, "portrait")) return null;
   let releaseHelpers: (() => void) | undefined;
-  let rgba: Uint8ClampedArray;
+  let submitted: Uint8ClampedArray | Promise<Uint8ClampedArray>;
   try {
     releaseHelpers = h.acquireVrmCaptureHelperLease?.({ subjectOnly: true });
     const portrait = thumbnailCamera(vrm, camera);
     if (!portrait) return null;
-    rgba = captureStudioVrmRgba(gl, scene, portrait, SIZE, { alpha: 0 });
+    const read = operation === "thumbnail" ? captureStudioVrmPreviewRgba : captureStudioVrmRgba;
+    submitted = read(gl, scene, portrait, SIZE, { alpha: 0 });
   } finally {
     try { releaseHelpers?.(); } finally { h.releaseVrmCaptureOperation(operation); }
   }
+  const rgba = submitted instanceof Uint8ClampedArray ? submitted : await submitted;
+  if (!current()) return null;
   const framed = frameCharacterThumbnail(rgba, SIZE);
-  if (framed.empty || !current()) return null;
+  if (framed.empty) return null;
   const blob = await encodeStudioVrmCapturePngBlob(framed.rgba, framed.size, { signal, session: h.pngSessionRef?.current ?? undefined });
   return current() ? blob : null;
 }
