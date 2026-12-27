@@ -130,8 +130,8 @@ describe("모바일 전체 메뉴", () => {
     expect(dialog.querySelectorAll(".site-menu-tile")).toHaveLength(6);
     expect(dialog.querySelectorAll("[data-menu-group]")).toHaveLength(7);
     expect(dialog.querySelectorAll("[data-menu-group]:not([hidden])")).toHaveLength(0);
-    // 첫 화면에서 누를 것은 열여섯 개를 넘지 않는다. 앱 설치는 '내 공간' 안에 있다.
-    const pressable = [...dialog.querySelectorAll("a[href], button, input")].filter((element) => !element.closest("[hidden]"));
+    // 첫 화면에서 누를 것은 열여섯 개를 넘지 않는다. 앱 설치는 '내 공간'에, 보조·실험실 링크는 닫힌 '더 둘러보기'에 둔다.
+    const pressable = [...dialog.querySelectorAll("a[href], button, input")].filter((element) => !element.closest("[hidden], details:not([open])"));
     expect(pressable.length).toBeLessThanOrEqual(16);
     expect([...dialog.querySelectorAll("a.site-menu-group__all")].map((link) => link.getAttribute("href"))).toEqual([
       "/sitemap/create", "/sitemap/stage3d", "/sitemap/publish", "/sitemap/grow",
@@ -140,6 +140,41 @@ describe("모바일 전체 메뉴", () => {
     expect(dialog.querySelector('a[href="/production"]')).not.toBeNull();
     expect(dialog.querySelector('a[href="/studio/bg3d"]')).not.toBeNull();
     expect(dialog.querySelector('a[href="/play"]')).not.toBeNull();
+  });
+
+  it("3대 창작 여정 그룹(그리기·연재/팀·소재/배움)을 표시하고 보조 링크는 닫힌 단일 깊이 더 둘러보기로 접는다", async () => {
+    await renderReadyMenu(true, vi.fn(), "/production");
+    const dialog = screen.getByRole("dialog");
+    const journeySection = within(dialog).getByRole("region", { name: "창작 여정 3그룹" });
+    const journeyItems = [...journeySection.querySelectorAll<HTMLElement>("[data-journey-group]")];
+    expect(journeyItems.map((el) => el.getAttribute("data-journey-group"))).toEqual([
+      "draw", "series-team", "assets-learn",
+    ]);
+    expect(journeyItems.map((el) => el.querySelector("p")?.textContent)).toEqual([
+      "그리기", "연재/팀", "소재/배움",
+    ]);
+    expect(journeySection.querySelectorAll('[data-active="true"]')).toHaveLength(1);
+    expect(journeySection.querySelector('[data-active="true"]')?.getAttribute("data-journey-group")).toBe("series-team");
+
+    const allDetails = [...dialog.querySelectorAll<HTMLDetailsElement>("details")];
+    expect(allDetails).toHaveLength(1);
+    const exploreMore = allDetails[0]!;
+    expect(exploreMore.getAttribute("data-site-menu-explore-more")).toBe("true");
+    expect(exploreMore.open).toBe(false);
+    expect(exploreMore.querySelector("details")).toBeNull();
+    const summary = exploreMore.querySelector("summary");
+    expect(summary?.textContent).toContain("더 둘러보기");
+    expect(summary?.className).toContain("min-h-11");
+
+    const groupedLinks = [...exploreMore.querySelectorAll<HTMLElement>("[data-explore-journey-group]")];
+    expect(groupedLinks.map((el) => el.getAttribute("data-explore-journey-group"))).toEqual([
+      "draw", "series-team", "assets-learn",
+    ]);
+    const exploreLinks = [...exploreMore.querySelectorAll<HTMLAnchorElement>("a[href]")];
+    expect(exploreLinks).toHaveLength(6);
+    for (const link of exploreLinks) {
+      expect(link.className).toContain("min-h-11");
+    }
   });
 
   it("작품 시작하기와 내 작업을 앞에 두고 상세 디렉터리·도움말로 연결한다", async () => {
