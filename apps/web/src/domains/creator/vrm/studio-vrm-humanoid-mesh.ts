@@ -4,7 +4,7 @@
  * 이전 생성기는 관절마다 육면체 하나씩, 총 15개 박스를 붙인 마네킹이었다. 이 모듈은 같은
  * {@link AvatarForgeState} 를 받아 단면 스윕(로프트)으로 몸통·팔·다리를, 변형 타원체로 두상을,
  * 두개골 표면에 붙는 패치로 눈·눈썹·입을 만들고, 아바타 조형 패널이 이미 쓰고 있는
- * {@link buildAvatarForgeHairParts} 헤어 계획을 그대로 구워 넣는다.
+ * {@link buildGeneratedHairParts} 헤어 계획을 그대로 구워 넣는다.
  *
  * 설계 규칙
  *  - **순수·결정론적**: three.js 도 캔버스도 쓰지 않는다. 같은 상태면 같은 정점이 나온다.
@@ -18,9 +18,9 @@
  *    텍스처가 아니라 지오메트리로 만들고, 눈/눈썹/입 패치의 파라미터를 바꿔 델타를 굽는다.
  *    덕분에 생성 캐릭터가 눈 깜빡임 안정화·웹캠 트래킹·표정 적용 경로에 그대로 올라탄다.
  */
-
 import { fitStudioVrmGeneratedHairLock, seatGeneratedHairKnot, shapeGeneratedLock, type StudioVrmGeneratedHairFit } from "./studio-vrm-generated-hair-lock-fit";
-import { buildAvatarForgeHairParts, type AvatarForgeHairPart, type AvatarForgeState } from "./studio-vrm-avatar-forge";
+import type { AvatarForgeHairPart, AvatarForgeState } from "./studio-vrm-avatar-forge";
+import { buildGeneratedHairParts } from "./studio-vrm-avatar-forge-hair-layers";
 import { shortHairCapAngle, shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
 import {
   buildStudioVrmHumanoidMaterials, materialForStudioVrmHairColor, STUDIO_VRM_HUMANOID_MATERIALS,
@@ -1233,7 +1233,7 @@ function planHairRig(
  * 보여 줄 때 쓴다 — 정수리에 얹힌 번·짧은 덩어리는 체인이 없어 배율을 걸어도 그대로다.
  */
 export function buildStudioVrmHumanoidHairRig(state: AvatarForgeState, scalpFit = false): StudioVrmHairRig | null {
-  const parts = buildAvatarForgeHairParts(state);
+  const parts = buildGeneratedHairParts(state);
   if (parts.length === 0) return null;
   return planHairRig(buildStudioVrmRig({ proportions: state.proportions, face: state.face }), state, parts, STUDIO_VRM_HUMANOID_MESH_VERSION, scalpFit).hairAutoRig;
 }
@@ -1244,7 +1244,7 @@ function buildHair(
   materials: StudioVrmExportMaterial[],
   meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean,
 ): { readonly primitives: StudioVrmExportPrimitive[]; readonly hairRig: StudioVrmHairRig | null } | null {
-  const parts = buildAvatarForgeHairParts(state);
+  const parts = buildGeneratedHairParts(state);
   if (parts.length === 0) return null;
   const builders = new Map<number, SurfaceBuilder>();
   const skin = only(rig, "head");

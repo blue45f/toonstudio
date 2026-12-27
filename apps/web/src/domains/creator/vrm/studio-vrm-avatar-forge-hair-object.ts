@@ -26,7 +26,7 @@ import {
   type StudioVrmBodyMtoonProfile,
   type StudioVrmHairMaterialBundle,
 } from "./studio-vrm-custom-part-material";
-import { cropPixieHairPart, fitHairEnds, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
+import { cropPixieHairPart, fitHairEnds, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, tiedHairWisps, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
 import { layerTiedHairEnds } from "./studio-vrm-tied-hair-layers";
 import { fitStudioVrmCurtainFringe } from "./studio-vrm-curtain-fringe";
 import { shortHairCapStyle } from "./studio-vrm-short-hair-fit";
@@ -538,49 +538,7 @@ export function expandAvatarForgeHairPartsForRender(
       }),
     );
   } else if (baseBang && hair.bangStyle !== "none") {
-    const wispLength = 0.26 * Math.min(1.1, l);
-    expanded.push(
-      deriveRenderHairStrand(baseBang, {
-        id: "temple-wisp-left",
-        role: "side",
-        position: [-0.41, -0.06, 0.18],
-        rotation: [0.03, 0, 0.05],
-        scale: [0.105 * w, wispLength, 0.075 * w],
-        taper: 0.68,
-        curl: Math.max(baseBang.curl, 0.22),
-      }),
-      deriveRenderHairStrand(baseBang, {
-        id: "temple-wisp-right",
-        role: "side",
-        position: [0.41, -0.06, 0.18],
-        rotation: [0.03, 0, -0.05],
-        scale: [0.105 * w, wispLength, 0.075 * w],
-        taper: 0.68,
-        curl: Math.max(baseBang.curl, 0.22),
-      }),
-      deriveRenderHairStrand(baseBang, {
-        id: "cheek-wisp-left",
-        role: "side",
-        position: [-0.365, -0.1, 0.225],
-        rotation: [0.04, 0, -0.09],
-        scale: [0.082 * w, cheekWispLength * 0.85, 0.06 * w],
-        taper: 0.78,
-        curl: Math.max(baseBang.curl, 0.26),
-        wave: 0.16,
-        waveFrequency: 2.2,
-      }),
-      deriveRenderHairStrand(baseBang, {
-        id: "cheek-wisp-right",
-        role: "side",
-        position: [0.365, -0.1, 0.225],
-        rotation: [0.04, 0, 0.09],
-        scale: [0.082 * w, cheekWispLength * 0.85, 0.06 * w],
-        taper: 0.78,
-        curl: Math.max(baseBang.curl, 0.26),
-        wave: 0.16,
-        waveFrequency: 2.2,
-      }),
-    );
+    expanded.push(...tiedHairWisps(baseBang, hair));
   }
 
   // 흐르는 스타일(웨이브·롱·보브·히메컷·반묶음): 외곽 S-웨이브 사이드 커튼 + 다층 뒷머리 드레이프 리본 전개
