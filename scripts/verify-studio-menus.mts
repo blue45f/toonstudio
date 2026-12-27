@@ -34,7 +34,7 @@ import {
 } from "./lib/studio-menu-verifier-floating-layout";
 import { assertRailTools } from "./lib/studio-menu-verifier-rail";
 import { closeStudioMenuVerifierDropdown, closeStudioMenuVerifierProject, prepareStudioMenuVerifierSurface, studioMenuVerifierRail } from "./lib/studio-menu-verifier-surface";
-import { openStudioExportPanel, runStudioClarityAction, showStudioProjectWindowTools, visibleStudioControl, waitForStudioShellHydration } from "./lib/studio-shell-interactions";
+import { openStudioExportPanel, runStudioClarityAction, showStudioProjectWindowTools, visibleStudioControl, waitForStudioCanvasMenu } from "./lib/studio-shell-interactions";
 import {
   classifyStudioCanvasResizeResult, KAKAO_CANVAS_SIZE, NAVER_CANVAS_SIZE, parseStudioLogicalCanvasSize,
   sameCanvasSize, STUDIO_LOGICAL_CANVAS_SELECTOR, type CanvasSize,
@@ -1435,9 +1435,9 @@ async function main() {
     await page.goto(`${url}?uiMode=full`, { waitUntil: "domcontentloaded", timeout: 30000 }); // 밀도는 앱 설정(기본 simple)이 정하므로 full 은 시작 힌트로 요청
     await page.waitForTimeout(900);
     await dismissOverlays(page);
-    const { waitForStudioCanvasTools } = await import("../e2e/helpers/studio-canvas-entry");
-    await waitForStudioCanvasTools(page, page.locator('[data-studio-editor="true"]:visible'), 45_000);
-    await waitForStudioShellHydration(page, 45_000);
+
+    await page.locator('[data-studio-editor="true"], [data-studio-app-shell="true"]').first().waitFor({ state: "attached", timeout: 45_000 });
+    await waitForStudioCanvasMenu(page, 45_000);
     await dismissCinematicCanvasWelcome(page).catch(() => false);
     await page.keyboard.press("Escape").catch(() => undefined);
     await prepareStudioMenuVerifierSurface(page, 20_000);
