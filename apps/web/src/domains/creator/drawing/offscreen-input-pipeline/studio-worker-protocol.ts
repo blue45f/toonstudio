@@ -174,8 +174,14 @@ export class ZeroAllocCanvasPointerCoalescer {
     this.layoutValid = true;
   }
 
+  private ensureLayout(canvas: HTMLCanvasElement): void {
+    if (!this.layoutValid || this.cachedCanvas !== canvas || canvas.width !== this.cachedCw || canvas.height !== this.cachedCh) {
+      this.refreshLayout(canvas);
+    }
+  }
+
   public sampleSingle(ev: PointerEvent, canvas: HTMLCanvasElement, vpX: number, vpY: number): NativePointerSampleLike {
-    this.refreshLayout(canvas);
+    this.ensureLayout(canvas);
     return writeRelativeSampleInto(
       ev, this.rectLeft, this.rectTop, this.scaleX, this.scaleY,
       this.cachedCw, this.cachedCh, vpX, vpY, this.singleScratch,
@@ -183,9 +189,7 @@ export class ZeroAllocCanvasPointerCoalescer {
   }
 
   public sampleCoalescedMove(ev: PointerEvent, canvas: HTMLCanvasElement, vpX: number, vpY: number): NativeCanvasPointerEventLike {
-    if (!this.layoutValid || this.cachedCanvas !== canvas || canvas.width !== this.cachedCw || canvas.height !== this.cachedCh) {
-      this.refreshLayout(canvas);
-    }
+    this.ensureLayout(canvas);
     const left = this.rectLeft, top = this.rectTop, sx = this.scaleX, sy = this.scaleY, cw = this.cachedCw, ch = this.cachedCh;
     const base = writeRelativeSampleInto(ev, left, top, sx, sy, cw, ch, vpX, vpY, this.moveBaseScratch);
     const cRaw = typeof ev.getCoalescedEvents === "function" ? ev.getCoalescedEvents() : null;
