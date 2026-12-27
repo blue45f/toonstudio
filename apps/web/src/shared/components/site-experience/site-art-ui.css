@@ -14,8 +14,9 @@
   color: var(--color-fg-2);
   font-size: 14px;
   font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: normal;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
 }
 
 .site-shortcuts__list {
@@ -34,9 +35,11 @@
   min-height: 44px;
   padding: 8px 4px;
   margin-inline: -4px;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   color: var(--color-fg);
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
   text-decoration: none;
   word-break: keep-all;
   transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -67,7 +70,13 @@
 .site-shortcuts__link:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: 0.625rem;
+}
+
+/* 이미지 프레임 1px 안쪽 헤어라인 — 투명 컷아웃 아이콘은 제외한다. */
+.route-purpose-scene__media > img:not([aria-hidden="true"]) {
+  outline: 1px solid color-mix(in oklch, var(--color-fg) 10%, transparent);
+  outline-offset: -1px;
 }
 
 @media (width < 640px) {
@@ -89,9 +98,21 @@
   border-top-color: var(--color-fg);
 }
 
+:root[data-design-theme="contrast"] .route-purpose-scene__media > img:not([aria-hidden="true"]) {
+  outline-color: var(--color-line-strong);
+}
+
 @media (forced-colors: active) {
   .site-shortcuts {
     border-top-color: CanvasText;
+  }
+
+  .site-shortcuts__link:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .route-purpose-scene__media > img:not([aria-hidden="true"]) {
+    outline-color: CanvasText;
   }
 }
 
@@ -102,4 +123,7 @@
   color: var(--color-fg-2);
   font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  word-break: keep-all;
 }
