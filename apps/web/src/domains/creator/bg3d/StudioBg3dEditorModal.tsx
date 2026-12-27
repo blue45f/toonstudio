@@ -77,6 +77,7 @@ import {
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
 import type { StageShotFileAction } from "./studio-stage-shot-file";
 import { StudioBg3dInsertProgress } from "./StudioBg3dInsertProgress";
+import { preventStudioBg3dInsertRepeat } from "./studio-bg3d-return-focus";
 import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import {
   DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
@@ -443,6 +444,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
   return (
     <div
       ref={modalDialogRef}
+      onKeyDownCapture={preventStudioBg3dInsertRepeat}
       aria-hidden={!open || undefined}
       aria-modal={open ? "true" : undefined}
       aria-labelledby="studio-bg3d-dialog-title"

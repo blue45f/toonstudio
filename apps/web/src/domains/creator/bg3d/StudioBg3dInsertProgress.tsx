@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import { STUDIO_BG3D_CONTROL_BUTTON, studioBg3dClassNames } from "./studio-bg3d-editor-ui";
+import { restoreStudioBg3dInsertFocus } from "./studio-bg3d-return-focus";
 
 /** 촬영 중에는 본문이 inert다. 카메라 크기를 바꾸지 않고 헤더에서 진행과 중단을 제공한다. */
 export function StudioBg3dInsertProgress({ task }: { readonly task: StudioBg3dInsertTask }) {
@@ -16,13 +17,7 @@ export function StudioBg3dInsertProgress({ task }: { readonly task: StudioBg3dIn
     button?.focus({ preventScroll: true });
     return () => {
       if (!dialog || !task.cancelledByUser) return;
-      queueMicrotask(() => {
-        const doc = dialog.ownerDocument;
-        if (!dialog.isConnected || (doc.activeElement !== doc.body && doc.activeElement !== dialog)) return;
-        const target = dialog.querySelector<HTMLElement>(".scene-assistant__primary:enabled")
-          ?? dialog.querySelector<HTMLElement>("[data-bg3d-initial-focus]:enabled");
-        target?.focus({ preventScroll: true });
-      });
+      queueMicrotask(() => restoreStudioBg3dInsertFocus(dialog));
     };
   }, [task]);
   const label = typeof progress === "object" ? bt("촬영", "Capture") + " " + progress.completed + " / " + progress.total
@@ -41,7 +36,6 @@ export function StudioBg3dInsertProgress({ task }: { readonly task: StudioBg3dIn
     <button ref={cancel} type="button" data-bg3d-initial-focus="true" data-testid="bg3d-insert-cancel"
       className={studioBg3dClassNames(STUDIO_BG3D_CONTROL_BUTTON, "border-line bg-card text-fg hover:bg-raised aria-disabled:cursor-wait aria-disabled:text-fg-2")}
       aria-label={bt("원고 넣기 취소", "Cancel insertion")} aria-describedby={statusId} aria-disabled={locked}
-      onKeyDown={event => { if (event.repeat && event.key === "Enter") event.preventDefault(); }}
       onClick={locked ? undefined : task.cancel}>
       {bt("취소", "Cancel")}
     </button>

@@ -8,7 +8,11 @@ import { assertStudioSixPassActorCoverage } from "./studio-bg3d-six-pass-cast";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
-import { assertStudioBg3dCaptureEnvironmentCurrent } from "./studio-bg3d-capture-environment-receipt";
+import {
+  assertStudioBg3dCaptureEnvironmentCurrent, attachStudioBg3dCaptureEnvironmentReceipt,
+  type StudioBg3dCaptureEnvironmentReceipt,
+} from "./studio-bg3d-capture-environment-receipt";
+import { createStudioBg3dCaptureWindowMatcher, StudioBg3dCaptureFrameChangedError } from "./studio-bg3d-capture-frame-view-offset";
 import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission";
 import type { StudioBackground3DInsertResult, StudioBg3dLtRenderSettings, StudioBg3dMagicBabylonBackend, StudioBg3dMagicSelectionSnapshot, StudioBg3dSceneDocument } from "./studio-bg3d-editor-runtime-bindings"; import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
 import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy";
@@ -293,14 +297,19 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       const pinnedCut = ltSettingsSnapshot.sixPassLt && adapted.document.pinnedVersionedCut?.source.linkedVrm ? adapted.document.pinnedVersionedCut : undefined;
       if (pinnedCut && !h.frozenCut) throw new Error("고정한 배우의 원본을 불러온 뒤 6패스를 만들 수 있어요.");
       // Apply a camera view offset only for crop frames and fail closed if it cannot be acquired.
-      const releaseCaptureFrameViewOffset = applyStudioBg3dCaptureFrameViewOffset(
-        captureRef.current.adapter === captureAdapter ? captureRef.current.camera : null,
-        captureFrame,
-        sourceSize,
-      );
+      const captureCamera = captureRef.current.camera;
+      if (!captureCamera || captureAdapterIsStale()) throw new StudioBg3dCaptureFrameChangedError();
+      const releaseCaptureFrameViewOffset = applyStudioBg3dCaptureFrameViewOffset(captureCamera, captureFrame, sourceSize);
       if (!releaseCaptureFrameViewOffset) {
         throw new Error("LT capture frame could not be applied to the live camera.");
       }
+      const matchesFrame = createStudioBg3dCaptureWindowMatcher(captureCamera);
+      const assertFrameCurrent = () => {
+        if (captureAdapterIsStale() || captureRef.current.camera !== captureCamera || !matchesFrame()) {
+          throw new StudioBg3dCaptureFrameChangedError();
+        }
+      };
+      let submittedEnvironment: StudioBg3dCaptureEnvironmentReceipt | undefined;
       if (linkedColorCapture) {
         // 취소하면 GPU에 제출하지 않고 일반 캡처와 동일하게 원래 투영과 잠금을 복구한다.
         let proceed = false;
@@ -327,6 +336,10 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
           ? { includeNormals: true } : {}),
       }, {
         signal: insertController.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint, manuscript: true,
+        beforeSubmit: environment => {
+          assertFrameCurrent();
+          submittedEnvironment = environment;
+        },
         onBand: (completed, total) => insertController.update({ completed, total }),
       })
         .catch((error: unknown) => {
@@ -335,7 +348,12 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
             insertPhase = "character-capture";
             throw error;
           }
-          return recoverStudioBg3dCaptureOrRethrow(error, {
+          // 환경 로드·구도 검증 단계의 실패에는 대체할 화면이 없다. 실제 제출 때의 환경만 허용한다.
+          if (!submittedEnvironment || insertController.signal.aborted) throw error;
+          submittedEnvironment.assertCurrent(expectedEnvironmentFingerprint);
+          assertFrameCurrent();
+          const fallback = recoverStudioBg3dCaptureOrRethrow(error, {
+            frame: captureFrame,
             viewportHost: viewportHostRef.current, width: captureSize.width, height: captureSize.height,
             background: captureBackgroundRequest, aborted: insertController.signal.aborted,
             sixPassLocked: Boolean(pinnedCut || ltSettingsSnapshot.sixPassLt || ltSettingsSnapshot.line.distanceWidth || studioBg3dToneNeedsDepth(ltSettingsSnapshot.tone)),
@@ -343,6 +361,8 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
             objectScopeLocked: adapted.document.output.objectScope != null,
             sectionLocked: adapted.document.render.sectionPlanes?.some((plane: import("../contracts/studio-bg3d-section-planes").StudioBg3dSectionPlane) => plane.enabled),
           });
+          attachStudioBg3dCaptureEnvironmentReceipt(fallback, submittedEnvironment);
+          return fallback;
         })
         // 성공·실패·취소 어느 쪽이든 라이브 카메라를 원래 view 창으로 되돌린다(멱등).
         .finally(releaseCaptureFrameViewOffset);

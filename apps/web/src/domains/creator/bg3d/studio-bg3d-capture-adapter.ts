@@ -9,7 +9,7 @@ import type { StudioBg3dTiledCaptureSession } from "./studio-bg3d-tiled-session"
 
 import { assertStudioBg3dCaptureBudget } from "./studio-bg3d-capture-budget";
 import { acquireStudioBg3dCaptureEnvironmentForAdapter } from "./studio-bg3d-capture-environment-adapter";
-import { attachStudioBg3dCaptureEnvironmentReceipt } from "./studio-bg3d-capture-environment-receipt";
+import { attachStudioBg3dCaptureEnvironmentReceipt, type StudioBg3dCaptureEnvironmentReceipt } from "./studio-bg3d-capture-environment-receipt";
 
 export type StudioBg3dCaptureEngineId =
   | "three"
@@ -115,6 +115,8 @@ export interface StudioBg3dCaptureOperationOptions {
   readonly rasterTimeoutMs?: number;
   /** 캡처 host가 동결한 정본 요청을 실제 적용 세대와 대조한다. */
   readonly expectedEnvironmentFingerprint?: string;
+  /** 환경 준비가 끝난 직후, 첫 렌더 제출과 같은 호출 스택에서 구도를 확인한다. */
+  readonly beforeSubmit?: (environment: StudioBg3dCaptureEnvironmentReceipt | undefined) => void;
 }
 
 export interface AcquireStudioBg3dCaptureAdapterAfterViewTransitionInput {
@@ -455,6 +457,7 @@ export async function captureStudioBg3dRaster(
   const environmentReceipt = environmentReady ? await environmentReady : undefined;
   throwIfCaptureOperationAborted(options.signal);
   environmentReceipt?.assertCurrent(options.expectedEnvironmentFingerprint);
+  options.beforeSubmit?.(environmentReceipt);
   const captured = await waitForStudioBg3dCapturePhase(
     adapter.capture(requestSnapshot),
     options.rasterTimeoutMs === undefined ? options : { ...options, timeoutMs: options.rasterTimeoutMs },

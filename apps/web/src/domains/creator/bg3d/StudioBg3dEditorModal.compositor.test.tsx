@@ -524,6 +524,22 @@ describe("BG3D modal compositor boundary", () => {
     expect(screen.queryByTestId("bg3d-insert-progress")).toBeNull();
   });
 
+  it.each(["simple", "pro"] as const)("%s에서 취소한 Enter를 누르고 있어도 복귀한 원고 넣기·닫기가 실행되지 않는다", async mode => {
+    const task = new StudioBg3dInsertTask(), action = vi.fn();
+    const captureTestChildren = <button type="button" className="scene-assistant__primary" onClick={action}>원고 넣기</button>;
+    const h = host({ defaultExperienceMode: mode, captureTestChildren, requestUserClose: action });
+    const view = renderModal({ ...h, isCapturing: true, ltInsertAbortRef: { current: task } });
+    const cancel = screen.getByRole("button", { name: "원고 넣기 취소" });
+    expect(fireEvent.keyDown(cancel, { key: "Enter", repeat: true })).toBe(false);
+    fireEvent.click(cancel);
+    await act(async () => view.rerender(<StudioBg3dEditorModal h={h} />));
+    const target = screen.getByRole("button", { name: mode === "simple" ? "원고 넣기" : "닫기" });
+    expect(document.activeElement).toBe(target);
+    expect(fireEvent.keyDown(target, { key: "Enter", repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(target, { key: "Enter" })).toBe(true);
+    fireEvent.click(target); expect(action).toHaveBeenCalledOnce();
+  });
+
   it("원고를 적용하는 동안 취소 버튼은 초점을 유지하며 저장을 중단하지 않는다", () => {
     const task = new StudioBg3dInsertTask();
     renderModal(host({ isCapturing: true, ltInsertAbortRef: { current: task } }));
