@@ -64,7 +64,6 @@
     "test-only-module:apps/web/src/domains/creator/brush/studio-brush-quality-curation.ts",
     "test-only-module:apps/web/src/domains/creator/brush/studio-brush-quality-portfolio-counts.ts",
     "test-only-module:apps/web/src/domains/creator/brush/studio-brush-studio-contract.ts",
-    "test-only-module:apps/web/src/domains/creator/brush/studio-brush-worker-client.ts",
     "test-only-module:apps/web/src/domains/creator/brush/studio-chromatography-ink.ts",
     "test-only-module:apps/web/src/domains/creator/brush/studio-drawing-library-strategy.ts",
     "test-only-module:apps/web/src/domains/creator/brush/studio-ink-envelope-webcrypto-attestation.ts",
