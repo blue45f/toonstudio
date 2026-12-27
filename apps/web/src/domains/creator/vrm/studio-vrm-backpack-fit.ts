@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
+import { Matrix4, Quaternion, type SkinnedMesh, Vector3, type Object3D } from "three";
 
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 import type { Quat4 } from "./studio-vrm-prop-sockets";
@@ -18,6 +18,10 @@ export interface VrmBackpackFit {
 export const BACKPACK_ARM_SPAN_M = 0.25;
 const SAMPLE_BUDGET = 6_144;
 
+function isSkinnedMesh(node: Object3D): node is SkinnedMesh {
+  return "isSkinnedMesh" in node && node.isSkinnedMesh === true;
+}
+
 function backDepth(
   vrm: VRM, toChest: Matrix4, shoulder: Vector3, left: Vector3, up: Vector3, forward: Vector3, span: number,
 ) {
@@ -30,7 +34,7 @@ function backDepth(
   const meshes: { mesh: SkinnedMesh; eligible: boolean[] }[] = [];
   let total = 0;
   vrm.scene.traverse(node => {
-    if (!(node instanceof SkinnedMesh) || isStudioAuthoredAttachment(node)) return;
+    if (!isSkinnedMesh(node) || isStudioAuthoredAttachment(node)) return;
     const { position, skinIndex, skinWeight } = node.geometry.attributes;
     if (!position || skinIndex?.count !== position.count || skinWeight?.count !== position.count
       || skinIndex.itemSize !== 4 || skinWeight.itemSize !== 4) return;

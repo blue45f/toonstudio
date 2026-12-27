@@ -359,8 +359,7 @@ describe("ToonStudio everyday prop pack v4", () => {
     const eyeDistance = headMetric * 0.355;
     const headWidth = headMetric * REFERENCE_HEAD_WIDTH_PER_HEAD_METRIC;
     const headDepth = headMetric * REFERENCE_HEAD_DEPTH_PER_HEAD_METRIC;
-    // The backpack fit clamps to its minimum scale on every bundled rig, so its footprint is
-    // judged against the design-reference shoulder width the fit profile was authored for.
+    // 쇄골 본의 피벗 간격과 실제 어깨너비가 달라서 원본 가방을 설계한 기준 너비와 비교한다.
     const visualShoulderWidth = propDefById("backpack")!.fit.designReference;
 
     const cap = await parseScene("everyday_cap.glb");

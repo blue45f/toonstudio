@@ -134,6 +134,25 @@ describe("여행자 백팩의 등판과 어깨끈", () => {
     expect(resolvePropAttachment(def, restored, metrics)).toEqual(actual);
   });
 
+  it.each([[1.29, 0.385], [1.37, 0.41], [1.455, 0.365], [1.224, 0.479]])(
+    "키 %sm에 팔뿌리 간격 %sm인 체형도 실측 키에 맞춰 한도를 적용한다",
+    (avatarHeight, armSpanM) => {
+      const { def, item, rig } = backpack();
+      const body = sanitizeVrmPropRigMetrics({
+        ...metrics, avatarHeight, sources: { ...metrics.sources, avatarHeight: "measured" },
+        backpack: { ...metrics.backpack!, armSpanM },
+      });
+      const fit = resolvePropAttachment(def, item, body);
+      expect(fit.fit.wasClamped).toBe(true);
+      expect(fit.fit.measured).toBeCloseTo(armSpanM);
+      expect(fit.scale).toBeGreaterThanOrEqual(def.fit.minScale);
+      expect(fit.scale * 0.403).toBeLessThan(avatarHeight * 0.23);
+      expect(resolvePropAttachment(def, { ...item, rig: { ...rig, deltaScale: 1.15 } }, body).scale)
+        .toBeCloseTo(fit.scale * 1.15);
+      expect(resolvePropAttachment(def, { ...item, rig: { ...rig, autoScale: false } }, body).scale).toBe(1);
+    },
+  );
+
   it("비균일 체형에서는 본 좌표와 가방의 월드 크기를 중복 환산하지 않는다", () => {
     const { def, item, rig } = backpack();
     const scaled = scaleVrmPropRigMetrics(metrics, { width: 0.8, height: 1.25 });

@@ -654,7 +654,11 @@ export function getPropFitStatus(
   }
 
   const requestedScale = measured / profile.designReference;
-  const fitScale = clamp(requestedScale, profile.minScale, profile.maxScale);
+  // 양쪽 팔뿌리가 먼 체형도 가방이 골반을 덮지 않도록 원본 높이(403mm)를 키의 약 1/5로 제한한다.
+  const maxScale = backpack && metrics.sources.avatarHeight === "measured"
+    ? clamp(metrics.avatarHeight * 0.215 / 0.403, profile.minScale, profile.maxScale)
+    : profile.maxScale;
+  const fitScale = clamp(requestedScale, profile.minScale, maxScale);
   const wasClamped = Math.abs(requestedScale - fitScale) > 1e-6;
   const source = reference === "hand"
     ? metrics.sources.hand
