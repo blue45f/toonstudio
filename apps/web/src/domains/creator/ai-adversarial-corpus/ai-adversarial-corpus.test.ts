@@ -186,5 +186,32 @@ describe("ai-adversarial-corpus (340+ 한국형 PII · 장문 원고 · 입력 �
         error: "missing_json_root_container",
       });
     });
+
+    it("문자열 내부의 전각 따옴표·역슬래시를 파싱 전에 손상시키지 않고 reviver에서 정규화한다", () => {
+      const fullwidthQuoted = recoverMalformedAiJson('{"text":"＂안녕＂"}');
+      expect(fullwidthQuoted.ok).toBe(true);
+      if (!fullwidthQuoted.ok) return;
+      expect(fullwidthQuoted.value).toEqual({ text: '"안녕"' });
+
+      const fullwidthSlashAndPii = recoverMalformedAiJson(
+        '｛"path"："C:＼＼dir"， "contact"："０１０-８２９１-４４０２"｝',
+      );
+      expect(fullwidthSlashAndPii.ok).toBe(true);
+      if (!fullwidthSlashAndPii.ok) return;
+      expect(fullwidthSlashAndPii.redactedCount).toBe(1);
+      expect((fullwidthSlashAndPii.value as { path: string }).path).toBe("C:\\\\dir");
+    });
+
+    it("이미 닫힌 내부 객체·배열 뒤에서 루트만 잘린 JSON의 값을 null로 덮어쓰지 않는다", () => {
+      const closedSubarray = recoverMalformedAiJson('{"cuts":[{"cut":1}]');
+      expect(closedSubarray.ok).toBe(true);
+      if (!closedSubarray.ok) return;
+      expect(closedSubarray.value).toEqual({ cuts: [{ cut: 1 }] });
+
+      const closedSubarrayWithExtraKey = recoverMalformedAiJson('{"cuts":[{"cut":1}],"dangling"');
+      expect(closedSubarrayWithExtraKey.ok).toBe(true);
+      if (!closedSubarrayWithExtraKey.ok) return;
+      expect(closedSubarrayWithExtraKey.value).toEqual({ cuts: [{ cut: 1 }] });
+    });
   });
 });

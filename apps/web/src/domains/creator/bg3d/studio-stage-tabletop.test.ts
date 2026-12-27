@@ -215,6 +215,42 @@ describe("상판에 소품 놓기", () => {
     expect(outside.position.toArray()).toEqual(initial.position.toArray());
   });
 
+  it("책상이 다른 부모 모델 아래에 중첩돼도 자기 메시로 상판을 막지 않고 부모·형제 장애물은 반영한다", () => {
+    const schoolDesk = prop("korean-school-desk");
+    const parentModel = createBgCustomModelInstance("stage-parent", 1);
+    const parentGroup = new Group();
+    parentGroup.userData.studioBg3dEntityId = parentModel.id;
+
+    // 한국 학교 책상은 상판 높이(0.6864m)보다 전체 높이(0.75m)가 높아 자기 메시가 상판 위 공간(0.001..0.2)과 겹친다.
+    const table = new Group();
+    const deskMesh = new Mesh(new BoxGeometry(0.997, 0.75, 0.574));
+    deskMesh.position.y = 0.375;
+    table.add(deskMesh);
+    const h = hostFor("sha256:" + schoolDesk.sha256, table);
+    h.customModels[0].parentId = parentModel.id;
+    table.userData.studioBg3dEntityId = h.customModels[0].id;
+    parentGroup.add(table);
+    h.customModels.unshift(parentModel);
+    h.primitiveObjectsRef.current.set(parentModel.id, parentGroup);
+
+    const open = plan(h);
+    expect(open.position.y).toBeCloseTo(0.6864, 4);
+
+    // 부모 그룹의 자체 장애물은 여전히 상판 위 빈자리 계산에 반영된다.
+    const parentBlocker = new Mesh(new BoxGeometry(0.2, 0.2, 0.2));
+    parentBlocker.position.set(open.position.x, 0.7864, open.position.z);
+    parentGroup.add(parentBlocker);
+    const avoided = plan(h);
+    const halfCup = 0.099 / 2;
+    const blockerBox = new Box3().setFromObject(parentBlocker, true);
+    expect(
+      avoided.position.x + halfCup <= blockerBox.min.x
+      || avoided.position.x - halfCup >= blockerBox.max.x
+      || avoided.position.z + halfCup <= blockerBox.min.z
+      || avoided.position.z - halfCup >= blockerBox.max.z,
+    ).toBe(true);
+  });
+
   it("다른 소품과 겹치지 않는 자리를 다시 찾고, 여유가 없을 때와 기울어진 상판은 막는다", () => {
     const table = new Mesh(new BoxGeometry(1.107, 0.72, 0.972));
     table.rotation.y = Math.PI / 4;

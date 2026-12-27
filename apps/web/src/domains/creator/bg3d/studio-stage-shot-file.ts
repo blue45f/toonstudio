@@ -76,22 +76,27 @@ export function selectStageShotFile(format: StageShotFileFormat, images: readonl
   return { name: format === "beauty" ? "toonstudio-scene.png" : "toonstudio-scene-art.png", blob: image.png };
 }
 
-/** 장면 전체가 아닌 해당 소품의 출처만 파일에 기록한다. 이미지 픽셀·레이어·알파는 그대로 둔다. */
-export async function creditedStageShotFile(format: StageShotFileFormat, images: readonly StudioBg3dShotBatchImage[],
-  psds: readonly StudioBg3dShotBatchLayeredPsd[], scene: StudioBg3dSceneDocument): Promise<{ name: string; blob: Blob; credit?: string }> {
-  const file = selectStageShotFile(format, images, psds);
+function potteryWheelCredit(scene: StudioBg3dSceneDocument): string | null {
   const placedIds = new Set(scene.nodes.flatMap(node => node.kind === "model" ? [node.attachmentId] : []));
   const models = scene.attachments.filter(item => item.hash === POTTERY_WHEEL.sha256 && placedIds.has(item.id));
-  if (!models.length) return file;
+  if (!models.length) return null;
   const { title, provenance } = POTTERY_WHEEL;
   if (models.some(model => model.byteSize !== POTTERY_WHEEL.byteSize || !matchesAttributedPropRights(model.rights))) {
     throw new Error("물레의 원본과 저작자 표시를 확인해 주세요.");
   }
   // PNG tEXt는 Latin-1이므로 공개 출처만 영문으로 쓴다. 원고에서 입력한 자유 텍스트는 복사하지 않는다.
-  const credit = [
+  return [
     `3D model "${title}" by ${provenance.author} (${provenance.provider})`, provenance.sourceUrl,
     provenance.license, provenance.licenseUrl, "Modified housing, wheelhead, scale, materials and UVs.",
   ].join(" | ");
+}
+
+/** 장면 전체가 아닌 해당 소품의 출처만 파일에 기록한다. 이미지 픽셀·레이어·알파는 그대로 둔다. */
+export async function creditedStageShotFile(format: StageShotFileFormat, images: readonly StudioBg3dShotBatchImage[],
+  psds: readonly StudioBg3dShotBatchLayeredPsd[], scene: StudioBg3dSceneDocument): Promise<{ name: string; blob: Blob; credit?: string }> {
+  const file = selectStageShotFile(format, images, psds);
+  const credit = potteryWheelCredit(scene);
+  if (!credit) return file;
   if (format === "psd") return { name: file.name, blob: await appendStageShotPsdCredit(file.blob, credit), credit };
   const bytes = injectPngRightsTextChunk(new Uint8Array(await file.blob.arrayBuffer()), "Description", credit);
   return { name: file.name, blob: new Blob([Uint8Array.from(bytes)], { type: "image/png" }), credit };
@@ -99,17 +104,8 @@ export async function creditedStageShotFile(format: StageShotFileFormat, images:
 
 /** 묶음 PNG와 콘택트 시트에도 같은 공개 출처를 남긴다. */
 export async function creditedStageShotPng(png: Blob, scene: StudioBg3dSceneDocument): Promise<Blob> {
-  const placedIds = new Set(scene.nodes.flatMap(node => node.kind === "model" ? [node.attachmentId] : []));
-  const models = scene.attachments.filter(item => item.hash === POTTERY_WHEEL.sha256 && placedIds.has(item.id));
-  if (!models.length) return png;
-  const { title, provenance } = POTTERY_WHEEL;
-  if (models.some(model => model.byteSize !== POTTERY_WHEEL.byteSize || !matchesAttributedPropRights(model.rights))) {
-    throw new Error("물레의 원본과 저작자 표시를 확인해 주세요.");
-  }
-  const credit = [
-    `3D model "${title}" by ${provenance.author} (${provenance.provider})`, provenance.sourceUrl,
-    provenance.license, provenance.licenseUrl, "Modified housing, wheelhead, scale, materials and UVs.",
-  ].join(" | ");
+  const credit = potteryWheelCredit(scene);
+  if (!credit) return png;
   const bytes = injectPngRightsTextChunk(new Uint8Array(await png.arrayBuffer()), "Description", credit);
   return new Blob([Uint8Array.from(bytes)], { type: "image/png" });
 }
@@ -118,6 +114,14 @@ export async function creditedStageShotArchivePngs<T extends { png: Blob }>(
   items: readonly T[], scene: StudioBg3dSceneDocument,
 ): Promise<T[]> {
   return Promise.all(items.map(async item => ({ ...item, png: await creditedStageShotPng(item.png, scene) })));
+}
+
+export async function creditedStageShotArchivePsds<T extends { psd: Blob }>(
+  items: readonly T[], scene: StudioBg3dSceneDocument,
+): Promise<T[]> {
+  const credit = items.length ? potteryWheelCredit(scene) : null;
+  if (!credit) return [...items];
+  return Promise.all(items.map(async item => ({ ...item, psd: await appendStageShotPsdCredit(item.psd, credit) })));
 }
 
 /** 원고의 컷 목록·활성 컷과 분리한 촬영용 복제본. 원고에 넣을 때와 같은 작화 설정을 적용한다. */

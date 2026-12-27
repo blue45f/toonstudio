@@ -66,15 +66,34 @@ export function suggestStoryDirection(source: StoryContinuationSource): StoryDir
 }
 
 const CONTINUATION_METADATA_SPEAKER = /^(?:대사|지문|말풍선(?: 대사)?|장면(?: 연출)?|톤|효과음(?:·3D 힌트)?|카메라(?:·구도)?|빈 칸|Empty|한 줄 로그라인|Logline|SFX|Tone|Action|Camera|Dialogue|Balloon|Scene|Narration|내 이야기 초안|My story draft)$/iu;
+const CAST_GUIDE_HEADING = /^#{1,6}\s*(?:등장인물\s*가이드|Character\s+Guide)(?=$|[\s:：])/iu;
+const MARKDOWN_SUBHEADING = /^#{2,6}\s+\S/u;
+
+function castGuideBulletLines(lines: readonly string[]): readonly boolean[] {
+  let inCastGuide = false;
+  return lines.map((raw) => {
+    const trimmed = raw.trim();
+    if (CAST_GUIDE_HEADING.test(trimmed)) { inCastGuide = true; return false; }
+    if (MARKDOWN_SUBHEADING.test(trimmed) || /^#\s+\S/u.test(trimmed) || matchNamedStudioScene(trimmed)) {
+      inCastGuide = false;
+      return false;
+    }
+    return inCastGuide && /^[-*]\s+/u.test(trimmed);
+  });
+}
 
 export function readLastStoryScene(body: string) {
   const lines = body.split(/\r?\n/u);
+  const castBullets = castGuideBulletLines(lines);
   let speaker: string | undefined;
   for (let i = lines.length - 1; i >= 0; i--) {
-    const line = scriptLine(lines[i] ?? "");
+    const raw = (lines[i] ?? "").trim();
+    if (CAST_GUIDE_HEADING.test(raw)) return { speaker: undefined, location: null };
+    if (MARKDOWN_SUBHEADING.test(raw)) return { speaker, location: null };
+    const line = scriptLine(raw);
     const heading = matchNamedStudioScene(line);
     if (heading) return { speaker, location: heading.location };
-    if (speaker || !line) continue;
+    if (speaker || !line || castBullets[i]) continue;
     const dialogue = readStorySpeaker(line);
     if (!dialogue?.text || !/\p{L}/u.test(dialogue.speaker)) continue;
     if (CONTINUATION_METADATA_SPEAKER.test(dialogue.speaker)) continue;

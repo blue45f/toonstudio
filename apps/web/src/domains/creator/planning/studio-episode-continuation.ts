@@ -36,21 +36,57 @@ export function episodeContinuationSource(
 type ScriptScene = { heading: string | null; text: string };
 type PlannedEvent = { text: string; scene: ScriptScene | undefined };
 const sentenceBreak = /\n+|(?<=[.!?。！？]["”’」』]?)\s+/u;
+const OPEN_TO_CLOSE_QUOTE: Readonly<Record<string, string>> = {
+  '"': '"', "'": "'", "“": "”", "‘": "’", "「": "」", "『": "』",
+};
+const stripEndingEdges = (s: string) => s.trim().replace(/^["'“‘「『]+/u, "").replace(/[.!?。！？…"”’」』\s]+$/u, "");
+
+function unwrapLeadingQuotes(text: string, at: number, closingChars: string): number {
+  let start = at;
+  while (start > 0) {
+    const close = OPEN_TO_CLOSE_QUOTE[text[start - 1] ?? ""];
+    if (!close || !closingChars.includes(close)) break;
+    start -= 1;
+  }
+  return start;
+}
+
+function findTrailingEndingIndex(text: string, end: string): number {
+  const trimmed = text.trimEnd();
+  if (!end || !trimmed) return -1;
+  if (trimmed.endsWith(end)) {
+    const at = trimmed.length - end.length;
+    return OPEN_TO_CLOSE_QUOTE[end[0] ?? ""] ? at : unwrapLeadingQuotes(trimmed, at, end.slice(-2));
+  }
+  const coreEnd = stripEndingEdges(end);
+  if (!coreEnd) return -1;
+  const trail = /([.!?。！？…"”’」』\s]+)$/u.exec(trimmed)?.[1] ?? "";
+  const bodyEnd = trimmed.length - trail.length;
+  if (!trimmed.slice(0, bodyEnd).endsWith(coreEnd)) return -1;
+  const at = bodyEnd - coreEnd.length;
+  if (at > 0 && /[\p{L}\p{N}]/u.test(trimmed[at - 1] ?? "")) return -1;
+  return unwrapLeadingQuotes(trimmed, at, trail);
+}
 
 // 핵심 사건이 문장의 일부일 때는 그 문장의 시작 앞에 넣는다.
 function insertBeforeSentence(scene: ScriptScene, at: number, lines: string[]) {
   const prefix = scene.text.slice(0, at);
-  const start = at - (prefix.split(sentenceBreak).at(-1)?.length ?? 0);
-  scene.text = [prefix.slice(0, start).trimEnd(), ...lines, scene.text.slice(start)].filter(Boolean).join("\n");
+  const parts = prefix.split(sentenceBreak);
+  const start = parts.length > 1 ? at - (parts.at(-1)?.length ?? 0) : prefix.trim() ? at : 0;
+  const before = prefix.slice(0, start).trimEnd();
+  const after = start === 0 && !prefix.trim() ? scene.text.slice(at) : scene.text.slice(start);
+  scene.text = [before, ...lines, after].filter(Boolean).join("\n");
 }
 
 /** 앞 장면의 마지막 문장이 결말이면 다음 장면 제목을 기준으로 찾은 사건도 그 앞에 둔다. */
 function putBeforeEnding(scenes: ScriptScene[], scene: ScriptScene | undefined, lines: string[], end: string) {
-  if (!end || !scene?.text.endsWith(end)) return false;
-  if (!scene.heading && scene.text === end) {
+  if (!end || !scene) return false;
+  const at = findTrailingEndingIndex(scene.text, end);
+  if (at < 0) return false;
+  if (!scene.heading && at === 0) {
     scenes.splice(scenes.indexOf(scene), 0, { heading: null, text: lines.join("\n") });
   } else {
-    insertBeforeSentence(scene, scene.text.length - end.length, lines);
+    insertBeforeSentence(scene, at, lines);
   }
   return true;
 }
@@ -78,12 +114,14 @@ function addMissingEvents(scenes: ScriptScene[], events: PlannedEvent[], end: st
   if (!pending.length) return;
 
   // 남은 사건은 마지막으로 찾은 사건에 이어 쓰되, 같은 장면에 마무리가 있으면 그 앞에 둔다.
-  if (putBeforeEnding(scenes, previous ?? scenes[0], pending, end)) return;
   if (previous) {
-    previous.text += `\n${pending.join("\n")}`;
-  } else {
-    scenes.splice(1, 0, { heading: null, text: pending.join("\n") });
+    if (!putBeforeEnding(scenes, previous, pending, end)) previous.text += `\n${pending.join("\n")}`;
+    return;
   }
+  for (let i = scenes.length - 1; i >= 0; i -= 1) {
+    if (putBeforeEnding(scenes, scenes[i], pending, end)) return;
+  }
+  scenes.splice(1, 0, { heading: null, text: pending.join("\n") });
 }
 
 /** 기획에 미리 적어 둔 도입과 사건, 마무리가 본문에 있으면 한 번만 옮긴다. */

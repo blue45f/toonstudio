@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { hasStudioBg3dPositiveAigcMarker, persistStudioBg3dVerifiedImportAiUse } from "./studio-bg3d-import-aigc-marker";
+import { hasStudioBg3dPositiveAigcMarker, mergeImportWriteStatus, persistStudioBg3dVerifiedImportAiUse } from "./studio-bg3d-import-aigc-marker";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, validateStudioBg3dGlb } from "./studio-bg3d-glb-validation";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import type { StudioBg3dAssetMetadata } from "./studio-bg3d-asset-metadata";
@@ -119,6 +119,28 @@ describe("verified GLB positive AI marker", () => {
       .mockRejectedValueOnce(new Error("disk"));
     await expect(save([marked, plain], { aiTraining: "allowed" })).resolves.toBe("partial");
     expect(storage.put).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports partial symmetrically when an earlier group fails and a later group succeeds", async () => {
+    const marked = await verified(glb(AIGC)); const plain = await verified(glb(undefined));
+    storage.put
+      .mockRejectedValueOnce(new Error("disk"))
+      .mockImplementationOnce(async (values) => values);
+    await expect(save([marked, plain], { aiTraining: "allowed" })).resolves.toBe("partial");
+    expect(storage.put).toHaveBeenCalledTimes(2);
+  });
+
+  it("merges write and incomplete outcomes symmetrically across batch orders", () => {
+    expect(mergeImportWriteStatus("failed", "saved")).toBe("partial");
+    expect(mergeImportWriteStatus("saved", "failed")).toBe("partial");
+    expect(mergeImportWriteStatus("cancelled", "existing")).toBe("partial");
+    expect(mergeImportWriteStatus("existing", "cancelled")).toBe("partial");
+    expect(mergeImportWriteStatus("failed", "partial")).toBe("partial");
+    expect(mergeImportWriteStatus("partial", "failed")).toBe("partial");
+    expect(mergeImportWriteStatus("marker-conflict", "saved")).toBe("marker-conflict");
+    expect(mergeImportWriteStatus("saved", "marker-conflict")).toBe("marker-conflict");
+    expect(mergeImportWriteStatus("failed", "cancelled")).toBe("failed");
+    expect(mergeImportWriteStatus("skipped", "saved")).toBe("saved");
   });
 
   it("never overwrites existing user metadata even with positive marker evidence", async () => {

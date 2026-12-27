@@ -62,20 +62,30 @@ function occupiedAreas(h: StageTabletopHost, target: Object3D, surface: StageTab
   const occupied: TabletopObstacle[] = [];
   const matrix = new Matrix4(), box = new Box3();
   const identify = createStageModelResolver(h);
+  const targetEntityId = typeof target.userData?.studioBg3dEntityId === "string"
+    ? target.userData.studioBg3dEntityId
+    : undefined;
+  const isTargetNode = (node: Object3D) =>
+    node === target || (targetEntityId !== undefined && node.userData?.studioBg3dEntityId === targetEntityId);
   const visit = (object: Object3D, environment = false) => {
+    if (isTargetNode(object)) return;
     object.updateWorldMatrix(true, true);
-    object.traverseVisible(node => {
-      if (!(node instanceof Mesh) || node.userData.studioBg3dSelectionHighlightFor) return;
+    const pending: Object3D[] = [object];
+    while (pending.length) {
+      const node = pending.pop()!;
+      if (!node.visible || node.userData?.studioBg3dSelectionHighlightFor || isTargetNode(node)) continue;
+      for (let i = node.children.length - 1; i >= 0; i -= 1) pending.push(node.children[i]!);
+      if (!(node instanceof Mesh)) continue;
       matrix.multiplyMatrices(project, node.matrixWorld);
       const source = node instanceof SkinnedMesh ? node : node.geometry;
       if (!source.boundingBox || node instanceof SkinnedMesh) source.computeBoundingBox();
-      if (!source.boundingBox) return;
+      if (!source.boundingBox) continue;
       box.copy(source.boundingBox).applyMatrix4(matrix);
-      if (!box.intersectsBox(space)) return;
+      if (!box.intersectsBox(space)) continue;
       const { min, max } = box;
-      if (environment && max.x - min.x > 2 * w && max.z - min.z > 2 * d && !touchesSurface(node, matrix, space)) return;
+      if (environment && max.x - min.x > 2 * w && max.z - min.z > 2 * d && !touchesSurface(node, matrix, space)) continue;
       occupied.push([min.x, max.x, min.z, max.z]);
-    });
+    }
   };
   for (const model of sceneModels(h)) {
     if (model.visible === false || h.effectivelyVisibleLayerIds?.has(model.id) === false) continue;

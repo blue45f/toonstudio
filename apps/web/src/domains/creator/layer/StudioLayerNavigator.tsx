@@ -283,7 +283,7 @@ export function StudioLayerNavigator({
   const renameInputRef = useRef<HTMLInputElement>(null);
   const rowRefs = useRef(new Map<string, HTMLElement>());
   const expectCreatedLayer = useCreatedStudioLayerReveal({ groups, pageKey, rowRefs });
-  const keyboardRangeAnchorRef = useRef<string | null>(null);
+  const keyboardRangeRef = useRef<{ readonly anchorKey: string; readonly baselineIds: readonly string[]; readonly additive: boolean } | null>(null);
   const typeaheadRef = useRef<StudioLayerTypeaheadState | null>(null);
   const dragPayloadRef = useRef<StudioLayerDragPayload | null>(null);
   const dropIntentRef = useRef<StudioLayerDropIntent | null>(null), dragSelectOnDropRef = useRef<(() => void) | null>(null);
@@ -454,7 +454,7 @@ export function StudioLayerNavigator({
 
   useEffect(() => {
     void pageKey;
-    keyboardRangeAnchorRef.current = null;
+    keyboardRangeRef.current = null;
     typeaheadRef.current = null;
     setSelectionAnchorId(null);
     setFocusedKey(null);
@@ -545,7 +545,7 @@ export function StudioLayerNavigator({
   ]);
 
   function applyItemSelection(targetId: string, mode: StudioLayerSelectionMode) {
-    keyboardRangeAnchorRef.current = null;
+    keyboardRangeRef.current = null;
     typeaheadRef.current = null;
     const next = reduceStudioLayerSelection({
       orderedVisibleIds: visibleItemIds,
@@ -560,7 +560,7 @@ export function StudioLayerNavigator({
   }
 
   function selectGroupItems(itemIds: readonly string[]) {
-    keyboardRangeAnchorRef.current = null;
+    keyboardRangeRef.current = null;
     typeaheadRef.current = null;
     if (itemIds.length === 0) return;
     const allSelected = itemIds.every((id) => selectedIdSet.has(id));
@@ -574,7 +574,7 @@ export function StudioLayerNavigator({
   }
 
   function replaceWithGroupItems(itemIds: readonly string[]) {
-    keyboardRangeAnchorRef.current = null;
+    keyboardRangeRef.current = null;
     typeaheadRef.current = null;
     if (itemIds.length === 0) return;
     onSelectionChange([...new Set(itemIds)].slice(0, 500));
@@ -582,7 +582,7 @@ export function StudioLayerNavigator({
   }
 
   function pickDrawingLayer(group: LayerGroup) {
-    keyboardRangeAnchorRef.current = typeaheadRef.current = null;
+    keyboardRangeRef.current = typeaheadRef.current = null;
     if (!mutationDisabled) onAction({ type: "activate-group", groupId: group.id });
     onSelectionChange([], { keepTool: true });
     setSelectionAnchorId(null);
@@ -594,15 +594,14 @@ export function StudioLayerNavigator({
   }
 
   function extendKeyboardSelection(currentKey: string, targetKey: string, additive: boolean) {
-    const storedAnchor = keyboardRangeAnchorRef.current;
-    const anchorKey = storedAnchor && focusKeySet.has(storedAnchor)
-      ? storedAnchor
+    const stored = keyboardRangeRef.current;
+    const anchorKey = stored && focusKeySet.has(stored.anchorKey)
+      ? stored.anchorKey
       : focusTargets.find((target) => target.kind === "item" && target.entry.item.id === selectionAnchorId)?.key
         ?? currentKey;
-    keyboardRangeAnchorRef.current = anchorKey;
-    onSelectionChange(selectStudioLayerKeyboardRange({
-      rows: buildKeyboardRows(), anchorKey, targetKey, selectedIds, additive,
-    }));
+    const baselineIds = stored && stored.additive === additive ? stored.baselineIds : selectedIds;
+    keyboardRangeRef.current = { anchorKey, baselineIds, additive };
+    onSelectionChange(selectStudioLayerKeyboardRange({ rows: buildKeyboardRows(), anchorKey, targetKey, selectedIds, baselineIds, additive }));
   }
 
   function moveRowFocus(
@@ -623,7 +622,7 @@ export function StudioLayerNavigator({
     const next = focusTargets[nextIndex];
     if (next) {
       if (extend) extendKeyboardSelection(currentKey, next.key, additive);
-      else keyboardRangeAnchorRef.current = null;
+      else keyboardRangeRef.current = null;
       focusRow(next.key);
     }
   }
@@ -752,7 +751,7 @@ export function StudioLayerNavigator({
       event.stopPropagation();
       onSelectionChange(resultIds.slice(0, 500));
       setSelectionAnchorId(resultIds[0] ?? null);
-      keyboardRangeAnchorRef.current = null;
+      keyboardRangeRef.current = null;
       return;
     }
     if (isStudioLayerClipToggleShortcut(event)) {
@@ -805,7 +804,7 @@ export function StudioLayerNavigator({
       event.preventDefault();
       event.stopPropagation();
       typeaheadRef.current = null;
-      keyboardRangeAnchorRef.current = null;
+      keyboardRangeRef.current = null;
       if (target.kind === "group") {
         if (target.itemIds.length === 0) return;
         const expanded = target.expanded;
@@ -855,7 +854,7 @@ export function StudioLayerNavigator({
     if (!event.metaKey && !event.ctrlKey && !event.altKey && /^[\p{L}\p{N}]$/u.test(event.key)) {
       event.preventDefault();
       event.stopPropagation();
-      keyboardRangeAnchorRef.current = null;
+      keyboardRangeRef.current = null;
       const match = findStudioLayerTypeahead({
         rows: buildKeyboardRows(), currentKey: target.key, key: event.key,
         previous: typeaheadRef.current, now: event.timeStamp,

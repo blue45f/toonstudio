@@ -6,7 +6,7 @@ import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { extractPngRightsTextChunk } from "../export/studio-png-rights-chunk-codec";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { buildStudioBg3dShotLayeredPsd } from "./studio-bg3d-shot-psd";
-import { creditedStageShotFile, creditedStageShotPng } from "./studio-stage-shot-file";
+import { creditedStageShotArchivePsds, creditedStageShotFile, creditedStageShotPng } from "./studio-stage-shot-file";
 import { appendStageShotPsdCredit } from "./studio-stage-shot-psd-credit";
 
 initializeCanvas(
@@ -94,5 +94,23 @@ describe("현재 장면의 PSD 모델 출처", () => {
     const { images, psds } = artifact();
     await expect(creditedStageShotFile("psd", images, psds, scene({ ...attachment, byteSize: byteSize - 1 }))).rejects.toThrow();
     await expect(creditedStageShotFile("psd", images, psds, scene({ ...attachment, rights: { ...attachment.rights, attribution: "" } }))).rejects.toThrow();
+  });
+
+  it("일괄 ZIP 묶음 PSD에도 모델 출처를 넣고 픽셀과 레이어 구조를 그대로 보존한다", async () => {
+    const { psd, psds } = artifact();
+    const credited = await creditedStageShotArchivePsds(psds, scene());
+    expect(credited).toHaveLength(1);
+    const before = Buffer.from(await psd.arrayBuffer()), after = Buffer.from(await credited[0]!.psd.arrayBuffer());
+    const parsedBefore = readPsd(before, { useImageData: true }), parsedAfter = readPsd(after, { useImageData: true });
+    expect(parsedAfter.imageResources?.xmpMetadata).toContain(provenance.attribution.split(" · ")[0]);
+    expect(parsedAfter.imageResources?.xmpMetadata).toContain(provenance.licenseUrl);
+    expect(parsedAfter.imageResources?.xmpMetadata).toContain(provenance.sourceUrl);
+    expect(parsedAfter.imageData).toEqual(parsedBefore.imageData);
+    expect(parsedAfter.children).toEqual(parsedBefore.children);
+    expect(pixelTail(after)).toEqual(pixelTail(before));
+
+    expect(await creditedStageShotArchivePsds(psds, scene(attachment, false))).toEqual(psds);
+    expect(await creditedStageShotArchivePsds([], scene())).toEqual([]);
+    await expect(creditedStageShotArchivePsds(psds, scene({ ...attachment, byteSize: byteSize - 1 }))).rejects.toThrow();
   });
 });

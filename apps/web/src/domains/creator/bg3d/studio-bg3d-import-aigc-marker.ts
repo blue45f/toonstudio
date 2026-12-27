@@ -20,12 +20,19 @@ function markerIdentifier(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 256;
 }
 
-function mergeImportWriteStatus(
+const WROTE_STATUSES = new Set<StudioBg3dImportAiUseStatus>(["saved", "existing", "partial"]);
+const INCOMPLETE_STATUSES = new Set<StudioBg3dImportAiUseStatus>(["failed", "cancelled"]);
+
+export function mergeImportWriteStatus(
   current: StudioBg3dImportAiUseStatus,
   next: StudioBg3dImportAiUseStatus,
 ): StudioBg3dImportAiUseStatus {
-  const wrote = current === "saved" || current === "existing" || current === "partial";
-  if (wrote && (next === "failed" || next === "cancelled")) return "partial";
+  if (
+    (WROTE_STATUSES.has(current) && INCOMPLETE_STATUSES.has(next))
+    || (WROTE_STATUSES.has(next) && INCOMPLETE_STATUSES.has(current))
+  ) {
+    return "partial";
+  }
   return combineStudioBg3dImportAiUseStatus(current, next);
 }
 

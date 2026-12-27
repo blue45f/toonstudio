@@ -255,45 +255,95 @@ function addNoteOnce(notes: JsonRepairNote[], note: JsonRepairNote): void {
   }
 }
 
+function normalizeCharOutsideJsonString(ch: string): string | null {
+  const code = ch.charCodeAt(0);
+  if (isZeroWidthOrSoftFormatCode(code)) return null;
+  if (code === 0x3000) return " ";
+  if (code >= 0xff01 && code <= 0xff5e) return String.fromCharCode(code - 0xfee0);
+  return ch;
+}
+
+const OBFUSCATED_INPUT_RE = /[\u00AD\u200B-\u200D\u2060\uFEFF\u3000\uFF01-\uFF5E]/u;
+
+function normalizeOutsideJsonStrings(raw: string): string {
+  if (!OBFUSCATED_INPUT_RE.test(raw)) return raw;
+  let chunkStart = 0;
+  let inString = false;
+  let escaped = false;
+  const out: string[] = [];
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i] ?? "";
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      continue;
+    }
+    const normalized = normalizeCharOutsideJsonString(ch);
+    if (normalized !== ch) {
+      if (i > chunkStart) out.push(raw.slice(chunkStart, i));
+      if (normalized !== null) out.push(normalized);
+      chunkStart = i + 1;
+    }
+  }
+  if (chunkStart === 0) return raw;
+  if (chunkStart < raw.length) out.push(raw.slice(chunkStart));
+  return out.join("");
+}
+
+function indexOfAny(text: string, needles: readonly string[], fromIndex = 0): number {
+  let best = -1;
+  for (const needle of needles) {
+    const idx = text.indexOf(needle, fromIndex);
+    if (idx >= 0 && (best < 0 || idx < best)) best = idx;
+  }
+  return best;
+}
+
+function firstContainerStart(text: string): number {
+  const objIdx = indexOfAny(text, ["{", "｛"]);
+  const arrIdx = indexOfAny(text, ["[", "［"]);
+  return objIdx >= 0 && arrIdx >= 0 ? Math.min(objIdx, arrIdx) : Math.max(objIdx, arrIdx);
+}
+
 function extractCandidateJsonSlice(
   raw: string,
   notes: JsonRepairNote[],
 ): string {
-  const cleaned = normalizeCreatorObfuscatedInput(raw).trim();
-  if (!cleaned) return "";
+  let trimmed = raw.trim();
+  if (trimmed && isZeroWidthOrSoftFormatCode(trimmed.charCodeAt(0))) {
+    trimmed = trimmed.replace(/^[\u00AD\u200B-\u200D\u2060\uFEFF\s]+/u, "");
+  }
+  if (!trimmed) return "";
 
-  const fenceIdx = cleaned.indexOf("```");
-  const firstObj = cleaned.indexOf("{");
-  const firstArr = cleaned.indexOf("[");
-  const firstJsonStart =
-    firstObj >= 0 && firstArr >= 0
-      ? Math.min(firstObj, firstArr)
-      : Math.max(firstObj, firstArr);
+  const fenceIdx = indexOfAny(trimmed, ["```", "｀｀｀"]);
+  const firstJsonStart = firstContainerStart(trimmed);
 
   if (fenceIdx >= 0 && (firstJsonStart < 0 || fenceIdx < firstJsonStart)) {
     addNoteOnce(notes, "stripped-code-fence");
-    const afterFence = cleaned.slice(fenceIdx + 3);
+    const afterFence = trimmed.slice(fenceIdx + 3);
     const lineBreak = afterFence.indexOf("\n");
     const innerStart = lineBreak >= 0 ? fenceIdx + 3 + lineBreak + 1 : fenceIdx + 3;
-    const nextFence = cleaned.indexOf("```", innerStart);
+    const nextFence = indexOfAny(trimmed, ["```", "｀｀｀"], innerStart);
     const fencedBody = (
-      nextFence >= 0 ? cleaned.slice(innerStart, nextFence) : cleaned.slice(innerStart)
+      nextFence >= 0 ? trimmed.slice(innerStart, nextFence) : trimmed.slice(innerStart)
     ).trim();
-    const innerObj = fencedBody.indexOf("{");
-    const innerArr = fencedBody.indexOf("[");
-    const innerJsonStart =
-      innerObj >= 0 && innerArr >= 0
-        ? Math.min(innerObj, innerArr)
-        : Math.max(innerObj, innerArr);
-    return innerJsonStart > 0 ? fencedBody.slice(innerJsonStart) : fencedBody;
+    const innerJsonStart = firstContainerStart(fencedBody);
+    const sliced = innerJsonStart > 0 ? fencedBody.slice(innerJsonStart) : fencedBody;
+    return normalizeOutsideJsonStrings(sliced);
   }
 
   if (firstJsonStart > 0) {
     addNoteOnce(notes, "trimmed-outer-prose");
-    return cleaned.slice(firstJsonStart);
+    return normalizeOutsideJsonStrings(trimmed.slice(firstJsonStart));
   }
 
-  return cleaned;
+  return normalizeOutsideJsonStrings(trimmed);
 }
 
 function isWhitespaceChar(ch: string): boolean {
@@ -334,6 +384,9 @@ function repairTruncatedTail(
     if (ch === "{" || ch === "[" || ch === "," || ch === ":") {
       lastStructIdx = i;
       lastStructChar = ch;
+    } else if (ch === "}" || ch === "]") {
+      lastStructIdx = -1;
+      lastStructChar = "";
     }
   }
 

@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
 import { markedFramingOverviewLayout } from "./studio-stage-framing-export";
-import { creditedStageShotArchivePngs, creditedStageShotFile, stageShotFileReceipt, stageShotPsdHeight, type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt } from "./studio-stage-shot-file";
+import { creditedStageShotArchivePngs, creditedStageShotArchivePsds, creditedStageShotFile, stageShotFileReceipt, stageShotPsdHeight, type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt } from "./studio-stage-shot-file";
 import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
@@ -859,9 +859,9 @@ export function createStudioBg3dShotBatchExportRunner(
       if (ctx.currentSceneFile) {
         file = await creditedStageShotFile(ctx.currentSceneFile, images, layeredPsds, currentDocument);
       } else {
-        const [creditedImages, creditedContactSheets] = await Promise.all([creditedStageShotArchivePngs(images, currentDocument), creditedStageShotArchivePngs(contactSheets, currentDocument)]);
+        const [creditedImages, creditedLayeredPsds, creditedContactSheets] = await Promise.all([creditedStageShotArchivePngs(images, currentDocument), creditedStageShotArchivePsds(layeredPsds, currentDocument), creditedStageShotArchivePngs(contactSheets, currentDocument)]);
         const archiveProgress = (completed: number, total: number) => setShotBatchProgress({ stage: "archive", completed, total, label: "ZIP 패키지 생성" });
-        archiveProgress(0, creditedImages.length + layeredPsds.length + creditedContactSheets.length + 1);
+        archiveProgress(0, creditedImages.length + creditedLayeredPsds.length + creditedContactSheets.length + 1);
         const archiveOptions: StudioBg3dShotBatchBuildOptions = {
           signal: controller.signal,
           manifest: {
@@ -871,7 +871,7 @@ export function createStudioBg3dShotBatchExportRunner(
             }),
             skippedArtifacts, psdFallbacks, ...(contactSheetFallback ? { contactSheetFallback } : {}),
           },
-          layeredPsds, contactSheets: creditedContactSheets,
+          layeredPsds: creditedLayeredPsds, contactSheets: creditedContactSheets,
           onProgress: progress => archiveProgress(progress.completedFiles, progress.totalFiles),
         };
         const archive = await buildStudioBg3dShotBatchArchiveInWorker(creditedImages, archiveOptions);

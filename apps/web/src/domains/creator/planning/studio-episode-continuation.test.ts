@@ -174,6 +174,54 @@ describe("다음 화 줄거리 기획", () => {
     expect(script?.body.split("\n").filter(line => line && !line.startsWith("장면 "))).toEqual(turningPoints);
   });
 
+  it("구두점 없는 한 문장 앞절과 따옴표·마침표가 붙은 결말, 따로 붙은 도입 뒤 장면에서도 빠진 사건을 결말 바로 앞에 둔다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    // (a) 구두점 없는 단일 문장 앞절("해나가 들어섰다 그리고 불이 꺼진다.")에서 앞 절/도입보다 앞에 끌어오지 않는다.
+    const unpunctuated = scriptFromEpisodePlan({
+      ...plan,
+      openingHook: "해나가 들어섰다",
+      synopsis: "해나가 들어섰다 그리고 불이 꺼진다.",
+      turningPoints: ["지후가 문을 잠근다."],
+      cliffhanger: "불이 꺼진다.",
+    }, true);
+    expect(unpunctuated?.body.split("\n").filter(line => line && !line.startsWith("장면 ")))
+      .toEqual(["해나가 들어섰다 그리고", "지후가 문을 잠근다.", "불이 꺼진다."]);
+
+    // (b) 따옴표·마침표가 붙은 결말과 end 문자열의 문장부호 차이도 뒤쪽 결말로 맞춰 그 앞에 넣는다.
+    const quotedBody = scriptFromEpisodePlan({
+      ...plan,
+      openingHook: "",
+      synopsis: "해나가 복도에 멈춰 선다.\n“문이 열린다.”",
+      turningPoints: ["전기가 나간다."],
+      cliffhanger: "문이 열린다",
+    }, true);
+    expect(quotedBody?.body.split("\n").filter(line => line && !line.startsWith("장면 ")))
+      .toEqual(["해나가 복도에 멈춰 선다.", "전기가 나간다.", "“문이 열린다.”"]);
+
+    const punctuatedEnd = scriptFromEpisodePlan({
+      ...plan,
+      openingHook: "",
+      synopsis: "장면 1 — 교실\n문이 열린다. 해나가 고개를 든다.\n\n장면 2 — 복도\n문이 열린다",
+      turningPoints: ["전기가 나간다."],
+      cliffhanger: "문이 열린다.",
+    }, true);
+    expect(punctuatedEnd?.body).toBe(
+      "장면 1 — 교실\n문이 열린다. 해나가 고개를 든다.\n\n장면 2 — 복도\n전기가 나간다.\n문이 열린다",
+    );
+
+    // (c) 모든 사건이 빠지고 도입이 앞에 따로 붙었어도 뒤 장면의 결말 앞(같은 장면 안)에 넣는다.
+    const missingAllWithOpening = scriptFromEpisodePlan({
+      ...plan,
+      openingHook: "새벽 공기가 차갑다.",
+      synopsis: "장면 1 — 옥상\n지후가 안테나를 잡는다.\n불이 꺼진다.",
+      turningPoints: ["해나가 무전기를 켠다.", "주파수가 맞춰진다."],
+      cliffhanger: "불이 꺼진다.",
+    }, true);
+    expect(missingAllWithOpening?.body).toBe(
+      "장면 1 — 도입\n새벽 공기가 차갑다.\n\n장면 2 — 옥상\n지후가 안테나를 잡는다.\n해나가 무전기를 켠다.\n주파수가 맞춰진다.\n불이 꺼진다.",
+    );
+  });
+
   it("줄거리 편집으로 넘길 때 제목 줄만 빼고 사건과 대사를 보존한다", () => {
     const body = "장면 1 — 교실\n그가 돌아온다.\n“잠깐!”\n\n장면 2 — 복도\n발자국이 멈춘다.";
     expect(episodeSynopsisDraft({ ...draft, body }).body).toBe("그가 돌아온다.\n“잠깐!”\n\n발자국이 멈춘다.");

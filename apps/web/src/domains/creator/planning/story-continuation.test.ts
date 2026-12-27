@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { buildAiQuickBlueprint } from "../ai-quick-blueprint/ai-quick-blueprint-engine";
+import { composeBlueprintScript } from "../ai-quick-blueprint/ai-quick-blueprint-handoff";
 import { buildStudioStoryAdaptationPlan } from "./story-adaptation";
-import { draftStoryContinuation, nextChapterNumber, parseStoryContinuation, storyEnding, suggestStoryDirection } from "./story-continuation";
+import { draftStoryContinuation, nextChapterNumber, parseStoryContinuation, readLastStoryScene, storyEnding, suggestStoryDirection } from "./story-continuation";
 
 const source = {
   title: "7화 · 밀물", number: 8, logline: "", synopsis: "",
@@ -88,6 +90,35 @@ describe("다음 화 대본 초안", () => {
     const translated = draftStoryContinuation({ ...input, source: english, ko: false, idea: "Open the door." });
     expect(translated?.body).toContain("The lead looks around again.");
     expect(translated?.body).not.toContain("Empty looks around");
+  });
+
+  it("블루프린트 스크립트의 등장인물 가이드 목록은 괄호 없는 이름이어도 다음 화 화자로 읽지 않는다", () => {
+    const koBlueprint = buildAiQuickBlueprint({ idea: "비 오는 날의 옥상 비밀", toneId: "mystery", locale: "ko" });
+    const koScript = composeBlueprintScript({
+      ...koBlueprint,
+      characters: koBlueprint.characters.map((ch, idx) => ({ ...ch, name: idx === 0 ? "민호" : "수아" })),
+    });
+    expect(readLastStoryScene(koScript)).toEqual({ speaker: undefined, location: null });
+    const koDraft = draftStoryContinuation({
+      source: { ...source, body: koScript }, idea: "무전을 끈다.", direction: "clue", ko: true,
+    });
+    expect(koDraft?.body).toContain("주인공은 고개를 돌려");
+    expect(koDraft?.body).not.toMatch(/(?:민호|수아)(?:은|는)/u);
+
+    const enBlueprint = buildAiQuickBlueprint({ idea: "Rainy rooftop secret", toneId: "mystery", locale: "en" });
+    const enScript = composeBlueprintScript({
+      ...enBlueprint,
+      characters: enBlueprint.characters.map((ch, idx) => ({ ...ch, name: idx === 0 ? "Minho" : "Sua" })),
+    });
+    expect(readLastStoryScene(enScript)).toEqual({ speaker: undefined, location: null });
+    const enDraft = draftStoryContinuation({
+      source: { ...source, body: enScript }, idea: "Close the door.", direction: "clue", ko: false,
+    });
+    expect(enDraft?.body).toContain("The lead looks around again.");
+    expect(enDraft?.body).not.toMatch(/\b(?:Minho|Sua) looks around/u);
+
+    expect(readLastStoryScene("# 제목\n\n## 등장인물 가이드\n- 민호: 탐정")).toEqual({ speaker: undefined, location: null });
+    expect(readLastStoryScene(`${koScript}\n수아: “잠깐만.”`)).toEqual({ speaker: "수아", location: null });
   });
 
   it("미리 정한 도입을 첫 사건에도 적으면 한 번만 쓴다", () => {

@@ -207,7 +207,8 @@ export function useStoryPublication(options: StoryPublicationOptions) {
         || publication.state !== "published" || publication.visibility !== visibility) {
         throw new Error("서버가 공개 완료를 확인하지 않았습니다. 작품 관리에서 게시 상태를 확인해 주세요.");
       }
-      setPublicLink({ workId: saved.id, href: creatorWorkHref(publication.canonicalSlug || saved.id) });
+      const publicSlug = visibility === "public" ? publication.canonicalSlug.trim() : "";
+      setPublicLink({ workId: saved.id, href: creatorWorkHref(publicSlug || saved.id) });
       setNotice({ error: false, text: `${visibility === "public" ? "저장한 스토리 릴리스를 공개했습니다." : "저장한 스토리를 링크로 볼 수 있도록 게시했습니다."}${localWarning}` });
     } catch (caught) { if (scope.isCurrent()) setNotice({ error: true, text: caught instanceof Error ? caught.message : String(caught) }); }
     finally {
