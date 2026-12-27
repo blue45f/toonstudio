@@ -130,7 +130,9 @@ async function selectLayer(page: Page, layer: ImageLayer): Promise<void> {
   await expect(row).toHaveAttribute("aria-selected", "true");
   // 레이어 트리의 키 입력과 모달을 벗어나 정본 펜 버튼으로 선택 ID를 보존한다.
   await closeInspector(page);
-  const pen = page.getByRole("button", { name: /^펜(?: [(]B[)])?$/u }).filter({ visible: true });
+  const pen = page.getByRole("button", { name: /^펜(?: [(]B[)])?$/u })
+    .and(page.locator('[data-studio-rail-tool-id="pen"], [data-studio-mobile-editing-dock="true"] [data-studio-primary-action="draw"]'))
+    .filter({ visible: true });
   if (await pen.getAttribute("aria-pressed") !== "true") await clickVisible(pen);
   await expect(pen).toHaveAttribute("aria-pressed", "true");
 }
