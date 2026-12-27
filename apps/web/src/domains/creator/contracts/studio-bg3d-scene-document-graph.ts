@@ -261,8 +261,16 @@ function normalizeHandGrip(value: unknown, parentId: string | null): StudioBg3dH
   throw new TypeError("손에 든 소품의 연결 정보가 올바르지 않아요.");
 }
 
+/** 장면과 스토리보드에서 지면은 0으로 읽고 저장할 때 필드를 생략한다. */
+export function readStudioBg3dSoleLift(value: unknown): number | null {
+  if (value === undefined) return 0;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 2 ? value : null;
+}
+
 export function normalizePoseLayer(value: unknown): StudioBg3dPoseLayer | null {
   if (!isRecord(value) || !Array.isArray(value.joints)) return null;
+  const soleLift = readStudioBg3dSoleLift(value.soleLift);
+  if (soleLift === null) return null;
   const joints: StudioBg3dJointPoseOverride[] = [];
   const keys = new Set<string>();
   for (const rawJoint of value.joints) {
@@ -277,6 +285,7 @@ export function normalizePoseLayer(value: unknown): StudioBg3dPoseLayer | null {
   return {
     enabled: normalizedBoolean(value.enabled, true),
     weight: boundedNumber(value.weight, 1, 0, 1),
+    ...(soleLift ? { soleLift } : {}),
     joints,
   };
 }
@@ -417,6 +426,9 @@ function normalizeNode(
     const modelTexturePaint = normalizeStudioBg3dModelTexturePaint(value.modelTexturePaint);
     const animation = normalizeAnimationPlayback(value.animation);
     const pose = normalizePoseLayer(value.pose);
+    if (!pose && isRecord(value.pose) && value.pose.soleLift !== undefined) {
+      throw new TypeError("인물의 발바닥 높이가 포함된 포즈가 올바르지 않아요.");
+    }
     const morph = normalizeMorphLayer(value.morph);
     const constraints = normalizeConstraintLayer(value.constraints);
     return {

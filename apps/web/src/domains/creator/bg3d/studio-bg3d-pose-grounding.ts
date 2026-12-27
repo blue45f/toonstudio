@@ -5,6 +5,7 @@ import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, createStudioBg3dThreePoseController,
 } from "./studio-background-3d-rig";
+import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";
 import { isStageFaceLayer, STAGE_HERO_FACE_TARGET_COUNT } from "./studio-stage-face-binding";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
@@ -155,6 +156,15 @@ function canMeasureSole(root: Object3D, morph: BgCustomModelInstance["morph"]) {
   return morph.targets.every(target => face.has(target.targetKey));
 }
 
+/** 위치에 이미 반영된 점프 높이를 장면 단위로 읽는다. */
+export function stageSoleLift(model: {
+  readonly pose?: StudioBg3dPoseLayer;
+  readonly scale: readonly [number, number, number];
+}): number {
+  const { pose, scale } = model;
+  return pose?.enabled && pose.soleLift ? pose.soleLift * pose.weight * scale[1] : 0;
+}
+
 /** 원고의 높이를 덮어쓰지 않고 자세가 바꾼 발바닥 높이만 같은 편집에서 상쇄한다. */
 export function groundBgCustomModelPose(
   previous: BgCustomModelInstance,
@@ -172,7 +182,8 @@ export function groundBgCustomModelPose(
       probes.set(root, measure);
     }
     if (!measure) return next;
-    const delta = measure(previous, next);
+    // 다리를 그대로 둬도 강도·활성화에 따라 점프 높이는 달라진다. 밑창 측정 캐시와 분리한다.
+    const delta = measure(previous, next) + (stageSoleLift(next) - stageSoleLift(previous));
     const [x, y, z] = next.position;
     const height = y + delta;
     if (!Number.isFinite(height) || Math.abs(height) > 10_000 || Math.abs(delta) < 1e-9) return next;
