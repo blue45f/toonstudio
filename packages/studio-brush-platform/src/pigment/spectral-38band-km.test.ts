@@ -6,7 +6,9 @@ import {
   mixSpectral38BandKubelkaMunk,
   mixSpectral38BandSrgb8,
   mixSpectral38BandSrgb8Into,
+  oklabDeltaE,
   spectralReflectance38ToLinearRgb,
+  spectralSrgbToLinear01,
 } from "./spectral-38band-km";
 import { SPECTRAL_38BAND_KM_WGSL_SNIPPET } from "./spectral-38band-km-wgsl";
 
@@ -58,5 +60,26 @@ describe("spectral-38band-km (380~750nm CIE 1931 D65 Kubelka-Munk 정본)", () =
   it("WGSL 단일 정본 스니펫이 38밴드 테이블과 spectral38_mix_srgb 함수를 포함한다", () => {
     expect(SPECTRAL_38BAND_KM_WGSL_SNIPPET).toContain("array<f32, 38>");
     expect(SPECTRAL_38BAND_KM_WGSL_SNIPPET).toContain("fn spectral38_mix_srgb");
+  });
+
+  it("sRGB8 LUT·비정수 폴백·oklabDeltaE 극단값이 기준 수식과 일치한다", () => {
+    const out = new Float64Array(3);
+    for (const sample of [
+      [0, 128, 255, 255, 0, 12],
+      [12.5, 199.75, 260, -5, 127.25, 40.5],
+    ] as const) {
+      const [ar, ag, ab, br, bg, bb] = sample;
+      const ref = mixSpectral38BandSrgb8({ r: ar, g: ag, b: ab }, { r: br, g: bg, b: bb }, 0.37);
+      mixSpectral38BandSrgb8Into(ar, ag, ab, br, bg, bb, 0.37, out);
+      expect(Object.is(out[0], ref.r)).toBe(true);
+      expect(Object.is(out[1], ref.g)).toBe(true);
+      expect(Object.is(out[2], ref.b)).toBe(true);
+    }
+    expect(spectralSrgbToLinear01(0)).toBe(0);
+    expect(spectralSrgbToLinear01(1)).toBe(1);
+    expect(oklabDeltaE({ L: 0.5, a: 0.1, b: -0.2 }, { L: 0.5, a: 0.1, b: -0.2 })).toBe(0);
+    expect(oklabDeltaE({ L: 0, a: 0, b: 0 }, { L: 1e-200, a: 0, b: 0 })).toBe(1e-200);
+    expect(oklabDeltaE({ L: 0, a: 0, b: 0 }, { L: 1e200, a: 1e200, b: 0 })).toBeCloseTo(Math.SQRT2 * 1e200, -186);
+    expect(Number.isNaN(oklabDeltaE({ L: Number.NaN, a: 0, b: 0 }, { L: 0, a: 0, b: 0 }))).toBe(true);
   });
 });

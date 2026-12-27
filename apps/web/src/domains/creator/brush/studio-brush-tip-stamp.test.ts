@@ -533,5 +533,10 @@ describe("parametric tip fields in the tip catalog (spatter · rake · grass)", 
     const viaSampler = sampleStudioBrushTipProceduralAlpha("rake", 0, 0, 0.35, { seed: 707, count: 7 });
     expect(viaSampler).toBeGreaterThan(0);
     expect(sampleStudioBrushTipProceduralAlpha("rake", -1, -1, 0.35)).toBe(0);
+    expect(sampleStudioBrushTipProceduralAlpha("round", 0, 0, 0.35)).toBe(1);
+    expect(sampleStudioBrushTipProceduralAlpha("round", 1e-200, 0, 0.35)).toBe(1);
+    expect(sampleStudioBrushTipProceduralAlpha("round", 1e200, 0, 0.35)).toBe(0);
+    expect(sampleStudioBrushTipProceduralAlpha("round", Number.NaN, 0, 0.35)).toBe(0);
+    expect(sampleStudioBrushTipProceduralAlpha("round", Number.POSITIVE_INFINITY, 0, 0.35)).toBe(0);
   });
 });

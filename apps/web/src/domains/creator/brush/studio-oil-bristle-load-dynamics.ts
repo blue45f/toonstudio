@@ -67,6 +67,28 @@ const FOOTPRINT_FLATTEN_GAIN = 0.42;
  * `depletionRate` dial plus stroke speed shorten it into dry-brush range.
  */
 const DRAIN_STATION_NORMALIZER = STUDIO_OSS_OIL_FILM_RECIPE.dabsPerActualRadius * 64;
+const INV_DRAIN_STATION_NORMALIZER = 1 / DRAIN_STATION_NORMALIZER;
+const DAMPING_COMPLEMENT = 1 - STUDIO_OIL_BRISTLE_DAMPING;
+
+let laneScratchCapacity = 0;
+let laneFadeDenomScratch = new Float64Array(0);
+let laneContactSlopeScratch = new Float64Array(0);
+let laneContactBiasScratch = new Float64Array(0);
+
+function ensureLoadDynamicsLaneScratch(laneCount: number): void {
+  if (laneScratchCapacity >= laneCount) return;
+  laneScratchCapacity = Math.max(32, laneScratchCapacity * 2, laneCount);
+  laneFadeDenomScratch = new Float64Array(laneScratchCapacity);
+  laneContactSlopeScratch = new Float64Array(laneScratchCapacity);
+  laneContactBiasScratch = new Float64Array(laneScratchCapacity);
+}
+
+function seriesMatchesStationCount(
+  series: readonly number[] | undefined,
+  stationCount: number,
+): boolean {
+  return series === undefined || series.length === 0 || series.length === stationCount;
+}
 
 export interface StudioOilBristleLoadDynamicsInput {
   /** Station count of the planned stroke (carrier stations, in travel order). */
@@ -189,64 +211,76 @@ function marchLoadDynamics(
 ): void {
   const {
     laneCount, depletionRate, fallbackPressure,
-    laneCapacity, laneFilmStrength, footprintScale,
+    pressures, speeds, laneCapacity, laneFilmStrength, footprintScale,
   } = inputs;
   const laneReservoir = state.laneReservoir;
   const centre = (laneCount - 1) / 2;
   const pressureExponent = STUDIO_OSS_OIL_FILM_RECIPE.opaqueLinearize;
   const speedEmaWeight = STUDIO_OSS_OIL_FILM_RECIPE.directionFilter;
+  const drainScale = depletionRate * INV_DRAIN_STATION_NORMALIZER;
+  ensureLoadDynamicsLaneScratch(laneCount);
+  const fadeDenom = laneFadeDenomScratch;
+  const contactSlope = laneContactSlopeScratch;
+  const contactBias = laneContactBiasScratch;
+  for (let lane = 0; lane < laneCount; lane += 1) {
+    const edge = centre > 0 ? Math.abs(lane - centre) / centre : 0;
+    fadeDenom[lane] = laneCapacity[lane]! * INK_FADE_FRACTION;
+    contactSlope[lane] = 1.08 - edge * 0.55;
+    contactBias[lane] = 0.12 - edge * 0.2;
+  }
   let filmDrive = state.filmDrive;
   let flattenDrive = state.flattenDrive;
   let speedEma = state.speedEma;
+  let lastPressure = Number.NaN;
+  let lastDriveTarget = 0;
+  let lastFlattenTarget = 0;
 
   for (let station = state.station; station < until; station += 1) {
-    const pressure = sampleSeries(inputs.pressures, station, fallbackPressure);
-    const speed = sampleSeries(inputs.speeds, station, 0);
+    const pressure = sampleSeries(pressures, station, fallbackPressure);
+    const speed = sampleSeries(speeds, station, 0);
     speedEma += (speed - speedEma) * speedEmaWeight;
 
-    // (a) film drive chases the pressure response with 0.75 momentum retention.
-    const driveTarget = clamp(
-      (pressure / REFERENCE_PRESSURE) ** pressureExponent,
-      0,
-      MAX_FILM_DRIVE,
-    );
+    if (pressure !== lastPressure) {
+      lastPressure = pressure;
+      // (a) film drive chases the pressure response with 0.75 momentum retention.
+      lastDriveTarget = clamp(
+        (pressure / REFERENCE_PRESSURE) ** pressureExponent,
+        0,
+        MAX_FILM_DRIVE,
+      );
+      lastFlattenTarget = pressure ** pressureExponent;
+    }
     filmDrive =
       filmDrive * STUDIO_OIL_BRISTLE_DAMPING
-      + driveTarget * (1 - STUDIO_OIL_BRISTLE_DAMPING);
+      + lastDriveTarget * DAMPING_COMPLEMENT;
 
     // (b) flattened footprint lags the same way — the tuft opens under load
     // and stays open a beat after the stylus lets go (hysteresis 손맛).
     flattenDrive =
       flattenDrive * STUDIO_OIL_BRISTLE_DAMPING
-      + (pressure ** pressureExponent) * (1 - STUDIO_OIL_BRISTLE_DAMPING);
+      + lastFlattenTarget * DAMPING_COMPLEMENT;
     footprintScale[station] = 1 + FOOTPRINT_FLATTEN_GAIN * flattenDrive;
 
     // (c) travel drains each touching lane; speed drains harder and pressure
     // presses more hairs into contact — dli's fast dry-brush streak recipe.
     const stationDrain =
-      depletionRate
-      * (1 / DRAIN_STATION_NORMALIZER)
+      drainScale
       * (0.35 + 0.65 * pressure)
       * (0.55 + 0.9 * speedEma);
     const rowOffset = station * laneCount;
     for (let lane = 0; lane < laneCount; lane += 1) {
-      const edge = centre > 0 ? Math.abs(lane - centre) / centre : 0;
       // Outer lanes only touch once the tuft flattens onto them.
       const contact = clamp(
-        flattenDrive * (1.08 - edge * 0.55) + 0.12 - edge * 0.2,
+        flattenDrive * contactSlope[lane]! + contactBias[lane]!,
         0,
         1,
       );
-      const capacity = laneCapacity[lane]!;
       const reservoirBefore = laneReservoir[lane]!;
       const drained = Math.min(reservoirBefore, stationDrain * contact);
       laneReservoir[lane] = reservoirBefore - drained;
-      // Soft fade knee: a starving lane thins before it cuts out.
-      const fade = clamp(
-        reservoirBefore / (capacity * INK_FADE_FRACTION),
-        0,
-        1,
-      ) ** 0.85;
+      // Soft fade knee: skip pow(1, 0.85) and pow(0, 0.85) for bit-exact fast paths.
+      const fadeRatio = reservoirBefore / fadeDenom[lane]!;
+      const fade = fadeRatio >= 1 ? 1 : fadeRatio <= 0 ? 0 : fadeRatio ** 0.85;
       laneFilmStrength[rowOffset + lane] = filmDrive * fade;
     }
   }
@@ -349,6 +383,7 @@ export class StudioOilBristleLoadDynamicsPlanner {
   /** Stations whose state is retained in `state` — the resume point. */
   private marched = 0;
   private state: LoadDynamicsMarchState | null = null;
+  private workState: LoadDynamicsMarchState | null = null;
   private laneCapacity = new Float64Array(0);
   private laneReservoir = new Float64Array(0);
   private savedReservoir = new Float64Array(0);
@@ -360,6 +395,7 @@ export class StudioOilBristleLoadDynamicsPlanner {
     this.key = null;
     this.marched = 0;
     this.state = null;
+    this.workState = null;
     this.laneCapacity = new Float64Array(0);
     this.laneReservoir = new Float64Array(0);
     this.savedReservoir = new Float64Array(0);
@@ -422,15 +458,13 @@ export class StudioOilBristleLoadDynamicsPlanner {
     // A series shorter than the stroke is held at its last value, so an already-marched station
     // would read a number that moves as the stroke grows. Only exact-length (or absent) series
     // keep the prefix stable.
-    const seriesAligned = (series: readonly number[] | undefined): boolean =>
-      series === undefined || series.length === 0 || series.length === stationCount;
     // The retained state is the state after EXACTLY `marched` stations, so that is the only point
     // the march can resume from: resuming earlier would pair one station's index with a later
     // station's drives. A stroke that shrank below the boundary, or whose caller cannot vouch for
     // the whole retained prefix, re-marches from zero.
     const reusable =
-      seriesAligned(input.pressures)
-      && seriesAligned(input.speeds)
+      seriesMatchesStationCount(input.pressures, stationCount)
+      && seriesMatchesStationCount(input.speeds, stationCount)
       && this.marched > 0
       && this.marched <= stationCount
       && settled >= this.marched
@@ -447,17 +481,26 @@ export class StudioOilBristleLoadDynamicsPlanner {
     const laneFilmStrength = this.film;
     const footprintScale = this.footprint;
 
-    let state: LoadDynamicsMarchState;
+    let state = this.workState;
+    if (state === null) {
+      state = { station: 0, filmDrive: 0, flattenDrive: 0, speedEma: 0, laneReservoir };
+      this.workState = state;
+    }
     if (resume) {
       laneReservoir.set(this.savedReservoir);
-      state = this.state!;
+      const saved = this.state!;
       state.station = reusable;
+      state.filmDrive = saved.filmDrive;
+      state.flattenDrive = saved.flattenDrive;
+      state.speedEma = saved.speedEma;
       state.laneReservoir = laneReservoir;
     } else {
       seedLaneCapacity(laneCapacity, laneReservoir, laneCount, seed, initialLoad);
-      state = {
-        station: 0, filmDrive: 0, flattenDrive: 0, speedEma: 0, laneReservoir,
-      };
+      state.station = 0;
+      state.filmDrive = 0;
+      state.flattenDrive = 0;
+      state.speedEma = 0;
+      state.laneReservoir = laneReservoir;
     }
 
     const marchInputs = {
@@ -479,13 +522,21 @@ export class StudioOilBristleLoadDynamicsPlanner {
     this.key = key;
     this.marched = state.station;
     this.savedReservoir.set(laneReservoir);
-    this.state = {
-      station: state.station,
-      filmDrive: state.filmDrive,
-      flattenDrive: state.flattenDrive,
-      speedEma: state.speedEma,
-      laneReservoir: this.savedReservoir,
-    };
+    if (this.state === null) {
+      this.state = {
+        station: state.station,
+        filmDrive: state.filmDrive,
+        flattenDrive: state.flattenDrive,
+        speedEma: state.speedEma,
+        laneReservoir: this.savedReservoir,
+      };
+    } else {
+      this.state.station = state.station;
+      this.state.filmDrive = state.filmDrive;
+      this.state.flattenDrive = state.flattenDrive;
+      this.state.speedEma = state.speedEma;
+      this.state.laneReservoir = this.savedReservoir;
+    }
 
     marchLoadDynamics(state, marchInputs, stationCount);
 

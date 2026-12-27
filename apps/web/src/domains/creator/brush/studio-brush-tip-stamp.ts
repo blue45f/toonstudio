@@ -78,6 +78,12 @@ const clamp = clampTip;
 const clamp01 = clampTip01;
 const asRecord = asTipRecord;
 
+function fastHypot2(dx: number, dy: number): number {
+  if (dx === 0 && dy === 0) return 0;
+  const s = dx * dx + dy * dy;
+  return s > 1e-300 && s < 1e300 ? Math.sqrt(s) : Math.hypot(dx, dy);
+}
+
 const STUDIO_BRUSH_TIP_STAMP_ALPHA_THRESHOLD = 0.02;
 interface UnfrozenTipAlphaMapMemo {
   readonly shape: unknown; readonly softness: unknown; readonly alphaMapSize: unknown;
@@ -240,9 +246,9 @@ export function sampleStudioBrushTipProceduralAlpha(
   softness: number,
   parametric?: StudioBrushTipParametricSettings | null
 ): number {
-  const soft = clamp01(softness);
-  const radius = Math.hypot(nx, ny);
   if (!Number.isFinite(nx) || !Number.isFinite(ny)) return 0;
+  const soft = clamp01(softness);
+  const radius = fastHypot2(nx, ny);
 
   if (isStudioBrushTipParametricShapeId(shape)) {
     // Single-point convenience path: the field is rebuilt per call, so bulk baking goes
@@ -292,7 +298,7 @@ export function sampleStudioBrushTipProceduralAlpha(
     case "bristle": {
       // A fan of deterministic fibres: broad enough to join into a stroke, but with
       // lengthwise channels that stay visible at normal Webtoon inking sizes.
-      const bodyRadius = Math.hypot(nx * 0.82, ny * 1.04);
+      const bodyRadius = fastHypot2(nx * 0.82, ny * 1.04);
       if (bodyRadius >= 1) return 0;
       const fibres = Math.abs(Math.sin((nx + 1.07) * Math.PI * 7.5));
       const brokenEdge = 0.72 + 0.28 * hashUnit(Math.round(nx * 13), Math.round(ny * 7), 0x2b7e_1516);
@@ -324,7 +330,7 @@ export function sampleStudioBrushTipProceduralAlpha(
       // Slightly asymmetric, ragged ink belly inspired by a loaded sumi brush.
       const warpedX = nx * (0.82 + 0.1 * Math.sin(ny * 7));
       const warpedY = (ny + 0.08 * Math.sin(nx * 5)) * 1.04;
-      const inkRadius = Math.hypot(warpedX, warpedY);
+      const inkRadius = fastHypot2(warpedX, warpedY);
       const fringe = 0.9 + 0.1 * hashUnit(Math.round(nx * 19), Math.round(ny * 19), 0x5a11_0b1e);
       if (inkRadius >= fringe) return 0;
       const belly = Math.pow(1 - inkRadius / fringe, 0.18 + soft * 0.95);
@@ -338,7 +344,7 @@ export function sampleStudioBrushTipProceduralAlpha(
       const gridY = (ny + 1) * frequency;
       const dotX = gridX - Math.round(gridX);
       const dotY = gridY - Math.round(gridY);
-      const dotDistance = Math.hypot(dotX, dotY);
+      const dotDistance = Math.sqrt(dotX * dotX + dotY * dotY);
       const dotRadius = 0.26 + (1 - soft) * 0.08;
       if (dotDistance >= dotRadius) return 0;
       const dotEdge = 1 - dotDistance / dotRadius;
@@ -377,10 +383,11 @@ function buildProceduralAlphaMap(
     const ny = coords[y]!, nySq = ny * ny, rowOff = y * size;
     for (let x = 0; x < size; x++) {
       const nx = coords[x]!;
-      if (unitDiskBounded && nx * nx + nySq > 1.000001) continue;
+      const r2 = nx * nx + nySq;
+      if (unitDiskBounded && r2 > 1.000001) continue;
       let alpha: number;
       if (radialMode > 0) {
-        const r = Math.hypot(nx, ny);
+        const r = Math.sqrt(r2);
         if (r >= 1) continue;
         alpha = radialMode === 3 ? (r <= hardCore ? 1 : clamp01((1 - r) / hardEdge)) : clamp01(Math.pow(1 - r, radialExp));
       } else {
@@ -402,32 +409,30 @@ function softenCustomAlphaMap(source: Float32Array, size: number, softness: numb
   if (blend <= 0 || size <= 1) return source;
   // 64칸을 넘는 그림도 촉의 같은 너비만큼 번진다.
   const radius = Math.max(1, Math.ceil(Math.max(1, Math.min(4, Math.floor(size / 8))) * Math.max(1, size / 64) * blend));
-  const maxIdx = size - 1, oneMinusBlend = 1 - blend;
+  const maxIdx = size - 1, oneMinusBlend = 1 - blend, totalWeight = (radius + 1) * (radius + 1);
   const horizontal = new Float32Array(source.length);
   const blurred = new Float32Array(source.length);
   for (let y = 0; y < size; y++) {
     const rowOff = y * size;
     for (let x = 0; x < size; x++) {
-      let total = 0, weight = 0;
+      let total = 0;
       for (let offset = -radius; offset <= radius; offset++) {
         const sx = x + offset < 0 ? 0 : x + offset > maxIdx ? maxIdx : x + offset;
-        const sw = radius + 1 - (offset < 0 ? -offset : offset);
-        total += source[rowOff + sx]! * sw; weight += sw;
+        total += source[rowOff + sx]! * (radius + 1 - (offset < 0 ? -offset : offset));
       }
-      horizontal[rowOff + x] = total / weight;
+      horizontal[rowOff + x] = total / totalWeight;
     }
   }
   for (let y = 0; y < size; y++) {
     const rowOff = y * size;
     for (let x = 0; x < size; x++) {
-      let total = 0, weight = 0;
+      let total = 0;
       for (let offset = -radius; offset <= radius; offset++) {
         const sy = y + offset < 0 ? 0 : y + offset > maxIdx ? maxIdx : y + offset;
-        const sw = radius + 1 - (offset < 0 ? -offset : offset);
-        total += horizontal[sy * size + x]! * sw; weight += sw;
+        total += horizontal[sy * size + x]! * (radius + 1 - (offset < 0 ? -offset : offset));
       }
       const index = rowOff + x;
-      blurred[index] = clamp01(source[index]! * oneMinusBlend + (total / weight) * blend);
+      blurred[index] = clamp01(source[index]! * oneMinusBlend + (total / totalWeight) * blend);
     }
   }
   return blurred;
@@ -605,7 +610,8 @@ function visitStudioBrushTipStampSamplesOnGrid(
   const sampleRadius = unitSamples.length === 1 && unitSamples[0]!.fallback
     ? Math.max(0.25, radius * 0.35)
     : Math.max(0.2, cell * 0.72);
-  for (const sample of unitSamples) {
+  for (let i = 0, len = unitSamples.length; i < len; i += 1) {
+    const sample = unitSamples[i]!;
     // Apply elliptical roundness on the tip Y axis before rotation (matches canvas ellipse path).
     const sx = sample.localX * radius;
     const sy = sample.localY * radius * roundness;
