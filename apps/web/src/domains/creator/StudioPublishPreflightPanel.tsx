@@ -26,6 +26,13 @@ import { StudioPublishQualityChecks } from "./components/StudioPublishQualityChe
 import { buildAutoCheckLoop } from "./publishing/auto-check-loop";
 import { StudioAutoCheckLoopSection } from "./publishing/StudioAutoCheckLoopSection";
 import { StudioDeliveryPackageSection } from "./publishing/StudioDeliveryPackageSection";
+import {
+  buildLivePreflightMarkers,
+  countPreflightRemainingRequiredChecks,
+  resolvePreflightIssueTarget,
+  type StudioPreflightMarkerTargetId,
+  type StudioPreflightTrafficTone,
+} from "./save-first/studio-live-preflight-markers";
 import { STUDIO_DESKTOP_FLOATING_QUERY, StudioDesktopFloatingSurface } from "./workspace/StudioDesktopFloatingSurface";
 import type {
   StudioPublishComplianceChecklist,
@@ -100,22 +107,16 @@ function publishProfileForExportTarget(target: StudioExportTargetId): StudioPubl
   return target === "webtoon-platform" ? "webtoon" : "generic";
 }
 
-function countRemainingRequiredChecks(
-  compliance: StudioPublishComplianceChecklist,
-  aiUsage: StudioPublishAiUsage,
-): number {
-  let remaining = 0;
-  if (compliance.audienceRating === null) remaining += 1;
-  if (compliance.contentFlags.sexualContent === null) remaining += 1;
-  if (compliance.contentFlags.violence === null) remaining += 1;
-  if (compliance.contentFlags.strongLanguage === null) remaining += 1;
-  if (compliance.thirdParty.used === null) remaining += 1;
-  else if (compliance.thirdParty.used && !compliance.thirdParty.licensesConfirmed) remaining += 1;
-  if (!compliance.ownershipRightsConfirmed) remaining += 1;
-  if (!compliance.referenceRightsConfirmed) remaining += 1;
-  if (aiUsage !== "none" && !compliance.aiDisclosureConfirmed) remaining += 1;
-  if (!compliance.policyReviewConfirmed) remaining += 1;
-  return remaining;
+const TRAFFIC_TONE_CLASS: Readonly<Record<StudioPreflightTrafficTone, string>> = {
+  green: "border-good/45 bg-good/12 text-good hover:bg-good/20",
+  yellow: "border-warn/45 bg-warn/12 text-warn hover:bg-warn/20",
+  red: "border-bad/45 bg-bad/12 text-bad hover:bg-bad/20",
+};
+
+function renderTrafficIcon(tone: StudioPreflightTrafficTone) {
+  if (tone === "green") return <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />;
+  if (tone === "red") return <XCircle size={16} className="shrink-0" aria-hidden="true" />;
+  return <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />;
 }
 
 export function StudioPublishPreflightPanel({
@@ -142,6 +143,7 @@ export function StudioPublishPreflightPanel({
   const bt = useBilingual("StudioPublishPreflightPanel");
   const isDesktop = useMediaQuery(STUDIO_DESKTOP_FLOATING_QUERY);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
   const portalRootRef = useRef<HTMLElement | null>(
     typeof document === "undefined" ? null : document.body,
   );
@@ -259,7 +261,32 @@ export function StudioPublishPreflightPanel({
 
   const allChecksExplicitlyVerified =
     issues.length === 0 && commercialReport.mobileLegibility.status === "pass";
-  const remainingRequiredCount = countRemainingRequiredChecks(compliance, aiUsage);
+  const remainingRequiredCount = countPreflightRemainingRequiredChecks(compliance, aiUsage);
+  const trafficMarkers = buildLivePreflightMarkers({
+    commercialReport,
+    result,
+    compliance,
+    complianceResult,
+  });
+
+  const handleJumpToMarker = (targetId: StudioPreflightMarkerTargetId) => {
+    const scope = scrollBodyRef.current;
+    if (!scope) return;
+    const target = scope.querySelector<HTMLElement>(`[data-testid="${targetId}"], #${targetId}`);
+    if (!target) return;
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    target.scrollIntoView?.({ block: "nearest" });
+    const focusable = target instanceof HTMLDetailsElement
+      ? target.querySelector<HTMLElement>("summary")
+      : target.matches("button,input,select,textarea,a,[tabindex]")
+        ? target
+        : target.querySelector<HTMLElement>("button,input,select,textarea");
+    if (focusable) focusable.focus({ preventScroll: true });
+    else {
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }
+  };
 
   const modal = (
     <div
@@ -299,7 +326,32 @@ export function StudioPublishPreflightPanel({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <div ref={scrollBodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+          <div
+            role="group"
+            aria-label={bt("출고 3초 신호등", "Three-second export status")}
+            data-testid="publish-preflight-traffic-lights"
+            className="mb-3 grid grid-cols-3 gap-2"
+          >
+            {trafficMarkers.map((marker) => (
+              <button
+                key={marker.id}
+                type="button"
+                data-testid={`publish-preflight-traffic-${marker.id}`}
+                data-traffic-tone={marker.tone}
+                onClick={() => handleJumpToMarker(marker.targetId)}
+                className={`flex min-h-11 min-w-0 flex-col items-start justify-center rounded-xl border px-2.5 py-2 text-left transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${TRAFFIC_TONE_CLASS[marker.tone]}`}
+              >
+                <span className="flex w-full items-center gap-1.5 text-xs font-bold [word-break:keep-all]">
+                  {renderTrafficIcon(marker.tone)}
+                  <span className="truncate">{bt(marker.labelKo, marker.labelEn)}</span>
+                </span>
+                <span className="mt-0.5 truncate text-xs font-semibold tabular-nums opacity-90 [word-break:keep-all]">
+                  {bt(marker.statusKo, marker.statusEn)}
+                </span>
+              </button>
+            ))}
+          </div>
           <div
             data-testid="publish-preflight-summary-banner"
             className={`mb-4 rounded-xl border p-3 ${
@@ -653,26 +705,33 @@ export function StudioPublishPreflightPanel({
           ) : (
             <ol className="mt-4 space-y-2" aria-label="게시 사전검사 결과">
               {issues.map((item, index) => (
-                <li
-                  key={`${item.source}:${item.code}:${item.path ?? "root"}:${index}`}
-                  className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs leading-relaxed ${
-                    item.severity === "error"
-                      ? "border-bad/30 bg-bad/10 text-bad"
-                      : "border-warning/30 bg-warning-soft/20 text-warning"
-                  }`}
-                >
-                  {item.severity === "error" ? (
-                    <XCircle size={14} className="mt-0.5 shrink-0" aria-hidden />
-                  ) : (
-                    <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
-                  )}
-                  <span className="min-w-0 flex-1 break-keep">
-                    <span className="mr-1 rounded border border-current/20 px-1 py-0.5 text-xs font-bold opacity-75">
-                      {item.source}
+                <li key={`${item.source}:${item.code}:${item.path ?? "root"}:${index}`}>
+                  <button
+                    type="button"
+                    data-testid={`publish-preflight-issue-${index}`}
+                    onClick={() => handleJumpToMarker(resolvePreflightIssueTarget(item))}
+                    className={`flex min-h-11 w-full items-start gap-2 rounded-lg border px-3 py-2.5 text-left text-xs leading-relaxed transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
+                      item.severity === "error"
+                        ? "border-bad/30 bg-bad/10 text-bad hover:bg-bad/16"
+                        : "border-warning/30 bg-warning-soft/20 text-warning hover:bg-warning-soft/30"
+                    }`}
+                  >
+                    {item.severity === "error" ? (
+                      <XCircle size={14} className="mt-0.5 shrink-0" aria-hidden />
+                    ) : (
+                      <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
+                    )}
+                    <span className="min-w-0 flex-1 [word-break:keep-all]">
+                      <span className="mr-1 rounded border border-current/20 px-1 py-0.5 text-xs font-bold opacity-75">
+                        {item.source}
+                      </span>
+                      <span className="font-semibold">{item.message}</span>
+                      {item.path && <span className="mt-0.5 block font-mono text-xs opacity-70">{item.path}</span>}
                     </span>
-                    <span className="font-semibold">{item.message}</span>
-                    {item.path && <span className="mt-0.5 block font-mono text-xs opacity-70">{item.path}</span>}
-                  </span>
+                    <span className="shrink-0 text-xs font-semibold underline-offset-2 [word-break:keep-all]">
+                      {bt("이동", "Fix")}
+                    </span>
+                  </button>
                 </li>
               ))}
             </ol>
