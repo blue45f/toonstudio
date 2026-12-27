@@ -43,9 +43,27 @@ describe("cloneJsonCompatibleValue", () => {
     expect((actual.sharedCopy as { x: number }).x).toBe(1);
   });
 
-  it("throws on circular references matching JSON.stringify", () => {
+  it("throws on circular references and BigInt matching JSON.stringify", () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
     expect(() => cloneJsonCompatibleValue(cyclic)).toThrow(TypeError);
+    expect(() => cloneJsonCompatibleValue({ count: 1n })).toThrow(TypeError);
+    const seenKeys: string[] = [];
+    const withKey = {
+      item: {
+        toJSON(key: string) {
+          seenKeys.push(key);
+          return key;
+        },
+      },
+      list: [{
+        toJSON(key: string) {
+          seenKeys.push(key);
+          return key;
+        },
+      }],
+    };
+    expect(cloneJsonCompatibleValue(withKey)).toEqual({ item: "item", list: ["0"] });
+    expect(seenKeys).toEqual(["item", "0"]);
   });
 });
