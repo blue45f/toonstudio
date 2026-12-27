@@ -29,12 +29,20 @@ export const STUDIO_VIRTUAL_TASK_STATUS_LABELS: Readonly<Record<ProductionTaskSt
 
 const REVIEW_STATUSES = new Set<ProductionTaskStatus>(["internal-review", "external-review", "changes-requested", "conditionally-approved"]);
 const PROCESS_DESTINATIONS: Readonly<Record<string, StudioVirtualProductionDestination>> = {
-  story: "story", script: "story", "story-lock": "story",
-  thumbnail: "drawing", storyboard: "drawing", conte: "drawing", drawing: "drawing", "canvas-2d": "drawing",
-  "line-art": "drawing", background: "drawing", color: "drawing", lettering: "drawing", typesetting: "drawing", localization: "drawing",
-  "background-3d": "assets", "scene-3d": "assets",
+  story: "story", script: "story", scenario: "story", plot: "story", dialogue: "story", adaptation: "story", "story-lock": "story",
+  thumbnail: "drawing", storyboard: "drawing", conte: "drawing", layout: "drawing", "scroll-rhythm": "drawing",
+  drawing: "drawing", "canvas-2d": "drawing",
+  "line-art": "drawing", lineart: "drawing", inking: "drawing", pencil: "drawing", "character-art": "drawing", character: "drawing",
+  background: "drawing", environment: "drawing", bg: "drawing", location: "drawing", set: "drawing",
+  color: "drawing", colour: "drawing", coloring: "drawing", lighting: "drawing", render: "drawing", effect: "drawing",
+  lettering: "drawing", typeset: "drawing", typesetting: "drawing", sfx: "drawing", balloon: "drawing", speech: "drawing",
+  localization: "drawing", localisation: "drawing", translation: "drawing", locale: "drawing", global: "drawing",
+  "3d": "assets", "background-3d": "assets", "scene-3d": "assets",
   asset: "assets", assets: "assets", audio: "assets", reference: "assets", research: "assets",
+  editorial: "review", quality: "review", qa: "review", integration: "review",
   "rights-preflight": "review", "joint-proof": "review", proof: "review", review: "review", "review-snapshot": "review", qc: "review", "quality-control": "review",
+  rights: "review", credit: "review", compliance: "review", license: "review", contract: "review", provenance: "review",
+  production: "production", publish: "production", publication: "production", delivery: "production", upload: "production", schedule: "production", release: "production",
 };
 
 /** 알려진 제작 공정은 해당 도구 공간으로, 사용자 정의 공정은 제작 관제로 안내한다. */

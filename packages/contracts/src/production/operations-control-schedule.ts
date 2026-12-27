@@ -1,4 +1,5 @@
 import { productionScheduleReadiness } from "./schedule-readiness";
+import { scopeContains } from "./scope";
 
 import type {
   EpisodeReleasePlan,
@@ -418,8 +419,14 @@ export function derivePersonalProductionInbox(
   assignmentId: string,
   now = new Date(),
 ): PersonalProductionInbox {
-  const tasks = aggregate.tasks.filter((task) => task.assignmentIds.includes(assignmentId)
-    || task.reviewerAssignmentIds.includes(assignmentId));
+  const assignment = aggregate.assignments.find((entry) => entry.id === assignmentId);
+  const inScope = (task: ProductionTask) =>
+    assignment != null &&
+    assignment.projectId === task.projectId &&
+    scopeContains(assignment.scope, task.scope);
+  const tasks = aggregate.tasks.filter((task) =>
+    inScope(task) &&
+    (task.assignmentIds.includes(assignmentId) || task.reviewerAssignmentIds.includes(assignmentId)));
   const dependencyById = new Map(aggregate.tasks.map((task) => [task.id, task]));
   const incompleteDependency = (task: ProductionTask) => task.dependencyTaskIds.some((id) => {
     const dependency = dependencyById.get(id);
@@ -442,7 +449,7 @@ export function derivePersonalProductionInbox(
       && REVIEW_TASK_STATUSES.has(task.status))),
     waitingInput: sort(tasks.filter((task) => task.assignmentIds.includes(assignmentId)
       && (task.status === "needs-input" || incompleteDependency(task)))),
-    blockingOthers: sort(aggregate.tasks.filter((task) => task.assignmentIds.includes(assignmentId)
+    blockingOthers: sort(tasks.filter((task) => task.assignmentIds.includes(assignmentId)
       && !CLOSED_TASK_STATUSES.has(task.status)
       && aggregate.tasks.some((candidate) => candidate.dependencyTaskIds.includes(task.id)))),
   });

@@ -67,4 +67,42 @@ describe("ToastHost", () => {
     act(() => { toast("저장하지 못했어요", { tone: "error", durationMs: 60_000 }); });
     expect(screen.getByRole("alert").textContent).toContain("저장하지 못했어요");
   });
+
+  it("140ms 안에 다른 토스트가 이어서 닫히거나 추가되어도 앞서 물러난 토스트가 영구히 남지 않는다", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<ToastHost />);
+      act(() => {
+        toast("첫 번째 알림", { durationMs: 60_000 });
+        toast("두 번째 알림", { durationMs: 60_000 });
+      });
+
+      const firstId = useToastStore.getState().toasts.find((item) => item.message === "첫 번째 알림")?.id;
+      const secondId = useToastStore.getState().toasts.find((item) => item.message === "두 번째 알림")?.id;
+      expect(firstId).toBeDefined();
+      expect(secondId).toBeDefined();
+
+      act(() => { useToastStore.getState().dismiss(firstId!); });
+      expect(container.querySelectorAll('[data-toast-state="leaving"]')).toHaveLength(1);
+
+      act(() => { vi.advanceTimersByTime(60); });
+      act(() => {
+        useToastStore.getState().dismiss(secondId!);
+        toast("세 번째 알림", { durationMs: 60_000 });
+      });
+      expect(container.querySelectorAll('[data-toast-state="leaving"]')).toHaveLength(2);
+
+      act(() => { vi.advanceTimersByTime(90); });
+      expect(screen.queryByText("첫 번째 알림")).toBeNull();
+      expect(screen.queryByText("두 번째 알림")).not.toBeNull();
+      expect(container.querySelectorAll('[data-toast-state="leaving"]')).toHaveLength(1);
+
+      act(() => { vi.advanceTimersByTime(60); });
+      expect(screen.queryByText("두 번째 알림")).toBeNull();
+      expect(container.querySelectorAll('[data-toast-state="leaving"]')).toHaveLength(0);
+      expect(screen.getByText("세 번째 알림")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

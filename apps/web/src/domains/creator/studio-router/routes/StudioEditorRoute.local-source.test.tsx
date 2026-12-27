@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { studioAutosaveKey } from "../../studio-autosave";
 import { studioDocumentPersistenceWorkId } from "../../project/document-persistence-scope";
 import { studioDocumentHref } from "../../project/document-workspace";
+import { registerEditorStatusSlot } from "@/shared/lib/modal-status-slot";
 import { isStudioSourceHydrationPending } from "../../workspace/editor-scope";
 import { createStudioProjectWithInitialDocument } from "../../project/project-creation";
 import { readStudioProjectLibrary } from "../../project/project-library-store";
@@ -269,5 +270,30 @@ describe("StudioEditorRoute local-source integration", () => {
     });
     expect(await screen.findByTestId("offline-panel")).toBeTruthy();
     await waitFor(() => expect(observed.offlineAutomationDetails).toEqual([detail]));
+  });
+
+  it("편집기가 닫힌 저장 대화상자 안 상태 자리를 등록하면 클릭 없이도 오프라인 패널을 마운트한다", async () => {
+    const dialog = document.createElement("dialog");
+    dialog.hidden = true;
+    const host = document.createElement("div");
+    const summary = document.createElement("span");
+    dialog.append(host);
+    document.body.append(dialog, summary);
+    let release: (() => void) | undefined;
+    try {
+      open("/studio/draft/compact-header-offline-status?language=ko");
+      await screen.findByTestId("editor");
+      expect(screen.queryByTestId("offline-panel")).toBeNull();
+      act(() => {
+        release = registerEditorStatusSlot(host, summary);
+      });
+      expect(await screen.findByTestId("offline-panel")).toBeTruthy();
+    } finally {
+      act(() => {
+        release?.();
+      });
+      dialog.remove();
+      summary.remove();
+    }
   });
 });

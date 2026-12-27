@@ -7,10 +7,7 @@ import {
 } from "./health-capability-schema";
 import { COMMENT_VISIBILITY_READY_SQL } from "./health-comment-visibility"; import { CUSTOMER_SUPPORT_ACL_READY_SQL } from "./health-customer-support-acl";
 import { timedHealthQuery, verifyRequiredMigrationsApplied } from "./health-readiness-query";
-import {
-  REQUIRED_DATABASE_MIGRATIONS,
-  REQUIRED_DATABASE_RELATIONS,
-} from "./health-readiness-inventory";
+import { CREATOR_WORK_CATALOG_ASSET_ENTITLEMENT_READY_SQL, REQUIRED_DATABASE_MIGRATIONS, REQUIRED_DATABASE_RELATIONS } from "./health-readiness-inventory";
 import type { CapabilitySchemaReadiness, SchemaCatalogRow } from "./health-readiness-inventory";
 import type { DatabasePingRow, QueryablePool } from "./health-readiness-query";
 
@@ -68,7 +65,9 @@ export class PostgresHealthReadinessRepository
                 relation.relname::text
                 ORDER BY relation.relname::text
               )
-                FILTER (WHERE relation.relname IS NOT NULL),
+                FILTER (WHERE relation.relname IS NOT NULL
+                  AND (relation.relname <> 'creator_work_catalog_asset_binding'
+                    OR ${CREATOR_WORK_CATALOG_ASSET_ENTITLEMENT_READY_SQL})),
               ARRAY[]::text[]
             ) AS "relationNames",
             ${ADMIN_SCHEMA_COLUMNS_SQL} AS "adminColumnsReady",

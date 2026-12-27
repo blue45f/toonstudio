@@ -55,9 +55,11 @@ import {
   type StudioCanvasFocusCoreActionId,
   type StudioCanvasFocusMode,
 } from "./studio-canvas-focus-mode";
-import type {
-  StudioFocusQuickBubbleVariant,
-  StudioFocusQuickPaletteSection,
+import {
+  getStudioFocusQuickControlsSnapshot,
+  subscribeStudioFocusQuickControls,
+  type StudioFocusQuickBubbleVariant,
+  type StudioFocusQuickPaletteSection,
 } from "./studio-focus-quick-controls-bridge";
 import {
   readFocusCanvasSelectionSnapshot,
@@ -479,6 +481,11 @@ export function StudioCanvasFocusHost() {
     hasMenubarFocusBarOwner,
     () => false,
   );
+  const quickOwner = useSyncExternalStore(
+    subscribeStudioFocusQuickControls,
+    getStudioFocusQuickControlsSnapshot,
+    getStudioFocusQuickControlsSnapshot,
+  );
   const saveState = useStudioFocusBarSaveState({
     enabled: focusEligible && isFocusMode && !menubarOwnsFocusBar,
   });
@@ -621,6 +628,11 @@ export function StudioCanvasFocusHost() {
     syncUiDensityFromFocusMode("simple", true);
   }, [setMode]);
 
+  const resolvedSelectionKind: StudioSelectionKind =
+    selectionState.count === 1 && quickOwner?.bubbleInlineState
+      ? "bubble"
+      : selectionState.kind;
+
   const selectionHandlers: StudioSelectionContextBarHandlers = {
     onQuickAction: (action: StudioQuickActionId) => {
       if (action === "properties") {
@@ -642,6 +654,8 @@ export function StudioCanvasFocusHost() {
       if (binding && !binding.disabled) binding.execute();
     },
     onAlign: (_mode: StudioSelectionAlignMode) => undefined,
+    bubbleInlineState: resolvedSelectionKind === "bubble" ? (quickOwner?.bubbleInlineState ?? undefined) : undefined,
+    onChangeBubbleInline: resolvedSelectionKind === "bubble" ? quickOwner?.onChangeBubbleInline : undefined,
     getSelectionRect: () => readSelectionRectFromCanvas(),
     getCanvasRect: () => {
       if (typeof document === "undefined") return null;
@@ -701,7 +715,7 @@ export function StudioCanvasFocusHost() {
       <StudioSelectionContextBar
         visible={selectionState.count > 0}
         selectionCount={selectionState.count}
-        selectionKind={selectionState.kind}
+        selectionKind={resolvedSelectionKind}
         compactCoreOnly
         readOnly={false}
         canDelete

@@ -55,6 +55,14 @@ function SlideCounterLabel(slideNumber: number, total: number): string {
   return `${String(slideNumber).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
 }
 
+function buildSlideLinkPath(pathname: string, searchParams: URLSearchParams, index: number): string {
+  const next = new URLSearchParams(searchParams);
+  if (index <= 0) next.delete("slide");
+  else next.set("slide", String(index + 1));
+  const query = next.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+
 function SlideCardBody({
   slide,
   total,
@@ -225,40 +233,31 @@ export function TechPresentationDeckPage() {
       : `${SlideCounterLabel(currentSlide.slideNumber, totalSlides)} · ${currentSlide.title.en} · ToonStudio PPT Deck`,
   );
 
-  const syncSlideParam = useCallback(
-    (nextIndex: number) => {
-      const next = new URLSearchParams(searchParams);
-      if (nextIndex <= 0) next.delete("slide");
-      else next.set("slide", String(nextIndex + 1));
-      setSearchParams(next, { replace: true });
-    },
-    [searchParams, setSearchParams],
-  );
+  const lastSyncedIndexRef = useRef(currentIndex);
+
+  useEffect(() => {
+    if (lastSyncedIndexRef.current === currentIndex) return;
+    lastSyncedIndexRef.current = currentIndex;
+    const next = new URLSearchParams(searchParams);
+    if (currentIndex <= 0) next.delete("slide");
+    else next.set("slide", String(currentIndex + 1));
+    setSearchParams(next, { replace: true });
+  }, [currentIndex, searchParams, setSearchParams]);
 
   const goToSlide = useCallback(
     (nextIndex: number) => {
-      const clamped = Math.max(0, Math.min(totalSlides - 1, nextIndex));
-      setCurrentIndex(clamped);
-      syncSlideParam(clamped);
+      setCurrentIndex(Math.max(0, Math.min(totalSlides - 1, nextIndex)));
     },
-    [syncSlideParam, totalSlides],
+    [totalSlides],
   );
 
   const goPrevious = useCallback(() => {
-    setCurrentIndex((prev) => {
-      const clamped = Math.max(0, prev - 1);
-      syncSlideParam(clamped);
-      return clamped;
-    });
-  }, [syncSlideParam]);
+    setCurrentIndex((prev) => Math.max(0, prev - 1));
+  }, []);
 
   const goNext = useCallback(() => {
-    setCurrentIndex((prev) => {
-      const clamped = Math.min(totalSlides - 1, prev + 1);
-      syncSlideParam(clamped);
-      return clamped;
-    });
-  }, [syncSlideParam, totalSlides]);
+    setCurrentIndex((prev) => Math.min(totalSlides - 1, prev + 1));
+  }, [totalSlides]);
 
   const toggleAutoAdvance = useCallback(() => {
     setAutoAdvance((prev) => {
@@ -410,7 +409,7 @@ export function TechPresentationDeckPage() {
               { id: "auto", label: ko ? "자동 넘김" : "Auto-advance", icon: Play, active: autoAdvance, onSelect: toggleAutoAdvance },
               { id: "film", label: ko ? "영상으로 보기" : "Play as film", icon: Film, active: remotionMode, onSelect: () => setRemotionMode((value) => !value) },
               { id: "notes", label: ko ? "발표자 노트" : "Speaker notes", icon: FileText, active: notesOpen, onSelect: () => setNotesOpen((open) => !open) },
-              { ...copyAddressItem(`${location.pathname}${location.search}`), label: ko ? "슬라이드 링크" : "Slide link" },
+              { ...copyAddressItem(buildSlideLinkPath(location.pathname, searchParams, currentIndex)), label: ko ? "슬라이드 링크" : "Slide link" },
               { label: ko ? "덱 요약 CSV" : "Deck CSV", icon: Download, onSelect: () => downloadTechPresentationDeckCsv(TECH_PRESENTATION_DECK_SLIDES, locale) },
               { label: ko ? "인쇄·PDF" : "Print · PDF", icon: Printer, onSelect: handlePrint },
               ...relatedItems(),

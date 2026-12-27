@@ -854,4 +854,81 @@ describe("density/focus mode sync & honest save state (#4173, #4178)", () => {
     expect(document.querySelector('[data-studio-focus-quick-palette="ink"]')).toBeNull();
     expect(screen.getByRole("button", { name: /보관 상태:/ }).getAttribute("data-studio-focus-save-state")).toBe("unsaved");
   });
+
+  it("연결된 편집기 소유자가 선택 말풍선을 제공하면 StudioCanvasFocusHost에서 대사 인라인 편집을 연다", () => {
+    setStudioCanvasFocusMode("focus");
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+    const prevWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
+    const prevHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+      configurable: true,
+      get() { return this.dataset?.studioSelectionContextBar === "true" ? 280 : 0; },
+    });
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get() { return this.dataset?.studioSelectionContextBar === "true" ? 120 : 0; },
+    });
+
+    const onChangeBubbleInline = vi.fn();
+    const disposeOwner = registerStudioFocusQuickControlsOwner({
+      color: "#16100c",
+      strokeWidth: 4,
+      setColor: vi.fn(),
+      setStrokeWidth: vi.fn(),
+      addBubble: vi.fn(),
+      bubbleInlineState: { text: "처음 대사", fontSize: 24, textAlign: "center" },
+      onChangeBubbleInline,
+    });
+
+    try {
+      render(
+        <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+          <div data-studio-editor="true">
+            <div
+              data-studio-canvas-viewport="true"
+              ref={(el) => {
+                if (el) {
+                  el.getBoundingClientRect = () =>
+                    ({ left: 0, top: 44, width: 1440, height: 856, right: 1440, bottom: 900, x: 0, y: 44, toJSON: () => ({}) }) as DOMRect;
+                }
+              }}
+            >
+              <div
+                data-studio-selected="true"
+                ref={(el) => {
+                  if (el) {
+                    el.getBoundingClientRect = () =>
+                      ({ left: 500, top: 420, width: 120, height: 80, right: 620, bottom: 500, x: 500, y: 420, toJSON: () => ({}) }) as DOMRect;
+                  }
+                }}
+              />
+            </div>
+          </div>
+          <StudioCanvasFocusHost />
+        </StudioDocumentLayoutContext.Provider>,
+      );
+
+      for (const callback of rafQueue.splice(0)) callback(0);
+      const editBubbleBtn = screen.getByRole("button", { name: "대사 편집" });
+      fireEvent.click(editBubbleBtn);
+      for (const callback of rafQueue.splice(0)) callback(0);
+      const panel = document.body.querySelector<HTMLElement>('[data-studio-selection-inline-bubble="true"]');
+      expect(panel).not.toBeNull();
+
+      const textbox = panel!.querySelector<HTMLInputElement>('input[aria-label="말풍선 대사"]');
+      expect(textbox?.value).toBe("처음 대사");
+      fireEvent.change(textbox!, { target: { value: "바뀐 대사" } });
+      expect(onChangeBubbleInline).toHaveBeenCalledWith({ text: "바뀐 대사" });
+    } finally {
+      disposeOwner();
+      vi.unstubAllGlobals();
+      if (prevWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", prevWidth);
+      if (prevHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", prevHeight);
+    }
+  });
 });

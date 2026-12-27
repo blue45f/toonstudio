@@ -6,6 +6,7 @@ import { Command } from "lucide-react";
 import { type ReactNode, useCallback, useLayoutEffect, useMemo } from "react";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioReviewCaptureHost } from "../../review/capture/useStudioReviewCaptureHost";
+import { captureStudioPagesForReview } from "../studio-review-page-capture";
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../../workspace/chrome-ui";
 import {
@@ -614,7 +615,40 @@ export function useQuickActionsAndExportSlice({
     getSnapshot: currentStudioProjectSnapshot, canvasWidth: canvasW, scopedAvailable: loggedIn && workHydrated && !sourceHydrationPending && !documentReloadRequired && !workHydrationFailed && !workHydrationUnsupportedFormat,
     isDurableMask: (surfaceId) => (studioCrdtDocumentRef.current?.getRasterOperationLog(surfaceId) ?? null) !== null,
     save: (status) => handleSave(status, { preserveEditor: true }),
-    captureAll: () => handleCapturePagesForPreset("all"),
+    captureAll: () => captureStudioPagesForReview({
+      activePage,
+      pages,
+      masterElements: master.elements,
+      getMasterElements: () => captureCommitRef.current.master.elements,
+      getDocumentGeneration: () => studioRevisionProjectGenerationRef.current,
+      getImageExportScopeKey: () => JSON.stringify([
+        autosaveKey,
+        currentPageIdRef.current,
+        collaborationAccessRef.current.accessGeneration,
+        studioProjectDocumentSessionScopeRef.current,
+      ]),
+      currentPageId,
+      masterEditMode,
+      exportTransparent,
+      exportFormat,
+      effectiveScale: effScale,
+      pageGrade,
+      webtoonTheme,
+      title,
+      sourceWorkId: workId,
+      exportRevision: loadedWork?.revision ?? sharedDocument?.revision ?? studioRevisionProjectGenerationRef.current,
+      ensureSharedDocumentAvailableForExport,
+      ensureWatermarkLoaded,
+      captureReadyStageForPage,
+      preserveStudioViewBeforeCapture,
+      setExportMenuOpen,
+      setSelectedId,
+      selectedId,
+      setMasterEditMode,
+      setIsExporting,
+      setError,
+      setCurrentPageId,
+    }),
     reviewHandoff: {
       search: location.search,
       getCurrentPageId: () => currentPageIdRef.current,

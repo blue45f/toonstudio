@@ -193,4 +193,21 @@ describe("TechPresentationDeckPage 상호작용 및 발표 제어", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(document.querySelector('[data-tech-ppt-fullscreen="false"]')).toBeTruthy();
   });
+
+  it("자동 넘김으로 이동한 뒤 슬라이드 링크를 복사하면 현재 슬라이드 쿼리(?slide=2)를 포함한다", () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    renderPresentationDeck();
+
+    fireEvent.keyDown(document, { key: " " });
+    act(() => {
+      vi.advanceTimersByTime(8000);
+    });
+    expect(screen.getByTestId("tech-ppt-slide-counter").textContent).toBe("02 / 10");
+
+    fireEvent.click(openMoreItem(/^(슬라이드 링크|Slide link)$/u));
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(String(writeText.mock.calls[0]?.[0])).toContain("/about/technology/deck/ppt?slide=2");
+  });
 });

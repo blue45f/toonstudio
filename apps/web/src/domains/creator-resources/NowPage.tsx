@@ -1,5 +1,5 @@
 import { ArrowRight, Bookmark, Copy, Download, Headphones, Link2, Music, PenLine, Play, RotateCcw, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -83,6 +83,15 @@ const NOW_HASH_TABS: Readonly<Record<string, NowTab>> = {
   "#spark-archive": "archive",
 };
 
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 86_400_000;
+
+function msUntilNextKstMidnight(now = new Date()): number {
+  const kstTime = now.getTime() + KST_OFFSET_MS;
+  const elapsedToday = ((kstTime % DAY_MS) + DAY_MS) % DAY_MS;
+  return Math.max(50, DAY_MS - elapsedToday + 20);
+}
+
 function readStoredState(): NowState {
   if (typeof window === "undefined") return createEmptyNowState();
   try {
@@ -101,17 +110,46 @@ function readStoredState(): NowState {
 export function NowPage() {
   const bt = useBilingual("NowPage");
   const heroLang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
-  const nowRef = useRef(new Date());
+  const [kstDayIso, setKstDayIso] = useState(() => getKstDay().iso);
   const [showAudioGuide, setShowAudioGuide] = useState(false);
   const [showBgm, setShowBgm] = useState(false);
-  const archive = useMemo<ArchiveEntry[]>(
-    () =>
-      Array.from({ length: ARCHIVE_DAYS }, (_, offset) => {
-        const day = getKstDay(nowRef.current, offset);
-        return { day, theme: getThemeForDay(day) };
-      }),
-    [],
-  );
+
+  useEffect(() => {
+    let timerId: number | undefined;
+    const syncKstDay = () => {
+      const nextIso = getKstDay().iso;
+      setKstDayIso((prev) => (prev === nextIso ? prev : nextIso));
+    };
+    const scheduleNextMidnight = () => {
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => {
+        syncKstDay();
+        scheduleNextMidnight();
+      }, msUntilNextKstMidnight());
+    };
+    const onResume = () => {
+      if (document.visibilityState === "hidden") return;
+      syncKstDay();
+      scheduleNextMidnight();
+    };
+    syncKstDay();
+    scheduleNextMidnight();
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("focus", onResume);
+    return () => {
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("focus", onResume);
+    };
+  }, []);
+
+  const archive = useMemo<ArchiveEntry[]>(() => {
+    const anchor = new Date(`${kstDayIso}T03:00:00.000Z`);
+    return Array.from({ length: ARCHIVE_DAYS }, (_, offset) => {
+      const day = getKstDay(anchor, offset);
+      return { day, theme: getThemeForDay(day) };
+    });
+  }, [kstDayIso]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [state, setState] = useState<NowState>(readStoredState);
   const [storageError, setStorageError] = useState("");

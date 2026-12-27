@@ -98,12 +98,13 @@ export function useStudioLiveDisplaySync(
       return;
     }
 
+    const delayMs = studioLiveDisplaySyncTransitionDelayMs(snapshot.phase);
+    if (delayMs <= 0) {
+      commit(snapshot);
+      return;
+    }
+
     if (current.phase !== snapshot.phase) {
-      const delayMs = studioLiveDisplaySyncTransitionDelayMs(snapshot.phase);
-      if (delayMs <= 0) {
-        commit(snapshot);
-        return;
-      }
       if (timerRef.current === null) scheduleLatest(snapshot.phase, delayMs);
       return;
     }

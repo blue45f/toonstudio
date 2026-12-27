@@ -114,4 +114,39 @@ describe("Tiled 타일 가져오기와 내보내기", () => {
       expect(() => studioWorldTilemapFromTiled({ ...source, tilesets: [{ ...tileset, ...patch }] })).toThrow();
     }
   });
+  it("회전된 충돌 props를 거절하고 비충돌 회전 decor는 허용한다", () => {
+    const source = map();
+    const collidableRotated = {
+      ...source,
+      layers: [
+        ...(source.layers ?? []),
+        {
+          type: "objectgroup" as const,
+          name: "props",
+          objects: [
+            { id: 10, name: "rotated-desk", type: "desk", x: 100, y: 100, width: 64, height: 32, rotation: 35, properties: [{ name: "collider", value: true }] },
+          ],
+        },
+      ],
+    };
+    expect(() => studioWorldManifestFromTiled(collidableRotated, base)).toThrow(/Rotated collidable/);
+
+    const rotatedDecor = {
+      ...source,
+      layers: [
+        ...(source.layers ?? []),
+        {
+          type: "objectgroup" as const,
+          name: "props",
+          objects: [
+            { id: 11, name: "rotated-rug", type: "decor", x: 100, y: 100, width: 64, height: 32, rotation: 35, properties: [{ name: "collider", value: false }] },
+          ],
+        },
+      ],
+    };
+    const world = studioWorldManifestFromTiled(rotatedDecor, base);
+    const decor = world.props.find((p) => p.id === "rotated-rug");
+    expect(decor?.rotation).toBe(35);
+    expect(decor?.collider).toBeUndefined();
+  });
 });

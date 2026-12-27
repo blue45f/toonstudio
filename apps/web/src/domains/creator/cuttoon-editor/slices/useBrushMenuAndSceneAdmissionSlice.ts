@@ -223,7 +223,9 @@ export function useBrushMenuAndSceneAdmissionSlice({
     reason: import("../../brush/StudioBrushLibrarySheet").StudioBrushCatalogCloseReason
   ) {
     runStudioCloseBuiltInBrushCatalog({
-      reason, returnTarget: brushCatalogSession?.trigger,
+      reason,
+      returnTarget: brushCatalogSession?.trigger,
+      fallbackPaletteId: brushCatalogSession?.fallbackPaletteId ?? null,
       clearBrushCatalogSession: () => setBrushCatalogSession(null),
       suppressNextToolHintFocus: suppressNextStudioToolHintFocus,
     });

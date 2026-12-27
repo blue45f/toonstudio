@@ -27,6 +27,7 @@ import { useStudioMenuAssetLoader } from "../../project/page-menu-asset-loaders"
 import {
   useStudioDocumentFontLoading
 } from "../../studio-cuttoon-editor/runtime/useStudioDocumentFontLoading";
+import { useStudioTactileReliefRedraw } from "../../studio-cuttoon-editor/runtime/useStudioTactileReliefRedraw";
 import { resetStudioAiProvenanceForRemix } from "../../project/project-file";
 import {
   createEmptyStudioPublicationAnalyticsSnapshot, normalizeStudioPublicationAnalyticsDeferred
@@ -561,6 +562,7 @@ const cropArmed =
   }));
 
   useStudioDocumentFontLoading({ elements, stageRef });
+  useStudioTactileReliefRedraw(stageRef);
 
   // 커스텀 에셋 라이브러리 CRUD — 목록 하이드레이션(세대 펜싱), 큐잉된 저장/삭제/이름 변경,
   // 업로드·삭제 핸들러는 studio-cuttoon-editor/studio-asset-library-mutations.ts 로 추출됐다.

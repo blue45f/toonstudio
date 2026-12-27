@@ -153,23 +153,9 @@ export function studioWorldManifestFromTiled(
     action: optionalString(property(object, "action")) as StudioWorldRoomDefinition["action"],
   }));
   const colliders = objects("colliders").map(rect);
-  const props = objects("props").map((object): StudioWorldPropDefinition => ({
-    id: object.name ?? `prop-${object.id ?? 0}`,
-    kind: String(property(object, "kind") ?? (object.class || object.type || "decor")) as StudioWorldPropDefinition["kind"],
-    assetKey: optionalString(property(object, "assetKey")),
-    assetUrl: optionalString(property(object, "assetUrl")),
-    x: Number(object.x ?? 0),
-    y: Number(object.y ?? 0),
-    width: Number(object.width ?? 0) > 0 ? Number(object.width) : undefined,
-    height: Number(object.height ?? 0) > 0 ? Number(object.height) : undefined,
-    scale: optionalNumber(property(object, "scale")) ?? 1,
-    rotation: optionalNumber(property(object, "rotation")) ?? optionalNumber(object.rotation) ?? 0,
-    alpha: optionalNumber(property(object, "alpha")) ?? 1,
-    originX: optionalNumber(property(object, "originX")) ?? (Number(object.width ?? 0) > 0 ? 0 : undefined),
-    originY: optionalNumber(property(object, "originY")) ?? (Number(object.height ?? 0) > 0 ? 0 : undefined),
-    depth: String(property(object, "depth") ?? "y-sort") as StudioWorldPropDefinition["depth"],
-    fixedDepth: optionalNumber(property(object, "fixedDepth")),
-    collider: property(object, "collider") === false || (
+  const props = objects("props").map((object): StudioWorldPropDefinition => {
+    const rotation = optionalNumber(property(object, "rotation")) ?? optionalNumber(object.rotation) ?? 0;
+    const collider = property(object, "collider") === false || (
       property(object, "collider") !== true
       && (property(object, "kind") ?? (object.class || object.type || "decor")) === "decor"
     ) ? undefined : (
@@ -182,7 +168,27 @@ export function studioWorldManifestFromTiled(
             height: Number(property(object, "colliderHeight") ?? object.height),
           }
         : undefined
-    ),
+    );
+    if (collider && rotation !== 0) {
+      throw new Error("Rotated collidable Tiled props require axis-aligned placement");
+    }
+    return {
+    id: object.name ?? `prop-${object.id ?? 0}`,
+    kind: String(property(object, "kind") ?? (object.class || object.type || "decor")) as StudioWorldPropDefinition["kind"],
+    assetKey: optionalString(property(object, "assetKey")),
+    assetUrl: optionalString(property(object, "assetUrl")),
+    x: Number(object.x ?? 0),
+    y: Number(object.y ?? 0),
+    width: Number(object.width ?? 0) > 0 ? Number(object.width) : undefined,
+    height: Number(object.height ?? 0) > 0 ? Number(object.height) : undefined,
+    scale: optionalNumber(property(object, "scale")) ?? 1,
+    rotation,
+    alpha: optionalNumber(property(object, "alpha")) ?? 1,
+    originX: optionalNumber(property(object, "originX")) ?? (Number(object.width ?? 0) > 0 ? 0 : undefined),
+    originY: optionalNumber(property(object, "originY")) ?? (Number(object.height ?? 0) > 0 ? 0 : undefined),
+    depth: String(property(object, "depth") ?? "y-sort") as StudioWorldPropDefinition["depth"],
+    fixedDepth: optionalNumber(property(object, "fixedDepth")),
+    collider,
     portal: String(property(object, "kind") ?? (object.class || object.type || "decor")) === "portal"
       ? {
           targetRoomId: optionalString(property(object, "targetRoomId")),
@@ -196,7 +202,8 @@ export function studioWorldManifestFromTiled(
     interactionRadius: optionalNumber(property(object, "interactionRadius")),
     labelKo: optionalString(property(object, "labelKo")),
     labelEn: optionalString(property(object, "labelEn")),
-  }));
+  };
+  });
   const interactions = objects("interactions").map((object): StudioWorldInteractionDefinition => ({
     id: object.name ?? `interaction-${object.id ?? 0}`,
     zoneId: String(property(object, "roomId") ?? "lounge"),

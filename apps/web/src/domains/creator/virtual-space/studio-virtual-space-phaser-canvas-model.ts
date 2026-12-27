@@ -66,6 +66,8 @@ export interface StudioVirtualSpacePhaserCanvasProps {
   readonly onGuideTourChange?: (state: StudioVirtualNpcGuideTourState) => void;
   readonly onLocalState: (state: StudioVirtualSpaceEngineLocalState) => void;
   readonly onInteract: (interaction: StudioWorldInteractionDefinition | null) => void;
+  /** 키보드 E/X 상호작용은 기본 액션 바로 실행 대신 액션 시트를 연다. */
+  readonly onInteractSheet?: (interaction: StudioWorldInteractionDefinition) => void;
   readonly onNearbyInteractionChange?: (interaction: StudioWorldInteractionDefinition | null) => void;
   readonly onPeerSelect: (sessionId: string) => void;
   readonly onCancelFollow: () => void;

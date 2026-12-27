@@ -447,7 +447,6 @@ export class AdminController {
   @Header("Pragma", "no-cache")
   @Header("Content-Type", "text/csv; charset=utf-8")
   @Header("Content-Disposition", 'attachment; filename="revenue_ledger.csv"')
-  @UseGuards(AdminMutationGuard)
   async exportRevenueCsv(
     @Headers("x-user-id") userId: string | undefined,
   ) {

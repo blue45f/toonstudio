@@ -28,7 +28,7 @@ function evidence(patch: Partial<Evidence> = {}): Evidence {
   return {
     id: "test-evidence", title: "합성 결과 근거", kind: "GitHub", url: RUN,
     summary: "지정한 커밋의 검사 결과를 확인한 합성 기록입니다.",
-    observedAt: NOW, occurredAt: BEFORE, subjectSha: SHA, ...patch,
+    observedAt: NOW, occurredAt: BEFORE, subjectSha: SHA, deployConfigKey: "", ...patch,
   };
 }
 
@@ -213,10 +213,11 @@ describe("클라우드 작업 보드 공통 계약", () => {
   });
 
   it("배포 확인에는 동일 아티팩트 SHA·환경·배포 링크의 근거가 필요하다", () => {
-    const deployed = task({ deployStatus: "성공 이력", deploySha: SHA, deployEnvironment: "staging", deployConfigKey: "config-v1", deployLink: RUN, verifiedAt: NOW, evidence: [evidence()] });
+    const deployed = task({ deployStatus: "성공 이력", deploySha: SHA, deployEnvironment: "staging", deployConfigKey: "config-v1", deployLink: RUN, verifiedAt: NOW, evidence: [evidence({ deployConfigKey: "config-v1" })] });
     expect(taskError(deployed)).toBeNull();
     expect(taskError({ ...deployed, deployEnvironment: "   " })).not.toBeNull();
-    expect(taskError({ ...deployed, evidence: [evidence({ subjectSha: OTHER_SHA })] })).not.toBeNull();
+    expect(taskError({ ...deployed, evidence: [evidence({ subjectSha: OTHER_SHA, deployConfigKey: "config-v1" })] })).not.toBeNull();
+    expect(taskError({ ...deployed, evidence: [evidence({ deployConfigKey: "config-v2" })] })).not.toBeNull();
     expect(taskError({ ...deployed, deployLink: "" })).not.toBeNull();
   });
 
@@ -253,7 +254,7 @@ describe("클라우드 작업 보드 공통 계약", () => {
     const a = task({ repo: REPO, deploySha: SHA, deployEnvironment: "production", deployConfigKey: "v1" });
     const b = task({ id: "second", repo: REPO, deploySha: SHA, deployEnvironment: "staging", deployConfigKey: "v1", deployStatus: "성공 이력" });
     expect(duplicateNotes(a, [a, b])).toEqual([]);
-    expect(duplicateNotes(a, [a, { ...b, deployEnvironment: "production", deployLink: RUN, evidence: [evidence()] }])).toContain("같은 저장소·SHA·환경·설정의 배포 이력 있음");
+    expect(duplicateNotes(a, [a, { ...b, deployEnvironment: "production", deployLink: RUN, evidence: [evidence({ deployConfigKey: "v1" })] }])).toContain("같은 저장소·SHA·환경·설정의 배포 이력 있음");
     expect(duplicateNotes(a, [a, { ...b, deployEnvironment: "production", deployStatus: "미확인" }])).toEqual([]);
     expect(duplicateNotes(a, [a, { ...b, deployEnvironment: "production", repo: `${REPO}-other` }])).toEqual([]);
   });
@@ -373,9 +374,10 @@ describe("클라우드 작업 보드 공통 계약", () => {
   });
 
   it("배포·마이그레이션 검증은 환경과 대상이 다르면 현재 확인으로 표시하지 않는다", () => {
-    const deployed = task({ deployStatus: "현재 확인", deploySha: SHA, deployEnvironment: "production", deployConfigKey: "v1", deployLink: RUN, evidence: [evidence()], verificationChecks: [check({ phase: "deploy", environment: "production" })] });
+    const deployed = task({ deployStatus: "현재 확인", deploySha: SHA, deployEnvironment: "production", deployConfigKey: "v1", deployLink: RUN, evidence: [evidence({ deployConfigKey: "v1" })], verificationChecks: [check({ phase: "deploy", environment: "production", deployConfigKey: "v1" })] });
     expect(effectiveOps(deployed, "deploy")).toBe("현재 확인");
     expect(effectiveOps({ ...deployed, deployEnvironment: "staging" }, "deploy")).toBe("미확인");
+    expect(effectiveOps({ ...deployed, deployConfigKey: "v2" }, "deploy")).toBe("미확인");
     expect(effectiveOps({ ...deployed, deployConfigKey: "" }, "deploy")).toBe("미확인");
     const migration = task({ migrationStatus: "현재 확인", mainSha: SHA, migrationTarget: "database-a", migrationIds: ["0125"], verificationChecks: [check({ phase: "migration", environment: "database-a" })] });
     expect(effectiveOps(migration, "migration")).toBe("현재 확인");
@@ -421,10 +423,11 @@ describe("클라우드 작업 보드 공통 계약", () => {
       expect(taskError(item)).not.toBeNull();
     }
     const excluded = task({ deployStatus: "해당 없음", deploySha: SHA, deployEnvironment: "production", deployConfigKey: "v1", verifiedAt: NOW,
-      verificationChecks: [check({ phase: "deploy", state: "해당 없음", environment: "production", reason: "배포 대상 변경 없음 확인" })] });
+      verificationChecks: [check({ phase: "deploy", state: "해당 없음", environment: "production", deployConfigKey: "v1", reason: "배포 대상 변경 없음 확인" })] });
     expect(effectiveOps(excluded, "deploy")).toBe("해당 없음");
     expect(taskError(excluded)).toBeNull();
     expect(effectiveOps({ ...excluded, deployEnvironment: "staging" }, "deploy")).toBe("미확인");
+    expect(effectiveOps({ ...excluded, deployConfigKey: "v2" }, "deploy")).toBe("미확인");
     const account = task({ accountStatus: "해당 없음", accountNote: "계정 설정에 영향 없음", verifiedAt: NOW, evidence: [evidence({ kind: "운영 기록" })] });
     expect(effectiveOps(account, "account")).toBe("해당 없음");
     expect(taskError(account)).toBeNull();
@@ -447,7 +450,59 @@ describe("클라우드 작업 보드 공통 계약", () => {
     const a = task({ repo: REPO, deploySha: SHA, deployEnvironment: "production", deployConfigKey: "v1" });
     const b = task({ id: "peer", repo: REPO, deploySha: SHA, deployEnvironment: "production", deployConfigKey: "v1", deployStatus: "성공 이력" });
     expect(duplicateNotes(a, [a, b])).toContain("같은 저장소·SHA·환경·설정의 배포 기록 후보 · 근거 재확인");
-    expect(duplicateNotes(a, [a, { ...b, deployLink: RUN, evidence: [evidence()] }])).toContain("같은 저장소·SHA·환경·설정의 배포 이력 있음");
+    expect(duplicateNotes(a, [a, { ...b, deployLink: RUN, evidence: [evidence({ deployConfigKey: "v1" })] }])).toContain("같은 저장소·SHA·환경·설정의 배포 이력 있음");
+    expect(duplicateNotes(a, [a, { ...b, deployLink: RUN, evidence: [evidence({ deployConfigKey: "v2" })] }])).toContain("같은 저장소·SHA·환경·설정의 배포 기록 후보 · 근거 재확인");
+  });
+
+  it("기본값 확장 전의 기존 근접 상한 보드도 1.5MB 바이트 검사 때문에 거부되지 않는다", () => {
+    const legacyTasks = Array.from({ length: 300 }, (_, index) => {
+      const raw: Record<string, unknown> = { ...task({ id: `legacy-${index}` }) };
+      for (const key of ["adminBoardUrl", "sourcePageUrl", "mergeSha", "baseBranch", "prDraft", "deployConfigKey", "migrationTarget", "migrationIds", "cleanupStatus", "worktreeCount", "unmergedBranchCount", "stashCount", "preservationNote", "preservationLink", "verificationChecks", "riskEvidenceIds"]) delete raw[key];
+      return raw;
+    });
+    const legacyBoard = { ...emptyBoard(), tasks: legacyTasks };
+    let remaining = CLOUD_WORKBOARD_JSON_LIMIT - new TextEncoder().encode(JSON.stringify(legacyBoard, null, 2)).byteLength;
+    for (const item of legacyTasks) {
+      const add = Math.min(6000, remaining);
+      item.notes = "x".repeat(add);
+      remaining -= add;
+    }
+    expect(remaining).toBe(0);
+    const parsed = boardSchema.parse(legacyBoard);
+    expect(new TextEncoder().encode(JSON.stringify(parsed, null, 2)).byteLength).toBeGreaterThan(CLOUD_WORKBOARD_JSON_LIMIT);
+  });
+
+  it("단계의 모든 필수 검증이 충족되기 전에는 effectiveOps가 현재 확인을 보고하지 않는다", () => {
+    const twoChecks = task({
+      deployStatus: "현재 확인", deploySha: SHA, deployEnvironment: "production", deployConfigKey: "v1", deployLink: RUN,
+      evidence: [evidence({ deployConfigKey: "v1" })],
+      verificationChecks: [
+        check({ id: "c1", phase: "deploy", environment: "production", deployConfigKey: "v1" }),
+        check({ id: "c2", phase: "deploy", state: "미확인", environment: "production", deployConfigKey: "v1" }),
+      ],
+    });
+    expect(effectiveOps(twoChecks, "deploy")).toBe("미확인");
+    expect(effectiveOps({ ...twoChecks, verificationChecks: [check({ id: "c1", phase: "deploy", environment: "production", deployConfigKey: "v1", required: false })] }, "deploy")).toBe("미확인");
+    expect(effectiveOps({
+      ...twoChecks,
+      verificationChecks: [
+        check({ id: "c1", phase: "deploy", environment: "production", deployConfigKey: "v1" }),
+        check({ id: "c2", phase: "deploy", state: "해당 없음", environment: "production", deployConfigKey: "v1", reason: "적용 제외 확인" }),
+      ],
+    }, "deploy")).toBe("현재 확인");
+  });
+
+  it("deployConfigKey만 바뀌어도 배포 검증과 근거가 무효화되어 taskError가 재검증을 요구한다", () => {
+    const verified = task({
+      deployStatus: "현재 확인", deploySha: SHA, deployEnvironment: "production", deployConfigKey: "v1", deployLink: RUN,
+      verifiedAt: NOW, evidence: [evidence({ deployConfigKey: "v1" })],
+      verificationChecks: [check({ phase: "deploy", environment: "production", deployConfigKey: "v1" })],
+    });
+    expect(taskError(verified)).toBeNull();
+    const configChanged = { ...verified, deployConfigKey: "v2" };
+    expect(effectiveOps(configChanged, "deploy")).toBe("미확인");
+    expect(currentCheckState(configChanged, configChanged.verificationChecks[0]!)).toBe("미확인");
+    expect(taskError(configChanged, verified)).not.toBeNull();
   });
 
 });
