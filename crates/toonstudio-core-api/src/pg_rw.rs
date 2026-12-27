@@ -454,9 +454,12 @@ impl PgRwPool {
                 .scope(
                     cache_tx_statements,
                     tokio::time::timeout(QUERY_TIMEOUT, async move {
+                        let wait = crate::http_metrics::stage("pg_rw_wait");
                         let client = pool.get().await.map_err(|e| {
                             PgRwError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
                         })?;
+                        drop(wait);
+                        let _operation = crate::http_metrics::stage("pg_rw_op");
                         op(client).await.map_err(|e| e.redact_unavailable(dsn))
                     }),
                 )

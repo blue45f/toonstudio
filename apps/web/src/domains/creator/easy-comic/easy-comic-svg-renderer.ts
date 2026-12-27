@@ -199,7 +199,7 @@ export function computeSmartBubbleLayout(
   const trimmed = bubble.text.trim();
   const glyphWidth = dialogueGlyphWidth(trimmed);
   const charCount = measureDialogue(trimmed, glyphWidth);
-  const fontSize = bubble.style === "shout"
+  const initialFontSize = bubble.style === "shout"
     ? (charCount > 24 ? 15 : 17)
     : bubble.style === "whisper"
       ? 13
@@ -208,14 +208,34 @@ export function computeSmartBubbleLayout(
         : charCount > 22
           ? 14
           : 15;
-  const maxBubbleWidth = Math.round(panelWidth * (bubble.style === "narration" ? 0.78 : 0.64));
+  const baseWidthRatio = bubble.style === "narration" ? 0.78 : 0.64;
+  let fontSize = initialFontSize;
+  let maxBubbleWidth = Math.round(panelWidth * baseWidthRatio);
   const minBubbleWidth = Math.round(panelWidth * 0.36);
-  const maxCharsPerLine = Math.max(8, Math.floor((maxBubbleWidth - 32) / (fontSize * 0.96)));
-  const lineHeight = Math.round(fontSize * 1.38);
+  const maxCharsAt = (targetFontSize: number, targetMaxWidth: number) =>
+    Math.max(8, Math.floor((targetMaxWidth - 32) / (targetFontSize * 0.96)));
   const latinShout = bubble.style === "shout" && glyphWidth === latinGlyphWidth
-    ? fitLatinShout(trimmed, fontSize, lineHeight, maxBubbleWidth)
+    ? fitLatinShout(trimmed, initialFontSize, Math.round(initialFontSize * 1.38), maxBubbleWidth)
     : null;
-  const allLines = latinShout?.lines ?? wrapAllDialogueLines(trimmed, () => maxCharsPerLine);
+  let allLines = latinShout?.lines ?? wrapAllDialogueLines(trimmed, () => maxCharsAt(fontSize, maxBubbleWidth));
+  if (!latinShout && allLines.length > MAX_BUBBLE_LINES) {
+    // 입력란 허용 길이(예: 90자)의 단일 문단 대사가 6줄 이상으로 넘치면 폭·글꼴을 단계적으로 맞춰 끝 글자를 보존한다.
+    const candidates: readonly (readonly [number, number])[] = bubble.style === "narration"
+      ? [[12, 0.78], [11, 0.78]]
+      : [[13, 0.74], [12, 0.74], [11, 0.74], [11, 0.78]];
+    for (const [candidateFont, candidateRatio] of candidates) {
+      if (candidateFont > initialFontSize) continue;
+      const candidateMaxWidth = Math.round(panelWidth * Math.max(baseWidthRatio, candidateRatio));
+      const candidateLines = wrapAllDialogueLines(trimmed, () => maxCharsAt(candidateFont, candidateMaxWidth));
+      if (candidateLines.length <= MAX_BUBBLE_LINES) {
+        fontSize = candidateFont;
+        maxBubbleWidth = candidateMaxWidth;
+        allLines = candidateLines;
+        break;
+      }
+    }
+  }
+  const lineHeight = Math.round(fontSize * 1.38);
   const lines = allLines.slice(0, MAX_BUBBLE_LINES);
   const longestLine = Math.max(...lines.map((line) => measureDialogue(line, glyphWidth)), 6);
   const width = Math.round(clampNumber(latinShout?.width ?? longestLine * fontSize * 0.98 + 38, minBubbleWidth, maxBubbleWidth));

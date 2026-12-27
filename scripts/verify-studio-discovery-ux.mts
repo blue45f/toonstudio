@@ -10,6 +10,7 @@ import { STUDIO_FILTER_DIALOG_CATALOG } from "../apps/web/src/domains/creator/fi
 
 import { REPO_ROOT, WEB_ROOT, WEB_VITE_CONFIG } from "./lib/repo-paths.mjs";
 import { selectStudioCollaborationPen } from "./lib/studio-collaboration-readiness";
+import { ensureStudioFullTools } from "./lib/studio-drawing-readiness";
 import { runStudioClarityAction, runStudioClarityDrawerQuickAction, visibleStudioControl } from "./lib/studio-shell-interactions";
 import { findFreePort, spawnVitePreview, stopChildProcess, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
@@ -73,6 +74,10 @@ async function acknowledgeStudioBetaNoticeIfPresent(page: Page): Promise<boolean
     .catch(() => false);
   if (!visible) return false;
 
+  const showAll = page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]:visible');
+  if (await showAll.isVisible()) {
+    await showAll.click({ trial: true });
+  }
   const acknowledge = notice.locator(
     '[data-site-beta-notice-acknowledge="true"]',
   );
@@ -146,6 +151,7 @@ try {
   const dismiss = page.locator('[data-studio-quickstart-dismiss="true"]');
   if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
   await page.keyboard.press("Escape");
+  await ensureStudioFullTools(page, 15_000);
   await selectStudioCollaborationPen(page, 15_000);
   const clarity = page.locator('[data-studio-editor="true"][data-studio-drawing-clarity="true"]').first();
   if (await clarity.isVisible()) {

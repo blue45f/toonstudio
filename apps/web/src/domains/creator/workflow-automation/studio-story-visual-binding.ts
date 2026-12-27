@@ -63,6 +63,8 @@ export type StudioBindingIssueCode =
   | "partial-comic-binding"
   | "partial-draw-binding"
   | "missing-writer-reference"
+  | "missing-comic-reference"
+  | "missing-draw-reference"
   | "identity-index-invalid";
 
 export interface StudioBindingIssue {
@@ -284,6 +286,10 @@ export function validateStudioPanelBinding(
   if (
     !SAFE_ID.test(binding.semanticPanelId)
     || !SAFE_ID.test(binding.writerPanelId)
+    || (binding.comicPageId !== null && !SAFE_ID.test(binding.comicPageId))
+    || (binding.comicPanelId !== null && !SAFE_ID.test(binding.comicPanelId))
+    || (binding.drawPageId !== null && !SAFE_ID.test(binding.drawPageId))
+    || (binding.frameElementId !== null && !SAFE_ID.test(binding.frameElementId))
     || !binding.baselineStoryDigest.trim()
     || !validTimestamp(binding.createdAt)
   ) {
@@ -317,6 +323,38 @@ export function validateStudioPanelBinding(
       code: "missing-writer-reference",
       semanticId: binding.semanticPanelId,
       message: "The binding has no matching Writer Room reference in the identity index.",
+    });
+  }
+  if (
+    binding.comicPageId !== null
+    && binding.comicPanelId !== null
+    && !link?.references.some((reference) =>
+      reference.domain === "comic-graph"
+      && reference.entityType === "panel"
+      && reference.pageId === binding.comicPageId
+      && reference.entityId === binding.comicPanelId
+    )
+  ) {
+    issues.push({
+      code: "missing-comic-reference",
+      semanticId: binding.semanticPanelId,
+      message: "The binding has no matching Comic Graph panel reference in the identity index.",
+    });
+  }
+  if (
+    binding.drawPageId !== null
+    && binding.frameElementId !== null
+    && !link?.references.some((reference) =>
+      reference.domain === "page-state"
+      && reference.entityType === "frame"
+      && reference.pageId === binding.drawPageId
+      && reference.entityId === binding.frameElementId
+    )
+  ) {
+    issues.push({
+      code: "missing-draw-reference",
+      semanticId: binding.semanticPanelId,
+      message: "The binding has no matching Page State frame reference in the identity index.",
     });
   }
   if (validateStudioIdentityIndex(index).length > 0) {

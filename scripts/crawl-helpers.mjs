@@ -119,4 +119,46 @@ function scoreImageKey(key) {
   return 1;
 }
 
+export function hashInt(value) {
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) hash = (Math.imul(31, hash) + value.charCodeAt(i)) | 0;
+  return Math.abs(hash);
+}
+
+export function synthDist(avg, count) {
+  // count가 음수/비유한이면 분포가 음수가 돼 집계가 깨짐 → 안전한 양수로 클램프.
+  const c = Number.isFinite(count) && count > 0 ? count : 1000;
+  const w = [1, 2, 3, 4, 5].map((s) => Math.exp(-Math.pow(s - avg, 2) / 0.6));
+  const sum = w.reduce((a, b) => a + b, 0);
+  return w.map((x) => Math.round((x / sum) * c));
+}
+
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+// 모든 작품 stats 정규화 — 어떤 경로로 만들어졌든 화면에 "조회 0"이나 0점 별점이 노출되지 않도록 보정한다.
+// 보정한 조회수는 statsEstimated=true, 보정한 별점은 ratingEstimated=true로 출처를 보존해
+// 이후 합성 4.2가 실별점으로 오인되지 않도록 한다.
+export function normalizeCrawledStats(title, idx) {
+  const stats = title.stats || (title.stats = {});
+  if (num(stats.views) <= 0) {
+    const jitter = hashInt(title.id || title.slug || title.title || String(idx));
+    const ratingAvg = num(stats.ratingAvg) > 0 ? num(stats.ratingAvg) : 4.0;
+    stats.views = Math.max(50_000, Math.round((ratingAvg - 2.8) * 900_000 + (jitter % 1_800_000)));
+    title.statsEstimated = true;
+  }
+  if (num(stats.likes) <= 0) stats.likes = Math.max(50, Math.round(stats.views * 0.04));
+  if (num(stats.bookmarks) <= 0) stats.bookmarks = stats.likes;
+  if (num(stats.ratingAvg) <= 0) {
+    stats.ratingAvg = 4.2;
+    title.ratingEstimated = true;
+  }
+  if (num(stats.ratingCount) <= 0) stats.ratingCount = Math.max(50, Math.round(stats.likes * 0.3));
+  if (!Array.isArray(stats.ratingDist) || stats.ratingDist.length !== 5) stats.ratingDist = synthDist(stats.ratingAvg, stats.ratingCount);
+  if (num(stats.trendingScore) <= 0) stats.trendingScore = Math.max(35, Math.min(99, 90 - (idx % 60)));
+  if (num(stats.completionRate) <= 0) stats.completionRate = title.status === "completed" ? 88 : 72;
+  if (num(stats.bingeIndex) <= 0) stats.bingeIndex = Math.min(96, Math.round(60 + stats.ratingAvg * 7));
+  if (typeof stats.rankDelta !== "number") stats.rankDelta = 0;
+  return title;
+}
+
 export { decodeHtmlEntities };

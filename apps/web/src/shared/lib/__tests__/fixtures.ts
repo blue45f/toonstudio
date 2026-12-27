@@ -41,6 +41,7 @@ export function makeTitle(
     adaptedFrom: p.adaptedFrom,
     stats: { ...baseStats, ...(p.stats ?? {}) },
     statsEstimated: p.statsEstimated,
+    ratingEstimated: p.ratingEstimated,
     featured: p.featured,
     editorNote: p.editorNote,
     relatedInfo: p.relatedInfo,

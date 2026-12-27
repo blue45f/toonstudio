@@ -328,7 +328,7 @@ function mergeAppearance(
     face: patch.face ?? base.face,
     hair: patch.hair ?? base.hair,
     body: patch.body ?? base.body,
-    relativeHeight: patch.relativeHeight ?? base.relativeHeight,
+    relativeHeight: patch.relativeHeight !== undefined ? patch.relativeHeight : base.relativeHeight,
     distinctiveFeatures: patch.distinctiveFeatures ?? base.distinctiveFeatures,
   };
 }

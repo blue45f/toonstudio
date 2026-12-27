@@ -50,7 +50,7 @@ import type { WorkType, PlatformId, Pricing, SerialStatus } from "@/shared/lib/t
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { genreEn, PLATFORM_EN } from "@/shared/lib/catalog-names-en";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated, statsAreEstimated } from "@/shared/lib/estimate";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
 import {
   RANK_AXES,
@@ -589,7 +589,7 @@ export function RankingBoard({
                     {r.title.title}
                   </span>
                   <span className="mt-1 flex items-center gap-1.5">
-                    <RatingInline value={r.title.stats.ratingAvg} estimated={statsAreEstimated(r.title)} size="xs" />
+                    <RatingInline value={r.title.stats.ratingAvg} estimated={ratingIsEstimated(r.title)} size="xs" />
                     <PlatformTags availability={r.title.availability} max={1} />
                   </span>
                 </span>

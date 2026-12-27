@@ -604,6 +604,51 @@ describe("Hyper3dRodinProvider", () => {
     });
     expect(requests).toHaveLength(0);
   });
+
+  it("pads missing multiview image_label entries with ? when another image specifies a label", async () => {
+    const requests: Array<{ input: string; init: RequestInit }> = [];
+    const provider = createHyper3dRodinProvider({
+      apiKey: "secret-key",
+      fetchImpl: responseSequence([
+        jsonResponse({
+          message: "Submitted.",
+          uuid: "task-label-pad",
+          jobs: { uuids: ["job-1"], subscription_key: "sub-label-pad" },
+          consumed: 0.5,
+        }, 201),
+      ], requests),
+    });
+
+    await provider.submit(generationRequest({
+      mode: "multiview-to-3d",
+      images: [
+        image("front.png", "F"),
+        image("side.png"),
+        Object.assign(image("blank.png"), { label: "   " as never }),
+        image("back.png", "B"),
+      ],
+    }), new AbortController().signal);
+
+    expect(requests).toHaveLength(1);
+    const form = requests[0]?.init.body as FormData;
+    expect(form.getAll("image_label")).toEqual(["F", "?", "?", "B"]);
+  });
+
+  it("rejects malformed download artifact URLs with invalid-response", async () => {
+    const requests: Array<{ input: string; init: RequestInit }> = [];
+    const provider = createHyper3dRodinProvider({
+      apiKey: "secret-key",
+      fetchImpl: responseSequence([
+        jsonResponse({ list: [{ name: "model.glb", url: "not-a-valid-url" }] }),
+      ], requests),
+    });
+
+    await expect(
+      provider.download(jobIdentity(), new AbortController().signal),
+    ).rejects.toMatchObject({
+      code: "invalid-response",
+    });
+  });
 });
 
 describe("parseHyper3dRetryAfterMs", () => {

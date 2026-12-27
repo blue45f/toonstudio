@@ -5,6 +5,6 @@
  * without duplicating tool visibility state in the divider component.
  */
 [data-studio-rail-group-divider]:has(+ [data-studio-rail-group-divider]),
-[data-studio-rail-group-divider]:not(:has(~ [data-studio-rail-tool-id])) {
+[data-studio-rail-group-divider]:not(:has(~ [data-studio-rail-tool-id], ~ * [data-studio-rail-tool-id])) {
   display: none;
 }

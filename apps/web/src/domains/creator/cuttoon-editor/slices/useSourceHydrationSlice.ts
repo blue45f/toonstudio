@@ -319,6 +319,7 @@ const cropArmed =
   const retrySourceHydration = useCallback(() => {
     setSourceHydrationAttempt((attempt) => attempt + 1);
   }, []);
+  const waitForStudioAuthBeforeHydration = Boolean(workId && !studioAuthReady);
 
   // 기존 작품 로드 또는 리믹스 대상 로드.
   useEffect(() => {
@@ -344,9 +345,9 @@ const cropArmed =
     setLoadedWork(null);
     setError(linked3dCloudSaveRecoveryNoticeRef.current);
     setSharedDocumentNotice(null);
-    // ready는 공개 UI 표시 시점이다. 문서 loader는 정본 세션 확인 결과를 별도로 기다린다.
-    // pending identity로 private workId를 public getWork에 전달하지 않는다.
-    if (!studioAuthReady) return;
+    // ready는 공개 UI 표시 시점이다. 문서 loader는 workId 조회일 때만 정본 세션 확인 결과를 기다린다.
+    // pending identity로 private workId를 public getWork에 전달하지 않으며, 공개 remixId 로드는 즉시 시작한다.
+    if (waitForStudioAuthBeforeHydration) return;
     let alive = true;
     const controller = new AbortController();
     void loadStudioDocumentSource({
@@ -531,7 +532,7 @@ const cropArmed =
       alive = false;
       controller.abort();
     };
-  }, [advancedFillAbortRef, advancedFillRunIdRef, advancedFillTapGestureRef, advancedFillTapPayloadRef, advancedFillTouchPanRef, collaborationAccessRef, commitStudioHistoryJournal, linked3dCloudSaveRecoveryNoticeRef, pagesHistoryCommandJournalRef, referenceBoardLatestRequestedRef, remixId, resetStudioHistoryRetention, setAdvancedFillActive, setAdvancedFillBusy, setAdvancedFillPreview, setAdvancedFillStatus, setAiProvenanceState, setCurrentPageId, setDescriptionState, setDocumentReloadRequired, setError, setLoadedWork, setMasterState, setPagesHiState, setPagesHistoryState, setPanelGutterState, setPublicationAnalyticsState, setPublishAiDisclosureState, setPublishAiUsageState, setPublishComplianceState, setPublishPackageCreditsState, setPublishPackageSettingsState, setPublishProfileState, setReferenceBoardState, setReleaseScheduleState, setScrollPreviewDocumentEpoch, setSharedDocumentNotice, setSharedDocumentScope, setStudioCommentsState, setTagsTextState, setTitleState, setWebtoonThemeState, setWorkHydrated, setWorkHydrationFailed, setWorkHydrationUnsupportedFormat, sourceHydrationAttempt, studioAuthReady, studioProjectDocumentSessionRef, studioRevisionProjectGenerationRef, workAuthScopeKey, workId]);
+  }, [advancedFillAbortRef, advancedFillRunIdRef, advancedFillTapGestureRef, advancedFillTapPayloadRef, advancedFillTouchPanRef, collaborationAccessRef, commitStudioHistoryJournal, linked3dCloudSaveRecoveryNoticeRef, pagesHistoryCommandJournalRef, referenceBoardLatestRequestedRef, remixId, resetStudioHistoryRetention, setAdvancedFillActive, setAdvancedFillBusy, setAdvancedFillPreview, setAdvancedFillStatus, setAiProvenanceState, setCurrentPageId, setDescriptionState, setDocumentReloadRequired, setError, setLoadedWork, setMasterState, setPagesHiState, setPagesHistoryState, setPanelGutterState, setPublicationAnalyticsState, setPublishAiDisclosureState, setPublishAiUsageState, setPublishComplianceState, setPublishPackageCreditsState, setPublishPackageSettingsState, setPublishProfileState, setReferenceBoardState, setReleaseScheduleState, setScrollPreviewDocumentEpoch, setSharedDocumentNotice, setSharedDocumentScope, setStudioCommentsState, setTagsTextState, setTitleState, setWebtoonThemeState, setWorkHydrated, setWorkHydrationFailed, setWorkHydrationUnsupportedFormat, sourceHydrationAttempt, studioProjectDocumentSessionRef, studioRevisionProjectGenerationRef, waitForStudioAuthBeforeHydration, workAuthScopeKey, workId]);
 
   // 시리즈·챌린지 딥링크로 들어온 경우 게시 맥락 배너를 채운다.
   useEffect(() => runStudioLoadPublishContextEffect({

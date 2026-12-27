@@ -13,7 +13,7 @@ vi.mock("../rest-status-i18n", () => ({
 vi.mock("./rank-row", () => ({ MiniPoster: () => null }));
 vi.mock("./title-poster", () => ({ TitlePoster: () => null }));
 vi.mock("@/shared/lib/taxonomy", () => ({ TYPE_LABEL: { webtoon: "웹툰" } }));
-vi.mock("@/shared/lib/estimate", () => ({ statsAreEstimated: () => false }));
+vi.mock("@/shared/lib/estimate", () => ({ ratingIsEstimated: () => false, statsAreEstimated: () => false }));
 
 const item = { id: "t1", title: "비교 대상작", type: "webtoon", stats: { ratingAvg: 9.1 } };
 
