@@ -1,4 +1,5 @@
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { WORKSHOP_CAST } from "./studio-stage-workshop";
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import {
@@ -88,6 +89,12 @@ export function stageCatalogEntryForHash(hash: string) {
 export function stageWorkshopActorForHash(hash: string | null | undefined): StudioStageActorCatalogEntry | undefined {
   const entry = hash && stageCatalogEntryForHash(hash);
   return entry && WORKSHOP_CAST.includes(entry) ? entry : undefined;
+}
+
+/** 배치 전후 같은 배역의 여덟 동작을 표시한다. 원고의 표시명이나 파일명은 경로로 쓰지 않는다. */
+export function stagePoseSheetForHash(hash: string | null | undefined) {
+  const key = stageWebtoonActorForHash(hash) ?? stageWorkshopActorForHash(hash)?.id;
+  return key ? `${WEBTOON_STAGE_FOLDER}/poses/${key}.webp` : undefined;
 }
 
 /** 해시를 확인한 내장 인물만 전신 동작에 맞춰 손을 함께 바꾼다. */

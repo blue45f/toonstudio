@@ -117,6 +117,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(pose).toBeEnabled({ timeout: PREPARE });
         await expect(pose).toHaveAccessibleName("정면 지목·선언");
         await pose.scrollIntoViewIfNeeded();
+        const sheet = pose.locator("img");
+        await expect(sheet).toHaveAttribute("src", "/assets/3d/webtoon-scenes/poses/pottery-mentor.webp");
+        await expect.poll(() => sheet.evaluate(img => img instanceof HTMLImageElement && img.naturalWidth === 960
+          && img.naturalHeight === 162 && img.style.left === "-700%")).toBe(true);
         return { id, pose };
       };
 

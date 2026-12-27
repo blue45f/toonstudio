@@ -310,7 +310,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     const require = createRequire(import.meta.url);
     const base = "./apps/web/src/domains/creator/bg3d/";
     const { STUDIO_STAGE_ALL_ACTOR_ENTRIES } = require(base + "studio-stage-actor-catalog.ts");
-    const { WORKSHOP_SCENE } = require(base + "studio-stage-workshop.ts");
+    const { WORKSHOP_CAST, WORKSHOP_SCENE } = require(base + "studio-stage-workshop.ts");
     const { ATTRIBUTED_STAGE_MODELS } = require(base + "../contracts/studio-bg3d-attributed-props.ts");
     const { getStudioBg3dEnvironmentAsset } = require(base + "studio-bg3d-environment-catalog.ts");
     const {
@@ -328,6 +328,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
       ...[...STUDIO_STAGE_ALL_ACTOR_ENTRIES, ...packs, ...models].flatMap(({ assetUrl, thumbnailUrl }) =>
         [assetUrl, thumbnailUrl].filter(Boolean)),
       WORKSHOP_SCENE.thumbnailUrl,
+      ...WORKSHOP_CAST.map(({ id }) => folder + "poses/" + id + ".webp"),
       ...ATTRIBUTED_STAGE_MODELS.map(({ id }) => getStudioBg3dEnvironmentAsset(id).url),
       ...STUDIO_STAGE_ALL_ACTOR_ENTRIES.filter(({ assetUrl }) => assetUrl.includes("/toonstudio-props/workshop/"))
         .map(({ assetUrl }) => assetUrl.replace(/\\.glb$/u, ".json")),
@@ -353,6 +354,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   assert(urls.includes("/assets/3d/webtoon-scenes/riverside-promenade-desktop.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/dahye-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/poses/seoyun.webp"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/poses/pottery-mentor.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/expressions/seoyun.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/window-call-set.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/bundle-noir-detective-nightshift.webp"));

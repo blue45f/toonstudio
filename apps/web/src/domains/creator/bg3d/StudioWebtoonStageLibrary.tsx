@@ -26,7 +26,7 @@ import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
 import { isStudioStageCastModel, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { findStageCompanion, STAGE_COMPANIONS } from "./studio-stage-character-props";
-import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { stagePoseSheetForHash } from "./studio-stage-model-identity";
 import { canFitStageSetting } from "./studio-stage-setting-fit";
 import { CERAMIC_WORKSHOP, WORKSHOP_ASSETS, WORKSHOP_CAST, WORKSHOP_SCENE, WORKSHOP_SEAT } from "./studio-stage-workshop";
 import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -50,7 +50,7 @@ const spaces = [...new Set(WEBTOON_STAGE_SCENES.map(scene => scene.scenery))];
 const FEATURED_COUNT = 4;
 const PAGE_SIZE = 12;
 
-// 네 장마다 독립 배우를 한 명씩 소개한다. 장면 배역과 전용 포즈 시트 목록은 그대로 둔다.
+// 장면의 추천 조합은 유지하면서 네 장마다 공방 인물을 한 명씩 소개한다.
 const castCards: (WebtoonStageActor | StudioStageActorCatalogEntry)[] = [...WEBTOON_STAGE_CAST];
 WORKSHOP_CAST.forEach((entry, index) => castCards.splice((index + 1) * FEATURED_COUNT - 1, 0, entry));
 const singleProps = [WORKSHOP_SEAT, ...STAGE_TABLE_PROPS];
@@ -335,12 +335,12 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const card = ({ id, thumbnail, layers, label, caption, models }: (typeof cards)[number]) => {
     // 단독 배역의 검증된 파일만 비교한다. 자동 배치에는 poseId를 보내지 않아 장면별 연기를 유지한다.
     const solo = character && pose && models.length === 1 ? models[0] : undefined;
-    const actor = solo && stageWebtoonActorForHash("sha256:" + solo.entry.sha256);
+    const sheet = solo && stagePoseSheetForHash("sha256:" + solo.entry.sha256);
     const height = solo?.entry.defaultHeightMeters;
-    const choice = solo && pose && (actor || WORKSHOP_CAST.includes(solo.entry)) ? {
-      thumbnail: actor ? <StudioStagePoseTile actor={actor} index={poseIndex} /> : thumbnail,
-      caption: actor ? bt(pose[1], pose[2]) + (height ? ` · ${Math.round(height * 100)} cm` : "")
-        : bt(`대표 이미지 · 배치 시 ${pose[1]}`, `Reference image · ${pose[2]} on placement`) + " · " + caption,
+    const choice = solo && pose && sheet ? {
+      thumbnail: <StudioStagePoseTile src={sheet} index={poseIndex} />,
+      caption: bt(pose[1], pose[2]) + (solo.entry.rightsLicenseTier === "CC BY 4.0" ? " · " + caption
+        : height ? ` · ${Math.round(height * 100)} cm` : ""),
       models: [{ ...solo, poseId: pose[0] }],
     } : { thumbnail, caption, models };
     return <StudioStageAddCard key={id} testId={`webtoon-stage-add-${id}`}

@@ -280,7 +280,7 @@ async function renderPoseGallery(id: string) {
         sheet.clearRect(0, 0, sheet.canvas.width, sheet.canvas.height);
         const shots = preset.poses.map((pose, slot) => {
           member.place({ entry: actor.entry, ...pose });
-          return drawStudioPoseTile(renderer, scene, member.group, sheet, slot, pose.poseId);
+          return drawStudioPoseTile(renderer, scene, member.group, sheet, slot, pose.poseId, actor.entry);
         });
         const file = await encode(`${WEBTOON_STAGE_FOLDER}/poses/${actor.model}.webp`, sheet.canvas, POSE_SHEET_BYTES);
         const checks = await inspectStudioPoseSheet(actor.model, file.webp, sheet, shots);

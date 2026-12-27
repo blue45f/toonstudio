@@ -613,8 +613,9 @@ describe("인물을 놓기 전 자세 비교", () => {
       const card = screen.getByTestId("webtoon-stage-add-" + entry.id);
       expect(card.textContent).toContain(`${Math.round(Number(entry.defaultHeightMeters) * 100)} cm`);
       fireEvent.change(pose, { target: { value: "walk-forward" } });
-      expect(card.querySelector("img")?.getAttribute("src")).toBe(entry.thumbnailUrl);
-      expect(card.getAttribute("aria-label")).toMatch(/대표 이미지 · 배치 시 걷기.*CC BY 4\.0/u);
+      expect(card.querySelector("img")?.getAttribute("src")).toBe(`/assets/3d/webtoon-scenes/poses/${entry.id}.webp`);
+      expect(card.querySelector("img")?.style.left).toBe("-500%");
+      expect(card.getAttribute("aria-label")).toMatch(/걷기.*blue45f · CC BY 4\.0/u);
       fireEvent.click(card);
       expect(add).toHaveBeenLastCalledWith(entry.labelKo, [{ entry, poseId: "walk-forward" }]);
     }
