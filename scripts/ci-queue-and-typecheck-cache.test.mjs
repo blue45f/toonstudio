@@ -159,7 +159,10 @@ test("정본 전체 native 타입 검사는 실패·시간 초과시 영수증�
 test("Core production build는 사용하지 않는 웹 타입 체크포인트를 복원하지 않는다", () => {
   const build = jobBlock(workflows["ci.yml"], "build");
   assert.doesNotMatch(build, /typecheck-shards(?:-key|-cache|\.mjs|\/report\.json)/u);
-  assert.doesNotMatch(build, /uses: actions\/cache\/save@|uses: actions\/cache@/u);
+  assert.doesNotMatch(build, /uses: actions\/cache@/u);
+  const cachePaths = [...build.matchAll(/uses: actions\/cache\/(?:restore|save)@[0-9a-f]{40}[^\n]*\n {8}with:\n {10}path: ([^\n]+)/gu)]
+    .map((match) => match[1].trim());
+  assert.ok(cachePaths.length > 0 && cachePaths.every((cachePath) => cachePath === "~/.cache/toonstudio-static-catalog"));
   assert.match(build, /pnpm --filter @webtoon-nest\/api build && test -s apps\/api\/dist\/apps\/api\/src\/main\.js && node --check apps\/api\/dist\/apps\/api\/src\/main\.js && pnpm run build:bundle && pnpm run check:studio-bundle && pnpm run check:product-tour-remotion-chunks && test -s dist\/\.vite\/manifest\.json/u);
 });
 
