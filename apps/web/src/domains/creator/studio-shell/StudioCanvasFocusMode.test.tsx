@@ -177,7 +177,7 @@ describe("StudioCanvasFocusBar", () => {
     expect(coreButtons).toHaveLength(6);
 
     const allButtons = screen.getAllByRole("button");
-    expect(allButtons).toHaveLength(7);
+    expect(allButtons).toHaveLength(8);
     for (const button of allButtons) {
       expect(button.className).toContain("min-h-11");
       expect(button.className).toContain("min-w-11");
@@ -186,11 +186,15 @@ describe("StudioCanvasFocusBar", () => {
       expect(button.className).not.toContain("transition-all");
       expect(button.className).not.toContain("backdrop-blur");
       expect(button.className).not.toContain("animate-pulse");
-      // 375px 모바일에서 7개 44px 버튼(344px <= 375px)이 클리핑 없이 수용되도록 라벨은 sm/md 이상에서만 노출한다.
-      for (const span of button.querySelectorAll("span")) {
+      // 375px 모바일에서 8개 44px 버튼(374px <= 375px)이 클리핑 없이 수용되도록 라벨은 sm/md 이상에서만 노출한다.
+      for (const span of button.querySelectorAll("span:not([data-studio-proof-sync-dot])")) {
         expect(span.className).toMatch(/\bhidden\s+(?:sm|md):inline\b/u);
       }
     }
+
+    const proofTrigger = screen.getByRole("button", { name: "보기 교정 · 로컬 저장됨" });
+    expect(proofTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(proofTrigger.querySelector('[data-studio-proof-sync-dot="true"]')?.className).toContain("size-1.5");
 
     fireEvent.click(screen.getByRole("button", { name: "펜" }));
     fireEvent.click(screen.getByRole("button", { name: "지우개" }));
@@ -228,6 +232,7 @@ describe("StudioCanvasFocusBar", () => {
     expect(screen.getByRole("button", { name: "Bubble" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save status: Saved" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "View proof · Saved locally" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Export" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Show all tools" })).toBeTruthy();
     expect(HANGUL_RE.test(container.textContent ?? "")).toBe(false);
