@@ -901,13 +901,14 @@ test("traffic analytics runtime ACL is private and least-privilege", () => {
     "public.traffic_page_view",
     "public.traffic_session",
     "public.traffic_share_event",
+    "public.traffic_web_vital",
   ]) {
     expect(sql).toContain(relation);
   }
   expect(sql).toContain("FROM PUBLIC;");
   expect(sql).toContain('FROM "toonspectrum_runtime";');
   expect(sql).toContain(
-    "GRANT SELECT, INSERT, DELETE\n  ON TABLE public.traffic_page_view, public.traffic_share_event",
+    "GRANT SELECT, INSERT, DELETE\n  ON TABLE public.traffic_page_view, public.traffic_share_event, public.traffic_web_vital",
   );
   expect(sql).toContain(
     "GRANT SELECT, INSERT, UPDATE, DELETE\n  ON TABLE public.traffic_session",
@@ -917,6 +918,7 @@ test("traffic analytics runtime ACL is private and least-privilege", () => {
     "public.traffic_page_view",
     "public.traffic_session",
     "public.traffic_share_event",
+    "public.traffic_web_vital",
   ]) {
     expect(violation).toContain(`'${relation}'`);
   }

@@ -40,17 +40,19 @@ export function buildTrafficAnalyticsRuntimeAclSql(runtimeDatabaseRole) {
 REVOKE ALL ON TABLE
   public.traffic_page_view,
   public.traffic_session,
-  public.traffic_share_event
+  public.traffic_share_event,
+  public.traffic_web_vital
 FROM PUBLIC;
 
 REVOKE ALL ON TABLE
   public.traffic_page_view,
   public.traffic_session,
-  public.traffic_share_event
+  public.traffic_share_event,
+  public.traffic_web_vital
 FROM ${quotedRole};
 
 GRANT SELECT, INSERT, DELETE
-  ON TABLE public.traffic_page_view, public.traffic_share_event
+  ON TABLE public.traffic_page_view, public.traffic_share_event, public.traffic_web_vital
   TO ${quotedRole};
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON TABLE public.traffic_session
@@ -88,6 +90,16 @@ export function buildTrafficAnalyticsRuntimeAclViolationSql(runtimeDatabaseRole)
     )
     OR NOT pg_catalog.has_table_privilege(
       ${roleLiteral},
+      'public.traffic_web_vital',
+      'SELECT, INSERT, DELETE'
+    )
+    OR pg_catalog.has_table_privilege(
+      ${roleLiteral},
+      'public.traffic_web_vital',
+      'UPDATE'
+    )
+    OR NOT pg_catalog.has_table_privilege(
+      ${roleLiteral},
       'public.traffic_session',
       'SELECT, INSERT, UPDATE, DELETE'
     )
@@ -96,7 +108,8 @@ export function buildTrafficAnalyticsRuntimeAclViolationSql(runtimeDatabaseRole)
       FROM unnest(ARRAY[
         'public.traffic_page_view',
         'public.traffic_session',
-        'public.traffic_share_event'
+        'public.traffic_share_event',
+        'public.traffic_web_vital'
       ]::text[]) AS relation_name
       CROSS JOIN unnest(ARRAY[
         'TRUNCATE', 'REFERENCES', 'TRIGGER'
@@ -112,7 +125,8 @@ export function buildTrafficAnalyticsRuntimeAclViolationSql(runtimeDatabaseRole)
       FROM unnest(ARRAY[
         'public.traffic_page_view',
         'public.traffic_session',
-        'public.traffic_share_event'
+        'public.traffic_share_event',
+        'public.traffic_web_vital'
       ]::text[]) AS relation_name
       CROSS JOIN unnest(ARRAY[
         'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'
