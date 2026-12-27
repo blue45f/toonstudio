@@ -183,8 +183,13 @@ describe("원고에서 인물 뒤의 배경만 교체하기", () => {
     expect(readStageBackdropReplacement(host)).toBeUndefined();
     host.selectedIdsRef.current = new Set([wall.id]);
     expect(readStageBackdropReplacement(host)?.item.instanceId).toBe(wall.id);
+    expect(readStageBackdropReplacement(host)?.alternatives).toEqual(STAGE_BACKDROPS.slice(1));
     copy.modelId = "other";
     host.attachmentByStorageModelIdRef.current.set(copy.modelId, attachment(STAGE_BACKDROPS[1]));
+    expect(readStageBackdropReplacement(host)?.alternatives).toEqual(STAGE_BACKDROPS.slice(2));
+    copy.visible = true;
+    expect(readStageBackdropReplacement(host)?.alternatives).toEqual(STAGE_BACKDROPS.slice(2));
+    copy.visible = false;
     expect(await importStageActors(host, [spec(STAGE_BACKDROPS[1])])).toBe(false);
     expect(host.importMarketplaceModelFiles).not.toHaveBeenCalled();
   });

@@ -59,19 +59,23 @@ function currentBackdrop(h: Host, destinationHash?: string) {
   const item = readStudioStageSettingItems(h).find(candidate => candidate.instanceId === id);
   if (!item) return;
   const sources = JSON.stringify(known.map(row => [row.model.id, row.model.modelId, row.source.asset.sha256]));
-  return { item, source, root, group, sources, yaw: rotation[1] % (2 * Math.PI) };
+  return { item, source, root, group, known, sources, yaw: rotation[1] % (2 * Math.PI) };
 }
 
 /** 카드에는 원고의 별칭과 등록 원본만 넘긴다. 목록을 그리는 동안에는 정점을 읽지 않는다. */
 export function readStageBackdropReplacement(h: Host): {
   readonly item: StudioStageSettingItem;
   readonly entry: StudioStageActorCatalogEntry;
+  readonly alternatives: readonly Backdrop[];
 } | undefined {
   const current = currentBackdrop(h);
   if (!current) return;
-  const { item, source, group } = current;
+  const { item, source, group, known } = current;
+  // 숨긴 배경도 교체 대상으로 다시 들일 수 없으므로 현재 장면의 원본을 모두 제외한다.
+  const occupied = new Set(known.map(row => row.source.asset.sha256));
   return {
     entry: source.entry,
+    alternatives: STAGE_BACKDROPS.filter(row => !occupied.has(row.asset.sha256)),
     item: {
       ...item, matches: (scene, model) => item.matches(scene, model)
         && h.attachmentByStorageModelIdRef?.current.get(item.modelId)?.hash === source.asset.sha256

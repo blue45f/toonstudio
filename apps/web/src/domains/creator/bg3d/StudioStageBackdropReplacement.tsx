@@ -6,7 +6,6 @@ import type { AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { readStageBackdropReplacement } from "./studio-stage-backdrop-replacement";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
-import { STAGE_BACKDROPS } from "./studio-stage-scenery";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface Props {
@@ -22,7 +21,7 @@ export function StudioStageBackdropReplacement({ host, busy, onAdd }: Props) {
   if (!current) return null;
   const { item, entry: active } = current;
   const name = item.name || bt(active.labelKo, active.labelEn);
-  const alternatives = STAGE_BACKDROPS.filter(({ entry }) => entry.id !== active.id && canSelectStudioStageCatalogEntry(entry));
+  const alternatives = current.alternatives.filter(({ entry }) => canSelectStudioStageCatalogEntry(entry));
   if (!alternatives.length) return null;
   const disabled = busy || Boolean(host.isUploadingModel);
   return (
