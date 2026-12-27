@@ -9,14 +9,14 @@ import type { UnifiedCommercialExportPreflightResult } from "../export/studio-un
 import type {
   StudioPublishComplianceChecklist,
   StudioPublishComplianceResult,
-} from "./publish-compliance";
+} from "../publishing/publish-compliance";
 import type {
   StudioPublishAiUsage,
   StudioPublishPreflightResult,
 } from "../studio-publish-preflight";
 
 export type StudioPreflightTrafficTone = "green" | "yellow" | "red";
-export type StudioPreflightPillarId = "rights" | "dialogue" | "spec";
+type StudioPreflightPillarId = "rights" | "dialogue" | "spec";
 
 export type StudioPreflightMarkerTargetId =
   | "publish-preflight-check-rights-bom"
@@ -25,7 +25,7 @@ export type StudioPreflightMarkerTargetId =
   | "publish-preflight-check-smart-slice"
   | "publish-preflight-target-group";
 
-export interface StudioPreflightTrafficMarker {
+interface StudioPreflightTrafficMarker {
   readonly id: StudioPreflightPillarId;
   readonly labelKo: string;
   readonly labelEn: string;
@@ -38,13 +38,13 @@ export interface StudioPreflightTrafficMarker {
   readonly targetId: StudioPreflightMarkerTargetId;
 }
 
-export interface StudioPreflightIssueLike {
+interface StudioPreflightIssueLike {
   readonly code: string;
   readonly severity: "error" | "warning";
   readonly source: "구조" | "자가 점검" | "소재 권리" | "모바일 가독성" | "스마트 컷";
 }
 
-export interface BuildLivePreflightMarkersInput {
+interface BuildLivePreflightMarkersInput {
   readonly commercialReport: UnifiedCommercialExportPreflightResult;
   readonly result: StudioPublishPreflightResult;
   readonly compliance: StudioPublishComplianceChecklist;

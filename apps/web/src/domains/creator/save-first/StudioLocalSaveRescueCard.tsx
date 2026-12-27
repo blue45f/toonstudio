@@ -11,9 +11,9 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-export const RESCUE_BACKUP_IMAGE_SRC = "/brand/atelier-editorial/atelier-spot-rescue-backup.webp";
+const RESCUE_BACKUP_IMAGE_SRC = "/brand/atelier-editorial/atelier-spot-rescue-backup.webp";
 
-export interface StudioLocalSaveRescueCardProps {
+interface StudioLocalSaveRescueCardProps {
   readonly channel: "save" | "storage";
   readonly level: "degraded" | "failed";
   readonly position: CSSProperties | null;
@@ -126,6 +126,9 @@ export function StudioLocalSaveRescueCard({
             height={720}
             alt={bt("책상 위 나무 보관함과 끈으로 묶은 원고 묶음 삽화", "Editorial illustration of a wooden keepsake box and tied manuscript pages")}
             className="block h-28 w-full object-cover"
+            onLoad={(event) => {
+              if (event.currentTarget.naturalWidth === 0) setImageFailed(true);
+            }}
             onError={() => setImageFailed(true)}
           />
         )}

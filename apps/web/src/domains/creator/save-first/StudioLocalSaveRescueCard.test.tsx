@@ -12,10 +12,9 @@ import {
   resetStudioReliabilityStatus,
 } from "../studio-reliability-status-store";
 import { StudioMenubarStatusSlots } from "../studio-shell/StudioMenubarStatusSlots";
-import {
-  RESCUE_BACKUP_IMAGE_SRC,
-  StudioLocalSaveRescueCard,
-} from "./StudioLocalSaveRescueCard";
+import { StudioLocalSaveRescueCard } from "./StudioLocalSaveRescueCard";
+
+const EXPECTED_RESCUE_IMAGE_SRC = "/brand/atelier-editorial/atelier-spot-rescue-backup.webp";
 
 afterEach(() => {
   cleanup();
@@ -44,12 +43,12 @@ describe("StudioLocalSaveRescueCard", () => {
     );
 
     const img = screen.getByRole("img") as HTMLImageElement;
-    expect(img.getAttribute("src")).toBe(RESCUE_BACKUP_IMAGE_SRC);
+    expect(img.getAttribute("src")).toBe(EXPECTED_RESCUE_IMAGE_SRC);
     expect(img.getAttribute("width")).toBe("1280");
     expect(img.getAttribute("height")).toBe("720");
     expect(img.className).toContain("object-cover");
 
-    fireEvent.error(img);
+    fireEvent.load(img);
     expect(screen.getByTestId("studio-local-save-rescue-fallback")).toBeTruthy();
 
     const backupBtn = screen.getByTestId("studio-local-save-rescue-backup");
