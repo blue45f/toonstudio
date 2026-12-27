@@ -23,6 +23,7 @@ export interface StudioStoryDevelopmentDocument {
   readonly logline: string;
   readonly synopsis: string;
   readonly chapters: readonly StudioStoryChapter[];
+  readonly lastEditedChapterId?: string;
   readonly updatedAt: string;
 }
 
