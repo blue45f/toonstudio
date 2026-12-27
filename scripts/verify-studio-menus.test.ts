@@ -133,7 +133,7 @@ describe("production menu verifier follows shipped feature entry points", () => 
 
   it("uses catalogue picker names and the actual localized shortcut-bearing rail names", () => {
     for (const [id, authoredLabel] of [
-      ["eyedropper", "스포이드 (I / Alt+클릭)"], ["bubble", "말풍선 추가"],
+      ["eyedropper", "스포이드 (I / Alt+클릭)"], ["bubble", "말풍선 추가"], ["smart-shape", "스마트 도형 켜기"],
     ] as const) {
       const requirement = OPTIONAL_RAIL_TOOLS.find((tool) => tool.id === id)!;
       expect(localizeStudioRailToolLabel({

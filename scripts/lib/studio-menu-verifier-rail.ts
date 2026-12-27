@@ -16,6 +16,7 @@ export const FIRST_RUN_RAIL_TOOL_IDS = [
 export const CLARITY_RAIL_TOOL_IDS = ["select", "pen", "eraser", "fill", "cut-split", "bubble", "bg3d", "pin-comment"] as const;
 
 export const IMAGE_RAIL_ENTRY = { id: "image", label: "이미지·소재", railLabel: "이미지·소재" } as const;
+const SMART_SHAPE_ENTRY = { id: "smart-shape", moreLabel: "스마트 도형", railLabel: "스마트 도형 켜기" } as const;
 
 /** Every first-run tool and the specialized tools added below must remain reachable. */
 const PERSISTENT_RAIL_TOOLS = [
@@ -25,7 +26,7 @@ const PERSISTENT_RAIL_TOOLS = [
   // Fill: when no raster is selected the aria-label becomes the guard reason (still exposed).
   { anyOf: ["색 채우기 (G)", "래스터 이미지 레이어를 먼저 선택하세요."] },
   "사각 선택 (M)",
-  "스마트 도형",
+  SMART_SHAPE_ENTRY.railLabel,
   "색 가져오기 (I / Alt+클릭)",
   "텍스트",
   "말풍선",
@@ -36,7 +37,7 @@ const PERSISTENT_RAIL_TOOLS = [
 export const OPTIONAL_RAIL_TOOLS = [
   { id: "eyedropper", moreLabel: "색 가져오기", railLabel: "색 가져오기 (I / Alt+클릭)" },
   { id: "bubble", moreLabel: "말풍선", railLabel: "말풍선" },
-  { id: "smart-shape", moreLabel: "스마트 도형", railLabel: "스마트 도형" },
+  SMART_SHAPE_ENTRY,
   { id: "shape-rect", moreLabel: "사각형 도형", railLabel: "사각형 도형" },
   { id: "shape-ellipse", moreLabel: "타원 도형", railLabel: "타원 도형" },
   { id: "reference", moreLabel: "참고 이미지", railLabel: "참고 이미지" },
