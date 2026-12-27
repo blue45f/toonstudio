@@ -121,6 +121,28 @@ describe("다음 화 대본 초안", () => {
     expect(readLastStoryScene(`${koScript}\n수아: “잠깐만.”`)).toEqual({ speaker: "수아", location: null });
   });
 
+  it("인물 소개를 대본 끝에 붙여도 마지막 장소와 대사에서 이어 쓴다", () => {
+    const scene = "장면 1 — 방파제\n수아: “잠깐만.”";
+    const cast = "## 등장인물 가이드\n- 민호: 열차에 탄 탐정\n* 해나: 약속을 잊은 아이";
+    const previous = { ...source, body: scene };
+    const withCast = { ...source, body: `${scene}\n\n${cast}` };
+    expect(storyEnding(withCast)).toBe("수아: “잠깐만.”");
+    expect(readLastStoryScene(withCast.body)).toEqual({ speaker: "수아", location: "방파제" });
+    expect(suggestStoryDirection(withCast)).toBe(suggestStoryDirection(previous));
+    const input = { direction: "clue" as const, idea: "", ko: true };
+    expect(draftStoryContinuation({ ...input, source: withCast })).toEqual(draftStoryContinuation({ ...input, source: previous }));
+    expect(draftStoryContinuation({ ...input, source: { ...source, body: cast } })).toBeNull();
+  });
+
+  it("인물 목록 아래에 바로 쓴 대사와 다른 장면의 글머리표는 화자를 남긴다", () => {
+    const cast = "## Character Guide\r\n- Minho: detective";
+    const body = `${cast}\r\n\r\nSua: Wait.`;
+    expect(readLastStoryScene(body)).toEqual({ speaker: "Sua", location: null });
+    expect(storyEnding({ ...source, body })).toBe("Sua: Wait.");
+    expect(readLastStoryScene(`${cast}\n### The pier\n- Jo: Stop.`).speaker).toBe("Jo");
+    expect(readLastStoryScene(`${cast}\n장면 2 — 항구\n- 솔: 가자.`)).toEqual({ speaker: "솔", location: "항구" });
+  });
+
   it("미리 정한 도입을 첫 사건에도 적으면 한 번만 쓴다", () => {
     const nextOpening = "안개가 걷히자 배가 보인다.";
     const draft = draftStoryContinuation({
