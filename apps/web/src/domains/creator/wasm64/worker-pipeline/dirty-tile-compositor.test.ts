@@ -89,13 +89,15 @@ describe("dirty-tile-compositor", () => {
     const dst = new Uint8Array(4 * 4 * 4);
     const src = new Uint8Array(4 * 4 * 4);
     await backend.compositeDirtyTiles({ dstRgba: dst, srcRgba: src, width: 4, height: 4, dirtyTiles: [{ x: 0, y: 0, width: 2, height: 2 }], opacityU8: 255 });
-    expect(destroySpy).toHaveBeenCalledTimes(5);
+    // Buffers stay pooled across dispatches until device.lost or dispose().
+    expect(destroySpy).toHaveBeenCalledTimes(0);
     expect(dst.subarray(0, 4)).toEqual(new Uint8Array([10, 20, 30, 255]));
 
     const onLost = vi.fn();
     backend.onDeviceLost(onLost);
     resolveLost({ reason: "destroyed", message: "gpu reset" } as GPUDeviceLostInfo);
     await Promise.resolve();
+    expect(destroySpy).toHaveBeenCalledTimes(5);
     expect(onLost).toHaveBeenCalledWith("gpu reset");
     expect(backend.diagnostics().lost).toBe(true);
     expect(backend.diagnostics().epoch).toBe(2);
