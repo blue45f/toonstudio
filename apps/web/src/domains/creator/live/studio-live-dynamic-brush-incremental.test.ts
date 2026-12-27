@@ -20,7 +20,7 @@ import {
   sliceNumericWindowView,
   type IncrementalFixedStampSource,
 } from "./studio-live-dynamic-brush-incremental";
-import { attachedRenderer, drawElement, SURFACE } from "./studio-live-dynamic-brush-overlay.fixture";
+import { attachedRenderer, drawElement, recordingCanvas, SURFACE } from "./studio-live-dynamic-brush-overlay.fixture";
 
 function sameStampIgnoringProgress(a: StudioDynamicBrushDab, b: StudioDynamicBrushDab | undefined): boolean {
   if (!b) return false;
@@ -191,6 +191,153 @@ describe("studio-live-dynamic-brush-incremental", () => {
     for (let i = 0; i < painted.length; i += 1) {
       expect(sameStampIgnoringProgress(painted[i]!, expected[i]), `stamp ${i} mismatch`).toBe(true);
     }
+  });
+
+  it("previews the last segment as an uncommitted tail matching whole-path planning without duplicating on advance or release", () => {
+    const fixedSpacingSettings = normalizeStudioBrushDynamicsSettings({
+      depositPipeline: "legacy-whole-path",
+      taper: { enabled: false },
+      spacing: { base: 4, min: 4, max: 4 },
+      spacingRatio: null,
+      width: { base: 8, min: 8, max: 8, pressure: 0, jitter: 0 },
+      opacity: { base: 1, min: 1, max: 1, pressure: 0, jitter: 0 },
+      angle: { base: 0, jitter: 0, followDirection: false },
+      roundness: { base: 1, jitter: 0 },
+      scatter: { base: 0, min: 0, max: 0 },
+      seed: 42,
+    });
+    const makeLine = (xs: readonly number[]): IncrementalFixedStampSource => ({
+      points: xs.flatMap((x) => [x, 0]),
+      pressures: xs.map(() => 1),
+      tangentialPressures: xs.map(() => 0),
+      speeds: xs.map(() => 0),
+      tiltXs: xs.map(() => 0),
+      tiltYs: xs.map(() => 0),
+      twists: xs.map(() => 0),
+    });
+
+    const expectXsClose = (actual: readonly number[], expected: readonly number[]): void => {
+      expect(actual.length).toBe(expected.length);
+      for (let i = 0; i < expected.length; i += 1) {
+        expect(actual[i]).toBeCloseTo(expected[i]!, 6);
+      }
+    };
+
+    const firstSource = makeLine([0, 100, 200]);
+    const firstPlan = planFixedStampBatch(undefined, fixedSpacingSettings, 8, 1, 42, 8_192, firstSource, 0, 100);
+    expect(firstPlan.kind).toBe("incremental");
+    if (firstPlan.kind !== "incremental") return;
+    const expectedFirst = planNormalizedStudioDynamicBrushDabs(
+      { ...firstSource, baseWidth: 8, baseOpacity: 1, seed: 42, maxDabs: 8_192 },
+      fixedSpacingSettings,
+    ).filter((dab) => dab.progress < 1);
+    expectXsClose(firstPlan.dabs.map((d) => d.x), Array.from({ length: 25 }, (_, i) => i * 4));
+    expectXsClose(firstPlan.tailDabs.map((d) => d.x), Array.from({ length: 25 }, (_, i) => 100 + i * 4));
+    const combinedFirst = [...firstPlan.dabs, ...firstPlan.tailDabs];
+    expect(combinedFirst.length).toBe(expectedFirst.length);
+    for (let i = 0; i < combinedFirst.length; i += 1) {
+      expect(sameStampIgnoringProgress(combinedFirst[i]!, expectedFirst[i])).toBe(true);
+    }
+
+    // Committing only pending keeps the cursor locked at x=96 so advancing reveals [100..196] once.
+    commitFixedStampBatch(firstPlan.cursor, firstPlan.pending);
+    const secondSource = makeLine([0, 100, 200, 300]);
+    const secondPlan = planFixedStampBatch(firstPlan.cursor, fixedSpacingSettings, 8, 1, 42, 8_192, secondSource, firstPlan.dabs.length, 100);
+    expect(secondPlan.kind).toBe("incremental");
+    if (secondPlan.kind !== "incremental") return;
+    expectXsClose(secondPlan.dabs.map((d) => d.x), Array.from({ length: 25 }, (_, i) => 100 + i * 4));
+    expectXsClose(secondPlan.tailDabs.map((d) => d.x), Array.from({ length: 25 }, (_, i) => 200 + i * 4));
+
+    // Tight room leaves no room for a tail beyond the cap.
+    const cappedPlan = planFixedStampBatch(undefined, fixedSpacingSettings, 8, 1, 42, 8_192, firstSource, 0, 5);
+    expect(cappedPlan.kind).toBe("incremental");
+    if (cappedPlan.kind !== "incremental") return;
+    expect(cappedPlan.dabs.length).toBe(5);
+    expect(cappedPlan.tailDabs).toEqual([]);
+
+    // End-to-end overlay preview inside SURFACE (0..240) shows last segment without duplicating or clipping.
+    const lineElement = (xs: readonly number[]) => drawElement("tail-preview-line", xs.flatMap((x) => [x, 40]), {
+      brush: "airbrush",
+      brushDynamics: fixedSpacingSettings,
+      strokeWidth: 8,
+      opacity: 1,
+      pressures: xs.map(() => 1),
+      tangentialPressures: xs.map(() => 0),
+      speeds: xs.map(() => 0),
+      tiltXs: xs.map(() => 0),
+      tiltYs: xs.map(() => 0),
+      twists: xs.map(() => 0),
+    });
+    const { activeCanvas, presentationCanvas, renderer, settledCanvas } = attachedRenderer();
+    expect(renderer.begin(lineElement([0])).status).toBe("started");
+    expect(renderer.appendFrom(lineElement([0, 80, 160])).status).toBe("appended");
+    expectXsClose(activeCanvas.recordedMarks.map((m) => m.x), Array.from({ length: 20 }, (_, i) => i * 4));
+    expectXsClose(
+      presentationCanvas.recordedComposites.at(-1)?.marks.map((m) => m.x) ?? [],
+      Array.from({ length: 20 }, (_, i) => i * 4),
+    );
+    expectXsClose(presentationCanvas.recordedMarks.map((m) => m.x), Array.from({ length: 20 }, (_, i) => 80 + i * 4));
+
+    // Jittered final sample extends totalLength to 160 + 5e-7: prefix stays locked at [0..76],
+    // while the tail previews [80..160] (matching progress < 1) without duplicating any stamp.
+    const jittered = lineElement([0, 80, 160, 160 + 5e-7]);
+    expect(renderer.appendFrom(jittered).status).toBe("noop");
+    expectXsClose(activeCanvas.recordedMarks.map((m) => m.x), Array.from({ length: 20 }, (_, i) => i * 4));
+    expectXsClose(presentationCanvas.recordedMarks.map((m) => m.x), Array.from({ length: 21 }, (_, i) => 80 + i * 4));
+
+    // Advancing locks [80..160] (160 < 160 + 5e-7) into activeCanvas and moves the tail to [164..216].
+    expect(renderer.appendFrom(lineElement([0, 80, 160, 160 + 5e-7, 220])).status).toBe("appended");
+    expectXsClose(activeCanvas.recordedMarks.map((m) => m.x), Array.from({ length: 41 }, (_, i) => i * 4));
+    expectXsClose(presentationCanvas.recordedMarks.map((m) => m.x), Array.from({ length: 14 }, (_, i) => 164 + i * 4));
+
+    // Pointer-up seals every stamp [0..220] exactly once on settledCanvas.
+    expect(renderer.end(lineElement([0, 80, 160, 160 + 5e-7, 220])).status).toBe("settled");
+    expect(settledCanvas.recordedComposites).toHaveLength(1);
+    expectXsClose(settledCanvas.recordedComposites[0]!.marks.map((m) => m.x), Array.from({ length: 56 }, (_, i) => i * 4));
+  });
+
+  it("composites translucent preview tails through a cropped scratch canvas and releases it on stroke end", () => {
+    const scratch = recordingCanvas();
+    vi.stubGlobal("document", {
+      visibilityState: "visible",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      createElement: () => scratch,
+    });
+    const fixedSpacingSettings = normalizeStudioBrushDynamicsSettings({
+      depositPipeline: "legacy-whole-path",
+      taper: { enabled: false },
+      spacing: { base: 8, min: 8, max: 8 },
+      spacingRatio: null,
+      width: { base: 10, min: 10, max: 10, pressure: 0, jitter: 0 },
+      opacity: { base: 1, min: 1, max: 1, pressure: 0, jitter: 0 },
+      angle: { base: 0, jitter: 0, followDirection: false },
+      roundness: { base: 1, jitter: 0 },
+      scatter: { base: 0, min: 0, max: 0 },
+      seed: 9,
+    });
+    const el = (xs: readonly number[]) => drawElement("translucent-tail", xs.flatMap((x) => [x, 40]), {
+      brush: "airbrush",
+      brushDynamics: fixedSpacingSettings,
+      strokeWidth: 10,
+      opacity: 0.5,
+      pressures: xs.map(() => 1),
+      tangentialPressures: xs.map(() => 0),
+      speeds: xs.map(() => 0),
+      tiltXs: xs.map(() => 0),
+      tiltYs: xs.map(() => 0),
+      twists: xs.map(() => 0),
+    });
+    const { presentationCanvas, renderer, settledCanvas } = attachedRenderer();
+    expect(renderer.begin(el([0])).status).toBe("started");
+    expect(renderer.appendFrom(el([0, 40, 80])).status).toBe("appended");
+    expect(scratch.recordedMarks.map((m) => m.x)).toEqual([40, 48, 56, 64, 72]);
+    expect(scratch.width).toBeLessThan(SURFACE.width);
+    expect(presentationCanvas.recordedComposites.at(-1)?.opacity).toBe(0.5);
+    expect(renderer.end(el([0, 40, 80])).status).toBe("settled");
+    expect([scratch.width, scratch.height]).toEqual([1, 1]);
+    expect(settledCanvas.recordedComposites[0]!.marks.map((m) => m.x))
+      .toEqual(Array.from({ length: 11 }, (_, i) => i * 8));
   });
 
   it("handles multi-stamp scatter pagination identically across small rooms", () => {

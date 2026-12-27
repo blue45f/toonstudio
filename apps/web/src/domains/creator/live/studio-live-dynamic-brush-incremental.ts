@@ -11,6 +11,8 @@ import {
   type NormalizedStudioBrushDynamicsSettings, type StudioBrushDynamicsRecipe, type StudioBrushDynamicsSample, type StudioDynamicBrushDab, type StudioDynamicBrushSegmentStartFrame,
 } from "../brush/studio-brush-dynamics-types";
 import { isStudioBrushInOutTaperIdentity } from "../brush/studio-brush-inout-taper";
+import { renderStudioDynamicBrushCoverageMark, type StudioDynamicBrushCoverageMark } from "../studio-dynamic-brush-coverage-renderer";
+import { releaseStudioLiveOverlayCanvas } from "./studio-live-overlay-canvas-cleanup";
 
 const PLAN_MAX_COORDINATE_ABS = 1_000_000;
 const POINT_EPSILON = 1e-6;
@@ -155,7 +157,13 @@ export interface FixedStampIncrementalCursor extends PendingCursorState {
 
 export type FixedStampBatchPlan =
   | { readonly kind: "fallback" }
-  | { readonly kind: "incremental"; readonly cursor: FixedStampIncrementalCursor; readonly dabs: StudioDynamicBrushDab[]; readonly pending: PendingCursorState };
+  | {
+      readonly kind: "incremental";
+      readonly cursor: FixedStampIncrementalCursor;
+      readonly dabs: StudioDynamicBrushDab[];
+      readonly tailDabs: StudioDynamicBrushDab[];
+      readonly pending: PendingCursorState;
+    };
 
 /**
  * 전체 경로 길이·후처리 필터가 과거 도장을 바꾸지 않는 브러시인지 판정한다.
@@ -270,8 +278,8 @@ function clonePending(cursor: PendingCursorState): PendingCursorState {
 }
 
 /**
- * 잠긴 앞 구간(`distance < sanitized[len - 2].cumulative`) 안에서만 다음 고정 도장을 O(추가분)으로 계획한다.
- * 마지막 선분 끝점은 `1e-6` 이내 후속 점에 의해 밀릴 수 있으므로 보류해 `sameStamp` 정합성을 유지한다.
+ * 잠긴 앞 구간(`distance < sanitized[len - 2].cumulative`) 안에서만 고정 도장을 커서에 O(추가분)으로 계획하고,
+ * 마지막 선분(`[safeDistance, totalLength)`)은 커서를 진행하지 않는 임시 미리보기 꼬리(`tailDabs`)로 분리 반환한다.
  */
 export function planFixedStampBatch(
   existingCursor: FixedStampIncrementalCursor | undefined,
@@ -290,73 +298,93 @@ export function planFixedStampBatch(
   const sanitized = cursor.sanitized;
   const totalLength = sanitized[sanitized.length - 1]!.cumulative;
   const safeDistance = sanitized[sanitized.length - 2]!.cumulative;
-  if (!(safeDistance > POINT_EPSILON) || !(totalLength > POINT_EPSILON)) {
-    return { kind: "incremental", cursor, dabs: [], pending: clonePending(cursor) };
+  if (!(totalLength > POINT_EPSILON)) {
+    return { kind: "incremental", cursor, dabs: [], tailDabs: [], pending: clonePending(cursor) };
   }
   const pending = clonePending(cursor);
   const dabs: StudioDynamicBrushDab[] = [];
-  const skipTarget = Math.max(pending.emittedDabs, paintedCount);
   const eff = cursor.settings;
   const minSpacing = STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.spacing.min;
 
-  const emitDab = (station: StationState, recipe: StudioBrushDynamicsRecipe, stampIndex: number, distanceFromPrevious: number): void => {
-    pending.stationGap = distanceFromPrevious || pending.stationGap;
-    const size = clamp(applyStudioDynamicBrushMinimumDiameterRatio(recipe.size, eff.width.base, eff.minimumDiameterRatio), STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.min, STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.max);
-    const opacity = clamp01(recipe.opacity * studioBrushStrokeDistanceOpacity(eff, station.distance, stampIndex, recipe, station.direction, pending.stationGap));
-    const contactFactor = studioDynamicBrushContactFactor(size, opacity, recipe.flow);
-    const prevFrame = pending.previousSegmentFrame;
-    const contactLoadFromStrokeStart = prevFrame ? (prevFrame.contactLoadFromStrokeStart ?? 0) + distanceFromPrevious * ((prevFrame.contactFactor ?? contactFactor) + contactFactor) / 2 : 0;
-    const [scatterX, scatterY] = studioBrushScatterAxisOffset(eff, recipe.scatterOffsetX, recipe.scatterOffsetY, station.direction);
-    if (pending.emittedDabs >= skipTarget) {
-      dabs.push({
-        index: stampIndex, progress: station.distance / totalLength, sourceX: station.x, sourceY: station.y,
-        direction: station.direction, distanceFromPrevious, distanceFromStrokeStart: station.distance,
-        contactLoadFromStrokeStart, contactFactor, ...(prevFrame ? { segmentStartFrame: prevFrame } : {}),
-        x: station.x + scatterX, y: station.y + scatterY, size, opacity, flow: recipe.flow, spacing: recipe.spacing,
-        scatter: recipe.scatter, angle: recipe.angle, roundness: recipe.roundness, ...studioBrushTipFlipFor(eff, stampIndex),
-      });
-    }
-    pending.previousSegmentFrame = {
-      index: stampIndex, sourceX: station.x, sourceY: station.y, direction: station.direction,
-      size, roundness: recipe.roundness, distanceFromStrokeStart: station.distance, contactLoadFromStrokeStart, contactFactor,
+  const advanceDabs = (
+    state: PendingCursorState,
+    out: StudioDynamicBrushDab[],
+    skipTarget: number,
+    distanceLimit: number,
+    maxUpperIndex: number,
+    limitCount: number,
+    requireProgressBelowOne: boolean,
+  ): void => {
+    const emitDab = (station: StationState, recipe: StudioBrushDynamicsRecipe, stampIndex: number, distanceFromPrevious: number): void => {
+      state.stationGap = distanceFromPrevious || state.stationGap;
+      const size = clamp(applyStudioDynamicBrushMinimumDiameterRatio(recipe.size, eff.width.base, eff.minimumDiameterRatio), STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.min, STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.max);
+      const opacity = clamp01(recipe.opacity * studioBrushStrokeDistanceOpacity(eff, station.distance, stampIndex, recipe, station.direction, state.stationGap));
+      const contactFactor = studioDynamicBrushContactFactor(size, opacity, recipe.flow);
+      const prevFrame = state.previousSegmentFrame;
+      const contactLoadFromStrokeStart = prevFrame ? (prevFrame.contactLoadFromStrokeStart ?? 0) + distanceFromPrevious * ((prevFrame.contactFactor ?? contactFactor) + contactFactor) / 2 : 0;
+      const [scatterX, scatterY] = studioBrushScatterAxisOffset(eff, recipe.scatterOffsetX, recipe.scatterOffsetY, station.direction);
+      const progress = station.distance / totalLength;
+      if (state.emittedDabs >= skipTarget && (!requireProgressBelowOne || progress < 1)) {
+        out.push({
+          index: stampIndex, progress, sourceX: station.x, sourceY: station.y,
+          direction: station.direction, distanceFromPrevious, distanceFromStrokeStart: station.distance,
+          contactLoadFromStrokeStart, contactFactor, ...(prevFrame ? { segmentStartFrame: prevFrame } : {}),
+          x: station.x + scatterX, y: station.y + scatterY, size, opacity, flow: recipe.flow, spacing: recipe.spacing,
+          scatter: recipe.scatter, angle: recipe.angle, roundness: recipe.roundness, ...studioBrushTipFlipFor(eff, stampIndex),
+        });
+      }
+      state.previousSegmentFrame = {
+        index: stampIndex, sourceX: station.x, sourceY: station.y, direction: station.direction,
+        size, roundness: recipe.roundness, distanceFromStrokeStart: station.distance, contactLoadFromStrokeStart, contactFactor,
+      };
+      state.emittedDabs += 1;
     };
-    pending.emittedDabs += 1;
+
+    while (out.length < limitCount && state.emittedDabs < cursor.maxDabs) {
+      if (state.pendingStation) {
+        if (state.pendingExtraOffset < state.pendingStation.stampCount) {
+          const stampIndex = state.pendingStation.stampIndex + state.pendingExtraOffset;
+          emitDab(state.pendingStation, recipeForStation(state.pendingStation, stampIndex, source, eff), stampIndex, 0);
+          state.pendingExtraOffset += 1;
+          continue;
+        }
+        state.pendingStation = null; state.pendingExtraOffset = 0;
+      }
+      if (state.stationIndex >= cursor.stationCap || state.nextDistance >= distanceLimit) break;
+      const distance = state.nextDistance;
+      while (state.samplerUpperIndex < maxUpperIndex && sanitized[state.samplerUpperIndex]!.cumulative < distance) state.samplerUpperIndex += 1;
+      const lower = sanitized[state.samplerUpperIndex - 1]!, upper = sanitized[state.samplerUpperIndex]!;
+      const segLen = upper.cumulative - lower.cumulative;
+      const amount = segLen > POINT_EPSILON ? clamp01((distance - lower.cumulative) / segLen) : 0;
+      const stampIndex = state.nextStampIndex;
+      const stampCount = Math.min(cursor.perStationCap, resolveStudioBrushScatterStampCount(eff, stampIndex));
+      const station: StationState = {
+        x: distance <= POINT_EPSILON ? sanitized[0]!.x : lower.x + (upper.x - lower.x) * amount,
+        y: distance <= POINT_EPSILON ? sanitized[0]!.y : lower.y + (upper.y - lower.y) * amount,
+        sourcePos: lower.sourceIndex + (upper.sourceIndex - lower.sourceIndex) * amount,
+        direction: normalizeSignedDegrees(Math.atan2(upper.y - lower.y, upper.x - lower.x) * 180 / Math.PI),
+        distance, stampIndex, stampCount,
+      };
+      const recipe = recipeForStation(station, stampIndex, source, eff);
+      emitDab(station, recipe, stampIndex, state.previousStationDistance === null ? 0 : Math.max(0, distance - state.previousStationDistance));
+      state.previousStationDistance = distance;
+      state.stationIndex += 1;
+      state.nextStampIndex = stampIndex + stampCount;
+      state.nextDistance = distance + Math.max(minSpacing, recipe.spacing);
+      if (stampCount > 1) { state.pendingStation = station; state.pendingExtraOffset = 1; }
+    }
   };
 
-  while (dabs.length < room && pending.emittedDabs < cursor.maxDabs) {
-    if (pending.pendingStation) {
-      if (pending.pendingExtraOffset < pending.pendingStation.stampCount) {
-        const stampIndex = pending.pendingStation.stampIndex + pending.pendingExtraOffset;
-        emitDab(pending.pendingStation, recipeForStation(pending.pendingStation, stampIndex, source, eff), stampIndex, 0);
-        pending.pendingExtraOffset += 1;
-        continue;
-      }
-      pending.pendingStation = null; pending.pendingExtraOffset = 0;
-    }
-    if (pending.stationIndex >= cursor.stationCap || pending.nextDistance >= safeDistance) break;
-    const distance = pending.nextDistance;
-    while (pending.samplerUpperIndex < sanitized.length - 2 && sanitized[pending.samplerUpperIndex]!.cumulative < distance) pending.samplerUpperIndex += 1;
-    const lower = sanitized[pending.samplerUpperIndex - 1]!, upper = sanitized[pending.samplerUpperIndex]!;
-    const segLen = upper.cumulative - lower.cumulative;
-    const amount = segLen > POINT_EPSILON ? clamp01((distance - lower.cumulative) / segLen) : 0;
-    const stampIndex = pending.nextStampIndex;
-    const stampCount = Math.min(cursor.perStationCap, resolveStudioBrushScatterStampCount(eff, stampIndex));
-    const station: StationState = {
-      x: distance <= POINT_EPSILON ? sanitized[0]!.x : lower.x + (upper.x - lower.x) * amount,
-      y: distance <= POINT_EPSILON ? sanitized[0]!.y : lower.y + (upper.y - lower.y) * amount,
-      sourcePos: lower.sourceIndex + (upper.sourceIndex - lower.sourceIndex) * amount,
-      direction: normalizeSignedDegrees(Math.atan2(upper.y - lower.y, upper.x - lower.x) * 180 / Math.PI),
-      distance, stampIndex, stampCount,
-    };
-    const recipe = recipeForStation(station, stampIndex, source, eff);
-    emitDab(station, recipe, stampIndex, pending.previousStationDistance === null ? 0 : Math.max(0, distance - pending.previousStationDistance));
-    pending.previousStationDistance = distance;
-    pending.stationIndex += 1;
-    pending.nextStampIndex = stampIndex + stampCount;
-    pending.nextDistance = distance + Math.max(minSpacing, recipe.spacing);
-    if (stampCount > 1) { pending.pendingStation = station; pending.pendingExtraOffset = 1; }
+  if (safeDistance > POINT_EPSILON) {
+    advanceDabs(pending, dabs, Math.max(pending.emittedDabs, paintedCount), safeDistance, sanitized.length - 2, room, false);
   }
-  return { kind: "incremental", cursor, dabs, pending };
+  const tailDabs: StudioDynamicBrushDab[] = [];
+  const tailRoom = room - dabs.length;
+  if (tailRoom > 0) {
+    const tailState = clonePending(pending);
+    advanceDabs(tailState, tailDabs, Math.max(tailState.emittedDabs, paintedCount), totalLength, sanitized.length - 1, tailRoom, true);
+  }
+  return { kind: "incremental", cursor, dabs, tailDabs, pending };
 }
 
 export function commitFixedStampBatch(cursor: FixedStampIncrementalCursor, pending: PendingCursorState): void {
@@ -393,5 +421,163 @@ export class CoverageIdleParkController {
       globalThis.document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     }
     this.visibilityBound = false;
+  }
+}
+
+export interface PreviewTailPixelRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface LivePreviewTailUpdateParams {
+  readonly context: CanvasRenderingContext2D | null;
+  readonly source: HTMLCanvasElement | null;
+  readonly destination: HTMLCanvasElement | null;
+  readonly surfaceUsable: boolean;
+  readonly opacity: number;
+  readonly marks: readonly StudioDynamicBrushCoverageMark[];
+  readonly rect: PreviewTailPixelRect | null;
+  readonly contactRect: PreviewTailPixelRect | null;
+  readonly applyTransform: (context: CanvasRenderingContext2D, offsetX?: number, offsetY?: number) => void;
+  readonly onClearContact: () => void;
+  readonly onReliefDirty: (rect: PreviewTailPixelRect, width: number, height: number, opacity: number) => void;
+}
+
+function unionPreviewTailRects(a: PreviewTailPixelRect | null, b: PreviewTailPixelRect | null): PreviewTailPixelRect | null {
+  if (!a) return b;
+  if (!b) return a;
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
+}
+
+/**
+ * 증분 고정 도장 커서가 보류한 마지막 선분을 `presentationCanvas`에만 임시 꼬리로 합성하고,
+ * 다음 프레임이나 릴리스 전에 이전 꼬리 영역을 확정 비트맵에서 복원해 잔상·중복을 막는다.
+ */
+export class LivePreviewTailController {
+  private rect: PreviewTailPixelRect | null = null;
+  private marks: readonly StudioDynamicBrushCoverageMark[] | null = null;
+  private scratchCanvas: HTMLCanvasElement | null = null;
+  private scratchContext: CanvasRenderingContext2D | null = null;
+
+  takeRect(): PreviewTailPixelRect | null {
+    const taken = this.rect;
+    this.rect = null;
+    this.marks = null;
+    return taken;
+  }
+
+  clearRect(): void {
+    this.rect = null;
+    this.marks = null;
+  }
+
+  reset(): void {
+    this.clearRect();
+    if (this.scratchCanvas) releaseStudioLiveOverlayCanvas(this.scratchCanvas);
+  }
+
+  dispose(): void {
+    this.reset();
+    this.scratchCanvas = null;
+    this.scratchContext = null;
+  }
+
+  update(params: LivePreviewTailUpdateParams): void {
+    const nextMarks = params.marks.length > 0 ? params.marks : null;
+    this.marks = nextMarks;
+    if (!params.context || !params.source || !params.destination || !params.surfaceUsable) {
+      this.rect = null;
+      return;
+    }
+    const nextRect = nextMarks ? params.rect : null;
+    let restoreRect = unionPreviewTailRects(this.rect, nextRect);
+    if (nextRect && params.contactRect) {
+      restoreRect = unionPreviewTailRects(restoreRect, params.contactRect);
+      params.onClearContact();
+    }
+    this.rect = nextRect;
+    if (!restoreRect) return;
+    const opacity = clamp01(params.opacity);
+    try {
+      params.context.save();
+      params.context.setTransform(1, 0, 0, 1, 0, 0);
+      params.context.clearRect(restoreRect.x, restoreRect.y, restoreRect.width, restoreRect.height);
+      params.context.globalCompositeOperation = "source-over";
+      params.context.globalAlpha = opacity;
+      params.context.drawImage(params.source, restoreRect.x, restoreRect.y, restoreRect.width, restoreRect.height, restoreRect.x, restoreRect.y, restoreRect.width, restoreRect.height);
+      params.context.restore();
+      if (nextMarks && nextRect) {
+        this.paintMarks(params.context, params.source, nextMarks, nextRect, opacity, params.applyTransform);
+        params.onReliefDirty(restoreRect, params.destination.width, params.destination.height, opacity);
+      }
+    } catch {
+      try { params.context.restore(); } catch { /* noop */ }
+    }
+  }
+
+  repaintIfPresent(
+    context: CanvasRenderingContext2D,
+    source: HTMLCanvasElement,
+    opacity: number,
+    applyTransform: (ctx: CanvasRenderingContext2D, offsetX?: number, offsetY?: number) => void,
+  ): void {
+    if (this.marks && this.rect) {
+      this.paintMarks(context, source, this.marks, this.rect, clamp01(opacity), applyTransform);
+    }
+  }
+
+  private ensureScratch(width: number, height: number): boolean {
+    if (width <= 0 || height <= 0 || typeof globalThis.document?.createElement !== "function") return false;
+    if (!this.scratchCanvas) {
+      const canvas = globalThis.document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      if (!context) return false;
+      this.scratchCanvas = canvas;
+      this.scratchContext = context;
+    }
+    if (this.scratchCanvas.width < width) this.scratchCanvas.width = width;
+    if (this.scratchCanvas.height < height) this.scratchCanvas.height = height;
+    return this.scratchContext !== null;
+  }
+
+  private paintMarks(
+    presentationContext: CanvasRenderingContext2D,
+    activeCanvas: HTMLCanvasElement,
+    marks: readonly StudioDynamicBrushCoverageMark[],
+    rect: PreviewTailPixelRect,
+    opacity: number,
+    applyTransform: (context: CanvasRenderingContext2D, offsetX?: number, offsetY?: number) => void,
+  ): void {
+    // 반투명 획은 꼬리 영역만 작은 임시 캔버스에 1.0 커버리지로 합친 뒤 opacity로 한 번에 올린다.
+    if (opacity < 1 - POINT_EPSILON && this.ensureScratch(rect.width, rect.height)) {
+      const scratch = this.scratchCanvas!;
+      const scratchContext = this.scratchContext!;
+      scratchContext.save();
+      scratchContext.setTransform(1, 0, 0, 1, 0, 0);
+      scratchContext.clearRect(0, 0, rect.width, rect.height);
+      scratchContext.globalCompositeOperation = "source-over";
+      scratchContext.globalAlpha = 1;
+      scratchContext.drawImage(activeCanvas, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
+      applyTransform(scratchContext, -rect.x, -rect.y);
+      for (const mark of marks) renderStudioDynamicBrushCoverageMark(scratchContext, mark);
+      scratchContext.restore();
+      presentationContext.save();
+      presentationContext.setTransform(1, 0, 0, 1, 0, 0);
+      presentationContext.clearRect(rect.x, rect.y, rect.width, rect.height);
+      presentationContext.globalCompositeOperation = "source-over";
+      presentationContext.globalAlpha = opacity;
+      presentationContext.drawImage(scratch, 0, 0, rect.width, rect.height, rect.x, rect.y, rect.width, rect.height);
+      presentationContext.restore();
+      return;
+    }
+    presentationContext.save();
+    applyTransform(presentationContext);
+    presentationContext.globalCompositeOperation = "source-over";
+    for (const mark of marks) renderStudioDynamicBrushCoverageMark(presentationContext, mark, opacity);
+    presentationContext.restore();
   }
 }

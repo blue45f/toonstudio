@@ -105,7 +105,7 @@ import type { DrawEl } from "../studio-element-model";
 import type { StudioLiveInkSurface } from "./studio-live-ink-overlay";
 import type { StudioPaperSubstrateModel } from "../brush/studio-paper-substrate-model";
 import { drawCanvasRectWithStudioTactileRelief, getStudioTactileReliefMode, resolveStudioTactileReliefProfileForBrush } from "../brush/studio-tactile-physical-relief-runtime";
-import { CoverageIdleParkController, commitFixedStampBatch, createKitSuffixScratch, planFixedStampBatch, prepareKitSuffixViews, reindexKitSuffixDabs, type FixedStampIncrementalCursor, type KitSuffixScratch } from "./studio-live-dynamic-brush-incremental";
+import { CoverageIdleParkController, LivePreviewTailController, commitFixedStampBatch, createKitSuffixScratch, planFixedStampBatch, prepareKitSuffixViews, reindexKitSuffixDabs, type FixedStampIncrementalCursor, type KitSuffixScratch } from "./studio-live-dynamic-brush-incremental";
 import { cancelStudioLiveOverlayFrame, clearStudioLiveOverlayCanvas, releaseStudioLiveOverlayCanvas } from "./studio-live-overlay-canvas-cleanup";
 
 const POINT_EPSILON = 1e-6;
@@ -937,6 +937,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   private pendingReliefTiles = new Map<string, PresentationPixelRect>();
   private settleFlattenUnionRect: PresentationPixelRect | null = null;
   private contactPlaceholderRect: PresentationPixelRect | null = null;
+  private readonly previewTail = new LivePreviewTailController();
 
   attach(canvases: StudioLiveDynamicBrushOverlayCanvases | null): void {
     this.idleCoveragePark.cancel();
@@ -1430,7 +1431,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   }
 
   trimCoverageBackingStore(): void { this.parkCoverageBackingStoreIfIdle(); }
-  dispose(): void { this.clear(); this.attach(null); }
+  dispose(): void { this.clear(); this.previewTail.dispose(); this.attach(null); }
 
   private appendDabs(
     active: ActiveDynamicStroke,
@@ -1903,11 +1904,9 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     const batch = active.totalDistance > POINT_EPSILON
       ? planFixedStampBatch(active.fixedStampCursor, growing, style.width, style.dynamics.opacity.base, style.seed, MAX_LEGACY_LIVE_DABS, active.source, painted.length, room)
       : null;
-    let fresh: StudioDynamicBrushDab[] = [];
-    if (batch?.kind === "incremental") {
-      active.fixedStampCursor = batch.cursor;
-      fresh = batch.dabs;
-    } else if (active.totalDistance > POINT_EPSILON) {
+    let fresh: StudioDynamicBrushDab[] = [], tailDabs: StudioDynamicBrushDab[] = [];
+    if (batch?.kind === "incremental") { active.fixedStampCursor = batch.cursor; fresh = batch.dabs; tailDabs = batch.tailDabs; }
+    else if (active.totalDistance > POINT_EPSILON) {
       const planned = planNormalizedStudioDynamicBrushDabs({ ...wholePathInput(style, active.source), maxDabs: MAX_LEGACY_LIVE_DABS }, growing);
       let seen = 0;
       for (let i = 0; i < planned.length && fresh.length < room; i += 1) {
@@ -1918,10 +1917,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       }
     }
     const appended = this.appendDabs(active, fresh);
-    if (appended.status === "appended") {
-      painted.push(...fresh);
-      if (batch?.kind === "incremental") commitFixedStampBatch(batch.cursor, batch.pending);
-    }
+    if (appended.status === "appended") { painted.push(...fresh); if (batch?.kind === "incremental") commitFixedStampBatch(batch.cursor, batch.pending); }
+    if (appended.status === "appended" || appended.status === "noop") this.updatePreviewTail(active, tailDabs);
     active.nextDabIndex = painted.length;
     return appended;
   }
@@ -2135,7 +2132,9 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     if (!context || !source || !destination || !surface) return false;
     const markRect = coverageRect ?? presentationRectForMarks(marks, surface, this.dpr, destination);
     if (!markRect) return true;
-    const rect = this.contactPlaceholderRect ? unionPresentationPixelRects(this.contactPlaceholderRect, markRect) : markRect;
+    const baseRect = this.contactPlaceholderRect ? unionPresentationPixelRects(this.contactPlaceholderRect, markRect) : markRect;
+    const tailRect = this.previewTail.takeRect();
+    const rect = tailRect ? unionPresentationPixelRects(tailRect, baseRect) : baseRect;
     this.contactPlaceholderRect = null;
     this.paintedReliefPreviewKey = null;
     this.cancelReliefDebounce();
@@ -2176,6 +2175,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         })) exact = false;
       }
       if (exact) this.paintedReliefPreviewKey = studioLiveReliefPreviewKey(opacity, brushId);
+      this.previewTail.repaintIfPresent(context, source, opacity, (ctx, ox, oy) => this.applyActiveTransform(ctx, ox, oy));
       this.pendingReliefTiles.clear();
     }, 48);
   }
@@ -2321,6 +2321,14 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     return dynamicBrushOperationFailure(reason);
   }
 
+  private updatePreviewTail(active: ActiveDynamicStroke, tailDabs: readonly StudioDynamicBrushDab[]): void {
+    const budget = STUDIO_DYNAMIC_BRUSH_COMMITTED_MARK_BUDGET - active.markCount;
+    const planned = tailDabs.length > 0 && budget > 0 ? planMarks(active.style, studioDynamicBrushDabVariationsFromTransforms(tailDabs, active.style.transforms), { stampGrid: active.stampGrid, markBudget: budget, r8AlphaMapByteBudget: Math.max(0, STUDIO_DYNAMIC_COVERAGE_R8_ALPHA_MAP_BYTE_BUDGET - active.r8AlphaMapBytes) }) : null;
+    const marks = planned?.ok ? planned.marks : [];
+    const rect = marks.length > 0 && this.surface && this.presentationCanvas ? presentationRectForMarks(marks, this.surface, this.dpr, this.presentationCanvas) : null;
+    this.previewTail.update({ context: this.presentationContext, source: this.activeCanvas, destination: this.presentationCanvas, surfaceUsable: this.surfaceUsable, opacity: active.style.opacity, marks, rect, contactRect: this.contactPlaceholderRect, applyTransform: (ctx, ox, oy) => this.applyActiveTransform(ctx, ox, oy), onClearContact: () => { this.contactPlaceholderRect = null; }, onReliefDirty: (dirty, w, h, op) => { this.paintedReliefPreviewKey = null; this.cancelReliefDebounce(); if (getStudioTactileReliefMode() !== "off" && resolveStudioTactileReliefProfileForBrush(active.style.brushId) !== "none") { recordStudioReliefTiles(this.pendingReliefTiles, dirty, w, h); this.scheduleReliefDebounce(op); } } });
+  }
+
   private resetActiveState(): void {
     this.pendingFirstDabRaf = cancelStudioLiveOverlayFrame(this.pendingFirstDabRaf);
     this.pendingBeginRaf = cancelStudioLiveOverlayFrame(this.pendingBeginRaf);
@@ -2328,6 +2336,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     this.pendingReliefTiles.clear();
     this.pendingFirstDab = null;
     this.pendingBeginElement = null;
+    this.previewTail.reset();
     this.active = null;
   }
 
@@ -2461,13 +2470,13 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     );
   }
 
-  private applyActiveTransform(context: CanvasRenderingContext2D): void {
+  private applyActiveTransform(context: CanvasRenderingContext2D, offsetX = 0, offsetY = 0): void {
     const surface = this.surface!;
     const scale = this.dpr * surface.documentScale;
     if (surface.flipX) {
-      context.setTransform(-scale, 0, 0, scale, (surface.documentWidth * surface.documentScale - surface.left) * this.dpr, -surface.top * this.dpr);
+      context.setTransform(-scale, 0, 0, scale, (surface.documentWidth * surface.documentScale - surface.left) * this.dpr + offsetX, -surface.top * this.dpr + offsetY);
     } else {
-      context.setTransform(scale, 0, 0, scale, -surface.left * this.dpr, -surface.top * this.dpr);
+      context.setTransform(scale, 0, 0, scale, -surface.left * this.dpr + offsetX, -surface.top * this.dpr + offsetY);
     }
   }
 
@@ -2576,6 +2585,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
 
   private clearActiveRect(): void {
     this.paintedReliefPreviewKey = null;
+    this.previewTail.clearRect();
     clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
     clearStudioLiveOverlayCanvas(this.presentationContext, this.presentationCanvas);
     this.settleFlattenUnionRect = null;
