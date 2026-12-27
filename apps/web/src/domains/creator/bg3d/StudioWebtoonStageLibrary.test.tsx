@@ -161,7 +161,7 @@ describe("웹툰 장면 선택", () => {
     render(<StudioWebtoonStageLibrary h={arriving} goal="background" busy={false} onAdd={onAdd}
       preview={{ target, onClose: vi.fn() }} />);
     expect(within(target).queryByRole("button", { name: "이 장면으로 시작" })).toBeNull();
-    const choice = screen.getByRole("button", { name, exact: true });
+    const choice = screen.getByRole("button", { name });
     fireEvent.click(choice);
     expect(choice.getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByText(/원고 인물을 불러오고 있어요/)).toBeNull();
