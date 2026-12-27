@@ -52,6 +52,7 @@ import {
   type StudioVrmSkinnedGarmentReceipt,
 } from "./studio-vrm-skinned-garment";
 import { createStudioVrmSurfaceVertexSampler } from "./studio-vrm-surface-vertex-sampler";
+import { useStudioVrmBackpackStraps } from "./useStudioVrmBackpackStraps";
 import { useStudioVrmGarmentRegionMaterials } from "./useStudioVrmGarmentRegionMaterials";
 import {
   buildGarmentParts,
@@ -296,6 +297,7 @@ export function StudioVrmPropAttachment({
       restoreTint?.();
     };
   }, [gltfObject, instance.uid, instance.color, instance.propId, object, onProjectionMount, renderer, vrm]);
+  useStudioVrmBackpackStraps(vrm, gltfObject, instance, resolved?.socketSource, capturePaused, renderer, onProjectionMount);
 
   function reportAttachmentStatus(status: StudioVrmProjectionAttachmentStatus) {
     if (attachmentStatusRef.current === status) return;
