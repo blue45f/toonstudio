@@ -8,6 +8,7 @@ import { createPalette, type StudioNamedPalette } from "./color/palette-library"
 import { getProductStudioPaletteSqliteRepository } from "./color/palette-sqlite-repository";
 import { causeText } from "./workspace/cause-text";
 import { useStudioCopyFeedback } from "./workspace/use-studio-copy-feedback";
+import { StudioWorkPinnedSwatches } from "./studio-shell/StudioWorkPinnedSwatches";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 // 주요 색상 팔레트 패널 — 선택된 이미지에서 주요 색을 스마트하게 추출하고
@@ -15,13 +16,16 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 export function StudioColorPalettePanel({
   src,
   onPickColor,
+  workId,
 }: {
   src: string;
   onPickColor: (hex: string) => void;
+  workId?: string;
 }) {
   const bt = useBilingual("studio.imagePalette");
   const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
   const [colors, setColors] = useState<string[]>([]);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [sampleCount, setSampleCount] = useState<number>(8);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +49,7 @@ export function StudioColorPalettePanel({
     saveRequestRef.current += 1;
     saveInFlightRef.current = false;
     setSaveStatus("idle");
+    setSelectedColor(null);
     setBusy(true);
     setError(null);
     extractPalette(src, sampleCount)
@@ -66,6 +71,7 @@ export function StudioColorPalettePanel({
   }, [src, sampleCount]);
 
   const handlePick = (hex: string) => {
+    setSelectedColor(hex);
     onPickColor(hex);
     copyFeedback.copy(`swatch:${hex}`, hex);
   };
@@ -110,30 +116,32 @@ export function StudioColorPalettePanel({
 
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-panel p-3.5 shadow-sm">
-      {/* Header with Title and Count Selector */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-          {busy ? <Loader2 size={15} className="animate-spin text-accent" /> : <Palette size={15} className="text-accent" />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-fg [word-break:keep-all]">
+          {busy ? <Loader2 size={15} className="animate-spin text-accent" aria-hidden="true" /> : <Palette size={15} className="text-accent" aria-hidden="true" />}
           <span>{bt("이미지 주요 색상", "Main colors")}</span>
           {colors.length > 0 && (
-            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent tabular-nums">
               {say("{count}색", "{count}", { count: colors.length })}
             </span>
           )}
         </div>
 
-        {/* Extraction Count pills */}
-        <div className="flex items-center gap-1 rounded-lg border border-line/60 bg-card p-0.5 text-xs">
+        <div
+          role="group"
+          aria-label={bt("추출 색상 수", "Extracted color count")}
+          className="flex items-center gap-1 rounded-xl bg-raised p-0.5 text-xs"
+        >
           {[6, 8, 12].map((cnt) => (
             <button
               key={cnt}
               type="button"
               onClick={() => setSampleCount(cnt)}
               aria-pressed={sampleCount === cnt}
-              className={`rounded-md px-2 py-0.5 font-medium pointer-coarse:min-h-11 pointer-coarse:min-w-11 transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none ${
+              className={`min-h-11 min-w-11 rounded-lg px-2 font-medium tabular-nums transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
                 sampleCount === cnt
-                  ? "bg-accent text-on-accent font-semibold shadow-sm"
-                  : "text-fg-3 hover:text-fg"
+                  ? "bg-accent font-semibold text-on-accent"
+                  : "text-fg-2 hover:text-fg"
               }`}
             >
               {say("{count}색", "{count}", { count: cnt })}
@@ -150,15 +158,13 @@ export function StudioColorPalettePanel({
         <p className="text-xs leading-relaxed text-fg-3">{panelStatusText("studio.panelStatus.colorPalette.noColors", "추출할 색이 없어요(투명 이미지).")}</p>
       ) : (
         <>
-          {/* Gradient Banner Preview */}
           <div
-            className="h-2.5 w-full rounded-full shadow-inner opacity-90 transition-opacity hover:opacity-100 border border-on-scrim/10"
+            className="h-2.5 w-full rounded-full opacity-90"
             style={{
               background: `linear-gradient(to right, ${colors.join(", ")})`,
             }}
           />
 
-          {/* Swatches Grid */}
           <div className="flex flex-wrap gap-2 pt-1">
             {colors.map((hex) => {
               const [koreanName, englishName = ""] = getFriendlyColorName(hex).split(" (");
@@ -172,31 +178,20 @@ export function StudioColorPalettePanel({
                   key={hex}
                   type="button"
                   onClick={() => handlePick(hex)}
-                  title={`${hex} — ${friendly}`}
                   aria-label={`${hex} — ${friendly} ${statusCopy}`}
-                  className="group flex flex-col items-center gap-1 transition-transform active:scale-95"
+                  className="group flex min-h-11 min-w-11 flex-col items-center gap-1 rounded-xl p-0.5 transition-transform duration-150 motion-reduce:transition-none active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <span
-                    className="relative flex size-9 items-center justify-center rounded-xl border border-on-scrim/20 shadow-sm transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none duration-150 group-hover:scale-110 group-hover:shadow-md"
+                    className="flex size-11 items-center justify-center rounded-xl outline outline-1 -outline-offset-1 outline-on-scrim/20"
                     style={{ backgroundColor: hex }}
                   >
-                    {/* Glossy sheen */}
-                    <span
-                      className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-xl opacity-25"
-                      style={{
-                        background: "linear-gradient(180deg, rgba(255,255,255,0.7) 0%, transparent 100%)",
-                      }}
-                    />
                     {isCopied ? (
-                      <Check size={14} className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] text-on-scrim" />
+                      <Check size={15} aria-hidden="true" className="text-on-scrim [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.9))]" />
                     ) : copyFailed ? (
-                      <TriangleAlert
-                        size={14}
-                        className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] text-on-scrim"
-                      />
+                      <TriangleAlert size={15} aria-hidden="true" className="text-on-scrim [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.9))]" />
                     ) : null}
                   </span>
-                  <span className="font-mono text-xs text-fg-3 group-hover:text-fg tracking-tight">
+                  <span className="font-mono text-xs tracking-tight text-fg-3 tabular-nums group-hover:text-fg">
                     {isCopied ? bt("복사됨", "Copied") : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "적용됨 · 복사 실패") : hex}
                   </span>
                 </button>
@@ -204,22 +199,21 @@ export function StudioColorPalettePanel({
             })}
           </div>
 
-          {/* Action Bar: Save to Library & Copy All */}
-          <div className="mt-1 flex items-center gap-1.5 pt-1.5 border-t border-line/50">
+          <div className="mt-1 flex items-center gap-1.5 border-t border-line pt-2">
             <button
               type="button"
               onClick={handleSaveToLibrary}
               disabled={saveStatus === "saving"}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 shadow-sm"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors duration-150 motion-reduce:transition-none hover:bg-accent/20 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-70"
             >
               {saveStatus === "saving" ? (
-                <Loader2 size={13} className="animate-spin" aria-hidden />
+                <Loader2 size={13} className="animate-spin" aria-hidden="true" />
               ) : saveStatus === "saved" ? (
-                <Check size={13} aria-hidden />
+                <Check size={13} aria-hidden="true" />
               ) : saveStatus === "failed" ? (
-                <TriangleAlert size={13} aria-hidden />
+                <TriangleAlert size={13} aria-hidden="true" />
               ) : (
-                <Palette size={13} aria-hidden />
+                <Palette size={13} aria-hidden="true" />
               )}
               <span aria-live="polite">{saveLabel}</span>
             </button>
@@ -227,14 +221,14 @@ export function StudioColorPalettePanel({
             <button
               type="button"
               onClick={handleCopyAll}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-card/80 px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none hover:bg-raised active:scale-[0.98] shadow-sm"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-raised px-3 text-xs font-medium text-fg-2 transition-colors duration-150 motion-reduce:transition-none hover:text-fg active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               {copyAllStatus === "copied" ? (
-                <Check size={13} className="text-good" />
+                <Check size={13} className="text-good" aria-hidden="true" />
               ) : copyAllStatus === "failed" ? (
-                <TriangleAlert size={13} className="text-bad" />
+                <TriangleAlert size={13} className="text-bad" aria-hidden="true" />
               ) : (
-                <Copy size={13} />
+                <Copy size={13} aria-hidden="true" />
               )}
               <span aria-live="polite">
                 {copyAllStatus === "copied"
@@ -248,8 +242,15 @@ export function StudioColorPalettePanel({
         </>
       )}
 
+      <StudioWorkPinnedSwatches
+        workId={workId}
+        activeColor={selectedColor ?? colors[0] ?? null}
+        onPickColor={handlePick}
+        divider="top"
+      />
+
       {!error && (
-        <p className="text-xs leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
           {bt("스와치를 누르면 주 색으로 적용하고 색 코드도 복사해요.", "Press a swatch to use it as the main color and copy its code.")}
         </p>
       )}
