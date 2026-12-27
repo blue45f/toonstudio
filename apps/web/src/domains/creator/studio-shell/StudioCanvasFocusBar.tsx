@@ -10,7 +10,18 @@ import {
   PenTool,
   Undo2,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+} from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -46,9 +57,19 @@ import {
   type StudioCanvasFocusCoreActionId,
   type StudioCanvasFocusMode,
 } from "./studio-canvas-focus-mode";
+import type {
+  StudioFocusQuickBubbleVariant,
+  StudioFocusQuickPaletteSection,
+} from "./studio-focus-quick-controls-bridge";
 
 type StudioCanvasFocusSaveState = "saved" | "saving" | "attention";
 type StudioCanvasFocusActiveTool = "pen" | "eraser" | "other";
+
+const LazyStudioFocusQuickPalette = lazy(() =>
+  import("./StudioFocusQuickPalette").then((module) => ({
+    default: module.StudioFocusQuickPalette,
+  })),
+);
 
 interface StudioCanvasFocusBarProps {
   readonly activeTool?: StudioCanvasFocusActiveTool;
@@ -64,6 +85,9 @@ interface StudioCanvasFocusBarProps {
   readonly onOpenSaveStatus: () => void;
   readonly onExport: () => void;
   readonly onShowAllTools: () => void;
+  readonly onSelectColor?: (hex: string) => void;
+  readonly onSelectStrokeWidth?: (width: number) => void;
+  readonly onSelectBubbleVariant?: (variant: StudioFocusQuickBubbleVariant) => void;
 }
 
 const FOCUS_ACTION_BTN_BASE = cn(
@@ -93,8 +117,52 @@ export function StudioCanvasFocusBar({
   onOpenSaveStatus,
   onExport,
   onShowAllTools,
+  onSelectColor,
+  onSelectStrokeWidth,
+  onSelectBubbleVariant,
 }: StudioCanvasFocusBarProps) {
   const bt = useBilingual("studio.canvasFocus");
+  const paletteId = useId();
+  const penBtnRef = useRef<HTMLButtonElement>(null);
+  const bubbleBtnRef = useRef<HTMLButtonElement>(null);
+  const lastPaletteTriggerRef = useRef<StudioFocusQuickPaletteSection>("ink");
+  const [paletteSection, setPaletteSection] = useState<StudioFocusQuickPaletteSection | null>(null);
+  const [activeColor, setActiveColor] = useState("#16100c");
+  const [activeStrokeWidth, setActiveStrokeWidth] = useState(6);
+  const [activeBubbleVariant, setActiveBubbleVariant] = useState<StudioFocusQuickBubbleVariant>("speech");
+
+  const closePaletteAndRestoreFocus = useCallback(() => {
+    setPaletteSection(null);
+    const trigger = lastPaletteTriggerRef.current === "bubble" ? bubbleBtnRef.current : penBtnRef.current;
+    trigger?.focus({ preventScroll: true });
+  }, []);
+
+  const openPalette = useCallback((section: StudioFocusQuickPaletteSection) => {
+    lastPaletteTriggerRef.current = section;
+    setPaletteSection((prev) => (prev === section ? null : section));
+  }, []);
+
+  const handlePenClick = () => {
+    if (activeTool === "pen") openPalette("ink");
+    else setPaletteSection(null);
+    onPen();
+  };
+
+  const handlePenContextMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    openPalette("ink");
+  };
+
+  const handleBubbleClick = () => {
+    if (bubbleOpen) openPalette("bubble");
+    else setPaletteSection(null);
+    onBubble();
+  };
+
+  const handleBubbleContextMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    openPalette("bubble");
+  };
 
   const saveLabel = saveState === "attention"
     ? bt("보관 확인", "Check save")
@@ -108,15 +176,21 @@ export function StudioCanvasFocusBar({
     switch (actionId) {
       case "pen": {
         const active = activeTool === "pen";
+        const expanded = paletteSection === "ink";
         const label = bt("펜", "Pen");
         return (
           <button
             key={actionId}
+            ref={penBtnRef}
             type="button"
             data-studio-focus-action="pen"
             aria-label={label}
             aria-pressed={active}
-            onClick={onPen}
+            aria-haspopup="dialog"
+            aria-expanded={expanded}
+            aria-controls={expanded ? paletteId : undefined}
+            onClick={handlePenClick}
+            onContextMenu={handlePenContextMenu}
             className={cn(
               FOCUS_ACTION_BTN_BASE,
               active
@@ -139,7 +213,10 @@ export function StudioCanvasFocusBar({
             data-studio-focus-action="eraser"
             aria-label={label}
             aria-pressed={active}
-            onClick={onEraser}
+            onClick={() => {
+              setPaletteSection(null);
+              onEraser();
+            }}
             className={cn(
               FOCUS_ACTION_BTN_BASE,
               active
@@ -153,15 +230,21 @@ export function StudioCanvasFocusBar({
         );
       }
       case "bubble": {
+        const expanded = paletteSection === "bubble";
         const label = bt("말풍선", "Bubble");
         return (
           <button
             key={actionId}
+            ref={bubbleBtnRef}
             type="button"
             data-studio-focus-action="bubble"
             aria-label={label}
             aria-pressed={bubbleOpen}
-            onClick={onBubble}
+            aria-haspopup="dialog"
+            aria-expanded={expanded}
+            aria-controls={expanded ? paletteId : undefined}
+            onClick={handleBubbleClick}
+            onContextMenu={handleBubbleContextMenu}
             className={cn(
               FOCUS_ACTION_BTN_BASE,
               bubbleOpen
@@ -183,7 +266,10 @@ export function StudioCanvasFocusBar({
             data-studio-focus-action="undo"
             aria-label={label}
             disabled={undoDisabled}
-            onClick={onUndo}
+            onClick={() => {
+              setPaletteSection(null);
+              onUndo();
+            }}
             className={cn(
               FOCUS_ACTION_BTN_BASE,
               "border-transparent bg-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
@@ -202,7 +288,10 @@ export function StudioCanvasFocusBar({
             data-studio-focus-action="save-status"
             data-studio-focus-save-state={saveState}
             aria-label={`${saveStatusHeading}: ${saveLabel}`}
-            onClick={onOpenSaveStatus}
+            onClick={() => {
+              setPaletteSection(null);
+              onOpenSaveStatus();
+            }}
             className={cn(
               FOCUS_ACTION_BTN_BASE,
               "border-line bg-card hover:bg-raised",
@@ -232,7 +321,10 @@ export function StudioCanvasFocusBar({
             data-studio-focus-action="export"
             aria-label={label}
             disabled={exporting}
-            onClick={onExport}
+            onClick={() => {
+              setPaletteSection(null);
+              onExport();
+            }}
             className={cn(
               FOCUS_ACTION_BTN_BASE,
               "border-accent bg-accent text-on-accent hover:bg-accent/90",
@@ -247,44 +339,87 @@ export function StudioCanvasFocusBar({
   };
 
   return (
-    <header
-      role="region"
-      aria-label={bt("집중 캔버스 도구 모음", "Focus canvas toolbar")}
-      data-studio-canvas-focus-bar="true"
-      data-studio-single-bar-height="44"
-      data-studio-focus-core-count={STUDIO_CANVAS_FOCUS_CORE_ACTIONS.length}
-      className={cn(
-        "flex h-11 min-h-11 max-h-11 w-full min-w-0 items-center justify-between gap-1 sm:gap-1.5",
-        "overflow-x-auto overscroll-x-contain border-b border-line bg-panel px-1.5 sm:px-2 text-fg",
-        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden print:hidden",
-        pinned && "fixed inset-x-0 top-0 z-[55]",
-      )}
-    >
-      <div
-        role="toolbar"
-        aria-label={bt("핵심 작화 도구", "Core drawing tools")}
-        className="flex min-w-0 shrink-0 items-center gap-1"
+    <>
+      <header
+        role="region"
+        aria-label={bt("집중 캔버스 도구 모음", "Focus canvas toolbar")}
+        data-studio-canvas-focus-bar="true"
+        data-studio-single-bar-height="44"
+        data-studio-focus-core-count={STUDIO_CANVAS_FOCUS_CORE_ACTIONS.length}
+        className={cn(
+          "flex h-11 min-h-11 max-h-11 w-full min-w-0 items-center justify-between gap-1 sm:gap-1.5",
+          "overflow-x-auto overscroll-x-contain border-b border-line bg-panel px-1.5 sm:px-2 text-fg",
+          "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden print:hidden",
+          pinned && "fixed inset-x-0 top-0 z-[55]",
+        )}
       >
-        {STUDIO_CANVAS_FOCUS_CORE_ACTIONS.slice(0, 4).map(renderCoreAction)}
-      </div>
-
-      <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
-        {STUDIO_CANVAS_FOCUS_CORE_ACTIONS.slice(4).map(renderCoreAction)}
-        <button
-          type="button"
-          data-studio-canvas-focus-toggle="show-all-tools"
-          aria-label={showAllToolsLabel}
-          onClick={onShowAllTools}
-          className={cn(
-            FOCUS_ACTION_BTN_BASE,
-            "border-line bg-card text-fg hover:border-line-strong hover:bg-raised",
-          )}
+        <div
+          role="toolbar"
+          aria-label={bt("핵심 작화 도구", "Core drawing tools")}
+          className="flex min-w-0 shrink-0 items-center gap-1"
         >
-          <PanelTopOpen size={15} aria-hidden="true" />
-          <span className="hidden sm:inline">{showAllToolsLabel}</span>
-        </button>
-      </div>
-    </header>
+          {STUDIO_CANVAS_FOCUS_CORE_ACTIONS.slice(0, 4).map(renderCoreAction)}
+        </div>
+
+        <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
+          {STUDIO_CANVAS_FOCUS_CORE_ACTIONS.slice(4).map(renderCoreAction)}
+          <button
+            type="button"
+            data-studio-canvas-focus-toggle="show-all-tools"
+            aria-label={showAllToolsLabel}
+            onClick={() => {
+              setPaletteSection(null);
+              onShowAllTools();
+            }}
+            className={cn(
+              FOCUS_ACTION_BTN_BASE,
+              "border-line bg-card text-fg hover:border-line-strong hover:bg-raised",
+            )}
+          >
+            <PanelTopOpen size={15} aria-hidden="true" />
+            <span className="hidden sm:inline">{showAllToolsLabel}</span>
+          </button>
+        </div>
+      </header>
+      {paletteSection ? (
+        <Suspense fallback={null}>
+          <LazyStudioFocusQuickPalette
+            id={paletteId}
+            section={paletteSection}
+            activeColor={activeColor}
+            activeStrokeWidth={activeStrokeWidth}
+            activeBubbleVariant={activeBubbleVariant}
+            onEnsurePen={onPen}
+            onRequestBubbleMenu={onBubble}
+            onSelectColor={
+              onSelectColor
+                ? (hex) => {
+                    setActiveColor(hex);
+                    onSelectColor(hex);
+                  }
+                : undefined
+            }
+            onSelectStrokeWidth={
+              onSelectStrokeWidth
+                ? (width) => {
+                    setActiveStrokeWidth(width);
+                    onSelectStrokeWidth(width);
+                  }
+                : undefined
+            }
+            onSelectBubbleVariant={
+              onSelectBubbleVariant
+                ? (variant) => {
+                    setActiveBubbleVariant(variant);
+                    onSelectBubbleVariant(variant);
+                  }
+                : undefined
+            }
+            onClose={closePaletteAndRestoreFocus}
+          />
+        </Suspense>
+      ) : null}
+    </>
   );
 }
 
