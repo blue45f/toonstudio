@@ -15,3 +15,4 @@ export type {
   HiringSlotState, HiringSlotTerms, HiringSubmissionInput,
 } from "./creator-hiring";
 export * from "./production/episode-cadence-schedule";
+export * from "./branching-narrative-graph";
