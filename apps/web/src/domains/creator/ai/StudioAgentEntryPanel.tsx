@@ -1,7 +1,9 @@
-import { ArrowRight, Compass } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, Compass, ListChecks } from "lucide-react";
+import { Suspense, useState } from "react";
 
 import { checkStudioGenerationPrompt } from "./generation-safety";
+import type { StudioAiAssistToolId } from "./studio-ai-assist-ux";
+import type { StudioAiComicDirectorApiClient } from "./studio-ai-comic-director-api";
 import {
   buildStudioAgentRouteStates,
   resolveStudioAgentEntry,
@@ -9,27 +11,52 @@ import {
   type StudioAgentRouteId,
 } from "./studio-agent-entry";
 
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
+
+const LazyStudioAgentLoopDrawer = lazyRetry(
+  () =>
+    import("./agent-loop/StudioAgentLoopDrawer").then((module) => ({
+      default: module.StudioAgentLoopDrawer,
+    })),
+  "StudioAgentLoopDrawer",
+);
 
 export interface StudioAgentEntryPanelProps {
   readonly context: StudioAgentEntryContext;
   /** 정해진 경로를 연다. 실행은 그 패널이 맡는다. */
   readonly onOpenRoute: (routeId: StudioAgentRouteId, prompt: string) => void;
+  readonly activeTool?: StudioAiAssistToolId;
+  readonly directorApi?: StudioAiComicDirectorApiClient;
+  readonly creditBalance?: number | null;
+  readonly connectionLabel?: string;
+  readonly connectionOk?: boolean;
+  readonly freeImageConfigured?: boolean;
+  readonly freeReferenceImageConfigured?: boolean;
   readonly className?: string;
 }
 
 /**
  * AI 단일 진입. 한 줄 지시와 경로 칩만 두고, 실행은 기존 패널로 넘긴다.
  * 안전 점검에서 막힌 지시는 보내지 않고 이유와 대안을 보인다.
+ * 보조 버튼으로 비파괴 단계별 계획 드로어를 지연 마운트한다.
  */
 export function StudioAgentEntryPanel({
   context,
   onOpenRoute,
+  activeTool = "background",
+  directorApi,
+  creditBalance = null,
+  connectionLabel = "연결 상태 미확인",
+  connectionOk = context.textConfigured || context.imageConfigured,
+  freeImageConfigured = false,
+  freeReferenceImageConfigured = false,
   className,
 }: StudioAgentEntryPanelProps) {
   const [prompt, setPrompt] = useState("");
   const [chosenRouteId, setChosenRouteId] = useState<StudioAgentRouteId | null>(null);
+  const [planDrawerOpen, setPlanDrawerOpen] = useState(false);
   const states = buildStudioAgentRouteStates(context);
   const resolution = resolveStudioAgentEntry({ prompt, chosenRouteId, context });
   const check = checkStudioGenerationPrompt(prompt);
@@ -69,6 +96,20 @@ export function StudioAgentEntryPanel({
         >
           {target ? target.route.labelKo : "보내기"}
           <ArrowRight size={13} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          disabled={blocked}
+          aria-expanded={planDrawerOpen}
+          onClick={() => setPlanDrawerOpen((open) => !open)}
+          data-testid="studio-agent-plan-preview-button"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 text-xs font-semibold text-fg transition-colors hover:border-accent/45 disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all]"
+        >
+          <ListChecks size={14} className="shrink-0 text-accent" aria-hidden="true" />
+          단계별 계획 미리보기
         </button>
       </div>
 
@@ -113,6 +154,30 @@ export function StudioAgentEntryPanel({
       <p className="text-xs text-fg-3 [word-break:keep-all]">
         입력은 학습에 쓰지 않아요. 채택한 결과에는 AI 출처 표시가 붙어요.
       </p>
+
+      {planDrawerOpen ? (
+        <Suspense
+          fallback={
+            <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
+              단계별 계획 화면을 불러오고 있어요.
+            </p>
+          }
+        >
+          <LazyStudioAgentLoopDrawer
+            prompt={prompt}
+            activeTool={activeTool}
+            imageConfigured={context.imageConfigured}
+            freeImageConfigured={freeImageConfigured}
+            freeReferenceImageConfigured={freeReferenceImageConfigured}
+            textConfigured={context.textConfigured}
+            connectionLabel={connectionLabel}
+            connectionOk={connectionOk}
+            directorApi={directorApi}
+            creditBalance={creditBalance}
+            onClose={() => setPlanDrawerOpen(false)}
+          />
+        </Suspense>
+      ) : null}
     </section>
   );
 }
