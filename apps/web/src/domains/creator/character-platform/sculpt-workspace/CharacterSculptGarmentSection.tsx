@@ -253,6 +253,7 @@ export function CharacterShaperGarmentSection({
                 const manual = hiddenKeys.includes(entry.key);
                 const automatic = !manual && covered.has(entry.key);
                 const hidden = manual || automatic;
+                const visibility = automatic ? bt("자동 숨김", "Auto-hidden") : manual ? bt("직접 숨김", "Hidden") : bt("표시", "Visible");
                 const action = manual ? bt("직접 숨김 해제", "Clear manual hiding")
                   : automatic ? bt("입힌 옷으로 가려짐", "Covered by the outfit") : bt("숨기기", "Hide");
                 return (
@@ -260,6 +261,7 @@ export function CharacterShaperGarmentSection({
                     <button
                       type="button"
                       aria-pressed={!hidden}
+                      aria-label={`${entry.label} ${visibility}`}
                       disabled={locked || automatic}
                       title={`${entry.label} ${action}`}
                       onClick={() => h.toggleCostumeMesh(entry.key)}
@@ -272,7 +274,7 @@ export function CharacterShaperGarmentSection({
                       {hidden ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
                       <span className="min-w-0 flex-1 truncate">{entry.label}</span>
                       <span className="shrink-0 text-xs font-bold">
-                        {automatic ? bt("자동 숨김", "Auto-hidden") : manual ? bt("직접 숨김", "Hidden") : bt("표시", "Visible")}
+                        {visibility}
                       </span>
                     </button>
                   </li>
