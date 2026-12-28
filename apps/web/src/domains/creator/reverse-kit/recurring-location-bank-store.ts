@@ -1,0 +1,343 @@
+/**
+ * 반복 로케이션 뱅크 SQLite KV 저장소(`studio-recurring-location-bank`).
+ *
+ * - 트랙 E 역세계관(`NamedFrequencyEntry`, kind === "location") 빈도표를 locationId slug 기준으로 가져온다.
+ * - 트랙 A `serial-reverse-asset-store` 의 `serial-bg` 자산 ID 와 팔레트·조명 메모·권리 요약을 연결한다.
+ * - 자기 확인 역자산은 법률 인증이 아니므로 `verifiedCommercial` 을 기본 `false` 로 유지한다.
+ */
+
+import type { SerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
+import type { NamedFrequencyEntry } from "../storyworld/reverse-analysis/reverse-analysis-types";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+
+export const RECURRING_LOCATION_BANK_KV_NAMESPACE = "studio-recurring-location-bank";
+export const RECURRING_LOCATION_BANK_KEY = "catalog";
+export const RECURRING_LOCATION_BANK_REVISION = 1 as const;
+
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/iu;
+const MAX_LOCATIONS = 200;
+const MAX_PALETTE = 6;
+
+export type LocationBasis = "measured" | "inferred" | "manual";
+
+export interface RecurringLocationRecord {
+  readonly locationId: string;
+  readonly nameKo: string;
+  readonly appearances: readonly number[];
+  readonly appearanceCount: number;
+  readonly basis: LocationBasis;
+  readonly bgAssetIds: readonly string[];
+  readonly bg3dSceneRef?: string;
+  readonly paletteHex: readonly string[];
+  readonly lightingNote: string;
+  readonly sourceRightsSummary: string;
+  readonly verifiedCommercial: boolean;
+  readonly updatedAt: number;
+}
+
+export interface UpsertRecurringLocationInput {
+  readonly locationId?: string;
+  readonly nameKo: string;
+  readonly appearances?: readonly number[];
+  readonly appearanceCount?: number;
+  readonly basis?: LocationBasis;
+  readonly bgAssetIds?: readonly string[];
+  readonly bg3dSceneRef?: string;
+  readonly paletteHex?: readonly string[];
+  readonly lightingNote?: string;
+  readonly sourceRightsSummary?: string;
+  readonly verifiedCommercial?: boolean;
+  readonly now?: () => number;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function cleanText(value: string, maxLength: number): string {
+  return value.replace(/\s+/gu, " ").trim().slice(0, maxLength);
+}
+
+export function slugifyLocationId(raw: string): string {
+  const normalized = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9가-힣_-]+/gu, "-")
+    .replace(/^-+|-+$/gu, "")
+    .slice(0, 64);
+  return normalized || "location";
+}
+
+function normalizeEpisodes(values: readonly number[] | undefined): readonly number[] {
+  if (!values || values.length === 0) return Object.freeze([]);
+  const unique = new Set<number>();
+  for (const ep of values) {
+    if (typeof ep === "number" && Number.isSafeInteger(ep) && ep > 0 && ep <= 10_000) {
+      unique.add(ep);
+    }
+  }
+  return Object.freeze([...unique].sort((a, b) => a - b));
+}
+
+function normalizePalette(values: readonly string[] | undefined): readonly string[] {
+  if (!values || values.length === 0) return Object.freeze([]);
+  const unique = new Set<string>();
+  for (const hex of values) {
+    const cleaned = hex.trim().toLowerCase();
+    if (HEX_COLOR_RE.test(cleaned)) unique.add(cleaned);
+    if (unique.size >= MAX_PALETTE) break;
+  }
+  return Object.freeze([...unique]);
+}
+
+function normalizeIds(values: readonly string[] | undefined): readonly string[] {
+  if (!values || values.length === 0) return Object.freeze([]);
+  const unique = new Set<string>();
+  for (const id of values) {
+    const cleaned = cleanText(id, 120);
+    if (cleaned) unique.add(cleaned);
+  }
+  return Object.freeze([...unique].sort());
+}
+
+function parseLocationRecord(value: unknown): RecurringLocationRecord | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.locationId !== "string" || !value.locationId.trim()) return null;
+  if (typeof value.nameKo !== "string" || !value.nameKo.trim()) return null;
+  const basis: LocationBasis =
+    value.basis === "measured" || value.basis === "inferred" || value.basis === "manual"
+      ? value.basis
+      : "manual";
+  const appearances = Array.isArray(value.appearances)
+    ? normalizeEpisodes(value.appearances.filter((n): n is number => typeof n === "number"))
+    : Object.freeze([]);
+  const bgAssetIds = Array.isArray(value.bgAssetIds)
+    ? normalizeIds(value.bgAssetIds.filter((s): s is string => typeof s === "string"))
+    : Object.freeze([]);
+  const paletteHex = Array.isArray(value.paletteHex)
+    ? normalizePalette(value.paletteHex.filter((s): s is string => typeof s === "string"))
+    : Object.freeze([]);
+  const bg3dSceneRef = typeof value.bg3dSceneRef === "string" && value.bg3dSceneRef.trim()
+    ? cleanText(value.bg3dSceneRef, 120)
+    : undefined;
+  const appearanceCount = typeof value.appearanceCount === "number" && Number.isSafeInteger(value.appearanceCount) && value.appearanceCount >= 0
+    ? value.appearanceCount
+    : appearances.length;
+  const updatedAt = typeof value.updatedAt === "number" && Number.isSafeInteger(value.updatedAt) && value.updatedAt >= 0
+    ? value.updatedAt
+    : 0;
+  return Object.freeze({
+    locationId: slugifyLocationId(value.locationId),
+    nameKo: cleanText(value.nameKo, 80),
+    appearances,
+    appearanceCount,
+    basis,
+    bgAssetIds,
+    ...(bg3dSceneRef ? { bg3dSceneRef } : {}),
+    paletteHex,
+    lightingNote: typeof value.lightingNote === "string" ? cleanText(value.lightingNote, 240) : "",
+    sourceRightsSummary: typeof value.sourceRightsSummary === "string"
+      ? cleanText(value.sourceRightsSummary, 200)
+      : "연결 배경 자산 없음",
+    verifiedCommercial: value.verifiedCommercial === true,
+    updatedAt,
+  });
+}
+
+async function defaultStore(): Promise<StudioAsyncKeyValueStore> {
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
+  const database = await acquireStudioLocalDatabase();
+  return database.asAsyncKeyValueStore(RECURRING_LOCATION_BANK_KV_NAMESPACE);
+}
+
+async function loadLocationList(store: StudioAsyncKeyValueStore): Promise<RecurringLocationRecord[]> {
+  const raw = await store.get(RECURRING_LOCATION_BANK_KEY);
+  if (raw === null) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`로케이션 뱅크 저장소를 읽지 못했어요: ${(error as Error).message}`, { cause: error });
+  }
+  if (!isRecord(parsed) || parsed.revision !== RECURRING_LOCATION_BANK_REVISION || !Array.isArray(parsed.records)) {
+    throw new Error("로케이션 뱅크 저장소 형식이 올바르지 않아요.");
+  }
+  const items: RecurringLocationRecord[] = [];
+  for (const row of parsed.records) {
+    const valid = parseLocationRecord(row);
+    if (!valid) throw new Error("저장된 로케이션 뱅크 항목 중 손상된 항목이 있어요.");
+    items.push(valid);
+  }
+  return items;
+}
+
+async function writeLocationList(
+  store: StudioAsyncKeyValueStore,
+  records: readonly RecurringLocationRecord[],
+): Promise<void> {
+  const sorted = [...records]
+    .sort((a, b) => b.appearanceCount - a.appearanceCount || a.locationId.localeCompare(b.locationId))
+    .slice(0, MAX_LOCATIONS);
+  await store.set(
+    RECURRING_LOCATION_BANK_KEY,
+    JSON.stringify({ revision: RECURRING_LOCATION_BANK_REVISION, records: sorted }),
+  );
+}
+
+export async function listRecurringLocations(
+  store?: StudioAsyncKeyValueStore,
+): Promise<readonly RecurringLocationRecord[]> {
+  const target = store ?? (await defaultStore());
+  const records = await loadLocationList(target);
+  return Object.freeze(
+    [...records].sort((a, b) => b.appearanceCount - a.appearanceCount || a.locationId.localeCompare(b.locationId)),
+  );
+}
+
+export async function upsertRecurringLocation(
+  input: UpsertRecurringLocationInput,
+  store?: StudioAsyncKeyValueStore,
+): Promise<RecurringLocationRecord> {
+  const nameKo = cleanText(input.nameKo, 80);
+  if (!nameKo) throw new Error("장소 이름을 입력해 주세요.");
+  const locationId = slugifyLocationId(input.locationId ?? nameKo);
+  const bgAssetIds = normalizeIds(input.bgAssetIds);
+  const appearances = normalizeEpisodes(input.appearances);
+  const defaultSummary = bgAssetIds.length > 0
+    ? `연재 배경 자산 ${bgAssetIds.length}건 연결(자기 확인 · 상업 검증 별도 필요)`
+    : "연결 배경 자산 없음";
+  const record: RecurringLocationRecord = Object.freeze({
+    locationId,
+    nameKo,
+    appearances,
+    appearanceCount: input.appearanceCount ?? appearances.length,
+    basis: input.basis ?? "manual",
+    bgAssetIds,
+    ...(input.bg3dSceneRef?.trim() ? { bg3dSceneRef: cleanText(input.bg3dSceneRef, 120) } : {}),
+    paletteHex: normalizePalette(input.paletteHex),
+    lightingNote: cleanText(input.lightingNote ?? "", 240),
+    sourceRightsSummary: cleanText(input.sourceRightsSummary ?? defaultSummary, 200),
+    // 자기 확인 역자산(serial-bg)만 연결된 경우 상업 검증 완료로 올리지 않는다.
+    verifiedCommercial: input.verifiedCommercial === true && bgAssetIds.length === 0,
+    updatedAt: Math.max(0, Math.floor((input.now ?? Date.now)())),
+  });
+  const target = store ?? (await defaultStore());
+  const existing = await loadLocationList(target);
+  const next = existing.filter((entry) => entry.locationId !== locationId).concat(record);
+  await writeLocationList(target, next);
+  return record;
+}
+
+export async function deleteRecurringLocation(
+  locationId: string,
+  store?: StudioAsyncKeyValueStore,
+): Promise<boolean> {
+  const normalizedId = slugifyLocationId(locationId);
+  const target = store ?? (await defaultStore());
+  const existing = await loadLocationList(target);
+  const next = existing.filter((entry) => entry.locationId !== normalizedId);
+  if (next.length === existing.length) return false;
+  await writeLocationList(target, next);
+  return true;
+}
+
+function matchSerialBgAssetsForLocation(
+  locationName: string,
+  serialBgAssets: readonly SerialReverseAssetMetadata[],
+): readonly SerialReverseAssetMetadata[] {
+  const key = locationName.replace(/\s+/gu, "").toLowerCase();
+  if (!key) return [];
+  return serialBgAssets.filter((asset) => {
+    if (asset.role !== "serial-bg") return false;
+    const assetName = asset.name.replace(/\s+/gu, "").toLowerCase();
+    const tagMatch = asset.tags.some((tag) => {
+      const cleanTag = tag.replace(/\s+/gu, "").toLowerCase();
+      return cleanTag.length > 0 && (cleanTag.includes(key) || key.includes(cleanTag));
+    });
+    return assetName.includes(key) || tagMatch;
+  });
+}
+
+/**
+ * 트랙 E 역세계관 반복 로케이션 빈도표(`NamedFrequencyEntry[]`)를 기존 로케이션 뱅크와 병합하고
+ * 트랙 A `serial-bg` 자산을 이름/태그 기준으로 자동 매핑한다(순수 함수).
+ */
+export function importLocationsFromReverseWorldview(
+  entries: readonly NamedFrequencyEntry[],
+  options: {
+    readonly existing?: readonly RecurringLocationRecord[];
+    readonly serialBgAssets?: readonly SerialReverseAssetMetadata[];
+    readonly now?: () => number;
+  } = {},
+): readonly RecurringLocationRecord[] {
+  const now = Math.max(0, Math.floor((options.now ?? Date.now)()));
+  const serialBgAssets = options.serialBgAssets ?? [];
+  const merged = new Map<string, RecurringLocationRecord>();
+  for (const row of options.existing ?? []) {
+    merged.set(row.locationId, row);
+  }
+
+  for (const entry of entries) {
+    if (entry.kind !== "location") continue;
+    const nameKo = cleanText(entry.name, 80);
+    if (!nameKo) continue;
+    const locationId = slugifyLocationId(entry.id || nameKo);
+    const prev = merged.get(locationId);
+    const matchedBg = matchSerialBgAssetsForLocation(nameKo, serialBgAssets);
+    const bgAssetIds = normalizeIds([
+      ...(prev?.bgAssetIds ?? []),
+      ...matchedBg.map((asset) => asset.assetId),
+    ]);
+    const appearances = normalizeEpisodes([
+      ...(prev?.appearances ?? []),
+      ...entry.episodeNumbers,
+    ]);
+    const matchedPalettes = matchedBg.flatMap((asset) => asset.palette);
+    const paletteHex = prev && prev.paletteHex.length > 0
+      ? prev.paletteHex
+      : normalizePalette(matchedPalettes);
+    const sourceRightsSummary = bgAssetIds.length > 0
+      ? `연재 배경 자기 확인 ${bgAssetIds.length}건 연결(상업 검증 별도 필요)`
+      : prev?.sourceRightsSummary ?? "연결 배경 자산 없음";
+    merged.set(
+      locationId,
+      Object.freeze({
+        locationId,
+        nameKo: prev?.nameKo ?? nameKo,
+        appearances,
+        appearanceCount: Math.max(prev?.appearanceCount ?? 0, entry.count, appearances.length),
+        basis: prev?.basis === "measured" || entry.basis === "measured" ? "measured" : entry.basis,
+        bgAssetIds,
+        ...(prev?.bg3dSceneRef ? { bg3dSceneRef: prev.bg3dSceneRef } : {}),
+        paletteHex,
+        lightingNote: prev?.lightingNote ?? "",
+        sourceRightsSummary,
+        verifiedCommercial: bgAssetIds.length > 0 ? false : (prev?.verifiedCommercial ?? false),
+        updatedAt: now,
+      }),
+    );
+  }
+
+  return Object.freeze(
+    [...merged.values()].sort((a, b) => b.appearanceCount - a.appearanceCount || a.locationId.localeCompare(b.locationId)),
+  );
+}
+
+export async function persistImportedLocationsFromReverseWorldview(
+  entries: readonly NamedFrequencyEntry[],
+  options: {
+    readonly serialBgAssets?: readonly SerialReverseAssetMetadata[];
+    readonly now?: () => number;
+    readonly store?: StudioAsyncKeyValueStore;
+  } = {},
+): Promise<readonly RecurringLocationRecord[]> {
+  const target = options.store ?? (await defaultStore());
+  const existing = await loadLocationList(target);
+  const next = importLocationsFromReverseWorldview(entries, {
+    existing,
+    serialBgAssets: options.serialBgAssets,
+    now: options.now,
+  });
+  await writeLocationList(target, next);
+  return next;
+}

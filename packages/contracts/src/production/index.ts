@@ -377,3 +377,17 @@ export type {
   NotificationQuietState,
   NotificationReachDecision,
 } from "./notification-reach";
+export {
+  DEFAULT_CADENCE_RELEASE_TIME,
+  KST_UTC_OFFSET_MS,
+  MAX_CADENCE_EPISODE_COUNT,
+  planCadenceEpisodeSchedule,
+  toKstDateKey,
+} from "./episode-cadence-schedule";
+export type {
+  CadenceEpisodeSchedulePlan,
+  CadenceSkipReason,
+  CadenceWeekday,
+  PlanCadenceEpisodeScheduleInput,
+  PlannedCadenceEpisodeSlot,
+} from "./episode-cadence-schedule";

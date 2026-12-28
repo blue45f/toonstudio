@@ -12,6 +12,7 @@ import {
   saveExportBlob,
   writeExportBlobToTarget,
 } from "./studio-export";
+import { ExportRightsGateBlockedError } from "./studio-export-rights-gate";
 
 // File System Access 경유 저장(saveExportBlob·2단계 저장)의 분기를 고정한다.
 // 미지원·거부·실패에서는 기존 다운로드 흐름으로 폴백하고, 사용자가 취소하면
@@ -124,6 +125,23 @@ describe("saveExportBlob", () => {
     expect(outcome).toBe("file-handle");
     expect(picker).not.toHaveBeenCalled();
     expect(written).toEqual(["psd-bytes"]);
+  });
+
+  it("rightsGate가 차단이면 파일 선택기나 다운로드를 열지 않고 fail-closed로 거부한다", async () => {
+    const picker = vi.fn();
+    await expect(
+      saveExportBlob(blob(), "episode.png", {
+        targetWindow: { showSaveFilePicker: picker },
+        rightsGate: {
+          mode: "commercial",
+          assets: [
+            { assetId: "bg-nc", name: "비상업 배경", licenseCode: "CC-BY-NC", commercialAllowed: false, verified: true },
+          ],
+        },
+      }),
+    ).rejects.toBeInstanceOf(ExportRightsGateBlockedError);
+    expect(picker).not.toHaveBeenCalled();
+    expect(createObjectURLSpy).not.toHaveBeenCalled();
   });
 });
 

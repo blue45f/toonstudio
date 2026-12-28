@@ -1,8 +1,10 @@
 /** 모션 웹툰 에디터 — 컷·연출·카메라 시선 포커스·BGM·대사·숏폼 내보내기를 통합 편집한다. */
 
-import { Clapperboard, ClipboardCheck, Play, SlidersHorizontal } from "lucide-react";
+import { BookOpen, Clapperboard, ClipboardCheck, Play, SlidersHorizontal } from "lucide-react";
 import type { JSX, ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -94,6 +96,7 @@ export interface MotionWebtoonEditorProps {
 }
 
 const L = MOTION_WEBTOON_UI_LABELS;
+const LazyMotionBookWorkspaceModal = lazyRetry(() => import("../motion-book/MotionBookWorkspaceModal"), "MotionBookWorkspaceModal");
 
 function emptyCut(index: number): MotionCut {
   return { id: createMotionId("cut"), imageUrl: "", altKo: `컷 ${index + 1}`, altEn: `Cut ${index + 1}`, direction: defaultCutDirection(), transitionIn: "cut", bgm: defaultCutBgmCue(), dialogues: [] };
@@ -125,6 +128,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     props.initialEpisode.cuts[0]?.id ?? null,
   );
   const [aiNotice, setAiNotice] = useState(false);
+  const [motionBookOpen, setMotionBookOpen] = useState(false);
   const [sampleBackup, setSampleBackup] = useState<{ readonly episode: MotionEpisode; readonly aspectRatio: MotionAspectRatioId } | null>(null);
   const [bgmEnabled, setBgmEnabled] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -332,9 +336,11 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
         moreLabel={t("더보기", "More")}
         more={[
           { id: "samples", label: t(L.heroSecondary.titleKo, L.heroSecondary.titleEn), icon: Play, onSelect: loadSamples },
+          { id: "motion-book", label: t("모션북 · 역자산 2.5D", "Motion Book · 2.5D"), icon: BookOpen, onSelect: () => setMotionBookOpen(true) },
           ...(props.headMore ?? []),
         ]}
       />
+      <div className="mb-2 flex justify-end"><button type="button" className="mw-btn mw-btn-small mw-btn-touch min-h-11" onClick={() => setMotionBookOpen(true)}><BookOpen size={15} aria-hidden="true" /><span>{t("모션북 · 역자산 2.5D", "Motion Book · 2.5D")}</span></button></div>
       {props.headNotice}
       <PageExtra>
         <p className="m-0 text-sm leading-6 text-fg-2">{t(L.heroSubtitle.titleKo, L.heroSubtitle.titleEn)}</p>
@@ -777,6 +783,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
         onEpisodeChange={update}
       />
       </SiteDisclosure>
+      {motionBookOpen ? <Suspense fallback={null}><LazyMotionBookWorkspaceModal episode={episode} onClose={() => setMotionBookOpen(false)} /></Suspense> : null}
     </div>
   );
 }

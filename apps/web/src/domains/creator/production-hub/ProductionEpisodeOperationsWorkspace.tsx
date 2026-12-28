@@ -46,6 +46,7 @@ import {
   type ProductionLocalize,
   taskStatusLabel,
 } from "./production-labels";
+import { BatchEpisodeCadenceForm } from "./BatchEpisodeCadenceForm";
 import { CollabThreadDeepLinkCard } from "./CollabThreadDeepLinkCard";
 import { EpisodeStageHandoffSection } from "./EpisodeStageHandoffSection";
 import { ProductionDeadlineRiskForecast } from "./ProductionDeadlineRiskForecast";
@@ -315,6 +316,7 @@ function NewEpisodeForm({
 }) {
   const episodeNumber = nextEpisodeNumber(aggregate);
   const bt = useBilingual("ProductionEpisodeOperationsWorkspace.labels");
+  const [mode, setMode] = useState<"single" | "cadence">("single");
   const [title, setTitle] = useState(`${episodeNumber}화 제목 미정`);
   const [releaseDraft, setReleaseDraft] = useState(toDateTimeLocal(suggestedDate.toISOString()));
   const [submitting, setSubmitting] = useState(false);
@@ -400,35 +402,66 @@ function NewEpisodeForm({
   };
 
   return (
-    <form onSubmit={(event) => void submit(event)} aria-label={bt("다음 회차 추가", "Add next episode")}>
-      <div className="grid gap-4">
-        <label className="text-xs font-semibold text-fg-2">
-          {bt("회차 제목", "Episode title")}
-          <input
-            aria-label={bt("새 회차 제목", "New episode title")}
-            className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            maxLength={160}
-            disabled={!canEdit || submitting}
-          />
-        </label>
-        <label className="text-xs font-semibold text-fg-2">
-          {bt("첫 게시 마감", "First publish deadline")}
-          <input
-            aria-label={bt("새 회차 게시 마감", "New episode publish deadline")}
-            className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            type="datetime-local"
-            value={releaseDraft}
-            onChange={(event) => setReleaseDraft(event.target.value)}
-            disabled={!canEdit || submitting}
-          />
-        </label>
-        <button type="submit" className={buttonClass({ size: "sm", className: "min-h-11" })} disabled={!canEdit || submitting || !title.trim() || !releaseDraft}>
-          <Compass className="size-3.5" aria-hidden="true" />{submitting ? bt("회차 생성 중…", "Creating episode…") : formatI18nTemplate(bt("{v0}화 생성", "Create episode {v0}"), { v0: episodeNumber })}
-        </button>
+    <div className="space-y-4">
+      <div role="tablist" aria-label={bt("회차 추가 방식", "Episode creation mode")} className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-panel p-1">
+        {([
+          ["single", bt("단건 추가", "Single episode")],
+          ["cadence", bt("요일 일괄 생성", "Batch by weekday")],
+        ] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={mode === key}
+            onClick={() => setMode(key)}
+            className={cn(
+              "min-h-11 rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+              mode === key ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
+            )}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-    </form>
+      {mode === "cadence" ? (
+        <BatchEpisodeCadenceForm
+          aggregate={aggregate}
+          execute={execute}
+          canEdit={canEdit}
+          suggestedDate={suggestedDate}
+        />
+      ) : (
+        <form onSubmit={(event) => void submit(event)} aria-label={bt("다음 회차 추가", "Add next episode")}>
+          <div className="grid gap-4">
+            <label className="text-xs font-semibold text-fg-2">
+              {bt("회차 제목", "Episode title")}
+              <input
+                aria-label={bt("새 회차 제목", "New episode title")}
+                className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                maxLength={160}
+                disabled={!canEdit || submitting}
+              />
+            </label>
+            <label className="text-xs font-semibold text-fg-2">
+              {bt("첫 게시 마감", "First publish deadline")}
+              <input
+                aria-label={bt("새 회차 게시 마감", "New episode publish deadline")}
+                className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                type="datetime-local"
+                value={releaseDraft}
+                onChange={(event) => setReleaseDraft(event.target.value)}
+                disabled={!canEdit || submitting}
+              />
+            </label>
+            <button type="submit" className={buttonClass({ size: "sm", className: "min-h-11" })} disabled={!canEdit || submitting || !title.trim() || !releaseDraft}>
+              <Compass className="size-3.5" aria-hidden="true" />{submitting ? bt("회차 생성 중…", "Creating episode…") : formatI18nTemplate(bt("{v0}화 생성", "Create episode {v0}"), { v0: episodeNumber })}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }
 

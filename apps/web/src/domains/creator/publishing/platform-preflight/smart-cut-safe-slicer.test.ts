@@ -4,7 +4,6 @@ import {
   applyCc0AssetSubstitutions,
   CC0_REPLACEMENT_CATALOG,
   createDefaultPreflightEpisode,
-  createDefaultPreflightRightsBom,
   evaluateRightsBomForPreflight,
   FIVE_PLATFORM_PREFLIGHT_PRESETS,
   getUnifiedPlatformPreflightPreset,
@@ -16,6 +15,7 @@ import {
   type EpisodeCutInput,
   type PreflightRightsBomAsset,
 } from "./platform-preflight-reflow-engine";
+import { createSamplePreflightRightsBomFixture } from "./rights-bom.test-fixtures";
 import { findSmartCutSafeSeam } from "./smart-cut-safe-slicer";
 
 function makeCut(overrides: Partial<EpisodeCutInput> = {}): EpisodeCutInput {
@@ -239,7 +239,7 @@ describe("2. 5대 플랫폼 통합 출판 프리셋 & Rights BOM 비상업/미�
 
   it("Rights BOM 차단 에셋이 포함되면 통합 프리플라이트와 기존 플랫폼 프리플라이트 모두 출고를 차단한다", () => {
     const cuts = createDefaultPreflightEpisode(6);
-    const defaultBom = createDefaultPreflightRightsBom();
+    const defaultBom = createSamplePreflightRightsBomFixture();
 
     const blockedUnified = runUnifiedFivePlatformPreflight({
       presetId: "print-pdf-cmyk",

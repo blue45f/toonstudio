@@ -30,6 +30,7 @@ export type OperationsAndScheduleCommand = Extract<
       | "upsert-task"
       | "upsert-task-batch"
       | "upsert-episode-operations"
+      | "batch-upsert-episode-operations"
       | "upsert-operations-record"
       | "apply-automation-execution"
       | "apply-schedule-scenario"
@@ -38,6 +39,66 @@ export type OperationsAndScheduleCommand = Extract<
       | "rebaseline-task";
   }
 >;
+
+type EpisodeOperationsPayload = Omit<
+  Extract<OperationsAndScheduleCommand, { readonly type: "upsert-episode-operations" }>,
+  "type"
+>;
+
+function applySingleEpisodeOperations(
+  aggregate: ProductionProjectAggregate,
+  payload: EpisodeOperationsPayload,
+  actorUserId: string,
+  at: string,
+  options: { readonly requireDraftForNewTasks?: boolean } = {},
+): {
+  readonly aggregate: ProductionProjectAggregate;
+  readonly releaseAt: string | null;
+} {
+  if ((aggregate.workflowProfile || payload.expectedWorkflowRevision !== undefined)
+    && (aggregate.workflowProfile?.revision ?? 0) !== payload.expectedWorkflowRevision) {
+    throw new ConflictException("제작 공정이 변경됐어요. 최신 설정에서 일정을 다시 확인하세요.");
+  }
+  if (!payload.episode && !payload.episodePlan && payload.tasks.length === 0) {
+    throw new BadRequestException("회차 운영 명령에 저장할 내용이 없어요.");
+  }
+  if (payload.episode && payload.episode.episodeId !== payload.episodeId) {
+    throw new BadRequestException("회차 운영 명령의 회차 식별자가 일치하지 않아요.");
+  }
+  if (payload.episodePlan && payload.episodePlan.episodeId !== payload.episodeId) {
+    throw new BadRequestException("회차 계획의 회차 식별자가 일치하지 않아요.");
+  }
+  let next = aggregate;
+  if (payload.episode) next = applyEpisodeCommand(next, payload.episode);
+  if (!next.episodes.some((episode) => episode.episodeId === payload.episodeId)) {
+    throw new BadRequestException("운영 일정을 저장할 회차가 없어요.");
+  }
+  if (payload.episodePlan) {
+    next = applyPlanningRecord(next, {
+      kind: "episode-plan",
+      value: payload.episodePlan,
+    }, actorUserId);
+  }
+  let tasks = next.tasks;
+  for (const task of payload.tasks) {
+    assertProjectIdentity(next, task);
+    if (task.scope.kind !== "episode" || task.scope.id !== payload.episodeId) {
+      throw new BadRequestException("회차 운영 작업의 범위가 대상 회차와 일치하지 않아요.");
+    }
+    const existing = next.tasks.find((entry) => entry.id === task.id);
+    if (options.requireDraftForNewTasks && !existing && task.status !== "draft") {
+      throw new BadRequestException("일괄 생성의 새 작업은 초안(draft) 상태여야 해요.");
+    }
+    tasks = upsertById(tasks, normalizeTaskTiming({ ...next, tasks }, task, at));
+  }
+  return {
+    aggregate: { ...next, tasks },
+    releaseAt: payload.episode?.plannedReleaseAt
+      ?? next.episodes.find((episode) => episode.episodeId === payload.episodeId)?.plannedReleaseAt
+      ?? payload.tasks.find((task) => task.processKey === "publication")?.dueAt
+      ?? null,
+  };
+}
 
 function applyOperationsRecord(
   aggregate: ProductionProjectAggregate,
@@ -181,51 +242,54 @@ export function applyOperationsAndScheduleCommand(
       };
     }
     case "upsert-episode-operations": {
-      if ((aggregate.workflowProfile || command.expectedWorkflowRevision !== undefined)
-        && (aggregate.workflowProfile?.revision ?? 0) !== command.expectedWorkflowRevision) {
-        throw new ConflictException("제작 공정이 변경됐어요. 최신 설정에서 일정을 다시 확인하세요.");
-      }
-      if (!command.episode && !command.episodePlan && command.tasks.length === 0) {
-        throw new BadRequestException("회차 운영 명령에 저장할 내용이 없어요.");
-      }
-      if (command.episode && command.episode.episodeId !== command.episodeId) {
-        throw new BadRequestException("회차 운영 명령의 회차 식별자가 일치하지 않아요.");
-      }
-      if (command.episodePlan && command.episodePlan.episodeId !== command.episodeId) {
-        throw new BadRequestException("회차 계획의 회차 식별자가 일치하지 않아요.");
-      }
-      let next = aggregate;
-      if (command.episode) next = applyEpisodeCommand(next, command.episode);
-      if (!next.episodes.some((episode) => episode.episodeId === command.episodeId)) {
-        throw new BadRequestException("운영 일정을 저장할 회차가 없어요.");
-      }
-      if (command.episodePlan) {
-        next = applyPlanningRecord(next, {
-          kind: "episode-plan",
-          value: command.episodePlan,
-        }, actorUserId);
-      }
-      let tasks = next.tasks;
-      for (const task of command.tasks) {
-        assertProjectIdentity(next, task);
-        if (task.scope.kind !== "episode" || task.scope.id !== command.episodeId) {
-          throw new BadRequestException("회차 운영 작업의 범위가 대상 회차와 일치하지 않아요.");
-        }
-        tasks = upsertById(tasks, normalizeTaskTiming({ ...next, tasks }, task, at));
-      }
-      const cycles = detectTaskDependencyCycles(tasks);
+      const applied = applySingleEpisodeOperations(aggregate, command, actorUserId, at);
+      const cycles = detectTaskDependencyCycles(applied.aggregate.tasks);
       if (cycles.length > 0) {
         throw new BadRequestException({ message: "회차 공정 의존성에 순환이 있어요.", cycles });
       }
       return {
-        aggregate: { ...next, tasks },
+        aggregate: applied.aggregate,
         derived: {
           episodeId: command.episodeId,
           taskCount: command.tasks.length,
-          releaseAt: command.episode?.plannedReleaseAt
-            ?? next.episodes.find((episode) => episode.episodeId === command.episodeId)?.plannedReleaseAt
-            ?? command.tasks.find((task) => task.processKey === "publication")?.dueAt
-            ?? null,
+          releaseAt: applied.releaseAt,
+        },
+      };
+    }
+    case "batch-upsert-episode-operations": {
+      const seenEpisodes = new Set<string>();
+      const seenTasks = new Set<string>();
+      let next = aggregate;
+      let taskCount = 0;
+      const episodeIds: string[] = [];
+      for (const item of command.items) {
+        if (seenEpisodes.has(item.episodeId)) {
+          throw new BadRequestException("일괄 회차 저장 목록에 중복 회차 식별자가 있어요.");
+        }
+        seenEpisodes.add(item.episodeId);
+        for (const task of item.tasks) {
+          if (seenTasks.has(task.id)) {
+            throw new BadRequestException("일괄 회차 저장 목록에 중복 작업 식별자가 있어요.");
+          }
+          seenTasks.add(task.id);
+        }
+        const applied = applySingleEpisodeOperations(next, item, actorUserId, at, {
+          requireDraftForNewTasks: true,
+        });
+        next = applied.aggregate;
+        taskCount += item.tasks.length;
+        episodeIds.push(item.episodeId);
+      }
+      const cycles = detectTaskDependencyCycles(next.tasks);
+      if (cycles.length > 0) {
+        throw new BadRequestException({ message: "회차 공정 의존성에 순환이 있어요.", cycles });
+      }
+      return {
+        aggregate: next,
+        derived: {
+          episodeIds,
+          episodeCount: episodeIds.length,
+          taskCount,
         },
       };
     }

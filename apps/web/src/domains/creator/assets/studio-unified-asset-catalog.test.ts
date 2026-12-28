@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
+
+import {
+  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
+  clearSerialReverseAssetCacheForTests,
+  saveSerialReverseAssetMetadata,
+} from "./serial-reverse-asset-store";
 import {
   buildStudioUnifiedAssetCatalog,
   countStudioUnifiedAssets,
@@ -215,5 +222,62 @@ describe("Studio unified asset catalog", () => {
       kind: "image",
       src: "/assets/3d/refined-v8/thumbnails/smartphone_camera.png",
     });
+  });
+
+  it("exposes serial reverse-asset role badge, episode, tags, and rights confirmation", async () => {
+    clearSerialReverseAssetCacheForTests();
+    const map = new Map<string, string>();
+    const kv = {
+      get: async (key: string) => map.get(key) ?? null,
+      set: async (key: string, value: string) => { map.set(key, value); },
+      delete: async (key: string) => { map.delete(key); },
+      kvGet: async (namespace: string, key: string) => {
+        expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+        return map.get(key) ?? null;
+      },
+      kvCompareAndSet: async (namespace: string, key: string, expected: string | null, next: string | null) => {
+        expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+        if ((map.get(key) ?? null) !== expected) return false;
+        if (next === null) map.delete(key);
+        else map.set(key, next);
+        return true;
+      },
+    };
+    const contentHash = `sha256:${"c".repeat(64)}` as const;
+    await saveSerialReverseAssetMetadata({
+      assetId: "local-serial-bg",
+      contentHash,
+      name: "교실 야간 배경",
+      role: "serial-bg",
+      episode: "14화",
+      tags: ["야간", "복도"],
+      sourceRights: createPanelImportRights({
+        confirmed: true,
+        attestedAt: "2026-12-27T10:00:00.000Z",
+        source: { fileName: "bg.png", mimeType: "image/png", sizeBytes: 10, width: 100, height: 100, sha256: "d".repeat(64) },
+      }),
+    }, kv);
+
+    const items = buildStudioUnifiedAssetCatalog({
+      backgrounds: [],
+      sceneTemplates: [],
+      localAssets: [{
+        id: "local-serial-bg",
+        name: "원본",
+        dataUrl: "data:image/png;base64,AA==",
+        contentHash,
+        width: 100,
+        height: 100,
+        createdAt: 10,
+      }],
+      elements: [],
+      objects: [],
+      nativeTools: [],
+    });
+    const serial = items.find((item) => item.id === "local:local-serial-bg");
+    expect(serial?.badges).toContain("연재 배경");
+    expect(serial?.badges).toContain("14화");
+    expect(serial?.badges).toContain("권리 확인");
+    expect(searchStudioUnifiedAssets(items, { query: "복도" }).map((item) => item.id)).toEqual(["local:local-serial-bg"]);
   });
 });

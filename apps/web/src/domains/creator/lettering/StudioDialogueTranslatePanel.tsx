@@ -33,7 +33,7 @@ import {
 //
 // 용어집은 작품(workScope)별로 localStorage에 남긴다(lettering/studio-dialogue-glossary-store).
 // 호스트의 세션 상태만으로는 새로고침마다 용어집이 사라져 작품 자산이 되지 못했다.
-import { BookOpenCheck, Check, Globe2, Import, Languages, ListChecks, Loader2, ScanText, X } from "lucide-react";
+import { BookOpenCheck, Check, Globe2, Import, Languages, Layers, ListChecks, Loader2, ScanText, X } from "lucide-react";
 import { Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -81,6 +81,7 @@ import { useStudioTranslationCards } from "./use-studio-translation-cards";
 import { STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioLocalizationQaReport } from "../StudioLocalizationQaReport";
+import type { PageState } from "../project/page-state";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { cx } from "@/shared/lib/cx";
@@ -183,7 +184,11 @@ export type StudioDialogueTranslatePanelProps = {
   onRevealCue?: (pageId: string, elId: string) => void;
   /** 글자 폭 측정기 주입 구멍 — 제품 코드는 넘기지 않는다(테스트 seam). */
   measurer?: BubbleTextMeasurer;
+  /** 일괄 현지화 결과를 한 번의 히스토리 커밋으로 반영한다. */
+  onCommitPages?: (pages: PageState[]) => boolean;
 };
+
+const StudioEpisodeLocalizationBatchSection = lazyRetry(() => import("./StudioEpisodeLocalizationBatchSection").then((module) => ({ default: module.StudioEpisodeLocalizationBatchSection })), "StudioEpisodeLocalizationBatchSection");
 
 const StudioDialogueTranslationMemoryPanel = lazyRetry(
   () =>
@@ -256,6 +261,7 @@ export function StudioDialogueTranslatePanel({
   webtoonTheme,
   onRevealCue,
   measurer,
+  onCommitPages,
 }: StudioDialogueTranslatePanelProps) {
   const [memoryEntry, setMemoryEntry] = useState<DialogueBatchItem | null>(null);
   // Esc 로 닫기 — 입력 필드 안의 Esc 는 무시한다(StudioDialogueBatchPanel 과 동일 관례).
@@ -377,6 +383,7 @@ export function StudioDialogueTranslatePanel({
     if (ocrOpen === undefined) setUncontrolledOcrOpen(open);
     onOcrOpenChange?.(open);
   };
+  const [batchVisible, setBatchVisible] = useState(false);
   const [qaSnapshot, setQaSnapshot] = useState<StudioDialogueTranslateQaSnapshot | null>(null);
   // 발견 → 초안 행으로 되짚을 때 포커스할 textarea. QA 화면이 닫히고 초안 행이 다시 그려진 뒤에야
   // 요소가 존재하므로 "포커스 대기" 상태로 한 프레임 넘긴다.
@@ -474,7 +481,7 @@ export function StudioDialogueTranslatePanel({
           {onOcrBuildDrafts ? (
             <button
               type="button"
-              onClick={() => setOcrVisible(!ocrVisible)}
+              onClick={() => { setBatchVisible(false); setOcrVisible(!ocrVisible); }}
               aria-pressed={ocrVisible}
               title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "OCR 가져오기: 이미지에서 읽은 대사를 검수 대기 초안으로 만들고, 승인한 대사만 말풍선에 넣어요")}
               className={surfaceToggleClass(ocrVisible)}
@@ -484,7 +491,7 @@ export function StudioDialogueTranslatePanel({
           ) : null}
           <button
             type="button"
-            onClick={() => setReviewVisible(!reviewVisible)}
+            onClick={() => { setBatchVisible(false); setReviewVisible(!reviewVisible); }}
             aria-pressed={reviewVisible}
             title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "번역 대조 검수: 적용된 번역을 원문과 나란히 보고 승인하거나 수정 필요 표시를 남겨요")}
             className={surfaceToggleClass(reviewVisible)}
@@ -493,13 +500,15 @@ export function StudioDialogueTranslatePanel({
             {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대조 검수")}</button>
           <button
             type="button"
-            onClick={() => setQaVisible(!qaVisible)}
+            onClick={() => { setBatchVisible(false); setQaVisible(!qaVisible); }}
             aria-pressed={qaVisible}
             title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "현지화 QA — 말풍선 넘침·영문 레터링 문체·MQM 품질 점수")}
             className={surfaceToggleClass(qaVisible)}
           >
             <ScanText size={12} aria-hidden />
             {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "현지화 QA")}</button>
+          <button type="button" onClick={() => { const next = !batchVisible; setBatchVisible(next); if (next) { setOcrVisible(false); setReviewVisible(false); setQaVisible(false); } }} aria-pressed={batchVisible} title="회차 일괄 현지화: 다중 언어 번역·리플로우·QA·내보내기" className={surfaceToggleClass(batchVisible)}>
+            <Layers size={12} aria-hidden />일괄 현지화</button>
         </div>
       </div>
 
@@ -533,7 +542,11 @@ export function StudioDialogueTranslatePanel({
         )}
       </div>
 
-      {ocrVisible && onOcrBuildDrafts ? (
+      {batchVisible ? (
+        <Suspense fallback={<p role="status" className="px-3 py-4 text-xs text-fg-3">일괄 현지화를 여는 중…</p>}>
+          <StudioEpisodeLocalizationBatchSection pages={pages as readonly PageState[]} configured={configured} activeLocale={activeLocale} glossary={glossary} webtoonTheme={webtoonTheme} measurer={resolvedMeasurer} onCommitPages={onCommitPages} onSwitchLocale={onSwitchLocale} />
+        </Suspense>
+      ) : ocrVisible && onOcrBuildDrafts ? (
         // ── E. OCR 가져오기 화면 ───────────────────────────────────────────
         <StudioDialogueOcrImportSection
           pages={pages}

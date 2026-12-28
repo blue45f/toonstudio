@@ -211,6 +211,8 @@ const STATE_LABEL_KEYS: Readonly<Record<Studio3dGenerationJob["state"], string>>
 export interface StudioAi3dGenerationPanelProps {
   readonly client: Studio3dGenerationHttpClient;
   readonly availableProviders?: readonly Studio3dGenerationProviderId[];
+  readonly seedFile?: File | null;
+  readonly seedRequestId?: string | null;
   readonly onInsertArtifact?: (job: Studio3dGenerationJob, blob: Blob, placement: GeneratedModelPlacement) => Promise<void> | void;
   readonly onSaveArtifact?: (job: Studio3dGenerationJob, blob: Blob) => Promise<void> | void;
   readonly onOpenTextureEditor?: (job: Studio3dGenerationJob, blob: Blob) => Promise<void> | void;
@@ -229,6 +231,8 @@ function providerLabel(value: string): string {
 export function StudioAi3dGenerationPanel({
   client,
   availableProviders = STUDIO_3D_PROVIDERS,
+  seedFile = null,
+  seedRequestId = null,
   onInsertArtifact,
   onSaveArtifact,
   onOpenTextureEditor,
@@ -236,10 +240,21 @@ export function StudioAi3dGenerationPanel({
 }: StudioAi3dGenerationPanelProps) {
   const groupId = useId();
   const providerTitle = aiStatusText("studio.aiStatus.gen3d.provider", "처리 경로");
-  const [requestedMode, setMode] = useState<Studio3dGenerationMode>("text-to-3d");
+  const [requestedMode, setMode] = useState<Studio3dGenerationMode>(seedFile ? "image-to-3d" : "text-to-3d");
   const [draftPrompt, setPrompt] = useState("");
-  const [referenceFiles, setFiles] = useState<readonly File[]>([]);
+  const [referenceFiles, setFiles] = useState<readonly File[]>(seedFile ? [seedFile] : []);
   const [textureModel, setModelFile] = useState<File | null>(null);
+  const appliedSeedIdRef = useRef<string | null>(seedFile ? seedRequestId : null);
+
+  useEffect(() => {
+    if (!seedFile) return;
+    if (seedRequestId !== null && appliedSeedIdRef.current === seedRequestId) return;
+    appliedSeedIdRef.current = seedRequestId;
+    setMode("image-to-3d");
+    setFiles([seedFile]);
+    setModelFile(null);
+    setError(null);
+  }, [seedFile, seedRequestId]);
   const [preset, setPreset] = useState<Studio3dQualityPreset>("webtoon");
   const [selectedProvider, setProvider] = useState<Studio3dGenerationProviderId>(availableProviders[0] ?? "hyper3d-rodin");
   const provider = availableProviders.includes(selectedProvider) ? selectedProvider : availableProviders[0] ?? selectedProvider;

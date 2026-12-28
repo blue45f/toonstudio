@@ -104,4 +104,84 @@ describe("studio-epub-fixed-layout", () => {
     expect(opfXml).toContain('properties="rendition:page-spread-center"');
     expect(opfXml).not.toContain('name="book-type"');
   });
+
+  it("선택적 textBlocks와 audioTrack 미지정 시 빈 배열을 넘겨도 바이트가 100% 동일하다", () => {
+    const base = buildFixedLayoutEpubArchive({
+      title: "바이트 동일성 확인",
+      pages: [{ imageBytes: fakePng(7), mediaType: "image/png", width: 2100, height: 2100 }],
+    });
+    const withEmpty = buildFixedLayoutEpubArchive({
+      title: "바이트 동일성 확인",
+      pages: [{ imageBytes: fakePng(7), mediaType: "image/png", width: 2100, height: 2100, textBlocks: [] }],
+    });
+    expect(withEmpty.epubBytes).toEqual(base.epubBytes);
+    expect(withEmpty.entryPaths).not.toContain("OEBPS/smil/page-001.smil");
+  });
+
+  it("textBlocks XHTML 오버레이와 audioTrack SMIL media-overlay를 생성하고 잘못된 좌표를 차단한다", async () => {
+    const built = buildFixedLayoutEpubArchive({
+      title: "그림책 오디오판",
+      pages: [
+        {
+          title: "1쪽",
+          imageBytes: fakePng(3),
+          mediaType: "image/png",
+          width: 2551,
+          height: 2551,
+          textBlocks: [
+            {
+              id: "line 1",
+              text: "작은 <문>이 열렸어요 & 빛이 쏟아졌어요.",
+              xPct: 12,
+              yPct: 70,
+              wPct: 76,
+              hPct: 18,
+              fontSizePt: 18,
+              colorHex: "#0f172a",
+            },
+          ],
+          audioTrack: {
+            bytes: Uint8Array.from([0x49, 0x44, 0x33, 0x03]),
+            mediaType: "audio/mpeg",
+            durationMs: 4250,
+          },
+        },
+      ],
+    });
+
+    expect(built.entryPaths).toContain("OEBPS/audio/page-001.mp3");
+    expect(built.entryPaths).toContain("OEBPS/smil/page-001.smil");
+
+    const archive = await readStudioZipArchive(built.epubBytes);
+    const opfXml = utf8Decoder.decode(await archive.readEntry("OEBPS/content.opf"));
+    expect(opfXml).toContain('media-overlay="smil-001"');
+    expect(opfXml).toContain('id="audio-001" href="audio/page-001.mp3" media-type="audio/mpeg"');
+    expect(opfXml).toContain('id="smil-001" href="smil/page-001.smil" media-type="application/smil+xml"');
+    expect(opfXml).toContain('<meta property="media:duration" refines="#smil-001">0:00:04.250</meta>');
+
+    const pageXml = utf8Decoder.decode(await archive.readEntry("OEBPS/pages/page-001.xhtml"));
+    expect(pageXml).toContain('class="text-overlay"');
+    expect(pageXml).toContain('id="line-1"');
+    expect(pageXml).toContain("작은 &lt;문&gt;이 열렸어요 &amp; 빛이 쏟아졌어요.");
+
+    const smilXml = utf8Decoder.decode(await archive.readEntry("OEBPS/smil/page-001.smil"));
+    expect(smilXml).toContain('src="../pages/page-001.xhtml#line-1"');
+    expect(smilXml).toContain('src="../audio/page-001.mp3"');
+    expect(smilXml).toContain('clipEnd="0:00:04.250"');
+
+    expect(() =>
+      buildFixedLayoutEpubArchive({
+        title: "오류",
+        pages: [
+          {
+            imageBytes: fakePng(3),
+            mediaType: "image/png",
+            width: 1000,
+            height: 1000,
+            textBlocks: [{ id: "bad", text: "넘침", xPct: 80, yPct: 10, wPct: 30, hPct: 10 }],
+          },
+        ],
+      }),
+    ).toThrow("범위");
+  });
 });

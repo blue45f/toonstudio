@@ -2,6 +2,7 @@ import { createSign, createVerify, generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
+import * as appConfig from "../../server/app-config";
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { TEST_IDP_CERTIFICATE, TEST_IDP_CERTIFICATE_FINGERPRINT, mintTestSelfSignedCertificate } from "./organization-sso-saml.fixtures";
 import { clearSamlRequestCachesForTest, samlCertificateFingerprint, seedSamlRequestIdForTest } from "./organization-sso-saml";
@@ -102,6 +103,7 @@ interface FakeState {
   invites: { id: string; organizationId: string; email: string; role: string; acceptedAt: Date | null; revokedAt: Date | null; expiresAt: Date }[];
   audits: { action: string; target: string }[];
   missingSsoTable: boolean;
+  subscription: { status: string; tierId: string | null; seatCount: number } | null;
 }
 
 function initialState(): FakeState {
@@ -123,6 +125,7 @@ function initialState(): FakeState {
     invites: [],
     audits: [],
     missingSsoTable: false,
+    subscription: null,
   };
 }
 
@@ -188,6 +191,12 @@ function fixture(state: FakeState = initialState(), fetchImpl: typeof fetch = fe
     }
     if (has("SELECT revision FROM production_organization WHERE id=$1")) {
       return rowsOf([{ revision: 5 }]);
+    }
+    if (has("SELECT id FROM production_organization WHERE id=$1 FOR UPDATE")) {
+      return rowsOf([{ id: values[0] }]);
+    }
+    if (has("FROM team_subscription")) {
+      return rowsOf(state.subscription ? [state.subscription] : []);
     }
     if (has("INSERT INTO production_organization_audit")) {
       state.audits.push({ action: String(values[2]), target: String(values[3]) });
@@ -550,6 +559,41 @@ describe("organization-sso repository", () => {
     expect(result.role).toBe("manager");
     expect(state.orgRoles.get(`${ORG}:${result.userId}`)).toBe("manager");
     expect(state.invites[0].acceptedAt).not.toBeNull();
+  });
+
+  it("SSO JIT 프로비저닝은 org FOR UPDATE를 먼저 잠그고 유료 좌석 상한을 적용한다", async () => {
+    const spy = vi.spyOn(appConfig, "getAppConfig").mockResolvedValue({
+      monetizationEnabled: false,
+      billingMode: "paid",
+      authKakao: false,
+      authNaver: false,
+      showCovers: true,
+      showPricing: true,
+      showAvailability: true,
+      showSynopsis: true,
+      showRelatedInfo: true,
+      maintenanceModeEnabled: false,
+      maintenanceMessage: "",
+    });
+    try {
+      const state = initialState();
+      // 현재 구성원 4명 기준 상한 4석이면 JIT 추가 프로비저닝을 차단한다.
+      state.subscription = { status: "active", tierId: null, seatCount: 4 };
+      const { repository, query } = fixture(state, fakeIdpFetch(idTokenFor({ email: "overflow@example.com", sub: "idp-sub-over" })));
+      const providerId = await seedProvider(state, { auto_provision: true });
+      const loginState = issueSsoState(providerId);
+      await expect(repository.completeLogin(providerId, {
+        code: "code-1", state: loginState, expectedState: loginState,
+        nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+      })).rejects.toMatchObject({ code: "membership_required" });
+      const sqls = query.mock.calls.map((call) => String(call[0]));
+      const orgLockIdx = sqls.findIndex((sql) => sql.includes("SELECT id FROM production_organization WHERE id=$1 FOR UPDATE"));
+      const subLockIdx = sqls.findIndex((sql) => sql.includes("FROM team_subscription"));
+      expect(orgLockIdx).toBeGreaterThan(-1);
+      expect(subLockIdx).toBeGreaterThan(orgLockIdx);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("만료된 id_token은 거절한다", async () => {

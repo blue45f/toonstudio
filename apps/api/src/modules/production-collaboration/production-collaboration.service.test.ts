@@ -1265,6 +1265,102 @@ describe("회차 생성의 저장된 공정 버전", () => {
     expect(result.aggregate.releasePlans).toEqual([]);
     expect(result.aggregate.auditEvents.at(-1)?.action).toBe("upsert-episode-operations");
   });
+
+  it("일괄 회차 생성 명령은 원자적으로 저장하고 중복·비초안·순환 의존성을 거절한다", async () => {
+    const current = aggregate();
+    repository.mutateProject.mockImplementation(async (input) => input.mutate(current, {
+      view: true, comment: true, edit: true, manage: true, owner: true, role: "owner",
+    }));
+    const makeItem = (episodeNumber: number, taskStatus: "draft" | "ready" = "draft") => {
+      const episodeId = `episode-${episodeNumber}`;
+      return {
+        episodeId,
+        episode: {
+          id: `episode-collaboration-${episodeNumber}`,
+          projectId: current.projectId,
+          episodeId,
+          revision: 0,
+          state: "episode-planning" as const,
+          narrativeRevisionRef: null,
+          visualRevisionRef: null,
+          integratedRevisionRef: null,
+          activeHandoffId: null,
+          openBlockerCount: 0,
+          storyLockApproved: false,
+          thumbnailLockApproved: false,
+          jointProofApproved: false,
+          creditPreflightPassed: false,
+          publicationPreflightPassed: false,
+          plannedReleaseAt: `2026-12-${String(20 + episodeNumber).padStart(2, "0")}T13:00:00.000Z`,
+          updatedAt: at,
+        },
+        tasks: [{
+          id: `task-${episodeId}-intake`,
+          projectId: current.projectId,
+          scope: episodeScope(current.projectId, episodeId),
+          processKey: "manuscript-intake",
+          title: `${episodeNumber}화 접수`,
+          status: taskStatus,
+          assignmentIds: [],
+          reviewerAssignmentIds: [],
+          inputRevisionRefs: [],
+          outputDeliverableIds: [],
+          dependencyTaskIds: [],
+          dueAt: `2026-12-${String(19 + episodeNumber).padStart(2, "0")}T13:00:00.000Z`,
+          estimateHours: { optimistic: 1, likely: 2, pessimistic: 3 },
+          completionCriteria: ["원고 접수"],
+          sourceAgreementMilestoneId: null,
+        }],
+      };
+    };
+    const saved = await service().executeCommand("owner-1", current.projectId, {
+      expectedRevision: 0,
+      mutationId: "12121212-1212-4212-8212-121212121299",
+      command: {
+        type: "batch-upsert-episode-operations",
+        items: [makeItem(1), makeItem(2)],
+      },
+    });
+    expect(saved.aggregate.episodes).toHaveLength(2);
+    expect(saved.aggregate.tasks).toHaveLength(2);
+    expect(saved.derived).toEqual({
+      episodeIds: ["episode-1", "episode-2"],
+      episodeCount: 2,
+      taskCount: 2,
+    });
+    expect(saved.aggregate.auditEvents.at(-1)?.action).toBe("batch-upsert-episode-operations");
+
+    await expect(service().executeCommand("owner-1", current.projectId, {
+      expectedRevision: 0,
+      mutationId: "12121212-1212-4212-8212-121212121298",
+      command: {
+        type: "batch-upsert-episode-operations",
+        items: [makeItem(1), makeItem(1)],
+      },
+    })).rejects.toBeInstanceOf(BadRequestException);
+
+    await expect(service().executeCommand("owner-1", current.projectId, {
+      expectedRevision: 0,
+      mutationId: "12121212-1212-4212-8212-121212121297",
+      command: {
+        type: "batch-upsert-episode-operations",
+        items: [makeItem(3, "ready")],
+      },
+    })).rejects.toBeInstanceOf(BadRequestException);
+
+    const cyclicA = makeItem(4);
+    const cyclicB = makeItem(5);
+    cyclicA.tasks[0]!.dependencyTaskIds = [cyclicB.tasks[0]!.id];
+    cyclicB.tasks[0]!.dependencyTaskIds = [cyclicA.tasks[0]!.id];
+    await expect(service().executeCommand("owner-1", current.projectId, {
+      expectedRevision: 0,
+      mutationId: "12121212-1212-4212-8212-121212121296",
+      command: {
+        type: "batch-upsert-episode-operations",
+        items: [cyclicA, cyclicB],
+      },
+    })).rejects.toBeInstanceOf(BadRequestException);
+  });
 });
 
 describe("카드 순서 서버 정본화 (PM-UX-3)", () => {

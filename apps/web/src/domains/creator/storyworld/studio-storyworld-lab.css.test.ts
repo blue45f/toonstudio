@@ -66,4 +66,14 @@ describe("스토리월드 랩 스타일 시트", () => {
       names.map((name) => `${prefix}${name}`).filter((className) => !defined.has(className)));
     expect(missing).toEqual([]);
   });
+
+  it("모바일 1열 그리드가 사이드바 내부 nav 폭으로 잘리지 않도록 minmax(0, 1fr)과 min-width: 0을 둔다", () => {
+    const mobileBlock = LAB_CSS.match(/@media\s*\(max-width:\s*900px\)\s*\{([\s\S]*?)\n\}/u)?.[1] ?? "";
+    expect(mobileBlock).toMatch(/\.storyworld-body\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/u);
+    expect(mobileBlock).toMatch(/\.storyworld-sidebar\s*\{[^}]*min-width:\s*0;/u);
+    expect(mobileBlock).toMatch(/\.storyworld-sidebar\s*\{[^}]*max-width:\s*100%;/u);
+    expect(mobileBlock).toMatch(/\.storyworld-sidebar\s*\{[^}]*overflow-x:\s*auto;/u);
+    expect(mobileBlock).toMatch(/\.storyworld-main\s*\{[^}]*min-width:\s*0;/u);
+    expect(mobileBlock).toMatch(/\.storyworld-main\s*\{[^}]*max-width:\s*100%;/u);
+  });
 });

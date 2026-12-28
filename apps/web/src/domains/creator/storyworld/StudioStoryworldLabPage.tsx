@@ -705,7 +705,7 @@ function StudioStoryworldLabEditor({
               project={project}
             />
           ) : null}
-          {activeTab === "universe" ? <StudioStoryworldUniverse project={project} scopeKey={storageKey} /> : null}
+          {activeTab === "universe" ? <StudioStoryworldUniverse project={project} scopeKey={storageKey} workId={workId} onProjectChange={(next) => { setProject(authoredStoryworldProject(next)); setStatusText("조직 세계관 캐릭터를 로컬 설정으로 복사했어요."); }} /> : null}
           {activeTab === "issues" ? (
             <IssuesTab
               continuityIssues={continuityIssues}

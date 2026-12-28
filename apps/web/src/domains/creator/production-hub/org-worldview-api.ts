@@ -17,6 +17,9 @@ export type OrgWorldviewListItem = OrgWorldview & { myPermission: WorldviewPermi
 export function listOrgWorldviews(organizationId: string): Promise<{ worldviews: readonly OrgWorldviewListItem[] }> {
   return api.get(`${path(organizationId)}/worldviews`);
 }
+export function listWorkOrgWorldviews(workId: string): Promise<{ worldviews: readonly OrgWorldviewDetail[] }> {
+  return api.get(`/production/works/${encodeURIComponent(workId)}/worldviews`);
+}
 export function createOrgWorldview(organizationId: string, input: { title: string; summary: string }): Promise<OrgWorldviewMutationResult> {
   return api.post(`${path(organizationId)}/worldviews`, { ...input, mutationId: crypto.randomUUID() });
 }

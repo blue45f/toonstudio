@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { OrgWorldviewDetail } from "@toonstudio/contracts/org-worldview";
 import type { StudioComicWorldPlace, StudioComicWorldRule, StudioComicWorldSelection } from "@toonstudio/contracts/studio-comic-world";
 
 import { useApp } from "@/shared/lib/store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
+import { listWorkOrgWorldviews } from "../../production-hub/org-worldview-api";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../studio-comic-auth-scope";
 import { createStudioComicWorldPlace } from "./studio-comic-world-import";
 import type { StudioComicWorldLibraryController } from "./useStudioComicWorldLibrary";
@@ -34,11 +36,22 @@ function WorldPanelContent({ library, nativeProjectId, workId, disabled, selecti
   const [ruleDraft, setRuleDraft] = useState<{ rule: StudioComicWorldRule; original: StudioComicWorldRule | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linkedWorldviews, setLinkedWorldviews] = useState<readonly OrgWorldviewDetail[]>([]);
   const pending = useRef(false);
   const submittedPlace = useRef<StudioComicWorldPlace | null>(null);
   const submittedRule = useRef<StudioComicWorldRule | null>(null);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    setLinkedWorldviews([]);
+    if (!workId || state.ownerId === null) return;
+    let active = true;
+    const scope = captureStudioComicAuthScope();
+    void listWorkOrgWorldviews(workId)
+      .then(response => { if (active && studioComicAuthScopeIsCurrent(scope)) setLinkedWorldviews(response.worldviews); })
+      .catch(() => { if (active && studioComicAuthScopeIsCurrent(scope)) setLinkedWorldviews([]); });
+    return () => { active = false; };
+  }, [workId, state.ownerId]);
   const blocked = disabled || busy || !state.ready;
 
   function editPlace(place: StudioComicWorldPlace, original: StudioComicWorldPlace | null) {
@@ -95,6 +108,12 @@ function WorldPanelContent({ library, nativeProjectId, workId, disabled, selecti
   return <section aria-label={bt("장소와 공통 규칙", "Places and shared rules")} className="space-y-4 rounded-xl border border-line bg-panel p-4 [word-break:keep-all]">
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{bt("장소와 공통 규칙", "Places and shared rules")}</h3><p role="status" className="text-xs text-fg-2">{statusText}</p></div>
     <p className="text-sm text-fg-2">{bt("반복 등장하는 장소의 구조와 특징을 저장하고 이 작품에서 사용할 자료를 선택하세요. 저장한 컷의 장소 묘사는 자동으로 바뀌지 않아요.", "Save recurring locations and select materials for this comic. A panel's saved place description does not change automatically.")}</p>
+    {linkedWorldviews.length > 0 && <div aria-label={bt("연결된 조직 정본 세계관", "Linked organization canon worldviews")} className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2">
+      <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent">{bt("조직 정본 · 읽기 전용", "Org canon · read-only")}</span>
+      {linkedWorldviews.map(detail => <span key={detail.worldview.id} className="font-semibold text-fg">
+        {detail.worldview.title} ({detail.characters.length}{bt("명", " chars")})
+      </span>)}
+    </div>}
     {selection && onSelectionChange && <StudioComicWorldSelectionPanel library={library} selection={selection} disabled={blocked} onChange={onSelectionChange} />}
     <div className="flex flex-wrap gap-2">
       {state.ownerId !== null && <button type="button" className={BUTTON} disabled={blocked || state.status === "saving" || Boolean(state.conflict) || Boolean(state.deviceConflict)} onClick={() => void action(() => library.sync())}>{bt("계정에 저장", "Save to account")}</button>}

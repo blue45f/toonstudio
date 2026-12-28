@@ -114,4 +114,23 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
       expect(btn.className).toContain("min-h-11");
     }
   });
+
+  it("그림책 4종 판형 선택·접지선 가이드 토글·EPUB 호환 고지·핫스팟 편집기 진입을 제공한다", async () => {
+    render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true }} />);
+    expect(screen.getByTestId("export-book-epub-compat-notice").textContent).toContain(
+      "표준 EPUB3는 접근성 텍스트·선택적 오디오 위주이며, 탭 분기·핫스팟은 ToonStudio 웹 리더에서 동작해요.",
+    );
+
+    fireEvent.click(screen.getByTestId("export-book-layout-preset-square-210"));
+    expect(screen.getByTestId("export-book-layout-preset-square-210").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("export-book-layout-preset-square-250")).toBeTruthy();
+    expect(screen.getByTestId("export-book-layout-preset-landscape-297x210")).toBeTruthy();
+    expect(screen.getByTestId("export-book-layout-preset-landscape-250x190")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("export-book-spread-guide-toggle"));
+    expect(screen.getByTestId("export-book-spread-guide-preview")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
+  });
 });

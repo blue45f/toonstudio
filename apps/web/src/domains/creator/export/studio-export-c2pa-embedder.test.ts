@@ -80,4 +80,38 @@ describe("실제 PNG C2PA + 지각적 해시 + XMP TDM 옵트아웃 임베더", 
     expect(second.receipt.aiIncluded).toBe(false);
     expect(second.receipt.provenanceSummaryBadgeKo).toContain("창작자 직접 작화");
   });
+
+  it("잘리거나 구조가 손상된 PNG 입력을 fail-closed로 거부한다", () => {
+    const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const makeChunk = (type: string, data: Uint8Array): Uint8Array => {
+      const out = new Uint8Array(12 + data.length);
+      const view = new DataView(out.buffer);
+      view.setUint32(0, data.length, false);
+      for (let i = 0; i < 4; i += 1) out[4 + i] = type.charCodeAt(i);
+      out.set(data, 8);
+      view.setUint32(8 + data.length, computeCrc32(out.subarray(4, 8 + data.length)), false);
+      return out;
+    };
+    const concat = (parts: readonly Uint8Array[]): Uint8Array => {
+      const full = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+      let offset = 0;
+      for (const part of parts) {
+        full.set(part, offset);
+        offset += part.length;
+      }
+      return full;
+    };
+    const ihdr = new Uint8Array([0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]);
+    const truncated12 = new Uint8Array([...sig, 0, 0, 0, 13]);
+    const missingIend = concat([sig, makeChunk("IHDR", ihdr)]);
+    const missingIhdr = concat([sig, makeChunk("IDAT", new Uint8Array([1])), makeChunk("IEND", new Uint8Array(0))]);
+    const badIhdrLength = concat([sig, makeChunk("IHDR", new Uint8Array(10)), makeChunk("IEND", new Uint8Array(0))]);
+    const nonEmptyIend = concat([sig, makeChunk("IHDR", ihdr), makeChunk("IEND", new Uint8Array([0]))]);
+    const badChunkType = concat([sig, makeChunk("I1DR", ihdr), makeChunk("IEND", new Uint8Array(0))]);
+
+    for (const invalid of [sig, truncated12, missingIend, missingIhdr, badIhdrLength, nonEmptyIend, badChunkType]) {
+      expect(() => parsePngChunks(invalid)).toThrow();
+      expect(() => injectPngC2paMetadataChunk(invalid, { episodeTitle: "거부 검증" })).toThrow();
+    }
+  });
 });

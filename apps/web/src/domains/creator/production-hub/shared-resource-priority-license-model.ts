@@ -519,5 +519,7 @@ export const SHARED_POOL_ROLE_LABELS: Readonly<Record<ProductionRoleType, { read
   editor: { ko: "편집", en: "Editor" }, producer: { ko: "프로듀서", en: "Producer" }, "rights-reviewer": { ko: "권리 검수", en: "Rights review" },
   assistant: { ko: "어시스턴트", en: "Assistant" }, "line-assistant": { ko: "선화 어시", en: "Line assistant" }, "flat-color-assistant": { ko: "밑색 어시", en: "Flat-color assistant" },
   "shading-assistant": { ko: "명암 어시", en: "Shading assistant" }, "background-assistant": { ko: "배경 어시", en: "Background assistant" }, "effect-assistant": { ko: "이펙트 어시", en: "FX assistant" },
-  "lettering-assistant": { ko: "식자 어시", en: "Lettering assistant" }, vendor: { ko: "외주", en: "Vendor" },
+  "lettering-assistant": { ko: "식자 어시", en: "Lettering assistant" }, "layout-artist": { ko: "레이아웃팀", en: "Layout team" },
+  "key-animator": { ko: "원화팀", en: "Key animation team" }, "inbetween-animator": { ko: "동화팀", en: "In-between team" },
+  compositor: { ko: "촬영·합성팀", en: "Compositing team" }, vendor: { ko: "외주", en: "Vendor" },
 });

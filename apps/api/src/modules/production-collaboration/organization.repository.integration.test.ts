@@ -2,13 +2,16 @@ import { validatePostgresIntegrationUrl } from "../../../../../scripts/run-postg
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import * as appConfig from "../../server/app-config";
 import { OrganizationRepository } from "./organization.repository";
 import { OrganizationCommandSchema, OrganizationCreateSchema, OrganizationInvitePreviewSchema } from "./organization.dto";
 
 const url = process.env.TEST_DATABASE_URL;
 const schema = `creco_org_${randomUUID().replaceAll("-", "")}`;
-const migration = (name: string): string => readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8").replaceAll("public.", `"${schema}".`);
+const migration = (name: string): string => readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8")
+  .replaceAll("public.", `"${schema}".`)
+  .replaceAll("search_path = public,", `search_path = "${schema}",`);
 const create = (name: string) => ({ name, kind: "studio" as const, description: "", mutationId: randomUUID() });
 const versioned = (expectedRevision: number) => ({ expectedRevision, mutationId: randomUUID() });
 describe.skipIf(!url)("organization server contract actual Postgres", () => {
@@ -25,6 +28,8 @@ describe.skipIf(!url)("organization server contract actual Postgres", () => {
       CREATE TABLE production_project(id text PRIMARY KEY);`);
     await pool.query(migration("0085_production_team_workspace.sql"));
     await pool.query(migration("0109_production_organization.sql"));
+    await pool.query(migration("0136_team_subscription_billing.sql"));
+    await pool.query(migration("0137_team_subscription_tier.sql"));
     // remove-member 훅이 org_worldview_change에 회수 내역을 남기므로 0140도 적용한다.
     await pool.query(migration("0140_org_worldview.sql"));
     repository = new OrganizationRepository(pool);
@@ -166,6 +171,40 @@ describe.skipIf(!url)("organization server contract actual Postgres", () => {
     await repository.command(admin, org.organizationId, input);
     await repository.command(owner, org.organizationId, { ...versioned(revision + 1), type: "remove-member", userId: admin });
     await expect(repository.command(admin, org.organizationId, input)).rejects.toThrow();
+  });
+  it("enforces team_subscription seatCap and suspended limit on invite, accept and summary in paid mode", async () => {
+    const spy = vi.spyOn(appConfig, "getAppConfig").mockResolvedValue({
+      monetizationEnabled: false,
+      billingMode: "paid",
+      authKakao: false,
+      authNaver: false,
+      showCovers: true,
+      showPricing: true,
+      showAvailability: true,
+      showSynopsis: true,
+      showRelatedInfo: true,
+      maintenanceModeEnabled: false,
+      maintenanceMessage: "",
+    });
+    try {
+      const owner = await user(); const guestA = await user(); const guestB = await user();
+      const org = await repository.create(owner, create("좌석 상한 스튜디오"));
+      await pool.query(
+        `INSERT INTO team_subscription("organizationId","customerKey",status,"tierId","seatCount","monthlyAmountKrw")
+         VALUES($1,$1,'active','personal',1,9900)`,
+        [org.organizationId],
+      );
+      expect((await repository.detail(owner, org.organizationId)).organization.memberLimit).toBe(1);
+      await expect(invite(owner, org.organizationId, guestA, 0)).rejects.toMatchObject({ status: 429 });
+      await pool.query(`UPDATE team_subscription SET "tierId"='team5',"seatCount"=5 WHERE "organizationId"=$1`, [org.organizationId]);
+      const inv = await invite(owner, org.organizationId, guestA, 0);
+      expect((await repository.detail(owner, org.organizationId)).organization.memberLimit).toBe(5);
+      await pool.query(`UPDATE team_subscription SET status='suspended' WHERE "organizationId"=$1`, [org.organizationId]);
+      await expect(repository.accept(guestA, { token: inv.token!, mutationId: randomUUID() })).rejects.toMatchObject({ status: 429 });
+      await expect(invite(owner, org.organizationId, guestB, 1)).rejects.toMatchObject({ status: 429 });
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

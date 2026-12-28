@@ -1,6 +1,15 @@
 import { studioRoutePath } from "@/domains/creator/workspace/route-registry";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { defineAppRoutes } from "../app-route-definition";
 import { AnchorLabPage, BranchingCuttoonLabPage } from "./creator-route-pages";
+
+const InteractivePictureBookReader = lazyRetry(
+  () =>
+    import("@/domains/creator/picture-book/InteractivePictureBookReader").then((module) => ({
+      default: module.InteractivePictureBookReader,
+    })),
+  "InteractivePictureBookReader",
+);
 
 /**
  * Labs·experimental 독립 화면의 경로. 주 내비게이션과 색인에서 빼 둔 실험 화면이라 창작 묶음과 따로 둔다.
@@ -13,4 +22,7 @@ export const labsRoutes = defineAppRoutes([
 
   // 분기형 컷툰 실험. 설명은 docs/features/branching-cuttoon.md.
   { id: "creator-studio-branching-cuttoon", path: "/studio/branching-cuttoon", element: <BranchingCuttoonLabPage /> },
+
+  // 인터랙티브 그림책 공개 독자 리더(비인증 GET /studio-branching/public/:graphId 소비).
+  { id: "labs-picture-book-reader", path: "/read/picture-book/:graphId", element: <InteractivePictureBookReader /> },
 ]);

@@ -38,6 +38,7 @@ import { StudioGeneratedModelContext } from "./studio-generated-3d-product-bridg
 import { createStudioAiComicComposerHandoff } from "./studio-ai-comic-composer-handoff";
 import { requestStudioAiComicComposerOpen } from "./studio-ai-comic-composer-intent";
 import { requestStudioAiEpisodeProductionOpen } from "./studio-ai-episode-production-intent";
+import { saveGenerated3dModelToBg3dLibrary } from "./studio-ai-3d-seed-handoff";
 import { preloadStudioAiEpisodeProductionModal } from "./studio-ai-episode-production-loader";
 import { requestStudioAiSuperSuiteOpen } from "./studio-ai-super-suite-intent";
 import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "./studio-free-image-layer-edit-request";
@@ -691,6 +692,14 @@ export function StudioAiToolPopoverBody({
                       setBg3dOpen(true);
                       setMenu(null);
                     } : undefined}
+                    onSaveGenerated3d={async (blob, revisionId) => {
+                      try {
+                        await saveGenerated3dModelToBg3dLibrary(blob, revisionId);
+                        announceDrawingShortcut("생성된 3D 모델을 배경 3D 라이브러리에 저장했어요.");
+                      } catch {
+                        announceDrawingShortcut("3D 모델을 라이브러리에 저장하지 못했어요. GLB 다운로드로 보관해 주세요.");
+                      }
+                    }}
                   />
                 </>
               }

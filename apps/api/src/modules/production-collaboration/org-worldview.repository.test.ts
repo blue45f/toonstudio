@@ -91,6 +91,20 @@ function fixture(state: FakeState = initialState()) {
       const work = state.works.get(values[0] as string);
       return rowsOf(work ? [{ userId: work.userId }] : []);
     }
+    if (has("FROM org_worldview_work_link l") && has("LEFT JOIN production_organization_member m")) {
+      const workId = values[0] as string;
+      const actorId = values[1] as string;
+      const rows = [...state.links.entries()]
+        .filter(([key]) => key.endsWith(`:${workId}`))
+        .flatMap(([key, workPermission]) => {
+          const worldviewId = key.split(":")[0];
+          const w = state.worldviews.get(worldviewId);
+          if (!w) return [];
+          const orgRole = state.orgRoles.get(`${w.organizationId}:${actorId}`) ?? null;
+          return [{ ...w, organization_id: w.organizationId, created_by: "user-owner", createdAt: NOW, updatedAt: NOW, workPermission, orgRole }];
+        });
+      return rowsOf(rows);
+    }
     if (has("FROM org_worldview_work_link l JOIN creator_work w ON w.id=l.work_id") && has("l.worldview_id=$1")) {
       const permission = [...state.links.entries()]
         .find(([key]) => key.startsWith(`${values[0]}:`) && state.works.get(key.split(":")[1])?.userId === values[1])?.[1];
@@ -447,5 +461,28 @@ describe("조직 세계관 컨트롤러 경계", () => {
       { organizationId: ORG, worldviewId: "w" },
       { type: "link-work", workId: WORK, permission: "super", expectedRevision: 0, mutationId: randomUUID() }, OWNER))
       .toThrow();
+  });
+
+  it("작품별 세계관 조회는 소유자·비게스트 조직 구성원만 허용하고 비멤버·게스트·비로그인은 차단한다", async () => {
+    const fx = fixture();
+    const { worldviewId } = await createWorldview(fx);
+    await fx.repository.command(OWNER, ORG, worldviewId, {
+      type: "add-character", name: "서연", roleTitle: "기록관", faction: "백탑", description: "원본", expectedRevision: 0, mutationId: randomUUID(),
+    });
+    await fx.repository.command(OWNER, ORG, worldviewId, {
+      type: "link-work", workId: WORK, permission: "read", expectedRevision: 1, mutationId: randomUUID(),
+    });
+
+    const ownerView = await fx.controller.listByWork({ workId: WORK }, MEMBER);
+    expect(ownerView.worldviews).toHaveLength(1);
+    expect(ownerView.worldviews[0]?.characters[0]?.name).toBe("서연");
+
+    const managerView = await fx.repository.listByWork(MANAGER, WORK);
+    expect(managerView.worldviews).toHaveLength(1);
+    expect(managerView.worldviews[0]?.myPermission).toBe("edit");
+
+    await expect(fx.repository.listByWork(OUTSIDER, WORK)).rejects.toMatchObject({ status: 404 });
+    await expect(fx.repository.listByWork(GUEST, WORK)).rejects.toMatchObject({ status: 404 });
+    expect(() => fx.controller.listByWork({ workId: WORK }, undefined)).toThrow();
   });
 });

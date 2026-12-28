@@ -11,9 +11,11 @@ import { productionText, useProductionCopy } from "./production-workboard-copy";
 import {
   ArrowDown,
   ArrowUp,
+  BookOpenText,
   Building2,
   ClipboardCheck,
   Contrast,
+  Film,
   GripVertical,
   Layers,
   Plus,
@@ -64,6 +66,8 @@ const WORKFLOW_PRESET_DETAILS: readonly {
   { preset: "monochrome-manga", Icon: Contrast, summary: "8단계 · 채색 없이 톤으로 마감" },
   { preset: "background-split", Icon: Layers, summary: "9단계 · 배경 원화·합성을 나눠 선화와 병렬" },
   { preset: "proof-heavy", Icon: ClipboardCheck, summary: "10단계 · 1차 교정, 수정 반영, 최종 검수" },
+  { preset: "webnovel-review", Icon: BookOpenText, summary: "4단계 · 원고 접수, 교정·윤문, 설정 검수, 편집 승인" },
+  { preset: "animation-production", Icon: Film, summary: "7단계 · 레이아웃, 원화, 동화·배경 병렬, 촬영 합성" },
 ];
 export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onClose }: Props) {
   useProductionCopy();
@@ -216,7 +220,7 @@ export function ProductionWorkflowDesigner({ aggregate, canManage, execute, onCl
         <p className="mt-1 text-xs leading-5 text-fg-3">
           {productionText("작품 형식에 맞는 공정 구성을 통째로 가져와요. 규모 프리셋과 마찬가지로 저장 전까지는 미리 보기예요.")}
         </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {WORKFLOW_PRESET_DETAILS.map(({ preset, Icon, summary }) => (
             <button
               type="button"

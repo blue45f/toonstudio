@@ -18,11 +18,35 @@ import { calculateStudioCrc32 } from "../studio-crc32";
 
 export type EpubPageImageMediaType = "image/jpeg" | "image/png" | "image/webp";
 
+export type EpubAudioMediaType = "audio/mpeg" | "audio/mp4";
+
 export type EpubProgressionDirection = "ltr" | "rtl";
 
 export type EpubRenditionSpread = "auto" | "landscape" | "both" | "none";
 
 export type EpubRenditionOrientation = "auto" | "portrait" | "landscape";
+
+export interface EpubTextOverlayBlock {
+  readonly id: string;
+  readonly text: string;
+  /** 퍼센트 좌표 (0~100). */
+  readonly xPct: number;
+  readonly yPct: number;
+  readonly wPct: number;
+  readonly hPct: number;
+  /** 글자 크기(pt). 미지정 시 14pt. */
+  readonly fontSizePt?: number;
+  readonly colorHex?: string;
+  /** 스크린리더 보조 라벨. 미지정 시 본문 텍스트를 그대로 사용한다. */
+  readonly ariaLabel?: string;
+}
+
+export interface EpubPageAudioTrack {
+  readonly bytes: Uint8Array;
+  readonly mediaType: EpubAudioMediaType;
+  /** SMIL clipEnd 표기용 재생 길이(ms). */
+  readonly durationMs?: number;
+}
 
 export interface EpubFixedLayoutPageInput {
   readonly id?: string;
@@ -33,6 +57,10 @@ export interface EpubFixedLayoutPageInput {
   readonly height: number;
   /** 양면 합본 이미지처럼 단독 중앙 배치가 필요할 때 지정한다. */
   readonly pageSpread?: "left" | "right" | "center";
+  /** 선택적 접근성 텍스트 오버레이. 미지정/빈 배열이면 기존 XHTML 바이트와 100% 동일하다. */
+  readonly textBlocks?: readonly EpubTextOverlayBlock[];
+  /** 선택적 내레이션 오디오 및 SMIL media-overlay. 미지정이면 기존 OPF/아카이브 바이트와 100% 동일하다. */
+  readonly audioTrack?: EpubPageAudioTrack;
 }
 
 export interface EpubFixedLayoutBuildOptions {
@@ -119,17 +147,80 @@ function buildContainerXml(): string {
   ].join("\n");
 }
 
+function extensionForAudioMediaType(mediaType: EpubAudioMediaType): string {
+  return mediaType === "audio/mp4" ? "m4a" : "mp3";
+}
+function formatSmilClock(ms: number): string {
+  const c = Math.max(0, Math.round(ms));
+  return `${Math.floor(c / 3_600_000)}:${String(Math.floor((c % 3_600_000) / 60_000)).padStart(2, "0")}:${String(Math.floor((c % 60_000) / 1000)).padStart(2, "0")}.${String(c % 1000).padStart(3, "0")}`;
+}
+function sanitizeOverlayColor(raw: string | undefined): string {
+  return raw && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u.test(raw.trim()) ? raw.trim() : "#111827";
+}
+function sanitizeOverlayElementId(raw: string, fallback: string): string {
+  const cleaned = raw.trim().replace(/[^A-Za-z0-9_-]/gu, "-");
+  return cleaned.length > 0 && /^[A-Za-z]/u.test(cleaned) ? cleaned : fallback;
+}
+function validateTextBlocks(pageNumber: number, blocks: readonly EpubTextOverlayBlock[]): void {
+  for (const b of blocks) {
+    if (!b.text.trim()) throw new Error(`${pageNumber}번째 페이지 텍스트 오버레이 내용이 비어 있어요.`);
+    if ([b.xPct, b.yPct, b.wPct, b.hPct].some((n) => !Number.isFinite(n))) throw new Error(`${pageNumber}번째 페이지 텍스트 오버레이 좌표가 올바르지 않아요.`);
+    if (b.xPct < 0 || b.yPct < 0 || b.wPct <= 0 || b.hPct <= 0 || b.xPct + b.wPct > 100.001 || b.yPct + b.hPct > 100.001) {
+      throw new Error(`${pageNumber}번째 페이지 텍스트 오버레이가 페이지 범위(0~100%)를 벗어났어요.`);
+    }
+    if (b.fontSizePt !== undefined && (!Number.isFinite(b.fontSizePt) || b.fontSizePt < 6 || b.fontSizePt > 200)) {
+      throw new Error(`${pageNumber}번째 페이지 텍스트 오버레이 글자 크기는 6~200pt 사이여야 해요.`);
+    }
+  }
+}
+function buildMediaOverlaySmil(p: {
+  readonly pageNum: string;
+  readonly pageHref: string;
+  readonly audioRelHref: string;
+  readonly durationMs?: number;
+  readonly textBlockIds: readonly string[];
+}): string {
+  const clipEnd = p.durationMs !== undefined && Number.isFinite(p.durationMs) && p.durationMs > 0 ? ` clipEnd="${formatSmilClock(p.durationMs)}"` : "";
+  const target = p.textBlockIds[0] ? `${p.pageHref}#${p.textBlockIds[0]}` : `${p.pageHref}#page-frame`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<smil xmlns="http://www.w3.org/ns/SMIL" xmlns:epub="http://www.idpf.org/2007/ops" version="3.0">\n  <body><seq id="seq-${p.pageNum}" epub:textref="${escapeXmlText(p.pageHref)}">\n    <par id="par-${p.pageNum}"><text src="${escapeXmlText(target)}"/><audio src="${escapeXmlText(p.audioRelHref)}" clipBegin="0:00:00.000"${clipEnd}/></par>\n  </seq></body>\n</smil>\n`;
+}
+
 function buildPageXhtml(params: {
   readonly pageTitle: string;
   readonly language: string;
   readonly imageRelHref: string;
   readonly width: number;
   readonly height: number;
+  readonly textBlocks?: readonly EpubTextOverlayBlock[];
+  readonly hasAudioOverlay?: boolean;
 }): string {
   const safeTitle = escapeXmlText(params.pageTitle);
   const safeLang = escapeXmlText(params.language);
   const w = Math.max(1, Math.round(params.width));
   const h = Math.max(1, Math.round(params.height));
+  const blocks = params.textBlocks ?? [];
+  const hasOverlay = blocks.length > 0;
+  const frameIdAttr = params.hasAudioOverlay ? ' id="page-frame"' : "";
+
+  const extraStyles = hasOverlay
+    ? [
+        "    .page-frame { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }",
+        "    .text-overlay { position: absolute; inset: 0; pointer-events: none; }",
+        "    .text-block { position: absolute; margin: 0; box-sizing: border-box; line-height: 1.4; word-break: keep-all; }",
+      ]
+    : ["    .page-frame { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }"];
+  const overlayMarkup = hasOverlay
+    ? [
+        '    <div class="text-overlay" role="region" aria-label="페이지 텍스트">',
+        ...blocks.map((b, i) => {
+          const domId = escapeXmlText(sanitizeOverlayElementId(b.id, `txt-${i + 1}`));
+          const aria = escapeXmlText(b.ariaLabel?.trim() || b.text);
+          const style = `left:${b.xPct}%;top:${b.yPct}%;width:${b.wPct}%;height:${b.hPct}%;font-size:${b.fontSizePt ?? 14}pt;color:${sanitizeOverlayColor(b.colorHex)};`;
+          return `      <p id="${domId}" class="text-block" aria-label="${aria}" style="${style}">${escapeXmlText(b.text)}</p>`;
+        }),
+        "    </div>",
+      ]
+    : [];
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -141,15 +232,16 @@ function buildPageXhtml(params: {
     `  <meta name="viewport" content="width=${w}, height=${h}"/>`,
     "  <style>",
     "    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #ffffff; overflow: hidden; }",
-    "    .page-frame { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }",
+    ...extraStyles,
     "    svg { display: block; width: 100%; height: 100%; }",
     "  </style>",
     "</head>",
     "<body>",
-    '  <div class="page-frame">',
+    `  <div${frameIdAttr} class="page-frame">`,
     `    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${safeTitle}">`,
     `      <image href="${escapeXmlText(params.imageRelHref)}" width="${w}" height="${h}"/>`,
     "    </svg>",
+    ...overlayMarkup,
     "  </div>",
     "</body>",
     "</html>",
@@ -322,6 +414,9 @@ export function buildFixedLayoutEpubArchive(
   const spineLines: string[] = [];
   const navEntries: { readonly href: string; readonly label: string }[] = [];
   const contentFiles: ZipWriteEntry[] = [];
+  const mediaOverlayMetaLines: string[] = [];
+  let totalAudioDurationMs = 0;
+  let hasAnyAudioOverlay = false;
 
   if (options.coverImage) {
     if (options.coverImage.bytes.byteLength === 0) {
@@ -345,23 +440,17 @@ export function buildFixedLayoutEpubArchive(
     if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
       throw new Error(`${idx + 1}번째 페이지의 가로·세로 크기가 유효하지 않아요.`);
     }
-    if (page.imageBytes.byteLength === 0) {
-      throw new Error(`${idx + 1}번째 페이지의 이미지 바이트가 비어 있어요.`);
-    }
-
+    if (page.imageBytes.byteLength === 0) throw new Error(`${idx + 1}번째 페이지의 이미지 바이트가 비어 있어요.`);
+    const textBlocks = page.textBlocks && page.textBlocks.length > 0 ? page.textBlocks : undefined;
+    if (textBlocks) validateTextBlocks(idx + 1, textBlocks);
+    const audioTrack = page.audioTrack;
+    if (audioTrack && audioTrack.bytes.byteLength === 0) throw new Error(`${idx + 1}번째 페이지의 오디오 데이터가 비어 있어요.`);
     const num = formatThreeDigitIndex(idx + 1);
-    const ext = extensionForMediaType(page.mediaType);
-    const imgHref = `images/page-${num}.${ext}`;
+    const imgHref = `images/page-${num}.${extensionForMediaType(page.mediaType)}`;
     const pageHref = `pages/page-${num}.xhtml`;
-    const isFallbackCover = !options.coverImage && idx === 0;
-    const imgPropsAttr = isFallbackCover ? ' properties="cover-image"' : "";
-
-    manifestLines.push(
-      `    <item id="img-${num}" href="${imgHref}" media-type="${page.mediaType}"${imgPropsAttr}/>`,
-    );
-    manifestLines.push(
-      `    <item id="page-${num}" href="${pageHref}" media-type="application/xhtml+xml" properties="svg"/>`,
-    );
+    const imgPropsAttr = !options.coverImage && idx === 0 ? ' properties="cover-image"' : "";
+    const overlayAttr = audioTrack ? ` media-overlay="smil-${num}"` : "";
+    manifestLines.push(`    <item id="img-${num}" href="${imgHref}" media-type="${page.mediaType}"${imgPropsAttr}/>`, `    <item id="page-${num}" href="${pageHref}" media-type="application/xhtml+xml" properties="svg"${overlayAttr}/>`);
 
     const spreadProp = resolveSpineSpreadProperty(idx, page.pageSpread, direction);
     spineLines.push(`    <itemref idref="page-${num}" properties="${spreadProp}"/>`);
@@ -383,10 +472,29 @@ export function buildFixedLayoutEpubArchive(
           imageRelHref: `../${imgHref}`,
           width: w,
           height: h,
+          textBlocks,
+          hasAudioOverlay: Boolean(audioTrack),
         }),
       ),
       utf8Flag: false,
     });
+
+    if (audioTrack) {
+      hasAnyAudioOverlay = true;
+      const audioHref = `audio/page-${num}.${extensionForAudioMediaType(audioTrack.mediaType)}`;
+      const smilHref = `smil/page-${num}.smil`;
+      const durationMs = audioTrack.durationMs !== undefined && Number.isFinite(audioTrack.durationMs) && audioTrack.durationMs > 0 ? audioTrack.durationMs : undefined;
+      if (durationMs !== undefined) {
+        totalAudioDurationMs += durationMs;
+        mediaOverlayMetaLines.push(`    <meta property="media:duration" refines="#smil-${num}">${formatSmilClock(durationMs)}</meta>`);
+      }
+      manifestLines.push(`    <item id="audio-${num}" href="${audioHref}" media-type="${audioTrack.mediaType}"/>`, `    <item id="smil-${num}" href="${smilHref}" media-type="application/smil+xml"/>`);
+      const textBlockIds = (textBlocks ?? []).map((b, i) => sanitizeOverlayElementId(b.id, `txt-${i + 1}`));
+      contentFiles.push(
+        { path: `OEBPS/${audioHref}`, data: audioTrack.bytes, utf8Flag: false },
+        { path: `OEBPS/${smilHref}`, data: utf8Encoder.encode(buildMediaOverlaySmil({ pageNum: num, pageHref: `../${pageHref}`, audioRelHref: `../${audioHref}`, durationMs, textBlockIds })), utf8Flag: false },
+      );
+    }
   });
 
   const kdpMetaLines = kdpCompatible
@@ -402,6 +510,10 @@ export function buildFixedLayoutEpubArchive(
     ? `    <dc:creator>${escapeXmlText(options.creator.trim())}</dc:creator>`
     : null;
 
+  const overlayMetadataLines = hasAnyAudioOverlay
+    ? ['    <meta property="media:active-class">-epub-media-overlay-active</meta>', ...mediaOverlayMetaLines, ...(totalAudioDurationMs > 0 ? [`    <meta property="media:duration">${formatSmilClock(totalAudioDurationMs)}</meta>`] : [])]
+    : [];
+
   const opfXml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="pub-id" prefix="rendition: http://www.idpf.org/vocab/rendition/#">',
@@ -415,6 +527,7 @@ export function buildFixedLayoutEpubArchive(
     `    <meta property="rendition:orientation">${orientation}</meta>`,
     `    <meta property="rendition:spread">${spread}</meta>`,
     ...kdpMetaLines,
+    ...overlayMetadataLines,
     "  </metadata>",
     "  <manifest>",
     ...manifestLines,

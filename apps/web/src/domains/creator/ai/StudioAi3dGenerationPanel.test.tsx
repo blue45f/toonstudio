@@ -535,4 +535,20 @@ describe("StudioAi3dGenerationPanel", () => {
     expect(issue.textContent).toContain("자동으로 돌려줘요");
     expect(issue.textContent).toContain("새 작업으로 시작해요");
   });
+
+  it("seedFile이 전달되면 image-to-3d 모드로 전환하고 참조 이미지를 자동 연결한다", async () => {
+    const client = mockedClient();
+    const seedFile = new File([new Uint8Array(128)], "cutout.png", { type: "image/png" });
+    render(
+      <StudioAi3dGenerationPanel
+        client={client}
+        seedFile={seedFile}
+        seedRequestId="seed-1"
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: "이미지 → 3D" }).getAttribute("aria-selected")).toBe("true");
+    expect((screen.getByRole("button", { name: "3D 생성 시작" }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => {});
+  });
 });

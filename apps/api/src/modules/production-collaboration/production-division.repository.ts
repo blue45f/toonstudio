@@ -78,12 +78,15 @@ function mapRoleTypeToDivisionRole(roleType: ProductionRoleType): DivisionOsActo
     case "associate-writer":
       return "writer";
     case "storyboard-artist":
+    case "layout-artist":
       return "storyboard";
     case "background-artist":
     case "background-assistant":
       return "bg3d";
     case "line-artist":
     case "line-assistant":
+    case "key-animator":
+    case "inbetween-animator":
     case "associate-artist":
     case "assistant":
     case "vendor":
@@ -96,6 +99,7 @@ function mapRoleTypeToDivisionRole(roleType: ProductionRoleType): DivisionOsActo
     case "letterer":
     case "lettering-assistant":
     case "effect-assistant":
+    case "compositor":
     case "localizer":
       return "finishing_lettering";
   }

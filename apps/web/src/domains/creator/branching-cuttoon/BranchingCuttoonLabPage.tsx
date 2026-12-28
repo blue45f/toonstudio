@@ -8,8 +8,8 @@ import {
   type BranchingCuttoonGraph,
   type BranchingIssue,
 } from "./model";
-import { ArrowDownUp, ClipboardCheck, FileJson, FilePlus2, FileSpreadsheet, Pencil, Play, SlidersHorizontal } from "lucide-react";
-import { useMemo, useState, type ReactElement } from "react";
+import { ArrowDownUp, ClipboardCheck, CloudUpload, FileJson, FilePlus2, FileSpreadsheet, Pencil, Play, SlidersHorizontal } from "lucide-react";
+import { Suspense, useMemo, useState, type ReactElement } from "react";
 
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -18,6 +18,7 @@ import { Container } from "@/shared/components/container";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import { type BranchingJumpRequest } from "./branching-cuttoon-dom";
@@ -38,9 +39,15 @@ import { BranchingGraphVisualMap } from "./BranchingGraphVisualMap";
 import { BranchingIssuePanel } from "./BranchingIssuePanel";
 import { BranchingNotice } from "./BranchingNotice";
 import { BranchingTransferPanel } from "./BranchingTransferPanel";
+import { consumeMotionPlotHandoff } from "./branching-narrative-adapter";
 import { useBranchingT } from "./use-branching-t";
 
 import type { StorageResolver } from "@/shared/lib/browser-preferences";
+
+const LazyBranchingCloudAndCausalBar = lazyRetry(
+  () => import("./BranchingCloudAndCausalBar"),
+  "branching-cloud-causal-bar",
+);
 
 /** 읽던 위치를 저장하는 작품 식별자. 이 화면의 초안은 작품이 하나뿐이다. */
 const DRAFT_WORK_ID = "draft";
@@ -101,12 +108,17 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
   const activeAudit = AUDIT_RULES.find((item) => item.id === auditRule) ?? AUDIT_RULES[0];
   const resolve = storage ?? browserLocalStorage;
   const [initial] = useState(() => {
+    const query = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const handoff = query?.get("handoff") === "motion-plot" && typeof window !== "undefined"
+      ? consumeMotionPlotHandoff(window.localStorage)
+      : null;
     const draft = readDraft(resolve);
     return {
       graph: draft.kind === "restored"
         ? draft.graph
         : createBranchingGraph({ title: t("branchingCuttoon.page.newGraphTitle"), startTitle: t("branchingCuttoon.page.newStartTitle") }),
       unreadable: draft.kind === "unreadable",
+      handoff,
     };
   });
   const [graph, setGraph] = useState<BranchingCuttoonGraph>(initial.graph);
@@ -115,9 +127,12 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
   const [jump, setJump] = useState<BranchingJumpRequest | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [draftUnreadable, setDraftUnreadable] = useState(initial.unreadable);
-  const [pending, setPending] = useState<PendingReplace | null>(null);
+  const [pending, setPending] = useState<PendingReplace | null>(() =>
+    initial.handoff ? { kind: "import", graph: initial.handoff, ignoredFieldCount: 0 } : null,
+  );
   const [applied, setApplied] = useState<AppliedNotice | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [cloudOpen, setCloudOpen] = useState(false);
   const report = useMemo(() => validateBranchingCuttoon(graph), [graph]);
 
   const pristine = isPristine(graph, createBranchingGraph({ title: t("branchingCuttoon.page.newGraphTitle"), startTitle: t("branchingCuttoon.page.newStartTitle") }));
@@ -310,6 +325,18 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
                 graph={graph}
                 onImport={(imported, ignoredFieldCount) => requestReplace({ kind: "import", graph: imported, ignoredFieldCount })}
               />
+            </SiteDisclosure>
+            <SiteDisclosure
+              title={t("branchingCuttoon.server.disclosureTitle")}
+              icon={CloudUpload}
+              open={cloudOpen}
+              onToggle={setCloudOpen}
+            >
+              {cloudOpen ? (
+                <Suspense fallback={<div className="min-h-11 rounded-lg bg-raised" />}>
+                  <LazyBranchingCloudAndCausalBar graph={graph} onApplyGraph={commitGraph} />
+                </Suspense>
+              ) : null}
             </SiteDisclosure>
           </section>
         ) : (

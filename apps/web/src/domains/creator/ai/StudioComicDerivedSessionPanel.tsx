@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { createStudioComicCoverSession, createStudioNextEpisodeSession } from "./studio-comic-derived-session";
+import { summarizeSessionForNextEpisode } from "./studio-comic-next-scene";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 
 type Session = StudioAiComicDirectorSessionDocument;
@@ -55,6 +56,14 @@ export function StudioComicDerivedSessionPanel({ session, disabled, initialMode,
     }
   }
 
+  function autofillFromEnding() {
+    const summary = summarizeSessionForNextEpisode(session);
+    if (!title.trim()) setTitle(summary.title);
+    setRecap(summary.recap);
+    setEndingState(summary.endingState);
+    setOpening(summary.opening);
+  }
+
   return <section aria-label={bt("다음 회차와 표지", "Next episode and cover")} className="my-4 space-y-3 rounded-xl border border-line bg-panel p-4 [word-break:keep-all]">
     <div className="flex flex-wrap gap-2">
       <button type="button" className={BUTTON} disabled={disabled || busy} aria-expanded={mode === "next"} onClick={() => open("next")}>
@@ -78,6 +87,9 @@ export function StudioComicDerivedSessionPanel({ session, disabled, initialMode,
           <input className={INPUT} value={title} onChange={event => setTitle(event.target.value)} required />
         </label>
         {mode === "next" ? <>
+          {session.scenes.length > 0 && <button type="button" className={BUTTON} onClick={autofillFromEnding}>
+            {bt("마지막 컷으로 요약 자동 채우기", "Auto-fill from last panel")}
+          </button>}
           <label className="block text-sm font-semibold">{bt("이전 회차 요약", "Previous episode recap")}
             <textarea className={INPUT} rows={3} value={recap} onChange={event => setRecap(event.target.value)} required />
           </label>

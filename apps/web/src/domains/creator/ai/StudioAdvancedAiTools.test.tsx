@@ -11,9 +11,13 @@ import {
   saveUnifiedAiAuxSettings,
 } from "@/shared/ai/unified-ai-settings";
 
+import {
+  clearStudioAi3dSeedRequestsForTests,
+  publishStudioAi3dSeedRequest,
+} from "./studio-ai-3d-seed-handoff";
 import { StudioAdvancedAiTools } from "./StudioAdvancedAiTools";
 
-afterEach(() => { cleanup(); lockUnifiedAiAuxSecrets(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); clearStudioAi3dSeedRequestsForTests(); lockUnifiedAiAuxSecrets(); vi.unstubAllGlobals(); });
 
 function renderTools(userId?: string, onInsert?: React.ComponentProps<typeof StudioAdvancedAiTools>["onInsertGenerated3d"]) {
   const view = render(
@@ -290,5 +294,20 @@ describe("StudioAdvancedAiTools", () => {
     renderTools("many-provider-user");
     fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
     for (const name of ["Meshy", "Tripo Developer", "VARCO 3D"]) expect(screen.getByRole("option", { name })).not.toBeNull();
+  });
+
+  it("seedRequest를 받으면 자동으로 펼쳐지고 AI 3D image-to-3d 모드로 전환한다", async () => {
+    saveUnifiedAiAuxSettings({ ...DEFAULT_UNIFIED_AI_AUX_SETTINGS, meshyApiKey: "fixture-meshy-key" });
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(Response.json([])));
+    const seed = new File([new Uint8Array(64)], "prop.png", { type: "image/png" });
+    publishStudioAi3dSeedRequest({ file: seed });
+    render(
+      <MemoryRouter>
+        <StudioAdvancedAiTools userId="seed-user" />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("tab", { name: /AI 3D/u }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "이미지 → 3D" }).getAttribute("aria-selected")).toBe("true");
   });
 });

@@ -64,6 +64,10 @@ export const PRODUCTION_ROLE_LABELS: Readonly<Record<ProductionRoleType, string>
   "background-assistant": "배경·3D 어시스턴트",
   "effect-assistant": "후보정·이펙트 어시스턴트",
   "lettering-assistant": "식자·효과음 어시스턴트",
+  "layout-artist": "레이아웃 작가",
+  "key-animator": "원화 작가",
+  "inbetween-animator": "동화 작가",
+  compositor: "촬영·합성 담당",
   vendor: "외부 파트너",
 });
 
@@ -76,7 +80,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     order: 10,
     primaryRoleTypes: ["story-lead", "writer", "adaptation-writer", "associate-writer"],
     reviewerRoleTypes: ["story-lead", "editor", "producer"],
-    processAliases: ["story", "script", "scenario", "plot", "dialogue", "adaptation", "story-lock"],
+    processAliases: ["story", "script", "scenario", "plot", "dialogue", "adaptation", "story-lock", "manuscript-intake"],
     defaultCompletionCriteria: ["회차 의도와 정보 공개 순서 반영", "대사·복선·연속성 자체 검수", "StoryLock 입력 revision 고정"],
   }),
   defineDepartment({
@@ -85,7 +89,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     shortLabel: "콘티",
     description: "컷 분할, 세로 리듬, 카메라와 감정 연출을 설계해요.",
     order: 20,
-    primaryRoleTypes: ["storyboard-artist", "associate-artist", "art-lead"],
+    primaryRoleTypes: ["storyboard-artist", "associate-artist", "art-lead", "layout-artist"],
     reviewerRoleTypes: ["art-lead", "story-lead", "editor", "producer"],
     processAliases: ["storyboard", "thumbnail", "conte", "layout", "scroll-rhythm"],
     defaultCompletionCriteria: ["전체 컷과 스크롤 리듬 배치", "대사 안전영역 확인", "핵심 정보 공개 순서 검수"],
@@ -96,9 +100,9 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     shortLabel: "선화",
     description: "캐릭터 작화, 펜선, 표정과 포즈의 정합성을 책임져요.",
     order: 30,
-    primaryRoleTypes: ["line-artist", "art-lead", "associate-artist", "assistant", "line-assistant"],
+    primaryRoleTypes: ["line-artist", "art-lead", "associate-artist", "assistant", "line-assistant", "key-animator", "inbetween-animator"],
     reviewerRoleTypes: ["art-lead", "editor"],
-    processAliases: ["line-art", "lineart", "inking", "pencil", "character-art", "character"],
+    processAliases: ["line-art", "lineart", "inking", "pencil", "character-art", "character", "key-animation", "inbetween"],
     defaultCompletionCriteria: ["캐릭터 모델·의상 연속성 통과", "확대 기준 선 품질 확인", "배경·채색 인계 레이어 정리"],
   }),
   defineDepartment({
@@ -118,9 +122,9 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     shortLabel: "채색",
     description: "밑색, 명암, 이펙트와 회차 색채 기준을 완성해요.",
     order: 50,
-    primaryRoleTypes: ["colorist", "art-lead", "assistant", "flat-color-assistant", "shading-assistant", "effect-assistant"],
+    primaryRoleTypes: ["colorist", "art-lead", "assistant", "flat-color-assistant", "shading-assistant", "effect-assistant", "compositor"],
     reviewerRoleTypes: ["art-lead", "editor"],
-    processAliases: ["color", "colour", "coloring", "lighting", "render", "effect"],
+    processAliases: ["color", "colour", "coloring", "lighting", "render", "effect", "paint-bg", "compositing", "composite"],
     defaultCompletionCriteria: ["캐릭터 팔레트와 조명 기준 일치", "컷 간 색 연결 검수", "플랫폼 색공간·명암 기준 확인"],
   }),
   defineDepartment({
@@ -153,7 +157,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     order: 70,
     primaryRoleTypes: ["editor", "producer"],
     reviewerRoleTypes: ["editor", "producer", "story-lead", "art-lead", "rights-reviewer"],
-    processAliases: ["editorial", "proof", "joint-proof", "quality", "qa", "integration", "review"],
+    processAliases: ["editorial", "proof", "proofread-polish", "continuity-check", "editorial-approval", "joint-proof", "quality", "qa", "integration", "review"],
     defaultCompletionCriteria: ["서사·시각·식자 통합본 비교", "플랫폼 규격과 접근성 확인", "필수 검수 lane 승인"],
   }),
   defineDepartment({
@@ -203,6 +207,10 @@ const ROLE_DEPARTMENT: Readonly<Record<ProductionRoleType, ProductionDepartmentK
   "background-assistant": "background",
   "effect-assistant": "color",
   "lettering-assistant": "lettering",
+  "layout-artist": "storyboard",
+  "key-animator": "line-art",
+  "inbetween-animator": "line-art",
+  compositor: "color",
   vendor: "production",
 });
 
@@ -263,6 +271,10 @@ export const PRODUCTION_ROLE_PERMISSION_PROFILES: Readonly<
   "background-assistant": definePermissionProfile({ roleType: "background-assistant", category: "assistant", recommendedScopeKind: "scene", defaultCapabilities: ["three-d.blockout", "line-extract.run", "background-tone.apply", "prop-asset.place"], allowedLayerGroups: ["background-3d", "background-line", "background-tone"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "3D 소재 배치, 투시선 맞춤, LT 선화와 톤 추출, 원경 정리 레이어를 맡아요. 소재 라이선스는 자동으로 검증돼요." }),
   "effect-assistant": definePermissionProfile({ roleType: "effect-assistant", category: "assistant", recommendedScopeKind: "cut", defaultCapabilities: ["fx-layer.write", "speedline.draw", "color-grade.propose", "atmosphere.render"], allowedLayerGroups: ["fx-overlay", "speedline", "particles", "post-grade"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "집중선·스피드선, 광학 플레어·파티클, 비·안개 대기와 후보정 필터 레이어만 비파괴 방식으로 편집해요." }),
   "lettering-assistant": definePermissionProfile({ roleType: "lettering-assistant", category: "assistant", recommendedScopeKind: "episode", defaultCapabilities: ["balloon.place", "dialogue-text.flow", "sfx-brush.place"], allowedLayerGroups: ["balloon", "dialogue-text", "sfx-typography"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "StoryLock 대사 정본을 말풍선·더미 텍스트에 흘려 넣고 효과음 배치를 도와요. 대사 원문은 임의로 고칠 수 없어요." }),
+  "layout-artist": definePermissionProfile({ roleType: "layout-artist", category: "specialist", recommendedScopeKind: "scene", defaultCapabilities: ["layout.write", "camera.layout", "bg-staging.draft", "panel-cut.edit"], allowedLayerGroups: ["layout", "camera-guide", "background-draft"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "카메라 구도, 캐릭터 동선과 배경 배치를 포함한 애니메이션 레이아웃을 설계해요." }),
+  "key-animator": definePermissionProfile({ roleType: "key-animator", category: "specialist", recommendedScopeKind: "cut", defaultCapabilities: ["key-animation.write", "character-acting.draw", "timing-sheet.edit"], allowedLayerGroups: ["key-animation", "main-lineart", "timing-sheet"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "핵심 포즈와 연기 타이밍, 원화 및 레이아웃 수정을 담당해요." }),
+  "inbetween-animator": definePermissionProfile({ roleType: "inbetween-animator", category: "specialist", recommendedScopeKind: "cut", defaultCapabilities: ["inbetween.write", "cleanup.edit", "trace.paint"], allowedLayerGroups: ["inbetween", "assistant-line", "cleanup"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "원화 사이의 동화 프레임 보간과 클린업 선 정리를 맡아요." }),
+  compositor: definePermissionProfile({ roleType: "compositor", category: "specialist", recommendedScopeKind: "episode", defaultCapabilities: ["compositing.write", "camera.animate", "fx-layer.write", "lighting.render"], allowedLayerGroups: ["compositing", "fx-overlay", "post-grade", "camera-guide"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "채색 셀, 미술 배경, 카메라 워크와 광학 효과를 촬영·합성해 최종 영상을 만들어요." }),
   vendor: definePermissionProfile({ roleType: "vendor", category: "external", recommendedScopeKind: "episode", defaultCapabilities: ["deliverable.submit", "scope-package.read"], allowedLayerGroups: ["vendor-deliverable"], canonWriteAccess: "read-only", requiresLeadReview: true, canApproveDepartment: false, summaryKo: "계약된 발주 패키지(ScopePackage) 범위 안에서만 산출물을 제출하며 내부 설정집 접근이 격리돼요." }),
 });
 
@@ -389,10 +401,13 @@ export function inferProductionTaskDepartment(
   assignments: readonly RoleAssignment[],
 ): ProductionDepartmentKey | null {
   const processKey = normalizeProcessKey(task.processKey);
+  const exactMatch = PRODUCTION_DEPARTMENTS.find((department) =>
+    department.processAliases.includes(processKey),
+  );
+  if (exactMatch) return exactMatch.key;
   const aliasMatch = PRODUCTION_DEPARTMENTS.find((department) =>
     department.processAliases.some((alias) =>
-      processKey === alias
-      || processKey.includes(`${alias}-`)
+      processKey.includes(`${alias}-`)
       || processKey.includes(`-${alias}`)),
   );
   if (aliasMatch) return aliasMatch.key;
