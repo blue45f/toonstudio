@@ -108,7 +108,7 @@
     "apps/web/src/domains/creator/drawing/vector-erase-to-intersection.ts": 1043,
     "apps/web/src/domains/creator/drawing/vector-fill-reference.ts": 1120,
     "apps/web/src/domains/creator/drawing/vector-ink-geometry.ts": 1318,
-    "apps/web/src/domains/creator/export/StudioExportMenuPanel.tsx": 1816,
+    "apps/web/src/domains/creator/export/StudioExportMenuPanel.tsx": 1817,
     "apps/web/src/domains/creator/export/studio-motion-export.ts": 1028,
     "apps/web/src/domains/creator/export/studio-out-of-core-export-provider.ts": 1910,
     "apps/web/src/domains/creator/export/studio-psd-export.ts": 1487,
