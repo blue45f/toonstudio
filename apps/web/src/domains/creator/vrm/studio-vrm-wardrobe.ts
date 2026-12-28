@@ -9,7 +9,7 @@
 //  - 부착 본은 VRM 필수 humanoid 본만 사용(spine/hips/팔다리/발) — chest·neck 등 옵셔널 본 미의존.
 
 import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document/character-garment-look";
-import { cardiganPanels, hoodedJacketPanels, shirtPanels, sweaterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
+import { cardiganPanels, coveredShirtPanels, everydayPanels, hoodedJacketPanels, shirtPanels, sweaterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
 import { cutStudioVrmBlazerPanels } from "./studio-vrm-blazer-cut";
 import { cutStudioVrmShoe } from "./studio-vrm-shoe-last";
 import { declareGarmentColorRegions } from "./studio-vrm-wardrobe-region-declarations";
@@ -133,8 +133,8 @@ function wardrobeFitProfile(itemId: string, slot: WardrobeSlot): WardrobeFitProf
       layer: "base",
       layerRank: 10,
       regions: ["torso", "arms"],
-      baseBodyClearanceM: itemId === "sweater" ? 0.007 : 0.015,
-      motionAllowanceM: itemId === "sweater" ? 0.007 : 0.009,
+      baseBodyClearanceM: itemId === "shirt" ? 0.015 : 0.007,
+      motionAllowanceM: itemId === "shirt" ? 0.009 : 0.007,
       layerClearanceM: 0.004,
     };
   }
@@ -920,7 +920,7 @@ function limbSleeve(
  * 없을 때만 반경 배율로 쓰이고, 실측 재단에서 rMul은 여유분 배율(품)이 된다. */
 function torsoShell(
   cut: GarmentCut,
-  opts: { setInSleeves?: boolean; bottomExt?: number; topExt?: number; rMul?: number; flare?: number; color?: string; roughness?: number; metalness?: number }
+  opts: { setInSleeves?: boolean; shoulder?: "crew" | "jacket"; bottomExt?: number; topExt?: number; rMul?: number; flare?: number; color?: string; roughness?: number; metalness?: number }
 ): GarmentPart {
   const m = cut.m;
   const bottomY = -m.hipsToSpine * (opts.bottomExt ?? 2.4);
@@ -939,8 +939,12 @@ function torsoShell(
   const silhouette = m.torso;
   if (silhouette) {
     const clearance = cut.clearanceM * (opts.rMul ?? 1);
-    const profile = Array.from({ length: MEASURED_TORSO_RINGS }, (_, index) => {
-      const y = bottomY + (h * index) / (MEASURED_TORSO_RINGS - 1);
+    // 기장이 다른 두 옷도 가슴과 진동에서는 똑같은 위치에 단면을 둔다.
+    const anchor = opts.setInSleeves ? Math.max(bottomY, -m.hipsToSpine * 2.4) : bottomY;
+    const levels = Array.from({ length: MEASURED_TORSO_RINGS }, (_, index) =>
+      anchor + ((topY - anchor) * index) / (MEASURED_TORSO_RINGS - 1));
+    if (anchor > bottomY + 1e-6) levels.unshift(bottomY);
+    const profile = levels.map(y => {
       const t = torsoT(m, y);
       const sample = sampleBodySilhouette(silhouette, t);
       const ring = latheRing(sample, clearance);
@@ -955,7 +959,27 @@ function torsoShell(
       }
       return { ...ring, y: y - centerY };
     });
-    // 링마다 깊이를 따로 실었으므로 파츠 전체 squash는 걸지 않는다 — 두 번 눌리면 몸을 파고든다.
+    // 쇄골 양끝과 목둘레는 팔을 제외한 몸통 단면만으로 덮이지 않는다.
+    if (opts.shoulder && silhouette.rings.some(ring => ring.outerEllipse)) {
+      const w = m.shoulderW;
+      const outer = opts.shoulder === "jacket";
+      const rise = outer ? 0.035 : 0.015;
+      const shoulder = w * 0.555 + clearance * (outer ? 0.96 : 0.68);
+      for (const [index, ring] of profile.slice(-2).entries()) {
+        // 위팔 머리가 가장 넓은 곳을 감싸고 쇄골 끝으로 좁힌다.
+        const width = Math.max(ring.radius, index === 0 ? w * 0.648 + clearance : shoulder);
+        ring.depth = Math.max(w * 0.29 + clearance, ring.radius * ring.depth) / width;
+        ring.radius = width;
+      }
+      const collar = (height: number, radius: number, depth: number) => ({
+        y: height * m.spineToNeck - centerY, radius, depth: depth / radius, centerX: 0, centerZ: 0,
+      });
+      profile.push(
+        collar(0.988 + rise, shoulder * 0.96, w * 0.297 + clearance * 0.75),
+        collar(1.002 + rise, shoulder * 0.79, w * 0.262 + clearance * 0.65),
+        collar(1.013 + rise, w * 0.253 + clearance * 0.74, w * 0.236 + clearance * 0.73),
+      );
+    }
     return { ...base, shape: { kind: "lathe", profile, segments: 32 } };
   }
 
@@ -1202,6 +1226,8 @@ export function measuredTorsoClearanceM(
       if (part.shape.bodyTopY !== undefined && ring.y > part.shape.bodyTopY) continue;
       // 골반 부착 파츠의 로컬 높이는 hips 관절 기준이라 t로 옮기기 전에 spine 기준으로 맞춘다.
       const spineLocalY = ring.y + (part.torsoCenterY ?? (centerY - (hipsAnchored ? m.hipsToSpine : 0)));
+      // 목뼈를 지난 옷깃은 실측한 몸통의 범위를 벗어난다.
+      if (measuredShell && spineLocalY > m.spineToNeck + 1e-6) continue;
       const body = sampleBodySilhouette(silhouette, torsoT(m, spineLocalY));
       narrowest = Math.min(narrowest, ring.radius - Math.abs(body.centerX - (ring.centerX ?? 0)) - (measuredShell ? body.outerEllipse?.[0] ?? body.halfWidth : body.halfWidth));
     }
@@ -1268,11 +1294,15 @@ export function measuredLimbClearanceM(
  * 아이템 + 실측 치수 → 본 부착 파츠 스펙 목록.
  * fit은 반경(품)에만 적용되어 길이는 체형을 따른다.
  */
-export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, fit = 1): GarmentPart[] {
+export function buildGarmentParts(
+  itemId: string, metricsRaw: WardrobeMetrics, fit = 1, adjacent?: { itemId: string; effectiveFit: number },
+): GarmentPart[] {
   const def = wardrobeItemById(itemId);
   if (!def) return [];
   const m = sanitizeWardrobeMetrics(metricsRaw);
-  const f = clampFit(fit);
+  const under = def.slot === "top" ? adjacent : undefined;
+  // 겉옷 안에서 접힌 천은 보이는 쪽의 품 안에 넣되 사용자가 저장한 값은 바꾸지 않는다.
+  const f = under && m.torso ? Math.min(clampFit(fit), clampFit(under.effectiveFit)) : clampFit(fit);
   const cut = garmentCut(m, def.fitProfile);
   // 실측이 없으면 진동을 덮을 요크도 없다 — 소매는 예전처럼 어깨 관절에서 시작한다.
   const armSeat = m.torso ? ARMHOLE_SEAT_RATIO : 0;
@@ -1298,9 +1328,43 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
     ?? Math.max(0.045, m.upperLeg[side].len * 0.175) * mul * f + limbClearance;
   const parts: GarmentPart[] = [];
 
+  // 짧은 소매는 팔을 내려도 소매산이 가슴에 남도록 긴팔과 같은 단면을 쓴다.
+  const basicCut = !m.torso && (def.id === "tshirt" || def.id === "tank");
+  if (!basicCut && def.slot === "top" && def.id !== "shirt" && def.id !== "sweater") {
+    const roughness = def.id === "scrubs" ? 0.84 : 0.81;
+    const shell = torsoShell(cut, {
+      setInSleeves: true, shoulder: def.id === "tank" ? undefined : "crew", topExt: 0.97, rMul: f, roughness,
+    });
+    parts.push(...coveredShirtPanels(everydayPanels(def.id, shell), under?.itemId));
+    if (def.id !== "tank") {
+      const coverage = def.id === "dress" ? 0.30 : def.id === "sailor" ? 0.46 : def.id === "scrubs" ? 0.38 : 0.42;
+      for (const s of SIDES) {
+        const bone = s === "left" ? "leftUpperArm" : "rightUpperArm";
+        const r = armR(s, m.limbs?.[s].upperArm ? 1 : 0.97);
+        parts.push({ ...limbSleeve(bone, m.upperArm[s], { seat: armSeat, coverage, r, roughness }), skinMode: "set-in-sleeve" });
+        if (def.id === "sailor" && !under) parts.push({
+          bone, shape: { kind: "torus", r, tube: 0.0028 },
+          align: m.upperArm[s].axis, offset: scaleVec(m.upperArm[s].axis, m.upperArm[s].len * 0.432),
+          colorRegion: "cuff", color: "#253761",
+        });
+      }
+    }
+    if (def.id === "dress") {
+      const skirt = skirtCone(cut, { len: m.upperLeg.left.len * 1.05, rTopMul: f, flare: m.torso ? 1.55 : 1.85 });
+      parts.push(skirt);
+      if (skirt.shape.kind === "lathe") parts.push({
+        ...skirt, shape: { ...skirt.shape, detail: "knit-hem" }, colorRegion: "hem", color: "#fff0e0",
+      });
+    }
+    parts.push(...shoulderYokes(cut, parts));
+    return declareGarmentColorRegions(def.id, parts, m.up);
+  }
+
   switch (def.id) {
     case "blazer": {
-      parts.push(...cutStudioVrmBlazerPanels(torsoShell(cut, { rMul: 1.12 * f, roughness: 0.72 })));
+      parts.push(...cutStudioVrmBlazerPanels(torsoShell(cut, {
+        rMul: 1.12 * f, roughness: 0.72, setInSleeves: true, shoulder: "jacket", topExt: m.torso ? 0.97 : 0.92,
+      })));
       for (const s of SIDES) {
         parts.push({ ...limbSleeve(s === "left" ? "leftUpperArm" : "rightUpperArm", m.upperArm[s], { seat: armSeat, coverage: 1.02, r: armR(s, 1.32), roughness: 0.72 }), skinMode: "set-in-sleeve" });
         const radius = foreArmR(s, 1.2); const measured = m.limbs?.[s].lowerArm;
@@ -1316,18 +1380,19 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
       const jacket = def.id === "hoodie";
       const cardigan = def.id === "cardigan";
       const shell = torsoShell(cut, {
-        rMul: (jacket ? (m.torso ? 1.04 : 1.2) : cardigan ? 1.04 : 1.12) * f,
+        rMul: (jacket ? (m.torso ? 1.18 : 1.2) : cardigan ? 1.18 : 1.07) * f,
+        shoulder: jacket || cardigan ? "jacket" : undefined,
         setInSleeves: true, bottomExt: cardigan ? 2.85 : 2.4, topExt: m.torso ? 0.97 : 0.92,
         flare: jacket ? 1 : undefined, roughness: jacket ? 0.85 : cardigan ? 0.92 : 0.95,
       });
-      if (cardigan) parts.push(...cardiganPanels(shell));
-      else if (def.id === "sweater") parts.push(...sweaterPanels(shell, m));
+      if (cardigan) parts.push(...cardiganPanels(shell, Boolean(adjacent)));
+      else if (def.id === "sweater") parts.push(...coveredShirtPanels(sweaterPanels(shell, m), under?.itemId));
       else if (m.torso) parts.push(...hoodedJacketPanels(shell));
       else parts.push(shell);
 
       for (const s of SIDES) {
         const roughness = shell.roughness;
-        const sleeve = armR(s, m.torso ? 1.03 : jacket ? 1.42 : cardigan ? 1.3 : 1.36);
+        const sleeve = armR(s, m.torso ? (under ? 0.96 : 1.03) : jacket ? 1.42 : cardigan ? 1.3 : 1.36);
         parts.push({
           ...limbSleeve(s === "left" ? "leftUpperArm" : "rightUpperArm", m.upperArm[s], {
             seat: armSeat, coverage: cardigan ? 1 : 1.02, r: sleeve, roughness,
@@ -1335,7 +1400,7 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
           skinMode: m.torso ? "set-in-sleeve" : undefined,
         });
         const coverage = jacket ? 0.96 : cardigan ? 0.92 : 0.94;
-        const radius = foreArmR(s, m.torso ? 1 : jacket ? 1.3 : cardigan ? 1.18 : 1.24);
+        const radius = foreArmR(s, m.torso ? (under ? 0.96 : 1) : jacket ? 1.3 : cardigan ? 1.18 : 1.24);
         const measured = m.limbs?.[s].lowerArm;
         const cuff = measured ? fittedLimbCuffRadius(measured, radius, coverage, cut.clearanceM * limbEaseFactor * f)
           : m.torso ? Math.min(radius, Math.max(0.022, m.lowerArm[s].len * 0.12) + limbClearance) : radius;
@@ -1454,48 +1519,11 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
       });
       break;
     }
-    case "scrubs": {
-      const fwd = m.footForward.left;
-      parts.push(torsoShell(cut, { rMul: 1.08 * f, topExt: 0.88, bottomExt: 2.75, roughness: 0.84 }));
-      for (const s of SIDES) {
-        parts.push(limbSleeve(s === "left" ? "leftUpperArm" : "rightUpperArm", m.upperArm[s], { seat: armSeat, coverage: 0.38, r: armR(s, 1.3), roughness: 0.84 }));
-      }
-      // 가슴 포켓과 V넥 중심선.
-      parts.push({
-        bone: "spine",
-        shape: { kind: "box", w: m.shoulderW * 0.18, h: m.spineToNeck * 0.18, d: 0.012 },
-        offset: addVec(
-          addVec(scaleVec(m.up, m.spineToNeck * 0.38), scaleVec(fwd, m.shoulderW * 0.54 * f)),
-          [m.shoulderW * 0.15, 0, 0]
-        ),
-        roughness: 0.84,
-      });
-      for (const side of [-1, 1] as const) {
-        parts.push({
-          bone: "spine",
-          shape: { kind: "box", w: m.shoulderW * 0.2, h: m.hipsToSpine * 0.36, d: 0.015 },
-          offset: addVec(
-            addVec(scaleVec(m.up, -m.hipsToSpine * 0.72), scaleVec(fwd, m.shoulderW * 0.55 * f)),
-            [side * m.shoulderW * 0.18, 0, 0],
-          ),
-          roughness: 0.86,
-        });
-      }
-      parts.push({
-        bone: "spine",
-        shape: { kind: "box", w: m.shoulderW * 0.045, h: m.spineToNeck * 0.28, d: 0.014 },
-        offset: addVec(scaleVec(m.up, m.spineToNeck * 0.68), scaleVec(fwd, m.shoulderW * 0.57 * f)),
-        color: "#d1fae5",
-        roughness: 0.8,
-      });
-      parts.push({ bone: "hips", shape: { kind: "torus", r: Math.max(m.hipW, m.shoulderW * 0.43) * f, tube: 0.011 }, offset: scaleVec(m.up, m.hipsToSpine * 0.46), align: m.up, squash: [1, 1, 0.84], roughness: 0.86 });
-      break;
-    }
     case "shirt": {
       // 안쪽 셔츠는 손목까지 일정한 여유를 두고 겉옷과 같은 진동·팔꿈치 단면을 따른다.
-      const shell = torsoShell(cut, { setInSleeves: true, topExt: m.torso ? 0.97 : 0.92,
+      const shell = torsoShell(cut, { setInSleeves: true, shoulder: "crew", topExt: m.torso ? 0.97 : 0.92,
         rMul: (m.torso ? 0.56 : 1.05) * f, roughness: 0.68 });
-      parts.push(...shirtPanels(shell));
+      parts.push(...coveredShirtPanels(shirtPanels(shell), under?.itemId));
       for (const s of SIDES) {
         const measured = m.limbs?.[s];
         const sleeve = armR(s, measured?.upperArm ? 0.58 : m.torso ? 0.9 : 1.22);
@@ -1509,57 +1537,6 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
         parts.push(limbSleeve(s === "left" ? "leftLowerArm" : "rightLowerArm", m.lowerArm[s], {
           coverage: 0.92, r: radius, flare: cuff / radius, roughness: 0.68,
         }));
-      }
-      break;
-    }
-    case "sailor": {
-      parts.push(torsoShell(cut, { rMul: 1.05 * f, roughness: 0.8 }));
-      for (const s of SIDES) {
-        parts.push(limbSleeve(s === "left" ? "leftUpperArm" : "rightUpperArm", m.upperArm[s], { seat: armSeat, coverage: 0.46, r: armR(s, 1.28), roughness: 0.8 }));
-      }
-      // 뒷카라(사각 플랩) + 앞 리본.
-      const back = negVec(m.footForward.left);
-      parts.push({
-        bone: "spine",
-        shape: { kind: "box", w: m.shoulderW * 0.62, h: m.spineToNeck * 0.34, d: 0.01 },
-        offset: addVec(scaleVec(m.up, m.spineToNeck * 0.72), scaleVec(back, m.shoulderW * 0.56 * 0.6 * f)),
-        align: m.up,
-        color: "#2b3a5e",
-        roughness: 0.8,
-      });
-      const fwd = m.footForward.left;
-      parts.push({
-        bone: "spine",
-        shape: { kind: "box", w: m.shoulderW * 0.2, h: m.shoulderW * 0.12, d: 0.012 },
-        offset: addVec(scaleVec(m.up, m.spineToNeck * 0.68), scaleVec(fwd, m.shoulderW * 0.56 * 0.62 * f)),
-        align: m.up,
-        color: "#d8475e",
-        roughness: 0.8,
-      });
-      parts.push({
-        bone: "spine",
-        shape: { kind: "box", w: m.shoulderW * 0.48, h: m.spineToNeck * 0.2, d: 0.014 },
-        offset: addVec(scaleVec(m.up, m.spineToNeck * 0.72), scaleVec(fwd, m.shoulderW * 0.57 * f)),
-        color: "#2b3a5e",
-        roughness: 0.82,
-      });
-      parts.push({
-        bone: "spine",
-        shape: { kind: "sphere", r: m.shoulderW * 0.075 },
-        offset: addVec(scaleVec(m.up, m.spineToNeck * 0.59), scaleVec(fwd, m.shoulderW * 0.62 * f)),
-        squash: [1.35, 0.65, 0.42],
-        color: "#d8475e",
-        roughness: 0.82,
-      });
-      for (const s of SIDES) {
-        parts.push({
-          bone: s === "left" ? "leftUpperArm" : "rightUpperArm",
-          shape: { kind: "torus", r: armR(s, 1.22), tube: 0.009 },
-          offset: scaleVec(m.upperArm[s].axis, m.upperArm[s].len * 0.43),
-          align: m.upperArm[s].axis,
-          color: "#2b3a5e",
-          roughness: 0.82,
-        });
       }
       break;
     }
@@ -1577,26 +1554,6 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
         });
       }
       parts.push({ bone: "hips", shape: { kind: "torus", r: Math.max(m.hipW, m.shoulderW * 0.43) * f, tube: 0.011 }, offset: scaleVec(m.up, m.hipsToSpine * 0.48), align: m.up, squash: [1, 1, 0.84], roughness: 0.86 });
-      break;
-    }
-    case "dress": {
-      const skirtLen = m.upperLeg.left.len * 1.05;
-      parts.push(torsoShell(cut, { rMul: 1.04 * f, roughness: 0.8 }));
-      parts.push(skirtCone(cut, { len: skirtLen, rTopMul: 1.05 * f, flare: 1.85 }));
-      for (const s of SIDES) {
-        parts.push(limbSleeve(s === "left" ? "leftUpperArm" : "rightUpperArm", m.upperArm[s], { seat: armSeat, coverage: 0.3, r: armR(s, 1.3), roughness: 0.8 }));
-      }
-      parts.push({ bone: "spine", shape: { kind: "torus", r: m.shoulderW * 0.25, tube: 0.012 }, offset: scaleVec(m.up, m.spineToNeck * 0.91), align: m.up, squash: [1, 1, 0.76], roughness: 0.74 });
-      parts.push({ bone: "hips", shape: { kind: "torus", r: Math.max(m.hipW, m.shoulderW * 0.43) * f, tube: 0.018 }, offset: scaleVec(m.up, m.hipsToSpine * 0.52), align: m.up, squash: [1, 1, 0.86], color: "#d4af37", roughness: 0.42, metalness: 0.25 });
-      parts.push({
-        bone: "hips",
-        skinMode: "lower-body-drape",
-        shape: { kind: "torus", r: Math.max(m.hipW, m.shoulderW * 0.43) * 1.85 * f, tube: 0.016 },
-        offset: scaleVec(m.up, m.hipsToSpine * 0.55 - skirtLen * 0.96),
-        align: m.up,
-        squash: [1, 1, 0.88],
-        roughness: 0.72,
-      });
       break;
     }
     case "pleated": {

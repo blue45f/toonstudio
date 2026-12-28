@@ -25,6 +25,98 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
   const facing = (t: number) => 1.04 * Math.max(0, (t - 0.54) / 0.46) ** 1.25;
   const inset = rows(0.54, 1, 19);
   switch (detail) {
+    case "crew-binding":
+      band(0.963, 0.999, 0.94);
+      break;
+    case "scoop-binding":
+    case "shoulder-straps":
+      if (detail === "scoop-binding") {
+        for (const side of sides) grid(6, 32, (i, u) => {
+          const angle = Math.PI * u;
+          const pitch = Math.abs(Math.sin(angle));
+          return surface(0.837 + 0.14 * pitch ** 2 + i * 0.0036, side * angle, lift * (1 + Math.sin(Math.PI * i / 6)));
+        }, side < 0);
+      } else {
+        const levels = rows(0.775, 1, 14);
+        for (const side of sides) grid(levels.length - 1, 9, (i, u) => {
+          const t = levels[i]!;
+          return surface(t, side * (0.64 + 0.24 * (1 - t) + u * 0.36), lift * 1.4);
+        }, side < 0);
+      }
+      break;
+    case "breast-pocket": {
+      const levels = rows(0.51, 0.692, 8);
+      grid(levels.length - 1, 14, (i, u) => {
+        const t = levels[i]!;
+        const v = (t - 0.51) / 0.182;
+        const corners = Math.abs(u * 2 - 1);
+        return surface(t + corners * 0.029 * (1 - v), 0.28 + u * 0.455,
+          lift * (v > 0.83 ? 2.5 : 0.94 + Math.sin(Math.PI * v) * (1 - corners ** 4)));
+      });
+      break;
+    }
+    case "v-binding":
+    case "sailor-collar":
+    case "sailor-piping":
+    case "dress-collar": {
+      const sailor = detail.startsWith("sailor-");
+      const line = detail === "sailor-piping";
+      const dress = detail === "dress-collar";
+      const low = dress ? 0.827 : sailor ? 0.71 : 0.788;
+      const levels = rows(low, 1, 16);
+      for (const side of sides) {
+        grid(levels.length - 1, 12, (i, u) => {
+          const t = levels[i]!;
+          const v = (t - low) / (1 - low);
+          const width = (sailor ? 0.415 : 0.166) * Math.min(1, v * 5 + 0.035);
+          const seam = (sailor ? 0.81 : 0.65) * v ** 1.14;
+          const spread = line ? 0.70 + 0.105 * u : u;
+          const a = dress ? 0.035 + u * (0.26 + 0.68 * v) : seam + width * spread;
+          const end = dress ? 0.037 * Math.cos(Math.PI * 2 * u) * (1 - v) : 0;
+          return surface(t + end, side * a, lift * (line ? 3.1 : 1.05 + 0.95 * Math.sin(Math.PI * u)));
+        }, side < 0);
+      }
+      if (sailor) {
+        const back = rows(line ? 0.775 : 0.751, line ? 0.787 : 1, line ? 1 : 12);
+        grid(back.length - 1, 24, (i, u) => surface(back[i]!, Math.PI + (u - 0.5) * 2.25,
+          lift * (line ? 2.5 : 1.42)));
+      }
+      break;
+    }
+    case "ribbon":
+      for (const side of sides) {
+        grid(8, 14, (i, u) => {
+          const v = i / 8;
+          const t = 0.705 + (v - 0.5) * (0.036 + 0.095 * u) + 0.024 * u;
+          return surface(t, side * (0.023 + u * 0.33), lift * (3.2 + 1.24 * Math.sin(Math.PI * v)));
+        }, side < 0);
+        grid(9, 6, (i, u) => {
+          const v = i / 9;
+          const t = 0.548 + 0.15 * v + Math.abs(2 * u - 1) * 0.024 * (1 - v);
+          return surface(t, side * (0.037 + 0.09 * (1 - v) + 0.108 * u), lift * (1.36 + 0.52 * Math.sin(Math.PI * u)));
+        }, side < 0);
+      }
+      grid(6, 8, (i, u) => surface(0.678 + 0.009 * i, (u - 0.5) * 0.128, lift * (4.35 + Math.sin(Math.PI * u))));
+      break;
+    case "dress-sash":
+      band(0.202, 0.269, 1.1);
+      break;
+    case "knit-body": {
+      // 안쪽 옷의 깃과 무늬가 그대로 보이도록 V자 여밈 자체를 비운다.
+      const levels = rows(0, 1, 32);
+      grid(levels.length - 1, 48, (i, u) => {
+        const t = levels[i]!;
+        const cut = facing(t);
+        return surface(t, cut + (turn - 2 * cut) * u);
+      });
+      break;
+    }
+    case "knit-piping":
+      for (const side of sides) grid(inset.length - 1, 3, (i, u) => {
+        const t = inset[i]!;
+        return surface(t, side * (facing(t) + 0.017 + 0.019 * u), lift * 2.6);
+      }, side < 0);
+      break;
     case "knit-inset":
       grid(inset.length - 1, 20, (i, u) => {
         const t = inset[i]!;

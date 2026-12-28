@@ -1,8 +1,10 @@
 import type { GarmentPart, WardrobeMetrics } from "./studio-vrm-wardrobe";
 
 export type GarmentPanelDetail =
+  | "crew-binding" | "v-binding" | "scoop-binding" | "shoulder-straps" | "breast-pocket"
+  | "sailor-collar" | "sailor-piping" | "ribbon" | "dress-collar" | "dress-sash"
   | "shirt-placket" | "shirt-buttons" | "shirt-collar"
-  | "knit-inset" | "knit-edge" | "knit-buttons" | "knit-pockets" | "knit-hem"
+  | "knit-body" | "knit-piping" | "knit-inset" | "knit-edge" | "knit-buttons" | "knit-pockets" | "knit-hem"
   | "zip-tape" | "zip-teeth" | "zip-pockets" | "folded-hood"
   | "rib-lines" | "waistband" | "fly" | "side-pockets" | "seat-inset";
 
@@ -25,10 +27,44 @@ export function shirtPanels(shell: GarmentPart): GarmentPart[] {
   ];
 }
 
-export function cardiganPanels(shell: GarmentPart): GarmentPart[] {
+/** 반팔의 주머니와 목둘레를 몸통과 같은 곡면에 재단해 가슴이나 겉옷 밖으로 튀어나가지 않게 한다. */
+export function everydayPanels(itemId: string, shell: GarmentPart): GarmentPart[] {
+  switch (itemId) {
+    case "tshirt":
+      return [shell, panel(shell, "crew-binding", "collar"), panel(shell, "breast-pocket", "pocket"),
+        panel(shell, "knit-hem", "hem")];
+    case "scrubs":
+      return [shell, panel(shell, "v-binding", "trim", "#a1dad3"), panel(shell, "breast-pocket", "pocket"),
+        panel(shell, "knit-pockets", "pocket"), panel(shell, "knit-hem", "hem")];
+    case "sailor":
+      return [shell, panel(shell, "sailor-collar", "collar", "#253761"),
+        panel(shell, "sailor-piping", "collar", "#f1edf0"), panel(shell, "ribbon", "bow", "#b52846")];
+    case "dress":
+      return [shell, panel(shell, "dress-collar", "collar", "#fff0e0"),
+        panel(shell, "dress-sash", "belt", "#9a5960")];
+    case "tank":
+      return [shell, panel(shell, "scoop-binding", "collar"), panel(shell, "shoulder-straps", "strap"),
+        panel(shell, "knit-hem", "hem")];
+    default:
+      return [shell];
+  }
+}
+
+/** 덮인 장식은 겉감 위로 비치지 않게 재단에서 빼고 열린 곳에서는 안옷 자체를 보여 준다. */
+export function coveredShirtPanels(parts: GarmentPart[], outer?: string) {
+  if (!outer) return parts;
+  const open = outer === "cardigan" || outer === "blazer";
+  return parts.filter(({ shape }) => {
+    if (shape.kind !== "lathe" || !shape.detail) return true;
+    if (!open) return false;
+    return !["breast-pocket", "knit-hem", "knit-pockets", "dress-sash"].includes(shape.detail);
+  });
+}
+
+export function cardiganPanels(shell: GarmentPart, layered = false): GarmentPart[] {
   return [
-    shell,
-    panel(shell, "knit-inset", "trim", "#fff0d5"),
+    layered ? panel(shell, "knit-body", "body") : shell,
+    layered ? panel(shell, "knit-piping", "trim", "#f9dec1") : panel(shell, "knit-inset", "trim", "#fff0d5"),
     panel(shell, "knit-edge", "hem", "#b37659"),
     panel(shell, "knit-pockets", "pocket"),
     panel(shell, "knit-buttons", "button", "#f8d58e"),
@@ -55,8 +91,8 @@ export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics): GarmentPa
   // 소매가 시작하는 어깨 관절까지 덮은 뒤 양쪽 쇄골을 따라 목 축으로 되돌린다.
   const w = m.shoulderW;
   const zScale = shell.squash?.[2] ?? 1;
-  const shoulder = Math.max(top.radius + Math.abs(top.centerX ?? 0), w * 0.58);
-  const radius = Math.max(chest.radius, shoulder, w * 0.6);
+  const shoulder = Math.max(top.radius + Math.abs(top.centerX ?? 0), w * 0.613);
+  const radius = Math.max(chest.radius, shoulder, w * 0.716);
   const chestDepth = chest.radius * (chest.depth ?? 1) / radius;
   const depth = Math.min(w * 0.41, Math.max(w * 0.35, top.radius * (top.depth ?? 1) * zScale));
   const centerZ = Math.max(-w * 0.04, Math.min(w * 0.04, top.centerZ ?? 0));
@@ -76,7 +112,7 @@ export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics): GarmentPa
         m.torso ? { ...chest, radius, depth: chestDepth } : chest,
         ring(top.y, shoulder, depth, centerZ),
         ring((top.y + neck) / 2, shoulder * 0.97, depth * 0.92, centerZ * 0.6),
-        ring(neck, shoulder * 0.89, depth * 0.82, centerZ * 0.3),
+        ring(neck, shoulder * 0.946, depth * 0.82, centerZ * 0.3),
         ring(neck + rise * 0.16, w * 0.42, w * 0.28),
         ring(neck + rise * 0.29, w * 0.33, w * 0.268),
         ring(neck + rise * 0.4, w * 0.28, w * 0.262),

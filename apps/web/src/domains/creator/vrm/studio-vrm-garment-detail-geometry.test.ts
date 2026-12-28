@@ -188,3 +188,63 @@ describe("몸판을 따라 재단한 여밈과 주머니", () => {
     expect(original.hidden).toEqual(["scarf"]);
   });
 });
+
+describe("겹쳐 입은 상의의 재단", () => {
+  it("안옷을 입히면 가디건 V넥이 실제로 열리고, 벗으면 안감이 돌아온다", () => {
+    const top = { itemId: "shirt", effectiveFit: 1 };
+    function openings(layer?: typeof top) {
+      const [panel] = buildGarmentParts("cardigan", measured, 1, layer);
+      if (panel?.shape.kind !== "lathe") throw new Error("가디건 몸판 누락");
+      const { profile } = panel.shape;
+      const geometry = buildStudioVrmGarmentGeometry(panel.shape);
+      const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geometry, material);
+      const ray = new THREE.Raycaster();
+      try {
+        return [0.24, 0.68, 0.9].map(t => {
+          const y = THREE.MathUtils.lerp(profile[0]!.y, profile[profile.length - 1]!.y, t);
+          ray.set(new THREE.Vector3(0.003, y, 1), new THREE.Vector3(0, 0, -1));
+          return ray.intersectObject(mesh).some(hit => hit.point.z > 0);
+        });
+      } finally {
+        geometry.dispose();
+        material.dispose();
+      }
+    }
+    expect(openings(top)).toEqual([true, false, false]);
+    expect(openings()).toEqual([true, true, true]);
+  });
+
+  it("후드에 가려진 리본과 주머니는 옷을 벗을 때 복구하고, 가디건의 앞트임에선 리본을 살린다", () => {
+    const details = (item: string, layer?: string) => buildGarmentParts(item, measured, 1.4,
+      layer ? { itemId: layer, effectiveFit: 0.8 } : undefined)
+      .flatMap(part => part.shape.kind === "lathe" && part.shape.detail ? [part.shape.detail] : []);
+    expect(details("sailor", "hoodie")).not.toContain("ribbon");
+    expect(details("sailor", "cardigan")).toContain("ribbon");
+    expect(details("scrubs", "hoodie")).not.toContain("breast-pocket");
+    expect(details("tshirt", "cardigan")).not.toContain("breast-pocket");
+    expect(details("sailor")).toContain("ribbon");
+    expect(details("scrubs")).toContain("breast-pocket");
+    expect(details("tshirt")).toContain("breast-pocket");
+  });
+
+  it("겉옷 속에 접힌 안옷의 여유만 줄이고 수동 품은 보존한다", () => {
+    for (const itemId of ["tshirt", "sailor", "shirt", "sweater", "tank", "dress", "scrubs"]) {
+      const before = buildGarmentParts(itemId, measured, 1.4);
+      const top = buildGarmentParts(itemId, measured, 1.4, { itemId: "cardigan", effectiveFit: 0.8 })[0];
+      const outer = buildGarmentParts("cardigan", measured, 0.8, { itemId, effectiveFit: 1.4 })[0];
+      if (top?.shape.kind !== "lathe" || outer?.shape.kind !== "lathe") throw new Error(itemId);
+      const y = 0.12;
+      const widths = [top, outer].map(part => {
+        if (part.shape.kind !== "lathe") throw new Error(itemId);
+        const { profile } = part.shape;
+        const through = y - part.offset[1];
+        const i = profile.findIndex(ring => ring.y > through);
+        const a = profile[i - 1]!, b = profile[i]!;
+        return THREE.MathUtils.lerp(a.radius, b.radius, (through - a.y) / (b.y - a.y));
+      });
+      expect(widths[1]! - widths[0]!, itemId).toBeGreaterThan(0.005);
+      expect(buildGarmentParts(itemId, measured, 1.4)).toEqual(before);
+    }
+  });
+});

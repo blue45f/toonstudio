@@ -56,11 +56,12 @@ export function shapeStudioVrmBlazerSleeveCap(
   joint: THREE.Vector3,
   otherShoulder: THREE.Vector3,
   elbow: THREE.Vector3,
+  distances?: readonly number[],
 ): number[] {
   const inset = otherShoulder.clone().sub(joint).multiplyScalar(0.23);
   const chestWeights: number[] = [];
   for (let i = 0; i < centers.length; i++) {
-    const t = i / (centers.length - 1);
+    const t = distances?.[i] ?? i / (centers.length - 1);
     // 소매산의 넓은 단면을 관절 위에 쌓지 않고 가슴 안쪽의 작은 단면에서 팔로 펼친다.
     const cap = 1 - THREE.MathUtils.smoothstep(t, 0, 0.30);
     centers[i]!.copy(joint).lerp(elbow, t).addScaledVector(inset, cap);

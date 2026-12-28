@@ -39,11 +39,7 @@ import {
   type ResolvedPropAttachment,
   type VrmPropRigMetrics,
 } from "./studio-vrm-prop-rig";
-import {
-  buildPropObject,
-  propDefById,
-  type PropInstance,
-} from "./studio-vrm-props";
+import { buildPropObject, propDefById, type PropInstance } from "./studio-vrm-props";
 import {
   buildStudioVrmGarmentGeometry,
   buildStudioVrmSkinnedGarment,
@@ -52,19 +48,13 @@ import {
 } from "./studio-vrm-skinned-garment";
 import { createStudioVrmSurfaceVertexSampler } from "./studio-vrm-surface-vertex-sampler";
 import { useStudioVrmBackpackStraps } from "./useStudioVrmBackpackStraps";
+import { useStudioVrmWardrobeHair } from "./useStudioVrmWardrobeHair";
+import type { StudioVrmGarmentFitReport } from "./studio-vrm-garment-fit";
 import { useStudioVrmGarmentRegionMaterials } from "./useStudioVrmGarmentRegionMaterials";
 import {
-  buildGarmentParts,
-  sanitizeWardrobeMetrics,
-  wardrobeItemById,
-  type GarmentPart,
-  type LimbMetric,
-  type SideMetric,
-  type Vec3,
-  type WardrobeBone,
-  type WardrobeEquip,
-  type WardrobeMetrics,
-  type WardrobeSlot,
+  buildGarmentParts, sanitizeWardrobeMetrics, wardrobeItemById, type GarmentPart,
+  type LimbMetric, type SideMetric, type Vec3, type WardrobeBone, type WardrobeEquip,
+  type WardrobeMetrics, type WardrobeSlot,
 } from "./studio-vrm-wardrobe";
 import {
   StudioVrmXpbdSkirtAttachment,
@@ -1153,6 +1143,7 @@ export interface StudioVrmWardrobeAttachmentProps {
   readonly equip: WardrobeEquip;
   readonly metrics: WardrobeMetrics;
   readonly effectiveFit: number;
+  readonly outfit: StudioVrmGarmentFitReport["slots"];
   readonly rigRevision?: number;
   readonly onSurfaceReceipt: (
     slot: WardrobeSlot,
@@ -1209,18 +1200,22 @@ function StudioVrmSelectedWardrobeAttachment({
   equip,
   metrics,
   effectiveFit,
+  outfit,
   onSurfaceReceipt,
   onAttachmentStatus,
   mode,
 }: StudioVrmWardrobeAttachmentProps & {
   readonly mode: "skinned-procedural-v1" | "rigid-procedural";
 }) {
+  const adjacent = slot === "top" ? outfit.outer : slot === "outer" ? outfit.top : undefined;
+  const neighborId = adjacent?.itemId, neighborFit = adjacent?.effectiveFit;
   const renderable = useMemo(() => {
     const def = wardrobeItemById(equip.itemId);
     if (!def || def.geometrySource !== mode) {
       return { entries: [], receipt: null, complete: false };
     }
-    const parts = buildGarmentParts(equip.itemId, metrics, effectiveFit);
+    const parts = buildGarmentParts(equip.itemId, metrics, effectiveFit,
+      neighborId && neighborFit ? { itemId: neighborId, effectiveFit: neighborFit } : undefined);
     const name = `wardrobe:${def.slot}:${def.id}`;
     if (mode === "skinned-procedural-v1") {
       const built = assembleSkinnedGarment(
@@ -1266,7 +1261,8 @@ function StudioVrmSelectedWardrobeAttachment({
       receipt: null,
       complete: groups.size > 0 && entries.length === groups.size,
     };
-  }, [vrm, equip.itemId, effectiveFit, metrics, mode]);
+  }, [vrm, equip.itemId, effectiveFit, metrics, mode, neighborId, neighborFit]);
+  useStudioVrmWardrobeHair(vrm, metrics, slot, outfit, renderable.complete);
 
   const entries = renderable.entries;
 
