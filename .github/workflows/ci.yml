@@ -1221,12 +1221,13 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         id: chromium
         shell: bash
         run: |
           if [[ "${{ steps.playwright-cache.outputs.cache-hit }}" == "true" ]]; then
+            pnpm exec playwright install chromium
             pnpm exec playwright install-deps chromium
           else
             pnpm exec playwright install --with-deps chromium
@@ -1236,7 +1237,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: Cloudflare 정적 CSP의 브라우저 연결 허용 범위 검증
         if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main')
         run: pnpm exec tsx scripts/verify-cloudflare-connect-src.mjs
