@@ -255,14 +255,20 @@ export function bindStudioCuttoonStagePointersPublish(
       if (
         tool !== "draw"
         || !session
-        || session.pointerType !== "pen"
+        || (
+          session.pointerType !== "pen"
+          && session.pointerType !== "touch"
+          && session.pointerType !== "mouse"
+        )
         || !drawing
         || (drawing.kind ?? "freehand") !== "freehand"
         || !isStudioStrokePointerEvent(session, pointerEvent)
+        || pointerEvent.pointerType !== session.pointerType
       ) {
         return;
       }
-      const rawState = rawPenInkPreviewStateRef.current;
+      // 터치·마우스는 저지연 커서·보조 가이드만 갱신하고, 원시 예측 잉크 경로는 펜 전용으로 유지한다.
+      const rawState = session.pointerType === "pen" ? rawPenInkPreviewStateRef.current : null;
       const rawCursorWanted = (
         brushCursorRef.current !== null
         && isStudioBrushCursorMode(drawMode)

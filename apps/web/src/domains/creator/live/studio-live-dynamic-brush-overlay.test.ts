@@ -2673,6 +2673,12 @@ describe("StudioLiveDynamicBrushOverlayRenderer", () => {
     expect(presentationCanvas.recordedMarks.length).toBeGreaterThan(0);
     expect(renderer.end(element).status).toBe("settled");
 
+    // Active session keeps hidden coverage warm to prevent per-stroke reallocation; explicit trim parks it.
+    expect([activeCanvas.width, activeCanvas.height]).toEqual([
+      SURFACE.width * 2,
+      SURFACE.height * 2,
+    ]);
+    renderer.trimCoverageBackingStore();
     expect([activeCanvas.width, activeCanvas.height]).toEqual([1, 1]);
     expect([presentationCanvas.width, presentationCanvas.height]).toEqual([
       SURFACE.width * 2,

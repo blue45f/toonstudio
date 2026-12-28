@@ -14,6 +14,12 @@ export interface StudioGpuPresentationDeviceOptions {
    * Tests that exercise the production ownership path should request `shared` explicitly.
    */
   readonly strategy?: StudioGpuPresentationDeviceStrategy;
+  /**
+   * Optional loss callback for dedicated devices (`strategy: "dedicated"` or Vitest default).
+   * Ignored after an explicit `release()`. Shared `fabric-lease` callers should subscribe via
+   * `onStudioGpuDeviceLost` or the presentation surface/runtime handlers.
+   */
+  readonly onDeviceLost?: (info: GPUDeviceLostInfo) => void;
 }
 
 export interface StudioGpuPresentationDevice {
@@ -22,6 +28,8 @@ export interface StudioGpuPresentationDevice {
   readonly deviceEpoch: number;
   readonly canvasFormat: StudioGpuCanvasFormat;
   readonly ownership: "fabric-lease" | "dedicated";
+  /** True after an unintended `device.lost`; stays false after an explicit `release()`. */
+  readonly lost?: boolean;
   /** Idempotently releases this ownership; never destroy a borrowed physical device directly. */
   readonly release: () => void;
 }
@@ -70,6 +78,7 @@ function safeDestroyDedicatedDevice(device: GPUDevice): void {
 async function acquireDedicatedDevice(
   gpu: GPU,
   canvasFormat: StudioGpuCanvasFormat,
+  onDeviceLost?: (info: GPUDeviceLostInfo) => void,
 ): Promise<StudioGpuPresentationDevice | null> {
   try {
     const adapter = await gpu.requestAdapter({
@@ -77,12 +86,39 @@ async function acquireDedicatedDevice(
     });
     if (!adapter) return null;
     const device = await adapter.requestDevice();
+    let lost = false;
+    let releasedByCaller = false;
+    const lostPromise = (device as { readonly lost?: Promise<GPUDeviceLostInfo> }).lost;
+    if (lostPromise && typeof lostPromise.then === "function") {
+      void lostPromise.then(
+        (info) => {
+          if (releasedByCaller) return;
+          lost = true;
+          if (!onDeviceLost) return;
+          try {
+            onDeviceLost(info);
+          } catch {
+            // Consumer callback failures must not surface as unhandled promise rejections.
+          }
+        },
+        () => {
+          if (releasedByCaller) return;
+          lost = true;
+        },
+      );
+    }
     return Object.freeze({
       device,
       deviceEpoch: 1,
       canvasFormat,
       ownership: "dedicated" as const,
-      release: once(() => safeDestroyDedicatedDevice(device)),
+      get lost() {
+        return lost;
+      },
+      release: once(() => {
+        releasedByCaller = true;
+        safeDestroyDedicatedDevice(device);
+      }),
     });
   } catch {
     return null;
@@ -104,6 +140,9 @@ async function acquireSharedDevice(
     deviceEpoch: lease.epoch,
     canvasFormat,
     ownership: "fabric-lease" as const,
+    get lost() {
+      return lease.lost;
+    },
     release: once(() => lease.release()),
   });
 }
@@ -125,6 +164,6 @@ export async function acquireStudioGpuPresentationDevice(
   if (!canvasFormat) return null;
 
   return resolvedStrategy(options?.strategy) === "dedicated"
-    ? acquireDedicatedDevice(gpu, canvasFormat)
+    ? acquireDedicatedDevice(gpu, canvasFormat, options?.onDeviceLost)
     : acquireSharedDevice(gpu, canvasFormat);
 }

@@ -48,6 +48,7 @@ const MAX_SYNCHRONOUS_HASH_BYTES = MEBIBYTE;
 export interface StudioPhysicsParticleWorkerSnapshotOptions {
   readonly signal?: AbortSignal;
   readonly isCurrent?: () => boolean;
+  readonly assumeExclusiveBufferOwnership?: boolean;
 }
 
 class StudioPhysicsParticleWorkerSnapshotCancelled extends Error {}
@@ -97,16 +98,18 @@ async function copyFloat32Cooperatively(
   options: StudioPhysicsParticleWorkerSnapshotOptions,
   predicate: (value: number, index: number) => boolean =
     (value) => Number.isFinite(value),
+  seen: Set<ArrayBuffer> | null = null,
 ): Promise<Float32Array | null> {
   assertSnapshotCurrent(options);
-  const output = new Float32Array(source.length);
+  const adopt = seen !== null && canAdoptExclusiveView(source, seen);
+  const output = adopt ? source : new Float32Array(source.length);
   const chunkElements = COOPERATIVE_COPY_BYTES / Float32Array.BYTES_PER_ELEMENT;
   for (let offset = 0; offset < source.length; offset += chunkElements) {
     const end = Math.min(source.length, offset + chunkElements);
     for (let index = offset; index < end; index += 1) {
       const value = source[index];
       if (!predicate(value, index)) return null;
-      output[index] = value;
+      if (!adopt) output[index] = value;
     }
     if (end < source.length) {
       await yieldToEventLoop(options);
@@ -119,8 +122,10 @@ async function copyFloat32Cooperatively(
 async function copyUint32Cooperatively(
   source: Uint32Array,
   options: StudioPhysicsParticleWorkerSnapshotOptions,
+  seen: Set<ArrayBuffer> | null = null,
 ): Promise<Uint32Array> {
   assertSnapshotCurrent(options);
+  if (seen !== null && canAdoptExclusiveView(source, seen)) return source;
   const output = new Uint32Array(source.length);
   const chunkElements = COOPERATIVE_COPY_BYTES / Uint32Array.BYTES_PER_ELEMENT;
   for (let offset = 0; offset < source.length; offset += chunkElements) {
@@ -336,7 +341,9 @@ async function hashBytesCooperatively(
 ): Promise<`sha256:${string}`> {
   assertSnapshotCurrent(options);
   const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-  if (bytes.byteLength <= MAX_SYNCHRONOUS_HASH_BYTES) return hashBytes(value);
+  if (bytes.byteLength <= MAX_SYNCHRONOUS_HASH_BYTES) {
+    return `sha256:${sha256HexPortable(bytes)}`;
+  }
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
     throw new TypeError(
@@ -669,11 +676,28 @@ function replayFingerprintFor(
   }));
 }
 
-function ownedTransferBuffer(value: ArrayBufferView): ArrayBuffer {
-  if (!(value.buffer instanceof ArrayBuffer)) {
-    throw new TypeError("Particle Worker transfer buffer is not owned");
-  }
-  return value.buffer;
+function isStandaloneOwnedBuffer(view: ArrayBufferView): view is ArrayBufferView<ArrayBuffer> {
+  return view.buffer instanceof ArrayBuffer
+    && view.byteOffset === 0
+    && view.byteLength === view.buffer.byteLength;
+}
+
+function canAdoptExclusiveView(view: ArrayBufferView, seen: Set<ArrayBuffer>): boolean {
+  if (!isStandaloneOwnedBuffer(view) || seen.has(view.buffer)) return false;
+  seen.add(view.buffer);
+  return true;
+}
+
+function ownFloat32(source: Float32Array, seen: Set<ArrayBuffer> | null): Float32Array {
+  return seen && canAdoptExclusiveView(source, seen) ? source : new Float32Array(source);
+}
+
+function ownUint32(source: Uint32Array, seen: Set<ArrayBuffer> | null): Uint32Array {
+  return seen && canAdoptExclusiveView(source, seen) ? source : new Uint32Array(source);
+}
+
+function addTransferBuffer(target: Set<ArrayBuffer>, view: ArrayBufferView): void {
+  if (view.byteLength > 0 && isStandaloneOwnedBuffer(view)) target.add(view.buffer);
 }
 
 function clonePlain(
@@ -830,9 +854,10 @@ function packedStrokeLength(samples: Float32Array): number {
 
 function artifactDataHash(
   artifact: StudioPhysicsParticleBrushArtifact,
+  emitterHash: `sha256:${string}` = hashBytes(artifact.emitterStations),
 ): `sha256:${string}` {
   const hashes: string[] = [
-    hashBytes(artifact.emitterStations),
+    emitterHash,
     hashBytes(artifact.path.positions),
     hashBytes(artifact.path.particleIndices),
     hashBytes(artifact.path.spawnIndices),
@@ -858,15 +883,17 @@ function artifactDataHash(
 
 function computedArtifactHash(
   artifact: StudioPhysicsParticleBrushArtifact,
+  emitterHash?: `sha256:${string}`,
 ): `sha256:${string}` {
   return hashText(
-    `${artifact.replayFingerprint}\n${artifactDataHash(artifact)}`,
+    `${artifact.replayFingerprint}\n${artifactDataHash(artifact, emitterHash)}`,
   );
 }
 
 function copyArtifact(
   value: unknown,
   expectedOutputBytes?: number,
+  seen: Set<ArrayBuffer> | null = null,
 ): StudioPhysicsParticleBrushArtifact | null {
   try {
     if (!plainRecord(value)) return null;
@@ -1021,29 +1048,31 @@ function copyArtifact(
     );
     if (computedOutputBytes !== outputBytes) return null;
 
+    const ownedEmitterStations = ownFloat32(emitterStations, seen);
+    const emitterHash = hashBytes(ownedEmitterStations);
+    if (emitterHash !== strokeFingerprint) return null;
     const connectors = connectorSource
       ? Object.freeze({
-        segments: new Float32Array(connectorSource.segments),
-        spawnIndices: new Uint32Array(connectorSource.spawnIndices),
-        stepIndices: new Uint32Array(connectorSource.stepIndices),
-        alpha: new Float32Array(connectorSource.alpha),
-        weight: new Float32Array(connectorSource.weight),
-        glow: new Float32Array(connectorSource.glow),
+        segments: ownFloat32(connectorSource.segments, seen),
+        spawnIndices: ownUint32(connectorSource.spawnIndices, seen),
+        stepIndices: ownUint32(connectorSource.stepIndices, seen),
+        alpha: ownFloat32(connectorSource.alpha, seen),
+        weight: ownFloat32(connectorSource.weight, seen),
+        glow: ownFloat32(connectorSource.glow, seen),
       })
       : null;
-    const ownedEmitterStations = new Float32Array(emitterStations);
     const path: StudioPhysicsParticlePathArtifact = Object.freeze({
-      positions: new Float32Array(pathPositions),
-      particleIndices: new Uint32Array(pathParticleIndices),
-      spawnIndices: new Uint32Array(pathSpawnIndices),
-      stepIndices: new Uint32Array(pathStepIndices),
+      positions: ownFloat32(pathPositions, seen),
+      particleIndices: ownUint32(pathParticleIndices, seen),
+      spawnIndices: ownUint32(pathSpawnIndices, seen),
+      stepIndices: ownUint32(pathStepIndices, seen),
     });
     const deposition: StudioPhysicsParticleDepositionArtifact = Object.freeze({
-      positions: new Float32Array(depositionPositions),
-      radius: new Float32Array(depositionRadius),
-      alpha: new Float32Array(depositionAlpha),
-      weight: new Float32Array(depositionWeight),
-      glow: new Float32Array(depositionGlow),
+      positions: ownFloat32(depositionPositions, seen),
+      radius: ownFloat32(depositionRadius, seen),
+      alpha: ownFloat32(depositionAlpha, seen),
+      weight: ownFloat32(depositionWeight, seen),
+      glow: ownFloat32(depositionGlow, seen),
     });
     const artifact = Object.freeze({
       kind,
@@ -1076,10 +1105,7 @@ function copyArtifact(
       artifactHash: artifactHash as `sha256:${string}`,
       outputBytes,
     });
-    if (
-      hashBytes(ownedEmitterStations) !== artifact.strokeFingerprint
-      || computedArtifactHash(artifact) !== artifact.artifactHash
-    ) return null;
+    if (computedArtifactHash(artifact, emitterHash) !== artifact.artifactHash) return null;
     return artifact;
   } catch {
     return null;
@@ -1090,6 +1116,7 @@ async function copyArtifactCooperatively(
   value: unknown,
   options: StudioPhysicsParticleWorkerSnapshotOptions,
   expectedOutputBytes?: number,
+  seen: Set<ArrayBuffer> | null = null,
 ): Promise<StudioPhysicsParticleBrushArtifact | null> {
   assertSnapshotCurrent(options);
   if (!plainRecord(value)) return null;
@@ -1253,41 +1280,18 @@ async function copyArtifactCooperatively(
       outputBytesFor(spawnCount, pointCount, connectorCount) !== outputBytes
     ) return null;
 
-    const emitterStations = await copyFloat32Cooperatively(
-      emitterSource,
-      options,
-    );
-    const pathPositions = await copyFloat32Cooperatively(
-      pathPositionsSource,
-      options,
-    );
-    const depositionPositions = await copyFloat32Cooperatively(
-      depositionPositionsSource,
-      options,
-    );
-    const depositionRadius = await copyFloat32Cooperatively(
-      depositionRadiusSource,
-      options,
-      (entry) => Number.isFinite(entry) && entry >= 0,
-    );
-    const depositionAlpha = await copyFloat32Cooperatively(
-      depositionAlphaSource,
-      options,
-      (entry) => Number.isFinite(entry) && entry >= 0 && entry <= 1,
-    );
-    const depositionWeight = await copyFloat32Cooperatively(
-      depositionWeightSource,
-      options,
-      (entry) => Number.isFinite(entry) && entry >= 0,
-    );
-    const depositionGlow = await copyFloat32Cooperatively(
-      depositionGlowSource,
-      options,
-      (entry) => Number.isFinite(entry) && entry >= 0,
-    );
+    const emitterStations = await copyFloat32Cooperatively(emitterSource, options, undefined, seen);
+    if (!emitterStations) return null;
+    const emitterHash = await hashBytesCooperatively(emitterStations, options);
+    if (emitterHash !== strokeFingerprint) return null;
+    const pathPositions = await copyFloat32Cooperatively(pathPositionsSource, options, undefined, seen);
+    const depositionPositions = await copyFloat32Cooperatively(depositionPositionsSource, options, undefined, seen);
+    const depositionRadius = await copyFloat32Cooperatively(depositionRadiusSource, options, (entry) => Number.isFinite(entry) && entry >= 0, seen);
+    const depositionAlpha = await copyFloat32Cooperatively(depositionAlphaSource, options, (entry) => Number.isFinite(entry) && entry >= 0 && entry <= 1, seen);
+    const depositionWeight = await copyFloat32Cooperatively(depositionWeightSource, options, (entry) => Number.isFinite(entry) && entry >= 0, seen);
+    const depositionGlow = await copyFloat32Cooperatively(depositionGlowSource, options, (entry) => Number.isFinite(entry) && entry >= 0, seen);
     if (
-      !emitterStations
-      || !pathPositions
+      !pathPositions
       || !depositionPositions
       || !depositionRadius
       || !depositionAlpha
@@ -1296,9 +1300,9 @@ async function copyArtifactCooperatively(
     ) return null;
     const path = Object.freeze({
       positions: pathPositions,
-      particleIndices: await copyUint32Cooperatively(pathParticleSource, options),
-      spawnIndices: await copyUint32Cooperatively(pathSpawnSource, options),
-      stepIndices: await copyUint32Cooperatively(pathStepSource, options),
+      particleIndices: await copyUint32Cooperatively(pathParticleSource, options, seen),
+      spawnIndices: await copyUint32Cooperatively(pathSpawnSource, options, seen),
+      stepIndices: await copyUint32Cooperatively(pathStepSource, options, seen),
     });
     const deposition = Object.freeze({
       positions: depositionPositions,
@@ -1309,33 +1313,15 @@ async function copyArtifactCooperatively(
     });
     let connectors: StudioPhysicsParticleConnectorArtifact | null = null;
     if (connectorSources) {
-      const segments = await copyFloat32Cooperatively(
-        connectorSources.segments,
-        options,
-      );
-      const alpha = await copyFloat32Cooperatively(
-        connectorSources.alpha,
-        options,
-      );
-      const weight = await copyFloat32Cooperatively(
-        connectorSources.weight,
-        options,
-      );
-      const glow = await copyFloat32Cooperatively(
-        connectorSources.glow,
-        options,
-      );
+      const segments = await copyFloat32Cooperatively(connectorSources.segments, options, undefined, seen);
+      const alpha = await copyFloat32Cooperatively(connectorSources.alpha, options, undefined, seen);
+      const weight = await copyFloat32Cooperatively(connectorSources.weight, options, undefined, seen);
+      const glow = await copyFloat32Cooperatively(connectorSources.glow, options, undefined, seen);
       if (!segments || !alpha || !weight || !glow) return null;
       connectors = Object.freeze({
         segments,
-        spawnIndices: await copyUint32Cooperatively(
-          connectorSources.spawnIndices,
-          options,
-        ),
-        stepIndices: await copyUint32Cooperatively(
-          connectorSources.stepIndices,
-          options,
-        ),
+        spawnIndices: await copyUint32Cooperatively(connectorSources.spawnIndices, options, seen),
+        stepIndices: await copyUint32Cooperatively(connectorSources.stepIndices, options, seen),
         alpha,
         weight,
         glow,
@@ -1368,9 +1354,8 @@ async function copyArtifactCooperatively(
       artifactHash: artifactHash as `sha256:${string}`,
       outputBytes,
     });
-    const hashes: string[] = [];
+    const hashes: string[] = [emitterHash];
     for (const plane of [
-      artifact.emitterStations,
       artifact.path.positions,
       artifact.path.particleIndices,
       artifact.path.spawnIndices,
@@ -1392,11 +1377,8 @@ async function copyArtifactCooperatively(
       ]) hashes.push(await hashBytesCooperatively(plane, options));
     } else hashes.push("connectors:null");
     if (
-      await hashBytesCooperatively(artifact.emitterStations, options)
-        !== artifact.strokeFingerprint
-      || hashText(
-        `${artifact.replayFingerprint}\n${hashText(hashes.join("\n"))}`,
-      ) !== artifact.artifactHash
+      hashText(`${artifact.replayFingerprint}\n${hashText(hashes.join("\n"))}`)
+        !== artifact.artifactHash
     ) return null;
     return artifact;
   } catch (error) {
@@ -1407,32 +1389,34 @@ async function copyArtifactCooperatively(
   }
 }
 
-function artifactTransfers(
+function collectArtifactTransfers(
   artifact: StudioPhysicsParticleBrushArtifact,
-): Transferable[] {
-  const buffers: ArrayBuffer[] = [
-    ownedTransferBuffer(artifact.emitterStations),
-    ownedTransferBuffer(artifact.path.positions),
-    ownedTransferBuffer(artifact.path.particleIndices),
-    ownedTransferBuffer(artifact.path.spawnIndices),
-    ownedTransferBuffer(artifact.path.stepIndices),
-    ownedTransferBuffer(artifact.deposition.positions),
-    ownedTransferBuffer(artifact.deposition.radius),
-    ownedTransferBuffer(artifact.deposition.alpha),
-    ownedTransferBuffer(artifact.deposition.weight),
-    ownedTransferBuffer(artifact.deposition.glow),
-  ];
+  target: Set<ArrayBuffer>,
+): void {
+  addTransferBuffer(target, artifact.emitterStations);
+  addTransferBuffer(target, artifact.path.positions);
+  addTransferBuffer(target, artifact.path.particleIndices);
+  addTransferBuffer(target, artifact.path.spawnIndices);
+  addTransferBuffer(target, artifact.path.stepIndices);
+  addTransferBuffer(target, artifact.deposition.positions);
+  addTransferBuffer(target, artifact.deposition.radius);
+  addTransferBuffer(target, artifact.deposition.alpha);
+  addTransferBuffer(target, artifact.deposition.weight);
+  addTransferBuffer(target, artifact.deposition.glow);
   if (artifact.connectors) {
-    buffers.push(
-      ownedTransferBuffer(artifact.connectors.segments),
-      ownedTransferBuffer(artifact.connectors.spawnIndices),
-      ownedTransferBuffer(artifact.connectors.stepIndices),
-      ownedTransferBuffer(artifact.connectors.alpha),
-      ownedTransferBuffer(artifact.connectors.weight),
-      ownedTransferBuffer(artifact.connectors.glow),
-    );
+    addTransferBuffer(target, artifact.connectors.segments);
+    addTransferBuffer(target, artifact.connectors.spawnIndices);
+    addTransferBuffer(target, artifact.connectors.stepIndices);
+    addTransferBuffer(target, artifact.connectors.alpha);
+    addTransferBuffer(target, artifact.connectors.weight);
+    addTransferBuffer(target, artifact.connectors.glow);
   }
-  return [...new Set(buffers)];
+}
+
+function artifactTransfers(artifact: StudioPhysicsParticleBrushArtifact): Transferable[] {
+  const buffers = new Set<ArrayBuffer>();
+  collectArtifactTransfers(artifact, buffers);
+  return [...buffers];
 }
 
 export function packStudioPhysicsParticleWorkerSamples(
@@ -1476,6 +1460,7 @@ export function packStudioPhysicsParticleWorkerSamples(
 
 function copyFlowField(
   value: unknown,
+  seen: Set<ArrayBuffer> | null = null,
 ): StudioPhysicsParticleWorkerWireFlowField | null {
   try {
     if (
@@ -1520,7 +1505,7 @@ function copyFlowField(
       originX,
       originY,
       cellSize,
-      heights: new Float32Array(heights),
+      heights: ownFloat32(heights, seen),
     });
   } catch {
     return null;
@@ -1530,6 +1515,7 @@ function copyFlowField(
 async function copyFlowFieldCooperatively(
   value: unknown,
   options: StudioPhysicsParticleWorkerSnapshotOptions,
+  seen: Set<ArrayBuffer> | null = null,
 ): Promise<StudioPhysicsParticleWorkerWireFlowField | null> {
   assertSnapshotCurrent(options);
   try {
@@ -1567,7 +1553,7 @@ async function copyFlowFieldCooperatively(
       || source.length !== cellCount
       || source.byteLength !== cellCount * Float32Array.BYTES_PER_ELEMENT
     ) return null;
-    const heights = await copyFloat32Cooperatively(source, options);
+    const heights = await copyFloat32Cooperatively(source, options, undefined, seen);
     if (!heights) return null;
     assertSnapshotCurrent(options);
     return Object.freeze({
@@ -1588,7 +1574,9 @@ async function copyFlowFieldCooperatively(
 
 export function snapshotStudioPhysicsParticleWorkerRequest(
   value: unknown,
+  options: StudioPhysicsParticleWorkerSnapshotOptions = {},
 ): StudioPhysicsParticleWorkerRequestSnapshot {
+  const seen = options.assumeExclusiveBufferOwnership ? new Set<ArrayBuffer>() : null;
   if (!plainRecord(value)) {
     return Object.freeze({ ok: false, reason: "invalid-request" });
   }
@@ -1634,7 +1622,7 @@ export function snapshotStudioPhysicsParticleWorkerRequest(
   if (!samplesInput.every(Number.isFinite)) {
     return Object.freeze({ ok: false, reason: "invalid-request" });
   }
-  const samples = new Float32Array(samplesInput);
+  const samples = ownFloat32(samplesInput, seen);
   for (
     let offset = 0;
     offset < samples.length;
@@ -1655,7 +1643,7 @@ export function snapshotStudioPhysicsParticleWorkerRequest(
   if (!recipe) return Object.freeze({ ok: false, reason: "invalid-request" });
   let flowField: StudioPhysicsParticleWorkerWireFlowField | undefined;
   if (flowFieldInput !== undefined) {
-    const copied = copyFlowField(flowFieldInput);
+    const copied = copyFlowField(flowFieldInput, seen);
     if (!copied) return Object.freeze({ ok: false, reason: "invalid-request" });
     flowField = copied;
   }
@@ -1760,7 +1748,7 @@ export function snapshotStudioPhysicsParticleWorkerRequest(
     Readonly<{ previous: StudioPhysicsParticleBrushArtifact }>
     | undefined;
   if (appendInput) {
-    const previous = copyArtifact(previousInput, previousOutputBytes);
+    const previous = copyArtifact(previousInput, previousOutputBytes, seen);
     if (!previous) return Object.freeze({ ok: false, reason: "invalid-request" });
     if (
       previous.mode !== recipe.mode
@@ -1817,6 +1805,7 @@ async function snapshotStudioPhysicsParticleWorkerBaseCooperatively(
     flowField: unknown;
   }>,
   options: StudioPhysicsParticleWorkerSnapshotOptions,
+  seen: Set<ArrayBuffer> | null = null,
 ): Promise<StudioPhysicsParticleWorkerRequestSnapshot> {
   assertSnapshotCurrent(options);
   const { requestEpoch, recipe: recipeInput, samples: samplesInput } = input;
@@ -1853,13 +1842,14 @@ async function snapshotStudioPhysicsParticleWorkerBaseCooperatively(
       if (channel === 4 || channel === 5) return entry >= -1 && entry <= 1;
       return true;
     },
+    seen,
   );
   if (!samples) return Object.freeze({ ok: false, reason: "invalid-request" });
   assertSnapshotCurrent(options);
 
   let flowField: StudioPhysicsParticleWorkerWireFlowField | undefined;
   if (input.flowField !== undefined) {
-    const copied = await copyFlowFieldCooperatively(input.flowField, options);
+    const copied = await copyFlowFieldCooperatively(input.flowField, options, seen);
     if (!copied) return Object.freeze({ ok: false, reason: "invalid-request" });
     flowField = copied;
   }
@@ -2007,12 +1997,13 @@ export async function snapshotStudioPhysicsParticleWorkerRequestCooperatively(
     return Object.freeze({ ok: false, reason: "invalid-request" });
   }
   assertSnapshotCurrent(options);
+  const seen = options.assumeExclusiveBufferOwnership ? new Set<ArrayBuffer>() : null;
   const base = await snapshotStudioPhysicsParticleWorkerBaseCooperatively({
     requestEpoch,
     recipe,
     samples,
     flowField,
-  }, options);
+  }, options, seen);
   assertSnapshotCurrent(options);
   if (!base.ok || append === undefined) return base;
   if (!plainRecord(append) || !onlyKeys(append, ["previous"])) {
@@ -2075,6 +2066,7 @@ export async function snapshotStudioPhysicsParticleWorkerRequestCooperatively(
     previousInput,
     options,
     previousOutputBytes,
+    seen,
   );
   if (
     !previous
@@ -2104,16 +2096,15 @@ export async function snapshotStudioPhysicsParticleWorkerRequestCooperatively(
 export function studioPhysicsParticleWorkerRequestTransfers(
   message: StudioPhysicsParticleWorkerExecuteMessage,
 ): Transferable[] {
-  const buffers: ArrayBuffer[] = [
-    ownedTransferBuffer(message.request.samples),
-  ];
+  const buffers = new Set<ArrayBuffer>();
+  addTransferBuffer(buffers, message.request.samples);
   if (message.request.flowField) {
-    buffers.push(ownedTransferBuffer(message.request.flowField.heights));
+    addTransferBuffer(buffers, message.request.flowField.heights);
   }
   if (message.request.append) {
-    buffers.push(...artifactTransfers(message.request.append.previous) as ArrayBuffer[]);
+    collectArtifactTransfers(message.request.append.previous, buffers);
   }
-  return [...new Set(buffers)];
+  return [...buffers];
 }
 
 export function studioPhysicsParticleWireRequestToProviderRequest(
@@ -2154,6 +2145,7 @@ export function studioPhysicsParticleWireRequestToProviderRequest(
 
 function copyReceipt(
   value: unknown,
+  seen: Set<ArrayBuffer> | null = null,
 ): StudioPhysicsParticleBrushReceipt | null {
   if (
     !plainRecord(value)
@@ -2211,7 +2203,7 @@ function copyReceipt(
     || outputSnapshotResidentBytes
       > STUDIO_PHYSICS_PARTICLE_WORKER_LIMITS.maxResidentBytes
   ) return null;
-  const artifact = copyArtifact(value.artifact);
+  const artifact = copyArtifact(value.artifact, value.outputBytes, seen);
   if (!artifact) return null;
   const connectorSegmentCount = artifact.connectors
     ? artifact.connectors.segments.length / 4
@@ -2335,10 +2327,12 @@ async function copyReceiptCooperatively(
     || outputSnapshotResidentBytes
       > STUDIO_PHYSICS_PARTICLE_WORKER_LIMITS.maxResidentBytes
   ) return null;
+  const seen = options.assumeExclusiveBufferOwnership ? new Set<ArrayBuffer>() : null;
   const artifact = await copyArtifactCooperatively(
     value.artifact,
     options,
     value.outputBytes,
+    seen,
   );
   if (!artifact) return null;
   const connectorSegmentCount = artifact.connectors
@@ -2467,10 +2461,12 @@ export function studioPhysicsParticleWorkerFailure(
 
 export function snapshotStudioPhysicsParticleWorkerResult(
   value: unknown,
+  options: StudioPhysicsParticleWorkerSnapshotOptions = {},
 ): StudioPhysicsParticleWorkerResult | null {
   if (!plainRecord(value)) return null;
   if (value.status === "completed" && onlyKeys(value, ["status", "receipt"])) {
-    const receipt = copyReceipt(value.receipt);
+    const seen = options.assumeExclusiveBufferOwnership ? new Set<ArrayBuffer>() : null;
+    const receipt = copyReceipt(value.receipt, seen);
     return receipt
       ? Object.freeze({ status: "completed" as const, receipt })
       : null;
@@ -2509,6 +2505,7 @@ export function snapshotStudioPhysicsParticleWorkerResult(
 
 export function snapshotStudioPhysicsParticleWorkerInboundMessage(
   value: unknown,
+  options: StudioPhysicsParticleWorkerSnapshotOptions = {},
 ): StudioPhysicsParticleWorkerInboundMessage | null {
   if (
     !plainRecord(value)
@@ -2526,6 +2523,7 @@ export function snapshotStudioPhysicsParticleWorkerInboundMessage(
   ) {
     const snapshot = snapshotStudioPhysicsParticleWorkerRequest(
       value.request,
+      options,
     );
     if (!snapshot.ok) return null;
     return Object.freeze({
@@ -2566,6 +2564,7 @@ export function snapshotStudioPhysicsParticleWorkerInboundMessage(
 
 export function snapshotStudioPhysicsParticleWorkerOutboundMessage(
   value: unknown,
+  options: StudioPhysicsParticleWorkerSnapshotOptions = {},
 ): StudioPhysicsParticleWorkerOutboundMessage | null {
   if (
     !plainRecord(value)
@@ -2602,7 +2601,7 @@ export function snapshotStudioPhysicsParticleWorkerOutboundMessage(
     && positiveInteger(value.requestEpoch)
     && positiveInteger(value.workerSequence)
   ) {
-    const result = snapshotStudioPhysicsParticleWorkerResult(value.result);
+    const result = snapshotStudioPhysicsParticleWorkerResult(value.result, options);
     if (!result) return null;
     return Object.freeze({
       type: "studio-physics-particle/result",
@@ -2627,7 +2626,7 @@ export async function snapshotStudioPhysicsParticleWorkerOutboundMessageCooperat
     || typeof value.type !== "string"
   ) return null;
   if (value.type === "studio-physics-particle/ready") {
-    return snapshotStudioPhysicsParticleWorkerOutboundMessage(value);
+    return snapshotStudioPhysicsParticleWorkerOutboundMessage(value, options);
   }
   if (
     value.type === "studio-physics-particle/result"
@@ -2637,7 +2636,7 @@ export async function snapshotStudioPhysicsParticleWorkerOutboundMessageCooperat
     && nonNegativeInteger(value.result.receipt.outputBytes)
     && value.result.receipt.outputBytes <= COOPERATIVE_COPY_BYTES
   ) {
-    return snapshotStudioPhysicsParticleWorkerOutboundMessage(value);
+    return snapshotStudioPhysicsParticleWorkerOutboundMessage(value, options);
   }
   if (
     value.type === "studio-physics-particle/result"

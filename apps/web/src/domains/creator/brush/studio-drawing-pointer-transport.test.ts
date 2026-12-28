@@ -314,6 +314,91 @@ describe("studio drawing pointer transport", () => {
     }
   });
 
+  it("opts in touch and mouse to preview-only pointerrawupdate while rejecting mismatched pointerId or pointerType", () => {
+    for (const pointerType of ["touch", "mouse"] as const) {
+      const windowTarget = new TestEventTarget();
+      const controller = createStudioDrawingPointerTransportController({
+        windowTarget,
+        enableHighFreqPointerRawUpdate: true,
+      });
+      const down = pointerEvent("pointerdown", { pointerType, pointerId: 11 });
+      const spies = portSpies();
+      controller.updatePorts(spies.ports);
+      controller.start({ pointerEvent: down, session: pointerSession(down), stage: null });
+
+      expect(windowTarget.listenerCount("pointerrawupdate")).toBe(1);
+      expect(windowTarget.listenerCount()).toBe(6);
+
+      // 다중 터치/팜 리젝션: pointerId 불일치 또는 pointerType 불일치는 무시한다.
+      const foreignId = pointerEvent("pointerrawupdate", {
+        pointerType,
+        pointerId: 12,
+        timeStamp: 2,
+      });
+      const mismatchedType = pointerEvent("pointerrawupdate", {
+        pointerType: pointerType === "touch" ? "pen" : "touch",
+        pointerId: 11,
+        timeStamp: 3,
+      });
+      const matchingRaw = pointerEvent("pointerrawupdate", {
+        pointerType,
+        pointerId: 11,
+        timeStamp: 4,
+      });
+      windowTarget.emit("pointerrawupdate", foreignId);
+      windowTarget.emit("pointerrawupdate", mismatchedType);
+      windowTarget.emit("pointerrawupdate", matchingRaw);
+
+      expect(spies.onRawPreviewMove).toHaveBeenCalledTimes(1);
+      expect(spies.onRawPreviewMove).toHaveBeenCalledWith(matchingRaw);
+      expect(spies.onAuthoritativeMove).not.toHaveBeenCalled();
+      expect(controller.getDiagnostics()).toMatchObject({
+        authoritativeMoveDeliveries: 0,
+        rawPreviewDeliveries: 1,
+      });
+
+      controller.release();
+      expect(windowTarget.listenerCount("pointerrawupdate")).toBe(0);
+    }
+  });
+
+  it("never attaches pointerrawupdate for unknown pointerType even when opted in", () => {
+    const windowTarget = new TestEventTarget();
+    const controller = createStudioDrawingPointerTransportController({
+      windowTarget,
+      enableHighFreqPointerRawUpdate: true,
+    });
+    const down = pointerEvent("pointerdown", { pointerType: "" });
+    controller.updatePorts(portSpies().ports);
+    controller.start({ pointerEvent: down, session: pointerSession(down), stage: null });
+
+    expect(windowTarget.listenerCount("pointerrawupdate")).toBe(0);
+    expect(windowTarget.listenerCount()).toBe(5);
+    controller.release();
+  });
+
+  it("ignores palm or mismatched pointerType raw updates during an active pen session", () => {
+    const windowTarget = new TestEventTarget();
+    const controller = createStudioDrawingPointerTransportController({ windowTarget });
+    const down = pointerEvent("pointerdown", { pointerType: "pen", pointerId: 7 });
+    const spies = portSpies();
+    controller.updatePorts(spies.ports);
+    controller.start({ pointerEvent: down, session: pointerSession(down), stage: null });
+
+    windowTarget.emit(
+      "pointerrawupdate",
+      pointerEvent("pointerrawupdate", { pointerType: "touch", pointerId: 99, timeStamp: 2 })
+    );
+    windowTarget.emit(
+      "pointerrawupdate",
+      pointerEvent("pointerrawupdate", { pointerType: "touch", pointerId: 7, timeStamp: 3 })
+    );
+
+    expect(spies.onRawPreviewMove).not.toHaveBeenCalled();
+    expect(controller.getDiagnostics().rawPreviewDeliveries).toBe(0);
+    controller.release();
+  });
+
   it("finishes released mouse contact without routing the hover coordinate as final ink", () => {
     const windowTarget = new TestEventTarget();
     const controller = createStudioDrawingPointerTransportController({ windowTarget });

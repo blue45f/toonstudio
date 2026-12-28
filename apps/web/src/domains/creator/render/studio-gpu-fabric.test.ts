@@ -284,6 +284,66 @@ describe("studio-gpu-fabric: 기능 프로브 캐시", () => {
     await flushMicrotasks();
     expect(getStudioGpuFabricCapabilities()).toBeNull();
   });
+
+  it("어댑터가 timestamp-query 를 지원하면 requiredFeatures 로 요청한다", async () => {
+    const harness = createFakeDevice(true);
+    const requestDevice = vi.fn(async (_descriptor?: GPUDeviceDescriptor) => harness.device);
+    const requestAdapter = vi.fn(async () => ({
+      features: new Set(["timestamp-query"]),
+      requestDevice,
+    }));
+    const gpu = { requestAdapter } as unknown as GPU;
+
+    await acquireStudioGpuDevice({ gpu });
+
+    expect(requestDevice).toHaveBeenCalledTimes(1);
+    expect(requestDevice).toHaveBeenCalledWith({
+      requiredFeatures: ["timestamp-query"],
+    });
+    expect(getStudioGpuFabricCapabilities()!.timestampQuery).toBe(true);
+  });
+
+  it("어댑터가 timestamp-query 를 미지원하면 옵션 없이 requestDevice 를 호출한다", async () => {
+    const harness = createFakeDevice(false);
+    const requestDevice = vi.fn(async (_descriptor?: GPUDeviceDescriptor) => harness.device);
+    const requestAdapter = vi.fn(async () => ({
+      features: new Set<string>(),
+      requestDevice,
+    }));
+    const gpu = { requestAdapter } as unknown as GPU;
+
+    await acquireStudioGpuDevice({ gpu });
+
+    expect(requestDevice).toHaveBeenCalledTimes(1);
+    expect(requestDevice).toHaveBeenCalledWith();
+    expect(getStudioGpuFabricCapabilities()!.timestampQuery).toBe(false);
+  });
+
+  it("timestamp-query 요구로 requestDevice 가 던지면 옵션 없이 재시도해 디바이스를 획득한다", async () => {
+    const harness = createFakeDevice(false);
+    const requestDevice = vi.fn(async (descriptor?: GPUDeviceDescriptor) => {
+      if (descriptor?.requiredFeatures?.includes("timestamp-query")) {
+        throw new Error("timestamp-query rejected by driver");
+      }
+      return harness.device;
+    });
+    const requestAdapter = vi.fn(async () => ({
+      features: new Set(["timestamp-query"]),
+      requestDevice,
+    }));
+    const gpu = { requestAdapter } as unknown as GPU;
+
+    const lease = await acquireStudioGpuDevice({ gpu });
+
+    expect(lease).not.toBeNull();
+    expect(lease!.device).toBe(harness.device);
+    expect(requestDevice).toHaveBeenCalledTimes(2);
+    expect(requestDevice).toHaveBeenNthCalledWith(1, {
+      requiredFeatures: ["timestamp-query"],
+    });
+    expect(requestDevice).toHaveBeenNthCalledWith(2);
+    expect(getStudioGpuFabricCapabilities()!.timestampQuery).toBe(false);
+  });
 });
 
 describe("studio-gpu-fabric: 필터 런타임 배선(공유 계약)", () => {

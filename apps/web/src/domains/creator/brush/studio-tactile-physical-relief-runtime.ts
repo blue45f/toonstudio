@@ -636,6 +636,30 @@ interface ImageDataReadableContext {
   setTransform?: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 }
 
+/** 오프스크린 타일 `ImageData`(bleed 포함)에 인플레이스로 2.5D 실물 질감 셰이딩을 적용한다. */
+export function applyStudioTactileReliefToImageData(
+  imageData: Pick<ImageData, "data" | "width" | "height">,
+  params: {
+    readonly width?: number; readonly height?: number; readonly brushIdOrFamily: unknown;
+    readonly worldOriginX: number; readonly worldOriginY: number; readonly worldScale: number;
+    readonly modeOverride?: StudioTactileReliefMode; readonly paperSeed?: number;
+  },
+): boolean {
+  const mode = params.modeOverride ?? currentTactileReliefMode;
+  if (mode === "off") return false;
+  const profile = resolveStudioTactileReliefProfileForBrush(params.brushIdOrFamily);
+  if (profile === "none") return false;
+  const width = params.width ?? imageData.width;
+  const height = params.height ?? imageData.height;
+  if (width < 3 || height < 3) return false;
+  const seed = params.paperSeed ?? resolveStudioDocumentPaperSurface().seed;
+  return applyStudioTactilePhysicalReliefToRgba(imageData.data, {
+    width, height, profile, mode,
+    worldOriginX: params.worldOriginX, worldOriginY: params.worldOriginY,
+    worldScale: params.worldScale, paperSeed: seed,
+  }) > 0;
+}
+
 /**
  * 오프스크린 타일 캔버스(이미 bleed 여백 포함)에 인플레이스로 2.5D 실물 질감 셰이딩을 적용한다.
  * 테스트용 스텁 컨텍스트처럼 `getImageData`가 없으면 조용히 false를 반환하고 원본을 보존한다.
@@ -643,40 +667,19 @@ interface ImageDataReadableContext {
 export function applyStudioTactileReliefToTileContext(
   context: unknown,
   params: {
-    readonly width: number;
-    readonly height: number;
-    readonly brushIdOrFamily: unknown;
-    readonly worldOriginX: number;
-    readonly worldOriginY: number;
-    readonly worldScale: number;
-    readonly modeOverride?: StudioTactileReliefMode;
-    readonly paperSeed?: number;
+    readonly width: number; readonly height: number; readonly brushIdOrFamily: unknown;
+    readonly worldOriginX: number; readonly worldOriginY: number; readonly worldScale: number;
+    readonly modeOverride?: StudioTactileReliefMode; readonly paperSeed?: number;
   },
 ): boolean {
   const mode = params.modeOverride ?? currentTactileReliefMode;
-  if (mode === "off") return false;
-  const profile = resolveStudioTactileReliefProfileForBrush(params.brushIdOrFamily);
-  if (profile === "none") return false;
+  if (mode === "off" || resolveStudioTactileReliefProfileForBrush(params.brushIdOrFamily) === "none") return false;
   const ctx = context as ImageDataReadableContext | null | undefined;
-  if (!ctx || typeof ctx.getImageData !== "function" || typeof ctx.putImageData !== "function") {
-    return false;
-  }
-  const { width, height } = params;
-  if (width < 3 || height < 3) return false;
+  if (!ctx || typeof ctx.getImageData !== "function" || typeof ctx.putImageData !== "function") return false;
+  if (params.width < 3 || params.height < 3) return false;
   try {
-    const img = ctx.getImageData(0, 0, width, height);
-    const seed = params.paperSeed ?? resolveStudioDocumentPaperSurface().seed;
-    const touched = applyStudioTactilePhysicalReliefToRgba(img.data, {
-      width,
-      height,
-      profile,
-      mode,
-      worldOriginX: params.worldOriginX,
-      worldOriginY: params.worldOriginY,
-      worldScale: params.worldScale,
-      paperSeed: seed,
-    });
-    if (touched > 0) {
+    const img = ctx.getImageData(0, 0, params.width, params.height);
+    if (applyStudioTactileReliefToImageData(img, params)) {
       ctx.putImageData(img, 0, 0);
       return true;
     }
