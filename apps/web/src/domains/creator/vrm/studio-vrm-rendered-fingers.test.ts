@@ -6,8 +6,10 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NATURAL_IDLE_POSES, POSER_FINGER_BONES } from "../studio-pose-presets";
+import { resolveStudioVrmFingerAuthority } from "./studio-vrm-auto-grip-authority";
 import { VrmBoneSmoother } from "./studio-vrm-bone-smoother";
-import { STUDIO_VRM_HAND_POSE_TYPES, createStudioVrmHandPose } from "./studio-vrm-hand-poses";
+import { STUDIO_VRM_HAND_POSE_TYPES, createRestingHand, createStudioVrmHandPose } from "./studio-vrm-hand-poses";
+import { phoneGripPose } from "./studio-vrm-phone-grip";
 import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
 import {
   applyFingerRotations,
@@ -108,6 +110,56 @@ describe("모델에서 읽은 손가락과 저작값", () => {
     holdStudioVrmFingerRotations(vrm, held, next, { ...locks, rigRevision: 2 });
     holdStudioVrmFingerRotations(vrm, held, next, { ...locks, locked: [], fixed: [] });
     expect(moved(unlocked, shown(vrm))).toEqual([]);
+  }, 60_000);
+
+  it.each(["sample", "AliciaSolid"])("%s: 스마트폰을 쥐었다 놓아도 잠근 검지의 굽힘이 뒤집히지 않는다", async file => {
+    const vrm = await loadModel(file);
+    const index = "rightIndexProximal";
+    const rest = createRestingHand("right");
+    const angles = rest[index];
+    if (!angles) throw new Error("기본 손에 검지가 없습니다.");
+    const next = { [index]: angles, rightMiddleProximal: [0, 0, -Math.PI / 3] } satisfies FingerRotationMap;
+    const locks: Parameters<typeof holdStudioVrmFingerRotations>[3] = { rigRevision: 1, webcamActive: false, locked: [index] };
+    const grip = phoneGripPose("rightHand", 0.82);
+    type Snapshot = ReturnType<typeof holdStudioVrmFingerRotations>;
+    function render(previous: Snapshot, authored: FingerRotationMap, gripping: boolean, options = locks) {
+      const autoGrip = gripping ? grip : {};
+      const effective = resolveStudioVrmFingerAuthority(authored, autoGrip);
+      applyPoserVisualState(vrm, { bones: {}, fingerEdits: effective });
+      const unheld = shown(vrm);
+      const snapshot = holdStudioVrmFingerRotations(vrm, previous, effective, { ...options, authored, autoGrip });
+      if (gripping) expect(moved(unheld, shown(vrm))).toEqual([]);
+      return snapshot;
+    }
+    const initial = render(null, rest, false);
+    const original = shown(vrm);
+    const originalRaw = shown(vrm, "getRawBoneNode");
+    // 검지만 잠그고 다른 마디를 초기화한 뒤 중지를 반대로 꺾으면 손 전체의 굽힘 축이 바뀐다.
+    render(null, next, false);
+    const flipped = shown(vrm);
+    expect(moved(original, flipped)).toContain(index);
+    const held = render(initial, next, false);
+    expect(moved(original, shown(vrm))).not.toContain(index);
+    const gripping = render(held, next, true);
+    expect(moved(original, shown(vrm))).toContain(index);
+    const repeated = render(gripping, next, true);
+    render(repeated, next, false);
+    expect(moved(original, shown(vrm))).not.toContain(index);
+    expect(moved(originalRaw, shown(vrm, "getRawBoneNode"))).not.toContain(index);
+
+    const fixed = { ...locks, locked: [], fixed: [index] };
+    render(render(held, next, true, fixed), next, false, fixed);
+    expect(moved(original, shown(vrm))).not.toContain(index);
+    // 그립이 가려 둔 동안 잠금을 풀거나 저작값을 바꾸면 다시 잠가도 이전 회전을 되살리지 않는다.
+    const unlocked = render(gripping, next, true, { ...locks, locked: [] });
+    render(render(unlocked, next, true), next, false);
+    expect(moved(flipped, shown(vrm))).toEqual([]);
+    const edited = render(gripping, { ...next, [index]: [0, 0.1, 0.2] }, true);
+    render(edited, next, false);
+    expect(moved(flipped, shown(vrm))).toEqual([]);
+    const rebuilt = { ...locks, rigRevision: 2 };
+    render(render(gripping, next, true, rebuilt), next, false, rebuilt);
+    expect(moved(flipped, shown(vrm))).toEqual([]);
   }, 60_000);
 
   // VRM 1.0과 0.x는 손가락 축이 다르다.

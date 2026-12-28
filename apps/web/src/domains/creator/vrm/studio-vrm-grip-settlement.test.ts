@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 
 import { createStudioVrmGripIntent, createStudioVrmGripSettlement, pendingStudioVrmGripSettlement, waitForStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -71,4 +72,56 @@ it("Canvas가 사라지면 이후 클릭도 즉시 취소하고 다시 마운트
   await restored;
   next.dispose();
   unpublish();
+});
+
+it("손끝이 먼저 완성돼도 소품이 준비될 때 다시 계산 중이면 두 작업이 함께 끝날 때까지 기다린다", async () => {
+  const vrm = {} as VRM;
+  const grip = createStudioVrmGripSettlement(vrm, vi.fn());
+  const projection = createStudioVrmGripIntent(vrm);
+  const remove = projection.publish();
+  const attachment = projection.attach(vi.fn());
+  const captured = vi.fn();
+  try {
+    grip.ready(true);
+    const pending = waitForStudioVrmGripSettlement(vrm).then(captured);
+    grip.ready(false);
+    attachment.ready(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(captured).not.toHaveBeenCalled();
+    grip.ready(true);
+    await pending;
+    expect(captured).toHaveBeenCalledOnce();
+
+    grip.ready(false);
+    const failed = waitForStudioVrmGripSettlement(vrm);
+    attachment.fail();
+    await expect(failed).rejects.toThrow(poserNotice("propUnavailable"));
+    await expect(waitForStudioVrmGripSettlement(vrm)).rejects.toThrow(poserNotice("propUnavailable"));
+    attachment.ready(true);
+    grip.ready(true);
+    expect(pendingStudioVrmGripSettlement(vrm)).toBeUndefined();
+  } finally {
+    attachment.dispose();
+    remove();
+    grip.dispose();
+  }
+});
+
+it("도착하지 않는 파일을 기다리던 캡처만 만료하고 나중에 완성된 화면은 다시 쓸 수 있다", async () => {
+  vi.useFakeTimers();
+  const vrm = {} as VRM;
+  const frame = createStudioVrmGripSettlement(vrm, vi.fn());
+  try {
+    const expired = expect(waitForStudioVrmGripSettlement(vrm)).rejects.toThrow(poserNotice("propTimedOut"));
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expired;
+    const retry = waitForStudioVrmGripSettlement(vrm);
+    frame.ready(true);
+    await retry;
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    frame.dispose();
+    vi.useRealTimers();
+  }
 });

@@ -135,17 +135,11 @@ function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
     }),
     releaseVrmCaptureOperation: vi.fn(() => { operation.current = null; }),
     setIsCapturing: vi.fn(),
-    texturePaintMutationBlockedRef: { current: false },
-    wardrobeMutationBlockedRef: { current: false },
-    status: "ready",
-    vrm: { scene: {} },
-    isCapturing: false,
-    libraryEntries: [{ id: "sample", name: "샘플 캐릭터" }],
-    activeModelId: "sample",
-    transparentBackground: true,
-    setTransparentBackground: vi.fn(),
-    insertBackgroundColor: "#ffffff",
-    setInsertBackgroundColor: vi.fn(),
+    texturePaintMutationBlockedRef: { current: false }, wardrobeMutationBlockedRef: { current: false },
+    status: "ready", vrm: { scene: {} }, isCapturing: false,
+    libraryEntries: [{ id: "sample", name: "샘플 캐릭터" }], activeModelId: "sample",
+    transparentBackground: true, setTransparentBackground: vi.fn(),
+    insertBackgroundColor: "#ffffff", setInsertBackgroundColor: vi.fn(),
     handleInsert: vi.fn(),
     acquireVrmCaptureHelperLease: vi.fn(() => vi.fn()),
     texturePaintDisabledReason: "",
@@ -357,10 +351,15 @@ describe("CharacterShaperOutputDock", () => {
     }
   });
 
-  it("blocks the insert while the runtime is capturing", () => {
-    const { h } = renderDock({ h: makeHost({ isCapturing: true }) });
-    const insert = screen.getByRole("button", { name: "캔버스에 추가" }) as HTMLButtonElement;
-    expect(insert.disabled).toBe(true);
+  it.each([false, true])("소품 준비부터 원고 삽입까지 배경 변경과 중복 삽입을 막는다 (캡처 중 %s)", (isCapturing) => {
+    const insertPreparationMessage = isCapturing ? null : "소품을 준비하고 있어요…";
+    const { h } = renderDock({ h: makeHost({ isCapturing, insertPreparationMessage, transparentBackground: false }) });
+    if (insertPreparationMessage) expect(screen.getByRole("status").textContent).toBe(insertPreparationMessage);
+    const insert = screen.getByRole("button", { name: "캔버스에 추가" });
+    const toggle = screen.getByRole("switch", { name: /투명 배경/u });
+    for (const control of [insert, toggle, screen.getByLabelText("삽입 배경색")]) expect(control.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(toggle);
+    expect(h.setTransparentBackground).not.toHaveBeenCalled();
     fireEvent.click(insert);
     expect(h.handleInsert).not.toHaveBeenCalled();
   });
@@ -850,6 +849,7 @@ describe("3D 캐릭터에서 같은 원고의 배경에 배치", () => {
     { host: { activeModelId: "missing" }, binding: {} },
     { host: { status: "loading" }, binding: {} },
     { host: { isCapturing: true }, binding: {} },
+    { host: { insertPreparationMessage: "소품을 준비하고 있어요…" }, binding: {} },
     { host: { vrmCreativeReadOnly: true }, binding: {} },
     { host: {}, binding: { previewEntryId: "hair:ponytail" } },
     { host: {}, binding: { compareActive: true } },

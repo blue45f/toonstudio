@@ -4,7 +4,7 @@ import { CHARACTER_GROOM_PREVIEW_PREFIX } from "./character-sculpt-ui-model";
 
 import type { CharacterHandSide, CharacterSlotKind } from "./character-sculpt-contract";
 import type { CharacterOutputHost, CharacterShaperBinding } from "./character-sculpt-ui-contract";
-import type { StudioVrmFaceAngle } from "../../vrm/studio-vrm-camera-fit";
+import type { StudioVrmDetailAngle, StudioVrmFaceAngle } from "../../vrm/studio-vrm-camera-fit";
 import type { StudioVrmDetailCamera, StudioVrmDetailPreset } from "../../vrm/studio-vrm-detail-camera";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -56,7 +56,7 @@ interface DetailSession {
   readonly openedForGroom: boolean;
   readonly region: Region;
   readonly presetId: StudioVrmDetailPreset;
-  readonly angle?: StudioVrmFaceAngle;
+  readonly angle?: StudioVrmDetailAngle;
   readonly owner: object | undefined;
   readonly scene: unknown;
   readonly model: unknown;
@@ -70,6 +70,8 @@ export function useCharacterDetailView(
   const bt = useBilingual("CharacterDetailView");
   const [session, setSession] = useState<DetailSession | null>(null);
   const previousSide = useRef(binding.handSide);
+  const previousItem = useRef(h.selectedVrmPropUid);
+  const handAngle = session?.region === "hand" && session.angle === "grip" ? "grip" : undefined;
   const previousBones = useRef(h.customBones);
   const stageDetailUsed = useRef(false);
   const groomStarted = useRef(false);
@@ -84,7 +86,7 @@ export function useCharacterDetailView(
     || h.isViewportHandIkDragging || h.jointHandleInteracting || h.persistentIkReconciling || h.texturePaintStrokeActive);
   const blocked = () => locked || h.captureOperationRef?.current != null;
   function inspect(target: Region, presetId: StudioVrmDetailPreset,
-    angle: StudioVrmFaceAngle | undefined = presetId === "closeup" ? "front" : undefined, automatic = false) {
+    angle: StudioVrmDetailAngle | undefined = presetId === "closeup" ? "front" : undefined, automatic = false) {
     if (blocked()) return false;
     if (returningToStage && (!automatic || target === "hand")) stageDetailUsed.current = true;
     const camera: StudioVrmDetailCamera | undefined = h.viewportApiRef?.current?.detailView;
@@ -120,6 +122,8 @@ export function useCharacterDetailView(
     const poseReady = !binding.busyReason && h.customBones !== previousBones.current;
     const moved = poseReady ? binding.poseEditor?.takeMovedHand?.() : null;
     if (poseReady) previousBones.current = h.customBones;
+    const itemChanged = previousItem.current !== h.selectedVrmPropUid;
+    previousItem.current = h.selectedVrmPropUid;
     if (!session) { previousSide.current = binding.handSide; return; }
     if (!region || unavailable || (session.openedForGroom && !groomPreview)
       || !sameArea(session.region, region) || session.owner !== binding.precisionEditor?.owner
@@ -128,13 +132,25 @@ export function useCharacterDetailView(
       return;
     }
     if (blocked()) return;
+    // 양손 편집에서는 새로 선택한 소품만 따라간다. 사용자가 정한 손과 포즈 적용 범위는 그대로 둔다.
+    if (itemChanged && region === "hand" && binding.handSide === "both" && h.selectedVrmPropUid) {
+      const bone = h.vrmPropItems?.find(item => item.uid === h.selectedVrmPropUid)?.bone;
+      if (bone === "leftHand" || bone === "rightHand") {
+        const next = bone === "leftHand" ? "inspectLeftHand" : "inspectRightHand";
+        if (session.presetId !== next) {
+          previousSide.current = binding.handSide;
+          inspect("hand", next, handAngle);
+          return;
+        }
+      }
+    }
     if (moved && region === "hand" && session.presetId === partPreset("hand", moved, session.presetId)
-      && (binding.handSide === moved || binding.handSide === "both")) inspect("hand", session.presetId);
+      && (binding.handSide === moved || binding.handSide === "both")) inspect("hand", session.presetId, handAngle);
     if (previousSide.current === binding.handSide) return;
     previousSide.current = binding.handSide;
     if (region === "hand" && binding.handSide !== "both") {
       const next = partPreset(region, binding.handSide, session.presetId);
-      if (session.presetId !== next) inspect(region, next);
+      if (session.presetId !== next) inspect(region, next, handAngle);
     }
   });
 
@@ -144,6 +160,9 @@ export function useCharacterDetailView(
     handSide: region === "hand" ? binding.handSide : undefined,
     locked: !region || locked, presetId: session?.presetId, angle: session?.angle,
     inspectingStageCharacter: returningToStage && Boolean(session),
+    toggleGripAngle: () => {
+      if (region === "hand" && session?.region === "hand") inspect("hand", session.presetId, handAngle ? undefined : "grip");
+    },
     compareFace: (angle: StudioVrmFaceAngle) => {
       if (session && (region === "face" || region === "hair")) inspect(region, "closeup", angle);
     },
@@ -171,7 +190,7 @@ export function useCharacterDetailView(
       if (blocked()) return true;
       if (region && belongsToRegion(id, region)) {
         // 임시 시점이 열려야 편집 손을 바꿔도 원래 카메라를 건드리지 않는다.
-        if (inspect(region, id) && region === "hand" && binding.handSide !== "both") {
+        if (inspect(region, id, handAngle) && region === "hand" && binding.handSide !== "both") {
           const side = id === "inspectLeftHand" ? "left" : "right";
           if (side !== binding.handSide) binding.setHandSide(side);
         }

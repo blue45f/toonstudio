@@ -14,6 +14,8 @@ import type { PropGltfGeometrySource } from "./studio-vrm-props";
 
 export interface StudioVrmPropAssetAcquireOptions {
   readonly renderer?: StudioBg3dRuntimeAssetQualityInput["renderer"];
+  /** 획득 대기만 취소한다. 이미 받은 복제본은 소유자가 release로 해제한다. */
+  readonly signal?: AbortSignal;
 }
 
 export interface StudioVrmPropAssetLease {
@@ -33,7 +35,7 @@ export interface StudioVrmPropAssetRuntime {
 }
 
 export interface StudioVrmPropAssetRuntimeDependencies {
-  loadRoot(url: string): Promise<THREE.Object3D>;
+  loadRoot(url: string, signal: AbortSignal): Promise<THREE.Object3D>;
   cloneRoot(root: THREE.Object3D): Promise<THREE.Object3D>;
   disposeRoot(root: THREE.Object3D): void;
   scheduleCleanup(callback: () => void): void;
@@ -41,7 +43,8 @@ export interface StudioVrmPropAssetRuntimeDependencies {
 
 interface PropAssetCacheEntry {
   readonly url: string;
-  rootPromise: Promise<THREE.Object3D>;
+  readonly controller: AbortController;
+  readonly rootPromise: Promise<THREE.Object3D>;
   root: THREE.Object3D | null;
   reservations: number;
   cleanupToken: object | null;
@@ -173,6 +176,16 @@ export function disposeStudioVrmPropAssetRoot(root: THREE.Object3D): void {
   }
 }
 
+/** 개별 장착을 취소해도 같은 파일을 기다리는 다른 손이나 자세 보정은 계속 진행한다. */
+function waitForPropRoot(root: Promise<THREE.Object3D>, signal?: AbortSignal) {
+  if (!signal) return root;
+  return new Promise<THREE.Object3D>((resolve, reject) => {
+    const cancel = () => reject(signal.reason);
+    signal.addEventListener("abort", cancel, { once: true });
+    void root.then(resolve, reject).finally(() => signal.removeEventListener("abort", cancel));
+  });
+}
+
 /**
  * URL마다 cache-owned 원본은 하나만 decode하고, 장면에는 공유 GPU 자원을 가리키는 독립
  * Object3D clone만 넘긴다. 마지막 lease 정리는 microtask로 미뤄 React StrictMode의
@@ -184,23 +197,27 @@ export function createStudioVrmPropAssetRuntime(
   const cache = new Map<string, PropAssetCacheEntry>();
 
   function createEntry(url: string): PropAssetCacheEntry {
-    const entry = {
+    const controller = new AbortController();
+    const entry: PropAssetCacheEntry = {
       url,
+      controller,
       root: null,
       reservations: 0,
       cleanupToken: null,
-      rootPromise: Promise.resolve(null as unknown as THREE.Object3D),
-    } as PropAssetCacheEntry;
-    entry.rootPromise = Promise.resolve()
-      .then(() => dependencies.loadRoot(url))
-      .then((root) => {
+      rootPromise: Promise.resolve().then(() => dependencies.loadRoot(url, controller.signal)).then(root => {
         if (root?.isObject3D !== true) throw new TypeError(`Invalid VRM prop GLTF root: ${url}`);
+        // 이미 디코딩이 시작됐거나 로더가 중단을 지원하지 않으면 뒤늦게 원본이 도착할 수 있다.
+        if (controller.signal.aborted) {
+          if (cache.get(url)?.root !== root) dependencies.disposeRoot(root);
+          throw controller.signal.reason;
+        }
         root.removeFromParent();
         if (Object.hasOwn(STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS, url)
           || Object.hasOwn(STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS, url) || Object.hasOwn(MESHY_PROP_ASSET_REVISIONS, url)) clearPaintedPropExportNames(root);
         entry.root = root;
         return root;
-      });
+      }),
+    };
     cache.set(url, entry);
     return entry;
   }
@@ -218,6 +235,7 @@ export function createStudioVrmPropAssetRuntime(
       entry.cleanupToken = null;
       cache.delete(entry.url);
       if (entry.root) dependencies.disposeRoot(entry.root);
+      else entry.controller.abort();
     });
   }
 
@@ -229,14 +247,18 @@ export function createStudioVrmPropAssetRuntime(
   return {
     async acquire(propId, source, options) {
       assertFirstPartyPropUrl(source.url);
+      const signal = options?.signal;
+      signal?.throwIfAborted();
       const entry = cache.get(source.url) ?? createEntry(source.url);
       entry.cleanupToken = null;
       entry.reservations += 1;
 
       let object: THREE.Object3D;
       try {
-        const root = await entry.rootPromise;
+        const root = await waitForPropRoot(entry.rootPromise, signal);
+        signal?.throwIfAborted();
         object = await dependencies.cloneRoot(root);
+        signal?.throwIfAborted();
         if (object?.isObject3D !== true || object === root) {
           throw new TypeError(`Invalid VRM prop GLTF clone: ${source.url}`);
         }
@@ -264,16 +286,31 @@ export function createStudioVrmPropAssetRuntime(
   };
 }
 
-async function loadStudioVrmPropAssetRoot(url: string): Promise<THREE.Object3D> {
+let propLoadSequence = 0;
+
+async function loadStudioVrmPropAssetRoot(url: string, signal: AbortSignal): Promise<THREE.Object3D> {
   const [{ GLTFLoader }, { withStudioVrmGltfLoaderCodecs }] = await Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("./studio-vrm-gltf-codec-runtime"),
   ]);
-  const loader = new GLTFLoader();
-  const gltf = await withStudioVrmGltfLoaderCodecs(loader, {}, () =>
-    loader.loadAsync(studioVrmPropAssetRequestUrl(url)),
-  );
-  return gltf.scene;
+  signal.throwIfAborted();
+  const manager = new THREE.LoadingManager();
+  const request = studioVrmPropAssetRequestUrl(url);
+  // Three FileLoader는 닫는 중인 요청까지 URL로 합친다. 서버에 전송되지 않는 조각으로 요청 세대를 나눈다.
+  const key = `${request}#prop-${++propLoadSequence}`;
+  manager.setURLModifier(candidate => candidate === request ? key : candidate);
+  const loader = new GLTFLoader(manager);
+  const abort = () => manager.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    const gltf = await withStudioVrmGltfLoaderCodecs(loader, { signal }, () => {
+      signal.throwIfAborted();
+      return loader.loadAsync(request);
+    });
+    return gltf.scene;
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
 }
 
 const defaultStudioVrmPropAssetRuntime = createStudioVrmPropAssetRuntime({

@@ -36,11 +36,13 @@ describe("원고 재편집 시점", () => {
     const cutCameraRef = { current: { vrm, settings: source } };
     let api: ViewportApi | null = null;
     const ready = (next: ViewportApi | null) => { api = next; };
-    const view = () => <ViewportController vrm={vrm} presetId="custom" cutCameraRef={cutCameraRef} onReady={ready} />;
+    const read = () => api?.readCamera();
+    const view = () => <ViewportController vrm={vrm} presetId="custom" resetNonce={0} cutCameraRef={cutCameraRef} onReady={ready} />;
     const previous = viewport();
     fiber.current = { ...previous, controls: null };
     const shaper = render(view());
     expect(previous.camera.fov).toBe(30);
+    expect(read()).toBeNull();
     fiber.current = previous;
     shaper.rerender(view());
     expect(previous.camera.position.distanceTo(new Vector3(...source.position))).toBeLessThan(1e-8);
@@ -50,7 +52,8 @@ describe("원고 재편집 시점", () => {
     previous.camera.position.set(0.22, 1.05, 4.2);
     previous.controls.target.set(0.02, 0.5, 0.15);
     previous.controls.update();
-    const edited = api!.readCamera();
+    const edited = read();
+    expect(edited).toBeTruthy();
     if (detachFirst) shaper.unmount();
 
     const advanced = viewport();
@@ -71,7 +74,7 @@ describe("원고 재편집 시점", () => {
     const live = viewport();
     fiber.current = live;
     const ready = vi.fn();
-    const view = (vrm: VRM, presetId: string) => <ViewportController vrm={vrm} presetId={presetId} onReady={ready} cutCameraRef={cutCameraRef} />;
+    const view = (vrm: VRM, presetId: string) => <ViewportController vrm={vrm} presetId={presetId} resetNonce={0} onReady={ready} cutCameraRef={cutCameraRef} />;
     const panel = render(view({} as VRM, "custom"));
     expect(live.camera.fov).toBe(30);
     panel.rerender(view(owner, "custom"));

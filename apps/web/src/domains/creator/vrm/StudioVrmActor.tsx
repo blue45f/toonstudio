@@ -60,6 +60,9 @@ export function VrmActor({
   idleAnimation,
   capturePaused = false,
   fingerEdits,
+  authoredFingerEdits,
+  authoredLocks,
+  autoGripFingerOverrides,
   lockedPoseBones,
   documentLockedBonesRef,
   bodyScale,
@@ -438,19 +441,28 @@ export function VrmActor({
 
   const webcamRestRef = useRef<ReturnType<typeof readVrmWebcamRest>>(new Map());
   const previousHands = useRef<ReturnType<typeof holdStudioVrmFingerRotations>>(null);
+  // 그립에 가린 잠금만 풀면 보관한 회전만 버린다. 이미 접촉을 맞춘 팔과 손은 다시 그리지 않는다.
+  const visualPose = useMemo(() => ({
+    state: { bones: customBones, yOffset: customYOffset, poseTranslations, fingerEdits, bodyScale },
+    lockedPoseBones, documentLockedBonesRef, rigRevision, webcamActive, idleAnimation, expressionWeights,
+  }), [customBones, customYOffset, poseTranslations, fingerEdits, bodyScale, lockedPoseBones, documentLockedBonesRef,
+    rigRevision, webcamActive, idleAnimation, expressionWeights]);
   useEffect(() => {
-    applyPoserVisualState(vrm, {
-      bones: customBones, yOffset: customYOffset, poseTranslations, fingerEdits, bodyScale,
+    applyPoserVisualState(vrm, visualPose.state);
+  }, [vrm, visualPose]);
+  useEffect(() => {
+    previousHands.current = holdStudioVrmFingerRotations(vrm, previousHands.current, visualPose.state.fingerEdits, {
+      rigRevision: visualPose.rigRevision, webcamActive: visualPose.webcamActive,
+      locked: authoredLocks ?? visualPose.lockedPoseBones, fixed: visualPose.documentLockedBonesRef?.current,
+      authored: authoredFingerEdits, autoGrip: autoGripFingerOverrides,
     });
-    previousHands.current = holdStudioVrmFingerRotations(vrm, previousHands.current, fingerEdits, {
-      rigRevision, webcamActive, locked: lockedPoseBones, fixed: documentLockedBonesRef?.current,
-    });
+  }, [vrm, visualPose, authoredLocks, authoredFingerEdits, autoGripFingerOverrides]);
+  useEffect(() => {
     webcamRestRef.current = readVrmWebcamRest(vrm);
-    applyExpressionWeightsToVrm(vrm, expressionWeights);
+    applyExpressionWeightsToVrm(vrm, visualPose.expressionWeights);
     // 뼈대만 바꾼 경우에도 정지 화면에서 다음 프레임을 그린다. 카메라가 움직일 때까지 기다리지 않는다.
     invalidate();
-  }, [customBones, customYOffset, poseTranslations, expressionWeights, fingerEdits, lockedPoseBones, documentLockedBonesRef,
-    bodyScale, rigRevision, vrm, webcamActive, idleAnimation, invalidate]);
+  }, [vrm, visualPose, invalidate]);
 
   useEffect(() => {
     applyRotationToVrm(vrm, bodyRotation);

@@ -3,7 +3,7 @@
  * The caller passes one host object; this hook destructures the original local names.
  */
 import { studioVrmPresetSelection } from "@toonstudio/contracts/studio-vrm-scene-fields";
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import { createStudioVrmAuthoredFingerSnapshot } from "./studio-vrm-auto-grip-authority";
 import { serializeAvatarForgeState } from "./studio-vrm-avatar-forge";
@@ -63,6 +63,8 @@ import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n
 import { surfacePaintErrorNow } from "./studio-vrm-surface-paint-error-i18n";
 
 export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
+  // 장착과 손끝 보정에는 프레임이 필요하므로 화면을 정지하는 isCapturing과 구분한다.
+  const [preparingInsert, setPreparingInsert] = useState<number | null>(null);
   const {
     open,
     onClose,
@@ -107,7 +109,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
     lightingTone,
     activeProps,
     propAttachments,
-    vrmPropItems,
+    projectedVrmPropItems: vrmPropItems = h.vrmPropItems,
     costumeState,
     wardrobeState,
     wardrobeAutoHide,
@@ -293,6 +295,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
 
   async function handleInsertFrame(frame?: LinkedCutFrame, afterInsert?: (src: string) => void) {
     if (broadcastPreviewActive || isCapturing || isSharingPose || isThumbnailCapturing) return;
+    if (h.captureOperationRef.current === "insert") return;
     if (
       proportionRigStatus === "reload-required"
       || (
@@ -493,6 +496,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
     setError("");
     const pendingGrip = pendingStudioVrmGripSettlement(currentVrm, captureController.signal);
     if (pendingGrip) {
+      setPreparingInsert(captureGeneration);
       try {
         await pendingGrip;
       } catch (cause) {
@@ -500,9 +504,15 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
           setError(getErrorMessage(cause, frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureAddFailed", "3D 데생 인형 캡처를 추가하지 못했어요.")));
         }
         captureController.abort();
+      } finally {
+        setPreparingInsert((current) => current === captureGeneration ? null : current);
       }
       if (captureController.signal.aborted || !capturePreconditionsAreCurrent()) {
         reportWardrobeCaptureAuthorityMismatch();
+        if (ownsCapture() && !captureController.signal.aborted && vrmRef.current === currentVrm
+          && wardrobeCaptureAuthorityIsCurrent() && captureVisualAuthorityRef.current?.identity !== captureVisualAuthority.identity) {
+          setError(poserNotice("insertSceneChanged"));
+        }
         if (insertCaptureAbortRef.current === captureController) {
           insertCaptureAbortRef.current = null;
           releaseCaptureMutationLocks();
@@ -649,7 +659,11 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
     });
   }
 
+  const insertBusy = preparingInsert !== null || isCapturing;
   return Object.assign(h, {
+    insertPreparationMessage: preparingInsert !== null ? poserNotice("insertPreparingProps") : null,
+    viewportCanUndo: h.viewportCanUndo && !insertBusy,
+    viewportCanRedo: h.viewportCanRedo && !insertBusy,
     updateCostume,
     isCostumeAutoHidden,
     toggleCostumeMesh,

@@ -8,6 +8,7 @@ import { propDefById, PROP_ATTACH_BONES, type PropAttachBone, type PropDef, type
 import type { studioVrmHairClipCopy } from "./studio-vrm-hair-clip-copy";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
 
 type Copy = (ko: string, en: string) => string;
@@ -102,14 +103,15 @@ export function StudioVrmHandPrompt({ active, close, add }: {
   }
 
   function escape(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || isImeKeyboardEvent(event.nativeEvent)) return;
     event.preventDefault();
     event.stopPropagation();
     cancelChoice();
   }
 
   return (
-    <div role="group" aria-labelledby={title} className="my-2 space-y-1.5 rounded-xl border border-accent/50 bg-accent-soft p-2 text-xs text-fg [word-break:keep-all]">
+    <div role="group" aria-labelledby={title} data-studio-escape-scope="true"
+      className="my-2 space-y-1.5 rounded-xl border border-accent/50 bg-accent-soft p-2 text-xs text-fg [word-break:keep-all]">
       <p className="font-bold" id={title}>{bt("어느 손에 들까요? · {item}", "Choose a hand for {item}.")
         .replace("{item}", handPropLabel(active.definition.id, bt))}</p>
       <p>{bt("고른 손의 소품만 교체해요. 실행 취소로 되돌릴 수 있어요.", "Only the item in that hand will be replaced. You can undo this.")}</p>

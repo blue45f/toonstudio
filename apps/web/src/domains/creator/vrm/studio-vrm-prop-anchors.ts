@@ -33,3 +33,19 @@ export function primaryPropAnchor(def: PropDef, requestedId?: string, repairId?:
   return lookup(requestedId) || lookup(repairId)
     || def.anchors.find(item => item.role === "primary" || item.role === "surface") || def.anchors[0];
 }
+
+/** 자동 굽힘은 손에 지정한 실제 기본 접점에서만 계산한다. */
+export function primaryGripAnchor(definition: PropDef, item: PropInstance): PropAnchorDef | null {
+  const rig = item.rig;
+  if (
+    !rig
+    || rig.version !== 2
+    || typeof rig.anchorId !== "string"
+    || !Array.isArray(definition.anchors)
+  ) {
+    return null;
+  }
+  return definition.anchors.find((anchor) => (
+    anchor.id === rig.anchorId && anchor.role === "primary"
+  )) ?? null;
+}

@@ -8,14 +8,14 @@ import { CharacterShaperCameraControls } from "./CharacterSculptCameraControls";
 import { CharacterShaperCategoryRail } from "./CharacterSculptCategoryRail";
 
 import type { CharacterSlotKind } from "./character-sculpt-contract";
-import type { StudioVrmFaceAngle } from "../../vrm/studio-vrm-camera-fit";
+import type { StudioVrmDetailAngle } from "../../vrm/studio-vrm-camera-fit";
 import type { StudioVrmDetailPreset } from "../../vrm/studio-vrm-detail-camera";
 
 afterEach(cleanup);
 
 function setup(initial: CharacterSlotKind = "hair", returningToStage?: boolean) {
   let onReturn: (() => void) | undefined;
-  const inspect = vi.fn((_id: StudioVrmDetailPreset, returned: () => void, _angle?: StudioVrmFaceAngle) => {
+  const inspect = vi.fn((_id: StudioVrmDetailPreset, returned: () => void, _angle?: StudioVrmDetailAngle) => {
     onReturn ??= returned;
     return true;
   });
@@ -301,7 +301,7 @@ describe("캐릭터 작업실의 부위 임시 확대", () => {
     fireEvent.click(button("손 포즈"));
     expect(inspect).toHaveBeenCalledWith("inspectRightHand", expect.any(Function), undefined, "if-wider");
     const quick = within(screen.getByRole("group", { name: "카메라 프리셋" })).getAllByRole("button");
-    expect(quick.map(control => control.textContent)).toEqual(["왼손", "오른손", "전신"]);
+    expect(quick.map(control => control.textContent)).toEqual(["왼손", "오른손", "전신", "손끝"]);
     expect(button("오른손 확대").getAttribute("aria-pressed")).toBe("true");
     refresh("hand-pose", { handSide: "both" });
     expect(inspect).toHaveBeenCalledOnce();
@@ -474,6 +474,44 @@ describe("캐릭터 작업실의 부위 임시 확대", () => {
     refresh("hair");
     expect(restore).toHaveBeenCalledTimes(3);
     expect(button("헤어 잠깐 확대")).toBeTruthy();
+  });
+
+  it("양손에서 소품을 쥔 손을 따라가며 엄지 쪽 시점과 적용 범위를 유지한다", () => {
+    const { inspect, setHandSide, h, refresh } = setup("pose");
+    fireEvent.click(button("손 포즈"));
+    const fingers = () => button("엄지 쪽에서 손끝 보기");
+    expect(fingers().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(fingers());
+    expect(inspect).toHaveBeenLastCalledWith("inspectLeftHand", expect.any(Function), "grip");
+    Object.assign(h, { selectedVrmPropUid: "phone", vrmPropItems: [{ uid: "phone", bone: "rightHand" }] });
+    refresh("hand-pose");
+    expect(inspect).toHaveBeenLastCalledWith("inspectRightHand", expect.any(Function), "grip");
+    expect(fingers().getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("왼손 확대"));
+    refresh("hand-pose");
+    expect(inspect).toHaveBeenLastCalledWith("inspectLeftHand", expect.any(Function), "grip");
+    expect(setHandSide).not.toHaveBeenCalled();
+    refresh("hand-pose", { handSide: "right" });
+    expect(inspect).toHaveBeenLastCalledWith("inspectRightHand", expect.any(Function), "grip");
+    fireEvent.click(fingers());
+    expect(inspect).toHaveBeenLastCalledWith("inspectRightHand", expect.any(Function), undefined);
+    fireEvent.click(button("원래 구도로 돌아가기"));
+    expect(screen.queryByRole("button", { name: "엄지 쪽에서 손끝 보기" })).toBeNull();
+  });
+
+  it("캡처 중이나 확대를 끝낸 뒤의 소품 선택으로 나중에 시점이 튀지 않는다", () => {
+    const { inspect, h, refresh } = setup("hand-pose");
+    fireEvent.click(button("손 잠깐 확대"));
+    h.captureOperationRef.current = "insert";
+    Object.assign(h, { selectedVrmPropUid: "phone", vrmPropItems: [{ uid: "phone", bone: "rightHand" }] });
+    refresh("hand-pose");
+    h.captureOperationRef.current = null;
+    refresh("hand-pose");
+    expect(inspect).toHaveBeenCalledOnce();
+    fireEvent.click(button("원래 구도로 돌아가기"));
+    Object.assign(h, { selectedVrmPropUid: "pencil", vrmPropItems: [{ uid: "pencil", bone: "leftHand" }] });
+    refresh("hand-pose");
+    expect(inspect).toHaveBeenCalledOnce();
   });
 
   it("양손 선택은 그대로 두고 지정한 손만 따라가며 전신으로 바꾸면 복귀 상태를 끝낸다", () => {

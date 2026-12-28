@@ -1,9 +1,38 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
-import { readStageSnapshot } from "./helpers/studio-linked-stage";
-import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, stageFrame, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
+
+import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
+import { closeStageSheet, readStageSnapshot, selectStageActor, waitForLinkedActor } from "./helpers/studio-linked-stage";
+import { changedArea, checkStageAssistantLayout, checkStudioToolLayout, createStudioStageJourney, frameSample, PREPARE, stageFrame, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+
+/** 고급 편집에서 손·소품을 그리는 원고 영역이 카메라 버튼 뒤에 가려지면 안 된다. */
+async function checkCameraTools(page: Page, info: TestInfo, id: string) {
+  const stage = page.locator(".studio-vrm-framing");
+  const frame = stage.locator(".studio-vrm-frame");
+  await expect(frame.locator("canvas:visible").first()).toBeVisible({ timeout: PREPARE });
+  const controls = stage.locator(".studio-vrm-camera-tools button, .studio-vrm-history-tools button");
+  await expect(controls).toHaveCount(6);
+  await expect.poll(() => stage.evaluate(root => {
+    const rect = root.querySelector(".studio-vrm-frame")?.getBoundingClientRect();
+    if (!rect || rect.height < 100 || rect.width < 68) return ["미리보기"];
+    const bounds = root.getBoundingClientRect();
+    const controls = [...root.querySelectorAll(".studio-vrm-camera-tools button, .studio-vrm-history-tools button")];
+    const boxes = controls.map(node => node.getBoundingClientRect());
+    const intersects = (a: DOMRect, b: DOMRect) =>
+      a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y;
+    return controls.flatMap((button, index) => {
+      const box = boxes[index];
+      const clipped = box.top < bounds.top || box.left < bounds.left || box.bottom > bounds.bottom || box.right > bounds.right;
+      const overlaps = intersects(box, rect) || boxes.some((other, i) => i !== index && intersects(box, other));
+      return clipped || overlaps || box.width < 44 || box.height < 44 ? [button.getAttribute("aria-label")] : [];
+    });
+  }), { timeout: 10_000 }).toEqual([]);
+  await checkStudioToolLayout(page, info, id, '[data-studio-vrm-dialog="true"]');
+  await page.screenshot({ path: info.outputPath(id + ".png") });
+}
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
@@ -542,6 +571,164 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         assertClean();
       } finally {
         await info.attach("finger-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
+    test("양손에 서로 다른 소품을 쥐고 한쪽만 놓거나 뒤집어도 배경과 원고에 그대로 남는다", async ({ page, baseURL, context }, info) => {
+      test.setTimeout(480_000);
+      const { prepare, openTool, activate, saveDraft, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const editor = page.locator('[data-character-shaper="true"]');
+      const place = editor.locator('[data-character-dock-action="place-bg3d"]');
+      const button = (name: string) => editor.getByRole("button", { name, exact: true }).filter({ visible: true });
+      const pencil = button("왼손 연필 쥐기");
+      const phone = button("오른손 스마트폰 쥐기");
+      const enterHandItems = async (scope: Locator) => {
+        await activate(scope.locator('[data-character-category="pose"]'));
+        await activate(scope.locator('[data-character-subslot-tabs] [data-character-slot="hand-pose"]'));
+        await activate(scope.getByRole("group", { name: "적용할 손", exact: true }).getByRole("button", { name: "양손" }));
+        const detail = scope.getByRole("tablist", { name: "시트 내용" }).getByRole("tab", { name: "정밀 조절" });
+        if (await detail.getAttribute("aria-selected") !== "true") await activate(detail);
+      };
+      const openPencil = async (current: Page) => {
+        const scope = current.locator('[data-character-shaper="true"]');
+        const more = scope.locator("[data-character-summary-more]").filter({ visible: true });
+        if (await more.isVisible()) await activate(more);
+        await activate(current.getByRole("button", { name: "고급 편집", exact: true }).filter({ visible: true }));
+        await activate(current.locator("#vrm-tab-props"));
+        const panel = current.locator("#vrm-panel-body");
+        const items = panel.getByRole("list", { name: "현재 장착된 소품 2개" });
+        const fitted = items.locator("button[aria-expanded]").filter({ hasText: "연필" });
+        if (await fitted.getAttribute("aria-expanded") !== "true") await activate(fitted);
+        const tip = panel.getByRole("switch", { name: "연필심 쪽 잡기" });
+        const offset = panel.getByRole("textbox", { name: "미세 위치 X축 직접 입력" });
+        return { panel, tip, offset };
+      };
+      let restoredPage: Page | undefined;
+      try {
+        await prepare(page, "/studio/draft/grip-" + randomUUID() + "?workspace=draw");
+        const url = page.url();
+        await openTool(page, "vrm3d");
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        await enterHandItems(editor);
+        await test.step("왼손과 오른손의 선택과 되돌리기가 다른 손을 건드리지 않는다", async () => {
+          await activate(pencil);
+          await expect(pencil).toHaveAttribute("aria-pressed", "true");
+          const fingers = button("엄지 쪽에서 손끝 보기");
+          await activate(fingers);
+          await expect(fingers).toHaveAttribute("aria-pressed", "true");
+          await page.screenshot({ path: info.outputPath("thumb-pencil.png") });
+          await activate(phone);
+          await expect(button("오른손 확대")).toHaveAttribute("aria-pressed", "true");
+          await expect(fingers).toHaveAttribute("aria-pressed", "true");
+          await expect(phone).toHaveAttribute("aria-pressed", "true");
+          await expect(pencil).toHaveAttribute("aria-pressed", "true");
+          await checkStageAssistantLayout(page, info, "hand-items", "character");
+          await page.screenshot({ path: info.outputPath("two-items.png") });
+          await activate(button("왼손 소품 놓기"));
+          await expect(pencil).toHaveAttribute("aria-pressed", "false");
+          await expect(phone).toHaveAttribute("aria-pressed", "true");
+          await activate(button("실행 취소"));
+          await expect(pencil).toHaveAttribute("aria-pressed", "true");
+          await activate(button("다시 실행"));
+          await expect(pencil).toHaveAttribute("aria-pressed", "false");
+          await activate(button("실행 취소"));
+          await expect(pencil).toHaveAttribute("aria-pressed", "true");
+          await expect(phone).toHaveAttribute("aria-pressed", "true");
+        });
+        await test.step("고급 편집에서 연필을 뒤집고 3mm 옮겨도 손과 접점이 유지된다", async () => {
+          const { panel, tip, offset } = await openPencil(page);
+          await expect(tip).toHaveAttribute("aria-checked", "true");
+          const inspect = panel.getByRole("button", { name: "연필 부착부 확대 확인", exact: true });
+          const restore = panel.getByRole("button", { name: "원래 구도로 돌아가기", exact: true });
+          await activate(inspect);
+          await expect(restore).toBeVisible();
+          await activate(tip);
+          await expect(tip).toHaveAttribute("aria-checked", "false");
+          await checkStudioToolLayout(page, info, "eraser-grip", "#vrm-panel-body");
+          await checkCameraTools(page, info, "eraser");
+          if (mobile) {
+            for (const [w, h] of [[812, 375], [320, 568]] as const) {
+              await page.setViewportSize({ width: w, height: h });
+              await expect(restore).toBeVisible();
+              await checkCameraTools(page, info, "eraser-" + w);
+            }
+            await page.setViewportSize({ width, height });
+          }
+          await offset.fill("0.003");
+          await offset.press("Enter");
+          await offset.blur();
+          await expect(offset).toHaveValue("0.003");
+          await expect(restore).toBeEnabled();
+          await checkStudioToolLayout(page, info, "grip-position", "#vrm-panel-body");
+          await page.screenshot({ path: info.outputPath("moved-items.png") });
+          await activate(restore);
+          await expect(inspect).toBeVisible();
+          await activate(page.locator("[data-character-shaper-return]"));
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+        });
+        const saved = await test.step("같은 장면에서 두 소품의 손과 수치를 확인한다", async () => {
+          await activate(place);
+          await expect(editor).toBeHidden({ timeout: PREPARE });
+          const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          const assistant = await waitForStageAssistant(dialog, activate);
+          await activate(assistant.getByTestId("webtoon-stage-add-last-bus"));
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          const next = assistant.locator(".scene-assistant__primary");
+          for (const step of ["frame", "finish"]) {
+            await expect(next).toBeEnabled({ timeout: PREPARE });
+            await activate(next);
+            await expect(assistant).toHaveAttribute("data-step", step);
+          }
+          await expect(next).toBeEnabled({ timeout: PREPARE });
+          await page.screenshot({ path: info.outputPath("holding-both.png") });
+          await activate(next);
+          await waitForStageInsertion(dialog, assistant, info);
+          const original = await readStageSnapshot(page, info, "holding-both");
+          expect(original.snapshot.character).toMatchObject({ props: { items: expect.arrayContaining([
+            expect.objectContaining({ propId: "pencil", bone: "leftHand", rig: expect.objectContaining({
+              anchorId: "primary", autoFingerPose: true, deltaPosition: [0.003, 0, 0],
+            }) }),
+            expect.objectContaining({ propId: "smartphone", bone: "rightHand", rig: expect.objectContaining({ autoFingerPose: true }) }),
+          ]) } });
+          await saveDraft(page);
+          return original;
+        });
+        await test.step("새 탭에서 원고와 연결된 원본을 다시 열어 양손과 3mm 보정을 확인한다", async () => {
+          const current = await context.newPage();
+          restoredPage = current;
+          await page.close();
+          await prepare(current, url);
+          await waitForStudioPageRestored(current, saved.sheet);
+          await closeStageSheet(current, activate);
+          const restored = await readStageSnapshot(current, info, "reopened-hands");
+          expect(restored.snapshot).toEqual(saved.snapshot);
+          await selectStudioLayerThroughNavigator(current, restored.snapshot.backgroundId);
+          await closeStageSheet(current, activate);
+          await openTool(current, "bg3d");
+          const { assistant } = await waitForLinkedActor(current, activate);
+          await activate(assistant.getByRole("button", { name: "2. 배치·포즈", exact: true }).filter({ visible: true }));
+          // 정류장과 자판기가 각각 독립된 물체이고, 원고에서 불러온 인물이 하나 더 있다.
+          expect(await selectStageActor(assistant, 3)).toBe("linked:" + saved.snapshot.actorId);
+          const edit = assistant.getByRole("button", { name: "원본 캐릭터 편집", exact: true }).filter({ visible: true });
+          await expect(edit).toBeEnabled({ timeout: PREPARE });
+          await activate(edit);
+          const source = current.locator('[data-character-shaper="true"]');
+          const returnToScene = source.getByRole("button", { name: "저장하고 장면으로 돌아가기", exact: true }).filter({ visible: true });
+          await expect(returnToScene).toBeEnabled({ timeout: PREPARE });
+          await enterHandItems(source);
+          for (const name of ["왼손 연필 쥐기", "오른손 스마트폰 쥐기"]) {
+            await expect(source.getByRole("button", { name, exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
+          }
+          const { tip, offset } = await openPencil(current);
+          await expect(tip).toHaveAttribute("aria-checked", "false");
+          await expect(offset).toHaveValue("0.003");
+          await offset.scrollIntoViewIfNeeded();
+          await current.screenshot({ path: info.outputPath("reopened-items.png") });
+        });
+        assertClean();
+      } finally {
+        await restoredPage?.close();
+        await info.attach("hand-item-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
       }
     });
   });

@@ -24,18 +24,24 @@ export function useStudioVrmIdleGripClearance(
   const status = useRef<{ ticket: ReturnType<typeof createStudioVrmGripSettlement>; loads: number; arms: boolean; fingers: boolean; deadline: number } | null>(null);
   useLayoutEffect(() => {
     const eligible = intent?.eligible ?? idleGripClearanceItems(items, metrics, poseId);
-    if (!eligible.length) return;
+    // 팔 보정 대상이 없어도 손가락을 맞추는 동안에는 같은 시간 제한과 캡처 대기를 쓴다.
+    if (!eligible.length && !intent) return;
     const leases: StudioVrmPropAssetLease[] = [];
-    let disposed = false;
+    const loading = new AbortController();
     const ticket = intent?.attach(invalidate) ?? createStudioVrmGripSettlement(vrm, invalidate);
     const generation = { ticket, loads: 0, arms: false, fingers: false, deadline: 0 };
     status.current = generation;
+    for (const item of eligible) {
+      if (item.propId !== "pencil") continue;
+      const pass = createIdleGripBodyClearance(vrm, item, metrics, null, locked);
+      if (pass) active.current.push(pass);
+    }
     for (const id of new Set(eligible.map(item => item.propId))) {
       const geometry = propDefById(id)?.geometrySource;
       if (geometry?.kind !== "gltf") continue;
       generation.loads++;
-      void acquireStudioVrmPropAsset(id, geometry).then(loaded => {
-        if (disposed) { loaded.release(); return; }
+      void acquireStudioVrmPropAsset(id, geometry, { signal: loading.signal }).then(loaded => {
+        if (loading.signal.aborted) { loaded.release(); return; }
         generation.loads--;
         leases.push(loaded);
         for (const item of eligible.filter(candidate => candidate.propId === id)) {
@@ -45,11 +51,11 @@ export function useStudioVrmIdleGripClearance(
         invalidate();
       }, () => {
         // 다른 손의 소품은 정상 적용하고, 로드 실패한 손은 원본 자세를 유지한다.
-        if (!disposed) { generation.loads--; invalidate(); }
+        if (!loading.signal.aborted) { generation.loads--; invalidate(); }
       });
     }
     return () => {
-      disposed = true;
+      loading.abort();
       generation.ticket.dispose();
       status.current = null;
       active.current.forEach(pass => pass.release());

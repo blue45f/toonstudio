@@ -336,7 +336,8 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
   it("원고가 회전을 고정한 관절을 웹캠에 알리고, 고정이 없는 원고로 바꾸면 거둔다", async () => {
     const f = fixture(); await ready(f);
     const documentLockedBonesRef = { current: [] };
-    const h = poserTestHost({ ...f.host, documentLockedBonesRef });
+    const setDocumentArmLocks = vi.fn();
+    const h = poserTestHost({ ...f.host, documentLockedBonesRef, setDocumentArmLocks });
     const fixedControllers = [
       { id: "pin:arm", bone: "leftUpperArm", lockPosition: false, lockRotation: true },
       { id: "pin:foot", bone: "leftFoot", lockPosition: true, lockRotation: false },
@@ -344,9 +345,40 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     f.hook.rerender({ h, document: { ...f.initial, documentId: "character:pinned", pose: { ...f.initial.pose, fixedControllers } } });
     await ready(f);
     expect(documentLockedBonesRef.current).toEqual(["leftUpperArm"]);
+    expect(setDocumentArmLocks).toHaveBeenLastCalledWith("leftHand");
     f.hook.rerender({ h, document: f.initial });
     await ready(f);
     expect(documentLockedBonesRef.current).toEqual([]);
+    expect(setDocumentArmLocks).toHaveBeenLastCalledWith(null);
+  });
+  it("손목 위치·손끝 접점·핀을 움직일 팔만 보호하고 직접 회전 잠금은 늘리지 않는다", async () => {
+    const f = fixture(); await ready(f);
+    const setDocumentArmLocks = vi.fn();
+    const documentLockedBonesRef = { current: [] };
+    const h = poserTestHost({ ...f.host, setDocumentArmLocks, documentLockedBonesRef });
+    const target = [0.1, 1.5, 0] as const;
+    const position = (bone: string) => ({ id: "anchor", bone, lockRotation: false, lockPosition: true });
+    f.hook.rerender({ h, advanced: true, document: { ...f.initial, documentId: "character:wrist", pose: {
+      ...f.initial.pose, fixedControllers: [position("rightHand")],
+    } } });
+    await ready(f);
+    expect(setDocumentArmLocks).toHaveBeenLastCalledWith("rightHand");
+    expect(documentLockedBonesRef.current).toEqual([]);
+    f.hook.rerender({ h, document: { ...f.initial, documentId: "character:pins", pose: {
+      ...f.initial.pose,
+      contacts: [{ id: "finger", kind: "prop", bone: "leftIndexDistal", mode: "hard-pin", target, weight: 1, tolerance: 0.01 }],
+      effectors: [{ id: "wrist", bone: "rightHand", target, weight: 1, pinned: true }],
+    } } });
+    await ready(f);
+    expect(setDocumentArmLocks).toHaveBeenLastCalledWith("both");
+    expect(documentLockedBonesRef.current).toEqual([]);
+    f.hook.rerender({ h, document: { ...f.initial, documentId: "character:free", pose: {
+      ...f.initial.pose, fixedControllers: [position("leftUpperArm")],
+      contacts: [{ id: "finger", kind: "prop", bone: "leftIndexDistal", mode: "support", target, weight: 1, tolerance: 0.01 }],
+      effectors: [{ id: "wrist", bone: "rightHand", target, weight: 1, pinned: false }],
+    } } });
+    await ready(f);
+    expect(setDocumentArmLocks).toHaveBeenLastCalledWith(null);
   });
   it("멀리 서서 얼굴이 인식되지 않아도 몸이 보이면 자세를 고정하고 표정은 그대로 둔다", async () => {
     const f = fixture(); await ready(f);

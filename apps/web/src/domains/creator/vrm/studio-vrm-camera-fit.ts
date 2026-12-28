@@ -72,7 +72,7 @@ function portraitLandmarks(vrm: VRM, presetId: string): StudioVrmInspectionLandm
 }
 
 // 손가락을 구부려도 유지되는 손등의 평면을 실제 월드 관절에서 읽는다.
-function handInspectionPreset(preset: CameraPreset, body: THREE.Box3, landmarks: StudioVrmInspectionLandmarks): CameraPreset {
+function handInspectionPreset(preset: CameraPreset, body: THREE.Box3, landmarks: StudioVrmInspectionLandmarks, grip: boolean): CameraPreset {
   const side = studioVrmInspectionHand(preset.id);
   if (!side) return preset;
   const hand = landmarks[`${side}Hand`];
@@ -112,12 +112,21 @@ function handInspectionPreset(preset: CameraPreset, body: THREE.Box3, landmarks:
     if (limits.containsPoint(joint)) outward.addScaledVector(wrist.clone().sub(joint).normalize(), 0.5);
   }
   if (normal.dot(outward) < 0) normal.negate();
+  if (grip) {
+    // 손가락을 구부려도 방향이 흔들리지 않게 손목에서 나란히 뻗은 손허리뼈를 기준으로 삼는다.
+    const thumb = bases[0].clone().sub(bases[bases.length - 1]).normalize();
+    const tips = bases[0].clone().add(bases[bases.length - 1]).normalize();
+    normal.multiplyScalar(0.32).addScaledVector(thumb, 0.93).addScaledVector(tips, 0.38).normalize();
+    // 얼굴이나 가슴을 향하는 손은 몸을 관통하지 않는 쪽으로 기울인다.
+    if (nearest && normal.dot(nearest) < -0.1) normal.addScaledVector(nearest, 0.15 - normal.dot(nearest)).normalize();
+  }
   // 손바닥이 수평일 때도 월드 수직축과 시선이 겹치지 않게 한다.
   if (Math.abs(normal.y) > 0.99) normal.addScaledVector(front, 0.3);
   return { ...preset, position: normal.toArray(), target: [0, 0, 0] };
 }
 
 export type StudioVrmFaceAngle = "left" | "front" | "right";
+export type StudioVrmDetailAngle = StudioVrmFaceAngle | "grip";
 
 /** 시선이 움직여도 비교 기준은 머리 본이다. 세 시점 중 가장 먼 거리를 함께 써서 얼굴 크기가 뛰지 않게 한다. */
 function fitFaceComparison(
@@ -155,7 +164,7 @@ function fitFaceComparison(
 export function frameStudioVrmCamera(
   frameCamera: THREE.Camera, orbit: OrbitLike, invalidate: () => void, presetId: string,
   vrm: VRM | null | undefined, aspect: number, reason: "pose" | "preset" | "detail",
-  faceAngle?: StudioVrmFaceAngle,
+  angle?: StudioVrmDetailAngle,
 ): boolean {
   if (reason === "detail" && !vrm?.scene) return false;
   // VRM 0.x(+Z)/1.0(-Z) 전방축 보정으로 정면·상반신 카메라 프리셋이 뒤통수를 비추지 않도록 정규화한다.
@@ -175,10 +184,10 @@ export function frameStudioVrmCamera(
         ? { min: hairBox.min.toArray(), max: hairBox.max.toArray() } : undefined);
     if (reason === "detail" && !portrait) return false;
     // 맞춤 거리는 기존 렌즈로 계산한다. 손 관절은 이미 월드 좌표라 전방축 보정을 다시 적용하지 않는다.
-    const fitPreset = portrait ? { ...handInspectionPreset(orientedPreset, box, landmarks), id: "fullBody" } : orientedPreset;
+    const fitPreset = portrait ? { ...handInspectionPreset(orientedPreset, box, landmarks, reason === "detail" && angle === "grip"), id: "fullBody" } : orientedPreset;
     const selectedBounds = portrait ?? bodyBounds;
-    const fitted = reason === "detail" && presetId === "closeup" && faceAngle
-      ? fitFaceComparison(vrm, orientedPreset, selectedBounds, aspect, faceAngle)
+    const fitted = reason === "detail" && presetId === "closeup" && angle && angle !== "grip"
+      ? fitFaceComparison(vrm, orientedPreset, selectedBounds, aspect, angle)
       : fitStudioVrmPreviewCamera(fitPreset, selectedBounds, aspect);
     if (fitted) {
       effectivePreset = { ...orientedPreset, position: fitted.position, target: fitted.target };

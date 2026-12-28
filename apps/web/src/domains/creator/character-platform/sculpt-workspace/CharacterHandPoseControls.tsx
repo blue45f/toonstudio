@@ -7,6 +7,7 @@ import {
 } from "../../vrm/studio-vrm-finger-curl";
 import { readStudioVrmHandCurlDegrees } from "../../vrm/studio-vrm-hand-poses";
 import { CharacterFingerSpreadControl } from "./CharacterFingerSpreadControl";
+import { CharacterHandItems } from "./CharacterHandItems";
 import { CharacterChipGroup, CharacterRangeControl } from "./CharacterSculptControls";
 import { InspectorSection } from "./CharacterSculptInspectorParts";
 import { CHARACTER_HAND_SIDE_OPTIONS } from "./character-sculpt-ui-model";
@@ -99,6 +100,10 @@ export function CharacterHandPoseControls({ h, binding, locked }: {
           </div>
         )}
       </InspectorSection>
+      {typeof h.changeHandItem === "function" ? (
+        <CharacterHandItems hands={hands} items={h.vrmPropItems ?? []} changeHandItem={h.changeHandItem}
+          propFileFailures={h.propFileFailures} disabled={disabled} />
+      ) : null}
       {hands.map(({ side, hand, controls }) => (
         <InspectorSection key={side} title={hand + " " + bt("손가락 하나씩", "individual fingers")}
           hint={bt("검지만 펴는 손짓처럼 손가락마다 각도가 달라야 하는 포즈를 만들어요.", "For a pointing gesture, straighten just the index finger.")}

@@ -1,21 +1,13 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import * as THREE from "three";
 
 import { frameStudioVrmCamera } from "./studio-vrm-camera-fit";
+import { sameStudioVrmCameraFrame } from "./studio-vrm-camera-transfer";
+import { readStudioVrmCameraFrame, type StudioVrmCameraFrame } from "./studio-vrm-detail-camera";
 import { findCameraPreset, findPoseById } from "./studio-vrm-poser-helpers";
 
 import type { OrbitLike, ViewportApi } from "./StudioVrmPoserTypes";
 import type { VRM } from "@pixiv/three-vrm";
-
-// 회전·팬·확대·렌즈 조절은 활성 프리셋 이름을 그대로 두므로 실제 구도를 비교한다.
-function readCameraFrame(camera: THREE.Camera, orbit: OrbitLike) {
-  if (!(camera instanceof THREE.PerspectiveCamera) || !orbit?.target) return null;
-  return [
-    ...camera.position.toArray(), ...camera.quaternion.toArray(), ...camera.up.toArray(),
-    ...orbit.target.toArray(), camera.fov, camera.zoom,
-  ];
-}
 
 export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionLocked = false, viewportApiRef }: {
   presetId: string;
@@ -29,7 +21,7 @@ export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionL
   const invalidate = useThree((state) => state.invalidate);
   const controls = useThree((state) => state.controls) as OrbitLike;
   const pendingRef = useRef<"preset" | "pose" | null>(null);
-  const automaticFrame = useRef<{ poseId?: string; view: number[] } | null>(null);
+  const automaticFrame = useRef<{ poseId?: string; view: StudioVrmCameraFrame } | null>(null);
   const preset = findCameraPreset(presetId);
   const wholeBody = presetId === "front" || presetId === "threeQuarter" || presetId === "fullBody";
 
@@ -60,17 +52,20 @@ export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionL
     const reason = pendingRef.current;
     pendingRef.current = null;
     const orbit = frameControls as OrbitLike;
+    const framing = viewportApiRef?.current?.framing;
+    if (reason === "preset" && framing?.consumeRestored(frameCamera, resetNonce)) return;
     if (reason === "pose") {
       const previous = automaticFrame.current?.view;
-      const current = readCameraFrame(frameCamera, orbit);
-      if (!previous || !current?.every((value, i) => Math.abs(value - previous[i]) < 1e-6)) {
+      const current = readStudioVrmCameraFrame(frameCamera, orbit);
+      if (!previous || !current || !sameStudioVrmCameraFrame(previous, current)) {
         automaticFrame.current = null;
         return;
       }
     }
     const fitted = frameStudioVrmCamera(frameCamera, orbit, invalidate, presetId, vrm, size.width / size.height, reason);
     if (reason === "pose" && !fitted) return;
-    const view = wholeBody && fitted ? readCameraFrame(frameCamera, orbit) : null;
+    framing?.rememberFit(frameCamera, resetNonce);
+    const view = wholeBody && fitted ? readStudioVrmCameraFrame(frameCamera, orbit) : null;
     automaticFrame.current = view ? { poseId, view } : null;
   });
   return null;

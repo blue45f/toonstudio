@@ -103,6 +103,39 @@ it("알리시아의 실제 치맛단과 컵 교선을 제거하고 두 손의 �
   createStudioVrmGripContactPasses(vrm, items, metrics, []).forEach(contact => contact.run());
   pass.run();
   expect(hand.getWorldPosition(new Vector3()).distanceTo(shifted)).toBeLessThan(1e-8);
+  // 대기 중에 옷을 다시 표시해도 숨긴 상태에서 시작한 계산이 팔을 덮어쓰지 않는다.
+  skirt.visible = false;
+  expect(pass.runUntil(-Infinity)).toBe(false);
+  expect(hand.getWorldPosition(new Vector3()).distanceTo(original)).toBeLessThan(1e-8);
+  skirt.visible = true;
+  pass.run();
+  expect(bodyHitsCloth()).toBe(false);
+  expect(hand.getWorldPosition(new Vector3()).distanceTo(shifted)).toBeLessThan(1e-8);
+  // 같은 VRM에서 실제 옷의 부모나 재질을 숨기고 다시 표시하면 직접 mesh.visible이 같아도 보정을 갱신한다.
+  const parent = skirt.parent;
+  if (!parent) throw new Error("치마의 부모가 없습니다.");
+  parent.visible = false;
+  expect(pass.runUntil(-Infinity)).toBe(false);
+  expect(hand.getWorldPosition(new Vector3()).distanceTo(original)).toBeLessThan(1e-8);
+  parent.visible = true;
+  expect(pass.runUntil(-Infinity)).toBe(false);
+  const materials = Array.isArray(skirt.material) ? skirt.material : [skirt.material];
+  const visibility = materials.map(material => material.visible);
+  materials.forEach(material => { material.visible = false; });
+  expect(pass.runUntil(-Infinity)).toBe(false);
+  expect(hand.getWorldPosition(new Vector3()).distanceTo(original)).toBeLessThan(1e-8);
+  materials.forEach((material, index) => { material.visible = visibility[index]!; });
+  expect(pass.runUntil(-Infinity)).toBe(false);
+  // 실제 워드로브처럼 동일 모델 루트에 다른 스키닝 표면이 부착됐다가 제거되어도 이전 계산을 재사용하지 않는다.
+  const replacement = skirt.clone();
+  vrm.scene.add(replacement);
+  expect(pass.runUntil(-Infinity)).toBe(false);
+  expect(hand.getWorldPosition(new Vector3()).distanceTo(original)).toBeLessThan(1e-8);
+  vrm.scene.remove(replacement);
+  expect(pass.runUntil(-Infinity)).toBe(false);
+  pass.run();
+  expect(bodyHitsCloth()).toBe(false);
+  expect(hand.getWorldPosition(new Vector3()).distanceTo(shifted)).toBeLessThan(1e-8);
   expect(pass.release()).toBe(true);
   expect(hand.getWorldPosition(new Vector3()).distanceTo(original)).toBeLessThan(1e-8);
   expect(JSON.stringify(items)).toBe(manuscript);

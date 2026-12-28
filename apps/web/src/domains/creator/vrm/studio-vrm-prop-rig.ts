@@ -6,12 +6,13 @@ import {
 } from "./studio-vrm-hair-hand-equip-refiner";
 import { measuredHeadSocketFields, measureStudioVrmHeadSurface, studioVrmHeadwearSurfaceSocket } from "./studio-vrm-head-surface";
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
+import { pencilGripPose } from "./studio-vrm-pencil-grip";
 import { measurePalmDepth, phoneGripPose } from "./studio-vrm-phone-grip";
 import { measuredPropGripSocket } from "./studio-vrm-everyday-grip";
 import {
   activeBackpackFit, BACKPACK_ARM_SPAN_M, backpackSocket, measureVrmBackpackFit, type VrmBackpackFit,
 } from "./studio-vrm-backpack-fit";
-import { hairClipSide, primaryPropAnchor } from "./studio-vrm-prop-anchors";
+import { hairClipSide, primaryGripAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import {
   VRM_PROP_GRIP_FIT_MAX,
   VRM_PROP_GRIP_FIT_MIN,
@@ -808,7 +809,7 @@ export function resolvePropAttachment(
   const fit = getPropFitStatus(def, instance, metrics);
   const baseScale = clamp(finite(def.defaultScale) ?? 1, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
   const scale = clamp(baseScale * fit.fitScale * deltaScale, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
-  const measuredGrip = measuredPropGripSocket(def.id, anchor, targetHand, metrics, scale, rig.mode === "auto");
+  const measuredGrip = measuredPropGripSocket(def.id, anchor, targetHand, metrics, scale, rig.mode === "auto", baseScale * fit.fitScale);
   const backpack = activeBackpackFit(def, instance, metrics.backpack);
   const activeSocket = measuredGrip ?? handSocket ?? headwearSocket ?? faceSocket
     ?? (backpack && backpackSocket(backpack, anchor, scale));
@@ -1289,21 +1290,6 @@ function gripStrengthForHand(
   return clamp(1 + (0.3 - normalizedDiameter) * 0.9, 0.62, 1.12);
 }
 
-function primaryGripAnchor(definition: PropDef, item: PropInstance): PropAnchorDef | null {
-  const rig = item.rig;
-  if (
-    !rig
-    || rig.version !== 2
-    || typeof rig.anchorId !== "string"
-    || !Array.isArray(definition.anchors)
-  ) {
-    return null;
-  }
-  return definition.anchors.find((anchor) => (
-    anchor.id === rig.anchorId && anchor.role === "primary"
-  )) ?? null;
-}
-
 function autoGripPoseForContact(
   definition: PropDef,
   item: PropInstance,
@@ -1329,6 +1315,10 @@ function autoGripPoseForContact(
   );
   const amount = gripFit * clamp(safeInfluence, 0, 1);
   if (definition.id === "smartphone" && item.rig?.mode === "auto") return phoneGripPose(hand, amount);
+  if (definition.id === "pencil" && item.rig?.mode === "auto") {
+    const writingPose = pencilGripPose(hand, metrics, amount);
+    if (writingPose) return writingPose;
+  }
   return fingerPoseForGrip(hand, definition.grip, anatomy, strength * amount);
 }
 

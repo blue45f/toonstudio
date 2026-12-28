@@ -4,6 +4,7 @@ import { MathUtils, PerspectiveCamera, Quaternion, Scene, Vector3 } from "three"
 import { afterEach, expect, vi } from "vitest";
 
 import { useCharacterShaperBinding } from "../character-platform/sculpt-workspace/useCharacterSculptBinding";
+import { useCharacterAuthoringInputs } from "../character-platform/ui/use-character-authoring-inputs";
 import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-character-platform-workbench";
 import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "./humanoid-bones";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
@@ -47,6 +48,7 @@ export type ShownPose = Readonly<Partial<Record<StudioHumanoidBoneName, Quaterni
 interface StudioView {
   readonly h: StudioVrmPoserHost;
   readonly documentReady: boolean;
+  readonly workbench?: ReturnType<typeof useCharacterPlatformWorkbench>;
   /** 원고 없이 연 창에는 없다. */
   readonly authoring: ReturnType<typeof useCharacterPlatformWorkbench>["authoring"] | null;
 }
@@ -69,12 +71,20 @@ function useActorStandIn(h: StudioVrmPoserHost) {
 
 const wait = (milliseconds: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, milliseconds)); });
 
-export async function openStudio({ withDocument, model = "sample.vrm" }: { withDocument: boolean; model?: string }) {
+export async function openStudio({ withDocument, model = "sample.vrm" }: { withDocument: boolean | "cards"; model?: string }) {
   const vrm = await loadBundledCharacter(model);
   library.character = vrm;
   const scene = new Scene();
   scene.add(vrm.scene);
   const callbacks = { open: true, onClose: vi.fn(), onInsert: vi.fn() };
+  function useCardWorkspace(): StudioView {
+    const host = useStudioVrmPoserController(callbacks);
+    const binding = useCharacterShaperBinding(host, { runtimeOnly: true });
+    const workbench = useCharacterPlatformWorkbench(host, binding, { documentAuthority: true });
+    const h = useCharacterAuthoringInputs(host, workbench.authoring, true);
+    useActorStandIn(h);
+    return { h, workbench, documentReady: workbench.authoring.hydrated && workbench.poseRuntime.ready, authoring: workbench.authoring };
+  }
   function useWorkspace(): StudioView {
     const h = useStudioVrmPoserController(callbacks);
     useActorStandIn(h);
@@ -87,7 +97,7 @@ export async function openStudio({ withDocument, model = "sample.vrm" }: { withD
     useActorStandIn(h);
     return { h, documentReady: true, authoring: null };
   }
-  const hook = renderHook(withDocument ? useWorkspace : useDialog);
+  const hook = renderHook(withDocument === "cards" ? useCardWorkspace : withDocument ? useWorkspace : useDialog);
   const h = () => hook.result.current.h;
   /** 0.5초 동안 상태가 바뀌지 않을 때까지 기다린다. 고정점 보정과 문서 동기화, 0.45초 뒤의 자동 기록까지 끝난 때다. */
   const settle = async () => {
@@ -133,7 +143,8 @@ export async function openStudio({ withDocument, model = "sample.vrm" }: { withD
   const redo = async () => { act(() => { h().doRedo(); }); await settle(); };
   /** 왼손이 고정한 자리에서 떨어진 거리(m). */
   const fromPin = () => leftHand().distanceTo(pin);
-  return { h, authoring: () => hook.result.current.authoring, vrm, shown, history, settle, moveLeftHand, fromPin, undo, redo };
+  return { h, authoring: () => hook.result.current.authoring, workbench: () => hook.result.current.workbench,
+    vrm, shown, history, settle, moveLeftHand, fromPin, undo, redo };
 }
 export type Studio = Awaited<ReturnType<typeof openStudio>>;
 

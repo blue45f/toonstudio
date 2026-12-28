@@ -204,7 +204,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     setLightingTone,
     savedPoses,
     preserveExpression,
-    vrmPropItems,
+    projectedVrmPropItems: vrmPropItems = h.vrmPropItems,
     costumeState,
     costumeMeshes,
     wardrobeState,

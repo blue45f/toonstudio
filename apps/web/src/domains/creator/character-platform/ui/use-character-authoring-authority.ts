@@ -11,6 +11,7 @@ import {
   CharacterAuthoringAuthority,
   type CharacterAuthoringCommand,
   type CharacterAuthoringReceipt,
+  type CharacterAuthoringSessionEdit,
 } from "../application/character-authoring-authority";
 import {
   getCharacterDocumentV3Repository,
@@ -60,7 +61,7 @@ export interface CharacterAuthoringAuthorityHookResult {
   readonly undo: () => boolean;
   readonly redo: () => boolean;
   readonly exportJson: () => string;
-  readonly importJson: (raw: string) => Promise<boolean>;
+  readonly importJson: (raw: string, sessionEdit?: CharacterAuthoringSessionEdit) => Promise<boolean>;
   readonly saveNow: () => Promise<boolean>;
   readonly retryRestore: () => void;
   readonly setRuntimeSyncPending: (owner: string, pending: boolean) => void;
@@ -372,7 +373,7 @@ export function useCharacterAuthoringAuthority(
     return () => window.clearTimeout(timeout);
   }, [autosave, hydrated, hydrationOwner?.sessionOnly, persist, snapshot.document]);
 
-  const importJson = useCallback(async (raw: string): Promise<boolean> => {
+  const importJson = useCallback(async (raw: string, sessionEdit?: CharacterAuthoringSessionEdit): Promise<boolean> => {
     const owner = hydrationRef.current;
     if (owner?.authority !== authority || owner.repository !== repository) return false;
     try {
@@ -388,7 +389,7 @@ export function useCharacterAuthoringAuthority(
         expectedDocumentId: current.documentId,
         expectedRevision: current.revision,
         operations: [{ kind: "restore-document", document }],
-      });
+      }, sessionEdit);
       if (result.status !== "applied" && result.status !== "noop") {
         throw new Error(result.reason ?? "캐릭터 백업을 복원하지 못했어요.");
       }
