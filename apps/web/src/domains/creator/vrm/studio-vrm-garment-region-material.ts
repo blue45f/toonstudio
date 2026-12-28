@@ -33,17 +33,45 @@ const BOX_UV_VERTICES_KEY = "__studioVrmGarmentBoxUvVertices";
 
 /* ── 사용자 이미지 디코드 캐시 ───────────────────────────────────────── */
 
-const decodedImages = new Map<string, GarmentPatternRaster | "pending" | "failed">();
+// 최대 256² RGBA 32장(8MiB). 디코드 중인 항목은 완료될 때까지 모든 장면이 함께 기다린다.
+const MAX_DECODED_IMAGES = 32;
+type ImageResult = GarmentPatternRaster | "failed";
+const decodedImages = new Map<string, ImageResult>();
+const waitingForImage = new Map<string, Set<() => void>>();
 
-/** 디코드된 이미지(없으면 null). 처음 부르면 디코드를 시작하고, 끝나면 `onReady` 를 부른다. */
+function finishPatternImage(dataUrl: string, result: ImageResult): void {
+  decodedImages.delete(dataUrl);
+  decodedImages.set(dataUrl, result);
+  if (decodedImages.size > MAX_DECODED_IMAGES) {
+    const oldest = decodedImages.keys().next();
+    if (!oldest.done) decodedImages.delete(oldest.value);
+  }
+  const listeners = waitingForImage.get(dataUrl);
+  waitingForImage.delete(dataUrl);
+  listeners?.forEach(refresh => refresh());
+}
+
+/** 같은 무늬를 쓰는 배우와 편집 중 바뀐 구독자에게도 완료를 한 번씩 알린다. */
 export function readGarmentPatternImage(dataUrl: string, onReady?: () => void): GarmentPatternRaster | null {
   const cached = decodedImages.get(dataUrl);
-  if (cached && cached !== "pending") return cached === "failed" ? null : cached;
-  if (cached === "pending") return null;
+  if (cached) {
+    decodedImages.delete(dataUrl);
+    decodedImages.set(dataUrl, cached);
+    return cached === "failed" ? null : cached;
+  }
+  const pending = waitingForImage.get(dataUrl);
+  if (pending) {
+    if (onReady) pending.add(onReady);
+    return null;
+  }
   if (typeof document === "undefined" || typeof Image === "undefined") return null;
-  decodedImages.set(dataUrl, "pending");
+  const listeners = new Set<() => void>();
+  if (onReady) listeners.add(onReady);
+  waitingForImage.set(dataUrl, listeners);
   const image = new Image();
   image.onload = () => {
+    if (waitingForImage.get(dataUrl) !== listeners) return;
+    let result: ImageResult;
     try {
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.min(256, image.naturalWidth));
@@ -52,20 +80,22 @@ export function readGarmentPatternImage(dataUrl: string, onReady?: () => void): 
       if (!context) throw new Error("2D 캔버스를 만들 수 없어요.");
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const data = context.getImageData(0, 0, canvas.width, canvas.height);
-      decodedImages.set(dataUrl, { width: data.width, height: data.height, rgba: data.data });
+      result = { width: data.width, height: data.height, rgba: data.data };
     } catch {
-      decodedImages.set(dataUrl, "failed");
+      result = "failed";
     }
-    onReady?.();
+    finishPatternImage(dataUrl, result);
   };
-  image.onerror = () => { decodedImages.set(dataUrl, "failed"); onReady?.(); };
+  image.onerror = () => {
+    if (waitingForImage.get(dataUrl) === listeners) finishPatternImage(dataUrl, "failed");
+  };
   image.src = dataUrl;
   return null;
 }
 
-/** 시험 · 사전 디코드용: 이미 디코드한 이미지를 캐시에 넣는다. */
+/** 아직 읽고 있던 원본보다 먼저 준비된 픽셀도 같은 완료 경로로 처리한다. */
 export function primeGarmentPatternImage(dataUrl: string, raster: GarmentPatternRaster): void {
-  decodedImages.set(dataUrl, raster);
+  finishPatternImage(dataUrl, raster);
 }
 
 /* ── 무늬 텍스처 ───────────────────────────────────────────────────────── */
@@ -78,23 +108,17 @@ export function rasterizeGarmentPattern(pattern: GarmentPattern, baseColor: stri
   return image ? composeGarmentImagePattern(image, pattern.image.mode, baseColor) : null;
 }
 
-function patternTextureKey(pattern: GarmentPattern, baseColor: string, repeat: readonly [number, number]): string {
-  return JSON.stringify([pattern.kind, pattern.colors, pattern.density, pattern.scale, pattern.rotation, pattern.offset,
-    pattern.image?.mode ?? null, pattern.image?.dataUrl.length ?? 0, pattern.image?.dataUrl.slice(-48) ?? null, baseColor, repeat]);
-}
+// 이미지 원본은 재질 복제나 직렬화에 딸려가지 않도록 텍스처 수명 동안만 따로 비교한다.
+const patternPixels = new WeakMap<THREE.Texture, { key: string; dataUrl: string | undefined }>();
 
-function createPatternTexture(raster: GarmentPatternRaster, pattern: GarmentPattern, repeat: readonly [number, number]): THREE.DataTexture {
+function createPatternTexture(raster: GarmentPatternRaster, decal: boolean): THREE.DataTexture {
   const texture = new THREE.DataTexture(new Uint8Array(raster.rgba), raster.width, raster.height, THREE.RGBAFormat);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const decal = pattern.kind === "image" && pattern.image?.mode === "decal";
   texture.wrapS = texture.wrapT = decal ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
-  texture.repeat.set(decal ? 1 : repeat[0], decal ? 1 : repeat[1]);
-  texture.offset.set(pattern.offset[0], pattern.offset[1]);
   texture.center.set(0.5, 0.5);
-  texture.rotation = THREE.MathUtils.degToRad(pattern.rotation);
   texture.name = "wardrobe-region-pattern";
   texture.needsUpdate = true;
   return texture;
@@ -161,6 +185,9 @@ export function setGarmentBoxUv(geometry: THREE.BufferGeometry, vertices: Uint32
 
 /* ── 재질 적용 ─────────────────────────────────────────────────────────── */
 
+/** 한 번의 의상 갱신에서 같은 무늬를 쓰는 몸판과 소매가 공유할 원본 픽셀. */
+export type GarmentPatternTiles = Map<GarmentPattern, { color: string; raster: GarmentPatternRaster }>;
+
 export interface GarmentRegionMaterialTarget {
   readonly material: MToonMaterial;
   /** 이 재질을 쓰는 지오메트리와 재질 번호. 삼평면 투영에 쓴다. 없으면 UV 투영만 한다. */
@@ -216,7 +243,7 @@ export function applyGarmentRegionMaterial(
   target: GarmentRegionMaterialTarget,
   equip: Pick<WardrobeEquip, "color" | "regions" | "fabricId">,
   weave: THREE.DataTexture | null,
-  options: { readonly onImageReady?: () => void } = {},
+  options: { readonly onImageReady?: () => void; readonly tiles?: GarmentPatternTiles } = {},
 ): GarmentRegionMaterialResult {
   const { material } = target;
   const source = garmentSourcePart(material);
@@ -233,7 +260,7 @@ export function applyGarmentRegionMaterial(
 
   const pattern = resolveGarmentPartPattern(equip, source ?? { colorRegion: "body" });
   const projection = pattern ? chooseGarmentPatternProjection(source, pattern.projection) : "uv";
-  if (target.geometry) {
+  if (target.geometry && (projection === "triplanar" || target.geometry.userData[ORIGINAL_UV_KEY])) {
     const vertices = garmentMaterialVertexIndices(target.geometry, target.materialIndex ?? 0);
     setGarmentBoxUv(target.geometry, vertices, Boolean(pattern) && projection === "triplanar");
   }
@@ -241,29 +268,38 @@ export function applyGarmentRegionMaterial(
     clearPattern(material);
     return { patterned: false, pendingImage: false };
   }
-  const raster = rasterizeGarmentPattern(pattern, color, options.onImageReady);
-  if (!raster) {
-    clearPattern(material);
-    return { patterned: false, pendingImage: pattern.kind === "image" };
-  }
-  const repeat = garmentPatternRepeat(source, projection, pattern.scale);
-  const key = patternTextureKey(pattern, color, repeat);
+  const key = JSON.stringify([pattern.kind, pattern.colors, pattern.density, pattern.image?.mode, color]);
+  const dataUrl = pattern.image?.dataUrl;
+  const decal = pattern.kind === "image" && pattern.image?.mode === "decal";
   let texture = material.userData[PATTERN_TEXTURE_KEY] as THREE.DataTexture | undefined;
-  if (!texture || texture.userData.studioVrmGarmentPatternFullKey !== key) {
-    clearPattern(material);
-    texture = createPatternTexture(raster, pattern, repeat);
-    texture.userData.studioVrmGarmentPatternFullKey = key;
+  const pixels = texture && patternPixels.get(texture);
+  if (!texture || pixels?.key !== key || pixels.dataUrl !== dataUrl) {
+    const cached = options.tiles?.get(pattern);
+    const raster = cached?.color === color ? cached.raster : rasterizeGarmentPattern(pattern, color, options.onImageReady);
+    if (!raster) {
+      clearPattern(material);
+      return { patterned: false, pendingImage: Boolean(dataUrl && waitingForImage.has(dataUrl)) };
+    }
+    options.tiles?.set(pattern, { raster, color });
+    if (texture) texture.dispose();
+    texture = createPatternTexture(raster, decal);
+    patternPixels.set(texture, { key, dataUrl });
     material.userData[PATTERN_TEXTURE_KEY] = texture;
   }
+  // 크기·각도·위치는 픽셀을 다시 만들지 않고 두 음영 채널의 변환 행렬에 반영한다.
+  const repeat = garmentPatternRepeat(source, projection, pattern.scale);
+  texture.repeat.set(decal ? 1 : repeat[0], decal ? 1 : repeat[1]);
+  texture.offset.set(pattern.offset[0], pattern.offset[1]);
+  texture.rotation = THREE.MathUtils.degToRad(pattern.rotation);
   // 음영 비율 = 영역 색의 음영 ÷ 영역 색(선형). 0 에 가까운 채널은 비율 0.6 으로 둔다.
   const base = new THREE.Color(color);
   const shade = material.shadeColorFactor.clone();
   const ratio = (s: number, b: number) => (b > 1e-3 ? Math.min(1, Math.max(0, s / b)) : 0.6);
   material.shadeColorFactor.setRGB(ratio(shade.r, base.r), ratio(shade.g, base.g), ratio(shade.b, base.b));
   material.color.setRGB(1, 1, 1);
+  if (!material.map || !material.shadeMultiplyTexture) material.needsUpdate = true;
   material.map = texture;
   material.shadeMultiplyTexture = texture;
   syncGarmentPatternUvTransform(material, texture);
-  material.needsUpdate = true;
   return { patterned: true, pendingImage: false };
 }

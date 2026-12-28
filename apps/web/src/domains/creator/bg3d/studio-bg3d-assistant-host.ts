@@ -13,6 +13,7 @@ import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePres
 import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
+import type { StudioBg3dOutputScopePorts } from "./useStudioBg3dOutputScope";
 import type { StudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
 
 type AssistantSceneNode = {
@@ -101,6 +102,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
   readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
   readonly transparentInsert?: boolean;
+  readonly outputScope?: StudioBg3dOutputScopePorts;
   readonly compositionGuideMode?: StudioBg3dCompositionGuideMode;
   readonly setCompositionGuideMode?: (mode: StudioBg3dCompositionGuideMode) => void;
   readonly setAssistantStep?: (step: StudioBg3dAssistantStep | null) => void;
@@ -222,6 +224,8 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.ltLineSettings?.enabled, h.ltLineSettings?.depthEnabled, h.ltLineSettings?.textureLineEnabled,
     h.ltToneSettings?.mode, h.ltToneSettings?.type, h.ltToneSettings?.opacity,
     h.transparentInsert ? 1 : 0,
+    h.outputScope?.settings ? [h.outputScope.settings.mode, h.outputScope.settings.nodeIds,
+      h.outputScope.missingCount, h.outputScope.disabled, h.outputScope.error].join(":") : "",
     h.cameraFrameLocked ? 1 : 0,
     h.compositionGuideMode ?? "none",
     h.sceneBaseDocument?.background?.skyPresetId ?? "",

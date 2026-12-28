@@ -208,7 +208,7 @@ describe("Studio VRM wardrobe/prop projection boundary", () => {
     expect(skinnedSelection).not.toContain("assembleGarmentGroups(");
     expect(projectionSource).toContain("const pendingGarmentDisposals = new WeakMap");
     expect(projectionSource.match(/queueMicrotask\(/gu)).toHaveLength(2);
-    expect(renderable).toContain("}, [vrm, equip.itemId, effectiveFit, metrics, mode]);");
+    expect(renderable).toContain("}, [vrm, equip.itemId, effectiveFit, metrics, mode, neighborId, neighborFit]);");
     expect(renderable).not.toContain("equip.color");
     expect(renderable).not.toContain("equip.fabricId");
     // G09: 재질만 갱신하는 경로는 부위별 색 · 무늬까지 다루는 훅으로 옮겼다(지오메트리 · 스켈레톤은 그대로).

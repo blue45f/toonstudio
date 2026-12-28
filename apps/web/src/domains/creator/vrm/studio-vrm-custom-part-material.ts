@@ -534,33 +534,46 @@ export function applyStudioVrmGarmentMToonStyle(
     : fabric.roughness;
   const fabricSurface = metalness < 0.35;
 
-  const previousOwnedMatcap = material.userData.__studioVrmGarmentMatcap as THREE.Texture | undefined;
+  const previousOwnedMatcap = material.userData.__studioVrmGarmentMatcap as THREE.DataTexture | undefined;
   let nextMatcap: THREE.DataTexture | null = null;
   if (metalness >= 0.28 || fabric.clearcoat >= 0.25 || fabric.sheen >= 0.45) {
-    nextMatcap = createStudioVrmSpecularMatcapTexture(
-      fabricSurface ? clamp(roughness * 0.85, 0.22, 0.72) : roughness,
-      fabricSurface ? Math.max(fabric.clearcoat * 0.45, fabric.sheen * 0.28) : metalness,
-    );
+    const grain = fabricSurface ? clamp(roughness * 0.85, 0.22, 0.72) : roughness;
+    const reflection = fabricSurface ? Math.max(fabric.clearcoat * 0.45, fabric.sheen * 0.28) : metalness;
+    const key = `${grain}/${reflection}`;
+    if (previousOwnedMatcap?.userData.studioVrmGarmentReflection === key) {
+      nextMatcap = previousOwnedMatcap;
+    } else {
+      nextMatcap = createStudioVrmSpecularMatcapTexture(grain, reflection);
+      nextMatcap.userData.studioVrmGarmentReflection = key;
+    }
+  }
+  // 맵을 쓰는지 여부가 달라질 때만 MToon의 셰이더 구성이 달라진다.
+  const normalMap = fabricSurface ? weaveNormalTexture : null;
+  if (Boolean(material.normalMap) !== Boolean(normalMap) || Boolean(material.matcapTexture) !== Boolean(nextMatcap)) {
+    material.needsUpdate = true;
   }
 
   material.color.copy(color);
+  // 짙은 천도 그림자가 바탕색보다 밝아지지 않도록 원본의 색조와 원단색을 함께 쓴다.
   material.shadeColorFactor.copy(deriveStudioVrmHarmonizedShadeColor(color, profile));
-  material.shadingToonyFactor = fabricSurface ? profile.shadingToonyFactor : clamp(profile.shadingToonyFactor * 0.88, 0.62, 0.94);
-  material.shadingShiftFactor = profile.shadingShiftFactor;
-  material.giEqualizationFactor = profile.giEqualizationFactor;
-  material.parametricRimColorFactor.copy(
-    color.clone().lerp(new THREE.Color(profile.rimColorHex), fabricSurface ? 0.58 : 0.78),
-  );
+  const shade = material.shadeColorFactor;
+  shade.setRGB(Math.min(color.r * 0.54, shade.r), Math.min(color.g * 0.52, shade.g), Math.min(color.b * 0.65, shade.b));
+  material.shadingToonyFactor = fabricSurface ? clamp(profile.shadingToonyFactor, 0.76, 0.9) : clamp(profile.shadingToonyFactor * 0.9, 0.62, 0.94);
+  material.shadingShiftFactor = clamp(profile.shadingShiftFactor - 0.15, -0.31, -0.12);
+  material.giEqualizationFactor = Math.min(0.62, profile.giEqualizationFactor);
+  // 매트한 직물의 윤곽에는 옷감 색을 남긴다. 원본의 밝은 림을 그대로 더하면 어두운 셔츠가 하얗게 뜬다.
+  material.parametricRimColorFactor.copy(color).lerp(new THREE.Color(profile.rimColorHex), fabricSurface ? 0.075 : 0.78);
+  material.parametricRimColorFactor.multiplyScalar(fabricSurface ? 0.065 + 0.18 * fabric.sheen : 0.22);
   material.rimLightingMixFactor = fabricSurface
     ? clamp(profile.rimLightingMixFactor + fabric.sheen * 0.14, 0.2, 0.75)
     : clamp(profile.rimLightingMixFactor + 0.18, 0.35, 0.82);
   material.parametricRimFresnelPowerFactor = fabricSurface ? profile.parametricRimFresnelPowerFactor : 3.2;
-  material.parametricRimLiftFactor = fabricSurface ? profile.parametricRimLiftFactor : 0.14;
-  material.outlineWidthMode = profile.outlineWidthMode;
+  material.parametricRimLiftFactor = fabricSurface ? Math.min(0.02, profile.parametricRimLiftFactor) : 0.055;
+  if (material.outlineWidthMode !== profile.outlineWidthMode) material.outlineWidthMode = profile.outlineWidthMode;
   material.outlineWidthFactor = profile.outlineWidthFactor;
   material.outlineColorFactor.copy(deriveStudioVrmHarmonizedOutlineColor(color, profile));
   material.outlineLightingMixFactor = profile.outlineLightingMixFactor;
-  material.normalMap = fabricSurface ? weaveNormalTexture : null;
+  material.normalMap = normalMap;
   const normalAmp = fabricSurface ? clamp(fabric.weaveStrength * 22, 0.15, 0.85) : 0;
   material.normalScale.set(normalAmp, normalAmp);
   material.matcapTexture = nextMatcap;
@@ -576,7 +589,7 @@ export function applyStudioVrmGarmentMToonStyle(
   if (part) material.userData.studioVrmGarmentPart = part;
   material.userData.studioVrmGarmentFabricId = fabricId;
   material.userData[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY] = { role: "garment", profile };
-  material.needsUpdate = true;
+  material.uniformsNeedUpdate = true;
 
   if (previousOwnedMatcap && previousOwnedMatcap !== nextMatcap) {
     previousOwnedMatcap.dispose();
@@ -654,7 +667,7 @@ export function syncStudioVrmGarmentOutlineColor(host: THREE.Object3D, baseMater
     if (!mat || !isStudioVrmMtoonMaterial(mat)) return;
     mat.outlineColorFactor.copy(baseMaterial.outlineColorFactor);
     mat.shadeColorFactor.copy(baseMaterial.shadeColorFactor);
-    mat.needsUpdate = true;
+    mat.uniformsNeedUpdate = true;
   });
 }
 

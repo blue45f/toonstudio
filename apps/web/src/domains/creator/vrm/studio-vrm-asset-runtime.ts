@@ -11,7 +11,7 @@ import {
 } from "./studio-vrm-license-product-gate";
 import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
 import { identifyStudioVrmAttachment } from "./studio-vrm-portrait-source";
-import { prepareStudioVrmExpressionContours } from "./studio-vrm-expression-contours";
+import { prepareStudioVrmBoneGaze, prepareStudioVrmExpressionContours } from "./studio-vrm-expression-contours";
 import { stampStudioVrmTexturePaintMaterialLocator } from "./studio-vrm-texture-paint-binding";
 import { isUsableVrmAssetResponse } from "./vrm-library";
 
@@ -354,7 +354,7 @@ async function loadResolvedVrm(
       (gltf.parser as unknown as { readonly json?: unknown }).json,
     );
     prepareStudioVrmPortraitSurface(loadedVrm.scene, contentHash ? { contentHash } : { bundledUrl: url });
-    prepareStudioVrmExpressionContours(loadedVrm);
+    if (!prepareStudioVrmExpressionContours(loadedVrm)) prepareStudioVrmBoneGaze(loadedVrm);
     if (loadedVrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(loadedVrm);
     return loadedVrm;
   } catch (error) {

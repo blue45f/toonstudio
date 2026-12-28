@@ -37,6 +37,24 @@ function scene() {
 }
 
 describe("장면 도우미에서 공간과 소품 바로 놓기", () => {
+  it.each([{ placementSession: { phase: "preview" } }, { placementActive: true }])(
+    "배치 도중 ‘장면에 더하기’를 열면 기존 위치를 확정하거나 취소할 때까지 다른 소재를 놓지 않는다 (%o)", placement => {
+      const h = createHost({ primitives: [{ id: "room" }], importMarketplaceModelFiles: vi.fn() });
+      const professional = vi.fn();
+      const { rerender } = render(<StudioBg3dSceneAssistantWorkspace h={{ ...h, ...placement }} onOpenProfessional={professional} />);
+      fireEvent.click(screen.getByRole("button", { name: /배경 바꾸기/ }));
+      expect(screen.getByText(/먼저 ‘이 위치에 배치’/).getAttribute("role")).toBe("status");
+      expect(screen.queryByRole("button", { name: "공간과 소품" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /노을 옥상/ })).toBeNull();
+      expect(h.importMarketplaceModelFiles).not.toHaveBeenCalled();
+      expect(h.addSceneTemplate).not.toHaveBeenCalled();
+
+      rerender(<StudioBg3dSceneAssistantWorkspace h={h} onOpenProfessional={professional} />);
+      fireEvent.click(button("공간과 소품"));
+      expect(screen.getByTestId("unified-stage-catalog")).toBeTruthy();
+    },
+  );
+
   it("내 GLB에서 개인 파일을 바로 검수하고 배치 단계로 진행한다", async () => {
     const controller = new AbortController();
     const insert = vi.fn<NonNullable<spawner.StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);

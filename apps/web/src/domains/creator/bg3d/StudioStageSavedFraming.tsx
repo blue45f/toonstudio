@@ -346,10 +346,16 @@ function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Prop
       }
       if (pair) {
         const speakerKey = actorKeys[subject === "first" ? 0 : 1];
+        const viewport = h.viewportApiRef?.current;
+        const view = { ...(viewport?.readView?.() ?? viewport?.readFramingState?.()?.view), ...camera };
+        const { position, target, fovDegrees } = view;
+        if (!position || !target || fovDegrees === undefined) return onApplied();
+        const aspect = shot.output?.exportAspectRatio;
         onApplied({
           choice: subject === "both" ? "dialogue" : speakerKey === pair[0].key ? "speakerA" : "speakerB",
           actorKeys: pair.map(actor => actor.key),
-          aspectRatio: shot.output?.exportAspectRatio ?? null,
+          view: { ...view, position, target, fovDegrees },
+          aspectRatio: aspect === undefined ? ratio ?? null : aspect,
         });
         return;
       }

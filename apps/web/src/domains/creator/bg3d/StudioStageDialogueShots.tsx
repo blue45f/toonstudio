@@ -7,10 +7,9 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import {
   resolveStageCameraShot, resolveStageCast, resolveStageDialogueSequence,
-  readPortraitReview, stageActorsReversed, type StagePortraitReview, type StageActorShot, type StageCameraHost,
+  readPortraitReview, stageActorsReversed, stageFramingAspectRatio, type StagePortraitReview, type StageActorShot, type StageCameraHost,
 } from "./studio-bg3d-camera-composition";
 import type { FitStudioBg3dCameraToBoundsInput } from "./studio-bg3d-camera-framing";
-import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
@@ -23,17 +22,15 @@ export interface StageActorFraming {
   readonly actorKeys: readonly string[];
   readonly aspectRatio: number | null;
   readonly review?: StagePortraitReview;
-  readonly portrait?: {
-    readonly anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"];
-    readonly view: StudioBg3dCameraSettings;
-  };
+  readonly view: StudioBg3dCameraSettings;
+  readonly anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"];
 }
 
 type Props = {
   readonly h: StageCameraHost & Pick<StudioBg3dSceneAssistantHost, "saveDialogueSequence" | "readLocationAlignment">
     & { readonly savedShots?: readonly unknown[] };
   readonly dialoguePair?: StageDialoguePair;
-  readonly framing?: StageActorFraming;
+  readonly readFraming?: () => StageActorFraming | undefined;
   readonly busy: boolean;
   readonly onApplied: (framing: StageActorFraming) => void;
 };
@@ -86,7 +83,7 @@ function ShotIcon({ focus }: { focus: Focus }) {
   );
 }
 
-export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, framing }: Props) {
+export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, readFraming }: Props) {
   const bt = useBilingual("StudioStageDialogueShots");
   const title = useId();
   const [notice, setNotice] = useState<string | null>(null);
@@ -123,13 +120,16 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, fra
     return focus === "both" ? bt("두 사람 함께 담기", "Frame both actors") : bt(`${text} 가슴 위로 담기`, `Frame ${text} from the chest up`);
   };
   const roomForSequence = (h.savedShots?.length ?? 0) + 3 <= STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS;
-  const portrait = solo && framing?.actorKeys.length === 1 && framing.actorKeys[0] === a.key
-    && framing.portrait ? framing : undefined;
-  const view = portrait && (h.viewportApiRef?.current?.readView?.() ?? h.sceneBaseDocument?.camera);
-  const active = portrait?.portrait && view && portrait.aspectRatio === (h.sceneBaseDocument?.output?.exportAspectRatio ?? null)
-    && sameStudioBg3dNavigationView(view, portrait.portrait.view, 1e-4) ? portrait.portrait : undefined;
+  const readPortrait = () => {
+    const shot = solo ? readFraming?.() : undefined;
+    return shot?.actorKeys.length === 1 && shot.actorKeys[0] === a.key ? shot : undefined;
+  };
+  const activePortrait = (shot?: StageActorFraming) =>
+    shot && shot.aspectRatio === stageFramingAspectRatio(h) ? shot : undefined;
+  const portrait = readPortrait();
+  const active = activePortrait(portrait);
   const selectedAnchor = active && (active.anchor ?? (!active.view.lensShift?.[0] ? "center" : undefined));
-  const take = (choice: Option[0] | "sequence", anchor = active?.anchor) => {
+  const take = (choice: Option[0] | "sequence", anchor = activePortrait(readPortrait())?.anchor) => {
     if (busy || !h.updateCameraLens || !ready) return;
     const subjects = resolveStageCast(h, dialoguePair?.selection);
     if (pair.length !== subjects.pair.length || pair.some((actor, index) => actor.key !== subjects.pair[index]?.key)) {
@@ -181,9 +181,9 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, fra
       : null);
     dialoguePair?.remember();
     onApplied({
-      ...(solo && { portrait: { anchor, view: shot.camera } }),
+      view: shot.camera, anchor,
       choice, actorKeys: subjects.pair.map(actor => actor.key), review: readPortraitReview(shot, h.readLocationAlignment),
-      aspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
+      aspectRatio: stageFramingAspectRatio(h),
     });
   };
 
@@ -217,7 +217,10 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, fra
               : bt("인물을 컷 가운데에 담기", "Center the actor in the panel");
             return (
               <button key={anchor} type="button" disabled={busy || !ready} aria-pressed={selectedAnchor === anchor}
-                title={hint} aria-label={label} aria-describedby={`${title}-${anchor}`} onClick={() => take(portrait.choice, anchor)}
+                title={hint} aria-label={label} aria-describedby={`${title}-${anchor}`} onClick={() => {
+                  const current = readPortrait();
+                  if (current) take(current.choice, anchor);
+                }}
                 className={cn("flex min-h-11 min-w-11 flex-wrap items-center justify-center gap-1 rounded-lg border px-1 py-1 text-xs font-semibold text-fg [word-break:keep-all]",
                   selectedAnchor === anchor ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised", STUDIO_FOCUS_RING)}>
                 <svg width="28" height="18" viewBox="0 0 28 18" aria-hidden fill="none">

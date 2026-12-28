@@ -3,7 +3,7 @@ import { Box3, BufferAttribute, MathUtils, Mesh, Vector3 } from "three";
 import { studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
 import { shadeStudioVrmPortrait } from "./studio-vrm-portrait-shading";
 
-import type { VRM } from "@pixiv/three-vrm";
+import type { VRM, VRMLookAtApplier, VRMLookAtBoneApplier } from "@pixiv/three-vrm";
 
 // 제작 당시 눈꺼풀이 안구를 가로질러 안쪽 면이 보이고, 여러 모음에 턱 회전이 중복된 원본만 대상으로 한다.
 type ContourModel = Pick<VRM, "meta" | "scene" | "expressionManager"> & {
@@ -149,31 +149,65 @@ function balanceJaw({ influences, indices: [jaw, funnel, pucker] }: Part) {
   influences[pucker] *= scale;
 }
 
-/** 본으로 시선을 움직이는 모델의 빈 시선 채널만 연결한다. 카메라가 정한 시선은 덮어쓰지 않는다. */
-function bindGaze(vrm: ContourModel) {
+type EyeLimits = Readonly<{ horizontal: number; upward: number; downward: number }>;
+
+/** 네 채널이 모두 비어 있는 경우에만 연결한다. 카메라와 사용자가 설정한 시선에는 표정의 차이만 더한다. */
+function bindGaze(vrm: ContourModel, limits: EyeLimits) {
   const { lookAt, expressionManager } = vrm;
-  if (!lookAt || !expressionManager || !("humanoid" in lookAt.applier)) return null;
+  if (!lookAt || !expressionManager || !("humanoid" in lookAt.applier)) return false;
   const weights = { lookLeft: 0, lookRight: 0, lookUp: 0, lookDown: 0 };
   const names = ["lookLeft", "lookRight", "lookUp", "lookDown"] as const;
   const channels = names.map(name => expressionManager.getExpression(name));
-  if (channels.some(channel => !channel || channel.binds.length)) return null;
+  if (channels.some(channel => !channel || channel.binds.length)) return false;
+  const last = expressionManager.expressions.findLast(channel => channels.includes(channel));
+  if (!last) return false;
+  let offsetActive = false;
   for (const [index, name] of names.entries()) {
-    channels[index]?.addBind({
+    const channel = channels[index];
+    channel?.addBind({
       clearAppliedWeight() { weights[name] = 0; },
-      applyWeight(weight) { weights[name] = weight; },
+      applyWeight(weight) {
+        weights[name] = weight;
+        // three-vrm은 매번 모든 바인딩을 지운 뒤 등록 순서대로 합산한다. 마지막 방향까지 받은 후 한 번만 회전한다.
+        if (channel !== last) return;
+        const yaw = weights.lookLeft - weights.lookRight;
+        const pitch = weights.lookDown - weights.lookUp;
+        const active = yaw !== 0 || pitch !== 0;
+        if (active || offsetActive) {
+          lookAt.applier.applyYawPitch(
+            lookAt.yaw + yaw * limits.horizontal,
+            lookAt.pitch + pitch * (pitch < 0 ? limits.upward : limits.downward),
+          );
+        }
+        offsetActive = active;
+      },
     });
   }
-  let offsetActive = false;
-  return () => {
-    const yaw = weights.lookLeft - weights.lookRight;
-    const pitch = weights.lookDown - weights.lookUp;
-    const active = yaw !== 0 || pitch !== 0;
-    if (active || offsetActive) {
-      // 원본의 수평·수직 입력 한계는 90도다. 눈동자 회전의 상한은 각 본의 범위 맵이 결정한다.
-      lookAt.applier.applyYawPitch(lookAt.yaw + yaw * 90, lookAt.pitch + pitch * 90);
-    }
-    offsetActive = active;
-  };
+  return true;
+}
+
+function isEyeRig(applier: VRMLookAtApplier): applier is VRMLookAtBoneApplier {
+  return "humanoid" in applier && "rangeMapHorizontalInner" in applier && "rangeMapHorizontalOuter" in applier
+    && "rangeMapVerticalUp" in applier && "rangeMapVerticalDown" in applier;
+}
+
+/** 눈꺼풀·얼굴 메시를 보정하지 않는 모델도 실제로 양쪽 눈이 움직일 때에만 시선 표정을 지원한다. */
+export function prepareStudioVrmBoneGaze(vrm: VRM) {
+  const rig = vrm.lookAt?.applier;
+  if (!rig || !isEyeRig(rig) || rig.humanoid !== vrm.humanoid) return false;
+  for (const eye of ["leftEye", "rightEye"] as const) {
+    if (!rig.humanoid.getRawBoneNode(eye) || !rig.humanoid.getNormalizedBoneNode(eye)) return false;
+  }
+  const { rangeMapHorizontalInner: inner, rangeMapHorizontalOuter: outer,
+    rangeMapVerticalDown: upward, rangeMapVerticalUp: downward } = rig;
+  if ([inner, outer, upward, downward].some(range => !range || !Number.isFinite(range.inputMaxValue)
+    || range.inputMaxValue <= 0 || !Number.isFinite(range.outputScale) || range.outputScale <= 0)) return false;
+  // three-vrm의 눈뼈 구동기는 음의 pitch(위쪽)를 VerticalDown 범위로 변환한다.
+  return bindGaze(vrm, {
+    horizontal: Math.max(inner.inputMaxValue, outer.inputMaxValue),
+    upward: upward.inputMaxValue,
+    downward: downward.inputMaxValue,
+  });
 }
 
 /** 파일과 원고의 표정 강도는 보존하고 로드한 제작 모델의 최종 그리기 값만 보정한다. */
@@ -206,7 +240,7 @@ export function prepareStudioVrmExpressionContours(vrm: ContourModel) {
   const body = part(vrm, "TS_Body");
   if (body) shadeStudioVrmPortrait(head.mesh, body.mesh);
   const brows = [leftBrow, rightBrow];
-  const applyGaze = bindGaze(vrm);
+  bindGaze(vrm, { horizontal: 90, upward: 90, downward: 90 });
   const last = manager.expressions.findLast(expression => expression.binds.length > 0);
   if (!last) return false;
   // three-vrm은 매번 전체 바인딩을 지운 뒤 등록 순서대로 합산한다. 마지막 합계에만 한 번 적용한다.
@@ -222,7 +256,6 @@ export function prepareStudioVrmExpressionContours(vrm: ContourModel) {
       balanceLids(lashes);
       balanceJaw(jaw);
       balanceJaw(mouth);
-      applyGaze?.();
     },
   });
   prepared.add(vrm);

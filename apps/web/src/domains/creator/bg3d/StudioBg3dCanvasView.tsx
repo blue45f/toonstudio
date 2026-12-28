@@ -138,6 +138,10 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
       return;
     }
     const nextTrackRect = trackRectCache.read();
+    // 외곽 패널만 움직이면 크기가 같은 캔버스에는 변경 알림이 오지 않는다.
+    if (nextTrackRect?.top !== rect.current?.top || nextTrackRect?.left !== rect.current?.left) {
+      canvasRectCache.invalidate();
+    }
     rect.current = nextTrackRect;
     if (!visible || !nextTrackRect) return;
     const renderer = state.gl as unknown as StudioBg3dViewRenderer;

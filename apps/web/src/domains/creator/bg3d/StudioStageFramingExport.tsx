@@ -10,11 +10,12 @@ import {
   matchesMarkedFraming, STAGE_FRAMING_EXPORT_HEIGHT,
   type StageFramingExportOutcome, type StageFramingExportPort,
 } from "./studio-stage-framing-export";
+import { StageOutputScopeNotice, type StageOutputHost } from "./StudioStageOutputScopeNotice";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-export type StageFramingExportHost = StageDialogueHost & StageFramingExportPort & Pick<StudioBg3dSceneAssistantHost,
-  "savedShots" | "isTransforming" | "isCapturing" | "isRestoringScene" | "isBatchRenderingShots" | "error"
+export type StageFramingExportHost = StageDialogueHost & StageFramingExportPort & StageOutputHost & Pick<StudioBg3dSceneAssistantHost,
+  "savedShots" | "isTransforming" | "isCapturing" | "isRestoringScene" | "error"
   | "includeSharedCharactersInCapture" | "targetHasLinkedCharacters" | "sharedStageMutationKind" | "sharedStageUpdateBlockedReason">;
 
 type Translate = (ko: string, en: string) => string;
@@ -90,7 +91,8 @@ export function StudioStageFramingExport({ h, ids, blocked }: {
   const busy = () => Boolean(blocked() || h.isTransforming || h.isCapturing || h.isRestoringScene || h.isBatchRenderingShots);
   const issue = pending ? null : blockedReason(h, ids, bt);
   const count = ids.length;
-  const disabled = pending || busy() || Boolean(issue);
+  const locked = pending || busy();
+  const disabled = locked || Boolean(issue);
 
   useLayoutEffect(() => {
     if (!restoreFocus.current || pending) return;
@@ -120,7 +122,8 @@ export function StudioStageFramingExport({ h, ids, blocked }: {
   };
 
   const linked = h.sharedCharacters?.length ?? 0;
-  const cast = linked ? h.includeSharedCharactersInCapture
+  const scopeId = `${hintId}-scope`;
+  const cast = linked && !h.outputScope?.settings ? h.includeSharedCharactersInCapture
     ? bt(`원고 인물 ${linked}명 포함`, linked === 1 ? "1 linked character included" : `${linked} linked characters included`)
     : bt("원고 인물 제외", "Page characters excluded") : "";
   const size = bt(`세로 최대 ${STAGE_FRAMING_EXPORT_HEIGHT}px`, `Up to ${STAGE_FRAMING_EXPORT_HEIGHT}px high`);
@@ -142,7 +145,9 @@ export function StudioStageFramingExport({ h, ids, blocked }: {
           {bt("컷 모아보기 PNG 포함", "Include PNG contact sheet")}
         </label>
       )}
-      <button ref={trigger} type="button" data-testid="stage-framing-export" data-export-status={status ?? "idle"} aria-describedby={hintId}
+      <StageOutputScopeNotice h={h} id={scopeId} disabled={locked} trigger={trigger} />
+      <button ref={trigger} type="button" data-testid="stage-framing-export" data-export-status={status ?? "idle"}
+        aria-describedby={h.outputScope?.settings ? `${scopeId} ${hintId}` : hintId}
         className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1 text-xs font-semibold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:text-fg-2", STUDIO_FOCUS_RING)}
         disabled={disabled} onClick={() => void download()}>
         <Download size={16} aria-hidden className="shrink-0" />

@@ -1,14 +1,11 @@
-/**
- * Character Shaper — VRoid급 레이어드 의상 중첩(`inner` + `top` + `outer` + `legwear`)
- * 및 모델 원본 의상 다중 채널 리컬러·표시 토글 섹션.
- */
-import { Eye, EyeOff, Layers } from "lucide-react";
-import { useState } from "react";
+/** 겹쳐 입은 옷과 모델 원본 의상의 색·표시 상태를 따로 편집한다. */
+import { Check, Eye, EyeOff, Layers } from "lucide-react";
+import { useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { COSTUME_PALETTES, COSTUME_SLOT_LABELS } from "../../vrm/studio-vrm-costume";
 import {
-  mergeWardrobeCostumeVisibility, WARDROBE_FIT_MAX, WARDROBE_FIT_MIN, WARDROBE_ITEMS, WARDROBE_SLOT_LABELS,
+  mergeWardrobeCostumeVisibility, selectableWardrobeItemsBySlot, WARDROBE_FIT_MAX, WARDROBE_FIT_MIN, WARDROBE_SLOT_LABELS,
 } from "../../vrm/studio-vrm-wardrobe";
 import { frozenStatus3Text } from "../../studio-authoring-tools-status-i18n";
 
@@ -16,6 +13,7 @@ import { CharacterColorControl, CharacterRangeControl } from "./CharacterSculptC
 import { CharacterGarmentRegionEditor } from "./CharacterGarmentRegionEditor";
 import { InspectorNote as Note, InspectorSection as Section } from "./CharacterSculptInspectorParts";
 
+import type { CharacterWardrobeChange } from "../application/character-garment-look-plan";
 import type { CharacterSlotKind } from "./character-sculpt-contract";
 import type { CharacterShaperInspectorProps } from "./character-sculpt-ui-contract";
 import type { CostumeSlot } from "../../vrm/studio-vrm-costume";
@@ -38,12 +36,7 @@ const COSTUME_SLOTS_BY_SLOT: Partial<Record<CharacterSlotKind, readonly CostumeS
   shoes: ["shoes"],
 };
 
-const LAYERED_OVERLAY_CHANNELS = Object.freeze([
-  { id: "inner", labelKo: "이너웨어", costumeSlot: "innerwear" as CostumeSlot, wardrobeSlot: "top" as WardrobeSlot },
-  { id: "top", labelKo: "상의", costumeSlot: "tops" as CostumeSlot, wardrobeSlot: "top" as WardrobeSlot },
-  { id: "outer", labelKo: "아우터", costumeSlot: "outer" as CostumeSlot, wardrobeSlot: "outer" as WardrobeSlot },
-  { id: "legwear", labelKo: "하의·레그웨어", costumeSlot: "bottoms" as CostumeSlot, wardrobeSlot: "bottom" as WardrobeSlot },
-]);
+const OUTFIT_LAYERS: readonly WardrobeSlot[] = ["top", "outer", "bottom", "shoes"];
 
 const SWATCH_TONE =
   "grid size-11 min-h-11 min-w-11 place-items-center rounded-lg border border-line transition-colors duration-150 hover:border-line-strong motion-reduce:transition-none";
@@ -55,9 +48,19 @@ export function CharacterShaperGarmentSection({
   locked,
 }: Pick<CharacterShaperInspectorProps, "h" | "slot"> & Partial<Pick<CharacterShaperInspectorProps, "binding">> & { readonly locked: boolean }) {
   const bt = useBilingual("CharacterSculptGarmentSection");
-  const [activeOverlayChannel, setActiveOverlayChannel] = useState<(typeof LAYERED_OVERLAY_CHANNELS)[number]["id"]>(
-    slot === "bottom" ? "legwear" : "top",
-  );
+  const layersId = useId();
+  const [pick, setPick] = useState<{ section: CharacterSlotKind; layer: WardrobeSlot } | null>(null);
+  const layer = pick?.section === slot ? pick.layer : slot === "shoes" || slot === "bottom" ? slot : "top";
+  const names = { top: bt("상의", "Top"), outer: bt("겉옷", "Outerwear"), bottom: bt("하의", "Bottoms"), shoes: bt("신발", "Shoes") };
+  const [issue, setIssue] = useState<string | null>(null);
+  const changeLayer = (layer: WardrobeSlot, change: CharacterWardrobeChange, label: string) => {
+    if (locked) return;
+    if (binding?.commitWardrobeLayer) {
+      const result = binding.commitWardrobeLayer(layer, change, label);
+      setIssue(result.ok ? null : result.reason ?? bt("옷을 바꾸지 못했어요.", "Couldn’t change this garment."));
+    } else if ("itemId" in change) h.equipWardrobeItem?.(layer, change.itemId);
+    else h.updateWardrobeEquip?.(layer, change);
+  };
   const wardrobeSlots = WARDROBE_SLOTS_BY_SLOT[slot] ?? [];
   const costumeSlots = COSTUME_SLOTS_BY_SLOT[slot] ?? [];
   const wardrobeState = (h.wardrobeState ?? {}) as Partial<Record<WardrobeSlot, WardrobeEquip>>;
@@ -76,15 +79,20 @@ export function CharacterShaperGarmentSection({
     meshes.some((entry) => entry.slot === costumeSlot),
   );
 
-  const selectedOverlay =
-    LAYERED_OVERLAY_CHANNELS.find((channel) => channel.id === activeOverlayChannel) ?? LAYERED_OVERLAY_CHANNELS[1]!;
-  const overlayWardrobeItems = WARDROBE_ITEMS.filter((item) => item.slot === selectedOverlay.wardrobeSlot).slice(0, 4);
+  const worn = wardrobeState[layer];
+  const items = selectableWardrobeItemsBySlot(layer);
+  const select = (next: WardrobeSlot) => {
+    setPick({ section: slot, layer: next });
+    setIssue(null);
+  };
 
   return (
     <>
+      {issue && <p role="alert" className="text-xs text-fg [word-break:keep-all]">{issue}</p>}
       <Section
-        title="레이어드 의상 중첩 (이너 · 상의 · 아우터 · 레그웨어)"
-        hint="VRoid처럼 여러 층의 의상을 겹쳐 입고 층별 색·품을 독립 조절해요."
+        title={bt("겹쳐 입기", "Layer clothing")}
+        hint={bt("겉옷과 안에 입을 옷을 고르세요. 입은 옷을 다시 누르면 그 옷만 벗어요.",
+          "Choose a top and outerwear. Select a worn item again to remove just that layer.")}
         collapsible
         defaultOpen={false}
       >
@@ -92,84 +100,69 @@ export function CharacterShaperGarmentSection({
           data-testid="shaper-layered-outfit-overlay"
           className="space-y-2 rounded-xl border border-line/70 bg-card/70 p-2.5"
         >
-          <div role="tablist" aria-label="레이어드 의상 층" className="grid grid-cols-2 gap-1">
-            {LAYERED_OVERLAY_CHANNELS.map((channel) => {
-              const active = channel.id === activeOverlayChannel;
-              const isEquipped = Boolean(wardrobeState[channel.wardrobeSlot]);
-              return (
-                <button
-                  key={channel.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  disabled={locked}
-                  onClick={() => setActiveOverlayChannel(channel.id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center justify-between gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors disabled:opacity-45",
-                    STUDIO_FOCUS_RING,
-                    active
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-panel text-fg-2 hover:bg-raised",
-                  )}
-                >
-                  <span className="inline-flex items-center gap-1 truncate">
-                    <Layers size={12} aria-hidden />
-                    {channel.labelKo}
-                  </span>
-                  <span className="text-xs text-fg-3">{isEquipped ? "착용" : "원본"}</span>
-                </button>
-              );
-            })}
+          <div role="tablist" aria-label={bt("의상 층", "Clothing layers")} className="grid grid-cols-2 gap-1">
+            {OUTFIT_LAYERS.map((key, index) => (
+              <button key={key} type="button" role="tab" disabled={locked} id={layersId + "-" + key}
+                aria-selected={key === layer} aria-controls={layersId} tabIndex={key === layer ? 0 : -1}
+                onClick={() => select(key)}
+                onKeyDown={event => {
+                  const end = OUTFIT_LAYERS.length;
+                  const dir = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                  const next = event.key === "Home" ? 0 : event.key === "End" ? end - 1
+                    : dir ? (end + index + dir) % end : null;
+                  if (next === null) return;
+                  event.preventDefault();
+                  select(OUTFIT_LAYERS[next]!);
+                  event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+                }}
+                className={cn(
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-1 text-xs font-semibold disabled:opacity-45 [word-break:keep-all]",
+                  STUDIO_FOCUS_RING, key === layer
+                    ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2 hover:bg-raised",
+                )}>
+                {wardrobeState[key] ? (
+                  <>
+                    <span className="size-3 shrink-0 rounded-full border border-line-strong" aria-hidden style={{ backgroundColor: wardrobeState[key]?.color }} />
+                    <span className="sr-only">{bt("착용 중", "Worn")}</span>
+                  </>
+                ) : <Layers size={12} aria-hidden />}
+                {names[key]}
+              </button>
+            ))}
           </div>
-          {overlayWardrobeItems.length > 0 ? (
+          <div role="tabpanel" id={layersId} aria-labelledby={layersId + "-" + layer} className="space-y-2">
             <div className="grid grid-cols-2 gap-1">
-              {overlayWardrobeItems.map((item) => {
-                const currentId = wardrobeState[selectedOverlay.wardrobeSlot]?.itemId ?? null;
-                const active = currentId === item.id;
+              {items.map(item => {
+                const active = worn?.itemId === item.id;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={active}
-                    disabled={locked}
-                    onClick={() => h.equipWardrobeItem?.(selectedOverlay.wardrobeSlot, active ? null : item.id)}
+                  <button key={item.id} type="button" aria-pressed={active} disabled={locked}
+                    onClick={() => changeLayer(layer, { itemId: active ? null : item.id }, item.label)}
                     className={cn(
-                      "min-h-11 truncate rounded-lg border px-2 text-xs font-medium transition-colors disabled:opacity-45",
-                      STUDIO_FOCUS_RING,
-                      active
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-panel text-fg-2 hover:bg-raised",
-                    )}
-                  >
+                      "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-1 py-1 text-xs font-medium disabled:opacity-45 [word-break:keep-all]",
+                      STUDIO_FOCUS_RING, active ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:bg-raised",
+                    )}>
+                    {active && <Check size={14} className="shrink-0" aria-hidden />}
                     {item.label}
                   </button>
                 );
               })}
             </div>
-          ) : null}
-          <div role="group" aria-label={`${selectedOverlay.labelKo} 채널 리컬러`} className="flex flex-wrap gap-1">
-            {COSTUME_PALETTES.slice(0, 6).map((palette) => (
-              <button
-                key={palette.id}
-                type="button"
-                disabled={locked}
-                aria-label={`${selectedOverlay.labelKo} ${palette.label} 색 적용`}
-                title={`${selectedOverlay.labelKo}: ${palette.label}`}
-                onClick={() => {
-                  if (wardrobeState[selectedOverlay.wardrobeSlot]) {
-                    h.updateWardrobeEquip?.(selectedOverlay.wardrobeSlot, { color: palette.color });
-                  }
-                  h.recolorCostumeSlot?.(selectedOverlay.costumeSlot, palette.color);
-                }}
-                className={cn(SWATCH_TONE, STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
-              >
-                <span
-                  aria-hidden
-                  className="size-7 rounded-md border border-line/60"
-                  style={{ backgroundColor: palette.color }}
-                />
-              </button>
-            ))}
+            {worn && (
+              <div role="group" aria-label={bt(`${names[layer]} 색`, `${names[layer]} color`)} className="flex flex-wrap gap-1">
+                {COSTUME_PALETTES.slice(0, 6).map(palette => (
+                  <button key={palette.id} type="button" disabled={locked}
+                    aria-label={bt(`${names[layer]} ${palette.label} 색 적용`, `Set ${names[layer]} to ${palette.label}`)}
+                    title={`${palette.label} · ${palette.color.toUpperCase()}`}
+                    aria-pressed={worn.color === palette.color}
+                    onClick={() => changeLayer(layer, { color: palette.color }, `${names[layer]} 색`)}
+                    className={cn(SWATCH_TONE, STUDIO_FOCUS_RING, "aria-pressed:border-accent aria-pressed:bg-accent-soft disabled:opacity-45")}>
+                    <span aria-hidden className="grid size-7 place-items-center rounded-md border border-line/60" style={{ backgroundColor: palette.color }}>
+                      {worn.color === palette.color && <Check className="size-4 rounded-full bg-card text-fg" />}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </Section>
@@ -192,7 +185,7 @@ export function CharacterShaperGarmentSection({
                 disabled={locked}
                 onCommit={(color) => {
                   if (color === null) return;
-                  h.updateWardrobeEquip(wardrobeSlot, { color });
+                  changeLayer(wardrobeSlot, { color }, `${WARDROBE_SLOT_LABELS[wardrobeSlot]} 색`);
                 }}
               />
               {typeof equip.fit === "number" ? (
@@ -206,7 +199,7 @@ export function CharacterShaperGarmentSection({
                   unit="×"
                   defaultValue={1}
                   disabled={locked}
-                  onCommit={(fit) => h.updateWardrobeEquip(wardrobeSlot, { fit })}
+                  onCommit={(fit) => changeLayer(wardrobeSlot, { fit }, `${WARDROBE_SLOT_LABELS[wardrobeSlot]} 품`)}
                 />
               ) : null}
             </div>

@@ -135,3 +135,133 @@ it.each(["sample.vrm", "Sendagaya_Shino.vrm"])("%s에서 팔꿈치를 접고 손
   }
   VRMUtils.deepDispose(vrm.scene);
 });
+
+it.each(["sample.vrm", "Sendagaya_Shino.vrm"])("%s 셔츠 위의 가디건은 팔을 내리거나 굽혀도 소매를 덮는다", async filename => {
+  const vrm = await loadFixtureVrm(filename);
+  const metrics = measureStudioVrmWardrobeMetrics(vrm);
+  function sew(item: "shirt" | "cardigan") {
+    const parts = buildGarmentParts(item, metrics, 1);
+    const materials = parts.map(() => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const { surface } = buildStudioVrmSkinnedGarment({
+      name: item === "shirt" ? "wardrobe:top:shirt" : "wardrobe:outer:cardigan",
+      root: vrm.scene, parts, materials, resolveBone: name => vrm.humanoid.getRawBoneNode(name),
+    });
+    if (!surface) throw new Error(`${item} 소매 메시를 생성하지 못했습니다.`);
+    vrm.scene.add(surface.mesh);
+    return { surface, parts, materials };
+  }
+  const shirt = sew("shirt"), cardigan = sew("cardigan");
+  const ray = new THREE.Raycaster();
+  function radius(layer: ReturnType<typeof sew>, bone: string) {
+    const hit = ray.intersectObject(layer.surface.mesh, false).find(({ face }) => {
+      const part = face && layer.parts[face.materialIndex];
+      return part && part.bone === bone && part.shape.kind === "cylinder";
+    });
+    if (!hit) throw new Error(`${bone}의 소매 단면이 열려 있습니다.`);
+    return hit.distance;
+  }
+  try {
+    for (const [arm, bend] of [[0, 0], [1.22, 0], [1.2, Math.PI / 2], [0.16, 2.2]] as const) {
+      for (const side of ["left", "right"] as const) {
+        const sign = side === "left" ? 1 : -1;
+        vrm.humanoid.getNormalizedBoneNode(`${side}UpperArm`)!.rotation.z = -sign * arm;
+        vrm.humanoid.getNormalizedBoneNode(`${side}LowerArm`)!.rotation.y = sign * bend;
+      }
+      vrm.update(0);
+      vrm.scene.updateMatrixWorld(true);
+      for (const layer of [shirt, cardigan]) layer.surface.mesh.computeBoundingSphere();
+      for (const side of ["left", "right"] as const) {
+        for (const [start, end, stops] of [
+          [`${side}UpperArm`, `${side}LowerArm`, [0.32, 0.54, 0.7]],
+          [`${side}LowerArm`, `${side}Hand`, [0.34, 0.63, 0.84]],
+        ] as const) {
+          const a = vrm.humanoid.getRawBoneNode(start)!.getWorldPosition(new THREE.Vector3());
+          const b = vrm.humanoid.getRawBoneNode(end)!.getWorldPosition(new THREE.Vector3());
+          const axis = b.clone().sub(a).normalize();
+          const normal = new THREE.Vector3(0, 1, 0).cross(axis).normalize();
+          const tangent = axis.clone().cross(normal);
+          let gap = Infinity;
+          for (const along of stops) {
+            const origin = a.clone().lerp(b, along);
+            for (const direction of [normal, tangent, normal.clone().negate(), tangent.clone().negate()]) {
+              ray.set(origin, direction);
+              gap = Math.min(gap, radius(cardigan, start) - radius(shirt, start));
+            }
+          }
+          expect(gap, `${start}, 팔 ${arm}, 팔꿈치 ${bend}`).toBeGreaterThan(0.003);
+        }
+      }
+    }
+  } finally {
+    for (const { surface, materials } of [shirt, cardigan]) {
+      surface.mesh.removeFromParent();
+      disposeStudioVrmSkinnedGarment(surface);
+      materials.forEach(material => material.dispose());
+    }
+    VRMUtils.deepDispose(vrm.scene);
+  }
+});
+
+it.each(["sample.vrm", "Sendagaya_Shino.vrm"])("%s의 반팔과 겉소매가 포즈를 바꿔도 어깨 중심과 굽힘을 공유한다", async filename => {
+  const vrm = await loadFixtureVrm(filename);
+  const metrics = measureStudioVrmWardrobeMetrics(vrm);
+  function mount(itemId: string) {
+    const outer = itemId === "cardigan";
+    const neighbor = { itemId: outer ? "tshirt" : "cardigan", effectiveFit: 1 };
+    const parts = buildGarmentParts(itemId, metrics, 1, neighbor);
+    const materials = parts.map(() => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const { surface } = buildStudioVrmSkinnedGarment({
+      name: `wardrobe:${outer ? "outer" : "top"}:${itemId}`,
+      root: vrm.scene, parts, materials, resolveBone: name => vrm.humanoid.getRawBoneNode(name),
+    });
+    if (!surface) throw new Error(`${itemId} 의상 생성 실패`);
+    const { mesh } = surface;
+    vrm.scene.add(mesh);
+    function ring(bone: "leftUpperArm" | "rightUpperArm", level: number) {
+      const { groups, index } = mesh.geometry;
+      const group = groups.find(({ materialIndex }) => materialIndex !== undefined
+        && parts[materialIndex]?.bone === bone && parts[materialIndex]?.shape.kind === "cylinder");
+      if (!index || !group) throw new Error("위팔 단면 누락");
+      // 한 바퀴는 이음매 한 점이 중복되는 32구간이다. 가슴·팔의 혼합 비율이 같은 단면끼리 비교한다.
+      const start = index.getX(group.start) + level * 33;
+      const center = new THREE.Vector3();
+      const points = Array.from({ length: 32 }, (_, i) => mesh.getVertexPosition(start + i, new THREE.Vector3()));
+      for (const point of points) center.add(point);
+      center.divideScalar(points.length);
+      const radii = points.map(point => point.distanceTo(center));
+      return { center, radius: radii.reduce((sum, r) => sum + r, 0) / radii.length };
+    }
+    return { surface, materials, ring, itemId };
+  }
+  const outer = mount("cardigan");
+  const layers = ["tshirt", "sailor", "scrubs", "dress"].map(mount);
+  try {
+    for (const arm of [0, 0.6, 1.25]) {
+      for (const side of ["left", "right"] as const) {
+        const joint = vrm.humanoid.getNormalizedBoneNode(`${side}UpperArm`);
+        if (!joint) throw new Error("위팔 본 누락");
+        joint.rotation.z = side === "left" ? -arm : arm;
+      }
+      vrm.update(0);
+      vrm.scene.updateMatrixWorld(true);
+      for (const bone of ["leftUpperArm", "rightUpperArm"] as const) {
+        for (const level of [0, 1, 2]) {
+          const jacket = outer.ring(bone, level);
+          for (const layer of layers) {
+            const sleeve = layer.ring(bone, level);
+            const label = `${layer.itemId} ${bone} ${arm}rad 단면 ${level}`;
+            expect(sleeve.center.distanceTo(jacket.center), label).toBeLessThan(0.00001);
+            expect(jacket.radius - sleeve.radius, label).toBeGreaterThan(0.001);
+          }
+        }
+      }
+    }
+  } finally {
+    for (const { surface, materials } of [outer, ...layers]) {
+      surface.mesh.removeFromParent();
+      disposeStudioVrmSkinnedGarment(surface);
+      materials.forEach(material => material.dispose());
+    }
+    VRMUtils.deepDispose(vrm.scene);
+  }
+});

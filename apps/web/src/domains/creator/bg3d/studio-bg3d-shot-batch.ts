@@ -1,5 +1,5 @@
 import { freezePublicRenderPlan } from "./studio-bg3d-shot-batch-public-freeze";
-import { STUDIO_BG3D_SHOT_FRAMING_PROFILE, copyStudioBg3dShotAspect, hasValidStudioBg3dShotFraming, resolveStudioBg3dFrozenShotAspect, type StudioBg3dShotFramingProfile } from "./studio-bg3d-shot-framing-contract";
+import { isStudioBg3dShotFramingProfile, copyStudioBg3dShotAspect, hasValidStudioBg3dShotFraming, resolveStudioBg3dFrozenShotAspect, type StudioBg3dShotFramingProfile } from "./studio-bg3d-shot-framing-contract";
 import { verifyStudioBg3dShotBatchPublicRenderDigest } from "./studio-bg3d-shot-batch-public-digest";
 import { isStudioBg3dShotBatchNumberInRange, isStudioBg3dShotBatchIntegerInRange, STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION } from "./studio-bg3d-shot-batch-limits";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
@@ -451,7 +451,7 @@ function snapshotPublicRenderPlan(
     (plan.captureProfile.exportAspectRatio !== undefined && (
       !Number.isFinite(plan.captureProfile.exportAspectRatio) || plan.captureProfile.exportAspectRatio <= 0 || plan.captureProfile.exportAspectRatio > 32
     )) ||
-    (plan.captureProfile.framingProfileId !== undefined && plan.captureProfile.framingProfileId !== STUDIO_BG3D_SHOT_FRAMING_PROFILE) ||
+    (plan.captureProfile.framingProfileId !== undefined && !isStudioBg3dShotFramingProfile(plan.captureProfile.framingProfileId)) ||
     !PROFILE_ID_PATTERN.test(plan.captureProfile.profileId) ||
     !PROFILE_ID_PATTERN.test(plan.captureProfile.ltPipelineId) ||
     !PROFILE_ID_PATTERN.test(plan.captureProfile.pngEncodingId) ||

@@ -71,7 +71,7 @@ import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3
 
 import "./studio-bg3d-scene-assistant.css";
 import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
-import { useStudioStageFraming } from "./useStudioStageFraming";
+import { useStageCameraChoice, useStudioStageFraming } from "./useStudioStageFraming";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
@@ -280,7 +280,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const picking = step === "choose" && !hasScene;
   const { sheetState, setSheetState, panelScrollRef, sheetHandleRef, aspectSelectRef, viewCrop, viewSelection, openPanel }
     = useStageAssistantSheet(h, step, narrow);
-  const [cameraChoice, setCameraChoice] = useState<string | StageActorFraming>("threeQuarter");
+  const { readFraming, setCameraChoice, preset: cameraPreset } = useStageCameraChoice(h, framingSelection.scope);
+  const currentFraming = readFraming();
   const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
@@ -297,7 +298,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     const interval = window.setInterval(() => {
       const next = readAssistantHostSnapshot(h);
       // 연속 실행 취소 때도 선택 연기를 갱신하되 전체 관절 배열을 주기마다 직렬화하지 않는다.
-      if (next === previous && pose === h.selectedCustomModel?.pose && joints === h.selectedModelJoints
+      if (next === previous && currentFraming === readFraming() && pose === h.selectedCustomModel?.pose && joints === h.selectedModelJoints
         && morph === h.selectedCustomModel?.morph && targets === h.selectedModelMorphTargets) return;
       previous = next;
       pose = h.selectedCustomModel?.pose;
@@ -306,7 +307,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       (onHostChange ?? refreshMutableHost)();
     }, 180);
     return () => window.clearInterval(interval);
-  }, [h, onHostChange]);
+  }, [h, onHostChange, currentFraming, readFraming]);
 
   const modalOpen = h.open;
   const readinessPhase = h.readinessState?.phase ?? (h.isRestoringScene ? "initializing" : "ready");
@@ -359,7 +360,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (narrow && placementError && document.activeElement === document.body) panelAlert.current?.focus();
   }, [narrow, sheetState, placementError]);
   const historyLocked = busy || placementActive || h.physicsInteractionLocked;
-  const cameraControls = { h, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: (framing?: StageActorFraming) => {
+  const cameraControls = { h, readFraming, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: (framing?: StageActorFraming) => {
     setCameraChoice(framing ?? "");
     (onHostChange ?? refreshMutableHost)();
   } };
@@ -385,7 +386,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     else if (hasScene) setStep("arrange");
     else if (window.matchMedia?.("(max-width: 1023px)")?.matches) setSheetState("full");
   }, [hasScene, incomingModel, startWithCast, waitingForCast, modalOpen,
-    readinessPhase, restoringScene, setPreviewClosed, setSheetState]);
+    readinessPhase, restoringScene, setCameraChoice, setPreviewClosed, setSheetState]);
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 
@@ -443,7 +444,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const selectAspectRatio = (aspectRatio: number | null) => { h.updateLtExportAspectRatio?.(aspectRatio); (onHostChange ?? refreshMutableHost)(); };
   const destination = useStudioStageOutputDestination(editor, step === "finish", busy || placementActive, selectAspectRatio);
   const aspectControls = <StudioBg3dAssistantCrop {...cameraControls} selectRef={aspectSelectRef} destinationCut={destination.bounds}
-    framing={typeof cameraChoice === "string" ? undefined : cameraChoice} selection={dialoguePair.selection}
+    selection={dialoguePair.selection}
     compact={step === "frame"} disabled={insertDisabled || destination.stale} onChange={destination.setAspect} />;
   const advance = () => {
     if (step === "finish") {
@@ -563,8 +564,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       <StudioBg3dAssistantFrameStep
         lightingHost={h}
         dialogueControls={<>
-          <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair}
-            framing={typeof cameraChoice === "string" ? undefined : cameraChoice} />
+          <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} />
           <StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} selection={framingSelection} />
         </>}
         guideControls={h.setCompositionGuideMode && (
@@ -586,7 +586,7 @@ export function StudioBg3dSceneAssistantWorkspace({
             }} />
         ) : null}
         aspectControls={aspectControls}
-        activeCameraPreset={typeof cameraChoice === "string" ? cameraChoice : ""}
+        activeCameraPreset={cameraPreset}
         activeAtmosphereId={h.activeWebtoonAtmosphereId ?? null}
         lineArtPreview={Boolean(h.lineArtPreview)}
         busy={busy}

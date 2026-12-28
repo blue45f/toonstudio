@@ -5,7 +5,7 @@ import { Euler, Quaternion } from "three";
 import { addCharacterAccessory } from "../sculpt-workspace/character-accessory-settings";
 import { selectedHandEntry } from "../sculpt-workspace/character-hand-selection";
 import { characterHairSectionTints, planCharacterSlotApply } from "../sculpt-workspace/character-sculpt-apply-plan";
-import { CHARACTER_SLOT_CATALOG, findCharacterSlotEntry } from "../sculpt-workspace/character-sculpt-catalog";
+import { CHARACTER_SLOT_CATALOG, findCharacterSlotEntry, listCharacterSlotEntries } from "../sculpt-workspace/character-sculpt-catalog";
 import { deriveCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
 import { projectCharacterShaperDocument } from "../sculpt-workspace/character-sculpt-document-projection";
 import { AVATAR_FORGE_BODY_PRESETS, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../../vrm/studio-vrm-avatar-forge";
@@ -89,6 +89,14 @@ export function applyCharacterSnapshotSteps(snapshot: CharacterHostSnapshot, ste
   return next;
 }
 
+/** 원본과 함께 보이는 커트는 교체 카드와 일치하지 않아도 원고에 부위별 설정을 담을 슬롯이 필요하다. */
+export function characterRecipeWithHairCut(snapshot: CharacterHostSnapshot, recipe = deriveCharacterRecipe(snapshot)): CharacterRecipe {
+  if (recipe.slots.hair || snapshot.hairStyle === "none" || snapshot.hairReplaceOriginal) return recipe;
+  const cut = listCharacterSlotEntries("hair").find(entry =>
+    entry.apply.kind === "forge-hair" && entry.apply.hair.style === snapshot.hairStyle);
+  return cut ? { ...recipe, slots: { ...recipe.slots, hair: cut.id } } : recipe;
+}
+
 export function characterDocumentHair(document: CharacterDocumentV3): AvatarForgeHairParams {
   const defaults = createAvatarForgeState();
   const selection = document.recipe.slots.hair;
@@ -143,11 +151,15 @@ export function characterDocumentRecipe(document: CharacterDocumentV3, handSide:
     ...emptySnapshot(handSide), activeExpressionId: document.expression.activeEntryId, expressionWeights: document.expression.weights,
   }).slots;
   const single = Object.fromEntries(Object.entries(document.recipe.slots).map(([key, selection]) => [key, selection.entryId]));
+  const hair = document.recipe.slots.hair;
+  const cut = hair?.overrides?.["hair.replaceOriginal"] === false ? findCharacterSlotEntry(hair.entryId)?.apply : null;
+  // 저장한 커트를 원본 교체 카드의 선택 표시로 쓰지 않는다.
+  const overlay = cut?.kind === "forge-hair" && cut.hair.style !== "none";
   const handPoses = Object.fromEntries(Object.entries(document.recipe.handPose).map(([side, selection]) => [side, selection.entryId] as const));
   const poseEntry = document.pose.source === "preset"
     ? CHARACTER_SLOT_CATALOG.entries.find((entry) => entry.apply.kind === "pose" && entry.apply.presetId === document.pose.poseId)
     : undefined;
-  return { version: 1, slots: { ...slots, ...single, pose: poseEntry?.id ?? null, accessory: document.recipe.accessories.map((selection) => selection.entryId), "hand-pose": selectedHandEntry(handPoses, handSide) },
+  return { version: 1, slots: { ...slots, ...single, ...(overlay ? { hair: null } : {}), pose: poseEntry?.id ?? null, accessory: document.recipe.accessories.map((selection) => selection.entryId), "hand-pose": selectedHandEntry(handPoses, handSide) },
     colors: { skin: null, hairBase: null, hairTip: null, iris: null, top: null, bottom: null, shoes: null, ...document.look.colors }, handSide,
     handPoses };
 }
@@ -175,8 +187,8 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
   const snapshot = expression
     ? { ...applied, activeExpressionId: expression.activeEntryId, expressionWeights: expression.weights }
     : applied;
-  const beforeRecipe = deriveCharacterRecipe(before);
-  const recipe = deriveCharacterRecipe(snapshot);
+  const beforeRecipe = characterRecipeWithHairCut(before);
+  const recipe = characterRecipeWithHairCut(snapshot);
   const projected = migrateCharacterDocumentV2ToV3(projectCharacterShaperDocument({ documentId: document.documentId, assetId: document.model.assetId,
     recipe: { ...recipe, colors: { ...recipe.colors, ...colors } }, snapshot,
     profile, now: document.createdAt }));
@@ -193,7 +205,7 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
   const hairSelection = slots.hair ?? document.recipe.slots.hair ?? projected.recipe.slots.hair;
   const restored = hairSteps.find((step) => step.restore === true);
   if (restored?.selection) {
-    // 원본 머리를 함께 보이는 조합은 호스트에서 카드 식별자를 역산할 수 없다.
+    // 프리셋 복원은 저장된 커트 식별자와 보정값을 그대로 사용한다.
     slots.hair = restored.selection;
   } else if (hairSelection && hairSteps.length) {
     const hair = sanitizeAvatarForgeState({ ...createAvatarForgeState(), hair: hairSteps.reduce((current, step) => mergeAvatarForgeHair(current, step.hair), characterDocumentHair(document)) }).hair;

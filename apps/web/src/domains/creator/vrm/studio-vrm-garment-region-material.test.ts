@@ -155,3 +155,18 @@ describe("G09 삼평면(박스) UV", () => {
     expect(Array.from(geometry.getAttribute("uv").array as Float32Array)).toEqual(Array.from(original));
   });
 });
+
+it.each(["cotton", "knit"] as const)("%s는 어두운 색을 골라도 옷 가장자리가 흰색으로 뜨지 않는다", fabric => {
+  const color = new THREE.Color("#172034");
+  const part = buildGarmentParts("shirt", FALLBACK_WARDROBE_METRICS)[0]!;
+  const material = createStudioVrmGarmentMToonMaterial(part, "#172034", fabric, null);
+  try {
+    const rim = material.parametricRimColorFactor;
+    expect(material.color.equals(color)).toBe(true);
+    expect(Math.max(rim.r, rim.g, rim.b)).toBeLessThan(0.035);
+    expect(material.parametricRimLiftFactor).toBeLessThanOrEqual(0.02);
+    expect(rim.b).toBeGreaterThan(rim.r);
+  } finally {
+    material.dispose();
+  }
+});

@@ -1,5 +1,6 @@
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
+import { CERAMIC_SHELVES, matchesAttributedPropRights } from "../contracts/studio-bg3d-attributed-props";
 import { usesStudioBg3dSurfaceMaterialEditing } from "../contracts/studio-bg3d-material-dependencies";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
@@ -12,6 +13,7 @@ import { collectStudioBg3dTemplateInstances, parseStudioBg3dTemplateInstanceNode
 import { captureStageTemplateMembers, matchesStagePlacement, type StageTemplateMemberSources } from "./studio-stage-template-members";
 import { fillStudioStageTemplateBackdrop, fitStudioStageBackdrop, studioLocationSky, type StudioStageSettingSky } from "./studio-stage-setting-backdrop";
 import { WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { CERAMIC_WORKSHOP, WORKSHOP_SCENE } from "./studio-stage-workshop";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 
 export type StudioBg3dTemplateSources = Partial<Pick<StudioBg3dEditorHostBag,
@@ -32,8 +34,13 @@ for (const scene of WEBTOON_STAGE_SCENES) {
   }
 }
 
+// 공방 첫인사는 빈 장면 전용이다. 교체할 원래 장소로만 인정하고 새 장소 후보에는 넣지 않는다.
+function placedSettings(hash: string) {
+  return hash === CERAMIC_SHELVES.sha256 ? [{ entry: CERAMIC_WORKSHOP, scene: WORKSHOP_SCENE }] : settings.get(hash);
+}
+
 /** 별칭이나 파일명으로 배경을 추측하지 않는다. 검증된 장소가 둘 이상이면 선택을 대신하지 않는다. */
-function currentSetting(live: StudioBg3dLiveSceneSnapshot, host: StudioBg3dTemplateSources) {
+function currentSetting(live: StudioBg3dLiveSceneSnapshot, host: StudioBg3dTemplateSources, onAdjusted?: (name: string) => void) {
   let target: { id: string; sky?: StudioStageSettingSky } | undefined;
   const nodes = new Map(live.document.nodes.map(node => [node.id, node]));
   const attachments = new Map(live.document.attachments.map(item => [item.id, item]));
@@ -42,18 +49,17 @@ function currentSetting(live: StudioBg3dLiveSceneSnapshot, host: StudioBg3dTempl
     const node = nodes.get(id);
     const saved = node?.kind === "model" ? attachments.get(node.attachmentId) : undefined;
     const file = host.attachmentByStorageModelIdRef?.current.get(modelId);
-    const candidates = file && settings.get(file.hash);
+    const candidates = file && placedSettings(file.hash);
     const stage = candidates?.find(item => item.scene.id === model.stagePlacement?.sceneId);
     const asset = file?.source === "bundled" || saved?.source === "bundled" ? getStudioBg3dEnvironmentAsset(modelId) : null;
     const room = asset && asset.id === modelId && getStudioBg3dBundledAssetKind(modelId) === "environment"
       ? studioLocationSky(asset) : undefined;
-    if (saved && (candidates || room || settings.has(saved.hash))
+    if (saved && (candidates || room || placedSettings(saved.hash))
       && (!file || saved.hash !== file.hash || saved.byteSize !== file.byteSize || saved.source !== file.source)) return null;
     if (candidates) {
       // 같은 장소 파일도 소품으로 직접 넣을 수 있다. 자동으로 배치한 원본만 교체한다.
       if (!model.stagePlacement && !(node?.kind === "model" && node.stagePlacement)) continue;
-      if (!stage || !matchesStagePlacement(model, stage.scene.id)
-        || node && (node.kind !== "model" || !matchesStagePlacement(node, stage.scene.id))) return null;
+      if (!stage || model.stagePlacement?.ownerId !== id) return null;
     }
     if (!stage && !room) continue;
     if (!file) return null;
@@ -68,11 +74,20 @@ function currentSetting(live: StudioBg3dLiveSceneSnapshot, host: StudioBg3dTempl
       || protectedStageReplacementIds(live, true).has(id)
       || usesStudioBg3dSurfaceMaterialEditing(live.document.materialEditing, model, file.hash)) return null;
     if (stage) {
-      if (stage.entry.kind !== "stage-prop" || file.source !== "local-library"
+      const sourceMatches = stage.scene.id === WORKSHOP_SCENE.id
+        ? file.source === "bundled" && modelId === CERAMIC_SHELVES.id && matchesAttributedPropRights(file.rights, CERAMIC_SHELVES)
+          && (!saved || matchesAttributedPropRights(saved.rights, CERAMIC_SHELVES))
+        : file.source === "local-library";
+      if (stage.entry.kind !== "stage-prop" || !sourceMatches
         || file.rights.status !== (stage.entry.rightsLicenseTier === "CC0-1.0" ? "public-domain" : "licensed")
         || file.byteSize !== stage.entry.byteLength || file.rights.licenseName !== stage.entry.rightsLicenseTier
         || host.genericModelClassifications?.get(modelId) !== "prop"
         || parseStudioGeneric3dWorkflowMetadata(file)?.classification !== "prop") return null;
+      if (!matchesStagePlacement(model, stage.scene.id)) {
+        onAdjusted?.(model.name?.trim() || file.name);
+        return null;
+      }
+      if (node && (node.kind !== "model" || !matchesStagePlacement(node, stage.scene.id))) return null;
     } else if (!asset || file.hash !== asset.sha256 || file.byteSize !== asset.byteSize) return null;
     target = { id, sky: stage?.scene ?? room };
   }
@@ -141,6 +156,7 @@ export function planStudioBg3dCatalogTemplateSwitch(input: {
   readonly customModels: readonly BgCustomModelInstance[];
   readonly document?: StudioBg3dSceneDocument;
   readonly sources?: StudioBg3dTemplateSources;
+  readonly onAdjustedSetting?: (name: string) => void;
 }): StudioBg3dCatalogTemplateSwitchPlan | null {
   const instances = collectStudioBg3dTemplateInstances(input.primitives, input.customModels)
     .filter((instance) => instance.sourceKind === "catalog");
@@ -152,7 +168,7 @@ export function planStudioBg3dCatalogTemplateSwitch(input: {
     || input.customModels.some(model => removedNodeIds.has(model.id))) return null;
   const live = input.document && { primitives: input.primitives, customModels: input.customModels, document: input.document };
   // 명시된 장소가 있으면 별도로 배치한 같은 카탈로그의 GLB도 작가의 소품이다.
-  const setting = !instances.length && live && input.sources ? currentSetting(live, input.sources) : undefined;
+  const setting = !instances.length && live && input.sources ? currentSetting(live, input.sources, input.onAdjustedSetting) : undefined;
   if (setting === null) return null;
   if (setting) removedNodeIds.add(setting.id);
 

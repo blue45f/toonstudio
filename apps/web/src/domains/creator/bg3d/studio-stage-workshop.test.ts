@@ -171,11 +171,12 @@ describe("공방의 실제 미터 배치와 첫 구도", () => {
         importMarketplaceModelFiles: add,
         beginStageImport: () => ({ allowInitialCamera: false, signal: new AbortController().signal, isCurrent: () => true }),
       }, models, request)).toBe(true);
+      expect(await importStageActors({ importMarketplaceModelFiles: add }, [models[0]], request)).toBe(true);
     } finally {
       storage.mockRestore();
     }
     expect(request).not.toHaveBeenCalled();
-    expect(add).toHaveBeenCalledTimes(2);
+    expect(add).toHaveBeenCalledTimes(3);
     const [, , , mount, initial, camera] = add.mock.calls[0];
     const [files, , , , locked, preserved] = add.mock.calls[1];
     expect(preserved).toBeUndefined();
@@ -183,6 +184,14 @@ describe("공방의 실제 미터 배치와 첫 구도", () => {
     if (!locked || !camera) throw new Error("공방 인물의 배치 또는 첫 구도 누락");
     const placements = planStudioBg3dImportPlacements(files, new Set<File>(),
       files.map(primary => ({ primary, primaryPath: primary.name, format: "glb" })), locked);
+    expect(placements.map(item => item?.stageSceneId)).toEqual([WORKSHOP_SCENE.id, undefined, undefined]);
+    const reversed = planStudioBg3dImportPlacements(files, new Set<File>(),
+      [...files].reverse().map(primary => ({ primary, primaryPath: primary.name, format: "glb" })), locked);
+    expect(reversed.map(item => item?.stageSceneId)).toEqual([undefined, undefined, WORKSHOP_SCENE.id]);
+    expect(() => snapshotStudioBg3dImportPlacements([placements[0]], ["glb"])).toThrow();
+    const shelfOnly = add.mock.calls[2][4]?.[0];
+    expect(shelfOnly).toMatchObject({ classification: "prop" });
+    expect(shelfOnly?.stageSceneId).toBeUndefined();
     expect(placements.map(item => item?.mutualGaze)).toEqual([undefined, true, true]);
     expect(() => snapshotStudioBg3dImportPlacements(placements.slice(0, 2), ["glb", "glb"])).toThrow();
     expect(() => snapshotStudioBg3dImportPlacements([
@@ -192,6 +201,12 @@ describe("공방의 실제 미터 배치와 첫 구도", () => {
     expect(placements.slice(1).map(item => item?.poseId)).toEqual(["dialogue-explain", "relaxed-stand"]);
     const placed = cached.map((item, index) =>
       createStudioBg3dImportedInstances(item.record.id, index, [1, 1, 1], item, mount, placements[index])[0]);
+    expect(placed[0].stagePlacement).toEqual({
+      sceneId: WORKSHOP_SCENE.id, ownerId: placed[0].id,
+      position: placed[0].position, rotation: placed[0].rotation, scale: placed[0].scale,
+    });
+    expect(createStudioBg3dImportedInstances(cached[0].record.id, 3, [1, 1, 1], cached[0], mount, shelfOnly)[0].stagePlacement)
+      .toBeUndefined();
     const scene = faceImportedStagePair(placed, new Map([[placed[1].id, cached[1]], [placed[2].id, cached[2]]]));
     expect(scene[0]).toBe(placed[0]);
     for (const i of [1, 2]) {

@@ -746,3 +746,14 @@
     flex: none;
   }
 }
+
+/* 패널을 접어도 캔버스와 촬영 가이드가 같은 비율을 쓴다. 바깥 테두리는 촬영 범위에 넣지 않는다. */
+[data-bg3d-simplified] [data-bg3d-viewport-frame][data-stage-fixed-frame] > [data-testid="studio-bg3d-viewport"] {
+  width: min(100cqw, calc(100cqh * var(--stage-frame-aspect)));
+  height: min(100cqh, calc(100cqw / var(--stage-frame-aspect)));
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  border-width: 0;
+  outline: 1px solid var(--color-line);
+}

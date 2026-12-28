@@ -138,12 +138,102 @@ async function readRole(page: Page, info: TestInfo, role: Role, label: string) {
   return result;
 }
 
+// 큰 재질 변화만 구분한다. 붉은 머리나 피부는 파랑이 초록보다 약해 셔츠 표본에 들어오지 않는다.
+function garmentPixels(center: number[]) {
+  let burgundy = 0, black = 0;
+  for (let y = 5; y <= 22; y++) for (let x = 8; x <= 39; x++) {
+    const i = (48 * y + x) * 4;
+    const r = center[i], g = center[i + 1], b = center[i + 2];
+    if (r > g + 22 && r > b + 8 && b >= g + 3) burgundy++;
+    if (r < 46 && g < 48 && b < 62) black++;
+  }
+  return { burgundy, black };
+}
+
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
   test.describe(width + "px 배역별 스타일", () => {
     test.use({
       viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
+    });
+
+    test("안옷 색을 보존하며 겉옷만 벗고 실행 취소와 다시 실행으로 복원한다", async ({ page, baseURL }, info) => {
+      test.setTimeout(420_000);
+      const { prepare, diagnostics, openTool, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const editor = room(page);
+      const ready = editor.locator('[data-character-dock-action="place-bg3d"]');
+      const sample = async (matchesCenter: (center: number[]) => boolean) => {
+        await expect(ready).toBeEnabled({ timeout: PREPARE });
+        return (await settledStageFrame(figure(editor), { matchesCenter, timeout: PREPARE })).center;
+      };
+      try {
+        await prepare(page, "/studio/draft/outfit-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "vrm3d");
+        await expect(ready).toBeEnabled({ timeout: PREPARE });
+        await activate(editor.locator('[data-character-category="outfit"]'));
+        await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="top"]'));
+        const detail = editor.getByRole("tablist", { name: "시트 내용" }).getByRole("tab", { name: "정밀 조절" });
+        if (await detail.isVisible()) await activate(detail);
+        const section = editor.getByText("겹쳐 입기", { exact: true });
+        await section.scrollIntoViewIfNeeded();
+        await activate(section);
+        const layers = editor.getByTestId("shaper-layered-outfit-overlay");
+        const tabs = layers.getByRole("tablist", { name: "의상 층" });
+        const top = tabs.getByRole("tab", { name: /상의/u });
+        const outer = tabs.getByRole("tab", { name: /겉옷/u });
+        const shirt = button(layers, "셔츠"), cardigan = button(layers, "가디건");
+        const wine = button(layers, "상의 버건디 색 적용"), ink = button(layers, "겉옷 블랙 색 적용");
+        await expect(top).toHaveAttribute("aria-selected", "true");
+        await activate(shirt);
+        await expect(shirt).toHaveAttribute("aria-pressed", "true");
+        await activate(wine);
+        await expect(wine).toHaveAttribute("aria-pressed", "true");
+        const before = await sample(pixels => garmentPixels(pixels).burgundy >= 11);
+        const base = garmentPixels(before);
+        if (mobile) await activate(outer);
+        else {
+          await top.focus();
+          await top.press("ArrowRight");
+          await expect(outer).toBeFocused();
+        }
+        await expect(outer).toHaveAttribute("aria-selected", "true");
+        await activate(cardigan);
+        await expect(cardigan).toHaveAttribute("aria-pressed", "true");
+        await activate(ink);
+        await expect(ink).toHaveAttribute("aria-pressed", "true");
+        const twoLayers = (pixels: number[]) => {
+          const painted = garmentPixels(pixels);
+          return painted.burgundy < base.burgundy * 0.75 && painted.black > base.black + 6;
+        };
+        const after = await sample(twoLayers);
+        const shirtOnly = (pixels: number[]) => garmentPixels(pixels).burgundy >= base.burgundy * 0.85
+          && changedArea(before, pixels) < changedArea(after, pixels);
+        for (const control of await layers.getByRole("button").all()) {
+          const box = await control.boundingBox();
+          expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+        }
+        await ink.scrollIntoViewIfNeeded();
+        await checkStageAssistantLayout(page, info, "wardrobe", "character");
+        await page.screenshot({ path: info.outputPath("cardigan.png") });
+        await activate(cardigan);
+        await expect(cardigan).toHaveAttribute("aria-pressed", "false");
+        await sample(shirtOnly);
+        await activate(top);
+        await expect(shirt).toHaveAttribute("aria-pressed", "true");
+        await expect(wine).toHaveAttribute("aria-pressed", "true");
+        await activate(button(editor, "실행 취소"));
+        await activate(outer);
+        await expect(cardigan).toHaveAttribute("aria-pressed", "true");
+        await expect(ink).toHaveAttribute("aria-pressed", "true");
+        await sample(pixels => twoLayers(pixels) && changedArea(after, pixels) < changedArea(before, pixels));
+        await activate(button(editor, "다시 실행"));
+        await expect(cardigan).toHaveAttribute("aria-pressed", "false");
+        await sample(shirtOnly);
+        assertClean();
+      } finally {
+        await info.attach("wardrobe-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
     });
 
     for (const role of roles) {

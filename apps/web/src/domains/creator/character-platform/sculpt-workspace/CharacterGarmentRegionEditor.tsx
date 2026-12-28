@@ -3,7 +3,7 @@
  * 고른 부위의 색(HEX) · 무늬(줄무늬 · 체크 · 타탄 · 도트 · 하운드투스 · 이미지)를 바꾼다.
  */
 import { MousePointerClick } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { GARMENT_PATTERN_LIMITS, type GarmentPattern, type GarmentPatternKind } from "../../contracts/character-document/character-garment-look";
@@ -26,6 +26,7 @@ import type { CostumeSlot, CostumeState } from "../../vrm/studio-vrm-costume";
 import type { StudioVrmCostumeMeshEntry } from "../../vrm/studio-vrm-costume-runtime";
 import type { WardrobeSlot, WardrobeState } from "../../vrm/studio-vrm-wardrobe";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const PATTERN_LABELS: Readonly<Record<GarmentPatternKind | "none", string>> = {
@@ -43,11 +44,13 @@ function defaultPattern(kind: GarmentPatternKind, base: string): GarmentPattern 
 
 export function CharacterGarmentRegionEditor({
   h, binding, wardrobeSlots, costumeSlots, locked,
-}: Pick<CharacterShaperInspectorProps, "h"> & Partial<Pick<CharacterShaperInspectorProps, "binding">> & {
+}: Pick<CharacterShaperInspectorProps, "h"> & {
+  readonly binding?: Pick<CharacterShaperInspectorProps["binding"], "commitGarmentLook">;
   readonly wardrobeSlots: readonly WardrobeSlot[];
   readonly costumeSlots: readonly CostumeSlot[];
   readonly locked: boolean;
 }) {
+  const bt = useBilingual("CharacterGarmentRegionEditor");
   const groupName = useId();
   const statusId = useId();
   const wardrobe: WardrobeState = (h.wardrobeState ?? EMPTY_WARDROBE_STATE) as WardrobeState;
@@ -98,31 +101,32 @@ export function CharacterGarmentRegionEditor({
     setStatus(`${row.label}${koreanObjectParticle(row.label)} 골랐어요.`);
   }, [lastPick, h.vrm]);
 
-  if (rows.length === 0) {
-    return (
-      <Section title="부위별 색 · 무늬" hint="옷의 부위를 골라 색과 무늬를 따로 정해요.">
-        <Note>입힌 옷이나 이 부위로 분류된 원본 의상이 있어야 부위를 고를 수 있어요.</Note>
-      </Section>
-    );
-  }
-
   // 문서 권한 모드(기본 셰이퍼)는 저작 문서에 한 단계로 확정하고 호스트는 문서를 재생해 따라온다 — 실행 취소 · 저장 ·
   // 프로젝트 파일이 같은 값을 본다. 바인딩이 그 경로를 주지 않으면(고급 편집 · 시험) 호스트를 바로 바꾼다.
   const commitLook = (nextWardrobe: WardrobeState, nextCostume: CostumeState, label: string) => {
     if (binding?.commitGarmentLook) {
       const result = binding.commitGarmentLook(projectCharacterGarmentLook(nextWardrobe, nextCostume), label);
       if (!result.ok) setStatus(result.reason ?? "부위 값을 저장하지 못했어요.");
-      return;
+      return result.ok;
     }
+    let applied = false;
     for (const slot of WARDROBE_SLOTS) {
       const equip = nextWardrobe[slot];
-      if (equip && equip !== wardrobe[slot]) h.updateWardrobeEquip?.(slot, { regions: equip.regions });
+      if (equip && equip !== wardrobe[slot] && h.updateWardrobeEquip) {
+        h.updateWardrobeEquip(slot, { regions: equip.regions });
+        applied = true;
+      }
     }
-    if (nextCostume !== costume && typeof h.updateCostume === "function") h.updateCostume(nextCostume);
+    if (nextCostume !== costume && typeof h.updateCostume === "function") {
+      h.updateCostume(nextCostume);
+      applied = true;
+    }
+    if (!applied) setStatus(bt("이 부위를 변경할 수 없어요.", "This section can’t be edited."));
+    return applied;
   };
   const commitWardrobe = (row: GarmentRegionRow, patch: Parameters<typeof applyWardrobeRegionStyle>[2], label: string) => {
-    if (row.target.kind !== "wardrobe") return;
-    commitLook(applyWardrobeRegionStyle(wardrobe, row.target, patch, { matchSameColor }), costume, `${label}: ${row.label}`);
+    if (row.target.kind !== "wardrobe") return false;
+    return commitLook(applyWardrobeRegionStyle(wardrobe, row.target, patch, { matchSameColor }), costume, `${label}: ${row.label}`);
   };
   const commitCostume = (row: GarmentRegionRow, patch: Parameters<typeof applyCostumeRegionStyle>[3], label: string) => {
     if (row.target.kind !== "costume") return;
@@ -132,6 +136,50 @@ export function CharacterGarmentRegionEditor({
     if (row.target.kind === "wardrobe") commitWardrobe(row, { color }, "부위 색");
     else commitCostume(row, { color }, "부위 색");
   };
+  // 파일을 고를 때는 대상만 정한다. 이미지가 준비되면 그 사이 바뀐 다른 부위의 색과 무늬를 유지한다.
+  const [upload, setUpload] = useState<{
+    file: File; vrm: typeof h.vrm; modelId: typeof h.activeModelId; id: string; itemId: string; prior: string;
+  } | null>(null);
+  const target = upload && rows.find(row => row.id === upload.id);
+  const valid = Boolean(upload && target?.target.kind === "wardrobe" && !locked
+    && upload.vrm === h.vrm && upload.modelId === h.activeModelId
+    && wardrobe[target.target.slot]?.itemId === upload.itemId && JSON.stringify(target.pattern) === upload.prior);
+  const finishUpload = useEffectEvent((dataUrl: string) => {
+    if (!valid || !target) return;
+    const next: GarmentPattern = {
+      ...defaultPattern("image", target.color),
+      image: { dataUrl, mode: target.pattern?.image?.mode ?? "tile" },
+    };
+    if (commitWardrobe(target, { pattern: next }, "부위 무늬")) {
+      setStatus(bt("이미지 무늬를 입혔어요.", "Image pattern applied."));
+    }
+  });
+  useLayoutEffect(() => {
+    if (!upload) return;
+    if (!valid) {
+      setUpload(null);
+      setStatus(bt("옷이나 편집 상태가 바뀌어 이미지 적용을 취소했어요.", "The outfit or editor changed. Image application cancelled."));
+      return;
+    }
+    let cancelled = false;
+    void readGarmentPatternImageFile(upload.file).then(dataUrl => {
+      if (!cancelled) finishUpload(dataUrl);
+    }).catch((error: unknown) => {
+      if (!cancelled) setStatus(error instanceof Error ? error.message : bt("이미지를 읽지 못했어요.", "Couldn’t read the image."));
+    }).finally(() => {
+      if (!cancelled) setUpload(null);
+    });
+    return () => { cancelled = true; };
+  }, [upload, valid, bt]);
+
+  if (rows.length === 0) {
+    return (
+      <Section title="부위별 색 · 무늬" hint="옷의 부위를 골라 색과 무늬를 따로 정해요.">
+        <Note>입힌 옷이나 이 부위로 분류된 원본 의상이 있어야 부위를 고를 수 있어요.</Note>
+      </Section>
+    );
+  }
+
   const pattern = selected?.pattern ?? null;
   const setPattern = (next: GarmentPattern | null) => { if (selected) commitWardrobe(selected, { pattern: next }, "부위 무늬"); };
   const updatePattern = (patch: Partial<GarmentPattern>) => { if (pattern) setPattern({ ...pattern, ...patch }); };
@@ -217,11 +265,11 @@ export function CharacterGarmentRegionEditor({
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     event.target.value = "";
-                    if (!file) return;
-                    void readGarmentPatternImageFile(file).then((dataUrl) => {
-                      setPattern({ ...defaultPattern("image", selected.color), image: { dataUrl, mode: pattern?.image?.mode ?? "tile" } });
-                      setStatus("이미지 무늬를 입혔어요.");
-                    }, (error: unknown) => setStatus(error instanceof Error ? error.message : "이미지를 읽지 못했어요."));
+                    if (!file || selected.target.kind !== "wardrobe") return;
+                    const itemId = wardrobe[selected.target.slot]?.itemId;
+                    if (!itemId || locked) return;
+                    setStatus(bt("이미지를 준비하고 있어요.", "Preparing image…"));
+                    setUpload({ file, itemId, vrm: h.vrm, modelId: h.activeModelId, id: selected.id, prior: JSON.stringify(selected.pattern) });
                   }} />
               </label>
               {pattern ? (
