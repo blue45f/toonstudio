@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-
 import { normalizeCrawledStats } from "./crawl-helpers.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 test("normalizeCrawledStats preserves ratingEstimated when filling missing ratingAvg with 4.2", () => {
   const missingRating = normalizeCrawledStats(
