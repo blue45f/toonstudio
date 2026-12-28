@@ -231,6 +231,9 @@ interface InternalCurve {
   readonly sourceStart: number;
   readonly sourceEnd: number;
   readonly fittingMode: "fit-curve-cubic" | "owned-linear-exact";
+  bezier?: StudioCubicBezier;
+  maxDeviation?: number;
+  projectedTs?: Float64Array;
 }
 
 class StudioVectorInkStop extends Error {
@@ -330,7 +333,7 @@ function finiteNumber(value: unknown): value is number {
 }
 
 function canonicalNumber(value: number): number {
-  return Object.is(value, -0) ? 0 : value;
+  return value === 0 ? 0 : value;
 }
 
 function integerLimit(
@@ -350,7 +353,7 @@ function integerLimit(
 function resolveExecutionLimits(
   candidate: StudioVectorInkExecutionLimits | undefined,
 ): ResolvedExecutionLimits {
-  return Object.freeze({
+  return {
     maxInputSamples: integerLimit(
       candidate?.maxInputSamples,
       STUDIO_VECTOR_INK_GEOMETRY_LIMITS.maxInputSamples,
@@ -382,7 +385,7 @@ function resolveExecutionLimits(
       "maxFitSpanPoints",
       2,
     ),
-  });
+  };
 }
 
 function resolveSettings(
@@ -485,30 +488,24 @@ function createWorkingPoints(
   samples: readonly StudioVectorInkSample[],
   guard: StudioVectorInkBudgetGuard,
 ): readonly WorkingPoint[] {
-  const points: WorkingPoint[] = [];
+  const points: Array<{ x: number; y: number; sourceStart: number; sourceEnd: number }> = [];
   for (let index = 0; index < samples.length; index += 1) {
     guard.checkpoint();
     const sample = samples[index]!;
-    const previous = points.at(-1);
+    const previous = points[points.length - 1];
     if (previous && previous.x === sample.x && previous.y === sample.y) {
-      points[points.length - 1] = Object.freeze({
-        ...previous,
-        sourceEnd: index,
-      });
+      previous.sourceEnd = index;
       continue;
     }
-    points.push(Object.freeze({
-      x: sample.x,
-      y: sample.y,
-      sourceStart: index,
-      sourceEnd: index,
-    }));
+    points.push({ x: sample.x, y: sample.y, sourceStart: index, sourceEnd: index });
   }
-  return Object.freeze(points);
+  return points;
 }
 
 function distance(left: StudioVectorInkPoint, right: StudioVectorInkPoint): number {
-  return Math.hypot(right.x - left.x, right.y - left.y);
+  const dx = right.x - left.x;
+  const dy = right.y - left.y;
+  return Math.sqrt(dx * dx + dy * dy);
 }
 
 function detectCornerWorkIndices(
@@ -527,20 +524,13 @@ function detectCornerWorkIndices(
     const incomingY = current.y - previous.y;
     const outgoingX = next.x - current.x;
     const outgoingY = next.y - current.y;
-    const incomingLength = Math.hypot(incomingX, incomingY);
-    const outgoingLength = Math.hypot(outgoingX, outgoingY);
+    const incomingLength = Math.sqrt(incomingX * incomingX + incomingY * incomingY);
+    const outgoingLength = Math.sqrt(outgoingX * outgoingX + outgoingY * outgoingY);
     if (incomingLength < minimumLeg || outgoingLength < minimumLeg) continue;
-    const cosine = Math.max(
-      -1,
-      Math.min(
-        1,
-        (incomingX * outgoingX + incomingY * outgoingY) /
-          (incomingLength * outgoingLength),
-      ),
-    );
+    const cosine = Math.max(-1, Math.min(1, (incomingX * outgoingX + incomingY * outgoingY) / (incomingLength * outgoingLength)));
     if (Math.acos(cosine) >= settings.cornerAngleRadians) corners.push(index);
   }
-  return Object.freeze(corners);
+  return corners;
 }
 
 function createFitRanges(
@@ -549,26 +539,24 @@ function createFitRanges(
   maxFitSpanPoints: number,
 ): readonly (readonly [number, number])[] {
   const boundaries = [0, ...cornerIndices, pointCount - 1];
-  const ranges: Array<readonly [number, number]> = [];
+  const ranges: Array<[number, number]> = [];
   for (let boundaryIndex = 0; boundaryIndex < boundaries.length - 1; boundaryIndex += 1) {
     const boundaryEnd = boundaries[boundaryIndex + 1]!;
     let rangeStart = boundaries[boundaryIndex]!;
     while (rangeStart < boundaryEnd) {
       const rangeEnd = Math.min(boundaryEnd, rangeStart + maxFitSpanPoints - 1);
-      ranges.push(Object.freeze([rangeStart, rangeEnd] as const));
+      ranges.push([rangeStart, rangeEnd]);
       rangeStart = rangeEnd;
     }
   }
-  return Object.freeze(ranges);
+  return ranges;
 }
 
-function median(values: readonly number[]): number {
+function medianFloat64(values: Float64Array): number {
   if (values.length === 0) return 0;
-  const ordered = [...values].sort((left, right) => left - right);
-  const middle = Math.floor(ordered.length / 2);
-  return ordered.length % 2 === 0
-    ? (ordered[middle - 1]! + ordered[middle]!) / 2
-    : ordered[middle]!;
+  values.sort();
+  const middle = values.length >>> 1;
+  return (values.length & 1) === 0 ? (values[middle - 1]! + values[middle]!) / 2 : values[middle]!;
 }
 
 function adaptiveSimplificationTolerance(
@@ -577,32 +565,25 @@ function adaptiveSimplificationTolerance(
   maxCurveError: number,
   guard: StudioVectorInkBudgetGuard,
 ): number {
-  const distances: number[] = [];
+  const distances = new Float64Array(Math.max(0, range[1] - range[0]));
+  let distIdx = 0;
   let accumulatedTurn = 0;
   let turnCount = 0;
   for (let index = range[0] + 1; index <= range[1]; index += 1) {
     guard.checkpoint();
-    distances.push(distance(points[index - 1]!, points[index]!));
+    distances[distIdx++] = distance(points[index - 1]!, points[index]!);
     if (index >= range[1]) continue;
-    const left = points[index - 1]!;
-    const center = points[index]!;
-    const right = points[index + 1]!;
-    const ax = center.x - left.x;
-    const ay = center.y - left.y;
-    const bx = right.x - center.x;
-    const by = right.y - center.y;
-    const denominator = Math.hypot(ax, ay) * Math.hypot(bx, by);
+    const left = points[index - 1]!, center = points[index]!, right = points[index + 1]!;
+    const ax = center.x - left.x, ay = center.y - left.y;
+    const bx = right.x - center.x, by = right.y - center.y;
+    const denominator = Math.sqrt((ax * ax + ay * ay) * (bx * bx + by * by));
     if (denominator <= Number.EPSILON) continue;
-    const cosine = Math.max(-1, Math.min(1, (ax * bx + ay * by) / denominator));
-    accumulatedTurn += Math.acos(cosine);
+    accumulatedTurn += Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / denominator)));
     turnCount += 1;
   }
-  const spacingBound = Math.max(0.000_001, median(distances) * 0.2);
+  const spacingBound = Math.max(0.000_001, medianFloat64(distances) * 0.2);
   const curvaturePenalty = 1 + (turnCount === 0 ? 0 : (accumulatedTurn / turnCount) * 1.5);
-  return Math.max(
-    0.000_001,
-    Math.min(maxCurveError * 0.3, spacingBound) / curvaturePenalty,
-  );
+  return Math.max(0.000_001, Math.min(maxCurveError * 0.3, spacingBound) / curvaturePenalty);
 }
 
 function simplifyRange(
@@ -617,27 +598,18 @@ function simplifyRange(
     const point = points[index]!;
     vendorInput.push({ x: point.x, y: point.y, workIndex: index });
   }
-  if (vendorInput.length <= 2) {
-    return Object.freeze(vendorInput.map((point) => Object.freeze(point)));
-  }
-
+  if (vendorInput.length <= 2) return vendorInput;
   const tolerance = adaptiveSimplificationTolerance(points, range, maxCurveError, guard);
   const vendorOutput = simplifyPolylineRdp(vendorInput, tolerance, true);
-  if (
-    vendorOutput.length < 2 ||
-    vendorOutput[0]?.workIndex !== range[0] ||
-    vendorOutput.at(-1)?.workIndex !== range[1]
-  ) {
-    throw new StudioVectorInkStop(
-      "provider-failure",
-      "simplify-js did not preserve the admitted span endpoints",
-    );
+  if (vendorOutput.length < 2 || vendorOutput[0]?.workIndex !== range[0] || vendorOutput[vendorOutput.length - 1]?.workIndex !== range[1]) {
+    throw new StudioVectorInkStop("provider-failure", "simplify-js did not preserve the admitted span endpoints");
   }
-  return Object.freeze(vendorOutput.map((point) => Object.freeze({
-    x: canonicalNumber(point.x),
-    y: canonicalNumber(point.y),
-    workIndex: point.workIndex,
-  })));
+  for (let i = 0; i < vendorOutput.length; i += 1) {
+    const pt = vendorOutput[i] as { x: number; y: number; workIndex: number };
+    pt.x = canonicalNumber(pt.x);
+    pt.y = canonicalNumber(pt.y);
+  }
+  return vendorOutput;
 }
 
 function samePoint(left: StudioVectorInkPoint, right: SimplifyPoint): boolean {
@@ -667,9 +639,7 @@ function fitSimplifiedPoints(
 ): readonly InternalCurve[] {
   if (simplified.length === 2) {
     guard.admitSegments(1);
-    return Object.freeze([
-      createLinearCurve(simplified[0]!.workIndex, simplified[1]!.workIndex, points),
-    ]);
+    return [createLinearCurve(simplified[0]!.workIndex, simplified[1]!.workIndex, points)];
   }
 
   guard.checkpoint(simplified.length);
@@ -710,14 +680,14 @@ function fitSimplifiedPoints(
       validateVendorControlPoint(segment.ctrl2),
       validateVendorControlPoint(segment.p3),
     ]) as InternalCurve["controls"];
-    curves.push(Object.freeze({
+    curves.push({
       controls,
       workStart,
       workEnd,
       sourceStart: points[workStart]!.sourceStart,
       sourceEnd: points[workEnd]!.sourceEnd,
       fittingMode: "fit-curve-cubic",
-    }));
+    });
     simplifiedCursor = endpointIndex;
   }
   if (simplifiedCursor !== simplified.length - 1) {
@@ -726,7 +696,7 @@ function fitSimplifiedPoints(
       "fit-curve did not consume the complete admitted source span",
     );
   }
-  return Object.freeze(curves);
+  return curves;
 }
 
 function createLinearCurve(
@@ -744,7 +714,7 @@ function createLinearCurve(
     start.x + ((end.x - start.x) * 2) / 3,
     start.y + ((end.y - start.y) * 2) / 3,
   );
-  return Object.freeze({
+  return {
     controls: Object.freeze([
       freezePoint(start.x, start.y),
       oneThird,
@@ -756,7 +726,7 @@ function createLinearCurve(
     sourceStart: start.sourceStart,
     sourceEnd: end.sourceEnd,
     fittingMode: "owned-linear-exact",
-  });
+  };
 }
 
 function createExactPolylineCurves(
@@ -771,26 +741,11 @@ function createExactPolylineCurves(
     guard.checkpoint();
     curves.push(createLinearCurve(index, index + 1, points));
   }
-  return Object.freeze(curves);
+  return curves;
 }
 
 function createBezier(curve: InternalCurve): StudioCubicBezier {
   return new StudioCubicBezier(curve.controls);
-}
-
-function projectDistance(bezier: StudioCubicBezier, point: StudioVectorInkPoint): number {
-  const projection = bezier.project(point);
-  if (
-    !finiteNumber(projection.x) ||
-    !finiteNumber(projection.y) ||
-    !finiteNumber(projection.t)
-  ) {
-    throw new StudioVectorInkStop(
-      "provider-failure",
-      "bezier-js returned a non-finite projection",
-    );
-  }
-  return Math.hypot(projection.x - point.x, projection.y - point.y);
 }
 
 function measureMaxDeviation(
@@ -799,12 +754,26 @@ function measureMaxDeviation(
   guard: StudioVectorInkBudgetGuard,
 ): number {
   let maximum = 0;
-  for (const curve of curves) {
-    const bezier = createBezier(curve);
-    for (let sourceIndex = curve.sourceStart; sourceIndex <= curve.sourceEnd; sourceIndex += 1) {
+  for (let c = 0; c < curves.length; c += 1) {
+    const curve = curves[c]!;
+    const bezier = curve.bezier ?? (curve.bezier = createBezier(curve));
+    const count = curve.sourceEnd - curve.sourceStart + 1;
+    const projectedTs = new Float64Array(count);
+    let curveMax = 0;
+    for (let offset = 0; offset < count; offset += 1) {
       guard.checkpoint();
-      maximum = Math.max(maximum, projectDistance(bezier, samples[sourceIndex]!));
+      const point = samples[curve.sourceStart + offset]!;
+      const projection = bezier.project(point);
+      if (!finiteNumber(projection.x) || !finiteNumber(projection.y) || !finiteNumber(projection.t)) {
+        throw new StudioVectorInkStop("provider-failure", "bezier-js returned a non-finite projection");
+      }
+      projectedTs[offset] = projection.t;
+      const dist = Math.hypot(projection.x - point.x, projection.y - point.y);
+      if (dist > curveMax) curveMax = dist;
     }
+    curve.maxDeviation = canonicalNumber(curveMax);
+    curve.projectedTs = projectedTs;
+    if (curveMax > maximum) maximum = curveMax;
   }
   return canonicalNumber(maximum);
 }
@@ -829,13 +798,11 @@ function fitRangeWithQualityGate(
   let deviation = measureMaxDeviation(curves, samples, guard);
 
   if (deviation > settings.maxCurveError) {
-    const raw = Object.freeze(
-      points.slice(range[0], range[1] + 1).map((point, offset) => Object.freeze({
-        x: point.x,
-        y: point.y,
-        workIndex: range[0] + offset,
-      })),
-    );
+    const raw: SimplifyPoint[] = [];
+    for (let index = range[0]; index <= range[1]; index += 1) {
+      const point = points[index]!;
+      raw.push({ x: point.x, y: point.y, workIndex: index });
+    }
     curves = fitSimplifiedPoints(raw, points, settings.maxCurveError * 0.45, guard);
     deviation = measureMaxDeviation(curves, samples, guard);
   }
@@ -852,10 +819,7 @@ function fitRangeWithQualityGate(
     );
   }
 
-  return Object.freeze({
-    curves,
-    simplifiedPointCount: simplified.length,
-  });
+  return { curves, simplifiedPointCount: simplified.length };
 }
 
 function freezeBounds(
@@ -890,18 +854,15 @@ function boundsFromBezier(bezier: StudioCubicBezier): StudioVectorInkBounds {
   return freezeBounds(bounds.x.min, bounds.y.min, bounds.x.max, bounds.y.max);
 }
 
-function unionBounds(bounds: readonly StudioVectorInkBounds[]): StudioVectorInkBounds {
-  if (bounds.length === 0) return EMPTY_BOUNDS;
-  let minX = bounds[0]!.minX;
-  let minY = bounds[0]!.minY;
-  let maxX = bounds[0]!.maxX;
-  let maxY = bounds[0]!.maxY;
-  for (let index = 1; index < bounds.length; index += 1) {
-    const current = bounds[index]!;
-    minX = Math.min(minX, current.minX);
-    minY = Math.min(minY, current.minY);
-    maxX = Math.max(maxX, current.maxX);
-    maxY = Math.max(maxY, current.maxY);
+function unionSegmentBounds(segments: readonly StudioVectorInkCubicSegment[]): StudioVectorInkBounds {
+  if (segments.length === 0) return EMPTY_BOUNDS;
+  let { minX, minY, maxX, maxY } = segments[0]!.bounds;
+  for (let index = 1; index < segments.length; index += 1) {
+    const current = segments[index]!.bounds;
+    if (current.minX < minX) minX = current.minX;
+    if (current.minY < minY) minY = current.minY;
+    if (current.maxX > maxX) maxX = current.maxX;
+    if (current.maxY > maxY) maxY = current.maxY;
   }
   return freezeBounds(minX, minY, maxX, maxY);
 }
@@ -910,19 +871,14 @@ function tAtArcDistance(
   bezier: StudioCubicBezier,
   arcLength: number,
   targetDistance: number,
+  lut: ReadonlyArray<{ readonly x: number; readonly y: number; readonly t: number }>,
+  cumulative: Float64Array,
+  lutLength: number,
   guard: StudioVectorInkBudgetGuard,
 ): number {
   if (targetDistance <= 0) return 0;
   if (targetDistance >= arcLength) return 1;
-
-  const lut = bezier.getLUT(64);
   guard.checkpoint(lut.length);
-  let lutLength = 0;
-  const cumulative = [0];
-  for (let index = 1; index < lut.length; index += 1) {
-    lutLength += distance(lut[index - 1]!, lut[index]!);
-    cumulative.push(lutLength);
-  }
   const approximateTarget = lutLength * (targetDistance / arcLength);
   let lutIndex = 1;
   while (lutIndex < cumulative.length && cumulative[lutIndex]! < approximateTarget) {
@@ -934,16 +890,12 @@ function tAtArcDistance(
     low = 0;
     high = 1;
   }
-
   for (let iteration = 0; iteration < 18; iteration += 1) {
     guard.checkpoint();
     const middle = (low + high) / 2;
     const partialLength = bezier.split(0, middle).length();
     if (!finiteNumber(partialLength)) {
-      throw new StudioVectorInkStop(
-        "provider-failure",
-        "bezier-js returned a non-finite partial arc length",
-      );
+      throw new StudioVectorInkStop("provider-failure", "bezier-js returned a non-finite partial arc length");
     }
     if (partialLength < targetDistance) low = middle;
     else high = middle;
@@ -959,50 +911,49 @@ function createArcSamples(
 ): readonly StudioVectorInkArcSample[] {
   const intervalCount = Math.max(1, Math.ceil(arcLength / spacing - 1e-12));
   guard.admitResampledPoints(intervalCount + 1);
-  const output: StudioVectorInkArcSample[] = [];
+  let lut: ReadonlyArray<{ readonly x: number; readonly y: number; readonly t: number }> | null = null;
+  let cumulative: Float64Array | null = null;
+  let lutLength = 0;
+  const output: StudioVectorInkArcSample[] = new Array<StudioVectorInkArcSample>(intervalCount + 1);
   for (let index = 0; index <= intervalCount; index += 1) {
     guard.checkpoint();
-    const distanceAlong =
-      index === intervalCount ? arcLength : (arcLength * index) / intervalCount;
-    const t =
-      index === 0
-        ? 0
-        : index === intervalCount
-          ? 1
-          : tAtArcDistance(bezier, arcLength, distanceAlong, guard);
+    const distanceAlong = index === intervalCount ? arcLength : (arcLength * index) / intervalCount;
+    let t: number;
+    if (index === 0) t = 0;
+    else if (index === intervalCount) t = 1;
+    else {
+      if (lut === null) {
+        lut = bezier.getLUT(64);
+        cumulative = new Float64Array(lut.length);
+        for (let i = 1; i < lut.length; i += 1) {
+          lutLength += distance(lut[i - 1]!, lut[i]!);
+          cumulative[i] = lutLength;
+        }
+      }
+      t = tAtArcDistance(bezier, arcLength, distanceAlong, lut, cumulative!, lutLength, guard);
+    }
     const point = bezier.get(t);
     if (!finiteNumber(point.x) || !finiteNumber(point.y)) {
-      throw new StudioVectorInkStop(
-        "provider-failure",
-        "bezier-js returned a non-finite arc sample",
-      );
+      throw new StudioVectorInkStop("provider-failure", "bezier-js returned a non-finite arc sample");
     }
-    output.push(Object.freeze({
-      distance: canonicalNumber(distanceAlong),
-      t,
-      x: canonicalNumber(point.x),
-      y: canonicalNumber(point.y),
-    }));
+    output[index] = Object.freeze({ distance: canonicalNumber(distanceAlong), t, x: canonicalNumber(point.x), y: canonicalNumber(point.y) });
   }
   return Object.freeze(output);
 }
 
-function createPressureRange(
-  values: readonly number[],
-): StudioVectorInkPressureRange {
-  let minimum = values[0]!;
-  let maximum = values[0]!;
-  for (let index = 1; index < values.length; index += 1) {
-    minimum = Math.min(minimum, values[index]!);
-    maximum = Math.max(maximum, values[index]!);
+function createPressureRangeFrom(items: readonly { readonly pressure: number }[]): StudioVectorInkPressureRange {
+  let minimum = items[0]!.pressure;
+  let maximum = minimum;
+  for (let index = 1; index < items.length; index += 1) {
+    const p = items[index]!.pressure;
+    if (p < minimum) minimum = p;
+    if (p > maximum) maximum = p;
   }
-  return Object.freeze({
-    minimum: canonicalNumber(minimum),
-    maximum: canonicalNumber(maximum),
-  });
+  return Object.freeze({ minimum: canonicalNumber(minimum), maximum: canonicalNumber(maximum) });
 }
 
 function createPressureSamples(
+  curve: InternalCurve,
   bezier: StudioCubicBezier,
   samples: readonly StudioVectorInkSample[],
   sourceStart: number,
@@ -1010,30 +961,26 @@ function createPressureSamples(
   forceEndpoint: boolean,
   guard: StudioVectorInkBudgetGuard,
 ): readonly StudioVectorInkPressureSample[] {
-  const pressureSamples: StudioVectorInkPressureSample[] = [];
+  const count = sourceEnd - sourceStart + 1;
+  const pressureSamples: StudioVectorInkPressureSample[] = new Array<StudioVectorInkPressureSample>(count);
+  const cachedTs = curve.projectedTs;
   let previousT = 0;
-  for (let sourceIndex = sourceStart; sourceIndex <= sourceEnd; sourceIndex += 1) {
+  for (let offset = 0; offset < count; offset += 1) {
     guard.checkpoint();
+    const sourceIndex = sourceStart + offset;
     const sample = samples[sourceIndex]!;
-    const projection = bezier.project(sample);
-    if (!finiteNumber(projection.t)) {
-      throw new StudioVectorInkStop(
-        "provider-failure",
-        "bezier-js returned a non-finite pressure projection",
-      );
+    const rawT = cachedTs !== undefined ? cachedTs[offset]! : bezier.project(sample).t;
+    if (!finiteNumber(rawT)) {
+      throw new StudioVectorInkStop("provider-failure", "bezier-js returned a non-finite pressure projection");
     }
     const projectedT =
       sourceIndex === sourceStart
         ? 0
         : forceEndpoint && sourceIndex === sourceEnd
           ? 1
-          : Math.max(previousT, Math.min(1, Math.max(0, projection.t)));
+          : Math.max(previousT, Math.min(1, Math.max(0, rawT)));
     previousT = projectedT;
-    pressureSamples.push(Object.freeze({
-      sourceIndex,
-      t: canonicalNumber(projectedT),
-      pressure: sample.pressure,
-    }));
+    pressureSamples[offset] = Object.freeze({ sourceIndex, t: canonicalNumber(projectedT), pressure: sample.pressure });
   }
   return Object.freeze(pressureSamples);
 }
@@ -1044,7 +991,7 @@ function buildSegments(
   settings: StudioVectorInkSettings,
   guard: StudioVectorInkBudgetGuard,
 ): readonly StudioVectorInkCubicSegment[] {
-  const output: StudioVectorInkCubicSegment[] = [];
+  const output: StudioVectorInkCubicSegment[] = new Array<StudioVectorInkCubicSegment>(curves.length);
   for (let segmentIndex = 0; segmentIndex < curves.length; segmentIndex += 1) {
     guard.checkpoint();
     const curve = curves[segmentIndex]!;
@@ -1052,7 +999,7 @@ function buildSegments(
     const pressureEnd = next
       ? Math.min(curve.sourceEnd, Math.max(curve.sourceStart, next.sourceStart - 1))
       : curve.sourceEnd;
-    const bezier = createBezier(curve);
+    const bezier = curve.bezier ?? createBezier(curve);
     const arcLength = bezier.length();
     if (!finiteNumber(arcLength) || arcLength < 0) {
       throw new StudioVectorInkStop(
@@ -1061,6 +1008,7 @@ function buildSegments(
       );
     }
     const pressureSamples = createPressureSamples(
+      curve,
       bezier,
       samples,
       curve.sourceStart,
@@ -1068,31 +1016,47 @@ function buildSegments(
       pressureEnd === curve.sourceEnd,
       guard,
     );
-    const maxSourceDeviation = measureMaxDeviation([curve], samples, guard);
-    output.push(Object.freeze({
+    let maxSourceDeviation: number;
+    if (curve.maxDeviation !== undefined) {
+      guard.checkpoint(curve.sourceEnd - curve.sourceStart + 1);
+      maxSourceDeviation = curve.maxDeviation;
+    } else {
+      maxSourceDeviation = measureMaxDeviation([curve], samples, guard);
+    }
+    output[segmentIndex] = Object.freeze({
       kind: "cubic",
       segmentIndex,
       fittingMode: curve.fittingMode,
       controls: curve.controls,
       sourceRange: Object.freeze([curve.sourceStart, curve.sourceEnd] as const),
       pressureSourceRange: Object.freeze([curve.sourceStart, pressureEnd] as const),
-      pressureRange: createPressureRange(
-        pressureSamples.map(({ pressure }) => pressure),
-      ),
+      pressureRange: createPressureRangeFrom(pressureSamples),
       pressureSamples,
       arcLength: canonicalNumber(arcLength),
       bounds: boundsFromBezier(bezier),
       maxSourceDeviation,
       arcSamples: createArcSamples(bezier, arcLength, settings.resampleSpacing, guard),
-    }));
+    });
   }
   return Object.freeze(output);
 }
 
+const FNV_TEXT_ENCODER = new TextEncoder();
+
 function fnv1a32(text: string): `fnv1a32:${string}` {
   let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(text)) {
-    hash ^= byte;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0x80) {
+      hash = 0x811c9dc5;
+      const bytes = FNV_TEXT_ENCODER.encode(text);
+      for (let j = 0; j < bytes.length; j += 1) {
+        hash ^= bytes[j]!;
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+      }
+      return `fnv1a32:${hash.toString(16).padStart(8, "0")}`;
+    }
+    hash ^= code;
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   return `fnv1a32:${hash.toString(16).padStart(8, "0")}`;
@@ -1136,7 +1100,7 @@ function createTapArtifact(
   settings: StudioVectorInkSettings,
 ): StudioVectorInkGeometryArtifact {
   const point = freezePoint(working[0]!.x, working[0]!.y);
-  const pressureRange = createPressureRange(samples.map(({ pressure }) => pressure));
+  const pressureRange = createPressureRangeFrom(samples);
   return finalizeArtifact({
     kind: "studio-vector-ink-geometry",
     version: STUDIO_VECTOR_INK_GEOMETRY_VERSION,
@@ -1174,7 +1138,7 @@ function createPathArtifact(
   for (const range of ranges) {
     guard.checkpoint();
     const fitted = fitRangeWithQualityGate(working, samples, range, settings, guard);
-    internalCurves.push(...fitted.curves);
+    for (let i = 0; i < fitted.curves.length; i += 1) internalCurves.push(fitted.curves[i]!);
     simplifiedPointCount += fitted.simplifiedPointCount;
   }
   if (internalCurves.length === 0) {
@@ -1184,8 +1148,8 @@ function createPathArtifact(
     );
   }
 
-  const segments = buildSegments(Object.freeze(internalCurves), samples, settings, guard);
-  const pressureRange = createPressureRange(samples.map(({ pressure }) => pressure));
+  const segments = buildSegments(internalCurves, samples, settings, guard);
+  const pressureRange = createPressureRangeFrom(samples);
   let maxSourceDeviation = 0;
   for (const segment of segments) {
     maxSourceDeviation = Math.max(maxSourceDeviation, segment.maxSourceDeviation);
@@ -1211,7 +1175,7 @@ function createPathArtifact(
     totalArcLength: canonicalNumber(
       segments.reduce((total, segment) => total + segment.arcLength, 0),
     ),
-    bounds: unionBounds(segments.map(({ bounds }) => bounds)),
+    bounds: unionSegmentBounds(segments),
     pressureRange,
     maxSourceDeviation: canonicalNumber(maxSourceDeviation),
   });

@@ -45,7 +45,7 @@ function finiteNumber(value: unknown, fallback: number): number {
 }
 
 function canonicalNumber(value: number): number {
-  return Object.is(value, -0) ? 0 : value;
+  return value === 0 ? 0 : value;
 }
 
 function optionalBoundedNumber(
@@ -209,9 +209,14 @@ function pointerIdOf(event: StudioPointerEventLike, fallback = LEGACY_POINTER_ID
   return Number.isInteger(value) && value >= 0 ? value : Number.NaN;
 }
 
+function normalizePointerTypeLower(value: unknown): string {
+  if (typeof value !== "string") return "";
+  if (value === "pen" || value === "mouse" || value === "touch" || value === "") return value;
+  return value.toLowerCase();
+}
+
 function pointerTypeOf(event: StudioPointerEventLike): StudioStrokePointerSession["pointerType"] {
-  if (typeof event.pointerType !== "string") return "unknown";
-  const value = event.pointerType.toLowerCase();
+  const value = normalizePointerTypeLower(event.pointerType);
   return value === "pen" || value === "touch" || value === "mouse" ? value : "unknown";
 }
 
@@ -223,7 +228,7 @@ function pointerSampleIdentity(
   // run of distinct coordinates with timestamp=0 (or the same reduced-precision timestamp).
   return {
     pointerId,
-    pointerType: typeof event.pointerType === "string" ? event.pointerType.toLowerCase() : "",
+    pointerType: normalizePointerTypeLower(event.pointerType),
     timeStamp: finiteNumber(event.timeStamp, 0),
     clientX: finiteNumber(event.clientX, 0),
     clientY: finiteNumber(event.clientY, 0),
@@ -287,6 +292,8 @@ function boundedPointerDelivery(
  * browser replay is ordered and contiguous, so only this suffix/prefix shape is safe to suppress.
  * KMP keeps the pointer hot path linear even for the maximum 128-sample defensive window.
  */
+const KMP_PREFIX_SCRATCH = new Int32Array(PREVIOUS_DELIVERY_SAMPLE_LIMIT);
+
 function overlappingDeliveryPrefixLength(
   previous: readonly StudioPointerSampleIdentity[],
   current: readonly StudioPointerSampleIdentity[]
@@ -296,51 +303,58 @@ function overlappingDeliveryPrefixLength(
   }
   // No overlap can be longer than the retained previous delivery. Avoid allocating/scanning a
   // hostile or broken polyfill's arbitrarily large coalesced list just to classify its prefix.
-  const pattern = current.length <= previous.length
-    ? current
-    : current.slice(0, previous.length);
+  const patternLength = current.length < previous.length ? current.length : previous.length;
   let comparisons = 0;
-  const same = (
-    left: StudioPointerSampleIdentity,
-    right: StudioPointerSampleIdentity
-  ) => {
-    comparisons += 1;
-    return samePointerSampleIdentity(left, right);
-  };
   // The ordinary browser stream is non-overlapping. Any suffix/prefix replay must place the
   // previous endpoint somewhere in the bounded current prefix; reject the common case without
   // allocating a KMP prefix table.
   const previousEndpoint = previous[previous.length - 1]!;
   let endpointCanOverlap = false;
-  for (const identity of pattern) {
-    if (same(previousEndpoint, identity)) {
+  for (let index = 0; index < patternLength; index += 1) {
+    comparisons += 1;
+    if (samePointerSampleIdentity(previousEndpoint, current[index]!)) {
       endpointCanOverlap = true;
       break;
     }
   }
   if (!endpointCanOverlap) return { length: 0, comparisons };
-  const prefix = new Array<number>(pattern.length).fill(0);
-  for (let index = 1, matched = 0; index < pattern.length; index += 1) {
-    while (
-      matched > 0
-      && !same(pattern[index]!, pattern[matched]!)
-    ) {
+  const prefix = patternLength <= PREVIOUS_DELIVERY_SAMPLE_LIMIT
+    ? KMP_PREFIX_SCRATCH
+    : new Int32Array(patternLength);
+  prefix[0] = 0;
+  for (let index = 1, matched = 0; index < patternLength; index += 1) {
+    const currentItem = current[index]!;
+    while (matched > 0) {
+      comparisons += 1;
+      if (samePointerSampleIdentity(currentItem, current[matched]!)) {
+        matched += 1;
+        break;
+      }
       matched = prefix[matched - 1]!;
     }
-    if (same(pattern[index]!, pattern[matched]!)) matched += 1;
+    if (matched === 0) {
+      comparisons += 1;
+      if (samePointerSampleIdentity(currentItem, current[0]!)) matched = 1;
+    }
     prefix[index] = matched;
   }
 
   let matched = 0;
   for (let index = 0; index < previous.length; index += 1) {
-    while (
-      matched > 0
-      && !same(previous[index]!, pattern[matched]!)
-    ) {
+    const previousItem = previous[index]!;
+    while (matched > 0) {
+      comparisons += 1;
+      if (samePointerSampleIdentity(previousItem, current[matched]!)) {
+        matched += 1;
+        break;
+      }
       matched = prefix[matched - 1]!;
     }
-    if (same(previous[index]!, pattern[matched]!)) matched += 1;
-    if (matched === pattern.length && index < previous.length - 1) {
+    if (matched === 0) {
+      comparisons += 1;
+      if (samePointerSampleIdentity(previousItem, current[0]!)) matched = 1;
+    }
+    if (matched === patternLength && index < previous.length - 1) {
       matched = prefix[matched - 1]!;
     }
   }
@@ -350,58 +364,50 @@ function overlappingDeliveryPrefixLength(
 /**
  * Related-event APIs are browser/plugin boundaries even when the dispatched parent is trusted.
  * A broken polyfill or embedded webview can return an Array containing nulls, primitives, or
- * partial objects. Require the identity and coordinates needed by the drawing pipeline before a
- * candidate can reach pointer matching or Konva's pointer-position adapter.
+ * partial objects. Validate identity and coordinates before a candidate reaches pointer matching.
+ * Returns `null` when unusable (0) or when valid but foreign (-1) via the `usable` flag.
  */
-function isUsableStudioRelatedPointerEvent(value: unknown): value is StudioPointerEventLike {
-  if (!value || typeof value !== "object") return false;
+function inspectRelatedPointerSampleIdentity(
+  session: StudioStrokePointerSession,
+  value: unknown
+): StudioPointerSampleIdentity | "unusable" | "foreign" {
+  if (!value || typeof value !== "object") return "unusable";
   try {
-    const event = value as StudioPointerEventLike;
-    const pointerId = event.pointerId;
-    return (pointerId === undefined || pointerId === null || Number.isFinite(pointerIdOf(event, Number.NaN)))
-      && typeof event.clientX === "number"
-      && Number.isFinite(event.clientX)
-      && typeof event.clientY === "number"
-      && Number.isFinite(event.clientY);
+    const candidate = value as StudioPointerEventLike;
+    const rawPointerId = candidate.pointerId;
+    const resolvedPointerId = rawPointerId === undefined || rawPointerId === null
+      ? session.pointerId
+      : (typeof rawPointerId === "number" && Number.isInteger(rawPointerId) && rawPointerId >= 0 ? rawPointerId : Number.NaN);
+    if (!Number.isFinite(resolvedPointerId)) return "unusable";
+    if (typeof candidate.clientX !== "number" || !Number.isFinite(candidate.clientX)) return "unusable";
+    if (typeof candidate.clientY !== "number" || !Number.isFinite(candidate.clientY)) return "unusable";
+    if (resolvedPointerId !== session.pointerId) return "foreign";
+    return pointerSampleIdentity(candidate, session.pointerId);
   } catch {
-    // Defensive against hostile or partially detached objects with throwing property accessors.
-    return false;
+    return "unusable";
   }
 }
 
-/**
- * Related samples can come from browser/polyfill-owned arrays rather than the trusted dispatched
- * event. Match and read every optional stylus channel inside one exception boundary so one broken
- * getter cannot abort the authoritative parent fallback.
- */
-function safeRelatedPointerSampleIdentity(
-  session: StudioStrokePointerSession,
-  event: StudioPointerEventLike
-): StudioPointerSampleIdentity | null {
+function safeRawRelatedEvents(
+  event: StudioPointerEventLike,
+  methodName: "getCoalescedEvents" | "getPredictedEvents"
+): readonly unknown[] | null {
+  const method = event[methodName];
+  if (typeof method !== "function") return null;
   try {
-    if (!isStudioStrokePointerEvent(session, event)) return null;
-    return pointerSampleIdentity(event, session.pointerId);
+    const result = (method as (this: StudioPointerEventLike) => unknown).call(event);
+    return Array.isArray(result) && result.length > 0 ? result : null;
   } catch {
+    // Safari versions, embedded webviews and test doubles may expose a method that still throws.
+    // The dispatched event remains a complete standards-compatible fallback.
     return null;
   }
 }
 
-function safeRelatedEvents<T extends StudioPointerEventLike>(
-  event: T,
-  methodName: "getCoalescedEvents" | "getPredictedEvents"
-): readonly T[] {
-  const method = event[methodName];
-  if (typeof method !== "function") return [];
-  try {
-    const result = (method as (this: T) => unknown).call(event);
-    return Array.isArray(result)
-      ? result.filter(isUsableStudioRelatedPointerEvent) as T[]
-      : [];
-  } catch {
-    // Safari versions, embedded webviews and test doubles may expose a method that still throws.
-    // The dispatched event remains a complete standards-compatible fallback.
-    return [];
-  }
+function pointerGap(dx: number, dy: number): number {
+  return dx > -1e150 && dx < 1e150 && dy > -1e150 && dy < 1e150
+    ? Math.sqrt(dx * dx + dy * dy)
+    : Math.hypot(dx, dy);
 }
 
 /**
@@ -586,21 +592,38 @@ export function collectStudioStrokePointerBatch<T extends StudioPointerEventLike
   let overlapReplayCount = 0;
   let authoritativeTimeRegressionCount = 0;
   let maximumAuthoritativeGap = 0;
-  const coalesced = options.authoritativeSource === "parent-only"
-    ? []
-    : safeRelatedEvents(event, "getCoalescedEvents");
+  const rawCoalesced = options.authoritativeSource === "parent-only"
+    ? null
+    : safeRawRelatedEvents(event, "getCoalescedEvents");
   // A trusted parent pointer event is the processed aggregate of its coalesced list, not an extra
   // hardware sample. Consume one representation only; empty/throwing APIs fall back to parent.
-  const candidates = coalesced.length > 0 ? coalesced : [event];
   const authoritativeSamples: T[] = [];
-  for (const candidate of candidates) {
-    const identity = candidate === event
-      ? pointerSampleIdentity(candidate, session.pointerId)
-      : safeRelatedPointerSampleIdentity(session, candidate);
-    if (identity === null) continue;
+  let usableCoalescedCount = 0;
+  if (rawCoalesced !== null) {
+    try {
+      for (let i = 0; i < rawCoalesced.length; i += 1) {
+        const candidate = rawCoalesced[i];
+        const identity = inspectRelatedPointerSampleIdentity(session, candidate);
+        if (identity === "unusable") continue;
+        usableCoalescedCount += 1;
+        if (identity === "foreign") continue;
+        authoritativeCandidateCount += 1;
+        currentDelivery.push(identity);
+        authoritativeSamples.push(candidate as T);
+      }
+    } catch {
+      // A failed list read invalidates the whole related delivery, not only its tail.
+      usableCoalescedCount = 0;
+      authoritativeCandidateCount = 0;
+      currentDelivery.length = 0;
+      authoritativeSamples.length = 0;
+    }
+  }
+  if (usableCoalescedCount === 0) {
+    const parentIdentity = pointerSampleIdentity(event, session.pointerId);
     authoritativeCandidateCount += 1;
-    currentDelivery.push(identity);
-    authoritativeSamples.push(candidate);
+    currentDelivery.push(parentIdentity);
+    authoritativeSamples.push(event);
   }
   const overlap = overlappingDeliveryPrefixLength(
     previousDelivery,
@@ -619,13 +642,11 @@ export function collectStudioStrokePointerBatch<T extends StudioPointerEventLike
     if (identity.timeStamp < previousSample.timeStamp) {
       authoritativeTimeRegressionCount += 1;
     }
-    maximumAuthoritativeGap = Math.max(
-      maximumAuthoritativeGap,
-      Math.hypot(
-        identity.clientX - previousSample.clientX,
-        identity.clientY - previousSample.clientY
-      )
+    const gap = pointerGap(
+      identity.clientX - previousSample.clientX,
+      identity.clientY - previousSample.clientY
     );
+    if (gap > maximumAuthoritativeGap) maximumAuthoritativeGap = gap;
     authoritative.push(authoritativeSamples[candidateIndex]!);
     previousSample = identity;
   }
@@ -633,7 +654,7 @@ export function collectStudioStrokePointerBatch<T extends StudioPointerEventLike
   // A malformed implementation can return a non-empty list containing only foreign or otherwise
   // unusable entries. In that case the matching dispatched event is still the standards-complete
   // fallback. Preserve the usual adjacent dedupe rule so a repeated parent does not invent ink.
-  if (coalesced.length > 0 && authoritative.length === 0) {
+  if (usableCoalescedCount > 0 && authoritative.length === 0) {
     const parentIdentity = pointerSampleIdentity(event, session.pointerId);
     authoritativeCandidateCount += 1;
     currentDelivery.push(parentIdentity);
@@ -641,13 +662,11 @@ export function collectStudioStrokePointerBatch<T extends StudioPointerEventLike
       if (parentIdentity.timeStamp < previousSample.timeStamp) {
         authoritativeTimeRegressionCount += 1;
       }
-      maximumAuthoritativeGap = Math.max(
-        maximumAuthoritativeGap,
-        Math.hypot(
-          parentIdentity.clientX - previousSample.clientX,
-          parentIdentity.clientY - previousSample.clientY
-        )
+      const gap = pointerGap(
+        parentIdentity.clientX - previousSample.clientX,
+        parentIdentity.clientY - previousSample.clientY
       );
+      if (gap > maximumAuthoritativeGap) maximumAuthoritativeGap = gap;
       authoritative.push(event);
       previousSample = parentIdentity;
     }
@@ -665,28 +684,37 @@ export function collectStudioStrokePointerBatch<T extends StudioPointerEventLike
   let predictedDuplicateCount = 0;
   let predictedBehindAuthorityCount = 0;
   if (options.includePredicted) {
-    let previousPredictedSample = previousSample;
-    const predictedDelivery: StudioPointerSampleIdentity[] = [];
-    for (const candidate of safeRelatedEvents(event, "getPredictedEvents")) {
-      const identity = safeRelatedPointerSampleIdentity(session, candidate);
-      if (identity === null) continue;
-      const previousPredictedIdentity = predictedDelivery.at(-1);
-      predictedDelivery.push(identity);
-      if (
-        (previousPredictedIdentity !== undefined
-          && samePointerSampleIdentity(identity, previousPredictedIdentity))
-        || samePointerSampleIdentity(identity, previousPredictedSample)
-        || includesPointerSampleIdentity(currentDelivery, identity)
-      ) {
-        predictedDuplicateCount += 1;
-        continue;
+    const rawPredicted = safeRawRelatedEvents(event, "getPredictedEvents");
+    if (rawPredicted !== null) {
+      let previousPredictedSample = previousSample;
+      let previousPredictedIdentity: StudioPointerSampleIdentity | undefined;
+      try {
+        for (let i = 0; i < rawPredicted.length; i += 1) {
+          const candidate = rawPredicted[i];
+          const identity = inspectRelatedPointerSampleIdentity(session, candidate);
+          if (identity === "unusable" || identity === "foreign") continue;
+          const isDuplicate =
+            (previousPredictedIdentity !== undefined
+              && samePointerSampleIdentity(identity, previousPredictedIdentity))
+            || samePointerSampleIdentity(identity, previousPredictedSample)
+            || includesPointerSampleIdentity(currentDelivery, identity);
+          previousPredictedIdentity = identity;
+          if (isDuplicate) {
+            predictedDuplicateCount += 1;
+            continue;
+          }
+          if (identity.timeStamp < previousSample.timeStamp) {
+            predictedBehindAuthorityCount += 1;
+            continue;
+          }
+          predicted.push(candidate as T);
+          previousPredictedSample = identity;
+        }
+      } catch {
+        predicted.length = 0;
+        predictedDuplicateCount = 0;
+        predictedBehindAuthorityCount = 0;
       }
-      if (identity.timeStamp < previousSample.timeStamp) {
-        predictedBehindAuthorityCount += 1;
-        continue;
-      }
-      predicted.push(candidate);
-      previousPredictedSample = identity;
     }
   }
 

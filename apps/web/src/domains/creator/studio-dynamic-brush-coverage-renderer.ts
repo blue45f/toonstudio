@@ -2277,19 +2277,31 @@ function willReadTilePixels(options: TilePostProcessOptions): boolean {
   return getStudioTactileReliefMode() !== "off" && resolveStudioTactileReliefProfileForBrush(options.brushId) !== "none";
 }
 
-function applyTilePostProcesses(
-  surfaceContext: StudioCoverageSurfaceContext, surfacePixels: number,
-  worldOriginX: number, worldOriginY: number, worldScale: number, options: TilePostProcessOptions,
-): void {
+type ResolvedTilePostProcess = {
+  readonly brushId: string;
+  readonly wantRelief: boolean;
+  readonly rt: ReturnType<typeof getPhysicalMediaBridgeRuntime>;
+  readonly vividStrength: number;
+};
+
+function resolveTilePostProcess(options: TilePostProcessOptions, surfacePixels: number): ResolvedTilePostProcess | null {
   const { brushId } = options;
-  if (!brushId) return;
+  if (!brushId) return null;
   const wantRelief = surfacePixels >= 3 && getStudioTactileReliefMode() !== "off" && resolveStudioTactileReliefProfileForBrush(brushId) !== "none";
   const physicalEnabled = Boolean(options.enablePhysicalMedia || isPhysicalMediaBridgePin(options.physicalMediaProgram));
   const rt = physicalEnabled ? getPhysicalMediaBridgeRuntime() : null;
   if (physicalEnabled && !rt) void preloadPhysicalMediaBridgeRuntime();
   const vividStrength = physicalEnabled ? resolveRecommendedEnhancementsForBrushId(brushId).vividEdgeStrength01 : 0;
-  if (!wantRelief && !rt && vividStrength <= 0) return;
+  return wantRelief || rt || vividStrength > 0 ? { brushId, wantRelief, rt, vividStrength } : null;
+}
+
+function applyTilePostProcesses(
+  surfaceContext: StudioCoverageSurfaceContext, surfacePixels: number,
+  worldOriginX: number, worldOriginY: number, worldScale: number, postProcess: ResolvedTilePostProcess | null,
+): void {
+  if (!postProcess) return;
   if (typeof surfaceContext.getImageData !== "function" || typeof surfaceContext.putImageData !== "function") return;
+  const { brushId, wantRelief, rt, vividStrength } = postProcess;
   let img: ImageData;
   try { img = surfaceContext.getImageData(0, 0, surfacePixels, surfacePixels); } catch { return; /* 보안 오염/스텁 캔버스 보호 */ }
   let dirty = false;
@@ -2315,7 +2327,7 @@ function applyTilePostProcesses(
 function renderTileMarksToSurfaceContext(
   surfaceContext: StudioCoverageSurfaceContext, bin: TileBin, plan: TilePlan, marks: readonly StudioDynamicBrushCoverageMark[],
   factory: StudioCoverageSurfaceFactory, surfacePixels: number, tilePixels: number, bleedPixels: number,
-  options: TilePostProcessOptions,
+  postProcess: ResolvedTilePostProcess | null,
 ): void {
   surfaceContext.setTransform(1, 0, 0, 1, 0, 0);
   surfaceContext.clearRect(0, 0, surfacePixels, surfacePixels);
@@ -2350,7 +2362,7 @@ function renderTileMarksToSurfaceContext(
     if (prevSmooth !== undefined) surfaceContext.imageSmoothingEnabled = prevSmooth;
     if (prevQuality !== undefined) surfaceContext.imageSmoothingQuality = prevQuality;
   }
-  applyTilePostProcesses(surfaceContext, surfacePixels, (bin.tileX * tilePixels - bleedPixels) / plan.scale, (bin.tileY * tilePixels - bleedPixels) / plan.scale, plan.scale, options);
+  applyTilePostProcesses(surfaceContext, surfacePixels, (bin.tileX * tilePixels - bleedPixels) / plan.scale, (bin.tileY * tilePixels - bleedPixels) / plan.scale, plan.scale, postProcess);
 }
 
 function prepareTileSurfaces(
@@ -2360,7 +2372,8 @@ function prepareTileSurfaces(
   const tilePixels = STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE;
   const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
   const surfacePixels = tilePixels + bleedPixels * 2;
-  const needsReadback = willReadTilePixels(options);
+  const postProcess = resolveTilePostProcess(options, surfacePixels);
+  const needsReadback = postProcess !== null || willReadTilePixels(options);
   const usePool = factory === defaultSurfaceFactory;
   const ctxOpts = needsReadback ? { alpha: true, willReadFrequently: true } : { alpha: true };
   const prepared: PreparedTile[] = [];
@@ -2373,7 +2386,7 @@ function prepareTileSurfaces(
       prepared.push({ tileX: bin.tileX, tileY: bin.tileY, markIndexes: bin.markIndexes, surface });
       const context = surface.getContext("2d", ctxOpts);
       if (!context) { releasePreparedTiles(prepared); return null; }
-      renderTileMarksToSurfaceContext(context, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, options);
+      renderTileMarksToSurfaceContext(context, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, postProcess);
     }
     return prepared;
   } catch { releasePreparedTiles(prepared); return null; }
@@ -2420,7 +2433,8 @@ function compositeCommittedCoverageStreaming(
   const bleedPixels = STUDIO_DYNAMIC_COVERAGE_TILE_BLEED_PIXELS;
   const surfacePixels = tilePixels + bleedPixels * 2;
   const peakAllocatedBytes = surfacePixels * surfacePixels * 4;
-  const needsReadback = willReadTilePixels(options);
+  const postProcess = resolveTilePostProcess(options, surfacePixels);
+  const needsReadback = postProcess !== null || willReadTilePixels(options);
   let [destinationStarted, destinationSaved] = [false, false];
   let phase: "surface" | "destination" = "surface";
   let surface: StudioCoverageSurface | null = null;
@@ -2436,7 +2450,7 @@ function compositeCommittedCoverageStreaming(
     for (let i = 0; i < plan.bins.length; i += 1) {
       const bin = plan.bins[i]!;
       phase = "surface";
-      renderTileMarksToSurfaceContext(surfaceContext, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, options);
+      renderTileMarksToSurfaceContext(surfaceContext, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, postProcess);
       phase = "destination";
       destinationStarted = true;
       context.drawImage(surface, bleedPixels, bleedPixels, tilePixels, tilePixels, bin.tileX * tileLogicalSize, bin.tileY * tileLogicalSize, tileLogicalSize, tileLogicalSize);
