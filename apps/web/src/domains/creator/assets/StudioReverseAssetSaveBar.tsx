@@ -6,7 +6,7 @@
  */
 
 import { Box, FolderPlus, Loader2, Shapes } from "lucide-react";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -31,6 +31,7 @@ import {
   SERIAL_REVERSE_ASSET_ROLE_LABELS,
   panelImportRightsToStudioAssetRights,
   saveSerialReverseAssetMetadata,
+  type SaveSerialReverseAssetInput,
   type SerialReverseAssetRole,
 } from "./serial-reverse-asset-store";
 
@@ -140,6 +141,11 @@ async function readImageFileFromSrc(
   return { file, buffer, mimeType, width, height, dataUrl };
 }
 
+interface PendingSerialAssetSave {
+  readonly asset: StudioAssetWithContentHash;
+  readonly metadata: SaveSerialReverseAssetInput;
+}
+
 export function StudioReverseAssetSaveBar({
   src,
   defaultName = "연재 역자산화 소재",
@@ -158,6 +164,8 @@ export function StudioReverseAssetSaveBar({
   const [selfConfirmed, setSelfConfirmed] = useState(false);
   const [swatches, setSwatches] = useState<readonly SerialReverseAssetPaletteSwatch[]>([]);
   const [busyAction, setBusyAction] = useState<"save" | "lift3d" | "byok3d" | null>(null);
+  const [pendingSave, setPendingSave] = useState<PendingSerialAssetSave | null>(null);
+  const saveInFlightRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -202,38 +210,56 @@ export function StudioReverseAssetSaveBar({
   };
 
   const handleSave = async () => {
-    if (!rightsReady || busyAction !== null) return;
+    if ((!pendingSave && !rightsReady) || busyAction !== null || saveInFlightRef.current) return;
+    saveInFlightRef.current = true;
     setBusyAction("save");
     setError(null);
     setNotice(null);
+    let receipt = pendingSave;
     try {
-      const imageInfo = await readImageFileFromSrc(src, assetName);
-      const rights = await resolveRights(imageInfo);
-      const { saveAsset } = await import("./asset-library");
-      const saved = await saveAsset({
-        name: assetName,
-        dataUrl: imageInfo.dataUrl,
-        width: imageInfo.width,
-        height: imageInfo.height,
-        kind: role,
-        rights: panelImportRightsToStudioAssetRights(rights),
-      });
-      await saveSerialReverseAssetMetadata({
-        assetId: saved.id,
-        contentHash: saved.contentHash,
-        name: assetName,
-        role,
-        episode,
-        tags: parseTags(tagsText),
-        palette: swatches.map((swatch) => swatch.hex),
-        sourceRights: rights,
-        aiProvenance,
-      });
-      onSavedAsset?.(saved);
+      if (!receipt) {
+        const imageInfo = await readImageFileFromSrc(src, assetName);
+        const rights = await resolveRights(imageInfo);
+        const { saveAsset } = await import("./asset-library");
+        const saved = await saveAsset({
+          name: assetName,
+          dataUrl: imageInfo.dataUrl,
+          width: imageInfo.width,
+          height: imageInfo.height,
+          kind: role,
+          rights: panelImportRightsToStudioAssetRights(rights),
+        });
+        receipt = {
+          asset: saved,
+          metadata: {
+            assetId: saved.id,
+            contentHash: saved.contentHash,
+            name: assetName,
+            role,
+            episode,
+            tags: parseTags(tagsText),
+            palette: swatches.map((swatch) => swatch.hex),
+            sourceRights: rights,
+            aiProvenance,
+          },
+        };
+        setPendingSave(receipt);
+      }
+      await saveSerialReverseAssetMetadata(receipt.metadata);
+      setPendingSave(null);
       setNotice("내 소재함에 역할·화수·대표 색과 함께 저장했어요.");
+      try {
+        onSavedAsset?.(receipt.asset);
+      } catch {
+        setError("소재와 정보는 저장했지만 화면에 바로 반영하지 못했어요.");
+      }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "내 소재 저장에 실패했어요.");
+      const detail = caught instanceof Error ? caught.message : "내 소재 저장에 실패했어요.";
+      setError(receipt
+        ? `이미지 '${receipt.metadata.name}'은 내 소재함에 저장했어요. 소재 정보만 다시 저장해 주세요. ${detail}`
+        : detail);
     } finally {
+      saveInFlightRef.current = false;
       setBusyAction(null);
     }
   };
@@ -296,6 +322,7 @@ export function StudioReverseAssetSaveBar({
               type="button"
               role="radio"
               aria-checked={role === candidate}
+              disabled={pendingSave !== null}
               onClick={() => setRole(candidate)}
               className={`min-h-11 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 role === candidate
@@ -315,6 +342,7 @@ export function StudioReverseAssetSaveBar({
           <input
             type="text"
             value={episode}
+            disabled={pendingSave !== null}
             onChange={(event) => setEpisode(event.currentTarget.value)}
             placeholder="예: 12화"
             className="min-h-11 rounded-lg border border-line bg-panel px-2.5 font-normal text-fg placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -325,6 +353,7 @@ export function StudioReverseAssetSaveBar({
           <input
             type="text"
             value={tagsText}
+            disabled={pendingSave !== null}
             onChange={(event) => setTagsText(event.currentTarget.value)}
             placeholder="예: 교복, 정면, 밤"
             className="min-h-11 rounded-lg border border-line bg-panel px-2.5 font-normal text-fg placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -364,6 +393,7 @@ export function StudioReverseAssetSaveBar({
             <input
               type="checkbox"
               checked={selfConfirmed}
+              disabled={pendingSave !== null}
               onChange={(event) => setSelfConfirmed(event.currentTarget.checked)}
               className="size-5 shrink-0 accent-accent"
             />
@@ -373,6 +403,7 @@ export function StudioReverseAssetSaveBar({
             type="text"
             aria-label="권리 확인 메모"
             value={rightsNote}
+            disabled={pendingSave !== null}
             onChange={(event) => setRightsNote(event.currentTarget.value)}
             placeholder="출처·이용 허락 메모 (선택)"
             className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -384,11 +415,11 @@ export function StudioReverseAssetSaveBar({
         <button
           type="button"
           onClick={() => void handleSave()}
-          disabled={!rightsReady || busyAction !== null}
+          disabled={(!pendingSave && !rightsReady) || busyAction !== null}
           className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3 font-bold text-on-accent transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busyAction === "save" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <FolderPlus size={14} aria-hidden />}
-          내 소재 저장
+          {pendingSave ? "저장한 소재 정보 다시 저장" : "내 소재 저장"}
         </button>
         <button
           type="button"
@@ -409,6 +440,12 @@ export function StudioReverseAssetSaveBar({
           BYOK 3D로 보내기 (외부 API 전송 · 개인 키 비용)
         </button>
       </div>
+
+      {pendingSave ? (
+        <p className="rounded-lg border border-warn/30 bg-warn/10 p-2.5 leading-relaxed text-fg">
+          저장한 이미지: {pendingSave.metadata.name}. 이 이미지의 소재 정보만 다시 저장해요.
+        </p>
+      ) : null}
 
       {error ? <p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 px-2.5 py-2 text-bad">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-good/30 bg-good/10 px-2.5 py-2 text-fg-2">{notice}</p> : null}

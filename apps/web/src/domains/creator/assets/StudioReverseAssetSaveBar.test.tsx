@@ -111,6 +111,46 @@ describe("StudioReverseAssetSaveBar", () => {
     }));
   });
 
+  it("이미지가 저장된 뒤 소재 정보 저장에 실패하면 동일한 영수증으로 정보만 재시도한다", async () => {
+    mocks.saveMetadata.mockRejectedValueOnce(new Error("synthetic storage unavailable"));
+    const onSavedAsset = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter>
+        <StudioReverseAssetSaveBar src={DATA_URL} defaultName="이전 소재" onSavedAsset={onSavedAsset} />
+      </MemoryRouter>,
+    );
+    await screen.findByText("#223344");
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("radio", { name: "연재 소품" }));
+    fireEvent.change(screen.getByLabelText("화수"), { target: { value: "12화" } });
+    fireEvent.click(screen.getByRole("button", { name: "내 소재 저장" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("이미지 '12화 이전 소재'은 내 소재함에 저장했어요");
+    expect(mocks.saveAsset).toHaveBeenCalledTimes(1);
+    expect(mocks.saveMetadata).toHaveBeenCalledTimes(1);
+    expect(onSavedAsset).not.toHaveBeenCalled();
+    const firstReceipt = mocks.saveMetadata.mock.calls[0]?.[0];
+    expect(firstReceipt).toMatchObject({ assetId: "saved-asset-1", role: "serial-prop", episode: "12화" });
+
+    rerender(
+      <MemoryRouter>
+        <StudioReverseAssetSaveBar src={DATA_URL + "#different"} defaultName="새 소재" onSavedAsset={onSavedAsset} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/저장한 이미지: 12화 이전 소재/u)).not.toBeNull();
+    const retry = screen.getByRole("button", { name: "저장한 소재 정보 다시 저장" }) as HTMLButtonElement;
+    await waitFor(() => expect(retry.disabled).toBe(false));
+    expect((screen.getByLabelText("화수") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(retry);
+    await waitFor(() => expect(onSavedAsset).toHaveBeenCalledTimes(1));
+    expect(mocks.saveAsset).toHaveBeenCalledTimes(1);
+    expect(mocks.saveMetadata).toHaveBeenCalledTimes(2);
+    expect(mocks.saveMetadata.mock.calls[1]?.[0]).toBe(firstReceipt);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(onSavedAsset).toHaveBeenCalledWith(expect.objectContaining({ id: "saved-asset-1" }));
+    expect(await screen.findByText("내 소재함에 역할·화수·대표 색과 함께 저장했어요.")).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("기존 sourceRights가 있으면 바로 저장 가능하고 Lift3D·BYOK 3D 버튼이 핸드오프를 발행한다", async () => {
     const rights = createPanelImportRights({
       confirmed: true,
