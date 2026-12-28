@@ -213,7 +213,7 @@ describe("민소매의 어깨와 진동 재단", () => {
       for (let i = 0; i < bodyPositions.count; i++) {
         const id = key(bodyPositions, i);
         const previous = points.get(id);
-        const current = new THREE.Vector2().fromBufferAttribute(uv, i);
+        const current = new THREE.Vector2(uv.getX(i), uv.getY(i));
         if (previous && current.y < 0.63) {
           const difference = Math.abs(current.x - previous.x);
           expect(Math.min(difference, 1 - difference)).toBeCloseTo(0, 6);

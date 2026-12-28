@@ -26,8 +26,16 @@ describe("원본 장발과 겹쳐 입은 상의", () => {
     const up = new Vector3(...metrics.up), forward = new Vector3(...metrics.torsoForward);
     const left = up.clone().cross(forward);
     const original = hair.geometry, before = original.getAttribute("position");
+    vrm.scene.updateMatrixWorld(true);
+    hair.computeBoundingBox();
+    hair.computeBoundingSphere();
+    const box = hair.boundingBox, sphere = hair.boundingSphere;
     const release = fitStudioVrmWardrobeHair(vrm, metrics, layers());
     const fitted = hair.geometry, after = fitted.getAttribute("position");
+    expect(hair.boundingBox).not.toBe(box);
+    expect(hair.boundingSphere).not.toBe(sphere);
+    expect(hair.boundingBox.isEmpty()).toBe(false);
+    expect(hair.boundingSphere.radius).toBeGreaterThan(0);
     const at = new Vector3(), delta = new Vector3();
     let leftLocks = 0, rightLocks = 0, rootShift = 0, across = 0;
     for (let i = 0; i < before.count; i++) {
@@ -46,6 +54,8 @@ describe("원본 장발과 겹쳐 입은 상의", () => {
     expect(rootShift).toBe(0);
     expect(across).toBeLessThan(1e-6);
     expect(hair.geometry).toBe(original);
+    expect(hair.boundingBox).toBe(box);
+    expect(hair.boundingSphere).toBe(sphere);
     head.rotateY(0.68);
     spine.rotateX(-0.35);
     vrm.scene.updateMatrixWorld(true);

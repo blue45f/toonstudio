@@ -5,7 +5,7 @@ import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geome
 import { withStudioBg3dShotCaptureFrame } from "./studio-bg3d-shot-capture-frame";
 import { createStudioBg3dTileCamera, snapshotStudioBg3dCaptureCamera } from "./studio-bg3d-tile-camera";
 import { FRAMING_OWNER } from "./studio-bg3d-shot-framing.test-fixture";
-import type { StudioBg3dShotBatchFrozenCaptureSpec } from "./studio-bg3d-shot-batch-plan";
+import type { StudioBg3dShotBatchCaptureOwner, StudioBg3dShotBatchFrozenCaptureSpec } from "./studio-bg3d-shot-batch-plan";
 
 function captureSpec(exportAspectRatio: number | null): StudioBg3dShotBatchFrozenCaptureSpec {
   return { exportAspectRatio, width: Math.round(640 * (exportAspectRatio ?? 16 / 9)), height: 640, requestedHeight: 640, wasReduced: false,
@@ -57,7 +57,7 @@ describe("배치 캡처의 실제 카메라 프레임", () => {
   });
 
   it.each(["perspective", "orthographic"] as const)("%s는 세로 화면에서도 가로 구도를 원래 세로 화각으로 촬영하고 복원한다", async kind => {
-    const owner = { ...FRAMING_OWNER, framingProfileId: STUDIO_STAGE_SHOT_FRAMING_PROFILE, sourceWidth: 900, sourceHeight: 1600 };
+    const owner: StudioBg3dShotBatchCaptureOwner = { ...FRAMING_OWNER, framingProfileId: STUDIO_STAGE_SHOT_FRAMING_PROFILE, sourceWidth: 900, sourceHeight: 1600 };
     const camera = cameraFor(kind), wide = cameraFor(kind);
     if (camera instanceof PerspectiveCamera) camera.aspect = 9 / 16;
     else { camera.left = -9 / 16; camera.right = 9 / 16; }

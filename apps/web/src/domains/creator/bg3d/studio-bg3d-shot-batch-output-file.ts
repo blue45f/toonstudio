@@ -4,6 +4,7 @@ import { creditedStageShotArchivePngs, creditedStageShotArchivePsds, creditedSta
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dShotBatchBuildOptions, StudioBg3dShotBatchContactSheet, StudioBg3dShotBatchContactSheetFallback } from "./studio-bg3d-shot-batch";
 import type { StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
+import type { StudioBg3dShotBatchPass } from "./studio-bg3d-shot-batch-pass-catalog";
 import type { StudioBg3dShotBatchPlan } from "./studio-bg3d-shot-batch-plan";
 import type { StudioBg3dShotBatchRecoverySession } from "./studio-bg3d-shot-batch-recovery-store";
 import type { StudioBg3dShotBatchRuntime } from "./studio-bg3d-shot-batch-runtime-loader";

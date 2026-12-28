@@ -66,7 +66,7 @@ export function paintStudioVrmGarmentSeams(
     material.vertexColors = true;
     material.ignoreVertexColor = false;
     for (let n = start; n < start + count; n++) {
-      const index = geometry.index.getX(n);
+      const index: number = geometry.index.getX(n);
       const i = index * 3;
       if (channels[i]) continue;
       const shade = Math.min(0.77, seamShade(part, uv.getX(index), uv.getY(index)));

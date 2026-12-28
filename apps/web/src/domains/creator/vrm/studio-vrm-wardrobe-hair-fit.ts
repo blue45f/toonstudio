@@ -161,7 +161,15 @@ export function fitStudioVrmWardrobeHair(vrm: VRM, metrics: WardrobeMetrics, war
     bytes -= size;
     const { boundingBox, boundingSphere } = mesh;
     mesh.geometry = fitted;
-    mesh.boundingBox = mesh.boundingSphere = null;
+    // 이미 만들어진 경계만 현재 자세로 갱신한다. 원본의 경계 객체는 해제할 때 그대로 돌려준다.
+    if (boundingBox) {
+      mesh.boundingBox = boundingBox.clone();
+      mesh.computeBoundingBox();
+    }
+    if (boundingSphere) {
+      mesh.boundingSphere = boundingSphere.clone();
+      mesh.computeBoundingSphere();
+    }
     releases.push(() => {
       if (mesh.geometry === fitted) {
         mesh.geometry = source;
