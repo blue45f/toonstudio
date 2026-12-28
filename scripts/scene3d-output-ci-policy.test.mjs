@@ -96,7 +96,12 @@ describe("Scene3D output CI inputs", () => {
   it("runs normal/Worker/capture regressions when their source changes", () => {
     const scene = workflow("studio-scene3d-next.yml");
     const watched = scene.on.pull_request.paths;
-    const commands = scene.jobs["scene3d-contracts"].steps.map((step) => step.run ?? "").join("\n");
+    const steps = scene.jobs["scene3d-contracts"].steps;
+    const materializeIndex = steps.findIndex((step) => step.run === "node scripts/materialize-studio-wasm.mjs");
+    const testIndex = steps.findIndex((step) => step.run?.includes("studio-bg3d-lt-normal-edges.test.ts"));
+    expect(materializeIndex).toBeGreaterThan(-1);
+    expect(testIndex).toBeGreaterThan(materializeIndex);
+    const commands = steps.map((step) => step.run ?? "").join("\n");
     for (const file of [
       "studio-bg3d-lt-normal-edges.test.ts",
       "studio-bg3d-capture-adapter.test.ts",
