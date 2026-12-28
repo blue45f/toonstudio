@@ -783,6 +783,8 @@ export type GarmentShape =
       profile: readonly { radius: number; y: number; depth?: number; centerX?: number; centerZ?: number }[];
       /** 깃까지 이어 짠 옷에서 품과 배색의 기준이 되는 몸판 윗선. */
       bodyTopY?: number;
+      /** 민소매 어깨끈의 위치를 정하는 두 위팔 관절 사이 거리. */
+      shoulderSpan?: number;
       segments?: number;
       detail?: GarmentPanelDetail;
       tailoring?: "blazer-body" | "blazer-facing" | "blazer-buttons";
@@ -920,7 +922,7 @@ function limbSleeve(
  * 없을 때만 반경 배율로 쓰이고, 실측 재단에서 rMul은 여유분 배율(품)이 된다. */
 function torsoShell(
   cut: GarmentCut,
-  opts: { setInSleeves?: boolean; shoulder?: "crew" | "jacket"; bottomExt?: number; topExt?: number; rMul?: number; flare?: number; color?: string; roughness?: number; metalness?: number }
+  opts: { setInSleeves?: boolean; shoulder?: "crew" | "jacket" | "tank"; bottomExt?: number; topExt?: number; rMul?: number; flare?: number; color?: string; roughness?: number; metalness?: number }
 ): GarmentPart {
   const m = cut.m;
   const bottomY = -m.hipsToSpine * (opts.bottomExt ?? 2.4);
@@ -980,7 +982,10 @@ function torsoShell(
         collar(1.013 + rise, w * 0.253 + clearance * 0.74, w * 0.236 + clearance * 0.73),
       );
     }
-    return { ...base, shape: { kind: "lathe", profile, segments: 32 } };
+    return { ...base, shape: {
+      kind: "lathe", profile, segments: 32,
+      ...(opts.shoulder === "tank" ? { shoulderSpan: m.shoulderW } : {}),
+    } };
   }
 
   const r = m.shoulderW * 0.56 * (opts.rMul ?? 1);
@@ -1302,7 +1307,8 @@ export function buildGarmentParts(
   const m = sanitizeWardrobeMetrics(metricsRaw);
   const under = def.slot === "top" ? adjacent : undefined;
   const tucked = under && ["coat", "labcoat", "robe", "armor"].includes(under.itemId);
-  const hem = tucked && m.torso ? 1.6 : 2.4;
+  // 운동복은 다리를 높이 들었을 때도 허벅지 쪽으로 내려가지 않게 골반선에서 마친다.
+  const hem = def.id === "tank" && m.torso ? 1.16 : tucked && m.torso ? 1.6 : 2.4;
   // 겉옷 안에서 접힌 천은 보이는 쪽의 품 안에 넣되 사용자가 저장한 값은 바꾸지 않는다.
   const f = under && m.torso ? Math.min(clampFit(fit), clampFit(under.effectiveFit)) : clampFit(fit);
   const cut = garmentCut(m, def.fitProfile);
@@ -1335,7 +1341,7 @@ export function buildGarmentParts(
   if (!basicCut && def.slot === "top" && def.id !== "shirt" && def.id !== "sweater") {
     const roughness = def.id === "scrubs" ? 0.84 : 0.81;
     const shell = torsoShell(cut, {
-      setInSleeves: true, shoulder: def.id === "tank" ? undefined : "crew", bottomExt: hem, topExt: 0.97, rMul: f, roughness,
+      setInSleeves: true, shoulder: def.id === "tank" ? "tank" : "crew", bottomExt: hem, topExt: 0.97, rMul: f, roughness,
     });
     parts.push(...coveredShirtPanels(everydayPanels(def.id, shell), under?.itemId));
     if (def.id !== "tank") {

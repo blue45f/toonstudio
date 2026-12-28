@@ -189,6 +189,60 @@ describe("몸판을 따라 재단한 여밈과 주머니", () => {
   });
 });
 
+describe("민소매의 어깨와 진동 재단", () => {
+  it.each([0.8, 1, 1.4])("품 %s에서 앞뒤의 무늬를 잇고 안감이 진동 양쪽에 맞닿는다", fit => {
+    const metrics = { ...measured, shoulderW: 0.21711, spineToNeck: 0.35646, hipsToSpine: 0.05355 };
+    const parts = buildGarmentParts("tank", metrics, fit);
+    const shell = parts[0];
+    const inset = parts.find(part => part.shape.kind === "lathe" && part.shape.detail === "armhole-inset");
+    if (shell?.shape.kind !== "lathe" || inset?.shape.kind !== "lathe") throw new Error("민소매 안감 누락");
+    const bottom = shell.offset[1] + shell.shape.profile[0]!.y;
+    expect(bottom).toBeGreaterThan(-1.3 * metrics.hipsToSpine);
+    expect(bottom).toBeLessThan(-metrics.hipsToSpine);
+    expect(inset.bone).toBe(shell.bone);
+    expect(inset.offset).toEqual(shell.offset);
+    const body = buildStudioVrmGarmentGeometry(shell.shape);
+    const lining = buildStudioVrmGarmentGeometry(inset.shape);
+    try {
+      const bodyPositions = body.getAttribute("position"), uv = body.getAttribute("uv");
+      const liningPositions = lining.getAttribute("position"), liningUv = lining.getAttribute("uv");
+      const points = new Map<string, THREE.Vector2>();
+      const key = (attr: typeof bodyPositions, i: number) =>
+        [attr.getX(i), attr.getY(i), attr.getZ(i)].map(x => Math.round(x * 1e6)).join("/");
+      let seams = 0;
+      for (let i = 0; i < bodyPositions.count; i++) {
+        const id = key(bodyPositions, i);
+        const previous = points.get(id);
+        const current = new THREE.Vector2().fromBufferAttribute(uv, i);
+        if (previous && current.y < 0.63) {
+          const difference = Math.abs(current.x - previous.x);
+          expect(Math.min(difference, 1 - difference)).toBeCloseTo(0, 6);
+          expect(current.y).toBeCloseTo(previous.y, 6);
+          seams++;
+        }
+        points.set(id, current);
+      }
+      expect(seams).toBeGreaterThan(32);
+      let joined = 0;
+      for (let i = 0; i < liningPositions.count; i++) {
+        if (liningUv.getX(i) !== 0) continue;
+        expect(points.has(key(liningPositions, i))).toBe(true);
+        joined++;
+      }
+      expect(joined).toBeGreaterThan(80);
+    } finally {
+      body.dispose();
+      lining.dispose();
+    }
+  });
+
+  it("지퍼를 잠가도 안감은 유지하고 겹치는 어깨끈 장식만 접는다", () => {
+    const details = buildGarmentParts("tank", measured, 1, { itemId: "hoodie", effectiveFit: 1 })
+      .map(part => part.shape.kind === "lathe" && part.shape.detail);
+    expect(details).toEqual(["tank-body", "armhole-inset"]);
+  });
+});
+
 describe("겹쳐 입은 상의의 재단", () => {
   it("안옷을 입히면 가디건 V넥이 실제로 열리고, 벗으면 안감이 돌아온다", () => {
     const top = { itemId: "shirt", effectiveFit: 1 };

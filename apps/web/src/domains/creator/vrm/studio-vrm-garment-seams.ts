@@ -34,7 +34,8 @@ function seamShade(part: GarmentPart, u: number, v: number): number {
   if (detail === "ribbon" || detail === "knit-edge") return 0.07 + 0.28 * fold(u - 0.08, 0.24) + 0.15 * edge;
   if (detail === "medical-lapels" || detail === "notched-lapels") return 0.12 + 0.24 * edge ** 3;
   if (detail === "breastplate" || detail === "capelet") return 0.06 + 0.42 * v ** 2;
-  if (detail && detail !== "knit-body" && detail !== "lapel-opening") return 0.035;
+  if (detail === "armhole-inset") return 0.085 + 0.28 * u;
+  if (detail && detail !== "knit-body" && detail !== "lapel-opening" && detail !== "tank-body") return 0.035;
   if (part.bone === "hips" && part.skinMode === "lower-body-drape") {
     return 0.11 + 0.14 * (1 + Math.cos(turn * u * 9)) + 0.14 * fold(v, 0.16);
   }

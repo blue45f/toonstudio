@@ -29,22 +29,49 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
     case "crew-binding":
       band(0.963, 0.999, 0.94);
       break;
+    case "tank-body":
+    case "armhole-inset":
     case "scoop-binding":
-    case "shoulder-straps":
-      if (detail === "scoop-binding") {
-        for (const side of sides) grid(6, 32, (i, u) => {
-          const angle = Math.PI * u;
-          const pitch = Math.abs(Math.sin(angle));
-          return surface(0.837 + 0.14 * pitch ** 2 + i * 0.0036, side * angle, lift * (1 + Math.sin(Math.PI * i / 6)));
-        }, side < 0);
-      } else {
-        const levels = rows(0.775, 1, 14);
-        for (const side of sides) grid(levels.length - 1, 9, (i, u) => {
-          const t = levels[i]!;
-          return surface(t, side * (0.64 + 0.24 * (1 - t) + u * 0.36), lift * 1.4);
-        }, side < 0);
+    case "shoulder-straps": {
+      // 목선과 어깨끈, 안감이 같은 단면에서 만나도록 앞뒤를 네 조각으로 나눈다.
+      const armhole = 0.634;
+      const span = shape.shoulderSpan ?? width * 1.5;
+      const levels = [...rows(0, armhole, 10), ...rows(armhole, 0.928, 15), ...rows(0.928, 0.954, 5), ...rows(0.954, 1, 10)]
+        .filter((t, i, all) => !i || t - all[i - 1]! > 1e-6);
+      const body = detail === "tank-body";
+      const lining = detail === "armhole-inset";
+      for (const front of [true, false]) for (const side of sides) {
+        const neck = front ? 0.928 : 0.954;
+        const start = detail === "scoop-binding" ? neck : body ? 0 : armhole;
+        const course = levels.filter(t => t >= start - 1e-6);
+        grid(course.length - 1, body ? 20 : 4, (i, u) => {
+          const t = course[i]!;
+          const arch = (low: number) => Math.sqrt(Math.max(0, (t - low) / (1 - low)));
+          const inside = 0.42 * arch(neck);
+          const outside = Math.PI / 2 - 0.66 * arch(armhole);
+          const edge = Math.min(0.24, 0.138 / (outside - inside));
+          const v = body ? u : lining ? 1 : detail === "scoop-binding" ? edge * u : 1 - edge * (1 - u);
+          const angle = inside + (outside - inside) * v;
+          const seam = body || lining ? 0 : lift * (0.75 + 0.65 * Math.sin(Math.PI * u));
+          const [x, y, z] = surface(t, side * (front ? angle : Math.PI - angle), seam);
+          const over = Math.min(1, Math.max(0, (t - 0.918) / 0.082));
+          const w = over * over * (3 - 2 * over);
+          const join = side * span * (0.292 + v * 0.155);
+          const ease = Math.min(1, Math.max(0, (t - 0.35) / 0.29));
+          const waist = x - side * ease * Math.max(0, Math.abs(x) - span * 0.567) * (0.56 + 0.44 * v);
+          const px = waist + (join - waist) * w;
+          const pz = z * Math.sqrt(1 - over * over);
+          if (!lining) return [px, y + seam * w, pz];
+          // 기본 옷을 숨기면 겨드랑이 피부까지 비는 모델이 있어 진동의 안쪽을 배색 원단으로 마감한다.
+          const recess = u * (2 - u);
+          return [px + (side * span * 0.368 - px) * recess, y + height * (0.84 - t) * u * 0.065, pz * (1 - u)];
+        // 네 조각의 가슴·옆구리 무늬는 등 한가운데서만 한 바퀴를 마친다.
+        }, (side < 0) === front, body
+          ? (i, u) => [0.5 + 0.25 * side * (front ? u : 2 - u), course[i]!]
+          : undefined);
       }
       break;
+    }
     case "breast-pocket": {
       const levels = rows(0.51, 0.692, 8);
       grid(levels.length - 1, 14, (i, u) => {

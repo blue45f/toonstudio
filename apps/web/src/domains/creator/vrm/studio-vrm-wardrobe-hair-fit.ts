@@ -30,7 +30,7 @@ function garmentSurface(metrics: WardrobeMetrics, slots: FittedLayers) {
   for (const slot of [slots.top, slots.outer]) {
     if (!slot) continue;
     const part = buildGarmentParts(slot.itemId, metrics, slot.effectiveFit, slot === slots.top ? slots.outer : undefined).find(p =>
-      p.bone === "spine" && p.skinMode !== "shoulder-yoke" && p.shape.kind === "lathe" && !p.shape.detail);
+      p.bone === "spine" && p.skinMode !== "shoulder-yoke" && p.shape.kind === "lathe" && (!p.shape.detail || p.shape.detail === "tank-body"));
     if (part?.shape.kind !== "lathe" || part.shape.profile.length < 2) continue;
     const offset = new Vector3(...part.offset).dot(new Vector3(...metrics.up));
     shells.push(part.shape.profile.map(ring => ({

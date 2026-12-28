@@ -1,7 +1,7 @@
 import type { GarmentPart, WardrobeMetrics } from "./studio-vrm-wardrobe";
 
 export type GarmentPanelDetail =
-  | "crew-binding" | "v-binding" | "scoop-binding" | "shoulder-straps" | "breast-pocket"
+  | "crew-binding" | "v-binding" | "tank-body" | "armhole-inset" | "scoop-binding" | "shoulder-straps" | "breast-pocket"
   | "sailor-collar" | "sailor-piping" | "ribbon" | "dress-collar" | "dress-sash"
   | "shirt-placket" | "shirt-buttons" | "shirt-collar"
   | "knit-body" | "knit-piping" | "knit-inset" | "knit-edge" | "knit-buttons" | "knit-pockets" | "knit-hem"
@@ -46,7 +46,8 @@ export function everydayPanels(itemId: string, shell: GarmentPart): GarmentPart[
       return [shell, panel(shell, "dress-collar", "collar", "#fff0e0"),
         panel(shell, "dress-sash", "belt", "#9a5960")];
     case "tank":
-      return [shell, panel(shell, "scoop-binding", "collar"), panel(shell, "shoulder-straps", "strap"),
+      return [panel(shell, "tank-body", "body"), panel(shell, "armhole-inset", "strap", "#364660"),
+        panel(shell, "scoop-binding", "collar", "#f4f1e9"), panel(shell, "shoulder-straps", "collar", "#f4f1e9"),
         panel(shell, "knit-hem", "hem")];
     default:
       return [shell];
@@ -59,6 +60,7 @@ export function coveredShirtPanels(parts: GarmentPart[], outer?: string) {
   const open = ["cardigan", "blazer", "coat", "labcoat"].includes(outer);
   return parts.filter(({ shape }) => {
     if (shape.kind !== "lathe" || !shape.detail) return true;
+    if (shape.detail === "tank-body" || shape.detail === "armhole-inset") return true;
     if (!open) return false;
     return !["breast-pocket", "knit-hem", "knit-pockets", "dress-sash"].includes(shape.detail);
   });
