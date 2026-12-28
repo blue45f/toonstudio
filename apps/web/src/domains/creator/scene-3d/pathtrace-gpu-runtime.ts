@@ -171,9 +171,11 @@ class StudioPathtraceGpuRuntimeImpl implements StudioPathtraceGpuRuntime {
       encoder.copyBufferToBuffer(source, 0, staging, 0, byteLength);
       this.device.queue.submit([encoder.finish()]);
       await staging.mapAsync(MAP_MODE_READ);
-      const copy = new Float32Array(staging.getMappedRange().slice(0));
+      const mapped = staging.getMappedRange();
+      const copy = new Float32Array(floatCount);
+      copy.set(new Float32Array(mapped, 0, floatCount));
       staging.unmap();
-      return copy.subarray(0, floatCount);
+      return copy;
     } finally {
       try {
         staging.destroy();

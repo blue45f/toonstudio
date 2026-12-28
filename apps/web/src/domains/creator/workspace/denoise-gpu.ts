@@ -306,7 +306,9 @@ class StudioDenoiseGpuRuntimeImpl implements StudioDenoiseGpuRuntime {
     encoder.copyBufferToBuffer(source, 0, staging, 0, byteLength);
     this.device.queue.submit([encoder.finish()]);
     await staging.mapAsync(MAP_MODE_READ);
-    const copy = new Float32Array(staging.getMappedRange().slice(0));
+    const mapped = staging.getMappedRange();
+    const copy = new Float32Array(mapped.byteLength / Float32Array.BYTES_PER_ELEMENT);
+    copy.set(new Float32Array(mapped));
     staging.unmap();
     staging.destroy();
     return copy;
