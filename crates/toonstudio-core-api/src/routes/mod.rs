@@ -87,18 +87,23 @@ pub mod strangler_proxy;
 mod strangler_proxy_upstream;
 pub mod studio_ai;
 pub mod studio_ai_extended;
+pub mod studio_bg3d_bundle;
+pub mod studio_work_asset;
 pub mod studio_ecosystem;
 pub mod studio_music;
 pub mod studio_project_graph;
 pub mod studio_project_graph_captures;
 pub mod studio_project_persistence;
 pub mod studio_projects;
+pub mod studio_raster_asset;
 mod studio_realtime_ticket;
+pub mod studio_remote_reference_image;
 pub mod studio_scenario_node;
 pub(crate) mod studio_stroke_access;
 pub mod studio_strokes_tsh1;
 mod studio_team_trash;
 pub mod studio_uploads;
+pub mod studio_writer_room_capture;
 pub mod supporter_payment;
 mod team_billing;
 pub mod traffic_og;
@@ -148,6 +153,7 @@ pub struct CoreState {
     admin_workspace: std::sync::Mutex<admin_workspace::AdminWorkspaceLedger>,
     personal_cloud: std::sync::Mutex<personal_cloud::PersonalCloudLedger>,
     fortune_snapshot: std::sync::Mutex<fortune::FortuneSnapshotLedger>,
+    pub(crate) fortune_runtime: std::sync::Mutex<fortune::FortuneRuntimeState>,
     membership_operations: std::sync::Mutex<membership_operations::MembershipOperationsLedger>,
     corporate_b2b: std::sync::Mutex<corporate_b2b::CorporateB2bLedger>,
     customer_support: std::sync::Mutex<customer_support::CustomerSupportLedger>,
@@ -182,6 +188,7 @@ pub struct CoreState {
         std::sync::Mutex<studio_project_persistence::StudioProjectPersistenceLedger>,
     pub(crate) creator_studio_ext: std::sync::Mutex<creator_studio_ext::CreatorStudioExtLedger>,
     pub(crate) studio_scenario_node: std::sync::Mutex<studio_scenario_node::ScenarioNodeLedger>,
+    pub(crate) remote_reference_runtime: studio_remote_reference_image::RemoteReferenceRuntime,
     pub(crate) kmas_merge: catalog_kmas_book::KmasMergeRuntime,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
@@ -260,8 +267,10 @@ impl CoreState {
             )),
             None => None,
         };
-        if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime && pg_rw.is_none() {
-            return Err("pg_rw pool is required in rust-pg17-runtime mode".into());
+        if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime
+            && (pg_rw.is_none() || pg_read.is_none())
+        {
+            return Err("pg_rw and pg_read pools are required in rust-pg17-runtime mode".into());
         }
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
@@ -270,6 +279,27 @@ impl CoreState {
         let trusted_upstream_outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
             config.legacy_api_upstream_url.as_deref(),
         ));
+        let realtime_hub = {
+            let hub = crate::realtime::sio::server::RealtimeHub::with_voice_enabled(
+                config.studio_live_voice_enabled,
+            );
+            hub.set_auth_session_secret(&config.auth_session_secret);
+            if config.is_pg17_domain_enabled("studio-live") {
+                if let Some(pool) = pg_rw.as_ref() {
+                    hub.set_lock_store(Arc::new(
+                        crate::realtime::sio::pg17_adapters::Pg17LiveLockStore::new(Arc::clone(
+                            pool,
+                        )),
+                    ));
+                    hub.set_room_authorizer(Arc::new(
+                        crate::realtime::sio::pg17_adapters::Pg17RoomAuthorizer::new(Arc::clone(
+                            pool,
+                        )),
+                    ));
+                }
+            }
+            Arc::new(hub)
+        };
         let state = Self {
             journal: domain_store::Journal::new(&config)?,
             promotions: Default::default(),
@@ -294,6 +324,7 @@ impl CoreState {
             admin_workspace: Default::default(),
             personal_cloud: Default::default(),
             fortune_snapshot: Default::default(),
+            fortune_runtime: Default::default(),
             membership_operations: Default::default(),
             corporate_b2b: Default::default(),
             customer_support: Default::default(),
@@ -322,6 +353,7 @@ impl CoreState {
             studio_project_persistence: Default::default(),
             creator_studio_ext: Default::default(),
             studio_scenario_node: Default::default(),
+            remote_reference_runtime: Default::default(),
             kmas_merge: Default::default(),
             config,
             storage,
@@ -336,7 +368,7 @@ impl CoreState {
             research: Arc::new(research::ResearchState::new()),
             creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),
             kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
-            realtime_hub: Arc::new(crate::realtime::sio::server::RealtimeHub::new()),
+            realtime_hub,
             auth_extended: Arc::new(auth_extended::AuthExtendedState::new()),
             auth_rate_limiter: crate::pg_rw::auth::rate_limit::AuthRateLimiter::new(),
             commerce: Arc::new(commerce::CommerceState::new()),
@@ -413,6 +445,11 @@ fn is_session_allowed_by_admin_console(
     state: &CoreState,
     session: &crate::aes_gcm::VerifiedSession,
 ) -> bool {
+    if state.config.runtime_mode == CoreRuntimeMode::RustPg17Runtime {
+        // PG17 런타임의 정본 세션 무효화·sessionVersion 검사는 authenticate_session_with_pg
+        // (public."user" 조회)가 담당한다. pg_read가 비어 있으면 fail-closed 거부한다.
+        return state.pg_read.is_some();
+    }
     if !state.journal.has_pg() && state.admin_revoked_user_count.load(Ordering::Acquire) == 0 {
         let epoch = state.admin_session_epoch.load(Ordering::Acquire);
         return epoch == 0 || session.session_version > epoch;
@@ -516,19 +553,19 @@ pub fn dispatch_websocket_upgrade(
     active_ws: &Arc<std::sync::atomic::AtomicUsize>,
 ) {
     if crate::realtime::is_native_ws_upgrade_request(req, &state.config) {
+        let verified_session = authenticate_session_with_pg(
+            req,
+            &state.config,
+            state.storage.as_ref(),
+            state.pg_read.as_deref(),
+            unix_timestamp_ms(),
+            state.rust_db_authoritative(),
+        )
+        .ok()
+        .and_then(|auth| auth.session)
+        .filter(|session| is_session_allowed_by_admin_console(state, session));
         let stroke_user = if crate::realtime::is_raw_stroke_websocket(req) {
-            authenticate_session_with_pg(
-                req,
-                &state.config,
-                state.storage.as_ref(),
-                state.pg_read.as_deref(),
-                unix_timestamp_ms(),
-                state.rust_db_authoritative(),
-            )
-            .ok()
-            .and_then(|auth| auth.session)
-            .filter(|session| is_session_allowed_by_admin_console(state, session))
-            .map(|session| session.user_id)
+            verified_session.as_ref().map(|session| session.user_id.clone())
         } else {
             None
         };
@@ -544,6 +581,7 @@ pub fn dispatch_websocket_upgrade(
                 active_ws,
                 stroke_tsh1: Some(&state.stroke_tsh1),
                 stroke_user: stroke_user.as_deref(),
+                verified_session,
                 creator_state: &state.creator_studio,
                 pg17_stroke_active: studio_stroke_access::is_pg17_stroke_access_active(
                     &state.config,
@@ -621,5 +659,43 @@ mod tests {
         .unwrap();
         assert_eq!(state.admin_revoked_user_count.load(Ordering::Acquire), 1);
         assert!(!is_session_allowed_by_admin_console(&state, &sess_v2));
+    }
+
+    #[test]
+    fn pg17_runtime_requires_pg_read_for_session_revocation_checks() {
+        let mut state = CoreState::with_storage(
+            ServerConfig::from_env_map(|_| None).unwrap(),
+            Arc::new(InMemoryStorage::new()),
+            "pg17-direct",
+        );
+        state.config.runtime_mode = CoreRuntimeMode::RustPg17Runtime;
+        let sess = VerifiedSession {
+            user_id: "u-1".into(),
+            session_version: 1,
+            expires_at_ms: u64::MAX,
+        };
+        assert!(!is_session_allowed_by_admin_console(&state, &sess));
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed_port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let mut missing_read_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        missing_read_cfg.runtime_mode = CoreRuntimeMode::RustPg17Runtime;
+        missing_read_cfg.pg_rw_settings = Some(crate::pg_read::PgReadSettings {
+            dsn: format!("postgres://app:pw@127.0.0.1:{closed_port}/app?sslmode=disable"),
+            max_size: 1,
+            connection_mode: crate::pg_tls::PgConnectionMode::Direct,
+            extra_ca_paths: vec![],
+            cert_sha256_pin: None,
+        });
+        assert!(
+            CoreState::try_with_storage(
+                missing_read_cfg,
+                Arc::new(InMemoryStorage::new()),
+                "pg17-direct",
+            )
+            .is_err(),
+            "rust-pg17-runtime must reject startup when pg_read is missing"
+        );
     }
 }

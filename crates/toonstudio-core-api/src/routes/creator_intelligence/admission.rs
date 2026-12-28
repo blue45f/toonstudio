@@ -108,6 +108,13 @@ pub(super) struct DailyCounterRecord {
     pub expires_at_ms: u64,
 }
 
+#[derive(Debug, Default)]
+pub(super) struct PaidAdmissionState {
+    pub(super) receipts: BTreeMap<String, PaidReceiptRecord>,
+    pub(super) user_daily: BTreeMap<String, DailyCounterRecord>,
+    pub(super) global_daily: BTreeMap<String, DailyCounterRecord>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct LimiterBucket {
     count: u32,
@@ -331,7 +338,101 @@ fn decrement_daily(counters: &mut BTreeMap<String, DailyCounterRecord>, key: &st
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn reserve_paid_slot(
+    receipts: &mut BTreeMap<String, PaidReceiptRecord>,
+    user_daily: &mut BTreeMap<String, DailyCounterRecord>,
+    global_daily: &mut BTreeMap<String, DailyCounterRecord>,
+    policy: PaidPolicy,
+    receipt_id: &str,
+    req_fp: &str,
+    user_counter_key: &str,
+    global_counter_key: &str,
+    now_ms: u64,
+) -> ReserveDecision {
+    cleanup_expired_receipts(receipts, now_ms);
+    cleanup_expired_counters(user_daily, now_ms);
+    cleanup_expired_counters(global_daily, now_ms);
+
+    if let Some(existing) = receipts.get(receipt_id) {
+        if existing.request_fingerprint != req_fp {
+            return ReserveDecision::Rejected(admission_error(
+                409,
+                "creator_intelligence_idempotency_conflict",
+                "같은 요청 식별자가 다른 입력에 재사용됐어요. 새 요청으로 다시 실행하세요.",
+                None,
+            ));
+        }
+        let remaining = existing.expires_at_ms.saturating_sub(now_ms);
+        return ReserveDecision::Rejected(admission_error(
+            409,
+            "creator_intelligence_duplicate_request",
+            "동일한 유료 AI 요청이 이미 처리 중이거나 완료됐어요. 자동으로 다시 보내지 않았어요.",
+            Some(remaining),
+        ));
+    }
+
+    if let Some(user_c) = user_daily.get(user_counter_key) {
+        if user_c.expires_at_ms > now_ms && user_c.count >= policy.user_daily_requests {
+            let remaining = user_c.expires_at_ms.saturating_sub(now_ms);
+            return ReserveDecision::Rejected(admission_error(
+                429,
+                "creator_intelligence_rate_limited",
+                "이 AI 기능의 오늘 사용 한도에 도달했어요.",
+                Some(remaining),
+            ));
+        }
+    }
+    if let Some(global_c) = global_daily.get(global_counter_key) {
+        if global_c.expires_at_ms > now_ms && global_c.count >= policy.global_daily_requests {
+            let remaining = global_c.expires_at_ms.saturating_sub(now_ms);
+            return ReserveDecision::Rejected(admission_error(
+                503,
+                "creator_intelligence_global_budget_exhausted",
+                "서비스의 오늘 AI 비용 보호 한도에 도달했어요.",
+                Some(remaining),
+            ));
+        }
+    }
+
+    receipts.insert(
+        receipt_id.to_string(),
+        PaidReceiptRecord {
+            request_fingerprint: req_fp.to_string(),
+            expires_at_ms: now_ms.saturating_add(RECEIPT_TTL_MS),
+            state: "pending".to_string(),
+        },
+    );
+    increment_daily(user_daily, user_counter_key.to_string(), now_ms);
+    increment_daily(global_daily, global_counter_key.to_string(), now_ms);
+    ReserveDecision::Reserved
+}
+
+fn complete_paid_slot(receipts: &mut BTreeMap<String, PaidReceiptRecord>, receipt_id: &str) {
+    if let Some(receipt) = receipts.get_mut(receipt_id) {
+        receipt.state = "completed".to_string();
+    }
+}
+
+fn rollback_paid_slot(
+    receipts: &mut BTreeMap<String, PaidReceiptRecord>,
+    user_daily: &mut BTreeMap<String, DailyCounterRecord>,
+    global_daily: &mut BTreeMap<String, DailyCounterRecord>,
+    receipt_id: &str,
+    user_counter_key: &str,
+    global_counter_key: &str,
+) {
+    if receipts.get(receipt_id).is_some_and(|r| r.state == "pending") {
+        receipts.remove(receipt_id);
+        decrement_daily(user_daily, user_counter_key);
+        decrement_daily(global_daily, global_counter_key);
+    }
+}
+
 /// 1) 짧은 락 안에서 멱등 영수증(pending)과 일일 사용자·전역 한도를 원자 예약하고 즉시 락을 해제한다.
+///    - `rust-pg17-runtime`(또는 PG17 활성 모드)에서는 NestJS `localReceipts`·`localLimiter`와 동일하게
+///      단일 인스턴스 프로세스 로컬 `creator_intelligence_runtime.paid_admission`만 사용해 `journal.run`을 건드리지 않는다.
+///    - `rust-standalone`에서는 기존 WAL 원장(`ledger`) 영속성을 그대로 유지한다.
 /// 2) 락 밖에서 외부 공급자 호출을 실행한다.
 /// 3) 성공 시 completed 확정, 공급자 호출 전 입력/설정 오류 시 영수증·한도 원복, 호출 후 오류 시 중복 과금 방지를 위해 pending 유지.
 pub(super) fn execute_paid<T, F>(
@@ -378,72 +479,45 @@ where
     let user_counter_key = format!("ci:{}:user:{user_fp}", operation.as_str());
     let global_counter_key = format!("ci:{}:global", operation.as_str());
     let now_ms = unix_timestamp_ms();
+    let use_ephemeral = state.config.runtime_mode == crate::config::CoreRuntimeMode::RustPg17Runtime
+        || state.config.is_pg17_domain_enabled("creator-intelligence");
 
-    let decision = state.journal.run(state, ledger, false, || {
-        let mut data = ledger
+    let decision = if use_ephemeral {
+        let mut rt = state
+            .creator_intelligence_runtime
             .lock()
             .map_err(|_| database_unavailable_503(CreatorIntelligenceLedger::NAME))?;
-        cleanup_expired_receipts(&mut data.paid_receipts, now_ms);
-        cleanup_expired_counters(&mut data.paid_user_daily, now_ms);
-        cleanup_expired_counters(&mut data.paid_global_daily, now_ms);
-
-        if let Some(existing) = data.paid_receipts.get(&receipt_id) {
-            if existing.request_fingerprint != req_fp {
-                return Ok(ReserveDecision::Rejected(admission_error(
-                    409,
-                    "creator_intelligence_idempotency_conflict",
-                    "같은 요청 식별자가 다른 입력에 재사용됐어요. 새 요청으로 다시 실행하세요.",
-                    None,
-                )));
-            }
-            let remaining = existing.expires_at_ms.saturating_sub(now_ms);
-            return Ok(ReserveDecision::Rejected(admission_error(
-                409,
-                "creator_intelligence_duplicate_request",
-                "동일한 유료 AI 요청이 이미 처리 중이거나 완료됐어요. 자동으로 다시 보내지 않았어요.",
-                Some(remaining),
-            )));
-        }
-
-        if let Some(user_c) = data.paid_user_daily.get(&user_counter_key) {
-            if user_c.expires_at_ms > now_ms && user_c.count >= policy.user_daily_requests {
-                let remaining = user_c.expires_at_ms.saturating_sub(now_ms);
-                return Ok(ReserveDecision::Rejected(admission_error(
-                    429,
-                    "creator_intelligence_rate_limited",
-                    "이 AI 기능의 오늘 사용 한도에 도달했어요.",
-                    Some(remaining),
-                )));
-            }
-        }
-        if let Some(global_c) = data.paid_global_daily.get(&global_counter_key) {
-            if global_c.expires_at_ms > now_ms && global_c.count >= policy.global_daily_requests {
-                let remaining = global_c.expires_at_ms.saturating_sub(now_ms);
-                return Ok(ReserveDecision::Rejected(admission_error(
-                    503,
-                    "creator_intelligence_global_budget_exhausted",
-                    "서비스의 오늘 AI 비용 보호 한도에 도달했어요.",
-                    Some(remaining),
-                )));
-            }
-        }
-
-        data.paid_receipts.insert(
-            receipt_id.clone(),
-            PaidReceiptRecord {
-                request_fingerprint: req_fp.clone(),
-                expires_at_ms: now_ms.saturating_add(RECEIPT_TTL_MS),
-                state: "pending".to_string(),
-            },
-        );
-        increment_daily(&mut data.paid_user_daily, user_counter_key.clone(), now_ms);
-        increment_daily(
-            &mut data.paid_global_daily,
-            global_counter_key.clone(),
+        let paid = &mut rt.paid_admission;
+        reserve_paid_slot(
+            &mut paid.receipts,
+            &mut paid.user_daily,
+            &mut paid.global_daily,
+            policy,
+            &receipt_id,
+            &req_fp,
+            &user_counter_key,
+            &global_counter_key,
             now_ms,
-        );
-        Ok(ReserveDecision::Reserved)
-    })?;
+        )
+    } else {
+        state.journal.run(state, ledger, false, || {
+            let mut data = ledger
+                .lock()
+                .map_err(|_| database_unavailable_503(CreatorIntelligenceLedger::NAME))?;
+            let data = &mut *data;
+            Ok(reserve_paid_slot(
+                &mut data.paid_receipts,
+                &mut data.paid_user_daily,
+                &mut data.paid_global_daily,
+                policy,
+                &receipt_id,
+                &req_fp,
+                &user_counter_key,
+                &global_counter_key,
+                now_ms,
+            ))
+        })?
+    };
 
     if let ReserveDecision::Rejected(err) = decision {
         return Err(err);
@@ -451,33 +525,51 @@ where
 
     match run() {
         Ok(result) => {
-            let _ = state.journal.run(state, ledger, false, || {
-                let mut data = ledger
-                    .lock()
-                    .map_err(|_| database_unavailable_503(CreatorIntelligenceLedger::NAME))?;
-                if let Some(receipt) = data.paid_receipts.get_mut(&receipt_id) {
-                    receipt.state = "completed".to_string();
+            if use_ephemeral {
+                if let Ok(mut rt) = state.creator_intelligence_runtime.lock() {
+                    complete_paid_slot(&mut rt.paid_admission.receipts, &receipt_id);
                 }
-                Ok(())
-            });
+            } else {
+                let _ = state.journal.run(state, ledger, false, || {
+                    let mut data = ledger
+                        .lock()
+                        .map_err(|_| database_unavailable_503(CreatorIntelligenceLedger::NAME))?;
+                    complete_paid_slot(&mut data.paid_receipts, &receipt_id);
+                    Ok(())
+                });
+            }
             Ok(result)
         }
         Err(PaidOpError::PreProvider(err)) => {
-            let _ = state.journal.run(state, ledger, false, || {
-                let mut data = ledger
-                    .lock()
-                    .map_err(|_| database_unavailable_503(CreatorIntelligenceLedger::NAME))?;
-                if data
-                    .paid_receipts
-                    .get(&receipt_id)
-                    .is_some_and(|r| r.state == "pending")
-                {
-                    data.paid_receipts.remove(&receipt_id);
-                    decrement_daily(&mut data.paid_user_daily, &user_counter_key);
-                    decrement_daily(&mut data.paid_global_daily, &global_counter_key);
+            if use_ephemeral {
+                if let Ok(mut rt) = state.creator_intelligence_runtime.lock() {
+                    let paid = &mut rt.paid_admission;
+                    rollback_paid_slot(
+                        &mut paid.receipts,
+                        &mut paid.user_daily,
+                        &mut paid.global_daily,
+                        &receipt_id,
+                        &user_counter_key,
+                        &global_counter_key,
+                    );
                 }
-                Ok(())
-            });
+            } else {
+                let _ = state.journal.run(state, ledger, false, || {
+                    let mut data = ledger
+                        .lock()
+                        .map_err(|_| database_unavailable_503(CreatorIntelligenceLedger::NAME))?;
+                    let data = &mut *data;
+                    rollback_paid_slot(
+                        &mut data.paid_receipts,
+                        &mut data.paid_user_daily,
+                        &mut data.paid_global_daily,
+                        &receipt_id,
+                        &user_counter_key,
+                        &global_counter_key,
+                    );
+                    Ok(())
+                });
+            }
             Err(err)
         }
         Err(PaidOpError::PostDispatch(err)) => Err(err),

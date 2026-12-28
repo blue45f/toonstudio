@@ -257,6 +257,10 @@ pub struct ServerConfig {
     pub worker_threads: usize,
     pub allow_local_auto_verify_signup: bool,
     pub native_realtime_enabled: bool,
+    /// `STUDIO_LIVE_CLUSTER_ADAPTER`가 `memory`가 아닌 다중 인스턴스 어댑터(`postgres` 등)로 설정된 경우 `true`.
+    pub studio_live_multi_instance: bool,
+    pub studio_live_voice_enabled: bool,
+    pub studio_raster_asset_admission: Option<String>,
     pub pg_read_settings: Option<PgReadSettings>,
     pub pg_rw_settings: Option<PgReadSettings>,
     pub pg_write_settings: Option<PgReadSettings>,
@@ -358,6 +362,14 @@ impl ServerConfig {
                 .as_deref(),
             Some("1" | "true" | "yes" | "on")
         );
+        let studio_live_multi_instance = get("STUDIO_LIVE_CLUSTER_ADAPTER")
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .is_some_and(|mode| !mode.eq_ignore_ascii_case("memory"));
+        // NestJS `resolveStudioLiveFeaturePolicy`와 동일하게 정확한 `"true"`일 때만 활성화한다.
+        let studio_live_voice_enabled = get("STUDIO_LIVE_VOICE_ENABLED").as_deref() == Some("true");
+        let studio_raster_asset_admission = get("STUDIO_RASTER_ASSET_ADMISSION");
         let pg_read_settings = resolve_pg_settings(&get, "DATABASE_URL")?;
         let needs_pg_rw =
             runtime_mode == CoreRuntimeMode::RustPg17Runtime || !rust_pg17_domains.is_empty();
@@ -445,6 +457,9 @@ impl ServerConfig {
             worker_threads,
             allow_local_auto_verify_signup,
             native_realtime_enabled,
+            studio_live_multi_instance,
+            studio_live_voice_enabled,
+            studio_raster_asset_admission,
             pg_read_settings,
             pg_rw_settings,
             pg_write_settings,

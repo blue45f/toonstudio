@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use studio_realtime_data_plane::RealtimeDataPlaneState;
 
+use crate::aes_gcm::VerifiedSession;
 use crate::crypto::random_uuid_v4;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
 use crate::realtime::crdt_bridge::{decode_tscr_envelope, unwrap_tscr_stroke_wire};
@@ -30,6 +31,7 @@ pub struct WsStrokeSessionDeps<'a> {
     pub pg17_stroke_active: bool,
     pub pg_rw: Option<&'a crate::pg_rw::PgRwPool>,
     pub raw_tscr_room: Option<(String, String)>,
+    pub verified_session: Option<VerifiedSession>,
     pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
     pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
 }
@@ -91,7 +93,11 @@ pub fn run_websocket_session_with_strokes(
     let mut reader = BufferedWsReader::new(read_stream, buffered_tail, true);
     let eio_sid = format!("eio_{}", random_uuid_v4());
     let ws_sink = ClientSink::WebSocket(Arc::clone(&writer_mtx));
-    hub.open_eio_session(&eio_sid, ws_sink.clone());
+    hub.open_eio_session_with_auth(
+        &eio_sid,
+        ws_sink.clone(),
+        stroke_deps.verified_session.clone(),
+    );
 
     let cached_raw_tscr_room = stroke_deps.raw_tscr_room.clone();
     if let Some((ref room_id, ref actor_id)) = cached_raw_tscr_room {
@@ -317,6 +323,14 @@ fn dispatch_sio_text_payload(
 }
 
 pub fn handle_eio_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> HttpResponse {
+    handle_eio_polling_request_with_auth(hub, req, None)
+}
+
+pub fn handle_eio_polling_request_with_auth(
+    hub: &Arc<RealtimeHub>,
+    req: &HttpRequest,
+    verified_session: Option<VerifiedSession>,
+) -> HttpResponse {
     if req.query_first("transport") != Some("polling") {
         let mut res = HttpResponse::json(
             400,
@@ -341,7 +355,7 @@ pub fn handle_eio_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> 
         (HttpMethod::Get, None) => {
             let eio_sid = format!("eio_{}", random_uuid_v4());
             let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
-            hub.open_eio_session(&eio_sid, sink);
+            hub.open_eio_session_with_auth(&eio_sid, sink, verified_session);
             let body = EioPacket::Open(EioOpenHandshake {
                 sid: eio_sid,
                 upgrades: vec!["websocket".into()],

@@ -72,6 +72,18 @@ pub fn handle_with_state(
     state: &CoreState,
     client_ip: &str,
 ) -> Result<Option<HttpResponse>, ApiError> {
+    if state.config.is_pg17_domain_enabled("business-inquiry") && state.pg_rw.is_none() {
+        let matched = matches!(
+            (&req.method, req.normalized_lower_path.as_str()),
+            (HttpMethod::Post, "/api/business/inquiries")
+                | (HttpMethod::Get | HttpMethod::Head, "/api/admin/business-inquiries")
+        ) || (req.method == HttpMethod::Post
+            && extract_status_inquiry_id(req.normalized_lower_path.as_str(), &req.path).is_some());
+        if matched {
+            return Err(database_unavailable_503("business-inquiry"));
+        }
+        return Ok(None);
+    }
     let pg_rw = state
         .uses_pg17_direct("business-inquiry")
         .then_some(state.pg_rw.as_deref())
@@ -734,5 +746,29 @@ mod tests {
         .expect("pg17 canary list must hit closed PG port");
         assert_eq!(list_err.status, 503);
         assert_eq!(list_err.body["code"], "DATABASE_UNAVAILABLE");
+
+        let mut pg_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("business-inquiry".into());
+        let no_pool_state =
+            CoreState::with_storage(pg_cfg, Arc::new(InMemoryStorage::new()), "pg17-direct");
+        assert!(handle_with_state(
+            &make_req(HttpMethod::Get, "/api/business/unknown", json!({})),
+            &anon_ctx,
+            &no_pool_state,
+            "127.0.0.1",
+        )
+        .unwrap()
+        .is_none());
+        let missing = handle_with_state(&create_req, &anon_ctx, &no_pool_state, "127.0.0.1")
+            .err()
+            .expect("must fail closed 503 when pg_rw absent");
+        assert_eq!(
+            (
+                missing.status,
+                missing.body["code"].as_str(),
+                missing.body["capability"].as_str()
+            ),
+            (503, Some("DATABASE_UNAVAILABLE"), Some("business-inquiry"))
+        );
     }
 }

@@ -11,9 +11,10 @@ use super::{
     integration_platform, ip_governance, membership_operations, membership_wallet, messaging,
     oauth_unlink_webhooks, operation_policy, personal_cloud, production_collaboration, promotion,
     space_access, space_booking, space_decoration, strangler_proxy, studio_ai, studio_ai_extended,
-    studio_ecosystem, studio_project_graph, studio_project_graph_captures,
-    studio_project_persistence, studio_projects, studio_realtime_ticket, studio_scenario_node,
-    studio_team_trash, studio_uploads, traffic_og, CoreState,
+    studio_bg3d_bundle, studio_ecosystem, studio_project_graph, studio_project_graph_captures,
+    studio_project_persistence, studio_projects, studio_raster_asset, studio_realtime_ticket,
+    studio_remote_reference_image, studio_scenario_node, studio_team_trash, studio_uploads,
+    studio_work_asset, studio_writer_room_capture, traffic_og, CoreState,
 };
 use crate::http_types::{HttpMethod, HttpRequest};
 
@@ -183,6 +184,7 @@ pub(super) fn will_definitely_handle_natively_in_mixed_mode(
         Some("analytics") if state.config.is_pg17_domain_enabled("traffic-analytics") => {
             traffic_og::matches_traffic_path(path)
         }
+        Some("og") if state.uses_pg17_direct("og") => path.trim_end_matches('/') == "/api/og",
         Some("studio-project-library")
             if rust_db_auth || state.config.is_pg17_domain_enabled("studio-project-library") =>
         {
@@ -449,7 +451,12 @@ pub(super) fn will_definitely_handle_natively_in_mixed_mode(
         }
         Some("creator") if rust_db_auth => {
             creator_marketplace::matches_path(path)
+                || studio_remote_reference_image::matches_path(path)
+                || studio_writer_room_capture::matches_path(path)
+                || studio_bg3d_bundle::matches_path(path)
+                || studio_work_asset::matches_path(path)
                 || studio_project_graph_captures::matches_path(path)
+                || studio_raster_asset::matches_path(path)
                 || creator_studio_ext::matches_path(path)
         }
         Some("creator")
@@ -474,7 +481,9 @@ pub(super) fn will_definitely_handle_natively_in_mixed_mode(
             true
         }
         Some("creator") if state.config.is_pg17_domain_enabled("creator") => {
-            creator_studio_ext::matches_path(path) || matches_domain(path, "/api/creator")
+            studio_raster_asset::matches_path(path)
+                || creator_studio_ext::matches_path(path)
+                || matches_domain(path, "/api/creator")
         }
         Some("commerce") if state.config.is_pg17_domain_enabled("commerce") => {
             matches_domain(path, "/api/commerce")

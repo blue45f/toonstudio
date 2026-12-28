@@ -3,11 +3,20 @@
 
 use bytes::Bytes;
 use serde_json::Value;
+use std::cell::RefCell;
 use toonstudio_rust_db::checksum_crypto::crc32_ieee;
 
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
 
 pub const MIN_GZIP_BYTES: usize = 1024;
+const LZ77_HASH_SIZE: usize = 1 << 14;
+const LZ77_HASH_MASK: usize = LZ77_HASH_SIZE - 1;
+
+thread_local! {
+    // 워커 스레드별 64 KiB LZ77 해시 테이블을 재사용해 응답당 힙 할당을 제거한다.
+    static LZ77_HEAD_SCRATCH: RefCell<Vec<u32>> =
+        RefCell::new(vec![u32::MAX; LZ77_HASH_SIZE]);
+}
 
 /// `Accept-Encoding` 헤더의 `q`-가중치를 파싱해 클라이언트가 `gzip`을 수락하는지 판정한다.
 pub fn accepts_gzip(req: &HttpRequest) -> bool {
@@ -143,62 +152,64 @@ pub fn deflate_fixed_huffman(input: &[u8]) -> Vec<u8> {
     bw.write_bits(1, 1); // BFINAL = 1
     bw.write_bits(1, 2); // BTYPE = 01 (Fixed Huffman)
 
-    let mut head = vec![u32::MAX; 1 << 14];
-    let mut pos = 0usize;
-    let n = input.len();
-    while pos < n {
-        let mut best_len = 0usize;
-        let mut best_dist = 0usize;
-        if pos + 3 <= n {
-            let h = ((usize::from(input[pos]) << 10)
-                ^ (usize::from(input[pos + 1]) << 5)
-                ^ usize::from(input[pos + 2]))
-                & ((1 << 14) - 1);
-            let prev = head[h];
-            head[h] = pos as u32;
-            if prev != u32::MAX {
-                let p = prev as usize;
-                let dist = pos - p;
-                if (1..=32_768).contains(&dist) {
-                    let max_l = (n - pos).min(258);
-                    let mut l = 0usize;
-                    while l < max_l && input[p + l] == input[pos + l] {
-                        l += 1;
-                    }
-                    if l >= 3 {
-                        best_len = l;
-                        best_dist = dist;
+    LZ77_HEAD_SCRATCH.with_borrow_mut(|head| {
+        head.fill(u32::MAX);
+        let mut pos = 0usize;
+        let n = input.len();
+        while pos < n {
+            let mut best_len = 0usize;
+            let mut best_dist = 0usize;
+            if pos + 3 <= n {
+                let h = ((usize::from(input[pos]) << 10)
+                    ^ (usize::from(input[pos + 1]) << 5)
+                    ^ usize::from(input[pos + 2]))
+                    & LZ77_HASH_MASK;
+                let prev = head[h];
+                head[h] = pos as u32;
+                if prev != u32::MAX {
+                    let p = prev as usize;
+                    let dist = pos - p;
+                    if (1..=32_768).contains(&dist) {
+                        let max_l = (n - pos).min(258);
+                        let mut l = 0usize;
+                        while l < max_l && input[p + l] == input[pos + l] {
+                            l += 1;
+                        }
+                        if l >= 3 {
+                            best_len = l;
+                            best_dist = dist;
+                        }
                     }
                 }
             }
-        }
-        if best_len >= 3 {
-            let (lsym, lextra, lbits) = encode_length_symbol(best_len);
-            bw.write_fixed_lit(lsym);
-            if lbits > 0 {
-                bw.write_bits(lextra, lbits);
-            }
-            let (dsym, dextra, dbits) = encode_dist_symbol(best_dist);
-            bw.write_bits_msb(u32::from(dsym), 5);
-            if dbits > 0 {
-                bw.write_bits(dextra, dbits);
-            }
-            let end = (pos + best_len).min(n);
-            for k in (pos + 1)..end {
-                if k + 3 <= n {
-                    let h = ((usize::from(input[k]) << 10)
-                        ^ (usize::from(input[k + 1]) << 5)
-                        ^ usize::from(input[k + 2]))
-                        & ((1 << 14) - 1);
-                    head[h] = k as u32;
+            if best_len >= 3 {
+                let (lsym, lextra, lbits) = encode_length_symbol(best_len);
+                bw.write_fixed_lit(lsym);
+                if lbits > 0 {
+                    bw.write_bits(lextra, lbits);
                 }
+                let (dsym, dextra, dbits) = encode_dist_symbol(best_dist);
+                bw.write_bits_msb(u32::from(dsym), 5);
+                if dbits > 0 {
+                    bw.write_bits(dextra, dbits);
+                }
+                let end = (pos + best_len).min(n);
+                for k in (pos + 1)..end {
+                    if k + 3 <= n {
+                        let h = ((usize::from(input[k]) << 10)
+                            ^ (usize::from(input[k + 1]) << 5)
+                            ^ usize::from(input[k + 2]))
+                            & LZ77_HASH_MASK;
+                        head[h] = k as u32;
+                    }
+                }
+                pos += best_len;
+            } else {
+                bw.write_fixed_lit(u16::from(input[pos]));
+                pos += 1;
             }
-            pos += best_len;
-        } else {
-            bw.write_fixed_lit(u16::from(input[pos]));
-            pos += 1;
         }
-    }
+    });
     bw.write_fixed_lit(256); // End-of-block
     bw.finish()
 }
@@ -282,5 +293,34 @@ mod tests {
         assert!(compressed.len() < sample.len());
         let inflated = inflate_gzip(&compressed).expect("inflate");
         assert_eq!(inflated, sample.as_bytes());
+    }
+
+    #[test]
+    fn gzip_compress_reuses_scratch_table_deterministically_across_calls() {
+        let first_payload = "{\"section\":\"alpha\",\"items\":[".to_string()
+            + &(0..48)
+                .map(|i| format!("\"alpha-{i}\""))
+                .collect::<Vec<_>>()
+                .join(",")
+            + "]}";
+        let noise_payload = (0..2048)
+            .map(|i| ((i * 73 + 19) % 251) as u8)
+            .collect::<Vec<u8>>();
+
+        let gz_first = gzip_compress(first_payload.as_bytes());
+        let gz_noise = gzip_compress(&noise_payload);
+        let gz_repeat = gzip_compress(first_payload.as_bytes());
+        let gz_empty = gzip_compress(&[]);
+
+        assert_eq!(gz_first, gz_repeat);
+        assert_eq!(
+            inflate_gzip(&gz_first).expect("inflate first"),
+            first_payload.as_bytes()
+        );
+        assert_eq!(
+            inflate_gzip(&gz_noise).expect("inflate noise"),
+            noise_payload
+        );
+        assert!(inflate_gzip(&gz_empty).expect("inflate empty").is_empty());
     }
 }

@@ -6,7 +6,7 @@ mod ledger;
 mod pg17_ext;
 mod pg17_ext_comments;
 mod pg17_ext_scoped;
-mod pg17_shared;
+pub(in crate::routes) mod pg17_shared;
 mod pg17_social_team;
 mod pg17_works;
 mod pg17_works_publishing;

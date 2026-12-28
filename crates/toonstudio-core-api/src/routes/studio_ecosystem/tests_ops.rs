@@ -382,3 +382,54 @@ fn starter_kit_ownership_psd_preflight_and_academy_classrooms() {
     );
     runtime.shutdown();
 }
+
+#[test]
+fn with_ledger_bypasses_journal_in_pg17_runtime_and_preserves_standalone_wal() {
+    use std::sync::{Arc, Mutex};
+
+    use crate::config::{CoreRuntimeMode, ServerConfig};
+    use crate::routes::domain_store::{DomainStore, Ledger};
+    use crate::routes::studio_ecosystem::{with_ledger, StudioEcosystemLedger};
+    use crate::routes::CoreState;
+    use crate::rust_db_adapter::RustDbStorage;
+
+    // 1) rust-pg17-runtime: single-instance ephemeral Mutex, never journal.run / WAL.
+    let pg_db = Arc::new(RustDbStorage::open_in_memory().unwrap());
+    let mut pg_state = CoreState::with_storage(
+        ServerConfig::from_env_map(|_| None).unwrap(),
+        pg_db.clone(),
+        pg_db.backend_label(),
+    );
+    pg_state.config.runtime_mode = CoreRuntimeMode::RustPg17Runtime;
+    let pg_ledger = Mutex::new(StudioEcosystemLedger::default());
+    with_ledger(&pg_state, &pg_ledger, false, |d| {
+        d.set_workspace_owner("ws-ephemeral", "owner-1");
+        Ok(())
+    })
+    .expect("ephemeral mutation ok");
+    assert!(pg_db.load(StudioEcosystemLedger::NAME).unwrap().is_none());
+    assert_eq!(
+        pg_ledger
+            .lock()
+            .unwrap()
+            .workspace_owners
+            .get("ws-ephemeral")
+            .map(String::as_str),
+        Some("owner-1")
+    );
+
+    // 2) rust-standalone: preserves WAL persistence through journal.run.
+    let wal_db = Arc::new(RustDbStorage::open_in_memory().unwrap());
+    let wal_state = CoreState::with_storage(
+        ServerConfig::from_env_map(|_| None).unwrap(),
+        wal_db.clone(),
+        wal_db.backend_label(),
+    );
+    let wal_ledger = Mutex::new(StudioEcosystemLedger::default());
+    with_ledger(&wal_state, &wal_ledger, false, |d| {
+        d.set_workspace_owner("ws-wal", "owner-1");
+        Ok(())
+    })
+    .expect("wal mutation ok");
+    assert!(wal_db.load(StudioEcosystemLedger::NAME).unwrap().is_some());
+}

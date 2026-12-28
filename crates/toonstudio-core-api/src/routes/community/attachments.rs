@@ -217,7 +217,7 @@ pub(super) fn handle_upload_attachment_content(
         parse_strict_single_file_multipart(req.single_header("content-type"), &req.body)?;
 
     // 4. 업로드 리스 획득(이미 ready면 멱등 검증용으로 반환).
-    let claimed_val = run_ledger(state, ledger, false, |data| {
+    let claimed: CommunityAttachmentRecord = run_ledger(state, ledger, false, |data| {
         let scope = assert_cafe_posting_access(data, slug, &user_id, now_ms)?;
         let idx = data.attachments.iter().position(|a| a.id == attachment_id);
         let att = require_owned_attachment(idx.map(|i| &data.attachments[i]), &scope, &user_id)?;
@@ -227,7 +227,7 @@ pub(super) fn handle_upload_attachment_content(
         }
         let idx = idx.unwrap_or(0);
         if data.attachments[idx].state == "ready" {
-            return Ok(serde_json::to_value(&data.attachments[idx]).unwrap_or(Value::Null));
+            return Ok(data.attachments[idx].clone());
         }
         if data.attachments[idx].state != "reserved" {
             return Err(coded_err(409, "community_attachment_upload_in_progress"));
@@ -240,10 +240,8 @@ pub(super) fn handle_upload_attachment_content(
         row.lease_expires_at_ms = Some(lease_exp);
         row.cleanup_at_ms = lease_exp.max(now_ms).saturating_add(60_000);
         row.updated_at_ms = now_ms;
-        Ok(serde_json::to_value(row).unwrap_or(Value::Null))
+        Ok(row.clone())
     })?;
-    let claimed: CommunityAttachmentRecord = serde_json::from_value(claimed_val)
-        .map_err(|_| coded_err(503, "community_attachment_upload_unavailable"))?;
 
     let lease_token = claimed.lease_token.clone();
     let validate_result = (|| -> Result<String, ApiError> {

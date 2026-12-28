@@ -287,7 +287,7 @@ pub(super) fn get_external_review(
 ) -> Result<HttpResponse, ApiError> {
     let token_hash = validate_review_token(token)?;
     let now_ms = unix_timestamp_ms();
-    let link_val = run_ledger(state, ledger, true, |data| {
+    let link: StoredReviewLink = run_ledger(state, ledger, true, |data| {
         let link = data
             .review_links
             .values()
@@ -299,10 +299,8 @@ pub(super) fn get_external_review(
         if link.expires_at_ms <= now_ms {
             return Err(gone_err("검토 링크의 유효 기간이 끝났어요."));
         }
-        Ok(serde_json::to_value(link).unwrap_or(Value::Null))
+        Ok(link.clone())
     })?;
-    let link: StoredReviewLink = serde_json::from_value(link_val)
-        .map_err(|_| ApiError::not_found("검토 링크를 찾을 수 없어요."))?;
     let work = load_work_full_snapshot(state, &link.work_id, None)?
         .ok_or_else(|| ApiError::not_found("검토 링크를 찾을 수 없어요."))?;
     let allowed: HashSet<&str> = link.page_ids.iter().map(String::as_str).collect();

@@ -323,7 +323,7 @@ pub fn handle_rooms(
             check_strict_keys(&obj, &["expectedEpoch"])?;
             let expected = check_revision(obj.get("expectedEpoch"), 1)?;
             let now = unix_timestamp_ms();
-            let _ = run_ledger(state, ledger, true, |ws| {
+            run_ledger(state, ledger, true, |ws| {
                 let (room, _) = check_room_scope(state, ws, &actor, &room_id)?;
                 check_live(&room, now, Some(expected))?;
                 Err(ApiError::new(

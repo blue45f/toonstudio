@@ -27,6 +27,7 @@ const LOGIN_REQUIRED_MSG: &str = "로그인이 필요해요.";
 #[derive(Debug, Clone)]
 pub(super) struct Pg17Actor {
     pub id: String,
+    pub session_version: u64,
     pub expires_at_ms: u64,
 }
 
@@ -48,8 +49,8 @@ pub(super) fn with_no_store_err(mut err: ApiError) -> ApiError {
     err
 }
 
-pub(super) fn no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+pub(super) fn no_store_json(status: u16, value: &impl serde::Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", CACHE_PRIVATE_NO_STORE);
     res
 }
@@ -100,6 +101,7 @@ pub(super) fn require_pg17_actor(ctx: &RequestContext) -> Result<Pg17Actor, ApiE
     }
     Ok(Pg17Actor {
         id: uid.to_string(),
+        session_version: session.session_version.max(1),
         expires_at_ms: session.expires_at_ms,
     })
 }
@@ -190,7 +192,7 @@ pub(super) fn handle(
     if let Some(res) = pg17_version_shares::dispatch(state, pool, req, ctx, peer, &sub_l, sub_o)? {
         return Ok(Some(res));
     }
-    pg17_world_acoustic::dispatch(pool, req, ctx, &sub_l, sub_o)
+    pg17_world_acoustic::dispatch(state, pool, req, ctx, &sub_l, sub_o)
 }
 
 pub(super) fn handle_core(

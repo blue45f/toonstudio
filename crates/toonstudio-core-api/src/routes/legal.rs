@@ -1,11 +1,24 @@
 //! `legal` 모듈 핸들러 (`/api/legal/policies/:slug`).
 
+use bytes::Bytes;
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 
+use crate::catalog_store::etag_matches;
+use crate::crypto::sha256_hex;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::security_middleware::ApiError;
 
 const POLICY_PREFIX: &str = "/api/legal/policies/";
+const LEGAL_CACHE_CONTROL: &str = "public, max-age=300, s-maxage=86400";
+
+struct CachedPolicyPayload {
+    body: Bytes,
+    etag: String,
+}
+
+static TERMS_OF_SERVICE_PAYLOAD: OnceLock<CachedPolicyPayload> = OnceLock::new();
+static PRIVACY_POLICY_PAYLOAD: OnceLock<CachedPolicyPayload> = OnceLock::new();
 
 pub fn handle(req: &HttpRequest) -> Result<Option<HttpResponse>, ApiError> {
     if req.method != HttpMethod::Get && req.method != HttpMethod::Head {
@@ -20,33 +33,60 @@ pub fn handle(req: &HttpRequest) -> Result<Option<HttpResponse>, ApiError> {
     if slug.is_empty() || slug.contains('/') {
         return Ok(None);
     }
-    let Some(doc) = resolve_policy_document(slug) else {
+    let Some(cached) = resolve_cached_policy(slug) else {
         return Err(ApiError::new(404, json!({ "error": "policy_not_found" })));
     };
-    let mut res = HttpResponse::json(200, &doc);
-    res.set_header("Cache-Control", "public, max-age=300, s-maxage=86400");
+    let mut res = if matches_if_none_match(req, &cached.etag) {
+        HttpResponse::empty(304)
+    } else {
+        HttpResponse::text(200, "application/json; charset=utf-8", cached.body.clone())
+    };
+    res.set_static_header("Cache-Control", LEGAL_CACHE_CONTROL);
+    res.set_static_header("Vary", "Accept-Encoding");
+    res.set_static_name_header("ETag", &cached.etag);
     Ok(Some(res))
 }
 
-fn resolve_policy_document(slug: &str) -> Option<Value> {
+fn matches_if_none_match(req: &HttpRequest, etag: &str) -> bool {
+    req.headers
+        .iter()
+        .filter(|(k, _)| k.eq_ignore_ascii_case("if-none-match"))
+        .any(|(_, v)| etag_matches(v, etag))
+}
+
+fn build_cached_policy(doc: Value) -> CachedPolicyPayload {
+    let json_bytes = serde_json::to_vec(&doc).unwrap_or_else(|_| b"{}".to_vec());
+    let digest = sha256_hex(&json_bytes);
+    let etag = format!("W/\"{}\"", &digest[..24]);
+    CachedPolicyPayload {
+        body: Bytes::from(json_bytes),
+        etag,
+    }
+}
+
+fn resolve_cached_policy(slug: &str) -> Option<&'static CachedPolicyPayload> {
     match slug {
-        "terms-of-service" => Some(json!({
-            "policySlug": "terms-of-service",
-            "name": "이용약관",
-            "versionLabel": "내장본 v2026.12.17 · 베타·사업 결정 반영",
-            "contentHash": "static-terms-20261217-beta-business-decisions",
-            "effectiveAt": "2026-12-02T00:00:00.000+09:00",
-            "source": "static",
-            "body": TERMS_OF_SERVICE_BODY,
+        "terms-of-service" => Some(TERMS_OF_SERVICE_PAYLOAD.get_or_init(|| {
+            build_cached_policy(json!({
+                "policySlug": "terms-of-service",
+                "name": "이용약관",
+                "versionLabel": "내장본 v2026.12.17 · 베타·사업 결정 반영",
+                "contentHash": "static-terms-20261217-beta-business-decisions",
+                "effectiveAt": "2026-12-02T00:00:00.000+09:00",
+                "source": "static",
+                "body": TERMS_OF_SERVICE_BODY,
+            }))
         })),
-        "privacy-policy" => Some(json!({
-            "policySlug": "privacy-policy",
-            "name": "개인정보처리방침",
-            "versionLabel": "내장본 v2026.12.09 · AI 전송 안내 보완",
-            "contentHash": "static-privacy-20261209-ai-transmission-notice",
-            "effectiveAt": "2026-12-02T00:00:00.000+09:00",
-            "source": "static",
-            "body": PRIVACY_POLICY_BODY,
+        "privacy-policy" => Some(PRIVACY_POLICY_PAYLOAD.get_or_init(|| {
+            build_cached_policy(json!({
+                "policySlug": "privacy-policy",
+                "name": "개인정보처리방침",
+                "versionLabel": "내장본 v2026.12.09 · AI 전송 안내 보완",
+                "contentHash": "static-privacy-20261209-ai-transmission-notice",
+                "effectiveAt": "2026-12-02T00:00:00.000+09:00",
+                "source": "static",
+                "body": PRIVACY_POLICY_BODY,
+            }))
         })),
         _ => None,
     }
@@ -155,3 +195,96 @@ const PRIVACY_POLICY_BODY: &str = concat!(
     "- 개인정보보호책임자(CPO): 김희준 (에이치준랩스 대표) / 이메일: blue45f@gmail.com / 전화: 010-3873-4197 / 주소: 서울특별시 송파구 가락로34길 13, 101호(방이동)\n",
     "- 권익침해 구제기관: 개인정보침해신고센터(한국인터넷진흥원, 국번 없이 118, privacy.kisa.or.kr), 개인정보 분쟁조정위원회(1833-6972, www.kopico.go.kr), 대검찰청 사이버수사과(국번 없이 1301), 경찰청 사이버수사국(국번 없이 182)",
 );
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::http_types::ResponseBody;
+
+    fn make_req(method: HttpMethod, path: &str, headers: &[(&str, &str)]) -> HttpRequest {
+        HttpRequest {
+            method,
+            raw_target: path.to_string(),
+            path: path.to_string(),
+            normalized_lower_path: path.to_ascii_lowercase(),
+            raw_query: String::new(),
+            query: Default::default(),
+            headers: headers
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+            body: Bytes::new(),
+        }
+    }
+
+    fn header<'a>(res: &'a HttpResponse, name: &str) -> Option<&'a str> {
+        res.headers
+            .iter()
+            .find_map(|(k, v)| k.eq_ignore_ascii_case(name).then_some(v.as_ref()))
+    }
+
+    #[test]
+    fn legal_policies_emit_deterministic_etag_and_handle_if_none_match_304() {
+        let tos_path = "/api/legal/policies/terms-of-service";
+        let priv_path = "/api/legal/policies/privacy-policy";
+        let first = handle(&make_req(HttpMethod::Get, tos_path, &[]))
+            .unwrap()
+            .unwrap();
+        let second = handle(&make_req(HttpMethod::Get, tos_path, &[]))
+            .unwrap()
+            .unwrap();
+        let priv_res = handle(&make_req(HttpMethod::Get, priv_path, &[]))
+            .unwrap()
+            .unwrap();
+
+        let tos_etag = header(&first, "etag").expect("terms etag").to_string();
+        assert!(tos_etag.starts_with("W/\""));
+        assert_eq!(header(&second, "etag"), Some(tos_etag.as_str()));
+        assert_ne!(header(&priv_res, "etag"), Some(tos_etag.as_str()));
+        assert_eq!(header(&first, "cache-control"), Some(LEGAL_CACHE_CONTROL));
+        assert_eq!(header(&first, "vary"), Some("Accept-Encoding"));
+
+        let strong = tos_etag.strip_prefix("W/").unwrap();
+        for (method, hdrs) in [
+            (HttpMethod::Get, vec![("if-none-match", tos_etag.as_str())]),
+            (HttpMethod::Get, vec![("If-None-Match", strong)]),
+            (HttpMethod::Get, vec![("if-none-match", "\"stale\", *")]),
+            (
+                HttpMethod::Get,
+                vec![
+                    ("if-none-match", "\"old\""),
+                    ("if-none-match", tos_etag.as_str()),
+                ],
+            ),
+            (HttpMethod::Head, vec![("if-none-match", tos_etag.as_str())]),
+        ] {
+            let res = handle(&make_req(method, tos_path, &hdrs))
+                .unwrap()
+                .unwrap();
+            assert_eq!(res.status, 304);
+            assert_eq!(header(&res, "etag"), Some(tos_etag.as_str()));
+            assert_eq!(header(&res, "cache-control"), Some(LEGAL_CACHE_CONTROL));
+            assert_eq!(header(&res, "vary"), Some("Accept-Encoding"));
+            assert!(header(&res, "content-type").is_none());
+            assert!(matches!(res.body, ResponseBody::Bytes(b) if b.is_empty()));
+        }
+
+        let stale = handle(&make_req(
+            HttpMethod::Get,
+            tos_path,
+            &[("if-none-match", "\"stale\"")],
+        ))
+        .unwrap()
+        .unwrap();
+        assert_eq!(stale.status, 200);
+        assert_eq!(header(&stale, "etag"), Some(tos_etag.as_str()));
+        assert!(matches!(stale.body, ResponseBody::Bytes(b) if !b.is_empty()));
+
+        let missing = handle(&make_req(
+            HttpMethod::Get,
+            "/api/legal/policies/unknown-slug",
+            &[],
+        ));
+        assert!(matches!(missing, Err(err) if err.status == 404));
+    }
+}

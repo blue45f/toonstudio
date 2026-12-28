@@ -277,18 +277,32 @@ pub fn inflate_gzip(input: &[u8]) -> Result<Vec<u8>, &'static str> {
         return Err("truncated gzip stream");
     }
     inflate_deflate_with_limit(&input[pos..input.len() - 8], MAX_DECOMPRESSED_BYTES)
+        .map(|(out, _)| out)
 }
 
 /// 원시 RFC 1951 DEFLATE 스트림을 `max_bytes`(최대 `64 MiB + 16 KiB`) 상한 안에서 안전하게 해제한다.
 pub fn inflate_deflate_bounded(input: &[u8], max_bytes: usize) -> Result<Vec<u8>, &'static str> {
     let limit = max_bytes.min(MAX_BOUNDED_DEFLATE_BYTES);
-    inflate_deflate_with_limit(input, limit)
+    inflate_deflate_with_limit(input, limit).map(|(out, _)| out)
+}
+
+/// 원시 RFC 1951 DEFLATE 스트림을 해제하고 입력 끝까지 정확히 소비됐는지 검증한다(후행 쓰레기 바이트 차단).
+pub fn inflate_deflate_exact_bounded(
+    input: &[u8],
+    max_bytes: usize,
+) -> Result<Vec<u8>, &'static str> {
+    let limit = max_bytes.min(MAX_BOUNDED_DEFLATE_BYTES);
+    let (out, consumed) = inflate_deflate_with_limit(input, limit)?;
+    if consumed != input.len() {
+        return Err("trailing deflate input bytes");
+    }
+    Ok(out)
 }
 
 fn inflate_deflate_with_limit(
     deflate_bytes: &[u8],
     max_bytes: usize,
-) -> Result<Vec<u8>, &'static str> {
+) -> Result<(Vec<u8>, usize), &'static str> {
     let mut reader = BitReader::new(deflate_bytes);
     let mut out = Vec::with_capacity(
         deflate_bytes
@@ -332,7 +346,10 @@ fn inflate_deflate_with_limit(
             break;
         }
     }
-    Ok(out)
+    reader.align_byte();
+    let buffered_bytes = (reader.bits / 8) as usize;
+    let consumed = reader.pos.saturating_sub(buffered_bytes);
+    Ok((out, consumed))
 }
 fn decode_huffman_block(
     reader: &mut BitReader<'_>,

@@ -1,5 +1,21 @@
 #![forbid(unsafe_code)]
 //! 납품 권리 확인서(SHA-256), 무가입 외부 검수 링크(해시 저장·핀), 작업방 BYOK 정책 핸들러.
+//!
+//! ## PG17 영속화 공백 (마이그레이션 `0001..0171` 대조 완료 — PR `#4246` 이후 별도 마이그레이션 필요)
+//! 현재 마이그레이션(`0001..0171`)에는 아래 3개 영속 테이블이 존재하지 않는다(NestJS도 인메모리 `Map` 사용):
+//! - **BYOK 정책:** `studio_ecosystem_byok_policy` 제안 스펙
+//!   - `workspace_id text PRIMARY KEY REFERENCES production_team_workspace(id) ON DELETE CASCADE`
+//!   - `owner_user_id text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT`
+//!   - `enabled boolean NOT NULL DEFAULT false`
+//!   - `provider text NOT NULL CHECK (provider IN ('openai', 'anthropic', 'gemini', 'local'))`
+//!   - `masked_key_hint text CHECK (masked_key_hint IS NULL OR (char_length(masked_key_hint) <= 9 AND masked_key_hint ~ '^\\*{4}-[A-Za-z0-9X]{4}$'))`
+//!   - `platform_token_charge_krw integer NOT NULL DEFAULT 0 CHECK (platform_token_charge_krw = 0)`
+//!   - `version integer NOT NULL DEFAULT 1 CHECK (version > 0)`
+//!   - `updated_at timestamptz NOT NULL DEFAULT now()` (`REVOKE ALL FROM PUBLIC`)
+//! - **납품 권리 확인서:** `studio_ecosystem_rights_certificate` (동일 `0001..0171` 부재; `certificate_id PK`, `issuer_user_id FK`, `sha256_digest`, `verified_assets jsonb`, `issued_at timestamptz`)
+//! - **외부 검수 링크·핀:** `studio_ecosystem_guest_review_link` / `studio_ecosystem_guest_review_pin` (동일 부재; `token_hash PK`, `workspace_id FK`, `status`, `expires_at timestamptz`)
+//!
+//! 따라서 PG17 테이블 생성 전까지 인메모리 위장 영속화나 미적용 마이그레이션을 추가하지 않는다.
 
 use std::collections::HashSet;
 use std::sync::Mutex;

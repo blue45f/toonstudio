@@ -107,6 +107,7 @@ pub const PG17_DIRECT_READY_DOMAINS: &[&str] = &[
     "membership-operations",
     "membership-wallet",
     "messaging",
+    "og",
     "operation-policy",
     "organization-sso",
     "personal-cloud",

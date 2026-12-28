@@ -10,17 +10,110 @@ mod tests;
 
 use pool::{build_tls_client_config, dial_connection, ConnectionPool, PoolKey, PooledConn};
 use rustls::ClientConfig;
-use ssrf::{parse_and_validate_url, validate_method, ParsedTarget, SsrfPolicy};
+use ssrf::{validate_method, SsrfPolicy};
 use std::fmt;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use wire::{
-    read_http_body, read_http_head, serialize_http_request, write_all_with_deadline, BodyDecoder,
-    HeadReadErr, ParsedHead,
+    read_http_body, read_http_head, read_http_head_with_limit, serialize_http_request,
+    write_all_with_deadline, BodyDecoder, HeadReadErr, ParsedHead,
 };
 
 pub use sse::{OutboundSseStream, SseEvent, SseParser};
+pub(crate) use ssrf::{has_ctl, is_forbidden_hostname, is_forbidden_ip, parse_and_validate_url, ParsedTarget};
 pub(crate) use wire::is_chunked_transfer_encoding;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum PinnedGetError {
+    Timeout,
+    HeaderTooLarge,
+    BodyTooLarge,
+    InvalidUrl(&'static str),
+    Network,
+}
+
+impl From<OutboundError> for PinnedGetError {
+    fn from(err: OutboundError) -> Self {
+        match err {
+            OutboundError::Timeout => Self::Timeout,
+            OutboundError::TooLarge => Self::BodyTooLarge,
+            OutboundError::InvalidUrl(msg) => Self::InvalidUrl(msg),
+            OutboundError::Network => Self::Network,
+        }
+    }
+}
+
+/// DNS 리바인딩 방지를 위해 검증 완료된 단일 `SocketAddr`로 직접 연결(`Connection: close`)한다.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn execute_pinned_get(
+    target: &ParsedTarget,
+    pinned_addr: std::net::SocketAddr,
+    headers: Vec<(String, String)>,
+    deadline: Instant,
+    max_header_bytes: usize,
+    max_response_bytes: usize,
+    tls_config: &Arc<ClientConfig>,
+    should_read_body: impl FnOnce(u16, &[(String, String)]) -> bool,
+) -> Result<OutboundResponse, PinnedGetError> {
+    let req = OutboundRequest {
+        method: "GET".to_string(),
+        url: String::new(),
+        headers,
+        body: None,
+        timeout_ms: 0,
+        max_response_bytes,
+    };
+    let wire_req = serialize_http_request(&req, target, true)?;
+    let mut conn = dial_connection(target, &[pinned_addr], tls_config, deadline)?;
+    if let Err(err) = write_all_with_deadline(&mut conn, &wire_req, deadline) {
+        conn.transport.close_gracefully();
+        return Err(err.into());
+    }
+    let head = match read_http_head_with_limit(
+        &mut conn,
+        deadline,
+        false,
+        max_response_bytes,
+        max_header_bytes,
+        true,
+    ) {
+        Ok(h) => h,
+        Err(HeadReadErr::HeaderTooLarge) => {
+            conn.transport.close_gracefully();
+            return Err(PinnedGetError::HeaderTooLarge);
+        }
+        Err(HeadReadErr::ZeroBytesEof) => {
+            conn.transport.close_gracefully();
+            return Err(PinnedGetError::Network);
+        }
+        Err(HeadReadErr::Error(e)) => {
+            conn.transport.close_gracefully();
+            return Err(e.into());
+        }
+    };
+    if !should_read_body(head.status, &head.headers) {
+        conn.transport.close_gracefully();
+        return Ok(OutboundResponse {
+            status: head.status,
+            headers: head.headers,
+            body: bytes::Bytes::new(),
+        });
+    }
+    match read_http_body(&mut conn, &head, false, max_response_bytes, deadline) {
+        Ok((body, _)) => {
+            conn.transport.close_gracefully();
+            Ok(OutboundResponse {
+                status: head.status,
+                headers: head.headers,
+                body,
+            })
+        }
+        Err(err) => {
+            conn.transport.close_gracefully();
+            Err(err.into())
+        }
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct OutboundRequest {
@@ -217,6 +310,7 @@ impl SystemOutboundHttpClient {
         match read_http_head(conn, deadline, is_head_method, max_response_bytes) {
             Ok(head) => Ok(head),
             Err(HeadReadErr::ZeroBytesEof) => Err(HeadRetryable::RetryFresh),
+            Err(HeadReadErr::HeaderTooLarge) => Err(HeadRetryable::Fatal(OutboundError::TooLarge)),
             Err(HeadReadErr::Error(e)) => Err(HeadRetryable::Fatal(e)),
         }
     }

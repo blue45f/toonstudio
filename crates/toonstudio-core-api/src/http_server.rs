@@ -1,18 +1,17 @@
 //! 순수 `std::net::TcpListener` 기반 바운디드 워커 풀 HTTP/1.1 + Keep-Alive + chunked/SSE 서버.
 
 use crate::http_metrics;
-use crate::http_types::write_pair;
 use bytes::Bytes;
 use serde_json::json;
 use std::collections::VecDeque;
-use std::io::BufReader;
+use std::io::{BufReader, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use crate::http_server_read::{read_http_request, ReadOutcome, CONNECTION_IO_TIMEOUT};
+use crate::http_server_read::{read_http_request_with_guard, ReadOutcome, CONNECTION_IO_TIMEOUT};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::routes::{dispatch_from_peer, strangler_proxy, CoreState};
 use crate::security_middleware::{
@@ -161,13 +160,22 @@ pub fn serve_blocking(listener: TcpListener, state: Arc<CoreState>) -> std::io::
     Ok(())
 }
 
+// config.rs::parse_workers와 동일한 워커 수 범위(2..=128)를 유지한다.
+const MIN_WORKER_THREADS: usize = 2;
+const MAX_WORKER_THREADS: usize = 128;
+
+#[inline]
+fn clamped_worker_count(configured: usize) -> usize {
+    configured.clamp(MIN_WORKER_THREADS, MAX_WORKER_THREADS)
+}
+
 fn spawn_workers(
     pool: &Arc<WorkerPool>,
     state: &Arc<CoreState>,
     stop: &Arc<AtomicBool>,
     active_ws: &Arc<AtomicUsize>,
 ) -> Vec<JoinHandle<()>> {
-    let count = state.config.worker_threads.clamp(2, 64);
+    let count = clamped_worker_count(state.config.worker_threads);
     let mut threads = Vec::with_capacity(count);
     for idx in 0..count {
         let p = Arc::clone(pool);
@@ -257,17 +265,16 @@ fn worker_loop(
     }
 }
 
+const BUSY_503_RESPONSE: &[u8] = b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: 91\r\nConnection: close\r\n\r\n{\"statusCode\":503,\"error\":\"Service Unavailable\",\"message\":\"Request could not be completed\"}";
+
 fn send_busy_503(stream: &mut TcpStream) -> std::io::Result<()> {
-    let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
-    let body = br#"{"statusCode":503,"error":"Service Unavailable","message":"Request could not be completed"}"#;
-    let mut ibuf = itoa::Buffer::new();
-    let mut head = Vec::with_capacity(256);
-    head.extend_from_slice(
-        b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ",
-    );
-    head.extend_from_slice(ibuf.format(body.len()).as_bytes());
-    head.extend_from_slice(b"\r\nConnection: close\r\n\r\n");
-    write_pair(stream, &head, body)
+    // 어셉터 스레드가 느리거나 멈춘 클라이언트에 묶이지 않도록 논블로킹 단발 전송만 시도한다.
+    stream.set_nonblocking(true)?;
+    match stream.write(BUSY_503_RESPONSE) {
+        Ok(n) if n == BUSY_503_RESPONSE.len() => Ok(()),
+        Ok(_) => Err(std::io::ErrorKind::WriteZero.into()),
+        Err(err) => Err(err),
+    }
 }
 
 fn handle_connection(
@@ -301,11 +308,15 @@ fn handle_connection(
             break;
         }
         let started = Instant::now();
-        match read_http_request(
+        let raster_upload_admitted = crate::routes::studio_raster_asset::is_admission_opted_in(
+            state.config.studio_raster_asset_admission.as_deref(),
+        );
+        match read_http_request_with_guard(
             &mut reader,
             stop,
             &mut line_scratch,
             &mut current_read_timeout,
+            raster_upload_admitted,
         ) {
             ReadOutcome::Eof => break,
             ReadOutcome::BadRequest => {
@@ -324,6 +335,20 @@ fn handle_connection(
             } => {
                 let msg = format!("Payload exceeds limit ({limit} bytes)");
                 let res = build_parse_error(413, &msg, &path, &headers, state);
+                let status = res.status;
+                let failed =
+                    write_http_response_with_buf(&mut writer, false, res, false, &mut head_buf)
+                        .is_err();
+                http_metrics::boundary("parse", started.elapsed(), status, failed);
+                break;
+            }
+            ReadOutcome::Forbidden {
+                path,
+                headers,
+                message,
+            } => {
+                let mut res = build_parse_error(403, message, &path, &headers, state);
+                res.set_static_header("Cache-Control", "private, no-store, max-age=0");
                 let status = res.status;
                 let failed =
                     write_http_response_with_buf(&mut writer, false, res, false, &mut head_buf)
@@ -450,10 +475,10 @@ fn build_parse_error(
         auth_user: None,
         auth_source: None,
     };
-    let label = if status == 413 {
-        "Payload Too Large"
-    } else {
-        "Bad Request"
+    let label = match status {
+        403 => "Forbidden",
+        413 => "Payload Too Large",
+        _ => "Bad Request",
     };
     let err = ApiError::new(
         status,
@@ -465,3 +490,108 @@ fn build_parse_error(
 }
 
 use crate::http_server_write::write_http_response_with_buf;
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        accept_loop, clamped_worker_count, send_busy_503, QueueState, WorkerPool,
+        BUSY_503_RESPONSE,
+    };
+    const BUSY_503_BODY: &[u8] =
+        br#"{"statusCode":503,"error":"Service Unavailable","message":"Request could not be completed"}"#;
+    use std::collections::VecDeque;
+    use std::io::{ErrorKind, Read};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Condvar, Mutex};
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn worker_count_clamp_matches_config_bounds() {
+        assert_eq!(clamped_worker_count(0), 2);
+        assert_eq!(clamped_worker_count(1), 2);
+        assert_eq!(clamped_worker_count(2), 2);
+        assert_eq!(clamped_worker_count(64), 64);
+        assert_eq!(clamped_worker_count(96), 96);
+        assert_eq!(clamped_worker_count(128), 128);
+        assert_eq!(clamped_worker_count(256), 128);
+    }
+
+    #[test]
+    fn busy_503_response_constant_matches_body_length_and_payload() {
+        let expected = format!(
+            "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            BUSY_503_BODY.len(),
+            std::str::from_utf8(BUSY_503_BODY).expect("utf-8 busy 503 body"),
+        );
+        assert_eq!(BUSY_503_RESPONSE, expected.as_bytes());
+        let parsed: serde_json::Value =
+            serde_json::from_slice(BUSY_503_BODY).expect("valid busy 503 json");
+        assert_eq!(parsed["statusCode"], 503);
+        assert_eq!(parsed["error"], "Service Unavailable");
+    }
+
+    #[test]
+    fn send_busy_503_sets_nonblocking_and_does_not_stall_acceptor() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+        let addr = listener.local_addr().expect("local addr");
+        let mut client = TcpStream::connect(addr).expect("connect client");
+        let (mut server_stream, _) = listener.accept().expect("accept stream");
+        send_busy_503(&mut server_stream).expect("write busy 503");
+
+        // send_busy_503 이후 소켓이 논블로킹 상태여서 침묵 피어 read가 즉시 WouldBlock을 돌려줘야 한다.
+        let mut probe = [0_u8; 1];
+        let err = server_stream.read(&mut probe).expect_err("peer sent nothing");
+        assert_eq!(err.kind(), ErrorKind::WouldBlock);
+        drop(server_stream);
+
+        let mut raw = Vec::new();
+        client
+            .set_read_timeout(Some(Duration::from_secs(1)))
+            .expect("set timeout");
+        client.read_to_end(&mut raw).expect("read 503 response");
+        assert_eq!(raw, BUSY_503_RESPONSE);
+
+        // 과부하 거절 경로에서 첫 번째 침묵 클라이언트가 뒤따르는 클라이언트 수락을 막지 않는다.
+        let overload_listener = TcpListener::bind("127.0.0.1:0").expect("bind overload");
+        let overload_addr = overload_listener.local_addr().expect("overload addr");
+        let stop = Arc::new(AtomicBool::new(false));
+        let pool = Arc::new(WorkerPool {
+            queue: Mutex::new(QueueState {
+                streams: VecDeque::new(),
+                shutdown: true,
+            }),
+            cond: Condvar::new(),
+        });
+        let acceptor_stop = Arc::clone(&stop);
+        let acceptor_pool = Arc::clone(&pool);
+        let handle = thread::spawn(move || accept_loop(overload_listener, acceptor_stop, acceptor_pool));
+
+        let mut stalled_client = TcpStream::connect(overload_addr).expect("connect stalled");
+        let started = Instant::now();
+        let mut second_client = TcpStream::connect(overload_addr).expect("connect second");
+        second_client
+            .set_read_timeout(Some(Duration::from_secs(1)))
+            .expect("set second timeout");
+        let mut second_raw = Vec::new();
+        second_client
+            .read_to_end(&mut second_raw)
+            .expect("read second 503");
+        assert_eq!(second_raw, BUSY_503_RESPONSE);
+        assert!(started.elapsed() < Duration::from_millis(500));
+
+        let mut stalled_raw = Vec::new();
+        stalled_client
+            .set_read_timeout(Some(Duration::from_secs(1)))
+            .expect("set stalled timeout");
+        stalled_client
+            .read_to_end(&mut stalled_raw)
+            .expect("read stalled 503");
+        assert_eq!(stalled_raw, BUSY_503_RESPONSE);
+
+        stop.store(true, Ordering::SeqCst);
+        let _ = TcpStream::connect_timeout(&overload_addr, Duration::from_millis(200));
+        handle.join().expect("join acceptor");
+    }
+}

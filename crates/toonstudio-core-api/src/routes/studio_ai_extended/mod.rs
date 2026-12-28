@@ -182,8 +182,8 @@ pub fn handle(
     Ok(None)
 }
 
-pub(super) fn json_no_store(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+pub(super) fn json_no_store(status: u16, value: &impl serde::Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", "no-store, max-age=0");
     res
 }

@@ -30,7 +30,12 @@ export const ROOT = resolve(dirname(MODULE_PATH), "..");
 
 export const REQUIRED_ONPOD_CONFIRM = "CONFIRM-ONPOD-TOONSTUDIO-API";
 export const STANDALONE_IMAGE_TAG_SUFFIX = "-rust-standalone";
-const ALLOWED_API_DOCKER_TARGETS = new Set(["runtime", "rust-standalone-runtime"]);
+export const PG17_RUNTIME_IMAGE_TAG_SUFFIX = "-rust-pg17";
+const ALLOWED_API_DOCKER_TARGETS = new Set([
+  "runtime",
+  "rust-standalone-runtime",
+  "rust-pg17-runtime",
+]);
 const IMAGE_REPO = "ghcr.io/blue45f/toonspectrum-core-api";
 
 export function resolveTargetImageTag({
@@ -44,17 +49,23 @@ export function resolveTargetImageTag({
   const target = String(apiDockerTarget || "").trim();
   if (target && !ALLOWED_API_DOCKER_TARGETS.has(target)) {
     throw new Error(
-      "[cloud-deploy:onpod] API_DOCKER_TARGET은 runtime 또는 rust-standalone-runtime만 허용됩니다.",
+      "[cloud-deploy:onpod] API_DOCKER_TARGET은 runtime, rust-standalone-runtime 또는 rust-pg17-runtime만 허용됩니다.",
     );
   }
   const standardTag = releaseSha;
   const standaloneTag = `${releaseSha}${STANDALONE_IMAGE_TAG_SUFFIX}`;
-  const expectedFromTarget = target === "rust-standalone-runtime" ? standaloneTag : standardTag;
+  const pg17RuntimeTag = `${releaseSha}${PG17_RUNTIME_IMAGE_TAG_SUFFIX}`;
+  const expectedFromTarget =
+    target === "rust-standalone-runtime"
+      ? standaloneTag
+      : target === "rust-pg17-runtime"
+        ? pg17RuntimeTag
+        : standardTag;
   const rawTag = String(imageTag || "").trim();
   if (!rawTag) return expectedFromTarget;
-  if (rawTag !== standardTag && rawTag !== standaloneTag) {
+  if (rawTag !== standardTag && rawTag !== standaloneTag && rawTag !== pg17RuntimeTag) {
     throw new Error(
-      "[cloud-deploy:onpod] IMAGE_TAG는 <40자리-sha> 또는 <40자리-sha>-rust-standalone 형식이며 RELEASE_SHA와 일치해야 합니다.",
+      "[cloud-deploy:onpod] IMAGE_TAG는 <40자리-sha>, <40자리-sha>-rust-standalone 또는 <40자리-sha>-rust-pg17 형식이며 RELEASE_SHA와 일치해야 합니다.",
     );
   }
   if (target && rawTag !== expectedFromTarget) {

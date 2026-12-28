@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 pub use super::world_acoustic_ops::{
     change_acoustic_door, close_acoustic_session, get_acoustic_door_with_access_ro,
-    ChangeAcousticDoorInput,
+    ChangeAcousticDoorInput, ChangeAcousticDoorResult,
 };
 pub use super::world_acoustic::{
     get_acoustic_door_ro, get_current_world_publication, invalidate_acoustic_zone_leases,

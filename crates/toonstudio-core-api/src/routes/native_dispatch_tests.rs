@@ -516,3 +516,109 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
     .expect("ws handled");
     assert_eq!(ws_http.status, 426);
 }
+
+#[test]
+fn studio_project_graph_never_falls_through_to_in_memory_in_pg17_runtime() {
+    let mut state = CoreState::with_storage(
+        ServerConfig::from_env_map(|_| None).unwrap(),
+        Arc::new(InMemoryStorage::new()),
+        "pg17-direct",
+    );
+    state.config.runtime_mode = crate::config::CoreRuntimeMode::RustPg17Runtime;
+    assert!(state.rust_db_authoritative());
+    assert!(state.config.is_pg17_domain_enabled("studio-project-graph"));
+
+    let ctx = RequestContext {
+        request_id: "req-pg17-graph".into(),
+        auth_user: None,
+        auth_source: None,
+    };
+    // 1) Without pg_rw: fail closed 503 DATABASE_UNAVAILABLE (never InMemoryStorage).
+    let no_pool_err = route_native_request(
+        &make_req(
+            HttpMethod::Get,
+            "/api/studio-project-graph/unported-endpoint",
+            &[],
+        ),
+        &ctx,
+        None,
+        None,
+        None,
+        &state,
+        true,
+    )
+    .err()
+    .expect("unmatched path without pg_rw must fail closed 503");
+    assert_eq!(no_pool_err.status, 503);
+    assert_eq!(no_pool_err.body["code"], "DATABASE_UNAVAILABLE");
+    assert!(no_pool_err
+        .headers
+        .iter()
+        .any(|(k, v)| k.eq_ignore_ascii_case("cache-control")
+            && v == "private, no-store, max-age=0"));
+
+    // 2) With pg_rw attached: unmatched path hits STUDIO_PROJECT_GRAPH_PG17_UNAVAILABLE,
+    //    and core 18 routes enter handle_pg17_core (never studio_projects::handle(InMemoryStorage)).
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let closed_port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let pool = crate::pg_rw::PgRwPool::from_settings(&crate::pg_read::PgReadSettings {
+        dsn: format!("postgres://app:pw@127.0.0.1:{closed_port}/app?sslmode=disable"),
+        max_size: 1,
+        connection_mode: crate::pg_tls::PgConnectionMode::Direct,
+        extra_ca_paths: vec![],
+        cert_sha256_pin: None,
+    })
+    .unwrap();
+    state.pg_rw = Some(Arc::new(pool));
+
+    let unmatched = route_native_request(
+        &make_req(
+            HttpMethod::Get,
+            "/api/studio-project-graph/unported-endpoint",
+            &[],
+        ),
+        &ctx,
+        None,
+        None,
+        None,
+        &state,
+        true,
+    )
+    .err()
+    .expect("unmatched path in rust-pg17-runtime must fail closed 503");
+    assert_eq!(unmatched.status, 503);
+    assert_eq!(
+        unmatched.body["code"],
+        "STUDIO_PROJECT_GRAPH_PG17_UNAVAILABLE"
+    );
+    assert!(unmatched
+        .headers
+        .iter()
+        .any(|(k, v)| k.eq_ignore_ascii_case("cache-control")
+            && v == "private, no-store, max-age=0"));
+
+    let auth_ctx = RequestContext {
+        request_id: "req-pg17-graph-auth".into(),
+        auth_user: Some(crate::aes_gcm::VerifiedSession {
+            user_id: "u-1".into(),
+            session_version: 1,
+            expires_at_ms: u64::MAX,
+        }),
+        auth_source: Some(crate::security_middleware::AuthSource::Cookie),
+    };
+    let core_err = route_native_request(
+        &make_req(HttpMethod::Get, "/api/studio-project-graph/projects/p1", &[]),
+        &auth_ctx,
+        None,
+        None,
+        None,
+        &state,
+        true,
+    )
+    .err()
+    .expect("core route must hit handle_pg17_core and fail closed 503 against closed port");
+    assert_eq!(core_err.status, 503);
+    assert_eq!(core_err.body["code"], "DATABASE_UNAVAILABLE");
+    assert_eq!(core_err.body["capability"], "studio-project-graph");
+}

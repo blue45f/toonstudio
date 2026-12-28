@@ -11,7 +11,7 @@ use super::capture_attestation::canonical_sha256_pg;
 use super::world_acoustic::{
     lock_acoustic_work_tx, world_artifact_id_for, ACOUSTIC_DOOR_DEVICE,
     INCREMENT_ACOUSTIC_CLOCK_SQL, INSERT_WORLD_OP_SQL, INSERT_WORLD_RECEIPT_SQL,
-    INSERT_WORLD_REVISION_SQL, INSERT_WORLD_REV_PARENT_SQL, INVALIDATE_ZONE_LEASES_SQL,
+    INSERT_WORLD_REVISION_SQL, INSERT_WORLD_REV_PARENT_SQL,
     LOCK_WORLD_ARTIFACT_SQL, SELECT_NEXT_OP_SEQ_SQL, SELECT_WORLD_PUBLICATION_RO_SQL,
     SELECT_WORLD_RECEIPT_SQL, STUDIO_ACOUSTIC_RESOURCE_PREFIX, WORLD_ACOUSTIC_DOOR_COMMAND,
     WORLD_PUBLISH_COMMAND,
@@ -31,6 +31,14 @@ const CHECK_ALLOWED_WORK_MEMBERS_SQL: &str = r#"SELECT u.id::text FROM "user" u 
 const SELECT_ACOUSTIC_LEASE_FOR_CLOSE_SQL: &str = r#"SELECT lease."resourceId"::text, rc."actorUserId"::text FROM creator_work_live_lock lease LEFT JOIN studio_mutation_receipt rc ON rc."artifactId" = $3::text AND rc."idempotencyKeyHash" = lease."acquisitionId" AND rc.response->>'workId' = $1::text WHERE lease."workId" = $1::text AND lease."leaseId" = $2::text AND lease."resourceId" LIKE $4::text LIMIT 1"#;
 
 const DELETE_ACOUSTIC_LEASE_EXACT_SQL: &str = r#"DELETE FROM creator_work_live_lock WHERE "workId" = $1::text AND "leaseId" = $2::text AND "resourceId" = $3::text"#;
+
+const INVALIDATE_ZONE_LEASES_RETURNING_SQL: &str = r#"DELETE FROM creator_work_live_lock lease USING studio_mutation_receipt rc WHERE lease."workId" = $1::text AND lease."resourceId" LIKE $2::text AND rc."artifactId" = $3::text AND rc."idempotencyKeyHash" = lease."acquisitionId" AND rc.response->>'workId' = $1::text AND (rc.response->>'resourceId' = lease."resourceId" OR $5::text || (rc.response->>'conversationId') = lease."resourceId") AND COALESCE(rc.response->'input'->>'zoneId', rc.response->>'zoneId') = $4::text RETURNING rc.response"#;
+
+pub struct ChangeAcousticDoorResult {
+    pub door: Value,
+    pub replayed: bool,
+    pub invalidated_conversations: Vec<Value>,
+}
 
 pub struct ChangeAcousticDoorInput {
     pub work_id: String,
@@ -114,7 +122,7 @@ pub fn change_acoustic_door(
     pool: &PgRwPool,
     actor_id: &str,
     input: ChangeAcousticDoorInput,
-) -> Result<(Value, bool), PgRwError> {
+) -> Result<ChangeAcousticDoorResult, PgRwError> {
     let actor = require_user_401(actor_id)?;
     let wid = require_id(&input.work_id, MAX_IDENTIFIER_CHARS)?;
     let exp_world_id = require_id(&input.expected_world_id, MAX_IDENTIFIER_CHARS)?;
@@ -200,7 +208,11 @@ pub fn change_acoustic_door(
                         "같은 요청 ID가 다른 내용으로 이미 처리됐어요.",
                     ));
                 }
-                return Ok((prev.try_get(2).map_err(decode_err)?, true));
+                return Ok(ChangeAcousticDoorResult {
+                    door: prev.try_get(2).map_err(decode_err)?,
+                    replayed: true,
+                    invalidated_conversations: Vec::new(),
+                });
             }
             let prev_door = tx
                 .query_opt(
@@ -316,20 +328,29 @@ pub fn change_acoustic_door(
             .await
             .map_err(map_graph_pg_error)?;
             let prefix_like = format!("{STUDIO_ACOUSTIC_RESOURCE_PREFIX}%");
-            let removed = tx
-                .execute(
-                    INVALIDATE_ZONE_LEASES_SQL,
-                    &[&wid, &prefix_like, &aid, &zone_id],
+            let conv_prefix = format!("{STUDIO_ACOUSTIC_RESOURCE_PREFIX}conversation:");
+            let removed_rows = tx
+                .query(
+                    INVALIDATE_ZONE_LEASES_RETURNING_SQL,
+                    &[&wid, &prefix_like, &aid, &zone_id, &conv_prefix],
                 )
                 .await
                 .map_err(map_graph_pg_error)?;
-            if removed > 0 {
+            if !removed_rows.is_empty() {
                 let _ = tx
                     .query_opt(INCREMENT_ACOUSTIC_CLOCK_SQL, &[&wid])
                     .await
                     .map_err(map_graph_pg_error)?;
             }
-            Ok((state, false))
+            let mut invalidated_conversations = Vec::with_capacity(removed_rows.len());
+            for row in removed_rows {
+                invalidated_conversations.push(row.try_get::<_, Value>(0).map_err(decode_err)?);
+            }
+            Ok(ChangeAcousticDoorResult {
+                door: state,
+                replayed: false,
+                invalidated_conversations,
+            })
         })
     })
 }
@@ -398,5 +419,8 @@ mod tests {
         assert_no_runtime_ddl(DELETE_ACOUSTIC_LEASE_EXACT_SQL);
         assert_naive_utc_join_safe(DELETE_ACOUSTIC_LEASE_EXACT_SQL);
         assert_sequential_placeholders(DELETE_ACOUSTIC_LEASE_EXACT_SQL, 3);
+        assert_no_runtime_ddl(INVALIDATE_ZONE_LEASES_RETURNING_SQL);
+        assert_naive_utc_join_safe(INVALIDATE_ZONE_LEASES_RETURNING_SQL);
+        assert_sequential_placeholders(INVALIDATE_ZONE_LEASES_RETURNING_SQL, 5);
     }
 }

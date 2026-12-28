@@ -88,7 +88,12 @@ pub fn handle_with_state(
 ) -> Result<Option<HttpResponse>, ApiError> {
     let Some(route) = parse_feedback_route(&req.path) else { return Ok(None); };
     if !matches_method_for_route(&req.method, &route) { return Ok(None); }
-    if !state.uses_pg17_direct("feedback") { return handle(req, ctx, state.storage.as_ref()); }
+    if !state.uses_pg17_direct("feedback") {
+        if state.config.is_pg17_domain_enabled("feedback") {
+            return Err(database_unavailable_503("feedback"));
+        }
+        return handle(req, ctx, state.storage.as_ref());
+    }
     let Some(pool) = state.pg_rw.as_deref() else { return Err(database_unavailable_503("feedback")); };
     dispatch_pg17(route, req, ctx, pool).map(Some)
 }
@@ -437,6 +442,13 @@ mod tests {
         let err = dispatch_pg17(FeedbackRoute::Collection, &make_req(HttpMethod::Get, "/api/feedback/posts", json!({})), &user, &pool).err().unwrap();
         assert_eq!((err.status, err.body["code"].as_str(), err.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some("feedback")));
         assert!(!err.body.to_string().contains("hiddenPw"));
+
+        let mut pg_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("feedback".into());
+        let no_pool_state = CoreState::with_storage(pg_cfg, Arc::new(InMemoryStorage::new()), "pg17-direct");
+        let missing = handle_with_state(&make_req(HttpMethod::Get, "/api/feedback/posts", json!({})), &anon, &no_pool_state)
+            .err().expect("must fail closed 503 when pg_rw absent");
+        assert_eq!((missing.status, missing.body["code"].as_str(), missing.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some("feedback")));
     }
 
     #[test]

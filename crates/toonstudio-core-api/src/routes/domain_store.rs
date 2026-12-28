@@ -110,12 +110,12 @@ impl<T: Ledger> DomainState for Mutex<T> {
     }
 }
 
-pub(super) fn run_ledger<T: Ledger>(
+pub(super) fn run_ledger<T: Ledger, R>(
     state: &CoreState,
     ledger: &Mutex<T>,
     read: bool,
-    op: impl FnOnce(&mut T) -> Result<Value, ApiError>,
-) -> Result<Value, ApiError> {
+    op: impl FnOnce(&mut T) -> Result<R, ApiError>,
+) -> Result<R, ApiError> {
     state.journal.run(state, ledger, read, || {
         let mut data = ledger
             .lock()

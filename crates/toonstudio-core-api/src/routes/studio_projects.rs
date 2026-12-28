@@ -31,6 +31,9 @@ pub fn handle_library_with_state(
         return Ok(None);
     }
     if !state.uses_pg17_direct("studio-project-library") {
+        if state.config.is_pg17_domain_enabled("studio-project-library") {
+            return Err(database_unavailable_503("studio-project-library"));
+        }
         return handle(req, ctx, state.storage.as_ref());
     }
     let Some(pool) = state.pg_rw.as_deref() else {
@@ -739,5 +742,17 @@ mod tests {
         let parsed = json_of(got);
         assert_eq!(parsed["projects"].as_array().map(Vec::len), Some(1));
         assert_eq!(parsed["updatedAt"], "2026-10-02T00:00:00.000Z");
+
+        let mut pg_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("studio-project-library".into());
+        let no_pool_state = CoreState::with_storage(pg_cfg, Arc::new(InMemoryStorage::new()), "pg17-direct");
+        let missing = handle_library_with_state(
+            &make_req(HttpMethod::Get, "/api/studio-project-library", Bytes::new()),
+            &make_ctx(Some("user-1")),
+            &no_pool_state,
+        )
+        .err()
+        .expect("must fail closed 503 when pg_rw absent");
+        assert_eq!((missing.status, missing.body["code"].as_str(), missing.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some("studio-project-library")));
     }
 }

@@ -14,8 +14,8 @@ use crate::crypto::{parse_iso8601_ms, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
 
-pub(super) fn private_no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+pub(super) fn private_no_store_json(status: u16, value: &impl serde::Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", "private, no-store, max-age=0");
     res
 }
@@ -90,11 +90,10 @@ pub(super) fn dispatch(
     let now_ms = unix_timestamp_ms();
     match action {
         RouteAction::SharedProjects => {
-            let val = run_ledger(state, ledger, true, |data| {
-                let items = data.list_shared_projects(&actor_id);
-                Ok(serde_json::to_value(items).unwrap_or_else(|_| json!([])))
+            let items = run_ledger(state, ledger, true, |data| {
+                Ok(data.list_shared_projects(&actor_id))
             })?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &items))
         }
         RouteAction::GetAccess { project_id } => {
             let project_id = parse_project_id(project_id)?;
@@ -197,15 +196,14 @@ pub(super) fn dispatch(
         RouteAction::ListMembers { project_id } => {
             let project_id = parse_project_id(project_id)?;
             let owner_id = resolve_owner_id(req, &actor_id)?;
-            let val = run_ledger(state, ledger, true, |data| {
+            let list = run_ledger(state, ledger, true, |data| {
                 let access = data.access_for(&actor_id, &owner_id, &project_id, now_ms);
                 if !access.permissions.read {
                     return Err(forbidden_doc("이 프로젝트 멤버를 볼 권한이 없어요."));
                 }
-                let list = data.list_members(&owner_id, &project_id);
-                Ok(serde_json::to_value(list).unwrap_or_else(|_| json!([])))
+                Ok(data.list_members(&owner_id, &project_id))
             })?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &list))
         }
         RouteAction::SaveMember {
             project_id,
@@ -241,8 +239,8 @@ pub(super) fn dispatch(
                     ));
                 }
             }
-            let val = run_ledger(state, ledger, false, |data| {
-                let saved = data.save_member(super::ledger::SaveMemberInput {
+            let saved = run_ledger(state, ledger, false, |data| {
+                Ok(data.save_member(super::ledger::SaveMemberInput {
                     owner_id: &actor_id,
                     project_id: &project_id,
                     member_id: &member_id,
@@ -250,10 +248,9 @@ pub(super) fn dispatch(
                     role: &role,
                     expires_at,
                     now_ms,
-                });
-                Ok(serde_json::to_value(saved).unwrap_or(Value::Null))
+                }))
             })?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &saved))
         }
         RouteAction::RevokeMember {
             project_id,
@@ -261,9 +258,8 @@ pub(super) fn dispatch(
         } => {
             let project_id = parse_project_id(project_id)?;
             let member_id = parse_user_id(member_id, "멤버")?;
-            let val = run_ledger(state, ledger, false, |data| {
-                let revoked = data
-                    .revoke_member(&actor_id, &project_id, &member_id, now_ms)
+            let revoked = run_ledger(state, ledger, false, |data| {
+                data.revoke_member(&actor_id, &project_id, &member_id, now_ms)
                     .ok_or_else(|| {
                         ApiError::new(
                             404,
@@ -274,18 +270,16 @@ pub(super) fn dispatch(
                                 "message": "철회할 멤버를 찾지 못했어요.",
                             }),
                         )
-                    })?;
-                Ok(serde_json::to_value(revoked).unwrap_or(Value::Null))
+                    })
             })?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &revoked))
         }
         RouteAction::RespondMemberInvite { project_id } => {
             let project_id = parse_project_id(project_id)?;
             let (owner_id, accept) = parse_respond_invite_body(&req.body)?;
             let owner_id = parse_user_id(&owner_id, "소유자")?;
-            let val = run_ledger(state, ledger, false, |data| {
-                let updated = data
-                    .respond_member_invite(&owner_id, &project_id, &actor_id, accept, now_ms)
+            let updated = run_ledger(state, ledger, false, |data| {
+                data.respond_member_invite(&owner_id, &project_id, &actor_id, accept, now_ms)
                     .ok_or_else(|| {
                         ApiError::new(
                             404,
@@ -296,10 +290,9 @@ pub(super) fn dispatch(
                                 "message": "응답할 초대를 찾지 못했어요.",
                             }),
                         )
-                    })?;
-                Ok(serde_json::to_value(updated).unwrap_or(Value::Null))
+                    })
             })?;
-            Ok(private_no_store_json(201, &val))
+            Ok(private_no_store_json(201, &updated))
         }
     }
 }

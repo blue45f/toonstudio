@@ -596,14 +596,14 @@ pub(super) fn spreadsheet_safe_csv_cell(raw: &str) -> String {
     }
 }
 
-pub(super) fn json_no_store(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+pub(super) fn json_no_store(status: u16, value: &impl serde::Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", CACHE_NO_STORE);
     res
 }
 
-pub(super) fn json_private_no_store(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+pub(super) fn json_private_no_store(status: u16, value: &impl serde::Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", CACHE_PRIVATE_NO_STORE);
     res
 }

@@ -145,7 +145,7 @@ pub(super) fn handle_rights_bom_attest(
             None
         }
     } else if !requested_job_id.is_empty() {
-        let val = run_ledger(state, ledger, true, |g| {
+        let job = run_ledger(state, ledger, true, |g| {
             let job = g
                 .three_d_jobs
                 .jobs
@@ -161,11 +161,11 @@ pub(super) fn handle_rights_bom_attest(
                     "완료(ready) 상태이며 내부 아티팩트가 확정된 3D 작업만 증명할 수 있어요.",
                 ));
             }
-            Ok(serde_json::to_value(job).unwrap_or(Value::Null))
+            Ok(job.clone())
         })?;
-        serde_json::from_value(val).ok()
+        Some(job)
     } else if raw_provider != "local-parametric" {
-        let val = run_ledger(state, ledger, true, |g| {
+        let found_job = run_ledger(state, ledger, true, |g| {
             let found = g.three_d_jobs.jobs.values().find(|j| {
                 if j.user_id != user_id || j.state != "ready" {
                     return false;
@@ -177,13 +177,13 @@ pub(super) fn handle_rights_bom_attest(
                     || (!raw_asset_id.is_empty() && (j.id == raw_asset_id || rev.id == raw_asset_id))
             });
             match found {
-                Some(job) => Ok(serde_json::to_value(job).unwrap_or(Value::Null)),
+                Some(job) => Ok(job.clone()),
                 None => Err(ApiError::bad_request(
                     "외부 AI 3D 에셋의 Rights BOM 증적은 본인 계정의 완료된 3D 생성 작업 원장(jobId)이 확인된 경우에만 발급할 수 있어요(Fail-Closed).",
                 )),
             }
         })?;
-        serde_json::from_value(val).ok()
+        Some(found_job)
     } else {
         None
     };

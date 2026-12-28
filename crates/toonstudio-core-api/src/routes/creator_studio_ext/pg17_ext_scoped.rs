@@ -15,11 +15,17 @@ use super::role_workspace::{
     default_role_workspace_doc, is_role_project_key, validate_role_workspace_doc,
 };
 use super::scoped_write::{apply_scoped_command, project_scoped_policy};
-use super::{is_opaque_id, is_scoped_work_id};
+use super::is_scoped_work_id;
 use crate::crypto::{format_iso8601_utc, sha256_hex, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::pg_rw::creator::production_and_workflow as pg_prod;
-use crate::pg_rw::PgRwPool;
+use crate::pg_rw::creator::review_task_completion::{
+    self as pg_rc, REVIEW_COMPLETION_ERR_PREFIX,
+};
+use crate::pg_rw::studio_project_graph::handoff_envelope_basis::{
+    is_identity_id, is_opaque_task_id,
+};
+use crate::pg_rw::{PgRwError, PgRwPool};
 use crate::security_middleware::{ApiError, RequestContext};
 
 pub(super) fn get_role_workspace(
@@ -264,88 +270,22 @@ pub(super) fn manage_scoped_write(
     Ok(clean_json_resp(200, out))
 }
 
-fn inspect_pg17_review_task(
-    ws: &Value,
-    work_id: &str,
-    task_id: &str,
-) -> Result<(i32, Value, String), ApiError> {
-    let rev = ws
-        .get("revision")
-        .and_then(Value::as_i64)
-        .and_then(|v| i32::try_from(v).ok())
-        .ok_or_else(|| with_no_store_err(completion_err(404, "not-found")))?;
-    let updated_at = ws.get("updatedAt").cloned().unwrap_or(Value::Null);
-    let doc = ws
-        .get("document")
-        .ok_or_else(|| with_no_store_err(completion_err(404, "not-found")))?;
-    let task = doc
-        .get("tasks")
-        .and_then(Value::as_array)
-        .and_then(|arr| {
-            arr.iter()
-                .find(|t| t.get("id").and_then(Value::as_str) == Some(task_id))
-        })
-        .ok_or_else(|| with_no_store_err(completion_err(404, "not-found")))?;
-    let review_ref = task
-        .get("reviewRef")
-        .filter(|v| v.pointer("/subject/workId").and_then(Value::as_str) == Some(work_id))
-        .ok_or_else(|| with_no_store_err(completion_err(404, "not-found")))?;
-    let handoff_id = review_ref
-        .get("handoffId")
-        .and_then(Value::as_str)
-        .ok_or_else(|| with_no_store_err(completion_err(400, "criteria")))?;
-    let handoff = doc
-        .get("handoffs")
-        .and_then(Value::as_array)
-        .and_then(|arr| {
-            arr.iter()
-                .find(|h| h.get("id").and_then(Value::as_str) == Some(handoff_id))
-        })
-        .ok_or_else(|| with_no_store_err(completion_err(400, "criteria")))?;
-    let criteria = handoff
-        .get("acceptanceCriteria")
-        .and_then(Value::as_array)
-        .filter(|a| !a.is_empty())
-        .ok_or_else(|| with_no_store_err(completion_err(400, "criteria")))?;
-    if handoff.get("hierarchyNodeId") != task.get("hierarchyNodeId") {
-        return Err(with_no_store_err(completion_err(400, "criteria")));
+fn map_completion_err(err: PgRwError) -> ApiError {
+    if let PgRwError::Conflict {
+        code: Some(ref c), ..
+    } = err
+    {
+        if let Some(short) = c.strip_prefix(REVIEW_COMPLETION_ERR_PREFIX) {
+            let status = match short {
+                "forbidden" => 403,
+                "not-found" => 404,
+                "conflict" | "idempotency" => 409,
+                _ => 400,
+            };
+            return with_no_store_err(completion_err(status, short));
+        }
     }
-    let subject = review_ref
-        .get("subject")
-        .cloned()
-        .ok_or_else(|| with_no_store_err(completion_err(400, "source")))?;
-    let resolution = json!({
-        "revisionId": subject.get("revisionId").cloned().unwrap_or_else(|| json!("rev-resolved")),
-        "resolvedBy": "owner",
-        "updatedAt": updated_at,
-    });
-    let proof_digest = sha256_hex(
-        json!({
-            "taskId": task_id,
-            "reviewRef": review_ref,
-            "criteria": criteria,
-            "resolution": resolution,
-        })
-        .to_string()
-        .as_bytes(),
-    );
-    Ok((
-        rev,
-        json!({
-            "workId": work_id,
-            "taskId": task_id,
-            "taskTitle": task.get("title").cloned().unwrap_or_else(|| json!("")),
-            "commentBody": task.get("title").cloned().unwrap_or_else(|| json!("")),
-            "reference": review_ref,
-            "replacement": subject,
-            "criteria": criteria,
-            "resolution": resolution,
-            "baseRevision": rev,
-            "proofDigest": proof_digest,
-            "evidence": Value::Null,
-        }),
-        proof_digest,
-    ))
+    map_pg_rw_err(err)
 }
 
 pub(super) fn read_review_task_completion(
@@ -355,19 +295,12 @@ pub(super) fn read_review_task_completion(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_actor_403(ctx)?;
-    if !is_opaque_id(work_id, 160) || !is_opaque_id(task_id, 160) {
+    if !is_identity_id(work_id) || !is_opaque_task_id(task_id) {
         return Err(with_no_store_err(completion_err(400, "criteria")));
     }
-    let work = load_work_access_pg17(pool, work_id, actor)?
-        .ok_or_else(|| with_no_store_err(completion_err(404, "not-found")))?;
-    if !work.access.edit {
-        return Err(with_no_store_err(completion_err(403, "forbidden")));
-    }
-    let ws = pg_prod::get_production_workspace(pool, actor, work_id)
-        .map_err(map_pg_rw_err)?
-        .ok_or_else(|| with_no_store_err(completion_err(404, "not-found")))?;
-    let (_, ctx_json, _) = inspect_pg17_review_task(&ws, work_id, task_id)?;
-    Ok(clean_json_resp(200, ctx_json))
+    let out = pg_rc::read_review_task_completion(pool, actor, work_id, task_id)
+        .map_err(map_completion_err)?;
+    Ok(clean_json_resp(200, out))
 }
 
 pub(super) fn complete_review_task(
@@ -378,75 +311,13 @@ pub(super) fn complete_review_task(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_actor_403(ctx)?;
-    if !is_opaque_id(work_id, 160) || !is_opaque_id(task_id, 160) {
+    if !is_identity_id(work_id) || !is_opaque_task_id(task_id) {
         return Err(with_no_store_err(completion_err(400, "criteria")));
-    }
-    let work = load_work_access_pg17(pool, work_id, actor)?
-        .ok_or_else(|| with_no_store_err(completion_err(404, "not-found")))?;
-    if !work.access.edit {
-        return Err(with_no_store_err(completion_err(403, "forbidden")));
     }
     let parsed = parse_json_no_store(req)?;
-    let obj = body_obj_checked(
-        &parsed,
-        &["requestId", "baseRevision", "proofDigest", "confirmedCriteria"],
-        "작업과 검수 근거를 다시 확인해 주세요.",
-    )
-    .map_err(|_| with_no_store_err(completion_err(400, "criteria")))?;
-    let request_id = obj
-        .get("requestId")
-        .and_then(Value::as_str)
-        .filter(|s| is_opaque_id(s, 160))
-        .ok_or_else(|| with_no_store_err(completion_err(400, "criteria")))?;
-    let base_rev = obj
-        .get("baseRevision")
-        .and_then(Value::as_i64)
-        .filter(|&r| (1..=i32::MAX as i64).contains(&r))
-        .ok_or_else(|| with_no_store_err(completion_err(400, "criteria")))?
-        as i32;
-    let proof_digest_in = obj
-        .get("proofDigest")
-        .and_then(Value::as_str)
-        .filter(|s| s.len() == 64)
-        .ok_or_else(|| with_no_store_err(completion_err(400, "criteria")))?;
-    let confirmed_criteria = obj
-        .get("confirmedCriteria")
-        .and_then(Value::as_array)
-        .ok_or_else(|| with_no_store_err(completion_err(400, "criteria")))?;
-    let ws = pg_prod::get_production_workspace(pool, actor, work_id)
-        .map_err(map_pg_rw_err)?
-        .ok_or_else(|| with_no_store_err(completion_err(404, "not-found")))?;
-    let (cur_rev, mut ctx_json, proof_digest) = inspect_pg17_review_task(&ws, work_id, task_id)?;
-    if cur_rev != base_rev || proof_digest != proof_digest_in {
-        return Err(with_no_store_err(completion_err(409, "conflict")));
-    }
-    if ctx_json.get("criteria").and_then(Value::as_array) != Some(confirmed_criteria) {
-        return Err(with_no_store_err(completion_err(400, "criteria")));
-    }
-    let completed_at = format_iso8601_utc(unix_timestamp_ms());
-    let done = pg_prod::complete_review_task(pool, actor, work_id, base_rev, task_id, &completed_at)
-        .map_err(map_pg_rw_err)?;
-    let next_rev = done.get("revision").and_then(Value::as_i64).unwrap_or(i64::from(base_rev) + 1);
-    let receipt = json!({
-        "contract": "studio-review-task-completion-v1",
-        "workId": work_id,
-        "taskId": task_id,
-        "requestId": request_id,
-        "reference": ctx_json["reference"],
-        "replacement": ctx_json["replacement"],
-        "criteria": ctx_json["criteria"],
-        "resolution": ctx_json["resolution"],
-        "proofDigest": proof_digest,
-        "workspaceRevision": next_rev,
-        "completedBy": actor,
-        "completedAt": completed_at,
-    });
-    if let Some(map) = ctx_json.as_object_mut() {
-        map.insert("baseRevision".into(), json!(next_rev));
-        map.insert(
-            "evidence".into(),
-            json!({ "receipt": receipt, "current": true }),
-        );
-    }
-    Ok(clean_json_resp(200, ctx_json))
+    let input = pg_rc::parse_completion_input(&parsed)
+        .map_err(|code| with_no_store_err(completion_err(400, code)))?;
+    let out = pg_rc::complete_review_task(pool, actor, work_id, task_id, input)
+        .map_err(map_completion_err)?;
+    Ok(clean_json_resp(200, out))
 }

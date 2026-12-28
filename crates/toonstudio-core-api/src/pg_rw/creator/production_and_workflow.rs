@@ -8,11 +8,14 @@
 use serde_json::{json, Value};
 use tokio_postgres::Row;
 
+use crate::pg_rw::creator::review_task_completion::{
+    record_completion_invalidations_tx, MONOTONIC_WS_CLOCK_SQL, NOW_UTC_US_SQL,
+};
 use crate::pg_rw::creator::{
     conflict_with_code, decode_err, is_sha256_hex, lock_user_then_work_tx, map_creator_pg_error,
-    normalize_id, require_active_user_for_share_tx, require_actor_id, require_iso8601_utc,
-    require_json_object, ERR_CODE_IDEMPOTENCY_CONFLICT, ERR_CODE_REVISION_CONFLICT, FORBIDDEN_MSG,
-    INVALID_INPUT_MSG, MAX_ID_UTF16_LEN, MAX_SCOPED_MUTATION_ID_UTF16_LEN, WORK_NOT_FOUND_MSG,
+    normalize_id, require_active_user_for_share_tx, require_actor_id, require_json_object,
+    ERR_CODE_IDEMPOTENCY_CONFLICT, ERR_CODE_REVISION_CONFLICT, FORBIDDEN_MSG, INVALID_INPUT_MSG,
+    MAX_ID_UTF16_LEN, MAX_SCOPED_MUTATION_ID_UTF16_LEN, WORK_NOT_FOUND_MSG,
 };
 use crate::pg_rw::{PgRwError, PgRwPool};
 
@@ -34,12 +37,11 @@ pub const MAX_SCOPED_ARRAY_LEN: usize = 100_000;
 const WORKSPACE_NOT_FOUND_MSG: &str = "제작 작업공간을 찾을 수 없어요.";
 const REVISION_CONFLICT_MSG: &str = "다른 곳에서 먼저 저장되었어요. 최신 버전을 확인해 주세요.";
 const IDEMPOTENCY_CONFLICT_MSG: &str = "같은 요청 식별자로 다른 내용이 전송되었어요.";
-const TASK_NOT_FOUND_MSG: &str = "완료 처리할 검토 작업을 찾을 수 없어요.";
 
 const GET_PRODUCTION_WORKSPACE_CLIENT_SQL: &str = r#"SELECT pw."workId"::text, pw."revision"::int4, pw."document", pw."updatedBy"::text, to_char((pw."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((pw."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work_production_workspace" AS pw INNER JOIN public."creator_work" AS w ON w."id" = pw."workId" WHERE pw."workId" = $1::text AND w."deletedAt" IS NULL AND (w."userId" = $2::text OR EXISTS (SELECT 1 FROM public."creator_work_collaborator" AS c WHERE c."workId" = w."id" AND c."userId" = $2::text AND c."status" = 'active')) LIMIT 1"#;
 const LOCK_PRODUCTION_WORKSPACE_SQL: &str = r#"SELECT "revision"::int4, "document" FROM public."creator_work_production_workspace" WHERE "workId" = $1::text LIMIT 1 FOR UPDATE"#;
-const INSERT_PRODUCTION_WORKSPACE_SQL: &str = r#"INSERT INTO public."creator_work_production_workspace" ("workId", "revision", "document", "updatedBy", "createdAt", "updatedAt") VALUES ($1::text, 1, $2::jsonb, $3::text, now(), now()) RETURNING "revision"::int4, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
-const UPDATE_PRODUCTION_WORKSPACE_SQL: &str = r#"UPDATE public."creator_work_production_workspace" SET "revision" = "revision" + 1, "document" = $3::jsonb, "updatedBy" = $4::text, "updatedAt" = now() WHERE "workId" = $1::text AND "revision" = $2::int4 RETURNING "revision"::int4, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
+const INSERT_PRODUCTION_WORKSPACE_SQL: &str = r#"INSERT INTO public."creator_work_production_workspace" ("workId", "revision", "document", "updatedBy", "createdAt", "updatedAt") VALUES ($1::text, 1, $2::jsonb, $3::text, $4::text::timestamptz, $4::text::timestamptz) RETURNING "revision"::int4, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')"#;
+const UPDATE_PRODUCTION_WORKSPACE_SQL: &str = r#"UPDATE public."creator_work_production_workspace" SET "revision" = "revision" + 1, "document" = $3::jsonb, "updatedBy" = $4::text, "updatedAt" = $5::text::timestamptz WHERE "workId" = $1::text AND "revision" = $2::int4 RETURNING "revision"::int4, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')"#;
 const GET_PERSONAL_KIT_CLIENT_SQL: &str = r#"SELECT "userId"::text, "revision"::int4, "document", to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_studio_personal_kit" WHERE "userId" = $1::text LIMIT 1"#;
 const UPSERT_PERSONAL_KIT_SQL: &str = r#"INSERT INTO public."creator_studio_personal_kit" ("userId", "revision", "document", "createdAt", "updatedAt") VALUES ($1::text, 1, $2::jsonb, now(), now()) ON CONFLICT ("userId") DO UPDATE SET "revision" = public."creator_studio_personal_kit"."revision" + 1, "document" = EXCLUDED."document", "updatedAt" = now() WHERE public."creator_studio_personal_kit"."revision" = $3::int4 RETURNING "revision"::int4, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 const GET_ROLE_PREF_CLIENT_SQL: &str = r#"SELECT "userId"::text, "projectKey"::text, "revision"::int4, "document", to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_role_workspace_preference" WHERE "userId" = $1::text AND "projectKey" = $2::text LIMIT 1"#;
@@ -146,7 +148,7 @@ pub fn get_production_workspace(pool: &PgRwPool, actor_id: &str, work_id: &str) 
     })
 }
 
-pub fn save_production_workspace(pool: &PgRwPool, actor_id: &str, work_id: &str, expected_revision: i32, document: Value) -> Result<Value, PgRwError> {
+pub fn save_production_workspace(pool: &PgRwPool, actor_id: &str, work_id: &str, expected_revision: i32, mut document: Value) -> Result<Value, PgRwError> {
     let actor = require_actor_id(actor_id)?;
     let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
     if expected_revision < 0 { return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string())); }
@@ -156,10 +158,33 @@ pub fn save_production_workspace(pool: &PgRwPool, actor_id: &str, work_id: &str,
             let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
             if work.is_deleted { return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string())); }
             if work.owner_user_id != locked_actor.user_id { return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string())); }
-            let row = if expected_revision == 0 {
-                tx.query_one(INSERT_PRODUCTION_WORKSPACE_SQL, &[&wid, &document, &actor]).await.map_err(map_creator_pg_error)?
+            let stored = tx.query_opt(LOCK_PRODUCTION_WORKSPACE_SQL, &[&wid]).await.map_err(map_creator_pg_error)?;
+            let (current_rev, current_doc) = match stored {
+                Some(ref r) => (r.try_get::<_, i32>(0).map_err(decode_err)?, r.try_get::<_, Value>(1).map_err(decode_err)?),
+                None => (0, json!({ "scopeKey": format!("work:{wid}"), "tasks": [], "hierarchy": [], "handoffs": [] })),
+            };
+            if current_rev != expected_revision {
+                return Err(conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG));
+            }
+            let next_revision = current_rev.checked_add(1).ok_or_else(|| conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG))?;
+            let now: String = if stored.is_some() {
+                tx.query_opt(MONOTONIC_WS_CLOCK_SQL, &[&wid, &current_rev]).await.map_err(map_creator_pg_error)?
+                    .ok_or_else(|| conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG))?
+                    .try_get(0).map_err(decode_err)?
             } else {
-                tx.query_opt(UPDATE_PRODUCTION_WORKSPACE_SQL, &[&wid, &expected_revision, &document, &actor]).await.map_err(map_creator_pg_error)?
+                tx.query_one(NOW_UTC_US_SQL, &[]).await.map_err(map_creator_pg_error)?.try_get(0).map_err(decode_err)?
+            };
+            if let Some(doc_obj) = document.as_object_mut() {
+                doc_obj.insert("revision".to_string(), json!(next_revision));
+                doc_obj.insert("scopeKey".to_string(), json!(format!("work:{wid}")));
+                doc_obj.insert("updatedAt".to_string(), json!(now));
+                doc_obj.insert("inviteToken".to_string(), Value::Null);
+            }
+            record_completion_invalidations_tx(tx, &actor, &wid, &current_doc, &document, next_revision, &now).await?;
+            let row = if stored.is_none() {
+                tx.query_one(INSERT_PRODUCTION_WORKSPACE_SQL, &[&wid, &document, &actor, &now]).await.map_err(map_creator_pg_error)?
+            } else {
+                tx.query_opt(UPDATE_PRODUCTION_WORKSPACE_SQL, &[&wid, &expected_revision, &document, &actor, &now]).await.map_err(map_creator_pg_error)?
                     .ok_or_else(|| conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG))?
             };
             Ok(json!({ "workId": wid, "revision": row.try_get::<_, i32>(0).map_err(decode_err)?, "updatedAt": row.try_get::<_, String>(1).map_err(decode_err)? }))
@@ -188,53 +213,11 @@ pub fn append_handoff_envelope(pool: &PgRwPool, actor_id: &str, work_id: &str, e
                 return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string()));
             };
             handoffs.push(handoff_envelope);
-            let row = tx.query_one(UPDATE_PRODUCTION_WORKSPACE_SQL, &[&wid, &expected_revision, &doc, &actor]).await.map_err(map_creator_pg_error)?;
+            let now: String = tx.query_opt(MONOTONIC_WS_CLOCK_SQL, &[&wid, &expected_revision]).await.map_err(map_creator_pg_error)?
+                .ok_or_else(|| conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG))?
+                .try_get(0).map_err(decode_err)?;
+            let row = tx.query_one(UPDATE_PRODUCTION_WORKSPACE_SQL, &[&wid, &expected_revision, &doc, &actor, &now]).await.map_err(map_creator_pg_error)?;
             Ok(json!({ "workId": wid, "revision": row.try_get::<_, i32>(0).map_err(decode_err)?, "updatedAt": row.try_get::<_, String>(1).map_err(decode_err)? }))
-        })
-    })
-}
-
-pub fn complete_review_task(
-    pool: &PgRwPool,
-    actor_id: &str,
-    work_id: &str,
-    expected_revision: i32,
-    task_id: &str,
-    completed_at_iso: &str,
-) -> Result<Value, PgRwError> {
-    let actor = require_actor_id(actor_id)?;
-    let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
-    let tid = normalize_id(task_id, MAX_ID_UTF16_LEN, TASK_NOT_FOUND_MSG)?;
-    let completed_at = require_iso8601_utc(completed_at_iso, INVALID_INPUT_MSG)?;
-    if expected_revision < 1 { return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string())); }
-    pool.with_rw_tx(move |tx| {
-        Box::pin(async move {
-            let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
-            if work.is_deleted { return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string())); }
-            if work.owner_user_id != locked_actor.user_id { return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string())); }
-            let Some(ws) = tx.query_opt(LOCK_PRODUCTION_WORKSPACE_SQL, &[&wid]).await.map_err(map_creator_pg_error)? else {
-                return Err(PgRwError::NotFound(WORKSPACE_NOT_FOUND_MSG.to_string()));
-            };
-            if ws.try_get::<_, i32>(0).map_err(decode_err)? != expected_revision {
-                return Err(conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG));
-            }
-            let mut doc: Value = ws.try_get(1).map_err(decode_err)?;
-            let mut updated_found = false;
-            if let Some(tasks) = doc.get_mut("tasks").and_then(Value::as_array_mut) {
-                for task in tasks {
-                    if task.get("id").and_then(Value::as_str) == Some(tid.as_str()) {
-                        if let Some(map) = task.as_object_mut() {
-                            map.insert("status".to_string(), Value::String("done".to_string()));
-                            map.insert("completedAt".to_string(), Value::String(completed_at.clone()));
-                            map.insert("completedBy".to_string(), Value::String(actor.clone()));
-                            updated_found = true;
-                        }
-                    }
-                }
-            }
-            if !updated_found { return Err(PgRwError::NotFound(TASK_NOT_FOUND_MSG.to_string())); }
-            let row = tx.query_one(UPDATE_PRODUCTION_WORKSPACE_SQL, &[&wid, &expected_revision, &doc, &actor]).await.map_err(map_creator_pg_error)?;
-            Ok(json!({ "workId": wid, "taskId": tid, "revision": row.try_get::<_, i32>(0).map_err(decode_err)?, "updatedAt": row.try_get::<_, String>(1).map_err(decode_err)? }))
         })
     })
 }
@@ -393,7 +376,7 @@ mod tests {
 
     const ALL_SQL: [(&str, usize); 12] = [
         (GET_PRODUCTION_WORKSPACE_CLIENT_SQL, 2), (LOCK_PRODUCTION_WORKSPACE_SQL, 1),
-        (INSERT_PRODUCTION_WORKSPACE_SQL, 3), (UPDATE_PRODUCTION_WORKSPACE_SQL, 4),
+        (INSERT_PRODUCTION_WORKSPACE_SQL, 4), (UPDATE_PRODUCTION_WORKSPACE_SQL, 5),
         (GET_PERSONAL_KIT_CLIENT_SQL, 1), (UPSERT_PERSONAL_KIT_SQL, 3),
         (GET_ROLE_PREF_CLIENT_SQL, 2), (UPSERT_ROLE_PREF_SQL, 4),
         (GET_SCOPED_POLICY_CLIENT_SQL, 2), (UPSERT_SCOPED_POLICY_SQL, 7),
