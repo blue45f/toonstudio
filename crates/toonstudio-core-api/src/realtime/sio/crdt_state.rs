@@ -72,6 +72,7 @@ pub enum CrdtStoreError {
     InvalidPayload,
     UpdateIdConflict,
     Forbidden,
+    ReaderUpgradeRequired(Vec<String>),
     Backpressure,
     StorageCorruption,
     Internal,
@@ -459,6 +460,12 @@ pub(crate) fn map_store_error(err: CrdtStoreError) -> Value {
             "forbidden",
             "현재 편집 배정이나 권한을 확인할 수 없어요. 초안을 보존하고 배정을 다시 확인하세요.",
         ),
+        CrdtStoreError::ReaderUpgradeRequired(required) => serde_json::json!({
+            "ok": false,
+            "code": "reader_upgrade_required",
+            "message": "원고의 보존된 편집 정보를 읽을 수 있는 앱으로 업데이트해 주세요.",
+            "requiredReaderCapabilities": required,
+        }),
         CrdtStoreError::Backpressure => ack_err(
             "rate_limited",
             "공동 편집 요청이 밀려 있어요. 잠시 후 자동으로 다시 시도해요.",

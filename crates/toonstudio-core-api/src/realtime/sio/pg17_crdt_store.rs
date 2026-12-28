@@ -15,6 +15,11 @@ use crate::realtime::sio::crdt_state::{
     CrdtApplyUpdateInput, CrdtApplyUpdateOutput, CrdtPersistenceStore, CrdtStoreError,
     CrdtSyncPayload,
 };
+use crate::realtime::sio::pg17_crdt_guards::{
+    check_deletion_root_monotonicity, check_no_client_raster_checkpoint_write,
+    decode_yjs_v1_strict, enforce_reader_capabilities, extract_required_reader_capabilities,
+    update_mentions_deletion_root, validate_deletion_root_state,
+};
 use crate::realtime::sio::room_types::{has_control_char, is_valid_rfc_uuid, MAX_WORK_ID_LEN};
 use crate::realtime::yjs_protocol_v1;
 
@@ -30,6 +35,7 @@ pub(crate) struct ValidatedHydration {
     pub(crate) server_sequence: i64,
     pub(crate) update_count: usize,
     pub(crate) total_update_bytes: usize,
+    pub(crate) required_reader_capabilities: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +43,7 @@ pub(crate) struct CandidateValidation {
     pub(crate) merged_state: Vec<u8>,
     pub(crate) server_state_vector: Vec<u8>,
     pub(crate) should_compact: bool,
+    pub(crate) required_reader_capabilities: Vec<String>,
 }
 
 pub struct Pg17CrdtPersistenceStore {
@@ -64,13 +71,22 @@ pub(crate) fn validate_and_merge_hydration(
         hydration.updates.len() + usize::from(hydration.snapshot.is_some()),
     );
     let mut prev_seq = 0i64;
+    let mut deletion_root_seen = false;
+    let mut rolling_state: Option<(Vec<u8>, yjs_protocol_v1::YjsUpdate)> = None;
     if let Some(snap) = hydration.snapshot.as_ref() {
         if snap.compacted_sequence < 0
             || snap.snapshot.is_empty()
             || snap.snapshot.len() > STUDIO_CRDT_SNAPSHOT_MAX_BYTES
-            || yjs_protocol_v1::validate_update(&snap.snapshot).is_err()
         {
             return Err(CrdtStoreError::StorageCorruption);
+        }
+        let parsed_snap =
+            decode_yjs_v1_strict(&snap.snapshot).map_err(|_| CrdtStoreError::StorageCorruption)?;
+        if update_mentions_deletion_root(&parsed_snap) {
+            validate_deletion_root_state(&parsed_snap)
+                .map_err(|_| CrdtStoreError::StorageCorruption)?;
+            deletion_root_seen = true;
+            rolling_state = Some((snap.snapshot.clone(), parsed_snap));
         }
         prev_seq = snap.compacted_sequence;
         slices.push(snap.snapshot.as_slice());
@@ -80,9 +96,39 @@ pub(crate) fn validate_and_merge_hydration(
         if upd.sequence <= prev_seq
             || upd.payload.is_empty()
             || upd.payload.len() > STUDIO_CRDT_UPDATE_MAX_BYTES
-            || yjs_protocol_v1::validate_update(&upd.payload).is_err()
         {
             return Err(CrdtStoreError::StorageCorruption);
+        }
+        let parsed_upd =
+            decode_yjs_v1_strict(&upd.payload).map_err(|_| CrdtStoreError::StorageCorruption)?;
+        let touches_deletion = update_mentions_deletion_root(&parsed_upd);
+        if deletion_root_seen || touches_deletion {
+            let (prev_bytes, prev_parsed) = if let Some(state) = rolling_state.take() {
+                state
+            } else if slices.is_empty() {
+                let empty = yjs_protocol_v1::empty_update();
+                let parsed_empty =
+                    decode_yjs_v1_strict(&empty).map_err(|_| CrdtStoreError::StorageCorruption)?;
+                (empty, parsed_empty)
+            } else {
+                let prev_bytes = yjs_protocol_v1::merge_updates(&slices)
+                    .map_err(|_| CrdtStoreError::StorageCorruption)?;
+                let parsed_prev = decode_yjs_v1_strict(&prev_bytes)
+                    .map_err(|_| CrdtStoreError::StorageCorruption)?;
+                (prev_bytes, parsed_prev)
+            };
+            let next_bytes =
+                yjs_protocol_v1::merge_updates(&[prev_bytes.as_slice(), upd.payload.as_slice()])
+                    .map_err(|_| CrdtStoreError::StorageCorruption)?;
+            if next_bytes.len() > STUDIO_CRDT_SNAPSHOT_MAX_BYTES {
+                return Err(CrdtStoreError::StorageCorruption);
+            }
+            let next_parsed =
+                decode_yjs_v1_strict(&next_bytes).map_err(|_| CrdtStoreError::StorageCorruption)?;
+            check_deletion_root_monotonicity(&prev_parsed, &parsed_upd, &next_parsed)
+                .map_err(|_| CrdtStoreError::StorageCorruption)?;
+            deletion_root_seen = true;
+            rolling_state = Some((next_bytes, next_parsed));
         }
         prev_seq = upd.sequence;
         total_update_bytes = total_update_bytes
@@ -90,10 +136,17 @@ pub(crate) fn validate_and_merge_hydration(
             .ok_or(CrdtStoreError::StorageCorruption)?;
         slices.push(upd.payload.as_slice());
     }
-    let merged_state = if slices.is_empty() {
-        yjs_protocol_v1::empty_update()
+    let (merged_state, merged_update) = if let Some(state) = rolling_state {
+        state
+    } else if slices.is_empty() {
+        let empty = yjs_protocol_v1::empty_update();
+        let parsed = decode_yjs_v1_strict(&empty).map_err(|_| CrdtStoreError::StorageCorruption)?;
+        (empty, parsed)
     } else {
-        yjs_protocol_v1::merge_updates(&slices).map_err(|_| CrdtStoreError::StorageCorruption)?
+        let merged = yjs_protocol_v1::merge_updates(&slices)
+            .map_err(|_| CrdtStoreError::StorageCorruption)?;
+        let parsed = decode_yjs_v1_strict(&merged).map_err(|_| CrdtStoreError::StorageCorruption)?;
+        (merged, parsed)
     };
     if merged_state.len() > STUDIO_CRDT_SNAPSHOT_MAX_BYTES {
         return Err(CrdtStoreError::StorageCorruption);
@@ -103,18 +156,21 @@ pub(crate) fn validate_and_merge_hydration(
     if server_state_vector.len() > MAX_CRDT_STATE_VECTOR_BYTES {
         return Err(CrdtStoreError::StorageCorruption);
     }
+    let required_reader_capabilities = extract_required_reader_capabilities(&merged_update);
     Ok(ValidatedHydration {
         merged_state,
         server_state_vector,
         server_sequence: prev_seq,
         update_count: hydration.updates.len(),
         total_update_bytes,
+        required_reader_capabilities,
     })
 }
 
 pub(crate) fn build_sync_payload(
     hydration: &CrdtHydrationState,
     state_vector: &[u8],
+    reader_capabilities: &[String],
 ) -> Result<CrdtSyncPayload, CrdtStoreError> {
     if state_vector.is_empty()
         || state_vector.len() > MAX_CRDT_STATE_VECTOR_BYTES
@@ -123,6 +179,7 @@ pub(crate) fn build_sync_payload(
         return Err(CrdtStoreError::InvalidPayload);
     }
     let validated = validate_and_merge_hydration(hydration)?;
+    enforce_reader_capabilities(&validated.required_reader_capabilities, reader_capabilities)?;
     let diff = yjs_protocol_v1::diff_update(&validated.merged_state, state_vector)
         .map_err(|_| CrdtStoreError::StorageCorruption)?;
     if diff.len() > MAX_CRDT_SYNC_DIFF_BYTES {
@@ -134,27 +191,38 @@ pub(crate) fn build_sync_payload(
         diff,
         server_state_vector: validated.server_state_vector,
         server_sequence,
-        required_reader_capabilities: Vec::new(),
+        required_reader_capabilities: validated.required_reader_capabilities,
     })
 }
 
 pub(crate) fn validate_candidate_against_hydration(
     hydration: &CrdtHydrationState,
     candidate_payload: &[u8],
+    reader_capabilities: &[String],
 ) -> Result<CandidateValidation, CrdtStoreError> {
-    if candidate_payload.is_empty()
-        || candidate_payload.len() > STUDIO_CRDT_UPDATE_MAX_BYTES
-        || yjs_protocol_v1::validate_update(candidate_payload).is_err()
-    {
+    if candidate_payload.is_empty() || candidate_payload.len() > STUDIO_CRDT_UPDATE_MAX_BYTES {
         return Err(CrdtStoreError::InvalidPayload);
     }
+    let candidate_update =
+        decode_yjs_v1_strict(candidate_payload).map_err(|_| CrdtStoreError::InvalidPayload)?;
     let validated = validate_and_merge_hydration(hydration)?;
+    enforce_reader_capabilities(&validated.required_reader_capabilities, reader_capabilities)?;
+    let before_update = decode_yjs_v1_strict(&validated.merged_state)
+        .map_err(|_| CrdtStoreError::StorageCorruption)?;
     let merged_state =
         yjs_protocol_v1::merge_updates(&[validated.merged_state.as_slice(), candidate_payload])
             .map_err(|_| CrdtStoreError::InvalidPayload)?;
     if merged_state.len() > STUDIO_CRDT_SNAPSHOT_MAX_BYTES {
         return Err(CrdtStoreError::Backpressure);
     }
+    let merged_update =
+        decode_yjs_v1_strict(&merged_state).map_err(|_| CrdtStoreError::InvalidPayload)?;
+    check_deletion_root_monotonicity(&before_update, &candidate_update, &merged_update)
+        .map_err(|_| CrdtStoreError::InvalidPayload)?;
+    check_no_client_raster_checkpoint_write(&before_update, &candidate_update, &merged_update)
+        .map_err(|_| CrdtStoreError::InvalidPayload)?;
+    let required_reader_capabilities = extract_required_reader_capabilities(&merged_update);
+    enforce_reader_capabilities(&required_reader_capabilities, reader_capabilities)?;
     let server_state_vector = yjs_protocol_v1::encode_state_vector_from_update(&merged_state)
         .map_err(|_| CrdtStoreError::InvalidPayload)?;
     if server_state_vector.len() > MAX_CRDT_STATE_VECTOR_BYTES {
@@ -170,6 +238,7 @@ pub(crate) fn validate_candidate_against_hydration(
         merged_state,
         server_state_vector,
         should_compact,
+        required_reader_capabilities,
     })
 }
 
@@ -230,7 +299,7 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
         &self,
         work_id: &str,
         state_vector: &[u8],
-        _reader_capabilities: &[String],
+        reader_capabilities: &[String],
     ) -> Result<CrdtSyncPayload, CrdtStoreError> {
         if !is_valid_bounded_id(work_id, MAX_WORK_ID_LEN)
             || state_vector.is_empty()
@@ -240,7 +309,7 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
             return Err(CrdtStoreError::InvalidPayload);
         }
         let hydration = load_document(&self.pool, work_id).map_err(map_read_pg_error)?;
-        build_sync_payload(&hydration, state_vector)
+        build_sync_payload(&hydration, state_vector, reader_capabilities)
     }
 
     fn apply_update(
@@ -255,12 +324,13 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
             || !is_valid_bounded_id(&input.actor_user_id, MAX_ACTOR_ID_CHARS)
             || input.payload.is_empty()
             || input.payload.len() > STUDIO_CRDT_UPDATE_MAX_BYTES
-            || yjs_protocol_v1::validate_update(&input.payload).is_err()
+            || decode_yjs_v1_strict(&input.payload).is_err()
         {
             return Err(CrdtStoreError::InvalidPayload);
         }
         let created_at = format_iso8601_utc(input.now_ms);
         let payload_for_validate = input.payload.clone();
+        let readers_for_validate = input.reader_capabilities.clone();
         let captured_err: Arc<Mutex<Option<CrdtStoreError>>> = Arc::new(Mutex::new(None));
         let captured_val: Arc<Mutex<Option<CandidateValidation>>> = Arc::new(Mutex::new(None));
         let err_slot = Arc::clone(&captured_err);
@@ -277,6 +347,7 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
             move |hydration| match validate_candidate_against_hydration(
                 hydration,
                 &payload_for_validate,
+                &readers_for_validate,
             ) {
                 Ok(validated) => {
                     if let Ok(mut guard) = val_slot.lock() {
@@ -324,18 +395,22 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
                 server_state_vector: validation.server_state_vector,
                 applied_payload: input.payload.clone(),
                 duplicate: false,
-                required_reader_capabilities: Vec::new(),
+                required_reader_capabilities: validation.required_reader_capabilities,
             })
         } else {
             let hydration = load_document(&self.pool, &input.work_id).map_err(map_read_pg_error)?;
             let validated = validate_and_merge_hydration(&hydration)?;
+            enforce_reader_capabilities(
+                &validated.required_reader_capabilities,
+                &input.reader_capabilities,
+            )?;
             Ok(CrdtApplyUpdateOutput {
                 update_id: input.update_id.clone(),
                 server_sequence,
                 server_state_vector: validated.server_state_vector,
                 applied_payload: input.payload.clone(),
                 duplicate: true,
-                required_reader_capabilities: Vec::new(),
+                required_reader_capabilities: validated.required_reader_capabilities,
             })
         }
     }
@@ -394,7 +469,7 @@ mod tests {
             snapshot: None,
             updates: vec![],
         };
-        let sync_empty = build_sync_payload(&empty, EMPTY_SV).expect("empty sync");
+        let sync_empty = build_sync_payload(&empty, EMPTY_SV, &[]).expect("empty sync");
         assert_eq!(sync_empty.diff, EMPTY_UPDATE);
         assert_eq!(sync_empty.server_state_vector, EMPTY_SV);
         assert_eq!(sync_empty.server_sequence, 0);
@@ -410,7 +485,8 @@ mod tests {
             }),
             updates: vec![mk_upd(4, ub1.clone())],
         };
-        let sync_from_a1 = build_sync_payload(&hydrated, &hex(SVA1_HEX)).expect("sync from A1");
+        let sync_from_a1 =
+            build_sync_payload(&hydrated, &hex(SVA1_HEX), &[]).expect("sync from A1");
         assert_eq!(sync_from_a1.server_sequence, 4);
         assert_eq!(
             yjs_protocol_v1::decode_state_vector_strict(&sync_from_a1.server_state_vector).unwrap(),
@@ -430,6 +506,7 @@ mod tests {
                 updates: many,
             },
             &ua1,
+            &[],
         )
         .expect("cand 64");
         assert!(cand.should_compact);
@@ -456,6 +533,7 @@ mod tests {
                 updates: byte_updates,
             },
             &big_payload,
+            &[],
         )
         .expect("cand bytes");
         assert!(cand_bytes.should_compact);
