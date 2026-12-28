@@ -8,6 +8,21 @@ const plan = buildStudioStoryAdaptationPlan(source);
 const beats = plan.beats.map((beat, i) => ({ ...beat, episodeId: "water", characterIds: [`actor-${i}`] }));
 
 describe("대본과 현재 컷 계획의 분량 조절", () => {
+  it("한 컷뿐인 회차와 연속한 여러 회차를 늘려도 마지막 대사 뒤에 반응 컷을 붙이지 않는다", () => {
+    const closing = { ...beats[0]!, id: "closing", order: 0, sourceChapterId: "a", dialogue: "범인은 나야." };
+    const other = { ...closing, id: "second", order: 1, sourceChapterId: "b", dialogue: "누구세요?" };
+    for (const before of [[closing], [closing, other], [closing, { ...other, sourceChapterId: "a", episodeId: "next" }]]) {
+      const preview = previewStoryPanelCount(before, before.length * 3, true);
+      if (!preview) throw new Error("회차를 늘릴 수 없습니다.");
+      for (const beat of before) {
+        const related = preview.beats.filter(item => item.sourceChapterId === beat.sourceChapterId && item.episodeId === beat.episodeId);
+        expect(related.at(-1)?.id).toBe(beat.id);
+        expect(related.filter(item => item.dialogue).map(item => item.dialogue)).toEqual([beat.dialogue]);
+      }
+      expect(previewStoryPanelCount(preview.beats, before.length, true)?.beats).toEqual(before);
+    }
+  });
+
   it("같은 장면에서만 합치고, 지문·대사·인물·장면 연결과 작가실 말풍선을 보존한다", () => {
     expect(minimumPanelCount(beats)).toBe(2);
     const preview = previewStoryPanelCount(beats, 2, true);

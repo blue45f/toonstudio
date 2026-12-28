@@ -647,3 +647,109 @@ fn health_live_responds_immediately_while_realtime_hub_mutex_is_held() {
     drop(held);
     handle.join().unwrap();
 }
+
+#[test]
+fn kmas_merge_on_access_handles_pg17_runtime_natively_and_preserves_mixed_proxy() {
+    let mut pg17_state = CoreState::with_storage(
+        ServerConfig::from_env_map(|_| None).unwrap(),
+        Arc::new(InMemoryStorage::new()),
+        "pg17-direct",
+    );
+    pg17_state.config.runtime_mode = crate::config::CoreRuntimeMode::RustPg17Runtime;
+    let req = make_req(HttpMethod::Post, "/api/kmas/merge-on-access", &[]);
+    let ctx = anon_ctx();
+
+    // RustPg17Runtime handles POST /api/kmas/merge-on-access natively even when rust_db_auth=false
+    assert!(will_definitely_handle_natively_in_mixed_mode(
+        &req,
+        &pg17_state,
+        false
+    ));
+    for rust_db_auth in [false, true] {
+        let res = route_native_request(&req, &ctx, None, None, None, &pg17_state, rust_db_auth)
+            .expect("pg17 merge-on-access must not error with 503")
+            .expect("pg17 merge-on-access must be handled natively");
+        assert_eq!(res.status, 200);
+        if let ResponseBody::Bytes(b) = &res.body {
+            let body: serde_json::Value = serde_json::from_slice(b).unwrap();
+            assert!(body.get("cacheTtlMs").is_some());
+        }
+    }
+
+    // ?force=1 under RustPg17Runtime never returns 503 and fails closed on force cache bypass
+    // (both with pg_read=None and with unreachable pg_read pool)
+    pg17_state.kmas_merge.state.lock().unwrap().cache =
+        Some(crate::routes::catalog_kmas_book::KmasMergeCacheEntry {
+            completed_at_ms: crate::crypto::unix_timestamp_ms(),
+            attempted: 2,
+            matched: 1,
+            updated: 0,
+        });
+    let force_req = make_req(HttpMethod::Post, "/api/kmas/merge-on-access?force=1", &[]);
+    let auth_ctx = RequestContext {
+        request_id: "req-kmas-force".into(),
+        auth_user: Some(crate::aes_gcm::VerifiedSession {
+            user_id: "u-non-admin".into(),
+            session_version: 1,
+            expires_at_ms: u64::MAX,
+        }),
+        auth_source: Some(crate::security_middleware::AuthSource::Cookie),
+    };
+    for caller in [&ctx, &auth_ctx] {
+        let res = route_native_request(&force_req, caller, None, None, None, &pg17_state, false)
+            .expect("force request must not 503")
+            .expect("handled natively");
+        assert_eq!(res.status, 200);
+        let forced_with_key = crate::routes::catalog_kmas_book::handle_merge_on_access_with_env(
+            &force_req,
+            caller,
+            &pg17_state,
+            &|k| (k == "KMAS_PRV_KEY").then(|| "test-key".into()),
+        )
+        .expect("no error")
+        .expect("handled");
+        assert_eq!(forced_with_key.status, 200);
+        if let ResponseBody::Bytes(b) = &forced_with_key.body {
+            let body: serde_json::Value = serde_json::from_slice(b).unwrap();
+            assert_eq!(body["cached"], serde_json::json!(true));
+        }
+    }
+
+    // With closed-port pg_read attached in RustPg17Runtime, ?force=1 still fails closed
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let closed_port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let pg_read = crate::pg_read::PgReadPool::from_settings(&crate::pg_read::PgReadSettings {
+        dsn: format!("postgres://app:pw@127.0.0.1:{closed_port}/app?sslmode=disable"),
+        max_size: 1,
+        connection_mode: crate::pg_tls::PgConnectionMode::Direct,
+        extra_ca_paths: vec![],
+        cert_sha256_pin: None,
+    })
+    .unwrap();
+    pg17_state.pg_read = Some(Arc::new(pg_read));
+    let closed_pg_res = crate::routes::catalog_kmas_book::handle_merge_on_access_with_env(
+        &force_req,
+        &auth_ctx,
+        &pg17_state,
+        &|k| (k == "KMAS_PRV_KEY").then(|| "test-key".into()),
+    )
+    .expect("unreachable pg_read fails closed without 503")
+    .expect("handled");
+    assert_eq!(closed_pg_res.status, 200);
+    if let ResponseBody::Bytes(b) = &closed_pg_res.body {
+        let body: serde_json::Value = serde_json::from_slice(b).unwrap();
+        assert_eq!(body["cached"], serde_json::json!(true));
+    }
+
+    // StranglerMixed mode preserves legacy proxy delegation when rust_db_auth=false
+    let mixed_state = test_state(Some("http://127.0.0.1:49999"));
+    assert!(!will_definitely_handle_natively_in_mixed_mode(
+        &req,
+        &mixed_state,
+        false
+    ));
+    assert!(route_native_request(&req, &ctx, None, None, None, &mixed_state, false)
+        .expect("mixed non-auth ok")
+        .is_none());
+}

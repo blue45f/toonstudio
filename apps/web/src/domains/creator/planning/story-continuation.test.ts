@@ -11,6 +11,118 @@ const source = {
 const idea = "무전기에서 기적 소리가 난다.\n해나가 떠난 배의 이름을 알아챈다.";
 
 describe("다음 화 대본 초안", () => {
+  it("중심인물을 바꿔 이어 써도 직전 화의 화자와 여러 문장으로 된 대사를 살린다", () => {
+    const quote = "해나: “문 닫아. 아직 오지 마!”";
+    const previous = { ...source, body: `장면 1 — 방파제\n7컷: ${quote}` };
+    expect(storyEnding(previous)).toBe(quote);
+    for (const direction of ["clue", "relationship", "reversal"] as const) {
+      const draft = draftStoryContinuation({ source: previous, direction, idea, lead: "도윤", ko: true });
+      expect(draft?.body).toContain(quote);
+      expect(draft?.body).toContain("도윤은");
+    }
+    expect(storyEnding({ ...source, body: 'Jo: "Stay. Wait!"' })).toBe('Jo: "Stay. Wait!"');
+    expect(storyEnding({ ...source, body: "「잠깐. 멈춰!」" })).toBe("「잠깐. 멈춰!」");
+    expect(storyEnding({ ...source, body: "솔: “먼저 가.\n꼭 돌아올게.”" })).toBe("솔: “먼저 가. 꼭 돌아올게.”");
+    expect(storyEnding({ ...source, body: "선우: 나야. 문 좀 열어 줘." })).toBe("선우: 나야. 문 좀 열어 줘.");
+  });
+
+  it.each(["7컷:", "- [컷 7]", "* 7컷:", "Panel 7:"])("%s 다음 줄까지 이어지는 인용은 대사 안의 번호를 유지한다", marker => {
+    const body = `장면 1 — 항구\r\n${marker} 솔: “암호는\r\n1. 세 번.”\r\n말풍선(다른 후보): “친구와\r\n열차를 타자.”`;
+    const previous = { ...source, body };
+    expect(readLastStoryScene(body)).toEqual({ speaker: "솔", location: "항구" });
+    expect(storyEnding(previous)).toBe("솔: “암호는 1. 세 번.”");
+    expect(suggestStoryDirection(previous)).toBe("clue");
+    const draft = draftStoryContinuation({ source: previous, direction: "clue", idea: "", lead: "도윤", ko: true });
+    expect(draft?.body).toContain("솔: “암호는 1. 세 번.”");
+    expect(draft?.title).not.toContain("막차");
+  });
+
+  it("닫히지 않은 대사 다음의 명시 화자는 이전 인용과 합치지 않는다", () => {
+    const body = "장면 1 — 항구\n민아: “아직\n솔: 도착했어.";
+    expect(readLastStoryScene(body)).toEqual({ speaker: "솔", location: "항구" });
+    expect(storyEnding({ ...source, body })).toBe("솔: 도착했어.");
+  });
+
+  it("닫히지 않은 대사와 대사 후보 사이에도 연출 메모는 이어 쓰기 소재가 되지 않는다", () => {
+    const selected = "장면 1 — 항구\n솔: “먼저 가";
+    const annotated = selected + "\n카메라·구도: 무전기를 비춘다.\n말풍선(다른 후보): “막차를\n타러 가자.”";
+    expect(storyEnding({ ...source, body: annotated })).toBe("솔: “먼저 가");
+    expect(readLastStoryScene(annotated)).toEqual({ speaker: "솔", location: "항구" });
+    const draft = (body: string) => draftStoryContinuation({ source: { ...source, body }, direction: "clue", idea: "", ko: true });
+    expect(draft(annotated)).toEqual(draft(selected));
+    const nextSpeaker = selected + "\n말풍선(다른 후보): “기다려\n민아: 도착했어.";
+    expect(storyEnding({ ...source, body: nextSpeaker })).toBe("민아: 도착했어.");
+    expect(readLastStoryScene(nextSpeaker)).toEqual({ speaker: "민아", location: "항구" });
+  });
+
+  it("앞 대사를 미완성으로 둬도 다음 장면의 화자와 마지막 대사를 사용한다", () => {
+    const body = "장면 1 — 역\n민아: “아직\n장면 2 — 항구\n솔: 도착했어.";
+    expect(readLastStoryScene(body)).toEqual({ speaker: "솔", location: "항구" });
+    expect(storyEnding({ ...source, body })).toBe("솔: 도착했어.");
+  });
+
+  it("작가가 한 줄만 적어도 세 방향의 끝 장면에 그대로 넣고 앞 사건과 중복하지 않는다", () => {
+    const last = "해나: “살아 있으면 신호를 보내.”";
+    for (const direction of ["clue", "reversal", "relationship"] as const) {
+      for (const body of [source.body, ""]) {
+        for (const events of [[last], ["해나가 키를 잡는다.", last]]) {
+          const draft = draftStoryContinuation({ source: { ...source, body }, direction, idea: events.join("\n"), ko: true, endOnLastEvent: true });
+          expect(draft?.body.endsWith(last)).toBe(true);
+          for (const event of events) expect(draft?.body.split(event)).toHaveLength(2);
+          expect(draft?.body.match(/^장면 \d/guim)).toHaveLength(3);
+        }
+      }
+    }
+  });
+
+  it("결말 고정을 끄면 사건을 모두 순서대로 쓰고 전개에 맞는 마지막 장면을 제안한다", () => {
+    const lines = idea.split("\n");
+    for (const direction of ["clue", "reversal", "relationship"] as const) {
+      const draft = draftStoryContinuation({ source, direction, idea, ko: true, endOnLastEvent: false });
+      const body = draft?.body ?? "";
+      expect(body.endsWith(lines[1]!)).toBe(false);
+      for (const line of lines) expect(body.split(line)).toHaveLength(2);
+      expect(body.indexOf(lines[0]!)).toBeLessThan(body.indexOf(lines[1]!));
+      expect(body.indexOf(lines[1]!)).toBeLessThan(body.indexOf("장면 3 —"));
+    }
+  });
+
+  it("도입과 같은 한 줄을 마지막에 고정해도 그 문장을 두 번 쓰지 않는다", () => {
+    const nextOpening = "무전기가 다시 울린다.";
+    const draft = draftStoryContinuation({
+      source: { ...source, nextOpening }, direction: "clue", ko: true, idea: nextOpening, endOnLastEvent: true,
+    });
+    expect(draft?.body.endsWith(nextOpening)).toBe(true);
+    expect(draft?.body.split(nextOpening)).toHaveLength(2);
+  });
+
+  it("긴 대사는 화자와 인용 부호를 남기고 끝 대목을 글자 단위로 줄인다", () => {
+    const line = storyEnding({ ...source, body: `민아: “${"🌊".repeat(199)} 곧 만나.”` });
+    expect(Array.from(line)).toHaveLength(180);
+    expect(line.startsWith("민아: “…")).toBe(true);
+    expect(line.endsWith("곧 만나.”")).toBe(true);
+    expect(line).not.toMatch(/[\uD800-\uDFFF]/u);
+  });
+
+  it("채택하지 않은 말풍선과 연출 메모는 다음 화 소재나 방향에 섞지 않는다", () => {
+    const previous = { ...source, body: "장면 1 — 방파제\n솔: 문을 열어." };
+    const notes = [
+      "- 말풍선(다른 후보): 친구와 약속한 열차를 타자.",
+      "Balloon (other): A love letter on the train.",
+      "카메라·구도: 무전기를 비춘다.", "효과음·3D 힌트: 배신과 비밀", "Camera & Shot: station",
+      "컷 3: SFX & 3D Stage: radio", "톤: 반전", "빈 칸: 약속",
+    ];
+    const annotated = { ...previous, body: [previous.body, ...notes].join("\n") };
+    const draft = (body: string) => draftStoryContinuation({ source: { ...previous, body }, direction: "clue", idea: "", ko: true });
+    expect(storyEnding(annotated)).toBe("솔: 문을 열어.");
+    expect(suggestStoryDirection(annotated)).toBe("clue");
+    expect(draft(annotated.body)).toEqual(draft(previous.body));
+    expect(draft("솔: 이제 열차를 타자.")?.title).toContain("막차");
+    for (const body of ["카메라를 꺼냈다.", "효과음이 멎었다.", "Camera operator: Wait.", "Empty seats filled up."]) {
+      expect(storyEnding({ ...source, body })).toBe(body);
+    }
+  });
+
   it("선택한 회차가 앞쪽에 있거나 중간에 빈 번호가 있어도 마지막 번호를 넘긴다", () => {
     expect(nextChapterNumber([{ title: "1화" }, source, { title: "특별편" }])).toBe(8);
     expect(nextChapterNumber([{ title: "Episode 11 · Sunset" }])).toBe(12);

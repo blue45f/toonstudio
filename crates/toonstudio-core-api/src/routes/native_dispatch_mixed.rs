@@ -96,7 +96,10 @@ pub(super) fn will_definitely_handle_natively_in_mixed_mode(
             (req.method == HttpMethod::Get && req.path == "/api/kmas/references")
                 || (matches!(req.method, HttpMethod::Get | HttpMethod::Head)
                     && path.trim_end_matches('/') == "/api/kmas/book-webtoons")
-                || (rust_db_auth && path.trim_end_matches('/') == "/api/kmas/merge-on-access")
+                || ((rust_db_auth
+                    || state.config.runtime_mode
+                        == crate::config::CoreRuntimeMode::RustPg17Runtime)
+                    && path.trim_end_matches('/') == "/api/kmas/merge-on-access")
         }
         Some("cover") => catalog_cover::will_handle_natively(req, &state.config),
         Some("titles") => {

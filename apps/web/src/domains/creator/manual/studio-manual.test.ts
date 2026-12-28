@@ -172,6 +172,9 @@ describe("Studio user manual content", () => {
       findManualArticle(article)?.sections.find(entry => entry.id === section)?.steps?.[index];
     expect(step("episode-flow", "plan-storyboard", 2)).toContain("콘티:");
     expect(step("getting-started", "add-cuts", 1)).toContain("컷 나누기와 합치기");
+    expect(step("episode-flow", "next-episode", 0)).toContain("마지막 줄로 이번 화 끝내기");
+    expect(step("episode-flow", "next-episode", 1)).toContain("초안 모두 복사");
+    expect(step("episode-flow", "next-episode", 2)).toContain("가져올 기획");
     expect(step("episode-flow", "next-episode", 2)).toContain("이 기획으로 대본 만들기");
     expect(step("episode-flow", "next-episode", 3)).toContain("이 회차 컷 나누기");
     expect(step("episode-flow", "next-episode", 3)).toContain("기존 계획 뒤에 추가");

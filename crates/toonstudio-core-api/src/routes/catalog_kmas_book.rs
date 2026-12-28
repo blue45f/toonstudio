@@ -315,12 +315,20 @@ pub(crate) fn handle_book_webtoons_with_env(
 }
 
 fn is_admin_caller(state: &CoreState, ctx: &RequestContext) -> bool {
-    ctx.auth_user.is_some()
-        && state
-            .domain_actor(ctx)
-            .ok()
-            .flatten()
-            .is_some_and(|actor| actor.role == "admin")
+    if ctx.auth_user.is_none() {
+        return false;
+    }
+    if (!state.rust_db_authoritative()
+        || state.config.runtime_mode == crate::config::CoreRuntimeMode::RustPg17Runtime)
+        && state.pg_read.is_none()
+    {
+        return false;
+    }
+    state
+        .domain_actor(ctx)
+        .ok()
+        .flatten()
+        .is_some_and(|actor| actor.role == "admin")
 }
 
 fn merge_no_store_json(val: Value) -> HttpResponse {
@@ -637,6 +645,16 @@ mod tests {
         assert_eq!(hdr(&hdr_authed, "Cache-Control"), Some(KMAS_PRIVATE_NO_STORE));
     }
 
+    fn seed_user(storage: &InMemoryStorage, id: &str, role: &str) {
+        storage.create_user(UserRecord {
+            id: id.into(), email: format!("{id}@test.local"), name: Some(id.into()), image: None,
+            avatar: "a".into(), role: role.into(), password_hash: None, email_verified_at: None,
+            status: "active".into(), session_version: 1, linked_providers: BTreeSet::new(),
+            created_at: "2026-01-01T00:00:00Z".into(), bio: None, creator_role_profile: None,
+            region_settings: None, deleted_at: None,
+        }).unwrap();
+    }
+
     #[test]
     fn m2_merge_in_flight_prevents_stampede_resets_on_error_and_reports_truthful_updated_zero() {
         struct BlockingOutbound {
@@ -673,26 +691,7 @@ mod tests {
             release_rx: Mutex::new(release_rx),
         });
         let storage = Arc::new(InMemoryStorage::new());
-        storage
-            .create_user(UserRecord {
-                id: "adm-1".into(),
-                email: "adm@test.local".into(),
-                name: Some("Admin".into()),
-                image: None,
-                avatar: "a".into(),
-                role: "admin".into(),
-                password_hash: None,
-                email_verified_at: None,
-                status: "active".into(),
-                session_version: 1,
-                linked_providers: BTreeSet::new(),
-                created_at: "2026-01-01T00:00:00Z".into(),
-                bio: None,
-                creator_role_profile: None,
-                region_settings: None,
-                deleted_at: None,
-            })
-            .unwrap();
+        seed_user(&storage, "adm-1", "admin");
         let state = Arc::new(
             CoreState::with_storage(
                 ServerConfig::from_env_map(|_| None).unwrap(),
@@ -764,5 +763,36 @@ mod tests {
         assert_eq!(fj["matched"], json!(1));
         assert_eq!(fj["updated"], json!(0));
         assert!(!state.kmas_merge.state.lock().unwrap().in_flight);
+    }
+
+    #[test]
+    fn pg17_merge_force_fails_closed_without_pg_read_or_for_non_admin() {
+        let storage = Arc::new(InMemoryStorage::new());
+        seed_user(&storage, "adm-1", "admin");
+        seed_user(&storage, "usr-1", "user");
+        let outbound = Arc::new(StaticKmasOutbound { calls: AtomicUsize::new(0) });
+        let mut state = CoreState::with_storage(
+            ServerConfig::from_env_map(|_| None).unwrap(), storage.clone(), "pg17-direct",
+        ).with_outbound(outbound.clone());
+        state.config.runtime_mode = crate::config::CoreRuntimeMode::RustPg17Runtime;
+        assert!(!is_admin_caller(&state, &anon_ctx()) && !is_admin_caller(&state, &user_ctx("usr-1")));
+        assert!(!is_admin_caller(&state, &user_ctx("adm-1")));
+        let mut mixed_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        mixed_cfg.legacy_api_upstream_url = Some("http://127.0.0.1:49999".into());
+        let mixed = CoreState::with_storage(mixed_cfg, storage, "in-memory");
+        assert!(!mixed.rust_db_authoritative() && !is_admin_caller(&mixed, &user_ctx("adm-1")));
+        let noop = handle_merge_on_access_with_env(
+            &make_req(HttpMethod::Post, "/api/kmas/merge-on-access", vec![]), &anon_ctx(), &state, &|_| None,
+        ).unwrap().unwrap();
+        assert_eq!((noop.status, body_json(&noop)["enabled"].clone()), (200, json!(false)));
+        state.kmas_merge.state.lock().unwrap().cache = Some(KmasMergeCacheEntry {
+            completed_at_ms: unix_timestamp_ms(), attempted: 1, matched: 1, updated: 0,
+        });
+        let force_req = make_req(HttpMethod::Post, "/api/kmas/merge-on-access?force=1", vec![]);
+        for ctx in [anon_ctx(), user_ctx("usr-1"), user_ctx("adm-1")] {
+            let res = handle_merge_on_access_with_env(&force_req, &ctx, &state, &|k| (k == "KMAS_PRV_KEY").then(|| "key".into())).unwrap().unwrap();
+            assert_eq!((res.status, body_json(&res)["cached"].clone()), (200, json!(true)));
+        }
+        assert_eq!(outbound.calls.load(Ordering::SeqCst), 0);
     }
 }

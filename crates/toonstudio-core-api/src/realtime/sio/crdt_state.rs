@@ -449,6 +449,7 @@ fn remove_from_binary_room(
     }
 }
 
+#[cfg(test)]
 pub(crate) fn execute_sync_locked(
     guard: &mut HubInner,
     work_id: &str,

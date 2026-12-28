@@ -179,13 +179,21 @@ export function scriptFromEpisodePlan(plan: EpisodePlanWithSynopsis, ko: boolean
   return { title: episodeDisplayTitle(plan, ko).slice(0, 240), body: script, episodeId: plan.episodeId };
 }
 
-export function readPlannedScript(projectId: string, number: number, ko: boolean) {
+/** 같은 회차 번호의 승인본과 초안은 별도 후보로 둔다. 저장 직전에는 선택한 원본과 비교한다. */
+export function readPlannedScripts(projectId: string, number: number, ko: boolean) {
   try {
     const planning = readStudioProjectPlanning(window.localStorage, projectId);
-    const plan = planning?.plans.find(item => item.projectId === projectId && item.seasonId === planning.season.seasonId
-      && item.episodeNumber === number && item.status !== "archived" && item.status !== "superseded");
-    return plan ? scriptFromEpisodePlan(plan, ko) : null;
-  } catch { return null; }
+    if (!planning) return [];
+    return planning.plans.flatMap(plan => {
+      if (plan.seasonId !== planning.season.seasonId || plan.episodeNumber !== number
+        || plan.status === "archived" || plan.status === "superseded") return [];
+      const script = scriptFromEpisodePlan(plan, ko);
+      return script ? [{ plan, script }] : [];
+    });
+  } catch {
+    // 저장소를 읽지 못해도 직접 초안을 쓸 수 있다. 가져온 기획의 재확인은 실패한다.
+    return [];
+  }
 }
 
 export function episodeSynopsisDraft(draft: StoryDraft): StoryDraft {

@@ -64,6 +64,7 @@ pub(crate) fn dispatch_room_parity_event_with_remote_locked(
     )
 }
 
+#[cfg(test)]
 pub(crate) fn dispatch_room_parity_event_at_ms(
     guard: &mut HubInner,
     conn_id: &str,

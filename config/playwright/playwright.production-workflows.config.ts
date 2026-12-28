@@ -2,7 +2,11 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "../../e2e",
-  testMatch: ["production-workflows.spec.ts", "production-submission-visual-review.spec.ts", "production-voice-review.spec.ts", "studio-manuscript-offline-chrome.spec.ts"],
+  projects: [
+    { testMatch: ["production-workflows.spec.ts", "production-submission-visual-review.spec.ts", "production-voice-review.spec.ts", "studio-manuscript-offline-chrome.spec.ts"] },
+    // 기존 제작 검사를 모두 유지하고, 다음 화 초안과 컷 계획을 저장한 뒤 다시 여는 두 화면을 함께 검사한다.
+    { name: "episode-drafts", testMatch: "studio-episode-drafts.spec.ts", grep: /@episode-draft\b/u },
+  ],
   workers: process.env.CI ? 2 : 4,
   fullyParallel: true,
   timeout: 120_000,

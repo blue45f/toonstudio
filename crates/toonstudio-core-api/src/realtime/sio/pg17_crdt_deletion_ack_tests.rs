@@ -9,6 +9,7 @@ use crate::realtime::sio::pg17_crdt_guards::{
     decode_yjs_v1_strict, validate_deletion_root_state, GuardViolation, STUDIO_DELETION_ACKS_ROOT,
     STUDIO_DELETION_OPS_ROOT,
 };
+use crate::realtime::sio::pg17_crdt_root_schema::test_builders::valid_stroke_client_block;
 use crate::realtime::sio::pg17_crdt_store::{
     validate_and_merge_hydration, validate_candidate_against_hydration,
 };
@@ -75,16 +76,19 @@ fn hydration_with_snap(snap: Vec<u8>, updates: Vec<(i64, Vec<u8>)>) -> CrdtHydra
 
 fn op_only_snapshot() -> Vec<u8> {
     enc(
-        vec![ClientStructBlock {
-            client: 1,
-            structs: vec![root_map_item(
-                1,
-                0,
-                STUDIO_DELETION_OPS_ROOT,
-                OP_UUID,
-                any_str(TARGET),
-            )],
-        }],
+        vec![
+            ClientStructBlock {
+                client: 1,
+                structs: vec![root_map_item(
+                    1,
+                    0,
+                    STUDIO_DELETION_OPS_ROOT,
+                    OP_UUID,
+                    any_str(TARGET),
+                )],
+            },
+            valid_stroke_client_block(2, "s-1"),
+        ],
         vec![],
     )
 }
@@ -132,6 +136,7 @@ fn concurrent_same_value_ack_convergence_and_retransmission_succeed() {
                     any_str(TARGET),
                 )],
             },
+            valid_stroke_client_block(2, "s-1"),
             ClientStructBlock {
                 client: 10,
                 structs: vec![root_map_item(
@@ -247,6 +252,7 @@ fn concurrent_same_value_ack_convergence_and_retransmission_succeed() {
                     any_str(TARGET),
                 )],
             },
+            valid_stroke_client_block(2, "s-1"),
             ClientStructBlock {
                 client: 10,
                 structs: vec![root_map_item(

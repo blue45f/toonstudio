@@ -6,9 +6,10 @@
  */
 import type { BranchingNarrativeGraph } from "@toonstudio/contracts";
 import { ChevronDown } from "lucide-react";
-import { Suspense, useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 
 import { PictureBookSpreadGuideOverlay } from "../picture-book/PictureBookSpreadGuideOverlay";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { BOOK_BINDING_PRESETS } from "./studio-book-binding";
 import {
   BOOK_TRIM_PRESETS,
@@ -24,6 +25,7 @@ import {
   type StudioBookLayoutSpecState,
 } from "./studio-export-book-spec";
 
+import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { cx } from "@/shared/lib/cx";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -36,15 +38,33 @@ const LazyPictureBookHotspotEditor = lazyRetry(
 export interface StudioExportBookLayoutSectionProps {
   bookLayoutSpec: StudioBookLayoutSpecState;
   setBookLayoutSpec: Dispatch<SetStateAction<StudioBookLayoutSpecState>>;
+  readonly sourceWorkId?: string | null;
+  readonly hotspotStore?: StudioAsyncKeyValueStore;
 }
 
 const BOOK_BTN_BASE =
   "min-h-11 min-w-11 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
-const PICTURE_BOOK_HOTSPOTS_STORAGE_PREFIX = "toonstudio:picture-book-hotspots:";
+const PICTURE_BOOK_HOTSPOTS_KV_NAMESPACE = "studio-picture-book-hotspots";
 
-function pictureBookHotspotsStorageKey(presetId: string): string {
-  return `${PICTURE_BOOK_HOTSPOTS_STORAGE_PREFIX}${presetId}`;
+function encodeScopeSegment(value: string): string {
+  return encodeURIComponent(value);
+}
+
+function pictureBookHotspotsStorageKey(
+  actorId: string | null,
+  sourceWorkId: string | null | undefined,
+  presetId: string,
+): string {
+  const actorScope = actorId && actorId.trim() ? actorId.trim() : "guest";
+  const workScope = sourceWorkId && sourceWorkId.trim() ? sourceWorkId.trim() : "local-draft";
+  return `${encodeScopeSegment(actorScope)}:${encodeScopeSegment(workScope)}:${encodeScopeSegment(presetId)}`;
+}
+
+async function defaultHotspotStore(): Promise<StudioAsyncKeyValueStore> {
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
+  const database = await acquireStudioLocalDatabase();
+  return database.asAsyncKeyValueStore(PICTURE_BOOK_HOTSPOTS_KV_NAMESPACE);
 }
 
 function isStoredPictureBookGraph(value: unknown): value is BranchingNarrativeGraph {
@@ -68,10 +88,13 @@ function isStoredPictureBookGraph(value: unknown): value is BranchingNarrativeGr
   );
 }
 
-function loadStoredPictureBookGraph(presetId: string): BranchingNarrativeGraph | undefined {
+async function loadStoredPictureBookGraph(
+  key: string,
+  store?: StudioAsyncKeyValueStore,
+): Promise<BranchingNarrativeGraph | undefined> {
   try {
-    if (typeof window === "undefined" || !window.localStorage) return undefined;
-    const raw = window.localStorage.getItem(pictureBookHotspotsStorageKey(presetId));
+    const target = store ?? (await defaultHotspotStore());
+    const raw = await target.get(key);
     if (!raw) return undefined;
     const parsed: unknown = JSON.parse(raw);
     return isStoredPictureBookGraph(parsed) ? parsed : undefined;
@@ -80,10 +103,14 @@ function loadStoredPictureBookGraph(presetId: string): BranchingNarrativeGraph |
   }
 }
 
-function saveStoredPictureBookGraph(presetId: string, graph: BranchingNarrativeGraph): void {
+async function saveStoredPictureBookGraph(
+  key: string,
+  graph: BranchingNarrativeGraph,
+  store?: StudioAsyncKeyValueStore,
+): Promise<void> {
   try {
-    if (typeof window === "undefined" || !window.localStorage) return;
-    window.localStorage.setItem(pictureBookHotspotsStorageKey(presetId), JSON.stringify(graph));
+    const target = store ?? (await defaultHotspotStore());
+    await target.set(key, JSON.stringify(graph));
   } catch {
     // 저장소 용량 초과·접근 제한 환경에서는 현재 편집 세션만 유지한다.
   }
@@ -96,24 +123,48 @@ function mm1(value: number): string {
 export function StudioExportBookLayoutSection({
   bookLayoutSpec,
   setBookLayoutSpec,
+  sourceWorkId = null,
+  hotspotStore,
 }: StudioExportBookLayoutSectionProps) {
   const bt = useBilingual("studio.exportBookLayout");
+  const actorId = useAuthActorId();
   const [showSpreadGuide, setShowSpreadGuide] = useState(false);
   const [hotspotEditorOpen, setHotspotEditorOpen] = useState(false);
-  const [hotspotGraphsByPreset, setHotspotGraphsByPreset] = useState<
+  const [hotspotGraphsByKey, setHotspotGraphsByKey] = useState<
     Readonly<Record<string, BranchingNarrativeGraph>>
   >({});
+  const [loadedHotspotEntry, setLoadedHotspotEntry] = useState<{
+    readonly key: string;
+    readonly store: StudioAsyncKeyValueStore | undefined;
+    readonly graph: BranchingNarrativeGraph | undefined;
+  } | null>(null);
   const preset = findBookTrimPreset(bookLayoutSpec.presetId) ?? BOOK_TRIM_PRESETS[0];
-  const activeHotspotGraph = useMemo(
-    () => hotspotGraphsByPreset[preset.id] ?? loadStoredPictureBookGraph(preset.id),
-    [hotspotGraphsByPreset, preset.id],
+  const hotspotKey = useMemo(
+    () => pictureBookHotspotsStorageKey(actorId, sourceWorkId, preset.id),
+    [actorId, sourceWorkId, preset.id],
   );
+  useEffect(() => {
+    if (!hotspotEditorOpen) return;
+    let current = true;
+    void loadStoredPictureBookGraph(hotspotKey, hotspotStore).then((graph) => {
+      if (current) setLoadedHotspotEntry({ key: hotspotKey, store: hotspotStore, graph });
+    });
+    return () => {
+      current = false;
+    };
+  }, [hotspotEditorOpen, hotspotKey, hotspotStore]);
+  const isHotspotReady =
+    loadedHotspotEntry !== null
+    && loadedHotspotEntry.key === hotspotKey
+    && loadedHotspotEntry.store === hotspotStore;
+  const activeHotspotGraph =
+    hotspotGraphsByKey[hotspotKey] ?? (isHotspotReady ? loadedHotspotEntry.graph : undefined);
   const handleHotspotGraphChange = useCallback(
     (nextGraph: BranchingNarrativeGraph) => {
-      saveStoredPictureBookGraph(preset.id, nextGraph);
-      setHotspotGraphsByPreset((current) => ({ ...current, [preset.id]: nextGraph }));
+      void saveStoredPictureBookGraph(hotspotKey, nextGraph, hotspotStore);
+      setHotspotGraphsByKey((current) => ({ ...current, [hotspotKey]: nextGraph }));
     },
-    [preset.id],
+    [hotspotKey, hotspotStore],
   );
   const boxes = computeBookPageBoxes(preset.spec, "single");
   const pixels = bookPagePixelSize(preset.spec, bookLayoutSpec.dpi);
@@ -232,15 +283,19 @@ export function StudioExportBookLayoutSection({
               {PICTURE_BOOK_EPUB_COMPAT_NOTICE}
             </p>
             {hotspotEditorOpen ? (
-              <Suspense fallback={<p className="py-2 text-xs text-fg-3 [word-break:keep-all]">핫스팟 편집기를 불러오고 있어요…</p>}>
-                <LazyPictureBookHotspotEditor
-                  key={preset.id}
-                  trimPresetId={preset.id}
-                  initialGraph={activeHotspotGraph}
-                  onChangeGraph={handleHotspotGraphChange}
-                  onClose={() => setHotspotEditorOpen(false)}
-                />
-              </Suspense>
+              isHotspotReady ? (
+                <Suspense fallback={<p className="py-2 text-xs text-fg-3 [word-break:keep-all]">핫스팟 편집기를 불러오고 있어요…</p>}>
+                  <LazyPictureBookHotspotEditor
+                    key={hotspotKey}
+                    trimPresetId={preset.id}
+                    initialGraph={activeHotspotGraph}
+                    onChangeGraph={handleHotspotGraphChange}
+                    onClose={() => setHotspotEditorOpen(false)}
+                  />
+                </Suspense>
+              ) : (
+                <p className="py-2 text-xs text-fg-3 [word-break:keep-all]">저장된 핫스팟 구성을 불러오고 있어요…</p>
+              )
             ) : null}
           </div>
 

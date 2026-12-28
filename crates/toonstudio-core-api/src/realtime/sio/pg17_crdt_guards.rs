@@ -23,20 +23,22 @@
 //!    [`super::pg17_crdt_reader_caps`]에서 `bg3d-sixpass-bundle.v1`, `bg3d-sixpass-bundle.v2`,
 //!    `legacy-pigment-preservation.v1`과 `STUDIO_AUTHORING_READER_CAPABILITIES`(13종 정본 순서)를
 //!    Yjs v1 구조체(삭제 이력 및 미해결 인과 항목 `key == None` 포함)에서 추출·강제한다.
+//! 6. **전체 CRDT 루트 스키마·삭제 대상 실존·워크 에셋 불변성([`super::pg17_crdt_root_schema`]):**
+//!    17개 고정 루트 + 5개 동적 접두사 화이트리스트, 페이지·레이어 그룹·장면 요소·워크 에셋·
+//!    필터 마스크·PSD·획 상세 스키마, 컬렉션/바이트 예산, `studioCrdtDeletionTargetExists`를 강제한다.
+//! 7. **공유 3D 스테이지·BG3D 6패스 형상·R8 그레인 불변성([`super::pg17_crdt_shared3d_guards`]):**
+//!    공유 3D 세대 이벤트 보존/admission, BG3D revision DAG·active head·이미지 결박, R8 그레인
+//!    참조 충돌 차단 및 `before -> merged` 불변성을 강제한다.
 //!
 //! ## 아직 이 슬라이스에 포함되지 않은 가드 (`target` / 후속 슬라이스)
-//! - 전체 `hasValidStudioCrdtRootSchema`(장면/페이지/레이어 그룹/획 상세 스키마,
-//!   `studioCrdtDeletionTargetExists`, 컬렉션 개수/바이트 상한).
 //! - `studio-raster-checkpoints`의 `createStudioRasterCompactionCheckpoint` 봉인 집합 및
 //!   `assertStudioCrdtRasterAppendedEventsAfterCheckpointHorizon` 검사.
-//! - 공유 3D 스테이지 루트(`preservesStudioCrdtShared3dStageRoots`, `admitsStudioCrdtShared3dStageEvents`).
 //! - PG17 DB 테이블 조회가 필요한 검사(`bg3d-sixpass-bundle` 봉인 참조, `legacy-pigment-archive`
 //!   기준선, `studio-public-draft-projection.v1`의 `creator_works.doc` 키, work-asset/R8 grain 실존 확인).
 //! - `writeContext` 기반 스코프 쓰기 허용 검사(`admitStudioScopedCrdtProbe`).
 //! - 완전한 Yjs v2 / `pendingStructs` 디코더(`bytes[0] == 0 && bytes[1] >= 1`로 우연히 유효한
 //!   V1 delete-only 형식과 완전히 겹치는 특수 입력은 헤더 바이트만으로 구분 불가; 그 외 V2 입력은
 //!   모두 V1 디코드 실패로 fail-closed 거절).
-//! - `creator_work_crdt_node_load` 클러스터 부하 하트비트(`reportLoad` / `readClusterLoad`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -307,10 +309,12 @@ pub(super) fn extract_single_non_empty_string(content: &ItemContent) -> Option<S
     }
 }
 
+type DeletionLiveItemMap<'a> = BTreeMap<(&'a str, &'a str), Vec<(u64, u64, u64)>>;
+
 struct DeletionRootSnapshot<'a> {
     entries: BTreeMap<(&'a str, &'a str), String>,
     item_keys: BTreeMap<(u64, u64), (&'a str, &'a str)>,
-    live_items_by_key: BTreeMap<(&'a str, &'a str), Vec<(u64, u64, u64)>>,
+    live_items_by_key: DeletionLiveItemMap<'a>,
 }
 
 fn collect_deletion_root_entries<'a>(
@@ -318,7 +322,7 @@ fn collect_deletion_root_entries<'a>(
 ) -> Result<DeletionRootSnapshot<'a>, GuardViolation> {
     let mut entries: BTreeMap<(&'a str, &'a str), String> = BTreeMap::new();
     let mut item_keys: BTreeMap<(u64, u64), (&'a str, &'a str)> = BTreeMap::new();
-    let mut live_items_by_key: BTreeMap<(&'a str, &'a str), Vec<(u64, u64, u64)>> = BTreeMap::new();
+    let mut live_items_by_key: DeletionLiveItemMap<'a> = BTreeMap::new();
     let mut deleted_entries: Vec<(&'a str, &'a str, Option<String>)> = Vec::new();
     for item in index.items_iter() {
         let (root, key) = match index.resolve_root_chain(item) {
