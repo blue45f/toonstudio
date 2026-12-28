@@ -7,10 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures__/character-authoring-vrm";
 import { StudioVrmPropAttachment } from "./StudioVrmWardrobePropsProjection";
-import { syncVrmSkinToneShade } from "./studio-vrm-custom-color-target";
+import { restoreVrmShadeColor, syncVrmSkinToneShade } from "./studio-vrm-custom-color-target";
 import { applyStudioVrmMtoonControlsToVrm, sampleStudioVrmBodyMtoonProfile } from "./studio-vrm-custom-part-material";
 import { DEFAULT_STUDIO_VRM_MTOON_CONTROLS } from "./studio-vrm-mtoon-controls";
-import { applyVrmMaterialFx, DEFAULT_VRM_MATERIAL_FX } from "./studio-vrm-poser-utils";
+import { applyVrmCustomColors, applyVrmMaterialFx, DEFAULT_VRM_MATERIAL_FX } from "./studio-vrm-poser-utils";
 import type { StudioVrmPropAssetLease } from "./studio-vrm-prop-asset-runtime";
 import { DEFAULT_VRM_PROP_RIG_METRICS } from "./studio-vrm-prop-rig";
 import { createPropInstance, propDefById } from "./studio-vrm-props";
@@ -43,7 +43,8 @@ function actor(skin?: string) {
     outlineWidthMode: "worldCoordinates", outlineWidthFactor: 0.0015,
     parametricRimColorFactor: new THREE.Color("#bfe7d9"), rimLightingMixFactor: 0.25,
   });
-  if (skin) syncVrmSkinToneShade(material, "Face_Skin", skin);
+  material.name = "Face_Skin";
+  if (skin) syncVrmSkinToneShade(material, material.name, skin);
   const body = new THREE.Mesh(new THREE.BoxGeometry(), material);
   resources.add(material).add(body.geometry);
   vrm.scene.add(body);
@@ -154,6 +155,53 @@ describe("스마트 소품의 재질 효과", () => {
     applyVrmMaterialFx(late, DEFAULT_VRM_MATERIAL_FX);
     expect(base(late)).toBe(initial);
     expect(paint(surface(held.object))).toEqual(paint(surface(before.object)));
+  });
+
+  it.each(["피부색", "그림자 효과"])("%s 먼저 바꿔도 장착한 소품과 다시 연 소품의 명암이 같다", async first => {
+    const vrm = actor(), reopened = actor(), source = asset();
+    const held = attach(vrm, "book", source.root);
+    await held.finish();
+    const active = surface(held.object), initial = paint(active);
+    const skin = { body: "#cd7153" };
+    applyVrmCustomColors(reopened, skin);
+    const reference = attach(reopened, "book", source.root);
+    await reference.finish();
+    const expected = paint(surface(reference.object));
+    expect(expected[0].shade).not.toBe(initial[0].shade);
+    expect(expected[1].shade).toBe(expected[0].shade);
+
+    if (first === "그림자 효과") applyVrmMaterialFx(vrm, lighting);
+    applyVrmCustomColors(vrm, skin);
+    if (first === "피부색") {
+      expect(paint(active)).toEqual(expected);
+      applyVrmMaterialFx(vrm, lighting);
+    }
+    expect(paint(active).map(part => part.shade)).toEqual(["6256b4", "6256b4"]);
+    applyVrmMaterialFx(vrm, DEFAULT_VRM_MATERIAL_FX);
+    expect(paint(active)).toEqual(expected);
+    applyVrmCustomColors(vrm, {});
+    expect(paint(active)).toEqual(initial);
+    expect(paint(surface(reference.object))).toEqual(expected);
+    expect(acquire).toHaveBeenCalledTimes(2);
+    const current = surface(held.object);
+    expect(current.geometry).toBe(active.geometry);
+    expect(current.body).toBe(active.body);
+    expect(current.outline).toBe(active.outline);
+    held.unmount();
+    applyVrmCustomColors(vrm, skin);
+    expect(paint(active)).toEqual(initial);
+    expectOriginalParts(held.object, source);
+  });
+
+  it("피부색을 밝게 바꿀 때도 효과 해제와 최초 염색에 같은 채널 상한을 쓴다", () => {
+    const original = new THREE.Color(0.9, 0.6, 0.4);
+    const skin = { shadeColorFactor: original.clone(), userData: { __vrmCustomColorOriginal: new THREE.Color("#808080") } };
+    syncVrmSkinToneShade(skin, "Face_Skin", "#ffcfb9");
+    const expected = skin.shadeColorFactor.clone();
+    expect(expected.r).toBe(1);
+    skin.shadeColorFactor.set("#6256b4");
+    restoreVrmShadeColor(skin, original);
+    expect(skin.shadeColorFactor).toEqual(expected);
   });
 
   it("재채색·인물 교체·해제 후에는 살아 있는 복제본의 재질에만 반영한다", async () => {

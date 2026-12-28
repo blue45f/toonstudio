@@ -1533,14 +1533,9 @@ export function repairVrmTexturedNearBlackLitFactors(vrm: Pick<VRM, "scene">): n
   return repaired;
 }
 
-/**
- * Recolor VRM mesh slots without destroying native albedo.
- * - Classify per material (VRoid Body mesh holds skin+tops+bottoms together).
- * - No active custom hex → leave materials alone (textures + lit factor).
- * - Never cache mannequin clay or near-black as "native" (black × texture = pure black clothes).
- * - After idle pass, repair any textured near-black lit factors left by races.
- */
+/** 한 메시에 섞인 피부와 의상을 재질별로 염색하고, 모든 피부 재질을 반영한 뒤 소품의 명암을 맞춘다. */
 export function applyVrmCustomColors(vrm: Pick<VRM, "scene">, customColors: Record<string, string>) {
+  let skinChanged = false;
   vrm.scene.traverse((mesh) => {
     if (!isVrmCustomColorMesh(mesh)) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -1574,14 +1569,14 @@ export function applyVrmCustomColors(vrm: Pick<VRM, "scene">, customColors: Reco
         const textureColorApplied = applyVrmCustomColorTexture(colored, customHex);
         colored.color.set(textureColorApplied ? "#ffffff" : customHex);
         // 피부는 그림자 색도 같은 비율로(어두운 텍스처 경로는 그림자 텍스처가 이미 함께 바뀐다).
-        syncVrmSkinToneShade(colored, colored.name, textureColorApplied ? null : customHex);
+        if (syncVrmSkinToneShade(colored, colored.name, textureColorApplied ? null : customHex)) skinChanged = true;
         colored.needsUpdate = true;
         colored.userData.__vrmCustomColorApplied = true;
         return;
       }
 
       restoreVrmCustomColorTexture(colored);
-      syncVrmSkinToneShade(colored, colored.name, null);
+      if (syncVrmSkinToneShade(colored, colored.name, null)) skinChanged = true;
       if (colored.userData.__vrmCustomColorApplied === true && original) {
         colored.color.copy(original);
         colored.needsUpdate = true;
@@ -1592,6 +1587,7 @@ export function applyVrmCustomColors(vrm: Pick<VRM, "scene">, customColors: Reco
 
   // 원본의 검게 변한 텍스처만 보정한다. 사용자가 고른 짙은 의상·소품 색은 유지한다.
   repairVrmTexturedNearBlackLitFactors(vrm);
+  if (skinChanged) refreshStudioVrmPropMaterialFx(vrm, "skin");
 }
 
 // ── 재질 효과(MToon 셰이딩/외곽선/림라이트) ─────────────────────────────

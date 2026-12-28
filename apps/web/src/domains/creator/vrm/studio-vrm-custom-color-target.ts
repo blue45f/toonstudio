@@ -139,29 +139,31 @@ export function restoreVrmShadeColor(material: ShadeMaterial, original: THREE.Co
   if (!shade) return;
   shade.copy(original);
   const tint = material.userData[SKIN_SHADE_TINT] as THREE.Color | undefined;
-  if (tint) shade.multiply(tint);
+  if (!tint) return;
+  shade.multiply(tint);
+  shade.setRGB(Math.min(1, shade.r), Math.min(1, shade.g), Math.min(1, shade.b));
 }
 
 /**
  * 피부 재질의 MToon 그림자 색을 피부색 톤에 맞춘다. 밝은 색 경로(텍스처 × 색)에서 바뀐 비율
  * (목표색 / 원래 밝은 면 색)을 그림자에도 같은 비율로 곱한다. `targetHex` 가 null 이거나 피부가
- * 아니면 원래 그림자로 되돌린다.
+ * 아니면 원래 그림자로 되돌린다. 소품이 참조하는 배율이 달라졌을 때만 true를 반환한다.
  */
 export function syncVrmSkinToneShade(
   material: ShadeMaterial,
   materialName: string | null | undefined,
   targetHex: string | null,
-): void {
+): boolean {
   const shade = material.shadeColorFactor;
-  if (!shade) return;
+  if (!shade) return false;
   const active = targetHex !== null && isActiveHex(targetHex) && isVrmSkinMaterialName(materialName);
   if (!active) {
     const original = material.userData[SKIN_SHADE_ORIGINAL] as THREE.Color | undefined;
-    if (!original) return;
+    if (!original) return false;
     delete material.userData[SKIN_SHADE_TINT];
     delete material.userData[SKIN_SHADE_ORIGINAL];
     if (material.userData[VRM_MATERIAL_FX_SHADE_OVERRIDE] !== true) shade.copy(original);
-    return;
+    return true;
   }
   const original = pristineShade(material) ?? shade.clone();
   material.userData[SKIN_SHADE_ORIGINAL] = original;
@@ -169,8 +171,9 @@ export function syncVrmSkinToneShade(
   const target = new THREE.Color(targetHex);
   const ratio = (channel: number, base: number) => Math.min(1.5, Math.max(0, channel / Math.max(0.05, base)));
   const tint = new THREE.Color(ratio(target.r, lit.r), ratio(target.g, lit.g), ratio(target.b, lit.b));
+  const previous = material.userData[SKIN_SHADE_TINT];
+  const changed = !(previous instanceof THREE.Color && previous.equals(tint));
   material.userData[SKIN_SHADE_TINT] = tint;
-  if (material.userData[VRM_MATERIAL_FX_SHADE_OVERRIDE] === true) return;
-  shade.copy(original).multiply(tint);
-  shade.setRGB(Math.min(1, shade.r), Math.min(1, shade.g), Math.min(1, shade.b));
+  if (material.userData[VRM_MATERIAL_FX_SHADE_OVERRIDE] !== true) restoreVrmShadeColor(material, original);
+  return changed;
 }

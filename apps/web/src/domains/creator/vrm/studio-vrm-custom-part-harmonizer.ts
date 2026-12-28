@@ -16,13 +16,14 @@ import {
   STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY,
   deriveStudioVrmHarmonizedOutlineColor,
   deriveStudioVrmHarmonizedShadeColor,
-  followStudioVrmPropPaint,
   patchStudioVrmMToonVertexColorShader,
+  rememberStudioVrmPartPaint,
   sampleStudioVrmBodyMtoonProfile,
   syncStudioVrmCustomPartToActiveVrm,
   type StudioVrmBodyMtoonProfile,
 } from "./studio-vrm-custom-part-material";
 import { isStudioVrmMtoonMaterial } from "./studio-vrm-mtoon-brand";
+import { bindStudioVrmPropMaterialFx } from "./studio-vrm-prop-material-fx";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -137,6 +138,7 @@ export function harmonizeStudioVrmPropObject(
     readonly mesh: THREE.Mesh;
     readonly geometry: THREE.BufferGeometry | null;
     readonly material: MToonMaterial;
+    readonly source: MToonMaterial | undefined;
   }[] = [];
 
   const targetMeshes: THREE.Mesh[] = [];
@@ -155,8 +157,7 @@ export function harmonizeStudioVrmPropObject(
     const sourceList = Array.isArray(sourceMaterial) ? sourceMaterial : [sourceMaterial];
     let changed = false;
     let allTransparentOrGlow = true;
-    let primaryOutlineColor = new THREE.Color(profile.outlineColorHex);
-    let primaryShadeColor = new THREE.Color(profile.shadeTintHex);
+    let primary: MToonMaterial | undefined;
 
     const nextList = sourceList.map((raw) => {
       let converted = convertedBySource.get(raw);
@@ -177,8 +178,7 @@ export function harmonizeStudioVrmPropObject(
       changed = true;
       if (!converted.isTransparentOrGlow) {
         allTransparentOrGlow = false;
-        primaryOutlineColor = converted.material.outlineColorFactor;
-        primaryShadeColor = converted.material.shadeColorFactor;
+        primary = converted.material;
       }
       return converted.material;
     });
@@ -205,9 +205,9 @@ export function harmonizeStudioVrmPropObject(
         outlineWidthFactor: profile.outlineWidthMode === "screenCoordinates"
           ? clamp(profile.outlineWidthFactor * 0.85, 0.0008, 0.002)
           : clamp(profile.outlineWidthFactor * 0.85, 0.0009, 0.0022),
-        outlineColorFactor: primaryOutlineColor.clone(),
+        outlineColorFactor: primary?.outlineColorFactor.clone() ?? new THREE.Color(profile.outlineColorHex),
         outlineLightingMixFactor: profile.outlineLightingMixFactor,
-        shadeColorFactor: primaryShadeColor.clone(),
+        shadeColorFactor: primary?.shadeColorFactor.clone() ?? new THREE.Color(profile.shadeTintHex),
         shadingToonyFactor: profile.shadingToonyFactor,
         shadingShiftFactor: profile.shadingShiftFactor,
         giEqualizationFactor: profile.giEqualizationFactor,
@@ -236,15 +236,27 @@ export function harmonizeStudioVrmPropObject(
       outlineMesh.castShadow = false;
       outlineMesh.receiveShadow = false;
       mesh.add(outlineMesh);
-      createdOutlines.push({ mesh: outlineMesh, geometry: ownedGeometry, material: outlineMaterial });
+      createdOutlines.push({ mesh: outlineMesh, geometry: ownedGeometry, material: outlineMaterial, source: primary });
     }
   }
 
   let stopFollowing: (() => void) | undefined;
   if (options.smartProp && vrm) {
-    stopFollowing = followStudioVrmPropPaint(vrm, [
-      ...createdMaterials, ...createdOutlines.map(outline => outline.material),
-    ]);
+    const materials = [...createdMaterials, ...createdOutlines.map(outline => outline.material)];
+    const surfaces = createdMaterials.map(material => ({ material, restore: rememberStudioVrmPartPaint(material) }));
+    const outlines = createdOutlines.map(({ material, source }) => ({ source, restore: rememberStudioVrmPartPaint(material) }));
+    stopFollowing = bindStudioVrmPropMaterialFx(vrm, skin => {
+      const body = skin && (skin.profile ??= sampleStudioVrmBodyMtoonProfile(vrm, undefined, true));
+      // 흰색 외곽선 재질은 주 표면의 새 명암을 복사한 뒤에만 효과를 덧입힌다.
+      for (const { material, restore } of surfaces) {
+        restore(body && deriveStudioVrmHarmonizedShadeColor(material.color, body));
+      }
+      for (const { source, restore } of outlines) {
+        restore(body && (source?.shadeColorFactor ?? new THREE.Color(body.shadeTintHex)));
+      }
+      syncStudioVrmCustomPartToActiveVrm(materials, vrm);
+      for (const material of materials) material.uniformsNeedUpdate = true;
+    });
   } else {
     syncStudioVrmCustomPartToActiveVrm(object, vrm);
   }
