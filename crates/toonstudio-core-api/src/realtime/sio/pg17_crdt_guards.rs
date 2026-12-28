@@ -502,15 +502,25 @@ pub(crate) fn check_deletion_root_monotonicity(
                     continue;
                 }
                 if let Some(&(root, key)) = before_item_keys.get(&(item.id.client, item.id.clock)) {
-                    let deleted_loser = matches!(item.content, ItemContent::Deleted(len) if len == existing.len())
+                    let same_metadata = existing.len() == item.len()
                         && existing.parent == item.parent
                         && existing.parent_sub == item.parent_sub
                         && existing.origin == item.origin
-                        && existing.right_origin == item.right_origin
-                        && before_entries
-                            .get(&(root, key))
-                            .is_some_and(|prev_val| merged_entries.get(&(root, key)) == Some(prev_val));
-                    if !deleted_loser {
+                        && existing.right_origin == item.right_origin;
+                    let mapping_preserved = before_entries
+                        .get(&(root, key))
+                        .is_some_and(|prev_val| merged_entries.get(&(root, key)) == Some(prev_val));
+                    let incoming_deleted_loser = matches!(item.content, ItemContent::Deleted(_));
+                    let replay_of_stored_tombstone =
+                        matches!(existing.content, ItemContent::Deleted(_))
+                            && before_entries.get(&(root, key)).is_some_and(|live_val| {
+                                extract_single_non_empty_string(&item.content).as_ref()
+                                    == Some(live_val)
+                            });
+                    if !(same_metadata
+                        && mapping_preserved
+                        && (incoming_deleted_loser || replay_of_stored_tombstone))
+                    {
                         return Err(GuardViolation::DeletionRootMutation);
                     }
                     continue;
