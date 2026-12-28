@@ -76,8 +76,11 @@ function continuationLines(body: string): string[] {
   let quote: string | null = null;
   for (const raw of withoutCastGuide(body)) {
     const line = scriptLine(raw);
-    // 닫는 따옴표를 쓰기 전이라도 다음 장면을 앞 대사의 일부로 삼지 않는다.
-    if (quote && !matchNamedStudioScene(line) && !MARKDOWN_SUBHEADING.test(line)) {
+    // 열린 인용이 있어도 명시적인 새 화자·연출 메모·장면을 앞 대사의 일부로 삼지 않는다.
+    // 번호가 붙은 인용의 이어지는 줄은 여전히 원문을 보존한다.
+    const boundary = PRODUCTION_NOTE.test(line) || Boolean(readStorySpeaker(line))
+      || Boolean(matchNamedStudioScene(line)) || MARKDOWN_SUBHEADING.test(line);
+    if (quote && !boundary) {
       if (raw.trim()) lines[lines.length - 1] += ` ${raw.trim()}`;
       quote = nextScriptQuote(raw, quote);
     } else {

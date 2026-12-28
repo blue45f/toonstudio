@@ -37,6 +37,24 @@ describe("다음 화 대본 초안", () => {
     expect(draft?.title).not.toContain("막차");
   });
 
+  it("닫히지 않은 대사 다음의 명시 화자는 이전 인용과 합치지 않는다", () => {
+    const body = "장면 1 — 항구\n민아: “아직\n솔: 도착했어.";
+    expect(readLastStoryScene(body)).toEqual({ speaker: "솔", location: "항구" });
+    expect(storyEnding({ ...source, body })).toBe("솔: 도착했어.");
+  });
+
+  it("닫히지 않은 대사와 대사 후보 사이에도 연출 메모는 이어 쓰기 소재가 되지 않는다", () => {
+    const selected = "장면 1 — 항구\n솔: “먼저 가";
+    const annotated = selected + "\n카메라·구도: 무전기를 비춘다.\n말풍선(다른 후보): “막차를\n타러 가자.”";
+    expect(storyEnding({ ...source, body: annotated })).toBe("솔: “먼저 가");
+    expect(readLastStoryScene(annotated)).toEqual({ speaker: "솔", location: "항구" });
+    const draft = (body: string) => draftStoryContinuation({ source: { ...source, body }, direction: "clue", idea: "", ko: true });
+    expect(draft(annotated)).toEqual(draft(selected));
+    const nextSpeaker = selected + "\n말풍선(다른 후보): “기다려\n민아: 도착했어.";
+    expect(storyEnding({ ...source, body: nextSpeaker })).toBe("민아: 도착했어.");
+    expect(readLastStoryScene(nextSpeaker)).toEqual({ speaker: "민아", location: "항구" });
+  });
+
   it("앞 대사를 미완성으로 둬도 다음 장면의 화자와 마지막 대사를 사용한다", () => {
     const body = "장면 1 — 역\n민아: “아직\n장면 2 — 항구\n솔: 도착했어.";
     expect(readLastStoryScene(body)).toEqual({ speaker: "솔", location: "항구" });
