@@ -60,6 +60,7 @@ const CONSUMERS = [
   "storyworld/StudioStoryworldLabPage.tsx",
   // 2026-10-27(30a4a87a): 실험실 탭 패널을 페이지에서 분리했다(멀티버스 탭의 이슈 폴백 문구 키 2개가 함께 옮겨 감).
   "storyworld/StudioStoryworldLabTabs.tsx",
+  "storyworld/StudioStoryworldCapabilitiesTab.tsx",
   "live/StudioLiveCollaborationPanel.tsx",
   "StudioCommunityMarketplacePanel.tsx",
   // 공유 게시 컨트롤러로 브러시 권위·헤드 충돌 문구 키가 옮겨 감.
@@ -85,6 +86,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "StudioPublicationOperationsPanel.tsx": 968,
   "storyworld/StudioStoryworldLabPage.tsx": 863,
   "storyworld/StudioStoryworldLabTabs.tsx": 437,
+  "storyworld/StudioStoryworldCapabilitiesTab.tsx": 70,
   "live/StudioLiveCollaborationPanel.tsx": 1290,
   "StudioCommunityMarketplacePanel.tsx": 2602,
   "community-marketplace/use-community-share-controller.ts": 297,
@@ -116,6 +118,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "StudioPublicationOperationsPanel.tsx": 1,
   "storyworld/StudioStoryworldLabPage.tsx": 0,
   "storyworld/StudioStoryworldLabTabs.tsx": 0,
+  "storyworld/StudioStoryworldCapabilitiesTab.tsx": 0,
   "live/StudioLiveCollaborationPanel.tsx": 0,
   "StudioCommunityMarketplacePanel.tsx": 0,
   "community-marketplace/use-community-share-controller.ts": 0,

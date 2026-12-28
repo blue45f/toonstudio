@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   STUDIO_WEBGPU_BUFFER_USAGE,
@@ -7,6 +7,8 @@ import {
 } from "./studio-webgpu-compute-device-pool";
 import {
   computeStudioWebGpuSoakLatencyStats,
+  createDefaultStudioWebGpuSoakSteps,
+  createPathtraceSoakStep,
   runStudioWebGpuComputeSoakHarness,
   type StudioWebGpuSoakBufferLike,
   type StudioWebGpuSoakDeviceLike,
@@ -133,6 +135,38 @@ function createMockSoakGpuDevice(): MockSoakGpuDeviceHarness {
 }
 
 describe("Studio WebGPU Compute Soak · VRAM 무누수 · device.lost 자동 복구 하네스", () => {
+  it("사용자 지정 스텝을 우선하고 기본 연산과 패스 트레이싱은 각각 요청할 때 불러온다", async () => {
+    const loaded: string[] = [];
+    vi.doMock("./studio-webgpu-default-soak-steps", (importOriginal) => {
+      loaded.push("default");
+      return importOriginal<typeof import("./studio-webgpu-default-soak-steps")>();
+    });
+    vi.doMock("./studio-webgpu-pathtrace-soak-step", (importOriginal) => {
+      loaded.push("pathtrace");
+      return importOriginal<typeof import("./studio-webgpu-pathtrace-soak-step")>();
+    });
+    try {
+      const { device } = createMockSoakGpuDevice();
+      const report = await runStudioWebGpuComputeSoakHarness({
+        device, frameCount: 1, disposePoolOnComplete: true, includePathtraceStep: true,
+        frameSteps: [{ name: "custom", run: () => undefined }],
+      });
+      expect(report.stepNames).toEqual(["custom"]);
+      expect(loaded).toEqual([]);
+
+      const steps = await createDefaultStudioWebGpuSoakSteps();
+      expect(Object.isFrozen(steps)).toBe(true);
+      expect(loaded).toEqual(["default"]);
+
+      const pathtrace = await createPathtraceSoakStep({ width: 8, height: 4, samplesPerPixel: 3, samplesPerBatch: 1 });
+      expect(pathtrace.name).toBe("pathtrace-8x4-3spp");
+      expect(loaded).toEqual(["default", "pathtrace"]);
+    } finally {
+      vi.doUnmock("./studio-webgpu-default-soak-steps");
+      vi.doUnmock("./studio-webgpu-pathtrace-soak-step");
+    }
+  });
+
   it("600프레임 연속 4대 @compute 파이프라인 Soak에서 웜 버퍼 할당 0·누수 0·VRAM 상한·백분위 단조성을 검증한다", async () => {
     const mock = createMockSoakGpuDevice();
     const maxPooledBytes = 512 * 1024;

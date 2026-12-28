@@ -38,6 +38,7 @@ import { StudioDualColorWell } from "./workspace/StudioDualColorWell";
 import { StudioTransparentColorChipMark } from "./workspace/StudioTransparentColorToggle";
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
 import { requestStudioAllTools } from "./inspector/toolbar-channel";
+import { hasMarketplaceBrushStudioIntent } from "./assets/marketplace-brush-studio-intent";
 import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
 import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-palm-rejection";
 import type { StudioTouchTapPreferences } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
@@ -337,6 +338,12 @@ export interface StudioMobileEditingDockProps {
   stableHandlers: StudioMobileEditingDockHandlers;
 }
 
+function MobileBrushSettings({ open, children }: { open: boolean; children: ReactNode }) {
+  const [opened, setOpened] = useState(open);
+  if (!opened && (open || (typeof window !== "undefined" && hasMarketplaceBrushStudioIntent(window.location.search)))) setOpened(true);
+  return opened ? <Suspense fallback={<div className="skeleton skeleton-group h-48 rounded-xl" aria-hidden />}>{children}</Suspense> : null;
+}
+
 export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   touchPreferences,
   activeCatalogBrushId,
@@ -569,8 +576,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   const pixelModeActive = tool === "draw" && drawMode === "pixel";
   const eraserModeActive = tool === "draw" && drawMode === "eraser";
   const shapeModeActive = tool === "draw" && drawMode === "shape";
-  const eraserPresetActive =
-    drawMode === "eraser" && resolveStudioBrushPresetOperation(brush) === "erase";
+  const eraserPresetActive = drawMode === "eraser" && resolveStudioBrushPresetOperation(brush) === "erase";
   const activeEraserQuickId = studioQuickEraserId(brush);
   const undoUnavailableTitle = collaborationDocumentLocked ? frozenStatus4Text("studio.frozenStatus4.dock.historyLocked", "공동 작업 문서 잠금을 해제한 뒤 편집 기록을 이동할 수 있어요.") : frozenStatus4Text("studio.frozenStatus4.dock.undoEmpty", "아직 되돌릴 편집 기록이 없어요.");
   const redoUnavailableTitle = collaborationDocumentLocked ? frozenStatus4Text("studio.frozenStatus4.dock.historyLocked", "공동 작업 문서 잠금을 해제한 뒤 편집 기록을 이동할 수 있어요.") : frozenStatus4Text("studio.frozenStatus4.dock.redoEmpty", "다시 적용할 편집 기록이 없어요.");
@@ -619,7 +625,6 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isMobile, mobileSheet, setMobileSheet, setQuickStartOpen]);
-
   useEffect(() => {
     if (!isMobile) {
       setWorkspaceDockExpanded(false);
@@ -1234,19 +1239,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   preserveCorners={preserveCorners}
                   onPreserveCornersChange={setPreserveCorners}
                 />
-                <Suspense fallback={<div className="skeleton skeleton-group h-48 rounded-xl" aria-hidden />}>
+                <MobileBrushSettings open={drawSettingsOpen}>
                   <StudioBrushStudio
                     density="touch"
                     brushId={brush}
                     strokeWidth={strokeWidth}
                     color={color}
                     currentSnapshot={currentBrushSnapshot}
-                    savedBrushBaseline={
-                      activeSavedBrushId
-                        ? savedBrushes.find((candidate) => candidate.id === activeSavedBrushId)
-                          ?? null
-                        : null
-                    }
+                    savedBrushBaseline={activeSavedBrushId ? savedBrushes.find(({ id }) => id === activeSavedBrushId) ?? null : null}
                     settings={brushDynamics}
                     onSettingsChange={setBrushDynamics}
                     onSelectDynamicsPreset={applyDynamicsPreset}
@@ -1268,7 +1268,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     onEngineProgramsChange={onBrushEngineProgramsChange}
                     onBeforeOpen={() => setQuickStartOpen(false)}
                   />
-                </Suspense>
+                </MobileBrushSettings>
               </>
             ) : null}
 

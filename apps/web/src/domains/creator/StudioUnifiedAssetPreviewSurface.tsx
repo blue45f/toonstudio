@@ -103,80 +103,24 @@ function disposeObject(root: Object3D): void {
   });
 }
 
-async function createThreePreviewObject(
-  THREE: typeof import("three"),
-  source: StudioUnifiedThreePreviewSource,
-): Promise<Object3D> {
+async function createThreePreviewObject(source: StudioUnifiedThreePreviewSource): Promise<Object3D> {
   if (source.kind === "gltf") {
     const { createStudioBg3dGltfLoader } = await import("./bg3d/studio-bg3d-gltf-loader");
     const loader = await createStudioBg3dGltfLoader();
     return (await loader.loadAsync(source.url)).scene;
   }
 
-  if (source.kind === "procedural-prop") {
-    const { buildPropObject, propDefById } = await import("./vrm/studio-vrm-props");
-    const definition = propDefById(source.propId);
-    if (!definition || definition.geometrySource.kind !== "procedural") {
-      throw new Error(r3c07StatusText("studio.panelStatus.r3c07.unifiedPreview.propSourceNotFound", "절차형 3D 소품 원본을 찾지 못했어요."));
-    }
-    return buildPropObject(
-      THREE as unknown as Parameters<typeof buildPropObject>[0],
-      definition,
-      definition.defaultColor,
-    ) as unknown as Object3D;
+  if (source.kind === "scene-template") {
+    const { buildPreviewScene } = await import("./workspace/unified-asset-preview-scene");
+    const group = buildPreviewScene(source.templateId);
+    if (!group) throw new Error(r3c07StatusText("studio.panelStatus.r3c07.unifiedPreview.templateSourceNotFound", "3D 장면 템플릿 원본을 찾지 못했어요."));
+    return group;
   }
 
-  if (source.kind === "primitive") {
-    const [{ makeGeometry }, { PRIMITIVE_DEFS }] = await Promise.all([
-      import("./studio-background-3d-primitives"),
-      import("./workspace/background-3d-metadata"),
-    ]);
-    const definition = PRIMITIVE_DEFS[source.primitiveKind];
-    const mesh = new THREE.Mesh(
-      makeGeometry(source.primitiveKind),
-      new THREE.MeshStandardMaterial({
-        color: definition.color,
-        roughness: 0.68,
-        metalness: 0.08,
-        side: THREE.DoubleSide,
-      }),
-    );
-    mesh.position.set(...definition.position);
-    mesh.rotation.set(...definition.rotation);
-    mesh.scale.set(...definition.scale);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    return mesh;
-  }
-
-  const [{ BG_SCENE_TEMPLATES, instantiateSceneTemplate }, { makeGeometry }] =
-    await Promise.all([
-      import("./workspace/background-3d-scene-templates"),
-      import("./studio-background-3d-primitives"),
-    ]);
-  const template = BG_SCENE_TEMPLATES.find((candidate) => candidate.id === source.templateId);
-  if (!template) throw new Error(r3c07StatusText("studio.panelStatus.r3c07.unifiedPreview.templateSourceNotFound", "3D 장면 템플릿 원본을 찾지 못했어요."));
-  const group = new THREE.Group();
-  group.name = `asset-preview:${template.id}`;
-  for (const primitive of instantiateSceneTemplate(template, 0)) {
-    if (primitive.visible === false) continue;
-    const mesh = new THREE.Mesh(
-      makeGeometry(primitive.kind),
-      new THREE.MeshStandardMaterial({
-        color: primitive.color,
-        roughness: 0.72,
-        metalness: 0.04,
-        side: THREE.DoubleSide,
-      }),
-    );
-    mesh.position.set(...primitive.position);
-    mesh.rotation.set(...primitive.rotation);
-    mesh.scale.set(...primitive.scale);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-  }
-  return group;
+  const { buildPreviewModel } = await import("./workspace/unified-asset-preview-model");
+  const object = buildPreviewModel(source);
+  if (!object) throw new Error(r3c07StatusText("studio.panelStatus.r3c07.unifiedPreview.propSourceNotFound", "절차형 3D 소품 원본을 찾지 못했어요."));
+  return object;
 }
 
 function fitCameraToObject(
@@ -307,7 +251,7 @@ function ThreePreview({
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(mode === "thumbnail" ? "#eef2f7" : "#e8edf4");
         const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 1_000);
-        const object = await createThreePreviewObject(THREE, preview.source);
+        const object = await createThreePreviewObject(preview.source);
         if (cancelled) {
           disposeObject(object);
           return;

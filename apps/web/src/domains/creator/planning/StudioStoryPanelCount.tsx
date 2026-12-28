@@ -75,7 +75,7 @@ export function StudioCurrentPanelCount({ beats, chapterId, chapterTitle, onRepl
   const boundaries = chapterOnly ? segments : undefined;
   const target = count ?? String(selected.length);
   const preview = useMemo(() => previewStoryPanelCount(selected, Number(target), ko, { segments: boundaries }), [selected, target, ko, boundaries]);
-  const canUndo = undo && JSON.stringify(beats) === JSON.stringify(undo.after);
+  const canUndo = useMemo(() => undo && JSON.stringify(beats) === JSON.stringify(undo.after), [beats, undo]);
   const replace = (next: readonly StudioStoryBeat[], undoing: boolean) => {
     if (!onReplace(next)) {
       setError(bt("저장하지 못했어요. 다른 탭에서 바뀐 내용이나 저장 공간을 확인해 주세요.", "Not saved. Check edits in another tab or your storage."));
@@ -106,7 +106,7 @@ export function StudioCurrentPanelCount({ beats, chapterId, chapterTitle, onRepl
     <div className="flex flex-wrap gap-2">
       <button type="button" className={buttonClass({ className: "min-h-11" })} disabled={!preview || selected.length === preview.beats.length}
         onClick={() => { if (preview) replace(chapterOnly ? replaceChapterPanels(beats, chapterId, preview) : preview.beats, false); }}>{bt("컷 수 적용", "Apply panel count")}</button>
-      {canUndo && <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
+      {undo && canUndo && <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
         onClick={() => replace(undo.before, true)}>{bt("컷 수 조절 취소", "Undo panel adjustment")}</button>}
     </div>
     {notice && <p role="status" className="text-sm text-fg">{notice}</p>}

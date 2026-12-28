@@ -850,6 +850,7 @@ apps/web/src/domains/creator/ecosystem/reader-feedback-import.test.ts
 apps/web/src/domains/creator/ecosystem/reader-feedback-privacy.test.tsx
 apps/web/src/domains/creator/ecosystem/reader-feedback-summary.test.ts
 apps/web/src/domains/creator/ecosystem/reader-feedback-text.test.ts
+apps/web/src/domains/creator/editorial-remix/storyboard/story-seed-apply.test.tsx
 apps/web/src/domains/creator/export
 apps/web/src/domains/creator/export/studio-project-library-bulk.test.ts
 apps/web/src/domains/creator/export/studio-project-library-reader.test.ts
@@ -1108,6 +1109,7 @@ apps/web/src/domains/creator/panel-detect/ui/panel-import-styles.test.ts
 apps/web/src/domains/creator/panel-detect/ui/panel-import-translation-privacy.test.tsx
 apps/web/src/domains/creator/planning/StudioEpisodeStoryPage.opening.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.handoff.test.tsx
+apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryScriptHelperControls.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StorySheetImageExport.test.tsx
@@ -1124,11 +1126,13 @@ apps/web/src/domains/creator/planning/story-beats/story-native-editor-handoff.te
 apps/web/src/domains/creator/planning/story-beats/story-project-assets.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-script-production.test.ts
 apps/web/src/domains/creator/planning/story-continuation.test.ts
+apps/web/src/domains/creator/planning/story-episode-sequence.test.ts
 apps/web/src/domains/creator/planning/story-panel-count.test.ts
 apps/web/src/domains/creator/planning/studio-cut-insert-search.test.ts
 apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
 apps/web/src/domains/creator/planning/studio-episode-document-handoff.test.ts
 apps/web/src/domains/creator/planning/studio-planning-connection.test.ts
+apps/web/src/domains/creator/planning/studio-story-scene-source.test.ts
 apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx
 apps/web/src/domains/creator/production-hub
 apps/web/src/domains/creator/production-hub/ProductionContractReview.test.tsx
@@ -1148,6 +1152,7 @@ apps/web/src/domains/creator/project/page-lazy-ui-recovery.test.ts
 apps/web/src/domains/creator/project/page-orchestration-intent-lock.test.ts
 apps/web/src/domains/creator/project/project-creation.test.ts
 apps/web/src/domains/creator/project/project-document
+apps/web/src/domains/creator/project/project-feature-suite-store.test.ts
 apps/web/src/domains/creator/project/project-library-store.test.ts
 apps/web/src/domains/creator/project/project-restore-shared-scene.test.tsx
 apps/web/src/domains/creator/project/workspace-route.test.ts
@@ -1336,6 +1341,7 @@ apps/web/src/domains/creator/studio-shell/StudioRolePersonalizationCenter.test.t
 apps/web/src/domains/creator/studio-shell/StudioSaveStatusChromeMount.floating-suggestion.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioSeriesKitPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.continuation.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.sequence.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualGuidance.test.tsx
 apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts
 apps/web/src/domains/creator/studio-shell/studio-shell-default-safe-viewport.test.ts

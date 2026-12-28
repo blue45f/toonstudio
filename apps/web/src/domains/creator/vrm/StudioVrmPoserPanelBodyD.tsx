@@ -202,6 +202,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                       <div role="status" className="mb-3 flex items-start gap-2 rounded-lg border border-warn/25 bg-warn/10 p-3 text-xs leading-relaxed text-fg">
                         <AlertTriangle className="mt-0.5 shrink-0 text-warn" size={16} strokeWidth={1.5} aria-hidden />
                         <div className="min-w-0 break-keep">
+                          <p className="mb-1 font-semibold">{insecure ? frozenStatus4Text("studio.frozenStatus4.vrmD.insecureEnvTitle", "보안 연결 필요 (카메라 비활성화)") : frozenStatus4Text("studio.frozenStatus4.vrmD.cameraDeniedTitle", "카메라 권한 차단됨")}</p>
                           <p>{connectionWarning}</p>
                           <div className="mt-2 flex flex-wrap gap-2">
                             {!insecure && (
