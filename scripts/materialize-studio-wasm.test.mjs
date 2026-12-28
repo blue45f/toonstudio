@@ -108,13 +108,13 @@ function fixture(t) {
   const save = (value = manifest) => write("config/studio-wasm-artifacts.json", `${JSON.stringify(value, null, 2)}\n`);
   const install = (artifact, contents = bytes.get(artifact.assetName)) => write(artifact.path, contents);
   const calls = [];
-  const fetchImpl = async (url, options) => {
+  const fetchImpl = async (url, options, expectedEncoding = "br") => {
     calls.push({ url, options });
     const casFileName = new URL(url).pathname.split("/").at(-1);
     assert.ok(casBytes.has(casFileName), url);
     assert.equal(options.redirect, "manual");
     assert.equal(options.credentials, "omit");
-    assert.equal(options.headers?.["accept-encoding"], "br");
+    assert.equal(options.headers?.["accept-encoding"], expectedEncoding);
     return new Response(casBytes.get(casFileName), { headers: { "content-length": String(casBytes.get(casFileName).length) } });
   };
   save();
@@ -429,7 +429,7 @@ test("잘린 응답을 미리 할당한 버퍼의 0 바이트로 보충하지 �
   assert.equal(existsSync(join(f.root, artifact.path)), false);
 });
 
-test("일시적으로 짧게 끝난 다운로드는 새 요청으로 전체 바이트를 검증한다", async (t) => {
+test("Brotli 다운로드가 짧게 끝나면 같은 객체의 identity 응답 전체를 검증한다", async (t) => {
   const f = fixture(t);
   const artifact = f.manifest.artifacts[0];
   const targetCasFile = `${artifact.sha256}.wasm`;
@@ -442,9 +442,12 @@ test("일시적으로 짧게 끝난 다운로드는 새 요청으로 전체 바�
         attempts += 1;
         assert.ok(absent(f));
         if (attempts === 1) {
+          assert.equal(options.headers?.["accept-encoding"], "br");
           const bytes = f.bytes.get(artifact.assetName);
-          return new Response(bytes.subarray(0, bytes.length - 1));
+          // fetch() exposes decoded bytes while retaining the compressed response headers.
+          return new Response(bytes.subarray(0, bytes.length - 1), { headers: { "content-encoding": "br" } });
         }
+        return f.fetchImpl(url, options, "identity");
       }
       return f.fetchImpl(url, options);
     },
@@ -455,7 +458,7 @@ test("일시적으로 짧게 끝난 다운로드는 새 요청으로 전체 바�
   assert.ok(readFileSync(join(f.root, artifact.path)).equals(f.bytes.get(artifact.assetName)));
 });
 
-test("계속 짧게 끝나는 다운로드는 네 번만 시도하고 형제 파일도 게시하지 않는다", async (t) => {
+test("identity 응답도 계속 짧게 끝나면 네 번만 시도하고 형제 파일도 게시하지 않는다", async (t) => {
   const f = fixture(t);
   const artifact = f.manifest.artifacts[1];
   const targetCasFile = `${artifact.sha256}.wasm`;
@@ -470,15 +473,45 @@ test("계속 짧게 끝나는 다운로드는 네 번만 시도하고 형제 파
         attempts += 1;
         assert.equal(completedSibling, true);
         assert.ok(absent(f));
+        assert.equal(options.headers?.["accept-encoding"], attempts === 1 ? "br" : "identity");
         const bytes = f.bytes.get(artifact.assetName);
-        return new Response(bytes.subarray(0, bytes.length - 1));
+        return new Response(bytes.subarray(0, bytes.length - 1), {
+          headers: attempts === 1 ? { "content-encoding": "br" } : {},
+        });
       }
       const response = await f.fetchImpl(url, options);
       completedSibling = true;
       return response;
     },
-  }), /다운로드 바이트 크기가 부족합니다/u);
+  }), /다운로드 바이트 크기가 부족합니다.*received=11, expected=12, requested=identity, encoding=identity/u);
   assert.equal(attempts, 4);
+  assert.ok(absent(f));
+});
+
+test("identity 폴백의 같은 크기 손상 응답은 추가 재시도나 게시 없이 거부한다", async (t) => {
+  const f = fixture(t);
+  const artifact = f.manifest.artifacts[1];
+  const targetCasFile = `${artifact.sha256}.wasm`;
+  let attempts = 0;
+  await assert.rejects(materializeStudioWasm({
+    root: f.root,
+    concurrency: 1,
+    timeoutMs: 80,
+    fetchImpl: async (url, options) => {
+      if (new URL(url).pathname.split("/").at(-1) !== targetCasFile) return f.fetchImpl(url, options);
+      attempts += 1;
+      const bytes = f.bytes.get(artifact.assetName);
+      if (attempts === 1) {
+        assert.equal(options.headers?.["accept-encoding"], "br");
+        return new Response(bytes.subarray(0, bytes.length - 1), { headers: { "content-encoding": "br" } });
+      }
+      assert.equal(options.headers?.["accept-encoding"], "identity");
+      const corrupt = Buffer.from(bytes);
+      corrupt[corrupt.length - 1] ^= 1;
+      return new Response(corrupt);
+    },
+  }), /SHA-256/u);
+  assert.equal(attempts, 2);
   assert.ok(absent(f));
 });
 
