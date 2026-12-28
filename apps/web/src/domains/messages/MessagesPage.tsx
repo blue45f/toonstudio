@@ -22,6 +22,7 @@ import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -68,6 +69,7 @@ export function MessagesPage() {
   const t = useT();
   const lang = useI18n((state) => state.lang) === "en" ? "en" : "ko";
   const bt = useBilingual("domains.messages.MessagesPage");
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   useDocumentTitle(bt("메시지 · ToonStudio", "Messages · ToonStudio"));
   const session = useSession();
   const authenticated = session.status === "authenticated";
@@ -428,7 +430,7 @@ export function MessagesPage() {
       <div data-route-pending="" className="grid min-h-[55dvh] place-items-center px-6 text-center">
         <div>
           <LoadingState variant="pulse" label={t("messages.status.page.sessionChecking", "로그인 상태 확인 중")} className="justify-center" />
-          <p className="mt-3 text-sm text-fg-2">{bt("로그인 상태를 확인하고 있어요.", "Checking your sign-in status.")}</p>
+          <p className="mt-3 text-sm text-fg-2 [word-break:keep-all]">{bt("로그인 상태를 확인하고 있어요.", "Checking your sign-in status.")}</p>
         </div>
       </div>
     );
@@ -441,7 +443,7 @@ export function MessagesPage() {
           <Mail size={36} className="mx-auto text-warn" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold">{bt("메시지", "Messages")}</h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.page.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 현재 주소는 유지되며 연결이 돌아오면 다시 확인할 수 있어요.")}</p>
-          <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5 h-auto min-h-11 min-w-11" })}>{bt("다시 확인", "Check again")}</button>
+          <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5 h-auto min-h-11 min-w-11 [word-break:keep-all]" })}>{bt("다시 확인", "Check again")}</button>
         </div>
       </Container>
     );
@@ -460,22 +462,22 @@ export function MessagesPage() {
   }
 
   return (
-    <Container size="wide" className="py-4 sm:py-6">
+    <Container size="wide" data-ui-experience={experienceLevel} className="py-4 sm:py-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold sm:text-3xl">{bt("메시지", "Messages")}</h1>
+          <h1 className="text-2xl font-bold [word-break:keep-all] sm:text-3xl">{bt("메시지", "Messages")}</h1>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">{bt("피드백·협업 제안을 비공개로 주고받아요.", "Private feedback and collaboration threads.")}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void Promise.all([refreshThreads(), refreshDetail()])}
-            className={buttonClass({ size: "sm", variant: "quiet", className: "h-auto min-h-11 min-w-11 gap-1.5" })}
+            className={buttonClass({ size: "sm", variant: "quiet", className: "h-auto min-h-11 min-w-11 gap-1.5 [word-break:keep-all]" })}
           >
-            <RefreshCw size={14} className={(listLoading || detailLoading) ? "animate-spin" : ""} aria-hidden="true" />
+            <RefreshCw size={14} className={(listLoading || detailLoading) ? "animate-spin motion-reduce:animate-none" : ""} aria-hidden="true" />
             {bt("새로고침", "Refresh")}
           </button>
-          <button type="button" onClick={() => setSettingsOpen(true)} className={buttonClass({ size: "sm", variant: "outline", className: "h-auto min-h-11 min-w-11 gap-1.5" })}>
+          <button type="button" onClick={() => setSettingsOpen(true)} className={buttonClass({ size: "sm", variant: "outline", className: "h-auto min-h-11 min-w-11 gap-1.5 [word-break:keep-all]" })}>
             <Settings2 size={14} aria-hidden="true" />
             {bt("설정", "Settings")}
           </button>
@@ -483,9 +485,9 @@ export function MessagesPage() {
       </div>
 
       {inboxSummary && (
-        <p role="status" className="mb-2 flex items-center gap-2 text-xs font-medium text-fg-2">
-          <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-          {inboxSummary}
+        <p role="status" data-testid="messages-inbox-summary" className="mb-2 flex items-center gap-2 text-xs font-medium tabular-nums text-fg-2 [word-break:keep-all]">
+          <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+          <span>{inboxSummary}</span>
         </p>
       )}
 
@@ -496,7 +498,7 @@ export function MessagesPage() {
             {listError && threads.length > 0 && (
               <div role="alert" className="m-3 flex flex-wrap items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
                 <span>{listError}</span>
-                <button type="button" onClick={() => void refreshThreads()} className="ml-auto inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-2">{t("messages.status.page.retry", "다시 시도")}</button>
+                <button type="button" onClick={() => void refreshThreads()} className="ml-auto inline-flex min-h-11 min-w-11 items-center px-2 font-semibold underline underline-offset-2 [word-break:keep-all]">{t("messages.status.page.retry", "다시 시도")}</button>
               </div>
             )}
             {!listLoading && threads.length > 0 && (
@@ -513,7 +515,7 @@ export function MessagesPage() {
                     className="min-h-11 w-full rounded-xl border border-line bg-bg pl-8 pr-11 text-base text-fg outline-none focus:border-accent sm:text-xs [&::-webkit-search-cancel-button]:hidden"
                   />
                   {searchQuery ? (
-                    <button type="button" onClick={() => updateInboxFilter({ q: "" })} aria-label={bt("검색어 지우기", "Clear search")} className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-fg-3 hover:text-fg">
+                    <button type="button" onClick={() => updateInboxFilter({ q: "" })} aria-label={bt("검색어 지우기", "Clear search")} className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-fg-3 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none">
                       <X size={14} aria-hidden="true" />
                     </button>
                   ) : null}
@@ -524,8 +526,8 @@ export function MessagesPage() {
                   aria-pressed={unreadOnly}
                   onClick={() => updateInboxFilter({ unread: !unreadOnly })}
                   className={cn(
-                    "min-h-11 min-w-11 shrink-0 rounded-xl border px-3 text-xs font-semibold transition-colors",
-                    unreadOnly ? "border-accent bg-accent text-on-accent" : "border-line bg-bg text-fg-2 hover:border-accent/45",
+                    "min-h-11 min-w-11 shrink-0 rounded-xl border px-3 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
+                    unreadOnly ? "border-accent bg-accent-soft text-fg" : "border-line bg-bg text-fg-2 hover:border-accent/45 hover:text-fg",
                   )}
                 >
                   {bt("안 읽음만", "Unread")}
@@ -541,17 +543,17 @@ export function MessagesPage() {
                     <ShieldAlert size={30} className="mx-auto text-danger" />
                     <p className="mt-3 text-sm font-medium text-danger">{listError}</p>
                     <p className="mt-1 text-xs text-fg-2">{t("messages.status.page.retryNetworkGuide", "네트워크 상태를 확인한 뒤 다시 시도해 주세요.")}</p>
-                    <button type="button" onClick={() => void refreshThreads()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 h-auto min-h-11 min-w-11" })}>{t("messages.status.page.retry", "다시 시도")}</button>
+                    <button type="button" onClick={() => void refreshThreads()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 h-auto min-h-11 min-w-11 [word-break:keep-all]" })}>{t("messages.status.page.retry", "다시 시도")}</button>
                   </div>
                 </div>
               ) : (
                 <EmptyInbox tab={tab} />
               )
             ) : filteredThreads.length === 0 ? (
-              <div data-testid="messages-filter-empty" className="grid min-h-56 place-items-center p-5 text-center">
+              <div data-testid="messages-filter-empty" className="grid min-h-56 place-items-center p-5 text-center [word-break:keep-all]">
                 <div>
                   <p className="text-sm font-semibold text-fg">{bt("조건에 맞는 대화가 없어요.", "No conversations match these filters.")}</p>
-                  <button type="button" onClick={() => updateInboxFilter({ q: "", unread: false })} className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 h-auto min-h-11 min-w-11" })}>
+                  <button type="button" onClick={() => updateInboxFilter({ q: "", unread: false })} className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 h-auto min-h-11 min-w-11 [word-break:keep-all]" })}>
                     {bt("필터 초기화", "Reset filters")}
                   </button>
                 </div>
@@ -562,7 +564,7 @@ export function MessagesPage() {
                   <ThreadListItem key={thread.id} thread={thread} selected={thread.id === threadId} tab={tab} />
                 ))}
                 {threadsHasMore && (
-                  <button type="button" disabled={threadsLoadingMore} onClick={() => void loadMoreThreads()} className={buttonClass({ size: "sm", variant: "outline", className: "mx-auto my-3 flex h-auto min-h-11 min-w-11" })}>
+                  <button type="button" disabled={threadsLoadingMore} onClick={() => void loadMoreThreads()} className={buttonClass({ size: "sm", variant: "outline", className: "mx-auto my-3 flex h-auto min-h-11 min-w-11 [word-break:keep-all]" })}>
                     {threadsLoadingMore ? bt("불러오는 중…", "Loading…") : bt("대화 더 보기", "Show more conversations")}
                   </button>
                 )}
@@ -590,7 +592,7 @@ export function MessagesPage() {
               <div>
                 <ShieldAlert size={34} className="mx-auto text-danger" aria-hidden="true" />
                 <p className="mt-3 text-sm text-danger">{detailError}</p>
-                <button type="button" onClick={() => void refreshDetail()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 h-auto min-h-11 min-w-11" })}>{t("messages.status.page.retry", "다시 시도")}</button>
+                <button type="button" onClick={() => void refreshDetail()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 h-auto min-h-11 min-w-11 [word-break:keep-all]" })}>{t("messages.status.page.retry", "다시 시도")}</button>
               </div>
             </div>
           ) : detail && selectedThread ? (
@@ -613,10 +615,10 @@ export function MessagesPage() {
                   <p className="text-sm font-semibold">{bt(`${selectedThread.otherUser.name} 님의 메시지 요청이에요.`, `Message request from ${selectedThread.otherUser.name}.`)}</p>
                   <p className="mt-1 text-xs text-fg-2">{bt("수락한 뒤에만 서로 추가 메시지를 보낼 수 있어요.", "You can exchange additional messages only after accepting.")}</p>
                   <div className="mt-3 flex gap-2">
-                    <button type="button" onClick={() => void acceptRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "solid", className: "h-auto min-h-11 min-w-11 gap-1.5" })}>
+                    <button type="button" onClick={() => void acceptRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "solid", className: "h-auto min-h-11 min-w-11 gap-1.5 [word-break:keep-all]" })}>
                       <Check size={14} aria-hidden="true" /> {bt("수락", "Accept")}
                     </button>
-                    <button type="button" onClick={() => void declineRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "outline", className: "h-auto min-h-11 min-w-11" })}>{bt("거절", "Decline")}</button>
+                    <button type="button" onClick={() => void declineRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "outline", className: "h-auto min-h-11 min-w-11 [word-break:keep-all]" })}>{bt("거절", "Decline")}</button>
                   </div>
                 </section>
               )}
@@ -630,8 +632,8 @@ export function MessagesPage() {
               <div ref={messageViewportRef} className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
                 {detail.nextBefore ? (
                   <div className="flex justify-center pb-1">
-                    <button type="button" onClick={() => void loadOlderMessages()} disabled={olderLoading} className={buttonClass({ size: "sm", variant: "quiet", className: "h-auto min-h-11 min-w-11 gap-1.5" })}>
-                      {olderLoading ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
+                    <button type="button" onClick={() => void loadOlderMessages()} disabled={olderLoading} className={buttonClass({ size: "sm", variant: "quiet", className: "h-auto min-h-11 min-w-11 gap-1.5 [word-break:keep-all]" })}>
+                      {olderLoading ? <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RefreshCw size={14} aria-hidden="true" />}
                       {bt("이전 메시지 불러오기", "Load earlier messages")}
                     </button>
                   </div>
@@ -668,10 +670,10 @@ export function MessagesPage() {
                   <button
                     type="submit"
                     disabled={!selectedThread.canReply || !text.trim() || Boolean(busy)}
-                    className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition-colors duration-150 hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                     aria-label={bt("메시지 보내기", "Send message")}
                   >
-                    {busy === "send" ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
+                    {busy === "send" ? <LoaderCircle size={17} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
                   </button>
                 </div>
                 <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 gap-y-1 px-1 text-xs text-fg-3">
@@ -686,14 +688,28 @@ export function MessagesPage() {
         {settingsOpen && <MessagingSettingsPanel onClose={() => setSettingsOpen(false)} />}
       </div>
 
-      <details className="group mt-4 rounded-2xl border border-line bg-card/70 px-4 py-1 [word-break:keep-all]">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
-          <span>{bt("메시지함 안내 · 대화 현황", "Inbox guide & summary")}</span>
-          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+      <details
+        key={experienceLevel}
+        open={isExpert}
+        data-testid="messages-inbox-guide-disclosure"
+        className="group/inbox-guide mt-4 rounded-2xl border border-line bg-card/70 px-4 py-1 [word-break:keep-all]"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <span>{bt("메시지함 안내 · 대화 현황", "Inbox guide & summary")}</span>
+            {!listLoading && !listError && threads.length > 0 ? (
+              <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg">
+                {bt(`${threads.length}개`, `${threads.length}`)}
+              </span>
+            ) : null}
+          </span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/inbox-guide:rotate-180 motion-reduce:transition-none" />
         </summary>
-        <div className="space-y-3 border-t border-line/70 py-3">
-          <ModuleOnboardingFor moduleId="messages" />
-          {!listLoading && !listError && threads.length > 0 ? <MessagesInboxVisualHud threads={threads} tab={tab} /> : null}
+        <div className="space-y-3 divide-y divide-line/60 border-t border-line/70 py-3 [&>*+*]:pt-3">
+          <ModuleOnboardingFor moduleId="messages" className="rounded-none border-0 border-transparent bg-transparent p-0 sm:p-0" />
+          {!listLoading && !listError && threads.length > 0 ? (
+            <MessagesInboxVisualHud threads={threads} tab={tab} className="mb-0 rounded-none border-0 border-transparent bg-transparent p-0 sm:px-0" />
+          ) : null}
         </div>
       </details>
 
@@ -711,7 +727,7 @@ export function MessagesPage() {
                   {bt(`${blockConfirmTarget.name} 님을 차단할까요?`, `Block ${blockConfirmTarget.name}?`)}
                 </h2>
               </div>
-              <button type="button" disabled={busy === "block"} onClick={() => setBlockConfirmTarget(null)} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-raised" aria-label={bt("차단 확인 창 닫기", "Close block confirmation")}>
+              <button type="button" disabled={busy === "block"} onClick={() => setBlockConfirmTarget(null)} className="grid size-11 shrink-0 place-items-center rounded-xl transition-colors duration-150 hover:bg-raised motion-reduce:transition-none" aria-label={bt("차단 확인 창 닫기", "Close block confirmation")}>
                 <X size={17} aria-hidden="true" />
               </button>
             </div>
@@ -719,11 +735,11 @@ export function MessagesPage() {
               {bt("차단하면 이후 새 메시지를 주고받을 수 없어요. 설정에서 언제든 차단을 해제할 수 있어요.", "Blocked members can no longer send or receive new messages with you. You can unblock them anytime in settings.")}
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" data-testid="messages-block-cancel" disabled={busy === "block"} onClick={() => setBlockConfirmTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "h-auto min-h-11 min-w-11" })}>
+              <button type="button" data-testid="messages-block-cancel" disabled={busy === "block"} onClick={() => setBlockConfirmTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "h-auto min-h-11 min-w-11 [word-break:keep-all]" })}>
                 {bt("취소", "Cancel")}
               </button>
-              <button type="button" data-testid="messages-block-confirm" disabled={busy === "block"} onClick={() => void confirmBlockOtherUser()} className={buttonClass({ size: "sm", variant: "solid", className: "h-auto min-h-11 min-w-11 gap-1.5" })}>
-                {busy === "block" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <CircleSlash2 size={14} aria-hidden="true" />}
+              <button type="button" data-testid="messages-block-confirm" disabled={busy === "block"} onClick={() => void confirmBlockOtherUser()} className={buttonClass({ size: "sm", variant: "solid", className: "h-auto min-h-11 min-w-11 gap-1.5 [word-break:keep-all]" })}>
+                {busy === "block" ? <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CircleSlash2 size={14} aria-hidden="true" />}
                 {bt("차단하기", "Block user")}
               </button>
             </div>
@@ -740,7 +756,7 @@ export function MessagesPage() {
           <form ref={reportDialogRef} onSubmit={submitReport} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="message-report-title">
             <div className="flex items-center justify-between">
               <h2 id="message-report-title" className="text-lg font-bold">{bt("메시지 신고", "Report message")}</h2>
-              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className="grid size-11 place-items-center rounded-xl hover:bg-raised" aria-label={bt("신고 창 닫기", "Close report dialog")}><X size={17} aria-hidden="true" /></button>
+              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className="grid size-11 place-items-center rounded-xl transition-colors duration-150 hover:bg-raised motion-reduce:transition-none" aria-label={bt("신고 창 닫기", "Close report dialog")}><X size={17} aria-hidden="true" /></button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-fg-2">{bt("신고한 메시지와 주변 대화가 운영 검토용 증거로 안전하게 보관돼요.", "The reported message and surrounding conversation are kept securely as evidence for review.")}</p>
             <label className="mt-4 block text-sm font-medium">
@@ -754,9 +770,9 @@ export function MessagesPage() {
               <textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value.slice(0, 1_000))} rows={4} className="mt-2 w-full resize-none rounded-xl border border-line bg-bg px-3 py-2 text-base outline-none focus:border-accent sm:text-sm" />
             </label>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "h-auto min-h-11 min-w-11" })}>{bt("취소", "Cancel")}</button>
-              <button type="submit" disabled={busy === "report"} className={buttonClass({ size: "sm", variant: "solid", className: "h-auto min-h-11 min-w-11 gap-1.5" })}>
-                {busy === "report" ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Flag size={14} aria-hidden="true" />} {bt("신고 접수", "Submit report")}
+              <button type="button" disabled={busy === "report"} onClick={() => setReportTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "h-auto min-h-11 min-w-11 [word-break:keep-all]" })}>{bt("취소", "Cancel")}</button>
+              <button type="submit" disabled={busy === "report"} className={buttonClass({ size: "sm", variant: "solid", className: "h-auto min-h-11 min-w-11 gap-1.5 [word-break:keep-all]" })}>
+                {busy === "report" ? <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Flag size={14} aria-hidden="true" />} {bt("신고 접수", "Submit report")}
               </button>
             </div>
           </form>
