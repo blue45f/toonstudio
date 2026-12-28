@@ -6,6 +6,9 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { expect, it } from "vitest";
 
+import { findPoseById } from "./studio-vrm-poser-helpers";
+import { applyPoserVisualState } from "./studio-vrm-poser-utils";
+import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { buildStudioVrmSkinnedGarment, disposeStudioVrmSkinnedGarment } from "./studio-vrm-skinned-garment";
 import { buildGarmentParts, type WardrobeMetrics } from "./studio-vrm-wardrobe";
 import { measureStudioVrmWardrobeMetrics } from "./StudioVrmWardrobePropsProjection";
@@ -26,9 +29,9 @@ async function loadFixtureVrm(filename: string): Promise<VRM> {
   return vrm;
 }
 
-function mountSleeves(vrm: VRM, metrics: WardrobeMetrics, item: string) {
+function mountSleeves(vrm: VRM, metrics: WardrobeMetrics, item: string, fit = 1) {
   const slot = item === "cardigan" ? "outer" : "top";
-  const parts = buildGarmentParts(item, metrics, 1);
+  const parts = buildGarmentParts(item, metrics, fit);
   const materials = parts.map(() => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   const { surface } = buildStudioVrmSkinnedGarment({
     name: "wardrobe:" + slot + ":" + item, root: vrm.scene, parts, materials,
@@ -39,6 +42,7 @@ function mountSleeves(vrm: VRM, metrics: WardrobeMetrics, item: string) {
   return {
     mesh: surface.mesh,
     sleeveIndex: (bone: string) => parts.findIndex(part => part.bone === bone && part.skinMode === "set-in-sleeve"),
+    forearmIndex: (bone: string) => parts.findIndex(part => part.bone === bone && part.shape.kind === "cylinder"),
     dispose() {
       surface.mesh.removeFromParent();
       disposeStudioVrmSkinnedGarment(surface);
@@ -128,6 +132,117 @@ function firstRadius(ray: THREE.Ray, triangles: THREE.Triangle[]) {
   return radius;
 }
 
+function posedSkin(vrm: VRM) {
+  const skin: THREE.Triangle[] = [];
+  vrm.scene.traverse(node => {
+    if (!(node instanceof THREE.SkinnedMesh)) return;
+    const materials: THREE.Material[] = Array.isArray(node.material) ? node.material : [node.material];
+    const index = materials.findIndex(material => material.name === "Body_00_SKIN");
+    if (index >= 0) skin.push(...posedTriangles(node, index));
+  });
+  expect(skin.length).toBeGreaterThan(0);
+  return skin;
+}
+
+it.each([["xp_victory", 1.1], ["cheer", 1.4], ["think", 1.1]] as const)(
+  "루미의 %s 자세에서 스웨터 품 %s 소매가 관절 바깥의 피부를 덮는다", async (id, fit) => {
+    const vrm = await loadFixtureVrm("sample.vrm");
+    const sweater = mountSleeves(vrm, measureStudioVrmWardrobeMetrics(vrm), "sweater", fit);
+    try {
+      const preset = findPoseById(id);
+      if (!preset) throw new Error(id + " 자세 누락");
+      const bones = retargetStudioVrmPresetPose(vrm, preset.bones);
+      applyPoserVisualState(vrm, { bones: fitStudioVrmPresetToBody(vrm, preset, { bones }) });
+      for (let frame = 0; frame < 2; frame++) {
+        vrm.update(0);
+        vrm.scene.updateMatrixWorld(true);
+      }
+      const skin = posedSkin(vrm);
+      const check = (ray: THREE.Ray, cloth: THREE.Triangle[], label: string) => {
+        const body = firstRadius(ray, skin), sleeve = firstRadius(ray, cloth);
+        expect(Number.isFinite(body + sleeve), label).toBe(true);
+        expect(body, label).toBeGreaterThan(0.015);
+        expect(sleeve - body, label).toBeGreaterThan(0.001);
+      };
+      if (id === "think") {
+        // 루미는 팔꿈치 뒤쪽 피부를 아래팔 각도의 절반만큼 회전하는 보조 본에 고정했다.
+        const roll = vrm.scene.getObjectByName("J_Roll_R_Elbow");
+        if (!(roll instanceof THREE.Bone)) throw new Error("오른팔 팔꿈치 보조 본 누락");
+        const sleeve = [
+          ...posedTriangles(sweater.mesh, sweater.sleeveIndex("rightUpperArm")),
+          ...posedTriangles(sweater.mesh, sweater.forearmIndex("rightLowerArm")),
+        ];
+        const origin = roll.getWorldPosition(new THREE.Vector3());
+        for (const y of [-0.2, 0, 0.2]) {
+          const towardTip = new THREE.Vector3(0, y, -1).transformDirection(roll.matrixWorld);
+          check(new THREE.Ray(origin, towardTip), sleeve, "오른쪽 팔꿈치 " + y);
+        }
+      } else {
+        // 기존 위팔 검사(12.5%부터)보다 안쪽인 관절 바로 뒤를 양쪽에서 잰다.
+        for (const side of ["left", "right"] as const) {
+          const a = vrm.humanoid.getRawBoneNode(`${side}UpperArm`)?.getWorldPosition(new THREE.Vector3());
+          const b = vrm.humanoid.getRawBoneNode(`${side}LowerArm`)?.getWorldPosition(new THREE.Vector3());
+          if (!a || !b) throw new Error(side + " 위팔 누락");
+          const axis = b.clone().sub(a).normalize();
+          const rear = new THREE.Vector3(0, side === "left" ? 1 : -1, 0).cross(axis).normalize();
+          const sleeve = posedTriangles(sweater.mesh, sweater.sleeveIndex(`${side}UpperArm`));
+          for (const t of [0, 0.04, 0.08]) {
+            check(new THREE.Ray(a.clone().lerp(b, t), rear), sleeve, side + " 어깨 뒤 " + t);
+          }
+        }
+      }
+    } finally {
+      sweater.dispose();
+      VRMUtils.deepDispose(vrm.scene);
+    }
+  },
+);
+
+it("팔꿈치와 이름·위치가 같은 소품 본은 제외하고 원본 보조 본의 영향은 굽힘 구간에만 남긴다", async () => {
+  const vrm = await loadFixtureVrm("sample.vrm");
+  const metrics = measureStudioVrmWardrobeMetrics(vrm);
+  const upper = vrm.humanoid.getRawBoneNode("rightUpperArm");
+  const lower = vrm.humanoid.getRawBoneNode("rightLowerArm");
+  const left = vrm.scene.getObjectByName("J_Roll_L_Elbow"), right = vrm.scene.getObjectByName("J_Roll_R_Elbow");
+  if (!(upper instanceof THREE.Bone && lower instanceof THREE.Bone && left instanceof THREE.Bone && right instanceof THREE.Bone)) {
+    throw new Error("루미 팔꿈치 리그 누락");
+  }
+  // 오른팔에서는 원본 보조 본을 관절 밖으로 옮기고, 원래 위치에 같은 이름의 소품 본을 놓는다.
+  const decoration = new THREE.Bone();
+  decoration.name = right.name;
+  decoration.position.copy(right.position);
+  right.position.z += 0.05;
+  upper.add(decoration);
+  const prop = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+  prop.name = "prop:armband";
+  vrm.scene.add(prop);
+  vrm.scene.updateMatrixWorld(true);
+  prop.bind(new THREE.Skeleton([upper, lower, decoration]));
+  const sweater = mountSleeves(vrm, metrics, "sweater");
+  try {
+    const { skeleton, geometry } = sweater.mesh;
+    expect(skeleton.bones.includes(right)).toBe(false);
+    expect(skeleton.bones.includes(decoration)).toBe(false);
+    const roll = skeleton.bones.indexOf(left);
+    expect(roll).toBeGreaterThanOrEqual(0);
+    const indices = geometry.getAttribute("skinIndex"), weights = geometry.getAttribute("skinWeight");
+    let count = 0;
+    for (let i = 0; i < indices.count; i++) {
+      const slots = [0, 1, 2, 3].map(slot => indices.getComponent(i, slot));
+      if (!slots.includes(roll)) continue;
+      count++;
+      const shares = slots.map((_, slot) => weights.getComponent(i, slot));
+      expect(shares).toEqual([...shares].sort((a, b) => b - a));
+      expect(shares.reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(1, 6);
+    }
+    expect(count).toBe(3 * 33);
+  } finally {
+    sweater.dispose();
+    prop.skeleton.dispose();
+    VRMUtils.deepDispose(vrm.scene);
+  }
+});
+
 it("루미의 단독 스웨터와 가디건을 같은 자세로 입혀 위팔 네 곳의 16방향 여유를 비교한다", async context => {
   const vrm = await loadFixtureVrm("sample.vrm");
   const metrics = measureStudioVrmWardrobeMetrics(vrm);
@@ -147,14 +262,7 @@ it("루미의 단독 스웨터와 가디건을 같은 자세로 입혀 위팔 �
         vrm.update(0);
         vrm.scene.updateMatrixWorld(true);
       }
-      const skin: THREE.Triangle[] = [];
-      vrm.scene.traverse(node => {
-        if (!(node instanceof THREE.SkinnedMesh)) return;
-        const materials: THREE.Material[] = Array.isArray(node.material) ? node.material : [node.material];
-        const index = materials.findIndex(material => material.name === "Body_00_SKIN");
-        if (index >= 0) skin.push(...posedTriangles(node, index));
-      });
-      expect(skin.length).toBeGreaterThan(0);
+      const skin = posedSkin(vrm);
       for (const [arm, elbow] of [["leftUpperArm", "leftLowerArm"], ["rightUpperArm", "rightLowerArm"]] as const) {
         const a = vrm.humanoid.getRawBoneNode(arm)?.getWorldPosition(new THREE.Vector3());
         const b = vrm.humanoid.getRawBoneNode(elbow)?.getWorldPosition(new THREE.Vector3());

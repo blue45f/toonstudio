@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { isStudioVrmCustomPart } from "./studio-vrm-authored-attachment";
 import { createGarmentPanelGrid, type GarmentShell } from "./studio-vrm-garment-panel-grid";
 
 /** 앞목에서 첫 단추까지의 V와 밑단 트임을 해당 높이 단면의 방위각으로 나타낸다. */
@@ -62,13 +63,51 @@ export function shapeStudioVrmBlazerSleeveCap(
   const chestWeights: number[] = [];
   for (let i = 0; i < centers.length; i++) {
     const t = distances?.[i] ?? i / (centers.length - 1);
-    // 소매산의 넓은 단면을 관절 위에 쌓지 않고 가슴 안쪽의 작은 단면에서 팔로 펼친다.
+    // 두 번째 링은 이미 위팔 관절에 닿는다. 쇄골 안쪽에서만 폭을 줄여 팔을 들 때
+    // 가슴·위팔이 반씩 섞이는 단면이 뒤쪽 삼각근을 파고들지 않게 한다.
     const cap = 1 - THREE.MathUtils.smoothstep(t, 0, 0.30);
     centers[i]!.copy(joint).lerp(elbow, t).addScaledVector(inset, cap);
-    radii[i]! *= 1 - 0.62 * cap;
+    radii[i]! *= 0.54 + 0.46 * THREE.MathUtils.smoothstep(t, 0, 0.17);
     chestWeights.push(0.84 * cap);
   }
   return chestWeights;
+}
+
+/** 몸판에서 소매산에 가장 가까운 정점을 찾아 어깨 이음매를 잇는다. */
+export function nearestStudioVrmSleeveAnchor(
+  positions: readonly number[], { start, count }: { start: number; count: number }, target: THREE.Vector3,
+): number {
+  let nearest = start;
+  let distanceSq = Infinity;
+  const point = new THREE.Vector3();
+  for (let index = start; index < start + count; index++) {
+    const candidate = point.fromArray(positions, index * 3).distanceToSquared(target);
+    if (candidate < distanceSq) {
+      distanceSq = candidate;
+      nearest = index;
+    }
+  }
+  return nearest;
+}
+
+/** 팔꿈치를 반만 돌리는 원본 피부의 보조 본이 있으면 소매도 함께 따라간다.
+ * 위팔과 아래팔을 반씩 섞기만 하면 깊게 굽혔을 때 바깥쪽 두께가 cos(굽힘각 / 2)까지 줄어든다. */
+export function findStudioVrmSleeveElbow(
+  root: THREE.Object3D, upper: THREE.Bone | undefined, lower: THREE.Bone | undefined,
+): THREE.Bone | undefined {
+  if (!upper || !lower || lower.parent !== upper) return;
+  const candidates = upper.children.filter((child): child is THREE.Bone =>
+    child instanceof THREE.Bone && child !== lower && /^J_Roll_[LR]_Elbow$/.test(child.name)
+    && child.position.distanceToSquared(lower.position) <= lower.position.lengthSq() * 1e-4);
+  if (!candidates.length) return;
+  // 이름만 같은 장식이나 미사용 본을 스켈레톤에 끌어들이지 않는다.
+  let roll: THREE.Bone | undefined;
+  root.traverse(node => {
+    if (roll || !(node instanceof THREE.SkinnedMesh) || isStudioVrmCustomPart(node)) return;
+    const source = node.skeleton?.bones;
+    if (source?.includes(upper) && source.includes(lower)) roll = candidates.find(bone => source.includes(bone));
+  });
+  return roll;
 }
 
 /** 소매산이 넓어지는 실제 기울기를 반영한다. 양쪽 UV 끝점은 같은 이웃을 써 이음매를 남기지 않는다. */
