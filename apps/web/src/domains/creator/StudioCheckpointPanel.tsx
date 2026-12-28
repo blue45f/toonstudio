@@ -3,9 +3,14 @@ import {
   AlertTriangle, BookmarkPlus, Cloud, HardDrive, History, Lock,
   RefreshCw, RotateCcw, ShieldCheck, Trash2, Users, X,
 } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import {
+  buildLocalCheckpointComparison,
+  checkpointSnapshotMeta,
+  extractProjectPageLabels,
+} from "./checkpoint/checkpoint-visual-compare";
 import { STUDIO_CHECKPOINT_LIMIT, type StudioCheckpoint } from "./studio-checkpoints";
 import {
   studioRevisionCurrentLocation,
@@ -70,19 +75,6 @@ function checkpointDate(value: string): string {
     : value;
 }
 
-function checkpointSnapshotMeta(checkpoint: StudioCheckpoint): {
-  readonly autoPreRestore: boolean;
-  readonly pageCount: number | null;
-} {
-  const autoPreRestore = /^서버 (?:r|저장 #|버전 #?)\d+ 복원 전(?:\s|$)/u.test(checkpoint.name.trim());
-  const payload = checkpoint.payload;
-  if (!payload || typeof payload !== "object" || !("pagesList" in payload)) {
-    return { autoPreRestore, pageCount: null };
-  }
-  const pages = (payload as { readonly pagesList?: unknown }).pagesList;
-  return { autoPreRestore, pageCount: Array.isArray(pages) ? pages.length : null };
-}
-
 function revisionStepSummary(revision: number, baseRevision: number | undefined): string | null {
   if (!baseRevision || revision === baseRevision) return null;
   const diff = baseRevision - revision;
@@ -117,19 +109,6 @@ function canNavigateStudioRevisionChange(project: StudioProjectFile, change: Stu
 function readViewportScroll(): { readonly scrollLeft: number; readonly scrollTop: number } | null {
   const el = typeof document !== "undefined" ? document.querySelector<HTMLElement>("[data-studio-canvas-viewport]") : null;
   return el ? { scrollLeft: Math.max(0, Math.round(el.scrollLeft)), scrollTop: Math.max(0, Math.round(el.scrollTop)) } : null;
-}
-
-function extractProjectPageLabels(project: unknown): Readonly<Record<string, string>> {
-  if (!project || typeof project !== "object" || !("pagesList" in project)) return {};
-  const pages = (project as { readonly pagesList?: unknown }).pagesList;
-  if (!Array.isArray(pages)) return {};
-  const labels: Record<string, string> = {};
-  pages.forEach((page, index) => {
-    if (!page || typeof page !== "object" || !("id" in page) || typeof page.id !== "string") return;
-    const rawName = "name" in page && typeof page.name === "string" ? page.name.trim() : "";
-    labels[page.id] = rawName || `${index + 1}페이지`;
-  });
-  return labels;
 }
 
 function safeReadProject(getter: (() => StudioProjectFile) | undefined, fallback: unknown): unknown {
@@ -183,6 +162,7 @@ export function StudioCheckpointPanel({
   const [resumeNotice, setResumeNotice] = useState<StudioSessionResumeNotice | null>(null);
   const [resumePageLabels, setResumePageLabels] = useState<Readonly<Record<string, string>>>({});
   const [selectedLocalFrameId, setSelectedLocalFrameId] = useState<string | null>(null);
+  const [comparedLocalCheckpointId, setComparedLocalCheckpointId] = useState<string | null>(null);
   const [selectedServerFrameRev, setSelectedServerFrameRev] = useState<number | null>(null);
   const getCurrentProjectRef = useRef(getCurrentProject);
   const latestCheckpointPayloadRef = useRef<unknown>(checkpoints[0]?.payload);
@@ -200,6 +180,7 @@ export function StudioCheckpointPanel({
     setResumePageLabels(extractProjectPageLabels(safeReadProject(getCurrentProjectRef.current, latestCheckpointPayloadRef.current)));
     setResumeNotice(null);
     setSelectedLocalFrameId(null);
+    setComparedLocalCheckpointId(null);
     setSelectedServerFrameRev(null);
   }, [open, resumeWorkKey]);
 
@@ -223,6 +204,7 @@ export function StudioCheckpointPanel({
     if (tab === "server" && !serverAvailable) return;
     if (tab === visibleTab) return;
     if (tab !== "server") resetServerComparison();
+    if (tab !== "local") setComparedLocalCheckpointId(null);
     setActiveTab(tab);
     if (tab === "server") onReloadServer?.();
   }
@@ -300,6 +282,7 @@ export function StudioCheckpointPanel({
         if (interactionLocked) return;
         if (confirmingServerRestore) setConfirmingServerRestore(false);
         else if (selectedServerRevision) resetServerComparison();
+        else if (comparedLocalCheckpointId) setComparedLocalCheckpointId(null);
         else if (visibleTab === "local" && selectedLocalFrameId !== null && selectedLocalFrameId !== checkpoints[0]?.id) setSelectedLocalFrameId(null);
         else if (visibleTab === "server" && selectedServerFrameRev !== null && selectedServerFrameRev !== serverRevisions[0]?.revision) setSelectedServerFrameRev(null);
         else onClose();
@@ -331,7 +314,7 @@ export function StudioCheckpointPanel({
     };
     globalThis.addEventListener("keydown", onKeyDown);
     return () => globalThis.removeEventListener("keydown", onKeyDown);
-  }, [checkpoints, confirmingServerRestore, interactionLocked, onClose, open, selectedLocalFrameId, selectedServerFrameRev, selectedServerRevision, serverRevisions, visibleTab]);
+  }, [checkpoints, comparedLocalCheckpointId, confirmingServerRestore, interactionLocked, onClose, open, selectedLocalFrameId, selectedServerFrameRev, selectedServerRevision, serverRevisions, visibleTab]);
 
   useEffect(() => () => comparisonAbortRef.current?.abort(), []);
 
@@ -447,9 +430,21 @@ export function StudioCheckpointPanel({
     }
   }
 
+  const localComparison = useMemo(() => {
+    if (visibleTab !== "local" || !comparedLocalCheckpointId || checkpoints.length < 2) return null;
+    const target = checkpoints.find((item) => item.id === comparedLocalCheckpointId);
+    return target ? buildLocalCheckpointComparison(checkpoints, target) : null;
+  }, [checkpoints, comparedLocalCheckpointId, visibleTab]);
+
   if (!open || typeof document === "undefined") return null;
   const visibleError = visibleTab === "server" ? serverError : error;
-  const comparisonVisible = visibleTab === "server" && selectedServerRevision !== null;
+  const renderErrorAlert = (message: string | null) => message ? (
+    <p role="alert" className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad">
+      <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
+      {message}
+    </p>
+  ) : null;
+  const comparisonVisible = (visibleTab === "server" && selectedServerRevision !== null) || localComparison !== null;
   const pageLabels = serverComparison?.pageLabels ?? (comparisonProject ? projectPageLabels(comparisonProject) : {});
   const mergedResumeLabels = { ...extractProjectPageLabels(checkpoints[0]?.payload), ...resumePageLabels };
   const hasResumeSource = Boolean(getCurrentProject || Object.keys(mergedResumeLabels).length > 0);
@@ -576,7 +571,7 @@ export function StudioCheckpointPanel({
           ) : null}
         </div>
 
-        {comparisonVisible && selectedServerRevision ? (
+        {visibleTab === "server" && selectedServerRevision ? (
           <div id={`${tabListId}-server-panel`} role="tabpanel" aria-label={`서버 저장 #${selectedServerRevision.revision} 변경 검토`} className="flex min-h-0 flex-1 flex-col">
             <StudioRevisionCompareView targetRevision={selectedServerRevision.revision} baseRevision={serverComparison?.baseRevision ?? serverCurrentRevision ?? 1}
               comparison={serverComparison} loading={comparisonLoading} error={showServerRestoreError ? (serverError ?? comparisonError) : comparisonError}
@@ -586,6 +581,19 @@ export function StudioCheckpointPanel({
               onRequestRestore={() => setConfirmingServerRestore(true)} onCancelRestore={() => setConfirmingServerRestore(false)}
               onConfirmRestore={() => void confirmServerRevisionRestore()}
               onNavigateChange={onNavigateServerChange ? (location) => { if (interactionLocked) return; onNavigateServerChange(location); onClose(); } : undefined} />
+          </div>
+        ) : localComparison ? (
+          <div id={`${tabListId}-local-panel`} role="tabpanel" aria-label={`${localComparison.target.name} 시각 비교`} className="flex min-h-0 flex-1 flex-col">
+            {renderErrorAlert(error)}
+            <StudioRevisionCompareView compareMode="checkpoint" targetRevision={localComparison.targetOrder} baseRevision={localComparison.baselineOrder}
+              comparison={localComparison.comparison} visualCompare={localComparison.visualCompare} textDiffEntries={localComparison.textDiffEntries}
+              pageLabels={localComparison.comparison.pageLabels} loading={false} error={null} restoring={interactionLocked} confirmingRestore={false}
+              headerSubtitle={`기준: ${localComparison.baseline.name} ↔ 선택: ${localComparison.target.name}`}
+              backButtonLabel="저장 기록 목록으로 돌아가기" restoreButtonLabel="이 시점 복원"
+              restoreFooterNote="복원을 누르면 선택한 저장 시점을 불러올지 확인 창이 열려요." allowRestoreWithoutDiff
+              onBack={() => setComparedLocalCheckpointId(null)} onRetry={() => setComparedLocalCheckpointId(localComparison.target.id)}
+              onRequestRestore={() => onRestore(localComparison.target)} onCancelRestore={() => setComparedLocalCheckpointId(null)}
+              onConfirmRestore={() => onRestore(localComparison.target)} />
           </div>
         ) : visibleTab === "collab" ? (
           <div id={`${tabListId}-collab-panel`} role="tabpanel" aria-label="협업 워크벤치" className="flex min-h-0 flex-1 flex-col">
@@ -641,16 +649,12 @@ export function StudioCheckpointPanel({
           ) : null}
         </form> : null}
 
-        {visibleError && (
-          <p role="alert" className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad">
-            <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
-            {visibleError}
-          </p>
-        )}
+        {renderErrorAlert(visibleError)}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <StudioHistoryFilmstripBar mode={visibleTab === "server" ? "server" : "local"} interactionLocked={interactionLocked}
             checkpoints={checkpoints} selectedCheckpointId={selectedLocalFrameId} onSelectCheckpointId={setSelectedLocalFrameId} onRestoreCheckpoint={onRestore}
+            onCompareCheckpoint={checkpoints.length >= 2 ? (checkpoint) => { setSelectedLocalFrameId(checkpoint.id); setComparedLocalCheckpointId(checkpoint.id); } : undefined}
             serverRevisions={serverRevisions} serverCurrentRevision={serverCurrentRevision} selectedServerRevisionNumber={selectedServerFrameRev}
             onSelectServerRevisionNumber={setSelectedServerFrameRev} onReviewServerRevision={handleReviewServerFrame}
             resumeState={sessionResume} resumePageLabel={sessionResume ? (mergedResumeLabels[sessionResume.lastPageId] ?? null) : null} resumeNotice={resumeNotice}

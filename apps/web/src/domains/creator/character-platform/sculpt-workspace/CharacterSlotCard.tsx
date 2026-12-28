@@ -157,7 +157,7 @@ export function CharacterSlotCard({
             alt={display.label}
             draggable={false}
             data-character-face-render="true"
-            className="h-full w-full object-cover"
+            className={cn("block h-full object-cover", entry.slot === "expression" ? "mx-auto aspect-square max-w-full" : "w-full")}
           />
         ) : (
           <CharacterSlotPreview handSide={handSide} hairDiagramOnly spec={entry.preview} selected={selected} className="h-full w-full" title={display.label} />

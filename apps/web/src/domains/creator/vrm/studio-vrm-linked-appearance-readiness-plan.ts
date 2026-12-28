@@ -39,16 +39,8 @@ const WARDROBE_SUPPORTED_KEYS = [
   "autoHideOriginal",
   "slots",
 ] as const;
-const WARDROBE_SLOT_KEYS = [
-  "slot",
-  "itemId",
-  "color",
-  "fit",
-  "fitMode",
-  "fabricId",
-  "geometrySource",
-  "quality",
-] as const;
+const WARDROBE_SLOT_KEYS = ["slot", "itemId", "color", "fit", "fitMode", "fabricId", "geometrySource", "quality"] as const;
+const WARDROBE_REGION_SLOT_KEYS = [...WARDROBE_SLOT_KEYS, "regions"] as const;
 const HAND_PROPS_SUPPORTED_KEYS = ["status", "sourceVersion", "props"] as const;
 const HAND_PROP_KEYS = [
   "uid",
@@ -225,6 +217,7 @@ function wardrobeDocumentFromProjection(value: Record<string, unknown>): unknown
       fit: slot.fit,
       fitMode: slot.fitMode,
       fabricId: slot.fabricId,
+      ...(Object.hasOwn(slot, "regions") ? { regions: slot.regions } : {}),
     },
   ]));
 
@@ -254,8 +247,10 @@ function isValidWardrobeProjection(value: unknown): boolean {
     || value.slots.length === 0
     || value.slots.length > 4
   ) return false;
-  if (value.slots.some((slot) => !isRecord(slot) || !hasExactKeys(slot, WARDROBE_SLOT_KEYS))) {
-    return false;
+  for (const slot of value.slots) {
+    if (!isRecord(slot)) return false;
+    const keys = Object.hasOwn(slot, "regions") ? WARDROBE_REGION_SLOT_KEYS : WARDROBE_SLOT_KEYS;
+    if (!hasExactKeys(slot, keys)) return false;
   }
 
   const regenerated = createStudioVrmLinkedAppearanceProjectionPlan(

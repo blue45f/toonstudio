@@ -89,9 +89,12 @@ export function updateStudioBg3dRetainedOwnerLease(
 ): boolean {
   if (snapshot.generation !== generation || !snapshot.routeAttached) return false;
   const closingExistingElement = snapshot.element !== null && !input.logicalOpen;
+  const element = input.element ?? (closingExistingElement ? snapshot.element : null);
+  if (snapshot.element === element && snapshot.logicalOpen === input.logicalOpen
+    && snapshot.cleanupPending === closingExistingElement) return true;
   publish({
     generation,
-    element: input.element ?? (closingExistingElement ? snapshot.element : null),
+    element,
     logicalOpen: input.logicalOpen,
     cleanupPending: closingExistingElement,
     routeAttached: true,

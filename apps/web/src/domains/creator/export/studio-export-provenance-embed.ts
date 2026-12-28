@@ -32,6 +32,7 @@ import {
 } from "./studio-export-provenance-archive";
 import { ProvenanceEmbedUnsupportedError } from "./studio-export-provenance-error";
 import { PROVENANCE_EMBED_CAPABILITIES } from "./studio-export-provenance-capabilities";
+import { mergePsdProvenanceXmp, PSD_EXPORT_MAX_FILE_BYTES } from "./studio-psd-xmp";
 
 export {
   PROVENANCE_EMBED_CAPABILITIES,
@@ -500,7 +501,7 @@ function embedPdf(
   return concat(parts);
 }
 
-/* PSD: 이미지 리소스 섹션의 1060(XMP) 리소스를 갈아 끼운다. */
+/** PSD의 이미지 리소스 1060은 하나만 두고 기존 설명과 이번 출처를 함께 보존한다. */
 function embedPsd(bytes: Uint8Array, xmp: Uint8Array): Uint8Array {
   if (!startsWithAscii(bytes, 0, "8BPS")) {
     unsupported("psd", "PSD 파일 헤더가 아니에요.");
@@ -519,31 +520,41 @@ function embedPsd(bytes: Uint8Array, xmp: Uint8Array): Uint8Array {
   if (resourcesEnd > bytes.length) unsupported("psd", "PSD 구조가 손상됐어요.");
 
   const kept: Uint8Array[] = [];
+  let priorXmp: Uint8Array | undefined;
+  let priorSize = 0;
   let offset = resourcesStart;
   while (offset + 4 <= resourcesEnd) {
     const signature = decoder.decode(bytes.subarray(offset, offset + 4));
     if (signature !== "8BIM" && signature !== "MeSa" && signature !== "PHUT") break;
-    if (offset + 7 > resourcesEnd) break;
+    if (offset + 7 > resourcesEnd) unsupported("psd", "PSD 이미지 리소스가 잘렸어요.");
     const id = u16be(bytes, offset + 4);
     const nameLength = bytes[offset + 6] ?? 0;
     const nameFieldLength = Math.max(2, 1 + nameLength + ((1 + nameLength) % 2));
     const sizeAt = offset + 6 + nameFieldLength;
-    if (sizeAt + 4 > resourcesEnd) break;
+    if (sizeAt + 4 > resourcesEnd) unsupported("psd", "PSD 이미지 리소스가 잘렸어요.");
     const dataSize = u32be(bytes, sizeAt);
     const total = 6 + nameFieldLength + 4 + dataSize + (dataSize % 2);
-    if (offset + total > resourcesEnd) break;
-    if (id !== 1060) kept.push(bytes.subarray(offset, offset + total));
+    if (offset + total > resourcesEnd) unsupported("psd", "PSD 이미지 리소스가 잘렸어요.");
+    if (id === 1060) {
+      if (priorXmp) unsupported("psd", "PSD에 출처 정보가 여러 개 있어 덮어쓰지 않았어요.");
+      priorXmp = bytes.subarray(sizeAt + 4, sizeAt + 4 + dataSize);
+      priorSize = total;
+    } else kept.push(bytes.subarray(offset, offset + total));
     offset += total;
   }
   // 해석하지 못한 꼬리는 그대로 둔다.
   const tail = bytes.subarray(offset, resourcesEnd);
 
-  const resource = new Uint8Array(6 + 2 + 4 + xmp.length + (xmp.length % 2));
+  if (bytes.length > PSD_EXPORT_MAX_FILE_BYTES) unsupported("psd", "PSD 출력 용량을 초과했어요.");
+  const metadata = priorXmp ? mergePsdProvenanceXmp(priorXmp, xmp) : xmp;
+  const length = 12 + metadata.length + (metadata.length % 2);
+  if (bytes.length - priorSize + length > PSD_EXPORT_MAX_FILE_BYTES) unsupported("psd", "출처 표시를 넣으면 PSD 출력 용량을 초과해요.");
+  const resource = new Uint8Array(length);
   resource.set(asciiBytes("8BIM"), 0);
   writeU16be(resource, 4, 1060);
   // 이름 없음: 길이 0 + 패딩 1바이트
-  writeU32be(resource, 8, xmp.length);
-  resource.set(xmp, 12);
+  writeU32be(resource, 8, metadata.length);
+  resource.set(metadata, 12);
 
   const resources = concat([...kept, resource, tail]);
   const lengthField = new Uint8Array(4);

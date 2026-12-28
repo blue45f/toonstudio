@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore, type CSSProperties } from "react";
 
+import { ExpressionActor } from "./character-expression-actor";
 import { CHARACTER_HAIR_SHEETS } from "./character-hair-sheets";
 import { useCharacterHairExample } from "./character-hair-thumbnail-source";
 import { CHARACTER_PERFORMANCE_SHEETS, characterPerformanceStem, PERFORMANCE_SHEETS_REVISION } from "./character-performance-sheets";
@@ -75,8 +76,16 @@ function gallerySheet(stem: string, kind: GalleryKind): Sheet {
 }
 
 export function useCharacterPerformanceTile(entry: CharacterSlotEntry, handSide?: CharacterHandSide, selected = false) {
-  const stem = useContext(PerformanceGalleryModel);
+  const actor = useContext(ExpressionActor);
+  const sample = useContext(PerformanceGalleryModel);
   const kind = entry.slot;
+  // 편집한 얼굴은 예시 시트를 요청하지 않는다. 실제 렌더를 기다리는 동안에도 원래 헤어를 보여주지 않는다.
+  const needsFace = kind === "expression" && actor && (
+    !actor.original || !actor.modelId || characterPerformanceStem(actor.modelId) !== sample
+    || entry.preview.kind !== "expression"
+    || Object.entries(entry.preview.weights).some(([name, weight]) => weight > 0 && !actor.expressions.includes(name))
+  );
+  const stem = needsFace ? null : sample;
   const hairView = useCharacterHairExample(entry.preview, selected, !!stem && kind === "hair");
   // 양손에는 같은 동작을 적용한다. 한쪽 예시만 읽고 손을 바꿀 때 해당 쪽 원본을 요청한다.
   const slot = kind === "hand-pose" ? (handSide === "right" ? "hand-right" : "hand-left")
@@ -87,6 +96,8 @@ export function useCharacterPerformanceTile(entry: CharacterSlotEntry, handSide?
   if (!sheet || !slot || index === undefined || status !== "ready") return { pending: status === "loading", style: null };
   const { columns, rows } = grid[slot];
   const style: CSSProperties = {
+    // 160×200 원본의 어깨 여백을 잘라 작은 단추에서도 눈썹과 입을 함께 읽도록 한다.
+    ...(slot === "expression" && { transform: "scale(1.65)", transformOrigin: "50% 60%" }),
     backgroundImage: "url(" + sheet.url + ")",
     backgroundSize: 100 * columns + "% " + 100 * rows + "%",
     backgroundPosition: 100 * (index % columns) / (columns - 1) + "% " + 100 * Math.floor(index / columns) / (rows - 1) + "%",

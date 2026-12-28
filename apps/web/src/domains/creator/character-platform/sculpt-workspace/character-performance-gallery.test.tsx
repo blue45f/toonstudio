@@ -2,6 +2,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpressionActor } from "./character-expression-actor";
 import { CharacterHairPreviewView } from "./character-hair-thumbnail-source";
 import { CHARACTER_HAIR_SHEETS, characterHairView } from "./character-hair-sheets";
 import { CharacterSlotCard } from "./CharacterSlotCard";
@@ -120,6 +121,32 @@ describe("작업실 기본 모델의 포즈·표정·손 미리보기", () => {
     act(() => requested[0].onload?.());
     expect(container.querySelector<HTMLElement>(tile)?.style.backgroundImage).toContain("vivi-expression.webp");
     expect(container.querySelector('img[src="blob:whole-body"]')).toBeNull();
+  });
+
+  it("배역을 입히면 늦게 도착한 원본 시트를 숨기고 취소할 때 확대된 표정을 다시 쓴다", () => {
+    const vrm = {};
+    const subject = (original: boolean, expressions = ["happy"]) => (
+      <ExpressionActor.Provider value={{ vrm, modelId: "fumi", original, expressions }}>
+        {cards("fumi", faces.filter(face => face.id === "expression:xf_joy"))}
+      </ExpressionActor.Provider>
+    );
+    const { container, rerender } = render(subject(true, ["sad"]));
+    expect(requested).toHaveLength(0);
+    rerender(subject(false));
+    expect(requested).toHaveLength(0);
+    rerender(subject(true));
+    expect(requested).toHaveLength(1);
+    rerender(subject(false));
+    requested[0].naturalWidth = 1120;
+    requested[0].naturalHeight = 800;
+    act(() => requested[0].onload?.());
+    expect(container.querySelector(tile)).toBeNull();
+    expect(container.querySelector('[data-character-slot-card-kind="diagram"]')).toBeTruthy();
+    rerender(subject(true));
+    const preview = container.querySelector<HTMLElement>(tile);
+    expect(preview?.style.backgroundImage).toContain("fumi-expression.webp");
+    expect(preview?.style.transform).toBe("scale(1.65)");
+    expect(requested).toHaveLength(1);
   });
 
   it("모든 포즈를 한 번에 읽고 재정렬해도 양 끝 카드가 정확하다", () => {

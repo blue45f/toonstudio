@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+
 import { normalizeCrawledStats } from "./crawl-helpers.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");

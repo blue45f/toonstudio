@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { decodePng } from "image-js";
 
 import { openStudioAllTools } from "../../scripts/lib/studio-bg3d-ui-interactions";
 import { openStudioMainMenu } from "../../scripts/lib/studio-shell-interactions";
@@ -219,40 +220,51 @@ export async function checkStudioToolLayout(page: Page, info: TestInfo, step: st
   expect.soft(measured.filter(item => item.ratio < 4.5), step).toEqual([]);
 }
 
-/** WebGL 캔버스가 같은 위치에서 다른 화면을 실제로 그렸는지 검사한다. */
-export async function frameSample(canvas: Locator, region: "full" | "center" = "full") {
-  const bytes = await canvas.screenshot();
-  return canvas.evaluate(async (_, { encoded, region }) => {
-    const png = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-    const image = await createImageBitmap(new Blob([png], { type: "image/png" }));
-    try {
-      const context = new OffscreenCanvas(48, 32).getContext("2d");
-      if (!context) throw new Error("화면을 비교할 수 없습니다.");
-      if (region === "center") {
-        // 확대 대상만 비교하고 화면 가장자리의 선택 표시와 단축키는 제외한다.
-        context.drawImage(image, image.width / 4, image.height / 8, image.width / 2, image.height * 3 / 4, 0, 0, 48, 32);
-      } else {
-        context.drawImage(image, 0, 0, 48, 32);
-      }
-      return Array.from(context.getImageData(0, 0, 48, 32).data);
-    } finally {
-      image.close();
-    }
-  }, { encoded: bytes.toString("base64"), region });
+function stageFrame(bytes: Buffer) {
+  // 실제 브라우저 스크린샷을 한 번만 풀어 전체와 중앙을 같은 시점에 비교한다.
+  const image = decodePng(bytes);
+  function sample(center: boolean) {
+    const x = center ? image.width / 4 : 0;
+    const y = center ? image.height / 8 : 0;
+    const dx = (image.width - 2 * x) / 48;
+    const dy = (image.height - 2 * y) / 32;
+    // 출력 픽셀의 가운데를 원본 좌표로 옮겨 두 영역 모두 같은 방식으로 보간한다.
+    const scaled = image.transform([
+      [dx, 0, x + (dx - 1) / 2],
+      [0, dy, y + (dy - 1) / 2],
+    ], { width: 48, height: 32, inverse: true, borderType: "replicate", interpolationType: "bilinear" });
+    return Array.from(scaled.convertColor("RGBA").getRawImage().data);
+  }
+  return { full: sample(false), center: sample(true) };
 }
 
-/** 모델을 바꾸며 표면을 다시 만드는 단색 프레임은 원고 비교 기준으로 삼지 않는다. */
-export async function renderedStageSample(canvas: Locator, previous?: number[], timeout = 30_000) {
-  let current: number[] = [];
+/** 화면에서 모델을 바꿀 때 잠시 나타나는 단색 프레임은 기준으로 삼지 않는다. */
+export async function settledStageFrame(canvas: Locator, options: {
+  previous?: number[];
+  timeout?: number;
+  matchesCenter?: (center: number[]) => boolean;
+} = {}) {
+  const { previous, timeout = 30_000, matchesCenter } = options;
+  let current: ReturnType<typeof stageFrame> = { full: [], center: [] };
   await expect.poll(async () => {
-    const sample = await frameSample(canvas);
-    const colors = new Set(new Uint32Array(Uint8Array.from(sample).buffer));
-    const ready = colors.size > 80 && (!previous || changedArea(previous, sample) > 0.12)
-      && current.length === sample.length && changedArea(current, sample) < 0.035;
-    current = sample;
+    const frame = stageFrame(await canvas.screenshot());
+    const colors = new Set(new Uint32Array(Uint8Array.from(frame.full).buffer));
+    const ready = colors.size > 80 && (!previous || changedArea(previous, frame.full) > 0.12)
+      && current.full.length === frame.full.length && changedArea(current.full, frame.full) < 0.035
+      && (!matchesCenter || (matchesCenter(current.center) && matchesCenter(frame.center)));
+    current = frame;
     return ready;
   }, { timeout, message: "3D 장면이 안정적으로 그려지기를 기다립니다." }).toBe(true);
   return current;
+}
+
+/** WebGL 캔버스가 같은 위치에서 다른 화면을 실제로 그렸는지 검사한다. */
+export async function frameSample(canvas: Locator, region: "full" | "center" = "full") {
+  return stageFrame(await canvas.screenshot())[region];
+}
+
+export async function renderedStageSample(canvas: Locator, previous?: number[], timeout = 30_000) {
+  return (await settledStageFrame(canvas, { previous, timeout })).full;
 }
 
 export function changedArea(previous: number[], next: number[]) {

@@ -467,12 +467,15 @@ jobs:
     if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-raster-snapshot-stability') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 24
+          node-version: 24.16.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Record actual tested revision
@@ -504,9 +507,16 @@ jobs:
       - name: Full frontend TypeScript check
         env:
           NODE_OPTIONS: --max-old-space-size=12288
+          GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         run: |
           set -o pipefail
-          pnpm exec tsc -p tsconfig.json --noEmit \
+          node scripts/ci-shared-typecheck.mjs reuse-or-run \
             2>&1 | tee /tmp/studio-raster-snapshot-evidence/types.log
       - name: Preserve executed pass or failure evidence
         if: always()
@@ -526,6 +536,9 @@ jobs:
     name: phase2
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -563,7 +576,14 @@ jobs:
       - name: Typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=12288
-        run: pnpm exec tsc -p tsconfig.json --noEmit
+          GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
+        run: node scripts/ci-shared-typecheck.mjs reuse-or-run
       - name: Topology parity benchmark
         run: >-
           pnpm exec tsx scripts/studio-webgpu-topology-benchmark.mts
@@ -587,6 +607,9 @@ jobs:
     name: real-webgpu
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -620,8 +643,14 @@ jobs:
       - name: Typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=12288
+          GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
           TOONSTUDIO_TSGO_PINNED_STABLE: '1'
-        run: pnpm run typecheck
+        run: node scripts/ci-shared-typecheck.mjs reuse-or-run
       - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
         shell: bash
         run: |
@@ -656,6 +685,9 @@ jobs:
     name: atlas-v2
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -684,7 +716,14 @@ jobs:
       - name: Typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=12288
-        run: pnpm exec tsc -p tsconfig.json --noEmit
+          GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
+        run: node scripts/ci-shared-typecheck.mjs reuse-or-run
 
   # suite: studio-gpu-soak-repro
   linux-webgpu:

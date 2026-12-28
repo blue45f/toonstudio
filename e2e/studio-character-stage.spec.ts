@@ -97,6 +97,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const place = shaper.locator('[data-character-dock-action="place-bg3d"]');
           await expect(shaper.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
           await expect(place).toBeEnabled({ timeout: PREPARE });
+          if (!mobile) {
+            const faces = shaper.locator('[data-character-performance-strip="expression"] [data-character-performance-render]');
+            await expect(faces).toHaveCount(28, { timeout: PREPARE });
+            await expect(faces.first()).toHaveCSS("background-image", /sample-vrm-expression\.webp/u);
+          }
           for (const [category, slot, preset] of [["face", "face-shape", "oval"], ["pose", "pose", GREETING_POSE]]) {
             await activate(shaper.locator('[data-character-category="' + category + '"]'));
             if (mobile && category === "face") {
@@ -156,9 +161,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
                   };
                 });
                 expect(fit).toEqual({ fields: 2, overflow: 0, cut: false });
-                const faces = shaper.locator('[data-character-performance-strip="expression"] [data-character-performance-render]');
-                await expect(faces).toHaveCount(28, { timeout: PREPARE });
-                await expect(faces.first()).toHaveCSS("background-image", /sample-vrm-expression\.webp/u);
+                const joy = shaper.locator('[data-character-performance-entry="expression:xf_joy"]');
+                await expect(joy).toHaveAttribute("data-character-performance-source", "actor", { timeout: PREPARE });
+                await expect.poll(() => joy.locator("img[data-character-face-render]")
+                  .evaluate(img => img instanceof HTMLImageElement && img.naturalWidth > 0)).toBe(true);
               }
               await page.screenshot({ path: info.outputPath("presets.png") });
             }
@@ -306,6 +312,21 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const submit = button(room, "저장하고 장면으로 돌아가기");
           await expect(submit).toBeEnabled({ timeout: PREPARE });
           await expect(room.locator('[data-character-dock-action="place-bg3d"]')).toHaveCount(0);
+          if (!mobile) {
+            await test.step("장면에서 돌아온 직후에는 원본을 유지하고 마우스를 움직일 때만 후보를 보여 준다", async () => {
+              const candidate = room.locator('[data-character-slot-card="face-shape:soft-volume"]');
+              await expect(candidate).toBeVisible({ timeout: PREPARE });
+              await expect(room.locator('[data-character-slot-card-previewed="true"]')).toHaveCount(0);
+              await expect(submit).toBeEnabled();
+              await candidate.hover();
+              await expect(candidate).toHaveAttribute("data-character-slot-card-previewed", "true", { timeout: PREPARE });
+              await expect(submit).toBeDisabled();
+              await expect(submit).toHaveAccessibleDescription(/후보 미리보기 중/u);
+              await room.locator('[data-character-category="hair"]').hover();
+              await expect(room.locator('[data-character-slot-card-previewed="true"]')).toHaveCount(0);
+              await expect(submit).toBeEnabled({ timeout: PREPARE });
+            });
+          }
           await activate(room.locator('[data-character-category="hair"]'));
           await expect(room.locator('[data-character-detail-view="return"]')).toBeVisible();
           await expect(room.locator('[data-character-backplate-layer="off"][hidden]')).toHaveCount(1);
@@ -322,6 +343,39 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(back).toHaveAttribute("aria-pressed", "true");
           await checkStageAssistantLayout(reopened, info, "hair-back", "character");
           await reopened.screenshot({ path: info.outputPath("hair-back.png") });
+          await activate(room.getByRole("tab", { name: "정밀 조절", exact: true }));
+          const palette = room.locator('[data-character-inspector-section="헤어 팔레트"]');
+          await activate(palette.locator("summary"));
+          await activate(button(palette, "로즈 핑크"));
+          const parts = room.locator('[data-character-inspector-section="앞·옆·뒷머리 조합"]');
+          await activate(parts.locator("summary"));
+          const side = parts.getByRole("combobox", { name: "3분할 옆머리 파츠" });
+          await side.selectOption("side-wave");
+          await expect(side).toHaveValue("side-wave");
+          await expect(palette.getByLabel("모발 끝 색 HEX 값")).toHaveValue("#FBCFE8");
+          await activate(button(strip, "헤어 측면"));
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await expect(button(parts, "옆머리 다듬기")).toHaveAttribute("aria-pressed", "true");
+          const sideLength = parts.getByRole("slider", { name: "옆머리 길이", exact: true });
+          const sideWidth = parts.getByRole("slider", { name: "옆머리 가닥 폭", exact: true });
+          await sideLength.scrollIntoViewIfNeeded();
+          await expect(sideLength).toHaveValue("100");
+          await sideLength.press("End");
+          await expect(sideLength).toHaveValue("120");
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await sideWidth.press("Home");
+          await expect(sideWidth).toHaveValue("80");
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await activate(button(room, "실행 취소"));
+          await expect(sideWidth).toHaveValue("100");
+          await expect(sideLength).toHaveValue("120");
+          await activate(button(room, "다시 실행"));
+          await expect(sideWidth).toHaveValue("80");
+          await expect(palette.getByLabel("모발 끝 색 HEX 값")).toHaveValue("#FBCFE8");
+          await expect(submit).toBeEnabled({ timeout: PREPARE });
+          await sideLength.scrollIntoViewIfNeeded();
+          await checkStageAssistantLayout(reopened, info, "hair-side", "character");
+          await reopened.screenshot({ path: info.outputPath("hair-side.png") });
           await activate(submit);
           await expect(room).toBeHidden({ timeout: PREPARE });
           await expect(editor).toBeVisible({ timeout: PREPARE });
@@ -365,7 +419,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           expect(after.snapshot.background.camera).toEqual(saved.snapshot.background.camera);
           expect(after.placement).toEqual(saved.placement);
           expect(after.snapshot.character).toMatchObject({
-            appearance: { avatarForge: { hair: { style: "bob" } } },
+            appearance: { avatarForge: { hair: { style: "bob", sidePart: "side-wave", sideLength: 120, sideStrandWidth: 80, baseColor: "#9d174d", tipColor: "#fbcfe8" } } },
           });
         });
         assertClean();

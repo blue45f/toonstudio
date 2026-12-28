@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
@@ -23,6 +23,19 @@ function primitive(id: string): BgPrimitive {
 }
 
 describe("useStudioBg3dCanonicalDocumentState", () => {
+  it("장면을 열 때만 원고를 읽고 편집 중에는 부모가 건넨 원본으로 돌아가지 않는다", () => {
+    const read = vi.fn(() => DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT);
+    const { result, rerender } = renderHook(() => useStudioBg3dCanonicalDocumentState({
+      initialDocument: () => read(),
+    }));
+    const current = result.current.sceneBaseDocument;
+    act(() => { result.current.replaceCanonicalDocumentState({ primitives: [primitive("cup")] }); });
+    rerender();
+    expect(read).toHaveBeenCalledOnce();
+    expect(result.current.liveSceneRef.current.document).toBe(current);
+    expect(result.current.liveSceneRef.current.primitives.map(item => item.id)).toEqual(["cup"]);
+  });
+
   it("publishes one synchronous revision for an atomic scene replacement", () => {
     const { result } = renderHook(() => useStudioBg3dCanonicalDocumentState({
       initialDocument: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,

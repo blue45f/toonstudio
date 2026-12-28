@@ -1,4 +1,4 @@
-import { Box3, InstancedMesh, Matrix4, Mesh, Raycaster, Vector3, type Object3D } from "three";
+import { Box3, Matrix4, Raycaster, Vector3, type Object3D } from "three";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { isStageSetLocation, planStageBundleLayout, stageBundleSupportId } from "./studio-stage-bundle-layout";
 import { STAGE_BUNDLE_DIMENSIONS } from "./studio-stage-bundle-metrics";
@@ -7,6 +7,7 @@ import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageModelTransformCurrent } from "./studio-stage-floor-contact";
 import { stagePackFile, type StudioStageVerifiedMcpAssetEntry as Entry } from "./studio-stage-mcp-asset-packs";
 import { stageContactFootprint } from "./studio-stage-model-contact";
+import { measureStageBoundsInFrame } from "./studio-stage-model-bounds";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 
 const up = new Vector3(0, 1, 0);
@@ -18,25 +19,6 @@ function modelList(h: StudioStageCatalogHost) {
 
 function visible(h: StudioStageCatalogHost, model: StudioStageModel) {
   return model.visible !== false && h.effectivelyVisibleLayerIds?.has(model.id) !== false;
-}
-
-// 회전한 월드 경계의 중심은 비대칭 상판의 바닥 중앙과 다르다. 지정한 좌표계에서 실제 메시를 잰다.
-function boundsIn(root: Object3D, frame: Matrix4) {
-  root.updateWorldMatrix(true, true);
-  const bounds = new Box3(), point = new Vector3(), matrix = new Matrix4();
-  root.traverseVisible(mesh => {
-    if (!(mesh instanceof Mesh) || mesh.userData.studioBg3dRendererOverlay) return;
-    matrix.multiplyMatrices(frame, mesh.matrixWorld);
-    if (mesh instanceof InstancedMesh) {
-      if (!mesh.boundingBox) mesh.computeBoundingBox();
-      if (mesh.boundingBox) bounds.union(mesh.boundingBox.clone().applyMatrix4(matrix));
-      return;
-    }
-    const position = mesh.geometry.getAttribute("position");
-    if (!position) return;
-    for (let i = 0; i < position.count; i++) bounds.expandByPoint(mesh.getVertexPosition(i, point).applyMatrix4(matrix));
-  });
-  return !bounds.isEmpty() && [...bounds.min, ...bounds.max].every(Number.isFinite) ? bounds : null;
 }
 
 function readAnchor(h: StudioStageCatalogHost, model: StudioStageModel, spec: StageSpawnSpec) {
@@ -51,7 +33,7 @@ function readAnchor(h: StudioStageCatalogHost, model: StudioStageModel, spec: St
   const e = group.matrixWorld.elements;
   if (e[5] <= 0 || group.matrixWorld.determinant() <= 0 || [e[1], e[4], e[6], e[9]].some(n => Math.abs(n) > 1e-5)) return;
   const yaw = Math.atan2(e[8], e[10]);
-  const box = boundsIn(root, new Matrix4().makeRotationY(-yaw));
+  const box = measureStageBoundsInFrame(root, new Matrix4().makeRotationY(-yaw));
   if (!box) return;
   const size = box.getSize(new Vector3());
   const scale = size.y / (spec.entry.furnitureHeightMeters ?? STAGE_BUNDLE_DIMENSIONS[spec.entry.id][1]);
@@ -143,7 +125,7 @@ export function recoverStageBundle(h: StudioStageCatalogHost, full: readonly Ent
       group.updateWorldMatrix(true, false);
       const e = group.matrixWorld.elements;
       const frame = new Matrix4().makeRotationY(-Math.atan2(e[8], e[10]));
-      const obstacle = boundsIn(stageContactFootprint(group)?.root ?? group, frame);
+      const obstacle = measureStageBoundsInFrame(stageContactFootprint(group)?.root ?? group, frame);
       if (!obstacle || (obstacle.intersectsBox(box.clone().applyMatrix4(frame.clone().multiply(world)))
         && box.intersectsBox(obstacle.applyMatrix4(local.clone().multiply(frame.invert()))))) return null;
     }

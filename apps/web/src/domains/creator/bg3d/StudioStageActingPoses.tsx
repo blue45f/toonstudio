@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { stagePoseSheetForHash } from "./studio-stage-model-identity";
 import { STAGE_POSE_TILES as tiles, type useStageActingPoses } from "./useStageActingPoses";
 import type { StudioStageActingPosePreset } from "./studio-stage-pose-presets";
 import { StudioStagePoseTile } from "./StudioStagePoseTile";
@@ -34,8 +34,8 @@ function readBodyRotations(actor: Actor, models: Props["models"]) {
 export function StudioStageActingPoses({ actor, hash, models, choices, disabled, onApply }: Props) {
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [failed, setFailed] = useState<string>();
-  const name = stageWebtoonActorForHash(hash);
-  const sheet = name && failed !== name && choices.every(({ index }) => index >= 0) ? name : null;
+  const src = stagePoseSheetForHash(hash);
+  const sheet = src && failed !== src && choices.every(({ index }) => index >= 0) ? src : null;
   const offsets = readBodyRotations(actor, models);
   return (
     <div className={cn("grid gap-1.5", sheet ? "grid-cols-4" : "grid-cols-2")}>
@@ -65,7 +65,7 @@ export function StudioStageActingPoses({ actor, hash, models, choices, disabled,
             )}
           >
             {sheet ? <span aria-hidden className="block">
-              <StudioStagePoseTile actor={sheet} index={index} compact onError={() => setFailed(sheet)} />
+              <StudioStagePoseTile src={sheet} index={index} compact onError={() => setFailed(sheet)} />
               {pressed && <Check size={16} strokeWidth={3} className="absolute right-1 top-1 rounded-full bg-card p-0.5 text-fg" />}
             </span> : null}
             <span className="block">{short}</span>

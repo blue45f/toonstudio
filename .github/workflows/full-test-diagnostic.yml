@@ -3,6 +3,13 @@ name: full-test-diagnostic
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "openwiki/**"
+      - "artifacts/**"
+      - ".agents/**"
+      - ".opencode/**"
   schedule:
     - cron: "17 0 * * *"
     - cron: "11 16 * * 1"
@@ -224,18 +231,48 @@ jobs:
         /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.png
         /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.glb
         /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.png
         /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.png
         /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.png
         /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.png
         /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.glb
         /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.json
         /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.png
         /apps/web/public/assets/3d/toonstudio-props/workshop/workshop-greeting.png
         /apps/web/public/assets/3d/environments/hero-v2/kr_convenience_store_night/desktop.glb
         /apps/web/public/assets/3d/environments/hero-v2/kr_convenience_store_night/mobile.glb

@@ -1,13 +1,12 @@
 import {
   AVATAR_FORGE_PRESETS,
-  buildAvatarForgeHairParts,
   createAvatarForgeState,
   sanitizeAvatarForgeState,
   serializeAvatarForgeState,
   type AvatarForgeHairPart,
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
-import { FLOWING_BACK_SHELL_IDS } from "./studio-vrm-avatar-forge-hair-layers";
+import { buildGeneratedHairParts, FLOWING_BACK_SHELL_IDS } from "./studio-vrm-avatar-forge-hair-layers";
 import { avatarForgeAppearanceSignature, carryAvatarForgeVrmAuthoring, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import { bakeStudioVrmBodyShape, createStudioVrmBakedColliderFactor } from "./studio-vrm-body-shape-bake";
 import { studioVrmExportError } from "./studio-vrm-export-error";
@@ -358,7 +357,7 @@ function buildHairSpringBone(
  */
 /** 헤어 파츠 id → 역할. 체인 id 는 파츠 id 와 같고, 땋은 머리 체인은 접두사 id 라 비어 묶음 머리로 간다. */
 function hairPartRoles(state: AvatarForgeState): ReadonlyMap<string, AvatarForgeHairPart["role"]> {
-  return new Map(buildAvatarForgeHairParts(state).map((part) => [part.id, part.role]));
+  return new Map(buildGeneratedHairParts(state).map((part) => [part.id, part.role]));
 }
 
 function hairSwayRoles(state: AvatarForgeState): ReadonlyMap<string, AvatarForgeHairPart["role"]> {

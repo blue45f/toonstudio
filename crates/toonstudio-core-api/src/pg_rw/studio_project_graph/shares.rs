@@ -9,8 +9,9 @@ use serde::{Deserialize, Serialize};
 use tokio_postgres::{IsolationLevel, Row};
 
 pub use super::pinned_shares::{
-    append_pinned_decision, append_pinned_feedback, create_pinned_share, list_pinned_shares,
-    list_public_showcase_shares, resolve_pinned_share_ro, revoke_pinned_share,
+    append_pinned_decision, append_pinned_feedback, create_pinned_share,
+    get_pinned_share_by_id_ro, list_pinned_shares, list_public_showcase_shares,
+    resolve_pinned_share_by_public_id_ro, resolve_pinned_share_ro, revoke_pinned_share,
     CreatePinnedShareInput, PinnedShareRecord, MAX_PINNED_ENTRIES_PER_MINUTE,
     MAX_PINNED_ENTRIES_PER_SHARE, MAX_PINNED_ENTRY_BYTES, MAX_PINNED_SHARES_ACTIVE,
     MAX_PINNED_SHARES_TOTAL, MAX_PINNED_SNAPSHOT_BYTES,

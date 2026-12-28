@@ -61,9 +61,9 @@ interface StudioBg3dUnattributedProvenance {
 type AttributedProvenance = Omit<StudioBg3dUnattributedProvenance,
   "origin" | "author" | "generator" | "license" | "licenseUrl" | "attributionRequired" | "provider" | "blenderVersion"> & {
   readonly blenderVersion: "4.3.2" | "5.3.0";
-  readonly origin: "ai-generated-free-plan";
+  readonly origin: "ai-generated-free-plan" | "original-procedural-with-cc-by-reference";
   readonly author: string;
-  readonly generator: "varco-3d";
+  readonly generator: "varco-3d" | "toonstudio-procedural";
   readonly provider: "VARCO 3D";
   readonly providerTaskId: string;
   readonly sourceUrl: string;

@@ -1,3 +1,4 @@
+import { licensedPropFile } from "../contracts/studio-stage-licensed-models";
 import type { StudioStageVerifiedMcpAssetEntry } from "./studio-stage-mcp-prop-catalog";
 
 const base = {
@@ -10,7 +11,7 @@ const base = {
 
 export const STAGE_GELATO = Object.freeze({
   ...base,
-  id: "webtoon-strawberry-gelato",
+  ...licensedPropFile("webtoon-strawberry-gelato"),
   meshyTaskId: "01a2b005-ae2b-72a0-a06a-71e377943b64",
   labelKo: "토끼 젤라토",
   labelEn: "Bunny gelato",
@@ -22,8 +23,6 @@ export const STAGE_GELATO = Object.freeze({
   summaryEn: "Strawberry ice cream with bunny ears. Place the waffle cone in either hand.",
   furnitureHeightMeters: 0.27,
   relativeDiskPath: "apps/web/public/models/meshy-mcp/strawberry-gelato.glb",
-  byteLength: 830924,
-  sha256: "f3a5e9b77b6583ad510cf27ef28252db562c8d670b06b5ee4c796084f6467e6a",
   triangles: 23900,
   socketBinding: Object.freeze({
     slot: "rightHand",
@@ -51,7 +50,7 @@ const companion = {
 export const STAGE_COMPANIONS_BY_MODEL = Object.freeze({
   "ribbon-cat": Object.freeze({
     ...companion,
-    id: "webtoon-ribbon-cat",
+    ...licensedPropFile("webtoon-ribbon-cat"),
     meshyTaskId: "01a2b00d-3ffc-75d3-85e0-435eaa180b49",
     labelKo: "별 리본 고양이",
     labelEn: "Star ribbon cat",
@@ -62,13 +61,11 @@ export const STAGE_COMPANIONS_BY_MODEL = Object.freeze({
     furnitureHeightMeters: 0.375,
     radiusMeters: 0.18,
     relativeDiskPath: "apps/web/public/models/meshy-mcp/ribbon-cat.glb",
-    byteLength: 724228,
-    sha256: "f84a3fab5a53da94e2cbe1ec24cb04d331c15913b50c3f4b721fd3ba1faed47c",
     triangles: 24100,
   }),
   "scarf-corgi": Object.freeze({
     ...companion,
-    id: "webtoon-scarf-corgi",
+    ...licensedPropFile("webtoon-scarf-corgi"),
     meshyTaskId: "01a2b00f-fcc6-7115-86dd-1dde92f0bb1c",
     labelKo: "빨간 스카프 코기",
     labelEn: "Corgi with red scarf",
@@ -79,8 +76,6 @@ export const STAGE_COMPANIONS_BY_MODEL = Object.freeze({
     furnitureHeightMeters: 0.44,
     radiusMeters: 0.33,
     relativeDiskPath: "apps/web/public/models/meshy-mcp/scarf-corgi.glb",
-    byteLength: 837612,
-    sha256: "55bd7874e0c1501159583abbcd063f1a58587ef3ef480fa57502635c9b77ffa5",
     triangles: 24100,
   }),
 } satisfies Record<string, StudioStageVerifiedMcpAssetEntry & { readonly radiusMeters: number }>);

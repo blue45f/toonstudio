@@ -1,0 +1,56 @@
+/*
+ * 스튜디오 캔버스 바깥 여백 눈보호 톤 전환.
+ * 문서 루트 data-studio-paper-comfort 속성만으로 순수 CSS 톤을 바꾸며
+ * 원고 본체 색상은 건드리지 않는다.
+ */
+
+:root[data-studio-paper-comfort="warm-paper"] [data-studio-canvas-viewport],
+:root[data-studio-paper-comfort="warm-paper"] [data-studio-editor="true"] [data-studio-canvas-viewport],
+:root[data-studio-paper-comfort="warm-paper"] [data-studio-cinematic-workspace] [data-studio-canvas-viewport] {
+  background-color: oklch(0.935 0.018 82) !important;
+  background-image:
+    linear-gradient(oklch(0.885 0.02 80 / 0.42) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.885 0.02 80 / 0.42) 1px, transparent 1px) !important;
+  background-size: 28px 28px !important;
+  transition: background-color 180ms ease-out;
+}
+
+:root[data-studio-paper-comfort="night-low-glare"] [data-studio-canvas-viewport],
+:root[data-studio-paper-comfort="night-low-glare"] [data-studio-editor="true"] [data-studio-canvas-viewport],
+:root[data-studio-paper-comfort="night-low-glare"] [data-studio-cinematic-workspace] [data-studio-canvas-viewport] {
+  background-color: oklch(0.165 0.012 72) !important;
+  background-image:
+    linear-gradient(oklch(0.21 0.012 72 / 0.36) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.21 0.012 72 / 0.36) 1px, transparent 1px) !important;
+  background-size: 28px 28px !important;
+  transition: background-color 180ms ease-out;
+}
+
+:root[data-design-theme="contrast"][data-studio-paper-comfort] [data-studio-canvas-viewport] {
+  background-image: none !important;
+}
+
+[data-paper-comfort-swatch="default"] {
+  background: var(--color-canvas);
+}
+
+[data-paper-comfort-swatch="warm-paper"] {
+  background: oklch(0.935 0.018 82);
+}
+
+[data-paper-comfort-swatch="night-low-glare"] {
+  background: oklch(0.165 0.012 72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-studio-paper-comfort] [data-studio-canvas-viewport] {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-studio-paper-comfort] [data-studio-canvas-viewport] {
+    background: Canvas !important;
+    background-image: none !important;
+  }
+}

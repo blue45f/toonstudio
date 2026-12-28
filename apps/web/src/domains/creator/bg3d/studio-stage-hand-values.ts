@@ -75,7 +75,8 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
   for (const spec of gestures) presets.push({ spec, fingers: pose(spec) });
   const withoutContact = (values: StageHandValues) => hand?.(values, 0) ?? [];
   const withPressure = (values: StageHandValues) => hand?.(values, handContactPressure(values)) ?? [];
-  return { side, keys, complete, pose, controls, point, presets, gestures, thumbs, withoutContact, withPressure };
+  const fitStarts: readonly StageHandValues[] = numbered?.fitStarts ?? gestures;
+  return { side, keys, complete, pose, controls, point, presets, gestures, fitStarts, thumbs, withoutContact, withPressure };
 }
 
 /**
@@ -154,9 +155,9 @@ export function readStageHand(
     const fit = (point: boolean, pose = rig.pose) => fitHandValues(rig, target, point, neutral, pose)
       ?? (rig.thumbs.size ? fitHandValues(rig, target, point, STAGE_WAIST_HAND, pose) : null);
     values = preset?.spec ?? fit(false) ?? (rig.point ? fit(true) : null);
-    for (const start of rig.gestures) {
+    for (const start of rig.fitStarts) {
       if (values) break;
-      values = fitHandValues(rig, target, false, start, rig.pose);
+      values = fitHandValues(rig, target, Boolean(start.keepIndexExtended), start, rig.pose);
     }
     // 엄지의 경로를 따라가지 않고 직접 쥔 원고는 압력을 준 경우와 주지 않은 경우를 모두 대조한다.
     if (!values && rig.thumbs.size) {

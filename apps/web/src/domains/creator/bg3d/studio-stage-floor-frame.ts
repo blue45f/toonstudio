@@ -156,9 +156,9 @@ function withCompanion(frame: StageFloorContext, shift: StagePlanShift, rise: nu
   if (!step) return null;
   if (frame.clearance && !frame.clearance(step)) return "body";
   if (!ground || !companion || companion === "blocked") return move;
-  const [x, , z] = companion.seat.center;
-  const seatRise = stageSurfaceRise(ground, x + step.x, z + step.z);
-  if (seatRise === null || Math.abs(ground.level + seatRise - companion.seat.floorY - rise) > 0.01) return "seat";
+  const [x, y, z] = companion.fixture.position;
+  const seatRise = stageSurfaceRise(ground, x + step.x, z + step.z, companion.fixture.feet);
+  if (seatRise === null || Math.abs(ground.level + seatRise - y - rise) > 0.01) return "seat";
   return move;
 }
 

@@ -42,7 +42,7 @@ export async function verifyStageArtwork(page: Page, info: TestInfo, src: string
 export async function withRestoredStageArchive(
   browser: Browser,
   info: TestInfo,
-  name: "street" | "dialogue" | "ensemble",
+  name: "street" | "dialogue" | "ensemble" | "workshop" | "greenhouse-artwork",
   baseURL: string | undefined,
   prepare: (page: Page, url: string) => Promise<void>,
   sheet: Record<string, unknown>,

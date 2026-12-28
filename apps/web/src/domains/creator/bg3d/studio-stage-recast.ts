@@ -15,13 +15,11 @@ import { planStagePoseWithProps } from "./studio-stage-hand-prop";
 import { dressStageDrawing, recastStageActor } from "./studio-stage-recast-anchor";
 import { transferStageRecastExpression } from "./studio-stage-recast-expression";
 import { recastStageHighFive } from "./studio-stage-recast-high-five";
+import { stageCafeFixtureKind } from "./studio-stage-seat-fixtures";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { fitStageRecastSeat, restoreStageSeatPose } from "./studio-stage-recast-seat";
 import { readStageRecastNames, readStageRecastRoot, stageRecastActor } from "./studio-stage-recast-target";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
-
-const stoolHashes = new Set(["sha256:" + webtoonStageModel("linden-stool", "desktop").sha256,
-  "sha256:" + webtoonStageModel("linden-stool", "mobile").sha256]);
 
 /** 명시적으로 교체한 자리와 원본이 모두 일치하는 컷만 잇는다. 카메라와 발화자 순서는 유지한다. */
 function recastDialogue(document: StudioBg3dSceneDocument, previous: string, next: string): StudioBg3dSceneDocument {
@@ -77,8 +75,9 @@ export function planStageRecast(
   const partner = cast.highFivePartner;
   const stools = names.drawing || partner ? [] : before.customModels.flatMap(model => {
     const hash = attachments.get(model.modelId)?.hash;
-    return hash && stoolHashes.has(hash) && visible.has(model.id)
-      ? [{ model, root: rootOf(model.modelId, hash, false) }] : [];
+    const kind = stageCafeFixtureKind(hash);
+    return hash && kind && kind !== "linden-tea" && visible.has(model.id)
+      ? [{ model, kind, root: rootOf(model.modelId, hash, false) }] : [];
   });
   const plan = planStagePoseWithProps({
     physicsRuntimeSourceRef: ctx.physicsRuntimeSourceRef, modelRootCacheRef: ctx.modelRootCacheRef,

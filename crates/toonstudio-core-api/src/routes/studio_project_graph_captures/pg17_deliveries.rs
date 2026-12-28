@@ -5,14 +5,16 @@
 //!   `no-referrer`, `nosniff`, `noindex, nofollow`)을 부착한다.
 //! - `operationId`·`requestHash`·`recipientBindingHash`는 공개 JSON에 절대 포함하지 않는다.
 //! - `pg_rw::deliveries`는 `require_uuid_v1_to_5`(소문자 16진수)를 요구하므로 UUID를 소문자로 정규화한다.
-//! - `prepare`·`download`는 `attested_captures` 및 `operation_policy.mode`/수신자 바인딩 계층이
-//!   `pg_rw`에 아직 없어 fail-closed `503`을 반환한다.
+//! - `prepare`·`download`는 `pg_rw::operation_policy`, `capture_preview_objects`,
+//!   `review_delivery_zip`, `CaptureStorageBackend`를 재사용해 PG17에 직접 연결한다.
+
+#[path = "pg17_delivery_ops.rs"]
+mod ops;
 
 use serde_json::{json, Value};
 
 use super::pg17::{
-    map_pg_err, parse_json_object_no_store, pg17_op_unavailable, require_pg17_actor,
-    with_private_share_err,
+    map_pg_err, pg17_op_unavailable, require_pg17_actor, with_private_share_err,
 };
 use super::require_entity_id;
 use super::review_deliveries::{parse_action_body, private_json, require_delivery_uuid};
@@ -31,15 +33,24 @@ fn delivery_unavailable() -> ApiError {
     ))
 }
 
-/// 공개 납품 뷰 DTO (`operationId`/`requestHash`/`recipientBindingHash` 제외).
-/// `pg_rw::deliveries::list_deliveries`가 `is_manager`/`currentRecipientBinding`을 반환하지 않으므로
-/// 권한 플래그는 fail-closed `false`로 고정한다.
-pub(super) fn delivery_public_dto(rec: &ReviewDeliveryPublicRecord) -> Value {
+/// 공개 납품 뷰 DTO (`reviewDeliveryJobSchema` strict 계약 일치; 비밀/내부 필드 제외).
+/// 권한 플래그는 PG17 리스트 조회가 개별 권한 컨텍스트를 반환하지 않으므로 fail-closed `false`로 고정한다.
+pub(super) fn delivery_public_dto(
+    rec: &ReviewDeliveryPublicRecord,
+    recipient_display_name: Option<&str>,
+) -> Value {
+    let display_name: String = recipient_display_name
+        .or(rec.recipient_display_name.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(rec.recipient_user_id.as_str())
+        .chars()
+        .take(160)
+        .collect();
     json!({
         "contract": "studio-review-delivery-job-v1",
         "id": rec.id,
         "workId": rec.work_id,
-        "reviewId": rec.review_id,
         "subject": rec.source.get("subject").cloned().unwrap_or(Value::Null),
         "title": rec.manifest.get("title").cloned().unwrap_or(Value::Null),
         "sourceDigest": rec.source_digest,
@@ -48,12 +59,11 @@ pub(super) fn delivery_public_dto(rec: &ReviewDeliveryPublicRecord) -> Value {
         "rights": rec.rights,
         "manifest": rec.manifest,
         "manifestDigest": rec.manifest_digest,
-        "recipient": { "userId": rec.recipient_user_id },
+        "recipient": { "userId": rec.recipient_user_id, "displayName": display_name },
         "state": rec.state,
         "version": rec.version,
         "createdBy": rec.created_by,
         "createdAt": rec.created_at,
-        "updatedAt": rec.updated_at,
         "issuedAt": rec.issued_at,
         "deliveredAt": rec.delivered_at,
         "acceptedAt": rec.accepted_at,
@@ -69,7 +79,7 @@ pub(super) fn delivery_public_dto(rec: &ReviewDeliveryPublicRecord) -> Value {
 }
 
 pub(super) fn dispatch(
-    _state: &crate::routes::CoreState,
+    state: &crate::routes::CoreState,
     pool: &PgRwPool,
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -83,10 +93,9 @@ pub(super) fn dispatch(
             list_deliveries(pool, req, &actor.id, work_id).map(Some)
         }
         (HttpMethod::Post, ["works", _, "review-deliveries"]) => {
-            let _ = require_pg17_actor(ctx).map_err(with_private_share_err)?;
-            let _ = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
-            let _ = parse_json_object_no_store(req).map_err(with_private_share_err)?;
-            Err(delivery_unavailable())
+            let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
+            let work_id = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
+            ops::prepare_delivery(pool, req, &actor.id, work_id).map(Some)
         }
         (HttpMethod::Post, ["works", _, "review-deliveries", _, "issue"]) => {
             let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
@@ -110,11 +119,7 @@ pub(super) fn dispatch(
             let actor = require_pg17_actor(ctx).map_err(with_private_share_err)?;
             let work_id = require_entity_id(sub_o[1], "workId").map_err(with_private_share_err)?;
             let did = require_delivery_uuid(sub_o[3]).map_err(with_private_share_err)?;
-            let _ = parse_action_body(req, false).map_err(with_private_share_err)?;
-            let did_lower = did.to_ascii_lowercase();
-            let _ = pg_deliveries::get_delivery(pool, &actor.id, work_id, &did_lower)
-                .map_err(|e| with_private_share_err(map_pg_err(e)))?;
-            Err(delivery_unavailable())
+            ops::download_delivery(state, pool, req, &actor.id, work_id, did).map(Some)
         }
         _ => Ok(None),
     }
@@ -129,14 +134,15 @@ fn list_deliveries(
     let editable_source = req.query_first("editableSource") == Some("1");
     let rows = pg_deliveries::list_deliveries(pool, actor_id, work_id, editable_source)
         .map_err(|e| with_private_share_err(map_pg_err(e)))?;
-    let items: Vec<Value> = rows.iter().map(delivery_public_dto).collect();
+    let mode = ops::resolve_pg_operation_mode(pool, actor_id)?;
+    let items: Vec<Value> = rows.iter().map(|r| delivery_public_dto(r, None)).collect();
     Ok(private_json(
         200,
         &json!({
             "items": items,
             "recipients": [],
             "canPrepare": false,
-            "mode": Value::Null,
+            "mode": mode,
         }),
     ))
 }
@@ -155,30 +161,24 @@ fn transition(
     let expected_version = i32::try_from(expected_ver).map_err(|_| {
         with_private_share_err(ApiError::bad_request("expectedVersion이 올바르지 않아요."))
     })?;
+    let delivery_id_lower = delivery_id.to_ascii_lowercase();
     let req_hash = canonical_sha256(&canon);
     let input = DeliveryTransitionInput {
         work_id: work_id.to_string(),
-        delivery_id: delivery_id.to_ascii_lowercase(),
+        delivery_id: delivery_id_lower.clone(),
         operation_id: op_id.to_ascii_lowercase(),
         request_hash: req_hash,
         expected_version,
         manifest_digest: digest,
     };
-    let res = match action {
+    let _res = match action {
         "issue" => pg_deliveries::issue_delivery(pool, actor_id, input),
         "cancel" => pg_deliveries::cancel_delivery(pool, actor_id, input),
         "accept" => pg_deliveries::accept_delivery(pool, actor_id, input),
         _ => return Err(delivery_unavailable()),
     }
     .map_err(|e| with_private_share_err(map_pg_err(e)))?;
-    Ok(private_json(
-        200,
-        &json!({
-            "id": delivery_id.to_ascii_lowercase(),
-            "workId": work_id,
-            "state": res.state,
-            "version": res.version,
-            "replayed": res.replayed,
-        }),
-    ))
+    let rec = pg_deliveries::get_delivery(pool, actor_id, work_id, &delivery_id_lower)
+        .map_err(|e| with_private_share_err(map_pg_err(e)))?;
+    Ok(private_json(200, &delivery_public_dto(&rec, None)))
 }

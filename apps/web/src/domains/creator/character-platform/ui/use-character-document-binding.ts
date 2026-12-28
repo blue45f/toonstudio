@@ -1,5 +1,7 @@
 import { writeCharacterBody } from "../application/character-document-body";
 import { startCharacterPrecisionGesture } from "./character-precision-gesture";
+import { canApplyCharacterRoleLook, characterRoleAccessoryPlacement, matchesCharacterRoleLook, planCharacterRoleLook } from "./character-role-look-plan";
+import { useCharacterRoleWardrobe } from "./use-character-role-wardrobe";
 import { VRM } from "@pixiv/three-vrm";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
@@ -58,6 +60,7 @@ function editExpression(
 /** UI는 V3에서만 읽고 명령을 만든다. 호스트 변경은 별도 no-history 재생기가 수행한다. */
 export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, authoring: CharacterAuthoringAuthorityHookResult, h: StudioVrmPoserHost): CharacterShaperBinding {
   const baseline = useRef<{ owner: typeof authoring.authority; document: CharacterDocumentV3 } | null>(null);
+  const roleWardrobeEdit = useCharacterRoleWardrobe(authoring, h);
   const sequence = useRef(0);
   const precisionOwner = useMemo(() => ({ authority: authoring.authority, vrm: h.vrm }), [authoring.authority, h.vrm]);
   const preview = authoring.snapshot.previewCommandId;
@@ -211,7 +214,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     resetToBaseline: () => {
       if (busyReason || baseline.current?.owner !== authoring.authority) return;
       authoring.cancelPreview();
-      dispatchTarget(baseline.current.document, "처음 상태로 되돌리기");
+      dispatchTarget(baseline.current.document, "처음 상태로 되돌리기", undefined, roleWardrobeEdit());
     },
     hairSettingsChanged,
     poseEditor: {
@@ -275,6 +278,25 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
           ...(runtime.profile.irisTintable ? { iris: starter.irisHex } : {}),
         });
         dispatchTarget(target, `빠른 시작: ${starter.labelKo}`, undefined, materialEdit);
+      },
+    },
+    roleLooks: {
+      available: canApplyCharacterRoleLook(h, runtime.profile),
+      accessoryIssue: look => characterRoleAccessoryPlacement(document, look).issue,
+      matches: look => matchesCharacterRoleLook(document, runtime.profile, snapshot, look),
+      apply: (look, label) => {
+        const current = authoring.authority.getSnapshot();
+        if (busyReason || current.previewDocument || current.document !== document || h.vrmCreativeReadOnly
+          || h.captureOperationRef?.current || (h.activeModelId && h.activeModelId !== document.model.assetId)) return false;
+        try {
+          if (matchesCharacterRoleLook(document, runtime.profile, snapshot, look)) return true;
+          const target = planCharacterRoleLook(document, runtime.profile, snapshot, h, look);
+          const result = dispatchTarget(target, label, undefined, roleWardrobeEdit(look));
+          return result.status === "applied" || result.status === "noop";
+        } catch (error) {
+          if (error instanceof Error) h.setJointHandleStatus?.(error.message);
+          return false;
+        }
       },
     },
     startBodyGesture: () => busyReason ? null : startCharacterPrecisionGesture(

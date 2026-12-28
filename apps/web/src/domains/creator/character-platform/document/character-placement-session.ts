@@ -138,7 +138,7 @@ function withEyeHighlight(look: CharacterDocumentV3["look"], eyeHighlight: Drawi
   return eyeHighlight ? { ...rest, eyeHighlight } : rest;
 }
 
-/** 펜선과 헤어, 눈 하이라이트는 원본이 나중에 변경되어도 이 컷에서 보던 그대로 연다. */
+/** 펜선과 헤어, 눈 설정은 원본이 나중에 변경되어도 이 컷에서 보던 그대로 연다. */
 function withDrawing(current: CharacterDocumentV3, drawing: Drawing): CharacterDocumentV3 {
   const { groom, surfaceInk } = readCharacterDrawing(drawing, current.model.assetId);
   const look = groom.groups.some(group => group.guides.length) ? {
@@ -148,7 +148,13 @@ function withDrawing(current: CharacterDocumentV3, drawing: Drawing): CharacterD
       ...current, groom, look: { ...current.look, materialOverrides: drawing.materials },
     }),
   } : current.look;
-  return validateCharacterDocumentV3({ ...current, groom, surfaceInk, look: withEyeHighlight(look, drawing.eyeHighlight) });
+  const eyes = withEyeHighlight(look, drawing.eyeHighlight);
+  if (drawing.irisColor === undefined || drawing.irisColor === (look.colors.iris ?? null)) {
+    return validateCharacterDocumentV3({ ...current, groom, surfaceInk, look: eyes });
+  }
+  return validateCharacterDocumentV3({
+    ...current, groom, surfaceInk, look: { ...eyes, colors: { ...look.colors, iris: drawing.irisColor } },
+  });
 }
 
 /** 컷을 다시 열 때 외형을 읽고, 편집한 외형만 같은 정본에 저장한다. */
@@ -178,7 +184,9 @@ export function createCharacterPlacementSession(
             else delete colors.hairBase;
           }
           const hair = (doc: CharacterDocumentV3) => doc.look.materialOverrides.find(item => item.materialId === "material:hair");
-          const { eyeHighlight, groom, surfaceInk } = mergeCharacterDrawing(previous, edited, canonical);
+          const { eyeHighlight, irisColor, groom, surfaceInk } = mergeCharacterDrawing(previous, edited, canonical);
+          if (irisColor === null && !Object.hasOwn(canonical.look.colors, "iris")) delete colors.iris;
+          else colors.iris = irisColor;
           appearance = {
             ...appearance, groom, surfaceInk,
             look: {

@@ -539,7 +539,7 @@ export function useCharacterShaperBinding(
         case "costume-visibility": {
           explicitCostumeVisibility = true;
           const costume = (host.costumeState ?? null) as CharacterCostumeState | null;
-          if (!costume) break;
+          if (!costume || runtimeReplay) break; // 원고 재생 시 겹치는 옷은 렌더러가 가리고 수동 숨김은 그대로 둔다.
           const meshes = Array.isArray(host.costumeMeshes)
             ? (host.costumeMeshes as readonly { readonly key: string; readonly slot: CostumeSlot }[])
             : [];
@@ -639,7 +639,7 @@ export function useCharacterShaperBinding(
       }
     }
     if (customColorsChanged) host.setCustomColors?.(colors);
-    if (!explicitCostumeVisibility && changedWardrobeSlots.length > 0) {
+    if (!runtimeReplay && !explicitCostumeVisibility && changedWardrobeSlots.length > 0) {
       syncHostCostumeVisibilityForWardrobe(host as Parameters<typeof syncHostCostumeVisibilityForWardrobe>[0], changedWardrobeSlots, wardrobeDraft);
     }
     if (runtimeReplay && wardrobeChanged) {

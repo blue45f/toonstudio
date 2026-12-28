@@ -3,7 +3,7 @@
 //!
 //! - 조회는 `with_client` + `IsolationLevel::RepeatableRead` 읽기 전용 스냅샷을 사용한다.
 //! - 조인이 포함된 잠금 쿼리는 반드시 `FOR UPDATE OF work`를 명시한다.
-//! - `invitationId`는 외부 투영하지 않으며 수락/거절 시 SQL `WHERE` 절에서만 대조한다.
+//! - `invitationId`는 팀 멤버 목록 등 타인 노출 경로에는 투영하지 않고, 본인 초대함(`list_my_invitations`)에만 반환한다.
 
 use serde_json::{json, Value};
 use tokio_postgres::IsolationLevel;
@@ -31,8 +31,8 @@ const RESPOND_INVITE_SQL: &str = r#"UPDATE public."creator_work_collaborator" SE
 const UPDATE_COLLABORATOR_ROLE_SQL: &str = r#"UPDATE public."creator_work_collaborator" SET "role" = $3::text, "updatedAt" = now() WHERE "workId" = $1::text AND "userId" = $2::text AND "status" IN ('pending', 'active') AND "role" <> $3::text RETURNING "role"::text, "status"::text, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
 const DELETE_COLLABORATOR_SQL: &str = r#"DELETE FROM public."creator_work_collaborator" WHERE "workId" = $1::text AND "userId" = $2::text AND "status" IN ('pending', 'active') RETURNING "role"::text, "status"::text"#;
 const INSERT_COLLAB_EVENT_SQL: &str = r#"INSERT INTO public."creator_work_collaboration_event" ("id", "workId", "actorUserId", "targetUserId", "action", "beforeState", "afterState", "createdAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, $6::jsonb, $7::jsonb, now()) RETURNING "sequence"::int8, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
-// invitationId는 pg_rw/creator/mod.rs 보안 불변 규칙에 따라 투영하지 않는다.
-const LIST_MY_INVITATIONS_CLIENT_SQL: &str = r#"SELECT c."workId"::text, w."title"::text, u."name"::text, c."role"::text, c."status"::text, to_char((c."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work_collaborator" AS c INNER JOIN public."creator_work" AS w ON w."id" = c."workId" INNER JOIN public."user" AS u ON u."id" = w."userId" WHERE c."userId" = $1::text AND c."status" = 'pending' AND w."deletedAt" IS NULL AND u."status" = 'active' AND u."deletedAt" IS NULL AND u."mergedIntoUserId" IS NULL ORDER BY c."updatedAt" DESC, c."workId" DESC LIMIT $2::int8"#;
+// invitationId는 본인 초대함(list_my_invitations, WHERE c."userId" = $1) 수락/거절 계약에만 투영한다.
+const LIST_MY_INVITATIONS_CLIENT_SQL: &str = r#"SELECT c."workId"::text, w."title"::text, u."name"::text, c."role"::text, c."status"::text, to_char((c."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), c."invitationId"::text FROM public."creator_work_collaborator" AS c INNER JOIN public."creator_work" AS w ON w."id" = c."workId" INNER JOIN public."user" AS u ON u."id" = w."userId" WHERE c."userId" = $1::text AND c."status" = 'pending' AND w."deletedAt" IS NULL AND u."status" = 'active' AND u."deletedAt" IS NULL AND u."mergedIntoUserId" IS NULL ORDER BY c."updatedAt" DESC, c."workId" DESC LIMIT $2::int8"#;
 const LIST_SHARED_WORKS_RR_SQL: &str = r#"SELECT w."id"::text, w."userId"::text, u."name"::text, w."title"::text, w."format"::text, c."role"::text, c."status"::text, to_char(date_trunc('milliseconds', COALESCE(w."updatedAt", w."createdAt", '1970-01-01 00:00:00'::timestamp)), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work" AS w INNER JOIN public."user" AS u ON u."id" = w."userId" LEFT JOIN public."creator_work_collaborator" AS c ON c."workId" = w."id" AND c."userId" = $1::text WHERE w."deletedAt" IS NULL AND (w."userId" = $1::text OR (u."status" = 'active' AND u."deletedAt" IS NULL AND u."mergedIntoUserId" IS NULL AND c."userId" = $1::text AND c."status" = 'active')) AND ($2::text = '' OR date_trunc('milliseconds', COALESCE(w."updatedAt", w."createdAt", '1970-01-01 00:00:00'::timestamp)) < NULLIF($2::text, '')::timestamp OR (date_trunc('milliseconds', COALESCE(w."updatedAt", w."createdAt", '1970-01-01 00:00:00'::timestamp)) = NULLIF($2::text, '')::timestamp AND w."id" < $3::text)) ORDER BY date_trunc('milliseconds', COALESCE(w."updatedAt", w."createdAt", '1970-01-01 00:00:00'::timestamp)) DESC, w."id" DESC LIMIT $4::int8"#;
 
 pub fn is_valid_collaborator_role(raw: &str) -> bool {
@@ -360,9 +360,10 @@ pub fn list_my_invitations(
                     "role": r.try_get::<_, String>(3).map_err(decode_err)?,
                     "status": r.try_get::<_, String>(4).map_err(decode_err)?,
                     "invitedAt": r.try_get::<_, String>(5).map_err(decode_err)?,
+                    "invitationId": r.try_get::<_, String>(6).map_err(decode_err)?,
                 }));
             }
-            Ok(json!({ "items": items }))
+            Ok(Value::Array(items))
         })
     })
 }
@@ -450,8 +451,9 @@ mod tests {
     use super::*;
     use crate::pg_rw::creator::{
         assert_lock_free_read_sql, assert_no_bare_for_update_on_join, assert_no_runtime_ddl,
-        assert_no_secret_or_object_path_projection, assert_sequential_placeholders,
-        assert_tz_utc_to_char,
+        assert_no_secret_or_object_path_projection,
+        assert_no_secret_or_object_path_projection_allow_personal_invitation_id,
+        assert_sequential_placeholders, assert_tz_utc_to_char,
     };
 
     const ALL_SQL: [(&str, usize); 12] = [
@@ -475,7 +477,13 @@ mod tests {
         for (sql, count) in ALL_SQL {
             assert_no_runtime_ddl(sql);
             assert_no_bare_for_update_on_join(sql);
-            assert_no_secret_or_object_path_projection(sql);
+            if sql == LIST_MY_INVITATIONS_CLIENT_SQL {
+                assert_no_secret_or_object_path_projection_allow_personal_invitation_id(sql);
+                assert!(sql.contains(r#"c."invitationId"::text"#));
+                assert!(sql.contains(r#"WHERE c."userId" = $1::text AND c."status" = 'pending'"#));
+            } else {
+                assert_no_secret_or_object_path_projection(sql);
+            }
             assert_sequential_placeholders(sql, count);
         }
         for sql in [

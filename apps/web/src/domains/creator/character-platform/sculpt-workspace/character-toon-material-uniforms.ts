@@ -215,15 +215,18 @@ function syncToonMaterials(
 ): {
   readonly uniforms: ComputedToonMaterialUniforms;
   readonly updatedMaterials: number;
+  /** 순회한 재질 중 새로 적용했거나 외부에서 바뀐 셰이더·색·선폭을 바로잡은 수. */
+  readonly changedMaterials: number;
   readonly hairSuppressedMaterials: number;
 } {
   const merged: ToonMaterialSettings = { ...DEFAULT_TOON_MATERIAL_SETTINGS, ...settings };
   const uniforms = computeToonMaterialUniforms(merged);
   if (!scene || typeof scene.traverse !== "function") {
-    return { uniforms, updatedMaterials: 0, hairSuppressedMaterials: 0 };
+    return { uniforms, updatedMaterials: 0, changedMaterials: 0, hairSuppressedMaterials: 0 };
   }
 
   let updatedMaterials = 0;
+  let changedMaterials = 0;
   let hairSuppressedMaterials = 0;
   const isModeling = merged.shaderMode === "modeling";
   const customShade = !isModeling && typeof merged.shadeColorHex === "string" && HEX_COLOR_RE.test(merged.shadeColorHex.trim())
@@ -303,7 +306,10 @@ function syncToonMaterials(
       }
       if (hairSuppressed) hairSuppressedMaterials += 1;
 
-      if (!matchesCurrent) candidate.needsUpdate = true;
+      if (!matchesCurrent) {
+        candidate.needsUpdate = true;
+        changedMaterials += 1;
+      }
       if (!matchesCurrent || prevApplied?.softenedHair !== softenedHair) {
         appliedStore.set(candidate, { softenedHair, definesSignature: definesSig });
       }
@@ -311,7 +317,7 @@ function syncToonMaterials(
     }
   });
 
-  return { uniforms, updatedMaterials, hairSuppressedMaterials };
+  return { uniforms, updatedMaterials, changedMaterials, hairSuppressedMaterials };
 }
 
 function restoreMaterial(candidate: MtoonMaterialLike, release: boolean) {

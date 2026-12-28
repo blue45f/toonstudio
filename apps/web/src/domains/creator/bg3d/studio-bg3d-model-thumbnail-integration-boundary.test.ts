@@ -105,13 +105,16 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     );
     expect(source).not.toContain("import {\n  convertStudioBg3dModelFilesToGlb,");
     expect(upload).toMatch(
-      /const ownsImportUi = \(\) => modelImportUiOwners\.get\(modelImportAbortRef\) === importController\s*&& isModalAssetSessionCurrent\(session\);/u,
+      /const ownsImportUi = \(\) => modelImportUiOwners\.get\(modelImportAbortRef\) === importController\s*&& sameSession\(\);/u,
     );
     expectInOrder(upload, [
       "modelImportUiOwners.set(modelImportAbortRef, importController)",
+      "const sameSession = () => modalAssetSessionRef.current === session && isModalAssetSessionCurrent(session)",
       "const ownsImportUi = () =>",
       "const isImportCurrent = () => ownsImportUi() && !isSceneEditBlocked?.() && isMaterialBackendCurrent?.() !== false",
       "&& !importController.signal.aborted && signal?.aborted !== true",
+      "const assertImportCurrent = () => {",
+      "if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError()",
       'modelImportRuntime = await import("./studio-bg3d-model-import")',
       "if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError()",
       "if (importController.signal.aborted)",
@@ -136,8 +139,13 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
 
     expectInOrder(upload, [
       "await importVerifiedBg3dModelsAtomically",
-      "if (!isImportCurrent()) {",
+      "libraryImported = true",
+      "if (pair && !bundled && sameSession())",
+      "assertImportCurrent()",
+      "for (const importedRecord of imported)",
+      "assertImportCurrent()",
       "const storedRecord = await getStoredBg3dModel(importedRecord.id)",
+      "assertImportCurrent()",
       "bundled && !isVerifiedBundledStageRecord(storedRecord)",
       "await studioBg3dModalOperationCoordinator.runSceneMutation(",
       "lease.throwIfRevoked()",

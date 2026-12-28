@@ -134,18 +134,34 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...heroIds.map((id) => `${asset}3d/characters/thumbnails/toonstudio-hero-v1/${id}.png`),
     ...["sample-vrm", "erika", "robert", "shion", "rose", "orion"].map((id) => `${asset}3d/characters/thumbnails/refined-v2/${id}.png`),
     `${asset}3d/sofa.glb`,
+    `${asset}3d/toonstudio-props/pottery-wheel.glb`,
     `${asset}studio/cc0-20260906/assets/polyhaven-outdoor-table-chair-set-01/outdoor_table_chair_set_01.glb`,
     `${asset}studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png`,
     `${asset}studio/cc0-20260906/assets/kenney-furniture/bed-single.glb`,
     `${asset}studio/cc0-20260906/previews/kenney-furniture-bed-single.png`,
-    ...["ceramic-workshop", "gallery-runner", "heroine-scribe", "pottery-mentor"]
+    ...[
+      "album-camera",
+      "cafe-handled-cup",
+      "caster-wheel-bench",
+      "ceramic-courier",
+      "ceramic-market",
+      "ceramic-workshop",
+      "city-photo-kiosk",
+      "clay-flower-vase",
+      "eclipse-key",
+      "gallery-runner",
+      "heroine-scribe",
+      "moon-bookcase",
+      "pottery-mentor",
+      "teahouse-porch",
+    ]
       .flatMap((id) => ["glb", "json", "png"].map((ext) => `${asset}3d/toonstudio-props/workshop/${id}.${ext}`)),
     `${asset}3d/toonstudio-props/workshop/workshop-greeting.png`,
     `${scenes}webtoon-scene-manifest.json`, ...scenePreviews,
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 154);
+  assert.equal(stageSet.size, 185);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -184,6 +200,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "/docs/benchmarks/toonstudio-global-competitor-device-benchmark-2026-11.md",
     "/docs/ir/toonstudio-ir-promo-differentiation-brief-2026-11.md",
   ];
+  const wearableInputs = [`${asset}3d/everyday_backpack.glb`];
   const deskInputs = ["study-desk", "reading-lamp"].map((id) => `${asset}3d/toonstudio-props/reviewed-v1/${id}-mobile.glb`);
   const atelierInputs = [`${asset}atelier/`];
   const atelierSet = new Set(atelierInputs);
@@ -209,7 +226,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ],
     "studio-editing": ["/tests/benchmarks/results/libmypaint-fullsize.json"],
     "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots, ...stageInputs],
-    "studio-character": [...[
+    "studio-character": [...wearableInputs, ...[
       "Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer",
       // 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈가 다른 몸에서 자세를 재는 회귀 입력이다.
       "Teddy", "Nightmare", "CoolRamen", "Witch", "Astronaut", "BluePixie", "Seed_san", "Avatar_Orion", "Erika", "Rose",
@@ -231,9 +248,9 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assertTrackedDocumentInputs(foundationDocumentInputs, { cwd: repoRoot });
   const isStageInput = (shard, path) => shard === "studio-3d" && stageSet.has(path);
   const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
-    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path) && !deskInputs.includes(path);
+    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path) && !deskInputs.includes(path) && !wearableInputs.includes(path);
   assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 93, 1, 3, 17]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136 + deskInputs.length, 1, 3 + stageSet.size, 23]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136 + deskInputs.length, 1, 3 + stageSet.size, 23 + wearableInputs.length]);
   const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -259,11 +276,16 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-foundation"],
       `책상 배치 검사는 모바일 소품을 foundation에 한 번씩만 받습니다. ${path}`);
   }
-  const existing = declarations.filter((match) => !isStageInput(match[1], match[2]) && !deskInputs.includes(match[2]));
+  for (const path of wearableInputs) {
+    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-character"],
+      `캐릭터가 착용한 소품은 해당 회귀에 한 번만 받습니다. ${path}`);
+  }
+  const existing = declarations.filter((match) => !isStageInput(match[1], match[2])
+    && !deskInputs.includes(match[2]) && !wearableInputs.includes(match[2]));
   assert.equal(existing.length, 176, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
-  assert.equal(declarations.length, 176 + deskInputs.length + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + deskInputs.length + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
+  assert.equal(declarations.length, 176 + deskInputs.length + wearableInputs.length + stageInputs.length);
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + deskInputs.length + wearableInputs.length + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }

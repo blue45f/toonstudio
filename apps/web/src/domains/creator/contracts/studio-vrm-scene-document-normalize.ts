@@ -148,7 +148,8 @@ function safeCloneDataGraph(
     const keys = Object.keys(descriptors);
     if (keys.length > MAX_SAFE_GRAPH_OBJECT_KEYS) return undefined;
     const result: Record<string, unknown> = {};
-    for (const key of keys) {
+    // 원고 ZIP은 객체 키를 정렬한다. 입체선과 헤어까지 같은 순서로 복제하되 획과 가이드 배열은 그대로 둔다.
+    for (const key of keys.sort()) {
       const descriptor = descriptors[key];
       if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return undefined;
       const child = safeCloneDataGraph(descriptor.value, state, depth + 1);

@@ -35,6 +35,7 @@ import { SettingsResetScope } from "./settings-visual/SettingsResetScope";
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
+import { StudioPaperComfortToggle } from "@/domains/creator/public/studio-paper-comfort";
 import { StudioInteractionSfxSettingsSection } from "@/domains/account/StudioInteractionSfxSettingsSection";
 import { RegionalPreferences } from "@/shared/components/RegionalPreferences";
 import { useSiteExperienceMode } from "@/shared/components/site-experience/use-site-experience-mode";
@@ -358,6 +359,9 @@ export function SettingsPage() {
         {showAll ? <h2 className="settings-panel-title">{bi("화면", "Display")}</h2> : null}
         <div id="settings-effects" data-testid="settings-core-workspace-card" className="scroll-mt-28">
           <SettingsLookPanel onSaved={flashSaved} />
+        </div>
+        <div id="settings-paper-comfort" className="mt-5 border-t border-line pt-4 scroll-mt-28">
+          <StudioPaperComfortToggle onChange={flashSaved} />
         </div>
         <details
           data-testid="settings-rating-scale-disclosure"

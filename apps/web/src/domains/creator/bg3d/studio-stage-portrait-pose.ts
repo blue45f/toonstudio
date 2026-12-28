@@ -147,6 +147,7 @@ function armPose(
 function aimArm(
   changes: Offset[], arm: Frame, elbow: Frame, wrist: Frame, chest: Quaternion,
   basis: { forward: Vector3; palm: Vector3 }, [upperGoal, lowerGoal, fingers, palm]: Arm,
+  lapSide?: Side,
 ) {
   const upper = elbow.origin.clone().sub(arm.origin);
   const lower = wrist.origin.clone().sub(elbow.origin);
@@ -158,7 +159,14 @@ function aimArm(
   const elbowRotation = align(hand, lower.normalize(), unit(lowerGoal));
   const simple = align(chest, upper.normalize(), unit(upperGoal));
   const twisted = align(elbowRotation, upper, unit(upperGoal));
-  const shoulder = simple.slerp(twisted, 0.42);
+  // 손바닥을 아래로 돌리면 두 해가 반 바퀴 가까이 벌어진다. 소매가 좌우로 뒤집히지 않게
+  // 팔꿈치 바깥쪽을 기준으로 잡고 손목과 아래팔이 비틀림을 나눠 갖게 한다.
+  if (lapSide) {
+    const roll = MathUtils.degToRad(lapSide === "left" ? -57 : 57);
+    simple.premultiply(new Quaternion().setFromAxisAngle(unit(upperGoal), roll));
+  }
+  const shoulder = simple.slerp(twisted, lapSide ? 0.12 : 0.42);
+  if (lapSide) elbowRotation.slerp(align(shoulder, lower, unit(lowerGoal)), 0.13);
   add(changes, arm, chest, shoulder);
   add(changes, elbow, shoulder, elbowRotation);
   add(changes, wrist, elbowRotation, hand);

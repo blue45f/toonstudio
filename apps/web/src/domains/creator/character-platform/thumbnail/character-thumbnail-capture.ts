@@ -2,7 +2,7 @@ import { Box3, Mesh, PerspectiveCamera, Vector3 } from "three";
 
 import { CAMERA_PRESETS } from "../../vrm/studio-vrm-poser-catalogs";
 import { fitStudioVrmPreviewCamera } from "../../vrm/studio-vrm-preview-framing";
-import { captureStudioVrmRgba, encodeStudioVrmCapturePngBlob } from "../../vrm/studio-vrm-raster-capture";
+import { captureStudioVrmPreviewRgba, captureStudioVrmRgba, encodeStudioVrmCapturePngBlob } from "../../vrm/studio-vrm-raster-capture";
 import { normalizeCameraPresetForVrmForward } from "../../vrm/vrm-forward-axis-normalizer";
 
 import { frameCharacterThumbnail } from "./character-thumbnail-frame";
@@ -62,7 +62,7 @@ function visibleBounds(root: Object3D, camera: Camera): Box3 {
 }
 
 // 같은 ID의 모델을 다시 불러오는 동안 장면에서 떨어진 이전 인물의 사진을 버린다.
-function visibleInScene(root: Object3D, scene: Scene): boolean {
+export function isThumbnailSubjectVisible(root: Object3D, scene: Scene): boolean {
   let node: Object3D | null = root;
   while (node && node !== scene && node.visible) node = node.parent;
   return node === scene && scene.visible;
@@ -99,22 +99,25 @@ export async function captureCharacterThumbnail(
   const current = () => {
     const live = h.captureRef?.current;
     return !signal?.aborted && h.vrm === vrm && live?.gl === gl && live.scene === scene && live.camera === camera
-      && h.captureVisualAuthorityRef?.current?.identity === visual && vrm.scene === root && visibleInScene(root, scene);
+      && h.captureVisualAuthorityRef?.current?.identity === visual && vrm.scene === root && isThumbnailSubjectVisible(root, scene);
   };
   if (!current() || typeof h.acquireVrmCaptureOperation !== "function" || typeof h.releaseVrmCaptureOperation !== "function"
     || !h.acquireVrmCaptureOperation(operation, "portrait")) return null;
   let releaseHelpers: (() => void) | undefined;
-  let rgba: Uint8ClampedArray;
+  let submitted: Uint8ClampedArray | Promise<Uint8ClampedArray>;
   try {
     releaseHelpers = h.acquireVrmCaptureHelperLease?.({ subjectOnly: true });
     const portrait = thumbnailCamera(vrm, camera);
     if (!portrait) return null;
-    rgba = captureStudioVrmRgba(gl, scene, portrait, SIZE, { alpha: 0 });
+    const read = operation === "thumbnail" ? captureStudioVrmPreviewRgba : captureStudioVrmRgba;
+    submitted = read(gl, scene, portrait, SIZE, { alpha: 0 });
   } finally {
     try { releaseHelpers?.(); } finally { h.releaseVrmCaptureOperation(operation); }
   }
+  const rgba = submitted instanceof Uint8ClampedArray ? submitted : await submitted;
+  if (!current()) return null;
   const framed = frameCharacterThumbnail(rgba, SIZE);
-  if (framed.empty || !current()) return null;
+  if (framed.empty) return null;
   const blob = await encodeStudioVrmCapturePngBlob(framed.rgba, framed.size, { signal, session: h.pngSessionRef?.current ?? undefined });
   return current() ? blob : null;
 }

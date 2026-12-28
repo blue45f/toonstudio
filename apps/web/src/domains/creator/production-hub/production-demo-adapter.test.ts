@@ -54,6 +54,22 @@ describe("production demo timeline", () => {
 });
 
 describe("production demo session", () => {
+  it("UTC 자정에 샘플을 열어도 PD가 참여하는 13화 표준 공정을 저장한다", ({ onTestFinished }) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-09-30T00:00:00.000Z") });
+    onTestFinished(() => { vi.useRealTimers(); });
+    const aggregate = openProductionDemoSession();
+    const episode = aggregate.episodes.find((entry) => entry.episodeId === "episode-13");
+    if (!episode) throw new Error("샘플 13화가 없습니다.");
+    const plan = buildEpisodePipelinePlan({
+      aggregate, episode, releaseAt: "2026-10-17T09:00:00.000Z", rebaselineExisting: true,
+    });
+    const saved = productionDemoAdapter.reduce(aggregate, {
+      type: "upsert-episode-operations", episodeId: episode.episodeId, tasks: plan.tasks,
+    });
+    expect(saved.tasks).toHaveLength(aggregate.tasks.length + 8);
+    expect(openProductionDemoSession()).toBe(saved);
+  });
+
   it.each(["2026-09-16T00:00:00.000Z", "2026-09-16T11:59:59.999Z", "2026-09-16T12:00:00.000Z"])(
     "샘플을 %s에 열어도 PD가 13화 게시와 검수를 맡은 채 표준 공정을 저장한다",
     (now) => {
