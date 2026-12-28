@@ -5,7 +5,7 @@
 //! - `Pg17LiveLockStore`: `LiveLockStore` 영속 구현체 (`creator_work_live_lock*`, `0006`+`0017`).
 //! - `Pg17RoomAuthorizer`: `studio:join` 및 `studio:project-space:join` 시점에 PG17에서 활성 사용자,
 //!   `sessionVersion`, 작품/프로젝트 ACL을 잠금 없는 `SELECT`로 재검증한다.
-//! - CRDT 영속 저장소(`CrdtPersistenceStore`)는 Rust 내 Yjs/lib0 병합·차분 엔진이 없어 여기서 주입하지 않는다.
+//! - `Pg17CrdtPersistenceStore`: 순수 Rust Yjs v1 코덱 기반 `CrdtPersistenceStore` 영속 구현체 (`pg17_crdt_store`).
 
 use std::sync::Arc;
 
@@ -712,6 +712,6 @@ mod tests {
             .expect("state");
         assert!(state.realtime_hub.has_durable_lock_store());
         assert!(state.realtime_hub.has_room_authorizer());
-        assert!(!state.realtime_hub.has_durable_crdt_store());
+        assert!(state.realtime_hub.has_durable_crdt_store());
     }
 }

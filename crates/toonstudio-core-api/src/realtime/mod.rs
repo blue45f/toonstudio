@@ -6,6 +6,7 @@ pub mod signal;
 pub mod sio;
 pub mod tscr_stroke_stream;
 pub mod ws;
+pub mod yjs_protocol_v1;
 
 use std::collections::BTreeSet;
 use std::io::Write;

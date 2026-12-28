@@ -296,6 +296,11 @@ impl CoreState {
                             pool,
                         )),
                     ));
+                    hub.set_crdt_store(Arc::new(
+                        crate::realtime::sio::pg17_crdt_store::Pg17CrdtPersistenceStore::new(
+                            Arc::clone(pool),
+                        ),
+                    ));
                 }
             }
             Arc::new(hub)
