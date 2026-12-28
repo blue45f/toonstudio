@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { STUDIO_CHECKPOINT_LIMIT, type StudioCheckpoint } from "../studio-checkpoints";
 import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
 import { diffStudioProjectRevisions } from "../workspace/revision-diff";
@@ -505,5 +507,47 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     // 스냅샷이 1개뿐이면 필름스트립에 비교 버튼이 표시되지 않는다.
     rerender(<StudioCheckpointPanel {...baseProps({ checkpoints: [cpLatest] })} />);
     expect(screen.queryByTestId("filmstrip-compare-cp-latest")).toBeNull();
+  });
+
+  it("영어 화면에서 로컬 시각 비교 영역과 호출부 문구를 모두 영어로 표시한다", () => {
+    const cpOlder: StudioCheckpoint = {
+      id: "cp-en-old",
+      name: "Ep 1 Sketch",
+      createdAt: "2026-11-10T10:00:00.000Z",
+      payload: syntheticProject("Ep 1 Sketch", "Old line"),
+    };
+    const cpLatest: StudioCheckpoint = {
+      id: "cp-en-new",
+      name: "Ep 1 Ink",
+      createdAt: "2026-11-10T11:00:00.000Z",
+      payload: syntheticProject("Ep 1 Ink", "New line"),
+    };
+    useI18n.setState({ lang: "en" });
+    try {
+      render(<StudioCheckpointPanel {...baseProps({ checkpoints: [cpLatest, cpOlder] })} />);
+      const strip = screen.getByTestId("studio-history-filmstrip");
+      fireEvent.click(within(strip).getByTestId("filmstrip-compare-cp-en-new"));
+
+      const compareView = screen.getByTestId("studio-revision-compare");
+      const visualSection = within(compareView).getByTestId("studio-revision-visual-compare");
+      expect(compareView.getAttribute("aria-label")).toBe("Checkpoint visual comparison and change review");
+      expect(compareView.textContent).toContain("Review changes");
+      expect(compareView.textContent).toContain("Base: Ep 1 Sketch ↔ Selected: Ep 1 Ink");
+      expect(compareView.textContent).toContain("Restore checkpoint");
+      expect(within(compareView).getByRole("button", { name: "Back to checkpoints" })).toBeTruthy();
+      expect(visualSection.getAttribute("aria-label")).toBe("Snapshot visual comparison");
+      expect(visualSection.textContent).toContain("Visual comparison");
+      expect(visualSection.textContent).toContain("Base · Ep 1 Sketch");
+      expect(visualSection.textContent).toContain("Selected · Ep 1 Ink");
+      expect(visualSection.textContent).not.toMatch(/[가-힣]/u);
+
+      fireEvent.click(within(visualSection).getByRole("radio", { name: "Slider" }));
+      const slider = within(visualSection).getByRole("slider", { name: "Before and after visual comparison slider" });
+      expect(slider.getAttribute("aria-valuetext")).toBe("Base 50% · Selected 50%");
+      expect(visualSection.textContent).toContain("Split position");
+      expect(visualSection.textContent).not.toMatch(/[가-힣]/u);
+    } finally {
+      useI18n.setState({ lang: "ko" });
+    }
   });
 });
