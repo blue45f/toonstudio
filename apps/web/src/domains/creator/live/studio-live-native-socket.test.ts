@@ -472,5 +472,39 @@ describe("무의존성 네이티브 EIO4/SIO5 WebSocket 클라이언트", () => 
     vi.advanceTimersByTime(1);
     expect(closed).toHaveBeenCalledWith("ping timeout");
     socket.disconnect();
+
+    // 하한 미만 값은 최소 합계(1_000 + 500 = 1_500ms)로 제한된다.
+    const lowSocket = createNativeStudioLiveSocket("https://rt.example/studio-live", {
+      ...STUDIO_LIVE_SOCKET_RETRY_POLICY,
+      WebSocketConstructor: FakeWebSocket,
+    });
+    const lowClosed = vi.fn();
+    lowSocket.on("disconnect", lowClosed);
+    lowSocket.connect();
+    const lowWs = latestWs();
+    lowWs.serverOpen(10, 10);
+    lowWs.serverText('40/studio-live,{"sid":"sio_low"}');
+    vi.advanceTimersByTime(1_499);
+    expect(lowClosed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(lowClosed).toHaveBeenCalledWith("ping timeout");
+    lowSocket.disconnect();
+
+    // 비유한·음수 값은 기본 합계(25_000 + 20_000 = 45_000ms)를 유지한다.
+    const badSocket = createNativeStudioLiveSocket("https://rt.example/studio-live", {
+      ...STUDIO_LIVE_SOCKET_RETRY_POLICY,
+      WebSocketConstructor: FakeWebSocket,
+    });
+    const badClosed = vi.fn();
+    badSocket.on("disconnect", badClosed);
+    badSocket.connect();
+    const badWs = latestWs();
+    badWs.serverOpen(Number.NaN, -5);
+    badWs.serverText('40/studio-live,{"sid":"sio_bad"}');
+    vi.advanceTimersByTime(44_999);
+    expect(badClosed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(badClosed).toHaveBeenCalledWith("ping timeout");
+    badSocket.disconnect();
   });
 });
