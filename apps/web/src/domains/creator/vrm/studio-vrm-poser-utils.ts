@@ -1847,7 +1847,8 @@ function resolveFingerCurlPolarity(
   }
   // 엄지나 중지가 없는 부분 뼈대는 손바닥의 앞면을 실측할 수 없다. 화면 방향에 기대면 팔을 돌릴 때 굽힘마저 뒤집힌다.
   const bendsNegative = (side === "left") !== vrmBonesFaceBack(vrm);
-  const fallback = (zSum < 0) === bendsNegative ? 1 : -1;
+  // 기준 자세도 없으면 지정한 관절의 부호를 그대로 쓴다.
+  const fallback = !humanoid.normalizedRestPose || (zSum < 0) === bendsNegative ? 1 : -1;
   if (!humanoid.getNormalizedBoneNode(`${side}MiddleDistal`)
     || !(humanoid.getNormalizedBoneNode(`${side}ThumbProximal`) ?? humanoid.getNormalizedBoneNode(`${side}ThumbMetacarpal`))) return fallback;
   const curlKey = zSum < 0 ? "curlNeg" : "curlPos";
