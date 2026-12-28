@@ -7,8 +7,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addCharacterSurfaceInkStroke, createEmptyCharacterSurfaceInkDocument } from "./character-surface-ink";
 import { CHARACTER_SURFACE_INK_SQLITE_NAMESPACE } from "./character-surface-ink-storage";
 import { clearCharacterSurfaceInkLayer } from "./character-surface-ink-layers";
-import { CHARACTER_SURFACE_INK_GROUP_NAME, characterSurfaceObjectPath, characterSurfaceTopologyRevision } from "./character-surface-ink-three-mesh";
+import { CHARACTER_SURFACE_INK_GROUP_NAME, characterMeshConnectivitySignature, characterSurfaceObjectPath, characterSurfaceTopologyRevision } from "./character-surface-ink-three-mesh";
 import { useCharacterSurfaceInkRuntime } from "./use-character-surface-ink-runtime";
+import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
+import { characterSurfaceInkProjectionKey } from "../application/character-authoring-sections";
+import { characterDocumentHair, planCharacterDocumentSteps } from "../application/character-sculpt-document-plan";
+import { createCharacterDocumentV2 } from "../document/character-document";
+import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-document";
+import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "../sculpt-workspace/character-sculpt-capability";
+import { startCharacterPrecisionGesture } from "../ui/character-precision-gesture";
 
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterSurfaceInkDocument } from "./character-surface-ink";
@@ -320,6 +327,98 @@ describe("V3 authority가 소유하는 표면 펜선", () => {
     const edited = changed.mock.calls[0]?.[0];
     expect(edited?.layers[0]?.strokes).toHaveLength(2);
     expect(edited?.layers[0]?.strokes[1]?.anchors.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("헤어 염색과 그라데이션 드래그·확정·되돌리기는 같은 리본을 쓰고 커트와 원고가 바뀌면 다시 투영한다", () => {
+    const f = fixture();
+    const profile = { ...EMPTY_CHARACTER_CAPABILITY_PROFILE, modelId: f.modelKey, status: "ready" as const, humanoid: true };
+    const base = migrateCharacterDocumentV2ToV3(createCharacterDocumentV2({
+      documentId: "character:ink", model: { assetId: f.modelKey, assetVersion: "1", contentSha256: null, mode: "compatible" },
+      compatibility: { grade: "A", supported: [], partial: [], unsupported: [], sourceRevision: "test" },
+      recipe: { version: 2, slots: {}, accessories: [], handPose: {} },
+      colors: { skin: null, hairBase: null, hairTip: null, iris: null, top: null, bottom: null, shoes: null },
+    }));
+    const owner = new CharacterAuthoringAuthority(planCharacterDocumentSteps({ ...base, surfaceInk: f.document }, profile, "both", [
+      { kind: "forge-hair", hair: { style: "bob", replaceOriginal: true, length: 0.7, frontTint: "#884422" } },
+    ]));
+    const current = () => owner.getSnapshot().previewDocument ?? owner.getSnapshot().document;
+    const initial = current();
+    const hook = renderHook(({ id }) => useCharacterSurfaceInkRuntime({
+      h: f.h, modelKey: f.modelKey, storageKey: id,
+      revisionKey: characterSurfaceInkProjectionKey({ ...current(), documentId: id }),
+      authoringDocument: current().surfaceInk, authoringEditable: !owner.getSnapshot().previewDocument,
+    }), { initialProps: { id: initial.documentId } });
+    const group = () => f.scene.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME);
+    const first = group();
+    expect(f.rendered()).toBe(1);
+    const edit = startCharacterPrecisionGesture(owner, "shaper.precision/hair", "끝 색 시작 위치",
+      (source, step) => planCharacterDocumentSteps(source, profile, "both", [step], { hairTip: "#aa3355" }));
+    if (!edit) throw new Error("헤어 편집을 시작하지 못했습니다.");
+    for (const gradientPosition of [0.15, 0.5, 0.77]) {
+      expect(edit.preview({ kind: "forge-hair", hair: { gradientPosition, gradientSoftness: 0.4, frontTint: "#ffcc55" } })).toBe(true);
+      hook.rerender({ id: initial.documentId });
+      expect(current().surfaceInk).toBe(initial.surfaceInk);
+      expect(group()).toBe(first);
+    }
+    edit.commit();
+    hook.rerender({ id: initial.documentId });
+    expect(group()).toBe(first);
+    expect(characterDocumentHair(current())).toMatchObject({ gradientPosition: 0.77, tipColor: "#aa3355" });
+    expect(owner.getSnapshot().historyLength).toBe(1);
+    expect(owner.undo()).toBe(true);
+    hook.rerender({ id: initial.documentId });
+    expect(characterDocumentHair(current())).toEqual(characterDocumentHair(initial));
+    expect(group()).toBe(first);
+    expect(owner.redo()).toBe(true);
+    hook.rerender({ id: initial.documentId });
+    expect(group()).toBe(first);
+
+    const cut = startCharacterPrecisionGesture(owner, "shaper.precision/cut", "길이",
+      (source, step) => planCharacterDocumentSteps(source, profile, "both", [step]));
+    if (!cut) throw new Error("커트 편집을 시작하지 못했습니다.");
+    const tintedKey = characterSurfaceInkProjectionKey(current());
+    expect(cut.preview({ kind: "forge-hair", hair: { style: "bob" } })).toBe(true);
+    expect(characterDocumentHair(current()).frontTint).toBeUndefined();
+    expect(characterSurfaceInkProjectionKey(current())).not.toBe(tintedKey);
+    expect(cut.preview({ kind: "forge-hair", hair: { length: 1.2, gradientPosition: 0.3 } })).toBe(true);
+    hook.rerender({ id: initial.documentId });
+    expect(current().surfaceInk).not.toBe(initial.surfaceInk);
+    expect(current().surfaceInk.layers).toBe(initial.surfaceInk.layers);
+    const changed = group();
+    expect(changed).not.toBe(first);
+    cut.cancel();
+    hook.rerender({ id: initial.documentId });
+    expect(group()).not.toBe(changed);
+    const restored = group();
+    hook.rerender({ id: "character:other" });
+    expect(group()).not.toBe(restored);
+    expect(f.rendered()).toBe(1);
+    expect(db.writes).toHaveLength(0);
+  });
+
+  it("미리보기 도중 연결된 프리셋의 펜선은 편집 잠금이 풀릴 때 한 번만 확정한다", () => {
+    const f = fixture();
+    const topologyRevision = `preset-ink:${characterMeshConnectivitySignature(f.mesh)}`;
+    const pending: CharacterSurfaceInkDocument = {
+      version: 1,
+      layers: f.document.layers.map(layer => ({ ...layer, strokes: layer.strokes.map(stroke => ({
+        ...stroke, topologyRevision, status: "needs-reprojection" as const,
+        anchors: stroke.anchors.map(anchor => ({ ...anchor, topologyRevision })),
+      })) })),
+    };
+    const upgraded = vi.fn<(document: CharacterSurfaceInkDocument) => void>();
+    const hook = renderHook(({ editable }) => useCharacterSurfaceInkRuntime({
+      h: f.h, modelKey: f.modelKey, revisionKey: "preset", authoringDocument: pending,
+      authoringEditable: editable, onPresetInkReconciled: upgraded,
+    }), { initialProps: { editable: false } });
+    expect(upgraded).not.toHaveBeenCalled();
+    hook.rerender({ editable: true });
+    hook.rerender({ editable: true });
+    expect(upgraded).toHaveBeenCalledOnce();
+    expect(upgraded.mock.calls[0]?.[0].layers[0]?.strokes[0]).toMatchObject({
+      status: "valid", topologyRevision: characterSurfaceTopologyRevision(f.modelKey, f.mesh),
+    });
+    expect(status(pending)).toBe("needs-reprojection");
   });
 
   it("미리보기 중에는 실제 펜선 표시를 유지하고 편집만 차단한다", () => {
