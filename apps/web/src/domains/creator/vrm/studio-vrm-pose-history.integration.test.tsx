@@ -73,6 +73,124 @@ describe("작업실에서 자세를 바꾸고 되돌리기", () => {
     expect(studio.h().activePoseId).toBe("cheer");
   }, 60_000);
 
+  it("손 모양과 한 마디 초기화는 자동 기록 전에 되돌려도 직전 전신 포즈와 손을 잃지 않는다", async () => {
+    const { h, shown, history, settle } = await openStudio({ withDocument: false });
+    act(() => { h().handlePoseSelect("xp_double_v"); });
+    const pose = shown();
+    const entries = history().entries;
+    act(() => { h().applyHandPosePreset("right", "fist", "card"); });
+    const fist = shown();
+    expect(differences(pose, fist).rightIndexProximal).toBeGreaterThan(10);
+    expect(history()).toMatchObject({ entries: entries + 1, canUndo: true, canRedo: false });
+    act(() => { h().doUndo(); });
+    expect(differences(pose, shown())).toEqual({});
+    expect(h().activePoseId).toBe("xp_double_v");
+    act(() => { h().doRedo(); });
+    expect(differences(fist, shown())).toEqual({});
+
+    act(() => { h().resetEditableFingers("rightIndexProximal"); });
+    const reset = shown();
+    expect(Object.keys(differences(fist, reset))).toEqual(["rightIndexProximal"]);
+    act(() => { h().resetEditableFingers("rightIndexProximal"); });
+    expect(history().entries).toBe(entries + 2);
+    act(() => { h().doUndo(); });
+    expect(differences(fist, shown())).toEqual({});
+    act(() => { h().doRedo(); });
+    await settle();
+    expect(differences(reset, shown())).toEqual({});
+    expect(history()).toEqual({ entries: entries + 2, index: entries + 1, canUndo: true, canRedo: false });
+  }, 60_000);
+
+  it("손가락 굽힘 슬라이더는 움직이는 동안 바로 보이고 멈추면 한 번만 기록된다", async () => {
+    const { h, shown, history, settle } = await openStudio({ withDocument: false });
+    const before = shown();
+    const entries = history().entries;
+    act(() => { h().updateFingerCurl("left", 25, "index"); });
+    const first = shown();
+    act(() => { h().updateFingerCurl("left", 65, "index"); });
+    const last = shown();
+    expect(differences(first, last).leftIndexProximal).toBeGreaterThan(10);
+    expect(history().entries).toBe(entries);
+    await settle();
+    expect(history().entries).toBe(entries + 1);
+    act(() => { h().doUndo(); });
+    expect(differences(before, shown())).toEqual({});
+    act(() => { h().doRedo(); });
+    expect(differences(last, shown())).toEqual({});
+  }, 60_000);
+
+  it("모델을 설치하며 원고를 불러오면 대기 중이던 손가락 기록을 되살리지 않는다", async () => {
+    const { h, vrm, shown, history, settle } = await openStudio({ withDocument: false });
+    const saved = h().captureFullState();
+    const initial = shown();
+    act(() => { h().updateFingerCurl("left", 70, "index"); });
+    expect(history().canUndo).toBe(true);
+    act(() => {
+      h().resetFullStateHistory();
+      expect(h().commitFullStateRestore(saved, vrm, { installingModel: true })).toBe(true);
+    });
+    expect(history()).toEqual({ entries: 0, index: -1, canUndo: false, canRedo: false });
+    act(() => { h().doUndo(); });
+    expect(history()).toEqual({ entries: 0, index: -1, canUndo: false, canRedo: false });
+    await settle();
+    expect(differences(initial, shown())).toEqual({});
+    expect(history()).toEqual({ entries: 1, index: 0, canUndo: false, canRedo: false });
+  }, 60_000);
+
+  it("첫 손가락 슬라이더 입력도 450ms 안에 되돌리고 다시 적용할 수 있다", async () => {
+    const { h, shown, history, settle } = await openStudio({ withDocument: false });
+    const initial = shown();
+    expect(history()).toEqual({ entries: 1, index: 0, canUndo: false, canRedo: false });
+    act(() => { h().updateFingerCurl("right", 25, "middle"); });
+    act(() => { h().updateFingerCurl("right", 68, "middle"); });
+    const edited = shown();
+    expect(differences(initial, edited).rightMiddleProximal).toBeGreaterThan(10);
+    expect(history()).toEqual({ entries: 1, index: 0, canUndo: true, canRedo: false });
+    act(() => { h().doUndo(); });
+    expect(differences(initial, shown())).toEqual({});
+    expect(history()).toEqual({ entries: 2, index: 0, canUndo: false, canRedo: true });
+    // 이전 상태를 다시 투영해도 마디 순서만 다르면 원래의 다시 실행 항목이 남아야 한다.
+    act(() => { h().setFingerEdits(previous => Object.fromEntries(Object.entries(previous).reverse())); });
+    await settle();
+    expect(history()).toEqual({ entries: 2, index: 0, canUndo: false, canRedo: true });
+    act(() => { h().doRedo(); });
+    await settle();
+    expect(differences(edited, shown())).toEqual({});
+    expect(history()).toEqual({ entries: 2, index: 1, canUndo: true, canRedo: false });
+  }, 60_000);
+
+  it("포즈 소재를 입힐 때 원고와 세션에서 잠근 두 마디는 화면과 이력에서 같은 각도를 지킨다", async () => {
+    const { h, shown, history, settle } = await openStudio({ withDocument: false });
+    act(() => { h().applyHandPosePreset("right", "fist", "card"); });
+    const material = h().handleCapturePoseMaterial({ id: "fist", name: "주먹", scope: "right-hand" });
+    if (!material) throw new Error("오른손 포즈 소재를 만들지 못했습니다.");
+    act(() => { h().applyHandPosePreset("right", "relaxed", "card"); });
+    act(() => { h().setLockedPoseBones(["rightIndexProximal"]); });
+    h().documentLockedBonesRef.current = ["rightMiddleProximal"];
+    const before = shown();
+    const fingers = h().fingerEdits;
+    const entries = history().entries;
+    act(() => {
+      const result = h().handleApplyPoseMaterial(material, "right-hand");
+      expect(result?.skippedLocked).toEqual(expect.arrayContaining(["rightIndexProximal", "rightMiddleProximal"]));
+    });
+    const after = shown();
+    const changed = differences(before, after);
+    expect(changed.rightIndexProximal).toBeUndefined();
+    expect(changed.rightMiddleProximal).toBeUndefined();
+    expect(changed.rightRingProximal).toBeGreaterThan(10);
+    const recorded = h().fullStateHistoryRef.current.entries.at(-1)?.fingerOverrides;
+    expect(recorded?.rightIndexProximal).toEqual(fingers.rightIndexProximal);
+    expect(recorded?.rightMiddleProximal).toEqual(fingers.rightMiddleProximal);
+    expect(recorded?.rightRingProximal).not.toEqual(fingers.rightRingProximal);
+    act(() => { h().doUndo(); });
+    expect(differences(before, shown())).toEqual({});
+    act(() => { h().doRedo(); });
+    await settle();
+    expect(differences(after, shown())).toEqual({});
+    expect(history().entries).toBe(entries + 1);
+  }, 60_000);
+
   it("문서 없이 여는 포즈 창에서도 고른 팔만 움직이고 한 번에 되돌아간다", async () => {
     const studio = await openStudio({ withDocument: false });
     const start = studio.shown();

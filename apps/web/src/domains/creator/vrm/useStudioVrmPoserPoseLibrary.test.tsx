@@ -78,6 +78,7 @@ function fixture({ preserve = false, locked = [], pinned = false }: {
   const h = poserTestHost({
     open: true, status: "ready", vrm, vrmRef: { current: vrm },
     activeModelId: before.modelId, captureFullState: () => before, lockedPoseBones: locked,
+    documentLockedBonesRef: { current: [] },
     customBones: body, fingerEdits: hands, expressionWeights: saved.expressionWeights,
     customYOffset: saved.yOffset, poseTranslations: saved.poseTranslations,
     preserveExpression: preserve, bodyScale: { height: 1, width: 1 }, vrmPropItems: [],
@@ -162,6 +163,28 @@ describe("내 포즈와 포즈 클립보드", () => {
     expect(next?.yOffset).toBe(before.yOffset);
     expect(next?.expressionWeights).toEqual(before.expressionWeights);
     expect(h.setExpressionWeights).not.toHaveBeenCalled();
+  });
+
+  it.each(["내 포즈", "클립보드"])("%s에서 손을 입히는 순간의 원고 고정점과 세션 잠금을 함께 지킨다", async source => {
+    const { before, h, history, vrm } = fixture({ locked: ["rightIndexProximal"] });
+    await h.handleCopyPose();
+    const paste = source === "클립보드" ? h.handlePastePose("right-hand") : null;
+    h.documentLockedBonesRef.current = ["rightMiddleProximal", "rightHand"];
+    if (paste) await paste;
+    else expect(h.handleCustomPoseSelect(saved, "right-hand")).toBe(true);
+
+    expect(history.current.entries).toHaveLength(2);
+    const next = history.current.entries[1];
+    expect(next?.bones.rightHand).toEqual(before.bones.rightHand);
+    expect(next?.fingerOverrides?.rightIndexProximal).toEqual(before.fingerOverrides?.rightIndexProximal);
+    expect(next?.fingerOverrides?.rightMiddleProximal).toEqual(before.fingerOverrides?.rightMiddleProximal);
+    expect(next?.fingerOverrides?.rightRingProximal).not.toEqual(before.fingerOverrides?.rightRingProximal);
+    expect(applyPoserVisualState).toHaveBeenCalledWith(vrm, expect.objectContaining({
+      bones: next?.bones, fingerEdits: next?.fingerOverrides,
+    }));
+    const undo = stepStudioVrmFullStateHistory(history.current, -1, "target");
+    expect(undo.snapshot).toEqual(before);
+    expect(stepStudioVrmFullStateHistory(undo.history, 1, "target").snapshot).toEqual(next);
   });
 
   it("손을 50% 붙여넣으면 현재 손목과 손가락에서 시작해 잠긴 마디·반대 손을 두고 한 번에 되돌린다", async () => {

@@ -26,6 +26,7 @@ import {
   planStudioVrmBroadcastFramebuffer,
   type StudioVrmBroadcastBlocker,
 } from "./studio-vrm-broadcast-preview";
+import { studioVrmRotationLocks } from "./studio-vrm-finger-controls";
 import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import {
   applyStudioVrmPoseMaterial,
@@ -36,6 +37,7 @@ import {
 import {
   serializeFullVrmState,
   applyPoserVisualState,
+  type FingerRotationMap,
   type FullVrmState,
   type PoseBoneMap,
 } from "./studio-vrm-poser-utils";
@@ -51,6 +53,7 @@ import {
   amendStudioVrmFullStateHistory,
   appendStudioVrmFullStateHistory,
   commitStudioVrmFullStateHistoryTransaction,
+  studioVrmFingerEditsMatch,
 } from "./studio-vrm-state-history";
 import {
   restoreStudioVrmBroadcastImperativeState,
@@ -74,7 +77,6 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     setActivePoseId,
     customBones,
     setCustomBones,
-    lockedPoseBones,
     isViewportHandIkDragging,
     texturePaintPersistenceStatus,
     jointHandleInteracting,
@@ -93,6 +95,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     broadcastFocusFrameRef,
     broadcastMutationLockSnapshotRef,
     fullStateHistoryRef,
+    pendingFingerHistoryRef,
     isRestoringRef,
     setCanUndo,
     setCanRedo,
@@ -352,9 +355,20 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
   }, []);
 
   function portableLockedPoseBones(): StudioHumanoidBoneName[] {
-    return lockedPoseBones.filter(
+    return studioVrmRotationLocks(h).filter(
       (boneName: string): boneName is StudioHumanoidBoneName => isStudioHumanoidBoneName(boneName)
     );
+  }
+
+  // 같은 렌더에서 양손을 연이어 바꿔도 첫 번째 명령의 결과에서 이어 간다.
+  let pendingFingers = fingerEdits;
+  function commitFingerCommand(change: (previous: FingerRotationMap) => FingerRotationMap) {
+    const previous = pendingFingers;
+    const next = change(previous);
+    if (next === previous) return;
+    const before = { ...captureFullState(), fingerOverrides: previous };
+    pendingFingers = next;
+    commitStudioVrmPoseCommand(h, before, { ...before, fingerOverrides: next });
   }
 
   function handleCapturePoseMaterial(
@@ -444,8 +458,16 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
       isRestoringRef.current = false;
       return;
     }
-    const historyGeneration = fullStateHistoryRef.current.generation;
+    const { entries, index, generation: historyGeneration } = fullStateHistoryRef.current;
+    const entry = entries[index];
+    if (entry && entry.modelId === activeModelId) {
+      const changed = !studioVrmFingerEditsMatch(entry.fingerOverrides, fingerEdits);
+      pendingFingerHistoryRef.current = changed ? fingerEdits : null;
+      setCanUndo(changed || index > 0);
+      setCanRedo(!changed && index < entries.length - 1);
+    }
     const timer = setTimeout(() => {
+      pendingFingerHistoryRef.current = null;
       const snap = cloneJsonCompatibleValue(captureFullState());
       if (snap.fingerOverrides) poseHandPolicyRef?.current?.recordSnapshot(snap.fingerOverrides);
       const currentHistory = fullStateHistoryRef.current;
@@ -460,10 +482,15 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
       setCanUndo(nextHistory.index > 0);
       setCanRedo(false);
     }, 450);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      pendingFingerHistoryRef.current = null;
+    };
   }, [
     activeModelId,
     captureFullState,
+    fingerEdits,
+    pendingFingerHistoryRef,
     poseHandPolicyRef,
     persistentIkCaptureIsReady,
     persistentIkReconciling,
@@ -609,6 +636,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     reportBroadcastPreviewRuntimeError,
     updateBroadcastFramebufferAdmission,
     portableLockedPoseBones,
+    commitFingerCommand,
     handleCapturePoseMaterial,
     handleApplyPoseMaterial,
     handlePoseMaterialProvenanceInvalidated,

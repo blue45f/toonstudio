@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { MathUtils, PerspectiveCamera, Quaternion, Scene, Vector3 } from "three";
 import { afterEach, expect, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-char
 import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "./humanoid-bones";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
+import { holdStudioVrmFingerRotations } from "./studio-vrm-rendered-fingers";
 import { applyRotationToVrm } from "./StudioVrmViewportUtils";
 import { useStudioVrmPoserController } from "./useStudioVrmPoserController";
 
@@ -53,9 +54,16 @@ interface StudioView {
 /** 화면의 Actor가 하는 일만 대신한다. 포즈 상태가 바뀌면 모델에 다시 입히고, 몸 방향이 바뀌면 모델을 돌린다. */
 function useActorStandIn(h: StudioVrmPoserHost) {
   const { vrm, customBones, customYOffset, poseTranslations, effectiveFingerEdits, bodyScale, bodyRotation } = h;
+  const { proportionRigRevision, webcamActive, lockedPoseBones, documentLockedBonesRef } = h;
+  const previousHands = useRef<ReturnType<typeof holdStudioVrmFingerRotations>>(null);
   useEffect(() => {
-    if (vrm) applyPoserVisualState(vrm, { bones: customBones, yOffset: customYOffset, poseTranslations, fingerEdits: effectiveFingerEdits, bodyScale });
-  }, [vrm, customBones, customYOffset, poseTranslations, effectiveFingerEdits, bodyScale]);
+    if (!vrm) return;
+    applyPoserVisualState(vrm, { bones: customBones, yOffset: customYOffset, poseTranslations, fingerEdits: effectiveFingerEdits, bodyScale });
+    previousHands.current = holdStudioVrmFingerRotations(vrm, previousHands.current, effectiveFingerEdits, {
+      rigRevision: proportionRigRevision, webcamActive, locked: lockedPoseBones, fixed: documentLockedBonesRef.current,
+    });
+  }, [vrm, customBones, customYOffset, poseTranslations, effectiveFingerEdits, bodyScale,
+    proportionRigRevision, webcamActive, lockedPoseBones, documentLockedBonesRef]);
   useEffect(() => { if (vrm) applyRotationToVrm(vrm, bodyRotation); }, [vrm, bodyRotation]);
 }
 

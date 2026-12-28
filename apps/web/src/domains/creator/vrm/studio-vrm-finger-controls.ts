@@ -13,12 +13,13 @@ import {
 } from "./studio-vrm-hand-poses";
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
 import type { FingerRotationMap } from "./studio-vrm-poser-utils";
-import type { StudioVrmPoserAfterInstall } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterBroadcast, StudioVrmPoserAfterRuntimeB } from "./StudioVrmPoserHost";
 
 type Side = "left" | "right";
-type RotationLocks = Pick<StudioVrmPoserAfterInstall, "lockedPoseBones" | "documentLockedBonesRef">;
-type FingerHost = RotationLocks & Pick<StudioVrmPoserAfterInstall,
-  "vrmRef" | "poseHandPolicyRef" | "jointLimitsEnabled" | "setFingerEdits">;
+type RotationLocks = Pick<StudioVrmPoserAfterRuntimeB, "lockedPoseBones" | "documentLockedBonesRef">;
+type FingerHost = RotationLocks & Pick<StudioVrmPoserAfterRuntimeB,
+  "vrmRef" | "poseHandPolicyRef" | "jointLimitsEnabled" | "setFingerEdits">
+  & Partial<Pick<StudioVrmPoserAfterBroadcast, "commitFingerCommand">>;
 
 /** 원고 고정점은 세션 잠금과 소유자가 다르다. 명령이 실행되는 순간의 고정점만 읽는다. */
 export function studioVrmRotationLocks(h: RotationLocks): readonly VRMHumanBoneName[] {
@@ -36,6 +37,8 @@ function matches(previous: FingerRotationMap, patch: FingerRotationMap, names: r
 }
 
 export function createStudioVrmFingerControls(h: FingerHost) {
+  const commit = h.commitFingerCommand ?? h.setFingerEdits;
+
   function applyFingerPosePatch(side: Side, patch: FingerRotationMap, preset?: StudioVrmHandPoseType) {
     const source = h.vrmRef.current;
     const locked = studioVrmRotationLocks(h);
@@ -53,7 +56,8 @@ export function createStudioVrmFingerControls(h: FingerHost) {
     const complete = preset && free.length < available.length
       ? fitStudioVrmHandPresetEdits(source, side, preset, patch) : undefined;
     const hands = h.poseHandPolicyRef?.current;
-    h.setFingerEdits(prev => {
+    const apply = preset ? commit : h.setFingerEdits;
+    apply((prev: FingerRotationMap) => {
       if (complete && matches(prev, complete, available)) return prev;
       const edits = fitted ?? mergeStudioVrmFingerCurl(prev, applicable);
       if (matches(prev, edits, free)) return prev;
@@ -68,7 +72,7 @@ export function createStudioVrmFingerControls(h: FingerHost) {
     const locked = studioVrmRotationLocks(h);
     if (target && locked.includes(target)) return;
     const hands = h.poseHandPolicyRef?.current;
-    h.setFingerEdits(previous => {
+    commit((previous: FingerRotationMap) => {
       let next = previous;
       for (const side of ["left", "right"] as const) {
         const free = POSER_FINGER_BONES.filter(name => (!target || name === target)

@@ -1,5 +1,7 @@
+import { POSER_FINGER_BONES } from "../studio-pose-presets";
 import {
   canRestoreFullVrmHistoryState,
+  type FingerRotationMap,
   type FullVrmState,
 } from "./studio-vrm-poser-utils";
 
@@ -30,9 +32,18 @@ export function resetStudioVrmFullStateHistory(
   };
 }
 
+/** 복제나 원고 투영으로 키 순서와 반올림만 달라졌다면 같은 손이다. 마디가 빠진 것은 초기화다. */
+export function studioVrmFingerEditsMatch(left: FingerRotationMap = {}, right: FingerRotationMap = {}): boolean {
+  return left === right || POSER_FINGER_BONES.every(name => {
+    const a = left[name], b = right[name];
+    return a === b || (a && b && a.every((angle, axis) => Math.abs(angle - b[axis]) < 1e-7));
+  });
+}
+
 function fullStateSnapshotsMatch(left: FullVrmState, right: FullVrmState): boolean {
   try {
-    return JSON.stringify(left) === JSON.stringify(right);
+    return studioVrmFingerEditsMatch(left.fingerOverrides, right.fingerOverrides)
+      && JSON.stringify({ ...left, fingerOverrides: undefined }) === JSON.stringify({ ...right, fingerOverrides: undefined });
   } catch {
     return false;
   }
