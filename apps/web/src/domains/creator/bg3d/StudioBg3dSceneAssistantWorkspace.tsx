@@ -562,7 +562,8 @@ export function StudioBg3dSceneAssistantWorkspace({
       <StudioBg3dAssistantFrameStep
         lightingHost={h}
         dialogueControls={<>
-          <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} />
+          <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair}
+            framing={typeof cameraChoice === "string" ? undefined : cameraChoice} />
           <StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} selection={framingSelection} />
         </>}
         guideControls={h.setCompositionGuideMode && (
