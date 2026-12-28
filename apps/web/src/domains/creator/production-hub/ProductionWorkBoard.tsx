@@ -58,7 +58,7 @@ import { useProductionBoardTaskLink } from "./use-production-board-task-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 interface Props {
@@ -384,7 +384,7 @@ function ProductionWorkBoardForProject({
       next.set("productionView", "board");
       return next;
     });
-    actions.announce(`${view.name} 보기를 적용했어요.`);
+    actions.announce(formatI18nTemplate(bt("{v0} 보기를 적용했어요.", "Applied the {v0} view."), { v0: view.name }));
   };
   const saveView = async () => {
     if (!canManage || !viewName.trim()) return;
@@ -406,8 +406,8 @@ function ProductionWorkBoardForProject({
       updatedAt: new Date().toISOString(),
     };
     const saved = await runDialog(
-      () => execute({ type: "upsert-operations-record", record: { kind: "saved-view", value: view } }, "팀 보기를 저장했어요."),
-      "팀 보기를 저장했어요.",
+      () => execute({ type: "upsert-operations-record", record: { kind: "saved-view", value: view } }, bt("팀 보기를 저장했어요.", "Saved the team view.")),
+      bt("팀 보기를 저장했어요.", "Saved the team view."),
     );
     if (saved) {
       setSaveViewOpen(false);
@@ -431,8 +431,8 @@ function ProductionWorkBoardForProject({
       instanceId: crypto.randomUUID(),
     };
     const saved = await runDialog(
-      () => execute(command, "회차에 필요한 공정 작업을 생성했어요."),
-      "기존 작업을 유지하고 빠진 공정만 생성했어요.",
+      () => execute(command, bt("회차에 필요한 공정 작업을 생성했어요.", "Created the episode workflow tasks.")),
+      bt("기존 작업을 유지하고 빠진 공정만 생성했어요.", "Kept existing tasks and created missing workflow steps."),
     );
     if (saved) {
       setGenerationOpen(false);
@@ -689,8 +689,9 @@ function ProductionWorkBoardForProject({
         onBulkSaved={(count) => {
           setBulkTasks(null);
           setSelection([]);
-          actions.announce(`${count}개 작업의 선택한 필드를 변경했어요.`);
-          actions.show({ tone: "success", message: `${count}개 작업의 선택한 필드를 변경했어요.` });
+          const bulkSavedMessage = formatI18nTemplate(bt("{v0}개 작업의 선택한 필드를 변경했어요.", "Updated selected fields on {v0} tasks."), { v0: count });
+          actions.announce(bulkSavedMessage);
+          actions.show({ tone: "success", message: bulkSavedMessage });
         }}
         workflowOpen={workflowOpen}
         onCloseWorkflow={() => setWorkflowOpen(false)}

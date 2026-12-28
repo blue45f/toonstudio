@@ -6,13 +6,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as catalogReview from "./studio-stage-catalog-review";
 import { STAGE_COMPANIONS } from "./studio-stage-character-props";
+import { STAGE_BACKDROPS } from "./studio-stage-scenery";
+import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { CERAMIC_WORKSHOP, WORKSHOP_CAST } from "./studio-stage-workshop";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, planWebtoonStageScene, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 
 const host = { importMarketplaceModelFiles: vi.fn(), deviceQuality: { profile: "mobile" } };
-const propCount = WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length + 1;
+const propCount = WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length + STAGE_BACKDROPS.length + STAGE_TABLE_PROPS.length + 1;
 const linked = {
   elementId: "lead", label: "주인공", runtimeKey: "lead-revision", placementHash: "sha256:placement",
   stageTransform: { position: [1.25, 0, -0.25], rotationY: 0.3 },
@@ -611,8 +613,9 @@ describe("인물을 놓기 전 자세 비교", () => {
       const card = screen.getByTestId("webtoon-stage-add-" + entry.id);
       expect(card.textContent).toContain(`${Math.round(Number(entry.defaultHeightMeters) * 100)} cm`);
       fireEvent.change(pose, { target: { value: "walk-forward" } });
-      expect(card.querySelector("img")?.getAttribute("src")).toBe(entry.thumbnailUrl);
-      expect(card.getAttribute("aria-label")).toMatch(/대표 이미지 · 배치 시 걷기.*CC BY 4\.0/u);
+      expect(card.querySelector("img")?.getAttribute("src")).toBe(`/assets/3d/webtoon-scenes/poses/${entry.id}.webp`);
+      expect(card.querySelector("img")?.style.left).toBe("-500%");
+      expect(card.getAttribute("aria-label")).toMatch(/걷기.*blue45f · CC BY 4\.0/u);
       fireEvent.click(card);
       expect(add).toHaveBeenLastCalledWith(entry.labelKo, [{ entry, poseId: "walk-forward" }]);
     }

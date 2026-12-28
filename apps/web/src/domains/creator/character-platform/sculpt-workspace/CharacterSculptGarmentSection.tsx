@@ -7,11 +7,12 @@ import { useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { COSTUME_PALETTES, COSTUME_SLOT_LABELS } from "../../vrm/studio-vrm-costume";
-import { WARDROBE_FIT_MAX, WARDROBE_FIT_MIN, WARDROBE_ITEMS, WARDROBE_SLOT_LABELS } from "../../vrm/studio-vrm-wardrobe";
+import {
+  mergeWardrobeCostumeVisibility, WARDROBE_FIT_MAX, WARDROBE_FIT_MIN, WARDROBE_ITEMS, WARDROBE_SLOT_LABELS,
+} from "../../vrm/studio-vrm-wardrobe";
 import { frozenStatus3Text } from "../../studio-authoring-tools-status-i18n";
 
 import { CharacterColorControl, CharacterRangeControl } from "./CharacterSculptControls";
-import { computeOriginalCostumeHiddenKeysForWardrobe } from "./character-sculpt-custom-quality";
 import { CharacterGarmentRegionEditor } from "./CharacterGarmentRegionEditor";
 import { InspectorNote as Note, InspectorSection as Section } from "./CharacterSculptInspectorParts";
 
@@ -21,6 +22,7 @@ import type { CostumeSlot } from "../../vrm/studio-vrm-costume";
 import type { StudioVrmCostumeMeshEntry } from "../../vrm/studio-vrm-costume-runtime";
 import type { WardrobeEquip, WardrobeSlot } from "../../vrm/studio-vrm-wardrobe";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
@@ -52,6 +54,7 @@ export function CharacterShaperGarmentSection({
   slot,
   locked,
 }: Pick<CharacterShaperInspectorProps, "h" | "slot"> & Partial<Pick<CharacterShaperInspectorProps, "binding">> & { readonly locked: boolean }) {
+  const bt = useBilingual("CharacterSculptGarmentSection");
   const [activeOverlayChannel, setActiveOverlayChannel] = useState<(typeof LAYERED_OVERLAY_CHANNELS)[number]["id"]>(
     slot === "bottom" ? "legwear" : "top",
   );
@@ -65,6 +68,10 @@ export function CharacterShaperGarmentSection({
     .map((wardrobeSlot) => ({ wardrobeSlot, equip: wardrobeState[wardrobeSlot] ?? null }))
     .filter((row): row is { wardrobeSlot: WardrobeSlot; equip: WardrobeEquip } => row.equip !== null);
   const meshes = costumeMeshes.filter((entry) => costumeSlots.includes(entry.slot));
+  // 표시 여부만 렌더러와 같은 방식으로 계산한다. 직접 숨긴 기록에는 자동으로 가린 메시를 섞지 않는다.
+  const covered = new Set(mergeWardrobeCostumeVisibility(
+    { hidden: [], recolor: {} }, wardrobeState, meshes, h.wardrobeAutoHide !== false,
+  ).hidden);
   const presentCostumeSlots = costumeSlots.filter((costumeSlot) =>
     meshes.some((entry) => entry.slot === costumeSlot),
   );
@@ -125,22 +132,7 @@ export function CharacterShaperGarmentSection({
                     type="button"
                     aria-pressed={active}
                     disabled={locked}
-                    onClick={() => {
-                      const nextItemId = active ? null : item.id;
-                      h.equipWardrobeItem?.(selectedOverlay.wardrobeSlot, nextItemId);
-                      if (h.costumeState && costumeMeshes.length > 0 && typeof h.updateCostume === "function") {
-                        const nextWardrobe = { ...wardrobeState };
-                        if (nextItemId === null) delete nextWardrobe[selectedOverlay.wardrobeSlot];
-                        else nextWardrobe[selectedOverlay.wardrobeSlot] = { itemId: nextItemId, color: item.defaultColor, fit: 1, fitMode: "auto", fabricId: "cotton" };
-                        const nextHidden = computeOriginalCostumeHiddenKeysForWardrobe({
-                          currentHidden: hiddenKeys,
-                          costumeMeshes,
-                          changedSlot: selectedOverlay.wardrobeSlot,
-                          nextWardrobe,
-                        });
-                        h.updateCostume({ hidden: [...nextHidden], recolor: { ...(h.costumeState.recolor ?? {}) } });
-                      }
-                    }}
+                    onClick={() => h.equipWardrobeItem?.(selectedOverlay.wardrobeSlot, active ? null : item.id)}
                     className={cn(
                       "min-h-11 truncate rounded-lg border px-2 text-xs font-medium transition-colors disabled:opacity-45",
                       STUDIO_FOCUS_RING,
@@ -252,26 +244,38 @@ export function CharacterShaperGarmentSection({
                 ))}
               </div>
             ))}
+            {covered.size > 0 && <Note>{bt(
+              "입힌 옷을 벗기면 자동으로 가려진 부분만 다시 보여요.",
+              "Covered parts are hidden automatically. When you remove the outfit, only parts you hid stay hidden.",
+            )}</Note>}
             <ul className="space-y-1">
               {meshes.map((entry) => {
-                const hidden = hiddenKeys.includes(entry.key);
+                const manual = hiddenKeys.includes(entry.key);
+                const automatic = !manual && covered.has(entry.key);
+                const hidden = manual || automatic;
+                const visibility = automatic ? bt("자동 숨김", "Auto-hidden") : manual ? bt("직접 숨김", "Hidden") : bt("표시", "Visible");
+                const action = manual ? bt("직접 숨김 해제", "Clear manual hiding")
+                  : automatic ? bt("입힌 옷으로 가려짐", "Covered by the outfit") : bt("숨기기", "Hide");
                 return (
                   <li key={entry.key}>
                     <button
                       type="button"
                       aria-pressed={!hidden}
-                      disabled={locked}
-                      title={hidden ? `${entry.label} 다시 표시` : `${entry.label} 숨기기`}
+                      aria-label={`${entry.label} ${visibility}`}
+                      disabled={locked || automatic}
+                      title={`${entry.label} ${action}`}
                       onClick={() => h.toggleCostumeMesh(entry.key)}
                       className={cn(
-                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 text-left text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
+                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 text-left text-xs font-semibold transition-colors disabled:cursor-not-allowed motion-reduce:transition-none",
                         STUDIO_FOCUS_RING,
-                        hidden ? "border-line bg-card text-fg-3" : "border-accent/45 bg-accent-soft/60 text-accent",
+                        hidden ? "border-line bg-card text-fg-2" : "border-accent/45 bg-accent-soft/60 text-accent",
                       )}
                     >
                       {hidden ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
                       <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-                      <span className="shrink-0 text-xs font-bold">{hidden ? "숨김" : "표시"}</span>
+                      <span className="shrink-0 text-xs font-bold">
+                        {visibility}
+                      </span>
                     </button>
                   </li>
                 );

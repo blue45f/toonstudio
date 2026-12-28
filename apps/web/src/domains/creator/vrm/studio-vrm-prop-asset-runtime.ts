@@ -56,6 +56,10 @@ function assertFirstPartyPropUrl(url: string): void {
   }
 }
 
+const FITTED_PROP_ASSET_REVISIONS: Readonly<Record<string, string>> = Object.freeze({
+  "/assets/3d/everyday_backpack.glb": "c2947da9a8919eb0ca19685a8518ae9abf9324ec5f198d8ebdc904ff81e1d702",
+});
+
 const MESHY_PROP_ASSET_REVISIONS: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(STUDIO_VRM_HAIR_CLIPS.map(clip => [clip.assetUrl, clip.sha256])),
 );
@@ -63,7 +67,7 @@ const MESHY_PROP_ASSET_REVISIONS: Readonly<Record<string, string>> = Object.free
 /** Canonical catalogue/cache keys stay stable; the browser request is content-addressed. */
 export function studioVrmPropAssetRequestUrl(url: string): string {
   const revision = STUDIO_VRM_PROP_ASSET_REVISIONS[url] ?? STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS[url]
-    ?? STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS[url] ?? MESHY_PROP_ASSET_REVISIONS[url];
+    ?? FITTED_PROP_ASSET_REVISIONS[url] ?? STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS[url] ?? MESHY_PROP_ASSET_REVISIONS[url];
   return revision ? `${url}?v=${revision}` : url;
 }
 

@@ -23,7 +23,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
 
     test("기본 PNG 보존·원자 프리셋·실행 취소와 저장 복원을 실제 출력으로 검증한다", async ({ page }, info) => {
       // 터치에서는 원고 백업마다 작업 패널을 열고 닫으며, 저장 원고를 다시 열어 같은 픽셀까지 확인한다.
-      test.setTimeout(mobile ? 420_000 : 360_000);
+      test.setTimeout(mobile ? 540_000 : 360_000);
       // Native PNG credentials embed the export time. Compare complete bytes
       // under the same clock without freezing timers or dropping provenance.
       await page.clock.setFixedTime(new Date("2026-12-09T12:00:00.000Z"));

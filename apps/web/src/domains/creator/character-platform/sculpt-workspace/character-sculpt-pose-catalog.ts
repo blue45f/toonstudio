@@ -1,4 +1,5 @@
 import { EXPRESSION_PRESETS, EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../studio-pose-presets";
+import { studioPoseSearchTerms } from "../../vrm/studio-pose-search";
 import type { StudioExpressionPreset, StudioPosePreset } from "../../studio-pose-presets";
 import type {
   CharacterCapabilityRequirement, CharacterGenreTag, CharacterHandPoseType, CharacterSlotEntry,
@@ -189,7 +190,7 @@ export function buildPoseEntries(): CharacterSlotEntry[] {
       labelEn: preset.id.replace(/^(xp|ni)_/u, "").replace(/_/gu, " "),
       hint: preset.tone.slice(0, 40),
       tags: flavor?.tags ?? POSE_GROUP_TAGS[group],
-      keywords: [preset.label, preset.tone, groupMeta.label, ...POSE_GROUP_KEYWORDS[group], ...(flavor?.keywords ?? [])],
+      keywords: [...studioPoseSearchTerms(preset), groupMeta.label, ...POSE_GROUP_KEYWORDS[group], ...(flavor?.keywords ?? [])],
       preview: { kind: "pose", presetId: preset.id, tone: preset.tone },
       apply: { kind: "pose", presetId: preset.id },
       requires: HUMANOID,

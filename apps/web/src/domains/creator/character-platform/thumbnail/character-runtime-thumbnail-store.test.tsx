@@ -9,6 +9,10 @@ import {
 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fixtureDocument } from "../project/character-project.test-fixture";
+import { CharacterShaperSessionSettingsProvider } from "../sculpt-workspace/CharacterSculptSessionSettingsProvider";
+import { DEFAULT_TOON_MATERIAL_SETTINGS } from "../sculpt-workspace/character-toon-material-uniforms";
+
 import { CharacterRuntimeThumbnailRecorder, clearCharacterRuntimeThumbnails, useCharacterRuntimeThumbnail } from "./character-runtime-thumbnail-store";
 
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
@@ -19,6 +23,7 @@ const capture = vi.hoisted(() => ({
 }));
 vi.mock("../sculpt-workspace/studio-character-asset-library", () => ({ saveStudioCharacterPreview: capture.save }));
 vi.mock("../../vrm/studio-vrm-raster-capture", () => ({
+  captureStudioVrmPreviewRgba: capture.read,
   captureStudioVrmRgba: capture.read,
   encodeStudioVrmCapturePngBlob: capture.encode,
 }));
@@ -70,6 +75,27 @@ describe("runtime character thumbnail lifecycle", () => {
     expect(screen.getByRole("status").textContent).toBe("blob:thumbnail");
     expect(capture.encode).toHaveBeenCalledTimes(1);
     expect(capture.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("미리보기 픽셀을 기다리는 중에도 편집할 수 있고 그 사이에 바뀐 모델의 결과는 버린다", async () => {
+    const pending = Promise.withResolvers<Uint8ClampedArray>();
+    capture.read.mockReturnValueOnce(pending.promise);
+    const h = host();
+    const view = render(fixture(h));
+    await settleCapture();
+    expect(capture.releaseOperation).toHaveBeenCalledExactlyOnceWith("thumbnail");
+    expect(capture.release).toHaveBeenCalledOnce();
+    expect(capture.encode).not.toHaveBeenCalled();
+    view.rerender(fixture({ ...h, activeModelId: "another" }));
+    await act(async () => {
+      pending.resolve(new Uint8ClampedArray(256 * 320 * 4).fill(255));
+      await pending.promise;
+    });
+    expect(capture.encode).not.toHaveBeenCalled();
+    expect(capture.createUrl).not.toHaveBeenCalled();
+    expect(capture.save).not.toHaveBeenCalled();
+    await settleCapture();
+    expect(capture.encode).toHaveBeenCalledOnce();
   });
 
   it("restores helpers and releases capture authority before asynchronous PNG encoding", async () => {
@@ -142,6 +168,123 @@ describe("runtime character thumbnail lifecycle", () => {
     await settleCapture();
     expect(screen.getByRole("status").textContent).toBe("blob:new-length");
     expect(capture.revokeUrl).toHaveBeenCalledWith("blob:thumbnail");
+  });
+
+  it("실행 취소와 다시 실행은 같은 배역의 PNG를 다시 쓰고 문서 미리보기도 갱신한다", async () => {
+    const normal = host();
+    const role = { ...normal, avatarForgeState: { hair: { length: 0.84 } } };
+    const show = (ports: ReturnType<typeof host>, documentId = "lead") => (
+      <><CharacterRuntimeThumbnailRecorder h={poserTestHost(ports)} binding={binding} documentId={documentId} /><Preview /></>
+    );
+    const a = new Blob(["처음"]), b = new Blob(["배역"]);
+    capture.encode.mockResolvedValueOnce(a).mockResolvedValueOnce(b);
+    capture.createUrl.mockImplementation((blob: Blob) => blob === a ? "blob:first" : "blob:role");
+    const view = render(show(normal));
+    await settleCapture();
+    view.rerender(show(role));
+    await settleCapture();
+    for (const [ports, expected] of [[normal, "blob:first"], [role, "blob:role"]] as const) {
+      view.rerender(show(ports));
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(screen.getByRole("status").textContent).toBe(expected);
+    }
+    expect(capture.read).toHaveBeenCalledTimes(2);
+    expect(capture.encode).toHaveBeenCalledTimes(2);
+    expect(capture.lease).toHaveBeenCalledTimes(2);
+    expect(capture.save.mock.calls.map(([, blob]) => blob)).toEqual([a, b, a, b]);
+    expect(capture.save.mock.calls[2]?.[2]?.()).toBe(false);
+    expect(capture.save.mock.calls[3]?.[2]?.()).toBe(true);
+    view.rerender(show(role, "extra"));
+    expect(screen.getByRole("status").textContent).toBe("empty");
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(3);
+    expect(capture.save).toHaveBeenLastCalledWith("extra", expect.any(Blob), expect.any(Function));
+  });
+
+  it("같은 배역에서 펜선·헤어·툰 음영을 바꾸면 새로 찍고 그대로 되돌린 외형만 재사용한다", async () => {
+    const h = poserTestHost(host());
+    const original = fixtureDocument();
+    const ink = { ...original, surfaceInk: { ...original.surfaceInk, layers: original.surfaceInk.layers.map(layer =>
+      ({ ...layer, strokes: layer.strokes.slice(1) })) } };
+    const hair: typeof original = { ...ink, groom: { ...ink.groom, groups: [{
+      groupId: "fringe", name: "앞머리", scalpRegionId: "front", materialId: "hair", visible: true, locked: false,
+      profile: { baseWidth: 0.12, taper: 0.8, lengthScale: 1, curl: 0.2, wave: 0.1, clump: 0.3, noise: 0,
+        rootRotation: 0, lineOnly: false, fill: true, segmentsPerSpan: 4 },
+      guides: [{ guideId: "bang", status: "valid", points: [
+        { position: [0, 1.7, 0], width: 1, twist: 0 }, { position: [0, 1.6, 0.1], width: 0.8, twist: 0 },
+      ] }],
+    }] } };
+    const show = (doc: typeof original, material = DEFAULT_TOON_MATERIAL_SETTINGS) => (
+      <CharacterShaperSessionSettingsProvider initialMaterial={material}>
+        <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId="lead" readDrawing={() => doc} />
+        <Preview />
+      </CharacterShaperSessionSettingsProvider>
+    );
+    const first = new Blob(["펜선 두 획"]);
+    capture.encode.mockResolvedValueOnce(first);
+    const view = render(show(original));
+    await settleCapture();
+    for (const next of [show(ink), show(hair), show(hair, { ...DEFAULT_TOON_MATERIAL_SETTINGS, shadePos: 0.3 })]) {
+      view.rerender(next);
+      expect(screen.getByRole("status").textContent).toBe("empty");
+      await settleCapture();
+    }
+    view.rerender(show(original));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(4);
+    expect(capture.save).toHaveBeenCalledTimes(5);
+    expect(capture.save).toHaveBeenLastCalledWith("lead", first, expect.any(Function));
+  });
+
+  it("그리는 동안은 촬영을 보류하고 PNG 인코딩 도중 먼저 바뀐 펜선도 감지한다", async () => {
+    const h = poserTestHost(host());
+    const original = fixtureDocument();
+    let drawing: typeof original | null = null;
+    const pending = Promise.withResolvers<Blob>();
+    capture.encode.mockReturnValueOnce(pending.promise);
+    const show = () => <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId="lead" readDrawing={() => drawing} />;
+    const view = render(show());
+    await settleCapture();
+    expect(capture.read).not.toHaveBeenCalled();
+    drawing = original;
+    view.rerender(show());
+    await settleCapture();
+    expect(capture.encode).toHaveBeenCalledTimes(1);
+    drawing = { ...original, surfaceInk: { ...original.surfaceInk, layers: [] } };
+    await act(async () => { pending.resolve(new Blob(["옛 그림"])); });
+    expect(capture.createUrl).not.toHaveBeenCalled();
+    expect(capture.save).not.toHaveBeenCalled();
+    view.rerender(show());
+    await settleCapture();
+    expect(capture.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("최근 여덟 외형만 남기고 기록을 비우거나 촬영 대상이 사라지면 재사용하지 않는다", async () => {
+    const h = host();
+    const pose = (index: number) => fixture({ ...h, avatarForgeState: { hair: { length: index / 10 } } });
+    const view = render(pose(0));
+    await settleCapture();
+    for (let index = 1; index < 9; index++) {
+      view.rerender(pose(index));
+      await settleCapture();
+    }
+    expect(capture.read).toHaveBeenCalledTimes(9);
+    view.rerender(pose(1));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(9);
+    view.rerender(pose(0));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(10);
+    h.vrm.scene.removeFromParent();
+    view.rerender(pose(1));
+    await settleCapture();
+    expect(screen.getByRole("status").textContent).toBe("empty");
+    expect(capture.createUrl).toHaveBeenCalledTimes(11);
+    h.captureRef.current.scene.add(h.vrm.scene);
+    act(() => clearCharacterRuntimeThumbnails());
+    view.rerender(pose(8));
+    await settleCapture();
+    expect(capture.read).toHaveBeenCalledTimes(11);
   });
 
   it("includes full pose and accessory state outside the recipe in appearance identity", async () => {

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { studioVrmPoseTextKey } from "./studio-vrm-pose-library-i18n";
 import { POSE_PRESETS } from "./studio-vrm-poser-utils";
-import { STUDIO_VRM_POSE_BUCKETS, type StudioVrmPoseBucketId } from "./studio-vrm-poser-ux";
+import { filterStudioVrmPosesByQuery, STUDIO_VRM_POSE_BUCKETS, type StudioVrmPoseBucketId } from "./studio-vrm-poser-ux";
 import { StudioVrmPoseLibrarySection } from "./StudioVrmPoseLibrarySection";
 
 import type { CustomPose } from "./StudioVrmPoserTypes";
@@ -149,6 +149,38 @@ describe("포즈 카드의 언어", () => {
 });
 
 describe("포즈 찾기", () => {
+  it("작업실 72종을 붙여 쓴 이름으로 검색해도 같은 원본을 찾는다", () => {
+    const presets = [...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS];
+    expect(presets).toHaveLength(72);
+    for (const pose of presets) {
+      expect(filterStudioVrmPosesByQuery(presets, pose.label.replace(/\s+/gu, "")), pose.label).toContain(pose);
+    }
+  });
+
+  it("이전 이름과 제스처 별칭으로 검색한 카드도 원래 포즈 ID를 적용한다", () => {
+    const onSelect = vi.fn();
+    render(<Library onSelect={onSelect} />);
+    search("브이사인");
+    expect(cards()).toEqual(["peace", "xp_double_v", "xp_victory"]);
+    search("통화");
+    expect(cards()).toEqual(["phone"]);
+    for (const [query, id] of [
+      ["엄지 척", "xp_thumbs_up"], ["손가락하트", "xp_finger_heart"], ["승리 V", "xp_victory"],
+      ["턱 고개", "xp_think_chin"], ["의자앉기", "xp_chair_sit"], ["전화 받기", "phone"],
+      ["핸드폰 보기", "xp_phone_look"], ["전력질주", "xp_sprint"],
+    ]) {
+      search(query);
+      expect(cards(), query).toContain(id);
+      const card = document.querySelector(`[data-vrm-pose-card="${id}"]`);
+      if (!card) throw new Error("검색 결과에 포즈 카드가 없습니다.");
+      fireEvent.click(card);
+      expect(onSelect).toHaveBeenLastCalledWith(id);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /^앉기 \d+/u }));
+    search("양반 다리");
+    expect(cards()).toEqual(["xp_meditate"]);
+  });
+
   it("보이는 언어로 찾고, 한국어 이름과 id로도 계속 찾는다", () => {
     setLang("en");
     render(<Library />);

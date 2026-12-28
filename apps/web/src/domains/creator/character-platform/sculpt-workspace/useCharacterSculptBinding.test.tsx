@@ -122,7 +122,7 @@ function createFakeHost(overrides: Partial<FakeHostState> = {}): FakeHost {
     displayModelName: "샘플 캐릭터",
     wardrobeMetrics: { ready: true },
     detectedOriginalHairCount: 2,
-    texturePaintDisabledReason: "",
+    texturePaintModelReady: true,
     get isCapturing() { return state.isCapturing; },
     get wardrobeInteractionLocked() { return state.wardrobeInteractionLocked; },
     isSharingPose: false,

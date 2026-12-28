@@ -2,10 +2,12 @@
 //! 공간 투표(2) · 가상 월드 발행(2) · 어쿠스틱 룸/대화(11) PostgreSQL 17 직접 R/W 라우트 핸들러.
 //!
 //! - `space_poll`, `world`, `acoustic/zones/:zoneId/door`(관리자 한정 `allowedUserIds`),
-//!   `acoustic/door`, `acoustic/sessions/open`, `acoustic/sessions/close`를 PG17 저장소에 직접 연결한다.
+//!   `acoustic/door`, `acoustic/sessions/open`(`expectedSessionEpoch` CAS 포함), `acoustic/sessions/close`를 PG17 저장소에 직접 연결한다.
 //! - 나머지 7개 라우트(`sessions/read-open-intent`, `sessions/read`, `sessions/renew`,
-//!   `conversations/propose|read|change|renew`)는 실시간 Socket.IO `StudioLiveAcousticBinding.verify`
-//!   (`studio:internal:acoustic-binding:v1`) RPC가 Rust `realtime/` 계층에 없어 fail-closed `503`을 유지한다.
+//!   `conversations/propose|read|change|renew`) 및 `sessions/open`의 라이브 소켓 바인딩 검증은
+//!   `routes/studio_project_graph/pg17.rs:193`이 `CoreState`를 전달하지 않고
+//!   `RealtimeHub`에 `clientInstanceId`·`joinedAt`·`sessionVersion`·다중 인스턴스 RPC가 없어 fail-closed `503`을 유지한다.
+//!   (단일 인스턴스 조회 헬퍼 `RealtimeHub::has_room_member_connection`은 `realtime/sio/server.rs`에 준비돼 있다.)
 
 use std::collections::BTreeSet;
 
@@ -622,6 +624,7 @@ fn open_acoustic_session(
             expected_world_content_hash: inp.world.content_hash.clone(),
             zone_id: inp.zone_id.clone(),
             expected_door_epoch: inp.door_epoch.clone(),
+            expected_session_epoch: inp.exp_epoch,
             session_epoch: session_epoch.clone(),
             resource_id,
             receipt_key_hash,

@@ -27,7 +27,7 @@ import { RatingInline } from "@/shared/components/ui/stars";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated } from "@/shared/lib/estimate";
 import { buildWeeklyIcs, downloadIcs, titleToWeeklyIcsEvent } from "@/shared/lib/ics";
 import { useSavedTitleIds } from "@/shared/lib/store";
 import { WEEK_DAYS } from "@/shared/lib/taxonomy";
@@ -171,7 +171,7 @@ function CalendarCoverTile({
         </span>
         <span className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 pt-0.5">
           <span className="whitespace-nowrap">
-            <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(asTitle(title))} size="xs" />
+            <RatingInline value={title.stats.ratingAvg} estimated={ratingIsEstimated(asTitle(title))} size="xs" />
           </span>
           <AvailabilityDots availability={title.availability} max={2} />
         </span>
@@ -198,7 +198,7 @@ function CalItem({ title, day, className }: { title: TitleCard; day: string; cla
         </span>
         <span className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
           <span className="whitespace-nowrap">
-            <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(asTitle(title))} size="xs" />
+            <RatingInline value={title.stats.ratingAvg} estimated={ratingIsEstimated(asTitle(title))} size="xs" />
           </span>
           <AvailabilityDots availability={title.availability} max={2} />
         </span>

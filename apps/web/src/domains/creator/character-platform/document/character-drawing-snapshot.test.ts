@@ -19,6 +19,9 @@ const scene = { ...createDefaultStudioVrmSceneDocument(), model: { source: "bund
 const options = { outline: "#174273", originalHair: { baseColor: "#102030", rimColor: "#102131" } };
 const ko = (value: string) => value;
 const draw = (document: CharacterDocumentV3) => attachCharacterDrawing(scene, document, "character:artist", options, ko);
+function withIris(iris: string | null): CharacterDocumentV3 {
+  return { ...author, look: { ...author.look, colors: { ...author.look.colors, iris } } };
+}
 const doc = {
   ...author, groom: addCharacterGroomGroup(author.groom, "앞머리"),
   look: { ...author.look, materialOverrides: [{ materialId: "material:hair", outlineWidth: 0.2 }] },
@@ -43,6 +46,45 @@ describe("원고가 소유하는 헤어와 3D 펜선", () => {
       expect(linked.characterDrawing?.tone).not.toBe(tone);
       expect(Object.isFrozen(copy?.characterDrawing?.tone)).toBe(true);
     }
+  });
+
+  it("세 배역의 홍채색을 원고와 팀 컷에 따로 보존하고, 색을 지운 컷에는 이후의 원본 색이 섞이지 않는다", () => {
+    const stored = withIris("#7d8ea1");
+    for (const irisColor of ["#34596a", "#6a4a34", "#503628", null]) {
+      const source = { ...withIris(irisColor), surfaceInk: { ...author.surfaceInk, layers: [] } };
+      const linked = attachCharacterDrawing(draw(stored), source, author.documentId, options, ko);
+      const raw = serializeStudioVrmSceneDocument(linked);
+      if (!raw) throw new Error("홍채색을 담은 컷을 저장하지 못했어요.");
+      const copy = parseStudioVrmSceneDocument(raw);
+      expect(isWorkVrmCutActorScene(copy)).toBe(true);
+      expect(copy?.characterDrawing).toMatchObject({ irisColor, ink: [], groom: { groups: [] } });
+      expect(copy?.appearance.customColors).toEqual(scene.appearance.customColors);
+      const opened = createCharacterPlacementSession(stored, author, { save: vi.fn() }, true, copy?.characterDrawing);
+      expect(opened.document.look.colors.iris).toBe(irisColor);
+      expect(draw(opened.document).characterDrawing?.irisColor).toBe(irisColor);
+      expect(stored.look.colors.iris).toBe("#7d8ea1");
+    }
+    const drawing = draw(author).characterDrawing;
+    if (!drawing) throw new Error("원고의 그림이 없습니다.");
+    const { irisColor: _omitted, ...withoutIris } = drawing;
+    expect(isWorkVrmCutActorScene({ ...draw(author), characterDrawing: withoutIris })).toBe(true);
+    const existing = createCharacterPlacementSession(stored, author, { save: vi.fn() }, true, withoutIris);
+    expect(existing.document.look.colors.iris).toBe("#7d8ea1");
+  });
+
+  it("연기만 바꾸면 보관함의 홍채색을 유지하고, 같은 눈을 다르게 편집하면 무단으로 덮지 않는다", async () => {
+    const saved = withIris("#6a4a34");
+    const save = vi.fn(async (document: CharacterDocumentV3) => ({
+      status: "saved" as const, documentId: document.documentId, revision: document.revision, byteLength: 1,
+    }));
+    const past = createCharacterPlacementSession(saved, author, { save }, true, draw(withIris("#34596a")).characterDrawing);
+    await past.save({ ...past.document, expression: { ...past.document.expression, weights: { happy: 1 } } });
+    await expect(past.save(withIris("#503628"))).rejects.toThrow(/홍채색.*덮지 않았어요/u);
+    expect(save).not.toHaveBeenCalled();
+    const current = createCharacterPlacementSession(saved, author, { save }, true, draw(saved).characterDrawing);
+    await current.save(withIris(null));
+    await current.save(withIris("#503628"));
+    expect(save.mock.calls.map(([document]) => document.look.colors.iris)).toEqual([null, "#503628"]);
   });
 
   it("눈 하이라이트만 있는 컷도 두 눈의 모양과 위치, 꺼 둔 상태를 원고·팀 컷에서 보존한다", () => {
@@ -151,6 +193,8 @@ describe("원고가 소유하는 헤어와 3D 펜선", () => {
         { shaderMode: "custom" }, { shadeColorHex: "#abc" }, { rimColorHex: "#123456FF" },
         { outlineColorHex: "https://example.test/palette" }, { texture: "external" },
       ].map(tone => ({ ...drawing, tone })),
+      ...["#abc", "#123456ff", "blue", "https://example.test/eye", 123, { color: "#34596a" }]
+        .map(irisColor => ({ ...drawing, irisColor })),
       ...[
         null, { ...eyes, mode: "custom" }, { ...eyes, enabled: 1 }, { ...eyes, linked: null },
         { ...eyes, hideModelHighlight: "true" }, { ...eyes, mirror: 1 }, { ...eyes, left: null },

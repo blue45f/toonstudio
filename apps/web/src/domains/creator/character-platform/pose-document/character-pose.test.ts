@@ -56,8 +56,124 @@ describe("character pose v3 foundation", () => {
   it("migrates V2 without losing the original candidate or contacts", () => {
     const migrated = migrateCharacterPoseV2ToV3(candidate);
     expect(migrated.schemaVersion).toBe(3);
-    expect(migrated.legacySource).toBe(candidate);
+    expect(migrated.legacySource).toEqual(candidate);
+    expect(migrated.legacySource).not.toBe(candidate);
     expect(migrated.contacts[0]).toMatchObject({ mode: "support", bone: "leftFoot" });
+  });
+
+  it("deep-clones and freezes nested tuples and legacySource against caller mutation", () => {
+    const rootPosition: [number, number, number] = [0, 1, 0];
+    const rootRotation: [number, number, number, number] = [0, 0, 0, 1];
+    const boneQuat: [number, number, number, number] = [0, 0.5, 0, Math.sqrt(0.75)];
+    const effectorTarget: [number, number, number] = [0.4, 1.1, 0.2];
+    const effectorRotation: [number, number, number, number] = [0, 0, 0, 1];
+    const effectorPole: [number, number, number] = [0, 1, -0.5];
+    const contactTarget: [number, number, number] = [0.1, 0, 0];
+    const contactNormal: [number, number, number] = [0, 1, 0];
+    const legacyPosition: [number, number, number] = [0, 0.9, 0];
+    const legacyRotation: [number, number, number, number] = [0, 0, 0, 1];
+    const legacyBone: [number, number, number, number] = [0, 0, 0, 1];
+    const legacyContactTarget: [number, number, number] = [0.2, 0, 0];
+    const legacyWarnings = ["initial-warning"];
+
+    const validated = validateCharacterPoseDocumentV3({
+      schemaVersion: 3,
+      poseId: "pose:freeze-check",
+      generationId: 2,
+      source: "manual",
+      root: { position: rootPosition, rotation: rootRotation },
+      bones: { leftUpperArm: boneQuat },
+      confidence: { overall: 1, regions: {}, joints: {} },
+      effectors: [{
+        id: "eff-hand",
+        bone: "leftHand",
+        target: effectorTarget,
+        rotation: effectorRotation,
+        poleTarget: effectorPole,
+        weight: 1,
+        pinned: true,
+      }],
+      contacts: [{
+        id: "c-foot",
+        kind: "ground",
+        bone: "leftFoot",
+        target: contactTarget,
+        normal: contactNormal,
+        weight: 1,
+        tolerance: 0.01,
+        mode: "support",
+      }],
+      fixedControllers: [],
+      regionWeights: {},
+      stylization: {
+        exaggeration: 0,
+        silhouetteWeight: 0,
+        preserveFootPlant: true,
+        dramaticImbalance: false,
+      },
+      sourceWarnings: [],
+      solveReceipt: null,
+      legacySource: {
+        candidateId: "pose:legacy",
+        generationId: 1,
+        source: "manual",
+        root: { position: legacyPosition, rotation: legacyRotation },
+        bones: { spine: legacyBone },
+        confidence: { overall: 1, regions: {}, joints: {} },
+        contacts: [{
+          id: "lc",
+          kind: "ground",
+          bone: "leftFoot",
+          target: legacyContactTarget,
+          weight: 1,
+          tolerance: 0.01,
+        }],
+        warnings: legacyWarnings,
+      },
+    });
+
+    rootPosition[0] = 99;
+    rootRotation[3] = -1;
+    boneQuat[0] = 1;
+    effectorTarget[1] = 88;
+    effectorRotation[2] = 0.5;
+    effectorPole[2] = 55;
+    contactTarget[0] = 77;
+    contactNormal[1] = -1;
+    legacyPosition[1] = 66;
+    legacyRotation[0] = 1;
+    legacyBone[1] = 1;
+    legacyContactTarget[0] = 55;
+    legacyWarnings.push("mutated-warning");
+
+    expect(validated.root.position).toEqual([0, 1, 0]);
+    expect(validated.root.rotation).toEqual([0, 0, 0, 1]);
+    expect(validated.bones.leftUpperArm).toEqual([0, 0.5, 0, Math.sqrt(0.75)]);
+    expect(validated.effectors[0]!.target).toEqual([0.4, 1.1, 0.2]);
+    expect(validated.effectors[0]!.rotation).toEqual([0, 0, 0, 1]);
+    expect(validated.effectors[0]!.poleTarget).toEqual([0, 1, -0.5]);
+    expect(validated.contacts[0]!.target).toEqual([0.1, 0, 0]);
+    expect(validated.contacts[0]!.normal).toEqual([0, 1, 0]);
+    expect(validated.legacySource!.root.position).toEqual([0, 0.9, 0]);
+    expect(validated.legacySource!.root.rotation).toEqual([0, 0, 0, 1]);
+    expect(validated.legacySource!.bones.spine).toEqual([0, 0, 0, 1]);
+    expect(validated.legacySource!.contacts[0]!.target).toEqual([0.2, 0, 0]);
+    expect(validated.legacySource!.warnings).toEqual(["initial-warning"]);
+
+    expect(Object.isFrozen(validated.root.position)).toBe(true);
+    expect(Object.isFrozen(validated.root.rotation)).toBe(true);
+    expect(Object.isFrozen(validated.bones.leftUpperArm)).toBe(true);
+    expect(Object.isFrozen(validated.effectors[0]!.target)).toBe(true);
+    expect(Object.isFrozen(validated.effectors[0]!.rotation)).toBe(true);
+    expect(Object.isFrozen(validated.effectors[0]!.poleTarget)).toBe(true);
+    expect(Object.isFrozen(validated.contacts[0]!.target)).toBe(true);
+    expect(Object.isFrozen(validated.contacts[0]!.normal)).toBe(true);
+    expect(Object.isFrozen(validated.legacySource)).toBe(true);
+    expect(Object.isFrozen(validated.legacySource!.root.position)).toBe(true);
+    expect(Object.isFrozen(validated.legacySource!.root.rotation)).toBe(true);
+    expect(Object.isFrozen(validated.legacySource!.bones.spine)).toBe(true);
+    expect(Object.isFrozen(validated.legacySource!.contacts[0]!.target)).toBe(true);
+    expect(Object.isFrozen(validated.legacySource!.warnings)).toBe(true);
   });
 
   it("clamps twist and elliptical swing independently", () => {
@@ -93,6 +209,58 @@ describe("character pose v3 foundation", () => {
       result.end[1] - result.joint[1],
       result.end[2] - result.joint[2],
     )).toBeCloseTo(1, 5);
+  });
+
+  it("clamps degenerate two-bone limbs to reachLimit along target direction with consistent stretch lengths", () => {
+    const unstretched = solveCharacterTwoBoneIk({
+      start: [0, 0, 0],
+      joint: [1, 0, 0],
+      end: [1, 0, 0],
+      target: [5, 0, 0],
+      pole: [0, 0, 1],
+      stretch: 1,
+    });
+    expect(unstretched.degenerate).toBe(true);
+    expect(unstretched.reachable).toBe(false);
+    expect(unstretched.clamped).toBe(true);
+    expect(unstretched.stretchScale).toBe(1);
+    expect(unstretched.effectiveUpperLength).toBeCloseTo(1, 6);
+    expect(unstretched.effectiveLowerLength).toBe(0);
+    expect(unstretched.solvedDistance).toBeCloseTo(1, 6);
+    expect(unstretched.end).toEqual([1, 0, 0]);
+    expect(unstretched.error).toBeCloseTo(4, 6);
+
+    const stretched = solveCharacterTwoBoneIk({
+      start: [0, 0, 0],
+      joint: [0, 0, 0],
+      end: [0, 2, 0],
+      target: [0, 10, 0],
+      pole: [0, 0, 1],
+      stretch: 1.5,
+    });
+    expect(stretched.degenerate).toBe(true);
+    expect(stretched.stretchScale).toBeCloseTo(1.5, 6);
+    expect(stretched.effectiveUpperLength).toBe(0);
+    expect(stretched.effectiveLowerLength).toBeCloseTo(3, 6);
+    expect(stretched.solvedDistance).toBeCloseTo(3, 6);
+    expect(stretched.end[1]).toBeCloseTo(3, 6);
+    expect(stretched.error).toBeCloseTo(7, 6);
+
+    const zeroLimb = solveCharacterTwoBoneIk({
+      start: [1, 2, 3],
+      joint: [1, 2, 3],
+      end: [1, 2, 3],
+      target: [4, 6, 3],
+      pole: [0, 0, 1],
+      stretch: 2,
+    });
+    expect(zeroLimb.degenerate).toBe(true);
+    expect(zeroLimb.stretchScale).toBe(1);
+    expect(zeroLimb.effectiveUpperLength).toBe(0);
+    expect(zeroLimb.effectiveLowerLength).toBe(0);
+    expect(zeroLimb.end).toEqual([1, 2, 3]);
+    expect(zeroLimb.solvedDistance).toBe(0);
+    expect(zeroLimb.error).toBeCloseTo(5, 6);
   });
 
   it("computes support margin and applies bounded ground/balance correction", () => {

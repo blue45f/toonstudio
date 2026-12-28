@@ -4,8 +4,11 @@ import { readPsd } from "ag-psd";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { studioKonvaRuntime as Konva } from "../render/studio-konva-runtime";
+import { CERAMIC_SHELVES, GALLERY_CURATOR, POTTERY_MENTOR, STAR_ATLAS_KEEPER, type AttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
+import { stageModelCreditLine } from "../contracts/studio-stage-render-credit";
+import { embedProvenanceMetadata } from "./studio-export-provenance-embed";
 
-import { exportPagePsd, type PsdExportEl } from "./studio-psd-export";
+import { exportPagePsd, type PsdExportEl, type PsdImageElLike } from "./studio-psd-export";
 
 const graph: PsdExportEl[] = [
   { id: "ink", type: "draw", points: [0, 0, 8, 8], opacity: 0.5 },
@@ -19,6 +22,17 @@ const graph: PsdExportEl[] = [
 
 function view(stage: InstanceType<typeof Konva.Stage>) {
   return [stage.width(), stage.height(), stage.x(), stage.y(), stage.scaleX(), stage.scaleY(), stage.rotation()];
+}
+
+function colorLayer(id: string, model: AttributedStageModel): PsdImageElLike {
+  return {
+    id, type: "image", x: 0, y: 0, width: 16, height: 24, bg3dLtBundleId: "workshop",
+    communityAssetCredit: {
+      assetId: "bg3d:" + model.id + ":workshop", assetVersion: model.sha256, authorName: model.provenance.author,
+      attributionText: model.provenance.attribution, licenseId: "cc-by-4.0", licenseLabel: model.provenance.license,
+      licenseUrl: model.provenance.licenseUrl, attributionRequired: true, commercialUse: true, containsAi: true,
+    },
+  };
 }
 
 describe("PSD live adjustment graph capture", () => {
@@ -54,6 +68,32 @@ describe("PSD live adjustment graph capture", () => {
 
   afterEach(() => {
     stage.destroy(); container.remove(); vi.restoreAllMocks();
+  });
+
+  it("합성한 LT 보조 레이어의 출처와 보정 정보를 보존하고 숨김·누락 레이어는 제외한다", async () => {
+    const elements = [
+      colorLayer("color", CERAMIC_SHELVES), colorLayer("missing", POTTERY_MENTOR),
+      { ...colorLayer("hidden", STAR_ATLAS_KEEPER), hidden: true },
+      { ...colorLayer("grouped", GALLERY_CURATOR), groupId: "off" },
+    ];
+    for (const element of elements) {
+      if (element.id !== "missing") content.add(new Konva.Rect({ studioElementId: element.id, width: 16, height: 24 }));
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = 16; canvas.height = 24;
+    vi.spyOn(stage, "toCanvas").mockReturnValue(canvas);
+    const result = await exportPagePsd(stage, [...elements, ...graph], 16, 24, 0.5, {
+      groups: [{ id: "off", name: "보이지 않는 인물", hidden: true }],
+    });
+    const file = embedProvenanceMetadata(new Uint8Array(await result.blob.arrayBuffer()), "psd", { tdmOptOut: true });
+    const parsed = readPsd(file.bytes, { skipLayerImageData: true, skipCompositeImageData: true });
+    const xmp = parsed.imageResources?.xmpMetadata ?? "";
+    const xml = new DOMParser().parseFromString(xmp, "application/xml");
+    expect(xml.getElementsByTagName("parsererror")).toHaveLength(0);
+    expect(xml.getElementsByTagName("dc:source")[0]?.textContent).toBe(stageModelCreditLine(CERAMIC_SHELVES));
+    expect(xml.getElementsByTagName("tsadjust:manifest")[0]?.textContent).toContain("adjustment<&>");
+    expect(xmp).not.toContain("blob:render-only-mask");
+    expect(parsed.children).toHaveLength(1);
   });
 
   it("encodes the final pixels once without duplicate source/background layers or double opacity", async () => {

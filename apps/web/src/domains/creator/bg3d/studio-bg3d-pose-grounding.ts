@@ -1,41 +1,22 @@
 import { Group, SkinnedMesh, Vector3, Vector4, type Object3D, type Skeleton } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { GALLERY_CURATOR, POTTERY_MENTOR, STAR_ATLAS_KEEPER } from "../contracts/studio-bg3d-attributed-props";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, createStudioBg3dThreePoseController,
 } from "./studio-background-3d-rig";
 import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";
 import { isStageFaceLayer, STAGE_HERO_FACE_TARGET_COUNT } from "./studio-stage-face-binding";
+import { matchesWorkshopLegs, workshopVertexCount } from "./studio-stage-workshop-skin";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
-type SoleDelta = (before: BgCustomModelInstance, after: BgCustomModelInstance) => number;
-const probes = new WeakMap<Object3D, { workshopVertices: number | undefined; measure: SoleDelta | null }>();
+interface SoleProbe {
+  delta(before: BgCustomModelInstance, after: BgCustomModelInstance): number;
+  unitSoleY?(pose?: StudioBg3dPoseLayer): number;
+}
+const probes = new WeakMap<Object3D, { workshopVertices: number | undefined; probe: SoleProbe | null }>();
 const affectsSole = /^mixamorig:?(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))$/u;
 const footNames = ["LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase"];
-
-// 같은 53관절 이름을 쓰는 외부 모델도 있다. 검증된 해시와 원본별 정점 수가 모두 맞아야 한다.
-const workshopVerticesByHash = new Map<string, number>([
-  [POTTERY_MENTOR.sha256, 38_004], [GALLERY_CURATOR.sha256, 35_618], [STAR_ATLAS_KEEPER.sha256, 35_377],
-]);
-
-function matchesWorkshopLegs(mesh: SkinnedMesh, vertices: number) {
-  const { bones } = mesh.skeleton;
-  if (bones.length !== 53 || mesh.geometry.getAttribute("position")?.count !== vertices) return false;
-  const named = new Map(bones.map(bone => [bone.name, bone]));
-  const root = named.get("Root"), hips = named.get("Hips");
-  if (named.size !== bones.length || !root || !hips || hips.parent !== root) return false;
-  for (const side of ["Left", "Right"]) {
-    let parent = hips;
-    for (const part of ["UpLeg", "Leg", "Foot", "ToeBase"]) {
-      const bone = named.get(side + part);
-      if (!bone || bone.parent !== parent) return false;
-      parent = bone;
-    }
-  }
-  return true;
-}
 
 function skinnedMeshes(root: Object3D) {
   const skins: SkinnedMesh[] = [];
@@ -81,7 +62,7 @@ function collectSoleVertices(mesh: SkinnedMesh, minimumWeight: number) {
   return { vertices, influences };
 }
 
-function createSoleHeightProbe(root: Object3D, workshopVertices?: number): SoleDelta | null {
+function createSoleHeightProbe(root: Object3D, workshopVertices?: number): SoleProbe | null {
   const skins = skinnedMeshes(root);
   const skin = skins.length === 1 ? skins[0] : undefined;
   if (workshopVertices !== undefined) {
@@ -102,12 +83,29 @@ function createSoleHeightProbe(root: Object3D, workshopVertices?: number): SoleD
   const keys = new Set(collectStudioBg3dThreeJoints(root).filter(joint => affectsSole.test(joint.name)).map(joint => joint.key));
   const moved = ({ pose }: BgCustomModelInstance) => pose?.enabled && pose.weight > 0
     && pose.joints.some(({ jointKey, rotationOffset: [x, y, z] }) => keys.has(jointKey) && (x !== 0 || y !== 0 || z !== 0));
-  let measure: SoleDelta | null | undefined;
-  return (before, after) => {
-    if (!moved(before) && !moved(after)) return 0;
-    if (measure === undefined) measure = createPoseDelta(root, skins);
-    return measure?.(before, after) ?? 0;
+  let probe: SoleProbe | null | undefined;
+  return {
+    delta(before, after) {
+      if (!moved(before) && !moved(after)) return 0;
+      if (probe === undefined) probe = createPoseDelta(root, skins);
+      return probe?.delta(before, after) ?? 0;
+    },
   };
+}
+
+function soleProbe(root: Object3D, workshopVertices?: number) {
+  let cached = probes.get(root);
+  if (!cached || cached.workshopVertices !== workshopVertices) {
+    cached = { workshopVertices, probe: createSoleHeightProbe(root, workshopVertices) };
+    probes.set(root, cached);
+  }
+  return cached.probe;
+}
+
+/** 원고의 현재 자세를 읽는다. 수평 회전과 배율을 제외하면 키를 연속으로 바꿔도 같은 밑창 측정값을 쓴다. */
+export function workshopUnitSoleY(root: Object3D, verifiedHash: string, pose?: StudioBg3dPoseLayer) {
+  const vertices = workshopVertexCount(verifiedHash);
+  return vertices === undefined ? undefined : soleProbe(root, vertices)?.unitSoleY?.(pose);
 }
 
 /** 렌더링 중인 복제본이나 여러 인물이 공유하는 원본에 시험 포즈를 적용하지 않는다. */
@@ -127,7 +125,7 @@ export function cloneStudioBg3dPoseRig(root: Object3D, skins: readonly SkinnedMe
   return { copy, copies };
 }
 
-function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[], minimumFootWeight = 0): SoleDelta | null {
+function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[], minimumFootWeight = 0): SoleProbe | null {
   const rig = cloneStudioBg3dPoseRig(root, skins);
   if (!rig) return null;
   const { copy, copies } = rig;
@@ -148,7 +146,7 @@ function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[], minimumF
   const frame = new Group().add(copy);
   const vertex = new Vector3();
   const heights = new Map<string, number>();
-  const measure = ({ rotation, scale, pose }: BgCustomModelInstance) => {
+  const measure = ({ rotation, scale, pose }: Pick<BgCustomModelInstance, "rotation" | "scale" | "pose">) => {
     const active = pose?.enabled && pose.weight > 0 ? pose.joints.filter(joint => keys.has(joint.jointKey)) : [];
     const key = JSON.stringify([rotation, scale, active.length ? pose?.weight : 0, active]);
     const cached = heights.get(key);
@@ -169,7 +167,10 @@ function createPoseDelta(root: Object3D, skins: readonly SkinnedMesh[], minimumF
     if (Number.isFinite(min)) heights.set(key, min);
     return min;
   };
-  return (before, after) => measure(before) - measure(after);
+  return {
+    delta: (before, after) => measure(before) - measure(after),
+    unitSoleY: pose => measure({ rotation: [0, 0, 0], scale: [1, 1, 1], pose }),
+  };
 }
 
 /** 기본 인물은 얼굴과 몸·신발이 별도 메시다. 밑창에 변위가 있거나 출처를 모르는 키가 섞이면 보정하지 않는다. */
@@ -203,25 +204,20 @@ export function groundBgCustomModelPose(
   const { constraints, morph } = previous;
   if (!root || previous.parentId || previous.linkedSourceId || previous.locked || previous.animation
     || (constraints?.enabled && (constraints.aims.length || constraints.twoBoneIks.length))) return next;
-  const workshopVertices = verifiedHash ? workshopVerticesByHash.get(verifiedHash) : undefined;
+  const workshopVertices = workshopVertexCount(verifiedHash);
   try {
     if (!canMeasureSole(root, morph) || (next.morph !== morph && !canMeasureSole(root, next.morph))) return next;
-    let probe = probes.get(root);
-    if (!probe || probe.workshopVertices !== workshopVertices) {
-      probe = { workshopVertices, measure: createSoleHeightProbe(root, workshopVertices) };
-      probes.set(root, probe);
-    }
-    const { measure } = probe;
-    if (!measure) return next;
+    const probe = soleProbe(root, workshopVertices);
+    if (!probe) return next;
     // 다리를 그대로 둬도 강도·활성화에 따라 점프 높이는 달라진다. 밑창 측정 캐시와 분리한다.
-    const delta = measure(previous, next) + (stageSoleLift(next) - stageSoleLift(previous));
+    const delta = probe.delta(previous, next) + (stageSoleLift(next) - stageSoleLift(previous));
     const [x, y, z] = next.position;
     const height = y + delta;
     if (!Number.isFinite(height) || Math.abs(height) > 10_000 || Math.abs(delta) < 1e-9) return next;
     return { ...next, position: [x, height, z] };
   } catch {
     // 외부 모델의 손상된 스킨은 해당 원본에서만 자동 접지를 끄고 포즈 편집은 보존한다.
-    probes.set(root, { workshopVertices, measure: null });
+    probes.set(root, { workshopVertices, probe: null });
     return next;
   }
 }

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { extractCheckpointVisualPreview } from "./checkpoint/checkpoint-visual-compare";
 import { parseStudioProjectFile } from "./project/project-file";
 import { studioRevisionCurrentLocation } from "./workspace/revision-compare-location";
 import { diffStudioProjectRevisions } from "./workspace/revision-diff";
@@ -247,5 +248,55 @@ describe("StudioRevisionCompareView", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain("서버 revision이 변경됐어요");
     expect(html).toContain("다시 비교");
+  });
+
+  it("renders checkpoint visual comparison side-by-side controls and suppresses server-only unsaved banners", () => {
+    const beforeProject = project("1화 선화", "이전 대사", 20);
+    const afterProject = project("1화 채색", "수정된 대사", 80);
+    const localDiff: StudioServerRevisionComparison = {
+      targetRevision: 2,
+      baseRevision: 1,
+      localToTarget: diffStudioProjectRevisions(beforeProject, afterProject),
+      serverToLocal: diffStudioProjectRevisions(beforeProject, beforeProject),
+      publicationImpact: { statusChange: null, changedRelations: [] },
+      pageLabels: { "page-1": "첫 만남" },
+    };
+    const html = renderView({
+      compareMode: "checkpoint",
+      targetRevision: 2,
+      baseRevision: 1,
+      comparison: localDiff,
+      headerSubtitle: "기준: 1화 선화 ↔ 선택: 1화 채색",
+      backButtonLabel: "저장 기록 목록으로 돌아가기",
+      restoreButtonLabel: "이 시점 복원",
+      restoreFooterNote: "복원을 누르면 선택한 저장 시점을 불러올지 확인 창이 열려요.",
+      allowRestoreWithoutDiff: true,
+      visualCompare: {
+        before: {
+          id: "cp-1",
+          label: "1화 선화",
+          createdAt: "2026-12-27T05:00:00.000Z",
+          preview: extractCheckpointVisualPreview(beforeProject),
+        },
+        after: {
+          id: "cp-2",
+          label: "1화 채색",
+          createdAt: "2026-12-27T05:20:00.000Z",
+          preview: extractCheckpointVisualPreview(afterProject),
+        },
+      },
+      textDiffEntries: [
+        { id: "page-1:dialogue-1", label: "첫 만남 · 대사", beforeText: "이전 대사", afterText: "수정된 대사" },
+      ],
+    });
+    expect(html).toContain('data-testid="studio-revision-visual-compare"');
+    expect(html).toContain("기준 · 1화 선화");
+    expect(html).toContain("선택 · 1화 채색");
+    expect(html).toContain("나란히");
+    expect(html).toContain("슬라이더");
+    expect(html).toContain("이 시점 복원");
+    expect(html).toContain("1화 선화 → 1화 채색");
+    expect(html).not.toContain("서버에 저장되지 않은 변경은 감지되지 않았어요");
+    expect(html).not.toContain("backdrop-blur");
   });
 });

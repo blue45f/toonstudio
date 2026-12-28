@@ -1434,6 +1434,59 @@ describe("verified GLB Three.js safety boundary", () => {
     expect(mesh.morphTargetInfluences[0]).toBeCloseTo(0.1);
   });
 
+  it("교체한 배역의 뼈 텍스처만 한 번 해제하고 원본과 다른 배역의 자원은 보존한다", async () => {
+    const { clone } = await vi.importActual<typeof import("three/examples/jsm/utils/SkeletonUtils.js")>(
+      "three/examples/jsm/utils/SkeletonUtils.js",
+    );
+    threeLoaderMocks.skeletonClone.mockImplementation(clone);
+    const geometry = triangleGeometry(1);
+    const map = new THREE.Texture();
+    const material = new THREE.MeshBasicMaterial({ map });
+    const source = new THREE.SkinnedMesh(geometry, material);
+    const bone = new THREE.Bone();
+    source.add(bone);
+    source.bind(new THREE.Skeleton([bone]));
+    const root = new THREE.Group().add(source);
+
+    const first = await createStudioBg3dEditableThreeClone(root);
+    const second = await createStudioBg3dEditableThreeClone(root);
+    const actor = first.root.children[0];
+    const other = second.root.children[0];
+    if (!(actor instanceof THREE.SkinnedMesh) || !(other instanceof THREE.SkinnedMesh)) {
+      throw new Error("두 배역의 스킨 메시가 필요합니다.");
+    }
+    expect(actor.skeleton).not.toBe(source.skeleton);
+    expect(actor.skeleton).not.toBe(other.skeleton);
+    expect(actor.skeleton.bones[0]).toBe(actor.children[0]);
+    expect(actor.skeleton.bones[0]).not.toBe(bone);
+    expect(actor.geometry).toBe(geometry);
+    const watchTexture = (skeleton: THREE.Skeleton) => {
+      skeleton.computeBoneTexture();
+      if (!skeleton.boneTexture) throw new Error("뼈 텍스처가 만들어지지 않았습니다.");
+      return vi.spyOn(skeleton.boneTexture, "dispose");
+    };
+    const originalTexture = watchTexture(source.skeleton);
+    const actorTexture = watchTexture(actor.skeleton);
+    const otherTexture = watchTexture(other.skeleton);
+    const actorDispose = vi.spyOn(actor.skeleton, "dispose");
+    const shared = [vi.spyOn(geometry, "dispose"), vi.spyOn(material, "dispose"), vi.spyOn(map, "dispose")];
+
+    // 교체 직전에 원래 메시가 빠지고 다른 배역이 들어와도 최초 소유한 자원만 정리한다.
+    actor.removeFromParent();
+    first.root.add(second.root);
+    first.dispose();
+    first.dispose();
+    expect(actorDispose).toHaveBeenCalledOnce();
+    expect(actorTexture).toHaveBeenCalledOnce();
+    expect(actor.skeleton.boneTexture).toBeNull();
+    expect(otherTexture).not.toHaveBeenCalled();
+    second.dispose();
+    expect(otherTexture).toHaveBeenCalledOnce();
+    expect(originalTexture).not.toHaveBeenCalled();
+    for (const release of shared) expect(release).not.toHaveBeenCalled();
+    disposeStudioBg3dThreeResources(root);
+  });
+
   it("isolates editable instance materials while keeping geometry and textures cache-owned", async () => {
     const geometry = triangleGeometry(1);
     const texture = new THREE.Texture();

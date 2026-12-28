@@ -11,6 +11,8 @@ import {
   Req,
 } from "@nestjs/common";
 
+import { validateBusinessInquiryInput } from "@toonstudio/contracts/business-inquiry";
+
 import { createAnonymousClientLimiter } from "../auth/anonymous-client-limit";
 
 import { BusinessInquiryService } from "./business-inquiry.service";
@@ -32,6 +34,8 @@ export class BusinessInquiryController {
   @Post("business/inquiries")
   @Header("Cache-Control", "no-store, max-age=0")
   async createInquiry(@Body() body: unknown, @Req() request?: Request) {
+    // 허니팟 입력은 공용 NAT IP 한도를 소모하지 않도록 limiter 앞에서 즉시 종결한다(service에서 최종 저장 검증을 수행).
+    if (validateBusinessInquiryInput(body).spam) return { received: true } as const;
     if (request) createInquiryLimiter.enforce(request);
     return this.service.create(body);
   }

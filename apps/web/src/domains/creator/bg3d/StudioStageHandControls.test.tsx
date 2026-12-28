@@ -51,9 +51,9 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
   const commands: boolean[] = [];
   const onNotice = vi.fn();
   const finish = vi.fn();
-  const draw = (id: string, busy: boolean) => {
+  const draw = (id: string, busy: boolean, selectedModel = modelId) => {
     const actor: BgCustomModelInstance = {
-      id, modelId, name: "서윤", pose: layer,
+      id, modelId: selectedModel, name: "서윤", pose: layer,
       position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
     };
     const h: StudioUnifiedStageHostLike = {
@@ -78,9 +78,9 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
   const { rerender } = render(draw("lead", false));
   return {
     commands, onNotice, finish, saved: () => layer,
-    show: (saved = layer, id = "lead", busy = false) => {
+    show: (saved = layer, id = "lead", busy = false, selectedModel = modelId) => {
       layer = saved;
-      rerender(draw(id, busy));
+      rerender(draw(id, busy, selectedModel));
     },
   };
 }
@@ -271,6 +271,30 @@ describe("장면 손가락 조절", () => {
     fireEvent.click(toggle);
     expect(controls.finish).toHaveBeenCalledTimes(4);
     expect(controls.commands).toEqual([true, true, false, false, false, false, false]);
+  });
+
+  it.each(["반대 손", "같은 자리의 다른 모델"])("대상을 바꾸면(%s) 남은 포인터 입력은 새 손에 적용하지 않는다", target => {
+    const controls = mount();
+    fireEvent.click(button("왼손"));
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    const previous = slider("손가락 쥐기");
+    const pointer = { pointerId: 4, button: 0 };
+    fireEvent.pointerDown(previous, pointer);
+    fireEvent.input(previous, { target: { value: "36" } });
+    controls.show();
+    expect(slider("손가락 쥐기")).toBe(previous);
+    if (target === "반대 손") fireEvent.click(button("오른손"));
+    else controls.show(controls.saved(), "lead", false, "webtoon-jun");
+    const current = slider("손가락 쥐기");
+    expect(current).not.toBe(previous);
+    expect(current.closest("details")?.open).toBe(true);
+    expect(controls.finish).toHaveBeenCalledExactlyOnceWith("lead");
+    fireEvent.input(previous, { target: { value: "96" } });
+    fireEvent.pointerUp(previous, pointer);
+    expect(controls.commands).toEqual([false]);
+    fireEvent.input(current, { target: { value: "58" } });
+    expect(controls.commands).toEqual([false, true]);
+    expect(controls.finish).toHaveBeenCalledTimes(1);
   });
 
   it("왼손 쥐기가 0%일 때 바깥 패널을 접고 오른손을 조절해도 검지 선택을 보존한다", () => {

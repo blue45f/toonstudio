@@ -19,6 +19,8 @@
 }
 
 #main-content > .site-notice-slot:not(:empty) {
+  position: relative;
+  z-index: 140;
   flex: none;
 }
 

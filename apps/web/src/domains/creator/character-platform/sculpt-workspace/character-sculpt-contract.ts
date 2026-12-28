@@ -25,6 +25,7 @@ import type {
 import type { CharacterEyeHighlightLookV3 } from "../../contracts/character-document/character-eye-highlight";
 import type { CharacterSlotSelectionV2 } from "../document/character-document";
 import type { CostumeSlot } from "../../vrm/studio-vrm-costume";
+import type { HairClipSide } from "../../vrm/studio-vrm-prop-anchors";
 import type { StudioVrmSemanticFaceMorphControl, StudioVrmSemanticFaceMorphProvider } from "../../vrm/studio-vrm-semantic-face-morph";
 import type { WardrobeSlot } from "../../vrm/studio-vrm-wardrobe";
 
@@ -435,7 +436,10 @@ export type CharacterApplyStep =
   | { readonly kind: "wardrobe-equip"; readonly slot: WardrobeSlot; readonly itemId: string | null; readonly color?: string }
   | { readonly kind: "wardrobe-set"; readonly setId: string }
   | { readonly kind: "costume-visibility"; readonly slots: readonly CostumeSlot[]; readonly visible: boolean }
-  | { readonly kind: "prop-add"; readonly propId: string; readonly color?: string; readonly selection?: CharacterSlotSelectionV2 }
+  | {
+    readonly kind: "prop-add"; readonly propId: string; readonly color?: string;
+    readonly selection?: CharacterSlotSelectionV2; readonly clipSide?: HairClipSide;
+  }
   | { readonly kind: "prop-remove"; readonly propId: string }
   | { readonly kind: "expression-preset"; readonly presetId: string }
   | { readonly kind: "pose-preset"; readonly presetId: string; readonly mirror?: boolean }

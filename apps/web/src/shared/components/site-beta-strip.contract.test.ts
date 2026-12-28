@@ -17,5 +17,6 @@ describe("첫 방문 안내가 편집기 위에 놓일 때", () => {
     expect(declarations('.route-stage:has([data-studio-editor="true"])')).toBe("flex: 1 1 0; min-height: 0;");
     // 휴대전화의 편집기에는 `min-height: 100svh`가 따로 걸려 있어 함께 풀어야 한다.
     expect(declarations('.site-notice-slot:not(:empty)) [data-studio-editor="true"]')).toBe("height: 100%; min-height: 0; max-height: 100%;");
+    expect(declarations('#main-content > .site-notice-slot:not(:empty)')).toContain("z-index: 140");
   });
 });

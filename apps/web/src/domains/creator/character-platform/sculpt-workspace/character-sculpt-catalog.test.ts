@@ -21,6 +21,8 @@ import {
   searchCharacterSlotEntries,
 } from "./character-sculpt-catalog";
 import { CHARACTER_SLOT_KINDS } from "./character-sculpt-contract";
+import { discoverCharacterEntries } from "./character-sculpt-discovery";
+import { arrangeCharacterPoseShelf, characterPoseGroupForOrder, listCharacterPerformanceEntries } from "./character-sculpt-performance";
 
 import type { CharacterCapabilityProfile, CharacterSlotEntry, CharacterSlotKind } from "./character-sculpt-contract";
 import type { ThreeLike } from "../../vrm/studio-vrm-props";
@@ -425,6 +427,55 @@ describe("character shaper catalog — runtime coverage", () => {
     for (const child of object.children) {
       expect(child.rotation.z).not.toBe(0);
       expect(Math.sign(child.rotation.z)).toBe(-Math.sign(child.position.x));
+    }
+  });
+});
+
+describe("캐릭터 작업실 포즈 검색", () => {
+  const entries = listCharacterSlotEntries("pose");
+  const find = (query: string) => discoverCharacterEntries(entries, {
+    query, tag: null, collection: "all", favorites: new Set(), selected: new Set(), onlyAvailable: false,
+    availability: new Map(), tagLabels: CHARACTER_GENRE_TAG_LABELS,
+  });
+
+  it("72종 모두 띄어쓰기 없이 찾아도 원래 카드와 적용 ID를 유지한다", () => {
+    const poses = [...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS];
+    expect(poses).toHaveLength(72);
+    expect(entries).toHaveLength(72);
+    for (const pose of poses) {
+      const card = find(pose.label.replace(/\s+/gu, "")).find(item => item.id === `pose:${pose.id}`);
+      expect(card, pose.label).toBe(findCharacterSlotEntry(`pose:${pose.id}`));
+      expect(card?.apply).toEqual({ kind: "pose", presetId: pose.id });
+    }
+  });
+
+  it.each([
+    ["엄지 척", ["xp_thumbs_up"]], ["따봉", ["xp_thumbs_up"]], ["손가락하트", ["xp_finger_heart"]],
+    ["브이", ["xp_double_v", "xp_victory"]], ["브이사인", ["xp_double_v", "xp_victory"]],
+    ["승리 V", ["xp_victory"]], ["의자", ["xp_chair_sit"]], ["의자에앉기", ["xp_chair_sit"]],
+    ["전화", ["xp_phone_look", "xp_phone_selfie"]], ["통화", []], ["양반 다리", ["xp_meditate"]],
+    ["질주", ["xp_sprint"]], ["전력질주", ["xp_sprint"]], ["고민", ["xp_chin_rest", "xp_think_chin"]],
+    ["턱 고개", ["xp_think_chin"]], ["옆 기대", ["xp_side_lean"]],
+    ["한손 허리", ["xp_one_hand_hip"]], ["양손 허리", ["xp_hands_on_hips"]],
+    ["짚기", ["xp_hands_on_hips", "xp_one_hand_hip", "xp_think_chin"]],
+    ["허리짚기", ["xp_hands_on_hips", "xp_one_hand_hip"]],
+  ] as const)("‘%s’의 검색 결과는 적용할 포즈와 순서가 같다", (query, ids) => {
+    const expected = ids.map(id => "pose:" + id);
+    expect(find(query).map(item => item.id)).toEqual(expected);
+    expect(searchCharacterSlotEntries("pose", query).map(item => item.id)).toEqual(expected);
+  });
+
+  it("양반다리는 원래 감정 순서를 유지하고 앉기 필터와 빠른 목록에도 한 번씩 나온다", () => {
+    const seats = arrangeCharacterPoseShelf(entries, "sitting", false);
+    expect(seats[0].id).toBe("pose:xp_chair_sit");
+    expect(seats.at(-1)?.id).toBe("pose:xp_meditate");
+    const results = find("양반다리");
+    expect(results).toHaveLength(1);
+    expect(characterPoseGroupForOrder(results[0].order)).toBe("emotion");
+    for (const group of CHARACTER_POSE_GROUPS) {
+      const expected = group.id === "emotion" || group.id === "sitting" ? results : [];
+      expect(arrangeCharacterPoseShelf(results, group.id, true)).toEqual(expected);
+      expect(listCharacterPerformanceEntries(entries, "pose", group.id).filter(item => item.id === "pose:xp_meditate")).toEqual(expected);
     }
   });
 });

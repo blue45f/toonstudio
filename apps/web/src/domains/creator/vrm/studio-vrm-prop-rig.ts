@@ -8,6 +8,9 @@ import { measuredHeadSocketFields, measureStudioVrmHeadSurface, studioVrmHeadwea
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
 import { measurePalmDepth, phoneGripPose } from "./studio-vrm-phone-grip";
 import { measuredPropGripSocket } from "./studio-vrm-everyday-grip";
+import {
+  activeBackpackFit, BACKPACK_ARM_SPAN_M, backpackSocket, measureVrmBackpackFit, type VrmBackpackFit,
+} from "./studio-vrm-backpack-fit";
 import { hairClipSide, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import {
   VRM_PROP_GRIP_FIT_MAX,
@@ -50,60 +53,17 @@ export interface VrmPropRigMetrics {
    * handSockets 와 같이 본 로컬이라 루트 체형 스케일과 중복 적용하지 않는다.
    */
   faceSocket: VrmPropFaceSocket;
+  /** 실측한 가슴 본이 있는 모델에서 자동 백팩에만 적용한다. */
+  backpack?: VrmBackpackFit;
   boneWorldPositions: Partial<Record<VrmPropMetricBone, Vec3>>;
   sources: Record<Exclude<PropFitReference, "none">, PropMetricSource>;
   missingBones: VrmPropMetricBone[];
 }
 
-export type VrmPropMetricBone =
-  | "hips"
-  | "head"
-  | "neck"
-  | "leftShoulder"
-  | "rightShoulder"
-  | "leftHand"
-  | "rightHand"
-  | "leftLowerArm"
-  | "rightLowerArm"
-  | "leftThumbMetacarpal"
-  | "rightThumbMetacarpal"
-  | "leftThumbProximal"
-  | "rightThumbProximal"
-  | "leftThumbDistal"
-  | "rightThumbDistal"
-  | "leftIndexProximal"
-  | "rightIndexProximal"
-  | "leftIndexIntermediate"
-  | "rightIndexIntermediate"
-  | "leftIndexDistal"
-  | "rightIndexDistal"
-  | "leftMiddleProximal"
-  | "rightMiddleProximal"
-  | "leftMiddleIntermediate"
-  | "rightMiddleIntermediate"
-  | "leftMiddleDistal"
-  | "rightMiddleDistal"
-  | "leftRingProximal"
-  | "rightRingProximal"
-  | "leftRingIntermediate"
-  | "rightRingIntermediate"
-  | "leftRingDistal"
-  | "rightRingDistal"
-  | "leftLittleProximal"
-  | "rightLittleProximal"
-  | "leftLittleIntermediate"
-  | "rightLittleIntermediate"
-  | "leftLittleDistal"
-  | "rightLittleDistal"
-  | "leftUpperLeg"
-  | "rightUpperLeg"
-  | "leftFoot"
-  | "rightFoot";
-
 export const PROP_RIG_FIT_MIN = 0.25;
 export const PROP_RIG_FIT_MAX = 4;
 
-const METRIC_BONES: readonly VrmPropMetricBone[] = [
+const METRIC_BONES = [
   "hips",
   "head",
   "neck",
@@ -147,7 +107,9 @@ const METRIC_BONES: readonly VrmPropMetricBone[] = [
   "rightUpperLeg",
   "leftFoot",
   "rightFoot",
-] as const;
+] as const satisfies readonly VRMHumanBoneName[];
+
+export type VrmPropMetricBone = (typeof METRIC_BONES)[number];
 
 const FALLBACK_HAND_SOCKETS: Record<PropHandBone, VrmPropHandSocket> = {
   leftHand: {
@@ -193,7 +155,7 @@ const FALLBACK_METRICS: Omit<VrmPropRigMetrics, "boneWorldPositions" | "handSock
 
 type NumericMetricKey = Exclude<
   keyof VrmPropRigMetrics,
-  "boneWorldPositions" | "handSockets" | "faceSocket" | "sources" | "missingBones"
+  "boneWorldPositions" | "handSockets" | "faceSocket" | "backpack" | "sources" | "missingBones"
 >;
 
 const METRIC_RANGES: Record<NumericMetricKey, readonly [number, number]> = {
@@ -269,6 +231,17 @@ function sanitizeHandSocket(value: unknown, fallback: VrmPropHandSocket): VrmPro
   };
 }
 
+function sanitizeBackpackFit(raw: VrmBackpackFit | undefined): VrmBackpackFit | undefined {
+  if (!raw || (raw.source !== "derived" && raw.source !== "measured")) return;
+  const position = vec3(raw.position), metresPerUnit = vec3(raw.metresPerUnit);
+  const rotationQuaternion = quaternionTuple(raw.rotationQuaternion);
+  const armSpanM = finite(raw.armSpanM);
+  if (!position || !metresPerUnit || !rotationQuaternion || armSpanM === null
+    || armSpanM < 0.04 || armSpanM > 1.4 || metresPerUnit.some(unit => unit < 0.01 || unit > 100)
+    || position.some((offset, axis) => Math.abs(offset * metresPerUnit[axis]) > 2)) return;
+  return { position, rotationQuaternion, metresPerUnit, armSpanM, source: raw.source };
+}
+
 /** 저장값·외부 모델에서 들어온 NaN/극단값을 렌더링에 안전한 범위로 정규화한다. */
 export function sanitizeVrmPropRigMetrics(raw: unknown): VrmPropRigMetrics {
   const value = raw && typeof raw === "object" ? raw as Partial<VrmPropRigMetrics> : {};
@@ -285,6 +258,7 @@ export function sanitizeVrmPropRigMetrics(raw: unknown): VrmPropRigMetrics {
   const rawHandSockets: Partial<VrmPropRigMetrics["handSockets"]> =
     value.handSockets && typeof value.handSockets === "object" ? value.handSockets : {};
   const rawSources = value.sources && typeof value.sources === "object" ? value.sources : FALLBACK_METRICS.sources;
+  const backpack = sanitizeBackpackFit(value.backpack);
   return {
     avatarHeight: sanitizedMetric(value.avatarHeight, FALLBACK_METRICS.avatarHeight, METRIC_RANGES.avatarHeight),
     hand: sanitizedMetric(value.hand, FALLBACK_METRICS.hand, METRIC_RANGES.hand),
@@ -302,6 +276,7 @@ export function sanitizeVrmPropRigMetrics(raw: unknown): VrmPropRigMetrics {
       ...sanitizeHandSocket(value.faceSocket, FALLBACK_FACE_SOCKET),
       ...measuredHeadSocketFields(value.faceSocket),
     },
+    ...(backpack && { backpack }),
     boneWorldPositions,
     sources: {
       avatarHeight: metricSource(rawSources.avatarHeight, "fallback"),
@@ -338,6 +313,11 @@ export function scaleVrmPropRigMetrics(
     eyeDistance: metrics.eyeDistance * width,
     shoulder: metrics.shoulder * width,
     hip: metrics.hip * width,
+    ...(metrics.backpack && { backpack: {
+      ...metrics.backpack,
+      armSpanM: metrics.backpack.armSpanM * width,
+      metresPerUnit: scalePosition(metrics.backpack.metresPerUnit),
+    } }),
     boneWorldPositions: Object.fromEntries(
       Object.entries(metrics.boneWorldPositions).map(([bone, position]) => [bone, scalePosition(position)])
     ),
@@ -492,6 +472,26 @@ export function measureFaceSocket(
   };
 }
 
+/** 누락되거나 손상된 본이 있어도 다른 관절의 실측치는 유지한다. */
+function measurePropBones(humanoid: VRM["humanoid"]) {
+  const boneWorldPositions: Partial<Record<VrmPropMetricBone, Vec3>> = {};
+  const boneNodes: Partial<Record<VrmPropMetricBone, THREE.Object3D>> = {};
+  for (const bone of METRIC_BONES) {
+    try {
+      const node = humanoid.getNormalizedBoneNode(bone);
+      if (!node) continue;
+      boneNodes[bone] = node;
+      const position = node.getWorldPosition(new THREE.Vector3());
+      if ([position.x, position.y, position.z].every(Number.isFinite)) {
+        boneWorldPositions[bone] = [position.x, position.y, position.z];
+      }
+    } catch {
+      // 개별 잘못된 본은 버리고 나머지 실측값을 계속 사용한다.
+    }
+  }
+  return { boneWorldPositions, boneNodes };
+}
+
 /**
  * 정규화 humanoid rest pose의 핵심 본을 world-space에서 측정한다.
  * 손가락/발 본이 없는 불완전 VRM도 부분 실측 + 카탈로그 기준 폴백으로 계속 사용할 수 있다.
@@ -506,22 +506,7 @@ export function measureVrmPropRigMetrics(vrm: VRM): VrmPropRigMetrics {
     return sanitizeVrmPropRigMetrics(null);
   }
 
-  const boneWorldPositions: Partial<Record<VrmPropMetricBone, Vec3>> = {};
-  const boneNodes: Partial<Record<VrmPropMetricBone, THREE.Object3D>> = {};
-  for (const bone of METRIC_BONES) {
-    try {
-      const node = humanoid.getNormalizedBoneNode(bone as VRMHumanBoneName);
-      if (!node) continue;
-      boneNodes[bone] = node;
-      const position = node.getWorldPosition(new THREE.Vector3());
-      if ([position.x, position.y, position.z].every(Number.isFinite)) {
-        boneWorldPositions[bone] = [position.x, position.y, position.z];
-      }
-    } catch {
-      // 개별 잘못된 본은 버리고 나머지 실측값을 계속 사용한다.
-    }
-  }
-
+  const { boneWorldPositions, boneNodes } = measurePropBones(humanoid);
   const neckToHead = distance(boneWorldPositions.neck, boneWorldPositions.head);
   const [boneHead, boneHeadSource] = measuredOrFallback(
     neckToHead === null ? null : neckToHead * 1.2,
@@ -598,6 +583,7 @@ export function measureVrmPropRigMetrics(vrm: VRM): VrmPropRigMetrics {
     hip,
     handSockets,
     faceSocket,
+    backpack: measureVrmBackpackFit(vrm),
     boneWorldPositions,
     sources: {
       avatarHeight: heightMeasured === null ? "fallback" : heightSource,
@@ -647,10 +633,12 @@ export function getPropFitStatus(
   instance: PropInstance,
   metrics: VrmPropRigMetrics
 ): PropFitStatus {
-  const profile = safeFitProfile(def.fit);
+  // VRM의 shoulder는 쇄골 안쪽일 수 있다. 백팩의 끈 간격은 실제 양쪽 팔뿌리 간격에 맞춘다.
+  const backpack = activeBackpackFit(def, instance, metrics.backpack);
+  const profile = safeFitProfile(backpack ? { ...def.fit, designReference: BACKPACK_ARM_SPAN_M } : def.fit);
   const autoScale = instance.rig?.autoScale ?? false;
   const reference = profile.reference;
-  const measured = fitMetric(metrics, reference, instance.bone);
+  const measured = backpack?.armSpanM ?? fitMetric(metrics, reference, instance.bone);
   if (!autoScale || reference === "none") {
     return {
       kind: "manual",
@@ -666,12 +654,16 @@ export function getPropFitStatus(
   }
 
   const requestedScale = measured / profile.designReference;
-  const fitScale = clamp(requestedScale, profile.minScale, profile.maxScale);
+  // 양쪽 팔뿌리가 먼 체형도 가방이 골반을 덮지 않도록 원본 높이(403mm)를 키의 약 1/5로 제한한다.
+  const maxScale = backpack && metrics.sources.avatarHeight === "measured"
+    ? clamp(metrics.avatarHeight * 0.215 / 0.403, profile.minScale, profile.maxScale)
+    : profile.maxScale;
+  const fitScale = clamp(requestedScale, profile.minScale, maxScale);
   const wasClamped = Math.abs(requestedScale - fitScale) > 1e-6;
   const source = reference === "hand"
     ? metrics.sources.hand
     : metrics.sources[reference as Exclude<PropFitReference, "none">];
-  const usedFallback = source === "fallback";
+  const usedFallback = backpack ? false : source === "fallback";
   const exact = Math.abs(fitScale - 1) <= 0.025;
   const kind: PropFitStatusKind = wasClamped ? "clamped" : usedFallback ? "fallback" : exact ? "exact" : "adjusted";
   const label = kind === "clamped"
@@ -817,7 +809,9 @@ export function resolvePropAttachment(
   const baseScale = clamp(finite(def.defaultScale) ?? 1, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
   const scale = clamp(baseScale * fit.fitScale * deltaScale, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
   const measuredGrip = measuredPropGripSocket(def.id, anchor, targetHand, metrics, scale, rig.mode === "auto");
-  const activeSocket = measuredGrip ?? handSocket ?? headwearSocket ?? faceSocket;
+  const backpack = activeBackpackFit(def, instance, metrics.backpack);
+  const activeSocket = measuredGrip ?? handSocket ?? headwearSocket ?? faceSocket
+    ?? (backpack && backpackSocket(backpack, anchor, scale));
   const socketBasis = activeSocket
     ? new THREE.Quaternion(...activeSocket.rotationQuaternion).normalize()
     : new THREE.Quaternion();

@@ -8,7 +8,9 @@ import type { ShortHairLock } from "./studio-vrm-short-hair";
 /** 조합한 가닥에 같은 커트가 적용되도록 편집기와 내보내기가 함께 읽는 형상 정보. */
 export type AvatarForgeHairCut = {
   shortLock?: ShortHairLock;
-  sectionCut?: "airy-fringe" | "tucked-bob" | "low-bun" | "tapered-nape";
+  sectionCut?: "airy-fringe" | "swept-fringe" | "tucked-bob" | "low-bun" | "tapered-nape";
+  /** 뒷머리 길이만 바꿀 때 옆 갈래를 자르는 기준은 원래 끝선으로 유지한다. */
+  sideFlowHem?: number;
 };
 
 export const FRONT_HAIR_PART_OPTIONS = Object.freeze([
@@ -45,7 +47,14 @@ export const BACK_HAIR_PART_OPTIONS = Object.freeze([
 type FrontHairPart = typeof FRONT_HAIR_PART_OPTIONS[number]["id"];
 type SideHairPart = typeof SIDE_HAIR_PART_OPTIONS[number]["id"];
 type BackHairPart = typeof BACK_HAIR_PART_OPTIONS[number]["id"];
-export type AvatarForgeHairParams = AvatarForgeHairMotion & {
+export const HAIR_SECTION_PERCENT = { min: 80, max: 120, neutral: 100 } as const;
+const ADJUSTMENTS = {
+  front: ["frontStrandWidth"],
+  side: ["sideStrandWidth", "sideLength"],
+  back: ["backStrandWidth", "backLength"],
+} as const;
+type AdjustmentKey = typeof ADJUSTMENTS[HairSection][number];
+export type AvatarForgeHairParams = AvatarForgeHairMotion & Partial<Record<AdjustmentKey, number>> & {
   style: AvatarForgeHairStyle;
   frontPart?: FrontHairPart;
   sidePart?: SideHairPart;
@@ -90,6 +99,13 @@ export const HAIR_SECTIONS = [
   { id: "back", name: "뒷머리", options: BACK_HAIR_PART_OPTIONS },
 ] as const;
 
+function sectionPercent(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  const { min, max, neutral } = HAIR_SECTION_PERCENT;
+  const percent = Math.min(max, Math.max(min, Math.round(value)));
+  return percent === neutral ? undefined : percent;
+}
+
 export function sanitizeHairSections(raw: Record<string, unknown>): Partial<AvatarForgeHairParams> {
   const sections: Partial<AvatarForgeHairParams> = sanitizeHairMotion(raw);
   for (const section of HAIR_SECTIONS) {
@@ -99,22 +115,32 @@ export function sanitizeHairSections(raw: Record<string, unknown>): Partial<Avat
     const tintKey = `${section.id}Tint` as const;
     const tint = raw[tintKey];
     if (typeof tint === "string" && /^#[0-9a-f]{6}$/i.test(tint)) sections[tintKey] = tint.toLowerCase();
+    for (const key of ADJUSTMENTS[section.id]) {
+      const percent = sectionPercent(raw[key]);
+      if (percent !== undefined) sections[key] = percent;
+    }
   }
   return sections;
 }
 
 /** 전체 실루엣·앞머리 카드를 바꾸면 그 카드에 해당하는 부분만 기본 모양으로 돌린다. */
 export function mergeAvatarForgeHair(current: AvatarForgeHairParams, patch: Partial<AvatarForgeHairParams>): AvatarForgeHairParams {
-  const next = { ...current };
-  if (patch.style !== undefined) {
-    for (const { id } of HAIR_SECTIONS) {
-      delete next[`${id}Part`];
-      delete next[`${id}Tint`];
+  const next = { ...current, ...patch };
+  for (const { id } of HAIR_SECTIONS) {
+    const part = `${id}Part` as const;
+    const tint = `${id}Tint` as const;
+    const replaceFringe = id === "front" && patch.bangStyle !== undefined;
+    if ((patch.style !== undefined || replaceFringe) && !(part in patch)) delete next[part];
+    if (patch.style !== undefined && !(tint in patch)) delete next[tint];
+    const reset = patch.style !== undefined || replaceFringe || (part in patch && current[part] !== patch[part]);
+    for (const key of ADJUSTMENTS[id]) {
+      if (!reset && !(key in patch)) continue;
+      const percent = sectionPercent(patch[key]);
+      if (percent === undefined) delete next[key];
+      else next[key] = percent;
     }
-  } else if (patch.bangStyle !== undefined) {
-    delete next.frontPart;
   }
-  return { ...next, ...patch };
+  return next;
 }
 
 const FRONT_CUT: Record<FrontHairPart, AvatarForgeBangStyle> = {
@@ -131,6 +157,24 @@ const BACK_CUT: Record<BackHairPart, AvatarForgeHairStyle> = {
   "back-long-wave": "wavy", "back-high-ponytail": "ponytail", "back-twintail": "twintail", "back-low-bun": "bun",
 };
 
+/** 앞머리 길이는 기존 fringe에서 조절한다. 매듭만 있거나 가닥이 없는 커트에는 조절기를 표시하지 않는다. */
+export function hairSectionAdjustments(hair: AvatarForgeHairParams, section: HairSection): { length: boolean; width: boolean } {
+  if (hair.style === "none") return { length: false, width: false };
+  if (section === "front") {
+    const bang = hair.frontPart ? FRONT_CUT[hair.frontPart] : hair.bangStyle;
+    return { length: false, width: bang !== "none" };
+  }
+  if (section === "side") {
+    // 묶음 헤어의 기본 옆가닥은 앞머리 바탕에서 관자·볼 잔머리만 전개한다.
+    const wispsOnly = hair.style === "ponytail" || hair.style === "twintail" || hair.style === "braid" || hair.style === "twin-braid";
+    const present = hair.sidePart ? hair.sidePart !== "side-none" : !wispsOnly || hair.bangStyle !== "none";
+    return { length: present, width: present };
+  }
+  const style = hair.backPart ? BACK_CUT[hair.backPart] : hair.style;
+  const present = style !== "short" && style !== "bun";
+  return { length: present, width: present };
+}
+
 function sectionOf(role: AvatarForgeHairPart["role"]): HairSection | undefined {
   if (role === "bang") return "front";
   if (role === "side") return "side";
@@ -138,12 +182,47 @@ function sectionOf(role: AvatarForgeHairPart["role"]): HairSection | undefined {
   return undefined;
 }
 
+/** 캡·정수리 삐침·매듭은 고정한다. 렌더용 보조 가닥까지 만든 다음 같은 부위에 한 번만 적용한다. */
+function adjustLocks(parts: AvatarForgeHairPart[], hair: AvatarForgeHairParams): AvatarForgeHairPart[] {
+  if (!HAIR_SECTIONS.some(({ id }) => ADJUSTMENTS[id].some(key => hair[key] !== undefined))) return parts;
+  const { neutral } = HAIR_SECTION_PERCENT;
+  return parts.map((part): AvatarForgeHairPart => {
+    const section = sectionOf(part.role);
+    if (!section || part.role === "bun" || part.id === "pixie-crown-flick" || part.id === "braid-nape") return part;
+    const width = (hair[`${section}StrandWidth`] ?? neutral) / neutral;
+    // 로우 번에서 귀 뒤로 감긴 갈래는 두 끝이 고정된다. 볼 앞의 잔머리만 길이를 바꾼다.
+    const gathered = part.sectionCut === "low-bun" && !part.id.startsWith("cheek-wisp-");
+    const length = section === "front" || gathered ? 1 : (hair[`${section}Length`] ?? neutral) / neutral;
+    if (width === 1 && length === 1) return part;
+    const [x, y, z] = part.position;
+    const [radius, half, depth] = part.scale;
+    const adjusted: AvatarForgeHairPart = { ...part, scale: [radius * width, half * length, depth] };
+    if (length === 1) return adjusted;
+    if (part.role === "braid") {
+      // 마디별로 윗면을 고정하면 사이가 벌어진다. 각 갈래의 매듭에서 떨어진 거리도 함께 늘인다.
+      const tieId = part.id.replace(/-seg-\d+$/, "-tie");
+      const tie = parts.find(item => item.id === tieId);
+      if (tie) adjusted.position = [x, tie.position[1] + (y - tie.position[1]) * length, z];
+      return adjusted;
+    }
+    // 윗면(y + half)을 그대로 두어 양갈래의 묶는 높이와 두피 접점을 보존한다.
+    adjusted.position = [x, y + half * (1 - length), z];
+    if (part.primitive === "ellipsoid") adjusted.sideFlowHem = 0.18 - y + half;
+    if (part.shortLock) {
+      const { start, end } = part.shortLock;
+      // 짧은 커트는 두피에 붙어 있는 위쪽 절반을 빼고 끝 각도만 조절한다.
+      adjusted.shortLock = { ...part.shortLock, end: end + (end - start) * 0.5 * (length - 1) };
+    }
+    return adjusted;
+  });
+}
+
 type BuildHair = (hair: AvatarForgeHairParams) => AvatarForgeHairPart[];
 
 /** 선택된 부위만 다시 만든다. 렌더용 보조 가닥과 내보내기용 파츠가 같은 영역 규칙을 따른다. */
 export function composeHairSections(hair: AvatarForgeHairParams, build: BuildHair): AvatarForgeHairPart[] {
   const base = build(hair);
-  if (!HAIR_SECTIONS.some(({ id }) => hair[`${id}Part`] || hair[`${id}Tint`])) return base;
+  if (!HAIR_SECTIONS.some(({ id }) => hair[`${id}Part`] || hair[`${id}Tint`])) return adjustLocks(base, hair);
   const result = base.filter((part) => !sectionOf(part.role));
   for (const { id } of HAIR_SECTIONS) {
     let source = base;
@@ -166,7 +245,7 @@ export function composeHairSections(hair: AvatarForgeHairParams, build: BuildHai
       } else result.push(colored);
     }
   }
-  return hair.backPart === "back-low-bun" ? gatherLowBun(result, hair) : result;
+  return adjustLocks(hair.backPart === "back-low-bun" ? gatherLowBun(result, hair) : result, hair);
 }
 
 // 뿌리는 정수리의 가르마 쪽에 모으고, 이마 쪽에서는 굵은 갈래 사이로 잔가닥 몇 올만 내린다.
@@ -201,6 +280,37 @@ function airyFringe(hair: AvatarForgeHairParams, part: AvatarForgeHairPart): Ava
   };
 }
 
+// 가르마에서 시작해 이마를 대각선으로 쓸어 내린다. 주 갈래의 안쪽에 얇은 가닥을 한 겹 더 놓는다.
+// 높이는 눈과의 간격이다. 관자놀이로 향하는 갈래만 눈꼬리 아래까지 떨어진다.
+const SWEPT_FRINGE: Readonly<Record<string, FringeArc>> = {
+  "bang-sweep-main": [-0.31, 0.424, -0.286, 0.205, 0.189, 0.063],
+  "bang-sweep-short": [-0.417, -0.757, 0.098, 0.227, 0.073, 0.047],
+  "bang-sweep-tail": [0.086, 0.922, -0.017, 0.217, 0.004, 0.048],
+  "bang-sweep-fill-center": [-0.158, 0.627, -0.111, 0.225, 0.151, 0.045],
+  "bang-sweep-temple-left": [-0.622, -0.936, -0.027, 0.175, -0.101, 0.056],
+  "bang-sweep-temple-right": [0.31, 1.055, 0.08, 0.211, -0.113, 0.032],
+  "bang-feather-inner-left": [-0.385, -0.05, -0.19, 0.08, 0.114, 0.039],
+  "bang-feather-inner-right": [-0.227, 0.279, -0.211, 0.077, 0.122, 0.08],
+  "bang-feather-outer-left": [-0.352, -0.479, 0.089, 0.058, 0.111, 0.029],
+  "bang-feather-outer-right": [-0.02, 0.781, -0.092, 0.062, -0.037, 0.069],
+};
+
+function sweptFringe(hair: AvatarForgeHairParams, part: AvatarForgeHairPart): AvatarForgeHairPart {
+  const arc = SWEPT_FRINGE[part.id];
+  if (!arc) return part;
+  const [root, end, bend, width, height, lift] = arc;
+  const asym = hair.frontPart === "front-asym-bang";
+  const azimuth = root - (asym ? 0.18 : 0);
+  const sweep = end + (asym ? 0.1 : 0);
+  const eyeClearance = height + (0.78 - hair.fringe) * 0.56 + (asym ? 0.06 - 0.195 * end : 0);
+  return {
+    ...part, sectionCut: "swept-fringe",
+    scale: [0.56 * width * hair.strandWidth, part.scale[1], (0.018 + 0.145 * width) * hair.strandWidth],
+    taper: width > 0.1 ? 0.38 : 0.73,
+    shortLock: { azimuth, sweep, bend, start: 0.482 + Math.abs(azimuth) * 0.372, end: 1.72 - eyeClearance, eyeClearance, lift },
+  };
+}
+
 function shapeSectionPart(hair: AvatarForgeHairParams, part: AvatarForgeHairPart): AvatarForgeHairPart {
   const [x, y, z] = part.position;
   const [width, length, thickness] = part.scale;
@@ -226,8 +336,6 @@ function shapeSectionPart(hair: AvatarForgeHairParams, part: AvatarForgeHairPart
     return { ...part, position: [x * 0.88, y, z], scale: [width, length * (inner ? 1.28 : 0.84), thickness],
       rotation: [part.rotation[0], part.rotation[1], inner ? -part.rotation[2] : part.rotation[2]] };
   }
-  if (hair.frontPart === "front-asym-bang") {
-    return { ...part, scale: [width, length * (x < 0 ? 0.65 : 1.25), thickness] };
-  }
+  if (hair.frontPart === "front-side-swept" || hair.frontPart === "front-asym-bang") return sweptFringe(hair, part);
   return part;
 }

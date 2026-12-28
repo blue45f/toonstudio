@@ -10,6 +10,7 @@ import { PERFORMANCE_GALLERY_MODELS } from "../character-platform/sculpt-workspa
 import { selectableSampleVrmUrl } from "./vrm-library";
 import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
 import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../character-platform/pose-document/character-pose-runtime-adapter";
+import { resolveCharacterPosePresetDocument } from "../character-platform/runtime/character-pose-preset-document";
 import { planCharacterPoseAuthoringInput } from "../character-platform/runtime/character-pose-authoring-input";
 import { createStudioVrmVirtualFingertipProbe, sampleStudioVrmVirtualFingertip } from "./studio-vrm-virtual-fingertip";
 import { fitStudioVrmHandPresetEdits } from "./studio-vrm-hand-preset-contact";
@@ -79,6 +80,29 @@ function tipPalmDot(vrm: import("@pixiv/three-vrm").VRM, side: "left" | "right")
 }
 
 describe("VRM finger curl polarity", () => {
+  it.each(["sample-vrm", "ts-vrm-hero-v1-academy-male"])("%s의 전신 포즈와 반전 포즈는 손 카드와 같은 손끝으로 저장한다", async id => {
+    const url = selectableSampleVrmUrl(id);
+    if (!url) throw new Error("작업실 인물을 찾지 못했어요.");
+    const source = await load(path.join("apps/web/public", url));
+    const previous = captureCharacterPoseRuntimeV3({ source, poseId: "before", generationId: 0 });
+    for (const [pose, gesture] of [
+      ["xp_finger_heart", "fingerHeart"], ["xp_point_forward", "point"], ["xp_punch", "fist"],
+    ] as const) {
+      for (const side of ["left", "right"] as const) {
+        const preset = resolveCharacterPosePresetDocument(source, pose, previous, side === "left");
+        const card = planCharacterPoseAuthoringInput({
+          source, previous, kind: "manual", bones: {}, fingers: createStudioVrmHandPose(side, gesture), handPreset: gesture,
+        });
+        for (const name of POSER_FINGER_BONES.filter(bone => bone.startsWith(side))) {
+          const target = new THREE.Quaternion(...card.bones[name]!);
+          const actual = new THREE.Quaternion(...preset.bones[name]!);
+          expect(actual.angleTo(target), pose + " " + name).toBeLessThan(0.00001);
+        }
+      }
+    }
+    VRMUtils.deepDispose(source.scene);
+  });
+
   it("VRM 작업실에서 고른 OK·핀치·하트의 손끝 접촉을 원본·다른 손·잠긴 마디를 보존하며 저장한다", async () => {
     // 아리시아는 엄지가 저작 기준에서 벗어난 자리에서 쉰다.
     for (const id of [...PERFORMANCE_GALLERY_MODELS, "alicia"]) {

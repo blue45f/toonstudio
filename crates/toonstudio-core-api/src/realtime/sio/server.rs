@@ -83,6 +83,33 @@ impl RealtimeHub {
         }
     }
 
+    /// 단일 인스턴스 `RealtimeHub`에 실제 연결·입장한 소켓의 `(work_id, user_id, connection_id)` 일치 여부를 확인한다.
+    /// 다중 인스턴스 어댑터 RPC(`studio:internal:acoustic-binding:v1`)와
+    /// `clientInstanceId`·`joinedAt`·`sessionVersion` 소켓 추적이 추가되면 확장한다.
+    pub fn has_room_member_connection(
+        &self,
+        work_id: &str,
+        user_id: &str,
+        connection_id: &str,
+    ) -> bool {
+        if work_id.trim().is_empty() || user_id.trim().is_empty() || connection_id.trim().is_empty()
+        {
+            return false;
+        }
+        let Ok(guard) = self.inner.lock() else {
+            return false;
+        };
+        let room_key = room_key_for_work(work_id);
+        guard.connections.get(connection_id).is_some_and(|conn| {
+            conn.user_id == user_id
+                && conn.rooms.contains(&room_key)
+                && guard
+                    .rooms
+                    .get(&room_key)
+                    .is_some_and(|room| room.members.contains(connection_id))
+        })
+    }
+
     pub fn open_eio_session(&self, eio_sid: &str, sink: ClientSink) {
         if let Ok(mut guard) = self.inner.lock() {
             guard.eio_sessions.insert(

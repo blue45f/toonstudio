@@ -381,7 +381,8 @@ describe("CharacterShaperInspector per slot", () => {
     const original = renderInspector("hair", {
       binding: makeBinding({ recipe: makeRecipe({ slots: { ...makeRecipe().slots, hair: "hair:original" } }) }),
     });
-    expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("앞, 옆, 뒷머리 중 한 부위를 선택");
+    expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("부위별 커트나 추천 조합");
+    expect(screen.queryByTestId("shaper-hair-inspector-shortcuts")).toBeNull();
     fireEvent.click(screen.getByText("앞·옆·뒷머리 조합"));
     fireEvent.change(screen.getByRole("combobox", { name: "3분할 옆머리 파츠" }), { target: { value: "side-wave" } });
     expect(original.binding.commitHairParams).toHaveBeenLastCalledWith(
@@ -597,7 +598,7 @@ describe("CharacterShaperInspector per slot", () => {
   });
 
   it("top edits the garment color, its fit and the model's own costume meshes", () => {
-    const { h } = renderInspector("top");
+    const { h, binding, rerender, onApplied } = renderInspector("top");
 
     const hex = screen.getByLabelText("상의 색 HEX 값");
     fireEvent.change(hex, { target: { value: "#6e2434" } });
@@ -607,7 +608,14 @@ describe("CharacterShaperInspector per slot", () => {
     commitRange("상의 품", "1.2");
     expect(h.updateWardrobeEquip).toHaveBeenLastCalledWith("top", { fit: 1.2 });
 
-    fireEvent.click(screen.getByRole("button", { name: /상의 메시/u }));
+    const covered = screen.getByRole("button", { name: /상의 메시 자동 숨김/u });
+    expect(covered.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(covered);
+    expect(h.toggleCostumeMesh).not.toHaveBeenCalled();
+
+    rerender(<CharacterShaperInspector h={{ ...h, wardrobeAutoHide: false }} binding={binding} slot="top"
+      hoveredEntryId={null} onApplied={onApplied} />);
+    fireEvent.click(screen.getByRole("button", { name: /상의 메시 표시/u }));
     expect(h.toggleCostumeMesh).toHaveBeenCalledWith("Tops_01");
 
     fireEvent.click(screen.getByRole("button", { name: "상의 블랙으로 덮기" }));

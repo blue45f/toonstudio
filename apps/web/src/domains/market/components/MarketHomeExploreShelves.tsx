@@ -83,7 +83,7 @@ const RIGHTS_VERIFIED_SHELVES = [
   {
     titleKo: "AI 미포함 · 상업 연재 허용",
     titleEn: "No-AI · Commercial serial OK",
-    descKo: "containsAi=false 및 상업 이용 허용 사용권만 선별",
+    descKo: "AI 미포함 공개와 상업 이용 가능 사용권만 선별",
     descEn: "Manifests disclosed as No-AI with commercial rights",
     href: "/market/browse?containsAi=false&commercial=true",
   },
@@ -140,7 +140,7 @@ export function MarketHomeExploreBand({
         <section
           data-market-starter-guide="true"
           aria-labelledby="market-starter-guide-heading"
-          className="rounded-[16px] border border-line bg-panel p-5 sm:p-6"
+          className="border-t border-line pt-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -344,7 +344,7 @@ export function MarketHomeExploreBand({
             "안심 연재·호환 엔진 및 배급자 스토어 탐색",
             "Rights-verified shelves & creator storefronts",
           )}
-          className="rounded-[16px] border border-line bg-panel p-5 sm:p-6"
+          className="border-t border-line pt-6"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>

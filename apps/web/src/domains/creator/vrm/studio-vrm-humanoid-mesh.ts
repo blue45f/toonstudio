@@ -4,7 +4,7 @@
  * 이전 생성기는 관절마다 육면체 하나씩, 총 15개 박스를 붙인 마네킹이었다. 이 모듈은 같은
  * {@link AvatarForgeState} 를 받아 단면 스윕(로프트)으로 몸통·팔·다리를, 변형 타원체로 두상을,
  * 두개골 표면에 붙는 패치로 눈·눈썹·입을 만들고, 아바타 조형 패널이 이미 쓰고 있는
- * {@link buildAvatarForgeHairParts} 헤어 계획을 그대로 구워 넣는다.
+ * {@link buildGeneratedHairParts} 헤어 계획을 그대로 구워 넣는다.
  *
  * 설계 규칙
  *  - **순수·결정론적**: three.js 도 캔버스도 쓰지 않는다. 같은 상태면 같은 정점이 나온다.
@@ -18,9 +18,9 @@
  *    텍스처가 아니라 지오메트리로 만들고, 눈/눈썹/입 패치의 파라미터를 바꿔 델타를 굽는다.
  *    덕분에 생성 캐릭터가 눈 깜빡임 안정화·웹캠 트래킹·표정 적용 경로에 그대로 올라탄다.
  */
-
-import { fitStudioVrmGeneratedHairLock, seatGeneratedHairKnot, shapeGeneratedLock, type StudioVrmGeneratedHairFit } from "./studio-vrm-generated-hair-lock-fit";
-import { buildAvatarForgeHairParts, type AvatarForgeHairPart, type AvatarForgeState } from "./studio-vrm-avatar-forge";
+import { planHairRig } from "./studio-vrm-generated-hair-rig";
+import type { AvatarForgeHairPart, AvatarForgeState } from "./studio-vrm-avatar-forge";
+import { buildGeneratedHairParts } from "./studio-vrm-avatar-forge-hair-layers";
 import { shortHairCapAngle, shortHairCapStyle, shortHairCrown } from "./studio-vrm-short-hair-fit";
 import {
   buildStudioVrmHumanoidMaterials, materialForStudioVrmHairColor, STUDIO_VRM_HUMANOID_MATERIALS,
@@ -35,23 +35,14 @@ import {
 } from "./studio-vrm-generate-expressions";
 import { sanitizeStudioVrmOutfitAuthoring } from "./studio-vrm-generate-outfit";
 import {
-  hasStudioVrmHairSwayBones,
-  resolveStudioVrmHairSwayBones,
-  sanitizeStudioVrmHairSwayAuthoring,
-  studioVrmHairSwayGroupForRole,
-} from "./studio-vrm-generate-hair-sway";
-import {
-  buildStudioVrmHairRig,
-  shapeStudioVrmHairRig,
   studioVrmHairChainSkin,
   studioVrmHairStrandSpine,
-  type StudioVrmHairPartInput,
+  type StudioVrmHairPartTransform as HairTransform,
   type StudioVrmHairRig,
 } from "./studio-vrm-hair-rig";
 import {
   addLoft,
   applyTrs,
-  eulerXyzMatrix,
   forwardRing,
   lateralRing,
   meshClamp,
@@ -86,7 +77,7 @@ import {
   type StudioVrmHeadSurface,
 } from "./studio-vrm-humanoid-head";
 import { buildStudioVrmBottomsShell } from "./studio-vrm-humanoid-bottoms";
-import { addGeneratedPonytail, fitGeneratedPonytail } from "./studio-vrm-generated-ponytail";
+import { addGeneratedPonytail } from "./studio-vrm-generated-ponytail";
 import { buildStudioVrmSkirtMesh } from "./studio-vrm-generate-skirt-mesh";
 import { buildStudioVrmSkirtRig, type StudioVrmSkirtRig } from "./studio-vrm-generate-skirt-rig";
 import {
@@ -853,35 +844,6 @@ const HAIR_CAP_ROWS = 14;
 const HAIR_SPHERE_COLUMNS = 20;
 const HAIR_SPHERE_ROWS = 12;
 
-type HairTransform = {
-  readonly translation: MeshVec3;
-  readonly rotation: ReturnType<typeof eulerXyzMatrix>;
-  readonly scale: MeshVec3;
-};
-
-/**
- * 파츠 계획(머리 로컬·단위 스케일)을 두개골 실측에 맞춰 월드로 옮긴다.
- *
- * 계수 0.56/0.46/0.54 와 기준점 (0, 0.18, 0.015) 은 아바타 조형 렌더러
- * (`StudioVrmAvatarForge.tsx` 의 `transformHairPart`) 와 **같은 값**이다. 화면 미리보기와
- * 구워 나간 VRM 이 같은 자리에 같은 머리를 갖도록 규약을 공유한다. 생성 캐릭터는 항상
- * +Z 를 보므로 렌더러의 `frontSign` 은 여기서 +1 로 고정된다.
- */
-function hairPartTransform(part: AvatarForgeHairPart, head: StudioVrmRigHeadFit): HairTransform {
-  const scaleX = head.radiusX / 0.56;
-  const scaleY = head.radiusY / 0.46;
-  const scaleZ = head.radiusZ / 0.54;
-  return {
-    translation: [
-      head.center[0] + part.position[0] * scaleX,
-      head.center[1] + (part.position[1] - 0.18) * scaleY,
-      head.center[2] + (part.position[2] - 0.015) * scaleZ,
-    ],
-    rotation: eulerXyzMatrix(part.rotation[0], part.rotation[1], part.rotation[2]),
-    scale: [part.scale[0] * scaleX, part.scale[1] * scaleY, part.scale[2] * scaleZ],
-  };
-}
-
 /**
  * 단위 구를 파츠 변환에 태워 쌓는다.
  *
@@ -1080,160 +1042,11 @@ function addHairDrape(
 }
 
 /**
- * 파츠 계획을 **실제 두상에 맞춰** 앉힌다.
- *
- * 조형 패널의 오버레이 렌더러는 알 수 없는 VRM 의 두상을 휴리스틱으로 **추정**하지만, 여기서는
- * 두개골을 직접 만들었으므로 실측을 안다. 그래서 계획을 그대로 두되(파츠 계획은 바이트 동일성
- * 계약이 걸린 공유 자산이다) 굽는 단계에서 두 가지를 바로잡는다:
- *
- *  1. **뿌리 앵커링** — 가닥·뒷머리가 정수리 위로 솟지 않게 내린다. 계획의 길이는 그대로라
- *     롱헤어는 여전히 길게 흐르고, 위로 튀어나온 부분만 사라진다.
- *  2. **앞머리 재적합** — 헤어라인에서 시작해 `fringe` 가 정하는 지점까지만 내려오게 한다.
- *     계획의 앞머리는 턱까지 닿아 얼굴을 덮어 버렸다.
- */
-function fitHairPartToSkull(
-  part: AvatarForgeHairPart,
-  transform: HairTransform,
-  head: StudioVrmRigHeadFit,
-  fringe: number,
-): HairTransform {
-  if (part.role === "cap") return fitHairCapToSkull(transform, head);
-
-  if (part.role === "bang") {
-    const hairlineY = head.center[1] + 0.62 * head.radiusY;
-    const tipY = head.center[1] + head.radiusY * (0.3 - 0.8 * meshClamp(fringe, 0, 1.4));
-    const halfY = Math.max(0.04 * head.radiusY, (hairlineY - tipY) / 2);
-    return {
-      ...transform,
-      translation: [transform.translation[0], (hairlineY + tipY) / 2, transform.translation[2]],
-      scale: [transform.scale[0], halfY, transform.scale[2]],
-    };
-  }
-
-  // 먼저 머리 밖으로 밀고, 그 자리에서 다시 뿌리를 내린다. 순서가 중요하다 — 미는 만큼
-  // 두개골 표면이 낮아지므로 천장도 같이 내려가야 뿌리가 캡 밑으로 들어간다.
-  const pushed = pushOutsideSkull(transform.translation, head);
-  // 회전이 작은 파츠들이라 |scale.y| 를 세로 반경으로 봐도 오차가 실루엣에 드러나지 않는다.
-  const topY = pushed[1] + Math.abs(transform.scale[1]);
-  const ceiling = skullTuckCeiling(pushed, head);
-  const translation: MeshVec3 =
-    topY <= ceiling ? pushed : [pushed[0], pushed[1] - (topY - ceiling), pushed[2]];
-
-  return { ...transform, translation };
-}
-
-/** 캡 껍질의 최소 두께(두개골 반경 대비). 0 이면 두개골 표면과 정확히 겹쳐 z-fighting 이 난다. */
-const HAIR_CAP_MIN_SHELL = 0.05;
-
-/**
- * 캡을 **두개골 바깥의 껍질**로 만든다.
- *
- * 계획의 캡 스케일은 두개골 반경의 배수(`volume × 스타일 계수`)로 들어오는데, 그대로 쓰면
- * 두께가 아니라 **포함 여부**가 바뀐다. 배포 프리셋 21개 중 5개(`pixie-sport` 0.826,
- * `hero-crop` 0.880, `androgynous-crop`·`silver-senior` 0.900, `elegant-bun` 0.950)는 캡이
- * 통째로 두개골 안으로 들어가 정수리가 민머리로 보였고, 배수가 정확히 1인 9개는 표면과
- * 완전히 겹쳐 z-fighting 이 났다.
- *
- * 그래서 두께는 **항상 바깥으로만** 준다. 1을 넘는 부피는 그대로 살리고, 1 이하는 최소
- * 두께 안에서만 얇아진다 — `volume` 의 대소 관계는 유지되면서 캡이 살갗 밑으로는 못 간다.
- * 중심이 어긋난 캡도 덮이도록 중심 오프셋만큼 반경을 더 준다.
- */
-function fitHairCapToSkull(transform: HairTransform, head: StudioVrmRigHeadFit): HairTransform {
-  const radii: MeshVec3 = [head.radiusX, head.radiusY, head.radiusZ];
-  const fitted = radii.map((radius, axis) => {
-    const planned = Math.abs(transform.scale[axis]) / radius;
-    const shell =
-      planned >= 1
-        ? HAIR_CAP_MIN_SHELL + (planned - 1)
-        : HAIR_CAP_MIN_SHELL * meshClamp(planned, 0.5, 1);
-    const offset = Math.abs(transform.translation[axis] - head.center[axis]);
-    return radius * (1 + shell) + offset;
-  });
-  return { ...transform, scale: [fitted[0], fitted[1], fitted[2]] };
-}
-
-/**
- * 파츠가 놓인 **가로 위치에서의 두개골 표면 높이**. 여기에 약간의 여유를 더한 값이 가닥 뿌리의
- * 천장이 된다.
- *
- * 머리 반경만큼 옆으로 민 가닥의 천장을 정수리 높이로 잡으면 두개골이 이미 좁아진 자리에
- * 뿌리가 떠서 **머리 옆에 붙은 기둥 두 개**로 보인다. 옆으로 밀수록 표면이 낮아진다는
- * 타원체 관계를 그대로 쓰면 뿌리가 캡 밑으로 들어가 자연스럽게 흘러내린다.
- */
-function skullTuckCeiling(translation: MeshVec3, head: StudioVrmRigHeadFit): number {
-  const dx = (translation[0] - head.center[0]) / head.radiusX;
-  const dz = (translation[2] - head.center[2]) / head.radiusZ;
-  const horizontal = Math.min(1, Math.hypot(dx, dz));
-  const surfaceY = head.center[1] + head.radiusY * Math.sqrt(Math.max(0, 1 - horizontal ** 2));
-  return surfaceY + 0.12 * head.radiusY;
-}
-
-/**
- * 옆·뒷머리를 두개골 표면 밖으로 밀어낸다.
- *
- * 계획의 가로 오프셋은 두개골보다 안쪽이라(옆머리 |x| 0.069 < 두개골 반경 0.092) 머리 속에
- * 파묻히고, 두개골이 좁아지는 정수리·턱 부근에서만 삐져나와 **얼굴 옆 판자 두 장**으로
- * 보인다. 타원체 기준 정규화 거리를 표면 근처까지 끌어올려 머리에 얹는다.
- * 세로(dy)는 건드리지 않는다 — 길이와 흐름은 계획이 정한 그대로 둔다.
- */
-function pushOutsideSkull(
-  translation: MeshVec3,
-  head: StudioVrmRigHeadFit,
-  minNormalized = 0.9,
-): MeshVec3 {
-  const dx = translation[0] - head.center[0];
-  const dz = translation[2] - head.center[2];
-  const normalized = Math.hypot(dx / head.radiusX, dz / head.radiusZ);
-  // 정수리 한가운데 파츠(번·삐침머리)는 밀 방향이 없다 — 그대로 둔다.
-  if (normalized >= minNormalized || normalized < 0.05) return translation;
-  const gain = minNormalized / normalized;
-  return [head.center[0] + dx * gain, translation[1], head.center[2] + dz * gain];
-}
-
-type GeneratedHairInput = StudioVrmHairPartInput & { readonly lock?: StudioVrmGeneratedHairFit };
-
-/**
- * 헤어 파츠의 두개골 적합 변환과 그 위에 심은 체인. 메시와 흔들림 묶음 판정이 같은 값을 쓴다.
- * `hairRig` 는 흔들림 저작의 본 수로 다시 놓은 리그, `hairAutoRig` 는 기본 배치 리그다(본 수를 정하지
- * 않았으면 같은 객체). 흔들림 가닥 목록은 기본 배치에서 뽑아 본 수와 무관하다.
- */
-function planHairRig(
-  rig: StudioVrmRig,
-  state: AvatarForgeState,
-  parts: readonly AvatarForgeHairPart[],
-  meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean,
-): { readonly inputs: readonly GeneratedHairInput[]; readonly hairRig: StudioVrmHairRig | null; readonly hairAutoRig: StudioVrmHairRig | null } {
-  // 조형 배율을 입히기 전에 메시와 체인 조인트가 같은 중심선을 공유하게 한다.
-  const inputs: GeneratedHairInput[] = parts.map((source) => {
-    const part = scalpFit ? shapeGeneratedLock(source, state.hair.wave) : source;
-    const planned = hairPartTransform(part, rig.head);
-    const knot = scalpFit ? seatGeneratedHairKnot(part, planned, rig.head) : undefined;
-    const transform = knot ?? fitHairPartToSkull(part, planned, rig.head, state.hair.fringe);
-    const lock = meshVersion === 2 ? fitStudioVrmGeneratedHairLock(part, transform, rig.head, scalpFit) : undefined;
-    return lock ? { part, transform, lock, spine: lock.spineAt } : { part, transform };
-  });
-  if (meshVersion === 2) {
-    const knot = inputs.find(({ part }) => part.id === "pony-root");
-    const tail = inputs.findIndex(({ part }) => part.id === "pony-tail");
-    if (knot && tail >= 0) inputs[tail] = fitGeneratedPonytail(inputs[tail], knot.transform, scalpFit ? rig.head : undefined);
-  }
-  const head = rig.worldRest.head;
-  const shape = (built: StudioVrmHairRig | null) => shapeStudioVrmHairRig(built, head, rig.nodeScale.head ?? [1, 1, 1], rig.heightScale);
-  const hairAutoRig = shape(buildStudioVrmHairRig(inputs, head, rig.heightScale));
-  const sway = sanitizeStudioVrmHairSwayAuthoring(state.authoring?.hairSway);
-  const hairRig = hasStudioVrmHairSwayBones(sway)
-    ? shape(buildStudioVrmHairRig(inputs, head, rig.heightScale, (part) =>
-      resolveStudioVrmHairSwayBones(sway, studioVrmHairSwayGroupForRole(part.role), part.id)))
-    : hairAutoRig;
-  return { inputs, hairRig, hairAutoRig };
-}
-
-/**
  * 생성 VRM 헤어의 스프링 체인만 세운다(메시는 굽지 않는다). 흔들림 편집이 **실제로 흔들리는 묶음**만
  * 보여 줄 때 쓴다 — 정수리에 얹힌 번·짧은 덩어리는 체인이 없어 배율을 걸어도 그대로다.
  */
 export function buildStudioVrmHumanoidHairRig(state: AvatarForgeState, scalpFit = false): StudioVrmHairRig | null {
-  const parts = buildAvatarForgeHairParts(state);
+  const parts = buildGeneratedHairParts(state);
   if (parts.length === 0) return null;
   return planHairRig(buildStudioVrmRig({ proportions: state.proportions, face: state.face }), state, parts, STUDIO_VRM_HUMANOID_MESH_VERSION, scalpFit).hairAutoRig;
 }
@@ -1244,7 +1057,7 @@ function buildHair(
   materials: StudioVrmExportMaterial[],
   meshVersion: StudioVrmGeneratedMeshVersion, scalpFit: boolean,
 ): { readonly primitives: StudioVrmExportPrimitive[]; readonly hairRig: StudioVrmHairRig | null } | null {
-  const parts = buildAvatarForgeHairParts(state);
+  const parts = buildGeneratedHairParts(state);
   if (parts.length === 0) return null;
   const builders = new Map<number, SurfaceBuilder>();
   const skin = only(rig, "head");

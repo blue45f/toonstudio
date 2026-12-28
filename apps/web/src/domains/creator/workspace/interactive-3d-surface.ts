@@ -6,6 +6,8 @@ export interface StudioInteractiveThreeDSurfaceState {
   readonly poserVrmOpen: boolean;
   /** Current URL-owned Studio surface. Routed 3D surfaces are exclusive renderer owners. */
   readonly routedSurface?: string | null;
+  /** 원고의 VRM 작업실은 URL로 열고 닫는다. 원고를 거치지 않는 창은 즉시 연다. */
+  readonly documentRoute?: boolean;
 }
 
 export interface StudioInteractiveThreeDSurfaceAdmission {
@@ -52,6 +54,7 @@ export function resolveStudioInteractiveThreeDSurfaceAdmission({
   mannequinPoserOpen,
   poserVrmOpen,
   routedSurface,
+  documentRoute,
 }: StudioInteractiveThreeDSurfaceState): StudioInteractiveThreeDSurfaceAdmission {
   if (dccRouteRequested) return CLOSED_INTERACTIVE_3D_SURFACES;
 
@@ -69,6 +72,9 @@ export function resolveStudioInteractiveThreeDSurfaceAdmission({
   if (mannequinPoserOpen) {
     return { ...CLOSED_INTERACTIVE_3D_SURFACES, mannequinPoserOpen: true };
   }
+  // 메뉴 클릭 직후에는 URL이 3D로 바뀌어도 React가 아직 원고 경로를 보고 있을 수 있다.
+  // 여기서 WebGL을 먼저 열면 첫 프레임의 닫기를 원고가 무시하고, 늦은 경로가 작업실을 다시 연다.
+  if (documentRoute && (characterShaperOpen || poserVrmOpen)) return CLOSED_INTERACTIVE_3D_SURFACES;
   if (characterShaperOpen) {
     return { ...CLOSED_INTERACTIVE_3D_SURFACES, characterShaperOpen: true };
   }

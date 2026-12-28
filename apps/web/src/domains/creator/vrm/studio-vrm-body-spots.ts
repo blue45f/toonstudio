@@ -154,7 +154,7 @@ export function findStudioVrmBodySpotInPose(
 }
 
 /** 손을 얹거나 기대는 몸. 팔은 손의 반대쪽, 무릎은 같은 쪽이다. */
-export type StudioVrmHandSupport = "arm" | "chest" | "knee" | "head";
+export type StudioVrmHandSupport = "arm" | "chest" | "waist" | "knee" | "head";
 
 /** 그 몸의 앞면이 바라보는 쪽(장면 좌표). 얹은 손은 이쪽에 있다. */
 export function studioVrmHandSupportFront(posed: VRM, support: StudioVrmHandSupport, hand: "leftHand" | "rightHand"): Vector3 {
@@ -162,5 +162,5 @@ export function studioVrmHandSupportFront(posed: VRM, support: StudioVrmHandSupp
   if (support === "knee") return outOfKnee(posed, side);
   if (support === "arm") return frontOfArm(posed, other);
   const front = new Vector3(0, 0, 1);
-  return support === "chest" ? front : front.applyQuaternion(turnOfFace(posed));
+  return support === "head" ? front.applyQuaternion(turnOfFace(posed)) : front;
 }

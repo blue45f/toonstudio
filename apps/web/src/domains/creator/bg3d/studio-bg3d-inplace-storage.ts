@@ -277,11 +277,13 @@ export async function prepareStudioBg3dInplaceDerivative(
                   "invalid-result",
                   "자산 참조를 연결하지 못했어요.",
                 );
-              const models = live.customModels.map((model) =>
-                model.id === selected.entityId
-                  ? { ...model, modelId: record.id, scale }
-                  : model,
-              );
+              const models = live.customModels.map((model) => {
+                if (model.id !== selected.entityId) return model;
+                const edited = { ...model, modelId: record.id, scale };
+                // 같은 원본을 다시 연결할 때만 자동 배치 표시를 유지한다.
+                if (record.contentHash !== originalEntry.record.contentHash) delete edited.stagePlacement;
+                return edited;
+              });
               assertStudioBg3dModelAttachmentAdmission({
                 models,
                 attachments: nextAttachments,
@@ -309,11 +311,12 @@ export async function prepareStudioBg3dInplaceDerivative(
                 );
               }
               const before = createStudioBg3dHistorySnapshot(live);
-              // Preflight is complete. The existing synchronous history/state transaction is the sole writer.
+              // 재개방한 장면의 노드에도 이전 첨부와 배치 표시가 남지 않도록 이력과 정본을 함께 갱신한다.
+              const document = projection.value.document;
               liveContext.commitHistory(
                 live.primitives,
                 models,
-                live.document,
+                document,
                 before,
                 {
                   commandId,
@@ -324,7 +327,7 @@ export async function prepareStudioBg3dInplaceDerivative(
               liveContext.attachments.set(record.id, attachment);
               liveContext.storageIds.set(attachment.id, record.id);
               liveContext.cache.set(studioBg3dModelCacheKey(record.id, backend), entry);
-              liveContext.replace({ customModels: models });
+              liveContext.replace({ customModels: models, document });
               committed = true;
               // UI notification is not the commit authority and cannot roll back a completed transaction.
               try {

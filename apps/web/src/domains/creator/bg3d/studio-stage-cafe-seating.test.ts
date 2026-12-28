@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { planStageCafeSeating, type StageCafeFixture } from "./studio-stage-cafe-seating";
-
+import { planStageCafeSeating } from "./studio-stage-cafe-seating";
+import type { StageCafeFixture } from "./studio-stage-seat-fixtures";
 import type { StageSeatSupport } from "./studio-stage-seat-support";
 
 const left: StageSeatSupport = { center: [-0.62, 0.43, 0], width: 0.4, depth: 0.4, floorY: -0.001, rotationY: Math.PI / 2 };
@@ -86,5 +86,52 @@ describe("앉은 인물에 가구 맞추기", () => {
     expect(models).toHaveLength(1);
     expect(models![0]!.additionalPlacements?.[0]?.heightMeters).toBeCloseTo(0.41);
     expect(models![0]!.additionalPlacements?.[0]?.position).toEqual([0.62, 0.31, 0]);
+  });
+});
+
+describe("낮은 작업 의자", () => {
+  const workshop = { ...stool, kind: "caster-wheel-bench" } as const;
+  const place = (seats: readonly StageSeatSupport[], existing: readonly StageCafeFixture[] = []) =>
+    planStageCafeSeating({ seats, existing, table: false, stool: "caster-wheel-bench", profile: "mobile" });
+
+  it("한 파일의 두 복제본에 서로 다른 방석 높이와 회전 방향을 적용한다", () => {
+    const second = { ...right, center: [0.62, 0.765, 0] as const, floorY: 0.3 };
+    const result = place([left, second]);
+    expect(result.models).toHaveLength(1);
+    const spec = result.models![0];
+    expect(spec.entry).toMatchObject({
+      id: "caster-wheel-bench", rightsLicenseTier: "CC BY 4.0", attribution: expect.stringContaining("CC BY 4.0"),
+    });
+    expect(spec.entry.furnitureHeightMeters).toBeCloseTo(0.43 * 0.445 / 0.4427, 7);
+    expect(spec.positionOffset?.[0]).toBeCloseTo(-0.62 - 0.02118855 * 0.43 / 0.4427, 7);
+    expect(spec.positionOffset?.[1]).toBe(0);
+    expect(spec.rotationYRadians).toBe(left.rotationY);
+    const extra = spec.additionalPlacements?.[0];
+    expect(extra?.heightMeters).toBeCloseTo(0.465 * 0.445 / 0.4427, 7);
+    expect(extra?.position[0]).toBeCloseTo(0.62 + 0.02118855 * 0.465 / 0.4427, 7);
+    expect(extra?.position[1]).toBe(0.3);
+    expect(extra?.rotationYRadians).toBe(right.rotationY);
+    expect(Object.keys(extra ?? {}).sort()).toEqual(["heightMeters", "position", "rotationYRadians"]);
+  });
+
+  it("이미 놓인 의자는 종류와 무관하게 유지하고 찻상과 다른 이용 조건의 파일은 따로 가져온다", () => {
+    const other: StageCafeFixture = { ...stool, position: [0.62, 0, 0], heightMeters: 0.465 };
+    expect(place([left], [stool]).reason).toBe("already");
+    expect(plan([left], false, [workshop]).reason).toBe("already");
+    expect(place(pair, [stool]).models).toMatchObject([{ entry: { id: "caster-wheel-bench" }, rotationYRadians: right.rotationY }]);
+    expect(place(pair, [stool]).models?.[0].additionalPlacements).toBeUndefined();
+    expect(plan(pair, true, [workshop]).models?.map(spec => spec.entry.id)).toEqual(["webtoon-linden-stool", "webtoon-linden-tea"]);
+    expect(plan(pair, true, [workshop, other]).models?.map(spec => spec.entry.id)).toEqual(["webtoon-linden-tea"]);
+    expect(plan(pair, true, [workshop, other, table]).reason).toBe("already");
+    expect(place(pair, [workshop, stool]).reason).toBe("occupied");
+    expect(plan(pair, true, [{ ...workshop, heightMeters: 0.3 }]).reason).toBe("occupied");
+  });
+
+  it("세 다리가 넓게 벌어진 범위와 기존 청자빛 의자의 반지름을 따로 계산한다", () => {
+    const near = { ...right, center: [-0.18, 0.465, 0] as const };
+    expect(place([left, near]).models).toHaveLength(1);
+    expect(plan([left, near], false).reason).toBe("overlap");
+    expect(place([left, near], [stool]).reason).toBe("overlap");
+    expect(place([left, { ...near, center: [-0.21, 0.465, 0] }]).reason).toBe("overlap");
   });
 });

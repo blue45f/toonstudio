@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { measureStudioBg3dModelBounds } from "../bg3d/studio-bg3d-model-bounds";
 import { restoreStudioBg3dSkpNodeVisibility } from "../bg3d/studio-bg3d-skp-node-source";
+import { normalizeStudioBg3dStagePlacement } from "../contracts/studio-bg3d-scene-document-graph";
 import { cloneStudioBg3dSkpInteractionState, type StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 
 import { applyStudioBg3dMaterialOverride } from "../bg3d/studio-bg3d-material-overrides";
@@ -18,14 +19,10 @@ import type { StudioBg3dGlbValidationSuccess } from "../bg3d/studio-bg3d-glb-val
 import { attachStudioBg3dGlbMissingTextureMetadata, type MinimalGltfParserLike } from "../bg3d/studio-bg3d-glb-missing-textures";
 import type { StudioBg3dKtx2Renderer } from "../bg3d/studio-bg3d-ktx2-renderer-runtime";
 import type {
-  StudioBg3dAnimationPlayback,
-  StudioBg3dConstraintLayer,
-  StudioBg3dMaterialOverride,
+  StudioBg3dAnimationPlayback, StudioBg3dConstraintLayer, StudioBg3dMaterialOverride,
   StudioBg3dHandGrip, StudioBg3dModelTexturePaint, StudioBg3dNodeOrganization,
-  StudioBg3dParsedGlbMetrics,
-  StudioBg3dPoseLayer,
-  StudioBg3dMorphLayer,
-  StudioBg3dSceneBudgets,
+  StudioBg3dParsedGlbMetrics, StudioBg3dPoseLayer, StudioBg3dMorphLayer,
+  StudioBg3dSceneBudgets, StudioBg3dStagePlacement,
 } from "../contracts/studio-bg3d-scene-document";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 
@@ -55,6 +52,7 @@ export interface BgCustomModelInstance extends StudioBg3dNodeOrganization {
   id: string;
   /** BG3D 로컬 SQLite/OPFS private id — 모델 바이너리 자체는 절대 씬 상태/직렬화에 포함되지 않는다. */
   modelId: string;
+  stagePlacement?: StudioBg3dStagePlacement;
   handGrip?: StudioBg3dHandGrip;
   skpInteractions?: StudioBg3dSkpInteractionState;
   position: [number, number, number];
@@ -105,9 +103,11 @@ export function createBgCustomModelInstance(
   };
 }
 
-function cloneBgCustomModelInstanceEntry(inst: BgCustomModelInstance): BgCustomModelInstance {
+function cloneBgCustomModelInstanceEntry({ stagePlacement: raw, ...inst }: BgCustomModelInstance): BgCustomModelInstance {
+  const stagePlacement = normalizeStudioBg3dStagePlacement(raw, inst.id);
   return {
     ...inst,
+    ...(stagePlacement ? { stagePlacement } : {}),
     ...(inst.skpInteractions ? { skpInteractions: cloneStudioBg3dSkpInteractionState(inst.skpInteractions) } : {}),
     position: [...inst.position] as [number, number, number],
     rotation: [...inst.rotation] as [number, number, number],
@@ -149,7 +149,7 @@ function cloneBgCustomModelInstanceEntry(inst: BgCustomModelInstance): BgCustomM
 }
 
 export function duplicateBgCustomModelInstance(instance: BgCustomModelInstance): BgCustomModelInstance {
-  const cloned = cloneBgCustomModelInstanceEntry(instance);
+  const { stagePlacement: _placement, ...cloned } = cloneBgCustomModelInstanceEntry(instance);
   return {
     ...cloned,
     id: uid(),
@@ -978,12 +978,6 @@ export async function cloneStudioBg3dThreeObject(root: THREE.Object3D): Promise<
   }
 }
 
-interface StudioBg3dEditableMaterialBinding {
-  readonly source: THREE.Material;
-  readonly editable: THREE.Material;
-}
-
-
 export interface StudioBg3dEditableThreeClone {
   readonly root: THREE.Object3D;
   readonly materialCount: number;
@@ -991,14 +985,11 @@ export interface StudioBg3dEditableThreeClone {
   readonly morphController: StudioBg3dThreeMorphController;
   applyMaterialOverride(override: StudioBg3dMaterialOverride | undefined): void;
   updateMaterials(deltaSeconds: number): void;
-  /** Disposes only instance-owned material clones; geometry and textures remain cache-owned. */
+  /** 복제한 재질과 뼈대만 해제한다. 원본 지오메트리와 재질의 텍스처는 캐시가 관리한다. */
   dispose(): void;
 }
 
-/**
- * Produces an editable render instance while retaining cache ownership of geometry and textures.
- * Shared source materials are cloned once per instance, preserving sharing inside that instance.
- */
+/** 같은 원본 재질은 편집 인스턴스 안에서 한 번만 복제해 공유한다. */
 export async function createStudioBg3dEditableThreeClone(
   root: THREE.Object3D,
 ): Promise<StudioBg3dEditableThreeClone> {
@@ -1007,8 +998,20 @@ export async function createStudioBg3dEditableThreeClone(
   const poseController = createStudioBg3dThreePoseController(clone);
   const morphController = createStudioBg3dThreeMorphController(clone);
   const editableBySource = new Map<THREE.Material, THREE.Material>();
-  const bindings: StudioBg3dEditableMaterialBinding[] = [];
+  // 뼈 텍스처는 첫 렌더 때 생긴다. 이후에 붙인 배역이나 소품이 섞이지 않도록 복제 시점의 뼈대를 기록한다.
+  const skeletons = new Set<THREE.Skeleton>();
+  let disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const skeleton of skeletons) skeleton.dispose();
+    skeletons.clear();
+    for (const editable of editableBySource.values()) editable.dispose();
+    editableBySource.clear();
+  }
+
   try { clone.traverse((object) => {
+    if (object instanceof THREE.SkinnedMesh && object.skeleton) skeletons.add(object.skeleton);
     const isRenderable =
       (object as THREE.Mesh).isMesh
       || (object as THREE.Points).isPoints
@@ -1024,9 +1027,8 @@ export async function createStudioBg3dEditableThreeClone(
       let editable = editableBySource.get(source);
       if (!editable) {
         editable = source.clone();
-        try { synchronizeStudioMToonMaterialOverride(editable); } catch (error) { editable.dispose(); throw error; }
         editableBySource.set(source, editable);
-        bindings.push({ source, editable });
+        synchronizeStudioMToonMaterialOverride(editable);
       }
       return editable;
     });
@@ -1034,14 +1036,13 @@ export async function createStudioBg3dEditableThreeClone(
       ? editableMaterials
       : editableMaterials[0];
   }); } catch (error) {
-    for (const { editable } of bindings) editable.dispose();
+    dispose();
     throw error;
   }
 
-  let disposed = false;
   return {
     root: clone,
-    materialCount: bindings.length,
+    materialCount: editableBySource.size,
     poseController,
     morphController,
     updateMaterials(deltaSeconds) {
@@ -1049,15 +1050,9 @@ export async function createStudioBg3dEditableThreeClone(
     },
     applyMaterialOverride(override) {
       if (disposed) return;
-      for (const binding of bindings) applyStudioBg3dMaterialOverride(binding.source, binding.editable, override);
+      for (const [source, editable] of editableBySource) applyStudioBg3dMaterialOverride(source, editable, override);
     },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      for (const { editable } of bindings) editable.dispose();
-      bindings.length = 0;
-      editableBySource.clear();
-    },
+    dispose,
   };
 }
 

@@ -1,9 +1,6 @@
 import * as THREE from "three";
 
-import type { GarmentShape } from "./studio-vrm-wardrobe";
-
-type Shell = Extract<GarmentShape, { kind: "lathe" }>;
-type Point = readonly [number, number, number];
+import { createGarmentPanelGrid, type GarmentShell } from "./studio-vrm-garment-panel-grid";
 
 /** 앞목에서 첫 단추까지의 V와 밑단 트임을 해당 높이 단면의 방위각으로 나타낸다. */
 function opening(t: number) {
@@ -11,42 +8,9 @@ function opening(t: number) {
 }
 
 /** 몸판·라펠·여밈을 같은 실측 가슴/허리 단면 위에 재단해, 품을 바꿔도 장식이 몸판을 따른다. */
-export function buildStudioVrmBlazerGeometry(shape: Shell, segments: number): THREE.BufferGeometry {
+export function buildStudioVrmBlazerGeometry(shape: GarmentShell, segments: number): THREE.BufferGeometry {
   const { profile, tailoring } = shape;
-  const bottom = profile[0]!.y;
-  const height = profile[profile.length - 1]!.y - bottom;
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-  function surface(t: number, angle: number, lift = 0): Point {
-    const y = bottom + height * t;
-    let index = 1;
-    while (index < profile.length - 1 && profile[index]!.y < y) index++;
-    const a = profile[index - 1]!;
-    const b = profile[index]!;
-    const w = THREE.MathUtils.clamp((y - a.y) / Math.max(1e-6, b.y - a.y), 0, 1);
-    const radius = THREE.MathUtils.lerp(a.radius, b.radius, w);
-    const depth = THREE.MathUtils.lerp(a.radius * (a.depth ?? 1), b.radius * (b.depth ?? 1), w);
-    const x = THREE.MathUtils.lerp(a.centerX ?? 0, b.centerX ?? 0, w);
-    const z = THREE.MathUtils.lerp(a.centerZ ?? 0, b.centerZ ?? 0, w);
-    return [x + (radius + lift) * Math.sin(angle), y, z + (depth + lift) * Math.cos(angle)];
-  }
-  function grid(rows: number, columns: number, at: (row: number, u: number) => Point, reverse = false) {
-    const base = positions.length / 3;
-    for (let row = 0; row <= rows; row++) {
-      for (let col = 0; col <= columns; col++) {
-        positions.push(...at(row, col / columns));
-        uvs.push(col / columns, row / rows);
-        if (row === rows || col === columns) continue;
-        const a = base + row * (columns + 1) + col;
-        const b = a + 1;
-        const c = a + columns + 1;
-        const d = c + 1;
-        if (reverse) indices.push(a, c, b, b, c, d);
-        else indices.push(a, b, c, b, d, c);
-      }
-    }
-  }
+  const { bottom, height, surface, grid, finish } = createGarmentPanelGrid(shape);
   if (tailoring === "blazer-body") {
     // 원래 단면의 모든 높이를 살리고 V 절개·밑단이 꺾이는 지점도 꼭짓점으로 남긴다.
     const rows = [...new Set([...profile.map((ring) => (ring.y - bottom) / height), 0.19, 0.48])].sort((a, b) => a - b);
@@ -82,12 +46,7 @@ export function buildStudioVrmBlazerGeometry(shape: Shell, segments: number): TH
       }, true);
     }
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setIndex(indices);
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.computeVertexNormals();
-  return geometry;
+  return finish();
 }
 
 /** 팔을 내리거나 들어도 소매산이 쇄골에서 삼각근을 돌아 자연스럽게 붙도록 세운다. */

@@ -486,7 +486,10 @@ export function commitStudioBg3dModelImport(
   if (view && ctx.stageCamera && ctx.stageCamera.pendingInitialCameraRef.current === view.previousPending) {
     ctx.stageCamera.pendingInitialCameraRef.current = view.pending;
   }
-  ctx.replaceCanonicalDocumentState({ customModels, ...(view || light || beforeReplacement ? { document } : {}) });
+  ctx.replaceCanonicalDocumentState({
+    ...(beforeReplacement && beforeReplacement.primitives.length !== current.primitives.length && { primitives: current.primitives }),
+    customModels, ...(view || light || beforeReplacement ? { document } : {}),
+  });
   ctx.setSelectedIds(pair ?? new Set([selected.id]));
   ctx.setRefTick((n) => n + 1);
 }

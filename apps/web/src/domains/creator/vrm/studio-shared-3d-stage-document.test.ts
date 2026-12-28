@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "../bg3d/studio-bg3d-scene-document";
+import { canonicalJson } from "../project/archive/studio-project-archive-canonical-json";
 import {
   STUDIO_SHARED_3D_STAGE_DOCUMENT_KIND,
   STUDIO_SHARED_3D_STAGE_DOCUMENT_VERSION,
@@ -16,6 +17,8 @@ import {
 import {
   createStudioVrmSceneDocument,
   normalizeStudioVrmSceneDocument,
+  parseStudioVrmSceneDocument,
+  type StudioVrmSceneDocument,
 } from "./studio-vrm-scene-document";
 
 function elements(): StudioShared3dStageElementSource[] {
@@ -134,6 +137,32 @@ describe("Studio Shared Stage v1 document", () => {
       ...valid,
       characters: changingLength,
     })).toBeNull();
+  });
+
+  it("원고 ZIP이 헤어와 입체선의 키를 정렬해도 바로 편집하고 실제 색 변경만 다시 적용한다", () => {
+    const actor: StudioVrmSceneDocument = {
+      ...createStudioVrmSceneDocument(),
+      characterDocumentId: "character:artist",
+      model: { source: "bundled", id: "hero", name: "주연" },
+      characterDrawing: {
+        version: 1, modelKey: "hero", irisColor: "#6a4a34", tone: {},
+        groom: { version: 1, topologyRevision: "topology:hero:legacy-runtime", groups: [] },
+        ink: [], hairBase: null, originalHair: null, materials: [], outline: null,
+      },
+    };
+    const pageWith = (vrmScene: StudioVrmSceneDocument) =>
+      elements().map(layer => layer.id === "character-1" ? { ...layer, vrmScene } : layer);
+    const stage = createStudioShared3dStageDocument({ backgroundBundleId: "bundle-1", elements: pageWith(actor) });
+    expect(stage?.characters).toHaveLength(1);
+    const restored = parseStudioVrmSceneDocument(canonicalJson(actor));
+    if (!restored?.characterDrawing) throw new Error("원고에 저장한 입체선 정보가 사라졌어요.");
+    expect(resolveStudioShared3dStageDocument(stage, pageWith(restored))).toMatchObject({
+      phase: "ready", linkedCharacterElementIds: ["character-1"], updatedCharacterElementIds: [],
+    });
+    const recolored = { ...restored, characterDrawing: { ...restored.characterDrawing, irisColor: "#503628" } };
+    expect(resolveStudioShared3dStageDocument(stage, pageWith(recolored))).toMatchObject({
+      phase: "live-update", updatedCharacterElementIds: ["character-1"],
+    });
   });
 
   it("resolves exact links and reports missing or stale sources without guessing", () => {

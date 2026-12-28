@@ -23,7 +23,28 @@ function lateralSpineParts(parts: readonly GarmentPart[]): GarmentPart[] {
 }
 
 describe("remaining procedural garment fit defects", () => {
-  it.each(["tshirt", "shirt", "sweater", "hoodie"])("uses two tapered shoulder bridges instead of one cross-body tube for %s", (itemId) => {
+  it("니트는 덧댄 조각 없이 몸판이 두 팔뿌리를 모두 덮고 소매가 그 안에서 시작한다", () => {
+    const metrics = measuredMetrics();
+    for (const fit of [0.8, 1, 1.4]) {
+      const parts = buildGarmentParts("sweater", metrics, fit);
+      const [body] = parts;
+      if (body.shape.kind !== "lathe") throw new Error("니트 몸판 누락");
+      expect(lateralSpineParts(parts)).toHaveLength(0);
+      const { bodyTopY, profile } = body.shape;
+      const join = profile.find(ring => ring.y === bodyTopY);
+      if (!join) throw new Error("어깨선 누락");
+      const sleeves = parts.filter(part => part.skinMode === "set-in-sleeve");
+      expect(sleeves.map(part => part.bone).sort()).toEqual(["leftUpperArm", "rightUpperArm"]);
+      for (const sleeve of sleeves) {
+        if (sleeve.shape.kind !== "cylinder" || !sleeve.align) throw new Error("니트 상완 소매 누락");
+        const inner = dot(sleeve.offset, sleeve.align) - sleeve.shape.h / 2;
+        const overlap = join.radius - Math.abs(join.centerX ?? 0) - metrics.shoulderW / 2 - inner;
+        expect(overlap).toBeGreaterThan(0.01);
+      }
+    }
+  });
+
+  it.each(["tshirt", "shirt", "hoodie"])("uses two tapered shoulder bridges instead of one cross-body tube for %s", (itemId) => {
     const shoulder = lateralSpineParts(buildGarmentParts(itemId, measuredMetrics(), 1));
     expect(shoulder).toHaveLength(2);
     expect(new Set(shoulder.map((part) => part.shoulderBone))).toEqual(

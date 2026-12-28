@@ -365,9 +365,13 @@ export function useStudioPageClipboard({
         })
       : patchedPlannedElements;
     // Place the selected anchor before bundle remapping so linked 3D companions inherit it too.
+    const copiedIdMap = new Map(
+      payload.els.flatMap((el, index) => (plan.ids[index] ? [[el.id, plan.ids[index]]] : [])),
+    );
     const insertedElements = remapStudioBg3dLtCopiedBundles(
       placedPlannedElements,
       masterEditMode,
+      copiedIdMap,
     );
     const insertedGroupIds = new Set(
       insertedElements.flatMap((element) => (element.groupId ? [element.groupId] : [])),

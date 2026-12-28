@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isStudioBrushEngineProgramWireValue,
+  normalizeStudioBrushMaterialProgramContract,
+} from "@/shared/lib/studio-brush-material-program-contract";
+
+import {
   BRUSH_STUDIO_V6_FULL_CAPABILITIES,
   BRUSH_STUDIO_V6_NODES,
   BRUSH_STUDIO_V6_RECIPES,
@@ -254,5 +259,45 @@ describe("Brush Studio V6 quality authority", () => {
     );
     expect(switchedIncompatible.slots.pickup).toBe("pickup-none");
     expect(switchedIncompatible.slots.tip).toBe("tip-round-sdf");
+  });
+
+  it("aligns bristleStrands to renderer cap [8, 128] while preserving particleCount up to 4096", () => {
+    const base = createBrushStudioV6Program();
+    const clampedHigh = normalizeBrushStudioV6Program({
+      ...base,
+      tuning: { ...base.tuning, bristleStrands: 256, particleCount: 4096 },
+    });
+    expect(clampedHigh.tuning.bristleStrands).toBe(128);
+    expect(clampedHigh.tuning.particleCount).toBe(4096);
+
+    const normalizedContract = normalizeStudioBrushMaterialProgramContract({
+      version: 1,
+      seed: base.seed,
+      input: base.input,
+      slots: base.slots,
+      tuning: { ...base.tuning, bristleStrands: 256, particleCount: 4096 },
+    });
+    expect(normalizedContract?.tuning.bristleStrands).toBe(128);
+    expect(normalizedContract?.tuning.particleCount).toBe(4096);
+    expect(isStudioBrushEngineProgramWireValue({
+      version: 1,
+      material: {
+        version: 1,
+        seed: base.seed,
+        input: base.input,
+        slots: base.slots,
+        tuning: { ...base.tuning, bristleStrands: 256, particleCount: 4096 },
+      },
+    })).toBe(false);
+    expect(isStudioBrushEngineProgramWireValue({
+      version: 1,
+      material: {
+        version: 1,
+        seed: base.seed,
+        input: base.input,
+        slots: base.slots,
+        tuning: { ...base.tuning, bristleStrands: 128, particleCount: 4096 },
+      },
+    })).toBe(true);
   });
 });

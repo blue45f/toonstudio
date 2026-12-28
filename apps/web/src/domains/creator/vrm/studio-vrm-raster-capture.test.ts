@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioBg3dShotPngWorkerError } from "../bg3d/studio-bg3d-shot-png-worker-client";
 
 import {
+  captureStudioVrmPreviewRgba,
   captureStudioVrmRgba,
   captureStudioVrmRgbaCooperatively,
   encodeStudioVrmCapturePngBlob,
@@ -192,6 +193,43 @@ afterEach(() => {
 });
 
 describe("Studio VRM raster capture", () => {
+  it.each([false, true])("전신 카드의 비동기 픽셀 복사 중에도 장면을 즉시 돌려준다 (실패 %s)", async fail => {
+    const read = Promise.withResolvers<void>();
+    const renderer = new FakeRenderer();
+    Object.assign(renderer, {
+      async readRenderTargetPixelsAsync(...args: Parameters<FakeRenderer["readRenderTargetPixels"]>) {
+        await read.promise;
+        renderer.readRenderTargetPixels(...args);
+        return args[5];
+      },
+    });
+    const scene = new THREE.Scene();
+    const background = new THREE.Color("#333333");
+    scene.background = background;
+    const shot = captureStudioVrmPreviewRgba(renderer as unknown as THREE.WebGLRenderer,
+      scene, new THREE.PerspectiveCamera(), { width: 1, height: 2 });
+    expect(renderer.calls).not.toContain("read");
+    expect(renderer.calls).toContain("restore-target:3:2");
+    expect(scene.background).toBe(background);
+    expect(renderer.clearAlpha).toBe(0.75);
+    expect(renderer.captureTargets).toHaveLength(2);
+    const released = renderer.captureTargets.map(target => vi.spyOn(target, "dispose"));
+    if (fail) {
+      read.reject(new Error("read failed"));
+      await expect(shot).rejects.toThrow("read failed");
+    } else {
+      read.resolve();
+      expect([...(await shot)]).toEqual([5, 6, 7, 8, 1, 2, 3, 4]);
+    }
+    for (const dispose of released) expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("비동기 읽기가 없는 렌더러에서도 같은 상하 방향과 색을 얻는다", async () => {
+    const bytes = await captureStudioVrmPreviewRgba(new FakeRenderer() as unknown as THREE.WebGLRenderer,
+      new THREE.Scene(), new THREE.PerspectiveCamera(), { width: 1, height: 2 });
+    expect([...bytes]).toEqual([5, 6, 7, 8, 1, 2, 3, 4]);
+  });
+
   it("flips bottom-up WebGL rows into a fresh top-down RGBA snapshot", () => {
     const source = new Uint8Array([
       1, 2, 3, 4,

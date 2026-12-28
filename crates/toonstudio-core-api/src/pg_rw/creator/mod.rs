@@ -8,8 +8,9 @@
 //! - 잠금 순서: `"user" FOR SHARE`를 `creator_work FOR UPDATE`보다 먼저 획득해 데드락을 방지한다.
 //! - `JOIN`이 포함된 잠금 쿼리는 반드시 `FOR UPDATE OF work` 형태로 대상 별칭을 명시한다.
 //! - `with_query_client` 경로는 비잠금(`FOR SHARE`/`FOR UPDATE` 없음)으로 유지한다.
-//! - `objectPath`, `deleteToken`, `tokenHash`, `passwordHash`, `payoutHandle`, `invitationId`,
+//! - `objectPath`, `deleteToken`, `tokenHash`, `passwordHash`, `payoutHandle`,
 //!   `providerId`, `inviteToken`, `recipientBindingHash`, `ciphertext`는 외부 투영 금지다.
+//!   `invitationId`는 팀 멤버 목록 등 타인 노출 경로에는 금지하고 본인 초대함(`list_my_invitations`)에만 반환한다.
 
 pub mod assets_and_bundles;
 pub mod bundles_and_bindings;
@@ -498,20 +499,8 @@ pub fn assert_tz_utc_to_char(sql_text: &str, column_needle: &str) {
 }
 
 #[cfg(test)]
-pub fn assert_no_secret_or_object_path_projection(sql_text: &str) {
+fn assert_no_forbidden_projection(sql_text: &str, forbidden: &[&str]) {
     let lower = sql_text.to_ascii_lowercase();
-    let forbidden = [
-        "objectpath",
-        "deletetoken",
-        "tokenhash",
-        "passwordhash",
-        "payouthandle",
-        "invitationid",
-        "providerid",
-        "invitetoken",
-        "recipientbindinghash",
-        "ciphertext",
-    ];
     let sanitize = |s: &str| {
         s.replace(r#"(length(btrim(p."payouthandle")) > 0)"#, "has_payout")
             .replace(r#"(length(btrim("payouthandle")) > 0)"#, "has_payout")
@@ -545,6 +534,39 @@ pub fn assert_no_secret_or_object_path_projection(sql_text: &str) {
             );
         }
     }
+}
+
+#[cfg(test)]
+pub fn assert_no_secret_or_object_path_projection(sql_text: &str) {
+    const FORBIDDEN: [&str; 10] = [
+        "objectpath",
+        "deletetoken",
+        "tokenhash",
+        "passwordhash",
+        "payouthandle",
+        "invitationid",
+        "providerid",
+        "invitetoken",
+        "recipientbindinghash",
+        "ciphertext",
+    ];
+    assert_no_forbidden_projection(sql_text, &FORBIDDEN);
+}
+
+#[cfg(test)]
+pub fn assert_no_secret_or_object_path_projection_allow_personal_invitation_id(sql_text: &str) {
+    const FORBIDDEN: [&str; 9] = [
+        "objectpath",
+        "deletetoken",
+        "tokenhash",
+        "passwordhash",
+        "payouthandle",
+        "providerid",
+        "invitetoken",
+        "recipientbindinghash",
+        "ciphertext",
+    ];
+    assert_no_forbidden_projection(sql_text, &FORBIDDEN);
 }
 
 #[cfg(test)]
@@ -635,6 +657,9 @@ mod tests {
         assert!(matches!(map_creator_sqlstate("42P01", None), PgRwError::Unavailable(_)));
         assert_no_secret_or_object_path_projection(
             r#"SELECT "id", "purpose", "digest" FROM public."creator_asset_storage_object""#,
+        );
+        assert_no_secret_or_object_path_projection_allow_personal_invitation_id(
+            r#"SELECT "workId", "invitationId" FROM public."creator_work_collaborator" WHERE "userId" = $1"#,
         );
         assert_no_bare_for_update_on_join(
             r#"SELECT work."id" FROM public."creator_work" AS work LEFT JOIN public."creator_work_collaborator" AS c ON c."workId" = work."id" FOR UPDATE OF work"#,
