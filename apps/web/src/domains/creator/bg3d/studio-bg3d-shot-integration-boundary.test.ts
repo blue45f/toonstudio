@@ -33,6 +33,8 @@ const shotBatchExportSource = readFileSync(
   new URL("./studio-bg3d-shot-batch-export-run.ts", import.meta.url),
   "utf8",
 );
+const batchCapturePlanSource = readFileSync(new URL("./studio-bg3d-shot-batch-capture-plan.ts", import.meta.url), "utf8");
+const batchOutputFileSource = readFileSync(new URL("./studio-bg3d-shot-batch-output-file.ts", import.meta.url), "utf8");
 const batchSceneOwnerSource = readFileSync(new URL("./studio-bg3d-shot-batch-scene-owner.ts", import.meta.url), "utf8");
 const shotListSource = readFileSync(new URL("./StudioBg3dShotList.tsx", import.meta.url), "utf8");
 const framedBatchSource = readFileSync(new URL("./studio-bg3d-framed-batch-capture.ts", import.meta.url), "utf8");
@@ -131,7 +133,9 @@ describe("Studio BG3D shot UI integration boundary", () => {
       handler.indexOf("readCurrentCanonicalSceneForShot()"),
     );
     expect(handler).toContain("if (captureInFlightRef.current)");
-    expect(handler.match(/await assertRecoveryAccess\(\)/gu)).toHaveLength(8);
+    // The output helper owns the eighth recovery-access check immediately before packaging.
+    expect(handler.match(/await assertRecoveryAccess\(\)/gu)).toHaveLength(7);
+    expect(batchOutputFileSource.match(/await assertRecoveryAccess\(\)/gu)).toHaveLength(1);
 
     // Runtime code splitting must not leave the editor mutable while the async chunk is loading.
     expectInOrder(handler, [
@@ -163,6 +167,18 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "requireReplacement: false",
       "const planningAdapter = await acquireStudioBg3dCaptureAdapterAfterViewTransition({",
       "const sourceSize = await getStudioBg3dCaptureSourceSize(planningAdapter)",
+      "batchPlan = await planStudioBg3dBatchCapture({",
+      "ctx, runtime: shotBatchRuntime, planningAdapter, sourceSize, currentDocument",
+      "batchSourceRevision, recoveryScope, sharedCharacterAuthorityLease",
+      "await assertRecoveryAccess()",
+      "recoverySession = await shotBatchRecoveryStore.acquire(batchPlan, batchSourceRevision, {",
+      "signal: controller.signal",
+      "provisionalRecoverySession = recoverySession",
+      "await assertRecoveryAccess()",
+      "recoverySession.plan.characterDigest !== batchPlan.characterDigest",
+      "shotBatchRecoveryRef.current = recoverySession",
+    ]);
+    expectInOrder(batchCapturePlanSource, [
       "const captureSpecs:",
       "const batchPlanResult = await createStudioBg3dShotBatchPlan(shots, {",
       "characterDigest: studioBg3dCapturedCharacterDigest(sharedCharacterAuthorityLease)",
@@ -175,28 +191,25 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "sourceWidth: sourceSize.width",
       "sourceHeight: sourceSize.height",
       "shots: captureSpecs",
-      "recoverySession = await shotBatchRecoveryStore.acquire(batchPlan, batchSourceRevision, {",
-      "signal: controller.signal",
-      "provisionalRecoverySession = recoverySession",
-      "await assertRecoveryAccess()",
-      "recoverySession.plan.characterDigest !== batchPlan.characterDigest",
-      "shotBatchRecoveryRef.current = recoverySession",
+      "const { plan: batchPlan } = batchPlanResult",
+      "assertStudioBg3dShotPsdCaptureSupported({",
+      "return batchPlan",
     ]);
-    expect(handler).toContain("selectedShotIds: shotBatchSelectedIds");
-    expect(handler).toContain("passes: selectedShotBatchPasses");
-    expect(handler).toContain("scope: recoveryScope");
-    expect(handler).toContain("deviceProfile: captureQuality.profile");
-    expect(handler).toContain("textureScale: captureQuality.textureScale");
-    expect(handler).toContain("lodBias: captureQuality.lodBias");
-    expect(handler).toContain("ltPipelineId: planningAdapter.createTiledCapture ? studioBg3dTilePipelineId(captureQuality.maxRenderPixels) : STUDIO_BG3D_SHOT_BATCH_LT_PIPELINE_V1");
-    expect(handler).toContain("pngEncodingId: planningAdapter.createTiledCapture ? STUDIO_BG3D_TILED_PNG_PROFILE : STUDIO_BG3D_SHOT_BATCH_PNG_ENCODING_V1");
-    expect(handler).toContain("psdEncodingId: STUDIO_BG3D_SHOT_BATCH_PSD_ENCODING_V1");
-    expect(handler).toContain("contactSheet: shotBatchIncludeContactSheet");
+    expect(batchCapturePlanSource).toContain("selectedShotIds: shotBatchSelectedIds");
+    expect(batchCapturePlanSource).toContain("passes: selectedShotBatchPasses");
+    expect(batchCapturePlanSource).toContain("scope: recoveryScope");
+    expect(batchCapturePlanSource).toContain("deviceProfile: captureQuality.profile");
+    expect(batchCapturePlanSource).toContain("textureScale: captureQuality.textureScale");
+    expect(batchCapturePlanSource).toContain("lodBias: captureQuality.lodBias");
+    expect(batchCapturePlanSource).toContain("ltPipelineId: planningAdapter.createTiledCapture ? studioBg3dTilePipelineId(captureQuality.maxRenderPixels) : STUDIO_BG3D_SHOT_BATCH_LT_PIPELINE_V1");
+    expect(batchCapturePlanSource).toContain("pngEncodingId: planningAdapter.createTiledCapture ? STUDIO_BG3D_TILED_PNG_PROFILE : STUDIO_BG3D_SHOT_BATCH_PNG_ENCODING_V1");
+    expect(batchCapturePlanSource).toContain("psdEncodingId: STUDIO_BG3D_SHOT_BATCH_PSD_ENCODING_V1");
+    expect(batchCapturePlanSource).toContain("contactSheet: shotBatchIncludeContactSheet");
     const acquireIndex = handler.indexOf(
       "recoverySession = await shotBatchRecoveryStore.acquire(batchPlan, batchSourceRevision, {",
     );
     expect(handler.lastIndexOf("await assertRecoveryAccess()", acquireIndex)).toBeGreaterThan(
-      handler.indexOf("batchPlan = batchPlanResult.plan"),
+      handler.indexOf("batchPlan = await planStudioBg3dBatchCapture({"),
     );
 
     // Every selected shot is fenced by the recovery store and rendered only from frozen Plan values.
@@ -304,31 +317,44 @@ describe("Studio BG3D shot UI integration boundary", () => {
       "await shotBatchRecoveryStore.resetInterrupted(recoverySession)",
       "const recoveryRelease = shotBatchRecoveryStore.release(recoverySession)",
     ]);
-    expect(handler).toContain("STUDIO_BG3D_SHOT_CONTACT_SHEET_PASS_PRIORITY");
-    expect(handler).toContain("await buildStudioBg3dShotContactSheetsInWorker(");
-    expect(handler).toContain('contactSheetFallback = "source-unavailable"');
+    expectInOrder(handler, [
+      "await assertRecoveryAccess()",
+      "assertStudioBg3dShotRequestedOutput(requestedOutput)",
+      "const { file, contactSheet } = await createStudioBg3dShotBatchFile({",
+      "images, skippedArtifacts, layeredPsds, psdFallbacks, accumulatedArtifactBytes, assertRecoveryAccess, setShotBatchProgress",
+      "ownership.assertCurrent()",
+      "if (controller.signal.aborted)",
+      "const downloadUrl = URL.createObjectURL(file.blob)",
+    ]);
+    expect(batchOutputFileSource).toContain("STUDIO_BG3D_SHOT_CONTACT_SHEET_PASS_PRIORITY");
+    expect(batchOutputFileSource).toContain("await buildStudioBg3dShotContactSheetsInWorker(");
+    expect(batchOutputFileSource).toContain('contactSheetFallback = "source-unavailable"');
 
     // The public ZIP manifest deliberately excludes the scoped local recovery key.
-    expect(handler).toContain("creditedStageShotArchivePsds(layeredPsds, currentDocument, controller.signal)");
-    expect(handler).toContain("layeredPsds: creditedLayeredPsds");
-    expect(handler).toContain(
+    expectInOrder(batchOutputFileSource, [
+      "await assertRecoveryAccess()",
+      "await creditedStageShotArchivePngs(images, currentDocument, signal)",
+      "await creditedStageShotArchivePngs(contactSheets, currentDocument, signal)",
+      "creditedStageShotArchivePsds(layeredPsds, currentDocument, signal)",
+      "layeredPsds: creditedLayeredPsds",
       "const archive = await buildStudioBg3dShotBatchArchiveInWorker(creditedImages, archiveOptions)",
-    );
-    expect(handler).not.toContain("buildStudioBg3dShotBatchArchive(images");
-    expect(handler).not.toContain("isStudioBg3dShotBatchWorkerUnavailableError");
-    expect(handler).not.toContain('cause.code === "timeout"');
-    expect(handler).not.toContain('cause.code === "worker-failed"');
-    expect(handler).not.toContain('cause.code === "archive-invalid"');
-    expect(handler).toContain("publicRenderPlan: await projectStudioBg3dShotBatchPlanForPublicArchive(batchPlan");
-    expect(handler).toContain("appProfileId: STUDIO_BG3D_SHOT_BATCH_APP_IMPLEMENTATION_PROFILE_V1");
-    expect(handler).toContain("sourceRevision: batchSourceRevision");
-    expect(handler).not.toContain("requestedPasses: batchPlan.passes");
-    expect(handler).not.toContain("layeredPsdRequested:");
-    expect(handler).not.toContain("contactSheetRequested:");
-    expect(handler).not.toContain("resumeKey:");
-    expect(handler).not.toContain("isStudioBg3dShotBatchQueueCompatible(");
-    expect(handler).not.toContain("retryStudioBg3dShotBatchQueue(");
-    expect(handler).not.toContain("succeedStudioBg3dShotBatchQueueItem(");
+    ]);
+    const batchPackageSources = handler + "\n" + batchOutputFileSource;
+    expect(batchPackageSources).not.toContain("buildStudioBg3dShotBatchArchive(images");
+    expect(batchPackageSources).not.toContain("isStudioBg3dShotBatchWorkerUnavailableError");
+    expect(batchPackageSources).not.toContain('cause.code === "timeout"');
+    expect(batchPackageSources).not.toContain('cause.code === "worker-failed"');
+    expect(batchPackageSources).not.toContain('cause.code === "archive-invalid"');
+    expect(batchOutputFileSource).toContain("publicRenderPlan: await projectStudioBg3dShotBatchPlanForPublicArchive(batchPlan");
+    expect(batchOutputFileSource).toContain("appProfileId: STUDIO_BG3D_SHOT_BATCH_APP_IMPLEMENTATION_PROFILE_V1");
+    expect(batchOutputFileSource).toContain("sourceRevision: batchSourceRevision");
+    expect(batchPackageSources).not.toContain("requestedPasses: batchPlan.passes");
+    expect(batchPackageSources).not.toContain("layeredPsdRequested:");
+    expect(batchPackageSources).not.toContain("contactSheetRequested:");
+    expect(batchPackageSources).not.toContain("resumeKey:");
+    expect(batchPackageSources).not.toContain("isStudioBg3dShotBatchQueueCompatible(");
+    expect(batchPackageSources).not.toContain("retryStudioBg3dShotBatchQueue(");
+    expect(batchPackageSources).not.toContain("succeedStudioBg3dShotBatchQueueItem(");
     expectInOrder(handler, [
       "await commitStudioBg3dShotBatchDownload({",
       "signal: controller.signal",
