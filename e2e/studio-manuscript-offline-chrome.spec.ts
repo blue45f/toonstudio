@@ -32,7 +32,17 @@ test.describe("모바일 원고 정보", () => {
     await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
     const trigger = page.locator('[data-studio-mobile-document-trigger="true"]').filter({ visible: true });
     const timeout = await prepareManuscriptTools(page, trigger, 120_000);
-    await trigger.tap({ timeout });
+    const readyDeadline = Date.now() + timeout;
+    const remaining = () => Math.max(1, readyDeadline - Date.now());
+    // 새 원고의 room 발행과 입력 준비를 마친 같은 편집 세션에서 연결 상태만 바꾼다.
+    await page.waitForURL(
+      url => url.pathname === "/studio/canvas" && Boolean(url.searchParams.get("room")),
+      { waitUntil: "domcontentloaded", timeout: remaining() },
+    );
+    await expect(page.locator("[data-studio-canvas-viewport]").first())
+      .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: remaining() });
+    const admittedUrl = page.url();
+    await trigger.tap({ timeout: remaining() });
     const sheet = page.locator('[data-studio-drawing-task="document"][open]');
     const status = sheet.locator('[data-service-status-placement="modal-slot"]');
     const save = sheet.locator('[data-studio-document-popover-item="save-file"]');
@@ -47,7 +57,10 @@ test.describe("모바일 원고 정보", () => {
     await page.clock.setFixedTime(now + 91_000);
     await context.setOffline(true);
     await context.setOffline(false);
-    await expect(status).toHaveAttribute("data-service-degraded-banner", "degraded", { timeout: 30_000 });
+    await expect(status, "같은 원고의 열린 정보창 안에서 연결 재확인 상태를 기다린다")
+      .toHaveAttribute("data-service-degraded-banner", "degraded", { timeout: 30_000 });
+    await expect(page).toHaveURL(admittedUrl);
+    await expect(sheet).toBeVisible();
     await expect(status.getByRole("button").first()).toBeVisible();
     const after = await save.boundingBox();
     if (!after) throw new Error("연결 상태가 바뀐 뒤 저장 버튼이 사라졌습니다.");
