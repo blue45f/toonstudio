@@ -3,14 +3,17 @@ import { useId, useMemo, type RefObject } from "react";
 
 import { exportFormatLabel, type ExportFormat } from "./studio-export";
 import { summarizeStudioExportLayerVisibility, type StudioExportPreviewPageLike } from "./studio-export-composite-preview";
+import type { useStudioExportRightsGate } from "./studio-export-destinations";
 import { useStudioExportedLook } from "./studio-exported-look";
 import { exportMenuText } from "./studio-export-menu-i18n";
-import type { ExportRightsGateResult } from "./studio-export-rights-gate";
+import type { ExportRightsGateAsset, ExportRightsGateResult } from "./studio-export-rights-gate";
 import {
   StudioExportRightsGateNotice,
   type ExportMetadataEmbedNotice,
 } from "./StudioExportRightsGateNotice";
 import { useStudioExportPageRightsGate } from "./use-studio-export-page-rights-gate";
+
+export type StudioExportRightsFinding = ReturnType<typeof useStudioExportRightsGate>["findings"][number];
 
 const NO_PAGE: StudioExportPreviewPageLike = { id: "", elements: [] };
 
@@ -24,6 +27,10 @@ interface StudioExportPrimaryActionBarProps {
   readonly locked: boolean;
   /** 문서 전체 상업 출고 권리 차단 상태(개인 백업 명시 확인이 통과되면 내려받기를 연다). */
   readonly commercialRightsLocked?: boolean;
+  /** 다중 페이지·문서 전체 권리 차단 목록(활성 페이지 외 차단 소재도 공지와 감사 기록에 합류시킨다). */
+  readonly documentRightsFindings?: readonly StudioExportRightsFinding[];
+  /** 개인 백업 전환 허용 여부(웹툰 규격 슬라이스처럼 상업 출고 전용 경로에서는 false로 잠근다). */
+  readonly personalBackupAllowed?: boolean;
   readonly buttonRef: RefObject<HTMLButtonElement | null>;
   readonly onDownload: () => void;
   /** 선택적 권리 차단 게이트 판정 결과(전달 시 block / 미확인 override 상태에서 저장 버튼 차단). */
@@ -45,6 +52,8 @@ export function StudioExportPrimaryActionBar({
   isExporting,
   locked,
   commercialRightsLocked = false,
+  documentRightsFindings,
+  personalBackupAllowed = true,
   buttonRef,
   onDownload,
   rightsGate,
@@ -59,15 +68,29 @@ export function StudioExportPrimaryActionBar({
     () => activePage ? summarizeStudioExportLayerVisibility(look.page, exportFormat, exportTransparent).visibleElementCount === 0 : false,
     [activePage, look, exportFormat, exportTransparent],
   );
+  const extraAssets = useMemo<readonly ExportRightsGateAsset[] | undefined>(() => {
+    if (!documentRightsFindings || documentRightsFindings.length === 0) return undefined;
+    return documentRightsFindings.map((finding) => ({
+      assetId: finding.assetId,
+      name: finding.name,
+      licenseCode: finding.reasonKind === "unverified" ? "UNKNOWN" : finding.licenseCode,
+      commercialAllowed: false,
+      verified: finding.reasonKind !== "unverified",
+    }));
+  }, [documentRightsFindings]);
   const resolvedRights = useStudioExportPageRightsGate({
     activePage,
+    extraAssets,
+    personalBackupAllowed,
     explicitGate: rightsGate,
     explicitPersonalBackupAcknowledged: personalBackupAcknowledged,
     onExplicitPersonalBackupAcknowledgeChange: onPersonalBackupAcknowledgeChange,
   });
   const effectiveAck = resolvedRights.personalBackupAcknowledged;
+  const canSwitchMode = personalBackupAllowed && resolvedRights.canSwitchMode;
   const personalBackupUnlocked =
-    resolvedRights.canSwitchMode
+    personalBackupAllowed
+    && canSwitchMode
     && resolvedRights.mode === "personal-backup"
     && effectiveAck;
   const commercialBlockActive = commercialRightsLocked && !personalBackupUnlocked;
@@ -121,8 +144,8 @@ export function StudioExportPrimaryActionBar({
         gate={effectiveGate}
         gateId={gateId}
         mode={resolvedRights.mode}
-        canSwitchMode={resolvedRights.canSwitchMode}
-        onModeChange={resolvedRights.onModeChange}
+        canSwitchMode={canSwitchMode}
+        onModeChange={canSwitchMode ? resolvedRights.onModeChange : undefined}
         personalBackupAcknowledged={effectiveAck}
         onPersonalBackupAcknowledgeChange={resolvedRights.onPersonalBackupAcknowledgeChange}
         metadataEmbedNotice={metadataEmbedNotice}

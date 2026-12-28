@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
 import * as serialReverseAssetStore from "../assets/serial-reverse-asset-store";
+import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
 import {
   EXPORT_RIGHTS_OVERRIDE_AUDIT_KEY,
   evaluateExportRightsGate,
@@ -328,8 +329,10 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
     );
 
     await waitFor(() => expect(loadSpy).toHaveBeenCalled());
-    const alert = await screen.findByTestId("export-rights-gate-blocked");
-    expect(alert.textContent).toContain("KV 전용 골목 배경");
+    await waitFor(() => {
+      const alert = screen.getByTestId("export-rights-gate-blocked");
+      expect(alert.textContent).toContain("KV 전용 골목 배경");
+    });
     expect((screen.getByRole("button", { name: "권리 확인 전 저장 불가" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -458,5 +461,230 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
     );
     expect(screen.getByTestId("export-rights-gate-blocked")).toBeTruthy();
     expect((screen.getByRole("button", { name: "권리 확인 전 저장 불가" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("콜드 KV 하이드레이션이 진행 중이면 KV 의존 이미지를 fail-closed로 차단하고 모드 전환을 숨긴다", () => {
+    const onDownload = vi.fn();
+    vi.spyOn(serialReverseAssetStore, "loadSerialReverseAssetCache").mockImplementation(
+      () => new Promise(() => undefined),
+    );
+    const kvImage: ImageEl = {
+      id: "img-kv-pending",
+      type: "image",
+      name: "로딩 중 KV 배경",
+      src: "data:image/png;base64,iVBORw0KGgo=",
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+      rotation: 0,
+      builtinRasterAssetId: "builtin-raster-kv-pending",
+    };
+
+    render(
+      <StudioExportPrimaryActionBar
+        exportFormat="png"
+        exportTransparent={false}
+        activePage={{ id: "page-kv-loading", elements: [kvImage] }}
+        isExporting={false}
+        locked={false}
+        buttonRef={createRef<HTMLButtonElement>()}
+        onDownload={onDownload}
+      />,
+    );
+
+    const alert = screen.getByTestId("export-rights-gate-blocked");
+    expect(alert.textContent).toContain("로컬 권리 기록을 확인하는 중이라 잠시 저장을 막았어요.");
+    const blockedBtn = screen.getByRole("button", { name: "권리 확인 전 저장 불가" }) as HTMLButtonElement;
+    expect(blockedBtn.disabled).toBe(true);
+    expect(screen.queryByTestId("export-rights-gate-mode-personal-backup")).toBeNull();
+    fireEvent.click(blockedBtn);
+    expect(onDownload).not.toHaveBeenCalled();
+  });
+
+  it("콜드 KV 하이드레이션이 실패하면 KV 의존 이미지를 미확인 소재로 차단하고 개인 백업 확인 후 저장을 연다", async () => {
+    const onDownload = vi.fn();
+    vi.spyOn(serialReverseAssetStore, "loadSerialReverseAssetCache").mockRejectedValue(
+      new Error("kv-unavailable"),
+    );
+    const kvImage: ImageEl = {
+      id: "img-kv-error",
+      type: "image",
+      name: "KV 오류 배경",
+      src: "data:image/png;base64,iVBORw0KGgo=",
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 300,
+      rotation: 0,
+      builtinRasterAssetId: "builtin-raster-kv-error",
+    };
+
+    render(
+      <StudioExportPrimaryActionBar
+        exportFormat="png"
+        exportTransparent={false}
+        activePage={{ id: "page-kv-error", elements: [kvImage] }}
+        isExporting={false}
+        locked={false}
+        buttonRef={createRef<HTMLButtonElement>()}
+        onDownload={onDownload}
+      />,
+    );
+
+    await waitFor(() => {
+      const alert = screen.getByTestId("export-rights-gate-blocked");
+      expect(alert.textContent).toContain("KV 오류 배경");
+      expect(alert.textContent).toContain("UNKNOWN");
+    });
+    expect((screen.getByRole("button", { name: "권리 확인 전 저장 불가" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("export-rights-gate-mode-personal-backup"));
+    expect((screen.getByRole("button", { name: "백업 확인 후 내려받기" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("export-rights-gate-ack-checkbox"));
+    const unlockedBtn = screen.getByRole("button", { name: "PNG로 내려받기" }) as HTMLButtonElement;
+    expect(unlockedBtn.disabled).toBe(false);
+    fireEvent.click(unlockedBtn);
+    expect(onDownload).toHaveBeenCalledOnce();
+    const audits = listExportRightsOverrideAudits();
+    expect(audits).toHaveLength(1);
+    expect(audits[0]?.blockedAssetIds).toContain("builtin-raster-kv-error");
+  });
+
+  it("활성 페이지가 깨끗해도 documentRightsFindings를 공지·개인 백업 감사 기록에 반영한다", () => {
+    const onDownload = vi.fn();
+    const cleanPage: StudioExportPreviewPageLike = {
+      id: "page-clean-doc",
+      elements: [{ id: "txt-clean", type: "text", text: "1페이지 대사", x: 12, y: 12 }],
+    };
+
+    render(
+      <StudioExportPrimaryActionBar
+        exportFormat="png"
+        exportTransparent={false}
+        activePage={cleanPage}
+        isExporting={false}
+        locked={false}
+        commercialRightsLocked
+        documentRightsFindings={[
+          {
+            assetId: "doc-page2-nc-bg",
+            name: "2페이지 비상업 배경",
+            licenseCode: "CC-BY-NC",
+            reasonKind: "non-commercial",
+          },
+        ]}
+        buttonRef={createRef<HTMLButtonElement>()}
+        onDownload={onDownload}
+      />,
+    );
+
+    const alert = screen.getByTestId("export-rights-gate-blocked");
+    expect(alert.textContent).toContain("2페이지 비상업 배경");
+    expect(alert.textContent).toContain("CC-BY-NC");
+    expect((screen.getByRole("button", { name: "권리 확인 전 저장 불가" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("export-rights-gate-mode-personal-backup"));
+    fireEvent.click(screen.getByTestId("export-rights-gate-ack-checkbox"));
+    const unlockedBtn = screen.getByRole("button", { name: "PNG로 내려받기" }) as HTMLButtonElement;
+    expect(unlockedBtn.disabled).toBe(false);
+    fireEvent.click(unlockedBtn);
+
+    expect(onDownload).toHaveBeenCalledOnce();
+    const audits = listExportRightsOverrideAudits();
+    expect(audits).toHaveLength(1);
+    expect(audits[0]?.blockedAssetIds).toContain("doc-page2-nc-bg");
+  });
+
+  it("personalBackupAllowed가 false이면 제한 소재가 있어도 모드 전환 버튼을 숨기고 상업 차단을 유지한다", () => {
+    const onDownload = vi.fn();
+    const restrictedPage: StudioExportPreviewPageLike = {
+      id: "page-webtoon-locked",
+      elements: [
+        {
+          id: "img-nc-webtoon",
+          type: "image",
+          name: "비상업 소품",
+          src: "data:image/png;base64,iVBORw0KGgo=",
+          x: 0,
+          y: 0,
+          width: 240,
+          height: 240,
+          rotation: 0,
+          communityAssetCredit: {
+            assetId: "comm-nc-webtoon",
+            authorName: "제작자",
+            licenseId: "CC-BY-NC",
+            licenseLabel: "CC-BY-NC",
+            commercialUse: false,
+            containsAi: false,
+            attributionText: "제작자",
+          },
+        } satisfies ImageEl,
+      ],
+    };
+
+    render(
+      <StudioExportPrimaryActionBar
+        exportFormat="jpg"
+        exportTransparent={false}
+        activePage={restrictedPage}
+        isExporting={false}
+        locked={false}
+        commercialRightsLocked
+        personalBackupAllowed={false}
+        buttonRef={createRef<HTMLButtonElement>()}
+        onDownload={onDownload}
+      />,
+    );
+
+    const alert = screen.getByTestId("export-rights-gate-blocked");
+    expect(alert.textContent).toContain("비상업 소품");
+    expect(screen.queryByTestId("export-rights-gate-mode-personal-backup")).toBeNull();
+    const blockedBtn = screen.getByRole("button", { name: "권리 확인 전 저장 불가" }) as HTMLButtonElement;
+    expect(blockedBtn.disabled).toBe(true);
+    fireEvent.click(blockedBtn);
+    expect(onDownload).not.toHaveBeenCalled();
+  });
+
+  it("정본 내장 래스터 카탈로그 ID는 로컬 KV 로딩이 pending이어도 상업 저장을 차단하지 않는다", () => {
+    vi.spyOn(serialReverseAssetStore, "loadSerialReverseAssetCache").mockImplementation(
+      () => new Promise<readonly serialReverseAssetStore.SerialReverseAssetMetadata[]>(() => undefined),
+    );
+    const builtinId = STUDIO_RASTER_ASSETS[0]!.id;
+    const builtinPage: StudioExportPreviewPageLike = {
+      id: "page-builtin-ok",
+      elements: [
+        {
+          id: "img-builtin-catalog-1",
+          type: "image",
+          name: "내장 래스터 소재",
+          src: "data:image/png;base64,iVBORw0KGgo=",
+          x: 0,
+          y: 0,
+          width: 400,
+          height: 400,
+          rotation: 0,
+          builtinRasterAssetId: builtinId,
+        } satisfies ImageEl,
+      ],
+    };
+
+    render(
+      <StudioExportPrimaryActionBar
+        exportFormat="png"
+        exportTransparent={false}
+        activePage={builtinPage}
+        isExporting={false}
+        locked={false}
+        buttonRef={createRef<HTMLButtonElement>()}
+        onDownload={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId("export-rights-gate-blocked")).toBeNull();
+    const downloadBtn = screen.getByRole("button", { name: "PNG로 내려받기" }) as HTMLButtonElement;
+    expect(downloadBtn.disabled).toBe(false);
   });
 });
