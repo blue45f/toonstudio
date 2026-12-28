@@ -362,7 +362,7 @@ function delayProp() {
 }
 
 /** 소품 파일과 손끝 탐색만 대체한다. 장착 보고, R3F 프레임 순서, 캡처 잠금은 실제 화면 경로를 쓴다. */
-async function attachmentViewport(initialProps: readonly PropInstance[]) {
+async function attachmentViewport(initialProps: readonly PropInstance[], passes: contactPasses.StudioVrmGripContactPass[] = []) {
   const model = createAuthoringPoseVrm();
   const metrics = measuredHands();
   const locked: readonly string[] = [];
@@ -374,7 +374,7 @@ async function attachmentViewport(initialProps: readonly PropInstance[]) {
   const vrmRef = { current: model };
   const captureRef = { current: { gl, scene, camera } };
   const viewportApiRef = { current: { pauseOrbit: () => resumeOrbit, readCamera: () => createDefaultStudioVrmSceneDocument().camera } };
-  const solver = vi.spyOn(contactPasses, "createStudioVrmGripContactPasses").mockReturnValue([]);
+  const solver = vi.spyOn(contactPasses, "createStudioVrmGripContactPasses").mockReturnValue(passes);
   const dom = renderHook((items: readonly PropInstance[]) => {
     const state = useStudioVrmPoserState({ open: false, onClose, onInsert });
     const poser = useStudioVrmPoserRuntimeA(poserTestHost({ ...state, vrmPropItems: items }));
@@ -409,6 +409,45 @@ async function attachmentViewport(initialProps: readonly PropInstance[]) {
   };
   return { model, report, onInsert, resumeOrbit, commit, close, change: dom.rerender, host: () => dom.result.current.host };
 }
+
+it("매 프레임 첫 손가락에서 시간을 다 써도 나머지 손가락을 맞춘 다음 화면에서 캡처한다", async () => {
+  const run = vi.fn(), release = () => false;
+  const fit = vi.fn();
+  let fitted = false;
+  const view = await attachmentViewport([prop("smartphone")], [
+    { run, release, runUntil() { vi.advanceTimersByTime(9); return true; } },
+    { run, release, runUntil(deadline) {
+      if (fitted) return true;
+      if (performance.now() >= deadline) return false;
+      fit();
+      fitted = true;
+      return true;
+    } },
+  ]);
+  try {
+    const state = await view.commit();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const captured = vi.fn(), failed = vi.fn();
+    const pending = pendingStudioVrmGripSettlement(view.model);
+    if (!pending) throw new Error("손끝 조정을 기다리지 않았습니다.");
+    void pending.then(captured, failed);
+    state.advance(16);
+    expect(fit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    await Promise.resolve();
+    expect(fit).toHaveBeenCalledOnce();
+    expect(captured).not.toHaveBeenCalled();
+    state.advance(32);
+    await Promise.resolve();
+    expect(failed).not.toHaveBeenCalled();
+    expect(captured).toHaveBeenCalledOnce();
+    expect(fit).toHaveBeenCalledOnce();
+    expect(run).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+    await view.close();
+  }
+});
 
 it("지팡이 로드 중 손목을 잠그면 주 손만 준비하고, 잠금 전환마다 보조 IK를 재개하거나 해제한다", async () => {
   vi.mocked(acquireStudioVrmPropAsset).mockClear();
