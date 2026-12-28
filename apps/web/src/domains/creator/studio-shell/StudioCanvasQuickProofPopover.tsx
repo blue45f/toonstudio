@@ -3,7 +3,6 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { createPortal } from "react-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import { StudioColorBlindFilterDefs, colorBlindFilterStyle } from "../color/StudioColorBlindPreview";
 import { getStudioCommandExecutionBindings, subscribeStudioCommandExecutionBindings } from "../hardware/command-execution-registry";
 import type { CvdMode } from "../studio-color-vision-model";
 import { StudioColorBlindPreviewToggle } from "../StudioColorBlindPreviewToggle";
@@ -41,8 +40,6 @@ function readAngle(label: string | undefined, target: HTMLElement | null): numbe
   const css = target ? /rotate\((-?\d+(?:\.\d+)?)deg\)/u.exec(target.style.transform) : null;
   return css ? Number(css[1]) : 0;
 }
-const readDomCvd = (target: HTMLElement | null): CvdMode | null =>
-  ((target ? /url\(["']?#cvd-(grayscale|protanopia|deuteranopia|tritanopia)["']?\)/u.exec(target.style.filter)?.[1] : undefined) as CvdMode | undefined) ?? null;
 const readKonvaFlip = (): boolean | null => {
   const stages = (globalThis as { readonly Konva?: { readonly stages?: readonly { readonly scaleX?: () => number }[] } }).Konva?.stages;
   const sx = Array.isArray(stages) ? stages[0]?.scaleX?.() : undefined;
@@ -58,7 +55,7 @@ export function StudioCanvasQuickProofPopover({
   const triggerRef = useRef<HTMLButtonElement>(null), dialogRef = useRef<HTMLDivElement>(null);
   const flipBtnRef = useRef<HTMLButtonElement>(null), closeBtnRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [localView, setLocalView] = useState<{ flip: boolean; cvd: CvdMode; angle: number | null; defs: boolean }>({ flip: false, cvd: "none", angle: null, defs: false });
+  const [localView, setLocalView] = useState<{ flip: boolean; cvd: CvdMode; angle: number | null }>({ flip: false, cvd: "none", angle: null });
   const [offlineSignal, setOfflineSignal] = useState(readOfflineSignal);
   const bindings = useSyncExternalStore(subscribeStudioCommandExecutionBindings, getStudioCommandExecutionBindings, getStudioCommandExecutionBindings);
   const signals = useSyncExternalStore(saveSyncStore ? saveSyncStore.subscribe : NOOP_SUB, () => (saveSyncStore ? saveSyncStore.getSignals() : EMPTY_STUDIO_SAVE_SYNC_SIGNALS), () => EMPTY_STUDIO_SAVE_SYNC_SIGNALS);
@@ -82,7 +79,7 @@ export function StudioCanvasQuickProofPopover({
   const activeAngle = rotationDegrees ?? (rotBind ? readAngle(rotBind.label, null) : (localView.angle ?? readAngle(undefined, viewport)));
   const canFlip = onToggleFlipHorizontal ? true : Boolean(flipBind && !flipBind.disabled);
   const canResetRot = onResetRotation ? rotationDegrees !== 0 : Boolean(rotBind && !rotBind.disabled);
-  const canCvd = onChangeColorVisionMode ? true : cvdBindings.length > 0 ? cvdBindings.some((b) => !b.disabled) : Boolean(viewport);
+  const canCvd = onChangeColorVisionMode ? true : cvdBindings.some((b) => !b.disabled);
   const flipDisabledReason = flipBind?.disabled
     ? (flipBind.unavailableReason ?? bt("보기 변환이 잠겨 반전할 수 없어요.", "View transform is locked right now."))
     : !canFlip
@@ -92,6 +89,11 @@ export function StudioCanvasQuickProofPopover({
     ? (rotBind.unavailableReason ?? bt("보기 변환이 잠겨 각도를 초기화할 수 없어요.", "View transform is locked right now."))
     : !canResetRot && !onResetRotation
       ? bt("캔버스 회전 초기화 명령이 연결되지 않았어요.", "Canvas rotation reset command is not connected.")
+      : undefined;
+  const cvdDisabledReason = cvdBindings.length > 0 && !cvdBindings.some((b) => !b.disabled)
+    ? (cvdBindings.find((b) => b.unavailableReason)?.unavailableReason ?? bt("보기 변환이 잠겨 색각 교정을 바꿀 수 없어요.", "View transform is locked right now."))
+    : !canCvd
+      ? bt("색각 교정 명령이 연결되지 않았어요.", "Color vision command is not connected.")
       : undefined;
   const handleFlip = useCallback(() => {
     const next = !activeFlip;
@@ -105,24 +107,17 @@ export function StudioCanvasQuickProofPopover({
   const handleCvd = useCallback((mode: CvdMode) => {
     if (onChangeColorVisionMode) { onChangeColorVisionMode(mode); if (colorVisionMode === undefined) setLocalView((v) => ({ ...v, cvd: mode })); return; }
     const bind = bindings.get(CVD_CMDS[mode]);
-    if (bind) { if (bind.disabled) return; bind.execute(); setLocalView((v) => ({ ...v, cvd: mode })); return; }
-    if (Object.values(CVD_CMDS).some((id) => bindings.has(id))) return;
-    const target = findViewport();
-    if (!target) return;
-    const base = target.style.filter.replace(/\s*url\(["']?#cvd-[a-z]+["']?\)/gu, "").trim();
-    target.style.filter = [base, colorBlindFilterStyle(mode).filter ?? ""].filter(Boolean).join(" ");
-    setLocalView((v) => ({ ...v, cvd: mode, defs: mode !== "none" && (v.defs || !document.getElementById("cvd-grayscale")) }));
+    if (bind && !bind.disabled) { bind.execute(); setLocalView((v) => ({ ...v, cvd: mode })); }
   }, [bindings, colorVisionMode, onChangeColorVisionMode]);
   const liveRef = useRef({ canFlip, handleFlip, flippedHorizontal, colorVisionMode, rotationDegrees, hasRotBind: Boolean(rotBind) });
   liveRef.current = { canFlip, handleFlip, flippedHorizontal, colorVisionMode, rotationDegrees, hasRotBind: Boolean(rotBind) };
 
   useEffect(() => {
     if (!open) return undefined;
-    const target = findViewport(), kf = readKonvaFlip(), dc = readDomCvd(target);
+    const target = findViewport(), kf = readKonvaFlip();
     setLocalView((v) => ({
       ...v,
       flip: liveRef.current.flippedHorizontal === undefined && kf !== null ? kf : v.flip,
-      cvd: liveRef.current.colorVisionMode === undefined && dc !== null ? dc : v.cvd,
       angle: liveRef.current.rotationDegrees === undefined && !liveRef.current.hasRotBind ? readAngle(undefined, target) : v.angle,
     }));
     (flipBtnRef.current && !flipBtnRef.current.disabled ? flipBtnRef.current : closeBtnRef.current)?.focus({ preventScroll: true });
@@ -151,7 +146,6 @@ export function StudioCanvasQuickProofPopover({
         <Eye size={15} aria-hidden="true" /><span className="hidden sm:inline">{proofLabel}</span>
         <span data-studio-proof-sync-dot="true" data-sync-status={sync.kind} aria-hidden="true" className={cn("pointer-events-none absolute right-1.5 top-1.5 size-1.5 shrink-0 rounded-full sm:static", sync.dot)} />
       </button>
-      {localView.defs ? <StudioColorBlindFilterDefs /> : null}
       {open && typeof document !== "undefined" ? createPortal(
         <div ref={dialogRef} id={dialogId} role="dialog" aria-modal="false" aria-label={proofLabel} data-studio-canvas-quick-proof-popover="true" className="fixed right-2 top-12 z-[64] w-[min(21rem,calc(100vw-1rem))] space-y-3 rounded-2xl border border-line bg-card p-3 text-fg shadow-[var(--elevation-3)] [word-break:keep-all] print:hidden">
           <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
@@ -164,7 +158,7 @@ export function StudioCanvasQuickProofPopover({
             <button ref={flipBtnRef} type="button" disabled={!canFlip} title={flipDisabledReason} data-studio-proof-action="flip-horizontal" aria-pressed={activeFlip} aria-keyshortcuts="H" onClick={handleFlip} className={cn(ACTION_BTN, activeFlip ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:bg-raised")}><FlipHorizontal2 size={15} aria-hidden="true" /><span>{bt("좌우 반전", "Flip H")}</span><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-xs leading-none text-fg-2">H</kbd></button>
             <button type="button" disabled={!canResetRot} title={resetRotDisabledReason} data-studio-proof-action="reset-rotation" onClick={handleResetRot} className={cn(ACTION_BTN, "border-line bg-panel text-fg hover:bg-raised")}><RotateCcw size={15} aria-hidden="true" /><span>{activeAngle !== 0 ? `${bt("각도 0° 맞춤", "Reset 0°")} · ${activeAngle}°` : bt("각도 0° 맞춤", "Reset 0°")}</span></button>
           </div>
-          <div className="space-y-1.5 border-t border-line pt-2.5">
+          <div className="space-y-1.5 border-t border-line pt-2.5" title={cvdDisabledReason}>
             <p className="text-xs font-semibold text-fg-2">{bt("색약·흑백 명도 교정", "Color vision & grayscale")}</p>
             <StudioColorBlindPreviewToggle value={activeCvd} onChange={handleCvd} layout="wrap" disabled={!canCvd} />
           </div>

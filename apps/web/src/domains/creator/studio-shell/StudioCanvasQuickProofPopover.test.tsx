@@ -167,7 +167,7 @@ describe("StudioCanvasQuickProofPopover", () => {
     }
   });
 
-  it("disables flip and rotation reset without mutating DOM transform when no runtime command bindings are installed, while keeping CVD filter available", () => {
+  it("disables flip, rotation reset, and CVD controls without mutating DOM transform or filter when no runtime command bindings are installed", () => {
     render(
       <div>
         <div data-studio-canvas-viewport="true">
@@ -187,29 +187,26 @@ describe("StudioCanvasQuickProofPopover", () => {
 
     const flipBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: /좌우 반전/u });
     const resetBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: /각도 0° 맞춤 · 15°/u });
+    const radios = within(dialog).getAllByRole<HTMLButtonElement>("radio");
     expect(flipBtn.disabled).toBe(true);
     expect(flipBtn.getAttribute("title")).toBe("캔버스 반전 명령이 연결되지 않았어요.");
     expect(resetBtn.disabled).toBe(true);
     expect(resetBtn.getAttribute("title")).toBe("캔버스 회전 초기화 명령이 연결되지 않았어요.");
+    for (const radio of radios) {
+      expect(radio.disabled).toBe(true);
+    }
 
     fireEvent.click(flipBtn);
     fireEvent.keyDown(document, { key: "h" });
     fireEvent.click(resetBtn);
+    for (const radio of radios) {
+      fireEvent.click(radio);
+    }
     expect(scope.dataset.studioProofFlipH).toBeUndefined();
     expect(scope.dataset.studioProofRotation).toBeUndefined();
     expect(scope.style.transform).toBe("rotate(15deg)");
-
-    fireEvent.click(within(dialog).getByRole("radio", { name: "1형 적록 색각 시뮬레이션" }));
-    expect(scope.style.filter).toMatch(/url\(["']?#cvd-protanopia["']?\)/u);
-    expect(document.getElementById("cvd-protanopia")).not.toBeNull();
-
-    // Consecutive non-original CVD switch keeps local SVG filter defs mounted
-    fireEvent.click(within(dialog).getByRole("radio", { name: "흑백 명암 미리보기" }));
-    expect(scope.style.filter).toMatch(/url\(["']?#cvd-grayscale["']?\)/u);
-    expect(document.getElementById("cvd-grayscale")).not.toBeNull();
-
-    fireEvent.click(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }));
     expect(scope.style.filter).toBe("");
+    expect(document.getElementById("cvd-protanopia")).toBeNull();
   });
 
   it("blocks disabled command bindings and never falls back to mutating the viewport DOM", () => {
