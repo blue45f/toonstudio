@@ -41,7 +41,8 @@ describe("studio production server revisions", () => {
         { revision: 12, restoredFromRevision: null, createdAt: "2026-09-06T00:00:00.000Z" },
         { revision: 11, restoredFromRevision: 8, createdAt: "2026-09-05T23:00:00.000Z" },
       ]);
-    await expect(loadStudioServerRevisions("work:work/with space")).resolves.toEqual({
+    const { signal } = new AbortController();
+    await expect(loadStudioServerRevisions("work:work/with space", signal)).resolves.toEqual({
       workId: "work/with space",
       currentRevision: 12,
       revisions: [
@@ -49,8 +50,13 @@ describe("studio production server revisions", () => {
         { revision: 11, restoredFromRevision: 8, createdAt: "2026-09-05T23:00:00.000Z" },
       ],
     });
-    expect(mocks.get).toHaveBeenNthCalledWith(1, "/creator/works/work%2Fwith%20space");
-    expect(mocks.get).toHaveBeenNthCalledWith(2, "/creator/works/work%2Fwith%20space/revisions", { params: { limit: 20 } });
+    expect(mocks.get).toHaveBeenNthCalledWith(1, "/creator/works/work%2Fwith%20space", { signal });
+    expect(mocks.get).toHaveBeenNthCalledWith(2, "/creator/works/work%2Fwith%20space/revisions", { signal, params: { limit: 20 } });
+  });
+
+  it("소유권을 잃은 원고는 목록 응답이 있어도 공개하지 않는다", async () => {
+    mocks.get.mockResolvedValueOnce({ revision: 12, isOwner: false }).mockResolvedValueOnce([]);
+    await expect(loadStudioServerRevisions("work:chapter")).rejects.toThrow("서버 원고 버전을 불러오지 못했어요.");
   });
 
   it("pins the surfaced retention policy to the server retention of 20 revisions", () => {
@@ -70,15 +76,17 @@ describe("studio production server revisions", () => {
 
   it("uses the observed current revision as the optimistic restore base", async () => {
     mocks.post.mockResolvedValueOnce({ revision: 13 });
+    const { signal } = new AbortController();
     const next = await restoreStudioServerRevision({
       workId: "work-a",
       currentRevision: 12,
       revisions: [],
-    }, 7);
+    }, 7, signal);
     expect(next).toBe(13);
     expect(mocks.post).toHaveBeenCalledWith(
       "/creator/works/work-a/revisions/7/restore",
       { baseRevision: 12 },
+      { signal },
     );
   });
 

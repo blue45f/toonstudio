@@ -1111,18 +1111,46 @@ test("manual validation cannot cancel push validation and retries retain evidenc
   assert.ok(job("build").includes("name: core-build-attempt-${{ github.run_attempt }}"));
 });
 
-test("ToonStudio session validation shares one setup and delegates full gates to protected core", () => {
+test("세션 검증은 샤드마다 한 번 설치하고 전체 빌드와 타입 검사는 core에 맡긴다", () => {
   const session = suiteSource("toonstudio-session-goals");
   const sessionJobs = session.slice(session.indexOf("\njobs:\n") + 7)
     .split(/(?=^ {2}[a-z][a-z0-9-]*:\n)/m)
     .filter((entry) => /^ {2}[a-z][a-z0-9-]*:\n/.test(entry));
-  assert.equal(sessionJobs.length, 1, "session validation should pay setup cost once");
+  assert.equal(sessionJobs.length, 1);
+  assert.equal(extractExecutableRunCommands(session).filter(([bin, command]) => bin === "pnpm" && command === "install").length, 1);
   assert.match(session, /filter: blob:none/);
   assert.match(session, /!\/apps\/web\/public\/assets\//);
   assert.match(session, /git diff --no-renames --name-only -z --diff-filter=ACMR "\$BASE_SHA" HEAD/);
   assert.match(session, /pnpm exec eslint --max-warnings=0 --no-warn-ignored/);
   assert.match(session, /pnpm exec vitest related/);
   assert.doesNotMatch(session, /lint:quick|pnpm (?:run )?build(?:\s|$)|pnpm exec tsc/);
+});
+
+test("변경 파일이 100개 이상인 PR만 연관 검사를 네 샤드로 나누고 수동 스모크는 한 번 실행한다", () => {
+  const session = suiteSource("toonstudio-session-goals");
+  assert.ok(session.includes([
+    "    strategy:",
+    "      fail-fast: false",
+    "      matrix:",
+    "        shard: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.changed_files >= 100 && '[1,2,3,4]' || '[1]') }}",
+  ].join("\n")));
+  const steps = session.split(/(?=^ {6}- )/mu);
+  const condition = (name) => steps.find((step) => step.startsWith(`      - name: ${name}\n`))?.match(/^ {8}if: (.+)$/mu)?.[1];
+  assert.equal(condition("Restore focused lint cache"), "matrix.shard == 1");
+  assert.equal(condition("Verify planned feature ownership and UI reachability"), "matrix.shard == 1");
+  assert.equal(condition("Lint changed ToonStudio sources"), "github.event_name == 'pull_request' && matrix.shard == 1");
+  assert.equal(condition("Collect changed ToonStudio sources"), "github.event_name == 'pull_request'");
+  assert.equal(condition("Run tests related to changed ToonStudio sources"), "github.event_name == 'pull_request'");
+  assert.equal(condition("Run manual focused smoke suite"), "github.event_name == 'workflow_dispatch'");
+  const vitest = extractExecutableRunCommands(session).filter((args) => args[2] === "vitest");
+  assert.deepEqual(vitest, [
+    ["pnpm", "exec", "vitest", "related", "${files[@]}", "--run", "--pool=forks", "--maxWorkers=2",
+      "--shard=${{ matrix.shard }}/${{ strategy.job-total }}", "--exclude", "**/vrm-library.test.ts"],
+    ["pnpm", "exec", "vitest", "run",
+      "apps/web/src/domains/creator/workspace/quick-task-workspaces.test.ts",
+      "apps/web/src/domains/creator/studio-shell/StudioQuickStart.test.tsx",
+      "apps/web/src/domains/creator/studio-shell/StudioProjectLibraryPage.test.tsx", "--pool=forks", "--maxWorkers=2"],
+  ]);
 });
 
 test("PR 전체 이력의 filtered merge checkout은 추가 인증 없이 기준 tree와 현재 변경 경로를 읽는다", () => {
