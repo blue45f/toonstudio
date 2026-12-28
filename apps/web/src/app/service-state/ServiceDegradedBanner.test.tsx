@@ -715,7 +715,7 @@ describe("좁은 모바일(<640px) 연결 준비 알약 비겹침 배치", () =>
     document.documentElement.style.removeProperty(property);
   });
 
-  it("/studio/new 등 몰입 경로의 연결 준비 알약은 640px 미만에서 상단 헤더 아래 우측에 놓여 하단 CTA·탭바를 가리지 않는다", () => {
+  it("/studio/new 등 몰입 경로의 연결 준비 알약은 640px 미만에서 상단 헤더 아래 우측에 놓여 제목·하단 CTA·탭바를 가리지 않는다", () => {
     mocks.state = { ...mocks.state, report: null, warmingUp: true };
     renderBanner(true, "/studio/new");
     const chip = screen.getByRole("status");
@@ -723,13 +723,17 @@ describe("좁은 모바일(<640px) 연결 준비 알약 비겹침 배치", () =>
     expect(chip.textContent).toContain("온라인 기능을 연결하는 중이에요.");
     expect(chip.className).toContain("pointer-events-none");
     expect(chip.className).toContain(
-      "max-sm:top-[calc(max(var(--site-header-height,3.75rem),var(--layout-workspace-topbar,4rem))+0.5rem+env(safe-area-inset-top))]",
+      "max-sm:top-[calc(max(var(--site-header-height,3.75rem),var(--layout-workspace-topbar,4rem))+0.25rem+env(safe-area-inset-top))]",
     );
-    expect(chip.className).toContain("max-sm:right-3");
+    expect(chip.className).toContain("max-sm:right-2");
     expect(chip.className).toContain("max-sm:bottom-auto");
     expect(chip.className).toContain("max-sm:left-auto");
-    expect(chip.className).toContain("max-sm:max-w-[calc(100vw-1.5rem)]");
+    expect(chip.className).toContain("max-sm:max-w-[min(11rem,calc(100vw-12.5rem))]");
+    expect(chip.className).toContain("max-sm:gap-1.5");
+    expect(chip.className).toContain("max-sm:px-2");
+    expect(chip.className).toContain("max-sm:py-1");
     expect(chip.innerHTML).toContain("[word-break:keep-all]");
+    expect(chip.innerHTML).toContain("max-sm:truncate");
   });
 
   it("640px 미만 모바일에서 상단에 배치된 연결 준비 알약은 하단 플로팅 점유 높이를 밀어 올리지 않는다", () => {

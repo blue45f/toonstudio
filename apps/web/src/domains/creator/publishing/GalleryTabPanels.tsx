@@ -12,6 +12,7 @@ import { CreateFeaturedSections } from "../CreateFeaturedSections";
 import { SeriesCard, WorkGridSkeleton } from "../creator-community-ui";
 import { spatialShowcaseObjects, spatialShowcaseSeriesObjects } from "../workspace/spatial-showcase-placement";
 import { TABPANEL_ID, galleryTabId, hasActiveFilters, type GalleryView, type WorksQuery } from "./gallery-query";
+import { PublishingEmptyArt } from "./PublishingEmptyArt";
 import { SeriesCreateEntry } from "./SeriesCreateEntry";
 import { SHOWCASE_CHALLENGES_PATH } from "./showcase-links";
 import { ShowcaseEmptyState, ShowcaseUnavailableState } from "./ShowcaseStates";
@@ -98,28 +99,64 @@ function IllustratedEmptyState({ title, description, onResetFilters, pictured = 
   pictured?: boolean;
 }) {
   const bt = useBilingual("CreateGalleryPage");
+  const [picturedFailed, setPicturedFailed] = useState(false);
   return (
-    <div className={pictured ? "px-4 py-2 text-center" : "rounded-xl border border-line bg-panel px-6 py-10 text-center"}>
+    <div
+      data-gallery-empty-state="works"
+      className={pictured ? "px-4 py-2 text-center" : "rounded-2xl border border-line bg-panel px-6 py-8 text-center"}
+    >
       {pictured ? (
-        <span className="mx-auto mb-4 block w-72 max-w-full overflow-hidden rounded-2xl">
-          <img src="/brand/ink-tide/states/blank.webp" alt="" loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
-        </span>
-      ) : null}
-      <p className="text-base font-semibold text-fg">{title}</p>
+        picturedFailed ? (
+          <span
+            aria-hidden="true"
+            className="mx-auto mb-4 inline-grid size-11 place-items-center rounded-xl border border-line bg-card text-accent"
+          >
+            <PenLine size={20} aria-hidden="true" />
+          </span>
+        ) : (
+          <span className="mx-auto mb-4 block w-72 max-w-full overflow-hidden rounded-2xl">
+            <img
+              src="/brand/ink-tide/states/blank.webp"
+              alt=""
+              width={560}
+              height={560}
+              loading="lazy"
+              decoding="async"
+              onError={() => setPicturedFailed(true)}
+              onLoad={(event) => {
+                if (event.currentTarget.naturalWidth === 0) setPicturedFailed(true);
+              }}
+              className="aspect-square w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10"
+            />
+          </span>
+        )
+      ) : (
+        <div className="mx-auto mb-4 max-w-[18rem]">
+          <PublishingEmptyArt kind="storyboard" />
+        </div>
+      )}
+      <p className="text-base font-semibold text-fg [word-break:keep-all]">{title}</p>
       {pictured ? null : (
-        <p className="mx-auto mt-1.5 max-w-sm text-pretty text-[0.8125rem] leading-relaxed text-fg-2">
+        <p className="mx-auto mt-1.5 max-w-sm text-pretty text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
           {description}
         </p>
       )}
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {onResetFilters ? (
-          <button type="button" onClick={onResetFilters} className={buttonClass({ size: "md", variant: "outline", className: "gap-1.5" })}>
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className={buttonClass({ size: "md", variant: "outline", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+          >
             <X size={15} aria-hidden />
             {bt("필터 모두 지우기", "Clear all filters")}
           </button>
         ) : null}
         {pictured ? null : (
-          <Link href="/studio" className={buttonClass({ size: "md", variant: "solid", className: "gap-1.5" })}>
+          <Link
+            href="/studio"
+            className={buttonClass({ size: "md", variant: "solid", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+          >
             <PenLine size={15} aria-hidden />
             {bt("창작 스튜디오로 만들기", "Create in the Studio")}
           </Link>
@@ -214,8 +251,8 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
             ? bt("조건에 맞는 창작물이 아직 없어요.", "No creations match these filters yet.")
             : bt("첫 번째 작품을 기다리고 있어요.", "Waiting for the first work.")}
         description={filtered
-          ? bt("필터를 줄이면 더 많은 작품을 볼 수 있어요. 직접 그린 작품을 공개해 갤러리를 채워 보세요.", "Loosen the filters to see more, or publish your own work to fill the gallery.")
-          : bt("스튜디오에서 그린 웹툰·일러스트를 공개하면 이곳에 가장 먼저 소개돼요.", "Publish a webtoon or illustration from the Studio and it will appear here first.")}
+          ? bt("필터를 줄이거나 새 작품을 공개해 보세요.", "Loosen the filters or publish a new work.")
+          : bt("스튜디오에서 그린 작품을 공개하면 이곳에 올라가요.", "Publish a work from the Studio to show it here.")}
         onResetFilters={filtered ? onResetFilters : undefined}
         pictured={picturedEmpty}
       />
@@ -227,9 +264,9 @@ function WorksTab({ query, bookmarked = false, onResetFilters, searchText = "", 
     <>
       <WorkResultCount count={matchingWorks.length} loadedCount={needle ? works.data.length : undefined} />
       {matchingWorks.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-panel p-5 text-sm text-fg-2" role="status">
+        <div className="rounded-2xl border border-line bg-panel p-5 text-sm text-fg-2 [word-break:keep-all]" role="status">
           <p>{bt("불러온 작품에서 일치하는 제목·작가가 없어요.", "No matching title or creator in the loaded works.")}</p>
-          {onClearSearch ? <button type="button" onClick={onClearSearch} className={buttonClass({ variant: "outline", className: "mt-3 min-h-11" })}>{bt("검색 지우기", "Clear search")}</button> : null}
+          {onClearSearch ? <button type="button" onClick={onClearSearch} className={buttonClass({ variant: "outline", className: "mt-3 min-h-11 [word-break:keep-all]" })}>{bt("검색 지우기", "Clear search")}</button> : null}
         </div>
       ) : <WorkGrid works={matchingWorks} resetKey={(requestKey ?? "") + "|" + needle} desktopColumns={desktopColumns} />}
     </>
@@ -286,11 +323,22 @@ function SeriesTab({ sort }: { sort: WorkSort }) {
       ) : series.status !== "ready" ? (
         <SeriesSkeleton />
       ) : list.length === 0 ? (
-        <ShowcaseEmptyState
-          scene="bookstacks"
-          title={bt("아직 연재 시리즈가 없어요.", "No series yet.")}
-          description={bt("작품을 회차로 이으면 연재가 시작돼요", "Link works as episodes to start a series")}
-        />
+        <div
+          role="status"
+          data-slot="empty-state"
+          data-gallery-empty-state="series"
+          className="rounded-2xl border border-line bg-panel px-6 py-8 text-center"
+        >
+          <div className="mx-auto mb-4 max-w-[18rem]">
+            <PublishingEmptyArt kind="publish" />
+          </div>
+          <h2 className="m-0 text-base font-semibold text-fg [word-break:keep-all]">
+            {bt("아직 연재 시리즈가 없어요.", "No series yet.")}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-sm text-pretty text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+            {bt("작품을 회차로 묶으면 연재가 시작돼요.", "Group works into episodes to start a series.")}
+          </p>
+        </div>
       ) : (
         <>
           <CampusObjectSource objects={spatialShowcaseSeriesObjects(list)} />
