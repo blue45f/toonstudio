@@ -45,7 +45,12 @@ describe("메시지함 탭", () => {
     for (const tab of tabs) {
       expect(tab.getAttribute("aria-controls")).toBe(MESSAGES_INBOX_PANEL_ID);
       expect(tab.style.minBlockSize).toBe("var(--site-control-size, 2.75rem)");
+      expect(tab.className).toContain("min-h-11");
+      expect(tab.className).toContain("[word-break:keep-all]");
+      expect(tab.className).toContain("motion-reduce:transition-none");
     }
+    expect(tabs[1]?.className).toContain("bg-accent-soft");
+    expect(tabs[1]?.className).not.toContain("bg-accent text-on-accent");
   });
 
   it("방향키·Home·End는 초점만 옮기고 목록 요청을 자동 실행하지 않는다", () => {

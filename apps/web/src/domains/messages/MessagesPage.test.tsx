@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { MessagesPage } from "./MessagesPage";
 
@@ -140,6 +142,8 @@ function renderPage(path = "/messages") {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  setStudioUiExperienceLevel("simple");
   setSession("unauthenticated");
   mocks.listThreads.mockResolvedValue({ items: [] });
   mocks.getThread.mockResolvedValue(DETAIL);
@@ -150,7 +154,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setStudioUiExperienceLevel("simple");
+});
 
 describe("메시지함 페이지", () => {
   it("세션 확인 중에는 로딩 상태를 보여준다", () => {
@@ -239,5 +246,54 @@ describe("메시지함 페이지", () => {
     expect(await screen.findByText("답장 고마워요.")).toBeTruthy();
     expect(mocks.sendMessage).toHaveBeenCalledWith("t1", { text: "답장 고마워요." });
     expect((input as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("간편 모드에서는 1줄 요약·탭·목록에 집중하고 시각 HUD를 단일 접힘으로 두며, 전문가 모드에서는 바로 연다", async () => {
+    setSession("authenticated");
+    mocks.listThreads.mockResolvedValue({ items: [THREAD] });
+    const { container } = renderPage();
+
+    const summary = await screen.findByTestId("messages-inbox-summary");
+    expect(summary.className).toContain("tabular-nums");
+    expect(summary.className).toContain("[word-break:keep-all]");
+    expect(container.querySelector("[data-ui-experience='simple']")).toBeTruthy();
+
+    const disclosure = screen.getByTestId("messages-inbox-guide-disclosure") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelectorAll("details")).toHaveLength(0);
+    const chevron = disclosure.querySelector("summary svg");
+    expect(chevron?.getAttribute("class")).toContain("group-open/inbox-guide:rotate-180");
+    expect(chevron?.getAttribute("class")).toContain("motion-reduce:transition-none");
+
+    // 아바타 1px 헤어라인 프레임과 스레드 행 44px·고정폭·줄바꿈 계약 확인
+    const avatarFrame = container.querySelector<HTMLElement>("[data-slot='thread-avatar-frame']");
+    expect(avatarFrame?.className).toContain("outline-1");
+    expect(avatarFrame?.className).toContain("-outline-offset-1");
+    expect(avatarFrame?.className).toContain("outline-black/10");
+    expect(avatarFrame?.className).toContain("dark:outline-white/10");
+    expect(avatarFrame?.className).toContain("[[data-theme=light]_&]:outline-black/10");
+    expect(avatarFrame?.className).toContain("[[data-theme=dark]_&]:outline-white/10");
+
+    const threadLink = screen.getByRole("link", { name: /김작가/u });
+    expect(threadLink.className).toContain("min-h-11");
+    expect(threadLink.className).toContain("[word-break:keep-all]");
+    expect(threadLink.className).toContain("motion-reduce:transition-none");
+
+    // 안 읽음만 토글도 44px·모션감소·소프트 활성 톤(단일 강조 CTA 규율)을 따른다.
+    const unreadBtn = screen.getByTestId("messages-unread-only-toggle");
+    expect(unreadBtn.className).toContain("min-h-11");
+    expect(unreadBtn.className).toContain("motion-reduce:transition-none");
+    expect(unreadBtn.className).toContain("[word-break:keep-all]");
+
+    // 전문가 모드로 전환하면 단일 접힘이 열리고, 내부 HUD·안내는 중첩 테두리 카드 없이 평탄화된다.
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(container.querySelector("[data-ui-experience='expert']")).toBeTruthy();
+    const expertDisclosure = screen.getByTestId("messages-inbox-guide-disclosure") as HTMLDetailsElement;
+    expect(expertDisclosure.open).toBe(true);
+    const hud = screen.getByTestId("messages-inbox-visual-hud");
+    expect(hud.className).toContain("border-0");
+    expect(hud.className).not.toContain("border-line");
   });
 });

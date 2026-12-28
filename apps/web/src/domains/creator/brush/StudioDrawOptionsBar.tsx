@@ -34,7 +34,8 @@ import {
 } from "./studio-draw-options-bar-constants";
 import { StudioDrawAdvancedDisclosure, StudioDrawStampTuningControls } from "./StudioDrawOptionsAdvancedGroups";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import { SizePreview } from "./studio-draw-options-bar-parts";
+import { triggerTactileTick } from "../studio-shell/studio-tactile-feedback";
+import { SizePreview, StudioDrawPresetChipButton } from "./studio-draw-options-bar-parts";
 
 import {
   BRUSH_PRESETS,
@@ -167,6 +168,9 @@ export interface StudioDrawOptionsBarProps {
   className?: string;
 }
 
+const TACTILE_BUTTON_MOTION =
+  "transition-[background-color,border-color,color,scale] duration-150 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+
 export function StudioDrawOptionsBar({
   drawMode,
   brushId,
@@ -249,20 +253,9 @@ export function StudioDrawOptionsBar({
   const tipColor = drawMode === "eraser" ? "oklch(0.55 0.02 70)" : color;
   const pixelMode = drawMode === "pixel";
   const advancedAvailable = drawMode === "pen" || drawMode === "eraser";
-  const strokeWidthLabel =
-    drawMode === "eraser"
-      ? "지우개 크기"
-      : drawMode === "shape"
-        ? "도형 선 굵기"
-        : "브러시 크기";
-  const opacityLabel =
-    drawMode === "pixel"
-      ? "픽셀 불투명도"
-      : drawMode === "eraser"
-        ? "지우기 강도"
-        : drawMode === "shape"
-          ? "도형 불투명도"
-          : "브러시 불투명도";
+  const strokeWidthLabel = drawMode === "eraser" ? "지우개 크기" : drawMode === "shape" ? "도형 선 굵기" : "브러시 크기";
+  const opacityLabel = drawMode === "pixel" ? "픽셀 불투명도" : drawMode === "eraser" ? "지우기 강도" : drawMode === "shape" ? "도형 불투명도" : "브러시 불투명도";
+  const activeToolLabel = drawMode === "pen" || eraserPresetActive ? catalogBrushName : drawMode === "pixel" ? "픽셀 펜" : drawMode === "eraser" ? "지우개" : "도형";
   const legacyBrushPresetModified =
     Boolean(catalogBrushItem) &&
     ((!sizeLocked &&
@@ -278,9 +271,7 @@ export function StudioDrawOptionsBar({
   const safeDockLeft = Math.max(0, Math.round(dockInsets.left));
   const safeDockRight = Math.max(0, Math.round(dockInsets.right));
 
-  function toggleBrushCatalog(trigger: HTMLButtonElement) {
-    onToggleBrushCatalog?.(trigger);
-  }
+  const toggleBrushCatalog = (trigger: HTMLButtonElement) => onToggleBrushCatalog?.(trigger);
 
   return (
     <div
@@ -310,15 +301,7 @@ export function StudioDrawOptionsBar({
     >
       <div
         role="toolbar"
-        aria-label={`그리기 옵션 · 현재 ${
-          drawMode === "pen" || eraserPresetActive
-            ? catalogBrushName
-            : drawMode === "pixel"
-              ? "픽셀 펜"
-              : drawMode === "eraser"
-                ? "지우개"
-                : "도형"
-        }`}
+        aria-label={`그리기 옵션 · 현재 ${activeToolLabel}`}
         data-studio-active-draw-mode={drawMode}
         data-studio-draw-options="true"
         data-studio-context-bar="true"
@@ -353,7 +336,7 @@ export function StudioDrawOptionsBar({
             </span>
             <span className="leading-none">
               <strong className="block text-xs font-extrabold tracking-tight">픽셀 펜</strong>
-              <span className="mt-1 block text-xs font-semibold text-fg-3 [word-break:keep-all]">
+              <span className="mt-1 block text-xs font-semibold tabular-nums text-fg-3 [word-break:keep-all]">
                 1px 도트 펜 · 번짐 없음
               </span>
             </span>
@@ -362,69 +345,68 @@ export function StudioDrawOptionsBar({
 
         {/* Active brush pill + library (PicsArt-class) */}
         {drawMode === "pen" || eraserPresetActive ? (
-          <div className="flex shrink-0 items-center gap-0.5">
-            <StudioToolHintTarget
-              className="min-w-0"
-              hint={studioToolHintFromLabel(
-                `현재 브러시 · ${catalogBrushName}`,
-                "기본 프리셋을 열어 촉감·용도별 브러시를 검색하고 바로 교체해요. 현재 색과 불투명도는 그대로 유지돼요.",
-                undefined,
-                "brush-library"
+          <StudioToolHintTarget
+            className="min-w-0 shrink-0"
+            hint={studioToolHintFromLabel(
+              `현재 브러시 · ${catalogBrushName}`,
+              "기본 프리셋을 열어 촉감·용도별 브러시를 검색하고 바로 교체해요. 현재 색과 불투명도는 그대로 유지돼요.",
+              undefined,
+              "brush-library"
+            )}
+          >
+            <button
+              type="button"
+              onClick={(event) => toggleBrushCatalog(event.currentTarget)}
+              aria-expanded={brushCatalogOpen}
+              aria-haspopup="dialog"
+              aria-label={`현재 도구 ${catalogBrushName}, ${strokeWidth}px, ${
+                eraserPresetActive ? "지우기 강도" : "불투명도"
+              } ${Math.round(brushOpacity * 100)}%, ${
+                eraserPresetActive ? "지우개" : "브러시"
+              } 선택 열기`}
+              data-studio-brush-active-pill="true"
+              data-studio-active-tool-summary={eraserPresetActive ? "eraser" : "pen"}
+              data-studio-core-draw-control="brush"
+              className={cn(
+                "flex min-h-11 max-w-[12rem] items-center gap-1.5 rounded-xl border px-2",
+                TACTILE_BUTTON_MOTION,
+                STUDIO_FOCUS_RING,
+                brushCatalogOpen
+                  ? "border-accent bg-accent text-on-accent shadow-[0_2px_8px_oklch(0.72_0.185_42/0.28)]"
+                  : "border-line/80 bg-card text-fg hover:border-accent/40 hover:bg-raised"
               )}
             >
-              <button
-                type="button"
-                onClick={(event) => toggleBrushCatalog(event.currentTarget)}
-                aria-expanded={brushCatalogOpen}
-                aria-haspopup="dialog"
-                aria-label={`현재 도구 ${catalogBrushName}, ${strokeWidth}px, ${
-                  eraserPresetActive ? "지우기 강도" : "불투명도"
-                } ${Math.round(brushOpacity * 100)}%, ${
-                  eraserPresetActive ? "지우개" : "브러시"
-                } 선택 열기`}
-                data-studio-brush-active-pill="true"
-                data-studio-active-tool-summary={eraserPresetActive ? "eraser" : "pen"}
-                data-studio-core-draw-control="brush"
+              <span
                 className={cn(
-                  "flex min-h-11 max-w-[12rem] items-center gap-1.5 rounded-xl border px-2 active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
-                  STUDIO_FOCUS_RING,
-                  brushCatalogOpen
-                    ? "border-accent bg-accent text-on-accent shadow-[0_2px_8px_oklch(0.72_0.185_42/0.28)]"
-                    : "border-line/80 bg-card text-fg hover:border-accent/40 hover:bg-raised"
+                  "grid size-6 shrink-0 place-items-center rounded-md",
+                  brushCatalogOpen ? "bg-on-accent/15" : "bg-canvas/70"
                 )}
+                aria-hidden
               >
+                <StudioBrushPresetIcon brushId={brushId} size={13} strokeWidth={2} />
+              </span>
+              <span
+                aria-hidden
+                className="size-2.5 shrink-0 rounded-full ring-1 ring-scrim/15"
+                style={{ background: tipColor, opacity: brushOpacity }}
+              />
+              <span className="min-w-0 flex-1 text-left leading-none">
+                <span className="block truncate text-xs font-extrabold text-current">
+                  {catalogBrushName}
+                </span>
                 <span
+                  aria-hidden
                   className={cn(
-                    "grid size-6 shrink-0 place-items-center rounded-md",
-                    brushCatalogOpen ? "bg-on-accent/15" : "bg-canvas/70"
+                    "mt-1 block truncate text-xs font-semibold tabular-nums",
+                    brushCatalogOpen ? "text-on-accent/75" : "text-fg-3"
                   )}
-                  aria-hidden
                 >
-                  <StudioBrushPresetIcon brushId={brushId} size={13} strokeWidth={2} />
+                  {strokeWidth}px · {Math.round(brushOpacity * 100)}%
                 </span>
-                <span
-                  aria-hidden
-                  className="size-2.5 shrink-0 rounded-full ring-1 ring-scrim/15"
-                  style={{ background: tipColor, opacity: brushOpacity }}
-                />
-                <span className="min-w-0 flex-1 text-left leading-none">
-                  <span className="block truncate text-xs font-extrabold text-current">
-                    {catalogBrushName}
-                  </span>
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "mt-1 block truncate text-xs font-semibold tabular-nums",
-                      brushCatalogOpen ? "text-on-accent/75" : "text-fg-3"
-                    )}
-                  >
-                    {strokeWidth}px · {Math.round(brushOpacity * 100)}%
-                  </span>
-                </span>
-                <LayoutGrid size={12} className="shrink-0 opacity-80" aria-hidden />
-              </button>
-            </StudioToolHintTarget>
-          </div>
+              </span>
+              <LayoutGrid size={12} className="shrink-0 opacity-80" aria-hidden />
+            </button>
+          </StudioToolHintTarget>
         ) : null}
 
         {drawMode === "shape" && onShapeKindChange ? (
@@ -480,9 +462,7 @@ export function StudioDrawOptionsBar({
 
         {!pixelMode ? (
           <>
-            <span data-studio-draw-size-preview="true" className="contents">
-              <SizePreview size={strokeWidth} color={tipColor} opacity={brushOpacity} />
-            </span>
+            <SizePreview size={strokeWidth} color={tipColor} opacity={brushOpacity} />
 
             <StudioToolHintTarget
               className="shrink-0"
@@ -628,19 +608,20 @@ export function StudioDrawOptionsBar({
                 type="button"
                 data-studio-core-draw-control="stabilizer"
                 aria-label={`손떨림 보정 ${stabilizer}`}
-                onClick={() =>
-                  onCycleStabilizer
-                    ? onCycleStabilizer()
-                    : onStabilizerChange((stabilizer + 1) % 11)
-                }
+                onClick={() => {
+                  triggerTactileTick();
+                  if (onCycleStabilizer) onCycleStabilizer();
+                  else onStabilizerChange((stabilizer + 1) % 11);
+                }}
                 className={cn(
-                  "flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-fg-2 hover:bg-raised hover:text-fg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
+                  "flex min-h-11 min-w-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-fg-2 hover:bg-raised hover:text-fg",
+                  TACTILE_BUTTON_MOTION,
                   STUDIO_FOCUS_RING
                 )}
               >
                 <StudioStabilizerGlyph />
                 <span className="text-xs font-bold">보정</span>
-                <span className="min-w-3 text-right text-xs font-extrabold tabular-nums">{stabilizer}</span>
+                <span className="min-w-[2ch] text-right text-xs font-extrabold tabular-nums">{stabilizer}</span>
               </button>
             </StudioToolHintTarget>
           ) : null}
@@ -665,7 +646,8 @@ export function StudioDrawOptionsBar({
               aria-label={advancedOpen ? "빠른 세부 옵션 접기" : "빠른 세부 옵션 펼치기"}
               data-studio-draw-advanced-toggle="true"
               className={cn(
-                "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-2 active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
+                "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-2",
+                TACTILE_BUTTON_MOTION,
                 STUDIO_FOCUS_RING,
                 advancedOpen
                   ? "border-accent/50 bg-accent-soft text-accent"
@@ -828,19 +810,14 @@ export function StudioDrawOptionsBar({
                     BRUSH_SIZE_HINT_VARIANT[chip.id]
                   )}
                 >
-                  <button
-                    type="button"
-                    aria-label={`브러시 크기 ${chip.label} ${chip.width}픽셀`}
-                    aria-pressed={active}
-                    onClick={() => onStrokeWidthChange(chip.width)}
-                    className={cn(
-                      "grid min-h-11 min-w-11 place-items-center rounded-lg active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
-                      STUDIO_FOCUS_RING,
-                      active ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised hover:text-fg"
-                    )}
+                  <StudioDrawPresetChipButton
+                    active={active}
+                    ariaLabel={`브러시 크기 ${chip.label} ${chip.width}픽셀`}
+                    onSelect={() => onStrokeWidthChange(chip.width)}
+                    className="px-0"
                   >
                     <StudioSizeChipGlyph widthPx={Math.min(chip.width, 40)} />
-                  </button>
+                  </StudioDrawPresetChipButton>
                 </StudioToolHintTarget>
               );
             })}
@@ -895,19 +872,13 @@ export function StudioDrawOptionsBar({
                     BRUSH_OPACITY_HINT_VARIANT[chip.id]
                   )}
                 >
-                  <button
-                    type="button"
-                    aria-label={`브러시 불투명도 ${chip.label}`}
-                    aria-pressed={active}
-                    onClick={() => onOpacityChange(chip.opacity)}
-                    className={cn(
-                      "min-h-11 min-w-11 rounded-lg px-2 text-xs font-bold tabular-nums active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
-                      STUDIO_FOCUS_RING,
-                      active ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised hover:text-fg"
-                    )}
+                  <StudioDrawPresetChipButton
+                    active={active}
+                    ariaLabel={`브러시 불투명도 ${chip.label}`}
+                    onSelect={() => onOpacityChange(chip.opacity)}
                   >
                     {Math.round(chip.opacity * 100)}
-                  </button>
+                  </StudioDrawPresetChipButton>
                 </StudioToolHintTarget>
               );
             })}
@@ -1002,21 +973,13 @@ export function StudioDrawOptionsBar({
                       preset.previewVariant
                     )}
                   >
-                    <button
-                      type="button"
-                      aria-label={`손떨림 보정 ${preset.label} ${preset.value}`}
-                      aria-pressed={stabilizer === preset.value}
-                      onClick={() => onStabilizerChange(preset.value)}
-                      className={cn(
-                        "min-h-11 min-w-11 rounded-lg px-2 text-xs font-bold tabular-nums active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
-                        STUDIO_FOCUS_RING,
-                        stabilizer === preset.value
-                          ? "bg-accent text-on-accent"
-                          : "text-fg-3 hover:bg-raised hover:text-fg"
-                      )}
+                    <StudioDrawPresetChipButton
+                      active={stabilizer === preset.value}
+                      ariaLabel={`손떨림 보정 ${preset.label} ${preset.value}`}
+                      onSelect={() => onStabilizerChange(preset.value)}
                     >
                       {preset.value}
-                    </button>
+                    </StudioDrawPresetChipButton>
                   </StudioToolHintTarget>
                 ))}
               </div>
@@ -1092,7 +1055,7 @@ export function StudioDrawOptionsBar({
                       className="studio-range min-h-11 w-14 accent-accent"
                       aria-label="후처리 보정"
                     />
-                    <span className="w-5 tabular-nums text-xs font-bold text-fg-2">{postCorrection}</span>
+                    <span className="w-5 text-right tabular-nums text-xs font-bold text-fg-2">{postCorrection}</span>
                   </label>
                 </StudioToolHintTarget>
               ) : null}
@@ -1280,7 +1243,8 @@ export function StudioDrawOptionsBar({
                             else if (onAssignBrushSlot) onAssignBrushSlot(index);
                           }}
                           className={cn(
-                            "grid min-h-11 min-w-11 place-items-center rounded-lg border active:scale-[0.98] transition-colors duration-150 motion-reduce:transition-none",
+                            "grid min-h-11 min-w-11 place-items-center rounded-lg border tabular-nums",
+                            TACTILE_BUTTON_MOTION,
                             STUDIO_FOCUS_RING,
                             slot
                               ? "border-line/80 bg-card text-fg-2 hover:border-accent/45 hover:bg-raised"

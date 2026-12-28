@@ -31,7 +31,23 @@ const LIBRARY_BATCH_SIZE = 12;
 const LIBRARY_INFINITE_ROOT_MARGIN = "280px 0px";
 
 const CONTROL_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
+
+const EXTERNAL_RESOURCE_LINK =
+  "flex min-h-11 items-center justify-between gap-2 rounded-lg bg-panel/70 px-3 py-2 text-xs text-fg [word-break:keep-all] transition-[background-color,color] duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
+
+const DISCLOSURE_SUMMARY =
+  "flex min-h-11 cursor-pointer list-none items-center gap-1.5 py-2 text-xs font-bold [word-break:keep-all] transition-[color] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden";
+
+function formatVrmByteSize(byteSize?: number): string | null {
+  if (typeof byteSize !== "number" || !Number.isFinite(byteSize) || byteSize <= 0) {
+    return null;
+  }
+  if (byteSize < 1_024) return `${Math.round(byteSize)} B`;
+  if (byteSize < 1_024 * 1_024) return `${(byteSize / 1_024).toFixed(1)} KB`;
+  if (byteSize < 1_024 * 1_024 * 1_024) return `${(byteSize / (1_024 * 1_024)).toFixed(1)} MB`;
+  return `${(byteSize / (1_024 * 1_024 * 1_024)).toFixed(2)} GB`;
+}
 
 /**
  * Nearest overflow-y scrollport, if any. Side-panel lists scroll inside an aside rather than the
@@ -216,14 +232,15 @@ export function StudioVrmCharacterLibraryPanel({
       role="tabpanel"
       aria-labelledby="vrm-character-subtab-library"
       aria-busy={libraryStatus === "loading" || isUploading}
+      className="[word-break:keep-all]"
       hidden={hidden}
     >
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
-          <Upload size={15} className="text-accent" aria-hidden />
+        <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
+          <Upload size={15} className="shrink-0 text-accent" aria-hidden />
           {text("title")}
         </h3>
-        <span className="text-xs text-fg-3" aria-live="polite">
+        <span className="shrink-0 text-xs text-fg-3 tabular-nums [word-break:keep-all]" aria-live="polite">
           {text("shown", { visible: visibleEntries.length, total: filteredEntries.length })}
         </span>
       </div>
@@ -245,86 +262,105 @@ export function StudioVrmCharacterLibraryPanel({
         {isUploading ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} aria-hidden /> : <Upload size={14} aria-hidden />}
         {text("upload")}
       </button>
-      <Studio3dLocalLimitNotice />
-      <p className="mt-2 rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-relaxed text-fg-3">
+      <div className="tabular-nums">
+        <Studio3dLocalLimitNotice />
+      </div>
+      <p className="mt-2 px-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
         {text("policy")}
       </p>
 
-      <details className="group mt-3 rounded-xl border border-line bg-accent-soft/30 p-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-bold text-accent [&::-webkit-details-marker]:hidden">
-          <Compass size={13} aria-hidden />
-          {text("findFree")}
-          <ChevronDown size={13} className="ml-auto transition-transform group-open:rotate-180" aria-hidden />
-        </summary>
-        <p className="mt-1 text-xs leading-normal text-fg-2">
-          {text("findFreeIntro")}
-        </p>
-        <div className="mt-2.5 space-y-2">
-          <a
-            href="https://hub.vroid.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-between rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="flex items-center gap-1 text-xs font-bold text-fg">
-                VRoid Hub <ExternalLink size={10} className="opacity-60" aria-hidden />
-              </span>
-              <span className="truncate text-xs text-fg-3">
-                {text("hubDescription")}
-              </span>
-            </span>
-          </a>
-          <a
-            href="https://booth.pm/ko/search/VRM?max_price=0"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-between rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="flex items-center gap-1 text-xs font-bold text-fg">
-                {text("boothName")} <ExternalLink size={10} className="opacity-60" aria-hidden />
-              </span>
-              <span className="truncate text-xs text-fg-3">
-                {text("boothDescription")}
-              </span>
-            </span>
-          </a>
-        </div>
-      </details>
+      <div className="mt-3 divide-y divide-line/60 rounded-xl border border-line bg-card/60">
+        <details className="group/free-vrm px-3">
+          <summary className={cx(DISCLOSURE_SUMMARY, "text-accent")}>
+            <Compass size={13} className="shrink-0" aria-hidden />
+            <span className="min-w-0 [word-break:keep-all]">{text("findFree")}</span>
+            <ChevronDown
+              size={13}
+              className="ml-auto shrink-0 transition-transform duration-150 group-open/free-vrm:rotate-180 motion-reduce:transition-none"
+              aria-hidden
+            />
+          </summary>
+          <div className="pb-3 pt-1">
+            <p className="text-xs leading-normal text-fg-2 [word-break:keep-all]">
+              {text("findFreeIntro")}
+            </p>
+            <div className="mt-2 space-y-1.5">
+              <a
+                href="https://hub.vroid.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={EXTERNAL_RESOURCE_LINK}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1 text-xs font-bold text-fg">
+                    VRoid Hub <ExternalLink size={11} className="shrink-0 opacity-60" aria-hidden />
+                  </span>
+                  <span className="truncate text-xs text-fg-3">
+                    {text("hubDescription")}
+                  </span>
+                </span>
+              </a>
+              <a
+                href="https://booth.pm/ko/search/VRM?max_price=0"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={EXTERNAL_RESOURCE_LINK}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1 text-xs font-bold text-fg">
+                    {text("boothName")} <ExternalLink size={11} className="shrink-0 opacity-60" aria-hidden />
+                  </span>
+                  <span className="truncate text-xs text-fg-3">
+                    {text("boothDescription")}
+                  </span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </details>
 
-      <details className="group mt-3 rounded-xl border border-line bg-card/60 p-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden">
-          <Paintbrush size={13} className="text-accent" aria-hidden />
-          {text("authoring")}
-          <ChevronDown size={13} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
-        </summary>
-        <p className="mt-1 text-xs leading-relaxed text-fg-2">
-          {text("authoringIntro")}
-        </p>
+        <details className="group/authoring px-3">
+          <summary className={cx(DISCLOSURE_SUMMARY, "text-fg")}>
+            <Paintbrush size={13} className="shrink-0 text-accent" aria-hidden />
+            <span className="min-w-0 [word-break:keep-all]">{text("authoring")}</span>
+            <ChevronDown
+              size={13}
+              className="ml-auto shrink-0 text-fg-3 transition-transform duration-150 group-open/authoring:rotate-180 motion-reduce:transition-none"
+              aria-hidden
+            />
+          </summary>
+          <div className="pb-3 pt-1">
+            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {text("authoringIntro")}
+            </p>
 
-        <div className="mt-2.5 space-y-1.5 rounded-lg border border-line bg-panel p-2 text-xs text-fg-3">
-          <div className="flex items-center gap-1 font-bold text-fg"><Lightbulb size={13} className="text-accent" aria-hidden />{text("guideTitle")}</div>
-          <ul className="list-decimal space-y-1 pl-3.5">
-            <li>{text("guideInstall")}</li>
-            <li>{text("guideCustomize")}</li>
-            <li>{text("guideExportBefore")}{" "}<span className="font-bold text-fg">Export as VRM</span>{text("guideExportAfter")}</li>
-            <li>{text("guideUploadBefore")}{" "}<span className="font-semibold text-accent">{text("guideUploadFile")}</span>{text("guideUploadAfter")}</li>
-          </ul>
-        </div>
+            <div className="mt-2.5 space-y-1.5 border-t border-line/60 pt-2.5 text-xs text-fg-3 [word-break:keep-all]">
+              <p className="flex items-center gap-1 font-bold text-fg">
+                <Lightbulb size={13} className="shrink-0 text-accent" aria-hidden />
+                {text("guideTitle")}
+              </p>
+              <ol className="list-decimal space-y-1 pl-4 tabular-nums">
+                <li>{text("guideInstall")}</li>
+                <li>{text("guideCustomize")}</li>
+                <li>{text("guideExportBefore")}{" "}<span className="font-bold text-fg">Export as VRM</span>{text("guideExportAfter")}</li>
+                <li>{text("guideUploadBefore")}{" "}<span className="font-semibold text-accent">{text("guideUploadFile")}</span>{text("guideUploadAfter")}</li>
+              </ol>
+            </div>
 
-        <a
-          href="https://vroid.com/studio"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-raised px-2.5 py-1.5 text-xs font-bold text-fg transition-colors hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {text("authoringDownload")} <ExternalLink size={10} className="opacity-70" aria-hidden />
-        </a>
-      </details>
+            <a
+              href="https://vroid.com/studio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-raised px-3 py-2 text-xs font-bold text-fg [word-break:keep-all] transition-[background-color,color] duration-150 hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              {text("authoringDownload")} <ExternalLink size={11} className="shrink-0 opacity-70" aria-hidden />
+            </a>
+          </div>
+        </details>
+      </div>
 
       {libraryStatus === "error" && libraryError ? (
-        <div className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3" role="alert">
+        <div className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]" role="alert">
           <p>
             <AlertTriangle className="mr-1 inline align-[-2px] text-accent" size={14} aria-hidden />
             {libraryError}
@@ -342,13 +378,13 @@ export function StudioVrmCharacterLibraryPanel({
       ) : null}
 
       {!hasUploadedModels ? (
-        <div className="mt-3 rounded-xl border border-dashed border-line bg-card/45 px-3 py-3 text-xs leading-relaxed text-fg-3">
+        <p className="mt-2.5 rounded-lg bg-panel/60 px-3 py-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
           {t("studio.vrmPanelStatus.characterLibrary.uploadedEmpty", "업로드한 캐릭터가 아직 없어요. 루미로 바로 테스트하거나, 여러 장르의 캐릭터를 만들어 업로드하세요.")}
-        </div>
+        </p>
       ) : null}
 
       <div className="relative mt-3">
-        <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
         <input
           type="search"
           value={query}
@@ -359,13 +395,13 @@ export function StudioVrmCharacterLibraryPanel({
           placeholder={text("searchPlaceholder")}
           aria-label={text("search")}
           spellCheck={false}
-          className="min-h-11 w-full rounded-lg border border-line bg-card py-1.5 pl-8 pr-2 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-8 pr-2.5 text-xs text-fg placeholder:text-fg-3 transition-[border-color,background-color] duration-150 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
         />
       </div>
 
       {recentEntries.length > 0 ? (
         <div className="mt-3">
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-fg-3">{text("recent")}</p>
+          <p className="mb-1.5 text-xs font-bold text-fg-3 [word-break:keep-all]">{text("recent")}</p>
           <div className="flex flex-wrap gap-1.5">
             {recentEntries.map((entry) => {
               const isActive = entry.id === activeModelId;
@@ -377,7 +413,7 @@ export function StudioVrmCharacterLibraryPanel({
                   aria-pressed={isActive}
                   disabled={isActive && (modelStatus === "loading" || modelStatus === "ready")}
                   className={cx(
-                    "min-h-11 min-w-11 rounded-full border px-2.5 text-xs font-semibold transition-colors",
+                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed motion-reduce:transition-none",
                     isActive
                       ? "border-accent/55 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -394,13 +430,13 @@ export function StudioVrmCharacterLibraryPanel({
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {libraryStatus === "loading" ? (
-          <div className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3">
+          <div className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3 [word-break:keep-all]">
             {t("studio.vrmPanelStatus.characterLibrary.loadingCharacters", "저장된 캐릭터를 불러오는 중이에요.")}
           </div>
         ) : null}
 
         {catalogEntries.length > 0 && filteredEntries.length === 0 ? (
-          <div className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3">
+          <div className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3 [word-break:keep-all]">
             {text("noMatch", { query })}
           </div>
         ) : null}
@@ -409,6 +445,7 @@ export function StudioVrmCharacterLibraryPanel({
           const isActive = entry.id === activeModelId;
           const isDeleting = deletingModelId === entry.id;
           const displayName = displayNameOf(entry);
+          const formattedByteSize = formatVrmByteSize(entry.byteSize);
           const licensePresentation = entry.source === "sample"
             ? null
             : presentStudioVrmLicenseAuthority(entry.licenseAuthority, licenseText);
@@ -422,7 +459,7 @@ export function StudioVrmCharacterLibraryPanel({
             <div
               key={entry.id}
               className={cx(
-                "relative overflow-hidden rounded-xl border transition-colors",
+                "relative overflow-hidden rounded-xl border transition-[background-color,border-color] duration-150 motion-reduce:transition-none",
                 isActive ? "border-accent/60 bg-accent-soft" : "border-line bg-card hover:bg-raised",
               )}
             >
@@ -430,11 +467,11 @@ export function StudioVrmCharacterLibraryPanel({
                 type="button"
                 aria-label={text("select", { name: displayName })}
                 aria-pressed={isActive}
-                className="grid min-h-[6.25rem] w-full grid-rows-[4.5rem_auto] gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                className="grid min-h-[6.25rem] w-full grid-rows-[4.5rem_auto] gap-2 px-2.5 py-2 text-left [word-break:keep-all] transition-[background-color,color] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent motion-reduce:transition-none"
                 disabled={isActive && (modelStatus === "loading" || modelStatus === "ready")}
                 onClick={() => onSelect(entry)}
               >
-                <span className="grid h-[4.5rem] place-items-center overflow-hidden rounded-lg border border-line/80 bg-panel">
+                <span className="grid h-[4.5rem] place-items-center overflow-hidden rounded-lg bg-panel">
                   <StudioVrmCharacterPreviewImage
                     alt=""
                     className="object-contain"
@@ -443,30 +480,41 @@ export function StudioVrmCharacterLibraryPanel({
                   />
                 </span>
                 <span className="min-w-0">
-                  <span className={cx(locale.startsWith("ko") ? "block truncate" : "line-clamp-2 break-words", "text-xs font-bold text-fg")}>{displayName}</span>
-                  <span
-                    className={cx(
-                      "mt-0.5 inline-flex rounded-full px-1.5 py-0.5 text-xs font-bold",
-                      isActive ? "bg-accent text-on-accent" : "bg-raised text-fg-3",
-                    )}
-                  >
-                    {entry.source === "sample"
-                      ? creatorStorageText("기본 제공", "Included")
-                      : entry.source === "memory"
-                        ? creatorStorageText("현재 탭에만 유지", "This tab only")
-                        : creatorStorageText("이 기기", "This device")}
+                  <span className={cx(locale.startsWith("ko") ? "block truncate" : "line-clamp-2 break-words", "text-xs font-bold text-fg [word-break:keep-all]")}>{displayName}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <span
+                      className={cx(
+                        "inline-flex rounded-full px-1.5 py-0.5 text-xs font-bold [word-break:keep-all]",
+                        isActive ? "bg-accent text-on-accent" : "bg-raised text-fg-3",
+                      )}
+                    >
+                      {entry.source === "sample"
+                        ? creatorStorageText("기본 제공", "Included")
+                        : entry.source === "memory"
+                          ? creatorStorageText("현재 탭에만 유지", "This tab only")
+                          : creatorStorageText("이 기기", "This device")}
+                    </span>
+                    {formattedByteSize ? (
+                      <span
+                        className="text-xs font-medium text-fg-3 tabular-nums"
+                        data-vrm-byte-size={entry.byteSize}
+                      >
+                        {formattedByteSize}
+                      </span>
+                    ) : null}
                   </span>
                 </span>
               </button>
 
               {licensePresentation ? (
                 <details
-                  className="group/license mx-2.5 mb-2 rounded-lg border border-line/80 bg-panel/70 px-2 py-1.5 text-xs"
+                  className="group/license border-t border-line/60 bg-panel/50 px-2.5 text-xs [word-break:keep-all]"
                   data-studio-vrm-license-authority={licensePresentation.tone}
                 >
                   <summary
                     className={cx(
-                      "flex min-h-7 cursor-pointer list-none items-center gap-1 font-bold [&::-webkit-details-marker]:hidden",
+                      DISCLOSURE_SUMMARY,
+                      "gap-1 focus-visible:outline-offset-[-2px]",
                       licensePresentation.tone === "positive"
                         ? "text-success"
                         : licensePresentation.tone === "blocking"
@@ -474,62 +522,69 @@ export function StudioVrmCharacterLibraryPanel({
                           : "text-accent",
                     )}
                   >
-                    <AlertTriangle size={11} aria-hidden />
-                    {licensePresentation.badge}
+                    <AlertTriangle size={12} className="shrink-0" aria-hidden />
+                    <span className="min-w-0 [word-break:keep-all]">{licensePresentation.badge}</span>
                     <ChevronDown
-                      className="ml-auto transition-transform group-open/license:rotate-180"
-                      size={11}
+                      className="ml-auto shrink-0 transition-transform duration-150 group-open/license:rotate-180 motion-reduce:transition-none"
+                      size={12}
                       aria-hidden
                     />
                   </summary>
-                  <p className="mt-1 leading-relaxed text-fg-2">
-                    {licensePresentation.summary}
-                  </p>
-                  <ul className="mt-1 list-disc space-y-0.5 pl-3.5 text-fg-3">
-                    {licensePresentation.details.map((detail) => (
-                      <li key={detail}>{detail}</li>
-                    ))}
-                  </ul>
-                  {licensePresentation.licenseUrl ? (
-                    <a
-                      href={licensePresentation.licenseUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-1 inline-flex min-h-7 items-center gap-1 font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                      {text("licenseDocument")} <ExternalLink size={10} aria-hidden />
-                    </a>
-                  ) : null}
+                  <div className="pb-2">
+                    <p className="leading-relaxed text-fg-2 [word-break:keep-all]">
+                      {licensePresentation.summary}
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-3.5 text-fg-3 [word-break:keep-all]">
+                      {licensePresentation.details.map((detail) => (
+                        <li key={detail}>{detail}</li>
+                      ))}
+                    </ul>
+                    {licensePresentation.licenseUrl ? (
+                      <a
+                        href={licensePresentation.licenseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex min-h-11 items-center gap-1 font-semibold text-accent underline-offset-2 [word-break:keep-all] transition-[color] duration-150 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                      >
+                        {text("licenseDocument")} <ExternalLink size={11} className="shrink-0" aria-hidden />
+                      </a>
+                    ) : null}
+                  </div>
                 </details>
               ) : null}
 
               {bundledLicenseNotice ? (
                 <details
-                  className="group/license mx-2.5 mb-2 rounded-lg border border-line/80 bg-panel/70 px-2 py-1.5 text-xs"
+                  className="group/bundled-license border-t border-line/60 bg-panel/50 px-2.5 text-xs [word-break:keep-all]"
                   data-studio-vrm-bundled-license-notice={entry.id}
                 >
                   <summary
-                    className="flex min-h-7 cursor-pointer list-none items-center gap-1 font-bold text-accent [&::-webkit-details-marker]:hidden"
+                    className={cx(
+                      DISCLOSURE_SUMMARY,
+                      "gap-1 text-accent focus-visible:outline-offset-[-2px]",
+                    )}
                   >
-                    <AlertTriangle size={11} aria-hidden />
-                    {bundledLicenseText(`${entry.id}.label`)}
+                    <AlertTriangle size={12} className="shrink-0" aria-hidden />
+                    <span className="min-w-0 [word-break:keep-all]">{bundledLicenseText(`${entry.id}.label`)}</span>
                     <ChevronDown
-                      className="ml-auto transition-transform group-open/license:rotate-180"
-                      size={11}
+                      className="ml-auto shrink-0 transition-transform duration-150 group-open/bundled-license:rotate-180 motion-reduce:transition-none"
+                      size={12}
                       aria-hidden
                     />
                   </summary>
-                  <p className="mt-1 leading-relaxed text-fg-2">
-                    {bundledLicenseText(`${entry.id}.summary`)}
-                  </p>
-                  <a
-                    href={bundledLicenseNotice.licenseUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 inline-flex min-h-7 items-center gap-1 font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    {text("licenseDocument")} <ExternalLink size={10} aria-hidden />
-                  </a>
+                  <div className="pb-2">
+                    <p className="leading-relaxed text-fg-2 [word-break:keep-all]">
+                      {bundledLicenseText(`${entry.id}.summary`)}
+                    </p>
+                    <a
+                      href={bundledLicenseNotice.licenseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex min-h-11 items-center gap-1 font-semibold text-accent underline-offset-2 [word-break:keep-all] transition-[color] duration-150 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                    >
+                      {text("licenseDocument")} <ExternalLink size={11} className="shrink-0" aria-hidden />
+                    </a>
+                  </div>
                 </details>
               ) : null}
 
@@ -537,7 +592,7 @@ export function StudioVrmCharacterLibraryPanel({
                 <button
                   type="button"
                   aria-label={text("remove", { name: displayName })}
-                  className="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-lg border border-line bg-panel/90 text-fg-3 transition-colors pointer-coarse:size-11 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
+                  className="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-lg border border-line bg-panel/90 text-fg-3 transition-[background-color,border-color,color] duration-150 pointer-coarse:size-11 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 motion-reduce:transition-none"
                   disabled={isDeleting}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -558,7 +613,7 @@ export function StudioVrmCharacterLibraryPanel({
           className="mt-3 space-y-2"
           data-studio-character-library-load-more
         >
-          <p className="text-center text-xs text-fg-3" aria-live="polite">
+          <p className="text-center text-xs text-fg-3 tabular-nums [word-break:keep-all]" aria-live="polite">
             {isLoadingMore
               ? t("studio.vrmPanelStatus.characterLibrary.loadingMore", "다음 캐릭터를 불러오는 중…")
               : canExpandLocal
@@ -570,7 +625,7 @@ export function StudioVrmCharacterLibraryPanel({
             type="button"
             className={cx(
               CONTROL_BUTTON,
-              "w-full border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+              "w-full border-line bg-card text-fg-2 tabular-nums hover:bg-raised hover:text-fg",
             )}
             disabled={isLoadingMore && canFetchRemote}
             aria-busy={isLoadingMore || undefined}
@@ -581,7 +636,7 @@ export function StudioVrmCharacterLibraryPanel({
               ? (
                 <>
                   {text("showMore", { count: Math.min(LIBRARY_BATCH_SIZE, hiddenEntryCount) })}
-                  <span className="text-fg-3">{text("remaining", { count: hiddenEntryCount })}</span>
+                  <span className="text-fg-3 tabular-nums">{text("remaining", { count: hiddenEntryCount })}</span>
                 </>
               )
               : t("studio.vrmPanelStatus.characterLibrary.loadNextPage", "저장된 캐릭터 다음 페이지 불러오기")}
@@ -590,7 +645,7 @@ export function StudioVrmCharacterLibraryPanel({
       ) : filteredEntries.length > LIBRARY_BATCH_SIZE ? (
         <button
           type="button"
-          className={cx(CONTROL_BUTTON, "mt-3 w-full border-line bg-card text-fg-2 hover:bg-raised hover:text-fg")}
+          className={cx(CONTROL_BUTTON, "mt-3 w-full border-line bg-card text-fg-2 tabular-nums hover:bg-raised hover:text-fg")}
           onClick={() => {
             setVisibleCount(LIBRARY_BATCH_SIZE);
             onCollapse();

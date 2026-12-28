@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { CommunityPage, CommunityScopePage } from "./CommunityPage";
 
@@ -19,6 +21,11 @@ vi.mock("./components/community-scope-directory", () => ({
   ),
 }));
 
+beforeEach(() => {
+  localStorage.clear();
+  setStudioUiExperienceLevel("simple");
+});
+
 afterEach(cleanup);
 
 function renderScope(initialEntry: string) {
@@ -32,8 +39,8 @@ function renderScope(initialEntry: string) {
 }
 
 describe("CommunityPage", () => {
-  it("제목·글쓰기 하나·세 갈래 그림을 먼저 두고 범주와 참여 길은 더보기에 모은다", () => {
-    render(
+  it("범위 탭과 통합 피드를 상단에 두고 보조 갈래·지원 도구는 개수 배지 접기 영역에 정리한다", () => {
+    const { container } = render(
       <MemoryRouter initialEntries={["/community?view=all"]}>
         <CommunityPage />
       </MemoryRouter>,
@@ -41,31 +48,111 @@ describe("CommunityPage", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "커뮤니티" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "글쓰기" }).getAttribute("href")).toBe("/community/cafes");
-    // 대화·홍보·구인 세 장의 그림 문.
+    expect(screen.getByTestId("community-scope-tabs")).toBeTruthy();
+    expect(screen.getByTestId("fan-cafe-panel").textContent).toBe("통합 커뮤니티 피드");
+    expect(screen.getByRole("region", { name: "통합 커뮤니티 피드" })).toBeTruthy();
+
+    // 보조 갈래 접기 영역: simple 모드 기본 닫힘 + tabular-nums 개수 배지 + 중첩 details 0건.
+    const auxDisclosure = screen.getByTestId("community-auxiliary-disclosure") as HTMLDetailsElement;
+    expect(auxDisclosure.open).toBe(false);
+    expect(screen.getByTestId("community-auxiliary-disclosure-count").textContent).toBe("3");
+    expect(screen.getByTestId("community-auxiliary-disclosure-count").className).toContain("tabular-nums");
+
     const doors = within(screen.getByRole("group", { name: "커뮤니티 갈래" })).getAllByRole("link");
     expect(doors.map((door) => [door.textContent, door.getAttribute("href")])).toEqual([
       ["대화", "/community/cafes"], ["홍보", "/community/promote/new"], ["구인", "/collaborate"],
     ]);
-    expect(screen.getByTestId("fan-cafe-panel").textContent).toBe("통합 커뮤니티 피드");
-    expect(screen.getByRole("region", { name: "통합 커뮤니티 피드" })).toBeTruthy();
+
     // 홍보 공간은 그림 타일 문법으로 이어진다.
     expect(screen.getByRole("link", { name: /트레일러 상영관/ }).getAttribute("href")).toBe("/community/promote?kind=trailer");
     expect(screen.getByRole("heading", { name: "승격 리그 · 활동" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "작품 홍보 · 예고편" })).toBeTruthy();
     const supportBar = screen.getByTestId("community-rea-creator-showcase-bar");
-    expect(supportBar.closest("details")?.querySelector("summary")?.textContent).toBe("창작 활동 지원 도구");
+    const supportSummary = supportBar.closest("details")?.querySelector("summary");
+    expect(supportSummary?.textContent).toContain("창작 활동 지원 도구");
+    expect(screen.getByTestId("community-rea-support-disclosure-count").textContent).toBe("5");
+    expect(screen.getByTestId("community-rea-support-disclosure-count").className).toContain("tabular-nums");
     expect(supportBar.textContent).not.toMatch(/CARA|PIXIV|ARTSTATION|Skeb|VGen/iu);
-    // 공개 공고 탐색과 이력서·지원·제안의 채용 업무 진입을 분리한다.
     expect(within(supportBar).getByRole("link", { name: "스튜디오 어시스턴트 구인 매칭" }).getAttribute("href")).toBe("/team/recruiting");
     expect(within(supportBar).getByRole("link", { name: "창작자 멤버십·선공개 후원" }).getAttribute("href")).toBe("/creator/membership");
     expect(screen.queryByTestId("community-rea-interactive-workbench")).toBeNull();
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+
     // 범주 카드와 참여 길은 더보기 안에서 같은 목적지로 간다.
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     expect(screen.getByRole("menuitem", { name: "팬카페" }).getAttribute("href")).toBe("/community/pencafe");
     expect(screen.getByRole("menuitem", { name: "회원 카페" }).getAttribute("href")).toBe("/community/cafes");
     expect(screen.getByRole("menuitem", { name: "창작자 갤러리" }).getAttribute("href")).toBe("/showcase");
-    // 이모지 아이콘을 쓰지 않는다(사이트 공통 아이콘 문법).
     expect(document.body.textContent).not.toMatch(/[📚🖋☕🫧]/u);
+  });
+
+  it("표시 밀도 simple/expert 전환 시 보조 접기 영역이 기본 닫힘/열림으로 동기화되고 중첩 details는 0건이다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/community"]}>
+        <CommunityPage />
+      </MemoryRouter>,
+    );
+
+    const domainRoot = container.querySelector('[data-spectrum-domain="collab"]');
+    const auxDisclosure = screen.getByTestId("community-auxiliary-disclosure") as HTMLDetailsElement;
+    expect(domainRoot?.getAttribute("data-ui-experience")).toBe("simple");
+    expect(auxDisclosure.open).toBe(false);
+    expect(screen.getByTestId("community-auxiliary-disclosure-count").textContent).toBe("7");
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(domainRoot?.getAttribute("data-ui-experience")).toBe("expert");
+    expect(auxDisclosure.open).toBe(true);
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(auxDisclosure.open).toBe(false);
+  });
+
+  it("히어로 미디어는 중첩 테두리 카드 없이 평면 44px 알약 트리거로 자막 포함 플레이어를 펼친다", () => {
+    render(
+      <MemoryRouter initialEntries={["/community"]}>
+        <CommunityPage />
+      </MemoryRouter>,
+    );
+
+    const hero = screen.getByTestId("community-lounge-visual-hero");
+    expect(hero.querySelectorAll("article")).toHaveLength(0);
+
+    const bgmPill = screen.getByTestId("community-hero-media-pill-bgm");
+    const guidePill = screen.getByTestId("community-hero-media-pill-guide");
+    const reelPill = screen.getByTestId("community-hero-media-pill-reel");
+    for (const pill of [bgmPill, guidePill, reelPill]) {
+      expect(pill.className).toContain("min-h-11");
+      expect(pill.className).toContain("rounded-full");
+      expect(pill.getAttribute("aria-pressed")).toBe("false");
+    }
+
+    fireEvent.click(bgmPill);
+    expect(bgmPill.getAttribute("aria-pressed")).toBe("true");
+    const bgmPlayer = screen.getByTestId("community-hero-media-player-bgm");
+    expect(bgmPlayer.className).not.toContain("bg-card");
+    expect(bgmPlayer.querySelector('audio track[kind="captions"]')).toBeTruthy();
+
+    fireEvent.click(guidePill);
+    expect(bgmPill.getAttribute("aria-pressed")).toBe("false");
+    expect(guidePill.getAttribute("aria-pressed")).toBe("true");
+    const guidePlayer = screen.getByTestId("community-hero-media-player-guide");
+    expect(guidePlayer.querySelector('audio track[kind="captions"]')).toBeTruthy();
+
+    fireEvent.click(reelPill);
+    expect(reelPill.getAttribute("aria-pressed")).toBe("true");
+    const reelPlayer = screen.getByTestId("community-hero-media-player-reel");
+    expect(reelPlayer.querySelector('video track[kind="captions"]')).toBeTruthy();
+
+    fireEvent.click(reelPill);
+    expect(reelPill.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("community-hero-media-player-reel")).toBeNull();
   });
 });
 

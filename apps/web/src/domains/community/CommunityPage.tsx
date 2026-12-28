@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   Headphones,
   Images,
   LayoutGrid,
@@ -10,12 +11,11 @@ import {
   MessageCircle,
   PenLine,
   PenTool,
-  Play,
   PlayCircle,
   UsersRound,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import "./community-page-layout.css";
 import "./community-workroom.css";
@@ -36,6 +36,7 @@ import {
 import { CommunityActivityPreview } from "./components/community-activity-preview";
 import { CommunityFanPulseStrip } from "./components/community-fan-pulse-strip";
 import { CommunityScopeDirectory } from "./components/community-scope-directory";
+import { CommunityUnderlineTabs } from "./components/community-underline-tabs";
 import { FanCafePanel } from "./components/fan-cafe-panel";
 import { normalizeFanCafeSearch } from "./components/use-fan-cafe-search";
 
@@ -62,6 +63,7 @@ import {
   formatI18nTemplate,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { toast } from "@/shared/lib/toast-store";
 import Link from "@/shared/navigation/router-link";
 import { COMMUNITY_PROMOTION_LEAGUE_TIERS } from "@/shared/navigation/webtoon-platform-router-ux-model";
@@ -71,6 +73,12 @@ const COMMUNITY_SCOPE_SCENES = { title: "shelf", author: "desk", pencafe: "cafe"
 const SCOPES = ["title", "author", "pencafe"] as const;
 type SectionViewId = "feed" | "league" | "promote" | "all";
 type CommunityHeroMediaId = "bgm" | "guide" | "reel";
+
+const MEDIA_HAIRLINE_CLASS =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
+
+const HERO_MEDIA_PILL_BASE =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium [word-break:keep-all] transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const COMMUNITY_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["community-lounge"];
 const COMMUNITY_BGM = FLOW_ATELIER_BGM_6[2];
@@ -96,13 +104,28 @@ const COMMUNITY_HERO_COPY = {
   guideBadge: defineBilingualText("communityHero", "guideBadge", COMMUNITY_AUDIO_GUIDE?.badgeKo ?? "오디오 브리핑", COMMUNITY_AUDIO_GUIDE?.badgeEn ?? "Audio Briefing"),
   reelTitle: defineBilingualText("communityHero", "reelTitle", COMMUNITY_REEL?.titleKo ?? "창작자 합평 살롱 모션 릴", COMMUNITY_REEL?.titleEn ?? "Creator Critique Salon Reel"),
   reelBadge: defineBilingualText("communityHero", "reelBadge", COMMUNITY_REEL?.badgeKo ?? "커뮤니티 모션", COMMUNITY_REEL?.badgeEn ?? "Salon Reel"),
-  listen: defineBilingualText("communityHero", "listen", "청음", "Listen"),
-  watch: defineBilingualText("communityHero", "watch", "릴 재생", "Play reel"),
   close: defineBilingualText("communityHero", "close", "닫기", "Close"),
   captionLang: defineBilingualText("communityHero", "captionLang", "ko", "en"),
   captions: defineBilingualText("communityHero", "captions", "자막", "Captions"),
   koCaptions: defineBilingualText("communityHero", "koCaptions", "한국어 자막", "Korean captions"),
+  auxiliarySummary: defineBilingualText("communityHero", "auxiliarySummary", "커뮤니티 갈래 · 홍보 바로가기", "Community spaces & promo shortcuts"),
+  auxiliaryPromoHeading: defineBilingualText("communityHero", "auxiliaryPromoHeading", "홍보 · 행사 바로가기", "Promotion & event shortcuts"),
 } as const;
+
+const COMMUNITY_AUX_PROMO_LINKS = [
+  { href: "/community/promote?stage=amateur", label: COPY.promoteAmateur },
+  { href: "/community/promote?kind=trailer", label: COPY.promoteTrailer },
+  { href: "/showcase/promo", label: COPY.promoteStudio },
+  { href: "/community/events", label: COPY.ctaEvents },
+] as const;
+
+const REA_SUPPORT_LINKS = [
+  { href: "/community/timelapses", label: COPY.reaLinkTimelapse },
+  { href: "/community?provenance=human-verified", label: COPY.reaLinkHuman },
+  { href: "/community?provenance=ai-assisted", label: COPY.reaLinkAiProvenance },
+  { href: "/creator/membership", label: COPY.reaLinkMembership },
+  { href: "/team/recruiting", label: COPY.reaLinkRecruiting },
+] as const;
 
 function buildCommunityCaptionVtt(title: string, note: string): string {
   return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 01:15.000\n${title} — ${note}\n`)}`;
@@ -112,8 +135,25 @@ function parseScope(raw: string | undefined): Exclude<FanCafeScopeFilter, "all" 
   return SCOPES.find((scope) => scope === raw) ?? null;
 }
 
-function CommunityDisclosure({ title, children }: { title: string; children: ReactNode }) {
+function CommunityDisclosure({
+  title,
+  count,
+  defaultOpen = false,
+  testId,
+  children,
+}: {
+  title: string;
+  count?: number;
+  defaultOpen?: boolean;
+  testId?: string;
+  children: ReactNode;
+}) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (detailsRef.current) {
+      detailsRef.current.open = defaultOpen;
+    }
+  }, [defaultOpen]);
   useEffect(() => {
     const details = detailsRef.current;
     if (!details) return;
@@ -128,10 +168,167 @@ function CommunityDisclosure({ title, children }: { title: string; children: Rea
     return () => details.removeEventListener("keydown", closeOnEscape);
   }, []);
   return (
-    <details className="community-layout-disclosure" ref={detailsRef}>
-      <summary className="min-h-11 [word-break:keep-all]">{title}</summary>
-      <div className="community-layout-disclosure-body">{children}</div>
+    <details
+      ref={detailsRef}
+      open={defaultOpen || undefined}
+      data-testid={testId}
+      className="group/community-disclosure border-b border-line bg-transparent"
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-medium text-fg-2 transition-colors duration-150 hover:text-fg group-open/community-disclosure:font-semibold group-open/community-disclosure:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <span>{title}</span>
+          {typeof count === "number" ? (
+            <span
+              data-testid={testId ? `${testId}-count` : undefined}
+              className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums"
+            >
+              {count}
+            </span>
+          ) : null}
+        </span>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-2 transition-transform duration-150 group-open/community-disclosure:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="min-w-0 pb-5 pt-2">{children}</div>
     </details>
+  );
+}
+
+function CommunityHeroMediaControls({
+  activeHeroMedia,
+  onSelect,
+  t,
+}: {
+  activeHeroMedia: CommunityHeroMediaId | null;
+  onSelect: (next: CommunityHeroMediaId | null) => void;
+  t: (key: string) => string;
+}) {
+  const items = [
+    COMMUNITY_BGM
+      ? {
+          id: "bgm" as const,
+          icon: Headphones,
+          title: t(COMMUNITY_HERO_COPY.bgmTitle),
+          meta: t(COMMUNITY_HERO_COPY.bgmMood),
+          duration: COMMUNITY_BGM.durationLabel,
+        }
+      : null,
+    COMMUNITY_AUDIO_GUIDE
+      ? {
+          id: "guide" as const,
+          icon: Headphones,
+          title: t(COMMUNITY_HERO_COPY.guideTitle),
+          meta: t(COMMUNITY_HERO_COPY.guideBadge),
+          duration: "2:00",
+        }
+      : null,
+    COMMUNITY_REEL
+      ? {
+          id: "reel" as const,
+          icon: PlayCircle,
+          title: t(COMMUNITY_HERO_COPY.reelTitle),
+          meta: t(COMMUNITY_HERO_COPY.reelBadge),
+          duration: COMMUNITY_REEL.durationLabel,
+        }
+      : null,
+  ].filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+  const activeItem = items.find((item) => item.id === activeHeroMedia) ?? null;
+
+  return (
+    <>
+      <p className="m-0 text-xs text-fg-2 [word-break:keep-all]">{t(COMMUNITY_HERO_COPY.disclosureNote)}</p>
+      <div role="group" aria-label={t(COMMUNITY_HERO_COPY.disclosureLabel)} className="flex flex-wrap gap-2">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = activeHeroMedia === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`community-hero-media-pill-${item.id}`}
+              aria-pressed={active}
+              onClick={() => onSelect(active ? null : item.id)}
+              className={`${HERO_MEDIA_PILL_BASE} ${
+                active
+                  ? "border-accent/55 bg-accent-soft font-semibold text-accent"
+                  : "border-line bg-panel text-fg hover:border-accent/55 hover:text-accent"
+              }`}
+            >
+              <Icon size={14} aria-hidden="true" />
+              <span>{item.title}</span>
+              <span className="font-mono text-xs tabular-nums text-fg-2">{item.duration}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {activeItem ? (
+        <div
+          data-testid={`community-hero-media-player-${activeItem.id}`}
+          className="space-y-2 border-t border-line/70 pt-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
+            <span className="font-semibold text-fg [word-break:keep-all]">
+              {activeItem.title} · {activeItem.meta}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono tabular-nums">{activeItem.duration}</span>
+              <button
+                type="button"
+                onClick={() => onSelect(null)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:text-fg motion-reduce:transition-none"
+              >
+                <X size={13} aria-hidden="true" />
+                <span>{t(COMMUNITY_HERO_COPY.close)}</span>
+              </button>
+            </div>
+          </div>
+          {activeItem.id === "bgm" && COMMUNITY_BGM ? (
+            <audio controls preload="none" src={COMMUNITY_BGM.src} aria-label={activeItem.title} className="w-full">
+              <track
+                kind="captions"
+                src={buildCommunityCaptionVtt(activeItem.title, activeItem.meta)}
+                srcLang={t(COMMUNITY_HERO_COPY.captionLang)}
+                label={t(COMMUNITY_HERO_COPY.captions)}
+              />
+            </audio>
+          ) : null}
+          {activeItem.id === "guide" && COMMUNITY_AUDIO_GUIDE ? (
+            <audio controls preload="none" src={COMMUNITY_AUDIO_GUIDE.src} aria-label={activeItem.title} className="w-full">
+              <track
+                kind="captions"
+                src={COMMUNITY_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={t(COMMUNITY_HERO_COPY.koCaptions)}
+                default
+              />
+            </audio>
+          ) : null}
+          {activeItem.id === "reel" && COMMUNITY_REEL ? (
+            <video
+              controls
+              preload="none"
+              playsInline
+              poster={COMMUNITY_REEL.posterSrc}
+              src={COMMUNITY_REEL.videoSrc}
+              aria-label={activeItem.title}
+              className={`aspect-video w-full rounded-lg object-cover ${MEDIA_HAIRLINE_CLASS}`}
+            >
+              <track
+                kind="captions"
+                src={buildCommunityCaptionVtt(activeItem.title, activeItem.meta)}
+                srcLang={t(COMMUNITY_HERO_COPY.captionLang)}
+                label={t(COMMUNITY_HERO_COPY.captions)}
+              />
+            </video>
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -157,6 +354,7 @@ const QUICK_ROUTES = [
 export function CommunityPage() {
   useBilingualI18nRevision();
   const t = useT();
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   useDocumentTitle(t(COPY.docTitle));
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -220,6 +418,10 @@ export function CommunityPage() {
   const showLeague = sectionView === "all" || sectionView === "league";
   const showFeed = sectionView === "all" || sectionView === "feed";
   const showPromote = sectionView === "all" || sectionView === "promote";
+  const heroMediaCount = [COMMUNITY_BGM, COMMUNITY_AUDIO_GUIDE, COMMUNITY_REEL].filter(Boolean).length;
+  const auxiliaryCount = showPromote
+    ? COMMUNITY_DOORS.length
+    : COMMUNITY_DOORS.length + COMMUNITY_AUX_PROMO_LINKS.length;
 
   const moreItems: MoreItem[] = [
     { label: t(COPY.feedSection), icon: MessageCircle, active: sectionView === "feed", onSelect: () => setSectionView("feed") },
@@ -240,17 +442,27 @@ export function CommunityPage() {
 
   return (
     <PageEntrance variant="rise">
-      <div data-spectrum-domain="collab">
+      <div data-spectrum-domain="collab" data-ui-experience={experienceLevel}>
         <Container size="wide" className="community-layout py-4 [word-break:keep-all] sm:py-6 lg:py-8">
           <SceneHead scene="together" size="strip" title={t(COPY.heroTitle)}
             action={{ to: "/community/cafes", icon: PenLine, label: t(COPY.writeCta) }}
             more={moreItems} moreLabel={t(COPY.moreMenu)} />
 
-          <PictureGrid label={t(COPY.doorsLabel)} min="6rem" className="community-doors">
-            {COMMUNITY_DOORS.map((door) => (
-              <PictureTile key={door.id} scene={door.scene} ratio="photo" to={door.href} label={t(door.label)} />
-            ))}
-          </PictureGrid>
+          <div className="mt-3" data-testid="community-scope-tabs">
+            <CommunityUnderlineTabs<SectionViewId>
+              ariaLabel={t(COPY.sectionView)}
+              layoutId="community-section-tabs"
+              mode="group"
+              value={sectionView}
+              onChange={setSectionView}
+              items={[
+                { id: "feed", label: t(COPY.feedSection), icon: MessageCircle },
+                { id: "league", label: t(COPY.leagueSection), icon: Layers },
+                { id: "promote", label: t(COPY.promoteSection), icon: Megaphone },
+                { id: "all", label: t(COPY.allSections), icon: LayoutGrid },
+              ]}
+            />
+          </div>
 
           {feedQuery || activeProvenance ? (
             <div data-testid="community-active-query-bar" className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
@@ -260,7 +472,7 @@ export function CommunityPage() {
                   data-testid="community-clear-query-chip"
                   onClick={() => clearParam("q")}
                   aria-label={formatI18nTemplate(t(COPY.clearSearchChip), { v0: feedQuery })}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent [word-break:keep-all] transition-colors duration-150 hover:bg-accent/20 motion-reduce:transition-none"
                 >
                   <span>{feedQuery}</span>
                   <X size={13} aria-hidden="true" />
@@ -271,7 +483,7 @@ export function CommunityPage() {
                   type="button"
                   data-testid="community-clear-provenance-chip"
                   onClick={() => clearParam("provenance")}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors hover:bg-accent/20"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent [word-break:keep-all] transition-colors duration-150 hover:bg-accent/20 motion-reduce:transition-none"
                 >
                   <span>
                     {activeProvenance === "human-verified" ? t(COPY.reaLinkHuman) : t(COPY.reaLinkAiProvenance)}
@@ -282,12 +494,45 @@ export function CommunityPage() {
             </div>
           ) : null}
 
-          <div key={sectionView} className="ink-cascade space-y-6 pt-5">
+          <div key={sectionView} className="ink-cascade space-y-6 pt-4">
             {showFeed ? (
               <>
                 <section className="community-conversations" aria-label={t(COPY.unifiedFeedRegion)}>
                   <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide collapseFilters routeSearch={{ query: effectiveFeedQuery, onChange: updateFeedQuery }} />
                 </section>
+
+                <CommunityDisclosure
+                  testId="community-auxiliary-disclosure"
+                  title={t(COMMUNITY_HERO_COPY.auxiliarySummary)}
+                  count={auxiliaryCount}
+                  defaultOpen={isExpert}
+                >
+                  <PictureGrid label={t(COPY.doorsLabel)} min="6rem" className="community-doors">
+                    {COMMUNITY_DOORS.map((door) => (
+                      <PictureTile key={door.id} scene={door.scene} ratio="photo" to={door.href} label={t(door.label)} />
+                    ))}
+                  </PictureGrid>
+                  {!showPromote ? (
+                    <div className="mt-4 border-t border-line/70 pt-3">
+                      <p className="mb-2 text-xs font-medium text-fg-2 [word-break:keep-all]">
+                        {t(COMMUNITY_HERO_COPY.auxiliaryPromoHeading)}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {COMMUNITY_AUX_PROMO_LINKS.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-raised/75 px-3.5 text-xs font-medium text-fg [word-break:keep-all] transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none"
+                          >
+                            <span>{t(item.label)}</span>
+                            <ArrowRight size={13} aria-hidden="true" />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </CommunityDisclosure>
+
                 <PageExtra><CommunityFanPulseStrip /></PageExtra>
                 <AtelierPageVisualHero
                   testId="community-lounge-visual-hero"
@@ -303,113 +548,13 @@ export function CommunityPage() {
                     { label: t(COMMUNITY_HERO_COPY.chip2Label), value: t(COMMUNITY_HERO_COPY.chip2Value) },
                   ]}
                   disclosureLabel={t(COMMUNITY_HERO_COPY.disclosureLabel)}
-                  disclosureCount={3}
+                  disclosureCount={heroMediaCount}
                 >
-                  <p className="m-0">{t(COMMUNITY_HERO_COPY.disclosureNote)}</p>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    {COMMUNITY_BGM ? (
-                      <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-                        <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
-                          <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                            <Headphones size={13} aria-hidden="true" />
-                            {t(COMMUNITY_HERO_COPY.bgmMood)}
-                          </span>
-                          <span className="font-mono tabular-nums">{COMMUNITY_BGM.durationLabel}</span>
-                        </div>
-                        <strong className="text-xs font-semibold text-fg">{t(COMMUNITY_HERO_COPY.bgmTitle)}</strong>
-                        <button
-                          type="button"
-                          aria-pressed={activeHeroMedia === "bgm"}
-                          onClick={() => setActiveHeroMedia((prev) => (prev === "bgm" ? null : "bgm"))}
-                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg [word-break:keep-all] transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                          {activeHeroMedia === "bgm" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-                          <span>{activeHeroMedia === "bgm" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.listen)}</span>
-                        </button>
-                        {activeHeroMedia === "bgm" ? (
-                          <audio controls preload="none" src={COMMUNITY_BGM.src} aria-label={t(COMMUNITY_HERO_COPY.bgmTitle)} className="w-full">
-                            <track
-                              kind="captions"
-                              src={buildCommunityCaptionVtt(t(COMMUNITY_HERO_COPY.bgmTitle), t(COMMUNITY_HERO_COPY.bgmMood))}
-                              srcLang={t(COMMUNITY_HERO_COPY.captionLang)}
-                              label={t(COMMUNITY_HERO_COPY.captions)}
-                            />
-                          </audio>
-                        ) : null}
-                      </article>
-                    ) : null}
-                    {COMMUNITY_AUDIO_GUIDE ? (
-                      <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-                        <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
-                          <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                            <Headphones size={13} aria-hidden="true" />
-                            {t(COMMUNITY_HERO_COPY.guideBadge)}
-                          </span>
-                          <span className="font-mono tabular-nums">2:00</span>
-                        </div>
-                        <strong className="text-xs font-semibold text-fg">{t(COMMUNITY_HERO_COPY.guideTitle)}</strong>
-                        <button
-                          type="button"
-                          aria-pressed={activeHeroMedia === "guide"}
-                          onClick={() => setActiveHeroMedia((prev) => (prev === "guide" ? null : "guide"))}
-                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg [word-break:keep-all] transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                          {activeHeroMedia === "guide" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-                          <span>{activeHeroMedia === "guide" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.listen)}</span>
-                        </button>
-                        {activeHeroMedia === "guide" ? (
-                          <audio controls preload="none" src={COMMUNITY_AUDIO_GUIDE.src} aria-label={t(COMMUNITY_HERO_COPY.guideTitle)} className="w-full">
-                            <track
-                              kind="captions"
-                              src={COMMUNITY_AUDIO_GUIDE.captionsSrc}
-                              srcLang="ko"
-                              label={t(COMMUNITY_HERO_COPY.koCaptions)}
-                              default
-                            />
-                          </audio>
-                        ) : null}
-                      </article>
-                    ) : null}
-                    {COMMUNITY_REEL ? (
-                      <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-                        <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
-                          <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                            <PlayCircle size={13} aria-hidden="true" />
-                            {t(COMMUNITY_HERO_COPY.reelBadge)}
-                          </span>
-                          <span className="font-mono tabular-nums">{COMMUNITY_REEL.durationLabel}</span>
-                        </div>
-                        <strong className="text-xs font-semibold text-fg">{t(COMMUNITY_HERO_COPY.reelTitle)}</strong>
-                        <button
-                          type="button"
-                          aria-pressed={activeHeroMedia === "reel"}
-                          onClick={() => setActiveHeroMedia((prev) => (prev === "reel" ? null : "reel"))}
-                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg [word-break:keep-all] transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                          {activeHeroMedia === "reel" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-                          <span>{activeHeroMedia === "reel" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.watch)}</span>
-                        </button>
-                        {activeHeroMedia === "reel" ? (
-                          <video
-                            controls
-                            preload="none"
-                            playsInline
-                            poster={COMMUNITY_REEL.posterSrc}
-                            src={COMMUNITY_REEL.videoSrc}
-                            aria-label={t(COMMUNITY_HERO_COPY.reelTitle)}
-                            className="aspect-video w-full rounded-lg object-cover"
-                          >
-                            <track
-                              kind="captions"
-                              src={buildCommunityCaptionVtt(t(COMMUNITY_HERO_COPY.reelTitle), t(COMMUNITY_HERO_COPY.reelBadge))}
-                              srcLang={t(COMMUNITY_HERO_COPY.captionLang)}
-                              label={t(COMMUNITY_HERO_COPY.captions)}
-                            />
-                          </video>
-                        ) : null}
-                      </article>
-                    ) : null}
-                  </div>
+                  <CommunityHeroMediaControls
+                    activeHeroMedia={activeHeroMedia}
+                    onSelect={setActiveHeroMedia}
+                    t={t}
+                  />
                 </AtelierPageVisualHero>
               </>
             ) : null}
@@ -447,8 +592,8 @@ export function CommunityPage() {
                         hidden={index !== stageIndex}
                         className="community-stage atelier-chromatic-card p-4 sm:p-5"
                       >
-                        <div className="community-stage-art rounded-lg" aria-hidden="true">
-                          <span>{String(tier.stepNumber).padStart(2, "0")}</span>
+                        <div className={`community-stage-art rounded-lg ${MEDIA_HAIRLINE_CLASS}`} aria-hidden="true">
+                          <span className="tabular-nums">{String(tier.stepNumber).padStart(2, "0")}</span>
                           <img
                             src={LEAGUE_TIER_IMAGES[tier.id]}
                             alt=""
@@ -463,7 +608,11 @@ export function CommunityPage() {
                         <div>
                           <h3>{t(labels.label)}</h3>
                           <p>{t(labels.meter)}</p>
-                          <Link className="ink-arrow min-h-11 [word-break:keep-all]" href={tier.route}>
+                          <Link
+                            data-tone="line"
+                            className="ink-arrow min-h-11 border! border-line! bg-panel! text-fg! [word-break:keep-all] transition-colors duration-150 hover:border-accent! hover:text-accent! motion-reduce:transition-none"
+                            href={tier.route}
+                          >
                             {t(labels.cta)}
                             <ArrowRight size={16} aria-hidden="true" />
                           </Link>
@@ -482,7 +631,7 @@ export function CommunityPage() {
                   {t(COPY.promoteSection)}
                 </h2>
                 <div data-testid="community-promote-visual-grid">
-                <PictureGrid min="9rem" className="community-promote-grid">
+                  <PictureGrid min="9rem" className="community-promote-grid">
                     {COMMUNITY_PROMOTE_CARDS.map((card) => (
                       <PictureTile
                         key={card.id}
@@ -498,26 +647,25 @@ export function CommunityPage() {
                             loading="lazy"
                             decoding="async"
                             onError={(event) => { event.currentTarget.hidden = true; }}
-                            className="h-full w-full object-cover"
+                            className={`h-full w-full object-cover ${MEDIA_HAIRLINE_CLASS}`}
                           />
                         )}
                       />
                     ))}
-                </PictureGrid>
+                  </PictureGrid>
                 </div>
-                <CommunityDisclosure title={t(COPY.reaSupportSummary)}>
+                <CommunityDisclosure
+                  testId="community-rea-support-disclosure"
+                  title={t(COPY.reaSupportSummary)}
+                  count={REA_SUPPORT_LINKS.length}
+                  defaultOpen={isExpert}
+                >
                   <div data-testid="community-rea-creator-showcase-bar" className="flex flex-wrap items-center gap-1.5 pt-2 text-xs">
-                    {([
-                      { href: "/community/timelapses", label: COPY.reaLinkTimelapse },
-                      { href: "/community?provenance=human-verified", label: COPY.reaLinkHuman },
-                      { href: "/community?provenance=ai-assisted", label: COPY.reaLinkAiProvenance },
-                      { href: "/creator/membership", label: COPY.reaLinkMembership },
-                      { href: "/team/recruiting", label: COPY.reaLinkRecruiting },
-                    ] as const).map((item) => (
+                    {REA_SUPPORT_LINKS.map((item) => (
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:border-accent/45 hover:text-fg motion-reduce:transition-none"
+                        className="inline-flex min-h-11 items-center rounded-full bg-raised/75 px-3.5 text-xs font-medium text-fg [word-break:keep-all] transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none"
                       >
                         {t(item.label)}
                       </Link>
@@ -547,14 +695,14 @@ export function CommunityScopePage() {
   if (rawScope === "cafe" || rawScope === "cafes") return <Navigate to="/community/cafes" replace />;
   if (!scope) {
     return (
-      <Container size="wide" className="py-6 sm:py-8">
+      <Container size="wide" className="py-6 [word-break:keep-all] sm:py-8">
         <SceneHead scene="gathering" title={t(COPY.scopeNotFoundTitle)}
           action={{ to: "/community", icon: UsersRound, label: t(COPY.scopeNotFoundCta) }} />
       </Container>
     );
   }
   return (
-    <Container size="wide" className="py-6 sm:py-8">
+    <Container size="wide" className="py-6 [word-break:keep-all] sm:py-8">
       <SceneHead scene={COMMUNITY_SCOPE_SCENES[scope]} size="strip" className="mb-5"
         title={formatI18nTemplate(t(COPY.scopeTitleTemplate), { v0: scopeLabel })}
         corner={<SiteContextualSubNav pathnameOverride="/community" />}
