@@ -258,7 +258,7 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
       },
     });
     const kvRecord: serialReverseAssetStore.SerialReverseAssetMetadata = {
-      assetId: "kv-reverse-bg-1",
+      assetId: "builtin-raster-kv-reverse-bg-1",
       contentHash: `sha256:${hash}`,
       name: "KV 전용 골목 배경",
       role: "serial-bg",
@@ -312,7 +312,7 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
       width: 400,
       height: 300,
       rotation: 0,
-      builtinRasterAssetId: "kv-reverse-bg-1",
+      builtinRasterAssetId: "builtin-raster-kv-reverse-bg-1",
     };
     const activePage: StudioExportPreviewPageLike = { id: "page-cold", elements: [kvOnlyImage] };
 
@@ -337,37 +337,45 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
   });
 
   it("같은 소재의 라이선스 코드가 바뀌면 이전 개인 백업 확인 상태를 초기화한다", () => {
-    const makeCommunityPage = (licenseId: string): StudioExportPreviewPageLike => ({
-      id: "page-license-change",
-      elements: [
-        {
-          id: "img-comm-1",
-          type: "image",
-          name: "외부 소품",
-          src: "data:image/png;base64,iVBORw0KGgo=",
-          x: 0,
-          y: 0,
-          width: 200,
-          height: 200,
-          rotation: 0,
-          communityAssetCredit: {
-            assetId: "comm-asset-1",
-            authorName: "제작자",
-            licenseId,
-            licenseLabel: licenseId,
-            commercialUse: false,
-            containsAi: false,
-            attributionText: "제작자",
-          },
-        } satisfies ImageEl,
-      ],
-    });
+    const makeBundlePage = (licenseId: string): StudioExportPreviewPageLike => {
+      const image: ImageEl = {
+        id: "img-comm-1",
+        type: "image",
+        name: "외부 소품",
+        src: "data:image/png;base64,iVBORw0KGgo=",
+        x: 0,
+        y: 0,
+        width: 200,
+        height: 200,
+        rotation: 0,
+        bundleSourceCredit: {
+          schema: "toonstudio.bundle-source-credit.v1",
+          assetId: "comm-asset-1",
+          contentHash: `sha256:${"d".repeat(64)}`,
+          ledgerPackId: "pack-1",
+          renderPath: "/assets/studio/bundle-renders-v1/assets/comm-asset-1/prop.webp",
+          provider: "제작자",
+          sourceUrl: "https://example.test/asset-1",
+          licenseId,
+          licenseUrl: null,
+          licenseName: licenseId,
+          serve: "allow",
+          commercialUse: true,
+          attributionRequired: false,
+          status: "licensed",
+        },
+      };
+      return {
+        id: "page-license-change",
+        elements: [image],
+      };
+    };
 
     const view = render(
       <StudioExportPrimaryActionBar
         exportFormat="png"
         exportTransparent={false}
-        activePage={makeCommunityPage("CC-BY-NC")}
+        activePage={makeBundlePage("CC-BY-NC")}
         isExporting={false}
         locked={false}
         buttonRef={createRef<HTMLButtonElement>()}
@@ -384,7 +392,7 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
       <StudioExportPrimaryActionBar
         exportFormat="png"
         exportTransparent={false}
-        activePage={makeCommunityPage("GPL-3.0")}
+        activePage={makeBundlePage("GPL-3.0")}
         isExporting={false}
         locked={false}
         buttonRef={createRef<HTMLButtonElement>()}
@@ -599,30 +607,30 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
 
   it("personalBackupAllowed가 false이면 제한 소재가 있어도 모드 전환 버튼을 숨기고 상업 차단을 유지한다", () => {
     const onDownload = vi.fn();
+    const restrictedImage: ImageEl = {
+      id: "img-nc-webtoon",
+      type: "image",
+      name: "비상업 소품",
+      src: "data:image/png;base64,iVBORw0KGgo=",
+      x: 0,
+      y: 0,
+      width: 240,
+      height: 240,
+      rotation: 0,
+      communityAssetCredit: {
+        assetId: "comm-nc-webtoon",
+        authorName: "제작자",
+        licenseId: "cc-by-nc-4.0",
+        licenseLabel: "CC-BY-NC",
+        attributionRequired: true,
+        commercialUse: false,
+        containsAi: false,
+        attributionText: "제작자",
+      },
+    };
     const restrictedPage: StudioExportPreviewPageLike = {
       id: "page-webtoon-locked",
-      elements: [
-        {
-          id: "img-nc-webtoon",
-          type: "image",
-          name: "비상업 소품",
-          src: "data:image/png;base64,iVBORw0KGgo=",
-          x: 0,
-          y: 0,
-          width: 240,
-          height: 240,
-          rotation: 0,
-          communityAssetCredit: {
-            assetId: "comm-nc-webtoon",
-            authorName: "제작자",
-            licenseId: "CC-BY-NC",
-            licenseLabel: "CC-BY-NC",
-            commercialUse: false,
-            containsAi: false,
-            attributionText: "제작자",
-          },
-        } satisfies ImageEl,
-      ],
+      elements: [restrictedImage],
     };
 
     render(
@@ -653,22 +661,21 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
       () => new Promise<readonly serialReverseAssetStore.SerialReverseAssetMetadata[]>(() => undefined),
     );
     const builtinId = STUDIO_RASTER_ASSETS[0]!.id;
+    const builtinImage: ImageEl = {
+      id: "img-builtin-catalog-1",
+      type: "image",
+      name: "내장 래스터 소재",
+      src: "data:image/png;base64,iVBORw0KGgo=",
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 400,
+      rotation: 0,
+      builtinRasterAssetId: builtinId,
+    };
     const builtinPage: StudioExportPreviewPageLike = {
       id: "page-builtin-ok",
-      elements: [
-        {
-          id: "img-builtin-catalog-1",
-          type: "image",
-          name: "내장 래스터 소재",
-          src: "data:image/png;base64,iVBORw0KGgo=",
-          x: 0,
-          y: 0,
-          width: 400,
-          height: 400,
-          rotation: 0,
-          builtinRasterAssetId: builtinId,
-        } satisfies ImageEl,
-      ],
+      elements: [builtinImage],
     };
 
     render(

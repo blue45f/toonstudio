@@ -292,7 +292,7 @@ function createOverlayOnlyFallback(
         "rightArm",
         "leftLeg",
         "rightLeg",
-      ]),
+      ] as const),
     }),
     mannequinJoints: Object.freeze({}),
     pelvisOffset: Object.freeze([0, 0, 0] as const),

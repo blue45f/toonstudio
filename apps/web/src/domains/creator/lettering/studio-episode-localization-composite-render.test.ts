@@ -7,6 +7,7 @@ import type { PageState } from "../project/page-state";
 import {
   hasValidCompositeImageMagicBytes,
   renderLocalizedEpisodeCompositeImages,
+  type RenderLocalizedEpisodeCompositeImagesDeps,
 } from "./studio-episode-localization-composite-render";
 
 const VALID_PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
@@ -186,7 +187,7 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
     const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:svg-overlay");
     const revokeUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
 
-    const exportSvg = vi.fn(() => ({
+    const exportSvg = vi.fn<NonNullable<RenderLocalizedEpisodeCompositeImagesDeps["exportSvg"]>>(() => ({
       svg: '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1200"></svg>',
       skipped: [],
       fontFamilies: [],
@@ -267,7 +268,7 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
     const createUrl = vi.spyOn(URL, "createObjectURL").mockImplementation(() => svgUrls[urlIndex++] ?? "blob:extra");
     const revokeUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
 
-    const exportSvg = vi.fn(() => ({
+    const exportSvg = vi.fn<NonNullable<RenderLocalizedEpisodeCompositeImagesDeps["exportSvg"]>>(() => ({
       svg: '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1200"></svg>',
       skipped: [],
       fontFamilies: [],

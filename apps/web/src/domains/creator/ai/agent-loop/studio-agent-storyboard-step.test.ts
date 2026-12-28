@@ -113,7 +113,7 @@ describe("studio-agent-storyboard-step", () => {
       sourceRights: createPanelImportRights({
         confirmed: true,
         attestedAt: "2026-12-28T00:00:00.000Z",
-        source: { fileName: "rooftop.png", sha256: sha, sizeBytes: 512, width: 720, height: 400 },
+        source: { fileName: "rooftop.png", mimeType: "image/png", sha256: sha, sizeBytes: 512, width: 720, height: 400 },
       }),
       savedAt: 1_760_000_000_000,
     };

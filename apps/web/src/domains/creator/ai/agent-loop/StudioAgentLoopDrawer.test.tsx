@@ -250,6 +250,7 @@ describe("StudioAgentLoopDrawer", () => {
         attestedAt: "2026-12-28T02:00:00.000Z",
         source: {
           fileName: "rooftop.png",
+          mimeType: "image/png",
           sha256: "b".repeat(64),
           sizeBytes: 1024,
           width: 720,

@@ -62,7 +62,7 @@ function toRightsInspectionPage(page: StudioExportPreviewPageLike): PageState {
   };
 }
 
-const BUILTIN_RASTER_IDS = new Set(STUDIO_RASTER_ASSETS.map((asset) => asset.id));
+const BUILTIN_RASTER_IDS: ReadonlySet<string> = new Set(STUDIO_RASTER_ASSETS.map((asset) => asset.id));
 
 function findKvDependentImages(
   page: StudioExportPreviewPageLike | null | undefined,

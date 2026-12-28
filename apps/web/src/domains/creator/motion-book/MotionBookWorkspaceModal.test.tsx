@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
 import type { StudioAsset } from "../assets/asset-library";
 import type { SerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
 import {
@@ -116,18 +117,18 @@ describe("MotionBookWorkspaceModal", () => {
     const fgHash = `sha256:${"b".repeat(64)}` as const;
     const bgDataUrl = "data:image/png;base64,QkdfSU1BR0U=";
     const fgDataUrl = "data:image/png;base64,RkdfSU1BR0U=";
-    const confirmedRights = {
-      schemaVersion: 1 as const,
-      basis: "own-work" as const,
-      confirmed: true as const,
-      confirmedAt: "2026-12-28T00:00:00.000Z",
+    const confirmedRights = createPanelImportRights({
+      confirmed: true,
+      attestedAt: "2026-12-28T00:00:00.000Z",
       source: {
         fileName: "episode-1.png",
-        mimeType: "image/png" as const,
-        byteLength: 128,
+        mimeType: "image/png",
+        sizeBytes: 128,
+        width: 800,
+        height: 1200,
         sha256: "a".repeat(64),
       },
-    };
+    });
 
     listSerialReverseAssetMetadataMock.mockResolvedValueOnce([
       {

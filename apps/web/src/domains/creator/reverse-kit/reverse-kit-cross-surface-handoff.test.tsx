@@ -166,7 +166,12 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile Â· BG3D refCamera Â
       finishLtDocumentGesture: vi.fn(),
     } as unknown as Parameters<typeof StudioBg3dViewPanel>[0]["context"];
 
-    render(<StudioBg3dViewPanel context={mockContext} hidden={false} />);
+    const mockProps = {
+      context: mockContext,
+      hidden: false,
+    } as unknown as Parameters<typeof StudioBg3dViewPanel>[0];
+
+    render(<StudioBg3dViewPanel {...mockProps} />);
 
     await waitFor(() => expect(updateCameraLens).toHaveBeenCalledTimes(1));
     expect(appliedPatches[0]).toMatchObject({

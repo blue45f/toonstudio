@@ -56,6 +56,7 @@ function makeSerialBgMeta(): SerialReverseAssetMetadata {
     note: "1화 학교 옥상 배경 역추출",
     source: {
       fileName: "ep01-rooftop.png",
+      mimeType: "image/png",
       sha256: SAMPLE_SHA256,
       sizeBytes: 2048,
       width: 720,
@@ -193,8 +194,8 @@ describe("assembleStoryboardCanvas", () => {
       (el) => el.type === "frame" && el.id !== "existing-frame-1",
     );
     expect(addedFrames).toHaveLength(2);
-    expect(addedFrames[0]!.y).toBeGreaterThan(24 + 360);
     if (addedFrames[0]!.type === "frame") {
+      expect(addedFrames[0]!.y).toBeGreaterThan(24 + 360);
       expect(addedFrames[0]!.bgColor).toBe("#2c3e50");
       expect(addedFrames[0]!.storyBeat?.continuity?.location).toBe("학교 옥상");
     }

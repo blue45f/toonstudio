@@ -183,11 +183,11 @@ describe("StudioPromoBrandBatchPanel", () => {
     const origVideoEncoder = (globalThis as Record<string, unknown>).VideoEncoder;
     const origVideoFrame = (globalThis as Record<string, unknown>).VideoFrame;
 
-    let resolveSupport: ((value: { readonly supported: boolean }) => void) | null = null;
+    const supportDeferred: { resolve: ((value: { readonly supported: boolean }) => void) | null } = { resolve: null };
     class DeferredVideoEncoder {
       static isConfigSupported() {
         return new Promise<{ readonly supported: boolean }>((resolve) => {
-          resolveSupport = resolve;
+          supportDeferred.resolve = resolve;
         });
       }
     }
@@ -211,7 +211,7 @@ describe("StudioPromoBrandBatchPanel", () => {
 
       const cancelBtn = await screen.findByTestId("promo-handoff-cancel-btn");
       fireEvent.click(cancelBtn);
-      resolveSupport?.({ supported: true });
+      supportDeferred.resolve?.({ supported: true });
 
       await waitFor(() => {
         expect(screen.getByText("인계 ZIP 만들기를 멈췄어요.")).toBeTruthy();

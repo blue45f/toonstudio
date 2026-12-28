@@ -256,7 +256,7 @@ describe("StudioReverseAssetKitPanel", () => {
       width: w,
       height: h,
       sha256: "b".repeat(64),
-      drawable: { width: w, height: h, readRgba: () => rgba, close: () => undefined },
+      drawable: { width: w, height: h, canvasImage: null, readRgba: () => rgba, close: () => undefined },
       readRaster: async () => ({ width: w, height: h, data: rgba }),
       receipt: () => ({ fileName: "ep1.png", mimeType: "image/png", sizeBytes: 512, width: w, height: h, sha256: "b".repeat(64) }),
       dispose: () => undefined,

@@ -180,13 +180,15 @@ export function computePerceptualDHash(
     }
   }
 
-  let hash = 0n;
+  const zero = BigInt(0);
+  const one = BigInt(1);
+  let hash = zero;
   for (let gy = 0; gy < rows; gy += 1) {
     const rowBase = gy * cols;
     for (let gx = 0; gx < 8; gx += 1) {
-      hash <<= 1n;
+      hash <<= one;
       if (grid[rowBase + gx]! > grid[rowBase + gx + 1]!) {
-        hash |= 1n;
+        hash |= one;
       }
     }
   }
@@ -206,10 +208,12 @@ function parseHash64(value: string | bigint): bigint {
 
 /** 두 64비트 dHash 간의 해밍 거리(0~64)를 반환한다. */
 export function hammingDistance64(left: string | bigint, right: string | bigint): number {
+  const zero = BigInt(0);
+  const one = BigInt(1);
   let diff = parseHash64(left) ^ parseHash64(right);
   let distance = 0;
-  while (diff !== 0n) {
-    diff &= diff - 1n;
+  while (diff !== zero) {
+    diff &= diff - one;
     distance += 1;
   }
   return distance;

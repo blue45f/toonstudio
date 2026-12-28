@@ -213,7 +213,7 @@ export function parseMoodTagDirectives(moodTag: string | undefined): ParsedMoodD
  */
 export function parseHotspotCaptionDirectives(captionKo: string | undefined): ParsedHotspotCaption {
   const raw = (captionKo ?? "").trim();
-  const match = /^\[([^\]]{1,80})\]\s*(.*)$/su.exec(raw);
+  const match = /^\[([^\]]{1,80})\]\s*([\s\S]*)$/u.exec(raw);
   if (!match?.[1]) return { cleanCaption: raw, conditions: [], flagGrants: [] };
 
   const tokens = match[1].split(/[|;,\s]+/u).map((part) => part.trim()).filter(Boolean);

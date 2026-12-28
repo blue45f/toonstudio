@@ -119,7 +119,7 @@ describe("reverse-episode-batch-factory", () => {
       width,
       height: totalHeight,
       sha256: "f".repeat(64),
-      drawable: { width, height: totalHeight, readRgba: () => fullRgba, close: dispose },
+      drawable: { width, height: totalHeight, canvasImage: null, readRgba: () => fullRgba, close: dispose },
       readRaster: async () => ({ width, height: totalHeight, data: fullRgba }),
       receipt: () => ({
         fileName: "episode-03.png",

@@ -566,7 +566,7 @@ export function assembleStoryboardCanvas(
       .filter(Boolean)
       .join(" ");
 
-    const matchedLocation = matchLocationForCut(searchable, panel.continuity?.location, locations);
+    const matchedLocation = matchLocationForCut(searchable, panel.continuity?.location ?? undefined, locations);
     const locationPaletteHex = matchedLocation?.paletteHex[0] && HEX_COLOR_RE.test(matchedLocation.paletteHex[0])
       ? matchedLocation.paletteHex[0]
       : null;
