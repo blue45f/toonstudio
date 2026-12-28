@@ -129,6 +129,21 @@ describe("정밀 편집의 머리핀 착용", () => {
 });
 
 describe("정밀 편집의 손 소품 명령", () => {
+  it.each([["pencil", "writing-grip"], ["mic", "palm-grip"]])("%s의 접점과 자동 크기를 하나씩 되돌리고 손끝 보정은 보존한다", (id, anchorId) => {
+    const held = prop(id, "held");
+    const rig = { ...held.rig, anchorId, deltaPosition: [0.003, 0, 0] as const };
+    const { host, updateVrmProp, step } = editor([{ ...held, rig }]);
+    const turned = { ...rig, anchorId: "primary" };
+    const resized = { ...turned, autoScale: false };
+    expect(updateVrmProp(held.uid, { rig: turned })).toBe(true);
+    expect(updateVrmProp(held.uid, { rig: resized })).toBe(true);
+    expect(host.fullStateHistoryRef.current.entries).toHaveLength(3);
+    for (const [direction, expected] of [[-1, turned], [-1, rig], [1, turned], [1, resized]] as const) {
+      step(direction);
+      expect(host.vrmPropItems[0]).toMatchObject({ uid: "held", bone: held.bone, rig: expected });
+    }
+  });
+
   it("React가 새 목록을 렌더하기 전 누른 두 장착과 맞바꾸기도 세 번으로 남긴다", () => {
     const { host, selected } = editor([]);
     const queued: Array<(previous: PropInstance[]) => PropInstance[]> = [];

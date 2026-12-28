@@ -384,7 +384,7 @@ function SelectedEditor({
           className={cn(
             "shrink-0 rounded-full border px-2 py-1 text-xs font-bold",
             rig
-              ? "border-accent/35 bg-accent-soft text-accent"
+              ? "border-accent/35 bg-accent-soft text-fg"
               : "border-line bg-card text-fg-3"
           )}
         >
@@ -398,7 +398,7 @@ function SelectedEditor({
           disabled={disabled}
           aria-label={bt("{name} 부착부 확대 확인", "Inspect placement of {name}").replace("{name}", name)}
           className={cn(
-            "mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-accent transition-colors hover:border-accent/60 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-45",
+            "mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-fg transition-colors hover:border-accent/60 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-45",
             STUDIO_FOCUS_RING
           )}
           onClick={onInspect}
@@ -420,7 +420,7 @@ function SelectedEditor({
           <span
             className={cn(
               "shrink-0 rounded-full px-2 py-1 text-xs font-bold",
-              rig ? "bg-accent-soft text-accent" : "bg-raised text-fg-3"
+              rig ? "bg-accent-soft text-fg" : "bg-raised text-fg-3"
             )}
           >
             {rig ? bt("정밀 조정 가능", "Adjustable") : bt("변환 가능", "Can convert")}
@@ -436,7 +436,7 @@ function SelectedEditor({
             type="button"
             disabled={disabled || !smartAvailable}
             className={cn(
-              "mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-bold text-accent transition-colors hover:border-accent/65 disabled:cursor-not-allowed disabled:opacity-45",
+              "mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-bold text-fg transition-colors hover:border-accent/65 disabled:cursor-not-allowed disabled:opacity-45",
               STUDIO_FOCUS_RING
             )}
             onClick={enableSmartSocket}
@@ -618,7 +618,7 @@ function SelectedEditor({
                 "min-h-11 rounded-lg border px-2 text-xs font-bold",
                 STUDIO_FOCUS_RING,
                 active
-                  ? "border-accent/55 bg-accent-soft text-accent"
+                  ? "border-accent/55 bg-accent-soft text-fg"
                   : "border-transparent text-fg-3 hover:bg-raised hover:text-fg"
               )}
               onKeyDown={handleTransformTabKeyDown}
@@ -1043,7 +1043,7 @@ export function StudioVrmPropPanel({
                         "min-h-11 min-w-0 flex-1 rounded-lg px-2 text-left transition-colors",
                         STUDIO_FOCUS_RING,
                         selected
-                          ? "bg-accent-soft text-accent"
+                          ? "bg-accent-soft text-fg"
                           : "text-fg hover:bg-raised"
                       )}
                       onClick={() => handleSelect(item)}
@@ -1178,7 +1178,7 @@ export function StudioVrmPropPanel({
                     "min-h-11 rounded-lg border px-1 text-xs font-bold",
                     STUDIO_FOCUS_RING,
                     active
-                      ? "border-accent/55 bg-accent-soft text-accent"
+                      ? "border-accent/55 bg-accent-soft text-fg"
                       : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
                   )}
                   onClick={() => setCategory(option.id)}

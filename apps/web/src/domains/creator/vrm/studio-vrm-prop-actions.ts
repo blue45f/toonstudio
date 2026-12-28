@@ -65,7 +65,9 @@ export function createStudioVrmPropActions(host: PropActionHost, source: "editor
     if (!item) return false;
     const updated = { ...item, ...patch };
     const moved = item.bone !== updated.bone || hairClipSide(item) !== hairClipSide(updated);
-    const switched = item.rig?.autoFingerPose !== updated.rig?.autoFingerPose
+    const switched = item.rig?.anchorId !== updated.rig?.anchorId
+      || item.rig?.autoScale !== updated.rig?.autoScale
+      || item.rig?.autoFingerPose !== updated.rig?.autoFingerPose
       || Boolean(item.rig?.secondary?.enabled) !== Boolean(updated.rig?.secondary?.enabled);
     const held = holdingHand(updated);
     const tookSupport = !item.rig?.secondary?.enabled && updated.rig?.secondary?.enabled;
