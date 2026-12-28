@@ -14,10 +14,62 @@ import {
   type CharacterGarmentLookV3,
   type GarmentRegionStyles,
 } from "../../contracts/character-document/character-garment-look";
-import { WARDROBE_SLOTS } from "../../vrm/studio-vrm-wardrobe";
+import {
+  applyWardrobeItemSelection, wardrobeItemById, WARDROBE_FIT_MAX, WARDROBE_FIT_MIN, WARDROBE_SLOTS,
+} from "../../vrm/studio-vrm-wardrobe";
+
+import type { CharacterApplyStep } from "../sculpt-workspace/character-sculpt-contract";
 
 import type { CostumeState } from "../../vrm/studio-vrm-costume";
 import type { WardrobeSlot, WardrobeState } from "../../vrm/studio-vrm-wardrobe";
+
+export type CharacterWardrobeChange =
+  | { readonly itemId: string | null }
+  | { readonly color: string }
+  | { readonly fit: number };
+
+/** 원고의 상의 카드는 바깥 옷을 가리키며 안에 입은 옷과 품은 장면의 옷장에 함께 남긴다. */
+export function planCharacterWardrobeChange(before: WardrobeState, slot: WardrobeSlot, edit: CharacterWardrobeChange) {
+  const current = before[slot];
+  let layers: WardrobeState;
+  if ("itemId" in edit) {
+    if ((current?.itemId ?? null) === edit.itemId) return null;
+    const item = edit.itemId !== null ? wardrobeItemById(edit.itemId) : null;
+    if (edit.itemId !== null && (item?.slot !== slot || item.catalogStatus !== "selectable")) {
+      throw new Error("선택한 층에 입힐 수 없는 옷이에요.");
+    }
+    layers = applyWardrobeItemSelection(before, slot, edit.itemId);
+  } else {
+    if (!current) throw new Error("먼저 옷을 골라 주세요.");
+    if ("color" in edit) {
+      if (!/^#[0-9a-f]{6}$/iu.test(edit.color)) throw new Error("여섯 자리 색상 코드를 확인해 주세요.");
+      const color = edit.color.toLowerCase();
+      if (current.color === color) return null;
+      layers = { ...before, [slot]: { ...current, color } };
+    } else {
+      if (!Number.isFinite(edit.fit) || edit.fit < WARDROBE_FIT_MIN || edit.fit > WARDROBE_FIT_MAX) {
+        throw new Error("옷의 품을 조절할 수 있는 범위를 확인해 주세요.");
+      }
+      if (current.fit === edit.fit) return null;
+      layers = { ...before, [slot]: { ...current, fit: edit.fit } };
+    }
+  }
+
+  const steps: CharacterApplyStep[] = [];
+  const colors: Partial<Record<"top" | "bottom" | "shoes", string | null>> = {};
+  for (const key of ["top", "bottom", "shoes"] as const) {
+    const oldSlot = key === "top" && before.outer ? "outer" : key;
+    const nextSlot = key === "top" && layers.outer ? "outer" : key;
+    const previous = before[oldSlot], next = layers[nextSlot];
+    if (previous === next) continue;
+    if (previous?.itemId !== next?.itemId) {
+      if (previous) steps.push({ kind: "wardrobe-equip", slot: oldSlot, itemId: null });
+      if (next) steps.push({ kind: "wardrobe-equip", slot: nextSlot, itemId: next.itemId, color: next.color });
+    }
+    if (previous?.color !== next?.color || previous?.itemId !== next?.itemId) colors[key] = next?.color ?? null;
+  }
+  return { layers, steps, colors };
+}
 
 export function projectCharacterGarmentLook(
   wardrobe: WardrobeState | null | undefined,

@@ -1,3 +1,4 @@
+import { planCharacterWardrobeChange, projectCharacterGarmentLook } from "../application/character-garment-look-plan";
 import { writeCharacterBody } from "../application/character-document-body";
 import { startCharacterPrecisionGesture } from "./character-precision-gesture";
 import { canApplyCharacterRoleLook, characterRoleAccessoryPlacement, matchesCharacterRoleLook, planCharacterRoleLook } from "./character-role-look-plan";
@@ -446,6 +447,26 @@ export function useCharacterDocumentBinding(
         return { ok, reason: ok ? null : receipt.reason };
       } catch (error) {
         return { ok: false, reason: error instanceof Error ? error.message : "액세서리 변경을 적용하지 못했어요." };
+      }
+    },
+    commitWardrobeLayer: (slot, change, label) => {
+      const current = authoring.authority.getSnapshot();
+      if (busyReason || current.previewDocument || current.document !== document || h.vrmCreativeReadOnly
+        || h.captureOperationRef?.current || h.isCapturing || (h.activeModelId && h.activeModelId !== document.model.assetId)) {
+        return { ok: false, reason: busyReason ?? "작업을 마친 뒤 현재 캐릭터에서 다시 선택해 주세요." };
+      }
+      try {
+        const plan = planCharacterWardrobeChange(h.wardrobeState ?? {}, slot, change);
+        if (!plan) return { ok: true, reason: null };
+        const target = planSteps(document, plan.steps, plan.colors);
+        const garments = projectCharacterGarmentLook(plan.layers, h.costumeState);
+        const { garments: _previous, ...look } = target.look;
+        const result = dispatchTarget({ ...target, look: garments ? { ...look, garments } : look }, label, undefined,
+          roleWardrobeEdit({ layers: plan.layers }));
+        const ok = result.status === "applied" || result.status === "noop";
+        return { ok, reason: ok ? null : result.reason };
+      } catch (error) {
+        return { ok: false, reason: error instanceof Error ? error.message : "옷을 바꾸지 못했어요." };
       }
     },
     commitGarmentLook: (garments, label) => {
