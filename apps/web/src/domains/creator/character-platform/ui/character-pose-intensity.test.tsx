@@ -100,12 +100,14 @@ describe("원고 포즈 강도", () => {
     const before = current();
     expect(before.pose.presetHands).toEqual(["left", "right"]);
     const victory = pick("pose:xp_double_v");
-    act(() => { expect(get().binding.preview(victory).ok).toBe(true); });
+    const { preview: start, cancelPreview } = get().binding;
+    if (!start || !cancelPreview) throw new Error("포즈 미리보기 동작이 연결되지 않았습니다.");
+    act(() => { expect(start(victory).ok).toBe(true); });
     await ready();
     const preview = get().authoring.snapshot.previewDocument?.pose;
     expect(preview?.bones.rightIndexIntermediate).toBeDefined();
     expect(preview?.bones.rightIndexIntermediate).not.toEqual(before.pose.bones.rightIndexIntermediate);
-    act(() => get().binding.cancelPreview());
+    act(() => cancelPreview());
     await ready();
     expect(current().pose).toEqual(before.pose);
     await commit(victory.id);
