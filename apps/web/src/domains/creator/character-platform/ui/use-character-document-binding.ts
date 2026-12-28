@@ -456,10 +456,10 @@ export function useCharacterDocumentBinding(
         return { ok: false, reason: busyReason ?? "작업을 마친 뒤 현재 캐릭터에서 다시 선택해 주세요." };
       }
       try {
-        const plan = planCharacterWardrobeChange(h.wardrobeState ?? {}, slot, change);
+        const plan = planCharacterWardrobeChange(h.wardrobeState ?? {}, slot, change, snapshot.customColors);
         if (!plan) return { ok: true, reason: null };
         const target = planSteps(document, plan.steps, plan.colors);
-        const garments = projectCharacterGarmentLook(plan.layers, h.costumeState);
+        const garments = projectCharacterGarmentLook(plan.layers, h.costumeState, snapshot.customColors);
         const { garments: _previous, ...look } = target.look;
         const result = dispatchTarget({ ...target, look: garments ? { ...look, garments } : look }, label, undefined,
           roleWardrobeEdit({ layers: plan.layers }));

@@ -5,7 +5,7 @@ import { recallCharacterAppearance, type CharacterAppearanceScope } from "../doc
 import { GARMENT_LOOK_SLOTS, normalizeGarmentHex } from "../../contracts/character-document/character-garment-look";
 import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { listStudioVrmCostumeRegions } from "../../vrm/studio-vrm-costume-runtime";
-import { parseWardrobeDocument } from "../../vrm/studio-vrm-wardrobe";
+import { parseWardrobeDocument, wardrobeFabricById } from "../../vrm/studio-vrm-wardrobe";
 import { listWardrobeItemRegions } from "../../vrm/studio-vrm-wardrobe-regions";
 import { validateCharacterAccessoryRestore } from "./character-accessory-settings";
 import { findCharacterSlotEntry } from "./character-sculpt-catalog";
@@ -75,18 +75,30 @@ function prepareOutfit(
     if (entry.apply.kind !== "wardrobe" || !entry.apply.itemId) throw new Error("의상 구성을 확인해 주세요.");
     equipped.set(entry.apply.slot, entry.apply.itemId);
   }
+  const garments = saved.look.garments;
+  const inner = garments?.slots.top;
+  if (inner?.innerColor) {
+    const entry = findCharacterSlotEntry("top:" + inner.itemId);
+    if (!equipped.has("outer") || entry?.apply.kind !== "wardrobe" || entry.apply.slot !== "top"
+      || entry.apply.itemId !== inner.itemId) throw new Error("겉옷 아래의 상의를 확인해 주세요.");
+    equipped.set("top", inner.itemId);
+  }
   if ((equipped.get("top") === "dress" && equipped.has("bottom"))
     || (saved.look.colors.shoes && !equipped.has("shoes"))) throw new Error("함께 적용할 수 없는 의상 구성이에요.");
-  // 한 문서 슬롯으로 표현할 수 없는 겹쳐 입기 상태는 복원과 실행 취소 모두 불완전하다.
+  // 현재 겹쳐 입은 옷도 되돌릴 수 있는 문서가 있어야 교체한다.
   const wardrobe = parseWardrobeDocument(source.wardrobe);
-  if (!wardrobe.supported || (h.wardrobeState?.outer && h.wardrobeState?.top)
+  const worn = h.wardrobeState;
+  const previous = current.look.garments?.slots.top;
+  if (!wardrobe.supported || (worn?.outer && worn.top && (!previous?.innerColor
+    || current.recipe.slots.top?.entryId !== "top:" + worn.outer.itemId
+    || previous.itemId !== worn.top.itemId || previous.innerColor !== worn.top.color))
     || GARMENT_LOOK_SLOTS.some(slot => wardrobe.slots[slot] && wardrobe.slots[slot].itemId !== equipped.get(slot))) {
     throw new Error("겹쳐 입은 의상을 온전히 복원할 수 없어요.");
   }
-  const garments = saved.look.garments;
   for (const slot of GARMENT_LOOK_SLOTS) {
     const garment = garments?.slots[slot];
     if (!garment) continue;
+    if (garment.tailoring && !wardrobeFabricById(garment.tailoring.fabricId)) throw new Error("저장한 옷감을 확인해 주세요.");
     if (garment.itemId !== equipped.get(slot)) throw new Error("색과 무늬가 다른 옷에 속해 있어요.");
     const regions = listWardrobeItemRegions(garment.itemId);
     if (Object.keys(garment.regions).some(id => !regions.some(region => region.region === id))) {

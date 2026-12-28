@@ -105,7 +105,7 @@ export function CharacterGarmentRegionEditor({
   // 프로젝트 파일이 같은 값을 본다. 바인딩이 그 경로를 주지 않으면(고급 편집 · 시험) 호스트를 바로 바꾼다.
   const commitLook = (nextWardrobe: WardrobeState, nextCostume: CostumeState, label: string) => {
     if (binding?.commitGarmentLook) {
-      const result = binding.commitGarmentLook(projectCharacterGarmentLook(nextWardrobe, nextCostume), label);
+      const result = binding.commitGarmentLook(projectCharacterGarmentLook(nextWardrobe, nextCostume, h.customColors), label);
       if (!result.ok) setStatus(result.reason ?? "부위 값을 저장하지 못했어요.");
       return result.ok;
     }
