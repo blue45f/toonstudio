@@ -19,7 +19,7 @@ import * as raster from "./studio-vrm-raster-capture";
 import { createDefaultStudioVrmSceneDocument, type StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import { DEFAULT_VRM_PROP_RIG_METRICS, type AutoGripFingerOverrides, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import { createPropInstance, type PropInstance } from "./studio-vrm-props";
-import { useStudioVrmGripIntent, useStudioVrmGripLocks, useStudioVrmPropAttachmentIntent } from "./use-studio-vrm-grip-intent";
+import { useStudioVrmGripIntent, useStudioVrmGripLocks, useStudioVrmGripVisibility, useStudioVrmPropAttachmentIntent } from "./use-studio-vrm-grip-intent";
 import { useStudioVrmIdleGripClearance } from "./use-studio-vrm-idle-grip-clearance";
 import { useStudioVrmPoserRuntimeA } from "./useStudioVrmPoserRuntimeA";
 import { useStudioVrmPoserIk } from "./useStudioVrmPoserIk";
@@ -129,6 +129,24 @@ it("양손의 주 소품 중 고정한 팔만 몸에서 떼는 계산을 생략�
     expect(dom.result.current?.eligible).toEqual([]);
   } finally {
     dom.unmount();
+  }
+});
+
+it("의상 색만 바꿀 때는 현재 옷의 가림 상태를 유지한다", () => {
+  const costumeMeshes = [{ key: "shirt", slot: "tops" }] as const;
+  const { result, rerender, unmount } = renderHook(({ hidden, tint }: { hidden: string[]; tint: string }) =>
+    useStudioVrmGripVisibility({
+      costumeState: { hidden, recolor: { shirt: tint } },
+      wardrobeState: {}, costumeMeshes, wardrobeAutoHide: true,
+    }, true), { initialProps: { hidden: ["shirt"], tint: "#deb182" } });
+  try {
+    const initial = result.current;
+    rerender({ hidden: ["shirt"], tint: "#722e44" });
+    expect(result.current).toBe(initial);
+    rerender({ hidden: [], tint: "#722e44" });
+    expect(result.current).not.toBe(initial);
+  } finally {
+    unmount();
   }
 });
 

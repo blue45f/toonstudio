@@ -19,7 +19,7 @@ import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import { enabledStudioVrmIkPolesSceneLocal, enabledStudioVrmIkTargetsSceneLocal } from "./studio-vrm-ik-constraints";
 import { cx } from "./studio-vrm-poser-helpers";
 import { SCENE_PROPS, SceneProp3D } from "./studio-vrm-procedural-scene-props";
-import { WARDROBE_SLOTS, mergeWardrobeCostumeVisibility } from "./studio-vrm-wardrobe";
+import { WARDROBE_SLOTS } from "./studio-vrm-wardrobe";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import { VrmActor } from "./StudioVrmActor";
 import { StudioVrmStillInk } from "./StudioVrmStillInk";
@@ -45,7 +45,7 @@ import { StudioVrmGarmentRegionPicker } from "./StudioVrmGarmentRegionPicker";
 import { StudioVrmWebcamGround } from "./StudioVrmWebcamGround";
 
 import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
-import { useStudioVrmGripIntent, useStudioVrmGripLocks, useStudioVrmPropAttachmentIntent } from "./use-studio-vrm-grip-intent";
+import { useStudioVrmGripIntent, useStudioVrmGripLocks, useStudioVrmGripVisibility, useStudioVrmPropAttachmentIntent } from "./use-studio-vrm-grip-intent";
 import { useStudioVrmPoserFrameText } from "./studio-vrm-poser-frame-i18n";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { StudioVrmTexturePaintPanelSettings } from "./StudioVrmTexturePaintPanel";
@@ -205,11 +205,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   const gripDisabled = webcamActive || broadcastPreviewActive || persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging || texturePaintInteractionEnabled;
   const idleGripPoseId = idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId;
   const contactLocks = useStudioVrmGripLocks(lockedPoseBones, h.autoGripFingerOverrides);
-  const gripVisibility = useMemo(() => {
-    if (!idleGripPoseId || !vrmPropItems.length || !h.costumeMeshes?.length) return;
-    const projected = mergeWardrobeCostumeVisibility(h.costumeState, wardrobeState, h.costumeMeshes, h.wardrobeAutoHide);
-    return JSON.stringify(projected.hidden.sort());
-  }, [h.costumeMeshes, h.costumeState, h.wardrobeAutoHide, idleGripPoseId, vrmPropItems.length, wardrobeState]);
+  const gripVisibility = useStudioVrmGripVisibility(h, Boolean(idleGripPoseId && vrmPropItems?.length));
   const gripIntent = useStudioVrmGripIntent(gripDisabled ? null : vrm, vrmPropItems, effectivePropRigMetrics,
     contactLocks, idleGripPoseId, proportionRigRevision, h.armLocks, gripVisibility);
   const attachmentIntent = useStudioVrmPropAttachmentIntent(vrm, vrmPropItems, effectivePropRigMetrics, proportionRigRevision);

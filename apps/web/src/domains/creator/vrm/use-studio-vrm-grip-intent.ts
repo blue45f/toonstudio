@@ -5,6 +5,7 @@ import { resolveStudioVrmGripLocks } from "./studio-vrm-auto-grip-authority";
 import { usesDefaultFittedThumbGrip } from "./studio-vrm-microphone-grip";
 import { createStudioVrmGripIntent } from "./studio-vrm-grip-settlement";
 import { idleGripClearanceItems } from "./studio-vrm-idle-grip-body-clearance";
+import { mergeWardrobeCostumeVisibility } from "./studio-vrm-wardrobe";
 
 import type { AutoGripFingerOverrides, VrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import type { StudioVrmPropArmLocks } from "./studio-vrm-prop-arm-locks";
@@ -22,6 +23,22 @@ function createGripFrameIntent(
 export function useStudioVrmGripLocks<T extends string>(locked: readonly T[], grip: AutoGripFingerOverrides) {
   const select = useShallow((names: readonly T[]) => resolveStudioVrmGripLocks(names, grip));
   return select(locked);
+}
+
+type CostumeVisibility = {
+  costumeState: Parameters<typeof mergeWardrobeCostumeVisibility>[0];
+  wardrobeState: Parameters<typeof mergeWardrobeCostumeVisibility>[1];
+  costumeMeshes: Parameters<typeof mergeWardrobeCostumeVisibility>[2];
+  wardrobeAutoHide: boolean;
+};
+
+export function useStudioVrmGripVisibility(host: CostumeVisibility, enabled: boolean) {
+  const { costumeState, wardrobeState, costumeMeshes, wardrobeAutoHide } = host;
+  return useMemo(() => {
+    if (!enabled || !costumeMeshes?.length) return;
+    const projected = mergeWardrobeCostumeVisibility(costumeState, wardrobeState, costumeMeshes, wardrobeAutoHide);
+    return JSON.stringify(projected.hidden.sort());
+  }, [costumeMeshes, costumeState, wardrobeAutoHide, enabled, wardrobeState]);
 }
 
 export function useStudioVrmGripIntent(
