@@ -69,6 +69,27 @@ describe("V3 authority와 실제 호스트 상태의 왕복", () => {
     expect(hook.result.current.snapshot.document.pose).toEqual(after.pose);
   });
 
+  it("고급 편집 중 캡처 잠금은 원고를 바꾸지 않고 실제 변경은 잠금이 풀린 뒤 기록한다", async () => {
+    const hook = renderHook(({ capturing, color }: { capturing: boolean; color: string }) => {
+      const vrm = useMemo(() => ({ scene: new Group() }), []);
+      const h = vrmPoserHostFixture({ activeModelId: "capture", status: "ready", vrm,
+        texturePaintModelReady: true, isCapturing: capturing, texturePaintDisabledReason: capturing ? "캡처 중" : "",
+        customColors: color ? { body: color } : {} });
+      const binding = useCharacterShaperBinding(h, { runtimeOnly: true });
+      return useCharacterPlatformWorkbench(h, binding, { documentAuthority: true, legacyEditing: true }).authoring;
+    }, { initialProps: { capturing: false, color: "" } });
+    await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
+    const initial = hook.result.current.snapshot.document;
+    hook.rerender({ capturing: true, color: "" });
+    expect(hook.result.current.snapshot.document).toBe(initial);
+    hook.rerender({ capturing: false, color: "" });
+    expect(hook.result.current.snapshot.document).toBe(initial);
+    expect(hook.result.current.snapshot.historyLength).toBe(0);
+    hook.rerender({ capturing: false, color: "#473211" });
+    expect(hook.result.current.snapshot.document.look.colors.skin).toBe("#473211");
+    expect(hook.result.current.snapshot.historyLength).toBe(1);
+  });
+
   it("색상 명령·undo·redo·백업 import를 실제 캐릭터 색에 적용하고 echo로 history를 늘리지 않는다", async () => {
     const hook = renderHook(useFixture);
     await waitFor(() => expect(hook.result.current.workbench.authoring.hydrated).toBe(true));
