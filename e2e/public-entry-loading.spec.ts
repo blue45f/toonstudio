@@ -144,7 +144,11 @@ for (const { width, locale, theme, motion } of environments) {
     expect(accessibleTitle).not.toBe("");
     await expect(firstSlideLink).toHaveAccessibleName(visibleTextPattern(accessibleTitle));
     const posterText = (await firstSlide.locator(".discover-reel__poster").innerText()).replace(/\s+/g, " ").trim();
-    expect(posterText).toContain(accessibleTitle);
+    expect(posterText).toBe("");
+    const visibleTitle = firstSlide.locator(".discover-reel__title");
+    await expect(visibleTitle).toBeVisible();
+    const captionTitle = (await visibleTitle.innerText()).replace(/\s+/g, " ").trim();
+    expect(captionTitle).toBe(accessibleTitle);
     await assertAxeRules(page, '[data-testid="discover-cover-reel"]');
     await assertThemeAndWidth(page, theme);
     await page.screenshot({ path: testInfo.outputPath("discover-cover.png") });
@@ -301,8 +305,8 @@ for (const { width, dpr, imageWidth } of [
       });
       expect(dimensions.dpr).toBe(dpr);
       expect(dimensions.rendered).toBeGreaterThan(0);
-      // 실측한 목록에서 한 카드의 양쪽 테두리와 3열 간격을 제외한 이미지 폭을 검산한다.
-      const posterWidth = width < 768 ? Math.min(dimensions.track * 0.84, 304) - 2 : (dimensions.track - 36) / 3 - 2;
+      // 실측한 목록에서 한 카드의 양쪽 테두리(2px)·안쪽 여백(12px)과 3열 간격을 제외한 이미지 폭을 검산한다.
+      const posterWidth = width < 768 ? Math.min(dimensions.track * 0.84, 304) - 14 : (dimensions.track - 36) / 3 - 14;
       expect(dimensions.rendered).toBeCloseTo(posterWidth, 1);
       const required = Math.min(Math.ceil(dimensions.rendered * dimensions.dpr), 960);
       expect(imageWidth).toBeGreaterThanOrEqual(required);
