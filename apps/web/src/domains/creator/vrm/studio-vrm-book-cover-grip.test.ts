@@ -6,7 +6,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
 import { pickNaturalIdlePose } from "../studio-pose-presets";
-import { createStudioVrmGripContactPasses } from "./StudioVrmGripContactRefine";
+import { createStudioVrmGripContactPasses } from "./studio-vrm-grip-contact-passes";
 import { applyFingerRotations, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones } from "./studio-vrm-poser-utils";
 import { createAutoGripFingerOverrides, measureVrmPropRigMetrics, resolvePropAttachment } from "./studio-vrm-prop-rig";
 import { createPropInstance, propDefById } from "./studio-vrm-props";

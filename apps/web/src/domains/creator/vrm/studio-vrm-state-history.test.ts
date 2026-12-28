@@ -103,6 +103,25 @@ describe("studio VRM full-state history ownership", () => {
     expect(redo.snapshot?.bodyRotation).toBe(0.7);
   });
 
+  it("손가락 기록을 복제하거나 키 순서와 미세한 반올림이 달라져도 다시 실행할 자세를 보존한다", () => {
+    const before = serializeFullVrmState({ ...state("model", 0), fingerOverrides: {
+      leftIndexProximal: [0, 0, -0.45], rightMiddleProximal: [0, 0, 0.52],
+    } });
+    const history = commitStudioVrmFullStateHistoryTransaction(
+      createStudioVrmFullStateHistory(), before, state("model", 0.25), "model",
+    );
+    const undone = stepStudioVrmFullStateHistory(history, -1, "model").history;
+    const equivalent = serializeFullVrmState({ ...before, fingerOverrides: {
+      rightMiddleProximal: [0, 0, 0.52], leftIndexProximal: [0, 0, -0.45 + 1e-10],
+    } });
+    expect(appendStudioVrmFullStateHistory(undone, equivalent, undone.generation, "model")).toBe(undone);
+    expect(stepStudioVrmFullStateHistory(undone, 1, "model").snapshot?.bodyRotation).toBe(0.25);
+    const reset = serializeFullVrmState({ ...before, fingerOverrides: { rightMiddleProximal: [0, 0, 0.52] } });
+    const edited = appendStudioVrmFullStateHistory(undone, reset, undone.generation, "model");
+    expect(edited.entries).toEqual([before, reset]);
+    expect(stepStudioVrmFullStateHistory(edited, 1, "model").snapshot).toBeNull();
+  });
+
   it("적는 방식만 바뀐 상태는 지금 기록에 덮어쓰고, 다시 실행할 기록을 남긴다", () => {
     let history = createStudioVrmFullStateHistory();
     for (const rotation of [0, 0.25, 0.5]) {

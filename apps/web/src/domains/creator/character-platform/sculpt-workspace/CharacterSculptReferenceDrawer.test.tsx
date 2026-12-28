@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { webcamNotice } from "../../vrm/studio-vrm-webcam-notice-i18n";
 import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -676,9 +677,10 @@ describe("CharacterShaperReferenceDrawer photo and webcam tabs", () => {
   });
 
   it("권한 거부 시 복구 안내와 명시적 재시도를 제공하고 동의를 건너뛰지 않는다", () => {
-    const h = makeHost({ webcamError: "카메라 권한이 거부되었습니다.", webcamErrorStage: "camera" });
+    const h = makeHost({ webcamError: webcamNotice("denied"), webcamErrorStage: "camera" });
     renderDrawer({ mode: "webcam", h });
     const error = screen.getByRole("alert");
+    expect(error.textContent).toBe(h.webcamError);
     expect(error.textContent).toContain("브라우저의 사이트 설정에서 카메라 권한");
     const retry = screen.getByRole("button", { name: "카메라 다시 시도" });
     expect(retry.getAttribute("aria-describedby")).toBe(error.id);
@@ -690,13 +692,22 @@ describe("CharacterShaperReferenceDrawer photo and webcam tabs", () => {
   });
 
   it("모델 준비 실패를 권한 거부와 구분하고 이미 동의한 세션만 직접 재시작한다", () => {
-    const h = makeHost({ webcamError: "추적 준비 실패", webcamErrorStage: "engine", webcamConsentGranted: true });
+    const h = makeHost({ webcamError: webcamNotice("engineFailed"), webcamErrorStage: "engine", webcamConsentGranted: true });
     renderDrawer({ mode: "webcam", h });
     expect(screen.getByRole("alert").textContent).toContain("추적 모델을 준비하지 못했어요.");
     expect(screen.getByRole("alert").textContent).not.toContain("사이트 설정");
     fireEvent.click(screen.getByRole("button", { name: "카메라 다시 시도" }));
     expect(h.setWebcamActive).toHaveBeenCalledWith(true);
     expect(h.setShowConsent).not.toHaveBeenCalled();
+  });
+
+  it("카메라 API가 없을 때 권한 변경 안내를 덧붙이지 않고 사진 포즈로 전환한다", () => {
+    const h = makeHost({ webcamError: webcamNotice("unsupported"), webcamErrorStage: "camera" });
+    const { onModeChange } = renderDrawer({ mode: "webcam", h });
+    expect(screen.getByRole("alert").textContent).toBe(h.webcamError);
+    fireEvent.click(screen.getByRole("button", { name: "카메라 없이 사진 포즈 사용" }));
+    expect(onModeChange).toHaveBeenCalledWith("photo");
+    expect(h.setWebcamActive).not.toHaveBeenCalledWith(true);
   });
 
   it("웹캠 준비 중에도 취소할 수 있다", () => {
@@ -708,16 +719,29 @@ describe("CharacterShaperReferenceDrawer photo and webcam tabs", () => {
     expect(h.setWebcamActive).toHaveBeenCalledWith(false);
   });
 
+  it.each([
+    { showConsent: true },
+    { webcamActive: true, webcamLoading: true },
+    { webcamActive: true },
+  ])("웹캠 서랍이 닫히면 동의창과 준비·추적 요청을 정리한다 (%o)", (state) => {
+    const h = makeHost(state);
+    const { unmount } = renderDrawer({ mode: "webcam", h });
+    unmount();
+    expect(h.setWebcamActive).toHaveBeenCalledExactlyOnceWith(false);
+    expect(h.setShowConsent).toHaveBeenCalledExactlyOnceWith(false);
+    expect(rememberStudioVrmWebcamSessionConsent).not.toHaveBeenCalled();
+  });
+
   it.each(["photo", "reference"] as const)("%s 대체 입력을 선택하면 카메라를 중지하고 해당 탭으로 포커스를 옮긴다", async (next) => {
     const h = makeHost({ webcamActive: true });
     const { onModeChange, setMode } = renderDrawer({ mode: "webcam", h });
     fireEvent.click(screen.getByRole("button", {
       name: next === "photo" ? "카메라 없이 사진 포즈 사용" : "참고 이미지 사용",
     }));
-    expect(h.setWebcamActive).toHaveBeenCalledWith(false);
-    expect(h.setShowConsent).toHaveBeenCalledWith(false);
     expect(onModeChange).toHaveBeenCalledWith(next);
     setMode(next);
+    expect(h.setWebcamActive).toHaveBeenCalledExactlyOnceWith(false);
+    expect(h.setShowConsent).toHaveBeenCalledExactlyOnceWith(false);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("tab", {
       name: next === "photo" ? "사진 포즈" : "참고 이미지 AI 추천",
     })));

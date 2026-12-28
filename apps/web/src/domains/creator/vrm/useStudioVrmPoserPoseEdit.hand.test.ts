@@ -37,6 +37,8 @@ function hostFixture({
         : null,
     },
     lockedPoseBones: locked,
+    documentLockedBonesRef: { current: [] },
+    poseHandPolicyRef: { current: null },
     jointLimitsEnabled: false,
     setFingerEdits,
   } as unknown as StudioVrmPoserFullHost;
@@ -45,6 +47,61 @@ function hostFixture({
 }
 
 describe("poser hand command integration", () => {
+  it("한 마디 초기화는 고정 해제 후 그 마디만 지우고 손의 수동 편집을 한 번 기록한다", () => {
+    const { host, read } = hostFixture({ initial: createRestingHand("left"), locked: ["leftIndexDistal"] });
+    const recordHand = vi.fn();
+    host.poseHandPolicyRef.current = { keptHands: new Set(), recordHand, recordPreset: vi.fn(), recordSnapshot: vi.fn() };
+    const before = read();
+    host.documentLockedBonesRef.current = ["leftIndexProximal"];
+    host.resetEditableFingers("leftIndexProximal");
+    host.resetEditableFingers("leftIndexDistal");
+    expect(read()).toBe(before);
+    host.documentLockedBonesRef.current = [];
+    host.resetEditableFingers("leftIndexProximal");
+    host.resetEditableFingers("leftIndexProximal");
+    const expected = { ...before };
+    delete expected.leftIndexProximal;
+    expect(read()).toEqual(expected);
+    expect(recordHand).toHaveBeenCalledExactlyOnceWith(before, expected, "left");
+  });
+
+  it("손 모양·개별 굽힘·양손 초기화는 원고의 고정점과 세션 잠금을 따로 보존한다", () => {
+    const fixed: [number, number, number] = [0.11, 0.12, 0.31];
+    const held: [number, number, number] = [0.14, 0.03, -0.45];
+    const fixture = hostFixture({
+      initial: { rightIndexProximal: fixed, leftMiddleIntermediate: held },
+      locked: ["leftMiddleIntermediate"],
+    });
+    fixture.host.documentLockedBonesRef.current = ["rightIndexProximal"];
+    fixture.host.applyHandPosePreset("right", "fist", "card");
+    fixture.host.applyHandPosePreset("left", "open", "card");
+    fixture.host.updateFingerCurl("right", 50, "index");
+    fixture.host.updateFingerCurl("left", 24, "middle");
+    const changed = fixture.read();
+    expect(changed.rightIndexProximal).toEqual(fixed);
+    expect(changed.leftMiddleIntermediate).toEqual(held);
+    expect(changed.rightIndexDistal).toBeDefined();
+    expect(changed.leftMiddleDistal).toBeDefined();
+    fixture.host.resetEditableFingers();
+    const remaining = fixture.read();
+    expect(remaining).toEqual({ rightIndexProximal: fixed, leftMiddleIntermediate: held });
+    fixture.host.resetEditableFingers();
+    expect(fixture.read()).toBe(remaining);
+    fixture.host.documentLockedBonesRef.current = [];
+    fixture.host.resetEditableFingers();
+    expect(fixture.read()).toEqual({ leftMiddleIntermediate: held });
+    expect(changed.rightIndexDistal).toBeDefined();
+  });
+
+  it("같은 손을 다시 골라도 잠긴 손의 수정 이력을 추가하지 않는다", () => {
+    const fixture = hostFixture();
+    fixture.host.applyHandPosePreset("right", "point", "card");
+    const before = fixture.read();
+    fixture.host.documentLockedBonesRef.current = ["rightLittleIntermediate"];
+    fixture.host.applyHandPosePreset("right", "point", "card");
+    expect(fixture.read()).toBe(before);
+  });
+
   it("preserves the opposite hand while applying all fifteen selected-hand joints", () => {
     const initial = createStudioVrmHandPose("left", "peace");
     const fixture = hostFixture({ initial });

@@ -31,6 +31,7 @@ import {
   applyExpressionWeightsToVrm,
   serializeFullVrmState,
   applyPoserVisualState,
+  type FingerRotationMap,
   type FullVrmState,
 } from "./studio-vrm-poser-utils";
 import { serializeVrmProps } from "./studio-vrm-props";
@@ -194,6 +195,8 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
   ]);
 
   const poseHandPolicyRef = useRef<StudioVrmPoseHandPolicy | null>(null);
+  const documentLockedBonesRef = useRef<readonly string[]>([]);
+  const pendingFingerHistoryRef = useRef<FingerRotationMap | null>(null);
   // 현재 편집 상태를 직렬화 가능한 전체 스냅샷으로 캡처(undo 히스토리/공유와 동일 포맷).
   const captureFullState = useCallback(
     (): FullVrmState =>
@@ -531,6 +534,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
 
   const resetFullStateHistory = useCallback(() => {
     fullStateHistoryRef.current = resetStudioVrmFullStateHistory(fullStateHistoryRef.current);
+    pendingFingerHistoryRef.current = null;
     isRestoringRef.current = false;
     setCanUndo(false);
     setCanRedo(false);
@@ -651,8 +655,11 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       return;
     }
     const history = fullStateHistoryRef.current;
-    // 고정점을 맞추지 못한 자세는 자동 기록이 건너뛴다. 먼저 적어 두어야 그 자세만 되돌아간다.
-    const recorded = persistentIkCaptureIsReady()
+    // 손가락을 끌자마자 되돌리면 아직 자동 기록 전이다. 마지막 값만 남겨 직전 자세로 돌아간다.
+    const pendingFingers = pendingFingerHistoryRef.current === fingerEdits;
+    if (pendingFingers && direction === 1) return;
+    // 고정점을 맞추지 못한 자세도 자동 기록이 건너뛴다.
+    const recorded = !pendingFingers && persistentIkCaptureIsReady()
       ? history
       : appendStudioVrmFullStateHistory(history, captureFullState(), history.generation, activeModelId);
     const transition = stepStudioVrmFullStateHistory(recorded, direction, activeModelId);
@@ -747,6 +754,8 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
 
   return Object.assign(h, {
     poseHandPolicyRef,
+    documentLockedBonesRef,
+    pendingFingerHistoryRef,
     captureFullState,
     captureRenderState,
     captureVisualAuthorityIdentity,

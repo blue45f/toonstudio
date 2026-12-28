@@ -4,11 +4,60 @@ import { ZERO_ROTATION, resolveFingerAxes } from "./studio-vrm-poser-utils";
 
 import type { FingerRotationMap, PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+import type { Quaternion } from "three";
 
 /*
  * 손가락 각도는 두 가지다. 저작값은 어느 모델에나 쓰는 약속된 방향이고, 적용할 때 모델 축에 맞춰 부호가 바뀐다.
  * 모델에서 읽은 값에는 그 부호가 이미 들어 있다. 이것을 저작값처럼 다시 적용하면 엄지가 반대로 꺾인다.
  */
+
+interface FingerSnapshot {
+  readonly vrm: VRM;
+  readonly rigRevision: number;
+  readonly fingers: ReadonlyMap<VRMHumanBoneName, { angles: Vec3; rotation: Quaternion }>;
+}
+
+/** 프리셋과 실행 취소는 화면 갱신 전에 이미 뼈대를 바꾼다. 직전에 그린 각도를 기준으로
+ * 고정한 마디만 복원한 뒤, 새로 잠글 수 있는 마디까지 실제 회전을 기록한다. */
+export function holdStudioVrmFingerRotations(
+  vrm: VRM,
+  previous: FingerSnapshot | null,
+  next: FingerRotationMap,
+  { rigRevision, webcamActive, locked, fixed }: {
+    rigRevision: number;
+    webcamActive: boolean;
+    locked?: readonly string[];
+    fixed?: readonly string[];
+  },
+): FingerSnapshot | null {
+  if (webcamActive) return null;
+  const prior = previous?.vrm === vrm && previous.rigRevision === rigRevision ? previous.fingers : null;
+  const fingers = new Map<VRMHumanBoneName, { angles: Vec3; rotation: Quaternion }>();
+  let changed = false;
+  for (const name of POSER_FINGER_BONES) {
+    const angles = next[name];
+    if (!angles) continue;
+    const node = vrm.humanoid.getNormalizedBoneNode(name);
+    if (!node) continue;
+    const before = prior?.get(name);
+    // 그립 전환·원고 복원 등에서 직접 바꾼 각도는 새 값으로 교체한다.
+    if (before && (locked?.includes(name) || fixed?.includes(name))
+      && before.angles.every((angle, i) => Math.abs(angle - angles[i]) < 1e-7)) {
+      if (!node.quaternion.equals(before.rotation)) {
+        node.quaternion.copy(before.rotation);
+        changed = true;
+      }
+      fingers.set(name, before);
+    } else {
+      fingers.set(name, { angles: [...angles], rotation: node.quaternion.clone() });
+    }
+  }
+  if (changed) {
+    vrm.humanoid.update();
+    vrm.scene.updateMatrixWorld(true);
+  }
+  return { vrm, rigRevision, fingers };
+}
 
 /** 모델에서 읽은 손가락을 보이던 그대로 돌려놓는다. */
 export function applyStudioVrmRenderedFingers(vrm: VRM, bones: PoseBoneMap): void {

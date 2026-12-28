@@ -19,6 +19,7 @@ import {
   resolveStudioVrmAvatarReferenceAppearanceState,
 } from "./studio-vrm-avatar-reference-product";
 import type { StudioVrmCutPresetSource } from "./studio-vrm-cut-preset-selection";
+import { studioVrmRotationLocks } from "./studio-vrm-finger-controls";
 import {
   cloneStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
@@ -75,6 +76,7 @@ import {
 import {
   useStudioVrmWebcamSession,
 } from "./use-studio-vrm-webcam-session";
+import { useStudioVrmCameraPermission } from "./use-studio-vrm-camera-permission";
 import { commitStudioVrmPoseCommand } from "./useStudioVrmPoserBroadcast";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
@@ -222,7 +224,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     lastPoseBonesRef,
     lastFingersRef,
     frameIndexRef,
-    webcamActiveRef,
     trackingDataRef,
     vrmRef,
     proportionRigRuntimeRef,
@@ -599,38 +600,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     };
   }, [trackingCalibrationRepository]);
 
-  // Check camera permission state on mount or when webcam status changes
-  useEffect(() => {
-    if (typeof navigator === "undefined" || !navigator.permissions || !navigator.permissions.query) {
-      setBrowserPermissionState("unsupported");
-      return;
-    }
-
-    let active = true;
-    const checkPermission = async () => {
-      try {
-        const res = await navigator.permissions.query({ name: "camera" as PermissionName });
-        if (active) {
-          setBrowserPermissionState(res.state);
-        }
-        res.onchange = () => {
-          if (active) {
-            setBrowserPermissionState(res.state);
-          }
-        };
-      } catch (e) {
-        console.warn("Permissions API not supported for camera:", e);
-        if (active) {
-          setBrowserPermissionState("unsupported");
-        }
-      }
-    };
-
-    checkPermission();
-    return () => {
-      active = false;
-    };
-  }, [webcamActive]);
+  const recheckCameraPermission = useStudioVrmCameraPermission(webcamActive, setBrowserPermissionState);
 
   // 정면 캘리브레이션 시작 — 3초 카운트다운 후 샘플러 가동(완료는 트래킹 루프가 감지).
   const handleStartCalibration = () => {
@@ -670,7 +640,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
   const handleCapturePose = () => {
     if (!webcamActive || !vrm || !trackingDataRef.current) return;
     const before = captureFullState();
-    const after = planStudioVrmWebcamFreeze(before, trackingDataRef.current, h.lockedPoseBones,
+    const after = planStudioVrmWebcamFreeze(before, trackingDataRef.current, studioVrmRotationLocks(h),
       (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)), vrmBonesFaceBack(vrm),
       (bones, fingerEdits) => studioVrmPoseHeightOnFloor(vrm, { bones, fingerEdits, poseTranslations: before.poseTranslations }, { floorHeight: h.rigFloorHeight }));
     if (!after) return;
@@ -680,7 +650,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     setWebcamActive(false);
   };
 
-  const documentLockedBonesRef = useRef<readonly string[]>([]);
   // 웹캠 트래킹 세션(getUserMedia + MediaPipe rVFC 루프 + 캘리브레이션) —
   // use-studio-vrm-webcam-session 이 소유한다. 동작은 동일하고 상태는 여기 남는다.
   const { bodyDetected, handDetected } = useStudioVrmWebcamSession({
@@ -701,7 +670,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     lastFingersRef,
     lastPoseBonesRef,
     lockedPoseBones: h.lockedPoseBones,
-    documentLockedBonesRef,
+    documentLockedBonesRef: h.documentLockedBonesRef,
     poseLandmarkerRef,
     qualityRef,
     setBrowserPermissionState,
@@ -723,7 +692,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     trackingOptions,
     videoRef,
     webcamActive,
-    webcamActiveRef,
   });
 
   const vrmCreativeReadOnly = vrmCreativePersistenceStatus === "hydrating"
@@ -750,9 +718,9 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     handleStartCalibration,
     handleClearCalibration,
     handleCapturePose,
+    recheckCameraPermission,
     bodyDetected,
     handDetected,
-    documentLockedBonesRef,
     vrmCreativeReadOnly,
   });
 }

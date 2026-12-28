@@ -118,6 +118,27 @@ describe("캐릭터 작업실의 포즈별 전신 구도", () => {
     expect(measure).toHaveBeenCalledTimes(2);
   });
 
+  it("팔만 들었다가 같은 프리셋으로 돌아오면 바뀐 손끝에 맞춰 구도를 옮기지 않는다", () => {
+    const { measure, frame, hand, pose, step } = viewport("front", 357, 250);
+    const initial = frame();
+    pose("manual:arm");
+    hand.position.y = 1.55;
+    step();
+    // 손 모양만 달라져 외곽이 약 3mm 넓어진 채로 팔 동작을 되돌린다.
+    hand.position.y = 0.8;
+    hand.position.x -= 0.003;
+    pose("xp_idle_relax");
+    step();
+    expect(frame()).toEqual(initial);
+    expect(measure).toHaveBeenCalledTimes(1);
+
+    pose(greeting);
+    hand.position.y = 2;
+    step();
+    expect(frame()).not.toEqual(initial);
+    expect(measure).toHaveBeenCalledTimes(2);
+  });
+
   it.each(["회전", "이동", "렌즈", "줌"])("직접 조절한 %s 구도는 초기화 전까지 유지한다", (edit) => {
     const { camera, controls, hand, measure, pose, step, frame } = viewport();
     if (edit === "회전") camera.position.x += 0.1;

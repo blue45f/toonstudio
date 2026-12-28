@@ -26,10 +26,11 @@ afterEach(() => {
 });
 
 const trackingOptions = { mirrorMode: true, gazeLock: false, fingerTracking: false, sensitivity: 1, smoothing: 0.5 };
-const renderPanel = (tab: "face" | "props", ports: PoserTestPorts = {}) => render(<StudioVrmPoserPanelBodyD h={poserTestHost({
+const panel = (tab: "face" | "props", ports: PoserTestPorts) => <StudioVrmPoserPanelBodyD h={poserTestHost({
   vrm: {}, hideOnTab: (id: string) => id !== tab, springJointCount: 0, activeProps: [], propAttachments: {}, selectedPropId: null,
   webcamActive: false, videoRef: { current: null }, trackingOptions, ...ports,
-})} />);
+})} />;
+const renderPanel = (tab: "face" | "props", ports: PoserTestPorts = {}) => render(panel(tab, ports));
 
 /** 이 구역에서 보이는 카드. 손에 쥐는 소품과 겹치는 아이템은 소품 부착 구역에만 있다. */
 const shownProps = SCENE_PROPS.filter(({ id, category }) =>
@@ -65,21 +66,46 @@ describe("웹캠 얼굴 추적의 언어", () => {
     expect(hangulTexts(container)).toEqual([]);
   });
 
-  it("카메라가 막히면 두 단계 안내를 고른 언어로 이어 읽을 수 있다", () => {
+  it("사이트 권한을 다시 확인하거나 카메라 없이 포즈로 이동할 수 있다", () => {
     vi.stubGlobal("isSecureContext", true);
-    const { container } = renderPanel("face", { browserPermissionState: "denied" });
-    const steps = () => [...container.querySelectorAll("ol li")].map((step) => step.textContent);
-    expect(steps()).toEqual([
-      "이 사이트 정확한 주소(https://www.toonstudio.cloud) 에서 브라우저 '자물쇠' → 카메라 '허용' (localhost와 별개)",
-      "macOS 시스템: 시스템 설정 → 개인정보 보호 및 보안 → 카메라 → 브라우저 앱 스위치 켜기",
-      "설정 바꾼 후 브라우저 완전 종료 → 재시작 → 이 페이지 F5",
-    ]);
+    const handlePanelTabChange = vi.fn();
+    const recheckCameraPermission = vi.fn();
+    const { container } = renderPanel("face", { browserPermissionState: "denied", handlePanelTabChange, recheckCameraPermission });
+    expect(screen.getByText(/카메라 사용이 차단됐어요/).textContent).toContain("브라우저의 사이트 설정");
+    fireEvent.click(screen.getByRole("button", { name: "권한 상태 재확인" }));
+    expect(recheckCameraPermission).toHaveBeenCalledTimes(1);
+    expect(handlePanelTabChange).not.toHaveBeenCalled();
     setTestLanguage("en");
-    expect(steps().slice(0, 2)).toEqual([
-      "At this site’s exact address (https://www.toonstudio.cloud), open the browser’s padlock menu → set Camera to “Allow” (separate from localhost)",
-      "On macOS: System Settings → Privacy & Security → Camera → switch your browser on",
-    ]);
+    expect(screen.getByText(/Camera access is blocked/).textContent).toContain("site settings");
+    expect(container.textContent).not.toMatch(/macOS|localhost|F5/);
     expect(hangulTexts(container)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Use pose presets without a webcam" }));
+    expect(handlePanelTabChange).toHaveBeenCalledWith("pose");
+  });
+
+  it("연결 자체가 안전하지 않으면 권한을 다시 요청하지 않는다", () => {
+    vi.stubGlobal("isSecureContext", false);
+    renderPanel("face", { browserPermissionState: "denied" });
+    setTestLanguage("en");
+    expect(screen.getByText(/The camera needs a secure connection/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Recheck permission" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Use pose presets without a webcam" })).toBeTruthy();
+  });
+
+  it("오류에서 권한만 다시 확인하면 영상을 시작하지 않는다", () => {
+    const setWebcamActive = vi.fn();
+    const setWebcamError = vi.fn();
+    const setWebcamErrorStage = vi.fn();
+    const recheckCameraPermission = vi.fn();
+    renderPanel("face", {
+      webcamError: "Camera error", webcamErrorStage: "camera", setWebcamActive,
+      recheckCameraPermission, setWebcamError, setWebcamErrorStage,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "권한 상태 재확인" }));
+    expect(recheckCameraPermission).toHaveBeenCalledTimes(1);
+    expect(setWebcamError).toHaveBeenCalledWith(null);
+    expect(setWebcamErrorStage).toHaveBeenCalledWith(null);
+    expect(setWebcamActive).not.toHaveBeenCalled();
   });
 
   it("추적 옵션의 글이 체크박스의 이름이 된다", () => {
@@ -89,6 +115,27 @@ describe("웹캠 얼굴 추적의 언어", () => {
       fireEvent.click(screen.getByLabelText(name));
     }
     expect(setTrackingOptions).toHaveBeenCalledTimes(3);
+  });
+
+  it("고급 편집기에서 카메라 준비를 취소할 수 있다", () => {
+    const setWebcamActive = vi.fn();
+    renderPanel("face", { webcamActive: true, webcamLoading: true, setWebcamActive });
+    const cancel = screen.getByRole("button", { name: "카메라 준비 취소" });
+    setTestLanguage("en");
+    expect(screen.getByRole("button", { name: "Cancel camera setup" })).toBe(cancel);
+    fireEvent.click(cancel);
+    expect(setWebcamActive).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it.each(["모델 제거", "기본 편집으로 복귀"])("고급 탭 변경은 추적을 유지하고 %s 시에는 중지한다", (action) => {
+    const ports = { vrm: {}, webcamActive: true, setWebcamActive: vi.fn(), setShowConsent: vi.fn() };
+    const { rerender, unmount } = renderPanel("face", ports);
+    rerender(panel("props", ports));
+    expect(ports.setWebcamActive).not.toHaveBeenCalled();
+    if (action === "모델 제거") rerender(panel("props", { ...ports, vrm: null }));
+    else unmount();
+    expect(ports.setWebcamActive).toHaveBeenCalledExactlyOnceWith(false);
+    expect(ports.setShowConsent).toHaveBeenCalledExactlyOnceWith(false);
   });
 });
 

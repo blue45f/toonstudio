@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "./studio-vrm-webcam-pose.test-fixture";
 import { act } from "@testing-library/react";
 import { Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
@@ -8,13 +9,6 @@ import { differences, openStudio, photoOf, type Angles, type Studio } from "./st
 
 import type { StudioPoseMaterial } from "../character-platform/pose-material";
 import type { CustomPose } from "./StudioVrmPoserTypes";
-
-// 웹캠을 켜도 인식 엔진과 카메라는 열지 않는다. 추적 값은 시험이 직접 넣는다.
-vi.mock("./studio-vrm-webcam-tracking", async (importOriginal) => ({
-  ...await importOriginal<object>(),
-  initFaceLandmarker: () => new Promise(() => {}),
-  initPoseLandmarker: () => new Promise(() => {}),
-}));
 
 const OUT_OF_REACH = "고정한 손·발이 닿지 않는 자세예요. 고정점을 풀거나 옮겨 주세요.";
 const RELEASED = "고정한 손·발이 닿지 않는 자세라 고정점을 풀고 적용했어요.";
@@ -40,6 +34,31 @@ const handAt = ({ vrm }: Studio, name: "leftHand" | "rightHand") => (
 );
 
 describe("손을 고정한 채 쓰는 포즈 명령", () => {
+  it("고급 편집에서 수정 뒤 잠근 검지도 실제 실행 취소와 다시 실행을 따라 원고와 화면이 함께 돌아온다", async () => {
+    const studio = await openStudio({ withDocument: true });
+    const { h, settle } = studio;
+    const name = "rightIndexProximal";
+    const rotation = () => studio.authoring()?.snapshot.document.pose.bones[name];
+    act(() => { h().handlePoseSelect("xp_double_v"); });
+    await settle();
+    const original = rotation();
+    const start = h().fingerEdits[name];
+    expect(original).toBeDefined();
+    act(() => { h().handleBoneRotationChange(name, 2, 35); });
+    await settle();
+    const edited = rotation();
+    expect(edited).not.toEqual(original);
+    act(() => h().setLockedPoseBones([name]));
+    await studio.undo();
+    expect(h().lockedPoseBones).toContain(name);
+    expect(h().fingerEdits[name]).toEqual(start);
+    expect(rotation()).toEqual(original);
+    await studio.redo();
+    expect(h().lockedPoseBones).toContain(name);
+    expect(h().fingerEdits[name]?.[2]).toBeCloseTo(35 * Math.PI / 180);
+    expect(rotation()).toEqual(edited);
+  }, 60_000);
+
   async function openPinned(target?: Parameters<Studio["moveLeftHand"]>[0], beforePin?: (studio: Studio) => Promise<void>) {
     const studio = await openStudio({ withDocument: true });
     // 기본 서기는 몸이 조금 앞으로 기울어 있어, 몸을 세우는 자세마다 어깨가 물러난다.

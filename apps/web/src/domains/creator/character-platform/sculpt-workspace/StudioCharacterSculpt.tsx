@@ -453,7 +453,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       <CharacterShaperMaterialSyncBridge h={h} onMaterial={onMaterial} interactive={!h.isCapturing} />
       {advanced ? (
         <>
-          <StudioVrmPoserDialog h={stageControls ? { ...h, ...stageControls } : h} />
+          <StudioVrmPoserDialog h={{ ...h, ...stageControls, documentLockedBonesRef: inputHost.documentLockedBonesRef }} />
           {advancedRoot
             ? createPortal(
                 <button

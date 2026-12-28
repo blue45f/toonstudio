@@ -27,6 +27,7 @@ import { StudioVrmBroadcastPreviewBridge } from "./StudioVrmBroadcastPreview";
 import { StudioVrmGroundShadow } from "./StudioVrmGroundShadow";
 import { StudioVrmGripContactRefine } from "./StudioVrmGripContactRefine";
 import { StudioVrmJointHandles } from "./StudioVrmJointHandles";
+import { studioVrmInspectionHand } from "./studio-vrm-inspection-framing";
 import { StudioVrmViewportLighting } from "./StudioVrmLighting";
 import { VrmPoseBoneOverlay } from "./StudioVrmPoseBoneOverlay";
 import { VIEWPORT_BTN } from "./StudioVrmPoserTypes";
@@ -421,6 +422,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       idleAnimation={idleAnimation}
                       capturePaused={isCapturing}
                       fingerEdits={effectiveFingerEdits}
+                      lockedPoseBones={lockedPoseBones}
+                      documentLockedBonesRef={h.documentLockedBonesRef}
                       bodyScale={bodyScale}
                       rigRevision={proportionRigRevision}
                       texturePaintEnabled={texturePaintInteractionEnabled}
@@ -478,6 +481,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         && !isThumbnailCapturing
                         && !persistentIkReconciling
                       }
+                      focusHand={studioVrmInspectionHand(activeCameraId)}
                       effectorSceneTargets={ikTargetsSceneLocal}
                       poleSceneTargets={ikPolesSceneLocal}
                       selectedBone={selectedJointHandle}

@@ -33,6 +33,7 @@ import {
   STUDIO_VRM_FULL_STATE_MAX_BYTES,
   STUDIO_VRM_FULL_STATE_MAX_NAME_LENGTH,
 } from "./studio-vrm-creative-sqlite-repository";
+import { studioVrmRotationLocks } from "./studio-vrm-finger-controls";
 import {
   cloneStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
@@ -324,7 +325,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
     const target = planStudioVrmPoseReuse(pose, scope, {
       currentBones: before.bones, currentFingerEdits: before.fingerOverrides ?? {},
       currentYOffset: before.yOffset, currentTranslations: before.poseTranslations,
-      lockedBones: lockedPoseBones, modelFacesBack: vrmBonesFaceBack(vrm),
+      lockedBones: studioVrmRotationLocks(h), modelFacesBack: vrmBonesFaceBack(vrm),
       isBoneAvailable: (name) => Boolean(vrm.humanoid?.getNormalizedBoneNode(name)),
     });
     if (!target.appliedBodyBones.length && !target.appliedFingerBones.length) {

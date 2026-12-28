@@ -3,21 +3,15 @@
  * 고급 편집에서 자세를 고르면 캐릭터가 바닥에 놓이는지 확인한다.
  * 웹툰 · 사진 포즈와 모션 클립에는 높이가 없어, 앞에서 고른 자세의 높이가 남으면 서 있는 캐릭터가 바닥에 묻힌다.
  */
+import "./studio-vrm-webcam-pose.test-fixture";
 import { act } from "@testing-library/react";
 import { MathUtils } from "three";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { lowestShownHeight } from "./studio-vrm-bundled-character.test-fixture";
 import { evaluateStudioVrmaPresetToPose } from "./studio-vrm-motion-clips";
 import { differences, openStudio, photoOf, type Studio } from "./studio-vrm-pose-history.test-fixture";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
-
-// 웹캠을 켜도 인식 엔진과 카메라는 열지 않는다. 추적 값은 시험이 직접 넣는다.
-vi.mock("./studio-vrm-webcam-tracking", async (importOriginal) => ({
-  ...await importOriginal<object>(),
-  initFaceLandmarker: () => new Promise(() => {}),
-  initPoseLandmarker: () => new Promise(() => {}),
-}));
 
 const d = MathUtils.degToRad;
 /** 두 무릎을 살짝 굽히고 선 사진. */

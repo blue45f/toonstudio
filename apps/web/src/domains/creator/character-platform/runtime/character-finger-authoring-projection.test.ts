@@ -13,12 +13,24 @@ import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
 import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { createAuthoringPoseVrm } from "./__fixtures__/character-authoring-vrm";
 import { planCharacterPoseAuthoringInput } from "./character-pose-authoring-input";
-import { projectCharacterFingerAuthoringEdits } from "./character-finger-authoring-projection";
+import { projectCharacterFingerAuthoringEdits, projectCharacterHostFingerBones } from "./character-finger-authoring-projection";
 
 import type { VRM } from "@pixiv/three-vrm";
 
 const capture = (source: VRM) => captureCharacterPoseRuntimeV3({ source, poseId: "finger:test", generationId: 0, includeFingers: true });
 afterEach(() => vi.unstubAllGlobals());
+
+it.each(["left", "right"] as const)("%s 손에 없는 마디를 지워도 검지의 실제 굽힘이 바뀌지 않는다", side => {
+  const source = createAuthoringPoseVrm();
+  const name = `${side}IndexProximal` as const;
+  const held: [number, number, number] = [0, 0.16, side === "left" ? 0.07 : -0.07];
+  const missing = `${side}LittleIntermediate` as const;
+  expect(source.humanoid.getNormalizedBoneNode(missing)).toBeFalsy();
+  applyFingerRotations(source, { [name]: held, [missing]: [0, 0, -8 * held[2]] });
+  const before = capture(source).bones[name];
+  applyFingerRotations(source, { [name]: held });
+  expect(capture(source).bones[name]).toEqual(before);
+});
 
 function checkFingerArticulation(source: VRM) {
   const before = capture(source);
@@ -78,6 +90,16 @@ describe("V3 손가락과 호환 저장값의 축 변환", () => {
         const before = pose.bones[name]; const after = restored.bones[name];
         if (!before || !after) throw new Error(`${file}/${name}: 손가락 회전 누락`);
         expect(new Quaternion(...before).angleTo(new Quaternion(...after)), `${file}/${name}`).toBeLessThan(1e-6);
+      }
+      // 주먹을 편 뒤 저장한 손을 같은 모델로 불러오면 엄지의 모델별 기준 축도 원래대로 돌아온다.
+      const neutral = projectCharacterHostFingerBones(source, {}, { manualHands: ["left", "right"] });
+      const clear = projectCharacterFingerAuthoringEdits(source, { ...pose, bones: neutral }, projected);
+      applyFingerRotations(source, clear);
+      const resetPose = capture(source);
+      expect(Object.keys(neutral).length).toBeGreaterThan(0);
+      for (const [name, rotation] of Object.entries(neutral)) {
+        expect(rotation).toEqual([0, 0, 0, 1]);
+        expect(new Quaternion(...resetPose.bones[name]).angleTo(new Quaternion()), `${file}/${name} 초기화`).toBeLessThan(1e-6);
       }
     }
   }, 180_000);

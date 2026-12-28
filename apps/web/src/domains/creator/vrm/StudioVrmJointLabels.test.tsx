@@ -2,10 +2,11 @@
 
 import { readFileSync } from "node:fs";
 
-import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createRestingHand } from "./studio-vrm-hand-poses";
 import { STUDIO_VRM_JOINT_HANDLE_DEFINITIONS } from "./studio-vrm-joint-handle-definitions";
 import { studioVrmJointName, studioVrmJointNameKey, useStudioVrmJointHandleText } from "./studio-vrm-joint-i18n";
 import { jointStatusText, type StudioVrmJointStatusId } from "./studio-vrm-joint-status-i18n";
@@ -69,6 +70,26 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   setLang(originalLang);
+});
+
+it("관절 미세 조정에서 원고가 고정한 마디는 해제 후에만 초기화할 수 있다", () => {
+  const resetEditableFingers = vi.fn();
+  const h = host({
+    activeCategory: "leftFingers", webcamActive: false, fingerEdits: createRestingHand("left"),
+    documentLockedBonesRef: { current: ["leftIndexProximal"] }, resetEditableFingers,
+  });
+  const { container, rerender } = render(<StudioVrmJointFineTuneSection h={h} />);
+  const row = container.querySelector<HTMLElement>('[data-vrm-pose-bone="leftIndexProximal"]');
+  if (!row) throw new Error("왼 검지 조절이 보이지 않아요.");
+  const reset = within(row).getByText("초기화");
+  expect(row.querySelectorAll("input:disabled")).toHaveLength(3);
+  expect(reset.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(reset);
+  expect(resetEditableFingers).not.toHaveBeenCalled();
+  h.documentLockedBonesRef.current = [];
+  rerender(<StudioVrmJointFineTuneSection h={h} />);
+  fireEvent.click(reset);
+  expect(resetEditableFingers).toHaveBeenCalledExactlyOnceWith("leftIndexProximal");
 });
 
 describe("관절 구역의 언어", () => {

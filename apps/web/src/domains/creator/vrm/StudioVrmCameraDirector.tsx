@@ -29,7 +29,7 @@ export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionL
   const invalidate = useThree((state) => state.invalidate);
   const controls = useThree((state) => state.controls) as OrbitLike;
   const pendingRef = useRef<"preset" | "pose" | null>(null);
-  const automaticFrame = useRef<number[] | null>(null);
+  const automaticFrame = useRef<{ poseId?: string; view: number[] } | null>(null);
   const preset = findCameraPreset(presetId);
   const wholeBody = presetId === "front" || presetId === "threeQuarter" || presetId === "fullBody";
 
@@ -41,7 +41,10 @@ export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionL
   useEffect(() => {
     // 모델·시점 전환이나 초기화가 우선이다. 관절·손가락 편집과 추적 프레임은 제외한다.
     if (pendingRef.current === "preset") return;
-    pendingRef.current = wholeBody && automaticFrame.current && poseId && findPoseById(poseId) ? "pose" : null;
+    // 팔을 들었다가 되돌리면 같은 전신 포즈로 복귀한다. 그동안 달라진 손끝의
+    // 외곽만 보고 카메라를 다시 맞추면 실행 취소와 동시에 인물 전체가 밀린다.
+    const last = automaticFrame.current;
+    pendingRef.current = wholeBody && last && poseId && poseId !== last.poseId && findPoseById(poseId) ? "pose" : null;
     if (pendingRef.current) invalidate();
   }, [invalidate, poseId, wholeBody]);
   useEffect(() => {
@@ -58,7 +61,7 @@ export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionL
     pendingRef.current = null;
     const orbit = frameControls as OrbitLike;
     if (reason === "pose") {
-      const previous = automaticFrame.current;
+      const previous = automaticFrame.current?.view;
       const current = readCameraFrame(frameCamera, orbit);
       if (!previous || !current?.every((value, i) => Math.abs(value - previous[i]) < 1e-6)) {
         automaticFrame.current = null;
@@ -67,7 +70,8 @@ export function CameraDirector({ presetId, poseId, resetNonce, vrm, interactionL
     }
     const fitted = frameStudioVrmCamera(frameCamera, orbit, invalidate, presetId, vrm, size.width / size.height, reason);
     if (reason === "pose" && !fitted) return;
-    automaticFrame.current = wholeBody && fitted ? readCameraFrame(frameCamera, orbit) : null;
+    const view = wholeBody && fitted ? readCameraFrame(frameCamera, orbit) : null;
+    automaticFrame.current = view ? { poseId, view } : null;
   });
   return null;
 }

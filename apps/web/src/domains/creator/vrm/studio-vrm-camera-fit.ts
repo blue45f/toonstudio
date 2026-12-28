@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { classifyMeshName } from "./studio-vrm-costume";
 import {
   resolveStudioVrmInspectionBounds,
+  studioVrmInspectionHand,
   STUDIO_VRM_FINGER_BASES,
   STUDIO_VRM_FINGER_DISTALS,
   type StudioVrmInspectionLandmarks,
@@ -51,14 +52,10 @@ function visibleCharacterBounds(scene: THREE.Object3D, camera: THREE.Camera, hai
   return bounds;
 }
 
-function inspectionHand(presetId: string): "left" | "right" | null {
-  return presetId === "inspectLeftHand" ? "left" : presetId === "inspectRightHand" ? "right" : null;
-}
-
 function portraitLandmarks(vrm: VRM, presetId: string): StudioVrmInspectionLandmarks {
   const points: Partial<Record<keyof StudioVrmInspectionLandmarks, readonly [number, number, number]>> = {};
   const bones = ["head", "neck", "leftEye", "rightEye", "chest", "leftUpperArm", "rightUpperArm", "hips", "spine", "leftHand", "rightHand", "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot", "leftToes", "rightToes"] as const;
-  const hand = inspectionHand(presetId);
+  const hand = studioVrmInspectionHand(presetId);
   const joints = hand ? (["LowerArm", ...STUDIO_VRM_FINGER_BASES, ...STUDIO_VRM_FINGER_DISTALS] as const)
     .map((joint) => `${hand}${joint}` as const) : [];
   const position = new THREE.Vector3();
@@ -76,7 +73,7 @@ function portraitLandmarks(vrm: VRM, presetId: string): StudioVrmInspectionLandm
 
 // 손가락을 구부려도 유지되는 손등의 평면을 실제 월드 관절에서 읽는다.
 function handInspectionPreset(preset: CameraPreset, body: THREE.Box3, landmarks: StudioVrmInspectionLandmarks): CameraPreset {
-  const side = inspectionHand(preset.id);
+  const side = studioVrmInspectionHand(preset.id);
   if (!side) return preset;
   const hand = landmarks[`${side}Hand`];
   if (!hand) return preset;

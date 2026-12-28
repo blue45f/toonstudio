@@ -2,12 +2,18 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+import { setTestLanguage } from "./studio-vrm-language.test-fixture";
+import { webcamNotice } from "./studio-vrm-webcam-notice-i18n";
 import {
   useStudioVrmWebcamSession,
   type StudioVrmWebcamSessionContext,
 } from "./use-studio-vrm-webcam-session";
 
+const originalLang = useI18n.getState().lang;
 const detectors = vi.hoisted(() => ({
+  initFace: vi.fn(async () => {}),
+  initPose: vi.fn(async () => {}),
   pose: { detectForVideo: vi.fn() }, hand: { detectForVideo: vi.fn() },
   /** 얼굴에서 읽은 값. 없으면 얼굴을 못 찾은 것이다. */
   face: null as object | null,
@@ -16,8 +22,8 @@ const detectors = vi.hoisted(() => ({
 }));
 
 vi.mock("./studio-vrm-webcam-tracking", () => ({
-  initFaceLandmarker: async () => ({ detectForVideo: () => ({}) }),
-  initPoseLandmarker: async () => detectors.pose,
+  initFaceLandmarker: async () => { await detectors.initFace(); return { detectForVideo: () => ({}) }; },
+  initPoseLandmarker: async () => { await detectors.initPose(); return detectors.pose; },
   initHandLandmarker: async () => detectors.hand,
   disposeFaceLandmarker: vi.fn(),
   disposePoseLandmarker: vi.fn(),
@@ -29,17 +35,22 @@ vi.mock("./studio-vrm-webcam-tracking", () => ({
   NEUTRAL_CHANNELS: {},
 }));
 
+function cameraStream() {
+  const stop = vi.fn();
+  const stream = { getTracks: () => [{ stop }] } as unknown as MediaStream;
+  return { stop, stream };
+}
+
 function makeSession(getUserMedia: MediaDevices["getUserMedia"]) {
   const video = document.createElement("video");
   const reset = () => ({ current: { reset: vi.fn() } });
-  const stop = vi.fn();
-  const stream = { getTracks: () => [{ stop }] } as unknown as MediaStream;
+  const enumerateDevices = vi.fn(async () => [{ kind: "videoinput", label: "Camera" }]);
+  vi.stubGlobal("isSecureContext", true);
   vi.stubGlobal("navigator", {
-    mediaDevices: { getUserMedia, enumerateDevices: async () => [{ kind: "videoinput", label: "Camera" }] },
+    mediaDevices: { getUserMedia, enumerateDevices },
   });
   const context = {
     blinkStabilizerRef: reset(), channelSmootherRef: reset(),
-    webcamActiveRef: { current: true },
     videoRef: { current: video },
     streamRef: { current: null },
     trackingOptions: { fingerTracking: false },
@@ -54,27 +65,155 @@ function makeSession(getUserMedia: MediaDevices["getUserMedia"]) {
       "poseLandmarkerRef", "handLandmarkerRef",
     ].map((key) => [key, { current: null }])),
   } as unknown as StudioVrmWebcamSessionContext;
-  const render = () => renderHook(
+  const render = (active = true) => renderHook(
     ({ webcamActive }) => useStudioVrmWebcamSession({ ...context, webcamActive }),
-    { initialProps: { webcamActive: true } },
+    { initialProps: { webcamActive: active } },
   );
-  return { context, render, stop, stream, video };
+  return { context, render, enumerateDevices, ...cameraStream(), video };
 }
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  setTestLanguage(originalLang);
+  detectors.initFace.mockReset();
+  detectors.initPose.mockReset();
   detectors.face = null;
 });
 
 describe("VRM mobile webcam session recovery", () => {
+  it.each([
+    { reason: "안전하지 않은 연결", secure: false, message: "이 연결" },
+    { reason: "카메라를 지원하지 않는 브라우저", secure: true, message: "다른 브라우저" },
+  ])("$reason 상태에서는 모델을 내려받거나 기기 목록과 권한을 요청하지 않는다", async ({ secure, message }) => {
+    const getUserMedia = vi.fn<MediaDevices["getUserMedia"]>();
+    const { context, render, enumerateDevices } = makeSession(getUserMedia);
+    vi.stubGlobal("isSecureContext", secure);
+    if (secure) vi.stubGlobal("navigator", { mediaDevices: { enumerateDevices } });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    render();
+    await waitFor(() => expect(context.setWebcamErrorStage).toHaveBeenLastCalledWith("camera"));
+    expect(context.setWebcamError).toHaveBeenLastCalledWith(expect.stringContaining(message));
+    expect(context.setWebcamActive).toHaveBeenLastCalledWith(false);
+    expect(context.setWebcamLoading).not.toHaveBeenCalledWith(true);
+    expect(context.setBrowserPermissionState).not.toHaveBeenCalled();
+    expect(detectors.initFace).not.toHaveBeenCalled();
+    expect(detectors.initPose).not.toHaveBeenCalled();
+    expect(enumerateDevices).not.toHaveBeenCalled();
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("사용자가 켜고 두 모델이 준비될 때까지 기다리며 준비 중 취소하면 권한을 요청하지 않는다", async () => {
+    const ready = Promise.withResolvers<void>();
+    detectors.initPose.mockReturnValueOnce(ready.promise);
+    const getUserMedia = vi.fn<MediaDevices["getUserMedia"]>();
+    const { render, enumerateDevices } = makeSession(getUserMedia);
+    const { rerender } = render(false);
+    expect(detectors.initFace).not.toHaveBeenCalled();
+    expect(detectors.initPose).not.toHaveBeenCalled();
+    rerender({ webcamActive: true });
+    await waitFor(() => expect(detectors.initPose).toHaveBeenCalledOnce());
+    expect(detectors.initFace).toHaveBeenCalledOnce();
+    expect(getUserMedia).not.toHaveBeenCalled();
+    rerender({ webcamActive: false });
+    await act(async () => { ready.resolve(); });
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(enumerateDevices).not.toHaveBeenCalled();
+  });
+
+  it("모델을 준비하는 동안 카메라를 사용할 수 없게 되면 권한을 요청하지 않는다", async () => {
+    const ready = Promise.withResolvers<void>();
+    detectors.initFace.mockReturnValueOnce(ready.promise);
+    const request = vi.fn<MediaDevices["getUserMedia"]>();
+    const { context, render } = makeSession(request);
+    render();
+    await waitFor(() => expect(detectors.initFace).toHaveBeenCalledOnce());
+    vi.stubGlobal("isSecureContext", false);
+    await act(async () => { ready.resolve(); });
+    expect(request).not.toHaveBeenCalled();
+    expect(context.setWebcamError).toHaveBeenLastCalledWith(webcamNotice("insecure"));
+    expect(context.setWebcamErrorStage).toHaveBeenLastCalledWith("camera");
+  });
+
+  it.each([
+    ["NotAllowedError", "브라우저의 사이트 설정에서 카메라 권한"],
+    ["NotFoundError", "카메라를 찾을 수 없어요"],
+    ["NotReadableError", "다른 앱이나 탭"],
+    ["SecurityError", "직접 열어 주세요"],
+  ])("%s는 오류 원문을 노출하거나 콘솔에 기록하지 않고 해결 방법을 안내한다", async (name, message) => {
+    const request = vi.fn<MediaDevices["getUserMedia"]>().mockRejectedValue(new DOMException("/studio/private-drawing", name));
+    const { context, render, enumerateDevices } = makeSession(request);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    render();
+    await waitFor(() => expect(context.setWebcamErrorStage).toHaveBeenLastCalledWith("camera"));
+    expect(request).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ audio: false }));
+    expect(enumerateDevices).not.toHaveBeenCalled();
+    expect(context.setWebcamError).toHaveBeenLastCalledWith(expect.stringContaining(message));
+    expect(context.setWebcamError).not.toHaveBeenCalledWith(expect.stringContaining("private-drawing"));
+    if (name === "NotAllowedError") expect(context.setBrowserPermissionState).toHaveBeenCalledWith("denied");
+    else expect(context.setBrowserPermissionState).not.toHaveBeenCalled();
+    expect(context.setWebcamActive).toHaveBeenLastCalledWith(false);
+    expect(context.setWebcamLoading).toHaveBeenLastCalledWith(false);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("모델 준비 실패를 한 번만 진단하고 카메라는 요청하지 않는다", async () => {
+    detectors.initFace.mockRejectedValueOnce(new DOMException("/studio/private-drawing", "NotAllowedError"));
+    const request = vi.fn<MediaDevices["getUserMedia"]>();
+    const { context, render } = makeSession(request);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    render();
+    await waitFor(() => expect(context.setWebcamErrorStage).toHaveBeenLastCalledWith("engine"));
+    expect(request).not.toHaveBeenCalled();
+    expect(context.setBrowserPermissionState).not.toHaveBeenCalled();
+    expect(context.setWebcamError).toHaveBeenLastCalledWith(expect.stringContaining("추적 모델을 준비하지 못했어요."));
+    expect(log).toHaveBeenCalledOnce();
+    expect(JSON.stringify(log.mock.calls)).not.toContain("private-drawing");
+  });
+
+  it("예상 밖의 카메라 오류를 한 번만 진단하고 재시도하면 새 영상만 재생한다", async () => {
+    const request = vi.fn<MediaDevices["getUserMedia"]>().mockRejectedValueOnce(new TypeError("/studio/private-drawing"));
+    const { context, render, stream, video, stop } = makeSession(request);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(video, "play").mockResolvedValue();
+    const { rerender, unmount } = render();
+    await waitFor(() => expect(context.setWebcamErrorStage).toHaveBeenLastCalledWith("camera"));
+    expect(context.setWebcamError).toHaveBeenLastCalledWith(webcamNotice("accessFailed"));
+    expect(log).toHaveBeenCalledExactlyOnceWith("Webcam start failed", { stage: "camera", notice: "accessFailed", type: "TypeError" });
+    rerender({ webcamActive: false });
+    request.mockResolvedValueOnce(stream);
+    rerender({ webcamActive: true });
+    await waitFor(() => expect(video.srcObject).toBe(stream));
+    expect(context.setWebcamError).toHaveBeenLastCalledWith(null);
+    expect(context.setWebcamErrorStage).toHaveBeenLastCalledWith(null);
+    expect(context.setBrowserPermissionState).toHaveBeenLastCalledWith("granted");
+    unmount();
+    expect(stop).toHaveBeenCalledOnce();
+    expect(video.srcObject).toBeNull();
+  });
+
+  it("한국어와 영어 안내에 주소, 개발 환경, 오류 원문을 넣지 않는다", () => {
+    const notices = ["insecure", "unsupported", "denied", "notFound", "busy", "policy", "accessFailed",
+      "engineFailed", "previewUnopened", "previewUnplayed", "startFailed"] as const;
+    for (const lang of ["ko", "en"]) {
+      setTestLanguage(lang);
+      for (const key of notices) {
+        const message = webcamNotice(key);
+        expect(message).not.toMatch(/\n|localhost|https?:|5173|ngrok|tunnel|터널|\{|studio\.vrmWebcamNotice/i);
+        expect(/[가-힣]/u.test(message)).toBe(lang === "ko");
+        expect(message.length).toBeLessThan(140);
+      }
+    }
+  });
+
   it("releases a granted camera and shows a recoverable error when inline video cannot play", async () => {
     const getUserMedia = vi.fn<MediaDevices["getUserMedia"]>();
     const { context, render, stop, stream, video } = makeSession(getUserMedia);
     getUserMedia.mockResolvedValue(stream);
     vi.spyOn(video, "play").mockRejectedValue(new DOMException("Playback blocked", "NotAllowedError"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     render();
 
@@ -84,6 +223,7 @@ describe("VRM mobile webcam session recovery", () => {
     expect(stop).toHaveBeenCalledOnce();
     expect(video.srcObject).toBeNull();
     expect(context.setBrowserPermissionState).not.toHaveBeenCalledWith("denied");
+    expect(log).not.toHaveBeenCalled();
   });
 
   it("ignores a permission rejection from an earlier cancelled attempt", async () => {
@@ -93,7 +233,7 @@ describe("VRM mobile webcam session recovery", () => {
       .mockReturnValueOnce(oldRequest.promise).mockReturnValueOnce(newRequest.promise);
     const { context, render, stream, video } = makeSession(getUserMedia);
     vi.spyOn(video, "play").mockResolvedValue();
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const { rerender } = render();
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
 
@@ -108,6 +248,55 @@ describe("VRM mobile webcam session recovery", () => {
     expect(context.setWebcamActive).not.toHaveBeenCalledWith(false);
     expect(context.setBrowserPermissionState).not.toHaveBeenCalledWith("denied");
     expect(video.srcObject).toBe(stream);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("취소한 요청의 카메라가 뒤늦게 열리면 그 스트림만 닫고 재시도한 영상은 유지한다", async () => {
+    const pending = Promise.withResolvers<MediaStream>();
+    const previous = cameraStream();
+    const request = vi.fn<MediaDevices["getUserMedia"]>().mockReturnValueOnce(pending.promise);
+    const { context, render, stream, stop, video } = makeSession(request);
+    request.mockResolvedValueOnce(stream);
+    vi.spyOn(video, "play").mockResolvedValue();
+    const { rerender, unmount } = render();
+    await waitFor(() => expect(request).toHaveBeenCalledOnce());
+    rerender({ webcamActive: false });
+    rerender({ webcamActive: true });
+    await waitFor(() => expect(video.srcObject).toBe(stream));
+    await act(async () => { pending.resolve(previous.stream); });
+    expect(previous.stop).toHaveBeenCalledOnce();
+    expect(stop).not.toHaveBeenCalled();
+    expect(context.streamRef.current).toBe(stream);
+    expect(video.srcObject).toBe(stream);
+    unmount();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it("탭을 숨기면 영상을 닫고, 숨긴 동안 취소한 요청은 복귀해도 다시 열지 않는다", async () => {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const hide = (value: boolean) => act(() => {
+      hidden.mockReturnValue(value);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const request = vi.fn<MediaDevices["getUserMedia"]>();
+    const { context, render, video, stream, stop } = makeSession(request);
+    const resumed = cameraStream();
+    request.mockResolvedValueOnce(stream).mockResolvedValueOnce(resumed.stream);
+    vi.spyOn(video, "play").mockResolvedValue();
+    const { rerender, unmount } = render();
+    await waitFor(() => expect(video.srcObject).toBe(stream));
+    hide(true);
+    expect(stop).toHaveBeenCalledOnce();
+    expect(video.srcObject).toBeNull();
+    hide(false);
+    await waitFor(() => expect(video.srcObject).toBe(resumed.stream));
+    hide(true);
+    expect(resumed.stop).toHaveBeenCalledOnce();
+    rerender({ webcamActive: false });
+    hide(false);
+    expect(context.setWebcamActive).not.toHaveBeenCalledWith(true);
+    expect(request).toHaveBeenCalledTimes(2);
+    unmount();
   });
 
   /** 켜진 웹캠. `play`를 부를 때마다 영상 한 장을 읽는다. */

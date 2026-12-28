@@ -64,11 +64,13 @@ export function useCharacterAuthoringInputs(
   // 웹캠을 켠 동안에도 원고가 고정한 관절은 사람을 따라가지 않는다. 읽는 쪽은 프레임 루프라 렌더 없이 넘긴다.
   const { documentLockedBonesRef } = h;
   const { fixedControllers } = authoring.snapshot.document.pose;
+  // 화면과 하위 관절 효과에는 이번 렌더의 값이 필요하다. 웹캠과 명령은 같은 값을 기존 ref로 읽는다.
+  const renderLocks = useMemo(() => ({
+    current: fixedControllers.filter((pin) => pin.lockRotation).map((pin) => pin.bone),
+  }), [fixedControllers]);
   useLayoutEffect(() => {
-    if (documentLockedBonesRef) {
-      documentLockedBonesRef.current = fixedControllers.filter((pin) => pin.lockRotation).map((pin) => pin.bone);
-    }
-  }, [documentLockedBonesRef, fixedControllers]);
+    if (documentLockedBonesRef) documentLockedBonesRef.current = renderLocks.current;
+  }, [documentLockedBonesRef, renderLocks]);
   const notice = (message: string) => {
     const setter: unknown = latest.current.h.setJointHandleStatus;
     if (typeof setter === "function") setter(message);
@@ -232,9 +234,10 @@ export function useCharacterAuthoringInputs(
       && !h.lockedPoseBones?.includes(bone) && !pose.fixedControllers.some(pin => pin.lockRotation && pin.bone === bone);
   };
   return enabled ? {
-    ...h, fingerEdits: fingers ?? h.fingerEdits, effectiveFingerEdits, fingerEditOwner: authoring.authority,
+    ...h, documentLockedBonesRef: renderLocks, fingerEdits: fingers ?? h.fingerEdits, effectiveFingerEdits, fingerEditOwner: authoring.authority,
+    fixedRotationBones: pose.fixedControllers.filter(pin => pin.lockRotation).map(pin => pin.bone),
     updateFingerCurl: (side: "left" | "right", degrees: number, finger?: StudioVrmFingerName) => editFingers("curl", side, degrees, finger),
     updateFingerSpread: (side: "left" | "right", degrees: number, finger: StudioVrmFingerName) => editFingers("spread", side, degrees, finger),
     canUpdateFingerSpread, handlePhotoPoseApply: photo, handleCapturePose: capture,
-  } : h;
+  } : { ...h, documentLockedBonesRef: renderLocks };
 }

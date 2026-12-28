@@ -43,6 +43,7 @@ export interface UseCharacterAuthoringAuthorityOptions {
   readonly modelBaseYaw?: number;
   readonly enabled?: boolean;
   readonly synchronizeProjection?: boolean;
+  readonly lockedPoseBones?: readonly string[];
   readonly initializeDocument?: (projection: CharacterDocumentV3) => Promise<CharacterDocumentV3>;
 }
 
@@ -72,6 +73,23 @@ function lastCompatibilityFingerprint(document: CharacterDocumentV3): string | n
   return typeof receipt?.sourceFingerprint === "string"
     ? receipt.sourceFingerprint
     : null;
+}
+
+/** 다른 손가락의 굽힘에 따라 모델 축 추론이 달라져도 고정한 마디의 실제 회전은 그대로 둔다. */
+function withLockedRotations(
+  current: CharacterDocumentV3,
+  projection: CharacterDocumentV3,
+  locked: readonly string[] = [],
+): CharacterDocumentV3 {
+  const fixed = current.pose.fixedControllers.filter(pin => pin.lockRotation).map(pin => pin.bone);
+  if (!fixed.length && !locked.length) return projection;
+  const bones = { ...projection.pose.bones };
+  for (const name of [...fixed, ...locked]) {
+    const original = current.pose.bones[name];
+    if (original) bones[name] = original;
+    else delete bones[name];
+  }
+  return { ...projection, pose: { ...projection.pose, bones } };
 }
 
 function syncCommand(
@@ -312,14 +330,15 @@ export function useCharacterAuthoringAuthority(
     if (synchronizedFingerprintRef.current === fingerprint) return;
     const current = authority.getSnapshot().document;
     const result = authority.dispatch(syncCommand(
-      current, projectionRef.current, fingerprint, syncSequenceRef.current++,
+      current, withLockedRotations(current, projectionRef.current, options.lockedPoseBones),
+      fingerprint, syncSequenceRef.current++,
       synchronizedProjectionRef.current ?? undefined,
     ));
     if (result.status === "applied" || result.status === "noop") {
       synchronizedFingerprintRef.current = fingerprint;
       synchronizedProjectionRef.current = projectionRef.current;
     }
-  }, [authority, hydrated, sourceFingerprint, projection, snapshot.previewCommandId, options.synchronizeProjection]);
+  }, [authority, hydrated, sourceFingerprint, projection, snapshot.previewCommandId, options.synchronizeProjection, options.lockedPoseBones]);
 
   const persist = useCallback(async (): Promise<boolean> => {
     const owner = hydrationRef.current;

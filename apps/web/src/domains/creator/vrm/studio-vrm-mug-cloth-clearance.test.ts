@@ -6,7 +6,7 @@ import { MeshBVH } from "three-mesh-bvh";
 import { expect, it } from "vitest";
 
 import { pickNaturalIdlePose } from "../studio-pose-presets";
-import { createStudioVrmGripContactPasses } from "./StudioVrmGripContactRefine";
+import { createStudioVrmGripContactPasses } from "./studio-vrm-grip-contact-passes";
 import { resolveStudioVrmHeldPropContacts } from "./studio-vrm-held-prop-contacts";
 import { mugFrontClearance } from "./studio-vrm-mug-collision-shape";
 import { createIdleGripBodyClearance, idleGripClearanceItems } from "./studio-vrm-idle-grip-body-clearance";

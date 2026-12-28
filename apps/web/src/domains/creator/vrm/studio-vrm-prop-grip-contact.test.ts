@@ -7,12 +7,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
 import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
-import { createStudioVrmGripContactPasses } from "./StudioVrmGripContactRefine";
+import { createStudioVrmGripContactPasses } from "./studio-vrm-grip-contact-passes";
 import { readStudioVrmGripUnskinnedPosition } from "./studio-vrm-microphone-thumb-contact";
 import { extractStudioVrmFingerRotations } from "./studio-vrm-poser-helpers";
-import { applyFingerRotations, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones } from "./studio-vrm-poser-utils";
+import { applyFingerRotations, applyPoserVisualState, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones, type FingerRotationMap } from "./studio-vrm-poser-utils";
 import { equipHandProp, moveHandProp } from "./studio-vrm-prop-hands";
-import { createAutoGripFingerOverrides, inspectAutoGripReadiness, measureVrmPropRigMetrics, resolvePropAttachment, sanitizeVrmPropRigMetrics } from "./studio-vrm-prop-rig";
+import { createAutoGripFingerOverrides, inspectAutoGripReadiness, measureVrmPropRigMetrics, resolvePropAttachment, sanitizeVrmPropRigMetrics, scaleVrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import { createPropInstance, parseVrmProps, propDefById, serializeVrmProps } from "./studio-vrm-props";
 
 
@@ -300,6 +300,70 @@ describe("VRM prop grip contact", () => {
       expect(resolvePropAttachment(def, manual, metrics).socketPosition).toEqual(metrics.handSockets.rightHand.position);
     },
   );
+
+  it("스마트폰과 머그를 든 인물을 같은 배경에 놓고 다시 열어도 편집기의 손가락 접촉을 유지한다", async () => {
+    const { applyStudioBg3dLinkedCharacterState } = await import("../bg3d/studio-bg3d-shared-vrm-runtime");
+    const { createStudioShared3dSceneSession } = await import("../workspace/shared-3d-scene-bridge");
+    const { createStudioVrmSceneDocument, normalizeStudioVrmSceneDocument, parseStudioVrmSceneDocument,
+      serializeStudioVrmSceneDocument } = await import("./studio-vrm-scene-document");
+    const vrm = await load(MODEL.file);
+    vrm.update(0);
+    const measured = measureVrmPropRigMetrics(vrm);
+    const phone = createPropInstance("smartphone", "phone");
+    const mug = createPropInstance("mug", "cup");
+    const def = propDefById("smartphone");
+    if (!phone?.rig || !mug?.rig || !def) throw new Error("손 소품이 없습니다.");
+    const base = createStudioVrmSceneDocument();
+    const authored: FingerRotationMap = { rightIndexProximal: [0, 0.14, 0.3], leftThumbProximal: [0.15, 0.2, -0.35] };
+    const rotations = () => POSER_FINGER_BONES.map(name => {
+      const joint = vrm.humanoid.getNormalizedBoneNode(name);
+      if (!joint) throw new Error(`손가락 마디 누락 ${name}`);
+      return joint.quaternion.clone();
+    });
+    for (const mode of ["auto", "adjusted", "off"] as const) {
+      const bodyScale = mode === "adjusted" ? { height: 1.08, width: 0.95 } : { height: 1, width: 1 };
+      const metrics = scaleVrmPropRigMetrics(measured, bodyScale);
+      const items = [
+        { ...phone, rig: { ...phone.rig, gripFit: mode === "adjusted" ? 0.82 : 1, autoFingerPose: mode !== "off" } },
+        { ...mug, bone: "leftHand" as const },
+      ];
+      const scene = normalizeStudioVrmSceneDocument({ ...base, props: serializeVrmProps(items),
+        pose: { ...base.pose, bones: {}, fingerOverrides: authored }, appearance: { ...base.appearance, bodyScale } });
+      const saved = serializeStudioVrmSceneDocument(scene);
+      const reopened = saved && parseStudioVrmSceneDocument(saved);
+      if (!reopened) throw new Error("배우의 소품을 다시 열 수 없습니다.");
+
+      applyPoserVisualState(vrm, { bones: {}, bodyScale,
+        fingerEdits: { ...authored, ...createAutoGripFingerOverrides(items, propDefById, metrics) } });
+      for (const pass of createStudioVrmGripContactPasses(vrm, items, metrics, [])) pass.run();
+      const expected = rotations();
+      for (const [index, cut] of [scene, reopened].entries()) {
+        const [source] = createStudioShared3dSceneSession([{ elementId: "actor", scene: cut,
+          stageTransform: { position: [index * 1.2, 0.1, -0.4], rotationY: mode === "auto" ? index * 0.72 : 0 } }]).characters;
+        if (!source) throw new Error("같은 배경에 놓을 인물이 없습니다.");
+        // 배경은 장착이 끝나기 전까지 인물 전체를 숨겨 둔다.
+        vrm.scene.visible = false;
+        expect(applyStudioBg3dLinkedCharacterState(vrm, source, { propRigMetrics: metrics })).toBe(true);
+        expect(vrm.scene.visible).toBe(false);
+        vrm.scene.visible = true;
+        rotations().forEach((q, i) => {
+          const original = expected[i];
+          if (!original) throw new Error("편집기 관절이 없습니다.");
+          expect(q.angleTo(original), `${mode} ${index} ${POSER_FINGER_BONES[i]}`).toBeLessThan(1e-5);
+        });
+        if (mode === "auto") {
+          const fit = resolvePropAttachment(def, phone, metrics);
+          const gaps = phoneSkinGaps(vrm, "right", fit);
+          for (const digit of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
+            expect(gaps.get(digit), digit).toBeGreaterThan(-0.0015);
+            expect(gaps.get(digit), digit).toBeLessThan(0.006);
+          }
+          expect(phoneThumbRise(vrm, "right", fit)).toBeGreaterThan(0);
+        }
+        expect(serializeStudioVrmSceneDocument(source.scene)).toBe(saved);
+      }
+    }
+  });
 
   it("양손 장착·맞바꾸기·한 손 교체·다시 열기 후에도 양쪽 30개 손가락 관절의 그립을 유지한다", async () => {
     const vrm = await load("apps/web/public/vrm/AliciaSolid.vrm");

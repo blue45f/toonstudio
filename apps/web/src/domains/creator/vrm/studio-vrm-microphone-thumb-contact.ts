@@ -70,7 +70,10 @@ function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], fir
   vrm.humanoid.update();
   vrm.scene.updateMatrixWorld(true);
   const meshes: SkinnedMesh[] = [];
-  vrm.scene.traverseVisible(object => { if ((object as SkinnedMesh).isSkinnedMesh) meshes.push(object as SkinnedMesh); });
+  // 배경은 장착 중 인물 전체를 감춘다. 자식부터 살펴 실제로 숨긴 피부와 의상만 제외한다.
+  for (const child of vrm.scene.children) {
+    child.traverseVisible(object => { if ((object as SkinnedMesh).isSkinnedMesh) meshes.push(object as SkinnedMesh); });
+  }
   for (const mesh of meshes) {
     const frameIndices = mesh.skeleton.bones.map(bone => raw.findIndex(node => node === bone) + 1);
     if (!frameIndices.some(index => index >= firstFrame)) continue;

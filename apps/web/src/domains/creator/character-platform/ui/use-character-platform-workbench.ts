@@ -385,6 +385,14 @@ export function useCharacterPlatformWorkbench(
       poseId: documentV3Projection.pose.poseId, presetHands: documentV3Projection.pose.presetHands },
     transparent: documentV3Projection.output.transparent,
   }), [documentV3Projection]);
+  // 실행 취소로 저작 각도 자체가 달라진 마디는 화면의 회전 복원과 같은 기준으로 처리한다.
+  // 잠근 뒤 다른 마디만 바뀌어 굽힘 축이 뒤집힌 경우에는 원래 회전을 지킨다.
+  const previousFingers = useRef(h.fingerEdits);
+  const rotationLocks = h.isRestoringRef?.current ? h.lockedPoseBones?.filter(name => {
+    const previous = previousFingers.current?.[name], next = h.fingerEdits?.[name];
+    return previous && next ? previous.every((angle, i) => Math.abs(angle - next[i]) < 1e-7) : previous === next;
+  }) : h.lockedPoseBones;
+  useEffect(() => { previousFingers.current = h.fingerEdits; }, [h.fingerEdits]);
   const authoring = useCharacterAuthoringAuthority(
     documentV3Projection,
     sourceFingerprint,
@@ -394,6 +402,7 @@ export function useCharacterPlatformWorkbench(
       modelBaseYaw,
       autosave: !options.readOnlyCapture,
       synchronizeProjection: options.documentAuthority !== true || options.legacyEditing === true,
+      lockedPoseBones: rotationLocks,
       enabled: !options.documentAuthority || (h.status === "ready" && Boolean(h.vrm)),
       initializeDocument: async (initial) => validateCharacterDocumentV3({
         ...initial,

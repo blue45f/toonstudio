@@ -39,7 +39,17 @@ const POSITION_EPSILON = 1e-8;
 const DEFAULT_DRAG_THRESHOLD_PX = 3;
 const DEFAULT_TOUCH_DRAG_THRESHOLD_PX = 8;
 const DEFAULT_KEYBOARD_STEP = 0.025;
-const MINIMUM_TOUCH_TARGET_PX = 44;
+// 화면에 투영된 버튼 중심이 소수 픽셀이어도 44px의 조작 영역을 보장한다.
+const MINIMUM_TOUCH_TARGET_PX = 46;
+const JOINT_BUTTON: CSSProperties = {
+  display: "grid",
+  placeItems: "center",
+  border: 0,
+  background: "transparent",
+  pointerEvents: "auto",
+  padding: 0,
+  touchAction: "none",
+};
 const COARSE_POINTER_TOUCH_TARGET_PX = 52;
 const DEFAULT_ROTATION_DEGREES_PER_PIXEL = 0.38;
 const DEFAULT_TOUCH_ROTATION_DEGREES_PER_PIXEL = 0.26;
@@ -108,6 +118,7 @@ export interface StudioVrmJointHandlesProps {
   limitProximity?: Readonly<Partial<Record<StudioVrmJointHandleBone, StudioVrmJointLimitProximity>>>;
   disabled?: boolean;
   visible?: boolean;
+  focusHand?: "left" | "right" | null;
   onSelectBone?: (bone: StudioVrmJointHandleBone) => void;
   onSelectPole?: (bone: StudioVrmIkEffectorBone) => void;
   onToggleBoneLock?: (bone: StudioVrmJointHandleBone) => void;
@@ -249,12 +260,14 @@ function releaseStudioVrmJointPointerCapture(session: {
 
 /** 누락되거나 예외를 던지는 비표준 VRM 본은 개별적으로 건너뛴다. */
 export function resolveStudioVrmJointNodeBindings(
-  humanoid: StudioVrmNormalizedHumanoidLike | null | undefined
+  humanoid: StudioVrmNormalizedHumanoidLike | null | undefined,
+  focusHand?: "left" | "right" | null,
 ): StudioVrmJointNodeBinding[] {
   if (!humanoid) return [];
 
   const bindings: StudioVrmJointNodeBinding[] = [];
   for (const definition of STUDIO_VRM_JOINT_HANDLE_DEFINITIONS) {
+    if (focusHand && definition.bone !== `${focusHand}Hand`) continue;
     try {
       const node = humanoid.getNormalizedBoneNode(definition.bone);
       if (node instanceof THREE.Object3D) bindings.push({ ...definition, node });
@@ -690,17 +703,10 @@ function RotationHandle({
   const active = selected || hovered || dragging;
   const [offsetX, offsetY] = binding.screenOffset ?? [0, 0];
   const buttonStyle: CSSProperties = {
-    width: hitTargetSize,
-    height: hitTargetSize,
-    border: 0,
-    background: "transparent",
+    ...JOINT_BUTTON,
+    width: hitTargetSize, height: hitTargetSize,
     cursor: disabled ? "not-allowed" : locked ? "pointer" : dragging ? "grabbing" : "grab",
-    display: "grid",
-    placeItems: "center",
     opacity: disabled ? 0.45 : 0.96,
-    pointerEvents: "auto",
-    padding: 0,
-    touchAction: "none",
     position: "relative",
     transform: `translate(${offsetX}px, ${offsetY}px)`,
   };
@@ -1175,17 +1181,10 @@ function Handle({
   const color = locked ? "#f59e0b" : isPole ? "#f59e0b" : handleColor(binding.side);
   const active = selected || hovered || dragging;
   const buttonStyle: CSSProperties = {
-    width: hitTargetSize,
-    height: hitTargetSize,
-    border: 0,
-    background: "transparent",
+    ...JOINT_BUTTON,
+    width: hitTargetSize, height: hitTargetSize,
     cursor: disabled ? "not-allowed" : locked ? "pointer" : dragging ? "grabbing" : "grab",
-    display: "grid",
-    placeItems: "center",
     opacity: disabled ? 0.45 : 0.94,
-    pointerEvents: "auto",
-    padding: 0,
-    touchAction: "none",
   };
   const visualStyle: CSSProperties = {
     width: size,
@@ -1391,6 +1390,7 @@ export function StudioVrmJointHandles({
   limitProximity,
   disabled = false,
   visible = true,
+  focusHand,
   onSelectBone,
   onSelectPole,
   onToggleBoneLock,
@@ -1408,7 +1408,7 @@ export function StudioVrmJointHandles({
   const beginContact = useStudioVrmJointHandleContacts(visible);
   const text = useStudioVrmJointHandleText();
   if (!visible) return null;
-  const bindings = resolveStudioVrmJointNodeBindings(vrm?.humanoid);
+  const bindings = resolveStudioVrmJointNodeBindings(vrm?.humanoid, focusHand);
   if (bindings.length === 0) return null;
 
   const safeScreenSize = Number.isFinite(screenSize) ? screenSize : 22;
@@ -1479,7 +1479,7 @@ export function StudioVrmJointHandles({
           />
         );
       })}
-      {bindings.flatMap((binding) => {
+      {!focusHand && bindings.flatMap((binding) => {
         if (!isStudioVrmIkEffectorBone(binding.bone)) return [];
         const effector = binding.bone;
         const pole = poleSceneTargets?.[effector];

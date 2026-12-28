@@ -39,6 +39,8 @@ export interface StudioVrmActorProps {
   /** Freeze the displayed pose without resetting webcam smoothing or authored pose state. */
   capturePaused?: boolean;
   fingerEdits: FingerRotationMap;
+  lockedPoseBones?: readonly VRMHumanBoneName[];
+  documentLockedBonesRef?: React.RefObject<readonly string[]>;
   bodyScale: BodyScale;
   rigRevision: number;
   texturePaintEnabled: boolean;

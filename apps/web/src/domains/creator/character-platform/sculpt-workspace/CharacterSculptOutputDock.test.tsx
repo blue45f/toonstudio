@@ -749,6 +749,7 @@ describe("3D 캐릭터에서 같은 원고의 배경에 배치", () => {
       if (!header) throw new Error("작업실 상단이 없습니다.");
       expect(header.querySelector('a[href="/studio/bg3d"]')).toBeNull();
       const top = within(header).getByRole("button", { name: "장면에 배치" });
+      expect(top.getAttribute("data-app-tooltip-preferred-side")).toBe("left");
       const bottom = screen.getByRole("button", { name: "3D 배경에 배치" });
       const picker = screen.getByText("캐릭터를 놓을 장면").closest("dialog");
       if (!picker) throw new Error("배치할 장면 선택창이 없습니다.");

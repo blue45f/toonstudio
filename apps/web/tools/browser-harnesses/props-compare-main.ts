@@ -13,6 +13,7 @@ import { measureReviewPropPixels, type ReviewPropPixelCount } from "./vrm-prop-r
 
 import { pickNaturalIdlePose } from "@/domains/creator/studio-pose-presets";
 import { resolveStudioVrmFingerAuthority } from "@/domains/creator/vrm/studio-vrm-auto-grip-authority";
+import { createStudioVrmGripContactPasses } from "@/domains/creator/vrm/studio-vrm-grip-contact-passes";
 import { resolveStudioVrmHeldPropContacts } from "@/domains/creator/vrm/studio-vrm-held-prop-contacts";
 import { createIdleGripBodyClearance, idleGripClearanceItems } from "@/domains/creator/vrm/studio-vrm-idle-grip-body-clearance";
 import { extractStudioVrmFingerRotations } from "@/domains/creator/vrm/studio-vrm-poser-helpers";
@@ -38,7 +39,6 @@ import {
   propDefById,
   type PropInstance,
 } from "@/domains/creator/vrm/studio-vrm-props";
-import { createStudioVrmGripContactPasses } from "@/domains/creator/vrm/StudioVrmGripContactRefine";
 
 const statusEl = document.getElementById("status")!;
 

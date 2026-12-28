@@ -12,10 +12,11 @@ import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
 import {
   applyFingerRotations,
   applyPoserVisualState,
+  type FingerRotationMap,
   invalidateVrmFingerCurlPolarityCache,
   stripFingerBones,
 } from "./studio-vrm-poser-utils";
-import { applyStudioVrmRenderedFingers, readStudioVrmAuthoredFingers } from "./studio-vrm-rendered-fingers";
+import { applyStudioVrmRenderedFingers, readStudioVrmAuthoredFingers, holdStudioVrmFingerRotations } from "./studio-vrm-rendered-fingers";
 import { createStudioVrmWebcamHandPreview } from "./studio-vrm-webcam-hand-preview";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -62,6 +63,53 @@ function thumbsOf(vrm: VRM): Map<string, Vector3> {
 }
 
 describe("모델에서 읽은 손가락과 저작값", () => {
+  it.each(["sample", "AliciaSolid"])("%s: 다른 마디의 방향이 바뀌어도 고정한 손끝을 화면과 뼈대에 유지한다", async file => {
+    const vrm = await loadModel(file);
+    const before = {
+      leftIndexProximal: [0, 0.17, 0.07], rightIndexProximal: [0, -0.14, -0.07],
+      leftMiddleProximal: [0, 0, 0.45], rightMiddleProximal: [0, 0, -0.46],
+    } satisfies FingerRotationMap;
+    const next = { ...before, leftMiddleProximal: [0, 0, -0.92], rightMiddleProximal: [0, 0, 0.95] } satisfies FingerRotationMap;
+    const locks = { rigRevision: 1, webcamActive: false, locked: ["leftIndexProximal"], fixed: ["rightIndexProximal"] };
+    applyFingerRotations(vrm, before);
+    const pose = shown(vrm), rendered = shown(vrm, "getRawBoneNode");
+    const initial = holdStudioVrmFingerRotations(vrm, null, before, locks);
+    applyFingerRotations(vrm, next);
+    expect(moved(pose, shown(vrm))).toContain("leftIndexProximal");
+    expect(moved(pose, shown(vrm))).toContain("rightIndexProximal");
+    const held = holdStudioVrmFingerRotations(vrm, initial, next, locks);
+    expect(moved(pose, shown(vrm)).sort()).toEqual(["leftMiddleProximal", "rightMiddleProximal"]);
+    // 전신 프리셋은 Actor가 그리기 전에 동기로 뼈대를 다시 입힌다.
+    const visible = shown(vrm);
+    applyPoserVisualState(vrm, { bones: {}, fingerEdits: next });
+    expect(moved(visible, shown(vrm))).toContain("leftIndexProximal");
+    applyPoserVisualState(vrm, { bones: {}, fingerEdits: next });
+    holdStudioVrmFingerRotations(vrm, held, next, locks);
+    expect(moved(visible, shown(vrm))).toEqual([]);
+    for (const key of ["leftIndexProximal", "rightIndexProximal"] as const) {
+      const original = rendered.get(key);
+      if (!original) throw new Error(`원래 회전이 없어요. ${key}`);
+      expect(shown(vrm, "getRawBoneNode").get(key)?.angleTo(original)).toBeLessThan(1e-6);
+    }
+    // 왼손은 직접 수정하고 오른손은 원고 고정을 풀면 양쪽 모두 새 각도를 따른다.
+    const edited = { ...next, leftIndexProximal: [0, 0.2, 0.78] } satisfies FingerRotationMap;
+    applyFingerRotations(vrm, edited);
+    const changed = shown(vrm);
+    holdStudioVrmFingerRotations(vrm, held, edited, { ...locks, fixed: [] });
+    expect(moved(changed, shown(vrm))).toEqual([]);
+
+    applyFingerRotations(vrm, next);
+    const unlocked = shown(vrm);
+    const reset = holdStudioVrmFingerRotations(vrm, held, {}, locks);
+    const tracking = holdStudioVrmFingerRotations(vrm, held, next, { ...locks, webcamActive: true });
+    expect(tracking).toBeNull();
+    holdStudioVrmFingerRotations(vrm, reset, next, locks);
+    holdStudioVrmFingerRotations(vrm, tracking, next, locks);
+    holdStudioVrmFingerRotations(vrm, held, next, { ...locks, rigRevision: 2 });
+    holdStudioVrmFingerRotations(vrm, held, next, { ...locks, locked: [], fixed: [] });
+    expect(moved(unlocked, shown(vrm))).toEqual([]);
+  }, 60_000);
+
   // VRM 1.0과 0.x는 손가락 축이 다르다.
   it.each(["sample", "AliciaSolid"])("%s: 보이는 손을 저작값으로 읽어 다시 적용해도 엄지가 뒤집히지 않는다", async (file) => {
     const vrm = await loadModel(file);

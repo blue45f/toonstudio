@@ -1,5 +1,5 @@
 import { getStudioVrmJointLimit } from "./studio-vrm-joint-limits";
-import { STUDIO_VRM_FINGER_BONE_PREFIX, STUDIO_VRM_FINGER_NAMES } from "./studio-vrm-finger-curl";
+import { STUDIO_VRM_FINGER_BONE_PREFIX, STUDIO_VRM_FINGER_NAMES, readStudioVrmFingerCurlDegrees } from "./studio-vrm-finger-curl";
 import {
   STUDIO_VRM_HAND_DIP_PIP_RATIO,
   refineStudioVrmHandPose15Dof,
@@ -28,6 +28,20 @@ interface HandPoseDefinition {
   /** Metacarpal / proximal / distal XYZ rotations for the right hand. */
   readonly thumb: readonly [Triple, Triple, Triple];
 }
+const CURL_GAIN = { Thumb: 1, Index: 1, Middle: 1.04, Ring: 1.08, Little: 1.12 } as const;
+
+/** 검지를 고정해도 전체 조절기는 움직이는 손가락의 입력 각도를 표시한다. */
+export function readStudioVrmHandCurlDegrees(
+  edits: Readonly<Record<string, readonly number[] | undefined>>,
+  side: StudioVrmHandSide,
+  free: readonly StudioVrmHandFinger[],
+): number | null {
+  const finger = free.includes("index") ? "index" : free[0];
+  if (!finger) return null;
+  const key = finger === "thumb" ? "Thumb" : STUDIO_VRM_FINGER_BONE_PREFIX[finger];
+  return Math.round(readStudioVrmFingerCurlDegrees(edits, side, finger) / CURL_GAIN[key]);
+}
+
 const NAMES = ["Index", "Middle", "Ring", "Little"] as const;
 const SEGMENTS = ["Proximal", "Intermediate", "Distal"] as const;
 const FOLDED: FingerJoints = [[62, 88, 59], [68, 94, 63], [72, 96, 64], [74, 92, 62]];
@@ -177,11 +191,10 @@ export function createStudioVrmFingerCurlPose(
   if (!Number.isFinite(degrees) || (side !== "left" && side !== "right")) return {};
   const curl = clamp(degrees, 0, 90);
   const result: StudioVrmHandRotations = {};
-  const cascade = [1, 1.04, 1.08, 1.12] as const;
-  NAMES.forEach((name, index) => {
+  NAMES.forEach(name => {
     if (finger && finger !== name.toLowerCase()) return;
     // 손 전체를 쥘 때만 새끼손가락 쪽으로 더 굽힌다. 하나씩 조절할 때는 입력한 각도와 표시값을 맞춘다.
-    const gain = finger ? 1 : cascade[index];
+    const gain = finger ? 1 : CURL_GAIN[name];
     const mcp = Math.min(90, curl * gain);
     const pip = Math.min(100, curl * 1.15 * gain);
     const dip = Math.min(72, pip * STUDIO_VRM_HAND_DIP_PIP_RATIO);

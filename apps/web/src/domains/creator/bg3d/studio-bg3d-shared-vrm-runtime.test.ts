@@ -12,6 +12,7 @@ import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
 import { createWardrobeEquip, FALLBACK_WARDROBE_METRICS, serializeWardrobe } from "../vrm/studio-vrm-wardrobe";
 import {
   createStudioVrmSceneDocument,
+  normalizeStudioVrmSceneDocument,
   parseStudioVrmSceneDocument,
   serializeStudioVrmSceneDocument,
   STUDIO_VRM_FINGER_BONES,
@@ -28,6 +29,8 @@ const runtimeMocks = vi.hoisted(() => ({
   },
   applyGeneration: 0,
   bodyScale: vi.fn(),
+  contactPasses: vi.fn(),
+  runContact: vi.fn(),
   dispose: vi.fn(),
   fingers: vi.fn(),
   grip: vi.fn(() => ({})),
@@ -69,6 +72,13 @@ vi.mock("../vrm/studio-vrm-prop-rig", () => ({
   createAutoGripFingerOverrides: runtimeMocks.grip,
   inspectAutoGripReadiness: runtimeMocks.inspectGrip,
   scaleVrmPropRigMetrics: (metrics: unknown) => metrics,
+}));
+
+vi.mock("../vrm/studio-vrm-grip-contact-passes", () => ({
+  createStudioVrmGripContactPasses: (...args: unknown[]) => {
+    runtimeMocks.contactPasses(...args);
+    return [{ run: runtimeMocks.runContact, release: vi.fn() }];
+  },
 }));
 
 vi.mock("../vrm/studio-vrm-proportion-vrm-adapter", () => ({
@@ -474,6 +484,44 @@ describe("Studio BG3D linked VRM proportion owner", () => {
     expect(runtimeMocks.fingers.mock.calls.at(-1)?.[1]).toEqual({ ...pose.fingerOverrides, ...hand });
     expect(runtimeMocks.pose).toHaveBeenCalledTimes(2);
     created.owner.dispose();
+  });
+
+  it("체형을 적용한 후 손가락을 맞추고 같은 배경에서 이동할 때만 이전 접촉 계산을 재사용한다", () => {
+    const phone = createPropInstance("smartphone", "phone");
+    if (!phone) throw new Error("휴대폰을 장착하지 못했습니다.");
+    const base = createStudioVrmSceneDocument();
+    const scene = normalizeStudioVrmSceneDocument({ ...base, props: serializeVrmProps([phone]) });
+    const created = createStudioBg3dLinkedVrmRuntimeOwner(createAuthoringPoseVrm(), sourceWithScene(scene).modelRuntimeKey);
+    if (!created.ok) throw new Error(created.detail);
+    const { owner } = created;
+    const hand = Object.fromEntries(STUDIO_VRM_FINGER_BONES.filter(name => name.startsWith("right"))
+      .map(name => [name, [0, 0, 0.4]]));
+    function place(cut: typeof scene, x = 0) {
+      const source = sourceWithScene(cut, x);
+      if (cut.props) runtimeMocks.grip.mockReturnValueOnce(hand);
+      expect(owner.prepare(source, source.placementHash).ok).toBe(true);
+    }
+    place(scene);
+    expect(runtimeMocks.bodyScale).toHaveBeenCalledBefore(runtimeMocks.runContact);
+    expect(runtimeMocks.contactPasses).toHaveBeenCalledWith(owner.vrm, [phone], expect.any(Object), [], hand);
+    place(scene, 1.2);
+    expect(runtimeMocks.contactPasses).toHaveBeenCalledTimes(1);
+    expect(runtimeMocks.runContact).toHaveBeenCalledTimes(2);
+    const scaled = { ...scene, appearance: { ...scene.appearance, bodyScale: { height: 1.12, width: 1 } } };
+    place(scaled);
+    expect(runtimeMocks.contactPasses).toHaveBeenCalledTimes(2);
+    const forge = createAvatarForgeState();
+    const changed = { ...scaled, appearance: { ...scaled.appearance, avatarForge: serializeAvatarForgeState({
+      ...forge, proportions: { ...forge.proportions, legLength: 1.08 },
+    }) } };
+    place(changed);
+    expect(runtimeMocks.contactPasses).toHaveBeenCalledTimes(3);
+    place({ ...changed, props: null });
+    expect(runtimeMocks.runContact).toHaveBeenCalledTimes(4);
+    place(changed);
+    expect(runtimeMocks.contactPasses).toHaveBeenCalledTimes(4);
+    expect(runtimeMocks.grip).toHaveBeenCalledTimes(5);
+    owner.dispose();
   });
 
   it("reuses one committed rest cache for a placement-only identity and keeps rigRevision stable", () => {

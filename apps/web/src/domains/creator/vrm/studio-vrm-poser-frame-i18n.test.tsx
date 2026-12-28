@@ -30,6 +30,7 @@ describe("고급 편집 창의 틀의 언어", () => {
       const frame = useStudioVrmPoserFrameText();
       return (
         <>
+          <p>{frame.text("eyebrow")}</p>
           <h2>{frame.text("title")}</h2>
           <p>{frame.text("addsTransparent", { model: "루미" })}</p>
           {PANEL_TABS.map(({ id }) => <button key={id} type="button" title={frame.tab(id, "hint")}>{frame.tab(id, "name")}</button>)}
@@ -37,10 +38,12 @@ describe("고급 편집 창의 틀의 언어", () => {
       );
     }
     render(<Frame />);
-    expect(screen.getByRole("heading").textContent).toBe("3D 캐릭터 만들기");
+    expect(screen.getByRole("heading").textContent).toBe("3D 캐릭터 작업실");
+    expect(screen.getByText("고급 편집")).toBeTruthy();
     for (const { label, hint } of PANEL_TABS) expect(screen.getByRole("button", { name: label }).title).toBe(hint);
     setLang("en");
-    expect(screen.getByRole("heading").textContent).toBe("Make a 3D character");
+    expect(screen.getByRole("heading").textContent).toBe("3D Character Studio");
+    expect(screen.getByText("Advanced editing")).toBeTruthy();
     expect(screen.getByText("루미 · Adds only the character to the panel as a transparent PNG")).toBeTruthy();
     expect(screen.getAllByRole("button").map((tab) => tab.textContent)).toEqual(["Character", "Pose", "Face", "Scene", "Props"]);
   });

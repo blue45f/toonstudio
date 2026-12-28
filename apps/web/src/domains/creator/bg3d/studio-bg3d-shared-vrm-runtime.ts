@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import type { Mesh } from "three";
 import { createStudioBg3dActorHair } from "./studio-bg3d-actor-hair";
 import { createStudioBg3dActorWardrobeReader, type StudioBg3dActorWardrobe } from "./studio-bg3d-actor-wardrobe";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
@@ -10,6 +10,8 @@ import {
   type StudioVrmMaterialVariant,
 } from "../vrm/studio-vrm-asset-runtime";
 import { resolveStudioVrmFingerAuthority } from "../vrm/studio-vrm-auto-grip-authority";
+import { createStudioVrmGripContactPasses, type StudioVrmGripContactPass } from "../vrm/studio-vrm-grip-contact-passes";
+import { resolveStudioVrmHeldPropContacts } from "../vrm/studio-vrm-held-prop-contacts";
 import { areStudioVrmLinkedExpressionsApplied } from "../vrm/studio-vrm-linked-appearance-check";
 import { parseAvatarForgeState, type AvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { restoreStudioVrmBakedPose } from "../vrm/studio-vrm-pose-bake";
@@ -20,7 +22,6 @@ import {
   applyPoseToVrm,
   applyVrmCustomColors,
   applyVrmMaterialFx,
-  refineVrmGripFingerWrap,
   type FingerRotationMap,
   type VrmMaterialFx,
 } from "../vrm/studio-vrm-poser-utils";
@@ -28,6 +29,7 @@ import {
   createAutoGripFingerOverrides,
   inspectAutoGripReadiness,
   scaleVrmPropRigMetrics,
+  type AutoGripFingerOverrides,
   type VrmPropRigMetrics,
 } from "../vrm/studio-vrm-prop-rig";
 import { createStudioVrmProportionFitTransaction } from "../vrm/studio-vrm-proportion-fit-transaction";
@@ -42,7 +44,7 @@ import {
   measureStudioVrmProportionHeadLength,
 } from "../vrm/studio-vrm-proportion-vrm-adapter";
 import { isStudioVrmLinkedHandProp } from "../vrm/studio-vrm-linked-appearance-projection-plan";
-import { propDefById, type PropHandBone } from "../vrm/studio-vrm-props";
+import { propDefById } from "../vrm/studio-vrm-props";
 import { STUDIO_VRM_FINGER_BONES } from "../vrm/studio-vrm-scene-document";
 import {
   getStoredVrmModelByHash,
@@ -58,6 +60,8 @@ import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene
 import type { StudioVrmGltfCodecRenderer } from "../vrm/studio-vrm-gltf-codec-runtime";
 import type { WardrobeMetrics } from "../vrm/studio-vrm-wardrobe";
 import type { VRM } from "@pixiv/three-vrm";
+
+type GripContactCache = { current: { key: string; passes: StudioVrmGripContactPass[] } | null };
 
 export interface StudioBg3dLinkedVrmPreparedState {
   readonly identityKey: string;
@@ -198,6 +202,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
   let committedWardrobeMetrics: WardrobeMetrics | null = null;
   let committedPropRigMetrics: VrmPropRigMetrics | null = null;
   let activeRenderer: StudioBg3dRuntimeAssetQualityInput["renderer"] = undefined;
+  const gripContacts: GripContactCache = { current: null };
 
   const applyAuthoredState = (
     source: StudioShared3dCharacterSource,
@@ -209,6 +214,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       source.scene.appearance.bodyScale,
     ),
     projectHandProps,
+    gripContacts,
     ...(activeRenderer ? { renderer: activeRenderer } : {}),
   });
 
@@ -309,6 +315,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       );
       reapplyAuthoredState = fitTransaction.reapply;
       actorHair.reset();
+      gripContacts.current = null;
       const applied = runtime.apply(forge.proportions);
       if (!applied.ok) {
         reapplyAuthoredState = previousReapply;
@@ -362,6 +369,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       committedReceipt = null;
       committedWardrobeMetrics = null;
       committedPropRigMetrics = null;
+      gripContacts.current = null;
       return result;
     },
   };
@@ -430,6 +438,7 @@ export function applyStudioBg3dLinkedCharacterState(
   options: Readonly<{
     propRigMetrics?: VrmPropRigMetrics;
     projectHandProps?: boolean;
+    gripContacts?: GripContactCache;
     renderer?: StudioBg3dRuntimeAssetQualityInput["renderer"];
   }> = {},
 ): boolean {
@@ -447,13 +456,15 @@ export function applyStudioBg3dLinkedCharacterState(
   if (!poseApplied) return false;
 
   const handProps = source.compatibility.appearanceProjection.handProps;
-  const projectedProps = options.projectHandProps !== false && handProps.status === "supported"
+  const items = options.projectHandProps !== false && handProps.status === "supported"
     ? handProps.props.filter(isStudioVrmLinkedHandProp).map((prop) => prop.instance)
     : [];
+  const projectedProps = options.propRigMetrics ? resolveStudioVrmHeldPropContacts(items, options.propRigMetrics) : items;
   const authoredFingers = scene.pose.fingerOverrides as FingerRotationMap;
-  let effectiveFingers = authoredFingers;
-  if (options.propRigMetrics && projectedProps.length > 0) {
-    const autoGripItems = projectedProps.filter((item) => item.rig?.autoFingerPose === true);
+  const autoGripItems = projectedProps.filter((item) => item.rig?.autoFingerPose === true);
+  let autoGrip: AutoGripFingerOverrides | undefined;
+  if (autoGripItems.length > 0) {
+    if (!options.propRigMetrics) return false;
     if (autoGripItems.some((item) => (
       inspectAutoGripReadiness(
         item,
@@ -463,7 +474,7 @@ export function applyStudioBg3dLinkedCharacterState(
       ).kind !== "ready"
     ))) return false;
 
-    const autoGrip = createAutoGripFingerOverrides(
+    autoGrip = createAutoGripFingerOverrides(
       projectedProps,
       propDefById,
       options.propRigMetrics,
@@ -478,44 +489,12 @@ export function applyStudioBg3dLinkedCharacterState(
       }
     }
     for (const hand of requiredHands) {
-      const prefix = hand === "left" ? "left" : "right";
-      const complete = STUDIO_VRM_FINGER_BONES
-        .filter((bone) => bone.startsWith(prefix))
-        .every((bone) => autoGrip[bone] !== undefined);
-      if (!complete) return false;
+      for (const bone of STUDIO_VRM_FINGER_BONES) {
+        if (bone.startsWith(hand) && !autoGrip[bone]) return false;
+      }
     }
-    effectiveFingers = resolveStudioVrmFingerAuthority(authoredFingers, autoGrip);
-  } else if (projectedProps.some((item) => item.rig?.autoFingerPose === true)) {
-    return false;
   }
-  applyFingerRotations(vrm, effectiveFingers);
-  // 자동그립 손가락이 접점까지 실제로 닿도록 컬을 정련한다(모델 손 크기 적응).
-  const gripContactTargets = projectedProps
-    .filter((item) => item.rig?.autoFingerPose === true)
-    .map((item) => {
-      const def = propDefById(item.propId);
-      const side: "left" | "right" | null = item.bone === "leftHand"
-        ? "left"
-        : item.bone === "rightHand" ? "right" : null;
-      if (!def?.grip || !side || !options.propRigMetrics) return null;
-      const handNode = vrm.humanoid?.getNormalizedBoneNode(`${side}Hand`);
-      if (!handNode) return null;
-      const socket: PropHandBone = side === "left" ? "leftHand" : "rightHand";
-      const socketWorldPoint = new THREE.Vector3(
-        ...options.propRigMetrics.handSockets[socket].position,
-      );
-      handNode.localToWorld(socketWorldPoint);
-      return {
-        side,
-        socketWorldPoint,
-        gripRadius: def.grip.radius,
-        goalBias: def.grip.kind === "flat" || def.grip.kind === "support" ? 0.012 : 0,
-      };
-    })
-    .filter((target): target is NonNullable<typeof target> => target !== null);
-  if (gripContactTargets.length > 0) {
-    refineVrmGripFingerWrap(vrm, gripContactTargets);
-  }
+  applyFingerRotations(vrm, autoGrip ? resolveStudioVrmFingerAuthority(authoredFingers, autoGrip) : authoredFingers);
   applyBodyScale(vrm, scene.appearance.bodyScale);
   const expressionsApplied = applyExpressionWeightsToVrm(vrm, { ...scene.expressions });
   if (!expressionsApplied && Object.values(scene.expressions).some((weight) => weight !== 0)) return false;
@@ -526,6 +505,19 @@ export function applyStudioBg3dLinkedCharacterState(
   vrm.scene.rotation.y =
     (typeof baseRotationY === "number" && Number.isFinite(baseRotationY) ? baseRotationY : 0) +
     source.stageTransform.rotationY;
+  // 장착을 마칠 때의 체형과 월드 변환으로 측정한다. 위치만 바뀌면 각 접촉 계산이 이전 해를 재사용한다.
+  const cache = options.gripContacts;
+  if (vrm.humanoid && autoGrip && options.propRigMetrics) {
+    vrm.scene.updateMatrixWorld(true);
+    const key = JSON.stringify([scene.appearance.bodyScale, projectedProps]);
+    let entry = cache?.current;
+    if (entry?.key !== key) {
+      const passes = createStudioVrmGripContactPasses(vrm, projectedProps, options.propRigMetrics, [], autoGrip);
+      entry = { key, passes };
+      if (cache) cache.current = entry;
+    }
+    for (const pass of entry.passes) pass.run();
+  } else if (cache) cache.current = null;
   // 원본 루트 이름은 펜선·두피 앵커의 메시 경로다. 배우 식별자는 별도로 둔다.
   vrm.scene.userData.studioShared3dCharacterElementId = source.elementId;
   if (vrm.humanoid) rememberStagePortraitRig(vrm.scene, vrm.humanoid);
@@ -536,7 +528,7 @@ export function applyStudioBg3dLinkedCharacterState(
     qualityBudget: 1,
   });
   vrm.scene.traverse((object) => {
-    const mesh = object as THREE.Mesh;
+    const mesh = object as Mesh;
     if (!mesh.isMesh) return;
     // One bounded root proxy owns character selection. Internal face, hair and garment meshes stay
     // pass-through so transparent or oversized geometry cannot steal picks from the background.

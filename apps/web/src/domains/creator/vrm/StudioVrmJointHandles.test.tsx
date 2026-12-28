@@ -381,11 +381,23 @@ describe("StudioVrmJointHandles interaction boundary", () => {
     expect(hips.getAttribute("aria-pressed")).toBe("false");
     expect(leftHand.getAttribute("aria-pressed")).toBe("true");
     expect(leftHand.getAttribute("aria-keyshortcuts")).toContain("ArrowLeft");
-    expect(leftHand.style.width).toBe("44px");
+    expect(leftHand.style.width).toBe("46px");
     expect(
       (leftHand.querySelector('[data-handle-visual="target"]') as HTMLElement).style.width,
     ).toBe("24px");
     expect(screen.queryByRole("button", { name: "오른손목 관절 IK 목표 이동" })).toBeNull();
+  });
+
+  it("손을 확대하면 해당 손목만 조절하고 전신으로 돌아오면 가려진 관절과 폴이 다시 보인다", () => {
+    const vrm = makeVrm({ hips: new THREE.Object3D(), leftHand: new THREE.Object3D(), rightHand: new THREE.Object3D() });
+    const pose = { vrm, poleSceneTargets: { leftHand: [0.4, 1.2, 0.3] as const } };
+    const view = render(<StudioVrmJointHandles {...pose} focusHand="left" />);
+    const bones = () => screen.getAllByRole("button").map(button => button.dataset.bone);
+    expect(bones()).toEqual(["leftHand"]);
+    view.rerender(<StudioVrmJointHandles {...pose} focusHand="right" />);
+    expect(bones()).toEqual(["rightHand"]);
+    view.rerender(<StudioVrmJointHandles {...pose} />);
+    expect(bones().sort()).toEqual(["hips", "leftHand", "leftHand", "rightHand"]);
   });
 
   it("previews and commits a direct joint rotation as one gesture transaction", () => {
@@ -569,7 +581,7 @@ describe("StudioVrmJointHandles interaction boundary", () => {
     expect(onEffectorCommit).not.toHaveBeenCalled();
   });
 
-  it("renders an accessible 44px pole handle for each supplied active constraint", () => {
+  it("공간 제약이 적용된 각 관절에 46px 크기의 폴 조절 버튼을 제공한다", () => {
     const vrm = makeVrm({ leftHand: new THREE.Object3D() });
     render(
       <StudioVrmJointHandles
@@ -585,8 +597,8 @@ describe("StudioVrmJointHandles interaction boundary", () => {
     expect(target.getAttribute("aria-pressed")).toBe("false");
     expect(pole.getAttribute("aria-pressed")).toBe("true");
     expect(pole.getAttribute("data-ik-control")).toBe("pole");
-    expect(pole.style.width).toBe("44px");
-    expect(pole.style.height).toBe("44px");
+    expect(pole.style.width).toBe("46px");
+    expect(pole.style.height).toBe("46px");
   });
 
   it("stops pointer bubbling, locks orbit interaction, and does not commit a selection-only press", () => {
