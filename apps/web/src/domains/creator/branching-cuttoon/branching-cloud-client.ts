@@ -3,7 +3,7 @@ import {
   BranchingNarrativeGraphSchema,
   type BranchingGraphVisibility,
   type BranchingNarrativeGraph,
-} from "@toonstudio/contracts";
+} from "@toonstudio/contracts/branching-narrative-graph";
 import { z } from "zod";
 
 import { apiPath } from "@/platform/api";
