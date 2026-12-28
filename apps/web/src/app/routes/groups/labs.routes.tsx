@@ -4,18 +4,12 @@ import { defineAppRoutes } from "../app-route-definition";
 import { AnchorLabPage, BranchingCuttoonLabPage } from "./creator-route-pages";
 
 const InteractivePictureBookReader = lazyRetry(
-  () =>
-    import("@/domains/creator/picture-book/InteractivePictureBookReader").then((module) => ({
-      default: module.InteractivePictureBookReader,
-    })),
+  () => import("@/domains/creator/picture-book/InteractivePictureBookReader"),
   "InteractivePictureBookReader",
 );
 
 const PublicBranchingWebtoonReader = lazyRetry(
-  () =>
-    import("@/domains/creator/branching-reader/PublicBranchingWebtoonReader").then((module) => ({
-      default: module.PublicBranchingWebtoonReader,
-    })),
+  () => import("@/domains/creator/branching-reader/PublicBranchingWebtoonReader"),
   "PublicBranchingWebtoonReader",
 );
 
