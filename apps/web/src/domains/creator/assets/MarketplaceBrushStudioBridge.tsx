@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactElement } from "react";
+import { hasMarketplaceBrushStudioIntent } from "./marketplace-brush-studio-intent";
 
 import {
   MARKETPLACE_BRUSH_SNAPSHOT_REQUEST_EVENT,
@@ -48,13 +49,6 @@ function snapshotFromDraft(draft: CreatorMarketplaceAuthoringDraft | null): unkn
   };
 }
 
-function shouldLoadMarketplaceDraft(): boolean {
-  const params = new URLSearchParams(window.location.search);
-  return params.has("marketAuthoring")
-    || params.has("marketResource")
-    || params.get("assetKind") === "brush";
-}
-
 export function MarketplaceBrushStudioBridge({
   snapshot = null,
   visible = false,
@@ -66,7 +60,7 @@ export function MarketplaceBrushStudioBridge({
   }, [snapshot]);
 
   useEffect(() => {
-    if (shouldLoadMarketplaceDraft()) {
+    if (hasMarketplaceBrushStudioIntent(window.location.search)) {
       const draft = loadCreatorMarketplaceAuthoringDraft();
       const importedSnapshot = snapshotFromDraft(draft);
       if (importedSnapshot !== null) {

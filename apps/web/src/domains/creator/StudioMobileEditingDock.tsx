@@ -38,6 +38,7 @@ import { StudioDualColorWell } from "./workspace/StudioDualColorWell";
 import { StudioTransparentColorChipMark } from "./workspace/StudioTransparentColorToggle";
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
 import { requestStudioAllTools } from "./inspector/toolbar-channel";
+import { hasMarketplaceBrushStudioIntent } from "./assets/marketplace-brush-studio-intent";
 import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
 import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-palm-rejection";
 import type { StudioTouchTapPreferences } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
@@ -564,11 +565,11 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     : 0;
   const drawSettingsOpen = mobileSheet === "draw";
   const drawSettingsVisible = drawSettingsOpen && !brushCatalogOpen;
-  // 원고를 보는 동안 숨은 브러시 편집기를 불러오지 않는다. 한 번 연 뒤에는 편집 중인 값을 보존한다.
+  const brushStudioRequested = drawSettingsOpen || (isMobile && typeof window !== "undefined" && hasMarketplaceBrushStudioIntent(window.location.search));
   const [brushEditorOpened, setBrushEditorOpened] = useState(false);
   useEffect(() => {
-    if (isMobile && drawSettingsOpen) setBrushEditorOpened(true);
-  }, [isMobile, drawSettingsOpen]);
+    if (isMobile && brushStudioRequested) setBrushEditorOpened(true);
+  }, [isMobile, brushStudioRequested]);
   const selectionModeActive = tool === "select" && !advancedFillActive;
   const penModeActive = tool === "draw" && drawMode === "pen";
   const pixelModeActive = tool === "draw" && drawMode === "pixel";
@@ -624,7 +625,6 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isMobile, mobileSheet, setMobileSheet, setQuickStartOpen]);
-
   useEffect(() => {
     if (!isMobile) {
       setWorkspaceDockExpanded(false);
@@ -1240,7 +1240,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   onPreserveCornersChange={setPreserveCorners}
                 />
                 <Suspense fallback={<div className="skeleton skeleton-group h-48 rounded-xl" aria-hidden />}>
-                  {drawSettingsOpen || brushEditorOpened ? <StudioBrushStudio
+                  {brushStudioRequested || brushEditorOpened ? <StudioBrushStudio
                     density="touch"
                     brushId={brush}
                     strokeWidth={strokeWidth}
