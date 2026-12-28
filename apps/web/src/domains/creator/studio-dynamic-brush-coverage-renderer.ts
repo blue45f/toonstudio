@@ -2368,10 +2368,12 @@ function prepareTileSurfaces(
     for (let i = 0; i < plan.bins.length; i += 1) {
       const bin = plan.bins[i]!;
       const surface = usePool ? acquireTileCanvas(surfacePixels, surfacePixels, { willReadFrequently: needsReadback }) : factory(surfacePixels, surfacePixels);
-      const context = surface?.getContext("2d", ctxOpts);
-      if (!surface || !context) { releasePreparedTiles(prepared); return null; }
-      renderTileMarksToSurfaceContext(context, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, options);
+      if (!surface) { releasePreparedTiles(prepared); return null; }
+      // Track ownership before any context or rendering operation can fail.
       prepared.push({ tileX: bin.tileX, tileY: bin.tileY, markIndexes: bin.markIndexes, surface });
+      const context = surface.getContext("2d", ctxOpts);
+      if (!context) { releasePreparedTiles(prepared); return null; }
+      renderTileMarksToSurfaceContext(context, bin, plan, marks, factory, surfacePixels, tilePixels, bleedPixels, options);
     }
     return prepared;
   } catch { releasePreparedTiles(prepared); return null; }
