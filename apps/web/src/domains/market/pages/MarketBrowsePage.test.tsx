@@ -130,13 +130,17 @@ describe("MarketBrowsePage", () => {
     // 빠른 조건은 거르개 판 안에 있다.
     openFilters();
     const group = screen.getByRole("group", { name: "이용 조건 빠른 선택" });
-    const commercial = within(group).getByRole("button", { name: "상업 연재 가능" });
+    const commercial = within(group).getByRole("button", { name: "상업 이용 가능만" });
+    expect(commercial.className).toContain("min-h-11");
+    expect(commercial.className).toContain("[word-break:keep-all]");
+    expect(commercial.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(commercial);
     fireEvent.click(within(group).getByRole("button", { name: "AI 미포함 공개" }));
     expect(commercial.getAttribute("aria-pressed")).toBe("true");
     expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({ commercial: true, containsAi: false, search: "ink" }));
     fireEvent.click(within(group).getByRole("button", { name: "보조 정렬 해제" }));
     fireEvent.click(commercial);
+    expect(commercial.getAttribute("aria-pressed")).toBe("false");
     const params = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
     expect(Object.fromEntries(params)).toEqual({ q: "ink", kind: "brush", layout: "list", containsAi: "false" });
   });

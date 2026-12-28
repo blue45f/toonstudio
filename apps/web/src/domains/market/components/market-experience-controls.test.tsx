@@ -56,6 +56,19 @@ describe("market experience controls", () => {
     expect(screen.getByLabelText("테스트 경로").textContent).toBe(`/market/browse?${new URLSearchParams({ q: "한옥 & 잉크" })}`);
   });
 
+  it("carries active commercial-only filter into browse search navigation and suggestion links", () => {
+    render(<MemoryRouter initialEntries={["/market?rights=commercial"]}><MarketHomeSearch /><LocationProbe /></MemoryRouter>);
+    const input = screen.getByRole("searchbox", { name: "찾고 싶은 소재" });
+    fireEvent.focus(input);
+    expect(screen.getByRole("link", { name: "학교 배경" }).getAttribute("href"))
+      .toBe(`/market/browse?${new URLSearchParams({ q: "학교 배경", commercial: "true" })}`);
+
+    fireEvent.change(input, { target: { value: "G펜" } });
+    fireEvent.submit(screen.getByRole("search", { name: "소재 마켓 통합 검색" }));
+    expect(screen.getByLabelText("테스트 경로").textContent)
+      .toBe(`/market/browse?${new URLSearchParams({ q: "G펜", commercial: "true" })}`);
+  });
+
   it("does not submit intermediate Korean composition", () => {
     render(<MemoryRouter initialEntries={["/market"]}><MarketHomeSearch /><LocationProbe /></MemoryRouter>);
     const input = screen.getByRole("searchbox", { name: "찾고 싶은 소재" });

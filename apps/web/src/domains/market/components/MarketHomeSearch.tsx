@@ -1,6 +1,6 @@
 import { Clock3, Search, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { useMarketSearchHistory } from "../hooks/use-market-search-history";
 import { extractMarketInlineOperators } from "../models/market-search-operators";
@@ -29,10 +29,12 @@ export function MarketHomeSearch({
   className,
   queryValue,
   onQueryChange,
+  commercialOnly,
 }: {
   readonly className?: string;
   readonly queryValue?: string;
   readonly onQueryChange?: (query: string) => void;
+  readonly commercialOnly?: boolean;
 } = {}) {
   const [localQuery, setLocalQuery] = useState("");
   const query = queryValue ?? localQuery;
@@ -44,8 +46,18 @@ export function MarketHomeSearch({
   const errorId = useId();
   const ideasId = useId();
   const bt = useBilingual("MarketHomeSearch");
+  const location = useLocation();
   const navigate = useNavigate();
   const { recentSearches, recordRecentSearch, removeRecentSearch } = useMarketSearchHistory();
+  const urlParams = new URLSearchParams(location.search);
+  const isCommercialOnly =
+    commercialOnly ??
+    (urlParams.get("rights") === "commercial" || urlParams.get("commercial") === "true");
+  const browseHrefForTerm = (term: string): string => {
+    const params = new URLSearchParams({ q: term });
+    if (isCommercialOnly) params.set("commercial", "true");
+    return `/market/browse?${params.toString()}`;
+  };
   const showIdeas = open && query.trim() === "";
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -85,6 +97,9 @@ export function MarketHomeSearch({
             for (const [key, val] of Object.entries(inline.patch)) {
               if (val) nextParams.set(key, val);
             }
+            if (isCommercialOnly && !nextParams.has("commercial")) {
+              nextParams.set("commercial", "true");
+            }
             const qs = nextParams.toString();
             navigate(`/market/browse${qs ? `?${qs}` : ""}`);
             return;
@@ -92,8 +107,14 @@ export function MarketHomeSearch({
           const parsed = CreatorMarketplaceResourceSearchQuerySchema.safeParse(query);
           setInvalid(!parsed.success);
           if (parsed.success) {
-            if (parsed.data) recordRecentSearch(parsed.data);
-            navigate(`/market/browse${parsed.data ? `?${new URLSearchParams({ q: parsed.data })}` : ""}`);
+            const nextParams = new URLSearchParams();
+            if (parsed.data) {
+              recordRecentSearch(parsed.data);
+              nextParams.set("q", parsed.data);
+            }
+            if (isCommercialOnly) nextParams.set("commercial", "true");
+            const qs = nextParams.toString();
+            navigate(`/market/browse${qs ? `?${qs}` : ""}`);
           }
         }}
       >
@@ -157,7 +178,7 @@ export function MarketHomeSearch({
               {recentSearches.slice(0, 4).map((term) => (
                 <li key={`recent-${term}`} className="market-home-search__idea">
                   <Clock3 size={16} aria-hidden="true" />
-                  <Link href={`/market/browse?${new URLSearchParams({ q: term })}`}>{term}</Link>
+                  <Link href={browseHrefForTerm(term)}>{term}</Link>
                   <button
                     type="button"
                     aria-label={bt(`최근 검색어 ${term} 삭제`, `Remove recent search ${term}`)}
@@ -174,7 +195,7 @@ export function MarketHomeSearch({
               {SEARCH_IDEAS.map(([ko, en]) => (
                 <li key={ko} className="market-home-search__idea">
                   <Search size={16} aria-hidden="true" />
-                  <Link href={`/market/browse?${new URLSearchParams({ q: bt(ko, en) })}`}>{bt(ko, en)}</Link>
+                  <Link href={browseHrefForTerm(bt(ko, en))}>{bt(ko, en)}</Link>
                 </li>
               ))}
             </ul>
