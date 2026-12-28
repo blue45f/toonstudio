@@ -14,6 +14,8 @@ interface StudioFocusQuickControlsOwner {
   readonly addBubble: (variant: StudioFocusQuickBubbleVariant) => void;
   readonly bubbleInlineState?: StudioBubbleInlineState | null;
   readonly onChangeBubbleInline?: (patch: StudioBubbleInlinePatch) => void;
+  readonly bubbleReadingOrderOpen?: boolean;
+  readonly onToggleBubbleReadingOrder?: () => void;
 }
 
 const listeners = new Set<() => void>();
