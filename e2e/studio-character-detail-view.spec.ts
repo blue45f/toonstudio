@@ -430,5 +430,103 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await info.attach("detail-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
       }
     });
+
+    test("검지의 굽힘과 벌림을 잠그고 나머지 손가락만 쥔 뒤 한 번에 되돌린다", async ({ page, baseURL }, info) => {
+      test.setTimeout(420_000);
+      const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const editor = page.locator('[data-character-shaper="true"]');
+      const button = (name: string) => editor.getByRole("button", { name, exact: true }).filter({ visible: true });
+      const tab = (name: string) => editor.getByRole("tablist", { name: "시트 내용" }).getByRole("tab", { name });
+      const field = (name: string) => editor.getByRole("textbox", { name: "왼손 " + name + " 값 입력", exact: true });
+      const details = async () => {
+        await activate(tab("정밀 조절"));
+        for (const title of ["왼손 손가락 하나씩", "손가락 벌림"]) {
+          const summary = editor.locator("details > summary").filter({ hasText: title });
+          await expect(summary).toBeAttached({ timeout: PREPARE });
+          if (!await summary.evaluate(node => node.parentElement?.hasAttribute("open"))) await activate(summary);
+        }
+      };
+      const curl = field("검지");
+      const spread = field("검지 벌림");
+      const middle = field("중지");
+      const lock = button("왼손 검지 잠금");
+      const keep = async () => {
+        await expect(lock).toHaveAttribute("aria-pressed", "true");
+        await expect(curl).toBeDisabled();
+        await expect(curl).toHaveValue("11");
+        await expect(spread).toBeDisabled();
+        await expect(spread).toHaveValue("7");
+      };
+      try {
+        await prepare(page, "/studio/draft/hand-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "vrm3d");
+        await expect(editor.locator('[data-character-dock-action="place-bg3d"]')).toBeEnabled({ timeout: PREPARE });
+        await activate(editor.locator('[data-character-category="pose"]'));
+        await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="hand-pose"]'));
+        await activate(editor.getByRole("group", { name: "적용할 손" }).getByRole("button", { name: "왼손" }));
+        await activate(editor.locator('[data-character-slot-card="hand-pose:peace"]'));
+        await details();
+        for (const [key, value] of [[curl, "11"], [spread, "7"]] as const) {
+          await key.fill(value);
+          await key.press("Enter");
+          await expect(key).toHaveValue(value);
+        }
+        const oldMiddle = await middle.inputValue();
+        await activate(lock);
+        await keep();
+        await checkStageAssistantLayout(page, info, "fingers-held", "character");
+        await activate(tab("프리셋"));
+        await activate(editor.locator('[data-character-slot-card="hand-pose:fist"]'));
+        await details();
+        await keep();
+        await expect.poll(async () => Number(await middle.inputValue())).toBeGreaterThan(Number(oldMiddle) + 12);
+        const bent = await middle.inputValue();
+        await lock.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: info.outputPath("index-held.png") });
+        await activate(button("실행 취소"));
+        await keep();
+        await expect(middle).toHaveValue(oldMiddle);
+        await activate(button("다시 실행"));
+        await keep();
+        await expect(middle).toHaveValue(bent);
+        const more = editor.locator("[data-character-summary-more]").filter({ visible: true });
+        if (await more.isVisible()) await activate(more);
+        await activate(page.getByRole("button", { name: "고급 편집", exact: true }).filter({ visible: true }));
+        await activate(page.locator("#vrm-tab-pose"));
+        const panel = page.locator("[data-vrm-finger-controls]");
+        await activate(panel.locator("summary"));
+        const indexRange = panel.getByRole("slider", { name: "왼손 검지 굽힘", exact: true });
+        await expect(indexRange).toBeDisabled();
+        await expect(indexRange).toHaveValue("11");
+        const inspect = panel.getByRole("button", { name: "왼손 확대", exact: true });
+        await activate(inspect);
+        await expect(inspect).toHaveAttribute("aria-pressed", "true");
+        const issues = await panel.evaluate(node => Array.from(node.querySelectorAll("summary, button, input")).flatMap(el => {
+          const rect = el.getBoundingClientRect(), parent = node.getBoundingClientRect();
+          return rect.width < 44 || rect.height < 44 || rect.right > parent.right + 1 || rect.left < parent.left - 1
+            ? [el.getAttribute("aria-label") ?? el.textContent?.trim()] : [];
+        }));
+        expect(issues).toEqual([]);
+        await page.screenshot({ path: info.outputPath("advanced-hand.png") });
+        await activate(panel.getByRole("button", { name: "잠금 제외 양손 초기화" }));
+        await expect(indexRange).toHaveValue("11");
+        await expect(panel.getByRole("slider", { name: "왼손 중지 굽힘", exact: true })).toHaveValue("0");
+        const whole = panel.getByRole("button", { name: "전신 보기", exact: true });
+        await activate(whole);
+        await expect(whole).toHaveAttribute("aria-pressed", "true");
+        await activate(page.locator("[data-character-shaper-return]"));
+        await activate(editor.locator('[data-character-category="pose"]'));
+        await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="hand-pose"]'));
+        await details();
+        await keep();
+        await activate(lock);
+        await expect(curl).toBeEnabled();
+        await expect(spread).toBeEnabled();
+        await checkStageAssistantLayout(page, info, "fingers-free", "character");
+        assertClean();
+      } finally {
+        await info.attach("finger-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
   });
 }

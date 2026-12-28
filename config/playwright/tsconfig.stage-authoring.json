@@ -7,6 +7,7 @@
   },
   "files": [
     "./playwright.stage-authoring.config.ts",
+    "../../e2e/studio-character-detail-view.spec.ts",
     "../../e2e/studio-character-drawing-stage.spec.ts",
     "../../e2e/studio-character-pose-library.spec.ts",
     "../../e2e/studio-character-role-looks.spec.ts",
