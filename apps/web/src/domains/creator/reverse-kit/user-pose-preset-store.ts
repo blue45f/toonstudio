@@ -485,6 +485,34 @@ function parseRefPosePayload(value: unknown): RefPoseOverlayPayload | null {
   });
 }
 
+function readRefPoseSlot(raw: string, id: string, now: number): RefPoseOverlayPayload | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+  const parsed = parseRefPosePayload(value);
+  if (!parsed || parsed.id !== id) return null;
+  return now >= parsed.createdAt && now < parsed.expiresAt ? parsed : null;
+}
+
+// 포저로 이동하지 않은 경우에도 다음 전달 전에 이미지와 권리 기록을 회수한다.
+function pruneRefPoseSlots(now: number): void {
+  const storage = window.sessionStorage;
+  const staleKeys: string[] = [];
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (!key?.startsWith(REF_POSE_STORAGE_PREFIX)) continue;
+    const id = key.slice(REF_POSE_STORAGE_PREFIX.length);
+    if (!UUID_PATTERN.test(id)) continue;
+    const raw = storage.getItem(key);
+    if (raw !== null && !readRefPoseSlot(raw, id, now)) staleKeys.push(key);
+  }
+  for (const key of staleKeys) storage.removeItem(key);
+}
+
 /**
  * `/studio/poser?refPose=<id>` 로 전달할 배경 참고 이미지와 추출 포즈 메타데이터를 5분 TTL 단일 소비 슬롯에 저장한다.
  */
@@ -498,7 +526,8 @@ export function stageRefPoseOverlay(
   if (!sourceRights) {
     throw new Error("권리 확인 기록이 올바르지 않아 포저로 보내지 못했어요.");
   }
-  if (!SUPPORTED_DATA_URL_RE.test(input.pngDataUrl.trim())) {
+  const pngDataUrl = input.pngDataUrl.trim();
+  if (!SUPPORTED_DATA_URL_RE.test(pngDataUrl)) {
     throw new Error("PNG, JPEG, WebP 이미지 형식만 포저 참고로 보낼 수 있어요.");
   }
   if (!SHA256_PREFIX_RE.test(input.contentHash)) {
@@ -507,17 +536,18 @@ export function stageRefPoseOverlay(
   if (!Number.isSafeInteger(input.width) || input.width < 1 || input.width > 4096 || !Number.isSafeInteger(input.height) || input.height < 1 || input.height > 4096) {
     throw new Error("포저 참고 이미지는 가로·세로 4096px 이하만 보낼 수 있어요.");
   }
-  const now = Math.max(0, Math.floor((input.now ?? Date.now)()));
+  const now = Math.floor((input.now ?? Date.now)());
   const id = input.generateId ? input.generateId() : createSecureRandomUuid("포저 참고 전달 ID를 만들지 못했어요.");
   if (!UUID_PATTERN.test(id)) throw new Error("포저 참고 전달 ID 형식이 올바르지 않아요.");
   const expiresAt = now + REF_POSE_TTL_MS;
+  if (now < 0 || !Number.isSafeInteger(expiresAt)) throw new Error("포저 참고 이미지의 만료 시각이 올바르지 않아요.");
   const extractedPose = parseExtractedPoseMetadata(input.extractedPose);
   const payload: RefPoseOverlayPayload = Object.freeze({
     schema: "toonstudio.ref-pose-overlay",
     version: 1,
     id,
     name: cleanText(input.name, 80) || "참고 실루엣",
-    pngDataUrl: input.pngDataUrl,
+    pngDataUrl,
     width: input.width,
     height: input.height,
     contentHash: input.contentHash as `sha256:${string}`,
@@ -527,6 +557,7 @@ export function stageRefPoseOverlay(
     createdAt: now,
     expiresAt,
   });
+  pruneRefPoseSlots(now);
   window.sessionStorage.setItem(refPoseKey(id), JSON.stringify(payload));
   return { id, href: `/studio/poser?${REF_POSE_QUERY}=${encodeURIComponent(id)}`, expiresAt };
 }
@@ -546,10 +577,7 @@ export function consumeRefPoseOverlay(
     const raw = storage.getItem(key);
     if (raw === null) return null;
     storage.removeItem(key);
-    const parsed = parseRefPosePayload(JSON.parse(raw));
-    if (!parsed || parsed.id !== requestedId) return null;
-    if (!Number.isFinite(now) || now < parsed.createdAt || now >= parsed.expiresAt) return null;
-    return parsed;
+    return readRefPoseSlot(raw, requestedId, now);
   } catch (error) {
     void error;
     return null;
