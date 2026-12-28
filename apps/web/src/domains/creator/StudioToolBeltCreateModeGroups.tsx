@@ -18,13 +18,13 @@ import {
 import { memo, Suspense, useId, useState, type ComponentProps } from "react";
 
 import {
-  StudioFloatingToolPopover,
   StudioToolbarCluster,
   StudioToolbarDivider,
   studioChromeIconClass,
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
 } from "./workspace/chrome-ui";
+import { StudioFloatingToolPopover } from "./workspace/StudioFloatingToolPopover";
 import { preloadStudioReferencePanel } from "./studio-page-lazy-ui";
 import { studioToolButtonClass } from "./studio-panel-ui";
 import {
