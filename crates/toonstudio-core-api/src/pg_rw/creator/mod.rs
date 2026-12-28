@@ -24,6 +24,8 @@ pub mod draft_rooms;
 pub mod production_and_workflow;
 pub mod publishing_and_social;
 pub mod review_links;
+pub mod review_task_completion;
+mod review_task_completion_invalidation;
 pub mod role_directory;
 pub mod series_and_directory;
 pub mod shared_asset_media;
