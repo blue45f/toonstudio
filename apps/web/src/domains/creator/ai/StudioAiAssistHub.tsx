@@ -91,6 +91,8 @@ export interface StudioAiAssistHubProps {
   creditBalance?: number | null;
   /** Active canvas page passed to the step-by-step agent loop for storyboard assembly. */
   activePage?: PageState | null;
+  /** Settles pending fills and returns the latest active page right before storyboard assembly. */
+  onPrepareActivePage?: (expectedPageId: string | null) => PageState | null;
   /** Commits an assembled storyboard page directly onto the active canvas document. */
   onCommitAssembledPage?: (page: PageState, expectedPage: PageState) => boolean | void;
   toolPanel: ReactNode;
@@ -119,6 +121,7 @@ export function StudioAiAssistHub({
   directorApi,
   creditBalance = null,
   activePage = null,
+  onPrepareActivePage,
   onCommitAssembledPage,
   toolPanel,
   className,
@@ -274,6 +277,7 @@ export function StudioAiAssistHub({
         directorApi={directorApi}
         creditBalance={creditBalance}
         activePage={activePage}
+        onPrepareActivePage={onPrepareActivePage}
         onCommitAssembledPage={onCommitAssembledPage}
         connectionLabel={connectionLabel}
         connectionOk={connectionOk}

@@ -49,6 +49,7 @@ export interface StudioAgentLoopDrawerProps {
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly creditBalance?: number | null;
   readonly activePage?: PageState | null;
+  readonly onPrepareActivePage?: (expectedPageId: string | null) => PageState | null;
   readonly onCommitAssembledPage?: (page: PageState, expectedPage: PageState) => boolean | void;
   readonly storyboardContext?: StoryboardStepContextDeps;
   readonly transport?: StudioAgentToolTransport;
@@ -95,6 +96,7 @@ export function StudioAgentLoopDrawer({
   directorApi,
   creditBalance = null,
   activePage = null,
+  onPrepareActivePage,
   onCommitAssembledPage,
   storyboardContext,
   transport: injectedTransport,
@@ -136,6 +138,7 @@ export function StudioAgentLoopDrawer({
   const abortRef = useRef<AbortController | null>(null);
   const activePageRef = useRef<PageState | null>(activePage);
   activePageRef.current = activePage;
+  const preparedActivePageRef = useRef<PageState | null>(null);
 
   const store = injectedReceiptStore ?? studioAgentReceiptStore;
   const transport = useMemo(
@@ -143,7 +146,7 @@ export function StudioAgentLoopDrawer({
       injectedTransport
       ?? createStudioAgentAccountTransport({
         directorApi,
-        getActivePage: () => activePageRef.current,
+        getActivePage: () => preparedActivePageRef.current ?? activePageRef.current,
         storyboardContext,
       }),
     [directorApi, injectedTransport, storyboardContext],
@@ -197,36 +200,42 @@ export function StudioAgentLoopDrawer({
       const next =
         mode === "preview"
           ? await runner.previewStep(plan, step.id, controller.signal)
-          : await runner.executeStep(plan, step.id, controller.signal);
+          : await runner.executeStep(plan, step.id, controller.signal, {
+              prepare: onPrepareActivePage ? () => {
+                preparedActivePageRef.current = onPrepareActivePage(activePageRef.current?.id ?? null);
+                return preparedActivePageRef.current !== null;
+              } : undefined,
+              commit: onCommitAssembledPage ? (output) => {
+                if (controller.signal.aborted || abortRef.current !== controller) return false;
+                const assembly = extractStoryboardResult(output);
+                return assembly !== null
+                  && onCommitAssembledPage(assembly.nextPage, assembly.previousPageSnapshot) !== false;
+              } : undefined,
+            });
       setPlan(next);
-      if (!controller.signal.aborted && abortRef.current === controller
+      if (abortRef.current === controller
         && mode === "execute" && step.toolName === "studio.local.assemble_storyboard_cuts") {
         const updatedStep = next.steps.find((item) => item.id === step.id);
+        if (updatedStep?.errorCode === "canvas_commit_rejected") setHandoffNoticeKo(updatedStep.resultSummaryKo);
+
         const assembly =
           updatedStep && (updatedStep.status === "verified" || updatedStep.status === "executed")
             ? extractStoryboardResult(updatedStep.resultOutput)
             : null;
         if (assembly) {
           if (onCommitAssembledPage) {
-            const committed = onCommitAssembledPage(assembly.nextPage, assembly.previousPageSnapshot);
-            if (committed === false) {
-              setHandoffNoticeKo(
-                "현재 캔버스에 콘티를 반영하지 못했어요. 편집 잠금, 열린 페이지 또는 이후 편집 내용을 확인해 주세요.",
-              );
-            } else {
-              setRollbackState({
-                stepId: step.id,
-                previousPageSnapshot: assembly.previousPageSnapshot,
-                assembledPageSnapshot: assembly.nextPage,
-                addedFrameCount: assembly.addedFrameCount,
-                commitCanvas: onCommitAssembledPage,
-                target: "canvas",
-              });
-              setHandoffNoticeKo(
-                `콘티 ${assembly.addedFrameCount}컷을 현재 캔버스에 반영했어요. 직전 상태로 바로 되돌릴 수 있어요.`,
-              );
-            }
-          } else {
+            setRollbackState({
+              stepId: step.id,
+              previousPageSnapshot: assembly.previousPageSnapshot,
+              assembledPageSnapshot: assembly.nextPage,
+              addedFrameCount: assembly.addedFrameCount,
+              commitCanvas: onCommitAssembledPage,
+              target: "canvas",
+            });
+            setHandoffNoticeKo(
+              `콘티 ${assembly.addedFrameCount}컷을 현재 캔버스에 반영했어요. 직전 상태로 바로 되돌릴 수 있어요.`,
+            );
+          } else if (!controller.signal.aborted) {
             const staged = stageAssembledPageInSessionStorage(assembly.nextPage);
             setRollbackState({
               stepId: step.id,
@@ -245,6 +254,7 @@ export function StudioAgentLoopDrawer({
       }
       void refreshReceiptCount();
     } finally {
+      preparedActivePageRef.current = null;
       if (abortRef.current === controller) abortRef.current = null;
       setBusyStepId(null);
     }
