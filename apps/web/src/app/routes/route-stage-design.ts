@@ -75,7 +75,7 @@ const FAMILY_DOMAINS: readonly [SiteDesignDomain, readonly string[]][] = [
   ["publish", ["/publish", "/showcase", "/create", "/market/publish", "/community/promote", "/studio/growth", "/studio/analytics", "/creator/revenue", "/creator/early-access", "/creator/membership"]],
   ["production", ["/production", "/automation", "/team/people", "/share/version", "/studio/mcp"]],
   ["community", ["/team", "/community", "/collaborate", "/messages", "/reviews", "/pencafe", "/creators", "/u", "/opportunities", "/events", "/ecosystem/collaboration", "/ecosystem/fandom", "/cuts", "/newsletter", "/character-chat"]],
-  ["story", ["/story-lab", "/studio/branching-cuttoon"]],
+  ["story", ["/story-lab", "/studio/branching-cuttoon", "/read/picture-book", "/read/branching"]],
   ["assets", ["/market", "/research/assets", "/research/packs", "/research/vam", "/research/rijksmuseum", "/research/fonts", "/research/creatures", "/research/music-metadata", "/research/archive", "/research/open-data"]],
   ["learn", ["/learn", "/guide", "/manual", "/references", "/research", "/developers", "/integrations", "/help", "/about/compare", "/about/workflow", "/about/technology", "/about/studio", "/product-tour", "/brand-film", "/promo-library", "/features", "/ir", "/business-plan", "/ecosystem/education", "/ecosystem", "/tech", "/devices", "/docs"]],
   ["account", ["/settings", "/my", "/me", "/auth", "/notifications", "/membership", "/memberships", "/pricing", "/onboarding/taste", "/account/points"]],
@@ -176,6 +176,8 @@ export function resolveRouteStageDesign(
         domain,
         "site-family",
         belongsTo(pathname, "/read/spatial")
+          || belongsTo(pathname, "/read/picture-book")
+          || belongsTo(pathname, "/read/branching")
           || belongsTo(pathname, "/admin")
           || belongsTo(pathname, "/watch")
           || belongsTo(pathname, "/draw-app")
