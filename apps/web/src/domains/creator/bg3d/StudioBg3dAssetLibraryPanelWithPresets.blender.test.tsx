@@ -126,6 +126,20 @@ describe("기본 제공 소품 가져오기", () => {
     expect(screen.getByTestId("bg3d-essential-status").textContent).toContain("가져왔어요");
   });
 
+  it("바닥용 프리셋은 원본 크기의 독립 소품 한 개로 가져온다", async () => {
+    const importFiles = vi.fn<StudioBg3dModelImportActions["importModelFiles"]>(async () => true);
+    vi.stubGlobal("fetch", vi.fn(async () => deskResponse()));
+    render(<ActualForm props={fixture(importFiles)} />);
+    fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
+    fireEvent.click(screen.getByTestId("bg3d-essential-import-original-3d-fantasy-magic-chest"));
+    await waitFor(() => expect(importFiles).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: "ToonStudio-original-3d-fantasy-magic-chest.glb" })],
+      { status: "public-domain", licenseName: "CC0-1.0", commercialUse: true, attributionRequired: false },
+      expect.any(AbortSignal), "floor", [{ classification: "prop", label: "마법 보물상자" }],
+    ));
+    expect(importFiles).toHaveBeenCalledOnce();
+  });
+
   it("다운로드 중 작업 대상이 바뀌면 새 장면에 소품을 넘기지 않는다", async () => {
     let resolve!: (response: Response) => void;
     const pending = new Promise<Response>((accept) => { resolve = accept; });

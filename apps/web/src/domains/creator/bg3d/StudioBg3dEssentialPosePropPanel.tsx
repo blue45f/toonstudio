@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+import { isStudioPropModelSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import {
   STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES,
-  STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG,
   fetchStudioBg3dEssentialGlbAsFile,
   listStudioBg3dEssentialAssetsByCategory,
   resolveStudioBg3dRefinedV8PropCounterpart,
@@ -53,6 +53,23 @@ function categoryShortLabel(category: StudioBg3dEssentialAssetCategory): string 
   }
 }
 
+function isSelectable(entry: StudioBg3dEssentialAssetEntry): boolean {
+  return isStudioPropModelSelectable(entry.glbUrl);
+}
+
+// 복원용 원본 카탈로그는 유지하고, 분류별 안내와 검색에는 새로 고를 수 있는 모델만 센다.
+const SELECTABLE_CATEGORIES = STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES.map((category) => {
+  const entries = listStudioBg3dEssentialAssetsByCategory(category.id);
+  const count = entries.filter(isSelectable).length;
+  return {
+    ...category,
+    count,
+    descriptionKo: category.descriptionKo.replace(`${entries.length}종`, `${count}종`),
+  };
+});
+const SELECTABLE_COUNT = SELECTABLE_CATEGORIES.reduce((sum, category) => sum + category.count, 0);
+const CATEGORY_SUMMARY = SELECTABLE_CATEGORIES.map(({ id, count }) => `${categoryShortLabel(id)} ${count}종`).join(" · ");
+
 export function StudioBg3dEssentialPosePropPanel({
   disabled = false,
   defaultExpanded = false,
@@ -75,10 +92,10 @@ export function StudioBg3dEssentialPosePropPanel({
     }
   }, [onBusyChange]);
 
-  const visibleAssets = searchStudioBg3dEssentialAssets(category, query);
+  const visibleAssets = searchStudioBg3dEssentialAssets(category, query).filter(isSelectable);
 
   const handleImport = async (entry: StudioBg3dEssentialAssetEntry) => {
-    if (disabled || pendingImport.current) return;
+    if (disabled || pendingImport.current || !isSelectable(entry)) return;
     const controller = new AbortController();
     pendingImport.current = controller;
     setBusyId(entry.id);
@@ -117,10 +134,10 @@ export function StudioBg3dEssentialPosePropPanel({
       <div className="flex items-center justify-between gap-2">
         <div>
           <h4 className="text-xs font-bold text-fg">
-            3D 인체 포즈 마네킹 · 필수 건축/히어로/오리지널 소품 ({STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG.length}종)
+            3D 인체 포즈 마네킹 · 필수 건축/히어로/오리지널 소품 ({SELECTABLE_COUNT}종)
           </h4>
           <p className="mt-0.5 text-xs text-fg-3">
-            포즈 마네킹 8종 · 필수 건축 8종 · V8 히어로 11종 · V9 킷배시 6종 · V10 배경소품 8종 · V11 상부배경 6종 · V12 히어로 4종 · V13 모델러 8종 · V14 정밀배경 6종 · V15 아티잔 8종 · V16 뤼미에르 6종 · 오리지널 68종 (CC0 1.0)
+            {CATEGORY_SUMMARY} (CC0 1.0)
           </p>
         </div>
         <button
@@ -131,7 +148,7 @@ export function StudioBg3dEssentialPosePropPanel({
           onClick={() => setExpanded((prev) => !prev)}
           className="min-h-11 shrink-0 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
         >
-          {expanded ? "카탈로그 접기" : `포즈·소품 ${STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG.length}종 열기`}
+          {expanded ? "카탈로그 접기" : `포즈·소품 ${SELECTABLE_COUNT}종 열기`}
         </button>
       </div>
 
@@ -152,10 +169,9 @@ export function StudioBg3dEssentialPosePropPanel({
                   : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
               )}
             >
-              전체 ({STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG.length})
+              전체 ({SELECTABLE_COUNT})
             </button>
-            {STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES.map((cat) => {
-              const count = listStudioBg3dEssentialAssetsByCategory(cat.id).length;
+            {SELECTABLE_CATEGORIES.map((cat) => {
               return (
                 <button
                   key={cat.id}
@@ -172,7 +188,7 @@ export function StudioBg3dEssentialPosePropPanel({
                       : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
                   )}
                 >
-                  {cat.labelKo} ({count})
+                  {cat.labelKo} ({cat.count})
                 </button>
               );
             })}

@@ -63,6 +63,19 @@ function createPropHost(): StudioBg3dSceneAssistantHost {
 }
 
 describe("장면 도우미의 검토 소품 선택", () => {
+  it("인물 곁에 놓는 가구는 검색 서랍에 한 번만 나타난다", () => {
+    const host = { ...createPropHost(), importMarketplaceModelFiles: vi.fn() };
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^놓을 것/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^소품$/u }));
+    fireEvent.change(screen.getByRole("combobox", { name: "소품 종류" }), { target: { value: "furniture" } });
+    for (const name of [/학교 책상/u, /편의점 자판기/u, /네온 벤치/u, /마법 보물상자/u]) {
+      expect(screen.getAllByRole("button", { name })).toHaveLength(1);
+    }
+    expect(screen.getByRole("button", { name: /책상·의자 세트/u })).toBeTruthy();
+    expect(host.importMarketplaceModelFiles).not.toHaveBeenCalled();
+  });
+
   it("벤치·책상·조명을 배경 목록과 구분해 소품에서 바로 배치한다", async () => {
     const host = createPropHost();
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);

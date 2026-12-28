@@ -11,6 +11,8 @@ const { useText: useNoticeText } = defineStudioVrmTexts("studio.vrmPropQuality."
 });
 
 const REASONS_EN: Readonly<Record<string, string>> = {
+  blender_potted_monstera: "The monstera leaves float away from the ends of their stems.",
+  blender_ramen_bowl: "The red rim stands upright across the opening of the ramen bowl.",
   crown: "Made of cylinders and cones, without a proper rim or band",
   surgicalCap: "A plain half-sphere without seams or edging",
   faceMask: "A thick flat plate that doesn’t follow the face or show folds",

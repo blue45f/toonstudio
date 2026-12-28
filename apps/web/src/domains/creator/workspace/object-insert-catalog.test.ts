@@ -17,7 +17,8 @@ import {
   planStudioObjectInsertPlacement,
   STUDIO_OBJECT_INSERT_CATALOG_VERSION,
 } from "./object-insert-catalog";
-import { isStudioVrmPropSelectable } from "../vrm/studio-vrm-prop-quality-policy";
+import { isStudioSceneOnlyProp } from "../vrm/studio-vrm-scene-objects";
+import { isStudioPropModelSelectable, isStudioVrmPropSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import { VRM_PROPS } from "../vrm/studio-vrm-props";
 
 describe("studio object insert catalog (Canva-style 3D elements)", () => {
@@ -67,7 +68,7 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
   it("lists primitives, props, and scene templates with unique ids", () => {
     const items = listStudioObjectInsertItems();
     expect(STUDIO_OBJECT_INSERT_CATALOG_VERSION).toBe("object-insert-catalog-v1");
-    const selectableProps = VRM_PROPS.filter(({ id }) => isStudioVrmPropSelectable(id));
+    const selectableProps = VRM_PROPS.filter(({ id }) => !isStudioSceneOnlyProp(id) && isStudioVrmPropSelectable(id));
     expect(items.length).toBeGreaterThan(
       Object.keys(PRIMITIVE_DEFS).length + selectableProps.length,
     );
@@ -125,7 +126,9 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
       expect(entry?.thumbnailUrl).toBe(`/assets/3d/refined-v8/thumbnails/${name}.png`);
       const placement = planStudioObjectInsertPlacement({ itemId: id, canvasWidth: 800, canvasHeight: 1200 });
       expect(placement?.sourceId).toBe(`blender_${name}_v8`);
-      expect(placement?.openTarget).toBe("vrm-poser");
+      const scene = ["hanging_sign", "traffic_light", "mailbox", "robot_pet"].includes(name);
+      expect(placement?.openTarget).toBe(scene ? "bg3d-editor" : "vrm-poser");
+      expect(findStudioBg3dModelInsertBySourceId(`blender_${name}`)).toBeNull();
       expect(findStudioObjectInsertItem(`obj-prop-blender_${name}`)).toBeNull();
     }
     for (const name of ["blackboard", "desk", "chair", "sofa"]) {
@@ -141,7 +144,8 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
     }
 
     const sceneProps = filterStudioObjectInsertItems({ kind: "bg3d-scene-prop", family: "scene-furniture", limit: 200 });
-    expect(sceneProps).toHaveLength(24);
+    expect(sceneProps.filter((item) => !item.sceneProp)).toHaveLength(24);
+    expect(sceneProps.filter((item) => item.sceneProp)).toHaveLength(20);
     expect(listStudioObjectInsertItems().some((item) => item.blockout)).toBe(false);
     for (const ceId of ["bench", "bookshelf", "chair", "desk", "doorway", "stairs", "streetlamp", "window-wall"]) {
       const entry = findStudioObjectInsertItem(`obj-furniture-ce_${ceId}`);
@@ -159,6 +163,44 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
     expect(findStudioObjectInsertItem("obj-furniture-kn_city_building_a")?.assetUrl).toBe(
       "/assets/studio/cc0-20260906/assets/kenney-city-commercial/building-a.glb",
     );
+  });
+
+  it("장면 전용 소품은 같은 파일을 한 번만 노출하고 바닥형과 자유 배치를 구분한다", () => {
+    const items = listStudioObjectInsertItems();
+    const models = items.filter((item) => item.sceneProp);
+    const sceneProps = VRM_PROPS.filter(({ id, geometrySource }) => isStudioSceneOnlyProp(id)
+      && geometrySource.kind === "gltf" && isStudioPropModelSelectable(geometrySource.url));
+    expect(models).toHaveLength(26);
+    expect(models.map((item) => item.sourceId)).toEqual(sceneProps.map((prop) => prop.id));
+    const free = filterStudioObjectInsertItems({ family: "scene-free-prop" });
+    expect(new Set(free.map((item) => item.sourceId))).toEqual(new Set([
+      "blender_scifi_drone", "blender_cyber_hoverbike", "blender_steampunk_airship",
+      "blender_bonsai_tree", "blender_tea_set", "blender_hanging_sign_v8",
+    ]));
+    for (const prop of sceneProps) {
+      if (prop.geometrySource.kind !== "gltf") throw new Error("장면 소품 원본이 없습니다.");
+      const url = prop.geometrySource.url;
+      const item = findStudioObjectInsertItem(`obj-prop-${prop.id}`);
+      expect(item).toMatchObject({
+        kind: "bg3d-scene-prop", sourceId: prop.id, openTarget: "bg3d-editor",
+        assetUrl: url, assetLicense: "CC0-1.0", sceneProp: { glbUrl: url, license: "CC0-1.0" },
+      });
+      expect(items.filter((candidate) => candidate.sourceId === prop.id || candidate.assetUrl === url)).toEqual([item]);
+      expect(findStudioBg3dModelInsertBySourceId(prop.id)).toBe(item);
+      expect(findStudioBg3dModelInsertBySourceId(url)).toBeNull();
+    }
+    expect(filterStudioObjectInsertItems({ family: "prop-body" }).some((item) => isStudioSceneOnlyProp(item.sourceId))).toBe(false);
+    expect(findStudioObjectInsertItem("obj-prop-blender_paper_lantern")).toMatchObject({
+      openTarget: "vrm-poser", family: "prop-hand",
+    });
+  });
+
+  it.each(["blender_potted_monstera", "blender_ramen_bowl"])("%s의 기존 ID는 유지하고 새 배치를 막는다", (sourceId) => {
+    const itemId = `obj-prop-${sourceId}`;
+    expect(findStudioObjectInsertItem(itemId)?.sourceId).toBe(sourceId);
+    expect(filterStudioObjectInsertItems({ query: sourceId })).toEqual([]);
+    expect(findStudioBg3dModelInsertBySourceId(sourceId)).toBeNull();
+    expect(planStudioObjectInsertPlacement({ itemId, canvasWidth: 800, canvasHeight: 1200 })).toBeNull();
   });
 
   it("inserts painted revisions instead of the quarantined procedural originals", () => {

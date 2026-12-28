@@ -138,10 +138,12 @@ export interface StudioBg3dEssentialAssetEntry {
   readonly turnaround2dUrl: string | null;
   readonly fileName: string;
   readonly license: "CC0-1.0";
+  readonly mount?: "floor";
   readonly tags: readonly string[];
 }
 
 type RawAssetRow = readonly [slug: string, labelKo: string, labelEn: string];
+type OriginalPropRow = readonly [...RawAssetRow, mount?: "floor", keywords?: readonly string[]];
 
 const RAW_POSE_ROWS: readonly RawAssetRow[] = [
   ["neutral", "기본 서기 마네킹", "Neutral Standing Pose"],
@@ -272,40 +274,40 @@ function resolveOriginal3dPreviewUrl(slug: string): string | null {
 }
 
 /** `apps/web/public/assets/3d/*.glb` 배경·가구·거대 소품 33종 (Core Furniture v1 5종 포함). */
-const RAW_ORIGINAL_SCENE_PROP_ROWS: readonly RawAssetRow[] = [
-  ["blackboard", "이동식 교실 칠판", "Mobile Classroom Blackboard"],
-  ["desk", "교실·작업용 표준 책상", "Standard Classroom & Work Desk"],
-  ["chair", "교실·카페용 표준 의자", "Standard Classroom & Cafe Chair"],
-  ["round_table", "카페 원형 테이블", "Cafe Round Table"],
-  ["sofa", "2인용 패브릭 소파", "Two-Seater Fabric Sofa"],
-  ["school_desk", "수납 선반 학교 책상 v2", "School Desk with Shelf v2"],
-  ["vending_machine", "음료 진열 자판기 v2", "Beverage Vending Machine v2"],
-  ["fantasy_magic_chest", "룬 보물상자 v2", "Rune Treasure Chest v2"],
-  ["adaptive_power_wheelchair", "어댑티브 전동 휠체어", "Adaptive Power Wheelchair"],
-  ["neom_bench_prop", "카본 네온 벤치", "Carbon Neon Bench"],
-  ["arcade_game_cabinet", "레트로 아케이드 게임기", "Retro Arcade Game Cabinet"],
+const RAW_ORIGINAL_SCENE_PROP_ROWS: readonly OriginalPropRow[] = [
+  ["blackboard", "이동식 교실 칠판", "Mobile Classroom Blackboard", "floor"],
+  ["desk", "교실·작업용 표준 책상", "Standard Classroom & Work Desk", "floor"],
+  ["chair", "교실·카페용 표준 의자", "Standard Classroom & Cafe Chair", "floor"],
+  ["round_table", "카페 원형 테이블", "Cafe Round Table", "floor"],
+  ["sofa", "2인용 패브릭 소파", "Two-Seater Fabric Sofa", "floor"],
+  ["school_desk", "학교 책상", "School Desk", "floor", ["수납 선반", "desk with shelf"]],
+  ["vending_machine", "편의점 자판기", "Vending Machine", "floor", ["음료 진열", "beverage"]],
+  ["fantasy_magic_chest", "마법 보물상자", "Magic Chest", "floor", ["룬 보물상자", "rune treasure chest"]],
+  ["adaptive_power_wheelchair", "어댑티브 전동 휠체어", "Adaptive Power Wheelchair", "floor"],
+  ["neom_bench_prop", "네온 벤치", "Neon Bench", "floor", ["카본", "carbon"]],
+  ["arcade_game_cabinet", "레트로 아케이드 게임기", "Retro Arcade Game Cabinet", "floor"],
   ["cyberpunk_hoverbike", "SF 리프트 포드 호버바이크", "Sci-Fi Lift-Pod Hoverbike"],
   ["steampunk_airship", "스팀펑크 프로펠러 비행선", "Steampunk Propeller Airship"],
-  ["cyberpunk_motorcycle", "사이버펑크 네온 바이크", "Cyberpunk Neon Motorcycle"],
-  ["street_lamp", "쌍등 유리 글로브 가로등", "Twin-Globe Street Lamp"],
-  ["royal_throne", "벨벳 쿠션 황실 왕좌", "Velvet Royal Throne"],
+  ["cyberpunk_motorcycle", "사이버펑크 네온 바이크", "Cyberpunk Neon Motorcycle", "floor"],
+  ["street_lamp", "쌍등 유리 글로브 가로등", "Twin-Globe Street Lamp", "floor"],
+  ["royal_throne", "벨벳 쿠션 황실 왕좌", "Velvet Royal Throne", "floor"],
   ["scifi_drone_bot", "4기 리프트 링 탐사 드론", "Quad-Ring Sci-Fi Recon Drone"],
-  ["bathtub", "실내 욕조", "Indoor Bathtub"],
+  ["bathtub", "실내 욕조", "Indoor Bathtub", "floor"],
   ["bonsai_tree", "선반용 분재 나무", "Shelf Bonsai Tree"],
-  ["campfire", "야영 모닥불", "Outdoor Campfire"],
-  ["fireplace", "벽돌 벽난로", "Hearth Fireplace"],
-  ["grandfather_clock", "진자 괘종시계", "Pendulum Grandfather Clock"],
+  ["campfire", "야영 모닥불", "Outdoor Campfire", "floor"],
+  ["fireplace", "벽돌 벽난로", "Hearth Fireplace", "floor"],
+  ["grandfather_clock", "진자 괘종시계", "Pendulum Grandfather Clock", "floor"],
   ["hanging_sign", "가게 돌출 현판", "Hanging Shop Signboard"],
-  ["kitchen_stove", "4구 가스레인지 오븐", "Four-Burner Kitchen Stove"],
-  ["mailbox", "거리 우편함", "Street Post Mailbox"],
-  ["mech_turret", "메카 에너지 터렛", "Mech Energy Turret"],
+  ["kitchen_stove", "4구 가스레인지 오븐", "Four-Burner Kitchen Stove", "floor"],
+  ["mailbox", "거리 우편함", "Street Post Mailbox", "floor"],
+  ["mech_turret", "메카 에너지 터렛", "Mech Energy Turret", "floor"],
   ["paper_lantern", "전통 종이 등롱", "Paper Lantern"],
-  ["potted_monstera", "인테리어 몬스테라 화분", "Potted Monstera Plant"],
-  ["robot_pet", "SF 로봇 반려견", "Sci-Fi Companion Robot Pet"],
-  ["street_food_cart", "거리 노점 포장마차", "Street Food Stall Cart"],
+  ["potted_monstera", "인테리어 몬스테라 화분", "Potted Monstera Plant", "floor"],
+  ["robot_pet", "SF 로봇 반려견", "Sci-Fi Companion Robot Pet", "floor"],
+  ["street_food_cart", "거리 노점 포장마차", "Street Food Stall Cart", "floor"],
   ["tea_set", "찻주전자 티 세트", "Porcelain Tea Set"],
-  ["traffic_light", "도시 신호등", "Urban Traffic Light"],
-  ["wishing_well", "판타지 소원 우물", "Fantasy Wishing Well"],
+  ["traffic_light", "도시 신호등", "Urban Traffic Light", "floor"],
+  ["wishing_well", "판타지 소원 우물", "Fantasy Wishing Well", "floor"],
 ];
 
 const RAW_MESHY_HERO_V1_ROWS: readonly RawAssetRow[] = [
@@ -353,11 +355,11 @@ const RAW_ORIGINAL_HAND_WEAR_PROP_ROWS: readonly RawAssetRow[] = [
 ];
 
 function mapOriginal3dRows(
-  rows: readonly RawAssetRow[],
+  rows: readonly OriginalPropRow[],
   category: "original-scene-prop-3d" | "original-hand-wear-prop-3d",
   defaultTags: readonly string[],
 ): readonly StudioBg3dEssentialAssetEntry[] {
-  return rows.map(([slug, labelKo, labelEn]): StudioBg3dEssentialAssetEntry => {
+  return rows.map(([slug, labelKo, labelEn, mount, keywords = []]): StudioBg3dEssentialAssetEntry => {
     const normalizedSlug = slug.replace(/_/gu, "-");
     return Object.freeze({
       id: `original-3d-${normalizedSlug}`,
@@ -365,11 +367,12 @@ function mapOriginal3dRows(
       labelKo,
       labelEn,
       glbUrl: `/assets/3d/${slug}.glb`,
+      ...(mount && { mount }),
       previewUrl: resolveOriginal3dPreviewUrl(slug),
       turnaround2dUrl: null,
       fileName: `ToonStudio-original-3d-${normalizedSlug}.glb`,
       license: "CC0-1.0",
-      tags: Object.freeze([...defaultTags, slug, normalizedSlug, labelKo, labelEn]),
+      tags: Object.freeze([...defaultTags, slug, normalizedSlug, labelKo, labelEn, ...keywords]),
     });
   });
 }

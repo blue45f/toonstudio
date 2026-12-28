@@ -25,7 +25,7 @@ import { captureStageImportLayout, placeStageSetBehindCast, replacementOffset, r
 import { captureStageSettingFit } from "./studio-stage-setting-fit";
 import { captureStageBackdropReplacement } from "./studio-stage-backdrop-replacement";
 import { findStageCompanion } from "./studio-stage-character-props";
-import { captureStageCompanionPlacement } from "./studio-stage-companion-placement";
+import { captureStageFloorPropImport } from "./studio-stage-companion-placement";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
 import { commitStageFormationOnHost, type StageFormation, type StageFormationPatch } from "./studio-stage-formation";
@@ -388,6 +388,8 @@ export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSet
     "Set unchanged. Check footing and visibility or turn off Fit set to cast.");
   if (findStageCompanion(first?.entry.id)) return bt("동물을 놓지 못했어요. 모델을 다 불러온 뒤 바닥에 빈자리를 마련하고 다시 골라 주세요.",
     "Couldn’t place the pet. Wait for the models to load and make space on the floor.");
+  if (first?.entry.besideCast) return bt("소품을 놓지 못했어요. 모델을 다 불러온 뒤 바닥에 빈자리를 마련하고 다시 골라 주세요.",
+    "Couldn’t place the prop. Wait for the models to load and make space on the floor.");
   return undefined;
 }
 
@@ -462,11 +464,8 @@ export async function importStageActors(
   if (template) actors = template.imports;
   const replacement = template ?? backdrop?.replacement ?? fit?.replacement ?? target;
   const proposedCamera = replacement ? undefined : first.initialCamera;
-  // 반려동물을 단독으로 고른 경우에만 발 옆의 빈자리를 찾는다. 묶음 구도와 직접 지정한 좌표를 지킨다.
-  const pet = actors.length === 1 && !replacement && !proposedCamera
-    && !first.positionOffset && !first.gripTarget && !first.additionalPlacements && first.rotationYRadians === undefined ? findStageCompanion(first.entry.id) : undefined;
-  const beside = pet ? captureStageCompanionPlacement(host, pet.radiusMeters, pet.furnitureHeightMeters) : undefined;
-  if (beside === null || (pet && placementIsCurrent && !placementIsCurrent())) return false;
+  const beside = captureStageFloorPropImport(host, actors, !replacement && !proposedCamera);
+  if (beside === null || (beside && placementIsCurrent && !placementIsCurrent())) return false;
   // 묶음 구도와 사용자가 지정한 좌표는 그대로 두고, 인물만 직접 추가할 때 장소에 맞춘다.
   const automatic = !replacement && !proposedCamera && !placementIsCurrent && actors.length <= 2
     && actors.every(item => item.entry.kind !== "stage-prop" && !item.positionOffset);
@@ -478,7 +477,7 @@ export async function importStageActors(
   const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
     .catch(() => null);
   if (!files || pending?.() === false || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
-    || ((pet || first.surfaceHeightMeters !== undefined) && placementIsCurrent && !placementIsCurrent())
+    || ((beside || first.surfaceHeightMeters !== undefined) && placementIsCurrent && !placementIsCurrent())
     || (beside && !beside.isCurrent())) return false;
   const before = liveModels(host) ?? host.customModels ?? [];
   const staged = planBackdrop ? planBackdrop(readStageImportLayout(host, "set"))
@@ -594,6 +593,7 @@ export async function spawnStageActorOnHost(
   },
 ): Promise<boolean> {
   if (!host.importMarketplaceModelFiles && entry.kind === "stage-prop" && entry.compositePresetId && host.addComposite) {
+    if (findStudioStageActorCatalogEntry(entry.id)?.compositePresetId !== entry.compositePresetId) return false;
     host.addComposite(entry.compositePresetId);
     return true;
   }

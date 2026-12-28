@@ -1,4 +1,14 @@
-import { paintedVrmPropRevisionId } from "./studio-vrm-prop-assets";
+import { BLENDER_PROP_GLTF_URLS, paintedVrmPropRevisionId } from "./studio-vrm-prop-assets";
+
+// 장착 위치와 무관하게 모델 자체에 문제가 있는 소품만 배경의 새 선택에서도 제외한다.
+const PROP_MODEL_DEFECTS = [
+  ["blender_potted_monstera", "몬스테라 잎이 줄기 끝에서 떨어져 떠 있음"],
+  ["blender_ramen_bowl", "라면 그릇의 붉은 테두리가 그릇 입구와 수직으로 서 있음"],
+] as const;
+
+export function isStudioPropModelSelectable(glbUrl: string): boolean {
+  return PROP_MODEL_DEFECTS.every(([id]) => BLENDER_PROP_GLTF_URLS[id] !== glbUrl);
+}
 
 /**
  * New-selection policy only. Existing documents retain their exact prop ID, color and transform.
@@ -6,6 +16,7 @@ import { paintedVrmPropRevisionId } from "./studio-vrm-prop-assets";
  * The rendering/serialization catalogue deliberately retains these definitions for compatibility.
  */
 export const STUDIO_VRM_PROP_VISUAL_QUARANTINE: Readonly<Record<string, string>> = Object.freeze({
+  ...Object.fromEntries(PROP_MODEL_DEFECTS),
   crown: "원통과 원뿔 조합으로 왕관 가장자리·밴드 구조가 표현되지 않음",
   surgicalCap: "봉제선·테두리 없이 반구로만 표현된 수술모",
   faceMask: "얼굴 곡면과 주름이 없는 두꺼운 평판형 마스크",
