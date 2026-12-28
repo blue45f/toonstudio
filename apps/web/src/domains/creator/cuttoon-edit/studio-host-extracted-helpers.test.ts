@@ -46,13 +46,13 @@ import {
   resolveStudioMenuPixelSelectionTool,
 } from "./studio-host-options-and-menu-derivations";
 import {
-  collectStudioPublishPackageCreditsText,
   deriveStudioContinuityScenes,
   deriveStudioProductionBibleAssetOptions,
   hasStudioFxPickerResults,
 } from "./studio-host-publish-continuity-helpers";
 import {
   buildStudioPublishPackagePlan,
+  collectStudioPublishPackageCreditsText,
   deriveStudioContinuityIssues,
   deriveStudioProductionInsightsResult,
 } from "./studio-host-publish-continuity-runtime";

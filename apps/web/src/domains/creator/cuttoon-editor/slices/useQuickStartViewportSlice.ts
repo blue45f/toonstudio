@@ -47,9 +47,6 @@ import type { PageState } from "../../project/page-state";
 import type { PendingStudioWillV1Import } from "../../workspace/will-v1-import-bridge";
 import type { PublishContext } from "../../publishing/StudioPublishContextBanner";
 import {
-  collectStudioPublishPackageCreditsText
-} from "../../cuttoon-edit/studio-host-publish-continuity-helpers";
-import {
   bindStudioScrollViewportCommitRefs
 } from "../../cuttoon-edit/studio-host-viewport-lifecycle-helpers";
 import {
@@ -296,14 +293,17 @@ export function useQuickStartViewportSlice({
     setPublishAiDisclosure(normalized.aiDisclosure);
     setSharedDocumentNotice(null);
   }
-  // useCallback: 패널 스택 memo 자식에서 렌더 중 호출 — prop 안정성 유지.
-  const currentPublishPackageCreditsText = useCallback(
-    (): string => collectStudioPublishPackageCreditsText(publishPackageCredits, pages),
-    [publishPackageCredits, pages]
-  );
   // 게시 패키지·제작 인사이트 계산은 창을 열 때 불러오는 모듈이 맡는다. 불러오기 전에는 null 이라
   // 패널 스택이 창을 띄우지 않고 불러오는 중 상태만 보인다.
   const publishContinuityModule = publishContinuityRuntime.module;
+  // useCallback: 패널 스택 memo 자식에서 렌더 중 호출 — prop 안정성 유지.
+  const currentPublishPackageCreditsText = useCallback(
+    (): string =>
+      publishContinuityModule
+        ? publishContinuityModule.collectStudioPublishPackageCreditsText(publishPackageCredits, pages)
+        : publishPackageCredits.trim(),
+    [publishContinuityModule, publishPackageCredits, pages]
+  );
   const publishPackagePlan: StudioPublishPackagePlan | null = publishContinuityModule?.buildStudioPublishPackagePlan({
     open: publishPackageOpen,
     pages,

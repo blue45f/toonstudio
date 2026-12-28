@@ -85,8 +85,6 @@ jobs:
             /crates/studio-wasm64-scene3d-kernels/
             /crates/studio-wasm64-workflow-kernels/
             /crates/studio-wasm-ffi-core/
-            /apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm
-            /apps/web/public/wasm/studio-wasm64-scene3d-kernels.wasm
             /packages/studio-hokusai-wasm/
             /config/studio-wasm-artifacts.json
             /scripts/materialize-studio-wasm.mjs
