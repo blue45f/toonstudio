@@ -244,31 +244,30 @@ function validPair(
 
 function signedArea(points: readonly number[]): number {
   let area = 0;
-  for (let index = 0; index < points.length; index += 2) {
-    const next = (index + 2) % points.length;
+  const len = points.length;
+  for (let index = 0; index < len; index += 2) {
+    const next = index + 2 === len ? 0 : index + 2;
     area += points[index]! * points[next + 1]!
       - points[next]! * points[index + 1]!;
   }
   return area / 2;
 }
 
-function sameWinding(points: readonly number[]): readonly number[] {
-  const quantized = points.map(quantize);
-  if (signedArea(quantized) >= 0) return Object.freeze(quantized);
-  const reversed: number[] = [];
-  for (let index = quantized.length - 2; index >= 0; index -= 2) {
-    reversed.push(quantized[index]!, quantized[index + 1]!);
+function finalizeWinding(
+  quantized: number[],
+  wantNegative: boolean,
+): readonly number[] {
+  if ((signedArea(quantized) < 0) !== wantNegative) {
+    for (let lo = 0, hi = quantized.length - 2; lo < hi; lo += 2, hi -= 2) {
+      const x = quantized[lo]!;
+      const y = quantized[lo + 1]!;
+      quantized[lo] = quantized[hi]!;
+      quantized[lo + 1] = quantized[hi + 1]!;
+      quantized[hi] = x;
+      quantized[hi + 1] = y;
+    }
   }
-  return Object.freeze(reversed);
-}
-
-function oppositeWinding(points: readonly number[]): readonly number[] {
-  const positive = sameWinding(points);
-  const reversed: number[] = [];
-  for (let index = positive.length - 2; index >= 0; index -= 2) {
-    reversed.push(positive[index]!, positive[index + 1]!);
-  }
-  return Object.freeze(reversed);
+  return Object.freeze(quantized);
 }
 
 function deterministicUnit(
@@ -298,20 +297,20 @@ function ellipsePolygon(
   radiusY: number,
   angle: number,
   vertexCount = 12,
+  opposite = false,
 ): readonly number[] {
   const cosine = Math.cos(angle);
   const sine = Math.sin(angle);
-  const points: number[] = [];
+  const points = new Array<number>(vertexCount * 2);
   for (let index = 0; index < vertexCount; index += 1) {
     const theta = index / vertexCount * TAU;
     const localX = Math.cos(theta) * radiusX;
     const localY = Math.sin(theta) * radiusY;
-    points.push(
-      centerX + localX * cosine - localY * sine,
-      centerY + localX * sine + localY * cosine,
-    );
+    const offset = index * 2;
+    points[offset] = quantize(centerX + localX * cosine - localY * sine);
+    points[offset + 1] = quantize(centerY + localX * sine + localY * cosine);
   }
-  return sameWinding(points);
+  return finalizeWinding(points, opposite);
 }
 
 function coverageHalfWidth(
@@ -325,11 +324,19 @@ function coverageHalfWidth(
   );
 }
 
-function previousFiberCenter(
+interface MutableFiberCenter {
+  x: number;
+  y: number;
+  halfWidth: number;
+}
+
+function writePreviousFiberCenter(
+  out: MutableFiberCenter,
   dab: StudioDynamicBrushDab,
   mark: StudioDryMediaUnionRibbonSourceMark,
+  endHalfWidth: number,
   frame: StudioDynamicBrushSegmentStartFrame,
-): Readonly<{ x: number; y: number; halfWidth: number }> {
+): void {
   const currentDirection = finite(dab.direction, 0) * Math.PI / 180;
   const previousDirection = frame.direction * Math.PI / 180;
   const delta = previousDirection - currentDirection;
@@ -338,26 +345,25 @@ function previousFiberCenter(
   const scale = clamp(frame.size / Math.max(EPSILON, dab.size), 0.2, 5);
   const offsetX = mark.x - dab.sourceX;
   const offsetY = mark.y - dab.sourceY;
-  return Object.freeze({
-    x: frame.sourceX + (offsetX * cosine - offsetY * sine) * scale,
-    y: frame.sourceY + (offsetX * sine + offsetY * cosine) * scale,
-    halfWidth: coverageHalfWidth(mark) * scale,
-  });
+  out.x = frame.sourceX + (offsetX * cosine - offsetY * sine) * scale;
+  out.y = frame.sourceY + (offsetX * sine + offsetY * cosine) * scale;
+  out.halfWidth = endHalfWidth * scale;
 }
 
-function actualPreviousFiberCenter(
+function writeActualPreviousFiberCenter(
+  out: MutableFiberCenter,
   dabs: readonly StudioDynamicBrushDab[],
   marks: readonly StudioDryMediaUnionRibbonSourceMark[],
   index: number,
   laneCount: number,
   frame: StudioDynamicBrushSegmentStartFrame,
-): Readonly<{ x: number; y: number; halfWidth: number }> | null {
+): boolean {
   const previousIndex = index - laneCount;
-  if (previousIndex < 0) return null;
+  if (previousIndex < 0) return false;
   const previousDab = dabs[previousIndex];
   const previousMark = marks[previousIndex];
-  if (!previousDab || !previousMark || !validPair(previousDab, previousMark)) {
-    return null;
+  if (!previousDab || !previousMark) {
+    return false;
   }
 
   // The bridge emits every physical lane in a stable station-major order. A full-prefix replay
@@ -368,7 +374,7 @@ function actualPreviousFiberCenter(
     Math.abs(previousDab.sourceX - frame.sourceX) > EPSILON
     || Math.abs(previousDab.sourceY - frame.sourceY) > EPSILON
   ) {
-    return null;
+    return false;
   }
   if (
     Number.isFinite(previousDab.distanceFromStrokeStart)
@@ -377,13 +383,12 @@ function actualPreviousFiberCenter(
       previousDab.distanceFromStrokeStart! - frame.distanceFromStrokeStart!,
     ) > EPSILON
   ) {
-    return null;
+    return false;
   }
-  return Object.freeze({
-    x: previousMark.x,
-    y: previousMark.y,
-    halfWidth: coverageHalfWidth(previousMark),
-  });
+  out.x = previousMark.x;
+  out.y = previousMark.y;
+  out.halfWidth = coverageHalfWidth(previousMark);
+  return true;
 }
 
 function segmentPolygon(
@@ -400,81 +405,56 @@ function segmentPolygon(
   if (length <= EPSILON) return null;
   const normalX = -deltaY / length;
   const normalY = deltaX / length;
-  return sameWinding([
-    startX - normalX * startHalfWidth,
-    startY - normalY * startHalfWidth,
-    endX - normalX * endHalfWidth,
-    endY - normalY * endHalfWidth,
-    endX + normalX * endHalfWidth,
-    endY + normalY * endHalfWidth,
-    startX + normalX * startHalfWidth,
-    startY + normalY * startHalfWidth,
-  ]);
+  return finalizeWinding([
+    quantize(startX - normalX * startHalfWidth),
+    quantize(startY - normalY * startHalfWidth),
+    quantize(endX - normalX * endHalfWidth),
+    quantize(endY - normalY * endHalfWidth),
+    quantize(endX + normalX * endHalfWidth),
+    quantize(endY + normalY * endHalfWidth),
+    quantize(startX + normalX * startHalfWidth),
+    quantize(startY + normalY * startHalfWidth),
+  ], false);
 }
 
 function negativeGrainSlitPolygon(
-  input: Readonly<{
-    startX: number;
-    startY: number;
-    endX: number;
-    endY: number;
-    startHalfWidth: number;
-    endHalfWidth: number;
-    seed: number;
-    stationIndex: number;
-    laneIndex: number;
-    policy: DryMediaNegativeGrainPolicy;
-  }>,
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+  startHalfWidth: number,
+  endHalfWidth: number,
+  seed: number,
+  stationIndex: number,
+  laneIndex: number,
+  policy: DryMediaNegativeGrainPolicy,
 ): readonly number[] | null {
-  if (
-    deterministicUnit(
-      input.seed,
-      input.stationIndex,
-      input.laneIndex,
-      0,
-    ) >= input.policy.density
-  ) return null;
-  const deltaX = input.endX - input.startX;
-  const deltaY = input.endY - input.startY;
+  if (deterministicUnit(seed, stationIndex, laneIndex, 0) >= policy.density) {
+    return null;
+  }
+  const deltaX = endX - startX;
+  const deltaY = endY - startY;
   const length = Math.hypot(deltaX, deltaY);
-  const minimumHalfWidth = Math.min(
-    input.startHalfWidth,
-    input.endHalfWidth,
-  );
+  const minimumHalfWidth = Math.min(startHalfWidth, endHalfWidth);
   if (length <= 0.45 || minimumHalfWidth <= 0.18) return null;
 
   const tangentX = deltaX / length;
   const tangentY = deltaY / length;
   const normalX = -tangentY;
   const normalY = tangentX;
-  const along = 0.24 + deterministicUnit(
-    input.seed,
-    input.stationIndex,
-    input.laneIndex,
-    1,
-  ) * 0.52;
+  const along = 0.24 + deterministicUnit(seed, stationIndex, laneIndex, 1) * 0.52;
   const lateral = (
-    deterministicUnit(
-      input.seed,
-      input.stationIndex,
-      input.laneIndex,
-      2,
-    ) * 2 - 1
-  ) * minimumHalfWidth * input.policy.lateralWander;
-  const centerX = input.startX + deltaX * along + normalX * lateral;
-  const centerY = input.startY + deltaY * along + normalY * lateral;
+    deterministicUnit(seed, stationIndex, laneIndex, 2) * 2 - 1
+  ) * minimumHalfWidth * policy.lateralWander;
+  const centerX = startX + deltaX * along + normalX * lateral;
+  const centerY = startY + deltaY * along + normalY * lateral;
   const halfLength = Math.max(
     0.12,
     Math.min(
       length * 0.31,
-      input.policy.maximumHalfLength,
-      length * input.policy.lengthRatio * (
-        0.72 + deterministicUnit(
-          input.seed,
-          input.stationIndex,
-          input.laneIndex,
-          3,
-        ) * 0.4
+      policy.maximumHalfLength,
+      length * policy.lengthRatio * (
+        0.72 + deterministicUnit(seed, stationIndex, laneIndex, 3) * 0.4
       ),
     ),
   );
@@ -482,14 +462,9 @@ function negativeGrainSlitPolygon(
     0.04,
     Math.min(
       minimumHalfWidth * 0.32,
-      input.policy.maximumHalfWidth,
-      minimumHalfWidth * input.policy.widthRatio * (
-        0.78 + deterministicUnit(
-          input.seed,
-          input.stationIndex,
-          input.laneIndex,
-          4,
-        ) * 0.38
+      policy.maximumHalfWidth,
+      minimumHalfWidth * policy.widthRatio * (
+        0.78 + deterministicUnit(seed, stationIndex, laneIndex, 4) * 0.38
       ),
     ),
   );
@@ -502,14 +477,15 @@ function negativeGrainSlitPolygon(
     return null;
   }
   // Ten vertices keep elongated pores round enough at 200% zoom (tests require ≥20 coords).
-  return oppositeWinding(ellipsePolygon(
+  return ellipsePolygon(
     centerX,
     centerY,
     halfLength,
     halfWidth,
     Math.atan2(tangentY, tangentX),
     10,
-  ));
+    true,
+  );
 }
 
 function polygonBounds(
@@ -617,18 +593,21 @@ export function planStudioDryMediaUnionRibbonCarrier(
     });
   }
   const firstColor = input.marks[0]!.color;
-  if (
-    input.marks.some((mark, index) => (
-      mark.color !== firstColor || !validPair(input.dabs[index]!, mark)
-    ))
-  ) {
-    return Object.freeze({
-      applied: false,
-      reason: "invalid-geometry",
-      marks: input.marks,
-    });
+  const markCount = input.marks.length;
+  for (let index = 0; index < markCount; index += 1) {
+    const mark = input.marks[index]!;
+    if (mark.color !== firstColor || !validPair(input.dabs[index]!, mark)) {
+      return Object.freeze({
+        applied: false,
+        reason: "invalid-geometry",
+        marks: input.marks,
+      });
+    }
   }
 
+  const emitComposableGroups = isStudioDryMediaUnionComposableProgramPin(
+    input.dynamics.dryMediaUnionProgram,
+  );
   const polygons: Array<readonly number[]> = [];
   const composableGroups: Array<{
     stationIndex: number;
@@ -642,11 +621,17 @@ export function planStudioDryMediaUnionRibbonCarrier(
     stationIndex: number,
     polygon: readonly number[],
   ): void => {
-    if (!currentComposableGroup || currentComposableGroup.stationIndex !== stationIndex) {
-      currentComposableGroup = { stationIndex, polygons: [] };
-      composableGroups.push(currentComposableGroup);
+    if (emitComposableGroups) {
+      if (!currentComposableGroup || currentComposableGroup.stationIndex !== stationIndex) {
+        if (currentComposableGroup) {
+          Object.freeze(currentComposableGroup.polygons);
+          Object.freeze(currentComposableGroup);
+        }
+        currentComposableGroup = { stationIndex, polygons: [] };
+        composableGroups.push(currentComposableGroup);
+      }
+      currentComposableGroup.polygons.push(polygon);
     }
-    currentComposableGroup.polygons.push(polygon);
     polygons.push(polygon);
   };
   // Legacy-replay byte authority: the negative-grain policy is keyed by the kernel-tip material
@@ -667,6 +652,7 @@ export function planStudioDryMediaUnionRibbonCarrier(
   }
   const grainPolicy = DRY_MEDIA_NEGATIVE_GRAIN_POLICY[grainMaterialId];
   const grainSeed = Math.trunc(finite(input.dynamics.seed, 0)) >>> 0;
+  const startCenter: MutableFiberCenter = { x: 0, y: 0, halfWidth: 0 };
   for (
     let index = skipLeadingMarks;
     index < input.dabs.length;
@@ -676,6 +662,7 @@ export function planStudioDryMediaUnionRibbonCarrier(
     const mark = input.marks[index]!;
     const travel = Math.max(0, finite(dab.distanceFromPrevious, 0));
     const frame = dab.segmentStartFrame;
+    const endHalfWidth = coverageHalfWidth(mark);
     // The anisotropic bridge expands one source station into several physical lanes and assigns
     // each lane an independent sampling index. Those expanded indices are texture identities,
     // not causal station identities: every initial lane belongs to source station zero.
@@ -688,20 +675,23 @@ export function planStudioDryMediaUnionRibbonCarrier(
           marks: input.marks,
         });
       }
-      const start = actualPreviousFiberCenter(
+      if (!writeActualPreviousFiberCenter(
+        startCenter,
         input.dabs,
         input.marks,
         index,
         laneCount,
         frame,
-      ) ?? previousFiberCenter(dab, mark, frame);
+      )) {
+        writePreviousFiberCenter(startCenter, dab, mark, endHalfWidth, frame);
+      }
       const segment = segmentPolygon(
-        start.x,
-        start.y,
+        startCenter.x,
+        startCenter.y,
         mark.x,
         mark.y,
-        start.halfWidth,
-        coverageHalfWidth(mark),
+        startCenter.halfWidth,
+        endHalfWidth,
       );
       if (!segment) {
         return Object.freeze({
@@ -711,22 +701,22 @@ export function planStudioDryMediaUnionRibbonCarrier(
         });
       }
       appendComposablePolygon(stationIndex, segment);
-      const grain = negativeGrainSlitPolygon({
-        startX: start.x,
-        startY: start.y,
-        endX: mark.x,
-        endY: mark.y,
-        startHalfWidth: start.halfWidth,
-        endHalfWidth: coverageHalfWidth(mark),
-        seed: grainSeed,
+      const grain = negativeGrainSlitPolygon(
+        startCenter.x,
+        startCenter.y,
+        mark.x,
+        mark.y,
+        startCenter.halfWidth,
+        endHalfWidth,
+        grainSeed,
         // The carrier may receive an arbitrary causal suffix during live drawing. Local array
         // indices restart at zero for that suffix, while the segment frame retains the immutable
         // source-dab index. Seed paper tooth from that causal identity so chunking a stroke does
         // not move, add or remove grain pores compared with the pointer-up full replay.
-        stationIndex: frame.index + 1,
-        laneIndex: index % laneCount,
-        policy: grainPolicy,
-      });
+        frame.index + 1,
+        index % laneCount,
+        grainPolicy,
+      );
       if (grain) appendComposablePolygon(stationIndex, grain);
     } else {
       appendComposablePolygon(stationIndex, ellipsePolygon(
@@ -734,9 +724,9 @@ export function planStudioDryMediaUnionRibbonCarrier(
         mark.y,
         Math.max(
           0.25,
-          Math.min(mark.radiusX * 0.28, coverageHalfWidth(mark) * 1.8),
+          Math.min(mark.radiusX * 0.28, endHalfWidth * 1.8),
         ),
-        coverageHalfWidth(mark),
+        endHalfWidth,
         mark.angleRadians,
       ));
     }
@@ -749,9 +739,9 @@ export function planStudioDryMediaUnionRibbonCarrier(
         mark.y,
         Math.max(
           0.25,
-          Math.min(mark.radiusX * 0.24, coverageHalfWidth(mark) * 1.65),
+          Math.min(mark.radiusX * 0.24, endHalfWidth * 1.65),
         ),
-        coverageHalfWidth(mark),
+        endHalfWidth,
         mark.angleRadians,
       ));
     }
@@ -763,6 +753,10 @@ export function planStudioDryMediaUnionRibbonCarrier(
       reason: "invalid-geometry",
       marks: input.marks,
     });
+  }
+  if (currentComposableGroup) {
+    Object.freeze(currentComposableGroup.polygons);
+    Object.freeze(currentComposableGroup);
   }
   return Object.freeze({
     applied: true,
@@ -778,18 +772,13 @@ export function planStudioDryMediaUnionRibbonCarrier(
           version: STUDIO_DRY_MEDIA_UNION_RIBBON_CARRIER_VERSION,
           role: "stroke-union",
           polygons: Object.freeze(polygons),
-          ...(isStudioDryMediaUnionComposableProgramPin(
-            input.dynamics.dryMediaUnionProgram,
-          )
+          ...(emitComposableGroups
             ? {
                 compositing: Object.freeze({
                   kind: "causal-group-alpha-max" as const,
                   version: STUDIO_DRY_MEDIA_UNION_COMPOSABLE_PROGRAM_VERSION,
                   programDigest: STUDIO_DRY_MEDIA_UNION_COMPOSABLE_PROGRAM_DIGEST,
-                  groups: Object.freeze(composableGroups.map((group) => Object.freeze({
-                    stationIndex: group.stationIndex,
-                    polygons: Object.freeze(group.polygons),
-                  }))),
+                  groups: Object.freeze(composableGroups),
                 }),
               }
             : {}),

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   denoiseStudioFrame,
@@ -343,6 +343,44 @@ describe("studio-denoise GPU — 레벨 루프 배선", () => {
     await runStudioDenoiseAtrousGpu(runtime as NonNullable<typeof runtime>, prepared);
     const expected = 16 * 16 * 4 * 4; // px * vec4 * f32
     expect(fake.bufferSizes.filter((size) => size === expected).length).toBeGreaterThanOrEqual(4);
+  });
+  it("readbackFloats 는 ArrayBuffer.prototype.slice 없이 복사해 unmap 오염에서 안전하다", async () => {
+    const mapped = new Float32Array([1.25, -2.5, 3.75, 4.5]).buffer;
+    const staging = {
+      mapAsync: vi.fn(async () => undefined),
+      getMappedRange: vi.fn(() => mapped),
+      unmap: vi.fn(() => {
+        new Float32Array(mapped).fill(Number.NaN);
+      }),
+      destroy: vi.fn(),
+    };
+    const gpu = {
+      requestAdapter: async () => ({
+        requestDevice: async () => ({
+          lost: new Promise(() => undefined),
+          queue: { submit: vi.fn(), writeBuffer: vi.fn() },
+          createBuffer: vi.fn(() => staging),
+          createCommandEncoder: vi.fn(() => ({
+            copyBufferToBuffer: vi.fn(),
+            finish: vi.fn(() => ({})),
+          })),
+          destroy: vi.fn(),
+        }),
+      }),
+    } as unknown as GPU;
+    const runtime = await acquireStudioDenoiseGpuRuntime({ gpu });
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+    try {
+      const copy = await runtime!.readbackFloats({} as GPUBuffer, mapped.byteLength);
+      expect(sliceSpy).not.toHaveBeenCalled();
+      expect(staging.unmap).toHaveBeenCalledTimes(1);
+      expect(staging.destroy).toHaveBeenCalledTimes(1);
+      expect(copy.buffer).not.toBe(mapped);
+      expect(Array.from(copy)).toEqual([1.25, -2.5, 3.75, 4.5]);
+    } finally {
+      sliceSpy.mockRestore();
+      runtime?.dispose();
+    }
   });
 });
 

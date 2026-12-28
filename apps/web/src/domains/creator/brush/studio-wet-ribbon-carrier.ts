@@ -314,23 +314,8 @@ function layerOpacity(
   }
 }
 
-function polygon(
-  points: readonly number[],
-  strip?: StudioWetRibbonPolygon["strip"],
-): StudioWetRibbonPolygon {
-  return Object.freeze({
-    points: Object.freeze(points.map(quantize)),
-    ...(strip
-      ? {
-          strip: Object.freeze({
-            startSection: Object.freeze(strip.startSection.map(quantize)),
-            endSection: Object.freeze(strip.endSection.map(quantize)),
-            directionX: strip.directionX,
-            directionY: strip.directionY,
-          }),
-        }
-      : {}),
-  });
+function polygon(quantizedPoints: number[]): StudioWetRibbonPolygon {
+  return Object.freeze({ points: Object.freeze(quantizedPoints) });
 }
 
 function tapPolygon(
@@ -349,28 +334,29 @@ function tapPolygon(
   const normalY = directionX;
   const { x, y } = station;
   return polygon([
-    x + directionX * axisRadius,
-    y + directionY * axisRadius,
-    x + directionX * axisRadius * 0.18 + normalX * crossRadius,
-    y + directionY * axisRadius * 0.18 + normalY * crossRadius,
-    x - directionX * axisRadius * 0.82 + normalX * crossRadius * 0.72,
-    y - directionY * axisRadius * 0.82 + normalY * crossRadius * 0.72,
-    x - directionX * axisRadius,
-    y - directionY * axisRadius,
-    x - directionX * axisRadius * 0.82 - normalX * crossRadius * 0.72,
-    y - directionY * axisRadius * 0.82 - normalY * crossRadius * 0.72,
-    x + directionX * axisRadius * 0.18 - normalX * crossRadius,
-    y + directionY * axisRadius * 0.18 - normalY * crossRadius,
+    quantize(x + directionX * axisRadius),
+    quantize(y + directionY * axisRadius),
+    quantize(x + directionX * axisRadius * 0.18 + normalX * crossRadius),
+    quantize(y + directionY * axisRadius * 0.18 + normalY * crossRadius),
+    quantize(x - directionX * axisRadius * 0.82 + normalX * crossRadius * 0.72),
+    quantize(y - directionY * axisRadius * 0.82 + normalY * crossRadius * 0.72),
+    quantize(x - directionX * axisRadius),
+    quantize(y - directionY * axisRadius),
+    quantize(x - directionX * axisRadius * 0.82 - normalX * crossRadius * 0.72),
+    quantize(y - directionY * axisRadius * 0.82 - normalY * crossRadius * 0.72),
+    quantize(x + directionX * axisRadius * 0.18 - normalX * crossRadius),
+    quantize(y + directionY * axisRadius * 0.18 - normalY * crossRadius),
   ]);
 }
 
-function segmentPolygon(input: {
-  start: WetRibbonStation;
-  end: WetRibbonStation;
-  layer: StudioWetRibbonCarrierLayer;
-  previousEdge: LayerEdge | null;
-}): { polygon: StudioWetRibbonPolygon; endEdge: LayerEdge } {
-  const { start, end, layer, previousEdge } = input;
+function segmentPolygon(
+  start: WetRibbonStation,
+  end: WetRibbonStation,
+  layer: StudioWetRibbonCarrierLayer,
+  layerIndex: number,
+  previousEdges: (LayerEdge | null)[],
+): StudioWetRibbonPolygon {
+  const previousEdge = previousEdges[layerIndex] ?? null;
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const distance = Math.max(POINT_EPSILON, Math.hypot(dx, dy));
@@ -383,19 +369,11 @@ function segmentPolygon(input: {
   const canReusePreviousEdge = previousEdge !== null
     && previousEdge.directionX * directionX
       + previousEdge.directionY * directionY > 0;
-  const startLeftX = canReusePreviousEdge
-    ? previousEdge.leftX
-    : start.x + normalX * startHalfWidth;
-  const startLeftY = canReusePreviousEdge
-    ? previousEdge.leftY
-    : start.y + normalY * startHalfWidth;
-  const startRightX = canReusePreviousEdge
-    ? previousEdge.rightX
-    : start.x - normalX * startHalfWidth;
-  const startRightY = canReusePreviousEdge
-    ? previousEdge.rightY
-    : start.y - normalY * startHalfWidth;
-  const endEdge = {
+  const startLeftX = canReusePreviousEdge ? previousEdge.leftX : quantize(start.x + normalX * startHalfWidth);
+  const startLeftY = canReusePreviousEdge ? previousEdge.leftY : quantize(start.y + normalY * startHalfWidth);
+  const startRightX = canReusePreviousEdge ? previousEdge.rightX : quantize(start.x - normalX * startHalfWidth);
+  const startRightY = canReusePreviousEdge ? previousEdge.rightY : quantize(start.y - normalY * startHalfWidth);
+  const endEdge: LayerEdge = {
     leftX: quantize(end.x + normalX * endHalfWidth),
     leftY: quantize(end.y + normalY * endHalfWidth),
     rightX: quantize(end.x - normalX * endHalfWidth),
@@ -403,34 +381,19 @@ function segmentPolygon(input: {
     directionX,
     directionY,
   };
-  return {
-    polygon: polygon([
-      startLeftX,
-      startLeftY,
-      endEdge.leftX,
-      endEdge.leftY,
-      endEdge.rightX,
-      endEdge.rightY,
-      startRightX,
-      startRightY,
-    ], {
-      startSection: [
-        startLeftX,
-        startLeftY,
-        startRightX,
-        startRightY,
-      ],
-      endSection: [
-        endEdge.leftX,
-        endEdge.leftY,
-        endEdge.rightX,
-        endEdge.rightY,
-      ],
+  previousEdges[layerIndex] = endEdge;
+  return Object.freeze({
+    points: Object.freeze([
+      startLeftX, startLeftY, endEdge.leftX, endEdge.leftY,
+      endEdge.rightX, endEdge.rightY, startRightX, startRightY,
+    ]),
+    strip: Object.freeze({
+      startSection: Object.freeze([startLeftX, startLeftY, startRightX, startRightY]),
+      endSection: Object.freeze([endEdge.leftX, endEdge.leftY, endEdge.rightX, endEdge.rightY]),
       directionX,
       directionY,
     }),
-    endEdge,
-  };
+  });
 }
 
 function footprintLayer(
@@ -482,26 +445,22 @@ function buildFootprints(
     return Object.freeze(footprints);
   }
 
-  const previousEdges = new Map<StudioWetRibbonCarrierLayer, LayerEdge>();
+  const previousEdges: (LayerEdge | null)[] = [null, null, null, null];
   for (let stationIndex = 1; stationIndex < stations.length; stationIndex += 1) {
     const start = stations[stationIndex - 1]!;
     const end = stations[stationIndex]!;
     if (Math.hypot(end.x - start.x, end.y - start.y) <= POINT_EPSILON) continue;
-    const layers = LAYER_ORDER.map((layer) => {
-      const planned = segmentPolygon({
-        start,
-        end,
-        layer,
-        previousEdge: previousEdges.get(layer) ?? null,
-      });
-      previousEdges.set(layer, planned.endEdge);
-      return footprintLayer(
+    const layers = new Array<StudioWetRibbonFootprintLayer>(LAYER_ORDER.length);
+    for (let layerIndex = 0; layerIndex < LAYER_ORDER.length; layerIndex += 1) {
+      const layer = LAYER_ORDER[layerIndex]!;
+      const plannedPolygon = segmentPolygon(start, end, layer, layerIndex, previousEdges);
+      layers[layerIndex] = footprintLayer(
         layer,
         layerOpacity(start, layer),
         layerOpacity(end, layer),
-        planned.polygon,
+        plannedPolygon,
       );
-    });
+    }
     footprints.push(Object.freeze({
       index: footprints.length,
       kind: "segment",
@@ -515,48 +474,24 @@ function buildFootprints(
   return Object.freeze(footprints);
 }
 
-function interpolatedPolygonPoint(
-  points: readonly number[],
-  startIndex: number,
-  endIndex: number,
-  progress: number,
-): readonly [number, number] {
-  const startX = points[startIndex]!;
-  const startY = points[startIndex + 1]!;
-  const endX = points[endIndex]!;
-  const endY = points[endIndex + 1]!;
-  return [
-    startX + (endX - startX) * progress,
-    startY + (endY - startY) * progress,
-  ];
-}
-
-function reverseInteriorPointPairs(points: readonly number[]): readonly number[] {
-  const reversed: number[] = [];
-  for (let index = points.length - 4; index >= 2; index -= 2) {
-    reversed.push(points[index]!, points[index + 1]!);
-  }
-  return reversed;
-}
-
 function coverageBoundarySection(
   deposit: StudioWetRibbonFootprintLayer,
   progress: number,
+  layerIndex: number,
 ): readonly number[] {
   const points = deposit.polygon.points;
-  const startCenterX = (points[0]! + points[6]!) * 0.5;
-  const startCenterY = (points[1]! + points[7]!) * 0.5;
-  const endCenterX = (points[2]! + points[4]!) * 0.5;
-  const endCenterY = (points[3]! + points[5]!) * 0.5;
-  const segmentLength = Math.hypot(
-    endCenterX - startCenterX,
-    endCenterY - startCenterY,
-  );
+  const p0 = points[0]!, p1 = points[1]!, p2 = points[2]!, p3 = points[3]!;
+  const p4 = points[4]!, p5 = points[5]!, p6 = points[6]!, p7 = points[7]!;
+  const startCenterX = (p0 + p6) * 0.5;
+  const startCenterY = (p1 + p7) * 0.5;
+  const segmentLength = Math.hypot((p2 + p4) * 0.5 - startCenterX, (p3 + p5) * 0.5 - startCenterY);
   if (segmentLength <= POINT_EPSILON) {
-    return [
-      ...interpolatedPolygonPoint(points, 0, 2, progress),
-      ...interpolatedPolygonPoint(points, 6, 4, progress),
-    ];
+    return Object.freeze([
+      quantize(p0 + (p2 - p0) * progress),
+      quantize(p1 + (p3 - p1) * progress),
+      quantize(p6 + (p4 - p6) * progress),
+      quantize(p7 + (p5 - p7) * progress),
+    ]);
   }
 
   /*
@@ -567,7 +502,7 @@ function coverageBoundarySection(
    * `p + A sin(πp) profile` stays monotonic because A <= .34 and |profile| <= .62, so higher
    * coverage regions remain nested and stroke-local max coverage cannot become additive pigment.
    */
-  const layerSalt = LAYER_ORDER.indexOf(deposit.layer) + 1;
+  const layerSalt = layerIndex + 1;
   const orientation = hash2(
     Math.round(startCenterX * 64),
     Math.round(startCenterY * 64),
@@ -576,7 +511,7 @@ function coverageBoundarySection(
   const maximumProgressOffset = Math.min(0.34, 5.2 / segmentLength);
   const stationTaper = Math.sin(Math.PI * progress);
   const sampleCount = 7;
-  const section: number[] = [];
+  const section = new Array<number>(sampleCount * 2);
   for (let sample = 0; sample < sampleCount; sample += 1) {
     const transverse = sample / (sampleCount - 1);
     const materialProfile = (transverse * 2 - 1) * 0.62
@@ -590,24 +525,15 @@ function coverageBoundarySection(
       0,
       1,
     );
-    const leftToRight = interpolatedPolygonPoint(
-      points,
-      0,
-      6,
-      transverse,
-    );
-    const leftToRightEnd = interpolatedPolygonPoint(
-      points,
-      2,
-      4,
-      transverse,
-    );
-    section.push(
-      leftToRight[0] + (leftToRightEnd[0] - leftToRight[0]) * localProgress,
-      leftToRight[1] + (leftToRightEnd[1] - leftToRight[1]) * localProgress,
-    );
+    const startX = p0 + (p6 - p0) * transverse;
+    const startY = p1 + (p7 - p1) * transverse;
+    const endX = p2 + (p4 - p2) * transverse;
+    const endY = p3 + (p5 - p3) * transverse;
+    const offset = sample * 2;
+    section[offset] = quantize(startX + (endX - startX) * localProgress);
+    section[offset + 1] = quantize(startY + (endY - startY) * localProgress);
   }
-  return section;
+  return Object.freeze(section);
 }
 
 /**
@@ -621,58 +547,72 @@ function coverageBoundarySection(
 function clipFootprintLayerAtCoverage(
   deposit: StudioWetRibbonFootprintLayer,
   coverageThreshold: number,
+  layerIndex: number,
 ): StudioWetRibbonPolygon | null {
   const threshold = clamp(coverageThreshold, 0, 1);
-  const includes = threshold <= 0
-    ? (opacity: number) => opacity > 0
-    : (opacity: number) => opacity >= threshold;
-  const includesStart = includes(deposit.startOpacity);
-  const includesEnd = includes(deposit.endOpacity);
+  const includesStart = threshold <= 0
+    ? deposit.startOpacity > 0
+    : deposit.startOpacity >= threshold;
+  const includesEnd = threshold <= 0
+    ? deposit.endOpacity > 0
+    : deposit.endOpacity >= threshold;
   if (includesStart && includesEnd) return deposit.polygon;
   if (!includesStart && !includesEnd) return null;
 
   // Only segment quads can have different endpoint coverage. A malformed/custom footprint fails
   // closed rather than inventing geometry that Canvas and SVG could interpret differently.
-  if (deposit.polygon.points.length !== 8) return null;
+  const rawPoints = deposit.polygon.points;
+  if (rawPoints.length !== 8) return null;
   const denominator = deposit.endOpacity - deposit.startOpacity;
   if (Math.abs(denominator) <= POINT_EPSILON) return null;
+  const strip = deposit.polygon.strip;
+  if (!strip) return null;
   const progress = clamp(
     (threshold - deposit.startOpacity) / denominator,
     0,
     1,
   );
-  const boundarySection = coverageBoundarySection(deposit, progress);
-  const boundaryLeft = boundarySection.slice(0, 2);
-  const boundaryRight = boundarySection.slice(-2);
-  const strip = deposit.polygon.strip;
-  if (!strip) return null;
+  const boundarySection = coverageBoundarySection(deposit, progress, layerIndex);
+  const boundaryLen = boundarySection.length;
+  const pts = new Array<number>(boundaryLen + 4);
   if (includesStart) {
-    return polygon([
-      deposit.polygon.points[0]!,
-      deposit.polygon.points[1]!,
-      ...boundarySection,
-      deposit.polygon.points[6]!,
-      deposit.polygon.points[7]!,
-    ], {
-      startSection: strip.startSection,
-      endSection: boundarySection,
-      directionX: strip.directionX,
-      directionY: strip.directionY,
+    pts[0] = rawPoints[0]!;
+    pts[1] = rawPoints[1]!;
+    for (let i = 0; i < boundaryLen; i += 1) pts[2 + i] = boundarySection[i]!;
+    pts[boundaryLen + 2] = rawPoints[6]!;
+    pts[boundaryLen + 3] = rawPoints[7]!;
+    return Object.freeze({
+      points: Object.freeze(pts),
+      strip: Object.freeze({
+        startSection: strip.startSection,
+        endSection: boundarySection,
+        directionX: strip.directionX,
+        directionY: strip.directionY,
+      }),
     });
   }
-  return polygon([
-    ...boundaryLeft,
-    deposit.polygon.points[2]!,
-    deposit.polygon.points[3]!,
-    deposit.polygon.points[4]!,
-    deposit.polygon.points[5]!,
-    ...boundaryRight,
-    ...reverseInteriorPointPairs(boundarySection),
-  ], {
-    startSection: boundarySection,
-    endSection: strip.endSection,
-    directionX: strip.directionX,
-    directionY: strip.directionY,
+  pts[0] = boundarySection[0]!;
+  pts[1] = boundarySection[1]!;
+  pts[2] = rawPoints[2]!;
+  pts[3] = rawPoints[3]!;
+  pts[4] = rawPoints[4]!;
+  pts[5] = rawPoints[5]!;
+  pts[6] = boundarySection[boundaryLen - 2]!;
+  pts[7] = boundarySection[boundaryLen - 1]!;
+  let writeIndex = 8;
+  for (let i = boundaryLen - 4; i >= 2; i -= 2) {
+    pts[writeIndex] = boundarySection[i]!;
+    pts[writeIndex + 1] = boundarySection[i + 1]!;
+    writeIndex += 2;
+  }
+  return Object.freeze({
+    points: Object.freeze(pts),
+    strip: Object.freeze({
+      startSection: boundarySection,
+      endSection: strip.endSection,
+      directionX: strip.directionX,
+      directionY: strip.directionY,
+    }),
   });
 }
 
@@ -742,15 +682,18 @@ function buildBatches(
   footprints: readonly StudioWetRibbonFootprint[],
 ): readonly StudioWetRibbonCarrierBatch[] {
   const batches: StudioWetRibbonCarrierBatch[] = [];
-  for (const layer of LAYER_ORDER) {
+  for (let layerIndex = 0; layerIndex < LAYER_ORDER.length; layerIndex += 1) {
+    const layer = LAYER_ORDER[layerIndex]!;
     // One pass instead of flatMap plus reduce: the same first-match-per-footprint selection, the
     // same filter, the same left-to-right `Math.max` fold, without a throwaway array per footprint.
     const deposits: StudioWetRibbonFootprintLayer[] = [];
     let maximumCoverageBucket = 0;
-    for (const footprint of footprints) {
-      const planned = footprint.layers.find(
-        (candidate) => candidate.layer === layer,
-      );
+    for (let fpIndex = 0; fpIndex < footprints.length; fpIndex += 1) {
+      const footprint = footprints[fpIndex]!;
+      const direct = footprint.layers[layerIndex];
+      const planned = direct?.layer === layer
+        ? direct
+        : footprint.layers.find((candidate) => candidate.layer === layer);
       if (!planned) continue;
       const depositCeiling = Math.max(planned.startOpacity, planned.endOpacity);
       if (!(depositCeiling > 0)) continue;
@@ -827,6 +770,7 @@ function buildBatches(
         const clipped = clipFootprintLayerAtCoverage(
           deposit,
           coverageThresholdForBucket(coverageBucket),
+          layerIndex,
         );
         if (clipped) polygons.push(clipped);
       }
@@ -893,35 +837,52 @@ export function planStudioWetRibbonCarrier(
   const cached = CARRIER_REPLAY_CACHE.get(key);
   if (cached) {
     CARRIER_REPLAY_CACHE.delete(key);
-    if (Array.isArray(dabs) && cached.sources.length === dabs.length
-      && cached.sources.every((source, index) => {
+    let hit = Array.isArray(dabs) && cached.sources.length === dabs.length;
+    if (hit) {
+      for (let index = 0; index < dabs.length; index += 1) {
+        const source = cached.sources[index]!;
         const next = dabs[index];
-        return next && source.x === next.x && source.y === next.y
-          && source.radius === next.radius && source.opacity === next.opacity
-          && source.role === next.role;
-      })) {
+        if (!next || source.x !== next.x || source.y !== next.y
+          || source.radius !== next.radius || source.opacity !== next.opacity
+          || source.role !== next.role) {
+          hit = false;
+          break;
+        }
+      }
+    }
+    if (hit) {
       CARRIER_REPLAY_CACHE.set(key, cached);
       return cached.plan;
     }
     cachedReplayCoordinates -= cached.coordinateCount;
   }
   const plan = buildStudioWetRibbonCarrier(dabs, normalized);
-  if (!Array.isArray(dabs) || !dabs.every((dab) => dab
-    && [dab.x, dab.y, dab.radius, dab.opacity].every(Number.isFinite)
-    && (dab.role === "core" || dab.role === "diffuse"))) return plan;
-  const polygons = new Set([
-    ...plan.footprints.flatMap((footprint) => footprint.layers.map((layer) => layer.polygon)),
-    ...plan.batches.flatMap((batch) => batch.polygons),
-  ]);
-  const coordinateCount = dabs.length * 4 + [...polygons].reduce((count, polygon) => count
-    + polygon.points.length + (polygon.strip?.startSection.length ?? 0)
-    + (polygon.strip?.endSection.length ?? 0), 0);
+  if (!Array.isArray(dabs)) return plan;
+  const sources = new Array<StudioWetRibbonSourceDab>(dabs.length);
+  for (let index = 0; index < dabs.length; index += 1) {
+    const dab = dabs[index];
+    if (!dab || !Number.isFinite(dab.x) || !Number.isFinite(dab.y)
+      || !Number.isFinite(dab.radius) || !Number.isFinite(dab.opacity)
+      || (dab.role !== "core" && dab.role !== "diffuse")) return plan;
+    sources[index] = { x: dab.x, y: dab.y, radius: dab.radius, opacity: dab.opacity, role: dab.role };
+  }
+  const polygons = new Set<StudioWetRibbonPolygon>();
+  for (let i = 0; i < plan.footprints.length; i += 1) {
+    const layers = plan.footprints[i]!.layers;
+    for (let j = 0; j < layers.length; j += 1) polygons.add(layers[j]!.polygon);
+  }
+  for (let i = 0; i < plan.batches.length; i += 1) {
+    const batchPolygons = plan.batches[i]!.polygons;
+    for (let j = 0; j < batchPolygons.length; j += 1) polygons.add(batchPolygons[j]!);
+  }
+  let coordinateCount = dabs.length * 4;
+  for (const poly of polygons) {
+    coordinateCount += poly.points.length
+      + (poly.strip?.startSection.length ?? 0)
+      + (poly.strip?.endSection.length ?? 0);
+  }
   if (coordinateCount > CARRIER_REPLAY_MAX_COORDINATES) return plan;
-  CARRIER_REPLAY_CACHE.set(key, {
-    sources: dabs.map(({ x, y, radius, opacity, role }) => ({ x, y, radius, opacity, role })),
-    plan,
-    coordinateCount,
-  });
+  CARRIER_REPLAY_CACHE.set(key, { sources, plan, coordinateCount });
   cachedReplayCoordinates += coordinateCount;
   while (CARRIER_REPLAY_CACHE.size > CARRIER_REPLAY_MAX_ENTRIES
     || cachedReplayCoordinates > CARRIER_REPLAY_MAX_COORDINATES) {
@@ -989,7 +950,8 @@ export function createStudioIncrementalWetRibbonCarrier(): StudioIncrementalWetR
   let stablePolygonSum = 0;
   /** 다음에 방출할 안정 세그먼트 쌍의 끝 스테이션 인덱스. */
   let stableNextEnd = 1;
-  const stableEdges = new Map<StudioWetRibbonCarrierLayer, LayerEdge>();
+  const stableEdges: (LayerEdge | null)[] = [null, null, null, null];
+  const volatileEdges: (LayerEdge | null)[] = [null, null, null, null];
 
   const lanes: IncrementalCarrierLaneState[] = LAYER_ORDER.map(() => ({
     rungPolygons: Array.from(
@@ -1012,7 +974,7 @@ export function createStudioIncrementalWetRibbonCarrier(): StudioIncrementalWetR
     stableFootprintCount = 0;
     stablePolygonSum = 0;
     stableNextEnd = 1;
-    stableEdges.clear();
+    stableEdges.fill(null);
     for (const lane of lanes) {
       for (let bucket = 0; bucket <= OPACITY_BUCKET_COUNT; bucket += 1) {
         lane.rungPolygons[bucket]!.length = 0;
@@ -1093,6 +1055,7 @@ export function createStudioIncrementalWetRibbonCarrier(): StudioIncrementalWetR
         const clipped = clipFootprintLayerAtCoverage(
           deposit,
           coverageThresholdForBucket(bucket),
+          layerIndex,
         );
         if (clipped) lane.rungPolygons[bucket]!.push(clipped);
       }
@@ -1108,27 +1071,23 @@ export function createStudioIncrementalWetRibbonCarrier(): StudioIncrementalWetR
   /** `buildFootprints` 세그먼트 루프 본문 한 쌍 분(끝 스테이션 `endIndex`). */
   const emitSegmentPair = (
     endIndex: number,
-    edges: Map<StudioWetRibbonCarrierLayer, LayerEdge>,
+    edges: (LayerEdge | null)[],
     stable: boolean,
   ): number => {
     const start = stations[endIndex - 1]!;
     const end = stations[endIndex]!;
     if (Math.hypot(end.x - start.x, end.y - start.y) <= POINT_EPSILON) return 0;
-    const layers = LAYER_ORDER.map((layer) => {
-      const planned = segmentPolygon({
-        start,
-        end,
-        layer,
-        previousEdge: edges.get(layer) ?? null,
-      });
-      edges.set(layer, planned.endEdge);
-      return footprintLayer(
+    const layers = new Array<StudioWetRibbonFootprintLayer>(LAYER_ORDER.length);
+    for (let layerIndex = 0; layerIndex < LAYER_ORDER.length; layerIndex += 1) {
+      const layer = LAYER_ORDER[layerIndex]!;
+      const plannedPolygon = segmentPolygon(start, end, layer, layerIndex, edges);
+      layers[layerIndex] = footprintLayer(
         layer,
         layerOpacity(start, layer),
         layerOpacity(end, layer),
-        planned.polygon,
+        plannedPolygon,
       );
-    });
+    }
     const footprint = Object.freeze({
       index: footprints.length,
       kind: "segment" as const,
@@ -1243,7 +1202,7 @@ export function createStudioIncrementalWetRibbonCarrier(): StudioIncrementalWetR
         pushFootprintDeposits(tap, false);
         volatilePolygonSum += tap.layers.length;
       } else if (stations.length > 1) {
-        const volatileEdges = new Map(stableEdges);
+        for (let i = 0; i < 4; i += 1) volatileEdges[i] = stableEdges[i]!;
         for (
           let endIndex = Math.max(1, stableStationCount - 1);
           endIndex <= stations.length - 1;
