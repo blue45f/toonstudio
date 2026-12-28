@@ -248,3 +248,37 @@ describe("겹쳐 입은 상의의 재단", () => {
     }
   });
 });
+
+it.each([
+  ["coat", ["notched-lapels", "double-buttons", "welt-pockets", "belt-clasp"]],
+  ["labcoat", ["medical-lapels", "medical-buttons", "breast-pocket", "pen-clips"]],
+  ["robe", ["robe-braid", "brooch", "folded-hood", "robe-hem"]],
+  ["armor", ["breastplate", "armor-trim", "waist-belt", "belt-clasp"]],
+] as const)("%s의 장식은 몸판·자락과 같은 본에 붙고 좁거나 넓은 품에서도 온전하다", (itemId, details) => {
+  for (const fit of [0.8, 1, 1.4]) {
+    const parts = buildGarmentParts(itemId, measured, fit, { itemId: "shirt", effectiveFit: 1 });
+    const torso = parts.find(part => part.bone === "spine" && part.shape.kind === "lathe");
+    const skirt = parts.find(part => part.bone === "hips" && part.shape.kind === "lathe");
+    const present: string[] = [];
+    for (const part of parts) {
+      if (part.shape.kind !== "lathe" || !part.shape.detail) continue;
+      const base = part.bone === "hips" ? skirt : torso;
+      if (base?.shape.kind !== "lathe") throw new Error("장식이 붙을 옷감이 없습니다.");
+      expect(part.offset).toEqual(base.offset);
+      expect(part.shape.profile).toBe(base.shape.profile);
+      expect(part.skinMode).toBe(base.skinMode);
+      const mesh = buildStudioVrmGarmentGeometry(part.shape);
+      try {
+        expect(mesh.getAttribute("position").array.every(Number.isFinite)).toBe(true);
+        expect(mesh.getAttribute("normal").array.every(Number.isFinite)).toBe(true);
+        expect(mesh.index?.count).toBeGreaterThan(0);
+        present.push(part.shape.detail);
+      } finally {
+        mesh.dispose();
+      }
+    }
+    expect(present).toEqual(expect.arrayContaining([...details]));
+    expect(parts.some(part => part.shape.kind === "box")).toBe(false);
+    expect(parts.filter(part => part.skinMode === "set-in-sleeve")).toHaveLength(2);
+  }
+});

@@ -22,6 +22,7 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
       return surface(levels[i]!, u * turn, lift * (depth + Math.sin(Math.PI * v)));
     });
   };
+  const lapel = (t: number) => 0.68 * Math.max(0, (t - 0.521) / 0.479);
   const facing = (t: number) => 1.04 * Math.max(0, (t - 0.54) / 0.46) ** 1.25;
   const inset = rows(0.54, 1, 19);
   switch (detail) {
@@ -101,6 +102,116 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
     case "dress-sash":
       band(0.202, 0.269, 1.1);
       break;
+    case "lapel-opening": {
+      const levels = rows(0, 1, 35);
+      grid(levels.length - 1, 48, (i, u) => {
+        const t = levels[i]!;
+        const cut = lapel(t);
+        return surface(t, cut + (turn - 2 * cut) * u);
+      });
+      break;
+    }
+    case "medical-lapels":
+    case "notched-lapels": {
+      const clinic = detail === "medical-lapels";
+      const lapels = [[0.52, 0.012], [0.59, 0.114], [0.71, 0.24], [0.785, 0.339], [0.824, 0.427],
+        [0.845, 0.236], [0.859, 0.437], [0.914, 0.417], [0.958, 0.34], [1, 0.135]] as const;
+      for (const side of sides) {
+        grid(lapels.length - 1, 9, (i, u) => {
+          const [t, size] = lapels[i]!;
+          const angle = lapel(t) - 0.016 + u * size * (clinic ? 0.91 : 1.18);
+          return surface(t, side * angle, lift * (1.24 + 2.65 * Math.sin(u * Math.PI)));
+        }, side < 0);
+      }
+      const seam = rows(0, 0.518, 17);
+      grid(seam.length - 1, 5, (i, u) => surface(seam[i]!, (u - 0.5) * (clinic ? 0.044 : 0.112), lift * 1.02));
+      break;
+    }
+    case "welt-pockets":
+      for (const side of sides) {
+        grid(5, 12, (i, u) => surface(0.112 + u * 0.089 + i * 0.006, side * (0.48 + 0.512 * u),
+          lift * (1.8 + 1.1 * Math.sin(Math.PI * i / 5))), side < 0);
+      }
+      break;
+    case "pen-clips":
+      for (const start of [0.49, 0.57]) grid(5, 5, (i, u) => surface(0.661 + 0.018 * i,
+        start + 0.031 * u, lift * (3.1 + 0.44 * Math.sin(Math.PI * u))));
+      break;
+    case "double-buttons":
+    case "medical-buttons": {
+      const clinic = detail === "medical-buttons";
+      const radius = clinic ? 0.0105 : 0.016;
+      for (const angle of clinic ? [0] : [-0.235, 0.235]) {
+        for (const t of clinic ? [0.07, 0.179, 0.289, 0.399, 0.507] : [0.126, 0.381, 0.504]) {
+          grid(6, 14, (i, u) => {
+            const a = 0.002 + (Math.PI - 0.004) * i / 6;
+            const r = radius * Math.sin(a);
+            return surface(t + r * Math.sin(turn * u), angle + height * r * Math.cos(turn * u) / width,
+              lift * (2.7 + 0.83 * Math.cos(a)));
+          }, true);
+        }
+      }
+      break;
+    }
+    case "waist-belt":
+      band(0.232, 0.301, 1.72);
+      break;
+    case "belt-clasp":
+      for (const side of sides) {
+        grid(2, 8, (i, u) => surface(0.266 + side * (0.033 + 0.006 * i), (u - 0.5) * 0.38, lift * 3.7), side < 0);
+        grid(6, 3, (i, u) => surface(0.221 + 0.015 * i, side * (0.168 + 0.008 * u), lift * 3.8), side < 0);
+      }
+      break;
+    case "capelet":
+    case "robe-braid": {
+      const border = detail === "robe-braid";
+      for (const side of sides) {
+        grid(border ? 3 : 16, 32, (i, u) => {
+          const v = i / (border ? 3 : 16);
+          const a = Math.PI * u;
+          const start = 0.647 + 0.116 * Math.sin(a) - 0.019 * Math.cos(a);
+          const t = start + (border ? 0.016 * v : (1 - start) * v);
+          const loft = border ? 5.2 : 1.45 + 2.9 * (1 - v) ** 2;
+          return surface(t, side * a, lift * loft);
+        }, side < 0);
+        if (border) {
+          const middle = rows(0, 0.63, 17);
+          grid(middle.length - 1, 3, (i, u) => surface(middle[i]!, side * (0.046 + u * 0.029), lift * 2), side < 0);
+          grid(12, 4, (i, u) => surface(0.648 + 0.029 * i, side * (i * 0.065 + 0.062 * u), lift * 5.25), side < 0);
+        }
+      }
+      break;
+    }
+    case "brooch":
+    case "brooch-stone": {
+      const gem = detail === "brooch-stone";
+      grid(5, 8, (i, u) => {
+        const r = (gem ? 0.038 : 0.056) * (1 - i * 0.19);
+        return surface(0.665 + Math.sin(turn * u) * r, Math.cos(turn * u) * r * 2.6,
+          lift * (gem ? 6.95 + i * 0.46 : 5.6 + i * 0.23));
+      });
+      break;
+    }
+    case "robe-hem":
+      band(0.036, 0.051, 1.1);
+      band(0.061, 0.068, 1.1);
+      for (const side of sides) grid(18, 3, (i, u) =>
+        surface(0.069 + 0.931 * i / 18, side * (0.034 + u * 0.023), lift * 1.4), side < 0);
+      break;
+    case "breastplate":
+    case "armor-trim": {
+      const trim = detail === "armor-trim";
+      for (const [start, depth] of [[0.331, 0.09], [0.411, 0.084], [0.497, 0.194], [0.712, 0.131]] as const) {
+        for (const side of sides) grid(trim ? 2 : 8, 22, (i, u) => {
+          const v = i / (trim ? 2 : 8);
+          const a = u * 1.24;
+          const t = start + (trim ? 0.009 : depth) * v + (0.086 + start * 0.03) * Math.sin(a);
+          return surface(t, side * a, lift * (trim ? 3.92 : 1.29 + 2.15 * (1 - v)));
+        }, side < 0);
+      }
+      if (trim) band(0.944, 0.968, 1.05);
+      break;
+    }
     case "knit-body": {
       // 안쪽 옷의 깃과 무늬가 그대로 보이도록 V자 여밈 자체를 비운다.
       const levels = rows(0, 1, 32);
@@ -206,7 +317,7 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
         const back = (1 - Math.cos(a)) * 0.5;
         const roll = Math.sin(Math.PI * v);
         const t = 0.866 - 0.28 * back + v * (0.134 + 0.28 * back);
-        const [x, y, z] = surface(t, a, lift + width * (0.024 + 0.33 * back ** 1.8) * roll);
+        const [x, y, z] = surface(t, a, lift + width * (0.024 + 0.255 * back ** 1.8) * roll);
         return [x, y + height * 0.055 * v * back, z];
       });
       break;

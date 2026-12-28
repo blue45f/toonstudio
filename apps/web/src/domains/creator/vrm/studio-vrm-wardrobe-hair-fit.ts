@@ -40,6 +40,7 @@ function garmentSurface(metrics: WardrobeMetrics, slots: FittedLayers) {
   }
   if (!shells.length) return null;
   const gap = Math.min(0.008, metrics.shoulderW * 0.03);
+  const hooded = slots.outer?.itemId === "robe" || slots.outer?.itemId === "hoodie";
   return (x: number, y: number, side: number) => {
     let depth = 0;
     for (const shell of shells) {
@@ -50,7 +51,13 @@ function garmentSurface(metrics: WardrobeMetrics, slots: FittedLayers) {
         const lateral = (x - lerp(a.x, b.x, t)) / lerp(a.width, b.width, t);
         // 팔 앞을 타고 내려온 가닥은 몸판 타원의 옆 끝에서도 소매 안으로 꺾지 않는다.
         const arc = Math.sqrt(Math.max(0.49, 1 - lateral * lateral));
-        depth = Math.max(depth, side * lerp(a.z, b.z, t) + lerp(a.depth, b.depth, t) * arc + gap);
+        // 접어 내린 후드는 뒷목에서 어깨뼈까지 한 겹 더 솟는다.
+        let fold = 0;
+        if (hooded && side < 0) {
+          const rise = MathUtils.clamp((y / metrics.spineToNeck - 0.408) / 0.66, 0, 1);
+          fold = metrics.shoulderW * 0.31 * Math.sin(Math.PI * rise);
+        }
+        depth = Math.max(depth, side * lerp(a.z, b.z, t) + (lerp(a.depth, b.depth, t) + fold) * arc + gap);
         break;
       }
     }
@@ -79,7 +86,7 @@ function drape(
     if (!(delta > 0)) continue;
     const band = Math.floor(y / step) + margin;
     const curve = z > 0 ? front : back;
-    const shift = Math.min(delta, width * (z > 0 ? 0.36 : 0.24));
+    const shift = Math.min(delta, width * (z > 0 ? 0.36 : 0.33));
     curve[band] = Math.max(curve[band] ?? 0, shift);
     curve[band + 1] = Math.max(curve[band + 1] ?? 0, shift);
     contact = true;

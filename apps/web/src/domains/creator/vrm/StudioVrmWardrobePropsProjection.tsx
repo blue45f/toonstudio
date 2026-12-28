@@ -48,6 +48,7 @@ import {
 } from "./studio-vrm-skinned-garment";
 import { createStudioVrmSurfaceVertexSampler } from "./studio-vrm-surface-vertex-sampler";
 import { useStudioVrmBackpackStraps } from "./useStudioVrmBackpackStraps";
+import { paintStudioVrmGarmentSeams } from "./studio-vrm-garment-seams";
 import { useStudioVrmWardrobeHair } from "./useStudioVrmWardrobeHair";
 import type { StudioVrmGarmentFitReport } from "./studio-vrm-garment-fit";
 import { useStudioVrmGarmentRegionMaterials } from "./useStudioVrmGarmentRegionMaterials";
@@ -1087,6 +1088,7 @@ function assembleSkinnedGarment(
   if (!built.surface) {
     disposeGarmentMaterials(materials);
   } else {
+    paintStudioVrmGarmentSeams(built.surface.mesh.geometry, parts, materials);
     if (materials[0]) attachStudioVrmGarmentOutlineMesh(built.surface.mesh, materials[0], profile);
     if (name === "wardrobe:outer:blazer" && materials[0]) attachStudioVrmBlazerUnderarm(vrm, built.surface.mesh, materials[0]);
     syncStudioVrmCustomPartToActiveVrm(built.surface.mesh, vrm);

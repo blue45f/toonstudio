@@ -5,6 +5,9 @@ export type GarmentPanelDetail =
   | "sailor-collar" | "sailor-piping" | "ribbon" | "dress-collar" | "dress-sash"
   | "shirt-placket" | "shirt-buttons" | "shirt-collar"
   | "knit-body" | "knit-piping" | "knit-inset" | "knit-edge" | "knit-buttons" | "knit-pockets" | "knit-hem"
+  | "lapel-opening" | "medical-lapels" | "notched-lapels" | "welt-pockets" | "pen-clips"
+  | "double-buttons" | "medical-buttons" | "waist-belt" | "belt-clasp"
+  | "capelet" | "robe-braid" | "brooch" | "brooch-stone" | "robe-hem" | "breastplate" | "armor-trim"
   | "zip-tape" | "zip-teeth" | "zip-pockets" | "folded-hood"
   | "rib-lines" | "waistband" | "fly" | "side-pockets" | "seat-inset";
 
@@ -53,7 +56,7 @@ export function everydayPanels(itemId: string, shell: GarmentPart): GarmentPart[
 /** 덮인 장식은 겉감 위로 비치지 않게 재단에서 빼고 열린 곳에서는 안옷 자체를 보여 준다. */
 export function coveredShirtPanels(parts: GarmentPart[], outer?: string) {
   if (!outer) return parts;
-  const open = outer === "cardigan" || outer === "blazer";
+  const open = ["cardigan", "blazer", "coat", "labcoat"].includes(outer);
   return parts.filter(({ shape }) => {
     if (shape.kind !== "lathe" || !shape.detail) return true;
     if (!open) return false;
@@ -69,6 +72,35 @@ export function cardiganPanels(shell: GarmentPart, layered = false): GarmentPart
     panel(shell, "knit-pockets", "pocket"),
     panel(shell, "knit-buttons", "button", "#f8d58e"),
     panel(shell, "knit-hem", "hem"),
+  ];
+}
+
+/** 긴 겉옷은 가슴의 여밈과 골반 아래 자락을 따로 재단해 상체를 굽혀도 단추가 떠 있지 않게 한다. */
+export function tailoredOuterPanels(
+  id: "coat" | "robe" | "labcoat" | "armor", shell: GarmentPart, skirt: GarmentPart | null, layered: boolean,
+): GarmentPart[] {
+  const brass = (detail: GarmentPanelDetail, region: ColorRegion, color = "#d9ad62") =>
+    ({ ...panel(shell, detail, region, color), roughness: 0.42, metalness: 0.4 });
+  if (id === "armor") return [
+    shell, panel(shell, "breastplate", "body"), brass("armor-trim", "shoulder"),
+    { ...panel(shell, "waist-belt", "belt", "#46382f"), roughness: 0.84, metalness: 0.12 },
+    brass("belt-clasp", "belt"),
+  ];
+  if (!skirt) throw new Error("긴 겉옷의 아래 자락이 없습니다.");
+  if (id === "robe") return [
+    shell, skirt, panel(shell, "folded-hood", "hood"), panel(shell, "capelet", "hood", "#54406e"),
+    panel(shell, "robe-braid", "hood", "#e4c484"), brass("brooch", "hood"),
+    panel(shell, "brooch-stone", "hood", "#289585"), panel(skirt, "robe-hem", "hood", "#d9b574"),
+  ];
+  const body = layered ? panel(shell, "lapel-opening", "body") : shell;
+  if (id === "labcoat") return [
+    body, skirt, panel(shell, "medical-lapels", "collar", "#dfe8f5"),
+    panel(shell, "knit-pockets", "pocket"), panel(shell, "breast-pocket", "pocket"),
+    panel(shell, "pen-clips", "collar", "#37617c"), panel(shell, "medical-buttons", "collar", "#a2b3c4"),
+  ];
+  return [body, skirt, panel(shell, "notched-lapels", "collar", "#5b3c35"),
+    panel(shell, "welt-pockets", "body"), brass("double-buttons", "collar"),
+    panel(shell, "waist-belt", "collar", "#52382e"), brass("belt-clasp", "collar"),
   ];
 }
 
