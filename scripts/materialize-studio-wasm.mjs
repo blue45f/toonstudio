@@ -12,6 +12,9 @@ import { collectVelloBuildSource, velloSha256 } from "./vello-artifact-contract.
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MANIFEST_PATH = "config/studio-wasm-artifacts.json";
 const DOWNLOAD_TIMEOUT_MS = 30_000;
+const DOWNLOAD_CONCURRENCY = 4;
+const MAX_DOWNLOAD_CONCURRENCY = 16;
+const MAX_BROTLI_LENGTH_OVERHEAD_BYTES = 1024;
 const RETRYABLE_DOWNLOAD_STATUSES = new Set([429, 500, 502, 503, 504]);
 const RETRYABLE_TRANSPORT_CODES = new Set([
   "EAI_AGAIN", "ECONNRESET", "ETIMEDOUT",
@@ -221,8 +224,21 @@ async function abortable(promise, signal) {
 }
 
 async function readDownload(response, artifact, signal) {
+  const contentEncoding = (response.headers.get("content-encoding") ?? "").trim().toLowerCase();
   const length = response.headers.get("content-length");
-  if (length !== null && (!/^\d+$/u.test(length) || Number(length) !== artifact.byteLength)) fail(`다운로드 크기가 고정값과 다릅니다: ${artifact.path}`);
+  if (contentEncoding === "" || contentEncoding === "identity") {
+    if (length !== null && (!/^\d+$/u.test(length) || Number(length) !== artifact.byteLength)) fail(`다운로드 크기가 고정값과 다릅니다: ${artifact.path}`);
+  } else if (contentEncoding === "br") {
+    // fetch()는 br 본문을 투명하게 해제하지만 Content-Length 헤더는 압축 전송 크기를 유지한다.
+    if (length !== null) {
+      const wireBytes = /^\d+$/u.test(length) ? Number(length) : NaN;
+      if (!Number.isSafeInteger(wireBytes) || wireBytes < 1 || wireBytes > artifact.byteLength + MAX_BROTLI_LENGTH_OVERHEAD_BYTES) {
+        fail(`다운로드 크기가 고정값과 다릅니다: ${artifact.path}`);
+      }
+    }
+  } else {
+    fail(`허용하지 않은 다운로드 인코딩입니다(${contentEncoding}): ${artifact.path}`);
+  }
   if (!response.body) fail(`다운로드 본문이 없습니다: ${artifact.path}`);
   const reader = response.body.getReader(), bytes = Buffer.alloc(artifact.byteLength);
   let received = 0;
@@ -240,19 +256,37 @@ async function readDownload(response, artifact, signal) {
   return bytes;
 }
 
-async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs) {
+function waitForRetry(delayMs, signal) {
+  if (signal?.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolveDelay, rejectDelay) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      rejectDelay(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolveDelay();
+    }, delayMs);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, parentSignal) {
+  if (parentSignal?.aborted) throw parentSignal.reason;
   const casUrl = new URL(`${storage.pathPrefix}/${artifact.sha256}.wasm`, storage.origin);
   if (casUrl.origin !== CAS_ORIGIN || casUrl.username || casUrl.password || casUrl.hash) {
     fail("허용하지 않은 R2 CAS 다운로드 주소입니다.");
   }
   const controller = new AbortController();
+  const onParentAbort = () => controller.abort(parentSignal.reason);
+  parentSignal?.addEventListener("abort", onParentAbort, { once: true });
   const timer = setTimeout(() => controller.abort(new WasmDownloadTimeoutError(`WASM 다운로드 시간 초과: ${artifact.path}`)), timeoutMs);
   try {
     const response = await abortable(fetchImpl(casUrl.href, {
       redirect: "manual",
       signal: controller.signal,
       credentials: "omit",
-      headers: { "accept-encoding": "identity" },
+      headers: { "accept-encoding": "br" },
     }), controller.signal);
     if (response.status >= 300 && response.status < 400) {
       if (response.body) await abortable(response.body.cancel().catch(() => {}), controller.signal);
@@ -264,21 +298,55 @@ async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs) {
       fail(`R2 CAS 다운로드 HTTP ${response.status}: ${artifact.path}`);
     }
     return await readDownload(response, artifact, controller.signal);
-  } finally { clearTimeout(timer); controller.abort(); }
+  } finally {
+    clearTimeout(timer);
+    parentSignal?.removeEventListener("abort", onParentAbort);
+    controller.abort();
+  }
 }
 
-async function downloadArtifact(artifact, storage, fetchImpl, timeoutMs) {
+async function downloadArtifact(artifact, storage, fetchImpl, timeoutMs, parentSignal) {
   for (let attempt = 0; attempt < MAX_DOWNLOAD_ATTEMPTS; attempt += 1) {
+    if (parentSignal?.aborted) throw parentSignal.reason;
     try {
-      return await downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs);
+      return await downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, parentSignal);
     } catch (error) {
+      if (parentSignal?.aborted) throw error;
       const retryable = error instanceof WasmDownloadTimeoutError || Boolean(error?.retryableHttpStatus)
         || isRetryableTransportError(error);
       if (!retryable || attempt === MAX_DOWNLOAD_ATTEMPTS - 1) throw error;
-      await new Promise((resolveDelay) => setTimeout(resolveDelay, retryDelayMs(attempt, timeoutMs)));
+      await waitForRetry(retryDelayMs(attempt, timeoutMs), parentSignal);
     }
   }
   fail("다운로드가 완료되지 않았습니다.");
+}
+
+async function downloadArtifacts(missing, storage, fetchImpl, timeoutMs, concurrency) {
+  if (missing.length === 0) return [];
+  const results = new Array(missing.length);
+  const batchController = new AbortController();
+  let nextIndex = 0;
+  let firstError;
+  const workerCount = Math.min(concurrency, missing.length);
+  const worker = async () => {
+    while (!batchController.signal.aborted) {
+      const index = nextIndex;
+      if (index >= missing.length) break;
+      nextIndex += 1;
+      const artifact = missing[index];
+      try {
+        const bytes = await downloadArtifact(artifact, storage, fetchImpl, timeoutMs, batchController.signal);
+        results[index] = { artifact, bytes };
+      } catch (error) {
+        if (firstError === undefined) firstError = error;
+        batchController.abort(firstError);
+        break;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  if (firstError !== undefined) throw firstError;
+  return results;
 }
 
 function publishArtifact(root, artifact, bytes) {
@@ -298,18 +366,19 @@ function publishArtifact(root, artifact, bytes) {
 
 /** 검증된 R2 CAS 파일만 원래 정적 자산 경로에 놓으며 기존 잘못된 파일은 덮어쓰지 않는다. */
 export async function materializeStudioWasm({
-  root = ROOT, checkOnly = false, fetchImpl = globalThis.fetch, timeoutMs = DOWNLOAD_TIMEOUT_MS,
+  root = ROOT, checkOnly = false, fetchImpl = globalThis.fetch,
+  timeoutMs = DOWNLOAD_TIMEOUT_MS, concurrency = DOWNLOAD_CONCURRENCY,
 } = {}) {
   root = resolve(root);
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > DOWNLOAD_TIMEOUT_MS) fail("다운로드 제한 시간은 1~30000ms여야 합니다.");
+  if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > MAX_DOWNLOAD_CONCURRENCY) {
+    fail(`다운로드 동시 실행 수는 1~${MAX_DOWNLOAD_CONCURRENCY}여야 합니다.`);
+  }
   const manifest = readManifest(root);
   const validated = validateStudioWasmManifest(manifest, { root });
   const missing = validated.artifacts.filter((artifact) => !verifyExisting(root, artifact));
   if (checkOnly && missing.length) fail(`누락된 산출물 ${missing.length}개가 있습니다. pnpm run prepare:studio-wasm을 실행하세요.`);
-  const downloads = [];
-  for (const artifact of missing) {
-    downloads.push({ artifact, bytes: await downloadArtifact(artifact, validated.storage, fetchImpl, timeoutMs) });
-  }
+  const downloads = await downloadArtifacts(missing, validated.storage, fetchImpl, timeoutMs, concurrency);
   if (!isDeepStrictEqual(manifest, readManifest(root))) fail("다운로드 중 매니페스트가 변경됐습니다.");
   validateStudioWasmManifest(manifest, { root });
   for (const artifact of validated.artifacts) {

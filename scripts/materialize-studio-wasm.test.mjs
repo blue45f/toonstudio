@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { brotliCompressSync } from "node:zlib";
 
 import {
   STUDIO_WASM_ARTIFACTS, collectStudioWasmSource, main,
@@ -67,7 +69,7 @@ function fixture(t) {
     assert.ok(casBytes.has(casFileName), url);
     assert.equal(options.redirect, "manual");
     assert.equal(options.credentials, "omit");
-    assert.equal(options.headers?.["accept-encoding"], "identity");
+    assert.equal(options.headers?.["accept-encoding"], "br");
     return new Response(casBytes.get(casFileName), { headers: { "content-length": String(casBytes.get(casFileName).length) } });
   };
   save();
@@ -286,8 +288,9 @@ test("다운로드 오류·손상·잘린 바이트·초과 스트림은 어떤 
 test("해시가 맞아도 WASM이 아닌 다운로드를 거부한다", async (t) => {
   const f = fixture(t), artifact = f.manifest.artifacts[0], bytes = Buffer.from("not wasm data");
   artifact.sha256 = sha256(bytes); artifact.byteLength = bytes.length; f.save();
+  for (const other of f.manifest.artifacts.slice(1)) f.install(other);
   await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl: async () => new Response(bytes) }), /WASM 헤더/u);
-  assert.ok(absent(f));
+  assert.equal(existsSync(join(f.root, artifact.path)), false);
 });
 
 test("잘게 분할된 스트림도 정확한 순서로 고정 버퍼에 담아 검증한다", async (t) => {
@@ -306,20 +309,22 @@ test("잘린 응답을 미리 할당한 버퍼의 0 바이트로 보충하지 �
   const f = fixture(t), artifact = f.manifest.artifacts[0];
   const bytes = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0, 0, 0, 0, 0]);
   artifact.sha256 = sha256(bytes); artifact.byteLength = bytes.length; f.save();
+  for (const other of f.manifest.artifacts.slice(1)) f.install(other);
   await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl: async () => new Response(bytes.subarray(0, 8)) }), /크기가 부족/u);
-  assert.ok(absent(f));
+  assert.equal(existsSync(join(f.root, artifact.path)), false);
 });
 
 test("R2 CAS 다운로드에서의 모든 HTTP 리다이렉트를 거부하고 게시하지 않는다", async (t) => {
   for (const status of [301, 302, 303, 307, 308]) {
     const f = fixture(t);
+    for (const artifact of f.manifest.artifacts.slice(1)) f.install(artifact);
     let calls = 0;
     await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl: async (url) => {
       calls += 1;
       return new Response(null, { status, headers: { location: url } });
     } }), /허용하지 않은 다운로드 리다이렉트/u);
     assert.equal(calls, 1);
-    assert.ok(absent(f));
+    assert.equal(existsSync(join(f.root, f.manifest.artifacts[0].path)), false);
   }
 });
 
@@ -378,11 +383,14 @@ test("동시 작업자가 게시한 정상 파일을 보존하고 새 파일만 
   assert.equal(result.verified, STUDIO_WASM_ARTIFACTS.length);
 });
 
-test("명령행의 알 수 없는 옵션과 잘못된 제한 시간을 거부한다", async (t) => {
+test("명령행의 알 수 없는 옵션과 잘못된 제한 시간·동시 실행 수를 거부한다", async (t) => {
   const f = fixture(t);
   await assert.rejects(main(["--skip-integrity"]), /사용법/u);
   for (const timeoutMs of [0, -1, 30_001, Infinity, 1.5]) {
     await assert.rejects(materializeStudioWasm({ root: f.root, timeoutMs, fetchImpl: noNetwork }), /제한 시간/u);
+  }
+  for (const concurrency of [0, -1, 17, Infinity, 1.5]) {
+    await assert.rejects(materializeStudioWasm({ root: f.root, concurrency, fetchImpl: noNetwork }), /동시 실행 수/u);
   }
 });
 
@@ -404,6 +412,7 @@ test("일시적 504·429 응답은 재시도해 복구하고 404는 즉시 중�
   assert.equal(attemptsByAsset.get(targetCasFile), 3);
 
   const persistent = fixture(t);
+  for (const artifact of persistent.manifest.artifacts.slice(1)) persistent.install(artifact);
   let sticky504Calls = 0;
   await assert.rejects(
     materializeStudioWasm({
@@ -419,6 +428,7 @@ test("일시적 504·429 응답은 재시도해 복구하고 404는 즉시 중�
   assert.equal(sticky504Calls, 4);
 
   const notFound = fixture(t);
+  for (const artifact of notFound.manifest.artifacts.slice(1)) notFound.install(artifact);
   let calls404 = 0;
   await assert.rejects(
     materializeStudioWasm({
@@ -454,6 +464,7 @@ test("전송 연결 시간 초과와 연결 끊김은 재시도하되 인증서 
   assert.equal(attempts, STUDIO_WASM_ARTIFACTS.length + errors.length);
 
   const invalid = fixture(t);
+  for (const artifact of invalid.manifest.artifacts.slice(1)) invalid.install(artifact);
   let calls = 0;
   await assert.rejects(materializeStudioWasm({
     root: invalid.root,
@@ -466,4 +477,97 @@ test("전송 연결 시간 초과와 연결 끊김은 재시도하되 인증서 
     },
   }), /fetch failed/u);
   assert.equal(calls, 1);
+});
+
+test("다운로드는 최대 동시 실행 수 4로 제한되고 실패 시 진행 중인 형제 요청을 중단한다", async (t) => {
+  const f = fixture(t);
+  let active = 0;
+  let maxActive = 0;
+  const completed = [];
+  const result = await materializeStudioWasm({
+    root: f.root,
+    fetchImpl: async (url, options) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 12));
+      active -= 1;
+      completed.push(new URL(url).pathname.split("/").at(-1));
+      return f.fetchImpl(url, options);
+    },
+  });
+  assert.equal(result.created, STUDIO_WASM_ARTIFACTS.length);
+  assert.equal(maxActive, 4);
+  assert.equal(completed.length, STUDIO_WASM_ARTIFACTS.length);
+
+  const abortedFixture = fixture(t);
+  const signals = [];
+  await assert.rejects(
+    materializeStudioWasm({
+      root: abortedFixture.root,
+      timeoutMs: 500,
+      fetchImpl: async (url, options) => {
+        signals.push(options.signal);
+        if (signals.length === 1) {
+          await new Promise((resolveDelay) => setTimeout(resolveDelay, 10));
+          return new Response(null, { status: 404 });
+        }
+        return new Promise((_, reject) => {
+          options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+        });
+      },
+    }),
+    /HTTP 404/u,
+  );
+  assert.equal(signals.length >= 2, true);
+  assert.ok(signals.every((signal) => signal.aborted));
+  assert.ok(absent(abortedFixture));
+});
+
+test("accept-encoding: br 응답의 압축 전송과 비정상 헤더·크기를 정확히 검증한다", async (t) => {
+  const f = fixture(t);
+  const artifact = f.manifest.artifacts[0];
+  const raw = Buffer.concat([Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]), Buffer.alloc(4096, 0x41)]);
+  artifact.sha256 = sha256(raw);
+  artifact.byteLength = raw.byteLength;
+  f.save();
+  for (const other of f.manifest.artifacts.slice(1)) f.install(other);
+  const compressed = brotliCompressSync(raw);
+  assert.ok(compressed.byteLength < raw.byteLength);
+
+  const server = createServer((req, res) => {
+    assert.equal(req.headers["accept-encoding"], "br");
+    res.writeHead(200, {
+      "content-type": "application/wasm",
+      "content-encoding": "br",
+      "content-length": String(compressed.byteLength),
+    });
+    res.end(compressed);
+  });
+  await new Promise((resolveListen) => server.listen(0, "127.0.0.1", resolveListen));
+  (t.onTestFinished ?? t.after.bind(t))(() => server.close());
+  const { port } = server.address();
+
+  const result = await materializeStudioWasm({
+    root: f.root,
+    fetchImpl: (url, options) => globalThis.fetch(`http://127.0.0.1:${port}${new URL(url).pathname}`, options),
+  });
+  assert.equal(result.created, 1);
+  assert.ok(readFileSync(join(f.root, artifact.path)).equals(raw));
+
+  for (const headers of [
+    { "content-encoding": "gzip", "content-length": String(raw.byteLength) },
+    { "content-encoding": "br", "content-length": "999999999" },
+    { "content-encoding": "br", "content-length": "0" },
+  ]) {
+    const bad = fixture(t);
+    for (const other of bad.manifest.artifacts.slice(1)) bad.install(other);
+    await assert.rejects(
+      materializeStudioWasm({
+        root: bad.root,
+        fetchImpl: async () => new Response(bad.bytes.get(bad.manifest.artifacts[0].assetName), { headers }),
+      }),
+      /허용하지 않은 다운로드 인코딩|다운로드 크기가 고정값과 다릅니다/u,
+    );
+    assert.equal(existsSync(join(bad.root, bad.manifest.artifacts[0].path)), false);
+  }
 });
