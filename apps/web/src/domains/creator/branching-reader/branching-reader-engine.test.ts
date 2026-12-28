@@ -2,7 +2,7 @@ import {
   BranchingNarrativeGraphSchema,
   computeBranchingNarrativeVersion,
   type BranchingNarrativeGraph,
-} from "@toonstudio/contracts";
+} from "@toonstudio/contracts/branching-narrative-graph";
 import { describe, expect, it } from "vitest";
 
 import {

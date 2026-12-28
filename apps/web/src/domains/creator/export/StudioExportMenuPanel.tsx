@@ -1427,6 +1427,7 @@ export function StudioExportMenuPanel({
       <StudioExportBookLayoutSection
         bookLayoutSpec={bookLayoutSpec}
         setBookLayoutSpec={setBookLayoutSpec}
+        sourceWorkId={sourceWorkId}
       />
 
       <StudioExportEpubAndShieldHost
