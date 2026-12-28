@@ -107,7 +107,12 @@ test("Graphite 실제 화면 회귀는 PR·스케줄·수동 desktop에서 실�
   const browser = workflow.jobs.browser;
   assert.equal(browser["timeout-minutes"], 100);
   assert.ok(browser.steps.some((step) => step.uses === "./.github/actions/setup-toonstudio"));
-  assert.ok(browser.steps.some((step) => step.run === "pnpm exec playwright install --with-deps chromium"));
+  assert.ok(browser.steps.some(
+    (step) => typeof step.run === "string"
+      && step.run.includes("steps.playwright-cache.outputs.cache-hit")
+      && step.run.includes("pnpm exec playwright install-deps chromium")
+      && step.run.includes("pnpm exec playwright install --with-deps chromium"),
+  ));
   const regression = browser.steps.find((step) => step.run === "node scripts/verify-studio-graphite-coverage.mjs");
   assert.equal(regression?.if, "${{ !cancelled() && matrix.suite == 'desktop' }}");
   assert.notEqual(regression?.["continue-on-error"], true);
