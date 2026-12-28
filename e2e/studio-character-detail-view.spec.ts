@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
-import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, stageFrame, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
@@ -202,12 +202,24 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(open).toBeEnabled({ timeout: PREPARE });
         await expect(open).toBeInViewport({ ratio: 0.97 });
       };
+      // 확대를 닫을 때 카메라와 정지 화면 해상도가 차례로 복원된다.
+      // 전환 중인 프레임을 다음 실행 취소의 기준으로 삼지 않는다.
+      const stableSample = async (region: "full" | "center") => {
+        let previous = stageFrame(await canvas.screenshot());
+        await expect.poll(async () => {
+          const sample = stageFrame(await canvas.screenshot());
+          const delta = changedArea(previous[region], sample[region]);
+          previous = sample;
+          return delta;
+        }, { timeout: 25_000 }).toBeLessThan(0.008);
+        return previous;
+      };
       const inspect = async (button: string, name: string) => {
-        const before = await frameSample(canvas);
+        const before = await stableSample("full");
         await activate(open);
         await expect(close).toHaveAccessibleName("원래 구도로 돌아가기");
         await expect(camera(button)).toHaveAttribute("aria-pressed", "true");
-        await expect.poll(async () => changedArea(before, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.08);
+        await expect.poll(async () => changedArea(before.full, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.08);
         await page.screenshot({ path: info.outputPath(name + ".png") });
         return before;
       };
@@ -245,7 +257,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect.poll(async () => changedArea(fromLeft, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.04);
         await page.screenshot({ path: info.outputPath("face-right.png") });
         await checkStageAssistantLayout(page, info, "detail-face", "character");
-        await restore(beforeFace);
+        await restore(beforeFace.full);
         await show("hair", "hair", "헤어");
         const beforeHair = await inspect("헤어 정면", "front");
         for (const [label, view] of [["헤어 측면", "profile"], ["헤어 후면", "back"]]) {
@@ -258,7 +270,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await page.screenshot({ path: info.outputPath(view + ".png") });
         }
         await checkStageAssistantLayout(page, info, "detail-hair", "character");
-        await restore(beforeHair);
+        await restore(beforeHair.full);
         await show("pose", "hand-pose", "손");
         const detailBar = editor.locator("[data-character-shaper-camera-pill-bar][data-detail-camera]");
         await expect(detailBar).toBeVisible();
@@ -274,14 +286,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(sides.getByRole("button", { name: "왼손" }));
         await expect(camera("왼손 확대")).toHaveAttribute("aria-pressed", "true");
         const readFingers = () => frameSample(canvas, "center");
-        // 손 확대 전환과 해상도 조절이 끝난 뒤 기준 손을 기록한다.
-        let initialFingers = await readFingers();
-        await expect.poll(async () => {
-          const sample = await readFingers();
-          const delta = changedArea(initialFingers, sample);
-          initialFingers = sample;
-          return delta;
-        }, { timeout: 25_000 }).toBeLessThan(0.008);
+        const initialFingers = (await stableSample("center")).center;
         await page.screenshot({ path: info.outputPath("finger-start.png") });
         const peace = editor.locator('[data-character-slot-card="hand-pose:peace"]');
         await activate(peace);
@@ -392,10 +397,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await checkStageAssistantLayout(page, info, "raised-peace", "character");
         await activate(close);
         await expect(camera("전신")).toHaveAttribute("aria-pressed", "true");
-        await expect.poll(async () => changedArea(beforeHand, await frameSample(canvas)), { timeout: 25_000 }).toBeGreaterThan(0.01);
+        // 와이드 화면에서 양옆 여백까지 세면 팔이 차지하는 표본이 15개뿐이다.
+        // 같은 캡처에서 인물 중심의 변화와 되돌린 뒤 전신 구도까지 모두 확인한다.
+        await expect.poll(async () => changedArea(beforeHand.center, await frameSample(canvas, "center")), { timeout: 25_000 }).toBeGreaterThan(0.01);
         await page.screenshot({ path: info.outputPath("raised-full.png") });
         await activate(undo);
-        await expect.poll(async () => changedArea(beforeHand, await frameSample(canvas)), { timeout: 25_000 }).toBeLessThan(0.01);
+        await expect.poll(async () => {
+          const restored = stageFrame(await canvas.screenshot());
+          return Math.max(changedArea(beforeHand.full, restored.full), changedArea(beforeHand.center, restored.center));
+        }, { timeout: 25_000 }).toBeLessThan(0.01);
         await expect(peace).toHaveAttribute("aria-pressed", "true");
         await page.screenshot({ path: info.outputPath("restored.png") });
         await activate(sides.getByRole("button", { name: "왼손" }));
