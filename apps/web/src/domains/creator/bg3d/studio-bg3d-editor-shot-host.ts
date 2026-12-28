@@ -7,6 +7,7 @@ import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { createStageFramingExport, framingExportIssue } from "./studio-stage-framing-export";
+import { readStageAutomaticAspect } from "./studio-stage-framing-viewport";
 import { createStageShotFileExport, stageShotCastReady } from "./studio-stage-shot-file";
 import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
 import { createStudioBg3dShotAspectCommand, studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
@@ -492,7 +493,9 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
   };
   h.exportSavedShotsAsZip = createStudioBg3dShotBatchExportRunner(batch);
   h.framingExportIssue = framingExportIssue(batch);
-  h.exportMarkedFramingAsZip = createStageFramingExport(batch, createStudioBg3dShotBatchExportRunner);
+  h.exportMarkedFramingAsZip = createStageFramingExport({
+    ...batch, readStageAutomaticAspect: () => readStageAutomaticAspect(h.mainViewTrackRef.current),
+  }, createStudioBg3dShotBatchExportRunner);
   const readFileScene = () => {
     const source = readCurrentCanonicalSceneForShot();
     if (!source) return null;

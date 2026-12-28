@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
+import { STUDIO_STAGE_AUTO_FRAMING_PROFILE, STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
 import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext, type StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
@@ -479,6 +479,46 @@ describe("도우미의 표시한 구도 렌더", () => {
     expect(s.complete).not.toHaveBeenCalled();
     expect(s.download).not.toHaveBeenCalled();
     expect(s.context.captureInFlightRef.current).toBe(false);
+  });
+
+  it.each(["취소", "바깥 크기 변경"])("세로 편집 중 화면 맞춤 컷은 바깥 비율로 촬영하고 %s 시 문서와 카메라를 복원한다", async reason => {
+    const s = fixture(), source = s.context.sceneBaseDocument;
+    const document = normalizeStudioBg3dSceneDocument({
+      ...source, output: { ...source.output, exportAspectRatio: 9 / 16 },
+      shots: source.shots?.map(shot => shot.id === "portrait" ? { ...shot, output: { exportAspectRatio: null } } : shot),
+    });
+    s.context.setSceneBaseDocument(document);
+    const adapter = s.captureRef.current.adapter, camera = s.f.readCamera();
+    if (!adapter || !("aspect" in camera)) throw new Error("세로 카메라가 필요해요.");
+    vi.spyOn(adapter, "getSourceSize").mockReturnValue({ width: 900, height: 1600 });
+    camera.aspect = 9 / 16;
+    expect(s.context.viewportApiRef.current?.applyView(document.camera)).toBe(true);
+    const view = s.f.readView(), projection = camera.projectionMatrix.clone();
+    let automaticAspect = 4 / 3;
+    const save = createStageFramingExport({ ...s.context, sceneBaseDocument: document,
+      readStageAutomaticAspect: () => automaticAspect }, createStudioBg3dShotBatchExportRunner);
+    const run = save(["portrait", "wide"]);
+    const request = await s.waitForSubmission();
+    const plan = s.context.shotBatchRecoveryRef.current?.plan;
+    expect(plan?.captureOwner).toMatchObject({ framingProfileId: STUDIO_STAGE_AUTO_FRAMING_PROFILE,
+      sourceWidth: 900, sourceHeight: 1600, exportAspectRatio: 4 / 3 });
+    expect(plan?.shots.map(shot => shot.capture.exportAspectRatio)).toEqual([null, 2]);
+    expect(request.width / request.height).toBeCloseTo(4 / 3, 2);
+    expect(camera.aspect).toBeCloseTo(4 / 3, 10);
+    if (reason === "취소") {
+      s.context.shotBatchAbortRef.current?.abort();
+      s.gpu.reject(new DOMException("취소", "AbortError"));
+    } else {
+      automaticAspect = 1;
+      s.settle(request);
+    }
+    await expect(run).resolves.toBe("stopped");
+    expect(s.context.physicsRuntimeSourceRef.current.document).toBe(document);
+    expect(document.shots?.[0]?.output?.exportAspectRatio).toBeNull();
+    expect(s.f.readView()).toEqual(view);
+    expect(camera.projectionMatrix.equals(projection)).toBe(true);
+    expect(s.complete).not.toHaveBeenCalled();
+    expect(s.download).not.toHaveBeenCalled();
   });
 
   it("실제 고해상도 촬영 도중 취소해도 다운로드하거나 작업 카메라와 고급 설정을 덮어쓰지 않는다", async () => {

@@ -1,4 +1,4 @@
-import { STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
+import { STUDIO_STAGE_AUTO_FRAMING_PROFILE, STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
@@ -83,6 +83,12 @@ describe("배치 캡처의 실제 카메라 프레임", () => {
     expect(camera.projectionMatrix.equals(portrait)).toBe(true);
     expect(camera.view).toEqual(lens);
     await withStudioBg3dShotCaptureFrame({ ...input, capture: captureSpec(null) }, async () => {
+      expect(camera.projectionMatrix.equals(portrait)).toBe(true);
+    });
+    const automatic: StudioBg3dShotBatchCaptureOwner = { ...owner, framingProfileId: STUDIO_STAGE_AUTO_FRAMING_PROFILE, exportAspectRatio: 16 / 9 };
+    await withStudioBg3dShotCaptureFrame({ ...input, owner: automatic, capture: captureSpec(null) }, render);
+    expect(camera.projectionMatrix.equals(portrait)).toBe(true);
+    await withStudioBg3dShotCaptureFrame({ ...input, owner: automatic, capture: captureSpec(9 / 16) }, async () => {
       expect(camera.projectionMatrix.equals(portrait)).toBe(true);
     });
     const submit = vi.fn(async () => true);
