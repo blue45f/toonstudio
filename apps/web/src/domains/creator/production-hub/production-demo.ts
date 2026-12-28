@@ -173,16 +173,16 @@ export function createProductionDemoProject(): ProductionProjectAggregate {
       status: "active" as const,
     },
   ];
-
+  const coreTeamStartedAt = "2026-08-01T00:00:00.000Z";
   const assignments = [
-    ...base.assignments,
+    ...base.assignments.map((role) => role.id === producerAssignmentId ? { ...role, startsAt: coreTeamStartedAt } : role),
     {
       id: "assignment-story",
       projectId: PROJECT_ID,
       partyId: "party-story",
       roleType: "story-lead" as const,
       scope: project,
-      startsAt: "2026-08-01T00:00:00.000Z",
+      startsAt: coreTeamStartedAt,
       endsAt: null,
       capabilities: ["edit-narrative", "approve-story-lock", "review-visual-intent"],
       agreementRevisionRef: "agreement-creators-r3",
@@ -196,7 +196,7 @@ export function createProductionDemoProject(): ProductionProjectAggregate {
       partyId: "party-art",
       roleType: "art-lead" as const,
       scope: project,
-      startsAt: "2026-08-01T00:00:00.000Z",
+      startsAt: coreTeamStartedAt,
       endsAt: null,
       capabilities: ["edit-visual", "approve-thumbnail-lock", "approve-art"],
       agreementRevisionRef: "agreement-creators-r3",
