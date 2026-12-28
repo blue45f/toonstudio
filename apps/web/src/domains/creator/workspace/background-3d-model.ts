@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { measureStudioBg3dModelBounds } from "../bg3d/studio-bg3d-model-bounds";
 import { restoreStudioBg3dSkpNodeVisibility } from "../bg3d/studio-bg3d-skp-node-source";
+import { normalizeStudioBg3dStagePlacement } from "../contracts/studio-bg3d-scene-document-graph";
 import { cloneStudioBg3dSkpInteractionState, type StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 
 import { applyStudioBg3dMaterialOverride } from "../bg3d/studio-bg3d-material-overrides";
@@ -18,14 +19,10 @@ import type { StudioBg3dGlbValidationSuccess } from "../bg3d/studio-bg3d-glb-val
 import { attachStudioBg3dGlbMissingTextureMetadata, type MinimalGltfParserLike } from "../bg3d/studio-bg3d-glb-missing-textures";
 import type { StudioBg3dKtx2Renderer } from "../bg3d/studio-bg3d-ktx2-renderer-runtime";
 import type {
-  StudioBg3dAnimationPlayback,
-  StudioBg3dConstraintLayer,
-  StudioBg3dMaterialOverride,
+  StudioBg3dAnimationPlayback, StudioBg3dConstraintLayer, StudioBg3dMaterialOverride,
   StudioBg3dHandGrip, StudioBg3dModelTexturePaint, StudioBg3dNodeOrganization,
-  StudioBg3dParsedGlbMetrics,
-  StudioBg3dPoseLayer,
-  StudioBg3dMorphLayer,
-  StudioBg3dSceneBudgets,
+  StudioBg3dParsedGlbMetrics, StudioBg3dPoseLayer, StudioBg3dMorphLayer,
+  StudioBg3dSceneBudgets, StudioBg3dStagePlacement,
 } from "../contracts/studio-bg3d-scene-document";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 
@@ -55,6 +52,7 @@ export interface BgCustomModelInstance extends StudioBg3dNodeOrganization {
   id: string;
   /** BG3D 로컬 SQLite/OPFS private id — 모델 바이너리 자체는 절대 씬 상태/직렬화에 포함되지 않는다. */
   modelId: string;
+  stagePlacement?: StudioBg3dStagePlacement;
   handGrip?: StudioBg3dHandGrip;
   skpInteractions?: StudioBg3dSkpInteractionState;
   position: [number, number, number];
@@ -105,9 +103,11 @@ export function createBgCustomModelInstance(
   };
 }
 
-function cloneBgCustomModelInstanceEntry(inst: BgCustomModelInstance): BgCustomModelInstance {
+function cloneBgCustomModelInstanceEntry({ stagePlacement: raw, ...inst }: BgCustomModelInstance): BgCustomModelInstance {
+  const stagePlacement = normalizeStudioBg3dStagePlacement(raw, inst.id);
   return {
     ...inst,
+    ...(stagePlacement ? { stagePlacement } : {}),
     ...(inst.skpInteractions ? { skpInteractions: cloneStudioBg3dSkpInteractionState(inst.skpInteractions) } : {}),
     position: [...inst.position] as [number, number, number],
     rotation: [...inst.rotation] as [number, number, number],
@@ -149,7 +149,7 @@ function cloneBgCustomModelInstanceEntry(inst: BgCustomModelInstance): BgCustomM
 }
 
 export function duplicateBgCustomModelInstance(instance: BgCustomModelInstance): BgCustomModelInstance {
-  const cloned = cloneBgCustomModelInstanceEntry(instance);
+  const { stagePlacement: _placement, ...cloned } = cloneBgCustomModelInstanceEntry(instance);
   return {
     ...cloned,
     id: uid(),
