@@ -43,3 +43,10 @@
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-detail-camera] > [role="group"] button {
   padding-inline: 2px;
 }
+/* 네 칸을 담을 수 없는 폭에서는 전신을 세부 카메라에서 선택한다. */
+[data-character-shaper-layout="mobile"] [data-detail-camera] > [role="group"]:has([data-character-grip-angle]) {
+  container: hand-camera / inline-size;
+}
+@container hand-camera (width < 188px) {
+  [data-grip-full-body] { display: none; }
+}

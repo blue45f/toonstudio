@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 
-import { frameStudioVrmCamera, type StudioVrmFaceAngle } from "./studio-vrm-camera-fit";
+import { frameStudioVrmCamera, type StudioVrmDetailAngle } from "./studio-vrm-camera-fit";
 import { restorePerspectiveCamera, type OrbitLike } from "./StudioVrmPoserTypes";
 
 import type { StudioVrmCameraSettings } from "./studio-vrm-scene-document";
@@ -13,7 +13,7 @@ export type StudioVrmDetailPreset =
 
 export interface StudioVrmDetailCamera {
   readonly active: boolean;
-  inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmFaceAngle, fit?: "if-wider"): boolean;
+  inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmDetailAngle, fit?: "if-wider"): boolean;
   restore(): boolean;
 }
 
@@ -71,7 +71,7 @@ export function createStudioVrmDetailCamera(
     onReturn();
     return true;
   }
-  function inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmFaceAngle, fit?: "if-wider"): boolean {
+  function inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmDetailAngle, fit?: "if-wider"): boolean {
     if (disposed || !vrm || !(camera instanceof PerspectiveCamera) || !orbit?.target
       || orbit.enabled === false || orbit.autoRotate || !Number.isFinite(camera.aspect) || camera.aspect <= 0) return false;
     const original = session?.original ?? readPerspective(camera, orbit);

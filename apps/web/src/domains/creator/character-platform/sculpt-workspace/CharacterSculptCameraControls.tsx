@@ -108,7 +108,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   );
   const inspectionViews = slotPresets
     ? [...STUDIO_VRM_INSPECTION_VIEWS, ...CAMERA_PRESETS.filter((preset) =>
-        CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(preset.id) && !quickIds.includes(preset.id))]
+        CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(preset.id)
+          && (!quickIds.includes(preset.id) || (detail?.handDetail && preset.id === "fullBody")))]
     : STUDIO_VRM_INSPECTION_VIEWS;
   const pickCamera = (id: string) => {
     if (detail?.handlePreset(id)) return;
@@ -191,6 +192,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         {presets.map((preset) => (
           <button
             key={preset.id}
+            data-grip-full-body={detail?.handDetail && preset.id === "fullBody" ? true : undefined}
             type="button"
             aria-pressed={preset.id === activeCameraId}
             aria-label={compactDetail && preset.id !== "fullBody" ? cameraLabel(preset) : undefined}
@@ -210,6 +212,24 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             {compactDetail ? compactLabel(preset.id) : cameraLabel(preset)}
           </button>
         ))}
+        {detail?.handDetail && (
+          <button
+            type="button"
+            data-character-grip-angle=""
+            aria-label={bt("엄지 쪽에서 손끝 보기", "View fingers from the thumb side")}
+            title={bt("엄지 쪽에서 손끝 보기", "View fingers from the thumb side")}
+            aria-pressed={detail.angle === "grip"}
+            disabled={disabled}
+            onClick={detail.toggleGripAngle}
+            className={cn(
+              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border px-2 text-xs font-semibold",
+              STUDIO_FOCUS_RING,
+              detail.angle === "grip" ? "border-accent bg-scrim text-on-scrim" : "border-line bg-card text-fg hover:bg-raised",
+            )}
+          >
+            {bt("손끝", "Grip")}
+          </button>
+        )}
         {hairFirst && faceAngles}
       </div>
       {presets.map(({ id }) => {

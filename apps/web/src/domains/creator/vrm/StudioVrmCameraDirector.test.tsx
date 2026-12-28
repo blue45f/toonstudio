@@ -292,6 +292,26 @@ describe("원고 구도를 보존하는 캐릭터 부위 확인", () => {
     expect(frame()).toEqual(before);
   });
 
+  it.each(["inspectLeftHand", "inspectRightHand"] as const)("%s 손끝을 엄지 쪽에서 보고 원래 원고 구도를 복원한다", (preset) => {
+    const { camera, controls, detail, scene, frame, attached } = connectDetail("front");
+    scene.rotation.y = 0.72;
+    scene.updateMatrixWorld(true);
+    const before = frame();
+    const original = attached.readCamera();
+    expect(detail.inspect(preset, vi.fn(), "grip")).toBe(true);
+    camera.updateMatrixWorld();
+    const towardThumb = new Vector3(0, 0, 1).applyQuaternion(scene.quaternion);
+    const view = camera.position.clone().sub(controls.target).normalize();
+    expect(view.dot(towardThumb)).toBeGreaterThan(0.75);
+    for (const [y, z] of [[0, 0], [-0.15, 0.045], [-0.15, -0.025]]) {
+      const point = scene.localToWorld(new Vector3(preset === "inspectLeftHand" ? 0.3 : -0.3, 0.8 + y, z)).project(camera);
+      expect(Math.max(Math.abs(point.x), Math.abs(point.y))).toBeLessThan(0.98);
+    }
+    expect(attached.readCamera()).toEqual(original);
+    expect(detail.restore()).toBe(true);
+    expect(frame()).toEqual(before);
+  });
+
   it("핀치로 손을 가깝게 맞춘 상태에선 자동 확대하지 않는다", () => {
     const { camera, controls, detail, frame, hand } = connectDetail("front");
     controls.minDistance = 0.1;

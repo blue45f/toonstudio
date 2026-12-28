@@ -564,7 +564,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await test.step("왼손과 오른손의 선택과 되돌리기가 다른 손을 건드리지 않는다", async () => {
           await activate(pencil);
           await expect(pencil).toHaveAttribute("aria-pressed", "true");
+          const fingers = button("엄지 쪽에서 손끝 보기");
+          await activate(fingers);
+          await expect(fingers).toHaveAttribute("aria-pressed", "true");
+          await page.screenshot({ path: info.outputPath("thumb-pencil.png") });
           await activate(phone);
+          await expect(button("오른손 확대")).toHaveAttribute("aria-pressed", "true");
+          await expect(fingers).toHaveAttribute("aria-pressed", "true");
           await expect(phone).toHaveAttribute("aria-pressed", "true");
           await expect(pencil).toHaveAttribute("aria-pressed", "true");
           await checkStageAssistantLayout(page, info, "hand-items", "character");
