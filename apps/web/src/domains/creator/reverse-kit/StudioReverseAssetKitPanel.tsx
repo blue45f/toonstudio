@@ -48,6 +48,7 @@ import {
 } from "./slimsam-prop-extractor";
 import { StudioReverseBatchFactoryTab } from "./StudioReverseBatchFactoryTab";
 import { StudioReverseLocationsTab } from "./StudioReverseLocationsTab";
+import { StudioSerialPropRegistrationNotice } from "./StudioSerialPropRegistrationNotice";
 import {
   REF_POSE_LIMITATION_NOTICE_KO,
   listUserPosePresets,
@@ -147,9 +148,21 @@ export function StudioReverseAssetKitPanel({
 
   // 공유 저장 데이터(로케이션 · 스탬프 · 포즈 · 역자산 메타)
   const [stamps, setStamps] = useState<readonly ExtractedPropResult[]>([]);
+  const [stampStoreReceipt, setStampStoreReceipt] = useState<{ readonly store: typeof stampStore } | null>(null);
   const [locations, setLocations] = useState<readonly RecurringLocationRecord[]>([]);
   const [poses, setPoses] = useState<readonly UserPosePresetRecord[]>([]);
   const [serialBgAssets, setSerialBgAssets] = useState<readonly SerialReverseAssetMetadata[]>([]);
+
+  const serialNoticeStore = useMemo<(StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase) | undefined>(() => {
+    const kv = serialWriteDbToKvStore(serialStore);
+    if (!serialStore || !kv) return undefined;
+    return {
+      ...kv,
+      kvGet: (namespace, key) => serialStore.kvGet(namespace, key),
+      kvCompareAndSet: (namespace, key, expected, next) =>
+        serialStore.kvCompareAndSet(namespace, key, expected, next),
+    };
+  }, [serialStore]);
 
   // 인계 키트 ZIP 상태
   const [workTitle, setWorkTitle] = useState(initialWorkTitle);
@@ -159,13 +172,15 @@ export function StudioReverseAssetKitPanel({
   const [backupAck, setBackupAck] = useState(false);
   const [bundling, setBundling] = useState(false);
 
-  const reloadStores = useCallback(async () => {
+  const reloadStores = useCallback(async (isCurrent: () => boolean = () => true) => {
     const [nextStamps, nextLocations, nextPoses, nextBg] = await Promise.all([
       listExtractedPropStamps(stampStore).catch(() => []),
       listRecurringLocations(locationStore).catch(() => []),
       listUserPosePresets(poseStore).catch(() => []),
       listSerialReverseAssetMetadata("serial-bg", serialWriteDbToKvStore(serialStore)).catch(() => []),
     ]);
+    if (!isCurrent()) return;
+    setStampStoreReceipt({ store: stampStore });
     setStamps(nextStamps);
     setLocations(nextLocations);
     setPoses(nextPoses);
@@ -173,7 +188,9 @@ export function StudioReverseAssetKitPanel({
   }, [locationStore, poseStore, serialStore, stampStore]);
 
   useEffect(() => {
-    void reloadStores();
+    let current = true;
+    void reloadStores(() => current);
+    return () => { current = false; };
   }, [reloadStores]);
 
   const kitInput = useMemo(
@@ -438,6 +455,11 @@ export function StudioReverseAssetKitPanel({
         ))}
       </div>
 
+      <StudioSerialPropRegistrationNotice
+        stamps={stampStoreReceipt && stampStoreReceipt.store === stampStore ? stamps : []}
+        stampStore={stampStore}
+        serialStore={serialNoticeStore}
+      />
       {tab === "extract" ? (
         <div role="tabpanel" aria-label="소품 추출" className="space-y-3">
           <p className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2">
