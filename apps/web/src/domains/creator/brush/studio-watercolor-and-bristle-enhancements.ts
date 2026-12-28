@@ -247,6 +247,17 @@ export function resolveRecommendedEnhancementsForBrushId(brushId: string): Recom
   return { vividEdgeStrength01: 0, perBristleColorJitter01: 0, roughFeatherWidth01: 0.08, alphaThreshold01: 0, pressurePreset: "standard" };
 }
 
+/** `ImageData` 버퍼에 선명 수채 경계(`Vivid Watercolor Edge`) 후처리를 인플레이스로 적용한다. */
+export function applyVividWatercolorEdgeToImageData(
+  imageData: Pick<ImageData, "data" | "width" | "height">,
+  strength01: number,
+): number {
+  if (strength01 <= 0) return 0;
+  const res = applyVividWatercolorEdgeRgba(imageData.data, imageData.width, imageData.height, { strength01 });
+  if (res.vividEdgePixelCount > 0) imageData.data.set(res.rgba);
+  return res.vividEdgePixelCount;
+}
+
 /** 2D 타일 컨텍스트에 선명 수채 경계(`Vivid Watercolor Edge`) 후처리를 선택 적용한다. */
 export function applyVividWatercolorEdgeToContext2d(context: object, width: number, height: number, strength01: number): number {
   if (strength01 <= 0) return 0;
@@ -254,9 +265,9 @@ export function applyVividWatercolorEdgeToContext2d(context: object, width: numb
   if (typeof ctx.getImageData !== "function" || typeof ctx.putImageData !== "function") return 0;
   try {
     const img = ctx.getImageData(0, 0, Math.max(1, Math.floor(width)), Math.max(1, Math.floor(height)));
-    const res = applyVividWatercolorEdgeRgba(img.data, img.width, img.height, { strength01 });
-    if (res.vividEdgePixelCount > 0) { img.data.set(res.rgba); ctx.putImageData(img, 0, 0); }
-    return res.vividEdgePixelCount;
+    const count = applyVividWatercolorEdgeToImageData(img, strength01);
+    if (count > 0) ctx.putImageData(img, 0, 0);
+    return count;
   } catch { return 0; }
 }
 

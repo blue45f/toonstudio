@@ -102,6 +102,7 @@ describe("acquireStudioGpuPresentationDevice", () => {
       deviceEpoch: 1,
       canvasFormat: "rgba8unorm",
       ownership: "dedicated",
+      lost: false,
       release: expect.any(Function),
     });
     expect(requestAdapter).toHaveBeenCalledWith({
@@ -174,5 +175,82 @@ describe("acquireStudioGpuPresentationDevice", () => {
       acquireStudioGpuPresentationDevice({ gpu, strategy: "shared" }),
     ).resolves.toBeNull();
     expect(lease.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks dedicated devices lost and notifies onDeviceLost on unintended device loss", async () => {
+    let resolveLost!: (info: GPUDeviceLostInfo) => void;
+    const lost = new Promise<GPUDeviceLostInfo>((resolve) => {
+      resolveLost = resolve;
+    });
+    const destroy = vi.fn();
+    const physicalDevice = { destroy, lost } as unknown as GPUDevice;
+    const { gpu } = fakeGpu({ device: physicalDevice });
+    const onDeviceLost = vi.fn();
+
+    const acquired = await acquireStudioGpuPresentationDevice({
+      gpu,
+      strategy: "dedicated",
+      onDeviceLost,
+    });
+    expect(acquired?.lost).toBe(false);
+
+    const lossInfo = { reason: "unknown", message: "driver reset" } as GPUDeviceLostInfo;
+    resolveLost(lossInfo);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(acquired?.lost).toBe(true);
+    expect(onDeviceLost).toHaveBeenCalledTimes(1);
+    expect(onDeviceLost).toHaveBeenCalledWith(lossInfo);
+  });
+
+  it("isolates throwing onDeviceLost callbacks on dedicated devices", async () => {
+    let resolveLost!: (info: GPUDeviceLostInfo) => void;
+    const lost = new Promise<GPUDeviceLostInfo>((resolve) => {
+      resolveLost = resolve;
+    });
+    const physicalDevice = { destroy: vi.fn(), lost } as unknown as GPUDevice;
+    const { gpu } = fakeGpu({ device: physicalDevice });
+    const onDeviceLost = vi.fn(() => {
+      throw new Error("listener boom");
+    });
+
+    const acquired = await acquireStudioGpuPresentationDevice({
+      gpu,
+      strategy: "dedicated",
+      onDeviceLost,
+    });
+    resolveLost({ reason: "unknown", message: "driver reset" } as GPUDeviceLostInfo);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(acquired?.lost).toBe(true);
+    expect(onDeviceLost).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not mark lost or notify onDeviceLost after an explicit release", async () => {
+    let resolveLost!: (info: GPUDeviceLostInfo) => void;
+    const lost = new Promise<GPUDeviceLostInfo>((resolve) => {
+      resolveLost = resolve;
+    });
+    const destroy = vi.fn(() => {
+      resolveLost({ reason: "destroyed", message: "explicit release" } as GPUDeviceLostInfo);
+    });
+    const physicalDevice = { destroy, lost } as unknown as GPUDevice;
+    const { gpu } = fakeGpu({ device: physicalDevice });
+    const onDeviceLost = vi.fn();
+
+    const acquired = await acquireStudioGpuPresentationDevice({
+      gpu,
+      strategy: "dedicated",
+      onDeviceLost,
+    });
+    acquired?.release();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(acquired?.lost).toBe(false);
+    expect(onDeviceLost).not.toHaveBeenCalled();
   });
 });
