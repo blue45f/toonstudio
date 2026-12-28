@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { STORYWORLD_DEMO_PROJECT } from "../studio-storyworld-causality";
@@ -85,6 +85,60 @@ describe("StudioReverseWorldviewPanel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "AI 심층 해석(선택)" }));
     await waitFor(() => expect(screen.getByText("옥상 협상 분기")).toBeTruthy());
+  });
+
+  it("이전 AI 결과가 새 분석 결과와 새 요청의 작업 상태를 덮지 못한다", async () => {
+    let finishOld!: (value: unknown) => void;
+    let finishNew!: (value: unknown) => void;
+    aiMock.enrich.mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve; }));
+    aiMock.enrich.mockImplementationOnce(() => new Promise((resolve) => { finishNew = resolve; }));
+    const outcome = (title: string) => ({
+      ok: true,
+      enrichment: {
+        providerLabel: "합성 AI", model: "mock", redactedCount: 0, disclaimer: "추정",
+        candidates: [{ id: title, category: "branch-seed", title, summary: "합성 후보", basedOnEpisodes: [1], basis: "inferred", source: "ai-candidate" }],
+      },
+    });
+    render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
+    const textarea = screen.getByLabelText("역분석할 연재 회차 원고");
+    const analyze = () => fireEvent.click(screen.getByRole("button", { name: "역분석 실행 (₩0 온디바이스)" }));
+    fireEvent.change(textarea, { target: { value: SAMPLE } });
+    analyze();
+    fireEvent.click(screen.getByRole("button", { name: "AI 심층 해석(선택)" }));
+    const oldSignal = aiMock.enrich.mock.calls[0]?.[1]?.signal as AbortSignal;
+    expect(oldSignal.aborted).toBe(false);
+
+    fireEvent.change(textarea, { target: { value: '1화: 새 이야기\n민지: "새 출발이야!"' } });
+    analyze();
+    expect(oldSignal.aborted).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "AI 심층 해석(선택)" }));
+    const newSignal = aiMock.enrich.mock.calls[1]?.[1]?.signal as AbortSignal;
+    await act(async () => { finishOld(outcome("이전 후보")); });
+    expect(screen.queryByText("이전 후보")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("요청하는 중");
+    expect((screen.getByRole("button", { name: "AI 해석 중…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(newSignal.aborted).toBe(false);
+    await act(async () => { finishNew(outcome("새 후보")); });
+    expect(screen.getByText("새 후보")).toBeTruthy();
+    expect(screen.queryByText("이전 후보")).toBeNull();
+  });
+
+  it.each(["clear", "switch"] as const)("%s 후 이전 AI 결과를 표시하지 않는다", async (mode) => {
+    let finish!: (value: unknown) => void;
+    aiMock.enrich.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    const { rerender } = render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
+    const textarea = screen.getByLabelText("역분석할 연재 회차 원고");
+    fireEvent.change(textarea, { target: { value: SAMPLE } });
+    fireEvent.click(screen.getByRole("button", { name: "역분석 실행 (₩0 온디바이스)" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI 심층 해석(선택)" }));
+    const signal = aiMock.enrich.mock.calls[0]?.[1]?.signal as AbortSignal;
+    if (mode === "clear") fireEvent.change(textarea, { target: { value: "" } });
+    else rerender(<StudioReverseWorldviewPanel project={{ ...STORYWORLD_DEMO_PROJECT, id: "other-synthetic-project" }} />);
+    expect(signal.aborted).toBe(true);
+    const status = screen.getByRole("status").textContent;
+    await act(async () => { finish({ ok: false, error: "이전 요청 오류" }); });
+    expect(screen.getByRole("status").textContent).toBe(status);
+    expect(screen.queryByRole("button", { name: "AI 심층 해석(선택)" })).toBeNull();
   });
 
   it("현재 스토리월드를 네트워크 없이 바로 역분석할 수 있다", () => {

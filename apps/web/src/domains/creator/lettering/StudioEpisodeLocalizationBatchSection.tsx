@@ -93,6 +93,7 @@ export function StudioEpisodeLocalizationBatchSection({
   const [result, setResult] = useState<EpisodeLocalizationBatchResult<PageState> | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const resultBasePages = useRef<readonly PageState[] | null>(null);
 
   const routing = useMemo(() => describeSourceOcrRouting(sourceLocale, verticalWriting), [sourceLocale, verticalWriting]);
   const canvasCount = useMemo(() => collectDialogueItems(pages).filter((it) => !it.hidden && !it.locked && it.text.trim()).length, [pages]);
@@ -221,6 +222,7 @@ export function StudioEpisodeLocalizationBatchSection({
     if (!canRun) return;
     const controller = new AbortController();
     abortRef.current = controller;
+    resultBasePages.current = null;
     setBusy(true);
     setNotice(null);
     setProgress(null);
@@ -241,6 +243,9 @@ export function StudioEpisodeLocalizationBatchSection({
         signal: controller.signal,
         onProgress: setProgress,
       });
+      if (!outcome.cancelled && outcome.localeSummaries.some((summary) => summary.translatedCount > 0)) {
+        resultBasePages.current = pages;
+      }
       setResult(outcome);
       if (outcome.cancelled) setNotice("실행을 취소했어요. 이미 끝난 청크·언어 결과는 유지돼요.");
       else if (outcome.ok) setNotice(`${outcome.localeSummaries.length}개 언어 일괄 현지화가 끝났어요.`);
@@ -255,6 +260,10 @@ export function StudioEpisodeLocalizationBatchSection({
 
   const handleCommitAll = () => {
     if (!result || !onCommitPages) return;
+    if (busy || resultBasePages.current !== pages) {
+      setNotice("현재 원고 기준으로 다시 현지화를 실행해 주세요. 이전 결과는 내보낼 수 있어요.");
+      return;
+    }
     const committed = onCommitPages(result.pages as PageState[]);
     const nonCanvas = result.sourceItems.filter((it) => !it.canCommitToCanvas).length;
     setNotice(
@@ -268,6 +277,10 @@ export function StudioEpisodeLocalizationBatchSection({
 
   const handleCommitLocale = (locale: string) => {
     if (!result || !onCommitPages) return;
+    if (busy || resultBasePages.current !== pages) {
+      setNotice("현재 원고 기준으로 다시 현지화를 실행해 주세요. 이전 결과는 내보낼 수 있어요.");
+      return;
+    }
     const nextPages = result.pagesByLocale[locale];
     if (!nextPages) return;
     if (onCommitPages(nextPages as PageState[])) {

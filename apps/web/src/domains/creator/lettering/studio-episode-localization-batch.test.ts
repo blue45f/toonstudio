@@ -197,6 +197,11 @@ describe("runEpisodeLocalizationBatch", () => {
       "zh-Hans": "我们一起走吧！",
     });
 
+    for (const locale of ["en", "ja", "zh-Hans"]) {
+      expect(result.pagesByLocale[locale]?.[0]?.dialogueI18n?.b1).toEqual(result.pages[0]?.dialogueI18n?.b1);
+    }
+    expect(result.pagesByLocale.en?.[0]?.elements.find((el) => el.id === "b1")?.text).toBe("Let's go together, right now!");
+
     const bundle = buildEpisodeLocalizationExportBundle(result);
     const manifest = JSON.parse(bundle.manifestJson) as { schema: string; version: number; itemCount: number };
     expect(manifest.schema).toBe("toonstudio.episode-localization-bundle");

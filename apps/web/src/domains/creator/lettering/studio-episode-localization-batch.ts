@@ -349,6 +349,15 @@ export async function runEpisodeLocalizationBatch<P extends DialogueTranslatePag
     });
   }
 
+  // 언어별 레이아웃은 유지하되 모든 언어의 최종 번역 맵을 동일하게 보존한다.
+  const finalDialogueByPageId = new Map(mergedPages.map((page) => [page.id, page.dialogueI18n] as const));
+  for (const [locale, localePages] of Object.entries(pagesByLocale)) {
+    pagesByLocale[locale] = localePages.map((page) => {
+      const dialogueI18n = finalDialogueByPageId.get(page.id);
+      return dialogueI18n && dialogueI18n !== page.dialogueI18n ? { ...page, dialogueI18n } : page;
+    });
+  }
+
   return {
     ok: !cancelled && localeSummaries.every((s) => s.status !== "failed"),
     cancelled, sourceLocale, sourceLocaleLabel: srcLabel, targetLocales, sourceItems,

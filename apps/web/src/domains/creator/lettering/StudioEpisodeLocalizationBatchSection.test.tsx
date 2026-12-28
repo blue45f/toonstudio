@@ -138,6 +138,38 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
     });
   });
 
+  it.each(["during", "after"] as const)("원고가 번역 %s 변경되면 전체·언어별 결과 적용을 막고 내보내기를 유지한다", async (timing) => {
+    const onCommitPages = vi.fn(() => true);
+    const onSwitchLocale = vi.fn();
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    const translateChunk = vi.fn(async (req) => {
+      await pending;
+      return { ok: true as const, data: { translations: req.items.map((item: { id: string }) => ({
+        id: item.id, text: `${req.targetLocale}: Go!`,
+      })) } };
+    });
+    const initialPages = makePages();
+    const editedPages = initialPages.map((page) => ({ ...page, name: "변경한 페이지" }));
+    const panel = (pages: PageState[]) => (
+      <StudioEpisodeLocalizationBatchSection pages={pages} configured activeLocale="source" glossary=""
+        measurer={stubMeasurer} onCommitPages={onCommitPages} onSwitchLocale={onSwitchLocale} translateChunk={translateChunk} />
+    );
+    const { rerender } = render(panel(initialPages));
+    fireEvent.click(screen.getByRole("button", { name: "일괄 현지화 실행" }));
+    if (timing === "during") rerender(panel(editedPages));
+    finish();
+    await screen.findByRole("list", { name: "언어별 현지화 QA 요약" });
+    if (timing === "after") rerender(panel(editedPages));
+    fireEvent.click(screen.getByRole("button", { name: "전체 번역 캔버스에 반영" }));
+    fireEvent.click(screen.getByRole("button", { name: "일본어 캔버스 반영" }));
+    expect(onCommitPages).not.toHaveBeenCalled();
+    expect(onSwitchLocale).not.toHaveBeenCalled();
+    expect(screen.getByText(/현재 원고 기준으로 다시 현지화/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "JSON" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "ZIP" })).toBeTruthy();
+  });
+
   it("원문 언어·선택 이미지·이미지 원본이 바뀌면 외부 전송 동의를 false로 자동 초기화한다", () => {
     const pagesWithTwoImages = makePages();
     pagesWithTwoImages[0]!.elements.push({

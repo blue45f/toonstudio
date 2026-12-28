@@ -5,7 +5,7 @@ import {
   FileUp,
   GitMerge,
 } from "lucide-react";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import type { StoryworldProject } from "../studio-storyworld-causality";
 import type { ReverseWorldviewReport } from "./reverse-analysis-types";
@@ -50,7 +50,11 @@ function downloadTextFile(filename: string, content: string, mimeType: string): 
   URL.revokeObjectURL(url);
 }
 
-export function StudioReverseWorldviewPanel({
+export function StudioReverseWorldviewPanel(props: StudioReverseWorldviewPanelProps) {
+  return <StudioReverseWorldviewPanelContent key={props.project.id} {...props} />;
+}
+
+function StudioReverseWorldviewPanelContent({
   project,
   onApplyProject,
   onOpenMergeSettings,
@@ -63,10 +67,28 @@ export function StudioReverseWorldviewPanel({
     "회차 원고(.txt·.md·.json)를 넣거나 현재 스토리월드를 바로 역분석해 보세요.",
   );
   const [aiLoading, setAiLoading] = useState(false);
+  const analysisRevisionRef = useRef(0);
+  const aiAbortRef = useRef<AbortController | null>(null);
+
+  const invalidateAnalysis = () => {
+    analysisRevisionRef.current += 1;
+    const previous = aiAbortRef.current;
+    aiAbortRef.current = null;
+    previous?.abort();
+    setAiLoading(false);
+    return analysisRevisionRef.current;
+  };
+  useEffect(() => () => {
+    analysisRevisionRef.current += 1;
+    aiAbortRef.current?.abort();
+    aiAbortRef.current = null;
+  }, []);
 
   const runTextAnalysis = (input: string) => {
+    invalidateAnalysis();
     const episodes = parseEpisodeSourcesFromText(input, project.title);
     if (episodes.length === 0) {
+      setReport(null);
       setStatusMessage("분석할 회차 텍스트를 먼저 입력하거나 파일을 골라 주세요.");
       return;
     }
@@ -76,6 +98,7 @@ export function StudioReverseWorldviewPanel({
   };
 
   const runStoryworldAnalysis = () => {
+    invalidateAnalysis();
     const episodes = parseEpisodeSourcesFromStoryworld(project);
     const next = analyzeReverseWorldview(episodes, { projectTitle: project.title, seedProject: project });
     setReport(next);
@@ -86,6 +109,7 @@ export function StudioReverseWorldviewPanel({
     const files = [...(event.target.files ?? [])];
     event.target.value = "";
     if (files.length === 0) return;
+    const revision = invalidateAnalysis();
     try {
       const contents = await Promise.all(
         files.map(async (file) => {
@@ -93,28 +117,40 @@ export function StudioReverseWorldviewPanel({
           return files.length > 1 ? `## ${file.name.replace(/\.[^.]+$/u, "")}\n${text}` : text;
         }),
       );
+      if (analysisRevisionRef.current !== revision) return;
       const joined = contents.join("\n\n").trim();
       setSourceText(joined);
       runTextAnalysis(joined);
     } catch {
+      if (analysisRevisionRef.current !== revision) return;
       setStatusMessage("파일을 읽지 못했어요. UTF-8 텍스트(.txt, .md, .json) 파일인지 확인해 주세요.");
     }
   };
 
   const handleAiEnrich = async () => {
-    if (!report || aiLoading) return;
+    if (!report || aiAbortRef.current) return;
+    const revision = analysisRevisionRef.current;
+    const request = new AbortController();
+    aiAbortRef.current = request;
+    const current = () => analysisRevisionRef.current === revision && aiAbortRef.current === request && !request.signal.aborted;
     setAiLoading(true);
     setStatusMessage("개인정보를 가린 뒤 선택적 AI 심층 해석을 요청하는 중이에요.");
     try {
-      const outcome = await enrichReverseWorldviewWithAi(report);
+      const outcome = await enrichReverseWorldviewWithAi(report, { signal: request.signal });
+      if (!current()) return;
       if (!outcome.ok) {
         setStatusMessage(outcome.error);
         return;
       }
-      setReport((prev) => (prev ? { ...prev, aiEnrichment: outcome.enrichment } : prev));
+      setReport((prev) => (prev === report ? { ...prev, aiEnrichment: outcome.enrichment } : prev));
       setStatusMessage(`개인정보 ${outcome.enrichment.redactedCount}건을 가리고 AI 추정 후보 ${outcome.enrichment.candidates.length}개를 덧붙였어요.`);
+    } catch {
+      if (current()) setStatusMessage("AI 심층 해석을 완료하지 못했어요. 다시 시도해 주세요.");
     } finally {
-      setAiLoading(false);
+      if (aiAbortRef.current === request) {
+        aiAbortRef.current = null;
+        setAiLoading(false);
+      }
     }
   };
 
@@ -179,7 +215,15 @@ export function StudioReverseWorldviewPanel({
         <textarea
           className="min-h-28 w-full rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-canvas)] p-3 text-sm text-[var(--color-fg)] placeholder:text-[var(--color-fg-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
           id="reverse-worldview-input"
-          onChange={(event) => setSourceText(event.target.value)}
+          onChange={(event) => {
+            const next = event.target.value;
+            setSourceText(next);
+            if (!next.trim()) {
+              invalidateAnalysis();
+              setReport(null);
+              setStatusMessage("분석할 회차 텍스트를 먼저 입력하거나 파일을 골라 주세요.");
+            }
+          }}
           placeholder={"1화\n장소: 옥상\n컷 1 [클로즈업]\n서준: \"여기 열쇠는 왜 숨긴 거야?\"\n유나: \"그건 아직 말할 수 없어요.\""}
           value={sourceText}
         />
