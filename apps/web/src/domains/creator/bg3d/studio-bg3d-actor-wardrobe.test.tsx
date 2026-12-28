@@ -28,7 +28,7 @@ it("원래 상의를 가리거나 다시 보이고 여러 겹을 입혀도 장�
   const bones = { rightUpperArm: { rotation: [0.54, 0.53, 0.31] as const } };
   const controls = restoreStudioVrmBakedPose(bones);
   const read = createStudioBg3dActorWardrobeReader();
-  const sweater = { top: equip("sweater") };
+  const sweater: WardrobeState = { top: equip("sweater") };
   const cardigan = { outer: equip("cardigan") };
   const layered = { ...cardigan, top: equip("shirt") };
   const hook = renderHook(
