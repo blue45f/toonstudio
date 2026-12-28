@@ -1,6 +1,7 @@
 import { Box3 } from "three";
 
 import { resolveStudioBg3dCameraNearClip } from "./studio-bg3d-camera-orientation";
+import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageScreenRight, stageTowardCamera, type StageGroundAxis } from "./studio-stage-floor-axis";
@@ -82,6 +83,18 @@ export function nearestStageLateralOffset(intervals: Interval[]) {
   if (!right) return 0;
   const left = firstFree(intervals, -1);
   return -left < right ? left : right;
+}
+
+/** 기존 배경의 바닥 중앙을 기준으로 삼고 새 배경 묶음의 상대 위치는 보존한다. */
+export function replacementOffset(host: StudioStageSpawnerHostLike, instanceId: string, first: StageSpawnSpec) {
+  const bounds = readStudioBg3dObjectWorldBounds(host.primitiveObjectsRef?.current.get(instanceId));
+  const models = host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels;
+  const point = bounds
+    ? [(bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2] as const
+    : models?.find(model => model.id === instanceId)?.position;
+  if (!point || !point.every(Number.isFinite)) return null;
+  const [x, y, z] = first.positionOffset ?? [0, 0, 0];
+  return [point[0] - x, point[1] - y, point[2] - z] as const;
 }
 
 /** 기존 인물과 배경은 움직이지 않고 새 묶음의 상대 거리와 방향을 유지한다. */

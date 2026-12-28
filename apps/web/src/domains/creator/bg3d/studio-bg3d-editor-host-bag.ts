@@ -420,6 +420,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
     readonly excludedNodeIds: ReadonlySet<string>;
   };
   beginStageImport: () => StudioStageImportSession | null;
+  captureStageTemplateSwitch: NonNullable<import("./studio-stage-actor-spawner").StudioStageSpawnerHostLike["captureStageTemplateSwitch"]>;
   canRecastStageFamily: (ids: readonly string[]) => boolean;
   handleDeleteModelFromLibrary: StudioBg3dModelImportActions["handleDeleteModelFromLibrary"];
   handleUploadModelFiles: StudioBg3dModelImportActions["handleUploadModelFiles"];

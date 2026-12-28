@@ -3,13 +3,15 @@ import type { BgPrimitive } from "../studio-background-3d-primitives";
 import { usesStudioBg3dSurfaceMaterialEditing } from "../contracts/studio-bg3d-material-dependencies";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { studioBg3dAssistantLocationId } from "./studio-bg3d-assistant-location";
 import { getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStudioBg3dSceneEntityRemoval, type StudioBg3dLiveSceneSnapshot } from "./studio-bg3d-scene-removal";
-import { protectedStageReplacementIds } from "./studio-bg3d-selected-model-replacement";
+import { protectedStageReplacementIds, type StudioStageTemplateSwitch } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dTemplateInstances, parseStudioBg3dTemplateInstanceNodeId } from "./studio-bg3d-template-instance";
 import { fitStudioStageBackdrop, studioLocationSky, type StudioStageSettingSky } from "./studio-stage-setting-backdrop";
 import { WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 
 export type StudioBg3dTemplateSources = Partial<Pick<StudioBg3dEditorHostBag,
   "attachmentByStorageModelIdRef" | "storageModelIdByAttachmentIdRef" | "genericModelClassifications"
@@ -70,6 +72,45 @@ export interface StudioBg3dCatalogTemplateSwitchPlan {
   readonly retainedPrimitives: readonly BgPrimitive[];
   readonly retainedCustomModels: readonly BgCustomModelInstance[];
   readonly document?: StudioBg3dSceneDocument;
+}
+
+type TemplateImportHost = StudioBg3dTemplateSources & Pick<StudioBg3dEditorHostBag,
+  "physicsRuntimeSourceRef" | "selectedIdsRef" | "sharedStageUpdateBlockedReason"
+>;
+
+/** 도형으로 만든 장소 한 곳만 교체한다. 다운로드·저장 중 원고나 선택이 바뀌면 추가로 전환하지 않는다. */
+export function captureStageTemplateSwitch(
+  readHost: () => TemplateImportHost | null, instanceId: string, models: readonly StageSpawnSpec[],
+): StudioStageTemplateSwitch | null {
+  const host = readHost();
+  const first = models[0];
+  const destination = first && settings.get("sha256:" + first.entry.sha256);
+  if (!host || !first?.initialCamera || !destination || destination.entry.kind !== "stage-prop"
+    || first.entry.id !== destination.entry.id || first.entry.byteLength !== destination.entry.byteLength) return null;
+  const live = host.physicsRuntimeSourceRef.current;
+  const groups = collectStudioBg3dTemplateInstances(live.primitives, live.customModels).filter(item => item.sourceKind === "catalog");
+  const group = groups[0];
+  if (groups.length !== 1 || !group || group.id !== instanceId || group.hasDuplicateOrdinals
+    || !studioBg3dAssistantLocationId(live.primitives)) return null;
+  const selected = [...host.selectedIdsRef.current];
+  const castKeys = (source: TemplateImportHost) => JSON.stringify(source.sharedCharacters?.map(actor => [actor.elementId, actor.stageTransform]));
+  const cast = castKeys(host);
+  const templateScene = (snapshot: object) => {
+    const current = readHost();
+    if (!current || snapshot !== live || current.physicsRuntimeSourceRef.current !== live || current.sharedStageUpdateBlockedReason
+      || current.selectedIdsRef.current.size !== selected.length || selected.some(id => !current.selectedIdsRef.current.has(id))
+      || castKeys(current) !== cast) return null;
+    const plan = planStudioBg3dCatalogTemplateSwitch({ ...live, sources: current });
+    if (!plan?.document || plan.retainedCustomModels.length !== live.customModels.length
+      || plan.removedNodeIds.size !== group.nodes.length || group.nodes.some(node => !plan.removedNodeIds.has(node.id))) return null;
+    return { ...live, primitives: [...plan.retainedPrimitives], document: plan.document };
+  };
+  if (!templateScene(live)) return null;
+  return {
+    destination: { hash: "sha256:" + destination.entry.sha256, byteSize: destination.entry.byteLength },
+    targets: group.nodes.map(node => ({ instanceId: node.id })), templateScene,
+    isCurrent: (snapshot = live) => Boolean(templateScene(snapshot)),
+  };
 }
 
 /** 교체할 공간만 한 번에 제거한다. 저장 원본과 모델 연결표는 되돌리기에 계속 사용한다. */

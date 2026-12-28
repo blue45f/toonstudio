@@ -3,6 +3,7 @@ import type { StudioBackground3DProps } from "./StudioBackground3DTypes";
 import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { captureStudioBg3dOpeningCamera } from "./studio-bg3d-opening-camera";
+import { captureStageTemplateSwitch } from "./studio-bg3d-template-switch-plan";
 import { canDressIncomingStageCast, readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
 import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
 import { useStudioBg3dObjectClipboard } from "./useStudioBg3dObjectClipboard";
@@ -154,13 +155,17 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   // 다운로드 도중에도 교체 직전에 보이는 복제본과 현재 조작 상태를 다시 확인한다.
   const recastHost = R.useRef(h);
   R.useLayoutEffect(() => { recastHost.current = h; });
-  h.canRecastStageFamily = (ids: readonly string[]) => {
+  const stageForEdit = () => {
     const live = recastHost.current;
     return live.open && !live.isRestoringScene && !live.sceneRecoveryError && !live.frozenCut && !live.physicsInteractionLocked
       && !live.isTransforming && !live.immersiveSceneActive && !live.placementActive
       && live.placementSessionRef.current.phase !== "preview" && !live.isCapturing && !live.isBatchRenderingShots
-      && !live.applyingTemplateId && !live.deletingModelId && !live.dollyZoom?.isActive()
-      && ids.every(id => !live.failedCloneIds?.has(id) && live.readyCloneIds?.has(id) !== false
+      && !live.applyingTemplateId && !live.deletingModelId && !live.dollyZoom?.isActive() ? live : null;
+  };
+  h.captureStageTemplateSwitch = (id, models) => captureStageTemplateSwitch(stageForEdit, id, models);
+  h.canRecastStageFamily = (ids: readonly string[]) => {
+    const live = stageForEdit();
+    return !!live && ids.every(id => !live.failedCloneIds?.has(id) && live.readyCloneIds?.has(id) !== false
         && live.effectivelyVisibleLayerIds?.has(id) !== false);
   };
   R.useLayoutEffect(() => () => {

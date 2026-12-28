@@ -411,7 +411,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     const created = h.addSceneTemplate(preset.templateId);
     if (!created) return;
     actorDetail.clear();
-    framing.frameScene(preset.cameraPreset);
+    if (!replacesScene) framing.frameScene(preset.cameraPreset);
     setStep("arrange");
     setSheetState("half");
   };

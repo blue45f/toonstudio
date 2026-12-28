@@ -7,6 +7,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { findAttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import { parseStudioBg3dTemplateInstanceNodeId } from "./studio-bg3d-template-instance";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -184,6 +185,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   }
   const profile = chooseStageAssetProfile(h);
   const background = goal === "background";
+  const template = background ? h.primitives?.map(node => parseStudioBg3dTemplateInstanceNodeId(node.id))
+    .find(item => item?.sourceKind === "catalog")?.instanceId : undefined;
   const character = goal === "character";
   const filters: readonly LibraryFilter[] = background ? spaces : propFilters;
   const incoming = startsWithLinkedCast(h);
@@ -196,7 +199,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     || h.customModels?.some(model => isStudioStageCastModel(model, h.genericModelClassifications)));
   const replaceTarget = replaceSelected ? target : null;
   const targetName = target?.name || bt("선택한 배경", "Selected set");
-  const withCast = setting === null && !replaceTarget && (includeCast ?? !hasActors);
+  const withCast = setting === null && !replaceTarget && (includeCast ?? (!hasActors && !template));
   const setOnly = background && !withCast && !replaceTarget;
   const choices = setting && h.beginStageImport ? readStudioStageSettingItems(h) : [];
   const linked = setOnly && setting === null && incoming;
@@ -210,7 +213,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const disabled = busy || awaitingCast || (setting !== null && (!anchor || stale || (fitting && !canFit)));
   const checkedIds = new Set(setting?.map(item => item.instanceId));
   const summary = setting?.map(item => `${item.ordinal}. ${item.name}`).join(" · ");
-  const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName : null;
+  const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName
+    : template ? bt("현재 배경", "Current set") : null;
   const replaceId = replaceTarget?.id;
   // 검색 입력과 미리보기 이동 때마다 배역·카메라 계획을 다시 만들지 않는다.
   const catalog = useMemo(() => (background
@@ -222,6 +226,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             ...(fitting && { fitSetting: scene.id }),
           };
           if (replaceId) return { ...item, replaceInstanceId: replaceId };
+          if (template) return { ...item, replaceTemplateInstance: template };
           if (linked && item.initialCamera) return { ...item, initialCamera: { ...item.initialCamera, ...scene.withCast } };
           return item;
         });
@@ -256,7 +261,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           text: searchText(models, ...keywords),
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
-    [anchor, background, bt, cast, character, fitting, hasActors, linked, profile, replaceId, setting, withCast]);
+    [anchor, background, bt, cast, character, fitting, hasActors, linked, profile, replaceId, setting, template, withCast]);
   const terms = searchTerms(query);
   const filtered = terms.length > 0 || Boolean(space);
   const cards = filtered ? catalog.filter(item =>
@@ -307,7 +312,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     onAdd(label, models);
   }
   // 빈 무대에서는 장면 그림부터 보인다. 이미 놓은 인물이나 배경이 있으면 바꿀 것을 바로 고르게 펼쳐 둔다.
-  const foldable = background && !hasActors && !target && setting === null;
+  const foldable = background && !template && !hasActors && !target && setting === null;
   const filtersFolded = foldable && !filtersOpen;
   const filterCount = [includeCast === false, cast && withCast, terms.length > 0, space].filter(Boolean).length;
   const castControls = background && (
@@ -322,7 +327,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
                 {castChoiceLabel(value)}
               </button>
             ))}
-            {target && (
+            {target && !template && (
               <button type="button" disabled={busy} aria-pressed={Boolean(replaceTarget)}
                 onClick={() => { setReplaceSelected(true); setSetting(null); }}
                 className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold",
@@ -402,10 +407,14 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       {background && withCast && !filtersFolded && (
         <StudioWebtoonCastPicker cast={cast} profile={profile} busy={busy} onChange={onCastChange} />
       )}
-      {setOnly && setting === null && !filtered && (
+      {template && <p className="text-xs leading-relaxed text-fg-2">
+        {bt("장면을 고르면 현재 배경을 교체해요. 배치한 인물과 소품은 그대로 둬요.",
+          "Choosing a scene replaces the current set and keeps placed characters and props.")}
+      </p>}
+      {!template && setOnly && setting === null && !filtered && (
         <StudioStageBackdropReplacement host={h} busy={disabled} onAdd={onAdd} />
       )}
-      {setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
+      {!template && setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
         <div className="grid min-w-0 gap-1.5 rounded-xl border border-line bg-panel p-1.5 text-xs text-fg">
           <button type="button" disabled={busy} aria-expanded={setting !== null}
             onClick={() => setSetting(setting ? null : [])}

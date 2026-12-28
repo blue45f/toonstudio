@@ -76,6 +76,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly doRedo?: () => void;
   readonly physicsInteractionLocked?: boolean;
   readonly beginStageImport?: StudioStageSpawnerHostLike["beginStageImport"];
+  readonly captureStageTemplateSwitch?: StudioStageSpawnerHostLike["captureStageTemplateSwitch"];
   readonly transformMode?: "translate" | "rotate" | "scale";
   readonly lineArtPreview?: boolean;
   readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };

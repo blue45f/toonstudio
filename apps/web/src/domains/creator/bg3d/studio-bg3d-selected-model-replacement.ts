@@ -25,6 +25,18 @@ export interface StudioStageReplacement extends ReplacementTarget {
   readonly isCurrent: (snapshot?: object) => boolean;
 }
 
+/** 절차 템플릿에는 모델 원본이나 단일 기준점이 없다. 제거할 도형은 정본에서 다시 확인한다. */
+export interface StudioStageTemplateSwitch {
+  readonly targets: readonly { readonly instanceId: string }[];
+  readonly destination: { readonly hash: string; readonly byteSize: number };
+  readonly isCurrent: (snapshot?: object) => boolean;
+  readonly templateScene: (snapshot: object) => StudioBg3dModelImportActionsContext["physicsRuntimeSourceRef"]["current"] | null;
+  readonly cast?: never;
+  readonly assertSettingFit?: never;
+}
+
+export type StudioStageImportReplacement = StudioStageReplacement | StudioStageTemplateSwitch;
+
 /** 목록을 읽은 시점의 인스턴스와 표시 정보가 일치하는지 다시 확인한다. */
 export interface StudioStageSettingItem extends ReplacementTarget {
   readonly name: string;
@@ -244,8 +256,9 @@ function rejectReplacement(): never {
 
 /** 실제 삭제 명령은 호출하지 않는다. 저장 원본·첨부·이력은 그대로 두고 교체 후 장면 예산만 계산한다. */
 export function stageImportScene(
-  ctx: ImportContext, replacement: StudioStageReplacement | undefined, placements: StudioBg3dImportPlacements,
+  ctx: ImportContext, replacement: StudioStageImportReplacement | undefined, placements: StudioBg3dImportPlacements,
   placementIsCurrent?: () => boolean,
+  records?: readonly { readonly contentHash: string; readonly byteSize: number }[],
 ) {
   if (placementIsCurrent && !placementIsCurrent()) {
     throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
@@ -253,6 +266,12 @@ export function stageImportScene(
   }
   const scene = ctx.physicsRuntimeSourceRef.current;
   if (!replacement) return scene;
+  if ("templateScene" in replacement) {
+    if (placementIsCurrent || placements[0]?.classification !== "prop" || ctx.captureInFlightRef?.current !== false
+      || records && (records[0]?.contentHash !== replacement.destination.hash || records[0].byteSize !== replacement.destination.byteSize)
+      || ctx.sceneRestoreAbortRef?.current !== null || ctx.destructiveMutationGuardRef?.current.blocksClose !== false) rejectReplacement();
+    return replacement.templateScene(scene) ?? rejectReplacement();
+  }
   const { targets } = replacement;
   const ids = new Set(targets.map(target => target.instanceId));
   if (!replacement.isCurrent(scene) || ctx.captureInFlightRef?.current !== false || ctx.sceneRestoreAbortRef?.current !== null

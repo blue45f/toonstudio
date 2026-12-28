@@ -60,7 +60,7 @@ import { planStageRecast } from "./studio-stage-recast";
 import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, stageOpeningView, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { forgetStudioModelStorage, sessionUsesStudioModelStorage } from "./studio-bg3d-session-model-storage";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
-import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { stageImportScene, type StudioStageImportReplacement } from "./studio-bg3d-selected-model-replacement";
 import { tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade } from "./studio-bg3d-session-model-fallback";
 import { linkStudioBg3dSkpPlacement } from "./studio-bg3d-skp-sidecar";
 import { resolveStudioBg3dMetricPlacementScale, studioBg3dModelMetricPolicyMessage, type StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
@@ -173,7 +173,7 @@ export interface StudioBg3dModelImportActions {
     catalogMount?: StudioBg3dCatalogMount,
     requestedPlacements?: readonly StudioBg3dImportPlacement[],
     initialCamera?: StudioStageInitialCamera,
-    replacement?: StudioStageReplacement,
+    replacement?: StudioStageImportReplacement,
     placementIsCurrent?: () => boolean,
     onPlacementCommitted?: () => void,
   ) => Promise<boolean>;
@@ -248,7 +248,7 @@ export function createStudioBg3dModelImportActions(
     catalogMount?: StudioBg3dCatalogMount,
     requestedPlacements?: readonly StudioBg3dImportPlacement[],
     initialCamera?: StudioStageInitialCamera,
-    replacement?: StudioStageReplacement,
+    replacement?: StudioStageImportReplacement,
     placementIsCurrent?: () => boolean,
     onPlacementCommitted?: () => void,
   ): Promise<boolean> {
@@ -523,7 +523,7 @@ export function createStudioBg3dModelImportActions(
         }) => {
           if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
           assertBindingsCurrent();
-          const current = stageImportScene(ctx, replacement, plannedPlacements, placementIsCurrent);
+          const current = stageImportScene(ctx, replacement, plannedPlacements, placementIsCurrent, records);
           const nodeLimit = Math.min(
             STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
             current.document.budgets.complexity.maxNodes,
