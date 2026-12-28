@@ -49,6 +49,7 @@ interface StudioExportDestinationPatch {
 
 interface StudioExportDestinationRightsFinding {
   readonly assetId: string;
+  readonly canonicalAssetId?: string;
   readonly name: string;
   readonly licenseCode: string;
   readonly reasonKind: "non-commercial" | "unverified";
@@ -270,7 +271,7 @@ function collectRightsFindings(input: {
   const findings: StudioExportDestinationRightsFinding[] = [];
   const seen = new Set<string>();
   const push = (finding: StudioExportDestinationRightsFinding) => {
-    const key = `${finding.assetId}:${finding.reasonKind}`;
+    const key = `${finding.canonicalAssetId ?? finding.assetId}:${finding.reasonKind}`;
     if (seen.has(key)) return;
     seen.add(key);
     findings.push(finding);
@@ -334,6 +335,11 @@ function collectRightsFindings(input: {
     const licenseId = typeof usage.licenseId === "string" ? usage.licenseId : "unknown";
     const licenseLabel = typeof usage.licenseLabel === "string" ? usage.licenseLabel : "";
     const commercial = usage.commercialUse;
+    const canonicalAssetId = usage.source?.kind === "community" && usage.source.id === assetId
+      ? `community:${assetId}`
+      : usage.source?.kind === "ai-generated" && element.type === "image" && element.aiProvenance && assetId === `ai:${element.id}`
+        ? `ai-provenance:${element.id}`
+        : undefined;
 
     if (
       commercial === false
@@ -343,6 +349,7 @@ function collectRightsFindings(input: {
     ) {
       push({
         assetId,
+        ...(canonicalAssetId ? { canonicalAssetId } : {}),
         name: licenseLabel || assetId,
         licenseCode: licenseId !== "unknown" ? licenseId : "NON-COMMERCIAL",
         reasonKind: "non-commercial",
@@ -356,6 +363,7 @@ function collectRightsFindings(input: {
       }
       push({
         assetId,
+        ...(canonicalAssetId ? { canonicalAssetId } : {}),
         name: licenseLabel || assetId,
         licenseCode: licenseId,
         reasonKind: "unverified",

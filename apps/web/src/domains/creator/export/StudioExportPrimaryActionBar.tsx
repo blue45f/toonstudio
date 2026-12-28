@@ -71,7 +71,7 @@ export function StudioExportPrimaryActionBar({
   const extraAssets = useMemo<readonly ExportRightsGateAsset[] | undefined>(() => {
     if (!documentRightsFindings || documentRightsFindings.length === 0) return undefined;
     return documentRightsFindings.map((finding) => ({
-      assetId: finding.assetId,
+      assetId: finding.canonicalAssetId ?? finding.assetId,
       name: finding.name,
       licenseCode: finding.reasonKind === "unverified" ? "UNKNOWN" : finding.licenseCode,
       commercialAllowed: false,

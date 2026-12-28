@@ -158,7 +158,10 @@ export function useStudioExportPageRightsGate({
     };
   }, [hasActivePageElements, activePage?.id, hasKvDependentImage]);
 
-  const isKvHydrating = !isExplicit && hasKvDependentImage && serialCacheStatus === "loading";
+  const isKvHydrating =
+    !isExplicit
+    && hasKvDependentImage
+    && (serialCacheStatus === "loading" || serialCacheStatus === "idle");
 
   const kvLoadingGate = useMemo<ExportRightsGateResult | null>(() => {
     if (!isKvHydrating) return null;
