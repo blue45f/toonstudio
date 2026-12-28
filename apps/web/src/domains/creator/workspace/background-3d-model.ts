@@ -978,12 +978,6 @@ export async function cloneStudioBg3dThreeObject(root: THREE.Object3D): Promise<
   }
 }
 
-interface StudioBg3dEditableMaterialBinding {
-  readonly source: THREE.Material;
-  readonly editable: THREE.Material;
-}
-
-
 export interface StudioBg3dEditableThreeClone {
   readonly root: THREE.Object3D;
   readonly materialCount: number;
@@ -991,14 +985,11 @@ export interface StudioBg3dEditableThreeClone {
   readonly morphController: StudioBg3dThreeMorphController;
   applyMaterialOverride(override: StudioBg3dMaterialOverride | undefined): void;
   updateMaterials(deltaSeconds: number): void;
-  /** Disposes only instance-owned material clones; geometry and textures remain cache-owned. */
+  /** 복제한 재질과 뼈대만 해제한다. 원본 지오메트리와 재질의 텍스처는 캐시가 관리한다. */
   dispose(): void;
 }
 
-/**
- * Produces an editable render instance while retaining cache ownership of geometry and textures.
- * Shared source materials are cloned once per instance, preserving sharing inside that instance.
- */
+/** 같은 원본 재질은 편집 인스턴스 안에서 한 번만 복제해 공유한다. */
 export async function createStudioBg3dEditableThreeClone(
   root: THREE.Object3D,
 ): Promise<StudioBg3dEditableThreeClone> {
@@ -1007,8 +998,20 @@ export async function createStudioBg3dEditableThreeClone(
   const poseController = createStudioBg3dThreePoseController(clone);
   const morphController = createStudioBg3dThreeMorphController(clone);
   const editableBySource = new Map<THREE.Material, THREE.Material>();
-  const bindings: StudioBg3dEditableMaterialBinding[] = [];
+  // 뼈 텍스처는 첫 렌더 때 생긴다. 이후에 붙인 배역이나 소품이 섞이지 않도록 복제 시점의 뼈대를 기록한다.
+  const skeletons = new Set<THREE.Skeleton>();
+  let disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const skeleton of skeletons) skeleton.dispose();
+    skeletons.clear();
+    for (const editable of editableBySource.values()) editable.dispose();
+    editableBySource.clear();
+  }
+
   try { clone.traverse((object) => {
+    if (object instanceof THREE.SkinnedMesh && object.skeleton) skeletons.add(object.skeleton);
     const isRenderable =
       (object as THREE.Mesh).isMesh
       || (object as THREE.Points).isPoints
@@ -1024,9 +1027,8 @@ export async function createStudioBg3dEditableThreeClone(
       let editable = editableBySource.get(source);
       if (!editable) {
         editable = source.clone();
-        try { synchronizeStudioMToonMaterialOverride(editable); } catch (error) { editable.dispose(); throw error; }
         editableBySource.set(source, editable);
-        bindings.push({ source, editable });
+        synchronizeStudioMToonMaterialOverride(editable);
       }
       return editable;
     });
@@ -1034,14 +1036,13 @@ export async function createStudioBg3dEditableThreeClone(
       ? editableMaterials
       : editableMaterials[0];
   }); } catch (error) {
-    for (const { editable } of bindings) editable.dispose();
+    dispose();
     throw error;
   }
 
-  let disposed = false;
   return {
     root: clone,
-    materialCount: bindings.length,
+    materialCount: editableBySource.size,
     poseController,
     morphController,
     updateMaterials(deltaSeconds) {
@@ -1049,15 +1050,9 @@ export async function createStudioBg3dEditableThreeClone(
     },
     applyMaterialOverride(override) {
       if (disposed) return;
-      for (const binding of bindings) applyStudioBg3dMaterialOverride(binding.source, binding.editable, override);
+      for (const [source, editable] of editableBySource) applyStudioBg3dMaterialOverride(source, editable, override);
     },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      for (const { editable } of bindings) editable.dispose();
-      bindings.length = 0;
-      editableBySource.clear();
-    },
+    dispose,
   };
 }
 

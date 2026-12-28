@@ -267,8 +267,8 @@ export function createStudioBg3dModelImportActions(
     signal?.addEventListener("abort", abortImport, { once: true });
     modelImportAbortRef.current = importController;
     modelImportUiOwners.set(modelImportAbortRef, importController);
-    const ownsImportUi = () => modelImportUiOwners.get(modelImportAbortRef) === importController
-      && isModalAssetSessionCurrent(session);
+    const sameSession = () => modalAssetSessionRef.current === session && isModalAssetSessionCurrent(session);
+    const ownsImportUi = () => modelImportUiOwners.get(modelImportAbortRef) === importController && sameSession();
     const isImportCurrent = () => ownsImportUi() && !isSceneEditBlocked?.() && isMaterialBackendCurrent?.() !== false
       && !importController.signal.aborted && signal?.aborted !== true;
     const assertImportCurrent = () => {
@@ -287,15 +287,14 @@ export function createStudioBg3dModelImportActions(
     let skpRun: StudioBg3dSkpImportRun | null = null;
     let plannedSkpSourcePaths: readonly (string | null)[] = [];
     let skpFailureMessage: string | null = null;
-    // 가져오기 권리 폼의 AI 사용 표기. 라이브러리 레코드가 담을 수 없어 메타데이터 저장소에 따로 남기고, 결과는 숨기지 않고 알린다.
-    // 저장은 장면 반영·썸네일 시작이 끝난 뒤에 한다(저장이 느려도 가져오기가 멈추지 않는다). .skp 는 변환 보고서와 같은 기록이라
-    // 마무리(complete)가 저장하고 그 결과를 돌려준다.
+    // 일반 가져오기는 배치 후, .skp는 변환 보고서와 함께, 검증한 페어는 원본 저장 직후 표기를 남긴다.
     const importAiUse = readStudioBg3dImportAiUse(rights);
     let skpAiUseStatus: StudioBg3dImportAiUseStatus = "skipped";
     let modelImportRuntime: typeof import("./studio-bg3d-model-import") | null = null;
     let fallbackPolicy: StudioBg3dGlbValidationPolicy | null = null;
     let canonicalInputsForSessionFallback: readonly Bg3dModelUploadSource[] | null = null;
     let pair: ReturnType<typeof planStageMascotPair>;
+    let pairSave: Promise<StudioBg3dImportAiUseStatus> | undefined;
     let sessionFallbackUsed = false;
     const cleanupUncommittedUploadCache = () => {
       const liveStorageIds = new Set(physicsRuntimeSourceRef.current.customModels.map((model) => model.modelId));
@@ -310,15 +309,14 @@ export function createStudioBg3dModelImportActions(
     /** AI 사용 표기를 저장하고(.skp 가 아닌 소재) 결과를 상태 줄로 알린다. 던지지 않는다. */
     const saveAndAnnounceImportAiUse = async (): Promise<void> => {
       if (!isImportCurrent()) return;
-      let status = skpAiUseStatus;
-      const plainRecords = thumbnailCandidates.filter((_, index) => plannedSkpSourcePaths[index] == null);
+      let status = pairSave ? await pairSave : skpAiUseStatus;
+      const plainRecords = pairSave ? [] : thumbnailCandidates.filter((_, index) => plannedSkpSourcePaths[index] == null);
       if (plainRecords.length > 0) {
         try {
-          // 검증된 파일의 AI 표시도 읽고, 필요한 소재에만 메타데이터를 저장한다.
           const { persistStudioBg3dVerifiedImportAiUse } = await import("./studio-bg3d-import-aigc-marker");
           if (!isImportCurrent()) return;
           status = combineStudioBg3dImportAiUseStatus(status,
-            await persistStudioBg3dVerifiedImportAiUse(plainRecords, pair?.aiUse ?? importAiUse, importController.signal, isImportCurrent));
+            await persistStudioBg3dVerifiedImportAiUse(plainRecords, importAiUse, importController.signal, isImportCurrent));
         } catch {
           status = combineStudioBg3dImportAiUseStatus(status, "failed");
         }
@@ -388,6 +386,12 @@ export function createStudioBg3dModelImportActions(
       );
       // 검증 저장이 끝난 자료는 보존하되 취소 뒤에는 장면 배치와 후속 UI 작업을 시작하지 않는다.
       libraryImported = true;
+      if (pair && !bundled && sameSession()) {
+        const { aiUse } = pair;
+        pairSave = import("./studio-bg3d-import-aigc-marker").then(module => module.persistStudioBg3dVerifiedImportAiUse(
+          imported, aiUse, new AbortController().signal, sameSession, isImportCurrent,
+        )).catch(() => "failed" as const);
+      }
       assertImportCurrent();
       if (imported.length !== canonicalInputs.length && !requestedPlacements) {
         const indexes = await studioBg3dUniqueImportIndexes(canonicalInputs, imported, plannedPlacements, importController.signal);
@@ -399,9 +403,7 @@ export function createStudioBg3dModelImportActions(
       }
       const saved: Bg3dVerifiedStoredRecord[] = [];
       for (const importedRecord of imported) {
-        if (!isImportCurrent()) {
-          throw new StudioBg3dStaleModalOperationError();
-        }
+        assertImportCurrent();
         const storedRecord = await getStoredBg3dModel(importedRecord.id);
         assertImportCurrent();
         if (
@@ -650,13 +652,11 @@ export function createStudioBg3dModelImportActions(
               reason: skpFailureMessage ?? "편집 상태가 바뀌어 모델을 장면에 배치하지 않았어요.",
             },
       )) ?? "skipped";
+      if (pairSave && !uploadCommitted) await pairSave;
     }
-    if (uploadCommitted && thumbnailCandidates.length > 0 && isImportCurrent()) {
-      startModelThumbnailCaptureBatch(thumbnailCandidates, session);
-    }
+    if (uploadCommitted && thumbnailCandidates.length > 0 && isImportCurrent()) startModelThumbnailCaptureBatch(thumbnailCandidates, session);
     if (uploadCommitted && !sessionFallbackUsed) await saveAndAnnounceImportAiUse();
     return uploadCommitted;
-
   }
   async function handleDeleteModelFromLibrary(id: string) {
     const session = modalAssetSessionRef.current;

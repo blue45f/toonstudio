@@ -168,11 +168,17 @@ function meetingPoses(a: Contact, b: Contact, point: Vector3, spacing: number) {
 export function matchDrawingPalms(first: DrawingContactActor, second: DrawingContactActor) {
   if (first.side === second.side || first.point.distanceTo(second.point) > 0.002
     || first.normal.dot(second.normal) > -0.999) return null;
-  const a = readContact(first), b = readContact(second);
+  // 측면에서 손바닥이 떨어져 보이지 않도록 두 손의 접촉면을 함께 15° 돌린다.
+  // 손바닥의 실제 두께와 관절 가동 범위는 이 방향을 기준으로 양쪽 모두 다시 푼다.
+  const up = new Vector3(0, 1, 0);
+  const turn = new Quaternion().setFromAxisAngle(up, Math.PI / 12);
+  const normal = first.normal.clone().applyQuaternion(turn);
+  const a = readContact({ ...first, normal });
+  const b = readContact({ ...second, normal: second.normal.clone().applyQuaternion(turn) });
   if (!a || !b) return null;
   const point = first.point.clone().lerp(second.point, 0.5);
-  const across = new Vector3(0, 1, 0).cross(first.normal).normalize();
-  const rise = first.normal.clone().cross(across).normalize();
+  const across = up.cross(normal).normalize();
+  const rise = normal.clone().cross(across).normalize();
   const clearance = 0.015 * Math.max(a.arm.fingers.length() * a.scale, b.arm.fingers.length() * b.scale);
   const reach = Math.max(a.rig[a.side].reach * a.scale, b.rig[b.side].reach * b.scale);
   // 원래 두 인형의 팔 길이에 맞춘 바깥쪽 오프셋도 두 배역의 실제 어깨와 짧은 팔을 기준으로 다시 잡는다.

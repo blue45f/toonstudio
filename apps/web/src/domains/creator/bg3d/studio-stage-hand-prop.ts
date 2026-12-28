@@ -12,8 +12,7 @@ import { resolveStudioBg3dMetricInstanceScale } from "./studio-bg3d-model-metric
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
 import { planStageHandPropPose, releaseStageArm } from "./studio-stage-hand-prop-pose";
 import { readStageGripRig } from "./studio-stage-grip-rig";
-import { stageGripShape } from "./studio-stage-grip-shapes";
-import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { supportsStageHandGrip } from "./studio-stage-model-identity";
 
@@ -30,7 +29,7 @@ export interface StageHandPropRequest {
 export type StageGripTarget = Pick<StageHandPropRequest, "actorId" | "actorModelId" | "assetId" | "hand">;
 
 type CacheEntry = StudioBg3dModelCacheEntryIdentity & {
-  readonly record: { readonly id: string; readonly contentHash: string };
+  readonly record: { readonly id: string; readonly contentHash: string; readonly byteSize?: number };
   readonly root: Object3D;
   readonly normalizationScale?: number;
 };
@@ -85,7 +84,7 @@ export function planStageGripRelease(h: GripPlanHost, propId: string, request?: 
     || stageLiveSelectionIssue(live, new Set([actor.id, prop.id]))) return null;
   const person = readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, actor.modelId, h.backend);
   const object = readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, prop.modelId, h.backend);
-  const item = heldAsset(object?.record.contentHash);
+  const item = heldAsset(object?.record);
   if (!person?.root || !supportsStageHandGrip(person.record.contentHash) || !item || request && (
     request.actorId !== actor.id || request.actorModelId !== actor.modelId || request.propId !== prop.id ||
     request.propModelId !== prop.modelId || request.assetId !== item.id || request.hand !== held.side
@@ -97,14 +96,9 @@ export function planStageGripRelease(h: GripPlanHost, propId: string, request?: 
   return [empty, free] as const;
 }
 
-// 새로 쥐기와 포즈 변경·배역 교체·분리가 같은 원본과 손 모양을 사용한다.
-const handProps = STUDIO_STAGE_VERIFIED_PROP_PACK.flatMap(asset => {
-  const shape = stageGripShape(asset.id);
-  return shape ? [{ ...shape, hash: "sha256:" + asset.sha256 }] : [];
-});
-
-function heldAsset(hash: string | undefined) {
-  return handProps.find(item => item.hash === hash);
+function heldAsset(record: CacheEntry["record"] | undefined) {
+  return record && STAGE_GRIP_CATALOG.find(item => item.hash === record.contentHash
+    && (item.kind !== "satchel" || item.entry.byteLength === record.byteSize));
 }
 
 /** 팔·손가락과 소품 위치를 모두 계산한 다음에만 적용한다. 새 소품은 아직 장면에 없을 수 있다. */
@@ -136,7 +130,7 @@ export function planStageHandProp(
   const free = world ? { ...prop, ...world, parentId: null, handGrip: undefined } : prop;
   const person = editable(h, actor, actorModelId);
   const object = editable(h, free, propModelId);
-  const entry = heldAsset(object?.record.contentHash);
+  const entry = heldAsset(object?.record);
   if (!person || !object || !entry || entry.id !== assetId || !supportsStageHandGrip(person.record.contentHash)) return null;
   const empty = held ? releaseStageArm(person.root, actor, held) : actor;
   if (!empty) return null;
@@ -201,7 +195,7 @@ export function planStagePoseWithProps<Command>(
   for (const prop of props) {
     const pair = planStageGripRelease(working(), prop.id);
     if (!pair || !prop.handGrip) return null;
-    const asset = heldAsset(readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, prop.modelId, h.backend)?.record.contentHash);
+    const asset = heldAsset(readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, prop.modelId, h.backend)?.record);
     if (!asset) return null;
     requests.push({
       actorId, actorModelId: pair[0].modelId, propId: prop.id, propModelId: prop.modelId,
@@ -224,7 +218,7 @@ export function planStagePoseWithProps<Command>(
 }
 
 export function commitStageHandProp(h: HandPropHost, request: StageHandPropRequest): boolean {
-  const entry = handProps.find(item => item.id === request.assetId);
+  const entry = STAGE_GRIP_CATALOG.find(item => item.id === request.assetId);
   if (!entry || !h.commitImmediateHistoryTransition || !h.replaceCanonicalDocumentState) return false;
   const live = h.physicsRuntimeSourceRef.current;
   const pair = planStageHandProp(h, request);

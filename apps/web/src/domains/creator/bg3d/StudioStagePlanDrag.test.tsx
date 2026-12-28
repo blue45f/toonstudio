@@ -71,7 +71,13 @@ function seatedHost() {
   const model = { id: "a", modelId: "lead", position: [0, 0, 0] as const };
   const chair = { id: "b", modelId: "stool", position: [0, 0, 0] as const };
   const seat = { center: [0, 0.44, 0] as const, floorY: 0, rotationY: 0, width: 0.4, depth: 0.4 };
-  const support = vi.spyOn(contact, "stageSeatedCompanion").mockReturnValue({ id: "b", key: "seat", seat, others: [] });
+  const support = vi.spyOn(contact, "stageSeatedCompanion").mockReturnValue({
+    id: chair.id, key: "seat", seat, others: [],
+    fixture: {
+      id: chair.id, kind: "linden-stool", position: chair.position, fixed: false,
+      heightMeters: seat.center[1] - seat.floorY,
+    },
+  });
   vi.spyOn(clearance, "createStageBodyClearance").mockReturnValue(step => step.x < 0);
   const ids = new Set([model.id]);
   const selectedIdsRef = { current: ids };

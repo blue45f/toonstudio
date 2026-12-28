@@ -11,7 +11,11 @@ import type { MToonMaterial, VRM } from "@pixiv/three-vrm";
 import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtime";
 import * as THREE from "three";
 
-import { isStudioVrmCustomPart, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
+import {
+  isStudioVrmCustomPart,
+  STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY,
+  STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY,
+} from "./studio-vrm-authored-attachment";
 import {
   createStudioVrmFeatheredDiscAlphaTexture,
   createStudioVrmGarmentWeaveNormalTexture,
@@ -50,8 +54,7 @@ export {
   smoothStudioVrmCoincidentNormals,
 };
 
-export const STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY = "studioVrmCustomPartMaterial";
-export { STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY };
+export { STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY };
 export const STUDIO_VRM_CUSTOM_PART_OWNED_TEXTURES_KEY = "studioVrmCustomPartOwnedTextures";
 export const STUDIO_VRM_ACTIVE_MATERIAL_FX_KEY = "__studioVrmActiveMaterialFx";
 export const STUDIO_VRM_ACTIVE_MTOON_CONTROLS_KEY = "__studioVrmActiveMtoonControls";

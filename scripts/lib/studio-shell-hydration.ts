@@ -1,10 +1,7 @@
-// @ts-check
+import type { Page } from "playwright";
 
-/** 실제로 마운트된 셸의 사용자 조작 진입점을 기다린다. 로딩 표지만으로 준비를 선언하지 않는다.
- * @param {import("playwright").Page} page
- * @param {number} [timeoutMs]
- */
-export async function waitForStudioShellHydration(page, timeoutMs = 60_000) {
+/** 로딩 표시가 사라진 뒤 실제로 조작할 수 있는 셸의 진입점 하나를 기다린다. */
+export async function waitForStudioShellHydration(page: Page, timeoutMs = 60_000): Promise<void> {
   const editor = '[data-studio-editor="true"]:visible';
   const clarity = `${editor}[data-studio-drawing-clarity="true"]`;
   // 좁은 헤더의 메뉴와 가로 메뉴는 같은 명령의 입구다. 더보기는 두 입구가 모두 없을 때만 쓴다.

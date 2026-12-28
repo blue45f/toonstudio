@@ -9,6 +9,7 @@ import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
+import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
@@ -41,6 +42,34 @@ function makeScene() {
 }
 
 describe("선택한 가구의 소품 도구", () => {
+  it.each(STAGE_TABLE_PROPS)("$entry.labelKo의 미리보기, 출처와 실제 치수가 하나의 원본을 가리킨다", ({ entry, asset }) => {
+    const { h, model } = makeScene();
+    const desk = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");
+    if (!desk) throw new Error("모바일 책상이 없습니다.");
+    h.modelLibrary[0].contentHash = desk.sha256;
+    h.primitiveObjectsRef.current.set(model.id, new Mesh(new BoxGeometry(1.125, 0.75, 0.659)));
+    const onAdd = vi.fn<AddStageFurniture>();
+    render(<StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />);
+    const card = screen.getByTestId("studio-tabletop-" + entry.id);
+    expect(card.getAttribute("aria-label")).toContain("기본 너비 " + Math.round(asset.bounds[0] * 100) + "cm · 탁상 소품 · 출처 표시 필수");
+    expect(card.querySelector("img")?.getAttribute("src")).toBe(asset.thumbnailUrl);
+    const summary = screen.getByText(entry.labelKo + " 출처와 이용 조건");
+    fireEvent.click(summary);
+    const credits = within(summary.closest("details")!);
+    expect(credits.getByText(entry.attribution!)).toBeTruthy();
+    expect(credits.getByRole("link", { name: "원본 보기" }).getAttribute("href")).toBe(entry.sourceUrl);
+    expect(credits.getByRole("link", { name: "CC BY 4.0" }).getAttribute("href")).toBe(entry.licenseUrl);
+    expect(onAdd).not.toHaveBeenCalled();
+    fireEvent.click(card);
+    expect(onAdd).toHaveBeenCalledOnce();
+    const [, specs, guard] = onAdd.mock.calls[0];
+    expect(specs).toHaveLength(1);
+    expect(specs[0].entry).toEqual({ ...entry, furnitureHeightMeters: expect.closeTo(asset.bounds[1], 8) });
+    expect(guard()).toBe(true);
+    h.selectedIdsRef.current = new Set();
+    expect(guard()).toBe(false);
+  });
+
   it("모바일 원목 책상에서 물레 사진과 출처 조건을 한 줄 전체에 표시하고 한 대씩만 추가한다", () => {
     const { h, scene, model } = makeScene();
     const desk = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(entry => entry.fileName === "study-desk-mobile.glb");
@@ -60,8 +89,9 @@ describe("선택한 가구의 소품 도구", () => {
     fireEvent.click(screen.getByText("탁상형 도예 물레 출처와 이용 조건"));
     const { provenance, sha256 } = POTTERY_WHEEL;
     expect(screen.getByText(provenance.attribution)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "원본 보기" }).getAttribute("href")).toBe(provenance.sourceUrl);
-    expect(screen.getByRole("link", { name: "CC BY 4.0" }).getAttribute("href")).toBe(provenance.licenseUrl);
+    const credits = within(screen.getByText(provenance.attribution).closest("details")!);
+    expect(credits.getByRole("link", { name: "원본 보기" }).getAttribute("href")).toBe(provenance.sourceUrl);
+    expect(credits.getByRole("link", { name: "CC BY 4.0" }).getAttribute("href")).toBe(provenance.licenseUrl);
     expect(onAdd).not.toHaveBeenCalled();
     fireEvent.click(card);
     const [, specs, guard] = onAdd.mock.calls[0];
@@ -126,7 +156,10 @@ describe("선택한 가구의 소품 도구", () => {
     const onAdd = vi.fn<AddStageFurniture>();
     const { rerender, unmount } = render(<StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />);
     const buttons = within(screen.getByRole("region", { name: "상판에 소품 놓기" })).getAllByRole("button");
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(4);
+    expect(screen.getByTestId("studio-tabletop-cafe-handled-cup")).toBeTruthy();
+    expect(screen.getByTestId("studio-tabletop-album-camera")).toBeTruthy();
+    expect(screen.queryByTestId("studio-tabletop-eclipse-key")).toBeNull();
     expect(screen.getByTestId(cupButton).querySelector("img")?.getAttribute("src")).toContain("/catalog/meshy-prop-iced-coffee-cup.webp");
     fireEvent.click(screen.getByTestId(cupButton));
     const [, models, guard] = onAdd.mock.calls[0];

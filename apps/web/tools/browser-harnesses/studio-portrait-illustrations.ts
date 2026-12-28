@@ -7,13 +7,15 @@ import { stageFaceMeasurements } from "../../src/domains/creator/bg3d/studio-sta
 import { findStageWebtoonSkin } from "../../src/domains/creator/bg3d/studio-stage-seat-support";
 import { readWebtoonEyes } from "../../src/domains/creator/bg3d/studio-stage-webtoon-eyes";
 
-import { selectStudioPoseGallery } from "./studio-pose-illustrations";
+import { selectIllustratedCast } from "./studio-pose-illustrations";
 
 export const PORTRAIT_EDGE = 160;
 export const PORTRAIT_SHEET_BYTES = 36 * 1024;
 
 export function selectStudioPortraitGallery(id: string) {
-  const actors = selectStudioPoseGallery(id).actors.map(({ model, entry }) => {
+  const cast = selectIllustratedCast(id);
+  if (!cast.length) throw new Error("표정 촬영을 지원하는 배역을 선택하세요.");
+  const actors = cast.map(({ model, entry }) => {
     const hash = "sha256:" + entry.sha256;
     const measurements = stageFaceMeasurements(hash);
     if (!measurements) throw new Error("배역의 입술과 눈썹 위치를 확인하세요. " + model);

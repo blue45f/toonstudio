@@ -103,6 +103,56 @@ const PROP_TECHNICAL_REVIEW = Object.freeze([
 // 카탈로그를 교체해도 이전 파일의 검수 기록을 새 해시에 자동으로 승계하지 않는다.
 const WORKSHOP_REVIEWS = [
   {
+    assetId: "caster-wheel-bench", sha256: "sha256:b527c7d685f7a7d90982988bfac4b2c859d0873d47644b3eeaaf48e89c167fb3",
+    checkedAt: "2026-12-27T11:20:02.458Z",
+    reportSha256: "sha256:353e413da337073bde730bca5844c1421f56fe3752a0e66071de92df8a4bad0b",
+  },
+  {
+    assetId: "clay-flower-vase", sha256: "sha256:8fc40e01cb82ab36afb8b09fb72592882bd2ebf271cbe959ab101b59dedd87f7",
+    checkedAt: "2026-12-27T11:20:04.318Z",
+    reportSha256: "sha256:6ec021ad2ff2869eafd2e220aa699b93d516519606cba9d9d5120f453f3e7c65",
+  },
+  {
+    assetId: "ceramic-courier", sha256: "sha256:21a586473843a06f428d223fcc379c683b24bd69b46e9fbb594de9864c0385c3",
+    checkedAt: "2026-12-27T11:20:03.399Z",
+    reportSha256: "sha256:d051cfdf010343554b9c77bce631a3c4c56128eefb2cc753b24ee18f92540e2c",
+  },
+  {
+    assetId: "teahouse-porch", sha256: "sha256:d4fe292c1372c47e3792a3158e797252434c5d27d5adf76f05dfc1ae44cee1ba",
+    checkedAt: "2026-12-27T11:54:31.241Z",
+    reportSha256: "sha256:62e0252b0dc695c0c1e904bd368663166fa9c97d0586afcc478996534a59ad0f",
+  },
+  {
+    assetId: "eclipse-key", sha256: "sha256:5f07ccc39c6356fbf415a3aec8665370fe8a3aab45a369d1acc981ab0ab0b1d1",
+    checkedAt: "2026-12-27T10:50:28.726Z",
+    reportSha256: "sha256:ba3b7c52158785bff18dc699757377e4c0be21af32e695af8be8d96a1f877018",
+  },
+  {
+    assetId: "cafe-handled-cup", sha256: "sha256:74304f86f453aab3aa67e791c1970e11581b48d3d34695d383c456ca1c2828c7",
+    checkedAt: "2026-12-27T10:50:26.849Z",
+    reportSha256: "sha256:476afa1546eb5fc45e86b2833497aca15ad8ba47c00c90cb21abcb6fd78ecb52",
+  },
+  {
+    assetId: "album-camera", sha256: "sha256:15fb9c4b3bb1dd23ae5e8abdd21d7e44537c1db983cdd52fbe54be5c6a8ceebc",
+    checkedAt: "2026-12-27T10:50:25.222Z",
+    reportSha256: "sha256:ecf829bd02a023083d08eb6934aad0cd87301dd227bca7b4d82cb99467405152",
+  },
+  {
+    assetId: "moon-bookcase", sha256: "sha256:155dba4d40226139f1e7462066cf4550373f38dafdbdc10af01c9163a21d4aae",
+    checkedAt: "2026-12-27T10:23:25.066Z",
+    reportSha256: "sha256:dde4f4ea6ccc175af2c00ededc4dce8d184ace4a0488e1572a03927af5a8874e",
+  },
+  {
+    assetId: "ceramic-market", sha256: "sha256:a638012140e55d8a7b1528bb53ffcb052033916ab5ebbd2ff83fe36e540db714",
+    checkedAt: "2026-12-27T10:23:24.194Z",
+    reportSha256: "sha256:627a1ea91ea3414c8c7a65943c855805ff903c9123e5920726c7461d4a3e2355",
+  },
+  {
+    assetId: "city-photo-kiosk", sha256: "sha256:d01dfb5db9633c2ee674a837ee02e19938c87eff6d36ece38fbf67d38c192563",
+    checkedAt: "2026-12-27T10:23:24.479Z",
+    reportSha256: "sha256:3afb0269b038907c43192713d18a94e0eafb92dcb9f702987a8876c15abe2f52",
+  },
+  {
     assetId: "ceramic-workshop", sha256: "sha256:94ce2f0c3edc41de3b05c7df5c9e46e20852aa7e0ee32dd5c599afda21b79caf",
     checkedAt: "2026-12-27T08:48:23.108Z",
     reportSha256: "sha256:bbc198da184a88873c56e52ed1115216ff260764e990d5004048282f94bb9082",
@@ -118,9 +168,9 @@ const WORKSHOP_REVIEWS = [
     reportSha256: "sha256:0ce0ba45b33cfb846dd4b56adaf692871b3c480bc19015fffff58c3146866667",
   },
   {
-    assetId: "pottery-mentor", sha256: "sha256:8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de",
-    checkedAt: "2026-12-27T08:48:18.484Z",
-    reportSha256: "sha256:71ea24917abfa3b4d70d7915e67913f4f34e53c77703fa1c53477581f0963be2",
+    assetId: "pottery-mentor", sha256: "sha256:2e18f5d473f9e2536e541a814ed64712bb4ca4eb6e3f3f5756cdf457cfcadb1a",
+    checkedAt: "2026-12-27T12:44:52.246Z",
+    reportSha256: "sha256:bd555bd5763ab8f1d664119bad7cfd1922adffce5272b06379a046d80bba6598",
   },
 ] as const;
 
@@ -143,7 +193,7 @@ export const STUDIO_BG3D_ASSET_REVIEW_RECEIPTS: readonly StudioBg3dAssetReviewRe
     schema: "toonstudio.bg3d-asset-review/1",
     receiptId: `technical-${record.sha256.slice(7)}`,
     ...record,
-    checker: "Blender 4.3.2 · glTF Validator · glbforge 0.11.0 desktop-hero / mobile-hero",
+    checker: "Blender 4.3.2 · glTF Validator · @glbforge/core 0.4.0 desktop-hero / mobile-hero",
     executed: true,
     reportRef: `apps/web/public/assets/3d/toonstudio-props/workshop/${record.assetId}.json`,
     checks: Object.freeze({

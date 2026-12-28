@@ -7,14 +7,14 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
-import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import type { StageHandSelection } from "./useStageHandSelection";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { readStageGripTarget } from "./studio-stage-grip-occupancy";
-import { isStageHandProp, stageGripShape } from "./studio-stage-grip-shapes";
+import { stageGripShape } from "./studio-stage-grip-shapes";
 import { gripStageHandProp } from "./studio-unified-scene-graph-controller";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
@@ -40,7 +40,7 @@ interface Props {
   readonly busy: boolean;
 }
 
-const options = STUDIO_STAGE_VERIFIED_PROP_PACK.filter(entry => isStageHandProp(entry.id) && canSelectStudioStageCatalogEntry(entry));
+const options = STAGE_GRIP_CATALOG.map(item => item.entry).filter(canSelectStudioStageCatalogEntry);
 
 function inspectGrip(h: Host, actorId: string) {
   if (!h.commitStageHandProp || h.open === false || h.selectedCustomModel?.id !== actorId) return null;
@@ -96,6 +96,7 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
       case "cup": return bt("커피", "Coffee");
       case "bouquet": return bt("꽃다발", "Flowers");
       case "cone": return bt("젤라토", "Gelato");
+      case "satchel": return bt("가방", "Bag");
       default: return name(id);
     }
   };
@@ -166,11 +167,11 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
           </>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-1 @[245px]:grid-cols-4 @[330px]:gap-1.5">
+            <div className="grid grid-cols-2 gap-1 @[205px]:grid-cols-3 @[285px]:grid-cols-5 @[330px]:gap-1.5">
               {options.map(entry => <StudioStageAddCard compact key={entry.id} testId={"stage-grip-" + entry.id}
                 compactLabel={compactName(entry.id)}
                 label={name(entry.id)} caption={hand === "left" ? bt("왼손에 들기", "Hold in left hand") : bt("오른손에 들기", "Hold in right hand")}
-                thumbnail={WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
+                thumbnail={stageGripShape(entry.id)?.kind === "satchel" ? entry.thumbnailUrl : WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
                 disabled={disabled || !h.importMarketplaceModelFiles} onAdd={() => add(entry)} />)}
             </div>
             {loose.length > 0 && <details className="min-w-0 rounded-lg border border-line bg-card px-2 open:pb-1">

@@ -5,14 +5,14 @@
 // 회귀: R3F v9 `createPortal` 은 컨테이너가 바뀐 첫 커밋에서 이전 컨테이너(떨어진 옛 머리 본)에 자식을 붙여,
 // 헤어가 만들어지고도 화면에서 사라졌다(문서·요약 막대는 헤어를 그대로 가리킴).
 
-import { act, createRoot, extend } from "@react-three/fiber";
+import { act, createRoot, extend, getRootState } from "@react-three/fiber";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures__/character-authoring-vrm";
 
 import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
-import { createAvatarForgeState } from "./studio-vrm-avatar-forge";
+import { createAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { createStudioVrmAvatarForgeFaceController } from "./studio-vrm-avatar-forge-face-controller";
 import { rebuildStudioVrmNormalizedHumanoid } from "./studio-vrm-proportion-vrm-adapter";
 
@@ -66,28 +66,32 @@ beforeEach(() => {
 });
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-async function mountForge(vrm: VRM) {
+async function mountForge(vrm: VRM, frameloop: "never" | "demand" = "never") {
   const canvas = document.createElement("canvas");
   document.body.appendChild(canvas);
   const root = createRoot(canvas);
   await root.configure({
     gl: fakeRenderer(canvas),
     size: { width: 100, height: 100, top: 0, left: 0 },
-    frameloop: "never",
+    frameloop,
     dpr: 1,
   } as never);
   const faceController = createStudioVrmAvatarForgeFaceController();
   const base = createAvatarForgeState();
   const state = { ...base, hair: { ...base.hair, style: "short" as const } };
-  const render = async (rigRevision: number, facePreviewKey?: string, amount?: number, model = vrm) => {
-    const current = amount === undefined ? state : { ...state, semanticFaceMorphs: { eyeSize: amount, mouthWidth: amount } };
+  const show = async (current: AvatarForgeState, rigRevision = 0, facePreviewKey?: string, model = vrm) => {
     await act(async () => {
       root.render(<StudioVrmAvatarForge vrm={model} state={current} rigRevision={rigRevision}
         faceController={faceController} facePreviewKey={facePreviewKey} />);
     });
+  };
+  const render = async (rigRevision: number, facePreviewKey?: string, amount?: number, model = vrm) => {
+    const current = amount === undefined ? state : { ...state, semanticFaceMorphs: { eyeSize: amount, mouthWidth: amount } };
+    await show(current, rigRevision, facePreviewKey, model);
   };
   const unmount = async () => {
     if (!canvas.isConnected) return;
@@ -95,10 +99,49 @@ async function mountForge(vrm: VRM) {
     canvas.remove();
   };
   cleanups.push(unmount);
-  return { render, unmount };
+  return { render, unmount, show, state };
 }
 
 describe("StudioVrmAvatarForge after the proportion rig rebuilds the normalized humanoid", () => {
+  it("같은 포털은 프레임을 예약하지 않고 염색·원본 가시성·얼굴·몸 회전은 갱신한다", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    const vrm = createAuthoringPoseVrm();
+    const { show, state } = await mountForge(vrm, "demand");
+    await show(state);
+    const [group] = attachedForgeGroups(vrm);
+    // 포털 내부 상태에는 최초 마운트의 프레임 수가 남는다. 실제로 화면을 그리는 상위 캔버스를 본다.
+    const view = group && getRootState(group)?.previousRoot?.getState();
+    if (!group || !view) throw new Error("헤어 포털이 뷰포트에 붙지 않았습니다.");
+    expect(view.internal.active).toBe(true);
+    const data = group.userData;
+    const hair = group.getObjectByName("ToonStudioAvatarForgeHair_AuthoredMerged");
+    view.advance(0);
+    await show({ ...state, hair: { ...state.hair }, face: { ...state.face } });
+    expect(group.userData).toBe(data);
+    expect(view.internal.frames).toBe(0);
+
+    const dyed = { ...state, hair: { ...state.hair, baseColor: "#873670" } };
+    await show(dyed);
+    expect(view.internal.frames).toBe(1);
+    expect(group.userData).not.toBe(data);
+    expect(group.getObjectByName("ToonStudioAvatarForgeHair_AuthoredMerged")).toBe(hair);
+    const visible = { ...dyed, hair: { ...dyed.hair, replaceOriginal: !dyed.hair.replaceOriginal } };
+    view.advance(1);
+    await show(visible);
+    expect(view.internal.frames).toBe(1);
+    const face = { ...visible, face: { ...visible.face, headWidth: 1.1 } };
+    view.advance(2);
+    await show(face);
+    expect(view.internal.frames).toBe(1);
+    view.advance(3);
+    vrm.scene.rotation.y += 0.5;
+    await show(face);
+    expect(view.internal.frames).toBe(1);
+    view.advance(4);
+    await show(face);
+    expect(view.internal.frames).toBe(0);
+  });
+
   it("같은 카메라의 조절만 이어 쓰고 리그·카메라·모델 교체 및 캡처 전환 시 정리한다", async () => {
     function character() {
       const vrm = createAuthoringPoseVrm();

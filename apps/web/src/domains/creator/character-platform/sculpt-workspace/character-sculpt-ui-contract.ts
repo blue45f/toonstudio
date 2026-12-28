@@ -27,6 +27,7 @@ import type {
 } from "./character-sculpt-contract";
 import type { PropInstance } from "../../vrm/studio-vrm-props";
 import type { CharacterAccessoryEdit } from "./character-accessory-settings";
+import type { CharacterRoleLook } from "./character-role-looks";
 import type { CharacterOutputFraming } from "./character-sculpt-framing";
 import type { CharacterProjectFileControl } from "./use-character-project-file";
 import type { CharacterDocumentV2 } from "../document/character-document";
@@ -181,6 +182,13 @@ export interface CharacterShaperBinding {
   readonly genreStarter?: {
     matches(starter: CharacterGenreStarterPreset): boolean;
     apply(starter: CharacterGenreStarterPreset, materialEdit?: CharacterAuthoringSessionEdit): void;
+  };
+  /** 착용과 조형을 모두 복원할 수 있는 원고에서만 배역을 바꾼다. */
+  readonly roleLooks?: {
+    readonly available: boolean;
+    accessoryIssue(look: CharacterRoleLook): "clips-full" | "invalid" | undefined;
+    matches(look: CharacterRoleLook): boolean;
+    apply(look: CharacterRoleLook, label: string): boolean;
   };
   startBodyGesture?(): CharacterShaperPrecisionGesture<import("../../vrm/studio-vrm-avatar-forge").AvatarForgeState> | null;
   commitBodyShape?(forge: import("../../vrm/studio-vrm-avatar-forge").AvatarForgeState, label: string): void;

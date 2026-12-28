@@ -204,10 +204,16 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   const idleGripPoseId = idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId;
   const gripIntent = useStudioVrmGripIntent(vrm, vrmPropItems, effectivePropRigMetrics, lockedPoseBones, gripDisabled ? undefined : idleGripPoseId, proportionRigRevision);
   const captureActive = Boolean(isCapturing || isThumbnailCapturing || isSharingPose || broadcastPreviewActive);
-  const canRefine = stillPreview && presentation === "shaper" && status === "ready" && Boolean(vrm)
-    && vrmFrameLoop === "demand" && !texturePaintModeSelected && !h.webcamLoading
+  const workbench = stillPreview && presentation === "shaper" && status === "ready" && Boolean(vrm)
+    && !texturePaintModeSelected && !h.webcamLoading;
+  const canRefine = workbench && vrmFrameLoop === "demand"
     && !h.vrmLowQualityMode && !h.vrmContextLost && !h.vrmCanvasRecoveryGeneration;
   const viewportBudget = useStudioVrmViewportBudget(broadcastViewportHostRef, captureActive, canRefine);
+  // 카메라 이동 중에도 같은 소프트웨어 제출 대기를 유지한다. 애니메이션 재생과 캡처는 제외한다.
+  const movingPreview = vrmFrameLoop === "always" && !idleAnimation && !persistentIkReconciling
+    && (turntable || physicsPreview || isViewportHandIkDragging || jointHandleInteracting);
+  const previewDisplay = workbench && viewportBudget.visible && !captureActive && !h.vrmContextLost && !webcamActive
+    && (vrmFrameLoop === "demand" || movingPreview);
   const refineInk = canRefine && !captureActive && viewportBudget.stillDpr !== undefined
     && !mannequinMode && !webcamActive && !avatarForgeReferencePreviewActive
     && h.activeLibraryEntry?.source === "sample" && h.activeLibraryEntry.id === installedModelId;
@@ -368,7 +374,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   }}
                 >
                   <StudioVrmCanvasSizeSync dpr={canvasDpr} paused={captureActive} />
-                  {refineInk && vrm ? <StudioVrmStillInk vrm={vrm} captureOperationRef={h.captureOperationRef} /> : null}
+                  {previewDisplay && vrm ? (
+                    <StudioVrmStillInk vrm={vrm} refineInk={refineInk} movingPreview={movingPreview} captureOperationRef={h.captureOperationRef} />
+                  ) : null}
                   <CaptureBridge onCaptureUpdate={onCaptureUpdate} onContextLostChange={h.setVrmContextLost} />
                   {broadcastPreviewReceipt ? (
                     <StudioVrmBroadcastPreviewBridge

@@ -1,0 +1,149 @@
+{
+  "title": "Twilight Photo Studio",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/e378c2aa-0e20-48da-8ca1-d17d492e4caf",
+  "origin": "original-procedural-with-cc-by-reference",
+  "changes": "VARCO 3D의 시안을 참고해 툰스튜디오에서 구조와 치수, 재질을 직접 설계했다. 정점 색과 재질을 한 메시로 묶고 압축했다.",
+  "source": {
+    "format": "toonstudio-uncompressed-glb",
+    "bytes": 600668,
+    "sha256": "sha256:0ed0f3c1bec891aa9f1e47bea79dcdc0e85439cd3b8e4ba5604059c9864984fa"
+  },
+  "asset": {
+    "id": "city-photo-kiosk",
+    "sha256": "sha256:d01dfb5db9633c2ee674a837ee02e19938c87eff6d36ece38fbf67d38c192563",
+    "bytes": 359160,
+    "bounds": [
+      3.679715,
+      2.75,
+      0.859956
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "triangles": 21696,
+      "direction": 0,
+      "degenerate": 0,
+      "materialCount": 1,
+      "textures": [
+        [
+          768,
+          192
+        ],
+        [
+          768,
+          192
+        ],
+        [
+          768,
+          192
+        ]
+      ],
+      "hasVertexColors": true,
+      "hash": "d01dfb5db9633c2ee674a837ee02e19938c87eff6d36ece38fbf67d38c192563",
+      "source": "decoded-meshopt",
+      "version": "4.3.2",
+      "meshCount": 1,
+      "uvSets": 1,
+      "groundMeters": 0.0,
+      "openEdges": 0,
+      "nonManifoldEdges": 0,
+      "bounds": [
+        3.679715,
+        2.75,
+        0.859956
+      ],
+      "decodedSha256": "sha256:e405834b8ee3622183d40b5c28c57f36b58bcd497785b2ad28024afef2c4c44b"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 359160,
+      "score": 100,
+      "passed": true,
+      "triangles": 21696,
+      "vertices": 11098,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 0,
+        "redundantVertices": 0,
+        "uniquePositions": 11098
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 19114
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 48963
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 514
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 359160,
+      "score": 100,
+      "passed": true,
+      "triangles": 21696,
+      "vertices": 11098,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 0,
+        "redundantVertices": 0,
+        "uniquePositions": 11098
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 19114
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 48963
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 514
+        }
+      ],
+      "findings": []
+    }
+  },
+  "checkedAt": "2026-12-27T10:23:24.479Z"
+}

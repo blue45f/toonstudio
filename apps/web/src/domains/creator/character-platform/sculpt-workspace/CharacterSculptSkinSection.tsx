@@ -108,10 +108,13 @@ export function CharacterShaperSkinSection({
     setShaperMaterial(prev => ({ ...prev, ...patch }));
   };
 
+  // 단독 패널도 재질을 적용한다. 작업실에서 이미 반영했거나 패널만 갱신되면 다시 그리지 않는다.
+  const vrm = h?.vrm;
+  const invalidateViewport = h?.invalidateViewport;
   useEffect(() => {
-    applyToonMaterialUniformsToVrm(h?.vrm, shaperMaterial);
-    if (typeof h?.invalidateViewport === "function") h.invalidateViewport();
-  }, [h, h?.vrm, shaperMaterial]);
+    const { changedMaterials } = applyToonMaterialUniformsToVrm(vrm, shaperMaterial);
+    if (changedMaterials > 0) invalidateViewport?.();
+  }, [vrm, invalidateViewport, shaperMaterial]);
 
   return (
     <>

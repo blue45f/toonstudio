@@ -172,6 +172,8 @@ export function useCharacterSurfaceInkRuntime({
   const [localDocument, setDocument] = useState<CharacterSurfaceInkDocument>(() => createEmptyCharacterSurfaceInkDocument());
   const controlled = authoringDocument !== undefined;
   const document = authoringDocument ?? localDocument;
+  const strokeCount = useMemo(() => document.layers.reduce((total, layer) => total + layer.strokes.length, 0), [document]);
+  const hasInk = strokeCount > 0;
   const inkStorageKey = nonEmptyInkKey(storageKey) ?? nonEmptyInkKey(documentId) ?? modelKey;
   const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [style, setStyleState] = useState<CharacterSurfaceInkStyle>(DEFAULT_STYLE);
@@ -196,6 +198,8 @@ export function useCharacterSurfaceInkRuntime({
   const toolsRef = useRef<CharacterSurfaceInkCanvasTools>({ tool, eraseMode, eraseRadiusPx, symmetry, pressureMode, layerId: activeLayerId });
   const outlineColorHex = outline?.outlineColorHex ?? null;
   const outlineShaderMode = outline?.shaderMode ?? null;
+  const sessionOutline = characterSurfaceInkSessionOutlineColor(outline);
+  const needsModelOutline = !sessionOutline && (hasInk || style.colorSource === "outline");
 
   const ready = controlled ? authoringReady : loadedStorageKey === inkStorageKey;
   const editable = ready && (!controlled || authoringEditable);
@@ -239,7 +243,8 @@ export function useCharacterSurfaceInkRuntime({
   }, [controlled, document, inkStorageKey, loadedStorageKey]);
 
   useEffect(() => {
-    if (!ready || h.status !== "ready") return;
+    // 마지막 획을 지우면 이전 효과의 정리가 그룹을 제거한다. 첫 획 전까지는 장면에 연결할 것이 없다.
+    if (!hasInk || !ready || h.status !== "ready") return;
     const capture = h.captureRef?.current;
     if (!capture?.scene) return;
     const scene = capture.scene;
@@ -284,21 +289,22 @@ export function useCharacterSurfaceInkRuntime({
       modelRoot?.removeEventListener("removed", clearGroup);
       clearGroup();
     };
-  }, [authoringEditable, controlled, document, h.captureRef, h.captureSceneGeneration, h.status, h.texturePaintInvalidateRef, h.vrm, ready, modelKey, revisionKey]);
+  }, [authoringEditable, controlled, document, hasInk, h.captureRef, h.captureSceneGeneration, h.status, h.texturePaintInvalidateRef, h.vrm, ready, modelKey, revisionKey]);
 
   // 세션 외곽선 색이 바뀌면 「외곽선 색 따라가기」 리본의 색만 제자리에서 바꾼다(다시 짓지 않는다). 툰 재질 동기화가
   // 같은 변경으로 원본 메시 외곽선 색을 다음 프레임에 바꾸므로, 한 프레임 뒤에 한 번 더 맞춘다.
   useEffect(() => {
+    if (!hasInk && !needsModelOutline) return;
     const recolor = () => {
       const group = inkGroupRef.current;
       if (group && recolorCharacterSurfaceInkGroup(group, outlineRef.current) > 0) h.texturePaintInvalidateRef?.current?.();
-      setModelOutline(modelOutlineColor(h.vrm?.scene ?? null));
+      if (needsModelOutline) setModelOutline(modelOutlineColor(h.vrm?.scene ?? null));
     };
     recolor();
     if (typeof globalThis.requestAnimationFrame !== "function") return;
     const frame = globalThis.requestAnimationFrame(recolor);
     return () => globalThis.cancelAnimationFrame(frame);
-  }, [h.texturePaintInvalidateRef, h.vrm, outlineColorHex, outlineShaderMode]);
+  }, [h.texturePaintInvalidateRef, h.vrm, hasInk, needsModelOutline, outlineColorHex, outlineShaderMode]);
 
   const commitDocument = useCallback((next: CharacterSurfaceInkDocument): boolean => {
     if (next === documentRef.current) return false;
@@ -441,9 +447,8 @@ export function useCharacterSurfaceInkRuntime({
 
   const setEraseRadiusPx = useCallback((radius: number) => setEraseRadiusState(clampEraseRadius(radius)), []);
 
-  const strokeCount = useMemo(() => document.layers.reduce((total, layer) => total + layer.strokes.length, 0), [document]);
   const layers = useMemo(() => characterSurfaceInkLayerViews(document), [document]);
-  const outlineColor = characterSurfaceInkSessionOutlineColor(outline) ?? modelOutline ?? style.color;
+  const outlineColor = sessionOutline ?? (needsModelOutline ? modelOutline : null) ?? style.color;
 
   return Object.freeze({
     ...layerActions,

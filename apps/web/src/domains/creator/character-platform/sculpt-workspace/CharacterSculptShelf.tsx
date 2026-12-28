@@ -31,6 +31,8 @@ import {
   pushCharacterShaperKeyLayer,
 } from "./character-sculpt-ui-model";
 import { CharacterShaperGenreStarters } from "./CharacterSculptGenreStarters";
+import { searchCharacterRoles } from "./character-role-looks";
+import { CharacterRoleLooks } from "./CharacterRoleLooks";
 import { CharacterSlotCard } from "./CharacterSlotCard";
 import { useCharacterPresetInteraction } from "./useCharacterPresetInteraction";
 import { useCharacterShaperFavorites } from "./useCharacterSculptFavorites";
@@ -134,6 +136,13 @@ function CharacterShaperShelfContent({
   });
   const filtering = query.trim().length > 0 || tag !== null || collection !== "all" || onlyAvailable;
   const visible = slot === "pose" ? arrangeCharacterPoseShelf(matches, poseGroup, filtering) : matches;
+  const roles = binding.roleLooks;
+  const hasRoles = Boolean(roles) && (slot === "face-shape" || slot === "body" || slot === "hair" || hasExperimentalGarments);
+  // 배역은 여러 부위를 함께 바꾼다. 한 부위의 즐겨찾기·선택 항목이나 장르 태그 결과에는 섞지 않는다.
+  const roleResults = hasRoles && query.trim() && tag === null && collection === "all"
+    ? searchCharacterRoles(query).filter(look => !onlyAvailable || (roles?.available && !roles.accessoryIssue(look)))
+    : [];
+  const foundRoles = roleResults.length > 0;
   const filterCount = Number(phone && poseGroup !== null) + Number(tag !== null) + Number(collection !== "all") + Number(onlyAvailable) + Number(showExperimentalGarments);
   const showDiscoveryTools = !compact || filtersOpen;
   const multi = isCharacterMultiSlot(slot);
@@ -248,14 +257,15 @@ function CharacterShaperShelfContent({
             {posePicker && !phone ? posePicker : meta?.hint ? <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-fg-3">{meta.hint}</p> : null}
           </div>
           <span role="status" className="shrink-0 rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
-            {filtering || poseGroup ? `${visible.length}/${slotEntries.length}` : `${slotEntries.length}개`}
+            {foundRoles ? `${bt("검색 결과", "Results")} ${roleResults.length + visible.length}`
+              : filtering || poseGroup ? `${visible.length}/${slotEntries.length}` : `${slotEntries.length}개`}
           </span>
         </div>
         <div data-character-shelf-tools="" className="mt-2 flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input ref={searchRef} id={searchId} type="search" value={draft} maxLength={512}
-            autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder="이름, 키워드, 초성 검색"
+            autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={hasRoles ? bt("이름, 배역, 초성 검색", "Name or role") : "이름, 키워드, 초성 검색"}
             aria-label={`${slotLabel} 프리셋 검색`} data-character-shaper-search="true"
             onChange={(event) => { resetPhoneScroll(); setDraft(event.currentTarget.value); }}
             onCompositionStart={() => setComposing(true)}
@@ -270,6 +280,12 @@ function CharacterShaperShelfContent({
           {draft.length > 0 ? <button type="button" aria-label="검색 지우기" onClick={clearSearch}
             className={cn("absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}><X size={14} aria-hidden /></button> : null}
         </div>
+        {phone && (
+          <label htmlFor={searchId} aria-hidden="true"
+            className="hidden size-11 cursor-text place-items-center self-center rounded-xl border border-accent bg-accent-soft text-accent">
+            <Search size={16} aria-hidden />
+          </label>
+        )}
         {compact ? <button ref={filterRef} type="button" aria-expanded={filtersOpen} aria-controls={filtersId}
           onClick={() => {
             clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.();
@@ -283,6 +299,10 @@ function CharacterShaperShelfContent({
         </div>
       </div>
       <div ref={listRef} data-character-shelf-list="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+        {hasRoles && (!filtering || foundRoles) ? (
+          <CharacterRoleLooks key={query.trim()} binding={binding} disabled={lockReason !== null}
+            results={foundRoles ? roleResults : undefined} />
+        ) : null}
         <div id={filtersId} hidden={!showDiscoveryTools} className="px-3 pb-2">
         {phone && posePicker}
         {hasExperimentalGarments ? (
@@ -533,7 +553,8 @@ function CharacterShaperShelfContent({
             {bt("실험 의상 · 원고 적용 전 형태 확인", "Experimental outfits · Check the fit before applying")}
           </p>
         ) : null}
-        {slotEntries.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Layers size={18} aria-hidden />} title={t("studio.r3c04Status.shaper.shelf.slotEmpty", "이 슬롯에는 아직 프리셋이 없어요")} description="카탈로그가 준비되면 여기에 카드가 나타나요." /></div>
+        {foundRoles && visible.length === 0 ? null
+          : slotEntries.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Layers size={18} aria-hidden />} title={t("studio.r3c04Status.shaper.shelf.slotEmpty", "이 슬롯에는 아직 프리셋이 없어요")} description="카탈로그가 준비되면 여기에 카드가 나타나요." /></div>
           : visible.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Search size={18} aria-hidden />} title={emptyTitle}
             description={collection === "favorites" ? "모두에서 카드 아래 별을 눌러 추가하거나 다른 필터를 해제해 보세요." : "다른 검색어를 입력하거나 필터를 해제해 보세요."}
             action={<button type="button" onClick={clearFilters} className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-[0.75rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}>검색·필터 지우기</button>} /></div>

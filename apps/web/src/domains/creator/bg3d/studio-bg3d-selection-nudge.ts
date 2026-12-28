@@ -5,7 +5,7 @@ import type { StudioBg3dLiveSceneSnapshot } from "./studio-bg3d-scene-removal";
 import { hasStudioBg3dSelectedAncestor } from "./studio-bg3d-template-instance";
 import { calculateStudioBg3dThreeWorldDeltaTransform } from "./studio-bg3d-three-hierarchy";
 import { stageFloorStep, type StageGroundAxis, type StagePlanShift } from "./studio-stage-floor-axis";
-import { hasLockedStageGrip, stageModelTransformCurrent, stageSeatedTurnPosition } from "./studio-stage-floor-contact";
+import { hasLockedStageGrip, stageModelTransformCurrent, stageSeatedTurnPosition, type FurnitureHost } from "./studio-stage-floor-contact";
 import { stageHeldPropNudgeIssue, stageLiveSelectionIssue } from "./studio-stage-selection";
 
 export type StageNudgeAxis = "x" | "z" | "turn" | StageGroundAxis | StagePlanShift;
@@ -19,6 +19,7 @@ export function planStudioBg3dSelectionNudge(
   axis: StageNudgeAxis,
   direction: -1 | 1,
   objects?: ReadonlyMap<string, Object3D>,
+  host?: FurnitureHost,
 ) {
   if (!ids.size || stageLiveSelectionIssue(live, ids) || stageHeldPropNudgeIssue(live.customModels, ids)
     || hasLockedStageGrip(live.customModels, ids) || (direction !== 1 && direction !== -1)) return null;
@@ -76,7 +77,10 @@ export function planStudioBg3dSelectionNudge(
     if (axis === "turn" && roots.length === 1) {
       const body = !node.parentId && "modelId" in node && !node.rotation[0] && !node.rotation[2] ? objects?.get(node.id) : null;
       if (body && !stageModelTransformCurrent(node, body)) return null;
-      position = stageSeatedTurnPosition(body, node.position, yaw) ?? node.position;
+      const target = host && "modelId" in node ? { host, model: node } : undefined;
+      const pivoted = stageSeatedTurnPosition(body, node.position, yaw, target);
+      if (pivoted === null) return null;
+      position = pivoted ?? node.position;
       if (position.some(value => !Number.isFinite(value) || Math.abs(value) > 10_000)) return null;
     }
     updates.set(node.id, { position, rotation });

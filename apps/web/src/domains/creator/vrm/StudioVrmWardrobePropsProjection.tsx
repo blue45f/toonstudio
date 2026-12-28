@@ -1,5 +1,5 @@
 import { attachStudioVrmBlazerUnderarm } from "./studio-vrm-blazer-underarm";
-import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
+import { measureSpineInHips, studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import { createPortal, useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -30,8 +30,7 @@ import {
   type StudioVrmPropQualityRenderer,
 } from "./studio-vrm-prop-asset-runtime";
 import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
-import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
-import { createStudioVrmTempleContact, studioVrmTempleReference } from "./studio-vrm-temple-contact";
+import { createStudioVrmSmartPropPose } from "./studio-vrm-smart-prop-pose";
 import { applyStudioVrmPropTint } from "./studio-vrm-prop-material";
 import {
   resolvePropAttachment,
@@ -52,6 +51,7 @@ import {
   type StudioVrmSkinnedGarmentReceipt,
 } from "./studio-vrm-skinned-garment";
 import { createStudioVrmSurfaceVertexSampler } from "./studio-vrm-surface-vertex-sampler";
+import { useStudioVrmBackpackStraps } from "./useStudioVrmBackpackStraps";
 import { useStudioVrmGarmentRegionMaterials } from "./useStudioVrmGarmentRegionMaterials";
 import {
   buildGarmentParts,
@@ -224,19 +224,11 @@ export function StudioVrmPropAttachment({
   onProjectionMount?: (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
   onAttachmentStatus?: (uid: string, propId: string, status: StudioVrmProjectionAttachmentStatus, detail?: "asset-load-failed") => void;
 }) {
-  const boneNode = useMemo(
-    () => {
-      void rigRevision;
-      return vrm.humanoid?.getNormalizedBoneNode(instance.bone) ?? null;
-    },
-    [instance.bone, rigRevision, vrm],
-  );
+  const boneNode = useMemo(() => {
+    void rigRevision;
+    return vrm.humanoid?.getNormalizedBoneNode(instance.bone) ?? null;
+  }, [instance.bone, rigRevision, vrm]);
   const smartGroupRef = useRef<THREE.Group | null>(null);
-  const localPositionRef = useRef(new THREE.Vector3());
-  const boneWorldQuaternionRef = useRef(new THREE.Quaternion());
-  const localQuaternionRef = useRef(new THREE.Quaternion());
-  const localEulerRef = useRef(new THREE.Euler());
-  const anchorWorldOffsetRef = useRef(new THREE.Vector3());
   const secondaryWorldTargetRef = useRef(new THREE.Vector3());
   const secondaryTargetQuaternionRef = useRef(new THREE.Quaternion());
   const secondaryTargetSmoothedRef = useRef(new THREE.Vector3());
@@ -255,7 +247,6 @@ export function StudioVrmPropAttachment({
     readonly lease: StudioVrmPropAssetLease | null;
   } | null>(null);
   const definition = propDefById(instance.propId);
-
   const proceduralObject = useMemo(() => {
     if (!definition || definition.geometrySource.kind !== "procedural") return null;
     return buildPropObject(
@@ -268,16 +259,14 @@ export function StudioVrmPropAttachment({
   const gltfUrl = definition?.geometrySource.kind === "gltf" ? definition.geometrySource.url : null;
   const currentAsset = loadedGltfProp?.propId === instance.propId && loadedGltfProp.url === gltfUrl;
   const gltfObject = currentAsset && loadedGltfProp.lease && !loadedGltfProp.lease.released
-    ? loadedGltfProp.lease.object
-    : null;
+    ? loadedGltfProp.lease.object : null;
   const loadFailed = currentAsset && loadedGltfProp.lease === null;
   const waitingForAsset = Boolean(boneNode && gltfUrl && !currentAsset);
   const object = proceduralObject ?? gltfObject;
   const resolved = definition ? resolvePropAttachment(definition, instance, metrics) : null;
-  const fitTemple = useMemo(() => isStudioVrmHairClip(instance.propId) && instance.bone === "head" && gltfObject && boneNode
-    ? createStudioVrmTempleContact(vrm.scene, boneNode, gltfObject) : null, [vrm, boneNode, gltfObject, instance.propId, instance.bone]);
-  const templeReference = useMemo(() => fitTemple && definition ? studioVrmTempleReference(definition, instance, metrics) : null,
-    [fitTemple, definition, instance, metrics]);
+  const placeSmartProp = useMemo(() => boneNode && definition && instance.rig
+    ? createStudioVrmSmartPropPose(vrm.scene, boneNode, gltfObject, definition, instance, metrics) : null,
+    [vrm.scene, boneNode, gltfObject, definition, instance, metrics]);
   const secondary = definition ? resolveSecondaryPropTarget(definition, instance) : null;
   const secondaryActive = Boolean(secondary && secondary.influence > 0);
   const secondaryBone = secondary?.bone ?? null;
@@ -296,6 +285,7 @@ export function StudioVrmPropAttachment({
       restoreTint?.();
     };
   }, [gltfObject, instance.uid, instance.color, instance.propId, object, onProjectionMount, renderer, vrm]);
+  useStudioVrmBackpackStraps(vrm, gltfObject, instance, resolved?.socketSource, capturePaused, renderer, onProjectionMount);
 
   function reportAttachmentStatus(status: StudioVrmProjectionAttachmentStatus) {
     if (attachmentStatusRef.current === status) return;
@@ -382,32 +372,14 @@ export function StudioVrmPropAttachment({
   useFrame((_, rawDelta) => {
     if (capturePaused || waitingForAsset) return;
     const group = smartGroupRef.current;
-    if (!group?.parent || object?.parent !== group || !boneNode || !resolved?.usesSmartRig) {
+    if (!group?.parent || object?.parent !== group || !boneNode || !resolved?.usesSmartRig || !placeSmartProp) {
       if (instance.rig) reportAttachmentStatus("unavailable");
       return;
     }
     // 프레임 스파이크에서 스무딩·클램프가 폭주하지 않도록 델타를 먼저 정규화한다.
     const frameDelta = THREE.MathUtils.clamp(rawDelta, 1e-4, STUDIO_VRM_PROP_MAX_FRAME_DELTA);
 
-    boneNode.updateWorldMatrix(true, false);
-    // 소켓은 본의 변환을 따르고 단단한 소품의 회전에는 부모의 비균일 배율을 전파하지 않는다.
-    const socketWorldPosition = localPositionRef.current.set(...resolved.socketPosition);
-    boneNode.localToWorld(socketWorldPosition);
-    const boneWorldQuaternion = boneNode.getWorldQuaternion(boneWorldQuaternionRef.current);
-    const localQuaternion = localQuaternionRef.current.setFromEuler(localEulerRef.current.set(
-      THREE.MathUtils.degToRad(resolved.rotationDeg[0]),
-      THREE.MathUtils.degToRad(resolved.rotationDeg[1]),
-      THREE.MathUtils.degToRad(resolved.rotationDeg[2]),
-      "XYZ"
-    ));
-    group.quaternion.copy(boneWorldQuaternion).multiply(localQuaternion).normalize();
-    if (templeReference) fitTemple?.(socketWorldPosition, group.quaternion, resolved.scale, templeReference);
-    group.scale.setScalar(resolved.scale);
-    const anchorWorldOffset = anchorWorldOffsetRef.current
-      .set(...resolved.anchor.position)
-      .multiplyScalar(resolved.scale)
-      .applyQuaternion(group.quaternion);
-    group.position.copy(socketWorldPosition).sub(anchorWorldOffset);
+    placeSmartProp(group, resolved);
     group.updateMatrixWorld(true);
 
     if (secondary && secondary.influence > 0) {
@@ -1007,6 +979,7 @@ export function measureStudioVrmWardrobeMetrics(vrm: VRM): WardrobeMetrics {
 
   const torso = measureTorsoSilhouette(vrm, { spine: node("spine"), up: upLocal, hips, neck: neckW, leftUpperArm: lUpArm, rightUpperArm: rUpArm });
   return sanitizeWardrobeMetrics({
+    spineInHips: measureSpineInHips(node("hips"), node("spine"), upLocal, torso?.forward),
     source: rigSource, torso: torso?.silhouette, torsoForward: torso?.forward,
     shoulderW: localDistanceBetween("spine", lUpArm, rUpArm),
     hipW: localDistanceBetween("hips", lUpLeg, rUpLeg),

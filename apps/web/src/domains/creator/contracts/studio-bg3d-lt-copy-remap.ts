@@ -1,11 +1,16 @@
+import { stageModelLayerCredit } from "./studio-bg3d-lt-layer-element";
+import { resolveStageRenderSources } from "./studio-stage-render-credit";
 import { uid } from "../workspace/studio-id";
 
 import type { El } from "../studio-element-model";
 
 export function detachStudioBg3dLtCopy(element: El): El {
   if (element.type !== "image" || !element.bg3dLtBundleId) return element;
+  const sources = resolveStageRenderSources(element);
   return {
     ...element,
+    ...(sources?.attributed.length && { communityAssetCredit: stageModelLayerCredit(sources.attributed, element.id) }),
+    ...(sources?.licensed.length && { bg3dLtLicensedModelHashes: sources.licensed.map(model => model.sha256) }),
     groupId: undefined,
     bg3dScene: undefined,
     bg3dLtBundleId: undefined,
@@ -42,6 +47,10 @@ export function remapStudioBg3dLtCopiedBundles(copies: El[], snapshotOnly: boole
       bundleId = uid();
       bundleIdMap.set(sourceBundleId, bundleId);
     }
-    return { ...element, bg3dLtBundleId: bundleId };
+    const models = element.communityAssetCredit && resolveStageRenderSources(element)?.attributed;
+    return {
+      ...element, bg3dLtBundleId: bundleId,
+      ...(models?.length && { communityAssetCredit: stageModelLayerCredit(models, bundleId) }),
+    };
   });
 }
