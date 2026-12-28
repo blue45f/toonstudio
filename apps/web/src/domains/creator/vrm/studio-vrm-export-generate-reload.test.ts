@@ -909,7 +909,12 @@ describe("generate recipe → .vrm file reload", () => {
       vrm.scene.updateMatrixWorld(true);
       const colliders = [...(vrm.springBoneManager?.colliders ?? [])];
       expect(colliders.length).toBeGreaterThanOrEqual(3);
-      const worldOf = (collider: Object3D): { radius: number; span: number } => {
+      // three 0.188.0의 Object3D.updateWorldMatrix 반환형(boolean)과 @pixiv/three-vrm 선언(void)을 함께 수용한다.
+      const worldOf = (
+        collider: Pick<Object3D, "matrixWorld"> & {
+          updateWorldMatrix(updateParents: boolean, updateChildren: boolean): void | boolean;
+        },
+      ): { radius: number; span: number } => {
         const shape = (collider as unknown as {
           shape: { offset: Vector3; tail?: Vector3; radius: number };
         }).shape;
@@ -1235,8 +1240,8 @@ describe("generate recipe → .vrm file reload", () => {
     });
     if (!created.ok) throw new Error(created.message);
 
-    const shapeOf = (collider: Object3D) =>
-      (collider as unknown as { shape: { offset?: Vector3; tail?: Vector3; radius?: number } }).shape;
+    const shapeOf = (collider: unknown) =>
+      (collider as { shape: { offset?: Vector3; tail?: Vector3; radius?: number } }).shape;
     const colliders = [...(vrm.springBoneManager?.colliders ?? [])];
     const joints = [...(vrm.springBoneManager?.joints ?? [])];
     expect(colliders.length).toBeGreaterThanOrEqual(3);
