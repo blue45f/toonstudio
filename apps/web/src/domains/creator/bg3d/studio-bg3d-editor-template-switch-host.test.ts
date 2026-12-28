@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { BoxGeometry, Mesh, type Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
@@ -9,6 +11,8 @@ import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from 
 import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { commitStudioBg3dHistoryTransition, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import type { StudioBg3dPhysicsPhase } from "./studio-bg3d-physics-ui";
+import { placeStudioBg3dImportedModel, type StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
+import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dSceneDocument, parseStudioBg3dSceneDocument,
   type StudioBg3dModelAttachment, type StudioBg3dSceneDocument,
@@ -18,9 +22,10 @@ import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
 import { commitStudioBg3dModelImport } from "./studio-bg3d-stage-import";
 import { parseStudioBg3dTemplateInstanceNodeId } from "./studio-bg3d-template-instance";
 import { captureStageTemplateSwitch } from "./studio-bg3d-template-switch-plan";
-import { importStageActors } from "./studio-stage-actor-spawner";
+import { importStageActors, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { studioStageBackdrop } from "./studio-stage-sky";
-import { planWebtoonStageScene, WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { planWebtoonStageScene, WEBTOON_STAGE_SCENES, webtoonStageModel, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 import type { StudioBg3dCanonicalDocumentMutation, StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 
 // Match the real host: module exports are NOT copied into its state bag.
@@ -73,7 +78,7 @@ function cafeScene(profile: "desktop" | "mobile") {
   const { host, live } = context;
   const files = host.attachmentByStorageModelIdRef.current;
   const storage = host.storageModelIdByAttachmentIdRef.current;
-  function add(name: "coffeehouse" | "eunha" | "linden-stool" | "user") {
+  function add(name: "coffeehouse" | "eunha" | "linden-stool" | "user" | "station" | "mint") {
     const entry = name === "user" ? null : webtoonStageModel(name, profile);
     const model = createBgCustomModelInstance("stored-" + name, files.size);
     model.name = name === "user" ? "창가의 카페" : "내가 붙인 이름";
@@ -105,7 +110,25 @@ function cafeScene(profile: "desktop" | "mobile") {
   const stored = save();
   expect(stored.diagnostics).toEqual([]);
   live.current = { ...live.current, document: stored.document };
-  return { ...context, cafe, actor, stool, user, files, storage, save };
+  return { ...context, cafe, actor, stool, user, files, storage, save, add };
+}
+
+function placement(model: StageSpawnSpec): StudioBg3dImportPlacement {
+  const { entry, positionOffset, rotationYRadians, poseId } = model;
+  return {
+    classification: entry.kind === "stage-prop" ? "prop" : "character",
+    heightMeters: entry.defaultHeightMeters ?? entry.furnitureHeightMeters,
+    position: positionOffset, rotationYRadians,
+    ...(entry.kind !== "stage-prop" && { relaxedPose: true, poseId: poseId ?? "relaxed-stand" }),
+  };
+}
+
+function importSource(host: ReturnType<typeof createHost>["host"], wall: BgPrimitive) {
+  return {
+    ...host, selectedIdsRef: { current: new Set([wall.id]) }, sharedStageUpdateBlockedReason: null as string | null,
+    sceneRestoreAbortRef: { current: null }, captureInFlightRef: { current: false },
+    destructiveMutationGuardRef: { current: new StudioBg3dDestructiveMutationGuard() }, setRefTick: vi.fn(), setSelectedIds: vi.fn(),
+  };
 }
 
 function classroomScene(profile: "desktop" | "mobile") {
@@ -120,24 +143,175 @@ function classroomScene(profile: "desktop" | "mobile") {
   if (!group || !location) throw new Error("교실과 카페가 필요합니다.");
   const models = planWebtoonStageScene(location, profile, false).map(item => ({ ...item, replaceTemplateInstance: group.instanceId }));
   live.current = { ...live.current, document: save().document };
-  const source = {
-    ...host, selectedIdsRef: { current: new Set([wall.id]) }, sharedStageUpdateBlockedReason: null as string | null,
-    sceneRestoreAbortRef: { current: null }, captureInFlightRef: { current: false },
-    destructiveMutationGuardRef: { current: new StudioBg3dDestructiveMutationGuard() }, setRefTick: vi.fn(), setSelectedIds: vi.fn(),
-  };
+  const source = importSource(host, wall);
   const capture = () => captureStageTemplateSwitch(() => source, group.instanceId, models);
   return { ...context, prop, wall, models, source, capture };
 }
 
+function busClassroom(profile: "desktop" | "mobile", root: Object3D = new Mesh(new BoxGeometry(1, 2, 0.7))) {
+  const context = cafeScene(profile);
+  const { host, live, add, save } = context;
+  const scene = WEBTOON_STAGE_SCENES.find(item => item.id === "last-bus");
+  if (!scene) throw new Error("정류장 장면이 없습니다.");
+  const station = add("station"), original = add("mint");
+  const machine = planWebtoonStageScene(scene, profile, false)[1];
+  const cached = {
+    root, normalizationScale: 1, joints: [], runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+    record: { id: original.modelId, contentHash: "sha256:" + machine.entry.sha256, byteSize: machine.entry.byteLength },
+  };
+  const mint = placeStudioBg3dImportedModel(original, cached, undefined, placement(machine));
+  mint.name = "내 자판기";
+  mint.locked = true;
+  live.current = { ...live.current, customModels: [station, mint] };
+  live.current = { ...live.current, document: save().document };
+  expect(host.addSceneTemplate("classroom")).toBe(true);
+  expect(live.current.customModels).toEqual([mint]);
+  live.current = { ...live.current, document: save().document };
+  const wall = live.current.primitives[0];
+  const group = parseStudioBg3dTemplateInstanceNodeId(wall.id);
+  if (!group) throw new Error("교실을 찾을 수 없습니다.");
+  const source = importSource(host, wall);
+  const owner = {
+    ...source, deviceQuality: { profile },
+    modelRootCacheRef: { current: new Map([[studioBg3dModelCacheKey(mint.modelId, "webgl"), cached]]) },
+  };
+  const request = (withCast: boolean, cast?: WebtoonStageCast) => planWebtoonStageScene(scene, profile, withCast, cast).map((item, index) =>
+    index === 0 ? { ...item, replaceTemplateInstance: group.instanceId } : item);
+  const capture = (models: readonly StageSpawnSpec[]) => captureStageTemplateSwitch(() => owner, group.instanceId, models);
+  const controller = new AbortController();
+  const spawner = {
+    physicsRuntimeSourceRef: live,
+    captureStageTemplateSwitch: (id: string, models: readonly StageSpawnSpec[]) => id === group.instanceId ? capture(models) : null,
+    beginStageImport: () => ({ signal: controller.signal, allowInitialCamera: false, isCurrent: () => !controller.signal.aborted }),
+  };
+  return { ...context, station, mint, source, owner, request, capture, spawner, controller, cached };
+}
+
+function fetchStageFile(input: Parameters<typeof fetch>[0]) {
+  const path = new URL(String(input), "https://toonstudio.test").pathname;
+  return new Response(Uint8Array.from(readFileSync(new URL("../../../../public" + path, import.meta.url))));
+}
+
+describe("교실에서 이전 정류장으로 돌아가기", () => {
+  it.each(["desktop", "mobile"] as const)("%s 배경만 바꿀 때 기존 자판기를 재사용하고 저장과 이력을 보존한다", async profile => {
+    const { root } = await loadStageMesh(webtoonStageModel("mint", profile).assetUrl);
+    root.scale.multiplyScalar(0.7);
+    const { source, live, station, mint, spawner, request, save, storage, history } = busClassroom(profile, root);
+    const before = createStudioBg3dHistorySnapshot(live.current);
+    const fetchFile = vi.fn<typeof fetch>(async input => fetchStageFile(input));
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>(
+      async (files, _rights, _signal, _mount, placements, camera, replacement) => {
+        expect(files.map(file => file.name)).toEqual(["webtoon-station.glb"]);
+        expect(camera).toBeUndefined();
+        if (!placements || !replacement || !("templateScene" in replacement)) throw new Error("교체 계획이 없습니다.");
+        const preview = stageImportScene(source, replacement, placements, undefined, [
+          { contentHash: replacement.destination.hash, byteSize: files[0].size },
+        ]);
+        commitStudioBg3dModelImport(source, preview, [station], undefined, live.current);
+        return true;
+      },
+    );
+    expect(await importStageActors({ ...spawner, importMarketplaceModelFiles: importer }, request(false), fetchFile)).toBe(true);
+    expect(fetchFile).toHaveBeenCalledOnce();
+    expect(importer).toHaveBeenCalledOnce();
+    const after = createStudioBg3dHistorySnapshot(live.current);
+    expect(after.customModels).toEqual([mint, station]);
+    expect(after.primitives).toHaveLength(0);
+    const stored = save();
+    expect(stored.diagnostics).toEqual([]);
+    const reopened = hydrateStudioBg3dDocumentToRuntime({ document: stored.document, storageModelIdByAttachmentId: storage });
+    expect(reopened.customModels.map(model => model.id)).toEqual([mint.id, station.id]);
+    expect(reopened.customModels[0]).toMatchObject({ name: mint.name, locked: true, position: mint.position });
+    expect(stepStudioBg3dCommandHistory(history, "undo")?.state).toEqual(before);
+    expect(stepStudioBg3dCommandHistory(history, "redo")?.state).toEqual(after);
+  });
+
+  it.each(["desktop", "mobile"] as const)("%s 빈자리에는 소품과 배역을 넣고 기존 인물과 겹치는 구도는 거절한다", profile => {
+    const { capture, request, live, actor, mint, source, save } = busClassroom(profile);
+    const withCast = request(true);
+    const staged = capture(withCast);
+    expect(staged?.imports.map(item => item.entry.id)).toEqual(["webtoon-station", "webtoon-dojin", "webtoon-seoyun"]);
+    const custom = request(true, ["miryeo", "taeoh"]);
+    expect(capture(custom)?.imports.map(item => item.entry.id)).toEqual(custom.filter((_, index) => index !== 1).map(item => item.entry.id));
+    actor.position = [0.82, 0, 0.51];
+    live.current = { ...live.current, customModels: [mint, actor] };
+    expect(staged?.isCurrent()).toBe(false);
+    expect(capture(withCast)).toBeNull();
+    expect(capture(request(false))?.imports).toHaveLength(1);
+    live.current = { ...live.current, customModels: [] };
+    live.current = { ...live.current, document: save().document };
+    const full = capture(request(false));
+    if (!full) throw new Error("배경 교체 계획이 없습니다.");
+    expect(full.imports.map(item => item.entry.id)).toEqual(["webtoon-station", "webtoon-mint"]);
+    const items = full.imports.map(placement);
+    const records = full.imports.map(({ entry }) => ({ contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength }));
+    expect(() => stageImportScene(source, full, items, undefined, records)).not.toThrow();
+    expect(() => stageImportScene(source, full, items, undefined, [records[0], records[0]])).toThrow(/선택한 배경/);
+    expect(() => stageImportScene(source, full, [items[0], { ...items[1], rotationYRadians: 0 }], undefined, records)).toThrow(/선택한 배경/);
+  });
+
+  it.each(["이동", "크기", "회전", "원본", "저장본", "프로필", "기기 혼합", "누락"] as const)(
+    "부속 소품의 %s 상태가 맞지 않으면 기존 편집을 그대로 둔다", reason => {
+      const { capture, request, owner, mint, cached, live, source } = busClassroom("desktop");
+      const models = request(false);
+      if (reason === "이동") mint.position[0] += 0.5;
+      if (reason === "크기") mint.scale[1] *= 2;
+      if (reason === "회전") mint.rotation[1] += 0.5;
+      if (reason === "원본") cached.record.contentHash = "sha256:" + "f".repeat(64);
+      if (reason === "저장본") live.current = { ...live.current, document: {
+        ...live.current.document,
+        attachments: live.current.document.attachments.map(file => ({ ...file, hash: "sha256:" + "f".repeat(64) })),
+      } };
+      if (reason === "프로필") owner.deviceQuality.profile = "mobile";
+      if (reason === "기기 혼합") models[1] = { ...models[1], entry: webtoonStageModel("mint", "mobile") };
+      if (reason === "누락") models.pop();
+      const before = createStudioBg3dHistorySnapshot(live.current);
+      expect(capture(models)).toBeNull();
+      expect(createStudioBg3dHistorySnapshot(live.current)).toEqual(before);
+      expect(source.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each(["이동", "잠금", "세션", "전환"] as const)("파일을 받는 동안 %s 변경 시 제출하지 않는다", async change => {
+    const { request, spawner, controller, live, mint } = busClassroom("mobile");
+    const importer = vi.fn();
+    const fetchFile = vi.fn<typeof fetch>(async input => {
+      if (change === "이동") mint.position[0] += 1;
+      if (change === "잠금") mint.locked = false;
+      if (change === "세션") controller.abort();
+      if (change === "전환") live.current = { ...live.current };
+      return fetchStageFile(input);
+    });
+    expect(await importStageActors({ ...spawner, importMarketplaceModelFiles: importer }, request(false), fetchFile)).toBe(false);
+    expect(fetchFile).toHaveBeenCalledOnce();
+    expect(importer).not.toHaveBeenCalled();
+  });
+});
+
 describe("절차 교실에서 검증된 카페로 교체", () => {
+  it.each(["fog", "transparent", "shot"])("%s 설정이 있으면 교실의 원경을 카페로 덮어쓰지 않는다", kind => {
+    const { live, capture } = classroomScene("desktop");
+    const base = live.current.document;
+    const background = kind === "fog" ? { ...base.background, fogNear: 8, fogFar: 21 } : base.background;
+    const document = { ...base, background,
+      output: { ...base.output, transparentBackground: kind === "transparent" },
+      ...(kind === "shot" ? { shots: [{ id: "scene", name: "전경" }] } : {}),
+    };
+    live.current = { ...live.current, document };
+    const request = capture();
+    if (!request) throw new Error("교실 교체 계획이 없습니다.");
+    expect(request.templateScene(live.current)?.document.background).toEqual(background);
+  });
+
   it.each(["desktop", "mobile"] as const)("%s 카페와 교실을 한 번에 바꾸고 다른 물체와 원본을 복원한다", profile => {
     const { source, capture, live, history, prop, actor, stool, user, cafe, storage, save } = classroomScene(profile);
     const before = createStudioBg3dHistorySnapshot(live.current);
     const request = capture();
     if (!request) throw new Error("교실 교체 계획이 없습니다.");
     const records = [{ contentHash: request.destination.hash, byteSize: request.destination.byteSize }];
-    expect(() => stageImportScene(source, request, [{ classification: "prop" }], undefined, [])).toThrow(/선택한 배경/);
-    const preview = stageImportScene(source, request, [{ classification: "prop" }], undefined, records);
+    const items = request.imports.map(placement);
+    expect(() => stageImportScene(source, request, items, undefined, [])).toThrow(/선택한 배경/);
+    const preview = stageImportScene(source, request, items, undefined, records);
     expect(request.targets).toHaveLength(111);
     expect(preview.primitives).toEqual([prop]);
     expect(live.current.primitives).toHaveLength(112);
@@ -145,6 +319,7 @@ describe("절차 교실에서 검증된 카페로 교체", () => {
     const after = createStudioBg3dHistorySnapshot(live.current);
     expect(after.primitives).toEqual([prop]);
     expect(after.customModels).toEqual([actor, stool, user, cafe]);
+    expect(after.document.background).toMatchObject({ ...studioStageBackdrop("sage", "room"), stageScenery: "room" });
     expect(after.document.camera).toEqual(before.document.camera);
     const restored = hydrateStudioBg3dDocumentToRuntime({ document: save().document, storageModelIdByAttachmentId: storage });
     expect(restored.ok).toBe(true);
@@ -170,7 +345,7 @@ describe("절차 교실에서 검증된 카페로 교체", () => {
         shots: [{ id: "cut", name: "교실", nodeVisibility: [{ nodeId: wall.id, visible: true }] }],
       } };
       expect(request.isCurrent()).toBe(false);
-      expect(() => stageImportScene(source, request, [{ classification: "prop" }])).toThrow(/선택한 배경/);
+      expect(() => stageImportScene(source, request, request.imports.map(placement))).toThrow(/선택한 배경/);
       expect(source.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
       expect(source.replaceCanonicalDocumentState).toHaveBeenCalledOnce();
     },
@@ -188,6 +363,25 @@ describe("절차 교실에서 검증된 카페로 교체", () => {
 });
 
 describe("BG3D template insertion through the actual command host", () => {
+  it.each(["desktop", "mobile"] as const)("%s 교실을 교체해도 직접 추가한 카페 소품은 원본과 함께 남긴다", profile => {
+    const { host, live, save, storage, history, cafe, prop } = classroomScene(profile);
+    cafe.name = "창가의 카페";
+    cafe.position = [4, 0, -1];
+    live.current = { ...live.current, customModels: [...live.current.customModels, cafe] };
+    live.current = { ...live.current, document: save().document };
+    const before = createStudioBg3dHistorySnapshot(live.current);
+    expect(host.addSceneTemplate("office")).toBe(true);
+    const after = createStudioBg3dHistorySnapshot(live.current);
+    expect(after.primitives).toContainEqual(prop);
+    expect(after.customModels).toEqual(before.customModels);
+    const stored = save();
+    expect(stored.diagnostics).toEqual([]);
+    const reopened = hydrateStudioBg3dDocumentToRuntime({ document: stored.document, storageModelIdByAttachmentId: storage });
+    expect(reopened.customModels.find(model => model.id === cafe.id)).toMatchObject({ modelId: cafe.modelId, position: cafe.position });
+    expect(stepStudioBg3dCommandHistory(history, "undo")?.state).toEqual(before);
+    expect(stepStudioBg3dCommandHistory(history, "redo")?.state).toEqual(after);
+  });
+
   it.each(BG_SCENE_TEMPLATES.map((template) => [template.id, template] as const))(
     "inserts %s using module dependencies instead of nonexistent host exports", (_id, template) => {
       const { host, live } = createHost();

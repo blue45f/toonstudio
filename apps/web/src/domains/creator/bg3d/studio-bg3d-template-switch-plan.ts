@@ -9,7 +9,8 @@ import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStudioBg3dSceneEntityRemoval, type StudioBg3dLiveSceneSnapshot } from "./studio-bg3d-scene-removal";
 import { protectedStageReplacementIds, type StudioStageTemplateSwitch } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dTemplateInstances, parseStudioBg3dTemplateInstanceNodeId } from "./studio-bg3d-template-instance";
-import { fitStudioStageBackdrop, studioLocationSky, type StudioStageSettingSky } from "./studio-stage-setting-backdrop";
+import { captureStageTemplateMembers, type StageTemplateMemberSources } from "./studio-stage-template-members";
+import { fillStudioStageTemplateBackdrop, fitStudioStageBackdrop, studioLocationSky, type StudioStageSettingSky } from "./studio-stage-setting-backdrop";
 import { WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 
@@ -74,7 +75,7 @@ export interface StudioBg3dCatalogTemplateSwitchPlan {
   readonly document?: StudioBg3dSceneDocument;
 }
 
-type TemplateImportHost = StudioBg3dTemplateSources & Pick<StudioBg3dEditorHostBag,
+type TemplateImportHost = StageTemplateMemberSources & Pick<StudioBg3dEditorHostBag,
   "physicsRuntimeSourceRef" | "selectedIdsRef" | "sharedStageUpdateBlockedReason"
 >;
 
@@ -92,6 +93,8 @@ export function captureStageTemplateSwitch(
   const group = groups[0];
   if (groups.length !== 1 || !group || group.id !== instanceId || group.hasDuplicateOrdinals
     || !studioBg3dAssistantLocationId(live.primitives)) return null;
+  const members = captureStageTemplateMembers(live, host, destination.scene, models);
+  if (!members) return null;
   const selected = [...host.selectedIdsRef.current];
   const castKeys = (source: TemplateImportHost) => JSON.stringify(source.sharedCharacters?.map(actor => [actor.elementId, actor.stageTransform]));
   const cast = castKeys(host);
@@ -99,15 +102,16 @@ export function captureStageTemplateSwitch(
     const current = readHost();
     if (!current || snapshot !== live || current.physicsRuntimeSourceRef.current !== live || current.sharedStageUpdateBlockedReason
       || current.selectedIdsRef.current.size !== selected.length || selected.some(id => !current.selectedIdsRef.current.has(id))
-      || castKeys(current) !== cast) return null;
+      || castKeys(current) !== cast || !members.isCurrent(current)) return null;
     const plan = planStudioBg3dCatalogTemplateSwitch({ ...live, sources: current });
     if (!plan?.document || plan.retainedCustomModels.length !== live.customModels.length
       || plan.removedNodeIds.size !== group.nodes.length || group.nodes.some(node => !plan.removedNodeIds.has(node.id))) return null;
-    return { ...live, primitives: [...plan.retainedPrimitives], document: plan.document };
+    return { ...live, primitives: [...plan.retainedPrimitives], document: fillStudioStageTemplateBackdrop(plan.document, destination.scene) };
   };
   if (!templateScene(live)) return null;
   return {
     destination: { hash: "sha256:" + destination.entry.sha256, byteSize: destination.entry.byteLength },
+    imports: members.imports,
     targets: group.nodes.map(node => ({ instanceId: node.id })), templateScene,
     isCurrent: (snapshot = live) => Boolean(templateScene(snapshot)),
   };
@@ -129,7 +133,8 @@ export function planStudioBg3dCatalogTemplateSwitch(input: {
   if (instances.some(instance => instance.nodes.some(node => node.locked))
     || input.customModels.some(model => removedNodeIds.has(model.id))) return null;
   const live = input.document && { primitives: input.primitives, customModels: input.customModels, document: input.document };
-  const setting = live && input.sources && currentSetting(live, input.sources);
+  // 명시된 장소가 있으면 별도로 배치한 같은 카탈로그의 GLB도 작가의 소품이다.
+  const setting = !instances.length && live && input.sources ? currentSetting(live, input.sources) : undefined;
   if (setting === null) return null;
   if (setting) removedNodeIds.add(setting.id);
 

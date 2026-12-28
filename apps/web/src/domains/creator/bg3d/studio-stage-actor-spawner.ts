@@ -417,10 +417,11 @@ export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSet
 /** 배경과 출연자 전체가 검증돼야 한 번의 가져오기와 한 개의 실행 취소 기록으로 배치한다. */
 export async function importStageActors(
   host: StudioStageSpawnerHostLike,
-  actors: readonly StageSpawnSpec[],
+  requested: readonly StageSpawnSpec[],
   fetchImpl?: typeof fetch,
   placementIsCurrent?: () => boolean,
 ): Promise<boolean> {
+  let actors = requested;
   const first = actors[0];
   const licenseName = first?.entry.rightsLicenseTier;
   const bindPair = stageMascotPair(actors);
@@ -457,6 +458,8 @@ export async function importStageActors(
     : host.captureStageTemplateSwitch?.(first.replaceTemplateInstance, actors);
   if (actors.slice(1).some(item => item.replaceTemplateInstance !== undefined)
     || first.replaceTemplateInstance !== undefined && (!template || !host.beginStageImport || placementIsCurrent || target)) return false;
+  // 남아 있는 소품은 다시 받지 않는다. 파일·배치·완료 후 개수 확인이 같은 목록을 사용한다.
+  if (template) actors = template.imports;
   const replacement = template ?? backdrop?.replacement ?? fit?.replacement ?? target;
   const proposedCamera = replacement ? undefined : first.initialCamera;
   // 반려동물을 단독으로 고른 경우에만 발 옆의 빈자리를 찾는다. 묶음 구도와 직접 지정한 좌표를 지킨다.

@@ -7,7 +7,7 @@ import { transferStageRecastExpression } from "./studio-stage-recast-expression"
 import { planStudioBg3dSceneEntityRemoval } from "./studio-bg3d-scene-removal";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
-import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { fitStudioStageBackdrop, type StudioStageSettingSky } from "./studio-stage-setting-backdrop";
 import type { StageSettingFitCheck } from "./studio-stage-setting-fit";
 
@@ -29,6 +29,7 @@ export interface StudioStageReplacement extends ReplacementTarget {
 export interface StudioStageTemplateSwitch {
   readonly targets: readonly { readonly instanceId: string }[];
   readonly destination: { readonly hash: string; readonly byteSize: number };
+  readonly imports: readonly StageSpawnSpec[];
   readonly isCurrent: (snapshot?: object) => boolean;
   readonly templateScene: (snapshot: object) => StudioBg3dModelImportActionsContext["physicsRuntimeSourceRef"]["current"] | null;
   readonly cast?: never;
@@ -267,8 +268,20 @@ export function stageImportScene(
   const scene = ctx.physicsRuntimeSourceRef.current;
   if (!replacement) return scene;
   if ("templateScene" in replacement) {
+    const planned = replacement.imports;
     if (placementIsCurrent || placements[0]?.classification !== "prop" || ctx.captureInFlightRef?.current !== false
       || records && (records[0]?.contentHash !== replacement.destination.hash || records[0].byteSize !== replacement.destination.byteSize)
+      || planned.length !== placements.length || records && records.length !== planned.length
+      || planned.some(({ entry, positionOffset, rotationYRadians, poseId }, index) => {
+        const item = placements[index], record = records?.[index];
+        const actor = entry.kind !== "stage-prop";
+        return !item || item.classification !== (actor ? "character" : "prop")
+          || item.heightMeters !== (entry.defaultHeightMeters ?? entry.furnitureHeightMeters)
+          || item.rotationYRadians !== rotationYRadians || JSON.stringify(item.position) !== JSON.stringify(positionOffset)
+          || item.poseId !== (actor ? poseId ?? "relaxed-stand" : undefined) || Boolean(item.relaxedPose) !== actor
+          || item.gripTarget || item.additionalPlacements || item.stageLayout || item.yawOffsetRadians !== undefined
+          || records && (record?.contentHash !== "sha256:" + entry.sha256 || record.byteSize !== entry.byteLength);
+      })
       || ctx.sceneRestoreAbortRef?.current !== null || ctx.destructiveMutationGuardRef?.current.blocksClose !== false) rejectReplacement();
     return replacement.templateScene(scene) ?? rejectReplacement();
   }

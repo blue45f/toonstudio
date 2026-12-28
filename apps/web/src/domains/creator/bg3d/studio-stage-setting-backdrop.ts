@@ -46,6 +46,13 @@ function suggestedBackground(setting: StudioStageSettingSky) {
   };
 }
 
+/** 교실 같은 기본 세트의 원경이 비어 있을 때만 새 장소에 맞는 하늘을 채운다. */
+export function fillStudioStageTemplateBackdrop(document: StudioBg3dSceneDocument, destination: StudioStageSettingSky) {
+  if (document.output.transparentBackground || document.shots?.length
+    || !jsonStructuresEqual(document.background, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.background)) return document;
+  return { ...document, background: suggestedBackground(destination) };
+}
+
 /** 이전 장소에 자동으로 붙은 원경만 바꾼다. 편집한 하늘·안개·배경판과 투명 출력은 유지한다. */
 export function fitStudioStageBackdrop(
   document: StudioBg3dSceneDocument,
