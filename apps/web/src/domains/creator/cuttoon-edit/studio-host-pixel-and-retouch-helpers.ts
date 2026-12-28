@@ -6,7 +6,8 @@ import type { StudioAdvancedFillSettings } from "../fill/advanced-fill-settings"
 import { fillText } from "../fill/advanced-fill-text";
 import type { ColorRangeSample } from "../studio-color-range";
 import type { ColorDropSession } from "../studio-colordrop-gesture";
-import { bindStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
+import type { bindStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
+import { loadStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run-loader";
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import { canToggleStudioElementClip, isStudioElementClipped, studioClipPatch } from "../layer/studio-clip-base";
@@ -322,12 +323,14 @@ export function runStudioAdvancedFillColorDropCommit({
   void acquireProductStudioUiPreferencesRepository()
     .then((repository) => repository.saveAdvancedFillSettings(next))
     .catch(() => setAppSettingsPersistenceState("session-only"));
-  return bindStudioAdvancedFillRun({
-    ...studioAdvancedFillRunHost,
-    ...(supersededPreview ? { advancedFillBusy: false } : null),
-    advancedFillPreview: null,
-    advancedFillSettings: next,
-  })(payload.position, payload.frame);
+  return loadStudioAdvancedFillRun().then(({ bindStudioAdvancedFillRun }) =>
+    bindStudioAdvancedFillRun({
+      ...studioAdvancedFillRunHost,
+      ...(supersededPreview ? { advancedFillBusy: false } : null),
+      advancedFillPreview: null,
+      advancedFillSettings: next,
+    })(payload.position, payload.frame),
+  );
 }
 
 export function runStudioPreviewAdvancedFillColorDrop({
@@ -359,20 +362,27 @@ export function runStudioPreviewAdvancedFillColorDrop({
   }
   advancedFillColorDropPreviewBusyRef.current = true;
   advancedFillColorDropPreviewToleranceRef.current = tolerance;
-  void bindStudioAdvancedFillRun({
-    ...studioAdvancedFillRunHost,
-    advancedFillBusy: false,
-    advancedFillPreview: null,
-    advancedFillKeepArmed: true,
-    advancedFillSettings: { ...advancedFillSettingsRef.current, tolerance },
-  })(payload.position, payload.frame).finally(() => {
-    advancedFillColorDropPreviewBusyRef.current = false;
-    const pending = advancedFillColorDropPreviewPendingRef.current;
-    advancedFillColorDropPreviewPendingRef.current = null;
-    if (pending && advancedFillColorDropRef.current?.drop.phase === "dragging") {
-      retryPreview(pending.payload, pending.tolerance);
-    }
-  });
+  void loadStudioAdvancedFillRun()
+    .then(({ bindStudioAdvancedFillRun }) =>
+      bindStudioAdvancedFillRun({
+        ...studioAdvancedFillRunHost,
+        advancedFillBusy: false,
+        advancedFillPreview: null,
+        advancedFillKeepArmed: true,
+        advancedFillSettings: { ...advancedFillSettingsRef.current, tolerance },
+      })(payload.position, payload.frame),
+    )
+    .catch(() => {
+      advancedFillColorDropPreviewToleranceRef.current = null;
+    })
+    .finally(() => {
+      advancedFillColorDropPreviewBusyRef.current = false;
+      const pending = advancedFillColorDropPreviewPendingRef.current;
+      advancedFillColorDropPreviewPendingRef.current = null;
+      if (pending && advancedFillColorDropRef.current?.drop.phase === "dragging") {
+        retryPreview(pending.payload, pending.tolerance);
+      }
+    });
 }
 
 export function runStudioCancelAdvancedFillColorDropPreview({

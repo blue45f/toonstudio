@@ -18,6 +18,8 @@ const SKIPPED_DIRECTORIES = new Set(["node_modules", "dist", "build", "coverage"
 const TEST_SOURCE = /\.(?:test|spec)\.tsx?$|\.test-fixture\.ts$/u;
 // 첫 청크에서 빠진 계산 모듈. 헬퍼는 이들의 타입만 쓸 수 있다.
 const DEFERRED_CALCULATION_MODULES = [
+  "../contracts/studio-bg3d-lt-layer-element",
+  "../contracts/studio-stage-render-credit",
   "../project/continuity",
   "../workspace/production-insights",
   "../workspace/production-projection",
