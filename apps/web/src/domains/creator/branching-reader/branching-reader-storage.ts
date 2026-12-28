@@ -9,7 +9,7 @@ import {
   BranchingNarrativeGraphSchema,
   computeBranchingNarrativeVersion,
   type BranchingNarrativeGraph,
-} from "@toonstudio/contracts";
+} from "@toonstudio/contracts/branching-narrative-graph";
 
 import { BRANCHING_DRAFT_STORAGE_KEY } from "../branching-cuttoon/branching-cuttoon-storage";
 import { parseDraftOrUnifiedJson } from "../branching-cuttoon/branching-narrative-adapter";

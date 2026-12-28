@@ -6,7 +6,7 @@
 import {
   computeBranchingNarrativeVersion,
   type BranchingNarrativeGraph,
-} from "@toonstudio/contracts";
+} from "@toonstudio/contracts/branching-narrative-graph";
 import { ArrowLeft, Link2, Lock, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import {
   useCallback,
