@@ -378,8 +378,8 @@ export function createStudioVrmTextureUndoRecorder(
         budgetExceeded = true;
         return null;
       }
-      // before/after 할당 전 모든 타일·영역 경계를 검증해, 루프 중 복사 완료 즉시 snapshot을 해제해도
-      // 실패 시 cancel() 복원이 깨지지 않게 한다.
+      // before/after 할당 전 모든 타일·영역 경계를 검증한다.
+      // 마지막 복사 또는 결과 검증이 실패해도 cancel()이 전체 획을 복원하도록 snapshot은 완료까지 보존한다.
       let validatedPayloadBytes = 0;
       for (let index = 0; index < ordered.length; index += 1) {
         const [key, dirtyRect] = ordered[index]!;
@@ -436,8 +436,6 @@ export function createStudioVrmTextureUndoRecorder(
             budgetExceeded = true;
             return null;
           }
-          // 복사가 끝난 COW 타일은 즉시 Map에서 해제해 finish() 도중 상주 힙을 단조 감소시킨다.
-          snapshots.delete(key);
           const metadataOffset = index * 4;
           tileRects[metadataOffset] = dirtyRect.x;
           tileRects[metadataOffset + 1] = dirtyRect.y;
