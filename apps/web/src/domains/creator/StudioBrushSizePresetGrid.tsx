@@ -3,6 +3,7 @@ import { useEffect, useState, type FocusEvent, type KeyboardEvent, type MouseEve
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
 import { useActiveEmptyCutGuide } from "./canvas/studio-empty-cut-guide-state";
 import { StudioLiveGhostPreviewOverlay } from "./canvas/StudioLiveGhostPreviewOverlay";
+import { triggerTactileTick } from "./studio-shell/studio-tactile-feedback";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -96,7 +97,7 @@ export function StudioBrushSizePresetGrid({
     .slice(0, STUDIO_BRUSH_SIZE_RECENT_LIMIT);
   const sizeButtonClass = (active: boolean) =>
     cn(
-      "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+      "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs tabular-nums transition-[background-color,border-color,color,scale] duration-150 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
       active
         ? "border-accent/60 bg-accent-soft/50 font-semibold text-accent"
         : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -104,7 +105,7 @@ export function StudioBrushSizePresetGrid({
   const sizeButton = (size: number, recent = false) => (
     <button key={size} type="button" aria-pressed={activeSize === size}
       aria-label={recent ? bt(`최근 브러시 크기 ${size}px`, `Recent brush size ${size}px`) : bt(`브러시 크기 ${size}px`, `Brush size ${size}px`)}
-      title={`${size}px`} onClick={() => onCommit(size)}
+      title={`${size}px`} onClick={() => { triggerTactileTick(); onCommit(size); }}
       onMouseEnter={(event) => handleMouseEnter(size, event)}
       onMouseLeave={clearPreview}
       onFocus={(event) => showPreview(size, event.currentTarget)}
@@ -115,7 +116,7 @@ export function StudioBrushSizePresetGrid({
       <span className="grid size-6 shrink-0 place-items-center" aria-hidden="true">
         <span className="block rounded-full bg-current" style={{ width: Math.min(22, Math.max(2, Math.sqrt(size) * 2)), height: Math.min(22, Math.max(2, Math.sqrt(size) * 2)) }} />
       </span>
-      <span>{size}</span>
+      <span className="tabular-nums">{size}</span>
     </button>
   );
   return (

@@ -12,7 +12,7 @@ import {
   type BranchingNarrativeGraph,
   type BranchingNarrativeHotspot,
   type BranchingNarrativeNode,
-} from "@toonstudio/contracts";
+} from "@toonstudio/contracts/branching-narrative-graph";
 
 const MAX_STAT_DELTA = 10;
 

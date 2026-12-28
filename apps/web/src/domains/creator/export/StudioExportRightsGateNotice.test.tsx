@@ -708,11 +708,12 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
     };
 
     const firstGateByPage = new Map<string, ReturnType<typeof useStudioExportPageRightsGate>["gate"]>();
+    const initialProbePage: StudioExportPreviewPageLike = { id: "page-empty-probe", elements: [] };
     const probe = renderHook(({ page }: { page: StudioExportPreviewPageLike }) => {
       const result = useStudioExportPageRightsGate({ activePage: page });
       if (!firstGateByPage.has(page.id)) firstGateByPage.set(page.id, result.gate);
       return result;
-    }, { initialProps: { page: { id: "page-empty-probe", elements: [] } } });
+    }, { initialProps: { page: initialProbePage } });
     probe.rerender({ page: { id: "page-kv-probe", elements: [kvImage] } });
     expect(firstGateByPage.get("page-kv-probe")?.canExport).toBe(false);
     probe.unmount();

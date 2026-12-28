@@ -117,9 +117,9 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
 
   it("현재 앱 선언과 구체 Studio 경로를 누락 없이 인벤토리화한다", async () => {
     const report = await auditSitewideRouteInventory(REPO_ROOT);
-    const expandedRouteCount = 515;
+    const expandedRouteCount = 516;
 
-    expect(report.counts.appRouteDeclarations).toBe(368);
+    expect(report.counts.appRouteDeclarations).toBe(369);
     expect(report.counts.expandedRoutes).toBe(expandedRouteCount);
     expect(report.counts.wildcardExclusions).toBe(5);
     expect(report.counts.studioRegistrationsAndAliases).toBe(58);

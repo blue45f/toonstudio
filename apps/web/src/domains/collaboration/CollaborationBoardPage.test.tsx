@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
+
 import { COLLABORATION_LIST_TIMEOUT_MS, CollaborationBoardPage } from "./CollaborationBoardPage";
 
 import type { CollaborationList, CollaborationPost } from "@toonstudio/contracts/collaboration";
@@ -49,6 +51,7 @@ function renderBoard(initialEntry = "/collaborate") {
 const originalScrollIntoView = Element.prototype.scrollIntoView;
 
 beforeEach(() => {
+  setStudioUiExperienceLevel("simple");
   list.mockReset();
   plazaApi.listPlazaParties.mockClear();
   scrolledIds.length = 0;
@@ -60,6 +63,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  setStudioUiExperienceLevel("simple");
   Element.prototype.scrollIntoView = originalScrollIntoView;
 });
 
@@ -489,8 +493,120 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(statsDisclosure.open).toBe(false);
     const guideDisclosure = screen.getByTestId("collab-guidelines-disclosure") as HTMLDetailsElement;
     expect(guideDisclosure.open).toBe(false);
+    const toolsDisclosure = screen.getByTestId("collab-advanced-tools-disclosure") as HTMLDetailsElement;
+    expect(toolsDisclosure.open).toBe(false);
     const auxDisclosure = screen.getByTestId("collab-aux-links-disclosure") as HTMLDetailsElement;
     expect(auxDisclosure.open).toBe(false);
     expect(container.querySelector("details details")).toBeNull();
+    // 전역 site-experience.css의 :not([class*="rotate-"])와 겹치지 않도록 모든 <details> 화살표가 단일 group-open:rotate-180을 사용한다.
+    for (const disclosure of [statsDisclosure, guideDisclosure, toolsDisclosure, auxDisclosure]) {
+      const chevron = disclosure.querySelector("summary > svg:last-child");
+      expect(chevron).toBeTruthy();
+      const cls = chevron?.getAttribute("class") ?? "";
+      expect(cls).toContain("group-open:rotate-180");
+      expect(cls).toContain("motion-reduce:transition-none");
+    }
+  });
+
+  it("표시 밀도(simple ↔ expert)와 URL 스위트 지정에 따라 협업 도구·통계 접힘이 반응한다", async () => {
+    list.mockResolvedValue({ items: [listing("채색 어시", "2032-05-06")], nextCursor: null, hasMore: false, canModerate: false });
+    const { container } = renderBoard();
+
+    const root = container.querySelector("[data-ui-experience]");
+    expect(root?.getAttribute("data-ui-experience")).toBe("simple");
+    const statsDisclosure = await screen.findByTestId("collab-stats-disclosure") as HTMLDetailsElement;
+    const toolsDisclosure = screen.getByTestId("collab-advanced-tools-disclosure") as HTMLDetailsElement;
+    expect(statsDisclosure.open).toBe(false);
+    expect(toolsDisclosure.open).toBe(false);
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(root?.getAttribute("data-ui-experience")).toBe("expert");
+    expect(statsDisclosure.open).toBe(true);
+    expect(toolsDisclosure.open).toBe(true);
+    expect(container.querySelector("details details")).toBeNull();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(root?.getAttribute("data-ui-experience")).toBe("simple");
+    expect(statsDisclosure.open).toBe(false);
+    expect(toolsDisclosure.open).toBe(false);
+  });
+
+  it("simple 모드에서도 URL 해시 또는 suite 쿼리가 스위트를 지정하면 협업 도구와 해당 스위트를 기본으로 연다", async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+    const hashRender = renderBoard("/collaborate#collab-suite-quote");
+
+    const hashTools = screen.getByTestId("collab-advanced-tools-disclosure") as HTMLDetailsElement;
+    expect(hashTools.open).toBe(true);
+    expect(screen.getByTestId("collab-suite-jump-instant-quote").getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("collab-suite-disclosure-instant-quote").getAttribute("data-open")).toBe("true");
+    expect(hashRender.container.querySelector("details details")).toBeNull();
+
+    cleanup();
+    const queryRender = renderBoard("/collaborate?suite=crew-planner");
+    const queryTools = screen.getByTestId("collab-advanced-tools-disclosure") as HTMLDetailsElement;
+    expect(queryTools.open).toBe(true);
+    expect(screen.getByTestId("collab-suite-jump-crew-planner").getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("collab-suite-disclosure-crew-planner").getAttribute("data-open")).toBe("true");
+    expect(queryRender.container.querySelector("details details")).toBeNull();
+  });
+
+  it("협업 도구와 개별 스위트를 접었다 열어도 입력 중인 분업 계획을 보존한다", async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+    renderBoard("/collaborate?suite=crew-planner");
+
+    const tools = screen.getByTestId("collab-advanced-tools-disclosure") as HTMLDetailsElement;
+    const summary = tools.querySelector("summary") as HTMLElement;
+    const toggle = screen.getByTestId("collab-suite-jump-crew-planner");
+    const panel = screen.getByTestId("collab-suite-disclosure-crew-planner");
+    const target = () => within(panel).getByRole("spinbutton", { name: /회차 목표 컷 수/u }) as HTMLInputElement;
+    fireEvent.change(target(), { target: { value: "95" } });
+    expect(target().value).toBe("95");
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(panel).queryByRole("spinbutton", { name: /회차 목표 컷 수/u })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(target().value).toBe("95");
+
+    fireEvent.click(summary);
+    await waitFor(() => expect(tools.open).toBe(false));
+    fireEvent.click(summary);
+    await waitFor(() => expect(tools.open).toBe(true));
+    expect(target().value).toBe("95");
+  });
+
+  it("공고 카드·비교 행·작업 분야 타일에 1px 썸네일 헤어라인, tabular-nums, 44px 터치 영역을 적용한다", async () => {
+    const hairline =
+      "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10";
+    list.mockResolvedValue({ items: [listing("배경 리터칭", "2032-05-06")], nextCursor: null, hasMore: false, canModerate: false });
+    const { container } = renderBoard();
+
+    const titleLink = await screen.findByRole("link", { name: "배경 리터칭" });
+    expect(titleLink.className).toContain("min-h-11");
+    expect(titleLink.className).toContain("[word-break:keep-all]");
+    expect(titleLink.className).toContain("motion-reduce:transition-none");
+
+    const cardArt = container.querySelector(".pin-note__art");
+    expect(cardArt?.className).toContain(hairline);
+    const budget = container.querySelector(".job-budget");
+    expect(budget?.className).toContain("tabular-nums");
+    const ring = container.querySelector(".pin-note__ring");
+    expect(ring?.className).toContain("tabular-nums");
+    const saveButton = screen.getByRole("button", { name: "배경 리터칭 저장" });
+    expect(saveButton.className).toContain("min-h-11");
+
+    fireEvent.click(screen.getByTestId("collab-filter-toggle"));
+    const roleGroup = screen.getByRole("group", { name: "작업 분야로 거르기" });
+    const inkTile = within(roleGroup).getByRole("button", { name: "선화·펜선" });
+    expect(inkTile.className).toContain("min-h-11");
+    expect(inkTile.className).toContain("[word-break:keep-all]");
+    expect(inkTile.querySelector("img")?.className).toContain(hairline);
+    const allTile = within(roleGroup).getByRole("button", { name: "전체" });
+    expect(allTile.querySelector(".picture-tile__art > span")?.className).toContain(hairline);
   });
 });

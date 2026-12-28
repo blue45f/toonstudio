@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { StudioExportBookLayoutSection } from "./StudioExportBookLayoutSection";
 import {
   DEFAULT_STUDIO_BOOK_LAYOUT_SPEC,
@@ -13,12 +14,34 @@ import {
 
 const PRESET_NAME = "A5 세로 제본 책 (148×210)";
 
+function makeKvStore(): StudioAsyncKeyValueStore {
+  const map = new Map<string, string>();
+  return {
+    async get(key) { return map.get(key) ?? null; },
+    async set(key, value) { map.set(key, value); },
+    async delete(key) { map.delete(key); },
+  };
+}
+
 /** 패널이 상태를 소유하는 방식 그대로, 섹션이 바꾼 상태가 요청(binding)으로 어떻게 해석되는지 함께 보여 준다. */
-function Harness({ initial = DEFAULT_STUDIO_BOOK_LAYOUT_SPEC }: { readonly initial?: StudioBookLayoutSpecState }) {
+function Harness({
+  initial = DEFAULT_STUDIO_BOOK_LAYOUT_SPEC,
+  sourceWorkId = "work-a",
+  hotspotStore,
+}: {
+  readonly initial?: StudioBookLayoutSpecState;
+  readonly sourceWorkId?: string | null;
+  readonly hotspotStore?: StudioAsyncKeyValueStore;
+}) {
   const [spec, setSpec] = useState(initial);
   return (
     <>
-      <StudioExportBookLayoutSection bookLayoutSpec={spec} setBookLayoutSpec={setSpec} />
+      <StudioExportBookLayoutSection
+        bookLayoutSpec={spec}
+        setBookLayoutSpec={setSpec}
+        sourceWorkId={sourceWorkId}
+        hotspotStore={hotspotStore}
+      />
       <output data-testid="binding">{JSON.stringify(resolveBookPrintRequest(spec)?.binding ?? null)}</output>
     </>
   );
@@ -117,7 +140,7 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
   });
 
   it("그림책 4종 판형 선택·접지선 가이드 토글·EPUB 호환 고지·핫스팟 편집기 진입을 제공한다", async () => {
-    render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true }} />);
+    render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true }} hotspotStore={makeKvStore()} />);
     expect(screen.getByTestId("export-book-epub-compat-notice").textContent).toContain(
       "표준 EPUB3는 접근성 텍스트·선택적 오디오 위주이며, 탭 분기·핫스팟은 ToonStudio 웹 리더에서 동작해요.",
     );
@@ -135,8 +158,15 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
     expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
   });
 
-  it("그림책 핫스팟 편집 내용을 프리셋별 localStorage에 저장하고 닫았다 열거나 재마운트해도 유지한다", async () => {
-    const view = render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }} />);
+  it("그림책 핫스팟 편집 내용을 계정·작품·프리셋 범위의 Studio KV 저장소에 저장하고 재마운트·작품 전환 시 격리한다", async () => {
+    const store = makeKvStore();
+    const view = render(
+      <Harness
+        initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }}
+        sourceWorkId="work-a"
+        hotspotStore={store}
+      />,
+    );
 
     fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
     expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
@@ -148,8 +178,10 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
       target: { value: "창문 너머 별빛이 반짝여요." },
     });
 
-    const rawStored = window.localStorage.getItem("toonstudio:picture-book-hotspots:square-210");
-    expect(rawStored).toContain("창문 너머 별빛이 반짝여요.");
+    await waitFor(async () => {
+      expect(await store.get("guest:work-a:square-210")).toContain("창문 너머 별빛이 반짝여요.");
+    });
+    expect(window.localStorage.getItem("toonstudio:picture-book-hotspots:square-210")).toBeNull();
 
     // 핫스팟 편집기를 닫았다 다시 열어도 수정한 핫스팟이 유지된다.
     fireEvent.click(screen.getByRole("button", { name: "핫스팟 편집기 닫기" }));
@@ -159,16 +191,40 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
     fireEvent.click(screen.getByTestId("hotspot-box-hs-2"));
     expect((screen.getByLabelText("자막 대체 텍스트") as HTMLInputElement).value).toBe("창문 너머 별빛이 반짝여요.");
 
-    // 컴포넌트 전체를 언마운트했다가 다시 마운트해도 localStorage에서 복원된다.
+    // 컴포넌트 전체를 언마운트했다가 다시 마운트해도 Studio KV 저장소에서 복원된다.
     view.unmount();
-    render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }} />);
+    const remounted = render(
+      <Harness
+        initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }}
+        sourceWorkId="work-a"
+        hotspotStore={store}
+      />,
+    );
     fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
     expect(await screen.findByTestId("hotspot-box-hs-2")).toBeTruthy();
+
+    // 다른 작품으로 전환하면 이전 작품의 핫스팟 구성이 섞이지 않는다.
+    remounted.rerender(
+      <Harness
+        initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }}
+        sourceWorkId="work-b"
+        hotspotStore={store}
+      />,
+    );
+    await waitFor(() => expect(screen.queryByTestId("hotspot-box-hs-2")).toBeNull());
+    expect(await screen.findByTestId("hotspot-box-hs-door")).toBeTruthy();
   });
 
-  it("localStorage의 그림책 핫스팟 JSON이 손상되었어도 기본 그래프로 안전하게 폴백한다", async () => {
-    window.localStorage.setItem("toonstudio:picture-book-hotspots:square-210", "{corrupt-json");
-    render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }} />);
+  it("저장된 그림책 핫스팟 JSON이 손상되었어도 기본 그래프로 안전하게 폴백한다", async () => {
+    const store = makeKvStore();
+    await store.set("guest:work-a:square-210", "{corrupt-json");
+    render(
+      <Harness
+        initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }}
+        sourceWorkId="work-a"
+        hotspotStore={store}
+      />,
+    );
 
     fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
     expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
