@@ -138,7 +138,7 @@ describe("StudioWetPaperLbmWebGpuRuntime", () => {
     vi.stubGlobal("GPUMapMode", { READ: 1 });
     const cells = 64;
     const totalFloats = (9 + 1 + 2) * cells;
-    let stagingFloats: Float32Array | null = null;
+    const stagingRef: { floats: Float32Array | null } = { floats: null };
     const device = {
       lost: new Promise<GPUDeviceLostInfo>(() => undefined),
       limits: {
@@ -162,7 +162,7 @@ describe("StudioWetPaperLbmWebGpuRuntime", () => {
           floats[0] = 1.25;
           floats[9 * cells] = 2.5;
           floats[10 * cells] = 3.75;
-          stagingFloats = floats;
+          stagingRef.floats = floats;
         }
         return {
           size: descriptor.size,
@@ -198,7 +198,7 @@ describe("StudioWetPaperLbmWebGpuRuntime", () => {
       expect(out.fOut.buffer).toBe(out.rhoOut.buffer);
       expect(out.fOut.buffer).toBe(out.velocity.buffer);
       expect(out.fOut.buffer.byteLength).toBe(totalFloats * 4);
-      expect(out.fOut.buffer).not.toBe(stagingFloats?.buffer);
+      expect(out.fOut.buffer).not.toBe(stagingRef.floats?.buffer);
       expect(out.fOut[0]).toBe(1.25);
       expect(out.rhoOut[0]).toBe(2.5);
       expect(out.velocity[0]).toBe(3.75);

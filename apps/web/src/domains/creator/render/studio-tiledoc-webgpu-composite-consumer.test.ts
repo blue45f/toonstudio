@@ -821,7 +821,7 @@ describe("StudioTileDocWebGpuCompositeConsumer", () => {
 
   it("readbackRetainedTileForValidation copies bytes surviving unmap without ArrayBuffer.prototype.slice", async () => {
     const harness = fakeGpuHarness();
-    let stagingBytes: Uint8Array | null = null;
+    const stagingRef: { bytes: Uint8Array | null } = { bytes: null };
     const origCreateBuffer = vi.mocked(harness.device.createBuffer);
     origCreateBuffer.mockImplementation((descriptor: GPUBufferDescriptor) => {
       const storage = new ArrayBuffer(Number(descriptor.size));
@@ -829,7 +829,7 @@ describe("StudioTileDocWebGpuCompositeConsumer", () => {
       const view = new Uint8Array(storage);
       if (isReadback) {
         view.set([11, 22, 33, 44], 0);
-        stagingBytes = view;
+        stagingRef.bytes = view;
       }
       return {
         size: descriptor.size,
@@ -857,7 +857,7 @@ describe("StudioTileDocWebGpuCompositeConsumer", () => {
       const readback = await consumer.readbackRetainedTileForValidation("0:0");
       expect(readback).not.toBeNull();
       expect(sliceSpy).not.toHaveBeenCalled();
-      expect(readback!.bytes.buffer).not.toBe(stagingBytes?.buffer);
+      expect(readback!.bytes.buffer).not.toBe(stagingRef.bytes?.buffer);
       expect([...readback!.bytes.slice(0, 4)]).toEqual([11, 22, 33, 44]);
     } finally {
       sliceSpy.mockRestore();

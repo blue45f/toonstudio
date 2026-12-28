@@ -126,7 +126,7 @@ class MemoryWorker implements StudioPhysicsParticleWorkerLike {
   mutateOutputAfterEmit = false;
   responseRecipe: StudioPhysicsParticleBrushRecipe | null = null;
   readyEpoch = 0;
-  private readonly provider = createStudioPhysicsParticleBrushProvider();
+  protected readonly provider = createStudioPhysicsParticleBrushProvider();
   private activeController: AbortController | null = null;
   private readonly messageListeners = new Set<
     (event: MessageEventLike) => void
@@ -1128,7 +1128,7 @@ describe("Studio physics particle dedicated Worker boundary", () => {
     const host = installStudioPhysicsParticleWorkerHost(scope, {
       initialEpoch: 1,
       execute: async (request) => {
-        seenFlowBuffer = request.flowField?.heights.buffer ?? null;
+        seenFlowBuffer = request.flowField?.heights instanceof Float32Array ? request.flowField.heights.buffer : null;
         return {} as StudioPhysicsParticleBrushReceipt;
       },
     });
