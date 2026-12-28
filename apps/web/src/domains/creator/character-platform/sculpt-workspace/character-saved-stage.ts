@@ -3,7 +3,10 @@ import { parseVrmPhysicsSettings } from "../../vrm/studio-vrm-physics";
 import { DEFAULT_VRM_MATERIAL_FX, deserializeFullVrmState, type FullVrmState } from "../../vrm/studio-vrm-poser-utils";
 import { SCENE_PROP_IDS } from "../../vrm/studio-vrm-procedural-scene-props";
 import { parseSceneProps } from "../../vrm/studio-vrm-scene-props";
+import { appendStudioVrmFullStateHistory } from "../../vrm/studio-vrm-state-history";
 import { prepareSavedHandProps } from "./character-saved-hand-props";
+
+import { cloneJsonCompatibleValue } from "@/shared/lib/json-clone";
 
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
@@ -65,11 +68,22 @@ export function prepareSavedCharacterEdit(
   let owned = fields.filter(field => before[field] !== undefined
     && (field !== "props" || before.props.active !== undefined)
     && !jsonStructuresEqual(before[field], after[field]));
-  if (!owned.length) return items;
+  if (!owned.length && !items) return;
 
+  // 첫 자동 기록보다 일찍 복원하는 경우에만, 원고가 승인한 명령 직전의 화면을 원본으로 남긴다.
+  // 같은 모델을 다시 열어도 초기화된 이력은 다른 객체다.
+  const emptyHistory = h.fullStateHistoryRef?.current.index === -1 ? h.fullStateHistoryRef.current : null;
   const change = (from: Stage, to: Stage, undo: boolean) => {
     const view = live.current;
     if (view.session !== session) return;
+    const host = view.host;
+    if (!undo && emptyHistory && host.fullStateHistoryRef.current === emptyHistory
+      && host.vrm && host.vrmRef.current === host.vrm && host.installedModelId === host.activeModelId
+      && !host.pendingPersistentIkCommandRef.current && !host.persistentIkReconciling && host.persistentIkCaptureIsReady()) {
+      const original = cloneJsonCompatibleValue(host.captureRenderState);
+      if (original.fingerOverrides) host.poseHandPolicyRef.current?.recordSnapshot(original.fingerOverrides);
+      host.fullStateHistoryRef.current = appendStudioVrmFullStateHistory(emptyHistory, original, emptyHistory.generation, host.activeModelId);
+    }
     if (undo) items?.undo(); else items?.apply();
     // 바뀐 뒤 별도로 조절한 조명이나 소품은 더 이상 이 명령이 되돌리지 않는다.
     owned = owned.filter(field => jsonStructuresEqual(view.stage[field], from[field]));

@@ -28,9 +28,9 @@ async function workspace(withDocument: "cards" | true) {
   };
   const live = { current: characterVariantView(h(), session) };
   const refresh = () => { live.current = characterVariantView(h(), session); };
-  const restore = async () => {
+  const restore = async (state = target) => {
     refresh();
-    const edit = prepareSavedCharacterEdit(h(), target, live, session);
+    const edit = prepareSavedCharacterEdit(h(), state, live, session);
     if (!edit) throw new Error("전체 변형을 열 수 없습니다.");
     const raw = owner.exportJson();
     await act(async () => { expect(await owner.importJson(raw, edit)).toBe(true); });
@@ -97,4 +97,43 @@ it("전체 변형 직후 자동 기록을 기다리지 않고 실행 취소·다
   check(initial);
   await redo();
   check(target);
+}, 40_000);
+
+it("새 장면의 첫 자동 기록 전에 전체 변형을 열면 이전 장면 대신 새 원본과 결과만 이력에 남긴다", async () => {
+  const { h, initial, target, restore, check, settle, undo, redo } = await workspace(true);
+  const vrm = h().vrm;
+  if (!vrm) throw new Error("설치된 모델이 필요합니다.");
+  act(() => h().setLighting({ intensity: 2, colorTemp: 0.1, directionDeg: 75 }));
+  const incoming = { ...initial, lighting: { intensity: 0.8, colorTemp: 0.3, directionDeg: 15 } };
+  act(() => {
+    h().resetFullStateHistory();
+    expect(h().commitFullStateRestore(incoming, vrm, { installingModel: true })).toBe(true);
+  });
+  check(incoming);
+  expect(h().fullStateHistoryRef.current.entries).toHaveLength(0);
+  await restore();
+  check(target);
+  expect(h().canUndo).toBe(true);
+  await settle();
+  expect(h().fullStateHistoryRef.current.entries).toHaveLength(2);
+  await undo();
+  check(incoming);
+  expect(h().canUndo).toBe(false);
+  await redo();
+  check(target);
+  expect(h().fullStateHistoryRef.current.entries).toHaveLength(2);
+}, 40_000);
+
+it("첫 기록 전 손 소품만 다른 변형도 즉시 되돌리고 다시 실행한다", async () => {
+  const { h, initial, target, restore, check, undo, redo } = await workspace(true);
+  const handOnly = { ...initial, props: target.props };
+  act(() => h().resetFullStateHistory());
+  await restore(handOnly);
+  check(handOnly);
+  expect(h().canUndo).toBe(true);
+  await undo();
+  check(initial);
+  await redo();
+  check(handOnly);
+  expect(h().fullStateHistoryRef.current.entries).toHaveLength(2);
 }, 40_000);
