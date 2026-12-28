@@ -140,6 +140,158 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
 
+    test("카페와 교실을 왕복하며 두 배우와 직접 놓은 소품·내 GLB를 보존하고 원고를 다시 연다", async ({ page, context, baseURL }, info) => {
+      test.setTimeout(900_000);
+      const { prepare, openTool, activate, saveDraft, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const open = async (current: Page) => {
+        await openTool(current, "bg3d");
+        const dialog = current.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        return { dialog, editor: await waitForStageAssistant(dialog, activate) };
+      };
+      const picker = (editor: Locator) => editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
+      const objects = async (editor: Locator, count: number) => {
+        await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        await expect(editor.locator(".scene-assistant__primary")).toBeEnabled({ timeout: PREPARE });
+        const select = picker(editor);
+        await expect(select).toBeEnabled({ timeout: PREPARE });
+        const options = select.locator("option:enabled");
+        await expect(options).toHaveCount(count, { timeout: PREPARE });
+        const rows = await options.evaluateAll(items => items.map(item => {
+          if (!(item instanceof HTMLOptionElement) || !item.value) throw new Error("장면 물체에 식별자가 없습니다.");
+          return { id: item.value, name: item.text };
+        }));
+        expect(new Set(rows.map(row => row.id)).size).toBe(count);
+        return rows.sort((a, b) => a.id.localeCompare(b.id));
+      };
+      let current = page;
+      try {
+        await prepare(page, "/studio/draft/venue-" + randomUUID() + "?workspace=draw");
+        const manuscriptUrl = page.url();
+        const { dialog, editor } = await open(page);
+        const library = editor.getByTestId("webtoon-stage-library");
+        const search = library.getByRole("searchbox", { name: "장면 검색" });
+        const coffee = library.getByTestId("webtoon-stage-add-coffee-break");
+        const props = editor.getByRole("button", { name: /^소품.*가구·물건 선택/u });
+        const switchPlace = editor.getByRole("button", { name: /배경 바꾸기/u });
+        const canvas = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const checkHistory = async (before: Awaited<ReturnType<typeof objects>>, after: typeof before) => {
+          await activate(editor.getByRole("button", { name: "장면 실행 취소", exact: true }));
+          expect(await objects(editor, before.length)).toEqual(before);
+          await activate(editor.getByRole("button", { name: "장면 다시 실행", exact: true }));
+          expect(await objects(editor, after.length)).toEqual(after);
+        };
+
+        const cafe = await test.step("은하와 태오가 있는 카페에 공방 창가 소품과 기기의 책상을 따로 놓는다", async () => {
+          await openStageFilters(library, activate);
+          await activate(library.getByRole("button", { name: "인물과 함께", exact: true }));
+          await search.fill("오후의 커피");
+          await activate(coffee);
+          const cast = await objects(editor, 3);
+          for (const name of ["창가의 카페", "은하", "태오"]) expect(cast.filter(row => row.name.includes(name))).toHaveLength(1);
+          await activate(props);
+          await library.getByRole("searchbox", { name: "건물과 소품 검색" }).fill("도예 공방 창가");
+          const windowProp = library.getByTestId("webtoon-stage-add-ceramic-workshop");
+          await expect(windowProp).toHaveAccessibleName(/^도예 공방 창가 추가/u);
+          await activate(windowProp);
+          const furnished = await objects(editor, 4);
+          expect(furnished).toEqual(expect.arrayContaining(cast));
+          expect(furnished.some(row => row.name.includes("도예 공방 창가"))).toBe(true);
+          await activate(props);
+          await activate(editor.getByRole("button", { name: "내 GLB", exact: true }));
+          await editor.getByLabel("이 기기의 GLB 파일").setInputFiles("apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb");
+          const placement = editor.getByRole("group", { name: "무대에 놓을 크기" });
+          await activate(placement.getByRole("button", { name: "소품", exact: true }));
+          await expect(placement.getByRole("spinbutton")).toHaveValue("75");
+          await activate(placement.getByRole("button", { name: "이 컷의 무대에 놓기" }));
+          const all = await objects(editor, 5);
+          expect(all).toEqual(expect.arrayContaining(furnished));
+          const desk = all.find(row => !furnished.some(item => item.id === row.id));
+          if (!desk) throw new Error("내 GLB로 추가한 책상이 없습니다.");
+          return { all, desk, kept: all.filter(row => !row.name.includes("창가의 카페")) };
+        });
+        const original = await renderedStageSample(canvas, undefined, PREPARE);
+        const classroom = await test.step("교실로 교체하고 취소·다시 실행 한 번씩으로 카페와 교실을 복원한다", async () => {
+          await activate(switchPlace);
+          const room = editor.getByRole("region", { name: "장면 프리셋" }).getByRole("button", { name: /창가 교실/u });
+          await room.scrollIntoViewIfNeeded();
+          await checkStageAssistantLayout(page, info, "classroom-choice");
+          const [question] = await Promise.all([
+            page.waitForEvent("dialog", { timeout: PREPARE }).then(async prompt => {
+              const result = { type: prompt.type(), message: prompt.message() };
+              await prompt.accept();
+              return result;
+            }),
+            activate(room),
+          ]);
+          expect(question).toEqual({ type: "confirm", message: expect.stringMatching(/교실.*인물과 소품은 유지/u) });
+          const all = await objects(editor, cafe.kept.length + 111);
+          expect(all).toEqual(expect.arrayContaining(cafe.kept));
+          expect(all.some(row => row.name.includes("창가의 카페"))).toBe(false);
+          const frame = await renderedStageSample(canvas, original, PREPARE);
+          await page.screenshot({ path: info.outputPath("classroom.png") });
+          await checkHistory(cafe.all, all);
+          return { all, frame };
+        });
+
+        const updated = await test.step("교실에서 배경만 카페로 되돌리고 교실 도형 111개를 한 번에 취소·복원한다", async () => {
+          await activate(switchPlace);
+          await expect(search).toBeVisible();
+          await expect(library.getByRole("button", { name: "배경만", exact: true })).toHaveAttribute("aria-pressed", "true");
+          await search.fill("오후의 커피");
+          await expect(coffee).toHaveAccessibleName("현재 배경 교체 · 오후의 커피 · 창가의 카페");
+          await coffee.scrollIntoViewIfNeeded();
+          await checkStageAssistantLayout(page, info, "cafe-replacement");
+          await activate(coffee);
+          const all = await objects(editor, cafe.all.length);
+          expect(all.filter(row => !row.name.includes("창가의 카페"))).toEqual(cafe.kept);
+          await renderedStageSample(canvas, classroom.frame, PREPARE);
+          await page.screenshot({ path: info.outputPath("cafe-return.png") });
+          await checkHistory(classroom.all, all);
+          return all;
+        });
+
+        await test.step("원고를 저장하고 새 탭에서 같은 두 배우와 소품, 카페만 남았는지 확인한다", async () => {
+          const next = editor.locator(".scene-assistant__primary");
+          for (const step of ["frame", "finish"]) {
+            await activate(next);
+            await expect(editor).toHaveAttribute("data-step", step);
+            await expect(next).toBeEnabled({ timeout: PREPARE });
+          }
+          await activate(next);
+          await waitForStageInsertion(dialog, editor, info);
+          await saveDraft(page);
+          const saved = await readStage(page, info, "cafe-saved");
+          expect(saved.scene.nodes.map(node => node.id).sort()).toEqual(updated.map(row => row.id).sort());
+          expect(saved.scene.nodes.every(node => node.kind === "model")).toBe(true);
+          for (const name of ["은하", "태오"]) {
+            const actor = saved.scene.nodes.find(node => node.name.includes(name));
+            expect(actor?.pose?.enabled, name).toBe(true);
+            expect(actor?.pose?.joints.length, name).toBeGreaterThan(6);
+          }
+          expect(saved.scene.attachments).toHaveLength(5);
+          const desk = saved.scene.nodes.find(node => node.id === cafe.desk.id);
+          expect(saved.scene.attachments.find(file => file.id === desk?.attachmentId)?.rights)
+            .toMatchObject({ status: "unknown", commercialUse: false });
+          await page.close();
+          current = await context.newPage();
+          await prepare(current, manuscriptUrl);
+          await waitForStudioPageRestored(current, saved.sheet);
+          await selectStudioLayerThroughNavigator(current, saved.layerId);
+          const sheet = current.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+          if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+          const restored = await readStage(current, info, "cafe-reopened");
+          expect(restored.layerId).toBe(saved.layerId);
+          expect(restored.scene).toEqual(saved.scene);
+          const { editor: reopened } = await open(current);
+          expect(await objects(reopened, updated.length)).toEqual(updated);
+        });
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+        if (!current.isClosed()) await current.close();
+      }
+    });
+
     for (const blocked of [false, true]) {
       test(blocked ? "높은 발판이 사라지면 원래 장면과 선택을 남긴다" : "카페에서 제과점으로 인물에 맞춰 장소만 바꾸고 취소와 재실행을 검증한다",
         async ({ page, baseURL }, info) => {
