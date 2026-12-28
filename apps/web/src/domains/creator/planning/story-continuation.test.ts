@@ -37,6 +37,17 @@ describe("다음 화 대본 초안", () => {
     expect(draft?.title).not.toContain("막차");
   });
 
+  it("대사 안의 번호는 장소로 바꾸지 않고, 같은 줄에 답한 화자의 대목에서 이어 쓴다", () => {
+    const body = "장면 1 — 항구\n솔: (작게) “열쇠 번호는\n#1234\n기억해.” (퇴장)";
+    expect(readLastStoryScene(body)).toEqual({ speaker: "솔", location: "항구" });
+    expect(storyEnding({ ...source, body })).toBe("솔: (작게) “열쇠 번호는 #1234 기억해.” (퇴장)");
+    const reply = body + "\n해나: “갈게.” 유리: “기다려.”";
+    expect(readLastStoryScene(reply)).toEqual({ speaker: "유리", location: "항구" });
+    expect(storyEnding({ ...source, body: reply })).toBe("유리: “기다려.”");
+    expect(draftStoryContinuation({ source: { ...source, body: reply }, direction: "clue", idea: "", ko: true })?.body)
+      .toContain("유리는");
+  });
+
   it("닫히지 않은 대사 다음의 명시 화자는 이전 인용과 합치지 않는다", () => {
     const body = "장면 1 — 항구\n민아: “아직\n솔: 도착했어.";
     expect(readLastStoryScene(body)).toEqual({ speaker: "솔", location: "항구" });

@@ -1,5 +1,5 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
-import { nextScriptQuote, readStorySpeaker, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
+import { nextScriptQuote, readStorySpeaker, splitStorySpeakers, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export type StoryDirection = "clue" | "relationship" | "reversal";
@@ -98,7 +98,7 @@ function continuationLines(body: string): string[] {
     // 열린 인용이 있어도 명시적인 새 화자·연출 메모·장면을 앞 대사의 일부로 삼지 않는다.
     // 번호가 붙은 인용의 이어지는 줄은 여전히 원문을 보존한다.
     const boundary = PRODUCTION_NOTE.test(line) || Boolean(readStorySpeaker(line))
-      || Boolean(matchNamedStudioScene(line)) || MARKDOWN_SUBHEADING.test(line);
+      || (Boolean(matchNamedStudioScene(line)) && !/^#\s*\d{1,4}$/u.test(line)) || MARKDOWN_SUBHEADING.test(line);
     if (quote && !boundary) {
       if (raw.trim()) lines[lines.length - 1] += ` ${raw.trim()}`;
       quote = nextScriptQuote(raw, quote);
@@ -107,7 +107,7 @@ function continuationLines(body: string): string[] {
       quote = nextScriptQuote(line.replace(PRODUCTION_NOTE, "").trim(), null);
     }
   }
-  return lines.filter(line => !PRODUCTION_NOTE.test(line));
+  return lines.filter(line => !PRODUCTION_NOTE.test(line)).flatMap(splitStorySpeakers).map(line => line.trim());
 }
 
 export function recentScript(body: string, length: number): string {

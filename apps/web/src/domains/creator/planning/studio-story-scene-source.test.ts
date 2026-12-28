@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildStudioStoryAdaptationPlan, buildWriterRoomFromStoryAdaptation, createStudioStoryDevelopmentDocument } from "./story-adaptation";
+import { previewStoryPanelCount } from "./story-panel-count";
 import { parseScreenplay } from "../workspace/screenplay-import";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
@@ -49,6 +50,22 @@ describe("회차 대본의 장면 구성", () => {
     expect(plan.scenes.map(scene => scene.heading)).toEqual(["장면 1 — 안뜰", "장면 2 — 바닷가"]);
     expect(plan.beats.map(beat => beat.dialogue)).toContain("벌써 도착했어. 여기야!");
     expect(plan.beats.at(-1)?.dialogue).toBe("");
+  });
+
+  it.each(["해나: (속삭이며)", "해나(속삭이며):", "해나:"])("지문이 있는 대사를 다음 장면과 분리한다 (%s)", speaker => {
+    const text = `장면 1 — 방\n${speaker} “금방 갈게.\n먼저 가.” (퇴장)\n장면 2 — 역\n유리: “기다려.”`;
+    const plan = buildStudioStoryAdaptationPlan(text);
+    expect(plan.scenes.map(item => item.heading)).toEqual(["장면 1 — 방", "장면 2 — 역"]);
+    expect(plan.beats.map(item => item.dialogue).filter(Boolean)).toEqual(["금방 갈게. 먼저 가.", "기다려."]);
+    expect(plan.beats.map(item => item.summary).join(" ")).toContain("(퇴장)");
+    expect(previewStoryPanelCount(plan.beats, 1, true)).toBeNull();
+  });
+
+  it("한 줄에서 화자가 바뀌면 말풍선을 따로 두고 대사 안의 이스케이프 문자는 남긴다", () => {
+    const plan = buildStudioStoryAdaptationPlan('해나: “갈게.” 유리: "네가 \\"간다\\"고?"');
+    expect(plan.beats.map(({ summary, dialogue }) => [summary, dialogue])).toEqual([
+      ["해나: “갈게.”", "갈게."], ['유리: "네가 \\"간다\\"고?"', '네가 \\"간다\\"고?'],
+    ]);
   });
 
   it("일반 산문·숫자 목록은 종전대로 처리하고 공백 장면과 65번째 장면을 구분한다", () => {

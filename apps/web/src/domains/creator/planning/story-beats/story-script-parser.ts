@@ -1,17 +1,27 @@
 import type { PlotrCutDialogue } from "./story-beat-types";
 
 export const STORY_CUT_MARKER = /^(?:\[\s*(?:컷|cut|panel)\s*(\d+)\s*\]|\[\s*(\d+)\s*컷\s*\]|(?:컷|cut|panel)\s*(\d+)\s*[:.：]|(\d+)(?:[.)]\s+|\s*컷\s*[:：]))\s*(.*)$/iu;
-const SPEAKER = /^([\p{L}\p{M}\p{N} ._'’·-]{1,40})\s*[:：]\s*(.*)$/u;
+const SPEAKER = /^([\p{L}\p{M}\p{N} ._'’·-]{1,40})([（(][^()（）\r\n]{1,80}[)）])?\s*[:：]\s*(.*)$/u;
 const STAGING = /^(?:장면|장소|배경|카메라|구도|연출|효과음|효과|시간|컷\s*\d+|\d+\s*컷|cut\s*\d+|panel\s*\d+)$/iu;
 const NARRATOR = /^(?:나레이션|내레이션|독백|혼잣말|narration|narrator)$/iu;
 
-export function readStorySpeaker(line: string): { speaker: string; text: string; narration: boolean } | null {
+interface ScriptSpeaker {
+  readonly speaker: string;
+  readonly text: string;
+  readonly narration: boolean;
+  readonly direction?: string;
+}
+
+export function readStorySpeaker(line: string): ScriptSpeaker | null {
   const match = SPEAKER.exec(line.trim());
   if (!match || STAGING.test((match[1] ?? "").trim())) return null;
   const speaker = (match[1] ?? "").trim();
-  const body = (match[2] ?? "").trim();
+  const body = (match[3] ?? "").trim();
   const narration = NARRATOR.test(speaker) || /^\((?:나레이션|내레이션|독백|혼잣말)\)/u.test(body);
-  return { speaker: narration ? "" : speaker, text: body.replace(/^\((?:나레이션|내레이션|독백|혼잣말)\)\s*/u, ""), narration };
+  const speech = body.replace(/^\((?:나레이션|내레이션|독백|혼잣말)\)\s*/u, "");
+  const leading = /^[（(][^()（）\r\n]{1,80}[)）]\s*(?=["“「『])/u.exec(speech)?.[0] ?? "";
+  const direction = [match[2], leading.trim()].filter(Boolean).join(" ");
+  return { speaker: narration ? "" : speaker, text: speech.slice(leading.length), narration, ...(direction && { direction }) };
 }
 
 export interface StoryScriptBucket {
@@ -27,17 +37,39 @@ export function summarizeStoryScriptCut(bucket: StoryScriptBucket, orderIndex: n
 
 export const QUOTE_ENDS: Readonly<Record<string, string>> = { '"': '"', "“": "”", "「": "」", "『": "』" };
 
-function closesQuote(text: string, quote: string): boolean {
+/** 닫는 따옴표 뒤에 지문이 와도 대사는 그 앞에서 끝난다. */
+export function quoteEndIndex(text: string, quote: string, start = 0) {
   const end = QUOTE_ENDS[quote];
-  const trimmed = text.trimEnd();
-  if (!end || !trimmed.endsWith(end)) return false;
-  if (quote !== '"') return true;
-  let escapes = 0;
-  for (let index = trimmed.length - 2; index >= 0 && trimmed[index] === "\\"; index -= 1) escapes += 1;
-  return escapes % 2 === 0;
+  if (!end) return -1;
+  for (let i = start; i < text.length; i++) {
+    if (text[i] === "\\") { i++; continue; }
+    if (text[i] === end) return i;
+  }
+  return -1;
 }
 
-function readDialogue(line: string): { speaker: string; text: string; narration: boolean } | null {
+/** 같은 줄에서 따옴표가 끝나고 다른 화자가 나오면 대사를 따로 배정한다. */
+export function splitStorySpeakers(text: string) {
+  const parts: string[] = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charAt(i);
+    if (char === "\\") { i++; continue; }
+    if (!QUOTE_ENDS[char]) continue;
+    const end = quoteEndIndex(text, char, i + 1);
+    if (end < 0) break;
+    i = end;
+    const next = text.slice(i + 1, i + 151).split("\n", 1)[0] ?? "";
+    if (readStorySpeaker(next)) {
+      parts.push(text.slice(start, i + 1));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
+function readDialogue(line: string): ScriptSpeaker | null {
   const spoken = readStorySpeaker(line);
   if (spoken) return spoken;
   const narrated = /^\[(?:나레이션|내레이션|독백)\]\s*(.*)$/u.exec(line);
@@ -46,10 +78,10 @@ function readDialogue(line: string): { speaker: string; text: string; narration:
 }
 
 export function nextScriptQuote(line: string, current: string | null): string | null {
-  if (current) return closesQuote(line, current) ? null : current;
+  if (current) return quoteEndIndex(line, current) >= 0 ? null : current;
   const body = readDialogue(line.trim())?.text ?? "";
   const start = body[0] ?? "";
-  return QUOTE_ENDS[start] && !closesQuote(body.slice(1), start) ? start : null;
+  return QUOTE_ENDS[start] && quoteEndIndex(body, start, 1) < 0 ? start : null;
 }
 
 /** 기획에서 사건을 끼워 넣을 때 화자부터 닫는 따옴표까지 한 줄로 다룬다. */
@@ -82,27 +114,31 @@ function parseBucket(lines: readonly string[], index: number, number?: number): 
   const actionParts: string[] = [];
   const dialogues: PlotrCutDialogue[] = [];
   let openQuote: string | null = null;
-  for (const raw of lines) {
+  function quotation(body: string, quote: string) {
+    const end = quoteEndIndex(body, quote);
+    openQuote = end < 0 ? quote : null;
+    if (end < 0) return body;
+    const direction = body.slice(end + 1).trim();
+    if (direction) actionParts.push(direction);
+    return body.slice(0, end);
+  }
+  for (const raw of lines.flatMap(splitStorySpeakers)) {
     const line = raw.trim();
     if (!line && !openQuote) continue;
     const previous = dialogues.at(-1);
     if (openQuote && previous) {
-      const closed = closesQuote(line, openQuote);
-      dialogues[dialogues.length - 1] = { ...previous, text: previous.text + "\n" + (closed ? line.slice(0, -1) : line) };
-      if (closed) openQuote = null;
+      dialogues[dialogues.length - 1] = { ...previous, text: previous.text + "\n" + quotation(line, openQuote) };
       continue;
     }
     const parsed = readDialogue(line);
     if (!parsed) { actionParts.push(line); continue; }
+    if (parsed.direction) actionParts.push(parsed.direction);
     const start = parsed.text[0] ?? "";
-    const quoted = Boolean(QUOTE_ENDS[start]);
-    const body = quoted ? parsed.text.slice(1) : parsed.text;
-    const closed = quoted && closesQuote(body, start);
-    openQuote = quoted && !closed ? start : null;
+    const text = QUOTE_ENDS[start] ? quotation(parsed.text.slice(1), start) : parsed.text;
     dialogues.push({
       id: "dlg-" + (index + 1) + "-" + (dialogues.length + 1),
       speaker: parsed.speaker,
-      text: closed ? body.slice(0, -1) : body,
+      text,
       kind: parsed.narration ? "narration" : "speech",
     });
   }

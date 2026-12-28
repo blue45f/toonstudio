@@ -98,6 +98,46 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
     expect(updated?.plans.slice(0, 4)).toEqual(saved.plans.slice(0, 4));
   });
 
+  it("긴 줄거리는 가져오기 한도를 알려 주되 기획 원문과 기존 목표는 그대로 저장한다", async () => {
+    const { project } = fixture();
+    const plan = ensureStudioProjectPlanning(localStorage, project.id).plans[0];
+    if (!plan) throw new Error("첫 기획이 필요합니다.");
+    saveStudioEpisodePlan(localStorage, project.id, { ...plan, targetCutCount: 180, targetScrollHeightPx: 43210 });
+    open(project.id);
+    const synopsis = await screen.findByRole("textbox", { name: "줄거리" });
+    const form = within(screen.getByRole("form", { name: "1화 줄거리" }));
+    const warning = /한 화로 작업하려면 12만 자/u;
+    fireEvent.change(synopsis, { target: { value: "걸어간다. ".repeat(181) } });
+    expect(form.getByText(warning)).toBeTruthy();
+    fireEvent.change(synopsis, { target: { value: "걸어간다. ".repeat(180) } });
+    expect(form.queryByText(warning)).toBeNull();
+    const long = "장".repeat(120_000) + "끝";
+    fireEvent.change(synopsis, { target: { value: long } });
+    expect(form.getByText(warning)).toBeTruthy();
+    fireEvent.click(form.getByRole("button", { name: "저장" }));
+    const saved = readStudioProjectPlanning(localStorage, project.id)?.plans[0];
+    expect(saved?.synopsis === long).toBe(true);
+    expect(saved).toMatchObject({ targetCutCount: 180, targetScrollHeightPx: 43210 });
+  });
+
+  it("묶음에서 뒤 두 편을 빼면 현재 화의 수정도 함께 저장한다고 안내한 뒤에만 적용한다", async () => {
+    const { project } = fixture();
+    const before = readStudioProjectPlanning(localStorage, project.id);
+    open(project.id);
+    fireEvent.change(await screen.findByRole("textbox", { name: "줄거리" }), { target: { value: "항구에서 편지를 읽는다." } });
+    fireEvent.click(screen.getByRole("button", { name: "여러 화 미리 짜기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "전개와 대본 미리보기" }));
+    fireEvent.click(screen.getByText("편수 조절"));
+    fireEvent.change(screen.getByLabelText("전체 편수"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "편수 적용" }));
+    fireEvent.click(screen.getByRole("button", { name: "현재 화 저장하고 기획 1편 추가" }));
+    expect(readStudioProjectPlanning(localStorage, project.id)).toEqual(before);
+    fireEvent.click(screen.getByRole("button", { name: "현재 화와 앞 1편 저장하고 2편 버리기" }));
+    const latest = readStudioProjectPlanning(localStorage, project.id);
+    expect(latest?.plans).toHaveLength(2);
+    expect(latest?.plans[0]?.synopsis).toBe("항구에서 편지를 읽는다.");
+  });
+
   it.each(["저장 공간 부족", "다른 탭 수정", "변경 통지"])("%s 시 여러 화를 일부만 저장하지 않고 편집을 남긴다", async reason => {
     const { project } = fixture();
     const key = studioPlanningStorageKey(project.id);

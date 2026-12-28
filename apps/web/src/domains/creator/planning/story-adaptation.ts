@@ -1,4 +1,4 @@
-import { QUOTE_ENDS, readStoryScriptLines, readStorySpeaker, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
+import { QUOTE_ENDS, quoteEndIndex, readStoryScriptLines, readStorySpeaker, splitStorySpeakers, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
 import { MAX_STORY_PANELS, type StoryPanelPreview } from "./story-panel-count";
 import { INITIAL_SCRIPT_CHAPTER_ID } from "./story-panel-source";
 import { hasScriptCue, type ScriptCueId } from "./script-word-cues";
@@ -51,7 +51,7 @@ export interface StudioStoryAdaptationPlan {
   readonly warnings: readonly string[];
 }
 
-const MAX_SOURCE_CHARS = 120_000;
+export const MAX_STORY_SCRIPT_CHARS = 120_000;
 const MAX_SCENES = 64;
 
 export function createStudioStoryDevelopmentDocument(now = new Date()): StudioStoryDevelopmentDocument {
@@ -77,18 +77,14 @@ function splitSentence(part: string, speech?: string) {
   const text = part.replace(/\s+/gu, " ").trim();
   if (!text) return [];
   const spoken: { start: number; end: number }[] = [];
-  let close = "", from = 0;
   for (let i = 0; i < text.length; i++) {
     const char = text.charAt(i);
-    if (close) {
-      if (char === close) {
-        if (i > from) spoken.push({ start: from, end: i });
-        close = "";
-      }
-    } else if (QUOTE_ENDS[char]) {
-      close = QUOTE_ENDS[char]!;
-      from = i + 1;
-    }
+    if (char === "\\") { i++; continue; }
+    if (!QUOTE_ENDS[char]) continue;
+    const end = quoteEndIndex(text, char, i + 1);
+    if (end < 0) break;
+    if (end > i + 1) spoken.push({ start: i + 1, end });
+    i = end;
   }
   if (!spoken.length && speech) {
     const start = text.lastIndexOf(speech.replace(/\s+/gu, " ").trim());
@@ -109,7 +105,7 @@ function splitSentence(part: string, speech?: string) {
 
 function splitScriptLine(paragraph: string) {
   const content = STORY_CUT_MARKER.exec(paragraph.trim())?.[5] ?? paragraph;
-  const speech = readStorySpeaker(content)?.text;
+  const speech = readStorySpeaker(content.replace(/\n/gu, " "))?.text;
   if (speech && !speech.startsWith("//")) return splitSentence(paragraph, speech);
   // 여러 문장부호와 닫는 따옴표까지 남기고, 긴 지문의 뒷부분은 다음 컷으로 넘긴다.
   const parts: string[] = [];
@@ -122,6 +118,7 @@ function splitScriptLine(paragraph: string) {
       start = i;
       pending = false;
     }
+    if (char === "\\") { i++; continue; }
     if (closing) {
       if (char === closing) {
         closing = "";
@@ -165,7 +162,7 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
   }
 
   const warnings: string[] = [];
-  const bounded = original.slice(0, MAX_SOURCE_CHARS);
+  const bounded = original.slice(0, MAX_STORY_SCRIPT_CHARS);
   if (bounded.length < original.length) warnings.push("source-truncated");
 
   const sourceScenes = readStudioStorySceneSources(bounded).scenes;
@@ -177,7 +174,7 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
     if (!paragraph && heading) { warnings.push("empty-scene"); return; }
     if (beats.length >= MAX_STORY_PANELS) { omitted = true; return; }
     const sceneId = `adaptation-scene-${sceneIndex + 1}`;
-    const sourceParts = readStoryScriptLines(paragraph).flatMap(line => splitScriptLine(line.text));
+    const sourceParts = readStoryScriptLines(paragraph).flatMap(line => splitStorySpeakers(line.text).flatMap(splitScriptLine));
     const beatIds: string[] = [];
 
     sourceParts.forEach(({ summary, dialogue }, partIndex) => {

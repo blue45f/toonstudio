@@ -105,6 +105,13 @@ describe("제작 원고·카메라·영상 시간 보존", () => {
     expect(parse(script)[0]?.dialogues[0]?.text).toContain('[컷 90] 표지에 적힌 \\"');
     expect(parse(script)[1]?.dialogues[0]?.text).toContain("[컷 91] 닫히지 않은 ”");
   });
+  it("대사 전후의 지문이 있어도 화자, 대사와 실제 컷 번호를 구분한다", () => {
+    const source = "[컷 1] 방\n해나: (속삭이며) “금방 갈게.\n[컷 99] 먼저 가.” (퇴장)\n[컷 2] 역\n유리: “기다려.”";
+    const parsed = scanStoryScript(source);
+    expect(parsed?.map(item => item.number)).toEqual([1, 2]);
+    expect(parsed?.[0]?.dialogues[0]).toMatchObject({ speaker: "해나", text: "금방 갈게.\n[컷 99] 먼저 가." });
+    expect(parsed?.[0]?.actionParts).toEqual(["방", "(속삭이며)", "(퇴장)"]);
+  });
   it("머리말은 첫 실제 컷에 남기고 일반 산문에는 명시 번호를 만들지 않는다", () => {
     const explicit = scanStoryScript("작품 머리말\r\n[Cut 03] 도입\r\n민지: 안녕\r\n[컷 8] 끝");
     expect(explicit?.[0]?.source).toBe("작품 머리말\n도입\n민지: 안녕");

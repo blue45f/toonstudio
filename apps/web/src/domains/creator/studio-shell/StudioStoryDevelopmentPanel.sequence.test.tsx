@@ -539,6 +539,27 @@ describe("여러 화 미리 짜기", () => {
     expect(stored()).toEqual(latest);
   });
 
+  it("기준 대본이 바뀌어도 잠시 뺀 회차를 포함해 모두 복사할 수 있다", async () => {
+    const page = show();
+    await open();
+    preview();
+    fireEvent.click(button("4화 편집"));
+    fill("회차별 대본", "보관해 둔 마지막 대사.");
+    fireEvent.click(screen.getByText("편수 조절"));
+    fill("전체 편수", "1");
+    fireEvent.click(button("편수 적용"));
+    page.unmount();
+    const latest = { ...initial, chapters: [{ ...original, title: "제목 수정" }] };
+    localStorage.setItem(key, JSON.stringify(latest));
+    show();
+    await open();
+    expect(button("대본 1편 추가").disabled).toBe(true);
+    expect(screen.getByText(/빼 둔 2편도 함께 복사/u)).toBeTruthy();
+    fireEvent.click(button("초안 3개 모아 보기"));
+    expect(screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안").value).toContain("보관해 둔 마지막 대사.");
+    expect(stored()).toEqual(latest);
+  });
+
   it("복원한 선택에 해당하는 기획이 사라지면 확인 전에는 자동 대본으로 바꾸지 않는다", async () => {
     const state = ensureStudioProjectPlanning(localStorage, projectId);
     const source = state.plans[0];

@@ -1,6 +1,6 @@
 import type { SeasonPlan } from "@toonstudio/contracts/production";
 import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
-import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, resizeAdaptationPlan } from "./story-adaptation";
+import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS, resizeAdaptationPlan } from "./story-adaptation";
 import { MAX_STORY_PANELS, previewStoryPanelCount } from "./story-panel-count";
 import { readStoryScriptLines } from "./story-beats/story-script-parser";
 import { episodeDisplayTitle, type EpisodeSequenceDraft, type StoryContinuationSource, type StoryDraft } from "./story-continuation";
@@ -160,7 +160,7 @@ export function scriptFromEpisodePlan(plan: EpisodePlanWithSynopsis, ko: boolean
   const title = displayTitle.length > 240 || preserveScript ? plan.title.trim() || displayTitle : displayTitle;
   // 대본 형식으로 다 쓴 기획은 장면 번호, 줄바꿈, 화자 표기를 그대로 옮긴다.
   if (parts.length && (preserveScript || parts.some(scene => scene.heading)) && !hasMissingEvents && !needsStart && !needsEnd && plan.synopsis?.trim()) {
-    return plan.synopsis.length > 120_000 ? null : { title, body: plan.synopsis, episodeId: plan.episodeId };
+    return plan.synopsis.length > MAX_STORY_SCRIPT_CHARS ? null : { title, body: plan.synopsis, episodeId: plan.episodeId };
   }
   if (parts.length === 1 && !parts[0]?.heading && !hasMissingEvents) {
     const lines = readStoryScriptLines(parts[0]!.text)
@@ -176,7 +176,7 @@ export function scriptFromEpisodePlan(plan: EpisodePlanWithSynopsis, ko: boolean
     const place = (heading && matchNamedStudioScene(heading)?.location) || labels[i === 0 ? 0 : i === parts.length - 1 ? 2 : 1];
     return `${ko ? "장면" : "Scene"} ${i + 1} — ${place}\n${text}`;
   }).join("\n\n");
-  if (script.length > 120_000) return null;
+  if (script.length > MAX_STORY_SCRIPT_CHARS) return null;
   return { title, body: script, episodeId: plan.episodeId };
 }
 
@@ -208,7 +208,7 @@ export function episodeSynopsisDraft(draft: StoryDraft): StoryDraft {
 function makeEpisodePlan(
   source: EpisodePlanWithSynopsis, number: number, draft: StoryDraft, requestedPanels?: number,
 ): EpisodePlanWithSynopsis | null {
-  if (!draft.title.trim() || !draft.body.trim() || draft.title.length > 240 || draft.body.length > 120_000) return null;
+  if (!draft.title.trim() || !draft.body.trim() || draft.title.length > 240 || draft.body.length > MAX_STORY_SCRIPT_CHARS) return null;
   const { projectId, seasonId } = source;
   const suffix = crypto.randomUUID();
   const scenes = readStudioStorySceneSources(draft.body).scenes.map(scene =>

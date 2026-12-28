@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
-import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, resizeAdaptationPlan } from "./story-adaptation";
+import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_SCRIPT_CHARS, resizeAdaptationPlan } from "./story-adaptation";
 import { MAX_STORY_PANELS, previewStoryPanelCount } from "./story-panel-count";
 
 // 입력한 칸만 따로 보관한다. 다른 도구에서 저장한 값은 손대지 않은 칸에 바로 반영한다.
@@ -41,15 +41,21 @@ export function useSynopsisFields(plan: EpisodePlanWithSynopsis) {
 
 /** 분량을 직접 고친 경우에만 원고 높이도 다시 구한다. 다른 기획 정보는 그대로 남긴다. */
 export function useEpisodeTarget(synopsis: string, target: string, saved: string) {
-  return useMemo(() => {
+  // 기획용 긴 글은 원문 저장을 허용하고 대본으로 옮길 때의 제한만 알린다.
+  const deferred = useDeferredValue(synopsis);
+  const text = target === saved ? deferred : synopsis;
+  const analysis = useMemo(() => text.length > MAX_STORY_SCRIPT_CHARS ? null : buildStudioStoryAdaptationPlan(text), [text]);
+  const scriptTooLong = !analysis || incompleteStoryPlan(analysis);
+  const targetChange = useMemo(() => {
     if (target === saved) return {};
     if (!target) return { targetCutCount: 0, targetScrollHeightPx: 0 };
     const count = Number(target);
     if (!Number.isSafeInteger(count) || count < 1 || count > MAX_STORY_PANELS) return null;
-    if (!synopsis.trim()) return { targetCutCount: count, targetScrollHeightPx: 0 };
-    const analysis = buildStudioStoryAdaptationPlan(synopsis);
+    if (!analysis || scriptTooLong) return null;
+    if (!analysis.sourceCharacters) return { targetCutCount: count, targetScrollHeightPx: 0 };
     const preview = previewStoryPanelCount(analysis.beats, count, true);
-    if (!preview || incompleteStoryPlan(analysis)) return null;
+    if (!preview) return null;
     return { targetCutCount: count, targetScrollHeightPx: resizeAdaptationPlan(analysis, preview).estimatedCanvasHeightPx };
-  }, [synopsis, target, saved]);
+  }, [analysis, scriptTooLong, target, saved]);
+  return { targetChange, scriptTooLong };
 }

@@ -371,7 +371,7 @@ function EpisodeSynopsisEditor({
   const pointsChanged = keyEvents !== saved.keyEvents
     && (currentPoints.length !== plan.turningPoints.length || currentPoints.some((point, index) => point !== plan.turningPoints[index]));
   const emotionChanged = emotionFrom !== saved.emotionFrom || emotionTo !== saved.emotionTo;
-  const targetChange = useEpisodeTarget(synopsis, target, saved.targetCutCount);
+  const { targetChange, scriptTooLong } = useEpisodeTarget(synopsis, target, saved.targetCutCount);
   const cannotSave = conflicts.length > 0 || !targetChange;
   const edits = {
     ...targetChange,
@@ -609,6 +609,10 @@ function EpisodeSynopsisEditor({
           className={TEXTAREA_CLASS}
         />
       </label>
+      {scriptTooLong && <p role="status" className="text-sm leading-6 text-fg">
+        {bt("‘내 대본’에서 한 화로 작업하려면 12만 자, 64장면, 원본 180컷 이내로 나눠 주세요. 기획의 줄거리는 자르지 않아요.",
+          "For My script, split this into episodes of up to 120,000 characters, 64 scenes and 180 source panels. The synopsis stays intact.")}
+      </p>}
 
       <fieldset className="border-t border-line pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

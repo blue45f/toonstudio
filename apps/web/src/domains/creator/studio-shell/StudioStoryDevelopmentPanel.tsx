@@ -14,6 +14,7 @@ import {
   buildWriterRoomFromStoryAdaptation,
   createStudioStoryDevelopmentDocument,
   MAX_STORY_CHAPTERS,
+  MAX_STORY_SCRIPT_CHARS,
   storyDevelopmentStorageKey,
   type StudioStoryChapter,
   type StudioStoryDevelopmentDocument,
@@ -54,7 +55,7 @@ function normalizeStored(value: unknown): StudioStoryDevelopmentDocument | null 
       && (item.episodeNumber === undefined || (Number.isSafeInteger(item.episodeNumber) && item.episodeNumber > 0))
       && (item.targetCutCount === undefined || (Number.isSafeInteger(item.targetCutCount) && item.targetCutCount > 0 && item.targetCutCount <= MAX_STORY_PANELS))
       && typeof item.title === "string" && item.title.length <= 240
-      && typeof item.body === "string" && item.body.length <= 120_000
+      && typeof item.body === "string" && item.body.length <= MAX_STORY_SCRIPT_CHARS
       && ["draft", "review", "locked"].includes(item.status),
     ));
   if (chapters.length === 0 || chapters.length !== candidate.chapters.length
@@ -268,7 +269,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     return false;
   };
   const appendToCurrentChapter = (body: string) => {
-    if (chapter.status === "locked" || body.length > 120_000 || !scriptIsCurrent()) return false;
+    if (chapter.status === "locked" || body.length > MAX_STORY_SCRIPT_CHARS || !scriptIsCurrent()) return false;
     patchChapter({ body });
     return true;
   };
@@ -295,7 +296,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     const sequenceId = "title" in input ? undefined : crypto.randomUUID();
     const additions: StudioStoryChapter[] = [];
     for (const draft of drafts) {
-      if (draft.title.length > 240 || draft.body.length > 120_000) return false;
+      if (draft.title.length > 240 || draft.body.length > MAX_STORY_SCRIPT_CHARS) return false;
       if (draft.episodeId) {
         if (linked.has(draft.episodeId)) return false;
         linked.add(draft.episodeId);
@@ -608,7 +609,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
             ref={scriptRef}
             rows={focused ? 10 : 6}
             aria-label={bt("대본", "Script")}
-            maxLength={120000}
+            maxLength={MAX_STORY_SCRIPT_CHARS}
             onChange={(event) => patchChapter({ body: event.target.value })}
             placeholder={bt("웹소설 본문 또는 웹툰으로 전환할 대본을 붙여 넣으세요.", "Paste the web-novel chapter or script you want to adapt.")}
           />

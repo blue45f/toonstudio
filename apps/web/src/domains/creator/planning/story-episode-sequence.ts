@@ -1,5 +1,5 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
-import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, type StudioStoryAdaptationPlan } from "./story-adaptation";
+import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS, type StudioStoryAdaptationPlan } from "./story-adaptation";
 import {
   readLastStoryScene, recentScript, storyEnding, type EpisodeSequenceDraft, type StoryContinuationSource,
   type StoryDirection, type StoryDraft,
@@ -215,7 +215,7 @@ export function sequencePanelPreview(row: SequenceEntry, ko: boolean) {
 
 export function sequenceEntryIssue(row: SequenceEntry, ko: boolean) {
   if (!row.draft.title.trim() || row.draft.title.length > 240) return ko ? "제목을 확인하세요." : "Check the title.";
-  if (!row.draft.body.trim() || row.draft.body.length > 120_000 || !row.analysis.beats.length) {
+  if (!row.draft.body.trim() || row.draft.body.length > MAX_STORY_SCRIPT_CHARS || !row.analysis.beats.length) {
     return ko ? "장면에 대사나 지문을 적어 주세요." : "Add dialogue or action to the script.";
   }
   if (incompleteStoryPlan(row.analysis)) return ko ? "64장면 또는 원본 180컷을 넘었어요. 대본을 나눠 주세요." : "Split the script into at most 64 scenes and 180 source panels.";

@@ -14,7 +14,7 @@ import {
   type SequenceEntry,
 } from "./story-episode-sequence";
 import { MAX_STORY_PANELS } from "./story-panel-count";
-import { MAX_STORY_CHAPTERS } from "./story-adaptation";
+import { MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "./story-adaptation";
 import { interruptedSequence, sequenceScope, useDraftRecovery, type EpisodeSequenceReview } from "./story-sequence-recovery";
 import { readPlannedScripts } from "./studio-episode-continuation";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
@@ -367,12 +367,16 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
         </span>
       </label>}
       <label className="block font-semibold">{t("회차별 대본", "Episode script")}
-        <textarea key={current.number} rows={10} maxLength={120_000} className={`${field} min-h-56 max-h-[54svh] resize-y font-serif leading-7`}
+        <textarea key={current.number} rows={10} maxLength={MAX_STORY_SCRIPT_CHARS} className={`${field} min-h-56 max-h-[54svh] resize-y font-serif leading-7`}
           value={current.draft.body} onChange={event => edit({ body: event.target.value })} />
       </label>
       {current.analysis.beats.length > 0 && <StudioStoryPanelCount label={t("이 화의 목표 컷 수", "Panel target for this episode")}
         beats={current.analysis.beats} count={current.count} preview={preview} onChange={count => edit({ count })} />}
-      <StudioDraftCollection drafts={rows.map(row => ({
+      {stale && hidden > 0 && <p role="status" className="text-sm text-fg">
+        {t(`원고가 바뀌어 저장할 수 없어요. 잠시 빼 둔 ${hidden}편도 함께 복사할 수 있어요.`,
+          `The source changed. Copy all drafts, including the ${hidden} set aside.`)}
+      </p>}
+      <StudioDraftCollection drafts={(stale ? review.rows : rows).map(row => ({
         label: t(`${row.number}화 · ${row.count}컷`, `Episode ${row.number} · ${row.count} panels`), draft: row.draft,
       }))} />
       {invalid >= 0 && <div role="alert" className="text-fg">
@@ -391,12 +395,17 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
           "All plans will be saved. My script holds 100 episodes including existing chapters.")}
       </p>}
       {discard === "tail" && <div role="alert" ref={reveal} tabIndex={-1} className="space-y-2 border-s-2 border-warn ps-3">
-        <p>{t(`앞 ${count}편만 저장하면 빼 둔 ${hidden}편은 복원할 수 없어요. 기존 원고와 기획은 그대로예요.`,
-          `Saving the first ${count} will discard the other ${hidden} drafts. Existing scripts and plans stay intact.`)}</p>
+        <p>{season?.saveCurrent
+          ? t(`현재 화의 수정 내용과 앞 ${count}편을 함께 저장해요. 빼 둔 ${hidden}편은 복원할 수 없어요.`,
+            `Save changes to the current episode and the first ${count} plans. The other ${hidden} drafts will be discarded.`)
+          : t(`앞 ${count}편만 저장하면 빼 둔 ${hidden}편은 복원할 수 없어요. 기존 원고와 기획은 그대로예요.`,
+            `Saving the first ${count} will discard the other ${hidden} drafts. Existing scripts and plans stay intact.`)}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={choice} onClick={() => setDiscard(null)}>{t("계속 쓰기", "Keep editing")}</button>
           <button type="button" className={quiet} disabled={invalid >= 0 || stale || !canAppend} onClick={() => save(true)}>
-            {t(`앞 ${count}편만 저장하고 ${hidden}편 버리기`, `Save ${count} and discard ${hidden}`)}
+            {season?.saveCurrent
+              ? t(`현재 화와 앞 ${count}편 저장하고 ${hidden}편 버리기`, `Save this episode and ${count} plans, discard ${hidden}`)
+              : t(`앞 ${count}편만 저장하고 ${hidden}편 버리기`, `Save ${count} and discard ${hidden}`)}
           </button>
         </div>
       </div>}
