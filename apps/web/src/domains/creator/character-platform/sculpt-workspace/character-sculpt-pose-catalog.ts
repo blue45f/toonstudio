@@ -1,5 +1,5 @@
 import { EXPRESSION_PRESETS, EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../studio-pose-presets";
-import { studioPoseSearchTerms } from "../../studio-pose-search";
+import { studioPoseSearchTerms } from "../../vrm/studio-pose-search";
 import type { StudioExpressionPreset, StudioPosePreset } from "../../studio-pose-presets";
 import type {
   CharacterCapabilityRequirement, CharacterGenreTag, CharacterHandPoseType, CharacterSlotEntry,

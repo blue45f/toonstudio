@@ -3,7 +3,7 @@
  * No DOM/Three imports; safe for unit tests and localStorage round-trips.
  */
 
-import { studioPoseSearchTerms } from "../studio-pose-search";
+import { studioPoseSearchTerms } from "./studio-pose-search";
 
 export const STUDIO_VRM_RECENT_POSES_KEY = "toonstudio-studio-vrm-recent-poses:v1";
 export const STUDIO_VRM_RECENT_CHARACTERS_KEY = "toonstudio-studio-vrm-recent-characters:v1";
