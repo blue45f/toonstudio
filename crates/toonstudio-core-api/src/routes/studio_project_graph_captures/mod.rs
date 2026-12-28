@@ -10,7 +10,9 @@ mod capture_producer;
 mod ledger_guard;
 mod multipart;
 mod pg17;
+mod pg17_capture_writes;
 mod pg17_deliveries;
+mod pg17_handoff_envelopes;
 mod pg17_media;
 mod pg17_pinned_shares;
 #[cfg(test)]
@@ -212,12 +214,14 @@ pub fn matches_path(path: &str) -> bool {
                 k0.eq_ignore_ascii_case("works")
                     && (k2.eq_ignore_ascii_case("pinned-review-shares")
                         || k2.eq_ignore_ascii_case("review-deliveries")
-                        || k2.eq_ignore_ascii_case("work-sessions"))
+                        || k2.eq_ignore_ascii_case("work-sessions")
+                        || k2.eq_ignore_ascii_case("handoff-envelopes"))
             }
             [k0, _, k2, _] => {
                 k0.eq_ignore_ascii_case("works")
                     && (k2.eq_ignore_ascii_case("pinned-review-shares")
-                        || k2.eq_ignore_ascii_case("work-sessions"))
+                        || k2.eq_ignore_ascii_case("work-sessions")
+                        || k2.eq_ignore_ascii_case("handoff-envelopes"))
             }
             [k0, _, k2, _, k4] => {
                 k0.eq_ignore_ascii_case("works")
@@ -231,7 +235,13 @@ pub fn matches_path(path: &str) -> bool {
                         || (k2.eq_ignore_ascii_case("work-sessions")
                             && (k4.eq_ignore_ascii_case("commands")
                                 || k4.eq_ignore_ascii_case("resources")
-                                || k4.eq_ignore_ascii_case("evidence"))))
+                                || k4.eq_ignore_ascii_case("evidence")))
+                        || (k2.eq_ignore_ascii_case("production-tasks")
+                            && k4.eq_ignore_ascii_case("handoff-envelope"))
+                        || (k2.eq_ignore_ascii_case("handoff-envelopes")
+                            && (k4.eq_ignore_ascii_case("open")
+                                || k4.eq_ignore_ascii_case("accept")
+                                || k4.eq_ignore_ascii_case("cancel"))))
             }
             [k0, _, k2, _, k4, _] => {
                 k0.eq_ignore_ascii_case("works")
@@ -279,6 +289,9 @@ pub fn handle(
     }
 
     if lower.get(1) == Some(&"creator") {
+        if pg17_handoff_envelopes::matches_sub(sub_l) {
+            return Err(pg17_handoff_envelopes::fail_closed_unavailable());
+        }
         if let Some(r) = pinned_shares::dispatch(state, ledger, req, ctx, peer, sub_l, sub_o)? {
             return Ok(Some(r));
         }

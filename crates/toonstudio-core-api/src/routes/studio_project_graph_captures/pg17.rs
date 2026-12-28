@@ -11,11 +11,12 @@ use std::net::IpAddr;
 use serde_json::{json, Map, Value};
 
 use super::approved_cut_diff::compare_approved_cuts;
-use super::capture_contracts::{is_valid_ordinal_str, parse_intent};
 use super::source_map::derive_review_page_mapping;
+use super::capture_contracts::parse_intent;
 use super::{
-    check_exact_keys, err_code, is_sha256_hex, parse_capture_subject, pg17_deliveries, pg17_media,
-    pg17_pinned_shares, pg17_work_sessions, require_entity_id, CACHE_PRIVATE_NO_STORE,
+    check_exact_keys, err_code, is_sha256_hex, parse_capture_subject, pg17_capture_writes,
+    pg17_deliveries, pg17_handoff_envelopes, pg17_media, pg17_pinned_shares, pg17_work_sessions,
+    require_entity_id, CACHE_PRIVATE_NO_STORE,
 };
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -26,7 +27,7 @@ use crate::pg_rw::studio_project_graph::capture_preview_objects::{
     read_review_preview_page_objects, ReviewPreviewBatch, ReviewPreviewBatchOutcome,
 };
 use crate::pg_rw::studio_project_graph::capture_status::{
-    read_capture_status_ro, CaptureStatusResult,
+    read_capture_status_ro, read_capture_status_scoped_pg17, CaptureStatusResult,
 };
 use crate::pg_rw::studio_project_graph::media_assets::PrivateObjectRef;
 use crate::pg_rw::{PgRwError, PgRwPool};
@@ -274,13 +275,13 @@ fn handle_capture_status(
     let actor = require_pg17_actor(ctx)?;
     let obj = parse_json_object_no_store(req)?;
     let intent = parse_intent(Some(&Value::Object(obj))).map_err(with_no_store_err)?;
-    if intent.get("writeContext").is_some() {
-        return Err(pg17_op_unavailable(
-            "studio_review_capture_pg17_unimplemented",
-            "제한 편집(writeContext) 검수 캡처 상태 검증이 아직 PG17에 연결되지 않았어요.",
-        ));
+    let status = if intent.get("writeContext").is_some() {
+        read_capture_status_scoped_pg17(pool, &actor.id, intent)
+    } else {
+        read_capture_status_ro(pool, &actor.id, intent)
     }
-    let body = match read_capture_status_ro(pool, &actor.id, intent).map_err(map_pg_err)? {
+    .map_err(map_pg_err)?;
+    let body = match status {
         CaptureStatusResult::Pending => json!({ "status": "pending" }),
         CaptureStatusResult::Cancelled => json!({ "status": "cancelled" }),
         CaptureStatusResult::Completed(subject) => {
@@ -440,7 +441,7 @@ fn handle_review_previews(
     })))
 }
 
-fn handle_capture_or_preview_unimplemented(
+fn handle_capture_or_preview(
     state: &CoreState,
     pool: &PgRwPool,
     req: &HttpRequest,
@@ -448,39 +449,27 @@ fn handle_capture_or_preview_unimplemented(
     sub_l: &[&str],
     sub_o: &[&str],
 ) -> Result<Option<HttpResponse>, ApiError> {
-    let valid = match (&req.method, sub_l) {
+    match (&req.method, sub_l) {
         (HttpMethod::Post, ["review-captures", "status"]) => {
-            return handle_capture_status(pool, req, ctx).map(Some);
+            handle_capture_status(pool, req, ctx).map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, ["reviews", _, "previews"]) => {
-            return handle_review_previews(state, pool, req, ctx, sub_o[1]).map(Some);
+            handle_review_previews(state, pool, req, ctx, sub_o[1]).map(Some)
         }
-        (HttpMethod::Post, ["review-captures", "prepare"])
-        | (HttpMethod::Post, ["review-captures", "complete"])
-        | (HttpMethod::Post, ["review-captures", "cancel"]) => {
-            let _ = require_pg17_actor(ctx)?;
-            true
+        (HttpMethod::Post, ["review-captures", "prepare"]) => {
+            pg17_capture_writes::handle_prepare(pool, req, ctx).map(Some)
         }
         (HttpMethod::Put, ["review-captures", "pages", _]) => {
-            let _ = require_pg17_actor(ctx)?;
-            if is_valid_ordinal_str(sub_o[2]).is_none() {
-                return Err(with_no_store_err(ApiError::bad_request(
-                    "페이지 순번(ordinal) 형식이 올바르지 않아요.",
-                )));
-            }
-            true
+            pg17_capture_writes::handle_upload_page(state, pool, req, ctx, sub_o[2]).map(Some)
         }
-        _ => false,
-    };
-    if !valid {
-        return Ok(None);
+        (HttpMethod::Post, ["review-captures", "complete"]) => {
+            pg17_capture_writes::handle_complete(pool, req, ctx).map(Some)
+        }
+        (HttpMethod::Post, ["review-captures", "cancel"]) => {
+            pg17_capture_writes::handle_cancel(state, pool, req, ctx).map(Some)
+        }
+        _ => Ok(None),
     }
-    // `prepare|pages|complete|cancel`은 PG17 `studio_scoped_write`, `creator_work_asset` 바이너리 저장,
-    // `deleteToken` 보상 삭제 수명주기, `studio_blob` clean 등록 계층 미이관으로 fail-closed 503을 유지한다.
-    Err(pg17_op_unavailable(
-        "studio_review_capture_pg17_unimplemented",
-        "PG17 검수 캡처 쓰기 계층(원고 에셋·보상 삭제·제한 편집 검증)이 아직 연결되지 않았어요.",
-    ))
 }
 
 pub(super) fn handle(
@@ -510,13 +499,16 @@ pub(super) fn handle(
         if let Some(res) = pg17_media::dispatch(state, pool, req, ctx, &sub_l, sub_o)? {
             return Ok(Some(res));
         }
-        return handle_capture_or_preview_unimplemented(state, pool, req, ctx, &sub_l, sub_o);
+        return handle_capture_or_preview(state, pool, req, ctx, &sub_l, sub_o);
     }
 
     if let Some(res) = pg17_pinned_shares::dispatch(state, pool, req, ctx, peer, &sub_l, sub_o)? {
         return Ok(Some(res));
     }
     if let Some(res) = pg17_deliveries::dispatch(state, pool, req, ctx, &sub_l, sub_o)? {
+        return Ok(Some(res));
+    }
+    if let Some(res) = pg17_handoff_envelopes::dispatch(pool, req, ctx, &sub_l, sub_o)? {
         return Ok(Some(res));
     }
     pg17_work_sessions::dispatch(pool, req, ctx, &sub_l, sub_o)

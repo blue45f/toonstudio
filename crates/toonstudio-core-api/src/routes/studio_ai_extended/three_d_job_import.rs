@@ -5,7 +5,7 @@ use super::{
     json_no_store, persist_glb_off_wal, run_ledger, sha256_hex, transition_intermediate,
     transition_terminal, unix_timestamp_ms, ApiError, CoreState, HttpResponse, Mutex,
     PendingImport, Progress, ProviderDownloadResult, StoredArtifactMetadata, StudioAiLedger,
-    ThreeDArtifactRevision, ThreeDJobRecord, Value,
+    ThreeDArtifactRevision, ThreeDJobRecord,
 };
 
 fn persist(
@@ -78,8 +78,8 @@ pub(super) fn import_download(
 ) -> Result<HttpResponse, ApiError> {
     let mut current_gen = job.generation;
     let mut progress = |step: Progress<'_>| {
-        let val = transition_intermediate(state, ledger, &job.id, current_gen, step)?;
-        current_gen = val["generation"].as_u64().unwrap_or(current_gen + 1);
+        let updated = transition_intermediate(state, ledger, &job.id, current_gen, step)?;
+        current_gen = updated.generation;
         Ok::<(), ApiError>(())
     };
     // 다른 공급자의 상태 전이 및 저장 순서는 유지한다.
@@ -109,10 +109,10 @@ pub(super) fn import_download(
             progress(Progress::Import)?;
         }
     }
-    let ready_val = run_ledger(state, ledger, false, |g| {
+    let ready_job = run_ledger(state, ledger, false, |g| {
         finish_import(g, job, current_gen, &receipt)
     })?;
-    Ok(json_no_store(200, &ready_val))
+    Ok(json_no_store(200, &ready_job))
 }
 
 /// 새 작업을 예약하기 전에 같은 계정의 저장 완료분만 연결해 동시 생성 자리를 돌려준다.
@@ -142,7 +142,7 @@ fn finish_import(
     job: &ThreeDJobRecord,
     current_gen: u64,
     receipt: &StoredArtifactMetadata,
-) -> Result<Value, ApiError> {
+) -> Result<ThreeDJobRecord, ApiError> {
     let j = g
         .three_d_jobs
         .jobs
@@ -181,7 +181,7 @@ fn finish_import(
     j.updated_at_ms = unix_timestamp_ms();
     j.actual_credits = Some(j.estimated_credits);
     j.artifact_revision = Some(receipt.revision.clone());
-    let out = serde_json::to_value(&*j).unwrap_or(Value::Null);
+    let out = j.clone();
     g.three_d_jobs
         .artifact_refs
         .insert(receipt.revision.id.clone(), receipt.clone());

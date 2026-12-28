@@ -21,7 +21,11 @@ pub const BODY_LIMIT_ADMIN_AI_OPS: usize = 2 * 1024 * 1024;
 pub const BODY_LIMIT_COMMUNITY_PARTICIPATION: usize = 16 * 1024;
 pub const BODY_LIMIT_CHUNK_UPLOAD: usize = 8 * 1024 * 1024 + 65_536;
 pub const BODY_LIMIT_COMMUNITY_ATTACHMENT: usize = 16 * 1024 * 1024 + 65_536;
+pub const BODY_LIMIT_STUDIO_RASTER_ASSET: usize = 16 * 1024 * 1024 + 128 * 1024;
 pub const BODY_LIMIT_PRODUCTION_DOCUMENSO: usize = 21 * 1024 * 1024;
+pub const BODY_LIMIT_BG3D_BUNDLE_ARTIFACT: usize = 64 * 1024 * 1024 + 65_536;
+pub const BODY_LIMIT_WORK_VRM_CUT: usize = 32 * 1024 * 1024 + 128 * 1024;
+pub const BODY_LIMIT_WORK_LAYER_LIFT: usize = 16 * 1024 * 1024 + 128 * 1024;
 pub const BODY_LIMIT_DEFAULT: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,6 +139,9 @@ pub fn body_limit_for_path(normalized_lower_path: &str) -> usize {
     if path.starts_with("/api/creator/uploads/") && path.contains("/chunks/") {
         return BODY_LIMIT_CHUNK_UPLOAD;
     }
+    if crate::routes::studio_raster_asset::is_raster_asset_item_path(path) {
+        return BODY_LIMIT_STUDIO_RASTER_ASSET;
+    }
     if path.starts_with("/api/community/cafes/")
         && path.contains("/attachments/")
         && path.ends_with("/content")
@@ -145,6 +152,21 @@ pub fn body_limit_for_path(normalized_lower_path: &str) -> usize {
         && path.ends_with("/integrations/documenso/envelopes")
     {
         return BODY_LIMIT_PRODUCTION_DOCUMENSO;
+    }
+    if let Some(rest) = path.strip_prefix("/api/creator/works/") {
+        let mut s = [""; 8];
+        let mut n = 0;
+        for seg in rest.split('/').filter(|p| !p.is_empty()) {
+            if n == s.len() { return BODY_LIMIT_DEFAULT; }
+            s[n] = seg;
+            n += 1;
+        }
+        return match &s[..n] {
+            [_, "bg3d-bundles", _, "revisions", _, "artifacts", _] => BODY_LIMIT_BG3D_BUNDLE_ARTIFACT,
+            [_, "vrm-cuts", _] => BODY_LIMIT_WORK_VRM_CUT,
+            [_, "asset-batches", "layer-lift"] => BODY_LIMIT_WORK_LAYER_LIFT,
+            _ => BODY_LIMIT_DEFAULT,
+        };
     }
     BODY_LIMIT_DEFAULT
 }

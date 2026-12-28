@@ -4,6 +4,7 @@
 //! - `provider: "mock"`은 운영 환경(`NODE_ENV=production`)에서 항상 차단한다.
 //! - 모든 응답·오류에 `Cache-Control`을 부여하고 민감 키·DSN·SQLSTATE 노출을 차단한다.
 
+use serde::Serialize;
 use serde_json::{json, Value};
 use url::Url;
 
@@ -13,8 +14,8 @@ use crate::crypto::{base64_encode, format_iso8601_utc, sha256_hex, unix_timestam
 use crate::http_types::{percent_decode_str, percent_encode_component, HttpMethod, HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
 use crate::pg_rw::commerce::{
-    self as pg_commerce, AdminOrderFilters, CancelPrep, CommerceConfig, ConfirmPrep,
-    CreateOrderInput, TossPaymentSnapshot,
+    self as pg_commerce, AdminOrderFilters, CancelPrep, CommerceConfig, CommerceOrderCreated,
+    CommerceOrderPublicEntry, ConfirmPrep, CreateOrderInput, TossPaymentSnapshot,
 };
 use crate::pg_rw::membership_wallet::{require_admin_mutation_tx, require_staff_read_tx};
 use crate::pg_rw::{PgRwError, PgRwPool};
@@ -135,13 +136,13 @@ fn private_no_store_err(mut err: ApiError) -> ApiError {
     err.headers.push(("Cache-Control".into(), PRIVATE_NO_STORE.into()));
     err
 }
-fn private_no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+fn private_no_store_json(status: u16, value: &impl Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", PRIVATE_NO_STORE);
     res
 }
-fn public_no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+fn public_no_store_json(status: u16, value: &impl Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", PUBLIC_NO_STORE);
     res.set_header("Vary", VARY_AUTH);
     res
@@ -346,13 +347,19 @@ fn create_market_order(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx
         resource_id: resource_id.to_string(), request_id, accepted_terms,
         provider: cfg.provider.clone(), provider_mode: provider_mode.to_string(), terms_version,
     }).map_err(map_pg_rw_error)?;
-    let mut payload = serde_json::to_value(&created).map_err(|_| unavailable_503())?;
-    if let Value::Object(ref mut map) = payload {
-        map.insert("clientKey".into(), json!((created.order.provider == "toss").then_some(rt.client_key).flatten()));
-        map.insert("paymentMethods".into(), json!(cfg.payment_methods));
-        map.insert("policyNotice".into(), json!(cfg.paid_policy_notice));
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct CreatedOrderResponse<'a> {
+        #[serde(flatten)]
+        created: &'a CommerceOrderCreated,
+        client_key: Option<&'a str>,
+        payment_methods: &'a [String],
+        policy_notice: &'a str,
     }
-    Ok(private_no_store_json(200, &payload))
+    let client_key = (created.order.provider == "toss").then_some(rt.client_key.as_deref()).flatten();
+    Ok(private_no_store_json(200, &CreatedOrderResponse {
+        created: &created, client_key, payment_methods: &cfg.payment_methods, policy_notice: &cfg.paid_policy_notice,
+    }))
 }
 
 fn get_order_receipt(pool: &PgRwPool, ctx: &RequestContext, order_id: &str) -> Result<HttpResponse, ApiError> {
@@ -364,7 +371,7 @@ fn get_order_receipt(pool: &PgRwPool, ctx: &RequestContext, order_id: &str) -> R
         }
         Err(err) => return Err(map_pg_rw_error(err)),
     };
-    Ok(private_no_store_json(200, &serde_json::to_value(&receipt).map_err(|_| unavailable_503())?))
+    Ok(private_no_store_json(200, &receipt))
 }
 
 fn is_valid_toss_key(key: &str) -> bool { !key.is_empty() && key.len() <= 200 && !key.contains('\0') && !matches!(key, "." | "..") }
@@ -471,7 +478,7 @@ fn confirm_payment(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx: &R
     if prep.already_done {
         if prep.provider == "mock" { check_mock_access(core, prep.payment_key.as_deref(), key)?; }
         if let Some(found) = pg_commerce::list_my_orders(pool, uid).map_err(map_pg_rw_error)?.into_iter().find(|o| o.order_id == prep.order_id) {
-            return Ok(private_no_store_json(200, &serde_json::to_value(&found).map_err(|_| unavailable_503())?));
+            return Ok(private_no_store_json(200, &found));
         }
     }
     let snap = match prep.provider.as_str() {
@@ -485,10 +492,14 @@ fn confirm_payment(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx: &R
         _ => return Err(provider_unavailable()),
     };
     let outcome = pg_commerce::apply_verified_payment(pool, &prep.order_id, &snap, None, "payment-confirm", None, false).map_err(map_pg_rw_error)?;
-    Ok(private_no_store_json(200, &serde_json::to_value(&outcome.order).map_err(|_| unavailable_503())?))
+    Ok(private_no_store_json(200, &outcome.order))
 }
 
-fn fetch_canceled_entry(pool: &PgRwPool, uid: &str, is_admin: bool, prep: &CancelPrep) -> Result<Value, ApiError> {
+#[derive(Serialize)]
+#[serde(untagged)]
+enum CanceledOrderResponse { Order(Box<CommerceOrderPublicEntry>), Fallback(Value) }
+
+fn fetch_canceled_entry(pool: &PgRwPool, uid: &str, is_admin: bool, prep: &CancelPrep) -> Result<CanceledOrderResponse, ApiError> {
     let items = if is_admin {
         let filters = AdminOrderFilters { status: Some("CANCELED".into()), provider: Some(prep.provider.clone()), user_id: None, product_id: Some(prep.product_id.clone()), limit: Some(200) };
         pg_commerce::list_admin_orders(pool, uid, &filters).map_err(map_pg_rw_error)?
@@ -497,7 +508,7 @@ fn fetch_canceled_entry(pool: &PgRwPool, uid: &str, is_admin: bool, prep: &Cance
     };
     if let Some(mut entry) = items.into_iter().find(|o| o.order_id == prep.order_id) {
         if !is_admin { entry.cancelable = Some(false); }
-        return serde_json::to_value(&entry).map_err(|_| unavailable_503());
+        return Ok(CanceledOrderResponse::Order(Box::new(entry)));
     }
     let r = pg_commerce::get_order_receipt(pool, uid, is_admin, &prep.order_id).map_err(map_pg_rw_error)?;
     let mut fallback = json!({
@@ -509,7 +520,7 @@ fn fetch_canceled_entry(pool: &PgRwPool, uid: &str, is_admin: bool, prep: &Cance
         "createdAt": r.canceled_at.clone().unwrap_or(r.issued_at), "approvedAt": r.approved_at, "canceledAt": r.canceled_at,
     });
     if let (false, Value::Object(m)) = (is_admin, &mut fallback) { m.insert("cancelable".into(), json!(false)); }
-    Ok(fallback)
+    Ok(CanceledOrderResponse::Fallback(fallback))
 }
 
 fn cancel_order(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext, order_id: &str, is_admin: bool, status: u16) -> Result<HttpResponse, ApiError> {
@@ -541,10 +552,9 @@ fn cancel_order(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx: &Requ
         }
         _ => return Err(provider_unavailable()),
     };
-    let outcome = pg_commerce::orders::apply_verified_cancel(pool, &prep.order_id, &snap, &prep.cancel_reason, is_admin.then_some(uid)).map_err(map_pg_rw_error)?;
-    let mut payload = serde_json::to_value(&outcome.order).map_err(|_| unavailable_503())?;
-    if let (false, Value::Object(m)) = (is_admin, &mut payload) { m.insert("cancelable".into(), json!(false)); }
-    Ok(private_no_store_json(status, &payload))
+    let mut outcome = pg_commerce::orders::apply_verified_cancel(pool, &prep.order_id, &snap, &prep.cancel_reason, is_admin.then_some(uid)).map_err(map_pg_rw_error)?;
+    if !is_admin { outcome.order.cancelable = Some(false); }
+    Ok(private_no_store_json(status, &outcome.order))
 }
 
 fn parse_webhook_identity(body: &Value) -> (Option<&str>, Option<&str>) {

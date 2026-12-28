@@ -86,7 +86,7 @@ pub(super) fn handle_list_jobs(
         Err(csrf) => return Ok(csrf),
     };
     let now_ms = unix_timestamp_ms();
-    let val = run_ledger(state, ledger, true, |g| {
+    let items = run_ledger(state, ledger, true, |g| {
         let mut items: Vec<ThreeDJobRecord> = g
             .three_d_jobs
             .jobs
@@ -96,9 +96,9 @@ pub(super) fn handle_list_jobs(
             .collect();
         items.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms).then_with(|| a.id.cmp(&b.id)));
         items.truncate(MAX_LIST_RESULTS);
-        Ok(serde_json::to_value(items).unwrap_or_else(|_| json!([])))
+        Ok(items)
     })?;
-    Ok(json_no_store(200, &val))
+    Ok(json_no_store(200, &items))
 }
 
 pub(super) fn handle_get_job(
@@ -120,7 +120,7 @@ pub(super) fn handle_get_job(
         return Err(ApiError::not_found("3D 생성 작업을 찾을 수 없어요."));
     }
     let now_ms = unix_timestamp_ms();
-    let val = run_ledger(state, ledger, true, |g| {
+    let projected = run_ledger(state, ledger, true, |g| {
         let job = g
             .three_d_jobs
             .jobs
@@ -129,10 +129,9 @@ pub(super) fn handle_get_job(
         if job.user_id != user_id {
             return Err(ApiError::forbidden("다른 사용자의 3D 생성 작업에 접근할 수 없어요."));
         }
-        let projected = project_job_for_read(&g.three_d_jobs, job, now_ms);
-        Ok(serde_json::to_value(projected).unwrap_or(Value::Null))
+        Ok(project_job_for_read(&g.three_d_jobs, job, now_ms))
     })?;
-    Ok(json_no_store(200, &val))
+    Ok(json_no_store(200, &projected))
 }
 
 pub(super) fn handle_create_job(
@@ -167,7 +166,7 @@ pub(super) fn handle_create_job(
     let today = utc_day_key(now_ms);
     let this_month = utc_month_key(now_ms);
 
-    let reserve_val = run_ledger(state, ledger, false, |g| {
+    let (duplicate, reserved) = run_ledger(state, ledger, false, |g| {
         if expire_overdue_jobs(&mut g.three_d_jobs, now_ms) {
             g.revision = g.revision.saturating_add(1);
         }
@@ -185,7 +184,7 @@ pub(super) fn handle_create_job(
                     None,
                 ));
             }
-            return Ok(json!({ "duplicate": true, "record": existing }));
+            return Ok((true, existing.clone()));
         }
         let mut concurrent: u64 = 0;
         let mut daily: u64 = 0;
@@ -250,17 +249,14 @@ pub(super) fn handle_create_job(
         store.jobs.insert(job_id.clone(), record.clone());
         store.order.push_back(job_id);
         g.revision = g.revision.saturating_add(1);
-        Ok(json!({ "duplicate": false, "record": record }))
+        Ok((false, record))
     })?;
 
-    if reserve_val.get("duplicate") == Some(&Value::Bool(true)) {
-        return Ok(json_no_store(202, &reserve_val["record"]));
+    if duplicate {
+        return Ok(json_no_store(202, &reserved));
     }
-    let job_id = reserve_val["record"]["id"]
-        .as_str()
-        .unwrap_or_default()
-        .to_string();
-    let expected_gen = reserve_val["record"]["generation"].as_u64().unwrap_or(1);
+    let job_id = reserved.id;
+    let expected_gen = reserved.generation;
 
     // 외부 공급자 제출은 원장 뮤텍스 밖에서 수행한다.
     let submission = match submit_to_provider(state, validated.provider_id, provider_key, &validated) {
@@ -298,14 +294,14 @@ pub(super) fn handle_create_job(
         .map(|s| sha256_hex(s.as_bytes()));
     let task_id = submission.identity.task_uuid.clone();
 
-    let final_val = run_ledger(state, ledger, false, |g| {
+    let final_job = run_ledger(state, ledger, false, |g| {
         let j = g
             .three_d_jobs
             .jobs
             .get_mut(&job_id)
             .ok_or_else(|| ApiError::not_found("3D 생성 작업을 찾을 수 없어요."))?;
         if j.generation != expected_gen || j.is_terminal() {
-            return Ok(serde_json::to_value(&*j).unwrap_or(Value::Null));
+            return Ok(j.clone());
         }
         j.provider_subscription_key_hash = Some(sub_key_hash);
         j.provider_task_id = Some(task_id);
@@ -313,12 +309,12 @@ pub(super) fn handle_create_job(
         j.state = "generating-geometry".into();
         j.generation = j.generation.saturating_add(2);
         j.updated_at_ms = unix_timestamp_ms();
-        let val = serde_json::to_value(&*j).unwrap_or(Value::Null);
+        let out = j.clone();
         g.three_d_jobs.sealed_identities.insert(job_id.clone(), sealed);
         g.revision = g.revision.saturating_add(1);
-        Ok(val)
+        Ok(out)
     })?;
-    Ok(json_no_store(202, &final_val))
+    Ok(json_no_store(202, &final_job))
 }
 
 pub(super) fn handle_advance_job(
@@ -339,7 +335,7 @@ pub(super) fn handle_advance_job(
     let clean_id = job_id.trim();
     let now_ms = unix_timestamp_ms();
 
-    let snap = run_ledger(state, ledger, false, |g| {
+    let (mut job, sealed_opt, receipt_opt) = run_ledger(state, ledger, false, |g| {
         if expire_overdue_jobs(&mut g.three_d_jobs, now_ms) {
             g.revision = g.revision.saturating_add(1);
         }
@@ -352,15 +348,13 @@ pub(super) fn handle_advance_job(
             return Err(ApiError::forbidden("다른 사용자의 3D 생성 작업에 접근할 수 없어요."));
         }
         let sealed = g.three_d_jobs.sealed_identities.get(clean_id).cloned();
-        let receipt = g.three_d_jobs.pending_imports.get(clean_id);
-        Ok(json!({ "job": job, "sealed": sealed, "receipt": receipt }))
+        let receipt = g.three_d_jobs.pending_imports.get(clean_id).cloned();
+        Ok((job.clone(), sealed, receipt))
     })?;
-    let mut job: ThreeDJobRecord = serde_json::from_value(snap["job"].clone())
-        .map_err(|_| ApiError::not_found("3D 생성 작업을 찾을 수 없어요."))?;
     if job.is_terminal() {
-        return Ok(json_no_store(200, &snap["job"]));
+        return Ok(json_no_store(200, &job));
     }
-    let Some(sealed_str) = snap["sealed"].as_str() else {
+    let Some(sealed_str) = sealed_opt.as_deref() else {
         return Err(ApiError::new(
             503,
             json!({
@@ -390,15 +384,13 @@ pub(super) fn handle_advance_job(
             "downloading" | "validating" | "importing"
         )
     {
-        let pending = if let Some(receipt) = snap.get("receipt").filter(|v| !v.is_null()) {
-            let file = serde_json::from_value(receipt.clone())
-                .map_err(|_| super::three_d_storage::artifact_storage_unavailable())?;
+        let pending = if let Some(file) = receipt_opt {
             Some(PendingImport::Stored(Box::new(file)))
         } else {
             state.three_d_artifacts.take_import(&job.id, now_ms)
         };
         let Some(file) = pending else {
-            return Ok(json_no_store(200, &snap["job"]));
+            return Ok(json_no_store(200, &job));
         };
         return import(&job, file);
     }
@@ -431,7 +423,7 @@ pub(super) fn handle_advance_job(
             return Ok(json_no_store(200, &term));
         }
         ProviderPollState::Queued | ProviderPollState::Running => {
-            return Ok(json_no_store(200, &snap["job"]));
+            return Ok(json_no_store(200, &job));
         }
         ProviderPollState::RunningTexture => {
             if job.state == "generating-geometry" {
@@ -444,7 +436,7 @@ pub(super) fn handle_advance_job(
                 )?;
                 return Ok(json_no_store(200, &updated));
             }
-            return Ok(json_no_store(200, &snap["job"]));
+            return Ok(json_no_store(200, &job));
         }
         ProviderPollState::Succeeded => {}
     }
@@ -453,7 +445,7 @@ pub(super) fn handle_advance_job(
         job.state.as_str(),
         "generating-geometry" | "generating-texture"
     ) {
-        let dl_val = match transition_intermediate(
+        let dl_job = match transition_intermediate(
             state,
             ledger,
             &job.id,
@@ -466,16 +458,14 @@ pub(super) fn handle_advance_job(
             }
             Err(err) => return Err(err),
         };
-        if dl_val["state"] != "downloading" {
-            return Ok(json_no_store(200, &dl_val));
+        if dl_job.state != "downloading" {
+            return Ok(json_no_store(200, &dl_job));
         }
-        job.generation = dl_val["generation"].as_u64().unwrap_or(job.generation + 1);
-        job.deadline_at_ms = dl_val["deadlineAtMs"]
-            .as_u64()
-            .unwrap_or(job.deadline_at_ms);
+        job.generation = dl_job.generation;
+        job.deadline_at_ms = dl_job.deadline_at_ms;
         job.state = "downloading".into();
     } else if metered {
-        return Ok(json_no_store(200, &snap["job"]));
+        return Ok(json_no_store(200, &job));
     }
 
     // Step 2: GLB 다운로드 및 v2 헤더 검증 (뮤텍스 밖)
@@ -520,7 +510,7 @@ fn transition_intermediate(
     job_id: &str,
     expected_gen: u64,
     step: Progress<'_>,
-) -> Result<Value, ApiError> {
+) -> Result<ThreeDJobRecord, ApiError> {
     run_ledger(state, ledger, false, |g| {
         let j = g
             .three_d_jobs
@@ -557,7 +547,7 @@ fn transition_intermediate(
         j.generation = j.generation.saturating_add(1);
         j.updated_at_ms = now;
         g.revision = g.revision.saturating_add(1);
-        Ok(serde_json::to_value(&*j).unwrap_or(Value::Null))
+        Ok(j.clone())
     })
 }
 
@@ -568,7 +558,7 @@ fn transition_terminal(
     expected_gen: u64,
     next_state: &str,
     reason: String,
-) -> Result<Value, ApiError> {
+) -> Result<ThreeDJobRecord, ApiError> {
     run_ledger(state, ledger, false, |g| {
         let j = g
             .three_d_jobs
@@ -576,7 +566,7 @@ fn transition_terminal(
             .get_mut(job_id)
             .ok_or_else(|| ApiError::not_found("3D 생성 작업을 찾을 수 없어요."))?;
         if j.is_terminal() {
-            return Ok(serde_json::to_value(&*j).unwrap_or(Value::Null));
+            return Ok(j.clone());
         }
         if j.generation != expected_gen {
             return Err(ApiError::conflict(
@@ -589,11 +579,11 @@ fn transition_terminal(
         j.generation = j.generation.saturating_add(1);
         j.updated_at_ms = unix_timestamp_ms();
         j.terminal_reason = Some(reason.chars().take(240).collect());
-        let val = serde_json::to_value(&*j).unwrap_or(Value::Null);
+        let out = j.clone();
         g.three_d_jobs.sealed_identities.remove(job_id);
         g.three_d_jobs.pending_imports.remove(job_id);
         g.revision = g.revision.saturating_add(1);
-        Ok(val)
+        Ok(out)
     })
 }
 
@@ -615,7 +605,7 @@ pub(super) fn handle_cancel_job(
     let clean_id = job_id.trim();
     let now_ms = unix_timestamp_ms();
 
-    let snap = run_ledger(state, ledger, false, |g| {
+    let (job, sealed_opt) = run_ledger(state, ledger, false, |g| {
         if expire_overdue_jobs(&mut g.three_d_jobs, now_ms) {
             g.revision = g.revision.saturating_add(1);
         }
@@ -628,15 +618,13 @@ pub(super) fn handle_cancel_job(
             return Err(ApiError::forbidden("다른 사용자의 3D 생성 작업에 접근할 수 없어요."));
         }
         let sealed = g.three_d_jobs.sealed_identities.get(clean_id).cloned();
-        Ok(json!({ "job": job, "sealed": sealed }))
+        Ok((job.clone(), sealed))
     })?;
-    let job: ThreeDJobRecord = serde_json::from_value(snap["job"].clone())
-        .map_err(|_| ApiError::not_found("3D 생성 작업을 찾을 수 없어요."))?;
     if job.is_terminal() {
-        return Ok(json_no_store(200, &snap["job"]));
+        return Ok(json_no_store(200, &job));
     }
 
-    let Some(sealed_str) = snap["sealed"].as_str() else {
+    let Some(sealed_str) = sealed_opt.as_deref() else {
         if job.state == "uploading" {
             return Err(ApiError::conflict(
                 "STUDIO_3D_SUBMISSION_PENDING",
@@ -666,7 +654,7 @@ pub(super) fn handle_cancel_job(
         return Ok(provider_error_to_http_response(&err));
     }
 
-    let final_val = run_ledger(state, ledger, false, |g| {
+    let final_job = run_ledger(state, ledger, false, |g| {
         let j = g
             .three_d_jobs
             .jobs
@@ -674,7 +662,7 @@ pub(super) fn handle_cancel_job(
             .ok_or_else(|| ApiError::not_found("3D 생성 작업을 찾을 수 없어요."))?;
         // 동시 advance가 먼저 ready 등 종료 상태에 도달했다면 결과를 보존한다.
         if j.is_terminal() {
-            return Ok(serde_json::to_value(&*j).unwrap_or(Value::Null));
+            return Ok(j.clone());
         }
         let now = unix_timestamp_ms();
         j.cancellation_requested_at_ms = Some(now);
@@ -682,13 +670,13 @@ pub(super) fn handle_cancel_job(
         j.generation = j.generation.saturating_add(2);
         j.updated_at_ms = now;
         j.terminal_reason = Some("user-cancelled".into());
-        let val = serde_json::to_value(&*j).unwrap_or(Value::Null);
+        let out = j.clone();
         g.three_d_jobs.sealed_identities.remove(&job.id);
         g.three_d_jobs.pending_imports.remove(&job.id);
         g.revision = g.revision.saturating_add(1);
-        Ok(val)
+        Ok(out)
     })?;
-    Ok(json_no_store(200, &final_val))
+    Ok(json_no_store(200, &final_job))
 }
 
 pub(super) fn handle_get_artifact(
@@ -710,7 +698,7 @@ pub(super) fn handle_get_artifact(
         return Err(ApiError::not_found("3D 생성 아티팩트를 찾을 수 없어요."));
     }
 
-    let meta_val = run_ledger(state, ledger, true, |g| {
+    let stored: StoredArtifactMetadata = run_ledger(state, ledger, true, |g| {
         let stored = g
             .three_d_jobs
             .artifact_refs
@@ -727,10 +715,8 @@ pub(super) fn handle_get_artifact(
         if job.artifact_revision.as_ref().map(|r| r.id.as_str()) != Some(clean_rev) {
             return Err(ApiError::forbidden("3D 아티팩트 소유권이 일치하지 않아요."));
         }
-        Ok(serde_json::to_value(stored).unwrap_or(Value::Null))
+        Ok(stored.clone())
     })?;
-    let stored: StoredArtifactMetadata = serde_json::from_value(meta_val)
-        .map_err(|_| ApiError::not_found("3D 생성 아티팩트를 찾을 수 없어요."))?;
     let bytes = load_glb_off_wal(
         state,
         &stored.storage,

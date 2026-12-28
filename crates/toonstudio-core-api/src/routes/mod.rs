@@ -87,18 +87,23 @@ pub mod strangler_proxy;
 mod strangler_proxy_upstream;
 pub mod studio_ai;
 pub mod studio_ai_extended;
+pub mod studio_bg3d_bundle;
+pub mod studio_work_asset;
 pub mod studio_ecosystem;
 pub mod studio_music;
 pub mod studio_project_graph;
 pub mod studio_project_graph_captures;
 pub mod studio_project_persistence;
 pub mod studio_projects;
+pub mod studio_raster_asset;
 mod studio_realtime_ticket;
+pub mod studio_remote_reference_image;
 pub mod studio_scenario_node;
 pub(crate) mod studio_stroke_access;
 pub mod studio_strokes_tsh1;
 mod studio_team_trash;
 pub mod studio_uploads;
+pub mod studio_writer_room_capture;
 pub mod supporter_payment;
 mod team_billing;
 pub mod traffic_og;
@@ -182,6 +187,7 @@ pub struct CoreState {
         std::sync::Mutex<studio_project_persistence::StudioProjectPersistenceLedger>,
     pub(crate) creator_studio_ext: std::sync::Mutex<creator_studio_ext::CreatorStudioExtLedger>,
     pub(crate) studio_scenario_node: std::sync::Mutex<studio_scenario_node::ScenarioNodeLedger>,
+    pub(crate) remote_reference_runtime: studio_remote_reference_image::RemoteReferenceRuntime,
     pub(crate) kmas_merge: catalog_kmas_book::KmasMergeRuntime,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
@@ -270,6 +276,13 @@ impl CoreState {
         let trusted_upstream_outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
             config.legacy_api_upstream_url.as_deref(),
         ));
+        let realtime_hub = {
+            let hub = crate::realtime::sio::server::RealtimeHub::with_voice_enabled(
+                config.studio_live_voice_enabled,
+            );
+            hub.set_auth_session_secret(&config.auth_session_secret);
+            Arc::new(hub)
+        };
         let state = Self {
             journal: domain_store::Journal::new(&config)?,
             promotions: Default::default(),
@@ -322,6 +335,7 @@ impl CoreState {
             studio_project_persistence: Default::default(),
             creator_studio_ext: Default::default(),
             studio_scenario_node: Default::default(),
+            remote_reference_runtime: Default::default(),
             kmas_merge: Default::default(),
             config,
             storage,
@@ -336,7 +350,7 @@ impl CoreState {
             research: Arc::new(research::ResearchState::new()),
             creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),
             kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
-            realtime_hub: Arc::new(crate::realtime::sio::server::RealtimeHub::new()),
+            realtime_hub,
             auth_extended: Arc::new(auth_extended::AuthExtendedState::new()),
             auth_rate_limiter: crate::pg_rw::auth::rate_limit::AuthRateLimiter::new(),
             commerce: Arc::new(commerce::CommerceState::new()),
@@ -516,19 +530,19 @@ pub fn dispatch_websocket_upgrade(
     active_ws: &Arc<std::sync::atomic::AtomicUsize>,
 ) {
     if crate::realtime::is_native_ws_upgrade_request(req, &state.config) {
+        let verified_session = authenticate_session_with_pg(
+            req,
+            &state.config,
+            state.storage.as_ref(),
+            state.pg_read.as_deref(),
+            unix_timestamp_ms(),
+            state.rust_db_authoritative(),
+        )
+        .ok()
+        .and_then(|auth| auth.session)
+        .filter(|session| is_session_allowed_by_admin_console(state, session));
         let stroke_user = if crate::realtime::is_raw_stroke_websocket(req) {
-            authenticate_session_with_pg(
-                req,
-                &state.config,
-                state.storage.as_ref(),
-                state.pg_read.as_deref(),
-                unix_timestamp_ms(),
-                state.rust_db_authoritative(),
-            )
-            .ok()
-            .and_then(|auth| auth.session)
-            .filter(|session| is_session_allowed_by_admin_console(state, session))
-            .map(|session| session.user_id)
+            verified_session.as_ref().map(|session| session.user_id.clone())
         } else {
             None
         };
@@ -544,6 +558,7 @@ pub fn dispatch_websocket_upgrade(
                 active_ws,
                 stroke_tsh1: Some(&state.stroke_tsh1),
                 stroke_user: stroke_user.as_deref(),
+                verified_session,
                 creator_state: &state.creator_studio,
                 pg17_stroke_active: studio_stroke_access::is_pg17_stroke_access_active(
                     &state.config,

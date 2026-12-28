@@ -212,6 +212,19 @@ fn acoustic_work_access(
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DoorStateDto<'a> {
+    world: AcousticWorldPin,
+    zone_id: &'a str,
+    door_id: String,
+    epoch: Option<String>,
+    open: bool,
+    permitted: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    allowed_user_ids: Option<Vec<String>>,
+}
+
 fn get_door(state: &CoreState, ledger: &Mutex<StudioProjectGraphLedger>, ctx: &RequestContext, raw_wid: &str, raw_zid: &str) -> Result<HttpResponse, ApiError> {
     let actor = require_cookie_actor(state, ctx)?;
     let (wid, zid) = (require_entity_id(raw_wid, "workId")?, require_entity_id(raw_zid, "zoneId")?);
@@ -222,15 +235,17 @@ fn get_door(state: &CoreState, ledger: &Mutex<StudioProjectGraphLedger>, ctx: &R
         let (did, pin) = (zone_door_id(world, zid)?, world_pin(world));
         let door = data.acoustic_doors.get(&door_key(wid, zid)).filter(|d| d.world == pin);
         let open = door.is_some_and(|d| d.open);
-        let mut m = Map::new();
-        m.insert("world".into(), serde_json::to_value(&pin).unwrap_or_default());
-        m.insert("zoneId".into(), json!(zid));
-        m.insert("doorId".into(), json!(did));
-        m.insert("epoch".into(), json!(door.map(|d| d.epoch.as_str())));
-        m.insert("open".into(), json!(open));
-        m.insert("permitted".into(), json!(open && door.is_some_and(|d| d.allowed_user_ids.contains(&actor.id))));
-        if acc.manage { m.insert("allowedUserIds".into(), json!(door.map(|d| d.allowed_user_ids.as_slice()).unwrap_or(&[]))); }
-        Ok(Value::Object(m))
+        let permitted = open && door.is_some_and(|d| d.allowed_user_ids.contains(&actor.id));
+        let allowed_user_ids = acc.manage.then(|| door.map(|d| d.allowed_user_ids.clone()).unwrap_or_default());
+        Ok(DoorStateDto {
+            world: pin,
+            zone_id: zid,
+            door_id: did,
+            epoch: door.map(|d| d.epoch.clone()),
+            open,
+            permitted,
+            allowed_user_ids,
+        })
     })?;
     Ok(no_store_json(200, &out))
 }

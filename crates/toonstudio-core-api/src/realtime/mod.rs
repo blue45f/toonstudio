@@ -16,13 +16,14 @@ use std::sync::Arc;
 use serde_json::json;
 use studio_realtime_data_plane::RealtimeDataPlaneState;
 
+use crate::aes_gcm::VerifiedSession;
 use crate::config::ServerConfig;
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::routes::studio_strokes_tsh1::StudioStrokeTsh1Service;
 use crate::security_middleware::{apply_security_headers, ApiError};
 use sio::server::RealtimeHub;
 use sio::transport::{
-    handle_eio_polling_request, run_websocket_session_with_strokes, WsStrokeSessionDeps,
+    handle_eio_polling_request_with_auth, run_websocket_session_with_strokes, WsStrokeSessionDeps,
 };
 use tscr_stroke_stream::STUDIO_STROKES_WS_PATH;
 use ws::handshake::{format_ws_switching_protocols, validate_ws_upgrade_request};
@@ -66,6 +67,14 @@ pub fn is_native_ws_upgrade_request(req: &HttpRequest, config: &ServerConfig) ->
 }
 
 pub fn handle_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> HttpResponse {
+    handle_polling_request_with_auth(hub, req, None)
+}
+
+pub fn handle_polling_request_with_auth(
+    hub: &Arc<RealtimeHub>,
+    req: &HttpRequest,
+    verified_session: Option<VerifiedSession>,
+) -> HttpResponse {
     if req.normalized_lower_path == STUDIO_STROKES_WS_PATH {
         let mut res = HttpResponse::json(
             426,
@@ -79,7 +88,7 @@ pub fn handle_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> Http
         res.set_header("Cache-Control", "no-store, max-age=0");
         return res;
     }
-    handle_eio_polling_request(hub, req)
+    handle_eio_polling_request_with_auth(hub, req, verified_session)
 }
 
 pub(crate) fn is_raw_stroke_websocket(req: &HttpRequest) -> bool {
@@ -95,6 +104,7 @@ pub struct WsUpgradeContext<'a> {
     pub pg17_stroke_active: bool,
     pub pg_rw: Option<&'a crate::pg_rw::PgRwPool>,
     pub stroke_user: Option<&'a str>,
+    pub verified_session: Option<VerifiedSession>,
     pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
     pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
 }
@@ -220,6 +230,7 @@ pub fn handle_websocket_upgrade(
         Arc::clone(active_ws),
         WsStrokeSessionDeps {
             raw_tscr_room,
+            verified_session: ws_ctx.verified_session,
             creator_state: Some(ws_ctx.creator_state),
             pg17_stroke_active: ws_ctx.pg17_stroke_active,
             pg_rw: ws_ctx.pg_rw,

@@ -6,10 +6,14 @@ mod compatibility_and_policy;
 mod pg17;
 mod pg17_compat_policy;
 mod pg17_core_graph;
+mod pg17_space_poll_world;
+#[cfg(test)]
+mod pg17_acoustic_tests;
 #[cfg(test)]
 mod pg17_tests;
 mod pg17_version_shares;
 mod pg17_world_acoustic;
+mod pg17_world_conversation;
 mod version_shares;
 mod world_and_poll;
 
@@ -415,8 +419,8 @@ pub(super) fn canonical_sha256(val: &Value) -> String {
     sha256_hex(canonical_json_string(val).as_bytes())
 }
 
-pub(super) fn no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+pub(super) fn no_store_json(status: u16, value: &impl serde::Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", CACHE_PRIVATE_NO_STORE);
     res
 }

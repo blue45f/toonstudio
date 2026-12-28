@@ -25,6 +25,7 @@ pub(crate) struct ParsedHead {
 #[derive(Debug)]
 pub(crate) enum HeadReadErr {
     ZeroBytesEof,
+    HeaderTooLarge,
     Error(OutboundError),
 }
 
@@ -362,13 +363,31 @@ pub(crate) fn read_http_head(
     is_head_method: bool,
     max_response_bytes: usize,
 ) -> Result<ParsedHead, HeadReadErr> {
+    read_http_head_with_limit(
+        conn,
+        deadline,
+        is_head_method,
+        max_response_bytes,
+        MAX_HEADER_BYTES,
+        false,
+    )
+}
+
+pub(crate) fn read_http_head_with_limit(
+    conn: &mut PooledConn,
+    deadline: Instant,
+    is_head_method: bool,
+    max_response_bytes: usize,
+    max_header_bytes: usize,
+    allow_oversized_redirect_cl: bool,
+) -> Result<ParsedHead, HeadReadErr> {
     let mut interim_count = 0usize;
     let mut read_any_bytes = !conn.read_buf.is_empty();
     loop {
         let sep = find_header_end(&conn.read_buf);
         let Some((end, sep_len)) = sep else {
-            if conn.read_buf.len() >= MAX_HEADER_BYTES {
-                return Err(HeadReadErr::Error(OutboundError::TooLarge));
+            if conn.read_buf.len() >= max_header_bytes {
+                return Err(HeadReadErr::HeaderTooLarge);
             }
             match read_some_into_buf(conn, deadline) {
                 Ok(0) => {
@@ -385,12 +404,17 @@ pub(crate) fn read_http_head(
                 Err(e) => return Err(HeadReadErr::Error(e)),
             }
         };
-        if end > MAX_HEADER_BYTES {
-            return Err(HeadReadErr::Error(OutboundError::TooLarge));
+        if end > max_header_bytes {
+            return Err(HeadReadErr::HeaderTooLarge);
         }
         let head_bytes = conn.read_buf.split_to(end + sep_len);
-        let head = parse_header_block(&head_bytes[..end], is_head_method, max_response_bytes)
-            .map_err(HeadReadErr::Error)?;
+        let head = parse_header_block_with_limit(
+            &head_bytes[..end],
+            is_head_method,
+            max_response_bytes,
+            allow_oversized_redirect_cl,
+        )
+        .map_err(HeadReadErr::Error)?;
         if matches!(head.status, 100 | 102 | 103) {
             interim_count += 1;
             if interim_count >= MAX_INTERIM_RESPONSES {
@@ -413,10 +437,11 @@ fn find_header_end(buf: &[u8]) -> Option<(usize, usize)> {
     }
 }
 
-fn parse_header_block(
+fn parse_header_block_with_limit(
     head: &[u8],
     is_head_method: bool,
     max_response_bytes: usize,
+    allow_oversized_redirect_cl: bool,
 ) -> Result<ParsedHead, OutboundError> {
     let head_str = std::str::from_utf8(head).map_err(|_| OutboundError::Network)?;
     let mut lines = head_str.split('\n').map(|l| l.trim_end_matches('\r'));
@@ -475,7 +500,11 @@ fn parse_header_block(
     if is_chunked && content_length.is_some() {
         return Err(OutboundError::Network);
     }
-    if !is_head_method && content_length.is_some_and(|n| n > max_response_bytes) {
+    let is_redirect = matches!(status, 301 | 302 | 303 | 307 | 308);
+    if !is_head_method
+        && !(allow_oversized_redirect_cl && is_redirect)
+        && content_length.is_some_and(|n| n > max_response_bytes)
+    {
         return Err(OutboundError::TooLarge);
     }
     let peer_close = conn_close || (is_http_10 && !conn_keep_alive);

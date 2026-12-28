@@ -416,16 +416,13 @@ fn handle_in_memory(
         ([seg, id], true, _) if seg.eq_ignore_ascii_case("captures") => {
             let _actor = resolve_actor(state, ctx, false)?;
             let cap_id = check_uuid(id, "유효한 요청 ID가 필요해요.")?;
-            let raw = run_ledger(state, ledger, true, |store| {
+            let reference: CaptureObjectRef = run_ledger(state, ledger, true, |store| {
                 let rec = store
                     .captures
                     .get(&cap_id)
                     .ok_or_else(|| ApiError::not_found("저장된 캡처를 찾을 수 없어요."))?;
-                serde_json::to_value(&rec.object)
-                    .map_err(|_| database_unavailable_503(ProductionChanges::NAME))
+                Ok(rec.object.clone())
             })?;
-            let reference: CaptureObjectRef = serde_json::from_value(raw)
-                .map_err(|_| database_unavailable_503(ProductionChanges::NAME))?;
             let backend =
                 CaptureStorageBackend::from_env().ok_or_else(capture_storage_unavailable)?;
             let signed_url = backend.signed_read_url(state, &reference, 60)?;

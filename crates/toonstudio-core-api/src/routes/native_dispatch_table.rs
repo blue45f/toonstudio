@@ -17,9 +17,10 @@ use super::{
     incidents, integration_platform, ip_governance, learning, legal, me, membership_operations,
     membership_wallet, messaging, oauth_unlink_webhooks, operation_policy, personal_cloud,
     promotion, research, settlement, space_access, space_booking, space_decoration,
-    strangler_proxy, studio_ecosystem, studio_music, studio_project_graph,
-    studio_project_graph_captures, studio_project_persistence, studio_projects, studio_realtime_ticket, studio_team_trash,
-    studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
+    strangler_proxy, studio_bg3d_bundle, studio_ecosystem, studio_music, studio_project_graph,
+    studio_project_graph_captures, studio_project_persistence, studio_projects, studio_raster_asset,
+    studio_realtime_ticket, studio_team_trash, studio_uploads, studio_work_asset,
+    supporter_payment, team_billing, traffic_og, CoreState,
 };
 pub(super) use super::native_dispatch_mixed::{
     matches_org_corporate_b2b_for_config, will_definitely_handle_natively_in_mixed_mode,
@@ -87,9 +88,10 @@ pub(super) fn route_native_request(
     match first_api_segment(path) {
         None => {
             if crate::realtime::is_native_realtime_path(path, &state.config) {
-                return Ok(Some(crate::realtime::handle_polling_request(
+                return Ok(Some(crate::realtime::handle_polling_request_with_auth(
                     &state.realtime_hub,
                     req,
+                    ctx.auth_user.clone(),
                 )));
             }
             Ok(None)
@@ -352,6 +354,31 @@ pub(super) fn route_native_request(
             )
         }
         Some("creator") if state.config.is_pg17_domain_enabled("creator") => {
+            if super::studio_remote_reference_image::matches_path(path) {
+                if let Some(res) = super::studio_remote_reference_image::handle(
+                    req, ctx, &state.remote_reference_runtime,
+                )? { return Ok(Some(res)); }
+            }
+            if super::studio_writer_room_capture::matches_path(path) {
+                if let Some(res) = super::studio_writer_room_capture::handle(state, req, ctx)? {
+                    return Ok(Some(res));
+                }
+            }
+            if studio_bg3d_bundle::matches_path(path) {
+                if let Some(res) = studio_bg3d_bundle::handle(state, req, ctx)? {
+                    return Ok(Some(res));
+                }
+            }
+            if studio_work_asset::matches_path(path) {
+                if let Some(res) = studio_work_asset::handle(state, req, ctx)? {
+                    return Ok(Some(res));
+                }
+            }
+            if studio_raster_asset::matches_path(path) {
+                if let Some(res) = studio_raster_asset::handle(state, req, ctx)? {
+                    return Ok(Some(res));
+                }
+            }
             if super::creator_studio_ext::matches_path(path) {
                 if let Some(res) = super::creator_studio_ext::handle(
                     state,

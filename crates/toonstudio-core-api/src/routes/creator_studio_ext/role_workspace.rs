@@ -519,11 +519,9 @@ pub(super) fn role_directory(
     if !(1..=50).contains(&limit) || offset > 100_000 {
         return Err(ApiError::bad_request("페이지네이션 범위를 확인해 주세요."));
     }
-    let known_uids_val = run_ledger(state, ledger, true, |data| {
-        let ids: Vec<String> = data.role_workspaces.keys().cloned().collect();
-        Ok(serde_json::to_value(ids).unwrap_or_else(|_| json!([])))
+    let known_uids: Vec<String> = run_ledger(state, ledger, true, |data| {
+        Ok(data.role_workspaces.keys().cloned().collect())
     })?;
-    let known_uids: Vec<String> = serde_json::from_value(known_uids_val).unwrap_or_default();
     let users: Vec<UserRecord> = known_uids
         .iter()
         .filter_map(|uid| state.storage.find_user_by_id(uid))

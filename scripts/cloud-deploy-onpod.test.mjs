@@ -7,7 +7,9 @@ import { join } from "node:path";
 import { parse } from "yaml";
 
 import {
+  PG17_RUNTIME_IMAGE_TAG_SUFFIX,
   ROOT,
+  STANDALONE_IMAGE_TAG_SUFFIX,
   resolveTargetImageTag,
   verifyLiveOnpodOrigin,
   verifyOnpodDeployment,
@@ -229,8 +231,10 @@ describe("Onpod 사후 검증과 실패 증거 보존", () => {
     ]);
   });
 
-  test("IMAGE_TAG/API_DOCKER_TARGET은 40자리 SHA 또는 -rust-standalone 조합만 허용하고 워크플로 계약과 일치한다", () => {
+  test("IMAGE_TAG/API_DOCKER_TARGET은 40자리 SHA, -rust-standalone 또는 -rust-pg17 조합만 허용하고 워크플로 계약과 일치한다", () => {
     const sha = "a".repeat(40);
+    assert.equal(STANDALONE_IMAGE_TAG_SUFFIX, "-rust-standalone");
+    assert.equal(PG17_RUNTIME_IMAGE_TAG_SUFFIX, "-rust-pg17");
     assert.equal(resolveTargetImageTag({ releaseSha: sha }), sha);
     assert.equal(
       resolveTargetImageTag({ releaseSha: sha, apiDockerTarget: "runtime" }),
@@ -251,13 +255,51 @@ describe("Onpod 사후 검증과 실패 증거 보존", () => {
       }),
       `${sha}-rust-standalone`,
     );
+    assert.equal(
+      resolveTargetImageTag({
+        releaseSha: sha,
+        apiDockerTarget: "rust-pg17-runtime",
+      }),
+      `${sha}-rust-pg17`,
+    );
+    assert.equal(
+      resolveTargetImageTag({
+        releaseSha: sha,
+        imageTag: `${sha}-rust-pg17`,
+        apiDockerTarget: "rust-pg17-runtime",
+      }),
+      `${sha}-rust-pg17`,
+    );
+    assert.equal(
+      resolveTargetImageTag({
+        releaseSha: sha,
+        imageTag: `${sha}-rust-pg17`,
+      }),
+      `${sha}-rust-pg17`,
+    );
     assert.throws(() => resolveTargetImageTag({ releaseSha: sha, imageTag: "latest" }), /IMAGE_TAG/u);
     assert.throws(
       () => resolveTargetImageTag({ releaseSha: sha, imageTag: `${"b".repeat(40)}-rust-standalone` }),
       /IMAGE_TAG/u,
     );
     assert.throws(
+      () => resolveTargetImageTag({ releaseSha: sha, imageTag: `${"b".repeat(40)}-rust-pg17` }),
+      /IMAGE_TAG/u,
+    );
+    assert.throws(
       () => resolveTargetImageTag({ releaseSha: sha, imageTag: `${sha}-rust-standalone`, apiDockerTarget: "runtime" }),
+      /조합이 일치하지/u,
+    );
+    assert.throws(
+      () => resolveTargetImageTag({ releaseSha: sha, imageTag: `${sha}-rust-pg17`, apiDockerTarget: "runtime" }),
+      /조합이 일치하지/u,
+    );
+    assert.throws(
+      () => resolveTargetImageTag({ releaseSha: sha, imageTag: `${sha}-rust-pg17`, apiDockerTarget: "rust-standalone-runtime" }),
+      /조합이 일치하지/u,
+    );
+    assert.throws(
+      () => resolveTargetImageTag({ releaseSha: sha, imageTag: `${sha}-rust-standalone`, apiDockerTarget: "rust-pg17-runtime" }),
       /조합이 일치하지/u,
     );
     assert.throws(

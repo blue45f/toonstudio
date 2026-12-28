@@ -174,10 +174,7 @@ pub fn handle_with_env(
     );
     let cacheable = result.status != "temporarily-unavailable"
         && !crate::routes::native_dispatch::has_sensitive_auth_headers(req);
-    let mut res = HttpResponse::json(
-        200,
-        &serde_json::to_value(result).unwrap_or_else(|_| json!({})),
-    );
+    let mut res = HttpResponse::serializable_json(200, &result);
     if cacheable {
         res.set_header(
             "Cache-Control",

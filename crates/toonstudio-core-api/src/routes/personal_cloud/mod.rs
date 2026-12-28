@@ -305,10 +305,7 @@ fn handle_status<E: Fn(&str) -> Option<String>>(
     state: &CoreState, ledger: &Mutex<PersonalCloudLedger>, ctx: &RequestContext, get_env: &E,
 ) -> Result<HttpResponse, ApiError> {
     let user_id = require_user_id(ctx)?;
-    let list_val = run_ledger(state, ledger, true, |d| {
-        serde_json::to_value(d.list_user(user_id)).map_err(|_| map_service_error(CloudServiceError::upstream("serialize")))
-    })?;
-    let list: Vec<PersonalCloudConnection> = serde_json::from_value(list_val).unwrap_or_default();
+    let list = run_ledger(state, ledger, true, |d| Ok(d.list_user(user_id)))?;
     let by_prov = list.into_iter().map(|c| (c.provider, StatusMeta {
         account_label: c.account_label, scope: c.scope,
         access_token_expires_at: format_iso8601_utc(c.access_token_expires_at_ms),
@@ -490,8 +487,8 @@ fn run_access_token<E: Fn(&str) -> Option<String>>(
     let not_found = || map_service_error(CloudServiceError::with_code(404, "connection-not-found", "연결된 개인 저장소 계정이 없어요."));
     let record = match store {
         Store::Ledger(ledger) => {
-            let v = run_ledger(state, ledger, true, |d| Ok(serde_json::to_value(d.find(user_id, provider)).unwrap_or(Value::Null)))?;
-            let c: PersonalCloudConnection = serde_json::from_value(v).map_err(|_| not_found())?;
+            let c = run_ledger(state, ledger, true, |d| Ok(d.find(user_id, provider)))?
+                .ok_or_else(not_found)?;
             TokenRecord { account_label: c.account_label, encrypted_access_token: c.encrypted_access_token, encrypted_refresh_token: c.encrypted_refresh_token, token_type: c.token_type, scope: c.scope, access_token_expires_at_ms: c.access_token_expires_at_ms }
         }
         Store::Pg(pool) => {
@@ -553,8 +550,8 @@ fn run_disconnect<E: Fn(&str) -> Option<String>>(
     let runtime = resolve_runtime_config(provider, get_env);
     let enc_access = match store {
         Store::Ledger(ledger) => {
-            let v = run_ledger(state, ledger, true, |d| Ok(serde_json::to_value(d.find(user_id, provider)).unwrap_or(Value::Null)))?;
-            serde_json::from_value::<PersonalCloudConnection>(v).ok().map(|r| r.encrypted_access_token)
+            run_ledger(state, ledger, true, |d| Ok(d.find(user_id, provider)))?
+                .map(|r| r.encrypted_access_token)
         }
         Store::Pg(pool) => pg_pc::find_connection(pool, user_id, provider).map_err(AccessErr::Pg)?.map(|r| r.encrypted_access_token),
     };
