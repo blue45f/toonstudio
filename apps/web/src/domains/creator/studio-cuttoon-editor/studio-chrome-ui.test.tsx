@@ -10,11 +10,11 @@ import {
   StudioHudPill,
   StudioQuickActionsBar,
   StudioStatusBar,
-  StudioFloatingToolPopover,
   StudioToolBelt,
   StudioToolbarDivider,
   StudioToolbarCluster,
 } from "../workspace/chrome-ui";
+import { StudioFloatingToolPopover } from "../workspace/StudioFloatingToolPopover";
 import {
   StudioContextActionButton,
   StudioDockButton,

@@ -9,9 +9,7 @@ import { StudioToolBeltCreateModeGroups } from "../StudioToolBeltCreateModeGroup
 import type { StudioToolBeltContentProps, StudioToolBeltHintMap } from "../StudioToolBeltContent";
 
 type Children = { children?: ReactNode };
-vi.mock("./chrome-ui", () => ({
-  StudioToolbarCluster: ({ children }: Children) => <div>{children}</div>,
-  StudioToolbarDivider: () => null,
+vi.mock("./StudioFloatingToolPopover", () => ({
   StudioFloatingToolPopover: ({
     children,
     open,
@@ -19,6 +17,10 @@ vi.mock("./chrome-ui", () => ({
     className,
   }: Children & { open: boolean; id: string; className?: string }) =>
     open ? <div data-testid={id} className={className}>{children}</div> : null,
+}));
+vi.mock("./chrome-ui", () => ({
+  StudioToolbarCluster: ({ children }: Children) => <div>{children}</div>,
+  StudioToolbarDivider: () => null,
   studioChromeIconClass: () => "",
   STUDIO_ICON_SIZE: { toolCompact: 16, subtab: 12 },
   STUDIO_ICON_STROKE: 1.5,
