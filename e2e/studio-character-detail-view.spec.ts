@@ -707,7 +707,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await openTool(current, "bg3d");
           const { assistant } = await waitForLinkedActor(current, activate);
           await activate(assistant.getByRole("button", { name: "2. 배치·포즈", exact: true }).filter({ visible: true }));
-          expect(await selectStageActor(assistant)).toBe("linked:" + saved.snapshot.actorId);
+          // 정류장과 자판기가 각각 독립된 물체이고, 원고에서 불러온 인물이 하나 더 있다.
+          expect(await selectStageActor(assistant, 3)).toBe("linked:" + saved.snapshot.actorId);
           const edit = assistant.getByRole("button", { name: "원본 캐릭터 편집", exact: true }).filter({ visible: true });
           await expect(edit).toBeEnabled({ timeout: PREPARE });
           await activate(edit);

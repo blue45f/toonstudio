@@ -87,10 +87,10 @@ export async function waitForLinkedActor(page: Page, activate: Activate) {
   return { dialog, assistant };
 }
 
-export async function selectStageActor(assistant: Locator) {
+export async function selectStageActor(assistant: Locator, expectedObjectCount = 2) {
   await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
   const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
-  await expect(picker.locator("option:enabled")).toHaveCount(2, { timeout: PREPARE });
+  await expect(picker.locator("option:enabled")).toHaveCount(expectedObjectCount, { timeout: PREPARE });
   const actor = picker.locator('option[value^="linked:"]');
   await expect(actor).toHaveCount(1);
   const key = await actor.getAttribute("value");
