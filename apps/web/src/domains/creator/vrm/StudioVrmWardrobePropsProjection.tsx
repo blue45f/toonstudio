@@ -278,12 +278,12 @@ export function StudioVrmPropAttachment({
   useEffect(() => {
     const source = definition?.geometrySource;
     if (!source || source.kind !== "gltf") return;
-    let active = true;
+    const loading = new AbortController();
     let lease: StudioVrmPropAssetLease | null = null;
 
-    void acquireStudioVrmPropAsset(instance.propId, source)
+    void acquireStudioVrmPropAsset(instance.propId, source, { signal: loading.signal })
       .then((loadedLease) => {
-        if (!active) {
+        if (loading.signal.aborted) {
           loadedLease.release();
           return;
         }
@@ -291,11 +291,11 @@ export function StudioVrmPropAttachment({
         setLoadedGltfProp({ propId: instance.propId, url: source.url, lease: loadedLease });
       })
       .catch(() => {
-        if (active) setLoadedGltfProp({ propId: instance.propId, url: source.url, lease: null });
+        if (!loading.signal.aborted) setLoadedGltfProp({ propId: instance.propId, url: source.url, lease: null });
       });
 
     return () => {
-      active = false;
+      loading.abort();
       lease?.release();
     };
   }, [definition, instance.propId]);
