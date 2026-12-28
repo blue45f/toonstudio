@@ -4,8 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import { listSerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
+import { createSerialAssetTestStore } from "../assets/serial-reverse-asset-store.fixture";
 import { StudioReferenceStampsWidget } from "../reference-stamps/StudioReferenceStampsWidget";
-import { StudioReverseAssetKitPanel } from "./StudioReverseAssetKitPanel";
+import { StudioReverseAssetKitPanel, type StudioReverseAssetKitPanelProps } from "./StudioReverseAssetKitPanel";
 import { REF_POSE_LIMITATION_NOTICE_KO } from "./user-pose-preset-store";
 
 const PNG_1PX = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -33,10 +35,10 @@ describe("StudioReverseAssetKitPanel", () => {
       score: 0.91,
       executionProvider: "wasm",
     }));
-    const onStampSaved = vi.fn();
+    const onStampSaved = vi.fn<NonNullable<StudioReverseAssetKitPanelProps["onStampSaved"]>>();
     const onOpenPoserHref = vi.fn();
     const stampStore = makeKvStore();
-    const serialStore = makeKvStore();
+    const serialStore = createSerialAssetTestStore();
 
     render(
       <StudioReverseAssetKitPanel
@@ -85,6 +87,9 @@ describe("StudioReverseAssetKitPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "스탬프로 저장" }));
     await waitFor(() => expect(onStampSaved).toHaveBeenCalledTimes(1));
+    const [stamp] = onStampSaved.mock.calls[0]!;
+    const catalog = await listSerialReverseAssetMetadata("serial-prop", serialStore);
+    expect(catalog).toMatchObject([{ assetId: stamp.stampId, contentHash: stamp.contentHash }]);
 
     fireEvent.click(screen.getByRole("button", { name: "포저 참고로 보내기" }));
     expect(onOpenPoserHref).toHaveBeenCalledTimes(1);
@@ -111,7 +116,7 @@ describe("StudioReverseAssetKitPanel", () => {
         stampStore={makeKvStore()}
         locationStore={makeKvStore()}
         poseStore={makeKvStore()}
-        serialStore={makeKvStore()}
+        serialStore={createSerialAssetTestStore()}
       />,
     );
 
