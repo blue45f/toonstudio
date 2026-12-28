@@ -21,10 +21,11 @@ vi.mock("./StudioBg3dEditorViewport", () => ({
   StudioBg3dEditorViewport: () => <div data-testid="mock-scene-viewport" />,
 }));
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-const mockNarrowScreen = () => vi.stubGlobal("matchMedia", (query: string) => ({
-  matches: query === "(max-width: 1023px)", addEventListener: vi.fn(), removeEventListener: vi.fn(),
+const mockNarrowScreen = (landscape = false) => vi.stubGlobal("matchMedia", (query: string) => ({
+  matches: query === "(max-width: 1023px)" || (landscape && query.includes("(orientation: landscape)")),
+  addEventListener: vi.fn(), removeEventListener: vi.fn(),
 }));
 describe("StudioBg3dSceneAssistantWorkspace", () => {
   beforeEach(() => { vi.spyOn(window, "confirm").mockReturnValue(true); });
@@ -356,7 +357,6 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
       expect(screen.queryByRole("button", { name: label })).toBeNull();
     } finally {
       spawn.mockRestore();
-      vi.unstubAllGlobals();
     }
   });
 
@@ -393,7 +393,6 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
       expect(host.updateCameraLens).not.toHaveBeenCalled();
     } finally {
       importer.mockRestore();
-      vi.unstubAllGlobals();
     }
   });
 
@@ -571,19 +570,17 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(host.handleInsert).not.toHaveBeenCalled();
   });
 
-  it("configures the renderer style and aspect before applying exactly once", async () => {
-    const writeAspectRatio = vi.fn((ltExportAspectRatio: number | null) => {
-      Object.assign(host, { ltExportAspectRatio });
-    });
-    const host = createHost({
-      primitives: [{ id: "scene" }],
-      ltExportAspectRatio: null,
-      updateLtExportAspectRatio: writeAspectRatio,
-    });
-    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
-
+  function openFinish(overrides: Parameters<typeof createHost>[0] = {}) {
+    const host = createHost({ primitives: [{ id: "scene" }], ...overrides });
+    const view = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
     expect(screen.queryByRole("combobox", { name: "삽입 비율" })).toBeNull();
     fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "4. 작화 적용" }));
+    return { ...view, host, assistant: screen.getByTestId("studio-bg3d-scene-assistant") };
+  }
+
+  it("configures the renderer style and aspect before applying exactly once", async () => {
+    const writeAspectRatio = vi.fn((ltExportAspectRatio: number | null) => { Object.assign(host, { ltExportAspectRatio }); });
+    const { host, assistant } = openFinish({ ltExportAspectRatio: null, updateLtExportAspectRatio: writeAspectRatio });
     const aspect = screen.getByRole("combobox", { name: "삽입 비율" });
     expect(aspect).toHaveProperty("value", "viewport");
     expect(within(aspect).getAllByRole("option").map((option) => option.textContent))
@@ -595,7 +592,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(await screen.findByText(/점선 테두리 안쪽을 삽입해요/)).toBeTruthy();
     expect(aspect).toHaveProperty("value", "9-16");
     expect(writeAspectRatio).toHaveBeenLastCalledWith(9 / 16);
-    expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.sheetState).toBe("half");
+    expect(assistant.dataset.sheetState).toBe("half");
     fireEvent.change(aspect, { target: { value: "viewport" } });
     expect(writeAspectRatio).toHaveBeenLastCalledWith(null);
     expect(await screen.findByText(/화면 크기에 따라 삽입 비율이 달라져요/)).toBeTruthy();
@@ -662,36 +659,26 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
   });
 
   it("가로 휴대폰에서는 한 번에 도구를 접고 단계 전환 시 제목이 있는 바깥 패널을 처음부터 보여준다", () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(max-width: 1023px)" || query.includes("(orientation: landscape)"),
-      addEventListener: vi.fn(), removeEventListener: vi.fn(),
-    }));
-    try {
-      const host = createHost({ primitives: [{ id: "scene" }] });
-      const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
-      const inner = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
-      const outer = inner?.closest<HTMLElement>(".scene-assistant__panel");
-      if (!inner || !outer) throw new Error("장면 도구 목록과 패널이 필요합니다.");
-      inner.style.overflowY = "visible";
-      outer.style.overflowY = "auto";
-      const steps = within(screen.getByRole("navigation", { name: "장면 제작 단계" }));
-      outer.scrollTop = 506;
-      fireEvent.click(steps.getByRole("button", { name: "4. 작화 적용" }));
-      expect(outer.scrollTop).toBe(0);
-      const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
-      expect(assistant.dataset.sheetState).toBe("half");
-      fireEvent.click(screen.getByRole("button", { name: "도구 패널 접기" }));
-      expect(assistant.dataset.sheetState).toBe("peek");
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    mockNarrowScreen(true);
+    const host = createHost({ primitives: [{ id: "scene" }] });
+    const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    const inner = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
+    const outer = inner?.closest<HTMLElement>(".scene-assistant__panel");
+    if (!inner || !outer) throw new Error("장면 도구 목록과 패널이 필요합니다.");
+    inner.style.overflowY = "visible";
+    outer.style.overflowY = "auto";
+    const steps = within(screen.getByRole("navigation", { name: "장면 제작 단계" }));
+    outer.scrollTop = 506;
+    fireEvent.click(steps.getByRole("button", { name: "4. 작화 적용" }));
+    expect(outer.scrollTop).toBe(0);
+    const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
+    expect(assistant.dataset.sheetState).toBe("half");
+    fireEvent.click(screen.getByRole("button", { name: "도구 패널 접기" }));
+    expect(assistant.dataset.sheetState).toBe("peek");
   });
 
   it.each(["half", "full"] as const)("views the crop and restores %s insert settings, focus, and scroll", (sheet) => {
-    const host = createHost({ primitives: [{ id: "scene" }], ltExportAspectRatio: 16 / 9 });
-    const { container } = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
-    const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
-    fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "4. 작화 적용" }));
+    const { container, host, assistant } = openFinish({ ltExportAspectRatio: 16 / 9 });
     if (sheet === "full") fireEvent.click(screen.getByRole("button", { name: "도구 패널 펼치기" }));
     expect(assistant.dataset.sheetState).toBe(sheet);
 
@@ -721,14 +708,31 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(host.handleInsert).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])("컷 범위 확인 중 적용에 실패하면 모바일에서만 설정을 열고 경고로 이동한다 (모바일 %s)", (mobile) => {
+    if (mobile) mockNarrowScreen();
+    const { host, assistant, rerender } = openFinish({ ltExportAspectRatio: 16 / 9 });
+    const report = (error: string, isCapturing = false) =>
+      rerender(<StudioBg3dSceneAssistantWorkspace h={{ ...host, isCapturing, error }} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "컷 범위 보기" }));
+    const apply = screen.getByRole("button", { name: "현재 컷에 적용" });
+    apply.focus();
+    report("삽입 전 일시 경고");
+    expect(document.activeElement).toBe(apply);
+    fireEvent.click(apply);
+    if (mobile) report("캡처 중 일시 경고", true);
+    expect(assistant.dataset.sheetState).toBe("peek");
+    report("원고에 넣지 못했어요.");
+    expect(assistant.dataset.sheetState).toBe(mobile ? "half" : "peek");
+    expect(document.activeElement).toBe(mobile ? screen.getByRole("alert") : apply);
+    fireEvent.click(apply);
+    expect(host.handleInsert).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     [1.2, "custom", "1.20:1"],
     [4 / 5, "4-5", "4:5"],
   ] as const)("shows stored aspect %s without rewriting the reopened scene", (ltExportAspectRatio, id, label) => {
-    const host = createHost({ primitives: [{ id: "scene" }], operation: "update", ltExportAspectRatio });
-    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "4. 작화 적용" }));
-
+    const { host } = openFinish({ operation: "update", ltExportAspectRatio });
     const aspect = screen.getByRole("combobox", { name: "삽입 비율" });
     expect(aspect).toHaveProperty("value", id);
     expect(within(aspect).getByRole("option", { name: label })).toHaveProperty("selected", true);
@@ -737,11 +741,8 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
   });
 
   it("localizes the aspect field and its hint when the app language changes", () => {
-    const host = createHost({ primitives: [{ id: "scene" }] });
     const { lang, setLang } = useI18n.getState();
-    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "4. 작화 적용" }));
-
+    openFinish();
     try {
       act(() => setLang("en"));
       const aspect = screen.getByRole("combobox", { name: "Insert aspect ratio" });
@@ -755,9 +756,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
   });
 
   it("가져온 6패스의 수신 문서 제한을 적용 버튼 앞에 표시하고 캡처를 시작하지 않는다", () => {
-    const host = createHost({ primitives: [{ id: "scene" }], sixPassLtInsertUnavailableReason: "이 원고는 6패스 분리 출력을 지원하지 않아요." });
-    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "4. 작화 적용" }));
+    const { host } = openFinish({ sixPassLtInsertUnavailableReason: "이 원고는 6패스 분리 출력을 지원하지 않아요." });
     expect(screen.getByRole("alert").textContent).toContain("6패스 분리 출력을 지원하지 않아요");
     const aspect = screen.getByRole("combobox", { name: "삽입 비율" });
     expect(aspect).toHaveProperty("disabled", true);
