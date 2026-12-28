@@ -492,11 +492,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const more = editor.locator("[data-character-summary-more]").filter({ visible: true });
         if (await more.isVisible()) await activate(more);
         await activate(page.getByRole("button", { name: "고급 편집", exact: true }).filter({ visible: true }));
+        await expect(page.getByRole("heading", { name: "3D 캐릭터 작업실", exact: true })).toBeVisible();
         await activate(page.locator("#vrm-tab-pose"));
         const panel = page.locator("[data-vrm-finger-controls]");
         await activate(panel.locator("summary"));
         const indexRange = panel.getByRole("slider", { name: "왼손 검지 굽힘", exact: true });
         await expect(indexRange).toBeDisabled();
+        if (!mobile) await expect(indexRange).toBeInViewport({ ratio: 0.97 });
         await expect(indexRange).toHaveValue("11");
         const inspect = panel.getByRole("button", { name: "왼손 확대", exact: true });
         await activate(inspect);

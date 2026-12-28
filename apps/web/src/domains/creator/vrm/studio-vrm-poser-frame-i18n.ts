@@ -17,8 +17,8 @@ import { PANEL_TABS } from "./studio-vrm-poser-catalogs";
 const PREFIX = "studio.vrmPoserFrame.";
 
 const KO = {
-  eyebrow: "VRM 캐릭터 빌더",
-  title: "3D 캐릭터 만들기",
+  eyebrow: "고급 편집",
+  title: "3D 캐릭터 작업실",
   paintTitle: "팀 컷 표면 채색",
   addsTransparent: "{model} · 캐릭터만 투명 PNG로 패널에 추가",
   addsWithBackground: "{model} · 배경색 포함 PNG로 패널에 추가",
@@ -64,8 +64,8 @@ export type StudioVrmPoserFrameTextId = keyof typeof KO;
 type PanelTabId = (typeof PANEL_TABS)[number]["id"];
 
 const EN: Readonly<Record<StudioVrmPoserFrameTextId, string>> = {
-  eyebrow: "VRM character builder",
-  title: "Make a 3D character",
+  eyebrow: "Advanced editing",
+  title: "3D Character Studio",
   paintTitle: "Paint the surface of a team cut",
   addsTransparent: "{model} · Adds only the character to the panel as a transparent PNG",
   addsWithBackground: "{model} · Adds a PNG with the background color to the panel",

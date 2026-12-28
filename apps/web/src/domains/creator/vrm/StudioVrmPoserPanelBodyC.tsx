@@ -387,6 +387,10 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
               </details>
 
               <details hidden={hideOnTab("pose")} data-vrm-finger-controls=""
+                onToggle={(event) => {
+                  const section = event.currentTarget;
+                  if (section.open && !section.hidden) section.scrollIntoView?.({ block: "start", inline: "nearest" });
+                }}
                 className="group mt-4 space-y-3 rounded-xl border border-line bg-card/45 px-3 pb-2 pt-1 [word-break:keep-all]">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
                   <Hand size={15} className="text-accent" aria-hidden />

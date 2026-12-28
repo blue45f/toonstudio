@@ -451,6 +451,7 @@ export function CharacterShaperOutputDock({
       aria-busy={placing}
       data-character-dock-action={header ? undefined : "place-bg3d"}
       data-character-stage-placement={header ? "header" : "dock"}
+      data-app-tooltip-preferred-side={header ? "left" : undefined}
       aria-label={header ? undefined : dockLabel}
       title={ensembleCount && !placementBlocked ? ensembleLabel : placementTitle}
       aria-haspopup={destinations.length ? "dialog" : undefined}
