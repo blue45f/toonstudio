@@ -14,7 +14,8 @@ import type { BubbleTextMeasurer, BubbleWebtoonTheme } from "./studio-bubble-tex
 import { collectDialogueItems } from "./studio-dialogue-batch";
 import { buildOcrImportDrafts, type OcrImportDraft } from "./studio-dialogue-ocr-import";
 import { listAllPagesStudioDialogueOcrCandidates } from "./studio-dialogue-ocr-store";
-import { DIALOGUE_LOCALE_PRESETS, localeLabel } from "./studio-dialogue-translate";
+import { DIALOGUE_LOCALE_PRESETS } from "./studio-dialogue-locales";
+import { localeLabel } from "./studio-dialogue-translate";
 import { buildEpisodeLocalizationExportBundle, buildEpisodeLocalizationZipBytes, describeSourceOcrRouting, runEpisodeLocalizationBatch, type EpisodeLocalizationBatchResult, type EpisodeLocalizationProgress, type EpisodeLocalizationTranslateFn, type EpisodeSourceOrigin } from "./studio-episode-localization-batch";
 
 import { cx } from "@/shared/lib/cx";

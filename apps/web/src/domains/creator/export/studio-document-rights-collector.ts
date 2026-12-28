@@ -65,9 +65,10 @@ export const EMPTY_DOCUMENT_RIGHTS_NOTICE_KO =
 const NON_COMMERCIAL_RE = /\b(CC-BY-NC-ND|CC-BY-NC-SA|CC-BY-NC|NON-COMMERCIAL|NC)\b|비상업|비영리/iu;
 const EDITORIAL_RE = /\b(EDITORIAL-ONLY|EDITORIAL|PERSONAL-ONLY)\b|보도\s*전용|편집\s*전용/iu;
 const COPYLEFT_RE = /\b(AGPL(?:-[\d.]+)?|GPL(?:-[\d.]+)?)\b/iu;
+const NO_DERIVATIVES_RE = /\bCC-BY-ND(?:-[\d.]+)?\b|변경\s*금지/iu;
 const CC0_RE = /\bCC0(?:-1\.0)?\b|PUBLIC\s*DOMAIN/iu;
 const CC_BY_SA_RE = /\bCC-BY-SA(?:-[\d.]+)?\b/iu;
-const CC_BY_RE = /\bCC-BY(?:-[\d.]+)?\b/iu;
+const CC_BY_RE = /\bCC-BY(?!(?:-(?:NC|ND|SA))\b)(?:-[\d.]+)?\b/iu;
 const COMMERCIAL_SPDX_RE = /\b(MIT|APACHE-2\.0|BSD(?:-[\d.]+)?|ISC|OFL-1\.1|SIL|COMMERCIAL(?:-PERPETUAL)?)\b/iu;
 const RENTAL_RE = /\bCOMMERCIAL-RENTAL\b|임대|대여|렌탈/iu;
 
@@ -86,7 +87,7 @@ function classifyLicenseString(raw: string): {
   if (EDITORIAL_RE.test(trimmed)) {
     return { licenseCode: "EDITORIAL-ONLY", commercialAllowed: false, verified: true };
   }
-  if (COPYLEFT_RE.test(trimmed)) {
+  if (COPYLEFT_RE.test(trimmed) || NO_DERIVATIVES_RE.test(trimmed)) {
     return { licenseCode: "UNKNOWN", commercialAllowed: false, verified: false };
   }
   if (RENTAL_RE.test(trimmed)) {

@@ -207,4 +207,30 @@ describe("studio-document-rights-collector", () => {
     expect(result.assets).toHaveLength(2);
     expect(result.assets.every((asset) => !asset.commercialAllowed || !asset.verified)).toBe(true);
   });
+
+  it("CC-BY-ND(변경 금지) 라이선스를 CC-BY로 오분류하지 않고 상업 출고 차단 대상으로 유지한다", () => {
+    clearSerialReverseAssetCacheForTests();
+    const result = collectDocumentRightsAssets({
+      pages: [makePage([])],
+      assetMetadataEntries: [
+        makeMetadataEntry("tex-nd", "CC-BY-ND-4.0"),
+        makeMetadataEntry("tex-by", "CC-BY-4.0"),
+      ],
+    });
+
+    const ndAsset = result.assets.find((asset) => asset.assetId === "tex-nd");
+    const byAsset = result.assets.find((asset) => asset.assetId === "tex-by");
+    expect(ndAsset).toMatchObject({
+      licenseCode: "UNKNOWN",
+      rawLicenseCode: "CC-BY-ND-4.0",
+      commercialAllowed: false,
+      verified: false,
+    });
+    expect(byAsset).toMatchObject({
+      licenseCode: "CC-BY",
+      rawLicenseCode: "CC-BY-4.0",
+      commercialAllowed: true,
+      verified: true,
+    });
+  });
 });

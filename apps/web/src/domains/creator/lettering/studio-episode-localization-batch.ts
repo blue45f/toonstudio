@@ -11,7 +11,14 @@ import { reflowAndSnapPagesForLocale } from "./studio-bubble-multitail-reflow-sy
 import type { BubbleTextMeasurer, BubbleWebtoonTheme } from "./studio-bubble-text-fit";
 import { collectDialogueItems, type DialogueBatchItem } from "./studio-dialogue-batch";
 import { buildOcrImportDrafts, normalizeOcrText, type OcrImportDraft, type OcrPageInput } from "./studio-dialogue-ocr-import";
-import { applyDialogueTranslations, chunkDialogueItemsForTranslation, localeLabel, SOURCE_LOCALE, switchDialogueLocale, type ChunkOptions, type DialogueTranslatePageLike, type DialogueTranslationResultItem } from "./studio-dialogue-translate";
+import {
+  applyDialogueTranslations,
+  switchDialogueLocale,
+  type DialogueTranslatePageLike,
+  type DialogueTranslationResultItem,
+} from "./studio-dialogue-locales";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
+import { chunkDialogueItemsForTranslation, localeLabel, type ChunkOptions } from "./studio-dialogue-translate";
 import { runStudioLocalizationQa } from "./studio-localization-qa";
 
 export type EpisodeOcrLane = "onnx" | "vision-server" | "text-fallback";

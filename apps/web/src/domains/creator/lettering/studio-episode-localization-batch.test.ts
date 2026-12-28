@@ -2,7 +2,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it, vi } from "vitest";
 
 import type { BubbleTextMeasurer } from "./studio-bubble-text-fit";
-import type { DialogueTranslatePageLike } from "./studio-dialogue-translate";
+import type { DialogueTranslatePageLike } from "./studio-dialogue-locales";
 import {
   buildEpisodeLocalizationExportBundle,
   buildEpisodeLocalizationZipBytes,
