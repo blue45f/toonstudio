@@ -6,9 +6,11 @@
 //!    `yjs_protocol_v1::decode_update_strict`로만 파싱하며, `[0, 0, ...]`(길이 > 2) 같은
 //!    Yjs v2 헤더와 모든 손상/절단/후행 바이트를 조용히 건너뛰지 않고 fail-closed로 거절한다.
 //! 2. **삭제 루트 단조 증가 및 대상 형식 검증(`studio-deletion-ops`, `studio-deletion-acks`):**
-//!    스냅샷 및 누적 업데이트 전반에서 삭제(`delete_set`, `Deleted`, `Gc`), 기존 키 덮어쓰기/
-//!    충돌 값, `origin`/`right_origin` 기반 교체, 비-맵(`parent_sub == None`) 및 비-문자열/빈 값/
-//!    중첩 타입 변조를 차단하고, `operationId` RFC UUID 형식·`parseStudioCrdtDeletionTarget`
+//!    스냅샷 및 누적 업데이트 전반에서 유효한 `operationId -> target` 매핑 보존을 기준으로
+//!    삭제·값 덮어쓰기/충돌·`origin`/`right_origin` 기반 교체·비-맵(`parent_sub == None`)·
+//!    비-문자열/빈 값/중첩 타입 변조를 차단한다. 같은 값의 동시 복원으로 패배한 중복 내부
+//!    항목이 Yjs 충돌 정리(delete set/GC/Deleted)로 지워진 경우는 살아있는 동일 매핑이
+//!    보존되면 허용하고, `operationId` RFC UUID 형식·`parseStudioCrdtDeletionTarget`
 //!    정규 JSON 구문·`studio-deletion-acks`의 대상 `studio-deletion-ops` 일치를 검증한다.
 //! 3. **클라이언트 래스터 체크포인트 쓰기 차단(`studio-raster-checkpoints`):**
 //!    `appendsStudioCrdtRasterCheckpoint`와 동일하게 저장본에 이미 있던 `(client, clock)`
@@ -307,14 +309,17 @@ pub(super) fn extract_single_non_empty_string(content: &ItemContent) -> Option<S
 
 struct DeletionRootSnapshot<'a> {
     entries: BTreeMap<(&'a str, &'a str), String>,
-    item_spans: BTreeMap<(u64, u64), u64>,
+    item_keys: BTreeMap<(u64, u64), (&'a str, &'a str)>,
+    live_items_by_key: BTreeMap<(&'a str, &'a str), Vec<(u64, u64, u64)>>,
 }
 
 fn collect_deletion_root_entries<'a>(
     index: &DocIndex<'a>,
 ) -> Result<DeletionRootSnapshot<'a>, GuardViolation> {
     let mut entries: BTreeMap<(&'a str, &'a str), String> = BTreeMap::new();
-    let mut item_spans: BTreeMap<(u64, u64), u64> = BTreeMap::new();
+    let mut item_keys: BTreeMap<(u64, u64), (&'a str, &'a str)> = BTreeMap::new();
+    let mut live_items_by_key: BTreeMap<(&'a str, &'a str), Vec<(u64, u64, u64)>> = BTreeMap::new();
+    let mut deleted_entries: Vec<(&'a str, &'a str, Option<String>)> = Vec::new();
     for item in index.items_iter() {
         let (root, key) = match index.resolve_root_chain(item) {
             RootChain::Root { root, key } if is_deletion_root(root) => (root, key),
@@ -328,8 +333,20 @@ fn collect_deletion_root_entries<'a>(
         let Some(key) = key.filter(|k| !k.is_empty()) else {
             return Err(GuardViolation::DeletionRootMutation);
         };
+        item_keys.insert((item.id.client, item.id.clock), (root, key));
         if index.is_item_deleted(item) {
-            return Err(GuardViolation::DeletionRootMutation);
+            // 동시 동일 값 복원으로 패배한 내부 항목은 Yjs가 삭제/GC 처리할 수 있으므로,
+            // 전체 스캔 후 살아있는 동일 (root, key) -> value 매핑이 보존되는지 검증한다.
+            let deleted_val = if matches!(item.content, ItemContent::Deleted(_)) {
+                None
+            } else {
+                Some(
+                    extract_single_non_empty_string(&item.content)
+                        .ok_or(GuardViolation::DeletionRootMutation)?,
+                )
+            };
+            deleted_entries.push((root, key, deleted_val));
+            continue;
         }
         let Some(val) = extract_single_non_empty_string(&item.content) else {
             return Err(GuardViolation::DeletionRootMutation);
@@ -341,11 +358,37 @@ fn collect_deletion_root_entries<'a>(
         } else {
             entries.insert((root, key), val);
         }
-        item_spans.insert((item.id.client, item.id.clock), item.len());
+        live_items_by_key
+            .entry((root, key))
+            .or_default()
+            .push((item.id.client, item.id.clock, item.len()));
+    }
+    for (root, key, deleted_val) in deleted_entries {
+        let Some(live_val) = entries.get(&(root, key)) else {
+            return Err(GuardViolation::DeletionRootMutation);
+        };
+        if let Some(val) = deleted_val {
+            if &val != live_val {
+                return Err(GuardViolation::DeletionRootMutation);
+            }
+        }
     }
     Ok(DeletionRootSnapshot {
         entries,
-        item_spans,
+        item_keys,
+        live_items_by_key,
+    })
+}
+
+fn item_overlaps_ranges(
+    client: u64,
+    start: u64,
+    len: u64,
+    ranges: &[(u64, Vec<(u64, u64)>)],
+) -> bool {
+    let iend = start.saturating_add(len);
+    ranges.iter().any(|(rc, list)| {
+        *rc == client && list.iter().any(|&(rs, re)| rs < iend && re > start)
     })
 }
 
@@ -420,8 +463,8 @@ pub(crate) fn validate_deletion_root_state(state: &YjsUpdate) -> Result<(), Guar
     Ok(())
 }
 
-/// `before` → `delta` → `merged` 전이에서 `studio-deletion-ops`/`studio-deletion-acks`
-/// 단조 증가(삭제·덮어쓰기·제거·변조 금지)를 강제한다.
+/// `before` → `delta` → `merged` 전이에서 `studio-deletion-ops`/`studio-deletion-acks`의
+/// 유효 `operationId -> target` 매핑 단조 보존을 강제한다(동일 값 동시 복원 패배 항목 정리 허용).
 pub(crate) fn check_deletion_root_monotonicity(
     before: &YjsUpdate,
     delta: &YjsUpdate,
@@ -431,17 +474,20 @@ pub(crate) fn check_deletion_root_monotonicity(
     let merged_idx = DocIndex::build(merged);
     let before_snap = collect_deletion_root_entries(&before_idx)?;
     let merged_snap = collect_deletion_root_entries(&merged_idx)?;
-    let (before_entries, before_items) = (before_snap.entries, before_snap.item_spans);
-    let (merged_entries, merged_items) = (merged_snap.entries, merged_snap.item_spans);
-
+    let (before_entries, before_item_keys) = (before_snap.entries, before_snap.item_keys);
+    let merged_entries = merged_snap.entries;
     let kill_ranges = delta_delete_and_gc_ranges(delta);
-    if ranges_overlap_any_item(&kill_ranges, &before_items)
-        || ranges_overlap_any_item(&kill_ranges, &merged_items)
-    {
-        return Err(GuardViolation::DeletionRootMutation);
-    }
+
     for ((root, key), prev_val) in &before_entries {
-        if merged_entries.get(&(*root, *key)) != Some(prev_val) {
+        let has_surviving_live = merged_snap
+            .live_items_by_key
+            .get(&(*root, *key))
+            .is_some_and(|spans| {
+                spans
+                    .iter()
+                    .any(|&(c, s, len)| !item_overlaps_ranges(c, s, len, &kill_ranges))
+            });
+        if !has_surviving_live || merged_entries.get(&(*root, *key)) != Some(prev_val) {
             return Err(GuardViolation::DeletionRootMutation);
         }
     }
@@ -455,8 +501,29 @@ pub(crate) fn check_deletion_root_monotonicity(
                 if existing == item {
                     continue;
                 }
-                if before_items.contains_key(&(item.id.client, item.id.clock)) {
-                    return Err(GuardViolation::DeletionRootMutation);
+                if let Some(&(root, key)) = before_item_keys.get(&(item.id.client, item.id.clock)) {
+                    let same_metadata = existing.len() == item.len()
+                        && existing.parent == item.parent
+                        && existing.parent_sub == item.parent_sub
+                        && existing.origin == item.origin
+                        && existing.right_origin == item.right_origin;
+                    let mapping_preserved = before_entries
+                        .get(&(root, key))
+                        .is_some_and(|prev_val| merged_entries.get(&(root, key)) == Some(prev_val));
+                    let incoming_deleted_loser = matches!(item.content, ItemContent::Deleted(_));
+                    let replay_of_stored_tombstone =
+                        matches!(existing.content, ItemContent::Deleted(_))
+                            && before_entries.get(&(root, key)).is_some_and(|live_val| {
+                                extract_single_non_empty_string(&item.content).as_ref()
+                                    == Some(live_val)
+                            });
+                    if !(same_metadata
+                        && mapping_preserved
+                        && (incoming_deleted_loser || replay_of_stored_tombstone))
+                    {
+                        return Err(GuardViolation::DeletionRootMutation);
+                    }
+                    continue;
                 }
             }
             let Some(merged_item) = merged_idx.find_exact_item(item.id) else {
@@ -475,7 +542,19 @@ pub(crate) fn check_deletion_root_monotonicity(
                 return Err(GuardViolation::DeletionRootMutation);
             };
             if merged_idx.is_item_deleted(merged_item) {
-                return Err(GuardViolation::DeletionRootMutation);
+                let Some(live_val) = merged_entries.get(&(root, key)) else {
+                    return Err(GuardViolation::DeletionRootMutation);
+                };
+                if merged_item.origin.is_some() || merged_item.right_origin.is_some() {
+                    return Err(GuardViolation::DeletionRootMutation);
+                }
+                if !matches!(merged_item.content, ItemContent::Deleted(_))
+                    && extract_single_non_empty_string(&merged_item.content).as_ref()
+                        != Some(live_val)
+                {
+                    return Err(GuardViolation::DeletionRootMutation);
+                }
+                continue;
             }
             let Some(new_val) = extract_single_non_empty_string(&merged_item.content) else {
                 return Err(GuardViolation::DeletionRootMutation);
