@@ -292,13 +292,15 @@ export function useCharacterDocumentBinding(
     roleLooks: {
       available: canApplyCharacterRoleLook(h, runtime.profile),
       accessoryIssue: look => characterRoleAccessoryPlacement(document, look).issue,
-      matches: look => matchesCharacterRoleLook(document, runtime.profile, snapshot, look),
+      matches: look => !h.wardrobeState?.[look.top.slot === "outer" ? "top" : "outer"]
+        && matchesCharacterRoleLook(document, runtime.profile, snapshot, look),
       apply: (look, label) => {
         const current = authoring.authority.getSnapshot();
         if (busyReason || current.previewDocument || current.document !== document || h.vrmCreativeReadOnly
           || h.captureOperationRef?.current || (h.activeModelId && h.activeModelId !== document.model.assetId)) return false;
         try {
-          if (matchesCharacterRoleLook(document, runtime.profile, snapshot, look)) return true;
+          if (!h.wardrobeState?.[look.top.slot === "outer" ? "top" : "outer"]
+            && matchesCharacterRoleLook(document, runtime.profile, snapshot, look)) return true;
           const target = planCharacterRoleLook(document, runtime.profile, snapshot, h, look);
           const result = dispatchTarget(target, label, undefined, roleWardrobeEdit(look));
           return result.status === "applied" || result.status === "noop";

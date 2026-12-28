@@ -10,7 +10,7 @@ import { applyStudioVrmCostumeState } from "../../vrm/studio-vrm-costume-runtime
 import { HAIR_CLIP_ANCHORS, hairClipSide, type HairClipSide } from "../../vrm/studio-vrm-prop-anchors";
 import { createPropInstance, type PropInstance } from "../../vrm/studio-vrm-props";
 import {
-  applyWardrobeItemSelection, mergeWardrobeCostumeVisibility, type WardrobeEquip, type WardrobeSlot, type WardrobeState,
+  applyWardrobeItemSelection, createWardrobeEquip, mergeWardrobeCostumeVisibility, type WardrobeEquip, type WardrobeSlot, type WardrobeState,
 } from "../../vrm/studio-vrm-wardrobe";
 import { listWardrobeItemRegions } from "../../vrm/studio-vrm-wardrobe-regions";
 import { serializeCharacterDocumentV3, validateCharacterDocumentV3 } from "../document/character-document-document";
@@ -333,6 +333,30 @@ describe("배역에 맞춰 옷과 외형을 함께 바꾸기", () => {
     await settle(() => state().binding.undo());
     expect(state().binding.roleLooks?.matches(vendor)).toBe(true);
     expect(state().host.vrmPropItems).toEqual([bag, expect.objectContaining(vendor.accessory)]);
+  });
+
+  it("겉옷 배역에 이너 상의를 추가한 뒤 배역을 다시 적용하면 이너를 정리하고 취소 시 복원한다", async () => {
+    const { state, settle } = await fixture();
+    const florist = CHARACTER_ROLE_LOOKS[0];
+    expect(florist.top.slot).toBe("outer");
+    await settle(() => { expect(state().binding.roleLooks?.apply(florist, florist.name.ko)).toBe(true); });
+    expect(state().binding.roleLooks?.matches(florist)).toBe(true);
+    expect(state().host.wardrobeState.top).toBeUndefined();
+
+    // 대표 상의(outer)는 유지한 채 이너 top을 추가 착용한 상태
+    const innerTop = createWardrobeEquip("shirt")!;
+    await settle(() => { state().host.setWardrobeState?.({ ...state().host.wardrobeState, top: innerTop }); });
+    expect(state().host.wardrobeState.outer?.itemId).toBe(florist.top.itemId);
+    expect(state().host.wardrobeState.top?.itemId).toBe(innerTop.itemId);
+    expect(state().binding.roleLooks?.matches(florist)).toBe(false);
+
+    await settle(() => { expect(state().binding.roleLooks?.apply(florist, florist.name.ko)).toBe(true); });
+    expect(state().host.wardrobeState.top).toBeUndefined();
+    expect(state().host.wardrobeState.outer?.itemId).toBe(florist.top.itemId);
+    expect(state().binding.roleLooks?.matches(florist)).toBe(true);
+
+    await settle(() => state().binding.undo());
+    expect(state().host.wardrobeState.top?.itemId).toBe(innerTop.itemId);
   });
 
   it("의상 치수가 없으면 영어 안내와 비활성 카드를 표시하고 원고를 건드리지 않는다", async () => {
