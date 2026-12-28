@@ -8,6 +8,7 @@ import {
   resetScene3dWasmKernelCache,
   SCENE3D_WASM64_URL,
 } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
+import { primeGarmentPatternImage } from "./studio-vrm-garment-region-material";
 import { FALLBACK_WARDROBE_METRICS } from "./studio-vrm-wardrobe";
 import { STUDIO_VRM_XPBD_SKIRT_BUDGETS } from "./studio-vrm-xpbd-skirt";
 import {
@@ -72,6 +73,42 @@ function createRuntime(kind: "pleated" | "longskirt" = "pleated") {
 }
 
 describe("Studio VRM XPBD skirt product attachment", () => {
+  it("늦게 준비된 무늬가 주름 치마의 현재 천과 포즈를 유지한 채 다시 그려진다", async () => {
+    const { runtime } = createRuntime();
+    const { surface } = runtime;
+    const dataUrl = "data:image/png;base64,ABCD";
+    const outfit = {
+      color: "#17324d", fabricId: "satin",
+      regions: { body: { pattern: {
+        kind: "image", colors: [], scale: 1, rotation: 30, offset: [0, 0], projection: "uv", density: 0.5,
+        image: { dataUrl, mode: "tile" },
+      } } },
+    } as const;
+    const geometry = surface.mesh.geometry;
+    const normal = surface.material.normalMap;
+    const position = geometry.getAttribute("position");
+    const refresh = vi.fn(() => surface.updateMaterial(outfit));
+    vi.stubGlobal("document", {});
+    vi.stubGlobal("Image", class {});
+    runtime.retain();
+    try {
+      surface.updateMaterial(outfit, refresh);
+      expect(surface.material.map).toBeNull();
+      primeGarmentPatternImage(dataUrl, { width: 1, height: 1, rgba: new Uint8ClampedArray([20, 80, 137, 255]) });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      const map = surface.material.map;
+      if (!(map instanceof THREE.DataTexture)) throw new Error("주름 치마 무늬 누락");
+      expect(map.image.data?.[0]).toBe(20);
+      expect(surface.material.normalMap).toBe(normal);
+      expect(surface.mesh.geometry.getAttribute("position")).toBe(position);
+      expect(surface.mesh.skeleton).toBe(surface.skeleton);
+    } finally {
+      vi.unstubAllGlobals();
+      runtime.release();
+      await Promise.resolve();
+    }
+  });
+
   it("equips on an already seated avatar using canonical rest rotations without changing the user's pose", () => {
     const { vrm, bones } = createRig();
     const hips = bones.get("hips")!;

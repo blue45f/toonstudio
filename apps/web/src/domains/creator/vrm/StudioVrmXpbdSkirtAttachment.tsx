@@ -1,12 +1,12 @@
 /* eslint-disable react-refresh/only-export-components -- The tested Three.js runtime is owned by this R3F leaf. */
 
-import { createPortal, useFrame } from "@react-three/fiber";
+import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 import { recomputeAreaWeightedNormalsInto } from "../mesh-topology/editable-mesh-fast-normals";
 import {
-  applyStudioVrmGarmentMToonStyle, attachStudioVrmGarmentOutlineMesh,
+  attachStudioVrmGarmentOutlineMesh,
   createStudioVrmGarmentMToonMaterial, createStudioVrmGarmentWeaveNormalTexture,
   disposeStudioVrmGarmentOwnedMatcap, sampleStudioVrmBodyMtoonProfile,
   syncStudioVrmCustomPartToActiveVrm, syncStudioVrmGarmentOutlineColor,
@@ -31,7 +31,6 @@ import {
   type SkirtRigBoneNodes as SkirtRigNodes,
 } from "./studio-vrm-xpbd-skirt-rig-sampler";
 import { sanitizeWardrobeMetrics, type WardrobeEquip, type WardrobeMetrics, type WardrobeSlot } from "./studio-vrm-wardrobe";
-import { resolveGarmentPartColor } from "./studio-vrm-wardrobe-regions";
 import {
   STUDIO_VRM_XPBD_SKIRT_SELF_COLLISION_ENABLED,
   STUDIO_VRM_XPBD_SKIRT_VERSION,
@@ -163,6 +162,8 @@ export interface StudioVrmXpbdSkirtSurfaceReceipt {
   readonly selfCollisionEnabled: false;
 }
 
+type SkirtAppearance = Pick<WardrobeEquip, "color" | "fabricId" | "regions">;
+
 export interface StudioVrmXpbdSkirtSurface {
   readonly mesh: THREE.SkinnedMesh<THREE.BufferGeometry, MToonMaterial>;
   readonly geometry: THREE.BufferGeometry;
@@ -172,7 +173,7 @@ export interface StudioVrmXpbdSkirtSurface {
   readonly disposed: boolean;
   readonly retain: () => boolean;
   readonly release: () => void;
-  readonly updateMaterial: (color: string, fabricId: WardrobeEquip["fabricId"]) => void;
+  readonly updateMaterial: (equip: SkirtAppearance, onImageReady?: () => void) => void;
   readonly updateTopologyReceipt: (topology: StudioVrmXpbdSkirtTopology) => void;
 }
 
@@ -396,18 +397,19 @@ function bodyProxies(
 }
 
 function applySurfaceMaterial(
-  material: MToonMaterial,
-  color: string,
-  fabricId: WardrobeEquip["fabricId"],
-  hostMesh?: THREE.Object3D,
+  mesh: StudioVrmXpbdSkirtSurface["mesh"],
+  equip: SkirtAppearance,
+  onImageReady?: () => void,
 ) {
-  const previousTexture = material.normalMap;
-  const nextTexture = previousTexture?.name === `wardrobe-weave-normal:${fabricId}`
-    ? (previousTexture as THREE.DataTexture)
-    : createStudioVrmGarmentWeaveNormalTexture(fabricId);
-  applyStudioVrmGarmentMToonStyle(material, null, color, fabricId, nextTexture);
-  if (hostMesh) syncStudioVrmGarmentOutlineColor(hostMesh, material);
-  if (previousTexture && previousTexture !== nextTexture) previousTexture.dispose();
+  const { material, geometry } = mesh;
+  const previous = material.normalMap;
+  const weave = material.userData.studioVrmGarmentFabricId === equip.fabricId
+    ? previous as THREE.DataTexture | null
+    : createStudioVrmGarmentWeaveNormalTexture(equip.fabricId);
+  applyGarmentRegionMaterial({ material, geometry }, equip, weave, onImageReady ? { onImageReady } : {});
+  syncStudioVrmGarmentOutlineColor(mesh, material);
+  if (previous && previous !== material.normalMap) previous.dispose();
+  if (weave && weave !== previous && weave !== material.normalMap) weave.dispose();
 }
 
 export function createStudioVrmXpbdSkirtSurface(
@@ -517,8 +519,8 @@ export function createStudioVrmXpbdSkirtSurface(
         disposeNow();
       });
     },
-    updateMaterial(nextColor, nextFabricId) {
-      if (!disposed) applySurfaceMaterial(material, nextColor, nextFabricId, mesh);
+    updateMaterial(equip, onImageReady) {
+      if (!disposed) applySurfaceMaterial(mesh, equip, onImageReady);
     },
   };
   return surface;
@@ -782,6 +784,7 @@ export function StudioVrmXpbdSkirtAttachment({
     active: boolean,
   ) => void;
 }) {
+  const invalidate = useThree(state => state.invalidate);
   const kind = equip.itemId as StudioVrmXpbdSkirtKind;
   const [devicePlan] = useState(() => planStudioVrmXpbdSkirtDeviceTier(
     readStudioVrmXpbdSkirtDeviceSignals(),
@@ -921,9 +924,15 @@ export function StudioVrmXpbdSkirtAttachment({
 
   useLayoutEffect(() => {
     if (!runtime || runtimeUnavailable) return;
-    runtime.surface.updateMaterial(resolveGarmentPartColor(equip, { colorRegion: "body" }), equip.fabricId);
-    applyGarmentRegionMaterial({ material: runtime.surface.material, geometry: runtime.surface.mesh.geometry }, equip, runtime.surface.material.normalMap as THREE.DataTexture | null);
-  }, [equip, runtime, runtimeUnavailable]);
+    let cancelled = false;
+    const paint = () => {
+      if (cancelled || runtime.surface.disposed) return;
+      runtime.surface.updateMaterial(equip, paint);
+      invalidate();
+    };
+    paint();
+    return () => { cancelled = true; };
+  }, [equip, invalidate, runtime, runtimeUnavailable]);
 
   useLayoutEffect(() => {
     if (

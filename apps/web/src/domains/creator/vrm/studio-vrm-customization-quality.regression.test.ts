@@ -448,7 +448,7 @@ describe("3D 커스터마이징 품질 회귀 검증 (헤어 · 의상 · 소품
     const geoDispose = vi.spyOn(runtime.surface.geometry, "dispose");
     const skelDispose = vi.spyOn(runtime.surface.skeleton, "dispose");
 
-    runtime.surface.updateMaterial("#8b2942", "wool");
+    runtime.surface.updateMaterial({ color: "#8b2942", fabricId: "wool" });
     expect((skirtOutline!.material as MToonMaterial).outlineColorFactor.equals(runtime.surface.material.outlineColorFactor)).toBe(true);
     runtime.retain();
     runtime.release();
