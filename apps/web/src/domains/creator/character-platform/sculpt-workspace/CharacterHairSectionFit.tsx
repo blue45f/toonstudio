@@ -1,22 +1,23 @@
 import { RotateCcw } from "lucide-react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
-import { HAIR_SECTION_PERCENT, type HairSection, type hairSectionAdjustments } from "../../vrm/studio-vrm-hair-sections";
-import type { AvatarForgeHairParams } from "../../vrm/studio-vrm-avatar-forge";
+import { HAIR_SECTION_PERCENT, hairSectionAdjustments, type HairSection } from "../../vrm/studio-vrm-hair-sections";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
 import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
 import type { CharacterShaperInspectorProps } from "./character-sculpt-ui-contract";
+import type { AvatarForgeHairParams } from "../../vrm/studio-vrm-avatar-forge";
 
 type HairFitKey = `${HairSection}StrandWidth` | "sideLength" | "backLength";
-type AdjustableSection = ReturnType<typeof hairSectionAdjustments> & { readonly id: HairSection };
+export type AdjustableHairSection = ReturnType<typeof hairSectionAdjustments> & { readonly id: HairSection };
 
-export function CharacterHairSectionFit({
+export function HairSectionFit({
   binding, locked, hair, section: available,
 }: Pick<CharacterShaperInspectorProps, "binding"> & {
   readonly locked: boolean;
   readonly hair: AvatarForgeHairParams;
-  readonly section: AdjustableSection;
+  readonly section: AdjustableHairSection;
 }) {
   const bt = useBilingual("HairSectionFit");
   const { min, max, neutral } = HAIR_SECTION_PERCENT;

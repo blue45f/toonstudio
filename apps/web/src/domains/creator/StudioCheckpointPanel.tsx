@@ -1,4 +1,5 @@
 import { panelStatusText } from "./studio-panel-primary-status-i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   AlertTriangle, BookmarkPlus, Cloud, HardDrive, History, Lock,
   RefreshCw, RotateCcw, ShieldCheck, Trash2, Users, X,
@@ -149,6 +150,7 @@ export function StudioCheckpointPanel({
   const serverTabRef = useRef<HTMLButtonElement | null>(null);
   const collabTabRef = useRef<HTMLButtonElement | null>(null);
   const tabListId = useId();
+  const bt = useBilingual("studio.checkpointPanel");
   const dialogTitleId = useId();
   const dialogDescriptionId = useId();
   const checkpointNameInputId = useId();
@@ -583,14 +585,14 @@ export function StudioCheckpointPanel({
               onNavigateChange={onNavigateServerChange ? (location) => { if (interactionLocked) return; onNavigateServerChange(location); onClose(); } : undefined} />
           </div>
         ) : localComparison ? (
-          <div id={`${tabListId}-local-panel`} role="tabpanel" aria-label={`${localComparison.target.name} 시각 비교`} className="flex min-h-0 flex-1 flex-col">
+          <div id={`${tabListId}-local-panel`} role="tabpanel" aria-label={formatI18nTemplate(bt("{name} 시각 비교", "{name} visual comparison"), { name: localComparison.target.name })} className="flex min-h-0 flex-1 flex-col">
             {renderErrorAlert(error)}
             <StudioRevisionCompareView compareMode="checkpoint" targetRevision={localComparison.targetOrder} baseRevision={localComparison.baselineOrder}
               comparison={localComparison.comparison} visualCompare={localComparison.visualCompare} textDiffEntries={localComparison.textDiffEntries}
               pageLabels={localComparison.comparison.pageLabels} loading={false} error={null} restoring={interactionLocked} confirmingRestore={false}
-              headerSubtitle={`기준: ${localComparison.baseline.name} ↔ 선택: ${localComparison.target.name}`}
-              backButtonLabel="저장 기록 목록으로 돌아가기" restoreButtonLabel="이 시점 복원"
-              restoreFooterNote="복원을 누르면 선택한 저장 시점을 불러올지 확인 창이 열려요." allowRestoreWithoutDiff
+              headerSubtitle={formatI18nTemplate(bt("기준: {baseline} ↔ 선택: {target}", "Base: {baseline} ↔ Selected: {target}"), { baseline: localComparison.baseline.name, target: localComparison.target.name })}
+              backButtonLabel={bt("저장 기록 목록으로 돌아가기", "Back to checkpoints")} restoreButtonLabel={bt("이 시점 복원", "Restore checkpoint")}
+              restoreFooterNote={bt("복원을 누르면 선택한 저장 시점을 불러올지 확인 창이 열려요.", "Clicking restore opens a confirmation dialog for the selected checkpoint.")} allowRestoreWithoutDiff
               onBack={() => setComparedLocalCheckpointId(null)} onRetry={() => setComparedLocalCheckpointId(localComparison.target.id)}
               onRequestRestore={() => onRestore(localComparison.target)} onCancelRestore={() => setComparedLocalCheckpointId(null)}
               onConfirmRestore={() => onRestore(localComparison.target)} />

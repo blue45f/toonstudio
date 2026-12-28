@@ -167,7 +167,7 @@ describe("StudioCanvasQuickProofPopover", () => {
     }
   });
 
-  it("disables flip and rotation reset without mutating DOM transform when no runtime command bindings are installed, while keeping CVD filter available", () => {
+  it("disables flip, rotation reset, and CVD controls without mutating DOM transform or filter when no runtime command bindings are installed", () => {
     render(
       <div>
         <div data-studio-canvas-viewport="true">
@@ -187,29 +187,26 @@ describe("StudioCanvasQuickProofPopover", () => {
 
     const flipBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: /좌우 반전/u });
     const resetBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: /각도 0° 맞춤 · 15°/u });
+    const radios = within(dialog).getAllByRole<HTMLButtonElement>("radio");
     expect(flipBtn.disabled).toBe(true);
     expect(flipBtn.getAttribute("title")).toBe("캔버스 반전 명령이 연결되지 않았어요.");
     expect(resetBtn.disabled).toBe(true);
     expect(resetBtn.getAttribute("title")).toBe("캔버스 회전 초기화 명령이 연결되지 않았어요.");
+    for (const radio of radios) {
+      expect(radio.disabled).toBe(true);
+    }
 
     fireEvent.click(flipBtn);
     fireEvent.keyDown(document, { key: "h" });
     fireEvent.click(resetBtn);
+    for (const radio of radios) {
+      fireEvent.click(radio);
+    }
     expect(scope.dataset.studioProofFlipH).toBeUndefined();
     expect(scope.dataset.studioProofRotation).toBeUndefined();
     expect(scope.style.transform).toBe("rotate(15deg)");
-
-    fireEvent.click(within(dialog).getByRole("radio", { name: "1형 적록 색각 시뮬레이션" }));
-    expect(scope.style.filter).toMatch(/url\(["']?#cvd-protanopia["']?\)/u);
-    expect(document.getElementById("cvd-protanopia")).not.toBeNull();
-
-    // Consecutive non-original CVD switch keeps local SVG filter defs mounted
-    fireEvent.click(within(dialog).getByRole("radio", { name: "흑백 명암 미리보기" }));
-    expect(scope.style.filter).toMatch(/url\(["']?#cvd-grayscale["']?\)/u);
-    expect(document.getElementById("cvd-grayscale")).not.toBeNull();
-
-    fireEvent.click(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }));
     expect(scope.style.filter).toBe("");
+    expect(document.getElementById("cvd-protanopia")).toBeNull();
   });
 
   it("blocks disabled command bindings and never falls back to mutating the viewport DOM", () => {
@@ -303,6 +300,45 @@ describe("StudioCanvasQuickProofPopover", () => {
       fireEvent.click(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }));
       expect(originalExec).toHaveBeenCalledOnce();
       expect(scope.style.filter).toBe("");
+    } finally {
+      dispose();
+    }
+  });
+
+  it("syncs the selected CVD radio read-only from the runtime viewport filter on open without writing DOM filter", () => {
+    const dispose = installStudioCommandExecutionBindings([
+      { commandId: "view.color-vision-original", label: "색각 검수 · 원본", execute: vi.fn(), disabled: false },
+      { commandId: "view.color-vision-grayscale", label: "색각 검수 · 흑백 명암", execute: vi.fn(), disabled: false },
+    ]);
+
+    try {
+      render(
+        <div>
+          <div data-studio-canvas-viewport="true">
+            <div data-studio-post-processing-scope="" style={{ filter: "url(#cvd-grayscale)" }} />
+          </div>
+          <StudioCanvasQuickProofPopover saveState="saved" />
+        </div>,
+      );
+
+      const scope = document.querySelector<HTMLElement>("[data-studio-post-processing-scope]")!;
+      const initialFilter = scope.style.filter;
+      const trigger = screen.getByRole("button", { name: "보기 교정 · 로컬 저장됨" });
+      fireEvent.click(trigger);
+
+      let dialog = screen.getByRole("dialog", { name: "보기 교정" });
+      expect(within(dialog).getByRole("radio", { name: "흑백 명암 미리보기" }).getAttribute("aria-checked")).toBe("true");
+      expect(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }).getAttribute("aria-checked")).toBe("false");
+      expect(scope.style.filter).toBe(initialFilter);
+      expect(document.getElementById("cvd-grayscale")).toBeNull();
+
+      // 외부 단축키(⌥Q 등)로 필터를 해제한 뒤 다시 열면 원본 선택 상태로 동기화된다.
+      fireEvent.keyDown(document, { key: "Escape" });
+      scope.style.filter = "";
+      fireEvent.click(trigger);
+      dialog = screen.getByRole("dialog", { name: "보기 교정" });
+      expect(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }).getAttribute("aria-checked")).toBe("true");
+      expect(within(dialog).getByRole("radio", { name: "흑백 명암 미리보기" }).getAttribute("aria-checked")).toBe("false");
     } finally {
       dispose();
     }

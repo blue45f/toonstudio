@@ -11,7 +11,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { currentHairPalette } from "./character-hair-combinations";
-import { CharacterHairSectionFit } from "./CharacterHairSectionFit";
+import { HairSectionFit } from "./CharacterHairSectionFit";
 import { formatCharacterNumber } from "./character-sculpt-precision";
 import { resolveHairCommitPatch } from "./character-sculpt-custom-quality";
 import { CharacterColorControl, CharacterRangeControl } from "./CharacterSculptControls";
@@ -94,7 +94,7 @@ export function CharacterShaperHairAdvancedControls({
           );
         })}
       </div>
-      {section && <CharacterHairSectionFit hair={hair} binding={binding} locked={locked} section={section} />}
+      {section && <HairSectionFit hair={hair} binding={binding} locked={locked} section={section} />}
       <InspectorToggleRow
         label={t("studio.character.hairParts.tint", "부위별 색상")}
         hint={t("studio.character.hairParts.tintHint", "끄면 세 부위가 헤어 팔레트의 기본색을 따라요.")}

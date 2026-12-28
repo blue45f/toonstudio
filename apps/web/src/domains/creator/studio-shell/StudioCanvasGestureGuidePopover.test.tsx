@@ -117,7 +117,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
       "두 손가락 탭: 실행취소",
       "세 손가락 탭: 재실행",
       "핀치: 확대·회전",
-      "길게 누르기: 색 추출",
+      "길게 누르기 (선택 도구): 최근 색상 휠 (기록 있을 때)",
     ]);
     for (const item of items) {
       expect(item.className).toContain("min-h-11");
@@ -166,7 +166,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
     expect(within(dialog).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Three-finger tap: Canvas only",
       "Pinch: Zoom & rotate",
-      "Long press: Pick color",
+      "Long press (Select tool): Recent color wheel (if saved)",
     ]);
     expect(container.textContent).not.toMatch(/[가-힣]/u);
   });
@@ -182,7 +182,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
       "두 손가락 탭: 실행취소",
       "세 손가락 탭: 실행취소",
       "핀치: 확대·회전",
-      "길게 누르기: 색 추출",
+      "길게 누르기 (선택 도구): 최근 색상 휠 (기록 있을 때)",
     ]);
 
     view.rerender(
@@ -193,7 +193,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
     expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "세 손가락 탭: 캔버스만 보기",
       "핀치: 확대·회전",
-      "길게 누르기: 색 추출",
+      "길게 누르기 (선택 도구): 최근 색상 휠 (기록 있을 때)",
     ]);
 
     view.rerender(
@@ -202,7 +202,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
       />,
     );
     expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "길게 누르기: 색 추출",
+      "길게 누르기 (선택 도구): 최근 색상 휠 (기록 있을 때)",
     ]);
 
     view.rerender(
@@ -212,7 +212,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
     );
     expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "두 손가락 탭: 실행취소",
-      "길게 누르기: 색 추출",
+      "길게 누르기 (선택 도구): 최근 색상 휠 (기록 있을 때)",
     ]);
   });
 
@@ -228,7 +228,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
     expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "세 손가락 탭: 실행취소",
       "핀치: 확대·회전",
-      "길게 누르기: 색 추출",
+      "길게 누르기 (선택 도구): 최근 색상 휠 (기록 있을 때)",
     ]);
   });
 

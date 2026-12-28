@@ -64,10 +64,10 @@ function buildGestureGuideItems(preferences: StudioTouchTapPreferences): readonl
   }
   items.push({
     id: "long-press",
-    gestureKo: "길게 누르기",
-    gestureEn: "Long press",
-    actionKo: "색 추출",
-    actionEn: "Pick color",
+    gestureKo: "길게 누르기 (선택 도구)",
+    gestureEn: "Long press (Select tool)",
+    actionKo: "최근 색상 휠 (기록 있을 때)",
+    actionEn: "Recent color wheel (if saved)",
   });
   return items;
 }

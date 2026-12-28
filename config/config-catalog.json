@@ -449,6 +449,17 @@
       ],
       "pathPinned": false,
       "pinReason": "하위 디렉터리 config/blender/로 정리 완료"
+    },
+    {
+      "path": "config/playwright/tsconfig.stage-authoring.json",
+      "group": "playwright",
+      "purpose": "3D 장면·배역·포즈 오서링 Playwright E2E 스펙 전용 TypeScript 설정",
+      "consumers": [
+        "config/playwright/playwright.stage-authoring.config.ts",
+        "package.json"
+      ],
+      "pathPinned": false,
+      "pinReason": "하위 디렉터리 config/playwright/ 명시 등록"
     }
   ]
 }

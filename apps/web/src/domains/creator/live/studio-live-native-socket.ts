@@ -19,11 +19,6 @@ const DEFAULT_ACK_TIMEOUT_MS = 35_000;
 const MAX_ERROR_MESSAGE_LENGTH = 500;
 const MAX_BINARY_ATTACHMENTS = 256;
 
-function clampTimerDelay(value: number, min = 0, max = MAX_TIMER_DELAY_MS): number {
-  if (!Number.isFinite(value)) return min;
-  return Math.min(max, Math.max(min, Math.trunc(value)));
-}
-
 type SocketListener = (...args: unknown[]) => void;
 type BinaryChunk = ArrayBuffer | Uint8Array;
 
@@ -206,7 +201,11 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
     reconnectionDelayMax = 8_000, randomizationFactor = 0.25,
     timeout: timeoutMs = 15_000, ackTimeoutMs = DEFAULT_ACK_TIMEOUT_MS,
     WebSocketConstructor, random = Math.random,
-    setTimeout: scheduleTimeout = (h: () => void, d: number) => globalThis.setTimeout(h, clampTimerDelay(d)),
+    setTimeout: scheduleTimeout = (h: () => void, d: number) => {
+      if (!Number.isFinite(d) || d <= 0) return globalThis.setTimeout(h, 0);
+      if (d > MAX_TIMER_DELAY_MS) return globalThis.setTimeout(h, MAX_TIMER_DELAY_MS);
+      return globalThis.setTimeout(h, Math.trunc(d));
+    },
     clearTimeout: cancelTimeout = (h: unknown) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
   } = options;
   const { wsUrl, nsp } = buildWebSocketTarget(endpoint, { path, namespace, locationOrigin });
@@ -268,7 +267,8 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
   };
   const armHeartbeat = (target: NativeWebSocketLike) => {
     heartbeatTimer = clearTimer(heartbeatTimer);
-    heartbeatTimer = scheduleTimeout(() => { if (ws === target) failTransport(target, "ping timeout"); }, pingIntervalMs + pingTimeoutMs);
+    const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(MIN_PING_INTERVAL_MS + MIN_PING_TIMEOUT_MS, Math.trunc(pingIntervalMs + pingTimeoutMs)));
+    heartbeatTimer = scheduleTimeout(() => { if (ws === target) failTransport(target, "ping timeout"); }, delay);
   };
   const dispatchSio = (target: NativeWebSocketLike, packet: DecodedSioPacket, buffers: readonly ArrayBuffer[]) => {
     const resolved = buffers.length > 0 ? reconstructBinary(packet.data, buffers) : { ok: true as const, value: packet.data };
@@ -314,10 +314,18 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
         const open = JSON.parse(rest) as unknown;
         if (isPlainObject(open)) {
           if (typeof open.pingInterval === "number" && Number.isFinite(open.pingInterval) && open.pingInterval > 0) {
-            pingIntervalMs = clampTimerDelay(open.pingInterval, MIN_PING_INTERVAL_MS, MAX_PING_INTERVAL_MS);
+            pingIntervalMs = open.pingInterval > MAX_PING_INTERVAL_MS
+              ? MAX_PING_INTERVAL_MS
+              : open.pingInterval < MIN_PING_INTERVAL_MS
+                ? MIN_PING_INTERVAL_MS
+                : Math.trunc(open.pingInterval);
           }
           if (typeof open.pingTimeout === "number" && Number.isFinite(open.pingTimeout) && open.pingTimeout > 0) {
-            pingTimeoutMs = clampTimerDelay(open.pingTimeout, MIN_PING_TIMEOUT_MS, MAX_PING_TIMEOUT_MS);
+            pingTimeoutMs = open.pingTimeout > MAX_PING_TIMEOUT_MS
+              ? MAX_PING_TIMEOUT_MS
+              : open.pingTimeout < MIN_PING_TIMEOUT_MS
+                ? MIN_PING_TIMEOUT_MS
+                : Math.trunc(open.pingTimeout);
           }
         }
       } catch { /* 비정상 OPEN JSON은 기본 하트비트 주기를 유지한다. */ }
