@@ -33,6 +33,11 @@ interface ImportMetaEnv {
   readonly VITE_STUDIO_TSH1_STROKE_SYNC_ENABLED?: "true";
   // API와 Worker에 설정한 provider id가 기본값과 다를 때만 설정한다.
   readonly VITE_STUDIO_REALTIME_PROVIDER_ID?: string;
+  // 선택형 WebTransport/QUIC origin (기본 비활성). UDP/443 QUIC 서버 엔드포인트를 운영하기 전에는
+  // 비워 두며, 미설정·형식 오류 시 기존 WebSocket 경로를 유지한다.
+  readonly VITE_STUDIO_WEBTRANSPORT_ORIGIN?: string;
+  // 유효한 VITE_STUDIO_WEBTRANSPORT_ORIGIN이 있을 때만 `"true"` 또는 `"1"`로 비신뢰성 datagram 레인을 켠다.
+  readonly VITE_STUDIO_WEBTRANSPORT_DATAGRAMS?: string;
   // DeskCloud 네이티브 통합(@heejun/deskcloud) — 각 desk 의 API 베이스 URL.
   // 미설정 시 해당 통합을 마운트하지 않는다(앱 무영향). 선택 VITE_*_PK 는 publishable 키
   // (pk_…, 미설정 시 'pk_demo' 폴백, 브라우저 노출 안전).
