@@ -14,6 +14,7 @@
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioVrmWebcamDetectionStatus } from "../../vrm/StudioVrmWebcamDetectionStatus";
 import { StudioVrmWebcamFreezeButton } from "../../vrm/StudioVrmWebcamFreezeButton";
+import { useStudioVrmWebcamOwner } from "../../vrm/use-studio-vrm-webcam-session";
 import { ImagePlus, Info, LoaderCircle, PersonStanding, TriangleAlert, Video, VideoOff, X } from "lucide-react";
 import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 
@@ -118,10 +119,11 @@ export function CharacterShaperReferenceDrawer({
   h,
   binding,
   mode,
-  onModeChange,
+  onModeChange: changeMode,
   onClose,
 }: CharacterShaperReferenceDrawerProps) {
   const t = useT();
+  useStudioVrmWebcamOwner(mode === "webcam" ? h.vrm : null, h.setWebcamActive, h.setShowConsent);
   const bt = useBilingual("CharacterShaperReferenceDrawer");
   const referenceText = useAvatarReferenceText();
   const tabsId = useId();
@@ -232,14 +234,6 @@ export function CharacterShaperReferenceDrawer({
         setPalette({ status: "error", palette: null, fileName: file.name, message: frozenStatus3Text("studio.frozenStatus3.refDrawer.imageReadFailed", "이미지를 읽지 못했어요. 다른 파일로 다시 시도해 주세요.") });
       }
     })();
-  };
-
-  const changeMode = (next: DrawerMode) => {
-    if (mode === "webcam" && next !== "webcam") {
-      h.setWebcamActive?.(false);
-      h.setShowConsent?.(false);
-    }
-    onModeChange(next);
   };
 
   const onDrop = (event: ReactDragEvent<HTMLDivElement>) => {

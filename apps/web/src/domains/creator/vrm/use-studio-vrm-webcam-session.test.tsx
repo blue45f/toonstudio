@@ -51,7 +51,6 @@ function makeSession(getUserMedia: MediaDevices["getUserMedia"]) {
   });
   const context = {
     blinkStabilizerRef: reset(), channelSmootherRef: reset(),
-    webcamActiveRef: { current: true },
     videoRef: { current: video },
     streamRef: { current: null },
     trackingOptions: { fingerTracking: false },
@@ -271,6 +270,33 @@ describe("VRM mobile webcam session recovery", () => {
     expect(video.srcObject).toBe(stream);
     unmount();
     expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it("탭을 숨기면 영상을 닫고, 숨긴 동안 취소한 요청은 복귀해도 다시 열지 않는다", async () => {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const hide = (value: boolean) => act(() => {
+      hidden.mockReturnValue(value);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const request = vi.fn<MediaDevices["getUserMedia"]>();
+    const { context, render, video, stream, stop } = makeSession(request);
+    const resumed = cameraStream();
+    request.mockResolvedValueOnce(stream).mockResolvedValueOnce(resumed.stream);
+    vi.spyOn(video, "play").mockResolvedValue();
+    const { rerender, unmount } = render();
+    await waitFor(() => expect(video.srcObject).toBe(stream));
+    hide(true);
+    expect(stop).toHaveBeenCalledOnce();
+    expect(video.srcObject).toBeNull();
+    hide(false);
+    await waitFor(() => expect(video.srcObject).toBe(resumed.stream));
+    hide(true);
+    expect(resumed.stop).toHaveBeenCalledOnce();
+    rerender({ webcamActive: false });
+    hide(false);
+    expect(context.setWebcamActive).not.toHaveBeenCalledWith(true);
+    expect(request).toHaveBeenCalledTimes(2);
+    unmount();
   });
 
   /** 켜진 웹캠. `play`를 부를 때마다 영상 한 장을 읽는다. */

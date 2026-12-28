@@ -223,7 +223,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     lastPoseBonesRef,
     lastFingersRef,
     frameIndexRef,
-    webcamActiveRef,
     trackingDataRef,
     vrmRef,
     proportionRigRuntimeRef,
@@ -693,7 +692,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     trackingOptions,
     videoRef,
     webcamActive,
-    webcamActiveRef,
   });
 
   const vrmCreativeReadOnly = vrmCreativePersistenceStatus === "hydrating"

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { StudioDeviceStorageMessage } from "../storage-feedback/StudioDeviceStorageMessage";
 import { webcamNotice } from "./studio-vrm-webcam-notice-i18n";
+import { useStudioVrmWebcamOwner } from "./use-studio-vrm-webcam-session";
 import { StudioVrmPhysicsSettingsSection } from "./StudioVrmPhysicsSettingsSection";
 import {
   cx,
@@ -110,6 +111,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
   const propName = useScenePropName();
   const categoryName = useScenePropCategoryName();
   const webcamText = useWebcamText();
+  useStudioVrmWebcamOwner(vrm, setWebcamActive, setShowConsent);
   const insecure = typeof window !== "undefined" && window.isSecureContext === false;
   const connectionWarning = insecure
     ? webcamNotice("insecure") : browserPermissionState === "denied" ? webcamNotice("denied") : null;
@@ -184,9 +186,15 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                     )}
 
                     {webcamLoading && (
-                      <div className="flex items-center justify-center gap-2 rounded-lg border border-line bg-card/50 py-4 text-xs text-fg-2">
-                        <Loader2 className="animate-spin motion-reduce:animate-none text-accent" size={16} />
-                        {frozenStatus4Text("studio.frozenStatus4.vrmD.trackingLoading", "AI 트래킹 모델 및 카메라 로딩 중...")}
+                      <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-line bg-card/50 p-2 text-xs text-fg-2">
+                        <span role="status" className="inline-flex items-center gap-2">
+                          <Loader2 className="shrink-0 animate-spin motion-reduce:animate-none text-accent" size={16} />
+                          {frozenStatus4Text("studio.frozenStatus4.vrmD.trackingLoading", "AI 트래킹 모델 및 카메라 로딩 중...")}
+                        </span>
+                        <button type="button" className={cx(CONTROL_BUTTON, "min-h-11", FOCUS_RING)}
+                          onClick={() => setWebcamActive(false)}>
+                          {webcamText("cancelPreparation")}
+                        </button>
                       </div>
                     )}
 

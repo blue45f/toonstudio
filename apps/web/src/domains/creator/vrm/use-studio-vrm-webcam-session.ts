@@ -1,5 +1,5 @@
 /** Studio VRM 웹캠 트래킹 세션 — 카메라 권한 요청, 추적 루프, 정면 보정. */
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import { creatorStorageDetail, creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
 
 import { BlinkStabilizer } from "./studio-vrm-blink-stabilizer";
@@ -86,8 +86,28 @@ export type StudioVrmWebcamSessionContext = {
   trackingOptions: TrackingOptions;
   videoRef: MutableRef<HTMLVideoElement | null>;
   webcamActive: boolean;
-  webcamActiveRef: MutableRef<boolean>;
 };
+
+/** 조작 패널을 옮겨도 같은 모델의 영상이 남아 있으면 추적을 유지한다. */
+export function useStudioVrmWebcamOwner(
+  model: object | null,
+  setWebcamActive: (active: boolean) => void,
+  setShowConsent: (visible: boolean) => void,
+) {
+  useLayoutEffect(() => {
+    if (!model) return;
+    return () => {
+      setWebcamActive?.(false);
+      setShowConsent?.(false);
+    };
+  }, [model, setShowConsent, setWebcamActive]);
+}
+
+const isPageVisible = () => typeof document === "undefined" || !document.hidden;
+function subscribeVisibility(notify: () => void) {
+  document.addEventListener("visibilitychange", notify);
+  return () => document.removeEventListener("visibilitychange", notify);
+}
 
 // 얼굴 로스트: 이 프레임 수까지는 마지막 채널을 홀드(~0.3s, 순간 드랍 마스킹),
 // 이후 중립 채널로 감쇠 복귀한다(One-Euro 필터가 전환을 스무딩 — 제로 스냅 없음).
@@ -160,8 +180,7 @@ export function useStudioVrmWebcamSession({
   trackingDataRef,
   trackingOptions,
   videoRef,
-  webcamActive,
-  webcamActiveRef,
+  webcamActive: trackingRequested,
 }: StudioVrmWebcamSessionContext): { bodyDetected: boolean; handDetected: boolean } {
   const [handDetected, setHandDetected] = useState(false);
   const [bodyDetected, setBodyDetected] = useState(false);
@@ -175,23 +194,9 @@ export function useStudioVrmWebcamSession({
     lockedPoseBonesRef.current = lockedPoseBones;
   }, [trackingOptions, lockedPoseBones]);
 
-  // 탭 숨김 → 카메라 완전 해제(LED 소등 = 프라이버시) + 루프 정지, 복귀 시 재시작.
-  // 기존 웹캠 effect 가 webcamActive=false 에서 track.stop 을 이미 수행하므로 토글을 재사용한다
-  // (권한은 granted 상태라 재시작 시 프롬프트 없음, 모델은 싱글턴 캐시라 재-init 비용 없음).
-  useEffect(() => {
-    const wasActive = { current: false };
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        wasActive.current = webcamActiveRef.current;
-        if (wasActive.current) setWebcamActive(false);
-      } else if (wasActive.current) {
-        wasActive.current = false;
-        setWebcamActive(true);
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
-  }, [setWebcamActive, webcamActiveRef]);
+  // 탭을 숨기면 스트림만 닫는다. 복귀할 때 숨기기 전의 값으로 사용자의 취소를 덮지 않는다.
+  const visible = useSyncExternalStore(subscribeVisibility, isPageVisible, isPageVisible);
+  const webcamActive = trackingRequested && visible;
 
   // 캘리브레이션 카운트다운(3·2·1) → 종료 시 샘플러 가동(완료 감지는 트래킹 루프에서).
   useEffect(() => {
@@ -283,7 +288,8 @@ export function useStudioVrmWebcamSession({
           initFaceLandmarker(),
           initPoseLandmarker(),
         ]);
-        if (!active) return;
+        if (!active || !isPageVisible()) return;
+        if (!videoRef.current) return fail("camera", "previewUnopened");
 
         notice = "accessFailed";
         const blocked = cameraUnavailable();
@@ -298,7 +304,7 @@ export function useStudioVrmWebcamSession({
           audio: false,
         });
 
-        if (!active) {
+        if (!active || !isPageVisible()) {
           stream.getTracks().forEach((track) => track.stop());
           return;
         }

@@ -719,16 +719,29 @@ describe("CharacterShaperReferenceDrawer photo and webcam tabs", () => {
     expect(h.setWebcamActive).toHaveBeenCalledWith(false);
   });
 
+  it.each([
+    { showConsent: true },
+    { webcamActive: true, webcamLoading: true },
+    { webcamActive: true },
+  ])("웹캠 서랍이 닫히면 동의창과 준비·추적 요청을 정리한다 (%o)", (state) => {
+    const h = makeHost(state);
+    const { unmount } = renderDrawer({ mode: "webcam", h });
+    unmount();
+    expect(h.setWebcamActive).toHaveBeenCalledExactlyOnceWith(false);
+    expect(h.setShowConsent).toHaveBeenCalledExactlyOnceWith(false);
+    expect(rememberStudioVrmWebcamSessionConsent).not.toHaveBeenCalled();
+  });
+
   it.each(["photo", "reference"] as const)("%s 대체 입력을 선택하면 카메라를 중지하고 해당 탭으로 포커스를 옮긴다", async (next) => {
     const h = makeHost({ webcamActive: true });
     const { onModeChange, setMode } = renderDrawer({ mode: "webcam", h });
     fireEvent.click(screen.getByRole("button", {
       name: next === "photo" ? "카메라 없이 사진 포즈 사용" : "참고 이미지 사용",
     }));
-    expect(h.setWebcamActive).toHaveBeenCalledWith(false);
-    expect(h.setShowConsent).toHaveBeenCalledWith(false);
     expect(onModeChange).toHaveBeenCalledWith(next);
     setMode(next);
+    expect(h.setWebcamActive).toHaveBeenCalledExactlyOnceWith(false);
+    expect(h.setShowConsent).toHaveBeenCalledExactlyOnceWith(false);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("tab", {
       name: next === "photo" ? "사진 포즈" : "참고 이미지 AI 추천",
     })));

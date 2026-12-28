@@ -26,10 +26,11 @@ afterEach(() => {
 });
 
 const trackingOptions = { mirrorMode: true, gazeLock: false, fingerTracking: false, sensitivity: 1, smoothing: 0.5 };
-const renderPanel = (tab: "face" | "props", ports: PoserTestPorts = {}) => render(<StudioVrmPoserPanelBodyD h={poserTestHost({
+const panel = (tab: "face" | "props", ports: PoserTestPorts) => <StudioVrmPoserPanelBodyD h={poserTestHost({
   vrm: {}, hideOnTab: (id: string) => id !== tab, springJointCount: 0, activeProps: [], propAttachments: {}, selectedPropId: null,
   webcamActive: false, videoRef: { current: null }, trackingOptions, ...ports,
-})} />);
+})} />;
+const renderPanel = (tab: "face" | "props", ports: PoserTestPorts = {}) => render(panel(tab, ports));
 
 /** 이 구역에서 보이는 카드. 손에 쥐는 소품과 겹치는 아이템은 소품 부착 구역에만 있다. */
 const shownProps = SCENE_PROPS.filter(({ id, category }) =>
@@ -114,6 +115,27 @@ describe("웹캠 얼굴 추적의 언어", () => {
       fireEvent.click(screen.getByLabelText(name));
     }
     expect(setTrackingOptions).toHaveBeenCalledTimes(3);
+  });
+
+  it("고급 편집기에서 카메라 준비를 취소할 수 있다", () => {
+    const setWebcamActive = vi.fn();
+    renderPanel("face", { webcamActive: true, webcamLoading: true, setWebcamActive });
+    const cancel = screen.getByRole("button", { name: "카메라 준비 취소" });
+    setTestLanguage("en");
+    expect(screen.getByRole("button", { name: "Cancel camera setup" })).toBe(cancel);
+    fireEvent.click(cancel);
+    expect(setWebcamActive).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it.each(["모델 제거", "기본 편집으로 복귀"])("고급 탭 변경은 추적을 유지하고 %s 시에는 중지한다", (action) => {
+    const ports = { vrm: {}, webcamActive: true, setWebcamActive: vi.fn(), setShowConsent: vi.fn() };
+    const { rerender, unmount } = renderPanel("face", ports);
+    rerender(panel("props", ports));
+    expect(ports.setWebcamActive).not.toHaveBeenCalled();
+    if (action === "모델 제거") rerender(panel("props", { ...ports, vrm: null }));
+    else unmount();
+    expect(ports.setWebcamActive).toHaveBeenCalledExactlyOnceWith(false);
+    expect(ports.setShowConsent).toHaveBeenCalledExactlyOnceWith(false);
   });
 });
 
