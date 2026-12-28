@@ -42,6 +42,7 @@ import {
 import { canAutoOrientStudioVrmWrist, restoreStudioVrmBakedPose, studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
 import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import { parseVrmProps, type PropInstance } from "./studio-vrm-props";
+import { refreshStudioVrmPropMaterialFx } from "./studio-vrm-prop-material-fx";
 import {
   DEFAULT_STUDIO_VRM_LIGHTING_TONE,
   STUDIO_VRM_LIGHTING_TONES,
@@ -1613,12 +1614,7 @@ export const DEFAULT_VRM_MATERIAL_FX: VrmMaterialFx = {
   emissiveIntensity: 0,
 };
 
-// MToonMaterial은 트랜지티브 의존성(@pixiv/three-vrm-materials-mtoon이 package.json 직접 의존성이
-// 아님)이라 패키지를 import하지 않고 구조적으로 타이핑한다 — applyVrmCustomColors의
-// `mat as THREE.Material & { color?: THREE.Color }` 패턴과 동일.
-//
-// 유니폼 이름은 WebGL `MToonMaterial` 과 WebGPU `MToonNodeMaterial` 이 동일하므로 아래 본문은
-// 두 구현에 그대로 적용된다. 다른 건 브랜드 플래그뿐이라 판정만 공용 술어에 위임한다.
+// 간접 의존성을 가져오지 않고 WebGL과 WebGPU가 공유하는 MToon 유니폼만 구조적으로 읽는다.
 interface MToonUniformMaterial extends StudioVrmMtoonBrand {
   shadeColorFactor?: THREE.Color;
   outlineColorFactor?: THREE.Color;
@@ -1710,6 +1706,7 @@ export function applyVrmMaterialFx(vrm: VRM, fx: VrmMaterialFx) {
       mat.needsUpdate = true;
     });
   });
+  refreshStudioVrmPropMaterialFx(vrm);
 }
 
 // ── 신규 순수 헬퍼: finger / bodyScale / lighting / full state ─────────────

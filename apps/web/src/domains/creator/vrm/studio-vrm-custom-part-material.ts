@@ -16,6 +16,7 @@ import {
   STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY,
   STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY,
 } from "./studio-vrm-authored-attachment";
+import { restoreVrmShadeColor } from "./studio-vrm-custom-color-target";
 import {
   createStudioVrmFeatheredDiscAlphaTexture,
   createStudioVrmGarmentWeaveNormalTexture,
@@ -29,6 +30,7 @@ import {
 import { hairShineLevel } from "./studio-vrm-hair-strand-textures";
 import { patchStudioVrmMToonVertexColorShader } from "./studio-vrm-vertex-color";
 import { isStudioVrmMtoonMaterial } from "./studio-vrm-mtoon-brand";
+import { bindStudioVrmPropMaterialFx, refreshStudioVrmPropMaterialFx } from "./studio-vrm-prop-material-fx";
 import {
   applyStudioVrmMtoonControls,
   resetStudioVrmMtoonControls,
@@ -135,6 +137,40 @@ function median(values: readonly number[], fallback: number): number {
   return sorted[Math.floor(sorted.length / 2)] ?? fallback;
 }
 
+// GLB가 늦게 도착해도 이미 켜 둔 효과를 소품의 기본색이나 외곽선 굵기에 섞지 않는다.
+function propProfileSource(mat: MToonReadableMaterial, fx: StudioVrmActiveMaterialFxSnapshot | undefined): MToonReadableMaterial {
+  const paint = mat.userData?.__vrmMaterialFxOriginal as {
+    shadeColor?: THREE.Color; outlineColor?: THREE.Color; rimColor?: THREE.Color; rimIntensity?: number;
+  } | undefined;
+  const controls = mat.userData?.[STUDIO_VRM_MTOON_ORIGINAL_KEY] as {
+    outlineColor?: number; rimColor?: number; shadeColor?: number; outlineWidthMode?: StudioVrmMtoonOutlineWidthMode;
+    outlineWidthFactor?: number; outlineLightingMixFactor?: number; shadingToonyFactor?: number; shadingShiftFactor?: number;
+    rimLightingMixFactor?: number; rimFresnelPower?: number; rimLift?: number;
+  } | undefined;
+  if (!controls && !fx?.shadeColor && !fx?.outlineColor && !fx?.rimColor) return mat;
+  const color = (original: THREE.Color | undefined, hex: number | undefined, current: THREE.Color | undefined) =>
+    original?.isColor ? original : typeof hex === "number" ? new THREE.Color(hex) : current;
+  // 효과를 끄면 원본에 피부색 배율이 다시 적용된다. 복제한 색에서만 같은 결과를 구한다.
+  const shade = fx?.shadeColor && paint?.shadeColor?.isColor ? paint.shadeColor.clone() : undefined;
+  if (shade && paint?.shadeColor && mat.userData) {
+    restoreVrmShadeColor({ shadeColorFactor: shade, userData: mat.userData }, paint.shadeColor);
+  }
+  return {
+    isOutline: mat.isOutline, giEqualizationFactor: mat.giEqualizationFactor,
+    shadeColorFactor: color(shade, controls?.shadeColor, mat.shadeColorFactor),
+    shadingToonyFactor: controls?.shadingToonyFactor ?? mat.shadingToonyFactor,
+    shadingShiftFactor: controls?.shadingShiftFactor ?? mat.shadingShiftFactor,
+    outlineColorFactor: color(fx?.outlineColor ? paint?.outlineColor : undefined, controls?.outlineColor, mat.outlineColorFactor),
+    outlineWidthMode: controls?.outlineWidthMode ?? mat.outlineWidthMode,
+    outlineWidthFactor: controls?.outlineWidthFactor ?? mat.outlineWidthFactor,
+    outlineLightingMixFactor: controls?.outlineLightingMixFactor ?? mat.outlineLightingMixFactor,
+    parametricRimColorFactor: color(fx?.rimColor ? paint?.rimColor : undefined, controls?.rimColor, mat.parametricRimColorFactor),
+    rimLightingMixFactor: (fx?.rimColor ? paint?.rimIntensity : undefined) ?? controls?.rimLightingMixFactor ?? mat.rimLightingMixFactor,
+    parametricRimFresnelPowerFactor: controls?.rimFresnelPower ?? mat.parametricRimFresnelPowerFactor,
+    parametricRimLiftFactor: controls?.rimLift ?? mat.parametricRimLiftFactor,
+  };
+}
+
 /**
  * VRM 본체 메시의 MToon 파라미터(셀 경계·그림자 색조·외곽선·림라이트)를 샘플링한다.
  * 커스텀 파츠 자체는 건너뛰어 자기 참조로 프로필이 드리프트하지 않게 한다.
@@ -142,6 +178,7 @@ function median(values: readonly number[], fallback: number): number {
 export function sampleStudioVrmBodyMtoonProfile(
   vrm: VRM | null | undefined,
   visible?: (mesh: THREE.Mesh) => boolean,
+  forSmartProp = false,
 ): StudioVrmBodyMtoonProfile {
   if (!vrm?.scene?.traverse) return DEFAULT_STUDIO_VRM_MTOON_PROFILE;
 
@@ -159,15 +196,17 @@ export function sampleStudioVrmBodyMtoonProfile(
   let outlineColorSample: THREE.Color | null = null;
   let rimColorSample: THREE.Color | null = null;
   let mtoonCount = 0;
+  const fx: StudioVrmActiveMaterialFxSnapshot | undefined = vrm.scene.userData?.[STUDIO_VRM_ACTIVE_MATERIAL_FX_KEY];
 
   vrm.scene.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh || !(visible?.(mesh) ?? mesh.visible) || isStudioVrmCustomPart(mesh)) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const raw of materials) {
-      const mat = raw as MToonReadableMaterial | undefined;
-      if (!mat || !isStudioVrmMtoonMaterial(mat)) continue;
-      if (mat.userData?.[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY]) continue;
+      const source = raw as MToonReadableMaterial | undefined;
+      if (!source || !isStudioVrmMtoonMaterial(source)) continue;
+      if (source.userData?.[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY]) continue;
+      const mat = forSmartProp ? propProfileSource(source, fx) : source;
       mtoonCount += 1;
 
       if (mat.isOutline !== true) {
@@ -433,8 +472,8 @@ function updateHairTextures(bundle: StudioVrmHairMaterialBundle, before: number,
   return { ...bundle, ownedTextures: [matcap, albedo, normal] };
 }
 
-// 머리 염색 직후의 색을 효과 해제 시점의 기준으로 사용한다. 이전 효과를 다음 염색에 구워 넣지 않는다.
-function rememberHairPaint(material: MToonMaterial) {
+// 염색 직후의 색을 효과 해제 시점의 기준으로 사용한다. 이전 효과를 다음 염색에 구워 넣지 않는다.
+function rememberPartPaint(material: MToonMaterial) {
   const original = {
     shadeColor: material.shadeColorFactor.clone(), outlineColor: material.outlineColorFactor.clone(),
     rimColor: material.parametricRimColorFactor.clone(), rimIntensity: material.rimLightingMixFactor,
@@ -446,6 +485,8 @@ function rememberHairPaint(material: MToonMaterial) {
   });
   return () => {
     if (resetStudioVrmMtoonControls(material)) delete material.userData[STUDIO_VRM_MTOON_ORIGINAL_KEY];
+    material.shadeColorFactor.copy(original.shadeColor);
+    material.outlineColorFactor.copy(original.outlineColor);
     material.parametricRimColorFactor.copy(original.rimColor);
     material.rimLightingMixFactor = original.rimIntensity;
     material.emissive.copy(original.emissiveColor);
@@ -477,7 +518,7 @@ export function createStudioVrmHairPreviewMaterials(vrm: VRM, profile: StudioVrm
         bundle = createStudioVrmHairMToonMaterials(hair, profile);
       }
       const materials = [bundle.main, bundle.outline];
-      restore = materials.map(rememberHairPaint);
+      restore = materials.map(rememberPartPaint);
       syncStudioVrmCustomPartToActiveVrm(materials, vrm);
       const { baseColor, tipColor, shadowColor, shine } = hair;
       previous = { baseColor, tipColor, shadowColor, shine };
@@ -724,6 +765,16 @@ export function syncStudioVrmCustomPartToActiveVrm(
   }
 }
 
+/** 배치 전 생성한 고유 재질만 등록한다. 캐시 원본이나 다른 복제본의 재질은 갱신하지 않는다. */
+export function followStudioVrmPropPaint(vrm: VRM, materials: readonly MToonMaterial[]): () => void {
+  const restore = materials.map(rememberPartPaint);
+  return bindStudioVrmPropMaterialFx(vrm, () => {
+    for (const reset of restore) reset();
+    syncStudioVrmCustomPartToActiveVrm(materials, vrm);
+    for (const material of materials) material.uniformsNeedUpdate = true;
+  });
+}
+
 /** VRM 장면 전체(본체 + 커스텀 파츠)에 MToon 컨트롤을 적용하고 이후 장착 파츠를 위해 상태를 기록한다. */
 export function applyStudioVrmMtoonControlsToVrm(
   vrm: VRM | null | undefined,
@@ -741,4 +792,5 @@ export function applyStudioVrmMtoonControlsToVrm(
     }
   });
   for (const mat of materials) applyStudioVrmMtoonControls(mat, controls);
+  refreshStudioVrmPropMaterialFx(vrm);
 }

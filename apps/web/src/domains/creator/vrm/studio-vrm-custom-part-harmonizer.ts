@@ -16,6 +16,7 @@ import {
   STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY,
   deriveStudioVrmHarmonizedOutlineColor,
   deriveStudioVrmHarmonizedShadeColor,
+  followStudioVrmPropPaint,
   patchStudioVrmMToonVertexColorShader,
   sampleStudioVrmBodyMtoonProfile,
   syncStudioVrmCustomPartToActiveVrm,
@@ -120,9 +121,9 @@ function convertPbrMaterialToMToon(
 export function harmonizeStudioVrmPropObject(
   object: THREE.Object3D,
   vrm: VRM | null | undefined,
-  options: { readonly includeOutlines?: boolean; readonly propId?: string } = {},
+  options: { readonly includeOutlines?: boolean; readonly propId?: string; readonly smartProp?: boolean } = {},
 ): () => void {
-  const profile = sampleStudioVrmBodyMtoonProfile(vrm);
+  const profile = sampleStudioVrmBodyMtoonProfile(vrm, undefined, options.smartProp);
   const includeOutlines = options.includeOutlines !== false && profile.outlineWidthMode !== "none";
   const originals = new Map<THREE.Mesh, {
     readonly material: THREE.Material | THREE.Material[];
@@ -239,9 +240,17 @@ export function harmonizeStudioVrmPropObject(
     }
   }
 
-  syncStudioVrmCustomPartToActiveVrm(object, vrm);
+  let stopFollowing: (() => void) | undefined;
+  if (options.smartProp && vrm) {
+    stopFollowing = followStudioVrmPropPaint(vrm, [
+      ...createdMaterials, ...createdOutlines.map(outline => outline.material),
+    ]);
+  } else {
+    syncStudioVrmCustomPartToActiveVrm(object, vrm);
+  }
 
   return () => {
+    stopFollowing?.();
     for (const entry of createdOutlines) {
       entry.mesh.removeFromParent();
       entry.geometry?.dispose();
