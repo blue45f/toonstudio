@@ -154,4 +154,28 @@ describe("디지타이저 예제 알림·클립보드 ACK", () => {
     expect(write.mock.calls[0]?.[0]).toBe(write.mock.calls[1]?.[0]);
     expect((screen.getByTestId("digitizer-json-textarea") as HTMLTextAreaElement).value).toBe(draft);
   });
+
+  it("포인터 패드 DOMRect를 캐시해 pointermove 중 재측정하지 않고 scroll·종료 시 무효화한다", () => {
+    render(<StudioProDigitizerCalibratorPanel />);
+    const pad = screen.getByTestId("digitizer-pointer-pad");
+    let rectTop = 10;
+    const rectSpy = vi.spyOn(pad, "getBoundingClientRect").mockImplementation(() => ({
+      x: 0, y: rectTop, left: 0, top: rectTop, right: 320, bottom: rectTop + 160, width: 320, height: 160, toJSON: () => ({}),
+    }));
+
+    fireEvent.pointerDown(pad, { pointerId: 1, pointerType: "pen", buttons: 1, pressure: 0.5, clientX: 40, clientY: 40, timeStamp: 10 });
+    expect(rectSpy).toHaveBeenCalledTimes(1);
+    fireEvent.pointerMove(pad, { pointerId: 1, pointerType: "pen", buttons: 1, pressure: 0.6, clientX: 80, clientY: 60, timeStamp: 20 });
+    fireEvent.pointerMove(pad, { pointerId: 1, pointerType: "pen", buttons: 1, pressure: 0.7, clientX: 120, clientY: 80, timeStamp: 30 });
+    expect(rectSpy).toHaveBeenCalledTimes(1);
+
+    rectTop = 70;
+    window.dispatchEvent(new Event("scroll"));
+    fireEvent.pointerMove(pad, { pointerId: 1, pointerType: "pen", buttons: 1, pressure: 0.8, clientX: 160, clientY: 130, timeStamp: 40 });
+    expect(rectSpy).toHaveBeenCalledTimes(2);
+
+    fireEvent.pointerUp(pad, { pointerId: 1 });
+    fireEvent.pointerDown(pad, { pointerId: 2, pointerType: "pen", buttons: 1, pressure: 0.5, clientX: 50, clientY: 110, timeStamp: 50 });
+    expect(rectSpy).toHaveBeenCalledTimes(3);
+  });
 });

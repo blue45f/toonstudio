@@ -126,7 +126,7 @@ class MemoryWorker implements StudioPhysicsParticleWorkerLike {
   mutateOutputAfterEmit = false;
   responseRecipe: StudioPhysicsParticleBrushRecipe | null = null;
   readyEpoch = 0;
-  private readonly provider = createStudioPhysicsParticleBrushProvider();
+  protected readonly provider = createStudioPhysicsParticleBrushProvider();
   private activeController: AbortController | null = null;
   private readonly messageListeners = new Set<
     (event: MessageEventLike) => void
@@ -1120,5 +1120,89 @@ describe("Studio physics particle dedicated Worker boundary", () => {
       },
     });
     host.dispose();
+  });
+
+  it("host adopts standalone inbound buffers and still copies aliased views", async () => {
+    const scope = new MemoryHostScope();
+    let seenFlowBuffer: ArrayBufferLike | null = null;
+    const host = installStudioPhysicsParticleWorkerHost(scope, {
+      initialEpoch: 1,
+      execute: async (request) => {
+        seenFlowBuffer = request.flowField?.heights instanceof Float32Array ? request.flowField.heights.buffer : null;
+        return {} as StudioPhysicsParticleBrushReceipt;
+      },
+    });
+
+    const req = wireRequest();
+    const standaloneHeights = new Float32Array(4);
+    scope.dispatch({
+      type: "studio-physics-particle/execute",
+      version: STUDIO_PHYSICS_PARTICLE_WORKER_PROTOCOL_VERSION,
+      requestId: 1,
+      workerSequence: 1,
+      request: {
+        ...req,
+        flowField: { width: 2, height: 2, originX: 0, originY: 0, cellSize: 4, heights: standaloneHeights },
+      },
+    });
+    await vi.waitFor(() => { expect(scope.outbound).toHaveLength(2); });
+    expect(seenFlowBuffer).toBe(standaloneHeights.buffer);
+
+    const aliasedReq = wireRequest();
+    const aliasedHeights = new Float32Array(aliasedReq.samples.buffer);
+    scope.dispatch({
+      type: "studio-physics-particle/execute",
+      version: STUDIO_PHYSICS_PARTICLE_WORKER_PROTOCOL_VERSION,
+      requestId: 2,
+      workerSequence: 2,
+      request: {
+        ...aliasedReq,
+        flowField: { width: 3, height: 4, originX: 0, originY: 0, cellSize: 4, heights: aliasedHeights },
+      },
+    });
+    await vi.waitFor(() => { expect(scope.outbound).toHaveLength(3); });
+    expect(seenFlowBuffer).not.toBe(aliasedReq.samples.buffer);
+    host.dispose();
+  });
+
+  it("client adopts exclusive outbound buffers from the default dedicated Worker factory", async () => {
+    const emittedBuffers: ArrayBufferLike[] = [];
+    const OriginalWorker = globalThis.Worker;
+    class DefaultLikeMemoryWorker extends MemoryWorker {
+      override postMessage(
+        message: StudioPhysicsParticleWorkerInboundMessage,
+        transfer: Transferable[] = [],
+      ): void {
+        if (message.type === "studio-physics-particle/execute") {
+          const controller = new AbortController();
+          const providerRequest = studioPhysicsParticleWireRequestToProviderRequest(message.request, controller.signal);
+          void this.provider.render(providerRequest).then((receipt) => {
+            if (receipt.artifact) emittedBuffers.push(receipt.artifact.path.positions.buffer);
+            this.emit({
+              type: "studio-physics-particle/result",
+              version: STUDIO_PHYSICS_PARTICLE_WORKER_PROTOCOL_VERSION,
+              requestId: message.requestId,
+              requestEpoch: message.request.requestEpoch,
+              workerSequence: message.workerSequence,
+              result: { status: "completed", receipt },
+            });
+          });
+          return;
+        }
+        super.postMessage(message, transfer);
+      }
+    }
+    vi.stubGlobal("Worker", DefaultLikeMemoryWorker);
+    try {
+      const client = createStudioPhysicsParticleWorkerClient({ currentEpoch: 1 });
+      const result = await client.render(wireRequest());
+      expect(result.status).toBe("completed");
+      if (result.status === "completed") {
+        expect(result.receipt.artifact?.path.positions.buffer).toBe(emittedBuffers[0]);
+      }
+      client.dispose();
+    } finally {
+      vi.stubGlobal("Worker", OriginalWorker);
+    }
   });
 });

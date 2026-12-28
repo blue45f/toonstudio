@@ -435,6 +435,7 @@ export function StudioBrushLiveTestPad({
   const [draftStroke, setDraftStroke] = useState<CapturedLiveStroke | null>(null);
   const [telemetry, setTelemetry] = useState<LiveTelemetry | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cachedRectRef = useRef<DOMRect | null>(null);
   const pointerStateRef = useRef<{
     id: number;
     points: number[];
@@ -490,6 +491,21 @@ export function StudioBrushLiveTestPad({
   );
 
   useEffect(() => {
+    const canvas = canvasRef.current;
+    const invalidate = () => { cachedRectRef.current = null; };
+    const observer = typeof ResizeObserver === "undefined" || !canvas ? null : new ResizeObserver(invalidate);
+    if (observer && canvas) observer.observe(canvas);
+    window.addEventListener("resize", invalidate, { passive: true });
+    window.addEventListener("scroll", invalidate, { passive: true, capture: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", invalidate);
+      window.removeEventListener("scroll", invalidate, { capture: true });
+      cachedRectRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
     const ctx = getSafe2dContext(canvasRef.current);
     if (!ctx) return;
     paintPlansToCanvas(ctx, activePlans, color, paperTone, mediaPhysics);
@@ -539,6 +555,7 @@ export function StudioBrushLiveTestPad({
       // jsdom / embedded webview fallback
     }
     const rect = event.currentTarget.getBoundingClientRect();
+    cachedRectRef.current = rect;
     const initial = resolveSampleFromPointer(
       event.nativeEvent,
       rect,
@@ -578,7 +595,7 @@ export function StudioBrushLiveTestPad({
     const active = pointerStateRef.current;
     if (!active || active.id !== event.pointerId) return;
     event.preventDefault();
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = cachedRectRef.current ?? (cachedRectRef.current = event.currentTarget.getBoundingClientRect());
     const coalesced = safeCoalescedEvents(event.nativeEvent);
     let added = false;
     let latestSample: ReturnType<typeof resolveSampleFromPointer> | null = null;
@@ -619,6 +636,7 @@ export function StudioBrushLiveTestPad({
     const active = pointerStateRef.current;
     if (!active || active.id !== event.pointerId) return;
     pointerStateRef.current = null;
+    cachedRectRef.current = null;
     try {
       event.currentTarget.releasePointerCapture?.(event.pointerId);
     } catch {
@@ -638,6 +656,7 @@ export function StudioBrushLiveTestPad({
 
   const handleClear = () => {
     pointerStateRef.current = null;
+    cachedRectRef.current = null;
     setDraftStroke(null);
     setUserStrokes([]);
     setShowSample(false);
@@ -646,6 +665,7 @@ export function StudioBrushLiveTestPad({
 
   const handleRestoreSample = () => {
     pointerStateRef.current = null;
+    cachedRectRef.current = null;
     setDraftStroke(null);
     setUserStrokes([]);
     setShowSample(true);

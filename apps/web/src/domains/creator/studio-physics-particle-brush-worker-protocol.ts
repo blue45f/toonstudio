@@ -2403,7 +2403,7 @@ export async function snapshotStudioPhysicsParticleWorkerResultCooperatively(
       ? Object.freeze({ status: "completed" as const, receipt })
       : null;
   }
-  return snapshotStudioPhysicsParticleWorkerResult(value);
+  return snapshotStudioPhysicsParticleWorkerResult(value, options);
 }
 
 function rejectionReason(

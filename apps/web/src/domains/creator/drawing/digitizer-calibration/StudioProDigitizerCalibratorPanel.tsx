@@ -13,7 +13,7 @@ import {
   Keyboard, PenTool, Play, RotateCcw, Sliders, Trash2, Upload,
 } from "lucide-react";
 import {
-  useId, useMemo, useRef, useState,
+  useEffect, useId, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent, type ReactElement,
 } from "react";
 
@@ -196,6 +196,23 @@ export function StudioProDigitizerCalibratorPanel(
   const [importDraft, setImportDraft] = useState<string>("");
   const [jsonPanelOpen, setJsonPanelOpen] = useState<boolean>(false);
   const activePointerIdRef = useRef<number | null>(null);
+  const padRef = useRef<HTMLDivElement | null>(null);
+  const cachedPadRectRef = useRef<DOMRect | null>(null);
+
+  useEffect(() => {
+    const pad = padRef.current;
+    const invalidate = (): void => { cachedPadRectRef.current = null; };
+    const observer = typeof ResizeObserver === "undefined" || !pad ? null : new ResizeObserver(invalidate);
+    if (observer && pad) observer.observe(pad);
+    window.addEventListener("resize", invalidate, { passive: true });
+    window.addEventListener("scroll", invalidate, { passive: true, capture: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", invalidate);
+      window.removeEventListener("scroll", invalidate, { capture: true });
+      cachedPadRectRef.current = null;
+    };
+  }, []);
 
   const profile = useMemo(() => getProDigitizerProfile(profileId), [profileId]);
   const batchResult = useMemo<NormalizedPointerBatchResult>(
@@ -277,12 +294,13 @@ export function StudioProDigitizerCalibratorPanel(
     const sample = pointerEventToRawSample(e.nativeEvent, rect, false);
     try { assertPointerBatch([sample]); } catch { setErrorMessage(pick("포인터 예제의 좌표·시각 범위를 벗어났어요. 이전 입력을 유지해요.", "Pointer example bounds exceeded. Previous input is preserved.")); return; }
     activePointerIdRef.current = e.pointerId;
+    cachedPadRectRef.current = rect;
     setRawSamples([sample]);
   };
 
   const handlePadPointerMove = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (activePointerIdRef.current !== e.pointerId && e.buttons === 0) return;
-    const rect = e.currentTarget.getBoundingClientRect();
+    const rect = cachedPadRectRef.current ?? (cachedPadRectRef.current = e.currentTarget.getBoundingClientRect());
     const coalesced = readNativePointerList(e.nativeEvent, "getCoalescedEvents");
     const predicted = readNativePointerList(e.nativeEvent, "getPredictedEvents");
     const realEvents = coalesced.length > 0 ? coalesced : [e.nativeEvent];
@@ -293,7 +311,7 @@ export function StudioProDigitizerCalibratorPanel(
     setRawSamples((prev) => [...prev.filter((item) => !item.isPredicted).slice(-48), ...nextReal, ...nextPred]);
   };
 
-  const handlePadPointerEnd = (): void => { activePointerIdRef.current = null; };
+  const handlePadPointerEnd = (): void => { activePointerIdRef.current = null; cachedPadRectRef.current = null; };
 
   const handleChangeBindingAction = (bindingId: string, actionId: StudioBindingActionId): void => {
     setBindings((prev) => updateShortcutBinding(prev, bindingId, { actionId }));
@@ -578,11 +596,13 @@ export function StudioProDigitizerCalibratorPanel(
           </div>
 
           <div
+            ref={padRef}
             data-testid="digitizer-pointer-pad"
             onPointerDown={handlePadPointerDown}
             onPointerMove={handlePadPointerMove}
             onPointerUp={handlePadPointerEnd}
             onPointerCancel={handlePadPointerEnd}
+            onPointerLeave={() => { if (activePointerIdRef.current === null) cachedPadRectRef.current = null; }}
             className="relative overflow-hidden rounded-lg border border-line-strong bg-raised touch-none select-none"
           >
             <svg viewBox="0 0 320 160" className="block h-40 w-full text-fg" role="img" aria-label={pick("실시간 포인터 궤적 프리뷰", "Live pointer stroke preview")}>

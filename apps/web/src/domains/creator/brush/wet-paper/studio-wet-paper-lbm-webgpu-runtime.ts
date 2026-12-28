@@ -269,13 +269,15 @@ export class StudioWetPaperLbmWebGpuRuntime {
       }
       if (scopeError) throw new Error(`WebGPU 흐름층 검증 실패: ${scopeError.message}`);
       await staging.mapAsync(GPUMapMode.READ);
-      const copy = staging.getMappedRange().slice(0);
+      const mapped = new Float32Array(staging.getMappedRange());
+      const copy = new Float32Array(mapped.length);
+      copy.set(mapped);
       staging.unmap();
       if (this.getStatus() !== "ready") throw new Error("흐름층 검증 중 장치가 종료됐습니다.");
       return {
-        fOut: new Float32Array(copy, 0, LBM_DIRECTIONS * cells),
-        rhoOut: new Float32Array(copy, flowBytes, cells),
-        velocity: new Float32Array(copy, flowBytes + densityBytes, 2 * cells),
+        fOut: new Float32Array(copy.buffer, 0, LBM_DIRECTIONS * cells),
+        rhoOut: new Float32Array(copy.buffer, flowBytes, cells),
+        velocity: new Float32Array(copy.buffer, flowBytes + densityBytes, 2 * cells),
       };
     } finally {
       for (const buffer of buffers) buffer.destroy();

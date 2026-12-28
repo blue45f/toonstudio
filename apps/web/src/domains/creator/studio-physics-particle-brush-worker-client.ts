@@ -253,8 +253,8 @@ export class StudioPhysicsParticleWorkerClient {
     try {
       message =
         await snapshotStudioPhysicsParticleWorkerOutboundMessageCooperatively(
-          event.data,
-          {
+          event.data, {
+            assumeExclusiveBufferOwnership: this.#workerFactory === defaultWorkerFactory,
             isCurrent: () => (
               validatingActive === null
                 ? this.#phase === "starting"

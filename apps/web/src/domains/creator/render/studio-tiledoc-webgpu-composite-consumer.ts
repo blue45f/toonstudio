@@ -835,9 +835,7 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
         size: byteLength,
         usage: GPU_BUFFER_MAP_READ | GPU_BUFFER_COPY_DST,
       });
-      const encoder = state.device.createCommandEncoder({
-        label: `Studio tiledoc validation readback ${tileId}`,
-      });
+      const encoder = state.device.createCommandEncoder({ label: `Studio tiledoc validation readback ${tileId}` });
       encoder.copyTextureToBuffer(
         { texture: retained.textures[retained.finalTextureIndex] },
         { buffer, offset: 0, bytesPerRow, rowsPerImage: retained.height },
@@ -847,7 +845,9 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
       await state.device.queue.onSubmittedWorkDone();
       if (this.state !== state || this.disposed) return null;
       await buffer.mapAsync(GPU_MAP_MODE_READ);
-      const bytes = new Uint8Array(buffer.getMappedRange()).slice();
+      const mapped = new Uint8Array(buffer.getMappedRange());
+      const bytes = new Uint8Array(mapped.byteLength);
+      bytes.set(mapped);
       buffer.unmap();
       this.validationReadbackCount += 1;
       this.validationReadbackBytes += bytes.byteLength;

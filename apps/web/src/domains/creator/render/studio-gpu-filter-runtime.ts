@@ -252,7 +252,9 @@ class StudioGpuFilterRuntimeImpl implements StudioGpuFilterRuntime {
       encoder.copyBufferToBuffer(source, 0, staging, 0, byteLength);
       this.device.queue.submit([encoder.finish()]);
       await staging.mapAsync(MAP_MODE_READ);
-      const bytes = new Uint8ClampedArray(staging.getMappedRange().slice(0));
+      const mapped = staging.getMappedRange();
+      const bytes = new Uint8ClampedArray(mapped.byteLength);
+      bytes.set(new Uint8Array(mapped));
       staging.unmap();
       reusable = true;
       return bytes;

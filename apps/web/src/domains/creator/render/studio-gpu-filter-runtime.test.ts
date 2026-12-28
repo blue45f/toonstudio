@@ -174,6 +174,36 @@ describe("studio-gpu-filter-runtime: 파이프라인 캐시", () => {
     runtime!.releasePixelBuffer(secondPixel, 4_096);
     runtime!.dispose();
   });
+
+  it("readbackPixels copies once into an owned Uint8ClampedArray surviving unmap without ArrayBuffer.prototype.slice", async () => {
+    const harness = createFakeDevice();
+    const mapped = new ArrayBuffer(16);
+    const sourceBytes = new Uint8Array(mapped);
+    sourceBytes.set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    const unmap = vi.fn(() => { sourceBytes.fill(0xaa); });
+    harness.createBuffer.mockImplementation((descriptor: { size: number }) => ({
+      size: descriptor.size,
+      destroy: vi.fn(),
+      mapAsync: vi.fn(async () => undefined),
+      getMappedRange: vi.fn(() => mapped),
+      unmap,
+    }));
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+    const runtime = await acquireStudioGpuFilterRuntime({ gpu: fakeGpuFor(harness.device) });
+    try {
+      const pixel = runtime!.acquirePixelBuffer(16, "src");
+      const out = await runtime!.readbackPixels(pixel, 16);
+      expect(unmap).toHaveBeenCalledTimes(1);
+      expect(sliceSpy).not.toHaveBeenCalled();
+      expect(out).toBeInstanceOf(Uint8ClampedArray);
+      expect(out.buffer).not.toBe(mapped);
+      expect([...out]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+      runtime!.releasePixelBuffer(pixel, 16);
+    } finally {
+      sliceSpy.mockRestore();
+      runtime!.dispose();
+    }
+  });
 });
 
 describe("studio-gpu-filter-runtime: 디바이스 손실", () => {
