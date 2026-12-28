@@ -18,6 +18,7 @@ import {
   type RoomWallId,
   type ShadowPreservingRoomCutawayPlan,
 } from "./studio-bg3d-mesh-webtoon-staging-bridge";
+import type { Object3D } from "three";
 
 export type Bg3dVec3 = readonly [number, number, number];
 
@@ -77,6 +78,7 @@ export interface Bg3dCutawayObjectLike {
   castShadow?: boolean;
   receiveShadow?: boolean;
   readonly isMesh?: boolean;
+  raycast?: Object3D["raycast"];
   material?: Bg3dCutawayMaterialLike | Bg3dCutawayMaterialLike[] | null;
   readonly layers?: Bg3dCutawayLayersLike;
   readonly position?: { readonly x: number; readonly y: number; readonly z: number };
@@ -152,8 +154,16 @@ interface ObjectOriginalState {
   readonly castShadow: boolean | undefined;
   readonly receiveShadow: boolean | undefined;
   readonly layersMask: number | undefined;
+  readonly owners: Map<symbol, Bg3dWallCutawayConfig | null>;
+  shadowLayerActive?: boolean;
+  raycast?: { readonly original: Object3D["raycast"]; readonly own: boolean } | undefined;
   shadow?: { readonly source: CutawayMaterial; readonly hidden: CutawayMaterial } | undefined;
 }
+
+// 같은 벽을 미리보기와 출력이 함께 숨겨도 최초의 재질과 선택 동작을 한 번만 보관한다.
+const wallStates = new WeakMap<Bg3dCutawayObjectLike, ObjectOriginalState>();
+// 자식에 별도로 지정한 가구나 소품은 계속 검사하도록 false를 반환하지 않는다.
+const ignoreHiddenWall = () => undefined;
 
 const VALID_WALL_ROLES: ReadonlySet<string> = new Set<Bg3dCutawayWallRole>([
   "north",
@@ -431,6 +441,7 @@ function captureOriginalState(node: Bg3dCutawayObjectLike): ObjectOriginalState 
     castShadow: node.castShadow,
     receiveShadow: node.receiveShadow,
     layersMask: node.layers?.mask,
+    owners: new Map(),
   };
 }
 
@@ -471,11 +482,17 @@ function applyShadowMaterial(node: Bg3dCutawayObjectLike, state: ObjectOriginalS
 }
 
 function restoreObjectState(node: Bg3dCutawayObjectLike, original: ObjectOriginalState): void {
+  if (original.raycast && node.raycast === ignoreHiddenWall) {
+    if (original.raycast.own) node.raycast = original.raycast.original;
+    else delete node.raycast;
+  }
+  original.raycast = undefined;
   restoreVisibleMaterial(node, original);
   node.visible = original.visible;
   if (original.castShadow !== undefined) node.castShadow = original.castShadow;
   if (original.receiveShadow !== undefined) node.receiveShadow = original.receiveShadow;
   if (node.layers && original.layersMask !== undefined) node.layers.mask = original.layersMask;
+  original.shadowLayerActive = false;
 }
 
 function hideObjectWithShadowPolicy(
@@ -485,6 +502,17 @@ function hideObjectWithShadowPolicy(
 ): { readonly shadowPreserved: boolean } {
   const renderMode = config.renderMode ?? "shadow-preserving-material";
   const preserveShadow = config.preserveExteriorShadows && renderMode !== "visibility-only";
+
+  // Three.js는 visible·colorWrite를 보지 않고 교차점을 수집한다. 숨김 중 바뀐 사용자 함수도 보존한다.
+  if (typeof node.raycast === "function" && node.raycast !== ignoreHiddenWall) {
+    original.raycast = { original: node.raycast, own: Object.hasOwn(node, "raycast") };
+    node.raycast = ignoreHiddenWall;
+  }
+  if (original.shadowLayerActive && node.layers && original.layersMask !== undefined
+    && (!preserveShadow || renderMode !== "shadow-only-layer")) {
+    node.layers.mask = original.layersMask;
+    original.shadowLayerActive = false;
+  }
 
   if (!isMeshObject(node)) {
     // 그룹 노드는 그림자 캐스터 자식 메시를 유지해야 하므로 preserveShadow일 때 visible=true를 지킨다.
@@ -501,6 +529,7 @@ function hideObjectWithShadowPolicy(
 
   if (renderMode === "shadow-only-layer" && node.layers) {
     const layer = Math.max(1, Math.min(31, Math.trunc(config.shadowOnlyLayer ?? 2)));
+    original.shadowLayerActive = true;
     node.visible = original.visible;
     node.castShadow = true;
     node.receiveShadow = false;
@@ -537,26 +566,35 @@ export interface Bg3dWallCutawayRuntimeController {
  */
 export function createBg3dWallCutawayRuntime(
   root: Bg3dCutawayObjectLike,
-  namedTargets: readonly Bg3dCutawayIndexedTarget[] = indexBg3dCutawayTargets(root),
+  namedTargets?: readonly Bg3dCutawayIndexedTarget[],
 ): Bg3dWallCutawayRuntimeController {
+  const owner = Symbol();
   const originals = new Map<Bg3dCutawayObjectLike, ObjectOriginalState>();
-  const ensureCaptured = (items: readonly Bg3dCutawayIndexedTarget[]) => {
-    for (const target of items) {
-      if (!originals.has(target.object)) {
-        originals.set(target.object, captureOriginalState(target.object));
-      }
-    }
-  };
-  ensureCaptured(namedTargets);
-
-  let cachedTargets: readonly Bg3dCutawayIndexedTarget[] = namedTargets;
+  let cachedTargets = namedTargets ?? indexBg3dCutawayTargets(root);
   let lastEvaluation: Bg3dWallCutawayEvaluation | null = null;
 
-  const restoreAll = () => {
-    for (const [node, original] of originals) {
+  const release = (node: Bg3dCutawayObjectLike, original: ObjectOriginalState, detach: boolean) => {
+    const wasHidden = original.owners.get(owner);
+    if (detach) {
+      originals.delete(node);
+      original.owners.delete(owner);
+    } else if (wasHidden) original.owners.set(owner, null);
+    if (wasHidden) {
+      for (const config of original.owners.values()) {
+        if (!config) continue;
+        hideObjectWithShadowPolicy(node, original, config);
+        return;
+      }
       restoreObjectState(node, original);
+    }
+    if (!original.owners.size) {
+      wallStates.delete(node);
       releaseShadowMaterial(original);
     }
+  };
+
+  const restoreAll = () => {
+    for (const [node, original] of originals) release(node, original, true);
   };
 
   const update = (
@@ -568,11 +606,12 @@ export function createBg3dWallCutawayRuntime(
       ...DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
       ...config,
     };
-    const shouldAutoDetect = resolvedConfig.autoDetectUnlabeledWalls ?? namedTargets.length === 0;
+    // 편집기는 장면이 바뀔 때 만든 색인을 넘긴다. 단독 호출은 교체된 벽을 다시 찾는다.
+    const indexed = namedTargets ?? indexBg3dCutawayTargets(root);
+    const shouldAutoDetect = resolvedConfig.autoDetectUnlabeledWalls ?? indexed.length === 0;
     const activeTargets = shouldAutoDetect
       ? indexBg3dCutawayTargets(root, { room, includeUnlabeledWalls: true })
-      : namedTargets;
-    ensureCaptured(activeTargets);
+      : indexed;
     cachedTargets = activeTargets;
     const evaluation = evaluateCameraWallCutaway({ camera, room, config: resolvedConfig });
     const hiddenRoles = new Set<Bg3dCutawayWallRole>(evaluation.hiddenWalls);
@@ -588,21 +627,26 @@ export function createBg3dWallCutawayRuntime(
       if (visitedNodes.has(target.object)) continue;
       visitedNodes.add(target.object);
 
-      const original = originals.get(target.object);
-      if (!original) continue;
-
+      const previous = originals.get(target.object);
       const meshFlag = isMeshObject(target.object);
       if (meshFlag) updatedMeshCount += 1;
 
       if (hiddenRoles.has(target.role)) {
+        const original = previous ?? wallStates.get(target.object) ?? captureOriginalState(target.object);
+        if (!previous) {
+          originals.set(target.object, original);
+          wallStates.set(target.object, original);
+        }
+        original.owners.set(owner, resolvedConfig);
         const result = hideObjectWithShadowPolicy(target.object, original, resolvedConfig);
         if (meshFlag) {
           hiddenMeshCount += 1;
           if (result.shadowPreserved) shadowCasterPreservedMeshCount += 1;
         }
-      } else {
-        restoreObjectState(target.object, original);
-      }
+      } else if (previous) release(target.object, previous, false);
+    }
+    for (const [node, original] of originals) {
+      if (!visitedNodes.has(node)) release(node, original, true);
     }
 
     lastEvaluation = evaluation;
@@ -625,12 +669,21 @@ export function createBg3dWallCutawayRuntime(
   };
 }
 
-/** 단발성 적용 도우미(컨트롤러를 즉시 만들어 1회 평가·적용한다). */
+const immediateCutaways = new WeakMap<Bg3dCutawayObjectLike, Bg3dWallCutawayRuntimeController>();
+
+/** 단발성 적용을 반복해도 이전 숨김이 별도 소유자로 남지 않는다. */
 export function applyShadowPreservingWallCutaway(
   root: Bg3dCutawayObjectLike,
   camera: Bg3dCutawayCameraInput,
   room: Bg3dCutawayRoomBounds,
   config?: Partial<Bg3dWallCutawayConfig>,
 ): Bg3dWallCutawayApplyResult {
-  return createBg3dWallCutawayRuntime(root).update(camera, room, config);
+  const runtime = immediateCutaways.get(root) ?? createBg3dWallCutawayRuntime(root);
+  const result = runtime.update(camera, room, config);
+  if (result.evaluation.hiddenWalls.length) immediateCutaways.set(root, runtime);
+  else {
+    immediateCutaways.delete(root);
+    runtime.restoreAll();
+  }
+  return result;
 }
