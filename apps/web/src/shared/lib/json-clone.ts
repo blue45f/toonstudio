@@ -43,7 +43,18 @@ function cloneJsonNode(value: unknown, key: string, seen: WeakSet<object>): unkn
     for (let i = 0; i < keys.length; i += 1) {
       const propKey = keys[i]!;
       const cloned = cloneJsonNode(record[propKey], propKey, seen);
-      if (cloned !== undefined) out[propKey] = cloned;
+      if (cloned !== undefined) {
+        if (propKey === "__proto__") {
+          Object.defineProperty(out, propKey, {
+            value: cloned,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+        } else {
+          out[propKey] = cloned;
+        }
+      }
     }
     return out;
   } finally {
