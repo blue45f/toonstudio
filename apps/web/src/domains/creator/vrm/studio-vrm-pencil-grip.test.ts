@@ -6,6 +6,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
 import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
+import { gripBodySurface } from "./studio-vrm-grip-body-surface";
+import { createIdleGripBodyClearance, idleGripClearanceItems } from "./studio-vrm-idle-grip-body-clearance";
 import { createStudioVrmGripContactPasses } from "./studio-vrm-grip-contact-passes";
 import { buildPencilGeometry } from "./studio-vrm-pencil";
 import { applyFingerRotations, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones } from "./studio-vrm-poser-utils";
@@ -81,6 +83,89 @@ function skinContacts(vrm: VRM, side: "left" | "right", fit: ResolvedPropAttachm
   });
   return contacts;
 }
+
+// 보정에 쓴 볼록 껍질과 별개로 실제 연필 면의 세 모서리가 의상을 뚫는지 양방향으로 잰다.
+function crossesFace(from: THREE.Triangle, to: THREE.Triangle) {
+  const ray = new THREE.Ray();
+  const hit = new THREE.Vector3();
+  for (const [a, b] of [[from.a, from.b], [from.b, from.c], [from.c, from.a]] as const) {
+    ray.origin.copy(a);
+    ray.direction.subVectors(b, a).normalize();
+    if (ray.intersectTriangle(to.a, to.b, to.c, false, hit) && a.distanceToSquared(hit) <= a.distanceToSquared(b)) return true;
+  }
+  return false;
+}
+
+function cutsCloth(vrm: VRM, hand: THREE.Object3D, fit: ResolvedPropAttachment) {
+  const local = new THREE.Quaternion().setFromEuler(new THREE.Euler(...fit.rotationDeg.map(THREE.MathUtils.degToRad)));
+  const direction = hand.getWorldQuaternion(new THREE.Quaternion()).multiply(local);
+  const origin = hand.localToWorld(new THREE.Vector3(...fit.socketPosition))
+    .sub(new THREE.Vector3(...fit.anchor.position).multiplyScalar(fit.scale).applyQuaternion(direction));
+  const space = new THREE.Matrix4().compose(origin, direction, new THREE.Vector3().setScalar(fit.scale)).invert();
+  const parts = faces.map(face => ({ face, box: new THREE.Box3().setFromPoints([face.a, face.b, face.c]) }));
+  const region = parts.reduce((box, part) => box.union(part.box), new THREE.Box3());
+  const surface = gripBodySurface(vrm, space, region, true);
+  let step = surface.next();
+  while (!step.done) step = surface.next();
+  return step.value.faces.some(({ triangle, bounds }) => parts.some(({ box, face }) => box.intersectsBox(bounds)
+    && (crossesFace(face, triangle) || crossesFace(triangle, face))));
+}
+
+describe("의상과 연필 사이의 간격", () => {
+  it.each([
+    ["sample", "leftHand", "primary", 1, 0.003],
+    ["sample", "rightHand", "writing-grip", 1, 0],
+    ["toonstudio-hero-v1/rofan-empress", "rightHand", "primary", 4, 0],
+  ] as const)("%s의 %s에 든 %s 연필을 옷 밖으로 옮기고 해제하면 원래 팔로 복귀한다", async (name, bone, anchorId, deltaScale, shift) => {
+    const vrm = await load(name);
+    try {
+      const metrics = measureVrmPropRigMetrics(vrm);
+      const hand = vrm.humanoid.getNormalizedBoneNode(bone);
+      const finger = vrm.humanoid.getNormalizedBoneNode(bone === "leftHand" ? "leftIndexProximal" : "rightIndexProximal");
+      const def = propDefById("pencil");
+      const base = createPropInstance("pencil", "held");
+      if (!def || !base?.rig || !hand || !finger) throw new Error("연필 또는 손가락 누락");
+      const prop = { ...base, bone, rig: { ...base.rig, anchorId, deltaScale, deltaPosition: [shift, 0, 0] as const } };
+      const input = JSON.stringify(prop);
+      const pose = pickNaturalIdlePose(name === "sample" ? "sample-vrm" : name);
+      applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
+      applyFingerRotations(vrm, createAutoGripFingerOverrides([prop], propDefById, metrics));
+      correctVrmHangingHandPalmTwist(vrm);
+      vrm.update(0);
+      const fit = resolvePropAttachment(def, prop, metrics);
+      const start = hand.getWorldPosition(new THREE.Vector3());
+      const rotation = hand.getWorldQuaternion(new THREE.Quaternion());
+      const digit = finger.quaternion.clone();
+      expect(cutsCloth(vrm, hand, fit)).toBe(true);
+      expect(idleGripClearanceItems([prop], metrics, pose.id)).toEqual([prop]);
+      expect(idleGripClearanceItems([prop], metrics, "manual")).toEqual([]);
+      expect(createIdleGripBodyClearance(vrm, prop, metrics, null, [bone])).toBeNull();
+      for (const edit of [
+        { deltaPosition: [0.012, 0, 0] }, { deltaRotationDeg: [0, 0, 1] }, { autoFingerPose: false },
+      ] as const) {
+        const custom = { ...prop, rig: { ...prop.rig, ...edit } };
+        expect(idleGripClearanceItems([custom], metrics, pose.id)).toEqual([]);
+      }
+      const pass = createIdleGripBodyClearance(vrm, prop, metrics, null, []);
+      if (!pass) throw new Error("연필과 의상 보정이 연결되지 않았습니다.");
+      expect(pass.runUntil(-Infinity)).toBe(false);
+      expect(hand.getWorldPosition(new THREE.Vector3()).distanceTo(start)).toBeLessThan(1e-8);
+      pass.run();
+      vrm.update(0);
+      expect(cutsCloth(vrm, hand, fit)).toBe(false);
+      expect(hand.getWorldPosition(new THREE.Vector3()).distanceTo(start)).toBeLessThan(name === "sample" ? 0.02 : 0.24);
+      expect(hand.getWorldQuaternion(new THREE.Quaternion()).angleTo(rotation)).toBeLessThanOrEqual(Math.PI / 6 + 1e-6);
+      expect(finger.quaternion.angleTo(digit)).toBeLessThan(1e-6);
+      expect(pass.runUntil(-Infinity)).toBe(true);
+      expect(pass.release()).toBe(true);
+      expect(hand.getWorldPosition(new THREE.Vector3()).distanceTo(start)).toBeLessThan(1e-8);
+      expect(hand.getWorldQuaternion(new THREE.Quaternion()).angleTo(rotation)).toBeLessThan(1e-6);
+      expect(JSON.stringify(prop)).toBe(input);
+    } finally {
+      VRMUtils.deepDispose(vrm.scene);
+    }
+  });
+});
 
 describe("연필을 쥔 손", () => {
   it("팔이 흔들려도 손목과 잠근 검지는 그대로 두고 엄지와 중지만 보정한다", async () => {

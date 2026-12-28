@@ -31,6 +31,11 @@ export function useStudioVrmIdleGripClearance(
     const ticket = intent?.attach(invalidate) ?? createStudioVrmGripSettlement(vrm, invalidate);
     const generation = { ticket, loads: 0, arms: false, fingers: false, deadline: 0 };
     status.current = generation;
+    for (const item of eligible) {
+      if (item.propId !== "pencil") continue;
+      const pass = createIdleGripBodyClearance(vrm, item, metrics, null, locked);
+      if (pass) active.current.push(pass);
+    }
     for (const id of new Set(eligible.map(item => item.propId))) {
       const geometry = propDefById(id)?.geometrySource;
       if (geometry?.kind !== "gltf") continue;

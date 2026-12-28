@@ -1,6 +1,9 @@
 /** +Y가 흑연심 방향이다. 손 소켓과 육각 몸통이 같은 미터 단위 치수를 쓴다. */
 export const PENCIL_GRIP_Y = 0.058;
 export const PENCIL_BARREL_RADIUS = 0.005;
+export const PENCIL_ERASER_END = -0.070;
+export const PENCIL_SHARPENED_START = 0.070;
+export const PENCIL_GRAPHITE_END = 0.101;
 
 type PencilFactory = Pick<typeof import("three"), "BufferGeometry" | "Float32BufferAttribute">;
 type Rgb = readonly [number, number, number];
@@ -29,7 +32,7 @@ const directions = Array.from({ length: 24 }, (_, i) => {
 
 export function buildPencilGeometry(three: PencilFactory, paint: string) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
-  let base = { y: -0.070, radius: 0, hexagonal: false };
+  let base = { y: PENCIL_ERASER_END, radius: 0, hexagonal: false };
 
   // 같은 모서리에서도 면마다 법선과 색을 따로 둔다. 양 끝의 축점은 삼각형 하나만 만든다.
   function band(y: number, radius: number, finish: Finish, hexagonal = false) {
@@ -54,7 +57,7 @@ export function buildPencilGeometry(three: PencilFactory, paint: string) {
   }
 
   // 둥근 분홍 지우개와 두 줄로 눌러 고정한 금속 띠. 얇은 반사광은 작은 컷에서도 남긴다.
-  band(-0.070, 0.0035, linearColor("#ffc1b5"));
+  band(PENCIL_ERASER_END, 0.0035, linearColor("#ffc1b5"));
   band(-0.0693, 0.0042, linearColor("#fba399"));
   band(-0.061, 0.0042, linearColor("#ea827d"));
   band(-0.0605, 0.0042, linearColor("#af4f58"));
@@ -74,11 +77,11 @@ export function buildPencilGeometry(three: PencilFactory, paint: string) {
   // 도색 면과 깎인 나무결만 명암을 달리하고 심까지 연속해서 가늘어진다.
   const lacquer = linearColor(paint);
   const facets = [1, 0.86, 0.70, 0.82, 0.95, 0.88];
-  band(0.070, PENCIL_BARREL_RADIUS, i => shade(lacquer, facets[Math.floor(i / 4)]), true);
+  band(PENCIL_SHARPENED_START, PENCIL_BARREL_RADIUS, i => shade(lacquer, facets[Math.floor(i / 4)]), true);
   const cedar = linearColor("#f5cf9b");
   band(0.094, 0.0011, i => shade(cedar, [0.77, 0.93, 1, 0.88][i % 4]));
   const graphite = linearColor("#42465a");
-  band(0.101, 0, i => shade(graphite, i % 6 === 0 ? 1 : 0.48));
+  band(PENCIL_GRAPHITE_END, 0, i => shade(graphite, i % 6 === 0 ? 1 : 0.48));
 
   const geometry = new three.BufferGeometry();
   geometry.setAttribute("position", new three.Float32BufferAttribute(positions, 3));
