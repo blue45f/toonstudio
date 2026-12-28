@@ -223,9 +223,9 @@ function buildBrotliHeaders(
   headers.set("etag", brotliEtag);
   headers.set("content-encoding", "br");
   headers.set("x-toonstudio-wasm-cas-encoding", "br");
-  // Prevent Cloudflare Zone CDN from collapsing Vary: Accept-Encoding or re-transforming R2 .br
-  // payloads while keeping Worker edge caches and long-lived browser immutable caching intact.
-  headers.set("cloudflare-cdn-cache-control", "no-store");
+  // Keep Vary: Accept-Encoding + encodeBody: "manual" (with .manual-br cache key isolation)
+  // so Cloudflare Workers does not double-compress R2 .br bytes, without setting
+  // cloudflare-cdn-cache-control: no-store (which causes caches.default.put to drop every entry).
   appendVaryToken(headers, "Accept-Encoding");
   return { headers, brotliEtag };
 }
@@ -292,7 +292,6 @@ async function matchR2EdgeCache(
     const headers = new Headers(cached.headers);
     if (descriptor.supportsPrecompressedBrotli) {
       appendVaryToken(headers, "Accept-Encoding");
-      headers.set("cloudflare-cdn-cache-control", "no-store");
     }
     const storedContentRange = headers.get(R2_CACHED_CONTENT_RANGE_HEADER);
     const storedContentLength = headers.get(R2_CACHED_CONTENT_LENGTH_HEADER);
@@ -613,7 +612,6 @@ export async function readR2ObjectResponse(
     const headers = r2AssetResponseHeaders(object, descriptor, partial);
     if (descriptor.supportsPrecompressedBrotli) {
       appendVaryToken(headers, "Accept-Encoding");
-      headers.set("cloudflare-cdn-cache-control", "no-store");
     }
     if (matchesIfNoneMatch(request, object.httpEtag)) {
       if (method !== "HEAD") {
