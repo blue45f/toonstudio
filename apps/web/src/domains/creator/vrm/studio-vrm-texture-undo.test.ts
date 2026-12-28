@@ -332,7 +332,7 @@ describe("studio-vrm-texture-undo lifecycle", () => {
     expect(target).toEqual(original);
   });
 
-  it("releases each COW tile snapshot immediately during finish() while keeping undo/redo exact", () => {
+  it("releases COW tile snapshots after successful finish() while keeping undo/redo exact", () => {
     const target = seededBuffer(SIZE);
     const original = target.slice();
     const recorder = paintWithRecording(target, [
@@ -343,11 +343,8 @@ describe("studio-vrm-texture-undo lifecycle", () => {
     const tileCount = recorder.recordedTileCount;
     expect(tileCount).toBeGreaterThanOrEqual(2);
 
-    const deleteSpy = vi.spyOn(Map.prototype, "delete");
     const entry = recorder.finish();
     expect(entry).not.toBeNull();
-    expect(deleteSpy).toHaveBeenCalledTimes(tileCount);
-    deleteSpy.mockRestore();
 
     // 완료 뒤 snapshots가 비워졌으므로 cancel()은 아무 타일도 건드리지 않는다.
     expect(recorder.cancel()).toBe(0);
@@ -357,6 +354,40 @@ describe("studio-vrm-texture-undo lifecycle", () => {
     expect(buffersEqual(target, original)).toBe(true);
     expect(applyStudioVrmTextureUndoEntry(target, SIZE, entry!, "redo")).toBe(true);
     expect(buffersEqual(target, painted)).toBe(true);
+  });
+
+  it("keeps every COW tile for exact cancel() when a later finish() copy throws", () => {
+    const target = seededBuffer(SIZE);
+    const original = target.slice();
+    const recorder = paintWithRecording(target, [
+      { ...DAB, x: 16, y: 16 },
+      { ...DAB, x: 100, y: 100 },
+    ]);
+    expect(recorder.recordedTileCount).toBe(2);
+    expect(buffersEqual(target, original)).toBe(false);
+
+    const readSource = target.subarray.bind(target);
+    const secondTileRowOffset = 64 * SIZE.width * 4;
+    let firstTileRows = 0;
+    let lateCopyAttempts = 0;
+    const copySpy = vi.spyOn(target, "subarray").mockImplementation((begin, end) => {
+      if ((begin ?? 0) >= secondTileRowOffset) {
+        lateCopyAttempts += 1;
+        throw new Error("synthetic late texture copy failure");
+      }
+      firstTileRows += 1;
+      return readSource(begin, end);
+    });
+    try {
+      expect(recorder.finish()).toBeNull();
+      expect(firstTileRows).toBeGreaterThan(0);
+      expect(lateCopyAttempts).toBe(1);
+    } finally {
+      copySpy.mockRestore();
+    }
+
+    expect(recorder.cancel()).toBe(2);
+    expect(buffersEqual(target, original)).toBe(true);
   });
 
   it("keeps snapshots intact for cancel() when finish() fails peak admission", () => {
