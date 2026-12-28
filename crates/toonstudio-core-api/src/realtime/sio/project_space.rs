@@ -505,7 +505,7 @@ fn handle_leave_locked(guard: &mut HubInner, conn_id: &str) -> Value {
     ack_ok(json!({ "left": true }))
 }
 
-fn parse_subject(value: Option<&Value>) -> Option<String> {
+pub(crate) fn parse_subject(value: Option<&Value>) -> Option<String> {
     let obj = require_strict_object(value?, &["kind", "projectId"])?;
     if obj.get("kind")?.as_str()? != "project-space" {
         return None;

@@ -281,6 +281,20 @@ impl CoreState {
                 config.studio_live_voice_enabled,
             );
             hub.set_auth_session_secret(&config.auth_session_secret);
+            if config.is_pg17_domain_enabled("studio-live") {
+                if let Some(pool) = pg_rw.as_ref() {
+                    hub.set_lock_store(Arc::new(
+                        crate::realtime::sio::pg17_adapters::Pg17LiveLockStore::new(Arc::clone(
+                            pool,
+                        )),
+                    ));
+                    hub.set_room_authorizer(Arc::new(
+                        crate::realtime::sio::pg17_adapters::Pg17RoomAuthorizer::new(Arc::clone(
+                            pool,
+                        )),
+                    ));
+                }
+            }
             Arc::new(hub)
         };
         let state = Self {

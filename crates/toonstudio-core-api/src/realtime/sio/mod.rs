@@ -8,6 +8,7 @@ pub mod eio;
 pub mod gesture_preview;
 pub mod lock_leases;
 pub mod packet;
+pub mod pg17_adapters;
 pub mod project_space;
 pub mod room_types;
 pub mod screen_share;

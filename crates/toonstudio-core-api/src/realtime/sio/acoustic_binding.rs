@@ -16,7 +16,6 @@ const STUDIO_LIVE_JWT_ISSUER: &str = "toonstudio";
 const STUDIO_LIVE_JWT_AUDIENCE: &str = "toonstudio-studio-live";
 const STUDIO_LIVE_AUTH_TICKET_MAX_TTL_SECS: u64 = 60;
 const MAX_TICKET_LEN: usize = 4_096;
-const MAX_CLIENT_INSTANCE_ID_CHARS: usize = 80;
 const MAX_SUB_CHARS: usize = 512;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,18 +76,6 @@ fn is_uuid_any(raw: &str) -> bool {
         && b.iter()
             .enumerate()
             .all(|(i, &ch)| matches!(i, 8 | 13 | 18 | 23) || ch.is_ascii_hexdigit())
-}
-
-pub(super) fn validate_client_instance_id(raw: Option<&Value>) -> Option<String> {
-    let s = raw?.as_str()?;
-    if s.is_empty()
-        || s != s.trim()
-        || s.chars().count() > MAX_CLIENT_INSTANCE_ID_CHARS
-        || has_control_chars(s)
-    {
-        return None;
-    }
-    Some(s.to_string())
 }
 
 /// `studio-live-auth-ticket` HS256 JWT(`aud=toonstudio-studio-live`) 검증.
@@ -254,11 +241,12 @@ impl super::server::RealtimeHub {
             || conn.user_id != user_id
             || conn.session_version != Some(session_version)
             || conn.session_expires_at_ms.is_some_and(|exp| exp <= now_ms)
-            || conn.client_instance_id.as_deref() != Some(client_instance_id)
+            || conn.meta.client_instance_id.as_deref() != Some(client_instance_id)
         {
             return None;
         }
         let joined_at = conn
+            .meta
             .joined_at
             .as_deref()
             .filter(|ts| is_valid_binding_timestamp(ts))?;

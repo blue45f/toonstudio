@@ -7,16 +7,14 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use crate::aes_gcm::VerifiedSession;
-use crate::crypto::{format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
+use crate::crypto::{random_uuid_v4, unix_timestamp_ms};
 use crate::realtime::crdt_bridge::CrdtRoomState;
 use crate::realtime::signal::relay::{
     build_stamped_direct_relay_event, build_stamped_signal_event, check_signal_rate_limit,
     room_key_for_work, validate_direct_relay_payload, validate_signal_payload,
     verify_same_room_delivery,
 };
-use crate::realtime::sio::acoustic_binding::{
-    resolve_connect_verified_session, validate_client_instance_id,
-};
+use crate::realtime::sio::acoustic_binding::resolve_connect_verified_session;
 use crate::realtime::sio::eio::EioPacket;
 use crate::realtime::sio::packet::{normalize_nsp, SioPacket, SioPacketKind};
 use crate::realtime::sio::{
@@ -31,6 +29,7 @@ use crate::realtime::sio::{
         release_connection_locks_locked, LockLeaseState, STUDIO_LIVE_LOCK_PROTOCOL_VERSION,
         STUDIO_LIVE_LOCK_REVISION_VERSION,
     },
+    pg17_adapters::{evaluate_pre_join_auth, JoinAuthContext, PreJoinAuthOutcome, RoomAuthorizer},
     project_space::{cleanup_project_space_connection_locked, ProjectSpaceRegistry},
     room_types::{RateLimitLedger, RoomConnectionMeta, SioHandlerAck},
     screen_voice::{
@@ -48,8 +47,6 @@ pub(crate) struct ConnectionEntry {
     pub(crate) nsp: String,
     pub(crate) user_id: String,
     pub(crate) display_name: String,
-    pub(crate) client_instance_id: Option<String>,
-    pub(crate) joined_at: Option<String>,
     pub(crate) session_version: Option<i64>,
     pub(crate) session_expires_at_ms: Option<u64>,
     pub(crate) rooms: BTreeSet<String>,
@@ -86,6 +83,7 @@ pub(crate) struct HubInner {
     pub(crate) project_spaces: ProjectSpaceRegistry,
     pub(crate) crdt_wire: CrdtWireState,
     pub(crate) lock_leases: LockLeaseState,
+    pub(crate) room_authorizer: Option<Arc<dyn RoomAuthorizer>>,
     next_actor_seed: u32,
 }
 
@@ -172,12 +170,41 @@ impl RealtimeHub {
     }
 
     pub fn handle_sio_packet(&self, eio_sid: &str, pkt: SioPacket, binaries: &[Vec<u8>]) {
+        let nsp = normalize_nsp(&pkt.nsp);
+        let pre_join = if matches!(pkt.kind, SioPacketKind::Event | SioPacketKind::BinaryEvent) {
+            pkt.event_name_and_args().and_then(|(ev, args)| {
+                if !matches!(ev, "studio:join" | "studio:project-space:join") {
+                    return None;
+                }
+                let payload = args.first().cloned().unwrap_or(Value::Null);
+                let ctx = {
+                    let guard = self.inner.lock().ok()?;
+                    let authorizer = guard.room_authorizer.clone()?;
+                    let conn_id = guard
+                        .eio_sessions
+                        .get(eio_sid)
+                        .and_then(|s| s.nsp_connections.get(&nsp))
+                        .cloned()?;
+                    let conn = guard.connections.get(&conn_id)?;
+                    JoinAuthContext {
+                        conn_id,
+                        user_id: conn.user_id.clone(),
+                        session_version: conn.session_version,
+                        session_expires_at_ms: conn.session_expires_at_ms,
+                        authorizer,
+                    }
+                };
+                Some(evaluate_pre_join_auth(ctx, ev, &payload, unix_timestamp_ms()))
+            })
+        } else {
+            None
+        };
+
         let mut outgoing: Vec<(ClientSink, Vec<OutboundFrame>)> = Vec::new();
         {
             let Ok(mut guard) = self.inner.lock() else {
                 return;
             };
-            let nsp = normalize_nsp(&pkt.nsp);
             match pkt.kind {
                 crate::realtime::sio::packet::SioPacketKind::Connect => {
                     self.handle_connect_locked(&mut guard, eio_sid, &nsp, &pkt, &mut outgoing);
@@ -197,6 +224,7 @@ impl RealtimeHub {
                         &nsp,
                         &pkt,
                         binaries,
+                        pre_join,
                         &mut outgoing,
                     );
                 }
@@ -282,8 +310,6 @@ impl RealtimeHub {
                 nsp: nsp.to_string(),
                 user_id,
                 display_name,
-                client_instance_id: None,
-                joined_at: None,
                 session_version,
                 session_expires_at_ms,
                 rooms: BTreeSet::new(),
@@ -304,6 +330,7 @@ impl RealtimeHub {
         ));
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn handle_event_locked(
         &self,
         guard: &mut HubInner,
@@ -311,6 +338,7 @@ impl RealtimeHub {
         nsp: &str,
         pkt: &SioPacket,
         binaries: &[Vec<u8>],
+        pre_join: Option<PreJoinAuthOutcome>,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
         let Some(conn_id) = guard
@@ -328,6 +356,60 @@ impl RealtimeHub {
             Some(c) => c.sink.clone(),
             None => return,
         };
+        if let Some(outcome) = pre_join {
+            let now_ms = unix_timestamp_ms();
+            match outcome {
+                PreJoinAuthOutcome::NotNeeded => {}
+                PreJoinAuthOutcome::Denied(err_ack) => {
+                    if event_name == "studio:project-space:join" {
+                        if let Some(pid) = super::project_space::parse_subject(payload.get("subject")) {
+                            guard.project_spaces.revoke_grant(&conn_id, &pid);
+                        }
+                    }
+                    if let Some(ack_id) = pkt.id {
+                        outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![err_ack]).encode()))]));
+                    }
+                    return;
+                }
+                PreJoinAuthOutcome::WorkAuthorized { conn_id: expected_id, user_id, session_version, grant } => {
+                    let valid = guard.connections.get_mut(&conn_id).is_some_and(|c| {
+                        let ok = c.connection_id == expected_id
+                            && c.user_id == user_id
+                            && c.session_version == Some(session_version)
+                            && c.session_expires_at_ms.is_some_and(|exp| exp > now_ms);
+                        if ok {
+                            c.meta.role = grant.role;
+                            c.meta.capabilities = grant.capabilities;
+                        }
+                        ok
+                    });
+                    if !valid {
+                        if let Some(ack_id) = pkt.id {
+                            let err = super::room_types::ack_err("forbidden", "이 작업실에 참가할 권한이 없어요.");
+                            outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![err]).encode()))]));
+                        }
+                        return;
+                    }
+                }
+                PreJoinAuthOutcome::ProjectSpaceAuthorized { conn_id: expected_id, user_id, session_version, grant } => {
+                    let valid = guard.connections.get(&conn_id).is_some_and(|c| {
+                        c.connection_id == expected_id
+                            && c.user_id == user_id
+                            && c.session_version == Some(session_version)
+                            && c.session_expires_at_ms.is_some_and(|exp| exp > now_ms)
+                    });
+                    if !valid {
+                        guard.project_spaces.revoke_grant(&conn_id, &grant.project_id);
+                        if let Some(ack_id) = pkt.id {
+                            let err = super::room_types::ack_err("forbidden", "프로젝트 공간에 참가할 수 없어요.");
+                            outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![err]).encode()))]));
+                        }
+                        return;
+                    }
+                    guard.project_spaces.grant(grant);
+                }
+            }
+        }
 
         let mut deferred_broadcasts: Vec<(ClientSink, Vec<OutboundFrame>)> = Vec::new();
         let ack_value = match event_name {
@@ -390,19 +472,10 @@ impl RealtimeHub {
         let state_version = room.crdt.state_version;
         let locks: Value = serde_json::to_value(&room.cut_locks).unwrap_or(json!({}));
         let peer_ids: Vec<String> = room.members.iter().cloned().collect();
-        let has_client_instance_key = payload.get("clientInstanceId").is_some();
-        let client_instance_id = validate_client_instance_id(payload.get("clientInstanceId"));
-
         if let Some(conn) = guard.connections.get_mut(conn_id) {
             conn.rooms.insert(room_key.clone());
-            if has_client_instance_key {
-                conn.client_instance_id = client_instance_id;
-            }
-            if newly_joined || conn.joined_at.is_none() {
-                conn.joined_at = Some(format_iso8601_utc(unix_timestamp_ms()));
-            }
         }
-        RealtimeHub::update_connection_join_meta(guard, conn_id, payload);
+        RealtimeHub::update_connection_join_meta(guard, conn_id, payload, newly_joined);
         let (nsp, user_id, display_name) = match guard.connections.get(conn_id) {
             Some(c) => (c.nsp.clone(), c.user_id.clone(), c.display_name.clone()),
             None => return json!({ "ok": false }),
@@ -463,7 +536,7 @@ impl RealtimeHub {
             conn.rooms.remove(&room_key);
             conn.held_locks.retain(|(rk, _)| rk != &room_key);
             if conn.rooms.is_empty() {
-                conn.joined_at = None;
+                conn.meta.joined_at = None;
             }
         }
         if let Some(room) = guard.rooms.get_mut(&room_key) {

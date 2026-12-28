@@ -101,35 +101,31 @@ impl VoiceMembership {
 
 #[derive(Debug, Clone)]
 pub struct RoomConnectionMeta {
-    pub client_instance_id: String,
+    pub client_instance_id: Option<String>,
     pub role: ParticipantRole,
     pub capabilities: ParticipantCapabilities,
     pub state: String,
     pub page_id: Option<String>,
     pub tool: Option<String>,
     pub sharing_screen: bool,
-    pub joined_at: String,
+    pub joined_at: Option<String>,
     pub updated_at: String,
     pub active_screen_share: Option<ActiveScreenShare>,
     pub voice_member: Option<VoiceMembership>,
 }
 
 impl RoomConnectionMeta {
-    pub fn new(connection_id: &str) -> Self {
+    pub fn new(_connection_id: &str) -> Self {
         let now = format_iso8601_utc(unix_timestamp_ms());
-        let client_instance_id = connection_id
-            .chars()
-            .take(MAX_CLIENT_INSTANCE_ID_LEN)
-            .collect();
         Self {
-            client_instance_id,
+            client_instance_id: None,
             role: ParticipantRole::Viewer,
             capabilities: ParticipantCapabilities::view_only(),
             state: "active".to_string(),
             page_id: None,
             tool: None,
             sharing_screen: false,
-            joined_at: now.clone(),
+            joined_at: None,
             updated_at: now,
             active_screen_share: None,
             voice_member: None,
@@ -137,9 +133,13 @@ impl RoomConnectionMeta {
     }
 
     pub fn public_participant_json(&self, connection_id: &str, display_name: &str) -> Value {
+        let fallback_instance: String = connection_id
+            .chars()
+            .take(MAX_CLIENT_INSTANCE_ID_LEN)
+            .collect();
         json!({
             "connectionId": connection_id,
-            "clientInstanceId": self.client_instance_id,
+            "clientInstanceId": self.client_instance_id.as_deref().unwrap_or(&fallback_instance),
             "name": display_name,
             "role": self.role.as_str(),
             "capabilities": self.capabilities.to_json(),
@@ -147,7 +147,7 @@ impl RoomConnectionMeta {
             "pageId": self.page_id,
             "tool": self.tool,
             "sharingScreen": self.sharing_screen,
-            "joinedAt": self.joined_at,
+            "joinedAt": self.joined_at.as_deref().unwrap_or(&self.updated_at),
             "updatedAt": self.updated_at,
         })
     }
@@ -367,17 +367,23 @@ impl RealtimeHub {
         true
     }
 
-    pub(crate) fn update_connection_join_meta(guard: &mut HubInner, conn_id: &str, payload: &Value) {
+    pub(crate) fn update_connection_join_meta(
+        guard: &mut HubInner,
+        conn_id: &str,
+        payload: &Value,
+        newly_joined: bool,
+    ) {
         let Some(conn) = guard.connections.get_mut(conn_id) else {
             return;
         };
         let now_iso = format_iso8601_utc(unix_timestamp_ms());
-        conn.meta.joined_at = now_iso.clone();
+        if newly_joined || conn.meta.joined_at.is_none() {
+            conn.meta.joined_at = Some(now_iso.clone());
+        }
         conn.meta.updated_at = now_iso;
-        if let Some(instance_id) =
-            parse_bounded_identifier(payload.get("clientInstanceId"), MAX_CLIENT_INSTANCE_ID_LEN)
-        {
-            conn.meta.client_instance_id = instance_id;
+        if payload.get("clientInstanceId").is_some() {
+            conn.meta.client_instance_id =
+                parse_bounded_identifier(payload.get("clientInstanceId"), MAX_CLIENT_INSTANCE_ID_LEN);
         }
     }
 }
