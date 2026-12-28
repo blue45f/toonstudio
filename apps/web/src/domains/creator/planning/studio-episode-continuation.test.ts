@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appendStudioEpisodeDraft, episodeContinuationSource, episodeDisplayTitle, episodeSynopsisDraft, readPlannedScripts, scriptFromEpisodePlan } from "./studio-episode-continuation";
+import { episodeDisplayTitle } from "./story-continuation";
+import { appendStudioEpisodeDraft, episodeContinuationSource, episodeSynopsisDraft, readPlannedScripts, scriptFromEpisodePlan } from "./studio-episode-continuation";
 import { ensureStudioProjectPlanning, readStudioProjectPlanning, writeStudioProjectPlanning } from "./studio-planning-store";
 
 const project = "episode-planning";

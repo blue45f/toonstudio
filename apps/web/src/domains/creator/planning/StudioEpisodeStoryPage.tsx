@@ -34,8 +34,8 @@ import {
   type PlotDevelopmentSuggestion,
 } from "./studio-plot-development";
 
-import { episodeContinuationSource, episodeDisplayTitle, episodeSynopsisDraft } from "./studio-episode-continuation";
-import type { EpisodeSequenceDraft, StoryDraft } from "./story-continuation";
+import { episodeContinuationSource, episodeSynopsisDraft } from "./studio-episode-continuation";
+import { episodeDisplayTitle, type EpisodeSequenceDraft, type StoryDraft } from "./story-continuation";
 import { MAX_STORY_CHAPTERS } from "./story-adaptation";
 import { MAX_STORY_PANELS } from "./story-panel-count";
 import { useEpisodeTarget, useSynopsisFields } from "./use-synopsis-fields";
@@ -489,7 +489,7 @@ function EpisodeSynopsisEditor({
       </div>
       {!canExtend && !cannotSave && <p className="mt-2 text-sm text-fg-2">{bt("시즌이 초안 상태여야 해요. 확정한 회차는 내용을 바꾸지 않고 이어 쓸 수 있어요.", "The season must be a draft. Leave finalized episodes unchanged to continue from them.")}</p>}
       {continuing === "sequence" && <Suspense fallback={<p role="status">{bt("전개 도구를 여는 중…", "Opening the episode planner…")}</p>}>
-        <LazyEpisodeSequence projectId={season.projectId} sourceId={plan.episodeId} available={MAX_STORY_CHAPTERS}
+        <LazyEpisodeSequence key={JSON.stringify([season.projectId, plan.episodeId])} projectId={season.projectId} sourceId={plan.episodeId} available={MAX_STORY_CHAPTERS}
           source={episodeContinuationSource(season, plans, draft)} season={{ saveCurrent: dirty, original: plan, season, plans }}
           canAppend={canExtend} onCancel={() => { onSequenceChange(null); setContinuing(null); }} onCreate={rows => {
             if (!canExtend || !onAppendEpisode(draft, rows)) return false;

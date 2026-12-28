@@ -3,23 +3,12 @@ import type { StudioProjectDiagnosticSourceStorage } from "../project/project-di
 import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, resizeAdaptationPlan } from "./story-adaptation";
 import { MAX_STORY_PANELS, previewStoryPanelCount } from "./story-panel-count";
 import { readStoryScriptLines } from "./story-beats/story-script-parser";
-import type { EpisodeSequenceDraft, StoryContinuationSource, StoryDraft } from "./story-continuation";
+import { episodeDisplayTitle, type EpisodeSequenceDraft, type StoryContinuationSource, type StoryDraft } from "./story-continuation";
 import { deriveNextEpisodeOpeningDraft, type EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {
   readStudioProjectPlanning, writeStudioProjectPlanning, type StudioPlanningEventTarget, type StudioProjectPlanningState,
 } from "./studio-planning-store";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
-
-/** 기획 제목에 작가가 붙인 회차 번호를 목록과 대본에 한 번만 보여 준다. */
-export function episodeDisplayTitle(
-  { episodeNumber, title }: { readonly episodeNumber: number; readonly title: string }, ko = true, separator = " · ",
-) {
-  const text = title.trim();
-  const prefix = ko ? `${episodeNumber}화` : `Episode ${episodeNumber}`;
-  const match = /^(?:(?:제\s*)?(\d+)\s*화|Episode\s+(\d+))(?=$|[\s.·:：—–-])/iu.exec(text);
-  if (match && Number(match[1] ?? match[2]) === episodeNumber) return text;
-  return text ? `${prefix}${separator}${text}` : prefix;
-}
 
 export function episodeContinuationSource(
   season: SeasonPlan, plans: readonly EpisodePlanWithSynopsis[], plan: EpisodePlanWithSynopsis,

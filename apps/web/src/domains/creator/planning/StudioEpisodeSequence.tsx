@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { SeasonPlan } from "@toonstudio/contracts/production";
-import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
+import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStoryStyleAuth } from "./story-beats/use-story-style-auth";
 import {
-  readLastStoryScene, storyEnding, suggestStoryDirection,
+  episodeDisplayTitle, readLastStoryScene, storyEnding, suggestStoryDirection,
   type EpisodeSequenceDraft, type StoryContinuationSource, type StoryDirection,
 } from "./story-continuation";
 import {
@@ -14,7 +14,8 @@ import {
   type SequenceEntry,
 } from "./story-episode-sequence";
 import { MAX_STORY_PANELS } from "./story-panel-count";
-import { episodeDisplayTitle, readPlannedScripts } from "./studio-episode-continuation";
+import { interruptedSequence, sequenceScope, useDraftRecovery, type EpisodeSequenceReview } from "./story-sequence-recovery";
+import { readPlannedScripts } from "./studio-episode-continuation";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { StudioDraftCollection } from "./StudioDraftCollection";
 import { StudioStoryPanelCount } from "./StudioStoryPanelCount";
@@ -39,58 +40,6 @@ interface Props {
   };
   readonly onCreate: (drafts: readonly EpisodeSequenceDraft[]) => boolean;
   readonly onCancel: () => void;
-}
-
-interface Review {
-  readonly rows: readonly SequenceEntry[];
-  readonly snapshot: string;
-  readonly originals: readonly PlanChoice[];
-  readonly edited: boolean;
-  readonly uniquePlans: ReadonlySet<number>;
-}
-
-interface InterruptedDraft {
-  readonly scope: string;
-  readonly quantity: string;
-  readonly panels: string;
-  readonly direction: StoryDirection;
-  readonly lead: string;
-  readonly events: string;
-  readonly finale: string;
-  readonly selected: ReadonlyMap<number, string>;
-  readonly review: Review | null;
-  readonly index: number;
-}
-
-// 화면을 옮기는 동안에만 최근 편집본 한 건을 탭 메모리에 둔다. 원고 저장소에는 쓰지 않는다.
-let interrupted: InterruptedDraft | null = null;
-function forgetDraft() {
-  interrupted = null;
-  listeners.delete(forgetDraft);
-  window.removeEventListener("pagehide", forgetDraft);
-}
-
-function useDraftRecovery(draft: InterruptedDraft, dirty: boolean) {
-  const pending = useRef<InterruptedDraft | null>(null);
-  useEffect(() => {
-    pending.current = dirty ? draft : null;
-  }, [draft, dirty]);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-  useEffect(() => () => {
-    if (!pending.current) return;
-    interrupted = pending.current;
-    listeners.add(forgetDraft);
-    window.addEventListener("pagehide", forgetDraft);
-  }, []);
-  return () => {
-    pending.current = null;
-    if (interrupted?.scope === draft.scope) forgetDraft();
-  };
 }
 
 function reveal(element: HTMLElement | null) {
@@ -149,8 +98,8 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const account = useStoryStyleAuth();
   const [owner] = useState(account);
   const currentOwner = () => owner.actorId === getAuthUserId() && owner.authRevision === getAuthSessionRevision();
-  const scope = JSON.stringify([owner.actorId, owner.authRevision, projectId, Boolean(season), sourceId]);
-  const [resumed] = useState(() => interrupted?.scope === scope ? interrupted : null);
+  const [scope] = useState(() => sequenceScope(projectId, sourceId, Boolean(season)));
+  const [resumed, setResumed] = useState(() => interruptedSequence(scope));
   const [quantity, setQuantity] = useState(resumed?.quantity ?? String(Math.min(3, available)));
   const [panels, setPanels] = useState(resumed?.panels ?? "");
   const [direction, setDirection] = useState<StoryDirection>(() => resumed?.direction ?? suggestStoryDirection(source));
@@ -158,7 +107,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const [events, setEvents] = useState(resumed?.events ?? "");
   const [finale, setFinale] = useState(resumed?.finale ?? "");
   const [selected, setSelected] = useState<ReadonlyMap<number, string>>(() => resumed?.selected ?? new Map());
-  const [review, setReview] = useState<Review | null>(resumed?.review ?? null);
+  const [review, setReview] = useState<EpisodeSequenceReview | null>(resumed?.review ?? null);
   const [index, setIndex] = useState(resumed?.index ?? 0);
   const editor = useRef<HTMLHeadingElement>(null);
   const hasInput = Boolean(lead || events || finale || panels || selected.size);
@@ -185,12 +134,16 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
     }
     return map;
   }, [candidates, countOk, last]);
+  const missing = countOk ? [...selected].find(([n, id]) => n <= last && !groups.get(n)?.some(item => item.plan.episodeId === id)) : undefined;
   const originals = [...groups].flatMap(([n, choices]) => choices.filter(c => selected.get(n) === c.plan.episodeId));
   const ideas = sequenceEvents(events);
   const conflict = originals.find(({ plan }) => ideas[plan.episodeNumber - source.number] || (plan.episodeNumber === last && finale.trim()));
-  const problem = !countOk ? t(`1~${available} 사이의 회차 수를 입력해 주세요.`, `Enter a whole number from 1 to ${available}.`)
+  const problem = !available ? t("이 작품의 대본 목록이 가득 찼어요. 쓰던 내용을 복사해 두세요.", "The chapter list is full. Copy your draft before closing.")
+    : !countOk ? t(`1~${available} 사이의 회차 수를 입력해 주세요.`, `Enter a whole number from 1 to ${available}.`)
     : !panelsOk ? t(`한 화당 1~${MAX_STORY_PANELS}컷을 입력하거나 비워 두세요.`, `Leave blank or enter 1–${MAX_STORY_PANELS} panels.`)
     : ideas.length > count ? t(`사건이 ${ideas.length}화까지 있어요. 회차 수를 늘리거나 줄을 합쳐 주세요.`, `You have ${ideas.length} lines. Increase the count or combine lines.`)
+    : missing ? t(`${missing[0]}화에 선택한 기획을 찾을 수 없어요. 선택을 해제하거나 기획을 다시 골라 주세요.`,
+      `The plan for episode ${missing[0]} is unavailable. Clear the selection or choose another plan.`)
     : conflict ? t(`${conflict.plan.episodeNumber}화에 기획과 직접 쓴 내용이 겹쳐요. 하나를 골라 주세요.`,
       `Episode ${conflict.plan.episodeNumber} has a plan and a new idea. Choose one.`)
     : !ending && !events.trim() && !finale.trim() && originals.length === 0
@@ -209,7 +162,8 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const invalid = issues.findIndex(Boolean);
   const total = review?.rows.reduce((sum, row) => sum + Number(row.count), 0) ?? 0;
   const preview = useMemo(() => current ? sequencePanelPreview(current, ko) : null, [current, ko]);
-  const range = t(`${source.number}~${last}화`, `Episodes ${source.number}–${last}`);
+  const start = review?.rows[0]?.number ?? source.number;
+  const range = t(`${start}~${start + count - 1}화`, `Episodes ${start}–${start + count - 1}`);
 
   const selectRow = (i: number) => {
     setIndex(i);
@@ -265,7 +219,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const leave = (mode: "close" | "restart", confirmed = false) => {
     if (!confirmed && (review?.edited || (mode === "close" && hasInput))) { setDiscard(mode); return; }
     if (mode === "close") { clearDraft(); onCancel(); }
-    else { setReview(null); setError(""); setDiscard(null); }
+    else { setResumed(null); setReview(null); setError(""); setDiscard(null); }
   };
   if (!currentOwner()) return <div role="alert" className="mt-2 text-sm text-fg">
     {t("로그인 상태가 바뀌었어요. 원래 계정에서 다시 열어 주세요.", "The account changed. Reopen with the original account.")}
@@ -306,8 +260,8 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
               className="min-h-11 w-20 rounded-lg border border-line-strong bg-panel px-2 text-center text-base tabular-nums text-fg focus-visible:outline-2 focus-visible:outline-accent"
               min={1} max={available} step={1} value={quantity} aria-invalid={!countOk} onChange={event => setQuantity(event.target.value)} />
           </div>
-          <p className="mt-1 text-xs leading-5 text-fg-2" aria-live="polite">{countOk && `${range} · `}
-            {t(`최대 ${available}화까지 직접 입력`, `Enter up to ${available} episodes`)}</p>
+          {available > 0 && <p className="mt-1 text-xs leading-5 text-fg-2" aria-live="polite">{countOk && `${range} · `}
+            {t(`최대 ${available}화까지 직접 입력`, `Enter up to ${available} episodes`)}</p>}
         </div>
         <label className="min-w-0 font-semibold">{t("한 화 기본 컷 수", "Default panels per episode")}
           <input className={field} type="number" min={1} step={1} max={MAX_STORY_PANELS} inputMode="numeric" value={panels}
@@ -342,6 +296,12 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       </label>
       {groups.size > 0 && <PlanPicker groups={groups} selected={selected} onSelect={setSelected} />}
       {problem && <p role="status" className="text-sm text-fg">{problem}</p>}
+      {missing && <button type="button" className={choice} onClick={() => {
+        const next = new Map(selected);
+        next.delete(missing[0]);
+        setSelected(next);
+        setDiscard(null);
+      }}>{t(`${missing[0]}화 기획 선택 해제`, `Clear plan for episode ${missing[0]}`)}</button>}
       <button type="button" className={buttonClass({ className: action })} disabled={Boolean(problem)} onClick={generate}>
         {t("전개와 대본 미리보기", "Preview outline and scripts")}
       </button>

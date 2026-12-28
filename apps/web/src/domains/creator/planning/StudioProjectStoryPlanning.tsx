@@ -22,7 +22,8 @@ import { ensureStudioProjectWorkspaceState } from "../project/project-workspace-
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { StudioCharacterCoverageMap } from "./StudioCharacterCoverageMap";
 import { StudioCharacterSheetPanel } from "./StudioCharacterSheetPanel";
-import { appendStudioEpisodeDraft, episodeDisplayTitle } from "./studio-episode-continuation";
+import { episodeDisplayTitle } from "./story-continuation";
+import { appendStudioEpisodeDraft } from "./studio-episode-continuation";
 import { StudioEpisodeStoryPage } from "./StudioEpisodeStoryPage";
 import type { ForeshadowSeedDraft } from "./StudioForeshadowLedgerPanel";
 import { StudioReaderReactionQuoteCard } from "./StudioReaderReactionQuoteCard";

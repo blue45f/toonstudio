@@ -4,6 +4,7 @@ import {
   readLastStoryScene, recentScript, storyEnding, type EpisodeSequenceDraft, type StoryContinuationSource,
   type StoryDirection, type StoryDraft,
 } from "./story-continuation";
+import { nextScriptQuote } from "./story-beats/story-script-parser";
 import { minimumPanelCount, previewStoryPanelCount } from "./story-panel-count";
 import { sequenceTurn, storyThread } from "./story-sequence-scenes";
 import { readStudioStorySceneSources } from "./studio-story-scene-source";
@@ -47,7 +48,7 @@ function reviewScript(body: string) {
     const start = second.end + 1;
     const end = body.indexOf("\n", start);
     const line = body.slice(start, end);
-    if (end >= start && end < (source.headings[2]?.start ?? 0)) {
+    if (end >= start && end < (source.headings[2]?.start ?? 0) && !nextScriptQuote(line, null)) {
       return { analysis, summary: line || turn, eventLine: { start, end } };
     }
   }
@@ -94,6 +95,7 @@ function writeEpisode(
   return {
     draft: { title: ko ? `${number}화 · ${sub}` : `Episode ${number} · ${sub}`, body },
     linkedOpening: index > 0 && first ? first : undefined,
+    summary: key,
   };
 }
 
@@ -119,12 +121,12 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput): SequenceEntry
     const plan = planned?.get(number);
     const event = events[i] ?? "";
     if (plan && (event || (i === count - 1 && input.finale.trim()))) return [];
-    const { draft, linkedOpening } = plan ? { draft: plan, linkedOpening: undefined }
+    const { draft, linkedOpening, summary: key } = plan ? { draft: plan, linkedOpening: undefined, summary: undefined }
       : writeEpisode(input, i, opening, lead, place, event, thread);
     const result = reviewScript(draft.body);
     const saved = plan?.targetCutCount;
     const target = saved !== undefined && Number.isSafeInteger(saved) && saved > 0 ? saved : input.defaultPanels;
-    const summary = !plan && input.defaultPanels === 1 && event ? event : result.summary;
+    const summary = input.defaultPanels === 1 && key ? key : result.summary;
     rows.push({ number, draft, ...result, summary, count: String(target ?? result.analysis.beats.length), linkedOpening });
     opening = closing(draft.body);
   }
@@ -158,7 +160,11 @@ export function editSequenceEntry(
       if (lines[1] === following.linkedOpening) {
         lines[1] = opening;
         const updated = lines.join("\n");
-        next[index + 1] = { ...following, draft: { ...following.draft, body: updated }, ...reviewScript(updated), linkedOpening: opening };
+        const review = reviewScript(updated);
+        next[index + 1] = {
+          ...following, draft: { ...following.draft, body: updated }, ...review, linkedOpening: opening,
+          summary: following.summary === following.linkedOpening ? review.summary : following.summary,
+        };
       }
     }
   }

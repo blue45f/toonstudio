@@ -107,8 +107,11 @@ export function useStudioProjectFeatureSuite(
       setState(next);
       setError(null);
       return next;
-    } catch {
-      setError(storageError(locale));
+    } catch (error) {
+      setError(typeof error === "object" && error !== null && "name" in error && error.name === "QuotaExceededError"
+        ? bi("이 기기의 저장 공간이 부족해요. 여러 화를 추가 중이라면 목표 컷 수를 줄이거나 한 화씩 추가해 보세요.",
+          "Device storage is full. For episode groups, try fewer panels or add one episode at a time.")
+        : storageError(locale));
       return null;
     }
   }, [locale, projectId]);

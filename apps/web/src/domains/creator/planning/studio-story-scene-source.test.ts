@@ -22,6 +22,35 @@ describe("회차 대본의 장면 구성", () => {
     expect(writer.stages.scenes.items.map(scene => scene.heading)).toEqual(plan.scenes.map(scene => scene.heading));
     expect(() => buildWriterRoomFromStoryAdaptation({ development, plan, chapterId: "missing" })).toThrow();
   });
+  it("대사 속 숫자와 장면 표기를 대사로 보존하되 실제 다음 장면은 따로 잡는다", () => {
+    const text = "해나: “비밀번호는\n#1234\n\n장면 9 — 이건 대사야.\n잊지 마.”";
+    for (const start of ["", "장면 1 — 방\n"]) {
+      const plan = buildStudioStoryAdaptationPlan(start + text + "\n장면 2 — 마당\n해나가 걸어간다.");
+      expect(plan.scenes).toHaveLength(2);
+      expect(plan.beats[0]?.dialogue).toBe("비밀번호는 #1234 장면 9 — 이건 대사야. 잊지 마.");
+      expect(plan.beats[1]?.summary).toBe("해나가 걸어간다.");
+    }
+  });
+
+  it.each([221, 701, 1500, 4200])("지문과 %i자 대사를 화자부터 마지막 글자까지 남긴다", count => {
+    const text = "가".repeat(count - 1) + "끝";
+    const body = `해나: (숨을 죽인다.) “${text}”`;
+    const plan = buildStudioStoryAdaptationPlan(body);
+    expect(plan.beats[0]?.summary).toMatch(/^해나: \(숨을 죽인다\.\) “/u);
+    expect(plan.beats.map(beat => beat.summary).join("")).toBe(body);
+    expect(plan.beats.map(beat => beat.dialogue).join("")).toBe(text);
+    const writer = buildWriterRoomFromStoryAdaptation({ development: createStudioStoryDevelopmentDocument(), plan });
+    expect(writer.stages["dialogue-sfx"].dialogue.map(item => item.text).join("")).toBe(text);
+  });
+
+  it("닫히지 않은 인용으로 다음 장면을 지우지 않고 따옴표 없는 대사도 말풍선에 남긴다", () => {
+    const body = "장면 1 — 안뜰\n솔: “잠깐\n장면 2 — 바닷가\n유리: 벌써 도착했어. 여기야!\n효과음: 철썩";
+    const plan = buildStudioStoryAdaptationPlan(body);
+    expect(plan.scenes.map(scene => scene.heading)).toEqual(["장면 1 — 안뜰", "장면 2 — 바닷가"]);
+    expect(plan.beats.map(beat => beat.dialogue)).toContain("벌써 도착했어. 여기야!");
+    expect(plan.beats.at(-1)?.dialogue).toBe("");
+  });
+
   it("일반 산문·숫자 목록은 종전대로 처리하고 공백 장면과 65번째 장면을 구분한다", () => {
     expect(["장면을 고른다.", "Scene 13th", "내부에서 문을 닫는다.", "1. 우산", "장면 1의 사람"].map(matchNamedStudioScene)).toEqual([null,null,null,null,null]);
     expect(buildStudioStoryAdaptationPlan("첫 문단.\n\n둘째 문단.").scenes).toHaveLength(2);

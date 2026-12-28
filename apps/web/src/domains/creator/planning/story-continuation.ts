@@ -32,6 +32,17 @@ export interface EpisodeSequenceDraft extends StoryDraft {
   readonly targetCutCount: number;
 }
 
+/** 기획 제목에 작가가 붙인 회차 번호를 목록과 대본에 한 번만 보여 준다. */
+export function episodeDisplayTitle(
+  { episodeNumber, title }: { readonly episodeNumber: number; readonly title: string }, ko = true, separator = " · ",
+) {
+  const text = title.trim();
+  const prefix = ko ? `${episodeNumber}화` : `Episode ${episodeNumber}`;
+  const match = /^(?:(?:제\s*)?(\d+)\s*화|Episode\s+(\d+))(?=$|[\s.·:：—–-])/iu.exec(text);
+  if (match && Number(match[1] ?? match[2]) === episodeNumber) return text;
+  return text ? `${prefix}${separator}${text}` : prefix;
+}
+
 export function nextChapterNumber(chapters: readonly { title: string; episodeNumber?: number }[]): number {
   return chapters.reduce((next, { title, episodeNumber }) => {
     if (episodeNumber !== undefined && Number.isSafeInteger(episodeNumber) && episodeNumber > 0) return Math.max(next, episodeNumber + 1);

@@ -68,6 +68,25 @@ describe("여러 화 전개와 대본", () => {
     expect(rows[0]?.draft.body).not.toContain("승강장");
   });
 
+  it("한 컷짜리 대본은 앞 화의 마지막 대사만 바꿔도 목차에 적은 핵심 사건을 지킨다", () => {
+    const rows = draftEpisodeSequence({ ...input, defaultPanels: 1, events: "문을 연다.\n열쇠를 찾는다." });
+    const before = rows[1]?.summary;
+    const edited = editSequenceEntry(rows, 0, { body: "시계가 멎는다." });
+    expect(edited[1]?.draft.body.split("\n")[1]).toBe("시계가 멎는다.");
+    expect(edited[1]?.summary).toBe(before);
+    expect(edited[1]?.summary).toBe("열쇠를 찾는다.");
+  });
+
+  it("두 번째 장면의 첫 대사가 여러 줄이면 핵심 사건 입력으로 앞부분만 교체하지 않는다", () => {
+    const rows = draftEpisodeSequence(input);
+    const body = "장면 1 — 방\n컵이 깨진다.\n장면 2 — 거리\n해나: “비밀번호는\n#1234\n잊지 마.”\n장면 3 — 옥상\n불이 켜진다.";
+    const row = editSequenceEntry(rows, 0, { body })[0];
+    if (!row) throw new Error("편집할 회차가 없어요.");
+    expect(row.eventLine).toBeUndefined();
+    expect(replaceSequenceEvent(row, "다른 대사")).toBe(body);
+    expect(row.analysis.beats[1]?.dialogue).toBe("비밀번호는 #1234 잊지 마.");
+  });
+
   it("사건 칸을 비웠다가 입력해도 다음 대사는 그대로 보존한다", () => {
     const [original] = draftEpisodeSequence(input);
     if (!original?.eventLine) throw new Error("사건 줄이 필요해요.");

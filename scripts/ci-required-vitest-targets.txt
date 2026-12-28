@@ -1132,6 +1132,7 @@ apps/web/src/domains/creator/planning/studio-cut-insert-search.test.ts
 apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
 apps/web/src/domains/creator/planning/studio-episode-document-handoff.test.ts
 apps/web/src/domains/creator/planning/studio-planning-connection.test.ts
+apps/web/src/domains/creator/planning/studio-story-scene-source.test.ts
 apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx
 apps/web/src/domains/creator/production-hub
 apps/web/src/domains/creator/production-hub/ProductionContractReview.test.tsx

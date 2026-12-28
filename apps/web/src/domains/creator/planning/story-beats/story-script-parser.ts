@@ -25,7 +25,7 @@ export function summarizeStoryScriptCut(bucket: StoryScriptBucket, orderIndex: n
   return bucket.actionParts.join(" ").trim() || bucket.dialogues[0]?.text || `${orderIndex + 1}번 장면`;
 }
 
-const QUOTE_ENDS: Readonly<Record<string, string>> = { '"': '"', "“": "”", "「": "」", "『": "』" };
+export const QUOTE_ENDS: Readonly<Record<string, string>> = { '"': '"', "“": "”", "「": "」", "『": "』" };
 
 function closesQuote(text: string, quote: string): boolean {
   const end = QUOTE_ENDS[quote];
@@ -61,8 +61,14 @@ export function readStoryScriptLines(source: string) {
     const end = offset + line.length;
     const content = quote ? line : STORY_CUT_MARKER.exec(line.trim())?.[5] ?? line;
     const next = nextScriptQuote(content, quote);
-    if (!next || end === source.length) {
-      const dialogue = Boolean(quote || next || readDialogue(content.trim()));
+    // 작성 중인 대사가 닫히지 않은 경우에는 뒤의 장면 제목을 숨기지 않는다.
+    if (next && end === source.length) {
+      for (const part of source.slice(start).split("\n")) {
+        lines.push({ start, text: part, dialogue: Boolean(readDialogue(part.trim())) });
+        start += part.length + 1;
+      }
+    } else if (!next) {
+      const dialogue = Boolean(quote || readDialogue(content.trim()));
       lines.push({ start, text: source.slice(start, end), dialogue });
       start = end + 1;
     }

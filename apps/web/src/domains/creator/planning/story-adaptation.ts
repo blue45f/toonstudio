@@ -1,3 +1,4 @@
+import { QUOTE_ENDS, readStoryScriptLines, readStorySpeaker, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
 import { MAX_STORY_PANELS, type StoryPanelPreview } from "./story-panel-count";
 import { INITIAL_SCRIPT_CHAPTER_ID } from "./story-panel-source";
 import { hasScriptCue, type ScriptCueId } from "./script-word-cues";
@@ -71,11 +72,48 @@ function compact(value: string, max = 500): string {
   return value.replace(/\s+/gu, " ").trim().slice(0, max);
 }
 
-function sentences(paragraph: string): string[] {
+/** 인용 범위를 먼저 읽어 긴 대사도 말풍선에서 빠지지 않게 나눈다. */
+function splitSentence(part: string, speech?: string) {
+  const text = part.replace(/\s+/gu, " ").trim();
+  if (!text) return [];
+  const spoken: { start: number; end: number }[] = [];
+  let close = "", from = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charAt(i);
+    if (close) {
+      if (char === close) {
+        if (i > from) spoken.push({ start: from, end: i });
+        close = "";
+      }
+    } else if (QUOTE_ENDS[char]) {
+      close = QUOTE_ENDS[char]!;
+      from = i + 1;
+    }
+  }
+  if (!spoken.length && speech) {
+    const start = text.lastIndexOf(speech.replace(/\s+/gu, " ").trim());
+    if (start >= 0) spoken.push({ start, end: text.length });
+  }
+  if (!spoken.length && /^[-—]/u.test(text)) spoken.push({ start: 1, end: text.length });
+  // 한 번에 2,000 글자면 모든 글자가 서로게이트 쌍이어도 말풍선 한도(4,000)를 지킨다.
+  const pieces = spoken.length ? text.match(/.{1,2000}/gu) : text.match(/.{1,700}/gu);
+  let offset = 0;
+  return (pieces ?? []).map(summary => {
+    const start = offset;
+    offset += summary.length;
+    const dialogue = spoken.filter(line => line.start < offset && line.end > start)
+      .map(line => text.slice(Math.max(start, line.start), Math.min(offset, line.end)).trim()).filter(Boolean).join("\n");
+    return { summary, dialogue };
+  });
+}
+
+function splitScriptLine(paragraph: string) {
+  const content = STORY_CUT_MARKER.exec(paragraph.trim())?.[5] ?? paragraph;
+  const speech = readStorySpeaker(content)?.text;
+  if (speech && !speech.startsWith("//")) return splitSentence(paragraph, speech);
   // 여러 문장부호와 닫는 따옴표까지 남기고, 긴 지문의 뒷부분은 다음 컷으로 넘긴다.
-  const pairs: Readonly<Record<string, string>> = { '"': '"', "“": "”", "「": "」", "『": "』" };
   const parts: string[] = [];
-  let closing = "", pending = false, start = 0;
+  let closing = "", pending = false, start = 0, aside = 0;
   for (let i = 0; i < paragraph.length; i++) {
     const char = paragraph.charAt(i);
     const punctuation = /[.!?。！？]/u.test(char);
@@ -89,28 +127,23 @@ function sentences(paragraph: string): string[] {
         closing = "";
         pending = /[.!?。！？]/u.test(paragraph.charAt(i - 1));
       }
-    } else if (pairs[char]) closing = pairs[char] ?? "";
-    else pending = punctuation || char === "\n";
+    } else if (QUOTE_ENDS[char]) closing = QUOTE_ENDS[char]!;
+    else if (char === "(" || char === "（") aside++;
+    else if (char === ")" || char === "）") aside = Math.max(0, aside - 1);
+    else if (char === "\n") { aside = 0; pending = true; }
+    else pending = !aside && punctuation;
   }
   parts.push(paragraph.slice(start));
-  return parts.flatMap(item => item.replace(/\s+/gu, " ").trim().match(/.{1,700}/gu) ?? []);
+  return parts.flatMap(part => splitSentence(part));
 }
 
 export function incompleteStoryPlan(plan: StudioStoryAdaptationPlan) {
   return plan.warnings.some(code => ["source-truncated", "scene-limit-reached", "beat-limit-reached"].includes(code));
 }
 
-function dialogueFrom(text: string): string {
-  const match = text.match(/[“"「『]([^”"」』]{1,220})[”"」』]/u);
-  if (match?.[1]) return compact(match[1], 220);
-  const dash = text.match(/^(?:-|—)\s*(.{1,220})$/u);
-  return dash?.[1] ? compact(dash[1], 220) : "";
-}
-
 const REACTION_CUES: readonly ScriptCueId[] = ["startle", "anger", "cry", "grief", "smile"];
 
 function beatKind(text: string, index: number): StudioStoryBeatKind {
-  if (dialogueFrom(text)) return "dialogue";
   if (index === 0) return "setup";
   if (/(드러나|밝혀|정체|비밀(?!번호)|reveal|truth|secret)/iu.test(text)) return "reveal";
   if (REACTION_CUES.some((id) => hasScriptCue(text, id)) || /(당황|reaction|stare)/iu.test(text)) return "reaction";
@@ -144,12 +177,10 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
     if (!paragraph && heading) { warnings.push("empty-scene"); return; }
     if (beats.length >= MAX_STORY_PANELS) { omitted = true; return; }
     const sceneId = `adaptation-scene-${sceneIndex + 1}`;
-    const parts = sentences(paragraph);
-    const sourceParts = parts.length > 0 ? parts : [compact(paragraph, 700)];
+    const sourceParts = readStoryScriptLines(paragraph).flatMap(line => splitScriptLine(line.text));
     const beatIds: string[] = [];
 
-    sourceParts.forEach((text, partIndex) => {
-      if (!text) return;
+    sourceParts.forEach(({ summary, dialogue }, partIndex) => {
       if (beats.length >= MAX_STORY_PANELS) { omitted = true; return; }
       const id = `adaptation-beat-${beats.length + 1}`;
       beatIds.push(id);
@@ -157,9 +188,9 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
         id,
         sceneId,
         order: beats.length,
-        kind: beatKind(text, partIndex),
-        summary: text,
-        dialogue: dialogueFrom(text),
+        kind: dialogue ? "dialogue" : beatKind(summary, partIndex),
+        summary,
+        dialogue,
         characterIds: Object.freeze([]),
         locationId: null,
       }));
