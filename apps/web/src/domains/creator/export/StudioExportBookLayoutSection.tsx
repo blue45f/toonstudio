@@ -6,7 +6,7 @@
  */
 import type { BranchingNarrativeGraph } from "@toonstudio/contracts";
 import { ChevronDown } from "lucide-react";
-import { Suspense, useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { PictureBookSpreadGuideOverlay } from "../picture-book/PictureBookSpreadGuideOverlay";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
@@ -88,18 +88,32 @@ function isStoredPictureBookGraph(value: unknown): value is BranchingNarrativeGr
   );
 }
 
+type StoredPictureBookLoadResult =
+  | { readonly status: "ready"; readonly graph: BranchingNarrativeGraph | undefined }
+  | { readonly status: "corrupt" }
+  | { readonly status: "error" };
+
+async function retryDefaultHotspotStore(): Promise<void> {
+  const { retryFailedStudioLocalDatabaseOpen } = await import("../workspace/local-database-runtime");
+  await retryFailedStudioLocalDatabaseOpen();
+}
+
 async function loadStoredPictureBookGraph(
   key: string,
   store?: StudioAsyncKeyValueStore,
-): Promise<BranchingNarrativeGraph | undefined> {
+): Promise<StoredPictureBookLoadResult> {
   try {
     const target = store ?? (await defaultHotspotStore());
     const raw = await target.get(key);
-    if (!raw) return undefined;
-    const parsed: unknown = JSON.parse(raw);
-    return isStoredPictureBookGraph(parsed) ? parsed : undefined;
+    if (!raw) return { status: "ready", graph: undefined };
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return isStoredPictureBookGraph(parsed) ? { status: "ready", graph: parsed } : { status: "corrupt" };
+    } catch {
+      return { status: "corrupt" };
+    }
   } catch {
-    return undefined;
+    return { status: "error" };
   }
 }
 
@@ -107,12 +121,13 @@ async function saveStoredPictureBookGraph(
   key: string,
   graph: BranchingNarrativeGraph,
   store?: StudioAsyncKeyValueStore,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const target = store ?? (await defaultHotspotStore());
     await target.set(key, JSON.stringify(graph));
+    return true;
   } catch {
-    // 저장소 용량 초과·접근 제한 환경에서는 현재 편집 세션만 유지한다.
+    return false;
   }
 }
 
@@ -133,39 +148,116 @@ export function StudioExportBookLayoutSection({
   const [hotspotGraphsByKey, setHotspotGraphsByKey] = useState<
     Readonly<Record<string, BranchingNarrativeGraph>>
   >({});
+  const [hotspotRetryToken, setHotspotRetryToken] = useState(0);
+  const [retryingHotspotStore, setRetryingHotspotStore] = useState(false);
   const [loadedHotspotEntry, setLoadedHotspotEntry] = useState<{
     readonly key: string;
     readonly store: StudioAsyncKeyValueStore | undefined;
-    readonly graph: BranchingNarrativeGraph | undefined;
+    readonly revision: number;
+    readonly result: StoredPictureBookLoadResult;
+  } | null>(null);
+  const [hotspotSaveError, setHotspotSaveError] = useState<{
+    readonly key: string;
+    readonly store: StudioAsyncKeyValueStore | undefined;
   } | null>(null);
   const preset = findBookTrimPreset(bookLayoutSpec.presetId) ?? BOOK_TRIM_PRESETS[0];
   const hotspotKey = useMemo(
     () => pictureBookHotspotsStorageKey(actorId, sourceWorkId, preset.id),
     [actorId, sourceWorkId, preset.id],
   );
+  const activeScopeRef = useRef<{ readonly key: string; readonly store: StudioAsyncKeyValueStore | undefined }>({
+    key: hotspotKey,
+    store: hotspotStore,
+  });
+  activeScopeRef.current = { key: hotspotKey, store: hotspotStore };
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (!hotspotEditorOpen) return;
     let current = true;
-    void loadStoredPictureBookGraph(hotspotKey, hotspotStore).then((graph) => {
-      if (current) setLoadedHotspotEntry({ key: hotspotKey, store: hotspotStore, graph });
+    void loadStoredPictureBookGraph(hotspotKey, hotspotStore).then((result) => {
+      if (!current) return;
+      setLoadedHotspotEntry({
+        key: hotspotKey,
+        store: hotspotStore,
+        revision: hotspotRetryToken,
+        result,
+      });
     });
     return () => {
       current = false;
     };
-  }, [hotspotEditorOpen, hotspotKey, hotspotStore]);
-  const isHotspotReady =
+  }, [hotspotEditorOpen, hotspotKey, hotspotStore, hotspotRetryToken]);
+  const currentHotspotEntry =
     loadedHotspotEntry !== null
     && loadedHotspotEntry.key === hotspotKey
-    && loadedHotspotEntry.store === hotspotStore;
-  const activeHotspotGraph =
-    hotspotGraphsByKey[hotspotKey] ?? (isHotspotReady ? loadedHotspotEntry.graph : undefined);
+    && loadedHotspotEntry.store === hotspotStore
+      ? loadedHotspotEntry
+      : null;
+  const isHotspotReady = currentHotspotEntry !== null;
+  const hotspotLoadFailed = currentHotspotEntry?.result.status === "error";
+  const hotspotCorrupt = currentHotspotEntry?.result.status === "corrupt";
+  const hotspotSaveFailed =
+    hotspotSaveError !== null
+    && hotspotSaveError.key === hotspotKey
+    && hotspotSaveError.store === hotspotStore;
+  const loadedHotspotGraph =
+    currentHotspotEntry?.result.status === "ready" ? currentHotspotEntry.result.graph : undefined;
+  const activeHotspotGraph = hotspotGraphsByKey[hotspotKey] ?? loadedHotspotGraph;
   const handleHotspotGraphChange = useCallback(
     (nextGraph: BranchingNarrativeGraph) => {
-      void saveStoredPictureBookGraph(hotspotKey, nextGraph, hotspotStore);
-      setHotspotGraphsByKey((current) => ({ ...current, [hotspotKey]: nextGraph }));
+      const targetKey = hotspotKey;
+      const targetStore = hotspotStore;
+      setHotspotGraphsByKey((current) => ({ ...current, [targetKey]: nextGraph }));
+      void saveStoredPictureBookGraph(targetKey, nextGraph, targetStore).then((saved) => {
+        if (!mountedRef.current) return;
+        if (activeScopeRef.current.key !== targetKey || activeScopeRef.current.store !== targetStore) return;
+        setHotspotSaveError((current) => {
+          if (saved) {
+            return current && current.key === targetKey && current.store === targetStore ? null : current;
+          }
+          return { key: targetKey, store: targetStore };
+        });
+      });
     },
     [hotspotKey, hotspotStore],
   );
+  const handleRetryHotspotStore = useCallback(async () => {
+    const targetKey = hotspotKey;
+    const targetStore = hotspotStore;
+    const pendingGraph = hotspotGraphsByKey[targetKey];
+    setRetryingHotspotStore(true);
+    try {
+      if (!targetStore) {
+        await retryDefaultHotspotStore();
+      }
+      if (pendingGraph) {
+        const saved = await saveStoredPictureBookGraph(targetKey, pendingGraph, targetStore);
+        if (!mountedRef.current) return;
+        if (activeScopeRef.current.key !== targetKey || activeScopeRef.current.store !== targetStore) return;
+        if (saved) {
+          setHotspotSaveError(null);
+          setLoadedHotspotEntry((previous) => ({
+            key: targetKey,
+            store: targetStore,
+            revision: previous ? previous.revision : hotspotRetryToken,
+            result: { status: "ready", graph: pendingGraph },
+          }));
+          return;
+        }
+        setHotspotSaveError({ key: targetKey, store: targetStore });
+        return;
+      }
+      if (mountedRef.current) setHotspotRetryToken((value) => value + 1);
+    } finally {
+      if (mountedRef.current) setRetryingHotspotStore(false);
+    }
+  }, [hotspotGraphsByKey, hotspotKey, hotspotRetryToken, hotspotStore]);
   const boxes = computeBookPageBoxes(preset.spec, "single");
   const pixels = bookPagePixelSize(preset.spec, bookLayoutSpec.dpi);
   const pt = (value: number): number => Math.round(value * 100) / 100;
@@ -284,15 +376,55 @@ export function StudioExportBookLayoutSection({
             </p>
             {hotspotEditorOpen ? (
               isHotspotReady ? (
-                <Suspense fallback={<p className="py-2 text-xs text-fg-3 [word-break:keep-all]">핫스팟 편집기를 불러오고 있어요…</p>}>
-                  <LazyPictureBookHotspotEditor
-                    key={hotspotKey}
-                    trimPresetId={preset.id}
-                    initialGraph={activeHotspotGraph}
-                    onChangeGraph={handleHotspotGraphChange}
-                    onClose={() => setHotspotEditorOpen(false)}
-                  />
-                </Suspense>
+                <div className="space-y-2">
+                  {hotspotLoadFailed || hotspotSaveFailed ? (
+                    <div
+                      role="alert"
+                      data-testid="export-book-hotspot-store-error"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-xs text-fg [word-break:keep-all]"
+                    >
+                      <span>
+                        {hotspotSaveFailed
+                          ? bt(
+                              "핫스팟 구성을 기기 저장소에 저장하지 못했어요. 지금 편집한 내용은 이 화면을 닫기 전까지만 유지돼요.",
+                              "Could not save hotspots to device storage. Edits stay only until you close this view.",
+                            )
+                          : bt(
+                              "기기 저장소에 연결하지 못했어요(다른 탭 사용 중 등). 지금 편집한 내용은 이 화면을 닫기 전까지만 유지돼요.",
+                              "Could not connect to device storage (for example, open in another tab). Edits stay only until you close this view.",
+                            )}
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="export-book-hotspot-retry"
+                        disabled={retryingHotspotStore}
+                        onClick={() => void handleRetryHotspotStore()}
+                        className={cx(BOOK_BTN_BASE, "border-line-strong bg-card text-fg hover:bg-raised disabled:opacity-50")}
+                      >
+                        {bt("다시 연결", "Reconnect")}
+                      </button>
+                    </div>
+                  ) : hotspotCorrupt ? (
+                    <p
+                      data-testid="export-book-hotspot-corrupt-notice"
+                      className="rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-xs text-fg [word-break:keep-all]"
+                    >
+                      {bt(
+                        "저장된 핫스팟 구성을 읽지 못해 기본 구성으로 열었어요.",
+                        "Saved hotspots could not be read, so the default setup was opened.",
+                      )}
+                    </p>
+                  ) : null}
+                  <Suspense fallback={<p className="py-2 text-xs text-fg-3 [word-break:keep-all]">핫스팟 편집기를 불러오고 있어요…</p>}>
+                    <LazyPictureBookHotspotEditor
+                      key={`${hotspotKey}:${currentHotspotEntry.revision}`}
+                      trimPresetId={preset.id}
+                      initialGraph={activeHotspotGraph}
+                      onChangeGraph={handleHotspotGraphChange}
+                      onClose={() => setHotspotEditorOpen(false)}
+                    />
+                  </Suspense>
+                </div>
               ) : (
                 <p className="py-2 text-xs text-fg-3 [word-break:keep-all]">저장된 핫스팟 구성을 불러오고 있어요…</p>
               )

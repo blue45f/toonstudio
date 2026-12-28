@@ -2,15 +2,22 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import { createDefaultPictureBookGraph } from "../picture-book/picture-book-interactive-contract";
 import { StudioExportBookLayoutSection } from "./StudioExportBookLayoutSection";
 import {
   DEFAULT_STUDIO_BOOK_LAYOUT_SPEC,
   resolveBookPrintRequest,
   type StudioBookLayoutSpecState,
 } from "./studio-export-book-spec";
+
+const runtimeMock = vi.hoisted(() => ({
+  acquireStudioLocalDatabase: vi.fn(),
+  retryFailedStudioLocalDatabaseOpen: vi.fn(async () => true),
+}));
+vi.mock("../workspace/local-database-runtime", () => runtimeMock);
 
 const PRESET_NAME = "A5 세로 제본 책 (148×210)";
 
@@ -61,6 +68,8 @@ function checkbox(name: string | RegExp): HTMLInputElement {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  runtimeMock.acquireStudioLocalDatabase.mockReset();
+  runtimeMock.retryFailedStudioLocalDatabaseOpen.mockReset().mockResolvedValue(true);
 });
 
 describe("StudioExportBookLayoutSection — 책 구성", () => {
@@ -215,7 +224,7 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
     expect(await screen.findByTestId("hotspot-box-hs-door")).toBeTruthy();
   });
 
-  it("저장된 그림책 핫스팟 JSON이 손상되었어도 기본 그래프로 안전하게 폴백한다", async () => {
+  it("저장된 그림책 핫스팟 JSON이 손상되었어도 안내 후 기본 그래프로 안전하게 폴백한다", async () => {
     const store = makeKvStore();
     await store.set("guest:work-a:square-210", "{corrupt-json");
     render(
@@ -228,6 +237,87 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
 
     fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
     expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
+    expect(screen.getByTestId("export-book-hotspot-corrupt-notice").textContent).toContain("기본 구성");
     expect(screen.getByTestId("hotspot-box-hs-door")).toBeTruthy();
+  });
+
+  it("OPFS 점유 등으로 DB 연결이 실패하면 빈 데이터로 오인하지 않고 안내 후 명시적 재연결로 기존 구성을 복구한다", async () => {
+    const backedStore = makeKvStore();
+    const baseGraph = createDefaultPictureBookGraph("복구 그림책");
+    const firstNode = baseGraph.nodes[0]!;
+    const firstHotspot = firstNode.pictureBook!.hotspots[0]!;
+    const savedGraph = {
+      ...baseGraph,
+      nodes: [
+        {
+          ...firstNode,
+          pictureBook: {
+            ...firstNode.pictureBook!,
+            hotspots: [{ ...firstHotspot, id: "hs-saved", captionKo: "저장된 그림책 핫스팟" }],
+          },
+        },
+        ...baseGraph.nodes.slice(1),
+      ],
+    };
+    await backedStore.set("guest:work-a:square-210", JSON.stringify(savedGraph));
+    runtimeMock.acquireStudioLocalDatabase
+      .mockRejectedValueOnce(new Error("OPFS ownership busy"))
+      .mockResolvedValue({ asAsyncKeyValueStore: () => backedStore });
+
+    render(
+      <Harness
+        initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }}
+        sourceWorkId="work-a"
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    expect(await screen.findByTestId("export-book-hotspot-store-error")).toBeTruthy();
+    expect(screen.getByTestId("export-book-hotspot-store-error").textContent).toContain("이 화면을 닫기 전까지만 유지");
+    expect(screen.queryByTestId("hotspot-box-hs-saved")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("export-book-hotspot-retry"));
+    await waitFor(() => expect(runtimeMock.retryFailedStudioLocalDatabaseOpen).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId("export-book-hotspot-store-error")).toBeNull());
+    expect(await screen.findByTestId("hotspot-box-hs-saved")).toBeTruthy();
+  });
+
+  it("핫스팟 저장 실패를 무음 처리하지 않고 알린 뒤 다시 연결 시 세션 편집 내용을 저장한다", async () => {
+    let failWrites = true;
+    const base = makeKvStore();
+    const flakyStore: StudioAsyncKeyValueStore = {
+      get: (key) => base.get(key),
+      set: async (key, value) => {
+        if (failWrites) throw new Error("quota exceeded");
+        await base.set(key, value);
+      },
+      delete: (key) => base.delete(key),
+    };
+
+    render(
+      <Harness
+        initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }}
+        sourceWorkId="work-a"
+        hotspotStore={flakyStore}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
+    expect(screen.queryByTestId("export-book-hotspot-store-error")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "핫스팟 추가" }));
+    fireEvent.change(screen.getByLabelText("자막 대체 텍스트"), {
+      target: { value: "재연결 후 저장될 텍스트" },
+    });
+
+    const alert = await screen.findByTestId("export-book-hotspot-store-error");
+    expect(alert.textContent).toContain("저장하지 못했어요");
+    expect(await base.get("guest:work-a:square-210")).toBeNull();
+
+    failWrites = false;
+    fireEvent.click(screen.getByTestId("export-book-hotspot-retry"));
+    await waitFor(() => expect(screen.queryByTestId("export-book-hotspot-store-error")).toBeNull());
+    expect(await base.get("guest:work-a:square-210")).toContain("재연결 후 저장될 텍스트");
   });
 });
