@@ -1,9 +1,10 @@
 import { Group, Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 
-import { createStageActorRaycast } from "./studio-bg3d-actor-picking";
+import { createStageActorRaycast, stageActorPaintBarrier } from "./studio-bg3d-actor-picking";
+import { StudioBg3dGlbTexturePaintSession } from "./studio-bg3d-glb-texture-paint-controller";
 
-function actorFixture() {
+function actorFixture(withFingers = false) {
   const root = new Group();
   const selection = new Group();
   const bone = (x: number, y: number, z = 0) => {
@@ -18,6 +19,14 @@ function actorFixture() {
     ["leftUpperArm", bone(0.17, 1.29)], ["leftLowerArm", bone(0.24, 1.06)], ["leftHand", wrist],
     ["rightUpperLeg", bone(-0.07, 0.8)], ["rightLowerLeg", bone(-0.08, 0.41)], ["rightFoot", bone(-0.09, 0.06)],
   ]);
+  if (withFingers) {
+    bones.set("leftMiddleProximal", bone(0.39, 0.86));
+    bones.set("leftIndexProximal", bone(0.39, 0.89));
+    bones.set("leftIndexIntermediate", bone(0.44, 0.91));
+    bones.set("leftIndexDistal", bone(0.47, 0.92));
+    bones.set("leftThumbProximal", bone(0.38, 0.79));
+    bones.set("leftThumbDistal", bone(0.41, 0.765));
+  }
   root.add(selection);
   selection.raycast = createStageActorRaycast(name => bones.get(name) ?? null);
   root.updateMatrixWorld(true);
@@ -57,6 +66,41 @@ describe("3D 배경에서 원고 인물 선택", () => {
     root.updateMatrixWorld();
     expect(selected(0.8, 1.28)).toHaveLength(1);
     expect(selected(0.32, 0.85)).toHaveLength(0);
+  });
+
+  it("검지와 엄지를 벌리면 두 끝을 선택할 수 있고 손가락 사이에 있는 소품은 가리지 않는다", () => {
+    const { selection } = actorFixture(true);
+    expect(forward(0.481, 0.925).intersectObject(selection)).toHaveLength(1);
+    expect(forward(0.415, 0.752).intersectObject(selection)).toHaveLength(1);
+    expect(forward(0.466, 0.823).intersectObject(selection)).toHaveLength(0);
+  });
+
+  it("인물에서 시작한 획은 뒤의 GLB에 남지 않고 옆에서 시작한 획은 인물 위에서 멈춘다", () => {
+    const { selection } = actorFixture(true);
+    const counts: number[] = [];
+    const session = new StudioBg3dGlbTexturePaintSession({
+      brush: { color: "#222222", size: 0.04, opacity: 1 },
+      resolveTargetKey: () => "vase",
+      onCommitStroke: (_, stroke) => counts.push(stroke.points.length),
+    });
+    const point = (x: number, phase: "down" | "move" | "up") => {
+      let reached = true;
+      if (forward(x, 0.92).intersectObject(selection).length) {
+        const handlers: Partial<Record<"onPointerDown" | "onPointerMove" | "onPointerUp", typeof stageActorPaintBarrier.onPointerDown>>
+          = stageActorPaintBarrier;
+        const key = { down: "onPointerDown", move: "onPointerMove", up: "onPointerUp" } as const;
+        handlers[key[phase]]?.({ stopPropagation: () => { reached = false; } });
+      }
+      if (reached) session.handlePointer(phase, { uv: { x, y: 0.5 } });
+    };
+    point(0.47, "down");
+    point(0.47, "up");
+    expect(counts).toEqual([]);
+    point(0.51, "down");
+    point(0.47, "move");
+    point(0.47, "up");
+    expect(counts).toEqual([1]);
+    expect(session.isDrawing).toBe(false);
   });
 
   it("크기·방향이 바뀐 인물의 실제 위치로 판정하고 카메라 범위를 지킨다", () => {

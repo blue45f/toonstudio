@@ -2,7 +2,7 @@ import { useThree } from "@react-three/fiber";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-import { createStageActorRaycast } from "./studio-bg3d-actor-picking";
+import { createStageActorRaycast, stageActorPaintBarrier } from "./studio-bg3d-actor-picking";
 import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { studioShared3dCharacterWorldTransform } from "../workspace/shared-3d-scene-bridge";
@@ -45,6 +45,7 @@ export interface StudioBg3dSharedVrmCharacterProps {
   ) => void;
   readonly selected?: boolean;
   readonly onSelect?: (elementId: string) => void;
+  readonly painting?: boolean;
   readonly onGrounding?: (
     runtimeKey: string,
     result: StudioBg3dSharedCharacterGroundingResult | null,
@@ -283,6 +284,7 @@ export default function StudioBg3dSharedVrmCharacter({
   onStatus,
   selected = false,
   onSelect,
+  painting,
   onGrounding,
 }: StudioBg3dSharedVrmCharacterProps) {
   const threeScene = useThree((state) => state.scene);
@@ -460,6 +462,7 @@ export default function StudioBg3dSharedVrmCharacter({
           userData={{ studioBg3dSharedCharacterSelection: true }}
           scale={transform.scale}
           raycast={pickActor}
+          {...(painting ? stageActorPaintBarrier : {})}
           onClick={(event) => {
             event.stopPropagation();
             onSelect(source.elementId);

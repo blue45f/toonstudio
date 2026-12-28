@@ -210,6 +210,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       surfaceRevision={sharedCharacterGroundSurfaceRevision}
       selectedElementId={editingPlacement ? effectiveSelectedSharedCharacterElementId : null}
       selectedGroupRef={selectedCharacterGroup}
+      painting={Boolean(h.handlePrimitiveTexturePaintPointer || h.handleModelTexturePaintPointer)}
       onSelect={(elementId: string) => {
         if (!editingPlacement) return;
         setSelectedSharedCharacterElementId(elementId);

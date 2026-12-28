@@ -5,6 +5,14 @@ type Bone = VRMHumanBoneName;
 type ReadBone = (name: Bone) => Object3D | null;
 type Region = readonly [Object3D, Object3D, number];
 
+function blockPaint(event: { stopPropagation(): void }) {
+  event.stopPropagation();
+}
+
+// 인물 위에서는 뒤에 놓인 소품에 획을 시작하거나 이어 그리지 않는다.
+// 소품에서 이미 시작한 획을 확정할 수 있도록 포인터를 뗄 때는 통과시킨다.
+export const stageActorPaintBarrier = { onPointerDown: blockPaint, onPointerMove: blockPaint };
+
 /**
  * 화면에 그린 관절을 따라 클릭할 때만 몸통과 팔다리를 검사한다.
  * 팔 사이의 빈 공간에는 뒤쪽 소품이 그대로 잡혀야 한다.
@@ -27,7 +35,18 @@ export function createStageActorRaycast(read: ReadBone): Object3D["raycast"] {
     add(ribs, arm, 0.091);
     add(arm, elbow, 0.072);
     add(elbow, wrist, 0.058);
-    add(wrist, read(`${side}MiddleDistal`) ?? wrist, 0.071);
+    // 주먹을 쥐거나 검지만 펼 때도 손끝은 각 마디를 따른다. 손뼈만 있는 모델은 손목 주위를 사용한다.
+    const palm = read(`${side}MiddleProximal`);
+    add(wrist, palm ?? wrist, palm ? 0.055 : 0.071);
+    for (const digit of ["Index", "Middle", "Ring", "Little", "Thumb"] as const) {
+      const base = digit === "Thumb" ? read(`${side}ThumbMetacarpal`) : read(`${side}${digit}Proximal`);
+      const middle = digit === "Thumb" ? read(`${side}ThumbProximal`) : read(`${side}${digit}Intermediate`);
+      const tip = read(`${side}${digit}Distal`);
+      if (!tip && !middle && !base) continue;
+      const joint = middle ?? base ?? wrist;
+      add(base ?? wrist, joint, 0.021);
+      add(joint, tip ?? joint, 0.023);
+    }
     add(hips, thigh, 0.106);
     add(thigh, knee, 0.097);
     add(knee, heel, 0.074);

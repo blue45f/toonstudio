@@ -26,6 +26,7 @@ export function StudioBg3dSharedCharacterSceneContent({
   onStatus,
   selectedElementId,
   selectedGroupRef,
+  painting,
   surfaceRevision,
 }: {
   characters: readonly StudioShared3dCharacterSource[];
@@ -40,6 +41,7 @@ export function StudioBg3dSharedCharacterSceneContent({
   onStatus: (runtimeKey: string, status: StudioShared3dCharacterRuntimeStatus) => void;
   selectedElementId: string | null;
   selectedGroupRef?: RefObject<Group | null>;
+  painting?: boolean;
   surfaceRevision: string;
 }) {
   function groupRef(source: StudioShared3dCharacterSource, exclude: boolean) {
@@ -76,6 +78,7 @@ export function StudioBg3dSharedCharacterSceneContent({
           surfaceRevision={surfaceRevision}
           selected={source.elementId === selectedElementId}
           onSelect={onSelect}
+          painting={painting}
           onStatus={onStatus}
           onGrounding={onGrounding}
         />
