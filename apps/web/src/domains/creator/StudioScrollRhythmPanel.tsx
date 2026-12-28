@@ -178,7 +178,7 @@ export function StudioScrollRhythmPanel({
                 title={title}
                 aria-label={ariaLabel}
                 className={cn(
-                  "relative flex h-14 min-h-11 min-w-[6px] flex-col justify-end overflow-hidden rounded-sm border transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-card",
+                  "relative flex h-14 min-h-11 min-w-[6px] flex-col justify-end overflow-hidden rounded-sm border transition-colors motion-reduce:transition-none focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-card",
                   cut.bandKind === "silent"
                     ? "border-dashed border-fg-3/70 bg-panel/60"
                     : cut.bandKind === "above-average"
@@ -290,7 +290,7 @@ export function StudioScrollRhythmPanel({
                   disabled={!onSelectShot}
                   onClick={() => onSelectShot?.(episode.episodeId, item.beatId)}
                   aria-label={ariaLabel}
-                  className="flex min-h-11 w-full items-center justify-between gap-2 px-1 py-2 text-left text-xs text-fg-2 transition-colors hover:bg-raised/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:cursor-default"
+                  className="flex min-h-11 w-full items-center justify-between gap-2 px-1 py-2 text-left text-xs text-fg-2 transition-colors motion-reduce:transition-none hover:bg-raised/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:cursor-default"
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span

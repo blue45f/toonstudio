@@ -171,10 +171,9 @@ export function buildScrollRhythmMinimap(
 
     const isAboveAverage =
       !shot.emptyCut &&
-      (inAboveAverageSegment ||
-        (meanDialogueRatio !== null &&
-          meanDialogueRatio > 0 &&
-          shot.dialogueRatio > meanDialogueRatio));
+      meanDialogueRatio !== null &&
+      meanDialogueRatio > 0 &&
+      shot.dialogueRatio > meanDialogueRatio;
 
     const bandKind: ScrollRhythmCutBandKind = shot.emptyCut
       ? "silent"

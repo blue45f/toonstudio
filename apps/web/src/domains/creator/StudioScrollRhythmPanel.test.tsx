@@ -172,6 +172,76 @@ describe("buildScrollRhythmMinimap", () => {
       ["dialogue-above-average", "3컷", "b3"],
     ]);
   });
+
+  it("평균 초과 구간 안에 포함된 평균 미만 컷은 bandKind='dialogue'와 segmentMarker='dialogue-above-average'로 분리한다", () => {
+    const episode = makePlannerEpisode("ep-mixed-segment", "혼합 구간 회차", [
+      {
+        shotId: "m1",
+        beatId: "mb1",
+        order: 0,
+        heightPx: 600,
+        gapAfterPx: 100,
+        dialogueRatio: 0.6,
+        shotSize: "close-up",
+      },
+      {
+        shotId: "m2",
+        beatId: "mb2",
+        order: 1,
+        heightPx: 600,
+        gapAfterPx: 100,
+        dialogueRatio: 0.05,
+        shotSize: "medium",
+      },
+      {
+        shotId: "m3",
+        beatId: "mb3",
+        order: 2,
+        heightPx: 600,
+        gapAfterPx: 100,
+        dialogueRatio: 0,
+        shotSize: "wide",
+      },
+      {
+        shotId: "m4",
+        beatId: "mb4",
+        order: 3,
+        heightPx: 600,
+        gapAfterPx: 100,
+        dialogueRatio: 0,
+        shotSize: "wide",
+      },
+    ]);
+
+    const report = deriveScrollRhythmReport([episode]);
+    const model = buildScrollRhythmMinimap(report.episodes[0]!);
+
+    expect(model.cuts[0]?.bandKind).toBe("above-average");
+    expect(model.cuts[0]?.segmentMarker).toBe("dialogue-above-average");
+    expect(model.cuts[1]?.bandKind).toBe("dialogue");
+    expect(model.cuts[1]?.segmentMarker).toBe("dialogue-above-average");
+
+    const { container } = render(
+      <StudioScrollRhythmPanel
+        episodes={[episode]}
+        episodeId="ep-mixed-segment"
+        onSelectShot={() => undefined}
+      />,
+    );
+
+    const cut2Button = screen.getByRole("button", {
+      name: /2컷으로 이동, 대사 컷, 대사 비율 5%/,
+    });
+    expect(cut2Button.getAttribute("data-band-kind")).toBe("dialogue");
+    expect(cut2Button.getAttribute("data-segment-marker")).toBe("dialogue-above-average");
+    expect(cut2Button.querySelector('[data-marker-dot="dialogue-above-average"]')).not.toBeNull();
+    expect(cut2Button.getAttribute("aria-label")).not.toContain("대사 평균 초과");
+
+    fireEvent.focus(cut2Button);
+    const activeReadout = container.querySelector('[data-rhythm-readout="active"]');
+    expect(activeReadout?.textContent).toContain("2컷 · 대사 컷 · 대사 5% (0.3배)");
+    expect(activeReadout?.textContent).not.toContain("대사 평균 초과");
+  });
 });
 
 describe("StudioScrollRhythmPanel", () => {
@@ -246,6 +316,7 @@ describe("StudioScrollRhythmPanel", () => {
     });
     expect(cut1Button.className).toContain("min-h-11");
     expect(cut1Button.className).toContain("focus-visible:ring-2");
+    expect(cut1Button.className).toContain("motion-reduce:transition-none");
     expect(cut1Button.getAttribute("data-band-kind")).toBe("above-average");
     expect(cut1Button.querySelector('[data-marker-dot="dialogue-above-average"]')).not.toBeNull();
     expect(cut1Button.querySelector('[data-gap-band="true"]')).not.toBeNull();
@@ -383,6 +454,7 @@ describe("StudioScrollRhythmSfxStrip", () => {
     });
     expect(denseBar.className).toContain("min-h-11");
     expect(denseBar.className).toContain("focus-visible:ring-2");
+    expect(denseBar.className).toContain("motion-reduce:transition-none");
     expect(denseBar.querySelector('[data-sfx-marker-dot="dense"]')).not.toBeNull();
     expect(silentBar.className).toContain("border-dashed");
 
