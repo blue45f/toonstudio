@@ -22,6 +22,20 @@ export const DEFAULT_BASELINE_REL = "config/dynamic-import-ratchet.json";
 const SOURCE_EXT_RE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
 const TEST_FILE_RE = /(?:^|\/)(?:__tests__|__fixtures__|test-fixtures)\/|(?:\.(?:test|spec|test\.helper)|[.-]test-(?:helpers?|fixtures?|support|utils)|-browser-fixture)\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
 const LAZY_RETRY_HELPER = "apps/web/src/shared/lib/lazy-retry.ts";
+const SPLIT_HEADROOM_WARNING = 5;
+const SPLIT_DIAGNOSTIC_LIMIT = 8;
+const SPLIT_IMPORT_SITE_LIMIT = 3;
+const comparePath = (a, b) => a === b ? 0 : a < b ? -1 : 1;
+
+function recordImportSite(targets, target, importer, specifier) {
+  let sites = targets.get(target);
+  if (!sites) targets.set(target, sites = []);
+  sites.push({ importer, specifier });
+}
+
+function sortImportSites(sites) {
+  return sites.slice().sort((a, b) => comparePath(a.importer, b.importer) || comparePath(a.specifier, b.specifier));
+}
 
 function countLazyCallsAst(text, fileName) {
   if (!text.includes("lazy")) return { rawLazyCalls: 0, lazyRetryCalls: 0 };
@@ -60,8 +74,8 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
   let rawLazyFiles = 0;
   let lazyRetryCalls = 0;
   const byFileCounts = new Map();
-  const staticTargets = new Set();
-  const dynamicTargets = new Set();
+  const staticTargets = new Map();
+  const dynamicTargets = new Map();
 
   for (const rel of files) {
     const text = index.buffer(rel).toString("utf8");
@@ -76,16 +90,21 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
       const edges = index.edges(rel);
       for (const spec of edges.static) {
         const res = resolver.resolve(spec, rel);
-        if (res.kind === "module") staticTargets.add(res.file);
+        if (res.kind === "module") recordImportSite(staticTargets, res.file, rel, spec);
       }
       for (const spec of edges.dynamic) {
         const res = resolver.resolve(spec, rel);
-        if (res.kind === "module") dynamicTargets.add(res.file);
+        if (res.kind === "module") recordImportSite(dynamicTargets, res.file, rel, spec);
       }
     }
   }
 
-  const staticDynamicSplits = [...dynamicTargets].filter((file) => staticTargets.has(file)).sort();
+  const staticDynamicSplits = [...dynamicTargets.keys()].filter((file) => staticTargets.has(file)).sort();
+  const splitDetails = staticDynamicSplits.map(module => ({
+    module,
+    staticImports: sortImportSites(staticTargets.get(module)),
+    dynamicImports: sortImportSites(dynamicTargets.get(module)),
+  }));
   const violations = [];
 
   for (const requiredFile of baseline.requiredLazyRetryFiles ?? []) {
@@ -122,11 +141,13 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
     durationMs: Math.round(performance.now() - startedAt),
     scannedFiles: files.length,
     splitModules: staticDynamicSplits,
+    splitDetails,
     metrics: {
       rawLazyCalls,
       rawLazyFiles,
       lazyRetryCalls,
       staticDynamicSplits: staticDynamicSplits.length,
+      staticDynamicSplitHeadroom: baseline.maxStaticDynamicSplits - staticDynamicSplits.length,
     },
     baseline: {
       maxRawLazyCalls: baseline.maxRawLazyCalls,
@@ -137,18 +158,39 @@ export function checkDynamicImportConsistency({ root = DEFAULT_ROOT, baselinePat
   };
 }
 
+function formatSplitDiagnostics(report) {
+  const details = report.splitDetails ?? [];
+  const headroom = report.metrics.staticDynamicSplitHeadroom ?? report.baseline.maxStaticDynamicSplits - report.metrics.staticDynamicSplits;
+  if (headroom > SPLIT_HEADROOM_WARNING || details.length === 0) return [];
+  const candidates = details.slice().sort((a, b) =>
+    b.staticImports.length - a.staticImports.length || b.dynamicImports.length - a.dynamicImports.length || comparePath(a.module, b.module));
+  const lines = ["", `정적+동적 분할 후보 ${Math.min(SPLIT_DIAGNOSTIC_LIMIT, candidates.length)}/${candidates.length}개 (정적 import 경로 수 순, 실제 로딩 시간·크기가 아님):`];
+  for (const item of candidates.slice(0, SPLIT_DIAGNOSTIC_LIMIT)) {
+    lines.push(`  - ${item.module}`);
+    for (const [label, sites] of [["정적", item.staticImports], ["동적", item.dynamicImports]]) {
+      lines.push(`    ${label} ${sites.length}개: ${sites.slice(0, SPLIT_IMPORT_SITE_LIMIT).map(({ importer, specifier }) =>
+        `${importer} → ${JSON.stringify(specifier)}`).join(", ")}${sites.length > SPLIT_IMPORT_SITE_LIMIT ? ` 외 ${sites.length - SPLIT_IMPORT_SITE_LIMIT}개` : ""}`);
+    }
+  }
+  lines.push("  전체 양쪽 import 경로는 --json의 splitDetails에서 확인할 수 있습니다.");
+  return lines;
+}
+
 export function formatReport(report) {
+  const headroom = report.metrics.staticDynamicSplitHeadroom ?? report.baseline.maxStaticDynamicSplits - report.metrics.staticDynamicSplits;
   const lines = [
     `[dynamic-import-gate] 동적 import 일관성 검사 ${report.ok ? "통과" : "실패"} (${report.durationMs}ms)`,
     `- 검사 파일: ${report.scannedFiles}개`,
     `- 원시 lazy() 호출: ${report.metrics.rawLazyCalls}건 (${report.metrics.rawLazyFiles}개 파일) / 기준선 <= ${report.baseline.maxRawLazyCalls}건 (${report.baseline.maxRawLazyFiles}개 파일)`,
     `- lazyRetry() 표준 적용: ${report.metrics.lazyRetryCalls}건`,
     `- 정적+동적 분할 모듈: ${report.metrics.staticDynamicSplits}개 / 기준선 <= ${report.baseline.maxStaticDynamicSplits}개`,
+    `- 정적+동적 분할 모듈 여유: ${headroom >= 0 ? `${headroom}개` : `상한 초과 ${-headroom}개`}`,
   ];
   if (report.violations.length > 0) {
     lines.push("", `위반 ${report.violations.length}건:`);
     for (const v of report.violations) lines.push(`  - ${v}`);
   }
+  lines.push(...formatSplitDiagnostics(report));
   return lines.join("\n");
 }
 
