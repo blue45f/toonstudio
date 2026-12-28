@@ -26,6 +26,8 @@ pub mod sink;
 pub mod transport;
 
 #[cfg(test)]
+mod pg17_crdt_deletion_ack_tests;
+#[cfg(test)]
 mod pg17_crdt_guards_tests;
 #[cfg(test)]
 mod pg17_crdt_raster_guards_tests;
