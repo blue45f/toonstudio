@@ -208,6 +208,23 @@ describe("studio-cut-panel-slant-gutter-seed", () => {
     }
   });
 
+  it.each([false, true])("실제 크기의 자식이 들어가지 않으면 사선과 부분 이동을 함께 보류한다 (locked=%s)", (locked) => {
+    const frame = { id: "frame", type: "frame" as const, name: "로우앵글", x: 48, y: 120, width: 624, height: 500 };
+    const oversized = { id: "wide", type: "bubble" as const, frameId: frame.id, x: 54, y: 140, width: 610, height: 100, locked };
+    const fitting = { id: "fit", type: "text" as const, frameId: frame.id, x: 52, y: 125, width: 240, height: 80 };
+    const pages: readonly DialoguePageLike[] = [{ id: "p", elements: [frame, oversized, fitting] }];
+
+    const proposed = buildSlantQuadPoints(frame.width, frame.height, "taper-up");
+    expect(isLocalBoxInsideSlantQuad({ x: oversized.x - frame.x, y: oversized.y - frame.y, width: oversized.width, height: oversized.height }, proposed, frame.width, frame.height, 0)).toBe(false);
+    const result = autoApplyPanelSlantAndGutterInPages(pages);
+    expect(result.slantedFrameCount).toBe(0);
+    expect(result.insetClampedCount).toBe(0);
+    const elements = result.pages[0]!.elements;
+    expect(elements.find((el) => el.id === frame.id)).toEqual({ ...frame, gutterAfterPx: 220 });
+    expect(elements.find((el) => el.id === oversized.id)).toEqual(oversized);
+    expect(elements.find((el) => el.id === fitting.id)).toEqual(fitting);
+  });
+
   it("스토리 에디터 autoApplyPanelSlantAndGutterInPages와 Konva PageState 병합이 자식 좌표 이동·잠금 보호·실제 FrameEl.points 반영을 수행한다", () => {
     const pages: readonly DialoguePageLike[] = [
       {

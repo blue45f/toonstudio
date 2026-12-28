@@ -488,6 +488,15 @@ function aimBubbleTail(
   return { ...el, tail, tailDirection, tailXRatio, tailHeight };
 }
 
+function slantChildBox(el: DialogueElementLike, frame: ViewportSafeRect): ViewportSafeRect {
+  return {
+    x: typeof el.x === "number" ? el.x : frame.x + 28,
+    y: typeof el.y === "number" ? el.y : frame.y + 32,
+    width: typeof el.width === "number" && el.width > 0 ? el.width : 280,
+    height: typeof el.height === "number" && el.height > 0 ? el.height : 96,
+  };
+}
+
 /**
  * 단일 컷 내 말풍선·텍스트 요소를 사선 쿼드 안전 영역 안쪽으로 밀어 넣고, 이동된 말풍선의 꼬리를 재스냅한다.
  */
@@ -512,13 +521,8 @@ export function enforceSlantSafeChildInsets(params: {
     if (el.frameId !== frameElementId) return el;
     if (el.type !== "bubble" && el.type !== "text") return el;
     if (isLocked(el)) return el;
-    const x = typeof el.x === "number" ? el.x : frame.x + 28;
-    const y = typeof el.y === "number" ? el.y : frame.y + 32;
-    const width = typeof el.width === "number" && el.width > 0 ? el.width : 280;
-    const height = typeof el.height === "number" && el.height > 0 ? el.height : 96;
-
     const clamped = clampBoxIntoSlantQuad({
-      box: { x, y, width, height },
+      box: slantChildBox(el, frame),
       frame,
       points,
     });
@@ -684,6 +688,31 @@ export function autoApplyPanelSlantAndGutterInPages(
       if (!rec) return;
 
       const nextPoints = buildSlantQuadPoints(sf.width, sf.height, rec.presetId);
+      const frame = { x: sf.x, y: targetY, width: sf.width, height: sf.height };
+      const insetResult = enforceSlantSafeChildInsets({
+        frame,
+        frameElementId: sf.id,
+        points: nextPoints,
+        elements: workingElements.map((el) =>
+          rankById.get(el.id) === rank && !el.frameId && moves.shiftOf(el.id) === moves.shiftOf(sf.id) ? { ...el, frameId: sf.id } : el,
+        ),
+        canvasWidth,
+        isLocked,
+      });
+      // 보정 후에도 실제 자식 크기가 들어가지 않으면 새 사선과 자식 이동을 함께 보류한다.
+      // 잠긴 자식도 새 모양으로 잘려서는 안 되며 권장 여백은 독립적으로 적용한다.
+      if (nextPoints && insetResult.elements.some((el) => {
+        if (el.frameId !== sf.id || (el.type !== "bubble" && el.type !== "text")) return false;
+        const box = slantChildBox(el, frame);
+        return !isLocalBoxInsideSlantQuad({ ...box, x: box.x - frame.x, y: box.y - frame.y }, nextPoints, frame.width, frame.height, 0);
+      })) {
+        if (frameEl.gutterAfterPx !== rec.gutterAfterPx) {
+          workingElements = workingElements.map((el) => el.id === sf.id ? { ...el, gutterAfterPx: rec.gutterAfterPx } : el);
+          pageChanged = true;
+        }
+        return;
+      }
+
       if ((frameEl.points ?? []).join(",") !== (nextPoints ?? []).join(",")) {
         slantedFrameCount += 1;
         pageChanged = true;
@@ -701,23 +730,12 @@ export function autoApplyPanelSlantAndGutterInPages(
       if (nextPoints === undefined) {
         delete (updatedFrame as { points?: number[] }).points;
       }
-      workingElements = workingElements.map((el) => (el.id === sf.id ? updatedFrame : el));
-
-      const insetResult = enforceSlantSafeChildInsets({
-        frame: { x: sf.x, y: targetY, width: sf.width, height: sf.height },
-        frameElementId: sf.id,
-        points: nextPoints,
-        elements: workingElements.map((el) =>
-          rankById.get(el.id) === rank && !el.frameId && moves.shiftOf(el.id) === moves.shiftOf(sf.id) ? { ...el, frameId: sf.id } : el,
-        ),
-        canvasWidth,
-        isLocked,
-      });
       if (insetResult.adjustedCount > 0) {
         insetClampedCount += insetResult.adjustedCount;
         workingElements = insetResult.elements;
         pageChanged = true;
       }
+      workingElements = workingElements.map((el) => (el.id === sf.id ? updatedFrame : el));
     });
 
     // 컷이 모두 자리를 잡은 뒤에 맞춘다. 잠겨서 옮기지 못한 다음 컷까지의 실제 거리는 권하는 여백과 다를 수 있다.
