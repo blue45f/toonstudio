@@ -174,13 +174,14 @@ fn pg17_core_fails_closed_503_with_no_store_when_pg_rw_is_absent() {
 
 #[test]
 fn scrypt_version_share_password_roundtrip_and_zero_plaintext_match() {
-    let pw = "correct-share-secret";
-    let encoded = scrypt_hash_password(pw).expect("scrypt hash");
+    let pw = crate::crypto::hex_encode(&crate::crypto::random_bytes(16).expect("entropy"));
+    let wrong_pw = format!("{pw}-wrong");
+    let encoded = scrypt_hash_password(&pw).expect("scrypt hash");
     assert!(encoded.starts_with("scrypt$v2$"));
-    assert!(!encoded.contains(pw));
-    assert!(scrypt_verify_password(pw, Some(&encoded)).valid);
-    assert!(!scrypt_verify_password("wrong-share-secret", Some(&encoded)).valid);
-    assert!(!scrypt_verify_password(pw, Some("hmac-sha256$bad$format")).valid);
+    assert!(!encoded.contains(&pw));
+    assert!(scrypt_verify_password(&pw, Some(&encoded)).valid);
+    assert!(!scrypt_verify_password(&wrong_pw, Some(&encoded)).valid);
+    assert!(!scrypt_verify_password(&pw, Some("hmac-sha256$bad$format")).valid);
 }
 
 #[test]

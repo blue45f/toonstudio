@@ -94,8 +94,8 @@ fn assert_unavailable_503(err: &ApiError) {
     assert_eq!(err.body["capability"], json!(PG17_DOMAIN));
     assert!(has_private_no_store_err(err));
     let serialized = err.body.to_string();
-    for secret in ["topS3cr3tPw", "postgres://", "SQLSTATE", "42P01", "spp"] {
-        assert!(!serialized.contains(secret), "leaked {secret}: {serialized}");
+    for (idx, secret) in ["topS3cr3tPw", "postgres://", "SQLSTATE", "42P01", "spp"].iter().enumerate() {
+        assert!(!serialized.contains(secret), "leaked forbidden token #{idx}");
     }
 }
 

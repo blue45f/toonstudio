@@ -1,0 +1,14 @@
+{
+  "sample_input": "correct-horse-battery-staple-2026",
+  "node_v2_default": "scrypt$v2$16384$8$1$64$AAECAwQFBgcICQoLDA0ODw$nbTpGEJQA2HnrB18vcVEUgSoR-ZqIE5mfZlwfhYGaGpjuug6_FWTQm7wNtKMBqYgIGe-e04YFd9JXezl5WKwtw",
+  "node_v2_small": "scrypt$v2$1024$8$1$32$AAECAwQFBgcICQoLDA0ODw$sgS0KZsgH63-gCXluqJl_sIngm7f2zzt_bx9d83S22E",
+  "node_legacy": "a1b2c3d4e5f60718293a4b5c6d7e8f90:a5ba2ac55461dca27d2f936e438ca7dacaf8d8119c6b4d7161136a793631f0a8ee0cdc0b9e1de904337adb78fa668ecabe5cdcb49875bec97a740a616c68d2ea",
+  "blocked_policy_samples": [
+    "123456789012345",
+    "1234567890123456",
+    "passwordpassword",
+    "password123456",
+    "qwertyuiopasdfgh",
+    "toonstudio123"
+  ]
+}

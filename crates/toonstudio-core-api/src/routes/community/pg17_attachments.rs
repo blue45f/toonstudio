@@ -737,13 +737,13 @@ mod tests {
         assert!(R2AttachmentStorage::from_env_map(|k| env(false, k)).is_none());
         let cfg = R2AttachmentStorage::from_env_map(|k| env(true, k)).expect("valid r2 config");
         let dbg = format!("{cfg:?}");
-        for secret in [
+        for (idx, secret) in [
             "r2.example.test",
             "r2_key_01234567",
             "r2_secret_0123456789abcdef",
             "toon-export-secret",
-        ] {
-            assert!(!dbg.contains(secret), "leaked {secret} in Debug");
+        ].iter().enumerate() {
+            assert!(!dbg.contains(secret), "leaked forbidden value #{idx} in Debug");
         }
         let url = cfg
             .object_url("11111111-1111-4111-8111-111111111111", &"a".repeat(64))
