@@ -1,12 +1,39 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createPanelImportRights } from "../panel-detect/panel-import-rights";
 import {
+  disposePhotoFaceLandmarker,
   extract3dPoseFromCutImage,
   inferHandGripPresetFromFingerEdits,
+  initPhotoFaceLandmarker,
   selectDominantQuickExpression,
   toExtractedPoseMetadata,
 } from "./reverse-cut-pose-extractor";
+
+// 실제 초기화 대기열은 유지하고 WASM과 외부 모델을 불러오는 경계만 대체한다.
+const vision = vi.hoisted(() => {
+  const fileset = { wasmLoaderPath: "/vision.js", wasmBinaryPath: "/vision.wasm" };
+  const pose = vi.fn(), hand = vi.fn(), face = vi.fn();
+  const load = vi.fn(async () => ({
+    PoseLandmarker: { createFromOptions: pose },
+    HandLandmarker: { createFromOptions: hand },
+    FaceLandmarker: { createFromOptions: face },
+  }));
+  return { fileset, pose, hand, face, load };
+});
+vi.mock("../workspace/mediapipe-vision-assets", async importOriginal => ({
+  ...await importOriginal<typeof import("../workspace/mediapipe-vision-assets")>(),
+  resolveStudioMediaPipeVisionWasmFileset: async () => ({ variant: "nosimd", fileset: vision.fileset }),
+}));
+vi.mock("../workspace/mediapipe-vision-init-arbiter", async importOriginal => ({
+  ...await importOriginal<typeof import("../workspace/mediapipe-vision-init-arbiter")>(),
+  loadStudioMediaPipeVisionModule: vision.load,
+}));
+
+afterEach(() => {
+  disposePhotoFaceLandmarker();
+  vi.clearAllMocks();
+});
 
 const VALID_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
@@ -133,7 +160,10 @@ describe("reverse-cut-pose-extractor", () => {
     expect(result.expressionId).toBe("smile");
     expect(result.handDetectedSides.length).toBe(1);
     expect(["fist", "sword-hilt", "phone-grip"]).toContain(result.handGripId);
-    expect(stages).toContain("done");
+    expect(stages).toEqual([
+      "loading-image", "loading-detectors", "detecting-pose", "detecting-hands", "detecting-face", "solving", "done",
+    ]);
+    expect(vision.load).not.toHaveBeenCalled();
 
     const metadata = toExtractedPoseMetadata(result);
     expect(metadata.status).toBe("extracted");
@@ -199,6 +229,93 @@ describe("reverse-cut-pose-extractor", () => {
       ),
     ).rejects.toThrow(/권리/);
     expect(decodeImage).not.toHaveBeenCalled();
+  });
+
+  it("외부 주소와 픽셀 상한을 넘긴 이미지는 인식기를 불러오기 전에 거절한다", async () => {
+    const decodeImage = vi.fn(async () => ({ width: 4097, height: 4096 }));
+    const loadPoseDetector = vi.fn();
+    const options = { sourceRights: confirmedRights(), sourceDataUrl: VALID_PNG };
+    await expect(extract3dPoseFromCutImage(
+      { ...options, sourceDataUrl: "https://example.invalid/cut.png" }, { decodeImage, loadPoseDetector },
+    )).rejects.toMatchObject({ code: "invalid-source" });
+    expect(decodeImage).not.toHaveBeenCalled();
+    await expect(extract3dPoseFromCutImage(options, { decodeImage, loadPoseDetector }))
+      .rejects.toMatchObject({ code: "image-too-large" });
+    expect(loadPoseDetector).not.toHaveBeenCalled();
+    expect(vision.load).not.toHaveBeenCalled();
+  });
+
+  it("주입한 인식기에서 손만 실패해도 팔 범위와 표정을 보존하고 기본 모델을 호출하지 않는다", async () => {
+    const result = await extract3dPoseFromCutImage(
+      { sourceDataUrl: VALID_PNG, sourceRights: confirmedRights(), jointScope: "arms" },
+      {
+        decodeImage: async () => ({ width: 512, height: 512 }),
+        loadPoseDetector: async () => ({ detect: () => makePoseLandmarks() }),
+        loadHandDetector: async () => { throw new Error("hand model unavailable"); },
+        loadFaceDetector: async () => ({ detect: () => makeFaceResult([
+          { categoryName: "mouthSmileLeft", score: 0.82 },
+          { categoryName: "mouthSmileRight", score: 0.86 },
+        ]) }),
+      },
+    );
+    expect(result.status).toBe("extracted");
+    expect(result.appliedJoints).toContain("leftUpperArm");
+    expect(result.appliedJoints).not.toContain("leftUpperLeg");
+    expect(result.handGripId).toBe("open-hand");
+    expect(result.expressionId).toBe("smile");
+    expect(result.warnings).toEqual(["hand model unavailable"]);
+    expect(vision.load).not.toHaveBeenCalled();
+  });
+
+  it("인식기가 준비되기 전 취소되면 해당 인식기를 실행하거나 다음 단계로 넘어가지 않는다", async () => {
+    const controller = new AbortController();
+    const detect = vi.fn(), detectFace = vi.fn();
+    await expect(extract3dPoseFromCutImage(
+      { sourceDataUrl: VALID_PNG, sourceRights: confirmedRights(), signal: controller.signal },
+      {
+        decodeImage: async () => ({ width: 512, height: 512 }),
+        detectPose: async () => makePoseLandmarks(),
+        loadHandDetector: async () => {
+          controller.abort();
+          return { detect };
+        },
+        detectFace,
+      },
+    )).rejects.toThrow(/취소/);
+    expect(detect).not.toHaveBeenCalled();
+    expect(detectFace).not.toHaveBeenCalled();
+  });
+
+  it("기본 인식기는 같은 이미지와 장치로 포즈부터 손·얼굴 순서로 분석한다", async () => {
+    const image = { width: 512, height: 512 };
+    const detectPose = vi.fn(() => makePoseLandmarks());
+    const detectHands = vi.fn(() => makeCurledHandResult());
+    const detectFace = vi.fn(() => makeFaceResult([{ categoryName: "mouthSmileLeft", score: 0.92 }]));
+    vision.pose.mockResolvedValueOnce({ detect: detectPose, close: vi.fn() });
+    vision.hand.mockResolvedValueOnce({ detect: detectHands, close: vi.fn() });
+    vision.face.mockResolvedValueOnce({ detect: detectFace, close: vi.fn() });
+    try {
+      const result = await extract3dPoseFromCutImage(
+        { sourceDataUrl: VALID_PNG, sourceRights: confirmedRights(), delegate: "CPU" },
+        { decodeImage: async () => image },
+      );
+      expect(result.status).toBe("extracted");
+      expect(result.warnings).toEqual([]);
+      expect(result.expressionDetected).toBe(true);
+      expect(result.handDetectedSides).toHaveLength(1);
+      for (const create of [vision.pose, vision.hand, vision.face]) {
+        expect(create).toHaveBeenCalledWith(vision.fileset, expect.objectContaining({
+          baseOptions: expect.objectContaining({ delegate: "CPU" }), runningMode: "IMAGE",
+        }));
+      }
+      for (const detect of [detectPose, detectHands, detectFace]) expect(detect).toHaveBeenCalledWith(image);
+      expect(detectPose).toHaveBeenCalledBefore(detectHands);
+      expect(detectHands).toHaveBeenCalledBefore(detectFace);
+    } finally {
+      const tracking = await import("../vrm/studio-vrm-webcam-tracking");
+      tracking.disposePhotoPoseLandmarker();
+      tracking.disposePhotoHandLandmarker();
+    }
   });
 
   it("지배 표정 및 손가락 굴곡 파지 휴리스틱이 5종 표정과 파지를 정확히 구분한다", () => {
@@ -295,5 +412,46 @@ describe("reverse-cut-pose-extractor", () => {
         },
       ),
     ).rejects.toThrow(/취소/);
+  });
+});
+
+describe("정지 컷 얼굴 인식기 초기화", () => {
+  it("같은 장치 요청을 한 번만 초기화하고 다른 장치와 섞지 않는다", async () => {
+    const detector = { close: vi.fn() };
+    vision.face.mockResolvedValueOnce(detector);
+    const first = initPhotoFaceLandmarker({ delegate: "CPU" });
+    const second = initPhotoFaceLandmarker({ delegate: "CPU" });
+    await expect(initPhotoFaceLandmarker({ delegate: "GPU" })).rejects.toThrow(/another delegate/);
+    await expect(first).resolves.toBe(detector);
+    await expect(second).resolves.toBe(detector);
+    await expect(initPhotoFaceLandmarker({ delegate: "CPU" })).resolves.toBe(detector);
+    expect(vision.load).toHaveBeenCalledWith("nosimd");
+    expect(vision.face).toHaveBeenCalledTimes(1);
+    expect(vision.face).toHaveBeenCalledWith(vision.fileset, expect.objectContaining({
+      baseOptions: expect.objectContaining({ delegate: "CPU" }),
+      runningMode: "IMAGE",
+      outputFaceBlendshapes: true,
+      outputFacialTransformationMatrixes: true,
+      numFaces: 1,
+    }));
+    disposePhotoFaceLandmarker();
+    disposePhotoFaceLandmarker();
+    expect(detector.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("취소된 대기 요청은 생성을 건너뛰고 해제 후 도착한 인식기는 닫아 다음 요청과 분리한다", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(initPhotoFaceLandmarker({ signal: controller.signal })).rejects.toMatchObject({ code: "aborted" });
+    expect(vision.face).not.toHaveBeenCalled();
+    const stale = { close: vi.fn() }, ready = { close: vi.fn() };
+    vision.face.mockImplementationOnce(async () => {
+      disposePhotoFaceLandmarker();
+      return stale;
+    }).mockResolvedValueOnce(ready);
+    await expect(initPhotoFaceLandmarker()).rejects.toThrow(/disposed/);
+    expect(stale.close).toHaveBeenCalledTimes(1);
+    await expect(initPhotoFaceLandmarker()).resolves.toBe(ready);
+    expect(ready.close).not.toHaveBeenCalled();
   });
 });
