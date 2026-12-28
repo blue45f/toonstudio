@@ -41,6 +41,8 @@ const aspect = () => screen.getByRole("combobox", { name: "삽입 비율" });
 const crop = (value: string) => fireEvent.change(aspect(), { target: { value } });
 const refit = () => screen.queryByRole("button", { name: "이 비율에 다시 맞추기" });
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "이 비율에 다시 맞추기" }));
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const anchorButton = (name: string) => within(screen.getByRole("group", { name: "구도 속 인물 위치" })).getByRole("button", { name });
 
 function setup(pair = false, targetCut?: StudioBg3dSceneAssistantHost["targetCut"]) {
   const base = createDefaultStudioBg3dSceneDocument();
@@ -53,10 +55,20 @@ function setup(pair = false, targetCut?: StudioBg3dSceneAssistantHost["targetCut
   let ratio: number | null = targetCut ? targetCut.width / targetCut.height : null;
   let view: StudioBg3dCameraSettings = { ...base.camera, position: [0, 1, 6], target: [0, 1, 0] };
   const change = vi.fn((next: number | null) => { ratio = next; });
-  const commit = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCameraLens"]>>(update => {
-    const next = { ...view, ...update({ ...view }) };
+  const history = [view];
+  let cursor = 0;
+  const move = (next: StudioBg3dCameraSettings) => {
     if (!applyStudioBg3dViewToThreeCamera(camera, null, next)) return false;
     view = next;
+    return true;
+  };
+  const restore = (index: number) => {
+    if (history[index] && move(history[index])) cursor = index;
+  };
+  const commit = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCameraLens"]>>(update => {
+    if (!move({ ...view, ...update({ ...view }) })) return false;
+    history.splice(cursor + 1, history.length, view);
+    cursor++;
     return true;
   });
   let shots: StudioBg3dSceneAssistantHost["savedShots"];
@@ -77,9 +89,13 @@ function setup(pair = false, targetCut?: StudioBg3dSceneAssistantHost["targetCut
     selectedIds: new Set<string>(),
     genericModelClassifications: new Map([["actor", "character"]]),
     primitiveObjectsRef: { current: objects },
-    viewportApiRef: { current: { readFramingState: () => ({ view, viewportAspect: camera.aspect }) } },
+    viewportApiRef: { current: { readView: () => view, readFramingState: () => ({ view, viewportAspect: camera.aspect }) } },
+    get canUndo() { return cursor > 0; },
+    get canRedo() { return cursor + 1 < history.length; },
+    doUndo: () => restore(cursor - 1),
+    doRedo: () => restore(cursor + 1),
     get sceneBaseDocument() {
-      return { ...base, camera: view, output: { ...base.output, exportAspectRatio: ratio } };
+      return { ...base, camera: history[cursor], output: { ...base.output, exportAspectRatio: ratio } };
     },
     get ltExportAspectRatio() { return ratio; },
     updateLtExportAspectRatio: change,
@@ -101,7 +117,7 @@ function setup(pair = false, targetCut?: StudioBg3dSceneAssistantHost["targetCut
   };
   const panelX = (joint: Bone) => joint.getWorldPosition(new Vector3()).project(camera).x
     / Math.min(1, (ratio ?? camera.aspect) / camera.aspect);
-  return { host, save, change, commit, ready, models, objects, lead, partner, shoot, visible, panelX, refresh: () => rerender(workspace()) };
+  return { host, save, change, commit, ready, models, objects, lead, partner, shoot, visible, panelX, move, view: () => view, refresh: () => rerender(workspace()) };
 }
 
 describe("인물 구도와 작화의 공용 삽입 비율", () => {
@@ -245,18 +261,16 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
 
   it("한 인물의 자리를 좌우로 조절해도 모델은 움직이지 않고 세로 컷에서도 양손을 함께 담는다", () => {
     const { shoot, commit, visible, lead, host, panelX } = setup();
-    const placement = () => screen.getByRole("group", { name: "구도 속 인물 위치" });
-    const button = (name: string) => within(placement()).getByRole("button", { name });
-    const choose = (name: string) => fireEvent.click(button(name));
+    const choose = (name: string) => fireEvent.click(anchorButton(name));
     expect(screen.queryByRole("group", { name: "구도 속 인물 위치" })).toBeNull();
     const before = lead.root.matrixWorld.clone();
     shoot();
-    expect(button("가운데").getAttribute("aria-pressed")).toBe("true");
+    expect(anchorButton("가운데").getAttribute("aria-pressed")).toBe("true");
     const middle = panelX(lead.head);
     choose("왼쪽");
     expect(panelX(lead.head)).toBeLessThan(middle - 0.2);
     expect(visible(lead.tip)).toBe(true);
-    expect(button("왼쪽").getAttribute("aria-pressed")).toBe("true");
+    expect(anchorButton("왼쪽").getAttribute("aria-pressed")).toBe("true");
     choose("오른쪽");
     expect(panelX(lead.head)).toBeGreaterThan(middle + 0.2);
     expect(commit).toHaveBeenCalledTimes(3);
@@ -271,11 +285,81 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
     expect(visible(lead.tip)).toBe(true);
     const right = panelX(lead.head);
     step("3. 구도 잡기");
-    expect(button("오른쪽").getAttribute("aria-pressed")).toBe("true");
+    expect(anchorButton("오른쪽").getAttribute("aria-pressed")).toBe("true");
     choose("가운데");
     expect(visible(lead.tip)).toBe(true);
     expect(panelX(lead.head)).toBeLessThan(right - 0.12);
     expect(host.handleInsert).not.toHaveBeenCalled();
+  });
+
+  it.each(["인물 전신 맞추기", "민아 전신 담기"])("%s에서 한 사람의 여백을 유지하고 비율을 바꾼 뒤 요청할 때만 다시 맞춘다", name => {
+    const { commit, lead, visible, panelX } = setup();
+    crop("16-9");
+    click(name);
+    expect(anchorButton("가운데").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(anchorButton("왼쪽"));
+    click("민아 얼굴 담기");
+    click(name);
+    expect(anchorButton("왼쪽").getAttribute("aria-pressed")).toBe("true");
+    step("4. 작화 적용");
+    crop("9-16");
+    expect(commit).toHaveBeenCalledTimes(4);
+    expect(screen.getByText("민아 · 전신")).toBeTruthy();
+    apply();
+    expect(commit).toHaveBeenCalledTimes(5);
+    expect(visible(lead.tip)).toBe(true);
+    expect(panelX(lead.head)).toBeLessThan(0);
+  });
+
+  it("얼굴 촬영을 취소한 직후 여백을 바꾸면 이전 전신 구도를 쓴다", () => {
+    const { lead, visible, view } = setup();
+    click("민아 전신 담기");
+    fireEvent.click(anchorButton("왼쪽"));
+    const full = view();
+    click("민아 얼굴 담기");
+    expect(view().target[1]).toBeGreaterThan(full.target[1]);
+    click("장면 실행 취소");
+    fireEvent.click(anchorButton("오른쪽"));
+    expect(view().target[1]).toBeCloseTo(full.target[1]);
+    expect(visible(lead.tip)).toBe(true);
+    expect(anchorButton("오른쪽").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("연속 실행 취소와 다시 실행으로 돌아온 카메라를 작화 단계의 다시 맞추기에도 반영한다", async () => {
+    const { commit, lead, visible, refresh } = setup();
+    click("민아 전신 담기");
+    fireEvent.click(anchorButton("왼쪽"));
+    fireEvent.click(anchorButton("오른쪽"));
+    click("민아 얼굴 담기");
+    click("장면 실행 취소");
+    refresh();
+    expect(anchorButton("오른쪽").getAttribute("aria-pressed")).toBe("true");
+    // 두 번째 취소에서는 실행 취소·다시 실행 가능 여부가 그대로이고 카메라만 바뀐다.
+    click("장면 실행 취소");
+    await waitFor(() => expect(anchorButton("왼쪽").getAttribute("aria-pressed")).toBe("true"));
+    click("장면 다시 실행");
+    step("4. 작화 적용");
+    crop("9-16");
+    expect(screen.getByText("민아 · 전신")).toBeTruthy();
+    expect(commit).toHaveBeenCalledTimes(4);
+    apply();
+    expect(visible(lead.tip)).toBe(true);
+    step("3. 구도 잡기");
+    expect(anchorButton("오른쪽").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("수동으로 카메라를 돌리면 문서에 남은 촬영 정보로 덮어쓰지 않는다", () => {
+    const { shoot, move, view, commit, refresh } = setup();
+    shoot();
+    crop("9-16");
+    const manual = { ...view(), position: [3, 2, 4] as const };
+    expect(move(manual)).toBe(true);
+    apply();
+    expect(commit).toHaveBeenCalledOnce();
+    refresh();
+    expect(refit()).toBeNull();
+    expect(screen.queryByRole("group", { name: "구도 속 인물 위치" })).toBeNull();
+    expect(view()).toEqual(manual);
   });
 
   it("선택한 배우가 달라지면 기존 인물의 여백을 적용하지 않는다", () => {
@@ -290,7 +374,7 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
 
   it("여백 지정을 거절하면 이전 위치를 유지하고 다시 선택할 수 있다", () => {
     const { shoot, commit, ready, refresh } = setup();
-    const button = () => within(screen.getByRole("group", { name: "구도 속 인물 위치" })).getByRole("button", { name: "왼쪽" });
+    const button = () => anchorButton("왼쪽");
     shoot();
     commit.mockReturnValueOnce(false);
     fireEvent.click(button());

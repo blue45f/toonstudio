@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
+import type { StageActorFraming } from "./StudioStageDialogueShots";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import { resolveStageCameraSubjects, stageFramingAspectRatio, stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
+import { sameStudioBg3dNavigationView, STUDIO_BG3D_CAMERA_HISTORY_CAPACITY } from "./studio-bg3d-camera-navigation-history";
 import { readStudioBg3dSelectionBounds } from "./studio-bg3d-camera-selection";
 import { studioBg3dCameraFromPreset } from "./studio-bg3d-preset-camera";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
@@ -11,6 +13,30 @@ import { readStudioStageFramingBatchBounds } from "./studio-stage-instanced-fram
 
 type Host = StudioBg3dSceneAssistantHost;
 type Result = "waiting" | "applied" | "unavailable";
+
+/** 실행 취소로 돌아온 시점의 촬영 정보만 찾는다. 삽입 비율은 다시 맞추기 전에도 바뀔 수 있다. */
+export function useStageCameraChoice(h: Host, scope: string) {
+  const [memory, setMemory] = useState<{ scope: string; choices: string | StageActorFraming[] }>({ scope, choices: "threeQuarter" });
+  const setCameraChoice = useCallback((choice: string | StageActorFraming) => {
+    if (typeof choice === "string") return setMemory({ scope, choices: choice });
+    setMemory(previous => {
+      const { choices } = previous;
+      const recent = choice.portrait && previous.scope === scope && typeof choices !== "string"
+        && choices[0]?.portrait && choices[0].actorKeys[0] === choice.actorKeys[0]
+        ? choices.slice(0, STUDIO_BG3D_CAMERA_HISTORY_CAPACITY - 1) : [];
+      return { scope, choices: [choice, ...recent] };
+    });
+  }, [scope]);
+  const choices = memory.scope === scope ? memory.choices : "";
+  const readFraming = useCallback(() => {
+    if (typeof choices === "string") return;
+    if (!choices[0]?.portrait) return choices[0];
+    const viewport = h.viewportApiRef?.current;
+    const view = viewport?.readView?.() ?? viewport?.readFramingState?.()?.view ?? h.sceneBaseDocument?.camera;
+    return view && choices.find(item => item.portrait && sameStudioBg3dNavigationView(view, item.portrait.view, 1e-4));
+  }, [choices, h]);
+  return { readFraming, setCameraChoice, preset: typeof choices === "string" ? choices : "" };
+}
 
 function subjects(h: Host) {
   const visible = (item: StudioStageModel) =>
