@@ -201,11 +201,19 @@ export function measureStudioVrmProportionHeadLength(
 const CHILD_REACH_EPSILON = 1e-6;
 
 /**
+ * three 0.188.0부터 Object3D.updateWorldMatrix가 boolean을 반환하지만
+ * @pixiv/three-vrm의 VRMSpringBoneCollider 선언은 void다. 호출부가 반환값을 쓰지 않으므로 둘 다 수용한다.
+ */
+type SpringBoneColliderNodeLike = Pick<THREE.Object3D, "parent" | "matrixWorld" | "localToWorld"> & {
+  updateWorldMatrix(updateParents: boolean, updateChildren: boolean): void | boolean;
+};
+
+/**
  * A collider's authored geometry, captured once so every resize is absolute from rest. Rescaling
  * the live values in place would compound across slider moves.
  */
 type CapturedColliderShape = {
-  readonly collider: THREE.Object3D;
+  readonly collider: SpringBoneColliderNodeLike;
   readonly shape: {
     offset?: THREE.Vector3;
     tail?: THREE.Vector3;
@@ -250,7 +258,7 @@ type CapturedJointRadius = {
   readonly restClearance: ReadonlyMap<SpringColliderGroupLike, number>;
 };
 
-type SpringColliderLike = THREE.Object3D & {
+type SpringColliderLike = SpringBoneColliderNodeLike & {
   readonly colliderMatrix: THREE.Matrix4;
   readonly shape: {
     calculateCollision(
@@ -285,7 +293,12 @@ type CapturedSpringGeometry = {
  * collider-local change -- a root scale of 2 would derive `inherited = 0.5` on a neutral apply,
  * double every local offset, and then double it again in world once the root came back.
  */
-function rootRelativeScaleOf(root: THREE.Object3D, node: THREE.Object3D): number {
+function rootRelativeScaleOf(
+  root: THREE.Object3D,
+  node: Pick<THREE.Object3D, "matrixWorld"> & {
+    updateWorldMatrix(updateParents: boolean, updateChildren: boolean): void | boolean;
+  },
+): number {
   root.updateWorldMatrix(true, false);
   node.updateWorldMatrix(true, false);
   const relative = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(node.matrixWorld);
@@ -381,7 +394,7 @@ function restTailClearance(
 }
 
 /** Whether `node` sits beneath one of `roots`. A root does not contain itself here -- no collider is a bone. */
-function isInsideAny(node: THREE.Object3D, roots: ReadonlySet<THREE.Object3D>): boolean {
+function isInsideAny(node: Pick<THREE.Object3D, "parent">, roots: ReadonlySet<THREE.Object3D>): boolean {
   if (roots.size === 0) return false;
   for (let cursor = node.parent; cursor; cursor = cursor.parent) {
     if (roots.has(cursor)) return true;
@@ -403,7 +416,7 @@ function vrmAimSources(vrm: VRM): Map<THREE.Object3D, THREE.Object3D> {
  * raw humanoid joints and the collider's centre is weighed like a vertex skinned to its bone, so a capsule
  * on `spine` of a rig without `chest`/`neck` still reads as chest or neck by its height.
  */
-function colliderBodyShapeRegions(vrm: VRM): (collider: THREE.Object3D, shape: CapturedColliderShape["shape"]) => StudioVrmBodyShapeRegionWeights {
+function colliderBodyShapeRegions(vrm: VRM): (collider: Pick<THREE.Object3D, "parent" | "localToWorld">, shape: CapturedColliderShape["shape"]) => StudioVrmBodyShapeRegionWeights {
   const lookup = (name: StudioHumanoidBoneName) => vrm.humanoid?.getRawBoneNode(name) ?? null;
   const regionOf = createStudioVrmHumanoidRegionResolver(lookup, vrmAimSources(vrm));
   const joints: Partial<Record<StudioHumanoidBoneName, readonly [number, number, number]>> = {};
