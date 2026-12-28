@@ -21,6 +21,7 @@ import { CharacterDocumentV3Repository } from "../document/character-document-re
 import { captureCharacterPoseRuntimeV3, characterPoseFingerBones } from "../pose-document/character-pose-runtime-adapter";
 import { useCharacterPoseRuntime } from "../pose-document/use-character-pose-runtime";
 import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
+import { createCharacterPoseIntensitySession } from "../runtime/character-pose-intensity";
 import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
 import { useCharacterDocumentBinding } from "./use-character-document-binding";
@@ -31,7 +32,10 @@ function poseSlider() {
   return screen.getByRole("slider", { name: "포즈 강도" });
 }
 
-async function fixture(poseId = "wave", pinLeft = true, vrm = createAuthoringPoseVrm("1"), includeFingers = true) {
+async function fixture(
+  poseId = "wave", pinLeft = true, vrm = createAuthoringPoseVrm("1"), includeFingers = true,
+  extraLocks: readonly string[] = [],
+) {
   const finger = vrm.humanoid.getNormalizedBoneNode("leftIndexProximal");
   if (!finger) throw new Error("손가락이 있는 테스트 모델이 필요해요.");
   finger.rotation.z = 0.52;
@@ -49,7 +53,7 @@ async function fixture(poseId = "wave", pinLeft = true, vrm = createAuthoringPos
   const repository = new CharacterDocumentV3Repository({ storeFactory: async () => ({
     get: async () => null, set: async () => {}, delete: async () => {},
   }) });
-  const lockedPoseBones = ["head"];
+  const lockedPoseBones = ["head", ...extraLocks];
   function useEditing() {
     const [customBones, setCustomBones] = useState<PoseBoneMap>({});
     const [customYOffset, setCustomYOffset] = useState(0);
@@ -217,6 +221,61 @@ describe("원고 포즈 강도", () => {
     const reopened = parseCharacterDocumentV3(JSON.parse(serializeCharacterDocumentV3(current())));
     expect(reopened.pose.presetHands).toEqual(["left"]);
     expect(reopened.recipe.handPose).toEqual(mirrored.recipe.handPose);
+  });
+
+  it("한쪽 손목을 잠그면 전신 반전과 취소·다시 실행에서 두 손과 손 카드가 원래 쪽에 남는다", async ({ onTestFinished }) => {
+    const model = await loadBundledCharacter("sample.vrm");
+    onTestFinished(() => VRMUtils.deepDispose(model.scene));
+    const { get, ready } = await fixture("xp_double_v", false, model, false, ["leftHand"]);
+    const current = () => get().authoring.snapshot.document;
+    const fist = findCharacterSlotEntry("hand-pose:fist");
+    if (!fist) throw new Error("주먹 카드가 필요합니다.");
+    act(() => get().binding.setHandSide("left"));
+    act(() => { expect(get().binding.commit(fist).ok).toBe(true); });
+    await ready();
+    const before = current();
+    expect(before.recipe.handPose).toEqual({ left: expect.objectContaining({ entryId: fist.id }) });
+    expect(before.pose.presetHands).toEqual(["right"]);
+    act(() => get().binding.poseEditor?.commit("mirror-all", "전신 반전"));
+    await ready();
+    const mirrored = current();
+    expect(mirrored.pose.generationId).toBe(before.pose.generationId + 1);
+    expect(mirrored.pose.bones.leftHand).toEqual(before.pose.bones.leftHand);
+    expect(mirrored.pose.bones.rightHand).toEqual(before.pose.bones.rightHand);
+    expect(characterPoseFingerBones(mirrored.pose)).toEqual(characterPoseFingerBones(before.pose));
+    expect(mirrored.recipe.handPose).toEqual(before.recipe.handPose);
+    expect(mirrored.pose.presetHands).toEqual(before.pose.presetHands);
+    act(() => get().binding.undo());
+    await ready();
+    expect(current().pose).toEqual(before.pose);
+    act(() => get().binding.redo());
+    await ready();
+    expect(current().pose).toEqual(mirrored.pose);
+    expect(current().recipe.handPose).toEqual(before.recipe.handPose);
+  });
+
+  it("소품을 쥔 손과 컷에만 남은 손가락도 전신 반전으로 옮기지 않는다", async ({ onTestFinished }) => {
+    const model = await loadBundledCharacter("sample.vrm");
+    onTestFinished(() => VRMUtils.deepDispose(model.scene));
+    const { vrm, initial } = await fixture("xp_finger_heart", false, model, false);
+    const { presetHands, ...pose } = initial.pose;
+    expect(presetHands).toContain("right");
+    const bones = Object.fromEntries(Object.entries(pose.bones).filter(([key]) => !key.startsWith("rightIndex")));
+    const base = { ...initial, pose: { ...pose, bones } };
+    const adjust = createCharacterPoseIntensitySession(vrm)(base.pose, []).adjust;
+    const free = adjust(base, "mirror-all");
+    if (!("document" in free)) throw new Error("전신 반전을 적용하지 못했습니다.");
+    expect(characterPoseFingerBones(free.document.pose)).not.toEqual(characterPoseFingerBones(base.pose));
+    for (const context of [
+      { heldHands: ["left"] },
+      { cutFingers: { rightIndexIntermediate: [0, 0, 0.5] } },
+    ] satisfies Parameters<typeof adjust>[2][]) {
+      const edit = adjust(base, "mirror-all", context);
+      if (!("document" in edit)) throw new Error("전신 반전을 적용하지 못했습니다.");
+      expect(characterPoseFingerBones(edit.document.pose)).toEqual(characterPoseFingerBones(base.pose));
+      expect(edit.document.pose.bones.leftHand).toEqual(base.pose.bones.leftHand);
+      expect(edit.document.pose.bones.rightHand).toEqual(base.pose.bones.rightHand);
+    }
   });
 
   it("같은 ID의 원고를 다시 열면 비교·되돌리기는 복원한 손과 외형을 쓰고 늦은 미리보기를 무시한다", async () => {

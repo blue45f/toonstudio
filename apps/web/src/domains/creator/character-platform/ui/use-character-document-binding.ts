@@ -150,7 +150,7 @@ export function useCharacterDocumentBinding(
     const current = authoring.authority.getSnapshot();
     if (busyReason || current.previewDocument || current.document !== document || poseLocked || !intensity) return;
     try {
-      const edit = intensity.adjust(document, value);
+      const edit = intensity.adjust(document, value, handContext(document, h, cutFingers));
       if ("sessionEdit" in edit) dispatchTarget(edit.document, label, undefined, edit.sessionEdit);
     } catch (error) {
       h.setJointHandleStatus?.(error instanceof Error ? error.message : "포즈를 적용하지 못했어요.");

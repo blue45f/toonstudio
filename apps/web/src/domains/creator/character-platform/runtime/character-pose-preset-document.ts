@@ -23,7 +23,7 @@ export function createCharacterPoseEvaluationVrm(source: VRM | null | undefined,
 
 type Hand = "left" | "right";
 
-interface PresetHandContext {
+export interface PresetHandContext {
   readonly lockedBones?: readonly string[];
   readonly selectedHands?: readonly Hand[];
   readonly heldHands?: readonly Hand[];
@@ -42,15 +42,12 @@ export function characterPosePresetHands(
     ...previous.fixedControllers.filter(controller => controller.lockRotation).map(controller => controller.bone)]);
   const saved = characterPoseFingerBones(previous);
   const keep = new Set<Hand>();
+  let protectHands = false;
   const presetHands: Hand[] = [];
   const manualHands: { side: Hand; blocked: boolean }[] = [];
   for (const side of ["left", "right"] as const) {
     const wasPreset = previous.presetHands?.includes(side) ?? false;
     const fingers = POSER_FINGER_BONES.filter(name => name.startsWith(side) && source.humanoid.getNormalizedBoneNode(name));
-    if (!fingers.length) {
-      keep.add(side);
-      continue;
-    }
     const belongs = (bone: string) => bone === `${side}Hand` || fingers.some(name => name === bone);
     const manual = context.selectedHands?.includes(side) || (!wasPreset && fingers.some(name => saved[name]));
     const blocked = Boolean(context.heldHands?.includes(side) || [...locked].some(belongs)
@@ -59,13 +56,18 @@ export function characterPosePresetHands(
       || previous.contacts.some(contact => contact.weight > 0 && belongs(contact.bone)
         && (contact.kind === "prop" || contact.mode === "hard-pin" || contact.mode === "support"))
       || (!wasPreset && fingers.some(name => !saved[name] && context.cutFingers?.[name])));
+    if (blocked) protectHands = true;
+    if (!fingers.length) {
+      keep.add(side);
+      continue;
+    }
     if (manual) manualHands.push({ side, blocked });
     if (blocked || (manual && !context.matchHands?.includes(side))) {
       keep.add(side);
       if (wasPreset && !manual) presetHands.push(side);
     } else presetHands.push(side);
   }
-  return { saved, keep, presetHands, manualHands, locked };
+  return { saved, keep, presetHands, manualHands, locked, protectHands };
 }
 
 /** 원본 VRM은 읽기만 하고 메시 없는 rest 뼈대에서 기존 방향·Euler 실행기를 재사용한다. */
