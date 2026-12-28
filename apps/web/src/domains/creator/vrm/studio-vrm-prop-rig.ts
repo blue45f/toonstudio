@@ -12,7 +12,7 @@ import { measuredPropGripSocket } from "./studio-vrm-everyday-grip";
 import {
   activeBackpackFit, BACKPACK_ARM_SPAN_M, backpackSocket, measureVrmBackpackFit, type VrmBackpackFit,
 } from "./studio-vrm-backpack-fit";
-import { hairClipSide, primaryPropAnchor } from "./studio-vrm-prop-anchors";
+import { hairClipSide, primaryGripAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import {
   VRM_PROP_GRIP_FIT_MAX,
   VRM_PROP_GRIP_FIT_MIN,
@@ -1288,21 +1288,6 @@ function gripStrengthForHand(
   // 손 길이의 약 30% 지름을 중립 접촉 단면으로 삼고, 큰 단면은 펴고 가는 단면은
   // 조금 더 감는다. 완전 주먹으로 붕괴하지 않도록 해부학적 안전 범위 안에서 제한한다.
   return clamp(1 + (0.3 - normalizedDiameter) * 0.9, 0.62, 1.12);
-}
-
-function primaryGripAnchor(definition: PropDef, item: PropInstance): PropAnchorDef | null {
-  const rig = item.rig;
-  if (
-    !rig
-    || rig.version !== 2
-    || typeof rig.anchorId !== "string"
-    || !Array.isArray(definition.anchors)
-  ) {
-    return null;
-  }
-  return definition.anchors.find((anchor) => (
-    anchor.id === rig.anchorId && anchor.role === "primary"
-  )) ?? null;
 }
 
 function autoGripPoseForContact(
