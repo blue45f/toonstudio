@@ -1,10 +1,13 @@
 import { planCharacterWardrobeChange, projectCharacterGarmentLook } from "../application/character-garment-look-plan";
 import { writeCharacterBody } from "../application/character-document-body";
 import { startCharacterPrecisionGesture } from "./character-precision-gesture";
+import { presetNoticeCopy } from "./character-preset-copy";
+import { sameValue } from "../application/character-authoring-sections";
 import { canApplyCharacterRoleLook, characterRoleAccessoryPlacement, matchesCharacterRoleLook, planCharacterRoleLook } from "./character-role-look-plan";
 import { useCharacterRoleWardrobe } from "./use-character-role-wardrobe";
 import { VRM } from "@pixiv/three-vrm";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Quaternion } from "three";
 
 import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove, planCharacterSlotSelection } from "../sculpt-workspace/character-sculpt-apply-plan";
 import { canEditCharacterAccessories, characterAccessoryEntry, editCharacterAccessory, validateCharacterAccessorySteps } from "../sculpt-workspace/character-accessory-settings";
@@ -13,9 +16,12 @@ import { normalizeCharacterHex } from "../sculpt-workspace/character-sculpt-prec
 import { deriveCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
 import { projectCharacterRecipeV1 } from "../document/character-document";
 import { planShaperGradeRecommend, restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe } from "../sculpt-workspace/character-sculpt-grade-bridge";
+import { POSER_FINGER_BONES } from "../../studio-pose-presets";
 import { createStudioVrmHandPose, STUDIO_VRM_HAND_POSE_TYPES } from "../../vrm/studio-vrm-hand-poses";
+import { fitStudioVrmHandPresetEdits } from "../../vrm/studio-vrm-hand-preset-contact";
 import { createAutoGripFingerOverrides } from "../../vrm/studio-vrm-prop-rig";
 import { HAND_COMPARISON_PREFIX, handComparisonPose } from "../pose-document/character-hand-comparison";
+import { projectCharacterHostFingerBones } from "../runtime/character-finger-authoring-projection";
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { createCharacterPoseIntensitySession } from "../runtime/character-pose-intensity";
 import { characterPosePresetHands, resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
@@ -54,6 +60,23 @@ function handContext(document: CharacterDocumentV3, h: StudioVrmPoserHost, cutFi
 function handSelection(document: CharacterDocumentV3, side: Hand) {
   const fingers = Object.entries(characterPoseFingerBones(document.pose)).filter(([name]) => name.startsWith(side));
   return JSON.stringify([document.recipe.handPose[side], fingers]);
+}
+
+type PoseBones = CharacterDocumentV3["pose"]["bones"];
+
+function sameFingerRotations(names: readonly string[], before: PoseBones, after: PoseBones): boolean {
+  return names.every(name => {
+    const a = before[name], b = after[name];
+    if (!a || !b) return a === b;
+    return new Quaternion(...a).angleTo(new Quaternion(...b)) <= 1e-6;
+  });
+}
+
+/** 같은 손을 다시 골라도 계산 횟수·잠금 안내만으로 실행 취소가 쌓이거나 다시 실행이 사라지지 않게 한다. */
+function handChanged(before: CharacterDocumentV3, after: CharacterDocumentV3, side: Hand): boolean {
+  if (!sameValue(before.recipe.handPose[side], after.recipe.handPose[side])
+    || Boolean(before.pose.presetHands?.includes(side)) !== Boolean(after.pose.presetHands?.includes(side))) return true;
+  return !sameFingerRotations(POSER_FINGER_BONES.filter(name => name.startsWith(side)), before.pose.bones, after.pose.bones);
 }
 
 /** 표정만 갱신한다. 섞은 표정에 이전 카드가 남거나 입·눈 등 다른 파츠가 다시 선택되지 않게 한다. */
@@ -185,28 +208,65 @@ export function useCharacterDocumentBinding(
       h.setJointHandleStatus?.(error instanceof Error ? error.message : "포즈를 적용하지 못했어요.");
     }
   };
-  const planSteps = (
+  const prepareEdit = (
     current: CharacterDocumentV3, steps: readonly CharacterApplyStep[], colors: Partial<CharacterRecipe["colors"]> = {},
     expression?: CharacterDocumentV3["expression"], card?: CharacterSlotEntry,
-  ) => {
+  ): { target: CharacterDocumentV3; changedHands?: Hand[] } => {
     if (steps.some(step => (step.kind === "prop-add" || step.kind === "prop-remove") && characterAccessoryEntry(step.propId))
       && !canEditCharacterAccessories(h, runtime.profile.propsReady)) throw new Error("이 모델에서는 액세서리를 편집할 수 없어요.");
     validateCharacterAccessorySteps(steps, h.vrmPropItems);
     const poseStep = steps.findLast((step) => step.kind === "pose-preset");
+    const source = h.vrm;
+    const handOverrides = new Map<Hand, CharacterDocumentV3["recipe"]["handPose"][Hand]>();
     let pose: CharacterDocumentV3["pose"] | undefined;
-    if (h.vrm instanceof VRM) for (const step of steps) {
+    if (source instanceof VRM) for (const step of steps) {
       if (step.kind !== "hand-pose") continue;
       const kind = STUDIO_VRM_HAND_POSE_TYPES.find((value) => value === step.poseType);
       if (!kind) throw new Error("손 모양 프리셋을 찾을 수 없어요.");
       const previous = pose ?? current.pose;
       const handSource = card?.apply.kind === "hand-pose" ? "card" : undefined;
-      const fingers = {
-        ...(step.side !== "right" ? createStudioVrmHandPose("left", kind, handSource) : {}),
-        ...(step.side !== "left" ? createStudioVrmHandPose("right", kind, handSource) : {}),
-      };
-      const prepared = planCharacterPoseAuthoringInput({ source: h.vrm, previous, kind: "manual", bones: {}, fingers, handPreset: kind,
-        lockedBones: h.lockedPoseBones });
-      pose = { ...prepared, poseId: previous.poseId, source: previous.source };
+      const { locked } = characterPosePresetHands(source, previous, { lockedBones: h.lockedPoseBones });
+      const available = POSER_FINGER_BONES.filter(name =>
+        (step.side === "both" || name.startsWith(step.side)) && source.humanoid.getNormalizedBoneNode(name));
+      if (!available.length) throw new Error(presetNoticeCopy("선택한 손에 손가락 마디가 없어요.", "No finger joints on the selected hand."));
+      const fingers: FingerRotationMap = {};
+      const selected = new Set<Hand>();
+      const partial = new Map<Hand, { names: readonly string[]; expected: PoseBones }>();
+      for (const side of sides) {
+        if (step.side !== "both" && step.side !== side) continue;
+        const names = available.filter(name => name.startsWith(side));
+        if (names.every(name => locked.has(name))) {
+          handOverrides.set(side, current.recipe.handPose[side]);
+          continue;
+        }
+        selected.add(side);
+        handOverrides.delete(side);
+        const hand = createStudioVrmHandPose(side, kind, handSource);
+        if (names.some(name => locked.has(name))) {
+          // 잠긴 마디를 뺀 주먹은 모델별 접촉 보정이 생략된다. 이미 맞는 손은 다시 풀지 않고 카드만 선택한다.
+          const fitted = fitStudioVrmHandPresetEdits(source, side, kind, hand);
+          const expected = projectCharacterHostFingerBones(source, fitted, { manualHands: [side] });
+          if (sameFingerRotations(names, previous.bones, expected)) continue;
+          partial.set(side, { names, expected });
+        }
+        Object.assign(fingers, hand);
+      }
+      // 저장한 조합은 양손이 별도 명령일 수 있다. 한쪽이 전부 잠겨도 반대쪽은 계속 적용한다.
+      if (!selected.size) continue;
+      const prepared = Object.keys(fingers).length ? planCharacterPoseAuthoringInput({
+        source, previous, kind: "manual", bones: {}, fingers, handPreset: kind, lockedBones: h.lockedPoseBones,
+      }) : previous;
+      for (const [side, { names, expected }] of partial) {
+        if (sameFingerRotations(names, prepared.bones, expected)) continue;
+        // 바뀔 마디만 잠겨 있었다면 원래 카드와 전신 포즈 연결을 모두 지킨다.
+        const unchanged = sameFingerRotations(names, previous.bones, prepared.bones);
+        if (unchanged) selected.delete(side);
+        handOverrides.set(side, unchanged ? current.recipe.handPose[side] : undefined);
+      }
+      pose = selected.size ? {
+        ...prepared, poseId: previous.poseId, source: previous.source,
+        ...(previous.presetHands ? { presetHands: previous.presetHands.filter(side => !selected.has(side)) } : {}),
+      } : previous;
     }
     // 조합에 든 손 카드까지 먼저 반영해 손을 얹을 때 실제 모양으로 잰다.
     if (poseStep) {
@@ -221,8 +281,25 @@ export function useCharacterDocumentBinding(
         current = { ...current, recipe: { ...current.recipe, handPose } };
       }
     }
-    return planCharacterDocumentSteps(current, runtime.profile, runtime.handSide, steps, colors, expression, { pose });
+    const handsOnly = steps.length > 0 && steps.every(step => step.kind === "hand-pose")
+      && !expression && !Object.keys(colors).length;
+    if (handsOnly && !pose && handOverrides.size) {
+      throw new Error(presetNoticeCopy("선택한 손의 모든 마디가 잠겨 있어요.", "All selected finger joints are locked."));
+    }
+    let target = planCharacterDocumentSteps(current, runtime.profile, runtime.handSide, steps, colors, expression, { pose });
+    if (handOverrides.size) {
+      const handPose = { ...target.recipe.handPose };
+      for (const [side, selection] of handOverrides) {
+        if (selection) handPose[side] = selection;
+        else delete handPose[side];
+      }
+      target = { ...target, recipe: { ...target.recipe, handPose } };
+    }
+    if (!handsOnly) return { target };
+    const changedHands = sides.filter(side => handChanged(current, target, side));
+    return { target: changedHands.length ? target : current, changedHands };
   };
+  const planSteps = (...args: Parameters<typeof prepareEdit>) => prepareEdit(...args).target;
   const context = () => {
     const current = authoring.authority.getSnapshot().document;
     return {
@@ -242,7 +319,13 @@ export function useCharacterDocumentBinding(
     try {
       const current = authoring.authority.getSnapshot().document;
       // 저장된 조합 안의 손 명령과 사용자가 직접 누른 ‘기본’ 카드를 구분한다.
-      const target = planSteps(current, plan.steps, plan.colors, undefined, entry);
+      const { target, changedHands } = prepareEdit(current, plan.steps, plan.colors, undefined, entry);
+      // 적용 결과는 처음에 선택한 범위와 다를 수 있다. 손 선택 자체는 다음 카드에도 그대로 둔다.
+      if (changedHands) {
+        const [side, other] = changedHands;
+        if (!side) return { ok: true, plan: { ...plan, steps: [] }, reason: null };
+        if (!other) plan = { ...plan, steps: plan.steps.map(step => step.kind === "hand-pose" ? { ...step, side } : step) };
+      }
       const receipt = dispatchTarget(target, plan.label, previewId, gazeEdit);
       return { ok: receipt.status === "applied" || receipt.status === "noop", plan, reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
     } catch (error) { return { ok: false, plan, reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
@@ -281,8 +364,8 @@ export function useCharacterDocumentBinding(
       if (busyReason || current.previewCommandId !== `shaper.preview/${entry.id}`) return { ok: false, plan, reason: busyReason ?? "다른 미리보기가 열려 있어요." };
       const handLockChanged = entry.apply.kind === "pose" && poseHandChoices.some(hand =>
         !hand.keep && Boolean(current.previewDocument?.pose.presetHands?.includes(hand.side)) !== !hand.blocked);
-      if (options?.mirrorPose || options?.preserveColor || handLockChanged) {
-        // 후보는 일반 클릭의 결과다. 확정 문서에서 계산한 수정키 적용 결과만 기록한다.
+      if (options?.mirrorPose || options?.preserveColor || handLockChanged || entry.apply.kind === "hand-pose") {
+        // 미리보기 도중 달라질 수 있는 수정키, 대상 손, 마디 잠금은 확정 시점의 원고에서 다시 계산한다.
         cancelPreview();
         return execute(plan, undefined, options?.gazeEdit, entry);
       }

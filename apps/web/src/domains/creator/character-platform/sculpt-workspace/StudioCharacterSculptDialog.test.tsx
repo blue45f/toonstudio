@@ -100,21 +100,9 @@ vi.mock("./CharacterSculptPaintHud", () => ({
 }));
 
 const SLOT_LABELS: Record<(typeof CHARACTER_SLOT_KINDS)[number], string> = {
-  "face-shape": "얼굴형",
-  eyes: "눈",
-  irises: "눈동자",
-  nose: "코",
-  mouth: "입",
-  ears: "귀",
-  hair: "헤어",
-  body: "체형",
-  top: "상의",
-  bottom: "하의",
-  shoes: "신발",
-  accessory: "액세서리",
-  expression: "표정",
-  pose: "포즈",
-  "hand-pose": "손 포즈",
+  "face-shape": "얼굴형", eyes: "눈", irises: "눈동자", nose: "코", mouth: "입", ears: "귀",
+  hair: "헤어", body: "체형", top: "상의", bottom: "하의", shoes: "신발", accessory: "액세서리",
+  expression: "표정", pose: "포즈", "hand-pose": "손 포즈",
 };
 
 function slotMetas(): CharacterSlotMeta[] {
@@ -155,7 +143,7 @@ const ENTRIES: CharacterSlotEntry[] = [
   entry({ id: "hair:long", slot: "hair", label: "롱 스트레이트", order: 1 }),
   entry({ id: "accessory:glasses", slot: "accessory", label: "안경", order: 0 }),
   entry({ id: "accessory:hat", slot: "accessory", label: "모자", order: 1 }),
-  entry({ id: "hand-pose:peace", slot: "hand-pose", label: "브이", order: 0 }),
+  entry({ id: "hand-pose:peace", slot: "hand-pose", label: "브이", order: 0, apply: { kind: "hand-pose", poseType: "peace" } }),
   entry({ id: "expression:joy", slot: "expression", label: "기쁨", order: 0, featured: true }),
   entry({ id: "expression:sad", slot: "expression", label: "슬픔", order: 1 }),
   entry({ id: "pose:wave", slot: "pose", label: "손 흔들기", order: 100, featured: true }),
@@ -177,6 +165,10 @@ function makeRecipe(slots: Partial<CharacterRecipe["slots"]> = {}): CharacterRec
   };
 }
 
+function cardPlan(item: CharacterSlotEntry, steps: CharacterApplyPlan["steps"] = []): CharacterApplyPlan {
+  return { entryId: item.id, slot: item.slot, label: item.label, steps, availability: { status: "available", reason: null, missing: [] } };
+}
+
 function makeBinding(overrides: Partial<CharacterShaperBinding> = {}): CharacterShaperBinding {
   const catalog: CharacterSlotCatalog = { version: 1, slots: slotMetas(), entries: ENTRIES };
   const recipe = makeRecipe({ eyes: "eyes:round", accessory: ["accessory:glasses"] });
@@ -193,19 +185,9 @@ function makeBinding(overrides: Partial<CharacterShaperBinding> = {}): Character
     handSide: "both",
     compareActive: false,
     evaluate: vi.fn((item: CharacterSlotEntry): CharacterSlotAvailability => AVAILABILITY[item.id] ?? { status: "available", reason: null, missing: [] }),
-    plan: vi.fn((item: CharacterSlotEntry): CharacterApplyPlan => ({
-      entryId: item.id,
-      slot: item.slot,
-      label: item.label,
-      steps: [],
-      availability: { status: "available", reason: null, missing: [] },
-    })),
+    plan: vi.fn(cardPlan),
     commitPreset: vi.fn(),
-    commit: vi.fn((item: CharacterSlotEntry): CharacterShaperCommitResult => ({
-      ok: true,
-      plan: { entryId: item.id, slot: item.slot, label: item.label, steps: [], availability: { status: "available", reason: null, missing: [] } },
-      reason: null,
-    })),
+    commit: vi.fn((item: CharacterSlotEntry): CharacterShaperCommitResult => ({ ok: true, plan: cardPlan(item), reason: null })),
     clear: vi.fn(() => null),
     remove: vi.fn(() => null),
     setHandSide: vi.fn(),
@@ -777,12 +759,26 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(screen.getByLabelText("VRM 파일 선택").getAttribute("accept")).toBe(".vrm");
   });
 
+  it.each([
+    ["left", "왼손 · 브이 적용됨"], ["right", "오른손 · 브이 적용됨"], ["both", "양손 · 브이 적용됨"], [null, "손 모양이 그대로예요."],
+  ] as const)("양손 선택 중 실제로 바뀐 손만 알린다 (%s)", (side, notice) => {
+    const binding = makeBinding({ commit: item => ({
+      ok: true, reason: null, plan: cardPlan(item, side ? [{ kind: "hand-pose", poseType: "peace", side }] : []),
+    }) });
+    renderDialog({ binding });
+    fireEvent.click(categoryButton("pose"));
+    fireEvent.click(subslotButton("hand-pose"));
+    fireEvent.click(document.querySelector<HTMLElement>('[data-character-slot-card="hand-pose:peace"]')!);
+    expect(screen.getByTestId("character-shaper-change-feedback").textContent).toBe(notice);
+    expect(binding.setHandSide).not.toHaveBeenCalled();
+  });
+
   it("surfaces a refused commit and the busy reason without failing silently", () => {
     const binding = makeBinding({
       busyReason: "캡처가 끝난 뒤 바꿀 수 있습니다.",
       commit: vi.fn((item: CharacterSlotEntry): CharacterShaperCommitResult => ({
         ok: false,
-        plan: { entryId: item.id, slot: item.slot, label: item.label, steps: [], availability: { status: "available", reason: null, missing: [] } },
+        plan: cardPlan(item),
         reason: "캡처가 끝난 뒤 바꿀 수 있습니다.",
       })),
     });

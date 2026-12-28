@@ -288,8 +288,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     const detail = modifiers?.mirrorPose && entry.apply.kind === "pose" ? bt(" · 좌우 반전", " · Mirrored")
       : modifiers?.preserveColor ? bt(" · 색상 유지", " · Color kept") : "";
     const label = entry.labelEn ? bt(entry.label, entry.labelEn) : entry.label;
-    const appliedTo = entry.apply.kind !== "hand-pose" ? "" : binding.handSide === "both" ? bt("양손 · ", "Both hands · ")
-      : binding.handSide === "left" ? bt("왼손 · ", "Left hand · ") : bt("오른손 · ", "Right hand · ");
+    const hand = entry.apply.kind === "hand-pose" ? result.plan.steps.find(step => step.kind === "hand-pose")?.side : null;
+    if (hand === undefined) return setCommitNotice({ ok: true, text: bt("손 모양이 그대로예요.", "The hand pose is unchanged.") });
+    const appliedTo = !hand ? "" : hand === "both" ? bt("양손 · ", "Both hands · ")
+      : hand === "left" ? bt("왼손 · ", "Left hand · ") : bt("오른손 · ", "Right hand · ");
     setCommitNotice({ ok: true, text: `${appliedTo}${label} ${bt("적용됨", "applied")}${detail}` });
   };
 
