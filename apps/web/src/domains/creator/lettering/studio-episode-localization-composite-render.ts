@@ -1,9 +1,8 @@
 /**
  * 다국어 회차 완성본 이미지 합성 렌더러.
  *
- * - 배경(`bg`/`bgGrad`)과 보이는 `ImageEl` 래스터를 2D 캔버스에 직접 그린다.
- * - 말풍선·텍스트·프레임 등 비이미지 레이어는 `exportPageToSvg`를 동적 import로 불러와
- *   투명 배경 SVG 오버레이로 겹쳐 합성한다.
+ * - 페이지 배경(`bg`/`bgGrad`) → 보이는 `FrameEl` 배경·테두리 SVG → 보이는 `ImageEl` 래스터 →
+ *   프레임 배경을 투명화한 비이미지(말풍선·텍스트·프레임 테두리) SVG 오버레이 순으로 합성한다.
  * - `canvas.toBlob`으로 PNG 또는 WebP 바이트를 생성하고, 매직 바이트 시그니처를 검증한다.
  */
 import { isEffectivelyHidden } from "../layer/layers";
@@ -193,6 +192,38 @@ async function encodeCanvasToVerifiedBytes(
   return bytes;
 }
 
+async function drawSvgOverlay(params: {
+  readonly ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  readonly exportSvg: NonNullable<RenderLocalizedEpisodeCompositeImagesDeps["exportSvg"]>;
+  readonly width: number;
+  readonly height: number;
+  readonly elements: readonly SvgExportEl[];
+  readonly clipPanels: readonly SvgFrameElLike[];
+  readonly groups: NonNullable<SvgExportPageInput["groups"]>;
+  readonly theme: SvgExportTheme;
+  readonly signal?: AbortSignal;
+}): Promise<void> {
+  params.signal?.throwIfAborted();
+  const svgResult = await params.exportSvg({
+    width: params.width,
+    height: params.height,
+    transparentBg: true,
+    elements: params.elements,
+    clipPanels: params.clipPanels,
+    groups: params.groups,
+    theme: params.theme,
+  });
+  params.signal?.throwIfAborted();
+  const svgBlob = new Blob([svgResult.svg], { type: "image/svg+xml;charset=utf-8" });
+  const svgUrl = URL.createObjectURL(svgBlob);
+  try {
+    const svgImage = await loadImageForComposite(svgUrl, params.signal);
+    params.ctx.drawImage(svgImage, 0, 0, params.width, params.height);
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
+}
+
 async function defaultRasterizeCompositePage(
   request: CompositePageRasterizeRequest,
   exportSvgOverride?: RenderLocalizedEpisodeCompositeImagesDeps["exportSvg"],
@@ -231,15 +262,47 @@ async function defaultRasterizeCompositePage(
     ctx.save();
     ctx.scale(request.scale, request.scale);
 
-    // 1. 배경 칠하기
-    paintPageBackground(ctx, request.page, baseWidth, baseHeight);
-
-    // 2. 보이는 ImageEl 래스터를 직접 그리기
     const groups = [...(request.page.groups ?? [])];
+    const clipPanels = request.page.elements.filter(
+      (el): el is Extract<typeof el, { type: "frame" }> => el.type === "frame",
+    );
+    const visibleFrames = clipPanels.filter((el) => !isEffectivelyHidden(el, groups));
     const visibleImages = request.page.elements.filter(
       (el): el is ImageEl =>
         el.type === "image" && el.adjustmentLayer === undefined && !isEffectivelyHidden(el, groups),
     );
+    const nonImageElements = request.page.elements.filter(
+      (el): el is Exclude<typeof el, ImageEl | Extract<typeof el, { type: "adjustment" }>> =>
+        el.type !== "image" && el.type !== "adjustment" && !isEffectivelyHidden(el, groups),
+    );
+
+    let resolvedExportSvg = exportSvgOverride;
+    const ensureExportSvg = async () => {
+      if (!resolvedExportSvg) {
+        resolvedExportSvg = (await import("../export/studio-svg-export")).exportPageToSvg;
+      }
+      return resolvedExportSvg;
+    };
+
+    // 1. 페이지 배경 칠하기
+    paintPageBackground(ctx, request.page, baseWidth, baseHeight);
+
+    // 2. 보이는 프레임 배경·테두리 레이어를 이미지 아래에 먼저 합성
+    if (visibleFrames.length > 0) {
+      await drawSvgOverlay({
+        ctx,
+        exportSvg: await ensureExportSvg(),
+        width: baseWidth,
+        height: baseHeight,
+        elements: visibleFrames as unknown as readonly SvgExportEl[],
+        clipPanels: clipPanels as unknown as readonly SvgFrameElLike[],
+        groups,
+        theme: request.webtoonTheme,
+        signal: request.signal,
+      });
+    }
+
+    // 3. 보이는 ImageEl 래스터를 직접 그리기
     for (const imgEl of visibleImages) {
       request.signal?.throwIfAborted();
       if (!imgEl.src.trim()) continue;
@@ -247,35 +310,24 @@ async function defaultRasterizeCompositePage(
       paintImageElement(ctx, imgEl, loaded);
     }
 
-    // 3. 비이미지(말풍선·텍스트·프레임 등) 레이어를 동적 exportPageToSvg 오버레이로 합성
-    const nonImageElements = request.page.elements.filter(
-      (el): el is Exclude<typeof el, ImageEl | Extract<typeof el, { type: "adjustment" }>> =>
-        el.type !== "image" && el.type !== "adjustment" && !isEffectivelyHidden(el, groups),
-    );
+    // 4. 비이미지(말풍선·텍스트·프레임 테두리 등) 레이어를 이미지 위에 합성
     if (nonImageElements.length > 0) {
-      request.signal?.throwIfAborted();
-      const exportSvg =
-        exportSvgOverride ?? (await import("../export/studio-svg-export")).exportPageToSvg;
-      const clipPanels = request.page.elements.filter(
-        (el): el is Extract<typeof el, { type: "frame" }> => el.type === "frame",
-      );
-      const svgResult = await exportSvg({
+      const overlayElements = nonImageElements.map((el) => {
+        if (el.type !== "frame") return el;
+        const { bg: _ignoredBg, ...frameRest } = el;
+        return { ...frameRest, bgColor: "transparent" };
+      });
+      await drawSvgOverlay({
+        ctx,
+        exportSvg: await ensureExportSvg(),
         width: baseWidth,
         height: baseHeight,
-        transparentBg: true,
-        elements: nonImageElements as unknown as readonly SvgExportEl[],
+        elements: overlayElements as unknown as readonly SvgExportEl[],
         clipPanels: clipPanels as unknown as readonly SvgFrameElLike[],
         groups,
         theme: request.webtoonTheme,
+        signal: request.signal,
       });
-      const svgBlob = new Blob([svgResult.svg], { type: "image/svg+xml;charset=utf-8" });
-      const svgUrl = URL.createObjectURL(svgBlob);
-      try {
-        const svgImage = await loadImageForComposite(svgUrl, request.signal);
-        ctx.drawImage(svgImage, 0, 0, baseWidth, baseHeight);
-      } finally {
-        URL.revokeObjectURL(svgUrl);
-      }
     }
 
     ctx.restore();

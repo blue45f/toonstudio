@@ -6,6 +6,8 @@ import type { BubbleEl, ImageEl } from "../studio-element-model";
 
 import type { BubbleTextMeasurer } from "./studio-bubble-text-fit";
 import { createStudioDialogueOcrDraftSources } from "./studio-dialogue-ocr-commit-plan";
+import { buildOcrImportDrafts, ocrElementIdForDraft } from "./studio-dialogue-ocr-import";
+import { toOcrTextBlocksFromVisionOcr, type VisionOcrBlock } from "./studio-dialogue-vision-ocr";
 import {
   BakedLocalizationCleanerError,
   cleanBakedPagesAndPromoteOcrBubbles,
@@ -325,5 +327,95 @@ describe("cleanBakedPagesAndPromoteOcrBubbles", () => {
     expect(cleaned.summaries[0]?.backupCreated).toBe(false);
     expect(hasOriginalBakedBackups(cleaned.pages)).toBe(false);
     expect((cleaned.pages[0]!.elements[0] as ImageEl).src).toBe("data:image/png;base64,CLEAN_FREETEXT");
+  });
+
+  it("Vision OCR 경로에서 빈 블록·재정렬이 섞여도 ocr:<sourceElementId>-vision-* ID를 유지하고 restoreOriginalBakedPages로 말풍선과 dialogueI18n을 함께 삭제한다", async () => {
+    const width = 72;
+    const height = 72;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const off = (y * width + x) * 4;
+        const isUpperStroke = x >= 28 && x <= 40 && y >= 12 && y <= 22;
+        const isLowerStroke = x >= 28 && x <= 40 && y >= 46 && y <= 56;
+        const isStroke = isUpperStroke || isLowerStroke;
+        data[off] = isStroke ? 225 : 220;
+        data[off + 1] = isStroke ? 25 : 235;
+        data[off + 2] = isStroke ? 25 : 248;
+        data[off + 3] = 255;
+      }
+    }
+    const panel: RgbaImageBuffer = { width, height, data };
+    const visionBlocks: readonly VisionOcrBlock[] = [
+      {
+        id: "server-empty",
+        text: "   ",
+        kind: "bubble-text",
+        box: { x: 4 / 72, y: 2 / 72, width: 12 / 72, height: 10 / 72 },
+      },
+      {
+        id: "server-lower",
+        text: "下のセリフ",
+        kind: "bubble-text",
+        writingMode: "vertical-rl",
+        box: { x: 24 / 72, y: 42 / 72, width: 20 / 72, height: 18 / 72 },
+      },
+      {
+        id: "server-upper",
+        text: "上のセリフ",
+        kind: "free-text",
+        writingMode: "vertical-rl",
+        box: { x: 24 / 72, y: 8 / 72, width: 20 / 72, height: 18 / 72 },
+      },
+    ];
+
+    // UI와 동일하게 toOcrTextBlocksFromVisionOcr 결과를 원본 1-based 인덱스 기준 ID로 매핑해 초안을 만든다.
+    const remapped = toOcrTextBlocksFromVisionOcr(visionBlocks, { x: 0, y: 0, width: 720, height: 720 }).map(
+      (block, originalIndex) => ({ ...block, id: `img-1-vision-${originalIndex + 1}` }),
+    );
+    const built = buildOcrImportDrafts([{ pageId: "page-1", blocks: remapped }]);
+    expect(built.skippedEmpty).toBe(1);
+    expect(built.drafts.map((d) => d.id)).toEqual(["img-1-vision-3", "img-1-vision-2"]);
+
+    const cleaned = await cleanBakedPagesAndPromoteOcrBubbles(
+      {
+        pages: [makeBakedPage({ width: 720, height: 720 })],
+        ocrSourcesByPageId: {
+          "page-1": {
+            kind: "vision",
+            sourceElementId: "img-1",
+            blocks: visionBlocks,
+          },
+        },
+        rightsConfirmed: true,
+        preserveOriginalBackup: true,
+      },
+      {
+        decodeImageRgba: async () => panel,
+        encodeRgbaToPngDataUrl: async () => "data:image/png;base64,CLEANED_VISION",
+      },
+    );
+
+    const promotedIds = cleaned.pages[0]!.elements
+      .filter((el): el is BubbleEl => el.type === "bubble")
+      .map((el) => el.id);
+    expect(promotedIds).toEqual(["ocr:img-1-vision-2", "ocr:img-1-vision-3"]);
+    expect(new Set(promotedIds)).toEqual(new Set(built.drafts.map((d) => ocrElementIdForDraft(d.id))));
+
+    const withI18n: PageState[] = cleaned.pages.map((p) => ({
+      ...p,
+      dialogueI18n: {
+        "ocr:img-1-vision-2": { source: "下のセリフ", en: "Lower line" },
+        "ocr:img-1-vision-3": { source: "上のセリフ", en: "Upper line" },
+      },
+    }));
+
+    expect(hasOriginalBakedBackups(withI18n)).toBe(true);
+    const restored = restoreOriginalBakedPages(withI18n);
+    expect(hasOriginalBakedBackups(restored)).toBe(false);
+    expect(restored[0]!.elements).toHaveLength(1);
+    expect((restored[0]!.elements[0] as ImageEl).src).toBe("data:image/png;base64,ORIGINAL");
+    expect(restored[0]!.elements.some((el) => el.id.startsWith("ocr:img-1-vision-"))).toBe(false);
+    expect(restored[0]!.dialogueI18n).toBeUndefined();
   });
 });

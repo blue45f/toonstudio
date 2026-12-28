@@ -272,15 +272,22 @@ export function StudioEpisodeLocalizationBatchSection({
         setOcrNotice(vision.error);
         return;
       }
-      const blocks = toOcrTextBlocksFromVisionOcr(vision.blocks, { x: element.x, y: element.y, width: element.width, height: element.height });
-      const built = buildOcrImportDrafts([{ pageId: page.id, blocks }]);
+      const remappedBlocks = toOcrTextBlocksFromVisionOcr(vision.blocks, {
+        x: element.x,
+        y: element.y,
+        width: element.width,
+        height: element.height,
+      }).map((block, originalIndex) => ({
+        ...block,
+        id: `${element.id}-vision-${originalIndex + 1}`,
+      }));
+      const built = buildOcrImportDrafts([{ pageId: page.id, blocks: remappedBlocks }]);
       setOcrDrafts(built.drafts.map((d) => ({ ...d, pageIndex })));
       setOcrSourcesByPageId({
         [page.id]: {
           kind: "vision",
           sourceElementId: element.id,
           blocks: vision.blocks,
-          draftIds: built.drafts.map((d) => d.id),
         },
       });
       setOcrOrigin("vision-server");

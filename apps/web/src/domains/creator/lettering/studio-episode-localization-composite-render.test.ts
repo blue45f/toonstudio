@@ -215,4 +215,157 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("FrameEl(배경색·bg 포함) + ImageEl + BubbleEl 페이지에서 프레임 배경 → ImageEl → 투명 배경 테두리·말풍선 순서로 합성한다", async () => {
+    const drawImageSources: string[] = [];
+    const mockCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      scale: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      fillRect: vi.fn(),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      drawImage: vi.fn((img: { src?: string }) => {
+        drawImageSources.push(img.src ?? "");
+      }),
+      fillStyle: "" as string | CanvasGradient,
+      globalAlpha: 1,
+    };
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(((tagName: string) => {
+      if (tagName === "canvas") {
+        const fakeCanvas = {
+          width: 0,
+          height: 0,
+          getContext: () => mockCtx,
+          toBlob: (cb: BlobCallback, mime?: string) => {
+            cb(new Blob([VALID_PNG_BYTES], { type: mime ?? "image/png" }));
+          },
+        };
+        return fakeCanvas as unknown as HTMLCanvasElement;
+      }
+      return origCreateElement(tagName);
+    }) as typeof document.createElement);
+
+    class FakeImage {
+      crossOrigin = "";
+      private currentSrc = "";
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      get src(): string {
+        return this.currentSrc;
+      }
+      set src(value: string) {
+        this.currentSrc = value;
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal("Image", FakeImage);
+    const svgUrls = ["blob:svg-frame-bg", "blob:svg-overlay"];
+    let urlIndex = 0;
+    const createUrl = vi.spyOn(URL, "createObjectURL").mockImplementation(() => svgUrls[urlIndex++] ?? "blob:extra");
+    const revokeUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+
+    const exportSvg = vi.fn(() => ({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1200"></svg>',
+      skipped: [],
+      fontFamilies: [],
+      caveats: [],
+      elementCount: 1,
+    }));
+
+    const originalFrame = {
+      id: "frame-1",
+      type: "frame" as const,
+      x: 20,
+      y: 20,
+      width: 680,
+      height: 1160,
+      bgColor: "#fef3c7",
+      bg: "data:image/png;base64,FRAME_BG",
+      stroke: "#111111",
+      strokeWidth: 4,
+    };
+    const pageWithFrame: PageState = {
+      id: "page-frame",
+      canvasW: 720,
+      canvasH: 1200,
+      bg: "#ffffff",
+      bgGrad: null,
+      groups: [],
+      elements: [
+        originalFrame,
+        {
+          id: "img-main",
+          type: "image",
+          src: "data:image/png;base64,CLEAN",
+          x: 20,
+          y: 20,
+          width: 680,
+          height: 1160,
+          rotation: 0,
+        },
+        {
+          id: "b1",
+          type: "bubble",
+          variant: "speech",
+          text: "行こう！",
+          x: 80,
+          y: 120,
+          width: 240,
+          height: 100,
+          fill: "#ffffff",
+          textFill: "#111111",
+          rotation: 0,
+        },
+      ],
+    };
+
+    try {
+      const rendered = await renderLocalizedEpisodeCompositeImages(
+        { pagesByLocale: { ja: [pageWithFrame] }, locales: ["ja"], format: "png" },
+        { exportSvg },
+      );
+
+      expect(rendered.totalRendered).toBe(1);
+      expect(exportSvg).toHaveBeenCalledTimes(2);
+
+      // 첫 번째 exportSvg 호출에는 FrameEl만 전달된다.
+      const firstCallInput = exportSvg.mock.calls[0]?.[0];
+      expect(firstCallInput?.transparentBg).toBe(true);
+      expect(firstCallInput?.elements).toHaveLength(1);
+      expect(firstCallInput?.elements[0]?.type).toBe("frame");
+      expect((firstCallInput?.elements[0] as { bgColor?: string; bg?: string }).bgColor).toBe("#fef3c7");
+      expect((firstCallInput?.elements[0] as { bgColor?: string; bg?: string }).bg).toBe("data:image/png;base64,FRAME_BG");
+
+      // 두 번째 exportSvg 호출의 FrameEl은 bgColor="transparent"이고 bg 키 자체가 제외된다.
+      const secondCallInput = exportSvg.mock.calls[1]?.[0];
+      expect(secondCallInput?.transparentBg).toBe(true);
+      const secondFrame = secondCallInput?.elements.find(
+        (el: { type: string }) => el.type === "frame",
+      ) as Record<string, unknown> | undefined;
+      expect(secondFrame).toBeDefined();
+      expect(secondFrame?.bgColor).toBe("transparent");
+      expect("bg" in (secondFrame ?? {})).toBe(false);
+      expect(secondCallInput?.elements.some((el: { type: string }) => el.type === "bubble")).toBe(true);
+      expect(secondCallInput?.elements.every((el: { type: string }) => el.type !== "image")).toBe(true);
+
+      // 원본 페이지 FrameEl은 변형되지 않는다.
+      expect(originalFrame.bgColor).toBe("#fef3c7");
+      expect(originalFrame.bg).toBe("data:image/png;base64,FRAME_BG");
+
+      // drawImage 호출 순서: 프레임 배경 레이어 → ImageEl → 말풍선·프레임 테두리 오버레이.
+      expect(drawImageSources).toEqual([
+        "blob:svg-frame-bg",
+        "data:image/png;base64,CLEAN",
+        "blob:svg-overlay",
+      ]);
+      expect(createUrl).toHaveBeenCalledTimes(2);
+      expect(revokeUrl).toHaveBeenNthCalledWith(1, "blob:svg-frame-bg");
+      expect(revokeUrl).toHaveBeenNthCalledWith(2, "blob:svg-overlay");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

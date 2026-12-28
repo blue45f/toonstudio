@@ -10,6 +10,7 @@ import type { BubbleEl, ImageEl } from "../studio-element-model";
 import type { BubbleTextMeasurer } from "./studio-bubble-text-fit";
 import * as ocrActions from "./studio-dialogue-ocr-actions";
 import { createStudioDialogueOcrDraftSources } from "./studio-dialogue-ocr-commit-plan";
+import * as visionOcr from "./studio-dialogue-vision-ocr";
 import { StudioEpisodeLocalizationBatchSection } from "./StudioEpisodeLocalizationBatchSection";
 import { REVERSE_WORLDVIEW_REPORT_STORAGE_KEY } from "./studio-worldview-glossary-binding";
 
@@ -365,6 +366,109 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
     const restored = onCommitPages.mock.calls[1]![0];
     expect((restored[0]!.elements.find((el) => el.id === "img-1") as ImageEl).src).toBe("data:image/png;base64,iVBORw0KGgo=");
     expect(restored[0]!.elements.some((el) => el.id === "img-1-ocr-original")).toBe(false);
+  });
+
+  it("서버 비전 OCR 스캔·자동 클리닝·번역 반영 후 1클릭 복원 시 ocr:<sourceElementId>-vision-* 말풍선과 dialogueI18n이 함께 제거된다", async () => {
+    const initialPages = makePages(false);
+    vi.spyOn(visionOcr, "recognizeDialogueImageWithVisionOcr").mockResolvedValue({
+      ok: true,
+      model: "vision-test",
+      blocks: [
+        {
+          id: "srv-empty",
+          text: "   ",
+          kind: "bubble-text",
+          box: { x: 4 / 72, y: 2 / 72, width: 12 / 72, height: 10 / 72 },
+        },
+        {
+          id: "srv-lower",
+          text: "下のセリフ",
+          kind: "bubble-text",
+          writingMode: "vertical-rl",
+          box: { x: 24 / 72, y: 42 / 72, width: 20 / 72, height: 18 / 72 },
+        },
+        {
+          id: "srv-upper",
+          text: "上のセリフ",
+          kind: "free-text",
+          writingMode: "vertical-rl",
+          box: { x: 24 / 72, y: 8 / 72, width: 20 / 72, height: 18 / 72 },
+        },
+      ],
+    });
+
+    const width = 72;
+    const height = 72;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const off = (y * width + x) * 4;
+        const isStroke = x >= 28 && x <= 40 && ((y >= 12 && y <= 22) || (y >= 46 && y <= 56));
+        data[off] = isStroke ? 225 : 220;
+        data[off + 1] = isStroke ? 25 : 235;
+        data[off + 2] = isStroke ? 25 : 248;
+        data[off + 3] = 255;
+      }
+    }
+
+    const onCommitPages = vi.fn<(pages: PageState[]) => boolean>(() => true);
+    const translateChunk = vi.fn(async (req) => ({
+      ok: true as const,
+      data: {
+        translations: req.items.map((it: { id: string; text: string }) => ({
+          id: it.id,
+          text: `${req.targetLocale}:${it.text}`,
+        })),
+      },
+    }));
+
+    const panel = (pages: PageState[]) => (
+      <StudioEpisodeLocalizationBatchSection
+        pages={pages}
+        configured
+        activeLocale="source"
+        glossary=""
+        measurer={stubMeasurer}
+        onCommitPages={onCommitPages}
+        translateChunk={translateChunk}
+        cleanerDeps={{
+          decodeImageRgba: async () => ({ width, height, data }),
+          encodeRgbaToPngDataUrl: async () => "data:image/png;base64,CLEAN_VISION",
+        }}
+      />
+    );
+    const { rerender } = render(panel(initialPages));
+
+    fireEvent.change(screen.getByLabelText("원문 언어"), { target: { value: "ja" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /외부 서버 전송에 동의해요/ }));
+    fireEvent.click(screen.getByRole("button", { name: "서버 비전 OCR로 읽기" }));
+    await screen.findByText(/서버 비전 OCR로 2개 대사를 읽었어요/);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "구워진 말풍선/효과음 자동 클리닝 + 식자 승격" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /원본 이미지 편집 권리를 확인했어요/ }));
+    fireEvent.click(screen.getByRole("button", { name: "일괄 현지화 실행" }));
+    await screen.findByRole("list", { name: "언어별 현지화 QA 요약" });
+
+    fireEvent.click(screen.getByRole("button", { name: "영어 캔버스 반영" }));
+    expect(onCommitPages).toHaveBeenCalledTimes(1);
+    const committed = onCommitPages.mock.calls[0]![0];
+    expect((committed[0]!.elements.find((el) => el.id === "img-1") as ImageEl).src).toBe("data:image/png;base64,CLEAN_VISION");
+    expect(committed[0]!.elements.some((el) => el.id === "img-1-ocr-original")).toBe(true);
+    const bubble2 = committed[0]!.elements.find((el) => el.id === "ocr:img-1-vision-2") as BubbleEl;
+    const bubble3 = committed[0]!.elements.find((el) => el.id === "ocr:img-1-vision-3") as BubbleEl;
+    expect(bubble2?.text).toBe("en:下のセリフ");
+    expect(bubble3?.text).toBe("en:上のセリフ");
+    expect(committed[0]!.dialogueI18n?.["ocr:img-1-vision-2"]?.en).toBe("en:下のセリフ");
+    expect(committed[0]!.dialogueI18n?.["ocr:img-1-vision-3"]?.en).toBe("en:上のセリフ");
+
+    rerender(panel(committed));
+    fireEvent.click(screen.getByRole("button", { name: "원본 이미지 복원" }));
+    expect(onCommitPages).toHaveBeenCalledTimes(2);
+    const restored = onCommitPages.mock.calls[1]![0];
+    expect((restored[0]!.elements.find((el) => el.id === "img-1") as ImageEl).src).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(restored[0]!.elements.some((el) => el.id === "img-1-ocr-original")).toBe(false);
+    expect(restored[0]!.elements.some((el) => el.id.startsWith("ocr:img-1-vision-"))).toBe(false);
+    expect(restored[0]!.dialogueI18n).toBeUndefined();
   });
 
   it("다국어 완성본 이미지 렌더·내려받기 버튼으로 언어별 합성 PNG가 담긴 ZIP을 내려받는다", async () => {

@@ -44,7 +44,6 @@ export interface BakedVisionOcrPageSource {
   readonly sourceElementId: string;
   readonly blocks: readonly VisionOcrBlock[];
   readonly natural?: StudioComicOcrNaturalSize;
-  readonly draftIds?: readonly string[];
 }
 
 export type BakedPageOcrSource = BakedOnnxOcrPageSource | BakedVisionOcrPageSource;
@@ -616,7 +615,7 @@ export async function cleanBakedPagesAndPromoteOcrBubbles(
 
       const promotedIds: string[] = [];
       validBlocks.forEach((entry, order) => {
-        const draftId = source.draftIds?.[entry.index] ?? `${sourceElementId}-vision-${entry.index + 1}`;
+        const draftId = `${sourceElementId}-vision-${entry.index + 1}`;
         const elementId = ocrElementIdForDraft(draftId);
         if (existingIds.has(elementId)) return;
         existingIds.add(elementId);
