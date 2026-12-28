@@ -306,6 +306,85 @@ describe("실측 몸에서의 여유분 모델", () => {
     return value;
   }
 
+  // 겨드랑이의 반폭이 어깨 기준보다 6mm 넓다. 품을 늘리면 진동을 결정하는 기준이 바뀐다.
+  const knitBody: WardrobeMetrics = {
+    ...MEASURED_METRICS,
+    torso: {
+      version: 1, source: "measured", sampleCount: 600, measuredRingCount: 6,
+      rings: [0.05, 0.59, 0.65, 0.66, 0.73, 0.95].map(t => ({
+        t, halfWidth: 0.16, halfDepth: 0.09, centerX: 0, centerZ: 0,
+        outerEllipse: [t >= 0.65 && t <= 0.66 ? 0.1852 : 0.165, 0.1] as const,
+      })),
+    },
+  };
+  const raisedArm = { leftUpperArm: { rotation: [0, 0, 46 * Math.PI / 180] as const } };
+
+  it("팔을 든 단독 니트는 처음 품에서 비례 추정한 경고 대신 실제 진동에 맞춘다", () => {
+    for (const [slot, id] of [["top", "sweater"], ["outer", "cardigan"]] as const) {
+      const garment = equip(id, { fit: WARDROBE_FIT_MIN, fitMode: "auto" });
+      const report = inspectStudioVrmGarmentFit({ [slot]: garment }, knitBody, { bones: raisedArm });
+      const result = report.slots[slot];
+      if (!result) throw new Error("실측 니트의 품이 없습니다.");
+      const authored = cutClearance(id, knitBody, garment.fit);
+      const effective = cutClearance(id, knitBody, result.effectiveFit);
+      if (id === "sweater") {
+        // 기존 추정대로면 최대 품으로도 11.74mm라 필요한 13.48mm를 확보하지 못한다.
+        expect(authored * WARDROBE_FIT_MAX / garment.fit).toBeLessThan(result.requiredMotionClearanceM);
+        expect(cutClearance(id, knitBody, WARDROBE_FIT_MAX)).toBeGreaterThan(result.requiredMotionClearanceM);
+      }
+      expect(report.status).toBe("ready");
+      expect(result.effectiveFit).toBeGreaterThan(garment.fit);
+      expect(result.effectiveFit).toBeLessThan(WARDROBE_FIT_MAX);
+      expect(effective).toBeCloseTo(result.requiredMotionClearanceM, 5);
+      expect(result.estimatedBodyClearanceM).toBeCloseTo(effective, 6);
+      expect(result.autoAdjustmentM).toBeCloseTo(effective - authored, 6);
+      expect(garment.fit).toBe(WARDROBE_FIT_MIN);
+
+      const manual = inspectStudioVrmGarmentFit({
+        [slot]: { ...garment, fitMode: "manual" },
+      }, knitBody, { bones: raisedArm });
+      expect(manual.slots[slot]).toMatchObject({
+        effectiveFit: garment.fit, suggestedFit: result.effectiveFit, autoAdjustmentM: 0,
+      });
+      expect(manual.slots[slot]?.estimatedBodyClearanceM).toBeCloseTo(authored, 6);
+      expect(manual.issues.some(issue => issue.code === "pose-clearance")).toBe(true);
+    }
+  });
+
+  it("팔을 살짝 들어 진동의 기준이 바뀌기 전에도 스웨터를 필요한 만큼만 늘린다", () => {
+    const top = equip("sweater", { fit: WARDROBE_FIT_MIN, fitMode: "auto" });
+    const bones = { leftUpperArm: { rotation: [0, 0, 30 * Math.PI / 180] as const } };
+    const result = inspectStudioVrmGarmentFit({ top }, knitBody, { bones }).slots.top;
+    if (!result) throw new Error("스웨터의 품이 없습니다.");
+    expect(result.effectiveFit).toBeGreaterThan(top.fit);
+    expect(cutClearance(top.itemId, knitBody, result.effectiveFit)).toBeCloseTo(result.requiredMotionClearanceM, 5);
+  });
+
+  it("품별 재단은 한 번만 재고 최대 품도 부족한 자세에서는 실제 부족분을 경고한다", async () => {
+    const top = equip("sweater", { fit: WARDROBE_FIT_MIN, fitMode: "auto" });
+    const read = createStudioVrmGarmentFitReader();
+    const maxClearance = cutClearance(top.itemId, knitBody, WARDROBE_FIT_MAX);
+    const measure = vi.spyOn(await import("./studio-vrm-wardrobe"), "measuredTorsoClearanceM");
+    try {
+      const raised = read({ top }, knitBody, raisedArm);
+      const count = measure.mock.calls.length;
+      expect(count).toBeLessThanOrEqual(5);
+      expect(new Set(measure.mock.calls.map(call => call[2])).size).toBe(count);
+      expect(read({ top: { ...top, color: "#335577" } }, knitBody, raisedArm)).toBe(raised);
+      const step = { ...raisedArm, rightFoot: { rotation: [0.4, 0, 0] as const } };
+      expect(read({ top }, knitBody, step).slots.top).toEqual(raised.slots.top);
+      const high = read({ top }, knitBody, { leftUpperArm: { rotation: [0, 0, Math.PI / 2] } });
+      expect(measure).toHaveBeenCalledTimes(count);
+      if (!high.slots.top) throw new Error("스웨터의 품이 없습니다.");
+      expect(high.slots.top.effectiveFit).toBe(WARDROBE_FIT_MAX);
+      expect(high.slots.top.estimatedBodyClearanceM).toBeCloseTo(maxClearance, 6);
+      const warning = high.issues.find(issue => issue.code === "pose-clearance");
+      expect(warning?.estimatedPenetrationM).toBeCloseTo(high.slots.top.requiredMotionClearanceM - maxClearance, 6);
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   it("가디건 안에 넣은 셔츠의 실제 품으로 여유를 진단하고 겉옷을 벗으면 저장한 품으로 돌아간다", () => {
     const read = createStudioVrmGarmentFitReader();
     const top = equip("shirt", { fit: 1.4, fitMode: "manual" });
