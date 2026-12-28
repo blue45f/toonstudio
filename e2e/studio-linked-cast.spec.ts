@@ -4,8 +4,10 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { unzipSync } from "fflate";
 
+import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
+import { selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene, readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
@@ -186,6 +188,24 @@ async function readStreet(page: Page, info: TestInfo, label: string) {
   return saved;
 }
 
+async function placeActorByLighthouse(page: Page, mobile: boolean, journey: ReturnType<typeof createStudioStageJourney>) {
+  const { prepare, openTool, activate } = journey;
+  const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+  await prepare(page, "/studio/draft/saved-frames-" + randomUUID() + "?workspace=draw");
+  await openTool(page, "vrm3d");
+  const place = page.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
+  await expect(place).toBeEnabled({ timeout: PREPARE });
+  await activate(place);
+  const assistant = await waitForStageAssistant(dialog, activate);
+  await activate(assistant.getByRole("button", { name: "장소 찾기", exact: true }));
+  await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("붉은 등대");
+  const fit = assistant.getByRole("button", { name: /붉은 등대와 방파제.*인물에 맞춰 배치/u });
+  await expect(fit).toBeEnabled({ timeout: PREPARE });
+  await activate(fit);
+  await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+  return { dialog, assistant };
+}
+
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
   test.describe(width + "px 원고 인물의 장면 배치", () => {
@@ -354,23 +374,70 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       }
     });
 
+    test("정밀 편집의 출력 범위를 PNG와 여러 구도 저장에서 함께 확인하고 전체로 되돌린다", async ({ page, baseURL }, info) => {
+      test.setTimeout(540_000);
+      const journey = createStudioStageJourney(baseURL, mobile);
+      const { activate, diagnostics, assertClean } = journey;
+      try {
+        const { dialog, assistant } = await placeActorByLighthouse(page, mobile, journey);
+        await openStudioBg3dProfessionalMode(dialog, PREPARE);
+        await selectBg3dUiTask(dialog, "layers");
+        const summary = dialog.locator("summary").filter({ hasText: "이미지·LT 출력 객체" });
+        await activate(summary);
+        const selected = dialog.getByRole("radio", { name: "선택만", exact: true });
+        if (await selected.isDisabled()) {
+          const lighthouse = dialog.getByRole("treeitem").getByRole("button", { name: /^붉은 등대와 방파제 \d+$/u });
+          await activate(lighthouse);
+        }
+        await expect(selected).toBeEnabled();
+        await selected.check();
+        await expect(selected).toBeChecked();
+        await activate(dialog.getByRole("button", { name: mobile ? "간편" : "장면 도우미", exact: true }));
+        await waitForStageAssistant(dialog, activate);
+        await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
+        const frames = assistant.getByTestId("stage-saved-framing");
+        await activate(frames.getByRole("button", { name: "현재 구도 저장" }));
+        await expect(frames.getByRole("button", { name: /구도 불러오기$/u }).first()).toBeVisible();
+        const mark = assistant.getByTestId("stage-framing-mark");
+        await activate(mark);
+        await activate(assistant.getByRole("button", { name: /구도 표시$/u, pressed: false }).first());
+        await activate(mark);
+        const all = assistant.getByRole("button", { name: "전체 객체로 변경", exact: true });
+        const warning = /화면에 보이는 인물이나 소품이 빠질 수 있어요/u;
+        await expect(all).toBeEnabled();
+        await all.scrollIntoViewIfNeeded();
+        await expect(assistant.getByTestId("stage-framing-export")).toHaveAccessibleDescription(warning);
+        await checkStagePanelEdges(assistant);
+        await checkStageAssistantLayout(page, info, "marked");
+        await activate(assistant.getByRole("button", { name: "4. 작화 적용" }));
+        const file = assistant.getByTestId("stage-shot-file-save");
+        await all.scrollIntoViewIfNeeded();
+        await expect(file).toHaveAccessibleDescription(warning);
+        await checkStagePanelEdges(assistant);
+        await checkStageAssistantLayout(page, info, "file");
+        await all.focus();
+        await all.press("Enter");
+        await expect(all).toHaveCount(0);
+        await expect(file).toBeFocused();
+        await expect(file).not.toHaveAccessibleDescription(warning);
+        await activate(assistant.getByRole("button", { name: "장면 실행 취소", exact: true }));
+        await expect(all).toBeVisible();
+        await expect(file).toHaveAccessibleDescription(warning);
+        await activate(assistant.getByRole("button", { name: "장면 다시 실행", exact: true }));
+        await expect(all).toHaveCount(0);
+        await expect(file).not.toHaveAccessibleDescription(warning);
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
     test("세로와 가로 구도를 각 비율로 내보내고 원고 편집을 취소해도 변경을 유지한다", async ({ page, baseURL }, info) => {
       test.setTimeout(540_000);
-      const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
-      const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+      const journey = createStudioStageJourney(baseURL, mobile);
+      const { activate, diagnostics, assertClean, openTool } = journey;
       try {
-        await prepare(page, "/studio/draft/saved-frames-" + randomUUID() + "?workspace=draw");
-        await openTool(page, "vrm3d");
-        const place = page.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
-        await expect(place).toBeEnabled({ timeout: PREPARE });
-        await activate(place);
-        const assistant = await waitForStageAssistant(dialog, activate);
-        await activate(assistant.getByRole("button", { name: "장소 찾기", exact: true }));
-        await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("붉은 등대");
-        const fit = assistant.getByRole("button", { name: /붉은 등대와 방파제.*인물에 맞춰 배치/u });
-        await expect(fit).toBeEnabled({ timeout: PREPARE });
-        await activate(fit);
-        await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        const { dialog, assistant } = await placeActorByLighthouse(page, mobile, journey);
         await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
         const ratio = assistant.getByRole("combobox", { name: "삽입 비율" });
         const frames = assistant.getByTestId("stage-saved-framing");
