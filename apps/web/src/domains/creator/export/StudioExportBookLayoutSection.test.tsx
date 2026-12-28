@@ -320,4 +320,70 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
     await waitFor(() => expect(screen.queryByTestId("export-book-hotspot-store-error")).toBeNull());
     expect(await base.get("guest:work-a:square-210")).toContain("재연결 후 저장될 텍스트");
   });
+
+  it("재연결 대기 중 더 최신 편집본을 저장해도 이전 스냅샷이 덮어쓰지 않는다", async () => {
+    let failWrites = true;
+    let resolveRetry!: (value: boolean) => void;
+    const retryPromise = new Promise<boolean>((resolve) => {
+      resolveRetry = resolve;
+    });
+    const base = makeKvStore();
+    const writtenValues: string[] = [];
+    const flakyDb = {
+      asAsyncKeyValueStore: () => ({
+        get: (key: string) => base.get(key),
+        set: async (key: string, value: string) => {
+          if (failWrites) throw new Error("OPFS ownership busy");
+          writtenValues.push(value);
+          await base.set(key, value);
+        },
+        delete: (key: string) => base.delete(key),
+      }),
+    };
+    runtimeMock.acquireStudioLocalDatabase.mockResolvedValue(flakyDb);
+    runtimeMock.retryFailedStudioLocalDatabaseOpen.mockReturnValueOnce(retryPromise);
+
+    const view = render(
+      <Harness
+        initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }}
+        sourceWorkId="work-a"
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "핫스팟 추가" }));
+    fireEvent.change(screen.getByLabelText("자막 대체 텍스트"), {
+      target: { value: "이전 편집본 A" },
+    });
+    expect(await screen.findByTestId("export-book-hotspot-store-error")).toBeTruthy();
+
+    // 재연결을 기다리는 동안 저장소가 복구되고 새 편집본 B가 먼저 저장된다.
+    fireEvent.click(screen.getByTestId("export-book-hotspot-retry"));
+    failWrites = false;
+    fireEvent.change(screen.getByLabelText("자막 대체 텍스트"), {
+      target: { value: "최신 편집본 B" },
+    });
+    await waitFor(async () => {
+      expect(await base.get("guest:work-a:square-210")).toContain("최신 편집본 B");
+    });
+
+    resolveRetry(true);
+    await waitFor(() => expect(screen.queryByTestId("export-book-hotspot-store-error")).toBeNull());
+    expect(await base.get("guest:work-a:square-210")).toContain("최신 편집본 B");
+    expect(writtenValues.every((value) => !value.includes("이전 편집본 A"))).toBe(true);
+    expect(writtenValues).toHaveLength(1);
+
+    view.unmount();
+    render(
+      <Harness
+        initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }}
+        sourceWorkId="work-a"
+      />,
+    );
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    fireEvent.click(await screen.findByTestId("hotspot-box-hs-2"));
+    expect((screen.getByLabelText("자막 대체 텍스트") as HTMLInputElement).value).toBe("최신 편집본 B");
+  });
 });

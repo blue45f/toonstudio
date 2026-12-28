@@ -61,8 +61,22 @@ function pictureBookHotspotsStorageKey(
   return `${encodeScopeSegment(actorScope)}:${encodeScopeSegment(workScope)}:${encodeScopeSegment(presetId)}`;
 }
 
+type LocalDatabaseRuntimeModule = typeof import("../workspace/local-database-runtime");
+
+let localDatabaseRuntimePromise: Promise<LocalDatabaseRuntimeModule> | null = null;
+
+function loadLocalDatabaseRuntime(): Promise<LocalDatabaseRuntimeModule> {
+  if (!localDatabaseRuntimePromise) {
+    localDatabaseRuntimePromise = import("../workspace/local-database-runtime").catch((error: unknown) => {
+      localDatabaseRuntimePromise = null;
+      throw error;
+    });
+  }
+  return localDatabaseRuntimePromise;
+}
+
 async function defaultHotspotStore(): Promise<StudioAsyncKeyValueStore> {
-  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
+  const { acquireStudioLocalDatabase } = await loadLocalDatabaseRuntime();
   const database = await acquireStudioLocalDatabase();
   return database.asAsyncKeyValueStore(PICTURE_BOOK_HOTSPOTS_KV_NAMESPACE);
 }
@@ -94,7 +108,7 @@ type StoredPictureBookLoadResult =
   | { readonly status: "error" };
 
 async function retryDefaultHotspotStore(): Promise<void> {
-  const { retryFailedStudioLocalDatabaseOpen } = await import("../workspace/local-database-runtime");
+  const { retryFailedStudioLocalDatabaseOpen } = await loadLocalDatabaseRuntime();
   await retryFailedStudioLocalDatabaseOpen();
 }
 
@@ -170,6 +184,81 @@ export function StudioExportBookLayoutSection({
     store: hotspotStore,
   });
   activeScopeRef.current = { key: hotspotKey, store: hotspotStore };
+  const writeScopesRef = useRef(
+    new Map<
+      string,
+      {
+        store: StudioAsyncKeyValueStore | undefined;
+        latestGraph: BranchingNarrativeGraph | undefined;
+        seq: number;
+        lastSavedSeq: number;
+        queue: Promise<boolean>;
+      }
+    >(),
+  );
+  const getWriteScope = useCallback((key: string, store: StudioAsyncKeyValueStore | undefined) => {
+    const existing = writeScopesRef.current.get(key);
+    if (existing && existing.store === store) return existing;
+    const created = {
+      store,
+      latestGraph: undefined as BranchingNarrativeGraph | undefined,
+      seq: 0,
+      lastSavedSeq: 0,
+      queue: Promise.resolve(true),
+    };
+    writeScopesRef.current.set(key, created);
+    return created;
+  }, []);
+  const enqueueHotspotSave = useCallback(
+    (
+      targetKey: string,
+      targetStore: StudioAsyncKeyValueStore | undefined,
+      options: { readonly graph?: BranchingNarrativeGraph; readonly retryOnlyIfUnsaved?: boolean } = {},
+    ): Promise<boolean> => {
+      const scope = getWriteScope(targetKey, targetStore);
+      if (options.graph) {
+        scope.latestGraph = options.graph;
+        scope.seq += 1;
+      }
+      const targetSeq = scope.seq;
+      const run = scope.queue.then(async () => {
+        if (scope.store !== targetStore) return false;
+        const graphToSave = scope.latestGraph;
+        if (!graphToSave) return false;
+        if (options.retryOnlyIfUnsaved && scope.lastSavedSeq >= scope.seq) return true;
+        const attemptSeq = scope.seq;
+        const saved = await saveStoredPictureBookGraph(targetKey, graphToSave, targetStore);
+        if (saved && attemptSeq > scope.lastSavedSeq) {
+          scope.lastSavedSeq = attemptSeq;
+        }
+        if (!mountedRef.current) return saved;
+        if (activeScopeRef.current.key !== targetKey || activeScopeRef.current.store !== targetStore) return saved;
+        if (scope.seq !== attemptSeq) return saved;
+        if (scope.seq !== targetSeq && !options.retryOnlyIfUnsaved) return saved;
+        setHotspotSaveError((current) => {
+          if (saved) {
+            return current && current.key === targetKey && current.store === targetStore ? null : current;
+          }
+          return { key: targetKey, store: targetStore };
+        });
+        if (saved) {
+          setLoadedHotspotEntry((previous) => ({
+            key: targetKey,
+            store: targetStore,
+            revision:
+              previous && previous.key === targetKey && previous.store === targetStore
+                ? previous.revision
+                : hotspotRetryToken,
+            result: { status: "ready", graph: graphToSave },
+          }));
+        }
+        return saved;
+      });
+      scope.queue = run.catch(() => false);
+      return run;
+    },
+    [getWriteScope, hotspotRetryToken],
+  );
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -214,50 +303,30 @@ export function StudioExportBookLayoutSection({
       const targetKey = hotspotKey;
       const targetStore = hotspotStore;
       setHotspotGraphsByKey((current) => ({ ...current, [targetKey]: nextGraph }));
-      void saveStoredPictureBookGraph(targetKey, nextGraph, targetStore).then((saved) => {
-        if (!mountedRef.current) return;
-        if (activeScopeRef.current.key !== targetKey || activeScopeRef.current.store !== targetStore) return;
-        setHotspotSaveError((current) => {
-          if (saved) {
-            return current && current.key === targetKey && current.store === targetStore ? null : current;
-          }
-          return { key: targetKey, store: targetStore };
-        });
-      });
+      void enqueueHotspotSave(targetKey, targetStore, { graph: nextGraph });
     },
-    [hotspotKey, hotspotStore],
+    [enqueueHotspotSave, hotspotKey, hotspotStore],
   );
   const handleRetryHotspotStore = useCallback(async () => {
     const targetKey = hotspotKey;
     const targetStore = hotspotStore;
-    const pendingGraph = hotspotGraphsByKey[targetKey];
     setRetryingHotspotStore(true);
     try {
       if (!targetStore) {
         await retryDefaultHotspotStore();
       }
-      if (pendingGraph) {
-        const saved = await saveStoredPictureBookGraph(targetKey, pendingGraph, targetStore);
-        if (!mountedRef.current) return;
-        if (activeScopeRef.current.key !== targetKey || activeScopeRef.current.store !== targetStore) return;
-        if (saved) {
-          setHotspotSaveError(null);
-          setLoadedHotspotEntry((previous) => ({
-            key: targetKey,
-            store: targetStore,
-            revision: previous ? previous.revision : hotspotRetryToken,
-            result: { status: "ready", graph: pendingGraph },
-          }));
-          return;
-        }
-        setHotspotSaveError({ key: targetKey, store: targetStore });
+      if (!mountedRef.current) return;
+      if (activeScopeRef.current.key !== targetKey || activeScopeRef.current.store !== targetStore) return;
+      const scope = getWriteScope(targetKey, targetStore);
+      if (scope.latestGraph) {
+        await enqueueHotspotSave(targetKey, targetStore, { retryOnlyIfUnsaved: true });
         return;
       }
-      if (mountedRef.current) setHotspotRetryToken((value) => value + 1);
+      setHotspotRetryToken((value) => value + 1);
     } finally {
       if (mountedRef.current) setRetryingHotspotStore(false);
     }
-  }, [hotspotGraphsByKey, hotspotKey, hotspotRetryToken, hotspotStore]);
+  }, [enqueueHotspotSave, getWriteScope, hotspotKey, hotspotStore]);
   const boxes = computeBookPageBoxes(preset.spec, "single");
   const pixels = bookPagePixelSize(preset.spec, bookLayoutSpec.dpi);
   const pt = (value: number): number => Math.round(value * 100) / 100;
