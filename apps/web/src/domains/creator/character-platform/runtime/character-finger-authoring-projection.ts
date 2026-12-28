@@ -43,8 +43,9 @@ export function projectCharacterHostFingerBones(
 ): CharacterPoseDocumentV3["bones"] {
   if (!source?.humanoid?.normalizedRestPose || !fingers || !source.humanoid.getNormalizedBoneNode("hips")) return {};
   const bones: Record<string, readonly [number, number, number, number]> = {};
-  const names = Object.keys(fingers).filter(isStudioHumanoidBoneName).filter(name =>
-    getStudioHumanoidBoneDescriptor(name).region === "finger" && source.humanoid.getNormalizedBoneNode(name));
+  const names = STUDIO_VRM_FINGER_BONES.filter(name =>
+    (fingers[name] || manualHands.includes(name.startsWith("left") ? "left" : "right"))
+    && source.humanoid.getNormalizedBoneNode(name));
   // 컷에 표시된 손은 기본 모양도 복원해야 이후 미러와 한 관절 보정에서 나머지 손가락을 잃지 않는다.
   const edited = new Set(presetHands ?? names.filter(name => fingers[name]?.some((angle, i) =>
     Math.abs(angle - rest[name][i]) > 1e-6)).map(name => name.startsWith("left") ? "left" : "right"));
@@ -56,7 +57,8 @@ export function projectCharacterHostFingerBones(
   for (const name of names) {
     if (!edited.has(name.startsWith("left") ? "left" : "right")) continue;
     const node = rig.humanoid.getNormalizedBoneNode(name);
-    if (node && fingers[name]) bones[name] = node.quaternion.clone().normalize().toArray();
+    // 수동 편집한 손에서 비운 마디는 모델의 기준 자세다. 생략하면 연결 컷의 굽힘이 다시 들어온다.
+    if (node) bones[name] = fingers[name] ? node.quaternion.clone().normalize().toArray() : [0, 0, 0, 1];
   }
   return bones;
 }

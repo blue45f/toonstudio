@@ -40,9 +40,11 @@ function useFixture() {
   return { workbench: useCharacterPlatformWorkbench(h, binding), customColors, transparentBackground, avatarForgeState, binding };
 }
 
-function usePoseEditor({ advanced, locked = false, holdFinger = false }: { advanced: boolean; locked?: boolean; holdFinger?: boolean }) {
+function usePoseEditor({ advanced, locked = false, holdFinger = false, cut }: {
+  advanced: boolean; locked?: boolean; holdFinger?: boolean; cut?: FingerRotationMap;
+}) {
   const vrm = useMemo(() => createAuthoringPoseVrm(), []);
-  const [fingerEdits, setFingerEdits] = useState<FingerRotationMap>(() => ({
+  const [fingerEdits, setFingerEdits] = useState<FingerRotationMap>(() => cut ?? ({
     ...createRestingHand("left"), ...createRestingHand("right"),
   }));
   const [customBones, setCustomBones] = useState<PoseBoneMap>({});
@@ -69,7 +71,7 @@ function usePoseEditor({ advanced, locked = false, holdFinger = false }: { advan
   useStudioVrmPoserPoseEdit(h);
   const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
   const workbench = useCharacterPlatformWorkbench(h, runtime, { documentAuthority: true, legacyEditing: advanced });
-  const input = useCharacterAuthoringInputs(h, workbench.authoring, !advanced);
+  const input = useCharacterAuthoringInputs(h, workbench.authoring, !advanced, cut);
   return { h, input, ...workbench };
 }
 
@@ -77,6 +79,42 @@ beforeEach(() => database.rows.clear());
 afterEach(cleanup);
 
 describe("V3 authority와 실제 호스트 상태의 왕복", () => {
+  it("연결 컷에서 마디를 비우고 기본 편집으로 돌아가거나 저장 후 다시 열어도 컷의 굽힘이 되살아나지 않는다", async () => {
+    const cut = { ...createStudioVrmHandPose("left", "fist"), ...createStudioVrmHandPose("right", "fist") };
+    const hook = renderHook(usePoseEditor, { initialProps: { advanced: true, cut } });
+    const current = () => hook.result.current;
+    const pose = () => current().authoring.snapshot.document.pose;
+    await waitFor(() => expect(current().authoring.hydrated && current().poseRuntime.ready).toBe(true));
+    const curled = structuredClone(pose());
+    const name = "leftIndexIntermediate";
+    expect(curled.bones[name]).toBeDefined();
+    expect(cut[name]![2]).not.toBeCloseTo(0);
+    act(() => current().h.resetEditableFingers(name));
+    const displayed = () => current().input.fingerEdits[name]?.[2] ?? 0;
+    hook.rerender({ advanced: false, cut });
+    expect(displayed()).toBeCloseTo(0);
+    expect(pose().bones[name]).toEqual([0, 0, 0, 1]);
+    expect(pose().bones.rightIndexIntermediate).toEqual(curled.bones.rightIndexIntermediate);
+    act(() => { current().binding.undo(); });
+    await waitFor(() => expect(displayed()).toBeCloseTo(cut[name]![2]));
+    act(() => { current().binding.redo(); });
+    await waitFor(() => expect(displayed()).toBeCloseTo(0));
+    hook.rerender({ advanced: true, cut });
+    act(() => current().h.resetEditableFingers());
+    hook.rerender({ advanced: false, cut });
+    const neutral = structuredClone(pose());
+    for (const bone of ["leftIndexIntermediate", "rightIndexIntermediate", "leftMiddleProximal"]) {
+      expect(neutral.bones[bone], bone).toEqual([0, 0, 0, 1]);
+    }
+    expect(neutral.bones.rightThumbProximal).toBeUndefined();
+    await act(async () => { expect(await current().authoring.saveNow()).toBe(true); });
+    hook.unmount();
+    const reopened = renderHook(usePoseEditor, { initialProps: { advanced: false } });
+    await waitFor(() => expect(reopened.result.current.authoring.hydrated).toBe(true));
+    expect(reopened.result.current.authoring.snapshot.document.pose.bones).toEqual(neutral.bones);
+    expect(reopened.result.current.input.fingerEdits[name]?.[2]).toBeCloseTo(0);
+  });
+
   it("고급 편집에서 양손을 초기화해도 잠근 마디와 고정점은 남고 굽힘·벌림은 한 번에 왕복한다", async () => {
     const hook = renderHook(usePoseEditor, { initialProps: { advanced: true, holdFinger: false } });
     const current = () => hook.result.current;
@@ -125,8 +163,8 @@ describe("V3 authority와 실제 호스트 상태의 왕복", () => {
     expect(reset.fixedControllers).toEqual(pinned);
     expect(reset.bones.leftIndexProximal).toEqual(before.bones.leftIndexProximal);
     expect(reset.bones.rightIndexIntermediate).toEqual(before.bones.rightIndexIntermediate);
-    expect(reset.bones.rightIndexProximal).toBeUndefined();
-    expect(reset.bones.leftIndexIntermediate).toBeUndefined();
+    expect(reset.bones.rightIndexProximal).toEqual([0, 0, 0, 1]);
+    expect(reset.bones.leftIndexIntermediate).toEqual([0, 0, 0, 1]);
     expectHeld();
     act(() => current().h.resetEditableFingers());
     expect(snapshot().historyLength).toBe(edited + 1);

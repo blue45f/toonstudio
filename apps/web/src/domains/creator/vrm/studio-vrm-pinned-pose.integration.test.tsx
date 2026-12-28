@@ -34,6 +34,31 @@ const handAt = ({ vrm }: Studio, name: "leftHand" | "rightHand") => (
 );
 
 describe("손을 고정한 채 쓰는 포즈 명령", () => {
+  it("고급 편집에서 수정 뒤 잠근 검지도 실제 실행 취소와 다시 실행을 따라 원고와 화면이 함께 돌아온다", async () => {
+    const studio = await openStudio({ withDocument: true });
+    const { h, settle } = studio;
+    const name = "rightIndexProximal";
+    const rotation = () => studio.authoring()?.snapshot.document.pose.bones[name];
+    act(() => { h().handlePoseSelect("xp_double_v"); });
+    await settle();
+    const original = rotation();
+    const start = h().fingerEdits[name];
+    expect(original).toBeDefined();
+    act(() => { h().handleBoneRotationChange(name, 2, 35); });
+    await settle();
+    const edited = rotation();
+    expect(edited).not.toEqual(original);
+    act(() => h().setLockedPoseBones([name]));
+    await studio.undo();
+    expect(h().lockedPoseBones).toContain(name);
+    expect(h().fingerEdits[name]).toEqual(start);
+    expect(rotation()).toEqual(original);
+    await studio.redo();
+    expect(h().lockedPoseBones).toContain(name);
+    expect(h().fingerEdits[name]?.[2]).toBeCloseTo(35 * Math.PI / 180);
+    expect(rotation()).toEqual(edited);
+  }, 60_000);
+
   async function openPinned(target?: Parameters<Studio["moveLeftHand"]>[0], beforePin?: (studio: Studio) => Promise<void>) {
     const studio = await openStudio({ withDocument: true });
     // 기본 서기는 몸이 조금 앞으로 기울어 있어, 몸을 세우는 자세마다 어깨가 물러난다.

@@ -13,7 +13,7 @@ import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
 import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { createAuthoringPoseVrm } from "./__fixtures__/character-authoring-vrm";
 import { planCharacterPoseAuthoringInput } from "./character-pose-authoring-input";
-import { projectCharacterFingerAuthoringEdits } from "./character-finger-authoring-projection";
+import { projectCharacterFingerAuthoringEdits, projectCharacterHostFingerBones } from "./character-finger-authoring-projection";
 
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -90,6 +90,16 @@ describe("V3 손가락과 호환 저장값의 축 변환", () => {
         const before = pose.bones[name]; const after = restored.bones[name];
         if (!before || !after) throw new Error(`${file}/${name}: 손가락 회전 누락`);
         expect(new Quaternion(...before).angleTo(new Quaternion(...after)), `${file}/${name}`).toBeLessThan(1e-6);
+      }
+      // 주먹을 편 뒤 저장한 손을 같은 모델로 불러오면 엄지의 모델별 기준 축도 원래대로 돌아온다.
+      const neutral = projectCharacterHostFingerBones(source, {}, { manualHands: ["left", "right"] });
+      const clear = projectCharacterFingerAuthoringEdits(source, { ...pose, bones: neutral }, projected);
+      applyFingerRotations(source, clear);
+      const resetPose = capture(source);
+      expect(Object.keys(neutral).length).toBeGreaterThan(0);
+      for (const [name, rotation] of Object.entries(neutral)) {
+        expect(rotation).toEqual([0, 0, 0, 1]);
+        expect(new Quaternion(...resetPose.bones[name]).angleTo(new Quaternion()), `${file}/${name} 초기화`).toBeLessThan(1e-6);
       }
     }
   }, 180_000);
