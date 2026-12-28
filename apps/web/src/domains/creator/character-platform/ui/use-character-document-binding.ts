@@ -32,6 +32,10 @@ import type { CharacterAuthoringAuthorityHookResult } from "./use-character-auth
 import type { CharacterDocumentV3 } from "../document/character-document-document";
 
 type Hand = "left" | "right";
+export type CharacterPoseHandSources = WeakMap<FingerRotationMap, {
+  readonly presetHands: readonly Hand[];
+  readonly manualHands: readonly Hand[];
+}>;
 const sides = ["left", "right"] as const;
 
 function handContext(document: CharacterDocumentV3, h: StudioVrmPoserHost, cutFingers?: FingerRotationMap) {
@@ -82,7 +86,7 @@ function editExpression(
 /** UI는 V3에서만 읽고 명령을 만든다. 호스트 변경은 별도 no-history 재생기가 수행한다. */
 export function useCharacterDocumentBinding(
   runtime: CharacterShaperBinding, authoring: CharacterAuthoringAuthorityHookResult,
-  h: StudioVrmPoserHost, cutFingers?: FingerRotationMap,
+  h: StudioVrmPoserHost, cutFingers?: FingerRotationMap, handSources?: CharacterPoseHandSources,
 ): CharacterShaperBinding {
   const baseline = useRef<{ session: object; document: CharacterDocumentV3 } | null>(null);
   const roleWardrobeEdit = useCharacterRoleWardrobe(authoring, h);
@@ -134,8 +138,32 @@ export function useCharacterDocumentBinding(
     return previewId ? authoring.beginPreview(command) : authoring.authority.dispatch(command, sessionEdit);
   }, [authoring, session]);
   const poseLocked = Boolean(h.webcamActive || h.persistentIkReconciling || !intensity);
-  const manualHands = h.vrm instanceof VRM
-    ? characterPosePresetHands(h.vrm, document.pose, handContext(document, h, cutFingers)).manualHands : [];
+  const hands = h.vrm instanceof VRM
+    ? characterPosePresetHands(h.vrm, document.pose, handContext(document, h, cutFingers)) : null;
+  const manualHands = hands?.manualHands ?? [];
+  // 고급 편집은 손가락 맵을 통째로 교체한다. 이력의 복사본에도 같은 출처를 연결하되 저장용 VRM 값은 건드리지 않는다.
+  useLayoutEffect(() => {
+    const ref = h.poseHandPolicyRef;
+    if (!ref || !handSources || !hands || !authoring.hydrated) return;
+    const source = { presetHands: document.pose.presetHands ?? [], manualHands: hands.manualHands.map(item => item.side) };
+    ref.current = {
+      keptHands: hands.keep,
+      recordSnapshot(edits) { handSources.set(edits, source); },
+      recordPreset(edits, applied) {
+        if (h.fingerEdits) handSources.set(h.fingerEdits, source);
+        const presetHands = sides.filter(side => source.presetHands.includes(side) || applied.some(name => name.startsWith(side)));
+        handSources.set(edits, { ...source, presetHands });
+      },
+      recordHand(previous, edits, side) {
+        const before = handSources.get(previous) ?? source;
+        handSources.set(edits, {
+          presetHands: before.presetHands.filter(item => item !== side),
+          manualHands: sides.filter(item => item === side || before.manualHands.includes(item)),
+        });
+      },
+    };
+    return () => { ref.current = null; };
+  }, [authoring.hydrated, document.pose.presetHands, h.fingerEdits, h.poseHandPolicyRef, handSources, hands]);
   // 강도 조절·다른 부위 편집에는 선택을 유지하고, 손을 새로 조정하거나 포즈에 연결하면 다시 유지가 기본이다.
   const [requests, setRequests] = useState<readonly { owner: object; side: Hand; selection: string }[]>([]);
   const pending = requests.filter(item => item.owner === precisionOwner

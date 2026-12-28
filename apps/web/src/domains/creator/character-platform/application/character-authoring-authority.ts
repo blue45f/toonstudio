@@ -222,8 +222,8 @@ function mergeProjectionDelta(
   const deformation = Object.values(mergeRecordDelta(layerMap(current), layerMap(previous), layerMap(next)));
   const surfaceInk = changed(previous.surfaceInk, next.surfaceInk, current.surfaceInk);
   const poseChanged = previous.pose.poseId !== next.pose.poseId;
-  // 고급 편집의 팔·손목 이동은 손가락의 출처를 바꾸지 않는다.
-  const presetHands = current.pose.presetHands?.filter(side =>
+  // 전신 카드와 실행 취소는 적용한 손의 출처를 복원한다. 직접 편집은 손가락이 바뀐 쪽만 해제한다.
+  const presetHands = next.pose.presetHands ?? current.pose.presetHands?.filter(side =>
     studioHumanoidBonesForScope(`${side}-hand`).every(name =>
       name === `${side}Hand` || sameValue(previous.pose.bones[name], next.pose.bones[name])),
   );

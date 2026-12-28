@@ -14,6 +14,7 @@ const rest = { ...createRestingHand("left"), ...createRestingHand("right") };
 /** 호스트 저작 축을 문서의 정규화 관절로 옮긴다. 기본 손과 화면의 소품 그립은 문서에 고정하지 않는다. */
 export function projectCharacterHostFingerBones(
   source: VRM | null | undefined, fingers: FingerRotationMap | undefined,
+  manualHands: readonly ("left" | "right")[] = [],
 ): CharacterPoseDocumentV3["bones"] {
   if (!source?.humanoid?.normalizedRestPose || !fingers || !source.humanoid.getNormalizedBoneNode("hips")) return {};
   const bones: Record<string, readonly [number, number, number, number]> = {};
@@ -21,6 +22,8 @@ export function projectCharacterHostFingerBones(
     getStudioHumanoidBoneDescriptor(name).region === "finger" && source.humanoid.getNormalizedBoneNode(name));
   const edited = new Set(names.filter(name => fingers[name]?.some((angle, i) =>
     Math.abs(angle - rest[name][i]) > 1e-6)).map(name => name.startsWith("left") ? "left" : "right"));
+  // 손 카드에서 직접 고른 ‘기본’도 수치가 첫 자세와 같을 뿐 수동으로 선택한 손이다.
+  for (const side of manualHands) edited.add(side);
   if (!edited.size) return bones;
   const rig = createStudioVrmPoseEvaluationRig(source);
   applyFingerRotations(rig, fingers);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import {
   resolveStudioVrmPaintRuntimeError,
   resolveStudioVrmPaintRuntimeGuidance,
@@ -53,6 +53,7 @@ import {
 import { useStudioVrmPinnedFacing } from "./useStudioVrmPinnedFacing";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
+import type { StudioVrmPoseHandPolicy } from "./studio-vrm-pose-apply";
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import type { StudioVrmPoserAfterIk } from "./StudioVrmPoserHost";
 
@@ -192,6 +193,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     webcamActive,
   ]);
 
+  const poseHandPolicyRef = useRef<StudioVrmPoseHandPolicy | null>(null);
   // 현재 편집 상태를 직렬화 가능한 전체 스냅샷으로 캡처(undo 히스토리/공유와 동일 포맷).
   const captureFullState = useCallback(
     (): FullVrmState =>
@@ -744,6 +746,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
   });
 
   return Object.assign(h, {
+    poseHandPolicyRef,
     captureFullState,
     captureRenderState,
     captureVisualAuthorityIdentity,

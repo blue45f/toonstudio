@@ -23,6 +23,14 @@ const LIMB_DIRECTION_BONE_SET: ReadonlySet<StudioHumanoidBoneName> = new Set([
   "rightLowerLeg",
 ]);
 
+/** 캐릭터 작업실이 손의 출처를 원고에 반영할 때만 연결한다. */
+export interface StudioVrmPoseHandPolicy {
+  readonly keptHands: ReadonlySet<"left" | "right">;
+  recordPreset(edits: FingerRotationMap, applied: readonly string[]): void;
+  recordHand(previous: FingerRotationMap, edits: FingerRotationMap, side: "left" | "right"): void;
+  recordSnapshot(edits: FingerRotationMap): void;
+}
+
 export interface StudioVrmPoseApplyInput {
   readonly currentBones: PoseBoneMap;
   readonly currentFingerEdits: FingerRotationMap;
