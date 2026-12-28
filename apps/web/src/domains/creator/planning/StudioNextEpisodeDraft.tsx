@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { Switch } from "@/shared/components/ui/switch";
+import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { readPlannedScript } from "./studio-episode-continuation";
+import { readPlannedScripts } from "./studio-episode-continuation";
+import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { buildStudioStoryAdaptationPlan } from "./story-adaptation";
 import {
-  draftStoryContinuation, readLastStoryScene, requestStoryContinuation, storyEnding, suggestStoryDirection,
+  draftStoryContinuation, readLastStoryScene, requestStoryContinuation, storyEnding, storyEventOutline, suggestStoryDirection,
   type StoryContinuationSource, type StoryDirection, type StoryDraft,
 } from "./story-continuation";
 
@@ -19,8 +22,46 @@ function revealDraftError(element: HTMLParagraphElement | null) {
 
 type DraftPreview = { readonly draft: StoryDraft; readonly input: string } & (
   | { readonly kind: "device"; readonly alternatives: Partial<Record<StoryDirection, StoryDraft>> }
-  | { readonly kind: "ai" | "plan" }
+  | { readonly kind: "ai" }
+  | { readonly kind: "plan"; readonly original: EpisodePlanWithSynopsis; readonly automatic: boolean }
 );
+
+function DraftCollection({ drafts }: { readonly drafts: readonly { label: string; draft: StoryDraft }[] }) {
+  const t = useBilingual("StudioNextEpisodeDraft");
+  const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState<{ text: string; copied: boolean } | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const count = drafts.length;
+  if (count < 2) return null;
+  const text = open ? drafts.map(({ label, draft }) => `[${label}] ${draft.title}\n\n${draft.body}`).join("\n\n────────\n\n") : "";
+  const copyAll = async () => {
+    const copied = await copyText(text);
+    if (area.current?.value !== text) return;
+    if (!copied) {
+      area.current.focus();
+      area.current.select();
+    }
+    setFeedback({ text, copied });
+  };
+  return <div className="min-w-0 space-y-2">
+    <button type="button" className={buttonClass({ ...action, variant: "outline" })} aria-expanded={open}
+      onClick={() => { setOpen(!open); setFeedback(null); }}>
+      {open ? t("모아 보기 접기", "Hide drafts") : t(`초안 ${count}개 모아 보기`, `View all ${count} drafts`)}
+    </button>
+    {open && <>
+      <textarea ref={area} className={`${field} min-h-44 max-h-[50svh] leading-6`} rows={10} readOnly value={text}
+        aria-label={t("모아 둔 초안", "Collected drafts")} />
+      <button type="button" className={buttonClass({ ...action, variant: "outline" })} onClick={() => { void copyAll(); }}>
+        {t("초안 모두 복사", "Copy all drafts")}
+      </button>
+      {feedback?.text === text && <p role="status" className="text-sm text-fg">
+        {feedback.copied
+          ? t(`초안 ${count}개를 복사했어요.`, `Copied ${count} drafts.`)
+          : t("자동 복사가 안 돼서 전체를 선택했어요. 직접 복사해 주세요.", "The drafts are selected. Copy the text manually.")}
+      </p>}
+    </>}
+  </div>;
+}
 
 interface Props {
   readonly source: StoryContinuationSource;
@@ -37,17 +78,26 @@ interface Props {
 export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, synopsis }: Props) {
   const t = useBilingual("StudioNextEpisodeDraft");
   const ko = useI18n(state => state.lang).startsWith("ko");
-  const plan = useMemo(() => projectId ? readPlannedScript(projectId, source.number, ko) : null, [projectId, source.number, ko]);
+  const plans = useMemo(() => projectId ? readPlannedScripts(projectId, source.number, ko) : [], [projectId, source.number, ko]);
+  const [planId, setPlanId] = useState("");
+  const selected = plans.length === 1 ? plans[0] : plans.find(item => item.plan.episodeId === planId);
+  const planStatus = {
+    draft: t("초안", "Draft"), review: t("검토 중", "In review"), approved: t("승인", "Approved"), locked: t("확정", "Locked"),
+    archived: t("보관", "Archived"), superseded: t("이전 기획", "Superseded"),
+  };
   const [direction, setDirection] = useState<StoryDirection>(() => suggestStoryDirection(source));
   const [idea, setIdea] = useState("");
+  const [endingChoice, setEndingChoice] = useState<boolean>();
+  const endingLabelId = useId();
   const [lead, setLead] = useState("");
   const [preview, setPreview] = useState<DraftPreview | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const ending = storyEnding(source);
+  const ending = useMemo(() => storyEnding(source), [source]);
+  const endOnLastEvent = endingChoice ?? storyEventOutline(idea, ending, source.nextOpening).endOnLastEvent;
   const lastSpeaker = useMemo(() => readLastStoryScene(source.body).speaker, [source.body]);
-  const input = { source, idea, lead, direction, ko };
+  const input = { source, idea, lead, direction, ko, endOnLastEvent };
   const fingerprint = JSON.stringify(input);
   const stale = preview && preview.input !== fingerprint;
   const analysis = preview && buildStudioStoryAdaptationPlan(preview.draft.body);
@@ -103,13 +153,14 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
     }
   };
 
+  const choices = [
+    ["clue", t("단서 추적", "Follow a clue")],
+    ["relationship", t("마음의 변화", "A change of heart")],
+    ["reversal", t("반전", "Twist")],
+  ] as const;
   const directions = (
     <div role="group" aria-label={t("전개 방향", "Story direction")} className="flex flex-wrap gap-2">
-      {([
-        ["clue", t("단서 추적", "Follow a clue")],
-        ["relationship", t("마음의 변화", "A change of heart")],
-        ["reversal", t("반전", "Twist")],
-      ] as const).map(([id, label]) =>
+      {choices.map(([id, label]) =>
         <button key={id} type="button" disabled={Boolean(stale)} aria-pressed={id === direction}
           className={buttonClass({ variant: "outline", className: "min-h-11 px-3 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-bold" })}
           onClick={() => selectDirection(id)}>{label}</button>)}
@@ -123,10 +174,27 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
         <button type="button" className={buttonClass({ ...action, variant: "quiet" })} onClick={onCancel}>{t("취소", "Cancel")}</button>
       </div>
       {!preview ? <>
-        {plan && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line p-3">
-          <p className="min-w-0 grow text-fg-2">{t(`‘이야기 짜기’에 저장된 기획 · ${plan.title}`, `From episode planning · ${plan.title}`)}</p>
-          <button type="button" className={buttonClass({ ...action, variant: "outline" })} disabled={busy}
-            onClick={() => { setError(""); setPreview({ draft: plan, input: fingerprint, kind: "plan" }); }}>
+        {plans.length > 0 && <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-line p-3">
+          {plans.length > 1 ? <label className="w-full min-w-0 font-semibold">
+            {t("가져올 기획", "Episode plan to use")}
+            <select className={`${field} min-h-11`} value={planId} disabled={busy}
+              onChange={event => { setPlanId(event.target.value); setError(""); }}>
+              <option value="" disabled>{t("같은 회차의 기획 중 하나를 고르세요", "Choose a plan for this episode")}</option>
+              {plans.map(({ plan, script }, i) => <option key={plan.episodeId} value={plan.episodeId}>
+                {i + 1}. {planStatus[plan.status]} · {script.title}
+              </option>)}
+            </select>
+          </label> : selected && <p className="min-w-0 grow text-fg-2">
+            {t(`‘이야기 짜기’에 저장된 기획 · ${selected.script.title}`, `From episode planning · ${selected.script.title}`)}
+          </p>}
+          {plans.length > 1 && selected && <textarea readOnly rows={3} className={`${field} min-h-20 max-h-56`}
+            aria-label={t("선택한 기획", "Selected plan")} value={selected.plan.synopsis?.trim() || selected.script.body} />}
+          <button type="button" className={buttonClass({ ...action, variant: "outline" })} disabled={busy || !selected}
+            onClick={() => {
+              if (!selected) return;
+              setError("");
+              setPreview({ kind: "plan", draft: selected.script, input: fingerprint, original: selected.plan, automatic: plans.length === 1 });
+            }}>
             {t("이 기획으로 대본 만들기", "Use planned synopsis")}
           </button>
         </div>}
@@ -145,8 +213,18 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
             {t("다음 화에 담을 일", "What happens next")} {ending && <span className="text-xs font-normal text-fg-2">{t("(선택)", "(optional)")}</span>}
             <textarea className={`${field} min-h-24 max-h-56 [field-sizing:content]`} rows={3} maxLength={1200} value={idea}
               placeholder={t("예) 해나가 무전기에서 아버지의 목소리를 듣는다. 한 줄에 사건 하나씩 적어 보세요.", "One event per line, e.g. Hana hears her father’s voice on the radio.")}
-              onChange={event => { setIdea(event.target.value); setError(""); }} />
+              onChange={event => {
+                setIdea(event.target.value);
+                if (!event.target.value.trim()) setEndingChoice(undefined);
+                setError("");
+              }} />
           </label>
+          {idea.trim() && <label className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
+            <Switch aria-labelledby={endingLabelId} checked={endOnLastEvent} onCheckedChange={setEndingChoice} />
+            <span id={endingLabelId}>{t("마지막 줄로 이번 화 끝내기", "End this episode on the last line")}
+              <span className="ms-1 text-xs text-fg-2">{t("(기기 미리보기)", "(on-device preview)")}</span>
+            </span>
+          </label>}
           {directions}
         </fieldset>
         {!ready && <p className="text-fg-2">{t("이어 쓸 내용이 없어요. 다음 화에 담을 사건을 하나 적어 주세요.", "Add an event to start the next episode.")}</p>}
@@ -166,7 +244,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
         {preview.kind === "device" && <div className="space-y-2">
           {directions}
           <p className="text-xs leading-relaxed text-fg-2">
-            {t("방향별로 고친 내용은 창을 닫기 전까지 남아요.", "Edit each direction separately. Unsaved drafts are lost when you close this panel.")}
+            {t("고친 내용은 방향별로 남아요. 회차를 추가하거나 창을 닫기 전에 다른 초안은 복사해 두세요.", "Edits stay with each direction. Copy other drafts before adding an episode or closing this panel.")}
           </p>
         </div>}
         <p role="status" className="text-fg-2">
@@ -187,13 +265,21 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
             : t("시즌 끝에 새 줄거리를 추가해요. 첫 줄은 도입으로, 마지막 줄은 마무리 훅으로 넣어요.", "Add a synopsis at the end of the season. The first and last lines become the opening and closing hook.")
           : t("새 회차는 목록 끝에 추가해요. 기존 대본과 컷 계획은 그대로 둬요.", "Adds a new episode at the end. Your existing scripts and panel plan stay as they are.")}</p>
         {stale && <p role="alert">{t("기준 대본이 바뀌었어요. 필요한 내용을 복사한 뒤 초안을 다시 만들어 주세요.", "The source changed. Copy your edits and rebuild the draft.")}</p>}
+        {preview.kind === "device" && <DraftCollection drafts={choices.flatMap(([id, label]) => {
+          const draft = id === direction ? preview.draft : preview.alternatives[id];
+          return draft ? [{ label, draft }] : [];
+        })} />}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={buttonClass(action)}
             disabled={synopsis?.canAppend === false || Boolean(stale) || !preview.draft.title.trim() || !preview.draft.body.trim()}
             onClick={() => {
-              if (projectId && preview.draft.episodeId && JSON.stringify(plan) !== JSON.stringify(readPlannedScript(projectId, source.number, ko))) {
-                setError(t("회차 기획이 바뀌었어요. 고친 대본을 복사한 뒤 초안 도구를 다시 열어 주세요.", "The episode plan changed. Copy your script and reopen the draft tool."));
-                return;
+              if (preview.kind === "plan") {
+                const latest = projectId ? readPlannedScripts(projectId, source.number, ko) : [];
+                const current = latest.find(item => item.plan.episodeId === preview.draft.episodeId);
+                if (!current || (preview.automatic && latest.length !== 1) || JSON.stringify(preview.original) !== JSON.stringify(current.plan)) {
+                  setError(t("회차 기획이 바뀌었어요. 고친 대본을 복사한 뒤 초안 도구를 다시 열어 주세요.", "The episode plan changed. Copy your script and reopen the draft tool."));
+                  return;
+                }
               }
               if (!onCreate(preview.draft)) setError(t("새 회차를 저장하지 못했어요. 다른 탭의 변경이나 저장 공간을 확인해 주세요. 이 초안은 그대로 있어요.", "Could not add the episode. Check other tabs and device storage. Your draft is still here."));
             }}>{synopsis?.saveCurrent ? t("현재 화 저장하고 새 회차 추가", "Save this episode and add the next") : t("새 회차로 추가", "Add as new episode")}</button>
