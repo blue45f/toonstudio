@@ -1,13 +1,11 @@
 /**
  * 온디바이스 2D 컷 -> 3D 포즈 · 손 파지 · 표정 자동 추출기 (100% 로컬 · ₩0).
  *
- * - MediaPipe Vision(PoseLandmarker, HandLandmarker, FaceLandmarker IMAGE 모드)과
- *   마네킹·VRM 솔버는 모두 동적 import()로만 로드해 스튜디오 진입 번들과 Three.js 정적 의존을 막는다.
+ * - 이미지 확인 후에만 마네킹·VRM 계산을 불러온다. MediaPipe 인식기는 사진 분석에 필요할 때 초기화한다.
  * - 인물이 검출되지 않거나 신뢰도가 부족한 컷에서는 오류로 멈추지 않고 `status: "overlay-only"` 로
  *   안전하게 폴백해 배경 참고 오버레이 기반 수동 보정으로 이어 준다.
  */
 
-import type { FaceLandmarkerResult } from "@mediapipe/tasks-vision";
 import type { SerialReverseAssetRightsInput } from "../assets/serial-reverse-asset-store";
 import type {
   HandGripQuickPresetId,
@@ -109,9 +107,6 @@ export interface Extract3dPoseFromCutDeps {
   readonly loadFaceDetector?: () => Promise<CutPoseDetectorHandle>;
 }
 
-const PHOTO_FACE_MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-
 let cachedPhotoFaceLandmarker: StudioMediaPipeVisionFaceLandmarker | null = null;
 let cachedPhotoFaceDelegate: StudioMediaPipeVisionDelegate | null = null;
 let initPhotoFacePromise: Promise<StudioMediaPipeVisionFaceLandmarker> | null = null;
@@ -142,25 +137,8 @@ export async function initPhotoFaceLandmarker(options: {
 
   const generation = photoFaceGeneration;
   const pending = (async () => {
-    const [{ resolveStudioMediaPipeVisionWasmFileset }, arbiter] = await Promise.all([
-      import("../workspace/mediapipe-vision-assets"),
-      import("../workspace/mediapipe-vision-init-arbiter"),
-    ]);
-    const selection = await resolveStudioMediaPipeVisionWasmFileset();
-    const { FaceLandmarker: FLM } = await arbiter.loadStudioMediaPipeVisionModule(selection.variant);
-    const landmarker = await arbiter.runStudioMediaPipeVisionTaskCreation({
-      owner: "vrm-photo-face",
-      signal: options.signal,
-      create: () => FLM.createFromOptions(selection.fileset, {
-        baseOptions: { modelAssetPath: PHOTO_FACE_MODEL_URL, delegate },
-        runningMode: "IMAGE",
-        outputFaceBlendshapes: true,
-        outputFacialTransformationMatrixes: true,
-        numFaces: 1,
-        minFaceDetectionConfidence: 0.5,
-        minFacePresenceConfidence: 0.5,
-      }),
-    });
+    const { createCutFaceLandmarker } = await import("./reverse-cut-face-landmarker");
+    const landmarker = await createCutFaceLandmarker(delegate, options.signal);
     if (generation !== photoFaceGeneration) {
       try {
         landmarker.close();
@@ -367,7 +345,6 @@ export async function extract3dPoseFromCutImage(
   validateSourceImageDataUrl(input.sourceDataUrl);
   assertNotAborted(input.signal);
 
-  const warnings: string[] = [];
   input.onProgress?.("loading-image");
   const decodeImage = deps.decodeImage ?? defaultDecodeCutImage;
   const image = await decodeImage(input.sourceDataUrl);
@@ -379,156 +356,26 @@ export async function extract3dPoseFromCutImage(
   }
 
   input.onProgress?.("loading-detectors");
-  const [trackingMod, photoPoseMod, photoHandMod, mannequinApplyMod] = await Promise.all([
-    import("../vrm/studio-vrm-webcam-tracking"),
-    import("../vrm/studio-vrm-photo-pose"),
-    import("../vrm/studio-vrm-photo-hand"),
-    import("../scene-3d/studio-mannequin-photo-pose-apply"),
-  ]);
+  assertNotAborted(input.signal);
+  const { inferCutPose } = await import("./reverse-cut-pose-inference");
   assertNotAborted(input.signal);
 
   const delegate = input.delegate ?? "GPU";
-
-  input.onProgress?.("detecting-pose");
-  let rawPose: unknown;
-  try {
-    if (deps.detectPose) {
-      rawPose = await deps.detectPose(image);
-    } else {
-      const detector = deps.loadPoseDetector
-        ? await deps.loadPoseDetector()
-        : (await trackingMod.initPhotoPoseLandmarker({ delegate })) as unknown as CutPoseDetectorHandle;
-      assertNotAborted(input.signal);
-      rawPose = await detector.detect(image);
-    }
-  } catch (cause) {
-    assertNotAborted(input.signal);
-    warnings.push(cause instanceof Error ? cause.message : "포즈 인식기를 불러오지 못했어요.");
-    input.onProgress?.("done");
-    return createOverlayOnlyFallback(
-      "온디바이스 포즈 인식기를 준비하지 못해 배경 참고 오버레이 모드로 열었어요.",
-      warnings,
-    );
-  }
-  assertNotAborted(input.signal);
-
-  let poseInference: ReturnType<typeof photoPoseMod.createStudioVrmPhotoPoseInferenceResult>;
-  try {
-    poseInference = photoPoseMod.createStudioVrmPhotoPoseInferenceResult(
-      input.generationId ?? 1,
-      rawPose,
-      { mirror: false, minimumVisibility: input.minimumVisibility ?? 0.35 },
-    );
-  } catch (cause) {
-    const isNoPose = cause instanceof photoPoseMod.StudioVrmPhotoPoseError
-      && cause.code === "no-pose";
-    warnings.push(
-      isNoPose
-        ? "컷 안에서 한 사람의 전신·상체 포즈를 찾지 못했어요."
-        : (cause instanceof Error ? cause.message : "포즈 랜드마크를 해석하지 못했어요."),
-    );
-    input.onProgress?.("done");
-    return createOverlayOnlyFallback(
-      "컷에서 인물을 찾지 못해 배경 참고 오버레이만 전달해요. 포저에서 직접 자세를 맞춰 주세요.",
-      warnings,
-    );
-  }
-
-  assertNotAborted(input.signal);
-  input.onProgress?.("detecting-hands");
-  let handInference = photoHandMod.createStudioVrmPhotoHandUnavailableResult("model-unavailable");
-  try {
-    let rawHands: unknown = null;
-    if (deps.detectHands) {
-      rawHands = await deps.detectHands(image);
-    } else if (deps.loadHandDetector) {
-      const detector = await deps.loadHandDetector();
-      assertNotAborted(input.signal);
-      rawHands = await detector.detect(image);
-    } else if (!deps.detectPose && !deps.loadPoseDetector) {
-      const detector = (await trackingMod.initPhotoHandLandmarker({ delegate })) as unknown as CutPoseDetectorHandle;
-      assertNotAborted(input.signal);
-      rawHands = await detector.detect(image);
-    }
-    assertNotAborted(input.signal);
-    if (rawHands !== null && rawHands !== undefined) {
-      handInference = photoHandMod.createStudioVrmPhotoHandInferenceResult(rawHands, {
-        mirror: false,
-        bodyLandmarks: poseInference.normalizedLandmarks,
-      });
-    }
-  } catch (cause) {
-    assertNotAborted(input.signal);
-    warnings.push(cause instanceof Error ? cause.message : "손 모양 추출을 건너뛰었어요.");
-    handInference = photoHandMod.createStudioVrmPhotoHandUnavailableResult("inference-failed");
-  }
-  assertNotAborted(input.signal);
-
-  input.onProgress?.("detecting-face");
-  let expressionId: QuickExpressionPresetId = "calm";
-  let expressionDetected = false;
-  let faceHeadBones: BoneEulerMap = {};
-  try {
-    let rawFace: unknown = null;
-    if (deps.detectFace) {
-      rawFace = await deps.detectFace(image);
-    } else if (deps.loadFaceDetector) {
-      const detector = await deps.loadFaceDetector();
-      assertNotAborted(input.signal);
-      rawFace = await detector.detect(image);
-    } else if (!deps.detectPose && !deps.loadPoseDetector) {
-      const detector = (await initPhotoFaceLandmarker({
-        delegate,
-        signal: input.signal,
-      })) as unknown as CutPoseDetectorHandle;
-      assertNotAborted(input.signal);
-      rawFace = await detector.detect(image);
-    }
-    assertNotAborted(input.signal);
-    if (rawFace && typeof rawFace === "object") {
-      const channels = trackingMod.processTrackingResult(rawFace as FaceLandmarkerResult);
-      if (channels) {
-        const vrmData = trackingMod.convertChannelsToVrmData(channels, {
-          gazeLock: false,
-          mirrorMode: false,
-          sensitivity: 1,
-          smoothing: 1,
-          fingerTracking: false,
-          resolveExpressionConflicts: true,
-        });
-        expressionId = selectDominantQuickExpression(vrmData.expressions).expressionId;
-        expressionDetected = true;
-        faceHeadBones = vrmData.bones;
-      }
-    }
-  } catch (cause) {
-    assertNotAborted(input.signal);
-    warnings.push(cause instanceof Error ? cause.message : "표정 추출을 건너뛰었어요.");
-  }
-  assertNotAborted(input.signal);
-
-  input.onProgress?.("solving");
-  const handDetections = handInference.detections.map((detection) => ({
-    side: detection.side,
-    handedness: detection.handedness,
-    worldLandmarks: detection.worldLandmarks,
-  }));
-  const applyPlan = mannequinApplyMod.createStudioMannequinPhotoPoseApplyPlan({
-    mediaPipeLandmarks: poseInference.worldLandmarks,
-    handDetections,
-    mirrorMode: false,
-    minimumVisibility: input.minimumVisibility ?? 0.35,
-    jointScope: input.jointScope ?? "full",
+  const estimate = await inferCutPose(image, deps, {
+    delegate,
+    generationId: input.generationId,
+    minimumVisibility: input.minimumVisibility,
+    jointScope: input.jointScope,
+    onProgress: stage => input.onProgress?.(stage),
+    assertActive: () => assertNotAborted(input.signal),
+    loadFace: () => initPhotoFaceLandmarker({ delegate, signal: input.signal }),
   });
-
-  const confidence: CutPoseConfidenceSummary = Object.freeze({
-    overall: poseInference.confidence.overall,
-    coverage: poseInference.confidence.coverage,
-    quality: poseInference.confidence.quality,
-    groups: Object.freeze({ ...poseInference.confidence.groups }),
-    lowConfidenceGroups: Object.freeze([...poseInference.confidence.lowConfidenceGroups]),
-  });
-
+  assertNotAborted(input.signal);
+  if (estimate.status === "overlay-only") {
+    input.onProgress?.("done");
+    return createOverlayOnlyFallback(estimate.reasonKo, estimate.warnings);
+  }
+  const { applyPlan, confidence, handInference, expressions, bones, warnings } = estimate;
   if (applyPlan.appliedJoints.length === 0) {
     warnings.push("가시 관절 수가 부족해 자동 적용을 생략했어요.");
     input.onProgress?.("done");
@@ -543,12 +390,7 @@ export async function extract3dPoseFromCutImage(
     handInference.fingerEdits,
     handInference.detectedSides,
   );
-  const bones: BoneEulerMap = Object.freeze({
-    ...poseInference.bones,
-    ...faceHeadBones,
-    ...handInference.fingerEdits,
-  });
-
+  const expressionId = expressions ? selectDominantQuickExpression(expressions).expressionId : "calm";
   const lowGroupNotice = confidence.lowConfidenceGroups.length > 0
     ? ` (보정 권장 부위: ${confidence.lowConfidenceGroups.join(", ")})`
     : "";
@@ -562,7 +404,7 @@ export async function extract3dPoseFromCutImage(
     appliedJoints: applyPlan.appliedJoints,
     bones,
     expressionId,
-    expressionDetected,
+    expressionDetected: !!expressions,
     handGripId,
     handDetectedSides: handInference.detectedSides,
     warnings: Object.freeze(warnings),
