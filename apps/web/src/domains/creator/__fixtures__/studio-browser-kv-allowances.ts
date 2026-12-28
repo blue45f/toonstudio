@@ -423,4 +423,7 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
     "manuscript-wall-model.ts stores only owner-scoped YYYY-MM-DD wall placement UI preferences validated on read; corrupt or blocked storage falls back safely without writing manuscript authority."),
   allow("apps/web/src/domains/creator/project-graph/studio-project-graph-cache.ts", "local-storage-cleanup", "key", 1, CLEANUP_ONLY,
     "removeUnattributedGraphMetadata deletes only legacy unattributed toonstudio:project-graph-cache:v1:* keys from localStorage while keeping current-session metadata strictly in memory."),
+  allow("apps/web/src/domains/creator/reverse-kit/user-pose-preset-store.ts", "durable-storage-write", "refPoseKey(id)", 1,
+    "5분 TTL·단일 소비 /studio/poser?refPose=<id> 배경 참고 이미지 인계 슬롯이며 원고·포즈 프리셋 정본은 SQLite KV(studio-user-pose-presets)에 저장된다. 두 실제 호출자 모두 window.sessionStorage를 명시 전달한다.",
+    "user-pose-preset-store.test.ts가 단일 소비 삭제·5분 만료·권리 미확인 및 4096px 초과 거부를 검증하고, StudioReverseAssetKitPanel.tsx와 StudioPoserPage.tsx가 window.sessionStorage로만 쓰고 읽은 직후 removeItem한다."),
 ]);
