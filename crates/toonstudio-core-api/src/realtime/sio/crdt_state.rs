@@ -251,10 +251,33 @@ impl CrdtQuotaLimiter {
 }
 
 #[derive(Default)]
+pub(crate) struct RemoteHashLedger {
+    order: VecDeque<[u8; 32]>,
+    seen: BTreeSet<[u8; 32]>,
+}
+
+impl RemoteHashLedger {
+    pub(crate) fn insert_if_new(&mut self, hash: [u8; 32]) -> bool {
+        if self.seen.contains(&hash) {
+            return false;
+        }
+        while self.order.len() >= 1_024 {
+            if let Some(oldest) = self.order.pop_front() {
+                self.seen.remove(&oldest);
+            }
+        }
+        self.order.push_back(hash);
+        self.seen.insert(hash);
+        true
+    }
+}
+
+#[derive(Default)]
 pub(crate) struct CrdtWireState {
     pub(crate) selections: HashMap<String, CrdtWireSelection>,
     pub(crate) binary_rooms: HashMap<String, BTreeSet<String>>,
     receipts: HashMap<String, WorkReceiptLedger>,
+    pub(crate) remote_tscr_hashes: HashMap<String, RemoteHashLedger>,
     pub(crate) quota: CrdtQuotaLimiter,
     pub(crate) store: Option<Arc<dyn CrdtPersistenceStore>>,
 }
@@ -318,8 +341,72 @@ pub(crate) fn cleanup_crdt_wire_connection_locked(guard: &mut HubInner, conn_id:
 }
 
 pub(crate) fn clear_crdt_receipts_for_empty_room_locked(guard: &mut HubInner, work_id: &str) {
+    guard.crdt_wire.remote_tscr_hashes.remove(work_id);
     if guard.crdt_wire.store.is_none() {
         guard.crdt_wire.receipts.remove(work_id);
+    }
+}
+
+/// 원격 인스턴스 브로드캐스트 CRDT 업데이트를 중복·루프 없이 로컬 `room.crdt`에 기록한다.
+pub(crate) fn apply_remote_crdt_receipt_locked(
+    guard: &mut HubInner,
+    work_id: &str,
+    update_id: Option<&str>,
+    server_sequence: Option<u64>,
+    envelope: TscrEnvelope,
+    now_ms: u64,
+) {
+    if !matches!(envelope.kind, TscrKind::Update | TscrKind::SyncDiff) {
+        return;
+    }
+    let room_key = room_key_for_work(work_id);
+    if !guard.rooms.contains_key(&room_key) {
+        return;
+    }
+    let payload_hash = sha256(&envelope.payload);
+    if let Some(uid) = update_id {
+        if guard.crdt_wire.store.is_some() {
+            return;
+        }
+        if guard
+            .crdt_wire
+            .receipts
+            .get(work_id)
+            .and_then(|ledger| ledger.get(uid))
+            .is_some()
+        {
+            return;
+        }
+    } else if !guard
+        .crdt_wire
+        .remote_tscr_hashes
+        .entry(work_id.to_string())
+        .or_default()
+        .insert_if_new(payload_hash)
+    {
+        return;
+    }
+    let Some(room) = guard.rooms.get_mut(&room_key) else {
+        return;
+    };
+    if room.crdt.record_decoded_tscr_envelope(envelope, now_ms).is_err() {
+        return;
+    }
+    if let Some(uid) = update_id {
+        let seq = server_sequence.unwrap_or(room.crdt.state_version);
+        guard
+            .crdt_wire
+            .receipts
+            .entry(work_id.to_string())
+            .or_default()
+            .insert(
+                uid.to_string(),
+                CrdtReceipt {
+                    payload_hash,
+                    server_sequence: seq,
+                    required_reader_capabilities: Vec::new(),
+                },
+            );
     }
 }
 
