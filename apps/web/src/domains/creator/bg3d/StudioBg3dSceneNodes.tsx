@@ -132,6 +132,8 @@ export function SkyClearColorController({
 
 type OrbitLike = StudioBg3dPerspectiveOrbit & { object?: THREE.Camera; target?: THREE.Vector3; update?: () => void } | null;
 
+const DEFAULT_CAMERA_TARGET_VECTOR = new THREE.Vector3(...DEFAULT_CAMERA_TARGET);
+
 /* Owns imperative camera/control updates so rerenders never reset the user's Orbit target. */
 export function BgViewportController({ onReady, viewportElementRef }: { onReady: (api: BgViewportApi | null) => void; viewportElementRef?: RefObject<HTMLElement | null> }) {
   const camera = useThree((s) => s.camera);
@@ -159,7 +161,7 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
         ? rect : viewportSizeRef.current;
     };
     const readView = (): StudioBg3dCameraSettings => {
-      const target = controls?.target ?? new THREE.Vector3(...DEFAULT_CAMERA_TARGET);
+      const target = controls?.target ?? DEFAULT_CAMERA_TARGET_VECTOR;
       const fovDegrees = readStudioBg3dCameraFovDegrees(camera);
       const position = camera.position.toArray() as [number, number, number];
       const targetTuple = target.toArray() as [number, number, number];
