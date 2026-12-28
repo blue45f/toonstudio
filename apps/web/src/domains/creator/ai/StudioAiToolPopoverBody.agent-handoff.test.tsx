@@ -218,6 +218,110 @@ describe("StudioAiToolPopoverBody → 에이전트 콘티 캔버스 반영 연�
     expect(latestPages[1]).toEqual(page2);
   });
 
+  it("커밋 직전에 확정된 같은 페이지 편집을 조립 스냅샷으로 덮어쓰지 않는다", async () => {
+    const page1 = makePage("page-1", "1화 1쪽");
+    const page2 = makePage("page-2", "1화 2쪽");
+    let latestPages: PageState[] = [page1, page2];
+    const editedPage = { ...page1, bg: "#ff00ff" };
+    const settlePendingFill = vi.fn(() => { latestPages = [editedPage, page2]; });
+    const commitPages = vi.fn((nextPages: PageState[]) => {
+      latestPages = nextPages;
+      return true;
+    });
+    const bridge: StudioLiveCanvasBridgeValue = {
+      projectId: "proj-1",
+      documentTitleKo: "테스트 원고",
+      pages: latestPages,
+      readPages: () => latestPages,
+      settlePendingFill,
+      currentPageId: "page-1",
+      commitPages,
+    };
+
+    render(
+      <StudioLiveCanvasBridgeContext.Provider value={bridge}>
+        <StudioAiToolPopoverBody toolBelt={makeToolBelt(page1)} />
+      </StudioLiveCanvasBridgeContext.Provider>,
+    );
+
+    fireEvent.change(screen.getByLabelText("AI 지시 한 줄"), {
+      target: { value: "1컷\n서준: 문을 열어!" },
+    });
+    fireEvent.click(screen.getByTestId("studio-agent-plan-preview-button"));
+
+    const drawer = await screen.findByTestId("studio-agent-loop-drawer");
+    fireEvent.click(within(drawer).getByTestId("studio-agent-add-storyboard-button"));
+    const assembleRow = drawer.querySelector<HTMLElement>('[data-step-tool="studio.local.assemble_storyboard_cuts"]')!;
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "미리보기" }));
+    await within(assembleRow).findByTestId("studio-draft-to-canvas-preview-card");
+
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "실행" }));
+    await waitFor(() => expect(drawer.textContent).toContain("현재 캔버스에 콘티를 반영하지 못했어요"));
+    expect(settlePendingFill).toHaveBeenCalledTimes(1);
+    expect(commitPages).not.toHaveBeenCalled();
+    expect(latestPages[0]).toBe(editedPage);
+    expect(latestPages[1]).toBe(page2);
+    expect(window.sessionStorage.getItem(AGENT_ASSEMBLED_PAGE_HANDOFF_KEY)).toBeNull();
+    expect(within(drawer).queryByTestId("studio-agent-rollback-storyboard-button")).toBeNull();
+  });
+
+  it("조립 이후 같은 페이지 편집을 되돌리기로 덮어쓰지 않는다", async () => {
+    const page1 = makePage("page-1", "1화 1쪽");
+    const page2 = makePage("page-2", "1화 2쪽");
+    let latestPages: PageState[] = [page1, page2];
+    const settlePendingFill = vi.fn();
+    const commitPages = vi.fn((nextPages: PageState[]) => {
+      latestPages = nextPages;
+      return true;
+    });
+    const bridge: StudioLiveCanvasBridgeValue = {
+      projectId: "proj-1",
+      documentTitleKo: "테스트 원고",
+      pages: latestPages,
+      readPages: () => latestPages,
+      settlePendingFill,
+      currentPageId: "page-1",
+      commitPages,
+    };
+
+    render(
+      <StudioLiveCanvasBridgeContext.Provider value={bridge}>
+        <StudioAiToolPopoverBody toolBelt={makeToolBelt(page1)} />
+      </StudioLiveCanvasBridgeContext.Provider>,
+    );
+
+    fireEvent.change(screen.getByLabelText("AI 지시 한 줄"), {
+      target: { value: "1컷\n서준: 문을 열어!" },
+    });
+    fireEvent.click(screen.getByTestId("studio-agent-plan-preview-button"));
+
+    const drawer = await screen.findByTestId("studio-agent-loop-drawer");
+    fireEvent.click(within(drawer).getByTestId("studio-agent-add-storyboard-button"));
+    const assembleRow = drawer.querySelector<HTMLElement>('[data-step-tool="studio.local.assemble_storyboard_cuts"]')!;
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "미리보기" }));
+    await within(assembleRow).findByTestId("studio-draft-to-canvas-preview-card");
+
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "실행" }));
+    const rollbackBtn = await within(drawer).findByTestId("studio-agent-rollback-storyboard-button");
+
+    expect(settlePendingFill).toHaveBeenCalledTimes(1);
+    expect(commitPages).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem(AGENT_ASSEMBLED_PAGE_HANDOFF_KEY)).toBeNull();
+    expect(latestPages[0]!.elements.length).toBeGreaterThan(0);
+    expect(latestPages[1]).toEqual(page2);
+    expect(drawer.textContent).toContain("현재 캔버스에 반영했어요");
+    expect(drawer.textContent).not.toContain("sessionStorage");
+
+    const editedPage = { ...latestPages[0]!, name: "다시 편집한 페이지" };
+    latestPages = [editedPage, page2];
+    fireEvent.click(rollbackBtn);
+    expect(commitPages).toHaveBeenCalledTimes(1);
+    expect(latestPages[0]).toBe(editedPage);
+    expect(latestPages[1]).toEqual(page2);
+    expect(drawer.textContent).toContain("직전 페이지 상태로 되돌리지 못했어요");
+    expect(within(drawer).getByTestId("studio-agent-rollback-storyboard-button")).toBeTruthy();
+  });
+
   it("편집 잠금 상태에서는 commitPages와 sessionStorage 모두 쓰지 않고 실패 안내를 띄운다", async () => {
     const page1 = makePage("page-1", "1화 1쪽");
     const commitPages = vi.fn(() => true);

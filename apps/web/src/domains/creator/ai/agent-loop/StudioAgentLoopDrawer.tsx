@@ -49,7 +49,7 @@ export interface StudioAgentLoopDrawerProps {
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly creditBalance?: number | null;
   readonly activePage?: PageState | null;
-  readonly onCommitAssembledPage?: (page: PageState) => boolean | void;
+  readonly onCommitAssembledPage?: (page: PageState, expectedPage: PageState) => boolean | void;
   readonly storyboardContext?: StoryboardStepContextDeps;
   readonly transport?: StudioAgentToolTransport;
   readonly receiptStore?: StudioAgentReceiptStore;
@@ -60,6 +60,8 @@ export interface StudioAgentLoopDrawerProps {
 interface StoryboardCommitRollbackState {
   readonly stepId: string;
   readonly previousPageSnapshot: PageState;
+  readonly assembledPageSnapshot: PageState;
+  readonly commitCanvas?: StudioAgentLoopDrawerProps["onCommitAssembledPage"];
   readonly addedFrameCount: number;
   readonly target: "canvas" | "session-storage";
 }
@@ -197,7 +199,8 @@ export function StudioAgentLoopDrawer({
           ? await runner.previewStep(plan, step.id, controller.signal)
           : await runner.executeStep(plan, step.id, controller.signal);
       setPlan(next);
-      if (mode === "execute" && step.toolName === "studio.local.assemble_storyboard_cuts") {
+      if (!controller.signal.aborted && abortRef.current === controller
+        && mode === "execute" && step.toolName === "studio.local.assemble_storyboard_cuts") {
         const updatedStep = next.steps.find((item) => item.id === step.id);
         const assembly =
           updatedStep && (updatedStep.status === "verified" || updatedStep.status === "executed")
@@ -205,16 +208,18 @@ export function StudioAgentLoopDrawer({
             : null;
         if (assembly) {
           if (onCommitAssembledPage) {
-            const committed = onCommitAssembledPage(assembly.nextPage);
+            const committed = onCommitAssembledPage(assembly.nextPage, assembly.previousPageSnapshot);
             if (committed === false) {
               setHandoffNoticeKo(
-                "현재 캔버스에 콘티를 반영하지 못했어요. 편집 잠금이나 열린 페이지를 확인한 뒤 다시 시도해 주세요.",
+                "현재 캔버스에 콘티를 반영하지 못했어요. 편집 잠금, 열린 페이지 또는 이후 편집 내용을 확인해 주세요.",
               );
             } else {
               setRollbackState({
                 stepId: step.id,
                 previousPageSnapshot: assembly.previousPageSnapshot,
+                assembledPageSnapshot: assembly.nextPage,
                 addedFrameCount: assembly.addedFrameCount,
+                commitCanvas: onCommitAssembledPage,
                 target: "canvas",
               });
               setHandoffNoticeKo(
@@ -226,6 +231,7 @@ export function StudioAgentLoopDrawer({
             setRollbackState({
               stepId: step.id,
               previousPageSnapshot: assembly.previousPageSnapshot,
+              assembledPageSnapshot: assembly.nextPage,
               addedFrameCount: assembly.addedFrameCount,
               target: "session-storage",
             });
@@ -293,11 +299,11 @@ export function StudioAgentLoopDrawer({
         setHandoffNoticeKo("조립한 페이지가 아닌 다른 페이지가 열려 있어요. 조립한 페이지로 이동한 뒤 되돌려 주세요.");
         return;
       }
-      if (onCommitAssembledPage) {
-        const restored = onCommitAssembledPage(rollbackState.previousPageSnapshot);
+      if (rollbackState.commitCanvas) {
+        const restored = rollbackState.commitCanvas(rollbackState.previousPageSnapshot, rollbackState.assembledPageSnapshot);
         if (restored === false) {
           setHandoffNoticeKo(
-            "직전 페이지 상태로 되돌리지 못했어요. 편집 잠금이나 열린 페이지를 확인한 뒤 다시 시도해 주세요.",
+            "직전 페이지 상태로 되돌리지 못했어요. 편집 잠금, 열린 페이지 또는 이후 편집 내용을 확인해 주세요.",
           );
           return;
         }
