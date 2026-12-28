@@ -272,6 +272,9 @@ jobs:
       - name: Install locked workspace dependencies
         id: install
         run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Materialize Studio WASM artifacts from R2 CAS
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Lint discovery, recovery and precision changes
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         shell: bash

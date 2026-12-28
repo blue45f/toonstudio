@@ -115,6 +115,20 @@ test("문서 전용 푸시는 구조·린트·시크릿 검사를 유지하되 �
   assert.equal(mtsResult.calls.includes("scripts/typecheck-shards.mjs --changed-only --base=refs/heads/comparison"), true);
 });
 
+test("API 무관 프런트엔드 전용 푸시는 변경 범위 웹 타입 검사만 유지하고 API 타입 검사를 생략한다", () => {
+  const webOnly = runHook({ changedAuditPath: "apps/web/src/domains/creator/sample.ts" });
+  assert.equal(webOnly.status, 0, webOnly.diagnostic);
+  assert.equal(webOnly.calls.includes("scripts/typecheck-shards.mjs --changed-only --base=refs/heads/comparison"), true);
+  assert.equal(webOnly.calls.includes("--filter @webtoon-nest/api run typecheck"), false);
+  assert.match(webOnly.diagnostic, /@webtoon-nest\/api 타입 검사를 생략/u);
+
+  for (const apiPath of ["apps/api/src/main.ts", "packages/contracts/src/index.ts", "scripts/admin-database-contract.mjs", "tsconfig.json"]) {
+    const result = runHook({ changedAuditPath: apiPath });
+    assert.equal(result.status, 0, `${apiPath}: ${result.diagnostic}`);
+    assert.equal(result.calls.includes("--filter @webtoon-nest/api run typecheck"), true, apiPath);
+  }
+});
+
 for (const failure of ["", "run typecheck:web", "@webtoon-nest/api run typecheck"]) {
   test(`명시 힙을 전달해도 전체 Web/API 검사 순서와 실패 차단을 유지한다 · ${failure || "전체 성공"}`, () => {
     const result = runHook({ heapOverride: "16384", failure });

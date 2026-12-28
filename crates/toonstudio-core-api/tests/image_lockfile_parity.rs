@@ -67,3 +67,22 @@ fn image_lockfile_records_rust_db_r2_tls_dependencies() {
         );
     }
 }
+
+#[test]
+fn image_lockfile_matches_core_api_direct_dependencies() {
+    let crates = crates_dir();
+    let direct_dependencies = |path: PathBuf| {
+        let lock = fs::read_to_string(path).expect("Core API 잠금 파일을 읽어야 합니다");
+        // 같은 이름의 여러 버전이 있으면 Cargo가 패키지명 뒤에 버전을 붙인다.
+        package_dependencies(&lock, "toonstudio-core-api")
+            .into_iter()
+            .map(|dep| dep.split_whitespace().next().expect("패키지명").to_owned())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+
+    assert_eq!(
+        direct_dependencies(crates.join("toonstudio-core-api/Cargo.lock")),
+        direct_dependencies(crates.join("Cargo.lock")),
+        "이미지 빌드에 사용하는 Core API의 직접 의존성이 워크스페이스와 다릅니다"
+    );
+}

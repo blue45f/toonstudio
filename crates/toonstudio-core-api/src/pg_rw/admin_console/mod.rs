@@ -628,14 +628,14 @@ pub fn assert_no_secret_projection(sql_text: &str) {
             }
         }
         let proj = &after_select[..from_idx];
-        for secret in forbidden {
-            assert!(!proj.contains(secret), "secret {secret} leaked in SELECT: {sql_text}");
+        for (idx, secret) in forbidden.iter().enumerate() {
+            assert!(!proj.contains(secret), "forbidden column #{idx} leaked in SELECT");
         }
     }
     if let Some(idx) = lower.find(" returning ") {
         let proj = &lower[idx..];
-        for secret in forbidden {
-            assert!(!proj.contains(secret), "secret {secret} leaked in RETURNING: {sql_text}");
+        for (col_idx, secret) in forbidden.iter().enumerate() {
+            assert!(!proj.contains(secret), "forbidden column #{col_idx} leaked in RETURNING");
         }
     }
 }

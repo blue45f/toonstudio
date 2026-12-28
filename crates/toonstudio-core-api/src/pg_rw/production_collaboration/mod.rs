@@ -508,19 +508,19 @@ pub fn assert_no_token_hash_projection(sql_text: &str) {
             }
         }
         let proj = &after_select[..from_idx];
-        for secret in ["token_hash", "tokenhash", "tokendigest", "token_digest"] {
+        for (col_idx, secret) in ["token_hash", "tokenhash", "tokendigest", "token_digest"].iter().enumerate() {
             assert!(
                 !proj.contains(secret),
-                "secret column {secret} leaked in SELECT projection: {sql_text}"
+                "forbidden column #{col_idx} leaked in SELECT projection"
             );
         }
     }
     if let Some(idx) = lower.find(" returning ") {
         let ret = &lower[idx..];
-        for secret in ["token_hash", "tokenhash", "tokendigest", "token_digest"] {
+        for (col_idx, secret) in ["token_hash", "tokenhash", "tokendigest", "token_digest"].iter().enumerate() {
             assert!(
                 !ret.contains(secret),
-                "secret column {secret} leaked in RETURNING projection: {sql_text}"
+                "forbidden column #{col_idx} leaked in RETURNING projection"
             );
         }
     }

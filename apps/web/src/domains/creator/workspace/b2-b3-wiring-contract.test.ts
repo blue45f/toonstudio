@@ -25,6 +25,9 @@ const pointersSource = readStudioCuttoonStagePointersSource();
 const advancedFillRunSource = readCreatorSource(
   "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run.ts",
 );
+const advancedFillRunLoaderSource = readCreatorSource(
+  "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run-loader.ts",
+);
 
 describe("B2 안정화 배선 계약", () => {
   it("freehand 스트로크 경로는 게이트 포함 옵션 해석기를 두 분기 모두에서 쓴다", () => {
@@ -77,15 +80,28 @@ describe("B3 ColorDrop 실시간 미리보기 배선 계약", () => {
     expect(editorSource).toContain("function previewAdvancedFillColorDrop(");
     expect(editorSource).toContain("advancedFillKeepArmed: true,");
     expect(editorSource).toContain(
-      "advancedFillSettings: { ...advancedFillSettingsRef.current, tolerance },",
+      "const previewSettings = { ...advancedFillSettingsRef.current, tolerance };",
+    );
+    expect(editorSource).toContain("advancedFillSettings: previewSettings,");
+    expect(editorSource).toContain(
+      "runStudioAdvancedFillIntent(ownership.intent, loadStudioAdvancedFillRun,",
+    );
+    expect(editorSource).toContain("ownership.adoptRun();");
+    expect(advancedFillRunLoaderSource).toContain(
+      'import("./studio-cuttoon-advanced-fill-run")',
+    );
+    expect(advancedFillRunLoaderSource).toContain(
+      "export const loadStudioAdvancedFillRun = loader.load;",
     );
     // 동시 실행 1건 제한 + 최신 요청 1건만 이어 실행.
     expect(editorSource).toContain(
       "advancedFillColorDropPreviewPendingRef.current = { payload, tolerance };",
     );
+    expect(editorSource).toContain("const session = advancedFillColorDropRef.current;");
     expect(editorSource).toContain(
-      'advancedFillColorDropRef.current?.drop.phase === "dragging"',
+      'if (canRetry && pending && session?.drop.phase === "dragging" && !session.blocked) {',
     );
+    expect(editorSource).toContain("retryPreview(pending.payload, pending.tolerance);");
   });
 
   it("실행 어댑터는 keepArmed 미리보기에서 도구를 무장 해제하지 않는다", () => {

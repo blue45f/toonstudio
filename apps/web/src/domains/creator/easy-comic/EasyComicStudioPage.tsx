@@ -19,6 +19,7 @@ import { createEasyComicLibraryController, type EasyComicLibraryController, type
 import type { EasyComicLibraryStorage } from "./easy-comic-project-library";
 import { EasyComicLibraryToolbar } from "./EasyComicLibraryToolbar";
 import { EasyComicExportSheet } from "./EasyComicExportSheet";
+import { hasEasyComicDialogueOverflow } from "./easy-comic-svg-renderer";
 import { EasyComicStoryForm } from "./EasyComicStoryForm";
 import { useEasyComicSaveNotice } from "./use-easy-comic-save-notice";
 import { WorkbenchSheet } from "../studio-shell/WorkbenchSheet";
@@ -369,6 +370,10 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
   };
 
   const handleDownloadPng = async () => {
+    if (hasEasyComicDialogueOverflow(project)) {
+      setStatusMessage(bt("대사가 말풍선에 다 들어가지 않아요. 줄바꿈을 줄이거나 컷을 나눠 주세요.", "Some dialogue does not fit. Reduce line breaks or split the panel."));
+      return;
+    }
     setExportingPng(true);
     try {
       const blob = await renderComicStripPngBlob(project, assetDataUrls);
@@ -396,6 +401,10 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
 
   const handleShareToBoard = async () => {
     if (sharing) return;
+    if (hasEasyComicDialogueOverflow(project)) {
+      setStatusMessage(bt("대사가 말풍선에 다 들어가지 않아요. 줄바꿈을 줄이거나 컷을 나눠 주세요.", "Some dialogue does not fit. Reduce line breaks or split the panel."));
+      return;
+    }
     if (project.title.length > 100) {
       setStatusMessage(bt("보드로 보낼 작품 제목은 100자 이내로 정리해 주세요. 현재 제목은 그대로 유지했어요.", "Use a title of at most 100 characters for board sharing. Your current title was preserved."));
       return;

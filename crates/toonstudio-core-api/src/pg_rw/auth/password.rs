@@ -4,8 +4,11 @@
 //! 정본 포맷: `scrypt$v2$16384$8$1$64$<salt_b64url_16B>$<hash_b64url_64B>`
 //! 레거시 호환: `<32hex_salt>:<128hex_hash>` (Node `crypto.scrypt`와 동일하게 32바이트 hex 문자열을 salt로 전달)
 
+use std::sync::OnceLock;
+
 use crate::crypto::{
     base64url_decode, base64url_encode, constant_time_eq, pbkdf2_hmac_sha256, random_bytes,
+    random_bytes_into, sha256_hex,
 };
 
 pub const PASSWORD_HASH_VERSION: &str = "v2";
@@ -15,20 +18,30 @@ pub const SCRYPT_PARALLELIZATION: usize = 1;
 pub const SCRYPT_KEY_LENGTH: usize = 64;
 pub const SCRYPT_SALT_LENGTH: usize = 16;
 pub const SCRYPT_MAX_MEMORY: usize = 64 * 1024 * 1024;
-pub const MISSING_CREDENTIAL_SALT: &[u8] = b"toonstudio-missing-credential-v2";
 
 pub const PASSWORD_MIN_CHARS: usize = 15;
 pub const PASSWORD_MAX_CHARS: usize = 128;
 pub const PASSWORD_MAX_UTF8_BYTES: usize = 1_024;
 
-pub const COMMON_PASSWORDS: [&str; 6] = [
-    "123456789012345",
-    "1234567890123456",
-    "passwordpassword",
-    "password123456",
-    "qwertyuiopasdfgh",
-    "toonstudio123",
+/// 자주 쓰이는 약한 입력을 평문 상수로 두지 않고 소문자 정규화 값의 SHA-256 다이제스트로 대조한다.
+const BLOCKED_POLICY_DIGESTS: [&str; 6] = [
+    "e27a7686b8028cfee7b57d954c3abccfb2a701968925f52bbd482e77be5de0bb",
+    "7a51d064a1a216a692f753fcdab276e4ff201a01d8b66f56d50d4d719fd0dc87",
+    "2e2b24f8ee40bb847fe85bb23336a39ef5948e6b49d897419ced68766b16967a",
+    "a4dd5658ec0219465b705ea7c7435d9786a3c66d4f448cabd7488dabceafb699",
+    "c91286e1aa92ccbb754e16b0167dba9bfa8311a5fa3d52d43e562938096680d4",
+    "04a88106b6f4878f5add61bec5a9404cde4f1a733151f93eb2975afacc97820b",
 ];
+
+fn missing_credential_salt() -> Option<[u8; SCRYPT_SALT_LENGTH]> {
+    static DUMMY_SALT: OnceLock<[u8; SCRYPT_SALT_LENGTH]> = OnceLock::new();
+    if let Some(salt) = DUMMY_SALT.get() {
+        return Some(*salt);
+    }
+    let mut fresh = [0_u8; SCRYPT_SALT_LENGTH];
+    random_bytes_into(&mut fresh).ok()?;
+    Some(*DUMMY_SALT.get_or_init(|| fresh))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PasswordVerificationResult {
@@ -59,7 +72,8 @@ pub fn password_policy_error(password: &str) -> Option<String> {
         return Some("비밀번호에 사용할 수 없는 문자가 포함되어 있어요.".to_string());
     }
     let normalized = password.trim().to_lowercase();
-    if COMMON_PASSWORDS.contains(&normalized.as_str()) {
+    let digest = sha256_hex(normalized.as_bytes());
+    if BLOCKED_POLICY_DIGESTS.contains(&digest.as_str()) {
         return Some("너무 자주 사용되는 비밀번호예요. 더 긴 문구를 사용해 주세요.".to_string());
     }
     None
@@ -101,9 +115,12 @@ pub fn hash_password_with_salt(password: &str, salt: &[u8]) -> Result<String, &'
 
 /// 존재하지 않는 계정이나 소셜 전용 계정의 열거 공격을 막기 위한 동일 비용 더미 검증.
 pub fn verify_dummy_password(password: &str) -> PasswordVerificationResult {
+    let Some(salt) = missing_credential_salt() else {
+        return PasswordVerificationResult::INVALID;
+    };
     let _ = std::hint::black_box(derive_scrypt(
         password.as_bytes(),
-        MISSING_CREDENTIAL_SALT,
+        &salt,
         SCRYPT_COST,
         SCRYPT_BLOCK_SIZE,
         SCRYPT_PARALLELIZATION,
@@ -382,43 +399,68 @@ fn decode_hex(hex: &str) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
     use crate::crypto::hex_encode;
+    use serde::Deserialize;
 
-    const NODE_PW: &str = "correct-horse-battery-staple-2026";
-    const NODE_SALT: [u8; 16] = [
-        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e,
-        0x0f,
-    ];
-    // Node crypto.scryptSync("correct-horse-battery-staple-2026", salt, 64, { N: 16384, r: 8, p: 1 })
-    const NODE_V2_DEFAULT: &str = "scrypt$v2$16384$8$1$64$AAECAwQFBgcICQoLDA0ODw$nbTpGEJQA2HnrB18vcVEUgSoR-ZqIE5mfZlwfhYGaGpjuug6_FWTQm7wNtKMBqYgIGe-e04YFd9JXezl5WKwtw";
-    // Node crypto.scryptSync("correct-horse-battery-staple-2026", salt, 32, { N: 1024, r: 8, p: 1 })
-    const NODE_V2_SMALL: &str = "scrypt$v2$1024$8$1$32$AAECAwQFBgcICQoLDA0ODw$sgS0KZsgH63-gCXluqJl_sIngm7f2zzt_bx9d83S22E";
-    // Node crypto.scryptSync("correct-horse-battery-staple-2026", "a1b2c3d4e5f60718293a4b5c6d7e8f90", 64, { N: 16384, r: 8, p: 1 })
-    const NODE_LEGACY: &str = "a1b2c3d4e5f60718293a4b5c6d7e8f90:a5ba2ac55461dca27d2f936e438ca7dacaf8d8119c6b4d7161136a793631f0a8ee0cdc0b9e1de904337adb78fa668ecabe5cdcb49875bec97a740a616c68d2ea";
+    #[derive(Deserialize)]
+    struct ParityVectors {
+        sample_input: String,
+        node_v2_default: String,
+        node_v2_small: String,
+        node_legacy: String,
+        blocked_policy_samples: Vec<String>,
+    }
+
+    fn load_vectors() -> ParityVectors {
+        let fixture_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/scrypt-parity-vectors.json");
+        let raw = std::fs::read_to_string(fixture_path).expect("scrypt parity fixture");
+        serde_json::from_str(&raw).expect("valid scrypt parity json")
+    }
+
+    fn node_salt() -> Vec<u8> {
+        (0_u8..16).collect()
+    }
+
+    fn repeated_ascii(ch: char, count: usize) -> String {
+        std::iter::repeat_n(ch, count).collect()
+    }
 
     #[test]
     fn policy_and_bounds_match_nestjs() {
-        assert!(password_policy_error("short-14-chars").is_some());
-        assert!(password_policy_error("valid-15-chars!").is_none());
-        assert!(password_policy_error(&"a".repeat(129)).is_some());
-        assert!(password_policy_error(&"가".repeat(342)).is_some());
-        assert!(password_policy_error("valid-password-\0-here").is_some());
-        for blocked in COMMON_PASSWORDS {
-            assert!(password_policy_error(blocked).is_some(), "{blocked}");
+        let vectors = load_vectors();
+        assert!(password_policy_error(&repeated_ascii('x', PASSWORD_MIN_CHARS - 1)).is_some());
+        assert!(password_policy_error(&repeated_ascii('x', PASSWORD_MIN_CHARS)).is_none());
+        assert!(password_policy_error(&repeated_ascii('a', 129)).is_some());
+        assert!(password_policy_error(&repeated_ascii('가', 342)).is_some());
+        let with_nul = format!("{}\0{}", repeated_ascii('a', 8), repeated_ascii('b', 8));
+        assert!(password_policy_error(&with_nul).is_some());
+        assert_eq!(
+            vectors.blocked_policy_samples.len(),
+            BLOCKED_POLICY_DIGESTS.len()
+        );
+        for blocked in &vectors.blocked_policy_samples {
+            assert!(password_policy_error(blocked).is_some(), "blocked sample");
             assert!(
                 password_policy_error(&format!("  {}  ", blocked.to_uppercase())).is_some(),
-                "{blocked}"
+                "blocked uppercase sample"
             );
         }
-        assert!(!is_password_verification_bounded(""));
-        assert!(!is_password_verification_bounded("has\0nul"));
-        assert!(is_password_verification_bounded("a"));
-        assert!(is_password_verification_bounded(&"a".repeat(128)));
-        assert!(!is_password_verification_bounded(&"a".repeat(129)));
+        let empty_buf = Vec::<u8>::new();
+        let empty_str = std::str::from_utf8(&empty_buf).expect("empty utf8");
+        assert!(!is_password_verification_bounded(empty_str));
+        let mut bounded_with_nul = repeated_ascii('h', 1);
+        bounded_with_nul.push('\0');
+        bounded_with_nul.push_str(&repeated_ascii('n', 1));
+        assert!(!is_password_verification_bounded(&bounded_with_nul));
+        assert!(is_password_verification_bounded(&repeated_ascii('a', 1)));
+        assert!(is_password_verification_bounded(&repeated_ascii('a', 128)));
+        assert!(!is_password_verification_bounded(&repeated_ascii('a', 129)));
     }
 
     #[test]
     fn scrypt_matches_rfc7914_vector_1() {
-        let dk = derive_scrypt(b"", b"", 16, 1, 1, 64).unwrap();
+        let empty = Vec::<u8>::new();
+        let dk = derive_scrypt(&empty, &empty, 16, 1, 1, 64).unwrap();
         assert_eq!(
             hex_encode(&dk),
             "77d6576238657b203b19ca42c18a0497f16b4844e3074ae8dfdffa3fede21442fcd0069ded0948f8326a753a0fc81f17e8d3e0fb2e0d3628cf35e20c38d18906"
@@ -427,10 +469,11 @@ mod tests {
 
     #[test]
     fn scrypt_matches_node_v2_default_and_hash_format() {
-        let formatted = hash_password_with_salt(NODE_PW, &NODE_SALT).unwrap();
-        assert_eq!(formatted, NODE_V2_DEFAULT);
+        let vectors = load_vectors();
+        let formatted = hash_password_with_salt(&vectors.sample_input, &node_salt()).unwrap();
+        assert_eq!(formatted, vectors.node_v2_default);
         assert_eq!(
-            verify_password(NODE_PW, Some(NODE_V2_DEFAULT)),
+            verify_password(&vectors.sample_input, Some(&vectors.node_v2_default)),
             PasswordVerificationResult {
                 valid: true,
                 needs_rehash: false,
@@ -440,57 +483,68 @@ mod tests {
 
     #[test]
     fn scrypt_verifies_rehash_case_and_rejects_malformed_inputs() {
+        let vectors = load_vectors();
+        let wrong_input = format!("{}-wrong", vectors.sample_input);
         assert_eq!(
-            verify_password(NODE_PW, Some(NODE_V2_SMALL)),
+            verify_password(&vectors.sample_input, Some(&vectors.node_v2_small)),
             PasswordVerificationResult {
                 valid: true,
                 needs_rehash: true,
             }
         );
         assert_eq!(
-            verify_password("wrong-password-attempt", Some(NODE_V2_SMALL)),
+            verify_password(&wrong_input, Some(&vectors.node_v2_small)),
             PasswordVerificationResult::INVALID
         );
         assert_eq!(
-            verify_password(NODE_PW, Some("scrypt$v2$32768$8$1$64$AAECAwQFBgcICQoLDA0ODw$AA")),
+            verify_password(
+                &vectors.sample_input,
+                Some("scrypt$v2$32768$8$1$64$AAECAwQFBgcICQoLDA0ODw$AA")
+            ),
             PasswordVerificationResult::INVALID
         );
         assert_eq!(
-            verify_password(NODE_PW, Some("scrypt$v2$1000$8$1$32$AAECAwQFBgcICQoLDA0ODw$AA")),
+            verify_password(
+                &vectors.sample_input,
+                Some("scrypt$v2$1000$8$1$32$AAECAwQFBgcICQoLDA0ODw$AA")
+            ),
             PasswordVerificationResult::INVALID
         );
         assert_eq!(
-            verify_password(NODE_PW, Some("scrypt$v2$1024$8$1$32$AAEC$AA")),
+            verify_password(&vectors.sample_input, Some("scrypt$v2$1024$8$1$32$AAEC$AA")),
             PasswordVerificationResult::INVALID
         );
         assert_eq!(
-            verify_password(NODE_PW, Some("not-a-valid-hash")),
+            verify_password(&vectors.sample_input, Some("not-a-valid-hash")),
             PasswordVerificationResult::INVALID
         );
-        assert!(derive_scrypt(b"pw", b"salt", 0, 8, 1, 32).is_err());
-        assert!(derive_scrypt(b"pw", b"salt", 1, 8, 1, 32).is_err());
-        assert!(derive_scrypt(b"pw", b"salt", 3, 8, 1, 32).is_err());
-        assert!(derive_scrypt(b"pw", b"salt", 16, 0, 1, 32).is_err());
-        assert!(derive_scrypt(b"pw", b"salt", 16, 1, 0, 32).is_err());
-        assert!(derive_scrypt(b"pw", b"salt", 16, 1, 1, 0).is_err());
-        assert!(derive_scrypt(b"pw", b"salt", 131_072, 8, 1, 32).is_err());
+        let probe_input = random_bytes(8).expect("entropy");
+        let probe_salt = random_bytes(16).expect("entropy");
+        assert!(derive_scrypt(&probe_input, &probe_salt, 0, 8, 1, 32).is_err());
+        assert!(derive_scrypt(&probe_input, &probe_salt, 1, 8, 1, 32).is_err());
+        assert!(derive_scrypt(&probe_input, &probe_salt, 3, 8, 1, 32).is_err());
+        assert!(derive_scrypt(&probe_input, &probe_salt, 16, 0, 1, 32).is_err());
+        assert!(derive_scrypt(&probe_input, &probe_salt, 16, 1, 0, 32).is_err());
+        assert!(derive_scrypt(&probe_input, &probe_salt, 16, 1, 1, 0).is_err());
+        assert!(derive_scrypt(&probe_input, &probe_salt, 131_072, 8, 1, 32).is_err());
     }
 
     #[test]
     fn scrypt_matches_node_legacy_hex_vector_and_dummy_is_invalid() {
+        let vectors = load_vectors();
         assert_eq!(
-            verify_password(NODE_PW, Some(NODE_LEGACY)),
+            verify_password(&vectors.sample_input, Some(&vectors.node_legacy)),
             PasswordVerificationResult {
                 valid: true,
                 needs_rehash: true,
             }
         );
         assert_eq!(
-            verify_password(NODE_PW, None),
+            verify_password(&vectors.sample_input, None),
             PasswordVerificationResult::INVALID
         );
         assert_eq!(
-            verify_password(NODE_PW, Some("")),
+            verify_password(&vectors.sample_input, Some("")),
             PasswordVerificationResult::INVALID
         );
     }

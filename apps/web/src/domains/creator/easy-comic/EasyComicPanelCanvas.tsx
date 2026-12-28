@@ -5,6 +5,7 @@
 
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from "lucide-react";
 import { memo, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   getEasyComicFormat,
@@ -95,6 +96,7 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
   showCrop9x16Guide,
   onSelectQaPin,
 }: EasyComicPanelTileProps) {
+  const bt = useBilingual("EasyComicPanelTile");
   const crop = computeCrop9x16Bounds(panelWidth, panelHeight);
   const vfxId = panel.vfxId ?? "none";
   const vfxIntensity = panel.vfxIntensity ?? 65;
@@ -146,6 +148,11 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
         </div>
       </div>
 
+      {bubbleLayout.fullLineCount > bubbleLayout.lines.length ? (
+        <p role="status" data-testid={`easy-comic-dialogue-overflow-${index + 1}`} className="mb-2 rounded-lg border border-line bg-panel p-2 text-xs font-medium text-fg">
+          {bt("대사가 말풍선에 다 들어가지 않아요. 줄바꿈을 줄이거나 컷을 나눠 주세요.", "The dialogue does not fit this bubble. Reduce line breaks or split the panel.")}
+        </p>
+      ) : null}
       <div className="relative overflow-hidden rounded-lg bg-canvas outline-1 -outline-offset-1 outline-line/50">
         <button
           type="button"

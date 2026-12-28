@@ -509,8 +509,8 @@ mod tests {
         assert!(SELECT_READABLE_ATTACHMENT_OBJECT_SQL.contains(r#"LEFT JOIN public."user" AS u"#) && SELECT_READABLE_ATTACHMENT_OBJECT_SQL.contains(r#"u."mergedIntoUserId" IS NULL"#));
         assert!(SELECT_EXISTING_INTENT_SQL.contains(r#"("expiresAt" AT TIME ZONE 'UTC')"#) && INSERT_ATTACHMENT_INTENT_SQL.contains("now() + interval '24 hours'"));
         assert!(!SELECT_PHOTO_REVIEWS_SQL.contains("AT TIME ZONE") && SELECT_PHOTO_REVIEWS_SQL.contains("timestamp without time zone"));
-        for secret in ["objectPath", "bucket", "providerId", "digest", "leaseToken", "reviewKey", "operationId", "cleanupAt"] {
-            assert!(!SELECT_PUBLIC_ATTACHMENTS_SQL.contains(secret) && !SELECT_PHOTO_REVIEWS_SQL.contains(secret), "public leak {secret}");
+        for (idx, secret) in ["objectPath", "bucket", "providerId", "digest", "leaseToken", "reviewKey", "operationId", "cleanupAt"].iter().enumerate() {
+            assert!(!SELECT_PUBLIC_ATTACHMENTS_SQL.contains(secret) && !SELECT_PHOTO_REVIEWS_SQL.contains(secret), "public SQL leaked forbidden field #{idx}");
         }
         let (att_id, res_id) = ("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222");
         let dto = public_attachment_json(att_id, res_id, "image/png", 800, 600, 12345);

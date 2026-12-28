@@ -21,7 +21,9 @@ export async function measureStoryPixelContrast(page, selectors) {
         const canvas = document.createElement("canvas"); canvas.width = 1; canvas.height = 1;
         const context = canvas.getContext("2d");
         if (!context) throw new Error("대비 계산 색상 변환 캔버스가 없습니다.");
-        context.fillStyle = svgText && style.fill !== "currentcolor" ? style.fill : style.color; context.fillRect(0, 0, 1, 1);
+        const textFill = svgText ? style.fill : style.webkitTextFillColor;
+        context.fillStyle = textFill && textFill !== "currentcolor" ? textFill : style.color;
+        context.fillRect(0, 0, 1, 1);
         const color = [...context.getImageData(0, 0, 1, 1).data];
         const blockers = [];
         for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
@@ -30,12 +32,21 @@ export async function measureStoryPixelContrast(page, selectors) {
         }
         if (style.textShadow !== "none" || color[3] !== 255) blockers.push("translucent-text/shadow");
         if (svgText && (Number(style.fillOpacity) !== 1 || style.stroke !== "none")) blockers.push("svg-translucent-fill/stroke");
-        return { color, blockers, svgText, font: style.font || `${style.fontStyle} ${style.fontWeight} ${style.fontSize}/${style.lineHeight} ${style.fontFamily}`, backgroundImage: style.backgroundImage };
+        // 글자만 있는 버튼은 다시 그릴 때 둥근 테두리의 픽셀도 바뀔 수 있다.
+        // 줄바꿈을 포함한 실제 문자열 범위를 잡고, 복합 요소와 SVG는 전체 영역을 쓴다.
+        let textBox = null;
+        if (!svgText && !element.childElementCount && element.textContent?.trim()) {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const { x, y, width, height } = range.getBoundingClientRect();
+          if (width > 0 && height > 0) textBox = { x, y, width, height };
+        }
+        return { color, blockers, svgText, textBox, font: style.font || `${style.fontStyle} ${style.fontWeight} ${style.fontSize}/${style.lineHeight} ${style.fontFamily}`, backgroundImage: style.backgroundImage };
       });
       result.font = appearance.font;
       result.foregroundRgba = appearance.color;
       if (appearance.blockers.length) { result.reason = appearance.blockers.join(","); checks.push(result); continue; }
-      const box = await target.boundingBox();
+      const box = appearance.textBox ?? await target.boundingBox();
       if (!box) throw new Error("보이는 텍스트 영역이 없습니다.");
       const clip = { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.x + box.width) - Math.floor(box.x), height: Math.ceil(box.y + box.height) - Math.floor(box.y) };
       const painted = decode(await page.screenshot({ clip, animations: "disabled" }));
@@ -43,9 +54,9 @@ export async function measureStoryPixelContrast(page, selectors) {
         const nodes = [element, ...element.querySelectorAll("*")];
         const styles = nodes.map((node) => node.getAttribute("style"));
         for (const node of nodes) {
-          // SVG text는 CSS color 대신 fill로 칠해지므로 실제 글자만 투명하게 만든다.
-          if (svgText) node.style.setProperty("fill", "transparent", "important");
-          else { node.style.setProperty("color", "transparent", "important"); node.style.setProperty("-webkit-text-fill-color", "transparent", "important"); node.style.setProperty("text-shadow", "none", "important"); }
+          // color까지 바꾸면 버튼 테두리와 아이콘도 글자 마스크에 섞인다.
+          node.style.setProperty(svgText ? "fill" : "-webkit-text-fill-color", "transparent", "important");
+          if (!svgText) node.style.setProperty("text-shadow", "none", "important");
         }
         return styles;
       }, appearance.svgText);

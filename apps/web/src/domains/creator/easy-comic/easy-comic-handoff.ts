@@ -1,6 +1,6 @@
 import type { EasyComicFormatId, EasyComicPanel, EasyComicProject } from "./easy-comic-catalog";
 import { getEasyComicFormat } from "./easy-comic-catalog";
-import { renderComicPanelSvg } from "./easy-comic-svg-renderer";
+import { assertEasyComicVisualDialogueFits, renderComicPanelSvg } from "./easy-comic-svg-renderer";
 
 /** 웹툰 예고편 제작실(/showcase/promo)로 이어지는 안전한 링크를 생성한다. */
 export function buildPromoHandoffUrl(project: EasyComicProject): string {
@@ -151,6 +151,7 @@ export function stageEasyComicMotionSeed(
   project: EasyComicProject,
   assetDataUrls: Readonly<Record<string, string>> = {},
 ): Record<string, unknown> {
+  assertEasyComicVisualDialogueFits(project);
   const stagedAtIso = new Date().toISOString();
   const characters = project.characters.map((ch, idx) => ({
     id: ch.id,
