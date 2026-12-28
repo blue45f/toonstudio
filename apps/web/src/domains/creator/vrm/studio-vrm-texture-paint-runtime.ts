@@ -743,7 +743,7 @@ export class StudioVrmTexturePaintRuntime {
         if ((transientBytes += image.data.byteLength, this.snapshot.residentBytes + transientBytes > this.options.maxAggregateResidentBytes)) return this.fail("aggregate-rgba-budget");
         const slotMap = slotBindings.get(input.binding.textureSlot) ?? collectSceneMaterialBindings(this.scene, input.binding.textureSlot);
         slotBindings.set(input.binding.textureSlot, slotMap);
-        let material: THREE.Material | null = null, matches = 0;
+        let material: BaseColorMaterial | null = null, matches = 0;
         for (const [candidate, binding] of slotMap) {
           if (binding.materialLocator !== input.binding.materialLocator || binding.textureSlot !== input.binding.textureSlot) continue;
           material = candidate;
@@ -842,7 +842,7 @@ export class StudioVrmTexturePaintRuntime {
       height: input.image?.height,
     };
     if (!isStudioVrmTextureSize(size) || !(input.image?.data instanceof Uint8ClampedArray) || input.image.data.byteLength !== size.width * size.height * RGBA_CHANNELS) return this.fail("invalid-dimensions");
-    let material: THREE.Material | undefined, matchCount = 0;
+    let material: BaseColorMaterial | undefined, matchCount = 0;
     for (const [candidate, descriptor] of collectSceneMaterialBindings(this.scene, input.binding.textureSlot)) {
       if (descriptor.materialLocator !== input.binding.materialLocator || descriptor.textureSlot !== input.binding.textureSlot) continue;
       material = candidate;

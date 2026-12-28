@@ -47,7 +47,7 @@ describe("cloneJsonCompatibleValue", () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
     expect(() => cloneJsonCompatibleValue(cyclic)).toThrow(TypeError);
-    expect(() => cloneJsonCompatibleValue({ count: 1n })).toThrow(TypeError);
+    expect(() => cloneJsonCompatibleValue({ count: BigInt(1) })).toThrow(TypeError);
     const seenKeys: string[] = [];
     const withKey = {
       item: {

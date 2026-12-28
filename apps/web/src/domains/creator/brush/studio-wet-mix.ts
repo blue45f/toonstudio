@@ -185,7 +185,8 @@ function buildWeaveTables() {
 }
 
 /** 직조 요철은 픽셀 자리만 따르므로 한 번 구한 값을 모든 도장이 다시 쓴다. 표에 없는 자리는 그때 셈한다. */
-let weaveTables: ReturnType<typeof buildWeaveTables> | null = null;
+type WeaveTables = ReturnType<typeof buildWeaveTables>;
+let weaveTables: WeaveTables | null = null;
 
 /**
  * 강모 결과 캔버스 직조 요철의 가중치(0..1)를 픽셀마다 돌려주는 함수를 만든다. 걸 질감이 없으면 null.
