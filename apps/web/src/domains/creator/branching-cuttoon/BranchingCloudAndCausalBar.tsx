@@ -1,7 +1,7 @@
 "use no memo";
 
 import type { BranchingGraphVisibility } from "@toonstudio/contracts";
-import { AlertTriangle, CloudUpload, GitBranch, Sparkles } from "lucide-react";
+import { AlertTriangle, CloudUpload, Compass, GitBranch } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import {
@@ -401,7 +401,7 @@ export default function BranchingCloudAndCausalBar({
 
       <section className="grid gap-3 pt-4">
         <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
-          <Sparkles size={16} aria-hidden="true" />
+          <Compass size={16} aria-hidden="true" />
           {t("branchingCuttoon.proposal.heading")}
         </h3>
         <label className="grid gap-1">

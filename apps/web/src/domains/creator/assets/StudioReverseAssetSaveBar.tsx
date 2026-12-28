@@ -5,7 +5,7 @@
  * 내 소재 보관함에 저장하거나, Lift3D(로컬 ₩0) · BYOK 3D(외부 API · 개인 키)로 전달한다.
  */
 
-import { Box, FolderPlus, Loader2, Sparkles } from "lucide-react";
+import { Box, FolderPlus, Loader2, Shapes } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -405,7 +405,7 @@ export function StudioReverseAssetSaveBar({
           disabled={busyAction !== null}
           className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
         >
-          {busyAction === "byok3d" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Sparkles size={14} aria-hidden />}
+          {busyAction === "byok3d" ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Shapes size={14} aria-hidden />}
           BYOK 3D로 보내기 (외부 API 전송 · 개인 키 비용)
         </button>
       </div>

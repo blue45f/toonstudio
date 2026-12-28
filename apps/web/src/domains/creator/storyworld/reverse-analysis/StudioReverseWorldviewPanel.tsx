@@ -1,9 +1,9 @@
 import {
+  Compass,
   Copy,
   Download,
   FileUp,
   GitMerge,
-  Sparkles,
 } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 
@@ -210,7 +210,7 @@ export function StudioReverseWorldviewPanel({
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2 border-b border-[var(--color-line)] pb-3">
             <button className="storyworld-button min-h-11 px-3 text-xs" disabled={aiLoading} onClick={handleAiEnrich} type="button">
-              <Sparkles aria-hidden size={14} /> {aiLoading ? "AI 해석 중…" : "AI 심층 해석(선택)"}
+              <Compass aria-hidden size={14} /> {aiLoading ? "AI 해석 중…" : "AI 심층 해석(선택)"}
             </button>
             <button className="storyworld-button min-h-11 px-3 text-xs" onClick={handleMerge} type="button">
               <GitMerge aria-hidden size={14} /> {onApplyProject ? "스토리월드에 병합" : "설정 파일 탭에서 병합"}
