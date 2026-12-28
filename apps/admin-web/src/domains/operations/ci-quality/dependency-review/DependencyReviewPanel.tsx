@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useVisibleInterval } from "../../../../shared/lib/use-visible-interval";
 import { AdminOperationsPulseBar } from "../../../../shared/ui/AdminOperationsPulseBar";
 import { downloadQualityJson } from "../CiQualityDialogs";
 import { qualityDate } from "../quality-ui";
@@ -34,8 +35,9 @@ function DependencyReviewWorkspace({ userIdentity, onUnsavedChange }: { userIden
   const [draftDirty, setDraftDirty] = useState(false);
   const [now, setNow] = useState(Date.now());
 
+  useVisibleInterval(() => setNow(Date.now()), 60_000);
+
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     const checkLatest = () => {
       const latest = loadDependencyReviewBoard(userIdentity);
       if (latest.source !== source.current) {
@@ -51,7 +53,7 @@ function DependencyReviewWorkspace({ userIdentity, onUnsavedChange }: { userIden
     // 숨겨진 탭에서 멈춘 효과가 다시 시작할 때 놓친 저장 변경도 확인한다.
     checkLatest();
     window.addEventListener("storage", changed);
-    return () => { window.clearInterval(timer); window.removeEventListener("storage", changed); };
+    return () => { window.removeEventListener("storage", changed); };
   }, [userIdentity]);
 
   useEffect(() => {

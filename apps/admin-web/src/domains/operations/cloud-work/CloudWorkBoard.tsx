@@ -1,6 +1,7 @@
 import { blankTask, currentRisk, effectiveStage, formatTime, freshness, PROJECTS, STAGES } from "@toonstudio/contracts/admin-cloud-workboard";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useVisibleInterval } from "../../../shared/lib/use-visible-interval";
 import { AdminOperationsPulseBar } from "../../../shared/ui/AdminOperationsPulseBar";
 
 import { CLOUD_WORK_IMPORT_LIMIT, DEFAULT_FILTERS, downloadWorkJson, filterWorkTasks, parseWorkImport, RISK_FILTERS, VIEW_NAMES } from "./cloud-work-helpers";
@@ -32,10 +33,8 @@ export function CloudWorkBoard({ onAccessDenied }: Props) {
   const [notice, setNotice] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const fileRead = useRef(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => { window.clearInterval(timer); fileRead.current += 1; };
-  }, []);
+  useVisibleInterval(() => setNow(Date.now()), 60_000);
+  useEffect(() => () => { fileRead.current += 1; }, []);
 
   const projects = useMemo(() => [...new Set<string>([...PROJECTS, ...(board?.tasks.map(task => task.project) ?? [])])], [board]);
   const tasks = useMemo(() => filterWorkTasks(board?.tasks ?? [], filters, now), [board, filters, now]);

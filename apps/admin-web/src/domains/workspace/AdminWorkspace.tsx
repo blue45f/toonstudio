@@ -46,16 +46,35 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
   const state = session.state;
   const busy = session.saving || session.loading;
   const editable = session.canEdit && module === "coordination" && session.scope === "operations";
-  const work = state.records.filter(record => record.recordType !== "claim");
-  const claims = state.records.filter(record => record.recordType === "claim" && record.factStatus !== "제외");
-  const verified = claims.filter(record => record.factStatus === "확인" && workspaceFreshness(record, session.now).tone === "good");
-  const gates = workspacePreflight(state, session.now);
-  const currentEvidenceCount = state.records.filter(record => record.evidenceTarget && assessWorkspaceEvidenceSet(record.evidence ?? [], record.evidenceTarget, session.now).current).length;
-  const duplicateCount = workspaceDuplicateGroups(state.records).length;
   const privateArchive = module === "business" && session.scope === "business";
+  let workCount = 0;
+  let verifiedCount = 0;
+  let currentEvidenceCount = 0;
+  let recordApprovalCount = 0;
+  const moduleWorkCounts = new Map<WorkspaceModule, number>();
+  const records: WorkspaceRecord[] = [];
+  for (const record of state.records) {
+    const isClaim = record.recordType === "claim";
+    if (!isClaim) {
+      workCount += 1;
+      moduleWorkCounts.set(record.module, (moduleWorkCounts.get(record.module) ?? 0) + 1);
+    } else if (record.factStatus === "확인" && workspaceFreshness(record, session.now).tone === "good") {
+      verifiedCount += 1;
+    }
+    if (record.evidenceTarget && assessWorkspaceEvidenceSet(record.evidence ?? [], record.evidenceTarget, session.now).current) {
+      currentEvidenceCount += 1;
+    }
+    if (record.approvalOnly || record.status === "승인 대기") {
+      recordApprovalCount += 1;
+    }
+    if (record.module === module && (page === "claims" ? isClaim : !isClaim)) {
+      records.push(record);
+    }
+  }
+  const gates = workspacePreflight(state, session.now);
+  const duplicateCount = workspaceDuplicateGroups(state.records).length;
   const blockers = gates.filter(gate => gate.tone === "bad");
-  const approvalCount = state.approvals.length + state.records.filter(record => record.approvalOnly || record.status === "승인 대기").length;
-  const records = state.records.filter(record => record.module === module && (page === "claims" ? record.recordType === "claim" : record.recordType !== "claim"));
+  const approvalCount = state.approvals.length + recordApprovalCount;
   const moduleLabel = WORKSPACE_MODULES.find(item => item.id === module)?.label ?? "작업 보드";
   const showRecord = (record: WorkspaceRecord) => setModal({ kind: "record", record, isNew: false });
   const close = () => setModal(null);
@@ -102,8 +121,8 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
     <WorkspaceFormError error={error} />
     <p className="workspace-live-status" role="status">{session.notice}</p>
     <div className="workspace-metrics" aria-label="현재 저장 범위 현황">
-      <div><span>현재 범위의 기록</span><strong>{work.length}<small>개</small></strong><p>프로젝트별 필터로 구분해 확인</p></div>
-      <div><span>{session.scope === "business" ? "이전 자료의 확인된 주장" : "대상과 일치하는 증거"}</span><strong>{session.scope === "business" ? verified.length : currentEvidenceCount}</strong><p>저장된 관측 기준의 최신성 확인</p></div>
+      <div><span>현재 범위의 기록</span><strong>{workCount}<small>개</small></strong><p>프로젝트별 필터로 구분해 확인</p></div>
+      <div><span>{session.scope === "business" ? "이전 자료의 확인된 주장" : "대상과 일치하는 증거"}</span><strong>{session.scope === "business" ? verifiedCount : currentEvidenceCount}</strong><p>저장된 관측 기준의 최신성 확인</p></div>
       <div><span>{session.scope === "business" ? "이전 제출 자료 점검" : "중복 연결 확인"}</span><strong>{session.scope === "business" ? blockers.length : duplicateCount}<small>개</small></strong><p>{session.scope === "business" ? "현재 제출 준비는 전문 보드에서 확인" : "같은 PR·원본·변경 후보 대조"}</p></div>
       <div><span>승인 대기</span><strong>{approvalCount}<small>개</small></strong><p>실행 요청과 검토 기록</p></div>
     </div>
@@ -114,7 +133,7 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
         {
           id: "verified",
           label: session.scope === "business" ? "확인된 주장" : "일치 증거",
-          count: session.scope === "business" ? verified.length : currentEvidenceCount,
+          count: session.scope === "business" ? verifiedCount : currentEvidenceCount,
           tone: "good",
         },
         { id: "approvals", label: "승인 대기", count: approvalCount, tone: "warn" },
@@ -124,10 +143,10 @@ function WorkspaceSession({ actor }: { actor: WorkspaceActor }) {
           count: session.scope === "business" ? blockers.length : duplicateCount,
           tone: "bad",
         },
-        { id: "records", label: "일반 기록", count: Math.max(0, work.length - approvalCount), tone: "muted" },
+        { id: "records", label: "일반 기록", count: Math.max(0, workCount - approvalCount), tone: "muted" },
       ]}
     />
-    <nav className="workspace-modules" aria-label="업무 모듈">{WORKSPACE_MODULES.map(item => <button key={item.id} aria-current={module === item.id ? "page" : undefined} onClick={() => { setModule(item.id); setPage("tasks"); }}><span>{item.label}</span><strong>{item.id === "business" && session.scope !== "business" ? "비공개" : state.records.filter(record => record.module === item.id && record.recordType !== "claim").length}</strong></button>)}</nav>
+    <nav className="workspace-modules" aria-label="업무 모듈">{WORKSPACE_MODULES.map(item => <button key={item.id} aria-current={module === item.id ? "page" : undefined} onClick={() => { setModule(item.id); setPage("tasks"); }}><span>{item.label}</span><strong>{item.id === "business" && session.scope !== "business" ? "비공개" : moduleWorkCounts.get(item.id) ?? 0}</strong></button>)}</nav>
     <WorkspaceBoardLinks module={module} />
     {module === "business" && !session.access?.business.canRead && actor.role === "admin" ? <p><button onClick={() => setModal({ kind: "claim" })} disabled={busy}>비공개 이전 자료 보관함 만들기</button></p> : null}
     <WorkspaceDuplicateNotice records={state.records} />

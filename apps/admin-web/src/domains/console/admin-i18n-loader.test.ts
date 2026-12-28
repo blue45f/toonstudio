@@ -77,6 +77,7 @@ describe("admin lazy i18n loader", () => {
       {
         cache: "force-cache",
         credentials: "same-origin",
+        signal: expect.any(AbortSignal),
       },
     );
     expect(resolveI18nValue("fr-CA", "admin.title")).toBe("Console français");
@@ -107,6 +108,7 @@ describe("admin lazy i18n loader", () => {
       {
         cache: "force-cache",
         credentials: "same-origin",
+        signal: expect.any(AbortSignal),
       },
     );
     expect(resolveI18nValue("it-IT", "admin.title")).toBe("Console italiana");
@@ -178,6 +180,32 @@ describe("admin lazy i18n loader", () => {
     expect(adminI18nAssetUrl("zh-hant", "/preview")).toBe(
       "/preview/i18n/admin/dashboard/zh-hant.json",
     );
+  });
+
+  it("aborts stalled locale fetches after timeout and allows retry", async () => {
+    vi.useFakeTimers();
+    const signals: AbortSignal[] = [];
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((_input, init) => {
+      const signal = init?.signal;
+      if (signal) signals.push(signal);
+      return new Promise<Response>((_resolve, reject) => {
+        signal?.addEventListener("abort", () => {
+          reject(signal.reason ?? new DOMException("aborted", "AbortError"));
+        }, { once: true });
+      });
+    });
+
+    try {
+      const loadPromise = loadAdminI18nLocale("pt-BR", "/preview");
+      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expect(loadPromise).resolves.toBeUndefined();
+      expect(signals.length).toBe(1 + ADMIN_I18N_NAMESPACES.length);
+      expect(signals.every((signal) => signal.aborted)).toBe(true);
+      expect(fetchSpy).toHaveBeenCalledTimes(1 + ADMIN_I18N_NAMESPACES.length);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

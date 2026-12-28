@@ -1,5 +1,6 @@
 import { Activity, lazy, Suspense, useEffect, useRef, useState } from "react";
 
+import { useVisibleInterval } from "../../../shared/lib/use-visible-interval";
 import { AdminOperationsPulseBar } from "../../../shared/ui/AdminOperationsPulseBar";
 
 import { appendQualityHistory, exportQualityBoardJson, statusLabels, summarizeQualityBoard, validateQualityBoard } from "./ci-quality-model";
@@ -41,10 +42,7 @@ function CiQualityWorkspace({ userIdentity }: { userIdentity: string }) {
   const [notice, setNotice] = useState("");
   const [now, setNow] = useState(Date.now());
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  useVisibleInterval(() => setNow(Date.now()), 60_000);
 
   useEffect(() => {
     if (!dependencyDirty) return;

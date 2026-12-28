@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
-import { AiOperationsBoard } from "../../domains/operations/ai-operations/AiOperationsBoard";
 import { loadAdminIdentity } from "../../platform/http/admin-identity";
 
 import type { AdminIdentity } from "../../platform/http/admin-identity";
+
+const AiOperationsBoard = lazy(() =>
+  import("../../domains/operations/ai-operations/AiOperationsBoard").then((module) => ({ default: module.AiOperationsBoard })),
+);
 
 type Access = { phase: "checking" | "ready" | "denied"; actor: AdminIdentity | null; error: string };
 export function AiOperationsAccess() {
@@ -23,6 +26,8 @@ export function AiOperationsAccess() {
   return <section className="ai-ops-access" aria-label="AI·무료 운영 관리자 권한 확인">
     {access.phase === "checking" && <p role="status">서버에서 관리자 권한을 확인하고 있어요.</p>}
     {access.phase === "denied" && <div className="policy-alert" role="alert"><p>{access.error}</p><p>권한을 확인하지 못해 운영 보드와 기록을 보여 주지 않아요.</p><button type="button" onClick={() => setRetry((value) => value + 1)}>관리자 권한 다시 확인</button></div>}
-    {access.actor && <AiOperationsBoard key={`${access.actor.id}:${access.actor.role}`} userIdentity={access.actor.id} authorized={access.phase === "ready"} />}
+    {access.actor && <Suspense fallback={<p role="status">AI·인프라 운영 화면을 불러오고 있어요.</p>}>
+      <AiOperationsBoard key={`${access.actor.id}:${access.actor.role}`} userIdentity={access.actor.id} authorized={access.phase === "ready"} />
+    </Suspense>}
   </section>;
 }

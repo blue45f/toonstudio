@@ -26,6 +26,7 @@ export type SessionContextValue =
     };
 
 export const SESSION_KEY = "toonstudio-auth-session";
+const SESSION_FETCH_TIMEOUT_MS = 10_000;
 
 let currentSession: Session = readStoredSession();
 let sessionReady = typeof window === "undefined";
@@ -80,8 +81,17 @@ export function persistSession(session: Session): void {
 
 export async function refreshAdminSession(): Promise<Session> {
   const revisionAtStart = sessionRevision;
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(
+    () => controller.abort(new DOMException("세션 확인 시간이 초과됐어요.", "TimeoutError")),
+    SESSION_FETCH_TIMEOUT_MS,
+  );
   try {
-    const response = await fetch("/api/auth/session", { credentials: "include", cache: "no-store" });
+    const response = await fetch("/api/auth/session", {
+      credentials: "include",
+      cache: "no-store",
+      signal: controller.signal,
+    });
     if (!response.ok) {
       if (revisionAtStart === sessionRevision && response.status === 401) persistSession(null);
       return currentSession;
@@ -93,6 +103,8 @@ export async function refreshAdminSession(): Promise<Session> {
   } catch {
     sessionReady = true;
     notifySessionListeners();
+  } finally {
+    globalThis.clearTimeout(timer);
   }
   return currentSession;
 }

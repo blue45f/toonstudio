@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AdminApiError } from "../../platform/http/admin-api";
 import { exportAdminWorkspace, loadAdminWorkspace, saveAdminWorkspace } from "../../platform/http/workspace-api";
+import { useVisibleInterval } from "../../shared/lib/use-visible-interval";
 
 import type { AdminWorkspace, AdminWorkspaceAccess, AdminWorkspaceSave, AdminWorkspaceScope } from "@toonstudio/contracts/admin-workspace";
 
@@ -76,10 +77,11 @@ export function useAdminWorkspace(actor: WorkspaceActor) {
     }
   }, [update]);
 
+  useVisibleInterval(() => setNow(new Date()), 60_000);
+
   useEffect(() => {
     active.current = true;
     void reload();
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
     const controllers = requests.current;
     return () => {
       active.current = false;
@@ -87,7 +89,6 @@ export function useAdminWorkspace(actor: WorkspaceActor) {
       inFlight.current = false;
       for (const controller of controllers) controller.abort();
       controllers.clear();
-      window.clearInterval(timer);
     };
   }, [reload]);
 

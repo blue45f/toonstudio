@@ -1,6 +1,7 @@
 import { CONFLICT_LABEL, dateLabel, display, FRESHNESS_LABEL, freshness, IMPACT_LABEL, STATUSES, STATUS_LABEL } from "@toonstudio/contracts/admin-production-change";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 
+import { useVisibleInterval } from "../../../shared/lib/use-visible-interval";
 import { AdminOperationsPulseBar } from "../../../shared/ui/AdminOperationsPulseBar";
 
 import { emptyChangeFilters, filterProductionChanges } from "./production-change-list";
@@ -24,7 +25,7 @@ export function ProductionChangeBoard({ actor, verified, onUnauthorized }: { act
   const [notice, setNotice] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(timer); }, []);
+  useVisibleInterval(() => setNow(Date.now()), 60_000);
   const records = board.records ?? [];
   const known = board.records !== null && !board.error;
   const filtered = useMemo(() => filterProductionChanges(board.records ?? [], section, filters, now), [board.records, section, filters, now]);
