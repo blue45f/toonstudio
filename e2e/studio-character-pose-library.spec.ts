@@ -20,7 +20,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       const ready = editor.locator('[data-character-dock-action="place-bg3d"]');
       const slot = (id: string) => activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="' + id + '"]'));
       const list = editor.locator("[data-character-shelf-list]");
-      const side = list.getByRole("group", { name: "적용할 손" });
+      const side = editor.getByRole("group", { name: "적용할 손", exact: true });
       const saved = list.getByRole("group", { name: "포즈를 바꿀 때 유지할 손" });
       const left = saved.getByRole("button", { name: "왼손 유지" });
       const right = saved.getByRole("button", { name: "오른손 유지" });
