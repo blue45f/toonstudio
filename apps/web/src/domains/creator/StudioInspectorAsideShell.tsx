@@ -3,7 +3,7 @@ import "./inspector/inspector-responsive.css";
 import { StudioEditTargetSummary } from "./workspace/StudioEditTargetSummary";
 import { StudioPinnedColorPanelSlot } from "./color/StudioPinnedColorPanelSlot";
 import { ChevronRight, Loader2, Move, PanelRight } from "lucide-react";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useLayoutEffect, useRef, useState } from "react";
 
 import { isStudioFillLayer } from "./fill/studio-fill-layer";
 import { StudioLayerBorderEffectPanel } from "./layer/StudioLayerBorderEffectPanel";
@@ -28,6 +28,7 @@ import { isEffectivelyHidden } from "./layer/layers";
 import { isIdentityHalftone } from "./studio-halftone";
 import { countActiveImageLayerEffects, formatInspectorCollapsedActiveBadge } from "./studio-inspector-density";
 import { studioMobileSheetSizeStyle } from "./hardware/mobile-sheet-snap";
+import { useStudioBodyFlag } from "./hardware/studio-mobile-chrome-flags";
 import { resolveStudioTemplateGutterCapability } from "./project/template-gutter-layout";
 import {
   DEFAULT_STUDIO_INSPECTOR_FLOATING_LAYOUT,
@@ -158,6 +159,16 @@ export function StudioInspectorAsideShell({
   // 간단한 그리기 화면의 레이어 시트는 머리 영역을 줄인 만큼 중간 높이(58dvh)로 열어, 시트를 연 채로 원고의 변화가 보이게 한다.
   const clarityActive = useStudioDrawingClarity()?.active === true;
   const tallLayersSheet = inspectorLayout.primary === "layers" && mobileInspectorSnap !== "compact" && !clarityActive;
+  const mobileLayersSheet = isMobile && mobileSheet === "props" && inspectorLayout.primary === "layers";
+  useLayoutEffect(() => {
+    if (typeof document === "undefined" || !mobileLayersSheet) return;
+    const root = document.documentElement;
+    root.setAttribute("data-studio-mobile-layers-sheet", "true");
+    return () => {
+      root.removeAttribute("data-studio-mobile-layers-sheet");
+    };
+  }, [mobileLayersSheet]);
+  useStudioBodyFlag("data-studio-mobile-sheet-active", isMobile && mobileSheet === "props");
   const setInspectorDetached = (next: boolean): void => {
     setDetached(next);
     saveStudioDetachablePanelState("inspector", next);

@@ -1226,8 +1226,8 @@ export function StudioLayerNavigator({
           </p>
         ) : null}
 
-        <div className="mt-2 flex items-center gap-1.5">
-          <label className="relative min-w-0 flex-1">
+        <div data-studio-layer-search-row="true" className="mt-2 flex items-center gap-1.5">
+          <label data-studio-layer-search-label="true" data-studio-layer-search-filled={query ? "true" : undefined} className="relative min-w-0 flex-1">
             <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden />
             <input
               ref={searchInputRef}
@@ -1526,7 +1526,7 @@ export function StudioLayerNavigator({
           id={actionPopoverId}
           ref={actionPopoverRef}
           role="dialog"
-          aria-modal="false"
+          aria-modal="false" data-studio-has-layer-move={actionTarget.kind !== "batch" && activeItem ? "true" : undefined}
           aria-label={
             actionTarget.kind === "batch"
               ? bt("선택 레이어 일괄 작업", "Actions for selected layers")

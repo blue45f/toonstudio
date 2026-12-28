@@ -30,6 +30,7 @@ import { stageCaptureDisplayHold, stageSoftwareFrameOwner } from "./studio-bg3d-
 import { StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
 import { StudioBg3dViewportReadinessOverlay } from "./StudioBg3dViewportReadinessOverlay";
+import { useBg3dLayoutFlag } from "./studio-bg3d-layout-flags";
 import { acceptStudioBg3dViewportRenderer, isStudioBg3dCanvasFactoryPending } from "./studio-bg3d-canvas-renderer-admission";
 import { createStudioBg3dPointerEvents } from "./studio-bg3d-pointer-events";
 import { useStudioBg3dProSuiteHint } from "./studio-bg3d-prosuite-hint";
@@ -96,6 +97,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
   };
   const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
   const canPin = !simplified && !immersiveSceneActive && !placementActive && !sceneIsEmpty;
+  useBg3dLayoutFlag("mobileScenePin", canPin && pinViewport);
   const turntablePaused = cameraFrameLocked || isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
   const displayHold = bg3dFrameLoop === "demand" ? stageCaptureDisplayHold(h) : null;
   const viewportTransparent = transparentInsert || renderedBackgroundSettings.mode === "transparent";

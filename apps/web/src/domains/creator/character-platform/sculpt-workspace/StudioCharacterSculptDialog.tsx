@@ -22,6 +22,8 @@ import { useStudio3dVisualViewport } from "../../scene-3d/viewport-ui/useStudio3
 import "./studio-character-sculpt-workspace.css";
 import "../../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 import "../../scene-3d/viewport-ui/studio-3d-reference-workspace.css";
+import { useCharacterShaperBodyFlag } from "./character-sculpt-dom-flags";
+import { characterEditCategory } from "./character-sculpt-reference-model";
 import { CharacterCreationDrawer } from "./CharacterCreationDrawer";
 import { CharacterShaperLibrary } from "./CharacterSculptLibrary";
 import { CharacterShaperCategoryRail, CharacterShaperSubslotTabs } from "./CharacterSculptCategoryRail";
@@ -95,6 +97,7 @@ const VIEWPORT_WRAPPER_CLASS = "relative grid min-h-0 min-w-0 grid-cols-[minmax(
 export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced, onInsertLtLayers, outputTarget = "canvas", projectFile }: StudioCharacterShaperDialogProps) {
   const t = useT();
   const bt = useBilingual("CharacterCreationDrawer");
+  useCharacterShaperBodyFlag();
   useStudio3dVisualViewport(h.dialogRef as RefObject<HTMLElement | null>);
   useModalBackgroundInert(h.dialogRef as RefObject<HTMLElement | null>, true, { lockScroll: false });
   const isDesktop = useMediaQuery(CHARACTER_SHAPER_DESKTOP_QUERY);
@@ -114,6 +117,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const [mobileTab, setMobileTab] = useState<MobileSheetTab>("shelf");
   const [stageActionRoot, setStageActionRoot] = useState<HTMLDivElement | null>(null);
   const [compactLibraryOpen, setCompactLibraryOpen] = useState(false);
+  const [compactExtrasOpen, setCompactExtrasOpen] = useState(false);
+  const [compactToolsOpen, setCompactToolsOpen] = useState(false);
   const activeMobileTab = mobileTab === "view" && !touchLandscape ? "shelf" : mobileTab;
   const mobileTabs: readonly { readonly id: MobileSheetTab; readonly label: string }[] = [
     { id: "shelf", label: "프리셋" },
@@ -176,6 +181,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     };
     h.handlePanelTabChange("character");
     h.handleCharacterSectionChange("surface");
+    setCompactToolsOpen(false);
     dispatch({ type: "set-paint", active: true });
   };
 
@@ -556,8 +562,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   ) : null;
 
   const renderViewport = (className?: string) => {
+    const gestureGuideMode = layout === "mobile" && gestureGuide.open && !paintActive ? (gestureGuide.requested ? "full" : "brief") : undefined;
     const viewport = (
-    <div data-character-shaper-viewport="true" className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
+    <div data-character-shaper-viewport="true" data-gesture-guide-mode={gestureGuideMode} className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} suspended={suspendCut} />
         <CharacterViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined}
@@ -567,7 +574,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       </div>
       {!paintActive && !touchLandscape ? (
         <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onHandNotice={setCommitNotice} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
-          onShowGuide={layout === "mobile" ? gestureGuide.show : undefined} />
+          compactToolsOpen={compactToolsOpen} onCompactToolsOpenChange={setCompactToolsOpen} onShowGuide={layout === "mobile" ? gestureGuide.show : undefined} />
       ) : null}
       {layout === "mobile" && gestureGuide.open && !paintActive ? <CharacterShaperGestureGuide brief={!gestureGuide.requested} onDismiss={gestureGuide.dismiss} /> : null}
       {!paintActive && layout !== "mobile" ? <CharacterShaperAxisGizmo h={h} /> : null}
@@ -614,8 +621,8 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     </div>
     );
     return (
-      <div data-character-shaper-model-workspace="true" className={cn("flex min-h-0 min-w-0 flex-col bg-card", className)}>
-        {!touchLandscape && !paintActive ? <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact /> : null}
+      <div data-character-shaper-model-workspace="true" data-compact-extras-open={!touchLandscape && !paintActive && compactExtrasOpen ? "true" : undefined} className={cn("flex min-h-0 min-w-0 flex-col bg-card", className)}>
+        {!touchLandscape && !paintActive ? <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact onCompactExtrasOpenChange={setCompactExtrasOpen} /> : null}
         {viewport}
       </div>
     );
@@ -656,12 +663,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
             title="프리셋과 정밀 조절"
             header={<CharacterShaperSheetTabs tabs={mobileTabs} active={activeMobileTab} idBase={sheetTabsId} onSelect={selectMobileTab} />}
           >
-            <div
-              id={`${sheetTabsId}-panel`} data-character-sheet-panel="true" data-character-phone-presets={phoneShelf || undefined}
-              role="tabpanel"
-              aria-labelledby={`${sheetTabsId}-${activeMobileTab}`}
-              className="relative min-h-0 flex-1 overflow-hidden"
-            >
+            <div id={`${sheetTabsId}-panel`} data-character-sheet-panel="true" data-character-phone-presets={phoneShelf || undefined}
+              data-has-subslot-tabs={phoneShelf && characterEditCategory(ui.activeSlot).slots.length >= 2 ? "true" : undefined}
+              data-has-commit-notice={phoneShelf && commitNotice !== null ? "true" : undefined} role="tabpanel"
+              aria-labelledby={`${sheetTabsId}-${activeMobileTab}`} className="relative min-h-0 flex-1 overflow-hidden">
               {activeMobileTab !== "view" ? <CharacterShaperSubslotTabs castEditor={activeMobileTab === "shelf" && !compactLibraryOpen ? castEditor : undefined} phone={phoneShelf && !compactLibraryOpen}
                 activeSlot={ui.activeSlot} binding={binding}
                 onSelectSlot={phoneShelf ? selectSlot : selectPart}
@@ -763,22 +768,14 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   }
 
   return createPortal(
-    <div
-      ref={h.dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      aria-describedby={descriptionId}
-      aria-busy={busyReason !== null || undefined}
-      tabIndex={-1}
-      data-studio-vrm-dialog="true"
-      data-character-shaper="true"
-      data-studio-3d-reference="tooncraft"
-      data-character-shaper-layout={layout}
-      data-character-shaper-landscape={touchLandscape ? "true" : undefined}
-      data-character-shaper-paint={paintActive ? "true" : undefined}
-      className={DIALOG_ROOT_CLASS}
-    >
+    <div ref={h.dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
+      aria-busy={busyReason !== null || undefined} tabIndex={-1} data-studio-vrm-dialog="true"
+      data-character-shaper="true" data-studio-3d-reference="tooncraft" data-character-shaper-layout={layout}
+      data-character-shaper-landscape={touchLandscape ? "true" : undefined} data-character-shaper-paint={paintActive ? "true" : undefined}
+      data-character-phone-presets-active={phoneShelf ? "true" : undefined}
+      data-mobile-sheet-collapsed={layout === "mobile" && ui.mobileSheet === "collapsed" ? "true" : undefined}
+      data-mobile-hud-floating={layout === "mobile" && !touchLandscape && (ui.mobileSheet === "collapsed" || (!paintActive && !compactToolsOpen)) ? "true" : undefined}
+      className={DIALOG_ROOT_CLASS}>
       <div data-character-shaper-surface="true" className="relative mx-auto grid h-full max-h-full min-h-0 w-full max-w-[1600px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.05_0.01_70/0.55)]">
         <div data-character-shaper-header="true" className="min-w-0">
           {summaryBar}

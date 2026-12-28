@@ -272,7 +272,11 @@ export function bindStudioCuttoonStagePointersCursors(
     if (!layer) return;
     layer.drawScene();
     // Keep the native crosshair until the replacement outline was actually painted.
-    layer.getCanvas?.()._canvas?.toggleAttribute?.("data-studio-brush-cursor-visible", cursor?.isVisible?.() === true);
+    const canvas = layer.getCanvas?.()._canvas;
+    canvas?.toggleAttribute?.("data-studio-brush-cursor-visible", cursor?.isVisible?.() === true);
+    if (canvas?.parentElement?.classList?.contains?.("konvajs-content")) {
+      canvas.parentElement.toggleAttribute?.("data-studio-brush-cursor-visible", cursor?.isVisible?.() === true);
+    }
   }
   function drawBrushCursorLayer(deferToFrame: boolean) {
     if (!deferToFrame) {

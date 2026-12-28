@@ -169,20 +169,20 @@ describe("Studio mobile immersive preference", () => {
     expect(studioGlobalsSource).toContain("--studio-mobile-dock-compact-height: calc(64px");
     expect(studioGlobalsSource).toContain("--studio-mobile-dock-expanded-height: var(--studio-mobile-dock-compact-height)");
     expect(studioGlobalsSource).toContain(":root,");
-    expect(studioGlobalsSource).toContain(":root:has(");
+    expect(studioGlobalsSource).toContain(':root[data-studio-mobile-dock-compact="true"]');
     expect(studioGlobalsSource).toContain(
-      'body:has([data-studio-mobile-sheet]:not([aria-hidden="true"])) [data-studio-shell-view-options="true"]',
+      'body[data-studio-mobile-sheet-active="true"] [data-studio-shell-view-options="true"]',
     );
     expect(studioGlobalsSource).toContain(
-      'body:has([data-studio-mobile-sheet]:not([aria-hidden="true"])) .studio-p2p-huddle-dock',
+      'body[data-studio-mobile-sheet-active="true"] .studio-p2p-huddle-dock',
     );
     expect(studioMobileEditingDockSource).toContain('data-studio-mobile-coach="true"');
     expect(studioGlobalsSource).toContain(
-      'body:has([data-studio-mobile-coach="true"]) .studio-p2p-huddle-dock:not([data-studio-shell-force-visible="true"])',
+      'body[data-studio-mobile-coach-active="true"] .studio-p2p-huddle-dock:not([data-studio-shell-force-visible="true"])',
     );
     expect(studioGlobalsSource).toContain("@media (hover: none), (pointer: coarse)");
     expect(studioGlobalsSource).toContain('[data-app-tooltip-layer="true"]');
-    expect(studioGlobalsSource).toContain('data-studio-mobile-dock-expanded="false"');
+    expect(studioGlobalsSource).toContain('[data-studio-editor="true"][data-studio-mobile-dock-compact="true"]');
     expect(studioGlobalsSource).toContain('[data-studio-mobile-canvas-workspace="true"]');
     expect(studioGlobalsSource).toContain("padding-bottom: 0 !important");
     expect(studioGlobalsSource).toContain(

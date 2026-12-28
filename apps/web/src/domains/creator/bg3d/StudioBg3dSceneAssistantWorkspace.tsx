@@ -55,6 +55,7 @@ import {
   studioBg3dAssistantStepAction as stepActionLabel,
 } from "./studio-bg3d-scene-assistant";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { Bg3dLayoutFlag } from "./StudioBg3dLayoutFlags";
 import { StudioBg3dSelectionCamera } from "./StudioBg3dEnvironmentCameraButton";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioStageCastShelf } from "./StudioStageCastShelf";
@@ -135,8 +136,8 @@ function ChooseStep({
       <StudioStageAssistantLibrary key={goal} h={h} goal={goal} busy={busy || change.pending}
         preview={preview} onBrowse={() => { change.cancel(); onBrowsePlaces(); }} onAdd={onAddModels} onFilePlaced={() => onLocationChanged(true)}>
         {goal === "background" && assets.length > 0 && (h.initialLocation || h.locationChange?.keepLinkedActor) ? (
-          <div className="scene-assistant__section-title compact">
-            <h4>{bt("장소", "Location")}</h4>
+          <div className="scene-assistant__section-title compact" data-has-action="true">
+            <h4>{bt("장소", "Location")}</h4><Bg3dLayoutFlag flag="locationBrowser" />
             <button type="button" data-stage-location-browser="" className="flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg hover:bg-raised"
               onClick={() => {
                 onBrowsePlaces();

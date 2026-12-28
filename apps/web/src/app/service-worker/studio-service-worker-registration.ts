@@ -31,6 +31,8 @@ const SERVICE_WORKER_URL = "/sw.js";
 export const STUDIO_SERVICE_WORKER_RESET_QUERY = "__toonspectrumSwReset";
 const RESET_SESSION_KEY = "toonspectrum:sw-reset:v1";
 const UPDATE_ATTRIBUTE = "data-studio-sw-update";
+const UPDATE_PROMPT_ID = "toonstudio-sw-update";
+const UPDATE_PROMPT_OPEN_DATASET_KEY = "studioSwUpdateOpen";
 const UPDATE_MESSAGE_TIMEOUT_MS = 5_000;
 const UPDATE_ACTIVATION_TIMEOUT_MS = 10_000;
 const RELOAD_CANCELLED_FEEDBACK_MS = 1_500;
@@ -178,11 +180,22 @@ function updatePromptCopy(): UpdatePromptCopy {
       };
 }
 
+function syncUpdatePromptOpenState(): void {
+  if (document.getElementById(UPDATE_PROMPT_ID)) {
+    document.documentElement.dataset[UPDATE_PROMPT_OPEN_DATASET_KEY] = "true";
+  } else {
+    delete document.documentElement.dataset[UPDATE_PROMPT_OPEN_DATASET_KEY];
+  }
+}
+
 export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<void>): void {
-  if (document.getElementById("toonstudio-sw-update")) return;
+  if (document.getElementById(UPDATE_PROMPT_ID)) {
+    syncUpdatePromptOpenState();
+    return;
+  }
   const copy = updatePromptCopy();
   const host = document.createElement("div");
-  host.id = "toonstudio-sw-update";
+  host.id = UPDATE_PROMPT_ID;
   // A shadow root keeps this prompt out of reach of the app's cascade — and
   // keeps it from perturbing Studio's own layout.
   const root = host.attachShadow({ mode: "open" });
@@ -315,9 +328,13 @@ export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<voi
   refreshSafety();
   const unsubscribeSafety = subscribeStudioUpdateSafety(refreshSafety);
   const safetyTimer = globalThis.setInterval(refreshSafety, 1_000);
+  let removalObserver: MutationObserver | null = null;
   const dispose = () => {
     unsubscribeSafety();
     globalThis.clearInterval(safetyTimer);
+    removalObserver?.disconnect();
+    removalObserver = null;
+    syncUpdatePromptOpenState();
   };
   dismiss.textContent = copy.dismiss;
   apply.addEventListener("click", () => {
@@ -347,10 +364,17 @@ export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<voi
     );
   });
   dismiss.addEventListener("click", () => {
-    dispose();
     host.remove();
+    dispose();
   });
   document.body.append(host);
+  syncUpdatePromptOpenState();
+  if (typeof MutationObserver === "function") {
+    removalObserver = new MutationObserver(() => {
+      if (!host.isConnected) dispose();
+    });
+    removalObserver.observe(document.body, { childList: true });
+  }
 }
 
 /** 새 워커의 활성화 작업과 현재 문서의 제어권 교체가 모두 끝날 때까지 기다린다. */

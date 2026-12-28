@@ -64,6 +64,7 @@ afterEach(() => {
 describe("업데이트 활성화와 문서 전환 경계", () => {
   it("skipWaiting 응답과 활성화만으로 새로고침하지 않고 새 워커 제어권까지 기다린다", async () => {
     const { next, reload, takeControl } = await setup();
+    expect(document.documentElement.getAttribute("data-studio-sw-update-open")).toBe("true");
     const applying = applyStudioServiceWorkerUpdate();
     next.reply?.({ ok: true });
     await vi.advanceTimersByTimeAsync(0);

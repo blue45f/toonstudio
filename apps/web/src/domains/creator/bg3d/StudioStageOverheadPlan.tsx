@@ -12,6 +12,7 @@ import { stageOverheadPlan, type StageOverheadPlan as Plan, type StagePlanOption
 import { useStagePlanDrag } from "./useStagePlanDrag";
 import { useStagePlanMovement } from "./useStagePlanMovement";
 import { stageToolScrollPanel } from "./useStageAssistantSheet";
+import { useBg3dLayoutFlag } from "./studio-bg3d-layout-flags";
 
 interface Props {
   readonly h: StudioBg3dSceneAssistantHost;
@@ -172,6 +173,7 @@ function usePlanView(h: StudioBg3dSceneAssistantHost) {
 }
 
 export default function StudioStageOverheadPlan({ h, nodes, busy, onPick }: Props) {
+  useBg3dLayoutFlag("overheadPlan", true);
   const bt = useBilingual("StudioStageOverheadPlan");
   const { root, width, axes } = usePlanView(h);
   const plan = axes && stageOverheadPlan(readStagePlanObjects(h, nodes), axes, width);

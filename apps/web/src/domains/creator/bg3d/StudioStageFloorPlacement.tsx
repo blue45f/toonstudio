@@ -12,6 +12,7 @@ import {
   type StageFloorFrame, type StageFloorViewport,
 } from "./studio-stage-floor-frame";
 import { useStagePlanMovement } from "./useStagePlanMovement";
+import { useBg3dLayoutFlag } from "./studio-bg3d-layout-flags";
 
 type Pointer = ReactPointerEvent<HTMLButtonElement>;
 interface Hold { readonly frame: StageFloorFrame; readonly id: number; readonly node: HTMLButtonElement }
@@ -34,6 +35,7 @@ export function StudioStageFloorPlacement({ h, busy, viewport }: Props) {
   const [session, setSession] = useState<string | null>(null);
   const [marker, setMarker] = useState<ReturnType<typeof stageFloorPointer>>();
   const active = session !== null && scope === session && !movement.disabled;
+  useBg3dLayoutFlag("floorPlacement", Boolean(active && subject && h.captureRef?.current?.camera));
   const close = useCallback((restore = true) => {
     const previous = hold.current;
     hold.current = hover.current = null;

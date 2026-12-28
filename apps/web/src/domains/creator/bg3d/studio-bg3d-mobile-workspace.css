@@ -5,9 +5,9 @@
   height: var(--studio-3d-viewport-height, 100dvh);
 }
 /* 엔진 확인·복구 중에는 실행할 수 없는 장면 안내가 복구 조작을 덮지 않는다. */
-[data-studio-bg3d-workspace] .scene-assistant:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"])
+[data-studio-bg3d-workspace]:is([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"]) .scene-assistant
   .scene-assistant__viewport-status,
-[data-studio-bg3d-workspace] [data-testid="studio-bg3d-viewport"]:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"])
+[data-studio-bg3d-workspace]:is([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"]) [data-testid="studio-bg3d-viewport"]
   [data-bg3d-viewport-control] {
   display: none;
 }
@@ -160,27 +160,27 @@
   [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="full"] .scene-assistant__panel {
     height: calc(100% - 72px);
   }
-  [data-studio-bg3d-workspace] .scene-assistant:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]) .scene-assistant__viewport {
+  [data-studio-bg3d-workspace]:is([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"]) .scene-assistant .scene-assistant__viewport {
     bottom: var(--assistant-mobile-panel-height);
   }
-  [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="peek"]:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]) .scene-assistant__viewport {
+  [data-studio-bg3d-workspace]:is([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"]) .scene-assistant[data-sheet-state="peek"] .scene-assistant__viewport {
     bottom: 112px;
   }
-  [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="full"]:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]) .scene-assistant__viewport {
+  [data-studio-bg3d-workspace]:is([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"]) .scene-assistant[data-sheet-state="full"] .scene-assistant__viewport {
     bottom: calc(100% - 72px);
   }
-  [data-studio-bg3d-workspace] .scene-assistant:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]) [data-bg3d-viewport-frame] {
+  [data-studio-bg3d-workspace]:is([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"]) .scene-assistant [data-bg3d-viewport-frame] {
     padding: 0.55rem;
   }
   [data-studio-bg3d-workspace] .scene-assistant :is([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]) {
     padding: 0.75rem;
   }
   /* 모바일에서 중앙 복구·초기화 패널이 이미 보일 때 하단 시트의 중복 경고 아코디언을 숨겨 3중 중복을 줄인다. */
-  [data-studio-bg3d-workspace]
-    .scene-assistant:not([data-sheet-state="full"]):has([data-testid="studio-bg3d-engine-unavailable"])
+  [data-studio-bg3d-workspace][data-bg3d-engine-panel="unavailable"]
+    .scene-assistant:not([data-sheet-state="full"])
     [data-testid="studio-bg3d-assistant-error"][data-bg3d-assistant-viewport-dedupe="true"],
-  [data-studio-bg3d-workspace]
-    .scene-assistant:not([data-sheet-state="full"]):has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-renderer-initializing"])
+  [data-studio-bg3d-workspace]:is([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="initializing"])
+    .scene-assistant:not([data-sheet-state="full"])
     [data-testid="studio-bg3d-assistant-initializing"][data-bg3d-assistant-viewport-dedupe="true"] {
     display: none;
   }
@@ -214,16 +214,16 @@
       pointer-events: none;
     }
 
-    [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
-      .scene-assistant[data-step="finish"][data-sheet-state="peek"][data-assistant-readiness="ready"]:not(:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]))
+    [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"]):not([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"])
+      .scene-assistant[data-step="finish"][data-sheet-state="peek"][data-assistant-readiness="ready"]
       .scene-assistant__panel {
       height: var(--assistant-mobile-peek-viewport-reserve);
       min-height: var(--assistant-mobile-peek-viewport-reserve);
     }
 
     /* 바깥 대화상자가 이미 기기 안전 영역을 확보한다. 접힌 두 조작 행은 그 안쪽에 둔다. */
-    [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
-      .scene-assistant[data-step="finish"][data-sheet-state="peek"][data-assistant-readiness="ready"]:not(:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]))
+    [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"]):not([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"])
+      .scene-assistant[data-step="finish"][data-sheet-state="peek"][data-assistant-readiness="ready"]
       .scene-assistant__footer {
       align-items: center;
       padding-block: 0;
@@ -307,7 +307,7 @@
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
-[data-studio-bg3d-workspace]:has([data-stage-floor-placement]) [data-stage-camera-history] {
+[data-studio-bg3d-workspace][data-stage-floor-placement-active="true"] [data-stage-camera-history] {
   visibility: hidden;
 }
 @media (max-width: 479px) {
@@ -321,11 +321,11 @@
   [data-stage-camera-history] svg { display: none; }
 }
 @media (max-width: 369px) {
-  [data-studio-bg3d-workspace] [data-bg3d-workspace-header]:has([data-stage-camera-history]) {
+  [data-studio-bg3d-workspace] [data-bg3d-workspace-header][data-has-camera-history] {
     padding-inline: 0.375rem;
     column-gap: 0.25rem;
   }
-  [data-bg3d-header-actions]:has([data-stage-camera-history]) { gap: 0.25rem; }
+  [data-bg3d-header-actions][data-has-camera-history] { gap: 0.25rem; }
   [data-studio-bg3d-workspace] [data-stage-camera-history] button { width: 2.75rem; }
 }
 
@@ -336,8 +336,8 @@
     [data-bg3d-live-ink-mode="shaded-3d"] [data-mobile-pin-control] {
     display: inline-flex;
   }
-  [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
-    [data-bg3d-professional-workspace]:has([data-bg3d-live-ink-mode="shaded-3d"] [data-mobile-scene-pin="true"]) {
+  [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])[data-stage-mobile-scene-pin="true"]
+    [data-bg3d-professional-workspace][data-bg3d-workspace-live-ink="shaded-3d"] {
     --pinned-stage-height: clamp(176px, 27dvh, 288px);
     scroll-padding-top: calc(var(--pinned-stage-height) + 3.5rem);
     isolation: isolate;
@@ -467,7 +467,7 @@
     position: relative;
     inset: auto;
   }
-  [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state]:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]) .scene-assistant__viewport {
+  [data-studio-bg3d-workspace]:is([data-bg3d-engine-panel="probing"], [data-bg3d-engine-panel="unavailable"]) .scene-assistant[data-sheet-state] .scene-assistant__viewport {
     bottom: auto;
   }
   [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state] .scene-assistant__panel {
@@ -563,8 +563,8 @@
     bottom: var(--assistant-mobile-panel-height);
   }
   /* 펼친 배치 도구와 캔버스가 같은 경계를 써야 손과 소품이 패널 아래로 사라지지 않는다. */
-  [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
-    .scene-assistant[data-assistant-readiness="ready"][data-assistant-has-scene][data-sheet-state="full"][data-step="arrange"]:not(:has([data-stage-floor-placement], [data-stage-overhead-plan])) {
+  [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"]):not([data-stage-floor-placement-active="true"], [data-stage-overhead-plan-open="true"])
+    .scene-assistant[data-assistant-readiness="ready"][data-assistant-has-scene][data-sheet-state="full"][data-step="arrange"] {
     --assistant-mobile-panel-height: min(68%, 34rem);
 
     @media (orientation: portrait) and (max-height: 680px) {
@@ -575,17 +575,17 @@
     }
   }
   /* 장소를 찾는 동안에도 상단에 인물의 전신을 남겨 배치 결과와 비교한다. */
-  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"]:has([data-stage-location-browser]) {
+  [data-studio-bg3d-workspace][data-stage-location-browser-open="true"] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"] {
     --assistant-mobile-panel-height: min(70%, 34rem);
   }
-  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"]:has([data-stage-location-browser]) .scene-assistant__panel {
+  [data-studio-bg3d-workspace][data-stage-location-browser-open="true"] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"] .scene-assistant__panel {
     height: var(--assistant-mobile-panel-height);
   }
   /* 배치 도구 안에서만 스크롤해 촬영 화면과 단계 버튼을 제자리에 둔다. */
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="frame"]:not([data-sheet-state="peek"]) .scene-assistant__panel {
     overflow: clip;
   }
-  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"]:not([data-sheet-state="peek"]):has([data-stage-overhead-plan]):not(:has([data-stage-floor-placement])) {
+  [data-studio-bg3d-workspace][data-stage-overhead-plan-open="true"]:not([data-stage-floor-placement-active="true"]) .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"]:not([data-sheet-state="peek"]) {
     --assistant-mobile-panel-height: min(72%, 35rem);
 
     & .scene-assistant__panel {
@@ -649,7 +649,7 @@
 
 /* 짧은 세로 화면에서도 바로 가기와 하단 버튼 사이로 표정과 이름을 함께 본다. */
 @media (orientation: portrait) and (max-height: 680px) {
-  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"][data-sheet-state="half"]:has([data-stage-shortcuts]) {
+  [data-studio-bg3d-workspace][data-has-stage-shortcuts="true"] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"][data-sheet-state="half"] {
     --assistant-mobile-panel-height: max(53%, min(16rem, 100% - 9rem));
   }
 }
@@ -667,7 +667,7 @@
 
 /* 여섯 도구를 한 손으로 오갈 때 손잡이와 정밀 편집을 포함해서 각 44px을 확보한다. */
 @media (max-width: 407px) {
-  [data-studio-bg3d-workspace] .scene-assistant__panel:has([data-stage-shortcuts="6"]) .scene-assistant__sheet-handle {
+  [data-studio-bg3d-workspace] .scene-assistant__panel[data-stage-shortcuts-count="6"] .scene-assistant__sheet-handle {
     left: 0.0625rem;
   }
   [data-studio-bg3d-workspace] .scene-assistant__panel-head[data-stage-shortcuts="6"] {
@@ -703,7 +703,7 @@
   [data-studio-bg3d-experience="simple"] {
     --bg3d-side-gutter: clamp(0px, 50vw - 10rem, 0.5rem);
   }
-  [data-studio-bg3d-workspace] .scene-assistant__panel:has([data-stage-shortcuts="5"]) .scene-assistant__sheet-handle {
+  [data-studio-bg3d-workspace] .scene-assistant__panel[data-stage-shortcuts-count="5"] .scene-assistant__sheet-handle {
     left: 0.0625rem;
   }
   [data-studio-bg3d-workspace] .scene-assistant__panel-head[data-stage-shortcuts="5"] {
@@ -721,11 +721,11 @@
     padding: 0.5rem 0.75rem 1rem;
     gap: 0.625rem;
   }
-  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] > .scene-assistant__section-title.compact:has(> button) {
+  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] > .scene-assistant__section-title.compact[data-has-action="true"] {
     margin-bottom: 0;
     word-break: keep-all;
   }
-  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] > .scene-assistant__section-title.compact:not(:has(> button)) {
+  [data-studio-bg3d-workspace] .scene-assistant__step-body[data-step="choose"] > .scene-assistant__section-title.compact:not([data-has-action="true"]) {
     position: absolute;
     width: 1px;
     height: 1px;

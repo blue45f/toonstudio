@@ -542,47 +542,43 @@ body[data-studio-app="true"] .route-stage::before,
 
   /* Floating portals such as 보기 설정 are mounted outside the editor subtree. Keep the dock
      inset on :root as well so they inherit the same safe area instead of falling back to 0px. */
-  :root:has(
-      [data-studio-mobile-editing-dock="true"][data-studio-mobile-dock-expanded="false"]
-    ),
-  [data-studio-editor="true"]:has(
-      [data-studio-mobile-editing-dock="true"][data-studio-mobile-dock-expanded="false"]
-    ) {
+  :root[data-studio-mobile-dock-compact="true"],
+  [data-studio-editor="true"][data-studio-mobile-dock-compact="true"] {
     --studio-canvas-bottom-inset: max(var(--studio-mobile-dock-compact-height), var(--studio-mobile-dock-measured-height, 0px));
   }
 
   /* The offline readiness card is a secondary status surface. It must never occupy the same
      hit area as the fixed mobile editing dock or its workspace menu. The measured dock inset is
      the single layout authority, so the card follows it instead of guessing a viewport offset. */
-  body:has([data-studio-mobile-editing-dock="true"]) [data-studio-shell-floating-target="offline-readiness"] {
+  body[data-studio-mobile-dock-present="true"] [data-studio-shell-floating-target="offline-readiness"] {
     bottom: calc(var(--studio-canvas-bottom-inset, 7rem) + 5rem) !important;
     max-height: min(48dvh, calc(100dvh - var(--studio-canvas-bottom-inset, 7rem) - 6rem));
   }
 
-  body:has([data-studio-mobile-selection-actions="true"]) [data-studio-shell-floating-target="offline-readiness"] {
+  body[data-studio-mobile-selection-actions-open="true"] [data-studio-shell-floating-target="offline-readiness"] {
     bottom: calc(var(--studio-canvas-bottom-inset, 7rem) + 9.5rem) !important;
   }
 
   /* Keep safety notices visible above the active brush sheet, not over its controls. */
-  body:has([data-studio-mobile-sheet="draw"]:not([aria-hidden="true"])) [data-studio-shell-floating-target="offline-readiness"] {
+  body[data-studio-mobile-draw-sheet-active="true"] [data-studio-shell-floating-target="offline-readiness"] {
     bottom: min(calc(var(--studio-canvas-bottom-inset, 7rem) + var(--studio-mobile-active-draw-height, 16.5rem) + 0.75rem), calc(100dvh - env(safe-area-inset-top) - 5rem));
   }
 
   /* Keep workspace appearance controls above, not on top of, the selection action lane. */
-  body:has([data-studio-mobile-selection-actions="true"]) [data-studio-shell-view-options="true"] {
+  body[data-studio-mobile-selection-actions-open="true"] [data-studio-shell-view-options="true"] {
     bottom: calc(var(--studio-canvas-bottom-inset, 7rem) + 4.75rem);
   }
 
   /* Mobile sheets own the foreground interaction layer. Keep the global view-options launcher
      from covering inspector/page/draw sheet controls while a sheet is open. */
-  body:has([data-studio-mobile-sheet]:not([aria-hidden="true"])) [data-studio-shell-view-options="true"] {
+  body[data-studio-mobile-sheet-active="true"] [data-studio-shell-view-options="true"] {
     pointer-events: none;
     opacity: 0;
     transform: translateY(0.5rem);
   }
 
-  body:has([data-studio-mobile-sheet]:not([aria-hidden="true"])) .studio-p2p-huddle-dock,
-  body:has([data-studio-mobile-coach="true"]) .studio-p2p-huddle-dock:not([data-studio-shell-force-visible="true"]) {
+  body[data-studio-mobile-sheet-active="true"] .studio-p2p-huddle-dock,
+  body[data-studio-mobile-coach-active="true"] .studio-p2p-huddle-dock:not([data-studio-shell-force-visible="true"]) {
     pointer-events: none !important;
     visibility: hidden;
     opacity: 0;
@@ -658,7 +654,7 @@ body[data-studio-app="true"] .route-stage::before,
 
   /* 복원 확인만 있을 땐 안내를 닫아도 원고 위치가 움직이지 않는다. 오류나 복구 조작이 있으면 고정 레일을 유지한다. */
   [data-studio-editor="true"][data-studio-mobile-immersive="true"]:not([data-studio-drawing-clarity="true"])
-    [data-studio-global-status-rail]:has(> [data-studio-global-status-messages]:only-child > [data-studio-informational-notice]:only-child) {
+    [data-studio-global-status-rail][data-studio-informational-notice-only="true"] {
     padding: 0;
     overflow: visible;
   }
@@ -1289,7 +1285,7 @@ body[data-studio-app="true"] .route-stage::before,
 
 /* Only the Stage with a painted brush outline replaces the fallback crosshair.
  * Toolbars, disabled tools and the rest of the viewport keep their own cursors. */
-[data-studio-canvas-cursor="crosshair"] .konvajs-content:has(> canvas[data-studio-brush-cursor-visible]) {
+[data-studio-canvas-cursor="crosshair"] .konvajs-content[data-studio-brush-cursor-visible] {
   cursor: none;
 }
 

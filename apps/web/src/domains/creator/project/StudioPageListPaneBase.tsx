@@ -20,17 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import {
-  Suspense,
-  lazy,
-  memo,
-  useDeferredValue,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { Suspense, lazy, memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { StudioEdgeRailButton } from "../workspace/chrome-tool-rail";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
@@ -41,6 +31,7 @@ import {
   saveStudioDetachablePanelState,
 } from "../workspace/detachable-panels";
 import { STUDIO_MOBILE_PAGES_SHEET_ID, studioMobileSheetSizeStyle, type StudioMobileSheetSnap } from "../hardware/mobile-sheet-snap";
+import { useStudioBodyFlag } from "../hardware/studio-mobile-chrome-flags";
 import {
   filterStudioPageNavigationEntries,
   resolveStudioPageNavigationTarget,
@@ -255,6 +246,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
     movePageUp,
   } = stableHandlers;
   const [mobileSnap, setMobileSnap] = useState<StudioMobileSheetSnap>("medium");
+  useStudioBodyFlag("data-studio-mobile-sheet-active", isMobile && mobileSheet === "pages");
   const [pagePreviewSize, setPagePreviewSize] = useState<StudioPagePreviewSize>("comfortable");
   const [preferenceAuthority, setPreferenceAuthority] = useState<
     "loading" | "sqlite-opfs" | "memory-only"

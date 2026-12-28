@@ -313,8 +313,16 @@ export interface StudioCanvasStatusRailProps {
 /** 기본 그리기의 선택 명령은 같은 44px 도구줄 안에서 브러시 옵션과 자리를 바꾼다. */
 function SelectionCommandPosition({ count, children }: { count: number; children: ReactNode }) {
   const clarity = useStudioDrawingClarity();
+  const host = clarity?.active && count > 0 ? clarity.selectionHost ?? null : null;
+  useLayoutEffect(() => {
+    if (!host) return;
+    const row = host.parentElement;
+    host.setAttribute("data-studio-selection-active", "true");
+    row?.setAttribute("data-studio-selection-active", "true");
+    return () => { host.removeAttribute("data-studio-selection-active"); row?.removeAttribute("data-studio-selection-active"); };
+  }, [host]);
   if (!clarity?.active) return children;
-  return count > 0 && clarity.selectionHost ? createPortal(children, clarity.selectionHost) : null;
+  return host ? createPortal(children, host) : null;
 }
 
 export function StudioCanvasStatusRail({

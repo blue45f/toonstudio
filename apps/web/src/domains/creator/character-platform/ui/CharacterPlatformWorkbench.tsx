@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { createCharacterExportPreflight, formatCharacterBytes } from "../export/character-export-preflight";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
@@ -261,6 +261,12 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     inkTool: workbench.surfaceInk.tool,
   });
   const ownerDialogRef = h.dialogRef as RefObject<HTMLElement | null> | undefined;
+
+  useLayoutEffect(() => {
+    if (!compactGroomPreview || !portalRoot || portalRoot === document.body) return undefined;
+    portalRoot.setAttribute("data-groom-preview-active", "true");
+    return () => portalRoot.removeAttribute("data-groom-preview-active");
+  }, [compactGroomPreview, portalRoot]);
 
   useEffect(() => {
     // Escape the app's stacking context while remaining inside the poser's focus boundary.
