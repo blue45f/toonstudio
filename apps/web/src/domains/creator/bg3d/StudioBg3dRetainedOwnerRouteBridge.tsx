@@ -1,4 +1,4 @@
-import { cloneElement, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { cloneElement, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from "react";
 
 import { StudioGeneratedModelContext, type StudioGeneratedModelBridge } from "../ai/studio-generated-3d-product-bridge";
 import {
@@ -15,6 +15,7 @@ import {
 } from "../toolchain/studio-local-tool-import-authority";
 
 import { setStudioBg3dRoutedStartupYielded } from "../studio-cuttoon-editor/runtime/useStudioBg3dRoutedEntry";
+import { StudioBg3dFloorDraftOwnerContext, type StudioBg3dFloorDraftOwner } from "./studio-bg3d-floor-draft-owner";
 import {
   detachStudioBg3dRetainedOwnerRoute,
   publishStudioBg3dRetainedOwnerLease,
@@ -28,6 +29,7 @@ const BG3D_RETAINED_OWNER_NEEDED_KEY = Symbol.for("toonstudio.bg3dRetainedOwnerN
 
 interface StudioBg3dRetainedRouteContextProps extends StudioBg3dRetainedElementProps {
   readonly element: StudioBg3dRetainedElement;
+  readonly floorDraft: RefObject<StudioBg3dFloorDraftOwner | null>;
   readonly modelBridge: StudioGeneratedModelBridge | null;
   readonly authority: StudioLocalToolImportAuthority | null;
   readonly layout: StudioDocumentLayoutRuntime | null;
@@ -36,6 +38,7 @@ interface StudioBg3dRetainedRouteContextProps extends StudioBg3dRetainedElementP
 
 function StudioBg3dRetainedRouteContext({
   element,
+  floorDraft,
   modelBridge,
   authority,
   layout,
@@ -48,7 +51,9 @@ function StudioBg3dRetainedRouteContext({
       <StudioDocumentLayoutContext.Provider value={layout}>
         <StudioLocalToolImportAuthorityContext.Provider value={authority}>
           <StudioGeneratedModelContext.Provider value={open ? modelBridge : null}>
-            {cloneElement(element, { open, onWebXrCleanupPendingChange })}
+            <StudioBg3dFloorDraftOwnerContext.Provider value={floorDraft}>
+              {cloneElement(element, { open, onWebXrCleanupPendingChange })}
+            </StudioBg3dFloorDraftOwnerContext.Provider>
           </StudioGeneratedModelContext.Provider>
         </StudioLocalToolImportAuthorityContext.Provider>
       </StudioDocumentLayoutContext.Provider>
@@ -59,6 +64,7 @@ function StudioBg3dRetainedRouteContext({
 /** AppShell의 다른 Provider 조상 경로에서도 원래 route의 문서·권한 값을 보존한다. */
 function useStudioBg3dRetainedRouteElement(
   element: StudioBg3dRetainedElement | null,
+  floorDraft: RefObject<StudioBg3dFloorDraftOwner | null>,
 ): StudioBg3dRetainedElement | null {
   const modelBridge = useContext(StudioGeneratedModelContext);
   const authority = useContext(StudioLocalToolImportAuthorityContext);
@@ -72,10 +78,11 @@ function useStudioBg3dRetainedRouteElement(
       authority={authority}
       layout={layout}
       runtime={runtime}
+      floorDraft={floorDraft}
       open={element.props.open}
       onWebXrCleanupPendingChange={element.props.onWebXrCleanupPendingChange}
     />
-  ), [authority, element, layout, modelBridge, runtime]);
+  ), [authority, element, floorDraft, layout, modelBridge, runtime]);
 }
 
 export interface StudioBg3dRetainedOwnerRouteBridgeProps {
@@ -92,7 +99,10 @@ export function StudioBg3dRetainedOwnerRouteBridge({
   element,
   open,
 }: StudioBg3dRetainedOwnerRouteBridgeProps) {
-  const retainedElement = useStudioBg3dRetainedRouteElement(element);
+  const floorDraft = useRef<StudioBg3dFloorDraftOwner | null>(null);
+  const ownerKey = element?.key;
+  const previousOwnerKey = useRef(ownerKey);
+  const retainedElement = useStudioBg3dRetainedRouteElement(element, floorDraft);
   const generationRef = useRef(0);
   const elementRef = useRef(retainedElement);
   const openRef = useRef(open);
@@ -126,6 +136,14 @@ export function StudioBg3dRetainedOwnerRouteBridge({
 
   const wasOpenRef = useRef(open);
   useLayoutEffect(() => {
+    // 열려 있는 동안 원고가 바뀌거나 원본이 사라진 경우에만 교체 전 편집기에 보관 기회를 준다.
+    const previous = floorDraft.current;
+    if (wasOpenRef.current && open && previous && previous.key === previousOwnerKey.current && previous.key !== ownerKey
+      && generationRef.current === studioBg3dRetainedOwnerSource.getSnapshot().generation) {
+      floorDraft.current = null;
+      previous.preserve();
+    }
+    previousOwnerKey.current = ownerKey;
     if (wasOpenRef.current && !open) {
       setStudioBg3dRoutedStartupYielded(true);
     } else if (!wasOpenRef.current && open) {
@@ -136,7 +154,7 @@ export function StudioBg3dRetainedOwnerRouteBridge({
       element: retainedElement,
       logicalOpen: open,
     });
-  }, [retainedElement, open]);
+  }, [retainedElement, open, ownerKey]);
 
   return null;
 }
