@@ -135,7 +135,7 @@ pub(crate) fn handle_gesture_preview_locked(
             "preview": preview,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), ev, outgoing);
     ack_ok(json!({ "accepted": true }))
 }
 

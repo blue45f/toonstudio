@@ -1,8 +1,9 @@
 #![forbid(unsafe_code)]
 //! 동의 기반 음향 대화 4종(`conversations/propose|read|change|renew`) PG17 라우트 핸들러.
 //!
-//! - 실시간 바인딩 검증(`RealtimeHub::verify_acoustic_binding`)과 단일 대상 무효화 힌트는
-//!   DB 트랜잭션 바깥에서만 실행하며, 다중 인스턴스 모드 설정 시 `503 studio_acoustic_binding_unavailable`로 fail-closed 한다.
+//! - 실시간 바인딩 검증(`RealtimeHub::lookup_acoustic_binding`)과 단일 대상 무효화 힌트는
+//!   DB 트랜잭션 바깥에서만 실행하며, 다중 인스턴스 모드에서 `pg_pubsub`가 미연결·비활성 상태면
+//!   `503 studio_acoustic_binding_unavailable`로 fail-closed 한다.
 
 use std::collections::BTreeSet;
 
@@ -14,8 +15,8 @@ use super::pg17::{
     require_pg17_cookie_actor, with_no_store_err, Pg17Actor,
 };
 use super::pg17_world_acoustic::{
-    acoustic_err, acoustic_unavailable, map_acoustic_pg_err, parse_positive_revision_str,
-    require_actor_session_version,
+    acoustic_err, acoustic_unavailable, ensure_multi_instance_ready, map_acoustic_pg_err,
+    parse_positive_revision_str, require_actor_session_version,
 };
 use super::{is_uuid, require_entity_id};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -25,6 +26,7 @@ use crate::pg_rw::studio_project_graph::world_conversation::{
     RenewConversationInput,
 };
 use crate::pg_rw::PgRwPool;
+use crate::realtime::sio::acoustic_binding::AcousticBindingLookup;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 
@@ -212,10 +214,7 @@ pub(super) fn parse_renew(body: &Map<String, Value>) -> Result<RenewConversation
 }
 
 pub(super) fn ensure_single_instance(state: &CoreState) -> Result<(), ApiError> {
-    if state.config.studio_live_multi_instance {
-        return Err(acoustic_unavailable());
-    }
-    Ok(())
+    ensure_multi_instance_ready(state)
 }
 
 fn verify_participants(
@@ -225,14 +224,16 @@ fn verify_participants(
 ) -> Result<bool, ApiError> {
     ensure_single_instance(state)?;
     for member in participants {
-        let Some(live) = state.realtime_hub.verify_acoustic_binding(
+        let live = match state.realtime_hub.lookup_acoustic_binding(
             work_id,
             &member.actor,
             member.session_version,
             &member.binding.connection_id,
             &member.binding.client_instance_id,
-        ) else {
-            return Ok(false);
+        ) {
+            AcousticBindingLookup::Found(binding) => binding,
+            AcousticBindingLookup::NotFound => return Ok(false),
+            AcousticBindingLookup::ClusterUnavailable => return Err(acoustic_unavailable()),
         };
         if live.connection_id != member.binding.connection_id
             || live.client_instance_id != member.binding.client_instance_id
@@ -245,7 +246,7 @@ fn verify_participants(
 }
 
 fn notify_members(state: &CoreState, work_id: &str, context: &ConversationContext) {
-    if state.config.studio_live_multi_instance {
+    if state.config.studio_live_multi_instance && !state.realtime_hub.is_pg_pubsub_ready() {
         return;
     }
     for member in &context.snapshot.members {
