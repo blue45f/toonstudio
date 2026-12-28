@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { handPropLabel, holdingHand } from "../../vrm/studio-vrm-prop-hands";
@@ -14,13 +14,18 @@ type ChangeHandItem = NonNullable<CharacterOutputHost["changeHandItem"]>;
 type Side = "left" | "right";
 type Failure = Exclude<ReturnType<ChangeHandItem>, "applied" | "unchanged">;
 
-export function CharacterHandItems({ hands, items, disabled, changeHandItem }: {
+const noSubscription = () => () => {};
+
+export function CharacterHandItems({ hands, items, disabled, changeHandItem, propFileFailures }: {
   readonly hands: readonly { readonly side: Side; readonly hand: string }[];
   readonly items: readonly PropInstance[];
   readonly disabled: boolean;
   readonly changeHandItem: ChangeHandItem;
+  readonly propFileFailures?: CharacterOutputHost["propFileFailures"];
 }) {
   const bt = useBilingual("CharacterHandItems");
+  const failures = useSyncExternalStore(propFileFailures?.subscribe ?? noSubscription,
+    () => propFileFailures?.getSnapshot(), () => undefined);
   const [error, setError] = useState<{ side: Side; reason: Failure; items: readonly PropInstance[] } | null>(null);
   const rows = hands.map(({ hand, side }) => {
     const bone = side === "left" ? "leftHand" : "rightHand";
@@ -31,19 +36,21 @@ export function CharacterHandItems({ hands, items, disabled, changeHandItem }: {
     });
     const blocked = held.length > 1 || Boolean(held[0]?.rig?.secondary?.enabled);
     const current = held[0] ? paintedVrmPropOriginalId(held[0].propId) : null;
-    const autoGrip = held.length === 1 && held[0].rig?.autoFingerPose;
-    return { side, hand, held, blocked, current, autoGrip };
+    const failed = held.filter(item => failures?.some(entry => entry.uid === item.uid && entry.propId === item.propId));
+    const autoGrip = !failed.length && held.length === 1 && held[0].rig?.autoFingerPose;
+    const namedOnButton = held.length === 1 && (current === "pencil" || current === "smartphone");
+    return { side, hand, held, blocked, current, autoGrip, failed, namedOnButton };
   });
   const conflict = bt("양손에 걸치거나 겹친 소품은 고급 편집에서 바꿔 주세요.", "Use advanced editing for two-handed or overlapping items.");
   return (
     <InspectorSection title={bt("손 소품", "Hand items")}>
-      {rows.map(({ side, hand, held, blocked, current, autoGrip }) => (
+      {rows.map(({ side, hand, held, blocked, current, autoGrip, failed, namedOnButton }) => (
         <div key={side} role="group" aria-label={hand + " " + bt("소품", "hand items")}
           className="grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(44px,1fr)_minmax(44px,1.55fr)_minmax(44px,1.1fr)] gap-1 text-xs [word-break:keep-all] [overflow-wrap:anywhere]">
           <p role="status" aria-atomic="true" className="relative flex min-w-0 flex-col justify-center font-medium leading-tight text-fg-2">
             <strong className="font-bold text-fg">{hand}</strong>
             {/* 선택 버튼에 이름이 보이는 경우에도 상태 변경은 손과 소품을 함께 읽어 준다. */}
-            <span className={autoGrip && (current === "pencil" || current === "smartphone") ? "sr-only" : undefined}>
+            <span className={namedOnButton && (autoGrip || failed.length) ? "sr-only" : undefined}>
               <span className="sr-only"> · </span>{held.length ? held.map(item => handPropLabel(item.propId, bt)).join(", ") : bt("빈손", "Empty")}
             </span>
             {autoGrip ? <span><span className="sr-only"> · </span>{bt("자동 그립", "Auto grip")}</span> : null}
@@ -69,6 +76,14 @@ export function CharacterHandItems({ hands, items, disabled, changeHandItem }: {
               </button>
             );
           })}
+          {failed.length > 0 ? (
+            <p role="alert" className="col-span-full min-w-0 leading-relaxed text-fg">
+              <strong>{hand} · {failed.map(item => handPropLabel(item.propId, bt)).join(", ")}</strong>
+              {" · "}{bt("3D 파일을 불러오지 못했어요.", "The 3D file failed to load.")}{" "}
+              {blocked ? bt("고급 편집에서 놓았다가 다시 쥐어 주세요.", "Release the item in advanced editing, then hold it again.")
+                : bt("놓았다가 다시 쥐어 주세요.", "Release the item, then hold it again.")}
+            </p>
+          ) : null}
           {!disabled && !blocked && error?.side === side && error.items === items ? (
             <p role="alert" className="col-span-full leading-relaxed text-fg">
               {hand} · {error.reason === "blocked" ? conflict : error.reason === "busy"
@@ -79,7 +94,7 @@ export function CharacterHandItems({ hands, items, disabled, changeHandItem }: {
         </div>
       ))}
       {rows.some(row => row.blocked) ? <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{conflict}</p> : null}
-      {rows.some(row => !row.blocked && row.autoGrip) ? (
+      {rows.every(row => !row.failed.length) && rows.some(row => !row.blocked && row.autoGrip) ? (
         <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
           {bt("자동 그립이 손 모양보다 우선해요. 놓으면 원래 손 모양이 보여요.", "Auto grip overrides hand poses. Release the item to see the original pose.")}
         </p>

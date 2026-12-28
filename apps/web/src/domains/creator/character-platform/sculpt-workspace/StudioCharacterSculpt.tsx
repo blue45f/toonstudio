@@ -373,6 +373,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const variantHost = {
     ...inputHost,
     changeHandItem,
+    onLinkedCutPropStatus: linked.onLinkedCutPropStatus,
+    propFileFailures: linked.propFileFailures,
     variantRequests,
     recallAppearance,
     appearanceSaving: controller.authoring.persistenceStatus === "saving",

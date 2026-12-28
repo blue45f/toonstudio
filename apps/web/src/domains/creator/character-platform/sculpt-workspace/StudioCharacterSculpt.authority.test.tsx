@@ -128,6 +128,41 @@ async function openHandEditor(initialItems: PropInstance[] = [], measured: "righ
 }
 
 describe("손 포즈에서 소품 쥐기", () => {
+  it("기본 편집의 실제 장착 보고는 실패가 바뀔 때만 손 탭에 알리고 호스트와 실행 이력을 유지한다", async () => {
+    const { change, authority } = await openHandEditor();
+    change("left", "pencil");
+    const host = observed.host;
+    const item = host?.vrmPropItems[0];
+    const report = host?.onLinkedCutPropStatus;
+    const files = host?.propFileFailures;
+    if (!item || !report || !files) throw new Error("기본 편집의 손 소품 상태가 연결되지 않았습니다.");
+    const count = authority.getSnapshot().historyLength;
+    const notify = vi.fn();
+    const unsubscribe = files.subscribe(notify);
+    act(() => {
+      report(item.uid, item.propId, "unavailable");
+      report(item.uid, item.propId, "ready");
+      report(item.uid, item.propId, "unavailable", "asset-load-failed");
+      report(item.uid, item.propId, "unavailable", "asset-load-failed");
+    });
+    expect(notify).toHaveBeenCalledOnce();
+    expect(files.getSnapshot()).toEqual([{ uid: item.uid, propId: item.propId }]);
+    expect(observed.host).toBe(host);
+    expect(authority.getSnapshot().historyLength).toBe(count);
+    unsubscribe();
+    act(() => report(item.uid, item.propId, "detached"));
+    expect(notify).toHaveBeenCalledOnce();
+    expect(files.getSnapshot()).toEqual([]);
+    act(() => report(item.uid, item.propId, "unavailable", "asset-load-failed"));
+    change("left", null);
+    expect(files.getSnapshot()).toEqual([]);
+    act(() => { observed.binding?.undo(); });
+    expect(observed.host?.vrmPropItems).toEqual([item]);
+    expect(files.getSnapshot()).toEqual([]);
+    expect(observed.host?.onLinkedCutPropStatus).toBe(report);
+    expect(observed.host?.propFileFailures).toBe(files);
+  });
+
   it("양손 모드에서 지정한 손만 바꾸고 원고·고급 이력과 분리해 선택까지 한 번씩 되돌린다", async () => {
     // 안경은 원고의 액세서리다. 원고를 연 뒤 호스트에만 추가하면 장식 복원이 먼저 실행된다.
     const glasses = createPropInstance("glasses", "eyes");

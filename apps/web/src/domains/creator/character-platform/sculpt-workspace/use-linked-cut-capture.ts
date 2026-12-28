@@ -29,6 +29,8 @@ export function useLinkedCutCapture(props: Props) {
   const latest = useRef(props);
   useLayoutEffect(() => { latest.current = props; });
   const [receipts] = useState(createLinkedCutAttachmentReceipts);
+  const items = props.h.vrmPropItems;
+  useLayoutEffect(() => receipts.retainProps(items ?? []), [receipts, items]);
   const attachmentIssue = useCallback((h: StudioVrmPoserHost) =>
     receipts.issue(h.vrmPropItems ?? [], h.wardrobeState ?? {}), [receipts]);
 
@@ -128,5 +130,8 @@ export function useLinkedCutCapture(props: Props) {
         && matchesCharacterSurfaceInkProjection(now.h.vrm.scene, current.document.surfaceInk, current.document.model.assetId));
   }, [attachmentIssue, scene]);
 
-  return { admitOutput, onLinkedCutPropStatus: receipts.prop, onLinkedCutWardrobeStatus: receipts.garment };
+  return {
+    admitOutput, onLinkedCutPropStatus: receipts.prop, onLinkedCutWardrobeStatus: receipts.garment,
+    propFileFailures: receipts.propFileFailures,
+  };
 }

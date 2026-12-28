@@ -271,6 +271,7 @@ export type CharacterShaperOutputTarget = "canvas" | "file";
 
 /** 편집 중인 원고가 선택한 모델과 장면을 함께 저장할 수 있을 때만 배치 기능을 연결한다. */
 export type CharacterOutputHost = StudioVrmPoserHost & {
+  readonly propFileFailures?: ReturnType<typeof import("./linked-cut-attachment-receipts").createLinkedCutAttachmentReceipts>["propFileFailures"];
   readonly changeHandItem?: (side: "left" | "right", item: "pencil" | "smartphone" | null) =>
     "applied" | "unchanged" | "busy" | "blocked" | "unsupported";
   readonly fingerEditOwner?: object;

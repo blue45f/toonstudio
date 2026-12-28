@@ -101,7 +101,8 @@ export function CharacterHandPoseControls({ h, binding, locked }: {
         )}
       </InspectorSection>
       {typeof h.changeHandItem === "function" ? (
-        <CharacterHandItems hands={hands} items={h.vrmPropItems ?? []} changeHandItem={h.changeHandItem} disabled={disabled} />
+        <CharacterHandItems hands={hands} items={h.vrmPropItems ?? []} changeHandItem={h.changeHandItem}
+          propFileFailures={h.propFileFailures} disabled={disabled} />
       ) : null}
       {hands.map(({ side, hand, controls }) => (
         <InspectorSection key={side} title={hand + " " + bt("손가락 하나씩", "individual fingers")}
