@@ -177,14 +177,17 @@ it("같은 모델의 실제 의상 표면이 교체되면 새 보정을 기다�
   const model = createAuthoringPoseVrm(), metrics = measuredHands();
   const items = [prop("pencil")], locks: string[] = [];
   const costumeMeshes = [] as const;
-  const dom = renderHook(({ signature, tint, pinned }: { signature: string | null; tint: string; pinned: boolean }) => {
+  const initialProps: { signature: string | null; tint: string; pinned: boolean } = {
+    signature: "old-fit", tint: "#deb182", pinned: false,
+  };
+  const dom = renderHook(({ signature, tint, pinned }: typeof initialProps) => {
     const wardrobeSurfaceReceipts = signature ? { top: { mode: "skinned-shell-v1", signature } } : {};
     const visibility = useStudioVrmGripVisibility({
       costumeState: { hidden: [], recolor: { shirt: tint } },
       wardrobeState: {}, costumeMeshes, wardrobeAutoHide: true, wardrobeSurfaceReceipts,
     }, true);
     return useStudioVrmGripIntent(model, items, metrics, locks, "ni_weight_left", 1, pinned ? "both" : null, visibility);
-  }, { initialProps: { signature: "old-fit", tint: "#deb182", pinned: false } });
+  }, { initialProps });
   try {
     const original = dom.result.current;
     expect(original?.eligible).toEqual(items);
