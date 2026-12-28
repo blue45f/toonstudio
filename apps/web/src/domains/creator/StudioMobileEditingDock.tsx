@@ -38,6 +38,7 @@ import { StudioDualColorWell } from "./workspace/StudioDualColorWell";
 import { StudioTransparentColorChipMark } from "./workspace/StudioTransparentColorToggle";
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
 import { requestStudioAllTools } from "./inspector/toolbar-channel";
+import { hasMarketplaceBrushStudioIntent } from "./assets/marketplace-brush-studio-intent";
 import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
 import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-palm-rejection";
 import type { StudioTouchTapPreferences } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
@@ -339,7 +340,7 @@ export interface StudioMobileEditingDockProps {
 
 function MobileBrushSettings({ open, children }: { open: boolean; children: ReactNode }) {
   const [opened, setOpened] = useState(open);
-  if (open && !opened) setOpened(true);
+  if (!opened && (open || (typeof window !== "undefined" && hasMarketplaceBrushStudioIntent(window.location.search)))) setOpened(true);
   return opened ? <Suspense fallback={<div className="skeleton skeleton-group h-48 rounded-xl" aria-hidden />}>{children}</Suspense> : null;
 }
 
@@ -624,7 +625,6 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isMobile, mobileSheet, setMobileSheet, setQuickStartOpen]);
-
   useEffect(() => {
     if (!isMobile) {
       setWorkspaceDockExpanded(false);

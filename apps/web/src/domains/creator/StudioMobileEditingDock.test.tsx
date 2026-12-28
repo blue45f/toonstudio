@@ -348,6 +348,23 @@ describe("StudioMobileEditingDock", () => {
     expect(screen.getByTestId("brush-studio-contents")).toBe(contents);
   });
 
+  it.each(["?assetKind=brush", "?marketAuthoring=resume", "?marketResource=brush"])(
+    "모바일 마켓 브러시 이어서 편집 진입은 설정 시트를 열기 전에도 브러시 편집기를 준비한다 (%s)",
+    (query) => {
+      const previousUrl = window.location.href;
+      const previousState = window.history.state;
+      try {
+        window.history.replaceState(previousState, "", "/studio/canvas" + query);
+        const props = createProps({ isMobile: true, drawMode: "pen" });
+        render(<StudioMobileEditingDock {...props} />);
+        expect(screen.getByTestId("brush-studio-contents")).toBeTruthy();
+        expect(renderMobileBrushEditor).toHaveBeenCalledTimes(1);
+      } finally {
+        window.history.replaceState(previousState, "", previousUrl);
+      }
+    },
+  );
+
   it("does not mount mobile dock chrome on a desktop surface", () => {
     const view = render(<StudioMobileEditingDock {...createProps()} />);
     expect(view.container.innerHTML).toBe("");
