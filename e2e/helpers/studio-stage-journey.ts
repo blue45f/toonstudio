@@ -190,8 +190,20 @@ export async function checkStudioToolLayout(page: Page, info: TestInfo, step: st
       const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
       return center !== null && element.contains(center);
     };
-    const images = Array.from(root.querySelectorAll("img")).filter(visible);
-    await Promise.all(images.map(img => img.decode().catch(() => false)));
+    // 배역 목록이 로딩 카드에서 실제 버튼으로 바뀌면 이전 이미지의 decode가 취소된다.
+    // 화면에 남아 있는 요소와 주소가 일치할 때만 그 결과로 레이아웃을 판정한다.
+    const shownImages = () => Array.from(root.querySelectorAll("img")).filter(visible);
+    let images = shownImages();
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const inputs = images.map(img => img.currentSrc || img.src);
+      await Promise.allSettled(images.map(img => img.decode()));
+      const current = shownImages();
+      const stable = current.length === images.length && current.every((img, i) =>
+        img === images[i] && (img.currentSrc || img.src) === inputs[i]);
+      images = current;
+      if (stable && images.every(img => img.complete)) break;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    }
     const sizes = Array.from(root.querySelectorAll<HTMLElement>("button, select, a[href], summary, [role=button]"))
       .filter(visible).map(item => {
         const box = item.getBoundingClientRect();
@@ -199,7 +211,7 @@ export async function checkStudioToolLayout(page: Page, info: TestInfo, step: st
       });
     return {
       overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
-      broken: images.filter(img => !img.naturalWidth).map(img => img.getAttribute("src")),
+      broken: images.filter(img => !img.complete || !img.naturalWidth || !img.naturalHeight).map(img => img.getAttribute("src")),
       small: sizes.filter(([, w, h]) => w < 44 || h < 44),
       buttons: sizes.length,
       images: images.length,
