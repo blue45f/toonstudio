@@ -333,7 +333,7 @@ type PlacementCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizatio
 };
 
 /** 배치 계획과 실제로 디코딩한 GLB가 같은 장면의 소품일 때만 최초 좌표를 보관한다. */
-function recordStageProp(model: BgCustomModelInstance, placement: StudioBg3dImportPlacement, cached: PlacementCache) {
+function recordStageProp(model: BgCustomModelInstance, placement: StudioBg3dImportPlacement, cached: PlacementCache): BgCustomModelInstance {
   const { stageSceneId: sceneId } = placement;
   if (!sceneId || !cached.record || placement.classification !== "prop" || placement.source || placement.stageLayout
     || placement.additionalPlacements || placement.gripTarget) return model;
