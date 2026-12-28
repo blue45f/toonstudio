@@ -40,6 +40,10 @@ function readAngle(label: string | undefined, target: HTMLElement | null): numbe
   const css = target ? /rotate\((-?\d+(?:\.\d+)?)deg\)/u.exec(target.style.transform) : null;
   return css ? Number(css[1]) : 0;
 }
+const readDomCvd = (target: HTMLElement | null): CvdMode | null => {
+  const mode = target ? /url\(["']?#cvd-(grayscale|protanopia|deuteranopia|tritanopia)["']?\)/u.exec(target.style.filter)?.[1] : undefined;
+  return mode === "grayscale" || mode === "protanopia" || mode === "deuteranopia" || mode === "tritanopia" ? mode : null;
+};
 const readKonvaFlip = (): boolean | null => {
   const stages = (globalThis as { readonly Konva?: { readonly stages?: readonly { readonly scaleX?: () => number }[] } }).Konva?.stages;
   const sx = Array.isArray(stages) ? stages[0]?.scaleX?.() : undefined;
@@ -114,10 +118,11 @@ export function StudioCanvasQuickProofPopover({
 
   useEffect(() => {
     if (!open) return undefined;
-    const target = findViewport(), kf = readKonvaFlip();
+    const target = findViewport(), kf = readKonvaFlip(), dc = readDomCvd(target);
     setLocalView((v) => ({
       ...v,
       flip: liveRef.current.flippedHorizontal === undefined && kf !== null ? kf : v.flip,
+      cvd: liveRef.current.colorVisionMode === undefined && target !== null ? (dc ?? "none") : v.cvd,
       angle: liveRef.current.rotationDegrees === undefined && !liveRef.current.hasRotBind ? readAngle(undefined, target) : v.angle,
     }));
     (flipBtnRef.current && !flipBtnRef.current.disabled ? flipBtnRef.current : closeBtnRef.current)?.focus({ preventScroll: true });

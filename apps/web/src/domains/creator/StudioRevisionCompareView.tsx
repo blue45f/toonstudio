@@ -20,7 +20,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 
 import { LoadingState } from "@/shared/components/LoadingState";
-import { getActiveI18nLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, getActiveI18nLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   CHECKPOINT_PREVIEW_H,
@@ -242,7 +242,7 @@ function VisualSnapshotSvg({
     <svg
       viewBox={`0 0 ${CHECKPOINT_PREVIEW_W} ${CHECKPOINT_PREVIEW_H}`}
       role="img"
-      aria-label={bt(`${label} 컷 미리보기`, `${label} panel preview`)}
+      aria-label={formatI18nTemplate(bt("{label} 컷 미리보기", "{label} panel preview"), { label })}
       className="h-full w-full"
       style={{ backgroundColor: preview.bg }}
     >
@@ -316,9 +316,17 @@ function StudioVisualCompareSection({
         <div className="min-w-0">
           <h3 className="text-xs font-bold text-fg">{bt("시각 비교", "Visual comparison")}</h3>
           <p className="mt-0.5 text-xs tabular-nums text-fg-3">
-            {bt(
-              `페이지 ${before.preview.pageCount} → ${after.preview.pageCount} · 요소 ${before.preview.elementCount} → ${after.preview.elementCount}`,
-              `Pages ${before.preview.pageCount} → ${after.preview.pageCount} · Elements ${before.preview.elementCount} → ${after.preview.elementCount}`,
+            {formatI18nTemplate(
+              bt(
+                "페이지 {beforePages} → {afterPages} · 요소 {beforeElements} → {afterElements}",
+                "Pages {beforePages} → {afterPages} · Elements {beforeElements} → {afterElements}",
+              ),
+              {
+                beforePages: before.preview.pageCount,
+                afterPages: after.preview.pageCount,
+                beforeElements: before.preview.elementCount,
+                afterElements: after.preview.elementCount,
+              },
             )}
           </p>
         </div>
@@ -399,7 +407,7 @@ function StudioVisualCompareSection({
               value={splitPercent}
               onChange={(event) => setSplitPercent(Number(event.target.value))}
               aria-label={bt("전후 시각 비교 슬라이더", "Before and after visual comparison slider")}
-              aria-valuetext={bt(`기준 ${splitPercent}% · 선택 ${100 - splitPercent}%`, `Base ${splitPercent}% · Selected ${100 - splitPercent}%`)}
+              aria-valuetext={formatI18nTemplate(bt("기준 {basePct}% · 선택 {selectedPct}%", "Base {basePct}% · Selected {selectedPct}%"), { basePct: splitPercent, selectedPct: 100 - splitPercent })}
               className="min-h-11 flex-1 cursor-pointer accent-[var(--color-accent)]"
             />
             <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">
@@ -634,8 +642,8 @@ export function StudioRevisionCompareView({
                     title={entry.label}
                     beforeText={entry.beforeText}
                     afterText={entry.afterText}
-                    beforeLabel={isCheckpointMode && visualCompare ? visualCompare.before.label : bt(`기준 r${baseRevision}`, `Base r${baseRevision}`)}
-                    afterLabel={isCheckpointMode && visualCompare ? visualCompare.after.label : bt(`서버 r${targetRevision}`, `Server r${targetRevision}`)}
+                    beforeLabel={isCheckpointMode && visualCompare ? visualCompare.before.label : formatI18nTemplate(bt("기준 r{revision}", "Base r{revision}"), { revision: baseRevision })}
+                    afterLabel={isCheckpointMode && visualCompare ? visualCompare.after.label : formatI18nTemplate(bt("서버 r{revision}", "Server r{revision}"), { revision: targetRevision })}
                   />
                 ))}
               </div>

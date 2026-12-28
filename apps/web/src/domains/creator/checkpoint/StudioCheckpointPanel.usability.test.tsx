@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { DICT, getI18nRuntimeTranslationSourceKeys } from "@/shared/lib/i18n-dictionary";
 
 import { STUDIO_CHECKPOINT_LIMIT, type StudioCheckpoint } from "../studio-checkpoints";
 import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
@@ -546,6 +547,40 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
       expect(slider.getAttribute("aria-valuetext")).toBe("Base 50% · Selected 50%");
       expect(visualSection.textContent).toContain("Split position");
       expect(visualSection.textContent).not.toMatch(/[가-힣]/u);
+    } finally {
+      useI18n.setState({ lang: "ko" });
+    }
+  });
+
+  it("로컬 저장 기록 이름을 전역 번역 원문에 등록하지 않고 플레이스홀더 번역 뒤에만 삽입한다", () => {
+    const privateBase = "PRIVATE_DRAFT_BASE_4257";
+    const privateTarget = "PRIVATE_DRAFT_TARGET_4257";
+    const cpOlder: StudioCheckpoint = {
+      id: "cp-priv-old",
+      name: privateBase,
+      createdAt: "2026-11-10T10:00:00.000Z",
+      payload: syntheticProject(privateBase, "Old line"),
+    };
+    const cpLatest: StudioCheckpoint = {
+      id: "cp-priv-new",
+      name: privateTarget,
+      createdAt: "2026-11-10T11:00:00.000Z",
+      payload: syntheticProject(privateTarget, "New line"),
+    };
+    useI18n.setState({ lang: "en" });
+    try {
+      render(<StudioCheckpointPanel {...baseProps({ checkpoints: [cpLatest, cpOlder] })} />);
+      fireEvent.click(within(screen.getByTestId("studio-history-filmstrip")).getByTestId("filmstrip-compare-cp-priv-new"));
+
+      const compareView = screen.getByTestId("studio-revision-compare");
+      expect(compareView.textContent).toContain(`Base: ${privateBase} ↔ Selected: ${privateTarget}`);
+      expect(screen.getByRole("tabpanel", { name: `${privateTarget} visual comparison` })).toBeTruthy();
+
+      const registeredValues = getI18nRuntimeTranslationSourceKeys().flatMap((key) => [
+        DICT.ko?.[key] ?? "",
+        DICT.en?.[key] ?? "",
+      ]);
+      expect(registeredValues.some((value) => value.includes(privateBase) || value.includes(privateTarget))).toBe(false);
     } finally {
       useI18n.setState({ lang: "ko" });
     }

@@ -305,6 +305,45 @@ describe("StudioCanvasQuickProofPopover", () => {
     }
   });
 
+  it("syncs the selected CVD radio read-only from the runtime viewport filter on open without writing DOM filter", () => {
+    const dispose = installStudioCommandExecutionBindings([
+      { commandId: "view.color-vision-original", label: "색각 검수 · 원본", execute: vi.fn(), disabled: false },
+      { commandId: "view.color-vision-grayscale", label: "색각 검수 · 흑백 명암", execute: vi.fn(), disabled: false },
+    ]);
+
+    try {
+      render(
+        <div>
+          <div data-studio-canvas-viewport="true">
+            <div data-studio-post-processing-scope="" style={{ filter: "url(#cvd-grayscale)" }} />
+          </div>
+          <StudioCanvasQuickProofPopover saveState="saved" />
+        </div>,
+      );
+
+      const scope = document.querySelector<HTMLElement>("[data-studio-post-processing-scope]")!;
+      const initialFilter = scope.style.filter;
+      const trigger = screen.getByRole("button", { name: "보기 교정 · 로컬 저장됨" });
+      fireEvent.click(trigger);
+
+      let dialog = screen.getByRole("dialog", { name: "보기 교정" });
+      expect(within(dialog).getByRole("radio", { name: "흑백 명암 미리보기" }).getAttribute("aria-checked")).toBe("true");
+      expect(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }).getAttribute("aria-checked")).toBe("false");
+      expect(scope.style.filter).toBe(initialFilter);
+      expect(document.getElementById("cvd-grayscale")).toBeNull();
+
+      // 외부 단축키(⌥Q 등)로 필터를 해제한 뒤 다시 열면 원본 선택 상태로 동기화된다.
+      fireEvent.keyDown(document, { key: "Escape" });
+      scope.style.filter = "";
+      fireEvent.click(trigger);
+      dialog = screen.getByRole("dialog", { name: "보기 교정" });
+      expect(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }).getAttribute("aria-checked")).toBe("true");
+      expect(within(dialog).getByRole("radio", { name: "흑백 명암 미리보기" }).getAttribute("aria-checked")).toBe("false");
+    } finally {
+      dispose();
+    }
+  });
+
   it("honestly disables proof actions when no callbacks, command bindings, or canvas viewport are present", () => {
     render(<StudioCanvasQuickProofPopover saveState="unsaved" />);
 
