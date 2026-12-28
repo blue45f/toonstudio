@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as authSession from "@/domains/auth/public/session/auth-session-state";
@@ -24,7 +24,7 @@ import { buildFreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/s
 vi.mock("@/platform/use-api-resource", () => ({ useApiResource: () => ({ data: null, loading: false, error: null }) }));
 
 beforeEach(() => localStorage.clear());
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); window.dispatchEvent(new Event("pagehide")); vi.restoreAllMocks(); });
 
 function fixture() {
   const result = createStudioProjectWithInitialDocument(localStorage, {
@@ -52,6 +52,123 @@ function open(projectId: string) {
 }
 
 describe("회차 기획에서 기존 원고로 이어가기", () => {
+  it("여러 화 편집 중에는 회차를 고정하고 현재 줄거리와 각 화의 목표 컷 수를 함께 저장한다", async () => {
+    const { project } = fixture();
+    const first = ensureStudioProjectPlanning(localStorage, project.id).plans[0];
+    if (!first) throw new Error("첫 기획이 필요해요.");
+    saveStudioEpisodePlan(localStorage, project.id, { ...first, readerReactionMemo: "수선 장면 유지", characterRefs: ["서연"] });
+    const before = saveStudioEpisodePlan(localStorage, project.id, {
+      ...first, id: "plan-two", episodeId: "second", episodeNumber: 2, title: "돌아온 편지",
+    });
+    const source = before.plans[0];
+    if (!source) throw new Error("저장된 기획이 필요해요.");
+    open(project.id);
+    fireEvent.change(await screen.findByRole("textbox", { name: "줄거리" }), { target: { value: "수선한 편지를 읽는다." } });
+    fireEvent.click(screen.getByRole("button", { name: "여러 화 미리 짜기" }));
+    fireEvent.change(await screen.findByRole("spinbutton", { name: "한 화 기본 컷 수" }), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "전개와 대본 미리보기" }));
+    const body = "문을 연다.\n서연이 편지를 숨긴다.\n벨이 울린다.";
+    fireEvent.change(screen.getByRole("textbox", { name: "회차별 대본" }), { target: { value: body } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "이 화의 목표 컷 수" }), { target: { value: "6" } });
+    const list = within(screen.getByRole("list", { name: "회차 목록" }));
+    const other = list.getByRole<HTMLButtonElement>("button", { name: "2화 돌아온 편지" });
+    expect(other.disabled).toBe(true);
+    fireEvent.click(other);
+    expect(screen.getByRole("form", { name: "1화 줄거리" })).toBeTruthy();
+    expect(readStudioProjectPlanning(localStorage, project.id)).toEqual(before);
+    fireEvent.click(screen.getByRole("button", { name: "현재 화 저장하고 기획 3편 추가" }));
+    const saved = readStudioProjectPlanning(localStorage, project.id);
+    if (!saved) throw new Error("기획이 사라졌어요.");
+    expect(saved.plans[0]).toEqual({ ...source, synopsis: "수선한 편지를 읽는다.", revision: source.revision + 1 });
+    expect(saved.plans[1]).toEqual(before.plans[1]);
+    expect(saved.plans[2]).toMatchObject({ synopsis: body, turningPoints: ["서연이 편지를 숨긴다."], characterRefs: ["서연"] });
+    expect(saved.plans.slice(2).map(p => p.targetCutCount)).toEqual([6, 10, 10]);
+    expect(saved.season.episodeOrder).toEqual(saved.plans.map(p => p.episodeId));
+    const latest = within(screen.getByRole("form", { name: "5화 줄거리" }));
+    const target = latest.getByLabelText<HTMLInputElement>("이번 화 목표 컷 수");
+    expect(target.value).toBe("10");
+    fireEvent.change(target, { target: { value: "1" } });
+    expect(latest.getByRole<HTMLButtonElement>("button", { name: "저장" }).disabled).toBe(true);
+    fireEvent.change(target, { target: { value: "12" } });
+    fireEvent.change(latest.getByLabelText("기획 제목"), { target: { value: "편지 한 장" } });
+    fireEvent.click(latest.getByRole("button", { name: "저장" }));
+    const updated = readStudioProjectPlanning(localStorage, project.id);
+    expect(updated?.plans[4]).toMatchObject({ title: "편지 한 장", targetCutCount: 12, synopsis: saved.plans[4]?.synopsis });
+    expect(updated?.plans[4]?.targetScrollHeightPx).not.toBe(saved.plans[4]?.targetScrollHeightPx);
+    expect(updated?.plans.slice(0, 4)).toEqual(saved.plans.slice(0, 4));
+  });
+
+  it("긴 줄거리는 가져오기 한도를 알려 주되 기획 원문과 기존 목표는 그대로 저장한다", async () => {
+    const { project } = fixture();
+    const plan = ensureStudioProjectPlanning(localStorage, project.id).plans[0];
+    if (!plan) throw new Error("첫 기획이 필요합니다.");
+    saveStudioEpisodePlan(localStorage, project.id, { ...plan, targetCutCount: 180, targetScrollHeightPx: 43210 });
+    open(project.id);
+    const synopsis = await screen.findByRole("textbox", { name: "줄거리" });
+    const form = within(screen.getByRole("form", { name: "1화 줄거리" }));
+    const warning = /한 화로 작업하려면 12만 자/u;
+    fireEvent.change(synopsis, { target: { value: "걸어간다. ".repeat(181) } });
+    expect(form.getByText(warning)).toBeTruthy();
+    fireEvent.change(synopsis, { target: { value: "걸어간다. ".repeat(180) } });
+    expect(form.queryByText(warning)).toBeNull();
+    const long = "장".repeat(120_000) + "끝";
+    fireEvent.change(synopsis, { target: { value: long } });
+    expect(form.getByText(warning)).toBeTruthy();
+    fireEvent.click(form.getByRole("button", { name: "저장" }));
+    const saved = readStudioProjectPlanning(localStorage, project.id)?.plans[0];
+    expect(saved?.synopsis === long).toBe(true);
+    expect(saved).toMatchObject({ targetCutCount: 180, targetScrollHeightPx: 43210 });
+  });
+
+  it("묶음에서 뒤 두 편을 빼면 현재 화의 수정도 함께 저장한다고 안내한 뒤에만 적용한다", async () => {
+    const { project } = fixture();
+    const before = readStudioProjectPlanning(localStorage, project.id);
+    open(project.id);
+    fireEvent.change(await screen.findByRole("textbox", { name: "줄거리" }), { target: { value: "항구에서 편지를 읽는다." } });
+    fireEvent.click(screen.getByRole("button", { name: "여러 화 미리 짜기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "전개와 대본 미리보기" }));
+    fireEvent.click(screen.getByText("편수 조절"));
+    fireEvent.change(screen.getByLabelText("전체 편수"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "편수 적용" }));
+    fireEvent.click(screen.getByRole("button", { name: "현재 화 저장하고 기획 1편 추가" }));
+    expect(readStudioProjectPlanning(localStorage, project.id)).toEqual(before);
+    fireEvent.click(screen.getByRole("button", { name: "현재 화와 앞 1편 저장하고 2편 버리기" }));
+    const latest = readStudioProjectPlanning(localStorage, project.id);
+    expect(latest?.plans).toHaveLength(2);
+    expect(latest?.plans[0]?.synopsis).toBe("항구에서 편지를 읽는다.");
+  });
+
+  it.each(["저장 공간 부족", "다른 탭 수정", "변경 통지"])("%s 시 여러 화를 일부만 저장하지 않고 편집을 남긴다", async reason => {
+    const { project } = fixture();
+    const key = studioPlanningStorageKey(project.id);
+    const first = ensureStudioProjectPlanning(localStorage, project.id).plans[0];
+    if (!first) throw new Error("첫 기획이 필요해요.");
+    open(project.id);
+    fireEvent.change(await screen.findByRole("textbox", { name: "줄거리" }), { target: { value: "아직 고치는 첫 화" } });
+    fireEvent.click(screen.getByRole("button", { name: "여러 화 미리 짜기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "전개와 대본 미리보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "3화 편집" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "회차별 대본" }), { target: { value: "서연이 다시 돌아온다." } });
+    if (reason !== "저장 공간 부족") {
+      saveStudioEpisodePlan(localStorage, project.id, { ...first, readerReactionMemo: "새 메모" });
+      if (reason === "변경 통지") fireEvent(window, new StorageEvent("storage", { key, storageArea: localStorage }));
+    } else {
+      const original = Storage.prototype.setItem;
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, value: string) {
+        if (k === key) throw new DOMException("가득 참", "QuotaExceededError");
+        original.call(this, k, value);
+      });
+    }
+    const before = localStorage.getItem(key);
+    const add = screen.getByRole<HTMLButtonElement>("button", { name: "현재 화 저장하고 기획 3편 추가" });
+    fireEvent.click(add);
+    if (reason === "변경 통지") expect(add.disabled).toBe(true);
+    else expect(screen.getByText(/이 초안은 남아 있어요/u)).toBeTruthy();
+    expect(localStorage.getItem(key)).toBe(before);
+    expect(screen.getByDisplayValue("아직 고치는 첫 화")).toBeTruthy();
+    expect(screen.getByDisplayValue("서연이 다시 돌아온다.")).toBeTruthy();
+  });
+
   it("읽지 못한 기획은 새 1화로 바꾸지 않고 작가에게 알린다", async () => {
     const { project } = fixture();
     const key = studioPlanningStorageKey(project.id);

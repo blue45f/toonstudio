@@ -67,6 +67,61 @@ function StatusBadge({ status, locale: _locale }: { readonly status: ResultStatu
   );
 }
 
+const PAGE_SIZE = 100;
+
+function StoryPlanRows({ beats, target, removeBeat }: {
+  readonly beats: readonly StudioStoryBeat[];
+  readonly target: ChapterPanelTarget;
+  readonly removeBeat: (id: string) => void;
+}) {
+  const bt = useBilingual("studioFeatureSuite.story");
+  const first = beats.findIndex(beat => beat.sourceChapterId === target.chapter.id);
+  const chapterPage = Math.floor(Math.max(0, first) / PAGE_SIZE);
+  const [selectedPage, setSelectedPage] = useState<number | null>(null);
+  const paged = beats.length > 180;
+  const page = Math.min(selectedPage ?? chapterPage, Math.max(0, Math.ceil(beats.length / PAGE_SIZE) - 1));
+  const start = page * PAGE_SIZE;
+  const visible = paged ? beats.slice(start, start + PAGE_SIZE) : beats;
+  const control = buttonClass({ variant: "outline", className: "min-h-11 h-auto whitespace-normal" });
+  return <>
+    {paged && <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-fg">
+      <p aria-live="polite">{bt(`전체 ${beats.length}컷 중 ${start + 1}~${start + visible.length}컷`,
+        `Panels ${start + 1}–${start + visible.length} of ${beats.length}`)}</p>
+      <button type="button" className={control} disabled={!page} onClick={() => setSelectedPage(page - 1)}>
+        {bt("이전 컷 보기", "Previous panels")}
+      </button>
+      <button type="button" className={control} disabled={start + visible.length >= beats.length} onClick={() => setSelectedPage(page + 1)}>
+        {bt("다음 컷 보기", "Next panels")}
+      </button>
+      {first >= 0 && chapterPage !== page && <button type="button" className={control} onClick={() => setSelectedPage(null)}>
+        {bt("이 회차 첫 컷으로", "First panel of this episode")}
+      </button>}
+    </div>}
+    <div className="mt-4 space-y-2">
+      {visible.map((beat, index) => (
+        <div key={beat.id}>
+          {(index === 0 || beat.sourceChapterId !== visible[index - 1]?.sourceChapterId) && (
+            <h3 className="mb-2 mt-4 text-sm font-bold text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]" data-studio-plan-chapter>
+              {target.titles.get(beat.sourceChapterId ?? "") ?? bt("회차 미지정", "Unassigned panels")}
+            </h3>
+          )}
+          <div className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3">
+            <span className="mt-0.5 rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">{beat.order + 1}</span>
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere] [word-break:keep-all]">
+              <p className="text-sm font-bold text-fg">{beat.summary}</p>
+              {beat.dialogue ? <p className="mt-1 whitespace-pre-line text-sm text-fg-2">“{beat.dialogue}”</p> : null}
+            </div>
+            <button type="button" onClick={() => removeBeat(beat.id)} disabled={beats.length <= 1} aria-label={bt(`${beat.order + 1}컷 삭제`, `Remove panel ${beat.order + 1}`)}
+              className={buttonClass({ variant: "quiet", size: "icon", className: "size-11 shrink-0" })}>
+              <Trash2 size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  </>;
+}
+
 function StorySuite({
   projectId,
   locale,
@@ -113,18 +168,13 @@ function StorySuite({
     setDialogue("");
   };
 
-  const removeBeat = (id: string) => {
-    suite.update((current) => ({
-      ...current,
-      storyBeats: current.storyBeats
-        .filter((beat) => beat.id !== id)
-        .map((beat, order) => ({ ...beat, order })),
-    }));
-  };
-
-  if (!state) return null;
   const showPlanner = ["overview", "episodes", "script"].includes(view);
   const showContinuity = ["overview", "characters", "world", "timeline", "relations", "references"].includes(view);
+
+  if (!state) return suite.error ? <div className="space-y-5">
+    <p role="alert" className="text-sm text-bad">{bt("기존 컷 계획을 읽지 못했어요. 저장된 컷을 보호하려고 컷 편집을 잠시 멈췄어요.", "Could not read the panel plan. Panel edits are paused to protect your work.")}</p>
+    {showPlanner && <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} onApplyBeats={() => false} />}
+  </div> : null;
 
   const applyAdaptationBeats = (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => {
     return suite.update((current) => {
@@ -133,6 +183,11 @@ function StorySuite({
       }
       return { ...current, storyBeats: updateStudioStoryPlan(current.storyBeats, beats, mode, crypto.randomUUID()) };
     }) !== null;
+  };
+
+  const removeBeat = (id: string) => {
+    if (state.storyBeats.length <= 1) return;
+    applyAdaptationBeats(state.storyBeats.filter(beat => beat.id !== id), "replace");
   };
 
   const planningCards = (target?: ChapterPanelTarget) => (
@@ -166,28 +221,7 @@ function StorySuite({
               {bt("추가", "Add")}
             </button>
           </div>
-          <div className="mt-4 space-y-2">
-            {state.storyBeats.map((beat, index) => (
-              <div key={beat.id}>
-                {(index === 0 || beat.sourceChapterId !== state.storyBeats[index - 1]?.sourceChapterId) && (
-                  <h3 className="mb-2 mt-4 text-sm font-bold text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]" data-studio-plan-chapter>
-                    {target.titles.get(beat.sourceChapterId ?? "") ?? bt("회차 미지정", "Unassigned panels")}
-                  </h3>
-                )}
-                <div className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3">
-                  <span className="mt-0.5 rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">{beat.order + 1}</span>
-                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere] [word-break:keep-all]">
-                    <p className="text-sm font-bold text-fg">{beat.summary}</p>
-                    {beat.dialogue ? <p className="mt-1 whitespace-pre-line text-sm text-fg-2">“{beat.dialogue}”</p> : null}
-                  </div>
-                  <button type="button" onClick={() => removeBeat(beat.id)} disabled={state.storyBeats.length <= 1} aria-label={bt(`${beat.order + 1}컷 삭제`, `Remove panel ${beat.order + 1}`)}
-                    className={buttonClass({ variant: "quiet", size: "icon", className: "size-11 shrink-0" })}>
-                    <Trash2 size={15} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <StoryPlanRows key={target.chapter.id} beats={state.storyBeats} target={target} removeBeat={removeBeat} />
           {storyboard ? (
             <div className="mt-4 grid grid-cols-[1fr_auto_1fr] gap-2 sm:grid-cols-3 sm:gap-3" data-studio-plan-metrics>
               <Metric label={bt("예상 컷", "Planned shots")} value={storyboard.shots.length} />

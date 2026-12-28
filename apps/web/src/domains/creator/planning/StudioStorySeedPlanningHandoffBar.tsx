@@ -180,8 +180,19 @@ export function StudioStorySeedPlanningHandoffBar({
 
   const handleUndoApply = () => {
     if (!captureAction() || !planningApplyUndo) return;
-    const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
-    if (restored) onReplacePlanningState(restored);
+    try {
+      const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
+      if (!restored && planningApplyUndo.previousPlan) {
+        onSetBannerMessage("");
+        setAtelierError({ scope, message: t("반영한 뒤 회차가 바뀌었어요. 최신 기획을 보호하려고 되돌리기를 멈췄어요.",
+          "This episode changed after the edit. Undo stopped to preserve the latest plan.") });
+        return;
+      }
+      if (restored) onReplacePlanningState(restored);
+    } catch {
+      setAtelierError({ scope, message: t("되돌리기를 마치지 못했어요. 회차 기획과 컷 계획을 확인해 주세요.", "Undo did not finish. Check the episode and panel plan.") });
+      return;
+    }
     setPlanningApplyUndo(null);
     onSetBannerMessage("방금 반영한 리믹스 시드·컷 사본을 이전 상태로 되돌렸어요.");
   };

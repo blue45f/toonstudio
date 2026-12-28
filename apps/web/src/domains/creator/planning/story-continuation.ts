@@ -1,5 +1,5 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
-import { nextScriptQuote, readStorySpeaker, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
+import { nextScriptQuote, readStorySpeaker, splitStorySpeakers, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export type StoryDirection = "clue" | "relationship" | "reversal";
@@ -13,6 +13,8 @@ export interface StoryContinuationSource {
 }
 export interface StoryDraft {
   readonly episodeId?: string;
+  readonly episodeNumber?: number;
+  readonly targetCutCount?: number;
   readonly title: string;
   readonly body: string;
 }
@@ -25,8 +27,25 @@ export interface StoryContinuationInput {
   readonly ko: boolean;
 }
 
-export function nextChapterNumber(chapters: readonly { title: string }[]): number {
-  return chapters.reduce((next, { title }) => {
+export interface EpisodeSequenceDraft extends StoryDraft {
+  readonly episodeNumber: number;
+  readonly targetCutCount: number;
+}
+
+/** 기획 제목에 작가가 붙인 회차 번호를 목록과 대본에 한 번만 보여 준다. */
+export function episodeDisplayTitle(
+  { episodeNumber, title }: { readonly episodeNumber: number; readonly title: string }, ko = true, separator = " · ",
+) {
+  const text = title.trim();
+  const prefix = ko ? `${episodeNumber}화` : `Episode ${episodeNumber}`;
+  const match = /^(?:(?:제\s*)?(\d+)\s*화|Episode\s+(\d+))(?=$|[\s.·:：—–-])/iu.exec(text);
+  if (match && Number(match[1] ?? match[2]) === episodeNumber) return text;
+  return text ? `${prefix}${separator}${text}` : prefix;
+}
+
+export function nextChapterNumber(chapters: readonly { title: string; episodeNumber?: number }[]): number {
+  return chapters.reduce((next, { title, episodeNumber }) => {
+    if (episodeNumber !== undefined && Number.isSafeInteger(episodeNumber) && episodeNumber > 0) return Math.max(next, episodeNumber + 1);
     const match = /^(?:(?:제\s*)?(\d{1,5})\s*화|(?:chapter|episode|ep\.?)\s*(\d{1,5})\b)/iu.exec(title.trim());
     return match ? Math.max(next, Number(match[1] ?? match[2]) + 1) : next;
   }, chapters.length + 1);
@@ -79,7 +98,7 @@ function continuationLines(body: string): string[] {
     // 열린 인용이 있어도 명시적인 새 화자·연출 메모·장면을 앞 대사의 일부로 삼지 않는다.
     // 번호가 붙은 인용의 이어지는 줄은 여전히 원문을 보존한다.
     const boundary = PRODUCTION_NOTE.test(line) || Boolean(readStorySpeaker(line))
-      || Boolean(matchNamedStudioScene(line)) || MARKDOWN_SUBHEADING.test(line);
+      || (Boolean(matchNamedStudioScene(line)) && !/^#\s*\d{1,4}$/u.test(line)) || MARKDOWN_SUBHEADING.test(line);
     if (quote && !boundary) {
       if (raw.trim()) lines[lines.length - 1] += ` ${raw.trim()}`;
       quote = nextScriptQuote(raw, quote);
@@ -88,15 +107,15 @@ function continuationLines(body: string): string[] {
       quote = nextScriptQuote(line.replace(PRODUCTION_NOTE, "").trim(), null);
     }
   }
-  return lines.filter(line => !PRODUCTION_NOTE.test(line));
+  return lines.filter(line => !PRODUCTION_NOTE.test(line)).flatMap(splitStorySpeakers).map(line => line.trim());
 }
 
-function recentScript(body: string, length: number): string {
+export function recentScript(body: string, length: number): string {
   return continuationLines(body).join("\n").trimEnd().slice(-length);
 }
 
 /** 빠른 콘티와 ‘내 이야기’에서 온 대본의 마지막 줄은 효과음이나 대사 후보일 수 있다. */
-export function storyEnding(source: StoryContinuationSource): string {
+export function storyEnding(source: StoryContinuationSource, wholeLine = false): string {
   if (source.nextOpening?.trim()) return compact(source.nextOpening);
   const lines = continuationLines(source.body);
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -112,6 +131,7 @@ export function storyEnding(source: StoryContinuationSource): string {
       const prefix = named ? content.slice(0, -named.text.length).replace(/\s+/gu, " ") : "";
       return tail(content, 180, prefix + quote);
     }
+    if (wholeLine) return tail(content, 180);
     const lastSentence = content.split(/(?<=[.!?。！？])\s+/u).at(-1);
     return tail(lastSentence || content, 180);
   }

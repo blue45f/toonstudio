@@ -1,3 +1,6 @@
+import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, type StudioStoryChapter } from "../planning/story-adaptation";
+import { previewStoryPanelCount } from "../planning/story-panel-count";
+import { chapterPanelPosition, panelSourceForChapter } from "../planning/story-panel-source";
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
 
 export function insertStudioPanels(
@@ -45,4 +48,37 @@ export function replanStudioChapter(
     if (i === last) return replacement.slice(index);
     return index < replacement.length ? [replacement[index++]!] : [];
   }).map((beat, order) => beat.order === order ? beat : { ...beat, order });
+}
+
+/** 한꺼번에 짠 화 중 아직 컷이 없는 대본만 고른다. 개별 작업을 먼저 끝낸 화는 건너뛴다. */
+export function unplannedSequence(
+  chapters: readonly StudioStoryChapter[], current: readonly StudioStoryBeat[], sequenceId?: string,
+) {
+  if (!sequenceId) return [];
+  const linked = new Set(current.map(beat => beat.sourceChapterId));
+  const planned = new Set(current.map(beat => beat.episodeId));
+  return chapters.filter(chapter => chapter.sequenceId === sequenceId && !linked.has(chapter.id)
+    && (!chapter.episodeId || !planned.has(chapter.episodeId)));
+}
+
+/** 각 회차의 임시 장면 ID가 1부터 시작하므로 회차별로 새 ID를 만든 뒤 합친다. */
+export function planStudioSequence(
+  chapters: readonly StudioStoryChapter[], current: readonly StudioStoryBeat[], sequenceId: string, ko: boolean,
+) {
+  const pending = unplannedSequence(chapters, current, sequenceId);
+  if (!pending.length) return null;
+  const stamp = crypto.randomUUID();
+  let result = current;
+  for (const [index, chapter] of pending.entries()) {
+    const analysis = buildStudioStoryAdaptationPlan(chapter.body);
+    const preview = previewStoryPanelCount(analysis.beats, chapter.targetCutCount ?? 0, ko);
+    if (!preview || incompleteStoryPlan(analysis)) {
+      return { error: chapter } as const;
+    }
+    const source = panelSourceForChapter(chapter);
+    const beats = preview.beats.map(beat => ({ ...beat, ...source }));
+    const added = updateStudioStoryPlan([], beats, "append", `${stamp}:${index}`);
+    result = insertStudioPanels(result, added, chapterPanelPosition(result, chapters, chapter.id));
+  }
+  return { beats: result } as const;
 }
