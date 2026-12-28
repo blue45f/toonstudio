@@ -400,6 +400,9 @@ jobs:
     name: contracts-and-runtime-boundary
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -439,13 +442,18 @@ jobs:
           apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import.test.ts
           apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage.test.tsx
           apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage.workflow.test.tsx
-      - name: Type-check the web workspace
-        # 단일 tsc의 heap 초과를 피하고 같은 root tsconfig의 전체 파일을 분할 검사한다.
+      - name: Type-check the workspace (exact Core receipt or full execution)
+        # 단일 tsc의 heap 초과를 피하고 Core 영수증 재사용 실패 시 같은 root tsconfig의 전체 파일을 분할 검사한다.
         env:
           NODE_OPTIONS: --max-old-space-size=12288
+          GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
           TOONSTUDIO_TSGO_PINNED_STABLE: '1'
-        run: pnpm run typecheck:web
+        run: node scripts/ci-shared-typecheck.mjs reuse-or-run
   real-blender:
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"

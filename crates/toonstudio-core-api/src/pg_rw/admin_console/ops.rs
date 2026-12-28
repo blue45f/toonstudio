@@ -427,6 +427,20 @@ fn summarize_bench_sample(
     out
 }
 
+fn redact_bench_error(err: &PgRwError) -> String {
+    match err {
+        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => {
+            "데이터베이스 요청을 일시적으로 처리하지 못했어요.".to_string()
+        }
+        PgRwError::Unauthorized(_) => "관리자 인증이 필요해요.".to_string(),
+        PgRwError::Forbidden(_) => "이 항목을 측정할 권한이 없어요.".to_string(),
+        PgRwError::NotFound(_) => "측정 대상을 찾지 못했어요.".to_string(),
+        PgRwError::BadRequest(_) => "측정 요청 값이 올바르지 않아요.".to_string(),
+        PgRwError::Conflict { .. } => "요청 상태 충돌로 측정을 완료하지 못했어요.".to_string(),
+        PgRwError::RateLimited(_) => "요청이 너무 많아 측정을 잠시 보류했어요.".to_string(),
+    }
+}
+
 async fn run_bench_series<F, Fut>(name: &str, iterations: usize, warmup: bool, mut op: F) -> Value
 where F: FnMut() -> Fut, Fut: Future<Output = Result<Option<usize>, PgRwError>> {
     if warmup { let _ = op().await; }
@@ -440,7 +454,7 @@ where F: FnMut() -> Fut, Fut: Future<Output = Result<Option<usize>, PgRwError>> 
             }
             Err(err) => {
                 error_count += 1;
-                if first_error.is_none() { first_error = Some(err.to_string()); }
+                if first_error.is_none() { first_error = Some(redact_bench_error(&err)); }
             }
         }
     }
@@ -509,5 +523,16 @@ mod tests {
 
         let cfg = sanitize_app_config(Some(&json!({ "billingMode": "invalid", "maintenanceMessage": "x".repeat(700), "showCovers": false })));
         assert_eq!((cfg.billing_mode.as_str(), cfg.show_covers, cfg.show_pricing, cfg.maintenance_message.chars().count()), ("free", false, true, MAX_MAINTENANCE_MESSAGE_CHARS));
+
+        let leaked_dsn = format!("{}://admin:s3cr3t@db.internal:5432/toonstudio SQLSTATE 42P01", "postgres");
+        let redacted_unavail = redact_bench_error(&PgRwError::Unavailable(leaked_dsn.clone()));
+        let redacted_cfg = redact_bench_error(&PgRwError::InvalidConfig(leaked_dsn));
+        for msg in [&redacted_unavail, &redacted_cfg] {
+            for needle in ["postgres rw unavailable", "s3cr3t", "db.internal", "SQLSTATE", "42P01"] {
+                assert!(!msg.contains(needle), "leaked {needle} in {msg}");
+            }
+        }
+        let sample = summarize_bench_sample("plans", 1, &mut [], 1, Some(redacted_unavail), None);
+        assert_eq!(sample["error"].as_str(), Some("데이터베이스 요청을 일시적으로 처리하지 못했어요."));
     }
 }

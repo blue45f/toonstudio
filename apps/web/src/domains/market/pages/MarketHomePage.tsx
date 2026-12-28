@@ -119,6 +119,11 @@ function normalizeRightsFilter(id: MarketBeginnerQuickFilterId | undefined): Mar
   return "all";
 }
 
+function resolveUrlRightsParam(params: URLSearchParams): MarketRightsFilterId | null {
+  if (params.has("rights")) return parseMarketHomeRightsParam(params.get("rights"));
+  return params.get("commercial") === "true" ? "commercial" : null;
+}
+
 function sectionHref(search: string, hash: string, target: "explore" | "sell" | "guide"): string {
   const params = new URLSearchParams(search);
   params.set("section", target);
@@ -137,9 +142,16 @@ export function MarketHomePage() {
   const section = marketHomeSectionFromSearch(search);
   const searchParamsSnapshot = new URLSearchParams(search);
   const urlPreset = parseMarketHomePresetParam(searchParamsSnapshot.get("preset"));
-  const urlRights = parseMarketHomeRightsParam(searchParamsSnapshot.get("rights"));
-  const hasUrlFilters = searchParamsSnapshot.has("preset") || searchParamsSnapshot.has("rights");
-  const filterQuery = JSON.stringify([searchParamsSnapshot.get("preset"), searchParamsSnapshot.get("rights")]);
+  const urlRights = resolveUrlRightsParam(searchParamsSnapshot);
+  const hasUrlFilters =
+    searchParamsSnapshot.has("preset") ||
+    searchParamsSnapshot.has("rights") ||
+    searchParamsSnapshot.has("commercial");
+  const filterQuery = JSON.stringify([
+    searchParamsSnapshot.get("preset"),
+    searchParamsSnapshot.get("rights"),
+    searchParamsSnapshot.get("commercial"),
+  ]);
   const marketHomeDescription = t(
     "웹툰 템플릿, 2D·3D 소재, 브러시, 팔레트와 필터를 찾고 미리 본 뒤 ToonStudio 프로젝트에 바로 연결하세요.",
     "Find and preview webtoon templates, 2D/3D assets, brushes, palettes, and filters, then connect them straight to your ToonStudio project.",
@@ -168,10 +180,10 @@ export function MarketHomePage() {
     if (lastFilterQueryRef.current === filterQuery) return;
     lastFilterQueryRef.current = filterQuery;
     const nextParams = new URLSearchParams(search);
-    const nextHasUrlFilters = nextParams.has("preset") || nextParams.has("rights");
+    const nextHasUrlFilters = nextParams.has("preset") || nextParams.has("rights") || nextParams.has("commercial");
     const nextStarterGoal = nextHasUrlFilters ? null : resolveMarketBeginnerGoal(loadSavedMarketBeginnerGoal());
     setActivePresetId(parseMarketHomePresetParam(nextParams.get("preset")) ?? nextStarterGoal?.presetId ?? "all");
-    setQuickFilterId(parseMarketHomeRightsParam(nextParams.get("rights")) ?? normalizeRightsFilter(nextStarterGoal?.quickFilterId));
+    setQuickFilterId(resolveUrlRightsParam(nextParams) ?? normalizeRightsFilter(nextStarterGoal?.quickFilterId));
     setBeginnerGoalId(nextStarterGoal?.id ?? null);
   }, [filterQuery, search]);
 
@@ -182,9 +194,10 @@ export function MarketHomePage() {
     const params = new URLSearchParams(search);
     if (nextPreset === "all") params.delete("preset");
     else params.set("preset", nextPreset);
+    params.delete("commercial");
     if (nextRights === "all") params.delete("rights");
     else params.set("rights", nextRights);
-    lastFilterQueryRef.current = JSON.stringify([params.get("preset"), params.get("rights")]);
+    lastFilterQueryRef.current = JSON.stringify([params.get("preset"), params.get("rights"), params.get("commercial")]);
     const qs = params.toString();
     navigate(`${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`, {
       replace: true,
@@ -265,6 +278,18 @@ export function MarketHomePage() {
     setQuickFilterId("all");
     saveMarketBeginnerGoal(null);
     syncFilterUrl("all", "all");
+  };
+
+  const handleRightsChange = (next: MarketRightsFilterId) => {
+    setQuickFilterId(next);
+    setBeginnerGoalId(null);
+    syncFilterUrl(activePresetId, next);
+  };
+
+  const handlePresetChange = (next: MarketEcosystemPresetId) => {
+    setActivePresetId(next);
+    setBeginnerGoalId(null);
+    syncFilterUrl(next, quickFilterId);
   };
 
   const handleClearAll = () => {
@@ -421,22 +446,10 @@ export function MarketHomePage() {
                 searchDraft={searchDraft}
                 onSearchDraft={setSearchDraft}
                 rights={quickFilterId}
-                onRights={(next) => {
-                  setQuickFilterId(next);
-                  setBeginnerGoalId(null);
-                  syncFilterUrl(activePresetId, next);
-                }}
+                onRights={handleRightsChange}
                 presetId={activePresetId}
-                onPreset={(next) => {
-                  setActivePresetId(next);
-                  setBeginnerGoalId(null);
-                  syncFilterUrl(next, quickFilterId);
-                }}
-                onClearPreset={() => {
-                  setActivePresetId("all");
-                  setBeginnerGoalId(null);
-                  syncFilterUrl("all", quickFilterId);
-                }}
+                onPreset={handlePresetChange}
+                onClearPreset={() => handlePresetChange("all")}
                 goalId={beginnerGoalId}
                 onGoal={handleSelectBeginnerGoal}
                 onClearGoal={handleClearAll}
@@ -444,7 +457,11 @@ export function MarketHomePage() {
                 more={moreItems}
               />
             </div>
-            <MarketHomeDecisionBar browseHref={browseFilteredHref} />
+            <MarketHomeDecisionBar
+              browseHref={browseFilteredHref}
+              commercialOnly={quickFilterId === "commercial"}
+              onToggleCommercialOnly={() => handleRightsChange(quickFilterId === "commercial" ? "all" : "commercial")}
+            />
             <div className="mt-2">
               <AtelierPageVisualHero
                 testId="market-home-visual-hero"
@@ -597,7 +614,7 @@ export function MarketHomePage() {
                   <button
                     type="button"
                     onClick={latest.reload}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
                   >
                     <RefreshCw size={16} aria-hidden="true" />
                     {t("다시 시도", "Try again")}
@@ -716,17 +733,9 @@ export function MarketHomePage() {
                   returnTo={returnTo}
                   onQuickPreview={setQuickPreviewRecord}
                   rights={quickFilterId}
-                  onRights={(next) => {
-                    setQuickFilterId(next);
-                    setBeginnerGoalId(null);
-                    syncFilterUrl(activePresetId, next);
-                  }}
+                  onRights={handleRightsChange}
                   presetId={activePresetId}
-                  onPreset={(next) => {
-                    setActivePresetId(next);
-                    setBeginnerGoalId(null);
-                    syncFilterUrl(next, quickFilterId);
-                  }}
+                  onPreset={handlePresetChange}
                   onClearAll={handleClearAll}
                   exploreHref={sectionHref(search, location.hash, "explore")}
                   sellHref={sectionHref(search, location.hash, "sell")}

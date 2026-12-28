@@ -216,7 +216,7 @@ export function replaceStudioSplitPanel({ page, first, second, makeId }: StudioP
     index += onto.length;
     next.push(...here, ...there);
   }
-  const renewed = new Map(remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(copies, copyIds), false).map((copy) => [copy.id, copy]));
+  const renewed = new Map(remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(copies, copyIds), false, copyIds).map((copy) => [copy.id, copy]));
   return {
     elements: next.map((element) => renewed.get(element.id) ?? element),
     records: replaceStudioElementRecords(page, [[panelId, second.id], ...copyIds], new Set(), makeId),

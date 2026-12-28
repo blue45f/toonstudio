@@ -112,6 +112,8 @@ export function matchesCharacterRoleLook(
       return false;
     }
   }
+  const oppositeSlot = look.top.slot === "outer" ? "top" : "outer";
+  if (document.look.garments?.slots[oppositeSlot]) return false;
   return outfitSlots.every(slot => {
     const item = look[slot];
     const region = document.look.garments?.slots[slot === "top" ? look.top.slot : slot];

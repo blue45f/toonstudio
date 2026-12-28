@@ -13,11 +13,8 @@ import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import { studioLayerColorName, studioLayerFlagName, studioLayerKindName, studioLayerRoleName } from "./studio-layer-names";
 import { DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS, buildStudioLayerNavigatorNodes, countActiveStudioLayerFilters, countStudioLayerSelectionOutsideResults, filterStudioLayerNavigatorItems, summarizeStudioLayerNavigator, type StudioLayerNavigatorFilters, type StudioLayerNavigatorItem, type StudioLayerNavigatorResult } from "./studio-layer-navigator";
 import { STUDIO_LAYER_COLORS, STUDIO_LAYER_ROLES, type StudioLayerColor, type StudioLayerRole } from "./studio-layer-role-color";
-import {
-  STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
-  STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing,
-  studioLayerNavigatorItemStatusLabel as itemStatusLabel,
-} from "./studio-layer-navigator-row-ui";
+import { STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget, STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing, STUDIO_LAYER_THUMBNAIL_FRAME_CLASS, studioLayerNavigatorItemStatusLabel as itemStatusLabel } from "./studio-layer-navigator-row-ui";
+import "./studio-layer-navigator-depth.css";
 import {
   STUDIO_LAYER_NAVIGATOR_INITIAL_RENDER_LIMIT,
   STUDIO_LAYER_NAVIGATOR_MAX_RENDER_LIMIT,
@@ -1134,8 +1131,9 @@ export function StudioLayerNavigator({
 
   return (
     <section
-      className="relative flex min-h-full flex-col rounded-xl border border-line bg-panel/50 shadow-[inset_0_1px_0_oklch(0.95_0.01_85/0.03)]"
+      className="relative flex min-h-full flex-col rounded-xl border border-line bg-panel/85 shadow-[inset_0_1px_0_color-mix(in_oklch,var(--color-fg)_5%,transparent)]"
       aria-label={bt("전문 레이어 내비게이터", "Layer navigator")}
+      data-studio-layer-panel="true"
       data-page-key={pageKey}
       data-studio-shortcut-boundary="true"
       data-studio-layer-dragging={draggingLabel ? "true" : "false"}
@@ -1156,21 +1154,21 @@ export function StudioLayerNavigator({
         <span id={mergeDownFallbackNoteId} className="sr-only">{activeItemMergeDownFallbackNote}</span>
       ) : null}
       {/* 패널 폭(도킹·분리·모바일 시트)에 맞춰 버튼 라벨을 접는다. 뷰포트 폭으로는 좁은 도킹 패널을 알 수 없다. */}
-      <div data-studio-layer-list-header="true" className="@container border-b border-line/70 bg-panel/70 p-2.5">
+      <div data-studio-layer-list-header="true" className="@container border-b border-line/80 bg-panel p-2.5">
         <div className="flex items-center gap-2" data-studio-layer-list-summary>
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent ring-1 ring-accent/15" aria-hidden>
+          <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent", STUDIO_LAYER_THUMBNAIL_FRAME_CLASS)} aria-hidden>
             <Layers3 size={16} />
           </span>
           <div className="min-w-0 flex-1" data-studio-layer-list-stats={filterActive || filterOpen || mobileMultiSelect || selectionCount > 1 ? "active" : "idle"}>
             <div className="flex items-baseline gap-x-1.5">
-              <h3 className="shrink-0 whitespace-nowrap text-xs font-bold tracking-tight text-fg">
+              <h3 className="shrink-0 whitespace-nowrap text-xs font-bold tracking-tight tabular-nums text-fg">
                 {bt("레이어", "Layers")} {stats.total.toLocaleString("ko-KR")}
               </h3>
-              <span id={resultStatusId} role="status" aria-live="polite" className="min-w-0 truncate rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
+              <span id={resultStatusId} role="status" aria-live="polite" className="min-w-0 truncate rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
                 {selectionCount > 0 ? <><span className={filterActive ? undefined : "sr-only"}>{bt("결과", "Results")} {results.length.toLocaleString("ko-KR")} · </span>{bt("선택", "Selected")} {selectionCount.toLocaleString("ko-KR")}</> : <>{bt("결과", "Results")} {results.length.toLocaleString("ko-KR")}</>}
               </span>
             </div>
-            <p className="truncate text-xs text-fg-3 lg:text-xs">
+            <p className="truncate text-xs tabular-nums text-fg-2 lg:text-xs">
               {bt("표시", "Shown")} {stats.visible.toLocaleString("ko-KR")} · {bt("숨김", "Hidden")} {stats.hidden.toLocaleString("ko-KR")} · {bt("잠금", "Locked")} {stats.locked.toLocaleString("ko-KR")}
               {outsideSelectionCount > 0 ? ` · ${say("선택 {count}개는 필터 밖", "{count} selected outside the filter", { count: outsideSelectionCount.toLocaleString("ko-KR") })}` : ""}
             </p>
@@ -1294,7 +1292,7 @@ export function StudioLayerNavigator({
             <SlidersHorizontal size={13} />
             {bt("필터", "Filter")}
             {activeFilterCount > 0 ? (
-              <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs text-on-accent">
+              <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs tabular-nums text-on-accent">
                 {activeFilterCount}
               </span>
             ) : null}
@@ -1303,7 +1301,7 @@ export function StudioLayerNavigator({
 
         {filterActive ? (
           <div className="mt-1.5 flex max-w-full items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <span className="shrink-0 text-xs font-semibold text-accent">
+            <span className="shrink-0 text-xs font-semibold tabular-nums text-accent">
               {results.length}/{stats.total}
             </span>
             {query ? <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs text-fg-2">“{query}”</span> : null}
@@ -1400,7 +1398,7 @@ export function StudioLayerNavigator({
         stats={stats}
       />
 
-      <div className="flex min-h-56 flex-[1_1_0px] flex-col overflow-y-auto p-1.5 overscroll-contain [scrollbar-gutter:stable]">
+      <div className="flex min-h-56 flex-[1_1_0px] flex-col overflow-y-auto bg-canvas/30 p-1.5 overscroll-contain [scrollbar-gutter:stable]">
         <StudioLayerNavigatorTree
           nodes={renderedNodes}
           activeGroupId={effectiveActiveGroupId}
@@ -1446,7 +1444,7 @@ export function StudioLayerNavigator({
             data-studio-layer-render-window="true"
             className="sticky bottom-0 mt-1 rounded-lg border border-line bg-panel/95 p-2 shadow-lg"
           >
-            <p className="text-xs leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed tabular-nums text-fg-2">
               {say("장시간 작업 보호 · {shown}/{total}개 행 표시", "Showing {shown} of {total} rows to stay fast", { shown: renderWindow.renderedRowCount.toLocaleString("ko-KR"), total: renderWindow.availableRowCount.toLocaleString("ko-KR") })}
               {hiddenSelectedItemCount > 0 ? ` · ${say("선택 {count}개는 아래 범위에 있어요", "{count} selected further down", { count: hiddenSelectedItemCount })}` : ""}
             </p>
@@ -1474,7 +1472,7 @@ export function StudioLayerNavigator({
               ) : (
                 <span
                   data-studio-layer-render-cap="true"
-                  className="text-xs font-semibold text-warning"
+                  className="text-xs font-semibold tabular-nums text-warning"
                 >
                   {say("안정성 상한 {count}개 · 검색으로 전체 문서 탐색", "Limit: {count} rows · search to reach the rest", { count: STUDIO_LAYER_NAVIGATOR_MAX_RENDER_LIMIT.toLocaleString("ko-KR") })}
                 </span>
@@ -1541,10 +1539,10 @@ export function StudioLayerNavigator({
         >
           <div className="flex items-start justify-between gap-2 border-b border-line pb-2">
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-fg">
+              <p className="truncate text-xs font-bold tabular-nums text-fg">
                 {actionTarget.kind === "batch" ? say("선택 {count}개", "{count} selected", { count: batchSelectedIds.length }) : activeItem?.label ?? activeGroup?.name}
               </p>
-              <p className="text-xs text-fg-3 lg:text-xs">
+              <p className="text-xs tabular-nums text-fg-2 lg:text-xs">
                 {actionTarget.kind === "batch"
                   ? outsideSelectionCount > 0
                     ? say("현재 결과만 적용 · 필터 밖 {count}개 제외", "Current results only · {count} outside the filter left out", { count: outsideSelectionCount })

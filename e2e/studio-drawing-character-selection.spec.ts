@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { enterStudioCharacterAdvancedEditing, openStudioLayerNavigator, runStudioClarityAction } from "../scripts/lib/studio-shell-interactions";
 
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 import { revealStudioClarityMenuTrigger } from "./helpers/studio-clarity-menu";
 import { runStudioEightCutTask } from "./helpers/studio-eight-cut-character-task";
 
@@ -15,7 +16,7 @@ for (const width of [1440, 390]) {
     const draftPath = `/studio/draft/character-selection-${width}`;
     await page.goto(draftPath, { waitUntil: "domcontentloaded" });
     const header = page.locator("[data-studio-drawing-clarity-header]:visible");
-    await expect(header).toBeVisible({ timeout: 120_000 });
+    await waitForStudioCanvasTools(page, header, 120_000);
     const canvas = page.locator("[data-studio-canvas-viewport]").first();
     await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
     await expect(page).toHaveURL((url) =>
@@ -83,7 +84,7 @@ for (const width of [1440, 390]) {
     const actor = rows.filter({ hasText: "도윤 (오피스 로맨스 남주)" });
     await expect(actor).toHaveCount(1);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(header).toBeVisible({ timeout: 120_000 });
+    await waitForStudioCanvasTools(page, header, 120_000);
     await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
     await openStudioLayerNavigator(page, 30_000);
     await expect(actor).toBeVisible({ timeout: 30_000 });
@@ -123,7 +124,7 @@ test("WebGL 준비 직후 작업실을 닫고 다시 열 때 이전 캔버스에
   });
   await page.goto("/studio/draft/poser-pending-frame?workspace=draw", { waitUntil: "commit" });
   const header = page.locator("[data-studio-drawing-clarity-header]:visible");
-  await header.first().waitFor({ state: "visible", timeout: 90_000 });
+  await waitForStudioCanvasTools(page, header.first(), 90_000);
   const trigger = await revealStudioClarityMenuTrigger(page, "3d");
   await trigger.focus({ timeout: 90_000 });
   await trigger.press("Enter");

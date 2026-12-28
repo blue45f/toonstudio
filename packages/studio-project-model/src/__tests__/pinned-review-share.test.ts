@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pinnedShareCreateSchema, pinnedShareAccessSchema, pinnedShareSnapshotSchema, pinnedShareFeedbackInputSchema,
+import { pinnedShareCreateSchema, pinnedShareOwnerInputSchema, pinnedShareOwnerViewSchema, pinnedShareAccessSchema, pinnedShareSnapshotSchema, pinnedShareFeedbackInputSchema,
   pinnedShareViewSchema, pinnedShareDecisionInputSchema, pinnedShareGuestDecisionEnabled, pinnedShareLatestOnly, type PinnedShareCreate } from "../graph/pinned-review-share";
 
 const id = "123e4567-e89b-42d3-a456-426614174000";
@@ -62,5 +62,24 @@ describe("strict isolated pinned-share contracts", () => {
     expect(pinnedShareViewSchema.parse(value)).not.toHaveProperty("downloadPolicy");
     expect(pinnedShareViewSchema.parse({ ...value, downloadPolicy: "blocked" }).downloadPolicy).toBe("blocked");
     for (const field of ["workId", "subject", "createdBy", "storageUrl", "token", "document"]) expect(pinnedShareViewSchema.safeParse({ ...value, [field]: "private" }).success).toBe(false);
+  });
+  it("소유자 응답 계약은 operationId를 제외하고 엄격하게 거부한다", () => {
+    const state = snapshot();
+    const { operationId: _operationId, ...ownerInput } = input();
+    const ownerDto = {
+      id,
+      input: ownerInput,
+      createdAt: state.createdAt,
+      expiresAt: state.expiresAt,
+      revokedAt: null,
+      feedback: [],
+      decisions: [],
+    };
+    expect(pinnedShareOwnerViewSchema.parse(ownerDto).input).not.toHaveProperty("operationId");
+    expect(pinnedShareOwnerViewSchema.safeParse({ ...ownerDto, input: input() }).success).toBe(false);
+    expect(pinnedShareOwnerInputSchema.safeParse({ ...ownerInput, purpose: "showcase", role: "viewer", publicationConsent: false, rightsStatement: "근거" }).success).toBe(false);
+    expect(pinnedShareOwnerInputSchema.safeParse({ ...ownerInput, role: "viewer", guestDecision: "approve-or-request-changes" }).success).toBe(false);
+    expect(pinnedShareOwnerInputSchema.safeParse({ ...ownerInput, purpose: "showcase", role: "viewer", publicationConsent: true, rightsStatement: "근거", versionPolicy: "latest-only" }).success).toBe(false);
+    expect(_operationId).toBe(id);
   });
 });

@@ -39,6 +39,49 @@ export const STUDIO_LAYER_NAVIGATOR_FOCUS_RING =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cool";
 export const STUDIO_LAYER_NAVIGATOR_COARSE_TARGET =
   "min-h-11 min-w-11 max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+export const STUDIO_LAYER_THUMBNAIL_FRAME_CLASS =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
+
+interface StudioLayerRowSurfaceInput {
+  readonly current: boolean;
+  readonly selected: boolean;
+  readonly isNested: boolean;
+  readonly isClipped: boolean;
+  readonly visuallyHidden: boolean;
+  readonly effectivelyLocked: boolean;
+}
+
+/** 따뜻한 종이 명도 층위와 1px 헤어라인 구분선, 중첩·클리핑 좌측 여백을 일관되게 조합한다. */
+export function studioLayerRowSurfaceClass({
+  current,
+  selected,
+  isNested,
+  isClipped,
+  visuallyHidden,
+  effectivelyLocked,
+}: StudioLayerRowSurfaceInput): string {
+  const depthInset = isNested && isClipped
+    ? "pl-4 @max-[23rem]/layerrow:pl-3"
+    : isClipped
+      ? "pl-3.5 @max-[23rem]/layerrow:pl-2.5"
+      : isNested
+        ? "pl-2.5 @max-[23rem]/layerrow:pl-2"
+        : "";
+  const surface = current
+    ? "border-accent/75 bg-accent-soft/65 shadow-[inset_0_1px_0_color-mix(in_oklch,var(--color-accent)_18%,transparent)]"
+    : selected
+      ? "border-accent/50 bg-accent-soft/35"
+      : isClipped
+        ? "border-transparent border-b-line/75 bg-raised/45 hover:border-line/85 hover:bg-raised/75"
+        : visuallyHidden
+          ? "border-transparent border-b-line/70 bg-panel/65 hover:border-line/85 hover:bg-raised/70"
+          : effectivelyLocked
+            ? "border-transparent border-b-line/80 bg-panel/80 hover:border-line/90 hover:bg-raised/75"
+            : isNested
+              ? "border-transparent border-b-line/70 bg-panel/85 hover:border-line/85 hover:bg-raised/75"
+              : "border-transparent border-b-line/75 bg-card/80 hover:border-line/85 hover:bg-raised/75";
+  return depthInset ? `${surface} ${depthInset}` : surface;
+}
 
 export const STUDIO_LAYER_COLOR_DOT_CLASS: Record<StudioLayerColor, string> = {
   red: "bg-bad",
@@ -64,13 +107,13 @@ export const STUDIO_LAYER_STATUS_ICONS: Record<StudioLayerPaletteStatusKind, Luc
 
 export const STUDIO_LAYER_STATUS_CLASSES: Record<StudioLayerPaletteStatusKind, string> = {
   "local-hidden": "border-line-strong bg-raised text-fg-2",
-  hidden: "border-line-strong bg-raised text-fg-3",
-  locked: "border-accent/30 bg-accent-soft/35 text-accent",
+  hidden: "border-line-strong bg-raised text-fg-2",
+  locked: "border-accent/45 bg-accent-soft/45 text-accent",
   reference: "border-cool/30 bg-cool/10 text-cool",
   mask: "border-good/30 bg-good/10 text-good",
-  "mask-disabled": "border-line bg-card text-fg-3/60",
-  clipping: "border-[oklch(0.68_0.16_312/0.3)] bg-[oklch(0.68_0.16_312/0.1)] text-[oklch(0.76_0.13_312)]",
-  "alpha-locked": "border-accent/30 bg-accent-soft/35 text-accent",
+  "mask-disabled": "border-line-strong/80 bg-card text-fg-2",
+  clipping: "border-accent/45 bg-accent-soft/40 text-accent",
+  "alpha-locked": "border-accent/40 bg-accent-soft/40 text-accent",
   ai: "border-warning/30 bg-warning/10 text-warning",
   animated: "border-cool/30 bg-cool/10 text-cool",
 };

@@ -1,4 +1,4 @@
-import { stageModelLayerCredit } from "./studio-bg3d-lt-layer-element";
+import { resolveAttributedStageLayerModels, stageModelLayerCredit } from "./studio-bg3d-lt-layer-element";
 import { resolveStageRenderSources } from "./studio-stage-render-credit";
 import { uid } from "../workspace/studio-id";
 
@@ -20,7 +20,11 @@ export function detachStudioBg3dLtCopy(element: El): El {
   };
 }
 
-export function remapStudioBg3dLtCopiedBundles(copies: El[], snapshotOnly: boolean): El[] {
+export function remapStudioBg3dLtCopiedBundles(
+  copies: El[],
+  snapshotOnly: boolean,
+  copiedIdMap?: ReadonlyMap<string, string>,
+): El[] {
   const anchorCounts = new Map<string, number>();
   for (const element of copies) {
     if (element.type !== "image" || !element.bg3dLtBundleId) continue;
@@ -31,9 +35,22 @@ export function remapStudioBg3dLtCopiedBundles(copies: El[], snapshotOnly: boole
       );
     }
   }
+  const sourceIdByCopyId = copiedIdMap ? new Map<string, string>() : null;
+  if (copiedIdMap && sourceIdByCopyId) {
+    for (const [sourceId, copyId] of copiedIdMap) sourceIdByCopyId.set(copyId, sourceId);
+  }
   const bundleIdMap = new Map<string, string>();
   return copies.map((element) => {
-    if (element.type !== "image" || !element.bg3dLtBundleId) return element;
+    if (element.type !== "image") return element;
+    if (!element.bg3dLtBundleId) {
+      // 단독 복사돼 bg3dLtBundleId가 없어진 LT 스냅샷을 재복사하면 이전 ID 기반 귀속을 새 ID로 검증·갱신한다.
+      if (element.bg3dScene || !element.communityAssetCredit) return element;
+      const sourceId = sourceIdByCopyId?.get(element.id);
+      if (!sourceId || sourceId === element.id) return element;
+      const models = resolveAttributedStageLayerModels(element.communityAssetCredit, sourceId);
+      if (!models?.length) return element;
+      return { ...element, communityAssetCredit: stageModelLayerCredit(models, element.id) };
+    }
     if (
       snapshotOnly ||
       !element.groupId ||
