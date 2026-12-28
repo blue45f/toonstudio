@@ -7,7 +7,7 @@ import { fillText } from "../fill/advanced-fill-text";
 import type { ColorRangeSample } from "../studio-color-range";
 import type { ColorDropSession } from "../studio-colordrop-gesture";
 import type { bindStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
-import { loadStudioAdvancedFillRun, runStudioAdvancedFillIntent, type StudioAdvancedFillIntentGuard } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run-loader";
+import { captureStudioAdvancedFillPreviewOwnership, loadStudioAdvancedFillRun, runStudioAdvancedFillIntent, type StudioAdvancedFillIntentGuard } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run-loader";
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import { canToggleStudioElementClip, isStudioElementClipped, studioClipPatch } from "../layer/studio-clip-base";
@@ -364,29 +364,33 @@ export function runStudioPreviewAdvancedFillColorDrop({
   }
   advancedFillColorDropPreviewBusyRef.current = true;
   advancedFillColorDropPreviewToleranceRef.current = tolerance;
-  const intent = captureIntentGuard();
+  // Ordinary drag updates replace the session object, but preserve this pointer-list identity.
+  const ownership = captureStudioAdvancedFillPreviewOwnership(
+    captureIntentGuard, () => advancedFillColorDropRef.current?.activePointerIds,
+  );
   const previewSettings = { ...advancedFillSettingsRef.current, tolerance };
-  let started = false;
-  void runStudioAdvancedFillIntent(intent, loadStudioAdvancedFillRun, ({ bindStudioAdvancedFillRun }) => {
-      started = true;
-      return bindStudioAdvancedFillRun({
+  void runStudioAdvancedFillIntent(ownership.intent, loadStudioAdvancedFillRun, ({ bindStudioAdvancedFillRun }) => {
+      const operation = bindStudioAdvancedFillRun({
         ...studioAdvancedFillRunHost,
         advancedFillBusy: false,
         advancedFillPreview: null,
         advancedFillKeepArmed: true,
         advancedFillSettings: previewSettings,
       })(payload.position, payload.frame);
+      ownership.adoptRun();
+      return operation;
     })
     .catch(() => {
-      advancedFillColorDropPreviewToleranceRef.current = null;
+      if (ownership.isOwner()) advancedFillColorDropPreviewToleranceRef.current = null;
     })
     .finally(() => {
-      if (!started && !intent.isSameRun()) return;
-      const canRetry = started || intent.isCurrent();
+      if (!ownership.isOwner()) return;
+      const canRetry = ownership.canRetry();
       advancedFillColorDropPreviewBusyRef.current = false;
       const pending = advancedFillColorDropPreviewPendingRef.current;
       advancedFillColorDropPreviewPendingRef.current = null;
-      if (canRetry && pending && advancedFillColorDropRef.current?.drop.phase === "dragging") {
+      const session = advancedFillColorDropRef.current;
+      if (canRetry && pending && session?.drop.phase === "dragging" && !session.blocked) {
         retryPreview(pending.payload, pending.tolerance);
       }
     });

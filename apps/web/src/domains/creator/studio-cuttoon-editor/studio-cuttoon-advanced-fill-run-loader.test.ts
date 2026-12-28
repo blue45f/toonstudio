@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
-import { captureStudioAdvancedFillIntent, loadStudioAdvancedFillRun, runStudioAdvancedFillIntent } from "./studio-cuttoon-advanced-fill-run-loader";
+import { captureStudioAdvancedFillIntent, captureStudioAdvancedFillPreviewOwnership, loadStudioAdvancedFillRun, runStudioAdvancedFillIntent } from "./studio-cuttoon-advanced-fill-run-loader";
 
 // 고급 채우기·올가미 채우기 실행 어댑터는 실제 채우기를 실행할 때만 동적 import()로 불러온다.
 // 이 시험은 첫 청크로 정적 import가 되돌아오는 회귀를 막는다.
@@ -129,5 +129,71 @@ describe("advanced fill intent across the first lazy load", () => {
     canceled.reject(new Error("load failed"));
     await expect(canceled.operation).resolves.toBeUndefined();
     expect(canceled.run).not.toHaveBeenCalled();
+  });
+});
+
+describe("ColorDrop preview cleanup ownership", () => {
+  function fixture() {
+    const host = {
+      captureStudioMutationTicket: () => 1,
+      canApplyStudioMutation: (ticket: number) => ticket === 1,
+      pagesHiRef: { current: 1 },
+      activeElementsRef: { current: [] as readonly unknown[] },
+      advancedFillRunIdRef: { current: 1 },
+    };
+    let pointers: readonly number[] = [1];
+    const capture = () => captureStudioAdvancedFillIntent(host);
+    const ownership = captureStudioAdvancedFillPreviewOwnership(capture, () => pointers);
+    return { host, ownership, restart: () => { pointers = [1]; } };
+  }
+
+  it("adopts the admitted run and allows an ordinary pending drag retry", async () => {
+    const { host, ownership } = fixture();
+    await runStudioAdvancedFillIntent(ownership.intent, async () => undefined, async () => {
+      host.advancedFillRunIdRef.current += 1;
+      ownership.adoptRun();
+      expect(ownership.isOwner()).toBe(true);
+      expect(ownership.canRetry()).toBe(true);
+    });
+    // A document edit without a new run may clear its old busy state, but cannot retry.
+    host.pagesHiRef.current += 1;
+    expect(ownership.isOwner()).toBe(true);
+    expect(ownership.canRetry()).toBe(false);
+  });
+
+  it("does not let an admitted preview clear a replacement gesture after its deferred work", async () => {
+    const { host, ownership, restart } = fixture();
+    let release!: () => void;
+    const deferred = new Promise<void>((resolve) => { release = resolve; });
+    let entered!: () => void;
+    const started = new Promise<void>((resolve) => { entered = resolve; });
+    const cleanup = vi.fn();
+    const operation = runStudioAdvancedFillIntent(ownership.intent, async () => undefined, () => {
+      host.advancedFillRunIdRef.current += 1;
+      ownership.adoptRun();
+      entered();
+      return deferred;
+    }).finally(() => { if (ownership.isOwner()) cleanup(); });
+    await started;
+    expect(ownership.canRetry()).toBe(true);
+    host.advancedFillRunIdRef.current += 1;
+    restart();
+    release();
+    await operation;
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(ownership.canRetry()).toBe(false);
+  });
+
+  it("handles cancellation before admission, no-admission return, and changed gesture identity", () => {
+    const canceled = fixture();
+    canceled.host.advancedFillRunIdRef.current += 1;
+    expect(canceled.ownership.isOwner()).toBe(false);
+    const unchanged = fixture();
+    unchanged.ownership.adoptRun();
+    expect(unchanged.ownership.isOwner()).toBe(true);
+    expect(unchanged.ownership.canRetry()).toBe(true);
+    unchanged.restart();
+    expect(unchanged.ownership.intent.isCurrent()).toBe(false);
+    expect(unchanged.ownership.isOwner()).toBe(false);
   });
 });
