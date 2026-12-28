@@ -327,6 +327,8 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     process.stdout.write(JSON.stringify([...new Set([
       ...[...STUDIO_STAGE_ALL_ACTOR_ENTRIES, ...packs, ...models].flatMap(({ assetUrl, thumbnailUrl }) =>
         [assetUrl, thumbnailUrl].filter(Boolean)),
+      ...["ts-bg3d-hanok_market_courtyard-v6", "ts-bg3d-botanical_glasshouse-v1", "ts-bg3d-coastal_signal_station-v1"]
+        .map(id => getStudioBg3dEnvironmentAsset(id).url),
       WORKSHOP_SCENE.thumbnailUrl,
       ...WORKSHOP_CAST.map(({ id }) => folder + "poses/" + id + ".webp"),
       ...ATTRIBUTED_STAGE_MODELS.map(({ id }) => getStudioBg3dEnvironmentAsset(id).url),
@@ -350,6 +352,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   assert(urls.includes("/assets/3d/toonstudio-props/pottery-wheel.glb"));
   assert(urls.includes("/assets/3d/toonstudio-props/workshop/workshop-greeting.png"));
   assert(urls.includes("/assets/3d/toonstudio-props/workshop/pottery-mentor.json"));
+  assert(urls.includes("/assets/3d/environments/refined-v6/hanok_market_courtyard.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/mint-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/riverside-promenade-desktop.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/dahye-mobile.glb"));
