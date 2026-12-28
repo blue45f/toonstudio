@@ -117,6 +117,86 @@ describe("여러 화 미리 짜기", () => {
     expect((await open()).textContent).toContain("6~8화");
   });
 
+  it("3→5→2편으로 바꿔도 수정한 화를 복원하고 새로 늘린 대본만 결말 뒤에 붙인다", async () => {
+    const view = show();
+    await open();
+    fill("한 화 기본 컷 수", "6");
+    const finale = "지우: “우리의 첫 출발이야.”";
+    fill("마지막 화의 끝 장면", finale);
+    preview();
+    fill("초안 제목", "바닷가 역");
+    const adjust = (count: number) => {
+      fireEvent.click(screen.getByText("편수 조절"));
+      fill("전체 편수", String(count));
+      fireEvent.click(button("편수 적용"));
+    };
+    fireEvent.click(button("4화 편집"));
+    const last = script().value;
+    adjust(5);
+    expect(script().value).toBe(last);
+    expect(screen.getByText("5편 · 총 30컷")).toBeTruthy();
+    fireEvent.click(button("5화 편집"));
+    expect(script().value.split("\n")[1]).toBe(finale);
+    fireEvent.click(button("6화 편집"));
+    fill("회차별 대본", "긴급 신호가 들어온다.");
+    fill("이 화의 목표 컷 수", "1");
+    adjust(2);
+    expect(screen.queryByRole("button", { name: "6화 편집" })).toBeNull();
+    expect(button("3화 편집").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("2편 · 총 12컷")).toBeTruthy();
+    fireEvent.click(button("초안 2개 모아 보기"));
+    expect(screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안").value).not.toContain("긴급 신호");
+    fireEvent.click(button("대본 2편 추가"));
+    expect(stored()).toEqual(initial);
+    fireEvent.click(button("계속 쓰기"));
+    view.unmount();
+    show();
+    await open();
+    fireEvent.click(button("5편으로 복원"));
+    expect(screen.getByText("5편 · 총 25컷")).toBeTruthy();
+    fireEvent.click(button("6화 편집"));
+    expect(script().value).toBe("긴급 신호가 들어온다.");
+    fireEvent.click(button("대본 5편 추가"));
+    const saved = stored().chapters;
+    expect(saved[1]?.title).toBe("바닷가 역");
+    expect(saved[3]?.body).toBe(last);
+    expect(saved[4]?.body.split("\n")[1]).toBe(finale);
+    expect(saved[5]).toMatchObject({ body: "긴급 신호가 들어온다.", targetCutCount: 1 });
+  });
+
+  it("줄여서 저장할 때 잠시 뺀 화의 변경은 무시하고 저장에 실패하면 다시 복원할 수 있다", async () => {
+    const state = ensureStudioProjectPlanning(localStorage, projectId);
+    const source = state.plans[0];
+    if (!source) throw new Error("첫 기획이 필요합니다.");
+    const plan = { ...source, id: "last", episodeId: "episode-last", episodeNumber: 4, synopsis: "아직 만나기 전." };
+    writeStudioProjectPlanning(localStorage, { ...state, plans: [source, plan] });
+    show();
+    await open();
+    fireEvent.click(button("기획이 하나인 회차 모두 선택"));
+    preview();
+    fireEvent.click(screen.getByText("편수 조절"));
+    fill("전체 편수", "1");
+    fireEvent.click(button("편수 적용"));
+    writeStudioProjectPlanning(localStorage, state);
+    fireEvent.click(button("대본 1편 추가"));
+    const write = failWrites(key);
+    fireEvent.click(button("앞 1편만 저장하고 2편 버리기"));
+    write.mockRestore();
+    expect(stored()).toEqual(initial);
+    fireEvent.click(button("3편으로 복원"));
+    fireEvent.click(button("4화 편집"));
+    expect(script().value).toContain(plan.synopsis);
+    fireEvent.click(button("대본 3편 추가"));
+    expect(screen.getByText(/가져온 기획이 바뀌었어요/u)).toBeTruthy();
+    fireEvent.click(screen.getByText("편수 조절"));
+    fill("전체 편수", "1");
+    fireEvent.click(button("편수 적용"));
+    fireEvent.click(button("대본 1편 추가"));
+    fireEvent.click(button("앞 1편만 저장하고 2편 버리기"));
+    expect(stored().chapters).toHaveLength(2);
+    expect(stored().chapters[1]?.episodeNumber).toBe(2);
+  });
+
   it("오류가 있는 화로 돌아가 수정하고 여러 번 취소해도 직접 버리기 전까지 글을 지킨다", async () => {
     show();
     const region = await open();

@@ -10,7 +10,7 @@ export function StudioDraftCollection({ drafts }: { readonly drafts: readonly { 
   const [feedback, setFeedback] = useState<{ text: string; copied: boolean } | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const count = drafts.length;
-  if (count < 2) return null;
+  if (!count) return null;
   const text = open ? drafts.map(({ label, draft }) => `[${label}] ${draft.title}\n\n${draft.body}`).join("\n\n────────\n\n") : "";
   const copyAll = async () => {
     const copied = await copyText(text);
@@ -24,13 +24,13 @@ export function StudioDraftCollection({ drafts }: { readonly drafts: readonly { 
   return <div className="min-w-0 space-y-2">
     <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11 h-auto whitespace-normal py-2" })} aria-expanded={open}
       onClick={() => { setOpen(!open); setFeedback(null); }}>
-      {open ? t("모아 보기 접기", "Hide drafts") : t(`초안 ${count}개 모아 보기`, `View all ${count} drafts`)}
+      {open ? t("모아 보기 접기", "Hide drafts") : count === 1 ? t("초안 복사 준비", "Prepare to copy") : t(`초안 ${count}개 모아 보기`, `View all ${count} drafts`)}
     </button>
     {open && <>
       <textarea ref={area} className="mt-1 block min-h-44 max-h-[50svh] w-full min-w-0 rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm leading-6 text-fg focus-visible:outline-2 focus-visible:outline-accent" rows={10} readOnly value={text}
         aria-label={t("모아 둔 초안", "Collected drafts")} />
       <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11 h-auto whitespace-normal py-2" })} onClick={() => { void copyAll(); }}>
-        {t("초안 모두 복사", "Copy all drafts")}
+        {count === 1 ? t("초안 복사", "Copy draft") : t("초안 모두 복사", "Copy all drafts")}
       </button>
       {feedback?.text === text && <p role="status" className="text-sm text-fg">
         {feedback.copied

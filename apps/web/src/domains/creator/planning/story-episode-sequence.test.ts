@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createStudioStoryDevelopmentDocument, MAX_STORY_CHAPTERS } from "./story-adaptation";
 import { nextChapterNumber, type StoryDirection } from "./story-continuation";
 import {
-  draftEpisodeSequence, editSequenceEntry, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue,
+  draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue,
   type EpisodeSequenceInput,
 } from "./story-episode-sequence";
 import { MAX_STORY_PANELS } from "./story-panel-count";
@@ -61,6 +61,46 @@ describe("여러 화 전개와 대본", () => {
       expect(custom[1]?.summary).toBe("내 사건");
       expect(custom[0]?.draft.body).not.toContain(first);
     }
+  });
+
+  it("원고의 바닷가를 배경으로 삼고 앞뒤에 적힌 소품으로 빈 회차를 잇는다", () => {
+    const last = { ...source, body: "장면 1 — 해변 마을\n유리: “방파제 쪽에 뭔가 떠 있어.”" };
+    const free = draftEpisodeSequence({ ...input, source: last });
+    expect(free[0]?.summary).toContain("파도");
+    expect(free.map(row => row.draft.body).join("")).not.toMatch(/지도|붉은 잉크/u);
+    const event = "유리가 수첩 주인을 만난다.";
+    const rows = draftEpisodeSequence({ ...input, source: last, events: `유리가 젖은 수첩을 줍는다.\n\n${event}` });
+    expect(rows[1]?.summary).toContain("수첩을");
+    expect(rows[1]?.draft.body).not.toContain("주인을 만난다");
+    expect(rows[2]?.draft.body).toContain(event);
+    expect(rows.map(r => r.draft.body).join("\n").split(event)).toHaveLength(2);
+    const letter = draftEpisodeSequence({ ...input, count: 5, events: "기차표 뒤에 편지가 있다.\n\n편지의 주인을 찾는다." });
+    expect(letter[1]?.summary).toContain("편지를");
+    expect(letter[1]?.draft.body).not.toContain("주인을 찾는다");
+    const unrelated = draftEpisodeSequence({ ...input, events: "저녁을 먹는다.\n\n다시 저녁이 온다." });
+    expect(unrelated[1]?.summary).not.toMatch(/저녁을|편지를|수첩을/u);
+  });
+
+  it("다른 장소의 기획 다음에는 그 장소와 화자를 이어받되 작가가 고른 중심인물을 우선한다", () => {
+    const plan = { episodeId: "p10", title: "바다", body: "장면 1 — 바닷가\n유리: “나부터 건널게.”", targetCutCount: 8 };
+    const planned = new Map([[10, plan]]);
+    const rows = draftEpisodeSequence({ ...input, planned });
+    expect(rows[1]?.draft).toBe(plan);
+    expect(rows[2]?.draft.body).toContain("장면 1 — 바닷가\n유리: “나부터 건널게.”\n유리는");
+    const changed = draftEpisodeSequence({ ...input, planned, lead: "연우" });
+    expect(changed[2]?.draft.body).toContain("연우는");
+    expect(changed[2]?.draft.body).toContain("유리: “나부터 건널게.”");
+  });
+
+  it("늘릴 때 마지막 순간을 장소 이름으로 읽지 않고 이전 대본의 끝을 잇는다", () => {
+    const original = draftEpisodeSequence({ ...input, finale: "한 걸음 먼저 올라선다." });
+    const extra = extendEpisodeSequence(original, 5, input);
+    expect(extra.slice(0, 3)).toEqual(original);
+    expect(extra[3]?.draft.body).toContain("장면 1 — 등대\n한 걸음 먼저 올라선다.");
+    expect(extra[3]?.draft.body).not.toContain("장면 1 — 마지막 순간");
+    expect(extra[4]?.draft.body.endsWith("한 걸음 먼저 올라선다.")).toBe(false);
+    expect(editSequenceEntry(extra, 2, { body: "서연: “멈춰.”" })[3]?.draft.body.split("\n")[1]).toBe("서연: “멈춰.”");
+    expect(extendEpisodeSequence(extra, 101, input)).toBe(extra);
   });
 
   it("연출 메모나 전기차를 열차 장면으로 읽지 않는다", () => {

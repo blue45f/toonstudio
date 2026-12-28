@@ -1,3 +1,4 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StoryDirection } from "./story-continuation";
 
 /** 도입·발견·선택은 짧게 묶어도 이어지도록 구성한다. 작가가 적은 사건은 이 예시보다 우선한다. */
@@ -128,9 +129,57 @@ const signal: StoryThread = [
   ["늦은 경고", "두 걸음 앞까지 달려 나간 순간 서 있던 자리가 무너진다.", "“돌아보지 마.”", "방금 한 경고가 잡음 너머로 돌아가고, 다시 종이 두 번 울린다."],
 ];
 
+const shoreline: StoryThread = [
+  ["밀려온 빛", "파도가 빠질 때마다 물속에서 빛이 한 번씩 깜빡인다.", "“방금 봤어?”", "파도가 멎었는데도 불빛이 한 번 더 깜빡인다."],
+  ["세 번, 한 번", "빛이 들어오는 간격에 맞춰 난간을 손끝으로 두드린다.", "“세 번 짧게, 한 번 길게.”", "멀리서 같은 박자로 쇠를 두드리는 소리가 난다."],
+  ["응답", "손으로 불빛을 두 번 가렸다 놓는다.", "“거기 누구 있어요?”", "물 밑에서도 꼭 두 번, 빛이 꺼졌다 켜진다."],
+  ["바닷물이 빠진 자리", "물이 빠지자 검은 바위 사이로 계단이 모습을 드러낸다.", "“저 계단, 어제도 있었나?”", "젖은 발자국이 계단 아래에서 바로 발밑까지 이어져 있다."],
+  ["등 뒤", "물이 빠져나간 자리에 작은 손전등 하나가 놓여 있다.", "“이걸 누가 켠 거지?”", "뒤에서 누군가 두 번, 손전등을 깜빡인다."],
+];
+
+// 앞 사건에 이미 등장했고 다음 사건에도 쓰이는 소품만 잇는다. 뒤의 행동이나 결말은 끌어오지 않는다.
+const props = /(?<![가-힣])(수첩|일기장|공책|편지|초대장|쪽지|사진|엽서|영수증|기차표|승차권|티켓|열쇠|목걸이|반지|회중시계|나침반|팔찌|배지)(?:을|를|에|에서|와|과|의|은|는|이|가|도|만|로|으로|엔|에는|까지|한테)?(?![가-힣])/gu;
+
+export function sharedStoryProp(before: string, after: string) {
+  if (!before || !after) return "";
+  const present = new Set(Array.from(before.matchAll(props), match => match[1]));
+  for (const match of after.matchAll(props)) if (match[1] && present.has(match[1])) return match[1];
+  return "";
+}
+
+export function connectStoryProp(prop: string, direction: StoryDirection, step: number): SceneTurn {
+  const object = resolveJosa`${prop}을(를)`;
+  if (direction === "relationship") {
+    const turns: SceneTurn[] = [
+      ["건네지 못한 말", `${object} 건네려다가 다시 품에 안는다.`, "“얼굴을 보면 무슨 말을 하지?”", "입속으로 몇 번을 연습한 인사가 한숨으로 새어 나온다."],
+      ["망설임", `${prop} 위에 얹은 손을 천천히 뗀다.`, "“그때도 이 말 한마디를 못 했어.”", "돌아서려던 발끝이 다시 앞을 향한다."],
+    ];
+    return turns[step % turns.length]!;
+  }
+  if (direction === "reversal") {
+    return step % 2 === 0
+      ? ["같은 흔적", `${object} 뒤집어 보니 낯익은 흠집이 보인다.`, "“내가 낸 자국이잖아.”", "기억 속의 흠집은 반대쪽에 있다."]
+      : ["비친 모습", `거울 앞에 ${object} 들어 올린다.`, "“이쪽이 맞아.”", "먼저 움직이는 건 거울 속의 손이다."];
+  }
+  if (/^(?:열쇠|목걸이|반지|회중시계|나침반|팔찌|배지)$/u.test(prop)) {
+    return step % 2 === 0
+      ? ["새긴 자국", `빛이 비치는 쪽으로 ${object} 천천히 돌린다.`, "“숫자가 새겨져 있어.”", "손가락으로 문지르자 마지막 숫자가 드러난다."]
+      : ["마지막 숫자", `${prop} 끝에 새겨진 숫자를 손바닥에 옮겨 적는다.`, "“연도가 아니라 시간이야.”", "손바닥에 쓴 시각까지 딱 일 분이 남았다."];
+  }
+  const clues: SceneTurn[] = [
+    ["눌린 글씨", `${object} 빛에 비스듬히 비춰 본다.`, "“여기 뭔가 더 적혀 있어.”", "글씨를 꾹꾹 눌러 쓴 자국이 드러난다."],
+    ["첫 글자", `${prop} 위에 얇은 종이를 대고 연필을 눕혀 문지른다.`, "“한 글자만 더.”", "검게 칠한 종이에 흰 글씨가 떠오른다."],
+    ["거꾸로 읽기", `${object} 거꾸로 돌려 글씨를 다시 읽는다.`, "“이제 보인다.”", "흐릿했던 글자들이 하나의 이름으로 이어진다."],
+  ];
+  return clues[step % clues.length]!;
+}
+
 export function storyThread(direction: StoryDirection, ko: boolean, guided: boolean, clues: readonly string[]) {
   if (guided) return (ko ? bridges : englishBridges)[direction];
-  if (!ko) return english[direction];
+  if (!ko) {
+    const matches = { clue: /\bmap\b/iu, relationship: /message|phone|call/iu, reversal: /shadow/iu };
+    return clues.some(text => matches[direction].test(text)) ? english[direction] : englishBridges[direction];
+  }
   const reunited = clues.some(text => /헤어졌|헤어진|헤어지|이별|다시 만나/u.test(text));
   for (const text of clues) {
     if (/(?:열차|(?<!전)기차|승강장|개찰구|지하철)/u.test(text)) {
@@ -140,13 +189,28 @@ export function storyThread(direction: StoryDirection, ko: boolean, guided: bool
     if (direction === "relationship" && reunited && /카페|커피|아메리카노|라떼|라테/u.test(text)) return cafeReunion;
     if (direction === "clue" && /무전기|수화기|통화|녹음|전화|송신기/u.test(text)) return signal;
   }
-  return korean[direction];
+  const matches = { clue: /(?<![가-힣])지도(?:를|에|가|는|의|에서)?(?![가-힣])/u, relationship: /문자|메시지|대화창|휴대폰|전화/u, reversal: /그림자/u };
+  if (clues.some(text => matches[direction].test(text))) return korean[direction];
+  if (direction === "clue" && clues.some(text => /해변|바닷가|방파제|등대|해안|모래사장|갯바위/u.test(text))) return shoreline;
+  return bridges[direction];
 }
 
 const times = [
   ["동이 트기 전", "Before dawn"], ["한낮", "At noon"], ["해 질 무렵", "At dusk"], ["새벽녘", "At daybreak"],
   ["다음 날", "The next day"], ["잠시 후", "A moment later"], ["어느 늦은 밤", "Late at night"],
 ] as const;
+
+// 긴 묶음의 중간 장면은 앞뒤 핵심 회차에 쓰인 결말과 겹치지 않게 따로 둔다.
+const leads: Record<StoryDirection, readonly string[]> = {
+  clue: ["누군가 서둘러 지운 자국이 보인다.", "처음 본 사람이 이번에는 아는 척을 한다.", "기다리던 대답이 전혀 다른 곳에서 들린다.", "기억과 다른 단 한 곳을 손가락으로 짚는다.", "뒤를 돌아보자 지켜보던 사람이 고개를 돌린다."],
+  relationship: ["조금 전까지 뒤에 있던 발소리가 나란히 들린다.", "작게 흘린 한마디에 상대가 걸음을 멈춘다.", "두 사람이 동시에 입을 열었다가 머쓱하게 웃는다.", "잡힐 듯 말 듯 하던 손이 어느새 가까워진다.", "잊은 줄 알았던 별명이 들린다."],
+  reversal: ["눈앞에서 벌어진 일을 아무도 기억하지 못한다.", "도망치던 쪽에서 도리어 손짓을 한다.", "돌아서자 방금 전과 같은 자리에 서 있다.", "묻기도 전에 정답이 돌아온다.", "낯선 사람이 한 번도 알려 준 적 없는 이름을 부른다."],
+};
+const englishLeads: Record<StoryDirection, readonly string[]> = {
+  clue: ["A hurried erasure comes into view.", "A stranger nods in recognition.", "The answer comes from an unexpected direction.", "One small detail contradicts the memory.", "A watcher turns away."],
+  relationship: ["Their footsteps fall side by side.", "A quiet remark brings them to a stop.", "They speak at once, then laugh.", "Their hands almost touch.", "A long forgotten nickname rings out."],
+  reversal: ["Nobody remembers what just happened.", "The fleeing figure beckons.", "One turn brings them back to the start.", "An answer arrives before the question.", "A stranger knows an unspoken name."],
+};
 
 /** 시작과 결말 사이에 중간 발견을 먼저 배치한다. 긴 이야기에서도 작가가 고른 방향을 유지한다. */
 export function sequenceTurn(main: StoryThread, direction: StoryDirection, index: number, count: number, ko: boolean): SceneTurn {
@@ -160,8 +224,9 @@ export function sequenceTurn(main: StoryThread, direction: StoryDirection, index
 
   const act = positions.filter(at => at < index).length - 1;
   const offset = index - (positions[act] ?? 0) - 1;
-  const [title, action, dialogue] = bridge[(act + offset) % 5] ?? bridge[0];
-  const [, , , hook] = bridge[(act + offset + Math.floor(offset / 5)) % 5] ?? bridge[0];
+  const [title, action, dialogue] = bridge[(act + offset + 2) % bridge.length] ?? bridge[0];
+  const endings = (ko ? leads : englishLeads)[direction];
+  const hook = endings[(act + offset + Math.floor(offset / 5)) % endings.length]!;
   const time = (times[(act * 2 + offset) % times.length] ?? times[0])[ko ? 0 : 1];
   return [`${time} · ${title}`, `${time}, ${action}`, dialogue, hook];
 }

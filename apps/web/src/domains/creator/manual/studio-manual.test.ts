@@ -184,6 +184,7 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "next-episode", 7)).toContain("대본만 삭제");
     expect(searchManual("여러 화 미리 짜기")[0]?.id).toBe("episode-flow");
     expect(step("episode-flow", "episode-sequence", 0)).toContain("한 화 기본 컷 수");
+    expect(step("episode-flow", "episode-sequence", 2)).toContain("편수 조절");
     expect(step("episode-flow", "episode-sequence", 3)).toContain("기획이 하나인 회차 모두 선택");
     expect(step("episode-flow", "episode-sequence", 4)).toContain("여러 화 컷 추가 취소");
     const cutTools = step("getting-started", "page-cut-count", 0);

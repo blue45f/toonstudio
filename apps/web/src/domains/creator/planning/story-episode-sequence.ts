@@ -6,8 +6,8 @@ import {
 } from "./story-continuation";
 import { nextScriptQuote } from "./story-beats/story-script-parser";
 import { minimumPanelCount, previewStoryPanelCount } from "./story-panel-count";
-import { sequenceTurn, storyThread } from "./story-sequence-scenes";
-import { readStudioStorySceneSources } from "./studio-story-scene-source";
+import { connectStoryProp, sequenceTurn, sharedStoryProp, storyThread } from "./story-sequence-scenes";
+import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export interface EpisodeSequenceInput {
   readonly source: StoryContinuationSource;
@@ -59,14 +59,25 @@ function closing(body: string) {
   return storyEnding({ body, title: "", number: 1, synopsis: "", logline: "" }, true);
 }
 
+function episodeSetting(body: string) {
+  const context = readLastStoryScene(body);
+  if (!context.location || !/^(?:마지막 순간|Final moment|마무리|Closing)$/iu.test(context.location)) return context;
+  const { headings } = readStudioStorySceneSources(body);
+  const previous = readLastStoryScene(body.slice(0, headings.at(-1)?.start));
+  return {
+    speaker: context.speaker || previous.speaker,
+    location: matchNamedStudioScene(headings[0]?.heading ?? "")?.location ?? null,
+  };
+}
+
 function writeEpisode(
   input: EpisodeSequenceInput, index: number, opening: string, lead: string, place: string, event: string,
-  thread: ReturnType<typeof storyThread>,
+  turn: ReturnType<typeof sequenceTurn>,
 ) {
-  const { source, ko, direction, count } = input;
+  const { source, ko, count } = input;
   const number = source.number + index;
   const finale = index === count - 1 ? input.finale.trim() : "";
-  const [title, action, dialogue, hook] = sequenceTurn(thread, direction, index, count, ko);
+  const [title, action, dialogue, hook] = turn;
   const subject = ko ? resolveJosa`${lead || "주인공"}은(는)` : lead || "The lead";
   const reactions = ko ? [
     "잠시 숨을 고르고 고개를 든다.", "눈앞의 광경을 놓치지 않으려 발걸음을 늦춘다.",
@@ -109,28 +120,55 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput): SequenceEntry
   let opening = storyEnding(source, true);
   const guided = Boolean(input.events.trim() || input.finale.trim() || planned?.size);
   if (!opening && !events.some(Boolean) && !input.finale.trim() && !planned?.size) return [];
-  const { speaker, location } = readLastStoryScene(source.body);
-  const lead = input.lead.trim() || speaker || "";
-  const place = location || (ko ? "그 자리" : "Same place");
+  const { speaker, location } = episodeSetting(source.body);
+  const chosenLead = input.lead.trim();
+  let lead = chosenLead || speaker || "";
+  let place = location || (ko ? "그 자리" : "Same place");
   const thread = storyThread(input.direction, ko, guided, [
     source.nextOpening ?? "", location ?? "", opening, recentScript(source.body, 700), source.synopsis.slice(-300), source.logline,
   ]);
   const rows: SequenceEntry[] = [];
+  let previousEvent = opening, gap = 0;
   for (let i = 0; i < count; i++) {
     const number = source.number + i;
     const plan = planned?.get(number);
     const event = events[i] ?? "";
     if (plan && (event || (i === count - 1 && input.finale.trim()))) return [];
+    const nextEvent = events.slice(i + 1).find(Boolean) || input.finale;
+    const prop = ko && !event && !plan ? sharedStoryProp(previousEvent, nextEvent) : "";
+    const turn = prop ? connectStoryProp(prop, input.direction, gap) : sequenceTurn(thread, input.direction, i, count, ko);
     const { draft, linkedOpening, summary: key } = plan ? { draft: plan, linkedOpening: undefined, summary: undefined }
-      : writeEpisode(input, i, opening, lead, place, event, thread);
+      : writeEpisode(input, i, opening, lead, place, event, turn);
     const result = reviewScript(draft.body);
     const saved = plan?.targetCutCount;
     const target = saved !== undefined && Number.isSafeInteger(saved) && saved > 0 ? saved : input.defaultPanels;
     const summary = input.defaultPanels === 1 && key ? key : result.summary;
     rows.push({ number, draft, ...result, summary, count: String(target ?? result.analysis.beats.length), linkedOpening });
     opening = closing(draft.body);
+    if (plan) {
+      const context = episodeSetting(plan.body);
+      lead = chosenLead || context.speaker || lead;
+      place = context.location || place;
+    }
+    if (event || plan) { previousEvent = event || opening; gap = 0; }
+    else gap++;
   }
   return rows;
+}
+
+/** 수를 줄일 때 기존 행은 유지한다. 다시 늘리면 남겨 둔 화를 먼저 쓰고, 모자란 분량만 이어 쓴다. */
+export function extendEpisodeSequence(
+  rows: readonly SequenceEntry[], count: number, options: Pick<EpisodeSequenceInput, "lead" | "direction" | "ko" | "defaultPanels">,
+): readonly SequenceEntry[] {
+  const last = rows.at(-1);
+  if (!last || !Number.isSafeInteger(count) || count > MAX_STORY_CHAPTERS || count <= rows.length) return rows;
+  const source = { ...last.draft, logline: "", synopsis: "", number: last.number + 1 };
+  const opening = closing(last.draft.body);
+  if (!opening) return rows;
+  const tail = draftEpisodeSequence({ ...options, source, count: count - rows.length, events: "", finale: "" });
+  const first = tail[0];
+  if (first && first.draft.body.split("\n")[1] === opening) tail[0] = { ...first, linkedOpening: opening };
+  return [...rows, ...tail];
 }
 
 export function replaceSequenceEvent(row: SequenceEntry, text: string) {

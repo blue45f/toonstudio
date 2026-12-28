@@ -57,6 +57,9 @@ export async function checkEpisodeSequence(page: Page, info: TestInfo) {
   await expect(body).toHaveValue(/막차가 벌써 떠났어[?][\s\S]*기차표 뒤에 편지가 있다/u);
   await outline.getByRole("button", { name: "4화 편집" }).click();
   await expect(body).toHaveValue(/편지의 주인을 찾는다/u);
+  if (page.viewportSize()!.width < 640) {
+    await expect(planner.getByRole("heading", { name: "4화 대본 편집" })).toBeInViewport();
+  }
   await planner.getByRole("textbox", { name: "초안 제목" }).fill("4화 · 편지의 주인");
   await planner.getByRole("textbox", { name: "이 화의 핵심 사건" }).fill("소연이 편지 봉투를 내민다.");
   await expect(body).toHaveValue(/소연이 편지 봉투를 내민다/u);
@@ -68,6 +71,19 @@ export async function checkEpisodeSequence(page: Page, info: TestInfo) {
   await checkPage(page, info, "다섯 화 목차와 개별 컷 수", surface);
   await body.evaluate(el => el.scrollIntoView({ block: "center" }));
   await checkPage(page, info, "네 번째 화 대본 수정", surface);
+  await planner.locator("summary").filter({ hasText: "편수 조절" }).click();
+  await planner.getByRole("spinbutton", { name: "전체 편수" }).fill("2");
+  await planner.getByRole("button", { name: "편수 적용" }).click();
+  await expect(outline.getByRole("button")).toHaveCount(2);
+  await expect(planner.getByText("2편 · 총 20컷")).toBeVisible();
+  const restore = planner.getByRole("button", { name: "5편으로 복원" });
+  await restore.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await checkPage(page, info, "두 편만 남긴 뒤 복원", surface);
+  await restore.click();
+  await expect(outline.getByRole("button")).toHaveCount(5);
+  await outline.getByRole("button", { name: "4화 편집" }).click();
+  await expect(body).toHaveValue(edited);
+  await expect(planner.getByText("5편 · 총 54컷")).toBeVisible();
   await outline.getByRole("button", { name: "5화 편집" }).click();
   expect((await body.inputValue()).split("\n")[1]).toContain("다음 역에서 만나.");
   await outline.getByRole("button", { name: "6화 편집" }).click();
