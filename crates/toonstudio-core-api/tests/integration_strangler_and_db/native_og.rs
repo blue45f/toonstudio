@@ -1,5 +1,16 @@
 // Native OG crawler contracts; included by integration_strangler_and_db.rs.
 
+// 실제 HTTP 응답은 크롤러 분기 외에 압축과 CORS 미들웨어의 캐시 조건도 포함한다.
+fn assert_public_og_vary(header: Option<&str>) {
+    let mut fields: Vec<_> = header
+        .expect("공개 OG 응답의 Vary 헤더")
+        .split(',')
+        .map(|field| field.trim().to_ascii_lowercase())
+        .collect();
+    fields.sort_unstable();
+    assert_eq!(fields, ["accept-encoding", "origin", "user-agent"]);
+}
+
 #[test]
 fn native_ranking_og_preserves_both_public_crawler_metadata_contracts() {
     let (_app, handle) = spawn_server(base_config());
@@ -36,7 +47,7 @@ fn native_ranking_og_preserves_both_public_crawler_metadata_contracts() {
             res.header("cache-control"),
             Some("public, max-age=300, s-maxage=86400")
         );
-        assert_eq!(res.header("vary"), Some("User-Agent"));
+        assert_public_og_vary(res.header("vary"));
         assert_eq!(res.header("x-robots-tag"), None);
         let html = res.text();
         for expected in [
@@ -81,7 +92,10 @@ fn native_ranking_og_preserves_both_public_crawler_metadata_contracts() {
         &[],
     );
     assert_eq!(both.status, 200);
-    assert_eq!(both.header("x-toonstudio-og-source"), Some("render-core:public"));
+    assert_eq!(
+        both.header("x-toonstudio-og-source"),
+        Some("render-core:public")
+    );
     assert!(both.text().contains("툰스튜디오 통합 랭킹 · 툰스튜디오"));
 
     let browser = client.send(
@@ -92,21 +106,30 @@ fn native_ranking_og_preserves_both_public_crawler_metadata_contracts() {
     );
     assert_eq!(browser.status, 200);
     assert_eq!(browser.header("cache-control"), Some("no-store"));
-    assert_eq!(browser.header("x-toonstudio-og-source"), Some("render-core:site"));
+    assert_eq!(
+        browser.header("x-toonstudio-og-source"),
+        Some("render-core:site")
+    );
     let market = client.send(
         "GET",
         "/api/og?marketPage=home&publicPath=%2Franking&staticPage=ranking",
         &[("User-Agent", "Twitterbot/1.0")],
         &[],
     );
-    assert_eq!(market.header("x-toonstudio-og-source"), Some("render-core:market"));
+    assert_eq!(
+        market.header("x-toonstudio-og-source"),
+        Some("render-core:market")
+    );
     let other_public = client.send(
         "GET",
         "/api/og?publicPath=%2Fexplore&staticPage=ranking",
         &[("User-Agent", "Twitterbot/1.0")],
         &[],
     );
-    assert_eq!(other_public.header("x-toonstudio-og-source"), Some("render-core:public"));
+    assert_eq!(
+        other_public.header("x-toonstudio-og-source"),
+        Some("render-core:public")
+    );
     assert!(other_public.text().contains("툰스튜디오 /explore"));
     for target in [
         "/api/og?publicPath=%2Franking%2Fmissing&staticPage=ranking",
@@ -115,7 +138,10 @@ fn native_ranking_og_preserves_both_public_crawler_metadata_contracts() {
         let missing = client.send("GET", target, &[("User-Agent", "Twitterbot/1.0")], &[]);
         assert_eq!(missing.status, 404);
         assert_eq!(missing.header("cache-control"), Some("no-store"));
-        assert_eq!(missing.header("x-robots-tag"), Some("noindex,nofollow,noarchive"));
+        assert_eq!(
+            missing.header("x-robots-tag"),
+            Some("noindex,nofollow,noarchive")
+        );
     }
     drop(client);
     handle.shutdown();
@@ -135,17 +161,68 @@ fn native_author_og_reads_real_indexed_author_and_artist_works() {
             "author": "서연", "artist": "민호%20", "genres": ["액션", "코미디"],
             "coverImage": "http://example.test/cover.png",
         }),
-    ].into_iter().map(|value| serde_json::from_value(value).expect("indexed catalog work")).collect();
+    ]
+    .into_iter()
+    .map(|value| serde_json::from_value(value).expect("indexed catalog work"))
+    .collect();
     app.state().catalog.seed_for_test(titles);
     let mut client = KeepAliveClient::connect(handle.addr());
     let origin = "https://www.toonstudio.cloud";
     let cases = [
-        ("/api/og?authorName=%EC%84%9C%EC%97%B0", "서연", "%EC%84%9C%EC%97%B0", 2, "공포 · 드라마 · 로맨스 · 액션", "/covers/first.png", false),
-        ("/api/og?authorName=%E1%84%89%E1%85%A5%E1%84%8B%E1%85%A7%E1%86%AB", "서연", "%EC%84%9C%EC%97%B0", 2, "공포 · 드라마 · 로맨스 · 액션", "/covers/first.png", false),
-        ("/api/og?publicPath=%2Fauthor%2F%25EC%2584%259C%25EC%2597%25B0", "서연", "%EC%84%9C%EC%97%B0", 2, "공포 · 드라마 · 로맨스", "/covers/first.png", true),
-        ("/api/og?publicPath=%2Fauthor%2F%EC%84%9C%EC%97%B0", "서연", "%EC%84%9C%EC%97%B0", 2, "공포 · 드라마 · 로맨스", "/covers/first.png", true),
-        ("/api/og?authorName=%EB%AF%BC%ED%98%B8%2520", "민호%20", "%EB%AF%BC%ED%98%B8%2520", 1, "액션 · 코미디", "/brand/toonstudio-og.png", false),
-        ("/api/og?publicPath=%2Fauthor%2F%25EB%25AF%25BC%25ED%2598%25B8%252520", "민호%20", "%EB%AF%BC%ED%98%B8%2520", 1, "액션 · 코미디", "/og-web.png", true),
+        (
+            "/api/og?authorName=%EC%84%9C%EC%97%B0",
+            "서연",
+            "%EC%84%9C%EC%97%B0",
+            2,
+            "공포 · 드라마 · 로맨스 · 액션",
+            "/covers/first.png",
+            false,
+        ),
+        (
+            "/api/og?authorName=%E1%84%89%E1%85%A5%E1%84%8B%E1%85%A7%E1%86%AB",
+            "서연",
+            "%EC%84%9C%EC%97%B0",
+            2,
+            "공포 · 드라마 · 로맨스 · 액션",
+            "/covers/first.png",
+            false,
+        ),
+        (
+            "/api/og?publicPath=%2Fauthor%2F%25EC%2584%259C%25EC%2597%25B0",
+            "서연",
+            "%EC%84%9C%EC%97%B0",
+            2,
+            "공포 · 드라마 · 로맨스",
+            "/covers/first.png",
+            true,
+        ),
+        (
+            "/api/og?publicPath=%2Fauthor%2F%EC%84%9C%EC%97%B0",
+            "서연",
+            "%EC%84%9C%EC%97%B0",
+            2,
+            "공포 · 드라마 · 로맨스",
+            "/covers/first.png",
+            true,
+        ),
+        (
+            "/api/og?authorName=%EB%AF%BC%ED%98%B8%2520",
+            "민호%20",
+            "%EB%AF%BC%ED%98%B8%2520",
+            1,
+            "액션 · 코미디",
+            "/brand/toonstudio-og.png",
+            false,
+        ),
+        (
+            "/api/og?publicPath=%2Fauthor%2F%25EB%25AF%25BC%25ED%2598%25B8%252520",
+            "민호%20",
+            "%EB%AF%BC%ED%98%B8%2520",
+            1,
+            "액션 · 코미디",
+            "/og-web.png",
+            true,
+        ),
     ];
     for (target, name, encoded_name, count, genres, image_path, public) in cases {
         let res = client.send("GET", target, &[("User-Agent", "Twitterbot/1.0")], &[]);
@@ -153,12 +230,26 @@ fn native_author_og_reads_real_indexed_author_and_artist_works() {
         let title = format!("{name} 작가 · 툰스튜디오");
         let description = format!("{name} 작가의 작품 {count}편 · {genres}");
         let image = format!("{origin}{image_path}");
-        let alt = if public { format!("{name} 작가 작품") } else { format!("{name} 작가 작품 모음") };
+        let alt = if public {
+            format!("{name} 작가 작품")
+        } else {
+            format!("{name} 작가 작품 모음")
+        };
         let og_type = if public { "website" } else { "profile" };
         assert_eq!(res.status, 200, "{target}");
-        assert_eq!(res.header("x-toonstudio-og-source"), Some(if public { "render-core:public" } else { "render-core:catalog-author" }));
-        assert_eq!(res.header("cache-control"), Some("public, max-age=300, s-maxage=86400"));
-        assert_eq!(res.header("vary"), Some("User-Agent"));
+        assert_eq!(
+            res.header("x-toonstudio-og-source"),
+            Some(if public {
+                "render-core:public"
+            } else {
+                "render-core:catalog-author"
+            })
+        );
+        assert_eq!(
+            res.header("cache-control"),
+            Some("public, max-age=300, s-maxage=86400")
+        );
+        assert_public_og_vary(res.header("vary"));
         assert_eq!(res.header("x-robots-tag"), None);
         let html = res.text();
         for expected in [
@@ -177,14 +268,18 @@ fn native_author_og_reads_real_indexed_author_and_artist_works() {
         let structured = html
             .split_once(r#"<script type="application/ld+json">"#)
             .and_then(|(_, body)| body.split_once("</script>"))
-            .expect("author structured data").0;
+            .expect("author structured data")
+            .0;
         let expected = if public {
             json!({ "@context": "https://schema.org", "@type": "ProfilePage", "name": format!("{name} 작가"), "description": description, "url": url })
         } else {
             json!({ "@context": "https://schema.org", "@type": "CollectionPage", "name": alt, "description": description, "url": url,
                 "about": { "@type": "Person", "name": name }, "numberOfItems": count })
         };
-        assert_eq!(serde_json::from_str::<serde_json::Value>(structured).expect("valid author JSON-LD"), expected);
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(structured).expect("valid author JSON-LD"),
+            expected
+        );
     }
     for target in [
         "/api/og?authorName=",
@@ -194,7 +289,10 @@ fn native_author_og_reads_real_indexed_author_and_artist_works() {
         let res = client.send("GET", target, &[("User-Agent", "Twitterbot/1.0")], &[]);
         assert_eq!(res.status, 404);
         assert_eq!(res.header("cache-control"), Some("no-store"));
-        assert_eq!(res.header("x-robots-tag"), Some("noindex,nofollow,noarchive"));
+        assert_eq!(
+            res.header("x-robots-tag"),
+            Some("noindex,nofollow,noarchive")
+        );
     }
     drop(client);
     handle.shutdown();
