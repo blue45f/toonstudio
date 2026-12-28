@@ -288,11 +288,15 @@ describe("카메라 회전과 표면 편집의 포인터 검사", () => {
       if (!(mesh instanceof THREE.Mesh)) throw new Error("광선으로 검사할 메시가 없습니다.");
       // 먼저 클릭해 경계 계산을 마친 뒤 Three가 삼각형 하나당 읽는 정점 세 개를 센다.
       expect(await scene.clickCenter()).toEqual([id]);
-      const read = mesh.getVertexPosition.bind(mesh);
+      const read = mesh.getVertexAttribute.bind(mesh);
       let vertices = 0;
-      mesh.getVertexPosition = (index, target) => {
-        vertices++;
-        return read(index, target);
+      mesh.getVertexAttribute = <T extends THREE.Vector2 | THREE.Vector3 | THREE.Vector4>(
+        name: string, index: number, target: T,
+      ): T => {
+        // 교차점의 UV와 법선도 같은 경로로 읽으므로 위치만 센다.
+        if (name === "position") vertices++;
+        read(name, index, target);
+        return target;
       };
       const drag = () => {
         vertices = 0;
