@@ -8,7 +8,7 @@
  */
 
 import { Download, FolderPlus, Layers, Loader2, MapPin, Package, PersonStanding, Scissors } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type ReactElement } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type ReactElement } from "react";
 
 import {
   SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
@@ -48,6 +48,7 @@ import {
 } from "./slimsam-prop-extractor";
 import { StudioReverseBatchFactoryTab } from "./StudioReverseBatchFactoryTab";
 import { StudioReverseLocationsTab } from "./StudioReverseLocationsTab";
+import { StudioSerialPropRegistrationNotice } from "./StudioSerialPropRegistrationNotice";
 import {
   REF_POSE_LIMITATION_NOTICE_KO,
   listUserPosePresets,
@@ -94,6 +95,8 @@ function serialWriteDbToKvStore(
     },
   };
 }
+
+const EMPTY_ASSETS: readonly never[] = Object.freeze([]);
 
 const PROGRESS_LABELS: Readonly<Record<string, string>> = Object.freeze({
   validating: "원본 형식과 권리 확인 상태를 점검하고 있어요…",
@@ -146,10 +149,36 @@ export function StudioReverseAssetKitPanel({
   const [extracted, setExtracted] = useState<ExtractedPropResult | null>(null);
 
   // 공유 저장 데이터(로케이션 · 스탬프 · 포즈 · 역자산 메타)
-  const [stamps, setStamps] = useState<readonly ExtractedPropResult[]>([]);
-  const [locations, setLocations] = useState<readonly RecurringLocationRecord[]>([]);
-  const [poses, setPoses] = useState<readonly UserPosePresetRecord[]>([]);
-  const [serialBgAssets, setSerialBgAssets] = useState<readonly SerialReverseAssetMetadata[]>([]);
+  // A previous store's asynchronous completion must not update a new editor context.
+  const stores = useMemo(() => ({ stampStore, locationStore, poseStore, serialStore }),
+    [stampStore, locationStore, poseStore, serialStore]);
+  const activeStores = useRef<typeof stores | null>(null);
+  useLayoutEffect(() => {
+    activeStores.current = stores;
+    return () => { if (activeStores.current === stores) activeStores.current = null; };
+  }, [stores]);
+  const ownsStoreCompletion = () => activeStores.current === stores;
+  const [loadedStores, setLoadedStores] = useState<typeof stores | null>(null);
+  const [savedStamps, setStamps] = useState<readonly ExtractedPropResult[]>([]);
+  const [savedLocations, setLocations] = useState<readonly RecurringLocationRecord[]>([]);
+  const [savedPoses, setPoses] = useState<readonly UserPosePresetRecord[]>([]);
+  const [savedBackgrounds, setSerialBgAssets] = useState<readonly SerialReverseAssetMetadata[]>([]);
+  const storesReady = loadedStores === stores;
+  const stamps = storesReady ? savedStamps : EMPTY_ASSETS;
+  const locations = storesReady ? savedLocations : EMPTY_ASSETS;
+  const poses = storesReady ? savedPoses : EMPTY_ASSETS;
+  const serialBgAssets = storesReady ? savedBackgrounds : EMPTY_ASSETS;
+
+  const serialNoticeStore = useMemo<(StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase) | undefined>(() => {
+    const kv = serialWriteDbToKvStore(serialStore);
+    if (!serialStore || !kv) return undefined;
+    return {
+      ...kv,
+      kvGet: (namespace, key) => serialStore.kvGet(namespace, key),
+      kvCompareAndSet: (namespace, key, expected, next) =>
+        serialStore.kvCompareAndSet(namespace, key, expected, next),
+    };
+  }, [serialStore]);
 
   // 인계 키트 ZIP 상태
   const [workTitle, setWorkTitle] = useState(initialWorkTitle);
@@ -157,23 +186,28 @@ export function StudioReverseAssetKitPanel({
   const [worldviewMd, setWorldviewMd] = useState(initialWorldviewMarkdown);
   const [bundleMode, setBundleMode] = useState<ExportRightsGateMode>("commercial");
   const [backupAck, setBackupAck] = useState(false);
-  const [bundling, setBundling] = useState(false);
+  const [bundlingOwner, setBundlingOwner] = useState<typeof stores | null>(null);
+  const bundling = bundlingOwner === stores;
 
-  const reloadStores = useCallback(async () => {
+  const reloadStores = useCallback(async (isCurrent: () => boolean = () => true) => {
     const [nextStamps, nextLocations, nextPoses, nextBg] = await Promise.all([
       listExtractedPropStamps(stampStore).catch(() => []),
       listRecurringLocations(locationStore).catch(() => []),
       listUserPosePresets(poseStore).catch(() => []),
       listSerialReverseAssetMetadata("serial-bg", serialWriteDbToKvStore(serialStore)).catch(() => []),
     ]);
+    if (!isCurrent() || activeStores.current !== stores) return;
+    setLoadedStores(stores);
     setStamps(nextStamps);
     setLocations(nextLocations);
     setPoses(nextPoses);
     setSerialBgAssets(nextBg);
-  }, [locationStore, poseStore, serialStore, stampStore]);
+  }, [locationStore, poseStore, serialStore, stampStore, stores]);
 
   useEffect(() => {
-    void reloadStores();
+    let current = true;
+    void reloadStores(() => current);
+    return () => { current = false; };
   }, [reloadStores]);
 
   const kitInput = useMemo(
@@ -352,15 +386,19 @@ export function StudioReverseAssetKitPanel({
   }
 
   async function handleSaveStamp(): Promise<void> {
-    if (!extracted) return;
+    if (!extracted || !storesReady || !ownsStoreCompletion()) return;
     setErrorMsg(null);
     try {
       const saved = await saveExtractedPropStamp(extracted, { store: stampStore, serialStore });
+      if (!ownsStoreCompletion()) return;
       setStamps((prev) => [saved, ...prev.filter((item) => item.stampId !== saved.stampId)]);
       onStampSaved?.(saved);
       setStatus(`"${saved.name}" 스탬프를 내 추출 스탬프함에 저장했어요.`);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "스탬프를 저장하지 못했어요.");
+      if (ownsStoreCompletion()) {
+        setErrorMsg(cause instanceof Error ? cause.message : "스탬프를 저장하지 못했어요.");
+        void reloadStores();
+      }
     }
   }
 
@@ -385,10 +423,12 @@ export function StudioReverseAssetKitPanel({
   }
 
   async function handleDownloadBundle(): Promise<void> {
+    if (!storesReady || !ownsStoreCompletion() || bundling || !kitPlan.gate.canExport) return;
     setErrorMsg(null);
-    setBundling(true);
+    setBundlingOwner(stores);
     try {
       const result = await bundleReverseAssetKitZip(kitInput);
+      if (!ownsStoreCompletion()) return;
       const buffer = new ArrayBuffer(result.zipBytes.byteLength);
       new Uint8Array(buffer).set(result.zipBytes);
       const blob = new Blob([buffer], { type: "application/zip" });
@@ -402,9 +442,9 @@ export function StudioReverseAssetKitPanel({
       }
       setStatus(`"${result.fileName}"(${result.fileCount}개 파일 · ${formatBytes(result.totalBytes)})을 만들었어요.`);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "인계 키트 ZIP을 만들지 못했어요.");
+      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "인계 키트 ZIP을 만들지 못했어요.");
     } finally {
-      setBundling(false);
+      setBundlingOwner(owner => owner === stores ? null : owner);
     }
   }
 
@@ -438,6 +478,11 @@ export function StudioReverseAssetKitPanel({
         ))}
       </div>
 
+      <StudioSerialPropRegistrationNotice
+        stamps={stamps}
+        stampStore={stampStore}
+        serialStore={serialNoticeStore}
+      />
       {tab === "extract" ? (
         <div role="tabpanel" aria-label="소품 추출" className="space-y-3">
           <p className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2">
@@ -523,7 +568,7 @@ export function StudioReverseAssetKitPanel({
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" onClick={() => void handleSaveStamp()}
+                <button type="button" onClick={() => void handleSaveStamp()} disabled={!storesReady}
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2">
                   <FolderPlus size={14} aria-hidden />스탬프로 저장
                 </button>
@@ -542,10 +587,10 @@ export function StudioReverseAssetKitPanel({
           serialStore={serialStore}
           locationStore={locationStore}
           batchDeps={batchDeps}
-          onBatchSaved={() => void reloadStores()}
+          onBatchSaved={() => { if (ownsStoreCompletion()) void reloadStores(); }}
           onOpenBg3dHref={onOpenBg3dHref}
-          onStatusMessage={setStatus}
-          onErrorMessage={setErrorMsg}
+          onStatusMessage={(message) => { if (ownsStoreCompletion()) setStatus(message); }}
+          onErrorMessage={(message) => { if (ownsStoreCompletion()) setErrorMsg(message); }}
         />
       ) : null}
 
@@ -554,10 +599,10 @@ export function StudioReverseAssetKitPanel({
           locations={locations}
           serialBgAssets={serialBgAssets}
           locationStore={locationStore}
-          onLocationsChange={setLocations}
+          onLocationsChange={(next) => { if (ownsStoreCompletion()) setLocations(next); }}
           onOpenBg3dHref={onOpenBg3dHref}
-          onStatusMessage={setStatus}
-          onErrorMessage={setErrorMsg}
+          onStatusMessage={(message) => { if (ownsStoreCompletion()) setStatus(message); }}
+          onErrorMessage={(message) => { if (ownsStoreCompletion()) setErrorMsg(message); }}
         />
       ) : null}
 
@@ -604,7 +649,7 @@ export function StudioReverseAssetKitPanel({
           <button
             type="button"
             data-testid="reverse-kit-download-zip"
-            disabled={!kitPlan.gate.canExport || bundling}
+            disabled={!storesReady || !kitPlan.gate.canExport || bundling}
             onClick={() => void handleDownloadBundle()}
             className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45"
           >

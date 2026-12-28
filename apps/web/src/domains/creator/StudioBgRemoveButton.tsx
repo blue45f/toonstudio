@@ -201,7 +201,7 @@ export function StudioBgRemoveButton({
         >
           <span className="inline-flex items-center gap-1.5">
             <ArchiveRestore size={14} className="text-accent" aria-hidden />
-            역자산화 · 내 소재 · 3D 보내기
+            {bt("역자산화 · 내 소재 · 3D 보내기", "Save to library · My assets · Send to 3D")}
           </span>
           <ChevronDown
             size={14}
@@ -217,7 +217,7 @@ export function StudioBgRemoveButton({
             <Suspense
               fallback={
                 <p role="status" className="rounded-lg border border-line bg-card/50 px-3 py-2 text-xs text-fg-3">
-                  역자산화 도구를 불러오는 중이에요…
+                  {bt("역자산화 도구를 불러오는 중이에요…", "Loading asset tools…")}
                 </p>
               }
             >

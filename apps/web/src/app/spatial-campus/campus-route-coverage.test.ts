@@ -51,6 +51,15 @@ describe("campus route authority coverage", () => {
     expect(campusBinding("labs-picture-book-reader", "/read/picture-book/visual-audit"))
       .toEqual({ routeId: "labs-picture-book-reader", districtId: "library", surface: "room", private: false });
   });
+  it("분기 웹툰의 공개 주소는 도서관에 연결하고 기기 미리보기는 작가에게만 남긴다", () => {
+    const id = "labs-branching-reader";
+    const path = "/read/branching/visual-audit";
+    expect(routes.find(route => route.id === id)?.path).toBe("/read/branching/:graphId");
+    expect(campusBinding(id, path)).toEqual({ routeId: id, districtId: "library", surface: "room", private: false });
+    const preview = campusBinding(id, path, "?page=1&preview=local");
+    expect(preview).toMatchObject({ districtId: "library", surface: "protected", private: true });
+    expect(campusOwnsFrame(preview)).toBe(false);
+  });
   it("keeps story tools private and the community participation route public", () => {
     expect(campusBinding("creator-story-tools", "/studio/story-tools"))
       .toEqual({ routeId: "creator-story-tools", districtId: "atelier", surface: "room", private: true });

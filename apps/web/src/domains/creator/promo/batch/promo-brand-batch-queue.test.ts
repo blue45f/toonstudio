@@ -6,6 +6,7 @@ import {
   exportCutsMovingWebtoon,
 } from "../../browser-creation-tools/webcodecs-cuts-exporter";
 import { emptyPromoProject, type PromoProject } from "../promo-model";
+import * as promoFrameExport from "../promo-frame-export";
 import {
   applyBrandAndLocaleToPromoProject,
   buildPromoBrandBatchZipBytes,
@@ -560,5 +561,106 @@ describe("promo-brand-batch-queue", () => {
       ),
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(abortCloseCount).toBe(1);
+  });
+
+  it("기본 VP8 출력은 vp8, 외부 렌더러의 미확인 코덱은 null, 명시적 codecs는 그대로 기록한다", async () => {
+    const project = sampleProject();
+    const origDocument = globalThis.document;
+    const origVideoFrame = (globalThis as Record<string, unknown>).VideoFrame;
+    const origVideoEncoder = (globalThis as Record<string, unknown>).VideoEncoder;
+
+    const fakeCtx = {
+      save: vi.fn(), restore: vi.fn(), createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fillRect: vi.fn(), fillText: vi.fn(), measureText: vi.fn(() => ({ width: 20 })),
+      beginPath: vi.fn(), rect: vi.fn(), clip: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
+      stroke: vi.fn(), arc: vi.fn(), fill: vi.fn(), drawImage: vi.fn(),
+      getContextAttributes: vi.fn(() => ({ alpha: false })),
+      fillStyle: "", strokeStyle: "", font: "", textAlign: "center", textBaseline: "middle",
+      shadowColor: "", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, globalAlpha: 1,
+      lineWidth: 1, direction: "ltr", canvas: null as unknown,
+    };
+    const fakeCanvas = { width: 0, height: 0, getContext: vi.fn(() => fakeCtx) };
+    fakeCtx.canvas = fakeCanvas;
+
+    class SimpleVideoFrame {
+      close() { /* no-op */ }
+    }
+    class SimpleVideoEncoder {
+      static async isConfigSupported() { return { supported: true }; }
+      private readonly outputCb: (chunk: { readonly byteLength: number }) => void;
+      constructor(init: { readonly output: (chunk: { readonly byteLength: number }) => void }) {
+        this.outputCb = init.output;
+      }
+      configure() { /* no-op */ }
+      encode() { this.outputCb({ byteLength: 256 }); }
+      async flush() { /* no-op */ }
+      close() { /* no-op */ }
+    }
+
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { hidden: false, createElement: vi.fn(() => fakeCanvas) },
+    });
+    Object.defineProperty(globalThis, "VideoFrame", { configurable: true, value: SimpleVideoFrame });
+    Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: SimpleVideoEncoder });
+
+    try {
+      const jobs = planPromoBrandBatchJobs({
+        brands: [brandOption("k1", "CodecBrand")],
+        locales: ["ko"],
+        ratios: ["9:16"],
+      });
+
+      // 1) 외부 WebM 렌더러가 코덱을 명시하지 않으면 추측하지 않는다.
+      const webmPlainOut = await runPromoBrandBatchQueue(jobs, project, {
+        preferredCodec: "h264",
+        maxSimulatedFrames: 1,
+        renderWebCodecsVideo: async () => new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "video/webm" }),
+      });
+      expect(webmPlainOut[0]?.result?.backend).toBe("webcodecs");
+      expect(webmPlainOut[0]?.result?.codecString).toBeNull();
+      const packed = await buildPromoBrandBatchZipBytes(webmPlainOut);
+      const unzipped = unzipSync(packed.zipBytes);
+      const manifest = JSON.parse(new TextDecoder().decode(unzipped["batch-manifest.json"])) as {
+        jobs: Array<{ codecString: string | null }>;
+      };
+      expect(manifest.jobs[0]?.codecString).toBeNull();
+
+      const renderDefault = vi.spyOn(promoFrameExport, "exportPromoFrames").mockResolvedValue(
+        new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "video/webm" }),
+      );
+      try {
+        const defaultOut = await runPromoBrandBatchQueue(jobs, project, { preferredCodec: "h264", maxSimulatedFrames: 1 });
+        expect(renderDefault).toHaveBeenCalledOnce();
+        expect(defaultOut[0]?.result?.codecString).toBe("vp8");
+      } finally {
+        renderDefault.mockRestore();
+      }
+
+      // 2) 명시적 codecs="vp09.00.10.08" 보존
+      const vp9Out = await runPromoBrandBatchQueue(jobs, project, {
+        preferredCodec: "h264",
+        maxSimulatedFrames: 1,
+        renderWebCodecsVideo: async () =>
+          new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: 'video/webm; codecs="vp09.00.10.08"' }),
+      });
+      expect(vp9Out[0]?.result?.codecString).toBe("vp09.00.10.08");
+
+      // 3) 명시적 MP4 codecs="avc1.42e01e" 보존 (Blob.type 표준 소문자 정규화)
+      const mp4Out = await runPromoBrandBatchQueue(jobs, project, {
+        preferredCodec: "h264",
+        maxSimulatedFrames: 1,
+        renderWebCodecsVideo: async () =>
+          new Blob([new Uint8Array([0x00, 0x00, 0x00, 0x18])], { type: 'video/mp4; codecs="avc1.42e01e"' }),
+      });
+      expect(mp4Out[0]?.result?.videoExtension).toBe("mp4");
+      expect(mp4Out[0]?.result?.codecString).toBe("avc1.42e01e");
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: origDocument });
+      if (origVideoFrame === undefined) Reflect.deleteProperty(globalThis, "VideoFrame");
+      else Object.defineProperty(globalThis, "VideoFrame", { configurable: true, value: origVideoFrame });
+      if (origVideoEncoder === undefined) Reflect.deleteProperty(globalThis, "VideoEncoder");
+      else Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: origVideoEncoder });
+    }
   });
 });

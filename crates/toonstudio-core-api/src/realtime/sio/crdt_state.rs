@@ -20,9 +20,13 @@ use crate::realtime::crdt_bridge::{
     decode_tscr_envelope, CrdtRoomState, TscrEnvelope, TscrKind, YjsStateVector,
     MAX_CRDT_SYNC_DIFF_BYTES,
 };
-use crate::realtime::sio::crdt_node_load::CrdtNodeLoadTracker;
+use crate::realtime::sio::crdt_node_load::{CrdtNodeLoadTracker, PendingCrdtOpGuard};
 use crate::realtime::signal::relay::room_key_for_work;
-use crate::realtime::sio::packet::resolve_binary_placeholder;
+use crate::realtime::sio::crdt_protocol::{
+    parse_common_binary_work_id, parse_common_legacy_work_id, STUDIO_CRDT_BINARY_SYNC_EVENT,
+    STUDIO_CRDT_BINARY_UPDATE_EVENT, STUDIO_CRDT_SYNC_EVENT, STUDIO_CRDT_UPDATE_EVENT,
+};
+use crate::realtime::sio::packet::{resolve_binary_placeholder, SioPacket, SioPacketKind};
 use crate::realtime::sio::room_types::ack_err;
 use crate::realtime::sio::server::{HubInner, RealtimeHub};
 use crate::realtime::ws::handshake::base64_std_decode;
@@ -285,6 +289,15 @@ pub(crate) struct CrdtWireState {
     pub(crate) node_load: Arc<CrdtNodeLoadTracker>,
 }
 
+impl CrdtWireState {
+    pub(crate) fn with_node_load(node_load: Arc<CrdtNodeLoadTracker>) -> Self {
+        Self {
+            node_load,
+            ..Self::default()
+        }
+    }
+}
+
 pub(crate) fn sync_crdt_node_load_counts_locked(guard: &HubInner) {
     guard.crdt_wire.node_load.set_room_and_connection_counts(
         guard.rooms.len(),
@@ -442,10 +455,26 @@ pub(crate) fn execute_sync_locked(
     state_vector: &[u8],
     reader_capabilities: &[String],
 ) -> Result<CrdtSyncPayload, CrdtStoreError> {
-    let _op_guard = guard
-        .crdt_wire
-        .node_load
-        .begin_operation(work_id, crate::crypto::unix_timestamp_ms())?;
+    execute_sync_with_admission_locked(guard, work_id, state_vector, reader_capabilities, false)
+}
+
+pub(crate) fn execute_sync_with_admission_locked(
+    guard: &mut HubInner,
+    work_id: &str,
+    state_vector: &[u8],
+    reader_capabilities: &[String],
+    already_admitted: bool,
+) -> Result<CrdtSyncPayload, CrdtStoreError> {
+    let _op_guard = if already_admitted {
+        None
+    } else {
+        Some(
+            guard
+                .crdt_wire
+                .node_load
+                .begin_operation(work_id, crate::crypto::unix_timestamp_ms())?,
+        )
+    };
     if let Some(store) = guard.crdt_wire.store.clone() {
         return store.sync_bytes(work_id, state_vector, reader_capabilities);
     }
@@ -483,14 +512,21 @@ fn sync_from_in_memory_room(
     })
 }
 
-pub(crate) fn execute_apply_update_locked(
+pub(crate) fn execute_apply_update_with_admission_locked(
     guard: &mut HubInner,
     input: CrdtApplyUpdateInput,
+    already_admitted: bool,
 ) -> Result<CrdtApplyUpdateOutput, CrdtStoreError> {
-    let _op_guard = guard
-        .crdt_wire
-        .node_load
-        .begin_operation(&input.work_id, input.now_ms)?;
+    let _op_guard = if already_admitted {
+        None
+    } else {
+        Some(
+            guard
+                .crdt_wire
+                .node_load
+                .begin_operation(&input.work_id, input.now_ms)?,
+        )
+    };
     if let Some(store) = guard.crdt_wire.store.clone() {
         return store.apply_update(&input);
     }
@@ -611,4 +647,140 @@ pub(crate) fn extract_crdt_bytes(payload: &Value, binaries: &[Vec<u8>]) -> Optio
         return Some(out);
     }
     None
+}
+
+pub(crate) enum CrdtPreAdmission {
+    None,
+    Admitted(PendingCrdtOpGuard),
+    Backpressure,
+}
+
+/// 허브 전역 뮤텍스를 기다리기 전에 대기 작업 수·백프레셔를 선제 판정해 완료 시까지 guard를 유지한다.
+pub(crate) fn pre_admit_crdt_operation(
+    node_load: &CrdtNodeLoadTracker,
+    pkt: &SioPacket,
+    now_ms: u64,
+) -> CrdtPreAdmission {
+    if !matches!(pkt.kind, SioPacketKind::Event | SioPacketKind::BinaryEvent) {
+        return CrdtPreAdmission::None;
+    }
+    let Some((event_name, args)) = pkt.event_name_and_args() else {
+        return CrdtPreAdmission::None;
+    };
+    let Some(obj) = args.first().and_then(Value::as_object) else {
+        return CrdtPreAdmission::None;
+    };
+    let work_id = match event_name {
+        STUDIO_CRDT_BINARY_SYNC_EVENT | STUDIO_CRDT_BINARY_UPDATE_EVENT => {
+            parse_common_binary_work_id(obj)
+        }
+        STUDIO_CRDT_SYNC_EVENT | STUDIO_CRDT_UPDATE_EVENT => parse_common_legacy_work_id(obj),
+        _ => None,
+    };
+    let Some(work_id) = work_id else {
+        return CrdtPreAdmission::None;
+    };
+    match node_load.begin_operation(&work_id, now_ms) {
+        Ok(guard) => CrdtPreAdmission::Admitted(guard),
+        Err(CrdtStoreError::Backpressure) => CrdtPreAdmission::Backpressure,
+        Err(_) => CrdtPreAdmission::None,
+    }
+}
+
+#[cfg(test)]
+mod admission_tests {
+    use super::*;
+    use crate::realtime::sio::crdt_node_load::{
+        CrdtNodeLoadConfig, DEFAULT_MAX_PENDING_OPERATIONS_PER_WORK,
+    };
+    use crate::realtime::sio::crdt_protocol::STUDIO_CRDT_PROTOCOL_VERSION;
+    use crate::realtime::sio::server::RoomState;
+    use serde_json::json;
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::Duration;
+
+    fn legacy_update_pkt(work_id: &str) -> SioPacket {
+        SioPacket::event(
+            "/studio-live",
+            None,
+            STUDIO_CRDT_UPDATE_EVENT,
+            vec![json!({
+                "protocolVersion": STUDIO_CRDT_PROTOCOL_VERSION,
+                "workId": work_id,
+            })],
+        )
+    }
+
+    #[test]
+    fn snapshot_does_not_block_when_hub_mutex_is_held() {
+        let hub = Arc::new(RealtimeHub::new());
+        let held = hub.inner.lock().unwrap();
+        let hub_bg = Arc::clone(&hub);
+        let (tx, rx) = mpsc::channel();
+        let handle = thread::spawn(move || {
+            let snap = hub_bg.crdt_node_load_snapshot(1_000);
+            let _ = tx.send(snap.pending_operations);
+        });
+        assert_eq!(rx.recv_timeout(Duration::from_millis(500)), Ok(0));
+        drop(held);
+        handle.join().unwrap();
+    }
+
+    #[test]
+    fn queued_packets_count_before_hub_lock_and_do_not_double_count() {
+        let hub = Arc::new(RealtimeHub::new());
+        let held = hub.inner.lock().unwrap();
+        let mut workers = Vec::new();
+        for _ in 0..DEFAULT_MAX_PENDING_OPERATIONS_PER_WORK {
+            let hub_bg = Arc::clone(&hub);
+            workers.push(thread::spawn(move || {
+                hub_bg.handle_sio_packet("missing-sid", legacy_update_pkt("w-wait"), &[]);
+            }));
+        }
+        let mut observed = 0;
+        for _ in 0..400 {
+            observed = hub.crdt_node_load_snapshot(1_000).pending_operations;
+            if observed == DEFAULT_MAX_PENDING_OPERATIONS_PER_WORK {
+                break;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(observed, DEFAULT_MAX_PENDING_OPERATIONS_PER_WORK);
+        assert!(matches!(
+            pre_admit_crdt_operation(&hub.node_load, &legacy_update_pkt("w-wait"), 1_000),
+            CrdtPreAdmission::Backpressure
+        ));
+        assert_eq!(
+            hub.crdt_node_load_snapshot(1_000).pending_operations,
+            DEFAULT_MAX_PENDING_OPERATIONS_PER_WORK
+        );
+        drop(held);
+        for w in workers {
+            w.join().unwrap();
+        }
+        assert_eq!(hub.crdt_node_load_snapshot(1_000).pending_operations, 0);
+
+        // pre_admit이 이미 1슬롯을 잡았으면 실행 단계에서 중복 증가하지 않는다.
+        let single = Arc::new(CrdtNodeLoadTracker::with_config(
+            "single".into(),
+            CrdtNodeLoadConfig {
+                max_pending_per_work: 1,
+                max_pending_total: 1,
+                ..CrdtNodeLoadConfig::default()
+            },
+        ));
+        let mut guard = HubInner::default();
+        guard.crdt_wire = CrdtWireState::with_node_load(Arc::clone(&single));
+        let mut r = RoomState::new_for_test(1);
+        r.crdt.record_decoded_tscr_envelope(TscrEnvelope { kind: TscrKind::Update, payload: vec![0, 0] }, 1).ok();
+        guard.rooms.insert(room_key_for_work("w-one"), r);
+        let admitted = pre_admit_crdt_operation(&single, &legacy_update_pkt("w-one"), 1_000);
+        assert!(matches!(admitted, CrdtPreAdmission::Admitted(_)));
+        assert_eq!(single.snapshot(1_000).pending_operations, 1);
+        let sync = execute_sync_with_admission_locked(&mut guard, "w-one", &YjsStateVector::default().encode(), &[], true);
+        assert!(!matches!(sync, Err(CrdtStoreError::Backpressure)));
+        drop(admitted);
+        assert_eq!(single.snapshot(1_000).pending_operations, 0);
+    }
 }

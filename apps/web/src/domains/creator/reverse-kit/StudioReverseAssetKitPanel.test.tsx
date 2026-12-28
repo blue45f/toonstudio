@@ -10,7 +10,15 @@ import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { listSerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
 import { createSerialAssetTestStore } from "../assets/serial-reverse-asset-store.fixture";
 import { StudioReferenceStampsWidget } from "../reference-stamps/StudioReferenceStampsWidget";
-import { mapObjectContainClickToSourcePoint } from "./slimsam-prop-extractor";
+import { createPanelImportRights } from "../panel-detect/panel-import-rights";
+import {
+  REVERSE_EXTRACTED_STAMPS_KEY,
+  extractPropWithSlimSam,
+  listExtractedPropStamps,
+  mapObjectContainClickToSourcePoint,
+  recoverExtractedSerialPropMetadata,
+  saveExtractedPropStamp,
+} from "./slimsam-prop-extractor";
 import { StudioReverseAssetKitPanel, type StudioReverseAssetKitPanelProps } from "./StudioReverseAssetKitPanel";
 import {
   REF_POSE_LIMITATION_NOTICE_KO,
@@ -100,7 +108,8 @@ describe("StudioReverseAssetKitPanel", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByTestId("reverse-kit-extract-canvas"));
     await waitFor(() => expect(segmentPoint).toHaveBeenCalledTimes(1));
-    expect(await screen.findByRole("button", { name: "스탬프로 저장" })).toBeTruthy();
+    const saveButton = await screen.findByRole("button", { name: "스탬프로 저장" });
+    await waitFor(() => expect(saveButton).toHaveProperty("disabled", false));
 
     fireEvent.click(screen.getByRole("button", { name: "스탬프로 저장" }));
     await waitFor(() => expect(onStampSaved).toHaveBeenCalledTimes(1));
@@ -124,6 +133,114 @@ describe("StudioReverseAssetKitPanel", () => {
 
     fireEvent.click(screen.getByTestId("export-rights-gate-ack-checkbox"));
     expect(downloadBtn.disabled).toBe(false);
+  });
+
+  it("저장소 A의 늦은 소재 저장 완료를 새로 열린 B 목록이나 콜백에 적용하지 않는다", async () => {
+    const stampA = makeKvStore(), stampB = makeKvStore();
+    const serialA = createSerialAssetTestStore(), serialB = createSerialAssetTestStore();
+    const locationStore = makeKvStore(), poseStore = makeKvStore();
+    const onStampSaved = vi.fn();
+    const pendingWrite = Promise.withResolvers<void>();
+    const commit = serialA.kvCompareAndSet;
+    const delayedCommit = vi.spyOn(serialA, "kvCompareAndSet").mockImplementation(async (...args) => {
+      await pendingWrite.promise;
+      return commit(...args);
+    });
+    const panel = (stampStore: StudioAsyncKeyValueStore, serialStore: typeof serialA) =>
+      <StudioReverseAssetKitPanel initialSourceDataUrl={PNG_1PX} stampStore={stampStore} serialStore={serialStore}
+        locationStore={locationStore} poseStore={poseStore} onStampSaved={onStampSaved} extractDeps={{
+          decodeImageRgba: async () => ({ width: 1, height: 1, rgba: Uint8ClampedArray.from([255, 0, 0, 255]) }),
+          segmentPoint: async () => ({ width: 1, height: 1, mask: Uint8Array.from([255]), score: 1, executionProvider: "wasm" }),
+          encodeRgbaToPng: async () => ({
+            bytes: Uint8Array.from(atob(PNG_1PX.split(",")[1]!), char => char.charCodeAt(0)),
+            dataUrl: PNG_1PX,
+          }),
+        }} />;
+    const view = render(panel(stampA, serialA));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByTestId("reverse-kit-extract-canvas"));
+    const save = await screen.findByRole("button", { name: "스탬프로 저장" });
+    await waitFor(() => expect(save).toHaveProperty("disabled", false));
+    fireEvent.click(save);
+    await waitFor(() => expect(delayedCommit).toHaveBeenCalledTimes(1));
+    expect(await listExtractedPropStamps(stampA)).toHaveLength(1);
+    expect(await listSerialReverseAssetMetadata("serial-prop", serialA)).toHaveLength(0);
+
+    view.rerender(panel(stampB, serialB));
+    await waitFor(() => expect(screen.getByRole("button", { name: "스탬프로 저장" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("tab", { name: "인계 키트 ZIP" }));
+    const count = () => screen.getByText("스탬프 · 포즈").parentElement?.textContent;
+    expect(count()).toContain("0 · 0");
+
+    await act(async () => { pendingWrite.resolve(); });
+    await waitFor(async () => expect(await listSerialReverseAssetMetadata("serial-prop", serialA)).toHaveLength(1));
+    expect(await listExtractedPropStamps(stampA)).toHaveLength(1);
+    expect(await listExtractedPropStamps(stampB)).toHaveLength(0);
+    expect(await listSerialReverseAssetMetadata(undefined, serialB)).toHaveLength(0);
+    expect(count()).toContain("0 · 0");
+    expect(onStampSaved).not.toHaveBeenCalled();
+    expect(screen.queryByText(/스탬프를 내 추출 스탬프함에 저장했어요/)).toBeNull();
+  });
+
+  it("부분 저장 후 다시 열면 등록 누락을 알리고 기존 스탬프만으로 복구한다", async () => {
+    const stampStore = makeKvStore();
+    const serialStore = createSerialAssetTestStore();
+    const bytes = Uint8Array.from(atob(PNG_1PX.split(",")[1]!), (char) => char.charCodeAt(0));
+    const sourceRights = createPanelImportRights({
+      confirmed: true, attestedAt: "2026-12-28T00:00:00.000Z",
+      source: { fileName: "source.png", mimeType: "image/png", sizeBytes: bytes.length, width: 1, height: 1, sha256: "a".repeat(64) },
+    });
+    const result = await extractPropWithSlimSam({
+      sourceDataUrl: PNG_1PX, name: "복구 소품", role: "serial-prop", point: { x: 0, y: 0 }, sourceRights,
+    }, {
+      decodeImageRgba: async () => ({ width: 1, height: 1, rgba: Uint8ClampedArray.from([255, 0, 0, 255]) }),
+      segmentPoint: async () => ({ width: 1, height: 1, mask: Uint8Array.from([255]), score: 1, executionProvider: "wasm" }),
+      encodeRgbaToPng: async () => ({ bytes, dataUrl: PNG_1PX }),
+    });
+    await expect(saveExtractedPropStamp(result, { store: stampStore, serialStore: {
+      kvGet: serialStore.kvGet, kvCompareAndSet: async () => { throw new Error("synthetic sidecar failure"); },
+    } })).rejects.toThrow("synthetic sidecar failure");
+    expect(await listExtractedPropStamps(stampStore)).toHaveLength(1);
+    expect(await listSerialReverseAssetMetadata("serial-prop", serialStore)).toHaveLength(0);
+    const onStampSaved = vi.fn();
+    const locationStore = makeKvStore(), poseStore = makeKvStore();
+    const panel = (local: StudioAsyncKeyValueStore, serial: typeof serialStore) => (
+      <StudioReverseAssetKitPanel initialTab="bundle" stampStore={local} serialStore={serial}
+        locationStore={locationStore} poseStore={poseStore} onStampSaved={onStampSaved} />
+    );
+    const view = render(panel(stampStore, serialStore));
+    expect((await screen.findByTestId("serial-prop-registration-pending")).textContent).toContain("복구 소품 — 등록 기록 없음");
+    const otherLocal = makeKvStore(), otherSerial = createSerialAssetTestStore();
+    view.rerender(panel(otherLocal, otherSerial));
+    expect(screen.queryByRole("button", { name: "연재 소재 등록 복구" })).toBeNull();
+    expect(await listSerialReverseAssetMetadata(undefined, otherSerial)).toHaveLength(0);
+    const read = Promise.withResolvers<string | null>();
+    const original = await stampStore.get(REVERSE_EXTRACTED_STAMPS_KEY);
+    const get = vi.spyOn(stampStore, "get").mockReturnValueOnce(read.promise);
+    view.rerender(panel(stampStore, serialStore));
+    expect(get).toHaveBeenCalledWith(REVERSE_EXTRACTED_STAMPS_KEY);
+    expect(screen.queryByRole("button", { name: "연재 소재 등록 복구" })).toBeNull();
+    expect(screen.getByTestId("reverse-kit-download-zip")).toHaveProperty("disabled", true);
+    read.resolve(original);
+    const pending = await screen.findByTestId("serial-prop-registration-pending");
+    expect(pending.textContent).toContain("복구 소품 — 등록 기록 없음");
+    expect(screen.getByTestId("reverse-kit-download-zip")).toHaveProperty("disabled", true);
+    fireEvent.click(within(pending).getByRole("button", { name: "연재 소재 등록 복구" }));
+    await waitFor(() => expect(screen.queryByTestId("serial-prop-registration-pending")).toBeNull());
+    const receipts = await listSerialReverseAssetMetadata("serial-prop", serialStore);
+    expect(receipts).toMatchObject([{ assetId: result.stampId, contentHash: result.contentHash, name: result.name,
+      episode: "", tags: ["slimsam-stamp"], sourceRights: result.sourceRights, savedAt: result.savedAt }]);
+    expect(await listExtractedPropStamps(stampStore)).toHaveLength(1);
+    expect(await stampStore.get(REVERSE_EXTRACTED_STAMPS_KEY)).toBe(original);
+    expect(await listSerialReverseAssetMetadata(undefined, otherSerial)).toHaveLength(0);
+    expect(onStampSaved).not.toHaveBeenCalled();
+    expect(screen.getByTestId("reverse-kit-download-zip")).toHaveProperty("disabled", true);
+    const damaged = JSON.parse((await stampStore.get(REVERSE_EXTRACTED_STAMPS_KEY))!);
+    damaged.records[0].dataUrl = "data:image/png;base64,AAAA";
+    await stampStore.set(REVERSE_EXTRACTED_STAMPS_KEY, JSON.stringify(damaged));
+    await expect(recoverExtractedSerialPropMetadata(result.stampId, result.contentHash, { store: stampStore, serialStore }))
+      .rejects.toMatchObject({ code: "invalid-source" });
+    expect(await listSerialReverseAssetMetadata("serial-prop", serialStore)).toEqual(receipts);
   });
 
   it("새 소품 원본을 고르면 권리 확인을 초기화하고 늦게 끝난 이전 추출 결과를 표시하지 않는다", async () => {

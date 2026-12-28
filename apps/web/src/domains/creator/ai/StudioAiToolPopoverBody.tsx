@@ -54,6 +54,8 @@ import type { StudioMenu } from "../workspace/editor-tool-model";
 import type { StudioServerAiProviderPreference } from "../workspace/server-ai-client";
 import type { StudioAiEpisodeProductionPlan } from "./studio-ai-episode-production-director";
 import type { StudioToolBeltContentProps } from "../StudioToolBeltContent";
+import type { PageState } from "../project/page-state";
+import { useStudioLiveCanvasBridge } from "../studio-cuttoon-editor/studio-live-canvas-bridge-context";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
@@ -163,6 +165,35 @@ export function StudioAiToolPopoverBody({
   // LoRA 패널의 키 없는 안내가 캐릭터 일관성으로 보낼 때 키보드 포커스를 옮길 그 패널의 제목.
   const characterHeadingRef = useRef<HTMLHeadingElement>(null);
   const modelBridge = useContext(StudioGeneratedModelContext);
+  const liveCanvasBridge = useStudioLiveCanvasBridge();
+  const liveCanvasBridgeRef = useRef(liveCanvasBridge);
+  liveCanvasBridgeRef.current = liveCanvasBridge;
+  const agentCommitBlocked =
+    masterEditMode
+    || toolBelt.activeSurfaceReviewLocked
+    || toolBelt.pageEditLocked
+    || toolBelt.collaborationDocumentLocked;
+  const agentCommitBlockedRef = useRef(agentCommitBlocked);
+  agentCommitBlockedRef.current = agentCommitBlocked;
+  const assemblyProjectId = liveCanvasBridge?.projectId;
+  const prepareActivePageForAssembly = (expectedPageId: string | null): PageState | null => {
+    const bridge = liveCanvasBridgeRef.current;
+    if (!bridge || bridge.projectId !== assemblyProjectId || agentCommitBlockedRef.current
+      || (expectedPageId && bridge.currentPageId !== expectedPageId)) return null;
+    bridge.settlePendingFill?.();
+    return (bridge.readPages?.() ?? bridge.pages).find((page) => page.id === bridge.currentPageId) ?? null;
+  };
+  const commitAssembledPage = (nextPage: PageState, expectedPage: PageState): boolean => {
+    const bridge = liveCanvasBridgeRef.current;
+    if (!bridge || bridge.projectId !== assemblyProjectId || agentCommitBlockedRef.current
+      || bridge.currentPageId !== nextPage.id || expectedPage.id !== nextPage.id) return false;
+    bridge.settlePendingFill?.();
+    const latestPages = bridge.readPages?.() ?? bridge.pages;
+    const currentPage = latestPages.find((page) => page.id === nextPage.id);
+    // The assembler and rollback hold deep snapshots; never replace intervening edits.
+    if (!currentPage || JSON.stringify(currentPage) !== JSON.stringify(expectedPage)) return false;
+    return bridge.commitPages(latestPages.map((page) => (page.id === nextPage.id ? nextPage : page)));
+  };
 
   const personalTextRoutes = userAiAutomaticExternalConnectionsForCapability("text");
   const personalTextConfigured = personalTextRoutes.length > 0;
@@ -333,6 +364,9 @@ export function StudioAiToolPopoverBody({
           >
             <StudioAiAssistHub
               className="min-h-0 flex-1"
+              activePage={activePage}
+              onPrepareActivePage={prepareActivePageForAssembly}
+              onCommitAssembledPage={commitAssembledPage}
               activeTool={aiAssistTool}
               onToolChange={setAiAssistTool}
               imageConfigured={imageAiConfigured}

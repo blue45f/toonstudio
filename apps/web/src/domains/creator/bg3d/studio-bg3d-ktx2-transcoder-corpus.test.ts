@@ -247,11 +247,12 @@ function transcodeFirstMip(
 }
 
 describe("Studio KTX2 pinned transcoder release gate", () => {
-  it("실행하기 전에 Three 버전과 텍스처 변환기 원본 바이트를 함께 검증한다", async () => {
+  it("pins Three r188 and exact executable asset bytes before evaluation", async () => {
     const packageJson = JSON.parse(
       readFileSync(path.resolve(process.cwd(), "node_modules/three/package.json"), "utf-8"),
     ) as { version?: unknown };
-    // Three가 갱신될 때마다 JS와 WASM의 바이트 수와 해시를 다시 대조한다.
+    // r184 -> r186 -> r187 -> r188 (0.188.0): the transcoder JS/WASM bytes are unchanged, so the manifest hashes below still hold.
+    // Re-attest the hashes (and this version) on every Three bump; the byte checks, not the version, are the real gate.
     expect(packageJson.version).toBe("0.188.0");
 
     const javascript = Uint8Array.from(readFileSync(TRANSCODER_JS_PATH));
