@@ -292,12 +292,6 @@ impl TrackerInner {
     }
 }
 
-impl Drop for TrackerInner {
-    fn drop(&mut self) {
-        self.shutdown_inner();
-    }
-}
-
 pub struct PendingCrdtOpGuard {
     inner: Arc<TrackerInner>,
     work_id: String,
@@ -322,6 +316,13 @@ impl Drop for PendingCrdtOpGuard {
 
 pub struct CrdtNodeLoadTracker {
     inner: Arc<TrackerInner>,
+}
+
+// The worker owns an inner Arc, so stop it when the last external tracker owner drops.
+impl Drop for CrdtNodeLoadTracker {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
 }
 
 impl Default for CrdtNodeLoadTracker {
@@ -721,6 +722,22 @@ mod tests {
         backend.fail_read.store(false, Ordering::Release);
         assert!(tracker.run_once_for_test(2_000).is_some());
         assert!(!tracker.snapshot(2_000).degraded);
+    }
+
+    #[test]
+    fn last_tracker_owner_stops_background_thread_and_releases_backend() {
+        let tracker = Arc::new(CrdtNodeLoadTracker::new());
+        let backend = Arc::new(MockLoadBackend::new(0));
+        tracker.attach_backend(Arc::clone(&backend) as Arc<dyn CrdtClusterLoadBackend>);
+        let inner = Arc::downgrade(&tracker.inner);
+        let remaining = Arc::clone(&tracker);
+        drop(tracker);
+        assert!(remaining.snapshot(unix_timestamp_ms()).heartbeat_active);
+        assert!(inner.upgrade().is_some());
+        drop(remaining);
+        assert!(inner.upgrade().is_none());
+        assert_eq!(Arc::strong_count(&backend), 1);
+        assert!(backend.reports.lock().unwrap().is_empty());
     }
 
     #[test]

@@ -66,4 +66,48 @@ describe("cloneJsonCompatibleValue", () => {
     expect(cloneJsonCompatibleValue(withKey)).toEqual({ item: "item", list: ["0"] });
     expect(seenKeys).toEqual(["item", "0"]);
   });
+
+  it("preserves own __proto__ keys as enumerable data properties without mutating prototypes", () => {
+    const nullProtoInput = JSON.parse('{"__proto__":null,"ok":true}') as Record<string, unknown>;
+    const nullProtoCloned = cloneJsonCompatibleValue(nullProtoInput);
+    expect(Object.hasOwn(nullProtoCloned, "__proto__")).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(nullProtoCloned, "__proto__")).toEqual({
+      value: null,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+    expect(Object.getPrototypeOf(nullProtoCloned)).toBe(Object.prototype);
+    expect(JSON.stringify(nullProtoCloned)).toBe(JSON.stringify(nullProtoInput));
+
+    const objProtoInput = JSON.parse('{"nested":{"__proto__":{"polluted":true},"keep":1}}') as {
+      nested: Record<string, unknown>;
+    };
+    const objProtoCloned = cloneJsonCompatibleValue(objProtoInput);
+    expect(Object.hasOwn(objProtoCloned.nested, "__proto__")).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(objProtoCloned.nested, "__proto__")).toEqual({
+      value: { polluted: true },
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+    expect(Object.getPrototypeOf(objProtoCloned.nested)).toBe(Object.prototype);
+    expect("polluted" in ({} as Record<string, unknown>)).toBe(false);
+    expect(JSON.stringify(objProtoCloned)).toBe(JSON.stringify(objProtoInput));
+
+    // 원본/사본 참조 격리
+    (objProtoInput.nested["__proto__"] as { polluted: boolean }).polluted = false;
+    expect(
+      (Object.getOwnPropertyDescriptor(objProtoCloned.nested, "__proto__")?.value as { polluted: boolean }).polluted,
+    ).toBe(true);
+
+    // undefined 값의 자체 __proto__ 키는 JSON.stringify와 동일하게 제외한다.
+    const droppedProtoInput = Object.defineProperty({}, "__proto__", {
+      value: undefined,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    }) as Record<string, unknown>;
+    expect(Object.hasOwn(cloneJsonCompatibleValue(droppedProtoInput), "__proto__")).toBe(false);
+  });
 });

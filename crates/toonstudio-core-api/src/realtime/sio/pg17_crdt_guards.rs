@@ -5,26 +5,28 @@
 //! 1. **Yjs v1 엄격 디코드 및 Yjs v2 헤더 fail-closed 거부:**
 //!    `yjs_protocol_v1::decode_update_strict`로만 파싱하며, `[0, 0, ...]`(길이 > 2) 같은
 //!    Yjs v2 헤더와 모든 손상/절단/후행 바이트를 조용히 건너뛰지 않고 fail-closed로 거절한다.
-//! 2. **삭제 루트 단조 증가(`studio-deletion-ops`, `studio-deletion-acks`):**
+//! 2. **삭제 루트 단조 증가 및 대상 형식 검증(`studio-deletion-ops`, `studio-deletion-acks`):**
 //!    스냅샷 및 누적 업데이트 전반에서 삭제(`delete_set`, `Deleted`, `Gc`), 기존 키 덮어쓰기/
 //!    충돌 값, `origin`/`right_origin` 기반 교체, 비-맵(`parent_sub == None`) 및 비-문자열/빈 값/
-//!    중첩 타입 변조를 차단한다.
+//!    중첩 타입 변조를 차단하고, `operationId` RFC UUID 형식·`parseStudioCrdtDeletionTarget`
+//!    정규 JSON 구문·`studio-deletion-acks`의 대상 `studio-deletion-ops` 일치를 검증한다.
 //! 3. **클라이언트 래스터 체크포인트 쓰기 차단(`studio-raster-checkpoints`):**
 //!    `appendsStudioCrdtRasterCheckpoint`와 동일하게 저장본에 이미 있던 `(client, clock)`
 //!    재전송은 허용하되, 클라이언트 후보 업데이트의 신규 키 추가·덮어쓰기·삭제·형식 오류는
 //!    `InvalidPayload`로 거절한다.
-//! 4. **`requiredReaderCapabilities` 추출 및 강제:**
+//! 4. **래스터 루트 단조성·스키마·actor/Lamport admission([`super::pg17_crdt_raster_guards`]):**
+//!    `studio-raster-surfaces`, `operations`, `undo-operations`, `undo-acks` (+ `checkpoints` 보존)의
+//!    충돌·삭제·덮어쓰기 차단, 정규 JSON/계약 검증, 신규 이벤트 `actorId` 및 clock 증가 상한 검증.
+//! 5. **`requiredReaderCapabilities` 추출 및 강제:**
 //!    [`super::pg17_crdt_reader_caps`]에서 `bg3d-sixpass-bundle.v1`, `bg3d-sixpass-bundle.v2`,
 //!    `legacy-pigment-preservation.v1`과 `STUDIO_AUTHORING_READER_CAPABILITIES`(13종 정본 순서)를
 //!    Yjs v1 구조체(삭제 이력 및 미해결 인과 항목 `key == None` 포함)에서 추출·강제한다.
 //!
 //! ## 아직 이 슬라이스에 포함되지 않은 가드 (`target` / 후속 슬라이스)
 //! - 전체 `hasValidStudioCrdtRootSchema`(장면/페이지/레이어 그룹/획 상세 스키마,
-//!   `parseStudioCrdtDeletionTarget`, `studioCrdtDeletionTargetExists`, `operationId` UUID,
-//!   컬렉션 개수/바이트 상한).
-//! - 나머지 4개 래스터 루트(`studio-raster-surfaces`, `operations`, `undo-operations`, `undo-acks`)의
-//!   `conflictsWithStudioCrdtRasterRootSnapshot`, `preservesStudioCrdtRasterRoots`, actor 바인딩,
-//!   체크포인트 horizon 검사.
+//!   `studioCrdtDeletionTargetExists`, 컬렉션 개수/바이트 상한).
+//! - `studio-raster-checkpoints`의 `createStudioRasterCompactionCheckpoint` 봉인 집합 및
+//!   `assertStudioCrdtRasterAppendedEventsAfterCheckpointHorizon` 검사.
 //! - 공유 3D 스테이지 루트(`preservesStudioCrdtShared3dStageRoots`, `admitsStudioCrdtShared3dStageEvents`).
 //! - PG17 DB 테이블 조회가 필요한 검사(`bg3d-sixpass-bundle` 봉인 참조, `legacy-pigment-archive`
 //!   기준선, `studio-public-draft-projection.v1`의 `creator_works.doc` 키, work-asset/R8 grain 실존 확인).
@@ -51,13 +53,15 @@ pub use super::pg17_crdt_reader_caps::{
 pub(crate) use super::pg17_crdt_reader_caps::{
     enforce_reader_capabilities, extract_required_reader_capabilities,
 };
+use super::pg17_crdt_raster_guards::parse_studio_crdt_deletion_target;
+use super::room_types::is_valid_rfc_uuid;
 use crate::realtime::yjs_protocol_v1::{
     self, ItemContent, ItemParent, Lib0Any, YjsId, YjsItem, YjsStruct, YjsUpdate,
 };
+pub use crate::routes::studio_raster_asset::crdt_refs::RESERVED_CHECKPOINTS_ROOT as STUDIO_RASTER_CHECKPOINTS_ROOT;
 
 pub const STUDIO_DELETION_OPS_ROOT: &str = "studio-deletion-ops";
 pub const STUDIO_DELETION_ACKS_ROOT: &str = "studio-deletion-acks";
-pub const STUDIO_RASTER_CHECKPOINTS_ROOT: &str = "studio-raster-checkpoints";
 pub const STUDIO_BG3D_BUNDLE_REVISIONS_ROOT: &str = "studio-bg3d-bundle-revisions-v1";
 
 const MAX_PARENT_RESOLUTION_DEPTH: usize = 64;
@@ -71,6 +75,7 @@ pub(crate) enum GuardDecodeError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum GuardViolation {
     DeletionRootMutation,
+    DeletionTargetInvalid,
     RasterCheckpointWrite,
 }
 
@@ -181,7 +186,7 @@ impl<'a> DocIndex<'a> {
         }
     }
 
-    fn find_item_covering(&self, id: YjsId) -> Option<&'a YjsItem> {
+    pub(super) fn find_item_covering(&self, id: YjsId) -> Option<&'a YjsItem> {
         let items = self.items_by_client.get(&id.client)?;
         let idx = items.partition_point(|it| it.id.clock <= id.clock);
         let item = *items.get(idx.checked_sub(1)?)?;
@@ -189,7 +194,7 @@ impl<'a> DocIndex<'a> {
         (id.clock < end).then_some(item)
     }
 
-    fn find_exact_item(&self, id: YjsId) -> Option<&'a YjsItem> {
+    pub(super) fn find_exact_item(&self, id: YjsId) -> Option<&'a YjsItem> {
         let item = self.find_item_covering(id)?;
         (item.id == id).then_some(item)
     }
@@ -203,7 +208,7 @@ impl<'a> DocIndex<'a> {
         idx > 0 && ranges[idx - 1].1 > start
     }
 
-    fn is_item_deleted(&self, item: &YjsItem) -> bool {
+    pub(super) fn is_item_deleted(&self, item: &YjsItem) -> bool {
         matches!(item.content, ItemContent::Deleted(_))
             || self.is_range_deleted(item.id.client, item.id.clock, item.len())
     }
@@ -284,7 +289,7 @@ impl<'a> DocIndex<'a> {
     }
 }
 
-fn extract_single_non_empty_string(content: &ItemContent) -> Option<String> {
+pub(super) fn extract_single_non_empty_string(content: &ItemContent) -> Option<String> {
     match content {
         ItemContent::Any(items) if items.len() == 1 => match &items[0] {
             Lib0Any::String(s) if !s.is_empty() => Some(s.clone()),
@@ -344,7 +349,7 @@ fn collect_deletion_root_entries<'a>(
     })
 }
 
-fn ranges_overlap_any_item(
+pub(super) fn ranges_overlap_any_item(
     ranges: &[(u64, Vec<(u64, u64)>)],
     items: &BTreeMap<(u64, u64), u64>,
 ) -> bool {
@@ -363,7 +368,7 @@ fn ranges_overlap_any_item(
     false
 }
 
-fn delta_delete_and_gc_ranges(delta: &YjsUpdate) -> Vec<(u64, Vec<(u64, u64)>)> {
+pub(super) fn delta_delete_and_gc_ranges(delta: &YjsUpdate) -> Vec<(u64, Vec<(u64, u64)>)> {
     let mut out: BTreeMap<u64, Vec<(u64, u64)>> = BTreeMap::new();
     for (client, ranges) in &delta.delete_set.clients {
         for range in ranges {
@@ -384,10 +389,34 @@ fn delta_delete_and_gc_ranges(delta: &YjsUpdate) -> Vec<(u64, Vec<(u64, u64)>)> 
     out.into_iter().collect()
 }
 
+fn validate_deletion_entry(
+    root: &str,
+    operation_id: &str,
+    encoded_target: &str,
+    entries: &BTreeMap<(&str, &str), String>,
+) -> Result<(), GuardViolation> {
+    if !is_valid_rfc_uuid(operation_id) || parse_studio_crdt_deletion_target(encoded_target).is_none()
+    {
+        return Err(GuardViolation::DeletionTargetInvalid);
+    }
+    if root == STUDIO_DELETION_ACKS_ROOT
+        && entries
+            .get(&(STUDIO_DELETION_OPS_ROOT, operation_id))
+            .map(String::as_str)
+            != Some(encoded_target)
+    {
+        return Err(GuardViolation::DeletionTargetInvalid);
+    }
+    Ok(())
+}
+
 /// 초기 스냅샷 또는 단독 상태의 삭제 루트 무결성을 검증한다.
 pub(crate) fn validate_deletion_root_state(state: &YjsUpdate) -> Result<(), GuardViolation> {
     let index = DocIndex::build(state);
-    let _ = collect_deletion_root_entries(&index)?;
+    let snap = collect_deletion_root_entries(&index)?;
+    for (&(root, key), val) in &snap.entries {
+        validate_deletion_entry(root, key, val, &snap.entries)?;
+    }
     Ok(())
 }
 
@@ -458,6 +487,8 @@ pub(crate) fn check_deletion_root_monotonicity(
                 {
                     return Err(GuardViolation::DeletionRootMutation);
                 }
+            } else {
+                validate_deletion_entry(root, key, &new_val, &merged_entries)?;
             }
         }
     }

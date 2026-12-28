@@ -19,13 +19,13 @@ const MAX_DELETE_ITEMS: usize = 2_000_000;
 const MAX_ANY_NESTING: usize = 64;
 const MAX_PARENT_HOPS: usize = 256;
 
-const RESERVED_SURFACES_ROOT: &str = "studio-raster-surfaces";
-const RESERVED_OPERATIONS_ROOT: &str = "studio-raster-operations";
-const RESERVED_UNDO_OPS_ROOT: &str = "studio-raster-undo-operations";
-const RESERVED_UNDO_ACKS_ROOT: &str = "studio-raster-undo-acks";
-const RESERVED_CHECKPOINTS_ROOT: &str = "studio-raster-checkpoints";
+pub const RESERVED_SURFACES_ROOT: &str = "studio-raster-surfaces";
+pub const RESERVED_OPERATIONS_ROOT: &str = "studio-raster-operations";
+pub const RESERVED_UNDO_OPS_ROOT: &str = "studio-raster-undo-operations";
+pub const RESERVED_UNDO_ACKS_ROOT: &str = "studio-raster-undo-acks";
+pub const RESERVED_CHECKPOINTS_ROOT: &str = "studio-raster-checkpoints";
 
-fn is_reserved_root(name: &str) -> bool {
+pub(crate) fn is_reserved_raster_root(name: &str) -> bool {
     matches!(
         name,
         RESERVED_SURFACES_ROOT
@@ -511,7 +511,7 @@ pub fn hydration_references_raster_asset(
         let Some(root_name) = root_opt else {
             continue;
         };
-        if !is_reserved_root(&root_name) {
+        if !is_reserved_raster_root(&root_name) {
             continue;
         }
         // 예약 래스터 루트는 flat Y.Map이며 삭제·비문자열·다른 Y 타입은 fail-closed 처리한다.

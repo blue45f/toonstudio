@@ -24,6 +24,8 @@ pub const ENVELOPE_TYPE_ROOM_BROADCAST: u8 = 1;
 pub const ENVELOPE_TYPE_ACOUSTIC_INVALIDATE: u8 = 2;
 pub const ENVELOPE_TYPE_ACOUSTIC_BIND_QUERY: u8 = 3;
 pub const ENVELOPE_TYPE_ACOUSTIC_BIND_REPLY: u8 = 4;
+pub const ENVELOPE_TYPE_ROOM_MEMBER_QUERY: u8 = 5;
+pub const ENVELOPE_TYPE_ROOM_MEMBER_REPLY: u8 = 6;
 
 pub(crate) const PREFLIGHT_CATALOG_SQL: &str = r#"SELECT
   to_regclass($1)::text AS "attachmentTable",
@@ -131,6 +133,15 @@ impl ListenerStatusTracker {
         }
     }
 
+    /// 수신 큐 초과로 NOTIFY가 유실됐음을 즉시 `Stale`로 표시해 정상(`Active`) 오인을 막는다.
+    pub fn mark_overflow(&mut self) {
+        if self.closed {
+            return;
+        }
+        self.active = false;
+        self.unavailable_since_ms = None;
+    }
+
     pub fn mark_closed(&mut self) {
         self.closed = true;
         self.active = false;
@@ -213,12 +224,29 @@ pub struct AcousticBindReplyPayload {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomMemberQueryPayload {
+    pub request_id: String,
+    pub room_key: String,
+    pub target_connection_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomMemberReplyPayload {
+    pub request_id: String,
+    pub in_room: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ClusterBody {
     RoomBroadcast(RoomBroadcastPayload),
     AcousticInvalidate(AcousticInvalidatePayload),
     AcousticBindQuery(AcousticBindQueryPayload),
     AcousticBindReply(AcousticBindReplyPayload),
+    RoomMemberQuery(RoomMemberQueryPayload),
+    RoomMemberReply(RoomMemberReplyPayload),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -267,6 +295,24 @@ impl ClusterEnvelope {
         }
     }
 
+    pub fn room_member_query(nsp: &str, uid: &str, payload: RoomMemberQueryPayload) -> Self {
+        Self {
+            nsp: nsp.to_string(),
+            uid: uid.to_string(),
+            msg_type: ENVELOPE_TYPE_ROOM_MEMBER_QUERY,
+            body: ClusterBody::RoomMemberQuery(payload),
+        }
+    }
+
+    pub fn room_member_reply(nsp: &str, uid: &str, payload: RoomMemberReplyPayload) -> Self {
+        Self {
+            nsp: nsp.to_string(),
+            uid: uid.to_string(),
+            msg_type: ENVELOPE_TYPE_ROOM_MEMBER_REPLY,
+            body: ClusterBody::RoomMemberReply(payload),
+        }
+    }
+
     pub fn has_binary(&self) -> bool {
         matches!(
             &self.body,
@@ -289,6 +335,14 @@ impl ClusterEnvelope {
                 | (
                     ENVELOPE_TYPE_ACOUSTIC_BIND_REPLY,
                     ClusterBody::AcousticBindReply(_)
+                )
+                | (
+                    ENVELOPE_TYPE_ROOM_MEMBER_QUERY,
+                    ClusterBody::RoomMemberQuery(_)
+                )
+                | (
+                    ENVELOPE_TYPE_ROOM_MEMBER_REPLY,
+                    ClusterBody::RoomMemberReply(_)
                 )
         )
     }

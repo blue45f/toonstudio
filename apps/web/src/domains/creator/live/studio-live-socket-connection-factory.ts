@@ -90,6 +90,37 @@ export interface StudioRealtimePurposeRoutingEnvironment {
   readonly webTransportDatagrams?: boolean;
 }
 
+export interface StudioWebTransportRuntimeEnv {
+  readonly VITE_STUDIO_WEBTRANSPORT_ORIGIN?: string | null;
+  readonly VITE_STUDIO_WEBTRANSPORT_DATAGRAMS?: string | null;
+}
+
+export interface StudioWebTransportRoutingConfig {
+  readonly webTransportOrigin: string | undefined;
+  readonly webTransportDatagrams: boolean;
+}
+
+/**
+ * 선택형 WebTransport 환경변수를 fail-closed로 해석한다.
+ * 경로·쿼리·해시·인증정보가 없는 정확한 HTTPS origin만 허용하고,
+ * 비신뢰성 datagram 옵션(`"true"` | `"1"`)은 유효한 origin이 있을 때만 활성화한다.
+ */
+export function resolveStudioWebTransportRoutingEnv(
+  env: StudioWebTransportRuntimeEnv,
+): StudioWebTransportRoutingConfig {
+  const webTransportOrigin =
+    resolveStudioWebTransportEndpoint(env.VITE_STUDIO_WEBTRANSPORT_ORIGIN)
+    ?? undefined;
+  const datagramsRaw = env.VITE_STUDIO_WEBTRANSPORT_DATAGRAMS?.trim();
+  const webTransportDatagrams =
+    webTransportOrigin !== undefined
+    && (datagramsRaw === "true" || datagramsRaw === "1");
+  return {
+    webTransportOrigin,
+    webTransportDatagrams,
+  };
+}
+
 function resolveStudioRealtimeProviderId(
   value: string | null | undefined,
 ): string | null {

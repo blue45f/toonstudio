@@ -636,3 +636,6 @@ fn extract_sid(hub: &RealtimeHub, eio_sid: &str) -> String {
     let val: serde_json::Value = serde_json::from_str(&payload[start..]).expect("json");
     val["sid"].as_str().expect("sid").to_string()
 }
+
+#[path = "pg_pubsub_codex_tests.rs"]
+mod codex_tests;
