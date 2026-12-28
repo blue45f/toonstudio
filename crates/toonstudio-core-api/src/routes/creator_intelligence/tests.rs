@@ -538,3 +538,86 @@ fn ledger_lock_is_released_before_outbound_http_and_production_gate_fails_closed
     assert_eq!(err500.status, 502);
     assert_eq!(sc_mock.call_count(), 2);
 }
+
+#[test]
+fn paid_admission_bypasses_journal_in_pg17_runtime_and_preserves_standalone_wal() {
+    use crate::routes::creator_intelligence::admission;
+    use crate::routes::domain_store::DomainStore;
+    use crate::rust_db_adapter::RustDbStorage;
+    use crate::security_middleware::ApiError;
+
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _env = EnvGuard::set(&[
+        ("NODE_ENV", Some("test")),
+        ("CREATOR_INTELLIGENCE_PAID_EXECUTION_ENABLED", Some("true")),
+    ]);
+
+    // 1) rust-pg17-runtime: uses process-local creator_intelligence_runtime.paid_admission, never journal.run.
+    let pg_db = Arc::new(RustDbStorage::open_in_memory().unwrap());
+    let mut pg_state = CoreState::with_storage(
+        ServerConfig::from_env_map(|_| None).unwrap(),
+        pg_db.clone(),
+        pg_db.backend_label(),
+    );
+    pg_state.config.runtime_mode = crate::config::CoreRuntimeMode::RustPg17Runtime;
+    let ledger = Mutex::new(CreatorIntelligenceLedger::default());
+    let ok = admission::execute_paid(
+        &pg_state,
+        &ledger,
+        admission::PaidOperation::Translation,
+        "u-pg17",
+        Some("idem-pg17-0001"),
+        &json!({ "text": "hello" }),
+        || Ok(json!({ "translated": "안녕" })),
+    )
+    .expect("first paid op succeeds");
+    assert_eq!(ok["translated"], json!("안녕"));
+    let dup = admission::execute_paid(
+        &pg_state,
+        &ledger,
+        admission::PaidOperation::Translation,
+        "u-pg17",
+        Some("idem-pg17-0001"),
+        &json!({ "text": "hello" }),
+        || Ok(json!({ "translated": "dup" })),
+    )
+    .expect_err("duplicate must return 409 from ephemeral admission");
+    assert_eq!(dup.status, 409);
+    let rollback = admission::execute_paid::<Value, _>(
+        &pg_state,
+        &ledger,
+        admission::PaidOperation::Translation,
+        "u-pg17",
+        Some("idem-pg17-rollback"),
+        &json!({ "text": "fail" }),
+        || Err(admission::PaidOpError::PreProvider(ApiError::bad_request("bad"))),
+    )
+    .expect_err("pre-provider error bubbles up");
+    assert_eq!(rollback.status, 400);
+    assert!(pg_db.load(CreatorIntelligenceLedger::NAME).unwrap().is_none());
+    assert!(ledger.lock().unwrap().paid_receipts.is_empty());
+    let rt = pg_state.creator_intelligence_runtime.lock().unwrap();
+    assert_eq!(rt.paid_admission.receipts.len(), 1);
+    drop(rt);
+
+    // 2) rust-standalone: preserves WAL ledger persistence.
+    let wal_db = Arc::new(RustDbStorage::open_in_memory().unwrap());
+    let wal_state = CoreState::with_storage(
+        ServerConfig::from_env_map(|_| None).unwrap(),
+        wal_db.clone(),
+        wal_db.backend_label(),
+    );
+    let wal_ledger = Mutex::new(CreatorIntelligenceLedger::default());
+    let _ = admission::execute_paid(
+        &wal_state,
+        &wal_ledger,
+        admission::PaidOperation::Translation,
+        "u-wal",
+        Some("idem-wal-0001"),
+        &json!({ "text": "wal" }),
+        || Ok(json!({ "ok": true })),
+    )
+    .expect("wal paid op succeeds");
+    assert!(wal_db.load(CreatorIntelligenceLedger::NAME).unwrap().is_some());
+    assert_eq!(wal_ledger.lock().unwrap().paid_receipts.len(), 1);
+}

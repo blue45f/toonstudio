@@ -153,6 +153,7 @@ pub struct CoreState {
     admin_workspace: std::sync::Mutex<admin_workspace::AdminWorkspaceLedger>,
     personal_cloud: std::sync::Mutex<personal_cloud::PersonalCloudLedger>,
     fortune_snapshot: std::sync::Mutex<fortune::FortuneSnapshotLedger>,
+    pub(crate) fortune_runtime: std::sync::Mutex<fortune::FortuneRuntimeState>,
     membership_operations: std::sync::Mutex<membership_operations::MembershipOperationsLedger>,
     corporate_b2b: std::sync::Mutex<corporate_b2b::CorporateB2bLedger>,
     customer_support: std::sync::Mutex<customer_support::CustomerSupportLedger>,
@@ -266,8 +267,10 @@ impl CoreState {
             )),
             None => None,
         };
-        if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime && pg_rw.is_none() {
-            return Err("pg_rw pool is required in rust-pg17-runtime mode".into());
+        if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime
+            && (pg_rw.is_none() || pg_read.is_none())
+        {
+            return Err("pg_rw and pg_read pools are required in rust-pg17-runtime mode".into());
         }
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
@@ -321,6 +324,7 @@ impl CoreState {
             admin_workspace: Default::default(),
             personal_cloud: Default::default(),
             fortune_snapshot: Default::default(),
+            fortune_runtime: Default::default(),
             membership_operations: Default::default(),
             corporate_b2b: Default::default(),
             customer_support: Default::default(),
@@ -441,6 +445,11 @@ fn is_session_allowed_by_admin_console(
     state: &CoreState,
     session: &crate::aes_gcm::VerifiedSession,
 ) -> bool {
+    if state.config.runtime_mode == CoreRuntimeMode::RustPg17Runtime {
+        // PG17 런타임의 정본 세션 무효화·sessionVersion 검사는 authenticate_session_with_pg
+        // (public."user" 조회)가 담당한다. pg_read가 비어 있으면 fail-closed 거부한다.
+        return state.pg_read.is_some();
+    }
     if !state.journal.has_pg() && state.admin_revoked_user_count.load(Ordering::Acquire) == 0 {
         let epoch = state.admin_session_epoch.load(Ordering::Acquire);
         return epoch == 0 || session.session_version > epoch;
@@ -650,5 +659,43 @@ mod tests {
         .unwrap();
         assert_eq!(state.admin_revoked_user_count.load(Ordering::Acquire), 1);
         assert!(!is_session_allowed_by_admin_console(&state, &sess_v2));
+    }
+
+    #[test]
+    fn pg17_runtime_requires_pg_read_for_session_revocation_checks() {
+        let mut state = CoreState::with_storage(
+            ServerConfig::from_env_map(|_| None).unwrap(),
+            Arc::new(InMemoryStorage::new()),
+            "pg17-direct",
+        );
+        state.config.runtime_mode = CoreRuntimeMode::RustPg17Runtime;
+        let sess = VerifiedSession {
+            user_id: "u-1".into(),
+            session_version: 1,
+            expires_at_ms: u64::MAX,
+        };
+        assert!(!is_session_allowed_by_admin_console(&state, &sess));
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed_port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let mut missing_read_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        missing_read_cfg.runtime_mode = CoreRuntimeMode::RustPg17Runtime;
+        missing_read_cfg.pg_rw_settings = Some(crate::pg_read::PgReadSettings {
+            dsn: format!("postgres://app:pw@127.0.0.1:{closed_port}/app?sslmode=disable"),
+            max_size: 1,
+            connection_mode: crate::pg_tls::PgConnectionMode::Direct,
+            extra_ca_paths: vec![],
+            cert_sha256_pin: None,
+        });
+        assert!(
+            CoreState::try_with_storage(
+                missing_read_cfg,
+                Arc::new(InMemoryStorage::new()),
+                "pg17-direct",
+            )
+            .is_err(),
+            "rust-pg17-runtime must reject startup when pg_read is missing"
+        );
     }
 }

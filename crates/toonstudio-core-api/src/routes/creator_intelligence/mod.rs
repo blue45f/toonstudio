@@ -65,6 +65,10 @@ pub(crate) struct CreatorIntelligenceRuntime {
     free_reference_limiter: FixedWindowLimiter,
     custom_voice_limiter: FixedWindowLimiter,
     reference_cache: ReferenceSearchCache,
+    /// `rust-pg17-runtime`에서 사용하는 단일 인스턴스 휘발성 유료 승인 상태.
+    /// NestJS `CreatorIntelligencePaidAdmission`의 Upstash 미연결 로컬 폴백(`localReceipts`·`localLimiter`)과 동등하며
+    /// `state.journal.run`이나 WAL/PG 영속화에 절대 태우지 않는다.
+    paid_admission: admission::PaidAdmissionState,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize, Clone, PartialEq)]

@@ -278,12 +278,24 @@ pub(in crate::routes) fn handle(
     }
 }
 
+/// 단일 인스턴스 인메모리 패리티(BYOK 워크스페이스 소유권 검증만 PG17) 또는 `rust-standalone` WAL 저널 경유.
+/// - `rust-pg17-runtime`(또는 PG17 활성 모드)에서는 NestJS `StudioEcosystemService`의 인메모리 `Map`과 동일하게
+///   `state.journal.run`을 거치지 않고 프로세스 로컬 `Mutex`만 사용한다(가짜 PG 영속성/임의 DDL 없음).
+/// - `rust-standalone`에서는 기존 `state.journal.run` WAL 영속성을 그대로 유지한다.
 pub(super) fn with_ledger<R>(
     state: &CoreState,
     ledger: &Mutex<StudioEcosystemLedger>,
     read: bool,
     op: impl FnOnce(&mut StudioEcosystemLedger) -> Result<R, ApiError>,
 ) -> Result<R, ApiError> {
+    if state.config.runtime_mode == crate::config::CoreRuntimeMode::RustPg17Runtime
+        || state.config.is_pg17_domain_enabled("studio-ecosystem")
+    {
+        let mut data = ledger
+            .lock()
+            .map_err(|_| database_unavailable_503(StudioEcosystemLedger::NAME))?;
+        return op(&mut data);
+    }
     state.journal.run(state, ledger, read, || {
         let mut data = ledger
             .lock()

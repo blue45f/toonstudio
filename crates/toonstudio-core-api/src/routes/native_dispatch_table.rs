@@ -275,7 +275,7 @@ pub(super) fn route_native_request(
                     return Ok(Some(res));
                 }
             }
-            if !rust_db_auth && state.config.is_pg17_domain_enabled("studio-project-graph") {
+            if state.config.is_pg17_domain_enabled("studio-project-graph") {
                 if let Some(res) = studio_project_graph::handle_pg17_core(state, req, ctx)? {
                     return Ok(Some(res));
                 }
