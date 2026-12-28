@@ -32,7 +32,8 @@ describe("garment limb profile orientation", () => {
         .find((part) => part.bone === `${side}LowerArm` && part.shape.kind === "cylinder");
       expect(sleeve).toBeDefined();
       const ends = endRadii(sleeve!);
-      expect(ends.distal / ends.proximal).toBeCloseTo(1.7, 5);
+      // #4305 refined the robe cuff to radius * 1.41 in studio-vrm-wardrobe.ts:1395 with a matching cuff torus.
+      expect(ends.distal / ends.proximal).toBeCloseTo(1.41, 5);
     });
     it.each(["left", "right"] as const)(`widens the trouser hem toward the %s ankle, not the knee (fit=${fit})`, (side) => {
       const sleeve = buildGarmentParts("wide", FALLBACK_WARDROBE_METRICS, fit)

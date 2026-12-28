@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("./studio-bg-scenes", () => ({ BG_SCENES: [] }));
 vi.mock("./workspace/bg-scenes-extra", () => ({ BG_SCENES_EXTRA: [] }));
 vi.mock("./workspace/scene-templates", () => ({ SCENE_TEMPLATES: [] }));
+vi.mock("./assets/serial-reverse-asset-store", () => ({
+  loadSerialReverseAssetCache: vi.fn(async () => []),
+  readSerialReverseAssetMetadata: vi.fn(async () => null),
+}));
 vi.mock("./StudioAssetLegacyPanel", () => ({
   StudioAssetLegacyPanel: () => (
     <div data-testid="legacy-panel">기존 보관함</div>
