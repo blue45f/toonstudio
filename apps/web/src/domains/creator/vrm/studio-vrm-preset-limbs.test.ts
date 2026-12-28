@@ -21,6 +21,14 @@ import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 const SIDES = ["left", "right"] as const;
 const LIMB_END = { UpperArm: "LowerArm", LowerArm: "Hand", UpperLeg: "LowerLeg", LowerLeg: "Foot" } as const;
 
+/**
+ * 허벅지(고관절→무릎)와 종아리(무릎→발목)의 외적이 골반 왼쪽 축(up × front)과 같은 쪽이면
+ * 무릎이 정방향으로 접힌 상태다.
+ */
+function isForwardKneeBend(thigh: Vector3, shin: Vector3, left: Vector3): boolean {
+  return new Vector3().crossVectors(thigh, shin).dot(left) > 0;
+}
+
 /** 고급 편집·메인 화면의 프리셋, 액션 실루엣, 웹툰 포즈를 모두 앱이 입히는 값으로 옮긴다. */
 const posesFor = (vrm: VRM): readonly (readonly [id: string, bones: PoseBoneMap])[] => [
   ...[...POSE_PRESETS, ...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS, ...VRM_ACTION_SILHOUETTE_PRESETS]
@@ -52,14 +60,17 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
   it("무릎은 골반이 보는 쪽으로만 접힌다", () => {
     const backward = posesFor(vrm).flatMap(([id, bones]) => {
       applyPoserVisualState(vrm, { bones });
-      const front = new Vector3(0, 0, vrmBonesFaceBack(vrm) ? -1 : 1).applyQuaternion(node("hips").getWorldQuaternion(new Quaternion()));
+      const hipQ = node("hips").getWorldQuaternion(new Quaternion());
+      const front = new Vector3(0, 0, vrmBonesFaceBack(vrm) ? -1 : 1).applyQuaternion(hipQ);
+      const up = new Vector3(0, 1, 0).applyQuaternion(hipQ);
+      const left = new Vector3().crossVectors(up, front);
       return SIDES.flatMap((side) => {
         const knee = at(`${side}LowerLeg`);
         const thigh = knee.clone().sub(at(`${side}UpperLeg`)).normalize();
         const shin = at(`${side}Foot`).sub(knee).normalize();
         const fold = MathUtils.radToDeg(thigh.angleTo(shin));
-        // 거의 곧은 다리는 접힌 쪽을 말할 수 없다. 허벅지에서 종아리를 뺀 방향으로 무릎이 튀어나온다.
-        return fold > 5 && thigh.sub(shin).dot(front) <= 0 ? [`${id} ${side} ${fold.toFixed(0)}°`] : [];
+        // 거의 곧은 다리는 접힌 쪽을 말할 수 없다.
+        return fold > 5 && !isForwardKneeBend(thigh, shin, left) ? [`${id} ${side} ${fold.toFixed(0)}°`] : [];
       });
     });
     expect(backward).toEqual([]);
@@ -114,4 +125,16 @@ it("행렬을 직접 놓아 둔 캐릭터는 푸는 동안만 앞을 보고, 도
   expect(scene.matrix.toArray()).toEqual(placed.toArray());
   expect(scene.matrixWorld.toArray()).toEqual(placed.toArray());
   expect(scene.matrixAutoUpdate).toBe(false);
+});
+
+it("허벅지가 수평 위로 들린 발차기에서도 정방향 무릎 굽힘과 과신전을 구분한다", () => {
+  const front = new Vector3(0, 0, 1);
+  const up = new Vector3(0, 1, 0);
+  const left = new Vector3().crossVectors(up, front);
+  const raisedThigh = new Vector3(0, 0.5, 0.866).normalize();
+  const forwardBentShin = new Vector3(0, 0.1, 0.995).normalize();
+  const hyperextendedShin = new Vector3(0, 0.866, 0.5).normalize();
+
+  expect(isForwardKneeBend(raisedThigh, forwardBentShin, left)).toBe(true);
+  expect(isForwardKneeBend(raisedThigh, hyperextendedShin, left)).toBe(false);
 });

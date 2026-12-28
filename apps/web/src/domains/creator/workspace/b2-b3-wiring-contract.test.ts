@@ -77,14 +77,18 @@ describe("B3 ColorDrop 실시간 미리보기 배선 계약", () => {
     expect(editorSource).toContain("function previewAdvancedFillColorDrop(");
     expect(editorSource).toContain("advancedFillKeepArmed: true,");
     expect(editorSource).toContain(
-      "advancedFillSettings: { ...advancedFillSettingsRef.current, tolerance },",
+      "const previewSettings = { ...advancedFillSettingsRef.current, tolerance };",
     );
+    expect(editorSource).toContain("advancedFillSettings: previewSettings,");
     // 동시 실행 1건 제한 + 최신 요청 1건만 이어 실행.
     expect(editorSource).toContain(
       "advancedFillColorDropPreviewPendingRef.current = { payload, tolerance };",
     );
     expect(editorSource).toContain(
-      'advancedFillColorDropRef.current?.drop.phase === "dragging"',
+      "const session = advancedFillColorDropRef.current;",
+    );
+    expect(editorSource).toContain(
+      'if (canRetry && pending && session?.drop.phase === "dragging" && !session.blocked)',
     );
   });
 
