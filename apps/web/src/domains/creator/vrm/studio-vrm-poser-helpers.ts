@@ -13,6 +13,8 @@ import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-
 import { STUDIO_VRM_DATA_MISSING_ERROR, STUDIO_VRM_HTML_FALLBACK_ERROR, StudioVrmAssetMissingError } from "./studio-vrm-asset-runtime";
 import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expressions";
+import { fitStudioVrmHandPresetEdits } from "./studio-vrm-hand-preset-contact";
+import { mirrorStudioVrmFingerRotations } from "./studio-vrm-pose-editing";
 import { createRestingHand, createStudioVrmHandPose, type StudioVrmHandPoseType } from "./studio-vrm-hand-poses";
 import { StudioVrmPngWorkerError } from "./studio-vrm-png-worker-client";
 import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
@@ -110,6 +112,33 @@ export function extractStudioVrmFingerRotations(
     ...createStudioVrmHandPose("left", leftPose),
     ...createStudioVrmHandPose("right", rightPose),
   };
+}
+
+/** 전신과 손 카드가 한쪽 손의 각도를 공유한다. 반전하면 최종 손의 체형을 기준으로 접점을 구한다. */
+export function resolveStudioVrmPresetFingers(
+  vrm: VRM | null,
+  preset: Pick<PosePreset, "bones" | "handStyles"> & { readonly id?: string },
+  { mirrored = false, lockedBones = [], keptHands }: {
+    readonly mirrored?: boolean;
+    readonly lockedBones?: readonly string[];
+    readonly keptHands?: ReadonlySet<"left" | "right">;
+  } = {},
+): FingerRotationMap {
+  const authored = extractStudioVrmFingerRotations(preset.bones, preset.id);
+  const edits = mirrored ? mirrorStudioVrmFingerRotations(authored, "all") : authored;
+  for (const side of ["left", "right"] as const) {
+    if (keptHands?.has(side) || lockedBones.includes(`${side}Hand`)
+      || POSER_FINGER_BONES.some(name => name.startsWith(side) && lockedBones.includes(name))) {
+      for (const name of POSER_FINGER_BONES) if (name.startsWith(side)) delete edits[name];
+      continue;
+    }
+    const style = preset.handStyles?.[(side === "left") !== mirrored ? 0 : 1];
+    if (style !== "heart" && style !== "fist" && style !== "point") continue;
+    const gesture = style === "heart" ? "fingerHeart" : style;
+    const incoming = createStudioVrmHandPose(side, gesture);
+    Object.assign(edits, fitStudioVrmHandPresetEdits(vrm, side, gesture, incoming));
+  }
+  return edits;
 }
 
 /** 새 모델에 적용하는 자동 포즈는 실제 정규화 뼈대에 있는 몸·손가락 관절만 소유한다. */

@@ -31,6 +31,7 @@ export interface StudioPosePreset {
   handsOnBody?: readonly StudioVrmHandOnBody[];
   handsRest?: readonly StudioVrmHandRest[];
   handsInLap?: boolean;
+  handStyles?: readonly [HandStyle, HandStyle];
   gazeIntent?: PoseGazeIntent; bones: PoseBoneMapSpec;
 }
 export interface StudioExpressionPreset {
@@ -289,7 +290,7 @@ function xp(
   hands: readonly [HandStyle, HandStyle] = ["relaxed", "relaxed"],
   contact: Pick<StudioPosePreset, "clearanceM" | "bodyOnFloor" | "handsTogether" | "handsOnBody" | "handsRest" | "handsInLap"> = {},
 ): StudioPosePreset {
-  return { id, label, tone, gazeIntent, bones: basePose(core, hands[0], hands[1]), ...contact };
+  return { id, label, tone, gazeIntent, handStyles: hands, bones: basePose(core, hands[0], hands[1]), ...contact };
 }
 
 // ── 자연 아이들(스폰 기본) 포즈 4종 ───────────────────────────────────────
@@ -422,12 +423,12 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   xp("xp_finger_heart", "손하트", "팬서비스 컷", gaze("camera", 1, 4, 0.26), {
     ...spineChain([0.5, 2, 2.5], [-1.5, -1.5, -2], [-1.5, -1, -1], [1, 1.5, 2], [2, -5, -7]),
     leftShoulder: r(0, 0, -3),
-    rightUpperArm: aim(0.42, 0.12, 0.5), rightLowerArm: aim(-0.4, 0.72, 0.5), rightHand: r(10, -20, -12),
+    rightUpperArm: r(-34, -4, 88), rightLowerArm: r(-24, 131, 5), rightHand: r(-18, -8, -36),
   }, ["relaxed", "heart"]),
   xp("xp_double_v", "양손 브이", "신난 셀카 포즈", gaze("camera", 2, 0, 0.25), {
     ...spineChain([1.5, 0, 0], [-2.5, 0, 0], [-2.5, 0, 0], [1.5, 0, -1.5], [-2, 0, 6]),
-    leftUpperArm: aim(0.6, 0.12, 0.4), leftLowerArm: aim(0.2, 0.85, 0.42), leftHand: r(-10, 0, 12),
-    rightUpperArm: aim(0.6, 0.12, 0.4), rightLowerArm: aim(0.2, 0.85, 0.42), rightHand: r(-10, 0, -12),
+    leftUpperArm: r(-33, 14, -64), leftLowerArm: r(47, -142, 0), leftHand: r(0, 14, 8),
+    rightUpperArm: r(-33, -14, 64), rightLowerArm: r(47, 142, 0), rightHand: r(0, -14, -8),
   }, ["peace", "peace"]),
   xp("xp_point_you", "지목(삿대질)", "\"바로 너!\" 컷", gaze("camera", 2, 4, 0.28), {
     ...spineChain([-3, -6, 1.5], [5, 4, -1.5], [3, 3, -0.5], [-1, -2, 1], [-3, -4, 1]),
@@ -644,7 +645,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   }, ["open", "open"], { bodyOnFloor: true }),
   xp("xp_point_forward", "앞 가리키기", "지시", gaze("forward", 2, 4, 0.24), {
     ...spineChain([-2, -4, 1.5], [3, 4, -1.2], [2, 3, -0.6], [-1, -2, 0.8], [-1, -3, 1]),
-    rightUpperArm: aim(0.14, 0.18, 0.95), rightLowerArm: aim(0.06, 0.12, 0.98),
+    rightUpperArm: r(-42, 57, -3), rightLowerArm: r(43, 14, 0), rightHand: r(0, -14, -4),
   }, ["relaxed", "point"]),
   xp("xp_angel_wing", "날개 포즈", "천사", gaze("forward", 10, -4, 0.18), {
     ...spineChain([2, 2, 2], [-4, -2, -1.5], [-4, -1, -0.8], [-1, 1, 1], [-3, 2, 3]),

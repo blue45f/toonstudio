@@ -5,6 +5,8 @@ import { EXTRA_POSE_PRESETS } from "../../src/domains/creator/studio-pose-preset
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../src/domains/creator/vrm/studio-vrm-asset-runtime";
 import { findStudioVrmBodySpotInPose } from "../../src/domains/creator/vrm/studio-vrm-body-spots";
 import { loadBundledCharacter, lowestShownHeight } from "../../src/domains/creator/vrm/studio-vrm-bundled-character.test-fixture";
+import { createStudioVrmHandPose } from "../../src/domains/creator/vrm/studio-vrm-hand-poses";
+import { fitStudioVrmHandPresetEdits } from "../../src/domains/creator/vrm/studio-vrm-hand-preset-contact";
 import { applyPoserVisualState, POSE_PRESETS } from "../../src/domains/creator/vrm/studio-vrm-poser-utils";
 import { handSkinDistance } from "../../src/domains/creator/vrm/studio-vrm-skin-distance.test-fixture";
 
@@ -22,6 +24,21 @@ describe.each(["sample.vrm", "AliciaSolid.vrm"])("검수용 %s 모델의 프리�
         applyPoserVisualState(vrm, prepared);
         expect(lowestShownHeight(vrm), id).toBeCloseTo(preset.clearanceM ?? 0, 3);
       }
+    } finally {
+      VRMUtils.deepDispose(vrm.scene);
+    }
+  });
+
+  it("카드의 손하트만 체형에 맞추고 검수자가 지정한 손가락은 그대로 촬영한다", async () => {
+    const vrm = await loadBundledCharacter(file);
+    try {
+      const preset = EXTRA_POSE_PRESETS.find(({ id }) => id === "xp_finger_heart")!;
+      const prepared = prepareStudioVrmHarnessPreset(vrm, preset);
+      const heart = fitStudioVrmHandPresetEdits(vrm, "right", "fingerHeart", createStudioVrmHandPose("right", "fingerHeart"));
+      expect(prepared.bones.rightThumbMetacarpal?.rotation).toEqual(heart.rightThumbMetacarpal);
+      expect(prepared.bones.rightIndexProximal?.rotation).toEqual(heart.rightIndexProximal);
+      const adjusted = { ...preset.bones, rightIndexProximal: { rotation: [0, 0.08, 0.3] as const } };
+      expect(prepareStudioVrmHarnessPreset(vrm, preset, adjusted).bones.rightIndexProximal).toEqual(adjusted.rightIndexProximal);
     } finally {
       VRMUtils.deepDispose(vrm.scene);
     }
