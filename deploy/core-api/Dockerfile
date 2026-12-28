@@ -77,7 +77,6 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
     cargo build --release --locked \
       --manifest-path /build/crates/toonstudio-core-api/Cargo.toml \
       --bin toonstudio-core-api-server \
-  && strip /build/target/release/toonstudio-core-api-server \
   && install -m 0755 /build/target/release/toonstudio-core-api-server /usr/local/bin/toonstudio-core-api-server
 
 FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS rust-standalone-runtime

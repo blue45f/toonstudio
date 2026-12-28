@@ -220,6 +220,8 @@ export class StudioLivingInkStudioCoordinator {
   #committedJournal: StudioLivingInkOperation[] = [];
   #committedReceipt: StudioLivingInkExecutionReceipt | null = null;
   #workingJournal: StudioLivingInkOperation[] = [];
+  #pendingFinishedWork: StudioLivingInkFinishedWork | null = null;
+  #pendingActionWork: StudioLivingInkActionWork | null = null;
   #active: ActiveStroke | null = null;
   #pendingActionRouteKey: string | null = null;
   #capacityDiagnostic: string | null = null;
@@ -269,6 +271,8 @@ export class StudioLivingInkStudioCoordinator {
     this.#provider = null;
     this.#activatingProvider = null;
     this.#active = null;
+    this.#pendingFinishedWork = null;
+    this.#pendingActionWork = null;
     this.#pendingActionRouteKey = null;
     this.#pageId = input.pageId;
     this.#config = structuredClone(input.config);
@@ -357,7 +361,7 @@ export class StudioLivingInkStudioCoordinator {
       this.#committedReceipt = input.expectedFinalReceipt
         ? structuredClone(input.expectedFinalReceipt)
         : null;
-      this.#workingJournal = cloneOperations(normalized);
+      this.#workingJournal = normalized.slice();
       this.#setState("ready");
       return true;
     } catch (cause) {
@@ -388,7 +392,7 @@ export class StudioLivingInkStudioCoordinator {
       || this.#active
       || this.#pendingActionRouteKey
     ) return false;
-    this.#workingJournal = cloneOperations(this.#committedJournal);
+    this.#workingJournal = this.#committedJournal.slice();
     const remainingCapacity = MAX_JOURNAL_OPERATIONS - this.#workingJournal.length;
     if (remainingCapacity < MAX_OPERATIONS_PER_STROKE + 1) {
       this.#capacityDiagnostic = [
@@ -566,20 +570,26 @@ export class StudioLivingInkStudioCoordinator {
       throw new Error("Living Ink Worker가 최종 프레임 전에 교체됐어요.");
     }
     const frame = await provider.render("composite");
-    return Object.freeze({
+    const work = Object.freeze({
       frame,
       journal: Object.freeze(cloneOperations(this.#workingJournal)),
       routeKey,
       strokeId,
     });
+    this.#pendingFinishedWork = work;
+    return work;
   }
 
   acceptFinishedStroke(work: StudioLivingInkFinishedWork): boolean {
     const active = this.#active;
     if (!active || active.strokeId !== work.strokeId || active.routeKey !== work.routeKey) return false;
-    this.#committedJournal = cloneOperations(work.journal);
+    const committed = this.#pendingFinishedWork === work
+      ? this.#workingJournal.slice()
+      : cloneOperations(work.journal);
+    this.#committedJournal = committed;
     this.#committedReceipt = structuredClone(work.frame.receipt);
-    this.#workingJournal = cloneOperations(work.journal);
+    this.#workingJournal = committed.slice();
+    this.#pendingFinishedWork = null;
     this.#active = null;
     return true;
   }
@@ -588,6 +598,7 @@ export class StudioLivingInkStudioCoordinator {
     const active = this.#active;
     if (!active || (strokeId && active.strokeId !== strokeId)) return;
     active.failed ??= new DOMException("Living Ink stroke cancelled.", "AbortError");
+    this.#pendingFinishedWork = null;
     this.#active = null;
     // #rebuildCommitted -> activate revokes the provider first. Waiting for the old queue here
     // defeats that guarantee when a GPU/Worker request is hung.
@@ -596,6 +607,7 @@ export class StudioLivingInkStudioCoordinator {
   }
 
   async rollbackFinishedStroke(work: StudioLivingInkFinishedWork): Promise<void> {
+    if (this.#pendingFinishedWork === work) this.#pendingFinishedWork = null;
     if (this.#active?.strokeId === work.strokeId) this.#active = null;
     work.frame.image.close();
     await this.#rebuildCommitted();
@@ -617,7 +629,7 @@ export class StudioLivingInkStudioCoordinator {
     ) throw new Error("Living Ink 물리 상태가 준비되지 않았거나 선택 범위가 없어요.");
     const provider = this.#provider;
     this.#pendingActionRouteKey = input.routeKey;
-    this.#workingJournal = cloneOperations(this.#committedJournal);
+    this.#workingJournal = this.#committedJournal.slice();
     const operation: StudioLivingInkOperation = Object.freeze({
       kind: input.kind,
       version: 1,
@@ -646,13 +658,16 @@ export class StudioLivingInkStudioCoordinator {
         frame.image.close();
         throw new DOMException("Living Ink action route changed before canonical receipt.", "AbortError");
       }
-      return Object.freeze({
+      const work = Object.freeze({
         frame,
         journal: Object.freeze(cloneOperations(this.#workingJournal)),
         routeKey: input.routeKey,
       });
+      this.#pendingActionWork = work;
+      return work;
     } catch (cause) {
       if (this.#provider === provider && this.#pendingActionRouteKey === input.routeKey) {
+        this.#pendingActionWork = null;
         this.#pendingActionRouteKey = null;
         await this.#rebuildCommitted();
       }
@@ -662,15 +677,20 @@ export class StudioLivingInkStudioCoordinator {
 
   acceptAction(work: StudioLivingInkActionWork): boolean {
     if (this.#pendingActionRouteKey !== work.routeKey) return false;
-    this.#committedJournal = cloneOperations(work.journal);
+    const committed = this.#pendingActionWork === work
+      ? this.#workingJournal.slice()
+      : cloneOperations(work.journal);
+    this.#committedJournal = committed;
     this.#committedReceipt = structuredClone(work.frame.receipt);
-    this.#workingJournal = cloneOperations(work.journal);
+    this.#workingJournal = committed.slice();
+    this.#pendingActionWork = null;
     this.#pendingActionRouteKey = null;
     return true;
   }
 
   async rollbackAction(work: StudioLivingInkActionWork): Promise<void> {
     work.frame.image.close();
+    if (this.#pendingActionWork === work) this.#pendingActionWork = null;
     if (this.#pendingActionRouteKey === work.routeKey) this.#pendingActionRouteKey = null;
     await this.#rebuildCommitted();
   }
@@ -700,6 +720,8 @@ export class StudioLivingInkStudioCoordinator {
     this.#epoch += 1;
     if (this.#active) this.#active.failed ??= new Error(message);
     this.#active = null;
+    this.#pendingFinishedWork = null;
+    this.#pendingActionWork = null;
     this.#pendingActionRouteKey = null;
     const provider = this.#provider;
     const activatingProvider = this.#activatingProvider;
@@ -724,6 +746,8 @@ export class StudioLivingInkStudioCoordinator {
       this.#active.failed ??= new DOMException("Living Ink coordinator disposed.", "AbortError");
     }
     this.#active = null;
+    this.#pendingFinishedWork = null;
+    this.#pendingActionWork = null;
     this.#pendingActionRouteKey = null;
     const provider = this.#provider;
     const activatingProvider = this.#activatingProvider;

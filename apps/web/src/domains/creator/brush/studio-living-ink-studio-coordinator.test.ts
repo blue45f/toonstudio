@@ -622,4 +622,37 @@ describe("StudioLivingInkStudioCoordinator", () => {
     expect(coordinator.capacityDiagnostic).toContain("기록 용량");
     expect(diagnostic).toHaveBeenCalledTimes(1);
   });
+
+  it("avoids deep-cloning the committed journal on admitStroke and isolates external work mutations", async () => {
+    const provider = new FakeProvider();
+    const rebuiltProvider = new FakeProvider();
+    const providers = [provider, rebuiltProvider];
+    const journal: StudioLivingInkOperation[] = Array.from({ length: 16 }, (_, index): StudioLivingInkOperation => ({
+      kind: "advance",
+      version: 1,
+      sequence: index + 1,
+      fixedTicks: 1,
+    }));
+    const coordinator = new StudioLivingInkStudioCoordinator({
+      providerFactory: async () => providers.shift()!,
+    });
+    await expect(coordinator.activate({ pageId: "page-1", backend, config, journal })).resolves.toBe(true);
+
+    const cloneSpy = vi.spyOn(globalThis, "structuredClone");
+    expect(coordinator.admitStroke({ pageId: "page-1", strokeId: "stroke-fast", recipe })).toBe(true);
+    // admitStroke only clones the small stroke recipe, never the committed journal array.
+    expect(cloneSpy).toHaveBeenCalledTimes(1);
+    expect(cloneSpy).toHaveBeenCalledWith(recipe);
+    cloneSpy.mockRestore();
+
+    coordinator.pinActiveRoute("stroke-fast", "route-fast");
+    coordinator.append("stroke-fast", "route-fast", [sample(0), sample(1)]);
+    const finished = await coordinator.finishStroke("stroke-fast", "route-fast");
+    (finished.journal[0] as { fixedTicks: number }).fixedTicks = 777;
+    expect(coordinator.acceptFinishedStroke(finished)).toBe(true);
+
+    expect(coordinator.admitStroke({ pageId: "page-1", strokeId: "stroke-rebuild", recipe })).toBe(true);
+    await coordinator.cancelStroke("stroke-rebuild");
+    expect((rebuiltProvider.operations[0] as { fixedTicks: number }).fixedTicks).toBe(1);
+  });
 });

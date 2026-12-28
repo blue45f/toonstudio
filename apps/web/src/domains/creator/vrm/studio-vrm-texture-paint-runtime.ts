@@ -729,6 +729,8 @@ export class StudioVrmTexturePaintRuntime {
     const prepared: { material: BaseColorMaterial; source: THREE.Texture; image: StudioVrmTexturePaintReadableImage;
       original: StudioVrmTexturePaintReadableImage; binding: StudioVrmTexturePaintBindingDescriptor }[] = [];
     const originals = new Map<THREE.Texture, StudioVrmTexturePaintReadableImage>();
+    const slotBindings = new Map<StudioVrmTexturePaintBindingDescriptor["textureSlot"], ReturnType<typeof collectSceneMaterialBindings>>();
+    const preparedBySource = new Map<THREE.Texture, (typeof prepared)[number]>();
     let transientBytes = this.targets.reduce((total, target) => total + target.rgbaBytes, 0);
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -737,14 +739,17 @@ export class StudioVrmTexturePaintRuntime {
       for (const input of inputs) {
         if (!isCanonicalBindingDescriptor(input.binding)) return this.fail("binding-missing");
         const image = input.image;
-        if (!isStudioVrmTextureSize(image) || !(image.data instanceof Uint8ClampedArray)
-          || image.data.byteLength !== image.width * image.height * RGBA_CHANNELS) return this.fail("invalid-dimensions");
-        transientBytes += image.data.byteLength;
-        if (this.snapshot.residentBytes + transientBytes > this.options.maxAggregateResidentBytes) return this.fail("aggregate-rgba-budget");
-        const entries = [...collectSceneMaterialBindings(this.scene, input.binding.textureSlot)].filter(([, binding]) =>
-          binding.materialLocator === input.binding.materialLocator && binding.textureSlot === input.binding.textureSlot);
-        if (entries.length !== 1) return this.fail(entries.length ? "binding-conflict" : "binding-missing");
-        const material = entries[0]![0];
+        if (!isStudioVrmTextureSize(image) || !(image.data instanceof Uint8ClampedArray) || image.data.byteLength !== image.width * image.height * RGBA_CHANNELS) return this.fail("invalid-dimensions");
+        if ((transientBytes += image.data.byteLength, this.snapshot.residentBytes + transientBytes > this.options.maxAggregateResidentBytes)) return this.fail("aggregate-rgba-budget");
+        const slotMap = slotBindings.get(input.binding.textureSlot) ?? collectSceneMaterialBindings(this.scene, input.binding.textureSlot);
+        slotBindings.set(input.binding.textureSlot, slotMap);
+        let material: BaseColorMaterial | null = null, matches = 0;
+        for (const [candidate, binding] of slotMap) {
+          if (binding.materialLocator !== input.binding.materialLocator || binding.textureSlot !== input.binding.textureSlot) continue;
+          material = candidate;
+          if ((matches += 1) > 1) break;
+        }
+        if (matches !== 1 || !material) return this.fail(matches ? "binding-conflict" : "binding-missing");
         const current = this.materialChannels.get(material, input.binding.textureSlot);
         if (!current?.isTexture) return this.fail("map-missing");
         const existing = this.targetsByPainted.get(current) ?? this.targetsByOriginal.get(current);
@@ -761,9 +766,11 @@ export class StudioVrmTexturePaintRuntime {
         }
         if (this.contentRevision !== revision || unavailable() || signal?.aborted) return this.fail(this.disposed ? "disposed" : "stale-completion");
         if (original.width !== image.width || original.height !== image.height) return this.fail("binding-conflict");
-        const duplicate = prepared.find((entry) => entry.source === source);
+        const duplicate = preparedBySource.get(source);
         if (duplicate && !pixelsEqual(duplicate.image.data, image.data)) return this.fail("binding-conflict");
-        prepared.push({ material, source, original, image: { ...image, data: image.data.slice() }, binding: input.binding });
+        const entry = { material, source, original, image: { ...image, data: duplicate ? duplicate.image.data : image.data.slice() }, binding: input.binding };
+        prepared.push(entry);
+        if (!duplicate) preparedBySource.set(source, entry);
       }
       if (this.contentRevision !== revision || unavailable() || signal?.aborted) return this.fail(this.disposed ? "disposed" : "stale-completion");
       for (const entry of prepared) {
@@ -772,8 +779,7 @@ export class StudioVrmTexturePaintRuntime {
         if ((existing?.originalTexture ?? current) !== entry.source) return this.fail("source-changed");
       }
       const previousTargets = new Set(this.targets);
-      const before = new Map(this.targets.map((target) => [target, target.imageData.data.slice()]));
-      const requested = new Map<PaintTarget, Uint8ClampedArray>();
+      const before = new Map<PaintTarget, Uint8ClampedArray>(), requested = new Map<PaintTarget, Uint8ClampedArray>();
       const rollback = () => {
         for (const target of this.targets.slice()) {
           if (!previousTargets.has(target)) { this.invalidateTarget(target); continue; }
@@ -798,6 +804,7 @@ export class StudioVrmTexturePaintRuntime {
         for (const target of this.targets) {
           const desired = requested.get(target) ?? target.originalPixels;
           if (pixelsEqual(target.imageData.data, desired)) continue;
+          if (previousTargets.has(target)) before.set(target, target.imageData.data.slice());
           target.imageData.data.set(desired);
           if (!this.syncTarget(target)) { rollback(); return this.fail("canvas-unavailable"); }
         }
@@ -834,22 +841,14 @@ export class StudioVrmTexturePaintRuntime {
       width: input.image?.width,
       height: input.image?.height,
     };
-    if (
-      !isStudioVrmTextureSize(size)
-      || !(input.image?.data instanceof Uint8ClampedArray)
-      || input.image.data.byteLength !== size.width * size.height * RGBA_CHANNELS
-    ) {
-      return this.fail("invalid-dimensions");
+    if (!isStudioVrmTextureSize(size) || !(input.image?.data instanceof Uint8ClampedArray) || input.image.data.byteLength !== size.width * size.height * RGBA_CHANNELS) return this.fail("invalid-dimensions");
+    let material: BaseColorMaterial | undefined, matchCount = 0;
+    for (const [candidate, descriptor] of collectSceneMaterialBindings(this.scene, input.binding.textureSlot)) {
+      if (descriptor.materialLocator !== input.binding.materialLocator || descriptor.textureSlot !== input.binding.textureSlot) continue;
+      material = candidate;
+      if ((matchCount += 1) > 1) break;
     }
-
-    const materialEntries = [...collectSceneMaterialBindings(this.scene, input.binding.textureSlot)]
-      .filter(([, descriptor]) =>
-        descriptor.materialLocator === input.binding.materialLocator
-        && descriptor.textureSlot === input.binding.textureSlot
-      );
-    if (materialEntries.length > 1) return this.fail("binding-conflict");
-    const materialEntry = materialEntries[0];
-    const material = materialEntry?.[0];
+    if (matchCount > 1) return this.fail("binding-conflict");
     if (!material) return this.fail("binding-missing");
     let currentMap: THREE.Texture | null;
     try {

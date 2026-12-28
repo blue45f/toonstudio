@@ -13,6 +13,7 @@ import {
   inspectWasmBinaryMemorySection,
   WASM_MEMORY64_FLAG,
 } from "./wasm64-memory64-abi-adapter";
+import { fetchAndInstantiateWasmUrl } from "./wasm64-cpu-tier";
 import { createWasmLinearMemoryViewCache } from "./wasm64-memory-view-cache";
 
 export { detectWasmMemory64Support, inspectWasmBinaryMemorySection, WASM_MEMORY64_FLAG };
@@ -617,36 +618,30 @@ function buildWasmRuntime(
   return runtime;
 }
 
-/** 이미 확보된 `.wasm` 바이트를 검증·인스턴스화해 워크플로우 커널 런타임을 생성한다. */
-export async function createWorkflowKernelsFromBytes(
-  wasmBytes: Uint8Array | ArrayBuffer,
+function finalizeWorkflowKernelsInstance(
+  instance: WebAssembly.Instance,
+  isMemory64: boolean,
+  memoryFlags: number | null,
+  wasmByteLength: number,
   options: {
     readonly expectMemory64?: boolean;
     readonly resolvedUrl?: string | null;
     readonly registerCache?: boolean;
-  } = {},
-): Promise<WorkflowKernelsRuntime> {
-  const view =
-    wasmBytes instanceof Uint8Array
-      ? new Uint8Array(wasmBytes.slice().buffer)
-      : new Uint8Array(wasmBytes.slice(0));
-  const section = inspectWasmBinaryMemorySection(view);
-  if (!section.validWasmHeader || !section.hasMemorySection) {
-    throw new Error("유효한 WebAssembly 바이너리 또는 Section 5(Memory)가 아니에요.");
-  }
-  if (options.expectMemory64 === true && !section.isMemory64) {
-    throw new Error(`memory64 플래그(0x${WASM_MEMORY64_FLAG.toString(16)})가 누락됐어요: flags=${String(section.flags)}`);
-  }
-  if (options.expectMemory64 === false && section.isMemory64) {
-    throw new Error(`wasm32 바이너리에 memory64 플래그가 설정돼 있어요: flags=${String(section.flags)}`);
-  }
-  const { instance } = await WebAssembly.instantiate(view.buffer, {});
+  },
+): WorkflowKernelsRuntime {
   for (const name of REQUIRED_EXPORTS) {
     if (!(name in instance.exports)) throw new Error(`studio-wasm64-workflow-kernels 필수 export 누락: ${name}`);
   }
-  const dual = createWorkflowKernelsDualPointerAdapter(instance.exports, section.isMemory64);
-  const abiVersion = Number((instance.exports.wasm_workflow_kernels_abi_version as RawWasmFn)()) >>> 0;
   const ptrBits = Number((instance.exports.wasm_pointer_width_bits as RawWasmFn)()) >>> 0;
+  if (options.expectMemory64 === true && ptrBits !== 64) {
+    throw new Error(`memory64 포인터 폭 불일치: expected=64, actual=${String(ptrBits)}`);
+  }
+  if (options.expectMemory64 === false && ptrBits !== 32) {
+    throw new Error(`wasm32 포인터 폭 불일치: expected=32, actual=${String(ptrBits)}`);
+  }
+  const resolvedMemory64 = isMemory64 || ptrBits === 64;
+  const dual = createWorkflowKernelsDualPointerAdapter(instance.exports, resolvedMemory64);
+  const abiVersion = Number((instance.exports.wasm_workflow_kernels_abi_version as RawWasmFn)()) >>> 0;
   if (abiVersion !== WORKFLOW_KERNELS_EXPECTED_ABI) throw new Error(`Workflow-Kernels ABI 버전 불일치: ${String(abiVersion)}`);
   if (ptrBits !== dual.addressBits) throw new Error(`포인터 비트폭 불일치: expected=${String(dual.addressBits)}, actual=${String(ptrBits)}`);
 
@@ -656,9 +651,9 @@ export async function createWorkflowKernelsFromBytes(
       backend: dual.memory64Active ? "wasm64" : "wasm32",
       addressBits: dual.addressBits,
       memory64Active: dual.memory64Active,
-      memoryFlags: section.flags,
+      memoryFlags,
       abiVersion,
-      wasmByteLength: view.byteLength,
+      wasmByteLength,
       resolvedUrl: options.resolvedUrl ?? null,
       fallbackReason: null,
     }),
@@ -667,16 +662,48 @@ export async function createWorkflowKernelsFromBytes(
   return runtime;
 }
 
-async function resolveBinaryBytes(
+function assertWorkflowBinarySection(bytes: Uint8Array, expectMemory64?: boolean) {
+  const section = inspectWasmBinaryMemorySection(bytes);
+  if (!section.validWasmHeader || !section.hasMemorySection) {
+    throw new Error("유효한 WebAssembly 바이너리 또는 Section 5(Memory)가 아니에요.");
+  }
+  if (expectMemory64 === true && !section.isMemory64) {
+    throw new Error(`memory64 플래그(0x${WASM_MEMORY64_FLAG.toString(16)})가 누락됐어요: flags=${String(section.flags)}`);
+  }
+  if (expectMemory64 === false && section.isMemory64) {
+    throw new Error(`wasm32 바이너리에 memory64 플래그가 설정돼 있어요: flags=${String(section.flags)}`);
+  }
+  return section;
+}
+
+/** 이미 확보된 `.wasm` 바이트 버퍼(`memory64` 또는 `wasm32`)를 검증·인스턴스화한다. */
+export async function createWorkflowKernelsFromBytes(
+  wasmBytes: Uint8Array | ArrayBuffer,
+  options: { readonly expectMemory64?: boolean; readonly resolvedUrl?: string | null; readonly registerCache?: boolean } = {},
+): Promise<WorkflowKernelsRuntime> {
+  const view = wasmBytes instanceof Uint8Array ? new Uint8Array(wasmBytes.slice().buffer) : new Uint8Array(wasmBytes.slice(0));
+  const section = assertWorkflowBinarySection(view, options.expectMemory64);
+  const { instance } = await WebAssembly.instantiate(view.buffer, {});
+  return finalizeWorkflowKernelsInstance(instance, section.isMemory64, section.flags, view.byteLength, options);
+}
+
+async function loadWorkflowKernelsTarget(
   directBytes: Uint8Array | undefined,
   url: string,
   fetchFn: typeof fetch | null,
-): Promise<Uint8Array> {
-  if (directBytes) return directBytes;
+  options: { readonly expectMemory64: boolean; readonly registerCache?: boolean },
+): Promise<WorkflowKernelsRuntime> {
+  if (directBytes) return createWorkflowKernelsFromBytes(directBytes, { expectMemory64: options.expectMemory64, resolvedUrl: url, registerCache: options.registerCache });
   if (!fetchFn) throw new Error(`fetch API가 없어 WASM 바이너리를 로드할 수 없어요: ${url}`);
-  const response = await fetchFn(url);
-  if (!response.ok) throw new Error(`WASM 바이너리 로드 실패(${String(response.status)}): ${url}`);
-  return new Uint8Array(await response.arrayBuffer());
+  const fetched = await fetchAndInstantiateWasmUrl(url, fetchFn);
+  const section = fetched.binaryBytes ? assertWorkflowBinarySection(fetched.binaryBytes, options.expectMemory64) : null;
+  return finalizeWorkflowKernelsInstance(
+    fetched.instance,
+    section ? section.isMemory64 : options.expectMemory64,
+    section ? section.flags : null,
+    fetched.byteLength,
+    { expectMemory64: options.expectMemory64, resolvedUrl: url, registerCache: options.registerCache },
+  );
 }
 
 /** `memory64` 우선 -> `wasm32` 폴백 -> 순수 JS 폴백 순서로 워크플로우 커널 런타임을 로드한다. */
@@ -697,28 +724,20 @@ export async function loadWorkflowKernelsRuntime(
   const fwd = { registerCache: options.registerCache };
 
   if (mode === "wasm64") {
-    return createWorkflowKernelsFromBytes(await resolveBinaryBytes(options.wasm64Bytes, wasm64Url, fetchFn), {
-      expectMemory64: true, resolvedUrl: wasm64Url, ...fwd,
-    });
+    return loadWorkflowKernelsTarget(options.wasm64Bytes, wasm64Url, fetchFn, { expectMemory64: true, ...fwd });
   }
   if (mode === "wasm32") {
-    return createWorkflowKernelsFromBytes(await resolveBinaryBytes(options.wasm32Bytes, wasm32Url, fetchFn), {
-      expectMemory64: false, resolvedUrl: wasm32Url, ...fwd,
-    });
+    return loadWorkflowKernelsTarget(options.wasm32Bytes, wasm32Url, fetchFn, { expectMemory64: false, ...fwd });
   }
   if (detectWasmMemory64Support(options.validateFn)) {
     try {
-      return await createWorkflowKernelsFromBytes(await resolveBinaryBytes(options.wasm64Bytes, wasm64Url, fetchFn), {
-        expectMemory64: true, resolvedUrl: wasm64Url, ...fwd,
-      });
+      return await loadWorkflowKernelsTarget(options.wasm64Bytes, wasm64Url, fetchFn, { expectMemory64: true, ...fwd });
     } catch {
       // memory64 로드 실패 시 wasm32 바이너리로 즉시 폴백한다.
     }
   }
   try {
-    return await createWorkflowKernelsFromBytes(await resolveBinaryBytes(options.wasm32Bytes, wasm32Url, fetchFn), {
-      expectMemory64: false, resolvedUrl: wasm32Url, ...fwd,
-    });
+    return await loadWorkflowKernelsTarget(options.wasm32Bytes, wasm32Url, fetchFn, { expectMemory64: false, ...fwd });
   } catch (error) {
     return attach(createWorkflowKernelsJsFallbackRuntime(`wasm-load-fallback:${error instanceof Error ? error.message : String(error)}`));
   }

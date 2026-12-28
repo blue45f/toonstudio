@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { cloneJsonCompatibleValue } from "../../shared/lib/json-clone";
 import { projectStudioCheckpointJson } from "./checkpoint/studio-checkpoint-json";
 import { normalizeStudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import { acquireStudioLocalDatabase } from "./workspace/local-database-runtime";
@@ -263,7 +264,7 @@ function createCheckpointRecord(input: StudioCheckpointInput): StudioCheckpoint 
   let payload = normalizeCheckpointPayload(input.payload);
   if (input.omitUndefinedObjectFields) {
     if (!isJsonCheckpointValue(payload, new Set(), true)) throw createDurableStorageError();
-    payload = JSON.parse(JSON.stringify(payload));
+    payload = cloneJsonCompatibleValue(payload);
   }
   return StudioCheckpointSchema.parse({
     id: idFactory(),

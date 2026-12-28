@@ -8,6 +8,7 @@ import {
   type StudioBg3dShotBatchManifestContext,
   type StudioBg3dShotBatchProgress,
 } from "./studio-bg3d-shot-batch";
+import { cloneJsonCompatibleValue } from "../../../shared/lib/json-clone";
 import { verifyStudioBg3dShotBatchArchiveBlob } from "./studio-bg3d-shot-batch-archive-verifier";
 import type { StudioBg3dShotBatchArchiveErrorCode } from "./studio-bg3d-shot-batch-archive-error";
 import {
@@ -109,7 +110,7 @@ function boundedStartupTimeout(value: number | undefined): number {
 function snapshotManifest(value: StudioBg3dShotBatchManifestContext | undefined) {
   if (value === undefined) return undefined;
   try {
-    const snapshot = JSON.parse(JSON.stringify(value)) as unknown;
+    const snapshot = cloneJsonCompatibleValue<unknown>(value);
     return isStudioBg3dShotBatchManifestContext(snapshot)
       ? snapshot as StudioBg3dShotBatchManifestContext
       : null;
