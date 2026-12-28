@@ -128,6 +128,7 @@ export function PublicBranchingWebtoonReader({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeCardRef = useRef<HTMLElement | null>(null);
+  const shareCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -148,7 +149,13 @@ export function PublicBranchingWebtoonReader({
     }
   }, []);
 
-  useEffect(() => () => stopAudio(), [stopAudio]);
+  useEffect(() => () => {
+    stopAudio();
+    if (shareCopyTimerRef.current !== null) {
+      clearTimeout(shareCopyTimerRef.current);
+      shareCopyTimerRef.current = null;
+    }
+  }, [stopAudio]);
 
   const hydrateForGraph = useCallback(
     (resolvedId: string, graph: BranchingNarrativeGraph) => {
@@ -246,7 +253,9 @@ export function PublicBranchingWebtoonReader({
         setStatusNotice("음소거 중이에요. 자막 설명으로 내용을 확인해 주세요.");
         return;
       }
-      const url = audioUrlById[audioId];
+      const url = Object.prototype.hasOwnProperty.call(audioUrlById, audioId)
+        ? audioUrlById[audioId]
+        : undefined;
       if (!url) {
         setStatusNotice("연결된 효과음 파일이 없어 자막으로 대신 보여드려요.");
         return;
@@ -314,7 +323,13 @@ export function PublicBranchingWebtoonReader({
     if (copied) {
       setShareCopied(true);
       setStatusNotice("공유 링크를 복사했어요.");
-      setTimeout(() => setShareCopied(false), 2400);
+      if (shareCopyTimerRef.current !== null) {
+        clearTimeout(shareCopyTimerRef.current);
+      }
+      shareCopyTimerRef.current = setTimeout(() => {
+        shareCopyTimerRef.current = null;
+        setShareCopied(false);
+      }, 2400);
     } else {
       setStatusNotice(`링크 복사가 막혀 있어요. 주소(${sharePath})를 직접 복사해 주세요.`);
     }

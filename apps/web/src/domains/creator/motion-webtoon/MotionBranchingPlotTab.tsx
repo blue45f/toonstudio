@@ -3,7 +3,7 @@
  */
 
 import { AlertTriangle, BookOpen, Check, CheckCircle2, Download, ExternalLink, Link2, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
 import {
@@ -46,6 +46,13 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
   const { isKo, episode, branchingGraph, dagValidation, simPath, btnClass } = props;
   const pick = (ko: string, en: string) => (isKo ? ko : en);
   const [readerLinkCopied, setReaderLinkCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) {
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, []);
   const cliffNode = branchingGraph.nodes.find((node) => node.id === branchingGraph.cliffhangerNodeId);
   if (!cliffNode) return null;
 
@@ -75,7 +82,13 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
     const ok = await copyText(`${origin}${readerPreviewPath}`);
     if (ok) {
       setReaderLinkCopied(true);
-      setTimeout(() => setReaderLinkCopied(false), 2200);
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null;
+        setReaderLinkCopied(false);
+      }, 2200);
     }
   };
 

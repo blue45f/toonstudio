@@ -267,4 +267,60 @@ describe("PublicBranchingWebtoonReader", () => {
     );
     expect(await screen.findByTestId("public-branching-reader-not-found")).toBeTruthy();
   });
+
+  it("오디오 ID가 프로토타입 키(toString 등)여도 안전하게 자막 폴백하고, 언마운트 시 복사 타이머를 정리한다", async () => {
+    const graph: BranchingNarrativeGraph = {
+      ...makeGraph(),
+      nodes: makeGraph().nodes.map((node) =>
+        node.id === "start"
+          ? {
+              ...node,
+              hotspots: [
+                {
+                  id: "hs-proto",
+                  xPct: 10,
+                  yPct: 10,
+                  wPct: 20,
+                  hPct: 20,
+                  action: "play-sfx",
+                  sfxAudioId: "toString",
+                  captionKo: "프로토타입 키 방어 확인",
+                },
+              ],
+            }
+          : node,
+      ),
+    };
+    const audioCtorSpy = vi.fn();
+    const origAudio = globalThis.Audio;
+    globalThis.Audio = audioCtorSpy as unknown as typeof Audio;
+    const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
+
+    try {
+      const snapshot = makeSnapshot(graph, "proto-safe");
+      const { unmount } = render(
+        <MemoryRouter initialEntries={["/read/branching/proto-safe"]}>
+          <Routes>
+            <Route
+              path="/read/branching/:graphId"
+              element={<PublicBranchingWebtoonReader initialSnapshot={snapshot} storage={memoryStorage()} />}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      fireEvent.click(screen.getByTestId("branching-reader-hotspot-hs-proto"));
+      expect(audioCtorSpy).not.toHaveBeenCalled();
+      expect(screen.getByTestId("branching-reader-status").textContent).toContain("자막으로 대신");
+
+      // 복사 버튼 연속 클릭 및 언마운트 시 타이머 정리 확인
+      fireEvent.click(screen.getByTestId("branching-reader-copy-share"));
+      await waitFor(() => expect(screen.getByTestId("branching-reader-copy-share").textContent).toContain("링크 복사됨"));
+      const beforeUnmountClears = clearTimeoutSpy.mock.calls.length;
+      unmount();
+      expect(clearTimeoutSpy.mock.calls.length).toBeGreaterThan(beforeUnmountClears);
+    } finally {
+      globalThis.Audio = origAudio;
+    }
+  });
 });
