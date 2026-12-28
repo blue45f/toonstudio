@@ -106,6 +106,7 @@ describe("니트의 어깨선과 목깃", () => {
 
 describe("몸판을 따라 재단한 여밈과 주머니", () => {
   it.each([
+    ["shirt", ["shirt-placket", "shirt-buttons", "shirt-collar"]],
     ["cardigan", ["knit-inset", "knit-edge", "knit-pockets", "knit-buttons", "knit-hem"]],
     ["hoodie", ["folded-hood", "zip-tape", "zip-teeth", "zip-pockets", "knit-hem"]],
     ["sweater", ["rib-lines", "knit-hem"]],

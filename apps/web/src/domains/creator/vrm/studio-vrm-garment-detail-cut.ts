@@ -1,6 +1,7 @@
 import type { GarmentPart, WardrobeMetrics } from "./studio-vrm-wardrobe";
 
 export type GarmentPanelDetail =
+  | "shirt-placket" | "shirt-buttons" | "shirt-collar"
   | "knit-inset" | "knit-edge" | "knit-buttons" | "knit-pockets" | "knit-hem"
   | "zip-tape" | "zip-teeth" | "zip-pockets" | "folded-hood"
   | "rib-lines" | "waistband" | "fly" | "side-pockets" | "seat-inset";
@@ -13,6 +14,15 @@ function panel(
 ): GarmentPart {
   if (shell.shape.kind !== "lathe") throw new Error("의상 장식의 기준 단면을 찾지 못했습니다.");
   return { ...shell, shape: { ...shell.shape, detail }, colorRegion, color };
+}
+
+export function shirtPanels(shell: GarmentPart): GarmentPart[] {
+  return [
+    shell,
+    panel(shell, "shirt-placket", "body"),
+    panel(shell, "shirt-buttons", "trim", "#d8dce4"),
+    panel(shell, "shirt-collar", "collar", "#f2ece4"),
+  ];
 }
 
 export function cardiganPanels(shell: GarmentPart): GarmentPart[] {

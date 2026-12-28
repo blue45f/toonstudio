@@ -9,7 +9,7 @@
 //  - 부착 본은 VRM 필수 humanoid 본만 사용(spine/hips/팔다리/발) — chest·neck 등 옵셔널 본 미의존.
 
 import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document/character-garment-look";
-import { cardiganPanels, hoodedJacketPanels, sweaterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
+import { cardiganPanels, hoodedJacketPanels, shirtPanels, sweaterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
 import { cutStudioVrmBlazerPanels } from "./studio-vrm-blazer-cut";
 import { cutStudioVrmShoe } from "./studio-vrm-shoe-last";
 import { declareGarmentColorRegions } from "./studio-vrm-wardrobe-region-declarations";
@@ -410,11 +410,6 @@ const WARDROBE_ITEM_BASES: readonly WardrobeItemBase[] = [
  * 키는 기존 저장 문서의 itemId와 동일하다. 항목 자체를 삭제하지 않으므로 과거
  * 문서는 계속 파싱·렌더링할 수 있지만, 신규 선택 화면에서는 replacementId로
  * 치환한다. 의상 이름을 통한 휴리스틱은 의도적으로 사용하지 않는다.
- */
-/**
- * Wave 3에서 이전 저품질 10종을 본 추종형 다중 파츠로 다시 제작했다. 과거 문서의
- * ID를 바꾸지 않고 원본 아이템 자체를 승격했으므로 신규 선택 시 대체가 필요 없다.
- * 이후 품질 감사에서 격리가 필요한 항목이 생기면 이 명시적 맵에만 추가한다.
  */
 export const LEGACY_WARDROBE_REPLACEMENTS: Readonly<Record<string, string>> = {};
 
@@ -953,7 +948,7 @@ function torsoShell(
         // 겨드랑이의 사선은 소매산과 몸판이 함께 감싼다. 두 겹의 품이 한곳에 몰리면
         // 팔을 내렸을 때 진동이 어깨보다 튀어나온다. 앞뒤 깊이와 실측 반폭은 보존한다.
         const inset = Math.min(1, (t - 0.44) / 0.15, Math.max(0, (0.86 - t) / 0.13));
-        const width = Math.max(sample.outerEllipse[0] + clearance * 0.23, m.shoulderW * 0.56 + clearance);
+        const width = Math.max(sample.outerEllipse[0] + clearance * 0.87, m.shoulderW * 0.56 + clearance);
         const radius = ring.radius - inset * Math.max(0, ring.radius - width);
         ring.depth *= ring.radius / radius;
         ring.radius = radius;
@@ -1497,22 +1492,24 @@ export function buildGarmentParts(itemId: string, metricsRaw: WardrobeMetrics, f
       break;
     }
     case "shirt": {
-      parts.push(torsoShell(cut, { rMul: 1.05 * f, roughness: 0.68 }));
+      // 안쪽 셔츠는 손목까지 일정한 여유를 두고 겉옷과 같은 진동·팔꿈치 단면을 따른다.
+      const shell = torsoShell(cut, { setInSleeves: true, topExt: m.torso ? 0.97 : 0.92,
+        rMul: (m.torso ? 0.56 : 1.05) * f, roughness: 0.68 });
+      parts.push(...shirtPanels(shell));
       for (const s of SIDES) {
-        parts.push(limbSleeve(s === "left" ? "leftUpperArm" : "rightUpperArm", m.upperArm[s], { seat: armSeat, coverage: 1.0, r: armR(s, 1.22), roughness: 0.68 }));
-        parts.push(limbSleeve(s === "left" ? "leftLowerArm" : "rightLowerArm", m.lowerArm[s], { coverage: 0.92, r: foreArmR(s, 1.12), roughness: 0.68 }));
+        const measured = m.limbs?.[s];
+        const sleeve = armR(s, measured?.upperArm ? 0.58 : m.torso ? 0.9 : 1.22);
+        parts.push({ ...limbSleeve(s === "left" ? "leftUpperArm" : "rightUpperArm", m.upperArm[s], {
+          seat: armSeat, coverage: 1, r: sleeve, roughness: 0.68,
+        }), skinMode: m.torso ? "set-in-sleeve" : undefined });
+        const radius = foreArmR(s, measured?.lowerArm ? 0.52 : m.torso ? 0.9 : 1.12);
+        const ease = cut.clearanceM * limbEaseFactor * 0.52 * f;
+        const cuff = measured?.lowerArm ? fittedLimbCuffRadius(measured.lowerArm, radius, 0.92, ease)
+          : m.torso ? Math.min(radius, Math.max(0.022, m.lowerArm[s].len * 0.12) + ease) : radius;
+        parts.push(limbSleeve(s === "left" ? "leftLowerArm" : "rightLowerArm", m.lowerArm[s], {
+          coverage: 0.92, r: radius, flare: cuff / radius, roughness: 0.68,
+        }));
       }
-      // 카라 + 단추 라인.
-      parts.push({ bone: "spine", shape: { kind: "torus", r: m.shoulderW * 0.27, tube: m.shoulderW * 0.045 }, offset: scaleVec(m.up, m.spineToNeck * 0.92), align: m.up, squash: [1, 1, 0.72], roughness: 0.68 });
-      const fwd = m.footForward.left;
-      parts.push({
-        bone: "spine",
-        shape: { kind: "box", w: m.shoulderW * 0.05, h: m.spineToNeck * 0.66 + m.hipsToSpine, d: 0.008 },
-        offset: addVec(scaleVec(m.up, m.spineToNeck * 0.28 - m.hipsToSpine * 0.45), scaleVec(fwd, m.shoulderW * 0.56 * 1.05 * f * 0.85 + 0.004)),
-        align: m.up,
-        color: "#d8dce4",
-        roughness: 0.68,
-      });
       break;
     }
     case "sailor": {

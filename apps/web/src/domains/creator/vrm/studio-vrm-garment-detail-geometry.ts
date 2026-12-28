@@ -43,17 +43,42 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
       }
       break;
     }
-    case "knit-buttons":
-      for (const t of [0.105, 0.241, 0.377, 0.515]) {
+    case "shirt-placket": {
+      const levels = rows(0, 0.985, 26);
+      grid(levels.length - 1, 8, (i, u) => surface(levels[i]!, (u - 0.5) * 0.155,
+        lift * (0.65 + 0.32 * Math.sin(Math.PI * u))));
+      break;
+    }
+    case "shirt-collar": {
+      // 두 깃의 끝과 접힌 능선도 몸판과 같은 곡면 위에서 움직인다.
+      const levels = rows(0.796, 1, 16);
+      for (const side of sides) {
+        grid(levels.length - 1, 12, (i, u) => {
+          const t = levels[i]!;
+          const v = (t - 0.796) / 0.204;
+          const inner = 0.046 + 0.32 * Math.max(0, 1 - v * 1.76);
+          const outer = 0.376 + 0.51 * Math.min(1, v * 1.3);
+          const fold = 1 - Math.abs(2 * u - 1);
+          return surface(t, side * (inner + (outer - inner) * u), lift * (1.34 + 0.9 * fold - 0.48 * v));
+        }, side < 0);
+      }
+      break;
+    }
+    case "shirt-buttons":
+    case "knit-buttons": {
+      const shirt = detail === "shirt-buttons";
+      const size = shirt ? 0.009 : 0.017;
+      for (const t of shirt ? [0.102, 0.24, 0.378, 0.516, 0.654, 0.792] : [0.105, 0.241, 0.377, 0.515]) {
         // 단추 가장자리도 앞판에 붙도록 방위각으로 너비를 지정한다.
         grid(6, 16, (i, u) => {
           const angle = 0.002 + i * (Math.PI - 0.004) / 6;
-          const v = t + 0.017 * Math.sin(turn * u) * Math.sin(angle);
-          const arc = Math.cos(turn * u) * Math.sin(angle) * height * 0.017 / width;
-          return surface(v, arc, lift * (3.65 + 1.05 * Math.cos(angle)));
+          const v = t + size * Math.sin(turn * u) * Math.sin(angle);
+          const arc = Math.cos(turn * u) * Math.sin(angle) * height * size / width;
+          return surface(v, arc, lift * (shirt ? 1.72 + 0.52 * Math.cos(angle) : 3.65 + 1.05 * Math.cos(angle)));
         }, true);
       }
       break;
+    }
     case "knit-pockets":
     case "zip-pockets":
       for (const side of sides) {

@@ -548,14 +548,14 @@ export function applyStudioVrmGarmentMToonStyle(
   material.shadingToonyFactor = fabricSurface ? profile.shadingToonyFactor : clamp(profile.shadingToonyFactor * 0.88, 0.62, 0.94);
   material.shadingShiftFactor = profile.shadingShiftFactor;
   material.giEqualizationFactor = profile.giEqualizationFactor;
-  material.parametricRimColorFactor.copy(
-    color.clone().lerp(new THREE.Color(profile.rimColorHex), fabricSurface ? 0.58 : 0.78),
-  );
+  // 매트한 직물의 윤곽에는 옷감 색을 남긴다. 원본의 밝은 림을 그대로 더하면 어두운 셔츠가 하얗게 뜬다.
+  material.parametricRimColorFactor.copy(color).lerp(new THREE.Color(profile.rimColorHex), fabricSurface ? 0.075 : 0.78);
+  if (fabricSurface) material.parametricRimColorFactor.multiplyScalar(0.065 + 0.18 * fabric.sheen);
   material.rimLightingMixFactor = fabricSurface
     ? clamp(profile.rimLightingMixFactor + fabric.sheen * 0.14, 0.2, 0.75)
     : clamp(profile.rimLightingMixFactor + 0.18, 0.35, 0.82);
   material.parametricRimFresnelPowerFactor = fabricSurface ? profile.parametricRimFresnelPowerFactor : 3.2;
-  material.parametricRimLiftFactor = fabricSurface ? profile.parametricRimLiftFactor : 0.14;
+  material.parametricRimLiftFactor = fabricSurface ? Math.min(0.02, profile.parametricRimLiftFactor) : 0.14;
   material.outlineWidthMode = profile.outlineWidthMode;
   material.outlineWidthFactor = profile.outlineWidthFactor;
   material.outlineColorFactor.copy(deriveStudioVrmHarmonizedOutlineColor(color, profile));
