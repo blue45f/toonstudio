@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CompareView } from "./compare-view";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }));
-vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch }));
+vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch, publicCatalogFetch: mocks.apiFetch }));
 
 afterEach(cleanup);
 

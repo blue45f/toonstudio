@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { api, apiFetch, API_FETCH_DEFAULT_TIMEOUT_MS, WRITE_TIMEOUT_MS } from "./api";
+import {
+  api,
+  apiFetch,
+  API_FETCH_DEFAULT_TIMEOUT_MS,
+  publicCatalog,
+  publicCatalogFetch,
+  WRITE_TIMEOUT_MS,
+} from "./api";
 
 import {
   getAuthSession,
@@ -112,6 +119,74 @@ describe("shared API authentication", () => {
     expect(response.status).toBe(401);
     expect(getAuthSession()?.user.id).toBe("signed-in-user");
     expect(reasons).toEqual([]);
+  });
+
+  it("publicCatalogFetch와 publicCatalog.get은 쿠키 없이 기본 캐시를 쓰고 401에서 세션을 지우지 않는다", async () => {
+    persistSession({ user: { id: "signed-in-user" }, token: "existing-token" });
+    const reasons: string[] = [];
+    const unsubscribe = subscribeSessionSyncRequests((reason) => reasons.push(reason));
+    const mockFetch = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ items: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    await publicCatalogFetch("/api/ranking?axis=popular");
+    expect(mockFetch.mock.calls[0]?.[0]).toBe("/api/ranking?axis=popular");
+    expect(mockFetch.mock.calls[0]?.[1]).toMatchObject({
+      cache: "default",
+      credentials: "omit",
+    });
+
+    await publicCatalog.get("/api/home");
+    const kyRequest = mockFetch.mock.calls[1]?.[0] as unknown as Request;
+    expect(kyRequest).toBeInstanceOf(Request);
+    expect(kyRequest.credentials).toBe("omit");
+    expect(kyRequest.cache).toBe("default");
+    expect(kyRequest.headers.has("x-toonstudio-csrf")).toBe(false);
+
+    mockFetch.mockResolvedValueOnce(new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    }));
+    const unauth = await publicCatalogFetch("/api/titles?sort=popular");
+    expect(unauth.status).toBe(401);
+    unsubscribe();
+
+    expect(getAuthSession()?.user.id).toBe("signed-in-user");
+    expect(reasons).toEqual([]);
+  });
+
+  it("publicCatalogFetch는 비멱등 메서드 호출을 즉시 거부하고 호출부 AbortSignal과 기본 타임아웃을 유지한다", async () => {
+    await expect(publicCatalogFetch("/api/titles", { method: "POST" })).rejects.toThrow(TypeError);
+    let seenSignal: AbortSignal | null | undefined;
+    globalThis.fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      seenSignal = init?.signal;
+      return new Response(null, { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const controller = new AbortController();
+    await publicCatalogFetch("/api/titles?ids=a", { signal: controller.signal });
+    expect(seenSignal).toBe(controller.signal);
+
+    await publicCatalogFetch("/api/titles?ids=b");
+    expect(seenSignal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("apiFetch는 개인화·인증 경로에서 credentials: include와 cache: no-store를 유지한다", async () => {
+    const mockFetch = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(null, { status: 204 }),
+    );
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    await apiFetch("/api/titles/fog-signal");
+    expect(mockFetch.mock.calls[0]?.[1]).toMatchObject({
+      cache: "no-store",
+      credentials: "include",
+    });
   });
 });
 

@@ -10,7 +10,7 @@ import { ArrowRight, BookOpen, Compass, Shuffle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
@@ -56,8 +56,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
     const controller = new AbortController();
     let alive = true;
 
-    apiFetch(`/api/titles?ids=${encodeURIComponent(candidateId)}`, {
-      cache: "no-store",
+    publicCatalogFetch(`/api/titles?ids=${encodeURIComponent(candidateId)}`, {
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : { items: [] }))

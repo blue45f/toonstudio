@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Picker } from "./compare-view-picker";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }));
-vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch }));
+vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch, publicCatalogFetch: mocks.apiFetch }));
 vi.mock("../rest-status-i18n", () => ({
   restStatusText: (_key: string, fallback: string) => fallback,
 }));
