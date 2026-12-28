@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +9,13 @@ import {
   type StudioProductionSurface,
 } from "./StudioProductionHubPage";
 import { createEmptyProductionWorkspace } from "./studio-production-workspace";
+import { StudioServerVersionsCard } from "./StudioServerVersionsCard";
+import type {
+  loadStudioServerRevisions,
+  restoreStudioServerRevision,
+  StudioServerRevisionState,
+} from "./studio-production-server-revisions";
+import { getAuthSession, persistSession } from "@/platform/auth-session-bridge";
 
 const roleWorkspace = vi.hoisted(() => ({
   collaborationMode: "solo" as "solo" | "team",
@@ -34,12 +42,19 @@ vi.mock("../workspace/local-database-runtime", () => ({
 
 const server = vi.hoisted(() => ({
   loadWorkspace: vi.fn(),
+  loadRevisions: vi.fn<typeof loadStudioServerRevisions>(),
+  restoreRevision: vi.fn<typeof restoreStudioServerRevision>(),
   saveWorkspace: vi.fn(),
   listReviewLinks: vi.fn(),
   createReviewLink: vi.fn(),
   revokeReviewLink: vi.fn(),
   loadExternalReview: vi.fn(),
   addExternalFeedback: vi.fn(),
+}));
+vi.mock("./studio-production-server-revisions", async (importOriginal) => ({
+  ...await importOriginal<typeof import("./studio-production-server-revisions")>(),
+  loadStudioServerRevisions: server.loadRevisions,
+  restoreStudioServerRevision: server.restoreRevision,
 }));
 vi.mock("./studio-production-server-client", () => {
   class StudioProductionServerConflictError extends Error {
@@ -58,6 +73,14 @@ vi.mock("./studio-production-server-client", () => {
     StudioProductionServerConflictError,
   };
 });
+
+function historyFor(workId: string, currentRevision: number): StudioServerRevisionState {
+  return {
+    workId,
+    currentRevision,
+    revisions: [{ revision: 1, restoredFromRevision: null, createdAt: "2026-09-06T00:00:00Z" }],
+  };
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -82,6 +105,8 @@ beforeEach(() => {
     };
   });
   server.listReviewLinks.mockResolvedValue([]);
+  server.loadRevisions.mockReset().mockResolvedValue(historyFor("chapter-1", 3));
+  server.restoreRevision.mockReset();
 });
 afterEach(cleanup);
 
@@ -303,6 +328,10 @@ describe("production scope at the actual React page", () => {
     roleWorkspace.collaborationMode = "team";
     mount(`/studio/${surface}?scope=work%3Achapter-1`, surface);
     await screen.findByText("팀에 저장됨");
+    if (surface === "versions") {
+      await screen.findByText("r3");
+      expect(server.loadRevisions).toHaveBeenCalledWith("work:chapter-1", expect.any(AbortSignal));
+    }
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]?.textContent).toBe(expectedHeading);
@@ -341,5 +370,101 @@ describe("production scope at the actual React page", () => {
     fireEvent.click(screen.getByRole("button", { name: "로컬로" }));
     await screen.findByText("이 기기에 저장됨");
     expect((screen.getByRole("textbox", { name: "프로젝트 제목" }) as HTMLInputElement).value).toBe("저장된 로컬 초안");
+  });
+});
+
+describe("서버 원고 버전 요청", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("같은 원고를 연속 조회하면 취소를 무시하고 늦게 온 첫 응답도 버린다", async () => {
+    const first = Promise.withResolvers<StudioServerRevisionState>();
+    server.loadRevisions.mockReturnValueOnce(first.promise);
+    render(<StrictMode><StudioServerVersionsCard scopeKey="work:chapter-1" /></StrictMode>);
+    await screen.findByText("r3");
+    expect(server.loadRevisions.mock.calls[0]?.[1]?.aborted).toBe(true);
+    await act(async () => first.resolve(historyFor("chapter-1", 2)));
+    expect(screen.getByText("r3")).toBeTruthy();
+    expect(screen.queryByText("r2")).toBeNull();
+  });
+
+  it("새로고침 중 원고를 바꾸면 이전 이력과 늦은 오류를 표시하지 않는다", async () => {
+    const pending = Promise.withResolvers<StudioServerRevisionState>();
+    const view = render(<StudioServerVersionsCard scopeKey="work:chapter-1" />);
+    await screen.findByText("r3");
+    server.loadRevisions.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(historyFor("chapter-2", 7));
+    fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
+    expect(screen.queryByRole("button", { name: "서버 복원" })).toBeNull();
+    view.rerender(<StudioServerVersionsCard scopeKey="work:chapter-2" />);
+    await screen.findByText("r7");
+    expect(server.loadRevisions.mock.calls[1]?.[1]?.aborted).toBe(true);
+    await act(async () => pending.reject(new Error("이전 원고 오류")));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("r7")).toBeTruthy();
+    view.rerender(<StudioServerVersionsCard scopeKey="draft" />);
+    expect(screen.queryByText("r7")).toBeNull();
+    expect(server.loadRevisions).toHaveBeenCalledTimes(3);
+  });
+
+  it("복원 도중 닫으면 늦은 성공 응답으로 재조회하지 않는다", async () => {
+    vi.spyOn(globalThis, "confirm").mockReturnValue(true);
+    const restoring = Promise.withResolvers<number>();
+    server.restoreRevision.mockReturnValueOnce(restoring.promise);
+    const view = render(<StudioServerVersionsCard scopeKey="work:chapter-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "서버 복원" }));
+    expect(screen.getByRole("button", { name: "새로고침" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "서버 복원" })).toHaveProperty("disabled", true);
+    view.unmount();
+    expect(server.restoreRevision.mock.calls[0]?.[2]?.aborted).toBe(true);
+    await act(async () => restoring.resolve(4));
+    expect(server.loadRevisions).toHaveBeenCalledTimes(1);
+  });
+
+  it("복원 후 재조회 중 계정을 바꾸면 이전 계정의 결과가 권한 오류를 덮지 않는다", async () => {
+    vi.spyOn(globalThis, "confirm").mockReturnValue(true);
+    const original = getAuthSession();
+    const pending = Promise.withResolvers<StudioServerRevisionState>();
+    server.restoreRevision.mockResolvedValueOnce(4);
+    const view = render(<StudioServerVersionsCard scopeKey="work:chapter-1" />);
+    try {
+      await screen.findByText("r3");
+      server.loadRevisions.mockReturnValueOnce(pending.promise).mockRejectedValueOnce(new Error("소유자만 조회할 수 있어요."));
+      fireEvent.click(screen.getByRole("button", { name: "서버 복원" }));
+      await waitFor(() => expect(server.loadRevisions).toHaveBeenCalledTimes(2));
+      act(() => persistSession({ user: { id: "reader" } }));
+      await screen.findByText("소유자만 조회할 수 있어요.");
+      expect(server.loadRevisions.mock.calls[1]?.[1]?.aborted).toBe(true);
+      await act(async () => pending.resolve(historyFor("chapter-1", 4)));
+      expect(screen.getByRole("alert").textContent).toContain("소유자만 조회할 수 있어요.");
+      expect(screen.queryByRole("button", { name: "서버 복원" })).toBeNull();
+    } finally {
+      view.unmount();
+      persistSession(original);
+    }
+  });
+
+  it("복원 권한이 거부되면 이전 복원 대상을 지우고 새로 확인한 이력만 표시한다", async () => {
+    vi.spyOn(globalThis, "confirm").mockReturnValue(true);
+    server.restoreRevision.mockRejectedValueOnce(new Error("복원 권한이 없어요."));
+    render(<StudioServerVersionsCard scopeKey="work:chapter-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "서버 복원" }));
+    await screen.findByText("복원 권한이 없어요.");
+    expect(screen.queryByText("r3")).toBeNull();
+    server.loadRevisions.mockResolvedValueOnce(historyFor("chapter-1", 5));
+    fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
+    await screen.findByText("r5");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("복원한 버전이 조회에 반영되기 전에는 같은 복원을 다시 요청할 수 없다", async () => {
+    vi.spyOn(globalThis, "confirm").mockReturnValue(true);
+    server.restoreRevision.mockResolvedValueOnce(4);
+    render(<StudioServerVersionsCard scopeKey="work:chapter-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "서버 복원" }));
+    await screen.findByText(/복원은 완료됐지만/);
+    expect(screen.queryByRole("button", { name: "서버 복원" })).toBeNull();
+    server.loadRevisions.mockResolvedValueOnce(historyFor("chapter-1", 4));
+    fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
+    await screen.findByText("r4");
+    expect(server.restoreRevision).toHaveBeenCalledTimes(1);
   });
 });
