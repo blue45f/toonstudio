@@ -7,6 +7,8 @@ export const RELEASE_SCHEMA = "toonstudio.web-release-transition.v1";
 export const TRANSITION_ROUTES = ["/", "/studio/companion/workspace", "/studio/companion/review", "/studio/lift3d", "/studio/projects", "/studio/qa-not-found"];
 export const DEFAULT_CONCURRENCY = 24;
 export const DEFAULT_BUILD_META_RETRY_DELAYS_MS = Object.freeze([2000, 2000, 3000, 4000]);
+// A published Worker can briefly serve the exact previous release metadata while propagating.
+export const DEFAULT_STALE_BUILD_META_RETRY_DELAYS_MS = Object.freeze([2000, 2000, 3000, 4000, 9000, 15000, 20000, 25000, 40000]);
 const MAX_CONCURRENCY = 64;
 const defaultSleep = (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs));
 const SHA = /^[a-f0-9]{40}$/u;
@@ -338,9 +340,10 @@ async function readLiveLayout(reader, expectedSha, {
   retryPreviousBuildId = null,
   retryPreviousEntryPath = null,
   retryDelaysMs = [],
+  initialMetaRetryDelaysMs = retryDelaysMs,
   sleepImpl = defaultSleep,
 } = {}) {
-  const initialMeta = await readInitialBuildMeta(reader, { retryPreviousSha, retryDelaysMs, sleepImpl });
+  const initialMeta = await readInitialBuildMeta(reader, { retryPreviousSha, retryDelaysMs: initialMetaRetryDelaysMs, sleepImpl });
   const metaBytes = initialMeta.bytes;
   const parsedMeta = parseJson(metaBytes, "빌드 메타데이터");
   const otherSidecars = SIDECARS.filter((path) => path !== "/.vite/build-meta.json");
@@ -602,7 +605,7 @@ export async function verifyWebReleaseTransition({
   target,
   preview = false,
   concurrency = DEFAULT_CONCURRENCY,
-  buildMetaRetryDelaysMs = DEFAULT_BUILD_META_RETRY_DELAYS_MS,
+  buildMetaRetryDelaysMs,
   sleepImpl = defaultSleep,
   ...options
 }) {
@@ -611,6 +614,7 @@ export async function verifyWebReleaseTransition({
   requireCondition(previous.releaseSha !== target.releaseSha, "이전 SHA와 대상 SHA가 같습니다. 실제 배포 전환을 증명하지 못합니다.");
   const effectiveConcurrency = normalizeConcurrency(concurrency);
   const retryDelaysMs = normalizeRetryDelaysMs(buildMetaRetryDelaysMs);
+  const staleBuildMetaRetryDelaysMs = normalizeRetryDelaysMs(buildMetaRetryDelaysMs ?? DEFAULT_STALE_BUILD_META_RETRY_DELAYS_MS);
   requireCondition(typeof sleepImpl === "function", "sleepImpl은 함수여야 합니다.");
   const reader = createReader(options);
   if (preview) {
@@ -645,6 +649,7 @@ export async function verifyWebReleaseTransition({
       retryPreviousBuildId: preview ? null : previous.buildId,
       retryPreviousEntryPath: preview ? null : previous.entryPath,
       retryDelaysMs,
+      initialMetaRetryDelaysMs: staleBuildMetaRetryDelaysMs,
       sleepImpl,
     });
     requireCondition(layout.buildId === target.buildId, "운영 Service Worker buildId가 대상 빌드와 다릅니다.");
@@ -657,7 +662,7 @@ export async function verifyWebReleaseTransition({
           previousMeta,
           previousFilesByPath,
           previousReleaseSha: previous.releaseSha,
-          retryDelaysMs,
+          retryDelaysMs: file.path === "/.vite/build-meta.json" ? staleBuildMetaRetryDelaysMs : retryDelaysMs,
           sleepImpl,
         });
       }
