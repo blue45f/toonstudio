@@ -381,9 +381,6 @@ importers:
       simplify-js:
         specifier: ^1.2.4
         version: 1.2.4
-      socket.io-client:
-        specifier: ^4.8.4
-        version: 4.8.4
       spectral.js:
         specifier: 3.0.0
         version: 3.0.0
@@ -553,6 +550,9 @@ importers:
       secretlint:
         specifier: ^15.1.0
         version: 15.1.0
+      socket.io-client:
+        specifier: ^4.8.4
+        version: 4.8.4
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
