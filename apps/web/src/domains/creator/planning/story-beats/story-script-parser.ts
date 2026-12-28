@@ -48,25 +48,40 @@ export function quoteEndIndex(text: string, quote: string, start = 0) {
   return -1;
 }
 
-/** 같은 줄에서 따옴표가 끝나고 다른 화자가 나오면 대사를 따로 배정한다. */
-export function splitStorySpeakers(text: string) {
+/** 앞줄에서 이어진 대사가 닫힌 자리에서도 지문과 새 화자를 찾는다. */
+function readSpeakerTurns(text: string, continued: string | null) {
   const parts: string[] = [];
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const char = text.charAt(i);
-    if (char === "\\") { i++; continue; }
-    if (!QUOTE_ENDS[char]) continue;
-    const end = quoteEndIndex(text, char, i + 1);
+  let quote = continued;
+  let start = 0, cursor = 0;
+  while (cursor < text.length) {
+    if (!quote) {
+      const char = text.charAt(cursor++);
+      if (char === "\\") { cursor++; continue; }
+      if (!QUOTE_ENDS[char]) continue;
+      quote = char;
+    }
+    const end = quoteEndIndex(text, quote, cursor);
     if (end < 0) break;
-    i = end;
-    const next = text.slice(i + 1, i + 151).split("\n", 1)[0] ?? "";
-    if (readStorySpeaker(next)) {
-      parts.push(text.slice(start, i + 1));
-      start = i + 1;
+    quote = null;
+    cursor = end + 1;
+    // 화자 이름과 괄호 지문만 살펴보고, 퇴장 같은 지문은 앞 대사에 남긴다.
+    const next = text.slice(cursor, cursor + 256).split("\n", 1)[0] ?? "";
+    const aside = /^\s*(?:[（(][^()（）\r\n]{1,80}[)）]\s*)*/u.exec(next)?.[0] ?? "";
+    if (readStorySpeaker(next.slice(aside.length))) {
+      cursor += aside.length;
+      parts.push(text.slice(start, cursor).trimEnd());
+      start = cursor;
     }
   }
-  parts.push(text.slice(start));
-  return parts;
+  const last = text.slice(start);
+  parts.push(last);
+  // 일반 지문 속 따옴표까지 다음 줄의 대사로 간주하지 않는다.
+  if (quote && !(continued && start === 0) && !readDialogue(last.trim())?.text.startsWith(quote)) quote = null;
+  return { parts, quote };
+}
+
+export function splitStorySpeakers(text: string) {
+  return readSpeakerTurns(text, null).parts;
 }
 
 function readDialogue(line: string): ScriptSpeaker | null {
@@ -78,10 +93,7 @@ function readDialogue(line: string): ScriptSpeaker | null {
 }
 
 export function nextScriptQuote(line: string, current: string | null): string | null {
-  if (current) return quoteEndIndex(line, current) >= 0 ? null : current;
-  const body = readDialogue(line.trim())?.text ?? "";
-  const start = body[0] ?? "";
-  return QUOTE_ENDS[start] && quoteEndIndex(body, start, 1) < 0 ? start : null;
+  return readSpeakerTurns(line, current).quote;
 }
 
 /** 기획에서 사건을 끼워 넣을 때 화자부터 닫는 따옴표까지 한 줄로 다룬다. */
@@ -122,16 +134,16 @@ function parseBucket(lines: readonly string[], index: number, number?: number): 
     if (direction) actionParts.push(direction);
     return body.slice(0, end);
   }
-  for (const raw of lines.flatMap(splitStorySpeakers)) {
+  function append(raw: string) {
     const line = raw.trim();
-    if (!line && !openQuote) continue;
+    if (!line && !openQuote) return;
     const previous = dialogues.at(-1);
     if (openQuote && previous) {
       dialogues[dialogues.length - 1] = { ...previous, text: previous.text + "\n" + quotation(line, openQuote) };
-      continue;
+      return;
     }
     const parsed = readDialogue(line);
-    if (!parsed) { actionParts.push(line); continue; }
+    if (!parsed) { actionParts.push(line); return; }
     if (parsed.direction) actionParts.push(parsed.direction);
     const start = parsed.text[0] ?? "";
     const text = QUOTE_ENDS[start] ? quotation(parsed.text.slice(1), start) : parsed.text;
@@ -141,6 +153,9 @@ function parseBucket(lines: readonly string[], index: number, number?: number): 
       text,
       kind: parsed.narration ? "narration" : "speech",
     });
+  }
+  for (const line of lines) {
+    for (const part of readSpeakerTurns(line, openQuote).parts) append(part);
   }
   return { ...(number !== undefined ? { number } : {}), actionParts, dialogues, source: lines.join("\n") };
 }

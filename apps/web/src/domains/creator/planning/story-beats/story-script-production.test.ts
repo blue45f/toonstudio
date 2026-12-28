@@ -112,6 +112,16 @@ describe("제작 원고·카메라·영상 시간 보존", () => {
     expect(parsed?.[0]?.dialogues[0]).toMatchObject({ speaker: "해나", text: "금방 갈게.\n[컷 99] 먼저 가." });
     expect(parsed?.[0]?.actionParts).toEqual(["방", "(속삭이며)", "(퇴장)"]);
   });
+  it("여러 줄 대사가 닫힌 자리에서 다른 화자의 긴 대사가 시작되어도 실제 컷만 나눈다", () => {
+    const source = '[컷 1] 해나: “문을\n닫아.” (퇴장) 유리: 「잠깐\n[컷 90] 내 말 들어 봐.」 수아: "이건\n[컷 91] 농담이야."\n[컷 2] 역';
+    const parsed = scanStoryScript(source);
+    expect(parsed?.map(item => item.number)).toEqual([1, 2]);
+    expect(parsed?.[0]?.dialogues.map(({ speaker, text }) => [speaker, text])).toEqual([
+      ["해나", "문을\n닫아."], ["유리", "잠깐\n[컷 90] 내 말 들어 봐."], ["수아", "이건\n[컷 91] 농담이야."],
+    ]);
+    expect(parsed?.[0]?.actionParts).toEqual(["(퇴장)"]);
+  });
+
   it("머리말은 첫 실제 컷에 남기고 일반 산문에는 명시 번호를 만들지 않는다", () => {
     const explicit = scanStoryScript("작품 머리말\r\n[Cut 03] 도입\r\n민지: 안녕\r\n[컷 8] 끝");
     expect(explicit?.[0]?.source).toBe("작품 머리말\n도입\n민지: 안녕");

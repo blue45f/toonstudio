@@ -144,6 +144,7 @@ describe("여러 화 미리 짜기", () => {
     expect(screen.queryByRole("button", { name: "6화 편집" })).toBeNull();
     expect(button("3화 편집").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("2편 · 총 12컷")).toBeTruthy();
+    expect(screen.getByText(/지금 저장하거나 복사하면 제외돼요/u)).toBeTruthy();
     fireEvent.click(button("초안 2개 모아 보기"));
     expect(screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안").value).not.toContain("긴급 신호");
     fireEvent.click(button("대본 2편 추가"));
@@ -162,6 +163,31 @@ describe("여러 화 미리 짜기", () => {
     expect(saved[3]?.body).toBe(last);
     expect(saved[4]?.body.split("\n")[1]).toBe(finale);
     expect(saved[5]).toMatchObject({ body: "긴급 신호가 들어온다.", targetCutCount: 1 });
+  });
+
+  it("편수를 줄인 채 결말을 바꾸면 복원한 화 중 직접 쓰지 않은 도입만 이어 준다", async () => {
+    show();
+    await open();
+    preview();
+    const shrink = () => {
+      fireEvent.click(screen.getByText("편수 조절"));
+      fill("전체 편수", "1");
+      fireEvent.click(button("편수 적용"));
+    };
+    shrink();
+    fill("회차별 대본", "기차가 멈췄다.");
+    fireEvent.click(button("3편으로 복원"));
+    fireEvent.click(button("3화 편집"));
+    expect(script().value.split("\n")[1]).toBe("기차가 멈췄다.");
+    fill("회차별 대본", "다른 길로 가자.");
+    fill("이 화의 목표 컷 수", "7");
+    shrink();
+    fill("회차별 대본", "기차가 출발했다.");
+    fireEvent.click(button("3편으로 복원"));
+    fireEvent.click(button("3화 편집"));
+    expect(script().value).toBe("다른 길로 가자.");
+    expect(screen.getByLabelText<HTMLInputElement>("이 화의 목표 컷 수").value).toBe("7");
+    expect(stored()).toEqual(initial);
   });
 
   it("두 컷짜리 초안의 편수를 늘려도 사건 제목이 실제 장소로 바뀌지 않는다", async () => {
