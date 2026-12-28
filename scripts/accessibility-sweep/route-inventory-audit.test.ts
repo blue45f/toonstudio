@@ -117,9 +117,9 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
 
   it("현재 앱 선언과 구체 Studio 경로를 누락 없이 인벤토리화한다", async () => {
     const report = await auditSitewideRouteInventory(REPO_ROOT);
-    const expandedRouteCount = 514;
+    const expandedRouteCount = 515;
 
-    expect(report.counts.appRouteDeclarations).toBe(367);
+    expect(report.counts.appRouteDeclarations).toBe(368);
     expect(report.counts.expandedRoutes).toBe(expandedRouteCount);
     expect(report.counts.wildcardExclusions).toBe(5);
     expect(report.counts.studioRegistrationsAndAliases).toBe(58);
@@ -172,6 +172,8 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     expect(report.allExpandedRoutes).toContain("/sitemap/all");
     expect(report.allExpandedRoutes).toContain("/sitemap/visual-audit");
     expect(report.allExpandedRoutes).toContain("/discover");
+    expect(report.allExpandedRoutes).toContain("/read/picture-book/visual-audit");
+    expect(classifyRouteDomain("/read/picture-book/visual-audit")).toBe("reader-viewer");
     expect(report.allExpandedRoutes).toContain("/compare/studio");
     expect(report.allExpandedRoutes).toContain("/tech");
     expect(report.allExpandedRoutes).toContain("/community");
