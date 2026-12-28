@@ -20,7 +20,7 @@ import {
   executeStudioSearchAlternative, resolveStudioSearchEntryUnavailability,
   type StudioSearchAlternativeIntent, type StudioSearchUnavailabilityGuidance,
 } from "./planning/studio-command-search-unavailability";
-import { useStudioSearchCommandBindings, useStudioSearchIndex } from "./planning/studio-command-search-bindings";
+import { STUDIO_COMMAND_PLAIN_KOREAN_LABELS, useStudioSearchCommandBindings, useStudioSearchIndex } from "./planning/studio-command-search-bindings";
 import type { StudioCommandExecutionBinding } from "./hardware/command-execution-registry";
 import {
   STUDIO_SEARCH_SECTION_LABELS, STUDIO_SEARCH_SECTION_ORDER, searchStudio,
@@ -180,23 +180,8 @@ const STAGE_ENTRY_IDS: Readonly<Record<Exclude<StudioCommandStageId, "all">, rea
   export: ["file.save-draft", "file.export", "file.publish-preflight", "file.publish-package", "file.rights-manifest", "file.checkpoints", "inspector.publish", "comic.scroll-preview"],
 });
 
-const PLAIN_KOREAN_ENTRY_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  "ai.assist": "AI 작업 보조", "canvas.apply-webtoon-canvas": "웹툰 세로 규격 (800×8000)",
-  "comic.ai-super-suite": "AI 웹툰 제작 도구 모음", "comic.writer-room": "대본 작성실",
-  "file.export-backup": "작업 백업 저장 (.json)", "file.import-interchange": "외부 작업 파일 가져오기…",
-  "file.import-psd": "PSD 파일 가져오기…", "file.publish-package": "출고용 패키지 만들기",
-  "file.publish-preflight": "출고 전 규격 점검", "file.rights-manifest": "소재 저작권·출처 표",
-  "filter.jpeg-artifact-reduction": "사진 압축 깨짐 정리", "filter.rgb-noise": "색상 점 노이즈",
-  "filter.scanline": "브라운관 주사선 효과", "help.terminology-search": "다른 그림 앱 용어 찾기",
-  "insert.sculpt-3d": "3D 입체 조형", "section.element.bubble": "말풍선 모양·꼬리",
-  "section.element.typography-appearance": "글자 외곽선·그림자",
-  "text.localization-qa": "번역 대사 품질 점검", "tool.lettering": "글자 · 말풍선",
-  "tutorial.ai-assist": "AI 작업 보조", "view.canvas-rulers": "캔버스 눈금자 (px)",
-  "view.floating-layout": "떠 있는 창 · 배치 설정", "window.quick-hud": "빠른 동작 창",
-});
-
 const studioCommandDisplayLabel = (bt: StudioSearchBilingual, entry: Pick<StudioSearchEntry, "id" | "label" | "labelEn">) =>
-  bt(PLAIN_KOREAN_ENTRY_LABELS[entry.id] ?? entry.label, entry.labelEn ?? entry.label);
+  bt(STUDIO_COMMAND_PLAIN_KOREAN_LABELS[entry.id] ?? entry.label, entry.labelEn ?? entry.label);
 
 const MAX_RECENT_COMMANDS = 3;
 let recentCommandIds: readonly string[] = Object.freeze([]);

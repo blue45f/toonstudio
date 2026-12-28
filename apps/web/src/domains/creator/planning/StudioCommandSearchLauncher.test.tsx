@@ -204,6 +204,19 @@ describe("StudioCommandSearchDialog — 시각 단계 칩·방금 쓴 동작·�
 
     fireEvent.change(input, { target: { value: "현지화 QA" } });
     expect(screen.getByRole("option", { name: /번역 대사 품질 점검/u })).toBeTruthy();
+
+    // 화면에 표시되는 쉬운 한글 이름으로도 직접 검색돼야 한다.
+    fireEvent.change(input, { target: { value: "대본 작성실" } });
+    expect(screen.getByRole("option", { name: /대본 작성실/u })).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: "작성실" } });
+    expect(screen.getByRole("option", { name: /대본 작성실/u })).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: "빠른 동작 창" } });
+    expect(screen.getByRole("option", { name: /빠른 동작 창/u })).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: "번역 대사 품질 점검" } });
+    expect(screen.getByRole("option", { name: /번역 대사 품질 점검/u })).toBeTruthy();
   });
 
   it("좁힌 범위에서 단계 항목이 비면 전체 범위로 넓히는 버튼을 제공하고 영어 화면에는 한국어가 남지 않는다", () => {
