@@ -4,6 +4,10 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Group } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
+import { projectCharacterFingerAuthoringEdits, projectCharacterHostFingerBones } from "../runtime/character-finger-authoring-projection";
+import { createRestingHand, createStudioVrmHandPose } from "../../vrm/studio-vrm-hand-poses";
+import type { FingerRotationMap } from "../../vrm/studio-vrm-poser-utils";
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
@@ -34,6 +38,58 @@ beforeEach(() => database.rows.clear());
 afterEach(cleanup);
 
 describe("V3 authority와 실제 호스트 상태의 왕복", () => {
+  it("고급 편집에서 수정한 손만 원고에 적용하고 한 번에 되돌린다", async () => {
+    const vrm = createAuthoringPoseVrm();
+    const rest = { ...createRestingHand("left"), ...createRestingHand("right") };
+    const joint = vrm.humanoid.getNormalizedBoneNode("leftIndexProximal")!;
+    const hook = renderHook((fingerEdits: FingerRotationMap) => {
+      const h = vrmPoserHostFixture({ activeModelId: "runtime-fingers", status: "ready", vrm, fingerEdits });
+      const binding = useCharacterShaperBinding(h, { runtimeOnly: true });
+      return useCharacterPlatformWorkbench(h, binding, { documentAuthority: true, legacyEditing: true }).authoring;
+    }, { initialProps: rest });
+    await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
+    const initial = hook.result.current.snapshot.document;
+    expect(initial.pose.bones.leftIndexProximal).toBeUndefined();
+    const fist = { ...rest, ...createStudioVrmHandPose("left", "fist") };
+    const before = joint.quaternion.clone();
+    const projection = projectCharacterHostFingerBones(vrm, fist);
+    expect(joint.quaternion.angleTo(before)).toBeLessThan(1e-6);
+    hook.rerender(fist);
+    await waitFor(() => expect(hook.result.current.snapshot.document.pose.bones.leftIndexProximal).toBeDefined());
+    const after = hook.result.current.snapshot.document;
+    expect(after.pose.bones.rightIndexProximal).toBeUndefined();
+    expect(projectCharacterFingerAuthoringEdits(vrm, after.pose, {}).leftIndexProximal?.[2])
+      .toBeCloseTo(fist.leftIndexProximal![2], 5);
+    expect(after.pose.bones.leftIndexProximal).toEqual(projection.leftIndexProximal);
+    expect(joint.quaternion.toArray()).toEqual(after.pose.bones.leftIndexProximal);
+    expect(hook.result.current.snapshot.historyLength).toBe(1);
+    act(() => { hook.result.current.undo(); });
+    expect(hook.result.current.snapshot.document.pose).toEqual(initial.pose);
+    act(() => { hook.result.current.redo(); });
+    expect(hook.result.current.snapshot.document.pose).toEqual(after.pose);
+  });
+
+  it("고급 편집 중 캡처 잠금은 원고를 바꾸지 않고 실제 변경은 잠금이 풀린 뒤 기록한다", async () => {
+    const hook = renderHook(({ capturing, color }: { capturing: boolean; color: string }) => {
+      const vrm = useMemo(() => ({ scene: new Group() }), []);
+      const h = vrmPoserHostFixture({ activeModelId: "capture", status: "ready", vrm,
+        texturePaintModelReady: true, isCapturing: capturing, texturePaintDisabledReason: capturing ? "캡처 중" : "",
+        customColors: color ? { body: color } : {} });
+      const binding = useCharacterShaperBinding(h, { runtimeOnly: true });
+      return useCharacterPlatformWorkbench(h, binding, { documentAuthority: true, legacyEditing: true }).authoring;
+    }, { initialProps: { capturing: false, color: "" } });
+    await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
+    const initial = hook.result.current.snapshot.document;
+    hook.rerender({ capturing: true, color: "" });
+    expect(hook.result.current.snapshot.document).toBe(initial);
+    hook.rerender({ capturing: false, color: "" });
+    expect(hook.result.current.snapshot.document).toBe(initial);
+    expect(hook.result.current.snapshot.historyLength).toBe(0);
+    hook.rerender({ capturing: false, color: "#473211" });
+    expect(hook.result.current.snapshot.document.look.colors.skin).toBe("#473211");
+    expect(hook.result.current.snapshot.historyLength).toBe(1);
+  });
+
   it("색상 명령·undo·redo·백업 import를 실제 캐릭터 색에 적용하고 echo로 history를 늘리지 않는다", async () => {
     const hook = renderHook(useFixture);
     await waitFor(() => expect(hook.result.current.workbench.authoring.hydrated).toBe(true));

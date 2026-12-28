@@ -1,3 +1,4 @@
+import { studioHumanoidBonesForScope } from "../../vrm/humanoid-bones";
 import {
   validateCharacterDocumentV3,
   type CharacterDeformationLayerV3,
@@ -221,6 +222,11 @@ function mergeProjectionDelta(
   const deformation = Object.values(mergeRecordDelta(layerMap(current), layerMap(previous), layerMap(next)));
   const surfaceInk = changed(previous.surfaceInk, next.surfaceInk, current.surfaceInk);
   const poseChanged = previous.pose.poseId !== next.pose.poseId;
+  // 고급 편집의 팔·손목 이동은 손가락의 출처를 바꾸지 않는다.
+  const presetHands = current.pose.presetHands?.filter(side =>
+    studioHumanoidBonesForScope(`${side}-hand`).every(name =>
+      name === `${side}Hand` || sameValue(previous.pose.bones[name], next.pose.bones[name])),
+  );
   // 의상과 눈 하이라이트는 호환 화면에서 값이 바뀐 경우만 갱신하고 지운 필드는 생략한다.
   const { garments: currentGarments, eyeHighlight: currentHighlight, ...look } = current.look;
   const garments = changed(previous.look.garments, next.look.garments, currentGarments);
@@ -246,6 +252,9 @@ function mergeProjectionDelta(
     expression: changed(previous.expression, next.expression, current.expression),
     pose: {
       ...(poseChanged ? next.pose : current.pose),
+      ...(presetHands ? { presetHands } : {}),
+      fixedControllers: current.pose.fixedControllers,
+      contacts: current.pose.contacts,
       root: changed(previous.pose.root, next.pose.root, current.pose.root),
       bones: mergeRecordDelta(current.pose.bones, previous.pose.bones, next.pose.bones),
     },

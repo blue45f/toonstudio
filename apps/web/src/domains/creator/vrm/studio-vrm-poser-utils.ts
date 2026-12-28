@@ -1787,20 +1787,7 @@ export function resolveFingerAxes(vrm: VRM, fingers: FingerRotationMap, side: "l
   };
 }
 
-/**
- * Some bundled VRM rest axes (notably sample.vrm / 루미) mirror finger local Z relative to
- * typical VRoid samples. After the body/palm pose is live, pick the curl polarity that moves
- * the middle fingertip toward the palm (−palm normal), not into hyperextension.
- *
- * 극성은 모델의 정규화 본 축이 고정한 정적 성질이다. 프로브는 살아있는 포즈로 측정하므로
- * 임계값 근처에서 적용마다 결과가 뒤집히면 손가락이 접힘↔과신전 사이를 튀는 불안정이
- * 그대로 화면에 나타난다. 첫 명확한 측정만 휴머노이드 인스턴스에 캐시해 이후 적용은
- * 재측정 없이 재사용한다(휴머노이드 재구축 시 새 인스턴스라 자동 무효화).
- */
-/**
- * 축별 해석 결과만 담는다(미해석 축은 undefined). 기본값으로 채우면 다른 프로브가
- * 만든 엔트리의 미해석 필드를 "해석됨"으로 잘못 보고 스킵하게 된다.
- */
+/** 판별 신호가 뚜렷한 축만 휴머노이드별로 기록한다. 측정하지 않은 축을 기본값으로 채우면 다음 보정을 건너뛴다. */
 type FingerAxisPolarityEntry = Partial<
   Record<"curlPos" | "curlNeg" | "adductPos" | "adductNeg", 1 | -1>
 >;
@@ -1858,6 +1845,12 @@ function resolveFingerCurlPolarity(
     if (!String(boneName).startsWith(side)) continue;
     zSum += fingers[boneName]?.[2] ?? 0;
   }
+  // 엄지나 중지가 없는 부분 뼈대는 손바닥의 앞면을 실측할 수 없다. 화면 방향에 기대면 팔을 돌릴 때 굽힘마저 뒤집힌다.
+  const bendsNegative = (side === "left") !== vrmBonesFaceBack(vrm);
+  // 기준 자세도 없으면 지정한 관절의 부호를 그대로 쓴다.
+  const fallback = !humanoid.normalizedRestPose || (zSum < 0) === bendsNegative ? 1 : -1;
+  if (!humanoid.getNormalizedBoneNode(`${side}MiddleDistal`)
+    || !(humanoid.getNormalizedBoneNode(`${side}ThumbProximal`) ?? humanoid.getNormalizedBoneNode(`${side}ThumbMetacarpal`))) return fallback;
   const curlKey = zSum < 0 ? "curlNeg" : "curlPos";
   const cached = cachedFingerAxisPolarity(humanoid, side)?.[curlKey];
   if (cached !== undefined) return cached;
@@ -1866,13 +1859,13 @@ function resolveFingerCurlPolarity(
   humanoid.update();
   vrm.scene.updateMatrixWorld(true);
   const baseline = middleTipPalmDot(vrm, side);
-  if (baseline === null) return 1;
+  if (baseline === null) return fallback;
 
   applyEulerRotation(humanoid, `${side}MiddleProximal`, [0, 0, zSum < 0 ? -0.35 : 0.35]); // 단독 손가락·큰 굽힘에도 동일한 중지 축 프로브를 쓴다.
   humanoid.update();
   vrm.scene.updateMatrixWorld(true);
   const positive = middleTipPalmDot(vrm, side);
-  if (positive === null) return 1;
+  if (positive === null) return fallback;
 
   // estimateVrmPalmNormal points out of the palm (+palmNormal). Curling fingers into the
   // palm moves fingertips toward +palmNormal (increasing tip·palm), avoiding hyperextension.

@@ -94,6 +94,31 @@ describe("저작자 표시가 필요한 배경과 별도 사용권이 있는 인
     }
   });
 
+  it("단독 복사된 LT 보조 레이어를 다시 복사해도 새 ID로 귀속 정보를 검증·갱신하고 위조 ID는 거부한다", () => {
+    const color = render(shot(shelf, model("desktop")), "color");
+    const [detached] = remapStudioBg3dLtCopiedBundles([{ ...color, id: "copy-1" }], false, new Map([[color.id, "copy-1"]]));
+    if (detached?.type !== "image") throw new Error("첫 복사본이 없습니다.");
+    expect(detached.bg3dLtBundleId).toBeUndefined();
+    expect(rights(detached)).toMatchObject([
+      { assetId: CERAMIC_SHELVES.id, licenseId: "cc-by-4.0", attributionRequired: true },
+      { assetId: "webtoon-seoyun", aiTraining: "prohibited" },
+    ]);
+
+    const [recopied] = remapStudioBg3dLtCopiedBundles([{ ...detached, id: "copy-2" }], false, new Map([["copy-1", "copy-2"]]));
+    if (recopied?.type !== "image") throw new Error("재복사본이 없습니다.");
+    expect(recopied.communityAssetCredit?.assetId).toBe(`bg3d:${CERAMIC_SHELVES.id}:copy-2`);
+    expect(rights(recopied)).toMatchObject([
+      { assetId: CERAMIC_SHELVES.id, licenseId: "cc-by-4.0", attributionRequired: true },
+      { assetId: "webtoon-seoyun", aiTraining: "prohibited" },
+    ]);
+    expect(attributedStageModelsForElement(recopied)).toEqual([CERAMIC_SHELVES]);
+
+    const [tampered] = remapStudioBg3dLtCopiedBundles([{ ...detached, id: "copy-3" }], false, new Map([["wrong-source", "copy-3"]]));
+    if (tampered?.type !== "image") throw new Error("위조 비교 복사본이 없습니다.");
+    expect(rights(tampered)).toMatchObject([{ licenseId: "unknown" }]);
+    expect(attributedStageModelsForElement(tampered)).toEqual([]);
+  });
+
   it("원본·사용 조건·승계한 참조가 하나라도 다르면 권한을 만들지 않는다", () => {
     const actor = model("desktop");
     for (const change of [

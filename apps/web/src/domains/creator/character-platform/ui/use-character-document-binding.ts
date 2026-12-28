@@ -18,6 +18,7 @@ import { HAND_COMPARISON_PREFIX, handComparisonPose } from "../pose-document/cha
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { createCharacterPoseIntensitySession } from "../runtime/character-pose-intensity";
 import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
+import type { FingerRotationMap } from "../../vrm/studio-vrm-poser-utils";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
 import { matchesCharacterShaperPatch } from "../sculpt-workspace/character-sculpt-custom-quality";
@@ -58,7 +59,10 @@ function editExpression(
 }
 
 /** UI는 V3에서만 읽고 명령을 만든다. 호스트 변경은 별도 no-history 재생기가 수행한다. */
-export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, authoring: CharacterAuthoringAuthorityHookResult, h: StudioVrmPoserHost): CharacterShaperBinding {
+export function useCharacterDocumentBinding(
+  runtime: CharacterShaperBinding, authoring: CharacterAuthoringAuthorityHookResult,
+  h: StudioVrmPoserHost, cutFingers?: FingerRotationMap,
+): CharacterShaperBinding {
   const baseline = useRef<{ owner: typeof authoring.authority; document: CharacterDocumentV3 } | null>(null);
   const roleWardrobeEdit = useCharacterRoleWardrobe(authoring, h);
   const sequence = useRef(0);
@@ -120,7 +124,7 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       && !canEditCharacterAccessories(h, runtime.profile.propsReady)) throw new Error("이 모델에서는 액세서리를 편집할 수 없어요.");
     validateCharacterAccessorySteps(steps, h.vrmPropItems);
     const poseStep = steps.findLast((step) => step.kind === "pose-preset");
-    let pose = poseStep ? resolveCharacterPosePresetDocument(h.vrm, poseStep.presetId, current.pose, poseStep.mirror) : undefined;
+    let pose: CharacterDocumentV3["pose"] | undefined;
     if (h.vrm instanceof VRM) for (const step of steps) {
       if (step.kind !== "hand-pose") continue;
       const kind = STUDIO_VRM_HAND_POSE_TYPES.find((value) => value === step.poseType);
@@ -134,6 +138,11 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
         lockedBones: h.lockedPoseBones });
       pose = { ...prepared, poseId: previous.poseId, source: previous.source };
     }
+    // 조합에 든 손 카드까지 먼저 반영해 손을 얹을 때 실제 모양으로 잰다.
+    if (poseStep) pose = resolveCharacterPosePresetDocument(h.vrm, poseStep.presetId, pose ?? current.pose, poseStep.mirror, {
+      lockedBones, cutFingers, currentFingers: h.fingerEdits,
+      selectedHands: (["left", "right"] as const).filter(side => current.recipe.handPose[side]),
+    });
     return planCharacterDocumentSteps(current, runtime.profile, runtime.handSide, steps, colors, expression, { pose });
   };
   const context = () => {
@@ -283,13 +292,15 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     roleLooks: {
       available: canApplyCharacterRoleLook(h, runtime.profile),
       accessoryIssue: look => characterRoleAccessoryPlacement(document, look).issue,
-      matches: look => matchesCharacterRoleLook(document, runtime.profile, snapshot, look),
+      matches: look => !h.wardrobeState?.[look.top.slot === "outer" ? "top" : "outer"]
+        && matchesCharacterRoleLook(document, runtime.profile, snapshot, look),
       apply: (look, label) => {
         const current = authoring.authority.getSnapshot();
         if (busyReason || current.previewDocument || current.document !== document || h.vrmCreativeReadOnly
           || h.captureOperationRef?.current || (h.activeModelId && h.activeModelId !== document.model.assetId)) return false;
         try {
-          if (matchesCharacterRoleLook(document, runtime.profile, snapshot, look)) return true;
+          if (!h.wardrobeState?.[look.top.slot === "outer" ? "top" : "outer"]
+            && matchesCharacterRoleLook(document, runtime.profile, snapshot, look)) return true;
           const target = planCharacterRoleLook(document, runtime.profile, snapshot, h, look);
           const result = dispatchTarget(target, label, undefined, roleWardrobeEdit(look));
           return result.status === "applied" || result.status === "noop";
