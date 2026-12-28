@@ -31,6 +31,7 @@ interface MockTransformControlsProps {
   readonly onChange?: () => void;
   readonly onMouseDown?: () => void;
   readonly onMouseUp?: () => void;
+  readonly onBeforePointerDown?: () => void;
   readonly onBeforeDragCancel?: () => void;
   readonly onDragCancel?: () => void;
   readonly onDraggingChanged?: (dragging: boolean) => void;
@@ -227,7 +228,7 @@ describe("StudioBg3dSharedCharacterGizmoBridge", () => {
       previewRemoteDrag(lead.elementId, 2);
       expect(controls.object.position.x).toBe(4);
       // TransformControls는 mouseDown 콜백 전에 시작값부터 읽는다.
-      act(() => { cast.canvas.dispatchEvent(new Event("pointerdown")); });
+      act(() => { controls.onBeforePointerDown?.(); });
       expect(controls.object.position.toArray()).toEqual([1, 0.5, -2]);
       expect(controls.object.rotation.y).toBe(0.25);
       act(() => {

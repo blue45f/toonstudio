@@ -142,15 +142,6 @@ export function StudioBg3dSharedCharacterGizmoBridge({
     onRemotePreviewEnd: resetProxy,
   });
 
-  // TransformControls는 mouseDown을 알리기 전에 프록시 좌표를 복사한다.
-  // 그보다 앞선 캡처 단계에서 공동 편집자의 미확정 좌표를 걷어 낸다.
-  const input = useThree(state => state.events.connected || state.gl.domElement);
-  useLayoutEffect(() => {
-    if (!syncEnabled || !input) return;
-    input.addEventListener("pointerdown", cancelRemotePreview, true);
-    return () => input.removeEventListener("pointerdown", cancelRemotePreview, true);
-  }, [cancelRemotePreview, input, syncEnabled]);
-
   useLayoutEffect(() => {
     if (!syncEnabled) return;
     resetProxy();
@@ -218,6 +209,7 @@ export function StudioBg3dSharedCharacterGizmoBridge({
           onDraggingChanged={(dragging) => {
             if (dragging) beginDrag();
           }}
+          onBeforePointerDown={cancelRemotePreview}
           onMouseDown={beginDrag}
           onMouseUp={commitFromProxy}
           onBeforeDragCancel={() => {

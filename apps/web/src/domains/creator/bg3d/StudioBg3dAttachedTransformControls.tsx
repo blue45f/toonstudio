@@ -12,6 +12,7 @@ import type { TransformControls as TransformControlsInstance } from "three-stdli
 
 type Props = Omit<TransformControlsProps, "object"> & {
   object: Object3D;
+  onBeforePointerDown?: () => void;
   onBeforeDragCancel?: () => void;
   onDragCancel?: () => void;
   onDraggingChanged?: (dragging: boolean) => void;
@@ -20,6 +21,7 @@ type Props = Omit<TransformControlsProps, "object"> & {
 
 export function StudioBg3dAttachedTransformControls({
   object,
+  onBeforePointerDown,
   onBeforeDragCancel,
   onDragCancel,
   onDraggingChanged,
@@ -31,10 +33,12 @@ export function StudioBg3dAttachedTransformControls({
   const [controls, setControls] = useState<TransformControlsInstance | null>(null);
   const objectRef = useRef(object);
   const bindingRef = useRef<{ controls: TransformControlsInstance; stop: () => void } | null>(null);
+  const beforePointerDownRef = useRef(onBeforePointerDown);
   const beforeCancelRef = useRef(onBeforeDragCancel);
   const cancelRef = useRef(onDragCancel);
   const draggingChangedRef = useRef(onDraggingChanged);
   const cancelOnEscapeRef = useRef(cancelOnEscape);
+  beforePointerDownRef.current = onBeforePointerDown;
   beforeCancelRef.current = onBeforeDragCancel;
   cancelRef.current = onDragCancel;
   draggingChangedRef.current = onDraggingChanged;
@@ -63,6 +67,7 @@ export function StudioBg3dAttachedTransformControls({
       controls as unknown as StudioBg3dInterruptibleTransformControls,
       {
         cancelOnEscape: () => cancelOnEscapeRef.current,
+        onBeforePointerDown: () => beforePointerDownRef.current?.(),
         onBeforeCancel: () => beforeCancelRef.current?.(),
         onDragCancel: () => {
           draggingChangedRef.current?.(false);

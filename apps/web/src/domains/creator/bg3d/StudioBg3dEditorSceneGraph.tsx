@@ -386,6 +386,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
           {(() => {
             const targetObject = primitiveObjectsRef.current.get(firstSelectedId);
             if (!targetObject) return null;
+            const dragSelection = () => new Set(selectedIds).add(firstSelectedId);
             const gizmoAxes = R.resolveStudioBg3dGizmoAxes(snapSettings);
             const translationSnap =
               snapSettings.enabled && snapSettings.translateAxes !== "none" && snapSettings.translateStep > 0
@@ -407,11 +408,10 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
                   showZ={gizmoAxes.showZ}
                   translationSnap={translationSnap}
                   rotationSnap={rotationSnap}
+                  onBeforePointerDown={() => cancelAndRestoreSelectedRef.current?.(dragSelection())}
                   onDraggingChanged={(dragging) => {
                     if (dragging) {
-                      const activeDragIds = new Set(selectedIds);
-                      if (firstSelectedId) activeDragIds.add(firstSelectedId);
-                      draggingEntityIdsRef.current = activeDragIds;
+                      draggingEntityIdsRef.current = dragSelection();
                     } else {
                       draggingEntityIdsRef.current = EMPTY_DRAGGING_ENTITY_IDS;
                     }
@@ -421,8 +421,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
                     setIsTransforming(dragging);
                   }}
                   onMouseDown={() => {
-                    const activeDragIds = new Set(selectedIds);
-                    if (firstSelectedId) activeDragIds.add(firstSelectedId);
+                    const activeDragIds = dragSelection();
                     draggingEntityIdsRef.current = activeDragIds;
                     cancelAndRestoreSelectedRef.current?.(activeDragIds);
                     if (h.mainOrbitControlsRef?.current) h.mainOrbitControlsRef.current.enabled = false;

@@ -106,6 +106,69 @@ describe("BG3D gizmo의 실제 Three 객체 연결 수명", () => {
     expect(controls.visible).toBe(false);
   });
 
+  it.each(["translate", "rotate", "scale"] as const)("원격 미리보기 뒤에도 %s 조작과 취소는 확정된 변환을 기준으로 한다", mode => {
+    const scene = new Scene();
+    const target = new Group();
+    const canvas = document.createElement("canvas");
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 600, 600));
+    const camera = new PerspectiveCamera(50, 1, 0.1, 100);
+    camera.position.set(1, 0, 5);
+    const controls = new TransformControls(camera, canvas);
+    controls.setMode(mode);
+    controls.attach(target);
+    scene.add(camera, controls, target);
+    disposals.push(() => controls.dispose());
+    const internals = controls as unknown as StudioBg3dInterruptibleTransformControls & {
+      pointerHover: (pointer: { x: number; y: number; button: number }) => void;
+      addEventListener: (type: "mouseDown", listener: () => void) => void;
+    };
+    const restore = () => {
+      target.position.set(1, 0, 0);
+      target.rotation.set(0, 0, 0);
+      target.scale.setScalar(1);
+      target.updateMatrixWorld(true);
+    };
+    restore();
+    scene.updateMatrixWorld(true);
+    const expected = target.matrix.toArray();
+    const axis = mode === "rotate" ? "E" : "X";
+    const y = mode === "rotate" ? 264 : 300;
+    let hit = 0;
+    for (let x = 308; x < 465; x += 2) {
+      internals.pointerHover({ x: x / 300 - 1, y: 1 - y / 300, button: 0 });
+      if (internals.axis === axis) { hit = x; break; }
+    }
+    expect(hit, `실제 ${axis}축 손잡이`).toBeGreaterThan(0);
+
+    // SDK가 mouseDown 직전에 복사한 시작점은 그 이벤트에서 본체만 되돌려도 바뀌지 않는다.
+    internals.addEventListener("mouseDown", restore);
+    const before = vi.fn(restore);
+    disposals.push(watchStudioBg3dTransformControlsInterruption(internals, { onBeforePointerDown: before }));
+    const pointer = (type: string, x: number, y: number) => new PointerEvent(type, {
+      pointerId: 7, pointerType: "mouse", button: type === "pointermove" ? -1 : 0,
+      buttons: type === "pointercancel" ? 0 : 1, clientX: x, clientY: y, bubbles: true,
+    });
+    const move = () => {
+      canvas.dispatchEvent(pointer("pointerdown", hit, y));
+      expect(internals.dragging).toBe(true);
+      document.dispatchEvent(pointer("pointermove", hit + 18, 321));
+      target.updateMatrix();
+      const moved = target.matrix.toArray();
+      expect(moved).not.toEqual(expected);
+      document.dispatchEvent(pointer("pointercancel", hit + 18, 321));
+      target.updateMatrix();
+      expect(target.matrix.toArray()).toEqual(expected);
+      return moved;
+    };
+    const direct = move();
+    target.position.x = 4;
+    target.rotation.y = .65;
+    target.scale.setScalar(1.6);
+    target.updateMatrixWorld(true);
+    expect(move()).toEqual(direct);
+    expect(before).toHaveBeenCalledTimes(2);
+  });
+
   it("먼저 연결된 카메라도 취소한 Y 손잡이의 포인터를 이어받지 않고 새 빈 구역 드래그만 받는다", () => {
     const scene = new Scene();
     const target = new Group();
