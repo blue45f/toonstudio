@@ -9,6 +9,10 @@ import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 const QUATERNION_EPSILON = 1e-12;
 /** 약 0.0006°. 각도 표기를 오가며 생기는 끝자리 차이만 같은 자세로 본다. */
 const SAME_ROTATION_RADIANS = 1e-5;
+const _bakeScratchMatrix = new THREE.Matrix4();
+const _bakeScratchEuler = new THREE.Euler(0, 0, 0, "XYZ");
+const _bakeScratchQuatA = new THREE.Quaternion();
+const _bakeScratchQuatB = new THREE.Quaternion();
 
 /** The complete semantic VRM vocabulary, shared with portable pose materials. */
 export const STUDIO_VRM_DIRECT_EDIT_BONES: readonly VRMHumanBoneName[] =
@@ -57,7 +61,8 @@ export function studioVrmControlQuaternion(bone: VRMHumanBoneName, rotation: Vec
 /** V6 stores baked XYZ radians even when the wrist/arm control uses YXZ. */
 export function restoreStudioVrmBakedRotation(bone: VRMHumanBoneName, rotation: Vec3): Vec3 {
   if (studioVrmPoseControlOrder(bone) === "XYZ" || rotation[0] === 0 || rotation[1] === 0) return [...rotation];
-  const matrix = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rotation, "XYZ")).elements;
+  _bakeScratchEuler.set(rotation[0], rotation[1], rotation[2], "XYZ");
+  const matrix = _bakeScratchMatrix.makeRotationFromEuler(_bakeScratchEuler).elements;
   // Keep yaw and roll independent until the true YXZ singularity. Euler.reorder snaps them
   // together earlier, which would alter a near-vertical wrist every time the cut is reopened.
   const cosPitch = Math.hypot(matrix[1], matrix[5]);
@@ -153,15 +158,20 @@ export function restoreStudioVrmBakedPose(bones: PoseBoneMap, authored: PoseBone
     const rotation = bones[name]?.rotation;
     if (!rotation) continue;
     const kept = authored[name]?.rotation;
-    const unchanged = kept && isSameStudioVrmRotation(
-      studioVrmControlQuaternion(name, kept), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation, "XYZ")),
-    );
+    let unchanged = false;
+    if (kept) {
+      _bakeScratchEuler.set(kept[0], kept[1], kept[2], studioVrmPoseControlOrder(name));
+      _bakeScratchQuatA.setFromEuler(_bakeScratchEuler);
+      _bakeScratchEuler.set(rotation[0], rotation[1], rotation[2], "XYZ");
+      _bakeScratchQuatB.setFromEuler(_bakeScratchEuler);
+      unchanged = isSameStudioVrmRotation(_bakeScratchQuatA, _bakeScratchQuatB);
+    }
     controls[name] = { rotation: kept && unchanged ? [...kept] : restoreStudioVrmBakedRotation(name, rotation) };
   }
   return controls;
 }
 
-function finiteQuaternion(node: THREE.Object3D): THREE.Quaternion | null {
+function finiteQuaternionInto(node: THREE.Object3D, target: THREE.Quaternion): THREE.Quaternion | null {
   const quaternion = node.quaternion;
   if (
     ![quaternion.x, quaternion.y, quaternion.z, quaternion.w].every(Number.isFinite)
@@ -169,7 +179,7 @@ function finiteQuaternion(node: THREE.Object3D): THREE.Quaternion | null {
   ) {
     return null;
   }
-  return quaternion.clone().normalize();
+  return target.copy(quaternion).normalize();
 }
 
 /**
@@ -178,9 +188,9 @@ function finiteQuaternion(node: THREE.Object3D): THREE.Quaternion | null {
  * on its first slider, gizmo, or IK edit.
  */
 export function bakeStudioVrmRuntimeBoneRotation(node: THREE.Object3D): Vec3 | null {
-  const quaternion = finiteQuaternion(node);
+  const quaternion = finiteQuaternionInto(node, _bakeScratchQuatA);
   if (!quaternion) return null;
-  const euler = new THREE.Euler().setFromQuaternion(quaternion, "XYZ");
+  const euler = _bakeScratchEuler.setFromQuaternion(quaternion, "XYZ");
   const rotation = [
     canonicalizeStudioVrmPoseAngle(euler.x),
     canonicalizeStudioVrmPoseAngle(euler.y),

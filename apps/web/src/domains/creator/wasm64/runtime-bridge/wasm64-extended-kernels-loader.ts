@@ -26,6 +26,7 @@ import {
   registerStudioXpbdWasm64Accelerator,
   type StudioXpbdDistanceWasm64Accelerator,
 } from "../../webgpu-xpbd-lighting/webgpu-xpbd-solver";
+import { fetchAndInstantiateWasmUrl } from "./wasm64-cpu-tier";
 import {
   createDualAddressWidthWasmAdapter,
   detectWasmMemory64Support,
@@ -412,31 +413,32 @@ function buildWasmWave2Runtime(
   return runtime;
 }
 
-/** 이미 확보된 `studio-wasm64-fast-kernels` `.wasm` 바이트에서 Wave-2 런타임을 생성한다. */
-export async function createWave2KernelsFromBytes(
-  wasmBytes: Uint8Array | ArrayBuffer,
-  options: { readonly expectMemory64?: boolean; readonly resolvedUrl?: string | null } & HotpathRegistrationOptions = {},
-): Promise<Wave2KernelsRuntime> {
-  const view =
-    wasmBytes instanceof Uint8Array
-      ? new Uint8Array(wasmBytes.byteLength)
-      : new Uint8Array(wasmBytes.slice(0));
-  if (wasmBytes instanceof Uint8Array) {
-    assertAttachedBuffer(wasmBytes, "wasmBytes");
-    view.set(wasmBytes);
-  }
-  const section = inspectWasmBinaryMemorySection(view);
+function validateMemorySectionExpectation(
+  binaryBytes: Uint8Array,
+  expectMemory64?: boolean,
+): number | null {
+  const section = inspectWasmBinaryMemorySection(binaryBytes);
   if (!section.validWasmHeader || !section.hasMemorySection) {
     throw new Error("유효한 WebAssembly 바이너리 또는 Section 5(Memory)가 아니에요.");
   }
-  if (options.expectMemory64 === true && !section.isMemory64) {
+  if (expectMemory64 === true && !section.isMemory64) {
     throw new Error(`memory64 플래그(0x${WASM_MEMORY64_FLAG.toString(16)})가 누락됐어요: flags=${String(section.flags)}`);
   }
-  if (options.expectMemory64 === false && section.isMemory64) {
+  if (expectMemory64 === false && section.isMemory64) {
     throw new Error(`wasm32 바이너리에 memory64 플래그가 설정돼 있어요: flags=${String(section.flags)}`);
   }
+  return section.flags;
+}
 
-  const { instance } = await WebAssembly.instantiate(view.buffer, {});
+function createWave2KernelsFromInstance(
+  instance: WebAssembly.Instance,
+  meta: {
+    readonly binaryBytes: Uint8Array | null;
+    readonly memoryFlags: number | null;
+    readonly wasmByteLength: number;
+  },
+  options: { readonly expectMemory64?: boolean; readonly resolvedUrl?: string | null } & HotpathRegistrationOptions = {},
+): Wave2KernelsRuntime {
   for (const exportName of REQUIRED_WAVE2_EXPORTS) {
     if (!(exportName in instance.exports)) {
       throw new Error(`studio-wasm64-fast-kernels 필수 Wave-2 export 누락: ${exportName}`);
@@ -444,8 +446,14 @@ export async function createWave2KernelsFromBytes(
   }
 
   const dual = createDualAddressWidthWasmAdapter<AdaptedWave2KernelsExports>(instance.exports, {
-    binaryBytes: view,
+    binaryBytes: meta.binaryBytes,
   });
+  if (options.expectMemory64 === true && !dual.memory64Active) {
+    throw new Error(`memory64 플래그(0x${WASM_MEMORY64_FLAG.toString(16)})가 누락됐어요`);
+  }
+  if (options.expectMemory64 === false && dual.memory64Active) {
+    throw new Error("wasm32 바이너리에 memory64 플래그가 설정돼 있어요");
+  }
   const e = dual.adaptedExports;
   const abiVersion = e.wasm_fast_kernels_abi_version() >>> 0;
   const capabilitiesMask = e.wasm_fast_kernels_capabilities() >>> 0;
@@ -478,12 +486,12 @@ export async function createWave2KernelsFromBytes(
       backend: dual.memory64Active ? "wasm64" : "wasm32",
       addressBits: dual.addressBits,
       memory64Active: dual.memory64Active,
-      memoryFlags: section.flags,
+      memoryFlags: meta.memoryFlags,
       abiVersion,
       capabilitiesMask,
       extCapabilitiesMask,
       wave2CapabilitiesMask,
-      wasmByteLength: view.byteLength,
+      wasmByteLength: meta.wasmByteLength,
       resolvedUrl: options.resolvedUrl ?? null,
       fallbackReason: null,
     }),
@@ -491,16 +499,48 @@ export async function createWave2KernelsFromBytes(
   return attachRuntimeHotpaths(runtime, options);
 }
 
-async function resolveBinaryBytes(
+/** 이미 확보된 `studio-wasm64-fast-kernels` `.wasm` 바이트에서 Wave-2 런타임을 생성한다. */
+export async function createWave2KernelsFromBytes(
+  wasmBytes: Uint8Array | ArrayBuffer,
+  options: { readonly expectMemory64?: boolean; readonly resolvedUrl?: string | null } & HotpathRegistrationOptions = {},
+): Promise<Wave2KernelsRuntime> {
+  const view =
+    wasmBytes instanceof Uint8Array
+      ? new Uint8Array(wasmBytes.byteLength)
+      : new Uint8Array(wasmBytes.slice(0));
+  if (wasmBytes instanceof Uint8Array) {
+    assertAttachedBuffer(wasmBytes, "wasmBytes");
+    view.set(wasmBytes);
+  }
+  const memoryFlags = validateMemorySectionExpectation(view, options.expectMemory64);
+  const { instance } = await WebAssembly.instantiate(view.buffer, {});
+  return createWave2KernelsFromInstance(
+    instance,
+    { binaryBytes: view, memoryFlags, wasmByteLength: view.byteLength },
+    options,
+  );
+}
+
+async function loadWave2KernelsSource(
   directBytes: Uint8Array | undefined,
   url: string,
   fetchFn: typeof fetch | null,
-): Promise<Uint8Array> {
-  if (directBytes) return directBytes;
+  expectMemory64: boolean,
+  options: HotpathRegistrationOptions,
+): Promise<Wave2KernelsRuntime> {
+  if (directBytes) {
+    return createWave2KernelsFromBytes(directBytes, { ...options, expectMemory64, resolvedUrl: url });
+  }
   if (!fetchFn) throw new Error(`fetch API가 없어 WASM 바이너리를 로드할 수 없어요: ${url}`);
-  const response = await fetchFn(url);
-  if (!response.ok) throw new Error(`WASM 바이너리 로드 실패(${String(response.status)}): ${url}`);
-  return new Uint8Array(await response.arrayBuffer());
+  const fetched = await fetchAndInstantiateWasmUrl(url, fetchFn);
+  const memoryFlags = fetched.binaryBytes
+    ? validateMemorySectionExpectation(fetched.binaryBytes, expectMemory64)
+    : null;
+  return createWave2KernelsFromInstance(
+    fetched.instance,
+    { binaryBytes: fetched.binaryBytes, memoryFlags, wasmByteLength: fetched.byteLength },
+    { ...options, expectMemory64, resolvedUrl: url },
+  );
 }
 
 /** `memory64` 우선 -> `wasm32` 폴백 -> 순수 JS 폴백 순서로 Wave-2 고속 커널 런타임을 로드한다. */
@@ -522,26 +562,22 @@ export async function loadWave2KernelsRuntime(
   const mode = options.forceBackend ?? "auto";
 
   if (mode === "wasm64") {
-    const bytes = await resolveBinaryBytes(options.wasm64Bytes, wasm64Url, fetchFn);
-    return createWave2KernelsFromBytes(bytes, { ...options, expectMemory64: true, resolvedUrl: wasm64Url });
+    return loadWave2KernelsSource(options.wasm64Bytes, wasm64Url, fetchFn, true, options);
   }
   if (mode === "wasm32") {
-    const bytes = await resolveBinaryBytes(options.wasm32Bytes, wasm32Url, fetchFn);
-    return createWave2KernelsFromBytes(bytes, { ...options, expectMemory64: false, resolvedUrl: wasm32Url });
+    return loadWave2KernelsSource(options.wasm32Bytes, wasm32Url, fetchFn, false, options);
   }
 
   if (detectWasmMemory64Support(options.validateFn)) {
     try {
-      const bytes64 = await resolveBinaryBytes(options.wasm64Bytes, wasm64Url, fetchFn);
-      return await createWave2KernelsFromBytes(bytes64, { ...options, expectMemory64: true, resolvedUrl: wasm64Url });
+      return await loadWave2KernelsSource(options.wasm64Bytes, wasm64Url, fetchFn, true, options);
     } catch {
       // wasm32 폴백으로 안전 전환
     }
   }
 
   try {
-    const bytes32 = await resolveBinaryBytes(options.wasm32Bytes, wasm32Url, fetchFn);
-    return await createWave2KernelsFromBytes(bytes32, { ...options, expectMemory64: false, resolvedUrl: wasm32Url });
+    return await loadWave2KernelsSource(options.wasm32Bytes, wasm32Url, fetchFn, false, options);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return attachRuntimeHotpaths(
