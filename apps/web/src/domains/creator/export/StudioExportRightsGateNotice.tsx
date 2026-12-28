@@ -1,6 +1,6 @@
 import { AlertTriangle, Info, ShieldAlert } from "lucide-react";
 
-import type { ExportRightsGateResult } from "./studio-export-rights-gate";
+import type { ExportRightsGateMode, ExportRightsGateResult } from "./studio-export-rights-gate";
 
 export interface ExportMetadataEmbedNotice {
   readonly embedded: boolean;
@@ -10,6 +10,9 @@ export interface ExportMetadataEmbedNotice {
 export interface StudioExportRightsGateNoticeProps {
   readonly gate?: ExportRightsGateResult | null;
   readonly gateId?: string;
+  readonly mode?: ExportRightsGateMode;
+  readonly canSwitchMode?: boolean;
+  readonly onModeChange?: (mode: ExportRightsGateMode) => void;
   readonly personalBackupAcknowledged?: boolean;
   readonly onPersonalBackupAcknowledgeChange?: (acknowledged: boolean) => void;
   readonly metadataEmbedNotice?: ExportMetadataEmbedNotice | null;
@@ -25,6 +28,9 @@ export interface StudioExportRightsGateNoticeProps {
 export function StudioExportRightsGateNotice({
   gate,
   gateId,
+  mode,
+  canSwitchMode = false,
+  onModeChange,
   personalBackupAcknowledged = false,
   onPersonalBackupAcknowledgeChange,
   metadataEmbedNotice,
@@ -34,10 +40,48 @@ export function StudioExportRightsGateNotice({
   const showBlocked = gate?.decision === "block";
   const showOverride = gate?.decision === "require-override";
   const showEmpty = gate?.decision === "allow" && gate.metadataStatus === "empty" && Boolean(gate.emptyNoticeKo);
+  const activeMode: ExportRightsGateMode = mode ?? gate?.mode ?? "commercial";
+  const showModeSwitch = Boolean(canSwitchMode && onModeChange && (showBlocked || showOverride));
 
   if (!showBlocked && !showOverride && !showEmpty && !showEmbedWarning) {
     return null;
   }
+
+  const modeSwitch = showModeSwitch && onModeChange ? (
+    <div
+      role="group"
+      aria-label="권리 점검 목적 선택"
+      data-testid="export-rights-gate-mode-switch"
+      className="mt-2 grid grid-cols-2 gap-1.5"
+    >
+      <button
+        type="button"
+        data-testid="export-rights-gate-mode-commercial"
+        aria-pressed={activeMode === "commercial"}
+        onClick={() => onModeChange("commercial")}
+        className={
+          activeMode === "commercial"
+            ? "min-h-11 rounded-md border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors motion-reduce:transition-none [word-break:keep-all]"
+            : "min-h-11 rounded-md border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
+        }
+      >
+        상업 출고 점검
+      </button>
+      <button
+        type="button"
+        data-testid="export-rights-gate-mode-personal-backup"
+        aria-pressed={activeMode === "personal-backup"}
+        onClick={() => onModeChange("personal-backup")}
+        className={
+          activeMode === "personal-backup"
+            ? "min-h-11 rounded-md border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors motion-reduce:transition-none [word-break:keep-all]"
+            : "min-h-11 rounded-md border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
+        }
+      >
+        개인 백업
+      </button>
+    </div>
+  ) : null;
 
   return (
     <div className={className ? `space-y-2 ${className}` : "space-y-2"}>
@@ -61,6 +105,7 @@ export function StudioExportRightsGateNotice({
               ))}
             </ul>
           ) : null}
+          {modeSwitch}
         </div>
       ) : null}
 
@@ -85,6 +130,7 @@ export function StudioExportRightsGateNotice({
               ))}
             </ul>
           ) : null}
+          {modeSwitch}
           <label
             data-testid="export-rights-gate-ack-label"
             className="mt-2 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border border-line bg-panel px-2.5 py-2 text-xs font-medium text-fg focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"

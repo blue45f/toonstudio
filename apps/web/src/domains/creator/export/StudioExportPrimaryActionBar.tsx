@@ -10,6 +10,7 @@ import {
   StudioExportRightsGateNotice,
   type ExportMetadataEmbedNotice,
 } from "./StudioExportRightsGateNotice";
+import { useStudioExportPageRightsGate } from "./use-studio-export-page-rights-gate";
 
 const NO_PAGE: StudioExportPreviewPageLike = { id: "", elements: [] };
 
@@ -55,25 +56,33 @@ export function StudioExportPrimaryActionBar({
     () => activePage ? summarizeStudioExportLayerVisibility(look.page, exportFormat, exportTransparent).visibleElementCount === 0 : false,
     [activePage, look, exportFormat, exportTransparent],
   );
-  const gateBlocked = rightsGate
-    ? rightsGate.decision === "block"
-      || (rightsGate.decision === "require-override" && !personalBackupAcknowledged)
+  const resolvedRights = useStudioExportPageRightsGate({
+    activePage,
+    explicitGate: rightsGate,
+    explicitPersonalBackupAcknowledged: personalBackupAcknowledged,
+    onExplicitPersonalBackupAcknowledgeChange: onPersonalBackupAcknowledgeChange,
+  });
+  const effectiveGate = resolvedRights.gate;
+  const effectiveAck = resolvedRights.personalBackupAcknowledged;
+  const gateBlocked = effectiveGate
+    ? effectiveGate.decision === "block"
+      || (effectiveGate.decision === "require-override" && !effectiveAck)
     : false;
   const effectiveLocked = locked || gateBlocked;
   const hasGateDescription = Boolean(
-    rightsGate
-      && (rightsGate.decision === "block"
-        || rightsGate.decision === "require-override"
-        || (rightsGate.decision === "allow" && rightsGate.metadataStatus === "empty" && rightsGate.emptyNoticeKo)),
+    effectiveGate
+      && (effectiveGate.decision === "block"
+        || effectiveGate.decision === "require-override"
+        || (effectiveGate.decision === "allow" && effectiveGate.metadataStatus === "empty" && effectiveGate.emptyNoticeKo)),
   );
   const describedBy = [empty ? emptyId : null, hasGateDescription ? gateId : null]
     .filter((id): id is string => Boolean(id))
     .join(" ") || undefined;
   const buttonLabel = isExporting
     ? exportMenuText("currentBusy")
-    : rightsGate?.decision === "block"
+    : effectiveGate?.decision === "block"
       ? "권리 확인 전 저장 불가"
-      : rightsGate?.decision === "require-override" && !personalBackupAcknowledged
+      : effectiveGate?.decision === "require-override" && !effectiveAck
         ? "백업 확인 후 내려받기"
         : exportMenuText("currentDownload", { format: exportFormatLabel(exportFormat) });
 
@@ -83,10 +92,13 @@ export function StudioExportPrimaryActionBar({
       className="sticky -bottom-4 z-20 -mx-3 -mb-4 mt-3 space-y-2 border-t border-line bg-panel px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
     >
       <StudioExportRightsGateNotice
-        gate={rightsGate}
+        gate={effectiveGate}
         gateId={gateId}
-        personalBackupAcknowledged={personalBackupAcknowledged}
-        onPersonalBackupAcknowledgeChange={onPersonalBackupAcknowledgeChange}
+        mode={resolvedRights.mode}
+        canSwitchMode={resolvedRights.canSwitchMode}
+        onModeChange={resolvedRights.onModeChange}
+        personalBackupAcknowledged={effectiveAck}
+        onPersonalBackupAcknowledgeChange={resolvedRights.onPersonalBackupAcknowledgeChange}
         metadataEmbedNotice={metadataEmbedNotice}
       />
       <div className="flex items-center gap-3">
@@ -98,7 +110,11 @@ export function StudioExportPrimaryActionBar({
         <button
           ref={buttonRef}
           type="button"
-          onClick={() => { if (!effectiveLocked) onDownload(); }}
+          onClick={() => {
+            if (effectiveLocked) return;
+            resolvedRights.recordOverrideAuditIfNeeded();
+            onDownload();
+          }}
           disabled={effectiveLocked}
           aria-busy={isExporting || undefined}
           aria-describedby={describedBy}
