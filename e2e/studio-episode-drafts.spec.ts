@@ -156,7 +156,7 @@ for (const viewport of viewports) {
   const mobile = viewport.width < 600;
   test.describe(`회차 편집 ${viewport.width}px`, () => {
     test.use({ viewport, isMobile: mobile, hasTouch: mobile, locale: "ko-KR", serviceWorkers: "block" });
-    test("이전 화를 보존하고 새 대본과 컷 계획을 따로 편집한다", async ({ page }, info) => {
+    test("이전 화를 보존하고 새 대본과 컷 계획을 따로 편집한다", { tag: "@episode-draft" }, async ({ page }, info) => {
       await page.goto("/studio/p/episode-script/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
       const editor = page.getByRole("region", { name: "내 대본" });
       const script = editor.getByRole("textbox", { name: "대본", exact: true });
