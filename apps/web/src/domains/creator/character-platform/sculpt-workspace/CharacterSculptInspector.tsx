@@ -21,11 +21,6 @@ import {
   applyAvatarForgeBodyPreset,
 } from "../../vrm/studio-vrm-avatar-forge";
 import {
-  STUDIO_VRM_FINGER_LABELS,
-  STUDIO_VRM_FINGER_NAMES,
-  readStudioVrmFingerCurlDegrees,
-} from "../../vrm/studio-vrm-finger-curl";
-import {
   STUDIO_VRM_PROPORTION_KEYS,
   STUDIO_VRM_PROPORTION_LIMITS,
   createStudioVrmProportions,
@@ -37,7 +32,6 @@ import { CHARACTER_SEMANTIC_MORPH_LABELS } from "./character-sculpt-capability";
 import { characterSlotMeta } from "./character-sculpt-catalog";
 import { CharacterPresetSample } from "./CharacterPerformanceTile";
 import {
-  CHARACTER_HAND_SIDE_OPTIONS,
   characterSlotSelection,
   describeAvailabilityBadge,
 } from "./character-sculpt-ui-model";
@@ -48,7 +42,7 @@ import { CharacterChipGroup, CharacterColorControl, CharacterRangeControl } from
 import { CharacterShaperGarmentSection } from "./CharacterSculptGarmentSection";
 import { CharacterShaperHairInspector } from "./CharacterSculptHairInspector";
 import { InspectorNote as Note, InspectorSection as Section } from "./CharacterSculptInspectorParts";
-import { CharacterFingerSpreadControl } from "./CharacterFingerSpreadControl";
+import { CharacterHandPoseControls } from "./CharacterHandPoseControls";
 import { CharacterShaperPoseSection } from "./CharacterSculptPoseSection";
 import { CharacterShaperSkinSection } from "./CharacterSculptSkinSection";
 import { CharacterShaperStcSection } from "./CharacterSculptStcSection";
@@ -421,75 +415,6 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
 
   const renderPose = () => <CharacterShaperPoseSection h={h} binding={binding} locked={locked} onOpenCast={onOpenCast} />;
 
-  const renderHandPose = () => {
-    const fingerEdits = (h.fingerEdits ?? {}) as Record<string, readonly number[] | undefined>;
-    const sides: readonly ("left" | "right")[] =
-      binding.handSide === "both" ? ["left", "right"] : [binding.handSide];
-    const sideLabel = (side: "left" | "right") => (side === "left" ? "왼손" : "오른손");
-    return (
-      <>
-        <Section title="어느 손에 적용할지" hint="카드로 고른 손 모양이 이 선택을 따라요.">
-          <CharacterChipGroup
-            label="적용할 손"
-            value={binding.handSide}
-            disabled={locked}
-            columns={3}
-            options={CHARACTER_HAND_SIDE_OPTIONS.map((option) => ({ id: option.value, label: option.label }))}
-            onSelect={(id) => binding.setHandSide(id as typeof binding.handSide)}
-          />
-        </Section>
-        <Section
-          title="손가락 말아쥐기"
-          hint="다섯 손가락을 함께 굽히거나, 아래에서 손가락 하나씩 따로 굽혀요."
-        >
-          {sides.map((side) => (
-            <CharacterRangeControl
-              key={side}
-              label={`${sideLabel(side)} 전체 굽힘`}
-              value={readStudioVrmFingerCurlDegrees(fingerEdits, side, "index")}
-              min={0}
-              max={60}
-              step={1}
-              unit="°"
-              defaultValue={0}
-              disabled={locked}
-              editOwner={h.fingerEditOwner}
-              onCommit={(value) => h.updateFingerCurl(side, value)}
-            />
-          ))}
-        </Section>
-        {sides.map((side) => (
-          <Section
-            key={`fingers-${side}`}
-            title={`${sideLabel(side)} 손가락 하나씩`}
-            hint="검지만 펴는 손짓처럼 손가락마다 각도가 달라야 하는 포즈를 만들어요."
-            collapsible
-            defaultOpen={false}
-          >
-            {STUDIO_VRM_FINGER_NAMES.map((finger) => (
-              <CharacterRangeControl
-                key={finger}
-                // 양손을 함께 보여 줄 때 두 슬라이더가 똑같이 "검지"라 불리면 스크린 리더에서
-                // 어느 손인지 알 수 없다. 이름에 손을 넣어 각 컨트롤을 유일하게 만든다.
-                label={`${sideLabel(side)} ${STUDIO_VRM_FINGER_LABELS[finger]}`}
-                value={readStudioVrmFingerCurlDegrees(fingerEdits, side, finger)}
-                min={0}
-                max={60}
-                step={1}
-                unit="°"
-                defaultValue={0}
-                disabled={locked}
-                editOwner={h.fingerEditOwner}
-                onCommit={(value) => h.updateFingerCurl(side, value, finger)}
-              />
-            ))}
-          </Section>
-        ))}
-        <CharacterFingerSpreadControl h={h} sides={sides} disabled={locked || binding.compareActive || !!binding.previewEntryId} />
-      </>
-    );
-  };
-
   const renderSection = (): ReactNode => {
     const morphIds = MORPH_IDS_BY_SLOT[slot];
     switch (slot) {
@@ -522,7 +447,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
       case "pose":
         return renderPose();
       case "hand-pose":
-        return renderHandPose();
+        return <CharacterHandPoseControls h={h} binding={binding} locked={locked} />;
       default:
         return null;
     }

@@ -87,14 +87,7 @@ import {
   findPose,
   findPoseById,
 } from "./studio-vrm-poser-helpers";
-import type { StudioVrmFingerName } from "./studio-vrm-finger-curl";
-import { fitStudioVrmHandPresetEdits } from "./studio-vrm-hand-preset-contact";
-import {
-  createStudioVrmFingerCurlPose,
-  createStudioVrmHandPose,
-  mergeStudioVrmFingerCurl,
-  type StudioVrmHandPoseType,
-} from "./studio-vrm-hand-poses";
+import { createStudioVrmFingerControls, studioVrmRotationLocks } from "./studio-vrm-finger-controls";
 import {
   applyExpressionWeightsToVrm,
   d,
@@ -185,7 +178,6 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     fullBodyIkEnabled,
     footPlantEnabled,
     rigFloorHeight,
-    lockedPoseBones,
     setLockedPoseBones,
     setSelectedViewportPoseBone,
     setSelectedJointHandle,
@@ -275,6 +267,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function handlePoseSelect(poseId: string) {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     const pose = findPose(poseId);
     const strippedBones = stripFingerBones(pose.bones);
     const hands = h.poseHandPolicyRef?.current;
@@ -342,6 +335,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     readonly clearanceM: number;
     readonly fit: (vrm: VRM, pose: { readonly bones: PoseBoneMap; readonly fingerEdits: FingerRotationMap }) => PoseBoneMap;
   }): void {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     const currentVrm = vrmRef.current ?? vrm;
     if (!currentVrm) return;
     const before = captureFullState();
@@ -366,6 +360,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function handleWebtoonPoseSelect(presetId: string): void {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     const preset = getWebtoonPosePresetById(presetId);
     if (!preset) return;
     selectMannequinPose({
@@ -377,6 +372,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function handleMotionClipSelect({ clip, cutIndex, bones, clearanceM }: StudioVrmaMotionPoseResult): void {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     selectMannequinPose({
       poseId: studioVrmaCutPoseId(clip.id, cutIndex),
       incomingBones: bones,
@@ -404,6 +400,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function handlePhotoPoseApply(payload: StudioVrmPhotoPoseApplyPayload) {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     const currentVrm = vrmRef.current;
     if (
       !currentVrm
@@ -539,6 +536,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   // 포즈 좌우 반전 — 전체뿐 아니라 팔/다리만 교환해 포즈 믹서처럼 사용할 수 있다.
   // 회전은 lock-aware plan으로 잠긴 관절을 유지하고, 이동/IK 제약은 기존처럼 미러한다.
   function handleMirrorPose(scope: StudioVrmPoseMirrorScope = "all") {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     if (!vrm) return;
     const mirroredBones = mirrorStudioVrmPoseBones(customBones, scope);
     const mirroredFingers = mirrorStudioVrmFingerRotations(fingerEdits, scope);
@@ -586,6 +584,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     nextConstraints: readonly StudioVrmIkConstraint[],
     statusMessage: string,
   ) {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     cancelJointIkTransaction({ restoreBaseline: false });
     const before = captureFullState();
     const canonical = cloneStudioVrmIkConstraints(nextConstraints);
@@ -633,6 +632,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function handleStraightenUpperBody() {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     if (!vrm) return;
     const straightenedBones = straightenStudioVrmUpperBody(customBones);
     const before = captureFullState();
@@ -659,6 +659,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function handleNaturalizePose() {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     const currentVrm = vrmRef.current ?? vrm;
     if (!currentVrm) return;
     if (isCapturing || webcamActive || idleAnimation) {
@@ -818,7 +819,11 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (jointIkTransactionRef.current) {
       cancelJointIkTransaction({ status: jointStatusText("lockAfterIk") });
     }
-    if (!lockedPoseBones.includes(boneName)) {
+    if (h.documentLockedBonesRef?.current.includes(boneName)) {
+      setJointHandleStatus(jointStatusText("usedByPin"));
+      return;
+    }
+    if (!h.lockedPoseBones.includes(boneName)) {
       const conflictsWithPin = ikConstraints.some((constraint: StudioVrmIkConstraint) => {
         if (!constraint.enabled || !constraint.locked) return false;
         const chain = STUDIO_VRM_USER_IK_CHAINS[constraint.effector];
@@ -874,6 +879,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     deltaDegrees: StudioVrmJointRotationDelta,
     phase: StudioVrmJointRotationPhase,
   ) {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     const currentVrm = vrmRef.current;
     if (phase === "cancel") {
       const transaction = directRotationTransactionRef.current;
@@ -1073,6 +1079,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     target: readonly [number, number, number],
     phase: "start" | "move" | "end" | "cancel",
   ) {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     const activeTransaction = viewportHandIkTransactionRef.current;
     const cancelActiveTransaction = (message?: string) => {
       const transaction = viewportHandIkTransactionRef.current;
@@ -1255,6 +1262,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function handleBoneRotationChange(boneName: string, axisIndex: number, degrees: number) {
+    const lockedPoseBones = studioVrmRotationLocks(h);
     if (!vrm) return;
     const key = boneName as VRMHumanBoneName;
     if (lockedPoseBones.includes(key)) return;
@@ -1311,35 +1319,6 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     setPoseTranslations(cleared);
     setCustomYOffset(yOffset);
     if (vrmRef.current) applyPoserVisualState(vrmRef.current, { ...shown, yOffset, poseTranslations: cleared, bodyScale });
-  }
-
-  function applyFingerPosePatch(side: "left" | "right", patch: FingerRotationMap, preset?: StudioVrmHandPoseType) {
-    const humanoid = vrmRef.current?.humanoid;
-    const applicable: FingerRotationMap = {};
-    for (const [name, rotation] of Object.entries(patch)) {
-      const bone = name as VRMHumanBoneName;
-      if (!rotation || lockedPoseBones.includes(bone)) continue;
-      if (humanoid && !humanoid.getNormalizedBoneNode(bone)) continue;
-      applicable[bone] = jointLimitsEnabled
-        ? clampStudioVrmJointRotation(bone, rotation)
-        : rotation;
-    }
-    if (Object.keys(applicable).length === 0) return;
-    const fitted = preset ? fitStudioVrmHandPresetEdits(vrmRef.current, side, preset, applicable) : applicable;
-    const hands = h.poseHandPolicyRef?.current;
-    setFingerEdits((prev: FingerRotationMap) => {
-      const edited = { ...prev, ...(preset ? fitted : mergeStudioVrmFingerCurl(prev, applicable)) };
-      hands?.recordHand(prev, edited, side);
-      return edited;
-    });
-  }
-
-  function updateFingerCurl(side: 'left' | 'right', curlDeg: number, finger?: StudioVrmFingerName) {
-    applyFingerPosePatch(side, createStudioVrmFingerCurlPose(side, curlDeg, finger));
-  }
-
-  function applyHandPosePreset(side: 'left' | 'right', poseType: StudioVrmHandPoseType, source?: "card") {
-    applyFingerPosePatch(side, createStudioVrmHandPose(side, poseType, source), poseType);
   }
 
   function handleExpressionSelect(action: ExpressionAction) {
@@ -1454,8 +1433,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     handleBoneRotationChange,
     handleYOffsetChange,
     handleResetPoseTranslations,
-    updateFingerCurl,
-    applyHandPosePreset,
+    ...createStudioVrmFingerControls(h),
     handleExpressionSelect,
     handleExpressionPresetSelect,
     updateExpressionWeight,

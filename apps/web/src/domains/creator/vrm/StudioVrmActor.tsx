@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
+import { holdStudioVrmFingerRotations } from "./studio-vrm-rendered-fingers";
 import { createStudioVrmWebcamHandPreview } from "./studio-vrm-webcam-hand-preview";
 import {
   HEAD_BONE_SMOOTHER,
@@ -59,6 +60,8 @@ export function VrmActor({
   idleAnimation,
   capturePaused = false,
   fingerEdits,
+  lockedPoseBones,
+  documentLockedBonesRef,
   bodyScale,
   rigRevision,
   texturePaintEnabled,
@@ -434,15 +437,20 @@ export function VrmActor({
   }, [cancelTexturePaintPendingOneShotTap, texturePaintEnabled]);
 
   const webcamRestRef = useRef<ReturnType<typeof readVrmWebcamRest>>(new Map());
+  const previousHands = useRef<ReturnType<typeof holdStudioVrmFingerRotations>>(null);
   useEffect(() => {
     applyPoserVisualState(vrm, {
       bones: customBones, yOffset: customYOffset, poseTranslations, fingerEdits, bodyScale,
+    });
+    previousHands.current = holdStudioVrmFingerRotations(vrm, previousHands.current, fingerEdits, {
+      rigRevision, webcamActive, locked: lockedPoseBones, fixed: documentLockedBonesRef?.current,
     });
     webcamRestRef.current = readVrmWebcamRest(vrm);
     applyExpressionWeightsToVrm(vrm, expressionWeights);
     // 뼈대만 바꾼 경우에도 정지 화면에서 다음 프레임을 그린다. 카메라가 움직일 때까지 기다리지 않는다.
     invalidate();
-  }, [customBones, customYOffset, poseTranslations, expressionWeights, fingerEdits, bodyScale, rigRevision, vrm, webcamActive, idleAnimation, invalidate]);
+  }, [customBones, customYOffset, poseTranslations, expressionWeights, fingerEdits, lockedPoseBones, documentLockedBonesRef,
+    bodyScale, rigRevision, vrm, webcamActive, idleAnimation, invalidate]);
 
   useEffect(() => {
     applyRotationToVrm(vrm, bodyRotation);

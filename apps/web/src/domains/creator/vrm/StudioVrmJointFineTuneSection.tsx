@@ -19,7 +19,7 @@ import { getPoseBoneRotation, ZERO_ROTATION } from "./studio-vrm-poser-utils";
 import { restingStudioVrmAuthoredFinger } from "./studio-vrm-rendered-fingers";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
-import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
+import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { CustomPose } from "./StudioVrmPoserTypes";
 
@@ -34,7 +34,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
     setCustomBones,
     customYOffset,
     fingerEdits,
-    setFingerEdits,
+    resetEditableFingers,
     jointLimitsEnabled,
     setJointLimitsEnabled,
     lockedPoseBones,
@@ -226,7 +226,8 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
             const xDeg = Math.round(THREE.MathUtils.radToDeg(xRad));
             const yDeg = Math.round(THREE.MathUtils.radToDeg(yRad));
             const zDeg = Math.round(THREE.MathUtils.radToDeg(zRad));
-            const locked = lockedPoseBones.includes(boneName);
+            const fixed = h.documentLockedBonesRef?.current.includes(boneName);
+            const locked = fixed || lockedPoseBones.includes(boneName);
             const focusJointHandle = () => {
               const handleBone = resolveStudioVrmJointHandleBone(boneName);
               if (handleBone) setSelectedJointHandle(handleBone);
@@ -263,23 +264,20 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                     <button
                       type="button"
                       className="min-h-11 px-2 text-xs text-fg-3 hover:text-accent [word-break:keep-all]"
-                      disabled={!vrm}
+                      disabled={!vrm || fixed}
                       aria-pressed={locked}
                       onClick={() => togglePoseBoneLock(boneName)}
                     >
-                      {t(locked ? "studio.vrmJoint.fine.unlock" : "studio.vrmJoint.fine.lock")}
+                      {t(locked && !fixed ? "studio.vrmJoint.fine.unlock" : "studio.vrmJoint.fine.lock")}
                     </button>
                     <button
                       type="button"
                       className="min-h-11 px-2 text-xs text-accent hover:underline animate-fade-in [word-break:keep-all]"
                       disabled={!vrm || locked}
                       onClick={() => {
+                        if (h.documentLockedBonesRef?.current.includes(boneName)) return;
                         if (isFinger) {
-                          setFingerEdits((prev: FingerRotationMap) => {
-                            const next = { ...prev };
-                            delete next[boneName];
-                            return next;
-                          });
+                          resetEditableFingers(boneName);
                         } else {
                           setCustomBones((prev: PoseBoneMap) => {
                             return { ...prev, [boneName]: { rotation: ZERO_ROTATION } };

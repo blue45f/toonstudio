@@ -394,6 +394,7 @@ export function useCharacterPlatformWorkbench(
       modelBaseYaw,
       autosave: !options.readOnlyCapture,
       synchronizeProjection: options.documentAuthority !== true || options.legacyEditing === true,
+      lockedPoseBones: h.lockedPoseBones,
       enabled: !options.documentAuthority || (h.status === "ready" && Boolean(h.vrm)),
       initializeDocument: async (initial) => validateCharacterDocumentV3({
         ...initial,

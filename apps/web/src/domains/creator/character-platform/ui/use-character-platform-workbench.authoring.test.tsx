@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useMemo, useRef, useState } from "react";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { Group } from "three";
+import { Group, Quaternion } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
@@ -40,7 +40,7 @@ function useFixture() {
   return { workbench: useCharacterPlatformWorkbench(h, binding), customColors, transparentBackground, avatarForgeState, binding };
 }
 
-function usePoseEditor({ advanced, locked = false }: { advanced: boolean; locked?: boolean }) {
+function usePoseEditor({ advanced, locked = false, holdFinger = false }: { advanced: boolean; locked?: boolean; holdFinger?: boolean }) {
   const vrm = useMemo(() => createAuthoringPoseVrm(), []);
   const [fingerEdits, setFingerEdits] = useState<FingerRotationMap>(() => ({
     ...createRestingHand("left"), ...createRestingHand("right"),
@@ -50,6 +50,7 @@ function usePoseEditor({ advanced, locked = false }: { advanced: boolean; locked
   const [activePoseId, setActivePoseId] = useState("default");
   const [bodyRotation, setBodyRotation] = useState(0);
   const [poseTranslations, setPoseTranslations] = useState(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
+  const documentLockedBonesRef = useRef<readonly string[]>([]);
   const poseHandPolicyRef = useRef<StudioVrmPoseHandPolicy | null>(null);
   const history = useRef(createStudioVrmFullStateHistory());
   const activeModelId = "runtime-gesture";
@@ -57,7 +58,8 @@ function usePoseEditor({ advanced, locked = false }: { advanced: boolean; locked
     vrm, vrmRef: { current: vrm }, activeModelId, status: "ready", fingerEdits, setFingerEdits, poseHandPolicyRef,
     activePoseId, setActivePoseId, customBones, setCustomBones, customYOffset, setCustomYOffset,
     bodyRotation, setBodyRotation, poseTranslations, setPoseTranslations,
-    fullStateHistoryRef: history, lockedPoseBones: locked ? ["leftHand"] : [], vrmPropItems: [],
+    documentLockedBonesRef, fullStateHistoryRef: history, vrmPropItems: [],
+    lockedPoseBones: holdFinger ? ["rightIndexIntermediate"] : locked ? ["leftHand"] : [],
     costumeState: { hidden: [], recolor: {} }, costumeMeshes: [], texturePaintRuntimeRef: { current: null },
     preserveExpression: true, setJointHandleStatus: vi.fn(), setCanUndo: vi.fn(), setCanRedo: vi.fn(),
     recentPreferencesRuntime: { rememberPose: vi.fn() }, handleLoadFullLocal: () => false,
@@ -67,14 +69,79 @@ function usePoseEditor({ advanced, locked = false }: { advanced: boolean; locked
   useStudioVrmPoserPoseEdit(h);
   const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
   const workbench = useCharacterPlatformWorkbench(h, runtime, { documentAuthority: true, legacyEditing: advanced });
-  useCharacterAuthoringInputs(h, workbench.authoring, !advanced);
-  return { h, ...workbench };
+  const input = useCharacterAuthoringInputs(h, workbench.authoring, !advanced);
+  return { h, input, ...workbench };
 }
 
 beforeEach(() => database.rows.clear());
 afterEach(cleanup);
 
 describe("V3 authority와 실제 호스트 상태의 왕복", () => {
+  it("고급 편집에서 양손을 초기화해도 잠근 마디와 고정점은 남고 굽힘·벌림은 한 번에 왕복한다", async () => {
+    const hook = renderHook(usePoseEditor, { initialProps: { advanced: true, holdFinger: false } });
+    const current = () => hook.result.current;
+    const snapshot = () => current().authoring.snapshot;
+    const pose = () => snapshot().document.pose;
+    await waitFor(() => expect(current().authoring.hydrated && current().poseRuntime.ready).toBe(true));
+    act(() => current().h.handlePoseSelect("xp_double_v"));
+    await waitFor(() => expect(pose().bones.leftIndexProximal).toBeDefined());
+    act(() => current().h.handleBoneRotationChange("rightIndexIntermediate", 2, 32));
+    await waitFor(() => expect(pose().bones.rightIndexIntermediate).toBeDefined());
+    hook.rerender({ advanced: true, holdFinger: true });
+    const pinned = [{ id: "pin:index", bone: "leftIndexProximal", lockPosition: false, lockRotation: true }];
+    const first = snapshot().document;
+    act(() => {
+      expect(current().authoring.dispatch({
+        commandId: "finger/hold", label: "검지 고정", source: "user",
+        expectedDocumentId: first.documentId, expectedRevision: first.revision,
+        operations: [{ kind: "set-pose", pose: { ...first.pose, fixedControllers: pinned } }],
+      }).status).toBe("applied");
+    });
+    await waitFor(() => expect(current().h.documentLockedBonesRef.current).toEqual(["leftIndexProximal"]));
+    const count = snapshot().historyLength;
+    const original = structuredClone(current().h.fingerEdits);
+    act(() => current().h.handleBoneRotationChange("leftIndexProximal", 2, 88));
+    expect(current().h.fingerEdits).toEqual(original);
+    expect(snapshot().historyLength).toBe(count);
+    act(() => current().h.handleBoneRotationChange("rightIndexProximal", 1, 9));
+    act(() => current().h.updateFingerCurl("right", 40, "index"));
+    expect(current().h.fingerEdits.rightIndexProximal?.[1]).toBeCloseTo(Math.PI / 20);
+    expect(current().h.fingerEdits.rightIndexIntermediate).toEqual(original.rightIndexIntermediate);
+    const before = structuredClone(pose());
+    const expectHeld = () => {
+      const { h, input } = current();
+      const shown = projectCharacterHostFingerBones(h.vrm, input.fingerEdits, { manualHands: ["left", "right"] });
+      for (const name of ["leftIndexProximal", "rightIndexIntermediate"]) {
+        expect(before.bones[name], name).toBeDefined();
+        expect(shown[name], name).toBeDefined();
+        expect(new Quaternion(...shown[name]).angleTo(new Quaternion(...before.bones[name])), name).toBeLessThan(1e-6);
+      }
+    };
+    expectHeld();
+    const edited = snapshot().historyLength;
+    act(() => current().h.resetEditableFingers());
+    await waitFor(() => expect(snapshot().historyLength).toBe(edited + 1));
+    const reset = structuredClone(pose());
+    expect(reset.fixedControllers).toEqual(pinned);
+    expect(reset.bones.leftIndexProximal).toEqual(before.bones.leftIndexProximal);
+    expect(reset.bones.rightIndexIntermediate).toEqual(before.bones.rightIndexIntermediate);
+    expect(reset.bones.rightIndexProximal).toBeUndefined();
+    expect(reset.bones.leftIndexIntermediate).toBeUndefined();
+    expectHeld();
+    act(() => current().h.resetEditableFingers());
+    expect(snapshot().historyLength).toBe(edited + 1);
+    act(() => { current().binding.undo(); });
+    await waitFor(() => expect(pose()).toEqual(before));
+    act(() => { current().binding.redo(); });
+    await waitFor(() => expect(pose()).toEqual(reset));
+    expectHeld();
+    hook.rerender({ advanced: false, holdFinger: true });
+    await waitFor(expectHeld);
+    hook.rerender({ advanced: true, holdFinger: true });
+    await waitFor(expectHeld);
+    expect(pose()).toEqual(reset);
+  });
+
   it("고급 편집의 양손 브이를 기본 편집의 손하트로 바꾸고 손과 자세를 함께 되돌린다", async () => {
     const hook = renderHook(usePoseEditor, { initialProps: { advanced: true } });
     const current = () => hook.result.current;

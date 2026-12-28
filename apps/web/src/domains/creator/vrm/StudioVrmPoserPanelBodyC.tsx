@@ -7,6 +7,7 @@
  */
 import {
   Camera,
+  Hand,
   ChevronDown,
   Info,
   Paintbrush,
@@ -31,8 +32,10 @@ import {
 } from "./studio-vrm-creative-sqlite-repository";
 import {
   STUDIO_VRM_FINGER_NAMES,
+  type StudioVrmFingerName,
   readStudioVrmFingerCurlDegrees,
 } from "./studio-vrm-finger-curl";
+import { studioVrmFingerAccess } from "./studio-vrm-finger-access";
 import {
   resolveStudioVrmPropInspectionPreset,
 } from "./studio-vrm-inspection-framing";
@@ -87,7 +90,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     isCapturing,
     isThumbnailCapturing,
     fingerEdits,
-    setFingerEdits,
+    resetEditableFingers,
     lighting,
     setLighting,
     envVariant,
@@ -140,6 +143,13 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     handleMotionClipSelect,
   } = h;
   const { addVrmProp, updateVrmProp, removeVrmProp, clearVrmProps } = createStudioVrmPropActions(h);
+  const handBusy = !vrm || webcamActive || isCapturing || isSharingPose || isThumbnailCapturing;
+  const handAccess = (side: "left" | "right", finger: StudioVrmFingerName) =>
+    studioVrmFingerAccess(vrm?.humanoid, side, finger, h.lockedPoseBones, h.documentLockedBonesRef?.current);
+  const hasFreeFinger = (side: "left" | "right") =>
+    STUDIO_VRM_FINGER_NAMES.some(finger => handAccess(side, finger).free.length > 0);
+  const canResetFingers = Object.keys(fingerEdits ?? {}).some(name =>
+    !h.lockedPoseBones?.some(bone => bone === name) && !h.documentLockedBonesRef?.current.includes(name));
   return (
               <>
               <section hidden={hideOnTab("scene")}>
@@ -315,105 +325,6 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                     )}
                   </div>
 
-                  {/* 손가락별 굽힘 + 손모양 프리셋 + 확대 검수 */}
-                  <div className="space-y-3 border-t border-line/45 pt-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-semibold text-fg-3">{text("handShape")}</p>
-                        <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                          {text("handShapeHint")}
-                        </p>
-                      </div>
-                      <div className="grid shrink-0 grid-cols-2 gap-1">
-                        <button
-                          type="button"
-                          disabled={!vrm}
-                          aria-pressed={activeCameraId === "inspectLeftHand"}
-                          onClick={() => setActiveCameraId("inspectLeftHand")}
-                          className={cx(
-                            CONTROL_BUTTON,
-                            "px-2 text-xs font-bold",
-                            activeCameraId === "inspectLeftHand"
-                              ? "border-accent/55 bg-accent-soft text-accent"
-                              : "border-line bg-card text-fg-2 hover:bg-accent-soft hover:text-accent",
-                          )}
-                        >
-                          {text("zoomLeftHand")}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!vrm}
-                          aria-pressed={activeCameraId === "inspectRightHand"}
-                          onClick={() => setActiveCameraId("inspectRightHand")}
-                          className={cx(
-                            CONTROL_BUTTON,
-                            "px-2 text-xs font-bold",
-                            activeCameraId === "inspectRightHand"
-                              ? "border-accent/55 bg-accent-soft text-accent"
-                              : "border-line bg-card text-fg-2 hover:bg-accent-soft hover:text-accent",
-                          )}
-                        >
-                          {text("zoomRightHand")}
-                        </button>
-                      </div>
-                    </div>
-                    {(["left", "right"] as const).map((side) => (
-                      <div key={side} className="rounded-xl border border-line/70 bg-panel/35 p-2.5">
-                        <p className="text-xs font-bold text-fg-2">
-                          {text(`hand_${side}`)}
-                        </p>
-                        <div className="mt-2 space-y-1.5">
-                          {STUDIO_VRM_FINGER_NAMES.map((finger) => {
-                            const degrees = readStudioVrmFingerCurlDegrees(fingerEdits, side, finger);
-                            return (
-                              <label key={finger} className="flex min-h-10 items-center gap-2 text-xs text-fg-2">
-                                <span className="w-10 shrink-0 font-medium">{nameOf(`finger.${finger}`)}</span>
-                                <input
-                                  type="range"
-                                  min="0"
-                                  max="90"
-                                  step="1"
-                                  value={degrees}
-                                  disabled={!vrm || webcamActive}
-                                  aria-label={text("fingerBend", { hand: text(`hand_${side}`), finger: nameOf(`finger.${finger}`) })}
-                                  onChange={(event) => updateFingerCurl(side, Number(event.target.value), finger)}
-                                  className="h-2 flex-1 accent-accent disabled:opacity-45"
-                                />
-                                <span className="w-9 shrink-0 text-right tabular-nums text-fg-3">{degrees}°</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {HAND_SHAPE_PRESETS.map((preset) => (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              disabled={!vrm || webcamActive}
-                              onClick={() => applyHandPosePreset(side, preset.id, "card")}
-                              className={cx(
-                                CONTROL_BUTTON,
-                                "border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg",
-                              )}
-                            >
-                              {nameOf(`handShape.${preset.id}`)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      disabled={!vrm || webcamActive}
-                      onClick={() => setFingerEdits({})}
-                      className={cx(
-                        CONTROL_BUTTON,
-                        "border-line bg-card px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-accent",
-                      )}
-                    >
-                      {text("resetFingers")}
-                    </button>
-                  </div>
 
                   {/* 전체 상태 저장 · 불러오기 */}
                   <div className="space-y-2 border-t border-line/45 pt-3">
@@ -473,6 +384,127 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                     )}
                   </div>
                 </div>
+              </details>
+
+              <details hidden={hideOnTab("pose")} data-vrm-finger-controls=""
+                className="group mt-4 space-y-3 rounded-xl border border-line bg-card/45 px-3 pb-2 pt-1 [word-break:keep-all]">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
+                  <Hand size={15} className="text-accent" aria-hidden />
+                  {text("handShape")}
+                  <ChevronDown size={14} className="ml-auto text-fg-2 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="text-xs leading-relaxed text-fg-2">{text("handShapeHint")}</p>
+                <div className="grid grid-cols-3 gap-1">
+                  <button
+                    type="button"
+                    disabled={!vrm || isCapturing || isThumbnailCapturing}
+                    aria-pressed={activeCameraId === "inspectLeftHand"}
+                    onClick={() => setActiveCameraId("inspectLeftHand")}
+                    className={cx(
+                      CONTROL_BUTTON,
+                      "min-h-11 min-w-11 px-2 text-xs font-bold",
+                      activeCameraId === "inspectLeftHand"
+                        ? "border-accent/55 bg-accent-soft text-accent"
+                        : "border-line bg-card text-fg-2 hover:bg-accent-soft hover:text-accent",
+                    )}
+                  >
+                    {text("zoomLeftHand")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!vrm || isCapturing || isThumbnailCapturing}
+                    aria-pressed={activeCameraId === "inspectRightHand"}
+                    onClick={() => setActiveCameraId("inspectRightHand")}
+                    className={cx(
+                      CONTROL_BUTTON,
+                      "min-h-11 min-w-11 px-2 text-xs font-bold",
+                      activeCameraId === "inspectRightHand"
+                        ? "border-accent/55 bg-accent-soft text-accent"
+                        : "border-line bg-card text-fg-2 hover:bg-accent-soft hover:text-accent",
+                    )}
+                  >
+                    {text("zoomRightHand")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!vrm || isCapturing || isThumbnailCapturing}
+                    aria-pressed={activeCameraId === "fullBody"}
+                    onClick={() => setActiveCameraId("fullBody")}
+                    className={cx(
+                      CONTROL_BUTTON,
+                      "min-h-11 min-w-11 px-1 text-xs font-bold",
+                      activeCameraId === "fullBody"
+                        ? "border-accent/55 bg-accent-soft text-accent"
+                        : "border-line bg-card text-fg-2 hover:bg-accent-soft hover:text-accent",
+                    )}
+                  >
+                    {text("showBody")}
+                  </button>
+                </div>
+                {(["left", "right"] as const).map((side) => (
+                  <div key={side} role="group" aria-label={text(`hand_${side}`)} className="rounded-xl border border-line/70 bg-panel/35 p-2.5">
+                    <p className="text-xs font-bold text-fg-2">
+                      {text(`hand_${side}`)}
+                    </p>
+                    <div className="mt-2 space-y-1">
+                      {STUDIO_VRM_FINGER_NAMES.map((finger) => {
+                        const degrees = readStudioVrmFingerCurlDegrees(fingerEdits, side, finger);
+                        const access = handAccess(side, finger);
+                        const note = !access.present.length ? text("fingerMissing")
+                          : !access.canRead ? text("fingerLocked")
+                            : access.free.length < access.present.length ? text("fingerPartial") : "";
+                        return (
+                          <label key={finger} className="flex min-h-11 items-center gap-2 text-xs text-fg-2">
+                            <span className="w-14 shrink-0 font-medium">
+                              {nameOf(`finger.${finger}`)}
+                              {note && <span className="block text-xs text-fg-2">{note}</span>}
+                            </span>
+                            <input
+                              type="range"
+                              min="0"
+                              max="90"
+                              step="1"
+                              value={degrees}
+                              disabled={handBusy || !access.canRead}
+                              aria-valuetext={note ? `${degrees}° · ${note}` : `${degrees}°`}
+                              aria-label={text("fingerBend", { hand: text(`hand_${side}`), finger: nameOf(`finger.${finger}`) })}
+                              onChange={(event) => updateFingerCurl(side, Number(event.target.value), finger)}
+                              className="h-11 min-w-11 flex-1 accent-accent disabled:opacity-55"
+                            />
+                            <span className="w-9 shrink-0 text-right tabular-nums text-fg-2">{degrees}°</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {HAND_SHAPE_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          disabled={handBusy || !hasFreeFinger(side)}
+                          onClick={() => applyHandPosePreset(side, preset.id, "card")}
+                          className={cx(
+                            CONTROL_BUTTON,
+                            "min-h-11 min-w-11 border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg",
+                          )}
+                        >
+                          {nameOf(`handShape.${preset.id}`)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  disabled={handBusy || !canResetFingers}
+                  onClick={() => resetEditableFingers()}
+                  className={cx(
+                    CONTROL_BUTTON,
+                    "min-h-11 w-full border-line bg-card px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-accent",
+                  )}
+                >
+                  {text("resetFingers")}
+                </button>
               </details>
 
               {/* ── 자연스러운 애니메이션 효과 ─────────────────────────── */}

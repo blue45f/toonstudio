@@ -1835,16 +1835,15 @@ function resolveFingerCurlPolarity(
 ): 1 | -1 {
   const humanoid = vrm.humanoid;
   if (!humanoid) return 1;
-  const hasSide = FINGER_ROTATION_BONE_ORDER.some(
-    (boneName) => String(boneName).startsWith(side) && fingers[boneName],
-  );
-  if (!hasSide) return 1;
-
-  let zSum = 0;
+  // 일부 마디가 없는 모델에서 남아 있는 휴식값이 실제 검지의 굽힘 방향을 뒤집지 않게 한다.
+  let zSum = 0, measured = false;
   for (const boneName of FINGER_ROTATION_BONE_ORDER) {
-    if (!String(boneName).startsWith(side)) continue;
-    zSum += fingers[boneName]?.[2] ?? 0;
+    const rotation = fingers[boneName];
+    if (!rotation || !boneName.startsWith(side) || !humanoid.getNormalizedBoneNode(boneName)) continue;
+    zSum += rotation[2];
+    measured = true;
   }
+  if (!measured) return 1;
   // 엄지나 중지가 없는 부분 뼈대는 손바닥의 앞면을 실측할 수 없다. 화면 방향에 기대면 팔을 돌릴 때 굽힘마저 뒤집힌다.
   const bendsNegative = (side === "left") !== vrmBonesFaceBack(vrm);
   // 기준 자세도 없으면 지정한 관절의 부호를 그대로 쓴다.

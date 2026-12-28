@@ -20,6 +20,18 @@ import type { VRM } from "@pixiv/three-vrm";
 const capture = (source: VRM) => captureCharacterPoseRuntimeV3({ source, poseId: "finger:test", generationId: 0, includeFingers: true });
 afterEach(() => vi.unstubAllGlobals());
 
+it.each(["left", "right"] as const)("%s 손에 없는 마디를 지워도 검지의 실제 굽힘이 바뀌지 않는다", side => {
+  const source = createAuthoringPoseVrm();
+  const name = `${side}IndexProximal` as const;
+  const held: [number, number, number] = [0, 0.16, side === "left" ? 0.07 : -0.07];
+  const missing = `${side}LittleIntermediate` as const;
+  expect(source.humanoid.getNormalizedBoneNode(missing)).toBeFalsy();
+  applyFingerRotations(source, { [name]: held, [missing]: [0, 0, -8 * held[2]] });
+  const before = capture(source).bones[name];
+  applyFingerRotations(source, { [name]: held });
+  expect(capture(source).bones[name]).toEqual(before);
+});
+
 function checkFingerArticulation(source: VRM) {
   const before = capture(source);
   const contact = planCharacterPoseAuthoringInput({
