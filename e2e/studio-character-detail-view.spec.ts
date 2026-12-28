@@ -503,6 +503,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const inspect = panel.getByRole("button", { name: "왼손 확대", exact: true });
         await activate(inspect);
         await expect(inspect).toHaveAttribute("aria-pressed", "true");
+        const handles = page.locator("button[data-bone]");
+        await expect(handles).toHaveCount(1);
+        await expect(handles).toHaveAttribute("data-bone", "leftHand");
         const issues = await panel.evaluate(node => Array.from(node.querySelectorAll("summary, button, input")).flatMap(el => {
           const rect = el.getBoundingClientRect(), parent = node.getBoundingClientRect();
           return rect.width < 44 || rect.height < 44 || rect.right > parent.right + 1 || rect.left < parent.left - 1
@@ -516,6 +519,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const whole = panel.getByRole("button", { name: "전신 보기", exact: true });
         await activate(whole);
         await expect(whole).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator('button[data-bone="hips"]')).toBeVisible();
         await activate(page.locator("[data-character-shaper-return]"));
         await activate(editor.locator('[data-character-category="pose"]'));
         await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="hand-pose"]'));

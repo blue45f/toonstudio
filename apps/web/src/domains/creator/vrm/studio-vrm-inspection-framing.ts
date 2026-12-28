@@ -32,6 +32,10 @@ export const STUDIO_VRM_INSPECTION_VIEWS = [
   { id: "inspectRightHand", label: "오른손·그립 확대" },
 ] as const;
 
+export function studioVrmInspectionHand(presetId: string): "left" | "right" | null {
+  return presetId === "inspectLeftHand" ? "left" : presetId === "inspectRightHand" ? "right" : null;
+}
+
 export type StudioVrmPropInspectionPreset =
   | "closeup"
   | "inspectLeftHand"
