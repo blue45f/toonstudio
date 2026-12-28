@@ -75,6 +75,7 @@ import {
 import {
   useStudioVrmWebcamSession,
 } from "./use-studio-vrm-webcam-session";
+import { useStudioVrmCameraPermission } from "./use-studio-vrm-camera-permission";
 import { commitStudioVrmPoseCommand } from "./useStudioVrmPoserBroadcast";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
@@ -599,38 +600,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     };
   }, [trackingCalibrationRepository]);
 
-  // Check camera permission state on mount or when webcam status changes
-  useEffect(() => {
-    if (typeof navigator === "undefined" || !navigator.permissions || !navigator.permissions.query) {
-      setBrowserPermissionState("unsupported");
-      return;
-    }
-
-    let active = true;
-    const checkPermission = async () => {
-      try {
-        const res = await navigator.permissions.query({ name: "camera" as PermissionName });
-        if (active) {
-          setBrowserPermissionState(res.state);
-        }
-        res.onchange = () => {
-          if (active) {
-            setBrowserPermissionState(res.state);
-          }
-        };
-      } catch (e) {
-        console.warn("Permissions API not supported for camera:", e);
-        if (active) {
-          setBrowserPermissionState("unsupported");
-        }
-      }
-    };
-
-    checkPermission();
-    return () => {
-      active = false;
-    };
-  }, [webcamActive]);
+  const recheckCameraPermission = useStudioVrmCameraPermission(webcamActive, setBrowserPermissionState);
 
   // 정면 캘리브레이션 시작 — 3초 카운트다운 후 샘플러 가동(완료는 트래킹 루프가 감지).
   const handleStartCalibration = () => {
@@ -750,6 +720,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     handleStartCalibration,
     handleClearCalibration,
     handleCapturePose,
+    recheckCameraPermission,
     bodyDetected,
     handDetected,
     documentLockedBonesRef,

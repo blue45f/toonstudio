@@ -65,21 +65,46 @@ describe("웹캠 얼굴 추적의 언어", () => {
     expect(hangulTexts(container)).toEqual([]);
   });
 
-  it("카메라가 막히면 두 단계 안내를 고른 언어로 이어 읽을 수 있다", () => {
+  it("사이트 권한을 다시 확인하거나 카메라 없이 포즈로 이동할 수 있다", () => {
     vi.stubGlobal("isSecureContext", true);
-    const { container } = renderPanel("face", { browserPermissionState: "denied" });
-    const steps = () => [...container.querySelectorAll("ol li")].map((step) => step.textContent);
-    expect(steps()).toEqual([
-      "이 사이트 정확한 주소(https://www.toonstudio.cloud) 에서 브라우저 '자물쇠' → 카메라 '허용' (localhost와 별개)",
-      "macOS 시스템: 시스템 설정 → 개인정보 보호 및 보안 → 카메라 → 브라우저 앱 스위치 켜기",
-      "설정 바꾼 후 브라우저 완전 종료 → 재시작 → 이 페이지 F5",
-    ]);
+    const handlePanelTabChange = vi.fn();
+    const recheckCameraPermission = vi.fn();
+    const { container } = renderPanel("face", { browserPermissionState: "denied", handlePanelTabChange, recheckCameraPermission });
+    expect(screen.getByText(/카메라 사용이 차단됐어요/).textContent).toContain("브라우저의 사이트 설정");
+    fireEvent.click(screen.getByRole("button", { name: "권한 상태 재확인" }));
+    expect(recheckCameraPermission).toHaveBeenCalledTimes(1);
+    expect(handlePanelTabChange).not.toHaveBeenCalled();
     setTestLanguage("en");
-    expect(steps().slice(0, 2)).toEqual([
-      "At this site’s exact address (https://www.toonstudio.cloud), open the browser’s padlock menu → set Camera to “Allow” (separate from localhost)",
-      "On macOS: System Settings → Privacy & Security → Camera → switch your browser on",
-    ]);
+    expect(screen.getByText(/Camera access is blocked/).textContent).toContain("site settings");
+    expect(container.textContent).not.toMatch(/macOS|localhost|F5/);
     expect(hangulTexts(container)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Use pose presets without a webcam" }));
+    expect(handlePanelTabChange).toHaveBeenCalledWith("pose");
+  });
+
+  it("연결 자체가 안전하지 않으면 권한을 다시 요청하지 않는다", () => {
+    vi.stubGlobal("isSecureContext", false);
+    renderPanel("face", { browserPermissionState: "denied" });
+    setTestLanguage("en");
+    expect(screen.getByText(/The camera needs a secure connection/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Recheck permission" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Use pose presets without a webcam" })).toBeTruthy();
+  });
+
+  it("오류에서 권한만 다시 확인하면 영상을 시작하지 않는다", () => {
+    const setWebcamActive = vi.fn();
+    const setWebcamError = vi.fn();
+    const setWebcamErrorStage = vi.fn();
+    const recheckCameraPermission = vi.fn();
+    renderPanel("face", {
+      webcamError: "Camera error", webcamErrorStage: "camera", setWebcamActive,
+      recheckCameraPermission, setWebcamError, setWebcamErrorStage,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "권한 상태 재확인" }));
+    expect(recheckCameraPermission).toHaveBeenCalledTimes(1);
+    expect(setWebcamError).toHaveBeenCalledWith(null);
+    expect(setWebcamErrorStage).toHaveBeenCalledWith(null);
+    expect(setWebcamActive).not.toHaveBeenCalled();
   });
 
   it("추적 옵션의 글이 체크박스의 이름이 된다", () => {

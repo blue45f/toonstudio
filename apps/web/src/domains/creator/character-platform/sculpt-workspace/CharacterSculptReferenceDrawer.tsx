@@ -552,9 +552,6 @@ export function CharacterShaperReferenceDrawer({
   const webcamActive = Boolean(h.webcamActive);
   const webcamLoading = Boolean(h.webcamLoading);
   const webcamError: string | null = typeof h.webcamError === "string" && h.webcamError ? h.webcamError : null;
-  const webcamRecoveryHint = h.webcamErrorStage === "engine"
-    ? t("studio.character.reference.webcamEngineRecovery", "추적 모델을 준비하지 못했어요. 연결을 확인한 뒤 다시 시도하거나 사진 포즈를 사용해 주세요.")
-    : t("studio.character.reference.webcamCameraRecovery", "브라우저의 사이트 설정에서 카메라 권한을 확인하고, 카메라를 사용하는 다른 앱을 닫은 뒤 다시 시도해 주세요. 카메라 없이 사진 포즈도 사용할 수 있어요.");
   const detected = { face: Boolean(h.faceDetected), body: Boolean(h.bodyDetected), hand: Boolean(h.handDetected) };
   const showConsent = Boolean(h.showConsent);
   const tracking = (h.trackingOptions ?? {}) as Partial<TrackingOptions>;
@@ -607,18 +604,15 @@ export function CharacterShaperReferenceDrawer({
           {webcamError ? (
             <div id={`${tabsId}-webcam-error`} role="alert" className="flex items-start gap-1.5 rounded-xl border border-bad/45 bg-bad/10 px-2.5 py-2 text-xs leading-relaxed text-bad">
               <TriangleAlert size={13} aria-hidden className="mt-0.5 shrink-0" />
-              <div className="min-w-0">
-                <p>{webcamError}</p>
-                <p className="mt-1 text-fg-2">{webcamRecoveryHint}</p>
-              </div>
+              <p className="min-w-0 break-keep text-fg">{webcamError}</p>
             </div>
           ) : null}
 
           {showConsent && !webcamActive ? (
             <div className="rounded-xl border border-accent/35 bg-accent-soft/40 p-3">
-              <p className="text-xs font-bold text-accent">카메라 권한이 필요해요</p>
+              <p className="text-xs font-bold text-accent">{bt("카메라 권한이 필요해요", "Allow camera access")}</p>
               <p className="mt-1 text-xs leading-relaxed text-fg-2">
-                영상은 브라우저 밖으로 나가지 않아요. 이 탭을 닫으면 동의도 함께 사라져요.
+                {bt("영상은 브라우저 밖으로 나가지 않아요. 이 탭을 닫으면 동의도 함께 사라져요.", "Video stays in your browser. Closing the tab clears your consent.")}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <button
@@ -631,10 +625,10 @@ export function CharacterShaperReferenceDrawer({
                     h.setWebcamActive?.(true);
                   }}
                 >
-                  동의하고 카메라 켜기
+                  {bt("동의하고 카메라 켜기", "Agree and turn on camera")}
                 </button>
                 <button type="button" className={BUTTON} onClick={() => h.setShowConsent?.(false)}>
-                  취소
+                  {bt("취소", "Cancel")}
                 </button>
               </div>
             </div>
@@ -652,8 +646,8 @@ export function CharacterShaperReferenceDrawer({
                 {webcamActive ? <VideoOff size={14} aria-hidden /> : <Video size={14} aria-hidden />}
                 {webcamLoading
                   ? t("studio.character.reference.cancelWebcam", "카메라 준비 취소")
-                  : webcamActive ? "트래킹 중지"
-                    : webcamError ? t("studio.character.reference.retryWebcam", "카메라 다시 시도") : "트래킹 시작"}
+                  : webcamActive ? bt("트래킹 중지", "Stop tracking")
+                    : webcamError ? t("studio.character.reference.retryWebcam", "카메라 다시 시도") : bt("트래킹 시작", "Start tracking")}
               </button>
               {webcamActive ? (
                 <StudioVrmWebcamFreezeButton {...detected}

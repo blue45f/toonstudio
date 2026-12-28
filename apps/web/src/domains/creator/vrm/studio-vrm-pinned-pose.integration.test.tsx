@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "./studio-vrm-webcam-pose.test-fixture";
 import { act } from "@testing-library/react";
 import { Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
@@ -8,13 +9,6 @@ import { differences, openStudio, photoOf, type Angles, type Studio } from "./st
 
 import type { StudioPoseMaterial } from "../character-platform/pose-material";
 import type { CustomPose } from "./StudioVrmPoserTypes";
-
-// 웹캠을 켜도 인식 엔진과 카메라는 열지 않는다. 추적 값은 시험이 직접 넣는다.
-vi.mock("./studio-vrm-webcam-tracking", async (importOriginal) => ({
-  ...await importOriginal<object>(),
-  initFaceLandmarker: () => new Promise(() => {}),
-  initPoseLandmarker: () => new Promise(() => {}),
-}));
 
 const OUT_OF_REACH = "고정한 손·발이 닿지 않는 자세예요. 고정점을 풀거나 옮겨 주세요.";
 const RELEASED = "고정한 손·발이 닿지 않는 자세라 고정점을 풀고 적용했어요.";

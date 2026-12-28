@@ -12,6 +12,7 @@ import {
   Webcam,
 } from "lucide-react";
 import { StudioDeviceStorageMessage } from "../storage-feedback/StudioDeviceStorageMessage";
+import { webcamNotice } from "./studio-vrm-webcam-notice-i18n";
 import { StudioVrmPhysicsSettingsSection } from "./StudioVrmPhysicsSettingsSection";
 import {
   cx,
@@ -87,7 +88,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
     trackingOptions,
     setTrackingOptions,
     browserPermissionState,
-    setBrowserPermissionState,
+    recheckCameraPermission,
     calibrating,
     calibrationCountdown,
     calibrationProgress,
@@ -109,6 +110,9 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
   const propName = useScenePropName();
   const categoryName = useScenePropCategoryName();
   const webcamText = useWebcamText();
+  const insecure = typeof window !== "undefined" && window.isSecureContext === false;
+  const connectionWarning = insecure
+    ? webcamNotice("insecure") : browserPermissionState === "denied" ? webcamNotice("denied") : null;
   const detected = { face: Boolean(faceDetected), body: Boolean(h.bodyDetected), hand: Boolean(h.handDetected) };
   return (
               <>
@@ -186,52 +190,31 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                       </div>
                     )}
 
-                    {/* 선제적 권한 상태 경고 배너 */}
-                    {!webcamActive && !webcamError && typeof window !== "undefined" && (
-                      <>
-                        {!window.isSecureContext && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1" && (
-                          <div className="mb-3 flex items-start gap-2 rounded-lg border border-warn/25 bg-warn/10 p-3 text-xs leading-relaxed text-warn dark:text-warn">
-                            <AlertTriangle className="mt-0.5 shrink-0" size={16} strokeWidth={1.5} aria-hidden />
-                            <div>
-                              <p className="mb-1 text-xs font-semibold">{frozenStatus4Text("studio.frozenStatus4.vrmD.insecureEnvTitle", "⚠️ 비보안 환경 접속 (카메라 비활성화)").replace(/^(?:\u26a0\ufe0f?|\s)+/u, "")}</p>
-                              <p className="text-left text-xs opacity-90">
-                                {webcamText("insecure")}
-                                <br />
-                                {window.location.protocol === "https:" ? "" : (
-                                  webcamText("insecureFix", { url: `${window.location.origin.replace("http:", "https:")}${window.location.pathname}` })
-                                )}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                        {window.isSecureContext && browserPermissionState === "denied" && (
-                          <div className="mb-3 flex items-start gap-2 rounded-lg border border-bad/25 bg-bad/10 p-3 text-xs leading-relaxed text-bad">
-                            <AlertTriangle className="mt-0.5 shrink-0" size={16} strokeWidth={1.5} aria-hidden />
-                            <div className="flex-1">
-                              <p className="mb-1 text-xs font-semibold">{frozenStatus4Text("studio.frozenStatus4.vrmD.cameraDeniedTitle", "⚠️ 카메라 권한 차단됨 (팝업이 뜨지 않음)").replace(/^(?:\u26a0\ufe0f?|\s)+/u, "")}</p>
-                              <p className="mb-1.5 text-left text-xs opacity-90">
-                                {webcamText("denied")}
-                              </p>
-                              <ol className="list-decimal space-y-0.5 pl-4 text-xs opacity-95">
-                                <li>{webcamText("deniedSite")} <strong>{webcamText("deniedSiteAddress")}</strong>{webcamText("deniedSiteAllow")}</li>
-                                <li><strong>{webcamText("deniedMac")}</strong> {webcamText("deniedMacPath")} <strong>{webcamText("deniedMacOn")}</strong></li>
-                                <li>{webcamText("deniedRestart")}</li>
-                              </ol>
-                              <button
-                                type="button"
-                                className={cx("mt-2 inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg pointer-coarse:min-h-11", FOCUS_RING)}
-                                onClick={() => handlePanelTabChange("pose")}
-                              >
-                                {webcamText("usePosePresets")}
+                    {!webcamActive && !webcamError && connectionWarning && (
+                      <div role="status" className="mb-3 flex items-start gap-2 rounded-lg border border-warn/25 bg-warn/10 p-3 text-xs leading-relaxed text-fg">
+                        <AlertTriangle className="mt-0.5 shrink-0 text-warn" size={16} strokeWidth={1.5} aria-hidden />
+                        <div className="min-w-0 break-keep">
+                          <p>{connectionWarning}</p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {!insecure && (
+                              <button type="button"
+                                className={cx("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg", FOCUS_RING)}
+                                onClick={recheckCameraPermission}>
+                                {webcamText("recheckPermission")}
                               </button>
-                            </div>
+                            )}
+                            <button type="button"
+                              className={cx("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg", FOCUS_RING)}
+                              onClick={() => handlePanelTabChange("pose")}>
+                              {webcamText("usePosePresets")}
+                            </button>
                           </div>
-                        )}
-                      </>
+                        </div>
+                      </div>
                     )}
 
                     {webcamError && (
-                      <div className="mb-3 flex flex-col gap-2 rounded-lg border border-bad/25 bg-bad/10 p-3 text-xs leading-relaxed text-bad">
+                      <div role="alert" className="mb-3 flex flex-col gap-2 rounded-lg border border-bad/25 bg-bad/10 p-3 text-xs leading-relaxed text-fg break-keep">
                         <div className="flex items-start gap-2">
                           <AlertTriangle className="mt-0.5 shrink-0" size={16} strokeWidth={1.5} aria-hidden />
                           <div>
@@ -258,8 +241,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                               type="button"
                               className={cx("inline-flex min-h-11 items-center rounded-lg border border-bad/40 px-3 text-xs font-semibold hover:bg-bad/10 pointer-coarse:min-h-11", FOCUS_RING)}
                               onClick={() => {
-                                // Re-check permission state
-                                setBrowserPermissionState("prompt");
+                                recheckCameraPermission();
                                 setWebcamError(null);
                                 setWebcamErrorStage(null);
                               }}

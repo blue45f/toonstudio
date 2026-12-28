@@ -1,8 +1,4 @@
-/**
- * Studio VRM 웹캠 트래킹 세션 — getUserMedia + MediaPipe rVFC 루프 + 캘리브레이션.
- * `StudioVrmPoser.tsx`에서 그대로 옮겨온 effect 묶음이다(동작 동일). 호출부는 컨텍스트
- * 객체 하나만 넘기고, 내부에서 원래 지역 이름으로 구조 분해해 본문을 손대지 않는다.
- */
+/** Studio VRM 웹캠 트래킹 세션 — 카메라 권한 요청, 추적 루프, 정면 보정. */
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { creatorStorageDetail, creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
 
@@ -99,46 +95,30 @@ const FACE_HOLD_FRAMES = 10;
 // 얼굴 미검출이 이 프레임 수(~5초@30fps)를 넘으면 프리뷰에 힌트 배지를 띄운다.
 const FACE_LOST_HINT_FRAMES = 150;
 
-function parseCameraError(error: unknown): string {
-  let errMsg = webcamNotice("accessFailed");
-  if (error instanceof Error) {
-    const name = error.name;
-    const msg = error.message;
+type WebcamNotice = Parameters<typeof webcamNotice>[0];
 
-    // Compute recommended access URL dynamically
-    const getRecommendedUrl = () => {
-      if (typeof window === "undefined") return "https://www.toonstudio.cloud/studio";
-      const { protocol, hostname, origin, pathname } = window.location;
-      const isLocal = hostname === "localhost" || hostname === "127.0.0.1";
-      if (protocol === "https:" || isLocal) {
-        // Use current URL (preserve path like /studio)
-        return `${origin}${pathname}`;
-      }
-      // Suggest production HTTPS URL
-      return "https://www.toonstudio.cloud/studio";
-    };
-    const recommended = getRecommendedUrl();
-    const isSecure = typeof window !== "undefined" && (window.isSecureContext || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+/** 권한을 묻기 전에는 기기 목록을 숨기는 브라우저가 있으므로 API 지원 여부만 확인한다. */
+function cameraUnavailable(): "insecure" | "unsupported" | null {
+  if (window.isSecureContext === false) return "insecure";
+  if (!window.isSecureContext || typeof navigator === "undefined"
+    || typeof navigator.mediaDevices?.getUserMedia !== "function") return "unsupported";
+  return null;
+}
 
-    if (!isSecure) {
-      return webcamNotice("insecure", { url: recommended });
-    }
-
-    if (name === "NotAllowedError" || msg.includes("Permission denied") || msg.includes("denied")) {
-      errMsg = webcamNotice("denied", { url: recommended });
-    } else if (name === "TypeError" && (msg.includes("undefined") || msg.includes("Insecure Context") || msg.includes("getUserMedia"))) {
-      errMsg = webcamNotice("insecureCall", { url: recommended });
-    } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-      errMsg = webcamNotice("notFound");
-    } else if (name === "NotReadableError" || name === "TrackStartError") {
-      errMsg = webcamNotice("busy");
-    } else if (name === "SecurityError") {
-      errMsg = webcamNotice("policy", { url: recommended });
-    } else {
-      errMsg = webcamNotice("other", { name, detail: msg });
-    }
+function cameraRequestIssue(error: unknown): WebcamNotice | null {
+  if (!error || typeof error !== "object" || !("name" in error)) return null;
+  switch (error.name) {
+    case "NotAllowedError":
+    case "PermissionDeniedError": return "denied";
+    case "NotFoundError":
+    case "DevicesNotFoundError": return "notFound";
+    case "NotReadableError":
+    case "TrackStartError": return "busy";
+    case "SecurityError": return "policy";
+    case "NotSupportedError": return "unsupported";
+    default:
+      return error instanceof Error && /^permission (denied|dismissed)\b/i.test(error.message) ? "denied" : null;
   }
-  return errMsg;
 }
 
 export function useStudioVrmWebcamSession({
@@ -279,59 +259,44 @@ export function useStudioVrmWebcamSession({
       stream.getTracks().forEach((track) => track.stop());
     };
 
+    const fail = (stage: "camera" | "engine", notice: WebcamNotice) => {
+      releaseOwnedCamera();
+      if (notice === "denied") setBrowserPermissionState("denied");
+      setWebcamErrorStage(stage);
+      setWebcamError(webcamNotice(notice));
+      setWebcamActive(false);
+      setWebcamLoading(false);
+    };
+
     const startCamera = async () => {
-      setWebcamLoading(true);
       setWebcamError(null);
       setWebcamErrorStage(null);
-      let failureStage: "camera" | "engine" = "engine";
+      let notice: WebcamNotice = "accessFailed";
       try {
-        // MediaPipe must settle before asking for a privacy-sensitive camera grant. If engine
-        // initialization fails, the browser never lights the camera or leaves a stream to clean up.
-        let landmarker;
-        let poseLandmarker;
-        try {
-          [landmarker, poseLandmarker] = await Promise.all([
-            initFaceLandmarker(),
-            initPoseLandmarker(),
-          ]);
-        } catch (modelErr) {
-          console.error("Tracking AI models initialization failed:", modelErr);
-          throw new Error(
-            webcamNotice("engineFailed"),
-            { cause: modelErr },
-          );
-        }
+        const unavailable = cameraUnavailable();
+        if (unavailable) return fail("camera", unavailable);
+
+        // 사용자가 동의한 세션에서 두 엔진이 모두 준비된 뒤에만 카메라 권한을 요청한다.
+        setWebcamLoading(true);
+        notice = "engineFailed";
+        const [landmarker, poseLandmarker] = await Promise.all([
+          initFaceLandmarker(),
+          initPoseLandmarker(),
+        ]);
         if (!active) return;
 
-        failureStage = "camera";
-        let stream: MediaStream;
-        try {
-          if (typeof navigator === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            throw new TypeError("navigator.mediaDevices is undefined (Insecure Context or unsupported browser)");
-          }
-
-          // Do not await device enumeration before requesting consent. Before permission,
-          // Safari may hide devices, and enumeration can stay pending in a hidden document.
-          // 모델 내부 입력이 192~256px 라 640 초과는 낭비, 320×240 은 iris 정밀도 손실
-          // — 640×480 이 스윗스팟. exact 는 OverconstrainedError 위험이 있어 ideal 만 사용.
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              width: { ideal: 640 },
-              height: { ideal: 480 },
-              frameRate: { ideal: 30, max: 30 },
-              facingMode: { ideal: "user" },
-            },
-            audio: false,
-          });
-        } catch (cameraErr) {
-          if (!active) return;
-          console.error("Webcam access failed:", cameraErr);
-          // Force update permission state on NotAllowed so banner shows even if Permissions API was "prompt"
-          if (cameraErr instanceof Error && (cameraErr.name === "NotAllowedError" || /denied|Permission denied/i.test(cameraErr.message))) {
-            setBrowserPermissionState("denied");
-          }
-          throw new Error(parseCameraError(cameraErr), { cause: cameraErr });
-        }
+        notice = "accessFailed";
+        const blocked = cameraUnavailable();
+        if (blocked) return fail("camera", blocked);
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            frameRate: { ideal: 30, max: 30 },
+            facingMode: { ideal: "user" },
+          },
+          audio: false,
+        });
 
         if (!active) {
           stream.getTracks().forEach((track) => track.stop());
@@ -339,24 +304,22 @@ export function useStudioVrmWebcamSession({
         }
         ownedStream = stream;
         streamRef.current = stream;
+        setBrowserPermissionState("granted");
 
+        notice = "previewUnopened";
         const video = videoRef.current;
-        if (!video) {
-          throw new Error(webcamNotice("previewUnopened"));
-        }
+        if (!video) throw new Error("Camera preview is missing");
         // Configure muted inline playback before attaching the stream for Safari and WebView.
         attachedVideo = video;
         video.muted = true;
         video.playsInline = true;
         video.autoplay = true;
         video.srcObject = stream;
-        try {
-          await video.play();
-        } catch (cause) {
-          throw new Error(webcamNotice("previewUnplayed"), { cause });
-        }
+        notice = "previewUnplayed";
+        await video.play();
 
         if (!active) return;
+        notice = "startFailed";
         landmarkerRef.current = landmarker;
         poseLandmarkerRef.current = poseLandmarker;
 
@@ -547,17 +510,20 @@ export function useStudioVrmWebcamSession({
         scheduleNext();
       } catch (err) {
         if (!active) return;
-        releaseOwnedCamera();
-        console.error("Webcam start failed:", err);
-        const errMsg = err instanceof Error ? err.message : webcamNotice("startFailed");
-        setWebcamErrorStage(failureStage);
-        setWebcamError(errMsg);
-        setWebcamActive(false);
-        setWebcamLoading(false);
+        let failureStage: "camera" | "engine" = "engine";
+        if (notice !== "engineFailed" && notice !== "startFailed") failureStage = "camera";
+        const issue = notice === "accessFailed" ? cameraRequestIssue(err) : null;
+        const playbackBlocked = notice === "previewUnplayed" && err instanceof DOMException && err.name === "NotAllowedError";
+        if (!issue && !playbackBlocked) {
+          // 브라우저 오류 원문에는 원고 주소나 장치 이름이 들어갈 수 있다.
+          const name = err instanceof Error || err instanceof DOMException ? err.name : "";
+          console.error("Webcam start failed", { stage: failureStage, notice, type: /^[A-Za-z]*Error$/.test(name) ? name : typeof err });
+        }
+        fail(failureStage, issue ?? notice);
       }
     };
 
-    startCamera();
+    void startCamera();
 
     return () => {
       active = false;
