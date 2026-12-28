@@ -3,9 +3,7 @@
 import {
   resolveStudioVectorReferenceErrorFromCause
 } from "../../status-i18n/studio-producer-error-i18n-vector";
-import {
-  bindStudioAdvancedFillRun, bindStudioLassoFillRun
-} from "../../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
+import { captureStudioAdvancedFillIntent, loadStudioAdvancedFillRun, runStudioAdvancedFillIntent } from "../../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run-loader";
 import { triggerStudioUiMicroFoleyIfLoaded } from "../../studio-cuttoon-editor/studio-foley-tool-gesture";
 import {
   type StudioActiveStrokePointerType, planStudioActiveStrokeUnmountRecovery
@@ -328,8 +326,29 @@ export function useDrawingSessionSlice({
     setAdvancedFillPreview,
     setAdvancedFillActive,
   };
-  const runAdvancedFillAt = bindStudioAdvancedFillRun(studioAdvancedFillRunHost);
-  const runAdvancedFillLassoPath = bindStudioLassoFillRun(studioAdvancedFillRunHost);
+  const captureIntentGuard = () => captureStudioAdvancedFillIntent(studioAdvancedFillRunHost);
+  async function runAdvancedFillAt(
+    pos: { x: number; y: number },
+    frame: SelectionFrame,
+  ): Promise<void> {
+    try {
+      await runStudioAdvancedFillIntent(captureIntentGuard(), loadStudioAdvancedFillRun,
+        ({ bindStudioAdvancedFillRun }) => bindStudioAdvancedFillRun(studioAdvancedFillRunHost)(pos, frame));
+    } catch {
+      setAdvancedFillStatus(fillText("고급 채우기 도구를 불러오지 못했어요. 다시 시도해 주세요.", "Could not load the fill tool. Try again."));
+    }
+  }
+  async function runAdvancedFillLassoPath(
+    path: readonly { x: number; y: number }[],
+    frame: SelectionFrame,
+  ): Promise<void> {
+    try {
+      await runStudioAdvancedFillIntent(captureIntentGuard(), loadStudioAdvancedFillRun,
+        ({ bindStudioLassoFillRun }) => bindStudioLassoFillRun(studioAdvancedFillRunHost)(path, frame));
+    } catch {
+      setAdvancedFillStatus(fillText("고급 채우기 도구를 불러오지 못했어요. 다시 시도해 주세요.", "Could not load the fill tool. Try again."));
+    }
+  }
 
   // ColorDrop 커밋 — 드래그로 확정된 허용 오차를 새 설정으로 기억(영속 저장 포함)하고
   // 그 값으로 즉시 실행한다. updateAdvancedFillSettings와 달리 진행 중 계산을 무효화하지
@@ -344,7 +363,7 @@ export function useDrawingSessionSlice({
       advancedFillColorDropPreviewPendingRef, advancedFillColorDropPreviewToleranceRef,
       advancedFillRunIdRef, advancedFillAbortRef, setAdvancedFillBusy,
       advancedFillSettingsRef, advancedFillUserRevisionRef, setAdvancedFillSettingsState,
-      setAppSettingsPersistenceState, studioAdvancedFillRunHost,
+      setAppSettingsPersistenceState, studioAdvancedFillRunHost, captureIntentGuard,
     });
   }
 
@@ -355,7 +374,7 @@ export function useDrawingSessionSlice({
     runStudioPreviewAdvancedFillColorDrop({
       payload, tolerance, advancedFillColorDropPreviewToleranceRef,
       advancedFillColorDropPreviewBusyRef, advancedFillColorDropPreviewPendingRef,
-      studioAdvancedFillRunHost, advancedFillSettingsRef, advancedFillColorDropRef,
+      studioAdvancedFillRunHost, advancedFillSettingsRef, advancedFillColorDropRef, captureIntentGuard,
       retryPreview: previewAdvancedFillColorDrop,
     });
   }

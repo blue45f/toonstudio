@@ -11,7 +11,7 @@ import {
 import type { PageState } from "../project/page-state";
 import type { ImageEl } from "../studio-element-model";
 import { createStudioCommunityAssetCredit } from "../workspace/community-asset-license";
-import { collectStudioPublishPackageCreditsText } from "./studio-host-publish-continuity-helpers";
+import { collectStudioPublishPackageCreditsText } from "./studio-host-publish-continuity-runtime";
 
 const workshop = [CERAMIC_SHELVES, POTTERY_MENTOR, GALLERY_CURATOR];
 const image: ImageEl = {

@@ -6,7 +6,8 @@ import type { StudioAdvancedFillSettings } from "../fill/advanced-fill-settings"
 import { fillText } from "../fill/advanced-fill-text";
 import type { ColorRangeSample } from "../studio-color-range";
 import type { ColorDropSession } from "../studio-colordrop-gesture";
-import { bindStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
+import type { bindStudioAdvancedFillRun } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
+import { captureStudioAdvancedFillPreviewOwnership, loadStudioAdvancedFillRun, runStudioAdvancedFillIntent, type StudioAdvancedFillIntentGuard } from "../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run-loader";
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import { canToggleStudioElementClip, isStudioElementClipped, studioClipPatch } from "../layer/studio-clip-base";
@@ -283,7 +284,7 @@ export function runStudioAdvancedFillColorDropCommit({
   advancedFillColorDropPreviewPendingRef, advancedFillColorDropPreviewToleranceRef,
   advancedFillRunIdRef, advancedFillAbortRef, setAdvancedFillBusy,
   advancedFillSettingsRef, advancedFillUserRevisionRef, setAdvancedFillSettingsState,
-  setAppSettingsPersistenceState, studioAdvancedFillRunHost,
+  setAppSettingsPersistenceState, studioAdvancedFillRunHost, captureIntentGuard,
 }: {
   readonly payload: { position: { x: number; y: number }; frame: SelectionFrame };
   readonly tolerance: number;
@@ -301,6 +302,7 @@ export function runStudioAdvancedFillColorDropCommit({
   readonly setAdvancedFillSettingsState: Dispatch<SetStateAction<StudioAdvancedFillSettings>>;
   readonly setAppSettingsPersistenceState: (state: "session-only") => void;
   readonly studioAdvancedFillRunHost: StudioAdvancedFillRunHostInput;
+  readonly captureIntentGuard: () => StudioAdvancedFillIntentGuard;
 }): Promise<void> {
   const supersededPreview = advancedFillColorDropPreviewBusyRef.current;
   if (supersededPreview) {
@@ -322,18 +324,20 @@ export function runStudioAdvancedFillColorDropCommit({
   void acquireProductStudioUiPreferencesRepository()
     .then((repository) => repository.saveAdvancedFillSettings(next))
     .catch(() => setAppSettingsPersistenceState("session-only"));
-  return bindStudioAdvancedFillRun({
-    ...studioAdvancedFillRunHost,
-    ...(supersededPreview ? { advancedFillBusy: false } : null),
-    advancedFillPreview: null,
-    advancedFillSettings: next,
-  })(payload.position, payload.frame);
+  return runStudioAdvancedFillIntent(captureIntentGuard(), loadStudioAdvancedFillRun, ({ bindStudioAdvancedFillRun }) =>
+    bindStudioAdvancedFillRun({
+      ...studioAdvancedFillRunHost,
+      ...(supersededPreview ? { advancedFillBusy: false } : null),
+      advancedFillPreview: null,
+      advancedFillSettings: next,
+    })(payload.position, payload.frame),
+  );
 }
 
 export function runStudioPreviewAdvancedFillColorDrop({
   payload, tolerance, advancedFillColorDropPreviewToleranceRef,
   advancedFillColorDropPreviewBusyRef, advancedFillColorDropPreviewPendingRef,
-  studioAdvancedFillRunHost, advancedFillSettingsRef, advancedFillColorDropRef,
+  studioAdvancedFillRunHost, advancedFillSettingsRef, advancedFillColorDropRef, captureIntentGuard,
   retryPreview,
 }: {
   readonly payload: { position: { x: number; y: number }; frame: SelectionFrame };
@@ -345,6 +349,7 @@ export function runStudioPreviewAdvancedFillColorDrop({
     tolerance: number;
   } | null>;
   readonly studioAdvancedFillRunHost: StudioAdvancedFillRunHostInput;
+  readonly captureIntentGuard: () => StudioAdvancedFillIntentGuard;
   readonly advancedFillSettingsRef: MutableRefObject<StudioAdvancedFillSettings>;
   readonly advancedFillColorDropRef: MutableRefObject<ColorDropSession | null>;
   readonly retryPreview: (
@@ -359,20 +364,36 @@ export function runStudioPreviewAdvancedFillColorDrop({
   }
   advancedFillColorDropPreviewBusyRef.current = true;
   advancedFillColorDropPreviewToleranceRef.current = tolerance;
-  void bindStudioAdvancedFillRun({
-    ...studioAdvancedFillRunHost,
-    advancedFillBusy: false,
-    advancedFillPreview: null,
-    advancedFillKeepArmed: true,
-    advancedFillSettings: { ...advancedFillSettingsRef.current, tolerance },
-  })(payload.position, payload.frame).finally(() => {
-    advancedFillColorDropPreviewBusyRef.current = false;
-    const pending = advancedFillColorDropPreviewPendingRef.current;
-    advancedFillColorDropPreviewPendingRef.current = null;
-    if (pending && advancedFillColorDropRef.current?.drop.phase === "dragging") {
-      retryPreview(pending.payload, pending.tolerance);
-    }
-  });
+  // Ordinary drag updates replace the session object, but preserve this pointer-list identity.
+  const ownership = captureStudioAdvancedFillPreviewOwnership(
+    captureIntentGuard, () => advancedFillColorDropRef.current?.activePointerIds,
+  );
+  const previewSettings = { ...advancedFillSettingsRef.current, tolerance };
+  void runStudioAdvancedFillIntent(ownership.intent, loadStudioAdvancedFillRun, ({ bindStudioAdvancedFillRun }) => {
+      const operation = bindStudioAdvancedFillRun({
+        ...studioAdvancedFillRunHost,
+        advancedFillBusy: false,
+        advancedFillPreview: null,
+        advancedFillKeepArmed: true,
+        advancedFillSettings: previewSettings,
+      })(payload.position, payload.frame);
+      ownership.adoptRun();
+      return operation;
+    })
+    .catch(() => {
+      if (ownership.isOwner()) advancedFillColorDropPreviewToleranceRef.current = null;
+    })
+    .finally(() => {
+      if (!ownership.isOwner()) return;
+      const canRetry = ownership.canRetry();
+      advancedFillColorDropPreviewBusyRef.current = false;
+      const pending = advancedFillColorDropPreviewPendingRef.current;
+      advancedFillColorDropPreviewPendingRef.current = null;
+      const session = advancedFillColorDropRef.current;
+      if (canRetry && pending && session?.drop.phase === "dragging" && !session.blocked) {
+        retryPreview(pending.payload, pending.tolerance);
+      }
+    });
 }
 
 export function runStudioCancelAdvancedFillColorDropPreview({
