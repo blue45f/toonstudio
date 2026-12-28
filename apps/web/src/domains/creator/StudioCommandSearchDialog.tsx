@@ -176,7 +176,7 @@ const VENDOR_PILL_TONE: Readonly<Record<string, string>> = Object.freeze({
 const STAGE_ENTRY_IDS: Readonly<Record<Exclude<StudioCommandStageId, "all">, readonly string[]>> = Object.freeze({
   draw: ["tool.pen", "tool.eraser", "tool.fill", "property.stroke-stabilization", "panel.brush-studio", "property.color-fill-assist", "view.symmetry-guide", "view.flip-horizontal"],
   layer: ["layer.new-raster", "panel.layer-list", "property.layer-mask", "layer.clipping-mask", "property.blend-mode", "property.opacity", "layer.duplicate", "layer.merge-down"],
-  balloon: ["text.add-balloon", "tool.lettering", "insert.text", "section.element.bubble", "inspector.typography", "inspector.text-align", "text.dialogue-batch", "insert.cut-tools"],
+  balloon: ["text.add-balloon", "tool.lettering", "insert.text", "section.element.bubble", "section.element.typography-appearance", "text.dialogue-batch", "text.dialogue-translate", "insert.cut-tools"],
   export: ["file.save-draft", "file.export", "file.publish-preflight", "file.publish-package", "file.rights-manifest", "file.checkpoints", "inspector.publish", "comic.scroll-preview"],
 });
 
@@ -189,6 +189,7 @@ const PLAIN_KOREAN_ENTRY_LABELS: Readonly<Record<string, string>> = Object.freez
   "filter.jpeg-artifact-reduction": "사진 압축 깨짐 정리", "filter.rgb-noise": "색상 점 노이즈",
   "filter.scanline": "브라운관 주사선 효과", "help.terminology-search": "다른 그림 앱 용어 찾기",
   "insert.sculpt-3d": "3D 입체 조형", "section.element.bubble": "말풍선 모양·꼬리",
+  "section.element.typography-appearance": "글자 외곽선·그림자",
   "text.localization-qa": "번역 대사 품질 점검", "tool.lettering": "글자 · 말풍선",
   "tutorial.ai-assist": "AI 작업 보조", "view.canvas-rulers": "캔버스 눈금자 (px)",
   "view.floating-layout": "떠 있는 창 · 배치 설정", "window.quick-hud": "빠른 동작 창",

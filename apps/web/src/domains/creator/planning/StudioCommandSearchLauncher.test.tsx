@@ -63,16 +63,21 @@ describe("StudioCommandSearchDialog — 시각 단계 칩·방금 쓴 동작·�
     expect(within(stageRegion).getByRole("button", { name: "그리기" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(stageRegion).getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("listbox")).toBeTruthy();
+    expect(screen.getAllByRole("option")).toHaveLength(8);
     expect(screen.getByRole("option", { name: /펜/u })).toBeTruthy();
 
     fireEvent.click(within(stageRegion).getByRole("button", { name: "레이어" }));
+    expect(screen.getAllByRole("option")).toHaveLength(8);
     expect(screen.getByRole("option", { name: /레이어 마스크/u })).toBeTruthy();
 
     fireEvent.click(within(stageRegion).getByRole("button", { name: "말풍선" }));
+    expect(screen.getAllByRole("option")).toHaveLength(8);
     expect(screen.getByRole("option", { name: /말풍선 추가/u })).toBeTruthy();
     expect(screen.getByRole("option", { name: /글자 · 말풍선/u })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /글자 외곽선·그림자/u })).toBeTruthy();
 
     fireEvent.click(within(stageRegion).getByRole("button", { name: "출고" }));
+    expect(screen.getAllByRole("option")).toHaveLength(8);
     expect(screen.getByRole("option", { name: /출고 전 규격 점검/u })).toBeTruthy();
 
     fireEvent.click(within(stageRegion).getByRole("button", { name: "전체" }));
@@ -225,8 +230,14 @@ describe("StudioCommandSearchDialog — 시각 단계 칩·방금 쓴 동작·�
       expect(hangulInDialog()).toEqual([]);
 
       fireEvent.click(screen.getByRole("button", { name: "Show all scopes" }));
-      expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("option")).toHaveLength(8);
       expect(hangulInDialog()).toEqual([]);
+
+      for (const stageName of ["Draw", "Layers", "Balloons", "Export"]) {
+        fireEvent.click(within(stageRegion).getByRole("button", { name: stageName }));
+        expect(screen.getAllByRole("option"), stageName).toHaveLength(8);
+        expect(hangulInDialog(), stageName).toEqual([]);
+      }
 
       fireEvent.click(within(stageRegion).getByRole("button", { name: "Draw" }));
       fireEvent.click(screen.getByRole("option", { name: /^Pen/u }));
