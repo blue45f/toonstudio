@@ -42,6 +42,7 @@ const otherHand = (hand: StudioVrmHandRest["hand"]) => (hand === "leftHand" ? "r
 function bodyUnder({ hand, on }: StudioVrmHandRest): { readonly touch: Parts; readonly beside: Parts } {
   const [side, other] = hand === "leftHand" ? ["left", "right"] as const : ["right", "left"] as const;
   if (on === "knee") return { touch: [`${side}UpperLeg`, `${side}LowerLeg`], beside: [] };
+  if (on === "waist") return { touch: [...STUDIO_VRM_TORSO], beside: [] };
   if (on === "head") return { touch: ["head"], beside: [] };
   const arm = [`${other}Shoulder`, `${other}UpperArm`, `${other}LowerArm`] as const;
   return on === "arm" ? { touch: arm, beside: [...STUDIO_VRM_TORSO, "neck"] } : { touch: [...STUDIO_VRM_TORSO], beside: ["neck", ...arm] };
@@ -50,11 +51,11 @@ function bodyUnder({ hand, on }: StudioVrmHandRest): { readonly touch: Parts; re
 /** `rig`가 지금 취한 자세에서 부위의 면을 재는 함수. 팔을 옮겨도 그대로인 부위는 처음 잰 면을 다시 쓴다. */
 function createSkin(vrm: VRM, rig: VRM) {
   const measures = new Map<string, () => readonly Face[]>();
-  return (parts: Parts): readonly Face[] => {
-    const key = parts.join();
+  return (parts: Parts, surface: "body" | "waist" = "body"): readonly Face[] => {
+    const key = surface + parts.join();
     let measure = measures.get(key);
     if (!measure) {
-      const visit = createStudioVrmTriangles(vrm, new Set(parts));
+      const visit = createStudioVrmTriangles(vrm, new Set(parts), surface);
       const isArm = parts.some((part) => part.endsWith("Arm"));
       const read = () => {
         const faces: Face[] = [];
@@ -141,12 +142,12 @@ function pointsInside(points: readonly Vector3[], faces: readonly Face[], outwar
 }
 
 /** 손이 살갗에 얹히려면 갈 거리와 방향. 이미 얹혔거나 잴 몸이 없으면 null이다. */
-function wayToRest(points: readonly Vector3[], skin: (parts: Parts) => readonly Face[], rig: VRM, rest: StudioVrmHandRest): Vector3 | null {
+function wayToRest(points: readonly Vector3[], skin: ReturnType<typeof createSkin>, rig: VRM, rest: StudioVrmHandRest): Vector3 | null {
   const { touch, beside } = bodyUnder(rest);
   const around = new Box3().setFromPoints([...points]);
   const isNear = (within: number) => ({ middle, reach }: Face) => around.distanceToPoint(middle) < within + reach;
-  let nearby = skin(touch);
-  const solid = [...nearby, ...skin(beside)];
+  let nearby = skin(touch, rest.on === "waist" ? "waist" : "body");
+  const solid = beside.length > 0 ? [...nearby, ...skin(beside)] : nearby;
   const outward = studioVrmHandSupportFront(rig, rest.on, rest.hand);
   const inside = pointsInside(points, solid, outward);
   if (inside.length > 0) {
