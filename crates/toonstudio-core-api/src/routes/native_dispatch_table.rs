@@ -198,7 +198,9 @@ pub(super) fn route_native_request(
             if let Some(res) = catalog_kmas_book::handle_book_webtoons(req, ctx, outbound)? {
                 return Ok(Some(res));
             }
-            if rust_db_auth {
+            if rust_db_auth
+                || state.config.runtime_mode == crate::config::CoreRuntimeMode::RustPg17Runtime
+            {
                 return catalog_kmas_book::handle_merge_on_access(req, ctx, state);
             }
             Ok(None)
