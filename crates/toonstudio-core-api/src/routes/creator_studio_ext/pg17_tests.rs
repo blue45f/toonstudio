@@ -345,3 +345,27 @@ fn auth_runs_before_body_parsing_and_sanitizer_strips_forbidden_fields() {
         json!("turn-downgraded-invalid-config")
     );
 }
+
+#[test]
+fn validate_production_document_rejects_mismatched_version_review_ref_work_id() {
+    let mut doc = super::production::empty_production_doc("work-1", "작품", "2026-12-20T00:00:00.000Z");
+    doc["versions"] = json!([{
+        "id": "v1",
+        "tasks": [{
+            "id": "t1",
+            "reviewRef": {
+                "subject": {
+                    "schemaVersion": 1, "workId": "other-work", "projectId": "p1",
+                    "artifactId": "a1", "reviewId": "r1", "revisionId": "rev1",
+                    "rootGraphHash": "a".repeat(64)
+                },
+                "commentId": "c1",
+                "handoffId": null
+            }
+        }]
+    }]);
+    let err = super::production::validate_production_document("work-1", &doc)
+        .expect_err("version reviewRef mismatch must fail");
+    assert_eq!(err.status, 400);
+    assert_eq!(err.body["code"], json!("studio_production_review_reference_invalid"));
+}

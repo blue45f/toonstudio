@@ -342,4 +342,111 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     expect(new Uint8Array(await rawSecond.arrayBuffer())).toEqual(RAW_BYTES);
     expect(get).toHaveBeenCalledTimes(2);
   });
+
+  it("콜드 미스 단일 버퍼·클론 경로가 ArrayBuffer.slice 복사 없이 리더·팔로워·비동기 캐시 쓰기 본문을 보존한다", async () => {
+    resetR2EdgeCacheStateForTests();
+    const payloadSize = 64 * 1024;
+    const brPayload = Uint8Array.from({ length: payloadSize }, (_, i) => (i * 31) % 251);
+    const rawPayload = Uint8Array.from({ length: payloadSize }, (_, i) => (i * 17) % 239);
+    const pendingWrites: Promise<unknown>[] = [];
+    const storedBytes = new Map<string, Uint8Array>();
+    const cache = {
+      match: async () => undefined,
+      async put(req: Request, res: Response) {
+        await Promise.resolve();
+        storedBytes.set(req.url, new Uint8Array(await res.arrayBuffer()));
+      },
+    };
+    const ctx = { waitUntil: (promise: Promise<unknown>) => { pendingWrites.push(promise); } };
+    let releaseBr!: () => void;
+    let releaseRaw!: () => void;
+    const brGate = new Promise<void>((resolve) => { releaseBr = resolve; });
+    const rawGate = new Promise<void>((resolve) => { releaseRaw = resolve; });
+    const get = vi.fn(async (key: string) => {
+      if (key === `${WASM_KEY}.br`) {
+        await brGate;
+        return makeR2Object(brPayload, `"${WASM_SHA}"`);
+      }
+      if (key === WASM_KEY) {
+        await rawGate;
+        return makeR2Object(rawPayload, `"${WASM_SHA}"`);
+      }
+      return null;
+    });
+    const env: CloudflareStaticEnv = {
+      ASSETS: { fetch: vi.fn(async () => new Response("unexpected", { status: 500 })) },
+      LARGE_ASSETS: { get, head: vi.fn(async () => null) },
+    };
+    const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache });
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+
+    try {
+      const brLeader = gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), env, ctx);
+      const brFollower = gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), env, ctx);
+      releaseBr();
+      const [brRes1, brRes2] = await Promise.all([brLeader, brFollower]);
+
+      const rawLeader = gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "identity" } }), env, ctx);
+      const rawFollower = gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "identity" } }), env, ctx);
+      releaseRaw();
+      const [rawRes1, rawRes2] = await Promise.all([rawLeader, rawFollower]);
+
+      expect(new Uint8Array(await brRes1.arrayBuffer())).toEqual(brPayload);
+      expect(new Uint8Array(await brRes2.arrayBuffer())).toEqual(brPayload);
+      expect(new Uint8Array(await rawRes1.arrayBuffer())).toEqual(rawPayload);
+      expect(new Uint8Array(await rawRes2.arrayBuffer())).toEqual(rawPayload);
+      await Promise.all(pendingWrites);
+
+      expect(storedBytes.get(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.manual-br`)).toEqual(brPayload);
+      expect(storedBytes.get(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}`)).toEqual(rawPayload);
+      expect(get).toHaveBeenCalledTimes(2);
+      const largeSlices = sliceSpy.mock.instances.filter((instance) => (instance as ArrayBuffer).byteLength >= payloadSize);
+      expect(largeSlices).toHaveLength(0);
+    } finally {
+      sliceSpy.mockRestore();
+    }
+  });
+
+  it("matchR2EdgeCache HIT는 중복 withManualBodyEncoding 래핑 없이 encodeBody: manual과 Vary: Accept-Encoding을 유지한다", async () => {
+    const { gateway, env } = setupGateway({ withEdgeCache: true });
+    const first = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), env);
+    expect((await first.arrayBuffer()).byteLength).toBe(BR_BYTES.byteLength);
+
+    const OriginalResponse = globalThis.Response;
+    const hitConstructions: Array<{
+      readonly encodeBody: unknown;
+      readonly vary: string | null;
+      readonly assetLane: string | null;
+    }> = [];
+    globalThis.Response = class extends OriginalResponse {
+      constructor(body?: BodyInit | null, init?: ResponseInit & { readonly encodeBody?: string }) {
+        super(body, init);
+        const headers = init?.headers ? new Headers(init.headers) : null;
+        if (headers?.get("x-toonstudio-edge-cache") === "HIT" && headers.get("x-toonstudio-wasm-cas-encoding") === "br") {
+          hitConstructions.push({
+            encodeBody: init?.encodeBody,
+            vary: headers.get("vary"),
+            assetLane: headers.get("x-toonstudio-asset-lane"),
+          });
+        }
+      }
+    } as typeof Response;
+
+    try {
+      const hit = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), env);
+      expect(hit.status).toBe(200);
+      expect(hit.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+      expect(hit.headers.get("content-encoding")).toBe("br");
+      expect(hit.headers.get("vary")).toBe("Accept-Encoding");
+      expect(new Uint8Array(await hit.arrayBuffer())).toEqual(BR_BYTES);
+      // 1 in matchR2EdgeCache + 1 in withSecurityHeaders + 1 in withAssetLaneHeader (no extra withManualBodyEncoding).
+      expect(hitConstructions).toEqual([
+        { encodeBody: "manual", vary: "Accept-Encoding", assetLane: null },
+        { encodeBody: "manual", vary: "Accept-Encoding", assetLane: null },
+        { encodeBody: "manual", vary: "Accept-Encoding", assetLane: "r2-primary" },
+      ]);
+    } finally {
+      globalThis.Response = OriginalResponse;
+    }
+  });
 });
