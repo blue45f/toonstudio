@@ -10,12 +10,13 @@ import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, type StudioBg3dSceneDocument } fr
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import { allocateStudioBg3dTemplateInstanceNodeIds, orderStudioBg3dHierarchySelectionRootsFirst } from "./studio-bg3d-template-instance";
 import { planStudioBg3dCatalogTemplateSwitch, type StudioBg3dTemplateSources } from "./studio-bg3d-template-switch-plan";
+import { arrangeClassroomDesks, type ClassroomPlacementSources } from "./studio-bg3d-classroom-seating";
 import type { StudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
 import { formatNumber } from "@/shared/lib/format";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 /** Editor-owned state only: module dependencies do not live on the host bag. */
-export interface StudioBg3dEditorTemplateSwitchHost extends StudioBg3dTemplateSources {
+export interface StudioBg3dEditorTemplateSwitchHost extends StudioBg3dTemplateSources, ClassroomPlacementSources {
   readonly open: boolean;
   readonly frozenCut?: boolean;
   readonly modelRenderer: unknown;
@@ -79,6 +80,13 @@ export function attachStudioBg3dEditorTemplateSwitchHost(h: StudioBg3dEditorTemp
       setError(`이 장면에는 오브젝트를 최대 ${formatNumber(nodeLimit)}개까지 둘 수 있어요.`);
       return false;
     }
+    const arranged = template.id === "classroom" ? arrangeClassroomDesks(rawParts, switchPlan, h) : rawParts;
+    if (!arranged) {
+      setError(translateBilingualPair("StudioBg3dTemplateSwitch",
+        "책걸상을 놓을 자리가 부족해 기존 장면을 유지했어요. 소품을 옮긴 뒤 다시 시도해 주세요.",
+        "There isn't enough space for the classroom desks. The scene was kept. Move a prop and try again."));
+      return false;
+    }
     const allocation = allocateStudioBg3dTemplateInstanceNodeIds({
       sourceKind: "catalog",
       sourceId: template.id,
@@ -91,7 +99,7 @@ export function attachStudioBg3dEditorTemplateSwitchHost(h: StudioBg3dEditorTemp
       setError("템플릿을 한 묶음으로 추적할 안전한 식별자를 만들지 못해 장면을 변경하지 않았어요.");
       return false;
     }
-    const parts = rawParts.map((part, index) => ({
+    const parts = arranged.map((part, index) => ({
       ...part,
       id: allocation.nodeIds[index],
     }));
