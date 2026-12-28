@@ -106,6 +106,28 @@ describe("Studio project feature suite store", () => {
     storage.setItem(studioProjectFeatureSuiteStorageKey("project-alpha"), "{invalid");
 
     expect(readStudioProjectFeatureSuite(storage, "project-alpha")).toBeNull();
-    expect(ensureStudioProjectFeatureSuite(storage, "project-alpha").projectId).toBe("project-alpha");
+    expect(() => ensureStudioProjectFeatureSuite(storage, "project-alpha")).toThrow();
+    expect(storage.getItem(studioProjectFeatureSuiteStorageKey("project-alpha"))).toBe("{invalid");
+  });
+
+  it.each(["", "{invalid", "null", '{"schemaVersion":1,"projectId":"project-alpha","storyBeats":{}}',
+    '{"schemaVersion":1,"projectId":"project-alpha","storyBeats":[null]}'])("읽지 못한 컷 계획을 예시로 덮어쓰지 않는다 (%s)", raw => {
+    const storage = new MemoryStorage();
+    const key = studioProjectFeatureSuiteStorageKey("project-alpha");
+    storage.setItem(key, raw);
+    expect(() => ensureStudioProjectFeatureSuite(storage, "project-alpha")).toThrow();
+    expect(() => updateStudioProjectFeatureSuite(storage, "project-alpha", state => state)).toThrow();
+    expect(storage.getItem(key)).toBe(raw);
+  });
+
+  it("편집 도중 바뀐 컷 계획을 보존한다", () => {
+    const storage = new MemoryStorage();
+    const key = studioProjectFeatureSuiteStorageKey("project-alpha");
+    ensureStudioProjectFeatureSuite(storage, "project-alpha");
+    expect(() => updateStudioProjectFeatureSuite(storage, "project-alpha", state => {
+      storage.setItem(key, "다른 탭에서 저장한 내용");
+      return state;
+    })).toThrow();
+    expect(storage.getItem(key)).toBe("다른 탭에서 저장한 내용");
   });
 });

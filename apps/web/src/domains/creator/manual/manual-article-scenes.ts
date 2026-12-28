@@ -21,6 +21,7 @@ export const MANUAL_ARTICLE_SCENES: Readonly<Record<string, ArticleScenes>> = {
       "five-stage-serial-route": ["story", "model", "draw", "note", "post"],
       "plan-storyboard": ["desk", "calendar", "story", "seek"],
       "next-episode": ["story", "note", "guide", "panel", "adjust", "move", "select", "keep"],
+      "episode-sequence": ["calendar", "story", "note", "select", "panel"],
       "draw-color": ["model", "draw", "fill", "balloon"],
       "finish-publish": ["note", "press", "post"],
     },

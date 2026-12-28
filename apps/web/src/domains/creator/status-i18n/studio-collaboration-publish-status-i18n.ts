@@ -464,6 +464,7 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus2.world.savedBadge": "로컬 저장됨",
   "studio.frozenStatus2.world.analyzingBadge": "분석 중",
   "studio.frozenStatus2.world.plausibilityLoading": "개연성 점검을 여는 중이에요.",
+  "studio.frozenStatus2.world.reverseWorldviewLoading": "역분석 도구를 여는 중이에요…",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus2.world.issueAddedFallback": "A new point to check appeared.",
@@ -490,6 +491,7 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus2.world.savedBadge": "Saved locally",
   "studio.frozenStatus2.world.analyzingBadge": "Analyzing",
   "studio.frozenStatus2.world.plausibilityLoading": "Opening the plausibility check.",
+  "studio.frozenStatus2.world.reverseWorldviewLoading": "Opening the reverse analysis tools…",
 });
 
 // ── StudioLiveCollaborationPanel

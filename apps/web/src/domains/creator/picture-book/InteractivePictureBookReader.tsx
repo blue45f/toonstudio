@@ -247,31 +247,31 @@ export function InteractivePictureBookReader({
 
   if (state.kind === "loading") {
     return (
-      <main className="mx-auto flex min-h-[60vh] max-w-4xl items-center justify-center px-4 py-12 text-sm text-fg-2 [word-break:keep-all]">
+      <div className="mx-auto flex min-h-[60dvh] max-w-4xl items-center justify-center px-4 py-12 text-sm text-fg-2 [word-break:keep-all]">
         그림책을 불러오고 있어요…
-      </main>
+      </div>
     );
   }
 
   if (state.kind === "not-found") {
     return (
-      <main className="mx-auto max-w-2xl space-y-3 px-4 py-16 text-center [word-break:keep-all]">
+      <div className="mx-auto max-w-2xl space-y-3 px-4 py-16 text-center [word-break:keep-all]">
         <h1 className="text-xl font-bold text-fg">공개된 그림책을 찾지 못했어요</h1>
         <p className="text-sm text-fg-2">
           비공개 상태이거나 주소가 바뀌었을 수 있어요. 작가에게 공개 링크를 다시 확인해 주세요.
         </p>
-      </main>
+      </div>
     );
   }
 
   if (state.kind === "error" || !snapshot || !graph || !currentNode || !nodePb) {
     return (
-      <main className="mx-auto max-w-2xl space-y-3 px-4 py-16 text-center [word-break:keep-all]">
+      <div className="mx-auto max-w-2xl space-y-3 px-4 py-16 text-center [word-break:keep-all]">
         <h1 className="text-xl font-bold text-fg">그림책을 열 수 없어요</h1>
         <p className="text-sm text-fg-2">
           {state.kind === "error" ? state.message : "표시할 페이지가 아직 없어요."}
         </p>
-      </main>
+      </div>
     );
   }
 
@@ -281,7 +281,7 @@ export function InteractivePictureBookReader({
   const narrationAudioId = nodePb.narrationAudioId ?? currentNode.interactiveAudio?.assetId;
 
   return (
-    <main
+    <div
       data-testid="interactive-picture-book-reader"
       data-reduced-motion={prefersReducedMotion ? "true" : "false"}
       className="mx-auto max-w-5xl space-y-4 px-4 py-6 text-fg [word-break:keep-all]"
@@ -475,7 +475,7 @@ export function InteractivePictureBookReader({
         </div>
         <p className="text-xs text-fg-3">{PICTURE_BOOK_COMPATIBILITY_NOTICE}</p>
       </footer>
-    </main>
+    </div>
   );
 }
 

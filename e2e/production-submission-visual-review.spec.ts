@@ -125,9 +125,22 @@ test("실제 제출 이미지의 고정 버전·비교·모바일·접근성", a
   const previousImage = panel.getByRole("img", { name: "2차 고정 입력본 · 2", exact: true });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    const current = await submittedImage.boundingBox();
-    const before = await previousImage.boundingBox();
-    expect(current && before && (width === 1440 ? current.x < before.x : current.y < before.y)).toBeTruthy();
+    await expect.poll(async () => {
+      const [current, before, layout] = await Promise.all([
+        submittedImage.boundingBox(), previousImage.boundingBox(),
+        submittedImage.evaluate((image) => {
+          const grid = image.closest("figure")?.parentElement;
+          const style = grid ? getComputedStyle(grid) : null;
+          return { viewport: window.innerWidth, display: style?.display, columns: style?.gridTemplateColumns };
+        }),
+      ]);
+      const separated = current !== null && before !== null
+        && current.width > 0 && current.height > 0 && before.width > 0 && before.height > 0
+        && (width === 1440
+          ? current.x < before.x && current.x + current.width <= before.x + 1
+          : current.y < before.y && current.y + current.height <= before.y + 1);
+      return { separated, current, before, layout };
+    }, { message: `${width}px 제출본과 기준본이 올바른 축에 겹치지 않고 배치된다` }).toMatchObject({ separated: true });
     await panel.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`submission-compare-${width}.png`) });
   }

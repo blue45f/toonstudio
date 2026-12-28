@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { Switch } from "@/shared/components/ui/switch";
-import { copyText } from "@/shared/lib/copy-text";
+import { StudioDraftCollection } from "./StudioDraftCollection";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { readPlannedScripts } from "./studio-episode-continuation";
@@ -25,43 +25,6 @@ type DraftPreview = { readonly draft: StoryDraft; readonly input: string } & (
   | { readonly kind: "ai" }
   | { readonly kind: "plan"; readonly original: EpisodePlanWithSynopsis; readonly automatic: boolean }
 );
-
-function DraftCollection({ drafts }: { readonly drafts: readonly { label: string; draft: StoryDraft }[] }) {
-  const t = useBilingual("StudioNextEpisodeDraft");
-  const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState<{ text: string; copied: boolean } | null>(null);
-  const area = useRef<HTMLTextAreaElement>(null);
-  const count = drafts.length;
-  if (count < 2) return null;
-  const text = open ? drafts.map(({ label, draft }) => `[${label}] ${draft.title}\n\n${draft.body}`).join("\n\n────────\n\n") : "";
-  const copyAll = async () => {
-    const copied = await copyText(text);
-    if (area.current?.value !== text) return;
-    if (!copied) {
-      area.current.focus();
-      area.current.select();
-    }
-    setFeedback({ text, copied });
-  };
-  return <div className="min-w-0 space-y-2">
-    <button type="button" className={buttonClass({ ...action, variant: "outline" })} aria-expanded={open}
-      onClick={() => { setOpen(!open); setFeedback(null); }}>
-      {open ? t("모아 보기 접기", "Hide drafts") : t(`초안 ${count}개 모아 보기`, `View all ${count} drafts`)}
-    </button>
-    {open && <>
-      <textarea ref={area} className={`${field} min-h-44 max-h-[50svh] leading-6`} rows={10} readOnly value={text}
-        aria-label={t("모아 둔 초안", "Collected drafts")} />
-      <button type="button" className={buttonClass({ ...action, variant: "outline" })} onClick={() => { void copyAll(); }}>
-        {t("초안 모두 복사", "Copy all drafts")}
-      </button>
-      {feedback?.text === text && <p role="status" className="text-sm text-fg">
-        {feedback.copied
-          ? t(`초안 ${count}개를 복사했어요.`, `Copied ${count} drafts.`)
-          : t("자동 복사가 안 돼서 전체를 선택했어요. 직접 복사해 주세요.", "The drafts are selected. Copy the text manually.")}
-      </p>}
-    </>}
-  </div>;
-}
 
 interface Props {
   readonly source: StoryContinuationSource;
@@ -265,7 +228,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
             : t("시즌 끝에 새 줄거리를 추가해요. 첫 줄은 도입으로, 마지막 줄은 마무리 훅으로 넣어요.", "Add a synopsis at the end of the season. The first and last lines become the opening and closing hook.")
           : t("새 회차는 목록 끝에 추가해요. 기존 대본과 컷 계획은 그대로 둬요.", "Adds a new episode at the end. Your existing scripts and panel plan stay as they are.")}</p>
         {stale && <p role="alert">{t("기준 대본이 바뀌었어요. 필요한 내용을 복사한 뒤 초안을 다시 만들어 주세요.", "The source changed. Copy your edits and rebuild the draft.")}</p>}
-        {preview.kind === "device" && <DraftCollection drafts={choices.flatMap(([id, label]) => {
+        {preview.kind === "device" && <StudioDraftCollection drafts={choices.flatMap(([id, label]) => {
           const draft = id === direction ? preview.draft : preview.alternatives[id];
           return draft ? [{ label, draft }] : [];
         })} />}

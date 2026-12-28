@@ -71,11 +71,13 @@ describe("웹캠 얼굴 추적의 언어", () => {
     const handlePanelTabChange = vi.fn();
     const recheckCameraPermission = vi.fn();
     const { container } = renderPanel("face", { browserPermissionState: "denied", handlePanelTabChange, recheckCameraPermission });
+    expect(screen.getByText("카메라 권한 차단됨")).toBeTruthy();
     expect(screen.getByText(/카메라 사용이 차단됐어요/).textContent).toContain("브라우저의 사이트 설정");
     fireEvent.click(screen.getByRole("button", { name: "권한 상태 재확인" }));
     expect(recheckCameraPermission).toHaveBeenCalledTimes(1);
     expect(handlePanelTabChange).not.toHaveBeenCalled();
     setTestLanguage("en");
+    expect(screen.getByText("Camera permission blocked")).toBeTruthy();
     expect(screen.getByText(/Camera access is blocked/).textContent).toContain("site settings");
     expect(container.textContent).not.toMatch(/macOS|localhost|F5/);
     expect(hangulTexts(container)).toEqual([]);
@@ -87,6 +89,7 @@ describe("웹캠 얼굴 추적의 언어", () => {
     vi.stubGlobal("isSecureContext", false);
     renderPanel("face", { browserPermissionState: "denied" });
     setTestLanguage("en");
+    expect(screen.getByText("Secure connection required (camera disabled)")).toBeTruthy();
     expect(screen.getByText(/The camera needs a secure connection/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Recheck permission" })).toBeNull();
     expect(screen.getByRole("button", { name: "Use pose presets without a webcam" })).toBeTruthy();
