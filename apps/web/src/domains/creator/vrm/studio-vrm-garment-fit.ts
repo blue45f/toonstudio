@@ -258,9 +258,9 @@ export function createStudioVrmGarmentFitReader() {
     if (sameBody?.inputs === inputs) return sameBody.report;
     // 자세가 바뀌면 동작 여유는 다시 계산한다. 재단은 체형·옷·품과 진동을 공유할 옷이 같을 때만 재사용한다.
     const cuts: MeasuredCuts = new Map();
-    const report = evaluateGarmentFit(wardrobe, metrics, bones, (id, body, fit, adjacent) => {
+    const report = evaluateGarmentFit(wardrobe, metrics, bones, (id, body, fit = 1, adjacent) => {
       const cached = sameBody?.cuts.get(id);
-      const cut = cached?.fit === fit && cached.adjacent === adjacent
+      const cut = cached && cached.fit === fit && cached.adjacent === adjacent
         ? cached : { fit, adjacent, clearance: measuredTorsoClearanceM(id, body, fit, adjacent) };
       cuts.set(id, cut);
       return cut.clearance;
