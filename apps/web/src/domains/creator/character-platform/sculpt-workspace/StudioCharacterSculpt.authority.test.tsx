@@ -8,6 +8,7 @@ import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { serializeFullVrmState, type FullVrmState } from "../../vrm/studio-vrm-poser-utils";
 import { DEFAULT_VRM_PROP_RIG_METRICS, type VrmPropMetricBone, type VrmPropRigMetrics } from "../../vrm/studio-vrm-prop-rig";
 import { createPropInstance, serializeVrmProps, type PropInstance } from "../../vrm/studio-vrm-props";
+import { characterSelectionWithoutOverrides } from "../application/character-sculpt-document-plan";
 import { CharacterShaperSavedVariants } from "./CharacterSculptSavedVariants";
 import { StudioCharacterShaper } from "./StudioCharacterSculpt";
 import { findCharacterSlotEntry } from "./character-sculpt-catalog";
@@ -17,14 +18,14 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const observed = vi.hoisted(() => ({ binding: null as CharacterShaperBinding | null, workbench: null as CharacterPlatformWorkbenchState | null,
   host: null as CharacterOutputHost | null, loadAdvanced: vi.fn((_name: string) => true), error: vi.fn(),
-  handModel: false, initialItems: [] as PropInstance[],
+  handModel: null as "right" | "both" | null, initialItems: [] as PropInstance[],
   advancedPropEdit: vi.fn(), applyHandPosePreset: vi.fn(), setFingerEdits: vi.fn(),
   rows: new Map<string, string>(), documentLoads: 0, locks: [] as string[][] }));
 
 function handMetrics(): VrmPropRigMetrics {
   const points: Partial<Record<VrmPropMetricBone, readonly [number, number, number]>> = {};
   for (const side of ["right", "left"] as const) {
-    if (side === "left" && !observed.handModel) continue;
+    if (side === "left" && observed.handModel !== "both") continue;
     const sign = side === "right" ? 1 : -1;
     points[`${side}LowerArm`] = [-0.2 * sign, 1.1, 0];
     points[`${side}Hand`] = [0, 1.1, 0];
@@ -41,7 +42,7 @@ function handMetrics(): VrmPropRigMetrics {
   const defaults = DEFAULT_VRM_PROP_RIG_METRICS;
   return { ...defaults, boneWorldPositions: points, missingBones: [],
     handSockets: { rightHand: { ...defaults.handSockets.rightHand, source: "measured" },
-      leftHand: observed.handModel ? { ...defaults.handSockets.leftHand, source: "measured" } : defaults.handSockets.leftHand } };
+      leftHand: observed.handModel === "both" ? { ...defaults.handSockets.leftHand, source: "measured" } : defaults.handSockets.leftHand } };
 }
 // 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
 vi.mock("./character-sculpt-entry", async (importOriginal) => ({
@@ -64,14 +65,21 @@ vi.mock("../../vrm/useStudioVrmPoserController", () => ({ useStudioVrmPoserContr
   }), []);
   const [vrmPropItems, setVrmPropItems] = useState<PropInstance[]>(() => observed.initialItems);
   const [selectedVrmPropUid, setSelectedVrmPropUid] = useState<string | null>(null);
+  const [transparentBackground, setTransparentBackground] = useState(false);
   const [savedFullStates, setSavedFullStates] = useState<Record<string, FullVrmState>>({});
   const effectivePropRigMetrics = useMemo(handMetrics, []);
   const activeModelId = "mounted-authority";
   return { activeModelId, status: "ready", vrm, customColors, setCustomColors, avatarForgeState, handleAvatarForgeChange, dialogRef, documentLockedBonesRef,
     vrmPropItems, setVrmPropItems, selectedVrmPropUid, setSelectedVrmPropUid, effectivePropRigMetrics, savedFullStates, setSavedFullStates,
+    transparentBackground, setTransparentBackground,
     handleLoadFullLocal: observed.loadAdvanced, setError: observed.error,
     applyHandPosePreset: observed.applyHandPosePreset, setFingerEdits: observed.setFingerEdits,
-    addVrmProp: observed.advancedPropEdit, updateVrmProp: observed.advancedPropEdit, removeVrmProp: observed.advancedPropEdit,
+    addVrmProp: observed.advancedPropEdit, updateVrmProp: observed.advancedPropEdit,
+    removeVrmProp(uid: string) {
+      observed.advancedPropEdit(uid);
+      setVrmPropItems(items => items.filter(item => item.uid !== uid));
+      setSelectedVrmPropUid(selected => selected === uid ? null : selected);
+    },
     handleSaveFullLocal(characterDocumentV3: string) {
       setSavedFullStates({ 소품: serializeFullVrmState({ modelId: activeModelId, props: serializeVrmProps(vrmPropItems), characterDocumentV3 }) });
       return true;
@@ -99,12 +107,12 @@ afterEach(() => {
   cleanup();
   observed.binding = null; observed.host = null; observed.workbench = null; observed.rows.clear(); observed.documentLoads = 0; observed.locks.length = 0;
   observed.loadAdvanced.mockClear(); observed.error.mockClear();
-  observed.handModel = false; observed.initialItems = [];
+  observed.handModel = null; observed.initialItems = [];
   observed.advancedPropEdit.mockClear(); observed.applyHandPosePreset.mockClear(); observed.setFingerEdits.mockClear();
 });
 
-async function openHandEditor(initialItems: PropInstance[] = []) {
-  observed.handModel = true;
+async function openHandEditor(initialItems: PropInstance[] = [], measured: "right" | "both" = "both") {
+  observed.handModel = measured;
   observed.initialItems = initialItems;
   render(<StudioCharacterShaper open onClose={() => undefined} onInsert={() => undefined} />);
   await waitFor(() => {
@@ -242,20 +250,64 @@ describe("손 포즈에서 소품 쥐기", () => {
 });
 
 describe("실제 StudioCharacterShaper의 authority 소유", () => {
+  it.each([
+    { savedWithGlasses: true, hand: "교체" },
+    { savedWithGlasses: false, hand: "교체" },
+    { savedWithGlasses: true, hand: "유지" },
+    { savedWithGlasses: true, hand: "빈손" },
+  ])("직접 붙인 안경만 선택하고 변형 복원·취소·재실행은 손 선택을 지킨다 · 안경 저장 $savedWithGlasses, 손 $hand", async ({ savedWithGlasses, hand }) => {
+    const phone = createPropInstance("smartphone", "phone");
+    const card = findCharacterSlotEntry("accessory:glasses");
+    if (!phone || !card) throw new Error("스마트폰과 안경 카드가 필요합니다.");
+    const { authority, change } = await openHandEditor([phone]);
+    const toggleGlasses = async () => {
+      act(() => { expect(observed.binding?.commit(card).ok).toBe(true); });
+      await waitFor(() => expect(observed.binding?.busyReason).toBeFalsy());
+    };
+    act(() => { observed.host?.setSelectedVrmPropUid(phone.uid); });
+    if (!savedWithGlasses) act(() => { observed.host?.handleSaveFullLocal(); });
+    await toggleGlasses();
+    const glasses = observed.host?.vrmPropItems[1];
+    if (!glasses) throw new Error("안경을 장착하지 못했습니다.");
+    expect(observed.host?.selectedVrmPropUid).toBe(glasses.uid);
+    if (savedWithGlasses) {
+      if (hand === "빈손") change("right", null);
+      act(() => { observed.host?.handleSaveFullLocal(); });
+      await toggleGlasses();
+    }
+    if (hand !== "유지") change("right", "pencil");
+    else act(() => { observed.host?.setSelectedVrmPropUid(phone.uid); });
+    const before = observed.host?.vrmPropItems;
+    const selected = before?.[0]?.uid;
+    expect(observed.host?.selectedVrmPropUid).toBe(selected);
+    const count = authority.getSnapshot().historyLength;
+    await act(async () => { expect(await observed.host?.handleLoadFullLocal("소품")).toBe(true); });
+    const restored = hand === "빈손" ? [glasses] : savedWithGlasses ? [phone, glasses] : [phone];
+    const restoredSelection = hand === "빈손" ? null : phone.uid;
+    await waitFor(() => expect(observed.host?.vrmPropItems).toEqual(restored));
+    expect(observed.host?.selectedVrmPropUid).toBe(restoredSelection);
+    expect(authority.getSnapshot().historyLength).toBe(count + 1);
+    act(() => { observed.binding?.undo(); });
+    await waitFor(() => expect(observed.host?.vrmPropItems).toEqual(before));
+    expect(observed.host?.selectedVrmPropUid).toBe(selected);
+    act(() => { observed.binding?.redo(); });
+    await waitFor(() => expect(observed.host?.vrmPropItems).toEqual(restored));
+    expect(observed.host?.selectedVrmPropUid).toBe(restoredSelection);
+  });
+
   it.each([true, false])("전체로 열 때 손 소품 저장 여부(%s)와 선택을 고급 편집 왕복 후에도 한 번에 되돌린다", async held => {
-    render(<StudioCharacterShaper open onClose={() => undefined} onInsert={() => undefined} />);
-    await waitFor(() => expect(observed.workbench?.authoring.hydrated).toBe(true));
     const phone = createPropInstance("smartphone", "phone");
     const cup = createPropInstance("mug", "cup");
     const glasses = createPropInstance("glasses", "eyes");
     const bag = createPropInstance("backpack", "bag");
     if (!phone?.rig || !cup || !glasses || !bag) throw new Error("손 소품과 장식이 필요합니다.");
     phone.rig.gripFit = 0.82;
-    const saved = held ? [glasses, phone, bag] : [];
-    const expected = held ? saved : [glasses, bag];
+    const expected = held ? [glasses, phone, bag] : [glasses, bag];
     const before = [glasses, cup, bag];
-    act(() => { observed.host?.setVrmPropItems(saved); });
+    const { authority } = await openHandEditor(expected);
+    expect(authority.getSnapshot().document.recipe.accessories).toHaveLength(2);
     act(() => { observed.host?.handleSaveFullLocal(); });
+    expect(observed.host?.savedFullStates.소품?.props).toEqual(serializeVrmProps(expected));
     act(() => {
       observed.host?.setVrmPropItems(before);
       observed.host?.setSelectedVrmPropUid(cup.uid);
@@ -415,17 +467,50 @@ describe("실제 StudioCharacterShaper의 authority 소유", () => {
     expect(observed.loadAdvanced).toHaveBeenCalledWith("고급");
   });
 
+  it.each([true, false])("같은 UID가 손과 몸 사이를 옮겼으면 전체 변형을 거절한다 · 손에 저장 %s", async savedInHand => {
+    const phone = createPropInstance("smartphone", "phone");
+    const pencil = createPropInstance("pencil", "pencil");
+    const glasses = createPropInstance("glasses", "eyes");
+    if (!phone?.rig || !pencil || !glasses) throw new Error("스마트폰과 연필, 안경이 필요합니다.");
+    const onBody: PropInstance = { ...phone, bone: "hips", rig: { ...phone.rig, autoFingerPose: false, deltaPosition: [0.013, 0, 0] } };
+    const current: PropInstance[] = [glasses, savedInHand ? onBody : phone, { ...pencil, bone: "leftHand" }];
+    const { authority } = await openHandEditor(current);
+    const { document } = authority.getSnapshot();
+    const saved = serializeFullVrmState({
+      modelId: document.model.assetId, props: serializeVrmProps([glasses, savedInHand ? phone : onBody]),
+      characterDocumentV3: JSON.stringify({ ...document, output: { ...document.output, transparent: !document.output.transparent } }),
+    });
+    act(() => {
+      observed.host?.setSavedFullStates({ 소품: saved });
+      observed.host?.setSelectedVrmPropUid(phone.uid);
+    });
+    const checkRejected = async () => {
+      const before = authority.getSnapshot();
+      await act(async () => { expect(await observed.host?.handleLoadFullLocal("소품")).toBe(false); });
+      expect(authority.getSnapshot()).toBe(before);
+      expect(observed.host?.vrmPropItems).toBe(current);
+      expect(observed.host?.selectedVrmPropUid).toBe(phone.uid);
+      expect(observed.loadAdvanced).not.toHaveBeenCalled();
+    };
+    await checkRejected();
+    fireEvent.click(screen.getByRole("button", { name: "고급 편집 열기" }));
+    await screen.findByRole("button", { name: "기본 편집으로 돌아가기" });
+    await checkRejected();
+  });
+
   it("다른 원고나 손상된 그립은 거절하고, 유효한 원고와 손 소품만 한 이력으로 복원한다", async () => {
-    render(<StudioCharacterShaper open onClose={() => undefined} onInsert={() => undefined} />);
-    await waitFor(() => expect(observed.workbench?.authoring.hydrated).toBe(true));
-    const authority = observed.workbench?.authoring.authority;
     const glasses = createPropInstance("glasses", "eyes");
     const cup = createPropInstance("mug", "cup");
     const phone = createPropInstance("smartphone", "phone");
-    if (!authority || !glasses || !cup || !phone?.rig) throw new Error("변형 복원 시험에 필요한 원고와 소품이 없습니다.");
+    if (!glasses || !cup || !phone?.rig) throw new Error("변형 복원 시험에 필요한 원고와 소품이 없습니다.");
     const original = [cup, glasses];
+    const { authority } = await openHandEditor(original, "right");
+    // 원고는 안경 착용만 지정한다. 고급 편집에서 따로 바꾼 색은 손 소품 이력으로 덮지 않는다.
+    const initial = authority.getSnapshot().document;
+    expect(initial.recipe.accessories).toHaveLength(1);
+    const accessories = initial.recipe.accessories.map(characterSelectionWithoutOverrides);
     act(() => {
-      observed.host?.setVrmPropItems(original);
+      authority.replaceDocument({ ...initial, recipe: { ...initial.recipe, accessories } });
       observed.host?.setSelectedVrmPropUid(glasses.uid);
     });
     const { document, historyLength } = authority.getSnapshot();
@@ -447,6 +532,7 @@ describe("실제 StudioCharacterShaper의 authority 소유", () => {
     expect(observed.host?.selectedVrmPropUid).toBe(glasses.uid);
     expect(await restore(phone)).toBe(true);
     expect(authority.getSnapshot().document.output.transparent).toBe(next.output.transparent);
+    expect(observed.host?.transparentBackground).toBe(next.output.transparent);
     expect(authority.getSnapshot().historyLength).toBe(historyLength + 1);
     expect(observed.host?.vrmPropItems).toEqual([phone, glasses]);
     expect(observed.host?.selectedVrmPropUid).toBe(glasses.uid);
@@ -454,9 +540,11 @@ describe("실제 StudioCharacterShaper의 authority 소유", () => {
     act(() => { observed.host?.setVrmPropItems([phone, recolored]); });
     act(() => { authority.undo(); });
     expect(authority.getSnapshot().document.output.transparent).toBe(document.output.transparent);
+    expect(observed.host?.transparentBackground).toBe(document.output.transparent);
     expect(observed.host?.vrmPropItems).toEqual([cup, recolored]);
     act(() => { authority.redo(); });
     expect(observed.host?.vrmPropItems).toEqual([phone, recolored]);
+    expect(observed.workbench?.hostRuntime.error).toBeNull();
     const previous = observed.host;
     act(() => { authority.replaceDocument(document); });
     expect(await previous?.handleLoadFullLocal("소품")).toBe(false);

@@ -9,6 +9,13 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 export type HandPropView = { current: { session: object; items: PropInstance[] } };
 
+// 손을 비운 직후 같은 변형의 장식이 재생돼도 선택을 비워 둬야 취소 때 원래 손으로 돌아간다.
+const clearedHandSelections = new WeakSet<readonly PropInstance[]>();
+
+export function keepHandSelectionOnAccessoryRestore(items: readonly PropInstance[], selected: PropInstance | undefined): boolean {
+  return selected ? Boolean(holdingHand(selected)) : clearedHandSelections.has(items);
+}
+
 /** 보조 손의 영향력이 0이어도 사용자가 켜 둔 양손 장착 설정을 해제하지 않는다. */
 export function handHasTwoHandedItem(items: readonly PropInstance[], hand: PropHandBone): boolean {
   return items.some(item => item.rig?.secondary?.enabled && (item.bone === hand || item.rig.secondary.bone === hand));
@@ -44,6 +51,9 @@ export function prepareSavedHandProps(
 ): CharacterAuthoringSessionEdit | false | undefined {
   const saved = inspectVrmPropsDocumentForProjection(raw);
   if (saved.status !== "ready" || (saved.sourceVersion !== "absent" && saved.sourceVersion !== VRM_PROPS_VERSION)) return false;
+  // 손만 교체하면 저장본에서 몸으로 옮긴 소품이 사라진다. 부착 위치가 충돌하면 원고 복원도 시작하지 않는다.
+  const heldUids = new Set((host.vrmPropItems ?? []).filter(holdingHand).map(item => item.uid));
+  if (saved.document.items.some(item => heldUids.has(item.uid) && !holdingHand(item))) return false;
   return prepareHandPropEdit(host, saved.document.items, live, session);
 }
 
@@ -81,6 +91,8 @@ export function prepareHandPropEdit(
     owned = change.owned;
     if (!owned.length) return;
     const after = change.items;
+    if (!pickedHand && selected && before.some(item => item.uid === selected && holdingHand(item))
+      && !restoredPropSelection(before, selected, after)) clearedHandSelections.add(after);
     // 한 렌더에서 연달아 되돌려도 다음 명령이 직전 소품과 선택을 본다.
     live.current.items = after;
     setVrmPropItems((items: PropInstance[]) => items === before ? after : replaceHeld(items, from, to, change.owned).items);
