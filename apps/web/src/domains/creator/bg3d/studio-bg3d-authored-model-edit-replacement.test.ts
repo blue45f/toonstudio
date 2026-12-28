@@ -81,7 +81,7 @@ async function makeAsset(id: string, distance: number, transform = HISTORICAL, c
   return { record, attachment, entry, asset, bytes };
 }
 
-async function fixture(shared = false, moved = true, nextDistance = 0.5, sourceRestriction?: StudioBg3dModelSourceRestrictionV1) {
+async function fixture(shared = false, moved = true, nextDistance = 0.5, sourceRestriction?: StudioBg3dModelSourceRestrictionV1, sceneId?: string) {
   const old = await makeAsset("stored-A", 0.25, HISTORICAL, "#c9a876", sourceRestriction), other = await makeAsset("stored-C", 0);
   const k = old.entry.normalizationScale;
   if (!k) throw Error("실제 normalization 없음");
@@ -92,6 +92,9 @@ async function fixture(shared = false, moved = true, nextDistance = 0.5, sourceR
   const otherModel: BgCustomModelInstance = { id: "other-node", modelId: other.record.id, name: "보존할 다른 모델", tags: ["다른"],
     position: [12, 0, -4], rotation: [0.1, 0, 0], scale: [1, 1, 1], visible: false, locked: true };
   const sharedModel: BgCustomModelInstance = { ...model, id: "shared-instance", name: "같은 캐시의 독립 인스턴스", position: [9, 0, 0] };
+  if (sceneId) model.stagePlacement = {
+    sceneId, ownerId: model.id, position: [...model.position], rotation: [...model.rotation], scale: [...model.scale],
+  };
   const customModels = shared ? [model, otherModel, sharedModel] : [model, otherModel];
   const attachments = new Map([[old.record.id, old.attachment], [other.record.id, other.attachment]]);
   const cache = new Map([[studioBg3dModelCacheKey(old.record.id, "webgl"), old.entry], [studioBg3dModelCacheKey(other.record.id, "webgl"), other.entry]]);
@@ -134,6 +137,19 @@ beforeEach(() => {
 afterEach(() => { for (const resource of resources.splice(0)) resource.dispose(); vi.restoreAllMocks(); });
 
 describe("authored model A→B의 같은 node 원본 교체", () => {
+  it("같은 원본은 표시를 보존하고 새 면 편집 결과에만 자동 배치 표시를 지운다", async () => {
+    const f = await fixture(true, true, 0.5, undefined, "coffee-break");
+    const before = createStudioBg3dHistorySnapshot(f.live.current);
+    expect(f.source.canonicalNode.stagePlacement?.ownerId).toBe(f.model.id);
+    expect(replaceStudioBg3dAuthoredModelEditSource(f.host, f.source, f.old.asset).ok).toBe(false);
+    expect(createStudioBg3dHistorySnapshot(f.live.current)).toEqual(before);
+    expect(replaceStudioBg3dAuthoredModelEditSource(f.host, f.source, f.next.asset).ok).toBe(true);
+    const after = createStudioBg3dHistorySnapshot(f.live.current);
+    expect(after.customModels[0]).not.toHaveProperty("stagePlacement");
+    expect(after.document.nodes.find(node => node.id === f.model.id)).not.toHaveProperty("stagePlacement");
+    expect(stepStudioBg3dCommandHistory(f.history, "undo")?.state).toEqual(before);
+    expect(stepStudioBg3dCommandHistory(f.history, "redo")?.state).toEqual(after);
+  });
   it.each(["opposite-only", "raw-alias", "wrong-stamp"] as const)("B의 %s 캐시는 실제 WebGL 교체 자산으로 사용하지 않는다", async (mode) => {
     const f = await fixture();
     const webglKey = studioBg3dModelCacheKey(f.next.record.id, "webgl");

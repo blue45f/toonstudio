@@ -72,6 +72,7 @@ export function replaceStudioBg3dAuthoredModelEditSource(
     const model: BgCustomModelInstance = { ...current.model, modelId: storageModelId, name: current.node.name,
       position: [...current.node.transform.position], rotation: [...current.node.transform.rotation], scale: [scale[0], scale[1], scale[2]],
       ...(current.node.tags ? { tags: [...current.node.tags] } : {}), materialOverride: createStudioBg3dPrimitiveEditMaterial(source.sourceColorSrgb) };
+    if (record.contentHash !== source.recordIdentity.contentHash) delete model.stagePlacement;
     const primitives = current.runtime.primitives, customModels = current.runtime.customModels.map((item) => item.id === source.sourceNodeId ? model : item);
     if (primitives.length + customModels.length > Math.min(STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, current.runtime.document.budgets.complexity.maxNodes)) {
       return failure("budget-exceeded", "교체 후보가 현재 장면의 노드 예산을 초과해요.");
