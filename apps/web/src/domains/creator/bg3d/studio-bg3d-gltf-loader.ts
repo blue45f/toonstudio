@@ -13,7 +13,7 @@ export interface CreateStudioBg3dGltfLoaderOptions extends StudioBg3dMaterialBac
 }
 export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLoaderOptions = {}): Promise<GLTFLoader> {
   const backend = resolveStudioBg3dMaterialBackend(options);
-  const [{ GLTFLoader: Loader }, { LoadingManager }, { MToonMaterialLoaderPlugin }, materialType, handSurface, faceOffsets] = await Promise.all([
+  const [{ GLTFLoader: Loader }, { LoadingManager }, { MToonMaterialLoaderPlugin }, materialType, handSurface, faceOffsets, fabric] = await Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("three"),
     import("@pixiv/three-vrm"),
@@ -22,6 +22,7 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
       : import("../mesh-materials/studio-mtoon-webgl-runtime").then(({ StudioMToonMaterial }) => StudioMToonMaterial),
     options.verifiedSha256 ? import("./studio-stage-hand-surface") : null,
     options.verifiedSha256 ? import("./studio-stage-face-offsets") : null,
+    options.verifiedSha256 ? import("../vrm/studio-vrm-pleat-fold") : null,
   ]);
   if (options.manager !== undefined && !(options.manager instanceof LoadingManager)) throw new Error("3D 로더의 LoadingManager가 올바르지 않아요.");
   const loader = new Loader(options.manager);
@@ -32,7 +33,9 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
       for (const scene of result.scenes) restoreStudioBg3dSkpNodeVisibility(scene);
       // 모델 소유권 스냅샷에 보정된 렌더링용 지오메트리까지 포함되도록 파싱 시점에 처리한다.
       if (options.verifiedSha256) {
-        prepareStudioVrmPortraitSurface(result.scene, { contentHash: options.verifiedSha256 });
+        const source = { contentHash: options.verifiedSha256 };
+        prepareStudioVrmPortraitSurface(result.scene, source);
+        fabric?.prepareStudioVrmPleatFold(result.scene, source);
         handSurface?.prepareStageHandSurface(result.scene, options.verifiedSha256);
         faceOffsets?.prepareStageFaceOffsets(result.scene, options.verifiedSha256);
       }

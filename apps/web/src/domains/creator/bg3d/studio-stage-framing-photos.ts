@@ -10,6 +10,7 @@ import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-
 import { assertStudioBg3dCaptureEnvironmentCurrent } from "./studio-bg3d-capture-environment-receipt";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { applyStudioBg3dCaptureFrameViewOffset } from "./studio-bg3d-capture-frame-view-offset";
+import { stageFramingViewport, type StageFramingTrack } from "./studio-stage-framing-viewport";
 import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission";
 import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";
 import { encodeStudioBg3dShotPngInWorker } from "./studio-bg3d-shot-png-worker-client";
@@ -35,7 +36,7 @@ interface CaptureInput extends Pick<StudioBg3dShotThumbnailCapturePorts,
   readonly viewport: BgViewportApi;
   readonly cache: StudioBg3dShotThumbnailCache;
   readonly shots: readonly { shot: StudioBg3dShot; key: string; aspectRatio: number | null }[];
-  readonly readTrack: () => { width: number; height: number } | null;
+  readonly readTrack: () => StageFramingTrack | null;
   readonly isCurrent: () => boolean;
   readonly verifyCast: (checkpoint: "raster" | "receipt") => boolean;
 }
@@ -57,7 +58,8 @@ export async function captureStageFramingPhotos(input: CaptureInput): Promise<nu
   const current = () => {
     if (signal.aborted || !input.isCurrent()) return false;
     const now = input.readTrack(), pixels = getStudioBg3dCaptureSourceSize(adapter);
-    return now?.width === track.width && now.height === track.height && pixels.width === size.width && pixels.height === size.height
+    return now?.width === track.width && now.height === track.height && now.automaticAspectRatio === track.automaticAspectRatio
+      && pixels.width === size.width && pixels.height === size.height
       && JSON.stringify(viewport.readView()) === viewKey;
   };
   const settled = await acquireStudioBg3dCaptureAdapterAfterViewTransition({
@@ -83,10 +85,11 @@ export async function captureStageFramingPhotos(input: CaptureInput): Promise<nu
       : new PerspectiveCamera(target.fovDegrees, track.width / track.height);
     photo.coordinateSystem = camera.coordinateSystem;
     photo.layers.mask = camera.layers.mask;
-    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: size.width, viewportHeight: size.height, aspectRatio });
+    const output = stageFramingViewport(aspectRatio ?? track.automaticAspectRatio, size);
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: output.width, viewportHeight: output.height, aspectRatio: null });
     if (!frame || !applyStudioBg3dViewToThreeCamera(photo, null, target, track)) throw stopped();
     const dimensions = studioBg3dShotThumbnailSize(frame.aspectRatio);
-    const restore = applyStudioBg3dCaptureFrameViewOffset(photo, frame, size);
+    const restore = applyStudioBg3dCaptureFrameViewOffset(photo, frame, output);
     if (!restore) throw stopped();
     const token = cache.begin();
     try {

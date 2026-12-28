@@ -15,6 +15,7 @@ import {
   FALLBACK_WARDROBE_METRICS,
   WARDROBE_FIT_MAX,
   WARDROBE_FIT_MIN,
+  buildGarmentParts,
   createWardrobeEquip,
   measuredTorsoClearanceM,
   wardrobeItemById,
@@ -304,6 +305,43 @@ describe("실측 몸에서의 여유분 모델", () => {
     if (value === null) throw new Error("측정된 몸에서는 재단 여유를 읽을 수 있어야 한다");
     return value;
   }
+
+  it("가디건 안에 넣은 셔츠의 실제 품으로 여유를 진단하고 겉옷을 벗으면 저장한 품으로 돌아간다", () => {
+    const read = createStudioVrmGarmentFitReader();
+    const top = equip("shirt", { fit: 1.4, fitMode: "manual" });
+    const outer = equip("cardigan", { fit: 0.8, fitMode: "manual" });
+    const alone = read({ top }, BROAD_METRICS, {});
+    const layered = read({ top, outer }, BROAD_METRICS, {});
+    expect(layered.slots.top).toMatchObject({ authoredFit: 1.4, effectiveFit: 0.8, autoAdjustmentM: 0 });
+    expect(layered.slots.top?.estimatedBodyClearanceM).toBeCloseTo(cutClearance("shirt", BROAD_METRICS, 0.8), 6);
+    expect(layered.issues.some(issue => issue.code === "layer-clearance")).toBe(false);
+    expect(buildGarmentParts("shirt", BROAD_METRICS, top.fit, layered.slots.outer))
+      .toEqual(buildGarmentParts("shirt", BROAD_METRICS, 0.8, layered.slots.outer));
+    expect(read({ top, outer: { ...outer, fit: 1.1 } }, BROAD_METRICS, {}).slots.top?.effectiveFit).toBe(1.1);
+    expect(read({ top, outer }, MEASURED_METRICS, {}).slots.top?.effectiveFit).toBe(1.4);
+    expect(read({ top }, BROAD_METRICS, {})).toEqual(alone);
+    expect(top.fit).toBe(1.4);
+  });
+
+  it("겉옷을 자동 맞춤하면 사용자가 입력한 품 대신 보정한 품까지 상의를 펼친다", () => {
+    const report = inspectStudioVrmGarmentFit({
+      top: equip("shirt", { fit: 1.4, fitMode: "manual" }),
+      outer: equip("cardigan", { fit: 0.8, fitMode: "auto" }),
+    }, BROAD_METRICS);
+    const outer = report.slots.outer;
+    if (!outer) throw new Error("가디건의 실측 결과가 없습니다.");
+    expect(outer.effectiveFit).toBeGreaterThan(0.8);
+    expect(outer.effectiveFit).toBeLessThan(1.4);
+    expect(report.slots.top?.effectiveFit).toBe(outer.effectiveFit);
+    expect(report.slots.top?.estimatedBodyClearanceM).toBeCloseTo(cutClearance("shirt", BROAD_METRICS, outer.effectiveFit), 6);
+  });
+
+  it("탱크톱의 진동을 재단한 뒤에도 실측 몸판의 여유를 사용한다", () => {
+    const top = equip("tank", { fit: 0.8, fitMode: "manual" });
+    const report = inspectStudioVrmGarmentFit({ top }, BROAD_METRICS);
+    expect(report.slots.top?.estimatedBodyClearanceM).toBeCloseTo(cutClearance("tank", BROAD_METRICS, 0.8), 6);
+    expect(report.issues.some(issue => issue.code === "body-clearance")).toBe(false);
+  });
 
   it("보고서의 몸 여유가 재단이 실제로 남긴 여유와 같다", () => {
     for (const fit of [WARDROBE_FIT_MIN, 1, WARDROBE_FIT_MAX]) {

@@ -1215,9 +1215,8 @@ export function measuredTorsoClearanceM(
   let narrowest = Infinity;
 
   for (const part of parts) {
-    if (part.shape.kind !== "lathe" || part.shape.detail) continue;
-    // 실측으로 재단된 파츠만 잰다: 몸통 셸(링마다 depth)과 골반 드레이프(치마). 나머지 파츠는
-    // 여전히 골격 반경을 쓰므로 여기서 재면 실측이 아닌 값을 실측인 척하게 된다.
+    if (part.shape.kind !== "lathe" || (part.shape.detail && part.shape.detail !== "tank-body")) continue;
+    // 민소매는 진동을 판 몸판이 실측 단면이다. 덧댄 장식과 골격 기준 파츠는 빼고 잰다.
     const measuredShell = part.bone === "spine"
       && part.shape.profile.some((ring) => ring.depth !== undefined);
     const measuredDrape = part.bone === "hips" && part.skinMode === "lower-body-drape";
@@ -1295,10 +1294,12 @@ export function measuredLimbClearanceM(
   return Number.isFinite(narrowest) ? narrowest : null;
 }
 
-/**
- * 아이템 + 실측 치수 → 본 부착 파츠 스펙 목록.
- * fit은 반경(품)에만 적용되어 길이는 체형을 따른다.
- */
+/** 실측 상의는 겉옷의 품 안에 넣되 사용자가 저장한 값은 유지한다. */
+export function resolveWardrobeLayerFit(metrics: WardrobeMetrics, fit: number, outerFit?: number): number {
+  return metrics.torso && outerFit !== undefined ? Math.min(clampFit(fit), clampFit(outerFit)) : clampFit(fit);
+}
+
+/** 품은 반경에만 적용하고 각 파츠의 길이는 체형에 맞춘다. */
 export function buildGarmentParts(
   itemId: string, metricsRaw: WardrobeMetrics, fit = 1, adjacent?: { itemId: string; effectiveFit: number },
 ): GarmentPart[] {
@@ -1309,8 +1310,7 @@ export function buildGarmentParts(
   const tucked = under && ["coat", "labcoat", "robe", "armor"].includes(under.itemId);
   // 운동복은 다리를 높이 들었을 때도 허벅지 쪽으로 내려가지 않게 골반선에서 마친다.
   const hem = def.id === "tank" && m.torso ? 1.16 : tucked && m.torso ? 1.6 : 2.4;
-  // 겉옷 안에서 접힌 천은 보이는 쪽의 품 안에 넣되 사용자가 저장한 값은 바꾸지 않는다.
-  const f = under && m.torso ? Math.min(clampFit(fit), clampFit(under.effectiveFit)) : clampFit(fit);
+  const f = resolveWardrobeLayerFit(m, fit, under?.effectiveFit);
   const cut = garmentCut(m, def.fitProfile);
   // 실측이 없으면 진동을 덮을 요크도 없다 — 소매는 예전처럼 어깨 관절에서 시작한다.
   const armSeat = m.torso ? ARMHOLE_SEAT_RATIO : 0;

@@ -31,6 +31,7 @@ import { useStudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
 import { useStudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
 import { useStudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
 import { useStudioStageFramingPreviews } from "./useStudioStageFramingPreviews";
+import { readStageFramingTrack } from "./studio-stage-framing-viewport";
 import { stageCaptureDisplayHold } from "./studio-bg3d-render-policy";
 import { useStudioBg3dOutputPreview } from "./useStudioBg3dOutputPreview";
 import { useStudioBg3dSmartPlacement } from "./useStudioBg3dSmartPlacement";
@@ -429,7 +430,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     ...thumbnailInput,
     photos: {
       ...thumbnailInput,
-      readTrack: () => h.mainViewTrackRef.current?.getBoundingClientRect() ?? null,
+      readTrack: () => readStageFramingTrack(h.mainViewTrackRef.current),
       ready: () => !h.insertBlocked && !h.isRestoringScene && !h.lineArtPreview && !h.isTransforming && !h.placementActive
         && !h.isUploadingModel && !h.cameraLensGestureBeforeViewRef.current && !h.ltGradeDocumentGestureRef?.current
         && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current && !h.destructiveMutationGuardRef.current.blocksClose

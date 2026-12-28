@@ -198,7 +198,21 @@ describe("저장한 캐릭터 변형에서 외형만 적용", () => {
     });
   });
 
-  it("의상과 맞지 않는 부위 색·겹쳐 입기·잘못된 무늬는 거절해도 저장한 헤어는 독립적으로 쓸 수 있다", () => {
+  it("저장한 변형의 옷만 불러올 때 안쪽 셔츠와 품도 같은 실행 취소 단위로 복원한다", () => {
+    const saved = styledVariant();
+    const top = { itemId: "shirt", innerColor: "#7799cc", regions: {},
+      tailoring: { fit: 1.08, fitMode: "manual", fabricId: "satin" } } as const;
+    const garments = { slots: { ...saved.look.garments?.slots, top }, costume: {} };
+    const { authority, apply } = setup(styledShot(), { ...saved, look: { ...saved.look, garments } });
+    expect(apply("outfit")).toBe("applied");
+    expect(authority.getSnapshot().document.look.garments?.slots.top).toEqual(top);
+    expect(authority.undo()).toBe(true);
+    expect(authority.getSnapshot().document.look.garments).toBeUndefined();
+    expect(authority.redo()).toBe(true);
+    expect(authority.getSnapshot().document.look.garments?.slots.top).toEqual(top);
+  });
+
+  it("의상과 맞지 않는 부위 색·복원 정보 없는 겹쳐 입기·잘못된 무늬는 거절해도 저장한 헤어는 독립적으로 쓸 수 있다", () => {
     const saved = styledVariant();
     const { source, owner, apply, h } = setup(styledShot(), saved);
     Object.assign(h, { wardrobeState: { outer: { itemId: "blazer" }, top: { itemId: "shirt" } } });

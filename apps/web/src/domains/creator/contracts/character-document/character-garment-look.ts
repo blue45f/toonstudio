@@ -62,9 +62,20 @@ export type CostumeRegionStyles = Readonly<Record<string, CostumeRegionStyle>>;
 export const GARMENT_LOOK_SLOTS = ["outer", "top", "bottom", "shoes"] as const;
 export type GarmentLookSlot = (typeof GARMENT_LOOK_SLOTS)[number];
 
-/** 캐릭터 문서 V3 `look.garments`. 영역 값은 그 슬롯에 같은 옷(`itemId`)을 입었을 때만 적용한다. */
+/** 대표 카드와 팔레트에 없는 값만 실제 입은 옷에 묶어 둔다. */
+export interface CharacterGarmentSlot {
+  readonly itemId: string;
+  readonly regions: GarmentRegionStyles;
+  /** 겉옷 밑의 상의가 별도로 입혀졌을 때만 기록한다. */
+  readonly innerColor?: string;
+  /** 옷을 벗을 때 되살릴 모델 원본 상의·하의 색. */
+  readonly originalColor?: string;
+  readonly tailoring?: { readonly fit: number; readonly fitMode: "auto" | "manual"; readonly fabricId: string };
+}
+
+/** 캐릭터 문서 V3 `look.garments`. 같은 옷(`itemId`)에만 부위와 맞춤 값을 적용한다. */
 export interface CharacterGarmentLookV3 {
-  readonly slots: Readonly<Partial<Record<GarmentLookSlot, { readonly itemId: string; readonly regions: GarmentRegionStyles }>>>;
+  readonly slots: Readonly<Partial<Record<GarmentLookSlot, CharacterGarmentSlot>>>;
   readonly costume: CostumeRegionStyles;
 }
 
@@ -206,12 +217,23 @@ export function costumeRegionStylesToList(styles: CostumeRegionStyles | undefine
 export function sanitizeCharacterGarmentLook(raw: unknown): CharacterGarmentLookV3 | undefined {
   if (!isRecord(raw)) return undefined;
   const slotsRaw = isRecord(raw.slots) ? raw.slots : {};
-  const slots: Partial<Record<GarmentLookSlot, { itemId: string; regions: GarmentRegionStyles }>> = {};
+  const slots: Partial<Record<GarmentLookSlot, CharacterGarmentSlot>> = {};
   for (const slot of GARMENT_LOOK_SLOTS) {
     const entry = slotsRaw[slot];
     if (!isRecord(entry) || typeof entry.itemId !== "string" || !ITEM_ID.test(entry.itemId)) continue;
     const regions = sanitizeGarmentRegionStyles(entry.regions);
-    if (regions) slots[slot] = { itemId: entry.itemId, regions };
+    const innerColor = slot === "top" ? normalizeGarmentHex(entry.innerColor) : null;
+    const originalColor = slot !== "shoes" && !innerColor ? normalizeGarmentHex(entry.originalColor) : null;
+    const sizing = entry.tailoring;
+    const tailoring: CharacterGarmentSlot["tailoring"] = isRecord(sizing)
+      && typeof sizing.fit === "number" && sizing.fit >= 0.8 && sizing.fit <= 1.4
+      && (sizing.fitMode === "auto" || sizing.fitMode === "manual")
+      && typeof sizing.fabricId === "string" && ITEM_ID.test(sizing.fabricId)
+      ? { fit: sizing.fit, fitMode: sizing.fitMode, fabricId: sizing.fabricId } : undefined;
+    if (regions || innerColor || originalColor || tailoring) slots[slot] = {
+      itemId: entry.itemId, regions: regions ?? {},
+      ...(innerColor ? { innerColor } : {}), ...(originalColor ? { originalColor } : {}), ...(tailoring ? { tailoring } : {}),
+    };
   }
   const costume = sanitizeCostumeRegionStyles(raw.costume) ?? {};
   if (Object.keys(slots).length === 0 && Object.keys(costume).length === 0) return undefined;

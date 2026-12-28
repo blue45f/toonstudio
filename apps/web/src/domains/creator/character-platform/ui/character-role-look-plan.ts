@@ -138,9 +138,6 @@ export function planCharacterRoleLook(
     { kind: "forge-face", face: look.face },
     { kind: "forge-hair", hair: { ...look.hair, accentMode: undefined, accentColor: undefined } },
   ];
-  const garments = { ...document.look.garments?.slots };
-  // 상의와 겉옷은 하나의 표시 칸을 공유한다. 벗은 옷의 배색이 새 조합에 남지 않아야 한다.
-  delete garments[look.top.slot === "outer" ? "top" : "outer"];
   for (const slot of outfitSlots) {
     const item = look[slot];
     const entry = findCharacterSlotEntry(`${slot}:${item.itemId}`);
@@ -150,11 +147,17 @@ export function planCharacterRoleLook(
     const plan = planCharacterSlotApply(entry, profile, { snapshot, handSide: snapshot.handSide });
     if (plan.availability.status !== "available") throw new Error("모델의 의상 치수를 확인해 주세요.");
     steps.push(...plan.steps);
-    garments[entry.apply.slot] = { itemId: item.itemId, regions: item.regions };
   }
   const equipped = base.recipe.accessories.some(selection => selection.entryId === accessory.id);
   if (!equipped) steps.push({ kind: "prop-add", ...look.accessory, ...(clipSide ? { clipSide } : {}) });
   const dressed = planCharacterDocumentSteps(base, profile, snapshot.handSide, steps, palette(look, profile));
+  // 배역의 부위별 배색을 입혀도 같은 옷의 맞춤과 모델 원본 색은 그대로 둔다.
+  const garments = { ...dressed.look.garments?.slots };
+  delete garments[look.top.slot === "outer" ? "top" : "outer"];
+  for (const key of outfitSlots) {
+    const slot = key === "top" ? look.top.slot : key;
+    garments[slot] = { ...garments[slot], itemId: look[key].itemId, regions: look[key].regions };
+  }
   const accessories = dressed.recipe.accessories.map(selection => {
     if (selection.entryId !== accessory.id || !Object.keys(selection.overrides ?? {}).length) return selection;
     const items = readCharacterAccessoryItems(selection);

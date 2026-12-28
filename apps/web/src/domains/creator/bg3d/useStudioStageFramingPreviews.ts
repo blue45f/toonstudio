@@ -8,6 +8,7 @@ import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-hi
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import { STUDIO_BG3D_SHOT_THUMBNAIL_MAX_COUNT, STUDIO_BG3D_SHOT_THUMBNAIL_SIZE, StudioBg3dShotThumbnailCache } from "./studio-bg3d-shot-thumbnail-cache";
 import type { StageFramingPhotoRequest } from "./studio-stage-framing-photos";
+import type { StageFramingTrack } from "./studio-stage-framing-viewport";
 import type { StudioBg3dShotThumbnailsInput } from "./useStudioBg3dShotThumbnails";
 
 export type StudioStageFrameCopy = (source: HTMLCanvasElement, renderedCamera: Camera) => "retry" | void;
@@ -15,7 +16,7 @@ export type StudioStageFrameCopy = (source: HTMLCanvasElement, renderedCamera: C
 type PhotoPorts = Pick<StudioBg3dShotThumbnailsInput, "readCanonical" | "acquireGpuLease" | "acquireCharacterAuthority"
   | "verifyCharacterAuthority" | "setCapturing" | "deviceSignals" | "recoveryCeiling"> & {
   readonly ready: () => boolean;
-  readonly readTrack: () => { width: number; height: number } | null;
+  readonly readTrack: () => StageFramingTrack | null;
 };
 type Input = Pick<StudioBg3dShotThumbnailsInput, "open" | "sessionKey" | "sessionRef" | "isSessionCurrent" | "busy"
   | "immersive" | "quadView" | "sceneRef" | "document" | "revision" | "viewportRef" | "captureRef" | "captureInFlightRef" | "pendingCameraRef">

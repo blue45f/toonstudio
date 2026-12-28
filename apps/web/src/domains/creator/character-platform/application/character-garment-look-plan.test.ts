@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { characterGarmentLookKey } from "../../contracts/character-document/character-garment-look";
 import { applyWardrobeRegionStyle } from "../../vrm/studio-vrm-wardrobe-regions";
-import { createWardrobeEquip, type WardrobeState } from "../../vrm/studio-vrm-wardrobe";
+import { createWardrobeEquip, parseWardrobe, serializeWardrobe, type WardrobeState } from "../../vrm/studio-vrm-wardrobe";
 import { parseCharacterDocumentV3, serializeCharacterDocumentV3, validateCharacterDocumentV3 } from "../document/character-document-document";
 import { readCharacterProjectArchive } from "../project/character-project-archive-read";
 import { writeCharacterProjectArchive } from "../project/character-project-archive-write";
@@ -12,7 +12,9 @@ import { describeCharacterProjectModelLicense } from "../project/character-proje
 import { FIXTURE_DOCUMENT_ID, FIXTURE_MODEL_ID, fixtureDocument, fixtureModelBytes } from "../project/character-project.test-fixture";
 import { inspectVrmGlbBytes } from "../../vrm/vrm-library";
 
-import { planCharacterGarmentLookApply, projectCharacterGarmentLook } from "./character-garment-look-plan";
+import {
+  characterWardrobeFromCards, planCharacterGarmentLookApply, planCharacterWardrobeRestore, projectCharacterGarmentLook,
+} from "./character-garment-look-plan";
 
 import type { CostumeState } from "../../vrm/studio-vrm-costume";
 
@@ -31,6 +33,27 @@ function blazerWithRegions(): WardrobeState {
 const COSTUME: CostumeState = { hidden: [], recolor: {}, regions: { "Cloth_Top#m1": { color: "#ff0000", label: "안감" } } };
 
 describe("G09 캐릭터 문서 look.garments", () => {
+  it("배경에 배치한 인물과 저장한 원고의 겹쳐 입기·품·원단이 일치하며 두 번 복원해도 추가로 바뀌지 않는다", () => {
+    const cardigan = createWardrobeEquip("cardigan");
+    if (!cardigan) throw new Error("가디건 누락");
+    const wardrobe: WardrobeState = {
+      outer: { ...cardigan, fit: 1.17 },
+      top: { itemId: "shirt", color: "#714338", fit: 1.08, fitMode: "manual", fabricId: "satin", regions: { collar: { color: "#725259" } } },
+    };
+    const garments = projectCharacterGarmentLook(wardrobe, COSTUME, { tops: "#223344" });
+    const original = fixtureDocument();
+    const document = validateCharacterDocumentV3({ ...original, look: { ...original.look, garments } });
+    const saved = parseCharacterDocumentV3(JSON.parse(serializeCharacterDocumentV3(document)));
+    const cards = { outer: cardigan };
+    const restored = characterWardrobeFromCards(cards, saved.look.garments);
+    expect(saved.look.garments?.slots.outer?.originalColor).toBe("#223344");
+    expect(restored).toEqual(wardrobe);
+    expect(restored).toEqual(parseWardrobe(serializeWardrobe(wardrobe)));
+    expect(planCharacterWardrobeRestore(cards, restored)).toEqual(wardrobe);
+    expect(planCharacterWardrobeRestore(restored, restored)).toBeNull();
+    expect(planCharacterWardrobeRestore(restored, cards)).toEqual(cards);
+  });
+
   it("편집기 상태를 문서로 투영하고, V3 검증 · 직렬화 · 파싱을 그대로 지난다", () => {
     const garments = projectCharacterGarmentLook(blazerWithRegions(), COSTUME);
     expect(garments?.slots.outer?.itemId).toBe("blazer");

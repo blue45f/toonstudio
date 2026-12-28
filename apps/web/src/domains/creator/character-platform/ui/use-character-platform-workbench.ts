@@ -353,7 +353,7 @@ export function useCharacterPlatformWorkbench(
       ? h.bodyRotation + modelBaseYaw : null;
     const rotation = yaw === null ? captured.root.rotation
       : new Quaternion().setFromEuler(new Euler(0, yaw, 0)).toArray();
-    const garments = projectCharacterGarmentLook(h.wardrobeState, h.costumeState);
+    const garments = projectCharacterGarmentLook(h.wardrobeState, h.costumeState, h.customColors);
     // 호스트 이력 바인딩의 눈 하이라이트(문서 권한 모드의 런타임 바인딩에는 없다).
     const eyeHighlight = binding.snapshot.eyeHighlight;
     return validateCharacterDocumentV3({
@@ -370,7 +370,7 @@ export function useCharacterPlatformWorkbench(
         },
       },
     });
-  }, [document, authoredFingers, presetHands, forge, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, binding.snapshot.eyeHighlight]);
+  }, [document, authoredFingers, presetHands, forge, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, h.customColors, binding.snapshot.eyeHighlight]);
   const sourceFingerprint = useMemo(() => JSON.stringify({
     model: documentV3Projection.model,
     compatibility: documentV3Projection.compatibility,

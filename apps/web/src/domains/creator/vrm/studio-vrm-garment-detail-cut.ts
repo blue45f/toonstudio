@@ -46,8 +46,8 @@ export function everydayPanels(itemId: string, shell: GarmentPart): GarmentPart[
       return [shell, panel(shell, "dress-collar", "collar", "#fff0e0"),
         panel(shell, "dress-sash", "belt", "#9a5960")];
     case "tank":
-      return [panel(shell, "tank-body", "body"), panel(shell, "armhole-inset", "strap", "#364660"),
-        panel(shell, "scoop-binding", "collar", "#f4f1e9"), panel(shell, "shoulder-straps", "collar", "#f4f1e9"),
+      return [panel(shell, "tank-body", "body"), panel(shell, "armhole-inset", "body", "#364660"),
+        panel(shell, "scoop-binding", "collar", "#f4f1e9"), panel(shell, "shoulder-straps", "strap", "#f4f1e9"),
         panel(shell, "knit-hem", "hem")];
     default:
       return [shell];

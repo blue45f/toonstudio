@@ -1,4 +1,5 @@
 import { createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot } from "./studio-bg3d-capture-background";
+import { StudioBg3dCaptureFrameChangedError } from "./studio-bg3d-capture-frame-view-offset";
 import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";
 import { resolveStudioBg3dShotCaptureSize } from "./studio-bg3d-lt-capture-size";
 import { applyStudioBg3dShot, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
@@ -6,7 +7,8 @@ import { studioBg3dCapturedCharacterDigest, type StudioBg3dSharedCharacterCaptur
 import { STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION } from "./studio-bg3d-shot-batch-limits";
 import { studioBg3dShotBatchNeedsDepth } from "./studio-bg3d-shot-batch-pass-catalog";
 import { StudioBg3dShotBatchPlanError } from "./studio-bg3d-shot-batch-plan-error";
-import { STUDIO_BG3D_SHOT_FRAMING_PROFILE, STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
+import { STUDIO_BG3D_SHOT_FRAMING_PROFILE, STUDIO_STAGE_AUTO_FRAMING_PROFILE, STUDIO_STAGE_SHOT_FRAMING_PROFILE,
+  type StudioBg3dShotFramingOwner } from "./studio-bg3d-shot-framing-contract";
 import { assertStudioBg3dShotPsdCaptureSupported } from "./studio-bg3d-shot-output-contract";
 import { freezeStudioBg3dShotAnimationsForBatch } from "./studio-bg3d-shot-runtime";
 import { stageShotPsdHeight } from "./studio-stage-shot-file";
@@ -16,12 +18,20 @@ import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-bat
 import type { StudioBg3dShotBatchCaptureSpecInput, StudioBg3dShotBatchRecoveryScope } from "./studio-bg3d-shot-batch-plan";
 import type { StudioBg3dShotBatchRuntime } from "./studio-bg3d-shot-batch-runtime-loader";
 
+/** 고정 캔버스의 크기가 같아도 바깥 패널만 리사이즈되면 화면 맞춤 구도는 바뀐다. */
+export function assertStageFramingViewport(owner: StudioBg3dShotFramingOwner | undefined,
+  readAspect: StudioBg3dShotBatchExportRunContext["readStageAutomaticAspect"]) {
+  if (owner?.framingProfileId === STUDIO_STAGE_AUTO_FRAMING_PROFILE && readAspect?.() !== owner.exportAspectRatio) {
+    throw new StudioBg3dCaptureFrameChangedError();
+  }
+}
+
 /** 촬영하기 전에 각 컷의 비율, 실제 픽셀 크기와 복구할 때 비교할 렌더링 조건을 확정한다. */
 export async function planStudioBg3dBatchCapture({
   ctx, runtime, planningAdapter, sourceSize, currentDocument, batchSourceRevision, recoveryScope, sharedCharacterAuthorityLease,
 }: {
   ctx: Pick<StudioBg3dShotBatchExportRunContext, "deviceSignals" | "recoveryCeiling" | "markedFramingExport" | "currentSceneFile"
-    | "shotBatchExportHeight" | "selectedShotBatchPasses" | "shotBatchSelectedIds" | "shotBatchIncludeContactSheet" | "shotBatchIncludeLayeredPsd">;
+    | "readStageAutomaticAspect" | "shotBatchExportHeight" | "selectedShotBatchPasses" | "shotBatchSelectedIds" | "shotBatchIncludeContactSheet" | "shotBatchIncludeLayeredPsd">;
   runtime: StudioBg3dShotBatchRuntime;
   planningAdapter: StudioBg3dCaptureAdapter;
   sourceSize: StudioBg3dCaptureSize;
@@ -35,6 +45,12 @@ export async function planStudioBg3dBatchCapture({
     studioBg3dBatchOutputPixelBudget, studioBg3dBatchNeedsTiles, studioBg3dTilePipelineId, STUDIO_BG3D_TILED_PNG_PROFILE,
     createStudioBg3dShotBatchPlan } = runtime;
   const shots = currentDocument.shots ?? [];
+  const stage = ctx.markedFramingExport && !ctx.currentSceneFile;
+  const useAutomatic = stage && shots.some(shot => shotBatchSelectedIds.includes(shot.id) && (
+    shot.output?.exportAspectRatio === null || (shot.output?.exportAspectRatio === undefined && currentDocument.output.exportAspectRatio == null)
+  ));
+  const automaticAspect = useAutomatic ? ctx.readStageAutomaticAspect?.() : undefined;
+  if (automaticAspect === null) throw new StudioBg3dCaptureFrameChangedError();
   const captureQuality = resolveStudioBg3dDeviceQuality({
     document: currentDocument,
     mode: "capture",
@@ -53,7 +69,7 @@ export async function planStudioBg3dBatchCapture({
     const size = resolveStudioBg3dShotCaptureSize({
       sourceWidth: sourceSize.width,
       sourceHeight: sourceSize.height,
-      exportAspectRatio: applied.output.exportAspectRatio,
+      exportAspectRatio: applied.output.exportAspectRatio ?? automaticAspect,
       requestedHeight,
       maxPixels,
       maxEdge: STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION,
@@ -107,8 +123,9 @@ export async function planStudioBg3dBatchCapture({
         deviceProfile: captureQuality.profile,
         textureScale: captureQuality.textureScale,
         lodBias: captureQuality.lodBias,
-        framingProfileId: ctx.markedFramingExport && !ctx.currentSceneFile
-          ? STUDIO_STAGE_SHOT_FRAMING_PROFILE : STUDIO_BG3D_SHOT_FRAMING_PROFILE,
+        framingProfileId: automaticAspect !== undefined ? STUDIO_STAGE_AUTO_FRAMING_PROFILE
+          : stage ? STUDIO_STAGE_SHOT_FRAMING_PROFILE : STUDIO_BG3D_SHOT_FRAMING_PROFILE,
+        ...(automaticAspect !== undefined && { exportAspectRatio: automaticAspect }),
         ltPipelineId: planningAdapter.createTiledCapture ? studioBg3dTilePipelineId(captureQuality.maxRenderPixels) : STUDIO_BG3D_SHOT_BATCH_LT_PIPELINE_V1,
         pngEncodingId: planningAdapter.createTiledCapture ? STUDIO_BG3D_TILED_PNG_PROFILE : STUDIO_BG3D_SHOT_BATCH_PNG_ENCODING_V1,
         psdEncodingId: STUDIO_BG3D_SHOT_BATCH_PSD_ENCODING_V1,
