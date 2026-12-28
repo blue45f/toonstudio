@@ -1,5 +1,6 @@
-import { Box3, Matrix4, Mesh, Plane, SkinnedMesh, Triangle, Vector3 } from "three";
+import { Box3, Matrix3, Matrix4, Mesh, Plane, SkinnedMesh, Triangle, Vector3 } from "three";
 
+import { PENCIL_BARREL_RADIUS, PENCIL_ERASER_END, PENCIL_GRAPHITE_END, PENCIL_SHARPENED_START } from "./studio-vrm-pencil";
 import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -9,6 +10,22 @@ type ConvexSolid = { bounds: Box3; planes: Plane[] };
 export type GripMeshSolid = { bounds: Box3; intersects: (triangle: Triangle, offset: Vector3) => boolean };
 export type GripBodyCollisionSolid = ConvexSolid | GripMeshSolid;
 type BodyFace = { triangle: Triangle; bounds: Box3 };
+
+/** 몸통·금속 띠를 감싼 12개 평면과 흑연 끝까지 좁아지는 단면을 사용한다. */
+export function pencilClearanceSolid(scale: number): GripBodyCollisionSolid {
+  const margin = 0.0008 / scale;
+  const radius = PENCIL_BARREL_RADIUS + margin;
+  const top = PENCIL_GRAPHITE_END + margin;
+  const bottom = PENCIL_ERASER_END - margin;
+  const taper = PENCIL_BARREL_RADIUS / (PENCIL_GRAPHITE_END - PENCIL_SHARPENED_START);
+  const planes = [new Plane(new Vector3(0, -1, 0), bottom), new Plane(new Vector3(0, 1, 0), -top)];
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI / 6, x = Math.cos(angle), z = Math.sin(angle);
+    planes.push(new Plane(new Vector3(x, 0, z), -radius));
+    planes.push(new Plane(new Vector3(x, taper, z), -taper * PENCIL_GRAPHITE_END - margin).normalize());
+  }
+  return { planes, bounds: new Box3(new Vector3(-radius, bottom, -radius), new Vector3(radius, top, radius)) };
+}
 
 /** 원본 양장본은 모서리가 둥근 볼록 부품으로 만들어졌으므로 삼각형 면 평면들의 교집합이 실제 내부다. */
 export function* bookSolids(root: Object3D) {
@@ -210,23 +227,17 @@ export function* gripBodySurface(vrm: VRM, inverseGrip: Matrix4, region: Box3, i
   return yield* indexSurface(yield* bodyFaces(vrm, inverseGrip, region, includeClothes));
 }
 
-/** 손목을 축으로 책을 돌린 좌표계에서 같은 허벅지 삼각형을 비교한다. */
-export function* turnGripBodySurface(surface: GripBodySurface, pivot: Vector3, rotation: Quaternion) {
-  const cache = new Map<Vector3, Vector3>();
-  const rotated = (point: Vector3) => {
-    let result = cache.get(point);
-    if (!result) {
-      result = point.clone().sub(pivot).applyQuaternion(rotation).add(pivot);
-      cache.set(point, result);
-    }
-    return result;
-  };
-  const faces: BodyFace[] = [];
-  let remaining = 0;
-  for (const { triangle } of surface.faces) {
-    if (remaining-- <= 0) { remaining = 96; yield; }
-    const t = new Triangle(rotated(triangle.a), rotated(triangle.b), rotated(triangle.c));
-    faces.push({ triangle: t, bounds: new Box3().setFromPoints([t.a, t.b, t.c]) });
-  }
-  return yield* indexSurface(faces);
+/** 몸 전체를 다시 돌려 색인하는 대신 손목을 기준으로 소품의 평면만 옮긴다. */
+export function turnGripSolids(solids: readonly GripBodyCollisionSolid[], pivot: Vector3, turn: Quaternion) {
+  const transform = new Matrix4().makeRotationFromQuaternion(turn);
+  transform.setPosition(pivot.clone().sub(pivot.clone().applyQuaternion(turn)));
+  const axes = new Matrix3().setFromMatrix4(transform);
+  return solids.map(solid => {
+    // 회전 후보는 볼록한 책과 연필만 사용한다. 오목한 컵의 손잡이는 이동만 허용한다.
+    if ("intersects" in solid) throw new Error("손목 회전에는 볼록한 소품이 필요합니다.");
+    return {
+      bounds: solid.bounds.clone().applyMatrix4(transform),
+      planes: solid.planes.map(plane => plane.clone().applyMatrix4(transform, axes)),
+    };
+  });
 }

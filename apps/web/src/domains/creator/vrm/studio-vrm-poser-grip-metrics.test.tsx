@@ -6,6 +6,7 @@ import { act, renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
+import { acquireStudioVrmPropAsset } from "./studio-vrm-prop-asset-runtime";
 import { useStudioVrmIdleGripClearance } from "./use-studio-vrm-idle-grip-clearance";
 import { createPropInstance, type PropInstance } from "./studio-vrm-props";
 import { useStudioVrmPoserBroadcast } from "./useStudioVrmPoserBroadcast";
@@ -22,7 +23,7 @@ vi.mock("./studio-vrm-idle-grip-body-clearance", () => ({
   idleGripClearanceItems: (items: readonly PropInstance[]) => items,
 }));
 vi.mock("./studio-vrm-prop-asset-runtime", () => ({
-  acquireStudioVrmPropAsset: () => new Promise(() => {}),
+  acquireStudioVrmPropAsset: vi.fn(() => new Promise(() => {})),
 }));
 
 it("같은 리그에서 책과 머그를 장착하고 캡처 상태를 갱신해도 진행 중인 파지의 리그 측정값을 보존한다", () => {
@@ -67,14 +68,21 @@ it("소품 준비 중 캡처 상태 갱신은 같은 요청을 유지하고 사�
   act(() => { result.current.setVrmPropItems([book, mug]); });
   const capture = pendingStudioVrmGripSettlement(model);
   if (!capture) throw new Error("소품을 장착하면 캡처가 파지를 기다려야 합니다.");
+  const lastLoad = () => vi.mocked(acquireStudioVrmPropAsset).mock.calls.at(-1)?.[2]?.signal;
+  const initial = lastLoad();
   const cancelled = vi.fn();
   const observed = capture.catch(cancelled);
   await act(async () => { result.current.setError("캡처 상태 갱신"); });
   expect(cancelled).not.toHaveBeenCalled();
+  expect(initial?.aborted).toBe(false);
   await act(async () => { result.current.setBodyScale({ height: 1.2, width: 1 }); });
   await observed;
   expect(cancelled).toHaveBeenCalledWith(expect.objectContaining({ name: "AbortError" }));
+  expect(initial?.aborted).toBe(true);
+  const resized = lastLoad();
+  expect(resized?.aborted).toBe(false);
   unmount();
+  expect(resized?.aborted).toBe(true);
 });
 
 it("캡처 상태 변경에도 양손 소품의 그립 입력을 유지하고 실제 손가락 편집은 반영한다", () => {

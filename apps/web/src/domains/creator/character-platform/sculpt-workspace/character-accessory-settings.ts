@@ -6,6 +6,7 @@ import {
   createPropInstance, inspectVrmPropsDocumentForProjection, paintedVrmPropOriginalId,
   paintedVrmPropRevisionId, serializeVrmProps, VRM_PROPS_VERSION,
 } from "../../vrm/studio-vrm-props";
+import { keepHandSelectionOnAccessoryRestore } from "./character-saved-hand-props";
 import { findCharacterSlotEntry, listCharacterSlotEntries } from "./character-sculpt-catalog";
 
 import type { CharacterSlotSelectionV2 } from "../document/character-document";
@@ -24,6 +25,9 @@ type PropStep = Extract<CharacterApplyStep, { kind: "prop-add" }>;
 
 // 같은 카드를 여러 개 착용할 수 있다. 원고의 단일 값 override에는 기존 소품 직렬화 형식을 그대로 담는다.
 const ACCESSORY_INSTANCES = "accessory.instances";
+
+// 카드로 새로 붙인 장식은 첫 적용 때만 선택한다. 이력 재생이나 저장한 원고에는 선택 의도를 남기지 않는다.
+const pendingAccessorySelections = new WeakSet<Selection>();
 
 export function characterAccessoryEntry(propId: string) {
   const original = paintedVrmPropOriginalId(propId);
@@ -102,7 +106,9 @@ function replaceOccupiedClips(selections: Selection[], placed: PropInstance): Se
 
 export function addCharacterAccessory(selections: Selection[], selection: Selection, step: PropStep): Selection[] {
   const item = createCharacterProp(step);
-  return [...replaceOccupiedClips(selections, item), withInstances(selection, [item])];
+  const added = withInstances(selection, [item]);
+  pendingAccessorySelections.add(added);
+  return [...replaceOccupiedClips(selections, item), added];
 }
 
 function accessoryPatch(active: PropInstance, edit: Exclude<CharacterAccessoryEdit, { kind: "remove" }>): Partial<PropInstance> | null {
@@ -229,9 +235,12 @@ export function applyCharacterPropAdd(host: StudioVrmPoserHost, step: PropStep) 
     const items: readonly PropInstance[] = host.vrmPropItems ?? [];
     const previous = items.filter(item => paintedVrmPropOriginalId(item.propId) === step.propId);
     host.setVrmPropItems((all: PropInstance[]) => replaceCharacterAccessoryItems(all, step.propId, next));
-    if (!previous.length || (previous.some(item => item.uid === host.selectedVrmPropUid) && !next.some(item => item.uid === host.selectedVrmPropUid))) {
+    const selected = items.find(item => item.uid === host.selectedVrmPropUid);
+    const keepHand = !pendingAccessorySelections.has(step.selection) && keepHandSelectionOnAccessoryRestore(items, selected);
+    if ((!previous.length && !keepHand) || (selected && previous.includes(selected) && !next.some(item => item.uid === selected.uid))) {
       host.setSelectedVrmPropUid(next[0].uid);
     }
+    pendingAccessorySelections.delete(step.selection);
   } else if (step.color || (isStudioVrmHairClip(step.propId) && typeof host.setVrmPropItems === "function")) {
     const instance = createCharacterProp(step);
     host.setVrmPropItems?.((prev: PropInstance[]) => insertStudioVrmProp(prev, instance));

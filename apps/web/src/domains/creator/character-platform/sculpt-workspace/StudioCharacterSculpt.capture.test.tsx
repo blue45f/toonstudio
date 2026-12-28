@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { createPropInstance, type PropInstance } from "../../vrm/studio-vrm-props";
 import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
 import { attachCharacterDrawing } from "../document/character-drawing-snapshot";
 import { fixtureDocument } from "../project/character-project.test-fixture";
@@ -26,7 +27,13 @@ const fixture = (() => {
       get persistenceError() { return storage.error; },
     }] as const;
   }));
-  const host = { setError: vi.fn(), canUndo: false, activeModelId: modelId, libraryEntries: [{ id: modelId, name: "기본 모델", source: "sample" }] };
+  const host = {
+    setError: vi.fn(), canUndo: false, activeModelId: modelId, libraryEntries: [{ id: modelId, name: "기본 모델", source: "sample" }],
+    initialScene: undefined as StudioVrmPoserProps["initialScene"], vrmPropItems: [] as PropInstance[],
+    selectedVrmPropUid: null as string | null, resetFullStateHistory: vi.fn(),
+    setVrmPropItems(items: PropInstance[]) { this.vrmPropItems = items; },
+    setSelectedVrmPropUid(uid: string | null) { this.selectedVrmPropUid = uid; },
+  };
   const binding = { profile: { ...EMPTY_CHARACTER_CAPABILITY_PROFILE, modelId, modelName: "기본 모델" } };
   return { modelId, assets, saveNow, storage, authorities, host, binding, workbench: vi.fn(), capture: vi.fn<(props: StudioVrmPoserProps) => void>() };
 })();
@@ -38,7 +45,11 @@ vi.mock("./character-sculpt-entry", async (importOriginal) => ({
 }));
 
 vi.mock("../../vrm/useStudioVrmPoserController", () => ({
-  useStudioVrmPoserController: (props: StudioVrmPoserProps) => { fixture.capture(props); return fixture.host; },
+  useStudioVrmPoserController: (props: StudioVrmPoserProps) => {
+    fixture.capture(props);
+    fixture.host.initialScene = props.initialScene;
+    return fixture.host;
+  },
 }));
 vi.mock("./useCharacterSculptBinding", () => ({ useCharacterShaperBinding: () => fixture.binding }));
 vi.mock("../ui/use-character-platform-workbench", () => ({
@@ -66,7 +77,66 @@ vi.mock("./StudioCharacterSculptDialog", () => ({
       <button type="button" onClick={h.onClose}>작업실 닫기</button></>,
 }));
 
-afterEach(() => { cleanup(); fixture.storage.error = null; fixture.host.canUndo = false; vi.restoreAllMocks(); });
+afterEach(() => {
+  cleanup(); fixture.storage.error = null; fixture.host.canUndo = false;
+  fixture.host.vrmPropItems = []; fixture.host.selectedVrmPropUid = null;
+  fixture.host.resetFullStateHistory.mockClear();
+  vi.restoreAllMocks();
+});
+
+it("같은 모델의 원고를 바꿔도 다른 인물의 양손과 고급 편집 이력이 따라오지 않는다", async () => {
+  const [first, second] = fixture.assets;
+  if (!first || !second) throw new Error("캐릭터 두 개가 필요합니다.");
+  const pencil = createPropInstance("pencil", "left-pencil");
+  const phone = createPropInstance("smartphone", "right-phone");
+  if (!pencil || !phone) throw new Error("기본 손 소품을 찾을 수 없습니다.");
+  pencil.bone = "leftHand";
+  phone.bone = "rightHand";
+  const host = fixture.host;
+  host.vrmPropItems = [pencil, phone];
+  host.selectedVrmPropUid = pencil.uid;
+  const scene = {
+    ...createDefaultStudioVrmSceneDocument(),
+    model: { source: "bundled" as const, id: fixture.modelId, name: "기본 모델" },
+    characterDocumentId: first.documentId,
+  };
+  const workbench = (initialScene: typeof scene) =>
+    <StudioCharacterShaper open initialScene={initialScene} onInsert={() => true} onClose={() => undefined} />;
+  const view = render(workbench(scene));
+  const choose = async (name: string) => {
+    const button = await screen.findByRole("button", { name });
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-pressed")).toBe("true"));
+  };
+  fixture.saveNow.mockResolvedValueOnce(false);
+  const target = await screen.findByRole("button", { name: second.name });
+  await act(async () => { fireEvent.click(target); });
+  expect(host.vrmPropItems).toEqual([pencil, phone]);
+  expect(host.resetFullStateHistory).not.toHaveBeenCalled();
+  await choose(second.name);
+  expect(host.vrmPropItems).toEqual([]);
+  expect(host.selectedVrmPropUid).toBeNull();
+  expect(host.resetFullStateHistory).toHaveBeenCalledTimes(1);
+  const book = createPropInstance("book", "second-book");
+  if (!book) throw new Error("책 소품을 찾을 수 없습니다.");
+  host.vrmPropItems = [book];
+  host.selectedVrmPropUid = book.uid;
+  view.rerender(workbench(scene));
+  await choose(first.name);
+  expect(host.vrmPropItems).toEqual([pencil, phone]);
+  expect(host.selectedVrmPropUid).toBe(pencil.uid);
+  expect(host.resetFullStateHistory).toHaveBeenCalledTimes(2);
+  await choose(second.name);
+  expect(host.vrmPropItems).toEqual([book]);
+  expect(host.selectedVrmPropUid).toBe(book.uid);
+  // 다른 컷에서 같은 캐릭터를 고를 때 이전 컷의 소품이 새로 생겨서는 안 된다.
+  host.vrmPropItems = [];
+  host.selectedVrmPropUid = null;
+  view.rerender(workbench({ ...scene }));
+  await choose(second.name);
+  expect(host.vrmPropItems).toEqual([]);
+  expect(host.selectedVrmPropUid).toBeNull();
+});
 
 it("같은 모델의 A 저장·B 선택 중에 도착하는 캡처를 거절하고 B의 새 캡처만 배치한다", async () => {
   const [first, second] = fixture.assets;

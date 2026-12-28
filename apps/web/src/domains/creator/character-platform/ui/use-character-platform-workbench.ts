@@ -34,6 +34,7 @@ import {
 } from "../document/character-document-document";
 import { createCurrentStudioWebAuthoringRuntimePlan } from "../../web-runtime/studio-web-authoring-runtime";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
+import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
 import { useCharacterCanonicalParts } from "./use-character-canonical-parts";
 import { loadCharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink-storage";
 import { useCharacterGroomRuntime } from "../groom/use-character-groom-runtime";
@@ -716,7 +717,7 @@ export function useCharacterPlatformWorkbench(
     documentV3,
     authoring: options.documentAuthority ? {
       ...authoring,
-      importJson: async (raw: string) => {
+      importJson: async (raw: string, sessionEdit?: CharacterAuthoringSessionEdit) => {
         try {
           const current = authoring.authority.getSnapshot().document;
           const target = parseCharacterDocumentV3(JSON.parse(raw));
@@ -726,7 +727,7 @@ export function useCharacterPlatformWorkbench(
           setNotice(error instanceof Error ? error.message : "캐릭터 원고를 복원하지 못했어요.");
           return false;
         }
-        return authoring.importJson(raw);
+        return authoring.importJson(raw, sessionEdit);
       },
     } : authoring,
     groom,

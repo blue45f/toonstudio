@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Euler, Quaternion, Vector3 } from "three";
 
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
@@ -15,6 +15,14 @@ import {
 import { planCharacterPoseScreenState } from "./character-pose-host-state";
 import { useCharacterNormalizedFingers } from "./use-character-normalized-fingers";
 import { HAND_COMPARISON_PREFIX } from "./character-hand-comparison";
+import type { CharacterPoseDocumentV3 } from "./character-pose";
+
+/** 소품이 쥐는 마디는 Actor가 그린다. 원고에는 소품을 놓았을 때 돌아갈 손을 그대로 둔다. */
+function poseWithoutAutoGrip(pose: CharacterPoseDocumentV3, grip: StudioVrmPoserHost["autoGripFingerOverrides"]) {
+  if (!grip || !Object.keys(grip).length) return pose;
+  const bones = Object.fromEntries(Object.entries(pose.bones).filter(([name]) => !Object.hasOwn(grip, name)));
+  return { ...pose, bones };
+}
 
 interface PendingPoseEcho {
   readonly request: PoseRuntimeRequest;
@@ -78,7 +86,9 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
   // 손가락만 비교할 때 전신을 다시 적용하면 팔과 머리카락이 움직이고 손이 확대 구도를 벗어난다.
   const pose = authoring.snapshot.previewCommandId?.startsWith(HAND_COMPARISON_PREFIX)
     ? authoring.snapshot.document.pose : displayedPose;
-  useCharacterNormalizedFingers({ vrm: h.vrm, pose: displayedPose, enabled: authoring.hydrated, tracking: Boolean(h.webcamActive) });
+  const fingerPose = useMemo(() => poseWithoutAutoGrip(displayedPose, h.autoGripFingerOverrides),
+    [displayedPose, h.autoGripFingerOverrides]);
+  useCharacterNormalizedFingers({ vrm: h.vrm, pose: fingerPose, enabled: authoring.hydrated, tracking: Boolean(h.webcamActive) });
   // 같은 관절값을 쓰는 프리셋도 원고에서 선택한 이름으로 다시 열려야 한다.
   const poseKey = JSON.stringify({ selected: pose.source === "preset" ? pose.poseId : null, root: pose.root, bones: Object.entries(pose.bones).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) });
   const poseRef = useRef(pose); poseRef.current = pose;
@@ -134,7 +144,7 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
       });
       setRuntimeSyncPending("pose", true);
       setReceipt({ ...activeRequest, status: "pending", error: null });
-      applyCharacterPoseRuntimeV3(runtime, resolvedPose);
+      applyCharacterPoseRuntimeV3(runtime, poseWithoutAutoGrip(resolvedPose, current.autoGripFingerOverrides));
       // 임시 스폰 자세로 정착했던 옷과 머리카락을 원고의 실제 관절·충돌체에서 다시 계산한다.
       if (!current.physicsPreview && !current.webcamActive && !current.idleAnimation) surface.resettlePhysics?.();
       pendingEcho.current = { request: activeRequest, bones: plan.rotations, yOffset: plan.yOffset, root: plan.root, bodyRotation: plan.bodyRotation };

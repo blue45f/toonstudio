@@ -8,6 +8,7 @@ import type {
   PoseBoneMap,
   VrmMaterialFx,
 } from "./studio-vrm-poser-utils";
+import type { AutoGripFingerOverrides } from "./studio-vrm-prop-rig";
 import type { StudioVrmPoseTranslations } from "./studio-vrm-scene-document";
 import type { StudioVrmSurfacePaintToolSnapshot } from "./studio-vrm-surface-paint-tool";
 import type { StudioVrmTexturePaintRuntime } from "./studio-vrm-texture-paint-runtime";
@@ -39,6 +40,9 @@ export interface StudioVrmActorProps {
   /** Freeze the displayed pose without resetting webcam smoothing or authored pose state. */
   capturePaused?: boolean;
   fingerEdits: FingerRotationMap;
+  authoredFingerEdits?: FingerRotationMap;
+  authoredLocks?: readonly VRMHumanBoneName[];
+  autoGripFingerOverrides?: AutoGripFingerOverrides;
   lockedPoseBones?: readonly VRMHumanBoneName[];
   documentLockedBonesRef?: React.RefObject<readonly string[]>;
   bodyScale: BodyScale;

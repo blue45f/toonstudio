@@ -6,6 +6,8 @@ import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
 import { assertCharacterPoseConstraintAdmission } from "../runtime/character-pose-constraint-admission";
+import { heldCharacterPoseBones } from "../runtime/character-pose-intensity";
+import { studioVrmPropArmLocks } from "../../vrm/studio-vrm-prop-arm-locks";
 import { clampStudioVrmJointDegrees } from "../../vrm/studio-vrm-pose-editing";
 import {
   createStudioVrmFingerCurlPose, createStudioVrmFingerSpreadPose,
@@ -62,8 +64,12 @@ export function useCharacterAuthoringInputs(
     }
   });
   // 웹캠을 켠 동안에도 원고가 고정한 관절은 사람을 따라가지 않는다. 읽는 쪽은 프레임 루프라 렌더 없이 넘긴다.
-  const { documentLockedBonesRef } = h;
-  const { fixedControllers } = authoring.snapshot.document.pose;
+  const { documentLockedBonesRef, setDocumentArmLocks } = h;
+  const { pose: savedPose } = authoring.snapshot.document;
+  const { fixedControllers } = savedPose;
+  // 위치 고정은 해당 점을 움직이는 상위 관절만 보호한다. 직접 회전 잠금과 구분해 렌더·캡처에 전달한다.
+  const armLocks = useMemo(() => studioVrmPropArmLocks([...heldCharacterPoseBones(savedPose)]), [savedPose]);
+  useLayoutEffect(() => { setDocumentArmLocks?.(armLocks); }, [armLocks, setDocumentArmLocks]);
   // 화면과 하위 관절 효과에는 이번 렌더의 값이 필요하다. 웹캠과 명령은 같은 값을 기존 ref로 읽는다.
   const renderLocks = useMemo(() => ({
     current: fixedControllers.filter((pin) => pin.lockRotation).map((pin) => pin.bone),
@@ -142,9 +148,10 @@ export function useCharacterAuthoringInputs(
   const { fingers } = projection;
   const comparingFingers = authoring.snapshot.previewCommandId?.startsWith(HAND_COMPARISON_PREFIX) === true;
   // 비교값은 뷰포트에서만 사용한다. 원고로 저장하는 호스트의 손과 소품의 자동 그립을 보존한다.
+  const gripItems = h.projectedVrmPropItems ?? h.vrmPropItems;
   const effectiveFingerEdits = useMemo(() => comparingFingers && fingers
-    ? resolveStudioVrmFingerAuthority(fingers, createAutoGripFingerOverrides(h.vrmPropItems ?? [], undefined, h.effectivePropRigMetrics))
-    : h.effectiveFingerEdits, [comparingFingers, fingers, h.vrmPropItems, h.effectivePropRigMetrics, h.effectiveFingerEdits]);
+    ? resolveStudioVrmFingerAuthority(fingers, createAutoGripFingerOverrides(gripItems ?? [], undefined, h.effectivePropRigMetrics))
+    : h.effectiveFingerEdits, [comparingFingers, fingers, gripItems, h.effectivePropRigMetrics, h.effectiveFingerEdits]);
   const editFingers = (
     kind: "curl" | "spread", side: "left" | "right", degrees: number, finger?: StudioVrmFingerName,
   ): void => {

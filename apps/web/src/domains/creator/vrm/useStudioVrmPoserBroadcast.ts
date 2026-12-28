@@ -53,7 +53,7 @@ import {
   amendStudioVrmFullStateHistory,
   appendStudioVrmFullStateHistory,
   commitStudioVrmFullStateHistoryTransaction,
-  studioVrmFingerEditsMatch,
+  studioVrmStageInputsMatch,
 } from "./studio-vrm-state-history";
 import {
   restoreStudioVrmBroadcastImperativeState,
@@ -63,6 +63,8 @@ import type {
   StudioPoseMaterial,
 } from "../character-platform/pose-material";
 import type { StudioVrmPoserAfterRuntimeB } from "./StudioVrmPoserHost";
+
+import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 
 export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
   const {
@@ -95,7 +97,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     broadcastFocusFrameRef,
     broadcastMutationLockSnapshotRef,
     fullStateHistoryRef,
-    pendingFingerHistoryRef,
+    pendingStageCaptureRef,
     isRestoringRef,
     setCanUndo,
     setCanRedo,
@@ -112,7 +114,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     sharedPosesStatus,
     sharedPoseSelectionAssetId,
     vrmCreativePersistenceStatus,
-    vrmPropItems,
+    projectedVrmPropItems: vrmPropItems = h.vrmPropItems,
     effectivePropRigMetrics,
     webcamActive,
     webcamLoading,
@@ -446,6 +448,9 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     setCustomBones(nextBones);
   }
 
+  // 이미 직렬화한 편집 값을 읽는다. 같은 구도가 다시 그려져도 자동 기록 타이머를 재시작하지 않는다.
+  const stageChanged = useEffectEvent((entry: ReturnType<typeof captureFullState>) =>
+    !studioVrmStageInputsMatch(entry, h.captureRenderState));
   // 편집이 멈추면(디바운스) 스냅샷을 히스토리에 적재. 복원 중 변경은 건너뛴다.
   useEffect(() => {
     if (
@@ -461,13 +466,13 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const { entries, index, generation: historyGeneration } = fullStateHistoryRef.current;
     const entry = entries[index];
     if (entry && entry.modelId === activeModelId) {
-      const changed = !studioVrmFingerEditsMatch(entry.fingerOverrides, fingerEdits);
-      pendingFingerHistoryRef.current = changed ? fingerEdits : null;
+      const changed = stageChanged(entry);
+      pendingStageCaptureRef.current = changed ? captureFullState : null;
       setCanUndo(changed || index > 0);
       setCanRedo(!changed && index < entries.length - 1);
     }
     const timer = setTimeout(() => {
-      pendingFingerHistoryRef.current = null;
+      pendingStageCaptureRef.current = null;
       const snap = cloneJsonCompatibleValue(captureFullState());
       if (snap.fingerOverrides) poseHandPolicyRef?.current?.recordSnapshot(snap.fingerOverrides);
       const currentHistory = fullStateHistoryRef.current;
@@ -484,13 +489,13 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     }, 450);
     return () => {
       clearTimeout(timer);
-      pendingFingerHistoryRef.current = null;
+      pendingStageCaptureRef.current = null;
     };
   }, [
     activeModelId,
     captureFullState,
     fingerEdits,
-    pendingFingerHistoryRef,
+    pendingStageCaptureRef,
     poseHandPolicyRef,
     persistentIkCaptureIsReady,
     persistentIkReconciling,
@@ -552,14 +557,20 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
       const topElement = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
       const dialogIsTopmost = !!dialog && (!topElement || topElement === dialog || dialog.contains(topElement));
       if (e.key === "Escape") {
-        if (e.defaultPrevented || !dialogIsTopmost) return;
+        if (e.defaultPrevented || !dialogIsTopmost || isImeKeyboardEvent(e)) return;
+        // 창의 캡처 리스너보다 안쪽의 교체 선택이나 수치 입력이 먼저 취소되도록 한다.
+        const inner = e.target instanceof Element ? e.target.closest('[data-studio-escape-scope="true"]') : null;
+        if (!broadcastPreviewActive && inner && dialog.contains(inner)) return;
         e.preventDefault();
         e.stopPropagation();
+        if (e.repeat) return;
         if (broadcastPreviewActive) {
           requestBroadcastPreviewExit();
           return;
         }
         if (isCapturing) return;
+        // 편집 중인 값을 먼저 취소한 뒤에는 임시 확인 구도만 해제한다.
+        if (viewportApiRef.current?.detailView?.restore()) return;
         cancelActiveTexturePaintStroke();
         sharePoseAbortRef.current?.abort();
         onClose();
@@ -616,14 +627,17 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [broadcastPreviewActive, cancelActiveTexturePaintStroke, isCapturing, open, onClose, texturePaintStrokeActive]);
+  }, [broadcastPreviewActive, cancelActiveTexturePaintStroke, isCapturing, open, onClose, texturePaintStrokeActive, viewportApiRef]);
 
   // 자연 포즈도 모든 손가락을 저작값으로 포함하므로 자동 그립이 켜진 손에서는 소품
   // 접촉 결과를 최종 권위로 둔다. 자동 그립을 끄면 가려졌던 저작값이 즉시 복원된다.
   // 캡처를 시작해도 같은 입력이면 자세를 다시 쓰지 않는다. 그래야 그립 솔버가 맞춘 팔과 소품을 함께 동결한다.
+  const autoGripFingerOverrides = useMemo(() => createAutoGripFingerOverrides(
+    vrmPropItems, propDefById, effectivePropRigMetrics,
+  ), [vrmPropItems, effectivePropRigMetrics]);
   const effectiveFingerEdits = useMemo(() => resolveStudioVrmFingerAuthority(
-    fingerEdits, createAutoGripFingerOverrides(vrmPropItems, propDefById, effectivePropRigMetrics),
-  ), [fingerEdits, vrmPropItems, effectivePropRigMetrics]);
+    fingerEdits, autoGripFingerOverrides,
+  ), [fingerEdits, autoGripFingerOverrides]);
 
   return Object.assign(h, {
     currentBroadcastPreviewBlockers,
@@ -643,6 +657,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     adoptDisplayedPose,
     undoRef,
     redoRef,
+    autoGripFingerOverrides,
     effectiveFingerEdits,
   });
 }
@@ -658,7 +673,7 @@ export function commitStudioVrmPoseCommand(
     activeModelId, bodyScale, currentPersistentIkSignature,
     persistentIkResolvedSignatureRef, pendingPersistentIkCommandRef, setPersistentIkReconciling,
     fullStateHistoryRef, setCanUndo, setCanRedo, setActivePoseId, setCustomBones, setFingerEdits,
-    vrmPropItems, effectivePropRigMetrics, vrmRef,
+    projectedVrmPropItems: vrmPropItems = h.vrmPropItems, effectivePropRigMetrics, vrmRef,
   } = h;
   h.dismissInfoNotice?.();
   h.setJointHandleStatus("");

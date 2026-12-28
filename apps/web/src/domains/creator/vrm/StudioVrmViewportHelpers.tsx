@@ -25,6 +25,7 @@ import {
   type ViewportApi,
 } from "./StudioVrmPoserTypes";
 
+import { bindStudioVrmCameraTransfer } from "./studio-vrm-camera-transfer";
 import { createStudioVrmDetailCamera } from "./studio-vrm-detail-camera";
 
 import type { StudioVrmCameraSettings } from "./studio-vrm-scene-document";
@@ -35,10 +36,11 @@ export { CameraDirector } from "./StudioVrmCameraDirector";
 // ── ViewportController ──────────────────────────────────────────────
 
 // Canvas 내부에서 OrbitControls/카메라를 잡아 줌 등 명령형 동작을 패널 오버레이로 노출.
-export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
+export function ViewportController({ onReady, vrm, presetId, resetNonce, cutCameraRef }: {
   onReady: (api: ViewportApi | null, previous?: ViewportApi) => void;
   vrm: VRM | null;
   presetId: string;
+  resetNonce: number;
   cutCameraRef: { current: StudioVrmCutCamera | null };
 }) {
   const camera = useThree((s) => s.camera);
@@ -47,8 +49,10 @@ export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
 
   useEffect(() => {
     const detailView = createStudioVrmDetailCamera(camera, controls, vrm, invalidate);
+    const framing = bindStudioVrmCameraTransfer(cutCameraRef, vrm, presetId, resetNonce, camera, controls, detailView.readFrame, invalidate);
     const api: ViewportApi = {
       detailView,
+      framing,
       pauseOrbit: () => pauseStudioVrmCaptureOrbit(controls),
       zoomBy: (factor: number) => {
         const target = controls?.target ?? new THREE.Vector3(0, 1, 0);
@@ -62,7 +66,8 @@ export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
         controls?.update?.();
         invalidate();
       },
-      readCamera: detailView.readCamera,
+      // 궤도 중심이 없거나 첫 자동 맞춤 전이면 삽입·공유가 초기 카메라를 원고로 확정하지 않게 한다.
+      readCamera: () => controls?.target && (!framing || framing.ready()) ? detailView.readCamera() : null,
       restoreCamera: (settings: StudioVrmCameraSettings, options?: StudioVrmCameraRestoreOptions) => {
         detailView.restore();
         restorePerspectiveCamera(camera, controls, settings, invalidate, options);
@@ -83,6 +88,7 @@ export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
     }
     onReady(api);
     return () => {
+      framing?.release();
       detailView.dispose();
       if (shot && cutCameraRef.current === shot && shot.read === api.readCamera) {
         shot.settings = api.readCamera() ?? shot.settings;
@@ -90,7 +96,7 @@ export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
       }
       onReady(null, api);
     };
-  }, [camera, controls, invalidate, onReady, vrm, presetId, cutCameraRef]);
+  }, [camera, controls, invalidate, onReady, vrm, presetId, resetNonce, cutCameraRef]);
 
   return null;
 }

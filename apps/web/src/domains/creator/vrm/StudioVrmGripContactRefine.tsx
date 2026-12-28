@@ -54,7 +54,7 @@ export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, l
   }, [capturePaused, idleGripPoseId, passes]);
 
   function advanceFingers() {
-    // 머그와 책의 첫 표면 맞춤은 손가락 단위로 나누고, 완료된 손은 같은 프레임에 소품과 함께 표시한다.
+    // 소품의 첫 표면 맞춤은 손가락 단위로 나누고, 완료된 손은 같은 프레임에 소품과 함께 표시한다.
     const deadline = gripFrame.deadline() ?? Infinity;
     let index = nextFinger.current;
     while (index < passes.length) {
@@ -63,7 +63,8 @@ export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, l
         if (!pass.runUntil(deadline)) break;
       } else pass.run();
       index++;
-      if (performance.now() >= deadline) break;
+      // runUntil은 기한이 지나면 새 탐색을 멈추고 캐시만 확인한다. 느린 프레임에서도 이미 맞춘 손가락은 끝까지 확인한다.
+      if (!passes[index]?.runUntil && performance.now() >= deadline) break;
     }
     const done = index === passes.length;
     nextFinger.current = done ? 0 : index;

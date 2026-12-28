@@ -74,6 +74,9 @@ describe("one-point smart prop capture receipt", () => {
     const { view, report } = mount();
     runtime.frame?.({}, 1 / 60);
     view.unmount();
+    expect(runtime.acquire).toHaveBeenCalledWith("glasses", expect.anything(), {
+      signal: expect.objectContaining({ aborted: true }),
+    });
     await act(async () => finish());
     expect(report).not.toHaveBeenCalled();
     expect(release).toHaveBeenCalledTimes(1);

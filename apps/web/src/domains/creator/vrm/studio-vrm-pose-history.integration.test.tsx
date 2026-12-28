@@ -3,6 +3,8 @@ import { act } from "@testing-library/react";
 import { MathUtils, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { findCharacterSlotEntry } from "../character-platform/sculpt-workspace/character-sculpt-catalog";
+import { createStudioVrmGripContactPasses } from "./studio-vrm-grip-contact-passes";
 import { differences, HAND_TARGET, openStudio, photoOf, type ShownPose, type Studio } from "./studio-vrm-pose-history.test-fixture";
 import { createPropInstance } from "./studio-vrm-props";
 import { readStudioVrmAuthoredFingers } from "./studio-vrm-rendered-fingers";
@@ -12,6 +14,43 @@ const bodyJoint = (name: string) => !/Thumb|Index|Middle|Ring|Little|Eye/u.test(
 const outsideLeftArm = (name: string) => name !== "leftUpperArm" && name !== "leftLowerArm" && name !== "leftHand";
 
 describe("작업실에서 자세를 바꾸고 되돌리기", () => {
+  it("발 고정만 바꿔도 스마트폰을 계속 쥐고, 소품을 내려놓으면 원고의 손 카드로 돌아간다", async () => {
+    const { h, vrm, shown, workbench, settle } = await openStudio({ withDocument: "cards" });
+    const fist = findCharacterSlotEntry("hand-pose:fist");
+    const phone = createPropInstance("smartphone", "phone");
+    if (!fist || !phone?.rig) throw new Error("주먹 카드와 스마트폰이 필요합니다.");
+    const editor = () => {
+      const current = workbench();
+      if (!current) throw new Error("캐릭터 작업실이 열리지 않았습니다.");
+      return current;
+    };
+    act(() => { editor().binding.setHandSide("right"); });
+    act(() => { expect(editor().binding.commit(fist).ok).toBe(true); });
+    await settle();
+    const document = () => editor().authoring.snapshot.document;
+    expect(document().recipe.handPose.right?.entryId).toBe(fist.id);
+    const original = shown();
+    const saved = document().pose.bones.rightIndexProximal;
+    expect(saved).toBeDefined();
+
+    // 자동 그립을 조절한 스마트폰은 매 프레임 손가락을 다시 맞춰 주는 접촉 패스가 없다.
+    const adjusted = { ...phone, rig: { ...phone.rig, gripFit: 0.82 } };
+    expect(createStudioVrmGripContactPasses(vrm, [adjusted], h().effectivePropRigMetrics, [])).toHaveLength(0);
+    act(() => { h().setVrmPropItems([adjusted]); });
+    const grip = shown();
+    const effective = h().effectiveFingerEdits;
+    expect(differences(original, grip).rightIndexProximal).toBeGreaterThan(10);
+    act(() => { editor().poseRuntime.setPreserveFootPlant(false); });
+    expect(h().effectiveFingerEdits).toBe(effective);
+    expect(differences(grip, shown())).toEqual({});
+    expect(document().pose.bones.rightIndexProximal).toEqual(saved);
+
+    act(() => { h().setVrmPropItems([]); });
+    await settle();
+    expect(differences(original, shown())).toEqual({});
+    expect(document().pose.bones.rightIndexProximal).toEqual(saved);
+  }, 60_000);
+
   it("손을 끌어 놓으면 문서와 맞추는 동안에도 미리 본 자세가 그대로고, 실행 취소와 다시 실행이 한 번씩이면 된다", async () => {
     const studio = await openStudio({ withDocument: true });
     expect(studio.history()).toEqual({ entries: 1, index: 0, canUndo: false, canRedo: false });

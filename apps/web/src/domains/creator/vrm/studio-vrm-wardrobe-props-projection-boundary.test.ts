@@ -150,7 +150,8 @@ describe("Studio VRM wardrobe/prop projection boundary", () => {
     expect(propRuntime).toContain("cancelScheduledPropDisposal(proceduralObject);");
     expect(propRuntime).toContain("return () => schedulePropDisposal(proceduralObject);");
     expect(propRuntime).toContain("definition.geometrySource.kind !== \"procedural\"");
-    expect(propRuntime).toContain("acquireStudioVrmPropAsset(instance.propId, source)");
+    expect(propRuntime).toContain("acquireStudioVrmPropAsset(instance.propId, source, { signal: loading.signal })");
+    expect(propRuntime).toContain("loading.abort();");
     expect(propRuntime).toContain("loadedLease.release();");
     expect(propRuntime).toContain("lease?.release();");
     expect(propRuntime).toContain("!loadedGltfProp.lease.released");

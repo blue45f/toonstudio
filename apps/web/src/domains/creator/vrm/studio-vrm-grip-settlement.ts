@@ -1,7 +1,14 @@
+import { poserNotice } from "./studio-vrm-poser-notice-i18n";
+
 import type { VRM } from "@pixiv/three-vrm";
 
-type Wait = (signal?: AbortSignal) => Promise<void> | undefined;
-const active = new WeakMap<VRM, Set<Wait>>();
+type Frame = {
+  status: boolean | Error;
+  renderer?: { invalidate(): void };
+  listeners: Set<() => void>;
+};
+const active = new WeakMap<VRM, Set<Frame>>();
+const PROP_CAPTURE_TIMEOUT_MS = 30_000;
 
 function aborted() {
   return new DOMException("소품 장착 상태가 바뀌거나 캡처가 취소됐어요.", "AbortError");
@@ -10,12 +17,37 @@ function aborted() {
 /** 이미 준비된 프레임은 클릭 시점에 곧바로 동결하고, 미완료 장착 세대만 기다린다. */
 export function pendingStudioVrmGripSettlement(vrm: VRM | null | undefined, signal?: AbortSignal): Promise<void> | undefined {
   if (signal?.aborted) return Promise.reject(aborted());
-  const pending: Promise<void>[] = [];
-  if (vrm) for (const wait of active.get(vrm) ?? []) {
-    const job = wait(signal);
-    if (job) pending.push(job);
-  }
-  return pending.length ? Promise.all(pending).then(() => undefined) : undefined;
+  const jobs = vrm && active.get(vrm);
+  if (!jobs?.size) return undefined;
+  const frames = [...jobs];
+  const status = () => {
+    let done = true;
+    for (const frame of frames) {
+      if (typeof frame.status !== "boolean") return frame.status;
+      if (!frame.status) done = false;
+    }
+    return done;
+  };
+  const current = status();
+  if (current !== false) return current === true ? undefined : Promise.reject(current);
+  // 먼저 끝난 쪽도 계속 지켜본다. 손끝과 실제 장착이 같은 프레임에 모두 준비돼야 한다.
+  return new Promise<void>((resolve, reject) => {
+    const abort = () => finish(aborted());
+    const check = () => {
+      const result = status();
+      if (result !== false) finish(result === true ? undefined : result);
+    };
+    const timer = setTimeout(() => finish(new Error(poserNotice("propTimedOut"))), PROP_CAPTURE_TIMEOUT_MS);
+    function finish(error?: Error) {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      for (const frame of frames) frame.listeners.delete(check);
+      if (error) reject(error); else resolve();
+    }
+    signal?.addEventListener("abort", abort, { once: true });
+    for (const frame of frames) frame.listeners.add(check);
+    for (const frame of frames) if (!frame.status) frame.renderer?.invalidate();
+  });
 }
 
 export async function waitForStudioVrmGripSettlement(vrm: VRM | null | undefined, signal?: AbortSignal): Promise<void> {
@@ -24,57 +56,40 @@ export async function waitForStudioVrmGripSettlement(vrm: VRM | null | undefined
 
 /** 편집기 DOM이 발행한 의도와 별도 Canvas 루트가 완료한 프레임을 한 세대로 연결한다. */
 export function createStudioVrmGripIntent(vrm: VRM) {
-  let settled = false;
-  let renderer: { invalidate(): void } | undefined;
-  let rendererRemoved = false;
-  const waiters = new Set<(error?: Error) => void>();
-  const wait: Wait = signal => {
-    if (rendererRemoved) return Promise.reject(aborted());
-    if (settled) return undefined;
-    return new Promise<void>((resolve, reject) => {
-      const abort = () => finish(aborted());
-      const finish = (error?: Error) => {
-        waiters.delete(finish);
-        signal?.removeEventListener("abort", abort);
-        if (error) reject(error); else resolve();
-      };
-      waiters.add(finish);
-      signal?.addEventListener("abort", abort, { once: true });
-      renderer?.invalidate();
-    });
-  };
-  const cancel = () => {
-    settled = false;
-    for (const finish of waiters) finish(aborted());
+  const frame: Frame = { status: false, listeners: new Set() };
+  const update = (status: boolean | Error) => {
+    if (status === frame.status) return;
+    frame.status = status;
+    for (const check of frame.listeners) check();
   };
   return {
     publish() {
-      const jobs = active.get(vrm) ?? new Set<Wait>();
+      const jobs = active.get(vrm) ?? new Set<Frame>();
       active.set(vrm, jobs);
-      jobs.add(wait);
+      jobs.add(frame);
       return () => {
-        jobs.delete(wait);
+        jobs.delete(frame);
         if (!jobs.size && active.get(vrm) === jobs) active.delete(vrm);
-        cancel();
+        update(aborted());
+        frame.status = false;
       };
     },
     attach(invalidate: () => void) {
       const attached = { invalidate };
-      renderer = attached;
-      rendererRemoved = false;
-      settled = false;
-      if (waiters.size) invalidate();
+      frame.renderer = attached;
+      frame.status = false;
+      if (frame.listeners.size) invalidate();
       return {
         ready(done: boolean) {
-          if (renderer !== attached) return;
-          settled = done;
-          if (done) for (const finish of waiters) finish();
+          if (frame.renderer === attached) update(done);
+        },
+        fail() {
+          if (frame.renderer === attached) update(new Error(poserNotice("propUnavailable")));
         },
         dispose() {
-          if (renderer !== attached) return;
-          renderer = undefined;
-          rendererRemoved = true;
-          cancel();
+          if (frame.renderer !== attached) return;
+          delete frame.renderer;
+          update(aborted());
         },
       };
     },

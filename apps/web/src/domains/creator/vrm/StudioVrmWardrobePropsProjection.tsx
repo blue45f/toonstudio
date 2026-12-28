@@ -260,7 +260,7 @@ export function StudioVrmPropAttachment({
       ? applyStudioVrmPropTint(gltfObject, instance.propId, instance.color)
       : null;
     const releaseProjection = onProjectionMount?.(instance.uid, object, smartGroupRef.current);
-    const restoreHarmonize = harmonizeStudioVrmPropObject(object, vrm, { propId: instance.propId });
+    const restoreHarmonize = harmonizeStudioVrmPropObject(object, vrm, { propId: instance.propId, includeOutlines: instance.propId !== "pencil" });
     return () => {
       releaseProjection?.();
       restoreHarmonize();
@@ -278,12 +278,12 @@ export function StudioVrmPropAttachment({
   useEffect(() => {
     const source = definition?.geometrySource;
     if (!source || source.kind !== "gltf") return;
-    let active = true;
+    const loading = new AbortController();
     let lease: StudioVrmPropAssetLease | null = null;
 
-    void acquireStudioVrmPropAsset(instance.propId, source)
+    void acquireStudioVrmPropAsset(instance.propId, source, { signal: loading.signal })
       .then((loadedLease) => {
-        if (!active) {
+        if (loading.signal.aborted) {
           loadedLease.release();
           return;
         }
@@ -291,11 +291,11 @@ export function StudioVrmPropAttachment({
         setLoadedGltfProp({ propId: instance.propId, url: source.url, lease: loadedLease });
       })
       .catch(() => {
-        if (active) setLoadedGltfProp({ propId: instance.propId, url: source.url, lease: null });
+        if (!loading.signal.aborted) setLoadedGltfProp({ propId: instance.propId, url: source.url, lease: null });
       });
 
     return () => {
-      active = false;
+      loading.abort();
       lease?.release();
     };
   }, [definition, instance.propId]);
@@ -315,8 +315,8 @@ export function StudioVrmPropAttachment({
     };
   }, [boneNode, instance.propId, instance.rig, instance.uid, object, onAttachmentStatus,
     resolved?.usesSmartRig, loadFailed, waitingForAsset]);
-
-  useEffect(() => {
+  // 주 손의 첫 ready 프레임 전에 직전 보조 IK가 아직 소유한 회전만 돌려놓는다.
+  useLayoutEffect(() => {
     if (!secondaryActive) {
       releaseVrmTwoBoneGripState(secondaryGripState);
       secondaryTargetInitializedRef.current = false;

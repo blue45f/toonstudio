@@ -364,7 +364,11 @@
 [data-studio-3d-reference] [data-studio-bg3d-workspace-layout] { background: var(--color-canvas); }
 [data-studio-3d-reference] :is(#bg3d-panel-body, #vrm-panel-body) { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
 [data-studio-3d-reference] :is([role="tablist"] > button, [data-bg3d-viewport-control]) { border-radius: 9px; }
-[data-studio-3d-reference] [role="tab"][aria-selected="true"] { color: var(--color-accent); background-color: var(--color-accent-soft); }
+[data-studio-3d-reference] [role="tab"][aria-selected="true"] {
+  color: var(--color-fg);
+  background-color: var(--color-accent-soft);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
 [data-studio-3d-reference] [data-bg3d-viewport-frame] { border-color: var(--color-line); }
 
 :root[data-contrast="more"] [data-studio-3d-reference] { --color-fg-3: var(--color-fg); --color-line: var(--color-fg-2); --color-line-strong: var(--color-fg); --studio-reference-stage: var(--color-canvas); }
