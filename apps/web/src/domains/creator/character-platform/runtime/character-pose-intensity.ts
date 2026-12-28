@@ -13,7 +13,7 @@ import { slerpCharacterQuaternion, type CharacterQuaternion } from "../pose/char
 import { raisedHandBones } from "./character-raised-hand";
 import { assertCharacterPoseConstraintAdmission } from "./character-pose-constraint-admission";
 import { lowestCharacterPoseHeight, placeCharacterPoseAtHeight } from "./character-pose-floor";
-import { resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
+import { characterPosePresetHands, resolveCharacterPosePresetDocument, type PresetHandContext } from "./character-pose-preset-document";
 
 import type { CharacterPoseEdit } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { VRM } from "@pixiv/three-vrm";
@@ -59,16 +59,23 @@ function editable(name: string, held: ReadonlySet<string>) {
 }
 
 /** 손가락이 한쪽에만 있거나 잠겨 있으면 양손의 조형·선택 정보를 모두 유지한다. */
-function mirrorBody(base: CharacterDocumentV3, model: VRM, held: ReadonlySet<string>, scope: "arms" | "legs" | "all") {
+function mirrorBody(
+  base: CharacterDocumentV3, model: VRM, held: ReadonlySet<string>, scope: "arms" | "legs" | "all",
+  context: PresetHandContext,
+) {
   const source = base.pose.bones;
   const bones = { ...source };
   const fingers = (name: string) => isStudioHumanoidBoneName(name) && getStudioHumanoidBoneDescriptor(name).region === "finger";
-  const mirrorHands = scope === "all" && ![...held].some(fingers)
+  const protectedPair = scope !== "legs" && characterPosePresetHands(model, base.pose, {
+    ...context, lockedBones: [...held],
+  }).protectHands;
+  const mirrorHands = scope === "all" && !protectedPair && ![...held].some(fingers)
     && Object.keys(source).every(name => !fingers(name)
       || (isStudioHumanoidBoneName(name) && model.humanoid.getNormalizedBoneNode(studioVrmMirroredBoneName(name))));
   for (const [name, rotation] of Object.entries(source)) {
     if (!isStudioHumanoidBoneName(name) || !isStudioVrmBoneInMirrorScope(name, scope)) continue;
     if (fingers(name) && !mirrorHands) continue;
+    if (protectedPair && (name === "leftHand" || name === "rightHand")) continue;
     const target = studioVrmMirroredBoneName(name);
     if (held.has(name) || held.has(target) || !model.humanoid.getNormalizedBoneNode(target)) continue;
     if (!(target in source)) delete bones[name];
@@ -79,7 +86,11 @@ function mirrorBody(base: CharacterDocumentV3, model: VRM, held: ReadonlySet<str
   const recipe = mirrorHands ? { ...base.recipe, handPose: {
     ...(hands.right ? { left: hands.right } : {}), ...(hands.left ? { right: hands.left } : {}),
   } } : base.recipe;
-  return { bones, recipe };
+  const presetHands = base.pose.presetHands;
+  const mirroredHands = mirrorHands && presetHands
+    ? (["left", "right"] as const).filter(side => presetHands.includes(side === "left" ? "right" : "left"))
+    : presetHands;
+  return { bones, recipe, presetHands: mirroredHands };
 }
 
 function manualPose(pose: Pose, bones: Pose["bones"]): Pose {
@@ -134,7 +145,10 @@ export function createCharacterPoseIntensitySession(model: VRM) {
     const scaledBones = (value: number | "a-pose" | "t-pose" | "reset") => {
       const bones: Record<string, CharacterQuaternion> = { ...original.bones };
       // 방향으로 지정된 팔·다리도 원본과 같은 체형의 분리 뼈대에서 푼 뒤 최단 회전으로 잇는다.
-      if (typeof value === "number" || value === "reset") neutral ??= resolveCharacterPosePresetDocument(model, "default", original);
+      if (typeof value === "number" || value === "reset") {
+        // 보간 기준은 자유 자세에서 구한다. 고정 관절은 아래에서 제외하고, 완성한 자세의 접점을 검사한다.
+        neutral ??= resolveCharacterPosePresetDocument(model, "default", { ...original, fixedControllers: [], contacts: [] });
+      }
       for (const [name, rotation] of Object.entries(original.bones)) {
         if (!editable(name, held)) continue;
         if (typeof value === "number" || value === "reset") {
@@ -148,7 +162,7 @@ export function createCharacterPoseIntensitySession(model: VRM) {
       return bones;
     };
 
-    const adjust = (base: CharacterDocumentV3, value: CharacterPoseEdit) => {
+    const adjust = (base: CharacterDocumentV3, value: CharacterPoseEdit, context: PresetHandContext = {}) => {
       if (base.pose !== pose) throw new Error("포즈가 바뀌었어요. 새 자세에서 다시 조절해 주세요.");
       let applied: Pose;
       let recipe = base.recipe;
@@ -162,9 +176,9 @@ export function createCharacterPoseIntensitySession(model: VRM) {
         if (current) next = { ...current, applied, original: { ...original, root: { ...original.root, rotation } } };
       } else if (value === "mirror-arms" || value === "mirror-legs" || value === "mirror-all") {
         const scope = value === "mirror-arms" ? "arms" : value === "mirror-legs" ? "legs" : "all";
-        const mirrored = mirrorBody(base, model, held, scope);
+        const mirrored = mirrorBody(base, model, held, scope, context);
         recipe = mirrored.recipe;
-        applied = manualPose(pose, mirrored.bones);
+        applied = manualPose(mirrored.presetHands ? { ...pose, presetHands: mirrored.presetHands } : pose, mirrored.bones);
       } else {
         if (!available || value === percent) return base;
         if (typeof value === "number" && (!Number.isInteger(value) || value < 0 || value > 100)) {

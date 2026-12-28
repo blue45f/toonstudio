@@ -6,6 +6,7 @@ import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { StudioStagePairGaze } from "./StudioStagePairGaze";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StagePairGazeCommand } from "./studio-stage-pair-gaze";
+import { WORKSHOP_CAST } from "./studio-stage-workshop";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 
@@ -34,6 +35,23 @@ function fixture() {
 const button = () => screen.getByRole("button", { name: "두 사람 시선 맞추기" });
 
 describe("두 사람의 시선 편집", () => {
+  it.each([
+    [WORKSHOP_CAST[0], WORKSHOP_CAST[1]],
+    [WORKSHOP_CAST[2], webtoonStageModel("dojin", "mobile")],
+  ])("공방 인물과 상대역은 시선만 맞추고 말하기를 제안하지 않는다", (a, b) => {
+    const entries = [a, b];
+    const customModels = entries.map((entry, i) => ({ id: "actor-" + i, modelId: entry.id, name: entry.labelKo }));
+    const modelLibrary = entries.map(entry => ({ id: entry.id, contentHash: "sha256:" + entry.sha256 }));
+    const commitStagePairGaze = vi.fn<StagePairGazeCommand>(() => "applied");
+    render(<Controls h={{ customModels, modelLibrary, commitStagePairGaze }} />);
+    expect(screen.queryByRole("button", { name: /말하기/u })).toBeNull();
+    fireEvent.click(button());
+    expect(commitStagePairGaze).toHaveBeenCalledExactlyOnceWith({
+      mode: "gaze",
+      actors: customModels.map(({ id, modelId }, i) => ({ id, modelId, contentHash: modelLibrary[i].contentHash })),
+    });
+  });
+
   it("세 명 중 직접 선택한 두 명만 적용한다", () => {
     const { h, entries } = fixture();
     render(<Controls h={h} />);

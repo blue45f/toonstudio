@@ -7,6 +7,7 @@ import {
   armInputProbe,
   armSettleProbe,
   expectedStudioBrushLatencyPreviewFailure,
+  isNonFallbackStudioBrushGpuAdapter,
   studioBrushCompetitiveLongStrokeRequested,
 } from "./verify-studio-brush-latency.mts";
 
@@ -153,5 +154,14 @@ describe("studio brush latency verifier compositor boundary", () => {
       "500 https://toonstudio.example/api/auth/session",
       "https://toonstudio.example/studio",
     )).toBe(false);
+  });
+
+  it("GPU 어댑터 판별 시 GPUAdapter.isFallbackAdapter 우선 조회 및 undefined 비허용을 검증한다", () => {
+    expect(verifierSource).toContain("isNonFallbackStudioBrushGpuAdapter(adapterInfo)");
+    expect(isNonFallbackStudioBrushGpuAdapter({ isFallbackAdapter: false })).toBe(true);
+    expect(isNonFallbackStudioBrushGpuAdapter({ isFallbackAdapter: true })).toBe(false);
+    expect(isNonFallbackStudioBrushGpuAdapter({ isFallbackAdapter: undefined })).toBe(false);
+    expect(isNonFallbackStudioBrushGpuAdapter({ isFallbackAdapter: null })).toBe(false);
+    expect(isNonFallbackStudioBrushGpuAdapter(null)).toBe(false);
   });
 });

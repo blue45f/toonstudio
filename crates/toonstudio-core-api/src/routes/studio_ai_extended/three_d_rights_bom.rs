@@ -129,7 +129,22 @@ pub(super) fn handle_rights_bom_attest(
         .map(str::trim)
         .unwrap_or("");
 
-    let matched_job: Option<ThreeDJobRecord> = if !requested_job_id.is_empty() {
+    let matched_job: Option<ThreeDJobRecord> = if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        if !requested_job_id.is_empty() || raw_provider != "local-parametric" {
+            super::pg17_three_d_jobs::find_ready_job_for_rights_bom(
+                state,
+                user_id,
+                requested_job_id,
+                &normalized_out_hint,
+                raw_asset_id,
+            )?
+        } else {
+            None
+        }
+    } else if !requested_job_id.is_empty() {
         let val = run_ledger(state, ledger, true, |g| {
             let job = g
                 .three_d_jobs
@@ -205,7 +220,8 @@ pub(super) fn handle_rights_bom_attest(
         .unwrap_or(raw_provider);
     let license_tier = if let Some(job) = matched_job.as_ref() {
         let paid = job.actual_credits.unwrap_or(job.estimated_credits) > 0;
-        if job.request.transport == "byok" || paid {
+        // 개인 키와 내부 예상 사용량만으로는 VARCO 이용 플랜의 상업 이용 권리를 확인할 수 없다.
+        if job.request.provider != "varco-3d" && (job.request.transport == "byok" || paid) {
             "paid-api-commercial"
         } else {
             "non-commercial-restricted"
@@ -258,7 +274,7 @@ pub(super) fn handle_rights_bom_attest(
     };
     let mut reasons: Vec<&str> = Vec::new();
     if license_tier == "non-commercial-restricted" {
-        reasons.push("무료 티어(non-commercial-restricted) 생성 에셋은 비상업 제약으로 상업 연재·굿즈 출고가 차단됩니다(Fail-Closed).");
+        reasons.push("상업 이용 권한을 확인하지 못해 상업 연재·굿즈 출고를 진행할 수 없어요.");
     }
     if !no_train {
         reasons.push("3D AI 학습 금지 조항(no3dAiTrainingClause: true)이 확인되지 않아 상업 출고가 차단됩니다.");

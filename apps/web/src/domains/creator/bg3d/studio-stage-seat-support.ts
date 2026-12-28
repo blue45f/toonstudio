@@ -1,6 +1,7 @@
 import { SkinnedMesh, Vector3, type Object3D } from "three";
 
 import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
+import { stageWorkshopBody } from "./studio-stage-model-contact";
 
 export interface StageSeatSupport {
   /** 월드 좌표의 좌판 윗면 중심. */
@@ -16,11 +17,20 @@ const boneName = (bone: Object3D) => bone.name.replace(/^mixamorig:?/u, "");
 
 /** 한 인물의 몸과 신발을 찾는다. 일반 리그나 여러 배역을 합친 장면은 추측하지 않는다. */
 export function findStageWebtoonSkin(root: Object3D) {
+  return readSkin(root);
+}
+
+/** 공방의 53관절 배역은 발과 좌판에만 쓴다. 얼굴이나 손의 전용 리그로 판정하지 않는다. */
+export function findStageContactSkin(root: Object3D) {
+  return readSkin(root, stageWorkshopBody(root));
+}
+
+function readSkin(root: Object3D, workshop?: SkinnedMesh) {
   const bodies: SkinnedMesh[] = [];
   const soles: SkinnedMesh[] = [];
   root.traverseVisible(node => {
     if (!(node instanceof SkinnedMesh)) return;
-    const body = node.skeleton?.bones.some(bone =>
+    const body = node === workshop || node.skeleton?.bones.some(bone =>
       (node.name === "TS_Body" && bone.name === "TS_Jaw")
       || bone.name === "TS_HeadCrown" || bone.name === "TS_PortraitCrown");
     if (body) bodies.push(node);
@@ -116,16 +126,18 @@ function seatedFrame(skin: Legs) {
 }
 
 // 모델을 교체하면 루트도 교체된다. 실제 포즈와 월드 위치는 캐시하지 않는다.
-const planLegs = new WeakMap<Object3D, Legs | null>();
+const planLegs = new WeakMap<Object3D, { legs: Legs | null; workshop?: SkinnedMesh }>();
 
 /** 좌판 높이 판정에 필요한 정점 스키닝 없이 평면도에 표시할 위치와 방향만 읽는다. */
 export function readStageSeatPlan(root: Object3D) {
-  let legs = planLegs.get(root);
-  if (legs === undefined) {
-    const skin = findStageWebtoonSkin(root);
-    legs = skin && { left: skin.left, right: skin.right };
-    planLegs.set(root, legs);
+  const workshop = stageWorkshopBody(root);
+  let plan = planLegs.get(root);
+  if (!plan || plan.workshop !== workshop) {
+    const skin = findStageContactSkin(root);
+    plan = { workshop, legs: skin && { left: skin.left, right: skin.right } };
+    planLegs.set(root, plan);
   }
+  const { legs } = plan;
   if (!legs) return null;
   legs.left.toe.updateWorldMatrix(true, false);
   legs.right.toe.updateWorldMatrix(true, false);
@@ -138,7 +150,7 @@ export function readStageSeatPlan(root: Object3D) {
 
 /** 포즈와 배치가 반영된 인물 루트에서 의자에 닿는 신체 지점과 발밑을 함께 잰다. */
 export function measureStageSeatSupport(root: Object3D): StageSeatSupport | null {
-  const skin = findStageWebtoonSkin(root);
+  const skin = findStageContactSkin(root);
   if (!skin) return null;
   root.parent?.updateWorldMatrix(true, false);
   root.updateMatrixWorld(true);

@@ -1,0 +1,122 @@
+{
+  "title": "Star Atlas Keeper",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/75388fd7-577a-464b-b319-3f0564fe953b",
+  "changes": "실제 키에 맞춰 단위를 조정하고 의상과 몸의 관절 가중치를 분리했다. 접선과 재질, 텍스처 크기를 보정하고 메시를 압축했다.",
+  "checkedAt": "2026-12-27T08:48:31.184Z",
+  "source": {
+    "bytes": 19004388,
+    "sha256": "sha256:8fa57cc31b48c77464c67795b32d19780c30f289705b8271ee27f0890a4743b3"
+  },
+  "asset": {
+    "id": "heroine-scribe",
+    "sha256": "sha256:9ec03a2b810b388058896eab32951e1993ade48c34e08378c56324c0727693a4",
+    "bytes": 2474948,
+    "bounds": [
+      0.990777,
+      1.79,
+      0.308592
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "connectedComponents": 1,
+      "nonManifoldEdges": 0,
+      "openEdges": 0,
+      "version": "4.3.2",
+      "source": "decoded-meshopt",
+      "meshCount": 1,
+      "materialCount": 1,
+      "uvSets": 1,
+      "joints": 53,
+      "triangles": 50000,
+      "images": 2,
+      "groundMeters": 0,
+      "bounds": [
+        0.990777,
+        1.79,
+        0.308592
+      ],
+      "hash": "9ec03a2b810b388058896eab32951e1993ade48c34e08378c56324c0727693a4"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0,
+        "messages": []
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0,
+        "messages": []
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 2474948,
+      "score": 100,
+      "passed": true,
+      "triangles": 50000,
+      "vertices": 35377,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 10379,
+        "redundantVertices": 42,
+        "uniquePositions": 24998
+      },
+      "textures": [
+        {
+          "width": 2048,
+          "height": 2048,
+          "mimeType": "image/webp",
+          "bytes": 422566
+        },
+        {
+          "width": 1536,
+          "height": 1536,
+          "mimeType": "image/webp",
+          "bytes": 325900
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 2474948,
+      "score": 100,
+      "passed": true,
+      "triangles": 50000,
+      "vertices": 35377,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 10379,
+        "redundantVertices": 42,
+        "uniquePositions": 24998
+      },
+      "textures": [
+        {
+          "width": 2048,
+          "height": 2048,
+          "mimeType": "image/webp",
+          "bytes": 422566
+        },
+        {
+          "width": 1536,
+          "height": 1536,
+          "mimeType": "image/webp",
+          "bytes": 325900
+        }
+      ],
+      "findings": []
+    }
+  }
+}

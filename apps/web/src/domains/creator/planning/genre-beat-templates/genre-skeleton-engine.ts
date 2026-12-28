@@ -26,7 +26,16 @@ import {
   type SpeechBubbleSafeBox,
 } from "./genre-skeleton-presets";
 
-export * from "./genre-skeleton-presets";
+export {
+  GENRE_SKELETON_ACT_META, GENRE_SKELETON_ACT_ORDER, GENRE_SKELETON_CUT_COUNT_PRESETS,
+  GENRE_SKELETON_DEFAULT_CUTS, GENRE_SKELETON_DEFAULT_WIDTH_PX, GENRE_SKELETON_IDS, GENRE_SKELETON_MAX_CUTS,
+  GENRE_SKELETON_MIN_CUTS, GENRE_SKELETON_PRESETS, GENRE_SKELETON_WIDTH_PRESETS, normalizeGenreSkeletonId,
+} from "./genre-skeleton-presets";
+export type {
+  CutSafeMarginsPx, GenreSkeletonActId, GenreSkeletonActSummary, GenreSkeletonCut, GenreSkeletonCutRole,
+  GenreSkeletonGutterTone, GenreSkeletonId, GenreSkeletonInput, GenreSkeletonMetrics, GenreSkeletonPlan,
+  GenreSkeletonPreset, SpeechBubbleSafeBox, SpeechBubbleZoneRole,
+} from "./genre-skeleton-presets";
 
 function clampCutCount(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value)) return GENRE_SKELETON_DEFAULT_CUTS;

@@ -155,11 +155,108 @@ describe("다음 화 줄거리 기획", () => {
       .toBe("교실 불이 꺼진다. 해나가 송신기를 찾는다. 신호의 도착 수화기가 울린다. 지후가 전화를 받는다.");
   });
 
+  it("다음 장면 제목에서 사건을 찾아도 빠진 사건은 이전 장면의 결말보다 앞에 놓는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const cliffhanger = "신호가 끊긴다.";
+    const turningPoints = ["해나가 주파수를 바꾼다.", "마지막 구조 신호"];
+    for (const intro of ["", "지후가 무전기를 켠다. "]) {
+      const synopsis = `장면 1 — 등대\n${intro}${cliffhanger}\n\n장면 2 — 마지막 구조 신호\n누군가 창을 두드린다.`;
+      const script = scriptFromEpisodePlan({ ...plan, synopsis, openingHook: "", cliffhanger, turningPoints }, true);
+      expect(script?.body.replace(/^장면 \d+ — /gmu, "").replace(/\n+/gu, " "))
+        .toBe(`등대 ${intro}해나가 주파수를 바꾼다. 신호가 끊긴다. 마지막 구조 신호 누군가 창을 두드린다.`);
+    }
+  });
+
   it("방금 추가한 사건 속 표현과 같은 후속 사건을 빠뜨리지 않는다", () => {
     const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
     const turningPoints = ["복도에서 불이 켜진다.", "해나가 방에 들어선다.", "불이 켜진다."];
     const script = scriptFromEpisodePlan({ ...plan, synopsis: "해나가 방에 들어선다.", turningPoints }, true);
     expect(script?.body.split("\n").filter(line => line && !line.startsWith("장면 "))).toEqual(turningPoints);
+  });
+
+  it("구두점 없는 한 문장 앞절과 따옴표·마침표가 붙은 결말, 따로 붙은 도입 뒤 장면에서도 빠진 사건을 결말 바로 앞에 둔다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    // (a) 구두점 없는 단일 문장 앞절("해나가 들어섰다 그리고 불이 꺼진다.")에서 앞 절/도입보다 앞에 끌어오지 않는다.
+    const unpunctuated = scriptFromEpisodePlan({
+      ...plan,
+      openingHook: "해나가 들어섰다",
+      synopsis: "해나가 들어섰다 그리고 불이 꺼진다.",
+      turningPoints: ["지후가 문을 잠근다."],
+      cliffhanger: "불이 꺼진다.",
+    }, true);
+    expect(unpunctuated?.body.split("\n").filter(line => line && !line.startsWith("장면 ")))
+      .toEqual(["해나가 들어섰다 그리고", "지후가 문을 잠근다.", "불이 꺼진다."]);
+
+    // (b) 따옴표·마침표가 붙은 결말과 end 문자열의 문장부호 차이도 뒤쪽 결말로 맞춰 그 앞에 넣는다.
+    const quotedBody = scriptFromEpisodePlan({
+      ...plan,
+      openingHook: "",
+      synopsis: "해나가 복도에 멈춰 선다.\n“문이 열린다.”",
+      turningPoints: ["전기가 나간다."],
+      cliffhanger: "문이 열린다",
+    }, true);
+    expect(quotedBody?.body.split("\n").filter(line => line && !line.startsWith("장면 ")))
+      .toEqual(["해나가 복도에 멈춰 선다.", "전기가 나간다.", "“문이 열린다.”"]);
+
+    const punctuatedEnd = scriptFromEpisodePlan({
+      ...plan,
+      openingHook: "",
+      synopsis: "장면 1 — 교실\n문이 열린다. 해나가 고개를 든다.\n\n장면 2 — 복도\n문이 열린다",
+      turningPoints: ["전기가 나간다."],
+      cliffhanger: "문이 열린다.",
+    }, true);
+    expect(punctuatedEnd?.body).toBe(
+      "장면 1 — 교실\n문이 열린다. 해나가 고개를 든다.\n\n장면 2 — 복도\n전기가 나간다.\n문이 열린다",
+    );
+
+    // (c) 모든 사건이 빠지고 도입이 앞에 따로 붙었어도 뒤 장면의 결말 앞(같은 장면 안)에 넣는다.
+    const missingAllWithOpening = scriptFromEpisodePlan({
+      ...plan,
+      openingHook: "새벽 공기가 차갑다.",
+      synopsis: "장면 1 — 옥상\n지후가 안테나를 잡는다.\n불이 꺼진다.",
+      turningPoints: ["해나가 무전기를 켠다.", "주파수가 맞춰진다."],
+      cliffhanger: "불이 꺼진다.",
+    }, true);
+    expect(missingAllWithOpening?.body).toBe(
+      "장면 1 — 도입\n새벽 공기가 차갑다.\n\n장면 2 — 옥상\n지후가 안테나를 잡는다.\n해나가 무전기를 켠다.\n주파수가 맞춰진다.\n불이 꺼진다.",
+    );
+  });
+
+  it.each([
+    ["지우: “돌아보지 마!”", "돌아보지 마."],
+    ["지우：「돌아보지 마」", "돌아보지 마"],
+    ["지우: 돌아보지 마.", "돌아보지 마."],
+    ["“거기 멈춰. 돌아보지 마!”", "돌아보지 마!"],
+    ["지우: 「멈춰.\n돌아보지 마!」", "돌아보지 마."],
+    ['Jiwoo: "Wait. Don’t turn around!"', "Don’t turn around."],
+  ])("마무리 훅과 겹치는 마지막 대사 '%s' 앞에만 빠진 사건을 넣는다", (dialogue, cliffhanger) => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const openingHook = "복도에서 발소리가 난다.";
+    const turningPoints = ["안테나에 전기가 흐른다.", "해나가 무전기를 꺼낸다."];
+    const script = scriptFromEpisodePlan({
+      ...plan, openingHook, synopsis: `장면 1 — 등대\n${dialogue}`, turningPoints, cliffhanger,
+    }, true);
+    expect(script?.body).toBe(`장면 1 — 도입\n${openingHook}\n\n장면 2 — 등대\n${turningPoints.join("\n")}\n${dialogue}`);
+  });
+
+  it.each(["뒷문이 열린다!", "뒷문이 열린다."])("'%s' 속 낱말의 일부를 마무리 훅으로 보지 않는다", phrase => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const dialogue = `지우: “${phrase}”`;
+    const cliffhanger = "문이 열린다.";
+    const script = scriptFromEpisodePlan({ ...plan, synopsis: dialogue, turningPoints: [], cliffhanger }, true);
+    expect(script?.body).toBe(`장면 1 — 도입\n${dialogue}\n\n장면 2 — 마무리\n${cliffhanger}`);
+  });
+
+  it("대사에 적은 사건을 찾아도 화자와 여러 문장으로 된 대사를 함께 둔다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const dialogue = "해나: “들려? 수신 성공! 이제 돌아가자.”";
+    const action = "작은 불빛이 깜빡인다.";
+    const cliffhanger = "무전기에서 다른 목소리가 들린다.";
+    for (const turningPoints of [["수신 성공!"], [action, "수신 성공!"]]) {
+      const script = scriptFromEpisodePlan({ ...plan, synopsis: dialogue, turningPoints, cliffhanger }, true);
+      expect(script?.body.split("\n").filter(line => line && !line.startsWith("장면 ")))
+        .toEqual(turningPoints.length === 1 ? [dialogue, cliffhanger] : [action, dialogue, cliffhanger]);
+    }
   });
 
   it("줄거리 편집으로 넘길 때 제목 줄만 빼고 사건과 대사를 보존한다", () => {

@@ -125,8 +125,9 @@ describe("2. 순수 결정론적 3D→2D 전개도 엔진 (unfoldPapercraftDieli
   it("5종 프리셋 모두 재단 실선·산접기 파선·골접기 일점쇄선·풀칠 탭을 1건 이상 생성한다", () => {
     for (const preset of PAPERCRAFT_MODEL_PRESETS) {
       const res = unfoldPapercraftDieline({ presetId: preset.id, paperSize: "A4", paperWeightGsm: 250, scale: 1 });
-      expect(res.cutEdges.length).toBeGreaterThanOrEqual(20);
-      expect(res.mountainFoldEdges.length).toBeGreaterThanOrEqual(5);
+      expect(res.cutEdges.length).toBeGreaterThanOrEqual(res.glueTabs.length);
+      expect(res.cutEdges.length).toBeGreaterThanOrEqual(9);
+      expect(res.mountainFoldEdges.length).toBeGreaterThanOrEqual(14);
       expect(res.valleyFoldEdges.length).toBeGreaterThanOrEqual(2);
       expect(res.glueTabs.length).toBeGreaterThanOrEqual(9);
       for (const m of res.mountainFoldEdges) {
@@ -140,7 +141,7 @@ describe("2. 순수 결정론적 3D→2D 전개도 엔진 (unfoldPapercraftDieli
     }
   });
 
-  it("5종 프리셋의 모든 풀칠 탭 페어 번호가 1..N으로 중복 없이 호스트·타깃 재단선과 100% 일치한다", () => {
+  it("5종 프리셋의 모든 풀칠 탭 페어 번호가 1..N으로 중복 없이 호스트 접선·타깃 재단선과 100% 일치하고 hostEdgeId는 cutEdges에 넣지 않는다", () => {
     for (const preset of PAPERCRAFT_MODEL_PRESETS) {
       const res = unfoldPapercraftDieline({ presetId: preset.id, paperSize: "A4", paperWeightGsm: 250, scale: 1 });
       expect(res.pairIntegrity.allPairsMatched).toBe(true);
@@ -152,8 +153,11 @@ describe("2. 순수 결정론적 3D→2D 전개도 엔진 (unfoldPapercraftDieli
       expect(pairNumbers).toEqual(Array.from({ length: res.glueTabs.length }, (_, idx) => idx + 1));
 
       const cutMap = new Map(res.cutEdges.map((e) => [e.id, e]));
+      const foldMap = new Map(res.mountainFoldEdges.map((e) => [e.id, e]));
       for (const tab of res.glueTabs) {
-        expect(cutMap.get(tab.hostEdgeId)?.pairNumber).toBe(tab.pairNumber);
+        expect(cutMap.has(tab.hostEdgeId)).toBe(false);
+        expect(foldMap.get(tab.hostEdgeId)?.pairNumber).toBe(tab.pairNumber);
+        expect(foldMap.get(tab.hostEdgeId)?.dashPattern).toBe(MOUNTAIN_FOLD_DASH);
         expect(cutMap.get(tab.targetEdgeId)?.pairNumber).toBe(tab.pairNumber);
         expect(Math.abs(tab.edgeLengthMm - tab.targetEdgeLengthMm)).toBeLessThanOrEqual(0.1);
       }
@@ -384,6 +388,26 @@ describe("4. 인쇄용 SVG 도면 & JSON 매니페스트 내보내기", () => {
     expect(svg).toContain('id="cut-lines-1"');
     expect(svg).toContain('id="tab-numbers-1"');
     expect(svg).toContain("실선=재단");
+
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+    const firstTabPoly = doc.querySelector('#glue-tabs-1 polygon[data-tab="tab-1"]');
+    const firstTabCut = doc.querySelector('#glue-tabs-1 polyline[data-tab-cut="tab-1"]');
+    expect(firstTabPoly?.getAttribute("stroke")).toBe("none");
+    expect(firstTabCut?.getAttribute("fill")).toBe("none");
+    expect(firstTabCut?.getAttribute("points")).toBe(firstTabPoly?.getAttribute("points"));
+    const tab1 = dieline.glueTabs[0]!;
+    const hingeStart = tab1.polygonMm[0];
+    const hingeEnd = tab1.polygonMm[3];
+    const mountainLines = Array.from(doc.querySelectorAll("#mountain-folds-1 line"));
+    const cutLines = Array.from(doc.querySelectorAll("#cut-lines-1 line"));
+    const matchesHinge = (el: Element) => {
+      const x1 = Number(el.getAttribute("x1")); const y1 = Number(el.getAttribute("y1"));
+      const x2 = Number(el.getAttribute("x2")); const y2 = Number(el.getAttribute("y2"));
+      return (x1 === hingeStart.x && y1 === hingeStart.y && x2 === hingeEnd.x && y2 === hingeEnd.y)
+        || (x1 === hingeEnd.x && y1 === hingeEnd.y && x2 === hingeStart.x && y2 === hingeStart.y);
+    };
+    expect(mountainLines.some(matchesHinge)).toBe(true);
+    expect(cutLines.some(matchesHinge)).toBe(false);
   });
 
   it("특정 페이지 필터(pageIndex)와 범례 제외(includeLegend: false) 옵션이 정확히 동작한다", () => {
@@ -442,7 +466,10 @@ describe("5. 스튜디오 패널 UI 상호작용 & 로케일 (StudioPapercraftUn
     }
     expect(screen.getByTestId("papercraft-paper-A4").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("papercraft-gsm-250").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("papercraft-dieline-svg").getAttribute("data-pairs-matched")).toBe("true");
+    const dielineSvg = screen.getByTestId("papercraft-dieline-svg");
+    expect(dielineSvg.getAttribute("data-pairs-matched")).toBe("true");
+    expect(dielineSvg.querySelector('polygon[data-tab="tab-1"]')?.getAttribute("stroke")).toBe("none");
+    expect(dielineSvg.querySelector('polyline[data-tab-cut="tab-1"]')?.getAttribute("fill")).toBe("none");
     expect(screen.getByTestId("papercraft-fold-preview-svg").getAttribute("data-preset-id")).toBe("chibi-hero-cube");
     expect(screen.getByTestId("papercraft-tab-pair-list").textContent).toContain("#1");
   });

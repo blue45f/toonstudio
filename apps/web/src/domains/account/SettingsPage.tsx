@@ -35,6 +35,7 @@ import { SettingsResetScope } from "./settings-visual/SettingsResetScope";
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
+import { StudioPaperComfortToggle } from "@/domains/creator/public/studio-paper-comfort";
 import { StudioInteractionSfxSettingsSection } from "@/domains/account/StudioInteractionSfxSettingsSection";
 import { RegionalPreferences } from "@/shared/components/RegionalPreferences";
 import { useSiteExperienceMode } from "@/shared/components/site-experience/use-site-experience-mode";
@@ -359,13 +360,16 @@ export function SettingsPage() {
         <div id="settings-effects" data-testid="settings-core-workspace-card" className="scroll-mt-28">
           <SettingsLookPanel onSaved={flashSaved} />
         </div>
+        <div id="settings-paper-comfort" className="mt-5 border-t border-line pt-4 scroll-mt-28">
+          <StudioPaperComfortToggle onChange={flashSaved} />
+        </div>
         <details
           data-testid="settings-rating-scale-disclosure"
           open={ratingScaleOpen}
           onToggle={(event) => setRatingScaleOpen(event.currentTarget.open)}
           className="group mt-5 border-t border-line pt-2 [word-break:keep-all]"
         >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-[color] duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden">
             <span>{t("settings.rating.title")}</span>
             <ChevronDown
               size={16}

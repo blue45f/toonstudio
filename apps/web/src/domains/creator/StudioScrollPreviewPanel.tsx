@@ -32,6 +32,11 @@ import {
 import { StudioReaderFeedbackPinOverlay } from "./reader-pins/StudioReaderFeedbackPinOverlay";
 import { StudioReaderFeedbackPinsWidget } from "./reader-pins/StudioReaderFeedbackPinsWidget";
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
+import {
+  StudioReaderPhonePreviewModal,
+  StudioReaderPhoneWidthChips,
+  type ReaderPreviewWidthId,
+} from "./canvas/StudioReaderPhonePreviewModal";
 import { pageDisplayName } from "./studio-page-meta";
 import {
   analyzeStudioScrollRhythm,
@@ -57,7 +62,7 @@ export interface ScrollPreviewPinReturn {
   readonly pins: readonly ReaderFeedbackPin[];
   readonly pinId: string;
   readonly viewportFraction: number;
-  readonly frameWidthId: FrameWidthId;
+  readonly frameWidthId: ReaderPreviewWidthId;
   readonly showRhythmAnalysis: boolean;
 }
 
@@ -87,14 +92,6 @@ export interface StudioScrollPreviewPanelProps {
   /** 피드백 핀 사이드 섹션 초기 펼침 여부(기본 false). */
   defaultFeedbackPinsOpen?: boolean;
 }
-
-const FRAME_WIDTH_PRESETS = [
-  { id: "narrow", label: "좁게", px: 360 },
-  { id: "normal", label: "보통", px: 400 },
-  { id: "wide", label: "넓게", px: 480 },
-] as const;
-
-type FrameWidthId = (typeof FRAME_WIDTH_PRESETS)[number]["id"];
 
 const AUTO_SCROLL_SPEED_PRESETS = [
   { id: "slow", label: "천천히", pxPerSecond: 120 },
@@ -251,7 +248,7 @@ export function StudioScrollPreviewPanel({
   onJumpToFeedbackPin,
   defaultFeedbackPinsOpen = false,
 }: StudioScrollPreviewPanelProps): ReactElement | null {
-  const [frameWidthId, setFrameWidthId] = useState<FrameWidthId>(initialPinReturn?.frameWidthId ?? "normal");
+  const [frameWidthId, setFrameWidthId] = useState<ReaderPreviewWidthId>(initialPinReturn?.frameWidthId ?? "narrow");
   const [showRhythmAnalysis, setShowRhythmAnalysis] = useState(initialPinReturn?.showRhythmAnalysis ?? true);
   const [showFeedbackPins, setShowFeedbackPins] = useState(Boolean(initialPinReturn) || defaultFeedbackPinsOpen);
   const [feedbackPins, setFeedbackPins] = useState<readonly ReaderFeedbackPin[]>(
@@ -331,7 +328,6 @@ export function StudioScrollPreviewPanel({
 
   if (!open) return null;
 
-  const framePx = FRAME_WIDTH_PRESETS.find((p) => p.id === frameWidthId)?.px ?? 400;
   const rhythmAnalysis = analyzeStudioScrollRhythm(pages, {
     viewportHeightPx: 1_280,
     pageGapPx: PAGE_GAP_PX,
@@ -402,23 +398,7 @@ export function StudioScrollPreviewPanel({
           <span className="text-xs text-fg-3">총 {pages.length}페이지</span>
 
           <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-md border border-line bg-card/50 p-0.5">
-              {FRAME_WIDTH_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => setFrameWidthId(preset.id)}
-                  aria-pressed={frameWidthId === preset.id}
-                  title={`프레임 폭 — ${preset.label}(${preset.px}px)`}
-                  className={cn(
-                    "min-h-11 min-w-11 rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg",
-                    frameWidthId === preset.id && "border-accent bg-raised text-fg"
-                  )}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
+            <StudioReaderPhoneWidthChips value={frameWidthId} onChange={setFrameWidthId} />
             <button
               type="button"
               onClick={() => setShowRhythmAnalysis((visible) => !visible)}
@@ -516,7 +496,7 @@ export function StudioScrollPreviewPanel({
           <div
             className={cn(
               "mx-auto flex w-full items-start justify-center gap-4",
-              showRhythmAnalysis || showFeedbackPins ? "max-w-6xl flex-col lg:flex-row" : "max-w-max"
+              showRhythmAnalysis || showFeedbackPins ? "max-w-6xl flex-col lg:flex-row" : "w-full max-w-6xl"
             )}
           >
             {showRhythmAnalysis && (
@@ -531,13 +511,15 @@ export function StudioScrollPreviewPanel({
                 }
               />
             )}
-            <div className="mx-auto shrink-0" style={{ width: framePx, maxWidth: "100%" }}>
-              {pages.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line px-3 py-8 text-center text-xs text-fg-4">
-                  {r3c07StatusText("studio.panelStatus.r3c07.scrollPreview.pagesEmpty", "표시할 페이지가 없어요.")}
-                </p>
-              ) : (
-                pages.map((page, index) => {
+            <StudioReaderPhonePreviewModal
+              widthId={frameWidthId}
+              isEmpty={pages.length === 0}
+              emptyMessage={r3c07StatusText(
+                "studio.panelStatus.r3c07.scrollPreview.pagesEmpty",
+                "표시할 페이지가 없어요.",
+              )}
+            >
+              {pages.map((page, index) => {
                   const canvasH = page.canvasH > 0 ? page.canvasH : 1080;
                   const displayName = pageDisplayName(page, index);
                   const rhythmMetric = rhythmAnalysis.pages[index];
@@ -601,9 +583,8 @@ export function StudioScrollPreviewPanel({
                       />
                     </div>
                   );
-                })
-              )}
-            </div>
+                })}
+            </StudioReaderPhonePreviewModal>
             {showFeedbackPins ? (
               <aside
                 aria-label="피드백 핀 패널"

@@ -149,6 +149,43 @@ function inspect(root: Object3D, actor: BgCustomModelInstance, attached: BgCusto
 }
 
 describe("한 손으로 소품 들기", () => {
+  it.each(["left", "right"] as const)("%s 손의 소품이 잠기거나 숨겨져도 빈손의 손가락만 바꾼다", async side => {
+    const { actor, host, request } = await setup(phone, side === "left" ? "desktop" : "mobile");
+    const { joints } = createStudioBg3dThreePoseController(actor.root);
+    const free = stageHandRig(joints, side === "left" ? "right" : "left", true);
+    const wrist = joints.find(j => j.name.endsWith(side === "left" ? "LeftHand" : "RightHand"));
+    if (!free || !wrist) throw new Error("양손의 관절이 필요합니다.");
+    expect(commitStageHandProp(host, { ...request, hand: side })).toBe(true);
+    const scene = host.physicsRuntimeSourceRef.current;
+    const [person, prop] = scene.customModels;
+    if (!person.pose) throw new Error("휴대폰을 쥔 자세가 필요합니다.");
+    const fingers = free.pose({ curl01: 0.75, spread01: 0.65, thumbOpposition01: 0.9 });
+    const visible = new Set([person.id, prop.id]);
+    for (const change of [{ locked: true }, { visible: false }, {}]) {
+      const fixed = { ...prop, ...change };
+      const ctx = { ...host, effectivelyVisibleLayerIds: Object.keys(change).length ? visible : new Set([person.id]) };
+      host.physicsRuntimeSourceRef.current = { ...scene, customModels: [person, fixed] };
+      const edit = (update: Parameters<typeof planBgCustomModelPoseUpdate>[2]) =>
+        planStagePoseWithProps(ctx, person.id, models => planBgCustomModelPoseUpdate(models, person.id, update));
+      const plan = edit(current => ({ joints: [...current.joints, ...fingers] }));
+      if (!plan) throw new Error("빈손의 손가락을 바꿀 수 없습니다.");
+      const [next, item] = plan.customModels;
+      expect(item).toBe(fixed);
+      expect(next).toEqual(applyBgCustomModelPoseUpdate(person, { joints: [...person.pose.joints, ...fingers] }));
+      inspect(actor.root, next, item, side, phone);
+      expect(edit(null)).toBeNull();
+      expect(edit(current => ({ ...current, weight: 0.5 }))).toBeNull();
+      expect(edit(current => ({ joints: [...current.joints.filter(j => j.jointKey !== wrist.key), ...fingers] }))).toBeNull();
+      expect(planStageGripRelease(ctx, prop.id)).toBeNull();
+      expect(planStagePoseWithProps(ctx, person.id, () => ({
+        command: null, customModels: [{ ...next, position: [0, 1, 2] }, item],
+      }))).toBeNull();
+      host.physicsRuntimeSourceRef.current = { ...scene, customModels: [next, prop] };
+      const released = planStageGripRelease(host, prop.id);
+      expect(released?.[0].pose).toEqual(applyBgCustomModelPoseUpdate(actor.model, { joints: fingers }).pose);
+    }
+  });
+
   it.each([phone, cup, bouquet])("%s를 양손 각각에 맞추고 한 번에 취소·재실행하고 원고를 다시 연다", async assetId => {
     for (const profile of ["desktop", "mobile"] as const) {
       const { actor, prop, original, host, request, refs } = await setup(assetId, profile);

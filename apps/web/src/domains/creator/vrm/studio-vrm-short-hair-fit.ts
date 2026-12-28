@@ -49,6 +49,7 @@ export function shortHairSampler(
 ) {
   const { center: [cx, cy, cz], radiusX: rx, radiusY: ry, radiusZ: rz, frontSign: sign = 1 } = fit;
   const airy = part.sectionCut === "airy-fringe";
+  const swept = part.sectionCut === "swept-fringe";
   const tied = part.sectionCut === "low-bun" && part.id.startsWith("temple-bridge-");
   const eye = fit.eyeCenter ? (fit.eyeCenter[1] - cy) / ry : -0.14;
   const end = path.eyeClearance === undefined ? path.end
@@ -64,10 +65,12 @@ export function shortHairSampler(
     const azimuth = path.azimuth + (path.sweep - path.azimuth) * t
       + arc * (path.bend * (airy ? 1 + t ** 4 * 1.55 : 1) + 0.095 * part.curl * direction)
       + 0.08 * wave * Math.sin(Math.PI * 2.5 * t) * t;
+    // 옆가르마에서 여러 겹이 만나는 뿌리만 안으로 들여 헤어라인의 돌기를 줄인다.
+    const rootInset = swept ? 0.014 * (1 - t) ** 3 : 0;
     // 시스루는 빈틈 사이로 뿌리가 보인다. 두피와 외피 사이에서 시작해 얇게 들렸다가 이마에 닿도록 한다.
     const r = airy
       ? 1.012 + ease * (0.026 + arc * path.lift * 0.55 + 0.012 * wave * arc * Math.sin(4 * Math.PI * t))
-      : 0.986 + ease * (0.061 + arc * path.lift + 0.032 * wave * arc * Math.sin(4 * Math.PI * t));
+      : 0.986 + ease * (0.061 + arc * path.lift + 0.032 * wave * arc * Math.sin(4 * Math.PI * t)) - rootInset;
     const x = Math.sin(angle) * Math.sin(azimuth) * r;
     let z = Math.sin(angle) * Math.cos(azimuth) * r;
     const y = Math.cos(angle) * r + (tied ? lowBunEarArc(z) : 0);

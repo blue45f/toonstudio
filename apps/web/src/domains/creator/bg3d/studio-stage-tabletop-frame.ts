@@ -36,7 +36,9 @@ export function tableFrame(root: Object3D, surface: Pick<StageTabletop, "size" |
   const unrotate = new Matrix4().makeRotationY(-yaw);
   const { bounds, meshes } = tabletopBounds(root, unrotate);
   const scale = bounds.getSize(new Vector3()).divide(new Vector3(...surface.size));
-  const unit = Math.min(scale.x, scale.y, scale.z);
+  const measured = Math.min(scale.x, scale.y, scale.z);
+  // GLB와 BoxGeometry의 정점은 float32다. 기본 크기의 반올림 오차를 소품의 저장 배율에 전파하지 않는다.
+  const unit = Math.abs(measured - 1) <= 2 ** -24 ? 1 : measured;
   if (unit <= 0 || !scale.toArray().every(Number.isFinite)) return null;
   const origin = bounds.getCenter(new Vector3());
   origin.y = bounds.min.y + surface.top * scale.y;

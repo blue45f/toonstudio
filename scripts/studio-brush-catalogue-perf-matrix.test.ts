@@ -242,6 +242,40 @@ describe("reduceStudioBrushCrayonFamilyGrowth", () => {
       reduceStudioBrushCrayonFamilyGrowth([{ shortElapsedMs: 0, longElapsedMs: 90 }]).growth,
     ).toBe(Number.POSITIVE_INFINITY);
   });
+
+  it("folds short-leg failure/freeze and superlinear growth verdicts into row ok and failure", async () => {
+    const { combineStudioBrushCrayonFamilyLegVerdict, finalizeStudioBrushCrayonFamilyRow } = await import("./studio-brush-catalogue-perf-matrix");
+    const baseRow = {
+      catalogId: "crayon",
+      path: "causal-coverage" as const,
+      engine: "causal-ink",
+      dynamicsPreset: "crayon",
+      sampleCount: 2000,
+      dabCount: 2000,
+      markCount: 1,
+      elapsedMs: 80,
+      cpuMs: 60,
+      ok: true,
+      failure: null as string | null,
+      freeze: false,
+      digest: "abc",
+    };
+    const failedShort = combineStudioBrushCrayonFamilyLegVerdict(
+      { ...baseRow, sampleCount: 500, dabCount: 500, elapsedMs: 25, ok: false, freeze: true, failure: "short-leg-stalled" },
+      baseRow,
+    );
+    expect(failedShort.ok).toBe(false);
+    expect(failedShort.freeze).toBe(true);
+    expect(failedShort.failure).toBe("short-leg-stalled");
+
+    const superlinear = finalizeStudioBrushCrayonFamilyRow(
+      [baseRow],
+      [{ shortElapsedMs: 10, longElapsedMs: 120 }],
+    );
+    expect(superlinear.growth).toBe(12);
+    expect(superlinear.ok).toBe(false);
+    expect(superlinear.failure).toContain("growth");
+  });
 });
 
 describe("studioBrushCrayonFamilyCpuFreezes", () => {

@@ -581,9 +581,17 @@ describe("StudioLayerNavigatorItemRow", () => {
     const row = screen.getByRole("treeitem");
     expect(row.className).toContain("@container/layerrow");
     expect(row.querySelector('[data-studio-layer-name-cell="true"]')?.className).toContain("min-w-20");
-    expect(row.querySelector('[data-studio-layer-row-primary="true"]')?.className).toContain("[@media(pointer:fine)]:@max-[20rem]/layerrow:flex-wrap");
-    expect(row.querySelector('[data-studio-layer-row-action="visibility"]')?.parentElement?.className).toContain("[@media(pointer:fine)]:@max-[20rem]/layerrow:basis-full");
-    expect(row.querySelector('[data-studio-layer-row-action="opacity"]')?.className).toContain("/layerrow:hidden");
+    const primaryClass = row.querySelector('[data-studio-layer-row-primary="true"]')?.className ?? "";
+    const actionsClass = row.querySelector('[data-studio-layer-row-action="visibility"]')?.parentElement?.className ?? "";
+    const opacityClass = row.querySelector('[data-studio-layer-row-action="opacity"]')?.className ?? "";
+    expect(primaryClass).toContain("[@media(pointer:fine)]:@max-[21.5rem]/layerrow:flex-wrap");
+    expect(actionsClass).toContain("[@media(pointer:fine)]:@max-[21.5rem]/layerrow:basis-full");
+    expect(actionsClass).toContain("[@media(pointer:fine)]:@max-[21.5rem]/layerrow:justify-end");
+    expect(opacityClass).toContain("@max-[20.25rem]/layerrow:hidden");
+    const wrapRem = Number(primaryClass.match(/\[@media\(pointer:fine\)\]:@max-\[([0-9.]+)rem\]\/layerrow:flex-wrap/)?.[1]);
+    const opacityRem = Number(opacityClass.match(/@max-\[([0-9.]+)rem\]\/layerrow:hidden/)?.[1]);
+    // 324px(20.25rem)–335px 폭에서 불투명도가 먼저 보일 때 포인터 환경도 함께 두 줄로 접혀 1행이 넘치지 않는다.
+    expect(wrapRem).toBeGreaterThanOrEqual(opacityRem + 0.75);
     // 표시·잠금·메뉴는 좁아도 접지 않는다.
     for (const action of ["visibility", "lock", "menu"]) {
       expect(row.querySelector(`[data-studio-layer-row-action="${action}"]`)?.className).not.toContain("/layerrow:hidden");

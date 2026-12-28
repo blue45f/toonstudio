@@ -65,10 +65,44 @@ export function normalizeStudioBrushDynamicsSample(
   const pressure = clamp01(finiteNumber(sample?.pressure, fallbackPressure));
   const tangentialPressure = clamp(finiteNumber(sample?.tangentialPressure, 0), -1, 1);
   const speed = clamp(finiteNumber(sample?.speed, 0), 0, MAX_POINTER_SPEED);
-  const tiltX = clamp(finiteNumber(sample?.tiltX, 0), -90, 90);
-  const tiltY = clamp(finiteNumber(sample?.tiltY, 0), -90, 90);
-  const tiltMagnitude = clamp01(Math.sqrt(tiltX * tiltX + tiltY * tiltY) / 90);
-  const hasTilt = tiltMagnitude > Number.EPSILON;
+  const rawTiltX = clamp(finiteNumber(sample?.tiltX, 0), -90, 90);
+  const rawTiltY = clamp(finiteNumber(sample?.tiltY, 0), -90, 90);
+  const rawAltitude = sample?.altitudeAngle;
+  const hasSphericalAltitude = typeof rawAltitude === "number" && Number.isFinite(rawAltitude);
+  const altitudeRad = hasSphericalAltitude ? clamp(rawAltitude, 0, Math.PI / 2) : Math.PI / 2;
+  const sphericalMagnitude = hasSphericalAltitude ? clamp01(1 - altitudeRad / (Math.PI / 2)) : 0;
+  // Prefer continuous Pointer Events Level 3 spherical angles (Apple Pencil) when tilted, while
+  // preserving explicit planar tiltX/tiltY if a caller left altitudeAngle at the perpendicular default.
+  const useSphericalTilt =
+    hasSphericalAltitude && (sphericalMagnitude > Number.EPSILON || (rawTiltX === 0 && rawTiltY === 0));
+  let tiltX = rawTiltX;
+  let tiltY = rawTiltY;
+  let tiltMagnitude = clamp01(Math.sqrt(rawTiltX * rawTiltX + rawTiltY * rawTiltY) / 90);
+  let hasTilt = tiltMagnitude > Number.EPSILON;
+  let tiltAzimuth = hasTilt ? normalizeSignedDegrees(Math.atan2(rawTiltY, rawTiltX) * 180 / Math.PI) : 0;
+  if (useSphericalTilt) {
+    tiltMagnitude = sphericalMagnitude;
+    hasTilt = tiltMagnitude > Number.EPSILON;
+    if (hasTilt) {
+      const rawAzimuth = sample?.azimuthAngle;
+      const azimuthRad = typeof rawAzimuth === "number" && Number.isFinite(rawAzimuth)
+        ? rawAzimuth
+        : (rawTiltX !== 0 || rawTiltY !== 0 ? Math.atan2(rawTiltY, rawTiltX) : 0);
+      const cosAlt = Math.cos(altitudeRad);
+      const sinAlt = Math.sin(altitudeRad);
+      const rawCosAz = Math.cos(azimuthRad);
+      const rawSinAz = Math.sin(azimuthRad);
+      const cosAz = Math.abs(rawCosAz) < 1e-9 ? 0 : rawCosAz;
+      const sinAz = Math.abs(rawSinAz) < 1e-9 ? 0 : rawSinAz;
+      tiltX = clamp(Math.atan2(cosAz * cosAlt, sinAlt) * 180 / Math.PI, -90, 90);
+      tiltY = clamp(Math.atan2(sinAz * cosAlt, sinAlt) * 180 / Math.PI, -90, 90);
+      tiltAzimuth = normalizeSignedDegrees(azimuthRad * 180 / Math.PI);
+    } else {
+      tiltX = 0;
+      tiltY = 0;
+      tiltAzimuth = 0;
+    }
+  }
   const rawDirection = finiteNumber(sample?.direction, Number.NaN);
   const hasDirection = Number.isFinite(rawDirection);
 
@@ -81,7 +115,7 @@ export function normalizeStudioBrushDynamicsSample(
     tiltX,
     tiltY,
     tiltMagnitude,
-    tiltAzimuth: hasTilt ? normalizeSignedDegrees(Math.atan2(tiltY, tiltX) * 180 / Math.PI) : 0,
+    tiltAzimuth,
     twist: clamp(finiteNumber(sample?.twist, 0), 0, 359),
     direction: hasDirection ? normalizeSignedDegrees(rawDirection) : 0,
     hasTilt,

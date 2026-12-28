@@ -264,7 +264,9 @@
         "transactional-write",
         "outbox-write"
       ],
-      "billingBoundary": "hard-stop-free",
+      "lifecycleState": "trial-credits-only",
+      "statusNote": "2026-12-27 확인: CockroachDB Cloud가 신규 클러스터 대상 무료 Basic 티어를 종료해 체험 크레딧 소진 뒤 유료 종량제로 전환된다.",
+      "billingBoundary": "free-allowance-with-app-cap",
       "applicationHardCapRatio": 0.8
     },
     "tidb-identity": {

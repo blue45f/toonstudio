@@ -35,6 +35,7 @@ const require = createRequire(import.meta.url);
 
 export const DEFAULT_EXHAUSTIVE_DB_PORT = 55450;
 export const DEFAULT_DOCTOR_PROBE_PORTS = Object.freeze({ db: 55450, api: 4029, web: 5199, storage: 59029 });
+export const SMOKE_STAGE_TERMINATE_GRACE_MS = 15_000;
 export const EXHAUSTIVE_MODES = Object.freeze(["all", "check", "smoke-only", "postgres-only"]);
 export const PROTECTED_ENV_FILES = Object.freeze([".env.local", ".env.infrastructure.local"]);
 const POSTGRES_SUITE_SET = new Set(POSTGRES_INTEGRATION_SUITES);
@@ -359,17 +360,26 @@ export async function runEnvironmentCheck({ environment = process.env } = {}) {
   };
 }
 
+export function buildSmokeStageCaptureOptions({ environment = process.env, postgresBinDir, timeoutMs = null } = {}) {
+  return {
+    cwd: REPOSITORY_ROOT,
+    env: buildIsolatedLocalEnv(environment, { API_LOCAL_ENV_FILE_ENABLED: "false" }, { postgresBinDir }),
+    timeoutMs: (timeoutMs ?? 180_000) * 3,
+    terminateGraceMs: SMOKE_STAGE_TERMINATE_GRACE_MS,
+  };
+}
+
 async function runSmokeStage(options, { environment, postgresBinDir, log }) {
   const started = Date.now();
   const args = [resolve(REPOSITORY_ROOT, "scripts/verify-local-full-stack.mjs"), "--json"];
   if (options.skipWeb) args.push("--skip-web");
   if (options.timeoutMs !== null) args.push("--timeout-ms", String(options.timeoutMs));
   log("[smoke] 일회용 로컬 PostgreSQL·오브젝트 스토리지·NestJS API·Vite Web 풀스택 스모크 실행 중…");
-  const result = await runCapture(process.execPath, args, {
-    cwd: REPOSITORY_ROOT,
-    env: buildIsolatedLocalEnv(environment, { API_LOCAL_ENV_FILE_ENABLED: "false" }, { postgresBinDir }),
-    timeoutMs: (options.timeoutMs ?? 180_000) * 3,
-  });
+  const result = await runCapture(
+    process.execPath,
+    args,
+    buildSmokeStageCaptureOptions({ environment, postgresBinDir, timeoutMs: options.timeoutMs }),
+  );
   let parsed;
   try { parsed = JSON.parse(result.stdout.trim()); } catch { parsed = null; }
   const ok = result.ok && Boolean(parsed?.ok);
@@ -549,7 +559,7 @@ function printHelp() {
     "옵션:",
     "  --suites <a,b,...>     실행할 PostgreSQL 통합 테스트 파일 목록(쉼표 구분)",
     "  --db-port <N>          일회용 PostgreSQL 포트 고정 (미지정 시 55450부터 빈 포트 자동 선택)",
-    "  --timeout-ms <N>       스모크 서버 기동 대기 시간(ms)",
+    "  --timeout-ms <N>       스모크 서버 기동 대기 시간(ms, 전체 스모크 단계 상한 3×N · 초과 시 SIGTERM 정리 · 기본 180000)",
     "  --skip-web             스모크 단계에서 Vite Web 기동 생략",
     "  --dry-run              프로세스를 띄우지 않고 실행 계획만 출력",
     "  --json                 구조화된 JSON 리포트를 stdout에 출력",

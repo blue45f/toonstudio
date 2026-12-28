@@ -436,7 +436,7 @@ html:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio
   );
 }
 
-/* 모바일 시트·브러시 설정·브러시 관리·브러시 스튜디오 대화상자가 열려 있는 동안 플로팅 배지(권한/보기 설정/오프라인/저장)가 숫자 입력·닫기 버튼을 가리지 않도록 완전히 숨긴다. */
+/* 모바일 시트나 브러시 대화상자가 열리면 색상칩과 입력란을 가리는 캔버스 버튼과 배지를 숨긴다. */
 html:has(:is(
   [data-studio-mobile-sheet="true"]:not([hidden]):not([aria-hidden="true"]),
   [data-studio-mobile-sheet="draw"]:not([hidden]):not([aria-hidden="true"]),
@@ -445,9 +445,9 @@ html:has(:is(
   [data-studio-mobile-sheet="props"]:not([hidden]):not([aria-hidden="true"]),
   [data-studio-mobile-sheet="pages"]:not([hidden]):not([aria-hidden="true"]),
   [data-studio-mobile-sheet="brushes"]:not([hidden]):not([aria-hidden="true"]),
-  [data-studio-brush-library="true"][role="dialog"],
-  [data-studio-brush-studio-dialog="true"]
+  [data-studio-brush-library="true"][role="dialog"], [data-studio-brush-studio-dialog="true"]
 )) :is(
+  [data-studio-canvas-focus-return-mobile="true"],
   [data-studio-shell-floating-target="offline-readiness"],
   [data-studio-operation-sync-placement="floating"],
   [data-studio-draft-save-placement="floating"],

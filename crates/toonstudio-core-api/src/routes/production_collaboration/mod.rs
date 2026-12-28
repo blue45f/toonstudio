@@ -21,8 +21,22 @@ pub mod web_push_crypto;
 pub mod workspaces;
 pub mod worldviews_and_library;
 
+mod pg17;
+mod pg17_cover_voice;
+mod pg17_division_os;
+mod pg17_division_os_qa;
+mod pg17_integrations_actions;
+mod pg17_integrations_artifacts;
+mod pg17_integrations_google;
+mod pg17_integrations_toss;
+mod pg17_orgs_worldviews;
+mod pg17_projects_reviews;
+mod pg17_workspaces_gates;
+
 #[cfg(test)]
 mod payment_authority_tests;
+#[cfg(test)]
+mod pg17_tests;
 
 pub use ledger::{PresenceRuntime, ProductionCollaborationLedger};
 
@@ -34,16 +48,29 @@ use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 
 /// `/api/production/*` 중 기존 독립 모듈(`operation-policy`, `organizations/:id/sso`)을
-/// 제외한 `production-collaboration` 65개 라우트 영역만 정확히 매칭한다.
+/// 제외한 `production-collaboration` 65개 라우트 영역만 정확히 매칭한다(`//` 병합 포함).
 pub fn matches_path(lower_path: &str) -> bool {
-    let trimmed = lower_path.trim_end_matches('/');
-    if trimmed == "/api/production/operation-policy"
-        || trimmed.starts_with("/api/production/operation-policy/")
-        || is_org_sso(trimmed)
+    let segs: Vec<&str> = lower_path
+        .split('?')
+        .next()
+        .unwrap_or(lower_path)
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
+    if segs.len() < 2
+        || !segs[0].eq_ignore_ascii_case("api")
+        || !segs[1].eq_ignore_ascii_case("production")
     {
         return false;
     }
-    trimmed == "/api/production" || trimmed.starts_with("/api/production/")
+    let collapsed = format!("/{}", segs.join("/")).to_ascii_lowercase();
+    if collapsed == "/api/production/operation-policy"
+        || collapsed.starts_with("/api/production/operation-policy/")
+        || is_org_sso(&collapsed)
+    {
+        return false;
+    }
+    true
 }
 
 /// 원본 경로(`req.path`)에서 `/api/production/` 이후 세그먼트를 대소문자 보존해 분리한다.
@@ -72,6 +99,9 @@ pub fn handle(
 ) -> Result<Option<HttpResponse>, ApiError> {
     if !matches_path(&req.normalized_lower_path) {
         return Ok(None);
+    }
+    if state.config.is_pg17_domain_enabled(pg17::PG17_DOMAIN) {
+        return pg17::handle(state, presence, req, ctx);
     }
     let segs = path_segments(&req.path);
     if segs.is_empty() {

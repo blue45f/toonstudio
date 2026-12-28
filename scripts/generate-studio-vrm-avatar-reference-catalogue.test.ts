@@ -6,7 +6,15 @@ import { gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
-import { AVATAR_FORGE_PRESETS } from "../apps/web/src/domains/creator/vrm/studio-vrm-avatar-forge";
+import {
+  AVATAR_FORGE_PRESETS,
+  createAvatarForgeState,
+  serializeAvatarForgeState,
+} from "../apps/web/src/domains/creator/vrm/studio-vrm-avatar-forge";
+import {
+  STUDIO_VRM_AVATAR_REFERENCE_PRESET_OVERRIDES,
+  withStudioVrmAvatarReferencePresetOverrides,
+} from "../apps/web/src/domains/creator/vrm/studio-vrm-avatar-reference-recommendation";
 
 import {
   STUDIO_VRM_AVATAR_REFERENCE_ARTIFACT_PATH,
@@ -209,5 +217,25 @@ describe("Avatar Forge reference catalogue generator", () => {
         studioVrmAvatarReferenceEmbeddingSha256(entries.get(render.presetId)!.embedding),
       );
     }
+  });
+
+  it("브라우저 렌더의 replaceOriginal 오버라이드를 authority와 presetStateSha256에 동일하게 반영한다", async () => {
+    const presetId = AVATAR_FORGE_PRESETS[0]!.id;
+    const rawState = createAvatarForgeState(presetId);
+    const overriddenState = withStudioVrmAvatarReferencePresetOverrides(rawState);
+    expect(rawState.hair.replaceOriginal).toBe(false);
+    expect(overriddenState.hair.replaceOriginal).toBe(true);
+    expect(STUDIO_VRM_AVATAR_REFERENCE_PRESET_OVERRIDES).toEqual({ hairReplaceOriginal: true });
+    expect(sha256(JSON.stringify(serializeAvatarForgeState(overriddenState)))).not.toBe(
+      sha256(JSON.stringify(serializeAvatarForgeState(rawState))),
+    );
+
+    const [generatorSource, browserSource] = await Promise.all([
+      readFile(resolve(STUDIO_VRM_AVATAR_REFERENCE_ROOT, "scripts/generate-studio-vrm-avatar-reference-catalogue.mts"), "utf8"),
+      readFile(resolve(STUDIO_VRM_AVATAR_REFERENCE_ROOT, "scripts/studio-vrm-avatar-reference-catalogue-browser.tsx"), "utf8"),
+    ]);
+    expect(generatorSource).toContain("withStudioVrmAvatarReferencePresetOverrides(createAvatarForgeState(presetId))");
+    expect(generatorSource).toContain("presetOverrides: STUDIO_VRM_AVATAR_REFERENCE_PRESET_OVERRIDES");
+    expect(browserSource).toContain("withStudioVrmAvatarReferencePresetOverrides(presetState)");
   });
 });

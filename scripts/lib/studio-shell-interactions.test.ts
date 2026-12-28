@@ -2,7 +2,7 @@
 import { errors, type Locator, type Page } from "playwright";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction, waitForStudioShellHydration } from "./studio-shell-interactions";
+import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction, waitForStudioCanvasMenu, waitForStudioShellHydration } from "./studio-shell-interactions";
 
 function isDomControlVisible(element: HTMLElement): boolean {
   if (element.closest("[hidden]")) return false;
@@ -209,6 +209,35 @@ describe("Studio 편집기 준비 진입점", () => {
     ["숨은 메뉴가 있는 편집기", compact.replace("<button", "<button hidden") + inline + more],
   ])("%s에서 조작 입구를 하나로 결정한다", async (_, controls) => {
     await expect(waitForStudioShellHydration(header(controls), 200)).resolves.toBeUndefined();
+  });
+
+  it("빈 캔버스에 잠깐 뜬 메뉴 대신 집중 모드 전환을 기다리고 실제 메뉴를 확인한다", async () => {
+    const page = header(compact);
+    const editor = document.querySelector("section");
+    if (!editor) throw new Error("원고 편집기가 필요합니다.");
+    const root = document.documentElement;
+    const toggle = document.createElement("button");
+    toggle.dataset.studioCanvasFocusToggle = "show-all-tools";
+    toggle.textContent = "모든 도구 보기";
+    const showAll = vi.fn(() => {
+      toggle.remove();
+      root.dataset.studioCanvasFocusMode = "full-tools";
+      editor.innerHTML = inline;
+    });
+    toggle.onclick = showAll;
+    try {
+      const pending = waitForStudioCanvasMenu(page, 500);
+      root.dataset.studioCanvasFocusMode = "focus";
+      editor.replaceChildren(toggle);
+      await pending;
+      expect(showAll).toHaveBeenCalledOnce();
+      await waitForStudioCanvasMenu(page, 500);
+      expect(showAll).toHaveBeenCalledOnce();
+      document.body.replaceChildren();
+      await expect(waitForStudioCanvasMenu(page, 200)).rejects.toThrow("표시할 대상");
+    } finally {
+      delete root.dataset.studioCanvasFocusMode;
+    }
   });
 
   it("같은 역할의 조작 입구가 둘이거나 하나도 없으면 중단한다", async () => {

@@ -651,4 +651,55 @@ describe("PostgresHealthReadinessRepository", () => {
       studioCloudSave: true,
     });
   });
+
+  it("gates creator_work_catalog_asset_binding readiness on migration 0044 BEFORE INSERT OR UPDATE entitlement trigger and constraints", async () => {
+    const migration0044Sql = readFileSync(
+      new URL(
+        "../../platform/database/migrations/0044_creator_work_entitlement_authorization.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(migration0044Sql).toContain("BEFORE INSERT OR UPDATE ON public.\"creator_work_catalog_asset_binding\"");
+
+    const catalogSqls: string[] = [];
+    const queryMock = vi.fn().mockImplementation(async (queryArg: string | { text: string }) => {
+      const sqlText = typeof queryArg === "string" ? queryArg : queryArg.text;
+      catalogSqls.push(sqlText);
+      if (catalogSqls.length === 1) {
+        // Simulates 0039-0043 applied without 0044: FILTER excludes creator_work_catalog_asset_binding.
+        return {
+          rows: [{
+            ...completeSchemaCatalog(),
+            relationNames: REQUIRED_DATABASE_RELATIONS.filter(
+              (name) => name !== "creator_work_catalog_asset_binding",
+            ),
+          }],
+        };
+      }
+      return {
+        rows: REQUIRED_DATABASE_MIGRATIONS.map((name) => ({ name })),
+      };
+    });
+
+    const repo = new PostgresHealthReadinessRepository({ query: queryMock } as never, "single-owner");
+    await expect(repo.isSchemaReady()).resolves.toBe(false);
+    expect(catalogSqls).toHaveLength(1);
+    const catalogSql = catalogSqls[0] ?? "";
+    expect(catalogSql).toContain("relation.relname <> 'creator_work_catalog_asset_binding'");
+    expect(catalogSql).toContain("pg_catalog.pg_trigger");
+    expect(catalogSql).toContain("creator_work_catalog_asset_entitlement");
+    expect(catalogSql).toContain("enforce_creator_work_catalog_asset_entitlement");
+    expect(catalogSql).toContain("(entitlement_trigger.tgtype & 23) = 23");
+    expect(catalogSql).toContain("(entitlement_trigger.tgtype & 64) = 0");
+    expect(catalogSql).toContain("tgenabled IN ('O', 'A')");
+    for (const constraintName of [
+      "creator_work_catalog_asset_binding_entitlement_authorization",
+      "creator_work_catalog_asset_binding_entitlement_evidence",
+      "creator_work_catalog_asset_binding_entitlement_release",
+    ]) {
+      expect(migration0044Sql).toContain(constraintName);
+      expect(catalogSql).toContain(constraintName);
+    }
+  });
 });

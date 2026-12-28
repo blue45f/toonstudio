@@ -140,6 +140,34 @@ class GroomRibbonCache {
   }
 }
 
+interface GroomColorTarget {
+  readonly mesh: Mesh;
+  readonly material: StudioMToonMaterial;
+  readonly outline: StudioMToonMaterial | undefined;
+  readonly materialId: string;
+  readonly anatomical: boolean;
+}
+
+function groomMaterialColors(materialId: string, anatomical: boolean, color: string, options: CharacterGroomRenderOptions) {
+  const override = options.materialOverrides?.find(entry => entry.materialId === materialId);
+  const inherited = anatomical && materialId === "material:hair" && !override?.baseColor ? options.originalHairMaterial : undefined;
+  const requestedColor = override?.baseColor ?? inherited?.baseColor ?? color;
+  const colorAlpha = /^#[0-9a-f]{8}$/iu.test(requestedColor) ? Number.parseInt(requestedColor.slice(7), 16) / 255 : 1;
+  const opacity = (override?.opacity ?? 1) * colorAlpha;
+  const baseColor = new Color(requestedColor.slice(0, 7));
+  const shadeColor = override?.shadowColor
+    ? new Color(override.shadowColor.slice(0, 7))
+    : inherited ? baseColor.clone().multiplyScalar(0.86) : baseColor.clone().multiply(new Color("#c8d0e8")).multiplyScalar(0.66);
+  const outlineColor = override?.outlineColor
+    ? new Color(override.outlineColor.slice(0, 7))
+    : shadeColor.clone().multiplyScalar(0.38).lerp(new Color("#14101a"), 0.52);
+  const outlineWidth = override?.outlineWidth !== undefined
+    ? Math.max(0, Math.min(0.05, override.outlineWidth))
+    : 0.0014;
+  const rimColor = inherited ? new Color(inherited.rimColor) : baseColor.clone().lerp(new Color("#fff7ee"), 0.62);
+  return { baseColor, shadeColor, outlineColor, rimColor, opacity, outlineWidth };
+}
+
 async function buildGroup(
   document: CharacterGroomDocument,
   topologyRevision: string,
@@ -148,7 +176,7 @@ async function buildGroup(
   signal: AbortSignal,
   options: CharacterGroomRenderOptions,
   ribbons: GroomRibbonCache,
-): Promise<{ readonly group: Group; readonly result: CharacterGroomRuntimeResult }> {
+): Promise<{ readonly group: Group; readonly result: CharacterGroomRuntimeResult; readonly colorTargets: GroomColorTarget[] }> {
   const valid = validateCharacterGroomDocument(document);
   const HairMaterial = options.materialType ?? StudioMToonMaterial;
   const group = new Group();
@@ -159,7 +187,8 @@ async function buildGroup(
   let skippedGuideCount = 0;
   const notices = new Set<string>();
   const attachedGuideIds: string[] = [];
-  const sources = options.surface ? characterSurfaceSourceMap(options.surface.scene) : new Map<string, Mesh>();
+  const colorTargets: GroomColorTarget[] = [];
+  let sources: Map<string, Mesh> | undefined;
   let started = performance.now();
   try {
     for (const source of valid.groups) {
@@ -170,7 +199,8 @@ async function buildGroup(
         const hasAnchor = guide.points.some((point) => point.surfaceAnchor);
         if (hasAnchor) {
           const resolved = options.surface
-            ? resolveCharacterGroomSurfaceBinding(guide, sources, options.surface.modelKey, options.surface.scene)
+            ? resolveCharacterGroomSurfaceBinding(guide, sources ??= characterSurfaceSourceMap(options.surface.scene),
+              options.surface.modelKey, options.surface.scene)
             : { status: "unsupported" as const, reason: "표면을 확인할 모델 장면이 아직 준비되지 않았어요. 원본은 보존돼요." };
           if (resolved.status !== "ready") {
             skippedGuideCount += 1;
@@ -222,21 +252,8 @@ async function buildGroup(
         }
         geometry.computeBoundingBox();
         geometry.computeBoundingSphere();
-        const override = options.materialOverrides?.find((entry) => entry.materialId === source.materialId);
-        const inherited = anatomical && source.materialId === "material:hair" && !override?.baseColor ? options.originalHairMaterial : undefined;
-        const requestedColor = override?.baseColor ?? inherited?.baseColor ?? color;
-        const colorAlpha = /^#[0-9a-f]{8}$/iu.test(requestedColor) ? Number.parseInt(requestedColor.slice(7), 16) / 255 : 1;
-        const opacity = (override?.opacity ?? 1) * colorAlpha;
-        const baseColor = new Color(requestedColor.slice(0, 7));
-        const shadeColor = override?.shadowColor
-          ? new Color(override.shadowColor.slice(0, 7))
-          : inherited ? baseColor.clone().multiplyScalar(0.86) : baseColor.clone().multiply(new Color("#c8d0e8")).multiplyScalar(0.66);
-        const outlineColor = override?.outlineColor
-          ? new Color(override.outlineColor.slice(0, 7))
-          : shadeColor.clone().multiplyScalar(0.38).lerp(new Color("#14101a"), 0.52);
-        const outlineWidth = override?.outlineWidth !== undefined
-          ? Math.max(0, Math.min(0.05, override.outlineWidth))
-          : 0.0014;
+        const { baseColor, shadeColor, outlineColor, rimColor, opacity, outlineWidth } =
+          groomMaterialColors(source.materialId, anatomical, color, options);
         const wireframe = source.profile.lineOnly || !source.profile.fill;
         const material = new HairMaterial({
           color: baseColor,
@@ -244,7 +261,7 @@ async function buildGroup(
           shadingToonyFactor: 0.86,
           shadingShiftFactor: -0.08,
           giEqualizationFactor: 0.88,
-          parametricRimColorFactor: inherited ? new Color(inherited.rimColor) : baseColor.clone().lerp(new Color("#fff7ee"), 0.62),
+          parametricRimColorFactor: rimColor,
           rimLightingMixFactor: 0.42,
           parametricRimFresnelPowerFactor: 4.5,
           parametricRimLiftFactor: 0.08,
@@ -269,8 +286,9 @@ async function buildGroup(
           attachSurfaceGroom(mesh, group, surfaceBinding, options.surface, boundMorph, () => options.onSurfaceInvalidated?.(guide.guideId, "두피 메시 또는 토폴로지가 변경되어 표시를 중지했어요. 원본은 보존되며 표면 다시 확인으로 복원할 수 있어요."));
           attachedGuideIds.push(guide.guideId);
         }
+        let outlineMaterial: Material | undefined;
         if (!wireframe && opacity >= 0.99 && outlineWidth > 0) {
-          const outlineMaterial = new HairMaterial({
+          outlineMaterial = new HairMaterial({
             color: new Color(0xffffff),
             isOutline: true,
             side: BackSide,
@@ -305,6 +323,11 @@ async function buildGroup(
           outlineMesh.receiveShadow = false;
           mesh.add(outlineMesh);
         }
+        // 표면에 붙인 가닥은 색이 바뀔 때도 두피·스키닝을 다시 검증한다.
+        if (!surfaceBinding && material instanceof StudioMToonMaterial
+          && (!outlineMaterial || outlineMaterial instanceof StudioMToonMaterial)) {
+          colorTargets.push({ mesh, material, outline: outlineMaterial, materialId: source.materialId, anatomical });
+        }
         mesh.name = `character-hair-groom:${guide.guideId}`;
         mesh.userData.characterAuthoringDerivative = "groom";
         mesh.raycast = () => undefined;
@@ -318,7 +341,7 @@ async function buildGroup(
         triangleCount += payload.triangleCount;
       }
     }
-    return { group, result: { status: "ready", guideCount, triangleCount, skippedGuideCount, notices: [...notices], attachedGuideIds } };
+    return { group, colorTargets, result: { status: "ready", guideCount, triangleCount, skippedGuideCount, notices: [...notices], attachedGuideIds } };
   } catch (error) {
     disposeCharacterGroomGroup(group);
     throw error;
@@ -386,6 +409,7 @@ function attachSurfaceGroom(mesh: Mesh, group: Group, binding: CharacterGroomSur
       morphKey = nextMorphKey;
     }
     mesh.matrix.copy(group.matrixWorld).invert().multiply(source.matrixWorld);
+    mesh.matrixWorldNeedsUpdate = true;
     updateMatrixWorld(force);
   };
 }
@@ -395,7 +419,8 @@ export class CharacterGroomThreeRuntime {
   readonly #ribbons: GroomRibbonCache;
   #generation = 0;
   #abort: AbortController | null = null;
-  #group: Group | null = null;
+  #published: Awaited<ReturnType<typeof buildGroup>> | null = null;
+  #headMatrix: Matrix4 | undefined;
   #disposed = false;
 
   constructor(
@@ -409,8 +434,7 @@ export class CharacterGroomThreeRuntime {
 
   async update(document: CharacterGroomDocument, topologyRevision: string, color = "#32251f", options: CharacterGroomRenderOptions = {}): Promise<CharacterGroomRuntimeResult> {
     if (this.#disposed) throw new Error("종료된 헤어 런타임이에요.");
-    this.#abort?.abort();
-    this.#ribbons.discard();
+    this.cancelPending();
     const generation = ++this.#generation;
     const abort = new AbortController();
     this.#abort = abort;
@@ -420,8 +444,9 @@ export class CharacterGroomThreeRuntime {
         disposeCharacterGroomGroup(built.group);
         return { ...built.result, status: "stale" };
       }
-      if (this.#group) disposeCharacterGroomGroup(this.#group);
-      this.#group = built.group;
+      if (this.#published) disposeCharacterGroomGroup(this.#published.group);
+      this.#published = built;
+      this.#headMatrix = options.anatomicalToRawHead?.clone();
       this.parent.add(built.group);
       this.#ribbons.publish();
       this.invalidate();
@@ -439,13 +464,50 @@ export class CharacterGroomThreeRuntime {
     }
   }
 
-  clear(): void {
-    this.#generation += 1;
+  /** 새 머리 좌표 계산이 실패하더라도 이전 요청이 뒤늦게 장면을 바꾸지 않게 한다. */
+  cancelPending(): void {
     this.#abort?.abort();
     this.#abort = null;
+    this.#ribbons.discard();
+  }
+
+  /** 편집기의 같은 가이드 세대에서만 호출한다. 일부만 염색하지 않도록 전체를 먼저 확인한다. */
+  recolor(color: string, options: Pick<CharacterGroomRenderOptions, "anatomicalToRawHead" | "originalHairMaterial" | "materialOverrides">): boolean {
+    const built = this.#published;
+    if (this.#disposed || this.#abort || !built || built.group.parent !== this.parent || built.result.skippedGuideCount
+      || built.colorTargets.length !== built.result.guideCount || built.group.children.length !== built.result.guideCount
+      || (this.#headMatrix ? !options.anatomicalToRawHead?.equals(this.#headMatrix) : options.anatomicalToRawHead)) return false;
+    // 같은 묶음은 재질을 따로 소유하되 색 계산만 공유한다.
+    const palette = new Map<string, ReturnType<typeof groomMaterialColors>>();
+    for (const { mesh, material, outline, materialId, anatomical } of built.colorTargets) {
+      const key = (anatomical ? "head:" : "raw:") + materialId;
+      const paint = palette.get(key) ?? groomMaterialColors(materialId, anatomical, color, options);
+      if (mesh.parent !== built.group || mesh.material !== material
+        || (outline && (!(mesh.children[0] instanceof Mesh) || mesh.children[0].material !== outline))
+        || paint.opacity !== material.opacity || paint.outlineWidth !== material.outlineWidthFactor) return false;
+      palette.set(key, paint);
+    }
+    for (const { material, outline, materialId, anatomical } of built.colorTargets) {
+      const paint = palette.get((anatomical ? "head:" : "raw:") + materialId);
+      if (!paint) continue;
+      material.color.copy(paint.baseColor);
+      material.shadeColorFactor.copy(paint.shadeColor);
+      material.parametricRimColorFactor.copy(paint.rimColor);
+      material.outlineColorFactor.copy(paint.outlineColor);
+      outline?.shadeColorFactor.copy(paint.shadeColor);
+      outline?.outlineColorFactor.copy(paint.outlineColor);
+    }
+    this.invalidate();
+    return true;
+  }
+
+  clear(): void {
+    this.#generation += 1;
+    this.cancelPending();
     this.#ribbons.clear();
-    if (this.#group) disposeCharacterGroomGroup(this.#group);
-    this.#group = null;
+    if (this.#published) disposeCharacterGroomGroup(this.#published.group);
+    this.#published = null;
+    this.#headMatrix = undefined;
     this.invalidate();
   }
 

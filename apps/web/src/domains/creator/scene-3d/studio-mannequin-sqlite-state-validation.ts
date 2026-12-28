@@ -1,4 +1,4 @@
-import { normalizeStudioMannequinPose, type StudioMannequinPersistentState } from "./studio-mannequin-poses";
+import { canonicalizeStudioMannequinHands, normalizeStudioMannequinPose, type StudioMannequinPersistentState } from "./studio-mannequin-poses";
 
 function sameNumber(left: number, right: number): boolean {
   return left === right || (Object.is(left, -0) && right === 0);
@@ -84,6 +84,15 @@ function isCanonicalPose(
   return true;
 }
 
+/** 장면에 담긴 자세도 정규화 전후가 일치할 때만 배역에 옮긴다. */
+export function readMannequinPoseAndHands(pose: unknown, hands: unknown) {
+  const resolvedHands = canonicalizeStudioMannequinHands(hands);
+  if (!resolvedHands || !isCanonicalMetadataValue(hands, resolvedHands, sameNumber)) return null;
+  const resolvedPose = normalizeStudioMannequinPose(pose);
+  if (!isCanonicalMetadataValue(pose, resolvedPose, sameQuantizedPoseNumber)) return null;
+  return { pose: resolvedPose, hands: resolvedHands };
+}
+
 /** 2인 구도 상대 인형도 주인공과 같은 엄격 계약(무손실·무클램프)을 따른다. */
 function isCanonicalPartner(
   input: unknown,
@@ -125,7 +134,7 @@ function isCanonicalRigState(
   } else if (input.handContacts !== undefined) {
     return false;
   }
-  if (input.contrapposto !== canonical.contrapposto) return false;
+  if (input.expression !== canonical.expression || input.contrapposto !== canonical.contrapposto) return false;
   if (input.quadView !== canonical.quadView) return false;
   if (canonical.cameraFovDeg !== undefined) {
     if (typeof input.cameraFovDeg !== "number" || !sameQuantizedPoseNumber(input.cameraFovDeg, canonical.cameraFovDeg)) {

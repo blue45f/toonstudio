@@ -92,6 +92,7 @@ export function applyCharacterSavedPose(
     const skipped = plan.skippedLocked.length + plan.skippedMissing.length + plan.skippedInvalid.length;
     const bones = { ...previous.bones };
     const handPose = { ...document.recipe.handPose };
+    const presetHands = new Set(previous.presetHands);
     const savedBones = { ...previous.bones };
     let changed = false;
     for (const name of applied) {
@@ -104,7 +105,11 @@ export function applyCharacterSavedPose(
       if (before && from.angleTo(to) <= 1e-6) continue;
       changed = true;
       bones[name] = percent === 100 ? rotation : from.slerp(to, percent / 100).toArray();
-      if (plan.appliedFingerBones.includes(name)) delete handPose[name.startsWith("left") ? "left" : "right"];
+      if (plan.appliedFingerBones.includes(name)) {
+        const side = name.startsWith("left") ? "left" : "right";
+        delete handPose[side];
+        presetHands.delete(side);
+      }
     }
     const at = (position: CharacterPoseDocumentV3["root"]["position"]) => ({ ...previous.root, position });
     let root = scope === "full" ? at(mixPosePosition(previous.root.position, captured.root.position, percent)) : previous.root;
@@ -126,6 +131,7 @@ export function applyCharacterSavedPose(
     if (changeExpression) delete slots.expression;
     const pose = changed ? {
       ...previous, bones, generationId, solveReceipt: null,
+      ...(previous.presetHands ? { presetHands: [...presetHands] } : {}),
       ...(body ? { source: captured.source, poseId: captured.poseId } : {}),
       root,
     } : previous;

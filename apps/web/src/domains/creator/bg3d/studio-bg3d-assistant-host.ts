@@ -27,6 +27,24 @@ type AssistantSceneNode = {
 };
 type AssistantBooleanSetter = (next: boolean | ((current: boolean) => boolean)) => void;
 
+/** 배치 명령은 첫 다운로드 전에 동기적으로 세션을 연다. 검증에서 거절되면 앞선 세션을 건드리지 않는다. */
+export function trackAssistantStageImport(
+  download: { readonly current: { readonly controller: AbortController } | null },
+  insert: () => Promise<boolean>,
+) {
+  const previous = download.current;
+  const pending = insert();
+  const started = download.current;
+  return {
+    pending,
+    cancel: () => {
+      if (started && started !== previous && download.current === started) started.controller.abort();
+    },
+  };
+}
+
+export type TrackAssistantStageImport = (insert: () => Promise<boolean>) => ReturnType<typeof trackAssistantStageImport>;
+
 export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadinessHostLike, StudioStageCharacterCaptureHost, StageFramingExportPort, StageShotFilePort,
   Omit<StageCameraHost, "sceneBaseDocument" | "sharedCharacters"> {
   readonly open: boolean;
@@ -42,11 +60,13 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly customModels?: StudioStageSpawnerHostLike["customModels"];
   readonly genericModelClassifications?: StudioStageSpawnerHostLike["genericModelClassifications"];
   readonly sharedCharacters?: StageCameraHost["sharedCharacters"];
+  readonly selectedModelCacheEntry?: StudioStageSpawnerHostLike["selectedModelCacheEntry"];
   readonly selectedModelJoints?: StudioStageSpawnerHostLike["selectedModelJoints"];
   readonly selectedModelMorphTargets?: StudioUnifiedStageHostLike["selectedModelMorphTargets"];
   readonly updateCustomModelMorph?: StudioUnifiedStageHostLike["updateCustomModelMorph"];
   readonly finishStageFaceGesture?: StudioUnifiedStageHostLike["finishStageFaceGesture"];
   readonly updateCustomModelPose?: StudioStageSpawnerHostLike["updateCustomModelPose"];
+  readonly finishStageHandGesture?: StudioStageSpawnerHostLike["finishStageHandGesture"];
   readonly updateCustomModelTransform?: StudioStageSpawnerHostLike["updateCustomModelTransform"];
   readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
   readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
@@ -74,6 +94,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly doRedo?: () => void;
   readonly physicsInteractionLocked?: boolean;
   readonly beginStageImport?: StudioStageSpawnerHostLike["beginStageImport"];
+  readonly trackStageImport?: TrackAssistantStageImport;
+  readonly captureStageTemplateSwitch?: StudioStageSpawnerHostLike["captureStageTemplateSwitch"];
   readonly transformMode?: "translate" | "rotate" | "scale";
   readonly lineArtPreview?: boolean;
   readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
@@ -133,6 +155,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly duplicateSelected: () => void;
   readonly deleteSelected: () => void;
   readonly handleSaveToLibrary: () => void;
+  readonly cutCopy?: import("../workspace/shared-3d-insert-contract").StudioBg3dCutCopy | null;
   readonly handleInsert: () => void | Promise<void>;
   readonly insertWithOutputLine?: (settings: Record<string, unknown>) => void | Promise<void>;
   readonly activeWebtoonAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
@@ -155,9 +178,10 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
   return [
     selectedId ? h.modelLibrary?.find(row => row.id === selectedId)?.contentHash : "",
     selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
+    h.selectedModelCacheEntry?.record.contentHash ?? "",
     h.open ? 1 : 0,
     h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey,
-    h.frozenCut ? 1 : 0,
+    h.frozenCut ? 1 : 0, h.cutCopy?.source.bundleId ?? "", h.cutCopy?.frameId ?? "",
     h.isCapturing ? 1 : 0,
     h.renderingThumbnail ? 1 : 0,
     h.isRestoringScene ? 1 : 0,

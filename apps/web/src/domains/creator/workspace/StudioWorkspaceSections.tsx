@@ -1,26 +1,85 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowRight, ImageOff } from "lucide-react";
+import { ArrowRight, ChevronDown, ImageOff } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { workspaceTab, type workspaceProjectLinks } from "./studio-workspace-model";
 
+const INITIAL_VISIBLE_DESTINATIONS = 3;
+
 type Destination = readonly [href: string, title: string, description: string];
-function DestinationList({ items, primaryLabel }: { readonly items: readonly Destination[]; readonly primaryLabel?: string }) {
-  return <div className="workspace-destination-list">{items.map(([href, title, description], index) =>
-    <Link key={`${href}:${title}`} href={href} data-workspace-primary-action={index === 0 ? "true" : undefined}>
-      <span className="workspace-destination-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+function DestinationLinkRow({
+  item: [href, title, description],
+  index,
+  primaryLabel,
+}: {
+  readonly item: Destination;
+  readonly index: number;
+  readonly primaryLabel?: string;
+}) {
+  return (
+    <Link href={href} className="min-h-11 [word-break:keep-all]" data-workspace-primary-action={index === 0 ? "true" : undefined}>
+      <span className="workspace-destination-index tabular-nums" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
       <span>
         <strong>
           {title}
           {index === 0 && primaryLabel ? <span className="workspace-destination-badge">{primaryLabel}</span> : null}
         </strong>
-        <small>{description}</small>
+        <small className="line-clamp-2 [word-break:keep-all]">{description}</small>
       </span>
       <ArrowRight size={18} aria-hidden="true" />
-    </Link>,
-  )}</div>;
+    </Link>
+  );
+}
+
+function DestinationList({
+  items,
+  primaryLabel,
+  moreLabel,
+}: {
+  readonly items: readonly Destination[];
+  readonly primaryLabel?: string;
+  readonly moreLabel: string;
+}) {
+  const visibleItems = items.slice(0, INITIAL_VISIBLE_DESTINATIONS);
+  const foldedItems = items.slice(INITIAL_VISIBLE_DESTINATIONS);
+  return (
+    <div className="space-y-3">
+      <div className="workspace-destination-list" data-workspace-destination-primary-list="true">
+        {visibleItems.map((item, index) => (
+          <DestinationLinkRow
+            key={`${item[0]}:${item[1]}`}
+            item={item}
+            index={index}
+            primaryLabel={primaryLabel}
+          />
+        ))}
+      </div>
+      {foldedItems.length > 0 ? (
+        <details className="workspace-disclosure group" data-workspace-more-destinations="true">
+          <summary className="workspace-disclosure-summary min-h-11 [word-break:keep-all]">
+            <span className="inline-flex items-center gap-2">
+              <span>{moreLabel}</span>
+              <span className="text-xs font-semibold tabular-nums text-fg-2">{foldedItems.length}</span>
+            </span>
+            <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="workspace-disclosure-body">
+            <div className="workspace-destination-list">
+              {foldedItems.map((item, offset) => (
+                <DestinationLinkRow
+                  key={`${item[0]}:${item[1]}`}
+                  item={item}
+                  index={INITIAL_VISIBLE_DESTINATIONS + offset}
+                />
+              ))}
+            </div>
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
 }
 function useWorkspaceSection<T extends string>(allowed: readonly [T, ...T[]]) {
   const [params, setParams] = useSearchParams();
@@ -51,16 +110,16 @@ export function WorkspaceTeamContent({ project, links }: {
     },
     sessions: {
       title: bt("대화와 작업을 연결하세요", "Connect conversations to work"),
-      description: bt("프로젝트 공간에서 참여자를 확인하고 대화를 요청해요. 면접 대기실·공동 작업 회의를 진행하며 외부 지원자에게 원고 권한을 자동으로 주지 않아요.", "Check participants and request a conversation in the project space. Run waiting rooms or collaborative reviews without automatically granting artwork access to applicants."),
+      description: bt("프로젝트 공간에서 참여자를 확인하고 대화를 요청해요. 지원자에게 원고 권한은 자동으로 주지 않아요.", "Check participants and request a conversation in the project space without auto-granting artwork access."),
       items: [["/collaborate/workspace?panel=rooms", bt("면접 대기실·회의 관리", "Interview waiting rooms and meetings"), bt("초대와 입장 승인, 텍스트 대화(영상 통화는 별도)", "Invitations, admission and text chat; separate from video calling")], [project ? links.space : "/studio", project ? bt("이 작품의 대화 공간 입장", "Enter the conversation space") : bt("대화할 작품 선택", "Choose a work"), bt("미디어는 직접 켜고 참여 권한은 별도로 확인", "Media is opt-in and permissions are checked separately")], [project ? links.team : "/studio", bt("초대 전 공유 권한 확인", "Check access before inviting"), bt("원고와 팀의 비공개 자료 보호", "Protect private work and team materials")]] satisfies Destination[],
     },
   };
   const group = groups[tab];
   return <div className="workspace-section-content">
     <div className="workspace-tabs" role="group" aria-label={bt("팀 업무 선택", "Choose team activity")}>
-      {tabs.map(([key, text]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => select(key)}>{text}</button>)}
+      {tabs.map(([key, text]) => <button key={key} type="button" className="min-h-11 [word-break:keep-all]" aria-pressed={tab === key} onClick={() => select(key)}>{text}</button>)}
     </div>
-    <section className="workspace-section-body"><div className="workspace-section-intro"><h2>{group.title}</h2><p>{group.description}</p></div><DestinationList items={group.items} primaryLabel={bt("바로 시작", "Quick start")} /></section>
+    <section className="workspace-section-body"><div className="workspace-section-intro"><h2>{group.title}</h2><p className="line-clamp-2 [word-break:keep-all]">{group.description}</p></div><DestinationList items={group.items} primaryLabel={bt("바로 시작", "Quick start")} moreLabel={bt("추가 바로가기", "More shortcuts")} /></section>
   </div>;
 }
 
@@ -245,7 +304,7 @@ export function WorkspaceExploreContent() {
         </div>
       </article>
 
-      <DestinationList items={group.items} />
+      <DestinationList items={group.items} moreLabel={bt("추가 바로가기", "More shortcuts")} />
     </section>
   </div>;
 }

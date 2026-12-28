@@ -1,16 +1,10 @@
 import { Copy } from "lucide-react";
-import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useId, useRef, type ReactNode, type RefObject } from "react";
 
-import { publishStudioExportResolutionDpi } from "../render/studio-raster-resolution-metadata";
 import { StudioDraftExportOption } from "./StudioDraftExportOption";
-import { canCopyImageToClipboard, type ExportFormat } from "./studio-export";
-import { writeStudioExportGeometryDraft } from "./studio-export-geometry-draft";
+import { canCopyImageToClipboard } from "./studio-export";
 import { exportMenuText } from "./studio-export-menu-i18n";
-import { studioExportGeometryPreset, type StudioExportGeometryPresetId } from "./studio-export-package-preflight";
-import {
-  resolveStudioExportDestinationPatch,
-  type StudioExportDestinationId,
-} from "./studio-export-destinations";
+import type { StudioExportGeometryPresetId } from "./studio-export-package-preflight";
 import type { PreflightAssetLicense } from "./studio-commercial-preflight-gate";
 import { StudioExportDestinationCards } from "./StudioExportDestinationCards";
 import { StudioExportManualControls } from "./StudioExportManualControls";
@@ -20,6 +14,7 @@ import { StudioExportAppearanceOptions } from "./StudioExportAppearanceOptions";
 import { StudioExportCompositePreview } from "./StudioExportCompositePreview";
 import type { StudioExportPreviewPageLike } from "./studio-export-composite-preview";
 import type { StudioExportMenuPanelProps } from "./StudioExportMenuPanel";
+import { useStudioExportBasicOptionsState } from "./use-studio-export-basic-options-state";
 import "./studio-export-visual-controls.css";
 
 // headingId: 시트 머리 제목(없으면 같은 이름을 접근성 이름으로만). downloadRef: 바닥 행동 줄의 내려받기 단추.
@@ -36,18 +31,10 @@ export function StudioExportBasicOptions({
 }: StudioExportBasicOptionsProps) {
   const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`, summaryRef = useRef<HTMLElement>(null), sectionRef = useRef<HTMLElement>(null);
   const busyHelpId = `${instanceId}-busy-help`, transparencyHelpId = `${instanceId}-transparency-help`, signatureHelpId = `${instanceId}-signature-help`;
-  const [destination, setDestination] = useState<StudioExportDestinationId | null>(null);
-  const [localGeometryPresetId, setLocalGeometryPresetId] = useState<StudioExportGeometryPresetId | null>(null);
-  const [localDpi, setLocalDpi] = useState<number>(72);
-  const [lastFormat, setLastFormat] = useState<ExportFormat>(exportFormat);
-  if (exportFormat !== lastFormat) {
-    setLastFormat(exportFormat);
-    if (exportFormat === "webp") setDestination(null);
-  }
-  const effectiveGeometryPresetId = geometryPresetId !== undefined ? geometryPresetId : localGeometryPresetId;
-  const effectiveDpi = geometryDpi ?? localDpi;
-  const locked = busy || isExporting;
-  const clipboardLocked = locked || rightsBlocked;
+  const locked = busy || isExporting, clipboardLocked = locked || rightsBlocked;
+  const { destination, setDestination, manualOverride, setManualOverride, effectiveGeometryPresetId, effectiveDpi, applyGeometry, selectDestination } = useStudioExportBasicOptionsState({
+    canvasWidth, canvasHeight, exportFormat, exportPresetId, geometryPresetId, geometryDpi, locked, setExportFormat, setExportPresetId, setExportScale, onApplyGeometryPreset,
+  });
   const outputWidth = Math.max(1, Math.round(canvasWidth * exportScale)), outputHeight = Math.max(1, Math.round(canvasHeight * exportScale));
   const formatHelp = exportMenuText(exportFormat === "png" ? "pngHelp" : exportFormat === "jpg" ? "jpgHelp" : "webpHelp");
   const openExportSection = (sectionId: "print" | "exchange") => {
@@ -56,30 +43,13 @@ export function StudioExportBasicOptions({
       if (details && !details.open) details.querySelector<HTMLElement>(":scope > summary")?.click();
     }
   };
-  const applyGeometry = (presetId: StudioExportGeometryPresetId) => {
-    if (onApplyGeometryPreset) { onApplyGeometryPreset(presetId); return; }
-    const spec = studioExportGeometryPreset(presetId);
-    setLocalGeometryPresetId(presetId);
-    setLocalDpi(spec.dpi);
-    writeStudioExportGeometryDraft({ dpi: spec.dpi, trimWidthMm: spec.trimWidthMm ?? null, trimHeightMm: spec.trimHeightMm ?? null, bleedMm: spec.bleedMm ?? null, presetId });
-    publishStudioExportResolutionDpi(spec.dpi);
-  };
-  const selectDestination = (next: StudioExportDestinationId) => {
-    if (locked) return;
-    const patch = resolveStudioExportDestinationPatch(next, canvasWidth, canvasHeight);
-    setDestination(next);
-    setExportFormat(patch.exportFormat);
-    setExportPresetId(patch.exportPresetId);
-    setExportScale(patch.exportScale);
-    applyGeometry(patch.geometryPresetId);
-  };
   const returnToDownload = () => { const button = downloadRef?.current; if (button && !button.disabled) button.focus(); else summaryRef.current?.focus(); };
 
   return (
     <section ref={sectionRef} data-studio-export-basic="true" aria-labelledby={headingId} aria-label={headingId ? undefined : exportMenuText("title")} className="min-w-0">
       <StudioExportDestinationCards
         {...{ canvasWidth, canvasHeight, exportScale, exportFormat, exportPresetId, locked, activePage, documentPages, sourceWorkId, rightsAssets, onOpenRightsFix, onNavigateToPublish, onRunWebtoonSlice }}
-        geometryPresetId={effectiveGeometryPresetId} geometryDpi={effectiveDpi} selectedDestination={destination} onSelectDestination={selectDestination}
+        geometryPresetId={effectiveGeometryPresetId} geometryDpi={effectiveDpi} selectedDestination={destination} manualOverride={manualOverride} onSelectDestination={selectDestination}
       />
       {activePage ? (
         <div className="studio-export-live-preview mt-2.5">
@@ -92,10 +62,13 @@ export function StudioExportBasicOptions({
       <StudioExportOutputSummary format={exportFormat} width={outputWidth} height={outputHeight} transparent={exportTransparent} watermark={watermark} summaryId={summaryId} summaryRef={summaryRef} />
       {front}
       <StudioExportManualControls
-        {...{ canvasWidth, canvasHeight, exportScale, exportFormat, quality, locked, formatHelpId, formatHelp, setExportScale, setExportPresetId, onExportPsd }}
+        {...{ canvasWidth, canvasHeight, exportScale, exportFormat, quality, locked, formatHelpId, formatHelp, onExportPsd }}
+        setExportScale={(scale) => { setManualOverride(true); setExportScale(scale); }}
+        setExportPresetId={(presetId) => { if (presetId === null) setDestination(null); else setManualOverride(false); setExportPresetId(presetId); }}
         geometryDpi={effectiveDpi} describedBy={locked ? busyHelpId : formatHelpId}
-        onSelectFormat={(format) => { setDestination(null); setExportFormat(format); if (format === "webp") setExportPresetId(null); }}
-        onApplyGeometryPreset={applyGeometry} onOpenExchange={children ? () => openExportSection("exchange") : undefined}
+        onSelectFormat={(format) => { setDestination(null); setManualOverride(true); setExportPresetId(null); setExportFormat(format); }}
+        onApplyGeometryPreset={(presetId) => { setDestination(null); setManualOverride(false); setExportPresetId(null); applyGeometry(presetId); }}
+        onOpenExchange={children ? () => openExportSection("exchange") : undefined}
       />
       <StudioExportMoreSection defaultOpen={moreOpen} changedCount={[exportTransparent && exportFormat !== "jpg", watermark.enabled, ...changedSettings].filter(Boolean).length}>
       <StudioExportAppearanceOptions {...{ exportFormat, exportTransparent, watermark, locked, busyHelpId, transparencyHelpId, signatureHelpId, setExportTransparent, setWatermark, returnToDownload }} />

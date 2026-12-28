@@ -212,7 +212,7 @@ export function SiteHeader({
             >
               <span className="site-header__brand-mark"><ToonStudioMark className="size-7" /></span>
               <span id={`${menuId}-brand`} className="site-header__brand-copy">
-                <span className="site-header__brand-wordmark truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent sm:text-lg"><ToonStudioWordmark /></span>{" "}
+                <span className="site-header__brand-wordmark truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent motion-reduce:transition-none sm:text-lg"><ToonStudioWordmark /></span>{" "}
                 <span className="site-header__tagline">{brandTagline}</span>
               </span>
               <span id={`${menuId}-brand-description`} className="sr-only">{brandTagline}</span>
@@ -240,17 +240,17 @@ export function SiteHeader({
               aria-keyshortcuts="Control+K Meta+K"
               aria-label={`${bi("검색", t("nav.search"))} ⌘K · ${t("nav.searchOpen")}`}
               data-tooltip={`${bi("검색", t("nav.search"))} · ⌘K`}
-              className="site-header__search group flex size-11 shrink-0 items-center justify-center rounded-full text-fg-3 outline-none transition-[background-color,color,transform] duration-150 hover:bg-raised hover:text-fg enabled:active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none"
+              className="site-header__search group flex size-11 shrink-0 items-center justify-center rounded-full text-fg-3 outline-none transition-[background-color,border-color,color,transform] duration-150 ease-out hover:bg-raised hover:text-fg enabled:active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none"
             >
               {/* 아이콘만 둔다. 단축키 ⌘K는 이름 풍선과 화면 읽기 이름에만 있다. */}
-              <Search size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-3 transition-colors duration-150 group-hover:text-fg" />
+              <Search size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-fg-3 transition-colors duration-150 group-hover:text-fg motion-reduce:transition-none" />
             </button>
 
             {canonicalSitePath(pathname) === CANONICAL_CREATE_HREF ? null : <Link
               href={CANONICAL_CREATE_HREF}
               aria-label={siteNavigationText(create.label, locale)}
               data-tooltip={siteNavigationText(create.label, locale)}
-              className="site-header__create hidden size-11 shrink-0 items-center justify-center rounded-full text-fg-2 outline-none transition-[background-color,color,transform] duration-150 hover:bg-raised hover:text-fg active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
+              className="site-header__create hidden size-11 shrink-0 items-center justify-center rounded-full text-fg-2 outline-none transition-[background-color,border-color,color,transform] duration-150 ease-out hover:bg-raised hover:text-fg active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
             >
               <SquarePen size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
               <span className="site-header__create-label">{siteNavigationText(create.label, locale)}</span>
@@ -276,7 +276,7 @@ export function SiteHeader({
               data-tooltip={t("nav.allMenu")}
               aria-expanded={menuOpen}
               aria-controls={menuOpen ? menuId : undefined}
-              className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-[var(--site-control-radius)] border border-line bg-card/85 px-3 text-sm font-semibold text-fg-2 outline-none transition-[border-color,background-color,color,transform] hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none sm:h-11 sm:min-h-11 sm:min-w-11"
+              className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-[var(--site-control-radius)] border border-line bg-card px-3 text-sm font-semibold text-fg-2 outline-none transition-[background-color,border-color,color,transform] duration-150 ease-out hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent enabled:active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none sm:h-11 sm:min-h-11 sm:min-w-11"
             >
               {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
               <span className="sr-only">{t("nav.allMenu")}{menuOpen ? ` ${t("common.close")}` : ""}</span>

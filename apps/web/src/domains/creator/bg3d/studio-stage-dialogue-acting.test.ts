@@ -10,6 +10,7 @@ import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig"
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { isStageDialogueActorHash, planStageDialogueActing } from "./studio-stage-dialogue-acting";
+import { planStageGuestGaze } from "./studio-stage-guest-gaze";
 import { buildStagePoseJointOverrides, stageEulerDegreesToQuaternion, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 
 async function actor(name: string, side: -1 | 1, angle: number) {
@@ -72,6 +73,23 @@ describe("두 배역의 대화 연기", () => {
   beforeAll(async () => {
     lead = await actor("romance-female", -1, 90);
     partner = await actor("romance-male", 1, 90);
+  });
+
+  it("점프한 배역이 말하고 시선을 바꿔도 그 배역의 높이만 유지한다", () => {
+    const { model } = lead;
+    if (!model.pose) throw new Error("시작 자세가 없습니다.");
+    const position = new Vector3(...model.position).setY(model.position[1] + 0.14 * model.scale[1]).toArray();
+    const pose = { ...model.pose, soleLift: 0.14 };
+    const [speaker, listener] = play({ ...lead, model: { ...model, position, pose } }, partner);
+    expect(speaker.pose?.soleLift).toBe(pose.soleLift);
+    expect(speaker.position).toEqual(position);
+    expect(listener.pose).not.toHaveProperty("soleLift");
+    const target = partner.sample(listener).eyes.add(new Vector3(0, -0.1, 0.2));
+    const gaze = planStageGuestGaze({ ...lead, model: speaker }, target.toArray());
+    if (typeof gaze === "string") throw new Error(gaze);
+    expect(gaze.pose?.joints).not.toEqual(speaker.pose?.joints);
+    expect(gaze.pose?.soleLift).toBe(pose.soleLift);
+    expect(gaze.position).toEqual(position);
   });
 
   it("설명과 듣기를 바꿔도 두 눈이 상대를 향하고 발과 원고 배치는 움직이지 않는다", () => {

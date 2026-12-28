@@ -40,7 +40,7 @@ describe("6패스 LT 지원 표면 경계", () => {
     const commit = vi.fn(), addEl = vi.fn(), patchEl = vi.fn(), setError = vi.fn();
     const insert = bindStudioBg3dRenderedImage({ isRealtimeTeamSession: false, masterEditMode: true,
       setError, setStatusNotice: vi.fn(), commit, addEl, patchEl, workId,
-      cutDocumentKey: "document-a", activePage: { id: "page-a" } });
+      cutDocumentKey: "document-a", activePage: { id: "page-a" }, bg3dMutationTicketRef: { current: null } });
     const pinnedVersionedCut = createStudioScene3dVersionedCut({ id: "cut", name: "고정 컷",
       scene: createStudioScene3dDocument("scope-guard", "2026-11-18T00:00:00Z"), characters: {},
       linkedVrm: { version: 1, documentScope, characters: [{ elementId: "hero", label: "주인공",

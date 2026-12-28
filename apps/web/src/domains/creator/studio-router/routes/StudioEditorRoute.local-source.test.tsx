@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { studioAutosaveKey } from "../../studio-autosave";
 import { studioDocumentPersistenceWorkId } from "../../project/document-persistence-scope";
 import { studioDocumentHref } from "../../project/document-workspace";
+import { registerEditorStatusSlot } from "@/shared/lib/modal-status-slot";
 import { isStudioSourceHydrationPending } from "../../workspace/editor-scope";
 import { createStudioProjectWithInitialDocument } from "../../project/project-creation";
 import { readStudioProjectLibrary } from "../../project/project-library-store";
@@ -21,10 +22,33 @@ import { StudioEditorRoute } from "./StudioEditorRoute";
 
 import type { LegacyStudioEditorAdapterProps } from "../../studio-legacy-editor-adapter";
 
-const observed = vi.hoisted(() => ({ sources: [] as (string | null)[], nativeReads: vi.fn() }));
+const observed = vi.hoisted(() => ({
+  sources: [] as (string | null)[],
+  nativeReads: vi.fn(),
+  offlinePanelLoads: 0,
+  offlineAutomationDetails: [] as unknown[],
+}));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({ data: { user: { id: "owner" } }, ready: true }),
 }));
+vi.mock("../../offline/studio-connectivity", () => ({
+  startStudioConnectivityRuntime: () => () => undefined,
+}));
+vi.mock("../../offline/StudioOfflinePanel", () => {
+  observed.offlinePanelLoads += 1;
+  return {
+    StudioOfflinePanel: () => {
+      useEffect(() => {
+        const listener = (event: Event) => {
+          if (event instanceof CustomEvent) observed.offlineAutomationDetails.push(event.detail);
+        };
+        window.addEventListener("toonspectrum:studio-offline-automation", listener);
+        return () => window.removeEventListener("toonspectrum:studio-offline-automation", listener);
+      }, []);
+      return <div data-testid="offline-panel" />;
+    },
+  };
+});
 vi.mock("../../planning/story-beats/story-native-editor-handoff", () => ({
   readStoryNativeHandoff: observed.nativeReads,
   verifyStoryHandoffImages: async () => undefined,
@@ -80,6 +104,7 @@ beforeEach(() => {
   sessionStorage.clear();
   observed.sources.length = 0;
   observed.nativeReads.mockReset();
+  observed.offlineAutomationDetails.length = 0;
 });
 afterEach(cleanup);
 
@@ -224,5 +249,51 @@ describe("StudioEditorRoute local-source integration", () => {
     expect(editor.dataset.source).toBe("real-server-work");
     expect(editor.dataset.layoutSource).toBe("real-server-work");
     expect(editor.dataset.pending).toBe("true");
+  });
+
+  it("정상 온라인 /studio/canvas 초기 진입에는 오프라인 패널을 마운트하지 않고, 경고 이벤트가 오면 마운트 뒤 이벤트를 재생한다", async () => {
+    open("/studio/canvas");
+    await screen.findByTestId("editor");
+    expect(screen.queryByTestId("offline-panel")).toBeNull();
+
+    // 최초 capability 확인 중의 미검증 reconnecting 상태는 패널을 미리 불러오지 않는다.
+    act(() => {
+      window.dispatchEvent(new CustomEvent("toonspectrum:studio-connectivity", {
+        detail: { mode: "reconnecting", localOnly: false, lastCheckedAt: null },
+      }));
+    });
+    expect(screen.queryByTestId("offline-panel")).toBeNull();
+
+    const detail = { phase: "error", message: "자동 준비 실패" };
+    act(() => {
+      window.dispatchEvent(new CustomEvent("toonspectrum:studio-offline-automation", { detail }));
+    });
+    expect(await screen.findByTestId("offline-panel")).toBeTruthy();
+    await waitFor(() => expect(observed.offlineAutomationDetails).toEqual([detail]));
+  });
+
+  it("편집기가 닫힌 저장 대화상자 안 상태 자리를 등록하면 클릭 없이도 오프라인 패널을 마운트한다", async () => {
+    const dialog = document.createElement("dialog");
+    dialog.hidden = true;
+    const host = document.createElement("div");
+    const summary = document.createElement("span");
+    dialog.append(host);
+    document.body.append(dialog, summary);
+    let release: (() => void) | undefined;
+    try {
+      open("/studio/draft/compact-header-offline-status?language=ko");
+      await screen.findByTestId("editor");
+      expect(screen.queryByTestId("offline-panel")).toBeNull();
+      act(() => {
+        release = registerEditorStatusSlot(host, summary);
+      });
+      expect(await screen.findByTestId("offline-panel")).toBeTruthy();
+    } finally {
+      act(() => {
+        release?.();
+      });
+      dialog.remove();
+      summary.remove();
+    }
   });
 });

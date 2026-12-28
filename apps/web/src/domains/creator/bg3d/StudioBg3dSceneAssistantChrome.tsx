@@ -78,12 +78,14 @@ export function SheetHandle({
   buttonRef,
   placementActive,
   onOpenInsertSettings,
+  onOpenTools,
 }: {
   readonly state: StudioBg3dAssistantSheetState;
   readonly onChange: (state: StudioBg3dAssistantSheetState) => void;
   readonly buttonRef: Ref<HTMLButtonElement>;
   readonly placementActive: boolean;
   readonly onOpenInsertSettings: (() => void) | undefined;
+  readonly onOpenTools?: () => void;
 }) {
   const bt = useBilingual("StudioBg3dSceneAssistantChrome");
   const sidePanel = useMediaQuery("(pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023px)");
@@ -94,7 +96,8 @@ export function SheetHandle({
   const actionLabel = revealPlacement
     ? bt("배치 화면 보기", "Show placement")
     : holdInsertSettings ? bt("배치 확정 또는 취소 필요", "Confirm or cancel placement")
-      : onOpenInsertSettings ? bt("삽입 설정 열기", "Open insert settings") : null;
+      : onOpenInsertSettings ? bt("삽입 설정 열기", "Open insert settings")
+        : onOpenTools ? bt("도구 패널 펼치기", "Expand tool panel") : null;
   return (
     <button
       ref={buttonRef}
@@ -102,7 +105,7 @@ export function SheetHandle({
       className="scene-assistant__sheet-handle"
       aria-label={actionLabel ?? (collapse ? "도구 패널 접기" : "도구 패널 펼치기")}
       aria-disabled={holdInsertSettings || undefined}
-      onClick={holdInsertSettings ? undefined : onOpenInsertSettings ?? (() => onChange(revealPlacement ? "peek" : next))}
+      onClick={holdInsertSettings ? undefined : onOpenInsertSettings ?? onOpenTools ?? (() => onChange(revealPlacement ? "peek" : next))}
     >
       {actionLabel ? <strong className="scene-assistant__crop-preview-return-label">{actionLabel}</strong> : <span aria-hidden />}
       {!holdInsertSettings ? (revealPlacement || collapse ? <ChevronDown size={16} aria-hidden /> : <ChevronUp size={16} aria-hidden />) : null}
@@ -241,10 +244,9 @@ export function ScenePresetCard({
       onClick={() => onSelect(preset)}
     >
       <img src={preset.image} alt="" loading="lazy" decoding="async" />
-      <span className="scene-assistant__scene-card-shade" aria-hidden />
       <span className="scene-assistant__scene-card-copy">
-        <span className="scene-assistant__badge">{preset.badge}</span>
         <strong>{preset.title}</strong>
+        <span className="scene-assistant__badge">{preset.badge}</span>
         <small>{preset.description}</small>
       </span>
       {selected ? <span className="scene-assistant__scene-check"><Check size={14} aria-hidden /></span> : null}

@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 
 export const STUDIO_3D_GENERATION_JOB_VERSION = 1 as const;
 
+export class Studio3dRequestConflictError extends Error {}
+
 export type Studio3dGenerationJobState =
   | "queued"
   | "uploading"
@@ -147,6 +149,20 @@ const NON_TERMINAL = new Set<Studio3dGenerationJobState>([
   "validating",
   "importing",
 ]);
+
+// 사용량이 차감된 파일은 저장소의 영수증을 먼저 확인한 뒤에만 만료한다.
+export function awaitingModelReceipt(record: Studio3dGenerationJobRecord): boolean {
+  return ["downloading", "validating", "importing"].includes(record.state)
+    && record.request.provider === "varco-3d" && record.providerSubscriptionKeyHash === sha256("studio");
+}
+
+export function projectJobDeadline(record: Studio3dGenerationJobRecord, now: number): Studio3dGenerationJobRecord {
+  if (!NON_TERMINAL.has(record.state) || record.deadlineAtMs > now || awaitingModelReceipt(record)) return record;
+  return Object.freeze({
+    ...record, state: "expired" as const, updatedAtMs: Math.max(record.updatedAtMs, record.deadlineAtMs),
+    generation: record.generation + 1, terminalReason: "deadline-exceeded",
+  });
+}
 
 function transitionSet(
   ...states: Studio3dGenerationJobState[]
@@ -300,19 +316,28 @@ export class Studio3dGenerationJobLedger {
     readonly userId: string;
     readonly idempotencyKey: string;
     readonly request: Studio3dGenerationJobRequestSummary;
+    readonly modelViews?: {
+      readonly surface: "nc-openapi" | "studio";
+      readonly views: readonly (string | null)[];
+    };
     readonly estimatedCredits: number;
     readonly deadlineMs?: number;
   }): Promise<{ readonly record: Studio3dGenerationJobRecord; readonly duplicate: boolean }> {
     const userId = boundedString(input.userId, "userId");
     const key = boundedString(input.idempotencyKey, "idempotencyKey", 200);
     const request = validateRequest(input.request);
-    const requestHash = sha256(stableJson(request));
+    // 방향과 API 종류는 멱등성 판정에만 쓰고 공개 작업 요약에는 남기지 않는다.
+    const requestHash = sha256(stableJson(input.modelViews
+      ? { summary: request, surface: input.modelViews.surface, views: input.modelViews.views }
+      : request));
     const idempotencyKeyHash = sha256(`${userId}\u0000${key}`);
     const estimatedCredits = boundedCredits(input.estimatedCredits, "estimatedCredits", 1);
     return this.store.withUserLock(userId, async () => {
       const existing = await this.store.getByIdempotencyHash(userId, idempotencyKeyHash);
       if (existing) {
-        if (existing.requestHash !== requestHash) throw new Error("idempotency key was reused for a different 3D request.");
+        if (existing.requestHash !== requestHash) {
+          throw new Studio3dRequestConflictError("idempotency key was reused for a different 3D request.");
+        }
         return Object.freeze({ record: existing, duplicate: true });
       }
       const quota = await this.quotaForUser(userId);
@@ -356,6 +381,7 @@ export class Studio3dGenerationJobLedger {
     readonly expectedGeneration: number;
     readonly state: Studio3dGenerationJobState;
     readonly terminalReason?: string;
+    readonly submissionRejected?: boolean;
   }): Promise<Studio3dGenerationJobRecord> {
     const current = await this.require(input.jobId);
     return this.store.withUserLock(current.userId, async () => {
@@ -371,7 +397,53 @@ export class Studio3dGenerationJobLedger {
         state: input.state,
         generation: record.generation + 1,
         updatedAtMs: now,
+        ...(input.submissionRejected && input.state === "failed" && record.state === "uploading" && !record.providerTaskId
+          ? { actualCredits: 0 } : {}),
         ...(input.terminalReason ? { terminalReason: input.terminalReason.slice(0, 240) } : {}),
+      });
+      await this.store.put(next);
+      return next;
+    });
+  }
+
+  // 다운로드마다 한도가 차감되는 작업은 원장 갱신이 커밋된 호출만 내보낼 수 있다.
+  async advanceModelExport(
+    snapshot: Studio3dGenerationJobRecord,
+    state: "downloading" | "validating" | "importing" | "failed" | "cancelled" | "expired",
+    options: { signal?: AbortSignal; terminalReason?: string } = {},
+  ): Promise<Studio3dGenerationJobRecord | undefined> {
+    return this.store.withUserLock(snapshot.userId, async () => {
+      const record = await this.require(snapshot.id);
+      if (record.userId !== snapshot.userId || record.generation !== snapshot.generation ||
+        record.cancellationRequestedAtMs !== undefined || !TRANSITIONS[record.state].has(state)) return;
+      const now = this.now();
+      if (options.signal?.aborted) return;
+      const expired = state === "expired" || (state === "downloading" && now >= record.deadlineAtMs);
+      const next = Object.freeze({
+        ...record,
+        generation: record.generation + 1,
+        updatedAtMs: now,
+        state: expired ? "expired" as const : state,
+        // 파일 수신과 보관에 각각 최대 1분을 남긴다. 기한 전에 선점한 전송만 보호한다.
+        ...(!expired && state === "downloading" ? { deadlineAtMs: Math.max(record.deadlineAtMs, now + 120_000) } : {}),
+        ...(expired ? { terminalReason: "deadline-exceeded" } : {}),
+        ...(options.terminalReason ? { terminalReason: options.terminalReason.slice(0, 240) } : {}),
+      });
+      await this.store.put(next);
+      return next;
+    });
+  }
+
+  // 선점 직후 요청이 중단되어 아직 공급자를 호출하지 않았을 때만 원래 생성 단계로 돌린다.
+  async releaseUnsentModelExport(
+    previous: Studio3dGenerationJobRecord,
+  ): Promise<Studio3dGenerationJobRecord> {
+    return this.store.withUserLock(previous.userId, async () => {
+      const current = await this.require(previous.id);
+      if (current.state !== "downloading" || current.generation !== previous.generation + 1 ||
+        current.cancellationRequestedAtMs !== undefined || !TRANSITIONS[previous.state].has("downloading")) return current;
+      const next = Object.freeze({
+        ...current, state: previous.state, deadlineAtMs: previous.deadlineAtMs, generation: current.generation + 1, updatedAtMs: this.now(),
       });
       await this.store.put(next);
       return next;
@@ -452,7 +524,7 @@ export class Studio3dGenerationJobLedger {
       const contentHashSha256 = sha256(input.bytes);
       const createdAtMs = this.now();
       const artifactRevision = Object.freeze({
-        id: `3drev_${contentHashSha256.slice(0, 24)}`,
+        id: `3drev_${sha256(record.id + "\u0000" + contentHashSha256).slice(0, 24)}`,
         modelId: boundedString(input.modelId, "modelId"),
         contentHashSha256,
         byteLength: input.bytes.byteLength,
@@ -467,38 +539,63 @@ export class Studio3dGenerationJobLedger {
         bytes: new Uint8Array(input.bytes),
       });
       await input.persistArtifact?.(storedArtifact);
-      const next = Object.freeze({
-        ...record,
-        state: "ready" as const,
-        generation: record.generation + 1,
-        updatedAtMs: createdAtMs,
-        actualCredits: boundedCredits(input.actualCredits, "actualCredits"),
-        artifactRevision,
-      });
-      await this.store.put(next);
-      return next;
+      return this.#ready(record, artifactRevision, input.actualCredits, createdAtMs);
     });
   }
 
+  // 저장된 모델을 연결할 때에도 소유자와 취소 여부를 다시 확인한다.
+  async attachModelExport(
+    snapshot: Studio3dGenerationJobRecord,
+    revision: Studio3dGenerationArtifactRevision,
+  ): Promise<Studio3dGenerationJobRecord> {
+    return this.store.withUserLock(snapshot.userId, async () => {
+      const record = await this.require(snapshot.id);
+      if (record.userId !== snapshot.userId || revision.sourceJobId !== record.id) {
+        throw new Error("3D generation artifact ownership mismatch.");
+      }
+      if (record.generation !== snapshot.generation || record.state !== "importing" ||
+        record.cancellationRequestedAtMs !== undefined) return record;
+      return this.#ready(record, revision, record.estimatedCredits);
+    });
+  }
+
+  async #ready(
+    record: Studio3dGenerationJobRecord,
+    artifactRevision: Studio3dGenerationArtifactRevision,
+    actualCredits: number,
+    updatedAtMs = this.now(),
+  ): Promise<Studio3dGenerationJobRecord> {
+    const next = Object.freeze({
+      ...record,
+      state: "ready" as const,
+      generation: record.generation + 1,
+      updatedAtMs,
+      actualCredits: boundedCredits(actualCredits, "actualCredits"),
+      artifactRevision,
+    });
+    await this.store.put(next);
+    return next;
+  }
+
   async expireOverdueJobs(userId: string): Promise<readonly Studio3dGenerationJobRecord[]> {
-    const now = this.now();
     return this.store.withUserLock(userId, async () => {
+      const now = this.now();
       const records = await this.store.listByUser(userId);
       const expired: Studio3dGenerationJobRecord[] = [];
       for (const record of records) {
-        if (!NON_TERMINAL.has(record.state) || record.deadlineAtMs > now) continue;
-        const next = Object.freeze({
-          ...record,
-          state: "expired" as const,
-          generation: record.generation + 1,
-          updatedAtMs: now,
-          terminalReason: "deadline-exceeded",
-        });
+        const next = projectJobDeadline(record, now);
+        if (next === record) continue;
         await this.store.put(next);
         expired.push(next);
       }
       return Object.freeze(expired);
     });
+  }
+
+  async requireOwned(userId: string, jobId: string): Promise<Studio3dGenerationJobRecord> {
+    const record = await this.require(jobId);
+    if (record.userId !== userId) throw new Error("3D generation job does not belong to the user.");
+    return record;
   }
 
   async require(jobId: string): Promise<Studio3dGenerationJobRecord> {

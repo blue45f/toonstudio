@@ -1,6 +1,8 @@
 import { Check } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { SettingsLiveManuscriptPreview } from "./SettingsLiveManuscriptPreview";
+
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useSiteExperienceMode } from "@/shared/components/site-experience/use-site-experience-mode";
 import { useTheme } from "@/shared/lib/theme";
@@ -29,7 +31,7 @@ function ManuscriptSheet({ theme }: { readonly theme: DesignTheme }) {
 }
 
 /**
- * 화면 탭의 첫 줄: 고르는 순간 바뀌는 그림이 설정 그 자체다.
+ * 화면 탭의 첫 줄: 고르는 순간 바뀌는 그림과 미니 원고 미리보기가 설정 그 자체다.
  * 테마 = 원고 세 장, 움직임 = 움직이는 그림과 멈춘 그림 두 장.
  */
 export function SettingsLookPanel({ onSaved }: { readonly onSaved: () => void }) {
@@ -38,54 +40,58 @@ export function SettingsLookPanel({ onSaved }: { readonly onSaved: () => void })
   const experience = useSiteExperienceMode();
 
   return (
-    <div className="settings-look">
-      <div role="radiogroup" aria-label={bi("테마", "Theme")} className="settings-look__row" data-testid="settings-theme-sheets">
-        {SHEET_THEMES.map((theme) => {
-          const preset = THEME_PRESETS.find((entry) => entry.id === theme);
-          const checked = preference === theme;
-          return (
-            <button
-              key={theme}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              className="settings-look__choice"
-              onClick={() => { setPreference(theme); onSaved(); }}
-            >
-              <ManuscriptSheet theme={theme} />
-              <span className="settings-look__label">
-                {checked ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : null}
-                {preset ? bi(preset.ko, preset.en) : theme}
-              </span>
-            </button>
-          );
-        })}
+    <div className="space-y-4">
+      <div className="settings-look">
+        <div role="radiogroup" aria-label={bi("테마", "Theme")} className="settings-look__row" data-testid="settings-theme-sheets">
+          {SHEET_THEMES.map((theme) => {
+            const preset = THEME_PRESETS.find((entry) => entry.id === theme);
+            const checked = preference === theme;
+            return (
+              <button
+                key={theme}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                className="settings-look__choice min-h-11 motion-reduce:transition-none"
+                onClick={() => { setPreference(theme); onSaved(); }}
+              >
+                <ManuscriptSheet theme={theme} />
+                <span className="settings-look__label min-h-11">
+                  {checked ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : null}
+                  {preset ? bi(preset.ko, preset.en) : theme}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div role="radiogroup" aria-label={bi("움직임", "Motion")} className="settings-look__row settings-look__row--two">
+          {(["vivid", "calm"] as const).map((mode) => {
+            const checked = experience.mode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                className="settings-look__choice settings-motion min-h-11 motion-reduce:transition-none"
+                data-motion={mode}
+                onClick={() => { experience.setMode(mode); onSaved(); }}
+              >
+                <span className="settings-motion__art" aria-hidden="true">
+                  <ScenePanel scene="move" ratio="wide" playback={mode === "vivid" ? "view" : "still"} decorative />
+                </span>
+                <span className="settings-look__label min-h-11">
+                  {checked ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : null}
+                  {mode === "vivid" ? bi("화려하게", "Vivid") : bi("차분하게", "Calm")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div role="radiogroup" aria-label={bi("움직임", "Motion")} className="settings-look__row settings-look__row--two">
-        {(["vivid", "calm"] as const).map((mode) => {
-          const checked = experience.mode === mode;
-          return (
-            <button
-              key={mode}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              className="settings-look__choice settings-motion"
-              data-motion={mode}
-              onClick={() => { experience.setMode(mode); onSaved(); }}
-            >
-              <span className="settings-motion__art" aria-hidden="true">
-                <ScenePanel scene="move" ratio="wide" playback={mode === "vivid" ? "view" : "still"} decorative />
-              </span>
-              <span className="settings-look__label">
-                {checked ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : null}
-                {mode === "vivid" ? bi("화려하게", "Vivid") : bi("차분하게", "Calm")}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <SettingsLiveManuscriptPreview experienceMode={experience.mode} onSaved={onSaved} />
     </div>
   );
 }

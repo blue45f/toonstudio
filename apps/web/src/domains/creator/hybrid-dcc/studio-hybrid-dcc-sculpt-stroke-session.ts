@@ -7,6 +7,7 @@ import {
 } from "../studio-editable-half-edge-mesh";
 import { STUDIO_MESH_SURFACE_INTERACTIVE_BUDGET } from "../mesh-surface/studio-mesh-surface-interactive-budget";
 import { planStudioMeshSurface } from "../mesh-surface/studio-mesh-surface-plan";
+import { getReadyScene3dWasmKernel, type Scene3dWasmKernel } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 
 import {
   applyStudioSculptStroke,
@@ -58,6 +59,7 @@ interface StrokeState {
   mesh: StudioEditableMesh;
   meshHash: string;
   materializedRevision: number;
+  materializedKernel: Scene3dWasmKernel | null;
   sampleCount: number;
   positionsDirty: boolean;
   preview: StudioSculptGeometryPreview | null;
@@ -112,17 +114,23 @@ function materializeCurrentMesh(state: StrokeState): { readonly mesh: StudioEdit
     state.mesh = state.source.mesh;
     state.meshHash = state.source.meshHash;
     state.materializedRevision = state.sampleCount;
+    state.materializedKernel = null;
     return { mesh: state.mesh, meshHash: state.meshHash };
   }
-  // 라이브 좌표는 아레나가 들고, 정본 메시는 기존 kernel 직접 순회와 같은 위상·hash로 만든다.
-  // 이미 실체화한 revision 이후의 sample만 적용해 드래그 중 전체 획을 다시 계산하지 않는다.
-  const replayFrom = state.materializedRevision > 0 && state.materializedRevision <= state.samples.length
-    ? state.materializedRevision
-    : 0;
-  let working = replayFrom === 0 ? state.source.mesh : state.mesh;
-  for (let index = replayFrom; index < state.samples.length; index += 1) {
-    const center = state.samples[index]!;
-    const step = applyStudioSculptStroke(working, { ...state.brush, center }, state.mask ?? null);
+  // 정본은 아레나가 아니라 기존 kernel 직접 순회로 만든다. 이미 공개한 revision의
+  // hash가 그대로이고 backend도 같을 때만 그 결과에서 이어서 진행한다.
+  // TS→WASM 전환은 근사치가 달라질 수 있어 기존 전체 순회와 동일하도록 다시 계산한다.
+  const kernel = getReadyScene3dWasmKernel();
+  let checkpointValid = false;
+  if (state.materializedRevision > 0 && state.materializedRevision <= state.samples.length
+    && state.materializedKernel === kernel) {
+    try { checkpointValid = hashStudioEditableMesh(state.mesh) === state.meshHash; }
+    catch { /* 이전 공개 preview가 무효이면 원본부터 다시 순회한다. */ }
+  }
+  let working = checkpointValid ? state.mesh : state.source.mesh;
+  const begin = checkpointValid ? state.materializedRevision : 0;
+  for (let i = begin; i < state.samples.length; i += 1) {
+    const step = applyStudioSculptStroke(working, { ...state.brush, center: state.samples[i]! }, state.mask ?? null);
     if (!step.ok) throw new Error(step.detail);
     working = step.mesh;
   }
@@ -134,6 +142,7 @@ function materializeCurrentMesh(state: StrokeState): { readonly mesh: StudioEdit
   state.mesh = working;
   state.meshHash = meshHash;
   state.materializedRevision = state.sampleCount;
+  state.materializedKernel = kernel;
   return { mesh: working, meshHash };
 }
 
@@ -151,6 +160,7 @@ function discard(state: StrokeState, phase: "cancelled" | "failed" | "committed"
   state.mesh = state.source.mesh;
   state.meshHash = state.source.meshHash;
   state.materializedRevision = state.sampleCount;
+  state.materializedKernel = null;
   state.positionsDirty = false;
   state.samples.length = 0;
   state.preview = null;
@@ -233,13 +243,13 @@ export function createStudioSculptStrokeSession(
   sessions.set(session, {
     source: Object.freeze({ ...source }), brush: snapshotBrush, mask: snapshotMask,
     arenaSession: arenaRes.session, basePositions, samples: [], phase: "drawing",
-    mesh: source.mesh, meshHash: source.meshHash, materializedRevision: 0,
+    mesh: source.mesh, meshHash: source.meshHash, materializedRevision: 0, materializedKernel: null,
     sampleCount: 0, positionsDirty: false, preview: null, receipt: null,
   });
   return session;
 }
 
-/** 받은 점을 상주 아레나에 제자리 적용한다(SHA-256 해싱·UV 재매핑은 조회/seal 시 1회만 수행). */
+/** 받은 점을 상주 아레나에 제자리 적용한다(정본 순회·해싱은 조회/seal 시 필요한 만큼 수행). */
 export function appendStudioSculptStrokeSample(
   session: StudioSculptStrokeSession,
   localPoint: StudioMeshVec3,

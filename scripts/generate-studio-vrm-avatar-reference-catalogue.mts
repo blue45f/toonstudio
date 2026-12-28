@@ -15,13 +15,7 @@
  *   those exact key names and order, using the exact vector serialized into the catalogue.
  */
 import { createHash } from "node:crypto";
-import {
-  mkdir,
-  readFile,
-  readdir,
-  rename,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { createServer as createPortProbe } from "node:net";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,8 +35,10 @@ import {
   STUDIO_VRM_AVATAR_REFERENCE_MODEL_REVISION,
   STUDIO_VRM_AVATAR_REFERENCE_MODEL_SHA256,
   STUDIO_VRM_AVATAR_REFERENCE_MODEL_URL,
+  STUDIO_VRM_AVATAR_REFERENCE_PRESET_OVERRIDES,
   STUDIO_VRM_AVATAR_REFERENCE_PROTOCOL_VERSION,
   STUDIO_VRM_AVATAR_REFERENCE_PROVIDER_ID,
+  withStudioVrmAvatarReferencePresetOverrides,
   type StudioVrmAvatarReferenceCatalogue,
   type StudioVrmAvatarReferenceEmbedding,
 } from "../apps/web/src/domains/creator/vrm/studio-vrm-avatar-reference-recommendation";
@@ -712,6 +708,7 @@ async function generateEnvelope(): Promise<Readonly<{
         wasmLoaderSha256: browserEvidence.wasmLoaderSha256,
         wasmBinarySha256: browserEvidence.wasmBinarySha256,
       },
+      presetOverrides: STUDIO_VRM_AVATAR_REFERENCE_PRESET_OVERRIDES,
       qualityGate: browserEvidence.qualityGate,
     } as const;
 
@@ -772,7 +769,7 @@ async function generateEnvelope(): Promise<Readonly<{
           },
         });
       }
-      const canonicalState = serializeAvatarForgeState(createAvatarForgeState(presetId));
+      const canonicalState = serializeAvatarForgeState(withStudioVrmAvatarReferencePresetOverrides(createAvatarForgeState(presetId)));
       const presetStateSha256 = sha256Hex(JSON.stringify(canonicalState));
       const embedding = {
         headIndex: result.embedding.headIndex,

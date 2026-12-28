@@ -1,3 +1,4 @@
+import { isStandardBase64 } from "@/shared/lib/standard-base64";
 import {
   parseStudioBg3dSceneDocument,
   serializeStudioBg3dSceneDocument,
@@ -7,15 +8,19 @@ import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy
 import { studioBg3dFocalLengthToFovDegrees } from "./studio-bg3d-lens-math";
 import { isStudioLinked3dPassRevisionForScene } from "../workspace/linked-3d-pass-transaction";
 import {
+  ensureStudioLinked3dRenderShot,
   parseStudioLinked3dRenderDocument,
   validateStudioLinked3dRenderDocumentAgainstPage,
+  validateStudioLinked3dReservedPageState,
   type StudioLinked3dRenderElementLike,
 } from "../workspace/linked-3d-render-document";
 import {
+  stageEntryAsV1Document,
   studioShared3dStageCollectionEntries,
+  type StudioShared3dStageEntry,
   type StudioShared3dStagePersistedState,
 } from "./studio-shared-3d-stage-collection-normalize";
-import type { StudioShared3dStageElementSource } from "../workspace/shared-3d-stage-document";
+import { resolveStudioShared3dStageDocument, type StudioShared3dStageElementSource } from "../workspace/shared-3d-stage-document";
 
 type LinkedLayerElement = StudioLinked3dRenderElementLike & StudioShared3dStageElementSource;
 
@@ -193,32 +198,102 @@ export function resolveCanonicalStudioBg3dSceneForBundle(
   return scene ? { ok: true, scene } : { ok: false, reason: "diverged" };
 }
 
-/**
- * Resolves only the canonical BG3D edit source needed by the 2D editor.
- * Scene3D authority construction stays behind the specialist lazy boundary.
- */
-export function resolveStudioScene3dLinkedLayerEditSource(input: {
+interface LinkedLayerEditRequest {
   readonly bundleId: string;
   readonly linked3dRender: unknown;
   readonly shared3dStage: StudioShared3dStagePersistedState;
   readonly elements: readonly LinkedLayerElement[];
   readonly allowIndependentBundle?: boolean;
-}): StudioBg3dSceneDocument | null {
+}
+
+/** 실시간 병합과 선을 끄고 저장한 단일 채색만 별도 선화 원본 없이 무대에 남는다. */
+function hasStandaloneStageRaster(
+  elements: readonly LinkedLayerElement[], entry: StudioShared3dStageEntry, scene: StudioBg3dSceneDocument,
+): boolean {
+  const { bundleId } = entry.background;
+  const layers = elements.filter((element) => element.bg3dLtBundleId === bundleId);
+  const layer = layers[0];
+  if (layers.length !== 1 || !layer || layer.type !== "image" || layer.vrmScene
+    || ![layer.id, layer.groupId].every((id) => typeof id === "string" && /^\S{1,256}$/u.test(id))
+    || !("bg3dLtRenderMode" in layer) || ("bg3dLtBundleReference" in layer && layer.bg3dLtBundleReference !== undefined)
+    || scene.output.sixPassLt || scene.pinnedVersionedCut?.source.linkedVrm
+    || ![layer.x, layer.y, layer.width, layer.height, layer.rotation ?? 0, layer.skewX ?? 0, layer.skewY ?? 0].every(Number.isFinite)
+    || (layer.width ?? 0) <= 0 || (layer.height ?? 0) <= 0
+    || [layer.flipped, layer.flippedY].some((flag) => flag !== undefined && typeof flag !== "boolean")
+    || elements.some((other) => other !== layer && (other.id === layer.id || other.groupId === layer.groupId))
+  ) return false;
+  // LT 삽입과 같은 PNG 형식·상한을 확인하되 편집기 진입 시 렌더러를 불러오지 않는다.
+  const prefix = "data:image/png;base64,";
+  if (typeof layer.src !== "string" || !layer.src.startsWith(prefix) || layer.src.length <= prefix.length
+    || layer.src.length > 96 * 1024 * 1024 || !isStandardBase64(layer.src.slice(prefix.length))) return false;
+
+  if (layer.bg3dLtRenderMode === "combined") {
+    if (layer.bg3dLtRole !== "main-line") return false;
+  } else {
+    const { line, tone } = scene.output;
+    if (layer.bg3dLtRenderMode !== "separated" || (line.enabled && line.strength > 0)
+      || tone.mode === "none" || tone.opacity <= 0 || layer.bg3dLtRole !== (tone.type === "color" ? "color" : "tone")
+      || ensureStudioLinked3dRenderShot(scene, { allowCreate: false }) !== scene) return false;
+  }
+  // 여기서는 배경과 인물 원본의 일치만 확인한다. 숨김 복원 권한은 원고의 기존 무대에 남긴다.
+  const stage = resolveStudioShared3dStageDocument(stageEntryAsV1Document(entry), elements);
+  return (stage.phase === "ready" || stage.phase === "live-update") && stage.backgroundElementId === layer.id;
+}
+
+/** 선화가 처음 연결되면 같은 원고의 다른 무대도 재개방 경로가 바뀐다. 원고 전체 검사는 한 번만 한다. */
+export function canReopenStudioScene3dLayers(input: Pick<LinkedLayerEditRequest, "elements" | "shared3dStage" | "linked3dRender"> & {
+  readonly bundleIds: readonly string[];
+  readonly firstLink: boolean;
+}): boolean {
+  const { elements, shared3dStage, linked3dRender } = input;
+  const links = validateStudioLinked3dRenderDocumentAgainstPage({ value: linked3dRender, shared3dStage, elements });
+  if (!links.ok) return false;
+  const stages = studioShared3dStageCollectionEntries(shared3dStage);
+  if (!stages) return false;
+  const byId = new Map(stages.map(stage => [stage.background.bundleId, stage]));
+  const pending = new Set(input.bundleIds);
+  if (input.firstLink) {
+    for (const el of elements) {
+      if (el.type === "image" && el.bg3dScene && el.bg3dLtBundleId && byId.has(el.bg3dLtBundleId)) pending.add(el.bg3dLtBundleId);
+    }
+  }
+  // 원고의 연결 정보뿐 아니라 편집기에 건넬 독립 스냅샷도 같은 구도여야 한다.
+  for (const link of links.document.links) {
+    if (!pending.delete(link.bundleId)) continue;
+    const source = resolveCanonicalStudioBg3dSceneForBundle(elements, link.bundleId);
+    if (!source.ok || source.scene.activeShotId !== link.shotId
+      || !isStudioLinked3dPassRevisionForScene(link.passRevision, source.scene)) return false;
+  }
+  if (!pending.size) return true;
+  if (!validateStudioLinked3dReservedPageState({ value: linked3dRender, elements }).ok) return false;
+  for (const id of pending) {
+    const source = resolveCanonicalStudioBg3dSceneForBundle(elements, id);
+    const stage = byId.get(id);
+    if (!source.ok || (stage && !hasStandaloneStageRaster(elements, stage, source.scene))) return false;
+  }
+  return true;
+}
+
+/** 2D 편집기는 원본만 확인하고 Scene3D 실행 환경은 따로 불러온다. */
+export function resolveStudioScene3dLinkedLayerEditSource(input: LinkedLayerEditRequest): StudioBg3dSceneDocument | null {
   const pageDocument = parseStudioLinked3dRenderDocument(input.linked3dRender);
   if (!pageDocument) return null;
   const link = pageDocument.links.find(({ bundleId }) => bundleId === input.bundleId);
-  if (!link) {
-    if (!input.allowIndependentBundle) return null;
-    const stages = studioShared3dStageCollectionEntries(input.shared3dStage);
-    if (!stages || stages.some((stage) => stage.background.bundleId === input.bundleId)) return null;
-    const independent = resolveCanonicalStudioBg3dSceneForBundle(input.elements, input.bundleId);
-    return independent.ok ? independent.scene : null;
-  }
+  if (!link && !input.allowIndependentBundle) return null;
   const sceneLookup = resolveCanonicalStudioBg3dSceneForBundle(input.elements, input.bundleId);
   if (!sceneLookup.ok) return null;
   const scene = sceneLookup.scene;
-  if (scene.activeShotId !== link.shotId) return null;
-  if (!isStudioLinked3dPassRevisionForScene(link.passRevision, scene)) return null;
+  if (link) {
+    if (scene.activeShotId !== link.shotId) return null;
+    if (!isStudioLinked3dPassRevisionForScene(link.passRevision, scene)) return null;
+  } else {
+    const stages = studioShared3dStageCollectionEntries(input.shared3dStage);
+    if (!stages) return null;
+    const stage = stages.find(entry => entry.background.bundleId === input.bundleId);
+    if (!stage) return scene;
+    if (!hasStandaloneStageRaster(input.elements, stage, scene)
+      || !validateStudioLinked3dReservedPageState({ value: input.linked3dRender, elements: input.elements }).ok) return null;
+  }
   const crossReference = validateStudioLinked3dRenderDocumentAgainstPage({
     value: pageDocument,
     elements: input.elements,

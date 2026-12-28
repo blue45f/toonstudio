@@ -18,6 +18,9 @@ use crate::outbound_http::{OutboundError, OutboundHttpClient, OutboundRequest, O
 use crate::security_middleware::{AuthSource, RequestContext};
 use crate::storage::InMemoryStorage;
 
+#[path = "tests_model_generation.rs"]
+mod model_generation;
+
 pub(super) static TEST_ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 struct EnvReset {

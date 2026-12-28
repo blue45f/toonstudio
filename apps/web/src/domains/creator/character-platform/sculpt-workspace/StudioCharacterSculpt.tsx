@@ -41,13 +41,14 @@ import {
   recordCharacterLabTelemetry,
 } from "./character-lab-cross-labs-telemetry";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
+import { ExpressionActor, hasOriginalExpressionLook, useExpressionActor } from "./character-expression-actor";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
-import { syncCustomAttachmentQuality } from "./character-sculpt-custom-quality";
+import { syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
 import {
-  applyToonMaterialUniformsToVrm, captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS, type ToonMaterialSettings,
+  captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS, type ToonMaterialSettings,
 } from "./character-toon-material-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-sculpt-session-settings";
 import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
@@ -127,23 +128,17 @@ function CharacterShaperMaterialSyncBridge({ h, onMaterial, interactive = true }
   useLayoutEffect(() => onMaterial(shaperMaterial), [onMaterial, shaperMaterial]);
   const { vrm, captureRef, invalidateViewport } = h;
   useEffect(() => {
-    const runSync = () => {
-      const hostScene = (captureRef?.current as { readonly scene?: import("three").Object3D } | null | undefined)?.scene;
-      applyToonMaterialUniformsToVrm(vrm, shaperMaterial);
-      syncCustomAttachmentQuality([vrm?.scene, hostScene], shaperMaterial);
-      invalidateViewport?.();
-    };
-    runSync();
-    // 절차형 헤어·워드로브·소품이 비동기 마운트된 직후 프레임에도 본체 MToon 톤과 100% 일치시킨다.
+    const settle = syncCharacterShaperMaterials(vrm, () => captureRef?.current, shaperMaterial, invalidateViewport);
+    // 늦게 붙은 파츠를 확인하되 이미 그린 화면과 같으면 다음 렌더를 요청하지 않는다.
     const raf = typeof window !== "undefined" && typeof window.requestAnimationFrame === "function"
-      ? window.requestAnimationFrame(runSync)
+      ? window.requestAnimationFrame(settle)
       : null;
     return () => {
       if (raf !== null && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
         window.cancelAnimationFrame(raf);
       }
     };
-  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.avatarForgeState,
+  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.vrmCanvasRecoveryGeneration, h.avatarForgeState,
     h.avatarForgeReferencePreviewActive, h.wardrobeState, h.wardrobeSurfaceReceipts, h.vrmPropItems, h.costumeState]);
 
   useEffect(() => {
@@ -245,6 +240,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const deliver = props.onInsert;
   const { admitOutput } = linked;
   const authoring = controller.authoring.authority;
+  const groomReady = controller.groom?.status === "ready" && !controller.groom.skippedGuideCount;
   const originalHair = runtimeBinding.profile.originalHairColors?.dominantMaterial ?? null;
   const captureDocument = useRef<ReturnType<typeof authoring.getSnapshot>["document"] | null>(null);
   const captureTone = useRef<ToonMaterialSettings | null>(null);
@@ -257,8 +253,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       const { document, previewDocument } = authoring.getSnapshot();
       if (previewDocument || (captureDocument.current && captureDocument.current !== document)
         || (captureTone.current && captureTone.current !== materialRef.current)) return false;
-      if (document.groom.groups.some(group => group.visible && group.guides.length)
-        && (controller.groom?.status !== "ready" || controller.groom.skippedGuideCount)) {
+      if (!groomReady && document.groom.groups.some(group => group.visible && group.guides.length)) {
         throw new Error(bt("헤어 가닥에서 가닥이 모두 보이는지 확인한 뒤 다시 시도해 주세요.",
           "Check that all hair guides are visible in the hair editor, then try again."));
       }
@@ -282,7 +277,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       return scene ? deliver({ ...result, scene }) : false;
     } };
     return () => { place.current = null; };
-  }, [admitOutput, assets, authoring, bt, captureScope, controller.groom, deliver, documentId, linkedCutCapture,
+  }, [admitOutput, assets, authoring, bt, captureScope, deliver, documentId, groomReady, linkedCutCapture,
     h.vrm, originalHair, placement, stageReturn]);
   // 프로젝트 파일 열기는 다른 모델로 바꿀 수 있으므로 캐릭터 자산 선택을 먼저 푼다(모델 바꾸기와 같은 규칙).
   // 열지 못하면(모델을 찾지 못함 등) 풀었던 선택과 컷 연결을 되돌린다.
@@ -326,6 +321,16 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   // 카드에는 확정된 헤어를 표시하고 드래그 중인 모양은 편집 뷰에만 반영한다.
   const committedDocument = (controller.authoring.snapshot ?? controller.authoring.authority.getSnapshot()).document;
   const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
+  const expressionModel = typeof h.activeModelId === "string" ? h.activeModelId : null;
+  const expressionVrm = h.status === "ready" && binding.profile.status === "ready"
+    && binding.profile.modelId === expressionModel && !controller.hostRuntime.error ? h.vrm ?? null : null;
+  const expressions = binding.profile.expressions;
+  const originalExpressionLook = Boolean(expressionVrm && controller.authoring.hydrated && expressions.length
+    && hasOriginalExpressionLook(binding.snapshot)
+    && !committedDocument.groom.groups.some(group => group.visible && group.guides.length));
+  const expressionActor = useExpressionActor({
+    vrm: expressionVrm, modelId: expressionModel, original: originalExpressionLook, expressions,
+  });
   // 작업실 탭을 옮겨도 구성은 남기되 다른 원고나 원본 모델로 넘기지 않는다.
   const [ensemble, setEnsemble] = useState<{
     scope: typeof captureScope; modelId: string; state: CharacterShaperDuoSceneState;
@@ -462,9 +467,17 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         </>
       ) : (
         <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
-          <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
-          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={!stageReturn && controller.authoring.hydrated ? documentId : undefined} />
-          <CharacterFaceRenderSourceBridge h={h} binding={binding} />
+          <ExpressionActor.Provider value={expressionActor}>
+            <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
+          </ExpressionActor.Provider>
+          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={stageReturn ? undefined : documentId}
+            readDrawing={() => {
+              if (!controller.authoring.hydrated || controller.surfaceInk?.inProgress) return null;
+              const { document, previewDocument } = authoring.getSnapshot();
+              if (previewDocument || (!groomReady && document.groom.groups.some(group => group.visible && group.guides.length))) return null;
+              return document;
+            }} />
+          <CharacterFaceRenderSourceBridge h={h} binding={binding} hydrated={controller.authoring.hydrated} hostRuntime={controller.hostRuntime} />
           <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
         </PerformanceGalleryModel.Provider>
       )}

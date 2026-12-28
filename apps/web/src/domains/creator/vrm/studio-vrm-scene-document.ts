@@ -1,2 +1,31 @@
 /** 호환 재수출 — 순수 VRM 씬 문서 계약 정본은 `contracts/studio-vrm-scene-document.ts`에 둔다. */
-export * from "../contracts/studio-vrm-scene-document";
+export {
+  DEFAULT_STUDIO_VRM_LIGHTING_TONE, DEFAULT_STUDIO_VRM_SCENE_DOCUMENT, STUDIO_VRM_FINGER_BONES,
+  STUDIO_VRM_HUMANOID_BONES, STUDIO_VRM_IK_EFFECTORS, STUDIO_VRM_LIGHTING_TONES, STUDIO_VRM_MAX_EXPRESSIONS,
+  STUDIO_VRM_MAX_FINGER_BONES, STUDIO_VRM_MAX_IK_CONSTRAINTS, STUDIO_VRM_MAX_POSE_BONES,
+  STUDIO_VRM_MODEL_MAX_BYTES, STUDIO_VRM_SCENE_DOCUMENT_KIND, STUDIO_VRM_SCENE_DOCUMENT_LEGACY_VERSION,
+  STUDIO_VRM_SCENE_DOCUMENT_MAX_BYTES, STUDIO_VRM_SCENE_DOCUMENT_PREVIOUS_VERSION,
+  STUDIO_VRM_SCENE_DOCUMENT_V1_MAX_BYTES, STUDIO_VRM_SCENE_DOCUMENT_V2_MAX_BYTES,
+  STUDIO_VRM_SCENE_DOCUMENT_V3_MAX_BYTES, STUDIO_VRM_SCENE_DOCUMENT_V4_MAX_BYTES,
+  STUDIO_VRM_SCENE_DOCUMENT_V5_MAX_BYTES, STUDIO_VRM_SCENE_DOCUMENT_VERSION,
+  STUDIO_VRM_SCENE_DOCUMENT_VERSION_FOUR, STUDIO_VRM_SCENE_DOCUMENT_VERSION_THREE,
+  STUDIO_VRM_SCENE_DOCUMENT_VERSION_TWO, STUDIO_VRM_SURFACE_PAINT_BASE_COLOR_SLOT,
+  STUDIO_VRM_SURFACE_PAINT_MAX_DECODED_PIXELS, STUDIO_VRM_SURFACE_PAINT_MAX_DIMENSION,
+  STUDIO_VRM_SURFACE_PAINT_MAX_TEXTURES, STUDIO_VRM_SURFACE_PAINT_MAX_TEXTURE_PIXELS,
+  STUDIO_VRM_SURFACE_PAINT_TEXTURE_MAX_BYTES, STUDIO_VRM_SURFACE_PAINT_TOTAL_MAX_BYTES,
+  StudioVrmSceneDocumentBudgetError, areStudioVrmSceneDocumentsEqual, createDefaultStudioVrmSceneDocument,
+  createStudioVrmSceneDocument, migrateStudioVrmLegacyMetadata, migrateStudioVrmSceneDocument,
+  normalizeStudioVrmSceneDocument, parseStudioVrmLegacyFragment, parseStudioVrmSceneDocument,
+  serializeStudioVrmSceneDocument, studioVrmSceneHasContent,
+} from "../contracts/studio-vrm-scene-document";
+export type {
+  StudioVrmAppearanceSettings, StudioVrmAttachmentModel, StudioVrmBodyScale, StudioVrmBundledModel,
+  StudioVrmBundledModelDescriptor, StudioVrmCameraSettings, StudioVrmCanonicalData, StudioVrmEnvironment,
+  StudioVrmFingerBoneName, StudioVrmFingerRotationMap, StudioVrmHumanoidBoneName, StudioVrmIkConstraint,
+  StudioVrmIkEffector, StudioVrmLegacyFragmentMigration, StudioVrmLegacyMetadataMigration,
+  StudioVrmLegacyMigrationOptions, StudioVrmLightingSettings, StudioVrmLightingTone, StudioVrmMaterialFx,
+  StudioVrmPhysicsSettings, StudioVrmPoseBone, StudioVrmPoseBoneMap, StudioVrmPoseState,
+  StudioVrmPoseTranslations, StudioVrmRenderSettings, StudioVrmRigSettings, StudioVrmSceneDocument,
+  StudioVrmSceneDocumentBudgetErrorCode, StudioVrmSceneModel, StudioVrmSurfacePaintSettings,
+  StudioVrmSurfacePaintTexture, StudioVrmVec3,
+} from "../contracts/studio-vrm-scene-document";

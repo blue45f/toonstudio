@@ -2,7 +2,8 @@
 //! `crates/toonstudio-rust-db`가 준비되면 동일 트레이트 어댑터로 무중단 연결할 수 있다.
 
 use serde_json::Value;
-use std::sync::RwLock;
+use std::collections::HashMap;
+use std::sync::{Mutex, RwLock};
 
 use crate::storage_domain_types::{
     CanonSnapshotRecord, CollectionMutationCommand, ComicWorldSnapshotRecord, FeedbackListFilter,
@@ -19,9 +20,13 @@ use crate::storage_types::{
 
 mod core_storage;
 pub use core_storage::CoreStorage;
+/// Lock ordering: `inner`, `traffic_events`, and `rate_limits` are strictly
+/// independent leaf locks and must never be acquired while holding another.
 #[derive(Debug, Default)]
 pub struct InMemoryStorage {
     pub(crate) inner: RwLock<StoreInner>,
+    pub(crate) traffic_events: RwLock<Vec<TrafficEventRecord>>,
+    pub(crate) rate_limits: Mutex<HashMap<String, Vec<u64>>>,
 }
 
 impl InMemoryStorage {
@@ -347,21 +352,18 @@ impl CoreStorage for InMemoryStorage {
 
     fn record_traffic_event(&self, event: TrafficEventRecord) -> Result<(), StorageError> {
         let mut g = self
-            .inner
+            .traffic_events
             .write()
             .map_err(|_| StorageError::Unavailable("lock".into()))?;
-        if g.traffic_events.len() >= 50_000 {
-            g.traffic_events.drain(..10_000);
+        if g.len() >= 50_000 {
+            g.drain(..10_000);
         }
-        g.traffic_events.push(event);
+        g.push(event);
         Ok(())
     }
 
     fn traffic_event_count(&self) -> usize {
-        self.inner
-            .read()
-            .map(|g| g.traffic_events.len())
-            .unwrap_or(0)
+        self.traffic_events.read().map(|g| g.len()).unwrap_or(0)
     }
 
     fn get_monthly_credits_snapshot(
@@ -428,20 +430,26 @@ impl CoreStorage for InMemoryStorage {
     }
 
     fn traffic_events_snapshot(&self) -> Vec<TrafficEventRecord> {
-        self.inner
+        self.traffic_events
             .read()
-            .map(|g| g.traffic_events.clone())
+            .map(|g| g.clone())
             .unwrap_or_default()
     }
     fn with_traffic_events(&self, f: &mut dyn FnMut(&[TrafficEventRecord])) {
-        if let Ok(g) = self.inner.read() {
-            f(&g.traffic_events);
+        if let Ok(g) = self.traffic_events.read() {
+            f(&g);
         } else {
             f(&[]);
         }
     }
     fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool {
-        crate::storage_community_ops::check_rate_limit(&self.inner, key, limit, window_ms, now_ms)
+        crate::storage_community_ops::check_rate_limit(
+            &self.rate_limits,
+            key,
+            limit,
+            window_ms,
+            now_ms,
+        )
     }
     fn get_me_snapshot(&self, uid: &str) -> Result<Value, StorageError> {
         crate::storage_me::get_me_snapshot(&self.inner, uid)

@@ -52,7 +52,20 @@ import {
   type HistorySpillStateRecord,
 } from "./history-opfs-spill-codec";
 
-export * from "./history-opfs-spill-codec";
+export {
+  HISTORY_SPILL_DEFAULT_BATCH_SIZE, HISTORY_SPILL_DEFAULT_MAX_HYDRATED_SEGMENTS,
+  HISTORY_SPILL_DEFAULT_MAX_RAM_BYTES, HISTORY_SPILL_DEFAULT_MIN_HOT_STEPS, HISTORY_SPILL_RAM_CRITICAL_RATIO,
+  HISTORY_SPILL_RAM_WARNING_RATIO, HISTORY_SPILL_SCHEMA_VERSION, applyHistoryStatePatch,
+  buildSafeHistorySessionSlug, cloneHistoryJsonValue, cloneHistoryStateRecord, computeHistoryStateDelta,
+  decodeHistoryJsonBytes, encodeHistoryJsonBytes, parseHistoryCheckpointMetadata, parseHistoryDeltaEntries,
+  parseHistoryStateRecord,
+} from "./history-opfs-spill-codec";
+export type {
+  HistoryCheckpointMetadata, HistoryDeltaEntry, HistoryJsonPrimitive, HistoryJsonValue,
+  HistoryNavigationResult, HistoryOpfsSpillSnapshot, HistoryOpfsSpillStore, HistoryOpfsSpillStoreOptions,
+  HistoryRestoreResult, HistorySpillDurability, HistorySpillHealthStatus, HistorySpillSegmentMeta,
+  HistorySpillStateRecord, HistoryStatePatch, HistoryStepPushInput, HistoryStepSummary,
+} from "./history-opfs-spill-codec";
 
 function defaultNow(): number {
   return Date.now();

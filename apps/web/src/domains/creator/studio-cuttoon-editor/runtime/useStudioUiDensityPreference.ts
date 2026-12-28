@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   defaultStudioAppSettings,
   type StudioAppSettings,
 } from "../../studio-app-settings";
+import { setStudioCanvasFocusMode } from "../../studio-shell/studio-canvas-focus-mode";
 import {
   applyStudioLaunchDensity,
   type StudioLaunchDensity,
@@ -49,6 +50,8 @@ export function useStudioUiDensityPreference({
   const [uiDensityMode, setUiDensityMode] = useState<StudioUiDensityMode>(
     () => applyStudioLaunchDensity(defaultStudioAppSettings(), launchDensity).general.densityMode,
   );
+  const densityModeRef = useRef<StudioUiDensityMode>(uiDensityMode);
+  densityModeRef.current = uiDensityMode;
   // First-screen diet: in simple mode the advanced toolbar clusters start folded behind
   // one expander. The choice persists in the density preference storage, independent of
   // the document, and defaults to folded for anyone who never expanded them.
@@ -62,8 +65,9 @@ export function useStudioUiDensityPreference({
     }
   });
 
-  const setStudioUiDensity = useCallback((mode: StudioUiDensityMode): void => {
+  const applyDensityPreference = useCallback((mode: StudioUiDensityMode): void => {
     if (mode === "focus" && !appSettingsRef.current.general.colorPanelPinned) closeRightPanelForFocusModeRef.current();
+    densityModeRef.current = mode;
     setUiDensityMode(mode);
     const current = appSettingsRef.current;
     const next = current.general.densityMode === mode
@@ -72,6 +76,24 @@ export function useStudioUiDensityPreference({
     if (next !== current) replaceAppSettings(next);
     persistAppSettings(next);
   }, [appSettingsRef, closeRightPanelForFocusModeRef, persistAppSettings, replaceAppSettings]);
+
+  const setStudioUiDensity = useCallback((mode: StudioUiDensityMode): void => {
+    applyDensityPreference(mode);
+    setStudioCanvasFocusMode(mode === "focus" ? "focus" : "full-tools");
+  }, [applyDensityPreference]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onSyncDensity = (event: Event) => {
+      const detail = (event as CustomEvent<{ readonly mode?: StudioUiDensityMode; readonly onlyIfFocus?: boolean }>).detail;
+      const mode = detail?.mode;
+      if (mode !== "focus" && mode !== "simple" && mode !== "full") return;
+      if (detail?.onlyIfFocus && densityModeRef.current !== "focus") return;
+      applyDensityPreference(mode);
+    };
+    window.addEventListener("toonstudio:sync-ui-density", onSyncDensity);
+    return () => window.removeEventListener("toonstudio:sync-ui-density", onSyncDensity);
+  }, [applyDensityPreference]);
 
   const setUiAdvancedToolsExpanded = useCallback((expanded: boolean): void => {
     setUiAdvancedToolsExpandedState(expanded);

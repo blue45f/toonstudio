@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ATTRIBUTED_STAGE_MODELS } from "../contracts/studio-bg3d-attributed-props";
+import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { evaluateStudioBg3dAssetReview, isStudioBg3dAssetReviewReceipt, type StudioBg3dAssetReviewReceipt } from "./studio-bg3d-asset-review";
 
 const state = vi.hoisted(() => ({ receipts: [] as readonly unknown[] }));
@@ -19,14 +21,16 @@ afterEach(() => {
 });
 
 describe("실제 BG3D 선택 경로의 검사 기록 적용", () => {
-  it("소품 7개 파일의 기술 검사 기록을 미술·렌더·제품 import 승인으로 확대하지 않는다", async () => {
+  it("등록된 모델별 기술 검사 기록을 미술·렌더·제품 import 승인으로 확대하지 않는다", async () => {
     const { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS: receipts } = await vi.importActual<typeof import("./studio-bg3d-asset-review-receipts")>("./studio-bg3d-asset-review-receipts");
     const positives = receipts.filter((receipt) => receipt.receiptId.startsWith("technical-"));
-    expect(positives).toHaveLength(7);
-    expect(positives.filter((receipt) => receipt.assetId.endsWith("-mobile"))).toHaveLength(3);
+    const expected = [...STUDIO_BG3D_REVIEWED_PROPS, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE, ...ATTRIBUTED_STAGE_MODELS];
+    expect(positives.map(receipt => receipt.assetId).sort()).toEqual(expected.map(model => model.id).sort());
+    expect(positives.filter(receipt => receipt.assetId.endsWith("-mobile")).map(receipt => receipt.sha256).sort())
+      .toEqual(STUDIO_BG3D_REVIEWED_PROPS_MOBILE.map(model => model.sha256).sort());
     for (const receipt of positives) {
       expect(isStudioBg3dAssetReviewReceipt(receipt)).toBe(true);
-      const checks = receipt.assetId === "pottery-wheel"
+      const checks = ATTRIBUTED_STAGE_MODELS.some(model => model.id === receipt.assetId && model.sha256 === receipt.sha256)
         ? ["integrity", "structure", "geometry", "topology", "grounding", "textures"]
         : ["integrity", "geometry", "topology", "grounding", "textures"];
       expect(receipt.checks).toEqual(Object.fromEntries(checks.map(key => [key, "passed"])));

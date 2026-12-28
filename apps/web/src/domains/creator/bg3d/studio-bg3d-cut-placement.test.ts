@@ -25,6 +25,28 @@ const edges = ({ x, y, width, height }: { x: number; y: number; width: number; h
 afterEach(() => { useI18n.setState({ lang: "ko" }); });
 
 describe("고른 컷에 넣는 3D 배경의 자리", () => {
+  it("세로 컷을 가득 채우면서 실제 LT 계획이 사용하는 정수 폭 기준으로 비율을 지킨다", () => {
+    const elements = [cut({ width: 300, height: 900 })];
+    for (const source of [{ width: 540, height: 960 }, { width: 270, height: 1080 }, { width: 317, height: 1031 }]) {
+      const image = place(source, plan(elements), elements);
+      expect(image.width).toBeGreaterThanOrEqual(300);
+      expect(image.height).toBeGreaterThanOrEqual(900);
+      expect(image.x + image.width / 2).toBe(210);
+      expect(image.y + image.height / 2).toBe(8450);
+      expect(Math.abs(image.height - (image.width * source.height) / source.width)).toBeLessThan(1);
+    }
+  });
+
+  it.each([548, 549])("맞춤 촬영의 정수 픽셀 높이 %i를 원고 높이로 다시 올림하지 않는다", height => {
+    const frame = cut({ width: 672, height: 360 });
+    const source = { width: 1024, height, bg3dScene: { output: { exportAspectRatio: 672 / 360 } } };
+    const image = place(source, plan([frame]), [frame]);
+    expect(image).toMatchObject({ x: frame.x, y: frame.y, width: 672, height: 360 });
+    const other = place({ ...source, height: 610 }, plan([frame]), [frame]);
+    expect(other.height).toBeGreaterThan(360);
+    expect(Math.abs(other.height - (other.width * 610) / 1024)).toBeLessThan(1);
+  });
+
   it("컷의 비율로 찍은 그림은 컷에 꼭 맞고, 컷이 저절로 자르므로 묶지 않는다", () => {
     const elements = [cut()];
     const image = place({ width: 960, height: 640 }, plan(elements), elements);
@@ -149,6 +171,19 @@ describe("3D 배경의 작화 레이어를 다시 만들 때의 컷 연결", () 
     const images = result.nextElements.filter(el => el.type === "image");
     expect(images.map(image => containingPanel(image, result.nextElements)?.id)).toEqual(["cut", "cut"]);
     expect(images[1]?.bg3dScene).toBe(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT);
+  });
+
+  it("같은 비율로 다시 찍으면 올림한 컷 높이와 손으로 옮긴 위치를 지킨다", () => {
+    const moved = { ...color, x: 37, y: 481.5, width: 601, height: Math.ceil(601 * source.height / source.width) };
+    expect(moved.height).toBe(1069);
+    const result = update([moved], ["color", "main-line"]);
+    if (!result.ok) throw new Error(result.code);
+    for (const image of result.nextElements.slice(1)) {
+      expect(image).toMatchObject({ x: moved.x, y: moved.y, width: moved.width, height: moved.height, frameClipId: "cut" });
+    }
+    const changed = update([{ ...moved, height: 700 }], ["color"]);
+    if (!changed.ok) throw new Error(changed.code);
+    expect(changed.nextElements[1]).toMatchObject({ x: moved.x, y: moved.y, width: moved.width, height: 1068 });
   });
 
   it("새 주선은 컷 연결과 자르기 해제만 물려받고 채색 레이어의 이름·불투명도·숨김은 유지한다", () => {

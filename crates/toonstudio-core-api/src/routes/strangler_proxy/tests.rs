@@ -182,6 +182,11 @@ fn title_reviews_and_module_prefixes_fail_closed() {
         identify_remaining_module_with_mode("/api/collaborations/hiring", false),
         Some("collaboration")
     );
+    assert_eq!(identify_remaining_module("/api/og"), None);
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/og", false),
+        Some("og")
+    );
     assert_eq!(identify_remaining_module("/api/auth/login"), None);
     assert_eq!(
         identify_remaining_module_with_mode("/api/auth/login", false),
@@ -398,7 +403,7 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
         );
         assert_eq!(
             identify_remaining_module_with_mode(path, false),
-            Some("production-operation-policy"),
+            Some("operation-policy"),
             "{path}"
         );
     }
@@ -478,4 +483,71 @@ fn hybrid_mode_without_upstream_returns_501_not_migrated_yet() {
         assert_eq!(err.body["code"], json!("NOT_MIGRATED_YET"), "{target}");
         assert_eq!(err.body["module"], json!(expected_module), "{target}");
     }
+}
+
+#[test]
+fn pg17_domain_flag_bypasses_strangler_proxy_only_for_enabled_modules() {
+    let dsn = "postgres://app:pw@127.0.0.1:5432/toonstudio?sslmode=disable";
+    let canary_cfg = ServerConfig::from_env_map(|k| match k {
+        "CORE_API_RUNTIME_MODE" => Some("mixed".into()),
+        "RUST_PG17_DOMAINS" => Some("business-inquiry".into()),
+        "DATABASE_URL" => Some(dsn.into()),
+        "LEGACY_API_UPSTREAM_URL" => Some("http://127.0.0.1:3001".into()),
+        _ => None,
+    })
+    .unwrap();
+    assert_eq!(
+        identify_remaining_module_for_config("/api/business/inquiries", false, &canary_cfg),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_for_config("/api/admin/business-inquiries", false, &canary_cfg),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_for_config("/api/commerce/config", false, &canary_cfg),
+        Some("commerce")
+    );
+
+    let default_mixed = ServerConfig::from_env_map(|_| None).unwrap();
+    assert_eq!(
+        identify_remaining_module_for_config("/api/business/inquiries", false, &default_mixed),
+        Some("business-inquiry")
+    );
+    assert_eq!(
+        identify_remaining_module_for_config("/api/admin/business-inquiries", false, &default_mixed),
+        Some("business-inquiry")
+    );
+    assert_eq!(
+        identify_remaining_module_for_config(
+            "/api/admin/business-inquiries/inq-1/status",
+            false,
+            &default_mixed
+        ),
+        Some("business-inquiry")
+    );
+
+    let all_pg17 = ServerConfig::from_env_map(|k| match k {
+        "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
+        "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
+        "DATABASE_URL" => Some(dsn.into()),
+        _ => None,
+    })
+    .unwrap();
+    assert_eq!(
+        identify_remaining_module_for_config("/api/admin/dashboard", false, &all_pg17),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_for_config("/api/commerce/config", false, &all_pg17),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_for_config("/api/business/inquiries", false, &all_pg17),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_for_config("/api/admin/business-inquiries", false, &all_pg17),
+        None
+    );
 }

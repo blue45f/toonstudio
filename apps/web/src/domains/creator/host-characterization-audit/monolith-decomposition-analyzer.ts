@@ -38,7 +38,18 @@ import {
   type ExtractedUnit,
 } from "./ts-scope-unit-extractor";
 
-export * from "./monolith-audit-types";
+export {
+  LEGACY_WASM64_PACKAGE_TARGETS, LEGACY_WASM64_RATCHET_PACKAGES, STUDIO_MONOLITH_DOMAINS, computeFnv1a32Hex,
+  scoreDomainByText,
+} from "./monolith-audit-types";
+export type {
+  DependencyImportFinding, DependencyRatchetAuditInput, DependencyRatchetAuditReport, DomainClusterSummary,
+  ExtractedImportRecord, HookGroupCluster, ImportCategory, ImportSyntaxKind, LegacyPackageTargetMeta,
+  LegacyWasm64PackageName, MonolithDecompositionReport, MonolithDomainDescriptor, MonolithDomainId,
+  MonolithImportNode, MonolithSourceInput, PackageManifestInput, PackageRatchetAuditStatus,
+  PureHelperCandidate, PureHelperPurityTier, SourceFileEntry, SourceFileRole, StateTransitionCluster,
+  StranglerExtractionPhase, StranglerFigExtractionStep,
+} from "./monolith-audit-types";
 export {
   classifyImportCategory,
   classifySourceFileRole,

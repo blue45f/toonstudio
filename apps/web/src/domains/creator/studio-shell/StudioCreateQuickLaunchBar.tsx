@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { useId } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -56,8 +57,12 @@ export function StudioCreateQuickLaunchBar({
   height,
   nextStepLabel,
   ready = true,
+  creating = false,
+  error = null,
+  blockedReason = null,
+  immediateLabel,
   onStep,
-  onJumpToReview,
+  onImmediateDraw,
 }: {
   readonly step: 1 | 2;
   readonly formatId: StudioProjectFormat | null;
@@ -66,44 +71,70 @@ export function StudioCreateQuickLaunchBar({
   readonly height: number;
   readonly nextStepLabel: string;
   readonly ready?: boolean;
+  readonly creating?: boolean;
+  readonly error?: string | null;
+  readonly blockedReason?: string | null;
+  readonly immediateLabel?: string;
   readonly onStep: (step: StudioCreateStep) => void;
-  readonly onJumpToReview?: () => void;
+  readonly onImmediateDraw?: () => void;
 }) {
   const bt = useBilingual("StudioModeProjectCreatePage");
+  const errorId = useId();
+  const blockedId = useId();
   const pigment = studioFormatPigmentDomain(formatId);
+  const hasImmediateDraw = step === 1 && Boolean(onImmediateDraw);
+  const describedBy = error ? errorId : !ready && blockedReason ? blockedId : undefined;
 
   return (
-    <div
-      className="studio-create-quick-launch-bar"
-      data-studio-create-quick-launch-bar={step}
-      data-format-pigment={pigment}
-    >
-      <div className="studio-create-quick-launch-meta">
-        <span className="studio-create-quick-launch-dot" aria-hidden="true" />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-fg [word-break:keep-all]">
-            {targetTitle}
-            <span className="ml-2 text-xs font-medium tabular-nums text-fg-2">
-              {width} × {height}px
-            </span>
-          </p>
-          <p className="truncate text-xs text-fg-2 [word-break:keep-all]">{nextStepLabel}</p>
+    <>
+      <div
+        className="studio-create-quick-launch-bar"
+        data-studio-create-quick-launch-bar={step}
+        data-format-pigment={pigment}
+      >
+        <div className="studio-create-quick-launch-meta">
+          <span className="studio-create-quick-launch-dot" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-fg [word-break:keep-all]">
+              {targetTitle}
+              <span className="ml-2 text-xs font-medium tabular-nums text-fg-2">
+                {width} × {height}px
+              </span>
+            </p>
+            <p className="truncate text-xs text-fg-2 [word-break:keep-all]">{nextStepLabel}</p>
+          </div>
+        </div>
+        <div
+          className="studio-create-quick-launch-actions"
+          data-has-immediate-draw={hasImmediateDraw ? "true" : undefined}
+        >
+          {hasImmediateDraw && onImmediateDraw ? (
+            <button
+              type="button"
+              data-primary-decision="start-draw"
+              data-tone="fill"
+              disabled={!ready || creating}
+              aria-busy={creating || undefined}
+              aria-describedby={describedBy}
+              onClick={onImmediateDraw}
+              className="studio-create-immediate-draw-btn min-h-12"
+            >
+              <span>{creating ? bt("여는 중…", "Opening…") : (immediateLabel ?? bt("바로 그리기", "Start drawing"))}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          ) : null}
+          <StudioCreateStepActions step={step} onStep={onStep} ready={step === 1 ? true : ready} />
         </div>
       </div>
-      <div className="studio-create-quick-launch-actions">
-        {step === 1 && onJumpToReview && ready ? (
-          <button
-            type="button"
-            data-studio-create-fast-review="true"
-            onClick={onJumpToReview}
-            className="studio-create-fast-review-btn"
-          >
-            <span>{bt("바로 시작 확인", "Skip to review")}</span>
-            <ArrowRight size={14} aria-hidden="true" />
-          </button>
-        ) : null}
-        <StudioCreateStepActions step={step} onStep={onStep} ready={ready} />
-      </div>
-    </div>
+      {error ? (
+        <p id={errorId} role="alert" data-studio-create-error="true" className="mt-2 text-sm text-danger [word-break:keep-all]">
+          {error}
+        </p>
+      ) : !ready && blockedReason ? (
+        <p id={blockedId} role="status" className="mt-2 text-xs text-danger [word-break:keep-all]">
+          {blockedReason}
+        </p>
+      ) : null}
+    </>
   );
 }

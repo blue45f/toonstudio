@@ -44,7 +44,28 @@ import { createDualAddressWidthWasmAdapter } from "./wasm64-memory64-abi-adapter
 import { setCachedExtendedSuiteRuntimeSlot } from "./wasm64-cached-runtime-slots";
 
 export { STUDIO_WASM64_EXTENDED_SUITE_MEMORY64_URL, STUDIO_WASM64_EXTENDED_SUITE_URL };
-export * from "./wasm64-extended-suite-types";
+export {
+  WASM64_EXTENDED_SUITE_EXPECTED_3D_CAPS, WASM64_EXTENDED_SUITE_EXPECTED_ABI,
+  WASM64_EXTENDED_SUITE_EXPECTED_CAPS, WASM64_EXTENDED_SUITE_EXPECTED_DRAWING_PRO_CAPS,
+  WASM64_EXTENDED_SUITE_EXPECTED_HOTPATH_CAPS, WASM64_EXTENDED_SUITE_EXPECTED_STAGE_CAPS,
+} from "./wasm64-extended-suite-types";
+export type {
+  FoleyFilterModeName, HalftonePatternCode, HalftonePatternName, LiquifyModeCode, LiquifyModeName,
+  LoadStudioWasm64ExtendedSuiteOptions, PsdColorModeName, RgbaColorInput, StageDepthRangeName,
+  StudioWasm64ExtendedSuiteMetadata, StudioWasm64ExtendedSuiteRuntime, WasmCmykBatchResult,
+  WasmCrowdAvatarsBatchInput, WasmCrowdAvatarsBatchResult, WasmCubeLut3dOptions, WasmDelaunayResult,
+  WasmDodgeBurnKernelMode, WasmDodgeBurnOptions, WasmDodgeBurnTonalRange, WasmExtendedArenaStats,
+  WasmFingerFabrikInput, WasmFingerFabrikParams, WasmFingerFabrikResult, WasmFloodFillOptions,
+  WasmFloodFillResult, WasmFoleyBiquadInput, WasmFoleyBiquadResult, WasmFoleyDspParams, WasmHalftoneOptions,
+  WasmHalftoneResult, WasmHealCloneOptions, WasmLiquifyFieldOptions, WasmLiquifyOptions, WasmLiquifyResult,
+  WasmLtLineartParams, WasmLtLineartResult, WasmMagicWandOptions, WasmMagicWandResult,
+  WasmMarchingAntsOptions, WasmMarchingAntsResult, WasmMlsWarpResult, WasmOklchBatchResult,
+  WasmPsdHeaderInfo, WasmRasterAdjustmentKind, WasmRgbaBatchResult, WasmSmudgeStrokeOptions,
+  WasmSphereOverlapOptions, WasmSphereOverlapResult, WasmStabilizerMode, WasmStageAcousticsLightingInput,
+  WasmStageAcousticsLightingResult, WasmStageCullInput, WasmStageCullResult, WasmVectorizeStrokeOptions,
+  WasmVectorizeStrokeResult, WasmVerletSpringInput, WasmVerletSpringParams, WasmVerletSpringResult,
+  WasmVrmSkinningInput, WasmVrmSkinningResult,
+} from "./wasm64-extended-suite-types";
 
 function nowMs(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();

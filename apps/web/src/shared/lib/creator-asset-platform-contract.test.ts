@@ -276,6 +276,85 @@ describe("marketplace entitlement resolution", () => {
       ).code,
     ).toBe("allow-with-attribution");
   });
+
+  it("allows existing valid or surviving grants after owner-delisted and denies without one", () => {
+    expect(
+      resolveCreatorMarketplaceEntitlement(
+        entitlementInput({
+          availability: "owner-delisted",
+          grants: [grant()],
+        }),
+      ),
+    ).toMatchObject({ code: "allow", allowed: true, grantId: "grant/classroom" });
+    expect(
+      resolveCreatorMarketplaceEntitlement(
+        entitlementInput({
+          availability: "owner-delisted",
+          existingWorkReference: true,
+          grants: [grant({ validUntil: "2026-08-01T00:00:00.000Z" })],
+        }),
+      ),
+    ).toMatchObject({
+      code: "allow-existing-work-only",
+      allowed: true,
+      grantId: "grant/classroom",
+    });
+    expect(
+      resolveCreatorMarketplaceEntitlement(
+        entitlementInput({
+          availability: "owner-delisted",
+          accessModel: "free",
+          grants: [],
+        }),
+      ),
+    ).toMatchObject({ code: "deny", allowed: false, grantId: null });
+    expect(
+      resolveCreatorMarketplaceEntitlement(
+        entitlementInput({
+          availability: "owner-delisted",
+          existingWorkReference: false,
+          grants: [grant({ validUntil: "2026-08-01T00:00:00.000Z" })],
+        }),
+      ),
+    ).toMatchObject({ code: "deny", allowed: false, grantId: null });
+  });
+
+  it("enforces organization scope and seat limits before honoring expired existing-work survival", () => {
+    expect(
+      resolveCreatorMarketplaceEntitlement(
+        entitlementInput({
+          organizationId: "organization/studio",
+          existingWorkReference: true,
+          grants: [
+            grant({
+              scope: "personal",
+              validUntil: "2026-08-01T00:00:00.000Z",
+              existingWorkSurvives: true,
+            }),
+          ],
+        }),
+      ),
+    ).toMatchObject({ code: "require-team-license", allowed: false });
+    expect(
+      resolveCreatorMarketplaceEntitlement(
+        entitlementInput({
+          organizationId: "organization/studio",
+          requestedSeats: 3,
+          existingWorkReference: true,
+          grants: [
+            grant({
+              subjectType: "organization",
+              subjectId: "organization/studio",
+              scope: "team",
+              seatCount: 2,
+              validUntil: "2026-08-01T00:00:00.000Z",
+              existingWorkSurvives: true,
+            }),
+          ],
+        }),
+      ),
+    ).toMatchObject({ code: "seat-limit-exceeded", allowed: false });
+  });
 });
 
 describe("work catalog binding", () => {

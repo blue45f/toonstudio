@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 
 use crate::crypto::{format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::{admin_workspace as pg_aw, PgRwError, PgRwPool};
 use crate::routes::domain_store::{run_ledger, Ledger};
 use crate::routes::domain_users::Actor;
 use crate::routes::me_validation::is_valid_uuid;
@@ -28,6 +29,8 @@ use validation::{
 
 const BOARD_ID: &str = "toonstudio";
 const MAX_REVISION: u64 = 2_147_483_647;
+const REQUIRE_STAFF_SQL: &str =
+    r#"SELECT role::text FROM "user" WHERE id = $1::text AND status = 'active' LIMIT 1"#;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct ScopeVersion {
@@ -127,8 +130,8 @@ impl Ledger for AdminWorkspaceLedger {
 }
 
 pub(super) fn matches_path(normalized_lower_path: &str) -> bool {
-    normalized_lower_path == "/api/admin/workspaces/toonstudio"
-        || normalized_lower_path.starts_with("/api/admin/workspaces/toonstudio/")
+    let p = crate::routes::native_dispatch::collapsed_lower_path(normalized_lower_path);
+    p == "/api/admin/workspaces/toonstudio" || p.starts_with("/api/admin/workspaces/toonstudio/")
 }
 
 fn require_staff(state: &CoreState, ctx: &RequestContext) -> Result<Actor, ApiError> {
@@ -223,6 +226,99 @@ fn invalid_workspace(message: &str, errors: Vec<String>) -> ApiError {
 fn with_no_store(mut res: HttpResponse) -> HttpResponse {
     res.set_header("Cache-Control", "private, no-store, max-age=0");
     res
+}
+
+fn with_no_store_err(mut err: ApiError) -> ApiError {
+    err.headers.retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
+    err.headers.push(("Cache-Control".into(), "private, no-store, max-age=0".into()));
+    err
+}
+
+fn require_session_user_id(ctx: &RequestContext) -> Result<&str, ApiError> {
+    ctx.auth_user.as_ref().map(|s| s.user_id.as_str())
+        .filter(|s| !s.trim().is_empty() && s.encode_utf16().count() <= 256 && !s.contains('\0'))
+        .ok_or_else(|| with_no_store_err(ApiError::forbidden(pg_aw::LOGIN_REQUIRED_MESSAGE)))
+}
+
+fn require_pg17_pool(state: &CoreState) -> Result<&PgRwPool, ApiError> {
+    state.pg_rw.as_deref()
+        .ok_or_else(|| with_no_store_err(database_unavailable_503("admin-workspace")))
+}
+
+fn map_pg_rw_error(err: PgRwError) -> ApiError {
+    let mapped = match err {
+        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
+        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::NotFound(m) => ApiError::not_found(&m),
+        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
+        PgRwError::Conflict { code, message, details } => ApiError::conflict(
+            code.as_deref().unwrap_or("admin_workspace_conflict"), &message, details,
+        ),
+        PgRwError::RateLimited(m) => ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": m })),
+        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => database_unavailable_503("admin-workspace"),
+    };
+    with_no_store_err(mapped)
+}
+
+fn map_save_pg_error(err: PgRwError) -> ApiError {
+    match err {
+        PgRwError::BadRequest(message) => {
+            let errors = if message == pg_aw::TOO_LARGE_MESSAGE {
+                vec!["원문을 변환하거나 버리지 않고 저장하려면 자료를 12MiB 이내로 줄여야 해요.".into()]
+            } else { Vec::new() };
+            with_no_store_err(invalid_workspace(&message, errors))
+        }
+        other => map_pg_rw_error(other),
+    }
+}
+
+fn merge_scope_pg(previous: Option<&Value>, incoming: &Value, scope: &str) -> Result<Value, PgRwError> {
+    merge_workspace_scope(previous, incoming, scope).map_err(|err| {
+        let msg = err.body.get("message").and_then(Value::as_str).unwrap_or(pg_aw::FORBIDDEN_SCOPE_MESSAGE);
+        PgRwError::Forbidden(msg.to_string())
+    })
+}
+
+fn pg_workspace_policy() -> pg_aw::AdminWorkspacePolicy {
+    pg_aw::AdminWorkspacePolicy {
+        validate_workspace: parse_admin_workspace,
+        project_scope: project_workspace_scope,
+        has_private_data: has_private_workspace_data,
+        validate_transition: validate_workspace_transition,
+        merge_scope: merge_scope_pg,
+    }
+}
+
+fn require_staff_pg17(pool: &PgRwPool, actor_id: &str) -> Result<(), ApiError> {
+    let actor = actor_id.to_owned();
+    pool.with_query_client(move |client| Box::pin(async move {
+        let Some(row) = client.query_opt(REQUIRE_STAFF_SQL, &[&actor]).await
+            .map_err(|_| PgRwError::Unavailable(pg_aw::UNAVAILABLE_MESSAGE.into()))?
+        else { return Err(PgRwError::Forbidden(pg_aw::FORBIDDEN_STAFF_MESSAGE.into())); };
+        let role: String = row.try_get(0)
+            .map_err(|_| PgRwError::Unavailable(pg_aw::UNAVAILABLE_MESSAGE.into()))?;
+        if matches!(role.as_str(), "admin" | "operator") { Ok(()) } else {
+            Err(PgRwError::Forbidden(pg_aw::FORBIDDEN_STAFF_MESSAGE.into()))
+        }
+    })).map_err(map_pg_rw_error)
+}
+
+fn parse_save_request(req: &HttpRequest, now_ms: u64) -> Result<pg_aw::SaveWorkspaceInput, ApiError> {
+    if req.body.len() > MAX_WORKSPACE_BYTES + 65_536 {
+        return Err(invalid_workspace(pg_aw::TOO_LARGE_MESSAGE, vec!["자료는 12MiB 이내여야 해요.".into()]));
+    }
+    let body: Value = serde_json::from_slice(&req.body)
+        .map_err(|_| invalid_workspace(pg_aw::INVALID_WORKSPACE_MESSAGE, vec![]))?;
+    let (expected_rev, mutation_id, scope, claim, state) = parse_save_envelope(&body, now_ms as i64)?;
+    require_scoped_workspace(&state, &scope)?;
+    let pg_scope = pg_aw::parse_scope(Some(scope.as_str()))
+        .map_err(|err| invalid_workspace(&err.to_string(), vec![]))?;
+    let expected_revision = i32::try_from(expected_rev)
+        .map_err(|_| invalid_workspace(pg_aw::INVALID_SAVE_META_MESSAGE, vec![]))?;
+    Ok(pg_aw::SaveWorkspaceInput {
+        expected_revision, mutation_id, scope: pg_scope,
+        claim_business_ownership: body.get("claimBusinessOwnership").map(|_| claim), state,
+    })
 }
 
 impl AdminWorkspaceLedger {
@@ -479,22 +575,69 @@ impl AdminWorkspaceLedger {
     }
 }
 
+fn handle_pg17(
+    state: &CoreState,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    tail: &str,
+    is_read: bool,
+    is_post: bool,
+) -> Result<Option<HttpResponse>, ApiError> {
+    match (tail, is_read, is_post) {
+        ("" | "/export", true, _) => {
+            let actor_id = require_session_user_id(ctx)?;
+            let pool = require_pg17_pool(state)?;
+            let scope = match pg_aw::parse_scope(req.query_first("scope")) {
+                Ok(s) => s,
+                Err(err) => { require_staff_pg17(pool, actor_id)?; return Err(map_pg_rw_error(err)); }
+            };
+            let out = pg_aw::read_workspace(pool, actor_id, scope, tail == "/export", pg_workspace_policy())
+                .map_err(map_pg_rw_error)?;
+            Ok(Some(with_no_store(HttpResponse::json(200, &out))))
+        }
+        ("/business-access", true, _) => {
+            let (actor_id, pool) = (require_session_user_id(ctx)?, require_pg17_pool(state)?);
+            let out = pg_aw::list_business_access(pool, actor_id, parse_admin_workspace).map_err(map_pg_rw_error)?;
+            Ok(Some(with_no_store(HttpResponse::json(200, &out))))
+        }
+        ("/business-access", _, true) => {
+            let (actor_id, pool) = (require_session_user_id(ctx)?, require_pg17_pool(state)?);
+            require_staff_pg17(pool, actor_id)?;
+            let body: Value = serde_json::from_slice(&req.body)
+                .map_err(|_| with_no_store_err(ApiError::bad_request(pg_aw::INVALID_GRANT_BODY_MESSAGE)))?;
+            let out = pg_aw::change_business_access(pool, actor_id, &body, parse_admin_workspace)
+                .map_err(map_pg_rw_error)?;
+            Ok(Some(with_no_store(HttpResponse::json(201, &out))))
+        }
+        ("/save", _, true) => {
+            let (actor_id, pool) = (require_session_user_id(ctx)?, require_pg17_pool(state)?);
+            require_staff_pg17(pool, actor_id)?;
+            let input = parse_save_request(req, unix_timestamp_ms()).map_err(with_no_store_err)?;
+            let out = pg_aw::save_workspace(pool, actor_id, input, pg_workspace_policy())
+                .map_err(map_save_pg_error)?;
+            Ok(Some(with_no_store(HttpResponse::json(201, &out))))
+        }
+        _ => Ok(None),
+    }
+}
+
 pub(super) fn handle(
     state: &CoreState,
     ledger: &Mutex<AdminWorkspaceLedger>,
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches_path(&req.normalized_lower_path) {
+    let path = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
+    if !matches_path(&path) {
         return Ok(None);
     }
-    let tail = req
-        .normalized_lower_path
-        .trim_end_matches('/')
-        .strip_prefix("/api/admin/workspaces/toonstudio")
-        .unwrap_or("");
+    let tail = path.trim_end_matches('/').strip_prefix("/api/admin/workspaces/toonstudio").unwrap_or("");
     let is_read = req.method.is_read_only();
     let is_post = req.method == HttpMethod::Post;
+
+    if state.config.is_pg17_domain_enabled("admin-workspace") {
+        return handle_pg17(state, req, ctx, tail, is_read, is_post);
+    }
 
     match (tail, is_read, is_post) {
         ("" | "/export", true, _) => {
@@ -535,31 +678,22 @@ pub(super) fn handle(
         }
         ("/save", _, true) => {
             let actor = require_staff(state, ctx)?;
-            if req.body.len() > MAX_WORKSPACE_BYTES + 65_536 {
-                return Err(invalid_workspace(
-                    "원문과 숫자를 보존한 저장 자료가 12MiB 한도를 넘어요. 가져올 자료의 범위를 줄여 주세요.",
-                    vec!["자료는 12MiB 이내여야 해요.".into()],
-                ));
-            }
-            let body: Value = serde_json::from_slice(&req.body).map_err(|_| {
-                invalid_workspace("작업 보드의 형식·근거·실행 제한을 확인해 주세요.", vec![])
-            })?;
             let now_ms = unix_timestamp_ms();
-            let (expected_rev, mutation_id, scope, claim, incoming_state) =
-                parse_save_envelope(&body, now_ms as i64)?;
-            require_scoped_workspace(&incoming_state, &scope)?;
+            let input = parse_save_request(req, now_ms)?;
+            let scope = input.scope.as_str();
+            let expected_rev = u64::try_from(input.expected_revision).unwrap_or(0);
             let mut canonical_cmd = json!({
-                "expectedRevision": expected_rev, "mutationId": mutation_id,
-                "state": incoming_state, "scope": scope,
+                "expectedRevision": expected_rev, "mutationId": input.mutation_id,
+                "state": input.state, "scope": scope,
             });
-            if body.get("claimBusinessOwnership").is_some() {
+            if let Some(claim) = input.claim_business_ownership {
                 canonical_cmd["claimBusinessOwnership"] = json!(claim);
             }
             let request_digest = workspace_digest(&canonical_cmd);
             let out = run_ledger(state, ledger, false, |board| {
                 board.save_scope(
-                    &actor, expected_rev, &mutation_id, &scope,
-                    claim, &incoming_state, &request_digest, now_ms,
+                    &actor, expected_rev, &input.mutation_id, scope,
+                    input.claim_business_ownership.unwrap_or(false), &input.state, &request_digest, now_ms,
                 )
             })?;
             Ok(Some(with_no_store(HttpResponse::json(201, &out))))
@@ -634,7 +768,7 @@ mod tests {
         use bytes::Bytes;
         use std::sync::Arc;
         assert!(matches_path("/api/admin/workspaces/toonstudio"));
-        assert!(matches_path("/api/admin/workspaces/toonstudio/save"));
+        assert!(matches_path("/api/admin//workspaces//toonstudio//save"));
         assert!(!matches_path("/api/admin/workspaces/toonstudio-other"));
         let state = CoreState::with_storage(ServerConfig::from_env_map(|_| None).unwrap(), Arc::new(InMemoryStorage::new()), "in-memory");
         let ledger = Mutex::new(AdminWorkspaceLedger::default());

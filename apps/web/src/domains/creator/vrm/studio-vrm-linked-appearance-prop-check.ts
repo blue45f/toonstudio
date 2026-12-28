@@ -1,7 +1,8 @@
-import { Color, Euler, MathUtils, Mesh, Quaternion, Vector3, type Object3D } from "three";
+import { Color, MathUtils, Mesh, Quaternion, Vector3, Object3D } from "three";
 
 import { supportsStudioVrmPropTint } from "./studio-vrm-prop-material";
 import { resolvePropAttachment, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
+import { createStudioVrmSmartPropPose } from "./studio-vrm-smart-prop-pose";
 import { propDefById, type PropInstance } from "./studio-vrm-props";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -82,15 +83,16 @@ export function createStudioVrmLinkedWornPropCheck({
   if (!definition || !bone || Boolean(instance.rig) !== Boolean(follower)) return () => false;
   const surfacesReady = collectSurfaces(object, instance, definition.geometrySource.kind === "gltf");
   const binding = resolvePropAttachment(definition, instance, metrics);
+  const expected = new Object3D();
   const [x, y, z] = binding.rotationDeg;
-  const localRotation = new Quaternion().setFromEuler(new Euler(
-    MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z), "XYZ",
-  ));
-  const localPosition = new Vector3(...binding.socketPosition);
+  expected.position.set(...binding.socketPosition);
+  expected.rotation.set(MathUtils.degToRad(x), MathUtils.degToRad(y), MathUtils.degToRad(z));
+  const placeSmartProp = follower ? createStudioVrmSmartPropPose(
+    vrm.scene, bone, definition.geometrySource.kind === "gltf" ? object : null, definition, instance, metrics,
+  ) : null;
   const identity = new Quaternion();
   const socket = new Vector3();
   const anchor = new Vector3();
-  const rotation = new Quaternion();
   const worldRotation = new Quaternion();
   const scale = new Vector3();
   return () => {
@@ -98,22 +100,23 @@ export function createStudioVrmLinkedWornPropCheck({
       || !visibleUnder(bone, vrm.scene) || !surfacesReady()) return false;
     if (!follower) {
       return object.parent === bone && hasScale(object.scale, binding.scale)
-        && object.position.distanceToSquared(localPosition) < POSITION_TOLERANCE_SQ
-        && object.quaternion.angleTo(localRotation) < ROTATION_TOLERANCE;
+        && object.position.distanceToSquared(expected.position) < POSITION_TOLERANCE_SQ
+        && object.quaternion.angleTo(expected.quaternion) < ROTATION_TOLERANCE;
     }
     if (!follower.parent || follower.parent !== vrm.scene.parent || follower.visible !== vrm.scene.visible
       || object.parent !== follower || !hasScale(object.scale, 1)
       || !(object.position.lengthSq() < POSITION_TOLERANCE_SQ)
       || !(object.quaternion.angleTo(identity) < ROTATION_TOLERANCE)) return false;
-    bone.updateWorldMatrix(true, false);
+    if (!placeSmartProp) return false;
+    placeSmartProp(expected, binding);
     follower.updateWorldMatrix(true, false);
-    bone.matrixWorld.decompose(socket, rotation, scale);
-    rotation.multiply(localRotation).normalize();
     follower.matrixWorld.decompose(anchor, worldRotation, scale);
-    socket.copy(localPosition).applyMatrix4(bone.matrixWorld);
+    socket.set(...binding.anchor.position).multiply(expected.scale).applyQuaternion(expected.quaternion).add(expected.position);
     anchor.set(...binding.anchor.position).applyMatrix4(follower.matrixWorld);
-    return hasScale(scale, binding.scale)
+    return Math.abs(scale.x - expected.scale.x) < 1e-5
+      && Math.abs(scale.y - expected.scale.y) < 1e-5
+      && Math.abs(scale.z - expected.scale.z) < 1e-5
       && anchor.distanceToSquared(socket) < POSITION_TOLERANCE_SQ
-      && rotation.angleTo(worldRotation) < ROTATION_TOLERANCE;
+      && expected.quaternion.angleTo(worldRotation) < ROTATION_TOLERANCE;
   };
 }

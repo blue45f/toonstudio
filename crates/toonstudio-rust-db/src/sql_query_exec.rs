@@ -323,17 +323,16 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
         };
 
         for (idx, precomputed_next) in update_targets {
-            let (pk_bytes, row) = existing[idx].clone();
             let next_row = if let Some(ready) = precomputed_next {
                 ready
             } else {
-                let scope = EvalScope::new(&meta, &row, txn_ts_ms);
+                let scope = EvalScope::new(&meta, &existing[idx].1, txn_ts_ms);
                 if let Some(where_expr) = &upd.where_clause {
                     if !is_db_truthy(&eval_expr(where_expr, &scope, params)?) {
                         continue;
                     }
                 }
-                let mut next_row = row.clone();
+                let mut next_row = existing[idx].1.clone();
                 for (col_name, expr) in &upd.assignments {
                     let cidx = schema.col_index(col_name).ok_or_else(|| {
                         ToonDbError::UnknownColumn(format!("{}.{}", schema.name, col_name))
@@ -344,6 +343,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 validate_row_constraints(&schema, &next_row, params, txn_ts_ms)?;
                 next_row
             };
+            let (pk_bytes, row) = existing[idx].clone();
             if check_inline_unique {
                 check_inline_unique_excluding(&schema, &existing, idx, &next_row)?;
             }

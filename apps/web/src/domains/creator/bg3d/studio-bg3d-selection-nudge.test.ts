@@ -1,11 +1,14 @@
 import { Group } from "three";
 import { describe, expect, it } from "vitest";
 
+import { WORKSHOP_STOOL } from "../contracts/studio-bg3d-attributed-props";
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStudioBg3dSelectionNudge } from "./studio-bg3d-selection-nudge";
 import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
+import { placedWorkshopSeat } from "./studio-stage-seat.test-fixture";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { stageHeldPropNudgeIssue, stageLiveSelectionIssue } from "./studio-stage-selection";
 
 function stage() {
@@ -34,6 +37,28 @@ describe("함께 고른 물체의 미세 배치", () => {
     expect(changed?.customModels[0].scale).toEqual(scene.customModels[0].scale);
     expect(scene.customModels[0].position).toEqual([-1, 0.9, 0]);
     expect(scene.primitives[0].rotation).toEqual([0, 0, 0]);
+  });
+
+  it("작업 의자의 해시가 맞을 때만 좌판을 축으로 삼고 다른 가구와 함께 돌리면 묶음 중심을 쓴다", async () => {
+    const { model, group } = await placedWorkshopSeat({
+      center: [-0.8, 0.4427, 0.4], floorY: 0, width: 0.32, depth: 0.32, rotationY: 0,
+    });
+    const scene = { ...stage(), customModels: [model] };
+    const objects = new Map([[model.id, group]]);
+    const one = new Set([model.id]);
+    const pair = new Set([model.id, "table"]);
+    const turn = (ids: ReadonlySet<string>, contentHash: string) =>
+      planStudioBg3dSelectionNudge(scene, ids, "turn", 1, objects, { modelLibrary: [{ id: model.modelId, contentHash }] });
+    const turned = turn(one, WORKSHOP_STOOL.sha256);
+    expect(turned?.customModels[0].position[0]).toBeCloseTo(-0.8 - Math.sin(Math.PI / 12) * 0.02118855, 6);
+    for (const hash of ["sha256:" + "1".repeat(64), "sha256:" + webtoonStageModel("linden-tea", "desktop").sha256]) {
+      expect(turn(one, hash)?.customModels[0].position).toEqual(model.position);
+    }
+    const ordinary = planStudioBg3dSelectionNudge(scene, pair, "turn", 1, objects);
+    expect(ordinary).not.toBeNull();
+    expect(turn(pair, WORKSHOP_STOOL.sha256)).toEqual(ordinary);
+    group.position.z += 0.2;
+    expect(turn(one, WORKSHOP_STOOL.sha256)).toBeNull();
   });
 
   it("축이 돌아간 부모 밑에서도 10 cm만 이동하고 함께 선택한 자식에는 이동량을 더하지 않는다", () => {

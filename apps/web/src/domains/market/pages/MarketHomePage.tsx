@@ -30,6 +30,7 @@ import {
   MarketHomeSellBand,
 } from "../components/MarketHomeExploreShelves";
 import {
+  MarketDrawerNotice,
   MarketHomeDecisionBar,
   MarketHomeSecondaryDisclosures,
   MarketHomeStarterCards,
@@ -77,8 +78,6 @@ import {
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
-import { SceneAction } from "@/shared/components/scene/SceneAction";
 import { Container } from "@/shared/components/section";
 import {
   CREATOR_MARKETPLACE_RESOURCE_MAX_PAGE_SIZE,
@@ -86,6 +85,7 @@ import {
 } from "@/shared/lib/creator-marketplace-resource-contract";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import Link from "@/shared/navigation/router-link";
 import {
   MARKET_ECOSYSTEM_PRESETS,
@@ -109,12 +109,19 @@ const MARKET_HOME_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[1];
 const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
 const HERO_MEDIA_BTN_CLASS =
   "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const EXPERT_ACTION_CLASS =
+  "inline-flex min-h-11 items-center rounded-lg bg-raised px-3 font-semibold text-fg no-underline transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
 
 function normalizeRightsFilter(id: MarketBeginnerQuickFilterId | undefined): MarketRightsFilterId {
   if (id === "free-cc0" || id === "commercial" || id === "no-ai" || id === "team-ready") {
     return id;
   }
   return "all";
+}
+
+function resolveUrlRightsParam(params: URLSearchParams): MarketRightsFilterId | null {
+  if (params.has("rights")) return parseMarketHomeRightsParam(params.get("rights"));
+  return params.get("commercial") === "true" ? "commercial" : null;
 }
 
 function sectionHref(search: string, hash: string, target: "explore" | "sell" | "guide"): string {
@@ -126,6 +133,7 @@ function sectionHref(search: string, hash: string, target: "explore" | "sell" | 
 /** 첫 화면은 종류 그림 여섯 장과 돋보기. 둘째 줄 이하의 일은 모두 더보기에 있다. */
 export function MarketHomePage() {
   const t = useBilingual("MarketHomePage");
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   const lang = useI18n((state) => state.lang);
   const isKo = normalizeLocaleCode(lang) === "ko";
   const location = useLocation();
@@ -134,9 +142,16 @@ export function MarketHomePage() {
   const section = marketHomeSectionFromSearch(search);
   const searchParamsSnapshot = new URLSearchParams(search);
   const urlPreset = parseMarketHomePresetParam(searchParamsSnapshot.get("preset"));
-  const urlRights = parseMarketHomeRightsParam(searchParamsSnapshot.get("rights"));
-  const hasUrlFilters = searchParamsSnapshot.has("preset") || searchParamsSnapshot.has("rights");
-  const filterQuery = JSON.stringify([searchParamsSnapshot.get("preset"), searchParamsSnapshot.get("rights")]);
+  const urlRights = resolveUrlRightsParam(searchParamsSnapshot);
+  const hasUrlFilters =
+    searchParamsSnapshot.has("preset") ||
+    searchParamsSnapshot.has("rights") ||
+    searchParamsSnapshot.has("commercial");
+  const filterQuery = JSON.stringify([
+    searchParamsSnapshot.get("preset"),
+    searchParamsSnapshot.get("rights"),
+    searchParamsSnapshot.get("commercial"),
+  ]);
   const marketHomeDescription = t(
     "웹툰 템플릿, 2D·3D 소재, 브러시, 팔레트와 필터를 찾고 미리 본 뒤 ToonStudio 프로젝트에 바로 연결하세요.",
     "Find and preview webtoon templates, 2D/3D assets, brushes, palettes, and filters, then connect them straight to your ToonStudio project.",
@@ -165,10 +180,10 @@ export function MarketHomePage() {
     if (lastFilterQueryRef.current === filterQuery) return;
     lastFilterQueryRef.current = filterQuery;
     const nextParams = new URLSearchParams(search);
-    const nextHasUrlFilters = nextParams.has("preset") || nextParams.has("rights");
+    const nextHasUrlFilters = nextParams.has("preset") || nextParams.has("rights") || nextParams.has("commercial");
     const nextStarterGoal = nextHasUrlFilters ? null : resolveMarketBeginnerGoal(loadSavedMarketBeginnerGoal());
     setActivePresetId(parseMarketHomePresetParam(nextParams.get("preset")) ?? nextStarterGoal?.presetId ?? "all");
-    setQuickFilterId(parseMarketHomeRightsParam(nextParams.get("rights")) ?? normalizeRightsFilter(nextStarterGoal?.quickFilterId));
+    setQuickFilterId(resolveUrlRightsParam(nextParams) ?? normalizeRightsFilter(nextStarterGoal?.quickFilterId));
     setBeginnerGoalId(nextStarterGoal?.id ?? null);
   }, [filterQuery, search]);
 
@@ -179,9 +194,10 @@ export function MarketHomePage() {
     const params = new URLSearchParams(search);
     if (nextPreset === "all") params.delete("preset");
     else params.set("preset", nextPreset);
+    params.delete("commercial");
     if (nextRights === "all") params.delete("rights");
     else params.set("rights", nextRights);
-    lastFilterQueryRef.current = JSON.stringify([params.get("preset"), params.get("rights")]);
+    lastFilterQueryRef.current = JSON.stringify([params.get("preset"), params.get("rights"), params.get("commercial")]);
     const qs = params.toString();
     navigate(`${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`, {
       replace: true,
@@ -262,6 +278,18 @@ export function MarketHomePage() {
     setQuickFilterId("all");
     saveMarketBeginnerGoal(null);
     syncFilterUrl("all", "all");
+  };
+
+  const handleRightsChange = (next: MarketRightsFilterId) => {
+    setQuickFilterId(next);
+    setBeginnerGoalId(null);
+    syncFilterUrl(activePresetId, next);
+  };
+
+  const handlePresetChange = (next: MarketEcosystemPresetId) => {
+    setActivePresetId(next);
+    setBeginnerGoalId(null);
+    syncFilterUrl(next, quickFilterId);
   };
 
   const handleClearAll = () => {
@@ -397,8 +425,17 @@ export function MarketHomePage() {
     { label: t("기업·IP 제휴", "IP licensing"), icon: Briefcase, onSelect: () => goSection("guide") },
   ];
 
+  const nonAiCount = latest.items.filter((item) => item.containsAi === false).length;
+  const commercialCount = latest.items.filter(
+    (item) =>
+      item.license === "cc0-1.0" ||
+      item.license === "cc-by-4.0" ||
+      item.license === "toonspectrum-standard" ||
+      item.license === "toonstudio-standard",
+  ).length;
+
   return (
-    <div className="market-home-front" data-spectrum-domain="market">
+    <div className="market-home-front" data-spectrum-domain="market" data-ui-experience={experienceLevel}>
       <MarketHomeSectionNavigation section={section} />
 
       {section === "buy" ? (
@@ -409,22 +446,10 @@ export function MarketHomePage() {
                 searchDraft={searchDraft}
                 onSearchDraft={setSearchDraft}
                 rights={quickFilterId}
-                onRights={(next) => {
-                  setQuickFilterId(next);
-                  setBeginnerGoalId(null);
-                  syncFilterUrl(activePresetId, next);
-                }}
+                onRights={handleRightsChange}
                 presetId={activePresetId}
-                onPreset={(next) => {
-                  setActivePresetId(next);
-                  setBeginnerGoalId(null);
-                  syncFilterUrl(next, quickFilterId);
-                }}
-                onClearPreset={() => {
-                  setActivePresetId("all");
-                  setBeginnerGoalId(null);
-                  syncFilterUrl("all", quickFilterId);
-                }}
+                onPreset={handlePresetChange}
+                onClearPreset={() => handlePresetChange("all")}
                 goalId={beginnerGoalId}
                 onGoal={handleSelectBeginnerGoal}
                 onClearGoal={handleClearAll}
@@ -432,7 +457,11 @@ export function MarketHomePage() {
                 more={moreItems}
               />
             </div>
-            <MarketHomeDecisionBar browseHref={browseFilteredHref} />
+            <MarketHomeDecisionBar
+              browseHref={browseFilteredHref}
+              commercialOnly={quickFilterId === "commercial"}
+              onToggleCommercialOnly={() => handleRightsChange(quickFilterId === "commercial" ? "all" : "commercial")}
+            />
             <div className="mt-2">
               <AtelierPageVisualHero
                 testId="market-home-visual-hero"
@@ -527,32 +556,71 @@ export function MarketHomePage() {
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
             </div>
-
-            {hasFatalLatestError && coveredByGlobalNotice ? (
-              <div role="status" className="market-home-recent__notice">
-                <p>{t("온라인 기능이 돌아오면 다시 불러와요", "Reloads when online features recover")}</p>
-                <button type="button" onClick={latest.reload} className="market-home-recent__retry">
-                  <RefreshCw size={16} aria-hidden="true" />
-                  {t("지금 다시 시도", "Retry now")}
-                </button>
+            {isExpert ? (
+              <div
+                data-testid="market-expert-meta-bar"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-xs text-fg-2 [word-break:keep-all]"
+              >
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+                  <span>{t(`불러온 소재 ${latest.items.length}`, `Loaded ${latest.items.length}`)}</span>
+                  <span>{t(`3D ${materials3D.length}`, `3D ${materials3D.length}`)}</span>
+                  <span>{t(`상업 허용 ${commercialCount}`, `Commercial ${commercialCount}`)}</span>
+                  <span>{t(`No-AI ${nonAiCount}`, `No-AI ${nonAiCount}`)}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Link href="/market/compare" className={`${EXPERT_ACTION_CLASS} hover:bg-accent-soft hover:text-accent`}>{t("비교", "Compare")}</Link>
+                  <Link href="/market/seller" className={`${EXPERT_ACTION_CLASS} hover:bg-accent-soft hover:text-accent`}>{t("판매자", "Seller")}</Link>
+                  <Link href="/market/publish" className={`${EXPERT_ACTION_CLASS} hover:bg-accent-soft hover:text-accent`}>{t("등록", "Publish")}</Link>
+                  <button type="button" onClick={handleExportHomeCsv} disabled={presetFilteredItems.length === 0} className={`${EXPERT_ACTION_CLASS} enabled:hover:bg-accent-soft enabled:hover:text-accent disabled:opacity-50`}>{t("CSV 받기", "Export CSV")}</button>
+                  <button type="button" onClick={() => void handleCopyHomeShareLink()} className={`${EXPERT_ACTION_CLASS} hover:bg-accent-soft hover:text-accent`}>{copiedHomeLink ? t("복사됨", "Copied") : t("주소 복사", "Copy link")}</button>
+                </div>
               </div>
             ) : null}
 
+            {hasFatalLatestError && coveredByGlobalNotice ? (
+              <MarketDrawerNotice
+                role="status"
+                testId="market-home-offline-state"
+                icon={RefreshCw}
+                title={t("온라인 기능이 돌아오면 다시 불러와요", "Reloads when online features recover")}
+                description={t(
+                  "잠시 연결을 기다리는 중이에요. 저장해 둔 작업과 기본 소재는 그대로 쓸 수 있어요.",
+                  "Waiting for connection. Your saved work and built-in materials stay ready.",
+                )}
+                primary={(
+                  <button
+                    type="button"
+                    onClick={latest.reload}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                  >
+                    <RefreshCw size={16} aria-hidden="true" />
+                    {t("지금 다시 시도", "Retry now")}
+                  </button>
+                )}
+              />
+            ) : null}
+
             {hasFatalLatestError && !coveredByGlobalNotice ? (
-              <div role="alert" className="market-home-recent__empty">
-                <ScenePanel scene="lost" ratio="wide" decorative />
-                <h3 className="market-home-recent__empty-title">
-                  <AlertTriangle size={18} aria-hidden="true" />
-                  {t("최근 공유 리소스를 불러올 수 없어요", "Recently shared resources could not be loaded")}
-                </h3>
-                <p className="market-home-recent__empty-note">
-                  {t("네트워크 문제일 수 있어요. 다시 해도 다른 작업은 그대로예요.", "Possibly a network issue. Retrying won't touch your other work.")}
-                </p>
-                <button type="button" onClick={latest.reload} className="market-home-recent__retry">
-                  <RefreshCw size={16} aria-hidden="true" />
-                  {t("다시 시도", "Try again")}
-                </button>
-              </div>
+              <MarketDrawerNotice
+                role="alert"
+                testId="market-home-error-state"
+                icon={AlertTriangle}
+                title={t("최근 공유 리소스를 불러올 수 없어요", "Recently shared resources could not be loaded")}
+                description={t(
+                  "네트워크 문제일 수 있어요. 다시 해도 다른 작업은 그대로예요.",
+                  "Possibly a network issue. Retrying won't touch your other work.",
+                )}
+                primary={(
+                  <button
+                    type="button"
+                    onClick={latest.reload}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                  >
+                    <RefreshCw size={16} aria-hidden="true" />
+                    {t("다시 시도", "Try again")}
+                  </button>
+                )}
+              />
             ) : null}
 
             {latest.stale ? (
@@ -565,26 +633,25 @@ export function MarketHomePage() {
 
             {hasFatalLatestError ? null : (
               <>
-                {latest.loading ? (
-                  <p role="status" className="sr-only">
-                    {t(
+                {latest.loading && latest.items.length === 0 ? (
+                  <MarketDrawerNotice
+                    role="status"
+                    busy
+                    testId="market-featured-cards"
+                    icon={Store}
+                    title={t(
                       "최근 공유된 마켓 리소스를 불러오는 중이에요.",
                       "Loading recently shared market resources.",
                     )}
-                  </p>
-                ) : null}
-                {latest.loading && latest.items.length === 0 ? (
-                  <ul
-                    aria-busy="true"
-                    data-testid="market-featured-cards"
-                    className="mt-3 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3"
-                  >
-                    {Array.from({ length: FEATURED_RECENT_LIMIT }, (_, index) => (
-                      <li key={index} aria-hidden="true">
-                        <div className="skeleton aspect-[4/5] w-full rounded-[10px]" />
-                      </li>
-                    ))}
-                  </ul>
+                    description={t(
+                      "소재 서랍을 정리하는 동안 기본 무료 소재를 먼저 쓸 수 있어요.",
+                      "Built-in free materials are ready while the drawer refreshes.",
+                    )}
+                    primary={{
+                      href: "/studio/assets?view=essentials",
+                      label: t("무료 소재 쓰기", "Use free materials"),
+                    }}
+                  />
                 ) : featuredItems.length > 0 ? (
                   <ul
                     key={`${activePresetId}-${quickFilterId}`}
@@ -609,7 +676,23 @@ export function MarketHomePage() {
                     ))}
                   </ul>
                 ) : !latest.loading && latest.items.length === 0 ? (
-                  <MarketHomeStarterCards rights={quickFilterId} />
+                  <>
+                    <MarketDrawerNotice
+                      role="status"
+                      testId="market-home-empty"
+                      icon={Store}
+                      title={t("아직 공개된 소재가 없어요", "No public materials yet")}
+                      description={t(
+                        "소재 서랍이 채워지는 동안 기본 무료 소재와 상업 조건 안내를 먼저 쓸 수 있어요.",
+                        "Built-in free materials and license guidance are ready while the drawer fills up.",
+                      )}
+                      primary={{
+                        href: "/studio/assets?view=essentials",
+                        label: t("무료 소재 쓰기", "Use free materials"),
+                      }}
+                    />
+                    <MarketHomeStarterCards rights={quickFilterId} />
+                  </>
                 ) : null}
 
                 {!latest.loading && hasLatestItems && presetFilteredItems.length > 0 && latest.hasMore && (activePresetId !== "all" || quickFilterId !== "all") ? (
@@ -625,21 +708,24 @@ export function MarketHomePage() {
                 ) : null}
 
                 {!latest.loading && hasLatestItems && presetFilteredItems.length === 0 ? (
-                  <div role="status" className="market-home-recent__empty">
-                    <ScenePanel scene="shelf" ratio="wide" decorative />
-                    <p className="market-home-recent__empty-title">{t("맞는 소재가 없어요", "Nothing matches")}</p>
-                    <SceneAction tone="line" label={t("조건 지우기", "Clear filters")} onSelect={handleClearAll} />
-                  </div>
-                ) : null}
-
-                {!latest.loading && latest.items.length === 0 ? (
-                  <div className="market-home-recent__empty" data-testid="market-home-empty">
-                    <SceneAction
-                      tone="line"
-                      label={t("무료 소재 쓰기", "Use free materials")}
-                      to="/studio/assets?view=essentials"
-                    />
-                  </div>
+                  <MarketDrawerNotice
+                    role="status"
+                    icon={Store}
+                    title={t("맞는 소재가 없어요", "Nothing matches")}
+                    description={t(
+                      "조건을 풀면 최근 공유된 소재 서랍을 다시 볼 수 있어요.",
+                      "Clear filters to return to the recently shared materials drawer.",
+                    )}
+                    primary={(
+                      <button
+                        type="button"
+                        onClick={handleClearAll}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                      >
+                        {t("조건 지우기", "Clear filters")}
+                      </button>
+                    )}
+                  />
                 ) : null}
 
                 <MarketHomeSecondaryDisclosures
@@ -647,17 +733,9 @@ export function MarketHomePage() {
                   returnTo={returnTo}
                   onQuickPreview={setQuickPreviewRecord}
                   rights={quickFilterId}
-                  onRights={(next) => {
-                    setQuickFilterId(next);
-                    setBeginnerGoalId(null);
-                    syncFilterUrl(activePresetId, next);
-                  }}
+                  onRights={handleRightsChange}
                   presetId={activePresetId}
-                  onPreset={(next) => {
-                    setActivePresetId(next);
-                    setBeginnerGoalId(null);
-                    syncFilterUrl(next, quickFilterId);
-                  }}
+                  onPreset={handlePresetChange}
                   onClearAll={handleClearAll}
                   exploreHref={sectionHref(search, location.hash, "explore")}
                   sellHref={sectionHref(search, location.hash, "sell")}

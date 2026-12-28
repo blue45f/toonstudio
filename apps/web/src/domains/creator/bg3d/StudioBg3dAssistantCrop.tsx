@@ -36,6 +36,7 @@ function CropIcon({ ratio }: { readonly ratio: number | null }) {
 }
 
 interface Props {
+  readonly destinationCut?: StudioBg3dSceneAssistantHost["targetCut"];
   readonly h: StudioBg3dSceneAssistantHost;
   readonly selection: StageDialogueSelection | undefined;
   readonly compact: boolean;
@@ -49,14 +50,15 @@ interface Props {
 
 /** 삽입 비율을 바꿔도 수동으로 조절한 구도는 건드리지 않는다. 요청할 때만 현재 자세를 다시 측정한다. */
 export function StudioBg3dAssistantCrop({
-  h, selection, compact, busy, disabled, framing, selectRef, onChange, onApplied,
+  h, selection, destinationCut, compact, busy, disabled, framing, selectRef, onChange, onApplied,
 }: Props) {
   const bt = useBilingual("StudioBg3dAssistantFinishStep");
   const aspectRatio = h.ltExportAspectRatio ?? null;
   const [notice, setNotice] = useState<{ framing?: StageActorFraming; text: string } | null>(null);
   const aspectId = useId();
   const aspectHintId = `${aspectId}-hint`;
-  const cutRatio = h.targetCut ? normalizeStudioBg3dCaptureAspectRatio(h.targetCut.width / h.targetCut.height) : null;
+  const target = destinationCut ?? h.targetCut;
+  const cutRatio = target ? normalizeStudioBg3dCaptureAspectRatio(target.width / target.height) : null;
   const isCutRatio = cutRatio !== null && aspectRatio === cutRatio;
   const aspectPresetId = isCutRatio ? STUDIO_BG3D_CAPTURE_ASPECT_CUT_PRESET_ID : matchStudioBg3dCaptureAspectPreset(aspectRatio);
   const retainedAspectRatio = aspectRatio !== null && !isCutRatio

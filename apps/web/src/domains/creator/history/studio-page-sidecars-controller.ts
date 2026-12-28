@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 
 import type { StudioAnimaticWorkspaceDocument } from "../animatic/studio-animatic-workspace";
 
@@ -34,17 +34,39 @@ export function useStudioSidecarDocuments({
     normalizeStudioCharacterBible(undefined),
   );
   const characterBibleRef = useRef(characterBible);
-  characterBibleRef.current = characterBible;
 
   const [writerRoom, setWriterRoomState] = useState<StudioWriterRoomDocument>(() =>
     createEmptyStudioWriterRoomDocument(),
   );
   const writerRoomRef = useRef(writerRoom);
-  writerRoomRef.current = writerRoom;
 
   const [animaticWorkspace, setAnimaticWorkspaceState] = useState<StudioAnimaticWorkspaceDocument | null>(null);
   const animaticWorkspaceRef = useRef(animaticWorkspace);
-  animaticWorkspaceRef.current = animaticWorkspace;
+  const callbacksRef = useRef({
+    markStudioDocumentChanged,
+    onBeforeRecordSidecar,
+    commitStudioHistoryJournal,
+    historyJournalRef,
+  });
+  useLayoutEffect(() => {
+    characterBibleRef.current = characterBible;
+    writerRoomRef.current = writerRoom;
+    animaticWorkspaceRef.current = animaticWorkspace;
+    callbacksRef.current = {
+      markStudioDocumentChanged,
+      onBeforeRecordSidecar,
+      commitStudioHistoryJournal,
+      historyJournalRef,
+    };
+  }, [
+    animaticWorkspace,
+    characterBible,
+    commitStudioHistoryJournal,
+    historyJournalRef,
+    markStudioDocumentChanged,
+    onBeforeRecordSidecar,
+    writerRoom,
+  ]);
   const [animaticPersistenceError, setAnimaticPersistenceError] = useState<string | null>(null);
   const [animaticPersistenceBusy, setAnimaticPersistenceBusy] = useState(false);
   const animaticWritesRef = useRef<Promise<void>>(Promise.resolve());
@@ -70,23 +92,29 @@ export function useStudioSidecarDocuments({
     return () => { active = false; };
   }, [animaticWorkspace, historyJournalRef]);
 
-  function hydrateAnimaticWorkspace(value: StudioAnimaticWorkspaceDocument): void {
+  const hydrateAnimaticWorkspace = useCallback((value: StudioAnimaticWorkspaceDocument): void => {
     animaticWorkspaceRef.current = value;
     setAnimaticWorkspaceState(value);
-  }
+  }, []);
 
-  function commitAnimaticWorkspace(before: StudioAnimaticWorkspaceDocument, after: StudioAnimaticWorkspaceDocument): boolean {
+  const commitAnimaticWorkspace = useCallback((before: StudioAnimaticWorkspaceDocument, after: StudioAnimaticWorkspaceDocument): boolean => {
     if (before.workScope !== after.workScope) return false;
     if (animaticWorkspaceRef.current !== before) return false;
     if (before === after) return true;
-    if (!markStudioDocumentChanged()) return false;
-    onBeforeRecordSidecar?.();
-    commitStudioHistoryJournal(recordStudioHistoryJournalSidecarEdit(historyJournalRef.current, {
+    const {
+      markStudioDocumentChanged: markChanged,
+      onBeforeRecordSidecar: beforeRecord,
+      commitStudioHistoryJournal: commitJournal,
+      historyJournalRef: journalRef,
+    } = callbacksRef.current;
+    if (!markChanged()) return false;
+    beforeRecord?.();
+    commitJournal(recordStudioHistoryJournalSidecarEdit(journalRef.current, {
       kind: "sidecar", target: "animatic", before, after, at: Date.now(),
     }, { coalesceWindowMs: 0 }));
     hydrateAnimaticWorkspace(after);
     return true;
-  }
+  }, [hydrateAnimaticWorkspace]);
 
   function recordStudioSidecarHistoryEntry(entry: StudioPageHistorySidecarEntry): void {
     onBeforeRecordSidecar?.();

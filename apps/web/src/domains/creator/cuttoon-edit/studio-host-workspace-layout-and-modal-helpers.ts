@@ -338,16 +338,31 @@ export function studioGuideColorDocumentValue(color: string): string | undefined
 export function runStudioCloseBuiltInBrushCatalog(input: {
   readonly reason: string;
   readonly returnTarget: HTMLElement | null | undefined;
+  readonly fallbackPaletteId?: string | null;
   readonly clearBrushCatalogSession: () => void;
   readonly suppressNextToolHintFocus: (target: HTMLElement) => void;
 }): void {
   input.clearBrushCatalogSession();
   if (input.reason === "outside-pointer") return;
+  const triggerDoc = input.returnTarget?.ownerDocument ?? globalThis.document;
   const target = input.returnTarget;
+  const fallbackPaletteId = input.fallbackPaletteId ?? null;
   globalThis.requestAnimationFrame?.(() => {
-    if (target?.isConnected && !target.closest("[inert]")) {
-      if (input.reason === "selection") input.suppressNextToolHintFocus(target);
-      target.focus({ preventScroll: true });
+    const candidate =
+      target?.isConnected && !target.closest("[inert]")
+        ? target
+        : fallbackPaletteId && triggerDoc
+          ? triggerDoc.querySelector<HTMLElement>(
+              `[data-studio-drawing-palette-icon-trigger="${
+                typeof CSS !== "undefined" && typeof CSS.escape === "function"
+                  ? CSS.escape(fallbackPaletteId)
+                  : fallbackPaletteId.replace(/["\\]/gu, "\\$&")
+              }"]`,
+            )
+          : null;
+    if (candidate?.isConnected && !candidate.closest("[inert]")) {
+      if (input.reason === "selection") input.suppressNextToolHintFocus(candidate);
+      candidate.focus({ preventScroll: true });
     }
   });
 }

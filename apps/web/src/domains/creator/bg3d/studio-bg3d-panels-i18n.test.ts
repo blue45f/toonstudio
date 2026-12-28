@@ -19,6 +19,7 @@ const CONSUMERS = {
   skpSource: read("./StudioBg3dSkpSourceInfoPanel.tsx"),
   selectionArray: read("./StudioBg3dSelectionArrayPanel.tsx"),
   architecture: read("./StudioBg3dArchitecturalModelingPanel.tsx"),
+  geometryPreview: read("./StudioBg3dGeometryPreview.tsx"),
   spatialModeler: read("./StudioBg3dSpatialModelerPanel.tsx"),
   workbench: read("./StudioBg3dAdvancedWorkbenchHub.tsx"),
   primitiveEdit: read("./StudioBg3dPrimitiveEditLauncher.tsx"),

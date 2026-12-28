@@ -299,7 +299,41 @@ describe("useMarketLibrary", () => {
     await act(async () => { expect(await first.result.current.acquireResource(dummyRecord)).toBe(true); });
     await waitFor(() => expect(second.result.current.isAcquired(dummyRecord.id)).toBe(true));
     expect(second.result.current.totalCount).toBe(1);
-    expect(listLibrary).toHaveBeenCalledTimes(4);
+    expect(listLibrary).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares a single paginated cloud-library hydration across five concurrent consumers", async () => {
+    listLibrary
+      .mockResolvedValueOnce({
+        items: [],
+        limit: 50,
+        hasMore: true,
+        nextCursor: "page-2",
+      })
+      .mockResolvedValueOnce(cloudPage(dummyRecord.id));
+
+    const consumers = [
+      renderHook(() => useMarketLibrary()),
+      renderHook(() => useMarketLibrary()),
+      renderHook(() => useMarketLibrary()),
+      renderHook(() => useMarketLibrary()),
+      renderHook(() => useMarketLibrary()),
+    ];
+
+    await waitFor(() => expect(consumers.every((c) => c.result.current.hydrated)).toBe(true));
+    expect(listLibrary).toHaveBeenCalledTimes(2);
+    for (const consumer of consumers) {
+      expect(consumer.result.current.isAcquired(dummyRecord.id)).toBe(true);
+      expect(consumer.result.current.totalCount).toBe(1);
+    }
+
+    listLibrary.mockResolvedValueOnce(emptyPage());
+    act(() => window.dispatchEvent(new CustomEvent(MARKET_LIBRARY_EVENT, { detail: { userId: USER_A } })));
+    await waitFor(() => expect(listLibrary).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(consumers.every((c) => !c.result.current.isAcquired(dummyRecord.id))).toBe(true));
+    for (const consumer of consumers) {
+      expect(consumer.result.current.totalCount).toBe(0);
+    }
   });
 
   it("treats account events as requery hints, never as entitlement authority", async () => {

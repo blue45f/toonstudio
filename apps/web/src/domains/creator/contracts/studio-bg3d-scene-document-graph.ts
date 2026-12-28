@@ -73,6 +73,7 @@ import type {
   StudioBg3dSceneNode,
   StudioBg3dShot,
   StudioBg3dShotNodeVisibilityOverride,
+  StudioBg3dStagePlacement,
   StudioBg3dTransform,
   StudioBg3dTwoBoneIkConstraint,
 } from "../bg3d/studio-bg3d-scene-document-types";
@@ -200,6 +201,20 @@ function normalizeTransform(value: unknown): StudioBg3dTransform {
   };
 }
 
+/** 자동으로 교체할 모델을 판별하는 근거라 누락된 값이나 범위를 벗어난 좌표를 추정하지 않는다. */
+export function normalizeStudioBg3dStagePlacement(value: unknown, ownerId: string | undefined): StudioBg3dStagePlacement | undefined {
+  if (!isRecord(value) || !ownerId || value.ownerId !== ownerId || !normalizedId(ownerId)
+    || typeof value.sceneId !== "string" || !/^[a-z0-9-]{1,64}$/u.test(value.sceneId)) return;
+  const position = normalizedVec3(value.position, [0, 0, 0], -MAX_WORLD_COORDINATE, MAX_WORLD_COORDINATE);
+  // 범위를 먼저 확인한 뒤 모델과 같은 각도로 정규화한다. π와 -π는 같은 방향이다.
+  const rotation = normalizedVec3(value.rotation, [0, 0, 0], -Math.PI, Math.PI);
+  const scale = normalizedScale(value.scale);
+  const unchanged = (raw: unknown, checked: readonly number[]) =>
+    Array.isArray(raw) && raw.length === 3 && checked.every((n, i) => n === raw[i]);
+  if (!unchanged(value.position, position) || !unchanged(value.rotation, rotation) || !unchanged(value.scale, scale)) return;
+  return { ownerId, sceneId: value.sceneId, position, rotation: normalizedRotation(rotation), scale };
+}
+
 export function normalizeMaterialOverride(value: unknown, allowUv = true): StudioBg3dMaterialOverride | null {
   if (!isRecord(value)) return null;
   const uvTransform = allowUv && hasOwn(value, "uvTransform") ? normalizeStudioBg3dMaterialUvTransform(value.uvTransform) : null;
@@ -261,8 +276,16 @@ function normalizeHandGrip(value: unknown, parentId: string | null): StudioBg3dH
   throw new TypeError("손에 든 소품의 연결 정보가 올바르지 않아요.");
 }
 
+/** 장면과 스토리보드에서 지면은 0으로 읽고 저장할 때 필드를 생략한다. */
+export function readStudioBg3dSoleLift(value: unknown): number | null {
+  if (value === undefined) return 0;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 2 ? value : null;
+}
+
 export function normalizePoseLayer(value: unknown): StudioBg3dPoseLayer | null {
   if (!isRecord(value) || !Array.isArray(value.joints)) return null;
+  const soleLift = readStudioBg3dSoleLift(value.soleLift);
+  if (soleLift === null) return null;
   const joints: StudioBg3dJointPoseOverride[] = [];
   const keys = new Set<string>();
   for (const rawJoint of value.joints) {
@@ -277,6 +300,7 @@ export function normalizePoseLayer(value: unknown): StudioBg3dPoseLayer | null {
   return {
     enabled: normalizedBoolean(value.enabled, true),
     weight: boundedNumber(value.weight, 1, 0, 1),
+    ...(soleLift ? { soleLift } : {}),
     joints,
   };
 }
@@ -410,6 +434,7 @@ function normalizeNode(
   if (value.kind === "model") {
     const attachmentId = normalizedId(value.attachmentId);
     if (!attachmentId || !attachmentIds.has(attachmentId)) return null;
+    const stagePlacement = normalizeStudioBg3dStagePlacement(value.stagePlacement, id);
     const handGrip = normalizeHandGrip(value.handGrip, base.parentId);
     const skpInteractions = parseStudioBg3dSkpInteractionState(value.skpInteractions);
     if (skpInteractions === null) throw new TypeError("SKP 구성요소 조작 상태가 올바르지 않아요.");
@@ -417,12 +442,16 @@ function normalizeNode(
     const modelTexturePaint = normalizeStudioBg3dModelTexturePaint(value.modelTexturePaint);
     const animation = normalizeAnimationPlayback(value.animation);
     const pose = normalizePoseLayer(value.pose);
+    if (!pose && isRecord(value.pose) && value.pose.soleLift !== undefined) {
+      throw new TypeError("인물의 발바닥 높이가 포함된 포즈가 올바르지 않아요.");
+    }
     const morph = normalizeMorphLayer(value.morph);
     const constraints = normalizeConstraintLayer(value.constraints);
     return {
       ...base,
       kind: "model",
       attachmentId,
+      ...(stagePlacement ? { stagePlacement } : {}),
       ...(handGrip ? { handGrip } : {}),
       ...(skpInteractions ? { skpInteractions } : {}),
       ...(materialOverride ? { materialOverride } : {}),

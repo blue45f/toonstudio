@@ -190,14 +190,14 @@ pub(super) fn get_tags(
             serde_json::to_vec(&body).unwrap_or_else(|_| b"{\"tags\":[]}".to_vec())
         };
         if cache_eligible {
-            if let Ok(guard) = snap.cached_tags.lock() {
+            if let Ok(guard) = snap.cached_tags.read() {
                 if let Some(ref payload) = *guard {
                     return serve_cached_catalog_payload(req, payload, has_titles);
                 }
             }
             let payload = CachedCatalogPayload::from_json_bytes(build_bytes());
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_tags.lock() {
+            if let Ok(mut guard) = snap.cached_tags.write() {
                 *guard = Some(payload);
             }
             return res;
@@ -251,14 +251,14 @@ pub(super) fn get_authors(
     catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
         if cache_eligible {
-            if let Ok(guard) = snap.cached_authors.lock() {
+            if let Ok(guard) = snap.cached_authors.read() {
                 if let Some(ref payload) = *guard {
                     return serve_cached_catalog_payload(req, payload, has_titles);
                 }
             }
             let payload = CachedCatalogPayload::from_json_bytes(build_bytes(snap));
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_authors.lock() {
+            if let Ok(mut guard) = snap.cached_authors.write() {
                 *guard = Some(payload);
             }
             return res;
@@ -419,7 +419,7 @@ pub(super) fn get_calendar(
     catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
         if cache_eligible {
-            if let Ok(guard) = snap.cached_calendar.lock() {
+            if let Ok(guard) = snap.cached_calendar.read() {
                 if let Some((cached_day, ref payload)) = *guard {
                     if cached_day == today_idx {
                         return serve_cached_catalog_payload(req, payload, has_titles);
@@ -428,7 +428,7 @@ pub(super) fn get_calendar(
             }
             let payload = CachedCatalogPayload::from_json_bytes(build_bytes(snap));
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_calendar.lock() {
+            if let Ok(mut guard) = snap.cached_calendar.write() {
                 *guard = Some((today_idx, payload));
             }
             return res;
@@ -509,14 +509,14 @@ pub(super) fn get_insights(
     catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
         if cache_eligible {
-            if let Ok(guard) = snap.cached_insights.lock() {
+            if let Ok(guard) = snap.cached_insights.read() {
                 if let Some(ref payload) = *guard {
                     return serve_cached_catalog_payload(req, payload, has_titles);
                 }
             }
             let payload = CachedCatalogPayload::from_json_bytes(build_bytes(snap));
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_insights.lock() {
+            if let Ok(mut guard) = snap.cached_insights.write() {
                 *guard = Some(payload);
             }
             return res;
@@ -657,7 +657,7 @@ pub(super) fn get_ranking(
     catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
         if cache_eligible {
-            if let Ok(guard) = snap.cached_ranking_default.lock() {
+            if let Ok(guard) = snap.cached_ranking_default.read() {
                 if let Some(ref payload) = *guard {
                     return serve_cached_catalog_payload(req, payload, has_titles);
                 }
@@ -676,7 +676,7 @@ pub(super) fn get_ranking(
                 limit,
             ));
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_ranking_default.lock() {
+            if let Ok(mut guard) = snap.cached_ranking_default.write() {
                 *guard = Some(payload);
             }
             return res;

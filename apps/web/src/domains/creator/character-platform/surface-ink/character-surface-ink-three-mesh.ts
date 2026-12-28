@@ -191,6 +191,96 @@ export function characterSurfaceSourceMap(scene: Object3D): Map<string, Mesh> {
   return values;
 }
 
+const connectivity = new WeakMap<BufferGeometry, { index: BufferAttribute | null; version: number; count: number; signature: string }>();
+
+/** 정점 수와 삼각형 연결(인덱스)로만 만든 서명. 위치 · 모프가 달라도 같은 기본 메시면 같다. */
+export function characterMeshConnectivitySignature(mesh: Mesh): string {
+  const geometry = mesh.geometry;
+  const position = geometry.getAttribute("position");
+  const index = studioVrmAuthoringIndex(geometry);
+  const count = position?.count ?? 0;
+  const version = index ? index.version : -1;
+  const cached = connectivity.get(geometry);
+  if (cached && cached.index === index && cached.version === version && cached.count === count) return cached.signature;
+  if (!index) {
+    // 인덱스가 없으면 정점 순서가 곧 연결이라 위치 없이 구별할 수 없다. 같은 경로일 때만 믿는다.
+    const signature = `conn:${count}:none`;
+    connectivity.set(geometry, { index, version, count, signature });
+    return signature;
+  }
+  const hash = createSha256Portable();
+  const bytes = new Uint8Array(8192);
+  const view = new DataView(bytes.buffer);
+  let offset = 0;
+  const write = (value: number) => {
+    view.setUint32(offset, value >>> 0, true);
+    offset += 4;
+    if (offset === bytes.length) { hash.update(bytes); offset = 0; }
+  };
+  write(count);
+  write(index.count);
+  for (let item = 0; item < index.count; item += 1) write(index.getX(item));
+  if (offset) hash.update(bytes.subarray(0, offset));
+  const signature = `conn:${count}:${index.count}:${hash.finalizeHex().slice(0, 32)}`;
+  connectivity.set(geometry, { index, version, count, signature });
+  return signature;
+}
+
+const PRESET_INK_PENDING_PREFIX = "preset-ink:";
+
+function matchPendingPresetMesh(
+  meshAssetId: string,
+  expectedTopology: string,
+  sources: ReadonlyMap<string, Mesh>,
+): { readonly mesh: Mesh; readonly path: string } | null {
+  const direct = sources.get(meshAssetId);
+  if (direct && characterMeshConnectivitySignature(direct) === expectedTopology) {
+    return { mesh: direct, path: meshAssetId };
+  }
+  if (expectedTopology.endsWith(":none")) return null;
+  const matches = [...sources.entries()].filter(([, mesh]) => characterMeshConnectivitySignature(mesh) === expectedTopology);
+  const only = matches.length === 1 ? matches[0] : undefined;
+  return only ? { mesh: only[1], path: only[0] } : null;
+}
+
+function resolvePendingPresetInkStroke(
+  stroke: CharacterSurfaceInkStroke,
+  modelKey: string,
+  scene: Object3D,
+  sources: ReadonlyMap<string, Mesh>,
+): CharacterSurfaceInkStroke {
+  if (stroke.status !== "needs-reprojection" || !stroke.topologyRevision.startsWith(PRESET_INK_PENDING_PREFIX)) {
+    return stroke;
+  }
+  const expectedTopology = stroke.topologyRevision.slice(PRESET_INK_PENDING_PREFIX.length);
+  const matched = matchPendingPresetMesh(stroke.meshAssetId, expectedTopology, sources);
+  if (!matched) return stroke;
+  const triangles = stroke.anchors.map((anchor) => characterSurfaceTriangle(matched.mesh, anchor.triangleIndex));
+  if (triangles.some((triangle) => triangle === null)) return stroke;
+  const revision = characterSurfaceTopologyRevision(modelKey, matched.mesh, scene);
+  const anchors = stroke.anchors.map((anchor, index) => {
+    const triangle = triangles[index]!;
+    const [a, b, c] = triangle.positions;
+    const face = new Vector3(...b).sub(new Vector3(...a)).cross(new Vector3(...c).sub(new Vector3(...a))).normalize();
+    const localNormal: CharacterInkVector3 = [face.x, face.y, face.z].every(Number.isFinite) && face.lengthSq() > 0
+      ? [face.x, face.y, face.z]
+      : anchor.localNormal;
+    return Object.freeze({
+      ...anchor,
+      meshAssetId: matched.path,
+      topologyRevision: revision,
+      localNormal: Object.freeze(localNormal),
+    });
+  });
+  return Object.freeze({
+    ...stroke,
+    meshAssetId: matched.path,
+    topologyRevision: revision,
+    status: "valid" as const,
+    anchors: Object.freeze(anchors),
+  });
+}
+
 /** Call only after the current model has attached to its ready capture scene. */
 export function reconcileCharacterSurfaceInkTopology(
   document: CharacterSurfaceInkDocument,
@@ -203,6 +293,11 @@ export function reconcileCharacterSurfaceInkTopology(
   const layers = document.layers.map((layer) => {
     let layerChanged = false;
     const strokes = layer.strokes.map((stroke) => {
+      const upgraded = resolvePendingPresetInkStroke(stroke, modelKey, scene, sources);
+      if (upgraded !== stroke) {
+        changed = layerChanged = true;
+        return upgraded;
+      }
       const source = sources.get(stroke.meshAssetId);
       const status = source && (characterSurfaceTopologyRevision(modelKey, source, scene) === stroke.topologyRevision
         || characterSurfaceLiveTopologyRevision(modelKey, source, scene) === stroke.topologyRevision)
@@ -217,6 +312,32 @@ export function reconcileCharacterSurfaceInkTopology(
   return changed ? Object.freeze({ ...document, layers: Object.freeze(layers) }) : document;
 }
 
+/** 복원된 파츠 메시가 붙어 `preset-ink:` 대기 획이 `valid` 가 된 경우에만 원본 문서를 승격한다. */
+export function upgradeReconciledPresetInk(
+  current: CharacterSurfaceInkDocument,
+  reconciled: CharacterSurfaceInkDocument,
+): CharacterSurfaceInkDocument {
+  let changed = false;
+  const reconciledByLayer = new Map(reconciled.layers.map((layer) => [layer.layerId, layer]));
+  const layers = current.layers.map((layer) => {
+    const candidateLayer = reconciledByLayer.get(layer.layerId);
+    if (!candidateLayer) return layer;
+    const byId = new Map(candidateLayer.strokes.map((stroke) => [stroke.strokeId, stroke]));
+    let layerChanged = false;
+    const strokes = layer.strokes.map((stroke) => {
+      if (stroke.status !== "needs-reprojection" || !stroke.topologyRevision.startsWith(PRESET_INK_PENDING_PREFIX)) {
+        return stroke;
+      }
+      const next = byId.get(stroke.strokeId);
+      if (!next || next.status !== "valid") return stroke;
+      changed = layerChanged = true;
+      return next;
+    });
+    return layerChanged ? Object.freeze({ ...layer, strokes: Object.freeze(strokes) }) : layer;
+  });
+  return changed ? Object.freeze({ ...current, layers: Object.freeze(layers) }) : current;
+}
+
 export function disposeCharacterSurfaceInkGroup(group: Group): void {
   group.traverse((object) => {
     if (!(object instanceof Mesh)) return;
@@ -225,6 +346,7 @@ export function disposeCharacterSurfaceInkGroup(group: Group): void {
     for (const material of materials) material.dispose();
   });
   group.removeFromParent();
+  group.clear();
 }
 
 /**
@@ -280,17 +402,111 @@ interface RibbonContext {
   readonly sessionOutline: string | null;
 }
 
+function projectRibbon(source: Mesh, stroke: CharacterSurfaceInkStroke) {
+  const triangles = new Map<number, CharacterTriangleSurface>();
+  for (const anchor of stroke.anchors) {
+    if (triangles.has(anchor.triangleIndex)) continue;
+    const triangle = characterSurfaceTriangle(source, anchor.triangleIndex, true);
+    if (triangle) triangles.set(anchor.triangleIndex, triangle);
+  }
+  return buildCharacterSurfaceInkRibbon(stroke, triangles);
+}
+
+function morphMovesStroke(source: Mesh, stroke: CharacterSurfaceInkStroke, index: number): boolean {
+  const { position } = source.geometry.attributes;
+  const target = source.geometry.morphAttributes.position?.[index];
+  if (!target || !position) return false;
+  const relative = source.geometry.morphTargetsRelative;
+  for (const { triangleIndex } of stroke.anchors) {
+    for (let corner = 0; corner < 3; corner++) {
+      const vertex = characterSurfaceVertexIndex(source, triangleIndex, corner);
+      if (target.getX(vertex) !== (relative ? 0 : position.getX(vertex))
+        || target.getY(vertex) !== (relative ? 0 : position.getY(vertex))
+        || target.getZ(vertex) !== (relative ? 0 : position.getZ(vertex))) return true;
+    }
+  }
+  return false;
+}
+
+// 표정 오류와 지우개 미리보기가 겹쳐도 마지막 사유가 사라질 때만 원래 보이던 획을 복원한다.
+const ribbonHideCounts = new WeakMap<Mesh, number>();
+
+function holdRibbonHidden(ink: Mesh) {
+  const count = ribbonHideCounts.get(ink) ?? 0;
+  if (!count && !ink.visible) return;
+  ribbonHideCounts.set(ink, count + 1);
+  ink.visible = false;
+  return () => {
+    const remaining = (ribbonHideCounts.get(ink) ?? 0) - 1;
+    if (remaining > 0) ribbonHideCounts.set(ink, remaining);
+    else {
+      ribbonHideCounts.delete(ink);
+      ink.visible = true;
+    }
+  };
+}
+
+/** 뼈대는 스키닝으로 따라간다. 표정이나 메시가 달라질 때만 같은 삼각형에서 표면점과 폭을 다시 구한다. */
+function bindRibbonMorph(source: Mesh, ink: Mesh, stroke: CharacterSurfaceInkStroke) {
+  const weights = source.morphTargetInfluences?.slice() ?? [];
+  const original = geometryDigest(resolveStudioVrmAdaptiveFaceSourceGeometry(source.geometry));
+  const affected: boolean[] = [];
+  let geometryId: number | undefined = source.geometry.id;
+  let resumeProjection: (() => void) | undefined;
+  const position = ink.geometry.getAttribute("position");
+  const normal = ink.geometry.getAttribute("normal");
+  const uv = ink.geometry.getAttribute("uv");
+  return () => {
+    const current = source.morphTargetInfluences;
+    const count = source.geometry.morphAttributes.position?.length ?? 0;
+    // 교체 중인 메시의 표정 목록과 가중치가 아직 맞지 않으면 이전 표면의 획도 보류한다.
+    if (count && current?.length !== count) {
+      geometryId = undefined;
+      resumeProjection ??= holdRibbonHidden(ink);
+      return;
+    }
+    let changed = source.geometry.id !== geometryId || count !== weights.length;
+    if (changed) {
+      affected.length = 0;
+      weights.length = count;
+    }
+    for (let i = 0; current && i < count; i++) {
+      if (Object.is(weights[i], current[i])) continue;
+      weights[i] = current[i];
+      // 눈 깜박임이 입술 등 다른 부위의 펜선까지 매번 다시 계산하지 않게 한다.
+      if (!changed) changed = Boolean(resumeProjection) || (affected[i] ??= morphMovesStroke(source, stroke, i));
+    }
+    if (!changed) return;
+    // 호환되지 않는 동안은 가중치가 그대로여도 원본 표면이 돌아왔는지 확인한다.
+    if (geometryDigest(resolveStudioVrmAdaptiveFaceSourceGeometry(source.geometry)) !== original) {
+      geometryId = undefined;
+      resumeProjection ??= holdRibbonHidden(ink);
+      return;
+    }
+    geometryId = source.geometry.id;
+    try {
+      const ribbon = projectRibbon(source, stroke);
+      position.array.set(ribbon.positions);
+      normal.array.set(ribbon.normals);
+      uv.array.set(ribbon.uvs);
+      position.needsUpdate = normal.needsUpdate = uv.needsUpdate = true;
+      ink.geometry.computeBoundingSphere();
+      if (ink.geometry.boundingBox) ink.geometry.computeBoundingBox();
+      resumeProjection?.();
+      resumeProjection = undefined;
+    } catch {
+      // 손상된 표정이 다른 획이나 원본 배우의 렌더링을 막지 않도록 해당 획만 보류한다.
+      resumeProjection ??= holdRibbonHidden(ink);
+    }
+  };
+}
+
 function buildRibbon(stroke: CharacterSurfaceInkStroke, context: RibbonContext): Mesh | null {
   if (stroke.status !== "valid") return null;
   const source = context.sources.get(stroke.meshAssetId);
   if (!source) return null;
-  const triangles = new Map<number, CharacterTriangleSurface>();
-  for (const anchor of stroke.anchors) {
-    const triangle = characterSurfaceTriangle(source, anchor.triangleIndex, true);
-    if (triangle) triangles.set(anchor.triangleIndex, triangle);
-  }
   try {
-    const ribbon = buildCharacterSurfaceInkRibbon(stroke, triangles);
+    const ribbon = projectRibbon(source, stroke);
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(ribbon.positions, 3));
     geometry.setAttribute("normal", new Float32BufferAttribute(ribbon.normals, 3));
@@ -321,11 +537,14 @@ function buildRibbon(stroke: CharacterSurfaceInkStroke, context: RibbonContext):
     // Keep one disposable group owner, but refresh each ribbon from its source on every
     // scene transform update. A one-time world matrix copy detaches ink after pose edits.
     // The parent is the ribbon's layer group, updated just before its children.
+    const syncMorph = bindRibbonMorph(source, ink, stroke);
     const updateMatrixWorld = ink.updateMatrixWorld.bind(ink);
     ink.updateMatrixWorld = (force) => {
+      syncMorph();
       source.updateWorldMatrix(true, false);
       if (ink.parent) ink.matrix.copy(ink.parent.matrixWorld).invert().multiply(source.matrixWorld);
       else ink.matrix.copy(source.matrixWorld);
+      ink.matrixWorldNeedsUpdate = true;
       updateMatrixWorld(force);
     };
     ribbonSurfaces.set(ink, { source, triangleIndex });
@@ -356,12 +575,13 @@ export function rebuildCharacterSurfaceInkGroup(
   const group = new Group();
   group.name = CHARACTER_SURFACE_INK_GROUP_NAME;
   group.userData.toonstudioSurfaceInk = true;
-  const sources = characterSurfaceSourceMap(scene);
+  let sources: Map<string, Mesh> | undefined;
   const sessionOutline = characterSurfaceInkSessionOutlineColor(options.outline);
   document.layers.forEach((layer, layerIndex) => {
     const layerGroup = createLayerGroup(layer);
     group.add(layerGroup);
     for (const stroke of layer.strokes) {
+      sources ??= characterSurfaceSourceMap(scene);
       const ink = buildRibbon(stroke, { layer, layerIndex, sources, sessionOutline });
       if (ink) layerGroup.add(ink);
     }
@@ -474,14 +694,15 @@ export function applyCharacterSurfaceInkLayerOpacity(group: Object3D, layerId: s
 
 /** 지우개 미리보기 — 이 획들의 리본을 잠시 숨긴다. 돌려준 함수가 숨긴 리본만 다시 보이게 한다. */
 export function hideCharacterSurfaceInkStrokes(group: Object3D, strokeIds: ReadonlySet<string>): () => void {
-  const hidden: Object3D[] = [];
+  const restore: (() => void)[] = [];
   group.traverse((object) => {
     const strokeId: unknown = object.userData.toonstudioSurfaceInkStrokeId;
-    if (!(object instanceof Mesh) || !object.visible || typeof strokeId !== "string" || !strokeIds.has(strokeId)) return;
-    object.visible = false;
-    hidden.push(object);
+    if (!(object instanceof Mesh) || typeof strokeId !== "string" || !strokeIds.has(strokeId)) return;
+    const release = holdRibbonHidden(object);
+    if (release) restore.push(release);
   });
   return () => {
-    for (const object of hidden) object.visible = true;
+    for (const release of restore) release();
+    restore.length = 0;
   };
 }

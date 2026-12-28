@@ -2,7 +2,7 @@ import { errors, type Locator, type Page } from "playwright";
 
 import { studioStandardSevenMenuGroupFor } from "../../apps/web/src/domains/creator/studio-shell/studio-standard-seven-menu-projection";
 
-import { waitForStudioShellHydration } from "./studio-shell-hydration.mjs";
+import { waitForStudioShellHydration } from "./studio-shell-hydration";
 
 export { waitForStudioShellHydration };
 
@@ -176,6 +176,14 @@ export async function waitForStudioMenuEntry(page: Page, entry: Locator, timeout
     await showAll.click();
     await entry.waitFor(visible);
   }
+}
+
+/** 빈 캔버스에서는 집중 모드가 결정되기 전 잠깐 보이는 메뉴로 준비를 판정하지 않는다. */
+export async function waitForStudioCanvasMenu(page: Page, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  const fullTools = page.locator('html[data-studio-canvas-focus-mode="full-tools"]');
+  await waitForStudioMenuEntry(page, fullTools, timeoutMs);
+  await waitForStudioShellHydration(page, Math.max(1, deadline - Date.now()));
 }
 
 export async function openStudioMainMenu(page: Page, groupId: string): Promise<Locator> {

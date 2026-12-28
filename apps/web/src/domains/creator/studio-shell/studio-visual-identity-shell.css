@@ -31,6 +31,18 @@
   background-clip: padding-box;
 }
 
+/* 구분선이 ‘모든 도구 보기’의 터치 영역을 깎지 않도록 44px 안에 겹쳐 그린다. */
+[data-studio-canvas-focus-bar="true"] {
+  --site-control-size: 44px;
+  border-bottom-width: 0;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+}
+
+/* 테마가 바뀔 때 글자와 배경의 밝기가 서로 교차하지 않게 한 번에 바꾼다. */
+[data-studio-canvas-focus-bar="true"] button {
+  transition-property: border-color, transform;
+}
+
 /* 상단 메뉴바는 44px 단일 컨텍스트 바 높이와 z-index < 80 계약을 지킨다. */
 /* 전체 화면 3D 배경·캐릭터·브러시 작업실(및 로딩 게이트)이 열린 동안 뒤에 깔린 2D 셸과 부유 크롬의 겹침 노출을 차단한다. */
 body:has(
@@ -373,6 +385,114 @@ body:has(
 :root[data-design-theme="contrast"] [data-studio-beta-notice="true"] {
   border-color: var(--color-line-strong) !important;
   box-shadow: none !important;
+}
+
+/* 업데이트 안내는 상단 도구 모음 아래에 두고 하단 작업 패널과 집중 캔버스 버튼을 비워 둔다. */
+@media (max-width: 1023px) {
+  :root[data-studio-canvas-focus-mode] {
+    --studio-update-top: calc(env(safe-area-inset-top, 0px) + 72px);
+    --studio-update-height: clamp(9rem, 40dvh - var(--studio-update-top), 10rem);
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(card) {
+    inset-block: var(--studio-update-top) auto;
+    box-sizing: border-box;
+    max-block-size: var(--studio-update-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* 시트마다 다른 키보드·도크 여백은 각 시트가 계산하고 안내 아래 경계만 공유한다. */
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update) {
+    --studio-update-clearance: calc(var(--studio-update-top) + var(--studio-update-height) + 8px);
+  }
+
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update) [data-studio-mobile-zoom-pill="true"] {
+    top: calc(var(--studio-update-clearance) - var(--studio-mobile-header-height, 44px));
+  }
+}
+
+/* 가로 화면에서는 버튼 두 개를 본문 옆에 고정하고 긴 상태 안내만 따로 스크롤한다. */
+@media (max-width: 1023px) and (orientation: landscape) {
+  :root[data-studio-canvas-focus-mode] {
+    /* 44px 터치 영역과 상하 여백·고대비 테두리까지 확보한다. */
+    --studio-update-height: clamp(56px, 40dvh - var(--studio-update-top), 76px);
+  }
+
+  :root[data-studio-canvas-focus-mode]:lang(ko) {
+    --studio-update-top: calc(env(safe-area-inset-top, 0px) + 52px);
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(card) {
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    width: auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 4px 10px;
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(actions) {
+    grid-column: auto;
+    width: auto;
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(copy) {
+    max-block-size: calc(var(--studio-update-height) - 12px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    word-break: keep-all;
+  }
+
+  /* 가로 키보드 위에 두 줄만 남아도 업데이트 버튼과 입력 중인 값을 함께 보여 준다. */
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update):has([data-studio-compact-input]):has(
+    [data-studio-sheet-id="draw"] input[type="number"]:focus,
+    [data-studio-sheet-id="pages"][data-studio-mobile-sheet="true"] input[type="search"]:focus
+  ) {
+    --studio-update-top: env(safe-area-inset-top, 0px);
+    --studio-update-height: 56px;
+
+    [data-studio-mobile-editing-dock="true"] {
+      visibility: hidden;
+    }
+
+    [data-studio-sheet-id="draw"]:focus-within {
+      --studio-draw-sheet-height: 52px !important;
+      top: var(--studio-update-clearance);
+      padding-block: 2px;
+      transition: none;
+    }
+
+    /* 키보드가 열리기 전의 스크롤 위치가 숫자 입력칸을 밀어 올리지 않게 한다. */
+    [data-studio-mobile-draw-scroll] {
+      overflow: clip;
+    }
+
+    [data-studio-mobile-draw-header],
+    [data-studio-mobile-brush-tuning] > :not(:focus-within) {
+      display: none;
+    }
+
+    [data-studio-sheet-id="pages"]:focus-within {
+      min-height: 52px;
+      padding-block: 2px;
+      overflow: clip;
+      transition: none;
+
+      > :focus-within {
+        padding-block: 0;
+        overflow: clip;
+      }
+
+      > :not(:focus-within),
+      > :focus-within > :not(:focus-within) {
+        display: none;
+      }
+
+      [role="search"] {
+        margin-block: 0;
+      }
+    }
+  }
 }
 
 /* 집중 캔버스 기본 모드: 단일 44px 상단 바만 남기고 보조 레일·패널·하단 서랍을 숨겨 캔버스 면적 90% 이상을 확보한다. */

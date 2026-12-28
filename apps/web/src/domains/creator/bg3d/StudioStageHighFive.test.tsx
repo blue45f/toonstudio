@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { STUDIO_STAGE_VRM_WEBTOON_CAST } from "./studio-stage-actor-catalog";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { StudioStageHighFive } from "./StudioStageHighFive";
 import type { StageHighFiveRequest } from "./studio-stage-high-five";
 import { useStageDialoguePair } from "./useStageDialoguePair";
@@ -28,6 +30,53 @@ function host() {
   };
   return { h, live };
 }
+
+function shortCast(name: "seoyun" | "dahye" = "seoyun") {
+  const { h, live: [a, b] } = host();
+  const adult = webtoonStageModel(name, "desktop");
+  const mascot = STUDIO_STAGE_VRM_WEBTOON_CAST.find(actor => actor.id.endsWith("chibi-mascot"));
+  if (!mascot) throw new Error("마스코트가 필요합니다.");
+  const models = [
+    { ...a, name: adult.labelKo, modelId: adult.id, scale: [0.825, 0.825, 0.825] as const },
+    { ...b, name: "모찌", modelId: mascot.id, scale: [0.532, 0.532, 0.532] as const },
+  ];
+  return {
+    ...h,
+    modelLibrary: [adult, mascot].map(entry => ({ id: entry.id, contentHash: "sha256:" + entry.sha256 })),
+    genericModelClassifications: new Map(models.map(model => [model.modelId, "character"])),
+    customModels: models, getCustomModels: () => models,
+  };
+}
+
+describe("키 차이가 큰 배역의 하이파이브", () => {
+  it("가능한 두 자세를 보여 주고 손과 동작을 한 번에 적용한다", () => {
+    const h = shortCast();
+    render(<Controls h={h} />);
+    const group = within(screen.getByRole("group", { name: "키 차이 맞추기" }));
+    expect(group.getByRole("button", { name: "무릎 낮추기" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(group.getByRole("button", { name: "점프" }));
+    expect(group.getByRole("button", { name: "점프" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByText("인물별 손 선택"));
+    fireEvent.click(within(screen.getByRole("group", { name: "모찌" })).getByRole("button", { name: "왼손" }));
+    expect(h.commitStageHighFive).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "하이파이브" }));
+    expect(h.commitStageHighFive).toHaveBeenCalledOnce();
+    expect(h.commitStageHighFive.mock.calls[0][0]).toMatchObject({
+      motion: "jump", actors: expect.arrayContaining([expect.objectContaining({ id: "b", hand: "left" })]),
+    });
+  });
+
+  it("긴 치마에는 점프를 안내하고 같은 이름의 미확인 원본에는 전신 동작을 표시하지 않는다", () => {
+    const h = shortCast("dahye");
+    const { rerender } = render(<Controls h={h} />);
+    expect(screen.queryByRole("button", { name: "무릎 낮추기" })).toBeNull();
+    expect(screen.getByText("작은 인물이 뛰어올라 손을 맞대요.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "하이파이브" }));
+    expect(h.commitStageHighFive.mock.calls[0][0].motion).toBe("jump");
+    rerender(<Controls h={{ ...h, modelLibrary: [] }} />);
+    expect(screen.queryByRole("group", { name: "키 차이 맞추기" })).toBeNull();
+  });
+});
 
 describe("하이파이브 손 선택", () => {
   it("카메라 쪽 손을 자동으로 선택하고, 두 사람의 손을 따로 고를 수 있다", () => {

@@ -1,11 +1,17 @@
 import { createHash } from "node:crypto";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
+import {
+  AnimationClip, Bone, Box3, BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Skeleton,
+  SkinnedMesh, Uint16BufferAttribute, Vector3,
+} from "three";
 import { describe, expect, it } from "vitest";
+import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { imageCharacterFixture } from "./studio-bg3d-image-character.test-fixture";
 import {
   createStudioBg3dImportedInstances,
   planStudioBg3dImportPlacements,
   studioBg3dExtraPropCount,
+  studioBg3dPlacementIngress,
   studioBg3dUniqueImportIndexes,
   type StudioBg3dImportPlacement,
 } from "./studio-bg3d-import-placement";
@@ -19,7 +25,138 @@ function source(name: string, content: string) {
   };
 }
 
+// 서로 다른 본 축과 반전된 부모 행렬에서도 양팔의 실제 시작 자세는 수평이다.
+function armRig(leftSign: number, scaleX: number) {
+  const root = new Group();
+  const mesh = new SkinnedMesh(new BoxGeometry(1.5, 1.7, 0.4), new MeshBasicMaterial());
+  const count = mesh.geometry.getAttribute("position").count * 4;
+  mesh.geometry.setAttribute("skinIndex", new Uint16BufferAttribute(new Uint16Array(count), 4));
+  mesh.geometry.setAttribute("skinWeight", new Float32BufferAttribute(Float32Array.from({ length: count }, (_, i) => i % 4 ? 0 : 1), 4));
+  root.add(mesh);
+  const bones: Bone[] = [];
+  function bone(name: string, parent: Bone | SkinnedMesh) {
+    const part = new Bone();
+    part.name = "mixamorig" + name;
+    parent.add(part);
+    bones.push(part);
+    return part;
+  }
+  const hips = bone("Hips", mesh);
+  hips.scale.x = scaleX;
+  const spine = bone("Spine", hips);
+  spine.rotation.x = 0.35;
+  bone("Head", spine);
+  const arms = (["Left", "Right"] as const).map(side => {
+    const sign = side === "Left" ? leftSign : -leftSign;
+    const shoulder = bone(side + "Arm", spine);
+    const elbow = bone(side + "ForeArm", shoulder);
+    const wrist = bone(side + "Hand", elbow);
+    shoulder.position.set(0.16 * sign, 0.36, 0);
+    shoulder.rotation.set(-1.12, sign * 0.8, sign * 1.34);
+    elbow.rotation.set(0.52, 0.25, -0.38);
+    elbow.position.set(sign * 0.29, 0, 0).applyQuaternion(shoulder.quaternion.clone().invert());
+    wrist.position.set(sign * 0.27, 0, 0).applyQuaternion(shoulder.quaternion.clone().multiply(elbow.quaternion).invert());
+    bone(side + "UpLeg", hips);
+    return { shoulder, elbow, wrist };
+  });
+  root.updateMatrixWorld(true);
+  mesh.bind(new Skeleton(bones));
+  return { root, mesh, bones, arms };
+}
+
 describe("원본 모델과 배치 정보의 연결", () => {
+  it("생성 모델과 사용자 파일은 목적과 실제 높이를 유지하며 원본 반출 권한을 구분한다", () => {
+    const input = new File(["body"], "actor.glb", { type: "model/gltf-binary" });
+    const file = { primary: input, primaryPath: input.name, format: "glb" } as const;
+    const generated = { source: "studio-generated", classification: "character", heightMeters: 1.68 } as const;
+    const [placed] = planStudioBg3dImportPlacements([input], new Set(), [file], [generated]);
+    expect(placed).toMatchObject(generated);
+    expect(studioBg3dPlacementIngress(placed)).toEqual({ kind: "studio-generated", modelFileExport: "unknown" });
+    expect(studioBg3dPlacementIngress({ source: "user-file" })).toEqual({ kind: "user-file", modelFileExport: "unknown" });
+    expect(studioBg3dPlacementIngress(undefined)).toEqual({ kind: "user-file", modelFileExport: "allowed" });
+  });
+
+  it.each(["desktop", "mobile"] as const)("%s 인물의 양팔을 수평으로 뻗은 경우에만 손과 함께 내린다", async profile => {
+    const input = new File(["body"], "actor.glb", { type: "model/gltf-binary" });
+    const file = { primary: input, primaryPath: input.name, format: "glb" } as const;
+    const options = { source: "user-file", classification: "character", heightMeters: 1.67 } as const;
+    const plan = (overrides: Partial<StudioBg3dImportPlacement> = {}) =>
+      planStudioBg3dImportPlacements([input], new Set(), [file], [{ ...options, ...overrides }])[0];
+    const { root } = await loadStageActor("eunha", profile);
+    const joints = collectStudioBg3dThreeJoints(root);
+    const cached = { root, joints, normalizationScale: 1 };
+    const place = (cache: Parameters<typeof createStudioBg3dImportedInstances>[3], placement = plan()) =>
+      createStudioBg3dImportedInstances("actor", 0, [1, 1, 1], cache, "floor", placement)[0];
+    expect(place(cached, plan({ relaxedPose: false })).pose?.enabled).not.toBe(true);
+    expect(place({ ...cached, animations: [new AnimationClip("walk", 1, [])] }).pose?.enabled).not.toBe(true);
+    const lowered = await loadStageActor("sian", profile);
+    expect(place({ ...cached, root: lowered.root, joints: collectStudioBg3dThreeJoints(lowered.root) }).pose?.enabled).not.toBe(true);
+    const heldUp = joints.map(joint => joint.name.endsWith("LeftHand")
+      ? { ...joint, restPosition: [0, 2, 0] as const } : joint);
+    expect(place({ ...cached, joints: heldUp }).pose?.enabled).not.toBe(true);
+    const { pose, scale } = place(cached);
+    expect(pose?.enabled).toBe(true);
+    expect(pose?.joints.length).toBeGreaterThan(20);
+    const finger = joints.find(joint => joint.name.endsWith("LeftHandIndex1"));
+    expect(pose?.joints.some(joint => joint.jointKey === finger?.canonicalKey)).toBe(true);
+    const armKeys = new Set(joints.filter(joint => /(?:Left|Right)(?:Arm|ForeArm|Hand)/u.test(joint.name))
+      .map(joint => joint.canonicalKey));
+    expect(pose?.joints.every(joint => armKeys.has(joint.jointKey))).toBe(true);
+    createStudioBg3dThreePoseController(root).applyFromRestPose(pose);
+    root.updateMatrixWorld(true);
+    const point = (name: string) => {
+      const bone = root.getObjectByName("mixamorig" + name) ?? root.getObjectByName("mixamorig:" + name);
+      if (!bone) throw new Error("인물 관절을 찾지 못했습니다. " + name);
+      return bone.getWorldPosition(new Vector3());
+    };
+    for (const side of ["Left", "Right"]) {
+      const wrist = point(side + "Hand");
+      expect(point(side + "Arm").y - wrist.y).toBeGreaterThan(0.24);
+      expect(wrist.y - point(side + "HandMiddle4").y).toBeGreaterThan(0.08);
+    }
+    // 손목뿐 아니라 소매와 손끝까지 70cm 폭 세로 구도 안에 들어오는지 확인한다.
+    expect(new Box3().setFromObject(root, true).getSize(new Vector3()).x * scale[0]).toBeLessThan(0.7);
+  });
+
+  it.each([[1, 1], [-1, 1], [1, -1]])("왼팔 방향 %i, 부모 X배율 %i에서 손이 아래로 향하고 다른 관절은 원래 자세를 지킨다", (sign, scale) => {
+    const { root, mesh, bones, arms } = armRig(sign, scale);
+    try {
+      const joints = collectStudioBg3dThreeJoints(root);
+      const original = bones.map(part => part.quaternion.toArray());
+      const place = () => createStudioBg3dImportedInstances("guest", 0, [1, 1, 1],
+        { root, joints, normalizationScale: 1 }, "floor",
+        { source: "studio-generated", classification: "character", heightMeters: 1.7, relaxedPose: true })[0];
+      const { pose } = place();
+      expect(pose?.joints).toHaveLength(4);
+      expect(bones.map(part => part.quaternion.toArray())).toEqual(original);
+      const controller = createStudioBg3dThreePoseController(root);
+      controller.applyFromRestPose(pose);
+      root.updateMatrixWorld(true);
+      for (const { shoulder, elbow, wrist } of arms) {
+        const a = shoulder.getWorldPosition(new Vector3());
+        const b = elbow.getWorldPosition(new Vector3());
+        const c = wrist.getWorldPosition(new Vector3());
+        expect(a.y - b.y).toBeGreaterThan(0.26);
+        expect(b.y - c.y).toBeGreaterThan(0.24);
+        expect(Math.sign(c.x)).toBe(Math.sign(a.x));
+        expect(Math.abs(c.x)).toBeLessThan(0.3);
+        expect(a.distanceTo(b)).toBeCloseTo(0.29);
+        expect(b.distanceTo(c)).toBeCloseTo(0.27);
+      }
+      controller.applyFromRestPose(undefined);
+      expect(bones.map(part => part.quaternion.toArray())).toEqual(original);
+      expect(place().pose).toEqual(pose);
+      const duplicate = new Bone();
+      duplicate.name = arms[0].wrist.name;
+      root.add(duplicate);
+      expect(place().pose?.enabled).not.toBe(true);
+    } finally {
+      mesh.skeleton.dispose();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  });
+
   it("여러 스킨에 별칭만 있어도 관절을 한 번만 적용하고 정본이 있으면 순서와 관계없이 우선한다", () => {
     const root = new Group();
     const box = new Mesh(new BoxGeometry(0.5, 1.8, 0.5), new MeshBasicMaterial());

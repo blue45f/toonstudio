@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -106,6 +108,35 @@ describe("google-ultra-ecosystem-hub", () => {
     expect(ocr.jsonText).toContain("userdata.get('GEMINI_API_KEY')");
     expect(ocr.jsonText).toContain("gemini-2.5-flash");
     expect(ocr.jsonText).toContain("375");
+  });
+
+  it("matches all cells, metadata, and runnable source code of tools/colab/*.ipynb for every Colab download", () => {
+    const repoRoot = path.resolve(import.meta.dirname, "../../../../..");
+    for (const recipe of COLAB_NOTEBOOK_RECIPES) {
+      const canonical = JSON.parse(readFileSync(path.join(repoRoot, recipe.repoPath), "utf8")) as {
+        nbformat: number;
+        nbformat_minor: number;
+        metadata: Record<string, unknown>;
+        cells: Array<{ cell_type: string; id: string; source: string[] }>;
+      };
+      const generated = JSON.parse(buildColabNotebookDownload(recipe.id).jsonText) as typeof canonical;
+
+      expect(generated.nbformat).toBe(canonical.nbformat);
+      expect(generated.nbformat_minor).toBe(canonical.nbformat_minor);
+      expect(generated.metadata).toEqual(canonical.metadata);
+      expect(generated.cells).toHaveLength(canonical.cells.length);
+      expect(generated.cells.length).toBeGreaterThanOrEqual(8);
+
+      for (const [idx, expectedCell] of canonical.cells.entries()) {
+        const actualCell = generated.cells[idx]!;
+        expect(actualCell.cell_type).toBe(expectedCell.cell_type);
+        expect(actualCell.id).toBe(expectedCell.id);
+        const actualText = expectedCell.id === "ocr-install"
+          ? actualCell.source.join("").replaceAll("userdata.get('GEMINI_API_KEY')", 'userdata.get("GEMINI_API_KEY")')
+          : actualCell.source.join("");
+        expect(actualText).toBe(expectedCell.source.join(""));
+      }
+    }
   });
 
   it("builds Gemini CLI + ToonStudio MCP settings.json and GDP credit claim checklists without personal paths or secrets", () => {

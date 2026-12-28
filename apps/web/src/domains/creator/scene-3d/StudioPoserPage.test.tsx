@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MeshBasicMaterial } from "three";
 
 import { StrictMode, useState } from "react";
 import { StudioPoserCutHandoffHost } from "../studio-cuttoon-editor/StudioPoserCutHandoffHost";
@@ -12,7 +13,10 @@ import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from ".
 import { createStudioProject } from "../project/project-library-store";
 import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioPoserPage } from "./StudioPoserPage";
-import type { StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
+import { StudioPoserPageTools } from "./StudioPoserPageHeader";
+import * as stageHandoff from "./studio-mannequin-stage-handoff";
+import type { StudioMannequinCameraReading, StudioMannequinCameraRequest } from "./studio-mannequin-poser-panel-contract";
+import type { Studio3dQuickPoseHandle, StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
 
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 
@@ -34,6 +38,12 @@ const { applyBody, quickApplyCameraLens, quickApplyLightingTimeOfDay } = vi.hois
   quickApplyLightingTimeOfDay: vi.fn(),
 }));
 
+const { readStageFigures, buildStageModel } = vi.hoisted(() => ({
+  readStageFigures: vi.fn<NonNullable<Studio3dQuickPoseHandle["readStageFigures"]>>(),
+  buildStageModel: vi.fn<typeof import("./studio-mannequin-stage-model").buildMannequinStageModel>(),
+}));
+vi.mock("./studio-mannequin-stage-model", () => ({ buildMannequinStageModel: buildStageModel }));
+
 vi.mock("./StudioMannequinPoserPanel", () => ({
   StudioMannequinPoserPanel: ({
     open,
@@ -43,24 +53,27 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     onInsert,
     initialPosePresetId,
     captureTarget,
-    externalCameraRequest,
+    externalCameraRequest, onCameraChange,
     externalSolverRequest,
     pageChrome,
   }: {
     open: boolean;
     applyBodyRef: { current: typeof applyBody };
-    quickActionRef?: { current: { applyCameraLens: typeof quickApplyCameraLens; applyLightingTimeOfDay: typeof quickApplyLightingTimeOfDay } | null };
+    quickActionRef?: { current: Pick<Studio3dQuickPoseHandle, "applyCameraLens" | "applyLightingTimeOfDay" | "readStageFigures"> | null };
     onClose: () => void;
     onInsert: (result: unknown) => boolean;
     initialPosePresetId?: string;
     captureTarget?: string;
-    externalCameraRequest?: { readonly fovDeg: number; readonly nonce: number };
+    externalCameraRequest?: StudioMannequinCameraRequest;
+    onCameraChange?: (reading: StudioMannequinCameraReading) => void;
     externalSolverRequest?: { readonly solverId: string; readonly nonce: number };
     pageChrome: StudioPoserPageChrome;
   }) => {
+    const [tool, setTool] = useState<string | null>(null);
     applyBodyRef.current = applyBody;
     if (quickActionRef) {
       quickActionRef.current = {
+        readStageFigures,
         applyCameraLens: quickApplyCameraLens,
         applyLightingTimeOfDay: quickApplyLightingTimeOfDay,
       };
@@ -71,11 +84,15 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
       data-initial-preset={initialPosePresetId ?? ""}
       data-capture-target={captureTarget ?? ""}
       data-camera-fov={String(externalCameraRequest?.fovDeg ?? "")}
+      data-camera-x={externalCameraRequest?.orbit?.cameraXDeg}
+      data-camera-y={externalCameraRequest?.orbit?.cameraYDeg}
+      data-camera-lens={externalCameraRequest?.quickLensId}
       data-solver-id={externalSolverRequest?.solverId ?? ""}
     >
+      <button type="button" data-testid="orbit" onClick={() => onCameraChange?.({ cameraXDeg: -5, cameraYDeg: -70, fovDeg: 53 })}>시점 돌리기</button>
       {pageChrome.leading}
       <MoreMenu label="포즈 더보기" items={pageChrome.more} />
-      {pageChrome.tools.map((tool) => <div key={tool.id} data-tool={tool.id}>{tool.lazy ? null : tool.content}</div>)}
+      <StudioPoserPageTools chrome={pageChrome} tool={tool} fallback={null} isKo onChoose={setTool} />
       {/* 실제 패널의 엔진 상태 배지 — 부팅 안내가 준비됨을 읽는 계약이다. */}
       <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
       <button type="button" onClick={onClose}>
@@ -142,6 +159,7 @@ function renderPage(initialEntry = "/studio/poser", session = readyGuest): void 
 async function openMore(item: string): Promise<HTMLElement> {
   fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
   fireEvent.click(screen.getByRole("menuitem", { name: item }));
+  await act(() => vi.dynamicImportSettled());
   return screen.findByRole("dialog");
 }
 function closeSheet(): void {
@@ -198,6 +216,58 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(Object.keys(sessionStorage).some((key) => key.startsWith("toonstudio:poser:cut:"))).toBe(false);
   });
 
+  it("인형 전송 중 원고를 바꿨다 돌아오면 이전 요청을 버리고 같은 원고로 다시 시도할 수 있다", async () => {
+    createStudioProject(localStorage, { id: "p1", title: "연재", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, "p1", { id: "d1", title: "1화", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, "p1", { id: "d2", title: "2화", kind: "webtoon" });
+    const material = new MeshBasicMaterial();
+    const isCurrent = vi.fn(() => true);
+    const offer = vi.spyOn(stageHandoff, "offerMannequinStage");
+    readStageFigures.mockReturnValue({
+      bodies: [{ meshes: [], figure: {
+        id: "lead", heightM: 1.7, yawRad: 0, floor: [0, 0, 0],
+        pose: { joints: {}, pelvisOffset: [0, 0, 0] },
+        hands: { fingerPose: {}, leftSplayDeg: {}, rightSplayDeg: {} },
+      } }], palette: { body: material, joint: material, landmark: material, eye: material },
+      view: { position: [0, 1, 4], target: [0, 1, 0], fovDegrees: 22 }, isCurrent,
+    });
+    const model = { bytes: new ArrayBuffer(8), min: [-1, 0, -1], max: [1, 2, 1] } as const;
+    let finish: () => void = () => { throw new Error("인형 전송을 시작하기 전입니다."); };
+    buildStageModel.mockImplementationOnce(() => new Promise(resolve => {
+      finish = () => resolve(model);
+    })).mockResolvedValueOnce(model);
+    renderPage("/studio/poser?project=p1&document=d1");
+    const send = () => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitem", { name: "배경과 함께 보기" }));
+    };
+    try {
+      send();
+      // 변환 모듈을 불러온 뒤 실제 전송이 대기 중인 시점에서 원고를 바꾼다.
+      await act(() => vi.dynamicImportSettled());
+      expect(buildStageModel).toHaveBeenCalledTimes(1);
+      await openMore("넣을 곳");
+      const choice = screen.getByRole("combobox", { name: "대상 원고 문서" });
+      expect(choice).toHaveProperty("value", "d1");
+      fireEvent.change(choice, { target: { value: "d2" } });
+      fireEvent.change(choice, { target: { value: "d1" } });
+      closeSheet();
+      await act(async () => { finish(); });
+      expect(offer).not.toHaveBeenCalled();
+      expect(screen.getByTestId("poser-panel")).toBeTruthy();
+      send();
+      await act(() => vi.dynamicImportSettled());
+      expect((await screen.findByTestId("location")).textContent).toBe("/studio/p/p1/d/d1");
+      expect(offer).toHaveBeenCalledTimes(1);
+      expect(buildStageModel).toHaveBeenCalledTimes(2);
+    } finally {
+      for (const [request] of offer.mock.calls) stageHandoff.releaseMannequinStage(request);
+      readStageFigures.mockReset();
+      buildStageModel.mockReset();
+      material.dispose();
+    }
+  });
+
   it("저장 공간이 부족하면 포저를 유지하고 같은 화면에서 다시 캡처한다", () => {
     useToastStore.setState({ toasts: [] });
     renderPage();
@@ -245,6 +315,28 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(screen.queryByTestId("location")).toBeNull();
   });
 
+  it("대사로 추천을 열면 포즈 목록에서 고른 자세를 적용할 수 있다", async () => {
+    renderPage();
+    const region = { name: "표정·포즈 연출 제안" };
+    expect(screen.queryByRole("region", region)).toBeNull();
+    const toggle = (checked: boolean) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: /더 많은 도구/u }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "대사로 추천", checked }));
+    };
+    toggle(false);
+    await act(() => vi.dynamicImportSettled());
+    const panel = within(await screen.findByRole("region", region));
+    fireEvent.change(panel.getByRole("textbox"), { target: { value: "너 때문에 다 망쳤어. 화나 죽겠어!" } });
+    const [pose] = await panel.findAllByRole("button", { name: "이 포즈 적용" });
+    expect(pose.getAttribute("aria-pressed")).toBe("false");
+    applyBody.mockClear();
+    fireEvent.click(pose);
+    expect(applyBody).toHaveBeenCalledWith({}, expect.stringMatching(/./u));
+    expect(pose.getAttribute("aria-pressed")).toBe("true");
+    toggle(true);
+    expect(screen.queryByRole("region", region)).toBeNull();
+  });
+
   it("3D 연출 도구는 ⋯에서 열 때 비로소 불러와 한 창에 담는다", async () => {
     renderPage();
     expect(screen.queryByTestId("studio-scene3d-expansion-panel")).toBeNull();
@@ -263,6 +355,7 @@ describe("StudioPoserPage (/studio/poser)", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
     for (const item of screen.getAllByRole("menuitem")) expect(item.textContent).not.toContain("VARCO");
     fireEvent.click(screen.getByRole("menuitem", { name: "체형·의상 정밀" }));
+    await act(() => vi.dynamicImportSettled());
     await screen.findByRole("dialog", { name: "체형·의상" });
     expect(screen.getByTestId("studio-poser-varco3d-workbench-dock")).toBeTruthy();
 
@@ -353,7 +446,11 @@ describe("StudioPoserPage (/studio/poser)", () => {
     });
     expect(backlitBtn.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("poser-photo-preset-front-neutral").getAttribute("aria-pressed")).toBe("false");
-    expect(quickApplyCameraLens).toHaveBeenCalledWith("tele-85mm");
+    const panel = screen.getByTestId("poser-panel");
+    expect(panel.dataset.cameraLens).toBe("tele-85mm");
+    expect(panel.dataset.cameraX).toBe("-6");
+    expect(panel.dataset.cameraY).toBe("18");
+    expect(quickApplyCameraLens).not.toHaveBeenCalled();
     expect(quickApplyLightingTimeOfDay).toHaveBeenCalledWith("dusk");
     expect(screen.getByTestId("poser-panel").getAttribute("data-camera-fov")).toBe("28");
     expect(screen.getByTestId("poser-hero-lighting-sunset-backlight").getAttribute("aria-pressed")).toBe("true");
@@ -364,9 +461,26 @@ describe("StudioPoserPage (/studio/poser)", () => {
     });
     expect(screen.getByTestId("poser-photo-preset-side-walk").getAttribute("aria-pressed")).toBe("true");
     expect(backlitBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(panel.dataset.cameraX).toBe("2");
+    expect(panel.dataset.cameraY).toBe("86");
+    expect(panel.dataset.cameraFov).toBe("30");
+    expect(screen.getByTestId("poser-rea-lens-tele-85mm-portrait").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.change(screen.getByTestId("poser-fine-tune-slider-fovDeg"), { target: { value: "56" } });
-    expect(screen.getByTestId("poser-panel").getAttribute("data-camera-fov")).toBe("56");
+    expect(panel.dataset.cameraFov).toBe("56");
+    expect(panel.dataset.cameraY).toBeUndefined();
+    fireEvent.click(screen.getByTestId("orbit"));
+    fireEvent.change(screen.getByTestId("poser-fine-tune-slider-cameraXDeg"), { target: { value: "-4" } });
+    expect(panel.dataset.cameraX).toBe("-4");
+    expect(panel.dataset.cameraY).toBe("-70");
+    expect(panel.dataset.cameraFov).toBe("53");
+    fireEvent.change(screen.getByTestId("poser-fine-tune-slider-cameraYDeg"), { target: { value: "85" } });
+    expect(panel.dataset.cameraX).toBe("-4");
+    expect(panel.dataset.cameraY).toBe("85");
+    fireEvent.click(screen.getByTestId("poser-fine-tune-reset"));
+    expect(panel.dataset.cameraX).toBe("0");
+    expect(panel.dataset.cameraY).toBe("0");
+    expect(panel.dataset.cameraFov).toBe("64");
 
     act(() => {
       useI18n.setState({ lang: "en" });

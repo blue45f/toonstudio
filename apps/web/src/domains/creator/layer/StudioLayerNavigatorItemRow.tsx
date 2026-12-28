@@ -35,10 +35,13 @@ import {
   STUDIO_LAYER_NAVIGATOR_KIND_ICONS,
   STUDIO_LAYER_STATUS_CLASSES as STATUS_CLASSES,
   STUDIO_LAYER_STATUS_ICONS as STATUS_ICONS,
+  STUDIO_LAYER_THUMBNAIL_FRAME_CLASS,
   STUDIO_LAYER_TRIO_BUTTON_ACTIVE_CLASSES as TRIO_BUTTON_ACTIVE_CLASSES,
   STUDIO_LAYER_TRIO_BUTTON_BASE_CLASS as TRIO_BUTTON_BASE_CLASS,
   STUDIO_LAYER_TRIO_BUTTON_INACTIVE_CLASS as TRIO_BUTTON_INACTIVE_CLASS,
+  studioLayerRowSurfaceClass,
 } from "./studio-layer-navigator-row-ui";
+import "./studio-layer-navigator-depth.css";
 import {
   buildStudioLayerPaletteStatuses,
   resolveStudioLayerSemanticKind,
@@ -52,6 +55,7 @@ import type { StudioLiveLayerOwnership } from "../live/studio-live-layer-ownersh
 import type { StudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
 import type { StudioLayerKind, StudioLayerNavigatorItem } from "./studio-layer-navigator";
 import type {
+  CompositionEvent as ReactCompositionEvent,
   DragEvent as ReactDragEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
@@ -65,6 +69,10 @@ import { cn } from "@/shared/lib/utils";
 export interface LayerNavigatorRowHandlers {
   onRowFocus: (key: string) => void;
   onRowKeyDown: (event: ReactKeyboardEvent<HTMLElement>, key: string) => void;
+  onRowCompositionEnd?: (
+    event: ReactCompositionEvent<HTMLElement>,
+    key: string
+  ) => void;
   onRowClick: (event: ReactMouseEvent<HTMLElement>, itemId: string) => void;
   onRowDoubleClick: (
     event: ReactMouseEvent<HTMLElement>,
@@ -226,6 +234,9 @@ export const StudioLayerNavigatorItemRow = memo(
       .filter(Boolean)
       .join(", ");
     const visuallyHidden = effectivelyHidden || locallyHidden;
+    const isNested = level > 1;
+    const isClipped = item.clipBelow === true;
+    const depthRailKind = isNested && isClipped ? "folder-clip" : isClipped ? "clip" : isNested ? "folder" : null;
     const multipleSelection = selectionCount > 1;
     const showSelectionMarker = current || selected || mobileMultiSelect || multipleSelection;
     const selectionState = current ? "current" : selected ? "selected" : "none";
@@ -375,6 +386,7 @@ export const StudioLayerNavigatorItemRow = memo(
           tabIndex={tabStop ? 0 : -1}
           onFocus={() => stableHandlers.onRowFocus(rowKey)}
           onKeyDown={(event) => stableHandlers.onRowKeyDown(event, rowKey)}
+          onCompositionEnd={(event) => stableHandlers.onRowCompositionEnd?.(event, rowKey)}
           onClick={(event) => stableHandlers.onRowClick(event, item.id)}
           onDoubleClick={(event) => stableHandlers.onRowDoubleClick(event, item.id, item.label)}
           onDragOver={(event) => stableHandlers.onItemDragOver?.(event, item.id, rowKey)}
@@ -388,15 +400,15 @@ export const StudioLayerNavigatorItemRow = memo(
             "@container/layerrow group/layer relative flex min-h-11 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,opacity,translate,scale] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1 pointer-coarse:select-none [-webkit-touch-callout:none]",
             // 잡은 행: 2% 커지며 들리고 그림자가 생긴다(그림자는 가상요소 opacity만 바꾼다). 모션을 줄이면 훅이 표시를 달지 않는다.
             "after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:opacity-0 after:shadow-lg after:transition-opacity after:duration-150 data-[studio-layer-lifted=true]:z-10 data-[studio-layer-lifted=true]:scale-[1.02] data-[studio-layer-lifted=true]:bg-raised data-[studio-layer-lifted=true]:after:opacity-100 data-[studio-layer-touch-lifted=true]:bg-raised data-[studio-layer-lifted=true]:[content-visibility:visible]",
-            current
-              ? "border-accent/75 bg-accent-soft/65"
-              : selected
-                ? "border-accent/50 bg-accent-soft/35"
-              : "border-transparent hover:border-line/80 hover:bg-raised/60",
+            studioLayerRowSurfaceClass({ current, selected, isNested, isClipped, visuallyHidden, effectivelyLocked }),
             dropClipTarget && "ring-2 ring-accent/80 bg-accent-soft/45",
             STUDIO_LAYER_NAVIGATOR_FOCUS_RING
           )}
           data-studio-layer-row="true"
+          data-studio-layer-depth={level}
+          data-studio-layer-clipped={isClipped ? "true" : "false"}
+          data-studio-layer-hidden={visuallyHidden ? "true" : "false"}
+          data-studio-layer-locked={effectivelyLocked ? "true" : "false"}
           data-studio-layer-selected={selected ? "true" : "false"}
           data-studio-layer-selection-state={selectionState}
           data-studio-layer-local-hidden={locallyHidden ? "true" : "false"}
@@ -407,6 +419,21 @@ export const StudioLayerNavigatorItemRow = memo(
           data-studio-layer-expression-mode={normalizedExpression?.expressionMode ?? undefined}
           data-studio-layer-color-tint={normalizedExpression?.layerColorTint.enabled ? "true" : undefined}
         >
+          {depthRailKind ? (
+            <span
+              aria-hidden
+              data-studio-layer-depth-rail={depthRailKind}
+              className={cn(
+                "pointer-events-none absolute inset-y-1 left-1.5 flex items-stretch gap-1",
+                depthRailKind === "folder" && "w-px rounded-full bg-line-strong/65",
+                depthRailKind === "clip" && "w-0.5 rounded-full bg-accent/80",
+              )}
+            >
+              {depthRailKind === "folder-clip" ? (
+                <><span data-studio-layer-depth-rail-segment="folder" className="w-px rounded-full bg-line-strong/65" /><span data-studio-layer-depth-rail-segment="clip" className="w-0.5 rounded-full bg-accent/80" /></>
+              ) : null}
+            </span>
+          ) : null}
           {dropSide ? (
             <span
               aria-hidden
@@ -426,7 +453,7 @@ export const StudioLayerNavigatorItemRow = memo(
             data-studio-layer-row-primary="true"
             // 좁은 행에서는 간격·선택 표시·딱지부터 접어 이름 폭(5rem)을 지킨다.
             // 끄는 동안 비켜 주는 4px 때문에 포인터 밑 요소가 바뀌면 놓기가 취소된다. 그동안은 행만 포인터를 받는다.
-            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-11 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[20rem]/layerrow:flex-wrap transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
+            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-11 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[21.5rem]/layerrow:flex-wrap transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
           >
             <span
               aria-hidden
@@ -465,7 +492,7 @@ export const StudioLayerNavigatorItemRow = memo(
               aria-describedby={dragHelpId}
               title={dragEnabled ? bt("끌어서 순서를 바꾸거나 그룹으로 이동", "Drag to reorder or move into a group") : undefined}
               className={cn(
-                "hidden min-h-11 min-w-11 shrink-0 cursor-grab place-items-center rounded text-fg-3 hover:bg-raised hover:text-fg active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-25 [@media(pointer:fine)]:grid",
+                "hidden min-h-11 min-w-11 shrink-0 cursor-grab place-items-center rounded text-fg-2 hover:bg-raised hover:text-fg active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-45 [@media(pointer:fine)]:grid",
                 STUDIO_LAYER_NAVIGATOR_FOCUS_RING
               )}
             >
@@ -477,12 +504,17 @@ export const StudioLayerNavigatorItemRow = memo(
                 className={cn("h-5 w-1.5 shrink-0 rounded-full shadow-sm @max-[23rem]/layerrow:absolute @max-[23rem]/layerrow:inset-y-2 @max-[23rem]/layerrow:left-0 @max-[23rem]/layerrow:h-auto @max-[23rem]/layerrow:w-1", COLOR_DOT_CLASS[item.color])}
               />
             ) : null}
+            {isClipped ? (
+              <CornerDownRight size={11} strokeWidth={2.25} aria-hidden data-studio-layer-clip-indicator="true" className="shrink-0 text-accent @max-[23rem]/layerrow:hidden" />
+            ) : null}
             <span
+              data-studio-layer-thumbnail="true"
               className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-lg border border-line/50 bg-raised text-fg-3 @max-[23rem]/layerrow:size-6",
+                "grid size-7 shrink-0 place-items-center rounded-lg bg-raised/90 text-fg-2 @max-[23rem]/layerrow:size-6",
+                STUDIO_LAYER_THUMBNAIL_FRAME_CLASS,
                 showSelectionMarker && "@max-[23rem]/layerrow:hidden",
-                visuallyHidden && !selected && "text-fg-3",
-                selected && "border-accent/35 text-accent"
+                (visuallyHidden || effectivelyLocked) && !selected && "bg-panel text-fg-2",
+                selected && "bg-accent-soft/45 text-accent outline-accent/55 dark:outline-accent/65"
               )}
               aria-hidden
             >
@@ -495,7 +527,7 @@ export const StudioLayerNavigatorItemRow = memo(
                     className={cn(
                       "block truncate text-xs font-semibold",
                       selected ? "text-fg" : "text-fg-2",
-                      visuallyHidden && "text-fg-3 line-through decoration-fg-3/80"
+                      visuallyHidden && "line-through decoration-fg-2/80"
                     )}
                   >
                     {item.label}
@@ -503,7 +535,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 )}
                 <span className={cn(
                   "flex min-w-0 items-center gap-1 overflow-hidden text-xs lg:text-xs",
-                  selected ? "text-fg-2" : "text-fg-3"
+                  selected ? "text-fg" : "text-fg-2"
                 )}>
                   <span
                     data-studio-layer-kind-badge={semanticKind}
@@ -575,7 +607,7 @@ export const StudioLayerNavigatorItemRow = memo(
                         <span
                           aria-hidden
                           data-studio-layer-status-overflow={visibleStatuses.hiddenCount}
-                          className="inline-flex h-4 shrink-0 items-center rounded border border-line bg-card px-1 text-xs font-bold tabular-nums text-fg-3"
+                          className="inline-flex h-4 shrink-0 items-center rounded border border-line bg-card px-1 text-xs font-bold tabular-nums text-fg-2"
                         >
                           +{visibleStatuses.hiddenCount}
                         </span>
@@ -600,7 +632,7 @@ export const StudioLayerNavigatorItemRow = memo(
               </span>
             ) : null}
             {/* 마우스용 44px 손잡이가 있는 좁은 행만 작업 버튼을 두 번째 줄로 내려 이름과 조작 영역을 모두 보존한다. 모바일은 기존 1행을 유지한다. */}
-            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[20rem]/layerrow:basis-full [@media(pointer:fine)]:@max-[20rem]/layerrow:justify-end">
+            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[21.5rem]/layerrow:basis-full [@media(pointer:fine)]:@max-[21.5rem]/layerrow:justify-end">
               <button
                 type="button"
                 tabIndex={-1}
@@ -613,7 +645,8 @@ export const StudioLayerNavigatorItemRow = memo(
                 disabled={readOnly || hiddenByGroup}
                 aria-pressed={!effectivelyHidden}
                 className={cn(
-                  "grid size-11 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35",
+                  "grid size-11 shrink-0 place-items-center rounded text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-65",
+                  effectivelyHidden && "bg-panel/80 text-fg-2",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
                   STUDIO_LAYER_NAVIGATOR_FOCUS_RING
                 )}
@@ -639,8 +672,8 @@ export const StudioLayerNavigatorItemRow = memo(
                 disabled={readOnly || lockedByGroup || peerBlocked}
                 aria-pressed={effectivelyLocked}
                 className={cn(
-                  "grid size-11 shrink-0 place-items-center rounded transition-colors hover:bg-raised hover:text-fg disabled:opacity-35",
-                  peerBlocked ? "text-bad" : effectivelyLocked ? "text-accent" : "text-fg-3",
+                  "grid size-11 shrink-0 place-items-center rounded transition-colors hover:bg-raised hover:text-fg disabled:opacity-75",
+                  peerBlocked ? "text-bad" : effectivelyLocked ? "bg-accent-soft/35 text-accent" : "text-fg-2",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
                   STUDIO_LAYER_NAVIGATOR_FOCUS_RING
                 )}
@@ -682,17 +715,18 @@ export const StudioLayerNavigatorItemRow = memo(
                   stableHandlers.onSetItemOpacity(item.id, next / 100);
                 }}
                 className={cn(
-                  "grid h-11 min-w-11 shrink-0 place-items-center rounded text-xs font-bold tabular-nums text-fg-3 transition-colors hover:bg-raised hover:text-fg",
+                  "grid h-11 min-w-11 shrink-0 place-items-center rounded px-1 text-xs font-bold tabular-nums text-fg-2 transition-colors hover:bg-raised hover:text-fg",
+                  (readOnly || effectivelyLocked || peerBlocked) && "opacity-75",
                   // 불투명도 숫자는 '선택 항목' 탭에도 있어, 이름이 잘릴 만큼 좁으면 먼저 접는다.
                   "@max-[20.25rem]/layerrow:hidden",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
                   STUDIO_LAYER_NAVIGATOR_FOCUS_RING
                 )}
               >
-                <span aria-hidden>{opacityPercent}</span>
+                <span aria-hidden data-studio-layer-opacity-value="true" className="tabular-nums">{opacityPercent}%</span>
               </StudioInlineScrubber>
               <button type="button" tabIndex={-1} data-layer-row-control data-studio-layer-row-action="menu" onClick={(event) => { event.stopPropagation(); stableHandlers.onOpenItemActionMenu(event, item.id); }} aria-haspopup="dialog" aria-expanded={actionOpen} aria-controls={actionPopoverId} aria-label={named("{name} 레이어 작업", "Actions for {name}")}
-                className={cn("grid size-11 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
+                className={cn("grid size-11 shrink-0 place-items-center rounded text-fg-2 transition-colors hover:bg-raised hover:text-fg", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
               >
                 <MoreHorizontal size={15} />
               </button>

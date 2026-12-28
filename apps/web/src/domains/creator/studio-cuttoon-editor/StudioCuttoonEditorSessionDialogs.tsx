@@ -5,7 +5,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { useStudioAppliedFilterIntent } from "../filter/studio-applied-filter-context";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { isEffectivelyLocked } from "../layer/layers";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
@@ -32,7 +32,6 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
     currentPageIdRef,
     currentStudioFilterPageRasterContext,
     elementById,
-    error,
     groups,
     isLatestLayerContentMutationLocked,
     pagesHiRef,
@@ -61,6 +60,10 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
     studioLayerLiftUiRef,
     studioRootRef,
   } = s;
+  const [filterApplyError, setFilterApplyError] = useState<{ sessionId: number; message: string } | null>(null);
+  function reportFilterApplyError(sessionId: number, message: string) {
+    if (sessionId === studioFilterSessionIdRef.current) setFilterApplyError({ sessionId, message });
+  }
   // 필터 갤러리는 단일 필터와 같은 세션 계약을 받는 별도 대화상자다(효과 스택 편집).
   const StudioFilterDialog = studioFilterSession?.kind === "filter-gallery" ? StudioFilterGalleryDialog : StudioSingleFilterDialog;
   const replacementSourceId = studioFilterSession?.target === "page-composite"
@@ -91,7 +94,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
               ? { mutationLockReason: studioFilterDialogMutationLockReason }
               : {})}
             applying={studioFilterApplying}
-            applicationError={error}
+            applicationError={filterApplyError?.sessionId === studioFilterSession.id ? filterApplyError.message : null}
             selectionAvailable={
               studioFilterSession.target === "image" && !!studioFilterSession.selection
             }
@@ -113,11 +116,17 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
               );
             }}
             onApply={async (patch, draft, applicationScope) => {
-              if (studioFilterApplyBusyRef.current) return;
-              setError(null);
+              if (studioFilterApplyBusyRef.current || studioFilterSession.id !== studioFilterSessionIdRef.current) return;
+              setFilterApplyError(null);
+              const reportError = (message: string) => reportFilterApplyError(studioFilterSession.id, message);
+              const reportRejectedMutation = () => reportError(studioFilterDialogMutationLockReason
+                ?? bt("필터를 적용하지 못했어요. 편집 잠금이나 원고 상태를 확인해 주세요.", "Could not apply the filter. Check editing locks and manuscript status."));
               if (studioFilterSession.target === "image") {
                 if (applicationScope === "whole") {
-                  if (!patchEl(studioFilterSession.elementId, patch as Partial<El>)) return;
+                  if (!patchEl(studioFilterSession.elementId, patch as Partial<El>)) {
+                    reportRejectedMutation();
+                    return;
+                  }
                   const target = elementById.get(studioFilterSession.elementId);
                   if (target?.type === "image") watchAppliedFilter?.({ ...target, ...patch });
                   setStudioFilterPreview(null);
@@ -128,12 +137,12 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                 }
                 const selection = studioFilterSession.selection;
                 if (!selection) {
-                  setError(editorShellStatusText("studio.editorShellStatus.session.filterSelectAreaFirst", "필터를 적용할 픽셀 영역을 먼저 선택하세요."));
+                  reportError(editorShellStatusText("studio.editorShellStatus.session.filterSelectAreaFirst", "필터를 적용할 픽셀 영역을 먼저 선택하세요."));
                   return;
                 }
                 const target = elementById.get(studioFilterSession.elementId);
                 if (!target || target.type !== "image") {
-                  setError(editorShellStatusText("studio.editorShellStatus.session.filterTargetMissing", "필터 대상 이미지가 현재 페이지에 없어요. 다시 선택해 주세요."));
+                  reportError(editorShellStatusText("studio.editorShellStatus.session.filterTargetMissing", "필터 대상 이미지가 현재 페이지에 없어요. 다시 선택해 주세요."));
                   return;
                 }
                 const applySessionId = studioFilterSession.id;
@@ -165,7 +174,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                       activeSurfaceReviewLocked || isEffectivelyLocked(target, groups),
                   });
                   if (!result.ok) {
-                    setError(result.message);
+                    reportError(result.message);
                     return;
                   }
                   const committed = commitStudioSelectionFilterMaskTransaction(
@@ -175,11 +184,10 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                       transaction.patch as Partial<El>,
                     ),
                   );
-                  if (!committed) return;
+                  if (!committed) { reportRejectedMutation(); return; }
                   watchAppliedFilter?.({ ...target, ...result.transaction.patch });
                   setStudioFilterPreview(null);
                   setLastStudioFilterDraft(draft);
-                  setError(null);
                   setStudioFilterSession(null);
                   announceDrawingShortcut(
                     applicationScope === "inside"
@@ -187,7 +195,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                       : "필터를 선택 밖에 적용하고 마스크로 저장했어요",
                   );
                 } catch (selectionFilterError) {
-                  setError(
+                  reportError(
                     selectionFilterError instanceof Error
                       ? selectionFilterError.message
                       : editorShellStatusText("studio.editorShellStatus.session.filterMaskCreateFailed", "선택 영역 필터 마스크를 만들지 못했어요."),
@@ -254,7 +262,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                   closeStudioFilterDialog();
                   return;
                 }
-                if (!commit(applied.elements, undefined, studioFilterSession.pageId)) return;
+                if (!commit(applied.elements, undefined, studioFilterSession.pageId)) { reportRejectedMutation(); return; }
                 setMarqueeIds([]);
                 setSelectedId(composite.id);
                 watchAppliedFilter?.(composite);
@@ -262,12 +270,11 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                 setStudioFilterPreview(null);
                 setLastStudioFilterDraft(draft);
                 setStudioFilterSession(null);
-                setError(null);
                 announceDrawingShortcut(replacementSourceId
                   ? bt("선택한 레이어에 필터를 적용했어요. 원본 레이어는 숨겨 두었어요.", "Filter applied to the selected layer. The original layer is hidden.")
                   : "원본을 보존한 페이지 필터 레이어를 추가했어요");
               } catch (filterApplyError) {
-                setError(
+                reportError(
                   filterApplyError instanceof Error
                     ? (resolveRasterError?.(filterApplyError) ?? filterApplyError.message)
                     : editorShellStatusText("studio.editorShellStatus.session.filterLayerApplyFailed", "페이지 필터 레이어를 적용하지 못했어요.")

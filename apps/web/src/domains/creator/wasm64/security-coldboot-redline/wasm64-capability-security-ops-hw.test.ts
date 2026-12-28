@@ -133,8 +133,10 @@ describe("Pillar D (#14~#17): 양자내성 서명 · 적대적 방어막 · 서�
     expect(badContent.valid).toBe(false);
     expect(badContent.contentDigestValid).toBe(false);
 
+    // 끝을 고정된 값으로 덮으면 원본과 같을 수 있다. 두 검증 모두 첫 바이트가 다른 입력을 만든다.
+    const changedSignature = (value: string) => (value.startsWith("A") ? "B" : "A") + value.slice(1);
     const badEcdsa = await verifyHybridPostQuantumProvenance(
-      { ...seal, ecdsaSignatureBase64Url: `${seal.ecdsaSignatureBase64Url.slice(0, -2)}AA` },
+      { ...seal, ecdsaSignatureBase64Url: changedSignature(seal.ecdsaSignatureBase64Url) },
       sample,
     );
     expect(badEcdsa.valid).toBe(false);
@@ -146,7 +148,7 @@ describe("Pillar D (#14~#17): 양자내성 서명 · 적대적 방어막 · 서�
         ...seal,
         wotsSignature: {
           ...seal.wotsSignature,
-          signatureBytesBase64Url: `${seal.wotsSignature.signatureBytesBase64Url.slice(0, -4)}AAAA`,
+          signatureBytesBase64Url: changedSignature(seal.wotsSignature.signatureBytesBase64Url),
         },
       },
       sample,

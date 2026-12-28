@@ -241,6 +241,10 @@ export function StudioModeProjectCreatePage() {
         : !auxiliary && effectiveStartPoint === "idea" ? bt("다음: 이야기 기획", "Next: story planning")
           : !auxiliary && effectiveStartPoint === "script" ? bt("다음: 대본 작성", "Next: script writing")
             : bt("다음: 편집기", "Next: editor");
+  const chosenStartNeedsOwnLanding = structuredWebtoon
+    || Boolean(auxiliary)
+    || effectiveStartPoint === "files"
+    || (lane === "idea" && (effectiveStartPoint === "idea" || effectiveStartPoint === "script"));
   function focusCanvasSize() {
     if (advancedSettingsRef.current) advancedSettingsRef.current.open = true;
     stepFlow.goTo(2, sizeError?.field === "height" ? CANVAS_HEIGHT_INPUT_ID : CANVAS_WIDTH_INPUT_ID);
@@ -296,6 +300,7 @@ export function StudioModeProjectCreatePage() {
 
   function chooseStartPoint(next: StudioCreateStartChoice) {
     setActiveQuickPresetId(null);
+    setError(null);
     if (next === "editor") {
       syncStartPointSelection("idea", supportsProductionPlan, entryLane === "template" ? "template" : "blank");
     } else {
@@ -363,7 +368,7 @@ export function StudioModeProjectCreatePage() {
       });
       if (materialDrop) { clearMaterialDrop(); setMaterialDrop(null); }
 
-      if (options?.immediateEditor) {
+      if (options?.immediateEditor && !chosenStartNeedsOwnLanding) {
         const launchHref = hrefWithFormat(buildStudioModeLaunchHref(result, modePlan), format.id);
         navigate(threeCutRemixBlueprint ? `${launchHref}${launchHref.includes("?") ? "&" : "?"}tool=fresh-ideas` : launchHref);
         return true;
@@ -477,10 +482,14 @@ export function StudioModeProjectCreatePage() {
                   targetTitle={targetTitle}
                   width={documentWidth}
                   height={documentHeight}
-                  nextStepLabel={nextStepLabel}
+                  nextStepLabel={chosenStartNeedsOwnLanding ? nextStepLabel : bt("바로 편집기에서 시작하거나 이름을 정해요", "Start in the editor now or name your work next")}
+                  immediateLabel={chosenStartNeedsOwnLanding ? bt("바로 시작", "Start now") : undefined}
                   ready={titleReady && sizeReady}
+                  creating={creating}
+                  error={error}
+                  blockedReason={!titleReady ? bt("프로젝트 이름을 입력해 주세요.", "Enter a project name.") : sizeReason}
                   onStep={stepFlow.goTo}
-                  onJumpToReview={returnToReview}
+                  onImmediateDraw={() => { create({ immediateEditor: true }); }}
                 />
               )}
             />
@@ -519,12 +528,12 @@ export function StudioModeProjectCreatePage() {
                     aria-describedby={!titleReady ? "studio-create-name-step-reason" : undefined}
                     value={title}
                     maxLength={STUDIO_PROJECT_TITLE_MAX_LENGTH}
-                    onChange={(event) => { setActiveQuickPresetId(null); setTitle(event.target.value); setTitleEdited(true); }}
+                    onChange={(event) => { setActiveQuickPresetId(null); setError(null); setTitle(event.target.value); setTitleEdited(true); }}
                     className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
                   />
                 </label>
                 {!titleReady ? <p id="studio-create-name-step-reason" role="alert" className="mt-2 text-sm text-danger">{bt("프로젝트 이름을 입력해 주세요.", "Enter a project name.")}</p> : null}
-                <StudioCreateSampleTitleRow onSelectTitle={(sample) => { setActiveQuickPresetId(null); setTitle(sample); setTitleEdited(true); }} />
+                <StudioCreateSampleTitleRow onSelectTitle={(sample) => { setActiveQuickPresetId(null); setError(null); setTitle(sample); setTitleEdited(true); }} />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-fg-2" htmlFor="studio-mode-template">
@@ -533,7 +542,7 @@ export function StudioModeProjectCreatePage() {
                     id="studio-mode-template"
                     aria-label={bt("시작 템플릿", "Starting template")}
                     value={selectedTemplateId}
-                    onChange={(event) => { setActiveQuickPresetId(null); setTemplateId(event.target.value); setSizeOverride(null); }}
+                    onChange={(event) => { setActiveQuickPresetId(null); setError(null); setTemplateId(event.target.value); setSizeOverride(null); }}
                     className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
                   >
                     {(auxiliary ? auxiliaryTemplates : format.templates).map((option) => (
@@ -555,7 +564,7 @@ export function StudioModeProjectCreatePage() {
                         type="button"
                         aria-pressed={active}
                         data-studio-canvas-preset={option.id}
-                        onClick={() => { setActiveQuickPresetId(null); setTemplateId(option.id); setSizeOverride(null); }}
+                        onClick={() => { setActiveQuickPresetId(null); setError(null); setTemplateId(option.id); setSizeOverride(null); }}
                         className={active
                           ? "min-h-11 rounded-xl border border-accent bg-accent-soft px-2.5 py-2 text-left text-xs font-semibold text-accent transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
                           : "min-h-11 rounded-xl border border-line bg-panel px-2.5 py-2 text-left text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"}
@@ -584,7 +593,7 @@ export function StudioModeProjectCreatePage() {
               </button>
             </div>
             {!sizeReady ? <p id="studio-create-size-step-reason" role="alert" className="mt-3 text-sm text-danger [word-break:keep-all]">{sizeReason}</p> : null}
-            {error ? <p role="alert" className="mt-3 text-sm text-danger [word-break:keep-all]">{error}</p> : null}
+            {error ? <p role="alert" data-studio-create-error="true" className="mt-3 text-sm text-danger [word-break:keep-all]">{error}</p> : null}
           </FormStepSection>
           <details ref={advancedSettingsRef} className="mt-4 rounded-3xl border border-line bg-card p-4 sm:p-5" data-studio-create-advanced="true">
             <summary className="studio-create-disclosure-summary min-h-12 cursor-pointer rounded-xl text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -611,7 +620,7 @@ export function StudioModeProjectCreatePage() {
                     min={1} max={CANVAS_WIDTH_MAX} step={1} value={sizeOverride?.width ?? String(modePlan.document.width)}
                     aria-invalid={sizeError?.field === "width" || undefined}
                     aria-describedby={sizeError?.field === "width" ? "studio-create-size-step-reason" : undefined}
-                    onChange={(event) => { setActiveQuickPresetId(null); setSizeOverride({ width: event.target.value, height: sizeOverride?.height ?? String(modePlan.document.height) }); }}
+                    onChange={(event) => { setActiveQuickPresetId(null); setError(null); setSizeOverride({ width: event.target.value, height: sizeOverride?.height ?? String(modePlan.document.height) }); }}
                     className="mt-2 min-h-11 w-36 rounded-xl border border-line bg-panel px-3 text-sm font-semibold tabular-nums text-fg outline-none focus:border-accent"
                   />
                 </label>
@@ -623,14 +632,14 @@ export function StudioModeProjectCreatePage() {
                     min={1} step={1} value={sizeOverride?.height ?? String(modePlan.document.height)}
                     aria-invalid={sizeError?.field === "height" || undefined}
                     aria-describedby={sizeError?.field === "height" ? "studio-create-size-step-reason" : undefined}
-                    onChange={(event) => { setActiveQuickPresetId(null); setSizeOverride({ width: sizeOverride?.width ?? String(modePlan.document.width), height: event.target.value }); }}
+                    onChange={(event) => { setActiveQuickPresetId(null); setError(null); setSizeOverride({ width: sizeOverride?.width ?? String(modePlan.document.width), height: event.target.value }); }}
                     className="mt-2 min-h-11 w-36 rounded-xl border border-line bg-panel px-3 text-sm font-semibold tabular-nums text-fg outline-none focus:border-accent"
                   />
                 </label>
                 {sizeOverride ? (
                   <button
                     type="button"
-                    onClick={() => setSizeOverride(null)}
+                    onClick={() => { setError(null); setSizeOverride(null); }}
                     className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     {bt("템플릿 크기로 되돌리기", "Reset to template size")}

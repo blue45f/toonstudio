@@ -8,6 +8,7 @@ import {
   studioTemplateById,
 } from "../project/template-catalog";
 import { updateStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
+import { initialScriptPanels } from "../planning/story-panel-source";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 const STUDIO_TEMPLATE_APPLIED_EVENT = "toonspectrum:studio-template-applied";
@@ -18,7 +19,7 @@ function currentProjectIdentity(pathname: string): string {
   if (studioIndex < 0) return "draft";
   const scope = segments[studioIndex + 1];
   const identity = segments[studioIndex + 2];
-  if ((scope === "work" || scope === "draft") && identity) {
+  if ((scope === "work" || scope === "draft" || scope === "p") && identity) {
     try {
       return decodeURIComponent(identity);
     } catch {
@@ -115,7 +116,11 @@ function appliedStoryBeats(templateId: string) {
  * project feature suite and emits one semantic event so canvas-specific adapters can add their own
  * layer structure without introducing another template authority.
  */
-export function StudioTemplateHandoffHost() {
+export function StudioTemplateHandoffHost({
+  projectId: explicitProjectId = null,
+}: {
+  readonly projectId?: string | null;
+} = {}) {
   const [appliedTitle, setAppliedTitle] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
@@ -131,14 +136,14 @@ export function StudioTemplateHandoffHost() {
       window.localStorage.removeItem(STUDIO_TEMPLATE_HANDOFF_KEY);
       return;
     }
-    const projectId = currentProjectIdentity(window.location.pathname);
+    const projectId = explicitProjectId?.trim() || currentProjectIdentity(window.location.pathname);
     const storyBeats = appliedStoryBeats(template.id);
     updateStudioProjectFeatureSuite(
       window.localStorage,
       projectId,
       (current) => ({
         ...current,
-        storyBeats: storyBeats ?? current.storyBeats,
+        storyBeats: storyBeats ? initialScriptPanels(storyBeats) : current.storyBeats,
         design: {
           ...current.design,
           template: template.definition,
@@ -158,7 +163,7 @@ export function StudioTemplateHandoffHost() {
     }));
     window.localStorage.removeItem(STUDIO_TEMPLATE_HANDOFF_KEY);
     setAppliedTitle(template.titleKo);
-  }, [handoff]);
+  }, [explicitProjectId, handoff]);
 
   if (!appliedTitle || dismissed) return null;
   return (

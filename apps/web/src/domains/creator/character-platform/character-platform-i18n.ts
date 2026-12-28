@@ -47,6 +47,7 @@ registerI18nLocaleEntries("ko", {
   "studio.character.groom.lockRearHint": "캐릭터를 옆이나 뒤로 돌려 뒷머리를 확인해 보세요.",
   "studio.character.groom.lockFocus": "제어점 좌표",
   "studio.character.groom.lockRedo": "다시 실행",
+  "studio.character.groom.previewControl": "미리보기에서 조절할 값",
 });
 
 registerI18nLocaleEntries("en", {
@@ -83,4 +84,5 @@ registerI18nLocaleEntries("en", {
   "studio.character.groom.lockRearHint": "Turn the character to the side or back to check the strand.",
   "studio.character.groom.lockFocus": "Control point coordinates",
   "studio.character.groom.lockRedo": "Redo",
+  "studio.character.groom.previewControl": "Adjust in preview",
 });

@@ -18,8 +18,13 @@ export interface StudioBg3dWorkbenchInsertionOptions extends StudioBg3dGenerated
   readonly selectAllInserted?: boolean;
 }
 
+export interface StudioBg3dSetSpace {
+  readonly freeNodes: number;
+  readonly occupied: readonly BgPrimitive[];
+}
+
 export type StudioBg3dAddGeneratedParts = (
-  buildParts: (count: number, view: StudioBg3dCameraSettings) => BgPrimitive[],
+  buildParts: (count: number, view: StudioBg3dCameraSettings, space?: StudioBg3dSetSpace) => BgPrimitive[],
   options?: StudioBg3dGeneratedPartsOptions,
 ) => BgPrimitive[] | false;
 

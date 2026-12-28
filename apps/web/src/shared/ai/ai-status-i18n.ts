@@ -16,7 +16,8 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "shared.aiStatus.settings.threeDMemory": "3D 개인 키는 현재 탭 메모리에서만 사용해요. 탭을 닫거나 로그아웃하면 잠겨요.",
+  "shared.aiStatus.settings.threeDMemory": "3D 개인 키는 현재 화면의 메모리에서만 사용해요. 화면을 새로 열거나 로그아웃하면 지워져요. 캔버스에서는 AI 3D 탭에서 바로 입력하세요.",
+  "shared.aiStatus.settings.modelPhotoAccess": "VARCO Studio 또는 NC OpenAPI에서 발급한 키를 입력하고, AI 3D에서 발급처를 선택하세요. MCP로 만든 모델은 키 없이 GLB 파일로 가져올 수 있어요.",
   "shared.aiStatus.settings.tripoCreditChannel": "Tripo API는 개발자 잔액을 사용해요. Studio 구독 크레딧은 Tripo Studio MCP에서 사용하세요. Meshy Agent 전용 크레딧은 Meshy Agent나 Desktop에서 사용하고, 완성된 GLB를 가져오세요.",
   "shared.aiStatus.privacy.connectionSaved": "연결 정보를 저장했어요. 데이터 처리 확인이 필요해요.",
   "shared.aiStatus.privacy.keySaved": "키 저장 완료",
@@ -51,7 +52,8 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
-  "shared.aiStatus.settings.threeDMemory": "3D personal keys stay in memory in this tab. Closing the tab or signing out locks them.",
+  "shared.aiStatus.settings.threeDMemory": "3D keys stay in memory on this page. Reloading or signing out clears them. On the canvas, enter your key in the AI 3D tab.",
+  "shared.aiStatus.settings.modelPhotoAccess": "Enter a key issued by VARCO Studio or NC OpenAPI and select its issuer in AI 3D. To use a model made with MCP, import the GLB file without a key.",
   "shared.aiStatus.settings.tripoCreditChannel": "Tripo API uses the Developer balance; Studio subscription credits work in Tripo Studio MCP. Use Meshy Agent credits in Meshy Agent or Desktop, then import the completed GLB.",
   "shared.aiStatus.privacy.connectionSaved": "Connection saved. Data handling settings still need review.",
   "shared.aiStatus.privacy.keySaved": "key saved",

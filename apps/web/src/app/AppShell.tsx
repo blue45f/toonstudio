@@ -1,8 +1,7 @@
-import { type ReactNode, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { afterPublicFirstPaint } from "./after-public-first-paint";
-import { RouteEnterMotion } from "./RouteEnterMotion";
 import { RouteScrollRestoration } from "./RouteScrollRestoration";
 import { AppRouter } from "./routes/AppRouter";
 import { protectedCampusOmitsChrome, resolveShellChrome, usesFloatingServiceNotice } from "./shell-chrome-policy";
@@ -57,10 +56,33 @@ const CommandPaletteHost = lazyRetry(
 const ServiceCapabilityRuntime = lazy(() => afterPublicFirstPaint(() => import("@/app/service-state/ServiceCapabilityRuntime").then((m) => ({ default: m.ServiceCapabilityRuntime }))));
 const ServiceDegradedBanner = lazy(() => afterPublicFirstPaint(() => import("@/app/service-state/ServiceDegradedBanner").then((m) => ({ default: m.ServiceDegradedBanner }))));
 const AmbientExperienceHost = lazy(() => afterPublicFirstPaint(() => import("@/shared/ambient/AmbientExperienceHost").then((m) => ({ default: m.AmbientExperienceHost }))));
-const PwaInstallShowcaseHost = lazy(() => afterPublicFirstPaint(() => import("@/shared/pwa/PwaInstallShowcaseHost").then((m) => ({ default: m.PwaInstallShowcaseHost }))));
+const loadPwaShowcase = () => import("@/shared/pwa/PwaInstallShowcaseHost").then((m) => ({ default: m.PwaInstallShowcaseHost }));
+const PwaInstallShowcaseHost = lazy(() => afterPublicFirstPaint(loadPwaShowcase));
 const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/StudioPwaFileOpenNotice"));
 const PwaConnectionPulse = lazy(() => import("@/shared/pwa/PwaConnectionPulse").then((m) => ({ default: m.PwaConnectionPulse })));
+const RouteEnterMotion = lazy(() => afterPublicFirstPaint(() => import("./RouteEnterMotion").then((m) => ({ default: m.RouteEnterMotion }))));
+const GlobalNoticeBudgetBridge = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/site-experience/GlobalNoticeBudgetBridge").then((m) => ({ default: m.GlobalNoticeBudgetBridge }))));
 const SiteConnectionNotice = lazy(() => import("@/shared/components/site-experience/SiteConnectionNotice").then((m) => ({ default: m.SiteConnectionNotice })));
+
+const PWA_SHOWCASE_EVENT = "toonstudio:open-install-showcase";
+function DeferredStudioPwaInstallShowcase({ studioEditor }: { readonly studioEditor: boolean }) {
+  const [mounted, setMounted] = useState(!studioEditor);
+  const [Host, setHost] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    if (!studioEditor) { setMounted(true); return; }
+    if (mounted || Host || typeof window === "undefined") return;
+    let alive = true;
+    const onOpen = () => void loadPwaShowcase().then(
+      (m) => { if (alive) setHost(() => m.default); },
+      () => { if (alive) window.addEventListener(PWA_SHOWCASE_EVENT, onOpen, { once: true }); },
+    );
+    window.addEventListener(PWA_SHOWCASE_EVENT, onOpen, { once: true });
+    return () => { alive = false; window.removeEventListener(PWA_SHOWCASE_EVENT, onOpen); };
+  }, [Host, mounted, studioEditor]);
+  useEffect(() => { if (!mounted && Host) window.dispatchEvent(new CustomEvent(PWA_SHOWCASE_EVENT)); }, [Host, mounted]);
+  if (mounted) return <Suspense fallback={null}><PwaInstallShowcaseHost /></Suspense>;
+  return Host ? <Host /> : null;
+}
 
 /** 공개 셸 본문 맨 위의 알림 한 줄 자리(첫 방문 베타 안내). 작업공간은 자기 본문 칸에 따로 둔다. */
 const registerShellNoticeSlot = (element: HTMLDivElement | null) => setTopNoticeSlot("shell", element);
@@ -378,15 +400,16 @@ export function AppShell({
       <AccountNudgeHost />
       <AuthModalRequestHost />
       {pwaInstallPromptAllowed ? (
-        <Suspense fallback={null}><PwaInstallShowcaseHost /></Suspense>
+        <DeferredStudioPwaInstallShowcase studioEditor={studioEditor} />
       ) : null}
       <Suspense fallback={null}><PwaConnectionPulse /></Suspense>
+      <Suspense fallback={null}><GlobalNoticeBudgetBridge /></Suspense>
       <Suspense fallback={null}>{typeof window !== "undefined" && "launchQueue" in window && <StudioPwaFileNotice />}</Suspense>
       {showGlobalOverlays && !immersiveVirtualExperience && isCreatorOnboardingEntry(pathname, search) ? (
         <Suspense fallback={null}><CreatorAdaptiveOnboardingGate /></Suspense>
       ) : null}
       <RouteScrollRestoration />
-      <RouteEnterMotion enabled={!immersiveVirtualExperience && !immersiveReader} />
+      {!immersiveVirtualExperience && !immersiveReader ? <Suspense fallback={null}><RouteEnterMotion enabled /></Suspense> : null}
       <CreatorContinuityTracker />
       <SiteExperienceFrame enabled={enhancedSite}>
         {/* main의 형제로 두어 콘텐츠 뒤(음수 z-index) 배경에만 그린다. */}

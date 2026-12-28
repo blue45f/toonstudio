@@ -14,6 +14,7 @@
  * 되돌리고, 표정 · 시맨틱 모프에 묶인 모프 영향도는 0 에서 시작한다. 그래서 카드는 자세 · 시선 · 표정 · 미리보기와
  * 상관없이 같은 조건에서 그려진다.
  */
+import { VRMExpression, VRMExpressionManager, VRMExpressionMorphTargetBind, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
 import * as THREE from "three";
 
 import { isCharacterEyeHighlightOverlay } from "../runtime/character-eye-highlight-surfaces";
@@ -36,7 +37,6 @@ import { applyCharacterIrisTint } from "./character-sculpt-iris-tint";
 import type { CharacterFaceRenderState } from "./character-face-render-plan";
 import type { CharacterFaceControllerReader } from "./character-face-render-source";
 import type { AvatarForgeFaceParams } from "../../vrm/studio-vrm-avatar-forge";
-import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
 /** 머리 본 아래 본이 지배하는 피부 정점이 이만큼은 있어야 머리 메시로 본다(목 경계의 흩어진 정점 무시). */
 const HEAD_MIN_VERTICES = 8;
@@ -50,11 +50,6 @@ interface MorphSlot {
   readonly index: number;
 }
 
-interface ExpressionBinding {
-  readonly isBinary: boolean;
-  readonly binds: readonly (MorphSlot & { readonly weight: number })[];
-}
-
 export interface CharacterFaceHeadClone {
   /** 복제한 `vrm.scene`. 렌더 장면에 붙여 쓴다. */
   readonly root: THREE.Object3D;
@@ -66,8 +61,10 @@ export interface CharacterFaceHeadClone {
   readonly landmarks: CharacterFaceLandmarks;
   /** 복제 메시와 그 라이브 원본(재질 스타일 비교 · 다시 복제용). */
   readonly meshPairs: ReadonlyMap<THREE.SkinnedMesh, THREE.SkinnedMesh>;
-  readonly expressions: ReadonlyMap<string, ExpressionBinding>;
-  /** 렌더마다 0 으로 돌리는 모프 칸(표정 · 모델 고유 시맨틱 셰이프키). */
+  readonly expressionManager: VRMExpressionManager;
+  /** 머리 모프를 직접 움직이는 표정만 카드로 지원한다. */
+  readonly expressions: ReadonlyMap<string, VRMExpression>;
+  /** 렌더마다 0 으로 돌리는 모델 고유 시맨틱 셰이프키 칸. */
   readonly resetSlots: readonly MorphSlot[];
   /** 정점 수(측정 보고용). */
   readonly vertexCount: number;
@@ -169,6 +166,38 @@ function readLiveFaceScale(reader: CharacterFaceControllerReader | null): Studio
   return scale && scale.length === 3 && scale.every((value) => Number.isFinite(value) && value > 0)
     ? [scale[0], scale[1], scale[2]]
     : null;
+}
+
+/** SDK의 manager.clone()은 라이브 표정과 바인드를 공유하므로 복제 메시만 가리키도록 새로 만든다. */
+function cloneHeadExpressions(source: VRM["expressionManager"], meshPairs: CharacterFaceHeadClone["meshPairs"]) {
+  const expressionManager = new VRMExpressionManager();
+  const expressions = new Map<string, VRMExpression>();
+  if (!source) return { expressionManager, expressions };
+
+  expressionManager.blinkExpressionNames = [...source.blinkExpressionNames];
+  expressionManager.mouthExpressionNames = [...source.mouthExpressionNames];
+  expressionManager.lookAtExpressionNames = [...source.lookAtExpressionNames];
+  const bySource = new Map<THREE.Mesh, THREE.Mesh>();
+  for (const [mesh, live] of meshPairs) bySource.set(live, mesh);
+  for (const live of source.expressions) {
+    const expression = new VRMExpression(live.expressionName);
+    expression.isBinary = live.isBinary;
+    expression.overrideBlink = live.overrideBlink;
+    expression.overrideMouth = live.overrideMouth;
+    expression.overrideLookAt = live.overrideLookAt;
+    for (const bind of live.binds) {
+      if (!(bind instanceof VRMExpressionMorphTargetBind)) continue;
+      const { index, weight } = bind;
+      const primitives = bind.primitives.map((mesh) => bySource.get(mesh))
+        .filter((mesh): mesh is THREE.Mesh => mesh?.morphTargetInfluences?.[index] !== undefined);
+      if (primitives.length) expression.addBind(new VRMExpressionMorphTargetBind({ primitives, index, weight }));
+    }
+    // 직접 움직일 모프가 없는 표정도 깜박임 · 입 · 시선을 억제할 수 있다.
+    expressionManager.registerExpression(expression);
+    if (expression.binds.length) expressions.set(expression.expressionName, expression);
+  }
+  expressionManager.update();
+  return { expressionManager, expressions };
 }
 
 function eyeRegionBox(meshes: readonly THREE.SkinnedMesh[], head: THREE.Object3D): CharacterFaceEyeBox | null {
@@ -354,22 +383,8 @@ export function buildCharacterFaceHeadClone(vrm: VRM, faceController: CharacterF
   };
 
   // 표정에 묶인 모프 칸(복제 메시로 옮김)과 모델 고유 시맨틱 셰이프키 칸은 렌더마다 0 에서 시작한다.
-  const expressions = new Map<string, ExpressionBinding>();
+  const { expressionManager, expressions } = cloneHeadExpressions(vrm.expressionManager, meshPairs);
   const resetSlots: MorphSlot[] = [];
-  for (const expression of vrm.expressionManager?.expressions ?? []) {
-    const binds: (MorphSlot & { readonly weight: number })[] = [];
-    for (const bind of expression.binds) {
-      const morph = bind as Partial<{ readonly primitives: readonly THREE.Mesh[]; readonly index: number; readonly weight: number }>;
-      if (!Array.isArray(morph.primitives) || typeof morph.index !== "number") continue;
-      for (const primitive of morph.primitives) {
-        const mesh = lookup.get(primitive) as THREE.Mesh | undefined;
-        if (!mesh?.morphTargetInfluences || morph.index >= mesh.morphTargetInfluences.length) continue;
-        binds.push({ mesh, index: morph.index, weight: typeof morph.weight === "number" ? morph.weight : 1 });
-        resetSlots.push({ mesh, index: morph.index });
-      }
-    }
-    if (binds.length > 0) expressions.set(expression.expressionName, { isBinary: expression.isBinary, binds });
-  }
   const nativeTargets = new Set(inspectStudioVrmSemanticFaceMorphProfile(target).controls
     .flatMap((control) => (control.provider === "native-morph" ? control.targetNames : [])));
   for (const mesh of meshPairs.keys()) {
@@ -397,6 +412,7 @@ export function buildCharacterFaceHeadClone(vrm: VRM, faceController: CharacterF
       faceController: controller,
       landmarks,
       meshPairs,
+      expressionManager,
       expressions,
       resetSlots,
       vertexCount,
@@ -419,6 +435,8 @@ export function buildCharacterFaceHeadClone(vrm: VRM, faceController: CharacterF
       },
       dispose() {
         controller.dispose();
+        for (const expression of expressionManager.expressions) expressionManager.unregisterExpression(expression);
+        expressions.clear();
         root.removeFromParent();
         for (const mesh of meshPairs.keys()) mesh.geometry.dispose();
         for (const material of materialClones.values()) material.dispose();
@@ -428,6 +446,10 @@ export function buildCharacterFaceHeadClone(vrm: VRM, faceController: CharacterF
           for (const material of materialList(proxy.material)) material.dispose();
         }
         materialClones.clear();
+        skeletons.clear();
+        meshPairs.clear();
+        lookup.clear();
+        resetSlots.length = 0;
       },
     },
   };
@@ -442,26 +464,24 @@ export function applyCharacterFaceHeadScale(clone: CharacterFaceHeadClone, face:
 /**
  * 카드 상태를 복제본에 건다. 라이브 런타임이 머리를 바꾸는 같은 함수들이다 — 얼굴형은 얼굴 컨트롤러, 눈 · 코 · 입 ·
  * 귀 · 홍채 크기는 `applyStudioVrmSemanticFaceMorphs`(모델 셰이프키 + 적응형 조형), 홍채 색은 `applyCharacterIrisTint`,
- * 입 표정 하한은 VRM 표정의 모프 바인드(가중치 × 바인드 가중치). 돌려준 함수가 조형과 배율을 되돌린다.
+ * 표정은 복제본 전용 VRM 표정 관리자가 적용한다. 돌려준 함수가 조형과 표정, 배율을 되돌린다.
  */
 export function applyCharacterFaceHeadState(clone: CharacterFaceHeadClone, state: CharacterFaceRenderState): () => void {
   applyCharacterFaceHeadScale(clone, state.face);
   for (const slot of clone.resetSlots) {
     if (slot.mesh.morphTargetInfluences) slot.mesh.morphTargetInfluences[slot.index] = 0;
   }
+  clone.expressionManager.resetValues();
   for (const [name, weight] of Object.entries(state.expressionWeights)) {
-    const expression = clone.expressions.get(name);
-    if (!expression || !Number.isFinite(weight) || weight <= 0) continue;
-    const applied = expression.isBinary ? (weight > 0.5 ? 1 : 0) : Math.min(1, weight);
-    for (const bind of expression.binds) {
-      const influences = bind.mesh.morphTargetInfluences;
-      if (influences) influences[bind.index] += bind.weight * applied;
-    }
+    if (Number.isFinite(weight) && weight > 0) clone.expressionManager.setValue(name, weight);
   }
+  clone.expressionManager.update();
   const releaseMorphs = applyStudioVrmSemanticFaceMorphs(clone.target, state.semanticMorphs);
   applyCharacterIrisTint(clone.target, state.irisColor);
   return () => {
     releaseMorphs();
+    clone.expressionManager.resetValues();
+    for (const expression of clone.expressions.values()) expression.clearAppliedWeight();
     clone.faceController.release();
     clone.root.updateMatrixWorld(true);
   };

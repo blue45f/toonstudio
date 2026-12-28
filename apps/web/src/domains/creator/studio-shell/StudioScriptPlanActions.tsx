@@ -6,9 +6,11 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 export type ScriptPlanAction = "chapter" | "replace" | "append";
 
 export function StudioScriptPlanActions({
-  current, chapterCount, target, focused, preferAppend, pending, setPending, onApply, onExport, onUndo,
+  current, chapterCount, target, focused, preferAppend, insertBefore, available, pending, setPending, onApply, onExport, onUndo,
 }: {
   readonly current: number;
+  readonly insertBefore: number | null;
+  readonly available: number;
   readonly chapterCount: number;
   readonly target: number | null;
   readonly focused: boolean;
@@ -26,14 +28,25 @@ export function StudioScriptPlanActions({
     : preferAppend ? ["append", "replace"] : ["replace", "append"];
   const labels = {
     chapter: t("이 회차만 다시 나누기", "Replan this chapter"),
-    append: t("기존 계획 뒤에 추가", "Append to current plan"),
+    append: insertBefore === null ? t("기존 계획 뒤에 추가", "Append to current plan")
+      : t("회차 순서대로 추가", "Insert in chapter order"),
     replace: separate ? t("작품 전체 계획 교체", "Replace entire plan")
       : focused ? t("새 컷 계획으로 교체", "Replace with the new plan") : t("컷 계획으로 적용", "Apply as panel plan"),
   };
   const request = (action: ScriptPlanAction) => {
-    if (action === "append" ? chapterCount > 0 : current > 0) setPending(action);
+    if (action === "append" ? chapterCount > 0 || available > 0 : current > 0) setPending(action);
     else onApply(action);
   };
+  const confirmLabel = {
+    chapter: t("이 회차만 교체", "Replace this chapter"),
+    replace: t("확인하고 교체", "Confirm replacement"),
+    append: chapterCount === 0 ? t("새 컷 따로 추가", "Add separate panels") : t("한 번 더 추가", "Append again"),
+  };
+  const appendWarning = chapterCount === 0
+    ? t(`연결할 수 있는 기존 ${available}컷이 있어요. 같은 대본이라면 위에서 컷을 연결하세요. 따로 ${target}컷을 더 넣을까요?`,
+      `${available} existing panels can be linked above. Add ${target} new panels separately?`)
+    : t(`이 회차가 이미 ${chapterCount}컷 있어요. 같은 대본을 ${target}컷으로 한 번 더 붙일까요?`,
+      `This chapter already has ${chapterCount} panels. Append another ${target} from the same script?`);
   return <>
     <div className="mt-4 flex flex-wrap gap-2">
       {actions.map(action => (
@@ -54,17 +67,14 @@ export function StudioScriptPlanActions({
       <p className="text-sm leading-6 text-fg">{pending === "chapter"
         ? t(`이 회차의 ${chapterCount}컷을 ${target}컷으로 다시 나눌까요? 다른 회차 ${current - chapterCount}컷과 원고 그림은 그대로 남아요.`,
           `Replan this chapter from ${chapterCount} to ${target} panels? The other ${current - chapterCount} panels and artwork stay intact.`)
-        : pending === "append"
-          ? t(`이 회차가 이미 ${chapterCount}컷 있어요. 같은 대본을 ${target}컷으로 한 번 더 붙일까요?`,
-            `This chapter already has ${chapterCount} panels. Append another ${target} from the same script?`)
+        : pending === "append" ? appendWarning
           : t(`작품 전체 ${current}컷을 이 대본의 ${target}컷으로 교체할까요? 회차별 대본과 원고 그림은 그대로 남아요.`,
             `Replace all ${current} panels with ${target} from this script? Scripts and artwork stay intact.`)}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
           onClick={() => setPending(null)}>{t("취소", "Cancel")}</button>
         <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={() => onApply(pending)}>
-          {pending === "chapter" ? t("이 회차만 교체", "Replace this chapter")
-            : pending === "append" ? t("한 번 더 추가", "Append again") : t("확인하고 교체", "Confirm replacement")}
+          {confirmLabel[pending]}
         </button>
       </div>
     </div>}

@@ -37,6 +37,8 @@ export function createArchitecturePreview(canvas: HTMLCanvasElement) {
         color: part.color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1,
         shininess: 6 + 80 * (1 - (part.materialOverride?.roughness ?? 0.65)),
         specular: part.materialOverride?.metalness ? 0x777777 : 0x222222,
+        emissive: part.materialOverride?.emissiveColor ?? 0x000000,
+        emissiveIntensity: part.materialOverride?.emissiveIntensity ?? 0,
       });
       materials.push(material);
       const mesh = new THREE.Mesh(shape, material);
@@ -48,7 +50,7 @@ export function createArchitecturePreview(canvas: HTMLCanvasElement) {
     new THREE.Box3().setFromObject(objects, true).getCenter(center);
     source = parts;
   }
-  function draw(parts: readonly BgPrimitive[], degrees: number, top: boolean) {
+  function draw(parts: readonly BgPrimitive[], degrees: number, top: boolean, visible?: ReadonlySet<BgPrimitive>) {
     if (parts !== source) rebuild(parts);
     const angle = degrees * Math.PI / 180;
     const elevation = top ? Math.PI / 2 : Math.PI / 8;
@@ -61,14 +63,18 @@ export function createArchitecturePreview(canvas: HTMLCanvasElement) {
     const bounds = new THREE.Box3();
     const point = new THREE.Vector3();
     const transform = new THREE.Matrix4();
-    for (const mesh of objects.children) {
-      if (!(mesh instanceof THREE.Mesh)) continue;
+    // 방을 돌려 벽이 달라져도 같은 메시와 재질을 유지한다.
+    for (const [index, mesh] of objects.children.entries()) {
+      const part = parts[index];
+      mesh.visible = Boolean(part && (visible ? visible.has(part) : part.visible !== false));
+      if (!mesh.visible || !(mesh instanceof THREE.Mesh)) continue;
       transform.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
       const positions = mesh.geometry.getAttribute("position");
       for (let i = 0; i < positions.count; i++) {
         bounds.expandByPoint(point.fromBufferAttribute(positions, i).applyMatrix4(transform));
       }
     }
+    if (bounds.isEmpty()) { renderer.clear(); return; }
     const mid = bounds.getCenter(point);
     const aspect = canvas.width / canvas.height;
     const half = Math.max((bounds.max.x - bounds.min.x) / aspect, bounds.max.y - bounds.min.y, 0.01) * 0.57;

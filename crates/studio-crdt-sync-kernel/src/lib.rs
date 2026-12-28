@@ -15,7 +15,10 @@ pub mod tsh1_wire;
 pub mod wasm_c_abi;
 mod zigzag_leb128;
 
-use state_digest::{compute_canonical_digest_fnv1a64, CachedDigest, StrokeOrderKey};
+use state_digest::{
+    compute_canonical_digest_fnv1a64, CachedDigest, StrokeOrderKey, StrokeOrderKeyLike,
+    StrokeOrderProbe,
+};
 
 pub use tsh1_wire::{
     crc32_ieee_tsh1, decode_zigzag_leb128_i64, derive_tsh1_stroke_id, encode_raw_tsh1_frame,
@@ -32,6 +35,7 @@ pub use tsh1_wire::{
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::ops::Bound;
 
 /// 64-bit Hybrid Logical Clock 타임스탬프 (물리 시각 48-bit << 16 | 논리 카운터 16-bit).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -287,7 +291,7 @@ impl StudioCrdtDocument {
             timestamp: ts,
             value: value.clone(),
         };
-        self.merge_single_op(op.clone())?;
+        self.merge_single_op_ref(&op);
 
         self.local_undo_stack.push(UndoEntry {
             element_id,
@@ -324,10 +328,6 @@ impl StudioCrdtDocument {
         Ok(applied)
     }
 
-    fn merge_single_op(&mut self, op: CrdtElementOp) -> Result<bool, String> {
-        Ok(self.merge_single_op_ref(&op))
-    }
-
     fn merge_single_op_ref(&mut self, op: &CrdtElementOp) -> bool {
         let sv_entry = self.state_vector.entry(op.timestamp.actor_id).or_insert(0);
         if op.timestamp.packed > *sv_entry {
@@ -349,7 +349,10 @@ impl StudioCrdtDocument {
                     self.tombstone_element_count += 1;
                 }
             }
-            *existing = op.clone();
+            existing.cut_id.clone_from(&op.cut_id);
+            existing.layer_kind = op.layer_kind;
+            existing.timestamp = op.timestamp;
+            existing.value.clone_from(&op.value);
         } else {
             if new_is_live {
                 self.live_element_count += 1;
@@ -391,7 +394,7 @@ impl StudioCrdtDocument {
             mutation_hlc: ts,
             payload_leb128: Some(payload_leb128.clone()),
         };
-        self.merge_single_stroke_op(op.clone());
+        self.merge_single_stroke_op_ref(&op);
         self.local_stroke_undo_stack.push(StrokeUndoEntry {
             stroke_id,
             material_domain_id,
@@ -437,10 +440,6 @@ impl StudioCrdtDocument {
         self.merge_single_stroke_op_ref(op)
     }
 
-    fn merge_single_stroke_op(&mut self, op: HlcStrokeChunkOp) -> bool {
-        self.merge_single_stroke_op_ref(&op)
-    }
-
     fn merge_single_stroke_op_ref(&mut self, op: &HlcStrokeChunkOp) -> bool {
         let sv_entry = self
             .state_vector
@@ -468,11 +467,26 @@ impl StudioCrdtDocument {
                 || existing.fencing_epoch != op.fencing_epoch
                 || existing.creation_hlc != op.creation_hlc;
             if order_changed {
-                let old_key = StrokeOrderKey::from_op(existing);
-                self.stroke_order.remove(&old_key);
+                let old_probe = StrokeOrderProbe {
+                    material_domain_id: existing.material_domain_id.as_str(),
+                    fencing_epoch: existing.fencing_epoch,
+                    creation_hlc: existing.creation_hlc,
+                    stroke_id: existing.stroke_id.as_str(),
+                };
+                self.stroke_order
+                    .remove(&old_probe as &dyn StrokeOrderKeyLike);
                 self.stroke_order.insert(StrokeOrderKey::from_op(op));
             }
-            *existing = op.clone();
+            if existing.material_domain_id != op.material_domain_id {
+                existing
+                    .material_domain_id
+                    .clone_from(&op.material_domain_id);
+            }
+            existing.layer_kind = op.layer_kind;
+            existing.fencing_epoch = op.fencing_epoch;
+            existing.creation_hlc = op.creation_hlc;
+            existing.mutation_hlc = op.mutation_hlc;
+            existing.payload_leb128.clone_from(&op.payload_leb128);
         } else {
             if new_is_live {
                 self.live_stroke_count += 1;
@@ -499,7 +513,7 @@ impl StudioCrdtDocument {
             mutation_hlc: ts,
             payload_leb128: entry.previous_payload.clone(),
         };
-        self.merge_single_stroke_op(op.clone());
+        self.merge_single_stroke_op_ref(&op);
         self.local_stroke_redo_stack.push(entry);
         Some(op)
     }
@@ -517,7 +531,7 @@ impl StudioCrdtDocument {
             mutation_hlc: ts,
             payload_leb128: entry.applied_payload.clone(),
         };
-        self.merge_single_stroke_op(op.clone());
+        self.merge_single_stroke_op_ref(&op);
         self.local_stroke_undo_stack.push(entry);
         Some(op)
     }
@@ -527,17 +541,18 @@ impl StudioCrdtDocument {
         if self.live_stroke_count == 0 {
             return Vec::new();
         }
-        let start = StrokeOrderKey {
-            material_domain_id: material_domain_id.to_string(),
+        let start = StrokeOrderProbe {
+            material_domain_id,
             fencing_epoch: 0,
             creation_hlc: HlcTimestamp {
                 packed: 0,
                 actor_id: 0,
             },
-            stroke_id: String::new(),
+            stroke_id: "",
         };
+        let start_ref: &dyn StrokeOrderKeyLike = &start;
         self.stroke_order
-            .range(start..)
+            .range::<dyn StrokeOrderKeyLike, _>((Bound::Included(start_ref), Bound::Unbounded))
             .take_while(|k| k.material_domain_id == material_domain_id)
             .filter_map(|k| {
                 self.stroke_chunks
@@ -570,7 +585,7 @@ impl StudioCrdtDocument {
             timestamp: ts,
             value: entry.previous_value.clone(),
         };
-        let _ = self.merge_single_op(op.clone());
+        let _ = self.merge_single_op_ref(&op);
         self.local_redo_stack.push(entry);
         Some(op)
     }
@@ -586,24 +601,27 @@ impl StudioCrdtDocument {
             timestamp: ts,
             value: entry.applied_value.clone(),
         };
-        let _ = self.merge_single_op(op.clone());
+        let _ = self.merge_single_op_ref(&op);
         self.local_undo_stack.push(entry);
         Some(op)
     }
 
     /// 상대 피어의 State Vector 이후에 발생한 차분 델타만 추출한다 (네트워크 대역폭 최소화).
     pub fn encode_delta_since(&self, peer_state_vector: &HashMap<u32, u64>) -> Vec<CrdtElementOp> {
-        self.elements
-            .values()
-            .filter(|op| {
-                let seen = peer_state_vector
-                    .get(&op.timestamp.actor_id)
-                    .copied()
-                    .unwrap_or(0);
-                op.timestamp.packed > seen
-            })
-            .cloned()
-            .collect()
+        let mut out = Vec::new();
+        if peer_state_vector.is_empty() {
+            out.reserve(self.elements.len());
+        }
+        for op in self.elements.values() {
+            let seen = peer_state_vector
+                .get(&op.timestamp.actor_id)
+                .copied()
+                .unwrap_or(0);
+            if op.timestamp.packed > seen {
+                out.push(op.clone());
+            }
+        }
+        out
     }
 
     pub fn state_vector(&self) -> &HashMap<u32, u64> {

@@ -223,6 +223,7 @@ describe("ai-quick-blueprint-engine", () => {
 
     const suite = readStudioProjectFeatureSuite(window.localStorage, result.projectId);
     expect(suite?.storyBeats).toHaveLength(6);
+    expect(suite?.storyBeats.every(beat => beat.sourceChapterId === "chapter-1")).toBe(true);
   });
 
   it("서로 다른 작품에 새 초안을 쓰고 이전 작품의 대본·비트를 그대로 다시 읽는다", () => {

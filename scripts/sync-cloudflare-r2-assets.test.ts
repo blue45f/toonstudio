@@ -1,7 +1,10 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
+  renameSync,
   rmSync,
+  statSync,
   truncateSync,
   writeFileSync,
 } from "node:fs";
@@ -150,6 +153,14 @@ describe("R2 업로드 전 저장 예산과 목록 완전성", () => {
 });
 
 describe("Cloudflare R2 large asset synchronization", () => {
+  it("이전 빌드에 남은 개인 참고용 모델을 크기와 관계없이 업로드에서 제외한다", () => {
+    const dist = temporaryDist();
+    smallFile(join(dist, "models/varco3d/figure.glb"), "glb");
+    sparseFile(join(dist, "models/varco3d/room/scene.glb"), CLOUDFLARE_STATIC_MAX_FILE_BYTES + 1);
+    smallFile(join(dist, "models/studio/lamp.glb"), "glb");
+    expect(discoverR2LargeAssets(dist).map((asset) => asset.key)).toEqual(["models/studio/lamp.glb"]);
+  });
+
   it("discovers reviewed oversized assets with the large-asset cache policy", () => {
     const dist = temporaryDist();
     const relativePath = "assets/opencascade.wasm-build123.wasm";
@@ -428,6 +439,66 @@ describe("R2 차분 해싱·캐시·동시성·네트워크 재시도 최적화"
     expect(third.hashedCount).toBe(1);
     expect(third.cacheHits).toBe(0);
     expect(third.localMd5.get("vrm/same.vrm")).not.toBe(sameMd5);
+  });
+
+  it("MD5 캐시는 절대 경로 대신 객체 키를 쓰고 변경·정리할 항목이 없으면 파일을 다시 쓰지 않는다", async () => {
+    const root = temporaryDist();
+    const dist = join(root, "dist-a");
+    const movedDist = join(root, "dist-b");
+    const cachePath = join(root, "r2-md5-cache.json");
+    smallFile(join(dist, "vrm/portable.vrm"), "portable-bytes");
+    const assets = discoverR2LargeAssets(dist);
+    const md5 = await fileMd5(join(dist, "vrm/portable.vrm"));
+    const remote = new Map([["vrm/portable.vrm", { size: 14, etag: md5 }]]);
+
+    const first = await computeCandidateMd5s(assets, remote, { hashConcurrency: 4, hashCachePath: cachePath });
+    expect(first.hashedCount).toBe(1);
+    const cachedDoc = JSON.parse(readFileSync(cachePath, "utf8")) as {
+      schemaVersion: number;
+      bucket: string;
+      entries: Record<string, unknown>;
+    };
+    expect(cachedDoc.bucket).toBe("toonspectrum-public-assets");
+    expect(Object.keys(cachedDoc.entries)).toEqual(["vrm/portable.vrm"]);
+    const initialStat = statSync(cachePath, { bigint: true });
+
+    // 체크아웃 경로가 바뀌어도 같은 파일(동일 inode·stat)이면 객체 키로 캐시 적중하며 파일을 재작성하지 않는다
+    renameSync(dist, movedDist);
+    const movedAssets = discoverR2LargeAssets(movedDist);
+    const second = await computeCandidateMd5s(movedAssets, remote, { hashConcurrency: 4, hashCachePath: cachePath });
+    expect(second.hashedCount).toBe(0);
+    expect(second.cacheHits).toBe(1);
+    const secondStat = statSync(cachePath, { bigint: true });
+    expect(secondStat.ino).toBe(initialStat.ino);
+    expect(secondStat.mtimeNs).toBe(initialStat.mtimeNs);
+
+    // 만료된 캐시 항목(이전 절대 경로 등)이 있으면 toHash=0이어도 캐시를 정리해 다시 쓴다
+    const stalePayload = {
+      schemaVersion: 1,
+      bucket: cachedDoc.bucket,
+      entries: {
+        ...cachedDoc.entries,
+        "/old/runner/dist/vrm/stale.vrm": {
+          size: 10,
+          mtimeNs: "1",
+          ctimeNs: "1",
+          ino: "1",
+          md5: "b".repeat(32),
+        },
+      },
+    };
+    writeFileSync(cachePath, `${JSON.stringify(stalePayload)}\n`, "utf8");
+    const third = await computeCandidateMd5s(movedAssets, remote, { hashConcurrency: 4, hashCachePath: cachePath });
+    expect(third.hashedCount).toBe(0);
+    expect(third.cacheHits).toBe(1);
+    const prunedDoc = JSON.parse(readFileSync(cachePath, "utf8")) as { entries: Record<string, unknown> };
+    expect(Object.keys(prunedDoc.entries)).toEqual(["vrm/portable.vrm"]);
+
+    // 다른 버킷 이름이 적힌 캐시는 안전하게 폐기하고 다시 해싱한다
+    writeFileSync(cachePath, `${JSON.stringify({ ...stalePayload, bucket: "other-bucket" })}\n`, "utf8");
+    const fourth = await computeCandidateMd5s(movedAssets, remote, { hashConcurrency: 4, hashCachePath: cachePath });
+    expect(fourth.hashedCount).toBe(1);
+    expect(fourth.cacheHits).toBe(0);
   });
 
   it("runPool은 동시성 상한을 지키면서 일시 네트워크 오류 재시도 후 안전하게 업로드를 완료한다", async () => {

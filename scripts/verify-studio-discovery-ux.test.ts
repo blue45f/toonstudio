@@ -49,9 +49,11 @@ describe("Studio discovery browser admission", () => {
       "await acknowledgeStudioBetaNoticeIfPresent(page);",
     );
     const penClick = source.indexOf("await selectStudioCollaborationPen(page, 15_000);");
+    const fullTools = source.indexOf("await ensureStudioFullTools(page, 15_000);");
 
     expect(editorReady).toBeGreaterThan(-1);
     expect(acknowledgement).toBeGreaterThan(editorReady);
-    expect(penClick).toBeGreaterThan(acknowledgement);
+    expect(fullTools).toBeGreaterThan(acknowledgement);
+    expect(penClick).toBeGreaterThan(fullTools);
   });
 });

@@ -3,6 +3,7 @@ import {
   Bookmark,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Eye,
   FolderHeart,
   Heart,
@@ -125,6 +126,8 @@ function isWorkOrder(value: string): value is WorkOrder {
   return ["original", "title", "likes", "views", "comments"].includes(value);
 }
 
+const INITIAL_ACCOUNT_WORKS_LIMIT = 3;
+
 function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<WorkOrder>("original");
@@ -142,6 +145,9 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
     setQuery("");
     input.current?.focus();
   };
+  const limitInitial = !needle && visible.length > INITIAL_ACCOUNT_WORKS_LIMIT;
+  const primaryWorks = limitInitial ? visible.slice(0, INITIAL_ACCOUNT_WORKS_LIMIT) : visible;
+  const extraWorks = limitInitial ? visible.slice(INITIAL_ACCOUNT_WORKS_LIMIT) : [];
 
   return (
     <>
@@ -180,9 +186,27 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
           </p>
         </div>
       )}
-      <div id="account-works" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {visible.map((work) => <PostCard key={work.id} work={work} />)}
+      <div id="account-works" data-account-works-primary-grid="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {primaryWorks.map((work) => <PostCard key={work.id} work={work} />)}
       </div>
+      {extraWorks.length > 0 ? (
+        <details className="group mt-4 border-y border-line bg-transparent" data-account-more-works="true">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-2">
+              <span>{bi("나머지 공개 작품 보기", "Show remaining published works")}</span>
+              <span className="text-xs font-semibold tabular-nums text-fg-2">
+                {bi(`${extraWorks.length}편`, `${extraWorks.length}`)}
+              </span>
+            </span>
+            <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="pb-4 pt-2">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {extraWorks.map((work) => <PostCard key={work.id} work={work} />)}
+            </div>
+          </div>
+        </details>
+      ) : null}
       {!visible.length && (
         <div className="account-empty">
           <p>{bi("조건에 맞는 작품이 없어요.", "No works match your search.")}</p>
@@ -343,53 +367,69 @@ export function ActivityTab() {
   }
 
   return (
-    <div className="account-activity space-y-7">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <StatCard icon={Star} label={t("account.activity.stat.reviews")} value={reviewCount} />
-        <StatCard icon={Bookmark} label={t("account.activity.stat.want")} value={wantCount} />
+    <div className="account-activity space-y-6">
+      <div data-account-activity-primary-stats="true" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard icon={BookOpen} label={t("account.activity.stat.reading")} value={readingCount} />
         <StatCard icon={CheckCircle2} label={t("account.activity.stat.done")} value={doneCount} />
-        <StatCard icon={FolderHeart} label={t("account.activity.stat.collections")} value={collectionCount} />
+        <StatCard icon={Star} label={t("account.activity.stat.reviews")} value={reviewCount} />
       </div>
 
-      {recentReviews.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-3">
-            {t("account.activity.recentReviewsTitle")}
-          </h2>
-          <ul className="space-y-2">
-            {recentReviews.map((review) => (
-              <li key={review.titleId}>
-                <Link
-                  href={formatI18nTemplate(translateCurrentStaticSourceText("domains.account.AccountPage", "en", "/title/{v0}"), { v0: String(review.titleId) })}
-                  className="flex items-start gap-3 rounded-xl border border-line bg-panel/30 p-3 transition-colors hover:border-line-strong"
-                >
-                  <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
-                    <Star size={12} className="fill-accent" />
-                    {review.rating.toFixed(1)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm text-fg-2">
-                      {review.text || `(${t("account.activity.recentNoText")})`}
-                    </p>
-                    {review.createdAt && (
-                      <p className="mt-1 text-xs text-fg-3">{relativeDate(review.createdAt)}</p>
-                    )}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <details className="group border-y border-line bg-transparent" data-account-activity-details="true">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+          <span className="inline-flex items-center gap-2">
+            <span>{bi("세부 활동 · 최근 리뷰 보기", "Detailed stats & recent reviews")}</span>
+            <span className="text-xs font-normal tabular-nums text-fg-2">
+              {bi(`관심 ${wantCount} · 컬렉션 ${collectionCount}`, `Want ${wantCount} · Lists ${collectionCount}`)}
+            </span>
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="space-y-5 border-t border-line/60 py-4">
+          <div className="grid grid-cols-2 gap-3">
+            <StatCard icon={Bookmark} label={t("account.activity.stat.want")} value={wantCount} />
+            <StatCard icon={FolderHeart} label={t("account.activity.stat.collections")} value={collectionCount} />
+          </div>
 
-      <p className="text-xs leading-relaxed text-fg-3">
-        {t("account.activity.storageHint").split("{link}")[0]}
-        <Link href="/library" className="text-accent underline-offset-2 hover:underline">
-          {t("route.library")}
-        </Link>
-        {t("account.activity.storageHint").split("{link}")[1]}
-      </p>
+          {recentReviews.length > 0 && (
+            <section>
+              <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-3">
+                {t("account.activity.recentReviewsTitle")}
+              </h2>
+              <ul className="space-y-2">
+                {recentReviews.map((review) => (
+                  <li key={review.titleId}>
+                    <Link
+                      href={formatI18nTemplate(translateCurrentStaticSourceText("domains.account.AccountPage", "en", "/title/{v0}"), { v0: String(review.titleId) })}
+                      className="flex min-h-11 items-start gap-3 border-t border-line/60 px-2 py-3 transition-colors hover:bg-raised/40 motion-reduce:transition-none"
+                    >
+                      <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-accent">
+                        <Star size={12} className="fill-accent" />
+                        {review.rating.toFixed(1)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-sm text-fg-2 [word-break:keep-all]">
+                          {review.text || `(${t("account.activity.recentNoText")})`}
+                        </p>
+                        {review.createdAt && (
+                          <p className="mt-1 text-xs tabular-nums text-fg-3">{relativeDate(review.createdAt)}</p>
+                        )}
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+            {t("account.activity.storageHint").split("{link}")[0]}
+            <Link href="/library" className="text-accent underline-offset-2 hover:underline">
+              {t("route.library")}
+            </Link>
+            {t("account.activity.storageHint").split("{link}")[1]}
+          </p>
+        </div>
+      </details>
     </div>
   );
 }
@@ -425,7 +465,7 @@ export function ProfilePreview({
           {bi("공개 프로필 미리보기", "Public profile preview")}
         </h2>
         {dirty ? (
-          <span className="inline-flex min-h-7 items-center rounded-full border border-warn/40 bg-warn/10 px-2.5 text-xs font-bold text-warn">
+          <span className="inline-flex items-center rounded-full border border-warn/40 bg-warn/10 px-2.5 py-1 text-xs font-bold text-warn">
             {bi("저장 전", "Unsaved changes")}
           </span>
         ) : null}

@@ -36,6 +36,18 @@ describe("layer tree keyboard selection", () => {
       .toEqual(["line", "image"]);
   });
 
+  it("shrinks an additive range back to the pre-range baseline when reversing direction", () => {
+    const baseline = ["outside"];
+    const extended = selectStudioLayerKeyboardRange({
+      rows, anchorKey: "line", targetKey: "image", selectedIds: baseline, baselineIds: baseline, additive: true,
+    });
+    expect(extended).toEqual(["outside", "line", "image"]);
+    const reversed = selectStudioLayerKeyboardRange({
+      rows, anchorKey: "line", targetKey: "line", selectedIds: extended, baselineIds: baseline, additive: true,
+    });
+    expect(reversed).toEqual(["outside", "line"]);
+  });
+
   it("preserves selection for stale anchors and caps large folder expansions", () => {
     expect(selectStudioLayerKeyboardRange({ rows, anchorKey: "removed", targetKey: "line", selectedIds: ["ink"], additive: false }))
       .toEqual(["ink"]);

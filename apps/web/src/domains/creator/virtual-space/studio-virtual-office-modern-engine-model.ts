@@ -25,7 +25,19 @@ import {
   type WebAudioSynthPingTelemetry,
 } from "./studio-virtual-office-modern-engine-data";
 
-export * from "./studio-virtual-office-modern-engine-data";
+export {
+  DEFAULT_STUDIO_COLLIDERS, ILLUSTRATED_V11_CREATOR_PERSONAS, ILLUSTRATED_V11_STUDIO_THEMES,
+  ILLUSTRATED_V13_CREATOR_EMOTES, ILLUSTRATED_V13_STUDIO_PROPS, NEXTGEN_COMPETITOR_REA_BENCHMARKS,
+  PIPELINE_STAGE_LABELS_KO, PIPELINE_STAGE_ORDER, STUDIO_LIGHTING_MOODS,
+} from "./studio-virtual-office-modern-engine-data";
+export type {
+  AvatarPhysicsState, CharacterSecondaryMotionFrame, CompanionPetFollowerState, CreatorPersonaPose,
+  EpisodeCutPipelineStage, IllustratedCreatorPersonaId, IllustratedCreatorPersonaSpec,
+  IllustratedStudioThemeId, IllustratedStudioThemeSpec, IllustratedV13EmoteId, IllustratedV13EmoteSpec,
+  IllustratedV13PropId, IllustratedV13PropSpec, LiveEpisodeCutDeskBinding, NextGenCompetitorReaBenchmark,
+  NextGenVirtualStudioEngineState, SpatialAudioEvaluation, StudioColliderBox, StudioLightingMoodId,
+  StudioLightingMoodSpec, StudioSoundscapeChannel, StudioSoundscapeChannelId, WebAudioSynthPingTelemetry,
+} from "./studio-virtual-office-modern-engine-data";
 
 export function createInitialNextGenStudioEngineState(): NextGenVirtualStudioEngineState {
   return {

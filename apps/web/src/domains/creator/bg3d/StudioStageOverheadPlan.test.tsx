@@ -45,6 +45,8 @@ describe("장면 물체 선택기의 평면도", () => {
     const mounted = render(<StudioStageObjectPicker h={h} busy={false} />);
     expect(read).not.toHaveBeenCalled();
     const plan = await open();
+    const selected = () => mounted.container.querySelector("[data-stage-plan-selection]")?.textContent;
+    expect(selected()).toContain("1번 선택 지후");
     const guest = plan.getByRole("button", { name: "평면에서 지후 선택" });
     expect(guest.getAttribute("aria-pressed")).toBe("true");
     guest.focus();
@@ -53,12 +55,17 @@ describe("장면 물체 선택기의 평면도", () => {
     expect(plan.getByText("1번이 80 cm 앞")).toBeTruthy();
     fireEvent.click(plan.getByRole("button", { name: "평면에서 정류장 선택" }));
     expect(h.selectSceneEntity).toHaveBeenCalledExactlyOnceWith("linked:lead", false);
-    fireEvent.click(plan.getByRole("button", { name: "2. 루미 · 원고 인물" }));
+    const linked = plan.getByRole("button", { name: "2. 루미 · 원고 인물" });
+    linked.focus();
+    fireEvent.click(linked);
     expect(h.setSelectedIds).toHaveBeenCalledExactlyOnceWith(new Set());
     expect(h.setSelectedSharedCharacterElementId).toHaveBeenCalledExactlyOnceWith(actor.elementId);
     mounted.rerender(<StudioStageObjectPicker h={{ ...h, selectedIds: new Set(), effectiveSelectedSharedCharacterElementId: actor.elementId }} busy={false} />);
     expect(plan.getByRole("button", { name: "평면에서 루미 · 원고 인물 선택" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("combobox")).toHaveProperty("value", ":linked:lead");
+    expect(selected()).toContain("2번 선택 루미 · 원고 인물");
+    expect(selected()).not.toContain("지후");
+    expect(document.activeElement).toBe(linked);
     fireEvent.click(screen.getByRole("button", { name: "여러 개 선택" }));
     expect(screen.queryByRole("group", { name: "위에서 본 장면" })).toBeNull();
     for (const call of [h.focusSelectedEntity, h.nudgeSceneSelection, h.setCameraFrameLocked, h.applyCameraPreset,
@@ -97,11 +104,15 @@ describe("장면 물체 선택기의 평면도", () => {
     expect(screen.getByRole("combobox")).toHaveProperty("value", "");
     expect(plan.getAllByRole("button", { name: /^평면에서/u, pressed: true })).toHaveLength(2);
     expect(plan.getByText("2개 함께 · 10 cm씩")).toBeTruthy();
+    const selected = () => mounted.container.querySelector("[data-stage-plan-selection]");
+    expect(selected()?.textContent).toContain("지후");
+    expect(selected()?.textContent).toContain("정류장");
     fireEvent.click(plan.getByRole("button", { name: "화면 오른쪽으로 10 cm" }));
     expect(h.nudgeSceneSelection).toHaveBeenCalledExactlyOnceWith({ x: 1, z: 0 }, 1);
     expect(h.selectSceneEntity).not.toHaveBeenCalled();
     mounted.rerender(<StudioStageObjectPicker h={{ ...together, readyCloneIds: new Set(["guest"]) }} busy={false} />);
     expect(plan.getByRole("status").textContent).toContain("모두 보일 때");
+    expect(selected()).toBeNull();
     expect(plan.queryByRole("group", { name: "카메라 기준 이동" })).toBeNull();
   });
 

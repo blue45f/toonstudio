@@ -31,6 +31,7 @@ import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterSource,
 } from "../workspace/shared-3d-scene-bridge";
+import type { StudioVrmGltfCodecRenderer } from "../vrm/studio-vrm-gltf-codec-runtime";
 import type { VRM } from "@pixiv/three-vrm";
 
 export interface StudioBg3dSharedVrmCharacterProps {
@@ -292,6 +293,8 @@ export default function StudioBg3dSharedVrmCharacter({
     (state.gl as { readonly isWebGPURenderer?: boolean }).isWebGPURenderer === true
       ? ("webgpu-node" as const)
       : ("webgl-shader" as const));
+  const renderer = useThree((state) =>
+    ((state as { readonly gl?: StudioVrmGltfCodecRenderer | null }).gl ?? null));
   const [loadedAsset, setAsset] = useState<StudioBg3dSharedVrmAsset | null>(null);
   const asset = loadedAsset?.modelRuntimeKey === source.modelRuntimeKey ? loadedAsset : null;
   const paintStatus = useStudioBg3dLinkedVrmSurfacePaint(asset?.vrm.scene ?? null, source.scene.surfacePaint, source.teamCutResources);
@@ -301,7 +304,11 @@ export default function StudioBg3dSharedVrmCharacter({
       onStatus(source.runtimeKey, status),
   );
   const loadCurrentModel = useEffectEvent(() =>
-    loadStudioBg3dLinkedVrm(source.scene, { materialVariant, ...(source.teamCutResources ? { teamCutResources: source.teamCutResources } : {}) }));
+    loadStudioBg3dLinkedVrm(source.scene, {
+      materialVariant,
+      ...(renderer ? { renderer } : {}),
+      ...(source.teamCutResources ? { teamCutResources: source.teamCutResources } : {}),
+    }));
   const reportCurrentGrounding = useEffectEvent(
     (result: StudioBg3dSharedCharacterGroundingResult | null) =>
       onGrounding?.(source.runtimeKey, result),

@@ -1,6 +1,7 @@
-import { MathUtils, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
+import { MathUtils, Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
+import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { collectStageHandEdges } from "./studio-stage-phone-contact";
 
@@ -85,12 +86,19 @@ function readCharacter(root: Object3D) {
     const pad = MathUtils.clamp(palm[Math.floor(palm.length * 0.94)], 0.014, 0.029);
     // 손목에서 중지 뿌리까지의 길이와 손바닥 두께를 같은 손의 기준점으로 함께 보관한다.
     const palmAnchor = new Vector3(length, 0, pad);
+    // 엄지 끝의 관절과 실제 살집이 크게 어긋난 손은 피부 중심을 기준으로 검지와 거리를 맞춘다.
+    const thumbCenter = fingers[0][2].position.clone().lerp(fingers[0][3].position, 0.5);
+    let thumbOffset = 0;
+    for (const i of thumbPad) {
+      skin.getVertexPosition(vertices[i].vertex, v).applyMatrix4(skin.matrixWorld).sub(thumbCenter);
+      thumbOffset += v.dot(axes.across) / thumbPad.length;
+    }
     let edges: Uint32Array | undefined;
     const phoneEdges = () => {
       edges ??= collectStageHandEdges(skin.geometry, vertices);
       return edges;
     };
-    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, thumbPad, axes, palmAnchor, canTiltWrist, phoneEdges };
+    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, thumbPad, thumbOffset, axes, palmAnchor, canTiltWrist, phoneEdges };
   }
   return { left: arm("left"), right: arm("right"), copy, skin, controller };
 }
@@ -103,4 +111,29 @@ const rigs = new WeakMap<Object3D, StageGripRig | null>();
 export function readStageGripRig(root: Object3D) {
   if (!rigs.has(root)) rigs.set(root, readCharacter(root));
   return rigs.get(root);
+}
+
+export function basis(forward: Vector3, normal: Vector3) {
+  const x = forward.clone().normalize();
+  const z = x.clone().cross(normal).normalize();
+  if (z.lengthSq() < 0.99) throw new Error("손바닥 방향을 확인할 수 없어요.");
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, z.clone().cross(x), z));
+}
+
+export function aim(previous: Quaternion, from: Vector3, to: Vector3) {
+  const current = from.clone().applyQuaternion(previous).normalize();
+  return new Quaternion().setFromUnitVectors(current, to.clone().normalize()).multiply(previous);
+}
+
+export function expand(v: Vector3, axes: Axes) {
+  return axes.forward.clone().multiplyScalar(v.x).addScaledVector(axes.across, v.y).addScaledVector(axes.normal, v.z);
+}
+
+/** 현재 몸통의 회전은 유지한다. 손의 절대 방향을 뼈의 기준 회전에 더할 로컬 회전으로 변환한다. */
+export function setJoint(changes: StudioBg3dPoseLayer["joints"][number][], joint: StageGripRig["left"]["wrist"], delta: Quaternion) {
+  const parent = joint.bone.parent;
+  if (!parent) throw new Error("팔과 몸통이 연결되어 있지 않아요.");
+  const local = parent.getWorldQuaternion(new Quaternion()).invert().multiply(delta).multiply(joint.rotation).normalize();
+  joint.bone.quaternion.copy(local);
+  changes.push({ jointKey: joint.key, rotationOffset: joint.local.clone().invert().multiply(local).normalize().toArray() });
 }

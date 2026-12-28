@@ -146,6 +146,15 @@ describe("AdminController", () => {
     expect(guards?.map((guard) => (typeof guard === "function" ? guard.name : ""))).toContain("AdminMutationGuard");
   });
 
+  it("allows operators to invoke GET /admin/revenue/export/csv without AdminMutationGuard", async () => {
+    const guards = Reflect.getMetadata("__guards__", AdminController.prototype.exportRevenueCsv) as unknown[] | undefined;
+    expect(guards ?? []).not.toContainEqual(expect.objectContaining({ name: "AdminMutationGuard" }));
+
+    const csv = await controller.exportRevenueCsv("operator-1");
+    expect(csv).toBe("ID,Amount\n1,100");
+    expect(mockService.exportRevenueCsv).toHaveBeenCalledWith("operator-1");
+  });
+
   it("rejects null, undefined, or array request bodies with 400 BadRequestException instead of TypeError", async () => {
     await expect(controller.setUserRole("admin-1", "u-2", undefined as never)).rejects.toThrow("요청 본문(JSON 객체)이 필요해요.");
     await expect(controller.bulkSetUserStatus("admin-1", null as never)).rejects.toThrow("요청 본문(JSON 객체)이 필요해요.");

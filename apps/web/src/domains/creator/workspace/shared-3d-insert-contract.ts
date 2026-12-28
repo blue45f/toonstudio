@@ -11,7 +11,22 @@ export interface StudioBg3dSixPassActorPixels {
   readonly pixels: number;
 }
 
+/** 캡처를 시작한 로컬 원고와 장면. 이 참조는 편집기 밖에 저장하지 않는다. */
+export interface StudioStageCopySource {
+  readonly page: import("../project/page-state").PageState;
+  readonly bundleId: string;
+}
+
+export interface StudioBg3dCutCopy {
+  readonly source: StudioStageCopySource;
+  /** null은 원고 아래에 새 컷을 한 개 만드는 명시적 선택이다. */
+  readonly frameId: string | null;
+  /** 선택한 컷의 화면과 복제 촬영에만 쓴다. 생략하면 원본 비율, null이면 뷰포트 비율이다. */
+  readonly previewAspectRatio?: number | null;
+}
+
 export interface StudioBg3dSharedStageInsertProjection {
+  readonly cutCopy?: StudioBg3dCutCopy;
   /** Full-fidelity VRM sources baked in this capture; Studio may hide, but never delete, them. */
   readonly linkedCharacterCapture?: {
     readonly kind: "full-fidelity-linked-vrm-capture";

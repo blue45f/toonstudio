@@ -62,18 +62,18 @@ function copyModels(values: readonly BgCustomModelInstance[]): BgCustomModelInst
  * can never expose a mixed primitive/model/document revision.
  */
 export function useStudioBg3dCanonicalDocumentState(input: {
-  readonly initialDocument: StudioBg3dSceneDocument;
+  readonly initialDocument: StudioBg3dSceneDocument | (() => StudioBg3dSceneDocument);
 }): StudioBg3dCanonicalDocumentState {
-  const initialDocumentRef = useRef<StudioBg3dSceneDocument | null>(null);
-  initialDocumentRef.current ??= normalizeStudioBg3dSceneDocument(input.initialDocument);
+  // 첫 문서만 읽는다. 이후 복원과 장면 교체는 같은 개정 번호를 쓰는 작업 안에서 처리한다.
+  const [sceneBaseDocument, setSceneBaseDocumentState] = useState(() =>
+    normalizeStudioBg3dSceneDocument(typeof input.initialDocument === "function" ? input.initialDocument() : input.initialDocument));
   const [primitives, setPrimitivesState] = useState<BgPrimitive[]>([]);
   const [customModels, setCustomModelsState] = useState<BgCustomModelInstance[]>([]);
-  const [sceneBaseDocument, setSceneBaseDocumentState] = useState(initialDocumentRef.current);
   const [canonicalRevision, setCanonicalRevision] = useState(0);
   const liveSceneRef = useRef<StudioBg3dCanonicalDocumentSnapshot>({
     primitives: [],
     customModels: [],
-    document: initialDocumentRef.current,
+    document: sceneBaseDocument,
     revision: 0,
   });
 

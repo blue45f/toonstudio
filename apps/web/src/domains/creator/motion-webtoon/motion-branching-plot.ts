@@ -43,6 +43,7 @@ export type BranchingGraphIssueCode =
   | "missing-root"
   | "duplicate-node"
   | "dangling-target"
+  | "missing-cut"
   | "cycle"
   | "orphan-node"
   | "dead-end"
@@ -154,9 +155,13 @@ export function createDefaultBranchingPlot(episode: MotionEpisode): BranchingPlo
 }
 
 /** 분기 플롯 그래프의 순환(Cycle), 고아 노드(Orphan), 끊긴 링크, 막다른 길(Dead End)을 검증한다. */
-export function validateBranchingPlotGraph(graph: BranchingPlotGraph): BranchingGraphValidation {
+export function validateBranchingPlotGraph(
+  graph: BranchingPlotGraph,
+  options?: { readonly validCutIds?: readonly string[] },
+): BranchingGraphValidation {
   const issues: BranchingGraphIssue[] = [];
   const nodeMap = new Map<string, BranchPlotNode>();
+  const validCutSet = options?.validCutIds ? new Set(options.validCutIds) : null;
 
   for (const node of graph.nodes) {
     if (nodeMap.has(node.id)) {
@@ -168,6 +173,14 @@ export function validateBranchingPlotGraph(graph: BranchingPlotGraph): Branching
       });
     } else {
       nodeMap.set(node.id, node);
+    }
+    if (validCutSet && node.cutId !== null && !validCutSet.has(node.cutId)) {
+      issues.push({
+        code: "missing-cut",
+        nodeId: node.id,
+        messageKo: `이번 회차에서 ‘${node.titleKo}’ 분기에 연결한 컷을 찾을 수 없어요. (컷 ID ${node.cutId})`,
+        messageEn: `Branch node '${node.titleEn}' references missing cut (${node.cutId}).`,
+      });
     }
   }
 

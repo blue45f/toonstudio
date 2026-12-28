@@ -18,6 +18,7 @@ import { isStudioRoutePathname } from "./routes/studio-route-predicates";
 import { AppearanceBridge } from "@/shared/components/appearance/AppearanceBridge";
 import { SiteHeader } from "@/shared/components/site-header";
 import { isPublicCreativeRoute } from "@/shared/components/site-public-routes";
+import { hasAcknowledgedStudioBetaNotice } from "@/domains/creator/workspace/beta-notice-storage";
 import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 
@@ -254,7 +255,9 @@ function AppRuntime() {
       <SerifWebFontBridge />
       {musicPlayerMounted ? <Suspense fallback={null}><SiteBackgroundMusicPlayer suspended={isolatedChrome} /></Suspense> : null}
       {isStudioRoutePathname(pathname) || pathname === "/create" ? (
-        <Suspense fallback={null}><StudioBetaNoticeGate pathname={pathname} /></Suspense>
+        !hasAcknowledgedStudioBetaNotice() ? (
+          <Suspense fallback={null}><StudioBetaNoticeGate pathname={pathname} /></Suspense>
+        ) : null
       ) : null}
       <AppShell header={header} footer={footer} publicExperience={publicExperience} showSkipLink={!studioImmersive} showCommandPalette={!adminChrome} showGlobalOverlays={!adminChrome} mainClassName={mainClassName} chromeOverlay={chromeOverlay} />
     </>

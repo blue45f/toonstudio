@@ -167,7 +167,7 @@ pub(super) fn dispatch(
     }
 }
 
-fn require_share_uuid(raw: &str) -> Result<&str, ApiError> {
+pub(super) fn require_share_uuid(raw: &str) -> Result<&str, ApiError> {
     if !is_uuid(raw) {
         return Err(ApiError::bad_request("shareId는 UUID 형식이어야 해요."));
     }
@@ -219,9 +219,13 @@ pub(super) fn decision_json(d: &PinnedShareDecisionRecord, mask_reviewer: bool) 
 }
 
 fn owner_view_json(rec: &PinnedShareRecord) -> Value {
+    let mut input = rec.input.clone();
+    if let Some(obj) = input.as_object_mut() {
+        obj.remove("operationId");
+    }
     json!({
         "id": rec.id,
-        "input": rec.input,
+        "input": input,
         "createdAt": rec.created_at,
         "expiresAt": rec.expires_at,
         "revokedAt": rec.revoked_at,
@@ -664,4 +668,42 @@ fn owner_revoke(
         Ok(owner_view_json(rec))
     })?;
     Ok(private_json(200, &body))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn owner_view_json_strips_operation_id() {
+        let op_id = "87654321-1234-4234-8234-1234567890ab";
+        let share_id = "12345678-1234-4234-8234-1234567890ab";
+        let rec = PinnedShareRecord {
+            id: share_id.into(),
+            work_id: "w1".into(),
+            review_id: "rv1".into(),
+            created_by: "u1".into(),
+            operation_id: op_id.into(),
+            request_hash: "a".repeat(64),
+            token_hash: "b".repeat(64),
+            input: json!({
+                "id": share_id,
+                "operationId": op_id,
+                "title": "외부 검토",
+            }),
+            pages: Vec::new(),
+            manager_digest: "c".repeat(64),
+            approval_digest: None,
+            created_at: "2026-12-27T00:00:00.000Z".into(),
+            expires_at: "2026-12-28T00:00:00.000Z".into(),
+            revoked_at: None,
+            feedback: Vec::new(),
+            decisions: Vec::new(),
+            seq: 1,
+        };
+        let dto = owner_view_json(&rec);
+        assert!(dto["input"].get("operationId").is_none());
+        assert!(!dto.to_string().contains(op_id));
+        assert_eq!(dto["input"]["title"], json!("외부 검토"));
+    }
 }

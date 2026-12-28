@@ -8,7 +8,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StoryThreeDBlockingStrip } from "../planning/story-beats/StoryThreeDBlockingStrip";
 import { StudioBg3dAssistantReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
+import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
+import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { deriveStudioBg3dReadinessState } from "./studio-bg3d-readiness-state";
 import { STUDIO_BG3D_WEBGL_RECOVERY_EVENT } from "./studio-bg3d-webgl-context-recovery";
 import { StudioBg3dProductionPassSelector } from "./StudioBg3dProductionPassSelector";
@@ -100,6 +103,84 @@ function renderModal(h: StudioBg3dEditorModalHost) {
 }
 
 describe("BG3D modal compositor boundary", () => {
+  it("간편 화면에서 회전한 시점만 왕복하고 장면 실행 취소와 선택을 유지한다", () => {
+    const f = createCameraNavigationFixture();
+    f.controller.connect(f.owner);
+    f.frames();
+    const before = f.read();
+    const h = host({
+      cameraNavigation: f.navigation, primitives: [{ id: "desk" }], selectedIds: new Set(["desk"]),
+      doUndo: vi.fn(), doRedo: vi.fn(), setSelectedIds: vi.fn(),
+    });
+    const mounted = renderModal(h);
+    const back = screen.getByRole("button", { name: "이전 시점" });
+    const forward = screen.getByRole("button", { name: "다음 시점" });
+    expect(back.getAttribute("aria-disabled")).toBe("true");
+    act(() => {
+      f.controller.beginGesture();
+      f.apply({ ...before, position: [5, 4, 7] });
+      f.controller.endGesture();
+      f.frames(100);
+    });
+    const moved = f.read();
+    expect(back.getAttribute("aria-disabled")).toBe("false");
+    act(() => back.focus());
+    fireEvent.click(back);
+    expect(f.controller.getSnapshot()).toMatchObject({ restoring: true, index: 1 });
+    expect(document.activeElement).toBe(back);
+    fireEvent.click(back);
+    expect(f.finish).toHaveBeenCalledTimes(1);
+    act(() => f.frames(performance.now()));
+    expect(sameStudioBg3dNavigationView(f.read(), before)).toBe(true);
+    expect(forward.getAttribute("aria-disabled")).toBe("false");
+    fireEvent.click(forward);
+    act(() => f.frames(performance.now()));
+    expect(sameStudioBg3dNavigationView(f.read(), moved)).toBe(true);
+    expect(f.controller.getSnapshot()).toMatchObject({ restoring: false, index: 1, count: 2 });
+    expect(h.doUndo).not.toHaveBeenCalled();
+    expect(h.doRedo).not.toHaveBeenCalled();
+    expect(h.setSelectedIds).not.toHaveBeenCalled();
+    mounted.unmount();
+    f.dispose();
+  });
+
+  it("잠금·배치·사진 촬영 중이나 컷이 바뀐 직후에는 이전 시점을 적용하지 않는다", () => {
+    const f = createCameraNavigationFixture();
+    f.controller.connect(f.owner);
+    f.frames();
+    f.apply({ ...f.read(), position: [-5, 3, 5] });
+    f.frames(100);
+    const moved = f.read();
+    const captureInFlightRef = { current: false };
+    const h = host({ cameraNavigation: f.navigation, primitives: [{ id: "desk" }], captureInFlightRef });
+    const mounted = renderModal(h);
+    const back = screen.getByRole("button", { name: "이전 시점" });
+    // 렌더와 실제 클릭 사이에 촬영이 시작될 수 있다.
+    captureInFlightRef.current = true;
+    fireEvent.click(back);
+    captureInFlightRef.current = false;
+    for (const block of [
+      { cameraFrameLocked: true }, { isTransforming: true }, { placementSession: { phase: "preview" } },
+      { isCapturing: true }, { renderingThumbnail: true },
+      { sceneBaseDocument: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, activeShotId: "elsewhere" } },
+    ]) {
+      mounted.rerender(<StudioBg3dEditorModal h={{ ...h, ...block }} />);
+      expect(back.getAttribute("aria-disabled")).toBe("true");
+      fireEvent.click(back);
+    }
+    mounted.rerender(<StudioBg3dEditorModal h={h} />);
+    expect(back.getAttribute("aria-disabled")).toBe("false");
+    act(() => {
+      f.setShotScope({ activeShotId: "elsewhere", shots: [{ id: "elsewhere" }] });
+      fireEvent.click(back);
+    });
+    expect(f.finish).not.toHaveBeenCalled();
+    expect(sameStudioBg3dNavigationView(f.read(), moved)).toBe(true);
+    expect(f.controller.getSnapshot()).toMatchObject({ activeShotId: "elsewhere", canBack: false });
+    mounted.unmount();
+    f.dispose();
+  });
+
   it("유효한 스토리 컷만 카메라 세부 탭으로 열고 통합 화면으로 돌아갈 수 있다", () => {
     const href = window.location.href;
     try {
@@ -419,6 +500,56 @@ describe("BG3D modal compositor boundary", () => {
     expect(screen.queryByTestId("bg3d-batch-cancel")).toBeNull();
     expect(screen.getByRole("button", { name: /^닫기$/ }).getAttribute("data-bg3d-initial-focus")).toBe("true");
     expect(screen.getByTestId("bg3d-open-hybrid-dcc-link")).toBeDefined();
+  });
+
+  it("원고를 촬영하는 동안 헤더에서 구간을 알리고 해당 요청만 중단한다", () => {
+    const task = new StudioBg3dInsertTask();
+    const view = renderModal(host({ isCapturing: true, ltInsertAbortRef: { current: task } }));
+    const cancel = screen.getByRole("button", { name: "원고 넣기 취소" });
+    expect(document.activeElement).toBe(cancel);
+    expect(cancel.closest("[inert]")).toBeNull();
+    expect(screen.queryByTestId("bg3d-batch-cancel")).toBeNull();
+    expect(screen.queryByRole("group", { name: "3D 편집 모드" })).toBeNull();
+    act(() => task.update({ completed: 2, total: 4 }));
+    const progress = screen.getByTestId("bg3d-insert-progress");
+    expect(progress.textContent).toContain("촬영 2 / 4");
+    expect(progress.querySelector("progress")?.value).toBe(2);
+    fireEvent.click(cancel);
+    expect(task.signal.aborted).toBe(true);
+    expect(progress.textContent).toBe("취소 중");
+    expect(cancel.getAttribute("aria-disabled")).toBe("true");
+    act(() => task.update({ completed: 3, total: 4 }));
+    expect(progress.textContent).toBe("취소 중");
+    view.rerender(createElement(StudioBg3dEditorModal, { h: host() }));
+    expect(screen.queryByTestId("bg3d-insert-progress")).toBeNull();
+  });
+
+  it.each(["simple", "pro"] as const)("%s에서 취소한 Enter를 누르고 있어도 복귀한 원고 넣기·닫기가 실행되지 않는다", async mode => {
+    const task = new StudioBg3dInsertTask(), action = vi.fn();
+    const captureTestChildren = <button type="button" className="scene-assistant__primary" onClick={action}>원고 넣기</button>;
+    const h = host({ defaultExperienceMode: mode, captureTestChildren, requestUserClose: action });
+    const view = renderModal({ ...h, isCapturing: true, ltInsertAbortRef: { current: task } });
+    const cancel = screen.getByRole("button", { name: "원고 넣기 취소" });
+    expect(fireEvent.keyDown(cancel, { key: "Enter", repeat: true })).toBe(false);
+    fireEvent.click(cancel);
+    await act(async () => view.rerender(<StudioBg3dEditorModal h={h} />));
+    const target = screen.getByRole("button", { name: mode === "simple" ? "원고 넣기" : "닫기" });
+    expect(document.activeElement).toBe(target);
+    expect(fireEvent.keyDown(target, { key: "Enter", repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(target, { key: "Enter" })).toBe(true);
+    fireEvent.click(target); expect(action).toHaveBeenCalledOnce();
+  });
+
+  it("원고를 적용하는 동안 취소 버튼은 초점을 유지하며 저장을 중단하지 않는다", () => {
+    const task = new StudioBg3dInsertTask();
+    renderModal(host({ isCapturing: true, ltInsertAbortRef: { current: task } }));
+    const cancel = screen.getByRole("button", { name: "원고 넣기 취소" });
+    act(() => task.update("applying"));
+    expect(document.activeElement).toBe(cancel);
+    expect(screen.getByTestId("bg3d-insert-progress").textContent).toBe("원고에 적용 중");
+    expect(cancel.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(cancel);
+    expect(task.signal.aborted).toBe(false);
   });
 
   it("does not dismiss or expose scene editing while a capture owns the scene", () => {

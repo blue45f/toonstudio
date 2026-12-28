@@ -186,10 +186,27 @@ describe("NotificationCenterPage 직군 알림 설정 연동", () => {
     useEngagement.getState().archiveNotification(item.id);
 
     renderPage();
+    const filterDisclosure = screen.getByTestId("notification-filters-disclosure") as HTMLDetailsElement;
+    expect(filterDisclosure.open).toBe(false);
+    filterDisclosure.open = true;
     fireEvent.keyDown(screen.getByRole("button", { name: /알림 필터$/u }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /^보관/ }));
 
     expect(screen.getByText("제작 알림 review")).toBeTruthy();
+  });
+
+  it("모두 읽음 단일 주 CTA와 닫힌 단일 깊이 세부 필터를 제공한다", () => {
+    seedNotifications(2);
+    renderPage();
+
+    const markAllBtn = screen.getByRole("button", { name: "모두 읽음" });
+    expect(markAllBtn).toHaveProperty("disabled", false);
+    const filterDisclosure = screen.getByTestId("notification-filters-disclosure") as HTMLDetailsElement;
+    expect(filterDisclosure.open).toBe(false);
+    expect(filterDisclosure.querySelector("details")).toBeNull();
+
+    fireEvent.click(markAllBtn);
+    expect(screen.getByRole("button", { name: "모두 읽음" })).toHaveProperty("disabled", true);
   });
 
   it("직군 설정이 없으면 제작 알림을 숨기지 않고 안내도 없다", () => {
@@ -224,5 +241,41 @@ describe("저장된 연재 예정 알림의 언어", () => {
       expect(screen.getByText("등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요.")).toBeTruthy();
       expect(useEngagement.getState().notifications).toBe(stored);
     } finally { act(() => useI18n.setState({ lang: previous })); }
+  });
+});
+
+describe("NotificationCenterPage 따뜻한 빈 상태 삽화", () => {
+  it("빈 알림 화면에서 고요한 화실 책상 삽화와 안심 안내·단일 CTA·텔레메트리·히어로 계약을 유지한다", () => {
+    renderPage();
+    const empty = screen.getByTestId("notification-empty-state");
+    const image = empty.querySelector("img");
+    expect(image?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-notifications.webp");
+    expect(image?.getAttribute("width")).toBe("1280");
+    expect(image?.getAttribute("height")).toBe("720");
+    expect(empty.textContent).toContain("모든 소식을 챙겨 보셨어요");
+    expect(screen.getByRole("link", { name: "연재 알림 설정하기" }).getAttribute("href")).toBe("/library?tab=alerts");
+    expect(screen.getByRole("button", { name: "모두 읽음" })).toHaveProperty("disabled", true);
+    expect(screen.getByTestId("notification-center-atelier-hero")).toBeTruthy();
+    expect(screen.getByTestId("notification-center-telemetry-hud")).toBeTruthy();
+    const disclosure = screen.getByTestId("notification-filters-disclosure") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector("details")).toBeNull();
+  });
+
+  it("영어 빈 알림 화면에는 한글이 섞이지 않고 이미지 오류 시 아이콘 폴백으로 복구한다", () => {
+    const previous = useI18n.getState().lang;
+    try {
+      useI18n.setState({ lang: "en" });
+      renderPage();
+      const empty = screen.getByTestId("notification-empty-state");
+      expect(empty.textContent ?? "").not.toMatch(/[가-힣]/u);
+      const image = empty.querySelector("img");
+      if (!image) throw new Error("알림 빈 상태 그림이 없습니다.");
+      fireEvent.error(image);
+      expect(empty.querySelector("img")).toBeNull();
+      expect(screen.getByRole("link", { name: "Set up release alerts" })).toBeTruthy();
+    } finally {
+      act(() => useI18n.setState({ lang: previous }));
+    }
   });
 });

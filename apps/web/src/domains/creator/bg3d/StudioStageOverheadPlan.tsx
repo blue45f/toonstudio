@@ -177,7 +177,8 @@ export default function StudioStageOverheadPlan({ h, nodes, busy, onPick }: Prop
   const plan = axes && stageOverheadPlan(readStagePlanObjects(h, nodes), axes, width);
   const chosen = plan?.markers.filter(marker => marker.item.active) ?? [];
   const ids = h.selectedIds;
-  const incomplete = ids?.size && (chosen.length !== ids.size || chosen.some(({ item }) => !ids.has(item.id)));
+  const incomplete = (!!ids?.size && (chosen.length !== ids.size || chosen.some(({ item }) => !ids.has(item.id))))
+    || nodes.some(node => node.active && !chosen.some(marker => marker.item.id === node.id));
   const controls = useStagePlanMovement(h, busy);
   const movement = !incomplete && chosen.length && chosen.every(marker => !marker.item.locked) ? controls : null;
   const disabled = (marker: Marker) => busy || Boolean(marker.item.locked || h.frozenCut);
@@ -204,13 +205,28 @@ export default function StudioStageOverheadPlan({ h, nodes, busy, onPick }: Prop
   };
   const name = ({ item }: Marker) => item.name + (item.locked ? bt(" · 잠김", " · Locked") : "");
   return <div ref={root} data-stage-overhead-plan role="group" aria-label={bt("위에서 본 장면", "Overhead scene")}
-    className="grid min-w-0 gap-1.5 py-1 text-xs leading-snug text-fg [overflow-wrap:anywhere] [word-break:keep-all]">
+    className="grid min-w-0 grid-cols-1 gap-1.5 py-1 text-xs leading-snug text-fg [overflow-wrap:anywhere] [word-break:keep-all]">
     {!plan ? <span role="status">{axes
       ? bt("위치를 확인할 수 있는 물체가 없어요.", "No object locations are available.")
       : bt("카메라 방향을 확인할 수 없어요. 수직 구도나 90° 기울기를 조금 바꿔 주세요.",
         "Change the camera angle slightly if it points straight up or down or is rolled 90°.")}</span> : <>
       <PlanSurface h={h} plan={plan} movement={movement} name={name} disabled={disabled} choose={choose} />
-      {plan.spacing && <PlanSpacing spacing={plan.spacing} />}
+      {/* 번호는 평면도의 표시 순서다. 아래 범례를 재정렬하면 키보드 초점과 끌던 번호가 바뀐다. */}
+      {!incomplete && chosen.length > 0 && (
+        <div data-stage-plan-selection aria-live="polite" aria-atomic="true"
+          className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 rounded-lg bg-accent-soft px-2 py-1 font-semibold text-fg">
+          {chosen.map(marker => (
+            <span key={marker.item.id} className="flex min-w-0 max-w-full items-center gap-1.5">
+              <NumberKey marker={marker} />
+              <span className="min-w-0">
+                <span className="sr-only">{bt("{n}번 선택", "Selected {n}").replace("{n}", String(marker.number))} </span>
+                {name(marker)}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
+      {plan.spacing && !incomplete && <PlanSpacing spacing={plan.spacing} />}
       {incomplete ? <span role="status">{bt(
         "선택한 물체가 모두 보일 때 함께 옮길 수 있어요. 위 목록에서 여섯 개까지 선택해 주세요.",
         "To move together, all selected objects must be on the plan. Choose up to six from the list above.",

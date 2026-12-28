@@ -34,7 +34,7 @@ vi.mock("./StudioCharacterSculptDialog", () => ({ StudioCharacterShaperDialog: (
   observed.binding = binding;
   return <button type="button" onClick={onOpenAdvanced}>고급 편집 열기</button>;
 } }));
-vi.mock("../../vrm/StudioVrmPoserDialog", () => ({ StudioVrmPoserDialog: ({ h }: { h: StudioVrmPoserHost }) => <div ref={h.dialogRef}>고급 편집기</div> }));
+vi.mock("../../vrm/StudioVrmPoserDialog", () => ({ StudioVrmPoserDialog: ({ h }: { h: StudioVrmPoserHost }) => <div ref={h.dialogRef}>고급 편집기<div data-studio-vrm-return-slot="true" /></div> }));
 vi.mock("../thumbnail/character-runtime-thumbnail-store", () => ({ CharacterRuntimeThumbnailRecorder: () => null }));
 vi.mock("../ui/CharacterPlatformWorkbench", () => ({ CharacterPlatformWorkbench: ({ controller, binding }: { controller: CharacterPlatformWorkbenchState; binding: CharacterShaperBinding }) => {
   observed.workbench = controller;

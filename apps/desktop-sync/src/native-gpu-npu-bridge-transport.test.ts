@@ -1,8 +1,10 @@
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnOptions } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   computeWave65Crc32Ieee,
@@ -16,6 +18,21 @@ import {
 } from "./native-gpu-npu-bridge-transport.js";
 
 import type { LoopbackGpuNpuBridgeServerHandle } from "./native-gpu-npu-bridge-transport.js";
+
+// Windows는 .mjs를 직접 실행할 수 없다. 이 테스트가 생성한 파일만 현재 Node로 실행하고
+// Cargo가 빌드한 데몬과 양쪽 프로세스의 표준 입출력은 그대로 사용한다.
+let mockDaemonScript: string | undefined;
+vi.mock("node:child_process", async (importOriginal) => {
+  const childProcess = await importOriginal<typeof import("node:child_process")>();
+  return {
+    ...childProcess,
+    spawn(command: string, args: readonly string[], options: SpawnOptions) {
+      return command === mockDaemonScript
+        ? childProcess.spawn(process.execPath, [command, ...args], options)
+        : childProcess.spawn(command, args, options);
+    },
+  };
+});
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CRATE_MANIFEST_PATH = join(REPO_ROOT, "crates/studio-native-gpu-npu-bridge/Cargo.toml");
@@ -435,5 +452,117 @@ describe("Wave 71 Desktop Shell ↔ Real Rust GPU/NPU Daemon IPC E2E", () => {
     expect(decodedIpc.summary.upscaler).toBe("dlss4_multi_frame_gen");
     expect(decodedIpc.summary.low_latency).toBe("reflex2_frame_warp");
     expect(decodedIpc.summary.transport).toBe("d3d12_shared_handle");
+  });
+});
+
+describe("Wave 71 Desktop Daemon IPC Timeout & Sequence Integrity", () => {
+  const tempDirs: string[] = [];
+
+  afterEach(() => {
+    mockDaemonScript = undefined;
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop();
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  function createMockDaemonScript(mode: "slow-first" | "wrong-seq"): string {
+    const dir = mkdtempSync(join(tmpdir(), "toonstudio-gpu-ipc-"));
+    tempDirs.push(dir);
+    const scriptPath = join(dir, "mock-daemon.mjs");
+    const responseBytes = encodeWave65Packet({
+      version: WAVE65_IPC_PROTOCOL_VERSION,
+      kind: "heartbeat",
+      vendor: "apple",
+      sequence: mode === "wrong-seq" ? BigInt(999) : BigInt(1),
+      shm: { handleId: BigInt(0), byteOffset: 0, byteLength: 0 },
+      flags: 0,
+      frameBudgetUs: 8_333,
+      actualLatencyUs: 100,
+      payload: new TextEncoder().encode("alive=true"),
+    });
+    const script = [
+      "const MODE = " + JSON.stringify(mode) + ";",
+      "const TEMPLATE = Buffer.from(" + JSON.stringify(Buffer.from(responseBytes).toString("base64")) + ", 'base64');",
+      "let rx = Buffer.alloc(0);",
+      "function writeFrame(buf) {",
+      "  const hdr = Buffer.allocUnsafe(4);",
+      "  hdr.writeUInt32LE(buf.length, 0);",
+      "  process.stdout.write(Buffer.concat([hdr, buf]));",
+      "}",
+      "process.stdin.on('data', (chunk) => {",
+      "  rx = Buffer.concat([rx, chunk]);",
+      "  while (rx.length >= 4) {",
+      "    const len = rx.readUInt32LE(0);",
+      "    if (rx.length < 4 + len) return;",
+      "    const req = rx.subarray(4, 4 + len);",
+      "    rx = rx.subarray(4 + len);",
+      "    if (MODE === 'wrong-seq') {",
+      "      writeFrame(TEMPLATE);",
+      "      continue;",
+      "    }",
+      "    const reqSeq = req.subarray(8, 16);",
+      "    const reply = Buffer.from(TEMPLATE);",
+      "    if (req.readBigUInt64LE(8) === 1n) {",
+      "      setTimeout(() => { reqSeq.copy(reply, 8); writeFrame(reply); }, 180);",
+      "    } else {",
+      "      reqSeq.copy(reply, 8);",
+      "      writeFrame(reply);",
+      "    }",
+      "  }",
+      "});",
+      "process.stdin.resume();",
+      "",
+    ].join("\n");
+    writeFileSync(scriptPath, script, { mode: 0o700 });
+    mockDaemonScript = scriptPath;
+    return scriptPath;
+  }
+
+  function packetForSequence(sequence: bigint): Uint8Array {
+    return encodeWave65Packet({
+      version: WAVE65_IPC_PROTOCOL_VERSION,
+      kind: "heartbeat",
+      vendor: "apple",
+      sequence,
+      shm: { handleId: BigInt(0), byteOffset: 0, byteLength: 0 },
+      flags: 0,
+      frameBudgetUs: 8_333,
+      actualLatencyUs: 0,
+      payload: new Uint8Array(0),
+    });
+  }
+
+  it("closes a timed-out daemon and fails queued requests instead of resolving them with late responses", async () => {
+    const mockBin = createMockDaemonScript("slow-first");
+    const client = trackClient(new DesktopNativeGpuNpuDaemonClient({ binaryPath: mockBin }));
+    await client.start();
+
+    const first = client.sendRawPacket(packetForSequence(BigInt(1)), 50);
+    const queued = client.sendRawPacket(packetForSequence(BigInt(2)), 500);
+
+    await expect(first).rejects.toThrow("시간 초과");
+    await expect(queued).rejects.toThrow("시간 초과");
+    expect(client.isRunning).toBe(false);
+
+    // Wait past the daemon's 180ms late reply window and restart cleanly.
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 220));
+    await client.start();
+    const restarted = await client.sendRawPacket(packetForSequence(BigInt(3)), 500);
+    expect(restarted.byteLength).toBeGreaterThan(0);
+    expect(new DataView(restarted.buffer, restarted.byteOffset, restarted.byteLength).getBigUint64(8, true)).toBe(BigInt(3));
+  });
+
+  it("rejects mismatched response sequence numbers and terminates the tainted daemon", async () => {
+    const mockBin = createMockDaemonScript("wrong-seq");
+    const client = trackClient(new DesktopNativeGpuNpuDaemonClient({ binaryPath: mockBin }));
+    await client.start();
+
+    const first = client.sendRawPacket(packetForSequence(BigInt(1)), 500);
+    const queued = client.sendRawPacket(packetForSequence(BigInt(2)), 500);
+
+    await expect(first).rejects.toThrow("응답 시퀀스 불일치");
+    await expect(queued).rejects.toThrow("응답 시퀀스 불일치");
+    expect(client.isRunning).toBe(false);
   });
 });

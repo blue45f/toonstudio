@@ -85,7 +85,7 @@ function measuredSeparation(
   }
   if (!seated.length && !pending) return { bounds };
   const furniture = readStageCafeFurniture(host, models);
-  if (!furniture || (pending && furniture.some(item => item.kind === "linden-stool"))) return { bounds, issue: changed };
+  if (!furniture || (pending && furniture.some(item => item.kind !== "linden-tea"))) return { bounds, issue: changed };
   if (!seated.length) return { bounds };
   const byId = new Map(models.map(model => [model.id, model]));
   for (const item of furniture) {
@@ -105,7 +105,7 @@ function measuredSeparation(
   }
   const occupied = new Set<string>();
   const place = ({ actorId, chair, seat }: Contact) => [
-    nodes[actorId], fixtureBounds(nodes[chair.id], chair, Math.max(seat.width, seat.depth) / 2),
+    nodes[actorId], fixtureBounds(nodes[chair.id], chair, Math.max(seat.width / 2, seat.depth / 2, chair.radius ?? 0)),
   ];
   for (const table of furniture) {
     if (table.kind !== "linden-tea" || nodes[table.id]?.visible === false) continue;

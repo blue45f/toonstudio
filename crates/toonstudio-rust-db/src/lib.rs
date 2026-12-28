@@ -13,6 +13,7 @@ pub mod check_predicate;
 pub mod checksum_crypto;
 pub mod crash_device;
 pub mod decimal;
+pub mod fast_int_hash;
 pub mod fk_constraint;
 pub mod foreign_key_enforce;
 mod hlc_stroke_codec;

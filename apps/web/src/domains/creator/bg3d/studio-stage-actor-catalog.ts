@@ -12,6 +12,9 @@ import {
   STUDIO_VRM_HERO_V1_ENTRIES,
 } from "../vrm/studio-vrm-hero-catalog-entries";
 import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
+import { STAGE_BACKDROPS } from "./studio-stage-scenery";
+import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
+import { WORKSHOP_CAST, WORKSHOP_SEAT } from "./studio-stage-workshop";
 import type { SampleVrm } from "../vrm/vrm-library";
 
 export type StudioStageActorKind = "vrm-character" | "rigged-character" | "pose-mannequin" | "stage-prop";
@@ -31,6 +34,8 @@ export interface StudioStageActorCatalogEntry {
   readonly sha256: string;
   readonly rightsLicenseTier: "CC0-1.0" | "VRM Public License 1.0" | "paid-api-commercial" | "CC BY 4.0";
   readonly attribution?: string;
+  readonly sourceUrl?: string;
+  readonly licenseUrl?: string;
   readonly thumbnailUrl?: string;
   /** 기본 등신대/신장 목표(미터). 가구·소품은 null. */
   readonly defaultHeightMeters: number | null;
@@ -170,8 +175,12 @@ const bundledStageCharacters: readonly StudioStageActorCatalogEntry[] = Object.f
 
 const webtoonStageCharacters = STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES.map(stageWebtoonCharacter);
 
+export const STUDIO_STAGE_VRM_WEBTOON_CAST = Object.freeze(
+  webtoonStageCharacters.filter(entry => isStudioVrmProductionCatalogEntry(entry.id)),
+);
+
 export const STUDIO_STAGE_VRM_CHARACTER_CATALOG: readonly StudioStageActorCatalogEntry[] = Object.freeze([
-  ...webtoonStageCharacters.filter((entry) => isStudioVrmProductionCatalogEntry(entry.id)),
+  ...STUDIO_STAGE_VRM_WEBTOON_CAST,
   ...bundledStageCharacters.filter((entry) => isStudioVrmProductionCatalogEntry(
     entry.id === "stage-vrm-lumi" ? "sample-vrm" : entry.id.slice("stage-vrm-".length),
   )),
@@ -385,6 +394,7 @@ export const STUDIO_STAGE_ALL_ACTOR_ENTRIES: readonly StudioStageActorCatalogEnt
   ...bundledStageCharacters,
   ...STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
   ...STUDIO_STAGE_QUICK_PROP_CATALOG,
+  ...WORKSHOP_CAST, WORKSHOP_SEAT.entry, ...STAGE_BACKDROPS.map(({ entry }) => entry), ...STAGE_TABLE_PROPS.map(({ entry }) => entry),
 ]);
 
 export function findStudioStageActorCatalogEntry(
@@ -412,8 +422,8 @@ export function isStudioStageCastModel(
   const key = stageIdentifier(model.modelId);
   const name = stageIdentifier(model.name ?? "");
   const nonActor = /^(?:stage-prop-|meshy-prop-|tripo-stage-|ts-bg3d-|prop-|original-3d-)/iu;
-  if (nonActor.test(key) || nonActor.test(name)) return false;
+  if (nonActor.test(key)) return false;
   const classification = classifications?.get(model.modelId);
   if (classification !== undefined) return classification === "character" || classification === "creature";
-  return castIdentifiers.has(key) || castIdentifiers.has(name);
+  return !nonActor.test(name) && (castIdentifiers.has(key) || castIdentifiers.has(name));
 }

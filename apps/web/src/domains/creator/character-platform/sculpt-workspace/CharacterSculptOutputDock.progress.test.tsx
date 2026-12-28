@@ -6,7 +6,7 @@ import { CharacterShaperOutputDock } from "./CharacterSculptOutputDock";
 
 import type { ExportCharacterSemanticPsdInput } from "./character-sculpt-semantic-psd";
 import type { CharacterTurnaroundExportInput } from "./character-sculpt-turnaround-export";
-import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
+import type { CharacterShaperBinding, CharacterShaperOutputDockProps } from "./character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const exportPsd = vi.hoisted(() => vi.fn());
@@ -49,8 +49,9 @@ function fixture(previewEntryId: string | null = null) {
     captureRef: { current: { gl: { domElement: document.createElement("canvas") }, scene: {}, camera: {} } },
   } as unknown as StudioVrmPoserHost;
   const binding = { busyReason: null, previewEntryId } as unknown as CharacterShaperBinding;
-  const element = (h = host, compact = false, collapsedSettings = false) => <CharacterShaperOutputDock h={h} binding={binding} drawer={null}
-    onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={compact} collapsedSettings={collapsedSettings} />;
+  const element = (h: CharacterShaperOutputDockProps["h"] = host, compact = false, collapsedSettings = false) =>
+    <CharacterShaperOutputDock h={h} binding={binding} drawer={null}
+      onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={compact} collapsedSettings={collapsedSettings} />;
   return { host, operation, releaseHelpers, element };
 }
 
@@ -206,6 +207,17 @@ describe("CharacterShaperOutputDock cooperative progress", () => {
     expect(state.operation.current).toBeNull();
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
   });
+});
+
+it("장면에서 연 원본에 후보를 미리 보는 동안 저장할 수 없는 이유를 알린다", () => {
+  const { element, host } = fixture("face-shape:soft-volume");
+  render(element({ ...host, returningToStage: true }, false));
+  const save = screen.getByRole("button", { name: "저장하고 장면으로 돌아가기" });
+  expect(save).toHaveProperty("disabled", true);
+  expect(save.title).toContain("미리보기");
+  expect(save.getAttribute("aria-describedby")).toBe(screen.getByText(/후보 미리보기 중/u).id);
+  fireEvent.click(save);
+  expect(host.handleInsert).not.toHaveBeenCalled();
 });
 
 it.each([true, false])("원본 편집에서는 새 삽입 대신 장면 복귀로 저장한다 (좁은 도크 %s)", compact => {

@@ -130,7 +130,7 @@ export function renderDielineSvg(
       `    <g clip-path="url(#print-area-${pIdx + 1})"><g id="faces-${pIdx + 1}">`,
       ...faces.map((f) => `      <polygon data-face="${xml(f.faceId)}" points="${pts(f.polygonMm)}" fill="${formatOklch(f.colorOklch, 0.38)}" stroke="none" />`),
       `    </g><g id="glue-tabs-${pIdx + 1}">`,
-      ...tabs.map((t) => `      <polygon data-tab="${xml(t.tabId)}" data-pair="${t.pairNumber}" points="${pts(t.polygonMm)}" fill="${tabFill}" stroke="${cutInk}" stroke-width="0.45" />`),
+      ...tabs.map((t) => `      <polygon data-tab="${xml(t.tabId)}" data-pair="${t.pairNumber}" points="${pts(t.polygonMm)}" fill="${tabFill}" stroke="none" />\n      <polyline data-tab-cut="${xml(t.tabId)}" data-pair="${t.pairNumber}" points="${pts(t.polygonMm)}" fill="none" stroke="${cutInk}" stroke-width="0.45" stroke-linejoin="round" />`),
       `    </g><g id="mountain-folds-${pIdx + 1}" fill="none" stroke="${mtnInk}" stroke-width="0.55" stroke-dasharray="${MOUNTAIN_FOLD_DASH}">`,
       ...mountains.map(ln),
       `    </g><g id="valley-folds-${pIdx + 1}" fill="none" stroke="${valInk}" stroke-width="0.55" stroke-dasharray="${VALLEY_FOLD_DASH}">`,

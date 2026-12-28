@@ -1,8 +1,9 @@
 import type { StudioMannequinRotationCommand } from "./StudioMannequinRotationControls";
 import {
   applyPinPreservingPoseEdit, applyScreenSpaceDragToJoint, copyPoseSideMirrored, HAND_GRIP_QUICK_PRESETS, QUICK_BODY_REGION_OPTIONS,
-  mirrorPoseAndHands, resolveHandGripQuickPreset, type AnatomicalPinState, type GizmoManipulationMode, type HandGripQuickPresetId,
+  mirrorPoseAndHands, resolveHandGripQuickPreset, type AiSceneStagingRecommendation, type AnatomicalPinState, type GizmoManipulationMode, type HandGripQuickPresetId,
 } from "./studio-3d-tactile-pose-controls";
+import { findStudioMannequinDuoComposition } from "./studio-mannequin-duo-composition-specs";
 import type { StudioMannequinHandState } from "./studio-mannequin-ecorche-anatomy";
 import { STUDIO_HAND_FINGER_ORDER } from "./studio-mannequin-hand-presets";
 import {
@@ -42,6 +43,15 @@ export function quickHandGripEdit(pose: StudioMannequinPose, id: HandGripQuickPr
     pose: normalizeStudioMannequinPose({ joints: { ...pose.joints, ...angles }, pelvisOffset: pose.pelvisOffset }),
     hands: { fingerPose, leftSplayDeg: splayDeg, rightSplayDeg: splayDeg },
   };
+}
+
+/** 일괄 적용에서만 하이파이브 손목과 손가락을 우선하고 이후의 직접 편집은 허용한다. */
+export function applyRecommendedHandGrip(
+  recommendation: Pick<AiSceneStagingRecommendation, "posePresetId" | "handGripId">,
+  applyGrip: (id: HandGripQuickPresetId) => void,
+) {
+  if (findStudioMannequinDuoComposition(recommendation.posePresetId)?.id === "duo-high-five") return;
+  applyGrip(recommendation.handGripId);
 }
 
 export function quickSideEdit(pose: StudioMannequinPose, hands: StudioMannequinHandState, mode: "mirror" | "left-to-right" | "right-to-left") {

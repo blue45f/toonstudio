@@ -89,6 +89,72 @@ impl StrokeOrderKey {
     }
 }
 
+/// 힙 할당 없이 `BTreeSet<StrokeOrderKey>` 범위 조회·제거를 수행하기 위한 키 뷰 트레이트.
+pub(crate) trait StrokeOrderKeyLike {
+    fn key_parts(&self) -> (&str, u64, HlcTimestamp, &str);
+}
+
+impl StrokeOrderKeyLike for StrokeOrderKey {
+    #[inline]
+    fn key_parts(&self) -> (&str, u64, HlcTimestamp, &str) {
+        (
+            self.material_domain_id.as_str(),
+            self.fencing_epoch,
+            self.creation_hlc,
+            self.stroke_id.as_str(),
+        )
+    }
+}
+
+pub(crate) struct StrokeOrderProbe<'a> {
+    pub(crate) material_domain_id: &'a str,
+    pub(crate) fencing_epoch: u64,
+    pub(crate) creation_hlc: HlcTimestamp,
+    pub(crate) stroke_id: &'a str,
+}
+
+impl StrokeOrderKeyLike for StrokeOrderProbe<'_> {
+    #[inline]
+    fn key_parts(&self) -> (&str, u64, HlcTimestamp, &str) {
+        (
+            self.material_domain_id,
+            self.fencing_epoch,
+            self.creation_hlc,
+            self.stroke_id,
+        )
+    }
+}
+
+impl<'a> std::borrow::Borrow<dyn StrokeOrderKeyLike + 'a> for StrokeOrderKey {
+    #[inline]
+    fn borrow(&self) -> &(dyn StrokeOrderKeyLike + 'a) {
+        self
+    }
+}
+
+impl PartialEq for dyn StrokeOrderKeyLike + '_ {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        self.key_parts() == other.key_parts()
+    }
+}
+
+impl Eq for dyn StrokeOrderKeyLike + '_ {}
+
+impl PartialOrd for dyn StrokeOrderKeyLike + '_ {
+    #[inline]
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for dyn StrokeOrderKeyLike + '_ {
+    #[inline]
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.key_parts().cmp(&other.key_parts())
+    }
+}
+
 pub(crate) fn compute_canonical_digest_fnv1a64(
     elements: &BTreeMap<String, CrdtElementOp>,
     stroke_chunks: &BTreeMap<String, HlcStrokeChunkOp>,

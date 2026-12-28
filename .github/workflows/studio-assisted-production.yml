@@ -41,6 +41,29 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
           filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/assets/studio/
+            !/apps/web/public/assets/3d/
+            !/apps/web/public/assets/virtual-studio/
+            !/apps/web/public/vrm/
+            !/artifacts/
+            /apps/web/public/assets/3d/environments/refined-v6/manifest.json
+            /apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json
+            /apps/web/public/assets/3d/environments/expansion-v1/manifest.json
+            /apps/web/public/assets/3d/environments/expansion-v2/manifest.json
+            /apps/web/public/assets/3d/environments/riverside-v2/manifest.json
+            /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
+            /apps/web/public/assets/3d/environments/authored-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
+            /apps/web/public/assets/3d/environments/coast-v1/manifest.json
+            /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
+            /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
+            /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:

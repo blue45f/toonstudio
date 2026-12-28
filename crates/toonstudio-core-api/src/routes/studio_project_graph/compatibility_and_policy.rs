@@ -163,7 +163,7 @@ fn report_dto(r: &CompatibilityReportRecord) -> Value {
     Value::Object(m)
 }
 
-fn summarize_and_grade(items: &[CompatibilityItemRecord]) -> (CompatibilitySummary, String) {
+pub(super) fn summarize_and_grade(items: &[CompatibilityItemRecord]) -> (CompatibilitySummary, String) {
     let mut s = CompatibilitySummary { total: items.len(), preserved: 0, converted: 0, rasterized: 0, excluded: 0, unsupported: 0, blocking: 0 };
     let (mut d, mut c, mut b) = (false, false, false);
     for it in items {
@@ -185,7 +185,7 @@ fn summarize_and_grade(items: &[CompatibilityItemRecord]) -> (CompatibilitySumma
     (s, if d { "D" } else if c { "C" } else if b { "B" } else { "A" }.into())
 }
 
-fn parse_report_items(raw: Option<&Value>) -> Result<Vec<CompatibilityItemRecord>, ApiError> {
+pub(super) fn parse_report_items(raw: Option<&Value>) -> Result<Vec<CompatibilityItemRecord>, ApiError> {
     let arr = raw.and_then(Value::as_array).filter(|a| a.len() <= 10_000)
         .ok_or_else(|| ApiError::bad_request("items 배열이 올바르지 않아요."))?;
     let mut out = Vec::with_capacity(arr.len());

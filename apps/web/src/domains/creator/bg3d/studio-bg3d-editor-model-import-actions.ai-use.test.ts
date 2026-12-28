@@ -1,11 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 
+import { createModelImportContext, file, HASH, planOf, RIGHTS, storedRecord } from "./studio-bg3d-model-import.test-fixture";
 import { createStudioBg3dModelImportActions, type StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import { studioBg3dSkpImportSession } from "./studio-bg3d-skp-import-session";
 import { createSkpReportFixture } from "./studio-bg3d-skp.test-fixture";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
+import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import {
+  commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { stagePotteryWheel } from "./studio-bg3d-pottery-wheel";
+import { fetchStageActorEntryAsFile } from "./studio-stage-actor-spawner";
+import { WORKSHOP_CAST } from "./studio-stage-workshop";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 import type { StudioBg3dSkpImportOptions } from "./studio-bg3d-skp-import";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
@@ -85,80 +95,12 @@ vi.mock("./studio-bg3d-import-asset-metadata", async (importOriginal) => ({
   persistStudioBg3dImportedAiUse: runtime.persistAi,
 }));
 
-const HASH: Bg3dVerifiedStoredRecord["contentHash"] = `sha256:${"f".repeat(64)}`;
-const RIGHTS = { status: "owned", commercialUse: true, attributionRequired: false } as const;
-
-function storedRecord(id: string) {
-  return {
-    id,
-    name: "방",
-    mime: "model/gltf-binary",
-    contentHash: HASH,
-    byteSize: 2_000,
-    validatorMetrics: { triangles: 80, textures: 0 },
-    rights: RIGHTS,
-  };
-}
-
 function harness() {
-  const context = {
-    attachmentByStorageModelIdRef: { current: new Map() },
-    storageModelIdByAttachmentIdRef: { current: new Map() },
-    modelRootCacheRef: { current: new Map() },
-    modelLoadPendingRef: { current: new Map() },
-    physicsRuntimeSourceRef: {
-      current: {
-        primitives: [],
-        customModels: [],
-        document: { budgets: { complexity: { maxNodes: 1_000, maxModelBytes: 1e9 } } },
-      },
-    },
-    modalAssetSessionRef: { current: { id: "session" } },
-    captureInFlightRef: { current: false },
-    modelImportAbortRef: { current: null as AbortController | null },
-    sceneRestoreAbortRef: { current: null as AbortController | null },
-    placementSessionRef: { current: { phase: "idle" } },
-    destructiveMutationGuardRef: { current: { begin: vi.fn(), finish: vi.fn() } },
-    deviceQuality: { profile: "desktop" },
-    genericModelClassifications: new Map(),
-    isRestoringScene: false,
-    modelRenderer: null,
-    materialBackend: "webgpu" as const,
-    isMaterialBackendCurrent: vi.fn(() => true),
-    sceneBaseDocument: {},
-    invalidateModelThumbnailCaptures: vi.fn(() => null),
-    isModalAssetSessionCurrent: vi.fn(() => true),
-    canAdmitSceneNodes: vi.fn(() => true),
-    cancelCustomModelPlacement: vi.fn(),
-    commitSceneEntityRemoval: vi.fn(),
-    startModelThumbnailCaptureBatch: vi.fn(),
-    commitImmediateHistoryTransition: vi.fn(),
-    replaceCanonicalDocumentState: vi.fn(),
-    setDeletingModelId: vi.fn(),
-    setError: vi.fn(),
-    setGenericModelClassifications: vi.fn(),
-    setGenericModelSourceFormats: vi.fn(),
-    setIsUploadingModel: vi.fn(),
-    setModelImportProgress: vi.fn(),
-    setModelLibrary: vi.fn(),
-    setModelLibraryStatus: vi.fn(),
-    setRefTick: vi.fn(),
-    setSelectedIds: vi.fn(),
-    setCustomModels: vi.fn(),
-    setSurfaceSnapStatus: vi.fn(),
-  };
+  const context = createModelImportContext();
   return {
     context,
     actions: () => createStudioBg3dModelImportActions(context as unknown as StudioBg3dModelImportActionsContext),
   };
-}
-
-function planOf(...items: readonly { format: string; primaryPath: string }[]) {
-  return { items, resources: new Map(), ignoredFiles: [], totalBytes: 0 };
-}
-
-function file(name: string): File {
-  return new File([new Uint8Array([1])], name);
 }
 
 function deferred<Value>() {
@@ -200,6 +142,156 @@ beforeEach(() => {
   runtime.convert.mockResolvedValue([new Blob([new Uint8Array([1])])]);
   runtime.plan.mockReturnValue(planOf({ format: "glb", primaryPath: "prop.glb" }));
   runtime.loadSkpRun.mockImplementation(() => import("./studio-bg3d-skp-import-run"));
+});
+
+describe("서로 다른 배포 모델의 일괄 배치", () => {
+  const common = { status: "licensed", licenseName: "CC BY 4.0", commercialUse: true, attributionRequired: true, aiGenerated: "yes" } as const;
+  const placements = [{ label: "물레", classification: "prop" }, { label: "선생님", classification: "character" }] as const;
+
+  async function workshopFiles() {
+    const entries = [stagePotteryWheel, WORKSHOP_CAST[0]];
+    const records = entries.map(entry => ({
+      ...storedRecord(entry.id), name: entry.labelEn, contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength,
+      blob: new Blob([new Uint8Array(entry.byteLength)]), rights: { ...common, attribution: entry.attribution },
+    }));
+    runtime.getStored.mockImplementation(async (id: string) => records.find(record => record.id === id));
+    runtime.createAttachment.mockImplementation(async (record: Bg3dVerifiedStoredRecord) => ({
+      id: "attachment-" + record.id, hash: record.contentHash, name: record.name, source: "bundled",
+      rights: record.rights, byteSize: record.byteSize, mime: record.mime,
+    }));
+    const files = await Promise.all(entries.map(entry => fetchStageActorEntryAsFile(entry, vi.fn<typeof fetch>())));
+    // 변환 계획과 실제 배치가 입력과 반대 순서인 경우도 각 원본의 권리와 이름이 함께 움직여야 한다.
+    const ordered = [...files].reverse();
+    runtime.plan.mockReturnValue(planOf(...ordered.map(primary => ({ primary, format: "glb", primaryPath: primary.name }))));
+    runtime.convert.mockResolvedValue(ordered);
+    return { files, records };
+  }
+
+  it("보관함을 사용할 수 없어도 검증된 출처별로 한 번의 이력만 남긴다", async () => {
+    const h = harness();
+    const { files, records } = await workshopFiles();
+    runtime.list.mockRejectedValue({ code: "lock-unavailable" });
+    const ok = await h.actions().importModelFiles(files, common, undefined, undefined, placements);
+    expect(ok, JSON.stringify(h.context.setError.mock.calls)).toBe(true);
+    expect(runtime.importVerified).not.toHaveBeenCalled();
+    expect(runtime.list).not.toHaveBeenCalled();
+    expect(h.context.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(h.context.commitImmediateHistoryTransition.mock.calls[0][1]).toMatchObject([
+      { modelId: records[1].id, name: "선생님 1" }, { modelId: records[0].id, name: "물레 1" },
+    ]);
+    for (const record of records) {
+      expect(h.context.attachmentByStorageModelIdRef.current.get(record.id)).toMatchObject({
+        source: "bundled", hash: record.contentHash, rights: record.rights,
+      });
+    }
+    expect(runtime.persistAi.mock.calls[0]?.[0]).toMatchObject([{ id: records[1].id }, { id: records[0].id }]);
+    expect(runtime.persistAi.mock.calls[0]?.[1]).toEqual({ aiGenerated: "yes" });
+  });
+
+  it("원본 재조회에서 출처가 달라지거나 잠기면 임시 업로드 없이 전체 배치를 취소한다", async ({ onTestFinished }) => {
+    const { files, records } = await workshopFiles();
+    const fallback = vi.spyOn(await import("./studio-bg3d-session-model-fallback"), "tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade");
+    onTestFinished(() => { fallback.mockRestore(); });
+    for (const changed of [true, false]) {
+      const h = harness();
+      runtime.getStored.mockResolvedValueOnce(records[1]);
+      if (changed) runtime.getStored.mockResolvedValueOnce({ ...records[0], rights: records[1].rights });
+      else runtime.getStored.mockRejectedValueOnce({ code: "lock-unavailable" });
+      expect(await h.actions().importModelFiles(files, common, undefined, undefined, placements)).toBe(false);
+      expect(h.context.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+      expect(h.context.attachmentByStorageModelIdRef.current.size).toBe(0);
+    }
+    expect(fallback).not.toHaveBeenCalled();
+    expect(runtime.importVerified).not.toHaveBeenCalled();
+    expect(runtime.admit).not.toHaveBeenCalled();
+    expect(runtime.persistAi).not.toHaveBeenCalled();
+  });
+});
+
+describe("검수된 캐릭터 GLB 직접 가져오기", () => {
+  it.each(["첫 배치", "사용자 이동", "구도 잠금", "저장한 컷", "기본 구도 복원", "직접 지정한 카메라"])("%s 상태에서 가져오기 한 번으로 인물과 구도를 확정한다", async mode => {
+    const h = harness(), primary = file("배역.glb");
+    const source = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+    const custom = { ...source.camera, fovDegrees: 41 };
+    const document = { ...source, output: { ...source.output, exportAspectRatio: 9 / 16 } };
+    const scene = h.context.physicsRuntimeSourceRef.current;
+    scene.document = document;
+    const history: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    resetStudioBg3dCommandHistory(history, createStudioBg3dHistorySnapshot({ ...scene, document }));
+    h.context.commitImmediateHistoryTransition.mockImplementation((...args: Parameters<StudioBg3dModelImportActionsContext["commitImmediateHistoryTransition"]>) => {
+      const [primitives, customModels, next, before, options] = args;
+      if (!before) throw new Error("가져오기 직전 장면이 없습니다.");
+      const after = createStudioBg3dHistorySnapshot({ primitives, customModels, document: next });
+      commitStudioBg3dHistoryTransition(history, { before, after, ...options });
+    });
+    const applyView = vi.fn(() => true);
+    let view = source.camera, locked = false, restored = false;
+    Object.assign(h.context, { stageCamera: {
+      viewportApiRef: { current: { applyView, readFramingState: () => ({ view, viewportAspect: 16 / 9 }) } },
+      pendingInitialCameraRef: { current: null }, isFresh: () => !locked, canFrameFirstActor: () => !restored,
+    } });
+    const item = { format: "glb", primaryPath: primary.name, primary };
+    runtime.plan.mockReturnValueOnce(planOf(item));
+    const root = new Mesh(new BoxGeometry(0.7, 2, 0.4), new MeshBasicMaterial());
+    runtime.admit.mockImplementationOnce(async () => {
+      if (mode === "기본 구도 복원" || mode === "직접 지정한 카메라") restored = true;
+      if (mode === "사용자 이동") view = custom;
+      if (mode === "구도 잠금") locked = true;
+      if (mode === "저장한 컷") Object.assign(scene.document, { shots: [{ id: "portrait", name: "인물", camera: { fovDegrees: 41 } }] });
+      return { root, normalizationScale: 1, joints: [] };
+    });
+    try {
+      const explicit = mode === "직접 지정한 카메라" ? custom : undefined;
+      const ok = await h.actions().importModelFiles([primary], RIGHTS, undefined, undefined, [{
+        classification: "character", heightMeters: 1.8, relaxedPose: true, position: [0, 0, 0], frameFirstActor: true,
+      }], explicit);
+      expect(ok, JSON.stringify(h.context.setError.mock.calls)).toBe(true);
+      expect(h.context.commitImmediateHistoryTransition).toHaveBeenCalledTimes(1);
+      const [, actors, after, before, options] = h.context.commitImmediateHistoryTransition.mock.calls[0];
+      expect(actors).toHaveLength(1);
+      expect(actors[0]).not.toHaveProperty("frameFirstActor");
+      expect(h.context.attachmentByStorageModelIdRef.current.get("model-1")).not.toHaveProperty("frameFirstActor");
+      expect(before.document.camera).toEqual(source.camera);
+      expect(after.output.exportAspectRatio).toBe(9 / 16);
+      if (mode === "첫 배치" || explicit) {
+        expect(options.preserveBeforeCamera).toBe(true);
+        expect(applyView).toHaveBeenCalledExactlyOnceWith(after.camera);
+        expect(after.camera.fovDegrees).toBe(explicit ? explicit.fovDegrees : 32);
+        if (!explicit) expect(after.camera.target[1]).toBeCloseTo(0.9);
+        expect(stepStudioBg3dCommandHistory(history, "undo")?.state).toMatchObject({ customModels: [], document });
+        expect(stepStudioBg3dCommandHistory(history, "redo")?.state).toMatchObject({ customModels: actors, document: after });
+      } else {
+        expect(applyView).not.toHaveBeenCalled();
+        expect(after).toBe(document);
+      }
+    } finally {
+      root.geometry.dispose();
+      root.material.dispose();
+    }
+  });
+
+  it.each([undefined, "카페 주인"])("새 배치에는 검수명보다 지정한 배역명(%s)을 우선하고 원본 연결을 유지한다", async label => {
+    const entry = webtoonStageModel("eunha", "mobile");
+    const record = { ...storedRecord("model-1"), name: "eunha-mobile", contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength };
+    const primary = file(record.name + ".glb");
+    const item = { format: "glb", primaryPath: primary.name, primary };
+    runtime.plan.mockReturnValueOnce(planOf(item));
+    runtime.importVerified.mockResolvedValueOnce([record]);
+    runtime.getStored.mockResolvedValueOnce(record);
+    const h = harness();
+    const committed = await h.actions().importModelFiles(
+      [primary], RIGHTS, undefined, undefined, label ? [{ label }] : undefined,
+    );
+    expect(committed, JSON.stringify(h.context.setError.mock.calls)).toBe(true);
+    expect(h.context.replaceCanonicalDocumentState.mock.calls[0]?.[0]).toMatchObject({
+      customModels: [{ modelId: record.id, name: (label ?? "은하") + " 1" }],
+    });
+    expect(h.context.attachmentByStorageModelIdRef.current.get(record.id)).toMatchObject({
+      hash: record.contentHash, name: record.name, source: "local-library", rights: RIGHTS,
+    });
+  });
 });
 
 describe("importModelFiles with AI use chosen on the rights form", () => {
@@ -409,9 +501,15 @@ describe("importModelFiles with AI use chosen on the rights form", () => {
       });
     });
     const h = harness();
-    const pending = h.actions().importModelFiles([file("prop.glb")], AI_RIGHTS);
+    const onPlaced = vi.fn();
+    const pending = h.actions().importModelFiles(
+      [file("prop.glb")], AI_RIGHTS, undefined, undefined, undefined, undefined, undefined, undefined, onPlaced,
+    );
     await startedSaving;
 
+    expect(onPlaced).toHaveBeenCalledOnce();
+    expect(h.context.replaceCanonicalDocumentState).toHaveBeenCalledBefore(onPlaced);
+    expect(onPlaced).toHaveBeenCalledBefore(runtime.persistAi);
     // 저장이 끝나지 않았어도 모델은 이미 장면에 있고 가져오기 표시는 꺼졌으며 썸네일도 시작됐다.
     expect(h.context.replaceCanonicalDocumentState).toHaveBeenCalledOnce();
     expect(h.context.setIsUploadingModel).toHaveBeenLastCalledWith(false);

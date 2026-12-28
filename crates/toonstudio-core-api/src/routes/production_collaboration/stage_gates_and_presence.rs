@@ -21,12 +21,12 @@ use super::ledger::{
     StageGateRecord, WorkAccess,
 };
 
-const STAGE_IDS: [&str; 3] = ["plan", "storyboard", "art"];
-const MAX_REVISION: i64 = 2_147_483_646;
-const MAX_ROUNDS_PER_GATE: usize = 50;
+pub(super) const STAGE_IDS: [&str; 3] = ["plan", "storyboard", "art"];
+pub(super) const MAX_REVISION: i64 = 2_147_483_646;
+pub(super) const MAX_ROUNDS_PER_GATE: usize = 50;
 const MAX_DECISIONS_PER_ROUND: usize = 50;
-const PRESENCE_TTL_MS: u64 = 90_000;
-const LIVE_VIEW_TTL_MS: u64 = 12_000;
+pub(super) const PRESENCE_TTL_MS: u64 = 90_000;
+pub(super) const LIVE_VIEW_TTL_MS: u64 = 12_000;
 const CLOCK_SKEW_MS: i64 = 5_000;
 const ENDED_SESSION_RETENTION_MS: i64 = 3_600_000;
 
@@ -150,7 +150,7 @@ fn list_stage_gates(
 
 #[derive(Deserialize, Serialize)]
 #[serde(tag = "type", rename_all = "kebab-case", deny_unknown_fields)]
-enum StageGateCommandDto {
+pub(super) enum StageGateCommandDto {
     #[serde(rename_all = "camelCase")]
     AssignLead {
         mutation_id: String,
@@ -183,7 +183,7 @@ fn de_required_nullable_str<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Op
     Option::<String>::deserialize(d)
 }
 
-fn validate_stage_cmd(req: &HttpRequest) -> Result<(String, i64, StageGateCommandDto), ApiError> {
+pub(super) fn validate_stage_cmd(req: &HttpRequest) -> Result<(String, i64, StageGateCommandDto), ApiError> {
     let raw_obj: Map<String, Value> =
         serde_json::from_slice(&req.body).map_err(|_| bad_req("요청 형식이 올바르지 않아요."))?;
     let mut cmd: StageGateCommandDto = serde_json::from_value(Value::Object(raw_obj.clone()))
@@ -482,12 +482,12 @@ fn require_presence_view(
     Ok(())
 }
 
-fn is_fresh(at_ms: i64, ttl_ms: u64, now: u64) -> bool {
+pub(super) fn is_fresh(at_ms: i64, ttl_ms: u64, now: u64) -> bool {
     let age = (now as i64) - at_ms;
     age >= -CLOCK_SKEW_MS && age <= (ttl_ms as i64)
 }
 
-fn check_opt_stage_id(v: &mut Option<Value>) -> Result<(), ApiError> {
+pub(super) fn check_opt_stage_id(v: &mut Option<Value>) -> Result<(), ApiError> {
     if let Some(val) = v {
         match val {
             Value::Null => {}
@@ -498,7 +498,7 @@ fn check_opt_stage_id(v: &mut Option<Value>) -> Result<(), ApiError> {
     Ok(())
 }
 
-fn session_wins(incoming: &Value, current: &Value) -> bool {
+pub(super) fn session_wins(incoming: &Value, current: &Value) -> bool {
     let (in_id, cur_id) = (incoming["id"].as_str().unwrap_or(""), current["id"].as_str().unwrap_or(""));
     if in_id != cur_id {
         return incoming["startedAt"].as_str().unwrap_or("") < current["startedAt"].as_str().unwrap_or("");
@@ -531,7 +531,7 @@ fn prune_rooms(rooms: &mut BTreeMap<String, PresenceRoomState>, project_id: &str
     });
 }
 
-fn snapshot_locked(
+pub(super) fn snapshot_locked(
     rooms: &mut BTreeMap<String, PresenceRoomState>,
     project_id: &str,
     episode_id: &str,
@@ -562,42 +562,36 @@ fn snapshot_locked(
     json!({ "presence": presence, "liveViews": live_views, "session": session })
 }
 
-fn presence_503() -> ApiError {
+pub(super) fn presence_503() -> ApiError {
     ApiError::new(503, json!({"statusCode": 503, "error": "Service Unavailable", "code": "presence_unavailable"}))
 }
 
-fn sync_presence(
-    state: &CoreState,
-    ledger: &Mutex<ProductionCollaborationLedger>,
-    presence: &PresenceRuntime,
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    raw_pid: &str,
-) -> Result<HttpResponse, ApiError> {
-    let actor = resolve_production_actor(state, ctx, "로그인이 필요해요.")?;
-    let project_id = require_identity(raw_pid, "projectId")?;
+pub(super) struct ParsedPresenceSync {
+    pub episode_id: String,
+    pub page_id: String,
+    pub leaving: bool,
+    pub entries: Vec<(String, String, i64, Value)>,
+    pub live_view: Option<(String, String, i64, Value)>,
+    pub session: Option<(String, String, Value)>,
+}
+
+pub(super) fn parse_presence_sync(req: &HttpRequest) -> Result<ParsedPresenceSync, ApiError> {
     let raw_obj: Map<String, Value> =
         serde_json::from_slice(&req.body).map_err(|_| bad_req("프레즌스 본문 형식이 올바르지 않아요."))?;
     if !raw_obj.contains_key("liveView") || !raw_obj.contains_key("session") {
         return Err(bad_req("프레즌스 본문 형식이 올바르지 않아요."));
     }
     if let Some(Value::Object(lv_obj)) = raw_obj.get("liveView") {
-        if !lv_obj.contains_key("cursor") {
-            return Err(bad_req("liveView.cursor 필드가 필요해요."));
-        }
+        if !lv_obj.contains_key("cursor") { return Err(bad_req("liveView.cursor 필드가 필요해요.")); }
     }
     if let Some(Value::Object(s_obj)) = raw_obj.get("session") {
-        if !s_obj.contains_key("endedAt") {
-            return Err(bad_req("session.endedAt 필드가 필요해요."));
-        }
+        if !s_obj.contains_key("endedAt") { return Err(bad_req("session.endedAt 필드가 필요해요.")); }
     }
     let mut dto: PresenceSyncDto = serde_json::from_value(Value::Object(raw_obj))
         .map_err(|_| bad_req("프레즌스 본문 형식이 올바르지 않아요."))?;
     let episode_id = require_identity(&dto.episode_id, "episodeId")?;
     let page_id = require_identity(&dto.page_id, "pageId")?;
-    if dto.presence.len() > 64 {
-        return Err(bad_req("presence 항목은 최대 64개까지 허용해요."));
-    }
+    if dto.presence.len() > 64 { return Err(bad_req("presence 항목은 최대 64개까지 허용해요.")); }
     let mut entries = Vec::with_capacity(dto.presence.len());
     for mut e in dto.presence {
         e.page_id = require_identity(&e.page_id, "pageId")?;
@@ -619,104 +613,85 @@ fn sync_presence(
         if lv.display_name.is_empty() || lv.display_name.chars().count() > 80
             || !unit(lv.scroll_x) || !unit(lv.scroll_y) || !(lv.zoom.is_finite() && (0.1..=8.0).contains(&lv.zoom))
             || lv.cursor.as_ref().is_some_and(|c| !unit(c.x) || !unit(c.y))
-        {
-            return Err(bad_req("liveView 값이 올바르지 않아요."));
-        }
+        { return Err(bad_req("liveView 값이 올바르지 않아요.")); }
         let upd_ms = parse_iso8601_ms(&lv.updated_at).ok_or_else(|| bad_req("liveView.updatedAt 오류"))?;
-        if parse_iso8601_ms(&lv.interacted_at).is_none() {
-            return Err(bad_req("liveView.interactedAt 오류"));
-        }
+        if parse_iso8601_ms(&lv.interacted_at).is_none() { return Err(bad_req("liveView.interactedAt 오류")); }
         check_opt_stage_id(&mut lv.stage_id)?;
         let val = serde_json::to_value(&lv).map_err(|_| bad_req("liveView 직렬화 실패"))?;
         Some((lv.page_id, lv.actor_id, upd_ms, val))
-    } else {
-        None
-    };
+    } else { None };
     let session = if let Some(s) = dto.session.take() {
         let sid = require_identity(&s.id, "session.id")?;
         let scope_id = require_identity(&s.scope_id, "session.scopeId")?;
         require_identity(&s.host_actor_id, "session.hostActorId")?;
-        if !matches!(s.state.as_str(), "live" | "ended")
-            || parse_iso8601_ms(&s.started_at).is_none()
+        if !matches!(s.state.as_str(), "live" | "ended") || parse_iso8601_ms(&s.started_at).is_none()
             || s.ended_at.as_deref().is_some_and(|t| parse_iso8601_ms(t).is_none())
             || s.participants.len() > 200 || s.decisions.len() > 500
-        {
-            return Err(bad_req("session 값이 올바르지 않아요."));
-        }
+        { return Err(bad_req("session 값이 올바르지 않아요.")); }
         let val = serde_json::to_value(&s).map_err(|_| bad_req("session 직렬화 실패"))?;
         Some((sid, scope_id, val))
-    } else {
-        None
-    };
+    } else { None };
+    Ok(ParsedPresenceSync { episode_id, page_id, leaving: dto.leaving, entries, live_view, session })
+}
 
-    require_presence_view(state, ledger, &project_id, &actor.id)?;
+pub(super) fn apply_presence_sync_runtime(
+    presence: &PresenceRuntime, project_id: &str, actor_id: &str, parsed: ParsedPresenceSync,
+) -> Result<Value, ApiError> {
     let now = now_ms();
     let mut rooms = presence.rooms.lock().map_err(|_| presence_503())?;
-    let page_key = format!("page:{project_id}:{page_id}");
+    let page_key = format!("page:{project_id}:{}", parsed.page_id);
     let page_pfx = format!("page:{project_id}:");
-
-    if dto.leaving {
-        if let Some(r) = rooms.get_mut(&page_key) {
-            r.presence_by_actor.retain(|_, e| e.owner_user_id != actor.id);
-        }
+    if parsed.leaving {
+        if let Some(r) = rooms.get_mut(&page_key) { r.presence_by_actor.retain(|_, e| e.owner_user_id != actor_id); }
         for (k, r) in rooms.iter_mut() {
-            if k.starts_with(&page_pfx) {
-                r.live_views_by_actor.retain(|_, e| e.owner_user_id != actor.id);
-            }
+            if k.starts_with(&page_pfx) { r.live_views_by_actor.retain(|_, e| e.owner_user_id != actor_id); }
         }
     } else {
         {
             let room = rooms.entry(page_key.clone()).or_default();
-            for (ep, aid, hb_ms, val) in entries {
-                if ep != page_id || hb_ms < 0 {
-                    continue;
-                }
+            for (ep, aid, hb_ms, val) in parsed.entries {
+                if ep != parsed.page_id || hb_ms < 0 { continue; }
                 if let Some(ex) = room.presence_by_actor.get(&aid) {
-                    if (ex.owner_user_id != actor.id && is_fresh(ex.updated_at_ms as i64, PRESENCE_TTL_MS, now))
-                        || (hb_ms as u64) < ex.updated_at_ms
-                    {
-                        continue;
-                    }
+                    if (ex.owner_user_id != actor_id && is_fresh(ex.updated_at_ms as i64, PRESENCE_TTL_MS, now)) || (hb_ms as u64) < ex.updated_at_ms { continue; }
                 }
-                room.presence_by_actor.insert(aid, PresenceEntry {
-                    owner_user_id: actor.id.clone(), payload: val, updated_at_ms: hb_ms as u64, session_id: String::new(),
-                });
+                room.presence_by_actor.insert(aid, PresenceEntry { owner_user_id: actor_id.into(), payload: val, updated_at_ms: hb_ms as u64, session_id: String::new() });
             }
         }
-        if let Some((lv_page, lv_actor, upd_ms, val)) = live_view {
-            if lv_page == page_id && upd_ms >= 0 {
-                let blocked = rooms.iter().any(|(k, r)| {
-                    k.starts_with(&page_pfx) && r.live_views_by_actor.get(&lv_actor).is_some_and(|ex| {
-                        (ex.owner_user_id != actor.id && is_fresh(ex.updated_at_ms as i64, LIVE_VIEW_TTL_MS, now))
-                            || (upd_ms as u64) < ex.updated_at_ms
-                    })
-                });
+        if let Some((lv_page, lv_actor, upd_ms, val)) = parsed.live_view {
+            if lv_page == parsed.page_id && upd_ms >= 0 {
+                let blocked = rooms.iter().any(|(k, r)| k.starts_with(&page_pfx) && r.live_views_by_actor.get(&lv_actor).is_some_and(|ex| (ex.owner_user_id != actor_id && is_fresh(ex.updated_at_ms as i64, LIVE_VIEW_TTL_MS, now)) || (upd_ms as u64) < ex.updated_at_ms));
                 if !blocked {
-                    for (k, r) in rooms.iter_mut() {
-                        if k.starts_with(&page_pfx) && k != &page_key {
-                            r.live_views_by_actor.remove(&lv_actor);
-                        }
-                    }
-                    rooms.entry(page_key).or_default().live_views_by_actor.insert(lv_actor, PresenceEntry {
-                        owner_user_id: actor.id.clone(), payload: val, updated_at_ms: upd_ms as u64, session_id: String::new(),
-                    });
+                    for (k, r) in rooms.iter_mut() { if k.starts_with(&page_pfx) && k != &page_key { r.live_views_by_actor.remove(&lv_actor); } }
+                    rooms.entry(page_key).or_default().live_views_by_actor.insert(lv_actor, PresenceEntry { owner_user_id: actor_id.into(), payload: val, updated_at_ms: upd_ms as u64, session_id: String::new() });
                 }
             }
         }
-        if let Some((sid, scope_id, val)) = session {
-            if scope_id == episode_id {
-                let sess_key = format!("session:{project_id}:{episode_id}");
+        if let Some((sid, scope_id, val)) = parsed.session {
+            if scope_id == parsed.episode_id {
+                let sess_key = format!("session:{project_id}:{}", parsed.episode_id);
                 let room = rooms.entry(sess_key).or_default();
                 if room.presence_by_actor.get("session").is_none_or(|ex| session_wins(&val, &ex.payload)) {
-                    room.presence_by_actor.insert("session".into(), PresenceEntry {
-                        owner_user_id: actor.id.clone(), payload: val, updated_at_ms: now, session_id: sid,
-                    });
+                    room.presence_by_actor.insert("session".into(), PresenceEntry { owner_user_id: actor_id.into(), payload: val, updated_at_ms: now, session_id: sid });
                 }
             }
         }
     }
+    Ok(snapshot_locked(&mut rooms, project_id, &parsed.episode_id, &parsed.page_id, now))
+}
 
-    let snap = snapshot_locked(&mut rooms, &project_id, &episode_id, &page_id, now);
+fn sync_presence(
+    state: &CoreState,
+    ledger: &Mutex<ProductionCollaborationLedger>,
+    presence: &PresenceRuntime,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    raw_pid: &str,
+) -> Result<HttpResponse, ApiError> {
+    let actor = resolve_production_actor(state, ctx, "로그인이 필요해요.")?;
+    let project_id = require_identity(raw_pid, "projectId")?;
+    let parsed = parse_presence_sync(req)?;
+    require_presence_view(state, ledger, &project_id, &actor.id)?;
+    let snap = apply_presence_sync_runtime(presence, &project_id, &actor.id, parsed)?;
     Ok(no_store_json(201, &snap))
 }
 

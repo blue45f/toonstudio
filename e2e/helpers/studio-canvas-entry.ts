@@ -8,6 +8,8 @@ export async function waitForStudioCanvasTools(page: Page, ready: Locator, timeo
   const root = page.locator("html");
   const mode = "data-studio-canvas-focus-mode";
   await expect(root).toHaveAttribute(mode, /^(focus|full-tools)$/u, { timeout });
+  // 도구가 먼저 그려져도 시작 화면 덮개가 포인터 입력을 가로채는 동안에는 도구 전환을 시도하지 않는다.
+  await expect(page.locator('[data-studio-editor-opening-cover="cover"]')).toBeHidden({ timeout: remaining() });
   if (await root.getAttribute(mode) === "focus") {
     const toggle = page.locator('[data-studio-canvas-focus-bar="true"] button[data-studio-canvas-focus-toggle="show-all-tools"]')
       .filter({ visible: true });

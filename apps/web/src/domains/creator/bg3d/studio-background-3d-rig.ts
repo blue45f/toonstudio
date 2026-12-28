@@ -3,8 +3,8 @@ import * as THREE from "three";
 
 import { bakeStudioBg3dRigPoseLayer } from "./studio-bg3d-rig-pose-bake";
 import { isStudioBg3dThreeAnalyticIkMatrixSupported } from "./studio-bg3d-three-hierarchy";
+import { readStageArmContact, stageSleeveTurn, type StageArmClearance, type StageSleeveTurn } from "./studio-stage-arm-contact";
 import { readStageThumbContact } from "./studio-stage-thumb-contact";
-import { readStageWaistContact } from "./studio-stage-waist-contact";
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 
 import type {
@@ -33,6 +33,10 @@ export interface StudioBg3dThreeJointDescriptor {
   readonly waistContact?: number;
   /** 짝다리 자세에서 옷을 피해 늘어뜨린 팔을 여는 각도(도). */
   readonly freeArmDegrees?: number;
+  /** 늘어뜨린 팔과 무릎에 놓은 팔의 의상별 여유각(도). */
+  readonly armClearance?: StageArmClearance;
+  /** 팔짱 자세에서 소매에 맞춰 추가하는 로컬 X·Z 회전(도). */
+  readonly crossedSleeve?: StageSleeveTurn;
   /** 손바닥 너비에 대한 엄지와 약지의 접촉 거리 비율. */
   readonly thumbContact?: number;
 }
@@ -137,11 +141,12 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
   return Array.from(skinGeometry).flatMap(([skeleton, geometry], skinIndex) => {
     const indexByBone = new Map(skeleton.bones.map((bone, index) => [bone, index] as const));
     const portrait = skeleton.bones.some(bone => bone.name === "TS_PortraitCrown");
-    const waistContact = readStageWaistContact(geometry);
+    const contact = readStageArmContact(geometry);
     const thumbs = readStageThumbContact(geometry);
     return skeleton.bones.map((bone, jointIndex) => {
       const thumb = thumbs && /^mixamorig:?(Left|Right)HandThumb1$/u.exec(bone.name);
       const thumbContact = thumbs && thumb && thumbs[thumb[1] === "Left" ? 0 : 1];
+      const crossedSleeve = contact && stageSleeveTurn(contact, bone.name);
       const lapContact = portrait ? readLapContact(bone) : undefined;
       const key = `skin-${skinIndex}:joint-${jointIndex}`;
       const canonicalKey = canonicalKeyByBone.get(bone) ?? key;
@@ -168,9 +173,11 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
           jointIndex,
           parentKey: parentIndex === null ? null : `skin-${skinIndex}:joint-${parentIndex}`,
           ...(restWorldRotation && { restWorldRotation }),
+          ...(crossedSleeve && { crossedSleeve }),
           ...(lapContact && { lapContact }),
-          ...(waistContact && /^mixamorig:?RightHand$/u.test(bone.name) && { waistContact: waistContact.distance }),
-          ...(waistContact && /^mixamorig:?LeftArm$/u.test(bone.name) && { freeArmDegrees: waistContact.freeArmDegrees }),
+          ...(contact && /^mixamorig:?Hips$/u.test(bone.name) && { armClearance: contact.armClearance }),
+          ...(contact && /^mixamorig:?RightHand$/u.test(bone.name) && { waistContact: contact.waistContact }),
+          ...(contact && /^mixamorig:?LeftArm$/u.test(bone.name) && { freeArmDegrees: contact.freeArmDegrees }),
           ...(thumbContact && { thumbContact }),
           restPosition: Object.freeze([
             Number.isFinite(modelLocal.x) ? modelLocal.x : 0,

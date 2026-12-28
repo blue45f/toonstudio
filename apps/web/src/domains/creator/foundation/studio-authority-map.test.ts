@@ -54,6 +54,7 @@ describe("studio authority map", () => {
     const base = studioAuthoritySpec("authoring.pages");
     const invalid: StudioAuthoritySpec[] = [
       { ...base, localAuthority: "none" },
+      { ...base, localAuthority: "memory" },
       {
         ...studioAuthoritySpec("workflow.review"),
         remoteAuthority: "none",
@@ -69,6 +70,7 @@ describe("studio authority map", () => {
     ];
 
     const issues = validateStudioAuthoritySpecs(invalid);
+    expect(issues.filter((issue) => issue.code === "durable-data-without-local-authority")).toHaveLength(2);
     expect(issues.map((issue) => issue.code)).toEqual(expect.arrayContaining([
       "durable-data-without-local-authority",
       "workflow-without-remote-authority",

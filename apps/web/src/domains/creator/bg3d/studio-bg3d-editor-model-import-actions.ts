@@ -6,9 +6,8 @@ import {
 } from "../workspace/background-3d-model";
 import { mergeStudioGeneric3dWorkflowMaps } from "../workspace/generic-3d-workflow-metadata";
 import {
-  bindStudioBg3dImageCharacterScale, expandStudioBg3dPlacementRecords, planStudioBg3dImportBindings,
+  bindStudioBg3dImageCharacterScale, expandStudioBg3dPlacementRecords, planStudioBg3dImportBindings, studioBg3dPlacementName,
 } from "./studio-bg3d-import-source-binding";
-
 import type { StudioBg3dEditorRecipeHost } from "./studio-bg3d-editor-recipe-run";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type {
@@ -58,10 +57,10 @@ import {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
 import { planStageRecast } from "./studio-stage-recast";
-import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, stageOpeningView, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { forgetStudioModelStorage, sessionUsesStudioModelStorage } from "./studio-bg3d-session-model-storage";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
-import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { stageImportScene, type StudioStageImportReplacement } from "./studio-bg3d-selected-model-replacement";
 import { tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade } from "./studio-bg3d-session-model-fallback";
 import { linkStudioBg3dSkpPlacement } from "./studio-bg3d-skp-sidecar";
 import { resolveStudioBg3dMetricPlacementScale, studioBg3dModelMetricPolicyMessage, type StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
@@ -69,11 +68,13 @@ import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-pol
 import { beginCurrentStudioBg3dSkpImportRun } from "./studio-bg3d-skp-import-run-loader";
 import { deleteStudioBg3dModelCacheVariants, deleteStudioBg3dOwnedModelCacheEntry, isStudioBg3dOwnedModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import {
-  assertStudioBg3dVrmUploadBudget, createStudioBg3dImportedInstances, planStudioBg3dImportPlacements,
-  studioBg3dExtraPropCount, studioBg3dImportedWorkflowMaps,
+  assertStudioBg3dVrmUploadBudget, createStudioBg3dImportedInstances, faceImportedStagePair, planStudioBg3dImportPlacements,
+  studioBg3dExtraPropCount, studioBg3dImportedWorkflowMaps, studioBg3dPlacementIngress,
   studioBg3dUniqueImportIndexes, type StudioBg3dImportPlacement, type StudioBg3dImportPlacements,
 } from "./studio-bg3d-import-placement";
-import { bundledStageRecord, prepareStageModelFilesWithVrmSupport } from "./studio-stage-actor-spawner";
+import { isVerifiedBundledStageRecord, planBundledStageRecords } from "./studio-stage-bundled-records";
+import { planStageMascotPair } from "./studio-stage-mascot-pair";
+import { prepareStageModelFilesWithVrmSupport } from "./studio-stage-actor-spawner";
 
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
@@ -105,9 +106,9 @@ interface StudioBg3dLiveSceneSnapshotRef {
  * Every editor local the model-library import/delete actions read, under the exact names the
  * original `StudioBackground3D` body used. Refs stay refs so reads and mutations keep identity.
  */
-export interface StudioBg3dModelImportActionsContext {
+export interface StudioBg3dModelImportActionsContext extends Partial<Pick<StudioBg3dHistoryCommandRefs, "historyRef" | "historyCommandTimelineRef">> {
   readonly stageCamera?: StudioStageImportCameraContext;
-  readonly historyRef?: StudioBg3dHistoryCommandRefs["historyRef"];
+  readonly canRecastStageFamily?: (ids: readonly string[]) => boolean;
   readonly attachmentByStorageModelIdRef: RefObject<Map<string, StudioBg3dModelAttachment>>;
   readonly captureInFlightRef: RefObject<boolean>;
   readonly destructiveMutationGuardRef: RefObject<StudioBg3dDestructiveMutationGuard>;
@@ -136,12 +137,8 @@ export interface StudioBg3dModelImportActionsContext {
   ) => StudioBg3dCanonicalDocumentSnapshot;
   readonly setDeletingModelId: Dispatch<SetStateAction<string | null>>;
   readonly setError: Dispatch<SetStateAction<string | null>>;
-  readonly setGenericModelClassifications: Dispatch<
-    SetStateAction<ReadonlyMap<string, StudioGeneric3dClassification>>
-  >;
-  readonly setGenericModelSourceFormats: Dispatch<
-    SetStateAction<ReadonlyMap<string, StudioGeneric3dSourceFormat>>
-  >;
+  readonly setGenericModelClassifications: Dispatch<SetStateAction<ReadonlyMap<string, StudioGeneric3dClassification>>>;
+  readonly setGenericModelSourceFormats: Dispatch<SetStateAction<ReadonlyMap<string, StudioGeneric3dSourceFormat>>>;
   readonly setIsUploadingModel: Dispatch<SetStateAction<boolean>>;
   readonly setModelImportProgress: Dispatch<SetStateAction<StudioBg3dImportProgress | null>>;
   readonly setModelLibrary: Dispatch<SetStateAction<Bg3dModelLibraryEntry[]>>;
@@ -176,8 +173,9 @@ export interface StudioBg3dModelImportActions {
     catalogMount?: StudioBg3dCatalogMount,
     requestedPlacements?: readonly StudioBg3dImportPlacement[],
     initialCamera?: StudioStageInitialCamera,
-    replacement?: StudioStageReplacement,
+    replacement?: StudioStageImportReplacement,
     placementIsCurrent?: () => boolean,
+    onPlacementCommitted?: () => void,
   ) => Promise<boolean>;
   readonly handleUploadModelFiles: (
     event: ChangeEvent<HTMLInputElement>,
@@ -250,8 +248,9 @@ export function createStudioBg3dModelImportActions(
     catalogMount?: StudioBg3dCatalogMount,
     requestedPlacements?: readonly StudioBg3dImportPlacement[],
     initialCamera?: StudioStageInitialCamera,
-    replacement?: StudioStageReplacement,
+    replacement?: StudioStageImportReplacement,
     placementIsCurrent?: () => boolean,
+    onPlacementCommitted?: () => void,
   ): Promise<boolean> {
     if (rawFiles.length === 0 || signal?.aborted || isSceneEditBlocked?.() || isMaterialBackendCurrent?.() === false
       || (replacement?.cast && placementSessionRef.current.phase === "preview")) return false;
@@ -268,8 +267,8 @@ export function createStudioBg3dModelImportActions(
     signal?.addEventListener("abort", abortImport, { once: true });
     modelImportAbortRef.current = importController;
     modelImportUiOwners.set(modelImportAbortRef, importController);
-    const ownsImportUi = () => modelImportUiOwners.get(modelImportAbortRef) === importController
-      && isModalAssetSessionCurrent(session);
+    const sameSession = () => modalAssetSessionRef.current === session && isModalAssetSessionCurrent(session);
+    const ownsImportUi = () => modelImportUiOwners.get(modelImportAbortRef) === importController && sameSession();
     const isImportCurrent = () => ownsImportUi() && !isSceneEditBlocked?.() && isMaterialBackendCurrent?.() !== false
       && !importController.signal.aborted && signal?.aborted !== true;
     const assertImportCurrent = () => {
@@ -279,6 +278,7 @@ export function createStudioBg3dModelImportActions(
     setError(null);
     const uploadOwnedCacheEntries = new Map<string, ModelRootCacheEntry>();
     let uploadCommitted = false;
+    let openingView: StudioStageInitialCamera | undefined;
     let libraryImported = false;
     let thumbnailCandidates: readonly Bg3dVerifiedStoredRecord[] = [];
     let plannedPlacements: StudioBg3dImportPlacements = [];
@@ -287,14 +287,14 @@ export function createStudioBg3dModelImportActions(
     let skpRun: StudioBg3dSkpImportRun | null = null;
     let plannedSkpSourcePaths: readonly (string | null)[] = [];
     let skpFailureMessage: string | null = null;
-    // 가져오기 권리 폼의 AI 사용 표기. 라이브러리 레코드가 담을 수 없어 메타데이터 저장소에 따로 남기고, 결과는 숨기지 않고 알린다.
-    // 저장은 장면 반영·썸네일 시작이 끝난 뒤에 한다(저장이 느려도 가져오기가 멈추지 않는다). .skp 는 변환 보고서와 같은 기록이라
-    // 마무리(complete)가 저장하고 그 결과를 돌려준다.
+    // 일반 가져오기는 배치 후, .skp는 변환 보고서와 함께, 검증한 페어는 원본 저장 직후 표기를 남긴다.
     const importAiUse = readStudioBg3dImportAiUse(rights);
     let skpAiUseStatus: StudioBg3dImportAiUseStatus = "skipped";
     let modelImportRuntime: typeof import("./studio-bg3d-model-import") | null = null;
     let fallbackPolicy: StudioBg3dGlbValidationPolicy | null = null;
     let canonicalInputsForSessionFallback: readonly Bg3dModelUploadSource[] | null = null;
+    let pair: ReturnType<typeof planStageMascotPair>;
+    let pairSave: Promise<StudioBg3dImportAiUseStatus> | undefined;
     let sessionFallbackUsed = false;
     const cleanupUncommittedUploadCache = () => {
       const liveStorageIds = new Set(physicsRuntimeSourceRef.current.customModels.map((model) => model.modelId));
@@ -309,11 +309,10 @@ export function createStudioBg3dModelImportActions(
     /** AI 사용 표기를 저장하고(.skp 가 아닌 소재) 결과를 상태 줄로 알린다. 던지지 않는다. */
     const saveAndAnnounceImportAiUse = async (): Promise<void> => {
       if (!isImportCurrent()) return;
-      let status = skpAiUseStatus;
-      const plainRecords = thumbnailCandidates.filter((_, index) => plannedSkpSourcePaths[index] == null);
+      let status = pairSave ? await pairSave : skpAiUseStatus;
+      const plainRecords = pairSave ? [] : thumbnailCandidates.filter((_, index) => plannedSkpSourcePaths[index] == null);
       if (plainRecords.length > 0) {
         try {
-          // 검증된 파일의 AI 표시도 읽고, 필요한 소재에만 메타데이터를 저장한다.
           const { persistStudioBg3dVerifiedImportAiUse } = await import("./studio-bg3d-import-aigc-marker");
           if (!isImportCurrent()) return;
           status = combineStudioBg3dImportAiUseStatus(status,
@@ -369,11 +368,15 @@ export function createStudioBg3dModelImportActions(
         },
       });
       if (canonicalInputs.length !== importPlan.items.length) throw new Error("import-conversion-count");
-      canonicalInputsForSessionFallback = canonicalInputs;
       if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
-      const bundled = requestedPlacements && bundledStageRecord(rawFiles);
-      const imported = bundled ? [bundled] : await importVerifiedBg3dModelsAtomically(
-        canonicalInputs.map((file) => ({ file, rights, ingress: { kind: "user-file" as const, modelFileExport: "allowed" as const } })),
+      const bundled = planBundledStageRecords(rawFiles, importPlan.items, rights, requestedPlacements);
+      pair = planStageMascotPair(rawFiles, files, importPlan.items, requestedPlacements);
+      // 배포 모델은 이미 검증된 원본을 쓴다. 로컬 저장소가 잠겨도 단일 권리의 임시 업로드로 바꾸지 않는다.
+      if (!bundled) canonicalInputsForSessionFallback = canonicalInputs;
+      const imported = bundled ?? await importVerifiedBg3dModelsAtomically(
+        canonicalInputs.map((file, index) => ({
+          file, rights: pair?.rights[index] ?? rights, ingress: studioBg3dPlacementIngress(plannedPlacements[index]),
+        })),
         {
           executionBackend: "worker",
           profile: policy.profile,
@@ -383,6 +386,12 @@ export function createStudioBg3dModelImportActions(
       );
       // 검증 저장이 끝난 자료는 보존하되 취소 뒤에는 장면 배치와 후속 UI 작업을 시작하지 않는다.
       libraryImported = true;
+      if (pair && !bundled && sameSession()) {
+        const { aiUse } = pair;
+        pairSave = import("./studio-bg3d-import-aigc-marker").then(module => module.persistStudioBg3dVerifiedImportAiUse(
+          imported, aiUse, new AbortController().signal, sameSession, isImportCurrent,
+        )).catch(() => "failed" as const);
+      }
       assertImportCurrent();
       if (imported.length !== canonicalInputs.length && !requestedPlacements) {
         const indexes = await studioBg3dUniqueImportIndexes(canonicalInputs, imported, plannedPlacements, importController.signal);
@@ -394,15 +403,14 @@ export function createStudioBg3dModelImportActions(
       }
       const saved: Bg3dVerifiedStoredRecord[] = [];
       for (const importedRecord of imported) {
-        if (!isImportCurrent()) {
-          throw new StudioBg3dStaleModalOperationError();
-        }
+        assertImportCurrent();
         const storedRecord = await getStoredBg3dModel(importedRecord.id);
         assertImportCurrent();
         if (
           !storedRecord ||
           storedRecord.contentHash !== importedRecord.contentHash ||
-          storedRecord.byteSize !== importedRecord.byteSize
+          storedRecord.byteSize !== importedRecord.byteSize ||
+          (bundled && !isVerifiedBundledStageRecord(storedRecord))
         ) {
           throw new Error("stored-record-mismatch");
         }
@@ -416,15 +424,13 @@ export function createStudioBg3dModelImportActions(
         async (lease) => {
           lease.throwIfRevoked();
           assertImportCurrent();
-          const libraryEntries = await listBg3dModelLibraryEntries();
+          // 배포 원본만 놓을 때는 사용자 보관함의 내용이 바뀌지 않는다.
+          const libraryEntries = bundled ? null : await listBg3dModelLibraryEntries();
           lease.throwIfRevoked();
           assertImportCurrent();
           const liveScene = stageImportScene(ctx, replacement, plannedPlacements);
           const liveModels = liveScene.customModels;
-          const nodeLimit = Math.min(
-            STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
-            liveScene.document.budgets.complexity.maxNodes,
-          );
+          const nodeLimit = Math.min(STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, liveScene.document.budgets.complexity.maxNodes);
           if (liveScene.primitives.length + liveModels.length > nodeLimit - placementRecords.length - extraNodes) {
             throw new loadedModelImportRuntime.StudioBg3dModelImportError("node-budget-exceeded");
           }
@@ -443,10 +449,8 @@ export function createStudioBg3dModelImportActions(
             assertCurrent: () => { lease.throwIfRevoked(); assertImportCurrent(); },
           });
           const stagedPlacements: BgCustomModelInstance[] = [];
-          let cumulativeUsedBytes = calculateStudioBg3dPlacedModelBytes(
-            liveModels,
-            attachmentByStorageModelIdRef.current,
-          );
+          const gazeActors = new Map<string, ModelRootCacheEntry>();
+          let cumulativeUsedBytes = calculateStudioBg3dPlacedModelBytes(liveModels, attachmentByStorageModelIdRef.current);
           const countedHashes = new Set(
             liveModels.flatMap((model) => {
               const attachment = attachmentByStorageModelIdRef.current.get(model.modelId);
@@ -483,10 +487,13 @@ export function createStudioBg3dModelImportActions(
             const scale = resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached);
             const instances = createStudioBg3dImportedInstances(
               record.id, liveModels.length + stagedPlacements.length, scale, cached, mount, placement,
+              !initialCamera && !replacement && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
             );
             const skpSource = plannedSkpSourcePaths[index] == null ? null : { contentHash: record.contentHash, name: record.name };
+            const name = placement?.label ?? studioBg3dPlacementName(record.id, record.name, attachment);
             for (const instance of instances) {
-              stagedPlacements.push(nameNewStudioBg3dCustomModel(linkStudioBg3dSkpPlacement(instance, skpSource), placement?.label ?? record.name, {
+              if (placement?.mutualGaze) gazeActors.set(instance.id, cached);
+              stagedPlacements.push(nameNewStudioBg3dCustomModel(linkStudioBg3dSkpPlacement(instance, skpSource), name, {
                 primitives: liveScene.primitives, customModels: [...liveModels, ...stagedPlacements],
               }));
             }
@@ -503,7 +510,8 @@ export function createStudioBg3dModelImportActions(
             nextAttachmentByStorageId,
             nextStorageIdByAttachment,
             assertBindingsCurrent,
-            placements: stagedPlacements, records: bindings.map(({ record }) => record),
+            placements: faceImportedStagePair(stagedPlacements, gazeActors),
+            records: bindings.map(({ record }) => record),
           };
         },
         ({
@@ -515,7 +523,7 @@ export function createStudioBg3dModelImportActions(
         }) => {
           if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
           assertBindingsCurrent();
-          const current = stageImportScene(ctx, replacement, plannedPlacements, placementIsCurrent);
+          const current = stageImportScene(ctx, replacement, plannedPlacements, placementIsCurrent, records);
           const nodeLimit = Math.min(
             STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
             current.document.budgets.complexity.maxNodes,
@@ -542,9 +550,9 @@ export function createStudioBg3dModelImportActions(
             records, nextAttachmentByStorageId, plannedSourceFormats,
           );
           commitWithStageModelBindings(ctx, nextAttachmentByStorageId, nextStorageIdByAttachment, () => {
-            commitStudioBg3dModelImport(ctx, current, placements, initialCamera, replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
+            commitStudioBg3dModelImport(ctx, current, placements, initialCamera ?? stageOpeningView(ctx, plannedPlacements, openingView), replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
           });
-          setModelLibrary(libraryEntries);
+          if (libraryEntries) setModelLibrary(libraryEntries);
           setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));
           if (importedClassifications.size) {
             setGenericModelClassifications(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedClassifications));
@@ -567,11 +575,11 @@ export function createStudioBg3dModelImportActions(
         setError(skpFailureMessage);
         return false;
       }
-      const fallbackPlaced = fallbackPolicy && await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
+      const fallbackPlaced = fallbackPolicy && canonicalInputsForSessionFallback && await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
         ctx,
         cause: importFailure,
         canonicalInputs: canonicalInputsForSessionFallback,
-        rights,
+        rights, rightsByIndex: pair?.rights, aiUse: pair?.aiUse ?? importAiUse,
         policy: fallbackPolicy,
         session,
         importSignal: importController.signal,
@@ -626,6 +634,8 @@ export function createStudioBg3dModelImportActions(
           if (ownsImportUi()) { setModelImportProgress(null); setIsUploadingModel(false); }
         });
       }
+      // 후속 표기 저장 중에는 이미 장면 이력에 들어간 모델을 가져오기 취소로 되돌릴 수 없다.
+      if (uploadCommitted) onPlacementCommitted?.();
       skpAiUseStatus = (await skpRun?.complete(
         !isModalAssetSessionCurrent(session)
           ? { status: "abandoned" }
@@ -642,13 +652,11 @@ export function createStudioBg3dModelImportActions(
               reason: skpFailureMessage ?? "편집 상태가 바뀌어 모델을 장면에 배치하지 않았어요.",
             },
       )) ?? "skipped";
+      if (pairSave && !uploadCommitted) await pairSave;
     }
-    if (uploadCommitted && thumbnailCandidates.length > 0 && isImportCurrent()) {
-      startModelThumbnailCaptureBatch(thumbnailCandidates, session);
-    }
+    if (uploadCommitted && thumbnailCandidates.length > 0 && isImportCurrent()) startModelThumbnailCaptureBatch(thumbnailCandidates, session);
     if (uploadCommitted && !sessionFallbackUsed) await saveAndAnnounceImportAiUse();
     return uploadCommitted;
-
   }
   async function handleDeleteModelFromLibrary(id: string) {
     const session = modalAssetSessionRef.current;

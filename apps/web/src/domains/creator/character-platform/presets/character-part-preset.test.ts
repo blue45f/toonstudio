@@ -8,6 +8,8 @@ import {
 import {
   applyCharacterPartPreset,
   createCharacterPartPreset,
+  isCharacterPartPreset,
+  parseCharacterPartPreset,
   parseCharacterPartPresetV1,
 } from "./character-part-preset";
 import { createCharacterPartPresetStore } from "./character-part-preset-store";
@@ -190,4 +192,91 @@ it("preserves legacy unsided hand presets and rejects ambiguous or malformed key
     { slot: "hand-pose", handPose: { left: null } },
     { slot: "hand-pose", handPose: { left: selection }, selections: [selection] },
   ]) expect(() => parseCharacterPartPresetV1({ ...preset, payload })).toThrow("형식");
+});
+
+describe("character part preset validation, capacity, and capability gates", () => {
+  it("rejects saving a new preset at the 500-preset capacity without evicting oldest entries while allowing updates", async () => {
+    const storage = new MemoryStorage();
+    const store = createCharacterPartPresetStore(async () => storage);
+    const seed = createCharacterPartPreset({
+      presetId: "eyes:0",
+      name: "기준 눈",
+      kind: "slot",
+      scope: "personal",
+      document: document("eyes:cat"),
+      slot: "eyes",
+    });
+    const fullLibrary = Array.from({ length: 500 }, (_, index) => ({
+      ...seed,
+      presetId: `eyes:${index}`,
+      name: `프리셋 ${index}`,
+    }));
+    const initial = await store.saveMany(fullLibrary);
+    expect(initial.status).toBe("ready");
+    expect(store.list()).toHaveLength(500);
+
+    const overflow = await store.save({ ...seed, presetId: "eyes:overflow", name: "초과 프리셋" });
+    expect(overflow.status).toBe("error");
+    expect(overflow.message).toContain("가득 찼어요");
+    expect(store.list()).toHaveLength(500);
+    expect(store.list().some((item) => item.presetId === "eyes:overflow")).toBe(false);
+    expect(store.list().some((item) => item.presetId === "eyes:499")).toBe(true);
+
+    const updated = await store.save({ ...seed, presetId: "eyes:499", name: "기존 갱신" });
+    expect(updated.status).toBe("ready");
+    expect(store.list().find((item) => item.presetId === "eyes:499")?.name).toBe("기존 갱신");
+  });
+
+  it("enforces compatibility.requiredCapabilities against target document.compatibility.supported", () => {
+    const preset = createCharacterPartPreset({
+      presetId: "eyes:req-cap",
+      name: "요구 기능 눈",
+      kind: "slot",
+      scope: "personal",
+      document: document("eyes:cat"),
+      slot: "eyes",
+    });
+    const restricted = {
+      ...preset,
+      compatibility: {
+        ...preset.compatibility,
+        requiredCapabilities: ["semantic-morphs", "surface-paint"],
+        allowPartial: false,
+      },
+    };
+    const missingCap = applyCharacterPartPreset(document("eyes:round"), restricted);
+    expect(missingCap.ok).toBe(false);
+    expect(missingCap.skipped[0]?.path).toBe("compatibility.supported");
+    expect(missingCap.skipped[0]?.reason).toContain("필요한 기능");
+
+    const partialCap = applyCharacterPartPreset(document("eyes:round"), {
+      ...restricted,
+      compatibility: { ...restricted.compatibility, allowPartial: true },
+    });
+    expect(partialCap.ok).toBe(true);
+    expect(partialCap.document.recipe.slots.eyes?.entryId).toBe("eyes:cat");
+  });
+
+  it("rejects malformed slots, expression, pose, cameraShotId, and non-string compatibility arrays at parse boundary", () => {
+    const valid = createCharacterPartPreset({
+      presetId: "eyes:valid-boundary",
+      name: "유효 프리셋",
+      kind: "slot",
+      scope: "personal",
+      document: document("eyes:cat"),
+      slot: "eyes",
+    });
+    for (const invalid of [
+      { ...valid, payload: { ...valid.payload, slot: "unknown-slot" } },
+      { ...valid, payload: { ...valid.payload, slots: [{ slot: "unknown-slot", selections: [] }] } },
+      { ...valid, payload: { ...valid.payload, expression: { weights: { happy: Number.NaN } } } },
+      { ...valid, payload: { ...valid.payload, pose: { activeEntryId: 42 } } },
+      { ...valid, payload: { ...valid.payload, cameraShotId: 123 } },
+      { ...valid, compatibility: { ...valid.compatibility, topologyFamilies: [123] } },
+      { ...valid, compatibility: { ...valid.compatibility, requiredCapabilities: [null] } },
+    ]) {
+      expect(isCharacterPartPreset(invalid)).toBe(false);
+      expect(() => parseCharacterPartPreset(invalid)).toThrow();
+    }
+  });
 });

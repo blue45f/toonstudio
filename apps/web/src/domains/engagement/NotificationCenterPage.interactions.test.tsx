@@ -39,7 +39,13 @@ async function openMenu() {
   return { trigger, menu };
 }
 
+function ensureFiltersOpen() {
+  const disclosure = screen.getByTestId("notification-filters-disclosure") as HTMLDetailsElement;
+  disclosure.open = true;
+}
+
 function openFilters() {
+  ensureFiltersOpen();
   fireEvent.keyDown(screen.getByRole("button", { name: /알림 필터$/u }), { key: "Enter" });
 }
 
@@ -61,8 +67,12 @@ function askClearArchived() {
 }
 
 describe("알림 센터 조작과 모바일 레이아웃", () => {
-  it("필터 여덟 개를 단추 하나에 담고 지금 고른 필터를 단추 글과 체크로 알린다", async () => {
+  it("세부 필터는 닫힌 단일 깊이 details로 시작하고 열면 필터 여덟 개와 현재 선택을 알린다", async () => {
     renderPage();
+    const disclosure = screen.getByTestId("notification-filters-disclosure") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector("details")).toBeNull();
+    ensureFiltersOpen();
     const trigger = screen.getByRole("button", { name: /알림 필터$/u });
     expect(trigger.textContent).toBe(await pickedFilterLabel());
     expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(8);
@@ -147,11 +157,21 @@ describe("알림 센터 조작과 모바일 레이아웃", () => {
 
   it("검색 결과가 0건이면 전용 빈 상태와 검색 초기화 버튼을 보여 준다", () => {
     renderPage();
+    ensureFiltersOpen();
     const input = screen.getByTestId("notification-search-input");
     fireEvent.change(input, { target: { value: "없는알림키워드" } });
     expect(screen.getByTestId("notification-search-empty")).toBeTruthy();
     fireEvent.click(screen.getByTestId("notification-search-reset-cta"));
     expect((input as HTMLInputElement).value).toBe("");
     expect(screen.getByRole("article", { name: "작업 알림" })).toBeTruthy();
+  });
+
+  it("영어 화면에서도 모두 읽음 주 CTA와 세부 필터 요약에 한글이 섞이지 않는다", () => {
+    useI18n.setState({ lang: "en" });
+    renderPage();
+    expect(screen.getByRole("button", { name: "Mark all read" })).toBeTruthy();
+    const disclosure = screen.getByTestId("notification-filters-disclosure");
+    expect(disclosure.textContent).toContain("Detailed filters");
+    expect(disclosure.textContent).not.toMatch(/[가-힣]/u);
   });
 });

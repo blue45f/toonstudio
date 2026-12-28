@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -9,6 +10,29 @@ const AUDIO_DIRECTORY = new URL("../../../public/audio/", import.meta.url);
 function hasMp3Signature(bytes: Uint8Array): boolean {
   return (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33)
     || (bytes[0] === 0xff && (bytes[1] ?? 0) >= 0xe0);
+}
+
+function hasOggSignature(bytes: Uint8Array): boolean {
+  return bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53;
+}
+
+function hasWavSignature(bytes: Uint8Array): boolean {
+  return bytes.length >= 12
+    && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
+    && bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45;
+}
+
+function hasM4aSignature(bytes: Uint8Array): boolean {
+  return bytes.length >= 8
+    && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
+}
+
+function hasSupportedAudioSignature(filename: string, bytes: Uint8Array): boolean {
+  if (filename.endsWith(".mp3")) return hasMp3Signature(bytes);
+  if (filename.endsWith(".ogg")) return hasOggSignature(bytes);
+  if (filename.endsWith(".wav")) return hasWavSignature(bytes);
+  if (filename.endsWith(".m4a")) return hasM4aSignature(bytes);
+  return false;
 }
 
 describe("site background music assets", () => {
@@ -45,8 +69,20 @@ describe("site background music assets", () => {
       expect(filename).toMatch(/\.(?:mp3|ogg|wav|m4a)$/u);
       expect(size).toBeGreaterThan(16_000);
       expect(size).toBeLessThan(10_000_000);
-      if (filename.endsWith(".mp3")) expect(hasMp3Signature(bytes)).toBe(true);
+      expect(hasSupportedAudioSignature(filename, bytes)).toBe(true);
+      expect(createHash("sha256").update(bytes).digest("hex")).toBe(track.sha256);
     }
+  });
+
+  it("validates magic-byte signatures across all supported audio extensions", () => {
+    expect(hasSupportedAudioSignature("a.mp3", Uint8Array.of(0x49, 0x44, 0x33))).toBe(true);
+    expect(hasSupportedAudioSignature("b.mp3", Uint8Array.of(0xff, 0xfb))).toBe(true);
+    expect(hasSupportedAudioSignature("c.ogg", Uint8Array.of(0x4f, 0x67, 0x67, 0x53))).toBe(true);
+    expect(hasSupportedAudioSignature("d.wav", Uint8Array.of(0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45))).toBe(true);
+    expect(hasSupportedAudioSignature("e.m4a", Uint8Array.of(0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70))).toBe(true);
+    expect(hasSupportedAudioSignature("bad.ogg", Uint8Array.of(0x49, 0x44, 0x33, 0))).toBe(false);
+    expect(hasSupportedAudioSignature("bad.wav", Uint8Array.of(0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x41, 0x56, 0x49, 0x20))).toBe(false);
+    expect(hasSupportedAudioSignature("bad.m4a", Uint8Array.of(0, 0, 0, 0x20, 0x6d, 0x64, 0x61, 0x74))).toBe(false);
   });
 
   it("accepts a deterministic approved-catalog metadata fixture without publishing fixture media", () => {

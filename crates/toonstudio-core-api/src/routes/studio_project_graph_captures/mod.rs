@@ -9,6 +9,13 @@ mod capture_previews;
 mod capture_producer;
 mod ledger_guard;
 mod multipart;
+mod pg17;
+mod pg17_deliveries;
+mod pg17_media;
+mod pg17_pinned_shares;
+#[cfg(test)]
+mod pg17_tests;
+mod pg17_work_sessions;
 mod pinned_share_guest;
 mod pinned_share_watermark;
 mod pinned_shares;
@@ -150,55 +157,89 @@ impl Ledger for StudioProjectGraphCapturesLedger {
     }
 }
 
-/// 38개 잔여 라우트 경로 정확 매칭(대소문자 무시 정규화 경로).
+/// 38개 잔여 라우트 경로 정확 매칭(`//` 병합, 고정 키워드 ASCII 대소문자 무시).
 pub fn matches_path(path: &str) -> bool {
-    let lower = path.trim_end_matches('/').to_ascii_lowercase();
-    if let Some(rest) = lower.strip_prefix("/api/studio-project-graph/") {
-        let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
-        return matches!(
-            segs.as_slice(),
-            ["approved-cut-changes"]
-                | ["works", _, "recording-booth-assets"]
-                | ["works", _, "recording-booth-assets", "query"]
-                | ["works", _, "recording-booth-assets", _, "read"]
-                | ["works", _, "recording-booth-assets", _, "delete"]
-                | ["works", _, "review-voice-notes"]
-                | ["works", _, "review-voice-notes", "query"]
-                | ["works", _, "review-voice-notes", _, "read"]
-                | ["works", _, "review-voice-notes", _, "delete"]
-                | ["review-captures", "prepare"]
-                | ["review-captures", "status"]
-                | ["review-captures", "pages", _]
-                | ["review-captures", "complete"]
-                | ["review-captures", "cancel"]
-                | ["reviews", _, "previews"]
-        );
+    let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    let Some((&a, rest)) = segs.split_first() else { return false };
+    let Some((&b, sub)) = rest.split_first() else { return false };
+    if !a.eq_ignore_ascii_case("api") {
+        return false;
     }
-    if let Some(rest) = lower.strip_prefix("/api/creator/") {
-        let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
-        return matches!(
-            segs.as_slice(),
-            ["works", _, "pinned-review-shares"]
-                | ["works", _, "pinned-review-shares", "sources"]
-                | ["works", _, "pinned-review-shares", _]
-                | ["works", _, "pinned-review-shares", _, "revoke"]
-                | ["pinned-review-shares", "view"]
-                | ["pinned-review-shares", "page"]
-                | ["pinned-review-shares", "feedback"]
-                | ["pinned-review-shares", "decision"]
-                | ["pinned-review-shares", "showcase"]
-                | ["works", _, "review-deliveries"]
-                | ["works", _, "review-deliveries", _, "issue"]
-                | ["works", _, "review-deliveries", _, "cancel"]
-                | ["works", _, "review-deliveries", _, "accept"]
-                | ["works", _, "review-deliveries", _, "download"]
-                | ["works", _, "work-sessions"]
-                | ["works", _, "work-sessions", _]
-                | ["works", _, "work-sessions", _, "commands"]
-                | ["works", _, "work-sessions", _, "resources"]
-                | ["works", _, "work-sessions", _, "operations", _]
-                | ["works", _, "work-sessions", _, "evidence"]
-        );
+    if b.eq_ignore_ascii_case("studio-project-graph") {
+        return match sub {
+            [k0] => k0.eq_ignore_ascii_case("approved-cut-changes"),
+            [k0, k1] => {
+                k0.eq_ignore_ascii_case("review-captures")
+                    && (k1.eq_ignore_ascii_case("prepare")
+                        || k1.eq_ignore_ascii_case("status")
+                        || k1.eq_ignore_ascii_case("complete")
+                        || k1.eq_ignore_ascii_case("cancel"))
+            }
+            [k0, k1, k2] => {
+                (k0.eq_ignore_ascii_case("works")
+                    && (k2.eq_ignore_ascii_case("recording-booth-assets")
+                        || k2.eq_ignore_ascii_case("review-voice-notes")))
+                    || (k0.eq_ignore_ascii_case("review-captures")
+                        && k1.eq_ignore_ascii_case("pages"))
+                    || (k0.eq_ignore_ascii_case("reviews") && k2.eq_ignore_ascii_case("previews"))
+            }
+            [k0, _, k2, k3] => {
+                k0.eq_ignore_ascii_case("works")
+                    && (k2.eq_ignore_ascii_case("recording-booth-assets")
+                        || k2.eq_ignore_ascii_case("review-voice-notes"))
+                    && k3.eq_ignore_ascii_case("query")
+            }
+            [k0, _, k2, _, k4] => {
+                k0.eq_ignore_ascii_case("works")
+                    && (k2.eq_ignore_ascii_case("recording-booth-assets")
+                        || k2.eq_ignore_ascii_case("review-voice-notes"))
+                    && (k4.eq_ignore_ascii_case("read") || k4.eq_ignore_ascii_case("delete"))
+            }
+            _ => false,
+        };
+    }
+    if b.eq_ignore_ascii_case("creator") {
+        return match sub {
+            [k0, k1] => {
+                k0.eq_ignore_ascii_case("pinned-review-shares")
+                    && (k1.eq_ignore_ascii_case("view")
+                        || k1.eq_ignore_ascii_case("page")
+                        || k1.eq_ignore_ascii_case("feedback")
+                        || k1.eq_ignore_ascii_case("decision")
+                        || k1.eq_ignore_ascii_case("showcase"))
+            }
+            [k0, _, k2] => {
+                k0.eq_ignore_ascii_case("works")
+                    && (k2.eq_ignore_ascii_case("pinned-review-shares")
+                        || k2.eq_ignore_ascii_case("review-deliveries")
+                        || k2.eq_ignore_ascii_case("work-sessions"))
+            }
+            [k0, _, k2, _] => {
+                k0.eq_ignore_ascii_case("works")
+                    && (k2.eq_ignore_ascii_case("pinned-review-shares")
+                        || k2.eq_ignore_ascii_case("work-sessions"))
+            }
+            [k0, _, k2, _, k4] => {
+                k0.eq_ignore_ascii_case("works")
+                    && ((k2.eq_ignore_ascii_case("pinned-review-shares")
+                        && k4.eq_ignore_ascii_case("revoke"))
+                        || (k2.eq_ignore_ascii_case("review-deliveries")
+                            && (k4.eq_ignore_ascii_case("issue")
+                                || k4.eq_ignore_ascii_case("cancel")
+                                || k4.eq_ignore_ascii_case("accept")
+                                || k4.eq_ignore_ascii_case("download")))
+                        || (k2.eq_ignore_ascii_case("work-sessions")
+                            && (k4.eq_ignore_ascii_case("commands")
+                                || k4.eq_ignore_ascii_case("resources")
+                                || k4.eq_ignore_ascii_case("evidence"))))
+            }
+            [k0, _, k2, _, k4, _] => {
+                k0.eq_ignore_ascii_case("works")
+                    && k2.eq_ignore_ascii_case("work-sessions")
+                    && k4.eq_ignore_ascii_case("operations")
+            }
+            _ => false,
+        };
     }
     false
 }
@@ -210,27 +251,16 @@ pub fn handle(
     ctx: &RequestContext,
     peer: Option<std::net::IpAddr>,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches_path(&req.normalized_lower_path) {
+    if !matches_path(&req.path) {
         return Ok(None);
     }
-    let lower: Vec<&str> = req
-        .normalized_lower_path
-        .trim_end_matches('/')
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .collect();
-    let orig: Vec<&str> = req
-        .path
-        .trim_end_matches('/')
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .collect();
-    let (sub_l, raw_sub_o) = (lower.get(2..).unwrap_or(&[]), orig.get(2..).unwrap_or(&[]));
-    let sub_o = if raw_sub_o.len() == sub_l.len() {
-        raw_sub_o
-    } else {
-        sub_l
-    };
+    if state.config.is_pg17_domain_enabled(pg17::DOMAIN) {
+        return pg17::handle(state, req, ctx, peer);
+    }
+    let orig: Vec<&str> = req.path.split('/').filter(|s| !s.is_empty()).collect();
+    let lower_owned: Vec<String> = orig.iter().map(|s| s.to_ascii_lowercase()).collect();
+    let lower: Vec<&str> = lower_owned.iter().map(String::as_str).collect();
+    let (sub_l, sub_o) = (lower.get(2..).unwrap_or(&[]), orig.get(2..).unwrap_or(&[]));
 
     if lower.get(1) == Some(&"studio-project-graph") {
         if let Some(r) = approved_cut_diff::dispatch(state, ledger, req, ctx, sub_l)? {

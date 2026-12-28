@@ -158,7 +158,7 @@ import {
   releaseStudioOilRibbonDraftPlanners,
   studioOilRibbonProgramsForBrush,
 } from "./studio-oil-ribbon-carrier";
-import { paintStudioOilRibbonCarrierIncremental } from "./studio-oil-live-paint";
+import { paintStudioOilRibbonCarrierIncremental, releaseStudioOilRibbonIncrementalCache } from "./studio-oil-live-paint";
 import {
   STUDIO_PENCIL_DEFAULT_ALIAS_PASS,
   STUDIO_PENCIL_RIBBON_ALPHA_BUCKET_COUNT,
@@ -532,7 +532,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
   //
   // 두 해제 모두 다른 초안이 이미 자리를 차지했으면 no-op 이라 순서에 안전하다.
   if (durableDocumentRender) {
-    releaseStudioOilRibbonDraftPlanners(el.id);
+    releaseStudioOilRibbonDraftPlanners(el.id); releaseStudioOilRibbonIncrementalCache(el.id);
     releaseOilBrushDabDraftPlanners(el.id); releaseGlitterBrushDraftPlanners(el.id);
   }
   useEffect(() => {
@@ -542,7 +542,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
     // 충분하고, 렌더 본문에서 ref 를 쓰지 않아 react-compiler 순수성 규약도 건드리지 않는다.
     const luminousPasses = fxLuminousRetainedPassesRef;
     return () => {
-      releaseStudioOilRibbonDraftPlanners(el.id);
+      releaseStudioOilRibbonDraftPlanners(el.id); releaseStudioOilRibbonIncrementalCache(el.id);
       releaseOilBrushDabDraftPlanners(el.id); releaseGlitterBrushDraftPlanners(el.id);
       luminousPasses.current = null;
     };

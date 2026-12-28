@@ -13,6 +13,83 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
 
+    test("각 손의 모양을 다르게 잡고 다음 포즈에 맞출 손만 골라 한 번에 취소한다", async ({ page, baseURL }, info) => {
+      test.setTimeout(420_000);
+      const { prepare, diagnostics, openTool, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const editor = page.locator('[data-character-shaper="true"]');
+      const ready = editor.locator('[data-character-dock-action="place-bg3d"]');
+      const slot = (id: string) => activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="' + id + '"]'));
+      const list = editor.locator("[data-character-shelf-list]");
+      const side = editor.getByRole("group", { name: "적용할 손", exact: true });
+      const saved = list.getByRole("group", { name: "포즈를 바꿀 때 유지할 손" });
+      const left = saved.getByRole("button", { name: "왼손 유지" });
+      const right = saved.getByRole("button", { name: "오른손 유지" });
+      const card = (id: string) => list.locator('[data-character-slot-card="' + id + '"]');
+      const apply = async (id: string) => {
+        await activate(card(id));
+        await expect(card(id)).toHaveAttribute("aria-pressed", "true");
+        await expect(ready).toBeEnabled({ timeout: PREPARE });
+      };
+      const inspect = async (name: string) => {
+        await page.screenshot({ path: info.outputPath(name + ".png") });
+        await checkStageAssistantLayout(page, info, name, "character");
+      };
+      try {
+        await prepare(page, "/studio/draft/gestures-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "vrm3d");
+        await expect(editor.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
+        await expect(ready).toBeEnabled({ timeout: PREPARE });
+        await activate(editor.locator('[data-character-category="pose"]'));
+        await slot("hand-pose");
+        await activate(side.getByRole("button", { name: "왼손", exact: true }));
+        await apply("hand-pose:fist");
+        await activate(side.getByRole("button", { name: "오른손", exact: true }));
+        await apply("hand-pose:peace");
+        await slot("pose");
+        await saved.scrollIntoViewIfNeeded();
+        for (const control of [left, right]) {
+          await expect(control).toHaveAttribute("aria-pressed", "true");
+          await expect(control).toBeInViewport({ ratio: 0.99 });
+          const bounds = await control.boundingBox();
+          expect(Math.min(bounds?.width ?? 0, bounds?.height ?? 0)).toBeGreaterThanOrEqual(44);
+        }
+        if (mobile) await right.tap();
+        else await right.press("Space");
+        await expect(left).toHaveAttribute("aria-pressed", "true");
+        await expect(right).toHaveAttribute("aria-pressed", "false");
+        await inspect("hands-custom");
+        const query = editor.getByRole("searchbox", { name: "포즈 프리셋 검색" });
+        await query.fill("양반다리");
+        await expect(card("pose:xp_meditate")).toBeVisible();
+        await expect(card("pose:xp_finger_heart")).toHaveCount(0);
+        await query.fill("손가락 하트");
+        await expect(card("pose:xp_meditate")).toHaveCount(0);
+        await apply("pose:xp_finger_heart");
+        await expect(left).toHaveAttribute("aria-pressed", "true");
+        await expect(right).toHaveCount(0);
+        await inspect("hands-matched");
+        const undo = editor.getByRole("button", { name: "실행 취소", exact: true });
+        const redo = editor.getByRole("button", { name: "다시 실행", exact: true });
+        await activate(undo);
+        await expect(right).toHaveAttribute("aria-pressed", "true");
+        await expect(card("pose:xp_finger_heart")).toHaveAttribute("aria-pressed", "false");
+        await slot("hand-pose");
+        await activate(side.getByRole("button", { name: "오른손", exact: true }));
+        await expect(card("hand-pose:peace")).toHaveAttribute("aria-pressed", "true");
+        await activate(redo);
+        await expect(card("hand-pose:peace")).toHaveAttribute("aria-pressed", "false");
+        await activate(side.getByRole("button", { name: "왼손", exact: true }));
+        await expect(card("hand-pose:fist")).toHaveAttribute("aria-pressed", "true");
+        await slot("pose");
+        await expect(card("pose:xp_finger_heart")).toHaveAttribute("aria-pressed", "true");
+        await expect(right).toHaveCount(0);
+        await inspect("hands-restored");
+        assertClean();
+      } finally {
+        await info.attach("hand-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
     test("손과 인사를 저장하고 다른 자세에 부위별로 적용한 뒤 개별 실행 취소와 다시 실행을 확인한다", async ({ page, baseURL }, info) => {
       test.setTimeout(420_000);
       const { prepare, diagnostics, openTool, activate, assertClean } = createStudioStageJourney(baseURL, mobile);

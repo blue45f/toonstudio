@@ -221,6 +221,28 @@ test.describe("열린 편집기 접근성 — 데스크톱 1440×900", () => {
 test.describe("열린 편집기 접근성 — 모바일 390×844", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test("작업 패널에서 색상칩을 누르고 패널을 닫으면 집중 캔버스로 돌아갈 수 있다", async ({ page }) => {
+    await openGuestEditor(page, { dismissStartDock: true, keepCanvasFocusMode: true });
+    const focus = page.locator('[data-studio-canvas-focus-toggle="enter-focus-mobile"]');
+    await expect(focus).toBeVisible();
+    await page.getByRole("button", { name: "레이어 열기", exact: true }).tap();
+    const panel = page.getByRole("dialog", { name: "작업 패널" });
+    await expect(panel).toBeVisible();
+    await panel.getByRole("tab", { name: "선택 항목", exact: true }).tap();
+    await expect(focus).toBeHidden();
+
+    const swatch = panel.getByRole("button", { name: "#71717a 색상 선택", exact: true });
+    await expect(swatch).toHaveAttribute("aria-pressed", "false");
+    await swatch.tap();
+    await expect(swatch).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByLabel("사용자 정의 색상 선택")).toHaveValue("#71717a");
+
+    await panel.getByRole("button", { name: "설정 닫기", exact: true }).tap();
+    await expect(panel).toBeHidden();
+    await focus.tap();
+    await expect(page.locator("html")).toHaveAttribute("data-studio-canvas-focus-mode", "focus");
+  });
+
   test("대표 시트를 열 때마다 axe serious/critical 위반이 없다", async ({ page }) => {
     await openGuestEditor(page);
     await forEachPanel(page, MOBILE_PANEL_STEPS, (step) => expectNoBlockingViolations(page, step));

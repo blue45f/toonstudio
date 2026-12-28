@@ -19,13 +19,17 @@ describe("studio-shaper-webtoon-customizer", () => {
     for (const profile of SHAPER_WEBTOON_UNIVERSE_PROFILES) {
       const parsedPack = parseCharacterStylePack(profile.stylePack);
       expect(parsedPack.ok).toBe(true);
+      for (const binding of Object.values(profile.varcoPartBindings)) {
+        expect(binding?.availability).toBe("plan-only");
+        expect(binding).not.toHaveProperty("glbUri");
+      }
       const mannequin = toMannequinBodySliderValues(profile.sliders);
       expect(mannequin.heightCm).toBeGreaterThanOrEqual(110);
       expect(mannequin.headCount).toBeGreaterThanOrEqual(2.8);
     }
   });
 
-  it("두 웹툰 세계관 프로필 간 25축 연속 보간(blend)과 VARCO 3D 파츠 슬롯 바인딩이 정확히 작동한다", () => {
+  it("두 웹툰 세계관 프로필 간 25축 연속 보간(blend)과 참고 부품의 고정 위치 계산이 정확히 작동한다", () => {
     const blended = blendShaperWebtoonUniverseProfiles(
       "school-romance",
       "murim-swordsman",
@@ -44,14 +48,16 @@ describe("studio-shaper-webtoon-customizer", () => {
     const bound = bindVarco3dPartToShaperProfile(baseProfile, {
       slot: "accessories",
       varcoAssetId: "shaper-rofan-tiara",
-      labelKo: "VARCO 황녀 루비 티아라",
-      glbUri: ".cache/varco3d-worldbuild/shaper-rofan-tiara.glb",
+      labelKo: "황녀 루비 티아라",
+      availability: "plan-only",
       anchorBone: "head",
       scaleMultiplier: 1.15,
       tintColorHex: "#eab308",
     });
     expect(bound.varcoPartBindings.accessories?.varcoAssetId).toBe("shaper-rofan-tiara");
     expect(bound.varcoPartBindings.accessories?.scaleMultiplier).toBe(1.15);
+    expect(bound.varcoPartBindings.accessories?.availability).toBe("plan-only");
+    expect(baseProfile.varcoPartBindings.accessories).toBeUndefined();
 
     const clamped = clampShaperWebtoonCustomizerSliders({
       faceMorph: { jawSharpness: 99, eyeScale: -99 },

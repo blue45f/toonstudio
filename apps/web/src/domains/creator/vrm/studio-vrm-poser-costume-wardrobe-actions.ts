@@ -47,6 +47,7 @@ export function createStudioVrmPoserCostumeWardrobeActions(h: StudioVrmPoserAfte
     physicsPreview,
     setPhysicsPreview,
     vrmRef,
+    texturePaintRuntimeRef,
     wardrobeMutationBlockedRef,
     wardrobeXpbdCaptureSyncRef,
   } = h;
@@ -57,6 +58,7 @@ export function createStudioVrmPoserCostumeWardrobeActions(h: StudioVrmPoserAfte
       costumeMeshes,
       mergeWardrobeCostumeVisibility(next, wardrobeState, costumeMeshes, wardrobeAutoHide),
     );
+    texturePaintRuntimeRef.current?.refreshMaterialBindings();
   }
 
   function isCostumeAutoHidden(key: string): boolean {

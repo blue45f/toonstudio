@@ -192,7 +192,9 @@ describe("CharacterShaperShelf", () => {
   it("reports hover and focus to the inspector and commits from the grid", () => {
     const { onHoverEntry, onCommitEntry } = renderShelf();
     const hat = document.querySelector<HTMLElement>('[data-character-slot-card="accessory:hat"]')!;
-    fireEvent.pointerEnter(hat);
+    fireEvent.pointerEnter(hat, { pointerType: "mouse" });
+    expect(onHoverEntry).not.toHaveBeenCalled();
+    fireEvent.pointerMove(hat, { pointerType: "mouse", buttons: 0 });
     expect(onHoverEntry).toHaveBeenLastCalledWith("accessory:hat");
     fireEvent.pointerLeave(hat);
     expect(onHoverEntry).toHaveBeenLastCalledWith(null);

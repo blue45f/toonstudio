@@ -1,13 +1,5 @@
 import { areTooltipsEnabled } from "@/shared/lib/tooltip-preference";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactElement,
-} from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { resolveTooltipPlacementAvoidingPopup, tooltipArrowStyle, tooltipSideStyle, type TooltipPlacement } from "./accessible-tooltip-placement";
@@ -758,22 +750,22 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       data-action-scope={active.actionScope}
       data-reversible={active.reversible ? "true" : undefined}
       data-app-tooltip-reduced-motion={active.reducedMotion ? "true" : undefined}
-      className="pointer-events-auto fixed z-[240] w-max max-w-[min(18rem,calc(100vw-1.25rem))] rounded-lg border border-line bg-panel px-2.5 py-2 text-left shadow-[var(--elevation-2)]"
+      className="pointer-events-auto fixed z-[240] w-max max-w-[min(18rem,calc(100vw-1.25rem))] rounded-xl border border-line bg-card px-3 py-2.5 text-left text-fg shadow-[var(--elevation-2)] motion-reduce:transition-none"
       style={style}
     >
-      <span aria-hidden data-app-tooltip-arrow="true" style={tooltipArrowStyle(renderedPlacement)} />
+      <span aria-hidden data-app-tooltip-arrow="true" style={{ ...tooltipArrowStyle(renderedPlacement), backgroundColor: "var(--app-tooltip-bg, var(--color-card))", borderColor: "var(--app-tooltip-border, var(--color-line))" }} />
       <span className={`flex min-w-0 items-start ${shortcutBelowTitle ? "flex-col gap-1" : "justify-between gap-3"}`}>
-        <span className="min-w-0 text-[0.75rem] font-bold leading-snug text-fg">
+        <span className="min-w-0 text-[0.8125rem] font-semibold leading-snug text-fg [word-break:keep-all]">
           {active.title}
         </span>
         {active.shortcut ? (
-          <kbd className={`${shortcutBelowTitle ? "max-w-full" : "shrink-0"} rounded border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-xs font-semibold text-fg-2`}>
+          <kbd className={`${shortcutBelowTitle ? "max-w-full" : "shrink-0"} rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-xs font-medium leading-none text-fg tabular-nums`}>
             {active.shortcut}
           </kbd>
         ) : null}
       </span>
       {active.description ? (
-        <p className="mt-1 max-w-[30ch] text-xs leading-relaxed text-fg-2">
+        <p className="mt-1 max-w-[30ch] text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
           {active.description}
         </p>
       ) : null}

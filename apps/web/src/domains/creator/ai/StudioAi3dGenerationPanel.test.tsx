@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useI18n } from "@/shared/lib/i18n";
 
 import {
   Studio3dGenerationHttpClient,
@@ -9,6 +10,7 @@ import {
   type Studio3dGenerationJob,
 } from "./studio-3d-generation-client";
 import { StudioAi3dGenerationPanel } from "./StudioAi3dGenerationPanel";
+import * as images from "./studio-ai-reference-images";
 import { downloadCreatorBlob } from "../studio-shell/creator-essentials/creator-essentials-download";
 
 vi.mock("../studio-shell/creator-essentials/creator-essentials-download", () => ({ downloadCreatorBlob: vi.fn() }));
@@ -37,8 +39,10 @@ const response = (payload: unknown): Response =>
     headers: { "Content-Type": "application/json" },
   });
 
+const originalLanguage = useI18n.getState().lang;
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: originalLanguage });
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.mocked(downloadCreatorBlob).mockClear();
@@ -58,6 +62,21 @@ const readyJob: Studio3dGenerationJob = {
   ...job, state: "ready", generation: 5,
   artifactRevision: { id: "revision-1", modelId: "model-1", contentHashSha256: "a".repeat(64),
     byteLength: 28, mimeType: "model/gltf-binary", createdAtMs: 3, sourceJobId: job.id },
+};
+
+function photo(name: string): File {
+  const bytes = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
+    char => char.charCodeAt(0));
+  return new File([bytes], name, { type: "image/png" });
+}
+
+function choose(name: string, file: File) {
+  fireEvent.change(screen.getByLabelText(name), { target: { files: [file] } });
+}
+
+const start = () => screen.getByRole<HTMLButtonElement>("button", { name: "3D 생성 시작" });
+const imageJob: Studio3dGenerationJob = {
+  ...job, id: "job-photo", request: { ...job.request, provider: "varco-3d", mode: "image-to-3d", transport: "byok" },
 };
 
 describe("StudioAi3dGenerationPanel", () => {
@@ -122,35 +141,168 @@ describe("StudioAi3dGenerationPanel", () => {
     });
   });
 
-  it("allows selecting VARCO 3D provider and forwards provider: varco-3d in options", async () => {
-    const varcoJob: Studio3dGenerationJob = {
-      ...job,
-      id: "job-varco-1",
-      request: {
-        ...job.request,
-        provider: "varco-3d",
-        model: "VARCO-3D-v1.0",
-      },
-    };
-    const fetchMock = vi.fn<typeof fetch>((input) =>
-      Promise.resolve(String(input).endsWith("/jobs") ? response(varcoJob) : response([])),
-    );
+  it("VARCO로 바꾸면 보이지 않는 프롬프트·원본 모델을 제외하고 발급처를 직접 고른 뒤 사진만 전송한다", async () => {
+    const fetchMock = vi.fn<typeof fetch>((_, init) => Promise.resolve(response(init?.method === "POST" ? imageJob : [])));
     const client = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: fetchMock });
     render(<StudioAi3dGenerationPanel client={client} />);
+    fireEvent.click(screen.getByRole("tab", { name: "모델 재질 생성" }));
+    fireEvent.change(screen.getByLabelText("생성 설명"), { target: { value: "이전 설명" } });
+    choose("원본 3D 모델", new File(["glb"], "original.glb"));
+    fireEvent.change(screen.getByTestId("studio-ai-3d-provider-select"), { target: { value: "varco-3d" } });
+    expect(screen.queryByLabelText("생성 설명")).toBeNull();
+    expect(screen.queryByLabelText("원본 3D 모델")).toBeNull();
+    expect(screen.queryByRole("tab", { name: "텍스트 → 3D" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "모델 재질 생성" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "이미지 → 3D" }).getAttribute("aria-selected")).toBe("true");
+    choose("참조 이미지 1장", photo("desk.png"));
+    await waitFor(() => expect(screen.queryByText("사진 형식을 확인하고 있어요.")).toBeNull());
+    expect(start().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "NC OpenAPI" }));
+    expect(screen.getByRole<HTMLButtonElement>("tab", { name: "멀티뷰 → 3D" }).disabled).toBe(true);
+    await waitFor(() => expect(start().disabled).toBe(false));
+    fireEvent.click(start());
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
+    const body = String(fetchMock.mock.calls.find(([, init]) => init?.method === "POST")?.[1]?.body);
+    expect(JSON.parse(body)).toMatchObject({
+      mode: "image-to-3d", transport: "byok", images: [{ filename: "desk.png", label: "view-1" }],
+      options: { provider: "varco-3d", surface: "nc-openapi" },
+    });
+    expect(body).not.toMatch(/이전 설명|original.glb|textureResolution|"pose"/u);
+  });
 
-    fireEvent.change(screen.getByTestId("studio-ai-3d-provider-select"), {
-      target: { value: "varco-3d" },
-    });
-    fireEvent.change(screen.getByLabelText("생성 설명"), {
-      target: { value: "무협 매화검 3D 소품" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "3D 생성 시작" }));
+  it("다각도 좌우를 생략해도 사진과 방향이 일치하며 한 장 모드의 사진은 섞이지 않는다", async () => {
+    const client = mockedClient();
+    const create = vi.spyOn(client, "create").mockResolvedValue({ ...imageJob, request: { ...imageJob.request, mode: "multiview-to-3d" } });
+    render(<StudioAi3dGenerationPanel client={client} availableProviders={["varco-3d"]} />);
+    expect(screen.getByLabelText("참조 이미지 1장").getAttribute("accept")).toBe("image/png,image/jpeg,image/webp");
+    fireEvent.click(screen.getByRole("radio", { name: "VARCO Studio" }));
+    choose("참조 이미지 1장", photo("solo.png"));
+    fireEvent.keyDown(screen.getByRole("tab", { name: "이미지 → 3D" }), { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "멀티뷰 → 3D" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "좌우 바꾸기" }).disabled).toBe(true);
+    choose("왼쪽", photo("right.png"));
+    choose("정면", photo("back.png"));
+    expect(start().disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("뒷면");
+    choose("뒷면", photo("front.png"));
+    choose("오른쪽", photo("left.png"));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "앞뒤 바꾸기" }).disabled).toBe(true);
+    await waitFor(() => expect(start().disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "앞뒤 바꾸기" }));
+    fireEvent.click(screen.getByRole("button", { name: "좌우 바꾸기" }));
+    fireEvent.click(screen.getByRole("button", { name: "왼쪽 사진 빼기" }));
+    fireEvent.change(screen.getByLabelText("출력 품질"), { target: { value: "free" } });
+    expect(screen.queryByLabelText("삼각형 면 수")).toBeNull();
+    expect(screen.getByText(/크레딧이 차감될 수 있어요/u)).not.toBeNull();
+    const submit = start();
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    const input = create.mock.calls[0]?.[0];
+    expect(input?.mode).toBe("multiview-to-3d");
+    expect(input?.images?.map(item => [item.filename, item.label])).toEqual([
+      ["front.png", "front"], ["back.png", "back"], ["right.png", "right"],
+    ]);
+    expect(input?.options).toMatchObject({ surface: "studio", meshMode: "Raw", targetFaceCount: 500_000 });
+    expect(input?.options).not.toHaveProperty("seed");
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "처리 경로" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("tab", { name: "이미지 → 3D" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "취소" }).disabled).toBe(false);
+  });
 
-    await waitFor(() => {
-      const createCall = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
-      expect(createCall).toBeDefined();
-      expect(String(createCall?.[1]?.body)).toContain('"provider":"varco-3d"');
-    });
+  it("둔갑한 파일과 잘못된 면 수를 거부하고 입력을 고치면 다시 사용할 수 있다", async () => {
+    const client = mockedClient();
+    const create = vi.spyOn(client, "create");
+    render(<StudioAi3dGenerationPanel client={client} availableProviders={["varco-3d"]} />);
+    fireEvent.click(screen.getByRole("radio", { name: "VARCO Studio" }));
+    const label = "참조 이미지 1장";
+    for (const file of [
+      new File(["fake"], "fake.png", { type: "image/png" }),
+      new File(["a"], "other.gif", { type: "image/gif" }),
+      new File([], "empty.png", { type: "image/png" }),
+      photo("../invalid.png"),
+    ]) {
+      choose(label, file);
+      await screen.findByRole("alert");
+      expect(start().disabled).toBe(true);
+      fireEvent.click(start());
+    }
+    choose(label, photo("chair.png"));
+    await waitFor(() => expect(start().disabled).toBe(false));
+    fireEvent.change(screen.getByLabelText("출력 품질"), { target: { value: "character" } });
+    const count = screen.getByLabelText<HTMLInputElement>("사각형 면 수");
+    fireEvent.change(count, { target: { value: "100001" } });
+    expect(count.value).toBe("100001");
+    expect(screen.getByRole("alert").textContent).toContain("100000");
+    expect(start().disabled).toBe(true);
+    fireEvent.change(count, { target: { value: "80000" } });
+    expect(start().disabled).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("각 사진과 전체 본문 제한을 구분하고 잘못된 다섯 번째 사진을 제출하지 않는다", async () => {
+    const client = mockedClient();
+    render(<StudioAi3dGenerationPanel client={client} availableProviders={["varco-3d"]} />);
+    fireEvent.click(screen.getByRole("radio", { name: "VARCO Studio" }));
+    fireEvent.click(screen.getByRole("tab", { name: "멀티뷰 → 3D" }));
+    const fileWithSize = (size: number) => Object.defineProperty(photo("picture.png"), "size", { value: size });
+    choose("정면", fileWithSize(10_000_001));
+    expect((await screen.findByRole("alert")).textContent).toContain("한 장");
+    choose("정면", fileWithSize(6_000_000));
+    choose("뒷면", fileWithSize(6_000_000));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("합계"));
+    expect(start().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("정면"), { target: { files: [photo("a.png"), photo("b.png")] } });
+    expect(screen.getByRole("alert").textContent).toContain("한 장씩");
+    expect(start().disabled).toBe(true);
+  });
+
+  it("교체한 사진의 늦은 검사 결과를 무시하고 화면에서 뺀 미리보기를 해제한다", async () => {
+    let finish: ((matches: boolean) => void) | undefined;
+    const signature = vi.spyOn(images, "matchesStudioAiReferenceImageSignature");
+    signature.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; })).mockResolvedValueOnce(true);
+    const preview = "blob:studio-3d-preview";
+    vi.spyOn(URL, "createObjectURL").mockReturnValue(preview);
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    render(<StudioAi3dGenerationPanel client={mockedClient()} availableProviders={["varco-3d"]} />);
+    fireEvent.click(screen.getByRole("radio", { name: "VARCO Studio" }));
+    choose("참조 이미지 1장", photo("first.png"));
+    await waitFor(() => expect(signature).toHaveBeenCalledTimes(1));
+    choose("참조 이미지 1장", photo("replacement.png"));
+    await waitFor(() => expect(start().disabled).toBe(false));
+    await act(async () => { finish?.(false); });
+    expect(start().disabled).toBe(false);
+    expect(screen.getByText("replacement.png")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /사진 빼기/u }));
+    expect(start().disabled).toBe(true);
+    expect(revoke).toHaveBeenCalledWith(preview);
+  });
+
+  it("영어 화면에서 발급처와 비용·필수 방향을 안내한다", async () => {
+    useI18n.setState({ lang: "en" });
+    render(<StudioAi3dGenerationPanel client={mockedClient()} availableProviders={["varco-3d"]} />);
+    fireEvent.click(screen.getByRole("radio", { name: "VARCO Studio" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Multi-view → 3D" }));
+    expect(screen.getByLabelText("Front")).toBeDefined();
+    expect(screen.getByLabelText("Back")).toBeDefined();
+    expect(screen.getByText(/may charge credits/u)).toBeDefined();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Start 3D generation" }).disabled).toBe(true);
+    await act(async () => {});
+  });
+
+  it("키가 없는 원고에서는 완성본만 더 불러오고 기존 작업을 폴링하지 않는다", async () => {
+    const history = Array.from({ length: 21 }, (_, index) => ({ ...readyJob, id: `ready-${index}` }));
+    const client = mockedClient([imageJob, ...history]);
+    const advance = vi.spyOn(client, "advance");
+    render(<StudioAi3dGenerationPanel client={client} availableProviders={[]} />);
+    await screen.findByText("생성 작업 내역 21건");
+    expect(screen.queryByRole("button", { name: "3D 생성 시작" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "이전 작업 더 보기" }));
+    const jobs = screen.getAllByRole("button", { name: /텍스트 → 3D · 사용 준비 완료/u });
+    expect(jobs).toHaveLength(21);
+    fireEvent.click(jobs[20]);
+    expect(screen.getByRole("button", { name: "GLB 다운로드" })).toBeDefined();
+    expect(advance).not.toHaveBeenCalled();
   });
 
   it("Meshy에 맞는 옵션을 보내고 입력 한도를 적용한다", async () => {
@@ -238,6 +390,34 @@ describe("StudioAi3dGenerationPanel", () => {
     expect(screen.getByRole("status", { name: "현재 3D 생성 상태" }).textContent).toContain("취소됨");
   });
 
+  it("진행 중 사진 모델 조회가 멈춰도 이전 결과를 쓰고 원래 작업만 다시 확인한다", async () => {
+    vi.useFakeTimers();
+    const client = mockedClient([imageJob, readyJob]);
+    const create = vi.spyOn(client, "create");
+    const advance = vi.spyOn(client, "advance")
+      .mockRejectedValueOnce(new Studio3dGenerationRequestError("발급처 확인", 400))
+      .mockResolvedValue({ ...imageJob, generation: imageJob.generation + 1, state: "cancelled" });
+    const file = new Blob([new Uint8Array(28)]);
+    const read = vi.spyOn(client, "downloadArtifact").mockResolvedValue(file);
+    render(<StudioAi3dGenerationPanel client={client} availableProviders={["varco-3d"]} />);
+    await tick();
+    fireEvent.click(screen.getByText(/생성 작업 내역 2건/u));
+    const saved = () => screen.getByRole<HTMLButtonElement>("button", { name: /텍스트 → 3D · 사용 준비 완료/u });
+    expect(saved().disabled).toBe(true);
+    await tick(4_000);
+    expect(saved().disabled).toBe(false);
+    fireEvent.click(saved());
+    expect(start().disabled).toBe(true);
+    expect(screen.getByTestId("studio-ai-3d-provider-select")).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "GLB 다운로드" }));
+    await tick();
+    expect(read).toHaveBeenCalledExactlyOnceWith("revision-1", expect.any(AbortSignal));
+    fireEvent.click(screen.getByRole("button", { name: "기존 작업 상태 다시 확인" }));
+    await tick();
+    expect(advance.mock.calls.map(([id]) => id)).toEqual([imageJob.id, imageJob.id]);
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("연속 조회 실패 네 번 후 멈추며 재개 버튼은 새 생성 없이 조회한다", async () => {
     vi.useFakeTimers();
     const client = mockedClient([job]);
@@ -289,6 +469,29 @@ describe("StudioAi3dGenerationPanel", () => {
     expect(advance.mock.calls[0]?.[0]).toBe(job.id);
     expect(screen.getByRole("button", { name: "GLB 다운로드" })).not.toBeNull();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("장면에 넣을 종류와 실제 높이를 고르고 범위를 벗어나면 파일을 요청하지 않는다", async () => {
+    const client = mockedClient([readyJob]);
+    const file = new Blob(["glb"], { type: "model/gltf-binary" });
+    const download = vi.spyOn(client, "downloadArtifact").mockResolvedValue(file);
+    const insert = vi.fn();
+    render(<StudioAi3dGenerationPanel client={client} onInsertArtifact={insert} />);
+    fireEvent.click(await screen.findByRole("button", { name: /텍스트 → 3D · 사용 준비 완료/u }));
+    const height = screen.getByRole("spinbutton", { name: "전체 높이 (cm)" });
+    expect(height).toHaveProperty("value", "80");
+    fireEvent.click(screen.getByRole("button", { name: "배경" }));
+    expect(height).toHaveProperty("value", "300");
+    fireEvent.click(screen.getByRole("button", { name: "인물" }));
+    expect(height).toHaveProperty("value", "170");
+    fireEvent.change(height, { target: { value: "0" } });
+    const place = screen.getByRole("button", { name: "장면에 삽입" });
+    expect(place.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(place);
+    expect(download).not.toHaveBeenCalled();
+    fireEvent.change(height, { target: { value: "163" } });
+    await act(async () => { fireEvent.click(place); });
+    expect(insert).toHaveBeenCalledExactlyOnceWith(readyJob, file, { classification: "character", heightMeters: 1.63 });
   });
 
   it("GLB 다운로드 중 다른 결과 작업을 잠그고 검증한 파일만 Blender용으로 저장한다", async () => {

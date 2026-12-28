@@ -16,7 +16,7 @@ use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, sha256_hex, unix_times
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
 
-fn project_scoped_policy(
+pub(super) fn project_scoped_policy(
     work_id: &str,
     actor_id: &str,
     access: WorkAccess,
@@ -100,10 +100,8 @@ fn project_scoped_policy(
         "grants": if access.manage_members { policy.grants.clone() } else { active_grants },
         "ownedEntities": owned_entities,
     });
-    if let Some(ref rp) = policy.role_pipeline {
-        out.as_object_mut()
-            .unwrap()
-            .insert("rolePipeline".into(), rp.clone());
+    if let (Some(rp), Some(map)) = (&policy.role_pipeline, out.as_object_mut()) {
+        map.insert("rolePipeline".into(), rp.clone());
     }
     out
 }
@@ -256,7 +254,7 @@ pub(super) fn manage_scoped_write(
     Ok(private_no_store_json(200, &val))
 }
 
-fn apply_scoped_command(
+pub(super) fn apply_scoped_command(
     policy: &mut StoredScopedWritePolicy,
     cmd_type: &str,
     cmd: &serde_json::Map<String, Value>,
@@ -408,10 +406,10 @@ fn apply_scoped_command(
                 if t.pointer("/definition/id").and_then(Value::as_str) == Some(tid)
                     && t.get("revokedAt").is_none_or(Value::is_null)
                 {
-                    t.as_object_mut()
-                        .unwrap()
-                        .insert("revokedAt".into(), json!(now_iso));
-                    found = true;
+                    if let Some(obj) = t.as_object_mut() {
+                        obj.insert("revokedAt".into(), json!(now_iso));
+                        found = true;
+                    }
                 }
             }
             if !found {
@@ -431,10 +429,10 @@ fn apply_scoped_command(
                 if g.get("id").and_then(Value::as_str) == Some(gid)
                     && g.get("revokedAt").is_none_or(Value::is_null)
                 {
-                    g.as_object_mut()
-                        .unwrap()
-                        .insert("revokedAt".into(), json!(now_iso));
-                    found = true;
+                    if let Some(obj) = g.as_object_mut() {
+                        obj.insert("revokedAt".into(), json!(now_iso));
+                        found = true;
+                    }
                 }
             }
             if !found {

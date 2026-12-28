@@ -217,7 +217,7 @@ pub(super) fn resolve_detail_indices(
     title_ref: &CatalogTitle,
     original_id: &str,
 ) -> (Vec<u32>, Vec<u32>) {
-    if let Ok(cache) = snap.cached_title_details.lock() {
+    if let Ok(cache) = snap.cached_title_details.read() {
         if let Some(entry) = cache.get(&title_ref.id) {
             return entry.clone();
         }
@@ -309,7 +309,7 @@ pub(super) fn resolve_detail_indices(
     scored.sort_by(cmp);
     let similar: Vec<u32> = scored.into_iter().map(|(i, _)| i as u32).collect();
     let entry = (adaptations, similar);
-    if let Ok(mut cache) = snap.cached_title_details.lock() {
+    if let Ok(mut cache) = snap.cached_title_details.write() {
         if cache.len() >= 512 {
             cache.clear();
         }
@@ -432,14 +432,14 @@ pub(super) fn search_get(
     Ok(catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
         if cache_eligible {
-            if let Ok(guard) = snap.cached_search_default.lock() {
+            if let Ok(guard) = snap.cached_search_default.read() {
                 if let Some(ref payload) = *guard {
                     return serve_cached_catalog_payload(req, payload, has_titles);
                 }
             }
             let payload = CachedCatalogPayload::from_json_bytes(build_search_bytes(snap, &params));
             let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_search_default.lock() {
+            if let Ok(mut guard) = snap.cached_search_default.write() {
                 *guard = Some(payload);
             }
             return res;

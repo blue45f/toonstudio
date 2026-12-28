@@ -16,7 +16,7 @@ export const VIRTUAL_THREE_THEME_MODEL_IDS = {
   graveFence: 'cbv1-ingest-local-cute-graveyard-fence-1-1-b2c37907195a',
   car: 'cbv1-ingest-local-cartoon-car-megapack-car-1-car-1-1-80734dec8dc7',
   artistEasel: 'tripo-artist-easel', storyDesk: 'tripo-story-desk', referenceShelf: 'tripo-reference-shelf',
-  creatorArcade: 'tripo-creator-arcade', referenceDesk: 'varco-reference-desk', animatedReference: 'varco-animated-reference',
+  creatorArcade: 'tripo-creator-arcade', referenceDesk: 'ts-bg3d-study-desk-meshy-v1-mobile', readingLamp: 'ts-bg3d-reading-lamp-meshy-v1-mobile',
   ...VIRTUAL_THREE_NATURE_MODEL_IDS,
 } as const;
 const M = VIRTUAL_THREE_THEME_MODEL_IDS;
@@ -39,8 +39,8 @@ export const VIRTUAL_THREE_THEME_MODEL_REFS: readonly VirtualThreeThemeModelRef[
   { source: 'generated', id: M.storyDesk, url: '/models/tripo3d-mcp/tripo_h31_detective_office_desk_kit.glb', byteLength: 1551716, sha256: '55dc1ff9b660849dc4b7c88248e639a6fc3470fbd39a600c5010276e585e4895', provenanceId: 'tripo-story-desk' },
   { source: 'generated', id: M.referenceShelf, url: '/models/tripo3d-mcp/tripo_h31_fantasy_alchemy_lab_shelf_kit.glb', byteLength: 1503340, sha256: 'cbd2028c2e53a3d830e7a8c97c935c332f72d3d81721d10a0597a6b1d56b52de', provenanceId: 'tripo-reference-shelf' },
   { source: 'generated', id: M.creatorArcade, url: '/models/tripo3d-mcp/tripo_h31_cyberpunk_arcade_cabinet_kit.glb', byteLength: 2021344, sha256: '55d421d44c5192a31528f62f8e4ec11f04479e5a1c9ea5ee775d920aac65dacd', provenanceId: 'tripo-creator-arcade' },
-  { source: 'generated', id: M.referenceDesk, url: '/models/varco3d/varco_prop_school_desk_remesh_quad.glb', byteLength: 960772, sha256: 'ff7bd6cd8014eb6e20998a1c79df3895de7989c3857fd7cb89c906eee0be59e3', provenanceId: 'varco-reference-desk' },
-  { source: 'generated', id: M.animatedReference, url: '/models/varco3d/varco_char_student_council_standing_idle.glb', byteLength: 6474256, sha256: '67bf36372efd19f5edf747da0331b3476bfb48f72fb8b9adb065b0bbcb3f125b', provenanceId: 'varco-animated-reference' },
+  { source: 'generated', id: M.referenceDesk, url: '/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb', byteLength: 486740, sha256: 'f7552df6f35c1878361deac0bc4e55df0bdd7764fe392ee2ee8dbd0dd0561cc9', provenanceId: M.referenceDesk },
+  { source: 'generated', id: M.readingLamp, url: '/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-mobile.glb', byteLength: 535964, sha256: '48d84cf8ba80ade23a58e3a472c466ac1cf9241eb791431e6059a334ba193bf6', provenanceId: M.readingLamp },
   ...VIRTUAL_THREE_NATURE_MODEL_REFS,
 ];
 export function findVirtualThreeThemeModelRef(id: string): VirtualThreeThemeModelRef | undefined {

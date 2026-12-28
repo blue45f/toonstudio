@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo } from "react";
+import { type ComponentType, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { StudioOfflinePanelBoundary } from "../../offline/StudioOfflinePanelBoundary";
 import { resolveStudioLocalDocumentSource } from "../../studio-local-document-source";
 import { studioEditorInstanceKey } from "../../workspace/editor-scope";
+import { studioBrowserStorageEstimator } from "../../workspace/browser-storage-estimator";
 import { studioWorkspaceDocumentIdentity } from "../../project/workspace-route";
 import { StudioRouteLoading } from "../../StudioLazySurfaceFallback";
 import { resolveStudioMobileTouchPlan } from "../../hardware/mobile-touch-flow";
@@ -19,6 +20,7 @@ import type { StudioEditorRouteResolution } from "../studio-route-manifest";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { getActiveServiceStatusSlot, subscribeModalStatusSlot } from "@/shared/lib/modal-status-slot";
 
 const LegacyStudioEditorAdapter = lazyRetry(
   () => import("../../studio-legacy-editor-adapter").then((module) => ({
@@ -28,9 +30,127 @@ const LegacyStudioEditorAdapter = lazyRetry(
 );
 
 // Optional offline guidance must not trigger the global chunk-reload recovery.
-const StudioOfflinePanel = lazy(
-  () => import("../../offline/StudioOfflinePanel").then((module) => ({ default: module.StudioOfflinePanel })),
-);
+const STUDIO_CONNECTIVITY_EVENT = "toonspectrum:studio-connectivity";
+const STUDIO_OFFLINE_AUTOMATION_EVENT = "toonspectrum:studio-offline-automation";
+const OFFLINE_AUTOMATION_TRIGGER_PHASES = new Set(["partial", "error", "skipped"]);
+
+function hasOfflineNavigationFallback(): boolean {
+  if (typeof performance === "undefined" || typeof performance.getEntriesByType !== "function") return false;
+  try {
+    return performance.getEntriesByType("navigation").some((entry) => (
+      entry.entryType === "navigation"
+      && (entry as PerformanceNavigationTiming).serverTiming?.some(
+        (timing) => timing.name === "toonstudio-offline",
+      ) === true
+    ));
+  } catch {
+    return false;
+  }
+}
+
+function shouldMountStudioOfflinePanelNow(): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  if (hasOfflineNavigationFallback()) return true;
+  return getActiveServiceStatusSlot() !== null;
+}
+
+function isOfflineAutomationTriggerEvent(event: Event): event is CustomEvent<{ readonly phase: string; readonly message: string }> {
+  if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== "object") return false;
+  const detail = event.detail as { readonly phase?: unknown; readonly message?: unknown };
+  return typeof detail.phase === "string"
+    && typeof detail.message === "string"
+    && OFFLINE_AUTOMATION_TRIGGER_PHASES.has(detail.phase);
+}
+
+function DeferredStudioOfflinePanel() {
+  const [needed, setNeeded] = useState(shouldMountStudioOfflinePanelNow);
+  const [LoadedPanel, setLoadedPanel] = useState<ComponentType | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const pendingAutomationRef = useRef<unknown>(null);
+  const replayingRef = useRef(false);
+
+  useEffect(() => {
+    if (needed || typeof window === "undefined") return;
+    let active = true;
+    const activate = () => { if (active) setNeeded(true); };
+    const onConnectivity = (event: Event) => {
+      if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== "object") return;
+      const detail = event.detail as { readonly mode?: unknown; readonly localOnly?: unknown };
+      // Ignore the initial unverified capability probe ("reconnecting" with localOnly=false) so healthy cold starts stay idle.
+      if (detail.mode === "offline" || detail.mode === "server-unavailable" || detail.localOnly === true) {
+        activate();
+      }
+    };
+    const syncSlot = () => {
+      // Mount once the editor registers its status slot (even inside a closed save dialog) so the
+      // status-center section attaches and header-summary alerts portal without waiting for a click.
+      if (getActiveServiceStatusSlot() !== null) activate();
+    };
+    syncSlot();
+    const unsubscribeSlot = subscribeModalStatusSlot(syncSlot);
+    window.addEventListener("offline", activate);
+    window.addEventListener(STUDIO_CONNECTIVITY_EVENT, onConnectivity);
+    void studioBrowserStorageEstimator()?.estimate?.()
+      ?.then(({ usage, quota }) => {
+        if (typeof usage === "number" && typeof quota === "number" && quota > 0 && usage / quota >= 0.9) {
+          activate();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      unsubscribeSlot();
+      window.removeEventListener("offline", activate);
+      window.removeEventListener(STUDIO_CONNECTIVITY_EVENT, onConnectivity);
+    };
+  }, [needed]);
+
+  // Keep listening until the panel finishes mounting so events arriving in-flight (e.g. partial -> ready) are not dropped.
+  useEffect(() => {
+    if (LoadedPanel || typeof window === "undefined") return;
+    const onAutomation = (event: Event) => {
+      if (replayingRef.current) return;
+      if (isOfflineAutomationTriggerEvent(event)) {
+        pendingAutomationRef.current = event.detail;
+        setNeeded(true);
+      } else if (needed && event instanceof CustomEvent && event.detail && typeof event.detail === "object") {
+        pendingAutomationRef.current = event.detail;
+      }
+    };
+    window.addEventListener(STUDIO_OFFLINE_AUTOMATION_EVENT, onAutomation);
+    return () => window.removeEventListener(STUDIO_OFFLINE_AUTOMATION_EVENT, onAutomation);
+  }, [LoadedPanel, needed]);
+
+  useEffect(() => {
+    if (!needed || LoadedPanel || loadError !== null) return;
+    let active = true;
+    void import("../../offline/StudioOfflinePanel").then(
+      (module) => {
+        if (active) setLoadedPanel(() => module.StudioOfflinePanel);
+      },
+      (error: unknown) => {
+        if (active) setLoadError(error);
+      },
+    );
+    return () => { active = false; };
+  }, [LoadedPanel, loadError, needed]);
+
+  useEffect(() => {
+    if (!LoadedPanel || pendingAutomationRef.current === null || typeof window === "undefined") return;
+    const detail = pendingAutomationRef.current;
+    pendingAutomationRef.current = null;
+    replayingRef.current = true;
+    try {
+      window.dispatchEvent(new CustomEvent(STUDIO_OFFLINE_AUTOMATION_EVENT, { detail }));
+    } finally {
+      replayingRef.current = false;
+    }
+  }, [LoadedPanel]);
+
+  if (loadError !== null) throw loadError;
+  if (!LoadedPanel) return null;
+  return <LoadedPanel />;
+}
 
 const StudioWorkspaceContextCoach = lazyRetry(
   () => import("../../studio-shell/StudioWorkspaceContextCoach").then((module) => ({
@@ -142,7 +262,7 @@ export function StudioEditorRoute({ resolution }: {
           );
         })()}
         <StudioOfflinePanelBoundary>
-          <Suspense fallback={null}><StudioOfflinePanel /></Suspense>
+          <DeferredStudioOfflinePanel />
         </StudioOfflinePanelBoundary>
         {route.surface === "canvas" ? (
           <StudioEditorOpeningCover projectOverviewHref={projectId ? `/studio/p/${encodeURIComponent(projectId)}/overview` : undefined} />

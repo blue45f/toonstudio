@@ -398,6 +398,37 @@ class PreviewPackageTests(unittest.TestCase):
             for name, content in original.items():
                 self.assertEqual((root / name).read_bytes(), content)
 
+    def test_budget_overflow_moves_studio_whisper_tokenizer_assets_to_supplement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            primary = {"index.html", "assets/app-AbCd1234.js"}
+            asr = {
+                "assets/whisper-base-tokenizer-AbCd1234.json",
+                "assets/whisper-base-tokenizer-config-EfGh5678.json",
+            }
+            original = {
+                **{name: name.encode() * 64 for name in primary},
+                **{name: name.encode() * 2 for name in asr},
+            }
+            for name, content in original.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            main = Path(temp) / "preview.tar.gz"
+            supplemental = Path(temp) / "supplement.tar.gz"
+            limit = sum(len(original[name]) for name in primary)
+            with patch.object(preview, "MAX_PREVIEW_BYTES", limit):
+                result = preview.package_preview(root, main, supplement=supplemental)
+            self.assertLessEqual(result["uncompressedBytes"], limit)
+            self.assertEqual(result["supplementalFiles"], len(asr))
+            restored = {}
+            for filename, expected in ((main, primary), (supplemental, asr)):
+                with tarfile.open(filename) as archive:
+                    self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
+                    for name in expected:
+                        restored[name] = archive.extractfile("dist/" + name).read()
+            self.assertEqual(restored, original)
+
     def test_split_archives_are_both_validated_before_write(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "dist"

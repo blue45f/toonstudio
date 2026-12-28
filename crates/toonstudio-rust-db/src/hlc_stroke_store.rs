@@ -10,7 +10,6 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
-use std::ops::Bound;
 use std::path::{Path, PathBuf};
 
 use crate::hlc_stroke_codec::{
@@ -288,7 +287,8 @@ impl HlcStrokeWalStore {
                     && prev.tsh1_frame.is_none()
                 {
                     let keep_id = prev.key.stroke_id.clone();
-                    self.by_stroke_id.insert(keep_id, prev.key.clone());
+                    let keep_key = prev.key.clone();
+                    self.by_stroke_id.insert(keep_id, keep_key);
                     self.ordered_index.insert(prev.key.clone(), prev);
                     return;
                 }
@@ -308,8 +308,9 @@ impl HlcStrokeWalStore {
             stroke_id: stroke_id.clone(),
         };
         self.by_stroke_id.insert(stroke_id, key.clone());
+        let order_key = key.clone();
         self.ordered_index.insert(
-            key.clone(),
+            order_key,
             StoredHlcStrokeRecord {
                 key,
                 flags,
@@ -589,15 +590,9 @@ impl HlcStrokeWalStore {
             actor_id: 0,
             stroke_id: String::new(),
         };
-        let upper = MaterialDomainOrderKey {
-            material_domain_id: material_domain_id.to_string(),
-            fencing_epoch: u64::MAX,
-            creation_hlc: u64::MAX,
-            actor_id: u32::MAX,
-            stroke_id: "\u{10FFFF}".to_string(),
-        };
         self.ordered_index
-            .range((Bound::Included(&lower), Bound::Included(&upper)))
+            .range(lower..)
+            .take_while(|(k, _)| k.material_domain_id == material_domain_id)
             .filter_map(|(_, rec)| rec.tsh1_frame.as_ref().map(|_| rec))
             .collect()
     }

@@ -87,7 +87,7 @@ function entry(
   result.root.scale.setScalar(rootScale);
   return result;
 }
-function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend: StudioBg3dMaterialBackend = "webgl") {
+function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend: StudioBg3dMaterialBackend = "webgl", sceneId?: string) {
   const original = { ...record("storage-original", sourceHash), ...(sourceRestriction ? { sourceRestriction } : {}) };
   const derivative = record("storage-derived", outputHash);
   const stored = new Map([[original.id, original], [derivative.id, derivative]]);
@@ -198,6 +198,18 @@ function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend
     commit(value);
     return { status: "committed", value };
   });
+  if (sceneId) {
+    const customModels = context.live.current.customModels.map(item => ({
+      ...item, stagePlacement: { sceneId, ownerId: item.id, position: item.position, rotation: item.rotation, scale: item.scale },
+    }));
+    const storedScene = tryAdaptStudioBg3dRuntimeToDocument({
+      primitives: [], customModels, attachmentByStorageModelId: context.attachments,
+    });
+    if (!storedScene.ok) throw new Error("자동 배치한 원본 장면을 저장하지 못했습니다.");
+    const document = storedScene.value.document;
+    const reopened = hydrateStudioBg3dDocumentToRuntime({ document, storageModelIdByAttachmentId: context.storageIds });
+    context.live.current = { ...context.live.current, document, customModels: reopened.customModels };
+  }
   const selected = readStudioBg3dInplaceSelection(context);
   const assertCurrent = () => {
     if (
@@ -238,6 +250,26 @@ function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend
 }
 beforeEach(() => vi.clearAllMocks());
 describe("existing BG3D storage/history derivative bridge", () => {
+  it("재개방한 카페를 가공하면 선택한 파생본만 자동 배치에서 빠지고 취소·재실행으로 원본 표시까지 복원한다", async () => {
+    const f = fixture(undefined, "webgl", "coffee-break");
+    const before = createStudioBg3dHistorySnapshot(f.context.live.current);
+    expect(before.customModels.map(item => item.stagePlacement?.ownerId)).toEqual(["model-one", "shared-two"]);
+    const prepared = await f.prepare();
+    expect(createStudioBg3dHistorySnapshot(f.context.live.current)).toEqual(before);
+    await prepared.commit();
+    const after = createStudioBg3dHistorySnapshot(f.context.live.current);
+    expect(after.customModels[0]).not.toHaveProperty("stagePlacement");
+    expect(after.customModels[1]).toEqual(before.customModels[1]);
+    const node = after.document.nodes.find(item => item.id === "model-one");
+    expect(node).toMatchObject({ attachmentId: f.context.attachments.get(f.derivative.id)?.id });
+    expect(node).not.toHaveProperty("stagePlacement");
+    const rebound = new Map(f.context.storageIds).set("attachment-original", "restored-original");
+    const restored = hydrateStudioBg3dDocumentToRuntime({ document: after.document, storageModelIdByAttachmentId: rebound });
+    expect(restored.customModels.map(item => item.modelId)).toEqual([f.derivative.id, "restored-original"]);
+    expect(restored.customModels.map(item => item.stagePlacement?.ownerId)).toEqual([undefined, "shared-two"]);
+    expect(stepStudioBg3dCommandHistory(f.history, "undo")?.state).toEqual(before);
+    expect(stepStudioBg3dCommandHistory(f.history, "redo")?.state).toEqual(after);
+  });
   it.each(["shared", "slot"])("%s 표면 재질을 쓰는 모델은 원본 바이트 교체 전에 거부한다", (mode) => {
     const f = fixture(), live = f.context.live.current, model = live.customModels[0]; if (!model) throw new Error("모델 없음");
     const definition = createStudioBg3dImplicitMaterialDefinition({ attachmentHash: sourceHash, materialKey: "gltf:0" });
@@ -388,7 +420,8 @@ describe("existing BG3D storage/history derivative bridge", () => {
     );
   });
   it("compensates the exact import and only destroys private staged resources on failure", async () => {
-    const f = fixture();
+    const f = fixture(undefined, "webgl", "last-bus");
+    const before = createStudioBg3dHistorySnapshot(f.context.live.current);
     const prepared = await f.prepare();
     await prepared.rollback();
     await prepared.rollback();
@@ -396,6 +429,8 @@ describe("existing BG3D storage/history derivative bridge", () => {
     expect(f.derivedEntry.dispose).toHaveBeenCalledOnce();
     expect(f.sourceEntry.dispose).not.toHaveBeenCalled();
     expect(f.context.live.current.customModels[0]!.modelId).toBe(f.original.id);
+    expect(f.context.live.current.customModels[0]?.stagePlacement?.sceneId).toBe("last-bus");
+    expect(createStudioBg3dHistorySnapshot(f.context.live.current)).toEqual(before);
     expect(f.history.historyCommandTimelineRef.current).toBeNull();
   });
   it("does not dispose a reused global cache entry during compensation", async () => {
@@ -578,4 +613,78 @@ it("원본 읽기 중 A→B→A 전환은 최신 guard가 true여도 이전 선�
   expect(f.context.live.current.customModels[0]?.modelId).toBe(f.actual.id);
   expect(f.history.historyCommandTimelineRef.current).toBeNull();
   expect(seam.save).not.toHaveBeenCalled();
+});
+
+it("파생본 커밋 시 원본 generic3dWorkflow 메타데이터를 승계하고 보관함 refreshLibrary를 호출한다", async () => {
+  const f = fixture();
+  const originalAttachment = f.context.attachments.get(f.original.id)!;
+  f.context.attachments.set(f.original.id, {
+    ...originalAttachment,
+    generic3dWorkflow: { version: 1, classification: "prop", sourceFormat: "obj-mtl" },
+  } as typeof originalAttachment);
+  let classifications: ReadonlyMap<string, "character" | "creature" | "prop"> = new Map([
+    [f.original.id, "prop"],
+  ]);
+  let sourceFormats: ReadonlyMap<string, "glb" | "gltf" | "obj" | "obj-mtl"> = new Map([
+    [f.original.id, "obj-mtl"],
+  ]);
+  const refreshLibrary = vi.fn(async (assertCurrent: () => void) => {
+    assertCurrent();
+  });
+  Object.assign(f.context, {
+    genericModelClassifications: classifications,
+    genericModelSourceFormats: sourceFormats,
+    setGenericModelClassifications: (updater: (prev: typeof classifications) => typeof classifications) => {
+      classifications = updater(classifications);
+    },
+    setGenericModelSourceFormats: (updater: (prev: typeof sourceFormats) => typeof sourceFormats) => {
+      sourceFormats = updater(sourceFormats);
+    },
+    refreshLibrary,
+  });
+
+  const selectedAfterAttachment = readStudioBg3dInplaceSelection(f.context);
+  const prepared = await prepareStudioBg3dInplaceDerivative(
+    () => f.context,
+    selectedAfterAttachment,
+    f.artifact,
+    "test.apply",
+    () => {
+      if (
+        readStudioBg3dInplaceSelection(f.context).revisionKey !==
+        selectedAfterAttachment.revisionKey
+      )
+        throw new Error("stale");
+    },
+  );
+  await prepared.commit();
+
+  expect(refreshLibrary).toHaveBeenCalledOnce();
+  expect(classifications.get(f.derivative.id)).toBe("prop");
+  expect(sourceFormats.get(f.derivative.id)).toBe("obj-mtl");
+  const derivedAttachment = f.context.attachments.get(f.derivative.id) as
+    | (typeof originalAttachment & { generic3dWorkflow?: { version: number; classification?: string; sourceFormat?: string } })
+    | undefined;
+  expect(derivedAttachment?.generic3dWorkflow).toEqual({
+    version: 1,
+    classification: "prop",
+    sourceFormat: "obj-mtl",
+  });
+});
+
+it("파생본 커밋 이후 세션이 만료되면 refreshLibrary의 assertCurrent가 stale로 차단한다", async () => {
+  const f = fixture();
+  let sessionCurrent = true;
+  Object.assign(f.context, {
+    isSessionCurrent: () => sessionCurrent,
+    refreshLibrary: async (assertCurrent: () => void) => {
+      sessionCurrent = false;
+      assertCurrent();
+    },
+  });
+  const refreshSpy = vi.spyOn(f.context, "refreshLibrary" as never);
+  const prepared = await f.prepare();
+  await expect(prepared.commit()).resolves.toBeUndefined();
+  expect(refreshSpy).toHaveBeenCalledOnce();
+  expect(f.context.live.current.customModels[0]?.modelId).toBe(f.derivative.id);
 });

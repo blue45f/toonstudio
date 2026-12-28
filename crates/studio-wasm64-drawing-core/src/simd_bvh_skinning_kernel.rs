@@ -92,6 +92,49 @@ fn normalize_normal_xyz(nx: f32, ny: f32, nz: f32) -> [f32; 3] {
     }
 }
 
+#[inline]
+fn transform_normal_lane(bm: &[[f32; 4]; 12], l: usize, nx: f32, ny: f32, nz: f32) -> [f32; 3] {
+    let (a00, a01, a02) = (bm[0][l], bm[3][l], bm[6][l]);
+    let (a10, a11, a12) = (bm[1][l], bm[4][l], bm[7][l]);
+    let (a20, a21, a22) = (bm[2][l], bm[5][l], bm[8][l]);
+    let c00 = a11 * a22 - a12 * a21;
+    let c01 = a12 * a20 - a10 * a22;
+    let c02 = a10 * a21 - a11 * a20;
+    let c10 = a02 * a21 - a01 * a22;
+    let c11 = a00 * a22 - a02 * a20;
+    let c12 = a01 * a20 - a00 * a21;
+    let c20 = a01 * a12 - a02 * a11;
+    let c21 = a02 * a10 - a00 * a12;
+    let c22 = a00 * a11 - a01 * a10;
+    let det = a00 * c00 + a01 * c01 + a02 * c02;
+    let inv_det = if det.is_finite() && det.abs() > 1e-12 {
+        1.0 / det
+    } else {
+        0.0
+    };
+    let (rnx, rny, rnz) = if inv_det != 0.0 && inv_det.is_finite() {
+        let tx = (c00 * nx + c01 * ny + c02 * nz) * inv_det;
+        let ty = (c10 * nx + c11 * ny + c12 * nz) * inv_det;
+        let tz = (c20 * nx + c21 * ny + c22 * nz) * inv_det;
+        if tx.is_finite() && ty.is_finite() && tz.is_finite() {
+            (tx, ty, tz)
+        } else {
+            (
+                a00 * nx + a01 * ny + a02 * nz,
+                a10 * nx + a11 * ny + a12 * nz,
+                a20 * nx + a21 * ny + a22 * nz,
+            )
+        }
+    } else {
+        (
+            a00 * nx + a01 * ny + a02 * nz,
+            a10 * nx + a11 * ny + a12 * nz,
+            a20 * nx + a21 * ny + a22 * nz,
+        )
+    };
+    normalize_normal_xyz(rnx, rny, rnz)
+}
+
 /// 4개 정점 레인(`0..4`)을 고정 길이 `[f32; 4]` 배열로 처리해 WASM SIMD128(`f32x4`) 자동 벡터화를 유도한다.
 #[inline]
 fn skin_4wide_lanes(
@@ -107,18 +150,10 @@ fn skin_4wide_lanes(
         out_p[0][l] = bm[0][l] * px + bm[3][l] * py + bm[6][l] * pz + bm[9][l];
         out_p[1][l] = bm[1][l] * px + bm[4][l] * py + bm[7][l] * pz + bm[10][l];
         out_p[2][l] = bm[2][l] * px + bm[5][l] * py + bm[8][l] * pz + bm[11][l];
-        let rnx = bm[0][l] * nx + bm[3][l] * ny + bm[6][l] * nz;
-        let rny = bm[1][l] * nx + bm[4][l] * ny + bm[7][l] * nz;
-        let rnz = bm[2][l] * nx + bm[5][l] * ny + bm[8][l] * nz;
-        let len_sq = rnx * rnx + rny * rny + rnz * rnz;
-        let inv = if len_sq > NORMAL_LEN_SQ_EPS {
-            1.0 / len_sq.sqrt()
-        } else {
-            0.0
-        };
-        out_n[0][l] = rnx * inv;
-        out_n[1][l] = rny * inv;
-        out_n[2][l] = if inv > 0.0 { rnz * inv } else { 1.0 };
+        let [tnx, tny, tnz] = transform_normal_lane(bm, l, nx, ny, nz);
+        out_n[0][l] = tnx;
+        out_n[1][l] = tny;
+        out_n[2][l] = tnz;
     }
     (out_p, out_n)
 }

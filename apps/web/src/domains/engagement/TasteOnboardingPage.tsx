@@ -22,6 +22,7 @@ import type { Title } from "@/shared/lib/types";
 import { MiniPoster } from "@/shared/components/rank-row";
 import { GenrePictures } from "@/domains/catalog/public/genre-pictures";
 import { ONBOARDING_GENRES } from "@/shared/components/recommend-view-types";
+import { genreColor } from "@/shared/lib/genre-color";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { ErrorState } from "@/shared/components/feedback/error-state";
@@ -72,12 +73,18 @@ const STATUS_OPTIONS = [
   { value: "ongoing", label: "실시간 연재작" },
 ] as const;
 
+const PRIMARY_ONBOARDING_GENRES = ["판타지", "로맨스", "액션"] as const;
+const EXTRA_ONBOARDING_GENRES = ONBOARDING_GENRES.filter(
+  (genre) => !(PRIMARY_ONBOARDING_GENRES as readonly string[]).includes(genre),
+);
+
 const STEPS = [
-  { id: 1, label: "장르" },
-  { id: 2, label: "감상 강도" },
-  { id: 3, label: "회피 태그" },
-  { id: 4, label: "완료" },
+  { id: 1, label: "장르 그림" },
+  { id: 2, label: "감상 기준" },
+  { id: 3, label: "완료" },
 ] as const;
+
+const TOTAL_STEPS = STEPS.length;
 
 export type { TasteSpectrumCsvInput } from "./taste-spectrum-csv";
 
@@ -277,6 +284,18 @@ export function TasteOnboardingPage() {
   const intensityLabel = INTENSITY.find((option) => option.value === contentIntensity)?.label ?? "";
   const hasAnyStep1Selection =
     selectedGenres.length > 0 || selectedCodes.length > 0 || selectedTitles.length > 0;
+  const extraGenreCount = selectedGenres.filter((genre) => EXTRA_ONBOARDING_GENRES.includes(genre)).length;
+  const extraStep1Count = extraGenreCount + selectedCodes.length + selectedTitles.length;
+  const toggleGenre = (genre: string) => {
+    touch();
+    setSelectedGenres((current) =>
+      current.includes(genre) ? current.filter((value) => value !== genre) : [...current, genre],
+    );
+  };
+  const step3OptionSummary =
+    selectedFormat !== "all" || selectedStatus !== "all"
+      ? `${FORMAT_OPTIONS.find((item) => item.value === selectedFormat)?.label ?? ""} · ${STATUS_OPTIONS.find((item) => item.value === selectedStatus)?.label ?? ""}`
+      : "선택";
 
   return (
     <Container size="wide" className="py-5 sm:py-7">
@@ -300,8 +319,8 @@ export function TasteOnboardingPage() {
           { id: "reset", label: "선택 초기화", icon: RotateCcw, disabled: step !== 1 || !hasAnyStep1Selection, onSelect: resetSelections },
         ]}
       >
-        {/* 머리 줄이 없는 화면이라 나갈 길을 여기 하나 둔다. */}
-        <SceneAction tone="line" label="나중에" to="/" />
+        {/* 어느 단계에서도 취향 설정을 바로 건너뛰고 추천 화면으로 이동한다. */}
+        <SceneAction tone="line" label="건너뛰기" to="/recommend" />
       </SceneHead>
 
       <section className="mt-5" aria-label="취향 스펙트럼 단계">
@@ -311,13 +330,13 @@ export function TasteOnboardingPage() {
             {STEPS.map((item, index) => (
               <li key={item.id} className="flex items-center gap-2">
                 {index > 0 ? <span aria-hidden="true" className="text-fg-3">→</span> : null}
-                <span className={cn("font-bold", step === item.id ? "text-accent" : "text-fg-3")}>
+                <span className={cn("font-bold tabular-nums", step === item.id ? "text-accent" : "text-fg-3")}>
                   {item.id}. {item.label}
                 </span>
               </li>
             ))}
           </ol>
-          <span className="shrink-0 font-semibold text-fg-3">{step}/4단계</span>
+          <span className="shrink-0 font-semibold tabular-nums text-fg-3">{step}/{TOTAL_STEPS}단계</span>
         </div>
         <div className="mt-4 space-y-3">
           <TasteSpectrumBar genres={selectedGenres} />
@@ -325,7 +344,7 @@ export function TasteOnboardingPage() {
           <SurfaceTelemetryAudioHud
             testId="taste-onboarding-telemetry-hud"
             title="취향 스펙트럼 구성 현황"
-            summaryBadge={`${step}/4단계 · ${intensityLabel}`}
+            summaryBadge={`${step}/${TOTAL_STEPS}단계 · ${intensityLabel}`}
             segments={[
               { id: "genres", label: "선호 장르", value: selectedGenres.length, unit: "개", tone: "good" },
               { id: "codes", label: "전개 코드", value: selectedCodes.length, unit: "개", tone: "accent" },
@@ -341,135 +360,170 @@ export function TasteOnboardingPage() {
             <h2 className="font-bold text-fg [word-break:keep-all]">좋아하는 장르 2개</h2>
             <GenrePictures
               className="mt-4"
-              genres={ONBOARDING_GENRES}
+              genres={PRIMARY_ONBOARDING_GENRES}
+              all
               label="선호 장르"
               selected={selectedGenres}
-              onToggle={(genre) => {
-                touch();
-                setSelectedGenres((current) =>
-                  current.includes(genre) ? current.filter((value) => value !== genre) : [...current, genre],
-                );
-              }}
+              onToggle={toggleGenre}
             />
 
-            <SiteDisclosure title="좋아하는 전개" badge={selectedCodes.length > 0 ? `${selectedCodes.length}개` : "선택"} className="mt-6">
-            <div role="group" aria-label="선호 전개 코드" className="mt-2.5 flex flex-wrap gap-2">
-              {TASTE_CODE_OPTIONS.map((code) => {
-                const selected = selectedCodes.includes(code.id);
-                return (
-                  <button
-                    key={code.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      touch();
-                      setSelectedCodes((current) =>
-                        selected ? current.filter((id) => id !== code.id) : [...current, code.id],
+            <SiteDisclosure
+              title="장르·전개·작품 더 고르기"
+              badge={extraStep1Count > 0 ? `${extraStep1Count}개 선택` : "선택"}
+              className="mt-5"
+            >
+              <div className="grid gap-5">
+                <div>
+                  <span className="block text-xs font-bold text-fg-3 [word-break:keep-all]">추가 장르</span>
+                  <div role="group" aria-label="추가 선호 장르" className="mt-2.5 flex flex-wrap gap-2">
+                    {EXTRA_ONBOARDING_GENRES.map((genre) => {
+                      const selected = selectedGenres.includes(genre);
+                      return (
+                        <button
+                          key={genre}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => toggleGenre(genre)}
+                          className={cn(
+                            "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]",
+                            selected
+                              ? "border-accent bg-accent-soft text-accent"
+                              : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                          )}
+                        >
+                          <span
+                            className="size-2 rounded-full"
+                            style={{ backgroundColor: genreColor(genre) }}
+                            aria-hidden="true"
+                          />
+                          {genre}
+                        </button>
                       );
-                    }}
-                    className={cn(
-                      "min-h-11 rounded-full border px-3.5 text-xs font-bold transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none",
-                      selected
-                        ? "border-cool/50 bg-cool/15 text-cool"
-                        : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-                    )}
-                  >
-                    #{code.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            </SiteDisclosure>
-
-            <SiteDisclosure title="재미있게 본 작품" badge={selectedTitles.length > 0 ? `${selectedTitles.length}편` : "선택"} className="mt-3">
-      {error ? (
-        <ErrorState
-          className="mb-3"
-          title={engagementStatusText("engagement.status.taste.popularLoadFailedTitle", "인기 작품 목록을 불러오지 못했어요")}
-          message="장르와 형식만 선택해도 취향 설정을 완료할 수 있어요."
-          onRetry={() => setLoadTick((tick) => tick + 1)}
-        />
-      ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {popular.length > 0 ? (
-                <div className="relative w-full sm:w-56">
-                  <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-                  <input
-                    type="search"
-                    data-testid="taste-popular-search"
-                    aria-label="인기 작품 검색"
-                    value={popularQuery}
-                    onChange={(event) => setPopularQuery(event.target.value)}
-                    placeholder="작품명·작가·장르 검색"
-                    className="min-h-11 w-full rounded-xl border border-line bg-panel pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
-                  />
+                    })}
+                  </div>
                 </div>
-              ) : null}
-            </div>
-            {popular.length > 0 ? (
-              filteredPopular.length > 0 ? (
-                <div className="mt-3 grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
-                  {filteredPopular.map((title) => {
-                    const selected = selectedTitles.includes(title.id);
-                    return (
-                      <button
-                        key={title.id}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => {
-                          touch();
-                          setSelectedTitles((current) =>
-                            selected ? current.filter((id) => id !== title.id) : [...current, title.id],
+
+                <div className="border-t border-line pt-4">
+                  <span className="block text-xs font-bold text-fg-3 [word-break:keep-all]">좋아하는 전개</span>
+                  <div role="group" aria-label="선호 전개 코드" className="mt-2.5 flex flex-wrap gap-2">
+                    {TASTE_CODE_OPTIONS.map((code) => {
+                      const selected = selectedCodes.includes(code.id);
+                      return (
+                        <button
+                          key={code.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            touch();
+                            setSelectedCodes((current) =>
+                              selected ? current.filter((id) => id !== code.id) : [...current, code.id],
+                            );
+                          }}
+                          className={cn(
+                            "min-h-11 rounded-full border px-3.5 text-xs font-bold transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]",
+                            selected
+                              ? "border-cool/50 bg-cool/15 text-cool"
+                              : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                          )}
+                        >
+                          #{code.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="border-t border-line pt-4">
+                  <span className="block text-xs font-bold text-fg-3 [word-break:keep-all]">재미있게 본 작품</span>
+                  {error ? (
+                    <ErrorState
+                      className="mt-2.5 mb-3"
+                      title={engagementStatusText("engagement.status.taste.popularLoadFailedTitle", "인기 작품 목록을 불러오지 못했어요")}
+                      message="장르와 형식만 선택해도 취향 설정을 완료할 수 있어요."
+                      onRetry={() => setLoadTick((tick) => tick + 1)}
+                    />
+                  ) : null}
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                    {popular.length > 0 ? (
+                      <div className="relative w-full sm:w-56">
+                        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+                        <input
+                          type="search"
+                          data-testid="taste-popular-search"
+                          aria-label="인기 작품 검색"
+                          value={popularQuery}
+                          onChange={(event) => setPopularQuery(event.target.value)}
+                          placeholder="작품명·작가·장르 검색"
+                          className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                  {popular.length > 0 ? (
+                    filteredPopular.length > 0 ? (
+                      <div className="mt-3 grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
+                        {filteredPopular.map((title) => {
+                          const selected = selectedTitles.includes(title.id);
+                          return (
+                            <button
+                              key={title.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => {
+                                touch();
+                                setSelectedTitles((current) =>
+                                  selected ? current.filter((id) => id !== title.id) : [...current, title.id],
+                                );
+                              }}
+                              style={{ minHeight: "44px" }}
+                              className={cn(
+                                "relative flex min-h-11 flex-col items-center rounded-xl border bg-card p-2 transition-colors motion-reduce:transition-none",
+                                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                                selected ? "border-accent bg-accent-soft/30" : "border-line hover:border-line-strong",
+                              )}
+                            >
+                              <MiniPoster title={title} className="aspect-[3/4] w-14 rounded shadow-sm" />
+                              <span className="mt-1.5 block w-full px-1 text-center text-xs font-semibold leading-4 text-fg line-clamp-1">
+                                {title.title}
+                              </span>
+                              {selected ? (
+                                <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent shadow" aria-hidden="true">
+                                  ✓
+                                </span>
+                              ) : null}
+                            </button>
                           );
-                        }}
-                        style={{ minHeight: "44px" }}
-                        className={cn(
-                          "relative flex min-h-11 flex-col items-center rounded-xl border bg-panel p-2 transition-colors",
-                          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                          selected ? "border-accent bg-accent-soft/30" : "border-line hover:border-line-strong",
-                        )}
-                      >
-                        <MiniPoster title={title} className="aspect-[3/4] w-14 rounded shadow-sm" />
-                        <span className="mt-1.5 block w-full px-1 text-center text-xs font-semibold leading-4 text-fg line-clamp-1">
-                          {title.title}
+                        })}
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-fg-3">
+                        <span>검색어와 일치하는 인기 작품이 없어요.</span>
+                        <button
+                          type="button"
+                          onClick={() => setPopularQuery("")}
+                          style={{ minHeight: "44px" }}
+                          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 font-semibold text-fg-2 hover:border-line-strong hover:text-fg"
+                        >
+                          검색어 지우기
+                        </button>
+                      </div>
+                    )
+                  ) : loading ? (
+                    <div role="status" aria-label={engagementStatusText("engagement.status.taste.listLoadingAria", "작품 목록을 불러오는 중")} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {Array.from({ length: 8 }, (_, index) => (
+                        <span key={index} className="flex flex-col items-center rounded-xl border border-line bg-card p-2" aria-hidden="true">
+                          <span className="aspect-[3/4] w-14 rounded bg-line/60" />
+                          <span className="mt-2 h-3 w-16 rounded bg-line/50" />
                         </span>
-                        {selected ? (
-                          <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent shadow" aria-hidden="true">
-                            ✓
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-xs text-fg-3">
+                      {error ? engagementStatusText("engagement.status.taste.listLoadFailedSkip", "작품 목록을 불러오지 못해 건너뛰어요. 장르만 골라도 완료할 수 있어요.") : engagementStatusText("engagement.status.taste.popularEmpty", "지금은 보여 줄 인기 작품이 없어요. 장르만 골라도 취향을 완성할 수 있어요.")}
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2.5 text-xs text-fg-3">
-                  <span>검색어와 일치하는 인기 작품이 없어요.</span>
-                  <button
-                    type="button"
-                    onClick={() => setPopularQuery("")}
-                    style={{ minHeight: "44px" }}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 font-semibold text-fg-2 hover:border-line-strong hover:text-fg"
-                  >
-                    검색어 지우기
-                  </button>
-                </div>
-              )
-            ) : loading ? (
-              <div role="status" aria-label={engagementStatusText("engagement.status.taste.listLoadingAria", "작품 목록을 불러오는 중")} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {Array.from({ length: 8 }, (_, index) => (
-                  <span key={index} className="flex flex-col items-center rounded-xl border border-line bg-panel p-2" aria-hidden="true">
-                    <span className="aspect-[3/4] w-14 rounded bg-line/60" />
-                    <span className="mt-2 h-3 w-16 rounded bg-line/50" />
-                  </span>
-                ))}
               </div>
-            ) : (
-              <p className="mt-3 text-xs text-fg-3">
-                {error ? engagementStatusText("engagement.status.taste.listLoadFailedSkip", "작품 목록을 불러오지 못해 건너뛰어요. 장르만 골라도 완료할 수 있어요.") : engagementStatusText("engagement.status.taste.popularEmpty", "지금은 보여 줄 인기 작품이 없어요. 장르만 골라도 취향을 완성할 수 있어요.")}
-              </p>
-            )}
             </SiteDisclosure>
           </div>
         ) : null}
@@ -481,8 +535,8 @@ export function TasteOnboardingPage() {
                 <ShieldCheck size={18} aria-hidden="true" />
               </span>
               <div>
-                <h2 className="font-bold text-fg">감상 강도</h2>
-                <p className="mt-1 text-xs leading-5 text-fg-3">언제든 다시 바꿀 수 있고, 고른 내용은 이 브라우저의 추천 화면에 쓰여요.</p>
+                <h2 className="font-bold text-fg [word-break:keep-all]">감상 강도</h2>
+                <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all]">언제든 다시 바꿀 수 있고, 이 브라우저의 추천 화면에 쓰여요.</p>
               </div>
             </div>
             <div role="group" aria-label="감상 강도" className="mt-5 grid gap-2 sm:grid-cols-3">
@@ -494,7 +548,7 @@ export function TasteOnboardingPage() {
                   onClick={() => { touch(); setContentIntensity(option.value); }}
                   style={{ minHeight: "80px" }}
                   className={cn(
-                    "min-h-20 rounded-2xl border p-3 text-left transition-colors",
+                    "min-h-20 rounded-2xl border p-3 text-left transition-colors motion-reduce:transition-none [word-break:keep-all]",
                     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     contentIntensity === option.value
                       ? "border-accent bg-accent-soft/40"
@@ -506,63 +560,50 @@ export function TasteOnboardingPage() {
                 </button>
               ))}
             </div>
+
+            <SiteDisclosure
+              title="회피 태그"
+              badge={avoidTags.length > 0 ? `${avoidTags.length}개` : "선택"}
+              className="mt-5"
+            >
+              <p className="text-xs leading-5 text-fg-3 [word-break:keep-all]">
+                고른 태그가 명시된 작품은 추천에서 제외해요. 공식 콘텐츠 경고를 대신하지 않아요.
+              </p>
+              <div role="group" aria-label="회피 태그" className="mt-3 flex flex-wrap gap-2">
+                {AVOID_TAGS.map((tag) => {
+                  const selected = avoidTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        touch();
+                        setAvoidTags((current) => selected
+                          ? current.filter((value) => value !== tag)
+                          : [...current, tag]);
+                      }}
+                      style={{ minHeight: "44px" }}
+                      className={cn(
+                        "min-h-11 rounded-full border px-3.5 py-2 text-xs font-bold transition-colors motion-reduce:transition-none [word-break:keep-all]",
+                        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                        selected
+                          ? "border-warn/45 bg-warn/10 text-warn"
+                          : "border-line bg-card text-fg-2 hover:border-line-strong",
+                      )}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </SiteDisclosure>
           </div>
         ) : null}
 
         {step === 3 ? (
           <div className="mt-6">
-            <div className="flex items-start gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-good/10 text-good">
-                <ShieldCheck size={18} aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="font-bold text-fg">회피 태그</h2>
-                <p className="mt-1 text-xs leading-5 text-fg-3">고른 태그가 명시된 작품은 추천에서 제외해요. 공식 콘텐츠 경고를 대신하지 않아요.</p>
-              </div>
-            </div>
-            <div role="group" aria-label="회피 태그" className="mt-5 flex flex-wrap gap-2">
-              {AVOID_TAGS.map((tag) => {
-                const selected = avoidTags.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => { touch(); setAvoidTags((current) => selected
-                      ? current.filter((value) => value !== tag)
-                      : [...current, tag]); }}
-                    style={{ minHeight: "44px" }}
-                    className={cn(
-                      "min-h-11 rounded-full border px-3.5 py-2 text-xs font-bold transition-colors",
-                      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                      selected
-                        ? "border-warn/45 bg-warn/10 text-warn"
-                        : "border-line bg-panel text-fg-2 hover:border-line-strong",
-                    )}
-                  >
-                    {tag}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {step === 4 ? (
-          <div className="mt-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-bold text-fg [word-break:keep-all]">취향 스펙트럼이 완성됐어요</h2>
-              <button
-                type="button"
-                data-testid="taste-export-csv"
-                onClick={exportTasteCsv}
-                style={{ minHeight: "44px" }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent break-keep"
-              >
-                <Download size={14} aria-hidden="true" />
-                취향 스펙트럼 CSV 저장
-              </button>
-            </div>
+            <h2 className="font-bold text-fg [word-break:keep-all]">취향 스펙트럼이 완성됐어요</h2>
             <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
               <div className="rounded-2xl bg-panel p-3">
                 <dt className="text-xs font-bold text-fg-3">고른 장르</dt>
@@ -574,58 +615,9 @@ export function TasteOnboardingPage() {
               </div>
               <div className="rounded-2xl bg-panel p-3">
                 <dt className="text-xs font-bold text-fg-3">회피 태그</dt>
-                <dd className="mt-1 font-bold text-fg">{avoidTags.length > 0 ? `${avoidTags.length}개` : "없음"}</dd>
+                <dd className="mt-1 font-bold tabular-nums text-fg">{avoidTags.length > 0 ? `${avoidTags.length}개` : "없음"}</dd>
               </div>
             </dl>
-
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div>
-                <span className="block text-xs font-semibold text-fg-3">선호 포맷</span>
-                <div role="group" aria-label="선호 포맷" className="mt-2 flex gap-2">
-                  {FORMAT_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={selectedFormat === option.value}
-                      onClick={() => { touch(); setSelectedFormat(option.value); }}
-                      style={{ minHeight: "44px" }}
-                      className={cn(
-                        "min-h-11 flex-1 rounded-xl border p-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
-                        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        selectedFormat === option.value
-                          ? "border-accent bg-accent-soft/30 text-accent"
-                          : "border-line bg-panel text-fg-2 hover:border-line-strong",
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <span className="block text-xs font-semibold text-fg-3">선호 상태</span>
-                <div role="group" aria-label="선호 상태" className="mt-2 flex gap-2">
-                  {STATUS_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={selectedStatus === option.value}
-                      onClick={() => { touch(); setSelectedStatus(option.value); }}
-                      style={{ minHeight: "44px" }}
-                      className={cn(
-                        "min-h-11 flex-1 rounded-xl border p-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
-                        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        selectedStatus === option.value
-                          ? "border-accent bg-accent-soft/30 text-accent"
-                          : "border-line bg-panel text-fg-2 hover:border-line-strong",
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
 
             <h3 className="mt-6 text-sm font-bold text-fg [word-break:keep-all]">
               {recommendedTitles.matched > 0 ? "고른 장르로 골라 본 추천 작품" : "지금 인기 있는 작품"}
@@ -636,7 +628,7 @@ export function TasteOnboardingPage() {
                   <li key={title.id} className="min-w-0">
                     <Link
                       href={`/title/${encodeURIComponent(title.slug)}`}
-                      className="flex min-h-11 items-center gap-3 rounded-2xl bg-panel p-3 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="flex min-h-11 items-center gap-3 rounded-2xl bg-panel p-3 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                     >
                       <MiniPoster title={title} className="aspect-[3/4] w-12 shrink-0 rounded shadow-sm" />
                       <div className="min-w-0">
@@ -649,7 +641,7 @@ export function TasteOnboardingPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-xs leading-5 text-fg-3">
+              <p className="mt-3 text-xs leading-5 text-fg-3 [word-break:keep-all]">
                 {error
                   ? engagementStatusText("engagement.status.taste.previewLoadFailedSkip", "작품 목록을 불러오지 못해 추천 미리보기를 건너뛰어요. 저장한 취향은 추천 화면에 그대로 반영돼요.")
                   : loading
@@ -657,38 +649,96 @@ export function TasteOnboardingPage() {
                     : engagementStatusText("engagement.status.taste.previewEmptySkip", "지금은 보여 줄 작품이 없어 추천 미리보기를 건너뛰어요. 저장한 취향은 추천 화면에 그대로 반영돼요.")}
               </p>
             )}
+
+            <SiteDisclosure
+              title="포맷·상태 설정 및 CSV 저장"
+              badge={step3OptionSummary}
+              className="mt-5"
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <span className="block text-xs font-semibold text-fg-3">선호 포맷</span>
+                  <div role="group" aria-label="선호 포맷" className="mt-2 flex gap-2">
+                    {FORMAT_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={selectedFormat === option.value}
+                        onClick={() => { touch(); setSelectedFormat(option.value); }}
+                        style={{ minHeight: "44px" }}
+                        className={cn(
+                          "min-h-11 flex-1 rounded-xl border p-2.5 text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all]",
+                          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                          selectedFormat === option.value
+                            ? "border-accent bg-accent-soft/30 text-accent"
+                            : "border-line bg-card text-fg-2 hover:border-line-strong",
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <span className="block text-xs font-semibold text-fg-3">선호 상태</span>
+                  <div role="group" aria-label="선호 상태" className="mt-2 flex gap-2">
+                    {STATUS_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={selectedStatus === option.value}
+                        onClick={() => { touch(); setSelectedStatus(option.value); }}
+                        style={{ minHeight: "44px" }}
+                        className={cn(
+                          "min-h-11 flex-1 rounded-xl border p-2.5 text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all]",
+                          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                          selectedStatus === option.value
+                            ? "border-accent bg-accent-soft/30 text-accent"
+                            : "border-line bg-card text-fg-2 hover:border-line-strong",
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-4 border-t border-line pt-4">
+                <button
+                  type="button"
+                  data-testid="taste-export-csv"
+                  onClick={exportTasteCsv}
+                  style={{ minHeight: "44px" }}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                >
+                  <Download size={14} aria-hidden="true" />
+                  취향 스펙트럼 CSV 저장
+                </button>
+              </div>
+            </SiteDisclosure>
           </div>
         ) : null}
 
         {/* 단계 이동 */}
-        <div className="mt-7 flex items-center justify-between gap-3">
+        <div className={cn("mt-7 flex items-center gap-3", step > 1 ? "justify-between" : "justify-end")}>
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((current) => Math.max(1, current - 1))}
               style={{ minHeight: "44px" }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 text-sm font-bold text-fg-2 transition-colors hover:border-line-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-4 text-sm font-bold text-fg-2 transition-colors hover:border-line-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
             >
               <ArrowLeft size={14} aria-hidden="true" />
               이전
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => navigate("/recommend")}
-              style={{ minHeight: "44px" }}
-              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-4 text-sm font-bold text-fg-2 transition-colors hover:border-line-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              닫기
-            </button>
-          )}
-          {step < 4 ? (
+          ) : null}
+          {step < TOTAL_STEPS ? (
             <button
               type="button"
               disabled={step === 1 && selectedGenres.length < 2}
-              onClick={() => setStep((current) => Math.min(4, current + 1))}
+              onClick={() => setStep((current) => Math.min(TOTAL_STEPS, current + 1))}
               style={{ minHeight: "44px" }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none [word-break:keep-all]"
             >
               {step === 1 && selectedGenres.length < 2 ? "장르를 2개 이상 골라 주세요" : "다음"}
               <ArrowRight size={14} aria-hidden="true" />
@@ -698,7 +748,7 @@ export function TasteOnboardingPage() {
               type="button"
               onClick={complete}
               style={{ minHeight: "44px" }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
             >
               <Wand2 size={14} aria-hidden="true" />
               추천 화면으로 이동

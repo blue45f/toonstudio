@@ -9,6 +9,7 @@ import {
   projectScope,
   productionRevisionKey,
   sameProductionRevision,
+  scopeContains,
   type ProductionProjectAggregate,
   type ProductionTask,
   type ProductionTaskStatus,
@@ -24,9 +25,9 @@ import {
   BOARD_COLUMNS,
   BOARD_MOVE_TARGETS,
   BOARD_PRIORITY_LABELS,
-  BOARD_STATUS_LABELS,
   boardPriorityLabel,
   boardStatusLabel,
+  type ProductionBoardPriority,
 } from "./production-workboard-model";
 import type { ProductionClientCommand } from "./production-api";
 import { productionErrorMessage } from "./production-error-message";
@@ -79,16 +80,20 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
     setDraft(latest);
     setDue(toLocalDate(latest.dueAt));
   }, [stale, dirty, latest]);
+  const scopeMatches = (entry: ProductionProjectAggregate["assignments"][number]) =>
+    entry.projectId === draft.projectId && scopeContains(entry.scope, draft.scope);
   const assignments = aggregate.assignments.filter(
     (entry) =>
-      entry.status === "active" ||
+      (entry.status === "active" && scopeMatches(entry)) ||
       draft.assignmentIds.includes(entry.id) ||
       draft.reviewerAssignmentIds.includes(entry.id),
   );
   const assignmentName = (id: string) => {
     const assignment = aggregate.assignments.find((entry) => entry.id === id);
     const name = aggregate.parties.find((party) => party.id === assignment?.partyId)?.publicDisplayName ?? id;
-    return `${name}${assignment?.status === "active" ? "" : " · 비활성"}`;
+    const inactive = assignment?.status === "active" ? "" : ` · ${bt("비활성", "Inactive")}`;
+    const outOfScope = assignment && !scopeMatches(assignment) ? ` · ${bt("범위 밖", "Out of scope")}` : "";
+    return `${name}${inactive}${outOfScope}`;
   };
   const processKeys = [
     ...new Set([
@@ -124,11 +129,11 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
   };
   const criteria = draft.completionCriteria.map((value) => value.trim()).filter(Boolean);
   const issues = [
-    !draft.title.trim() ? "작업 제목을 입력하세요." : "",
+    !draft.title.trim() ? bt("작업 제목을 입력하세요.", "Enter a task title.") : "",
     criteria.length > 30 || criteria.some((value) => value.length > 4000)
-      ? "완료 기준은 30개 이하, 각 4000자 이하로 입력하세요."
+      ? bt("완료 기준은 30개 이하, 각 4000자 이하로 입력하세요.", "Keep up to 30 completion criteria, at most 4,000 characters each.")
       : "",
-    due && !Number.isFinite(Date.parse(due)) ? "마감 일시를 확인하세요." : "",
+    due && !Number.isFinite(Date.parse(due)) ? bt("마감 일시를 확인하세요.", "Check the due date and time.") : "",
   ].filter(Boolean);
   const dueBadge = boardDueBadge(snapshot, now);
   const checklist = boardChecklistProgress(draft);
@@ -162,7 +167,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
           tasks: [next],
           ...(isNew ? { expectedAbsentTaskIds: [snapshot.id] } : { expectedTasks: [snapshot] }),
         },
-        isNew ? "새 작업을 만들었어요." : "작업과 설명을 저장했어요.",
+        isNew ? bt("새 작업을 만들었어요.", "Created the new task.") : bt("작업과 설명을 저장했어요.", "Saved the task and brief."),
       );
       saved = true;
     } catch (cause) {
@@ -206,7 +211,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="rounded-full border border-line bg-raised px-3 py-1.5 text-xs font-semibold">
-              {BOARD_STATUS_LABELS[snapshot.status]}
+              {boardStatusLabel(snapshot.status, bt)}
             </span>
             {!isNew ? (
               <>
@@ -302,9 +307,9 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
                   if (priority) patch({ priority });
                 }}
               >
-                {Object.entries(BOARD_PRIORITY_LABELS).map(([key, label]) => (
+                {(Object.keys(BOARD_PRIORITY_LABELS) as ProductionBoardPriority[]).map((key) => (
                   <option key={key} value={key}>
-                    {label}
+                    {boardPriorityLabel(key, bt)}
                   </option>
                 ))}
               </select>
@@ -331,13 +336,20 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
               <select
                 className={FIELD}
                 value={productionScopeEpisodeId(draft.scope) ?? ""}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const nextScope = event.target.value
+                    ? episodeScope(aggregate.projectId, event.target.value)
+                    : projectScope(aggregate.projectId);
+                  const compatible = (id: string) => {
+                    const entry = aggregate.assignments.find((candidate) => candidate.id === id);
+                    return entry != null && entry.projectId === draft.projectId && scopeContains(entry.scope, nextScope);
+                  };
                   patch({
-                    scope: event.target.value
-                      ? episodeScope(aggregate.projectId, event.target.value)
-                      : projectScope(aggregate.projectId),
-                  })
-                }
+                    scope: nextScope,
+                    assignmentIds: draft.assignmentIds.filter(compatible),
+                    reviewerAssignmentIds: draft.reviewerAssignmentIds.filter(compatible),
+                  });
+                }}
               >
                 <option value="">{productionText("프로젝트 공통")}</option>
                 {aggregate.episodes.map((episode) => (
@@ -373,7 +385,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
                       <input
                         type="checkbox"
                         checked={draft[field].includes(assignment.id)}
-                        disabled={assignment.status !== "active" && !draft[field].includes(assignment.id)}
+                        disabled={(assignment.status !== "active" || !scopeMatches(assignment)) && !draft[field].includes(assignment.id)}
                         onChange={(event) => toggle(field, assignment.id, event.target.checked)}
                         className="size-4"
                       />
@@ -487,7 +499,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
                           onChange={(event) => toggle("dependencyTaskIds", entry.id, event.target.checked)}
                         />
                         <span>
-                          {entry.title} · {BOARD_STATUS_LABELS[entry.status]}
+                          {entry.title} · {boardStatusLabel(entry.status, bt)}
                         </span>
                       </label>
                     ))}

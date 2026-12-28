@@ -10,13 +10,15 @@ describe("source hydration recovery ownership", () => {
   const end = host.indexOf("sourceHydrationAttempt,", start + 60);
   const hydration = host.slice(start, end + 200);
 
-  it("does not classify an unresolved auth session as an anonymous source request", () => {
+  it("gates workId hydration on settled auth without blocking public remixId loads", () => {
     expect(start).toBeGreaterThan(-1);
-    const gate = hydration.indexOf("if (!studioAuthReady) return;");
+    expect(hydration).toContain("const waitForStudioAuthBeforeHydration = Boolean(workId && !studioAuthReady);");
+    const gate = hydration.indexOf("if (waitForStudioAuthBeforeHydration) return;");
     expect(gate).toBeGreaterThan(-1);
     expect(gate).toBeLessThan(hydration.indexOf("void loadStudioDocumentSource"));
-    expect(hydration).toContain("studioAuthReady,");
+    expect(hydration).toContain("waitForStudioAuthBeforeHydration,");
     expect(hydration).toContain("authScopeKey: workAuthScopeKey");
+    expect(hydration).toContain("remixId,");
     expect(hydration).toContain("!alive || controller.signal.aborted || !source");
   });
 

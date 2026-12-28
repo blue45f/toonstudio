@@ -105,13 +105,16 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     );
     expect(source).not.toContain("import {\n  convertStudioBg3dModelFilesToGlb,");
     expect(upload).toMatch(
-      /const ownsImportUi = \(\) => modelImportUiOwners\.get\(modelImportAbortRef\) === importController\s*&& isModalAssetSessionCurrent\(session\);/u,
+      /const ownsImportUi = \(\) => modelImportUiOwners\.get\(modelImportAbortRef\) === importController\s*&& sameSession\(\);/u,
     );
     expectInOrder(upload, [
       "modelImportUiOwners.set(modelImportAbortRef, importController)",
+      "const sameSession = () => modalAssetSessionRef.current === session && isModalAssetSessionCurrent(session)",
       "const ownsImportUi = () =>",
       "const isImportCurrent = () => ownsImportUi() && !isSceneEditBlocked?.() && isMaterialBackendCurrent?.() !== false",
       "&& !importController.signal.aborted && signal?.aborted !== true",
+      "const assertImportCurrent = () => {",
+      "if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError()",
       'modelImportRuntime = await import("./studio-bg3d-model-import")',
       "if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError()",
       "if (importController.signal.aborted)",
@@ -119,8 +122,9 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
       "const canonicalInputs = await modelImportRuntime.convertStudioBg3dModelFilesToGlb(files,",
       "if (isImportCurrent() && !importController.signal.aborted) setModelImportProgress(progress)",
       "if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError()",
-      "const bundled = requestedPlacements && bundledStageRecord(rawFiles)",
-      "const imported = bundled ? [bundled] : await importVerifiedBg3dModelsAtomically(",
+      "const bundled = planBundledStageRecords(rawFiles, importPlan.items, rights, requestedPlacements)",
+      "if (!bundled) canonicalInputsForSessionFallback = canonicalInputs",
+      "const imported = bundled ?? await importVerifiedBg3dModelsAtomically(",
       "signal: importController.signal",
       "libraryImported = true",
       "assertImportCurrent()",
@@ -135,11 +139,17 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
 
     expectInOrder(upload, [
       "await importVerifiedBg3dModelsAtomically",
-      "if (!isImportCurrent()) {",
+      "libraryImported = true",
+      "if (pair && !bundled && sameSession())",
+      "assertImportCurrent()",
+      "for (const importedRecord of imported)",
+      "assertImportCurrent()",
       "const storedRecord = await getStoredBg3dModel(importedRecord.id)",
+      "assertImportCurrent()",
+      "bundled && !isVerifiedBundledStageRecord(storedRecord)",
       "await studioBg3dModalOperationCoordinator.runSceneMutation(",
       "lease.throwIfRevoked()",
-      "const libraryEntries = await listBg3dModelLibraryEntries()",
+      "const libraryEntries = bundled ? null : await listBg3dModelLibraryEntries()",
       "lease.throwIfRevoked()",
       "await admitAndCacheModel({",
       "isActive: () => isImportCurrent() && lease.isCurrent()",
@@ -158,12 +168,14 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     ]);
     expectInOrder(functionSource("commitStudioBg3dModelImport"), [
       "const selected = grip?.[0] ?? placements[placements.length - 1]",
+      "const pair = grip || beforeReplacement ? null : importedDrawingPair(ctx, placements)",
       "const customModels = grip",
       "[...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]",
       "[...current.customModels, ...placements]",
       "ctx.commitImmediateHistoryTransition(current.primitives, customModels, document, before,",
       "ctx.replaceCanonicalDocumentState({ customModels,",
-      "ctx.setSelectedIds(new Set([selected.id]))",
+      "ctx.setSelectedIds(pair ?? new Set([selected.id]))",
+      "ctx.setRefTick((n) => n + 1)",
     ]);
     expect(upload.indexOf("startModelThumbnailCaptureBatch")).toBeGreaterThan(
       upload.lastIndexOf("} catch (importFailure)"),

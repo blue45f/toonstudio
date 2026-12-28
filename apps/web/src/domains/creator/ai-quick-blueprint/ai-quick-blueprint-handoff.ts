@@ -28,6 +28,7 @@ import {
   storyDevelopmentStorageKey,
   type StudioStoryDevelopmentDocument,
 } from "../planning/story-adaptation";
+import { INITIAL_SCRIPT_CHAPTER_ID, initialScriptPanels } from "../planning/story-panel-source";
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
 
 import {
@@ -312,7 +313,7 @@ export function openAiQuickBlueprintInStudio(
       synopsis: `${blueprint.storyWorksheet.desire} ${blueprint.storyWorksheet.obstacle} ${blueprint.storyWorksheet.turn}`,
       chapters: [
         {
-          id: "chapter-1",
+          id: INITIAL_SCRIPT_CHAPTER_ID,
           title: pickText(blueprint.locale, "1화 콘티 초안", "Episode 1 Storyboard Draft"),
           body: composeBlueprintScript(blueprint),
           status: "draft",
@@ -322,7 +323,7 @@ export function openAiQuickBlueprintInStudio(
     };
     storage.setItem(storyDevelopmentStorageKey(projectId), JSON.stringify(development));
 
-    const beats = buildBlueprintBeats(blueprint);
+    const beats = initialScriptPanels(buildBlueprintBeats(blueprint));
     updateStudioProjectFeatureSuite(
       storage,
       projectId,

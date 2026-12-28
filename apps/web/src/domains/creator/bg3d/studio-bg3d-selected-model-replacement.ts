@@ -3,11 +3,11 @@ import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
 import { readStageRecastNames, readStageRecastRoot, type StageRecast, type StageRecastCache } from "./studio-stage-recast-target";
-import { isStageFaceLayer } from "./studio-stage-face-binding";
+import { transferStageRecastExpression } from "./studio-stage-recast-expression";
 import { planStudioBg3dSceneEntityRemoval } from "./studio-bg3d-scene-removal";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
-import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { fitStudioStageBackdrop, type StudioStageSettingSky } from "./studio-stage-setting-backdrop";
 import type { StageSettingFitCheck } from "./studio-stage-setting-fit";
 
@@ -24,6 +24,19 @@ export interface StudioStageReplacement extends ReplacementTarget {
   readonly settingSky?: readonly [previous: StudioStageSettingSky, destination: StudioStageSettingSky];
   readonly isCurrent: (snapshot?: object) => boolean;
 }
+
+/** 절차 템플릿에는 모델 원본이나 단일 기준점이 없다. 제거할 도형은 정본에서 다시 확인한다. */
+export interface StudioStageTemplateSwitch {
+  readonly targets: readonly { readonly instanceId: string }[];
+  readonly destination: { readonly hash: string; readonly byteSize: number };
+  readonly imports: readonly StageSpawnSpec[];
+  readonly isCurrent: (snapshot?: object) => boolean;
+  readonly templateScene: (snapshot: object) => StudioBg3dModelImportActionsContext["physicsRuntimeSourceRef"]["current"] | null;
+  readonly cast?: never;
+  readonly assertSettingFit?: never;
+}
+
+export type StudioStageImportReplacement = StudioStageReplacement | StudioStageTemplateSwitch;
 
 /** 목록을 읽은 시점의 인스턴스와 표시 정보가 일치하는지 다시 확인한다. */
 export interface StudioStageSettingItem extends ReplacementTarget {
@@ -213,12 +226,15 @@ function withoutCastForBudget(ctx: ImportContext, replacement: StudioStageReplac
   const nodes = scene.document.nodes.filter(node => node.id === instanceId);
   const persisted = nodes[0];
   const attachment = ctx.attachmentByStorageModelIdRef.current.get(modelId);
-  if (!cast || !readStageRecastNames(cast) || targets.length !== 1
+  const root = attachment && readStageRecastRoot(ctx, modelId, attachment);
+  const names = cast && readStageRecastNames(cast, root);
+  if (!cast || !names || targets.length !== 1
     || placements.length !== 1 || requested?.classification !== "character"
     || requested.gripTarget || requested.additionalPlacements || requested.poseId !== "relaxed-stand"
     || models.length !== 1 || !actor || actor.modelId !== modelId || cannotRecast(actor) || actor.handGrip
     || !attachment || attachment.hash !== cast.sourceHash
-    || (actor.morph && !isStageFaceLayer(readStageRecastRoot(ctx, modelId, attachment), actor.morph))
+    || (names.drawing && (actor.pose || actor.morph || scene.customModels.some(item => item.parentId === instanceId)))
+    || (actor.morph && !transferStageRecastExpression(actor.morph, root, cast))
     || usesStudioBg3dSurfaceMaterialEditing(scene.document.materialEditing, actor, cast.sourceHash)
     || ctx.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== modelId
     || ctx.genericModelClassifications.get(modelId) !== "character"
@@ -241,8 +257,9 @@ function rejectReplacement(): never {
 
 /** 실제 삭제 명령은 호출하지 않는다. 저장 원본·첨부·이력은 그대로 두고 교체 후 장면 예산만 계산한다. */
 export function stageImportScene(
-  ctx: ImportContext, replacement: StudioStageReplacement | undefined, placements: StudioBg3dImportPlacements,
+  ctx: ImportContext, replacement: StudioStageImportReplacement | undefined, placements: StudioBg3dImportPlacements,
   placementIsCurrent?: () => boolean,
+  records?: readonly { readonly contentHash: string; readonly byteSize: number }[],
 ) {
   if (placementIsCurrent && !placementIsCurrent()) {
     throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
@@ -250,6 +267,27 @@ export function stageImportScene(
   }
   const scene = ctx.physicsRuntimeSourceRef.current;
   if (!replacement) return scene;
+  if ("templateScene" in replacement) {
+    const planned = replacement.imports;
+    if (placementIsCurrent || placements[0]?.classification !== "prop" || ctx.captureInFlightRef?.current !== false
+      || records && (records[0]?.contentHash !== replacement.destination.hash || records[0].byteSize !== replacement.destination.byteSize)
+      || planned.length !== placements.length || records && records.length !== planned.length
+      || planned.some(({ entry, positionOffset, rotationYRadians, poseId }, index) => {
+        const item = placements[index], record = records?.[index];
+        const actor = entry.kind !== "stage-prop";
+        return !item || item.classification !== (actor ? "character" : "prop")
+          || item.heightMeters !== (entry.defaultHeightMeters ?? entry.furnitureHeightMeters)
+          || !Number.isFinite(rotationYRadians) || item.rotationYRadians !== rotationYRadians
+          || !positionOffset || !Array.isArray(item.position) || item.position.length !== 3
+          || positionOffset.some((value, i) => !Number.isFinite(value) || item.position?.[i] !== value)
+          || item.poseId !== (actor ? poseId ?? "relaxed-stand" : undefined) || (item.relaxedPose ?? false) !== actor
+          || item.source || item.guestGazeTarget || item.frameFirstActor || item.mutualGaze || item.relaxedHands
+          || item.gripTarget || item.additionalPlacements || item.stageLayout || item.yawOffsetRadians !== undefined
+          || records && (record?.contentHash !== "sha256:" + entry.sha256 || record.byteSize !== entry.byteLength);
+      })
+      || ctx.sceneRestoreAbortRef?.current !== null || ctx.destructiveMutationGuardRef?.current.blocksClose !== false) rejectReplacement();
+    return replacement.templateScene(scene) ?? rejectReplacement();
+  }
   const { targets } = replacement;
   const ids = new Set(targets.map(target => target.instanceId));
   if (!replacement.isCurrent(scene) || ctx.captureInFlightRef?.current !== false || ctx.sceneRestoreAbortRef?.current !== null

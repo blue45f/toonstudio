@@ -4,7 +4,7 @@
  */
 
 export const VARCO3D_DEFAULT_NC_OPENAPI_BASE = "https://openapi.ai.nc.com";
-export const VARCO3D_DEFAULT_STUDIO_API_BASE = "https://3d.varco.ai/api/external-api";
+export const VARCO3D_DEFAULT_STUDIO_API_BASE = "https://3d.varco.ai/api/rest/v1";
 export const VARCO3D_DEFAULT_API_BASE = VARCO3D_DEFAULT_STUDIO_API_BASE;
 export const VARCO3D_DEFAULT_MCP_URL = "https://3d.varco.ai/api/mcp";
 export const VARCO3D_MCP_SETUP_DOC_URL = "https://3d.varco.ai/mcp/setup.md";
@@ -13,12 +13,9 @@ export const VARCO3D_CLAUDE_APP_BLOG_URL =
 export const VARCO3D_ONE_PROMPT_BLOG_URL =
   "https://3d.varco.ai/blog/ko/2026-07-14-connect-varco-3d-to-codex-or-claude-with-one-prompt";
 
-export const VARCO3D_API_KEY_NAMES = [
-  "VARCO_3D_API_KEY",
-  "VARCO3D_API_KEY",
-  "NC_OPENAPI_KEY",
-  "OPENAPI_KEY",
-] as const;
+export const VARCO3D_STUDIO_KEY_NAMES = ["VARCO_3D_API_KEY", "VARCO3D_API_KEY"] as const;
+export const VARCO3D_NC_KEY_NAMES = ["NC_OPENAPI_KEY", "OPENAPI_KEY"] as const;
+export const VARCO3D_API_KEY_NAMES = [...VARCO3D_STUDIO_KEY_NAMES, ...VARCO3D_NC_KEY_NAMES] as const;
 
 export const VARCO3D_DCC_BRIDGES = {
   blender: 5324,
@@ -101,6 +98,11 @@ export const VARCO3D_DCC_BRIDGE_PLUGINS: Readonly<Record<DccBridgeName, DccBridg
 
 export const VARCO3D_MCP_FLOW_TOOLS = [
   {
+    name: "list_flow_sessions",
+    category: "discovery",
+    description: "편집기를 열지 않고 접근할 수 있는 Flow를 조회합니다. 팀 작업은 대상 flowId를 지정하세요.",
+  },
+  {
     name: "get_node_catalog",
     category: "discovery",
     description:
@@ -115,7 +117,7 @@ export const VARCO3D_MCP_FLOW_TOOLS = [
   {
     name: "get_flow_graph",
     category: "graph-read",
-    description: "열려 있는 Flow 캔버스의 현재 노드·엣지 그래프 상태를 조회합니다.",
+    description: "선택한 Flow의 노드와 연결 정보를 조회합니다.",
   },
   {
     name: "create_node",
@@ -267,6 +269,6 @@ export const VARCO3D_CLAUDE_APP_CONNECTOR_GUIDE = {
     "2. Connectors 섹션 우측의 [Add] 버튼 → [Add custom connector] 클릭",
     "3. Name에 'VARCO 3D', Remote MCP server URL에 'https://3d.varco.ai/api/mcp' 입력 후 [Add] 클릭",
     "4. 생성된 VARCO 3D 항목의 [Connect] 버튼 클릭 → 브라우저에서 VARCO 3D 로그인 및 [Authorize] 승인",
-    "5. 브라우저에서 VARCO 3D Custom Workflow(https://3d.varco.ai/flow) 새 캔버스를 열고 Claude에 자연어로 2D→3D→리깅→애니메이션 파이프라인 지시",
+    "5. list_flow_sessions로 작업할 Flow를 확인하세요. 편집기를 열 필요는 없어요. 팀 작업은 flowId를 지정하세요.",
   ],
 } as const;

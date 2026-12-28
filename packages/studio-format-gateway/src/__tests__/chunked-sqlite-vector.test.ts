@@ -457,7 +457,7 @@ describe("parseClipVectorData: 어긋난 입력", () => {
       { kind: "fill", commonSize: 76, points: [] },
     ]);
     // 점 수가 깨져도 바이트가 모자라 잘린 데이터로 알리므로 한도 진단(points-exceeded)은 나오지 않는다.
-    const allowed = new Set(["clip-vector-header-unexpected", "clip-vector-data-truncated", "clip-vector-objects-exceeded"]);
+    const allowed = new Set(["clip-vector-header-unexpected", "clip-vector-data-truncated", "clip-vector-objects-exceeded", "clip-vector-data-invalid"]);
     for (let at = 0; at < base.byteLength; at += 1) {
       for (const value of [0x00, 0xff, base[at]! ^ 0x01]) {
         const mutated = base.slice();
@@ -510,5 +510,19 @@ describe("parseClipVectorData: 경계", () => {
     const data = new Uint8Array([...one, ...encodeVectorObject({ points: [{ x: 1, y: 1 }] }).subarray(0, 72)]);
 
     expect(parseClipVectorData(data).issues).toEqual([{ code: "clip-vector-data-truncated", message: "객체 2(위치 176): 머리 88바이트를 읽을 바이트가 72바이트뿐이다" }]);
+  });
+
+  it("NaN·Infinity가 들어간 점 좌표·필압·조종점·투명도는 거부한다", () => {
+    const nanPoint = encodeVectorObject({ points: [{ x: Number.NaN, y: 1 }] });
+    expect(parseClipVectorData(nanPoint)).toMatchObject({ objects: [], issues: [{ code: "clip-vector-data-invalid" }] });
+
+    const infPressure = encodeVectorObject({ points: [{ x: 1, y: 2, pressure: Number.POSITIVE_INFINITY }] });
+    expect(parseClipVectorData(infPressure)).toMatchObject({ objects: [], issues: [{ code: "clip-vector-data-invalid" }] });
+
+    const infControl = encodeVectorObject({ flags: 0x20, pointSize: 104, points: [{ x: 1, y: 2, controls: [Number.NEGATIVE_INFINITY, 0] }] });
+    expect(parseClipVectorData(infControl)).toMatchObject({ objects: [], issues: [{ code: "clip-vector-data-invalid" }] });
+
+    const nanOpacity = encodeVectorObject({ opacity: Number.NaN, points: [{ x: 1, y: 2 }] });
+    expect(parseClipVectorData(nanOpacity)).toMatchObject({ objects: [], issues: [{ code: "clip-vector-data-invalid" }] });
   });
 });

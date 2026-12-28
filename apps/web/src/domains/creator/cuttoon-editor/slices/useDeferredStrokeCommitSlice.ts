@@ -8,6 +8,7 @@ import {
 } from "../../workspace/retained-stroke-history";
 import { runStudioDrawingUnmountLifecycle } from "../../workspace/active-stroke-lifecycle";
 import { requireStudioDrawingPointerTransport } from "../../brush/studio-drawing-pointer-transport";
+import { trimStudioBackgroundRenderCaches } from "../../brush/studio-background-render-cache-trim";
 import { useStudioStableHandlers } from "../../workspace/stable-handlers";
 import { acquireStudioStagePointerFrameMapperCache } from "../../canvas/studio-stage-pointer-coordinate";
 import {
@@ -415,12 +416,19 @@ export function useDeferredStrokeCommitSlice({
     };
   }, [brushCursorDrawRafRef, draftRafRef, drawingPointerTransportRef, drawingUnmountCleanupRef, marqueeRafRef, pendingStrokeCommitsRef, persistPendingStrokeEmergencyAutosaveRef, recoverActiveStrokeOnUnmountRef, stagePointerFrameMapperCacheRef]);
   useEffect(() => {
+    const trimVolatileCaches = () => {
+      trimStudioBackgroundRenderCaches({
+        releaseIdlePostprocessWorker: () => deferredStrokePostprocessClientRef.current?.releaseIdleWorker(),
+      });
+    };
     const handlePageHide = () => {
       persistPendingStrokeEmergencyAutosaveRef.current("pagehide");
+      trimVolatileCaches();
     };
     const handleVisibilityChange = () => {
       if (globalThis.document.visibilityState === "hidden") {
         persistPendingStrokeEmergencyAutosaveRef.current("visibility-hidden");
+        trimVolatileCaches();
       }
     };
     globalThis.addEventListener("pagehide", handlePageHide);
@@ -429,7 +437,7 @@ export function useDeferredStrokeCommitSlice({
       globalThis.removeEventListener("pagehide", handlePageHide);
       globalThis.document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [persistPendingStrokeEmergencyAutosaveRef]);
+  }, [deferredStrokePostprocessClientRef, persistPendingStrokeEmergencyAutosaveRef]);
   // 탭 종료 경고 — 미저장 편집이 남아 있을 때만 묻는다.
   //
   // 포인터업은 SQLite/OPFS 복구 스냅샷을 즉시 시작하지만, 완료 전에 탭이 닫히면 다른

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { readStudioBg3dEditorSource } from "./read-studio-bg3d-editor-source";
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
+import { readStudioBg3dEditorSource, studioBg3dInsertSignature } from "./read-studio-bg3d-editor-source";
 
 const editorSource = readStudioBg3dEditorSource();
 const encoderSource = readFileSync(
@@ -29,7 +30,7 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
   });
   it("snapshots capture settings and runs LT detection in the existing bounded Worker", () => {
     const insert = sourceBetween(
-      "async function handleInsert()",
+      studioBg3dInsertSignature,
       "// 선택된 것이 도형(primitives)인지",
     );
     const snapshot = insert.indexOf("const ltSettingsSnapshot: StudioBg3dLtRenderSettings");
@@ -53,7 +54,7 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
 
   it("fails closed when the selected LT Worker is unavailable", () => {
     const insert = sourceBetween(
-      "async function handleInsert()",
+      studioBg3dInsertSignature,
       "// 선택된 것이 도형(primitives)인지",
     );
 
@@ -67,7 +68,7 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
 
   it("fences close, unmount, scene replacement, adapter replacement, and stale completions", () => {
     const insert = sourceBetween(
-      "async function handleInsert()",
+      studioBg3dInsertSignature,
       "// 선택된 것이 도형(primitives)인지",
     );
     const sessionLifecycle = sourceBetween(
@@ -87,7 +88,8 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
     const afterWorkerFence = insert.indexOf(adapterFence, worker);
     const afterEncodeFence = insert.indexOf(adapterFence, encode);
 
-    expect(insert).toContain("const insertController = new AbortController()");
+    expect(insert).toContain("const insertController = new StudioBg3dInsertTask()");
+    expect(new StudioBg3dInsertTask()).toBeInstanceOf(AbortController);
     expect(insert).toContain("const insertSceneEpoch = ltInsertSceneEpochRef.current");
     expect(insert).toContain("ltInsertAbortRef.current === insertController");
     expect(insert).toContain("ltInsertSceneEpochRef.current === insertSceneEpoch");
@@ -119,7 +121,7 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
 
   it("keeps optional Magic Layer capture in the same frame and the same atomic insert", () => {
     const insert = sourceBetween(
-      "async function handleInsert()",
+      studioBg3dInsertSignature,
       "// 선택된 것이 도형(primitives)인지",
     );
     const resolveSelection = insert.indexOf("resolveStudioBg3dMagicSelection({");

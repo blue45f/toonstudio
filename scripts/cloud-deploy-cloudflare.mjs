@@ -19,6 +19,7 @@ import {
   isPlaceholderCredentialValue,
   redactSensitiveText,
 } from "./lib/deploy-auth-env.mjs";
+import { createWorkerStateReader } from "./lib/cloudflare-worker-state-reader.mjs";
 import { DEFAULT_WEB_URL } from "./verify-production-post-deploy-smoke.mjs";
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
@@ -165,11 +166,11 @@ function extractReleaseShaFromBindings(bindings) {
   return text || null;
 }
 
-export async function fetchActiveWorkerState(accountId, apiToken, scriptName = STATIC_WORKER_NAME, fetchImpl = fetch) {
-  const headers = { authorization: `Bearer ${apiToken}` };
-  const deploymentsRes = await fetchImpl(
+export async function fetchActiveWorkerState(accountId, apiToken, scriptName = STATIC_WORKER_NAME, fetchImpl = fetch, readOptions) {
+  const read = createWorkerStateReader(fetchImpl, { authorization: `Bearer ${apiToken}` }, readOptions);
+  const deploymentsRes = await read(
     `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/deployments`,
-    { headers },
+    "배포 이력",
   );
 
   if (!deploymentsRes.ok) {
@@ -178,37 +179,26 @@ export async function fetchActiveWorkerState(accountId, apiToken, scriptName = S
     );
   }
 
-  const deploymentsBody = await deploymentsRes.json();
+  const deploymentsBody = deploymentsRes.body;
   const latestDeployment = deploymentsBody?.result?.deployments?.[0] ?? null;
   const activeVersionId = latestDeployment?.versions?.[0]?.version_id ?? null;
 
-  // 롤백 직후 /settings는 가장 최근 업로드된 버전의 변수를 반환할 수 있으므로
-  // 실제 활성 배포 버전(/versions/{activeVersionId})의 bindings를 우선 조회한다.
-  let activeReleaseSha = null;
-  if (activeVersionId) {
-    const versionRes = await fetchImpl(
-      `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/versions/${activeVersionId}`,
-      { headers },
-    );
-    if (versionRes.ok) {
-      const versionBody = await versionRes.json();
-      activeReleaseSha = extractReleaseShaFromBindings(versionBody?.result?.resources?.bindings)
-        ?? extractReleaseShaFromBindings(versionBody?.result?.bindings);
-    }
+  // 롤백 직후 /settings는 최근 업로드를 가리킬 수 있다. 중복 배포 판정에는 활성 버전만 쓴다.
+  if (!activeVersionId) {
+    throw new Error("[cloud-deploy:cloudflare] 배포 이력에 활성 Worker 버전이 없습니다.");
   }
-
-  if (!activeReleaseSha) {
-    const settingsRes = await fetchImpl(
-      `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/settings`,
-      { headers },
-    );
-    if (!settingsRes.ok) {
-      throw new Error(
-        `[cloud-deploy:cloudflare] Cloudflare Worker 설정 조회 실패 (HTTP ${settingsRes.status}).`,
-      );
-    }
-    const settingsBody = await settingsRes.json();
-    activeReleaseSha = extractReleaseShaFromBindings(settingsBody?.result?.bindings);
+  const versionRes = await read(
+    `${CLOUDFLARE_API}/accounts/${accountId}/workers/scripts/${scriptName}/versions/${activeVersionId}`,
+    "활성 버전",
+  );
+  if (!versionRes.ok) {
+    throw new Error(`[cloud-deploy:cloudflare] Cloudflare 활성 Worker 버전 조회 실패 (HTTP ${versionRes.status}).`);
+  }
+  const version = versionRes.body?.result;
+  const activeReleaseSha = extractReleaseShaFromBindings(version?.resources?.bindings)
+    ?? extractReleaseShaFromBindings(version?.bindings);
+  if (!activeReleaseSha || (version.id !== undefined && version.id !== activeVersionId)) {
+    throw new Error("[cloud-deploy:cloudflare] 활성 Worker 버전의 ID와 RELEASE_SHA를 확인할 수 없습니다.");
   }
 
   return {
@@ -326,6 +316,8 @@ export function writeCloudflareFailureStepSummary({
   let remediation = "실패 로그와 GitHub Environment `production-deploy`의 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`를 확인하세요.";
   if (step === "sync:cloudflare-r2-assets" || step === "verify-r2-permission" || httpStatus === 403) {
     remediation = "CLOUDFLARE_API_TOKEN의 `Workers R2 Storage:Edit`·`Workers Scripts:Edit` 권한을 확인하고 `pnpm run deploy:auth -- --set-cloudflare-token --sync-github` 또는 `pnpm run deploy:auth:sync`로 갱신하세요.";
+  } else if (step === "read-published-worker-state") {
+    remediation = "업로드는 완료됐습니다. Wrangler deployments list와 versions view로 활성 버전·트래픽 비율·RELEASE_SHA를 확인하세요. 동일 SHA는 다시 배포하지 마세요.";
   } else if (rollbackVersionId) {
     remediation = `직전 정상 버전으로 복구하려면 \`pnpm exec wrangler versions deploy ${rollbackVersionId}@100 --name toonspectrum-web --yes\`를 실행하세요.`;
   }
@@ -547,13 +539,15 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
       { env },
     );
 
-    activeStep = "verify-worker-release-transition";
+    activeStep = "read-published-worker-state";
     const postDeployState = await readWorkerState(accountId, token, STATIC_WORKER_NAME);
+    activeStep = "verify-worker-release-transition";
     // 원격 상태 불일치도 사후 HTTP 검사와 같은 증거 보관 정책으로 남긴다.
     writeFileSync(join(artifactDir, "web-worker-state.json"), `${JSON.stringify({
       targetReleaseSha: releaseSha, previous: remoteState, current: postDeployState,
     }, null, 2)}\n`, "utf8");
     assertWorkerReleaseTransition(remoteState, postDeployState, releaseSha);
+    activeStep = "verify-web-release-transition:verify";
     run("node", ["scripts/verify-web-release-transition.mjs", "verify", ...transitionArgs,
       "--report", join(artifactDir, "web-transition.json")]);
 

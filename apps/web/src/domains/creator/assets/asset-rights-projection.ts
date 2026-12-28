@@ -1,20 +1,89 @@
+import {
+  isStudioProceduralSvgReference,
+  parseStudioProceduralSvgRenderUri,
+  parseStudioProceduralSvgSource,
+} from "@toonstudio/contracts/studio-procedural-svg";
+
 import { panelImportRightsAssetId, parsePanelImportRights } from "../panel-detect/panel-import-rights";
 import { requireStudioBundleSourceCredit, studioBundleCreditMatchesSource } from "../catalog/studio-bundle-source-credit";
+import { resolveStageRenderSources } from "../contracts/studio-stage-render-credit";
+import type { LicensedStageModel } from "../contracts/studio-stage-licensed-models";
 import { resolveVerifiedBg3dSceneRights } from "../contracts/studio-bg3d-lt-layer-element";
+import type { AttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
 import { isToonStudioStandardLicenseId } from "./asset-rights-license-policy";
 
 import type { StudioAssetRightsUsageInput } from "./asset-rights-manifest";
 import type { El } from "../studio-element-model";
+
+const LT_BUNDLE_PROPS = ["bg3dLtBundleReference", "bg3dLtLicensedModelHashes", "bg3dLtBundleId", "bg3dLtRole", "bg3dLtRenderMode"] as const;
+
+/** 스튜디오 내부 절차형 벡터 요소(render/ URI 또는 검증된 proceduralSvg 원본)인지 판별한다. */
+export function isVerifiedProceduralSvgImage(element: El): boolean {
+  if (element.type !== "image" || element.bg3dScene || element.vrmScene || element.bundleSourceCredit) return false;
+  if (LT_BUNDLE_PROPS.some((key) => Reflect.get(element, key) !== undefined)) return false;
+  const src = typeof element.src === "string" ? element.src.trim() : "";
+  if (parseStudioProceduralSvgRenderUri(src)) {
+    return element.proceduralSvg === undefined || parseStudioProceduralSvgSource(element.proceduralSvg) !== null;
+  }
+  return isStudioProceduralSvgReference(
+    { elementType: element.type, src, proceduralSvg: element.proceduralSvg },
+    element.id,
+  );
+}
 
 export interface StudioAssetRightsProjectionPage {
   readonly id: string;
   readonly elements: readonly El[];
 }
 
+type Placement = { readonly pageId: string; readonly elementId: string };
+
+function unverifiedSceneUsage(placement: Placement): StudioAssetRightsUsageInput {
+  return {
+    ...placement,
+    assetId: `3d:${placement.elementId}`,
+    source: { kind: "3d-library", id: placement.elementId },
+    licenseId: "unknown",
+    commercialUse: "unknown",
+    aiTraining: "unknown",
+    redistribution: "unknown",
+    scope: ["current-work", "commercial-publication"],
+  };
+}
+
+function attributedModelUsages(placement: Placement, models: readonly AttributedStageModel[]): StudioAssetRightsUsageInput[] {
+  return models.map(({ id, sha256, provenance }) => ({
+    ...placement,
+    assetId: id,
+    assetVersion: sha256,
+    source: { kind: "ai-generated", id },
+    licenseId: "cc-by-4.0",
+    licenseLabel: provenance.license,
+    licenseUrl: provenance.licenseUrl,
+    attributionRequired: true,
+    attributionText: provenance.attribution,
+    commercialUse: "allowed",
+    aiTraining: "unknown",
+    redistribution: "allowed",
+    expiresAt: null,
+    scope: ["current-work", "commercial-publication"],
+  }));
+}
+
+function licensedModelUsages(placement: Placement, models: readonly LicensedStageModel[]): StudioAssetRightsUsageInput[] {
+  return models.map(({ id, sha256, license }) => ({
+    ...placement, assetId: id, assetVersion: sha256,
+    source: { kind: "ai-generated", id },
+    licenseId: "custom", licenseLabel: license, attributionRequired: false,
+    commercialUse: "allowed", aiTraining: "prohibited", redistribution: "prohibited",
+    expiresAt: null, scope: ["current-work", "commercial-publication"],
+  }));
+}
+
 function imageUsage(
   pageId: string,
   element: Extract<El, { type: "image" }>
-): StudioAssetRightsUsageInput {
+): StudioAssetRightsUsageInput | StudioAssetRightsUsageInput[] {
   const placement = { pageId, elementId: element.id };
   if (element.bundleSourceCredit !== undefined && studioBundleCreditMatchesSource(element.bundleSourceCredit, element.src, element.id)) {
     const credit = requireStudioBundleSourceCredit(element.bundleSourceCredit);
@@ -30,6 +99,14 @@ function imageUsage(
     };
   }
   const community = element.communityAssetCredit;
+  if (community || element.bg3dScene || element.bg3dLtLicensedModelHashes !== undefined) {
+    const sources = resolveStageRenderSources(element);
+    if (sources === null) return unverifiedSceneUsage(placement);
+    if (sources) return [
+      ...attributedModelUsages(placement, sources.attributed),
+      ...licensedModelUsages(placement, sources.licensed),
+    ];
+  }
   if (community) {
     return {
       ...placement,
@@ -118,16 +195,7 @@ function imageUsage(
         scope: ["current-work", "commercial-publication"],
       };
     }
-    return {
-      ...placement,
-      assetId: `3d:${element.id}`,
-      source: { kind: "3d-library", id: element.id },
-      licenseId: "unknown",
-      commercialUse: "unknown",
-      aiTraining: "unknown",
-      redistribution: "unknown",
-      scope: ["current-work", "commercial-publication"],
-    };
+    return unverifiedSceneUsage(placement);
   }
   // 컷 자동 감지 가져오기: 사용자가 "권리를 가졌거나 이용 허락을 받은 원고"라고 확인한 기록이 있으면 사용권을
   // 알 수 없음(unknown)이 아니라 사용자 확인(custom)으로 올린다. 이 확인은 허락 범위(상업 게시 포함)·만료·AI 학습·재배포를
@@ -145,6 +213,21 @@ function imageUsage(
       commercialUse: "unknown",
       aiTraining: "unknown",
       redistribution: "unknown",
+      scope: ["current-work", "commercial-publication"],
+    };
+  }
+  if (isVerifiedProceduralSvgImage(element)) {
+    return {
+      ...placement,
+      assetId: `local:${element.id}`,
+      assetVersion: "1.0.0",
+      source: { kind: "local-upload", id: element.id },
+      licenseId: "creator-owned",
+      licenseLabel: "직접 제작: 스튜디오 절차형 벡터",
+      commercialUse: "allowed",
+      aiTraining: "not-applicable",
+      redistribution: "allowed",
+      expiresAt: null,
       scope: ["current-work", "commercial-publication"],
     };
   }
@@ -166,11 +249,10 @@ export function* studioAssetRightsPlacements(
 ) {
   for (const page of pages) {
     for (const element of page.elements) {
-      if (element.type === "image") {
-        yield { element, usage: imageUsage(page.id, element) };
-      } else if (element.type === "frame" && element.bundleSourceCredit) {
-        yield { element, usage: imageUsage(page.id, { ...element, type: "image", src: element.bg ?? "", rotation: 0 }) };
-      }
+      if (element.type !== "image" && !(element.type === "frame" && element.bundleSourceCredit)) continue;
+      const projected = imageUsage(page.id, element.type === "image"
+        ? element : { ...element, type: "image", src: element.bg ?? "", rotation: 0 });
+      for (const usage of Array.isArray(projected) ? projected : [projected]) yield { element, usage };
     }
   }
 }

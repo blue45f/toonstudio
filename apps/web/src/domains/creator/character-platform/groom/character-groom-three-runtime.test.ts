@@ -1,3 +1,4 @@
+import { MToonMaterial } from "@pixiv/three-vrm";
 import { Group, Matrix4, Mesh, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
@@ -19,6 +20,48 @@ function onlyMesh(parent: Group): Mesh {
 }
 
 describe("CharacterGroomThreeRuntime", () => {
+  it("본체·그림자·림·외곽선 색만 갱신하고 투명도와 외곽선 폭이 달라지면 변경 전에 멈춘다", async () => {
+    const head = new Group();
+    const run = vi.fn(execute);
+    const invalidate = vi.fn();
+    const runtime = new CharacterGroomThreeRuntime(head, invalidate, run);
+    const materialId = "material:hair";
+    const source = addCharacterGroomGroup(groom(), "옆머리");
+    const mixed = editCharacterGroomGroup(source, source.groups[1].groupId, group => ({ ...group, materialId: "hair:side" }));
+    await runtime.update(mixed, "topology:test");
+    const mesh = onlyMesh(head);
+    const outline = mesh.children[0];
+    if (!(mesh.material instanceof MToonMaterial) || !(outline instanceof Mesh)
+      || !(outline.material instanceof MToonMaterial)) throw new Error("헤어와 외곽선 재질이 필요합니다.");
+    const body = mesh.material;
+    const ink = outline.material;
+    const geometry = mesh.geometry;
+    const dispose = vi.spyOn(geometry, "dispose");
+    const beforeRim = body.parametricRimColorFactor.clone();
+    const colors = { materialId, baseColor: "#11eecc", outlineColor: "#003355", shadowColor: "#334477" };
+    expect(runtime.recolor("#344556", { materialOverrides: [colors] })).toBe(true);
+    expect(onlyMesh(head)).toBe(mesh);
+    expect(mesh.material).toBe(body);
+    expect(mesh.geometry).toBe(geometry);
+    expect(ink).toBe(outline.material);
+    expect(body.color.getHexString()).toBe("11eecc");
+    expect(body.parametricRimColorFactor.equals(beforeRim)).toBe(false);
+    for (const material of [body, ink]) {
+      expect(material.shadeColorFactor.getHexString()).toBe("334477");
+      expect(material.outlineColorFactor.getHexString()).toBe("003355");
+    }
+    for (const patch of [{ opacity: 0.6 }, { outlineWidth: 0 }, { baseColor: "#8844317f" }]) {
+      expect(runtime.recolor("#000000", { materialOverrides: [{ materialId: "hair:side", ...patch }] })).toBe(false);
+      expect(body.color.getHexString()).toBe("11eecc");
+    }
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(dispose).not.toHaveBeenCalled();
+    runtime.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(runtime.recolor("#abcdef", {})).toBe(false);
+  });
+
   it.each([false, true])("두상 기준 여부(%s)에 관계없이 가닥의 양쪽 법선이 뿌리부터 끝까지 바깥을 향한다", async (anatomical) => {
     const head = new Group();
     const runtime = new CharacterGroomThreeRuntime(head, () => undefined, execute);
@@ -103,6 +146,7 @@ describe("CharacterGroomThreeRuntime", () => {
       return onlyMesh(head).geometry.getAttribute("position").getX(0);
     };
     const originalX = await readX(0.2);
+    expect(runtime.recolor("#332211", { anatomicalToRawHead: new Matrix4().makeTranslation(0.45, 0, 0) })).toBe(false);
     expect(await readX(0.45)).toBeCloseTo(originalX + 0.25);
     expect(await readX(0.2)).toBeCloseTo(originalX);
     expect(run).toHaveBeenCalledOnce();

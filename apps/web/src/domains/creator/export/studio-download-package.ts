@@ -29,12 +29,18 @@ export interface StudioDownloadPackagePageInput {
   image: Blob;
 }
 
+export interface StudioDownloadPackageDialogueInput {
+  readonly fileName: string;
+  readonly text: string;
+}
+
 export interface StudioDownloadPackageInput {
   title: string;
   format: ExportFormat;
   scale: number;
   transparentRequested: boolean;
   pages: readonly StudioDownloadPackagePageInput[];
+  dialogueTxt?: StudioDownloadPackageDialogueInput | null;
   /** Injectable for deterministic tests; defaults to the current instant. */
   createdAt?: Date | number | string;
 }
@@ -68,6 +74,12 @@ export interface StudioDownloadPackageManifestPage {
   sha256: string;
 }
 
+export interface StudioDownloadPackageManifestDialogueTxt {
+  path: string;
+  bytes: number;
+  sha256: string;
+}
+
 export interface StudioDownloadPackageManifest {
   schema: typeof STUDIO_DOWNLOAD_PACKAGE_SCHEMA;
   schemaVersion: 1;
@@ -85,6 +97,7 @@ export interface StudioDownloadPackageManifest {
   pageCount: number;
   totalPageBytes: number;
   pages: readonly StudioDownloadPackageManifestPage[];
+  dialogueTxt?: StudioDownloadPackageManifestDialogueTxt;
 }
 
 export interface StudioDownloadPackageResult {
@@ -291,6 +304,21 @@ function preparePages(
   });
 }
 
+async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle && typeof subtle.digest === "function") {
+    try {
+      const digest = await subtle.digest("SHA-256", new Uint8Array(bytes));
+      return Array.from(new Uint8Array(digest))
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+    } catch {
+      return sha256HexPortable(bytes);
+    }
+  }
+  return sha256HexPortable(bytes);
+}
+
 function readmeText(manifest: StudioDownloadPackageManifest): string {
   return [
     "ToonStudio Studio verified page download package",
@@ -308,6 +336,9 @@ function readmeText(manifest: StudioDownloadPackageManifest): string {
     "",
     "Contents",
     "- pages/: flattened page images in document order",
+    ...(manifest.dialogueTxt
+      ? [`- ${manifest.dialogueTxt.path}: exported dialogue script (UTF-8 TXT)`]
+      : []),
     "- manifest.json: dimensions, byte sizes, ordering, and SHA-256 checksums",
     "- README.txt: this handoff note",
     "",
@@ -346,20 +377,7 @@ export async function buildStudioDownloadPackage(
     const page = prepared[position]!;
     const bytes = new Uint8Array(await page.source.image.arrayBuffer());
     throwIfAborted(options.signal);
-    let sha256: string;
-    const subtle = globalThis.crypto?.subtle;
-    if (subtle && typeof subtle.digest === "function") {
-      try {
-        const digest = await subtle.digest("SHA-256", bytes);
-        sha256 = Array.from(new Uint8Array(digest))
-          .map((byte) => byte.toString(16).padStart(2, "0"))
-          .join("");
-      } catch {
-        sha256 = sha256HexPortable(bytes);
-      }
-    } else {
-      sha256 = sha256HexPortable(bytes);
-    }
+    const sha256 = await computeSha256Hex(bytes);
     processedBytes += bytes.byteLength;
     manifestPages.push({
       pageNumber: position + 1,
@@ -382,6 +400,27 @@ export async function buildStudioDownloadPackage(
     });
   }
 
+  const utf8Bytes = (text: string) => new Uint8Array(textEncoder.encode(text));
+  let dialogueEntry: { path: string; data: Blob; manifest: StudioDownloadPackageManifestDialogueTxt } | null = null;
+  if (input.dialogueTxt && input.dialogueTxt.text.length > 0) {
+    const dialogueBytes = utf8Bytes(input.dialogueTxt.text);
+    const stem = sanitizeStudioDownloadFileStem(
+      input.dialogueTxt.fileName.replace(/\.txt$/iu, ""),
+      "dialogue",
+    );
+    const safeStem = stem.toLowerCase() === "readme" ? "dialogue-readme" : stem;
+    const path = `${safeStem}.txt`;
+    dialogueEntry = {
+      path,
+      data: new Blob([dialogueBytes], { type: "text/plain;charset=utf-8" }),
+      manifest: {
+        path,
+        bytes: dialogueBytes.byteLength,
+        sha256: await computeSha256Hex(dialogueBytes),
+      },
+    };
+  }
+
   const title = sanitizeStudioDownloadFileStem(input.title);
   const manifest: StudioDownloadPackageManifest = {
     schema: STUDIO_DOWNLOAD_PACKAGE_SCHEMA,
@@ -400,18 +439,20 @@ export async function buildStudioDownloadPackage(
     pageCount: manifestPages.length,
     totalPageBytes,
     pages: manifestPages,
+    ...(dialogueEntry ? { dialogueTxt: dialogueEntry.manifest } : {}),
   };
-  const manifestBytes = textEncoder.encode(
+  const manifestBytes = utf8Bytes(
     `${JSON.stringify(manifest, null, 2)}\n`,
   );
-  const readmeBytes = textEncoder.encode(readmeText(manifest));
+  const readmeBytes = utf8Bytes(readmeText(manifest));
   const entries = [
-    { path: "manifest.json", data: manifestBytes },
-    { path: "README.txt", data: readmeBytes },
+    { path: "manifest.json", data: new Blob([manifestBytes], { type: "application/json" }) },
+    { path: "README.txt", data: new Blob([readmeBytes], { type: "text/plain;charset=utf-8" }) },
     ...prepared.map((page) => ({
       path: page.path,
       data: page.source.image,
     })),
+    ...(dialogueEntry ? [{ path: dialogueEntry.path, data: dialogueEntry.data }] : []),
   ];
 
   const blob = await buildStudioPackageArchiveBlob(entries, {
@@ -420,7 +461,7 @@ export async function buildStudioDownloadPackage(
     signal: options.signal,
     crc32ExecutionMode: options.crc32ExecutionMode,
     limits: {
-      maxFiles: STUDIO_DOWNLOAD_PACKAGE_MAX_PAGES + 2,
+      maxFiles: STUDIO_DOWNLOAD_PACKAGE_MAX_PAGES + 3,
       maxEntryBytes: STUDIO_DOWNLOAD_PACKAGE_MAX_PAGE_BYTES,
       maxTotalBytes: 512_000_000,
       maxArchiveBytes: 520_000_000,

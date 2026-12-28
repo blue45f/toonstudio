@@ -33,4 +33,16 @@ describe("portable storyboard document validation", () => {
       expect(() => validateStudioAnimaticWorkspace({ ...fixture(), audio: [{ ...track, ...change }] })).toThrow("오디오");
     }
   });
+  it("rejects shot notes referencing a segmentId absent from timeline.segments", () => {
+    const document = fixture();
+    expect(() => validateStudioAnimaticWorkspace({
+      ...document,
+      shots: [{ segmentId: "nonexistent-segment", sequence: "S1", camera: "줌", notes: "메모" }],
+    })).toThrow("시퀀스·카메라 메모");
+    const validSegmentId = document.timeline.segments[0]!.id;
+    expect(validateStudioAnimaticWorkspace({
+      ...document,
+      shots: [{ segmentId: validSegmentId, sequence: "S1", camera: "줌", notes: "메모" }],
+    }).shots).toHaveLength(1);
+  });
 });

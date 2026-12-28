@@ -325,6 +325,20 @@ withPostgres("review capture PostgreSQL ownership, immutable history and object 
     expect((await graph.getReview(f.actor, f.original.subject.reviewId)).comments[0]).toMatchObject({ status: "open", resolutionRevisionId: null });
   });
 
+  it("rejects pre-review ancestor revisions even when resolutionSourceRef is omitted while subsequent submissions still resolve", async () => {
+    const f = await resolutionFixture();
+    const originalParents = (await graph.listRevisions(f.actor, f.intent.artifactId))
+      .find((entry) => entry.id === f.original.submissionId)?.parentIds ?? [];
+    for (const candidate of [f.original.subject.revisionId, f.original.submissionId, ...originalParents]) {
+      await expect(graph.resolveReviewComment(f.actor, f.comment.id, { status: "resolved", resolutionRevisionId: candidate }))
+        .rejects.toMatchObject({ causeCode: "review_resolution_source_mismatch" });
+    }
+    expect((await graph.getReview(f.actor, f.original.subject.reviewId)).comments[0])
+      .toMatchObject({ status: "open", resolutionRevisionId: null });
+    expect(await graph.resolveReviewComment(f.actor, f.comment.id, { status: "resolved", resolutionRevisionId: f.replacement.submissionId }))
+      .toMatchObject({ status: "resolved", resolutionRevisionId: f.replacement.submissionId });
+  });
+
   it("requires a later saved source, not just a new capture or a later client date", async () => {
     const f = await resolutionFixture(false);
     await expect(graph.resolveReviewComment(f.actor, f.comment.id, f.resolve)).rejects.toMatchObject({ causeCode: "review_resolution_source_mismatch" });

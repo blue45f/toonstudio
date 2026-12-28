@@ -128,21 +128,41 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     // 실제 장소 교체 시험은 해안 신호소와 온실 GLB를 읽고 SHA-256과 원고 배치·카메라를 검증한다.
     `${asset}3d/environments/coast-v1/coastal_signal_station.glb`,
     `${asset}3d/environments/glasshouse-v1/botanical_glasshouse.glb`,
+    `${asset}3d/environments/refined-v6/hanok_market_courtyard.glb`,
     ...heroInputs,
     ...["Erika", "Robert", "Sendagaya_Shibu", "Rose", "Avatar_Orion"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
     // 재킷 파생판은 원본의 썸네일을 공유한다.
     ...heroIds.map((id) => `${asset}3d/characters/thumbnails/toonstudio-hero-v1/${id}.png`),
     ...["sample-vrm", "erika", "robert", "shion", "rose", "orion"].map((id) => `${asset}3d/characters/thumbnails/refined-v2/${id}.png`),
     `${asset}3d/sofa.glb`,
+    `${asset}3d/toonstudio-props/pottery-wheel.glb`,
     `${asset}studio/cc0-20260906/assets/polyhaven-outdoor-table-chair-set-01/outdoor_table_chair_set_01.glb`,
     `${asset}studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png`,
     `${asset}studio/cc0-20260906/assets/kenney-furniture/bed-single.glb`,
     `${asset}studio/cc0-20260906/previews/kenney-furniture-bed-single.png`,
+    ...[
+      "album-camera",
+      "cafe-handled-cup",
+      "caster-wheel-bench",
+      "ceramic-courier",
+      "ceramic-market",
+      "ceramic-workshop",
+      "city-photo-kiosk",
+      "clay-flower-vase",
+      "eclipse-key",
+      "gallery-runner",
+      "heroine-scribe",
+      "moon-bookcase",
+      "pottery-mentor",
+      "teahouse-porch",
+    ]
+      .flatMap((id) => ["glb", "json", "png"].map((ext) => `${asset}3d/toonstudio-props/workshop/${id}.${ext}`)),
+    `${asset}3d/toonstudio-props/workshop/workshop-greeting.png`,
     `${scenes}webtoon-scene-manifest.json`, ...scenePreviews,
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 141);
+  assert.equal(stageSet.size, 186);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -181,6 +201,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "/docs/benchmarks/toonstudio-global-competitor-device-benchmark-2026-11.md",
     "/docs/ir/toonstudio-ir-promo-differentiation-brief-2026-11.md",
   ];
+  const wearableInputs = [`${asset}3d/everyday_backpack.glb`];
+  const deskInputs = ["study-desk", "reading-lamp"].map((id) => `${asset}3d/toonstudio-props/reviewed-v1/${id}-mobile.glb`);
   const atelierInputs = [`${asset}atelier/`];
   const atelierSet = new Set(atelierInputs);
   const owned = {
@@ -198,13 +220,14 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       `${asset}studio/bundle-renders-v1/`, `${asset}studio/bundle-scenes-v1/`, `${asset}virtual-studio/bundle-decor-v1/`,
       ...foundationInputs,
       ...atelierInputs,
+      ...deskInputs,
       ...heroInputs,
       ...routeVisualInputs,
       ...foundationDocumentInputs,
     ],
-    "studio-editing": [],
+    "studio-editing": ["/tests/benchmarks/results/libmypaint-fullsize.json"],
     "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots, ...stageInputs],
-    "studio-character": [...[
+    "studio-character": [...wearableInputs, ...[
       "Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer",
       // 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈가 다른 몸에서 자세를 재는 회귀 입력이다.
       "Teddy", "Nightmare", "CoolRamen", "Witch", "Astronaut", "BluePixie", "Seed_san", "Avatar_Orion", "Erika", "Rose",
@@ -226,9 +249,9 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assertTrackedDocumentInputs(foundationDocumentInputs, { cwd: repoRoot });
   const isStageInput = (shard, path) => shard === "studio-3d" && stageSet.has(path);
   const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
-    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path);
-  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 93, 0, 3, 17]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136, 0, 3 + stageSet.size, 23]);
+    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path) && !deskInputs.includes(path) && !wearableInputs.includes(path);
+  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 93, 1, 3, 17]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136 + deskInputs.length, 1, 3 + stageSet.size, 23 + wearableInputs.length]);
   const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -241,8 +264,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   }
   const routeVisualDeclarations = declarations.filter((match) => routeVisualSet.has(match[2]));
   const foundationDocumentDeclarations = declarations.filter((match) => foundationDocumentSet.has(match[2]));
-  assert.equal(originalDeclarations.length, 126, "기존 선언과 가상 오피스 및 손발·천 회귀용 개별 VRM 입력을 보존합니다.");
-  assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 119, "기존에 공유하던 라이선스·VRM과 두 스냅샷 패턴을 반영한 경로 수입니다.");
+  assert.equal(originalDeclarations.length, 127, "브러시 품질 판정 자료와 기존 회귀 입력을 보존합니다.");
+  assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 120, "기존에 공유하던 라이선스·VRM과 두 스냅샷 패턴을 반영한 경로 수입니다.");
   assert.deepEqual(routeVisualDeclarations.map((match) => match[2]).sort(), [...routeVisualInputs].sort());
   assert.ok(routeVisualDeclarations.every((match) => match[1] === "studio-foundation"), "페이지 시각 입력은 foundation만 소유해야 합니다.");
   assert.deepEqual(foundationDocumentDeclarations.map((match) => match[2]).sort(), [...foundationDocumentInputs].sort());
@@ -250,11 +273,20 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const atelierDeclarations = declarations.filter((match) => atelierSet.has(match[2]));
   assert.deepEqual(atelierDeclarations.map((match) => match[2]), atelierInputs, "Atelier 예제 아트는 정확히 한 번 선언합니다.");
   assert.ok(atelierDeclarations.every((match) => match[1] === "studio-foundation"), "Atelier 예제 아트는 foundation만 소유합니다.");
-  const existing = declarations.filter((match) => !isStageInput(match[1], match[2]));
-  assert.equal(existing.length, 175, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
-  assert.equal(new Set(existing.map((match) => match[2])).size, 162, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
-  assert.equal(declarations.length, 175 + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 162 + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
+  for (const path of deskInputs) {
+    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-foundation"],
+      `책상 배치 검사는 모바일 소품을 foundation에 한 번씩만 받습니다. ${path}`);
+  }
+  for (const path of wearableInputs) {
+    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-character"],
+      `캐릭터가 착용한 소품은 해당 회귀에 한 번만 받습니다. ${path}`);
+  }
+  const existing = declarations.filter((match) => !isStageInput(match[1], match[2])
+    && !deskInputs.includes(match[2]) && !wearableInputs.includes(match[2]));
+  assert.equal(existing.length, 176, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
+  assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
+  assert.equal(declarations.length, 176 + deskInputs.length + wearableInputs.length + stageInputs.length);
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + deskInputs.length + wearableInputs.length + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }
@@ -286,12 +318,14 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
     "apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/unrelated.png",
     "apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/unrelated.glb",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
     "apps/web/public/assets/virtual-studio/studio-art-v11/unrelated-large.webp",
     "apps/web/public/assets/3d/environments/coast-v1/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.glb",
+    "apps/web/public/assets/3d/environments/refined-v6/unrelated.glb",
     "apps/web/public/assets/3d/environments/bundle-v1/unrelated-large.glb"];
   const unrelatedDocuments = ["docs/third-party/unrelated.md", "docs/adr/9999-unrelated.md", "docs/unrelated/large.bin"];
   try {

@@ -313,6 +313,18 @@ const NATIVE_LEDGER_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
         b"",
     ),
     (
+        "/api/community/participation",
+        "GET",
+        "/api/community/participation/status",
+        b"",
+    ),
+    (
+        "/api/admin/community-participation",
+        "GET",
+        "/api/admin/community-participation",
+        b"",
+    ),
+    (
         "/api/admin/trash/purge-expired",
         "POST",
         "/api/admin/trash/purge-expired",
@@ -346,7 +358,7 @@ const NATIVE_LEDGER_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
     ),
 ];
 
-/// `(prefix_key, method, concrete_endpoint, body)` — `POSTGRES_OWNED_PREFIXES` 20개 전체 매핑.
+/// `(prefix_key, method, concrete_endpoint, body)` — `POSTGRES_OWNED_PREFIXES` 22개 전체 매핑.
 const POSTGRES_OWNED_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
     ("/api/auth/sso", "GET", "/api/auth/sso/discover", b""),
     (
@@ -388,6 +400,12 @@ const POSTGRES_OWNED_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
         "/api/creator/uploads",
         b"{}",
     ),
+    (
+        "/api/creator/analytics",
+        "GET",
+        "/api/creator/analytics?period=30d",
+        b"",
+    ),
     ("/api/creator", "GET", "/api/creator/works", b""),
     ("/api/config", "GET", "/api/config", b""),
     (
@@ -415,6 +433,7 @@ const POSTGRES_OWNED_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
         "/api/analytics/traffic/page-view",
         b"{}",
     ),
+    ("/api/og", "GET", "/api/og", b""),
     ("/api/me", "GET", "/api/me", b""),
     ("/api/feedback", "GET", "/api/feedback/posts", b""),
     (
@@ -422,6 +441,12 @@ const POSTGRES_OWNED_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
         "POST",
         "/api/business/inquiries",
         b"{}",
+    ),
+    (
+        "/api/admin/business-inquiries",
+        "GET",
+        "/api/admin/business-inquiries",
+        b"",
     ),
 ];
 

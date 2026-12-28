@@ -5,15 +5,23 @@ use serde_json::{json, Value};
 use std::collections::HashSet;
 
 use super::super::CoreState;
+use super::pg17_shared::{
+    map_pg_rw_err, require_pg_pool, with_no_store_err, CREATOR_DOMAIN,
+};
 use super::{
     load_work_access, load_work_full_snapshot, parse_json_body, private_no_store_json,
     require_auth_forbidden,
 };
 use crate::crypto::{
-    base64url_encode, format_iso8601_utc, hmac_sha256, random_uuid_v4, unix_timestamp_ms,
+    base64url_encode, format_iso8601_utc, hmac_sha256, parse_iso8601_ms, random_uuid_v4,
+    unix_timestamp_ms, Sha256Hasher,
 };
 use crate::http_types::{HttpRequest, HttpResponse};
+use crate::pg_rw::creator::{draft_rooms as pg_draft, works_and_revisions as pg_works};
+use crate::pg_rw::PgRwError;
 use crate::realtime::ws::handshake::{base64_std_encode, sha1_digest};
+use crate::routes::shared_rate_limit::{RateLimitDecision, RateLimitGroup, RateLimitPolicy};
+use crate::routes::studio_stroke_access;
 use crate::security_middleware::{session_cookie_name, ApiError, AuthSource, RequestContext};
 
 const MAX_OWNER_RECEIPT_AGE_MS: u64 = 5 * 60 * 1_000;
@@ -35,6 +43,8 @@ pub(super) fn issue_offline_owner_receipt(
 ) -> Result<HttpResponse, ApiError> {
     let vary = "Cookie, Authorization, X-Api-Key, X-User-Id, X-Studio-Reader-Capabilities";
     let with_guard_headers = |mut err: ApiError| {
+        err.headers
+            .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control") && !k.eq_ignore_ascii_case("vary"));
         err.headers.push((
             "Cache-Control".into(),
             "private, no-store, max-age=0".into(),
@@ -83,13 +93,62 @@ pub(super) fn issue_offline_owner_receipt(
     let principal = ctx.auth_user.as_ref().ok_or_else(|| {
         with_guard_headers(ApiError::unauthorized(None, "로그인 세션을 확인해 주세요."))
     })?;
-    let work = load_work_full_snapshot(state, work_id, Some(&principal.user_id))?
-        .ok_or_else(|| with_guard_headers(ApiError::not_found("작품을 찾을 수 없어요.")))?;
-    if work.owner_id != principal.user_id || work.access.role != Some("owner") {
-        return Err(with_guard_headers(ApiError::forbidden(
-            "원고 소유자만 기기 사본을 열 수 있어요.",
-        )));
-    }
+    let (owner_id, revision, draft_expires_at_ms) =
+        if state.config.is_pg17_domain_enabled(CREATOR_DOMAIN) {
+            let pool = require_pg_pool(state).map_err(with_guard_headers)?;
+            let work = pg_works::get_work_detail(pool, work_id, Some(&principal.user_id))
+                .map_err(|err| with_guard_headers(map_pg_rw_err(err)))?;
+            if work.get("deletedAt").is_some_and(|v| !v.is_null()) {
+                return Err(with_guard_headers(ApiError::not_found(
+                    "작품을 찾을 수 없어요.",
+                )));
+            }
+            let owner = work
+                .get("userId")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            if owner != principal.user_id {
+                return Err(with_guard_headers(ApiError::forbidden(
+                    "원고 소유자만 기기 사본을 열 수 있어요.",
+                )));
+            }
+            let rev = work
+                .get("revision")
+                .and_then(Value::as_u64)
+                .unwrap_or(1);
+            let draft_exp = match pg_draft::get_draft_room_by_work(pool, &principal.user_id, work_id)
+            {
+                Ok(room) => {
+                    if room.get("status").and_then(Value::as_str) == Some("promoted") {
+                        None
+                    } else {
+                        room.get("expiresAt")
+                            .and_then(Value::as_str)
+                            .and_then(parse_iso8601_ms)
+                            .filter(|&ms| ms > 0)
+                            .map(|ms| ms as u64)
+                            .or(Some(0))
+                    }
+                }
+                Err(PgRwError::NotFound(_)) => None,
+                Err(err) => return Err(with_guard_headers(map_pg_rw_err(err))),
+            };
+            (owner, rev, draft_exp)
+        } else {
+            let work = load_work_full_snapshot(state, work_id, Some(&principal.user_id))?
+                .ok_or_else(|| with_guard_headers(ApiError::not_found("작품을 찾을 수 없어요.")))?;
+            if work.owner_id != principal.user_id || work.access.role != Some("owner") {
+                return Err(with_guard_headers(ApiError::forbidden(
+                    "원고 소유자만 기기 사본을 열 수 있어요.",
+                )));
+            }
+            (
+                work.owner_id,
+                work.team_doc_revision.max(work.current_revision),
+                work.draft_expires_at_ms,
+            )
+        };
     let now_ms = unix_timestamp_ms();
     if principal.expires_at_ms <= now_ms {
         return Err(with_guard_headers(ApiError::unauthorized(
@@ -100,8 +159,8 @@ pub(super) fn issue_offline_owner_receipt(
     let cap_ms = now_ms
         .saturating_add(MAX_OWNER_RECEIPT_AGE_MS)
         .min(principal.expires_at_ms)
-        .min(work.draft_expires_at_ms.unwrap_or(u64::MAX));
-    if cap_ms <= now_ms {
+        .min(draft_expires_at_ms.unwrap_or(u64::MAX));
+    if cap_ms <= now_ms || owner_id != principal.user_id {
         return Err(with_guard_headers(ApiError::forbidden(
             "원고 열람 시간이 만료됐어요.",
         )));
@@ -110,7 +169,7 @@ pub(super) fn issue_offline_owner_receipt(
     let body = json!({
         "userId": principal.user_id,
         "workId": work_id,
-        "revision": work.team_doc_revision.max(work.current_revision),
+        "revision": revision,
         "expiresAt": cap_ms,
     });
     let mut res = HttpResponse::json(200, &body);
@@ -129,29 +188,34 @@ pub(super) fn issue_studio_live_auth_ticket(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     if ctx.auth_source != Some(AuthSource::Cookie) {
-        return Err(ApiError::unauthorized(None, "로그인이 필요해요."));
+        return Err(with_no_store_err(ApiError::unauthorized(
+            None,
+            "로그인이 필요해요.",
+        )));
     }
     let principal = ctx
         .auth_user
         .as_ref()
-        .ok_or_else(|| ApiError::unauthorized(None, "로그인이 필요해요."))?;
-    let parsed = parse_json_body(req)?;
-    let obj = parsed
-        .as_object()
-        .ok_or_else(|| ApiError::bad_request("티켓 요청 형식을 확인해 주세요."))?;
+        .ok_or_else(|| with_no_store_err(ApiError::unauthorized(None, "로그인이 필요해요.")))?;
+    let parsed = parse_json_body(req).map_err(with_no_store_err)?;
+    let obj = parsed.as_object().ok_or_else(|| {
+        with_no_store_err(ApiError::bad_request("티켓 요청 형식을 확인해 주세요."))
+    })?;
     if obj.len() != 1 || obj.get("version").and_then(Value::as_i64) != Some(1) {
-        return Err(ApiError::bad_request("지원하지 않는 티켓 버전이에요."));
+        return Err(with_no_store_err(ApiError::bad_request(
+            "지원하지 않는 티켓 버전이에요.",
+        )));
     }
     let now_ms = unix_timestamp_ms();
     let unavailable = || {
-        ApiError::new(
+        with_no_store_err(ApiError::new(
             503,
             json!({
                 "statusCode": 503,
                 "error": "Service Unavailable",
                 "message": "실시간 팀 연결 정보를 발급할 수 없어요.",
             }),
-        )
+        ))
     };
     if principal.user_id.is_empty()
         || principal.user_id.len() > 512
@@ -340,7 +404,23 @@ pub(super) fn build_ice_policy_with_env<F: Fn(&str) -> Option<String>>(
             "turnQuotaGuard": guard,
         });
     }
-    let secret = valid_secret.unwrap();
+    let Some(secret) = valid_secret else {
+        let mut fallback_guard = guard;
+        fallback_guard["turnAllowed"] = json!(false);
+        fallback_guard["downgradedToStun"] = json!(true);
+        fallback_guard["ttlClampedSeconds"] = json!(0);
+        fallback_guard["reason"] = json!("turn-downgraded-invalid-config");
+        return json!({
+            "version": 1,
+            "mode": "stun",
+            "transportPolicy": "all",
+            "iceServers": [{ "urls": stun_urls }],
+            "issuedAt": issued_at,
+            "expiresAt": Value::Null,
+            "ttlSeconds": 0,
+            "turnQuotaGuard": fallback_guard,
+        });
+    };
     let expires_secs = issued_secs + eff_ttl;
     let scope_mac = hmac_sha256(
         secret.as_bytes(),
@@ -375,41 +455,92 @@ pub(super) fn issue_ice_policy(
     media_kind: &str,
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
-    let user_id = require_auth_forbidden(ctx)?;
+    let user_id = require_auth_forbidden(ctx).map_err(with_no_store_err)?;
     let now_ms = unix_timestamp_ms();
     let prefix = if media_kind == "screen-share" {
         "studio-screen-ice"
     } else {
         "studio-voice-ice"
     };
-    if !state
-        .storage
-        .check_rate_limit(&format!("{prefix}:user:{user_id}"), 60, 3_600_000, now_ms)
-        || !state.storage.check_rate_limit(
-            &format!("{prefix}:work:{user_id}:{work_id}"),
-            12,
-            60_000,
-            now_ms,
-        )
-    {
-        return Err(ApiError::new(
+    let pg17_active = studio_stroke_access::is_pg17_stroke_access_active(&state.config);
+    let rate_ok = if pg17_active {
+        let hash_bucket = |raw: &str| {
+            let mut h = Sha256Hasher::new();
+            h.update(b"creator-ice-rl:");
+            h.update(raw.as_bytes());
+            h.finalize()
+        };
+        let user_ok = matches!(
+            state.rate_limiter.check_prepared(
+                RateLimitPolicy {
+                    group: RateLimitGroup::Read,
+                    limit: 60,
+                },
+                hash_bucket(&format!("{prefix}:user:{user_id}")),
+                now_ms,
+            ),
+            RateLimitDecision::Allowed
+        );
+        let work_ok = matches!(
+            state.rate_limiter.check_prepared(
+                RateLimitPolicy {
+                    group: RateLimitGroup::Read,
+                    limit: 12,
+                },
+                hash_bucket(&format!("{prefix}:work:{user_id}:{work_id}")),
+                now_ms,
+            ),
+            RateLimitDecision::Allowed
+        );
+        user_ok && work_ok
+    } else {
+        state
+            .storage
+            .check_rate_limit(&format!("{prefix}:user:{user_id}"), 60, 3_600_000, now_ms)
+            && state.storage.check_rate_limit(
+                &format!("{prefix}:work:{user_id}:{work_id}"),
+                12,
+                60_000,
+                now_ms,
+            )
+    };
+    if !rate_ok {
+        return Err(with_no_store_err(ApiError::new(
             429,
             json!({
                 "statusCode": 429,
                 "error": "Too Many Requests",
                 "message": "연결 설정 요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.",
             }),
-        ));
+        )));
     }
-    let work = load_work_access(state, work_id, Some(user_id))?
-        .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
-    if !work.access.view {
-        let msg = if media_kind == "screen-share" {
-            "이 작품의 화면 공유를 볼 권한이 없어요."
-        } else {
-            "이 작품의 음성 대화에 참여할 권한이 없어요."
-        };
-        return Err(ApiError::forbidden(msg));
+    if pg17_active {
+        studio_stroke_access::require_access_for_state(state, user_id, work_id, false).map_err(
+            |err| {
+                if err.status == 403 {
+                    let msg = if media_kind == "screen-share" {
+                        "이 작품의 화면 공유를 볼 권한이 없어요."
+                    } else {
+                        "이 작품의 음성 대화에 참여할 권한이 없어요."
+                    };
+                    with_no_store_err(ApiError::forbidden(msg))
+                } else {
+                    with_no_store_err(err)
+                }
+            },
+        )?;
+    } else {
+        let work = load_work_access(state, work_id, Some(user_id))
+            .map_err(with_no_store_err)?
+            .ok_or_else(|| with_no_store_err(ApiError::not_found("작품을 찾을 수 없어요.")))?;
+        if !work.access.view {
+            let msg = if media_kind == "screen-share" {
+                "이 작품의 화면 공유를 볼 권한이 없어요."
+            } else {
+                "이 작품의 음성 대화에 참여할 권한이 없어요."
+            };
+            return Err(with_no_store_err(ApiError::forbidden(msg)));
+        }
     }
     let policy = build_ice_policy_with_env(user_id, work_id, media_kind, now_ms, |k| {
         std::env::var(k).ok()

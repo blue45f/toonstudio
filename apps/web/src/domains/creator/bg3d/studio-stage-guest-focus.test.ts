@@ -1,4 +1,4 @@
-import { Group, MathUtils, Mesh, Quaternion, Vector3 } from "three";
+import { Group, MathUtils, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -15,10 +15,6 @@ describe("세 사람의 주연 보기", () => {
     const entry = findStudioStageActorCatalogEntry(option.id);
     if (!entry?.defaultHeightMeters) throw new Error(option.id);
     const { root } = await loadStageMesh(entry.assetUrl);
-    let triangles = 0;
-    root.traverse(node => {
-      if (node instanceof Mesh) triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count) / 3;
-    });
     const normalizationScale = computeAutoFitScale(measureBg3dObjectSize(root));
     root.scale.setScalar(normalizationScale);
     const rig = createStudioBg3dThreePoseController(root);
@@ -53,7 +49,7 @@ describe("세 사람의 주연 보기", () => {
       expect(facing.pose?.joints.filter(j => fingers.has(j.jointKey))).toHaveLength(30);
       expect(facing.pose?.joints.filter(j => !turns.has(j.jointKey)))
         .toEqual(standing.pose?.joints.filter(j => !turns.has(j.jointKey)));
-      const [saved] = reopenStageActors([facing], [{ ...entry, triangles }]);
+      const [saved] = reopenStageActors([facing], [entry]);
       if (!saved) throw new Error("배역을 다시 열 수 없습니다.");
       expect(saved.position).toEqual(standing.position);
       expect(saved.rotation).toEqual([0, expect.closeTo(standing.rotation[1], 10), 0]);

@@ -73,6 +73,23 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(nav).getByRole("link", { name: "작업 홈" }).getAttribute("href")).toBe("/home?project=project+1");
   });
 
+  it("레일과 모바일 탭은 3대 창작 여정 그룹(draw·series-team·assets-learn) 속성을 붙인다", () => {
+    const desktop = renderAt("/production");
+    expect(desktop.container.querySelector(".workspace-nav-rail")?.getAttribute("data-journey-group")).toBe("series-team");
+    const desktopLinks = within(screen.getByRole("navigation", { name: "주 메뉴" })).getAllByRole("link");
+    expect(desktopLinks.map((el) => el.getAttribute("data-journey-group"))).toEqual([
+      "draw", "draw", "series-team", "assets-learn", "series-team",
+    ]);
+    desktop.unmount();
+
+    stubPhoneViewport();
+    renderAt("/studio");
+    const phoneLinks = within(screen.getByRole("navigation", { name: "주 메뉴" })).getAllByRole("link");
+    expect(phoneLinks.map((el) => el.getAttribute("data-journey-group"))).toEqual([
+      "draw", "draw", "draw", "series-team", null,
+    ]);
+  });
+
   it("레일 다섯 칸 전원에 래스터 이미지 대신 단일 규격 선 아이콘(svg)을 렌더링한다", () => {
     const view = renderAt("/home");
     expect(view.container.querySelectorAll("img")).toHaveLength(0);

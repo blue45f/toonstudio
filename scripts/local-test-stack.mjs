@@ -283,25 +283,33 @@ export async function probeOk(url, timeoutMs = 3000) {
 }
 
 export function runCapture(command, args, options = {}) {
-  const { timeoutMs = 0, ...spawnOptions } = options;
+  const { timeoutMs = 0, terminateGraceMs = 0, ...spawnOptions } = options;
   return new Promise((resolve) => {
     const child = spawn(command, args, { ...spawnOptions, stdio: ["ignore", "pipe", "pipe"] });
-    let stdout = "";
-    let stderr = "";
-    let timedOut = false;
+    let stdout = "", stderr = "", timedOut = false, graceTimer = null;
+    const sendSignal = (sig) => {
+      if (spawnOptions.detached && typeof child.pid === "number" && child.pid > 0) {
+        try { process.kill(-child.pid, sig); return; } catch { /* 폴백 */ }
+      }
+      try { child.kill(sig); } catch { /* 이미 종료 */ }
+    };
     const timer = timeoutMs > 0
-      ? setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeoutMs)
+      ? setTimeout(() => {
+          timedOut = true;
+          if (terminateGraceMs > 0) {
+            sendSignal("SIGTERM");
+            graceTimer = setTimeout(() => sendSignal("SIGKILL"), terminateGraceMs);
+            graceTimer.unref?.();
+          } else sendSignal("SIGKILL");
+        }, timeoutMs)
       : null;
+    const clearTimers = () => { if (timer) clearTimeout(timer); if (graceTimer) clearTimeout(graceTimer); };
     child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
     child.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
-    child.on("error", (error) => {
-      if (timer) clearTimeout(timer);
-      resolve({ ok: false, code: null, stdout, stderr: String(error) });
-    });
+    child.on("error", (error) => { clearTimers(); resolve({ ok: false, code: null, stdout, stderr: String(error) }); });
     child.on("close", (code) => {
-      if (timer) clearTimeout(timer);
-      if (timedOut) resolve({ ok: false, code, stdout, stderr: `${stderr}\n(timed out after ${timeoutMs}ms)` });
-      else resolve({ ok: code === 0, code, stdout, stderr });
+      clearTimers();
+      resolve(timedOut ? { ok: false, code, stdout, stderr: `${stderr}\n(timed out after ${timeoutMs}ms)` } : { ok: code === 0, code, stdout, stderr });
     });
   });
 }

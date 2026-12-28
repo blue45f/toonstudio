@@ -41,6 +41,8 @@ describe("CutsRewardsPage 정산 구분 필터·URL 동기화·명세 요약 복
     );
 
     await screen.findByRole("region", { name: "정산 요약" });
+    // 저장소 복원 전에 빈 정산 요약이 먼저 표시될 수 있다.
+    await screen.findByText("클립별 내역");
     openMenu("더보기");
     expect(screen.getByRole("menuitem", { name: "정산 명세 CSV 저장" }).getAttribute("aria-disabled")).toBeNull();
     fireEvent.click(screen.getByRole("menuitem", { name: "정산 요약 복사" }));

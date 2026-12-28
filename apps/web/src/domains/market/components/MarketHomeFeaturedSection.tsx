@@ -1,11 +1,12 @@
-import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
-import type { CSSProperties } from "react";
+import { ArrowRight, Check, ChevronDown, ShieldCheck, type LucideIcon } from "lucide-react";
+import { isValidElement, type CSSProperties, type ReactElement } from "react";
 
 import { MarketKindTiles } from "./MarketKindTiles";
 import { MarketResourceCard } from "./MarketResourceCard";
 import { MARKET_KIND_TILES, MARKET_RIGHTS_MARKS, marketKindTileHref } from "../models/market-kind-tiles";
 import type { MarketRightsFilterId } from "../pages/market-home-csv";
 
+import { ActionableEmptyState, type ActionableEmptyStateAction } from "@/shared/components/ActionableEmptyState";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -56,12 +57,21 @@ const DISCLOSURE_SUMMARY_CLASS =
 const FILTER_PILL_BASE =
   "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]";
 
+const SECONDARY_OUTLINE_ACTION_CLASS =
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-card px-4 py-2 text-sm font-semibold text-fg no-underline transition-colors duration-150 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]";
+
 interface MarketHomeDecisionBarProps {
   readonly browseHref: string;
+  readonly commercialOnly: boolean;
+  readonly onToggleCommercialOnly: () => void;
 }
 
-/** 첫 화면 1결정: 투명한 정렬 원칙과 단일 주 행동 버튼만 먼저 보여 준다. */
-export function MarketHomeDecisionBar({ browseHref }: MarketHomeDecisionBarProps) {
+/** 첫 화면 1결정: 투명한 정렬 원칙, 1-클릭 상업 이용 필터 칩, 단일 주 행동 버튼을 함께 보여 준다. */
+export function MarketHomeDecisionBar({
+  browseHref,
+  commercialOnly,
+  onToggleCommercialOnly,
+}: MarketHomeDecisionBarProps) {
   const t = useBilingual("MarketHomePage");
   return (
     <div
@@ -80,14 +90,86 @@ export function MarketHomeDecisionBar({ browseHref }: MarketHomeDecisionBarProps
           )}
         </span>
       </p>
+      <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+        <button
+          type="button"
+          data-testid="market-commercial-only-toggle"
+          aria-pressed={commercialOnly}
+          onClick={onToggleCommercialOnly}
+          className={`${FILTER_PILL_BASE} cursor-pointer ${
+            commercialOnly
+              ? "border-accent bg-accent-soft text-fg"
+              : "border-line-strong bg-panel text-fg hover:border-accent hover:text-accent"
+          }`}
+        >
+          {commercialOnly ? (
+            <Check size={15} aria-hidden="true" className="shrink-0 text-accent" />
+          ) : (
+            <ShieldCheck size={15} aria-hidden="true" className="shrink-0 text-fg-2" />
+          )}
+          <span>{t("상업 이용 가능만", "Commercial use only")}</span>
+        </button>
+        <Link
+          href={browseHref}
+          data-testid="market-primary-cta"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+        >
+          <span>{t("전체 소재 둘러보기", "Browse all materials")}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export interface MarketDrawerNoticeProps {
+  readonly icon: LucideIcon;
+  readonly title: string;
+  readonly description: string;
+  readonly primary: ActionableEmptyStateAction | ReactElement;
+  readonly role?: "status" | "alert";
+  readonly busy?: boolean;
+  readonly testId?: string;
+}
+
+/** 대기·오프라인·오류·빈 서랍 상태를 차가운 빈 네모 대신 소재 서랍 삽화 한 장으로 안내한다. */
+export function MarketDrawerNotice({
+  icon,
+  title,
+  description,
+  primary,
+  role,
+  busy,
+  testId,
+}: MarketDrawerNoticeProps) {
+  const resolvedPrimary =
+    !isValidElement(primary) && "href" in primary ? (
       <Link
-        href={browseHref}
-        data-testid="market-primary-cta"
-        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+        href={primary.href}
+        data-market-action-variant="secondary-outline"
+        className={SECONDARY_OUTLINE_ACTION_CLASS}
       >
-        <span>{t("전체 소재 둘러보기", "Browse all materials")}</span>
-        <ArrowRight size={16} aria-hidden="true" />
+        {primary.label}
       </Link>
+    ) : (
+      primary
+    );
+
+  return (
+    <div
+      role={role}
+      aria-busy={busy || undefined}
+      data-testid={testId}
+      className="mt-4"
+    >
+      <ActionableEmptyState
+        art="market"
+        imageLoading="eager"
+        icon={icon}
+        title={title}
+        description={description}
+        primary={resolvedPrimary}
+      />
     </div>
   );
 }
@@ -255,7 +337,7 @@ export function MarketHomeSecondaryDisclosures({
               type="button"
               aria-pressed={!hasFilters}
               onClick={onClearAll}
-              className={`${FILTER_PILL_BASE} ${!hasFilters ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-fg hover:border-accent"}`}
+              className={`${FILTER_PILL_BASE} ${!hasFilters ? "border-accent bg-accent-soft text-fg" : "border-line bg-raised text-fg hover:border-accent"}`}
             >
               {t("전체", "All")}
             </button>
@@ -267,7 +349,7 @@ export function MarketHomeSecondaryDisclosures({
                   type="button"
                   aria-pressed={pressed}
                   onClick={() => onRights(pressed ? "all" : mark.id)}
-                  className={`${FILTER_PILL_BASE} ${pressed ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-fg hover:border-accent"}`}
+                  className={`${FILTER_PILL_BASE} ${pressed ? "border-accent bg-accent-soft text-fg" : "border-line bg-raised text-fg hover:border-accent"}`}
                 >
                   {t(mark.ko, mark.en)}
                 </button>
@@ -281,7 +363,7 @@ export function MarketHomeSecondaryDisclosures({
                   type="button"
                   aria-pressed={pressed}
                   onClick={() => onPreset(pressed ? "all" : preset.id)}
-                  className={`${FILTER_PILL_BASE} ${pressed ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-fg hover:border-accent"}`}
+                  className={`${FILTER_PILL_BASE} ${pressed ? "border-accent bg-accent-soft text-fg" : "border-line bg-raised text-fg hover:border-accent"}`}
                 >
                   {t(preset.ko, preset.en)}
                 </button>

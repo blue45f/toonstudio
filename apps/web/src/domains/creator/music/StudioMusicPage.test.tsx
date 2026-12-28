@@ -483,4 +483,57 @@ describe("music workspace rendered recovery and route regression", () => {
     revokeUrl.mockClear(); view.unmount();
     expect(revokeUrl).toHaveBeenCalledWith("blob:music-ui-test");
   });
+
+  it("disables prompt-affecting inputs during lyricsBusy while keeping cancelLyrics clickable", async () => {
+    const gate = deferred<{ ok: true; data: { content: string; provider: string; model: string } }>();
+    mocks.lyrics.mockReturnValueOnce(gate.promise);
+    render(<Harness />); await ready(); fillBrief();
+
+    fireEvent.click(screen.getByRole("button", { name: "장면으로 AI 가사 초안" }));
+    const cancelBtn = await screen.findByRole("button", { name: "가사 생성 취소" });
+    expect(cancelBtn).toHaveProperty("disabled", false);
+    expect(screen.getByLabelText(/직접 작성한 가사 또는 AI 초안/u).matches(":disabled")).toBe(true);
+    expect(consent().matches(":disabled")).toBe(true);
+    expect(screen.getByLabelText("장면 설명").matches(":disabled")).toBe(true);
+    expect(screen.getByLabelText("음악 제목").matches(":disabled")).toBe(true);
+
+    const signal = mocks.lyrics.mock.calls[0]?.[2] as AbortSignal;
+    fireEvent.click(cancelBtn);
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      gate.resolve({ ok: true, data: { content: "[Verse]\n늦게 온 가사", provider: "gemini", model: "gemini-test" } });
+    });
+    expect(screen.getByLabelText(/직접 작성한 가사 또는 AI 초안/u).matches(":disabled")).toBe(false);
+    expect(screen.getByLabelText(/직접 작성한 가사 또는 AI 초안/u)).toHaveProperty("value", "[Verse] 다시 만난 밤\n[Chorus] 우리의 페이지를 열어");
+  });
+
+  it("does not overwrite concurrent brief changes when generateLyrics resolves late", async () => {
+    const saved = output();
+    mocks.load.mockResolvedValue([{
+      ...saved,
+      metadata: {
+        ...saved.metadata,
+        brief: { ...saved.metadata.brief, vocals: true, lyrics: "기존 저장된 가사" },
+      },
+    }]);
+    const gate = deferred<{ ok: true; data: { content: string; provider: string; model: string } }>();
+    mocks.lyrics.mockReturnValueOnce(gate.promise);
+    render(<Harness />); await ready(); fillBrief();
+
+    fireEvent.click(screen.getByRole("button", { name: "장면으로 AI 가사 초안" }));
+    await waitFor(() => expect(mocks.lyrics).toHaveBeenCalledTimes(1));
+
+    // Reuse a saved track while lyrics generation is in-flight, changing the brief concurrently.
+    step("듣기");
+    fireEvent.click(screen.getByRole("button", { name: "설정 다시 사용" }));
+    expect(screen.getByLabelText("음악 제목")).toHaveProperty("value", "저장된 음악 1");
+
+    await act(async () => {
+      gate.resolve({ ok: true, data: { content: "[Verse]\n덮어쓰면 안 되는 가사", provider: "gemini", model: "gemini-test" } });
+    });
+
+    step("만들기");
+    expect(screen.getByLabelText(/직접 작성한 가사 또는 AI 초안/u)).toHaveProperty("value", "기존 저장된 가사");
+    expect(screen.getByText(/기존 입력을 유지했어요/u)).toBeTruthy();
+  });
 });

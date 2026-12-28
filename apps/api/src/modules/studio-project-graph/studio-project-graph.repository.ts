@@ -1962,8 +1962,8 @@ export class StudioProjectGraphRepository {
       await client.query("BEGIN");
       // Every comment mutation takes the review lock first, matching decisions and creation.
       // Otherwise reopening a required note can race approval and alter decided history.
-      const reviewResult = await client.query<{ status: StudioReviewSummaryRecord["status"] }>(
-        `SELECT review.status FROM studio_review review
+      const reviewResult = await client.query<{ status: StudioReviewSummaryRecord["status"]; revisionId: string }>(
+        `SELECT review.status, review."revisionId" AS "revisionId" FROM studio_review review
          JOIN studio_review_comment comment ON comment."reviewId" = review.id
          WHERE comment.id = $1 FOR UPDATE OF review`,
         [commentId],
@@ -1994,11 +1994,7 @@ export class StudioProjectGraphRepository {
       );
       const comment = commentResult.rows[0];
       if (!comment) throw new StudioProjectNotFoundError("comment");
-      const accessResult = await loadArtifactAccess(
-        client,
-        actorUserId,
-        comment.artifactId,
-      );
+      const accessResult = await loadArtifactAccess(client, actorUserId, comment.artifactId);
       if (!accessResult) throw new StudioProjectNotFoundError("artifact");
       assertAccess(accessResult.access, "edit");
       if (input.resolutionSourceRef) {
@@ -2034,29 +2030,29 @@ export class StudioProjectGraphRepository {
         };
       }
       if (!["open", "changes-requested"].includes(review.status)) {
-        throw new StudioRepositoryInvariantError(
-          "review_already_decided",
-          "comment resolutions cannot change a terminal review",
-        );
+        throw new StudioRepositoryInvariantError("review_already_decided", "comment resolutions cannot change a terminal review");
       }
       if (["resolved", "dismissed"].includes(comment.status)) {
-        throw new StudioRepositoryInvariantError(
-          "review_comment_already_resolved",
-          "reopen a resolved comment before changing its resolution",
-        );
+        throw new StudioRepositoryInvariantError("review_comment_already_resolved", "reopen a resolved comment before changing its resolution");
       }
-      const resolution = await client.query<{ kind: string }>(
-        `SELECT kind FROM studio_revision
-         WHERE id = $1 AND "artifactId" = $2`,
-        [input.resolutionRevisionId, comment.artifactId],
+      const resolution = await client.query<{ kind: string; isReviewAncestor: boolean }>(
+        `WITH RECURSIVE ancestors(id) AS (
+           SELECT $3::text
+           UNION
+           SELECT parent."parentRevisionId" FROM studio_revision_parent parent
+           JOIN ancestors ON parent."revisionId" = ancestors.id
+         )
+         SELECT revision.kind, EXISTS(SELECT 1 FROM ancestors WHERE id = $1) AS "isReviewAncestor"
+         FROM studio_revision revision WHERE revision.id = $1 AND revision."artifactId" = $2`,
+        [input.resolutionRevisionId, comment.artifactId, review.revisionId],
       );
-      const resolutionKind = resolution.rows[0]?.kind;
-      if (!resolutionKind) throw new StudioProjectNotFoundError("revision");
-      if (!["autosave", "checkpoint", "submission", "approved"].includes(resolutionKind)) {
-        throw new StudioRepositoryInvariantError(
-          "review_resolution_revision_kind",
-          "a comment resolution must point to an editable or approved revision",
-        );
+      const resolutionRow = resolution.rows[0];
+      if (!resolutionRow) throw new StudioProjectNotFoundError("revision");
+      if (resolutionRow.isReviewAncestor) {
+        throw new StudioRepositoryInvariantError("review_resolution_source_mismatch", "resolution revision cannot equal or precede the reviewed revision");
+      }
+      if (!["autosave", "checkpoint", "submission", "approved"].includes(resolutionRow.kind)) {
+        throw new StudioRepositoryInvariantError("review_resolution_revision_kind", "a comment resolution must point to an editable or approved revision");
       }
       const updated = await client.query<{
         status: StudioReviewCommentRecord["status"];

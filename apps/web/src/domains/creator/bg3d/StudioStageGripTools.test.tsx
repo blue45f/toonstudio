@@ -52,7 +52,7 @@ describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", (
     expect(screen.getByRole("button", { name: "아이스 커피 추가 · 오른손에 들기" })).toBe(coffee);
     const bouquet = screen.getByTestId("stage-grip-webtoon-peony-bouquet");
     expect(screen.getByRole("button", { name: "작약 꽃다발 추가 · 오른손에 들기" })).toBe(bouquet);
-    expect(panel.querySelectorAll("img")).toHaveLength(4);
+    expect(panel.querySelectorAll("img")).toHaveLength(5);
     const photo = phone.querySelector("img");
     if (!photo) throw new Error("휴대폰 사진이 빠졌어요.");
     expect(photo.getAttribute("src")).toBe("/assets/3d/webtoon-scenes/catalog/" + entry.id + ".webp");
@@ -81,6 +81,23 @@ describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", (
     }]);
   });
 
+  it.each([["왼손", "left"], ["오른손", "right"]] as const)("%s으로 가방을 들고 사진이 없어도 이름과 동작이 남는다", (label, hand) => {
+    const { props, actor } = setup();
+    render(<StudioStageGripTools {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    const card = screen.getByRole("button", { name: `가죽 공구 가방 추가 · ${label}에 들기` });
+    const photo = card.querySelector("img");
+    if (!photo) throw new Error("가방 사진이 빠졌어요.");
+    expect(photo.getAttribute("src")).toBe("/assets/3d/toonstudio-props/workshop/ceramic-courier.png");
+    fireEvent.error(photo);
+    expect(card.textContent).toContain("가방");
+    fireEvent.click(card);
+    expect(props.onAdd.mock.calls[0][1]).toMatchObject([{
+      entry: { id: "ceramic-courier", rightsLicenseTier: "CC BY 4.0" },
+      gripTarget: { actorId: actor.id, actorModelId: actor.modelId, hand, assetId: "ceramic-courier" },
+    }]);
+  });
+
   it("왼손에 꽃다발을 추가하고 실제 손잡이 위치를 전달한다", () => {
     const { props, actor } = setup();
     render(<StudioStageGripTools {...props} />);
@@ -96,6 +113,68 @@ describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", (
     expect(current?.()).toBe(true);
     props.h.selectedIdsRef.current.clear();
     expect(current?.()).toBe(false);
+  });
+
+  it("포즈 강도가 낮으면 새 소품과 장면 소품을 모두 막고 적용 강도 100%에서 다시 허용한다", () => {
+    const { props, actor, models, prop, h } = setup();
+    const pose = { enabled: true, weight: 0.5, joints: [] };
+    const posed = { ...actor, pose };
+    models[0] = posed;
+    models.push(prop);
+    const panel = render(<StudioStageGripTools {...props} />);
+    const hint = screen.getByRole("status");
+    expect(hint.textContent).toMatch(/정밀 편집.*세부.*레이어 적용.*100%/u);
+    const left = screen.getByRole("button", { name: "왼손" });
+    expect(left.getAttribute("aria-describedby")).toBe(hint.id);
+    fireEvent.click(left);
+    const card = screen.getByRole("button", { name: "휴대폰 추가 · 왼손에 들기" });
+    fireEvent.click(screen.getByText("장면에 있는 소품 들기"));
+    const existing = screen.getByRole("button", { name: "기존 전화기" });
+    for (const button of [card, existing]) {
+      expect(button.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(props.onAdd).not.toHaveBeenCalled();
+    expect(h.commitStageHandProp).not.toHaveBeenCalled();
+    expect(pose.weight).toBe(0.5);
+    pose.enabled = false;
+    pose.weight = 1;
+    panel.rerender(<StudioStageGripTools {...props} />);
+    expect(card.hasAttribute("disabled")).toBe(true);
+    expect(existing.hasAttribute("disabled")).toBe(true);
+    pose.enabled = true;
+    panel.rerender(<StudioStageGripTools {...props} />);
+    expect(screen.queryByText(/100%/u)).toBeNull();
+    expect(left.hasAttribute("aria-describedby")).toBe(false);
+    fireEvent.click(existing);
+    expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({ hand: "left", propId: prop.id }));
+    fireEvent.click(card);
+    expect(props.onAdd).toHaveBeenCalledOnce();
+    const current = props.onAdd.mock.calls[0][2];
+    expect(current()).toBe(true);
+    pose.weight = 0.5;
+    expect(current()).toBe(false);
+    fireEvent.click(card);
+    fireEvent.click(existing);
+    expect(props.onAdd).toHaveBeenCalledOnce();
+    expect(h.commitStageHandProp).toHaveBeenCalledOnce();
+  });
+
+  it("포즈 강도가 낮아도 반대쪽 손을 선택해 쥔 소품을 분리할 수 있다", () => {
+    useI18n.getState().setLang("en");
+    const { props, actor, models, prop, h } = setup();
+    const posed = { ...actor, pose: { enabled: true, weight: 0.5, joints: [] } };
+    models[0] = posed;
+    models.push({ ...prop, parentId: actor.id, handGrip: { side: "left" } });
+    render(<StudioStageGripTools {...props} />);
+    expect(screen.getByRole("status").textContent).toMatch(/Tools.*Apply layer.*100%/u);
+    fireEvent.click(screen.getByRole("button", { name: /^Left hand/u }));
+    expect(screen.getByRole("button", { name: "Refit" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Move to right" }).hasAttribute("disabled")).toBe(true);
+    const detach = screen.getByRole("button", { name: "Detach from hand" });
+    expect(detach.hasAttribute("aria-describedby")).toBe(false);
+    fireEvent.click(detach);
+    expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({ hand: "left", propId: prop.id, release: true }));
   });
 
   it("양손에 든 물건을 영어로 구별하고 선택한 손의 소품만 다시 맞추거나 분리한다", () => {

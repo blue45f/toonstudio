@@ -27,6 +27,7 @@ runs:
         key: ${{ steps.typecheck-shards-key.outputs.key }}
     - name: Studio app typecheck
       env:
+        TOONSTUDIO_TSGO_PINNED_STABLE: '1'
         NODE_OPTIONS: --max-old-space-size=12288
         TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "3145728"
       run: pnpm run typecheck:web

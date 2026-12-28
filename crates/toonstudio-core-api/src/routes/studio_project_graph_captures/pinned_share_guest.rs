@@ -28,19 +28,19 @@ use super::{
     StudioProjectGraphCapturesLedger,
 };
 
-fn is_valid_token(raw: &str) -> bool {
+pub(super) fn is_valid_token(raw: &str) -> bool {
     raw.len() == 43
         && raw
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
-enum ShareAccessKey {
+pub(super) enum ShareAccessKey {
     Token(String),
     PublicId(String),
 }
 
-fn parse_access(val: Option<&Value>) -> Result<(ShareAccessKey, String), ApiError> {
+pub(super) fn parse_access(val: Option<&Value>) -> Result<(ShareAccessKey, String), ApiError> {
     let obj = val
         .and_then(Value::as_object)
         .ok_or_else(|| ApiError::bad_request("access는 JSON 객체여야 해요."))?;

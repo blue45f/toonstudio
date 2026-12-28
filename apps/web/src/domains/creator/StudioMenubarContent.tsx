@@ -96,7 +96,7 @@ import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { StudioWorkspaceContextControls } from "./workspace-presets/StudioWorkspaceContextControls";
 import { StudioMenubarStatusSlots } from "./studio-shell/StudioMenubarStatusSlots";
 import { StudioCanvasFocusBar } from "./studio-shell/StudioCanvasFocusBar";
-import { setStudioCanvasFocusMode, useStudioCanvasFocusMode } from "./studio-shell/studio-canvas-focus-mode";
+import { setStudioCanvasFocusMode, useStudioCanvasFocusMode, useStudioMenubarFocusBarOwnership } from "./studio-shell/studio-canvas-focus-mode";
 import type { StudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import { exportScaleLabel } from "./export/export-scale-label";
 import type { ExportFormat } from "./export/studio-export";
@@ -1001,7 +1001,7 @@ export interface StudioMenubarContentProps {
   psdImportBusy: boolean;
   psdImportInputRef: RefObject<HTMLInputElement | null>;
   psdImportStatus: { tone: "good" | "warn"; text: string; } | null;
-  saving: boolean;
+  saving: boolean; saveSyncStore?: import("./workspace/save-sync-signals").StudioSaveSyncSignalStore; activeTool?: "pen" | "eraser" | "other";
   redoDisabled: boolean;
   setAiProvenanceOpen: Dispatch<SetStateAction<boolean>>;
   setAnimaticTimelineOpen: Dispatch<SetStateAction<boolean>>;
@@ -1086,7 +1086,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
   psdImportBusy,
   psdImportInputRef,
   psdImportStatus,
-  saving,
+  saving, saveSyncStore, activeTool,
   redoDisabled,
   setAiProvenanceOpen,
   setAnimaticTimelineOpen,
@@ -1934,7 +1934,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 type="button"
                 aria-pressed={active}
                 data-studio-ui-density={mode}
-                onClick={() => setStudioUiDensity(mode)}
+                onClick={() => { setStudioUiDensity(mode); setStudioCanvasFocusMode(mode === "focus" ? "focus" : "full-tools"); }}
                 className={cn(
                   "min-h-9 whitespace-nowrap rounded-lg px-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                   active ? "bg-accent text-on-accent" : "text-fg-2 hover:text-fg",
@@ -1971,12 +1971,11 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
     document.body,
   ) : null;
   const { isFocusMode: canvasFocusActive } = useStudioCanvasFocusMode();
+  useStudioMenubarFocusBarOwnership(uiDensityMode === "focus" && canvasFocusActive && !mobileImmersive && !drawingToolsOnly);
   const commandBar = <StudioMenubarCommandBar preferences={commandBarPreferences} bindings={commandBarBindings} historyPanelOpen={historyPanelOpen} onToggleHistoryPanel={toggleHistoryPanel} onPreferencesChange={changeCommandBarPreferences} hidden={mobileImmersive && !drawingToolsOnly} trailingSlot={densityControls} />;
   const workspaceControls = <StudioWorkspaceContextControls currentOwnerScope={currentWorkspaceOwnerScope} menuEpoch={workspaceMenuEpoch} syncNotice={workspaceSyncNotice} creatorRole={activeRole} state={workspaceState} liveLayout={liveWorkspaceLayout} resolveDeviceKind={resolveWorkspaceDeviceKind} appliedDeviceKind={appliedWorkspaceDeviceKind} persistence={workspacePersistence} onStateChange={persistStudioWorkspaceState} onApplyLayout={applyStudioWorkspaceLayout} />;
-  if (drawingToolsOnly) return <>{projectCenter}{commandBar}
-    <div className="flex flex-wrap items-center gap-2 px-2.5 pb-2">{workspaceControls}</div>
-  </>;
-  if (uiDensityMode === "focus" && canvasFocusActive && !mobileImmersive) return <>{projectCenter}{exportMenuPortal}<StudioCanvasFocusBar bubbleOpen={menu === "bubble"} undoDisabled={undoDisabled} saveState={saving ? "saving" : "saved"} exporting={isExporting} onPen={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.pen")?.onSelect()} onEraser={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.eraser")?.onSelect()} onBubble={() => setMenu(menu === "bubble" ? null : "bubble")} onUndo={undo} onOpenSaveStatus={() => void handleSave("draft")} onExport={() => { preloadStudioExportMenuPanel(); void ensureWatermarkLoaded().then(() => { setProjectActionsOpen(false); setExportMenuOpen(true); }); }} onShowAllTools={() => { setStudioCanvasFocusMode("full-tools"); setStudioUiDensity?.("simple"); }} /></>;
+  if (drawingToolsOnly) return <>{projectCenter}{commandBar}<div className="flex flex-wrap items-center gap-2 px-2.5 pb-2">{workspaceControls}</div></>;
+  if (uiDensityMode === "focus" && canvasFocusActive && !mobileImmersive) return <>{projectCenter}{exportMenuPortal}<StudioCanvasFocusBar activeTool={activeTool} bubbleOpen={menu === "bubble"} undoDisabled={undoDisabled} resolveLiveSaveState saving={saving} saveSyncStore={saveSyncStore} exporting={isExporting} onPen={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.pen")?.onSelect()} onEraser={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.eraser")?.onSelect()} onBubble={() => setMenu(menu === "bubble" ? null : "bubble")} onUndo={undo} onOpenSaveStatus={() => void handleSave("draft")} onExport={() => { preloadStudioExportMenuPanel(); void ensureWatermarkLoaded().then(() => { setProjectActionsOpen(false); setExportMenuOpen(true); }); }} onShowAllTools={() => { setStudioCanvasFocusMode("full-tools"); setStudioUiDensity?.("simple"); }} /></>;
 
   return (
     <div

@@ -104,6 +104,41 @@ describe("studio verified download package", () => {
     );
   });
 
+  it("includes exported dialogue TXT in the verified ZIP archive when supplied", async () => {
+    const dialogueText = "=== 1페이지 ===\n[대사] 반가워요\n";
+    const result = await buildStudioDownloadPackage(
+      {
+        title: "대사포함",
+        format: "png",
+        scale: 1,
+        transparentRequested: false,
+        createdAt: "2026-09-09T00:00:00.000Z",
+        dialogueTxt: {
+          fileName: "대사포함-dialogue.txt",
+          text: dialogueText,
+        },
+        pages: [
+          {
+            index: 0,
+            label: "1컷",
+            width: 720,
+            height: 1_000,
+            image: image("one"),
+          },
+        ],
+      },
+      { crc32ExecutionMode: "direct-headless" },
+    );
+
+    expect(result.manifest.dialogueTxt).toMatchObject({
+      path: "대사포함-dialogue.txt",
+      bytes: new TextEncoder().encode(dialogueText).byteLength,
+    });
+    const rawZip = new TextDecoder().decode(new Uint8Array(await result.blob.arrayBuffer()));
+    expect(rawZip).toContain("대사포함-dialogue.txt");
+    expect(rawZip).toContain(dialogueText);
+  });
+
   it("fails closed when the encoded MIME does not match the selected format", async () => {
     await expect(
       buildStudioDownloadPackage({

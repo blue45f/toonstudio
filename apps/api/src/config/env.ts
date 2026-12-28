@@ -63,6 +63,8 @@ const privateBucketName = z
 
 // 모든 키가 선택(optional) — 폴백을 가진 값이 많고, 검증 실패가 부팅을 막아선 안 된다.
 const envSchema = z.object({
+  APITALLY_WRITE_TOKEN: z.string().optional(),
+  APITALLY_DISABLED: z.string().optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   API_RUNTIME_ROLE: z
     .enum(["full", "studio-live", "capability-worker"])
@@ -583,6 +585,7 @@ const UNSAFE_DEFAULTS: ReadonlyArray<string> = [
 ];
 
 const SECRET_KEYS: ReadonlyArray<keyof ValidatedEnv> = [
+  "APITALLY_WRITE_TOKEN",
   "AUTH_SESSION_SECRET",
   "AUTH_STATE_SECRET",
   "CLOUDFLARE_EDGE_ORIGIN_SECRET",

@@ -93,4 +93,80 @@ describe("production episode operations", () => {
   it("suggests the next unique episode number", () => {
     expect(nextEpisodeNumber(createProductionDemoProject())).toBe(14);
   });
+
+  it("excludes cancelled and out-of-scope tasks from progress and readyBufferCount while counting background", () => {
+    const base = createProductionDemoProject();
+    const targetEpisode = base.episodes.find((episode) => episode.episodeId === "episode-12")!;
+    const episodeTasks = base.tasks
+      .filter((task) => task.scope.kind === "episode" && task.scope.id === targetEpisode.episodeId);
+    const nonTerminalCancelled = episodeTasks.map((task, index) => ({
+      ...task,
+      status: index === 0 ? ("cancelled" as const) : ("out-of-scope" as const),
+    }));
+    const withBackgroundMissing = {
+      ...base,
+      episodes: [
+        {
+          ...targetEpisode,
+          state: "final-art-production" as const,
+          storyLockApproved: true,
+          thumbnailLockApproved: true,
+          jointProofApproved: true,
+          publicationPreflightPassed: true,
+          visualRevisionRef: null,
+        },
+      ],
+      tasks: [
+        ...nonTerminalCancelled,
+        { ...episodeTasks[0]!, id: "t-line", processKey: "line-art", status: "done" as const },
+        { ...episodeTasks[0]!, id: "t-color", processKey: "color", status: "done" as const },
+        { ...episodeTasks[0]!, id: "t-letter", processKey: "lettering", status: "done" as const },
+        { ...episodeTasks[0]!, id: "t-pub", processKey: "publication", status: "done" as const },
+        // 배경 공정이 빠졌으므로 8/9 = 89%여야 하며 버퍼 완료(100%)로 부풀리면 안 된다.
+      ],
+    };
+
+    const withoutBackground = deriveProductionOperationsOverview(withBackgroundMissing, NOW);
+    expect(withoutBackground.rows[0]?.progressPercent).toBe(89);
+    expect(withoutBackground.readyBufferCount).toBe(0);
+
+    // 배경 공정이 취소(cancelled)되어도 완료로 세지 않는다.
+    const cancelledBackground = {
+      ...withBackgroundMissing,
+      tasks: [
+        ...withBackgroundMissing.tasks,
+        { ...episodeTasks[0]!, id: "t-bg", processKey: "background", status: "cancelled" as const },
+      ],
+    };
+    const afterCancelledBg = deriveProductionOperationsOverview(cancelledBackground, NOW);
+    expect(afterCancelledBg.rows[0]?.progressPercent).toBe(89);
+    expect(afterCancelledBg.readyBufferCount).toBe(0);
+  });
+
+  it("generates collision-free 160-char task IDs when episodeId approaches the identity limit", () => {
+    const base = createProductionDemoProject();
+    const longIdA = `episode-${"a".repeat(150)}-1`;
+    const longIdB = `episode-${"a".repeat(150)}-2`;
+    const episodeA = { ...base.episodes[0]!, id: "ep-long-a", episodeId: longIdA };
+    const episodeB = { ...base.episodes[0]!, id: "ep-long-b", episodeId: longIdB };
+
+    const planA = buildEpisodePipelinePlan({
+      aggregate: base,
+      episode: episodeA,
+      releaseAt: "2026-10-02T09:00:00.000Z",
+      rebaselineExisting: false,
+    });
+    const planB = buildEpisodePipelinePlan({
+      aggregate: base,
+      episode: episodeB,
+      releaseAt: "2026-10-09T09:00:00.000Z",
+      rebaselineExisting: false,
+    });
+
+    const idsA = planA.tasks.map((task) => task.id);
+    const idsB = planB.tasks.map((task) => task.id);
+    expect(idsA.every((id) => id.length <= 160 && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/u.test(id))).toBe(true);
+    expect(new Set(idsA).size).toBe(WEBTOON_EPISODE_PIPELINE.length);
+    expect(idsA.some((id) => idsB.includes(id))).toBe(false);
+  });
 });

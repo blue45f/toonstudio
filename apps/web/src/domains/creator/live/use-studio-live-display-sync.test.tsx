@@ -108,4 +108,34 @@ describe("useStudioLiveDisplaySync", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(result.current?.pendingCount).toBe(2);
   });
+
+  it("commits same-phase durability-risk updates immediately without waiting 250ms", () => {
+    const { result, rerender } = renderHook(
+      ({ snapshot }: { snapshot: StudioLiveSyncSnapshot }) =>
+        useStudioLiveDisplaySync(snapshot),
+      {
+        initialProps: {
+          snapshot: syncSnapshot("durability-risk", {
+            editsDurablyProtected: true,
+            persistenceDurability: "checking",
+            pendingCount: 1,
+          }),
+        },
+      }
+    );
+
+    act(() => vi.advanceTimersByTime(10));
+    rerender({
+      snapshot: syncSnapshot("durability-risk", {
+        editsDurablyProtected: false,
+        persistenceDurability: "degraded",
+        pendingCount: 2,
+      }),
+    });
+
+    expect(result.current?.phase).toBe("durability-risk");
+    expect(result.current?.editsDurablyProtected).toBe(false);
+    expect(result.current?.persistenceDurability).toBe("degraded");
+    expect(result.current?.pendingCount).toBe(2);
+  });
 });

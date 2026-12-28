@@ -1,4 +1,5 @@
-import { matchesAttributedPropRights, POTTERY_WHEEL } from "./studio-bg3d-attributed-props";
+import { findLicensedStageModel, type LicensedStageModel } from "./studio-stage-licensed-models";
+import { findAttributedStageModel, matchesAttributedPropRights, type AttributedStageModel } from "./studio-bg3d-attributed-props";
 import type { StudioBg3dLtImageElementLike, StudioBg3dLtLayerRole, StudioBg3dLtPageElementLike, StudioBg3dLtRenderMode } from "../bg3d/studio-bg3d-lt-layer-plan";
 import type { StudioBg3dLtLayerPresentation } from "../scene-3d/studio-3d-insert-contract";
 import type { StudioCommunityAssetCredit } from "../workspace/community-asset-license";
@@ -60,6 +61,7 @@ export interface VerifiedBg3dCc0Rights {
 export interface VerifiedBg3dSceneRights {
   readonly kind: "procedural" | "attachments" | "marketplace";
   readonly assetId?: string;
+  readonly attributedModels?: readonly AttributedStageModel[];
   readonly assetVersion: string;
   readonly licenseId: "cc0-1.0" | "cc-by-4.0" | "cc-by-nc-4.0" | "toonstudio-standard";
   readonly licenseLabel: string;
@@ -80,10 +82,15 @@ function nonEmptyTrimmedString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+interface RegisteredSceneModels {
+  readonly attributedModels?: readonly AttributedStageModel[];
+  readonly licensedModels?: readonly LicensedStageModel[];
+}
+
 function verifyBg3dSceneStructureAndLicenses(
   scene: unknown,
   options?: { readonly hasVrmScene?: boolean },
-): (VerifiedBg3dCc0Rights & { readonly usesAttributedProp?: boolean }) | null {
+): (VerifiedBg3dCc0Rights & RegisteredSceneModels) | null {
   if (options?.hasVrmScene) return null;
   if (!isPlainRecord(scene)) return null;
   const candidate = scene as Bg3dSceneForRightsLike;
@@ -117,19 +124,33 @@ function verifyBg3dSceneStructureAndLicenses(
   const attributions: string[] = [];
   const seenAttributions = new Set<string>();
   let firstHash = "";
-  let usesAttributedProp = false;
+  const attributed = new Map<string, AttributedStageModel>();
+  const licensed = new Map<string, LicensedStageModel>();
+  const pendingReferences = new Set<string>();
 
   for (const rawAttachment of candidate.attachments) {
     if (!isPlainRecord(rawAttachment)) return null;
     const attachment = rawAttachment as Bg3dAttachmentLike;
     const rights = attachment.rights;
     if (!isPlainRecord(rights)) return null;
-    // 원고가 선언한 라이선스만으로 CC BY를 인정하거나 등록 소품을 CC0으로 낮출 수 없다.
-    if (attachment.hash === POTTERY_WHEEL.sha256) {
+    // 첨부 ID는 장면 안에서만 유효하다. 등록 ID와 귀속문은 파일 해시로 확인한 원본에서 읽는다.
+    const model = typeof attachment.hash === "string" ? findAttributedStageModel(attachment.hash) : undefined;
+    const paid = typeof attachment.hash === "string" ? findLicensedStageModel(attachment.hash) : undefined;
+    if (paid) {
+      if (attachment.source !== paid.source || attachment.byteSize !== paid.byteSize
+        || typeof attachment.id !== "string" || !attachment.id.trim()
+        || rights.status !== "licensed" || rights.licenseName !== paid.license
+        || rights.commercialUse !== true || rights.attributionRequired !== false
+        || (rights.attribution !== undefined && rights.attribution !== "")) return null;
+      pendingReferences.add(attachment.id);
+      licensed.set(paid.sha256, paid);
+    } else if (model) {
       if ((attachment.source !== "local-library" && attachment.source !== "bundled")
-        || attachment.byteSize !== POTTERY_WHEEL.byteSize || !nonEmptyTrimmedString(attachment.id)
-        || !matchesAttributedPropRights(rights)) return null;
-      usesAttributedProp = true;
+        || attachment.hash !== model.sha256 || attachment.byteSize !== model.byteSize
+        || typeof attachment.id !== "string" || !attachment.id.trim()
+        || !matchesAttributedPropRights(rights, model)) return null;
+      pendingReferences.add(attachment.id);
+      attributed.set(model.id, model);
     } else if (
       attachment.source !== "local-library" ||
       rights.status !== "public-domain" ||
@@ -141,6 +162,7 @@ function verifyBg3dSceneStructureAndLicenses(
       return null;
     }
     if (typeof attachment.id === "string" && attachment.id.trim().length > 0) {
+      if (verifiedAttachmentIds.has(attachment.id)) return null;
       verifiedAttachmentIds.add(attachment.id);
     }
     if (typeof rights.attribution === "string") {
@@ -162,20 +184,24 @@ function verifyBg3dSceneStructureAndLicenses(
       if (typeof node.attachmentId !== "string" || !verifiedAttachmentIds.has(node.attachmentId)) {
         return null;
       }
+      pendingReferences.delete(node.attachmentId);
     }
   }
 
+  if (pendingReferences.size) return null;
+  const attributedModels = [...attributed.values()];
   return {
     kind: "attachments",
-    usesAttributedProp,
-    assetVersion: usesAttributedProp ? POTTERY_WHEEL.sha256 : firstHash || "bg3d-cc0:v1",
-    licenseLabel: usesAttributedProp ? POTTERY_WHEEL.provenance.license : "CC0 1.0",
+    ...(attributedModels.length > 0 && { attributedModels }),
+    ...(licensed.size > 0 && { licensedModels: [...licensed.values()] }),
+    assetVersion: attributedModels.map(model => model.sha256).join("+") || firstHash || "bg3d-cc0:v1",
+    licenseLabel: attributedModels[0]?.provenance.license ?? "CC0 1.0",
     attributionText: attributions.join(" · "),
   };
 }
 
 /**
- * 마켓 3D 프리셋·모델, 등록 소품과 절차형/CC0 장면에 대한 엄격한 fail-closed 권리 해석기.
+ * 마켓 3D 프리셋·모델, 등록 모델과 절차형/CC0 장면에 대한 엄격한 fail-closed 권리 해석기.
  * 미검증 업로드, 연결된 VRM, 빈 스텁, 손상된 모델 참조는 null로 차단하며,
  * `cc-by-4.0`(저작자 표시 필수), `toonstudio-standard`(재배포 금지), `cc-by-nc-4.0`(상업 사용 금지)
  * 의 권리 조건을 Rights BOM과 출처 크레딧에 정확히 투영한다.
@@ -185,18 +211,21 @@ export function resolveVerifiedBg3dSceneRights(
   options?: { readonly hasVrmScene?: boolean },
 ): VerifiedBg3dSceneRights | null {
   const verifiedBase = verifyBg3dSceneStructureAndLicenses(scene, options);
-  if (!verifiedBase) return null;
+  // 결제한 원본이 섞인 장면 전체에 CC BY나 CC0 권한을 부여하지 않는다.
+  if (!verifiedBase || verifiedBase.licensedModels) return null;
   const candidate = scene as Bg3dSceneForRightsLike;
 
-  if (verifiedBase.usesAttributedProp) {
+  const { attributedModels } = verifiedBase;
+  if (attributedModels?.length) {
     if (candidate.marketplaceProvenance != null) return null;
     return {
       kind: "attachments",
-      assetId: POTTERY_WHEEL.id,
+      assetId: attributedModels.map(model => model.id).join("+"),
+      attributedModels,
       assetVersion: verifiedBase.assetVersion,
       licenseId: "cc-by-4.0",
       licenseLabel: verifiedBase.licenseLabel,
-      licenseUrl: POTTERY_WHEEL.provenance.licenseUrl,
+      licenseUrl: attributedModels[0].provenance.licenseUrl,
       attributionRequired: true,
       attributionText: verifiedBase.attributionText,
       commercialUse: "allowed",
@@ -309,32 +338,85 @@ export function resolveVerifiedBg3dCc0Rights(
   };
 }
 
+/** 각 모델을 따로 검증한다. 미확인 원본·마켓·연계 VRM이 섞이면 원고 전체를 단일 사용권으로 판정하지 않는다. */
+export function resolveRegisteredStageModels(
+  scene: unknown, options?: { readonly hasVrmScene?: boolean },
+): RegisteredSceneModels | undefined {
+  if (!isPlainRecord(scene) || scene.marketplaceProvenance != null) return;
+  const verified = verifyBg3dSceneStructureAndLicenses(scene, options);
+  if (!verified?.licensedModels && !verified?.attributedModels) return;
+  return { attributedModels: verified.attributedModels, licensedModels: verified.licensedModels };
+}
+
+function attributedLayerCredit(models: readonly AttributedStageModel[], bundleId: string) {
+  return {
+    assetId: `bg3d:${models.map(model => model.id).join("+")}:${bundleId}`,
+    authorName: [...new Set(models.map(model => model.provenance.author))].join(" · "),
+    attributionText: models.map(model => model.provenance.attribution).join(" · "),
+  };
+}
+
+export function stageModelLayerCredit(
+  models: readonly AttributedStageModel[], bundleId: string,
+): StudioCommunityAssetCredit {
+  const first = models[0].provenance;
+  return {
+    ...attributedLayerCredit(models, bundleId),
+    assetVersion: models.map(model => model.sha256).join("+"),
+    licenseId: "cc-by-4.0", licenseLabel: first.license, licenseUrl: first.licenseUrl,
+    attributionRequired: true, commercialUse: true, containsAi: true,
+  };
+}
+
 function deriveVerifiedBg3dLtCommunityCredit(
   scene: unknown,
   bundleId: string,
   hasVrmScene: boolean,
+  models: RegisteredSceneModels | undefined,
 ): StudioCommunityAssetCredit | null {
+  // 귀속문에는 표시 의무가 있는 원본만 넣고 유료 모델의 사용 제한은 별도로 보존한다.
+  if (models?.attributedModels) return stageModelLayerCredit(models.attributedModels, bundleId);
+  if (models?.licensedModels) return null;
   const verified = resolveVerifiedBg3dSceneRights(scene, { hasVrmScene });
   if (!verified) return null;
-  const attributedProp = verified.assetId === POTTERY_WHEEL.id && verified.assetVersion === POTTERY_WHEEL.sha256;
-  const assetId = verified.assetId
-    ? `bg3d:${verified.assetId}:${bundleId}`
-    : verified.kind === "procedural"
-      ? `bg3d:procedural:${bundleId}`
-      : `bg3d:${bundleId}`;
+  const source = {
+    assetId: verified.assetId ? `bg3d:${verified.assetId}:${bundleId}`
+      : verified.kind === "procedural" ? `bg3d:procedural:${bundleId}` : `bg3d:${bundleId}`,
+    authorName: verified.attributionText || (verified.kind === "procedural" ? "ToonStudio" : "CC0 Library"),
+    attributionText: verified.attributionText,
+  };
   return {
-    assetId,
+    ...source,
     assetVersion: verified.assetVersion,
-    authorName: attributedProp ? POTTERY_WHEEL.provenance.author
-      : verified.attributionText || (verified.kind === "procedural" ? "ToonStudio" : "CC0 Library"),
     licenseId: verified.licenseId,
     licenseLabel: verified.licenseLabel,
     ...(verified.licenseUrl ? { licenseUrl: verified.licenseUrl } : {}),
-    attributionText: verified.attributionText,
     attributionRequired: verified.attributionRequired,
     commercialUse: verified.commercialUse === "allowed",
-    containsAi: attributedProp,
+    containsAi: false,
   };
+}
+
+/** 등록 모델과 무관하면 undefined, 등록 모델의 출처가 맞지 않으면 null을 반환한다. */
+export function resolveAttributedStageLayerModels(
+  credit: unknown, bundleId: string | undefined,
+): readonly AttributedStageModel[] | null | undefined {
+  if (!isPlainRecord(credit) || typeof credit.assetId !== "string"
+    || !hasDerivedBg3dCommunityCredit(credit) || credit.assetId.startsWith("bg3d:market-3d:")) return;
+  if (!credit.containsAi && credit.licenseId === "cc0-1.0"
+    && (!bundleId || credit.assetId === `bg3d:${bundleId}` || credit.assetId === `bg3d:procedural:${bundleId}`)) return;
+  if (!bundleId || credit.containsAi !== true || credit.commercialUse !== true || credit.attributionRequired !== true
+    || credit.licenseId !== "cc-by-4.0" || typeof credit.assetVersion !== "string") return null;
+  const models: AttributedStageModel[] = [];
+  for (const hash of credit.assetVersion.split("+")) {
+    const model = findAttributedStageModel(hash);
+    if (!model || hash !== model.sha256 || models.includes(model) || credit.licenseLabel !== model.provenance.license
+      || credit.licenseUrl !== model.provenance.licenseUrl) return null;
+    models.push(model);
+  }
+  const expected = attributedLayerCredit(models, bundleId);
+  return credit.assetId === expected.assetId && credit.authorName === expected.authorName
+    && credit.attributionText === expected.attributionText ? models : null;
 }
 
 function hasDerivedBg3dCommunityCredit(value: unknown): boolean {
@@ -373,11 +455,13 @@ export function makeStudioBg3dLtLayerElement<
   applyPresentation: boolean
 ): TElement {
   const next = { ...base } as unknown as Record<string, unknown>;
-  const derivedCredit = deriveVerifiedBg3dLtCommunityCredit(
-    scene,
-    bundleId,
-    Boolean((base as unknown as { readonly vrmScene?: unknown }).vrmScene),
-  );
+  const hasVrmScene = Boolean(next.vrmScene);
+  const models = resolveRegisteredStageModels(scene, { hasVrmScene });
+  const derivedCredit = deriveVerifiedBg3dLtCommunityCredit(scene, bundleId, hasVrmScene, models);
+  Reflect.deleteProperty(next, "bg3dLtLicensedModelHashes");
+  if (layer.role !== anchorRole && models?.licensedModels) {
+    next.bg3dLtLicensedModelHashes = models.licensedModels.map(model => model.sha256);
+  }
   Reflect.deleteProperty(next, "bg3dScene");
   next.id = elementId;
   next.type = "image";

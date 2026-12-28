@@ -146,6 +146,16 @@ for (const viewport of [{ width: 320, height: 800 }, { width: 375, height: 812 }
           await root.getByRole("tab", { name: "정밀 조절", exact: true }).tap();
           if (category === "hair") {
             const bangs = root.locator('[data-character-inspector-section="앞머리 모양과 길이"]');
+            await expect(bangs).toHaveCount(0);
+            const palette = root.locator('[data-character-inspector-section="헤어 팔레트"]');
+            await palette.locator("summary").tap();
+            await palette.getByRole("button", { name: "로즈 핑크", exact: true }).tap();
+            const sections = root.locator('[data-character-inspector-section="앞·옆·뒷머리 조합"]');
+            await sections.locator("summary").tap();
+            const side = sections.getByRole("combobox", { name: "3분할 옆머리 파츠" });
+            await side.selectOption("side-wave");
+            await expect(side).toHaveValue("side-wave");
+            await expect(palette.getByLabel("모발 끝 색 HEX 값")).toHaveValue("#FBCFE8");
             await bangs.locator("summary").tap();
             await expect(bangs).toHaveJSProperty("open", true);
           }

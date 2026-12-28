@@ -120,6 +120,35 @@ describe("studio-cut-panel-slant-gutter-seed", () => {
         12,
       ),
     ).toBe(true);
+
+    // 실제 요소 폭이 사다리꼴 전 구간을 초과할 때 임의 축소·미검증 중점 폴백을 하지 않는다.
+    const oversized = clampBoxIntoSlantQuad({
+      box: { x: 48, y: 120, width: 610, height: 100 },
+      frame,
+      points: dutchPts,
+      minPaddingPx: 14,
+    });
+    expect(oversized).toEqual({ x: 48, y: 120, adjusted: false });
+
+    // 윗변은 좁지만 아랫변은 넓은 사다리꼴에서 아랫쪽 안전 구간으로 내려 실제 크기가 들어맞는지 검증한다.
+    const taperPts = buildSlantQuadPoints(624, 560, "taper-up")!;
+    const taperBox = { x: 96, y: 128, width: 510, height: 96 };
+    const taperClamped = clampBoxIntoSlantQuad({
+      box: taperBox,
+      frame,
+      points: taperPts,
+      minPaddingPx: 14,
+    });
+    expect(taperClamped.adjusted).toBe(true);
+    expect(
+      isLocalBoxInsideSlantQuad(
+        { x: taperClamped.x - frame.x, y: taperClamped.y - frame.y, width: taperBox.width, height: taperBox.height },
+        taperPts,
+        frame.width,
+        frame.height,
+        14,
+      ),
+    ).toBe(true);
   });
 
   it("seedPanelsFromScript에서 autoPanelSlantGutter 활성화 시 컷별 폴리곤 points와 호흡 여백을 반영하고 기본 호출은 하위 호환을 유지한다", () => {

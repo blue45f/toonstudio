@@ -38,7 +38,17 @@ import {
   type XorParityStripe,
 } from "./p2p-merkle-primitives";
 
-export * from "./p2p-merkle-primitives";
+export {
+  MAX_SELF_HEALING_CHUNK_COUNT, SHA256_HEX_PATTERN, buildChunkMerkleTree, buildMerkleLevelsFromLeafHashes,
+  computeMerkleInternalHashHex, computeMerkleLeafHashHex, encodeChunkBitmap, generateMerkleProof,
+  hasChunkInBitmap, hexToBytes, isValidSha256Hex, joinChunksToBytes, splitBytesIntoChunks, verifyMerkleProof,
+} from "./p2p-merkle-primitives";
+export type {
+  ChunkCorruptionDetection, ChunkMerkleTree, LocalXorReconstructionResult, MerkleInclusionProof,
+  MerkleProofSibling, P2pRepairPeerCandidate, PeerRepairPlanEntry, PeerRepairTransferRecord,
+  RankedPeerCandidate, RejectedPeerChunkAttempt, SelfHealingAssetManifest, SelfHealingRepairInput,
+  SelfHealingRepairReport, SelfHealingRepairStatus, XorParityStripe,
+} from "./p2p-merkle-primitives";
 
 const DEFAULT_CHUNK_SIZE_BYTES = 4096;
 const DEFAULT_STRIPE_DATA_CHUNKS = 4;

@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildStudioMenuAssetLoaderEntries } from "./studio-host-assets-catalog-helpers";
 import { planStudioDiagonalSplitFrames } from "./studio-host-canvas-element-helpers";
-import { runStudioAddFrame, studioInsertedRowScrollTop } from "./studio-host-content-insert-helpers";
+import { revealStudioInsertedRow, runStudioAddFrame, studioInsertedRowScrollTop, type StudioInsertedRow } from "./studio-host-content-insert-helpers";
 
 import type { El, FrameEl } from "../studio-element-model";
+import type { StudioViewRotation } from "../studio-view-controls";
 import type { StudioMenu } from "../workspace/editor-tool-model";
 
 const lowest: FrameEl = { id: "cut-1", type: "frame", x: 24, y: 24, width: 1152, height: 300 };
@@ -66,6 +67,82 @@ describe("넣은 컷이 화면 밖이면 그 자리를 보여 준다", () => {
     ["위로 벗어나면", { top: 24, height: 300 }, 0],
   ])("%s 위쪽에 조금 여유를 두고 옮긴다", (_when, row, expected) => {
     expect(studioInsertedRowScrollTop(row, view)).toBe(expected);
+  });
+});
+
+describe("컷 추가 후 원고 스크롤", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  function schedule(row: StudioInsertedRow = { top: 3200, height: 400 }) {
+    const wrap = { scrollTop: 50, scrollLeft: 20, clientWidth: 400, clientHeight: 600 };
+    const page = { id: "current", canvasH: 5000 };
+    const current: { page?: typeof page; busy: boolean } = { page, busy: false };
+    const view: { wrap: typeof wrap; scale: number; rotation: StudioViewRotation; flipH: boolean } =
+      { wrap, scale: 1, rotation: 0, flipH: false };
+    let paint: FrameRequestCallback = () => { throw new Error("원고 화면 갱신이 예약되지 않았어요."); };
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { paint = callback; return 1; });
+    revealStudioInsertedRow(row, () => current.page, () => current.busy ? null : view);
+    return { wrap, page, current, view, paint: () => paint(0) };
+  }
+
+  it("화면을 그리기 전 달라진 배율을 사용하고 가로 위치는 유지한다", () => {
+    const { wrap, view, paint } = schedule();
+    expect(wrap.scrollTop).toBe(50);
+    view.scale = 0.5;
+    paint();
+    expect(wrap).toMatchObject({ scrollTop: 1576, scrollLeft: 20 });
+  });
+
+  it.each([
+    { rotation: 0, flipH: false, left: 372, top: 0 },
+    { rotation: 0, flipH: true, left: 0, top: 0 },
+    { rotation: 90, flipH: false, left: 4552, top: 372 },
+    { rotation: 90, flipH: true, left: 0, top: 372 },
+    { rotation: 180, flipH: false, left: 0, top: 4552 },
+    { rotation: 270, flipH: false, left: 0, top: 0 },
+  ] as const)("나란히 놓인 오른쪽 컷으로 이동한다 ($rotation°, 좌우 반전 $flipH)", ({ rotation, flipH, left, top }) => {
+    const { wrap, view, paint } = schedule({ top: 24, height: 400, columns: { left: 396, width: 300, documentWidth: 720 } });
+    Object.assign(wrap, { scrollTop: 0, scrollLeft: 0, clientWidth: rotation === 90 || rotation === 270 ? 600 : 320, clientHeight: 600 });
+    view.rotation = rotation;
+    view.flipH = flipH;
+    paint();
+    expect(wrap).toMatchObject({ scrollLeft: left, scrollTop: top });
+  });
+
+  it("이미 가로로 모두 보이는 컷은 세로로만 찾아간다", () => {
+    const { wrap, paint } = schedule({ top: 1800, height: 250, columns: { left: 396, width: 300, documentWidth: 720 } });
+    wrap.scrollLeft = 320;
+    paint();
+    expect(wrap).toMatchObject({ scrollLeft: 320, scrollTop: 1776 });
+  });
+
+  it("화면을 그릴 때 이미 컷 전체가 보이면 위치를 지킨다", () => {
+    const { wrap, paint } = schedule();
+    wrap.scrollTop = 3100;
+    paint();
+    expect(wrap.scrollTop).toBe(3100);
+  });
+
+  it.each(["페이지 전환", "실행 취소", "다른 조작"])("%s 후 이전 컷으로 돌아가지 않는다", reason => {
+    const { wrap, page, current, paint } = schedule();
+    if (reason === "페이지 전환") delete current.page;
+    else if (reason === "실행 취소") current.page = { ...page };
+    else current.busy = true;
+    paint();
+    expect(wrap).toMatchObject({ scrollTop: 50, scrollLeft: 20 });
+  });
+
+  it.each([
+    { rotation: 90, flipH: false, scrollLeft: 1376, scrollTop: 50 },
+    { rotation: 90, flipH: true, scrollLeft: 3176, scrollTop: 50 },
+    { rotation: 180, flipH: true, scrollLeft: 20, scrollTop: 1376 },
+    { rotation: 270, flipH: false, scrollLeft: 3176, scrollTop: 50 },
+  ] as const)("원고 회전 $rotation° 및 좌우 반전 $flipH에 맞춘다", ({ rotation, flipH, scrollLeft, scrollTop }) => {
+    const { wrap, view, paint } = schedule();
+    view.rotation = rotation;
+    view.flipH = flipH;
+    paint();
+    expect(wrap).toMatchObject({ scrollLeft, scrollTop });
   });
 });
 

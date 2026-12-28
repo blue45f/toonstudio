@@ -1,4 +1,5 @@
 import { isSafeUrl } from "./schema";
+import { GLOBAL_PLATFORM_TASK_ID, REQUIRED_DOCUMENT_IDS } from "./types";
 
 import type { BoardState, CoordinationItem, CoordinationStatus } from "./types";
 
@@ -144,5 +145,16 @@ export function coordinationBasisChanged(row: CoordinationItem, old: Coordinatio
   const former = previous.tasks.find(t => t.id === row.sourceTaskId);
   if (!task || !former) return task !== former;
   if (JSON.stringify({...task, updatedAt: ""}) !== JSON.stringify({...former, updatedAt: ""})) return true;
-  return JSON.stringify(next.documents.find(doc => doc.id === task.docId)) !== JSON.stringify(previous.documents.find(doc => doc.id === former.docId));
+  const docIds = new Set<string>(
+    [task.docId, ...(task.id === GLOBAL_PLATFORM_TASK_ID ? REQUIRED_DOCUMENT_IDS : [])].filter(Boolean),
+  );
+  for (const docId of docIds) {
+    if (
+      JSON.stringify(next.documents.find(doc => doc.id === docId)) !==
+      JSON.stringify(previous.documents.find(doc => doc.id === docId))
+    ) {
+      return true;
+    }
+  }
+  return false;
 }

@@ -459,10 +459,22 @@ function scanVerticalSliceBudget(episode: OvernightEpisodeSnapshot, limits: Plat
     });
   }
 
-  const cuts =
-    episode.plannedSliceCutsY && episode.plannedSliceCutsY.length >= 2
-      ? Array.from(episode.plannedSliceCutsY).sort((a, b) => a - b)
-      : [0, episode.canvasHeightPx];
+  // 검사는 작성자가 제공한 순서를 보존해야 한다. 정렬하거나 일부 구간만 재면
+  // 잘린 원고나 빈 슬라이스도 출고 가능으로 잘못 판정된다.
+  const cuts = Array.from(episode.plannedSliceCutsY ?? [0, episode.canvasHeightPx]);
+  if (cuts.length < 2 || cuts[0] !== 0 || cuts.at(-1) !== episode.canvasHeightPx
+    || !cuts.every((cut, i) => Number.isFinite(cut) && (i === 0 || cut > cuts[i - 1]!))) {
+    defects.push({
+      defectId: `slice-plan-shape:${episode.episodeId}`,
+      defectClass: "vertical-slice-budget-violation",
+      safetyTier: "PROPOSE_REVIEW_PATCH",
+      subtype: "invalid-slice-plan",
+      summaryKo: "세로 분할선이 원고 처음부터 끝까지 빈 구간 없이 순서대로 이어지지 않아요.",
+      recommendedActionKo: "분할선을 검토하고 원고의 전체 높이를 덮도록 다시 설정해 주세요.",
+      metrics: { cutCount: cuts.length, canvasHeightPx: episode.canvasHeightPx },
+    });
+    return defects;
+  }
 
   let exceededSlices = 0; let worstSliceHeightPx = 0;
   for (let i = 0; i + 1 < cuts.length; i += 1) {

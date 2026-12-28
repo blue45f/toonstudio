@@ -1,0 +1,101 @@
+/* 레이어 패널 입체 명도 층위 · 1px 헤어라인 구분선 · 계층 레일 · 썸네일 프레임 규격.
+ * 모든 색상은 테마 의미 토큰과 OKLCH color-mix만 사용한다(원시 색상·블러·전역 전환 미사용). */
+
+@layer components {
+  [data-studio-layer-panel="true"],
+  [data-studio-layer-row="true"] {
+    --layer-paper-base: color-mix(in oklch, var(--color-card) 86%, var(--color-panel));
+    --layer-paper-nested: color-mix(in oklch, var(--color-panel) 90%, var(--color-canvas));
+    --layer-paper-clipped: color-mix(in oklch, var(--color-raised) 56%, var(--color-card));
+    --layer-paper-hidden: color-mix(in oklch, var(--color-panel) 78%, var(--color-canvas));
+    --layer-paper-locked: color-mix(in oklch, var(--color-panel) 88%, var(--color-card));
+    --layer-hairline: color-mix(in oklch, var(--color-line) 78%, transparent);
+    --layer-top-highlight: inset 0 1px 0 color-mix(in oklch, var(--color-fg) 4.5%, transparent);
+  }
+
+  [data-studio-layer-row="true"][data-studio-layer-selected="false"]:not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"]) {
+    background-color: var(--layer-paper-base);
+    border-bottom-color: var(--layer-hairline);
+    box-shadow: var(--layer-top-highlight);
+  }
+
+  [data-studio-layer-row="true"][data-studio-layer-selected="false"][data-studio-layer-depth="2"]:not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"]) {
+    background-color: var(--layer-paper-nested);
+  }
+
+  [data-studio-layer-row="true"][data-studio-layer-selected="false"][data-studio-layer-clipped="true"]:not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"]) {
+    background-color: var(--layer-paper-clipped);
+  }
+
+  [data-studio-layer-row="true"][data-studio-layer-selected="false"][data-studio-layer-hidden="true"]:not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"]) {
+    background-color: var(--layer-paper-hidden);
+  }
+
+  [data-studio-layer-row="true"][data-studio-layer-selected="false"][data-studio-layer-locked="true"]:not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"]) {
+    background-color: var(--layer-paper-locked);
+  }
+
+  [data-studio-layer-row="true"][data-studio-layer-selected="false"]:not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"]):hover {
+    background-color: color-mix(in oklch, var(--color-raised) 76%, var(--color-card));
+  }
+
+  :root[data-theme="light"] :is([data-studio-layer-row="true"][data-studio-layer-selected="false"] [data-studio-layer-thumbnail="true"], [data-studio-layer-folder-thumbnail="true"]) {
+    outline: 1px solid color-mix(in oklch, var(--color-fg) 12%, transparent);
+    outline-offset: -1px;
+  }
+
+  :root[data-theme="dark"] :is([data-studio-layer-row="true"][data-studio-layer-selected="false"] [data-studio-layer-thumbnail="true"], [data-studio-layer-folder-thumbnail="true"]) {
+    outline: 1px solid color-mix(in oklch, var(--color-fg) 14%, transparent);
+    outline-offset: -1px;
+  }
+}
+
+:root[data-design-theme="contrast"] :is([data-studio-layer-thumbnail="true"], [data-studio-layer-folder-thumbnail="true"]),
+:root[data-contrast="more"] :is([data-studio-layer-thumbnail="true"], [data-studio-layer-folder-thumbnail="true"]) {
+  outline: 1px solid var(--color-line-strong);
+  outline-offset: -1px;
+}
+
+:root[data-design-theme="contrast"] [data-studio-layer-row="true"][data-studio-layer-selected="false"]:not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"]),
+:root[data-contrast="more"] [data-studio-layer-row="true"][data-studio-layer-selected="false"]:not([data-studio-layer-lifted="true"]):not([data-studio-layer-touch-lifted="true"]):not([data-studio-layer-drop-zone="clip-to-target"]) {
+  border-bottom-color: var(--color-line-strong);
+  box-shadow: none;
+}
+
+:root[data-design-theme="contrast"] :is(span[data-studio-layer-depth-rail="folder"], [data-studio-layer-depth-rail-segment="folder"]),
+:root[data-contrast="more"] :is(span[data-studio-layer-depth-rail="folder"], [data-studio-layer-depth-rail-segment="folder"]),
+:root[data-design-theme="contrast"] ul[data-studio-layer-depth-rail="folder"]::before,
+:root[data-contrast="more"] ul[data-studio-layer-depth-rail="folder"]::before {
+  background-color: var(--color-line-strong);
+}
+
+:root[data-design-theme="contrast"] :is(span[data-studio-layer-depth-rail="clip"], [data-studio-layer-depth-rail-segment="clip"]),
+:root[data-contrast="more"] :is(span[data-studio-layer-depth-rail="clip"], [data-studio-layer-depth-rail-segment="clip"]) {
+  background-color: var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  [data-studio-layer-thumbnail="true"],
+  [data-studio-layer-folder-thumbnail="true"] {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  span[data-studio-layer-depth-rail="folder"],
+  [data-studio-layer-depth-rail-segment="folder"],
+  ul[data-studio-layer-depth-rail="folder"]::before {
+    background-color: CanvasText;
+  }
+
+  span[data-studio-layer-depth-rail="clip"],
+  [data-studio-layer-depth-rail-segment="clip"] {
+    background-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-studio-layer-row="true"],
+  [data-studio-layer-depth-rail] {
+    transition: none;
+  }
+}

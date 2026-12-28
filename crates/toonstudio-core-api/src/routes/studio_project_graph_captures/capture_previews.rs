@@ -45,9 +45,12 @@ fn parse_preview_cursor(raw: &str) -> Option<(usize, &str)> {
     let (ord_s, hex) = raw.split_once('.')?;
     let ord = if ord_s == "0" {
         0
-    } else if ord_s.len() <= 7
-        && ord_s.as_bytes()[0].is_ascii_digit()
-        && ord_s.as_bytes()[0] != b'0'
+    } else if !ord_s.is_empty()
+        && ord_s.len() <= 7
+        && ord_s
+            .as_bytes()
+            .first()
+            .is_some_and(|b| b.is_ascii_digit() && *b != b'0')
         && ord_s.bytes().all(|b| b.is_ascii_digit())
     {
         ord_s.parse::<usize>().ok()?
@@ -250,4 +253,17 @@ fn get_review_previews(
         "previews": previews,
         "nextCursor": next_cursor,
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_preview_cursor_rejects_empty_ordinal() {
+        let digest = "a".repeat(64);
+        assert_eq!(parse_preview_cursor(&format!(".{digest}")), None);
+        assert_eq!(parse_preview_cursor(&format!("0.{digest}")), Some((0, digest.as_str())));
+        assert_eq!(parse_preview_cursor(&format!("01.{digest}")), None);
+    }
 }

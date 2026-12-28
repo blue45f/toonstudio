@@ -1,7 +1,7 @@
 /* [자료 안내] IR 덱의 웹 문서판이다. 발표 대표본은 IR 프레젠테이션 24씬(/ir/present)이며, 이 페이지는 발표 후 읽는 문서로 유지한다. 시장·BM·요금제 수치를 바꿀 때는 대표본과 함께 갱신한다. */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import "./ir-interactive-moat.css";
 
@@ -45,6 +45,7 @@ export function IrPitchPage() {
   const bi = useBilingualLocalizer(SCOPE);
   const activeLang: "ko" | "en" = useI18n((state) => state.lang) === "ko" ? "ko" : "en";
   const location = useLocation();
+  const navigate = useNavigate();
   const isOverview = resolveIrBriefSection(location.search, location.hash) === "overview";
   const eyebrow = (text: string) => translateCurrentStaticSourceText(SCOPE, "en", text);
 
@@ -82,14 +83,27 @@ export function IrPitchPage() {
     setPresenting(true);
   };
 
-  const closePresentation = () => {
+  const closePresentation = useCallback(() => {
     setPresenting(false);
+    const nextParams = new URLSearchParams(location.search || window.location.search);
+    if (nextParams.has("present")) {
+      nextParams.delete("present");
+      const nextSearch = nextParams.toString();
+      navigate(
+        {
+          pathname: location.pathname,
+          search: nextSearch ? `?${nextSearch}` : "",
+          hash: location.hash,
+        },
+        { replace: true },
+      );
+    }
     const trigger = presentTriggerRef.current;
     if (trigger && document.contains(trigger)) trigger.focus();
     requestAnimationFrame(() => {
       if (trigger && document.contains(trigger)) trigger.focus();
     });
-  };
+  }, [location.hash, location.pathname, location.search, navigate]);
 
   const toggleFullscreen = () => {
     try {
@@ -149,7 +163,7 @@ export function IrPitchPage() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [presenting, scene]);
+  }, [closePresentation, presenting, scene]);
 
   const sceneTitle = (index: number): string => {
     const entry = IR_PRESENT_SCENE_TITLES[index];

@@ -230,6 +230,24 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
     expect(search.headers.get("link")).not.toContain("studio-wasm64");
     expect(search.headers.get("link")?.match(/space-grotesk/gu)).toHaveLength(1);
 
+    // `/`는 CreatorHomeExperience를 그려 /data/home.json을 요청하지 않으므로 불필요한 preload를 붙이지 않는다.
+    const rootHome = await request("/", navigate);
+    expect(rootHome.headers.get("link")).not.toContain("/data/home.json");
+
+    // `/discover`는 첫 페인트에서 무조건 /data/home.json을 읽고 manifest.json은 읽지 않는다.
+    const discover = await request("/discover", navigate);
+    expect(discover.headers.get("link")).toContain('</data/home.json>; rel=preload; as=fetch; type="application/json"; crossorigin');
+    expect(discover.headers.get("link")).not.toContain("/data/catalog/manifest.json");
+
+    // `/ranking` 기본 탭은 popular-all.json과 manifest.json을 모두 선로딩하고, 비기본 필터에서는 popular-all.json을 뺀다.
+    const rankingDefault = await request("/ranking", navigate);
+    expect(rankingDefault.headers.get("link")).toContain('</data/ranking/popular-all.json>; rel=preload; as=fetch; type="application/json"; crossorigin');
+    expect(rankingDefault.headers.get("link")).toContain('</data/catalog/manifest.json>; rel=preload; as=fetch; type="application/json"; crossorigin');
+
+    const rankingRating = await request("/ranking?axis=rating", navigate);
+    expect(rankingRating.headers.get("link")).not.toContain("/data/ranking/popular-all.json");
+    expect(rankingRating.headers.get("link")).toContain('</data/catalog/manifest.json>; rel=preload; as=fetch; type="application/json"; crossorigin');
+
     const market = await request("/market/library", navigate);
     expect(market.headers.get("link")).not.toContain("as=fetch");
 

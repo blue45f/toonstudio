@@ -182,4 +182,28 @@ describe("StudioScrollPreviewPanel rhythm analysis", () => {
     expect(html).toContain("여백을");
     expect(html).toContain("대사 호흡이 살아나요");
   });
+
+  it("opens in the 375px phone bezel by default with notch, safe-area guides, and width chips", () => {
+    const html = renderPanel([makePage("p1", [{ id: "f1", type: "frame", y: 100, height: 400 }])]);
+
+    expect(html).toContain('data-testid="reader-phone-bezel"');
+    expect(html).toContain('data-reader-viewport-width="375"');
+    expect(html).toContain('data-testid="reader-phone-notch"');
+    expect(html).toContain('data-testid="reader-phone-safe-area"');
+    expect(html).toContain('data-testid="reader-phone-home-indicator"');
+    expect(html).toContain(">폰 375px<");
+    expect(html).toContain(">태블릿 768px<");
+    expect(html).toContain(">와이드<");
+  });
+
+  it("renders the editorial empty-state illustration and one-line guide when there are no pages", () => {
+    const html = renderPanel([]);
+
+    expect(html).toContain('data-testid="reader-phone-empty-state"');
+    expect(html).toContain('/brand/atelier-editorial/atelier-spot-reader-phone.webp');
+    expect(html).toContain('width="1280"');
+    expect(html).toContain('height="720"');
+    expect(html).toContain("object-cover");
+    expect(html).toContain("표시할 페이지가 없어요.");
+  });
 });

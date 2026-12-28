@@ -31,7 +31,7 @@ export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
   | "effectiveSelectedSharedCharacterElementId" | "effectiveSelectedSharedCharacter" | "selectedIds"
   | "selectedCustomModel" | "selectedPrimitive" | "captureRef" | "primitiveObjectsRef"
   | "viewportApiRef" | "sceneBaseDocument" | "updateCameraLens"
->;
+> & { readonly cutCopy?: import("../workspace/shared-3d-insert-contract").StudioBg3dCutCopy | null };
 type Host = StageCameraHost;
 type SubjectObjects = Pick<Host, "captureRef" | "primitiveObjectsRef">;
 type LinkedActor = NonNullable<Subject["linked"]>;
@@ -162,6 +162,12 @@ function initialCamera() {
   return camera;
 }
 
+/** 촬영 안전 프레임을 기준으로 담는다. 명시적인 화면 맞춤(null)도 원본보다 우선한다. */
+export function stageFramingAspectRatio(h: Pick<Host, "sceneBaseDocument" | "cutCopy">) {
+  return h.cutCopy?.previewAspectRatio === undefined
+    ? h.sceneBaseDocument?.output?.exportAspectRatio ?? null : h.cutCopy.previewAspectRatio;
+}
+
 export function readStageCameraComposition(h: Host) {
   const framing = h.viewportApiRef?.current?.readFramingState?.();
   if (h.viewportApiRef && !framing) return null;
@@ -171,7 +177,7 @@ export function readStageCameraComposition(h: Host) {
       bounds,
       viewportAspect: framing?.viewportAspect ?? 1,
       ...(framing?.orthographicFrustumAtZoomOne ? { orthographicFrustumAtZoomOne: framing.orthographicFrustumAtZoomOne } : {}),
-      exportAspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
+      exportAspectRatio: stageFramingAspectRatio(h),
       padding,
       minimumRadius: 0.02,
     });

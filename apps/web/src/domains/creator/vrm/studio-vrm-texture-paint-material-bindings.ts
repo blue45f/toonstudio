@@ -5,7 +5,10 @@ import {
   createStudioVrmTexturePaintBindingDescriptor as createBindingDescriptor,
   type StudioVrmTexturePaintBindingDescriptor,
 } from "./studio-vrm-texture-paint-binding";
-import { studioVrmMaterialSupportsPaintChannel } from "./studio-vrm-texture-paint-material";
+import {
+  StudioVrmTexturePaintMaterialChannels,
+  studioVrmMaterialSupportsPaintChannel,
+} from "./studio-vrm-texture-paint-material";
 import type { StudioVrmTexturePaintChannel } from "./studio-vrm-texture-paint-channel";
 
 export interface BaseColorMaterial extends THREE.Material {
@@ -102,4 +105,67 @@ export function copyTextureSampling(source: THREE.Texture, target: THREE.Texture
   target.flipY = false;
   target.name = source.name ? `${source.name} · Studio paint` : "Studio VRM texture paint";
   target.needsUpdate = true;
+}
+
+export interface RebindablePaintTargetBinding {
+  readonly material: BaseColorMaterial;
+  readonly originalMap: THREE.Texture | null;
+  readonly descriptor: StudioVrmTexturePaintBindingDescriptor;
+}
+
+export interface RebindablePaintTarget {
+  readonly valid: boolean;
+  readonly channel: StudioVrmTexturePaintChannel;
+  readonly paintedTexture: THREE.Texture;
+  readonly bindings: Map<BaseColorMaterial, RebindablePaintTargetBinding>;
+}
+
+export function rebindPaintedTargetsToScene(
+  scene: THREE.Object3D,
+  baseBindings: Map<BaseColorMaterial, StudioVrmTexturePaintBindingDescriptor>,
+  targets: readonly RebindablePaintTarget[],
+  materialChannels: StudioVrmTexturePaintMaterialChannels,
+  markChanged: (material: BaseColorMaterial) => void,
+): boolean {
+  let changed = false;
+  const liveByChannel = new Map<
+    StudioVrmTexturePaintChannel,
+    Map<string, { readonly material: BaseColorMaterial; readonly descriptor: StudioVrmTexturePaintBindingDescriptor }>
+  >();
+  const bindingsForChannel = (channel: StudioVrmTexturePaintChannel) => {
+    let cached = liveByChannel.get(channel);
+    if (!cached) {
+      cached = new Map();
+      const source = channel === "baseColor" ? baseBindings : collectSceneMaterialBindings(scene, channel);
+      for (const [material, descriptor] of source) {
+        cached.set(descriptor.materialLocator, { material, descriptor });
+      }
+      liveByChannel.set(channel, cached);
+    }
+    return cached;
+  };
+  for (const target of targets) {
+    if (!target.valid) continue;
+    const liveByLocator = bindingsForChannel(target.channel);
+    for (const [oldMaterial, oldBinding] of [...target.bindings.entries()]) {
+      const replacement = liveByLocator.get(oldBinding.descriptor.materialLocator);
+      if (!replacement || replacement.material === oldMaterial) continue;
+      target.bindings.delete(oldMaterial);
+      target.bindings.set(replacement.material, {
+        material: replacement.material,
+        originalMap: oldBinding.originalMap,
+        descriptor: replacement.descriptor,
+      });
+      try {
+        if (materialChannels.get(replacement.material, target.channel) !== target.paintedTexture) {
+          materialChannels.set(replacement.material, target.channel, target.paintedTexture);
+          markChanged(replacement.material);
+        }
+      } catch {
+        /* 사용자 정의 재질이 텍스처 대입을 거부하면 기존 맵 상태를 유지한다. */
+      }
+      changed = true;
+    }
+  }
+  return changed;
 }

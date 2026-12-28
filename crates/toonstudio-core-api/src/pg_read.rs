@@ -198,9 +198,27 @@ pub enum PgRoClient<'a> {
     Tx(&'a deadpool_postgres::Transaction<'a>),
 }
 
-fn is_cached_plan_error(err: &tokio_postgres::Error) -> bool {
+pub(crate) fn is_cached_plan_sqlstate(code: &str) -> bool {
+    code == "0A000"
+}
+
+pub(crate) fn is_cached_plan_error(err: &tokio_postgres::Error) -> bool {
     err.as_db_error()
-        .is_some_and(|db_err| db_err.code().code() == "0A000")
+        .is_some_and(|db_err| is_cached_plan_sqlstate(db_err.code().code()))
+}
+
+pub(crate) fn should_cache_tx_statements(uses_transaction_pooler: bool) -> bool {
+    !uses_transaction_pooler
+}
+
+tokio::task_local! {
+    static RO_TX_STATEMENT_CACHE_ENABLED: bool;
+}
+
+fn can_cache_ro_tx_statements() -> bool {
+    RO_TX_STATEMENT_CACHE_ENABLED
+        .try_with(|&enabled| enabled)
+        .unwrap_or(false)
 }
 
 async fn query_cached(
@@ -235,6 +253,54 @@ async fn query_opt_cached(
     }
 }
 
+async fn query_tx_cached(
+    tx: &deadpool_postgres::Transaction<'_>,
+    sql: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<Vec<Row>, tokio_postgres::Error> {
+    let stmt = match tx.prepare_cached(sql).await {
+        Ok(stmt) => stmt,
+        Err(err) => {
+            if is_cached_plan_error(&err) {
+                tx.statement_cache.clear();
+            }
+            return Err(err);
+        }
+    };
+    match tx.query(&stmt, params).await {
+        Err(err) if is_cached_plan_error(&err) => {
+            // 트랜잭션 내부에서는 재시도하지 않고 캐시만 비워 다음 요청에서 재준비되게 한다.
+            tx.statement_cache.clear();
+            Err(err)
+        }
+        other => other,
+    }
+}
+
+async fn query_opt_tx_cached(
+    tx: &deadpool_postgres::Transaction<'_>,
+    sql: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<Option<Row>, tokio_postgres::Error> {
+    let stmt = match tx.prepare_cached(sql).await {
+        Ok(stmt) => stmt,
+        Err(err) => {
+            if is_cached_plan_error(&err) {
+                tx.statement_cache.clear();
+            }
+            return Err(err);
+        }
+    };
+    match tx.query_opt(&stmt, params).await {
+        Err(err) if is_cached_plan_error(&err) => {
+            // 트랜잭션 내부에서는 재시도하지 않고 캐시만 비워 다음 요청에서 재준비되게 한다.
+            tx.statement_cache.clear();
+            Err(err)
+        }
+        other => other,
+    }
+}
+
 impl PgRoClient<'_> {
     pub async fn query(
         &self,
@@ -243,6 +309,7 @@ impl PgRoClient<'_> {
     ) -> Result<Vec<Row>, tokio_postgres::Error> {
         match self {
             Self::Direct(c) => query_cached(c, sql, params).await,
+            Self::Tx(tx) if can_cache_ro_tx_statements() => query_tx_cached(tx, sql, params).await,
             Self::Tx(tx) => tx.query(sql, params).await,
         }
     }
@@ -254,6 +321,9 @@ impl PgRoClient<'_> {
     ) -> Result<Option<Row>, tokio_postgres::Error> {
         match self {
             Self::Direct(c) => query_opt_cached(c, sql, params).await,
+            Self::Tx(tx) if can_cache_ro_tx_statements() => {
+                query_opt_tx_cached(tx, sql, params).await
+            }
             Self::Tx(tx) => tx.query_opt(sql, params).await,
         }
     }
@@ -275,16 +345,24 @@ impl PgReadPool {
     {
         let pool = &self.pool;
         let dsn = &self.redaction_dsn;
+        let cache_tx_statements = should_cache_tx_statements(self.parsed.uses_transaction_pooler);
         let res = self.runtime.block_on(async move {
-            tokio::time::timeout(QUERY_TIMEOUT, async move {
-                let client = pool.get().await.map_err(|e| {
-                    PgReadError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
-                })?;
-                op(client).await.map_err(|e| {
-                    PgReadError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
-                })
-            })
-            .await
+            RO_TX_STATEMENT_CACHE_ENABLED
+                .scope(
+                    cache_tx_statements,
+                    tokio::time::timeout(QUERY_TIMEOUT, async move {
+                        let wait = crate::http_metrics::stage("pg_read_wait");
+                        let client = pool.get().await.map_err(|e| {
+                            PgReadError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
+                        })?;
+                        drop(wait);
+                        let _operation = crate::http_metrics::stage("pg_read_op");
+                        op(client).await.map_err(|e| {
+                            PgReadError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
+                        })
+                    }),
+                )
+                .await
         });
         match res {
             Ok(inner) => inner,
@@ -469,5 +547,39 @@ mod tests {
         let tx_err = tx_pool.ping().unwrap_err().to_string();
         assert!(!tx_err.contains("s3cr@tPass"));
         assert!(!tx_err.contains("s3cr%40tPass"));
+    }
+
+    #[test]
+    fn gates_ro_tx_statement_cache_and_cached_plan_sqlstate() {
+        assert!(is_cached_plan_sqlstate("0A000"));
+        for other in ["26000", "42P05", "25P02", "42P01", "08006"] {
+            assert!(!is_cached_plan_sqlstate(other), "unexpected match for {other}");
+        }
+        assert!(should_cache_tx_statements(false));
+        assert!(!should_cache_tx_statements(true));
+        assert!(!can_cache_ro_tx_statements());
+
+        let rt = RuntimeBuilder::new_multi_thread()
+            .worker_threads(1)
+            .enable_io()
+            .enable_time()
+            .build()
+            .unwrap();
+        rt.block_on(async {
+            assert!(!can_cache_ro_tx_statements());
+            let direct = RO_TX_STATEMENT_CACHE_ENABLED
+                .scope(should_cache_tx_statements(false), async {
+                    can_cache_ro_tx_statements()
+                })
+                .await;
+            let pooled = RO_TX_STATEMENT_CACHE_ENABLED
+                .scope(should_cache_tx_statements(true), async {
+                    can_cache_ro_tx_statements()
+                })
+                .await;
+            assert!(direct);
+            assert!(!pooled);
+            assert!(!can_cache_ro_tx_statements());
+        });
     }
 }

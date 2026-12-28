@@ -258,4 +258,33 @@ describe("daily inspiration dashboard", () => {
     expect(screen.getByTestId("location").textContent).toContain("view=archive");
     expect(screen.getByTestId("location").textContent).toContain(`day=${getKstDay(new Date(), 2).iso}`);
   });
+
+  it("refreshes the KST day and archive automatically across KST midnight and on resume", () => {
+    vi.useFakeTimers();
+    const beforeMidnight = new Date("2026-12-27T14:59:55.000Z"); // KST 2026-12-27 23:59:55
+    vi.setSystemTime(beforeMidnight);
+    const dayBefore = getKstDay(beforeMidnight);
+    renderPage();
+
+    expect(screen.getByRole("heading", { name: getThemeForDay(dayBefore).title })).toBeTruthy();
+    expect(screen.getByText(`기준일: ${dayBefore.iso}`, { exact: false })).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(6_000);
+    });
+    const dayAfterMidnight = getKstDay(new Date("2026-12-27T15:00:01.000Z")); // KST 2026-12-28 00:00:01
+    expect(dayAfterMidnight.iso).toBe("2026-12-28");
+    expect(screen.getByRole("heading", { name: getThemeForDay(dayAfterMidnight).title })).toBeTruthy();
+    expect(screen.getByText(`기준일: ${dayAfterMidnight.iso}`, { exact: false })).toBeTruthy();
+
+    const nextDayFocus = new Date("2026-12-28T15:05:00.000Z"); // KST 2026-12-29 00:05:00
+    vi.setSystemTime(nextDayFocus);
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    const dayAfterFocus = getKstDay(nextDayFocus);
+    expect(dayAfterFocus.iso).toBe("2026-12-29");
+    expect(screen.getByRole("heading", { name: getThemeForDay(dayAfterFocus).title })).toBeTruthy();
+    expect(screen.getByText(`기준일: ${dayAfterFocus.iso}`, { exact: false })).toBeTruthy();
+  });
 });

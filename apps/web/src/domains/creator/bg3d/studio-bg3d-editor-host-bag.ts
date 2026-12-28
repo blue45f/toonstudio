@@ -420,6 +420,8 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
     readonly excludedNodeIds: ReadonlySet<string>;
   };
   beginStageImport: () => StudioStageImportSession | null;
+  trackStageImport: import("./studio-bg3d-assistant-host").TrackAssistantStageImport;
+  captureStageTemplateSwitch: NonNullable<import("./studio-stage-actor-spawner").StudioStageSpawnerHostLike["captureStageTemplateSwitch"]>;
   canRecastStageFamily: (ids: readonly string[]) => boolean;
   handleDeleteModelFromLibrary: StudioBg3dModelImportActions["handleDeleteModelFromLibrary"];
   handleUploadModelFiles: StudioBg3dModelImportActions["handleUploadModelFiles"];
@@ -561,6 +563,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   ensureModelRootCached: (
     requestedId: string, session: StudioBg3dModalSession, isOperationCurrent: () => boolean, signal: AbortSignal,
   ) => Promise<Bg3dVerifiedStoredRecord | null>;
+  modelPlacementName?: typeof import("./studio-bg3d-import-source-binding").studioBg3dPlacementName;
   publishPlacementSession: (next: StudioBg3dPlacementSessionState) => void;
   locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
   initialLocation?: import("./studio-bg3d-location-offer").StudioBg3dInitialLocation;
@@ -589,14 +592,16 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   commitStagePairGaze: import("./studio-stage-pair-gaze").StagePairGazeCommand;
   commitStageDialogueFrame: (request: import("./studio-stage-dialogue-frame").StageDialogueFrameRequest) => boolean;
   commitStageHandProp: (request: StageHandPropRequest) => boolean;
-  updateCustomModelPose: (id: string, update: CustomModelPoseUpdateInput) => boolean;
+  updateCustomModelPose: (id: string, update: CustomModelPoseUpdateInput, edit?: "hand-drag") => boolean;
   updateCustomModelMorph: (id: string, update: CustomModelMorphUpdateInput, edit?: "expression" | "expression-drag") => boolean;
-  stageFaceGesture?: {
+  stageCharacterGesture?: {
+    readonly kind: "face" | "hand";
     readonly id: string;
     readonly before: StudioBg3dHistorySnapshot;
     readonly current: StudioBg3dCanonicalDocumentSnapshot;
   } | null;
   finishStageFaceGesture?: (id?: string) => void;
+  finishStageHandGesture?: (id?: string) => void;
   updateCustomModelConstraints: (
     id: string, update: StudioBg3dConstraintLayer | null | ((current: StudioBg3dConstraintLayer) => StudioBg3dConstraintLayer),
   ) => void;
@@ -638,6 +643,9 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   onCaptureUpdate: (state: CaptureState, cleanupAdapter?: StudioBg3dCaptureAdapter | null) => void;
   requestModalDismiss: () => void; requestUserClose: () => Promise<true | void>;
   handleSaveToLibrary: () => Promise<void>; handleUseAsAiMethodReference: () => Promise<void>;
+  cutCopy: import("../workspace/shared-3d-insert-contract").StudioBg3dCutCopy | null;
+  setCutCopy: (choice: StudioBg3dEditorHostBag["cutCopy"]) => void;
+  insertCutCopy: (choice: NonNullable<StudioBg3dEditorHostBag["cutCopy"]>) => Promise<void>;
   handleInsert: () => Promise<void>; insertWithOutputLine: (lineOverride: Partial<StudioBg3dSceneDocument["output"]["line"]>) => Promise<void>;
   handlePanelTabChange: (nextTab: BgPanelTab) => void;
   reportLtUserPresetMutationFailure: (result: StudioBg3dLtUserPresetMutationResult) => result is StudioBg3dLtUserPresetMutationSuccess;

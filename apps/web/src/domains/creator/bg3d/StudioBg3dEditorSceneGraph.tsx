@@ -13,6 +13,8 @@ import { studioStageMountainScale } from "./studio-stage-surroundings";
 import { getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAssetByHash } from "./studio-bg3d-environment-catalog";
 import { isStudioStageSky, studioStageFloor } from "./studio-stage-sky";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
+import { StudioBg3dSetSelection } from "./StudioBg3dSetSelection";
+import { isWholeStudioBg3dSet } from "./studio-bg3d-set-selection";
 import { StudioBg3dSmartPlacementPreview } from "./StudioBg3dSmartPlacementPreview";
 import {
   resolveStudioBg3dMinimumOrbitDistance,
@@ -103,6 +105,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     transformSpace,
   } = readStudioBg3dEditorBindings(R, h);
   const editingPlacement = !h.hidePlacementTools || placementActive;
+  const outlineSet = editingPlacement && !isCapturing && !immersiveSceneActive && !physicsInteractionLocked && !lineArtPreview
+    && isWholeStudioBg3dSet(selectedIds, primitives);
   const selectForEditing = editingPlacement ? selectSceneEntity : ignoreSelection;
   const draggingEntityIdsRef = getDraggingEntityIdsRef(primitiveObjectsRef);
   const cancelAndRestoreSelectedRef = getCancelAndRestoreRef(primitiveObjectsRef);
@@ -117,7 +121,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
           prim={primitive}
           geometryPool={primitiveGeometryPool}
           lineArt={lineArtPreview}
-          showEdges={editingPlacement && !isCapturing}
+          showEdges={editingPlacement && !isCapturing && !outlineSet}
           selected={editingPlacement && selectedIds.has(id)}
           onSelect={selectForEditing}
           onSurfacePick={handleSurfaceSnapPick}
@@ -138,13 +142,15 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     }
     const instance = customModelById.get(id);
     if (!instance) return null;
+    const entry = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, instance.modelId, h.engineRuntime?.plan?.backend);
     return (
       <BgCustomModelMesh
         key={id}
         instance={instance}
-        cachedRoot={R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, instance.modelId, h.engineRuntime?.plan?.backend)?.root}
+        cachedRoot={entry?.root}
+        contentHash={entry?.record.contentHash}
         materialRendering={h.materialEditor?.rendering}
-        animations={R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, instance.modelId, h.engineRuntime?.plan?.backend)?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
+        animations={entry?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
         selected={editingPlacement && selectedIds.has(id)}
         capturing={isCapturing}
         lineArt={lineArtPreview}
@@ -340,6 +346,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
           sourceRoot={batch.sourceRoot}
           attachmentHash={h.materialEditor?.rendering.attachmentHashes.get(batch.modelId)}
           instances={batch.instances}
+          framingObjectsRef={primitiveObjectsRef}
           onSelect={selectForEditing}
           onSurfacePick={handleSurfaceSnapPick}
           onSurfacePreview={
@@ -352,6 +359,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         />
       ))}
       {sceneHierarchy.roots.map(renderSceneEntity)}
+      {outlineSet && <StudioBg3dSetSelection primitives={primitives} objects={primitiveObjectsRef}
+        pool={primitiveGeometryPool} moving={h.isTransforming} />}
       {showContacts && customModels.length > 0 && (
         <StudioStageModelContacts models={customModels} objects={primitiveObjectsRef} stagePlane={stageFloor !== null}
           attachments={h.attachmentByStorageModelIdRef} visibleIds={effectivelyVisibleLayerIds}

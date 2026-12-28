@@ -121,6 +121,7 @@ export function kmasItemToTitle(item: KmasBookAndWebtoonItem, index = 0): Title 
       bingeIndex: 70,
     },
     statsEstimated: true,
+    ratingEstimated: true,
   };
 }
 

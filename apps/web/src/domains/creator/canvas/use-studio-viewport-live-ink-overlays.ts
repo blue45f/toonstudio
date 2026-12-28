@@ -3,6 +3,43 @@ import { useLayoutEffect, useRef } from "react";
 import { configureStudioTransientCanvas } from "./studio-transient-canvas";
 import type { StudioCanvasViewportProps } from "./StudioCanvasViewportTypes";
 
+export const STUDIO_LIVE_INK_OVERLAY_MOBILE_MAX_DPR = 2;
+export const STUDIO_LIVE_INK_OVERLAY_DESKTOP_MAX_DPR = 4;
+
+export interface StudioLiveInkOverlayDprEnvironment {
+  readonly devicePixelRatio?: number;
+  readonly coarsePointer?: boolean;
+  readonly deviceMemoryGb?: number;
+}
+
+/**
+ * Caps transient live-ink overlay backing DPR at 2.0 on coarse-pointer or memory-constrained
+ * (`<= 4 GB`) devices to curb mobile GPU RAM and Jetsam pressure, while preserving up to 4.0 on
+ * desktop workstations.
+ */
+export function resolveStudioLiveInkOverlayDpr(
+  env?: StudioLiveInkOverlayDprEnvironment,
+): number {
+  const rawDpr = env?.devicePixelRatio ?? globalThis.devicePixelRatio ?? 1;
+  const dpr = Number.isFinite(rawDpr) && rawDpr > 0 ? rawDpr : 1;
+  const coarsePointer = env?.coarsePointer ?? (
+    typeof globalThis.matchMedia === "function"
+      ? globalThis.matchMedia("(pointer: coarse)").matches
+      : false
+  );
+  const nav = globalThis.navigator as (Navigator & { readonly deviceMemory?: number }) | undefined;
+  const deviceMemoryGb = env?.deviceMemoryGb ?? nav?.deviceMemory;
+  const memoryConstrained =
+    typeof deviceMemoryGb === "number"
+    && Number.isFinite(deviceMemoryGb)
+    && deviceMemoryGb > 0
+    && deviceMemoryGb <= 4;
+  const maxDpr = coarsePointer || memoryConstrained
+    ? STUDIO_LIVE_INK_OVERLAY_MOBILE_MAX_DPR
+    : STUDIO_LIVE_INK_OVERLAY_DESKTOP_MAX_DPR;
+  return Math.max(1, Math.min(maxDpr, dpr));
+}
+
 export interface UseStudioViewportLiveInkOverlaysInput {
   readonly activePageId: string;
   readonly canvasFlipH: boolean;
@@ -52,7 +89,7 @@ export function useStudioViewportLiveInkOverlays({
       setHokusaiLiveOverlaySurface(null);
       return undefined;
     }
-    const dpr = Math.max(1, Math.min(4, globalThis.devicePixelRatio || 1));
+    const dpr = resolveStudioLiveInkOverlayDpr();
     const backingWidth = Math.max(1, Math.ceil(hokusaiSurfaceWidth * dpr));
     const backingHeight = Math.max(1, Math.ceil(hokusaiSurfaceHeight * dpr));
     configureStudioTransientCanvas(canvas, backingWidth, backingHeight);
@@ -108,7 +145,7 @@ export function useStudioViewportLiveInkOverlays({
       setLivingInkOverlaySurface(null);
       return undefined;
     }
-    const dpr = Math.max(1, Math.min(4, globalThis.devicePixelRatio || 1));
+    const dpr = resolveStudioLiveInkOverlayDpr();
     const backingWidth = Math.max(1, Math.ceil(hokusaiSurfaceWidth * dpr));
     const backingHeight = Math.max(1, Math.ceil(hokusaiSurfaceHeight * dpr));
     configureStudioTransientCanvas(canvas, backingWidth, backingHeight);

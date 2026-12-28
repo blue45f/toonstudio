@@ -476,6 +476,51 @@ function firstDuplicateId(values: readonly string[]): string | null {
   return null;
 }
 
+/** 다시 그리거나 다른 컷에 복사하기 전에 묶음 전체의 원본·위치·잠금을 같은 기준으로 확인한다. */
+export function readStudioBg3dLtBundle<TElement extends StudioBg3dLtPageElementLike, TScene>(
+  elements: readonly TElement[], groupById: ReadonlyMap<string, LayerGroup>, bundleId: string,
+) {
+  const bundleElements: Array<TElement & StudioBg3dLtImageElementLike<TScene>> = [];
+  const existingByRole = new Map<StudioBg3dLtLayerRole, TElement & StudioBg3dLtImageElementLike<TScene>>();
+  let insertionIndex = -1;
+  for (const [index, element] of elements.entries()) {
+    if (!("bg3dLtBundleId" in element) || element.bg3dLtBundleId !== bundleId) continue;
+    if (!isImageElement<TScene>(element)) return failure("invalid-bundle-element.nonImageElement");
+    if (insertionIndex === -1) insertionIndex = index;
+    if (index !== insertionIndex + bundleElements.length) return failure("noncontiguous-bundle.noncontiguous");
+    bundleElements.push(element);
+  }
+  const first = bundleElements[0];
+  if (!first) return failure("invalid-bundle-element.nonImageElement");
+  const firstGeometry = geometryOf(first);
+  if (!firstGeometry) return failure("inconsistent-bundle-geometry.placement");
+  const groupId = first.groupId;
+  if (!isValidId(groupId)) return failure("inconsistent-bundle-group.missingDedicatedGroup");
+
+  for (const element of bundleElements) {
+    if (
+      !isStudioBg3dLtPersistedLayerSource(element.src, element.bg3dLtRole) ||
+      !isRole(element.bg3dLtRole) ||
+      element.bg3dLtBundleId !== bundleId ||
+      (element.bg3dLtRenderMode !== "combined" && element.bg3dLtRenderMode !== "separated")
+    ) return failure("invalid-bundle-metadata.mismatch");
+    if (existingByRole.has(element.bg3dLtRole)) return failure("duplicate-bundle-role.duplicateRole");
+    const geometry = geometryOf(element);
+    if (!geometry || !sameGeometry(firstGeometry, geometry)) return failure("inconsistent-bundle-geometry.positionOrSize");
+    if (element.groupId !== groupId) return failure("inconsistent-bundle-group.groupMismatch");
+    if (element.locked) return failure("target-locked.bundleLayerLocked");
+    existingByRole.set(element.bg3dLtRole, element);
+  }
+  const bundleGroup = groupById.get(groupId);
+  if (!bundleGroup) return failure("missing-bundle-group.groupNotFound");
+  if (bundleGroup.locked) return failure("bundle-group-locked.groupLocked");
+  if (elements.some(element => element.groupId === groupId
+    && (!("bg3dLtBundleId" in element) || element.bg3dLtBundleId !== bundleId))) {
+    return failure("mixed-bundle-group.mixedGroup");
+  }
+  return { ok: true as const, groupId, insertionIndex, bundleElements, existingByRole, commonGeometry: firstGeometry };
+}
+
 /**
  * Plans and applies one atomic page-state transition.
  *
@@ -521,12 +566,8 @@ export function planStudioBg3dLtLayers<
   let groupId: string | undefined;
   let insertionIndex = input.insertAt ?? input.elements.length;
   let commonGeometry: CommonGeometry | undefined;
-  let bundleIndices: number[] = [];
   let bundleElements: Array<TElement & StudioBg3dLtImageElementLike<TScene>> = [];
-  const existingByRole = new Map<
-    StudioBg3dLtLayerRole,
-    TElement & StudioBg3dLtImageElementLike<TScene>
-  >();
+  let existingByRole = new Map<StudioBg3dLtLayerRole, TElement & StudioBg3dLtImageElementLike<TScene>>();
 
   if (targetIndex >= 0) {
     const target = input.elements[targetIndex]!;
@@ -555,75 +596,9 @@ export function planStudioBg3dLtLayers<
 
       operation = "update";
       bundleId = target.bg3dLtBundleId;
-      input.elements.forEach((element, index) => {
-        const candidate = element as TElement & Partial<StudioBg3dLtImageElementLike<TScene>>;
-        if (candidate.bg3dLtBundleId !== bundleId) return;
-        bundleIndices.push(index);
-        if (isImageElement<TScene>(element)) {
-          bundleElements.push(element as TElement & StudioBg3dLtImageElementLike<TScene>);
-        }
-      });
-
-      if (bundleElements.length !== bundleIndices.length || bundleElements.length === 0) {
-        return failure("invalid-bundle-element.nonImageElement");
-      }
-      insertionIndex = bundleIndices[0]!;
-      if (bundleIndices.some((index, offset) => index !== insertionIndex + offset)) {
-        return failure("noncontiguous-bundle.noncontiguous");
-      }
-
-      const first = bundleElements[0]!;
-      const firstGeometry = geometryOf(first);
-      if (!firstGeometry) {
-        return failure("inconsistent-bundle-geometry.placement");
-      }
-      commonGeometry = firstGeometry;
-      groupId = first.groupId;
-      if (!isValidId(groupId)) {
-        return failure("inconsistent-bundle-group.missingDedicatedGroup");
-      }
-
-      for (const element of bundleElements) {
-        if (
-          !isStudioBg3dLtPersistedLayerSource(element.src, element.bg3dLtRole) ||
-          !isRole(element.bg3dLtRole) ||
-          element.bg3dLtBundleId !== bundleId ||
-          (element.bg3dLtRenderMode !== "combined" && element.bg3dLtRenderMode !== "separated")
-        ) {
-          return failure("invalid-bundle-metadata.mismatch");
-        }
-        if (existingByRole.has(element.bg3dLtRole)) {
-          return failure("duplicate-bundle-role.duplicateRole");
-        }
-        const geometry = geometryOf(element);
-        if (!geometry || !sameGeometry(firstGeometry, geometry)) {
-          return failure("inconsistent-bundle-geometry.positionOrSize");
-        }
-        if (element.groupId !== groupId) {
-          return failure("inconsistent-bundle-group.groupMismatch");
-        }
-        if (element.locked) {
-          return failure("target-locked.bundleLayerLocked");
-        }
-        existingByRole.set(element.bg3dLtRole, element);
-      }
-
-      const bundleGroup = groupById.get(groupId);
-      if (!bundleGroup) {
-        return failure("missing-bundle-group.groupNotFound");
-      }
-      if (bundleGroup.locked) {
-        return failure("bundle-group-locked.groupLocked");
-      }
-      if (
-        input.elements.some(
-          (element) =>
-            element.groupId === groupId &&
-            (element as Partial<StudioBg3dLtImageElementLike<TScene>>).bg3dLtBundleId !== bundleId
-        )
-      ) {
-        return failure("mixed-bundle-group.mixedGroup");
-      }
+      const bundle = readStudioBg3dLtBundle<TElement, TScene>(input.elements, groupById, bundleId);
+      if (!bundle.ok) return bundle;
+      ({ insertionIndex, groupId, bundleElements, existingByRole, commonGeometry } = bundle);
     } else {
       if (targetGroup?.locked) {
         return failure("target-locked.groupPngLocked");
@@ -633,7 +608,6 @@ export function planStudioBg3dLtLayers<
       }
       operation = "upgrade-legacy";
       insertionIndex = targetIndex;
-      bundleIndices = [targetIndex];
       bundleElements = [target as TElement & StudioBg3dLtImageElementLike<TScene>];
       const geometry = geometryOf(target);
       if (!geometry) {
@@ -724,9 +698,15 @@ export function planStudioBg3dLtLayers<
 
   // Updates keep the existing width/position but adopt the new render aspect ratio atomically.
   if (operation !== "insert") {
+    // 컷을 채운 높이는 올림한 값이다. 같은 구도를 재촬영할 때 반올림 차이로 아래쪽에 틈을 내지 않는다.
+    const projectedHeight = commonGeometry.width * (normalized.height / normalized.width);
+    const members: readonly ClipSource[] = bundleElements;
+    const clip = members[0]?.frameClipId;
+    const keepHeight = clip && members.every(el => el.frameClipId === clip && !el.noClip)
+      && Math.abs(commonGeometry.height - projectedHeight) < 1;
     commonGeometry = {
       ...commonGeometry,
-      height: Math.max(1, Math.round(commonGeometry.width * (normalized.height / normalized.width))),
+      height: keepHeight ? commonGeometry.height : Math.max(1, Math.round(projectedHeight)),
     };
   }
 

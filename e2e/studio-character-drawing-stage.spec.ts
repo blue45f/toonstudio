@@ -7,7 +7,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
-import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
+import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
 import {
   checkStageAssistantLayout, createStudioStageJourney, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
@@ -20,6 +20,16 @@ const workbench = (page: Page) => page.locator('[data-character-authoring-workbe
 const character = (page: Page) => page.locator('[data-character-shaper="true"]');
 const stage = (page: Page) => page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
 const preview = (assistant: Locator) => assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+
+async function waitForLinkedActor(dialog: Locator, activate: Activate) {
+  const assistant = await waitForStageAssistant(dialog, activate);
+  // 엔진은 인물의 머리카락과 표면 펜선이 준비되기 전에도 카메라를 그릴 수 있다.
+  await test.step("장면에 원고 인물의 외형과 촬영 연결이 반영됐다", async () => {
+    const included = assistant.locator('[data-stage-character-capture="included"] [role="status"]');
+    await expect(included).toHaveText("원고 인물 1명 포함", { timeout: PREPARE });
+  });
+  return assistant;
+}
 
 async function openWorkbench(page: Page, activate: Activate) {
   const room = character(page);
@@ -71,6 +81,27 @@ async function addHair(page: Page, info: TestInfo, activate: Activate) {
     return { width, height, pixels: [canvas.width, canvas.height], scale: canvas.width / width };
   });
   await info.attach("hair-density", { body: JSON.stringify(density), contentType: "application/json" });
+  if (page.viewportSize()?.width === 375) {
+    const adjust = editor.getByRole("combobox", { name: "미리보기에서 조절할 값" });
+    await expect(adjust.locator("option")).toHaveCount(6);
+    await expect(adjust).toBeInViewport({ ratio: 1 });
+    await adjust.selectOption("baseWidth");
+    const value = editor.locator("output");
+    await expect(value).toHaveText("6.5 cm");
+    for (const [name, result] of [["폭 +1cm", "7.5 cm"], ["폭 -1cm", "6.5 cm"]]) {
+      const step = button(editor, name);
+      await expect(step).toBeInViewport({ ratio: 1 });
+      const size = await step.boundingBox();
+      expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(44);
+      await activate(step);
+      await expect(value).toHaveText(result);
+      await expect(apply).toBeEnabled({ timeout: PREPARE });
+      await renderedStageSample(sample);
+      expect((await sample.boundingBox())?.height ?? 0).toBeGreaterThan(300);
+    }
+    expect(await panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    await expect(apply).toBeInViewport({ ratio: 1 });
+  }
   await page.screenshot({ path: info.outputPath("hair-preview.png") });
   await activate(apply);
   await expect(apply).toBeDisabled();
@@ -192,7 +223,15 @@ async function showHighlights(page: Page, activate: Activate) {
 }
 
 async function addHighlights(page: Page, info: TestInfo, activate: Activate) {
+  const room = character(page);
+  const canvas = room.locator("[data-character-shaper-stage] canvas").first();
+  const original = await renderedStageSample(canvas);
   const { toggle, heart, size, hidden } = await showHighlights(page, activate);
+  const back = room.locator('[data-character-detail-view="return"]');
+  await expect(back).toBeVisible({ timeout: PREPARE });
+  const cameras = room.getByRole("group", { name: "카메라 프리셋" });
+  await expect(button(cameras, "얼굴 줌")).toHaveAttribute("aria-pressed", "true");
+  const zoomed = await renderedStageSample(canvas, original, PREPARE);
   await expect(toggle).toBeEnabled({ timeout: PREPARE });
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await activate(toggle);
@@ -205,7 +244,20 @@ async function addHighlights(page: Page, info: TestInfo, activate: Activate) {
   if (hideOriginal) await activate(hidden);
   await expect(hidden).toHaveAttribute("aria-checked", String(hideOriginal));
   await heart.scrollIntoViewIfNeeded();
+  await checkStageAssistantLayout(page, info, "heart-glint", "character");
   await page.screenshot({ path: info.outputPath("heart-glint.png") });
+  await activate(back);
+  await expect(back).toBeHidden();
+  await renderedStageSample(canvas, zoomed, PREPARE);
+  // 복귀한 뒤 수치를 다시 조절해도 정밀 탭 진입으로 오인하지 않는다.
+  await size.fill("1.7");
+  await size.press("Enter");
+  await expect.poll(async () => Number(await size.inputValue())).toBe(1.7);
+  await size.fill("1.8");
+  await size.press("Enter");
+  await expect.poll(async () => Number(await size.inputValue())).toBe(1.8);
+  await expect(back).toBeHidden();
+  await page.screenshot({ path: info.outputPath("heart-glint-return.png") });
   await activate(character(page).getByRole("tab", { name: "프리셋", exact: true }));
   return hideOriginal;
 }
@@ -338,8 +390,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
 
-    test("캐릭터에 한 가닥과 한 획을 그리고 온실에서 촬영한 뒤 원고를 다시 연다", async ({ page, context, baseURL }, info) => {
-      test.setTimeout(540_000);
+    test("캐릭터에 한 가닥과 한 획을 그리고 온실에서 촬영한 뒤 원고를 다시 연다", async ({ page, context, browser, baseURL }, info) => {
+      test.setTimeout(mobile ? 540_000 : 660_000);
       const { prepare, diagnostics, openTool, saveDraft, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
       let current = page;
       try {
@@ -387,7 +439,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(place);
           await expect(room).toBeHidden({ timeout: PREPARE });
           const dialog = stage(page);
-          const assistant = await waitForStageAssistant(dialog, activate);
+          const assistant = await waitForLinkedActor(dialog, activate);
           if (mobile) {
             const jump = button(assistant, "장소 찾기");
             await expect(jump).toBeEnabled({ timeout: PREPARE });
@@ -400,10 +452,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           } else {
             // ZIP에 원본을 함께 묶을 수 있는 웹툰 세트를 쓴다. 일반 배경의 파일 반출 제한은 그대로 유지한다.
             const library = assistant.getByTestId("webtoon-stage-library");
-            await expect(library.getByRole("button", { name: "원고 인물 유지", exact: true })).toHaveAttribute("aria-pressed", "true");
+            await expect(library.getByRole("button", { name: "원고 인물 유지", exact: true })).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
             await openStageFilters(library, activate);
             await library.getByRole("searchbox", { name: "장면 검색" }).fill("유리 온실");
-            await activate(library.getByTestId("webtoon-stage-add-rose-hall"));
+            const garden = library.getByTestId("webtoon-stage-add-rose-hall");
+            await expect(garden).toBeEnabled({ timeout: PREPARE });
+            await activate(garden);
           }
           await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
           await pickActor(assistant, location);
@@ -441,6 +495,25 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           return result;
         });
 
+        const openSavedActor = async (source: Page, shot: string) => {
+          await openTool(source, "bg3d");
+          const assistant = await waitForLinkedActor(stage(source), activate);
+          await activate(button(assistant, "2. 배치·포즈"));
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          await pickActor(assistant, location);
+          await expectInk(preview(assistant));
+          await source.screenshot({ path: info.outputPath(shot) });
+          await expect(assistant.locator("[data-stage-source-refresh]")).toHaveCount(0);
+          const edit = button(assistant, "원본 캐릭터 편집");
+          await expect(edit).toBeEnabled({ timeout: PREPARE });
+          await test.step("원본 캐릭터 편집 버튼에 포인터가 닿는다", async () => {
+            if (mobile) await edit.tap({ trial: true });
+            else await edit.click({ trial: true });
+          });
+          await activate(edit);
+          await expect(button(character(source), "저장하고 장면으로 돌아가기")).toBeEnabled({ timeout: PREPARE });
+        };
+
         current = await context.newPage();
         await page.close();
         await test.step("새 페이지에서 저장된 원고를 열고 온실과 얼굴의 선을 확인", async () => {
@@ -451,17 +524,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           expect(restored.snapshot).toEqual(saved.snapshot);
           await selectStudioLayerThroughNavigator(current, saved.snapshot.backgroundId);
           await closeMobileInspector(current, activate);
-          await openTool(current, "bg3d");
-          const assistant = await waitForStageAssistant(stage(current), activate);
-          await activate(button(assistant, "2. 배치·포즈"));
-          await pickActor(assistant, location);
-          await expectInk(preview(assistant));
-          await current.screenshot({ path: info.outputPath("reopened-stage.png") });
-          const edit = button(assistant, "원본 캐릭터 편집");
-          await expect(edit).toBeEnabled({ timeout: PREPARE });
-          await activate(edit);
-          await expect(button(character(current), "저장하고 장면으로 돌아가기")).toBeEnabled({ timeout: PREPARE });
-          const scale = await outlineControl(current, activate);
+          await openSavedActor(current, "reopened-stage.png");
+          const scale = await test.step("다시 연 얼굴에서 외곽선 조절을 연다", () => outlineControl(current, activate));
           await expect(scale).toHaveValue("1.65");
           await expect(character(current).getByTestId("shaper-inspector-material-readout")).toContainText("#09090B");
           await current.screenshot({ path: info.outputPath("reopened-tone.png") });
@@ -483,6 +547,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(panel.getByText("3D 펜선 · 1획", { exact: true })).toBeVisible();
           await current.screenshot({ path: info.outputPath("reopened-ink.png") });
         });
+        if (!mobile) {
+          await current.close();
+          await test.step("다른 작업실에서 ZIP을 복구해 가닥과 획이 그대로인 원본을 바로 편집한다", async () => {
+            await withRestoredStageArchive(browser, info, "greenhouse-artwork", baseURL, prepare, saved.sheet, saved.snapshot.backgroundId, async fresh => {
+              const restored = await drawingSnapshot(fresh, info, "portable", location, hideOriginal);
+              expect(restored.snapshot.character).toEqual(saved.snapshot.character);
+              expect(restored.snapshot.links).toEqual(saved.snapshot.links);
+              await openSavedActor(fresh, "portable-stage.png");
+            });
+          });
+        }
         assertClean();
       } catch (error) {
         if (!current.isClosed()) await current.screenshot({ path: info.outputPath("drawing-failure.png") });

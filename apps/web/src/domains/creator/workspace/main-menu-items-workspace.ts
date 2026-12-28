@@ -107,6 +107,10 @@ export function buildStudioWindowMenuItems({
       labelEn: "All tools",
       icon: LayoutGrid,
       onSelect: () => {
+        if (state.uiDensityMode === "focus") {
+          editor.setStudioUiDensity("simple");
+        }
+        setStudioCanvasFocusMode("full-tools");
         requestStudioAllToolsFromCommand();
       },
     },

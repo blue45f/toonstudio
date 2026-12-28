@@ -110,6 +110,13 @@ describe("useStudioMannequinDuoPartner — 2인 구도 상대 인형(B-02)", () 
     expect(hook.result.current.nextLinkedEdit("redo")).toBe(id);
     act(() => hook.result.current.redoPartner());
     expect(hook.result.current.nextLinkedEdit("undo")).toBe(id);
+    const history = hook.result.current.readHistory();
+    act(() => hook.result.current.restorePartner(null));
+    expect(hook.result.current.nextLinkedEdit("undo")).toBeUndefined();
+    act(() => hook.result.current.restorePartner(original, { history }));
+    expect(hook.result.current.nextLinkedEdit("undo")).toBe(id);
+    act(() => hook.result.current.undoPartner());
+    expect(hook.result.current.nextLinkedEdit("redo")).toBe(id);
     expect(scene.frameAll).not.toHaveBeenCalled();
     expect(ground).not.toHaveBeenCalled();
   });
@@ -148,6 +155,7 @@ describe("useStudioMannequinDuoPartner — 2인 구도 상대 인형(B-02)", () 
     act(() => hook.result.current.restorePartner(reopened?.partner ?? null));
     expect(hook.result.current.partner?.handPresetId).toBe("hand-fist");
     expect(latest()?.spec.fingerPose).toEqual(fist?.spec.fingerPose);
+    expect(hook.result.current.history.canUndo).toBe(false);
   });
 
   it("다중 손 프리셋은 고른 상대 손에만 컬·벌림·손목을 싣고 1단계로 되돌린다", () => {

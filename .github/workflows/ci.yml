@@ -283,6 +283,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+      - name: Fast oxlint check
+        run: pnpm run lint:fast
       - name: Restore ESLint result cache
         id: eslint-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -489,6 +491,7 @@ jobs:
         /apps/web/public/assets/3d/environments/authored-v1/
         /apps/web/public/assets/3d/environments/coast-v1/coastal_signal_station.glb
         /apps/web/public/assets/3d/environments/glasshouse-v1/botanical_glasshouse.glb
+        /apps/web/public/assets/3d/environments/refined-v6/hanok_market_courtyard.glb
         /apps/web/public/assets/3d/environments/bundle-v1/theme-packs.*.json
         /apps/web/public/assets/3d/environments/bundle-v1/deploy-index.*.json
         /apps/web/public/vrm/Erika.vrm
@@ -524,6 +527,50 @@ jobs:
         /apps/web/public/assets/studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png
         /apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/bed-single.glb
         /apps/web/public/assets/studio/cc0-20260906/previews/kenney-furniture-bed-single.png
+        /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/caster-wheel-bench.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-courier.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/clay-flower-vase.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/teahouse-porch.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/workshop-greeting.png
         /apps/web/public/assets/3d/webtoon-scenes/webtoon-scene-manifest.json
         /apps/web/public/assets/3d/webtoon-scenes/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp
@@ -630,8 +677,9 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/night-walk-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-mobile.glb
-      # 캐릭터 회귀가 읽는 실제 VRM. 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈 · 다리의 휨이 다른 몸과, 직접 만든 옷을 입은 몸이다.
+      # 캐릭터 회귀가 읽는 백팩과 실제 VRM. 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈 · 다리의 휨이 다른 몸과, 직접 만든 옷을 입은 몸이다.
       STUDIO_CHARACTER_PATHS: |-
+        /apps/web/public/assets/3d/everyday_backpack.glb
         /apps/web/public/vrm/Sendagaya_Shibu.vrm
         /apps/web/public/vrm/Sendagaya_Shino.vrm
         /apps/web/public/vrm/Sakurada_Fumiriya.vrm
@@ -721,6 +769,7 @@ jobs:
             ${{ matrix.shard == 'product' && '/apps/web/public/vrm/LICENSES.md' || '' }}
             ${{ matrix.shard == 'product' && '/tests/benchmarks/results/app-startup-perf.json' || '' }}
             ${{ matrix.shard == 'product' && '/tests/benchmarks/results/i18n-fix.json' || '' }}
+            ${{ matrix.shard == 'studio-editing' && '/tests/benchmarks/results/libmypaint-fullsize.json' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/docs/adr/0003-one-primary-surface-owner.md' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/docs/adr/0004-2d-baseline-canvaskit-plus-vello-cpu.md' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/docs/adr/0005-inking-pipeline-staged.md' || '' }}
@@ -783,6 +832,8 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-renders-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-scenes-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/bundle-decor-v1/' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-mobile.glb' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/environments/bundle-v1/deploy-index.b90b58fd4c87e9fddb2e39a7f1cbeb75ce93f0bc19f4f1cc053ac696e55e377c.json' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/environments/bundle-v1/theme-packs.e855c272c15db1f75a7a398c93f01c9ce6ff27342f2b10b2707e4daf9abe3ce4.json' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/cgi-director-idle.webp' || '' }}
@@ -1214,6 +1265,45 @@ jobs:
       - name: 자체 안료·23종 브러시·GPU 공개 기능 검증
         if: matrix.lane == 'a11y-core'
         run: node scripts/verify-latent-pigment-browser.mjs
+      - name: Compute static catalog cache key
+        id: static-catalog-key
+        if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main')
+        shell: bash
+        run: |
+          set -euo pipefail
+          if digest="$(pnpm exec tsx scripts/build-static-catalog.ts --print-cache-key 2>/dev/null)" && [[ -n "$digest" ]]; then
+            printf 'key=%s-%s-static-catalog-v2-%s\n' \
+              "${RUNNER_OS}" "${RUNNER_ARCH}" "$digest" >> "$GITHUB_OUTPUT"
+            printf 'TOONSTUDIO_CATALOG_CACHE_FILE=%s/.cache/toonstudio-static-catalog/static-catalog.json\n' \
+              "$HOME" >> "$GITHUB_ENV"
+          fi
+      - name: Restore static catalog generator cache
+        id: static-catalog-cache
+        if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main') && steps.static-catalog-key.outputs.key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/toonstudio-static-catalog
+          key: ${{ steps.static-catalog-key.outputs.key }}
+      - name: Apply cached static catalog outputs
+        if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main') && steps.static-catalog-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          CATALOG_CACHE_DIR="$HOME/.cache/toonstudio-static-catalog"
+          if [[ -d "$CATALOG_CACHE_DIR/public/data" ]]; then
+            rm -rf apps/web/public/data apps/web/public/sitemaps apps/web/public/assets/search
+            mkdir -p apps/web/public/assets
+            cp -a "$CATALOG_CACHE_DIR/public/data" apps/web/public/data
+            if [[ -d "$CATALOG_CACHE_DIR/public/sitemaps" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/sitemaps" apps/web/public/sitemaps
+            fi
+            if [[ -f "$CATALOG_CACHE_DIR/public/sitemap.xml" ]]; then
+              cp "$CATALOG_CACHE_DIR/public/sitemap.xml" apps/web/public/sitemap.xml
+            fi
+            if [[ -d "$CATALOG_CACHE_DIR/public/assets/search" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/assets/search" apps/web/public/assets/search
+            fi
+          fi
       - name: Run serious and critical accessibility smoke
         if: matrix.lane == 'a11y-core' && (github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main')
         run: pnpm run test:a11y
@@ -1351,14 +1441,67 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Compute static catalog cache key
+        id: static-catalog-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          if digest="$(pnpm exec tsx scripts/build-static-catalog.ts --print-cache-key 2>/dev/null)" && [[ -n "$digest" ]]; then
+            printf 'key=%s-%s-static-catalog-v2-%s\n' \
+              "${RUNNER_OS}" "${RUNNER_ARCH}" "$digest" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore static catalog generator cache
+        id: static-catalog-cache
+        if: steps.static-catalog-key.outputs.key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/toonstudio-static-catalog
+          key: ${{ steps.static-catalog-key.outputs.key }}
       - name: Build API and web without repeating the required web typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=6144
+          STATIC_CATALOG_CACHE_HIT: ${{ steps.static-catalog-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
+          CATALOG_CACHE_DIR="$HOME/.cache/toonstudio-static-catalog"
+          export TOONSTUDIO_CATALOG_CACHE_FILE="$CATALOG_CACHE_DIR/static-catalog.json"
+          if [[ "$STATIC_CATALOG_CACHE_HIT" == "true" ]] && [[ -d "$CATALOG_CACHE_DIR/public/data" ]]; then
+            rm -rf apps/web/public/data apps/web/public/sitemaps apps/web/public/assets/search
+            mkdir -p apps/web/public/assets
+            cp -a "$CATALOG_CACHE_DIR/public/data" apps/web/public/data
+            if [[ -d "$CATALOG_CACHE_DIR/public/sitemaps" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/sitemaps" apps/web/public/sitemaps
+            fi
+            if [[ -f "$CATALOG_CACHE_DIR/public/sitemap.xml" ]]; then
+              cp "$CATALOG_CACHE_DIR/public/sitemap.xml" apps/web/public/sitemap.xml
+            fi
+            if [[ -d "$CATALOG_CACHE_DIR/public/assets/search" ]]; then
+              cp -a "$CATALOG_CACHE_DIR/public/assets/search" apps/web/public/assets/search
+            fi
+          fi
           mkdir -p artifacts/core
           git rev-parse HEAD > artifacts/core/commit.txt
           (pnpm --filter @webtoon-nest/api build && test -s apps/api/dist/apps/api/src/main.js && node --check apps/api/dist/apps/api/src/main.js && pnpm run build:bundle && pnpm run check:studio-bundle && pnpm run check:product-tour-remotion-chunks && test -s dist/.vite/manifest.json) 2>&1 | tee artifacts/core/build.log
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]] && [[ "$STATIC_CATALOG_CACHE_HIT" != "true" ]] && [[ -d apps/web/public/data ]]; then
+            rm -rf "$CATALOG_CACHE_DIR/public"
+            mkdir -p "$CATALOG_CACHE_DIR/public/assets"
+            cp -a apps/web/public/data "$CATALOG_CACHE_DIR/public/data"
+            if [[ -d apps/web/public/sitemaps ]]; then
+              cp -a apps/web/public/sitemaps "$CATALOG_CACHE_DIR/public/sitemaps"
+            fi
+            if [[ -f apps/web/public/sitemap.xml ]]; then
+              cp apps/web/public/sitemap.xml "$CATALOG_CACHE_DIR/public/sitemap.xml"
+            fi
+            if [[ -d apps/web/public/assets/search ]]; then
+              cp -a apps/web/public/assets/search "$CATALOG_CACHE_DIR/public/assets/search"
+            fi
+          fi
+      - name: Save static catalog generator cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.static-catalog-key.outputs.key != '' && steps.static-catalog-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/toonstudio-static-catalog
+          key: ${{ steps.static-catalog-key.outputs.key }}
       - name: 안료 번들 제외 검사와 지연 청크 원장 보존
         run: |
           set -euo pipefail
