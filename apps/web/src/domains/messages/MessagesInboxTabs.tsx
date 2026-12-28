@@ -44,9 +44,9 @@ export function MessagesInboxTabs({ tab, onChange }: { readonly tab: InboxTab; r
           onClick={() => onChange(value)}
           style={{ minBlockSize: "var(--site-control-size, 2.75rem)" }}
           className={cn(
-            "flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none sm:flex-row sm:gap-1.5",
+            "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-xs font-semibold tabular-nums transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] sm:flex-row sm:gap-1.5",
             "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-            value === tab ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
+            value === tab ? "border-accent/70 bg-accent-soft text-fg" : "border-transparent text-fg-2 hover:bg-raised hover:text-fg",
           )}
         >
           <Icon size={15} className="shrink-0" aria-hidden="true" />

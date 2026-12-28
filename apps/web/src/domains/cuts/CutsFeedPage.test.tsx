@@ -11,6 +11,9 @@ import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
+import { useI18n } from "@/shared/lib/i18n";
+
 import { CutsFeedPage } from "./CutsFeedPage";
 import { buildSeedClips } from "./cuts-seed";
 import { useCutsStore } from "./cuts-store";
@@ -25,12 +28,16 @@ beforeEach(async () => {
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("IntersectionObserver", NoopIntersectionObserver);
   localStorage.clear();
+  setStudioUiExperienceLevel("simple");
+  useI18n.setState({ lang: "ko" });
   await useCutsStore.persist.rehydrate();
   useCutsStore.setState({ clips: [] });
 });
 
 afterEach(() => {
   cleanup();
+  setStudioUiExperienceLevel("simple");
+  useI18n.setState({ lang: "ko" });
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -90,9 +97,12 @@ describe("CutsFeedPage 준비 상태", () => {
       </MemoryRouter>,
     );
 
-    // 첫 렌더에서 "클립이 없어요" 빈 상태가 깜빡이면 안 된다.
+    // 첫 렌더에서 "클립이 없어요" 빈 상태가 깜빡이면 안 되고, 중복 로딩 문구 없이 단일 LoadingState만 노출한다.
     expect(screen.queryByText("아직 공개된 클립이 없어요.")).toBeNull();
-    expect(screen.getByText("클립을 불러오는 중…")).toBeTruthy();
+    const loadingStatus = screen.getByRole("status", { name: "클립을 불러오는 중" });
+    expect(loadingStatus.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByText("클립을 불러오는 중…")).toBeNull();
+    expect(screen.getAllByText(/클립을 불러오는 중/u)).toHaveLength(1);
     expect(useCutsStore.getState().clips).toEqual([]);
 
     // import·렌더 속도에 기대지 않고 완료 통지 전/후의 화면을 검증한다.
@@ -102,7 +112,7 @@ describe("CutsFeedPage 준비 상태", () => {
     await waitFor(() => {
       expect(document.querySelectorAll(".cuts-feed__item").length).toBeGreaterThan(0);
     });
-    expect(screen.queryByText("클립을 불러오는 중…")).toBeNull();
+    expect(screen.queryByRole("status", { name: "클립을 불러오는 중" })).toBeNull();
     expect(screen.queryByText("아직 공개된 클립이 없어요.")).toBeNull();
 
     // 켜고 끄는 항목은 '하는 일' 다음에 피드 필터 네 가지가 오고, 지금 고른 것을 체크로 알린다.
@@ -151,7 +161,7 @@ describe("CutsFeedPage 준비 상태", () => {
     );
 
     expect(document.querySelectorAll(".cuts-feed__item").length).toBeGreaterThan(0);
-    expect(screen.queryByText("클립을 불러오는 중…")).toBeNull();
+    expect(screen.queryByRole("status", { name: "클립을 불러오는 중" })).toBeNull();
     expect(screen.queryByText("아직 공개된 클립이 없어요.")).toBeNull();
   });
 
@@ -287,5 +297,80 @@ describe("CutsFeedPage 준비 상태", () => {
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "감상 반응 고르기" }));
     fireEvent.keyDown(more, { key: "Enter" });
     expect(screen.getByRole("menuitemcheckbox", { name: "감상 반응 고르기" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("표시 밀도 simple에서는 상단 보관·리믹스 통계 스트립을 접고 expert에서는 바로 펼치며 44px·tabular-nums·단일 강조 CTA 규율을 지킨다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/cuts"]}>
+        <CutsFeedPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => {
+      expect(document.querySelectorAll(".cuts-feed__item").length).toBeGreaterThan(0);
+    });
+
+    const shell = document.querySelector<HTMLElement>(".cuts-feed-shell");
+    expect(shell?.getAttribute("data-ui-experience")).toBe("simple");
+
+    const simpleDisclosure = screen.getByTestId("cuts-feed-stats-disclosure") as HTMLDetailsElement;
+    expect(simpleDisclosure.open).toBe(false);
+    expect(simpleDisclosure.querySelectorAll("details")).toHaveLength(0);
+    const chevron = simpleDisclosure.querySelector("summary svg");
+    expect(chevron?.getAttribute("class")).toContain("group-open/cuts-stats:rotate-180");
+    expect(chevron?.getAttribute("class")).toContain("motion-reduce:transition-none");
+
+    // 전문가 모드로 전환하면 상단 보관·리믹스 통계 스트립이 바로 펼쳐진다.
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(shell?.getAttribute("data-ui-experience")).toBe("expert");
+    const expertDisclosure = screen.getByTestId("cuts-feed-stats-disclosure") as HTMLDetailsElement;
+    expect(expertDisclosure.open).toBe(true);
+
+    const statsStrip = screen.getByTestId("cuts-feed-stats-strip");
+    expect(statsStrip.textContent).toContain("전체 보관");
+    expect(statsStrip.textContent).toContain("리믹스 가능");
+
+    const allCategoryBtn = screen.getByTestId("cuts-category-all");
+    const remixCategoryBtn = screen.getByTestId("cuts-category-remixable");
+    for (const button of [allCategoryBtn, remixCategoryBtn]) {
+      expect(button.className).toContain("min-h-11");
+      expect(button.className).toContain("tabular-nums");
+      expect(button.className).toContain("[word-break:keep-all]");
+      expect(button.className).not.toContain("bg-accent text-on-accent");
+    }
+
+    fireEvent.click(remixCategoryBtn);
+    expect(remixCategoryBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "필터 풀기" }).className).toContain("min-h-11");
+
+    // 상단 단일 채움 강조 CTA는 1개만 유지한다.
+    const createCta = screen.getByTestId("cuts-header-create-cta");
+    expect(createCta.className).toContain("min-h-11");
+    expect(createCta.className).toContain("bg-accent");
+    expect(createCta.className).toContain("[word-break:keep-all]");
+    expect(createCta.getAttribute("href")).toBe("/cuts/studio");
+  });
+
+  it("영문 로케일에서는 로딩 상태와 상단 통계 스트립에 한글이 새지 않는다", async () => {
+    useI18n.setState({ lang: "en" });
+    setStudioUiExperienceLevel("expert");
+    const hydration = controlHydration();
+    render(
+      <MemoryRouter initialEntries={["/cuts"]}>
+        <CutsFeedPage />
+      </MemoryRouter>,
+    );
+
+    const loadingStatus = screen.getByRole("status", { name: "Loading clips" });
+    expect(loadingStatus.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByText("Loading clips…")).toBeNull();
+
+    act(() => hydration.finish());
+    await waitFor(() => {
+      expect(screen.getByTestId("cuts-feed-stats-strip")).toBeTruthy();
+    });
+    const disclosure = screen.getByTestId("cuts-feed-stats-disclosure");
+    expect(/[가-힣]/u.test(disclosure.textContent ?? "")).toBe(false);
   });
 });
