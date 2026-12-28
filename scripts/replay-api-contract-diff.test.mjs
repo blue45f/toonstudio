@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { test } from 'vitest';
@@ -350,3 +351,72 @@ test('WebSocket replay times out cleanly and closes the socket', async t => {
   assert.equal(nest.events[0].clientSentClose, true);
   assert.equal(rust.events[0].clientSentClose, true);
 });
+
+test('WebSocket replay accepts CRDT binary sync max fragments plus serverStateVector and rejects above the cap', async t => {
+  const envelopePath = fileURLToPath(new URL('../packages/contracts/src/studio-crdt-binary-envelope.ts', import.meta.url));
+  const envelopeSource = readFileSync(envelopePath, 'utf8');
+  const readContractConst = name => {
+    const match = new RegExp(`export const ${name} = ([\\s\\S]+?);`, 'u').exec(envelopeSource);
+    assert.ok(match, `missing contract constant ${name}`);
+    return match[1].replaceAll(/\s+/gu, ' ').trim();
+  };
+  assert.match(readContractConst('STUDIO_CRDT_BINARY_HEADER_BYTES'), /^24\b/u);
+  assert.match(readContractConst('STUDIO_CRDT_BINARY_SYNC_FRAGMENT_MAX_BYTES'), /^40 \* 1_024$/u);
+  assert.match(readContractConst('STUDIO_CRDT_BINARY_SYNC_MAX_BYTES'), /^16 \* 1_024 \* 1_024$/u);
+  assert.equal(
+    readContractConst('STUDIO_CRDT_BINARY_SYNC_MAX_FRAGMENTS'),
+    'Math.ceil( (STUDIO_CRDT_BINARY_SYNC_MAX_BYTES + STUDIO_CRDT_BINARY_HEADER_BYTES) / STUDIO_CRDT_BINARY_SYNC_FRAGMENT_MAX_BYTES )',
+  );
+  const maxFragments = Math.ceil((16 * 1024 * 1024 + 24) / (40 * 1024));
+  const maxAttachments = maxFragments + 1;
+  assert.equal(maxAttachments, 411);
+
+  const createSyncHandler = (fragmentCount, stateVectorBytes) => ({ text, sendText, sendBinary }) => {
+    const pkt = parseSioText(text.slice(1));
+    if (pkt.kind === 0) {
+      sendText('40/studio-live,{"sid":"ns-sid"}');
+      return;
+    }
+    if (pkt.kind !== 2 || pkt.data?.[0] !== 'studio:crdt:binary:sync') return;
+    const totalAttachments = fragmentCount + 1;
+    const fragments = Array.from({ length: fragmentCount }, (_item, num) => ({ _placeholder: true, num }));
+    const ackPayload = {
+      ok: true,
+      data: {
+        fragmentCount,
+        fragments,
+        serverStateVector: { _placeholder: true, num: fragmentCount },
+      },
+    };
+    sendText(`46${totalAttachments}-/studio-live,${pkt.id}[${JSON.stringify(ackPayload)}]`);
+    for (let i = 0; i < fragmentCount; i++) sendBinary(Buffer.from([i & 0xff]));
+    sendBinary(Buffer.alloc(stateVectorBytes, 0x11));
+  };
+
+  const [nest, rust, mismatch, overLimit] = await Promise.all([
+    startSocketServer(t, createSyncHandler(maxFragments, 1)),
+    startSocketServer(t, createSyncHandler(maxFragments, 1)),
+    startSocketServer(t, createSyncHandler(maxFragments, 2)),
+    startSocketServer(t, createSyncHandler(maxFragments + 1, 1)),
+  ]);
+  const fixture = {
+    module: 'creator',
+    method: 'WS',
+    event: 'studio:crdt:binary:sync',
+    payload: { workId: 'w-large-sync' },
+  };
+  const compare = (left, right) => replay(['--nest', left.origin, '--rust', right.origin, '--cases', '-', '--smoke'], fixture);
+
+  const passing = await compare(nest, rust);
+  assert.equal(passing.code, 0, passing.stderr);
+  assert.deepEqual(JSON.parse(passing.stdout), { scope: 'smoke', cases: 1, diffs: 0, cutoverReady: false });
+
+  const different = await compare(nest, mismatch);
+  assert.equal(different.code, 1);
+  assert.equal(JSON.parse(different.stdout).diffs, 1);
+
+  const rejected = await compare(nest, overLimit);
+  assert.equal(rejected.code, 1);
+  assert.match(rejected.stderr, /invalid response/);
+  assert.equal(JSON.parse(rejected.stdout).diffs, 1);
+}, 30_000);
