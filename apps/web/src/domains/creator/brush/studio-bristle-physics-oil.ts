@@ -293,17 +293,20 @@ interface PhysicsOilMarchInputs {
   readonly speeds?: readonly number[];
 }
 
-function createPhysicsMarch(
+function seriesSpansStroke(series: readonly number[] | undefined, stationCount: number): boolean {
+  return series === undefined || series.length === 0 || series.length >= stationCount;
+}
+
+function populatePhysicsMarch(
+  march: PhysicsOilMarch,
   state: BristleBrushState,
   laneCount: number,
   bristleCount: number,
-): PhysicsOilMarch {
-  // Hold-last lane state so a fully lifted lane keeps its geometry instead of
-  // snapping to the centreline; initialized at each group's rest centroid.
-  const heldOffset = new Float64Array(laneCount);
-  const heldWidth = new Float64Array(laneCount).fill(1);
-  const groupOf = new Int32Array(bristleCount);
-  const groupSize = new Float64Array(laneCount);
+): void {
+  const { heldOffset, heldWidth, groupOf, groupSize } = march;
+  heldOffset.fill(0);
+  heldWidth.fill(1);
+  groupSize.fill(0);
   for (let hair = 0; hair < bristleCount; hair += 1) {
     const lane = Math.min(laneCount - 1, Math.floor((hair * laneCount) / bristleCount));
     groupOf[hair] = lane;
@@ -315,24 +318,33 @@ function createPhysicsMarch(
       ? clamp(heldOffset[lane]! / groupSize[lane]!, -MAX_OFFSET_RATIO, MAX_OFFSET_RATIO)
       : 0;
   }
+  march.station = 0;
+  march.previousX = 0;
+  march.previousY = 0;
+}
 
-  const offsetSum = new Float64Array(laneCount);
-  const alphaSum = new Float64Array(laneCount);
-  const radiusSum = new Float64Array(laneCount);
-  const touchCount = new Float64Array(laneCount);
-  return {
+function createPhysicsMarch(
+  state: BristleBrushState,
+  laneCount: number,
+  bristleCount: number,
+): PhysicsOilMarch {
+  // Hold-last lane state so a fully lifted lane keeps its geometry instead of
+  // snapping to the centreline; initialized at each group's rest centroid.
+  const march: PhysicsOilMarch = {
     station: 0,
     previousX: 0,
     previousY: 0,
-    heldOffset,
-    heldWidth,
-    groupOf,
-    groupSize,
-    offsetSum,
-    alphaSum,
-    radiusSum,
-    touchCount,
+    heldOffset: new Float64Array(laneCount),
+    heldWidth: new Float64Array(laneCount),
+    groupOf: new Int32Array(bristleCount),
+    groupSize: new Float64Array(laneCount),
+    offsetSum: new Float64Array(laneCount),
+    alphaSum: new Float64Array(laneCount),
+    radiusSum: new Float64Array(laneCount),
+    touchCount: new Float64Array(laneCount),
   };
+  populatePhysicsMarch(march, state, laneCount, bristleCount);
+  return march;
 }
 
 /**
@@ -353,6 +365,14 @@ function marchPhysicsOil(
     laneCount, bristleCount, baseRadiusPx, restBristleRadiusPx,
     fallbackPressure, tiltX, tiltY, explicitSpeeds,
   } = inputs;
+  const { stationXs, stationYs, pressures, speeds } = inputs;
+  const { heldOffset, heldWidth, groupOf, groupSize, offsetSum, alphaSum, radiusSum, touchCount } = march;
+  const { contactAlpha, contactX, contactY, contactRadius } = state;
+  const { laneOffsetRatio, laneWidthScale, laneLoadMultiplier, spread, splitDrive, inkRatio } = buffers;
+  // Reused sample input object avoids 1-2 heap allocations per station while stepBristles reads synchronously.
+  const stepInput: {
+    x: number; y: number; pressure: number; tiltX: number; tiltY: number; dtMs: number; velocity?: number;
+  } = { x: 0, y: 0, pressure: 0, tiltX, tiltY, dtMs: STUDIO_BRISTLE_PHYSICS_OIL_STEP_MS };
   // Only ever used as the fallback for a non-finite station, and a non-finite station 0 folds to
   // 0 either way — so resuming from the last marched position is what the from-scratch march did.
   let previousX = march.previousX;
@@ -360,65 +380,61 @@ function marchPhysicsOil(
   for (let station = march.station; station < until; station += 1) {
     // Carrier stations are finite by construction; a malformed caller value
     // deterministically reuses the previous position instead of throwing.
-    const x = finiteNumber(inputs.stationXs[station], previousX);
-    const y = finiteNumber(inputs.stationYs[station], previousY);
+    const x = finiteNumber(stationXs[station], previousX);
+    const y = finiteNumber(stationYs[station], previousY);
     previousX = x;
     previousY = y;
-    const pressure = sampleSeries(inputs.pressures, station, fallbackPressure);
-    const report = stepBristles(state, {
-      x,
-      y,
-      pressure,
-      tiltX,
-      tiltY,
-      dtMs: STUDIO_BRISTLE_PHYSICS_OIL_STEP_MS,
-      ...(explicitSpeeds
-        ? {
-          velocity: sampleSeries(inputs.speeds, station, 0)
-            * STUDIO_BRISTLE_PHYSICS_OIL_SPEED_REF_PX_PER_MS,
-        }
-        : {}),
-    });
-    buffers.spread[station] = report.spread;
-    buffers.splitDrive[station] = report.splitDrive;
-    buffers.inkRatio[station] = report.inkRatio;
+    stepInput.x = x;
+    stepInput.y = y;
+    stepInput.pressure = sampleSeries(pressures, station, fallbackPressure);
+    if (explicitSpeeds) {
+      stepInput.velocity = sampleSeries(speeds, station, 0)
+        * STUDIO_BRISTLE_PHYSICS_OIL_SPEED_REF_PX_PER_MS;
+    }
+    const report = stepBristles(state, stepInput);
+    spread[station] = report.spread;
+    splitDrive[station] = report.splitDrive;
+    inkRatio[station] = report.inkRatio;
 
-    march.offsetSum.fill(0);
-    march.alphaSum.fill(0);
-    march.radiusSum.fill(0);
-    march.touchCount.fill(0);
+    const normalX = state.normalX;
+    const normalY = state.normalY;
+    offsetSum.fill(0);
+    alphaSum.fill(0);
+    radiusSum.fill(0);
+    touchCount.fill(0);
     for (let hair = 0; hair < bristleCount; hair += 1) {
-      const alpha = state.contactAlpha[hair]!;
+      const alpha = contactAlpha[hair]!;
       if (alpha <= 0) continue;
-      const lane = march.groupOf[hair]!;
-      const lateral = (state.contactX[hair]! - x) * state.normalX
-        + (state.contactY[hair]! - y) * state.normalY;
-      march.offsetSum[lane]! += lateral * alpha;
-      march.alphaSum[lane]! += alpha;
-      march.radiusSum[lane]! += state.contactRadius[hair]!;
-      march.touchCount[lane]! += 1;
+      const lane = groupOf[hair]!;
+      const lateral = (contactX[hair]! - x) * normalX
+        + (contactY[hair]! - y) * normalY;
+      offsetSum[lane]! += lateral * alpha;
+      alphaSum[lane]! += alpha;
+      radiusSum[lane]! += contactRadius[hair]!;
+      touchCount[lane]! += 1;
     }
 
     const rowOffset = station * laneCount;
     for (let lane = 0; lane < laneCount; lane += 1) {
-      const touching = march.touchCount[lane]!;
-      if (touching > 0 && march.alphaSum[lane]! > 0) {
-        march.heldOffset[lane] = clamp(
-          march.offsetSum[lane]! / march.alphaSum[lane]! / baseRadiusPx,
+      const touching = touchCount[lane]!;
+      const laneAlpha = alphaSum[lane]!;
+      if (touching > 0 && laneAlpha > 0) {
+        heldOffset[lane] = clamp(
+          offsetSum[lane]! / laneAlpha / baseRadiusPx,
           -MAX_OFFSET_RATIO,
           MAX_OFFSET_RATIO,
         );
-        march.heldWidth[lane] = clamp(
-          march.radiusSum[lane]! / touching / restBristleRadiusPx,
+        heldWidth[lane] = clamp(
+          radiusSum[lane]! / touching / restBristleRadiusPx,
           WIDTH_SCALE_RANGE.min,
           WIDTH_SCALE_RANGE.max,
         );
       }
-      buffers.laneOffsetRatio[rowOffset + lane] = march.heldOffset[lane]!;
-      buffers.laneWidthScale[rowOffset + lane] = march.heldWidth[lane]!;
+      laneOffsetRatio[rowOffset + lane] = heldOffset[lane]!;
+      laneWidthScale[rowOffset + lane] = heldWidth[lane]!;
       // Lifted/dry hairs count as zero deposit: a starving lane thins honestly.
-      buffers.laneLoadMultiplier[rowOffset + lane] = clamp(
-        (march.alphaSum[lane]! / march.groupSize[lane]!) / REFERENCE_CONTACT_ALPHA,
+      laneLoadMultiplier[rowOffset + lane] = clamp(
+        (laneAlpha / groupSize[lane]!) / REFERENCE_CONTACT_ALPHA,
         0,
         MAX_LOAD_MULTIPLIER,
       );
@@ -614,14 +630,12 @@ export class StudioBristlePhysicsOilPlanner {
 
     // A series shorter than the stroke is held at its last value by `sampleSeries`, so an
     // already-marched station would read a number that moves as the stroke grows.
-    const spans = (series: readonly number[] | undefined): boolean =>
-      series === undefined || series.length === 0 || series.length >= stationCount;
     // `baseRadiusPx` is in the key on purpose: it decides the tuft layout, so a moved anchor
     // invalidates the carry even though every published stream divides it back out.
     const key = `${laneCount}|${bristleCount}|${input.seed}|${baseRadiusPx}|${initialLoad}`
       + `|${fallbackPressure}|${tiltX}|${tiltY}|${input.speeds === undefined}`;
-    const canResume = spans(input.pressures)
-      && spans(input.speeds)
+    const canResume = seriesSpansStroke(input.pressures, stationCount)
+      && seriesSpansStroke(input.speeds, stationCount)
       && this.marched > 0
       && this.marched <= stationCount
       && settled >= this.marched
@@ -662,12 +676,7 @@ export class StudioBristlePhysicsOilPlanner {
       march.previousX = this.previousX;
       march.previousY = this.previousY;
     } else {
-      const fresh = createPhysicsMarch(state, laneCount, bristleCount);
-      march.heldOffset.set(fresh.heldOffset);
-      march.heldWidth.set(fresh.heldWidth);
-      march.station = 0;
-      march.previousX = fresh.previousX;
-      march.previousY = fresh.previousY;
+      populatePhysicsMarch(march, state, laneCount, bristleCount);
       if (this.heldOffset.length !== laneCount) this.heldOffset = new Float64Array(laneCount);
       if (this.heldWidth.length !== laneCount) this.heldWidth = new Float64Array(laneCount);
     }
