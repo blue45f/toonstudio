@@ -3,7 +3,7 @@
 import {
   resolveStudioVectorReferenceErrorFromCause
 } from "../../status-i18n/studio-producer-error-i18n-vector";
-import { loadStudioAdvancedFillRun } from "../../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run-loader";
+import { captureStudioAdvancedFillIntent, loadStudioAdvancedFillRun, runStudioAdvancedFillIntent } from "../../studio-cuttoon-editor/studio-cuttoon-advanced-fill-run-loader";
 import { triggerStudioUiMicroFoleyIfLoaded } from "../../studio-cuttoon-editor/studio-foley-tool-gesture";
 import {
   type StudioActiveStrokePointerType, planStudioActiveStrokeUnmountRecovery
@@ -326,13 +326,14 @@ export function useDrawingSessionSlice({
     setAdvancedFillPreview,
     setAdvancedFillActive,
   };
+  const captureIntentGuard = () => captureStudioAdvancedFillIntent(studioAdvancedFillRunHost);
   async function runAdvancedFillAt(
     pos: { x: number; y: number },
     frame: SelectionFrame,
   ): Promise<void> {
     try {
-      const { bindStudioAdvancedFillRun } = await loadStudioAdvancedFillRun();
-      await bindStudioAdvancedFillRun(studioAdvancedFillRunHost)(pos, frame);
+      await runStudioAdvancedFillIntent(captureIntentGuard(), loadStudioAdvancedFillRun,
+        ({ bindStudioAdvancedFillRun }) => bindStudioAdvancedFillRun(studioAdvancedFillRunHost)(pos, frame));
     } catch {
       setAdvancedFillStatus(fillText("고급 채우기 도구를 불러오지 못했어요. 다시 시도해 주세요.", "Could not load the fill tool. Try again."));
     }
@@ -342,8 +343,8 @@ export function useDrawingSessionSlice({
     frame: SelectionFrame,
   ): Promise<void> {
     try {
-      const { bindStudioLassoFillRun } = await loadStudioAdvancedFillRun();
-      await bindStudioLassoFillRun(studioAdvancedFillRunHost)(path, frame);
+      await runStudioAdvancedFillIntent(captureIntentGuard(), loadStudioAdvancedFillRun,
+        ({ bindStudioLassoFillRun }) => bindStudioLassoFillRun(studioAdvancedFillRunHost)(path, frame));
     } catch {
       setAdvancedFillStatus(fillText("고급 채우기 도구를 불러오지 못했어요. 다시 시도해 주세요.", "Could not load the fill tool. Try again."));
     }
@@ -362,7 +363,7 @@ export function useDrawingSessionSlice({
       advancedFillColorDropPreviewPendingRef, advancedFillColorDropPreviewToleranceRef,
       advancedFillRunIdRef, advancedFillAbortRef, setAdvancedFillBusy,
       advancedFillSettingsRef, advancedFillUserRevisionRef, setAdvancedFillSettingsState,
-      setAppSettingsPersistenceState, studioAdvancedFillRunHost,
+      setAppSettingsPersistenceState, studioAdvancedFillRunHost, captureIntentGuard,
     });
   }
 
@@ -373,7 +374,7 @@ export function useDrawingSessionSlice({
     runStudioPreviewAdvancedFillColorDrop({
       payload, tolerance, advancedFillColorDropPreviewToleranceRef,
       advancedFillColorDropPreviewBusyRef, advancedFillColorDropPreviewPendingRef,
-      studioAdvancedFillRunHost, advancedFillSettingsRef, advancedFillColorDropRef,
+      studioAdvancedFillRunHost, advancedFillSettingsRef, advancedFillColorDropRef, captureIntentGuard,
       retryPreview: previewAdvancedFillColorDrop,
     });
   }
