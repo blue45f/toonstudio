@@ -241,16 +241,13 @@ export function rasterizeStudioBrushSoftFalloffMaskRgba(
   let offset = 0;
   for (let y = 0; y < surfaceSize; y += 1) {
     const normalizedY = (y + 0.5 - centre) / unitRadius;
-    const normalizedY2 = normalizedY * normalizedY;
     for (let x = 0; x < surfaceSize; x += 1, offset += 4) {
       const normalizedX = (x + 0.5 - centre) / unitRadius;
-      const radiusSq = normalizedX * normalizedX + normalizedY2;
-      let alpha = 0;
-      if (radiusSq < 1) {
-        const edge = 1 - Math.sqrt(radiusSq);
-        const coverage = exponent === 1 ? edge : exponent === 2 ? edge * edge : Math.pow(edge, exponent);
-        alpha = clampByte((linearAccumulation ? linearizeStudioBrushSoftFalloffCoverageAlpha(coverage) : coverage) * 255);
-      }
+      const radius = Math.hypot(normalizedX, normalizedY);
+      const coverage = radius < 1 ? Math.pow(1 - radius, exponent) : 0;
+      const alpha = clampByte((linearAccumulation
+        ? linearizeStudioBrushSoftFalloffCoverageAlpha(coverage)
+        : coverage) * 255);
       pixels[offset] = 255;
       pixels[offset + 1] = 255;
       pixels[offset + 2] = 255;

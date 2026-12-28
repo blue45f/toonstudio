@@ -638,6 +638,14 @@ describe("studio analytic soft-falloff linear-accumulation tone", () => {
     });
   });
 
+  it("preserves the historical alpha byte at a supported near-tie falloff sample", () => {
+    const raster = rasterizeStudioBrushSoftFalloffMaskRgba(1.2513554832870313, 32)!;
+    const x = raster.gutterPixels + 12;
+    const y = raster.gutterPixels;
+    const offset = (y * raster.surfaceSize + x) * 4;
+    expect(raster.pixels[offset + 3]).toBe(1);
+  });
+
   it("matches Math.hypot + Math.pow bit-for-bit across exponents and linear accumulation", () => {
     const srgbEncode = (linear: number): number => {
       if (linear <= 0) return 0;
