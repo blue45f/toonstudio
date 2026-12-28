@@ -553,5 +553,59 @@
       "37 11 * * 2"
     ],
     "manual": true
+  },
+  "studio-vrm-webcam": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/vrm/**",
+        "apps/web/tools/browser-harnesses/studio-webcam*",
+        "e2e/studio-vrm-webcam.spec.ts",
+        "config/playwright/playwright.studio-webcam.config.ts",
+        "apps/web/vite.config.ts",
+        "apps/web/config/**",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".github/workflows/studio-ai-comic-director-complete.yml",
+        ".github/ci/studio-ai-comic-director-complete.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml",
+        ".github/workflows/_reusable-e2e.yml",
+        ".github/actions/studio-vrm-webcam/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/vrm/**",
+        "apps/web/tools/browser-harnesses/studio-webcam*",
+        "e2e/studio-vrm-webcam.spec.ts",
+        "config/playwright/playwright.studio-webcam.config.ts",
+        "apps/web/vite.config.ts",
+        "apps/web/config/**",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".github/workflows/studio-ai-comic-director-complete.yml",
+        ".github/ci/studio-ai-comic-director-complete.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml",
+        ".github/workflows/_reusable-e2e.yml",
+        ".github/actions/studio-vrm-webcam/action.yml"
+      ]
+    },
+    "manual": true,
+    "matrix": "e2e",
+    "timeout": 25,
+    "runner": "ubuntu-24.04"
   }
 }
