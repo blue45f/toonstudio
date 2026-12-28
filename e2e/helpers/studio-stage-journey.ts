@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { decodePng } from "image-js";
@@ -57,6 +59,24 @@ export async function waitForStageInsertion(dialog: Locator, assistant: Locator,
   } finally {
     await info.attach("insertion-duration", { body: String(Date.now() - started), contentType: "text/plain" });
   }
+}
+
+export async function placeActorByLighthouse(page: Page, mobile: boolean, journey: ReturnType<typeof createStudioStageJourney>) {
+  const { prepare, openTool, activate } = journey;
+  const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+  await prepare(page, "/studio/draft/saved-frames-" + randomUUID() + "?workspace=draw");
+  await openTool(page, "vrm3d");
+  const place = page.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
+  await expect(place).toBeEnabled({ timeout: PREPARE });
+  await activate(place);
+  const assistant = await waitForStageAssistant(dialog, activate);
+  await activate(assistant.getByRole("button", { name: "장소 찾기", exact: true }));
+  await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("붉은 등대");
+  const fit = assistant.getByRole("button", { name: /붉은 등대와 방파제.*인물에 맞춰 배치/u });
+  await expect(fit).toBeEnabled({ timeout: PREPARE });
+  await activate(fit);
+  await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+  return { dialog, assistant };
 }
 
 export function createStudioStageJourney(baseURL: string | undefined, mobile: boolean) {

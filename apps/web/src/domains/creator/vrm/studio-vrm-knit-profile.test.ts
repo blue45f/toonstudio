@@ -6,7 +6,8 @@ import {
   disposeStudioVrmGarmentOwnedMatcap,
 } from "./studio-vrm-custom-part-material";
 import { buildGarmentDetail } from "./studio-vrm-garment-detail-geometry";
-import { buildGarmentParts, FALLBACK_WARDROBE_METRICS, measuredTorsoClearanceM, type WardrobeMetrics } from "./studio-vrm-wardrobe";
+import { measuredTorsoClearanceM } from "./studio-vrm-garment-clearance";
+import { buildGarmentParts, FALLBACK_WARDROBE_METRICS, type WardrobeMetrics } from "./studio-vrm-wardrobe";
 
 // 팔을 제외한 실측 단면을 1mm 단위로 단순화했다. 겨드랑이 한 줄이 유독 넓은 체형이다.
 const sections = [
@@ -45,6 +46,56 @@ describe("소매와 이어지는 니트 옆선", () => {
       expect(Math.max(...peaks)).toBeLessThan(0.009);
       expect(measuredTorsoClearanceM(item, metrics, fit)).toBeGreaterThan(0.005);
     }
+  });
+
+  it.each([0.8, 1, 1.4])("품 %s에서 쇄골 쪽으로 옆선을 좁히고 양쪽 소매 배색을 목 뒤까지 잇는다", fit => {
+    const body = { ...metrics, shoulderW: 0.21711, spineToNeck: 0.35646, hipsToSpine: 0.05355 };
+    const parts = buildGarmentParts("sweater", body, fit);
+    const shell = parts[0];
+    if (shell?.shape.kind !== "lathe") throw new Error("스웨터 몸판 없음");
+    const { bodyTopY, profile } = shell.shape;
+    const atShoulder = profile.findIndex(r => r.y === bodyTopY);
+    const shoulder = profile[atShoulder];
+    if (!shoulder) throw new Error("어깨선 없음");
+    // 가장 넓은 진동의 폭을 쇄골까지 그대로 올리면 팔뿌리에서 직각에 가까운 턱이 남는다.
+    expect(shoulder.radius / body.shoulderW).toBeGreaterThan(0.59);
+    expect(shoulder.radius / body.shoulderW).toBeLessThan(0.65);
+    const curve = profile.slice(atShoulder - 3, atShoulder + 3);
+    const slopes = curve.slice(1).map((ring, i) => {
+      const prev = curve[i];
+      return Math.atan2(prev.radius - ring.radius, ring.y - prev.y) * 180 / Math.PI;
+    });
+    expect(Math.min(...slopes)).toBeGreaterThan(0);
+    for (let i = 1; i < slopes.length; i++) {
+      expect(Math.abs(slopes[i] - slopes[i - 1])).toBeLessThan(16);
+    }
+    expect(measuredTorsoClearanceM("sweater", body, fit)).toBeGreaterThan(0.005);
+
+    const sleeve = parts.find(part => part.shape.kind === "lathe" && part.shape.detail === "knit-hem");
+    if (sleeve?.shape.kind !== "lathe") throw new Error("시보리 없음");
+    expect(sleeve.colorRegion).toBe("sleeve");
+    expect(sleeve.skinJointRange).toEqual(shell.skinJointRange);
+    const geometry = buildGarmentDetail(sleeve.shape, "knit-hem");
+    try {
+      const p = geometry.getAttribute("position");
+      const sides: [number, number] = [0, 0];
+      for (let i = 0; i < p.count; i++) {
+        if (p.getY(i) <= shoulder.y) continue;
+        expect(Math.abs(p.getX(i))).toBeGreaterThan(0.04);
+        sides[p.getX(i) < 0 ? 0 : 1]++;
+      }
+      expect(sides[0]).toBeGreaterThan(0);
+      expect(sides[1]).toBe(sides[0]);
+    } finally {
+      geometry.dispose();
+    }
+  });
+
+  it("겉옷을 걸치면 안옷의 소매 배색을 목까지 올리지 않는다", () => {
+    const outer = { itemId: "cardigan", effectiveFit: 1.2 };
+    const shell = buildGarmentParts("sweater", metrics, 1, outer)[0];
+    if (shell.shape.kind !== "lathe") throw new Error("스웨터 몸판 없음");
+    expect(shell.shape.shoulderSpan).toBeUndefined();
   });
 
   it("단독 카디건에서 목둘레를 안감에 이어 뜨고 안옷을 넣으면 함께 숨긴다", () => {

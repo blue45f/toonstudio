@@ -1,5 +1,6 @@
-import { Euler, MathUtils, Matrix4, Mesh, Quaternion, Vector3 } from "three";
+import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 
+import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
 import { phoneSurfaceDistance } from "./studio-vrm-phone-grip";
 import { bookCoverDistance } from "./studio-vrm-book-cover-grip";
 import {
@@ -46,11 +47,9 @@ const drawnDigitIndices = new WeakMap<SkinnedMesh, WeakMap<Object3D, {
   skinIndex: object; skinWeight: object; order: object | null;
 }>>();
 
-/** Morph position before skinning; the fitted contact cloud applies each bone weight itself. */
+/** 손가락별 가중치를 입히기 전에 체형 변형과 바인드 행렬만 적용한다. */
 export function readStudioVrmGripUnskinnedPosition(mesh: SkinnedMesh, vertex: number, target: Vector3): Vector3 {
-  // Three r188 getVertexPosition delegates virtually to SkinnedMesh.getVertexAttribute.
-  Mesh.prototype.getVertexAttribute.call(mesh, "position", vertex, target);
-  return target.applyMatrix4(mesh.bindMatrix);
+  return readStudioVrmMorphedPosition(mesh, vertex, target).applyMatrix4(mesh.bindMatrix);
 }
 
 function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], firstFrame: number, budget = MAX_POINTS): Generator<void, SkinPoint[]> {

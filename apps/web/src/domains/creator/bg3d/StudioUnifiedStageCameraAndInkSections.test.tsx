@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
@@ -494,4 +495,21 @@ describe("웹툰 컷의 인물 시선", () => {
     fireEvent.click(screen.getByTestId("unified-gaze-partner-btn"));
     expect(update).not.toHaveBeenCalled();
   });
+});
+
+it("전문가 구도에서 인물용 밝기만 한 번 반영하고 물리 재생 중에는 조절을 잠근다", () => {
+  const environment = { assetId: "konigsallee" as const, source: "hdri" as const, intensity: 1, rotationDegrees: 75, useAsBackground: false };
+  const lighting = { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.lighting, environment };
+  const { h } = stageHost({
+    sceneBaseDocument: { lighting }, updateLightingSettings: vi.fn(), finishLtDocumentGesture: vi.fn(), applyCameraPreset: vi.fn(),
+  });
+  const { rerender } = render(<MemoryRouter><ShotSection h={h} /></MemoryRouter>);
+  fireEvent.click(screen.getByTestId("bg3d-hdri-portrait-intensity"));
+  expect(h.updateLightingSettings).toHaveBeenCalledExactlyOnceWith({ environment: { ...environment, intensity: 0.45 } });
+  expect(h.finishLtDocumentGesture).toHaveBeenCalledOnce();
+  expect(h.applyCameraPreset).not.toHaveBeenCalled();
+  rerender(<MemoryRouter><ShotSection h={{ ...h, physicsInteractionLocked: true }} /></MemoryRouter>);
+  expect(screen.getByTestId("bg3d-hdri-map-procedural").hasAttribute("disabled")).toBe(true);
+  rerender(<MemoryRouter><ShotSection h={{ ...h, immersiveSceneActive: true }} /></MemoryRouter>);
+  expect(screen.queryByTestId("bg3d-hdri-environment-controls")).toBeNull();
 });

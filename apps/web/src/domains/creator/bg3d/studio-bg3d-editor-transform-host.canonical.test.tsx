@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { attachStudioBg3dEditorSceneOpsHost } from "./studio-bg3d-editor-scene-ops-host";
+import { sceneObjectPreviewRestoreRef } from "./studio-bg3d-scene-object-preview";
 import { attachStudioBg3dEditorTransformHost } from "./studio-bg3d-editor-transform-host";
 import {
   commitStudioBg3dHistoryTransition,
@@ -232,6 +233,47 @@ describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => 
     expect(selectedModel(result.current.host)?.handGrip).toBeUndefined();
     act(() => { transform(result.current.host, model.id, "position", 0, 0.75); });
     expect(selectedModel(result.current.host)?.position).toEqual([0.75, 1, 3]);
+  });
+
+  it("접지 전에 선택한 인물과 받침의 원격 위치를 동시에 복원하고 확정 위치만 기록한다", () => {
+    const { result, model, immediateHistory } = fixture();
+    const room = { ...model, id: "room", modelId: "ts-bg3d-compact_apartment_interior-v1" };
+    const actor = new Group(), support = new Group();
+    const geometry = new BoxGeometry(), material = new MeshBasicMaterial();
+    const floor = new Mesh(geometry, material);
+    const registry = result.current.editor.primitiveObjectsRef;
+    const ref = sceneObjectPreviewRestoreRef(registry);
+    try {
+      actor.add(new Mesh(geometry, material));
+      floor.scale.set(8, 0.25, 8);
+      floor.position.y = 0.125;
+      const wall = floor.clone();
+      wall.position.set(0, 1.5, 3);
+      wall.scale.set(5, 3, 0.1);
+      support.add(floor, wall);
+      result.current.objects.set(model.id, actor).set(room.id, support);
+      act(() => result.current.canonical.replaceCanonicalDocumentState({
+        customModels: [{ ...model, position: [0, 2, 0] }, room],
+      }));
+      actor.position.set(5, 2, -3);
+      support.position.y = 0.4;
+      const restore = vi.fn(() => {
+        actor.position.set(0, 2, 0);
+        support.position.y = 0;
+      });
+      ref.current = restore;
+      act(() => {
+        expect(result.current.host.groundSelectedEntity?.().status).toBe("moved");
+      });
+      expect(restore).toHaveBeenCalledExactlyOnceWith();
+      expect(result.current.canonical.customModels[0]?.position).toEqual([0, 0.75, 0]);
+      expect(immediateHistory.mock.calls[0]?.[1][0]?.position).toEqual([0, 0.75, 0]);
+      expect(immediateHistory.mock.calls[0]?.[3]?.customModels[0]?.position).toEqual([0, 2, 0]);
+    } finally {
+      ref.current = null;
+      geometry.dispose();
+      material.dispose();
+    }
   });
 
   it("배경 바닥의 실제 높이까지 한 번만 접지하고 원고 이력의 실행 취소·다시 실행으로 복원한다", () => {

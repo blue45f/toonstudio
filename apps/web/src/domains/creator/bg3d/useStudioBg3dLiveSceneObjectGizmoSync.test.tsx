@@ -12,6 +12,8 @@ import {
   type StudioSpatialPosePublishInput,
 } from "../live/studio-live-spatial-pose-bridge";
 import { computeStudioSpatialEntityTag16 } from "../live/studio-live-spatial-pose-interpolator";
+import { gizmoDragSpaceIds } from "./studio-bg3d-scene-object-preview";
+import { calculateStudioBg3dThreeWorldDeltaTransform } from "./studio-bg3d-three-hierarchy";
 import sceneGraphSource from "./StudioBg3dEditorSceneGraph.tsx?raw";
 import {
   computeStudioBg3dSceneObjectTag16,
@@ -59,6 +61,33 @@ function createManualRafHarness(initialMs = 1_000) {
 const ID_Q = { x: 0, y: 0, z: 0, w: 1 } as const;
 const qObj = (q: Quaternion) => ({ x: q.x, y: q.y, z: q.z, w: q.w });
 
+function receiveObject(id: string, sequence: number, x: number) {
+  act(() => dispatchRemoteStudioSpatialPose({
+    kind: "gizmo-transform", actorId: 50, sequence, position: { x, y: 0, z: 0 },
+    quaternion: ID_Q, scalarParam: computeStudioBg3dSceneObjectTag16(id),
+  }));
+}
+
+function mountObjectPreviews() {
+  const chair = new Group(), box = new Group();
+  chair.position.x = 1;
+  chair.rotation.y = 0.5;
+  box.position.x = -1;
+  const objects = new Map<string, Object3D>([["chair", chair], ["box", box]]);
+  const dragging = new Set<string>();
+  const invalidate = vi.fn();
+  const initialProps: StudioBg3dCanonicalSceneEntityTransform[] = [
+    { id: "chair", position: [1, 0, 0], rotation: [0, 0.5, 0] },
+    { id: "box", position: [-1, 0, 0], rotation: [0, 0, 0] },
+  ];
+  const hook = renderHook((canonicalEntities: StudioBg3dCanonicalSceneEntityTransform[]) =>
+    useStudioBg3dLiveSceneObjectGizmoSync({
+      primitiveObjectsRef: { current: objects }, draggingEntityIdsRef: { current: dragging },
+      canonicalEntities, invalidate, enabled: true,
+    }), { initialProps });
+  return { ...hook, chair, box, objects, dragging, invalidate };
+}
+
 afterEach(() => {
   cleanup();
   resetStudioSpatialPoseBridgeForTests();
@@ -66,6 +95,158 @@ afterEach(() => {
 });
 
 describe("useStudioBg3dLiveSceneObjectGizmoSync", () => {
+  it("상위 개체의 원격 미리보기가 만료돼도 다른 선택과 함께 움직인 자식은 실제 이동량만 반영한다", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { chair, box, dragging, result, unmount } = mountObjectPreviews();
+    try {
+      const child = new Group(), parent = new Group();
+      box.add(parent);
+      parent.add(child);
+      child.position.x = 1;
+      const selection = new Set(["chair", "child"]);
+      const parents = new Map([["child", "parent"], ["parent", "box"]]);
+      const protectedIds = gizmoDragSpaceIds("chair", selection, parents);
+
+      receiveObject("box", 1, 5);
+      expect(box.position.x).toBe(5);
+      act(() => result.current.cancelAndRestoreEntities(protectedIds));
+      protectedIds.forEach(id => dragging.add(id));
+      chair.updateWorldMatrix(true, false);
+      child.updateWorldMatrix(true, false);
+      const driver = chair.matrixWorld.clone();
+      const target = child.matrixWorld.clone();
+      expect(box.position.x).toBe(-1);
+      expect(selection).toEqual(new Set(["chair", "child"]));
+
+      receiveObject("box", 2, 9);
+      expect(box.position.x).toBe(-1);
+      act(() => { vi.advanceTimersByTime(2_100); });
+      chair.position.x += 1;
+      chair.updateWorldMatrix(true, false);
+      parent.updateWorldMatrix(true, false);
+      const moved = calculateStudioBg3dThreeWorldDeltaTransform({
+        initialDriverWorldMatrix: driver, currentDriverWorldMatrix: chair.matrixWorld,
+        initialTargetWorldMatrix: target, targetParentWorldMatrix: parent.matrixWorld,
+      });
+      expect(moved?.position).toEqual([2, 0, 0]);
+      dragging.clear();
+      receiveObject("box", 3, 4);
+      expect(box.position.x).toBe(4);
+    } finally {
+      unmount();
+    }
+  });
+
+  it("첫 개체가 선택과 다르거나 상위 개체가 중복돼도 각 좌표계를 한 번만 고정한다", () => {
+    const parents = new Map([["a", "root"], ["b", "root"], ["root", "a"]]);
+    expect(gizmoDragSpaceIds("a", new Set(["b"]), parents)).toEqual(new Set(["a", "b", "root"]));
+  });
+
+  it("함께 움직이던 소품 중 수신이 끊긴 것만 마지막 유효한 위치를 받은 지 2초 뒤 복원한다", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { chair, box, unmount } = mountObjectPreviews();
+    try {
+      const timers = vi.getTimerCount();
+      receiveObject("chair", 1, 3);
+      receiveObject("box", 2, 5);
+      act(() => { vi.advanceTimersByTime(1_500); });
+      receiveObject("chair", 3, 8);
+      receiveObject("box", -1, 11);
+      expect(box.position.x).toBe(5);
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(box.position.x).toBe(-1);
+      expect(chair.position.x).toBe(8);
+      expect(chair.rotation.y).toBeCloseTo(0);
+      act(() => { vi.advanceTimersByTime(1_500); });
+      expect(chair.position.x).toBe(1);
+      expect(chair.rotation.y).toBeCloseTo(0.5);
+      expect(vi.getTimerCount()).toBe(timers);
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("만료된 소품의 움직임이 로컬 드래그·직접 수정·교체된 모델을 덮어쓰지 않는다", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { chair, box, objects, dragging, unmount } = mountObjectPreviews();
+    try {
+      receiveObject("chair", 1, 3);
+      receiveObject("box", 2, 5);
+      dragging.add("box");
+      box.position.x = -3;
+      chair.position.x = 2;
+      act(() => { vi.advanceTimersByTime(2_000); });
+      expect(box.position.x).toBe(-3);
+      expect(chair.position.x).toBe(2);
+      expect(chair.rotation.y).toBeCloseTo(0.5);
+
+      dragging.clear();
+      receiveObject("box", 3, 6);
+      const replacement = new Group();
+      replacement.position.x = 6;
+      objects.set("box", replacement);
+      act(() => { vi.advanceTimersByTime(2_000); });
+      expect(replacement.position.x).toBe(6);
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("문서 배치를 확정하면 대기 중이던 프레임은 이후에 시작된 보간을 건드리지 않는다", () => {
+    const raf = createManualRafHarness();
+    const { chair, box, rerender, invalidate, unmount } = mountObjectPreviews();
+    try {
+      receiveObject("chair", 1, 4);
+      receiveObject("chair", 2, 5);
+      const lateFrame = raf.rafSpy.mock.calls.at(-1)?.[0];
+      expect(lateFrame).toBeTypeOf("function");
+      rerender([
+        { id: "chair", position: [2, 0, 0], rotation: [0, 0.25, 0] },
+        { id: "box", position: [-1, 0, 0], rotation: [0, 0, 0] },
+      ]);
+      expect(raf.pendingCount).toBe(0);
+      receiveObject("box", 3, 6);
+      receiveObject("box", 4, 7);
+      invalidate.mockClear();
+      act(() => { lateFrame?.(raf.nowMs + 30); });
+      expect(invalidate).not.toHaveBeenCalled();
+      expect(raf.pendingCount).toBe(1);
+      act(() => raf.advanceFrame(16));
+      expect(box.position.x).toBeGreaterThan(6);
+      expect(chair.position.x).toBe(2);
+      expect(chair.rotation.y).toBeCloseTo(0.25);
+    } finally {
+      unmount();
+      raf.restore();
+    }
+  });
+
+  it("동시 보간 한도를 넘으면 가장 오래된 소품을 원래 배치에 놓고 남은 타이머까지 정리한다", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const objects = new Map<string, Object3D>();
+    const { unmount } = renderHook(() => useStudioBg3dLiveSceneObjectGizmoSync({
+      primitiveObjectsRef: { current: objects }, enabled: true, invalidate: vi.fn(),
+    }));
+    try {
+      const timers = vi.getTimerCount();
+      for (let index = 0; index <= STUDIO_BG3D_SCENE_OBJECT_MAX_INTERPOLATORS; index += 1) {
+        const id = `entity-${index}`;
+        objects.set(id, new Group());
+        receiveObject(id, index + 1, index + 1);
+      }
+      expect(objects.get("entity-0")?.position.x).toBe(0);
+      expect(objects.get("entity-1")?.position.x).toBe(2);
+      expect(vi.getTimerCount()).toBe(timers + STUDIO_BG3D_SCENE_OBJECT_MAX_INTERPOLATORS);
+      unmount();
+      expect(objects.get("entity-1")?.position.x).toBe(0);
+      expect(vi.getTimerCount()).toBe(timers);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("bg3d-object: 접두사 태그로 공유 VRM 캐릭터 태그와 충돌을 피하고 6-DOF 위치·완전 3D 쿼터니언을 발행한다", () => {
     const id = "prim-chair-01";
     const objTag = computeStudioBg3dSceneObjectTag16(id);

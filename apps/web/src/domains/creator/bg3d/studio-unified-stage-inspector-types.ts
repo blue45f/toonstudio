@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 
 import type { Object3D } from "three";
-import type { StudioBg3dMorphLayer, StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import type { StudioBg3dLightingSettings, StudioBg3dMorphLayer, StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import { STUDIO_3D_STAGE_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
@@ -97,7 +97,10 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, 
     edit?: "expression" | "expression-drag",
   ) => boolean | void;
   readonly finishStageFaceGesture?: (id: string) => void;
+  readonly updateLightingSettings?: (patch: Partial<StudioBg3dLightingSettings>) => void;
+  readonly finishLtDocumentGesture?: () => void;
   readonly sceneBaseDocument?: {
+    readonly lighting?: StudioBg3dLightingSettings;
     readonly camera?: {
       readonly fovDegrees?: number;
       readonly position?: readonly [number, number, number];

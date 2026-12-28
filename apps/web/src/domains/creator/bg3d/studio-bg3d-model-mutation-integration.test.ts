@@ -232,7 +232,11 @@ describe("Studio BG3D model placement and persistent deletion integration", () =
       "[...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]",
       "[...current.customModels, ...placements]",
       "ctx.commitImmediateHistoryTransition(",
-      "ctx.replaceCanonicalDocumentState({ customModels,",
+      "ctx.replaceCanonicalDocumentState({",
+      "beforeReplacement && beforeReplacement.primitives.length !== current.primitives.length",
+      "primitives: current.primitives",
+      "customModels,",
+      "view || light || beforeReplacement ? { document }",
     ]);
   });
 

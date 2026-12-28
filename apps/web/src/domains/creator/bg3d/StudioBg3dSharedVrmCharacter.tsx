@@ -431,7 +431,7 @@ export default function StudioBg3dSharedVrmCharacter({
 
   const pickActor = useMemo(() => {
     if (!asset) return undefined;
-    return createStageActorRaycast(name => asset.vrm.humanoid.getRawBoneNode(name));
+    return createStageActorRaycast(name => asset.vrm.humanoid.getRawBoneNode(name), asset.vrm.scene);
   }, [asset]);
 
   if (!asset || paintStatus !== "ready") return null;

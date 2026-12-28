@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { isStudioVrmCustomPart, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
+import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
 import { classifyMeshName } from "./studio-vrm-costume";
 import { HAIR_CLIP_ANCHORS } from "./studio-vrm-prop-anchors";
 import { resolvePropAttachment, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
@@ -105,7 +106,7 @@ function skinnedTempleVertexReader(mesh: THREE.SkinnedMesh, matrix: THREE.Matrix
       return true;
     }
     if (standardSkinning) {
-      if (hasMorph) THREE.Mesh.prototype.getVertexAttribute.call(mesh, "position", i, point);
+      if (hasMorph) readStudioVrmMorphedPosition(mesh, i, point);
       else point.fromBufferAttribute(position, i);
       bound.set(point.x, point.y, point.z, 1).applyMatrix4(mesh.bindMatrix);
       point.set(0, 0, 0);

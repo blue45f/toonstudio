@@ -2,7 +2,10 @@ import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import * as THREE from "three";
 import { inspectGarmentTopology } from "./studio-vrm-garment-topology";
 import { buildGarmentDetail } from "./studio-vrm-garment-detail-geometry";
-import { alignStudioVrmSleeveCapNormals, buildStudioVrmBlazerGeometry, shapeStudioVrmBlazerSleeveCap } from "./studio-vrm-blazer-geometry";
+import {
+  alignStudioVrmSleeveCapNormals, buildStudioVrmBlazerGeometry, findStudioVrmSleeveElbow,
+  nearestStudioVrmSleeveAnchor, shapeStudioVrmBlazerSleeveCap,
+} from "./studio-vrm-blazer-geometry";
 
 import type { GarmentPart, GarmentShape, WardrobeBone } from "./studio-vrm-wardrobe";
 
@@ -658,9 +661,11 @@ function createAssembly(): GeometryAssembly {
   };
 }
 
+type RingInfluence = StudioVrmGarmentSkinInfluence | { physicalIndex: number; weight: number };
+
 function appendSkinInfluences(
   assembly: GeometryAssembly,
-  influences: readonly StudioVrmGarmentSkinInfluence[],
+  influences: readonly RingInfluence[],
   fallbackBone: StudioVrmGarmentSkinBone,
   boneIndices: ReadonlyMap<StudioVrmGarmentSkinBone, number>,
 ): void {
@@ -668,7 +673,7 @@ function appendSkinInfluences(
   if (fallbackIndex === undefined) throw new Error(`Missing physical bone index for ${fallbackBone}`);
   const merged = new Map<number, number>();
   for (const influence of influences) {
-    const physicalIndex = boneIndices.get(influence.bone) ?? fallbackIndex;
+    const physicalIndex = "physicalIndex" in influence ? influence.physicalIndex : boneIndices.get(influence.bone) ?? fallbackIndex;
     if (!Number.isFinite(influence.weight) || influence.weight <= 1e-8) continue;
     merged.set(physicalIndex, (merged.get(physicalIndex) ?? 0) + influence.weight);
   }
@@ -797,26 +802,6 @@ function radialScale(part: GarmentPart, transform?: THREE.Matrix4): number {
   return (Math.abs(part.squash[0]) + Math.abs(part.squash[2])) / 2;
 }
 
-function nearestVertex(
-  positions: readonly number[],
-  range: VertexRange,
-  target: THREE.Vector3,
-): number {
-  let nearest = range.start;
-  let distanceSq = Infinity;
-  for (let index = range.start; index < range.start + range.count; index += 1) {
-    const dx = positions[index * 3]! - target.x;
-    const dy = positions[index * 3 + 1]! - target.y;
-    const dz = positions[index * 3 + 2]! - target.z;
-    const candidateDistanceSq = dx * dx + dy * dy + dz * dz;
-    if (candidateDistanceSq < distanceSq) {
-      distanceSq = candidateDistanceSq;
-      nearest = index;
-    }
-  }
-  return nearest;
-}
-
 function initialRingNormal(tangent: THREE.Vector3): THREE.Vector3 {
   const candidates = [
     new THREE.Vector3(0, 0, 1),
@@ -845,6 +830,7 @@ function appendContinuousLimb(
   boneNodes: ReadonlyMap<StudioVrmGarmentSkinBone, THREE.Bone>,
   boneIndices: ReadonlyMap<StudioVrmGarmentSkinBone, number>,
   rootInverse: THREE.Matrix4,
+  elbowRoll?: number,
 ): SleeveTopologyRange | null {
   const upperPart = parts[upperMaterialIndex];
   const lowerPart = parts[lowerMaterialIndex];
@@ -887,7 +873,7 @@ function appendContinuousLimb(
   const end = fitted && lowerRange ? (lowerHalf - lowerRange[0]) / (lowerRange[1] - lowerRange[0]) : 1;
   const centers: THREE.Vector3[] = [];
   const ringRadii: number[] = [];
-  const ringInfluences: StudioVrmGarmentSkinInfluence[][] = [];
+  const ringInfluences: RingInfluence[][] = [];
   // 두 옷감이 같은 관절 링과 법선을 공유한다. 별도 소매·바지는 관절 근처에서만 단면을 맞춘다.
   for (let step = 0; step <= UPPER_SLEEVE_AXIAL_STEPS; step += 1) {
     const t = step / UPPER_SLEEVE_AXIAL_STEPS;
@@ -915,6 +901,14 @@ function appendContinuousLimb(
     const cut = THREE.MathUtils.lerp(lowerPart.shape.rBottom * lowerRadialScale, radii[2]!, t);
     ringRadii.push(THREE.MathUtils.lerp(radii[1]!, fitted ? cut : radii[2]!, fitted ? smoothstep(0, 0.4, t) : t));
     ringInfluences.push(jointInfluences(upperBoneName, lowerBoneName, 1 + end * t));
+  }
+  // 팔꿈치 한 단면만 받치면 끝이 뾰족해진다. 실제로 굽는 앞뒤 한 단면까지 이어 준다.
+  if (elbowRoll !== undefined) for (const step of [-1, 0, 1]) {
+    const ring = ringInfluences[UPPER_SLEEVE_AXIAL_STEPS + step];
+    if (!ring) continue;
+    const weight = step === 0 ? 0.64 : 0.48;
+    for (const influence of ring) influence.weight *= 1 - weight;
+    ring.push({ physicalIndex: elbowRoll, weight });
   }
 
   return appendLimbRings(assembly, boneIndices, {
@@ -962,7 +956,7 @@ function appendShortSleeve(
 function appendLimbRings(
   assembly: GeometryAssembly, boneIndices: ReadonlyMap<StudioVrmGarmentSkinBone, number>,
   { centers, ringRadii, ringInfluences, capRings, upperBoneName, upperMaterialIndex, lowerMaterialIndex, torso, shoulder }: {
-    centers: THREE.Vector3[]; ringRadii: number[]; ringInfluences: StudioVrmGarmentSkinInfluence[][];
+    centers: THREE.Vector3[]; ringRadii: number[]; ringInfluences: RingInfluence[][];
     upperBoneName: StudioVrmGarmentSkinBone; upperMaterialIndex: number; lowerMaterialIndex?: number;
     capRings: number; torso: VertexRange | null; shoulder: THREE.Vector3;
   },
@@ -1008,7 +1002,9 @@ function appendLimbRings(
       const normal = frameNormal.clone().multiplyScalar(Math.cos(angle))
         .addScaledVector(binormal, Math.sin(angle))
         .normalize();
-      const position = centers[ring]!.clone().addScaledVector(normal, ringRadii[ring]!);
+      // 어깨 높이는 그대로 두고 가슴과 팔이 섞이는 단면의 앞뒤 여유만 늘린다.
+      const depth = capRings > 1 && ring === 1 ? 1 + 0.16 * normal.z ** 2 : 1;
+      const position = centers[ring]!.clone().addScaledVector(normal, ringRadii[ring]! * depth);
       assembly.positions.push(position.x, position.y, position.z);
       assembly.normals.push(normal.x, normal.y, normal.z);
       assembly.uvs.push(u, cumulativeDistances[ring]! / totalDistance);
@@ -1018,7 +1014,7 @@ function appendLimbRings(
 
   const ringStride = UPPER_SLEEVE_RADIAL_SEGMENTS + 1;
   if (capRings) alignStudioVrmSleeveCapNormals(assembly, vertexStart, ringStride, capRings);
-  const anchor = torso ? nearestVertex(assembly.positions, torso, shoulder) : vertexStart;
+  const anchor = torso ? nearestStudioVrmSleeveAnchor(assembly.positions, torso, shoulder) : vertexStart;
   let groupStart = assembly.indices.length;
   if (torso) {
     for (let radial = 0; radial < UPPER_SLEEVE_RADIAL_SEGMENTS; radial += 1) {
@@ -1180,20 +1176,18 @@ export function buildStudioVrmSkinnedGarment(
     const node = requiredNodes.get(bone) ?? input.resolveBone(bone);
     if (isSkeletonBone(node) && belongsToRoot(node, input.root)) boneNodes.set(bone, node);
   }
-  const usedBones = STUDIO_VRM_GARMENT_SKIN_BONES.filter((bone) => boneNodes.has(bone));
+  const usedBones = [...boneNodes.keys()];
   const uniqueBones: THREE.Bone[] = [];
   const physicalBoneIndices = new Map<THREE.Bone, number>();
   const boneIndices = new Map<StudioVrmGarmentSkinBone, number>();
-  for (const boneName of usedBones) {
-    const bone = boneNodes.get(boneName)!;
-    let physicalIndex = physicalBoneIndices.get(bone);
-    if (physicalIndex === undefined) {
-      physicalIndex = uniqueBones.length;
-      uniqueBones.push(bone);
-      physicalBoneIndices.set(bone, physicalIndex);
-    }
-    boneIndices.set(boneName, physicalIndex);
-  }
+  const indexOfBone = (bone: THREE.Bone) => {
+    const existing = physicalBoneIndices.get(bone);
+    if (existing !== undefined) return existing;
+    const index = uniqueBones.push(bone) - 1;
+    physicalBoneIndices.set(bone, index);
+    return index;
+  };
+  for (const [name, bone] of boneNodes) boneIndices.set(name, indexOfBone(bone));
   const availableBones = new Set(usedBones);
   for (const bone of uniqueBones) bone.updateWorldMatrix(true, false);
   if (uniqueBones.some((bone) => !matrixIsFiniteAndInvertible(bone.matrixWorld))) {
@@ -1209,9 +1203,14 @@ export function buildStudioVrmSkinnedGarment(
   let upperTopology: UpperBodyTopologyMetadata | null = null;
   let continuousSleeveCount = 0;
   try {
-    const limb = (upper: number, lower: number, torso: VertexRange | null) => appendContinuousLimb(
-      assembly, torso, input.parts, upper, lower, boneNodes, boneIndices, rootInverse,
-    );
+    const limb = (upper: number, lower: number, torso: VertexRange | null) => {
+      const sleeve = input.parts[upper], forearm = input.parts[lower];
+      const roll = sleeve?.skinMode === "set-in-sleeve" && forearm
+        ? findStudioVrmSleeveElbow(input.root, boneNodes.get(sleeve.bone), boneNodes.get(forearm.bone)) : undefined;
+      roll?.updateWorldMatrix(true, false);
+      const elbow = roll && matrixIsFiniteAndInvertible(roll.matrixWorld) ? indexOfBone(roll) : undefined;
+      return appendContinuousLimb(assembly, torso, input.parts, upper, lower, boneNodes, boneIndices, rootInverse, elbow);
+    };
     const generic = (index: number) => appendGenericPart(
       assembly, input.parts[index]!, index, boneNodes, boneIndices, availableBones, rootInverse,
     );

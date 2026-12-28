@@ -1,5 +1,7 @@
 import { Box3, Matrix4, Mesh, Plane, SkinnedMesh, Triangle, Vector3 } from "three";
 
+import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
+
 import type { VRM } from "@pixiv/three-vrm";
 import type { BufferGeometry, Object3D, Quaternion } from "three";
 
@@ -85,8 +87,7 @@ function* bodyFaces(vrm: VRM, inverseGrip: Matrix4, region: Box3, includeClothes
     function vertex(i: number) {
       const saved = vertices[i];
       if (saved) return saved;
-      Mesh.prototype.getVertexAttribute.call(mesh, "position", i, unskinned);
-      unskinned.applyMatrix4(mesh.bindMatrix);
+      readStudioVrmMorphedPosition(mesh, i, unskinned).applyMatrix4(mesh.bindMatrix);
       const point = new Vector3();
       for (let j = 0; j < 4; j++) {
         const weight = weights.getComponent(i, j);

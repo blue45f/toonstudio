@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { DirectionalLight } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +20,7 @@ import {
   packStudioBg3dLightRigScalarParam,
   publishLocalStudioBg3dLightRigPose,
   STUDIO_BG3D_LIGHT_RIG_SLOT_FILL_BIT,
+  type StudioBg3dLiveLightRigPoseSyncOptions,
   unpackStudioBg3dLightRigScalarParam,
   useStudioBg3dLiveLightRigPoseSync,
 } from "./useStudioBg3dLiveLightRigPoseSync";
@@ -67,6 +69,31 @@ const dispatchLightPose = (
   kind: "light-rig" | "gizmo-transform" = "light-rig",
 ) => dispatchRemoteStudioSpatialPose({ kind, actorId, sequence, position, quaternion: ID_Q, scalarParam });
 
+function mountKeyLightPreview() {
+  const light = new DirectionalLight("#ffffff", 1.25);
+  const fit = fitStudioBg3dDirectionalShadowFrustum({
+    bounds: { min: [-2, 0, -2], max: [2, 2, 2] }, direction: [0, 1, 0], mapSize: 512,
+  });
+  light.position.set(...fit.position);
+  light.shadow.camera.up.set(...fit.cameraUp);
+  const invalidate = vi.fn();
+  const capture = vi.fn();
+  const options: StudioBg3dLiveLightRigPoseSyncOptions = {
+    slot: "key", lightRef: { current: light }, fit, intensity: light.intensity, castShadow: true, invalidate, enabled: true,
+  };
+  const hook = renderHook((props: StudioBg3dLiveLightRigPoseSyncOptions) => {
+    const sync = useStudioBg3dLiveLightRigPoseSync(props);
+    useLayoutEffect(() => {
+      if (!props.enabled) capture(light.position.toArray(), light.intensity, light.shadow.camera.up.toArray());
+    }, [props.enabled]);
+    return sync;
+  }, { initialProps: options });
+  const receive = (sequence: number, intensity: number) => act(() => {
+    dispatchLightPose(99, sequence, { x: 1, y: 0, z: 0 }, packStudioBg3dLightRigScalarParam("key", intensity));
+  });
+  return { ...hook, options, light, receive, invalidate, capture };
+}
+
 afterEach(() => {
   cleanup();
   resetStudioSpatialPoseBridgeForTests();
@@ -74,6 +101,95 @@ afterEach(() => {
 });
 
 describe("useStudioBg3dLiveLightRigPoseSync", () => {
+  it("촬영을 시작하는 프레임에 주광과 그림자를 복원하고 이전 프레임이 새 미리보기를 덮지 않게 한다", () => {
+    const raf = createManualRafHarness();
+    const { options, light, receive, rerender, unmount, capture, invalidate } = mountKeyLightPreview();
+    try {
+      receive(1, 2.5);
+      expect(light.position.toArray()).not.toEqual(options.fit.position);
+      expect(light.shadow.camera.up.toArray()).not.toEqual(options.fit.cameraUp);
+      receive(2, 3);
+      const lateFrame = raf.rafSpy.mock.calls.at(-1)?.[0];
+      expect(lateFrame).toBeTypeOf("function");
+      light.shadow.needsUpdate = false;
+      rerender({ ...options, enabled: false });
+      expect(capture).toHaveBeenCalledWith(options.fit.position, 1.25, options.fit.cameraUp);
+      expect(light.shadow.needsUpdate).toBe(true);
+      expect(raf.pendingCount).toBe(0);
+      receive(3, 4);
+      expect(light.intensity).toBe(1.25);
+
+      rerender(options);
+      receive(4, 4);
+      receive(5, 5);
+      invalidate.mockClear();
+      act(() => { lateFrame?.(raf.nowMs + 30); });
+      expect(invalidate).not.toHaveBeenCalled();
+      expect(raf.pendingCount).toBe(1);
+      act(() => raf.advanceFrame(16));
+      expect(light.intensity).toBeGreaterThan(4);
+    } finally {
+      unmount();
+      raf.restore();
+    }
+  });
+
+  it("마지막 유효한 조명 수신부터 2초 후 원복하고 취소·언마운트 시 타이머를 해제한다", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { options, light, receive, result, unmount } = mountKeyLightPreview();
+    try {
+      const initialTimers = vi.getTimerCount();
+      receive(1, 2);
+      act(() => { vi.advanceTimersByTime(1_500); });
+      receive(2, 4);
+      act(() => { vi.advanceTimersByTime(1_500); });
+      expect(light.intensity).toBe(4);
+      receive(-1, 8);
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(light.position.toArray()).toEqual(options.fit.position);
+      expect(light.intensity).toBe(1.25);
+      expect(light.shadow.camera.up.toArray()).toEqual(options.fit.cameraUp);
+
+      receive(3, 2);
+      act(() => result.current.cancelRemotePreview());
+      expect(light.intensity).toBe(1.25);
+      expect(vi.getTimerCount()).toBe(initialTimers);
+      receive(4, 3);
+      expect(light.intensity).toBe(3);
+      unmount();
+      expect(light.intensity).toBe(1.25);
+      expect(vi.getTimerCount()).toBe(initialTimers);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("문서가 바뀌면 최신 조명으로 돌아가고 보간 중 직접 수정한 세기를 보존한다", () => {
+    const raf = createManualRafHarness();
+    const { options, light, receive, rerender, unmount } = mountKeyLightPreview();
+    try {
+      receive(1, 4);
+      const fit = fitStudioBg3dDirectionalShadowFrustum({
+        bounds: { min: [-3, 0, -3], max: [3, 3, 3] }, direction: [1, 1, 0], mapSize: 512,
+      });
+      rerender({ ...options, fit, intensity: 1.8 });
+      expect(light.position.toArray()).toEqual(fit.position);
+      expect(light.shadow.camera.up.toArray()).toEqual(fit.cameraUp);
+      expect(light.intensity).toBe(1.8);
+      receive(2, 2.5);
+      receive(3, 3);
+      light.intensity = 1.6;
+      act(() => raf.advanceFrame(16));
+      expect(light.position.toArray()).toEqual(fit.position);
+      expect(light.shadow.camera.up.toArray()).toEqual(fit.cameraUp);
+      expect(light.intensity).toBe(1.6);
+      expect(raf.pendingCount).toBe(0);
+    } finally {
+      unmount();
+      raf.restore();
+    }
+  });
+
   it("bit 15(slot) + 하위 15비트(0.001 해상도 [0,20])로 scalarParam을 패킹·언패킹하고 범위 외 값을 거부한다", () => {
     expect(packStudioBg3dLightRigScalarParam("key", 1.25)).toBe(1_250);
     expect(unpackStudioBg3dLightRigScalarParam(1_250)).toEqual({ slot: "key", intensity: 1.25 });
@@ -265,6 +381,8 @@ describe("useStudioBg3dLiveLightRigPoseSync", () => {
       act(() => document.dispatchEvent(new Event("visibilitychange")));
       expect(raf.pendingCount).toBe(0);
       expect(raf.cafSpy).toHaveBeenCalledTimes(3);
+      expect(light.position.toArray()).toEqual(fitB.position);
+      expect(light.intensity).toBe(1.5);
 
       const invBeforeHidden = invalidate.mock.calls.length;
       act(() => dispatchLightPose(50, 7, { x: 0, y: 1, z: 0 }, packStudioBg3dLightRigScalarParam("fill", 2.2)));

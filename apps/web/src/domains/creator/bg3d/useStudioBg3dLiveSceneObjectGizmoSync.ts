@@ -21,6 +21,7 @@ export const STUDIO_BG3D_SCENE_OBJECT_MAX_INTERPOLATORS = 16 as const;
 export const STUDIO_BG3D_SCENE_OBJECT_MAX_MULTI_PUBLISH = 4 as const;
 
 const QUAT_MIN_NORM_SQ = 1e-24;
+const REMOTE_PREVIEW_IDLE_MS = 2_000;
 const EMPTY_CANONICAL_ENTITIES: readonly StudioBg3dCanonicalSceneEntityTransform[] = Object.freeze([]);
 const EMPTY_ENTITY_ID_SET: ReadonlySet<string> = new Set();
 const multiSelectPublishCursorByObjects = new WeakMap<object, number>();
@@ -54,6 +55,11 @@ const _scratchIncomingPose: {
 
 interface EntityInterpolatorEntry {
   readonly interpolator: StudioSpatialPoseInterpolator;
+  readonly object: THREE.Object3D;
+  readonly initial: StudioBg3dCanonicalSceneEntityTransform | undefined;
+  readonly position: THREE.Vector3;
+  readonly quaternion: THREE.Quaternion;
+  expiry: ReturnType<typeof setTimeout> | null;
   lastSampleMs: number;
 }
 
@@ -183,7 +189,7 @@ function isEntityLocallyDragged(
 }
 
 function applyCanonicalTransformToObject(
-  object: THREE.Object3D,
+  preview: EntityInterpolatorEntry,
   entity: StudioBg3dCanonicalSceneEntityTransform,
 ): boolean {
   const px = entity.position[0];
@@ -198,8 +204,10 @@ function applyCanonicalTransformToObject(
   ) {
     return false;
   }
-  object.position.set(px, py, pz);
-  object.rotation.set(rx, ry, rz, "XYZ");
+  // 미리보기 뒤 직접 고친 위치나 회전은 유지한다.
+  const { object } = preview;
+  if (object.position.equals(preview.position)) object.position.set(px, py, pz);
+  if (object.quaternion.equals(preview.quaternion)) object.rotation.set(rx, ry, rz, "XYZ");
   object.updateMatrixWorld(true);
   return true;
 }
@@ -246,15 +254,22 @@ export function publishLocalStudioBg3dSelectedSceneObjectGizmoPoses(
   return publishedCount;
 }
 
-function applyPoseToSceneObject(object: THREE.Object3D, pose: StudioSpatialPoseDatagram): boolean {
+function matchesPreview(entry: EntityInterpolatorEntry, object: THREE.Object3D | undefined): boolean {
+  return object === entry.object && object.position.equals(entry.position) && object.quaternion.equals(entry.quaternion);
+}
+
+function applyPoseToSceneObject(entry: EntityInterpolatorEntry, pose: StudioSpatialPoseDatagram): boolean {
   const { x: rx, y: ry, z: rz } = pose.position;
   const { x: qx, y: qy, z: qz, w: qw } = pose.quaternion;
   const invNorm = readFiniteQuatInvNorm(qx, qy, qz, qw);
   if (!Number.isFinite(rx) || !Number.isFinite(ry) || !Number.isFinite(rz) || invNorm === null) {
     return false;
   }
-  object.position.set(clampAxis(rx), clampAxis(ry), clampAxis(rz));
-  object.quaternion.set(qx * invNorm, qy * invNorm, qz * invNorm, qw * invNorm);
+  const { object } = entry;
+  entry.position.set(clampAxis(rx), clampAxis(ry), clampAxis(rz));
+  entry.quaternion.set(qx * invNorm, qy * invNorm, qz * invNorm, qw * invNorm);
+  object.position.copy(entry.position);
+  object.quaternion.copy(entry.quaternion);
   object.updateMatrixWorld(true);
   return true;
 }
@@ -267,10 +282,9 @@ export function useStudioBg3dLiveSceneObjectGizmoSync(
   options: StudioBg3dLiveSceneObjectGizmoSyncOptions,
 ): StudioBg3dLiveSceneObjectGizmoSyncHandle {
   const liveRef = useRef(options);
-  liveRef.current = options;
+  useLayoutEffect(() => { liveRef.current = options; });
 
   const interpolatorsRef = useRef<Map<string, EntityInterpolatorEntry>>(new Map());
-  const dirtyPreviewEntityIdsRef = useRef<Set<string>>(new Set());
   const canonicalByIdRef = useRef<Map<string, StudioBg3dCanonicalSceneEntityTransform>>(new Map());
   const lastCanonicalSigByIdRef = useRef<Map<string, CanonicalTransformSignature>>(new Map());
   const rafIdRef = useRef<number | null>(null);
@@ -284,11 +298,6 @@ export function useStudioBg3dLiveSceneObjectGizmoSync(
     }
   }, []);
 
-  const resetAllInterpolators = useCallback((clearEntries: boolean) => {
-    for (const entry of interpolatorsRef.current.values()) entry.interpolator.reset();
-    if (clearEntries) interpolatorsRef.current.clear();
-  }, []);
-
   const hasAnyPendingInterpolator = useCallback((): boolean => {
     for (const entry of interpolatorsRef.current.values()) {
       if (!entry.interpolator.isSettled()) return true;
@@ -296,87 +305,40 @@ export function useStudioBg3dLiveSceneObjectGizmoSync(
     return false;
   }, []);
 
-  const restoreEntityIfDirty = useCallback((entityId: string): boolean => {
-    if (!dirtyPreviewEntityIdsRef.current.delete(entityId)) return false;
-    const canonical = canonicalByIdRef.current.get(entityId);
-    const object = liveRef.current.primitiveObjectsRef.current?.get(entityId);
-    if (!canonical || !object) return false;
-    return applyCanonicalTransformToObject(object, canonical);
+  const endPreview = useCallback((entityId: string): boolean => {
+    const entry = interpolatorsRef.current.get(entityId);
+    if (!entry) return false;
+    interpolatorsRef.current.delete(entityId);
+    if (entry.expiry !== null) clearTimeout(entry.expiry);
+    const current = liveRef.current;
+    const canonical = canonicalByIdRef.current.get(entityId) ?? entry.initial;
+    if (!canonical || isEntityLocallyDragged(current, entityId)
+      || current.primitiveObjectsRef.current?.get(entityId) !== entry.object) return false;
+    return applyCanonicalTransformToObject(entry, canonical);
   }, []);
-
-  const restoreAllDirtyEntities = useCallback((): boolean => {
-    if (dirtyPreviewEntityIdsRef.current.size === 0) return false;
-    let restored = false;
-    const objects = liveRef.current.primitiveObjectsRef.current;
-    for (const entityId of [...dirtyPreviewEntityIdsRef.current]) {
-      dirtyPreviewEntityIdsRef.current.delete(entityId);
-      const canonical = canonicalByIdRef.current.get(entityId);
-      const object = objects?.get(entityId);
-      if (canonical && object && applyCanonicalTransformToObject(object, canonical)) {
-        restored = true;
-      }
-    }
-    return restored;
-  }, []);
-
-  const cancelAllRemotePreviews = useCallback(() => {
-    cancelPendingRaf();
-    resetAllInterpolators(true);
-    if (restoreAllDirtyEntities()) liveRef.current.invalidate();
-  }, [cancelPendingRaf, resetAllInterpolators, restoreAllDirtyEntities]);
 
   const cancelAndRestoreEntities = useCallback((entityIds?: Iterable<string>) => {
-    if (entityIds === undefined) {
-      cancelAllRemotePreviews();
-      return;
-    }
     let restored = false;
-    for (const entityId of entityIds) {
-      const entry = interpolatorsRef.current.get(entityId);
-      if (entry) {
-        entry.interpolator.reset();
-        interpolatorsRef.current.delete(entityId);
-      }
-      if (restoreEntityIfDirty(entityId)) restored = true;
+    for (const id of entityIds ?? interpolatorsRef.current.keys()) {
+      if (endPreview(id)) restored = true;
     }
     if (!hasAnyPendingInterpolator()) cancelPendingRaf();
     if (restored) liveRef.current.invalidate();
-  }, [cancelAllRemotePreviews, cancelPendingRaf, hasAnyPendingInterpolator, restoreEntityIfDirty]);
+  }, [cancelPendingRaf, hasAnyPendingInterpolator, endPreview]);
 
-  const getOrCreateEntry = useCallback((entityId: string): EntityInterpolatorEntry => {
-    const map = interpolatorsRef.current;
-    const existing = map.get(entityId);
-    if (existing) {
-      map.delete(entityId);
-      map.set(entityId, existing);
-      return existing;
-    }
-    if (map.size >= STUDIO_BG3D_SCENE_OBJECT_MAX_INTERPOLATORS) {
-      const oldestKey = map.keys().next().value;
-      if (oldestKey !== undefined) {
-        map.get(oldestKey)?.interpolator.reset();
-        map.delete(oldestKey);
-      }
-    }
-    const created: EntityInterpolatorEntry = {
-      interpolator: new StudioSpatialPoseInterpolator(),
-      lastSampleMs: 0,
-    };
-    map.set(entityId, created);
-    return created;
-  }, []);
+  const cancelAllRemotePreviews = useCallback(() => cancelAndRestoreEntities(), [cancelAndRestoreEntities]);
 
   useLayoutEffect(() => {
     const entities = options.canonicalEntities;
     const canonicalMap = canonicalByIdRef.current;
     const sigMap = lastCanonicalSigByIdRef.current;
     if (!entities) {
+      cancelAllRemotePreviews();
       canonicalMap.clear();
       sigMap.clear();
       return;
     }
     const seenIds = new Set<string>();
-    const objects = liveRef.current.primitiveObjectsRef.current;
     let anyRestored = false;
 
     for (let i = 0; i < entities.length; i += 1) {
@@ -393,6 +355,7 @@ export function useStudioBg3dLiveSceneObjectGizmoSync(
       const prev = sigMap.get(id);
       if (!prev) {
         sigMap.set(id, { px, py, pz, rx, ry, rz });
+        if (endPreview(id)) anyRestored = true;
         continue;
       }
       const changed =
@@ -410,93 +373,66 @@ export function useStudioBg3dLiveSceneObjectGizmoSync(
       prev.ry = ry;
       prev.rz = rz;
 
-      const hadInterpolator = interpolatorsRef.current.has(id);
-      if (hadInterpolator) {
-        interpolatorsRef.current.get(id)?.interpolator.reset();
-        interpolatorsRef.current.delete(id);
-      }
-      const wasDirty = dirtyPreviewEntityIdsRef.current.delete(id);
-      if ((hadInterpolator || wasDirty) && !isEntityLocallyDragged(liveRef.current, id)) {
-        const object = objects?.get(id);
-        if (object && applyCanonicalTransformToObject(object, entity)) {
-          anyRestored = true;
-        }
-      }
+      if (endPreview(id)) anyRestored = true;
     }
 
     for (const id of [...canonicalMap.keys()]) {
       if (seenIds.has(id)) continue;
       canonicalMap.delete(id);
       sigMap.delete(id);
-      dirtyPreviewEntityIdsRef.current.delete(id);
-      const entry = interpolatorsRef.current.get(id);
-      if (entry) {
-        entry.interpolator.reset();
-        interpolatorsRef.current.delete(id);
-      }
+      endPreview(id);
     }
 
     if (!hasAnyPendingInterpolator()) cancelPendingRaf();
     if (anyRestored) liveRef.current.invalidate();
-  }, [options.canonicalEntities, cancelPendingRaf, hasAnyPendingInterpolator]);
+  }, [options.canonicalEntities, cancelAllRemotePreviews, cancelPendingRaf, hasAnyPendingInterpolator, endPreview]);
 
   const enabled = options.enabled;
 
+  useLayoutEffect(() => {
+    if (!enabled) cancelAllRemotePreviews();
+  }, [enabled, cancelAllRemotePreviews]);
+
   useEffect(() => {
-    if (!enabled) {
-      cancelAllRemotePreviews();
-      return;
-    }
+    if (!enabled) return;
+
+    const requestStep = () => {
+      const id = globalThis.requestAnimationFrame(timestamp => {
+        if (rafIdRef.current === id) stepFrame(timestamp);
+      });
+      rafIdRef.current = id;
+    };
 
     const stepFrame = (rafTimestamp: number) => {
       rafIdRef.current = null;
       const current = liveRef.current;
-      if (!current.enabled || isDocumentHidden()) {
-        cancelPendingRaf();
-        resetAllInterpolators(false);
-        if (restoreAllDirtyEntities()) current.invalidate();
-        return;
-      }
       const objects = current.primitiveObjectsRef.current;
-      if (!objects) {
-        resetAllInterpolators(true);
-        dirtyPreviewEntityIdsRef.current.clear();
+      if (!current.enabled || isDocumentHidden() || !objects) {
+        cancelAllRemotePreviews();
         return;
       }
 
       const wallNow = readNowMs();
       let anyApplied = false;
       let anyPending = false;
-      for (const [entityId, entry] of [...interpolatorsRef.current.entries()]) {
-        if (isEntityLocallyDragged(current, entityId)) {
-          entry.interpolator.reset();
-          interpolatorsRef.current.delete(entityId);
-          dirtyPreviewEntityIdsRef.current.delete(entityId);
+      for (const [entityId, entry] of interpolatorsRef.current) {
+        if (isEntityLocallyDragged(current, entityId) || !matchesPreview(entry, objects.get(entityId))) {
+          if (endPreview(entityId)) anyApplied = true;
           continue;
         }
         if (entry.interpolator.isSettled()) continue;
-        const object = objects.get(entityId);
-        if (!object) {
-          entry.interpolator.reset();
-          interpolatorsRef.current.delete(entityId);
-          dirtyPreviewEntityIdsRef.current.delete(entityId);
-          continue;
-        }
         const stepNow =
           Number.isFinite(rafTimestamp) && rafTimestamp >= entry.lastSampleMs
             ? Math.max(rafTimestamp, wallNow)
             : wallNow;
         const stepped = entry.interpolator.step(stepNow);
-        if (stepped && applyPoseToSceneObject(object, stepped)) {
-          dirtyPreviewEntityIdsRef.current.add(entityId);
-          anyApplied = true;
-        }
+        if (stepped && applyPoseToSceneObject(entry, stepped)) anyApplied = true;
         if (!entry.interpolator.isSettled()) anyPending = true;
       }
 
       if (anyApplied) current.invalidate();
       if (anyPending && typeof globalThis.requestAnimationFrame === "function") {
-        rafIdRef.current = globalThis.requestAnimationFrame(stepFrame);
+        requestStep();
       }
     };
 
@@ -514,13 +450,15 @@ export function useStudioBg3dLiveSceneObjectGizmoSync(
       const objects = current.primitiveObjectsRef.current;
       const entityId = findEntityIdByTag(objects, pose.scalarParam);
       if (!entityId || !objects) return;
-      if (isEntityLocallyDragged(current, entityId)) {
-        interpolatorsRef.current.get(entityId)?.interpolator.reset();
-        interpolatorsRef.current.delete(entityId);
-        return;
-      }
+      if (current.canonicalEntities && !canonicalByIdRef.current.has(entityId)) return;
       const object = objects.get(entityId);
       if (!object) return;
+      const entries = interpolatorsRef.current;
+      const previous = entries.get(entityId);
+      if (isEntityLocallyDragged(current, entityId) || (previous && !matchesPreview(previous, object))) {
+        if (previous) cancelAndRestoreEntities([entityId]);
+        return;
+      }
 
       const { x: rx, y: ry, z: rz } = pose.position;
       const { x: qx, y: qy, z: qz, w: qw } = pose.quaternion;
@@ -541,40 +479,50 @@ export function useStudioBg3dLiveSceneObjectGizmoSync(
       _scratchIncomingPose.scalarParam = pose.scalarParam;
 
       const nowMs = readNowMs();
-      const entry = getOrCreateEntry(entityId);
+      const entry: EntityInterpolatorEntry = previous ?? {
+        interpolator: new StudioSpatialPoseInterpolator(), lastSampleMs: nowMs, expiry: null,
+        object, position: object.position.clone(), quaternion: object.quaternion.clone(),
+        initial: current.canonicalEntities ? undefined : {
+          id: entityId,
+          position: [object.position.x, object.position.y, object.position.z],
+          rotation: [object.rotation.x, object.rotation.y, object.rotation.z],
+        },
+      };
       const outcome = entry.interpolator.pushSample(_scratchIncomingPose, nowMs);
       if (outcome === "rejected") return;
+      // 움직임이 멎은 소품도 마지막 수신 시각부터 개별 만료한다. 한도를 넘으면 가장 오래된 소품을 복원한다.
+      entries.delete(entityId);
+      if (entries.size >= STUDIO_BG3D_SCENE_OBJECT_MAX_INTERPOLATORS) {
+        const oldest = entries.keys().next().value;
+        if (oldest !== undefined) cancelAndRestoreEntities([oldest]);
+      }
+      entries.set(entityId, entry);
       entry.lastSampleMs = nowMs;
+      if (entry.expiry !== null) clearTimeout(entry.expiry);
+      const expiry = setTimeout(() => {
+        if (entries.get(entityId)?.expiry === expiry) cancelAndRestoreEntities([entityId]);
+      }, REMOTE_PREVIEW_IDLE_MS);
+      entry.expiry = expiry;
 
       if (outcome === "snapped") {
         const snapped = entry.interpolator.getCurrentPose();
-        if (snapped && applyPoseToSceneObject(object, snapped)) {
-          dirtyPreviewEntityIdsRef.current.add(entityId);
-          current.invalidate();
-        }
+        if (snapped && applyPoseToSceneObject(entry, snapped)) current.invalidate();
         if (!hasAnyPendingInterpolator()) cancelPendingRaf();
         return;
       }
       if (typeof globalThis.requestAnimationFrame !== "function") {
         const converged =
           entry.interpolator.step(nowMs + 10_000) ?? entry.interpolator.getCurrentPose();
-        if (converged && applyPoseToSceneObject(object, converged)) {
-          dirtyPreviewEntityIdsRef.current.add(entityId);
-          current.invalidate();
-        }
+        if (converged && applyPoseToSceneObject(entry, converged)) current.invalidate();
         return;
       }
       if (!entry.interpolator.isSettled() && rafIdRef.current === null) {
-        rafIdRef.current = globalThis.requestAnimationFrame(stepFrame);
+        requestStep();
       }
     });
 
     const onVisibilityChange = () => {
-      if (isDocumentHidden()) {
-        cancelPendingRaf();
-        resetAllInterpolators(false);
-        if (restoreAllDirtyEntities()) liveRef.current.invalidate();
-      }
+      if (isDocumentHidden()) cancelAllRemotePreviews();
     };
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", onVisibilityChange);
@@ -591,10 +539,9 @@ export function useStudioBg3dLiveSceneObjectGizmoSync(
     cancelAllRemotePreviews,
     cancelPendingRaf,
     enabled,
-    getOrCreateEntry,
+    cancelAndRestoreEntities,
+    endPreview,
     hasAnyPendingInterpolator,
-    resetAllInterpolators,
-    restoreAllDirtyEntities,
   ]);
 
   return useMemo(

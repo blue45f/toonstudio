@@ -103,16 +103,6 @@ export function StudioBg3dSharedCharacterGizmoBridge({
   // 공유 캐릭터는 위치(X/Y/Z)와 수평 바라보는 방향(rotationY)만 스테이지 오버라이드로 저장한다.
   const effectiveMode: "translate" | "rotate" = mode === "rotate" ? "rotate" : "translate";
 
-  const { publishDragPose, cancelRemotePreview } = useStudioBg3dLiveGizmoPoseSync({
-    entityKey: character.elementId,
-    placementHash: character.placementHash,
-    proxyObject,
-    draggingRef,
-    invalidate,
-    enabled: syncEnabled,
-    localActorId,
-  });
-
   const [worldX, worldY, worldZ] = world.position;
   const worldYaw = world.rotation[1];
   const controlKey = `${character.runtimeKey}:${character.placementHash}:${effectiveMode}`;
@@ -141,6 +131,17 @@ export function StudioBg3dSharedCharacterGizmoBridge({
     proxyObject.updateMatrixWorld(true);
   }, [proxyObject, worldX, worldY, worldZ, worldYaw]);
 
+  const { publishDragPose, cancelRemotePreview } = useStudioBg3dLiveGizmoPoseSync({
+    entityKey: character.elementId,
+    placementHash: character.placementHash,
+    proxyObject,
+    draggingRef,
+    invalidate,
+    enabled: syncEnabled,
+    localActorId,
+    onRemotePreviewEnd: resetProxy,
+  });
+
   useLayoutEffect(() => {
     if (!syncEnabled) return;
     resetProxy();
@@ -162,6 +163,11 @@ export function StudioBg3dSharedCharacterGizmoBridge({
     if (!proxyObject || activeDrag.current?.key !== controlKey) return;
     const transform = readTransform(proxyObject, character.stageTransform, effectiveMode);
     releaseDrag();
+    const before = character.stageTransform;
+    if (transform.rotationY === before.rotationY && transform.position.every((v, i) => v === before.position[i])) {
+      resetProxy();
+      return;
+    }
     const result = onCommitTransform({
       elementId: character.elementId,
       expectedRuntimeKey: character.runtimeKey,
@@ -203,6 +209,7 @@ export function StudioBg3dSharedCharacterGizmoBridge({
           onDraggingChanged={(dragging) => {
             if (dragging) beginDrag();
           }}
+          onBeforePointerDown={cancelRemotePreview}
           onMouseDown={beginDrag}
           onMouseUp={commitFromProxy}
           onBeforeDragCancel={() => {

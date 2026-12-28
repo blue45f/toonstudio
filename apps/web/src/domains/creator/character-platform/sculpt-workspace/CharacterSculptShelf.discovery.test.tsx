@@ -459,20 +459,26 @@ describe("CharacterShaperShelf discovery integration", () => {
       apply: { kind: "costume-original", wardrobeSlot: "top", costumeSlots: ["tops"] } };
     const experimental: CharacterSlotEntry = { ...entry("top:tshirt", "티셔츠", "accessory"), slot: "top",
       apply: { kind: "wardrobe", slot: "top", itemId: "tshirt", color: "#ffffff" } };
+    const sweater: CharacterSlotEntry = { ...entry("top:sweater", "스웨터", "accessory"), slot: "top",
+      apply: { kind: "wardrobe", slot: "top", itemId: "sweater", color: "#773344" } };
     const preview = vi.fn();
     const p = props({ slot: "top", phone, compact: true, columns: phone ? 3 : 2,
-      binding: binding({ preview, catalog: { ...binding().catalog, entries: [original, experimental] } }) });
+      binding: binding({ preview, catalog: { ...binding().catalog, entries: [original, experimental, sweater] } }) });
     render(<CharacterShaperShelf {...p} />);
     const filters = screen.getByRole("button", { name: "필터" });
     expect(cardIds()).toEqual(["top:original"]);
     const show = screen.getByRole("button", { name: "실험 의상 표시" });
-    expect(show.textContent).toContain("1");
+    expect(show.textContent).toContain("2");
     expect(document.getElementById(show.getAttribute("aria-describedby") ?? "")?.textContent).toContain("겹칠 수 있어요");
     fireEvent.click(show);
     advance(200);
     expect(document.activeElement).toBe(filters);
-    expect(cardIds()).toEqual(["top:original", "top:tshirt"]);
-    expect(screen.getByText("실험 의상 · 원고 적용 전 형태 확인")).not.toBeNull();
+    expect(cardIds()).toEqual(["top:sweater", "top:original", "top:tshirt"]);
+    const note = screen.getByText("실험 의상 · 원고 적용 전 형태 확인");
+    const grid = document.querySelector('[data-character-shaper-grid="true"]');
+    expect(note.id).not.toBe("");
+    expect(grid?.getAttribute("aria-describedby")).toBe(note.id);
+    expect(grid?.contains(note)).toBe(false);
     expect(preview).not.toHaveBeenCalled();
     expect(p.onCommitEntry).not.toHaveBeenCalled();
     fireEvent.click(filters);

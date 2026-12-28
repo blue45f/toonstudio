@@ -173,7 +173,11 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
       "[...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]",
       "[...current.customModels, ...placements]",
       "ctx.commitImmediateHistoryTransition(current.primitives, customModels, document, before,",
-      "ctx.replaceCanonicalDocumentState({ customModels,",
+      "ctx.replaceCanonicalDocumentState({",
+      "beforeReplacement && beforeReplacement.primitives.length !== current.primitives.length",
+      "primitives: current.primitives",
+      "customModels,",
+      "view || light || beforeReplacement ? { document }",
       "ctx.setSelectedIds(pair ?? new Set([selected.id]))",
       "ctx.setRefTick((n) => n + 1)",
     ]);

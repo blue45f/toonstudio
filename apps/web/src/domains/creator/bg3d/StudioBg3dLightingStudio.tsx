@@ -27,21 +27,13 @@ import {
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
 import { StudioBg3dCharacterLightSyncCard } from "./StudioBg3dCharacterLightSyncCard";
+import { StudioBg3dHdriEnvironmentControls } from "./StudioBg3dHdriEnvironmentControls";
 import { StudioBg3dLocalLightsPanel } from "./StudioBg3dLocalLightsPanel";
 import { StudioBg3dPathtraceInspectSection } from "./StudioBg3dPathtraceInspectSection";
 import { StudioBg3dWebtoonAtmosphereStrip } from "./StudioBg3dWebtoonAtmosphereStrip";
 import { publishLocalStudioBg3dLightRigPose } from "./useStudioBg3dLiveLightRigPoseSync";
 import { scheduleStudioScene3dIdlePrewarm } from "../scene-3d/studio-scene3d-idle-prewarm";
-import {
-  STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX,
-  STUDIO_BG3D_ENVIRONMENT_INTENSITY_MIN,
-  resolveStudioBg3dEnvironmentSettings,
-  type StudioBg3dEnvironmentSettings,
-} from "./studio-bg3d-hdri-environment";
-import {
-  STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS,
-  type StudioBg3dHdriEnvironmentAssetId,
-} from "./studio-bg3d-hdri-environment-assets";
+import { resolveStudioBg3dEnvironmentSettings } from "./studio-bg3d-hdri-environment";
 import {
   STUDIO_BG3D_HDRI_LIGHTING_PRESETS,
   getStudioBg3dHdriLightingPreset,
@@ -367,25 +359,6 @@ export function StudioBg3dLightingStudio({
   const copy = useBilingual("bg3d-lighting-studio-hdri");
   const activePreset = resolveStudioBg3dLightingStudioPreset(lighting, exposure);
   const activeHdriPreset = resolveStudioBg3dHdriLightingPreset(lighting, exposure);
-  const envSettings = resolveStudioBg3dEnvironmentSettings(lighting);
-
-  const updateEnvironment = (patch: Partial<StudioBg3dEnvironmentSettings>) => {
-    onUpdateLighting({
-      environment: {
-        ...envSettings,
-        ...patch,
-      },
-    });
-  };
-
-  const selectEnvironmentMap = (assetId: StudioBg3dHdriEnvironmentAssetId | null) => {
-    if (assetId === null) {
-      updateEnvironment({ source: "procedural", assetId: null });
-    } else {
-      updateEnvironment({ source: "hdri", assetId });
-    }
-    onCommitLightingHistory?.();
-  };
 
   const updateDirectionalLight = (
     channel: "key" | "fill",
@@ -528,131 +501,13 @@ export function StudioBg3dLightingStudio({
           />
         </div>
 
-        <section
-          data-testid="bg3d-hdri-environment-controls"
-          aria-labelledby={`${panelId}-hdri-env-title`}
-          className="mb-3 border-t border-line/70 pt-3"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 id={`${panelId}-hdri-env-title`} className="text-xs font-bold text-fg">
-                {copy("하늘과 반사광", "Sky and reflections")}
-              </h3>
-              <p className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-                {copy(
-                  "하늘의 밝기를 유지하면서 인물과 배경에 반사되는 빛을 조절해요.",
-                  "Adjust the light reflected by characters and scenery while keeping the sky at its current brightness.",
-                )}
-              </p>
-            </div>
-            <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-3">
-              Poly Haven CC0
-            </span>
-          </div>
-
-          <div
-            className="mt-2 grid min-w-0 grid-cols-2 gap-1.5"
-            role="group"
-            aria-labelledby={`${panelId}-hdri-env-title`}
-          >
-            <button
-              type="button"
-              aria-label={copy("장면 하늘의 반사광 사용", "Use the scene sky for reflections")}
-              aria-pressed={envSettings.source === "procedural"}
-              disabled={disabled}
-              data-testid="bg3d-hdri-map-procedural"
-              className={cx(
-                STUDIO_BG3D_CONTROL_BUTTON,
-                "min-w-0 flex-col items-stretch gap-0.5 border-line bg-panel px-2.5 py-2 text-left text-fg-2 hover:bg-raised hover:text-fg",
-                envSettings.source === "procedural" && "border-accent/60 bg-accent-soft text-accent",
-              )}
-              onClick={() => selectEnvironmentMap(null)}
-            >
-              <span className="flex items-center justify-between gap-1">
-                <span className="truncate text-xs font-bold">
-                  {copy("장면 하늘", "Scene sky")}
-                </span>
-                {envSettings.source === "procedural" ? <Check size={12} className="shrink-0" aria-hidden /> : null}
-              </span>
-              <span className="truncate text-xs text-fg-3">
-                {copy("현재 하늘색 반영", "Match the sky color")}
-              </span>
-            </button>
-            {STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS.map((asset) => {
-              const selected = envSettings.source === "hdri" && envSettings.assetId === asset.id;
-              return (
-                <button
-                  key={asset.id}
-                  type="button"
-                  aria-label={copy(
-                    `${asset.labelKo} HDRI 환경광 맵 선택`,
-                    `Select ${asset.labelEn} HDRI environment map`,
-                  )}
-                  aria-pressed={selected}
-                  title={copy(asset.descriptionKo, asset.descriptionEn)}
-                  disabled={disabled}
-                  data-testid={`bg3d-hdri-map-${asset.id}`}
-                  className={cx(
-                    STUDIO_BG3D_CONTROL_BUTTON,
-                    "min-w-0 flex-col items-stretch gap-0.5 border-line bg-panel px-2.5 py-2 text-left text-fg-2 hover:bg-raised hover:text-fg",
-                    selected && "border-accent/60 bg-accent-soft text-accent",
-                  )}
-                  onClick={() => selectEnvironmentMap(asset.id)}
-                >
-                  <span className="flex items-center justify-between gap-1">
-                    <span className="truncate text-xs font-bold">
-                      {copy(asset.labelKo, asset.labelEn)}
-                    </span>
-                    {selected ? <Check size={12} className="shrink-0" aria-hidden /> : null}
-                  </span>
-                  <span className="truncate text-xs text-fg-3">
-                    {asset.polyHavenId} (1k/2k .hdr)
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <LtRangeControl
-            id={`${panelId}-hdri-env-intensity`}
-            label={envSettings.source === "hdri" ? copy("HDRI 환경광 세기", "HDRI IBL intensity")
-              : copy("하늘 반사광 세기", "Sky reflection intensity")}
-            min={STUDIO_BG3D_ENVIRONMENT_INTENSITY_MIN}
-            max={STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX}
-            step={0.05}
-            value={clamp(
-              envSettings.intensity,
-              STUDIO_BG3D_ENVIRONMENT_INTENSITY_MIN,
-              STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX,
-              1,
-            )}
-            valueText={`${envSettings.intensity.toFixed(2)}×`}
-            disabled={disabled}
-            onChange={(intensity) => updateEnvironment({ intensity })}
-            onChangeEnd={onCommitLightingHistory}
-          />
-          {envSettings.source === "hdri" && <LtRangeControl
-            id={`${panelId}-hdri-env-rotation`}
-            label={copy("HDRI 수평 회전", "HDRI horizontal rotation")}
-            min={0}
-            max={360}
-            step={1}
-            value={roundStudioBg3dNumber(envSettings.rotationDegrees, 0)}
-            valueText={`${Math.round(envSettings.rotationDegrees)}°`}
-            disabled={disabled}
-            onChange={(rotationDegrees) => updateEnvironment({ rotationDegrees })}
-            onChangeEnd={onCommitLightingHistory}
-          />}
-          {envSettings.source === "hdri" && <LtToggleRow
-            label={copy("HDRI 배경 하늘 표시", "Show HDRI as background sky")}
-            checked={envSettings.useAsBackground}
-            disabled={disabled}
-            onChange={(useAsBackground) => {
-              updateEnvironment({ useAsBackground });
-              onCommitLightingHistory?.();
-            }}
-          />}
-        </section>
+        <StudioBg3dHdriEnvironmentControls
+          panelId={panelId}
+          settings={resolveStudioBg3dEnvironmentSettings(lighting)}
+          disabled={disabled}
+          onChange={(environment) => onUpdateLighting({ environment })}
+          onCommit={onCommitLightingHistory}
+        />
 
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

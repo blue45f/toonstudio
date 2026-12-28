@@ -118,6 +118,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly shotThumbnails?: Pick<StudioBg3dShotThumbnails, "images" | "remove">;
   readonly setCameraFrameLocked?: (locked: boolean) => void;
   readonly sceneBaseDocument?: Pick<StudioBg3dSceneDocument, "background" | "lighting"> & StageCameraHost["sceneBaseDocument"];
+  readonly updateLightingSettings?: (patch: Partial<StudioBg3dSceneDocument["lighting"]>) => void;
   readonly updateBackgroundSettings?: (patch: Partial<StudioBg3dBackgroundSettings>) => void;
   readonly finishLtDocumentGesture?: () => void;
   readonly updateBackgroundTransparency?: (transparent: boolean) => void;
@@ -231,6 +232,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.sceneBaseDocument?.background?.skyPresetId ?? "",
     h.sceneBaseDocument?.background?.mode ?? "",
     h.sceneBaseDocument?.background?.stageScenery ?? "plain",
+    JSON.stringify(h.sceneBaseDocument?.lighting?.environment ?? null),
     h.ltExportAspectRatio ?? "",
     h.savedShots?.map(({ id, name, camera, dialogue, output }) =>
       [id, name, camera?.projection, camera?.fovDegrees, camera?.position, camera?.target, Boolean(camera),

@@ -28,7 +28,7 @@ function actorFixture(withFingers = false) {
     bones.set("leftThumbDistal", bone(0.41, 0.765));
   }
   root.add(selection);
-  selection.raycast = createStageActorRaycast(name => bones.get(name) ?? null);
+  selection.raycast = createStageActorRaycast(name => bones.get(name) ?? null, root);
   root.updateMatrixWorld(true);
   return { root, selection, wrist };
 }
@@ -51,6 +51,22 @@ describe("3D 배경에서 원고 인물 선택", () => {
     expect(point(0, 0.26)).toBe(prop);
     expect(point(0, -0.2)).toBe(selection);
     expect(forward(0.55, 1).intersectObject(selection)).toHaveLength(0);
+    prop.geometry.dispose();
+    prop.material.dispose();
+  });
+
+  it("로딩과 착용 실패로 인물이 사라지면 이미 준비된 선택 영역도 뒤에 놓인 소품을 가리지 않는다", () => {
+    const { selection, root } = actorFixture();
+    const prop = new Mesh(new SphereGeometry(0.05), new MeshBasicMaterial());
+    prop.position.set(0, 1, -0.4);
+    prop.updateMatrixWorld();
+    const pick = () => forward(0, 1).intersectObjects([selection, prop])[0]?.object;
+    expect(pick()).toBe(selection);
+    root.visible = false;
+    expect(pick()).toBe(prop);
+    expect(forward(0, 1).intersectObject(selection)).toHaveLength(0);
+    root.visible = true;
+    expect(pick()).toBe(selection);
     prop.geometry.dispose();
     prop.material.dispose();
   });

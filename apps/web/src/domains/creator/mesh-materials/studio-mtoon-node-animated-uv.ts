@@ -1,4 +1,4 @@
-/** SDK 3.5.5의 공개 UV 노드와 같은 식이며 VRMC_materials_mtoon의 linear B mask만 바로잡는다. */
+/** 본체와 윤곽선이 같은 UV 식과 선형 B 마스크를 쓰되 각 패스가 참조할 재질을 분리한다. */
 import { MToonAnimatedUVNode } from "@pixiv/three-vrm/nodes";
 import { cos, float, mat2, materialReference, nodeObject, sin, uv, vec2 } from "three/tsl";
 import { ConvertNode, type Node } from "three/webgpu";

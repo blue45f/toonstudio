@@ -1,6 +1,7 @@
 import { Box3, Matrix4, Mesh, Object3D, SkinnedMesh, Vector3, type BufferGeometry } from "three";
 
 import { visitStudioBg3dDrawnVertices } from "../bg3d/studio-bg3d-vrm-sole";
+import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 
 import type { VRM, VRMHumanBoneName, VRMNodeConstraint } from "@pixiv/three-vrm";
@@ -263,7 +264,7 @@ function createPosedVertices(vrm: VRM, posed: VRM): (mesh: Mesh, index: number, 
   const rest = new Vector3();
   const pulled = new Vector3();
   return (mesh, index, target) => {
-    Mesh.prototype.getVertexAttribute.call(mesh, "position", index, rest);
+    readStudioVrmMorphedPosition(mesh, index, rest);
     if (!(mesh instanceof SkinnedMesh)) return target.copy(rest).applyMatrix4(mesh.matrixWorld).applyMatrix4(moveOf(mesh));
     const { skinIndex, skinWeight } = mesh.geometry.attributes;
     target.set(0, 0, 0);

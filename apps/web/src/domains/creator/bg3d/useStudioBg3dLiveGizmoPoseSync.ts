@@ -16,6 +16,8 @@ import {
 export const STUDIO_BG3D_GIZMO_AXIS_MIN = -10 as const;
 export const STUDIO_BG3D_GIZMO_AXIS_MAX = 10 as const;
 
+// 공동 편집자가 취소하거나 연결을 끊어 확정 배치가 오지 않아도 마지막 미리보기가 남지 않는다.
+const REMOTE_PREVIEW_IDLE_MS = 2_000;
 const QUAT_MIN_NORM_SQ = 1e-24;
 const _upAxis = new Vector3(0, 1, 0);
 const _scratchQuat = new Quaternion();
@@ -55,6 +57,7 @@ export interface StudioBg3dLiveGizmoPoseSyncOptions {
   readonly invalidate: () => void;
   readonly enabled: boolean;
   readonly localActorId?: number | null;
+  readonly onRemotePreviewEnd?: () => void;
 }
 
 export interface StudioBg3dLiveGizmoPoseSyncHandle {
@@ -132,6 +135,7 @@ export function useStudioBg3dLiveGizmoPoseSync(
   entityTag16Ref.current = entityTag16;
 
   const interpolatorRef = useRef<StudioSpatialPoseInterpolator | null>(null);
+  const expiryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const lastSampleMsRef = useRef(0);
 
@@ -154,6 +158,12 @@ export function useStudioBg3dLiveGizmoPoseSync(
   const cancelRemotePreview = useCallback(() => {
     cancelPendingRaf();
     interpolatorRef.current?.reset();
+    if (expiryRef.current !== null) {
+      clearTimeout(expiryRef.current);
+      expiryRef.current = null;
+      liveRef.current.onRemotePreviewEnd?.();
+      liveRef.current.invalidate();
+    }
   }, [cancelPendingRaf]);
 
   const isDocumentHidden = (): boolean =>
@@ -285,6 +295,10 @@ export function useStudioBg3dLiveGizmoPoseSync(
       const outcome = interpolator.pushSample(_scratchIncomingPose, nowMs);
       if (outcome === "rejected") return;
       lastSampleMsRef.current = nowMs;
+      if (current.onRemotePreviewEnd) {
+        if (expiryRef.current !== null) clearTimeout(expiryRef.current);
+        expiryRef.current = setTimeout(cancelRemotePreview, REMOTE_PREVIEW_IDLE_MS);
+      }
 
       if (outcome === "snapped") {
         cancelPendingRaf();

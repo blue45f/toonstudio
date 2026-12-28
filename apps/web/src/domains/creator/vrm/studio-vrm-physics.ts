@@ -170,7 +170,7 @@ export function countSpringBoneJoints(vrm: Pick<PhysicsVrmLike, "springBoneManag
 }
 
 /** 이름을 확인할 수 없는 관절이나 의상·장식에는 헤어 조절을 적용하지 않는다. */
-function isHairSpringJoint(joint: SpringJointLike): boolean {
+export function isHairSpringJoint(joint: SpringJointLike): boolean {
   const name = joint.bone?.name ?? "";
   if (/(?:^|[_. -])chair|hair[_. -]?(?:pin|clip|band|tie|ornament)|髪飾/iu.test(name)) return false;
   return /hair|ahoge|bang(?!le)|fringe|ponytail|twintail|braid|髪|머리카락/iu.test(name);

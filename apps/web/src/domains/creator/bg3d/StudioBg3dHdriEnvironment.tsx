@@ -58,7 +58,7 @@ export function StudioBg3dHdriEnvironment({
     const canvas = gl.domElement;
     if (!canvas?.addEventListener) return undefined;
     let active = true, lastRestored = getStudioBg3dWebglRecoverySnapshot(canvas);
-    // CubeUV render target에는 복구할 CPU 픽셀이 없으므로 같은 요청의 PMREM을 다시 준비한다.
+    // 조명용 큐브맵은 CPU에 원본 픽셀을 남기지 않으므로 같은 요청의 PMREM을 다시 준비한다.
     const restored = () => {
       if (!active) return;
       const snapshot = getStudioBg3dWebglRecoverySnapshot(canvas);

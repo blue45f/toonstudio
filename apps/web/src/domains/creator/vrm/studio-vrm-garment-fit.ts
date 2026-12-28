@@ -3,16 +3,17 @@ import {
   sampleBodySilhouette,
   type BodySilhouette,
 } from "./studio-vrm-body-silhouette";
+import { studioVrmGarmentDirections } from "./studio-vrm-garment-directions";
 import { limbProfilesSignature } from "./studio-vrm-limb-profile";
 import {
   inspectStudioVrmGarmentPoseEnvelope,
   studioVrmGarmentPoseAllowanceForRegions,
 } from "./studio-vrm-garment-pose-envelope";
+import { measuredTorsoClearanceM } from "./studio-vrm-garment-clearance";
 import {
   WARDROBE_FIT_MAX,
   WARDROBE_FIT_MIN,
   WARDROBE_SLOTS,
-  measuredTorsoClearanceM,
   resolveWardrobeLayerFit,
   sanitizeWardrobeMetrics,
   wardrobeItemById,
@@ -174,13 +175,18 @@ function hashSignature(value: string): string {
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
+function garmentPose(bones: PoseBoneMap | null | undefined, metrics: WardrobeMetrics | null | undefined) {
+  const pose = metrics?.poseRig && bones ? studioVrmGarmentDirections(bones, metrics.poseRig) : bones;
+  return inspectStudioVrmGarmentPoseEnvelope(pose);
+}
+
 export function buildStudioVrmGarmentFitInputSignature(
   wardrobe: WardrobeState,
   metricsRaw: WardrobeMetrics | null | undefined,
   poseBones?: PoseBoneMap | null,
 ): string {
   const metrics = metricsRaw ? sanitizeWardrobeMetrics(metricsRaw) : null;
-  return garmentFitSignature(wardrobe, metrics, inspectStudioVrmGarmentPoseEnvelope(poseBones).signature);
+  return garmentFitSignature(wardrobe, metrics, garmentPose(poseBones, metricsRaw).signature);
 }
 
 function garmentFitSignature(
@@ -209,6 +215,7 @@ function garmentFitSignature(
         // every joint distance yet give a top a different reference radius, so a cached report
         // keyed on the skeleton alone would survive a measurement it no longer describes.
         torso: bodySilhouetteSignature(metrics.torso),
+        ...(metrics.originalTorso !== undefined ? { waist: bodySilhouetteSignature(metrics.originalTorso) } : {}),
         // 팔다리도 같은 이유다: 뼈 길이가 같아도 둘레 실측이 달라지면 소매·바짓단 여유가 달라지므로,
         // 이전 실측으로 만든 리포트가 체형·모프 재측정 뒤에도 살아남으면 안 된다.
         limbs: limbProfilesSignature(metrics.limbs),
@@ -233,11 +240,43 @@ export function inspectStudioVrmGarmentFit(
   metricsRaw: WardrobeMetrics | null | undefined,
   options: { readonly bones?: PoseBoneMap | null } = {},
 ): StudioVrmGarmentFitReport {
-  return evaluateGarmentFit(wardrobe, metricsRaw, options.bones, measuredTorsoClearanceM);
+  return evaluateGarmentFit(wardrobe, metricsRaw, options.bones);
 }
 
-type MeasureClearance = (id: string, metrics: WardrobeMetrics, fit: number) => number | null;
-type MeasuredCuts = Map<string, { fit: number; clearance: number | null }>;
+type MeasuredCuts = Map<string, number | null>;
+
+/** 니트의 진동 여유는 어깨 폭과 몸통 외곽 중 어느 쪽에 맞춰 재단했는지에 따라 기울기가 달라진다. */
+function fitMeasuredKnit(
+  start: number,
+  target: number,
+  clearanceAt: (fit: number) => number,
+): number {
+  const toleranceM = 0.000001;
+  let low = start;
+  let high = WARDROBE_FIT_MAX;
+  let previous = low;
+  let previousM = clearanceAt(previous);
+  if (target - previousM < toleranceM || low >= high) return low;
+
+  // 직전 두 실측의 기울기로 필요한 품을 구한다. 진동의 기준이 바뀌어 범위를 벗어나면 이등분한다.
+  let fit = high;
+  for (let step = 0; step < 6; step++) {
+    const measured = clearanceAt(fit);
+    if (Math.abs(measured - target) < toleranceM) return fit;
+    if (measured < target) {
+      if (fit === high) return high;
+      low = fit;
+    } else {
+      high = fit;
+    }
+    const estimate = measured === previousM
+      ? low : round(fit + (target - measured) * (fit - previous) / (measured - previousM));
+    previous = fit;
+    previousM = measured;
+    fit = estimate > low && estimate < high ? estimate : round((low + high) / 2);
+  }
+  return high;
+}
 
 /** 편집기 한 곳의 직전 보고서와 장착 중인 옷의 재단 치수만 보관한다. */
 export function createStudioVrmGarmentFitReader() {
@@ -256,14 +295,9 @@ export function createStudioVrmGarmentFitReader() {
     })]);
     const sameBody = previous?.measurements === measurements ? previous : undefined;
     if (sameBody?.inputs === inputs) return sameBody.report;
-    // 자세는 동작 여유와 겹침 판정만 바꾼다. 입고 있는 옷의 실제 재단은 치수·아이템·품에만 의존한다.
+    // 자세가 바뀌면 동작 여유는 다시 계산한다. 재단은 체형·옷·품과 진동을 공유할 옷이 같을 때만 재사용한다.
     const cuts: MeasuredCuts = new Map();
-    const report = evaluateGarmentFit(wardrobe, metrics, bones, (id, body, fit) => {
-      const cached = sameBody?.cuts.get(id);
-      const cut = cached?.fit === fit ? cached : { fit, clearance: measuredTorsoClearanceM(id, body, fit) };
-      cuts.set(id, cut);
-      return cut.clearance;
-    });
+    const report = evaluateGarmentFit(wardrobe, metrics, bones, cuts, sameBody?.cuts);
     previous = { measurements, inputs, report, cuts };
     return report;
   };
@@ -273,9 +307,10 @@ function evaluateGarmentFit(
   wardrobe: WardrobeState,
   metricsRaw: WardrobeMetrics | null | undefined,
   bones: PoseBoneMap | null | undefined,
-  measure: MeasureClearance,
+  cuts: MeasuredCuts = new Map(),
+  previousCuts?: MeasuredCuts,
 ): StudioVrmGarmentFitReport {
-  const poseEnvelope = inspectStudioVrmGarmentPoseEnvelope(bones);
+  const poseEnvelope = garmentPose(bones, metricsRaw);
   const metrics = metricsRaw ? sanitizeWardrobeMetrics(metricsRaw) : null;
   const signature = garmentFitSignature(wardrobe, metrics, poseEnvelope.signature);
   if (!metrics) {
@@ -292,38 +327,56 @@ function evaluateGarmentFit(
     };
   }
 
+  const lower = metrics.originalTorso === undefined ? metrics : { ...metrics, torso: metrics.originalTorso };
   const candidates = WARDROBE_SLOTS.flatMap((slot) => {
     const equip = wardrobe[slot];
     const item = equip ? wardrobeItemById(equip.itemId) : undefined;
     if (!equip || !item || item.slot !== slot) return [];
-    const radius = referenceRadiusM(slot, metrics);
-    // 실측 재단은 fit을 여유분에만 곱한다(몸 쪽에 곱하면 fit을 줄였을 때 옷이 살을 파고든다).
-    // 그래서 fit 한 칸이 벌어 주는 폭은 반경 배율이 아니라 여유분 배율이다. 공식을 여기서 다시
-    // 쓰는 대신 재단이 실제로 남긴 여유를 재서, 두 모델이 다시 어긋나지 않게 한다. 실측 여유는
-    // fit에 정비례하므로(여유분 × 아이템 배율 × fit) 한 번 재면 나머지 fit은 나눗셈으로 얻는다.
-    const measured = measure(equip.itemId, metrics, equip.fit);
+    const dimensions = slot === "top" || slot === "outer" ? metrics : lower;
+    const radius = referenceRadiusM(slot, dimensions);
+    // 단독 니트는 소매가 몸판 여유 일부를 맡지만, 안팎으로 겹치는 옷이 있으면 몸판을 더 넓게 뜬다.
+    const adjacent = item.id === "cardigan" ? wardrobe.top?.itemId
+      : item.id === "sweater" ? wardrobe.outer?.itemId : undefined;
+    const measure = (fit: number) => {
+      const key = JSON.stringify([item.id, adjacent, fit]);
+      const current = cuts.get(key);
+      if (current !== undefined) return current;
+      const previous = previousCuts?.get(key);
+      const clearance = previous !== undefined
+        ? previous : measuredTorsoClearanceM(item.id, dimensions, fit, adjacent);
+      cuts.set(key, clearance);
+      return clearance;
+    };
+    const measured = measure(equip.fit);
+    const measuredKnit = measured !== null && (item.id === "sweater" || item.id === "cardigan")
+      && metrics.torso?.rings.some(ring => ring.outerEllipse);
+    // 일반 실측 재단은 여유분에만 품을 곱한다. 골격 폴백은 반경 전체에 품을 곱한다.
     const perFitStepM = measured === null
       ? radius
       : Math.max(EPSILON_M, measured / Math.max(EPSILON_M, equip.fit));
-    const clearanceAt = measured === null
-      ? (value: number) => item.fitProfile.baseBodyClearanceM + (value - 1) * radius
-      : (value: number) => perFitStepM * value;
+    const clearanceAt = (fit: number) => {
+      if (measured === null) return item.fitProfile.baseBodyClearanceM + (fit - 1) * radius;
+      if (measuredKnit) return measure(fit) ?? perFitStepM * fit;
+      return perFitStepM * fit;
+    };
+    const fitForClearance = (start: number, target: number) => measuredKnit
+      ? fitMeasuredKnit(start, target, clearanceAt)
+      : clampFit(start + Math.max(0, target - clearanceAt(start)) / perFitStepM);
     const poseAllowanceM = studioVrmGarmentPoseAllowanceForRegions(
       poseEnvelope,
       item.fitProfile.regions,
     );
     const requiredMotionClearanceM = item.fitProfile.motionAllowanceM + poseAllowanceM;
-    const motionShortfall = Math.max(0, requiredMotionClearanceM - clearanceAt(equip.fit));
     return [{
       slot,
       equip,
       item,
       radius,
       clearanceAt,
-      perFitStepM,
+      fitForClearance,
       poseAllowanceM,
       requiredMotionClearanceM,
-      suggestedFit: clampFit(equip.fit + motionShortfall / perFitStepM),
+      suggestedFit: fitForClearance(equip.fit, requiredMotionClearanceM),
     }];
   });
 
@@ -344,12 +397,10 @@ function evaluateGarmentFit(
         poseEnvelope,
         sharedRegions,
       ) * 0.35;
-      const shortfall = Math.max(
-        0,
-        outer.item.fitProfile.layerClearanceM + poseLayerAllowanceM
-          - (outer.clearanceAt(outer.suggestedFit) - inner.clearanceAt(inner.suggestedFit)),
+      outer.suggestedFit = outer.fitForClearance(
+        outer.suggestedFit,
+        inner.clearanceAt(inner.suggestedFit) + outer.item.fitProfile.layerClearanceM + poseLayerAllowanceM,
       );
-      outer.suggestedFit = clampFit(outer.suggestedFit + shortfall / outer.perFitStepM);
     }
   }
 
@@ -377,7 +428,7 @@ function evaluateGarmentFit(
       // 자동 보정이 셸을 실제로 얼마나 밀어냈는지 — 같은 여유분 모델로 잰다.
       autoAdjustmentM: round(Math.max(
         0,
-        candidate.clearanceAt(effectiveFit) - candidate.clearanceAt(candidate.equip.fit),
+        estimatedBodyClearanceM - candidate.clearanceAt(candidate.equip.fit),
       )),
     };
   }

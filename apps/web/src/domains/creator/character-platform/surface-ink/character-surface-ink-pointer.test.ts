@@ -38,6 +38,16 @@ describe("posed surface ink anchors", () => {
     expect(anchor?.topologyRevision).toBe(bindRevision);
     // Ribbon construction still needs bind-pose vertices: its SkinnedMesh applies the pose once.
     expect(characterSurfaceTriangle(mesh, 0)?.positions).toEqual(indices.map((index) => [[0, 0, 0], [2, 0, 0], [0, 2, 0]][index]));
+    // 펜선은 피부와 같은 관절에 묶인다. 표정 변화만 정점에 굽고 관절 변형은 렌더러에 한 번만 맡긴다.
+    geometry.morphAttributes.position = [new Float32BufferAttribute([0, 0, 2, 2, 0, 4, 0, 2, 6], 3)];
+    mesh.updateMorphTargets();
+    mesh.morphTargetInfluences![0] = 0.25;
+    const ribbon = characterSurfaceTriangle(mesh, 0, true)!;
+    expect(ribbon.positions).toEqual(indices.map((index) => [[0, 0, 0.5], [2, 0, 1], [0, 2, 1.5]][index]));
+    for (const [corner, index] of indices.entries()) {
+      const painted = mesh.applyBoneTransform(index, new Vector3().fromArray(ribbon.positions[corner]!));
+      expect(painted.distanceTo(mesh.getVertexPosition(index, new Vector3()))).toBeLessThan(1e-6);
+    }
     geometry.dispose();
     mesh.material.dispose();
     mesh.skeleton.dispose();

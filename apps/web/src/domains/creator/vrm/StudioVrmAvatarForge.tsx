@@ -22,6 +22,7 @@ import {
   disposeAvatarForgeObject,
   expandAvatarForgeHairPartsForRender,
 } from "./studio-vrm-avatar-forge-hair-object";
+import { isStudioVrmCustomPart } from "./studio-vrm-authored-attachment";
 import { classifyMeshName } from "./studio-vrm-costume";
 import {
   createStudioVrmFeatheredDiscAlphaTexture,
@@ -66,17 +67,9 @@ function materialNames(mesh: THREE.Mesh): string[] {
 /** GLTFLoader가 다중 프리미티브 Head/Body 노드를 재질별로 분리해 붙이는 자동 이름(`Head_4`, `Body_5`). */
 const SPLIT_PRIMITIVE_NODE_RE = /^(?:head|body)_\d+$/iu;
 
-function isGeneratedForgeObject(object: THREE.Object3D) {
-  let current: THREE.Object3D | null = object;
-  while (current) {
-    if (current.userData[AVATAR_FORGE_MARKER] === true) return true;
-    current = current.parent;
-  }
-  return false;
-}
-
 /**
  * 보수적으로 "독립 교체 가능한" 헤어 메시만 찾는다.
+ * 사용자가 더한 머리 가이드와 윤곽선은 이름에 Hair가 있어도 원본에 포함하지 않는다.
  * Body/Face 하나에 skin+hair material이 함께 구워진 VRoid 메시 등은 절대 숨기지 않는다.
  * 단 GLTFLoader가 단일 헤어 재질 프리미티브를 `Head_4`/`Body_5`로 분리한 경우, 모든 재질이
  * 명시적 헤어이고 반대 재질이 0건이면 독립 헤어 프리미티브로 판정해 이중 머리를 방지한다.
@@ -87,7 +80,7 @@ function detectReplaceableHairMeshes(vrm: VRM | null): THREE.Mesh[] {
 
   vrm.scene.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh || isGeneratedForgeObject(mesh)) return;
+    if (!mesh.isMesh || isStudioVrmCustomPart(mesh)) return;
 
     const names = materialNames(mesh);
     const meshClass = classifyMeshName(mesh.name);
@@ -410,7 +403,7 @@ export function StudioVrmAvatarForge({
     () => {
       void rigRevision;
       return normalizedHead
-        ? measureStudioVrmHeadFit(vrm, normalizedHead, { skip: isGeneratedForgeObject }).fit
+        ? measureStudioVrmHeadFit(vrm, normalizedHead, { skip: isStudioVrmCustomPart }).fit
         : null;
     },
     [normalizedHead, rigRevision, vrm]

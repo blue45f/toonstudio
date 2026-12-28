@@ -111,6 +111,23 @@ it("프리셋을 만든 캐릭터에서는 적어 둔 자세 그대로다", asyn
   }
 });
 
+it("생각하는 자세에서 손은 턱에 닿고 두툼한 소매 끝을 놓을 자리는 옷깃 앞으로 나온다", async () => {
+  vrm = await loadBundledCharacter("sample.vrm");
+  for (const mirrored of [false, true]) {
+    wear("think", { mirrored });
+    const side = mirrored ? "left" : "right";
+    const hand = `${side}Hand` as const;
+    const wrist = at(hand);
+    const elbow = at(`${side}LowerArm`);
+    const palm = at(`${side}MiddleProximal`).sub(wrist);
+    const chin = findStudioVrmBodySpotInPose(vrm, vrm, "chin", hand)!;
+    // 손목을 턱 아래에 수직으로 내리면 니트가 손과 소매 사이를 가린다.
+    expect(wrist.z - chin.z).toBeGreaterThan(palm.length() * 0.5);
+    expect(MathUtils.radToDeg(palm.angleTo(wrist.clone().sub(elbow)))).toBeLessThan(35);
+    expect(gap("think", mirrored)).toBeLessThan(2);
+  }
+});
+
 it("적어 둔 각도만으로는 머리가 큰 캐릭터의 손이 얼굴에 닿지 않는다", async () => {
   vrm = await loadBundledCharacter("Astronaut.vrm");
   for (const id of ["thinking", "xp_blush_cover", "phone"]) {

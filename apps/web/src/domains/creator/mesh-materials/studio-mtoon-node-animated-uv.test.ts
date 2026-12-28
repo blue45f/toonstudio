@@ -102,8 +102,12 @@ describe("MToon TSL의 B mask와 원본 UV 식", () => {
     const x = (coordinates[0] ?? NaN) - .5, y = (coordinates[1] ?? NaN) - .5;
     expect(actual[0]).toBeCloseTo(Math.cos(phase) * x + Math.sin(phase) * y + .5 + (scroll[0] ?? NaN), 12);
     expect(actual[1]).toBeCloseTo(-Math.sin(phase) * x + Math.cos(phase) * y + .5 + (scroll[1] ?? NaN), 12);
-    const old = evaluate(new MToonAnimatedUVNode(true).setup(), coordinates, [0, .3, 1, 1], phase, scroll);
-    expect(old).not.toEqual(actual);
+    const sdk = new MToonAnimatedUVNode(true).setup();
+    const redOnly = evaluate(sdk, coordinates, [1, .3, 0, 1], phase, scroll);
+    const blueOnly = evaluate(sdk, coordinates, [0, .3, 1, 1], phase, scroll);
+    expect(redOnly).not.toEqual(blueOnly);
+    expect(blueOnly).toEqual(actual);
+    expect(redOnly).toEqual(evaluate(active, coordinates, [1, .3, 0, 1], phase, scroll));
   });
 
   it("분수 mask는 회전과 scroll에 같은 비율을 적용하고 명시 source 참조를 유지한다", () => {
@@ -122,8 +126,13 @@ describe("MToon TSL의 B mask와 원본 UV 식", () => {
       "uvAnimationMaskTexture", "uvAnimationRotationPhase", "uvAnimationScrollXOffset", "uvAnimationScrollYOffset",
     ]));
     for (const reference of references) expect(reference.material).toBe(material);
+    const body = new StudioMToonAnimatedUVNode(true).setup();
+    const sdk = new MToonAnimatedUVNode(true).setup();
     for (const amount of [.25, .5, .75]) {
-      const actual = vector(evaluate(graph, [1.2, -.3], [1 - amount, 0, amount, 1], .7, [.2, -.4]));
+      const sample = (node: unknown) => vector(evaluate(node, [1.2, -.3], [1 - amount, 0, amount, 1], .7, [.2, -.4]));
+      const actual = sample(graph);
+      expect(actual).toEqual(sample(body));
+      expect(actual).toEqual(sample(sdk));
       const phase = .7 * amount;
       expect(actual[0]).toBeCloseTo(Math.cos(phase) * .7 + Math.sin(phase) * -.8 + .5 + .2 * amount, 12);
       expect(actual[1]).toBeCloseTo(-Math.sin(phase) * .7 + Math.cos(phase) * -.8 + .5 - .4 * amount, 12);

@@ -105,6 +105,42 @@ async function mountForge(vrm: VRM, frameloop: "never" | "demand" = "never") {
 }
 
 describe("StudioVrmAvatarForge after the proportion rig rebuilds the normalized humanoid", () => {
+  it("원본 헤어를 숨겨도 직접 만든 가닥과 그 윤곽은 남고 원래 가려진 메시를 드러내지 않는다", async () => {
+    const vrm = createAuthoringPoseVrm();
+    const strand = (name: string) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+      mesh.name = name;
+      mesh.material.name = "Hair Groom";
+      return mesh;
+    };
+    const original = strand("Hair_Back");
+    const hidden = strand("Hair_Side");
+    hidden.visible = false;
+    const guide = strand("character-hair-groom:bang");
+    guide.userData.characterAuthoringDerivative = "groom";
+    const outline = strand("character-hair-groom-outline:bang");
+    const group = new THREE.Group();
+    group.userData.characterAuthoringDerivative = "groom";
+    group.add(outline);
+    vrm.scene.add(original, hidden, guide, group);
+    const { show, state, unmount } = await mountForge(vrm);
+    try {
+      const visibility = () => [original, hidden, guide, outline].map(mesh => mesh.visible);
+      for (const replaceOriginal of [false, true, false, true]) {
+        await show({ ...state, hair: { ...state.hair, replaceOriginal } });
+        expect(visibility()).toEqual([!replaceOriginal, false, true, true]);
+      }
+      await unmount();
+      expect(visibility()).toEqual([true, false, true, true]);
+    } finally {
+      await unmount();
+      for (const mesh of [original, hidden, guide, outline]) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+    }
+  });
+
   it("그라데이션 조절과 취소는 본체 재질을 다시 읽지 않고 같은 머리의 정점색과 화면만 갱신한다", async () => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
     const sample = vi.spyOn(partMaterials, "sampleStudioVrmBodyMtoonProfile");

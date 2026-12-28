@@ -43,11 +43,11 @@ function failures(errors: readonly unknown[], message: string): void {
 }
 
 /**
- * 고정된 Three r187의 개인 generator에서 output 반환만 관찰한다. 원래 allocator의
+ * Three r188의 두 렌더러 모두 변환 결과용 큐브맵을 _allocateTarget에서 만든다. 원래 함수의
  * 내부 초기화는 생략하지 않는다. allocator가 반환하기 전 OOM으로 잃은 자원은 관찰할 수 없다.
  */
 function observeOutput(generator: Generator, outputs: Set<RenderTarget>): () => void {
-  if (REVISION !== "187") throw new StudioBg3dHdriPmremError("unsupported-three-revision");
+  if (REVISION !== "188") throw new StudioBg3dHdriPmremError("unsupported-three-revision");
   if (!Object.isExtensible(generator)) throw new StudioBg3dHdriPmremError("allocator-unavailable");
   const record = (value: unknown): RenderTarget => {
     if (!(value instanceof RenderTarget)) throw new StudioBg3dHdriPmremError("allocator-unavailable");

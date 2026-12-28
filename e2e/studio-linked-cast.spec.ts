@@ -11,7 +11,7 @@ import { selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene, readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
-import { changedArea, checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, settledStageFrame, stageFrame, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { changedArea, checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, frameSample, placeActorByLighthouse, PREPARE, renderedStageSample, settledStageFrame, stageFrame, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 /** 지면에 손가락을 댄 동안은 발점만 미리 보이고, 놓으면 하나의 이력이 생긴다. */
 async function exerciseFloorPlacement(page: Page, info: TestInfo, mobile: boolean, assistant: Locator, actor: Locator,
@@ -186,24 +186,6 @@ async function readStreet(page: Page, info: TestInfo, label: string) {
   expect(actor.placement.rotationY).toBeCloseTo(Math.PI / 12, 4);
   expect(actor.placement.position[2]).toBeCloseTo(-0.1, 4);
   return saved;
-}
-
-async function placeActorByLighthouse(page: Page, mobile: boolean, journey: ReturnType<typeof createStudioStageJourney>) {
-  const { prepare, openTool, activate } = journey;
-  const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
-  await prepare(page, "/studio/draft/saved-frames-" + randomUUID() + "?workspace=draw");
-  await openTool(page, "vrm3d");
-  const place = page.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
-  await expect(place).toBeEnabled({ timeout: PREPARE });
-  await activate(place);
-  const assistant = await waitForStageAssistant(dialog, activate);
-  await activate(assistant.getByRole("button", { name: "장소 찾기", exact: true }));
-  await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("붉은 등대");
-  const fit = assistant.getByRole("button", { name: /붉은 등대와 방파제.*인물에 맞춰 배치/u });
-  await expect(fit).toBeEnabled({ timeout: PREPARE });
-  await activate(fit);
-  await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
-  return { dialog, assistant };
 }
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {

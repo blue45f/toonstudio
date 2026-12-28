@@ -20,6 +20,7 @@ import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-termi
 import { StudioShotReverseCameraDropper } from "./StudioShotReverseCameraDropper";
 
 import type { StageDialoguePair } from "./useStageDialoguePair";
+import { StudioStageReflectionLighting } from "./StudioBg3dHdriEnvironmentControls";
 import { StudioUnifiedStageFramingPanel } from "./StudioUnifiedStageCameraMatrixPanel";
 import { STUDIO_BG3D_COMPOSITION_LENSES } from "./studio-bg3d-lens-composition";
 import {
@@ -350,6 +351,7 @@ export function StudioUnifiedStageShotSection({
       <StudioShotReverseCameraDropper h={h} busy={busy} />
 
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-lighting-heading">
+        <StudioStageReflectionLighting h={h} busy={busy || Boolean(h.isTransforming)} />
         <div className="mb-2 flex items-center gap-1.5">
           <SunMedium size={14} className="text-accent" aria-hidden />
           <h3 id="unified-stage-lighting-heading" className="text-xs font-bold text-fg [word-break:keep-all]">

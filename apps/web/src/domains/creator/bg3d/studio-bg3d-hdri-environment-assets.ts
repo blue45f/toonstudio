@@ -39,6 +39,8 @@ export interface StudioBg3dHdriEnvironmentAsset {
   readonly labelEn: string;
   readonly descriptionKo: string;
   readonly descriptionEn: string;
+  /** 사용자가 인물용 밝기를 선택할 때만 적용하는 환경광 배율입니다. */
+  readonly portraitIntensity: number;
   /**
    * 이 환경이 어울리는 조명 프리셋 시간대. 프리셋 ID와 같은 어휘를 쓰지만,
    * 순환 임포트를 피하기 위해 이 모듈 안에서 독립 유니온으로 선언합니다.
@@ -71,6 +73,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       polyHavenId: "combination_room",
       labelKo: "실내 · 낮",
       labelEn: "Indoor Day",
+      portraitIntensity: 0.35,
       descriptionKo:
         "창가의 자연광과 실내등이 섞인 일반적인 실내. 아파트, 카페, 교실 같은 실내 배경 전반의 환경광 기준이에요.",
       descriptionEn:
@@ -101,6 +104,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       polyHavenId: "cobblestone_street_night",
       labelKo: "거리 · 밤",
       labelEn: "Street Night",
+      portraitIntensity: 0.25,
       descriptionKo:
         "가로등과 상점 불빛이 젖은 돌바닥에 반사되는 도시 야간 거리. 네온 골목·편의점 밤 장면의 환경광 기준이에요.",
       descriptionEn:
@@ -131,6 +135,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       polyHavenId: "konigsallee",
       labelKo: "거리 · 황혼",
       labelEn: "Boulevard Dusk",
+      portraitIntensity: 0.45,
       descriptionKo:
         "해 질 녘 가로수 거리의 낮은 따뜻한 빛과 긴 그림자. 옥상·거리 황혼 장면의 환경광 기준이에요.",
       descriptionEn:

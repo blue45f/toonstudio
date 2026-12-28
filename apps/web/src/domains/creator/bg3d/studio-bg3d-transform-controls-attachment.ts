@@ -68,6 +68,7 @@ export interface StudioBg3dInterruptibleTransformControls {
 }
 
 export interface StudioBg3dTransformControlsInterruptionHandlers {
+  readonly onBeforePointerDown?: () => void;
   readonly onBeforeCancel?: () => void;
   readonly onDragCancel?: () => void;
   readonly cancelOnEscape?: () => boolean;
@@ -128,6 +129,8 @@ export function watchStudioBg3dTransformControlsInterruption(
     if (contacts.size > 1 || controls.dragging) return;
     activePointerId = event.pointerId;
     requireButtons = event.buttons > 0;
+    // 원격 미리보기는 조작의 시작점이 아니다. TransformControls는 mouseDown보다 먼저 시작 행렬을 복사한다.
+    handlers.onBeforePointerDown?.();
     controls.onPointerDown?.(event);
     if (controls.onPointerMove) ownerDocument?.removeEventListener("pointermove", controls.onPointerMove);
   };
