@@ -1,3 +1,4 @@
+import { ensureStudioFullTools } from "./studio-drawing-readiness";
 import { openStudioMainMenu, openStudioProjectToolsFromCompactMenu } from "./studio-shell-interactions";
 
 import type { Page } from "playwright";
@@ -21,6 +22,7 @@ export async function prepareFilterMenuWorkspace(page: Page, timeoutMs = 10_000)
   const originalUrl = page.url();
   const shell = page.locator("#studio-app-shell");
   const originalDensity = await shell.getAttribute("data-studio-ui-density", { timeout: remaining() });
+  await ensureStudioFullTools(page, remaining());
   const openedFromMenu = originalDensity === "simple" && await openStudioProjectToolsFromCompactMenu(page, remaining);
   if (!openedFromMenu) {
     const more = page.locator('summary[data-studio-clarity-more-trigger="true"]:visible');

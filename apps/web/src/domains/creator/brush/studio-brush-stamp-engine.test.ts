@@ -730,4 +730,61 @@ describe("studio stamp brush engine — cached tip blit footprint", () => {
     expect(studioStampDabTipCacheStatsForTests().evictions).toBeGreaterThan(0);
     resetStudioStampDabTipCanvasCacheForTests();
   });
+
+  it("avoids ctx.save/ctx.restore on unrotated round dabs and restores globalAlpha/fillStyle", () => {
+    const rec = recordingContext();
+    const save = vi.fn();
+    const restore = vi.fn();
+    Object.assign(rec.context, { save, restore });
+    rec.context.globalAlpha = 0.77;
+    rec.context.fillStyle = "#abcdef";
+
+    const dabs = planStudioStampBrushDabs(style("airbrush"), [0, 0, 32, 0], [0.6, 0.8]);
+    drawStudioStampBrushDabs(rec.context, style("airbrush"), dabs);
+    expect(save).not.toHaveBeenCalled();
+    expect(restore).not.toHaveBeenCalled();
+    expect(rec.context.globalAlpha).toBe(0.77);
+    expect(rec.context.fillStyle).toBe("#abcdef");
+
+    const walker = beginStampWalker(0, 0, 0.6);
+    walkStampSegment(rec.context, style("ink"), walker, 32, 0, 0.8);
+    expect(save).not.toHaveBeenCalled();
+    expect(restore).not.toHaveBeenCalled();
+    expect(rec.context.globalAlpha).toBe(0.77);
+    expect(rec.context.fillStyle).toBe("#abcdef");
+  });
+
+  it("restores strokeStyle and lineWidth on watercolor fallback across drawDab, walkStampSegment, and drawStudioStampBrushDabs (including on throw)", () => {
+    const wcStyle = style("watercolor", { color: "#114488", size: 16 });
+    const rec = recordingContext();
+    rec.context.globalAlpha = 0.65;
+    rec.context.fillStyle = "#fedcba";
+    rec.context.strokeStyle = "#123456";
+    rec.context.lineWidth = 3.5;
+
+    stampStrokeDot(rec.context, wcStyle, 8, 8, 0.7);
+    expect(rec.context.strokeStyle).toBe("#123456");
+    expect(rec.context.lineWidth).toBe(3.5);
+    expect(rec.context.globalAlpha).toBe(0.65);
+    expect(rec.context.fillStyle).toBe("#fedcba");
+
+    const walker = beginStampWalker(8, 8, 0.7);
+    walkStampSegment(rec.context, wcStyle, walker, 36, 8, 0.8);
+    expect(rec.context.strokeStyle).toBe("#123456");
+    expect(rec.context.lineWidth).toBe(3.5);
+
+    const dabs = planStudioStampBrushDabs(wcStyle, [0, 0, 24, 0], [0.6, 0.8]);
+    drawStudioStampBrushDabs(rec.context, wcStyle, dabs);
+    expect(rec.context.strokeStyle).toBe("#123456");
+    expect(rec.context.lineWidth).toBe(3.5);
+
+    (rec.context as unknown as { stroke: () => void }).stroke = () => {
+      throw new Error("simulated stroke failure");
+    };
+    expect(() => drawStudioStampBrushDabs(rec.context, wcStyle, dabs)).toThrow("simulated stroke failure");
+    expect(rec.context.strokeStyle).toBe("#123456");
+    expect(rec.context.lineWidth).toBe(3.5);
+    expect(rec.context.globalAlpha).toBe(0.65);
+    expect(rec.context.fillStyle).toBe("#fedcba");
+  });
 });

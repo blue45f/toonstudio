@@ -227,6 +227,9 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     // 카드 이름은 누르면 일어나는 일이다.
     const guide = screen.getByTestId("create-start-persona-guide");
     expect(within(guide).getByRole("link", { name: "이야기부터 쓰기" }).getAttribute("href")).toBe("/create?intent=my-story");
+    const walkthroughFold = screen.getByTestId("create-vids-walkthrough-fold") as HTMLDetailsElement;
+    expect(walkthroughFold.open).toBe(false);
+    expect(screen.getByTestId("google-vids-walkthrough-dock-vids-quickstart-draw")).toBeTruthy();
   });
 
   it("기본 화면은 주요 시작에 집중하고 추가 규격과 도구는 처음 펼칠 때 불러와 입력을 유지한다", async () => {

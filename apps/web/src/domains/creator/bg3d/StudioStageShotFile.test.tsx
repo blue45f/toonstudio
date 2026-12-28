@@ -7,6 +7,8 @@ import type { StageShotFileOutcome, StageShotFilePort } from "./studio-stage-sho
 import { deferredCapture } from "./studio-bg3d-capture-submission.test-fixture";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+const copyText = vi.hoisted(() => vi.fn<(text: string) => Promise<boolean>>().mockResolvedValue(true));
+vi.mock("@/shared/lib/copy-text", () => ({ copyText }));
 afterEach(cleanup);
 
 const receipt = { name: "toonstudio-scene.psd", width: 1728, height: 972 };
@@ -17,6 +19,24 @@ const save = () => screen.getByRole("button", { name: "파일 저장" });
 const cancel = () => screen.getByRole("button", { name: "저장 취소" });
 
 describe("적용 단계의 장면 파일 저장", () => {
+  it("저장된 파일의 모델 출처를 직접 복사하고 다음 출력에서는 초기화한다", async () => {
+    const credit = "Synthetic model by Author · CC BY 4.0";
+    const exportCurrentSceneFile = saveFile().mockResolvedValueOnce({ ...receipt, credit });
+    copyText.mockClear();
+    render(<StudioStageShotFile h={{ exportCurrentSceneFile }} disabled={false} />);
+    expect(screen.queryByLabelText("3D 모델 출처")).toBeNull();
+    await act(async () => { fireEvent.click(save()); });
+    const disclosure = screen.getByText("3D 모델 출처 복사");
+    fireEvent.click(disclosure);
+    expect((screen.getByLabelText("3D 모델 출처") as HTMLTextAreaElement).value).toBe(credit);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "출처 복사" })); });
+    expect(copyText).toHaveBeenCalledExactlyOnceWith(credit);
+    expect(screen.getByText("복사했어요.")).toBeTruthy();
+    expect(exportCurrentSceneFile).toHaveBeenCalledTimes(1);
+    fireEvent.change(picker(), { target: { value: "psd" } });
+    expect(screen.queryByLabelText("3D 모델 출처")).toBeNull();
+  });
+
   it("원본·작화·PSD를 구별하며 투명 배경과 레이어 범위를 실제 저장 전에 안내한다", async () => {
     const exportCurrentSceneFile = saveFile();
     render(<StudioStageShotFile h={{ exportCurrentSceneFile, transparentInsert: true }} disabled={false} />);

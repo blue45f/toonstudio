@@ -143,8 +143,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const status: LoadStatus = h.status ?? "empty";
   const hostPaintSelected: boolean | null =
     typeof h.texturePaintModeSelected === "boolean" ? h.texturePaintModeSelected : null;
-  // The runtime's flag is the truth (paint mode = character tab + surface section); the shell
-  // flag only stands in for hosts that do not expose it.
+  // 런타임에서 채색 여부를 알려 주지 않는 경우에만 패널 상태를 따른다.
   const paintActive = hostPaintSelected ?? ui.paintActive;
   const modelReady = status === "ready";
   const errorMessageRaw: string = typeof h.error === "string" ? h.error : "";
@@ -156,8 +155,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     text => setCommitNotice({ ok: false, text }));
   const suspendCut = detail.inspectingStageCharacter && backplate.source?.kind === "cut";
 
-  // The runtime can enter or leave paint mode on its own (legacy tab change, capture, a dialog
-  // opened while already painting); mirror it so the Esc chain and hotkeys agree with the HUD.
+  // 런타임에서 채색 모드를 바꿀 때도 Esc와 단축키가 화면에 보이는 도구를 따르게 한다.
   useEffect(() => {
     if (hostPaintSelected !== null && hostPaintSelected !== ui.paintActive) {
       dispatch({ type: "set-paint", active: hostPaintSelected });
@@ -246,9 +244,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     h.cancelPendingPoseShare?.();
     h.onClose();
   };
+  const inspecting = layout === "mobile" ? activeMobileTab === "inspector" : ui.inspectorOpen;
   const selectPart = (slot: CharacterSlotKind) => {
     binding.cancelPreview?.();
-    detail.openForSlot(slot);
+    detail.openForSlot(slot, inspecting && slot !== ui.activeSlot);
     dispatch({ type: "select-slot", slot });
   };
   const selectSlot = (slot: CharacterSlotKind) => {
@@ -313,6 +312,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   };
 
   const selectMobileTab = (tab: MobileSheetTab) => {
+    if (tab === "inspector" && !inspecting) detail.openIrisInspector();
     setMobileTab(tab);
     if (ui.mobileSheet === "collapsed") dispatch({ type: "set-mobile-sheet", sheet: "half" });
   };
@@ -472,6 +472,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const phoneShelf = layout === "mobile" && !touchLandscape && !isTablet && modelReady && activeMobileTab === "shelf";
   const compactLibraryId = useId();
   const setInspectorOpen = (open: boolean) => {
+    if (open && !inspecting) detail.openIrisInspector();
     if (ui.inspectorOpen !== open) { binding.cancelPreview?.(); setHovered(null); dispatch({ type: "set-inspector", open }); }
   };
   const castEditor = useCharacterCastEditor(h, binding);
@@ -490,16 +491,17 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     />
   );
 
-  const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
-  const visibleFeedback = commitNotice?.text ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
+  // 음영과 선 등 직접 조절한 값은 실행 취소 목록의 마지막 작업과 다를 수 있다.
+  const recent = inspecting ? null : binding.history.recentLabels[0];
+  const visibleFeedback = commitNotice?.text ?? (recent ? bt("최근 변경", "Last change") + " · " + recent : null);
   const commitNoticeNode = visibleFeedback !== null ? (
     <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback" data-character-change-notice={commitNotice ? "now" : "recent"}
       className={cn(
-        "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
-        layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "min-w-0",
+        "min-w-0 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
+        layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : layout === "mobile" && inspecting && "mx-2 mb-1 shrink-0",
         commitNotice?.ok === false
-          ? "border-warn/45 bg-panel/95 text-warn"
-          : "border-accent/40 bg-panel/95 text-accent",
+          ? "border-warn/45 bg-panel text-warn"
+          : "border-accent/40 bg-panel text-accent",
       )}
     >
       {visibleFeedback}
@@ -526,14 +528,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   </>);
 
   const inspector = (
-    <CharacterShaperInspector
-      h={h}
-      onOpenCast={castEditor?.open}
-      binding={binding}
-      slot={ui.activeSlot}
-      hoveredEntryId={ui.hoveredEntryId}
-      onClose={layout === "mobile" ? () => changeMobileSheet("collapsed") : undefined}
-    />
+    <CharacterShaperInspector h={h} binding={binding} slot={ui.activeSlot} hoveredEntryId={ui.hoveredEntryId}
+      onApplied={text => setCommitNotice({ ok: true, text })} onOpenCast={castEditor?.open}
+      onClose={layout === "mobile" ? () => changeMobileSheet("collapsed") : undefined} />
   );
 
   const drawer = ui.drawer !== null ? (
@@ -564,7 +561,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} suspended={suspendCut} />
         <CharacterViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined}
-          stillPreview={!paintActive && !ui.drawer && !busyReason && (!binding.previewEntryId || (detail.handDetail && binding.compareActive))} />
+          stillPreview={!paintActive && !ui.drawer && !busyReason && (!binding.previewEntryId || detail.groomPreview || (detail.handDetail && binding.compareActive))} />
         <CharacterShaperCompositionGuide framing={outputFraming} />
         <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} suspendGuides={suspendCut} />
       </div>
@@ -674,7 +671,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
                   <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact />
                   <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onHandNotice={setCommitNotice} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
                 </div>
-              ) : <div className="h-full overflow-y-auto overscroll-contain">{inspector}</div>}
+              ) : <>
+                <div key={ui.activeSlot} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{inspector}</div>
+                {commitNoticeNode}
+              </>}
             </div>
           </CharacterShaperMobileSheet>
           </div>
@@ -755,7 +755,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
                 <X size={16} aria-hidden />
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{inspector}</div>
+            <div key={ui.activeSlot} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{inspector}</div>
           </aside>
         ) : null}
       </div>

@@ -1,5 +1,6 @@
 import {
   Brain,
+  ChevronDown,
   Copy,
   Download,
   Eraser,
@@ -11,7 +12,7 @@ import {
   TextCursorInput,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -32,7 +33,8 @@ import { useLearnShareActions } from "./use-learn-share-actions";
 
 import "./learn-scene-home.css";
 
-const FIRST_TILES = 8;
+const FEATURED_TILES = 3;
+const MORE_TILES_STEP = 8;
 
 /** 실습 종류마다 쓰는 표지 장면. 같은 종류가 이어져도 그림이 겹치지 않게 돌려 쓴다. */
 const LAB_SCENES: Readonly<Record<LabKind, readonly SceneId[]>> = {
@@ -86,27 +88,46 @@ export interface LearnSceneHomeProps {
   readonly lessonHref: (lesson: Lesson) => string;
 }
 
-/** `/learn` 첫 화면: 장면 한 장과 시작 하나, 아래는 강의 그림 타일. 나머지 학습 화면은 ⋯ 안에 있다. */
+/** `/learn` 첫 화면: 장면 한 장, 주 CTA 하나, 강의 카드 3장. 나머지 강의와 거르기는 닫힌 단일 깊이 `<details>`로 접는다. */
 export function LearnSceneHome({ store, nextLesson, nextState, nextHref, pathLessons, lessonHref }: LearnSceneHomeProps) {
   const bt = useBilingual("LearnSceneHome");
   const t = useT();
   const share = useLearnShareActions();
   const [params, setParams] = useSearchParams();
-  const [limit, setLimit] = useState(FIRST_TILES);
+  const [limit, setLimit] = useState(MORE_TILES_STEP);
   const rawFilter = params.get("show") ?? "all";
   const filter: TileFilter = TILE_FILTERS.includes(rawFilter as TileFilter) ? (rawFilter as TileFilter) : "all";
+  const isFiltered = filter !== "all";
   const resuming = nextState === "in-progress";
   const completed = pathLessons.filter((lesson) => getLessonState(store.progress, lesson.id) === "completed").length;
+  const catalogDetailsRef = useRef<HTMLDetailsElement>(null);
 
-  const lessons = LESSONS.filter((lesson) => matchesFilter(filter, lesson, getLessonState(store.progress, lesson.id)));
-  const shown = lessons.slice(0, limit);
+  useEffect(() => {
+    const details = catalogDetailsRef.current;
+    if (!details) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || !details?.open || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      details.open = false;
+      details.querySelector("summary")?.focus();
+    }
+    details.addEventListener("keydown", closeOnEscape);
+    return () => details.removeEventListener("keydown", closeOnEscape);
+  }, [isFiltered]);
+
+  const featuredLessons = LESSONS.slice(0, FEATURED_TILES);
+  const remainingLessons = LESSONS.slice(FEATURED_TILES);
+  const filteredLessons = LESSONS.filter((lesson) => matchesFilter(filter, lesson, getLessonState(store.progress, lesson.id)));
+  const catalogLessons = isFiltered ? filteredLessons : remainingLessons;
+  const shownCatalog = catalogLessons.slice(0, limit);
 
   const pickFilter = (next: TileFilter) => {
     const updated = new URLSearchParams(params);
     if (next === "all") updated.delete("show");
     else updated.set("show", next);
     setParams(updated, { replace: true });
-    setLimit(FIRST_TILES);
+    setLimit(MORE_TILES_STEP);
   };
 
   const filterLabels: Readonly<Record<TileFilter, string>> = {
@@ -115,6 +136,22 @@ export function LearnSceneHome({ store, nextLesson, nextState, nextHref, pathLes
     studio: bt("스튜디오", "Studio"),
     doing: bt("하는 중", "In progress"),
     done: bt("끝냄", "Done"),
+  };
+
+  const renderTile = (lesson: Lesson) => {
+    const state = getLessonState(store.progress, lesson.id);
+    const minutes = bt(`약 ${lesson.minutes}분`, `About ${lesson.minutes} min`);
+    return (
+      <PictureTile
+        key={lesson.id}
+        to={lessonHref(lesson)}
+        scene={lessonCoverScene(lesson)}
+        label={lesson.title}
+        selected={state === "completed"}
+        note={minutes}
+        description={`${minutes}${state === "completed" ? bt(", 완료", ", done") : state === "in-progress" ? bt(", 하는 중", ", in progress") : ""}`}
+      />
+    );
   };
 
   const hubItems: readonly { readonly label: string; readonly to: string; readonly icon: LucideIcon }[] = [
@@ -156,48 +193,76 @@ export function LearnSceneHome({ store, nextLesson, nextState, nextHref, pathLes
       </SceneHead>
 
       <section className="learn-scene-tiles" aria-labelledby="learn-scene-tiles-title">
-        <div className="learn-scene-tiles__bar">
-          <h2 id="learn-scene-tiles-title">{bt("강의", "Lessons")}</h2>
-          {filter === "all" ? null : <span className="learn-scene-tiles__filter">{filterLabels[filter]}</span>}
-          <MoreMenu
-            label={bt("거르기", "Filter")}
-            icon={Filter}
-            items={TILE_FILTERS.map((value) => ({ label: filterLabels[value], active: filter === value, onSelect: () => pickFilter(value) }))}
-          />
-        </div>
-        {shown.length > 0 ? (
-          <PictureGrid min="clamp(9.5rem, 21vw, 16rem)" label={bt("강의 목록", "Lesson list")}>
-            {shown.map((lesson) => {
-              const state = getLessonState(store.progress, lesson.id);
-              const minutes = bt(`약 ${lesson.minutes}분`, `About ${lesson.minutes} min`);
-              return (
-                <PictureTile
-                  key={lesson.id}
-                  to={lessonHref(lesson)}
-                  scene={lessonCoverScene(lesson)}
-                  label={lesson.title}
-                  selected={state === "completed"}
-                  note={minutes}
-                  description={`${minutes}${state === "completed" ? bt(", 완료", ", done") : state === "in-progress" ? bt(", 하는 중", ", in progress") : ""}`}
-                />
-              );
-            })}
-          </PictureGrid>
+        {isFiltered ? (
+          <h2 id="learn-scene-tiles-title" className="sr-only">{bt("강의", "Lessons")}</h2>
         ) : (
-          <div className="learn-scene-empty">
-            <ScenePanel scene="lost" ratio="wide" decorative className="learn-scene-empty__art" />
-            <p>{bt("없어요", "None yet")}</p>
-            <SceneAction tone="line" label={bt("전체 보기", "Show all")} onSelect={() => pickFilter("all")} />
-          </div>
+          <>
+            <div className="learn-scene-tiles__bar">
+              <h2 id="learn-scene-tiles-title">{bt("강의", "Lessons")}</h2>
+            </div>
+            <PictureGrid
+              min="clamp(10rem, 26vw, 20rem)"
+              label={bt("강의 목록", "Lesson list")}
+              className="learn-scene-tiles__featured"
+            >
+              {featuredLessons.map(renderTile)}
+            </PictureGrid>
+          </>
         )}
-        {lessons.length > shown.length ? (
-          <SceneAction
-            tone="line"
-            className="learn-scene-tiles__more"
-            label={bt(`더 보기 ${lessons.length - shown.length}`, `Show ${lessons.length - shown.length} more`)}
-            onSelect={() => setLimit((value) => value + FIRST_TILES)}
-          />
-        ) : null}
+
+        <details
+          key={isFiltered ? "filtered" : "default"}
+          ref={catalogDetailsRef}
+          data-testid="learn-scene-catalog-disclosure"
+          open={isFiltered || undefined}
+          className="learn-scene-catalog"
+        >
+          <summary className="learn-scene-catalog__summary min-h-11 [word-break:keep-all]">
+            <span>{bt("전체 강의 둘러보기 · 거르기", "Browse all lessons & filter")}</span>
+            {isFiltered ? <span className="learn-scene-tiles__filter">{filterLabels[filter]}</span> : null}
+            <span className="learn-scene-catalog__count tabular-nums">
+              {isFiltered
+                ? bt(`${filteredLessons.length}개`, `${filteredLessons.length}`)
+                : bt(`${remainingLessons.length}개 더`, `${remainingLessons.length} more`)}
+            </span>
+            <ChevronDown size={15} aria-hidden="true" className="learn-scene-catalog__chevron motion-reduce:transition-none" />
+          </summary>
+
+          <div className="learn-scene-catalog__body">
+            <div className="learn-scene-tiles__bar">
+              <h3>{isFiltered ? filterLabels[filter] : bt("나머지 강의", "More lessons")}</h3>
+              <MoreMenu
+                label={bt("거르기", "Filter")}
+                icon={Filter}
+                items={TILE_FILTERS.map((value) => ({ label: filterLabels[value], active: filter === value, onSelect: () => pickFilter(value) }))}
+              />
+            </div>
+
+            {shownCatalog.length > 0 ? (
+              <PictureGrid
+                min="clamp(9.5rem, 21vw, 16rem)"
+                label={isFiltered ? bt("강의 목록", "Lesson list") : bt("나머지 강의 목록", "More lessons")}
+              >
+                {shownCatalog.map(renderTile)}
+              </PictureGrid>
+            ) : (
+              <div className="learn-scene-empty">
+                <ScenePanel scene="lost" ratio="wide" decorative className="learn-scene-empty__art" />
+                <p>{bt("없어요", "None yet")}</p>
+                <SceneAction tone="line" label={bt("전체 보기", "Show all")} onSelect={() => pickFilter("all")} />
+              </div>
+            )}
+
+            {catalogLessons.length > shownCatalog.length ? (
+              <SceneAction
+                tone="line"
+                className="learn-scene-tiles__more"
+                label={bt(`더 보기 ${catalogLessons.length - shownCatalog.length}`, `Show ${catalogLessons.length - shownCatalog.length} more`)}
+                onSelect={() => setLimit((value) => value + MORE_TILES_STEP)}
+              />
+            ) : null}
+          </div>
+        </details>
       </section>
     </div>
   );

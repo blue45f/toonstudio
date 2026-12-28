@@ -5,8 +5,6 @@
 //! - `aarch64`: Apple Silicon / Arm64 NEON (`vld4_u8`/`vst4_u8` 8픽셀 하드웨어 디인터리빙)
 //! - Zero-GC: 타일·스트로크당 힙 할당 0회로 호출자 버퍼에 제자리 기록한다.
 
-#![allow(unsafe_code)]
-
 use crate::BridgeError;
 
 /// 네이티브 SIMD 타일 합성 블렌드 모드 (프리멀티플라이드 RGBA8).
@@ -109,6 +107,7 @@ pub fn composite_tile_native_scalar(
 }
 
 #[cfg(target_arch = "aarch64")]
+#[allow(unsafe_code)]
 mod arch_impl {
     use core::arch::aarch64::*;
 
@@ -169,10 +168,14 @@ mod arch_impl {
         mode: NativeBlendMode,
         opacity_u8: u8,
     ) {
+        let (dst_bytes, src_bytes) = (dst_rgba.len(), src_rgba.len());
         let (dst_px, _) = dst_rgba.as_chunks_mut::<4>();
         let (src_px, _) = src_rgba.as_chunks::<4>();
-        let len = dst_px.len();
+        let len = dst_px.len().min(src_px.len());
         let vec_len = len & !7usize;
+        debug_assert!(vec_len
+            .checked_mul(4)
+            .is_some_and(|bytes| bytes <= dst_bytes && bytes <= src_bytes));
         let dst_ptr = dst_px.as_mut_ptr().cast::<u8>();
         let src_ptr = src_px.as_ptr().cast::<u8>();
 
@@ -265,13 +268,17 @@ mod arch_impl {
 }
 
 #[cfg(target_arch = "x86_64")]
+#[allow(unsafe_code)]
 mod arch_impl {
     use core::arch::x86_64::*;
 
     use super::{composite_pixel_scalar, composite_tile_native_scalar, NativeBlendMode};
 
     pub(super) fn active_backend_name() -> &'static str {
-        if std::is_x86_feature_detected!("avx512bw") && std::is_x86_feature_detected!("avx512vl") {
+        if std::is_x86_feature_detected!("avx512f")
+            && std::is_x86_feature_detected!("avx512bw")
+            && std::is_x86_feature_detected!("avx512vl")
+        {
             "x86_64-avx512bw"
         } else if std::is_x86_feature_detected!("avx2") {
             "x86_64-avx2"
@@ -358,10 +365,14 @@ mod arch_impl {
         mode: NativeBlendMode,
         opacity_u8: u8,
     ) {
+        let (dst_bytes, src_bytes) = (dst_rgba.len(), src_rgba.len());
         let (dst_px, _) = dst_rgba.as_chunks_mut::<4>();
         let (src_px, _) = src_rgba.as_chunks::<4>();
-        let len = dst_px.len();
+        let len = dst_px.len().min(src_px.len());
         let vec_len = len & !7usize;
+        debug_assert!(vec_len
+            .checked_mul(4)
+            .is_some_and(|bytes| bytes <= dst_bytes && bytes <= src_bytes));
         let dst_ptr = dst_px.as_mut_ptr().cast::<u8>();
         let src_ptr = src_px.as_ptr().cast::<u8>();
         let mut i = 0usize;
@@ -408,10 +419,14 @@ mod arch_impl {
         mode: NativeBlendMode,
         opacity_u8: u8,
     ) {
+        let (dst_bytes, src_bytes) = (dst_rgba.len(), src_rgba.len());
         let (dst_px, _) = dst_rgba.as_chunks_mut::<4>();
         let (src_px, _) = src_rgba.as_chunks::<4>();
-        let len = dst_px.len();
+        let len = dst_px.len().min(src_px.len());
         let vec_len = len & !7usize;
+        debug_assert!(vec_len
+            .checked_mul(4)
+            .is_some_and(|bytes| bytes <= dst_bytes && bytes <= src_bytes));
         let dst_ptr = dst_px.as_mut_ptr().cast::<u8>();
         let src_ptr = src_px.as_ptr().cast::<u8>();
         let v255 = _mm512_set1_epi16(255);

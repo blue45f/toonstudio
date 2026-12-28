@@ -42,7 +42,7 @@ export function AiDataTransferPolicyFields({ baseUrl, keyLabel, keyAvailable, va
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/70 bg-card/60 px-3 py-2 text-xs text-fg-2">
         <span className="font-semibold tabular-nums">{t("shared.aiTransfer.settings.version", "적용 정책")} {AI_TRANSMISSION_POLICY_VERSION} · {t(`shared.aiTransfer.region.${region ?? "invalid"}`, "공식 API 주소 확인 필요")}</span>
         <span className={`rounded-full border px-2 py-0.5 font-bold ${confirmed ? "border-good/35 bg-good/10 text-good" : "border-warn/35 bg-warn/10 text-warn"}`}>
-          {confirmed ? "직접 확인됨" : "확인 필요"}
+          {confirmed ? t("shared.aiTransfer.settings.confirmedBadge", "직접 확인됨") : t("shared.aiTransfer.settings.pendingBadge", "확인 필요")}
         </span>
       </div>
       <p className="text-sm leading-6 text-fg-2">{t("shared.aiTransfer.settings.manualVerification", "이 키가 속한 OpenRouter 계정에서 아래 설정을 직접 확인해 주세요. 이 체크는 사용자의 확인 기록이며, ToonStudio가 계정 상태를 자동 검증한 결과는 아니에요.")}</p>
@@ -58,8 +58,8 @@ export function AiDataTransferPolicyFields({ baseUrl, keyLabel, keyAvailable, va
         <a className="inline-flex min-h-11 items-center text-accent underline" href="https://openrouter.ai/data-processing-agreement" target="_blank" rel="noopener noreferrer">{t("shared.aiTransfer.settings.openDpa", "데이터 처리 조건 보기")}</a>
       </div>
       <div className="space-y-2">
-        <div role="group" aria-label="허용 제공자 예시" className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-fg-3">예시 추가</span>
+        <div role="group" aria-label={t("shared.aiTransfer.settings.providerExamples", "허용 제공자 예시")} className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-semibold text-fg-3">{t("shared.aiTransfer.settings.addExample", "예시 추가")}</span>
           {PROVIDER_EXAMPLES.map((providerId) => {
             const active = normalizedProviders.includes(providerId);
             return (

@@ -49,6 +49,7 @@ export function StudioReferenceRebuildPresets({ disabled, onFile, onBusyChange }
     if (active) {
       clearTimeout(active.timer);
       active.worker.terminate();
+      latest.current.onBusyChange(false);
     }
   }, []);
 

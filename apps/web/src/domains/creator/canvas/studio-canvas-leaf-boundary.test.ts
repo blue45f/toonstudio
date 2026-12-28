@@ -40,13 +40,15 @@ function moduleEdges(relativePath: string): ModuleEdges {
 }
 
 describe("Studio canvas leaf boundaries", () => {
-  it("statically imports each leaf exactly once from StudioPage", () => {
+  it("상태 표시줄은 공용 로더로 불러오고 컨텍스트 메뉴는 직접 가져온다", () => {
     const page = moduleEdges("../studio-cuttoon-editor/StudioCuttoonEditorContextMenu.tsx");
     const viewport = moduleEdges("./StudioCanvasViewport.tsx");
 
+    expect(viewport.valueImports).not.toContain("./StudioCanvasStatusRail");
     expect(
-      viewport.valueImports.filter((specifier) => specifier === "./StudioCanvasStatusRail")
-    ).toEqual(["./StudioCanvasStatusRail"]);
+      viewport.valueImports.filter((specifier) => specifier === "./studio-canvas-overlay-loaders")
+    ).toEqual(["./studio-canvas-overlay-loaders"]);
+    expect(viewport.source).toContain("<LazyStudioCanvasStatusRail");
     expect(
       page.valueImports.filter((specifier) => specifier === "../canvas/StudioCanvasContextMenu")
     ).toEqual(["../canvas/StudioCanvasContextMenu"]);

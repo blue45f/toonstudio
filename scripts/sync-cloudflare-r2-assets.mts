@@ -27,6 +27,7 @@ import {
   CLOUDFLARE_WASM_CAS_PATH_PREFIX,
   cloudflareLargeAssetDescriptor,
   cloudflareR2MediaDescriptor,
+  isPrivateModelLibraryPath,
 } from "../deploy/cloudflare-static/src/large-static-assets";
 
 import { isCloudflareAccountId, readLocalWranglerOAuthToken } from "./lib/cloudflare-local-oauth.mjs";
@@ -85,6 +86,7 @@ interface LocalMd5CacheEntry {
 
 interface LocalMd5CacheDocument {
   readonly schemaVersion: 1;
+  readonly bucket: string;
   readonly entries: Record<string, LocalMd5CacheEntry>;
 }
 
@@ -224,6 +226,7 @@ export function discoverR2LargeAssets(
     const key = normalizedRelativePath(distDirectory, absolutePath);
     const bytes = statSync(absolutePath).size;
     const pathname = `/${key}`;
+    if (isPrivateModelLibraryPath(pathname)) continue;
     if (pathname.startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX)) continue; // 별도 CAS 동기화 담당
     const descriptor = cloudflareLargeAssetDescriptor(pathname);
     if (bytes <= CLOUDFLARE_STATIC_MAX_FILE_BYTES && !descriptor?.r2Only && !cloudflareR2MediaDescriptor(pathname)) continue;
@@ -259,7 +262,12 @@ function readLocalMd5Cache(cachePath: string | null): Map<string, LocalMd5CacheE
   if (!cachePath || !existsSync(cachePath)) return entries;
   try {
     const parsed = JSON.parse(readFileSync(cachePath, "utf8")) as Partial<LocalMd5CacheDocument>;
-    if (parsed?.schemaVersion !== 1 || !parsed.entries || typeof parsed.entries !== "object") {
+    if (
+      parsed?.schemaVersion !== 1
+      || parsed.bucket !== CLOUDFLARE_R2_LARGE_ASSET_BUCKET
+      || !parsed.entries
+      || typeof parsed.entries !== "object"
+    ) {
       return entries;
     }
     for (const [filePath, record] of Object.entries(parsed.entries)) {
@@ -288,6 +296,7 @@ function writeLocalMd5Cache(cachePath: string | null, entries: ReadonlyMap<strin
     mkdirSync(dirname(cachePath), { recursive: true });
     const payload: LocalMd5CacheDocument = {
       schemaVersion: 1,
+      bucket: CLOUDFLARE_R2_LARGE_ASSET_BUCKET,
       entries: Object.fromEntries(entries),
     };
     writeFileSync(temporaryPath, `${JSON.stringify(payload)}\n`, "utf8");
@@ -317,6 +326,8 @@ export async function runPool<T>(
 /**
  * 원격에 동일 키·동일 바이트·단일 ETag로 존재하는 후보만 병렬 MD5 계산한다.
  * 원격에 없거나 크기가 다르거나 멀티파트 ETag인 파일은 어차피 업로드 대상이므로 디스크 해싱을 생략한다.
+ * 캐시 키는 체크아웃 경로에 독립적인 상대 객체 키(`asset.key`)로 저장하되,
+ * 신선한 `dist/` 재복사로 inode/mtime/ctime이 바뀌면 반드시 다시 해싱한다(생성 파일 포함).
  */
 export async function computeCandidateMd5s(
   assets: readonly R2LargeAssetUpload[],
@@ -347,7 +358,7 @@ export async function computeCandidateMd5s(
     const mtimeNs = stat.mtimeNs.toString();
     const ctimeNs = stat.ctimeNs.toString();
     const ino = stat.ino.toString();
-    const cached = cacheEntries.get(asset.absolutePath);
+    const cached = cacheEntries.get(asset.key);
     if (
       cached
       && cached.size === size
@@ -356,7 +367,7 @@ export async function computeCandidateMd5s(
       && cached.ino === ino
     ) {
       localMd5.set(asset.key, cached.md5);
-      nextCacheEntries.set(asset.absolutePath, cached);
+      nextCacheEntries.set(asset.key, cached);
       cacheHits += 1;
     } else {
       toHash.push({ asset, mtimeNs, ctimeNs, ino });
@@ -371,10 +382,11 @@ export async function computeCandidateMd5s(
   await runPool(toHash, async ({ asset, mtimeNs, ctimeNs, ino }) => {
     const md5 = await fileMd5(asset.absolutePath, asset.bytes);
     localMd5.set(asset.key, md5);
-    nextCacheEntries.set(asset.absolutePath, { size: asset.bytes, mtimeNs, ctimeNs, ino, md5 });
+    nextCacheEntries.set(asset.key, { size: asset.bytes, mtimeNs, ctimeNs, ino, md5 });
   }, hashConcurrency);
 
-  if (cachePath && (toHash.length > 0 || cacheHits > 0)) {
+  const prunedStaleEntries = nextCacheEntries.size !== cacheEntries.size;
+  if (cachePath && (toHash.length > 0 || prunedStaleEntries)) {
     writeLocalMd5Cache(cachePath, nextCacheEntries);
   }
   return { localMd5, hashedCount: toHash.length, cacheHits, skippedHashCount };

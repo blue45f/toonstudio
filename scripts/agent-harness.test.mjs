@@ -130,6 +130,33 @@ test("코드 변경 시 harness:verify는 고아 UI 서피스·순환 참조 게
   assert.match(harnessSource, /resolveQualityGateCommands\(classification\)/u);
 });
 
+test("로컬 changedOnly 검증은 작은 JS/TS 변경에 oxlint 대상을 좁히고 설정 변경·대량 변경은 전체 스캔을 유지한다", () => {
+  const scoped = classifyChangedFiles(["apps/web/src/domains/home/HomePage.tsx"], {
+    changedOnly: true,
+    exists: () => true,
+  });
+  const scopedCommands = resolveQualityGateCommands(scoped);
+  assert.deepEqual(scopedCommands[2]?.[1].slice(-1), ["apps/web/src/domains/home/HomePage.tsx"]);
+  assert.equal(scopedCommands[2]?.[1].includes("apps"), false);
+
+  const configTriggered = classifyChangedFiles([".oxlintrc.json", "apps/web/src/domains/home/HomePage.tsx"], {
+    changedOnly: true,
+    exists: () => true,
+  });
+  assert.equal(configTriggered.oxlintTargets, null);
+  assert.deepEqual(resolveQualityGateCommands(configTriggered)[2]?.[1].slice(-4), ["apps", "packages", "scripts", "deploy"]);
+
+  const manyFiles = Array.from({ length: 101 }, (_, i) => `apps/web/src/f${i}.ts`);
+  assert.equal(classifyChangedFiles(manyFiles, { changedOnly: true, exists: () => true }).oxlintTargets, null);
+
+  const cssOnly = classifyChangedFiles(["apps/web/src/app/styles/app.css"], {
+    changedOnly: true,
+    exists: () => true,
+  });
+  assert.deepEqual(cssOnly.oxlintTargets, []);
+  assert.equal(resolveQualityGateCommands(cssOnly).some(([, args]) => args.includes("oxlint")), false);
+});
+
 test("독립 서브프로젝트(API·Admin·Cloudflare Worker) 단독 TS 변경은 해당 워크스페이스 typecheck만 실행한다", () => {
   assert.deepEqual(resolveTypecheckCommands(["apps/api/src/main.ts"]), [
     ["pnpm", ["--filter", "@webtoon-nest/api", "run", "typecheck"]],

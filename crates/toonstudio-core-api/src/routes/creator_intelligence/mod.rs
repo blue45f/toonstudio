@@ -5,6 +5,7 @@ mod admission;
 mod core_providers;
 mod custom_voice_provider;
 mod custom_voices;
+mod custom_voices_pg17;
 mod mesh_artifacts;
 mod mesh_tokens_and_glb;
 mod provider_transport;
@@ -146,7 +147,8 @@ fn is_hex64(s: &str) -> bool {
 }
 
 pub(crate) fn matches_path(lower_path: &str) -> bool {
-    let trimmed = lower_path.trim_end_matches('/');
+    let collapsed = crate::routes::native_dispatch::collapsed_lower_path(lower_path);
+    let trimmed = collapsed.trim_end_matches('/');
     trimmed == ROOT_PATH
         || trimmed
             .strip_prefix(ROOT_PATH)
@@ -160,11 +162,11 @@ pub(crate) fn handle(
     ctx: &RequestContext,
     peer: Option<IpAddr>,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches_path(&req.normalized_lower_path) {
+    let collapsed = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
+    if !matches_path(&collapsed) {
         return Ok(None);
     }
-    let lower: Vec<&str> = req
-        .normalized_lower_path
+    let lower: Vec<&str> = collapsed
         .trim_end_matches('/')
         .split('/')
         .filter(|s| !s.is_empty())

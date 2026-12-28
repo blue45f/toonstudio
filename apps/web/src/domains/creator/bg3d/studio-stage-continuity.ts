@@ -1,7 +1,7 @@
 /** Local Stage composition helpers: eyeline geometry, suggested balloon positions and joint poses. */
 import type { ProjectedComicActorOverlay } from "./studio-stage-comic-cut-director";
 import {
-  resolveStagePackSelection, type StagePackSelection,
+  resolveStagePackSelection, type StagePackSelection, type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
 import {
   resolveStageHumanoidJointMap,
@@ -221,8 +221,11 @@ export function buildStagePropGripJointOverrides(
 export interface StudioStageRightsBomRecord {
   readonly assetId: string;
   readonly labelKo: string;
-  readonly providerId: "tripo-3d" | "meshy-3d";
-  readonly licenseTier: "paid-api-commercial";
+  readonly providerId: StudioStageVerifiedMcpAssetEntry["providerId"];
+  readonly licenseTier: StudioStageVerifiedMcpAssetEntry["rightsLicenseTier"];
+  readonly attribution?: string;
+  readonly sourceUrl?: string;
+  readonly licenseUrl?: string;
   readonly sha256Short: string;
   readonly sourceTaskId: string | null;
 }
@@ -255,7 +258,8 @@ export function buildStudioStageMcpRightsBomManifest(
         providerId: found.providerId,
         licenseTier: found.rightsLicenseTier,
         sha256Short: found.sha256.slice(0, 12),
-        sourceTaskId: (found.providerId === "tripo-3d" ? found.tripoTaskId : found.meshyTaskId) ?? null,
+        sourceTaskId: found.varcoTaskId ?? found.tripoTaskId ?? found.meshyTaskId ?? null,
+        ...(found.attribution && { attribution: found.attribution, sourceUrl: found.sourceUrl, licenseUrl: found.licenseUrl }),
       }),
     );
   }

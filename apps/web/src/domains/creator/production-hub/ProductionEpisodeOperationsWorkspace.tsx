@@ -305,11 +305,13 @@ function NewEpisodeForm({
   execute,
   canEdit,
   suggestedDate,
+  cadenceDays,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly execute: ProductionEpisodeOperationsWorkspaceProps["execute"];
   readonly canEdit: boolean;
   readonly suggestedDate: Date;
+  readonly cadenceDays?: number | null;
 }) {
   const episodeNumber = nextEpisodeNumber(aggregate);
   const bt = useBilingual("ProductionEpisodeOperationsWorkspace.labels");
@@ -387,8 +389,10 @@ function NewEpisodeForm({
         tasks: pipeline.tasks,
       }, `${episodeNumber}화와 표준 제작 일정을 만들었어요.`);
       setTitle(`${episodeNumber + 1}화 제목 미정`);
+      const resolvedCadence = (cadenceDays && cadenceDays > 0 ? cadenceDays : null)
+        ?? (latestSeason?.releaseCadenceDays && latestSeason.releaseCadenceDays > 0 ? latestSeason.releaseCadenceDays : 7);
       const nextSuggested = new Date(releaseAt);
-      nextSuggested.setDate(nextSuggested.getDate() + (latestSeason?.releaseCadenceDays ?? 7));
+      nextSuggested.setDate(nextSuggested.getDate() + resolvedCadence);
       setReleaseDraft(toDateTimeLocal(nextSuggested.toISOString()));
     } finally {
       setSubmitting(false);
@@ -570,7 +574,7 @@ export function ProductionEpisodeOperationsWorkspace({
       {adding ? (
         <ProductionWorkspaceDialog variant="drawer" title={bt("회차 추가", "Add episode")}
           description={bt("기획 문서와 공정, 마감까지 한 번에 만들어요.", "Creates the plan, tasks and deadlines together.")} onClose={() => setAdding(false)}>
-          <NewEpisodeForm aggregate={aggregate} execute={execute} canEdit={canEdit} suggestedDate={suggestedReleaseAt(overview)} />
+          <NewEpisodeForm aggregate={aggregate} execute={execute} canEdit={canEdit} suggestedDate={suggestedReleaseAt(overview)} cadenceDays={overview.cadenceDays} />
         </ProductionWorkspaceDialog>
       ) : null}
       {openRow ? (

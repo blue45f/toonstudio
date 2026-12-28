@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -8,8 +8,8 @@ import {
   useDocumentTitle,
   useMetaRobots,
   usePageSocialMeta,
-  useRouteSeoPolicy,
 } from "./use-document-title";
+import { useRouteSeoPolicy } from "./use-route-seo-policy";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -87,41 +87,62 @@ describe("useDocumentTitle", () => {
 });
 
 describe("useRouteSeoPolicy", () => {
-  it("초기 canonical이 없어도 정본 하나를 만들고 페이지 이동 시 갱신한다", () => {
+  it("정책을 읽는 동안 다른 경로로 옮기면 마지막 경로의 대표 주소만 기록한다", async () => {
+    installHeadFixtures();
+    const canonical = document.querySelector('link[rel="canonical"]');
+    const changes: (string | null)[] = [];
+    const observer = new MutationObserver(updates => {
+      for (const update of updates) changes.push(update.oldValue);
+    });
+    if (!canonical) throw new Error("대표 주소 태그가 없어요.");
+    observer.observe(canonical, { attributes: true, attributeFilter: ["href"], attributeOldValue: true });
+    try {
+      const view = render(<PolicyProbe path="/tour" />);
+      view.rerender(<PolicyProbe path="/collaborate/positions" />);
+      await waitFor(() => expect(canonical.getAttribute("href")).toBe("https://www.toonstudio.cloud/collaborate/positions"));
+      expect(changes).toEqual(["https://www.toonstudio.cloud/"]);
+    } finally {
+      observer.disconnect();
+    }
+  });
+
+  it("초기 canonical이 없어도 정본 하나를 만들고 페이지 이동 시 갱신한다", async () => {
     installHeadFixtures();
     document.querySelector('link[rel="canonical"]')?.remove();
     const view = render(<PolicyProbe path="/collaborate/positions" />);
+    await waitFor(() => expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
+      .toBe("https://www.toonstudio.cloud/collaborate/positions"));
     expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
-    expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
-      .toBe("https://www.toonstudio.cloud/collaborate/positions");
     view.rerender(<PolicyProbe path="/tour" />);
+    await waitFor(() => expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
+      .toBe("https://www.toonstudio.cloud/product-tour"));
     expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
-    expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
-      .toBe("https://www.toonstudio.cloud/product-tour");
   });
 
-  it("canonicalizes aliases and applies the route robots policy", () => {
+  it("canonicalizes aliases and applies the route robots policy", async () => {
     installHeadFixtures();
     render(<PolicyProbe path="/shaper" />);
 
-    expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
-      .toBe("https://www.toonstudio.cloud/studio/assets/characters/new");
+    await waitFor(() => expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
+      .toBe("https://www.toonstudio.cloud/studio/assets/characters/new"));
     expect(document.querySelector('meta[name="robots"]')?.getAttribute("content"))
       .toBe("noindex,nofollow,noarchive");
     expect(document.querySelector('meta[name="googlebot"]')?.getAttribute("content"))
       .toBe("noindex,nofollow,noarchive");
   });
 
-  it("keeps search crawlable while excluding it from search indexes", () => {
+  it("keeps search crawlable while excluding it from search indexes", async () => {
     installHeadFixtures();
     render(<PolicyProbe path="/search" />);
-    expect(document.querySelector('meta[name="robots"]')?.getAttribute("content"))
-      .toBe("noindex,follow");
+    await waitFor(() => expect(document.querySelector('meta[name="robots"]')?.getAttribute("content"))
+      .toBe("noindex,follow"));
   });
 
-  it("preserves a page-level noindex override over the route default", () => {
+  it("preserves a page-level noindex override over the route default", async () => {
     installHeadFixtures();
     render(<PageRobotsOverrideProbe path="/title/sample-work" />);
+    await waitFor(() => expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href"))
+      .toBe("https://www.toonstudio.cloud/title/sample-work"));
     expect(document.querySelector('meta[name="robots"]')?.getAttribute("content"))
       .toBe("noindex,nofollow,noarchive");
     expect(document.querySelector('meta[name="googlebot"]')?.getAttribute("content"))

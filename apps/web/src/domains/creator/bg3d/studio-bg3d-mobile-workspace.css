@@ -191,7 +191,7 @@
   }
 
   /* 검토 버튼은 캔버스 위에 도구 시트가 겹치는 배치에서만 필요하다. */
-  @media not all and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+  @media not all and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
     [data-studio-bg3d-workspace] .scene-assistant__crop-preview-action {
       display: inline-flex;
       justify-self: start;
@@ -297,6 +297,38 @@
   }
 }
 
+/* 시점 기록은 캔버스 높이와 장면 편집 단추의 위치를 바꾸지 않는다. */
+[data-stage-camera-history] button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+[data-stage-camera-history] button + button {
+  border-inline-start: 1px solid var(--color-line);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+[data-studio-bg3d-workspace]:has([data-stage-floor-placement]) [data-stage-camera-history] {
+  visibility: hidden;
+}
+@media (max-width: 479px) {
+  [data-studio-bg3d-workspace] [data-stage-camera-history] button {
+    width: 3.375rem;
+    padding-inline: 0.125rem;
+    line-height: 1.25;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  [data-stage-camera-history] svg { display: none; }
+}
+@media (max-width: 369px) {
+  [data-studio-bg3d-workspace] [data-bg3d-workspace-header]:has([data-stage-camera-history]) {
+    padding-inline: 0.375rem;
+    column-gap: 0.25rem;
+  }
+  [data-bg3d-header-actions]:has([data-stage-camera-history]) { gap: 0.25rem; }
+  [data-studio-bg3d-workspace] [data-stage-camera-history] button { width: 2.75rem; }
+}
+
 /* 정밀 편집의 긴 도구 목록을 넘겨도 같은 WebGL 캔버스를 보며 값을 바꾼다.
    짧은 화면과 키보드 입력, 분할 선화 모드에서는 기존 스크롤 높이를 유지한다. */
 @media (max-width: 599px) and (min-height: 680px) and (orientation: portrait) {
@@ -400,10 +432,32 @@
     margin: 0;
     font-size: 1rem;
   }
+}
+
+/* 짧은 가로 화면에서는 단계와 하단 버튼 사이에 본문이 남지 않아 도구 열 전체를 스크롤한다. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023px) {
   [data-studio-bg3d-workspace] .scene-assistant {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 40%);
     grid-template-rows: minmax(0, 1fr);
+  }
+  @media (max-width: 599px) {
+    /* 네 표정의 얼굴과 단계 이름에 자리를 남긴다. */
+    [data-studio-bg3d-workspace] .scene-assistant {
+      grid-template-columns: minmax(0, 1fr) 16.5rem;
+    }
+    [data-studio-bg3d-workspace] .scene-assistant__step-number {
+      display: none;
+    }
+    [data-studio-bg3d-workspace] .scene-assistant__history {
+      top: 0.125rem;
+      max-width: 100%;
+      flex-wrap: wrap;
+      gap: 0;
+    }
+    [data-studio-bg3d-workspace] .scene-assistant__history [data-bg3d-environment-camera-action] {
+      padding-inline: 0.125rem;
+    }
   }
   [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="peek"] {
     --assistant-overlay-height: 0px;
@@ -450,6 +504,8 @@
   [data-studio-bg3d-workspace] [data-bg3d-simplified] [data-bg3d-viewport-frame] {
     padding: 0.5rem;
   }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1023px) {
   [data-studio-bg3d-workspace] [data-studio-bg3d-workspace-layout="dockable-v2"] {
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 40%);
     grid-template-rows: minmax(0, 1fr);
@@ -484,7 +540,7 @@
 }
 
 /* 대화 상대의 얼굴과 손 위로 도구가 겹치지 않게 한다. 캡처 중에도 같은 구도를 유지한다. */
-@media (max-width: 1023px) and (min-height: 640px) and (orientation: portrait) {
+@media (max-width: 1023px) and (orientation: portrait) {
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-has-scene] [data-bg3d-viewport-frame] {
     padding-top: 3.5rem;
   }
@@ -498,12 +554,25 @@
 }
 
 /* 세로 화면에서 배치 패널이 인물의 하반신과 이동 손잡이를 덮지 않도록 렌더 영역을 나눈다. */
-@media (max-width: 599px), (max-width: 1023px) and (orientation: portrait) {
+@media (max-width: 559px), (max-width: 599px) and (not ((pointer: coarse) and (max-height: 500px))),
+  (max-width: 1023px) and (orientation: portrait) {
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"] {
     --assistant-mobile-panel-height: min(53%, 26rem);
   }
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"]:not([data-sheet-state="peek"]) .scene-assistant__viewport {
     bottom: var(--assistant-mobile-panel-height);
+  }
+  /* 펼친 배치 도구와 캔버스가 같은 경계를 써야 손과 소품이 패널 아래로 사라지지 않는다. */
+  [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
+    .scene-assistant[data-assistant-readiness="ready"][data-assistant-has-scene][data-sheet-state="full"][data-step="arrange"]:not(:has([data-stage-floor-placement], [data-stage-overhead-plan])) {
+    --assistant-mobile-panel-height: min(68%, 34rem);
+
+    @media (orientation: portrait) and (max-height: 680px) {
+      --assistant-mobile-panel-height: max(60%, min(16rem, 100% - 9rem));
+    }
+    & .scene-assistant__panel {
+      height: var(--assistant-mobile-panel-height);
+    }
   }
   /* 장소를 찾는 동안에도 상단에 인물의 전신을 남겨 배치 결과와 비교한다. */
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"]:has([data-stage-location-browser]) {
@@ -575,6 +644,24 @@
   }
   [data-studio-bg3d-workspace] .scene-assistant__footer {
     padding-block: 0.375rem;
+  }
+}
+
+/* 짧은 세로 화면에서도 바로 가기와 하단 버튼 사이로 표정과 이름을 함께 본다. */
+@media (orientation: portrait) and (max-height: 680px) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"][data-sheet-state="half"]:has([data-stage-shortcuts]) {
+    --assistant-mobile-panel-height: max(53%, min(16rem, 100% - 9rem));
+  }
+}
+
+/* 얼굴을 확대했을 때는 상태 안내가 입과 턱을 가리지 않게 한다. 배치 결과와 오류는 계속 알린다. */
+@media (orientation: landscape) and (max-height: 500px) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-actor-detail] .scene-assistant__viewport-status:not([data-placement-feedback]) {
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
   }
 }
 

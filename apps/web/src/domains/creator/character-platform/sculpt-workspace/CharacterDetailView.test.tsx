@@ -40,12 +40,14 @@ function setup(initial: CharacterSlotKind = "hair", returningToStage?: boolean) 
   function Camera({ slot, suspended }: { slot: CharacterSlotKind; suspended: boolean }) {
     const host = vrmPoserHostFixture(h);
     const detail = useCharacterDetailView(host, binding, slot, suspended, onError);
-    const select = (next: CharacterSlotKind) => {
-      detail.openForSlot(next);
+    const select = (next: CharacterSlotKind, inspecting = false) => {
+      detail.openForSlot(next, inspecting);
       panel.rerender(view(next, suspended));
     };
     return <>
       <CharacterShaperCategoryRail activeSlot={slot} onSelectSlot={select} mobile />
+      <button type="button" onClick={() => select("irises", true)}>눈동자 정밀 조절</button>
+      <button type="button" onClick={detail.openIrisInspector}>세부 도구 열기</button>
       {slot === "pose" && <button type="button" onClick={() => select("hand-pose")}>손 포즈</button>}
       <CharacterShaperCameraControls h={host} detail={detail} slot={slot} compact />
     </>;
@@ -134,6 +136,32 @@ describe("캐릭터 작업실의 부위 임시 확대", () => {
     expect(button("헤어 후면").getAttribute("aria-pressed")).toBe("true");
     refresh("pose", { previewEntryId: null });
     expect(restore).toHaveBeenCalledOnce();
+  });
+
+  it.each(["도구 먼저", "눈동자 먼저"])("%s 선택 후 눈동자를 볼 때만 가까이 보고 직접 복귀한 뒤에는 다시 확대하지 않는다", order => {
+    const { inspect, restore, refresh } = setup(order === "도구 먼저" ? "eyes" : "irises");
+    expect(inspect).not.toHaveBeenCalled();
+    fireEvent.click(button(order === "도구 먼저" ? "눈동자 정밀 조절" : "세부 도구 열기"));
+    expect(inspect).toHaveBeenCalledExactlyOnceWith("closeup", expect.any(Function), "front", "if-wider");
+    fireEvent.click(back());
+    refresh("irises");
+    expect(restore).toHaveBeenCalledOnce();
+    expect(inspect).toHaveBeenCalledOnce();
+  });
+
+  it("눈동자가 아닌 탭이나 이미 가까운 구도, 캡처 중에는 정밀 조절을 열어도 시점을 빼앗지 않는다", () => {
+    const { inspect, h, refresh, onError } = setup("eyes");
+    fireEvent.click(button("세부 도구 열기"));
+    h.captureOperationRef.current = "still";
+    fireEvent.click(button("눈동자 정밀 조절"));
+    h.captureOperationRef.current = null;
+    refresh("irises");
+    expect(inspect).not.toHaveBeenCalled();
+    inspect.mockReturnValueOnce(false);
+    fireEvent.click(button("세부 도구 열기"));
+    expect(inspect).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "원래 구도로 돌아가기" })).toBeNull();
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it.each([undefined, false])("일반 작업실에서는 헤어·얼굴을 직접 선택해도 구도가 그대로다 (%s)", (returningToStage) => {

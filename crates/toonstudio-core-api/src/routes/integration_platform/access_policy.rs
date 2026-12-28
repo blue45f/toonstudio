@@ -9,8 +9,10 @@ use serde_json::{json, Value};
 use super::runtime_action_types::IntegrationRuntimeAction;
 use super::runtime_connectors::{is_runtime_provider_id, RuntimeConnectorStatus};
 use super::{
-    is_valid_project_id, unavailable, validation_error, EnvLookup, IntegrationPlatformLedger,
+    is_pg17_enabled, is_valid_project_id, map_pg_rw_error, private_no_store_err, require_pg_rw,
+    unavailable, validation_error, EnvLookup, IntegrationPlatformLedger,
 };
+use crate::pg_rw::{integration_platform as pg_ip, PgRwError};
 use crate::routes::domain_store::run_ledger;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
@@ -344,15 +346,53 @@ impl IntegrationRuntimeAccessPolicy {
     }
 }
 
-pub(super) fn require_operator_credential_access(
+fn map_operator_decision(
+    decision: OperatorAccessDecision,
+    provider_id: &str,
+) -> Result<(), ApiError> {
+    match decision {
+        OperatorAccessDecision::Allowed { .. } => Ok(()),
+        OperatorAccessDecision::Denied { code, message } => Err(private_no_store_err(ApiError::new(
+            403,
+            json!({
+                "statusCode": 403,
+                "error": "Forbidden",
+                "code": code,
+                "message": message,
+                "providerId": provider_id,
+            }),
+        ))),
+    }
+}
+
+pub(super) fn require_operator_credential_access_for_mode(
     state: &CoreState,
     ctx: &RequestContext,
     env: EnvLookup<'_>,
     project_id: &str,
     request: &IntegrationRuntimeAction,
     connector: &RuntimeConnectorStatus,
+    pg17_enabled: bool,
 ) -> Result<(), ApiError> {
     let policy = IntegrationRuntimeAccessPolicy::from_env(env);
+    if pg17_enabled && connector.execution_mode != "public-protocol" {
+        let pool = require_pg_rw(state)?;
+        let actor_user_id = ctx
+            .auth_user
+            .as_ref()
+            .map(|s| s.user_id.as_str())
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| {
+                private_no_store_err(ApiError::unauthorized(None, "로그인이 필요해요."))
+            })?;
+        let is_staff = match pg_ip::require_staff_role(pool, actor_user_id) {
+            Ok(_) => true,
+            Err(PgRwError::Forbidden(_)) => false,
+            Err(err) => return Err(map_pg_rw_error(err)),
+        };
+        let decision = policy.authorize(project_id, request, connector, || is_staff);
+        return map_operator_decision(decision, connector.provider_id);
+    }
     let decision = policy.authorize(project_id, request, connector, || {
         // 관리자 조회 실패 시 관리자가 아닌 것으로 본다(fail-closed).
         state
@@ -361,19 +401,26 @@ pub(super) fn require_operator_credential_access(
             .flatten()
             .is_some_and(|actor| actor.staff())
     });
-    match decision {
-        OperatorAccessDecision::Allowed { .. } => Ok(()),
-        OperatorAccessDecision::Denied { code, message } => Err(ApiError::new(
-            403,
-            json!({
-                "statusCode": 403,
-                "error": "Forbidden",
-                "code": code,
-                "message": message,
-                "providerId": connector.provider_id,
-            }),
-        )),
-    }
+    map_operator_decision(decision, connector.provider_id)
+}
+
+pub(super) fn require_operator_credential_access(
+    state: &CoreState,
+    ctx: &RequestContext,
+    env: EnvLookup<'_>,
+    project_id: &str,
+    request: &IntegrationRuntimeAction,
+    connector: &RuntimeConnectorStatus,
+) -> Result<(), ApiError> {
+    require_operator_credential_access_for_mode(
+        state,
+        ctx,
+        env,
+        project_id,
+        request,
+        connector,
+        is_pg17_enabled(state),
+    )
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -428,18 +475,42 @@ fn evaluate_access(
     }
 }
 
-pub(super) fn require_project_access(
+pub(super) fn require_project_access_for_mode(
     state: &CoreState,
     ledger: &Mutex<IntegrationPlatformLedger>,
     actor_user_id: &str,
     project_id: &str,
     write: bool,
+    pg17_enabled: bool,
 ) -> Result<(), ApiError> {
+    if pg17_enabled {
+        let pool = require_pg_rw(state)?;
+        if !is_valid_project_id(project_id) {
+            return Err(private_no_store_err(validation_error(
+                "projectId",
+                "제작 프로젝트 식별자 형식이 올바르지 않아요.",
+            )));
+        }
+        let access =
+            pg_ip::check_project_access(pool, actor_user_id, project_id).map_err(map_pg_rw_error)?;
+        if !access.view {
+            return Err(private_no_store_err(ApiError::forbidden(
+                "이 제작 프로젝트를 볼 권한이 없어요.",
+            )));
+        }
+        if write && !access.edit {
+            return Err(private_no_store_err(ApiError::forbidden(
+                "프로젝트 편집 권한이 필요해요.",
+            )));
+        }
+        return Ok(());
+    }
+
     if !is_valid_project_id(project_id) {
-        return Err(validation_error(
+        return Err(private_no_store_err(validation_error(
             "projectId",
             "제작 프로젝트 식별자 형식이 올바르지 않아요.",
-        ));
+        )));
     }
 
     let access = if let Some(pg) = &state.pg_read {
@@ -547,10 +618,31 @@ pub(super) fn require_project_access(
     };
 
     if !access.view {
-        return Err(ApiError::forbidden("이 제작 프로젝트를 볼 권한이 없어요."));
+        return Err(private_no_store_err(ApiError::forbidden(
+            "이 제작 프로젝트를 볼 권한이 없어요.",
+        )));
     }
     if write && !access.edit {
-        return Err(ApiError::forbidden("프로젝트 편집 권한이 필요해요."));
+        return Err(private_no_store_err(ApiError::forbidden(
+            "프로젝트 편집 권한이 필요해요.",
+        )));
     }
     Ok(())
+}
+
+pub(super) fn require_project_access(
+    state: &CoreState,
+    ledger: &Mutex<IntegrationPlatformLedger>,
+    actor_user_id: &str,
+    project_id: &str,
+    write: bool,
+) -> Result<(), ApiError> {
+    require_project_access_for_mode(
+        state,
+        ledger,
+        actor_user_id,
+        project_id,
+        write,
+        is_pg17_enabled(state),
+    )
 }

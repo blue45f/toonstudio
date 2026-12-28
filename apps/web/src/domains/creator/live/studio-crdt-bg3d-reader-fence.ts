@@ -27,9 +27,14 @@ function hasStudioPreservedDrawReaderCrdt(doc: Y.Doc): boolean {
   return hasPreservedReader(doc, (update) => Y.decodeUpdateV2(update).structs.flatMap((item) =>
     item instanceof Y.Item ? [{ key: item.parentSub, values: item.content.getContent() }] : []));
 }
-function authoringReaders(doc: Y.Doc): string[] {
-  return studioAuthoringCrdtReaders(doc, (update) => Y.decodeUpdateV2(update).structs.flatMap((item) =>
-    item instanceof Y.Item ? [{ key: item.parentSub, values: item.content.getContent() }] : []));
+function authoringReaders(doc: Y.Doc, merged?: Y.Doc): string[] {
+  return studioAuthoringCrdtReaders(doc, (update) => Y.decodeUpdateV2(update).structs.flatMap((item) => {
+    if (!(item instanceof Y.Item)) return [];
+    // 덮어쓰기 증분은 부모 키를 생략한다. 병합으로 풀린 수신 항목만 같은 ID로 찾아 키를 복원한다.
+    const key = item.parentSub ?? (merged && item.id.clock < Y.getState(merged.store, item.id.client)
+      ? Y.getItem(merged.store, item.id).parentSub ?? null : null);
+    return [{ key, values: item.content.getContent() }];
+  }));
 }
 function registry(document: StudioCrdtDocument) { return asStudioCrdtDocumentHost(document).doc.getMap<string>(ROOT); }
 export function studioCrdtBg3dBundleArtifactScope(document: StudioCrdtDocument, workId: string): "origin" | "work" {
@@ -111,14 +116,43 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
       throw error;
     }
   };
-  const assertPreservedReader = (candidate: Y.Doc) => {
-    if ((requiresPreserved || hasStudioPreservedDrawReaderCrdt(candidate))
+  let incomingSnapshot: { readonly preserved: boolean; readonly authoring: ReadonlySet<string> } | null = null;
+  const readIncoming = (candidate: Y.Doc) => {
+    if (incomingSnapshot) return incomingSnapshot;
+    const incomingDoc = new Y.Doc();
+    try {
+      Y.applyUpdate(incomingDoc, bytes);
+      const snapshot = {
+        preserved: hasStudioPreservedDrawReaderCrdt(incomingDoc),
+        authoring: new Set(authoringReaders(incomingDoc, candidate)),
+      };
+      // 비동기 검증을 다시 시도할 때 새로 들어온 부모가 증분의 키를 풀 수 있다.
+      if (!incomingDoc.store.pendingStructs) incomingSnapshot = snapshot;
+      return snapshot;
+    } finally { incomingDoc.destroy(); }
+  };
+  const readHostBaseline = (candidate: Y.Doc) => {
+    const allowLocalOnly = authoritative && host.doc.store.pendingStructs === null && host.doc.store.pendingDs === null;
+    if (!allowLocalOnly) return null;
+    return {
+      hostPreserved: hasStudioPreservedDrawReaderCrdt(host.doc),
+      hostAuthoring: new Set(authoringReaders(host.doc)),
+      incoming: readIncoming(candidate),
+    };
+  };
+  const assertPreservedReader = (candidate: Y.Doc, baseline: ReturnType<typeof readHostBaseline>) => {
+    const candidateHasPreserved = hasStudioPreservedDrawReaderCrdt(candidate);
+    const relevantPreserved = baseline && baseline.hostPreserved ? baseline.incoming.preserved : candidateHasPreserved;
+    if ((requiresPreserved || relevantPreserved)
       && (!requiresPreserved || !authoritative && !supportsStudioCrdtReaders(meta, meta.requiredReaderCapabilities ?? []))) {
       throw new Error("획의 보존된 편집 정보를 지원하는 reader 동기화가 필요해요.");
     }
   };
-  const assertAuthoringReaders = (candidate: Y.Doc) => {
-    const required = authoringReaders(candidate);
+  const assertAuthoringReaders = (candidate: Y.Doc, baseline: ReturnType<typeof readHostBaseline>) => {
+    const candidateRequired = authoringReaders(candidate);
+    const required = baseline
+      ? candidateRequired.filter((capability) => !baseline.hostAuthoring.has(capability) || baseline.incoming.authoring.has(capability))
+      : candidateRequired;
     if (required.some((capability) => !meta.requiredReaderCapabilities?.includes(capability))
       || !authoritative && !supportsStudioCrdtReaders(meta, required)) {
       throw new Error("이 원고의 편집 정보를 모두 지원하는 최신 편집기로 동기화해 주세요.");
@@ -129,7 +163,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
     || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
     || incomingItems.some((item) => item instanceof Y.Item && (
       /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath|grade|printFrames)$/.test(item.parentSub ?? "")
-      || item.parentSub === "unset:grade" || item.parentSub === "unset:printFrames" || item.parentSub === "fillRule"
+      || item.parentSub === "unset:compositePath" || item.parentSub === "unset:grade" || item.parentSub === "unset:printFrames" || item.parentSub === "fillRule"
       || (item.parentSub === "base:drawingAssist" || item.parentSub === "prop:drawingAssist" || item.parentSub === null)
         && item.content.getContent().some(studioDrawingAssistRequiresPrintGuide)
       || item.parentSub === null && item.content.getContent().some(value => value === "evenodd" || isStudioPrintFrames(value))
@@ -145,8 +179,9 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
     const shadow = new Y.Doc();
     try {
       Y.applyUpdate(shadow, Y.encodeStateAsUpdate(host.doc)); Y.applyUpdate(shadow, bytes);
-      assertPreservedReader(shadow);
-      assertAuthoringReaders(shadow);
+      const baseline = readHostBaseline(shadow);
+      assertPreservedReader(shadow, baseline);
+      assertAuthoringReaders(shadow, baseline);
     } finally { shadow.destroy(); }
   }
   const candidateFeature = registry(document).size > 0 || requiresStudioBg3dBundleReader(meta)
@@ -172,8 +207,9 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
         try {
           try {
             shadow.applyUpdate(bytes);
-            assertPreservedReader(asStudioCrdtDocumentHost(shadow).doc);
-            assertAuthoringReaders(asStudioCrdtDocumentHost(shadow).doc);
+            const baseline = readHostBaseline(asStudioCrdtDocumentHost(shadow).doc);
+            assertPreservedReader(asStudioCrdtDocumentHost(shadow).doc, baseline);
+            assertAuthoringReaders(asStudioCrdtDocumentHost(shadow).doc, baseline);
             const retained = registry(shadow);
             for (const [key, value] of immutable) if (retained.get(key) !== value) throw new Error("봉인된 6패스 revision을 지우거나 교체할 수 없어요.");
             await hydrateStudioBg3dSixPassFrontier({ pages: shadow.getPages(true), sceneElements: shadow.getSceneElements({ includeDeleted: true }),

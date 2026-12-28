@@ -1,0 +1,122 @@
+{
+  "title": "Ceramic Studio Shelves",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/5f032db4-06d4-457e-bdde-ba3ff5281569",
+  "changes": "선반의 폭과 높이에 맞춰 원점과 축척을 조정했다. 접선과 재질, 텍스처 크기를 보정하고 메시를 압축했다.",
+  "checkedAt": "2026-12-27T08:48:23.108Z",
+  "source": {
+    "bytes": 17421188,
+    "sha256": "sha256:94d14ec37315c320390db1a1765c80a7c755c1c009f1f811008e6b27bb3c2980"
+  },
+  "asset": {
+    "id": "ceramic-workshop",
+    "sha256": "sha256:94ce2f0c3edc41de3b05c7df5c9e46e20852aa7e0ee32dd5c599afda21b79caf",
+    "bytes": 2451948,
+    "bounds": [
+      3.787775,
+      2.21,
+      0.862052
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "connectedComponents": 1,
+      "nonManifoldEdges": 0,
+      "openEdges": 0,
+      "version": "4.3.2",
+      "source": "decoded-meshopt",
+      "meshCount": 1,
+      "materialCount": 1,
+      "uvSets": 1,
+      "joints": 0,
+      "triangles": 50000,
+      "images": 2,
+      "groundMeters": 0,
+      "bounds": [
+        3.787775,
+        2.21,
+        0.862052
+      ],
+      "hash": "94ce2f0c3edc41de3b05c7df5c9e46e20852aa7e0ee32dd5c599afda21b79caf"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0,
+        "messages": []
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0,
+        "messages": []
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 2451948,
+      "score": 100,
+      "passed": true,
+      "triangles": 50000,
+      "vertices": 43248,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 18306,
+        "redundantVertices": 290,
+        "uniquePositions": 24942
+      },
+      "textures": [
+        {
+          "width": 2048,
+          "height": 2048,
+          "mimeType": "image/webp",
+          "bytes": 461300
+        },
+        {
+          "width": 1536,
+          "height": 1536,
+          "mimeType": "image/webp",
+          "bytes": 288052
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 2451948,
+      "score": 100,
+      "passed": true,
+      "triangles": 50000,
+      "vertices": 43248,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 18306,
+        "redundantVertices": 290,
+        "uniquePositions": 24942
+      },
+      "textures": [
+        {
+          "width": 2048,
+          "height": 2048,
+          "mimeType": "image/webp",
+          "bytes": 461300
+        },
+        {
+          "width": 1536,
+          "height": 1536,
+          "mimeType": "image/webp",
+          "bytes": 288052
+        }
+      ],
+      "findings": []
+    }
+  }
+}

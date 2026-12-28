@@ -3,6 +3,7 @@
 
 mod data_and_enrichment;
 mod enrichment_fetch;
+mod korean_lunar;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
@@ -13,16 +14,19 @@ use serde_json::{json, Value};
 use super::domain_store::{run_ledger, Ledger};
 use super::CoreState;
 use crate::catalog_store::CatalogTitle;
-use crate::crypto::{format_iso8601_utc, unix_timestamp_ms, utc_day_key};
+use crate::crypto::{format_iso8601_utc, hex_encode, sha256, unix_timestamp_ms, utc_day_key};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::security_middleware::{ApiError, RequestContext};
+use crate::pg_rw::fortune_snapshot as pg_fortune_snapshot;
+use crate::pg_rw::studio_project_library::parse_iso8601_offset_ms;
+use crate::pg_rw::{PgRwError, PgRwPool};
+use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 
 use data_and_enrichment::{
     build_tarot_card, character_of, fallback_prescription, fallback_tarot_one,
     fallback_tarot_spread, genres_for_prescription, genres_for_tarot, parse_panels, CHARACTERS,
 };
 use enrichment_fetch::{
-    compare_kasi_calendar, fetch_free_horoscope, fetch_kasi_calendar_page,
+    compare_kasi_calendar, days_in_month, fetch_free_horoscope, fetch_kasi_calendar_page,
     fetch_kasi_special_days_page, fortune_kst_date, kst_next_midnight_ms, local_horoscope,
     parse_valid_date, parse_valid_month, EnrichmentConfig, KasiCalendarRow, DAY_MS,
     KASI_POLICY_REVISION, KASI_SPECIAL_POLICY_REVISION, SPECIAL_DAY_CATEGORIES, ZODIAC_IDS,
@@ -285,9 +289,7 @@ fn no_store_json(val: &Value) -> HttpResponse {
 }
 
 fn public_fortune_json(val: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(200, val);
-    res.set_header("Cache-Control", PUBLIC_FORTUNE_CACHE_CONTROL);
-    res
+    no_store_json(val)
 }
 
 fn strict_query<'a>(req: &'a HttpRequest, keys: &[&'static str]) -> Result<BTreeMap<&'static str, &'a str>, ApiError> {
@@ -334,8 +336,13 @@ fn handle_calendar(
         "reason": reason, "source": "local", "checks": [], "policyRevision": KASI_POLICY_REVISION,
     }));
     if let Some(reason) = cfg.blocked_reason("kasi") { return Ok(fb(reason)); }
-    let key = format!("calendar:{month}:{KASI_POLICY_REVISION}");
-    if let Some(hit) = read_cached(state, ledger, &key, now_ms)? { return Ok(public_fortune_json(&hit)); }
+    let key = calendar_snapshot_key(month, KASI_POLICY_REVISION);
+    let snap = SnapshotCtx { state, ledger, cfg };
+    match read_cached(snap, &key, now_ms)? {
+        CacheLookup::Hit(hit) => return Ok(public_fortune_json(&hit)),
+        CacheLookup::Unavailable => return Ok(fb("provider-unavailable")),
+        CacheLookup::Miss => {}
+    }
     let mut rows: Vec<KasiCalendarRow> = Vec::new();
     for page in 1..=4_u32 {
         if let Err(reason) = consume_slot(state, ledger, "fortune-kasi", cfg.daily_request_limit, now_ms)? {
@@ -358,7 +365,7 @@ fn handle_calendar(
         "kind": "calendar", "month": month, "status": "external", "source": "kasi", "checks": checks,
         "checkedAt": format_iso8601_utc(now_ms), "expiresAt": format_iso8601_utc(exp), "policyRevision": KASI_POLICY_REVISION,
     });
-    store_ok(state, ledger, "fortune-kasi", key, payload.clone(), now_ms, exp)?;
+    if !store_ok(snap, "fortune-kasi", key, payload.clone(), now_ms, exp)? { return Ok(fb("provider-unavailable")); }
     Ok(public_fortune_json(&payload))
 }
 
@@ -380,7 +387,12 @@ fn handle_special_days(
     }));
     if let Some(reason) = cfg.blocked_reason("kasi-special") { return Ok(fb(reason)); }
     let key = format!("v2:special-days:{month}:{category}:{KASI_SPECIAL_POLICY_REVISION}");
-    if let Some(hit) = read_cached(state, ledger, &key, now_ms)? { return Ok(public_fortune_json(&hit)); }
+    let snap = SnapshotCtx { state, ledger, cfg };
+    match read_cached(snap, &key, now_ms)? {
+        CacheLookup::Hit(hit) => return Ok(public_fortune_json(&hit)),
+        CacheLookup::Unavailable => return Ok(fb("provider-unavailable")),
+        CacheLookup::Miss => {}
+    }
     let (mut items, mut total_opt) = (Vec::new(), None);
     for page in 1..=4_u32 {
         if let Err(reason) = consume_slot(state, ledger, "fortune-kasi", cfg.daily_request_limit, now_ms)? {
@@ -412,7 +424,7 @@ fn handle_special_days(
         "items": items, "checkedAt": format_iso8601_utc(now_ms), "expiresAt": format_iso8601_utc(exp),
         "policyRevision": KASI_SPECIAL_POLICY_REVISION,
     });
-    store_ok(state, ledger, "fortune-kasi", key, payload.clone(), now_ms, exp)?;
+    if !store_ok(snap, "fortune-kasi", key, payload.clone(), now_ms, exp)? { return Ok(fb("provider-unavailable")); }
     Ok(public_fortune_json(&payload))
 }
 
@@ -440,7 +452,12 @@ fn handle_horoscope(
     if date != fortune_kst_date(now_ms) { return Ok(fb(local, "historical-request")); }
     if let Some(reason) = cfg.blocked_reason("free-horoscope") { return Ok(fb(local, reason)); }
     let key = format!("v2:horoscope:{sign}:{period}:{date}:{}", cfg.horoscope_policy_revision);
-    if let Some(hit) = read_cached(state, ledger, &key, now_ms)? { return Ok(public_fortune_json(&hit)); }
+    let snap = SnapshotCtx { state, ledger, cfg };
+    match read_cached(snap, &key, now_ms)? {
+        CacheLookup::Hit(hit) => return Ok(public_fortune_json(&hit)),
+        CacheLookup::Unavailable => return Ok(fb(local, "provider-unavailable")),
+        CacheLookup::Miss => {}
+    }
     if let Err(reason) = consume_slot(state, ledger, "fortune-free-horoscope", cfg.daily_request_limit, now_ms)? {
         return Ok(fb(local, reason));
     }
@@ -459,28 +476,102 @@ fn handle_horoscope(
         obj.insert("expiresAt".into(), json!(format_iso8601_utc(exp)));
         obj.insert("policyRevision".into(), json!(cfg.horoscope_policy_revision));
     }
-    store_ok(state, ledger, "fortune-free-horoscope", key, local.clone(), now_ms, exp)?;
+    if !store_ok(snap, "fortune-free-horoscope", key, local.clone(), now_ms, exp)? { return Ok(fb(local, "provider-unavailable")); }
     Ok(public_fortune_json(&local))
 }
 
-fn read_cached(state: &CoreState, ledger: &Mutex<FortuneSnapshotLedger>, key: &str, now_ms: u64) -> Result<Option<Value>, ApiError> {
-    let val = run_ledger(state, ledger, true, |d| Ok(d.get_cached(key, now_ms).unwrap_or(Value::Null)))?;
-    Ok((!val.is_null()).then_some(val))
-}
+#[derive(Clone, Copy)]
+struct SnapshotCtx<'a> { state: &'a CoreState, ledger: &'a Mutex<FortuneSnapshotLedger>, cfg: &'a EnrichmentConfig }
+enum CacheLookup { Hit(Value), Miss, Unavailable }
 
+fn pg17_snapshot_pool<'a>(
+    state: &'a CoreState,
+    cfg: &EnrichmentConfig,
+) -> Result<Option<&'a PgRwPool>, ApiError> {
+    if !cfg.snapshots_enabled || !state.config.is_pg17_domain_enabled("fortune") {
+        return Ok(None);
+    }
+    state
+        .pg_rw
+        .as_deref()
+        .map(Some)
+        .ok_or_else(|| database_unavailable_503("fortune"))
+}
+fn log_pg_rw_snapshot_error(op: &str, err: &PgRwError) {
+    let msg = match err { PgRwError::Unavailable(m) | PgRwError::InvalidConfig(m) => m.as_str(), _ => "snapshot-validation-failed" };
+    eprintln!("{}", json!({ "level": "error", "event": "pg17_fortune_snapshot_error", "op": op, "message": crate::pg_tls::redact_pg_error_text(msg, "") }));
+}
+fn weekday_sunday_zero(y: i64, m: u32, d: u32) -> u8 {
+    let y = y - i64::from(m <= 2);
+    let (era, yoe) = (y.div_euclid(400), y.rem_euclid(400) as u64);
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + u64::from(doy);
+    ((era * 146_097 + doe as i64 - 719_468) + 4).rem_euclid(7) as u8
+}
+pub(super) fn calendar_snapshot_key_for_baseline(month: &str, baseline: &[(String, u8, i32, u8, u8, bool)], policy_revision: &str) -> String {
+    format!("v3:calendar:{month}:{}:{policy_revision}", hex_encode(&sha256(&serde_json::to_vec(baseline).unwrap_or_default())))
+}
+/// NestJS `fortuneCalendarSnapshotKey`와 동일한 6-튜플 `[date, weekday, lunYear, lunMonth, lunDay, intercalation]` SHA-256 키.
+fn calendar_snapshot_key(month: &str, policy_revision: &str) -> String {
+    let Some((year, m)) = parse_valid_month(month) else {
+        return format!("v3:calendar:{month}:{}:{policy_revision}", hex_encode(&sha256(b"[]")));
+    };
+    let baseline: Vec<(String, u8, i32, u8, u8, bool)> = (1..=days_in_month(year, m))
+        .filter_map(|d| {
+            let lunar = korean_lunar::solar_to_lunar(year, m, d)?;
+            Some((
+                format!("{year:04}-{m:02}-{d:02}"),
+                weekday_sunday_zero(i64::from(year), m, d),
+                lunar.year,
+                lunar.month,
+                lunar.day,
+                lunar.intercalation,
+            ))
+        })
+        .collect();
+    calendar_snapshot_key_for_baseline(month, &baseline, policy_revision)
+}
+fn read_cached(ctx: SnapshotCtx<'_>, key: &str, now_ms: u64) -> Result<CacheLookup, ApiError> {
+    let pool = pg17_snapshot_pool(ctx.state, ctx.cfg)?;
+    let val = run_ledger(ctx.state, ctx.ledger, true, |d| Ok(d.get_cached(key, now_ms).unwrap_or(Value::Null)))?;
+    if !val.is_null() { return Ok(CacheLookup::Hit(val)); }
+    let Some(pool) = pool else { return Ok(CacheLookup::Miss); };
+    match pg_fortune_snapshot::get_snapshot(pool, key, &format_iso8601_utc(now_ms)) {
+        Ok(None) => Ok(CacheLookup::Miss),
+        Ok(Some(mut payload)) => {
+            if let (Some(c), Some(e)) = (
+                payload.get("checkedAt").and_then(Value::as_str).and_then(parse_iso8601_offset_ms).and_then(|v| u64::try_from(v).ok()),
+                payload.get("expiresAt").and_then(Value::as_str).and_then(parse_iso8601_offset_ms).and_then(|v| u64::try_from(v).ok()),
+            ) {
+                let raw = payload.clone();
+                let _ = run_ledger(ctx.state, ctx.ledger, false, |d| { d.put_cached(key.to_string(), raw, c, e, now_ms); Ok(Value::Null) });
+            }
+            if let Some(obj) = payload.as_object_mut() {
+                if obj.get("status").and_then(Value::as_str) == Some("external") { obj.insert("status".into(), json!("external-cache")); }
+            }
+            Ok(CacheLookup::Hit(payload))
+        }
+        Err(err) => { log_pg_rw_snapshot_error("read", &err); Ok(CacheLookup::Unavailable) }
+    }
+}
 fn consume_slot(state: &CoreState, ledger: &Mutex<FortuneSnapshotLedger>, pid: &str, limit: u32, now_ms: u64) -> Result<Result<(), &'static str>, ApiError> {
     let res = run_ledger(state, ledger, false, |d| Ok(match d.consume_slot(pid, limit, now_ms) { Ok(()) => Value::Null, Err(r) => json!(r) }))?;
     Ok(match res.as_str() { None => Ok(()), Some("budget-exhausted") => Err("budget-exhausted"), _ => Err("provider-unavailable") })
 }
-
 fn record_fail(state: &CoreState, ledger: &Mutex<FortuneSnapshotLedger>, pid: &str, now_ms: u64) -> Result<(), ApiError> {
     let _ = run_ledger(state, ledger, false, |d| { d.record_failure(pid, now_ms); Ok(Value::Null) })?;
     Ok(())
 }
-
-fn store_ok(state: &CoreState, ledger: &Mutex<FortuneSnapshotLedger>, pid: &str, key: String, payload: Value, now_ms: u64, exp: u64) -> Result<(), ApiError> {
-    let _ = run_ledger(state, ledger, false, |d| { d.record_success(pid); d.put_cached(key, payload, now_ms, exp, now_ms); Ok(Value::Null) })?;
-    Ok(())
+fn store_ok(ctx: SnapshotCtx<'_>, pid: &str, key: String, payload: Value, now_ms: u64, exp: u64) -> Result<bool, ApiError> {
+    if let Some(pool) = pg17_snapshot_pool(ctx.state, ctx.cfg)? {
+        match pg_fortune_snapshot::put_snapshot(pool, &key, &payload, &format_iso8601_utc(now_ms), &format_iso8601_utc(exp)) {
+            Ok(true) => {}
+            Ok(false) => { let _ = run_ledger(ctx.state, ctx.ledger, false, |d| { d.record_success(pid); Ok(Value::Null) })?; return Ok(true); }
+            Err(err) => { log_pg_rw_snapshot_error("write", &err); return Ok(false); }
+        }
+    }
+    let _ = run_ledger(ctx.state, ctx.ledger, false, |d| { d.record_success(pid); d.put_cached(key, payload, now_ms, exp, now_ms); Ok(Value::Null) })?;
+    Ok(true)
 }
 
 #[cfg(test)]
@@ -534,16 +625,56 @@ mod tests {
         let hist = handle_horoscope(&state, &ledger, &req(HttpMethod::Get, "/api/fortune/horoscope?sign=aries&period=daily&date=2026-09-19", b""), &env_cfg, now_ms).unwrap();
         assert_eq!(json_body(&hist)["reason"], "historical-request");
         fn cc(res: &HttpResponse) -> Option<&str> { res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_ref()) }
-        assert_eq!(cc(&hist), Some(PUBLIC_FORTUNE_CACHE_CONTROL));
+        assert_eq!(cc(&hist), Some(PRIVATE_NO_STORE_CACHE_CONTROL));
         let ctx = RequestContext { request_id: "r".into(), auth_user: None, auth_source: None };
         let chars = handle(&state, &ledger, &req(HttpMethod::Get, "/api/fortune/characters", b""), &ctx).unwrap().unwrap();
         assert_eq!(cc(&chars), Some(PUBLIC_FORTUNE_CACHE_CONTROL));
         let caps = handle(&state, &ledger, &req(HttpMethod::Get, "/api/fortune/capabilities", b""), &ctx).unwrap().unwrap();
-        assert_eq!(cc(&caps), Some(PUBLIC_FORTUNE_CACHE_CONTROL));
+        assert_eq!(cc(&caps), Some(PRIVATE_NO_STORE_CACHE_CONTROL));
         let used = handle(&state, &ledger, &req(HttpMethod::Post, "/api/fortune/used", br#"{"mode":"today"}"#), &ctx).unwrap().unwrap();
         assert_eq!(cc(&used), Some(PRIVATE_NO_STORE_CACHE_CONTROL));
         let zod = handle(&state, &ledger, &req(HttpMethod::Post, "/api/fortune/source/zodiac", br#"{"sign":"aries"}"#), &ctx).unwrap().unwrap();
         assert_eq!(zod.status, 201);
         assert_eq!(cc(&zod), Some(PRIVATE_NO_STORE_CACHE_CONTROL));
+    }
+
+    #[test]
+    fn calendar_snapshot_key_uses_v3_sha256_baseline_and_keeps_pg17_gated() {
+        let tuple = vec![("2024-09-01".to_string(), 0_u8, 2024_i32, 7_u8, 29_u8, false)];
+        let expected_digest = "9f239b603f7a5278ed65da7062d0a1e369afa3d3e635a3972a11fd9e3b960d43";
+        assert_eq!(calendar_snapshot_key_for_baseline("2024-09", &tuple, KASI_POLICY_REVISION), format!("v3:calendar:2024-09:{expected_digest}:{KASI_POLICY_REVISION}"));
+        let key = calendar_snapshot_key("2024-09", KASI_POLICY_REVISION);
+        let suffix = format!(":{KASI_POLICY_REVISION}");
+        let digest = key.strip_prefix("v3:calendar:2024-09:").and_then(|s| s.strip_suffix(&suffix)).expect("v3 key");
+        assert!(digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+        assert_eq!(key, calendar_snapshot_key("2024-09", KASI_POLICY_REVISION));
+        assert_ne!(key, calendar_snapshot_key("2024-02", KASI_POLICY_REVISION));
+        assert_eq!((weekday_sunday_zero(2024, 9, 1), weekday_sunday_zero(2026, 9, 20), days_in_month(2024, 2)), (0, 0, 29));
+        assert!(crate::pg_rw::is_pg17_direct_ready("fortune"));
+        let state = CoreState::with_storage(ServerConfig::from_env_map(|_| None).unwrap(), Arc::new(InMemoryStorage::new()), "in-memory");
+        let cfg = EnrichmentConfig::from_env(|k| (k == "FORTUNE_SHARED_SNAPSHOTS_ENABLED").then(|| "true".into()));
+        assert!(pg17_snapshot_pool(&state, &cfg).unwrap().is_none());
+        let mut pg_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("fortune".into());
+        let pg_state = CoreState::with_storage(pg_cfg, Arc::new(InMemoryStorage::new()), "in-memory");
+        assert!(pg_state.config.is_pg17_domain_enabled("fortune"));
+        assert!(pg_state.pg_rw.is_none());
+        let err = pg17_snapshot_pool(&pg_state, &cfg).unwrap_err();
+        assert_eq!(err.status, 503);
+        assert_eq!(err.body["code"], "DATABASE_UNAVAILABLE");
+        assert_eq!(err.body["capability"], "fortune");
+        let ledger = Mutex::new(FortuneSnapshotLedger::default());
+        ledger.lock().unwrap().put_cached(
+            "v2:horoscope:aries:daily:2026-09-20:rev".into(),
+            json!({ "status": "external" }),
+            1_000,
+            2_000,
+            1_000,
+        );
+        let snap_ctx = SnapshotCtx { state: &pg_state, ledger: &ledger, cfg: &cfg };
+        assert_eq!(read_cached(snap_ctx, "v2:horoscope:aries:daily:2026-09-20:rev", 1_500).err().expect("503").status, 503);
+        assert_eq!(store_ok(snap_ctx, "fortune-free-horoscope", "k".into(), json!({}), 1_500, 2_500).expect_err("503").status, 503);
+        let disabled_cfg = EnrichmentConfig::from_env(|_| None);
+        assert!(pg17_snapshot_pool(&pg_state, &disabled_cfg).unwrap().is_none());
     }
 }

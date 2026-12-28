@@ -598,7 +598,7 @@ export function VirtualSpaceExperience({
             logical={{
               manifest: worldRuntime.worldManifest, snapshot: chatSnapshot, bridge: engineBridge, selfDisplayName: nickname,
               onRuntimeMetrics: setRuntimeMetrics, onNpcInteract: spatial.handleEngineNpcInteract, onLocalState: worldRuntime.handleEngineLocalState,
-              onInteract: spatial.handleEngineInteract, onNearbyInteractionChange: spatial.onNearbyInteractionChange,
+              onInteract: spatial.handleEngineInteract, onInteractSheet: spatial.requestInteraction, onNearbyInteractionChange: spatial.onNearbyInteractionChange,
               onPortal: worldRuntime.handleEnginePortal, onZoneChange: worldRuntime.setZone, onNearbyNpcsChange: worldRuntime.setNearbyNpcs, onEngineStatusChange: worldRuntime.setEngineStatus,
             }}
             twoD={{

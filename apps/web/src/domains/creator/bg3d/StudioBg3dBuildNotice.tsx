@@ -9,12 +9,12 @@ export interface StudioBg3dBuildNoticeProps {
   readonly disabled?: boolean;
   /** 주어지면 "숨긴 벽 되돌리기" 버튼을 그린다. */
   readonly onRestoreWalls?: (() => void) | undefined;
-  /** 주어지면 "새로 만든 곳 보기" 버튼을 그린다(화면 밖에 만들었을 때). */
+  /** 주어지면 "새로 만든 곳 보기" 버튼을 그린다. */
   readonly onFocusBuilt?: (() => void) | undefined;
 }
 
 const ACTION_BUTTON =
-  "inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-11 min-w-11 items-center rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 export function StudioBg3dBuildNotice({
   message,

@@ -12,6 +12,28 @@ import {
 } from "./studio-bg3d-webtoon-world-sculpt";
 
 describe("studio-bg3d-webtoon-world-shaper", () => {
+  it("황궁 열주는 통로를 기준으로 쌍을 이루며 초석과 기둥머리도 같은 축을 따른다", () => {
+    for (const [furnitureDensity, count] of [[0, 0], [0.22, 2], [0.51, 4], [0.9, 6]] as const) {
+      const { primitives, roomSpec, anchorX } = instantiateStudioBg3dWebtoonWorld({
+        universeId: "romance-fantasy-palace", existingCount: 10,
+        sliders: { widthScale: 0.8, depthScale: 1.2, ceilingScale: 1.15, aisleRatio: 0.5, furnitureDensity },
+      });
+      const columns = roomSpec.furniture.filter((item) => item.kind === "column");
+      expect(columns).toHaveLength(count);
+      for (const name of ["기둥", "열주 초석", "열주 금빛 기둥머리"]) {
+        const pieces = primitives.filter((part) => part.name === name);
+        expect(pieces).toHaveLength(count);
+        for (const { x, z } of columns) {
+          expect(columns).toContainEqual(expect.objectContaining({ x: -x, z }));
+          const piece = pieces.find((part) => Math.abs(part.position[0] - anchorX - x) < 0.001 && part.position[2] === z);
+          if (!piece) throw new Error(`${name} 중심이 해당 열주와 맞지 않습니다.`);
+          if (name === "열주 초석") expect(piece.position[1] - piece.scale[1] / 2).toBeCloseTo(0);
+          if (name === "열주 금빛 기둥머리") expect(piece.position[1] + piece.scale[1] / 2).toBeCloseTo(roomSpec.wallHeight);
+        }
+      }
+    }
+  });
+
   it("8대 웹툰 세계관과 6종 시간대·장르 무드 팔레트를 완비하고 인체 비례 여유고를 보장한다", () => {
     expect(STUDIO_BG3D_WEBTOON_UNIVERSES).toHaveLength(8);
     expect(STUDIO_BG3D_WEBTOON_UNIVERSE_IDS).toHaveLength(8);
@@ -33,10 +55,14 @@ describe("studio-bg3d-webtoon-world-shaper", () => {
       );
       expect(varcoProps.length).toBe(built.varcoPropPrimitiveIds.length);
       expect(varcoProps[0]?.componentRef?.name.length).toBeGreaterThan(2);
+      for (const part of varcoProps) {
+        expect(part.name).not.toContain("VARCO");
+        expect(part.componentRef?.name).not.toContain("VARCO");
+      }
       expect(varcoProps[0]?.tags).toContain("varco3d");
       expect(varcoProps[0]?.tags).toContain(universeId);
 
-      // 다중 파츠(multi-part) VARCO 히어로 소품 및 REA 천장 몰딩·조명 그리드 검증
+      // 편집용 도형에 기존 원고의 그룹 키와 조명 태그가 남아야 한다.
       const varcoDetailParts = built.primitives.filter((p) =>
         p.tags?.includes("varco3d-prop-detail"),
       );

@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, RotateCcw } from "lucide-react";
-import { useId, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useId, useState, type MouseEvent } from "react";
 import { useLocation } from "react-router-dom";
 
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
@@ -49,10 +49,31 @@ export function StudioStageHandoffBar({
   const noteId = useId();
   const stageId = currentStageId ?? inferProductionStageFromPath(location.pathname);
   const [last, setLast] = useState(() => readProductionHandoffContext());
+  const [hasPrimaryChrome, setHasPrimaryChrome] = useState(false);
+  useEffect(() => {
+    if (!compact || typeof document === "undefined") return undefined;
+    const selector = '[data-studio-canvas-focus-bar="true"], [data-studio-cinematic-canvas-welcome="true"]';
+    const check = () => {
+      const found = Array.from(document.querySelectorAll<HTMLElement>(selector)).some(
+        (element) => element.getClientRects().length > 0,
+      );
+      setHasPrimaryChrome(found);
+    };
+    check();
+    if (typeof MutationObserver !== "function" || !document.body) return undefined;
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-studio-canvas-focus-bar", "data-studio-cinematic-canvas-welcome"],
+    });
+    return () => observer.disconnect();
+  }, [compact]);
   const sameProject = (projectId ?? null) === (last?.projectId ?? null);
   const saved = last?.activeStageId === stageId && sameProject ? last : null;
   // 복귀 링크 외에는 화면에서 확인된 원고만 쓴다. 탭에 남아 있는 다른 사람의 제목을 보여 주지 않는다.
-  const context = useMemo<StudioProductionSessionContext>(() => ({
+  const context: StudioProductionSessionContext = {
     activeStageId: stageId,
     previousStageId: saved?.previousStageId ?? null,
     returnHref: saved?.returnHref ?? null,
@@ -61,11 +82,12 @@ export function StudioStageHandoffBar({
     ideaSummary: ideaSummary ?? null,
     cutCount: cutCount ?? null,
     updatedAtIso: saved?.updatedAtIso ?? "",
-  }), [stageId, saved, projectId, projectTitle, ideaSummary, cutCount]);
+  };
   const previous = context.previousStageId && context.previousStageId !== stageId
     ? getProductionStageSpec(context.previousStageId)
     : null;
   const next = getNextProductionStage(stageId);
+  const suppressCompactHeading = compact && hasPrimaryChrome;
   const navigateTo = (target: StudioProductionStageId) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.altKey || event.metaKey || event.shiftKey || event.ctrlKey) return;
     setLast(recordProductionStageJump({
@@ -84,32 +106,35 @@ export function StudioStageHandoffBar({
       aria-label={bt("웹툰 제작과 연재 관리", "Create and manage a webtoon")}
       data-studio-stage-handoff-bar="true"
       data-handoff-active-stage={stageId}
+      data-handoff-compact-quiet={suppressCompactHeading ? "true" : undefined}
       className={cn("webtoon-route min-w-0 [word-break:keep-all]", className)}
     >
-      <div className="webtoon-route__heading">
-        <div className="min-w-0">
-          <h2>{bt("어디부터 시작할까요?", "Where would you like to start?")}</h2>
-          {projectTitle ? (
-            <p>{projectTitle}{cutCount ? bt(` · ${cutCount}컷`, ` · ${cutCount} panels`) : ""}</p>
-          ) : null}
+      {!suppressCompactHeading ? (
+        <div className="webtoon-route__heading">
+          <div className="min-w-0">
+            <h2>{bt("제작 순서", "Production steps")}</h2>
+            {projectTitle ? (
+              <p className="tabular-nums">{projectTitle}{cutCount ? bt(` · ${cutCount}컷`, ` · ${cutCount} panels`) : ""}</p>
+            ) : null}
+          </div>
+          <div className="webtoon-route__moves">
+            {previous && context.returnHref ? (
+              <Link href={context.returnHref} data-handoff-return-link="true"
+                onClick={navigateTo(previous.id)} className="min-h-11">
+                <RotateCcw size={15} aria-hidden="true" />
+                {bt(`${previous.shortKo} 돌아가기`, `Back to ${previous.shortEn}`)}
+              </Link>
+            ) : null}
+            {next ? (
+              <Link href={buildProductionStageHref(next.id, context)} data-handoff-next-link="true"
+                onClick={navigateTo(next.id)} className="min-h-11">
+                {bt(`다음은 ${next.shortKo}`, `Next · ${next.shortEn}`)}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
         </div>
-        <div className="webtoon-route__moves">
-          {previous && context.returnHref ? (
-            <Link href={context.returnHref} data-handoff-return-link="true"
-              onClick={navigateTo(previous.id)} className="min-h-11">
-              <RotateCcw size={15} aria-hidden="true" />
-              {bt(`${previous.shortKo} 돌아가기`, `Back to ${previous.shortEn}`)}
-            </Link>
-          ) : null}
-          {next ? (
-            <Link href={buildProductionStageHref(next.id, context)} data-handoff-next-link="true"
-              onClick={navigateTo(next.id)} className="min-h-11">
-              {bt(`다음은 ${next.shortKo}`, `Next · ${next.shortEn}`)}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          ) : null}
-        </div>
-      </div>
+      ) : null}
 
       <ol aria-label={bt("제작 순서", "Production steps")} className="webtoon-route__stages">
         {STUDIO_PRODUCTION_HANDOFF_STAGES.map((stage) => {
@@ -128,7 +153,7 @@ export function StudioStageHandoffBar({
                 href={href}
                 aria-label={`${title} · ${action}`}
                 aria-current={stage.id === stageId ? "step" : undefined}
-                aria-describedby={stage.id === "publish-release" ? noteId : undefined}
+                aria-describedby={stage.id === "publish-release" && !suppressCompactHeading ? noteId : undefined}
                 data-handoff-stage-link={stage.id}
                 className="webtoon-route__step min-h-11"
                 onMouseEnter={() => preloadRouteChunkForHref(href)}
@@ -148,14 +173,16 @@ export function StudioStageHandoffBar({
           );
         })}
       </ol>
-      <p className="webtoon-route__note" id={noteId}>
-        {bt("파일 준비만으로 외부에 게시되지 않아요. 업로드·예약은 해당 채널에서 해요.",
-          "Preparing files does not publish them externally. Upload and schedule in the destination channel.")}
-      </p>
+      {!suppressCompactHeading ? (
+        <p className="webtoon-route__note" id={noteId}>
+          {bt("파일 준비만으로 외부에 게시되지 않아요. 업로드·예약은 해당 채널에서 해요.",
+            "Preparing files does not publish them externally. Upload and schedule in the destination channel.")}
+        </p>
+      ) : null}
 
       <details className="webtoon-route__more" data-testid={compact ? undefined : "create-production-stages-disclosure"}>
         <summary className="min-h-11">
-          {bt("다른 시작 방법과 영상 도구", "Other ways to start and video tools")}
+          {bt("다른 도구", "More tools")}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="webtoon-route__alternatives">

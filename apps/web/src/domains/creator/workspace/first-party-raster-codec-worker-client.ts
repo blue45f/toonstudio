@@ -16,7 +16,21 @@ import type {
   StudioCodecProviderFailureCode,
 } from "./codec-provider-contract";
 
-export * from "./first-party-raster-codec-worker-protocol";
+export {
+  STUDIO_FIRST_PARTY_RASTER_CODEC_WORKER_PROTOCOL_VERSION, StudioFirstPartyRasterCodecWorkerProtocolError,
+  createStudioFirstPartyRasterCodecWorkerFailureMessage,
+  createStudioFirstPartyRasterCodecWorkerProtocolFailure, createStudioFirstPartyRasterCodecWorkerRunMessage,
+  isStudioFirstPartyRasterCodecWorkerFailureMessage, normalizeStudioFirstPartyRasterCodecWorkerRequest,
+  parseStudioFirstPartyRasterCodecWorkerRunMessage, parseStudioFirstPartyRasterCodecWorkerSuccessMessage,
+  studioFirstPartyRasterCodecWorkerRequestTransfers, studioFirstPartyRasterCodecWorkerResponseCorrelation,
+  studioFirstPartyRasterCodecWorkerSuccessTransfers,
+} from "./first-party-raster-codec-worker-protocol";
+export type {
+  StudioFirstPartyRasterCodecWorkerExpectedResponse, StudioFirstPartyRasterCodecWorkerFailureCode,
+  StudioFirstPartyRasterCodecWorkerFailureMessage, StudioFirstPartyRasterCodecWorkerResponseMessage,
+  StudioFirstPartyRasterCodecWorkerResult, StudioFirstPartyRasterCodecWorkerRunMessage,
+  StudioFirstPartyRasterCodecWorkerSuccessMessage,
+} from "./first-party-raster-codec-worker-protocol";
 
 export const STUDIO_FIRST_PARTY_RASTER_CODEC_WORKER_DEFAULT_TIMEOUT_MS =
   120_000;

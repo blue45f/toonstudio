@@ -53,9 +53,13 @@ function summary(container: HTMLElement): HTMLElement {
   return element;
 }
 function openScale(container: HTMLElement): void {
-  const toggle = container.querySelector('[data-studio-export-resolution="true"] > summary');
-  if (!(toggle instanceof HTMLElement)) throw new Error("이미지 크기 펼침 누락");
-  fireEvent.click(toggle);
+  const manual = container.querySelector('[data-studio-export-manual="true"]');
+  if (!(manual instanceof HTMLDetailsElement)) throw new Error("직접 고르기 펼침 누락");
+  if (!manual.open) {
+    const toggle = manual.querySelector(":scope > summary");
+    if (!(toggle instanceof HTMLElement)) throw new Error("직접 고르기 요약 누락");
+    fireEvent.click(toggle);
+  }
 }
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -176,6 +180,15 @@ describe("모바일에서도 예측할 수 있는 이미지 내려받기", () =>
     expect(description?.textContent).toContain("PNG");
     fireEvent.click(copy); expect(configuration.onCopyToClipboard).toHaveBeenCalledOnce();
   });
+  it("상업 권리가 막히면 클립보드 복사를 잠근다", () => {
+    const configuration = props({ rightsBlocked: true });
+    const view = render(<Sheet {...configuration} />);
+    openAppearance(view.container);
+    const copy = screen.getByRole("button", { name: "현재 페이지 복사" });
+    expect(copy).toHaveProperty("disabled", true);
+    fireEvent.click(copy);
+    expect(configuration.onCopyToClipboard).not.toHaveBeenCalled();
+  });
   it("내려받기 콜백이 없는 호스트에서도 복귀는 안전한 요약을 가리킨다", () => {
     const { container } = render(<Sheet {...props({ onDownloadCurrentPage: undefined })} />);
     openAppearance(container);
@@ -212,5 +225,43 @@ describe("모바일에서도 예측할 수 있는 이미지 내려받기", () =>
       ? "큰 이미지예요. 제출처의 가로·세로 제한을 확인하세요."
       : "선택한 이미지 크기예요.");
     expect(`${output.textContent} ${details.textContent}`).not.toMatch(/Rights BOM|규격 적합|자동 점검|자동 슬라이스/u);
+  });
+  it("상단 3종 투고처 원탭 카드와 단일 깊이 기본 접힘 직접 고르기를 제공하고 기존 형식을 깨지 않는다", () => {
+    const configuration = props();
+    render(<Sheet {...configuration} />);
+    const destinations = screen.getByTestId("studio-export-destinations");
+    const webtoonCard = screen.getByTestId("studio-export-destination-webtoon");
+    const snsCard = screen.getByTestId("studio-export-destination-sns");
+    const printCard = screen.getByTestId("studio-export-destination-print");
+    expect(destinations.contains(webtoonCard)).toBe(true);
+    expect(webtoonCard.textContent).toContain("웹툰 연재 투고");
+    expect(snsCard.textContent).toContain("SNS 카드");
+    expect(printCard.textContent).toContain("단행본 인쇄");
+    for (const button of [webtoonCard, snsCard, printCard]) {
+      expect(button.className).toContain("min-h-11");
+      expect(button.getAttribute("aria-pressed")).toBe("false");
+    }
+
+    fireEvent.click(webtoonCard);
+    expect(configuration.setExportFormat).toHaveBeenCalledWith("jpg");
+    expect(configuration.setExportPresetId).toHaveBeenCalledWith("webtoon-canvas");
+    expect(webtoonCard.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(snsCard);
+    expect(configuration.setExportFormat).toHaveBeenLastCalledWith("png");
+    expect(configuration.setExportPresetId).toHaveBeenLastCalledWith("instagram-square");
+    expect(snsCard.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(printCard);
+    expect(configuration.setExportFormat).toHaveBeenLastCalledWith("png");
+    expect(configuration.setExportPresetId).toHaveBeenLastCalledWith(null);
+    expect(printCard.getAttribute("aria-pressed")).toBe("true");
+
+    const manual = screen.getByTestId("studio-export-manual-controls") as HTMLDetailsElement;
+    expect(manual.tagName).toBe("DETAILS");
+    expect(manual.open).toBe(false);
+    expect(manual.querySelector("details")).toBeNull();
+    expect(manual.querySelector("summary")?.textContent).toContain("직접 고르기");
+    expect(manual.querySelector("summary")?.className).toContain("min-h-11");
   });
 });

@@ -309,4 +309,50 @@ describe("StudioStrokePostprocessWorkerClient", () => {
     await rejection;
     expect(harness.workers[0]?.terminateCount).toBe(1);
   });
+
+  it("reuses one warm idle Worker when idleKeepAliveMs > 0 and terminates on TTL, explicit release, or failure", async () => {
+    vi.useFakeTimers();
+    const harness = workerHarness();
+    const client = new StudioStrokePostprocessWorkerClient({
+      workerFactory: harness.factory,
+      idleKeepAliveMs: 30_000,
+    });
+
+    const first = client.postprocess(points(2_048), 10);
+    expect(harness.workers).toHaveLength(1);
+    harness.workers[0]?.emitRuntimeResult();
+    await expect(first).resolves.toMatchObject({ execution: "worker", requestId: 1, generationId: 1 });
+    expect(harness.workers[0]?.terminateCount).toBe(0);
+    expect(client.hasIdleWorker).toBe(true);
+
+    const second = client.postprocess(points(2_048), 10);
+    expect(harness.workers).toHaveLength(1);
+    expect(client.hasIdleWorker).toBe(false);
+    harness.workers[0]?.emitRuntimeResult();
+    await expect(second).resolves.toMatchObject({ execution: "worker", requestId: 2, generationId: 2 });
+    expect(harness.workers[0]?.terminateCount).toBe(0);
+    expect(client.hasIdleWorker).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(harness.workers[0]?.terminateCount).toBe(1);
+    expect(client.hasIdleWorker).toBe(false);
+
+    const third = client.postprocess(points(2_048), 10);
+    expect(harness.workers).toHaveLength(2);
+    harness.workers[1]?.emitRuntimeResult();
+    await expect(third).resolves.toMatchObject({ requestId: 3, generationId: 3 });
+    expect(client.hasIdleWorker).toBe(true);
+
+    client.releaseIdleWorker();
+    expect(harness.workers[1]?.terminateCount).toBe(1);
+    expect(client.hasIdleWorker).toBe(false);
+
+    // Failed workers are never parked even when idleKeepAliveMs > 0.
+    const fourth = client.postprocess(points(2_048), 10);
+    const fourthRejection = expect(fourth).rejects.toMatchObject({ code: "worker-failed" });
+    harness.workers[2]?.emitError();
+    await fourthRejection;
+    expect(harness.workers[2]?.terminateCount).toBe(1);
+    expect(client.hasIdleWorker).toBe(false);
+  });
 });

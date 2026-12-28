@@ -71,6 +71,7 @@ describe("Studio router bundle boundaries", () => {
 
   it("gives AppRouter one domain-owned lazy Studio entry instead of competing flat routes", () => {
     expect(appRouterSource).toContain('import { appRoutes } from "./groups/app-routes"');
+    expect(appRouterSource).toContain('import { AppRouteTree } from "./app-route-tree"');
     expect(appRouterSource).toContain("<AppRouteTree");
     expect(appRouteTreeSource).toContain('import { appRoutes } from "./groups/app-routes"');
     expect(appRouteTreeSource).toContain("appRoutes.map");

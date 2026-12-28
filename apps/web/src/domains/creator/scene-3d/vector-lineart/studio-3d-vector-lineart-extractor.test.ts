@@ -11,6 +11,14 @@ import {
   makeVectorLineArtEdgeKey,
   type IndexedTriangleMesh,
 } from "./studio-3d-vector-lineart-extractor";
+import {
+  buildOcclusionGrid,
+  extractVisibleSegments,
+  rayIntersectsAabb,
+  type FeatureEdgeCandidate,
+  type WorldTriangle,
+} from "./studio-3d-vector-lineart-hlr";
+import { multiplyMat4 } from "./studio-3d-vector-lineart-math";
 
 function buildCamera(
   eye: readonly [number, number, number],
@@ -273,5 +281,62 @@ describe("studio-3d-vector-lineart-extractor", () => {
     expect(keyA).toBe(`${safeLimit - 1}:${safeLimit}`);
     expect(keyB).toBe(`${safeLimit - 2}:${largeCount}`);
     expect(keyA).not.toBe(keyB);
+  });
+
+  it("서브노멀(1e-320) 레이 방향에서도 rayIntersectsAabb와 HLR이 0*Infinity=NaN 거짓 거절 없이 차폐를 유지한다", () => {
+    // 1 / 1e-320 === Infinity이며, ox === minX 경계에서 기존 코드는 (minX - ox) * Infinity = NaN으로 거짓 거절했다.
+    const subnormalInv = 1 / 1e-320;
+    expect(Number.isFinite(subnormalInv)).toBe(false);
+    expect(
+      rayIntersectsAabb(0, 0, 5, subnormalInv, 1 / 0, 1 / -1, 0, 1, -1, 1, 0, 1, 1e-5, 10),
+    ).toBe(true);
+    expect(
+      rayIntersectsAabb(-0.25, 0, 5, subnormalInv, 1 / 0, 1 / -1, 0, 1, -1, 1, 0, 1, 1e-5, 10),
+    ).toBe(false);
+    expect(
+      rayIntersectsAabb(0, 0, 5, 1 / 0, subnormalInv, 1 / -1, -1, 1, 0, 1, 0, 1, 1e-5, 10),
+    ).toBe(true);
+    expect(
+      rayIntersectsAabb(0, 0, 0, 1 / 1, 1 / 0, subnormalInv, 1, 2, -1, 1, 0, 1, 1e-5, 10),
+    ).toBe(true);
+
+    // 실제 HLR 경로에서 직교 카메라 forward.x가 서브노멀(1e-320)일 때도 전면 삼각형이 후면 엣지를 정확히 가려야 한다.
+    const viewMatrix = createLookAtViewMatrix([0, 0, 5], [0, 0, 0]);
+    const projectionMatrix = createOrthographicProjectionMatrix(-2, 2, -2, 2, 0.1, 20);
+    const viewProj = multiplyMat4(projectionMatrix, viewMatrix);
+    const camera = { viewMatrix, projectionMatrix, viewportWidth: 400, viewportHeight: 400 };
+    const frontOccluder: WorldTriangle = {
+      id: 0,
+      v0x: -1, v0y: -1, v0z: 1,
+      v1x: 1, v1y: -1, v1z: 1,
+      v2x: 0, v2y: 1.5, v2z: 1,
+      nx: 0, ny: 0, nz: 1,
+      frontFacing: true,
+      materialId: 0,
+      screenMinX: 0, screenMaxX: 400,
+      screenMinY: 0, screenMaxY: 400,
+      canOcclude: true,
+    };
+    const rearEdge: FeatureEdgeCandidate = {
+      kind: "silhouette",
+      ax: -0.2, ay: -0.2, az: -1,
+      bx: 0.2, by: 0.2, bz: -1,
+      avgNx: 0, avgNy: 0, avgNz: 1,
+      dihedralAngleDeg: 90,
+      ownerTriIds: [1],
+    };
+    const grid = buildOcclusionGrid([frontOccluder], 400, 400);
+    const out = extractVisibleSegments(
+      [rearEdge],
+      [frontOccluder],
+      grid,
+      camera,
+      { position: [0, 0, 5], forward: [1e-320, 0, -1], isOrthographic: true },
+      viewProj,
+      "neg-one-to-one",
+      { hiddenLineRemoval: true, visibilitySampleStepPx: 8, depthBias: 1e-3, minSegmentLengthPx: 1 },
+    );
+    expect(out.segments).toHaveLength(0);
+    expect(out.occludedCount).toBe(1);
   });
 });

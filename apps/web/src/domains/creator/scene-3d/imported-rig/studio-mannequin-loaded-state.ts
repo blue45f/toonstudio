@@ -33,6 +33,7 @@ export interface StudioMannequinLoadedStateContext {
   readonly setProjection: (value: StudioMannequinProjection) => void;
   readonly setQuadView: (value: boolean) => void;
   readonly setCameraFovDeg: (value: number) => void;
+  readonly restoreExpression: (value: NonNullable<StudioMannequinPersistentRigState["expression"]>) => void;
   readonly setActiveHandContacts: (value: Contacts) => void;
   readonly setActiveContrapposto: (value: Contrapposto) => void;
   readonly setParams: (value: StudioMannequinBodyParams) => void;
@@ -70,6 +71,7 @@ export function applyStudioMannequinLoadedState(context: StudioMannequinLoadedSt
       projectionRef.current = nextProjection;
       quadViewRef.current = nextQuadView;
       cameraFovDegRef.current = nextFov;
+      context.restoreExpression(rig?.expression ?? "calm");
       const perspective = normalizeStudioMannequinPerspective(rig?.perspectiveExaggeration);
       if (context.perspectiveExaggerationRef) context.perspectiveExaggerationRef.current = perspective;
       context.setPerspectiveExaggeration?.(perspective);

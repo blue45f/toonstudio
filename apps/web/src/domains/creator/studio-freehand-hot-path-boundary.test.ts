@@ -145,7 +145,7 @@ describe("Studio freehand hot-path boundary", () => {
       "function appendDrawingCrdtSampleSuffix("
     );
     const mutableAppendStart = appendPoint.indexOf("if (canAppendDirectly) {");
-    const immutableAppendStart = appendPoint.indexOf("const next: DrawEl =", mutableAppendStart);
+    const immutableAppendStart = appendPoint.indexOf("buildNextFreehandDrawEl({", mutableAppendStart);
     const mutableAppend = appendPoint.slice(mutableAppendStart, immutableAppendStart);
 
     expect(mutableAppendStart).toBeGreaterThan(-1);

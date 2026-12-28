@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { COVER_STANDARD_WIDTHS } from "../apps/web/src/shared/lib/cover-proxy";
+
 type Locale = "ko" | "en";
 type Theme = "light" | "dark" | "contrast";
 type Motion = "reduce" | "no-preference";
@@ -28,7 +30,7 @@ async function preparePage(page: Page, locale: Locale, theme: Theme, motion: Mot
   // 정적 카탈로그와 실패 표지의 실제 대체 UI를 검사한다. 운영 API에 상태를 쓰지 않는다.
   await page.route("**/api/**", async (route) => {
     const pathname = new URL(route.request().url()).pathname;
-    await route.fulfill(/\/auth\/session$/u.test(pathname)
+    await route.fulfill(pathname.endsWith("/auth/session")
       ? { status: 200, json: { authenticated: false, user: null } }
       : { status: 503, json: { message: "공개 진입 접근성 검사의 오프라인 API 응답" } });
   });
@@ -235,12 +237,15 @@ for (const width of [390, 1440]) {
 }
 
 for (const { width, dpr, imageWidth } of [
-  { width: 375, dpr: 1, imageWidth: 480 },
-  { width: 375, dpr: 2, imageWidth: 960 },
+  { width: 375, dpr: 1, imageWidth: 320 },
+  { width: 375, dpr: 2, imageWidth: 640 },
   { width: 375, dpr: 3, imageWidth: 960 },
-  { width: 390, dpr: 2, imageWidth: 960 },
-  { width: 1440, dpr: 1, imageWidth: 320 },
-  { width: 1440, dpr: 2, imageWidth: 640 },
+  { width: 390, dpr: 2, imageWidth: 640 },
+  { width: 767, dpr: 2, imageWidth: 640 },
+  { width: 768, dpr: 2, imageWidth: 480 },
+  { width: 800, dpr: 2, imageWidth: 480 },
+  { width: 1440, dpr: 1, imageWidth: 480 },
+  { width: 1440, dpr: 2, imageWidth: 960 },
 ]) {
   test.describe("대표 표지 선택 " + width + "px DPR " + dpr, () => {
     test.use({ deviceScaleFactor: dpr });
@@ -283,17 +288,28 @@ for (const { width, dpr, imageWidth } of [
       })).toBe(String(imageWidth));
       await expect.poll(() => image.evaluate((node) =>
         node instanceof HTMLImageElement && node.complete && node.naturalWidth > 0)).toBe(true);
+      await settleVisibleContent(page);
       const dimensions = await image.evaluate((node) => {
         if (!(node instanceof HTMLImageElement)) throw new Error("대표 표지 이미지가 없습니다.");
-        return { rendered: node.getBoundingClientRect().width, dpr: devicePixelRatio };
+        const track = node.closest(".discover-reel__track");
+        if (!track) throw new Error("대표 표지 목록이 없습니다.");
+        return {
+          rendered: node.getBoundingClientRect().width,
+          track: track.getBoundingClientRect().width,
+          dpr: devicePixelRatio,
+        };
       });
       expect(dimensions.dpr).toBe(dpr);
       expect(dimensions.rendered).toBeGreaterThan(0);
-      // 선택된 커버 이미지 폭이 실제 물리 픽셀 요구 폭(표준 프록시 상한 960w) 이상이어야 한다.
-      expect(imageWidth).toBeGreaterThanOrEqual(Math.min(Math.round(dimensions.rendered * dpr), 960));
-      expect(requestedWidths.length).toBeGreaterThan(0);
-      expect(requestedWidths.every((requested) => requested !== null && requested > 0 && requested <= imageWidth)).toBe(true);
+      // 실측한 목록에서 한 카드의 양쪽 테두리와 3열 간격을 제외한 이미지 폭을 검산한다.
+      const posterWidth = width < 768 ? Math.min(dimensions.track * 0.84, 304) - 2 : (dimensions.track - 36) / 3 - 2;
+      expect(dimensions.rendered).toBeCloseTo(posterWidth, 1);
+      const required = Math.min(Math.ceil(dimensions.rendered * dimensions.dpr), 960);
+      expect(imageWidth).toBeGreaterThanOrEqual(required);
+      expect(COVER_STANDARD_WIDTHS.find(candidate => candidate >= required)).toBe(imageWidth);
       await assertThemeAndWidth(page, "light");
+      // 원본이나 다른 크기를 먼저 받았다가 교체하거나 같은 크기를 두 번 받는 경우도 잡는다.
+      expect(requestedWidths).toEqual([imageWidth]);
     });
   });
 }

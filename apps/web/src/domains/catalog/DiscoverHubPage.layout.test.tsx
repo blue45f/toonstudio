@@ -155,7 +155,7 @@ describe("탐색 허브 작품 우선 배치", () => {
   it("보조 도구를 열었다 닫아도 모든 목적지와 빠른 조건을 보존한다", async () => {
     const { container } = page();
     const bottomTools = screen.getByTestId("discover-bottom-tools");
-    expect(bottomTools.querySelectorAll("details")).toHaveLength(2);
+    expect(bottomTools.querySelectorAll("details")).toHaveLength(3);
     expect(bottomTools.querySelectorAll("details details")).toHaveLength(0);
     const tools = screen.getByText("탐색 도구").closest("details");
     expect(tools?.open).toBe(false);
@@ -179,14 +179,19 @@ describe("탐색 허브 작품 우선 배치", () => {
     expect(headings).toHaveLength(1);
     expect((headings[0].textContent ?? "").length).toBeLessThanOrEqual(10);
   });
-  it("장르 바로가기는 그림 한 줄로 두고 보조 도구를 열거나 닫아도 전체 장르로 갈 수 있다", () => {
+  it("장르 바로가기는 접힘 영역 안에 그림 한 줄로 두고 보조 도구를 열거나 닫아도 전체 장르로 갈 수 있다", () => {
     page();
     const disclosure = screen.getByText("탐색 도구").closest("details");
-    if (!disclosure) throw new Error("탐색 도구 접기가 없습니다.");
-    const genres = screen.getByRole("navigation", { name: "장르로 바로 찾기" });
+    const genreDisclosure = screen.getByText("장르별로 찾기").closest("details");
+    if (!disclosure || !genreDisclosure) throw new Error("탐색 도구 또는 장르 접기가 없습니다.");
     expect(disclosure.open).toBe(false);
-    expect(genres.closest("details")).toBeNull();
-    expect(genres.closest(".discover-hub-hero")).not.toBeNull();
+    expect(genreDisclosure.open).toBe(false);
+    expect(screen.queryByRole("navigation", { name: "장르로 바로 찾기" })).toBeNull();
+    genreDisclosure.open = true;
+    fireEvent(genreDisclosure, new Event("toggle"));
+    const genres = screen.getByRole("navigation", { name: "장르로 바로 찾기" });
+    expect(genres.closest("details")).toBe(genreDisclosure);
+    expect(genres.closest(".discover-hub-hero")).toBeNull();
     const pictures = within(genres).getByRole("group", { name: "장르" });
     expect(within(pictures).getAllByRole("link")).toHaveLength(4);
     for (const link of within(pictures).getAllByRole("link")) {
@@ -285,12 +290,12 @@ describe("탐색 허브 작품 우선 배치", () => {
       ["소개·소리·숫자", null],
     ]);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    expect(container.querySelectorAll('.discover-hub-hero [data-slot="genre-pictures"]')).toHaveLength(1);
-    expect(container.querySelector('details [data-slot="genre-pictures"]')).toBeNull();
+    expect(container.querySelectorAll('.discover-hub-hero [data-slot="genre-pictures"]')).toHaveLength(0);
+    expect(screen.getByText("장르별로 찾기").closest("details")?.open).toBe(false);
     expect(screen.getByText("탐색 도구").closest("details")?.open).toBe(false);
     expect(container.querySelector(".discover-hub-genres")).toBeNull();
-    // 찾을 말을 적으면 검색 단추가 나온다.
-    expect(screen.queryByRole("button", { name: "작품 검색" })).toBeNull();
+    // 1차 검색 행동 단추는 첫 화면에 바로 보인다.
+    expect(screen.getByRole("button", { name: "작품 검색" }).closest("details")).toBeNull();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "달" } });
     expect(screen.getByRole("button", { name: "작품 검색" }).closest("details")).toBeNull();
   });

@@ -1,4 +1,6 @@
-import type { Object3D } from "three";
+import { Vector3, type Object3D } from "three";
+
+import { resolveStudioBg3dCameraUpVector } from "./studio-bg3d-camera-orientation";
 
 import {
   readStudioBg3dObjectWorldBounds,
@@ -29,7 +31,7 @@ export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
   | "effectiveSelectedSharedCharacterElementId" | "effectiveSelectedSharedCharacter" | "selectedIds"
   | "selectedCustomModel" | "selectedPrimitive" | "captureRef" | "primitiveObjectsRef"
   | "viewportApiRef" | "sceneBaseDocument" | "updateCameraLens"
->;
+> & { readonly cutCopy?: import("../workspace/shared-3d-insert-contract").StudioBg3dCutCopy | null };
 type Host = StageCameraHost;
 type SubjectObjects = Pick<Host, "captureRef" | "primitiveObjectsRef">;
 type LinkedActor = NonNullable<Subject["linked"]>;
@@ -73,6 +75,22 @@ export function measureSubject(h: Host, subject: Subject, withHead = false, with
 }
 
 type Measurement = NonNullable<ReturnType<typeof measureSubject>>;
+
+/** 원근 화면에서는 카메라에서 먼 인물일수록 화면 가운데에 더 가깝게 보인다. */
+export function stageActorsReversed(a: Vec3, b: Vec3, view?: Partial<StudioBg3dCameraSettings>) {
+  if (!view?.position || !view.target) return b[0] < a[0];
+  const camera = new Vector3().fromArray(view.position);
+  const forward = new Vector3().fromArray(view.target).sub(camera);
+  const right = new Vector3().crossVectors(forward, new Vector3().fromArray(resolveStudioBg3dCameraUpVector({
+    position: view.position, target: view.target, up: view.up,
+  })));
+  const leftPoint = new Vector3().fromArray(a).sub(camera);
+  const rightPoint = new Vector3().fromArray(b).sub(camera);
+  const ax = right.dot(leftPoint), bx = right.dot(rightPoint);
+  const az = forward.dot(leftPoint), bz = forward.dot(rightPoint);
+  // 렌즈 이동과 배율은 두 사람에게 공통이다. 카메라 뒤쪽이나 직교 투영에서는 깊이로 나누지 않는다.
+  return view.projection !== "orthographic" && az > 0 && bz > 0 ? bx * az < ax * bz : bx < ax;
+}
 
 function dialogueFrame(a: Measurement, b: Measurement, camera: Vec3) {
   const dx = b.base[0] - a.base[0];
@@ -144,6 +162,12 @@ function initialCamera() {
   return camera;
 }
 
+/** 촬영 안전 프레임을 기준으로 담는다. 명시적인 화면 맞춤(null)도 원본보다 우선한다. */
+export function stageFramingAspectRatio(h: Pick<Host, "sceneBaseDocument" | "cutCopy">) {
+  return h.cutCopy?.previewAspectRatio === undefined
+    ? h.sceneBaseDocument?.output?.exportAspectRatio ?? null : h.cutCopy.previewAspectRatio;
+}
+
 export function readStageCameraComposition(h: Host) {
   const framing = h.viewportApiRef?.current?.readFramingState?.();
   if (h.viewportApiRef && !framing) return null;
@@ -153,7 +177,7 @@ export function readStageCameraComposition(h: Host) {
       bounds,
       viewportAspect: framing?.viewportAspect ?? 1,
       ...(framing?.orthographicFrustumAtZoomOne ? { orthographicFrustumAtZoomOne: framing.orthographicFrustumAtZoomOne } : {}),
-      exportAspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
+      exportAspectRatio: stageFramingAspectRatio(h),
       padding,
       minimumRadius: 0.02,
     });

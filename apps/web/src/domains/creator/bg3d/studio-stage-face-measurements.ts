@@ -36,12 +36,13 @@ const fits = {
 } as const satisfies Record<WebtoonStageActor, FaceFit>;
 
 // 얼굴을 계측한 22명의 두 해상도만 연결한다. 별칭이나 비슷한 뼈대만으로는 적용하지 않는다.
-const models = new Map<string, { readonly fit: FaceFit; readonly vertices: number }>();
+const models = new Map<string, { readonly fit: FaceFit; readonly vertices: number; readonly hasBrows: boolean }>();
 for (const id of Object.keys(fits) as WebtoonStageActor[]) {
   const source = illustrated[id];
   const fit = fits[id];
-  models.set("sha256:" + source.desktop.sha256, { fit, vertices: fit.counts[0] });
-  models.set("sha256:" + source.mobile.sha256, { fit, vertices: fit.counts[1] });
+  const hasBrows = fit.brow[7] > 0 || fit.brow[8] > 0;
+  models.set("sha256:" + source.desktop.sha256, { fit, hasBrows, vertices: fit.counts[0] });
+  models.set("sha256:" + source.mobile.sha256, { fit, hasBrows, vertices: fit.counts[1] });
 }
 
 export function stageFaceMeasurements(verifiedHash: string) {

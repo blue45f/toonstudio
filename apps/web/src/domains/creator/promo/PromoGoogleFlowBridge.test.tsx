@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { GOOGLE_VIDS_URL } from "@/shared/audio/google-vids-atelier-pack";
 import { GOOGLE_FLOW_MAX_VIDEO_BYTES, GOOGLE_FLOW_URL } from "./google-flow-bridge";
 import { PromoGoogleFlowBridge } from "./PromoGoogleFlowBridge";
 import { emptyPromoProject, type PromoPanel, type PromoProject } from "./promo-model";
@@ -87,6 +88,30 @@ describe("PromoGoogleFlowBridge", () => {
     expect(flowLink.getAttribute("target")).toBe("_blank");
     expect(flowLink.getAttribute("rel")).toBe("noopener noreferrer");
     expect(flowLink.className).toContain("min-h-11");
+
+    // External Google Vids link uses https://vids.new, strict security attributes, and >= 44px hit target
+    const vidsLink = within(root).getByRole("link", { name: /Google Vids 열기/u });
+    expect(vidsLink.getAttribute("href")).toBe("https://vids.new");
+    expect(vidsLink.getAttribute("href")).toBe(GOOGLE_VIDS_URL);
+    expect(vidsLink.getAttribute("target")).toBe("_blank");
+    expect(vidsLink.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(vidsLink.className).toContain("min-h-11");
+    expect(root.textContent).toContain("Google Vids에서 파일 > 다운로드 > MP4(.mp4)로 내려받은 영상도 바로 가져와 자막·콘티 컷에 연결할 수 있어요.");
+
+    // Folded Google Vids sample dock starts closed with zero eager <video>/<audio> and mounts on click
+    const sampleFold = within(root).getByTestId("promo-google-vids-sample-fold") as HTMLDetailsElement;
+    expect(sampleFold.open).toBe(false);
+    expect(sampleFold.querySelector("video")).toBeNull();
+    expect(sampleFold.querySelector("audio")).toBeNull();
+    fireEvent.click(within(sampleFold).getByRole("button", { name: /10초 미리보기 재생/u }));
+    const sampleVideo = sampleFold.querySelector("video");
+    expect(sampleVideo?.getAttribute("preload")).toBe("none");
+    expect(sampleVideo?.getAttribute("src")).toBe("/brand/google-vids-walkthroughs/vids-promo-trailer-cut.mp4");
+    expect(sampleVideo?.querySelectorAll("track")).toHaveLength(2);
+    fireEvent.click(within(sampleFold).getByRole("button", { name: /작업 집중 배경음 열기/u }));
+    const sampleAudio = sampleFold.querySelector("audio");
+    expect(sampleAudio?.getAttribute("preload")).toBe("none");
+    expect(sampleAudio?.getAttribute("src")).toBe("/audio/google-vids-lyria/lyria-trailer-opening-pulse.mp3");
 
     // 현재 모델과 장면별 제작 프롬프트를 표시한다.
     expect(screen.getByTestId("flow-bridge-models").textContent).toContain("Omni Flash 1.2 · Veo 3.1 Lite · Nano Banana 3");

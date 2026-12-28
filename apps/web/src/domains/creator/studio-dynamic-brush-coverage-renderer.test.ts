@@ -750,4 +750,36 @@ describe("studio dynamic brush soft-falloff linear-accumulation tone", () => {
     expect(second).toEqual({ status: "rejected", reason: "invalid-mark" });
     clearStudioDynamicCoverageCommittedCache();
   });
+
+  it("deduplicates candidate raster scales cleanly across boundary physical transforms", () => {
+    clearStudioDynamicCoverageCommittedCache();
+    for (const [physicalScale, expectedScale] of [
+      [0.5, 1],
+      [1, 1],
+      [1 + 1e-10, 1 + 1e-10],
+      [2, 2],
+      [2.5, 2.5],
+      [4, 4],
+      [8, 4],
+    ] as const) {
+      const destination = new RecordingDestination();
+      destination._context.getTransform = () => ({
+        a: physicalScale,
+        b: 0,
+        c: 0,
+        d: physicalScale,
+        e: 0,
+        f: 0,
+      }) as DOMMatrix;
+      const result = renderStudioDynamicBrushCoverage(destination, [mark({ x: 64, y: 64 })], {
+        activeDraft: true,
+        opacity: 1,
+        surfaceFactory: surfaceFactory([]),
+      });
+      expect(result).toMatchObject({ status: "rendered", scale: expectedScale });
+    }
+    disposeStudioDynamicCoverageCommittedCache();
+    disposeStudioDynamicCoverageCommittedCache();
+    expect(studioDynamicCoverageCommittedCacheStats()).toEqual({ bytes: 0, entries: 0, tiles: 0 });
+  });
 });

@@ -12,125 +12,62 @@ import {
   isCreatorAssetReportReason,
   normalizeCreatorAssetTags,
 } from "@toonstudio/contracts/creator-asset-contract";
-import { creatorAssetReports, creatorAssets, db, users } from "../../platform/database";
 import { escapeLikePattern } from "../../modules/community/sql-like";
 import {
-  assertCreatorAssetPersistedIntegrity,
   inspectCreatorAssetPayload,
   inspectCreatorAssetPreviewDataUrl,
   resolveCreatorAssetPreviewForResponse,
 } from "../../modules/creator/creator-asset-image";
-
 import {
   authorOf,
   clampText,
   excludeTestUserId,
   normalizeMultiline,
   postgresErrorCode,
-  QA_USER_ID_PREFIX,
   safeDate,
 } from "../../modules/creator/shared";
+import { creatorAssetReports, creatorAssets, db, users } from "../../platform/database";
 
+import {
+  ASSET_KINDS,
+  MAX_ASSET_ATTRIBUTION,
+  MAX_ASSET_DESCRIPTION,
+  MAX_ASSET_MODERATION_NOTE,
+  MAX_ASSET_NAME,
+  MAX_ASSET_REPORT_DETAILS,
+  bumpAssetDownloads,
+  creatorAssetModerationStatusOf,
+  creatorAssetReportStatusOf,
+  getSharedAssetContent,
+  type CreatorAssetCatalogPage,
+  type CreatorAssetModerationQueueItem,
+  type CreatorSharedAsset,
+  type CreatorSharedAssetCatalogItem,
+  type CreatorSharedAssetContent,
+  type CreatorSharedAssetSummary,
+  type SharedAssetListOptions,
+} from "./shared-assets-projection";
 import { sharedAssetCatalogOrder } from "./shared-assets-query-order";
 
-import type { CreatorAuthor } from "../../modules/creator/works-contract";
 import type {
-  CreatorAssetCatalogSort,
-  CreatorAssetLicenseId,
   CreatorAssetModerationStatus,
   CreatorAssetReportReason,
 } from "@toonstudio/contracts/creator-asset-contract";
 import type { SQL } from "drizzle-orm";
 
-// ── 공유 에셋(회원이 사이트에 올려 모두가 재사용) ──────────────────────
-export const MAX_ASSET_NAME = 60;
-const MAX_ASSET_DESCRIPTION = 500;
-const MAX_ASSET_ATTRIBUTION = 160;
-const MAX_ASSET_REPORT_DETAILS = 500;
-const MAX_ASSET_MODERATION_NOTE = 500;
-const ASSET_KINDS = new Set(["image", "sticker", "vrm_pose"]);
-
-export interface CreatorSharedAssetSummary {
-  id: string;
-  name: string;
-  description: string;
-  tags: string[];
-  width: number;
-  height: number;
-  kind: string;
-  license: CreatorAssetLicenseId;
-  licenseLabel: string;
-  licenseUrl: string | null;
-  attributionRequired: boolean;
-  commercialUse: boolean;
-  attributionText: string;
-  containsAi: boolean;
-  moderationStatus: CreatorAssetModerationStatus;
-  reportCount: number;
-  downloads: number;
-  author: CreatorAuthor;
-  isOwner: boolean;
-  createdAt: string;
-}
-
-/** Legacy/full-content projection kept for the VRM shared-pose library. */
-export interface CreatorSharedAsset extends CreatorSharedAssetSummary {
-  dataUrl: string;
-}
-
-/** Bounded catalog projection. The original data URL is deliberately absent. */
-export interface CreatorSharedAssetCatalogItem extends CreatorSharedAssetSummary {
-  previewDataUrl: string;
-  previewWidth: number;
-  previewHeight: number;
-  previewAvailable: boolean;
-}
-
-export interface CreatorSharedAssetContent {
-  id: string;
-  dataUrl: string;
-  width: number;
-  height: number;
-  kind: string;
-  mimeType: string;
-  byteSize: number;
-  contentHash: string;
-}
-
-export interface CreatorAssetCatalogPage {
-  items: CreatorSharedAssetCatalogItem[];
-  limit: number;
-  offset: number;
-  hasMore: boolean;
-  nextOffset: number | null;
-}
-
-export interface CreatorAssetModerationQueueItem {
-  reportId: string;
-  reason: CreatorAssetReportReason;
-  details: string;
-  reportStatus: "open" | "resolved" | "dismissed";
-  reportedAt: string;
-  reporter: CreatorAuthor;
-  asset: CreatorSharedAssetCatalogItem;
-}
-
-
-interface SharedAssetListOptions {
-  limit?: number;
-  offset?: number;
-  mineUserId?: string; // 지정 시 해당 회원이 올린 것만(내 공유 목록)
-  viewerId?: string;
-  search?: string;
-  tag?: string;
-  license?: string;
-  kind?: string;
-  sort?: CreatorAssetCatalogSort;
-}
-
-function creatorAssetModerationStatusOf(value: unknown): CreatorAssetModerationStatus {
-  return value === "published" || value === "rejected" ? value : "under_review";
-}
+export {
+  MAX_ASSET_NAME,
+  bumpAssetDownloads,
+  getSharedAssetContent,
+};
+export type {
+  CreatorAssetCatalogPage,
+  CreatorAssetModerationQueueItem,
+  CreatorSharedAsset,
+  CreatorSharedAssetCatalogItem,
+  CreatorSharedAssetContent,
+  CreatorSharedAssetSummary,
+};
 
 function sharedAssetQueryParts(opts: SharedAssetListOptions): { wheres: SQL[]; order: SQL[] } {
   const wheres: SQL[] = [eq(creatorAssets.hidden, false)];
@@ -572,10 +509,6 @@ export async function reportSharedAsset(
   }
 }
 
-function creatorAssetReportStatusOf(value: unknown): "open" | "resolved" | "dismissed" {
-  return value === "resolved" || value === "dismissed" ? value : "open";
-}
-
 export async function listAssetModerationQueue(opts: {
   limit?: number;
   offset?: number;
@@ -721,86 +654,6 @@ export async function moderateSharedAsset(
   });
   if (!updated) throw new Error("검수할 소재를 찾지 못했어요.");
   return { updated: true, status };
-}
-
-/**
- * Resolve one original only after applying the same public-catalog visibility rule, while still
- * allowing its owner and an authenticated moderator to inspect a non-public item. This read is
- * deliberately side-effect free: only a successful canvas insertion calls the authenticated
- * `/use` endpoint, so retries and moderation inspection cannot inflate popularity.
- */
-export async function getSharedAssetContent(
-  id: string,
-  viewerId?: string,
-  reviewerAccess = false
-): Promise<CreatorSharedAssetContent> {
-  const [asset] = await db
-    .select({
-      id: creatorAssets.id,
-      ownerId: creatorAssets.userId,
-      dataUrl: creatorAssets.dataUrl,
-      width: creatorAssets.width,
-      height: creatorAssets.height,
-      kind: creatorAssets.kind,
-      mimeType: creatorAssets.mimeType,
-      byteSize: creatorAssets.byteSize,
-      contentHash: creatorAssets.contentHash,
-      hidden: creatorAssets.hidden,
-      moderationStatus: creatorAssets.moderationStatus,
-      rightsConfirmedAt: creatorAssets.rightsConfirmedAt,
-    })
-    .from(creatorAssets)
-    .where(eq(creatorAssets.id, id))
-    .limit(1);
-  const ownerAccess = Boolean(viewerId && viewerId === asset?.ownerId);
-  const publicAccess = Boolean(
-    asset &&
-    !asset.hidden &&
-    asset.moderationStatus === "published" &&
-    asset.rightsConfirmedAt &&
-    !asset.ownerId.startsWith(QA_USER_ID_PREFIX)
-  );
-  if (!asset || (!ownerAccess && !reviewerAccess && !publicAccess)) {
-    throw new Error("사용할 수 있는 공개 소재를 찾지 못했어요.");
-  }
-  // Re-inspect persisted bytes at the response boundary. A legacy row or direct DB mutation with
-  // a disguised MIME, corrupt dimensions, or malformed VRM fragment therefore fails closed.
-  const inspected = inspectCreatorAssetPayload(
-    asset.dataUrl,
-    asset.kind,
-    asset.width,
-    asset.height
-  );
-  assertCreatorAssetPersistedIntegrity(inspected, {
-    mimeType: asset.mimeType,
-    byteSize: asset.byteSize,
-    contentHash: asset.contentHash,
-  });
-  return {
-    id: asset.id,
-    dataUrl: inspected.dataUrl,
-    width: inspected.width,
-    height: inspected.height,
-    kind: asset.kind,
-    mimeType: inspected.mimeType,
-    byteSize: inspected.byteSize,
-    contentHash: inspected.sha256,
-  };
-}
-
-export async function bumpAssetDownloads(id: string): Promise<void> {
-  await db
-    .update(creatorAssets)
-    .set({ downloads: sql`${creatorAssets.downloads} + 1` })
-    .where(
-      and(
-        eq(creatorAssets.id, id),
-        eq(creatorAssets.hidden, false),
-        eq(creatorAssets.moderationStatus, "published"),
-        isNotNull(creatorAssets.rightsConfirmedAt),
-        excludeTestUserId(creatorAssets.userId)
-      )
-    );
 }
 
 // ═══════════════════════════════════════════════════════════════════

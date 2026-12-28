@@ -304,20 +304,21 @@ export function StudioToolHintPreferencesProvider({
     globalThis.addEventListener("blur", onWindowBlur);
     globalThis.document?.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      globalThis.removeEventListener("keydown", onKeyDown);
-      globalThis.removeEventListener("pointerdown", onPointerDown, passiveCapture);
-      globalThis.removeEventListener("pointermove", onPointerMove, passiveCapture);
-      globalThis.removeEventListener("pointerup", onPointerEnd, passiveCapture);
-      globalThis.removeEventListener("pointercancel", onPointerEnd, passiveCapture);
-      globalThis.removeEventListener("pointerover", onPointerOver, passiveCapture);
-      globalThis.removeEventListener("focusin", onFocusIn, passiveCapture);
-      globalThis.removeEventListener("wheel", suppressPassivePointerHints, passiveCapture);
-      globalThis.removeEventListener("scroll", suppressPassivePointerHints, passiveCapture);
-      globalThis.removeEventListener("dragstart", onDragStart, passiveCapture);
-      globalThis.removeEventListener("blur", onWindowBlur);
+      if (typeof globalThis.removeEventListener === "function") {
+        globalThis.removeEventListener("keydown", onKeyDown);
+        globalThis.removeEventListener("pointerdown", onPointerDown, passiveCapture);
+        globalThis.removeEventListener("pointermove", onPointerMove, passiveCapture);
+        globalThis.removeEventListener("pointerup", onPointerEnd, passiveCapture);
+        globalThis.removeEventListener("pointercancel", onPointerEnd, passiveCapture);
+        globalThis.removeEventListener("pointerover", onPointerOver, passiveCapture);
+        globalThis.removeEventListener("focusin", onFocusIn, passiveCapture);
+        globalThis.removeEventListener("wheel", suppressPassivePointerHints, passiveCapture);
+        globalThis.removeEventListener("scroll", suppressPassivePointerHints, passiveCapture);
+        globalThis.removeEventListener("dragstart", onDragStart, passiveCapture);
+        globalThis.removeEventListener("blur", onWindowBlur);
+      }
       globalThis.document?.removeEventListener("visibilitychange", onVisibilityChange);
-      interaction.reset();
-      clearPointerSuppression();
+      interaction.reset(); clearPointerSuppression();
     };
   }, [coordinator, interaction]);
 
@@ -395,9 +396,8 @@ function armPointerSuppression(hintId: string, x: number, y: number) {
     clearPointerSuppression();
   }
   const passiveCapture = { capture: true, passive: true } as const;
-  globalThis.addEventListener("pointermove", onPointerMove, passiveCapture);
-  clearPointerSuppressionListener = () =>
-    globalThis.removeEventListener("pointermove", onPointerMove, passiveCapture);
+  if (typeof globalThis.addEventListener === "function") globalThis.addEventListener("pointermove", onPointerMove, passiveCapture);
+  clearPointerSuppressionListener = () => { if (typeof globalThis.removeEventListener === "function") globalThis.removeEventListener("pointermove", onPointerMove, passiveCapture); };
 }
 
 function hideRenderedToolHintElement(hintId: string | null) {
@@ -1133,11 +1133,8 @@ export function StudioToolHintTarget({
 
     return () => {
       globalThis.cancelAnimationFrame?.(frame);
-      globalThis.removeEventListener("resize", updatePosition);
-      globalThis.removeEventListener("orientationchange", updatePosition);
-      globalThis.removeEventListener("scroll", updatePosition, true);
-      visualViewport?.removeEventListener("resize", updatePosition);
-      visualViewport?.removeEventListener("scroll", updatePosition);
+      if (typeof globalThis.removeEventListener === "function") { globalThis.removeEventListener("resize", updatePosition); globalThis.removeEventListener("orientationchange", updatePosition); globalThis.removeEventListener("scroll", updatePosition, true); }
+      visualViewport?.removeEventListener("resize", updatePosition); visualViewport?.removeEventListener("scroll", updatePosition);
       anchorObserver?.disconnect();
     };
   }, [coordinator, interaction, open, tipId]);

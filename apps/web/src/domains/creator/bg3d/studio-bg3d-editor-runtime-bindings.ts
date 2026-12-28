@@ -193,12 +193,12 @@ export {
 export {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
+export { collectDeviceSignals, type BrowserNavigatorCapabilities } from "./studio-bg3d-browser-device-signals";
 export {
   acquireStudioBg3dCaptureAdapterAfterViewTransition,
   CAMERA_PRESETS,
   canonicalSceneDocument,
   captureStudioBg3dRaster,
-  collectDeviceSignals,
   createStudioBg3dHistorySnapshot,
   createStudioBg3dShotId,
   degToRad,
@@ -218,7 +218,6 @@ export {
   studioBg3dHistoryDocumentAtView,
   studioBg3dMagicCaptureCompatibilityMessage,
   waitForStudioBg3dPaintFrame,
-  type BrowserNavigatorCapabilities,
   type StudioBg3dHistorySnapshot,
 } from "./studio-bg3d-editor-derivations";
 export { createStudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";

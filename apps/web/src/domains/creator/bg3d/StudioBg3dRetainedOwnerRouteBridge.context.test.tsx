@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { useContext, useLayoutEffect, useMemo, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { StudioGeneratedModelContext, type StudioGeneratedModelBridge } from "../ai/studio-generated-3d-product-bridge";
 import { useStudioMutationAuthorityRuntime } from "../studio-cuttoon-editor/runtime/useStudioMutationAuthorityRuntime";
 import {
   StudioDocumentLayoutContext,
@@ -29,6 +30,7 @@ import { StudioBg3dRetainedOwnerRouteBridge } from "./StudioBg3dRetainedOwnerRou
 type MutationRuntime = ReturnType<typeof useStudioMutationAuthorityRuntime>;
 
 interface Observation {
+  readonly modelBridge: StudioGeneratedModelBridge | null;
   readonly authority: StudioLocalToolImportAuthority | null;
   readonly layout: StudioDocumentLayoutRuntime | null;
   readonly runtime: StudioDocumentRuntimeLifecycle | null;
@@ -75,6 +77,7 @@ function RetainedConsumer({
   readonly onObservation: (observation: Observation) => void;
   readonly onMount: () => void;
 }) {
+  const modelBridge = useContext(StudioGeneratedModelContext);
   const authority = useContext(StudioLocalToolImportAuthorityContext);
   const layout = useContext(StudioDocumentLayoutContext);
   const runtime = useContext(StudioDocumentRuntimeContext);
@@ -85,8 +88,8 @@ function RetainedConsumer({
 
   useLayoutEffect(onMount, [onMount]);
   useLayoutEffect(() => {
-    onObservation({ authority, layout, runtime, instance: instance.current, open });
-  }, [authority, layout, runtime, onObservation, open]);
+    onObservation({ authority, layout, modelBridge, runtime, instance: instance.current, open });
+  }, [authority, layout, modelBridge, runtime, onObservation, open]);
   useLayoutEffect(() => {
     if (!open) onWebXrCleanupPendingChange?.(true);
   }, [open, onWebXrCleanupPendingChange]);
@@ -101,6 +104,7 @@ function RetainedConsumer({
 }
 
 interface FixtureProps {
+  readonly modelBridge?: StudioGeneratedModelBridge;
   readonly attached?: boolean;
   readonly locked?: boolean;
   readonly actor?: string;
@@ -112,6 +116,7 @@ interface FixtureProps {
 }
 
 function CanonicalRoute({
+  modelBridge,
   locked = false,
   actor = "actor-a",
   layout = layoutA,
@@ -140,10 +145,12 @@ function CanonicalRoute({
     <StudioDocumentRuntimeContext.Provider value={runtime}>
       <StudioDocumentLayoutContext.Provider value={layout}>
         <StudioLocalToolImportAuthorityContext.Provider value={authority}>
-          <StudioBg3dRetainedOwnerRouteBridge
-            open
-            element={<RetainedConsumer open onObservation={onObservation} onMount={onMount} />}
-          />
+          <StudioGeneratedModelContext.Provider value={modelBridge ?? null}>
+            <StudioBg3dRetainedOwnerRouteBridge
+              open
+              element={<RetainedConsumer open onObservation={onObservation} onMount={onMount} />}
+            />
+          </StudioGeneratedModelContext.Provider>
         </StudioLocalToolImportAuthorityContext.Provider>
       </StudioDocumentLayoutContext.Provider>
     </StudioDocumentRuntimeContext.Provider>
@@ -175,6 +182,24 @@ afterEach(() => {
 });
 
 describe("BG3D retained Host의 실제 route Context 보존", () => {
+  it("원고의 모델 요청을 독립 렌더러로 전달하고 닫는 즉시 연결을 끊는다", () => {
+    const { observations, props } = createFixture();
+    const bridge: StudioGeneratedModelBridge = { scope: "page", incoming: null, begin: () => false, finish: vi.fn() };
+    const view = render(<RouteAndHost {...props} modelBridge={bridge} />);
+    expect(latest(observations).modelBridge).toBe(bridge);
+    const updated: StudioGeneratedModelBridge = {
+      ...bridge, incoming: {
+        scope: "page", ownerId: null, origin: "user-file", controller: new AbortController(),
+        file: new File(["model"], "model.glb"), placement: { classification: "prop", heightMeters: 1 },
+      },
+    };
+    view.rerender(<RouteAndHost {...props} modelBridge={updated} />);
+    expect(latest(observations).modelBridge?.incoming).toBe(updated.incoming);
+    view.rerender(<RouteAndHost {...props} attached={false} />);
+    expect(latest(observations).modelBridge).toBeNull();
+    expect(props.onMount).toHaveBeenCalledOnce();
+  });
+
   it("Provider 밖 Host에도 정본 문서와 원래 mutation 함수가 전달된다", () => {
     const { observations, mutations, props } = createFixture();
     const view = render(<RouteAndHost {...props} />);

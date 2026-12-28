@@ -223,7 +223,9 @@ export function useBrushMenuAndSceneAdmissionSlice({
     reason: import("../../brush/StudioBrushLibrarySheet").StudioBrushCatalogCloseReason
   ) {
     runStudioCloseBuiltInBrushCatalog({
-      reason, returnTarget: brushCatalogSession?.trigger,
+      reason,
+      returnTarget: brushCatalogSession?.trigger,
+      fallbackPaletteId: brushCatalogSession?.fallbackPaletteId ?? null,
       clearBrushCatalogSession: () => setBrushCatalogSession(null),
       suppressNextToolHintFocus: suppressNextStudioToolHintFocus,
     });
@@ -536,6 +538,7 @@ export function useBrushMenuAndSceneAdmissionSlice({
     mannequinPoserOpen,
     poserVrmOpen,
     routedSurface: studioRoute.surface,
+    documentRoute: studioRoute.documentWorkspace !== null,
   });
   const admittedBg3dOpen = interactiveThreeDSurfaceAdmission.bg3dOpen;
   const admittedCharacterShaperOpen = interactiveThreeDSurfaceAdmission.characterShaperOpen;

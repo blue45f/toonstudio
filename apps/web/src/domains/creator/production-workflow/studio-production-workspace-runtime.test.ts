@@ -5,7 +5,7 @@ import {
   createDemoProductionWorkspace, createEmptyProductionWorkspace,
   createStudioProductionClientId, createStudioProductionWorkspaceInvalidation,
   createStudioProductionWorkspaceRepository, isStudioProductionScopeKey,
-  MAX_PRODUCTION_VERSION_SNAPSHOTS,
+  MAX_PRODUCTION_VERSION_SNAPSHOTS, MAX_SLIDES, MAX_TITLE_LENGTH,
   parseProductionWorkspace, parseStudioProductionWorkspaceInvalidation,
   prependProductionVersionSnapshot,
   productionWorkspaceHasContent, projectProductionWorkspaceMutation,
@@ -289,5 +289,10 @@ describe("saved review task locators", () => {
       expect(() => parseProductionWorkspace(stored({ versions: [{ id: "v1", name: "Invalid", createdAt: NOW,
         tasks: [{ ...task, reviewRef: invalid }], reviews: [] }] }), SCOPE)).toThrow();
     }
+  });
+
+  it("exports bounded title and slide limits matching parser validation", () => {
+    expect(MAX_TITLE_LENGTH).toBe(240);
+    expect(MAX_SLIDES).toBe(200);
   });
 });

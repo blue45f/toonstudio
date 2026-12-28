@@ -14,6 +14,7 @@ import { JobTile } from "./JobTile";
 import { CollaborationQuickMatchStrip } from "./CollaborationQuickMatchStrip";
 import { CollaborationTopicSubteamHuddleSuite } from "./CollaborationTopicSubteamHuddleSuite";
 import { CollaborationVisualHeroStrip } from "./CollaborationVisualHeroStrip";
+import { CollaborationWorkflowCards } from "./CollaborationWorkflowCards";
 import { MmorpgRecruitmentPlazaPanel } from "./hiring/MmorpgRecruitmentPlazaPanel";
 import { StudioSecurityRbacPanel } from "./StudioSecurityRbacPanel";
 import {
@@ -327,6 +328,12 @@ export function CollaborationBoardPage() {
     />
     {isPlazaView ? <p className="mb-0 mt-3 text-sm text-fg-2 [word-break:keep-all]">{bt("대화는 광장 전체 또는 공고에 공개돼요.", "Messages are visible to the whole plaza or the listing.")}</p> : null}
     {isPlazaView ? null : <CollaborationVisualHeroStrip variant="board" activeFilterCount={activeFilterCount} />}
+    {isPlazaView ? null : (
+      <CollaborationWorkflowCards
+        activeCategoryType={activeCategory?.type}
+        onChooseCategory={chooseCategory}
+      />
+    )}
     <section id="collaboration-results" className="mt-6 scroll-mt-24" aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
       <div id={VIEW_SWITCH_ID} style={VIEW_SWITCH_STYLE} className={`border-b border-transparent ${VIEW_SWITCH_SCROLL_MARGIN}`}>
         <MoreMenu label={bt("공고 보기", "Browse")} text={viewText} items={viewItems} className="h-11!" />
@@ -407,19 +414,25 @@ export function CollaborationBoardPage() {
         {COLLABORATION_ADVANCED_SUITES.map((suite) => suite.id === "recruitment-plaza" ? renderPlazaSuiteRow(suite) : renderSuiteDisclosure(suite))}
       </div>
     </section>
-    <section className="mt-10 border-t border-line pt-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold text-fg [word-break:keep-all]">{bt("다음 작업", "Next steps")}</h2>
-        <p className="text-xs text-fg-3 [word-break:keep-all]">{bt("합의 후 작업실과 연재 관리로 이어집니다.", "Continue in studio and production.")}</p>
+    <details data-testid="collab-aux-links-disclosure" className="group mt-10 border-t border-line pt-2">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+        <span className="inline-flex items-center gap-2">
+          <span>{bt("다음 작업 · 관련 이동", "Next steps & related pages")}</span>
+          <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">5</span>
+        </span>
+        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <div className="pb-2 pt-3">
+        <p className="m-0 text-xs text-fg-3 [word-break:keep-all]">{bt("합의 후 작업실과 연재 관리로 이어집니다.", "Continue in studio and production.")}</p>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          <Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link>
+          <Link href="/production" className={collabButton}>{bt("연재 관리", "Manage series")}</Link>
+          <Link href="/market" className={collabButton}>{bt("마켓", "Asset market")}</Link>
+          <Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link>
+          <Link href="/opportunities" className={collabButton}>{bt("공모·기회", "Contests")}</Link>
+        </div>
       </div>
-      <div className="mt-4 flex flex-wrap gap-2.5">
-        <Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link>
-        <Link href="/production" className={collabButton}>{bt("연재 관리", "Manage series")}</Link>
-        <Link href="/market" className={collabButton}>{bt("마켓", "Asset market")}</Link>
-        <Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link>
-        <Link href="/opportunities" className={collabButton}>{bt("공모·기회", "Contests")}</Link>
-      </div>
-    </section>
+    </details>
   </Container>;
 }
 function TemplateLinks() {
@@ -555,7 +568,17 @@ function CollaborationResults({
           {data.canModerate && <Link href="/collaborate/moderation" className="inline-flex min-h-11 items-center text-accent underline">{bt("신고 검토", "Review reports")}</Link>}
         </div>
       </div>
-      {data.items.length > 0 ? <CollaborationMarketVisualBar posts={listings} /> : null}
+      {data.items.length > 0 ? (
+        <details data-testid="collab-stats-disclosure" className="group mb-4 border-t border-line pt-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+            <span>{bt("공고 분포 · 조건 요약", "Listing mix summary")}</span>
+            <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="pt-2">
+            <CollaborationMarketVisualBar posts={listings} />
+          </div>
+        </details>
+      ) : null}
       {data.items.length && compare ? (
         <HorizontalScrollRail
           ariaLabel={bt("공고 조건 비교", "Compare post terms")}

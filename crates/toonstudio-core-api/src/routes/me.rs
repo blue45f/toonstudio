@@ -5,16 +5,28 @@ use serde_json::{json, Value};
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::me as pg_me;
+use crate::pg_rw::{PgRwError, PgRwPool};
 use crate::routes::me_validation::{
     empty_creator_role_profile, parse_collection_mutation, parse_merge_input, parse_profile_patch,
     parse_rating_x10, parse_review_tags, parse_review_text, parse_spoiler, parse_title_id,
 };
-use crate::security_middleware::{session_cookie_name, ApiError, RequestContext};
+use crate::security_middleware::{
+    database_unavailable_503, session_cookie_name, ApiError, RequestContext,
+};
 use crate::storage::CoreStorage;
-use crate::storage_domain_types::{CollectionMutationCommand, MeReviewInput};
+use crate::storage_domain_types::{CollectionMutationCommand, MeMergeInput, MeReviewInput};
 use crate::storage_types::StorageError;
 
 const VALID_READ_STATES: [&str; 6] = ["want", "reading", "paused", "hiatus", "done", "dropped"];
+
+pub(super) fn private_no_store_err(mut err: ApiError) -> ApiError {
+    err.headers
+        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
+    err.headers
+        .push(("Cache-Control".into(), "private, no-store, max-age=0".into()));
+    err
+}
 
 pub fn handle(
     req: &HttpRequest,
@@ -22,10 +34,13 @@ pub fn handle(
     config: &ServerConfig,
     storage: &dyn CoreStorage,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if let Some(res) = crate::routes::me_canon_world::handle(req, ctx, storage)? {
+    if let Some(res) = crate::routes::me_canon_world::handle(req, ctx, storage)
+        .map_err(private_no_store_err)?
+    {
         return Ok(Some(res));
     }
-    match (&req.method, req.normalized_lower_path.as_str()) {
+    let path = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
+    match (&req.method, path.as_ref()) {
         (HttpMethod::Get | HttpMethod::Head, "/api/me") => get_me(ctx, storage).map(Some),
         (HttpMethod::Patch, "/api/me/profile") => update_profile(req, ctx, storage).map(Some),
         (HttpMethod::Delete, "/api/me/account") => delete_account(ctx, config, storage).map(Some),
@@ -43,6 +58,119 @@ pub fn handle(
         (HttpMethod::Post, "/api/me/merge") => merge_me(req, ctx, storage).map(Some),
         _ => Ok(None),
     }
+    .map_err(private_no_store_err)
+}
+
+pub fn handle_with_state(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &crate::routes::CoreState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if !state.config.is_pg17_domain_enabled("me") {
+        return handle(req, ctx, &state.config, state.storage.as_ref())
+            .map_err(private_no_store_err);
+    }
+    let pool = state
+        .pg_rw
+        .as_deref()
+        .ok_or_else(|| private_no_store_err(database_unavailable_503("me")))?;
+    handle_pg17(req, ctx, &state.config, pool).map_err(private_no_store_err)
+}
+
+fn handle_pg17(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    config: &ServerConfig,
+    pool: &PgRwPool,
+) -> Result<Option<HttpResponse>, ApiError> {
+    handle_pg17_inner(req, ctx, config, pool).map_err(private_no_store_err)
+}
+
+fn handle_pg17_inner(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    config: &ServerConfig,
+    pool: &PgRwPool,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if let Some(res) = crate::routes::me_canon_world::handle_pg17(req, ctx, pool)? {
+        return Ok(Some(res));
+    }
+    let path = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
+    let res = match (&req.method, path.as_ref()) {
+        (HttpMethod::Get | HttpMethod::Head, "/api/me") => {
+            let uid = require_uid(ctx)?;
+            let snap = pg_me::load_me(pool, uid).map_err(map_pg_rw_error)?;
+            no_store(200, &snap)
+        }
+        (HttpMethod::Patch, "/api/me/profile") => {
+            let uid = require_uid(ctx)?;
+            let body = require_body_obj(req)?;
+            let patch = parse_profile_patch(&body)?;
+            let updated = pg_me::update_profile(pool, uid, patch).map_err(map_pg_rw_error)?;
+            no_store(200, &json!({ "profile": updated }))
+        }
+        (HttpMethod::Delete, "/api/me/account") => {
+            let uid = require_uid(ctx)?;
+            let deleted_at = pg_me::delete_my_account(pool, uid).map_err(map_pg_rw_error)?;
+            let mut out = no_store(200, &json!({ "ok": true, "deletedAt": deleted_at }));
+            out.clear_cookie(session_cookie_name(config), config.is_production());
+            out
+        }
+        (HttpMethod::Post, "/api/me/review") => {
+            let uid = require_uid(ctx)?;
+            let input = parse_review_input(req)?;
+            pg_me::upsert_review(pool, uid, input).map_err(map_pg_rw_error)?;
+            no_store(201, &json!({ "ok": true }))
+        }
+        (HttpMethod::Delete, "/api/me/review") => {
+            let uid = require_uid(ctx)?;
+            let body = require_body_obj(req)?;
+            let title_id = require_title_id(&body)?;
+            pg_me::delete_review(pool, uid, &title_id).map_err(map_pg_rw_error)?;
+            no_store(200, &json!({ "ok": true }))
+        }
+        (HttpMethod::Post, "/api/me/review-like") => {
+            let uid = require_uid(ctx)?;
+            let review_id = parse_review_like_id(req)?;
+            let liked = pg_me::toggle_review_like(pool, uid, &review_id).map_err(map_pg_rw_error)?;
+            no_store(201, &json!({ "ok": true, "liked": liked }))
+        }
+        (HttpMethod::Post, "/api/me/rating") => {
+            let uid = require_uid(ctx)?;
+            let (title_id, val_x10) = parse_rating_input(req)?;
+            pg_me::set_rating(pool, uid, &title_id, val_x10).map_err(map_pg_rw_error)?;
+            no_store(201, &json!({ "ok": true }))
+        }
+        (HttpMethod::Post, "/api/me/read") => {
+            let uid = require_uid(ctx)?;
+            let (title_id, opt_state) = parse_read_input(req)?;
+            pg_me::set_read_state(pool, uid, &title_id, opt_state.as_deref())
+                .map_err(map_pg_rw_error)?;
+            no_store(201, &json!({ "ok": true }))
+        }
+        (HttpMethod::Post, "/api/me/subscription") => {
+            let uid = require_uid(ctx)?;
+            let body = require_body_obj(req)?;
+            let title_id = require_title_id(&body)?;
+            let subscribed =
+                pg_me::toggle_subscription(pool, uid, &title_id).map_err(map_pg_rw_error)?;
+            no_store(201, &json!({ "ok": true, "subscribed": subscribed }))
+        }
+        (HttpMethod::Post, "/api/me/collection") => {
+            let uid = require_uid(ctx)?;
+            let cmd = parse_collection_cmd(req)?;
+            let out = pg_me::mutate_collection(pool, uid, cmd).map_err(map_pg_rw_error)?;
+            no_store(201, &out)
+        }
+        (HttpMethod::Post, "/api/me/merge") => {
+            let uid = require_uid(ctx)?;
+            let parsed = parse_merge_payload(req)?;
+            let out = pg_me::merge_local_state(pool, uid, parsed).map_err(map_pg_rw_error)?;
+            no_store(201, &out)
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some(res))
 }
 
 fn require_uid(ctx: &RequestContext) -> Result<&str, ApiError> {
@@ -77,7 +205,7 @@ fn require_title_id(body: &Value) -> Result<String, ApiError> {
 }
 
 fn map_storage_error(err: StorageError) -> ApiError {
-    match err {
+    let mapped = match err {
         StorageError::NotFound(m) => ApiError::not_found(&m),
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
@@ -88,7 +216,137 @@ fn map_storage_error(err: StorageError) -> ApiError {
         } => ApiError::conflict(&code, &message, details),
         StorageError::Unavailable(m) => ApiError::new(503, json!({ "error": m })),
         other => ApiError::new(500, json!({ "error": other.to_string() })),
+    };
+    private_no_store_err(mapped)
+}
+
+pub(super) fn map_pg_rw_error(err: PgRwError) -> ApiError {
+    let mapped = match err {
+        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
+        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::NotFound(m) => ApiError::not_found(&m),
+        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
+        PgRwError::Conflict {
+            code,
+            message,
+            details,
+        } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
+        PgRwError::RateLimited(m) => ApiError::new(
+            429,
+            json!({
+                "statusCode": 429,
+                "error": "Too Many Requests",
+                "code": "RATE_LIMITED",
+                "message": m,
+            }),
+        ),
+        PgRwError::Unavailable(msg) | PgRwError::InvalidConfig(msg) => {
+            let redacted = crate::pg_tls::redact_pg_error_text(&msg, "");
+            eprintln!(
+                "{}",
+                json!({
+                    "level": "error",
+                    "event": "pg17_me_error",
+                    "message": redacted,
+                })
+            );
+            database_unavailable_503("me")
+        }
+    };
+    private_no_store_err(mapped)
+}
+
+fn parse_review_input(req: &HttpRequest) -> Result<MeReviewInput, ApiError> {
+    let body = require_body_obj(req)?;
+    let title_id = require_title_id(&body)?;
+    let rating_x10 = parse_rating_x10(body.get("rating"))?;
+    let text = parse_review_text(body.get("text"))?;
+    let tags = parse_review_tags(body.get("tags"))?;
+    let spoiler = parse_spoiler(body.get("spoiler"));
+    let created_at = format_iso8601_utc(unix_timestamp_ms());
+    Ok(MeReviewInput {
+        title_id,
+        rating_x10,
+        text,
+        tags,
+        spoiler,
+        created_at,
+    })
+}
+
+fn parse_review_like_id(req: &HttpRequest) -> Result<String, ApiError> {
+    let body = require_body_obj(req)?;
+    let review_id = body
+        .get("reviewId")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    if review_id.is_empty() {
+        return Err(ApiError::bad_request("reviewId 필요"));
     }
+    reject_reserved_market_id(review_id)?;
+    Ok(review_id.to_string())
+}
+
+fn parse_rating_input(req: &HttpRequest) -> Result<(String, Option<i32>), ApiError> {
+    let body = require_body_obj(req)?;
+    let title_id = require_title_id(&body)?;
+    let val_x10 = match body.get("value") {
+        None | Some(Value::Null) => None,
+        Some(v) => Some(parse_rating_x10(Some(v))?),
+    };
+    Ok((title_id, val_x10))
+}
+
+fn parse_read_input(req: &HttpRequest) -> Result<(String, Option<String>), ApiError> {
+    let body = require_body_obj(req)?;
+    let title_id = require_title_id(&body)?;
+    let state = body
+        .get("state")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    let opt_state = if state.is_empty() {
+        None
+    } else if VALID_READ_STATES.contains(&state) {
+        Some(state.to_string())
+    } else {
+        return Err(ApiError::bad_request("잘못된 state"));
+    };
+    Ok((title_id, opt_state))
+}
+
+fn parse_collection_cmd(req: &HttpRequest) -> Result<CollectionMutationCommand, ApiError> {
+    let body = require_body_obj(req)?;
+    let cmd = parse_collection_mutation(&body)?;
+    match &cmd {
+        CollectionMutationCommand::SetItem { title_id, .. }
+        | CollectionMutationCommand::Toggle { title_id, .. } => {
+            reject_reserved_market_id(title_id)?;
+        }
+        CollectionMutationCommand::Create { .. }
+        | CollectionMutationCommand::Rename { .. }
+        | CollectionMutationCommand::Delete { .. } => {}
+    }
+    Ok(cmd)
+}
+
+fn parse_merge_payload(req: &HttpRequest) -> Result<MeMergeInput, ApiError> {
+    let body = require_body_obj(req)?;
+    let parsed = parse_merge_input(&body);
+    for tid in parsed
+        .ratings
+        .iter()
+        .map(|(id, _)| id)
+        .chain(parsed.reads.iter().map(|(id, _)| id))
+        .chain(parsed.subscriptions.iter())
+        .chain(parsed.reviews.iter().map(|r| &r.title_id))
+        .chain(parsed.liked_reviews.iter())
+        .chain(parsed.collections.iter().flat_map(|c| c.title_ids.iter()))
+    {
+        reject_reserved_market_id(tid)?;
+    }
+    Ok(parsed)
 }
 
 fn no_store(status: u16, body: &Value) -> HttpResponse {
@@ -148,25 +406,9 @@ fn upsert_review(
     storage: &dyn CoreStorage,
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
-    let body = require_body_obj(req)?;
-    let title_id = require_title_id(&body)?;
-    let rating_x10 = parse_rating_x10(body.get("rating"))?;
-    let text = parse_review_text(body.get("text"))?;
-    let tags = parse_review_tags(body.get("tags"))?;
-    let spoiler = parse_spoiler(body.get("spoiler"));
-    let now_iso = format_iso8601_utc(unix_timestamp_ms());
+    let input = parse_review_input(req)?;
     storage
-        .upsert_me_review(
-            uid,
-            MeReviewInput {
-                title_id,
-                rating_x10,
-                text,
-                tags,
-                spoiler,
-                created_at: now_iso,
-            },
-        )
+        .upsert_me_review(uid, input)
         .map_err(map_storage_error)?;
     Ok(no_store(201, &json!({ "ok": true })))
 }
@@ -191,18 +433,9 @@ fn toggle_review_like(
     storage: &dyn CoreStorage,
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
-    let body = require_body_obj(req)?;
-    let review_id = body
-        .get("reviewId")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or("");
-    if review_id.is_empty() {
-        return Err(ApiError::bad_request("reviewId 필요"));
-    }
-    reject_reserved_market_id(review_id)?;
+    let review_id = parse_review_like_id(req)?;
     let liked = storage
-        .toggle_me_review_like(uid, review_id)
+        .toggle_me_review_like(uid, &review_id)
         .map_err(map_storage_error)?;
     Ok(no_store(201, &json!({ "ok": true, "liked": liked })))
 }
@@ -213,12 +446,7 @@ fn upsert_rating(
     storage: &dyn CoreStorage,
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
-    let body = require_body_obj(req)?;
-    let title_id = require_title_id(&body)?;
-    let val_x10 = match body.get("value") {
-        None | Some(Value::Null) => None,
-        Some(v) => Some(parse_rating_x10(Some(v))?),
-    };
+    let (title_id, val_x10) = parse_rating_input(req)?;
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     storage
         .upsert_me_rating(uid, &title_id, val_x10, &now_iso)
@@ -232,20 +460,7 @@ fn upsert_read(
     storage: &dyn CoreStorage,
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
-    let body = require_body_obj(req)?;
-    let title_id = require_title_id(&body)?;
-    let state = body
-        .get("state")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .unwrap_or("");
-    let opt_state = if state.is_empty() {
-        None
-    } else if VALID_READ_STATES.contains(&state) {
-        Some(state.to_string())
-    } else {
-        return Err(ApiError::bad_request("잘못된 state"));
-    };
+    let (title_id, opt_state) = parse_read_input(req)?;
     storage
         .upsert_me_read(uid, &title_id, opt_state)
         .map_err(map_storage_error)?;
@@ -275,17 +490,7 @@ fn mutate_collection(
     storage: &dyn CoreStorage,
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
-    let body = require_body_obj(req)?;
-    let cmd = parse_collection_mutation(&body)?;
-    match &cmd {
-        CollectionMutationCommand::SetItem { title_id, .. }
-        | CollectionMutationCommand::Toggle { title_id, .. } => {
-            reject_reserved_market_id(title_id)?;
-        }
-        CollectionMutationCommand::Create { .. }
-        | CollectionMutationCommand::Rename { .. }
-        | CollectionMutationCommand::Delete { .. } => {}
-    }
+    let cmd = parse_collection_cmd(req)?;
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let out = storage
         .mutate_me_collection(uid, cmd, &now_iso)
@@ -299,20 +504,7 @@ fn merge_me(
     storage: &dyn CoreStorage,
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
-    let body = require_body_obj(req)?;
-    let parsed = parse_merge_input(&body);
-    for tid in parsed
-        .ratings
-        .iter()
-        .map(|(id, _)| id)
-        .chain(parsed.reads.iter().map(|(id, _)| id))
-        .chain(parsed.subscriptions.iter())
-        .chain(parsed.reviews.iter().map(|r| &r.title_id))
-        .chain(parsed.liked_reviews.iter())
-        .chain(parsed.collections.iter().flat_map(|c| c.title_ids.iter()))
-    {
-        reject_reserved_market_id(tid)?;
-    }
+    let parsed = parse_merge_payload(req)?;
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let out = storage
         .merge_me_data(uid, parsed, &now_iso)
@@ -465,5 +657,75 @@ mod tests {
         .expect("normal merge ok")
         .expect("handled");
         assert_eq!(ok.status, 201);
+    }
+
+    #[test]
+    fn pg_rw_error_mapper_preserves_conflicts_and_redacts_unavailable() {
+        let canon_conflict = map_pg_rw_error(PgRwError::Conflict {
+            code: Some("canon_revision_conflict".into()),
+            message: "충돌".into(),
+            details: Some(json!({ "latest": { "revision": 2 } })),
+        });
+        assert_eq!(canon_conflict.status, 409);
+        assert_eq!(canon_conflict.body["code"], "canon_revision_conflict");
+        assert_eq!(canon_conflict.body["latest"]["revision"], 2);
+
+        let generic_conflict = map_pg_rw_error(PgRwError::Conflict {
+            code: None,
+            message: "중복".into(),
+            details: None,
+        });
+        assert_eq!(generic_conflict.status, 409);
+        assert_eq!(generic_conflict.body["code"], "CONFLICT");
+
+        let unavail = map_pg_rw_error(PgRwError::Unavailable(
+            "postgres://u:secret@db:5432/app failed".into(),
+        ));
+        assert_eq!(unavail.status, 503);
+        assert_eq!(unavail.body["code"], "DATABASE_UNAVAILABLE");
+        assert_eq!(unavail.body["capability"], "me");
+        assert!(!unavail.body.to_string().contains("secret"));
+        for err in [&canon_conflict, &generic_conflict, &unavail] {
+            assert!(err.headers.iter().any(|(k, v)| {
+                k.eq_ignore_ascii_case("cache-control") && v == "private, no-store, max-age=0"
+            }));
+        }
+    }
+
+    #[test]
+    fn me_attaches_private_no_store_on_4xx_and_collapses_double_slashes() {
+        let (storage, config, ctx) = test_storage_and_ctx();
+        let anon = RequestContext {
+            request_id: "req-me-anon".into(),
+            auth_user: None,
+            auth_source: None,
+        };
+        let (path, normalized_lower_path, raw_query, query) = parse_request_target("/api//me");
+        let get_req = HttpRequest {
+            method: HttpMethod::Get,
+            raw_target: "/api//me".into(),
+            path,
+            normalized_lower_path,
+            raw_query,
+            query,
+            headers: Vec::new(),
+            body: Bytes::new(),
+        };
+        let err = handle(&get_req, &anon, &config, &storage)
+            .map(|_| ())
+            .expect_err("double-slash /api//me must match and return 401");
+        assert_eq!(err.status, 401);
+        assert!(err.headers.iter().any(|(k, v)| {
+            k.eq_ignore_ascii_case("cache-control") && v == "private, no-store, max-age=0"
+        }));
+
+        let bad_req = post_json("/api//me/rating", json!({ "titleId": "" }));
+        let bad_err = handle(&bad_req, &ctx, &config, &storage)
+            .map(|_| ())
+            .expect_err("double-slash /api//me/rating must match and return 400");
+        assert_eq!(bad_err.status, 400);
+        assert!(bad_err.headers.iter().any(|(k, v)| {
+            k.eq_ignore_ascii_case("cache-control") && v == "private, no-store, max-age=0"
+        }));
     }
 }

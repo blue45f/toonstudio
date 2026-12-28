@@ -1,7 +1,8 @@
 "use no memo";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { readStageGripTarget } from "./studio-stage-grip-occupancy";
 import { gripStageHandProp } from "./studio-unified-scene-graph-controller";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
@@ -15,23 +16,37 @@ interface Props {
   readonly label: string;
   readonly busy: boolean;
   readonly gripSide?: "left" | "right";
+  readonly onChooseHand?: (hand: "left" | "right") => void;
 }
 
-export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, gripSide }: Props) {
+export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, gripSide, onChooseHand }: Props) {
   const bt = useBilingual("StudioStageHandProp");
+  const poseHintId = useId();
   const [result, setResult] = useState<"left" | "right" | "released" | "failure" | null>(null);
-  const used = (h.getCustomModels?.() ?? h.customModels ?? []).filter(model =>
+  const { models, poseReady } = readStageGripTarget(h, actorId);
+  const poseHint = poseReady ? undefined : poseHintId;
+  const used = models.filter(model =>
     model.parentId === actorId && model.id !== propId && model.handGrip);
   const disabled = busy || !h.commitStageHandProp || h.frozenCut;
   return (
-    <fieldset className="min-w-0 rounded-lg border border-line bg-panel px-2 pb-2 text-xs text-fg [word-break:keep-all]" disabled={disabled}>
+    <fieldset className="min-w-0 rounded-lg border border-line bg-panel px-2 pb-2 text-xs text-fg [word-break:keep-all]"
+      aria-describedby={poseHint} disabled={disabled}>
       <legend className="max-w-full px-1 py-1 font-semibold [overflow-wrap:anywhere]">{label}</legend>
+      {poseHint && <p id={poseHint} className="pb-1.5 leading-relaxed text-fg-2">
+        {bt("세부 → 비파괴 포즈 레이어에서 ‘레이어 적용’을 켜고 강도를 100%로 맞춰 주세요.",
+          "Open Tools, turn on Apply layer and set pose strength to 100%.")}
+      </p>}
       <div className="grid grid-cols-2 gap-1.5">
         {(["left", "right"] as const).map(hand => (
-          <button type="button" key={hand} disabled={disabled || used.some(model => model.handGrip?.side === hand)}
-            aria-pressed={hand === gripSide}
+          <button type="button" key={hand} disabled={disabled || !poseReady || used.some(model => model.handGrip?.side === hand)}
+            aria-pressed={hand === gripSide} aria-describedby={poseHint}
             className={"min-h-11 min-w-11 rounded-lg border border-line bg-accent-soft px-1 font-semibold hover:bg-raised disabled:opacity-55 " + STUDIO_FOCUS_RING}
-            onClick={() => setResult(gripStageHandProp(h, actorId, propId, assetId, hand) ? hand : "failure")}>
+            onClick={() => {
+              if (!readStageGripTarget(h, actorId).poseReady) return;
+              const applied = gripStageHandProp(h, actorId, propId, assetId, hand);
+              if (applied) onChooseHand?.(hand);
+              setResult(applied ? hand : "failure");
+            }}>
             {gripSide === hand
               ? hand === "left" ? bt("왼손 다시 맞추기", "Refit left") : bt("오른손 다시 맞추기", "Refit right")
               : hand === "left" ? bt("왼손에 들기", "Hold in left hand") : bt("오른손에 들기", "Hold in right hand")}

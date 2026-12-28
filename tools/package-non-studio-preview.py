@@ -45,6 +45,12 @@ SUPPLEMENTAL_STUDIO_PACK = re.compile(
     r"-[A-Za-z0-9_-]{8}\.js$"
 )
 
+# 모션 웹툰 온디바이스 음성 인식(Studio 전용)의 Whisper 토크나이저 자산만
+# 기본 QA 상한 초과 시 보조 사본으로 옮긴다. 두 사본을 함께 풀면 전체 파일이 복원된다.
+SUPPLEMENTAL_STUDIO_ASR_ASSET = re.compile(
+    r"^whisper-base-tokenizer(?:-config)?-[A-Za-z0-9_-]{8}\.json$"
+)
+
 # /create의 분위기 선택에서 표시하는 기본 그림과 대체 그림이다.
 CREATE_MOOD_SPRITES = (
     "beginner-1-story.webp", "tool-bubble-sfx.webp",
@@ -171,6 +177,13 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
     if supplement is not None and preview_size(files - optional) > MAX_PREVIEW_BYTES:
         supplemental_catalog = {path for path in files if is_supplemental_catalog(path.relative_to(root))}
         optional.update(supplemental_catalog)
+    supplemental_asr_assets: set[Path] = set()
+    if supplement is not None and preview_size(files - optional) > MAX_PREVIEW_BYTES:
+        supplemental_asr_assets = {
+            path for path in files
+            if path.parent == root / "assets" and SUPPLEMENTAL_STUDIO_ASR_ASSET.fullmatch(path.name)
+        }
+        optional.update(supplemental_asr_assets)
     primary = files - optional
     total = preview_size(primary)
     supplemental_total = preview_size(optional)

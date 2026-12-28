@@ -12,7 +12,7 @@ import { cn } from "@/shared/lib/utils";
 import { FIELD_CLASS, safeResult, statusLabel, type ResultStatus } from "./studio-feature-suite-helpers";
 import { FeatureCard, Metric } from "./StudioFeatureSuiteParts";
 import { StudioProjectDesignTemplatePanel } from "./StudioProjectDesignTemplatePanel";
-import { StudioStoryDevelopmentPanel } from "./StudioStoryDevelopmentPanel";
+import { StudioStoryDevelopmentPanel, type ChapterPanelTarget } from "./StudioStoryDevelopmentPanel";
 import { updateStudioStoryPlan } from "./studio-story-plan-update";
 import { useStudioProjectFeatureSuite } from "./useStudioProjectFeatureSuite";
 import { useStudioProjectWorkspace } from "./useStudioProjectWorkspace";
@@ -20,6 +20,7 @@ import { formatNumber } from "@/shared/lib/format";
 
 type Locale = string;
 type TaskLabel = { readonly ko: string; readonly en: string };
+const PANEL_FIELD = cn(FIELD_CLASS, "min-h-11 min-w-0");
 
 const TASK_STAGE_LABELS: Readonly<Record<StudioProductionStage, TaskLabel>> = {
   story: { ko: "대본", en: "Script" },
@@ -98,24 +99,16 @@ function StorySuite({
     ))
     : null, [workspaceState]);
 
-  const addBeat = () => {
+  const addBeat = (target: ChapterPanelTarget) => {
     if (!summary.trim()) return;
-    suite.update((current) => ({
-      ...current,
-      storyBeats: [
-        ...current.storyBeats,
-        {
-          id: `beat:${Date.now()}`,
-          sceneId: `scene:${Math.max(1, new Set(current.storyBeats.map((beat) => beat.sceneId)).size)}`,
-          order: current.storyBeats.length,
-          kind,
-          summary: summary.trim(),
-          dialogue: dialogue.trim(),
-          characterIds: kind === "transition" ? [] : ["character:lead"],
-          locationId: "location:opening",
-        },
-      ],
-    }));
+    const saved = target.addPanel({
+      id: `beat:${crypto.randomUUID()}`,
+      sceneId: `scene:${crypto.randomUUID()}`,
+      kind, summary: summary.trim(), dialogue: dialogue.trim(),
+      characterIds: kind === "transition" ? [] : ["character:lead"],
+      locationId: "location:opening",
+    });
+    if (!saved) return;
     setSummary("");
     setDialogue("");
   };
@@ -134,22 +127,27 @@ function StorySuite({
   const showContinuity = ["overview", "characters", "world", "timeline", "relations", "references"].includes(view);
 
   const applyAdaptationBeats = (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => {
-    suite.update((current) => ({
-      ...current,
-      storyBeats: updateStudioStoryPlan(current.storyBeats, beats, mode, Date.now().toString(36)),
-    }));
+    return suite.update((current) => {
+      if (current.projectId !== state.projectId || JSON.stringify(current.storyBeats) !== JSON.stringify(state.storyBeats)) {
+        throw new Error("Panel plan changed before applying the preview.");
+      }
+      return { ...current, storyBeats: updateStudioStoryPlan(current.storyBeats, beats, mode, crypto.randomUUID()) };
+    }) !== null;
   };
 
-  const planningCards = (
-    <div className="grid gap-5 xl:grid-cols-2">
-      {showPlanner ? (
+  const planningCards = (target?: ChapterPanelTarget) => (
+    <div className={cn("grid gap-5", target && showContinuity && "xl:grid-cols-2")}>
+      {target ? (
         <FeatureCard
           icon={FileText}
           title={bt("컷 계획", "Panel plan")}
           description={bt("장면의 목적과 대사를 입력하면 샷 크기·카메라·말풍선 여백·스크롤 간격을 제안해요. 원고는 자동으로 변경하지 않아요.", "Story beats produce shot, camera, dialogue-space and scroll-gap suggestions without changing the manuscript.")}
         >
+          <p className="mb-2 text-sm text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">
+            {bt(`‘${target.chapter.title || "현재 회차"}’ 마지막에 컷을 넣어요.`, `Add a panel at the end of “${target.chapter.title || "this chapter"}”.`)}
+          </p>
           <div className="grid gap-2 sm:grid-cols-[9rem_1fr]">
-            <select value={kind} onChange={(event) => setKind(event.target.value as StudioStoryBeatKind)} className={FIELD_CLASS} aria-label={bt("장면 종류", "Beat kind")}>
+            <select value={kind} onChange={(event) => setKind(event.target.value as StudioStoryBeatKind)} className={PANEL_FIELD} aria-label={bt("장면 종류", "Beat kind")}>
               <option value="setup">{bt("도입", "Setup")}</option>
               <option value="dialogue">{bt("대화", "Dialogue")}</option>
               <option value="action">{bt("행동", "Action")}</option>
@@ -157,31 +155,41 @@ function StorySuite({
               <option value="reveal">{bt("반전·공개", "Reveal")}</option>
               <option value="transition">{bt("전환", "Transition")}</option>
             </select>
-            <input value={summary} onChange={(event) => setSummary(event.target.value)} placeholder={bt("장면에서 일어나는 핵심 사건", "What happens in this beat")} className={FIELD_CLASS} />
+            <input value={summary} onChange={(event) => setSummary(event.target.value)} aria-label={bt("컷에 담을 사건", "Panel action")}
+              placeholder={bt("장면에서 일어나는 핵심 사건", "What happens in this beat")} className={PANEL_FIELD} />
           </div>
           <div className="mt-2 flex gap-2">
-            <input value={dialogue} onChange={(event) => setDialogue(event.target.value)} placeholder={bt("선택 사항: 주요 대사", "Optional dialogue")} className={FIELD_CLASS} />
-            <button type="button" onClick={addBeat} disabled={!summary.trim()} className={buttonClass({ className: "shrink-0 gap-1.5" })}>
+            <input value={dialogue} onChange={(event) => setDialogue(event.target.value)} aria-label={bt("컷에 넣을 대사", "Panel dialogue")}
+              placeholder={bt("선택 사항: 주요 대사", "Optional dialogue")} className={PANEL_FIELD} />
+            <button type="button" onClick={() => addBeat(target)} disabled={!summary.trim()} className={buttonClass({ className: "min-h-11 shrink-0 gap-1.5" })}>
               <Plus size={15} aria-hidden="true" />
               {bt("추가", "Add")}
             </button>
           </div>
           <div className="mt-4 space-y-2">
-            {state.storyBeats.map((beat) => (
-              <div key={beat.id} className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3">
-                <span className="mt-0.5 rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">{beat.order + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-fg">{beat.summary}</p>
-                  {beat.dialogue ? <p className="mt-1 truncate text-xs text-fg-3">“{beat.dialogue}”</p> : null}
+            {state.storyBeats.map((beat, index) => (
+              <div key={beat.id}>
+                {(index === 0 || beat.sourceChapterId !== state.storyBeats[index - 1]?.sourceChapterId) && (
+                  <h3 className="mb-2 mt-4 text-sm font-bold text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]" data-studio-plan-chapter>
+                    {target.titles.get(beat.sourceChapterId ?? "") ?? bt("회차 미지정", "Unassigned panels")}
+                  </h3>
+                )}
+                <div className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3">
+                  <span className="mt-0.5 rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">{beat.order + 1}</span>
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere] [word-break:keep-all]">
+                    <p className="text-sm font-bold text-fg">{beat.summary}</p>
+                    {beat.dialogue ? <p className="mt-1 whitespace-pre-line text-sm text-fg-2">“{beat.dialogue}”</p> : null}
+                  </div>
+                  <button type="button" onClick={() => removeBeat(beat.id)} disabled={state.storyBeats.length <= 1} aria-label={bt(`${beat.order + 1}컷 삭제`, `Remove panel ${beat.order + 1}`)}
+                    className={buttonClass({ variant: "quiet", size: "icon", className: "size-11 shrink-0" })}>
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
                 </div>
-                <button type="button" onClick={() => removeBeat(beat.id)} disabled={state.storyBeats.length <= 1} aria-label={bt("장면 삭제", "Remove beat")} className={buttonClass({ variant: "quiet", size: "icon" })}>
-                  <Trash2 size={15} aria-hidden="true" />
-                </button>
               </div>
             ))}
           </div>
           {storyboard ? (
-            <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="mt-4 grid grid-cols-[1fr_auto_1fr] gap-2 sm:grid-cols-3 sm:gap-3" data-studio-plan-metrics>
               <Metric label={bt("예상 컷", "Planned shots")} value={storyboard.shots.length} />
               <Metric label={bt("예상 원고 높이", "Estimated height")} value={`${formatNumber(storyboard.estimatedCanvasHeightPx)}px`} />
               <Metric label={bt("확인할 항목", "Warnings")} value={storyboard.warnings.length} />
@@ -223,15 +231,19 @@ function StorySuite({
   );
   return (
     <div className="space-y-5">
-      {showPlanner ? <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} currentPanelCount={state.storyBeats.length} onApplyBeats={applyAdaptationBeats} /> : null}
-      {showPlanner ? (
-        <details className="rounded-2xl border border-line bg-card" data-studio-current-panel-plan="true">
-          <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            {bt(`현재 컷 계획 ${state.storyBeats.length}컷 · 내용 확인과 수정`, `Current ${state.storyBeats.length}-panel plan · View and edit`)}
-          </summary>
-          <div className="border-t border-line p-3">{planningCards}</div>
-        </details>
-      ) : planningCards}
+      {suite.error && <p role="alert" className="text-sm text-bad">{suite.error}</p>}
+      {showPlanner ? state.projectId === projectId && (
+        <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} currentBeats={state.storyBeats} onApplyBeats={applyAdaptationBeats}>
+          {target => (
+            <details className="rounded-2xl border border-line bg-card" data-studio-current-panel-plan="true">
+              <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                {bt(`현재 컷 계획 ${state.storyBeats.length}컷 · 내용 확인과 수정`, `Current ${state.storyBeats.length}-panel plan · View and edit`)}
+              </summary>
+              <div className="border-t border-line p-3">{planningCards(target)}</div>
+            </details>
+          )}
+        </StudioStoryDevelopmentPanel>
+      ) : planningCards()}
     </div>
   );
 }

@@ -15,7 +15,7 @@
 | 단일 제작 공정 | 5단계 | `01 기획·콘티 → 02 3D·소재·리서치 → 03 작화·채색·식자 → 04 검수·연재 협업 → 05 출고·독자 발견` (작가실 AI 7단계는 `01 기획·콘티` 내부 세부 단계) |
 | 3D 무대 렌더 | 4단계 + 8패스 | 3D 무대 4단계(Build·Pose·Shot·Live Ink) + 8패스 렌더 |
 | 에디터 상단 메뉴 그룹 | 16종 | `apps/web/src/domains/creator/studio-main-menu-group-spec.ts` 실측 |
-| 통합 카탈로그 | 60,234편 | `apps/api/data/catalog.json.gz` (2026-06-27 스냅샷) |
+| 통합 카탈로그 | 60,234편 | `data/catalog/catalog.json.gz` (2026-06-27 스냅샷) |
 | 랭킹 축 | 8축 | `packages/contracts/src/ranking.ts`의 `RANK_AXES` |
 | DB 마이그레이션 원장 | 169개 (`0001`~`0169`) | `scripts/production-database-migrations.manifest` 169행 (2026-12-17 실측). 운영 DB 적용 여부는 배포 기록으로 따로 확인한다 |
 | 요금제 (`/pricing`) | 정식 요금은 개인 9,900원 · 팀 5석 29,000원 · 팀 15석 79,000원 · 제작사 990,000원(부가세 별도) | 제출 사업계획서안이 유일한 정본이다. 지금은 정식 서비스·상업화 이전의 베타·시범 기간이라 실결제가 없고, 과금은 2027년 6월부터 시작할 예정이다. 화면의 `Free / Creator / Pro / Team`은 요금제가 아니라 베타 혜택 등급이다 |
@@ -133,7 +133,7 @@ ToonStudio는 실제 웹툰 1화 제작 순서에 맞춘 **단일 5단계 제작
 
 ### 카탈로그, 랭킹, 마켓 데이터 관리
 
-- 운영 카탈로그의 기본 권위는 검증·커밋된 정적 스냅샷이다. `apps/api/data/catalog.json.gz`에서 `apps/web/public/data/*.json`을 생성해 웹과 Nest Core API가 동일한 사실을 공유한다.
+- 운영 카탈로그의 기본 권위는 검증·커밋된 정적 스냅샷이다. `data/catalog/catalog.json.gz`에서 `apps/web/public/data/*.json`을 생성해 웹과 Nest Core API가 동일한 사실을 공유한다.
 - 수집 대상은 레지스트리에서 관리하며 기본 ingest 모드는 비활성이다. 플랫폼별 약관과 `robots.txt`, 공식 API와 제휴 조건을 확인한 범위에서만 수동으로 갱신(`pnpm catalog:update:manual`)한다.
 - 랭킹 응답은 산식, 출처, 신뢰도, 스냅샷 버전을 함께 노출해 공개 수치와 추정 지표를 명확히 구분한다([랭킹 아키텍처](./docs/ranking-architecture.md)).
 - Market 리소스와 가져온 3D·오디오 소재는 복제하거나 가져온 뒤에도 **Rights BOM(출처, 라이선스, 재배포 조건)**을 그대로 유지하고, 출고 전에 상업 이용 충돌(NC, GPL 등)이 없는지 점검한다.

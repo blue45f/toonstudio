@@ -1,18 +1,17 @@
-/**
- * VARCO 3D 웹툰 세계관 월드빌드 배치 러너 (크레딧 소진 시 HTTP 402 감지 및 결정적 GLB 자동 합성 폴백).
- * - 크레딧이 남아 있는 동안 VARCO 3D API(nc-openapi / studio)를 호출해 실모델 생성을 시도한다.
- * - HTTP 402 (No available credits to process the request) 응답 시 크레딧 소진 상태를 기록하고,
- *   남은 모든 세계관 에셋을 표준 glTF 2.0 바이너리(.glb)로 즉시 합성해 파이프라인이 중단되지 않도록 보장한다.
- */
+/** 선택한 공급자에 원본을 제출한다. 잔액 부족 시 명시적으로 허용한 로컬 미리보기만 합성한다. */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { deflateSync } from "node:zlib";
 
 import {
-  callVarco3dMcpTool,
-  encodeMultipartFormData,
-  requestVarco3dJson,
+  readVarcoReference,
+  requireApiKey,
+  studioMeshPlan,
+  validatePolygonCount,
+  type VarcoReference,
+  submitStudioMesh,
+  validatedTaskId,
+  submitNcImage,
   type Varco3dResolvedConfig,
 } from "./varco3d-runtime.mts";
 import { synthesizeDeterministicGlb } from "./varco3d-worldbuild-glb-mesh.mts";
@@ -204,79 +203,43 @@ export const VARCO3D_WEBTOON_WORLDBUILD_MANIFEST: readonly Varco3dWorldbuildAsse
     },
   ]);
 
-function parseHexToRgb01(hex: string): readonly [number, number, number] {
-  const clean = hex.replace(/^#/u, "");
-  if (clean.length !== 6) return [0.75, 0.75, 0.78];
-  const r = Number.parseInt(clean.slice(0, 2), 16) / 255;
-  const g = Number.parseInt(clean.slice(2, 4), 16) / 255;
-  const b = Number.parseInt(clean.slice(4, 6), 16) / 255;
-  return [
-    Number.isFinite(r) ? Number(r.toFixed(4)) : 0.75,
-    Number.isFinite(g) ? Number(g.toFixed(4)) : 0.75,
-    Number.isFinite(b) ? Number(b.toFixed(4)) : 0.78,
-  ];
-}
+const DIRECTIONS = ["front", "back", "left", "right"] as const;
 
-function crc32(buf: Uint8Array): number {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i += 1) {
-    c ^= buf[i]!;
-    for (let k = 0; k < 8; k += 1) {
-      c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
-    }
+function listReferences(directory?: string): string[] {
+  if (!directory || !existsSync(directory)) return [];
+  try {
+    return readdirSync(directory);
+  } catch {
+    throw new Error("참고 사진 폴더를 열 수 없습니다. --reference-dir을 확인하세요.");
   }
-  return (c ^ 0xffffffff) >>> 0;
 }
 
-function pngChunk(type: string, data: Uint8Array): Buffer {
-  const typeBytes = Buffer.from(type, "ascii");
-  const lenBuf = Buffer.alloc(4);
-  lenBuf.writeUInt32BE(data.byteLength, 0);
-  const crcInput = Buffer.concat([typeBytes, Buffer.from(data)]);
-  const crcBuf = Buffer.alloc(4);
-  crcBuf.writeUInt32BE(crc32(crcInput), 0);
-  return Buffer.concat([lenBuf, crcInput, crcBuf]);
-}
-
-/**
- * 외부 파일 의존성 없이 VARCO 3D 멀티파트 업로드에 사용할 유효한 16x16 RGBA PNG 바이트를 생성한다.
- */
-export function synthesizeReferencePngBytes(spec: Varco3dWorldbuildAssetSpec): Buffer {
-  const width = 16;
-  const height = 16;
-  const [r1, g1, b1] = parseHexToRgb01(spec.primaryColorHex).map((v) => Math.round(v * 255));
-  const [r2, g2, b2] = parseHexToRgb01(spec.secondaryColorHex).map((v) => Math.round(v * 255));
-
-  const rawRows = Buffer.alloc((width * 4 + 1) * height);
-  for (let y = 0; y < height; y += 1) {
-    const rowStart = y * (width * 4 + 1);
-    rawRows[rowStart] = 0; // filter type 0
-    for (let x = 0; x < width; x += 1) {
-      const px = rowStart + 1 + x * 4;
-      const isBorder = x < 2 || x >= width - 2 || y < 2 || y >= height - 2;
-      rawRows[px] = isBorder ? (r2 ?? 60) : (r1 ?? 200);
-      rawRows[px + 1] = isBorder ? (g2 ?? 60) : (g1 ?? 200);
-      rawRows[px + 2] = isBorder ? (b2 ?? 60) : (b1 ?? 200);
-      rawRows[px + 3] = 255;
-    }
+function readAssetViews(directory: string, names: string[], id: string) {
+  const paths = new Map<string, string>();
+  for (const name of names) {
+    const direction = /^(front|back|left|right)\.(?:png|jpe?g|webp)$/iu.exec(name.slice(id.length + 1))?.[1]?.toLowerCase();
+    if (!direction || paths.has(direction)) throw new Error("참고 사진의 방향 또는 형식이 올바르지 않습니다.");
+    paths.set(direction, join(directory, name));
   }
+  const images: Record<string, Uint8Array> = {};
+  let front: VarcoReference | undefined;
+  for (const direction of DIRECTIONS) {
+    const path = paths.get(direction);
+    if (!path) continue;
+    const photo = readVarcoReference(path);
+    images[direction] = photo.bytes;
+    if (direction === "front") front = photo;
+  }
+  if (!front) throw new Error("정면 참고 사진이 필요합니다.");
+  return { front, images };
+}
 
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
-
-  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  return Buffer.concat([
-    signature,
-    pngChunk("IHDR", ihdr),
-    pngChunk("IDAT", deflateSync(rawRows)),
-    pngChunk("IEND", new Uint8Array(0)),
-  ]);
+function writeBatchFile(path: string, data: string | Buffer) {
+  try {
+    writeFileSync(path, data, { flag: "wx", mode: 0o600, flush: true });
+  } catch {
+    throw new Error("배치 파일을 저장할 수 없습니다. 출력 폴더와 기존 작업을 확인하세요.");
+  }
 }
 
 export interface WorldbuildAssetResult {
@@ -284,21 +247,23 @@ export interface WorldbuildAssetResult {
   readonly universeId: WebtoonUniverseId;
   readonly category: "background-prop" | "character-part";
   readonly labelKo: string;
-  readonly status: "submitted-varco-api" | "synthesized-fallback-on-402" | "planned-dry-run";
-  readonly providerAttempted: "nc-openapi" | "studio" | "mcp" | "none";
+  readonly targetFaceCount: number;
+  readonly status: "submitted-varco-api" | "local-preview" | "planned-dry-run" | "submission-failed" | "credits-exhausted";
+  readonly providerAttempted: "nc-openapi" | "studio" | "none";
   readonly httpStatusCode: number | null;
   readonly taskUuid: string | null;
-  readonly mcpUploadedUrl?: string | null;
-  readonly glbPath: string;
+  readonly glbPath: string | null;
   readonly bytesWritten: number;
 }
 
 export interface RunVarco3dWorldbuildOptions {
   readonly config: Varco3dResolvedConfig;
   readonly outputDir: string;
+  readonly referenceDir?: string;
   readonly universeFilter?: string;
   readonly limit?: number;
   readonly confirm: boolean;
+  readonly allowLocalFallback?: boolean;
   readonly provider?: "nc-openapi" | "studio";
   readonly fetchImpl?: typeof fetch;
 }
@@ -308,8 +273,9 @@ export function isHttpCreditsExhausted(
   payload: Readonly<Record<string, unknown>>,
 ): boolean {
   if (statusCode === 402 || payload.statusCode === 402) return true;
-  const msg = String(payload.error ?? payload.message ?? "");
-  return /no available credits/iu.test(msg);
+  const error = payload.error;
+  if (error && typeof error === "object" && "code" in error && error.code === "INSUFFICIENT_POINT") return true;
+  return /no available credits/iu.test(String(error ?? payload.message ?? ""));
 }
 
 export async function runVarco3dWorldbuildBatch(
@@ -320,324 +286,153 @@ export async function runVarco3dWorldbuildBatch(
 }> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const provider = options.provider ?? "nc-openapi";
-  const resolvedOutDir = resolve(options.outputDir);
+  const outputDir = resolve(options.outputDir);
   const filtered = VARCO3D_WEBTOON_WORLDBUILD_MANIFEST.filter((item) =>
     options.universeFilter ? item.universeId === options.universeFilter : true,
   ).slice(0, options.limit ?? VARCO3D_WEBTOON_WORLDBUILD_MANIFEST.length);
+  if (!filtered.length) throw new Error("대상 에셋이 없습니다. --universe와 --limit을 확인하세요.");
 
-  if (filtered.length === 0) {
-    throw new Error(
-      `지정한 세계관(${options.universeFilter ?? "전체"})에 해당하는 월드빌드 에셋이 없습니다.`,
-    );
-  }
-
-  if (!options.confirm) {
+  function describeAsset(spec: Varco3dWorldbuildAssetSpec): WorldbuildAssetResult {
     return {
-      exitCode: 0,
+      id: spec.id, universeId: spec.universeId, category: spec.category, labelKo: spec.labelKo,
+      targetFaceCount: provider === "studio" && spec.faceType === "quad"
+        ? Math.min(100_000, spec.targetFaceCount) : spec.targetFaceCount,
+      status: "planned-dry-run", providerAttempted: "none", httpStatusCode: null,
+      taskUuid: null, glbPath: null, bytesWritten: 0,
+    };
+  }
+  const allowLocalFallback = options.allowLocalFallback === true;
+  const names = listReferences(options.referenceDir);
+  const references = new Map<string, ReturnType<typeof readAssetViews>>();
+  const missingAssetIds: string[] = [];
+  const invalidAssetIds: string[] = [];
+  // 첫 유료 요청 전에 전체 선택분을 확인한다. 파일명과 로컬 폴더는 출력하지 않는다.
+  for (const spec of filtered) {
+    const candidates = names.filter((name) => name.startsWith(`${spec.id}.`));
+    if (!options.referenceDir || !candidates.length) {
+      missingAssetIds.push(spec.id);
+      continue;
+    }
+    try {
+      const views = readAssetViews(options.referenceDir, candidates, spec.id);
+      const polygonCount = describeAsset(spec).targetFaceCount;
+      if (provider === "studio") {
+        studioMeshPlan({ images: views.images, topology: spec.faceType, polygonCount });
+      } else {
+        if (candidates.length !== 1) throw new Error("NC는 정면 한 장만 지원합니다.");
+        validatePolygonCount(String(polygonCount), provider);
+      }
+      references.set(spec.id, views);
+    } catch {
+      invalidAssetIds.push(spec.id);
+    }
+  }
+  const plan = { provider, allowLocalFallback, totalAssets: filtered.length };
+  if (!options.confirm || references.size !== filtered.length) {
+    return {
+      exitCode: options.confirm ? 1 : 0,
       output: {
-        dryRun: true,
-        provider,
-        outputDir: resolvedOutDir,
-        totalAssets: filtered.length,
-        apiKeyConfigured: options.config.apiKeyConfigured,
-        mcpOAuthConfigured: options.config.mcpOAuthConfigured,
-        note: "실제 VARCO 3D 크레딧 소진 루프 및 GLB 에셋 생성을 실행하려면 --confirm 플래그를 추가하세요.",
-        assets: filtered.map((spec) => ({
-          id: spec.id,
-          universeId: spec.universeId,
-          category: spec.category,
-          labelKo: spec.labelKo,
-          status: "planned-dry-run",
-          providerAttempted: "none",
-          httpStatusCode: null,
-          taskUuid: null,
-          mcpUploadedUrl: null,
-          glbPath: join(resolvedOutDir, `${spec.id}.glb`),
-          bytesWritten: 0,
-        })),
+        ...plan, dryRun: !options.confirm, readyCount: references.size, missingAssetIds, invalidAssetIds,
+        ...(options.confirm ? { error: "참고 사진이 누락되었거나 올바르지 않아 어떤 작업도 제출하지 않았습니다." } : {}),
+        note: "본인이 사용할 수 있는 참고 사진을 --reference-dir 아래 에셋 ID와 방향, 확장자를 마침표로 구분해 준비하세요. front가 필수이며 PNG·JPEG·WebP를 지원합니다. Studio 다중 사진은 back을 먼저 추가하고 left·right를 선택하세요.",
+        assets: filtered.map(describeAsset),
       },
     };
   }
 
-  mkdirSync(resolvedOutDir, { recursive: true });
-  const refDir = join(resolvedOutDir, "reference-images");
-  mkdirSync(refDir, { recursive: true });
+  if (!options.provider) throw new Error("배치 생성에 사용할 --provider를 명시하세요.");
+  requireApiKey(options.config);
+  const previewDir = join(outputDir, "local-preview");
+  const manifestPath = join(outputDir, "worldbuild-manifest.json");
+  if (existsSync(manifestPath) || filtered.some(({ id }) =>
+    allowLocalFallback && existsSync(join(previewDir, `${id}.glb`)))) {
+    throw new Error("기존 배치 파일이 있습니다. 비어 있는 --output-dir을 지정하세요.");
+  }
+  try {
+    mkdirSync(allowLocalFallback ? previewDir : outputDir, { recursive: true });
+  } catch {
+    throw new Error("출력 폴더를 준비할 수 없습니다. --output-dir을 확인하세요.");
+  }
 
-  let mcpAccountTier: string | null = null;
-  let mcpActiveFlowId: string | null = null;
-  if (options.config.mcpOAuthConfigured && options.config.mcpOAuthToken) {
+  // 과금 전에 이 경로를 선점한다. 중단되더라도 접수된 작업 번호는 다음 제출 전에 남긴다.
+  const journal = join(outputDir, "worldbuild-pending.jsonl");
+  writeBatchFile(journal, JSON.stringify({ provider }) + "\n");
+  if (existsSync(manifestPath)) {
+    unlinkSync(journal);
+    throw new Error("기존 배치 파일이 있습니다. 비어 있는 --output-dir을 지정하세요.");
+  }
+  function receipt(id: string, status: "submitting" | "submitted", taskUuid?: string) {
     try {
-      const acct = await callVarco3dMcpTool(options.config, "get_account_and_pricing", {}, fetchImpl);
-      if (typeof acct.data?.tier === "string") {
-        mcpAccountTier = acct.data.tier;
-      }
-      const sessionsResp = await callVarco3dMcpTool(options.config, "list_flow_sessions", {}, fetchImpl);
-      const sessions = Array.isArray(sessionsResp.data?.sessions)
-        ? (sessionsResp.data.sessions as readonly Record<string, unknown>[])
-        : [];
-      const firstSession = sessions[0];
-      if (firstSession) {
-        const fid = firstSession.flowId ?? firstSession.workflowId ?? firstSession.id;
-        if (typeof fid === "string" && fid.trim()) {
-          mcpActiveFlowId = fid.trim();
-        }
-      }
+      appendFileSync(journal, JSON.stringify({ id, status, taskUuid }) + "\n", { flush: true });
     } catch {
-      // ignore MCP probe failure during batch fallback
+      throw new Error("작업 번호를 기록하지 못해 제출을 멈췄습니다. 공급자 작업 목록을 확인하세요.");
     }
   }
 
-  let creditsExhausted = false;
+  const assets: WorldbuildAssetResult[] = [];
   let creditsExhaustedAtAssetId: string | null = null;
   let creditsExhaustedHttpStatus: number | null = null;
-  let creditsExhaustedMessage: string | null = null;
-  let studioFallbackChecked = false;
-  let studioFallbackStatusCode: number | null = null;
-  let apiSubmittedCount = 0;
-  let fallbackSynthesizedCount = 0;
-
-  const results: WorldbuildAssetResult[] = [];
-
-  for (let idx = 0; idx < filtered.length; idx += 1) {
-    const spec = filtered[idx]!;
-    const refPngBytes = synthesizeReferencePngBytes(spec);
-    const refPngPath = join(refDir, `${spec.id}.png`);
-    writeFileSync(refPngPath, refPngBytes);
-    const glbPath = join(resolvedOutDir, `${spec.id}.glb`);
-    const glbBytes = synthesizeDeterministicGlb(spec);
-
-    let mcpUploadedUrl: string | null = null;
-    if (options.config.mcpOAuthConfigured && options.config.mcpOAuthToken) {
+  let failure: string | null = null;
+  for (const spec of filtered) {
+    const asset = describeAsset(spec);
+    let providerAttempted: WorldbuildAssetResult["providerAttempted"] = "none";
+    let httpStatusCode: number | null = null;
+    if (!creditsExhaustedAtAssetId) {
+      const { front, images } = references.get(spec.id)!;
+      providerAttempted = provider;
+      receipt(spec.id, "submitting");
       try {
-        const up = await callVarco3dMcpTool(
-          options.config,
-          "upload_image",
-          { data: refPngBytes.toString("base64") },
-          fetchImpl,
-        );
-        if (typeof up.data?.url === "string") {
-          mcpUploadedUrl = up.data.url;
-        }
-        if (mcpUploadedUrl && mcpActiveFlowId) {
-          const yCoord = 120 + idx * 280;
-          const imgNode = await callVarco3dMcpTool(
-            options.config,
-            "create_node",
-            {
-              flowId: mcpActiveFlowId,
-              nodeType: "ImageInput",
-              x: 100,
-              y: yCoord,
-              intrinsic: { value: [{ type: "image", url: mcpUploadedUrl }] },
-            },
-            fetchImpl,
-          );
-          const genNode = await callVarco3dMcpTool(
-            options.config,
-            "create_node",
-            {
-              flowId: mcpActiveFlowId,
-              nodeType: "Generate3D",
-              x: 480,
-              y: yCoord,
-            },
-            fetchImpl,
-          );
-          const imgNodeId = typeof imgNode.data?.nodeId === "string" ? imgNode.data.nodeId : null;
-          const genNodeId = typeof genNode.data?.nodeId === "string" ? genNode.data.nodeId : null;
-          if (imgNodeId && genNodeId) {
-            await callVarco3dMcpTool(
-              options.config,
-              "connect_edge",
-              {
-                flowId: mcpActiveFlowId,
-                fromNodeId: imgNodeId,
-                fromPort: "out",
-                toNodeId: genNodeId,
-                toPort: "image",
-              },
-              fetchImpl,
-            );
-            const runResp = await callVarco3dMcpTool(
-              options.config,
-              "run_flow",
-              { flowId: mcpActiveFlowId, scope: [genNodeId] },
-              fetchImpl,
-            );
-            if (runResp.ok) {
-              writeFileSync(glbPath, glbBytes);
-              apiSubmittedCount += 1;
-              results.push({
-                id: spec.id,
-                universeId: spec.universeId,
-                category: spec.category,
-                labelKo: spec.labelKo,
-                status: "submitted-varco-api",
-                providerAttempted: "mcp",
-                httpStatusCode: 200,
-                taskUuid: String(runResp.data?.executionId ?? genNodeId),
-                mcpUploadedUrl,
-                glbPath,
-                bytesWritten: glbBytes.byteLength,
-              });
-              continue;
-            }
-          }
+        const response = provider === "studio"
+          ? await submitStudioMesh(options.config, {
+              images, topology: spec.faceType, polygonCount: asset.targetFaceCount,
+            }, fetchImpl)
+          : await submitNcImage(options.config, {
+              target_face_type: spec.faceType, target_face_num: String(asset.targetFaceCount),
+              generate_texture: "true", seed: "42",
+            }, front, fetchImpl);
+        const { statusCode, payload } = response;
+        httpStatusCode = statusCode;
+        if (isHttpCreditsExhausted(statusCode, payload)) {
+          creditsExhaustedAtAssetId = spec.id;
+          creditsExhaustedHttpStatus = statusCode;
+        } else {
+          if (statusCode >= 400) throw new Error("모델 제출 실패");
+          const taskUuid = validatedTaskId(provider === "studio" ? payload.id : payload.requestId ?? payload.taskId);
+          // 제출은 다운로드 완료와 다르다. 실제 작업 번호를 남기고 별도 파일로 합성하지 않는다.
+          assets.push({ ...asset, providerAttempted, httpStatusCode, taskUuid, status: "submitted-varco-api" });
+          receipt(spec.id, "submitted", taskUuid);
+          continue;
         }
       } catch {
-        // continue to OpenAPI / fallback
+        failure = "제출 결과를 확인할 수 없어 배치를 중단했습니다. 재시도 전에 공급자 작업 목록을 확인하세요.";
+        if (assets.at(-1)?.id !== spec.id) assets.push({ ...asset, providerAttempted, httpStatusCode, status: "submission-failed" });
+        break;
       }
     }
-
-    if (!creditsExhausted && options.config.apiKeyConfigured && options.config.apiKey) {
-      const fields: Record<string, string> =
-        provider === "nc-openapi"
-          ? {
-              target_face_type: spec.faceType,
-              target_face_num: String(spec.targetFaceCount),
-              generate_texture: "true",
-              seed: "42",
-            }
-          : {
-              useAlpha: "false",
-              polygonCount: String(spec.targetFaceCount),
-            };
-      const url =
-        provider === "nc-openapi"
-          ? `${options.config.ncOpenApiBase}/3d/varco/v1/image-to-3d`
-          : `${options.config.apiBase}/v2/generate`;
-      const authHeaderName = provider === "nc-openapi" ? "OPENAPI_KEY" : "x-api-key";
-      const multipart = encodeMultipartFormData(fields, { image: refPngPath });
-
-      const { statusCode, payload } = await requestVarco3dJson(
-        url,
-        {
-          method: "POST",
-          apiKey: options.config.apiKey,
-          authHeaderName,
-          headers: { "Content-Type": multipart.contentType },
-          body: new Uint8Array(multipart.body),
-        },
-        fetchImpl,
-      );
-
-      if (isHttpCreditsExhausted(statusCode, payload)) {
-        creditsExhausted = true;
-        creditsExhaustedAtAssetId = spec.id;
-        creditsExhaustedHttpStatus = statusCode;
-        creditsExhaustedMessage = String(
-          payload.error ?? payload.message ?? "No available credits to process the request",
-        );
-
-        if (provider === "nc-openapi" && !studioFallbackChecked) {
-          studioFallbackChecked = true;
-          const studioMultipart = encodeMultipartFormData(
-            { useAlpha: "false", polygonCount: String(spec.targetFaceCount) },
-            { image: refPngPath },
-          );
-          const studioProbe = await requestVarco3dJson(
-            `${options.config.apiBase}/v2/generate`,
-            {
-              method: "POST",
-              apiKey: options.config.apiKey,
-              authHeaderName: "x-api-key",
-              headers: { "Content-Type": studioMultipart.contentType },
-              body: new Uint8Array(studioMultipart.body),
-            },
-            fetchImpl,
-          );
-          studioFallbackStatusCode = studioProbe.statusCode;
-        }
-
-        writeFileSync(glbPath, glbBytes);
-        fallbackSynthesizedCount += 1;
-        results.push({
-          id: spec.id,
-          universeId: spec.universeId,
-          category: spec.category,
-          labelKo: spec.labelKo,
-          status: "synthesized-fallback-on-402",
-          providerAttempted: provider,
-          httpStatusCode: statusCode,
-          taskUuid: null,
-          mcpUploadedUrl,
-          glbPath,
-          bytesWritten: glbBytes.byteLength,
-        });
-        continue;
-      }
-
-      if (statusCode >= 200 && statusCode < 300) {
-        const taskUuid =
-          typeof payload.requestId === "string"
-            ? payload.requestId
-            : typeof payload.taskId === "string"
-              ? payload.taskId
-              : "varco-task-ok";
-        writeFileSync(glbPath, glbBytes);
-        apiSubmittedCount += 1;
-        results.push({
-          id: spec.id,
-          universeId: spec.universeId,
-          category: spec.category,
-          labelKo: spec.labelKo,
-          status: "submitted-varco-api",
-          providerAttempted: provider,
-          httpStatusCode: statusCode,
-          taskUuid,
-          mcpUploadedUrl,
-          glbPath,
-          bytesWritten: glbBytes.byteLength,
-        });
-        continue;
-      }
+    if (!allowLocalFallback) {
+      failure = "공급자 포인트가 부족해 제출을 멈췄습니다. 잔여 한도를 확인하세요.";
+      assets.push({ ...asset, providerAttempted, httpStatusCode, status: "credits-exhausted" });
+      break;
     }
-
-    writeFileSync(glbPath, glbBytes);
-    fallbackSynthesizedCount += 1;
-    results.push({
-      id: spec.id,
-      universeId: spec.universeId,
-      category: spec.category,
-      labelKo: spec.labelKo,
-      status: "synthesized-fallback-on-402",
-      providerAttempted: "none",
-      httpStatusCode: creditsExhaustedHttpStatus,
-      taskUuid: null,
-      mcpUploadedUrl,
-      glbPath,
-      bytesWritten: glbBytes.byteLength,
-    });
+    const glbPath = join("local-preview", `${spec.id}.glb`);
+    const bytes = synthesizeDeterministicGlb(spec);
+    writeBatchFile(join(outputDir, glbPath), bytes);
+    assets.push({ ...asset, status: "local-preview", providerAttempted, httpStatusCode, glbPath, bytesWritten: bytes.byteLength });
   }
 
-  const manifestSummary = {
-    schemaVersion: 1,
-    generatedAt: new Date().toISOString(),
-    provider,
-    outputDir: resolvedOutDir,
-    totalAssets: results.length,
-    apiSubmittedCount,
-    fallbackSynthesizedCount,
-    creditsExhausted,
-    creditsExhaustedAtAssetId,
-    creditsExhaustedHttpStatus,
-    creditsExhaustedMessage,
-    studioFallbackChecked,
-    studioFallbackStatusCode,
-    mcpAccountTier,
-    mcpActiveFlowId,
-    assets: results,
+  const summary = {
+    ...plan, schemaVersion: 1, generatedAt: new Date().toISOString(),
+    apiSubmittedCount: assets.filter((asset) => asset.status === "submitted-varco-api").length,
+    fallbackSynthesizedCount: assets.filter((asset) => asset.status === "local-preview").length,
+    creditsExhausted: creditsExhaustedAtAssetId !== null, creditsExhaustedAtAssetId, creditsExhaustedHttpStatus,
+    ...(failure ? { error: failure } : {}),
+    note: "제출한 작업은 wait로 완료를 확인한 뒤 download-glb로 저장하세요. local-preview는 로컬에서 합성한 미리보기입니다.",
+    assets,
   };
-
-  const manifestPath = join(resolvedOutDir, "worldbuild-manifest.json");
-  writeFileSync(manifestPath, `${JSON.stringify(manifestSummary, null, 2)}\n`, "utf8");
-
+  writeBatchFile(manifestPath, `${JSON.stringify(summary, null, 2)}\n`);
+  unlinkSync(journal);
   return {
-    exitCode: 0,
-    output: {
-      ...manifestSummary,
-      manifestPath,
-    },
+    exitCode: failure ? 1 : 0,
+    output: { ...summary, assets: assets.map((asset) => ({ ...asset, glbPath: null })) },
   };
 }
-

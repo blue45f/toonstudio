@@ -45,7 +45,10 @@ describe("3D 배경 카드 표시", () => {
     const local = { ...guide, source: "sqlite-opfs" as const, id: "local" };
     const apartment = entryFor("kr_modern_apartment_living.glb");
     const props = entries.filter(item => getStudioBg3dEnvironmentAsset(item.id)?.kind === "prop");
-    expect(props).toHaveLength(3);
+    expect(props).toEqual(expect.arrayContaining([
+      entryFor("neighborhood-bench-desktop.glb"), entryFor("study-desk-desktop.glb"),
+      entryFor("reading-lamp-desktop.glb"), entryFor("pottery-wheel.glb"),
+    ]));
     const group = [guide, local, ...props, apartment];
     expect(orderStudioBg3dEnvironmentCards(group)).toEqual([apartment, local, ...props, guide]);
     for (const item of [local, ...props]) expect(describeStudioBg3dEnvironmentUse(item, ko)).toBeUndefined();

@@ -35,17 +35,57 @@ const LEAVE_MS = 140;
 /** 가게(store)에서 빠진 토스트를 140ms 동안 물러나는 그림으로만 남긴다(읽기·조작 대상 아님). */
 function useLeavingToasts(toasts: readonly Toast[]): readonly Toast[] {
   const previous = useRef<readonly Toast[]>(toasts);
+  const timersRef = useRef<Map<number, number>>(new Map());
   const [leaving, setLeaving] = useState<readonly Toast[]>([]);
+
   useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
     const live = new Set(toasts.map((item) => item.id));
+    for (const id of live) {
+      const pendingTimer = timers.get(id);
+      if (pendingTimer !== undefined) {
+        window.clearTimeout(pendingTimer);
+        timers.delete(id);
+      }
+    }
     const removed = previous.current.filter((item) => !live.has(item.id));
     previous.current = toasts;
-    if (removed.length === 0) return;
-    setLeaving((current) => [...current, ...removed]);
-    const gone = new Set(removed.map((item) => item.id));
-    const timer = window.setTimeout(() => setLeaving((current) => current.filter((item) => !gone.has(item.id))), LEAVE_MS);
-    return () => window.clearTimeout(timer);
+    if (removed.length === 0) {
+      setLeaving((current) =>
+        current.some((item) => live.has(item.id))
+          ? current.filter((item) => !live.has(item.id))
+          : current,
+      );
+      return;
+    }
+    const removedIds = new Set(removed.map((item) => item.id));
+    setLeaving((current) => [
+      ...current.filter((item) => !live.has(item.id) && !removedIds.has(item.id)),
+      ...removed,
+    ]);
+    for (const item of removed) {
+      const existing = timers.get(item.id);
+      if (existing !== undefined) {
+        window.clearTimeout(existing);
+      }
+      const timer = window.setTimeout(() => {
+        timers.delete(item.id);
+        setLeaving((current) => current.filter((entry) => entry.id !== item.id));
+      }, LEAVE_MS);
+      timers.set(item.id, timer);
+    }
   }, [toasts]);
+
   return leaving;
 }
 

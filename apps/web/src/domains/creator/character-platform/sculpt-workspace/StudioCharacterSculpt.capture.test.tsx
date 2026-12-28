@@ -153,6 +153,35 @@ it("다시 연 컷의 펜선 외곽선 색을 작업실과 다음 배치에서 �
   expect(place.mock.calls[0][0].scene.characterDrawing?.outline).toBe(outline);
 });
 
+it("같은 모델로 만든 두 컷을 오가면 각 컷의 툰 재질로 다시 시작하고 다른 컷의 값은 남지 않는다", async () => {
+  const asset = fixture.assets[0];
+  const base = {
+    ...createDefaultStudioVrmSceneDocument(),
+    model: { source: "bundled" as const, id: fixture.modelId, name: "기본 모델" },
+  };
+  const empty = fixtureDocument(fixture.modelId);
+  const cut = (tone: { outlineScale?: number; outlineColorHex?: string; disableHairInline?: boolean }) =>
+    attachCharacterDrawing(base, { ...empty, surfaceInk: { ...empty.surfaceInk, layers: [] } }, asset.documentId,
+      { originalHair: null, outline: null, tone }, ko => ko);
+  const place = vi.fn<StudioVrmPoserProps["onInsert"]>(() => true);
+  const custom = { outlineScale: 2.2, outlineColorHex: "#884411", disableHairInline: false };
+  const first = cut(custom), second = cut({});
+  const editor = (scene: typeof first) =>
+    <StudioCharacterShaper open initialScene={scene} onInsert={place} onClose={vi.fn()} />;
+  const view = render(editor(first));
+  await screen.findByRole("button", { name: asset.name });
+  for (const scene of [first, second, first]) {
+    view.rerender(editor(scene));
+    expect(fixture.workbench).toHaveBeenLastCalledWith(expect.objectContaining({
+      surfaceInkOutline: scene === first ? custom.outlineColorHex : null,
+    }));
+    const insert = fixture.capture.mock.lastCall?.[0].onInsert;
+    if (!insert) throw new Error("캡처 콜백이 필요합니다.");
+    expect(await insert({ scene: base, pngDataUrl: "data:image/png;base64,QQ==", width: 32, height: 32 })).toBe(true);
+    expect(place.mock.lastCall?.[0].scene.characterDrawing?.tone).toEqual(scene === first ? custom : {});
+  }
+});
+
 it("표면점이 너무 많은 획은 저장소와 원고를 바꾸기 전에 조정 방법을 안내한다", async () => {
   const asset = fixture.assets[0];
   const authority = fixture.authorities.get(asset.documentId)?.authority;

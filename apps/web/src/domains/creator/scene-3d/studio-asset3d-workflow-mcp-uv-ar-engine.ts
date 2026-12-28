@@ -344,8 +344,6 @@ export function scanAsset3dRgbaTransparency(params: {
 export function evaluateAsset3dGenerate3dNodePreflight(params: {
   readonly nodeId: string;
   readonly useAlpha: boolean;
-  readonly hasLicense: boolean;
-  readonly isPlusAuthorized: boolean;
   readonly sourceNodeType: string | null;
   readonly imageMaxDimensionPx: number;
   readonly imageHasTransparency: boolean | null;
@@ -353,7 +351,7 @@ export function evaluateAsset3dGenerate3dNodePreflight(params: {
   readonly ok: boolean;
   readonly skipInputUpscale: boolean;
   readonly forceUseAlphaOff: boolean;
-  readonly assignedDefaultLicense: "PRIVATE" | "CC_BY_4_0" | null;
+  readonly rightsStatus: "unverified";
   readonly errorKey: "error.transparentImageRequired" | null;
 } {
   const isGeneratedSource =
@@ -363,12 +361,6 @@ export function evaluateAsset3dGenerate3dNodePreflight(params: {
     params.imageMaxDimensionPx >
       STUDIO_ASSET3D_WORKFLOW_PREFLIGHT_METRICS.inputUpscaleMaxDimensionPx;
   const forceUseAlphaOff = isGeneratedSource && params.useAlpha;
-  const assignedDefaultLicense = params.hasLicense
-    ? null
-    : params.isPlusAuthorized
-      ? "PRIVATE"
-      : "CC_BY_4_0";
-
   const blockedByOpaqueAlpha =
     !isGeneratedSource && params.useAlpha && params.imageHasTransparency === false;
 
@@ -376,7 +368,8 @@ export function evaluateAsset3dGenerate3dNodePreflight(params: {
     ok: !blockedByOpaqueAlpha,
     skipInputUpscale,
     forceUseAlphaOff,
-    assignedDefaultLicense,
+    // 이미지 형식 검사는 파일의 이용 권한을 판정하지 않는다.
+    rightsStatus: "unverified",
     errorKey: blockedByOpaqueAlpha ? "error.transparentImageRequired" : null,
   });
 }

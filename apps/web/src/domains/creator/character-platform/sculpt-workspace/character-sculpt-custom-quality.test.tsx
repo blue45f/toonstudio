@@ -27,9 +27,11 @@ import {
   resetToonMaterialUniformsOnVrm,
 } from "./character-toon-material-uniforms";
 import { applyVrmSpringBonePhysics, DEFAULT_VRM_PHYSICS } from "../../vrm/studio-vrm-physics";
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { CharacterShaperCameraControls } from "./CharacterSculptCameraControls";
 import { CharacterShaperGenreStarters } from "./CharacterSculptGenreStarters";
 import { CharacterShaperInspector } from "./CharacterSculptInspector";
+import { CharacterShaperSkinSection } from "./CharacterSculptSkinSection";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSessionSettingsProvider";
 import { useCharacterShaperSessionSettings } from "./character-sculpt-session-settings";
 import { CHARACTER_SHAPER_DESKTOP_QUERY } from "./character-sculpt-ui-model";
@@ -167,6 +169,26 @@ function assertAllControlsNamed(): void {
 }
 
 describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 검증", () => {
+  it("단독 피부 패널은 같은 모델의 호스트만 다시 만들어도 그리기를 요청하지 않는다", () => {
+    const scene = new THREE.Group();
+    const skin = makeFakeMtoonMaterial("BodySkin");
+    const geometry = new THREE.BoxGeometry();
+    scene.add(new THREE.Mesh(geometry, skin));
+    const vrm = { scene }, invalidateViewport = vi.fn(), binding = makeBinding();
+    const panel = () => <CharacterShaperSkinSection h={poserTestHost({ vrm, invalidateViewport })}
+      binding={binding} locked={false} />;
+    const view = render(panel());
+    expect(invalidateViewport).toHaveBeenCalledOnce();
+    view.rerender(panel());
+    expect(invalidateViewport).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByTestId("shaper-shader-mode-modeling"));
+    expect(skin.outlineWidthFactor).toBe(0);
+    expect(invalidateViewport).toHaveBeenCalledTimes(2);
+    view.unmount();
+    skin.dispose();
+    geometry.dispose();
+  });
+
   it("비-MToon 커스텀 헤어·의상·소품의 플라스틱 광택·flatShading·색공간·그림자를 본체 톤에 맞게 보정한다", () => {
     const root = new THREE.Group();
     const hairMat = new THREE.MeshStandardMaterial({ name: "CustomHairStrand", roughness: 0.2, metalness: 0.35, flatShading: true });
@@ -186,6 +208,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     root.add(hairMesh, swordMesh, sourceHair);
 
     const synced = syncCustomAttachmentQuality([root], DEFAULT_TOON_MATERIAL_SETTINGS);
+    expect(synced.changed).toBe(true);
     expect(synced.harmonizedMaterials).toBe(2);
     expect(synced.smoothShadedMeshes).toBe(1);
     expect(synced.srgbMapsNormalized).toBe(1);
@@ -201,8 +224,16 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(sourceMaterial.roughness).toBe(0.21);
     expect(sourceMaterial.flatShading).toBe(true);
     const version = hairMat.version;
-    syncCustomAttachmentQuality([root, hairMesh], DEFAULT_TOON_MATERIAL_SETTINGS);
+    const sync = () => syncCustomAttachmentQuality([root, hairMesh], DEFAULT_TOON_MATERIAL_SETTINGS);
+    expect(sync().changed).toBe(false);
     expect(hairMat.version).toBe(version);
+    hairMesh.receiveShadow = false;
+    expect(sync().changed).toBe(true);
+    expect(hairMesh.receiveShadow).toBe(true);
+    hairMat.roughness = 0.1;
+    expect(sync().changed).toBe(true);
+    expect(hairMat.roughness).toBeGreaterThanOrEqual(0.58);
+    expect(sync().changed).toBe(false);
   });
 
   it("SHAPER Toon ↔ Modeling 셰이더 토글, _ShadeColor/_RLightColor/외곽선 배율 적용과 원복, SpringBone 충돌 반경 보존을 검증한다", () => {
@@ -565,6 +596,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
       const binding = makeBinding();
       const customBinding: CharacterShaperBinding = {
         ...binding,
+        history: { canUndo: true, canRedo: false, recentLabels: ["헤어 가이드 편집"], length: 1 },
         catalog: {
           ...binding.catalog,
           entries: [phonePose, wavePose],
@@ -627,12 +659,19 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
       expect(inspectorToggle.className).toContain("min-h-11");
       expect(inspectorToggle.className).not.toContain("right-2");
       expect(inspectorToggle.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.getByTestId("character-shaper-change-feedback").textContent).toContain("헤어 가이드 편집");
       fireEvent.click(inspectorToggle);
       expect(inspectorToggle.getAttribute("aria-expanded")).toBe("true");
       expect(screen.getByRole("tab", { name: "정밀 조절" }).getAttribute("aria-selected")).toBe("true");
+      const header = document.querySelector("[data-character-shaper-inspector-body] > header");
+      expect(header?.classList.contains("sticky")).toBe(false);
+      expect(header?.classList.contains("bg-panel")).toBe(true);
+      expect(screen.queryByText(/헤어 가이드 편집/u)).toBeNull();
+      expect(screen.getByRole("button", { name: "실행 취소" }).title).toContain("헤어 가이드 편집");
       fireEvent.click(inspectorToggle);
       expect(inspectorToggle.getAttribute("aria-expanded")).toBe("false");
       expect(inspectorToggle.className).toContain("right-16");
+      expect(screen.getByTestId("character-shaper-change-feedback").textContent).toContain("헤어 가이드 편집");
 
       // 2) 포즈 탭에서 xp_phone_look 클릭 -> world + pitchDeg=-22, xp_wave_greeting 클릭 -> cam
       fireEvent.click(screen.getByRole("tab", { name: "포즈" }));

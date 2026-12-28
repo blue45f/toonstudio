@@ -232,6 +232,7 @@ pub fn apply_table_index_changes<D: PageDevice>(
         if idx.root_page == 0 {
             continue;
         }
+        let mut pending_inserts: Vec<(&[u8], Vec<DbValue>)> = Vec::new();
         for (pk_bytes, old_opt, new_opt) in changes {
             let old_vals = match old_opt {
                 Some(r) => Some(extract_index_vals_inner(
@@ -264,40 +265,20 @@ pub fn apply_table_index_changes<D: PageDevice>(
                     has_concurrent_readers,
                 )?;
             }
-        }
-        for (pk_bytes, old_opt, new_opt) in changes {
-            let old_vals = match old_opt {
-                Some(r) => Some(extract_index_vals_inner(
-                    &schema.name,
-                    &schema.columns,
-                    idx,
-                    r,
-                )?),
-                None => None,
-            };
-            let new_vals = match new_opt {
-                Some(r) => Some(extract_index_vals_inner(
-                    &schema.name,
-                    &schema.columns,
-                    idx,
-                    r,
-                )?),
-                None => None,
-            };
-            if old_vals == new_vals {
-                continue;
-            }
             if let Some(nv) = new_vals {
-                let new_key = encode_secondary_index_key(&nv, &idx.descending, pk_bytes)?;
-                insert_index_entry(
-                    pager,
-                    &mut idx.root_page,
-                    new_key,
-                    txn_id,
-                    pk_bytes,
-                    has_concurrent_readers,
-                )?;
+                pending_inserts.push((pk_bytes.as_slice(), nv));
             }
+        }
+        for (pk_bytes, nv) in pending_inserts {
+            let new_key = encode_secondary_index_key(&nv, &idx.descending, pk_bytes)?;
+            insert_index_entry(
+                pager,
+                &mut idx.root_page,
+                new_key,
+                txn_id,
+                pk_bytes,
+                has_concurrent_readers,
+            )?;
         }
     }
     Ok(())
@@ -447,9 +428,9 @@ pub fn lookup_pks_in_index<D: PageDevice>(
     let ScanBounds::Range { start, end_excl } = bounds else {
         return Ok(Vec::new());
     };
-    let mut staged_pks: BTreeSet<Vec<u8>> = BTreeSet::new();
+    let mut staged_pks: BTreeSet<&[u8]> = BTreeSet::new();
     for (pk, _) in staged_for_tbl {
-        staged_pks.insert(pk.clone());
+        staged_pks.insert(pk.as_slice());
     }
     let mut result_pks = Vec::new();
     let mut seen = BTreeSet::new();
@@ -463,7 +444,7 @@ pub fn lookup_pks_in_index<D: PageDevice>(
             |_, raw_val| {
                 let versions = decode_index_versions(raw_val)?;
                 if let Some(pk) = visible_index_pk(&versions, snapshot, resolve_ts) {
-                    if !staged_pks.contains(&pk) && seen.insert(pk.clone()) {
+                    if !staged_pks.contains(pk.as_slice()) && seen.insert(pk.clone()) {
                         result_pks.push(pk);
                     }
                 }

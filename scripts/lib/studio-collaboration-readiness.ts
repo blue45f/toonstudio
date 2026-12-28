@@ -10,10 +10,12 @@ export async function startStudioCollaborationDrawing(page: Page, timeoutMs = 20
     if (ms <= 0) throw new Error("함께 그리기 시작 시간이 초과됐습니다. 공유·초대 창에서 원고의 편집 권한을 확인해 주세요.");
     return ms;
   };
+  const showAll = page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]');
   const entry = page.locator('[data-studio-clarity-entry="true"]');
   const drawer = page.locator('[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"]');
   const share = page.locator('[data-studio-share-invite-trigger="true"]:visible').first();
   await clickStudioControlAfterReadiness(page, share, remaining(), async (timeout) => {
+    if (await showAll.isVisible()) await showAll.click({ timeout });
     if (await entry.isVisible()) await entry.click({ timeout });
     // 간단히 화면은 공유 단추를 ⋯ 안에 둔다. 늦게 뜬 안내를 닫은 뒤에도 열려 있는 메뉴는 유지한다.
     if (await drawer.isVisible() && await drawer.getAttribute("aria-expanded") !== "true") {

@@ -1,6 +1,16 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "shared.aiTransfer.review.systemDisclosure": "시스템 지침 보기",
+  "shared.aiTransfer.review.characterCount": "자",
+  "shared.aiTransfer.review.sensitiveBlocked": "개인정보·민감정보는 전송할 수 없어요",
+  "shared.aiTransfer.review.quickClass": "전송 내용 종류 빠른 선택",
+  "shared.aiTransfer.review.quickPublic": "공개 텍스트",
+  "shared.aiTransfer.review.quickPrivate": "비공개 창작 텍스트",
+  "shared.aiTransfer.settings.confirmedBadge": "직접 확인됨",
+  "shared.aiTransfer.settings.pendingBadge": "확인 필요",
+  "shared.aiTransfer.settings.providerExamples": "허용 제공자 예시",
+  "shared.aiTransfer.settings.addExample": "예시 추가",
   "shared.aiTransfer.settings.title": "OpenRouter 데이터 처리 확인",
   "shared.aiTransfer.settings.version": "적용 정책",
   "shared.aiTransfer.region.global": "기본 API (지역 고정 없음)",
@@ -36,6 +46,16 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "shared.aiTransfer.review.systemDisclosure": "View system instructions",
+  "shared.aiTransfer.review.characterCount": "characters",
+  "shared.aiTransfer.review.sensitiveBlocked": "Personal or sensitive information cannot be sent",
+  "shared.aiTransfer.review.quickClass": "Quick content type selection",
+  "shared.aiTransfer.review.quickPublic": "Public text",
+  "shared.aiTransfer.review.quickPrivate": "Private creative text",
+  "shared.aiTransfer.settings.confirmedBadge": "Manually confirmed",
+  "shared.aiTransfer.settings.pendingBadge": "Confirmation required",
+  "shared.aiTransfer.settings.providerExamples": "Allowed provider examples",
+  "shared.aiTransfer.settings.addExample": "Add example",
   "shared.aiTransfer.settings.title": "OpenRouter data handling verification",
   "shared.aiTransfer.settings.version": "Policy",
   "shared.aiTransfer.region.global": "Default API (no region lock)",

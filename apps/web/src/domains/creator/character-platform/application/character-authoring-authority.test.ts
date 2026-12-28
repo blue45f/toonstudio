@@ -121,6 +121,30 @@ describe("Character V3 authoring authority", () => {
     expect(before.surfaceInk.layers[0].strokes).toHaveLength(2);
   });
 
+  it("고급 편집에서 팔을 바꿔도 손과 잠금을 유지하고 직접 바꾼 손만 자동 적용에서 뺀다", () => {
+    const base = document();
+    const fixedControllers = [{ id: "lock", bone: "rightHand", lockPosition: false, lockRotation: true }];
+    const finger = [0, 0, 0, 1] as const;
+    const moved = [0, 0, 0.6, 0.8] as const;
+    const before = { ...base, pose: { ...base.pose, bones: { leftIndexDistal: finger, rightIndexDistal: finger } } };
+    const owner = new CharacterAuthoringAuthority({
+      ...before, pose: { ...before.pose, fixedControllers, presetHands: ["left", "right"] },
+    });
+    const sync = (previousProjection: typeof base, projection: typeof base) => {
+      const command = colorCommand(owner.getSnapshot().document.revision);
+      expect(owner.dispatch({ ...command, operations: [{
+        kind: "sync-compatibility-projection", sourceFingerprint: "source", previousProjection, projection,
+      }] }).status).toBe("applied");
+      return owner.getSnapshot().document.pose;
+    };
+    const arm = { ...base, pose: { ...base.pose, poseId: "manual", bones: { ...before.pose.bones, leftUpperArm: moved } } };
+    expect(sync(before, arm)).toMatchObject({ presetHands: ["left", "right"], fixedControllers });
+    const hand = { ...base, pose: { ...arm.pose, bones: { ...arm.pose.bones, leftIndexDistal: moved } } };
+    expect(sync(arm, hand)).toMatchObject({ presetHands: ["right"], fixedControllers, bones: { leftIndexDistal: moved } });
+    expect(owner.undo()).toBe(true);
+    expect(owner.getSnapshot().document.pose.presetHands).toEqual(["left", "right"]);
+  });
+
   it("commits multiple serializable operations as one revision", () => {
     const before = document();
     const result = dispatchCharacterAuthoringCommand(before, {

@@ -37,12 +37,6 @@ async function closeExport(page: Page): Promise<void> {
   const panel = page.locator('[data-studio-export-menu-panel="true"]').filter({ visible: true });
   if (await panel.count()) { await page.keyboard.press("Escape"); await expect(panel).toHaveCount(0); }
 }
-export async function openDrawingEditor(page: Page): Promise<void> {
-  await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-  const entry = (page.viewportSize()?.width ?? 1440) < 768 ? '[data-studio-clarity-more-trigger="true"]'
-    : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]';
-  await page.locator(entry).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
-}
 export async function importDrawingImage(page: Page, src: string, name: string, expectedLayers: number): Promise<void> {
   const layer = await openStudioMainMenu(page, "layer");
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), activateDrawingControl(layer.getByRole("menuitem", { name: /^이미지…/u }))]);
@@ -171,6 +165,6 @@ export async function drawingPixelFacts(page: Page, src: string) {
     const digest = await crypto.subtle.digest("SHA-256", Uint8Array.from(pixels).buffer);
     return { width: canvas.width, height: canvas.height, total: canvas.width * canvas.height,
       red, green, blue, opaque, transparent, halfAlpha, nonGray, gray127, white, nonBlackVisible, maxAlpha,
-      corner: [...pixels.slice(0, 4)], pixelSha256: [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("") };
+      corner: Array.from(pixels.subarray(0, 4)), pixelSha256: [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("") };
   }, src);
 }

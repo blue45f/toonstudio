@@ -12,7 +12,7 @@ use crate::storage_domain_types::{
 use crate::storage_types::{
     AppConfigRecord, StorageError, StudioArtifactRecord, StudioBlobRecord, StudioOperationRecord,
     StudioProjectGraphRecord, StudioProjectLibraryEntry, StudioReviewCommentRecord,
-    StudioReviewRecord, StudioRevisionRecord, TrafficEventRecord, UploadChunkRecord,
+    StudioReviewRecord, StudioRevisionRecord, UploadChunkRecord,
     UploadSessionRecord, UserRecord,
 };
 
@@ -55,7 +55,6 @@ pub(crate) struct StoreInner {
     pub upload_sessions: HashMap<String, UploadSessionRecord>,
     pub upload_chunks: HashMap<(String, u32), UploadChunkRecord>,
     pub source_objects: HashMap<String, Value>,
-    pub traffic_events: Vec<TrafficEventRecord>,
     pub user_credits_used: HashMap<(String, String), u64>,
     pub user_gpu_used: HashMap<(String, String), u64>,
     pub pool_gpu_used: HashMap<String, u64>,
@@ -78,7 +77,6 @@ pub(crate) struct StoreInner {
     pub operation_policy_audits: Vec<OperationPolicyAuditRecord>,
     pub operation_policy_receipts: HashMap<(String, String), OperationPolicyReceiptRecord>,
     pub business_inquiries: HashMap<String, BusinessInquiryRecord>,
-    pub rate_limits: HashMap<String, Vec<u64>>,
 }
 
 use std::collections::BTreeSet;

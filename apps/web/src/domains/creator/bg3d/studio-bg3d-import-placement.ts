@@ -1,3 +1,6 @@
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+
+import { normalizedRotation } from "../contracts/studio-bg3d-scene-document-primitives";
 import { resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import type {
@@ -9,6 +12,7 @@ import {
   normalizeStudioGeneric3dSourceFormat,
   parseStudioGeneric3dWorkflowMetadata,
 } from "../workspace/generic-3d-workflow-metadata";
+import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
@@ -27,9 +31,13 @@ import {
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
-import { planStageGuestGaze } from "./studio-stage-guest-gaze";
+import { planStageGuestGaze, planStagePairGaze } from "./studio-stage-guest-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { planImportedArmRest } from "./studio-stage-imported-arm-rest";
 import { buildStageActingHandOverrides } from "./studio-stage-acting-hand";
+import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { placeStageImport, projectStageFloorSize, type StageImportLayout } from "./studio-stage-scene-offset";
+import { WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 interface AdditionalPropPlacement {
   readonly position: readonly [number, number, number];
@@ -39,10 +47,21 @@ interface AdditionalPropPlacement {
 
 /** 파일별 초기 배치. 위치는 모델 원점이 아니라 바닥 중앙이 닿을 장면 좌표다. */
 export interface StudioBg3dImportPlacement {
+  /** AI 도구에서 받은 모델은 입력 경로를 보존하고 원본 반출 권리는 별도 확인한다. */
+  readonly source?: "studio-generated" | "user-file";
   readonly classification?: StudioGeneric3dClassification;
+  /** 장면 카드의 묶음을 확인한 소품에만 전달한다. 실제 소속은 배치가 끝난 인스턴스에 기록한다. */
+  readonly stageSceneId?: string;
+  /** 빈 장면에서 단독 배역을 고른 순간 허용된 첫 구도 요청. 원고에는 카메라 결과만 기록한다. */
+  readonly frameFirstActor?: true;
+  /** 함께 배치하는 두 배역만 상대 눈높이에 맞춘다. 카메라를 고정해도 유지한다. */
+  readonly mutualGaze?: true;
+  readonly stageLayout?: StageImportLayout;
   readonly heightMeters?: number;
   readonly position?: readonly [number, number, number];
   readonly rotationYRadians?: number;
+  /** 외부 GLB의 정면을 자동 배치 또는 지정석 방향에서 90도 단위로 보정한다. */
+  readonly yawOffsetRadians?: number;
   readonly relaxedPose?: boolean;
   readonly relaxedHands?: boolean;
   /** 새로 불러오는 인물의 목과 머리를 맞출 주연의 눈 중심이다. 원고에는 좌표를 저장하지 않는다. */
@@ -53,6 +72,12 @@ export interface StudioBg3dImportPlacement {
   readonly additionalPlacements?: readonly AdditionalPropPlacement[];
   /** 불러오는 동안에만 쓰는 요청이다. 원고에는 계산한 팔 자세와 손 소품 연결만 남긴다. */
   readonly gripTarget?: import("./studio-stage-hand-prop").StageGripTarget;
+}
+
+export function studioBg3dPlacementIngress(placement: StudioBg3dImportPlacement | undefined) {
+  return placement?.source
+    ? { kind: placement.source, modelFileExport: "unknown" } as const
+    : { kind: "user-file", modelFileExport: "allowed" } as const;
 }
 
 export type StudioBg3dImportPlacements = readonly (StudioBg3dImportPlacement | undefined)[];
@@ -97,7 +122,30 @@ function acceptsGuestGaze(placement: StudioBg3dImportPlacement) {
 export function snapshotStudioBg3dImportPlacements(
   placements: StudioBg3dImportPlacements, formats: readonly string[],
 ): StudioBg3dImportPlacements {
+  const pairCount = placements.filter(item => item?.mutualGaze).length;
   return placements.map((placement, index) => {
+    if (placement?.stageSceneId !== undefined && (formats[index] !== "glb" || placement.classification !== "prop"
+      || placement.source || placement.stageLayout || placement.gripTarget || placement.additionalPlacements
+      || placement.relaxedPose || placement.poseId || !validPosition(placement.position)
+      || !WEBTOON_STAGE_SCENES.some(scene => scene.id === placement.stageSceneId))) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
+    if (placement?.mutualGaze !== undefined && (placement.mutualGaze !== true || pairCount !== 2
+      || formats[index] !== "glb" || placement.classification !== "character"
+      || placement.source || !placement.position || !validPosition(placement.position) || !placement.poseId
+      || placement.guestGazeTarget || placement.gripTarget || placement.additionalPlacements)) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
+    if (placement?.yawOffsetRadians !== undefined && (placements.length !== 1 || formats[index] !== "glb"
+      || !placement.source || placement.heightMeters === undefined || placement.additionalPlacements
+      || ![0, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI].includes(placement.yawOffsetRadians))) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
+    if (placement?.frameFirstActor !== undefined && (placement.frameFirstActor !== true || placements.length !== 1
+      || formats[index] !== "glb" || placement.source || placement.classification !== "character" || !placement.relaxedPose
+      || placement.relaxedHands || placement.guestGazeTarget || !placement.position || placement.heightMeters === undefined)) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
     if (placement?.guestGazeTarget !== undefined) {
       if (formats[index] !== "glb" || placement.classification !== "character"
         || !acceptsGuestGaze(placement) || (placement.poseId === "chair-seated" && placements.length !== 1)
@@ -172,7 +220,13 @@ export function planStudioBg3dImportPlacements(
     if (requested && !options) throw new Error("import-placement-missing");
     if (!vrm && !options) continue;
     const { classification, heightMeters, position, rotationYRadians, relaxedPose, relaxedHands, poseId, label } = options ?? {};
-    if ((classification !== undefined && !normalizeStudioGeneric3dClassification(classification))
+    const stageLayout = options?.stageLayout;
+    if ((stageLayout && (!options?.source || files.length !== 1 || heightMeters === undefined
+      || !["character", "set", "prop"].includes(stageLayout.role)
+      || classification !== (stageLayout.role === "character" ? "character" : "prop")
+      || position || rotationYRadians !== undefined || options.gripTarget || options.additionalPlacements))
+      || (options?.source !== undefined && options.source !== "studio-generated" && options.source !== "user-file")
+      || (classification !== undefined && !normalizeStudioGeneric3dClassification(classification))
       || (vrm && classification !== undefined && classification !== "character")
       || (heightMeters !== undefined && (!validCoordinate(heightMeters) || heightMeters <= 0))
       || (position !== undefined && !validPosition(position))
@@ -185,6 +239,14 @@ export function planStudioBg3dImportPlacements(
       throw new StudioBg3dModelMetricPolicyError();
     }
     byFile.set(file, {
+      ...(options?.source && { source: options.source }),
+      ...(options?.stageSceneId !== undefined && { stageSceneId: options.stageSceneId }),
+      ...(options?.yawOffsetRadians !== undefined && { yawOffsetRadians: options.yawOffsetRadians }),
+      ...(options?.frameFirstActor !== undefined && { frameFirstActor: options.frameFirstActor }),
+      ...(options?.mutualGaze !== undefined && { mutualGaze: options.mutualGaze }),
+      ...(stageLayout && { stageLayout: {
+        ...stageLayout, right: { ...stageLayout.right }, obstacles: stageLayout.obstacles.map(box => ({ ...box })),
+      } }),
       ...(options?.guestGazeTarget !== undefined && { guestGazeTarget: options.guestGazeTarget }),
       ...(options?.gripTarget !== undefined && { gripTarget: options.gripTarget }),
       ...(options?.additionalPlacements !== undefined && { additionalPlacements: options.additionalPlacements }),
@@ -192,7 +254,7 @@ export function planStudioBg3dImportPlacements(
       heightMeters,
       position: position && [...position],
       rotationYRadians,
-      relaxedPose: relaxedPose ?? vrm,
+      relaxedPose: relaxedPose ?? (vrm || Boolean(options?.source && classification === "character")),
       ...(relaxedHands ? { relaxedHands } : {}),
       ...(poseId ? { poseId } : {}),
       ...(label ? { label: label.trim() } : {}),
@@ -246,23 +308,101 @@ export function studioBg3dImportedWorkflowMaps(
   return { importedFormats, importedClassifications };
 }
 
+/** 서로 바라보도록 지정한 두 인물의 발 위치와 눈높이를 실제 배치에서 구한다. */
+export function faceImportedStagePair(
+  scene: BgCustomModelInstance[],
+  actors: ReadonlyMap<string, Pick<StudioBg3dModelRootCacheEntry, "root" | "joints" | "record">>,
+): BgCustomModelInstance[] {
+  if (actors.size !== 2) return scene;
+  const pair = scene.flatMap((model, index) => {
+    const cached = actors.get(model.id);
+    return cached ? [{ index, model, root: cached.root, joints: cached.joints, contentHash: cached.record.contentHash }] : [];
+  });
+  if (pair.length !== 2) return scene;
+  const change = planStagePairGaze(pair[0], pair[1], "gaze");
+  if (typeof change === "string") return scene;
+  const result = [...scene];
+  result[pair[0].index] = change[0];
+  result[pair[1].index] = change[1];
+  return result;
+}
+
 type PlacementCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "joints"> & {
+  readonly animations?: StudioBg3dModelRootCacheEntry["animations"];
   readonly record?: Pick<StudioBg3dModelRootCacheEntry["record"], "contentHash">;
 };
+
+/** 배치 계획과 실제로 디코딩한 GLB가 같은 장면의 소품일 때만 최초 좌표를 보관한다. */
+function recordStageProp(model: BgCustomModelInstance, placement: StudioBg3dImportPlacement, cached: PlacementCache): BgCustomModelInstance {
+  const { stageSceneId: sceneId } = placement;
+  if (!sceneId || !cached.record || placement.classification !== "prop" || placement.source || placement.stageLayout
+    || placement.additionalPlacements || placement.gripTarget) return model;
+  const scene = WEBTOON_STAGE_SCENES.find(item => item.id === sceneId);
+  const matches = scene?.members.some(member => (["desktop", "mobile"] as const).some(profile => {
+    const entry = webtoonStageModel(member.model, profile);
+    return entry.kind === "stage-prop" && cached.record?.contentHash === "sha256:" + entry.sha256;
+  }));
+  if (!matches) return model;
+  // 배경 방향과 소품의 원래 각도를 합치면 ±π를 넘을 수 있다. 저장·복원과 같은 범위로 두 좌표를 맞춘다.
+  const rotation = normalizedRotation(model.rotation);
+  const stagePlacement = {
+    ownerId: model.id, sceneId, position: [...model.position] as const, rotation, scale: [...model.scale] as const,
+  };
+  return { ...model, rotation: [...rotation], stagePlacement };
+}
 
 /** 한 번 검사한 원본의 경계와 바닥 중심을 공유하되 선택·편집 대상은 각각 새로 만든다. */
 export function createStudioBg3dImportedInstances(
   modelId: string, existingCount: number, scale: [number, number, number], cached: PlacementCache,
   mount: StudioBg3dCatalogMount | undefined, placement: StudioBg3dImportPlacement | undefined,
+  onFrame?: (camera: StudioStageInitialCamera) => void,
 ): BgCustomModelInstance[] {
   const extra = placement?.additionalPlacements;
   if (extra && readStudioBg3dImageCharacterSource(cached.root)) throw new StudioBg3dModelMetricPolicyError();
-  const bounds = extra && measureStudioBg3dPlacementAsset(cached.root);
+  const frame = !extra && placement?.heightMeters !== undefined
+    && (placement.source || (placement.frameFirstActor && existingCount === 0)) ? onFrame : undefined;
+  const bounds = extra || frame ? measureStudioBg3dPlacementAsset(cached.root) : undefined;
   return [placement, ...(extra ?? [])].map((target, offset) => {
     const instance = createBgCustomModelInstance(modelId, existingCount + offset, scale);
     const placed = placeStudioBg3dImportedModel(instance, cached, mount, target, bounds);
+    if (frame && bounds) {
+      const pose = placement?.frameFirstActor && placed.pose;
+      frame(frameExternalStageModel(placed, pose?.enabled ? measureOpeningPose(cached.root, pose) : bounds, placement?.yawOffsetRadians));
+    }
     return extra ? placed : applyStudioBg3dImageCharacterDefaults(placed, cached.root);
   });
+}
+
+/** 팔을 벌린 원본의 폭에 맞추면 세로 컷에서 인물이 작아진다. 첫 배역만 렌더와 같은 복제본에서 잰다. */
+function measureOpeningPose(root: PlacementCache["root"], pose: NonNullable<BgCustomModelInstance["pose"]>) {
+  const copy = clone(root);
+  createStudioBg3dThreePoseController(copy).applyFromRestPose(pose);
+  return measureStudioBg3dPlacementAsset(copy);
+}
+
+/** 배치한 모델의 바닥 중심과 실측 크기로 첫 구도를 잡는다. */
+export function frameExternalStageModel(
+  placed: BgCustomModelInstance,
+  { size, localInsertionPoint }: ReturnType<typeof measureStudioBg3dPlacementAsset>,
+  yawOffsetRadians = 0,
+): StudioStageInitialCamera {
+  const yaw = placed.rotation[1], scale = placed.scale[0];
+  const [x, floor, z] = studioBg3dPositionAtContact(placed.position, localInsertionPoint, yaw, -scale);
+  // 모델과 카메라가 함께 돌면 사용자가 바꾼 정면이 첫 화면에 반영되지 않는다.
+  const cameraYaw = yaw - yawOffsetRadians;
+  const { width, depth } = projectStageFloorSize(size[0] * scale, size[2] * scale, yawOffsetRadians);
+  const height = size[1] * scale;
+  const fovDegrees = 32;
+  // 인물·소품이 가장 가까운 면에서도 프레임의 80% 이내에 들어가도록 한다.
+  const halfFrame = Math.max(0.08, height * 0.625);
+  const distance = halfFrame / Math.tan(fovDegrees * Math.PI / 360) + depth / 2;
+  const center = floor + height / 2;
+  return {
+    target: [x, center, z],
+    position: [x + Math.sin(cameraYaw) * distance, center, z + Math.cos(cameraYaw) * distance],
+    fovDegrees,
+    bundleFrame: { width: width * 0.625 / halfFrame, height: 1, farDepth: distance + depth / 2 },
+  };
 }
 
 /** 몸을 돌려도 GLB 원점 대신 원본 발판 중심이 지정석에 놓여야 한다. */
@@ -296,15 +436,20 @@ export function placeStudioBg3dImportedModel(
   const scale = placement.heightMeters === undefined
     ? resolveStudioBg3dMetricInstanceScale("authored-metres", cached)[0]
     : placement.heightMeters / size[1];
-  const yaw = (placement.rotationYRadians ?? 0) % (2 * Math.PI);
-  const position = studioBg3dPositionAtContact(placement.position ?? instance.position, localInsertionPoint, yaw, scale);
+  const yawOffset = placement.yawOffsetRadians ?? 0;
+  const automatic = placement.stageLayout && placeStageImport(
+    placement.stageLayout, size[0] * scale, size[2] * scale, size[1] * scale, yawOffset,
+  );
+  const yaw = (automatic?.rotationYRadians ?? (placement.rotationYRadians ?? 0) + yawOffset) % (2 * Math.PI);
+  const base = placement.position ?? automatic?.position ?? (placement.source ? [0, 0, 0] as const : instance.position);
+  const position = studioBg3dPositionAtContact(base, localInsertionPoint, yaw, scale);
   if (!position.every(validCoordinate) || !size.every(value => validCoordinate(value * scale))) {
     throw new StudioBg3dModelMetricPolicyError();
   }
   const placed: BgCustomModelInstance = {
     ...instance, position, rotation: [0, yaw, 0], scale: copyStudioBg3dMetricInstanceScale([scale, scale, scale]),
   };
-  if (!placement.relaxedPose && !placement.poseId) return placed;
+  if (!placement.relaxedPose && !placement.poseId) return recordStageProp(placed, placement, cached);
   const poseId = placement.poseId ?? "relaxed-stand";
   const preset = STUDIO_STAGE_ACTING_POSE_PRESETS.find(candidate => candidate.id === poseId);
   if (!preset || !cached.joints.length) {
@@ -318,16 +463,20 @@ export function placeStudioBg3dImportedModel(
     }
   }
   const descriptors = [...byCanonicalKey.values()];
-  const joints = buildStagePoseJointOverrides(descriptors, preset, size);
+  const external = Boolean(placement.source && !placement.poseId);
+  if (external && (placement.classification !== "character" || cached.animations?.length)) return placed;
+  const joints = external ? planImportedArmRest(cached.root, descriptors)
+    : buildStagePoseJointOverrides(descriptors, preset, size);
   if (!joints.length && placement.poseId) throw new Error("import-pose-unavailable");
   if (!joints.length) return placed;
-  const fingers = buildStageActingHandOverrides(descriptors, poseId, placement.relaxedHands);
+  const fingers = external ? [] : buildStageActingHandOverrides(descriptors, poseId, placement.relaxedHands);
   const pose = normalizeStudioBg3dPoseLayer({
     enabled: true, weight: 1,
     joints: [...joints, ...fingers].map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })),
   });
   if (!pose || pose.joints.length !== joints.length + fingers.length) throw new Error("import-pose-unavailable");
-  const grounded = groundBgCustomModelPose(placed, { ...placed, pose }, cached.root);
+  if (external) return { ...placed, pose };
+  const grounded = groundBgCustomModelPose(placed, { ...placed, pose }, cached.root, cached.record?.contentHash);
   if (!placement.guestGazeTarget || placement.classification !== "character"
     || !acceptsGuestGaze(placement) || !cached.record) return grounded;
   // 마스코트와 장신 인물의 키 차이가 커도 좌우 시선은 유지하고, 상하 각도만 편안한 범위로 제한한다.

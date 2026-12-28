@@ -80,6 +80,7 @@ describe("openMyStoryInStudio — 기존 대본·콘티 시작 경로로 전달"
     const { projectId } = openMyStoryInStudio(store, fullSession("family"), { locale: "ko", now: FIXTURE_AT });
     const suite = readStudioProjectFeatureSuite(store, projectId);
     expect(suite?.storyBeats).toHaveLength(8);
+    expect(suite?.storyBeats.every(beat => beat.sourceChapterId === "chapter-1")).toBe(true);
     expect(suite?.storyBeats.every((beat) => beat.id.startsWith("my-story:beat:"))).toBe(true);
     expect(planStudioStoryboard(suite?.storyBeats ?? []).shots).toHaveLength(8);
   });

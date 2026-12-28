@@ -64,7 +64,7 @@ function CameraAngleThumbnail({
   const swatch = lightingPreset?.swatch;
   return (
     <span
-      className="relative block h-16 w-full overflow-hidden rounded-md border border-line/60"
+      className="relative block h-16 w-full overflow-hidden rounded-md"
       style={
         swatch
           ? { background: `linear-gradient(160deg, ${swatch[0]} 0%, ${swatch[2]} 100%)` }
@@ -120,6 +120,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
   const [backdropOpen, setBackdropOpen] = useState(false);
   const [backdropCategory, setBackdropCategory] = useState<StudioBg3dCc0BackdropCategory | null>(null);
   const [selectedBackdropId, setSelectedBackdropId] = useState<string | null>(null);
+  const [failedPlateIds, setFailedPlateIds] = useState<ReadonlySet<string>>(() => new Set());
   const activePreset = resolveStudioBg3dSceneCompositionPreset({ camera, lighting, exposure });
   const presets = listStudioBg3dSceneCompositionPresets(genreId);
   const visibleBackdrops = listStudioBg3dCc0BackdropPlatesByCategory(backdropCategory);
@@ -156,18 +157,18 @@ export function StudioBg3dSceneCompositionPresetPanel({
     <section
       data-testid="bg3d-scene-composition-presets"
       aria-labelledby={`${id}-title`}
-      className="mt-4 rounded-lg border border-line bg-card/45 px-3 pb-3 pt-3"
+      className="mt-4 rounded-lg border border-line bg-card px-3 pb-3 pt-3 [word-break:keep-all]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 id={`${id}-title`} className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <Camera size={13} aria-hidden />
-            {copy("장르 씬팩 · 카메라 구도 프리셋", "Genre scene packs · Camera framing presets")}
+            {copy("장르 씬팩", "Genre scene packs")}
           </h3>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {copy(
-              "씬 카드를 고르면 카메라 앵글과 어울리는 조명·노출이 함께 적용돼요.",
-              "Pick a scene card to apply its camera angle together with matching lighting and exposure.",
+              "카메라와 조명을 함께 적용해요.",
+              "Applies camera and lighting together.",
             )}
           </p>
         </div>
@@ -178,11 +179,11 @@ export function StudioBg3dSceneCompositionPresetPanel({
               ? `번들 정합성 검증 완료 · 씬팩 ${genreBundleLinks.length}종 연동`
               : genreBundleLinkErrors.join(", ")
           }
-          className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3"
+          className="shrink-0 rounded-full bg-raised px-2 py-1 text-xs font-semibold tabular-nums text-fg-3"
         >
           {copy(
-            `카메라+조명 · 번들 ${genreTotalPlaceable.toLocaleString("ko-KR")}종`,
-            `Camera + light · ${genreTotalPlaceable.toLocaleString("en-US")} bundle assets`,
+            `번들 ${genreTotalPlaceable.toLocaleString("ko-KR")}종`,
+            `${genreTotalPlaceable.toLocaleString("en-US")} assets`,
           )}
         </span>
       </div>
@@ -249,12 +250,12 @@ export function StudioBg3dSceneCompositionPresetPanel({
                 </span>
                 {selected ? <Check size={12} className="shrink-0" aria-hidden /> : null}
               </span>
-              <span className="line-clamp-2 min-h-7 text-xs leading-snug text-fg-3">
+              <span className="line-clamp-2 min-h-[1.75rem] text-xs leading-snug text-fg-3">
                 {copy(preset.descriptionKo, preset.descriptionEn)}
               </span>
-              <span className="flex flex-wrap items-center gap-1">
+              <span className="flex flex-wrap items-center gap-1 tabular-nums">
                 {lightingPreset ? (
-                  <span className="w-fit rounded-full border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-3">
+                  <span className="w-fit rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                     {copy(
                       `조명: ${lightingPreset.labelKo}`,
                       `Lighting: ${lightingPreset.labelEn}`,
@@ -265,7 +266,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                   <span
                     data-testid={`bg3d-scene-pack-bundle-link-${preset.id}`}
                     title={bundleLink.packs.map((pack) => pack.packTitle).join(" · ")}
-                    className="w-fit rounded-full border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-xs font-semibold text-accent"
+                    className="w-fit rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent"
                   >
                     {copy(
                       `번들 팩 ${bundleLink.packs.length}종 · 소재 ${bundleLink.totalPlaceable}개`,
@@ -277,7 +278,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                   <span
                     data-testid={`bg3d-scene-pack-backdrop-${preset.id}`}
                     title={backdropPlates.map((plate) => plate.labelKo).join(" · ")}
-                    className="w-fit rounded-full border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-3"
+                    className="w-fit rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3"
                   >
                     {copy(
                       `2K 배경 플레이트 ${backdropPlates.length}종`,
@@ -291,106 +292,119 @@ export function StudioBg3dSceneCompositionPresetPanel({
         })}
       </div>
 
-      {/* Collapsible 39 CC0 2K Backdrop Plate Browser */}
-      <div
+      {/* Collapsible 39 CC0 2K Backdrop Plate Browser (single-depth disclosure) */}
+      <details
+        open={backdropOpen}
         data-testid="bg3d-cc0-backdrop-plate-picker"
-        className="mt-2.5 rounded-lg border border-line/80 bg-panel/75 p-2"
+        className="mt-3 border-t border-line pt-2"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-fg-2">
+        <summary
+          data-testid="bg3d-cc0-backdrop-plate-toggle"
+          onClick={(event) => {
+            event.preventDefault();
+            if (!disabled) setBackdropOpen((prev) => !prev);
+          }}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent marker:content-none"
+        >
+          <span className="tabular-nums">
             {copy(
-              `Poly Haven 2K 환경 배경 플레이트 (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length}종 · 8K HDRI 90° 투영)`,
-              `Poly Haven 2K backdrop plates (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length} · 8K HDRI 90° projection)`,
+              `2K 배경 플레이트 (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length}종)`,
+              `2K backdrop plates (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length})`,
             )}
           </span>
-          <button
-            type="button"
-            disabled={disabled}
-            aria-expanded={backdropOpen}
-            data-testid="bg3d-cc0-backdrop-plate-toggle"
-            onClick={() => setBackdropOpen((prev) => !prev)}
-            className="min-h-11 min-w-11 shrink-0 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised"
-          >
-            {backdropOpen ? copy("접기", "Hide") : copy("플레이트 보기", "Browse plates")}
-          </button>
-        </div>
+          <span className="shrink-0 text-xs font-semibold text-accent">
+            {backdropOpen ? copy("접기", "Hide") : copy("열기", "Open")}
+          </span>
+        </summary>
 
-        {backdropOpen ? (
-          <div className="mt-2 space-y-2 border-t border-line/60 pt-2">
-            <div className="flex flex-wrap gap-1" role="group" aria-label={copy("배경 플레이트 분류", "Backdrop plate category")}>
+        <div className="mt-2 space-y-2 pt-1">
+          <div className="flex flex-wrap gap-1" role="group" aria-label={copy("배경 플레이트 분류", "Backdrop plate category")}>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-pressed={backdropCategory === null}
+              onClick={() => setBackdropCategory(null)}
+              className={cx(
+                "min-h-11 min-w-11 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
+                backdropCategory === null
+                  ? "border-accent/60 bg-accent-soft text-accent"
+                  : "border-line bg-panel text-fg-3",
+              )}
+            >
+              {copy(`전체 (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length})`, `All (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length})`)}
+            </button>
+            {STUDIO_BG3D_CC0_BACKDROP_CATEGORIES.map((cat) => (
               <button
+                key={cat.id}
                 type="button"
                 disabled={disabled}
-                aria-pressed={backdropCategory === null}
-                onClick={() => setBackdropCategory(null)}
+                aria-pressed={backdropCategory === cat.id}
+                data-testid={`bg3d-cc0-backdrop-cat-${cat.id}`}
+                onClick={() => setBackdropCategory(cat.id)}
                 className={cx(
                   "min-h-11 min-w-11 rounded-full border px-2 py-0.5 text-xs font-semibold",
-                  backdropCategory === null
+                  backdropCategory === cat.id
                     ? "border-accent/60 bg-accent-soft text-accent"
-                    : "border-line bg-card text-fg-3",
+                    : "border-line bg-panel text-fg-3",
                 )}
               >
-                {copy(`전체 (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length})`, `All (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length})`)}
+                {copy(cat.labelKo, cat.labelEn)}
               </button>
-              {STUDIO_BG3D_CC0_BACKDROP_CATEGORIES.map((cat) => (
+            ))}
+          </div>
+          <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+            {visibleBackdrops.map((plate) => {
+              const isSelected = selectedBackdropId === plate.id;
+              const imgFailed = failedPlateIds.has(plate.id);
+              return (
                 <button
-                  key={cat.id}
+                  key={plate.id}
                   type="button"
                   disabled={disabled}
-                  aria-pressed={backdropCategory === cat.id}
-                  data-testid={`bg3d-cc0-backdrop-cat-${cat.id}`}
-                  onClick={() => setBackdropCategory(cat.id)}
+                  aria-pressed={isSelected}
+                  data-testid={`bg3d-cc0-backdrop-item-${plate.id}`}
+                  onClick={() => applyBackdropLighting(plate)}
                   className={cx(
-                    "min-h-11 min-w-11 rounded-full border px-2 py-0.5 text-xs font-semibold",
-                    backdropCategory === cat.id
-                      ? "border-accent/60 bg-accent-soft text-accent"
-                      : "border-line bg-card text-fg-3",
+                    "flex min-h-11 flex-col gap-1 rounded-md border p-1.5 text-left transition-colors motion-reduce:transition-none",
+                    isSelected
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-panel text-fg-2 hover:bg-raised",
                   )}
                 >
-                  {copy(cat.labelKo, cat.labelEn)}
-                </button>
-              ))}
-            </div>
-            <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
-              {visibleBackdrops.map((plate) => {
-                const isSelected = selectedBackdropId === plate.id;
-                return (
-                  <button
-                    key={plate.id}
-                    type="button"
-                    disabled={disabled}
-                    aria-pressed={isSelected}
-                    data-testid={`bg3d-cc0-backdrop-item-${plate.id}`}
-                    onClick={() => applyBackdropLighting(plate)}
-                    className={cx(
-                      "flex flex-col gap-1 rounded-md border p-1.5 text-left transition-colors",
-                      isSelected
-                        ? "border-accent bg-accent-soft text-accent"
-                        : "border-line bg-card text-fg-2 hover:bg-raised",
-                    )}
-                  >
+                  {!imgFailed ? (
                     <img
                       src={plate.previewUrl}
                       alt={plate.labelKo}
+                      width={320}
+                      height={180}
                       loading="lazy"
+                      decoding="async"
+                      onError={() => setFailedPlateIds((prev) => new Set(prev).add(plate.id))}
                       className="h-12 w-full rounded object-cover"
                     />
-                    <span className="truncate text-xs font-bold">{plate.labelKo}</span>
-                    <span className="text-xs text-fg-3">
-                      2048×1152 · FOV 90° · {plate.recommendedLightingPresetId}
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="flex h-12 w-full items-center justify-center rounded bg-raised text-xs text-fg-3"
+                    >
+                      2K
                     </span>
-                  </button>
-                );
-              })}
-            </div>
+                  )}
+                  <span className="truncate text-xs font-bold">{plate.labelKo}</span>
+                  <span className="text-xs tabular-nums text-fg-3">
+                    2048×1152 · {plate.recommendedLightingPresetId}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        ) : null}
-      </div>
+        </div>
+      </details>
 
       <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
         {copy(
-          "적용 후 카메라나 조명을 직접 바꾸면 '사용자 설정'으로 표시돼요. 환경 이미지: Poly Haven (CC0)",
-          "Editing the camera or lighting afterwards marks the setup as custom. Environment images: Poly Haven (CC0)",
+          "환경 이미지: Poly Haven (CC0)",
+          "Environment images: Poly Haven (CC0)",
         )}
       </p>
     </section>

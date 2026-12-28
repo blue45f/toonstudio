@@ -13,11 +13,18 @@ struct EdgeSlot {
 struct FlatEdgeMap {
     slots: Vec<EdgeSlot>,
     len: usize,
+    #[cfg(test)]
+    rehash_count: usize,
 }
 
 impl FlatEdgeMap {
-    fn with_expected_edges(expected: usize) -> Self {
-        let cap = expected.saturating_mul(2).max(16).next_power_of_two();
+    /// 삼각형 수(`tri_count`)의 최악 고유 간선 수(`tri_count * 3`)에서 부하율 `< 0.5`를 보장해
+    /// 재해시(rehash) 0회로 완주하도록 `(tri_count * 3 * 2).next_power_of_two()` 용량을 선할당한다.
+    fn with_triangle_count(tri_count: usize) -> Self {
+        let raw_cap = tri_count.saturating_mul(3).saturating_mul(2).max(16);
+        let cap = raw_cap
+            .checked_next_power_of_two()
+            .unwrap_or(1usize << (usize::BITS - 1));
         Self {
             slots: vec![
                 EdgeSlot {
@@ -28,6 +35,8 @@ impl FlatEdgeMap {
                 cap
             ],
             len: 0,
+            #[cfg(test)]
+            rehash_count: 0,
         }
     }
 
@@ -42,6 +51,10 @@ impl FlatEdgeMap {
     }
 
     fn grow(&mut self) {
+        #[cfg(test)]
+        {
+            self.rehash_count += 1;
+        }
         let new_cap = (self.slots.len() * 2).max(16);
         let mask = new_cap - 1;
         let mut next = vec![
@@ -127,10 +140,8 @@ impl Aabb {
             && self.min[2] <= self.max[2]
     }
 
-    pub fn include_point(&mut self, p: Vec3) {
-        if !is_finite_vec3(p) {
-            return;
-        }
+    #[inline]
+    fn include_finite_point(&mut self, p: Vec3) {
         if p[0] < self.min[0] {
             self.min[0] = p[0];
         }
@@ -149,6 +160,13 @@ impl Aabb {
         if p[2] > self.max[2] {
             self.max[2] = p[2];
         }
+    }
+
+    pub fn include_point(&mut self, p: Vec3) {
+        if !is_finite_vec3(p) {
+            return;
+        }
+        self.include_finite_point(p);
     }
 
     pub fn merge(&self, other: &Self) -> Self {
@@ -330,8 +348,10 @@ pub fn inspect_mesh_integrity(
     let area_threshold_4x = (min_triangle_area_sq.max(0.0)) * 4.0;
 
     let mut used_vertices = vec![false; vertex_count];
-    // key: (min_v, max_v) -> (fwd, rev); total = fwd + rev
-    let mut edge_counts = FlatEdgeMap::with_expected_edges(triangle_count.saturating_mul(2));
+    let mut used_vertex_count = 0usize;
+    let mut bounds = Aabb::EMPTY;
+    // 최악 고유 간선 수(tri_count * 3) 기준 무재해시 용량 예약
+    let mut edge_counts = FlatEdgeMap::with_triangle_count(triangle_count);
 
     let mut valid_triangle_count = 0usize;
     let mut degenerate_triangle_count = 0usize;
@@ -366,9 +386,22 @@ pub fn inspect_mesh_integrity(
         }
 
         valid_triangle_count += 1;
-        used_vertices[a] = true;
-        used_vertices[b] = true;
-        used_vertices[c] = true;
+        // NaN/퇴화 검사 패스에 정점 사용 집계 및 AABB·바닥 접지(min_y) 스캔을 융합한다.
+        if !used_vertices[a] {
+            used_vertices[a] = true;
+            used_vertex_count += 1;
+            bounds.include_finite_point(pa);
+        }
+        if !used_vertices[b] {
+            used_vertices[b] = true;
+            used_vertex_count += 1;
+            bounds.include_finite_point(pb);
+        }
+        if !used_vertices[c] {
+            used_vertices[c] = true;
+            used_vertex_count += 1;
+            bounds.include_finite_point(pc);
+        }
 
         for (u, v) in [(tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])] {
             let (lo, hi, is_forward) = if u < v { (u, v, true) } else { (v, u, false) };
@@ -393,8 +426,15 @@ pub fn inspect_mesh_integrity(
         }
     }
 
-    let loose_vertex_count = used_vertices.iter().filter(|used| !**used).count();
-    let bounds = compute_aabb(positions);
+    let loose_vertex_count = vertex_count - used_vertex_count;
+    // 미사용(느슨한) 정점이 존재할 때만 해당 정점을 추가 스캔해 전체 AABB 동등성을 유지한다.
+    if loose_vertex_count > 0 {
+        for (&used, &pos) in used_vertices.iter().zip(positions.iter()) {
+            if !used {
+                bounds.include_point(pos);
+            }
+        }
+    }
     let ground_y_offset = if bounds.is_valid() {
         -bounds.min[1]
     } else {
@@ -468,6 +508,8 @@ pub fn repair_mesh_and_ground(
 
     let mut clean_indices = Vec::with_capacity(indices.len());
     let mut used = vec![false; vertex_count];
+    let mut used_vertex_count = 0usize;
+    let mut fused_min_y = f32::INFINITY;
 
     for tri in indices.as_chunks::<3>().0 {
         let a = tri[0] as usize;
@@ -490,20 +532,48 @@ pub fn repair_mesh_and_ground(
         if !area2_sq.is_finite() || area2_sq <= area_threshold_4x {
             continue;
         }
-        used[a] = true;
-        used[b] = true;
-        used[c] = true;
+        // NaN/퇴화 삼각형 검사 루프에 바닥 접지(min_y) 스캔을 융합해 후속 AABB 재스캔을 제거한다.
+        if !used[a] {
+            used[a] = true;
+            used_vertex_count += 1;
+            if pa[1] < fused_min_y {
+                fused_min_y = pa[1];
+            }
+        }
+        if !used[b] {
+            used[b] = true;
+            used_vertex_count += 1;
+            if pb[1] < fused_min_y {
+                fused_min_y = pb[1];
+            }
+        }
+        if !used[c] {
+            used[c] = true;
+            used_vertex_count += 1;
+            if pc[1] < fused_min_y {
+                fused_min_y = pc[1];
+            }
+        }
         clean_indices.push(tri[0]);
         clean_indices.push(tri[1]);
         clean_indices.push(tri[2]);
     }
 
-    let (mut next_positions, final_indices) = if options.prune_loose_vertices {
+    let (next_positions, final_indices) = if options.prune_loose_vertices {
+        let offset_y = if options.ground_to_floor_y0 && fused_min_y.is_finite() && fused_min_y != 0.0
+        {
+            -fused_min_y
+        } else {
+            0.0
+        };
         let mut remap = vec![u32::MAX; vertex_count];
-        let mut compacted = Vec::with_capacity(vertex_count);
-        for (old_idx, &pos) in positions.iter().enumerate() {
-            if used[old_idx] && is_finite_vec3(pos) {
+        let mut compacted = Vec::with_capacity(used_vertex_count);
+        for (old_idx, &(mut pos)) in positions.iter().enumerate() {
+            if used[old_idx] {
                 remap[old_idx] = compacted.len() as u32;
+                if offset_y != 0.0 {
+                    pos[1] += offset_y;
+                }
                 compacted.push(pos);
             }
         }
@@ -513,20 +583,25 @@ pub fn repair_mesh_and_ground(
             .collect();
         (compacted, remapped_indices)
     } else {
-        (positions.to_vec(), clean_indices)
-    };
-
-    if options.ground_to_floor_y0 && !next_positions.is_empty() {
-        let bounds = compute_aabb(&next_positions);
-        if bounds.is_valid() && bounds.min[1] != 0.0 {
-            let offset_y = -bounds.min[1];
-            for pos in &mut next_positions {
+        let mut min_y = fused_min_y;
+        if options.ground_to_floor_y0 && used_vertex_count < vertex_count {
+            for (&is_used, &pos) in used.iter().zip(positions.iter()) {
+                if !is_used && is_finite_vec3(pos) && pos[1] < min_y {
+                    min_y = pos[1];
+                }
+            }
+        }
+        let mut copied = positions.to_vec();
+        if options.ground_to_floor_y0 && min_y.is_finite() && min_y != 0.0 {
+            let offset_y = -min_y;
+            for pos in &mut copied {
                 if is_finite_vec3(*pos) {
                     pos[1] += offset_y;
                 }
             }
         }
-    }
+        (copied, clean_indices)
+    };
 
     let normals = if options.recompute_normals {
         compute_smooth_vertex_normals(&next_positions, &final_indices)
@@ -592,5 +667,65 @@ mod tests {
         assert!(bad.non_manifold_edge_count >= 1);
         assert!(bad.winding_conflict_edge_count >= 1);
         assert!(!bad.is_watertight_manifold);
+    }
+
+    #[test]
+    fn flat_edge_map_zero_rehash_on_disconnected_triangle_soup_and_fused_grounding() {
+        // 최악 조건: 100% 분리된 삼각형 300개 -> 고유 간선 900개 (tri_count * 3)에서도 재해시 0회
+        let tri_count = 300usize;
+        let mut map = FlatEdgeMap::with_triangle_count(tri_count);
+        for t in 0..tri_count {
+            let base = (t * 3) as u32;
+            map.record(base, base + 1, true);
+            map.record(base + 1, base + 2, true);
+            map.record(base, base + 2, false);
+        }
+        assert_eq!(map.len, tri_count * 3);
+        assert_eq!(map.rehash_count, 0);
+
+        // 융합 min_y 접지 + NaN/퇴화 삼각형 + 느슨한 최저점 정점 동등성 검증
+        let positions = vec![
+            [0.0, 2.5, 0.0],
+            [1.0, 4.0, 0.0],
+            [0.0, 3.0, 1.0],
+            [f32::NAN, -99.0, 0.0], // NaN 정점
+            [0.0, -5.0, 0.0],       // 느슨한 정점 (최저 Y)
+        ];
+        let indices = vec![
+            0, 1, 2, // 유효 삼각형 (min_y = 2.5)
+            0, 1, 3, // NaN 포함 퇴화 삼각형
+            0, 0, 1, // 중복 인덱스 퇴화 삼각형
+        ];
+        let report = inspect_mesh_integrity(&positions, &indices, DEFAULT_MIN_TRIANGLE_AREA_SQ);
+        assert_eq!(report.bounds, compute_aabb(&positions));
+        assert_eq!(report.ground_y_offset, 5.0);
+        assert_eq!(report.loose_vertex_count, 2);
+        assert_eq!(report.degenerate_triangle_count, 2);
+
+        // prune_loose_vertices=true: 유효 정점(min_y=2.5) 기준 Y=0 접지
+        let repaired_pruned = repair_mesh_and_ground(
+            &positions,
+            &indices,
+            MeshRepairOptions {
+                prune_loose_vertices: true,
+                ground_to_floor_y0: true,
+                ..MeshRepairOptions::default()
+            },
+        );
+        assert_eq!(repaired_pruned.positions.len(), 3);
+        assert!((repaired_pruned.after.bounds.min[1]).abs() < 1e-6);
+
+        // prune_loose_vertices=false: 느슨한 정점(-5.0) 포함 기준 Y=0 접지
+        let repaired_keep = repair_mesh_and_ground(
+            &positions,
+            &indices,
+            MeshRepairOptions {
+                prune_loose_vertices: false,
+                ground_to_floor_y0: true,
+                ..MeshRepairOptions::default()
+            },
+        );
+        assert_eq!(repaired_keep.positions.len(), 5);
+        assert!((repaired_keep.after.bounds.min[1]).abs() < 1e-6);
     }
 }

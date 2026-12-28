@@ -36,7 +36,10 @@ export const MANUAL_ARTICLE_SCREENS: Readonly<Record<string, ManualArticleScreen
   "getting-started": {
     surface: "editor",
     focus: ["tools", "panel", "canvas", "topbar"],
-    steps: { "first-panel": ["tools", "panel", "tools", "canvas", "topbar"] },
+    steps: {
+      "page-cut-count": ["tools", "canvas", "topbar"],
+      "first-panel": ["tools", "panel", "tools", "canvas", "topbar"],
+    },
   },
   workspace: {
     surface: "editor",

@@ -1,8 +1,9 @@
-import { BadRequestException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vitest";
+import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CreatorCollaborationRepository } from "../../../../../../apps/api/src/modules/creator/creator-collaboration.repository";
 import { creatorPublicationCollaborationRepositoryProvider, CreatorPublicationCollaborationRepository, prepareCreatorPublicationSharedDocumentPatch } from "../../../../../../apps/api/src/modules/creator/creator-publication-collaboration.repository";
+import * as scopedRest from "../../../../../../apps/api/src/modules/creator/studio-scoped-write-rest";
 import { MembershipOperationsService } from "../../../../../../apps/api/src/modules/membership-operations/membership-operations.service";
 import {
   createDefaultCreatorPublicationDirective,
@@ -11,7 +12,6 @@ import {
 } from "../../../../../../apps/web/src/shared/lib/creator-publication-contract";
 
 import type { CreatorSharedDocument } from "../../../../../../apps/api/src/modules/creator/creator-collaboration.repository";
-import type { StudioScopedRestWriteInput } from "../../../../../../apps/api/src/modules/creator/studio-scoped-write-rest";
 
 const now = new Date("2026-09-09T09:00:00.000Z");
 
@@ -214,40 +214,66 @@ describe("prepareCreatorPublicationSharedDocumentPatch", () => {
 });
 
 describe("실제 Creator 협업 provider의 제한 저장 문맥", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  const createScopedInput = (): scopedRest.StudioScopedRestWriteInput => ({
+    mutationId: "same-scoped-mutation",
+    writeContext: { version: 1, policyVersion: 7, grantIds: ["assigned-grant"], creations: [], restorations: [] },
+  });
+  const response = { workId: "work-1", revision: 5, updatedAt: "2026-11-04T00:00:01.000Z" };
+
+  it.each(["성공", "거부"])("제한 저장이 %s하면 일반 저장으로 넘어가지 않는다", async (result) => {
+    const repository = creatorPublicationCollaborationRepositoryProvider.useFactory(new MembershipOperationsService());
+    const read = vi.spyOn(CreatorCollaborationRepository.prototype, "getSharedDocument");
+    const save = vi.spyOn(CreatorCollaborationRepository.prototype, "saveSharedDocument");
+    const scopedSave = vi.spyOn(scopedRest, "saveStudioScopedRestDocument");
+    const denied = new ForbiddenException();
+    if (result === "성공") scopedSave.mockResolvedValue(response);
+    else scopedSave.mockRejectedValue(denied);
+
+    const patch = { doc: { pagesList: [{ id: "page-1", elements: [] }] } };
+    const operation = repository.saveSharedDocument("actor-1", "work-1", 4, 9n, patch, createScopedInput());
+    if (result === "성공") await expect(operation).resolves.toEqual(response);
+    else await expect(operation).rejects.toBe(denied);
+    expect(scopedSave).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   const cases = (["viewer", "commenter", "editor"] as const).flatMap((role) => [
     { role, reader: "기본 reader", capabilities: undefined },
     { role, reader: "6패스 reader", capabilities: ["bg3d-sixpass-bundle.v1"] },
   ]);
-  it.each(cases)("$role의 $reader 문맥을 그대로 전달하고 기존 게시 정책은 보호한다", async ({ role, capabilities }) => {
+  it.each(cases)("일반 저장으로 넘어가도 $role의 $reader 문맥을 전달하고 기존 게시 정책을 보호한다", async ({ role, capabilities }) => {
     const current = completeDirective({ visibility: "unlisted", comments: "closed", allowRemix: false });
     const shared: CreatorSharedDocument = { ...sharedDocument({ role, doc: writeCreatorPublicationDirective({ original: true }, current) }),
       workId: "work-1", status: "active", capabilities: { view: true, edit: role === "editor" },
       revision: 4, crdtServerSequence: "9", updatedAt: "2026-11-04T00:00:00.000Z" };
     const patch = { doc: writeCreatorPublicationDirective({ changedContent: true }, completeDirective({ visibility: "public", comments: "open" })) };
-    const scoped: StudioScopedRestWriteInput = { mutationId: "same-scoped-mutation", writeContext: {
-      version: 1, policyVersion: 7, grantIds: ["assigned-grant"], creations: [], restorations: [],
-    } };
+    const scoped = createScopedInput();
     const originalPatch = structuredClone(patch), originalScoped = structuredClone(scoped);
-    const response = { workId: "work-1", revision: 5, updatedAt: "2026-11-04T00:00:01.000Z" };
+    const scopedSave = vi.spyOn(scopedRest, "saveStudioScopedRestDocument").mockResolvedValue(null);
     const read = vi.spyOn(CreatorCollaborationRepository.prototype, "getSharedDocument").mockResolvedValue(shared);
     const save = vi.spyOn(CreatorCollaborationRepository.prototype, "saveSharedDocument").mockResolvedValue(response);
-    try {
-      expect(creatorPublicationCollaborationRepositoryProvider.provide).toBe(CreatorCollaborationRepository);
-      // CreatorModule과 같은 factory와 주입 토큰 타입으로 호출해 실제 override를 통과한다.
-      const repository: CreatorCollaborationRepository = creatorPublicationCollaborationRepositoryProvider.useFactory(new MembershipOperationsService());
-      expect(repository).toBeInstanceOf(CreatorPublicationCollaborationRepository);
-      const operation = capabilities
-        ? repository.saveSharedDocument("actor-1", "work-1", 4, 9n, patch, scoped, capabilities)
-        : repository.saveSharedDocument("actor-1", "work-1", 4, 9n, patch, scoped);
-      await expect(operation).resolves.toEqual(response);
-      expect(read).toHaveBeenCalledExactlyOnceWith("actor-1", "work-1");
-      expect(save).toHaveBeenCalledExactlyOnceWith("actor-1", "work-1", 4, 9n, expect.objectContaining({ doc: expect.any(Object) }), scoped, capabilities ?? []);
-      expect(save.mock.calls[0]?.[5]).toBe(scoped);
-      if (capabilities) expect(save.mock.calls[0]?.[6]).toBe(capabilities);
-      const forwardedPatch = save.mock.calls[0]?.[4];
-      expect(forwardedPatch?.doc).toMatchObject({ changedContent: true });
-      expect(readCreatorPublicationDirective(forwardedPatch?.doc)).toMatchObject({ visibility: "unlisted", comments: "closed", allowRemix: false });
-      expect(patch).toEqual(originalPatch); expect(scoped).toEqual(originalScoped);
-    } finally { read.mockRestore(); save.mockRestore(); }
+    expect(creatorPublicationCollaborationRepositoryProvider.provide).toBe(CreatorCollaborationRepository);
+    // CreatorModule과 같은 factory와 주입 토큰 타입으로 호출해 실제 override를 통과한다.
+    const repository: CreatorCollaborationRepository = creatorPublicationCollaborationRepositoryProvider.useFactory(new MembershipOperationsService());
+    expect(repository).toBeInstanceOf(CreatorPublicationCollaborationRepository);
+    const operation = capabilities
+      ? repository.saveSharedDocument("actor-1", "work-1", 4, 9n, patch, scoped, capabilities)
+      : repository.saveSharedDocument("actor-1", "work-1", 4, 9n, patch, scoped);
+    await expect(operation).resolves.toEqual(response);
+    expect(scopedSave).toHaveBeenCalledExactlyOnceWith({
+      actorUserId: "actor-1", workId: "work-1", baseRevision: 4, crdtServerSequence: 9n,
+      patch: originalPatch, scoped: originalScoped, readerCapabilities: capabilities ?? [],
+    });
+    expect(read).toHaveBeenCalledExactlyOnceWith("actor-1", "work-1");
+    expect(save).toHaveBeenCalledExactlyOnceWith("actor-1", "work-1", 4, 9n, expect.objectContaining({ doc: expect.any(Object) }), scoped, capabilities ?? []);
+    expect(save.mock.calls[0]?.[5]).toBe(scoped);
+    if (capabilities) expect(save.mock.calls[0]?.[6]).toBe(capabilities);
+    const forwardedPatch = save.mock.calls[0]?.[4];
+    expect(forwardedPatch?.doc).toMatchObject({ changedContent: true });
+    expect(readCreatorPublicationDirective(forwardedPatch?.doc)).toMatchObject({ visibility: "unlisted", comments: "closed", allowRemix: false });
+    expect(patch).toEqual(originalPatch); expect(scoped).toEqual(originalScoped);
   });
 });

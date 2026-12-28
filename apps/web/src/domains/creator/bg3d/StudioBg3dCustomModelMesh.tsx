@@ -42,6 +42,7 @@ import type { StudioBg3dPaintPointerPhase } from "./StudioBg3dSceneNodes";
 interface BgCustomModelMeshProps {
   instance: BgCustomModelInstance;
   cachedRoot: THREE.Object3D | undefined;
+  contentHash?: string;
   animations: readonly THREE.AnimationClip[];
   selected: boolean;
   capturing: boolean;
@@ -84,11 +85,11 @@ function studioBg3dMatricesDiffer(
   );
 }
 
-export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
+export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
   // 소품을 포함한 배치 그룹은 유지한다. 배역을 바꾸거나 되돌릴 때 이전 복제본이
   // 새 배역의 재질·포즈에 한 프레임이라도 연결되지 않도록 렌더 시점에 구분한다.
-  const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot }),
-    [instance.id, instance.modelId, cachedRoot]);
+  const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot, contentHash }),
+    [instance.id, instance.modelId, cachedRoot, contentHash]);
   const [result, setResult] = useState<{
     readonly source: typeof source;
     readonly clone: StudioBg3dEditableThreeClone | null;
@@ -105,6 +106,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     if (groupRef.current) synchronizeStudioBg3dRootMatrix(groupRef.current, selected);
   }, [instance.position, instance.rotation, instance.scale, selected]);
   const localBoundsRef = useRef(new THREE.Sphere(new THREE.Vector3(), 1));
+  const measuredBoundsRef = useRef<{ revision: number; world: THREE.Matrix4 } | null>(null);
   const worldBoundsRef = useRef(new THREE.Sphere(new THREE.Vector3(), 1));
   const projectionMatrixRef = useRef(new THREE.Matrix4());
   const frustumRef = useRef(new THREE.Frustum());
@@ -160,8 +162,8 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
 
   const materialStatus = useStudioBg3dModelSurfaceMaterials({ clone: editableClone, sourceRoot: cachedRoot, instance,
     rendering: materialRendering, missingTextures: missingTextureState, lineArt, renderer });
-  const interaction = useStudioBg3dSkpInteractionRuntime(editableClone?.root, instance.skpInteractions, capturing,
-    Boolean(instance.animation || instance.pose || instance.constraints?.enabled));
+  const hasRigMotion = Boolean(instance.animation || instance.pose || instance.constraints?.enabled);
+  const interaction = useStudioBg3dSkpInteractionRuntime(editableClone?.root, instance.skpInteractions, capturing, hasRigMotion);
   const cloneStatus = current?.clone === null || materialStatus === "failed" || interaction.status === "failed" ? "failed"
     : materialStatus === "pending" || interaction.status === "pending" ? "pending" : "ready";
   const visible = isBgObjectVisible(instance);
@@ -250,26 +252,8 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     return () => registerRigBake(instance.id, null);
   }, [editableClone, instance.id, registerRigBake, cloneStatus]);
   useEffect(() => {
-    const group = groupRef.current;
-    if (!editableClone || !group) return;
-    group.updateWorldMatrix(true, true);
-    const modelBounds = measureStudioBg3dModelBounds(editableClone.root);
-    const worldBounds = modelBounds.getBoundingSphere(new THREE.Sphere());
-    if (!Number.isFinite(worldBounds.radius) || worldBounds.radius <= 0) {
-      localBoundsRef.current.set(new THREE.Vector3(), 1);
-      return;
-    }
-    const inverseGroup = group.matrixWorld.clone().invert();
-    worldBounds.applyMatrix4(inverseGroup);
-    // Skinning can move vertices outside the rest-pose geometry bounds; a conservative margin keeps
-    // near-edge characters updating instead of visibly popping when they re-enter the frustum.
-    worldBounds.radius *= 1.5;
-    localBoundsRef.current.copy(worldBounds);
-    rememberStageModelFootprint(group, modelBounds, editableClone.root);
-    return () => forgetStageModelFootprint(group);
-  }, [editableClone, interaction.boundsRevision]);
-  useEffect(() => {
     if (!editableClone) return;
+    measuredBoundsRef.current = null;
     const run = animationRunRef.current;
     if (run) {
       editableClone.poseController.removeAppliedPoseOffsets();
@@ -294,6 +278,40 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
       (lastConstraintWorldMatrixRef.current ??= new THREE.Matrix4()).copy(group.matrixWorld);
     }
   }, [editableClone, instance.animation, instance.constraints, instance.morph, instance.pose]);
+  useEffect(() => {
+    const group = groupRef.current;
+    return () => {
+      measuredBoundsRef.current = null;
+      if (group) forgetStageModelFootprint(group);
+    };
+  }, [editableClone]);
+  // 저장된 포즈를 적용한 뒤 발밑을 잰다. 관절 드래그 중에는 발 뼈만 따라가고,
+  // 촬영 전환 때는 마지막 측정 뒤 자세나 위치가 달라진 모델만 다시 측정한다.
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!editableClone || !group) return;
+    group.updateWorldMatrix(true, false);
+    const measured = measuredBoundsRef.current;
+    if (measured?.revision === interaction.boundsRevision && measured.world.equals(group.matrixWorld)
+      && !animationRef.current?.playing && !constraintsRef.current?.enabled) return;
+    group.updateWorldMatrix(false, true);
+    const modelBounds = measureStudioBg3dModelBounds(editableClone.root);
+    const worldBounds = modelBounds.getBoundingSphere(new THREE.Sphere());
+    if (!Number.isFinite(worldBounds.radius) || worldBounds.radius <= 0) {
+      measuredBoundsRef.current = null;
+      forgetStageModelFootprint(group);
+      localBoundsRef.current.set(new THREE.Vector3(), 1);
+      return;
+    }
+    const inverseGroup = group.matrixWorld.clone().invert();
+    worldBounds.applyMatrix4(inverseGroup);
+    // Skinning can move vertices outside the rest-pose geometry bounds; a conservative margin keeps
+    // near-edge characters updating instead of visibly popping when they re-enter the frustum.
+    worldBounds.radius *= 1.5;
+    localBoundsRef.current.copy(worldBounds);
+    rememberStageModelFootprint(group, modelBounds, editableClone.root, contentHash);
+    measuredBoundsRef.current = { revision: interaction.boundsRevision, world: group.matrixWorld.clone() };
+  }, [editableClone, contentHash, hasRigMotion, interaction.boundsRevision, capturing]);
   useEffect(() => {
     if (!selectionRef.current) return;
     selectionRef.current.invalidate();

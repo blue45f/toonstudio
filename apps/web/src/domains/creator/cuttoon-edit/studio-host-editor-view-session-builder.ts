@@ -164,6 +164,7 @@ export interface StudioHostComputedViewSessionDeps {
   ) => Promise<void>;
   readonly showQuickStartFlag: boolean;
   readonly quickStartOpen: boolean;
+  readonly uiBooleanPreferencesReady: boolean;
   readonly studioLayerLiftGeneralSubjectAvailable: boolean;
   readonly applyGroupSelectionState: (next: {
     readonly activeGroupId: string | null;
@@ -256,6 +257,7 @@ export function buildStudioHostEditorViewProps(
     showQuickStart: deps.showQuickStartFlag
       ? (deps.quickStartOpen ? "requested" : "automatic")
       : false,
+    uiBooleanPreferencesReady: deps.uiBooleanPreferencesReady,
     studioLayerLiftGeneralSubjectAvailable: deps.studioLayerLiftGeneralSubjectAvailable,
     onScopedWriteLayer: (layerId, frameId) =>
       deps.applyGroupSelectionState({ activeGroupId: layerId, selectedId: frameId, marqueeIds: [] }),

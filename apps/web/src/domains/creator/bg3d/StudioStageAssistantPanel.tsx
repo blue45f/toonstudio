@@ -26,7 +26,8 @@ interface Props {
   readonly onDetail?: () => void;
   readonly action?: ReactNode;
   readonly arrange: boolean;
-  readonly children: ReactNode;
+  /** 작은 세로 화면에서는 단계 버튼을 스크롤 영역의 첫 줄로 옮긴다. */
+  readonly children: (inlineSteps: ReactNode) => ReactNode;
 }
 
 export function StudioStageAssistantPanel({ title, handle, steps, detail, onDetail, action, arrange, children }: Props) {
@@ -40,6 +41,7 @@ export function StudioStageAssistantPanel({ title, handle, steps, detail, onDeta
 
   // 폭이 좁아도 바로 가기 여섯 개를 한 줄에 두고 정밀 편집은 단계 버튼 옆에 배치한다.
   const compact = useMediaQuery("(max-width: 407px)");
+  const shortPortrait = useMediaQuery("(orientation: portrait) and (max-height: 680px)");
   const besideSteps = Boolean(compact && steps && showTools && available.length === 6 && onDetail);
   const detailClass = available.length === 6 ? "sr-only" : showTools ? "sr-only sm:not-sr-only" : undefined;
   const precision = onDetail && (
@@ -49,6 +51,8 @@ export function StudioStageAssistantPanel({ title, handle, steps, detail, onDeta
     </button>
   );
 
+  const scrollSteps = shortPortrait && showTools;
+  const navigation = besideSteps ? <div className="scene-assistant__compact-steps">{steps}{precision}</div> : steps;
   const aside = useRef<HTMLElement>(null);
   const anchors = useMemo(() => arrange ? { register, showTools } : null, [arrange, register, showTools]);
 
@@ -114,13 +118,8 @@ export function StudioStageAssistantPanel({ title, handle, steps, detail, onDeta
         {action}
         {!besideSteps && precision}
       </div>
-      {besideSteps ? (
-        <div className="scene-assistant__compact-steps">
-          {steps}
-          {precision}
-        </div>
-      ) : steps}
-      {children}
+      {!scrollSteps && navigation}
+      {children(scrollSteps ? navigation : null)}
     </aside>
   </StageToolAnchors.Provider>;
 }

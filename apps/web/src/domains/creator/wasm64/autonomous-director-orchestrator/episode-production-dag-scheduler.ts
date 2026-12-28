@@ -34,7 +34,18 @@ import {
   sha256Wave100Hex,
 } from "./sha256";
 
-export * from "./episode-production-dag-types-and-canonical";
+export {
+  CANONICAL_PRODUCTION_STAGE_IDS, PRODUCTION_PHASES, PipelineCheckpointIntegrityError,
+  ProductionDagCycleError, ProductionDagValidationError, createCanonicalWebtoonProductionDag,
+  createDefaultCanonicalStageOutcome,
+} from "./episode-production-dag-types-and-canonical";
+export type {
+  CachedStageSnapshot, CanonicalProductionStageId, CriticalPathSchedule, CriticalPathStageTiming,
+  EpisodeMasterSnapshot, EpisodeProductionRunReport, ExecuteProductionPipelineRequest, ParallelExecutionWave,
+  PipelineCheckpointSnapshot, ProductionDagDefinition, ProductionPhaseId, ProductionStageSpec,
+  ProductionStageStatus, ResumeProductionPipelineRequest, StageBlockingIssue, StageExecutionContext,
+  StageExecutionHandler, StageExecutionRecord, StageHandlerResult,
+} from "./episode-production-dag-types-and-canonical";
 
 function deepCloneAndFreeze<T>(value: T): T {
   if (value === null || typeof value !== "object") return value;

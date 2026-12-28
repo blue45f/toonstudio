@@ -8,7 +8,7 @@ import {
 
 const readyPhases = new Set(["synced", "read-only-follower", "syncing", "offline-queued"]);
 
-function ownerPage({ compact = false, fullLayout = false, delayedGuide = false, canStart = true } = {}) {
+function ownerPage({ compact = false, focused = false, fullLayout = false, delayedGuide = false, canStart = true } = {}) {
   const actions: string[] = [];
   let opened = false;
   let guide = false;
@@ -22,18 +22,21 @@ function ownerPage({ compact = false, fullLayout = false, delayedGuide = false, 
         guide = true;
         throw new errors.TimeoutError("시작 안내가 버튼을 가렸습니다.");
       }
-      expect(fullLayout || guide || (compact && !opened)).toBe(false);
+      expect(focused || fullLayout || guide || (compact && !opened)).toBe(false);
       dialog = true;
       actions.push("공유·초대");
     },
   };
   const page = {
     locator: (selector: string) => {
+      if (selector === '[data-studio-canvas-focus-toggle="show-all-tools"]') {
+        return { isVisible: async () => focused, click: async () => { focused = false; actions.push("모든 도구 보기"); } };
+      }
       if (selector === '[data-studio-clarity-entry="true"]') return entry;
       if (selector === '[data-studio-share-invite-trigger="true"]:visible') return share;
       if (selector === '[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"]') {
         return {
-          isVisible: async () => compact,
+          isVisible: async () => compact && !focused,
           getAttribute: async () => String(opened),
           click: async () => { opened = !opened; actions.push("자주 쓰는 작업"); },
         };
@@ -78,6 +81,12 @@ describe("협업 검증기 소유자 탭", () => {
     const { page, actions } = ownerPage();
     await startStudioCollaborationDrawing(page);
     expect(actions).toEqual(["공유·초대", "함께 그리기 시작", "창 닫힘 확인"]);
+  });
+
+  it("집중 캔버스의 모든 도구를 한 번만 열고 안내가 뒤늦게 떠도 함께 그리기를 시작한다", async () => {
+    const { page, actions } = ownerPage({ focused: true, compact: true, delayedGuide: true });
+    await startStudioCollaborationDrawing(page);
+    expect(actions).toEqual(["모든 도구 보기", "자주 쓰는 작업", "안내 닫기", "공유·초대", "함께 그리기 시작", "창 닫힘 확인"]);
   });
 
   it("전체 배치에서 그리기 화면으로 전환하며 뒤늦게 뜬 안내를 닫는다", async () => {

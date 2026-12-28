@@ -46,7 +46,13 @@ import {
 
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
-export * from './cel-math-and-color';
+export {
+  DEFAULT_CEL_AUDIT_THRESHOLDS, DEFAULT_CEL_RAMP_CONFIG, absHueDeltaDeg, addVec3, angleBetweenVec3Deg,
+  blendOklch, buildEffectiveCelRamp, clamp01, clampValue, computePerceptualLitColor,
+  computePerceptualMidColor, computePerceptualShadowColor, computeSchlickFresnel, createEmptyDefectCounts,
+  crossVec3, deriveOrthonormalTangent, directionFromSphericalDeg, dotVec3, lengthVec3, normalizeVec3,
+  resolveCelAuditThresholds, sanitizeOklch, scaleVec3, shortestHueDeltaDeg, smoothstepEdge, wrapHueDeg,
+} from './cel-math-and-color';
 
 const DEFAULT_SAFE_FEATHER = 0.045;
 

@@ -108,28 +108,43 @@ function hasSuspiciousPathSyntax(normalizedPathname: string): boolean {
     const code = normalizedPathname.charCodeAt(index);
     if (code <= 0x1f || code === 0x7f) return true;
   }
-  for (const segment of normalizedPathname.split("/")) {
-    if (segment === "." || segment === "..") return true;
+  if (
+    normalizedPathname === "."
+    || normalizedPathname === ".."
+    || normalizedPathname.startsWith("./")
+    || normalizedPathname.startsWith("../")
+    || normalizedPathname.includes("/.")
+  ) {
+    for (const segment of normalizedPathname.split("/")) {
+      if (segment === "." || segment === "..") return true;
+    }
   }
   return false;
 }
 
 function pathWithin(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  return pathname === prefix
+    || (pathname.length > prefix.length && pathname.charCodeAt(prefix.length) === 47 && pathname.startsWith(prefix));
 }
 
 function isSingleSegmentSubpath(pathname: string, prefix: string): boolean {
   if (pathname === prefix) return true;
-  if (!pathname.startsWith(`${prefix}/`)) return false;
+  if (pathname.length <= prefix.length + 1 || pathname.charCodeAt(prefix.length) !== 47 || !pathname.startsWith(prefix)) {
+    return false;
+  }
   const rest = pathname.slice(prefix.length + 1);
   return rest.length > 0 && rest !== "." && rest !== ".." && !rest.includes("/");
 }
 
 const MARKETPLACE_RESOURCE_UUID_PATTERN =
   /^\/api\/creator\/marketplace\/resources\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const IP_GOVERNANCE_TITLES_PREFIX = "/api/ip-governance/titles/";
+const IP_GOVERNANCE_TRUST_SEAL_SUFFIX = "/trust-seal";
 
 function hasSingleSubsegment(pathname: string, prefix: string): boolean {
-  if (!pathname.startsWith(`${prefix}/`)) return false;
+  if (pathname.length <= prefix.length + 1 || pathname.charCodeAt(prefix.length) !== 47 || !pathname.startsWith(prefix)) {
+    return false;
+  }
   const rest = pathname.slice(prefix.length + 1);
   return rest.length > 0 && rest !== "." && rest !== ".." && !rest.includes("/");
 }
@@ -141,18 +156,17 @@ function isMarketplacePublicResourcePath(pathname: string): boolean {
 }
 
 export function isIpGovernanceTrustSealPath(pathname: string): boolean {
-  const parts = pathname.split("/");
-  return (
-    parts.length === 6
-    && parts[0] === ""
-    && parts[1] === "api"
-    && parts[2] === "ip-governance"
-    && parts[3] === "titles"
-    && parts[4].length > 0
-    && parts[4] !== "."
-    && parts[4] !== ".."
-    && parts[5] === "trust-seal"
+  if (
+    !pathname.startsWith(IP_GOVERNANCE_TITLES_PREFIX)
+    || !pathname.endsWith(IP_GOVERNANCE_TRUST_SEAL_SUFFIX)
+  ) {
+    return false;
+  }
+  const slug = pathname.slice(
+    IP_GOVERNANCE_TITLES_PREFIX.length,
+    pathname.length - IP_GOVERNANCE_TRUST_SEAL_SUFFIX.length,
   );
+  return slug.length > 0 && slug !== "." && slug !== ".." && !slug.includes("/");
 }
 
 function stripTrailingSlashes(pathname: string): string {
@@ -263,16 +277,17 @@ export function resolveStaticPublicReadSnapshotCandidates(
   }
 
   const params = url.searchParams;
+  const hasParams = url.search.length > 1 && params.keys().next().done !== true;
   const exactCandidates = QUERYLESS_STATIC_SNAPSHOT_CANDIDATES[pathname];
   if (exactCandidates) {
-    return [...params.keys()].length === 0 ? exactCandidates : [];
+    return hasParams ? [] : exactCandidates;
   }
 
   if (pathname === "/api/ranking" || pathname === "/api/rankings" || pathname === "/api/rankings/weekly") {
     return resolveRankingSnapshotCandidates(params);
   }
 
-  if ([...params.keys()].length > 0) {
+  if (hasParams) {
     return [];
   }
 
@@ -326,10 +341,9 @@ export async function tryServeStaticPublicReadFallback(
 
   const method = request.method.toUpperCase() === "HEAD" ? "HEAD" : "GET";
   for (const snapshotPath of candidates) {
-    const assetUrl = new URL(snapshotPath, url.origin);
     let assetResponse: Response;
     try {
-      assetResponse = await assets.fetch(new Request(assetUrl, { method }));
+      assetResponse = await assets.fetch(new Request(`${url.origin}${snapshotPath}`, { method }));
     } catch {
       continue;
     }

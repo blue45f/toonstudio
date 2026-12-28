@@ -20,9 +20,11 @@ import {
 
 import type { StudioConnectivitySnapshot } from "../offline/studio-connectivity";
 import { getActiveEditorStatusSlot, getActiveServiceStatusSlot, useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
+import { useI18n } from "@/shared/lib/i18n-core";
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
   Reflect.deleteProperty(globalThis.navigator, "clipboard");
   Reflect.deleteProperty(document, "execCommand");
   vi.restoreAllMocks();
@@ -728,5 +730,91 @@ describe("drawing save purpose screen", () => {
     expect(screen.getByRole("button", { name: "저장 상태 닫기" }).className).toContain("min-h-11");
     expect(screen.getByRole("button", { name: "지금 다시 시도" }).className).toContain("min-h-11");
     expect(screen.getByRole("button", { name: "복구 지점 만들기" }).className).toContain("min-h-11");
+  });
+
+  it("열린 저장 상태 상단에 쉬운 한글 안심 배너를 보여주고, 로컬 장애 시 거짓 안심을 피한다", () => {
+    const view = render(
+      <StudioSaveSyncStatusCenter
+        journal={createJournalCheckpoint(createEmptyOperationJournal("reassurance-ok"), {})}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /저장 상태 열기/u }));
+    const banner = screen.getByTestId("studio-save-reassurance-banner");
+    expect(banner.textContent).toContain("창을 닫아도 이 기기에 자동 보관돼요");
+    expect(banner.className).toContain("bg-success/");
+    expect(
+      banner.compareDocumentPosition(screen.getByText("이 기기")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(screen.getByText("고급 진단 보기")).toBeTruthy();
+
+    useI18n.setState({ lang: "en" });
+    view.rerender(
+      <StudioSaveSyncStatusCenter
+        journal={createJournalCheckpoint(createEmptyOperationJournal("reassurance-ok"), {})}
+      />,
+    );
+    expect(banner.textContent).toContain("Saved automatically on this device even if you close the tab");
+
+    useI18n.setState({ lang: "ko" });
+    view.rerender(
+      <StudioSaveSyncStatusCenter
+        journal={createEmptyOperationJournal("reassurance-fail")}
+        statusOverride={{
+          documentId: "reassurance-fail",
+          localDurable: false,
+          pendingOperationsCount: 1,
+          lastSavedAt: 0,
+          lastCheckpointAt: 0,
+          cloudSyncStatus: "offline",
+          summaryText: "",
+        }}
+      />,
+    );
+    const failed = screen.getByTestId("studio-save-reassurance-banner");
+    expect(failed.textContent).toContain("이 기기 저장을 확인한 뒤 창을 닫아 주세요");
+    expect(failed.textContent).not.toContain("자동 보관돼요");
+    expect(failed.className).toContain("bg-danger/");
+    expect(failed.querySelector("svg.lucide-triangle-alert")).not.toBeNull();
+  });
+
+  it.each([
+    [2, "pending"],
+    [2, "synced"],
+    [0, "pending"],
+  ] as const)("저장 대기 중에는 실패 표시 대신 시계와 경고색을 쓴다 (%i, %s)", (pendingOperationsCount, cloudSyncStatus) => {
+    render(
+      <StudioSaveSyncStatusCenter
+        journal={createJournalCheckpoint(createEmptyOperationJournal(status.documentId), {})}
+        statusOverride={{ ...status, pendingOperationsCount, cloudSyncStatus }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /저장 상태 열기/u }));
+    const pending = screen.getByTestId("studio-save-reassurance-banner");
+    expect(pending.textContent).toContain("이 기기 저장이 끝난 뒤 창을 닫아 주세요");
+    expect(pending.className).toContain("border-warn/35");
+    expect(pending.className).toContain("bg-warn/10");
+    expect(pending.className).not.toContain("danger");
+    expect(pending.querySelector("svg.lucide-clock.text-warn")).not.toBeNull();
+  });
+
+  it("읽기 전용 팔로워 탭에서는 로컬 체크포인트가 있어도 창 닫기 자동 보관 안심 배너를 띄우지 않는다 (#4178)", () => {
+    render(
+      <StudioSaveSyncStatusCenter
+        readOnlyTab
+        journal={createJournalCheckpoint(createEmptyOperationJournal("readonly-follower"), {})}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", { name: /저장 상태 열기/u });
+    expect(trigger.textContent).toContain("다른 탭이 기기 저장 담당");
+    expect(trigger.textContent).not.toContain("이 기기에 저장됨");
+    expect(trigger.getAttribute("data-studio-local-save-state")).toBe("readonly");
+
+    fireEvent.click(trigger);
+    const banner = screen.getByTestId("studio-save-reassurance-banner");
+    expect(banner.textContent).not.toContain("창을 닫아도 이 기기에 자동 보관돼요");
+    expect(banner.textContent).toContain("다른 탭에서 편집 중이라 이 탭의 변경은 저장되지 않아요");
+    expect(banner.className).not.toContain("bg-success/");
+    expect(banner.className).toContain("border-warn/");
   });
 });

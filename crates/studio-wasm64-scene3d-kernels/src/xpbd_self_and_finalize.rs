@@ -11,7 +11,8 @@ use crate::simd_math::{abs_f32x4, hypot3_f64};
 use crate::xpbd_cloth_capsules::{
     all_finite_f32, all_finite_f64, all_nonneg_finite_f32, build_precomputed_capsules,
     capsule_best_distance, stable_pair_normal, XPBD_INV_DT_SQ_F64, XPBD_MIN_DISTANCE_F64,
-    XPBD_SAMPLED_CAPSULE_F64_STRIDE, XPBD_SELECTED_CONTACT_F32_STRIDE,
+    XPBD_PRECOMPUTED_CAPSULE_F64_STRIDE, XPBD_SAMPLED_CAPSULE_F64_STRIDE,
+    XPBD_SELECTED_CONTACT_F32_STRIDE,
 };
 use crate::Scene3dKernelError;
 
@@ -91,7 +92,8 @@ fn maximum_capsule_penetration_f32(
     kinematic_mask: &[u8],
     cap_chunks: &[[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE]],
 ) -> Result<f32, Scene3dKernelError> {
-    let pre_caps = build_precomputed_capsules(cap_chunks)?;
+    let pre_caps_raw = build_precomputed_capsules(cap_chunks)?;
+    let (pre_caps, _) = pre_caps_raw.as_chunks::<XPBD_PRECOMPUTED_CAPSULE_F64_STRIDE>();
     let mut maximum = 0.0_f64;
     for p in 0..pos_v.len() {
         if kinematic_mask[p] != 0 || inverse_masses[p] == 0.0 {
@@ -100,9 +102,9 @@ fn maximum_capsule_penetration_f32(
         let pos = pos_v[p];
         let pt = [f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])];
         let p_rad = f64::from(particle_radii[p]);
-        for pre in &pre_caps {
+        for pre in pre_caps {
             let (best_dist, _, _) = capsule_best_distance(pt, pre);
-            let min_dist = pre.radius + p_rad;
+            let min_dist = pre[21] + p_rad;
             let pen = if best_dist > XPBD_MIN_DISTANCE_F64 {
                 min_dist - best_dist
             } else {

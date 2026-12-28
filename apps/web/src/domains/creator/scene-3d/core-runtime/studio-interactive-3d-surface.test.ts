@@ -35,6 +35,19 @@ describe("Studio interactive 3D surface admission", () => {
     });
   });
 
+  it.each(["character", "poser"] as const)("원고 %s 창은 경로가 적용된 뒤 한 번만 열고 뒤로 가기 중에는 다시 열지 않는다", surface => {
+    const closed = { bg3dOpen: false, characterShaperOpen: false, mannequinPoserOpen: false, poserVrmOpen: false };
+    const flags = { ...closed, characterShaperOpen: surface === "character", poserVrmOpen: surface === "poser" };
+    const open = { ...flags, dccRouteRequested: false, documentRoute: true };
+    const admit = resolveStudioInteractiveThreeDSurfaceAdmission;
+    expect(admit({ ...open, routedSurface: "canvas" })).toEqual(closed);
+    expect(admit({ ...open, routedSurface: surface })).toEqual(flags);
+    expect(admit({ ...open, ...closed, routedSurface: surface })).toEqual(closed);
+    expect(admit({ ...open, ...closed, routedSurface: "canvas" })).toEqual(closed);
+    expect(admit({ ...open, routedSurface: surface })).toEqual(flags);
+    expect(admit({ ...open, routedSurface: "canvas", mannequinPoserOpen: true })).toEqual({ ...closed, mannequinPoserOpen: true });
+  });
+
   it("lets the Character Shaper win over the legacy poser before a routed owner commits", () => {
     expect(resolveStudioInteractiveThreeDSurfaceAdmission({
       bg3dOpen: false,

@@ -1,36 +1,34 @@
 import {
-  refitSettledCenterline,
-  type CenterlineFitEngine,
-  type SettledCenterlineRefitResult,
-} from "@toonstudio/studio-brush-platform/compile";
-
-import {
   requireStudioDrawingPointerTransport,
-  type StudioDrawingPointerTransport,
 } from "./brush/studio-drawing-pointer-transport";
 import { refineStudioDrawElementWithPaper } from "./brush/studio-paper-vector-document-adapter";
 import {
   combineStudioShapesWithCanvasKit,
 } from "./render/studio-canvaskit-path-boolean-document-adapter";
-import { hasTrack, removeTrack, type AnimationTimelineDoc } from "./timeline/anim-tracks";
-import { selectionShapeForIds, type GroupSelectionState } from "./workspace/group-selection";
-import { uid } from "./workspace/studio-id";
-import { isEffectivelyLocked, type LayerGroup } from "./layer/layers";
+import { hasTrack, removeTrack } from "./timeline/anim-tracks";
+import { selectionShapeForIds } from "./workspace/group-selection";
+import { isEffectivelyLocked } from "./layer/layers";
 import {
-  drawElToStudioPathBooleanSpec,
   studioPathBooleanOpLabel,
-  studioPathBooleanPieceToDrawElSeed,
   studioPathBooleanUnavailableReason,
-  studioShapeToPolygon,
   type StudioPathBooleanOp,
-  type StudioPathBooleanShapeSpec,
 } from "./studio-path-boolean";
 import { studioVectorAsyncCommandStaleReason } from "./drawing/vector-async-command-guard";
 
-import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
-import type { DrawEl, El } from "./studio-element-model";
-import type { PageState } from "./project/page-state";
+import type { El } from "./studio-element-model";
 import type { StudioQualityWorkerClient } from "./workspace/quality-worker-client";
+import {
+  buildPathBooleanPieceElements,
+  orderPathBooleanSelectionPair,
+  refitSettledStudioStrokeCenterline,
+  splicePathBooleanPieces,
+  STUDIO_PATH_BOOLEAN_SYNC_MAX_TOTAL_POINTS,
+  studioPathBooleanSyncPolygonPointTotal,
+  type StudioPageVectorOps,
+  type StudioPageVectorOpsContext,
+  type StudioSettledCenterlineRefitOptions,
+  type StudioSettledCenterlineRefitOutcome,
+} from "./workspace/studio-page-vector-ops-helpers";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 import {
@@ -38,101 +36,15 @@ import {
   resolveStudioPathBooleanResult,
 } from "./status-i18n/studio-producer-error-i18n-path-boolean";
 
-/**
- * Editor surface the async vector commands operate on. Values are captured per render (the
- * factory is invoked in the StudioPage body); refs stay refs so long-running computations keep
- * revalidating against the live document instead of their render-time closure.
- */
-export interface StudioPageVectorOpsContext {
-  readonly paperVectorRefinementUnavailableReason: string | null;
-  readonly selected: El | null | undefined;
-  readonly elementById: ReadonlyMap<string, El>;
-  readonly nodeSmoothStrength: number;
-  readonly pageEditLocked: boolean;
-  readonly masterEditMode: boolean;
-  readonly activePage: { readonly id: string };
-  readonly animTimeline: AnimationTimelineDoc;
-  readonly drawingRef: { readonly current: DrawEl | null };
-  readonly drawingPointerTransportRef: {
-    current: StudioDrawingPointerTransport | null;
-  };
-  readonly pendingStrokeCommitsRef: { readonly current: object | null };
-  readonly flushPendingStrokeCommitsRef: { readonly current: () => boolean };
-  readonly pathBooleanRunIdRef: { current: number };
-  readonly pathBooleanActiveRef: { current: boolean };
-  readonly pathBooleanAbortRef: { current: AbortController | null };
-  readonly pathBooleanClientRef: { current: StudioQualityWorkerClient | null };
-  readonly paperVectorRefinementRunIdRef: { current: number };
-  readonly paperVectorRefinementActiveRef: { current: boolean };
-  readonly paperVectorRefinementAbortRef: { current: AbortController | null };
-  readonly paperVectorRefinementRequestSequenceRef: { current: number };
-  readonly paperVectorRefinementEngineEpochRef: { readonly current: number };
-  readonly paperVectorRefinementClientRef: {
-    current: { advanceEngineEpoch(): number; dispose(): void } | null;
-  };
-  readonly currentPageIdRef: { readonly current: string };
-  readonly masterEditModeRef: { readonly current: boolean };
-  readonly activeElementsRef: { readonly current: El[] };
-  readonly activeGroupsRef: { readonly current: LayerGroup[] };
-  readonly activeSurfaceReviewLockedRef: { readonly current: boolean };
-  readonly selectedIdRef: { current: string | null };
-  readonly marqueeIdsRef: { current: string[] };
-  readonly activeGroupIdRef: { readonly current: string | null };
-  readonly captureStudioMutationTicket: () => StudioEditorMutationTicket;
-  readonly canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
-  readonly currentCanvasSelectionIds: () => string[];
-  readonly commit: (
-    nextElements: El[],
-    extraPatch?: Partial<Omit<PageState, "id" | "elements">>,
-    targetPageId?: string
-  ) => boolean;
-  readonly applyGroupSelectionState: (next: GroupSelectionState) => void;
-  readonly setError: (message: string | null) => void;
-  readonly setPaperVectorRefinementBusy: (busy: boolean) => void;
-  readonly setPathBooleanBusy: (busy: boolean) => void;
-  readonly setSelectedId: (id: string | null) => void;
-  readonly setMarqueeIds: (ids: string[]) => void;
-  readonly announceDrawingShortcut: (message: string) => void;
-}
-
-export interface StudioPageVectorOps {
-  readonly applyPaperVectorRefinement: (
-    operation: "simplify" | "smooth"
-  ) => Promise<void>;
-  readonly applyPathBooleanCombine: (op: StudioPathBooleanOp) => Promise<void>;
-  /**
-   * 명시 선택 전용 동기(다각형) 결합 — 패널의 "빠른 결합 (다각형)" 섹션에서만
-   * 호출된다. 기본 결합(applyPathBooleanCombine)의 대체·폴백이 아니다.
-   */
-  readonly applyPathBooleanCombineSync: (op: StudioPathBooleanOp) => Promise<void>;
-}
-
-/**
- * 동기 다각형 결합의 정점 수 상한(두 도형 폴리곤 정점 합계). 동기 엔진은 메인
- * 스레드에서 실행되므로, 이 상한을 넘는 도형은 동기 경로로 처리하지 않고
- * 기존 CanvasKit Worker 경로(applyPathBooleanCombine)로 보낸다.
- */
-export const STUDIO_PATH_BOOLEAN_SYNC_MAX_TOTAL_POINTS = 2000;
-
-/**
- * 두 도형 스펙을 기존 규약(studioShapeToPolygon)으로 폴리곤화했을 때의 정점 수
- * 합계. 어느 한쪽이라도 폴리곤화에 실패하면 null — 이 경우 상한 판정을 건너뛰고
- * 어댑터가 기존과 같은 한국어 사유로 실패를 반환하게 둔다.
- */
-export function studioPathBooleanSyncPolygonPointTotal(
-  baseSpec: StudioPathBooleanShapeSpec,
-  topSpec: StudioPathBooleanShapeSpec,
-): number | null {
-  const basePolygon = studioShapeToPolygon(baseSpec);
-  if (!basePolygon.ok) return null;
-  const topPolygon = studioShapeToPolygon(topSpec);
-  if (!topPolygon.ok) return null;
-  let total = 0;
-  for (const ring of [...basePolygon.polygon, ...topPolygon.polygon]) {
-    total += ring.length;
-  }
-  return total;
-}
+export {
+  refitSettledStudioStrokeCenterline,
+  STUDIO_PATH_BOOLEAN_SYNC_MAX_TOTAL_POINTS,
+  studioPathBooleanSyncPolygonPointTotal,
+  type StudioPageVectorOps,
+  type StudioPageVectorOpsContext,
+  type StudioSettledCenterlineRefitOptions,
+  type StudioSettledCenterlineRefitOutcome,
+};
 
 /**
  * Async vector-path commands extracted from StudioPage. Behavior-identical move: the bodies
@@ -420,16 +332,7 @@ export function createStudioPageVectorOps(
     } as const;
     setPathBooleanBusy(true);
     try {
-      const indexed = selectionEls
-        .map((el) => ({
-          el: el as DrawEl & El,
-          index: elementsAtStart.findIndex((element) => element.id === el.id),
-        }))
-        .sort((x, y) => x.index - y.index);
-      const base = indexed[0]!.el; // 아래(BACK 쪽)
-      const top = indexed[1]!.el; // 위
-      const baseSpec = drawElToStudioPathBooleanSpec(base)!;
-      const topSpec = drawElToStudioPathBooleanSpec(top)!;
+      const { base, top, baseSpec, topSpec } = orderPathBooleanSelectionPair(selectionEls, elementsAtStart);
       const qualityModule = await import("./workspace/quality-worker-client");
       if (
         controller.signal.aborted
@@ -438,7 +341,7 @@ export function createStudioPageVectorOps(
       ) {
         return;
       }
-      const client = pathBooleanClientRef.current
+      const client: StudioQualityWorkerClient = pathBooleanClientRef.current
         ?? new qualityModule.StudioQualityWorkerClient();
       pathBooleanClientRef.current = client;
       const result =
@@ -496,45 +399,16 @@ export function createStudioPageVectorOps(
         setError(resolveStudioPathBooleanReasonCode(latestGate) ?? latestGate);
         return;
       }
-      const pieceEls = result.output.pieces.map((piece) => ({
-        ...studioPathBooleanPieceToDrawElSeed(piece, base),
-        id: uid(),
-        name: `도형 결합 ${studioPathBooleanOpLabel(op)}`,
-        ...(base.groupId ? { groupId: base.groupId } : {}),
-        ...(base.blendMode ? { blendMode: base.blendMode } : {}),
-        ...(base.noClip !== undefined ? { noClip: base.noClip } : {}),
-        ...(base.clipBelow !== undefined ? { clipBelow: base.clipBelow } : {}),
-        ...(base.alphaLocked !== undefined
-          ? { alphaLocked: base.alphaLocked }
-          : {}),
-        ...(base.maskSrc ? { maskSrc: base.maskSrc } : {}),
-        ...(base.maskEnabled !== undefined
-          ? { maskEnabled: base.maskEnabled }
-          : {}),
-        ...(base.layerRole ? { layerRole: base.layerRole } : {}),
-        ...(base.layerColor ? { layerColor: base.layerColor } : {}),
-      }) as El);
-      const latestBaseIndex = latestElements.findIndex(
-        (element) => element.id === base.id
-      );
-      const kept = latestElements.filter(
-        (element) => element.id !== base.id && element.id !== top.id
-      );
-      const insertAt = latestElements
-        .slice(0, latestBaseIndex)
-        .filter((element) => element.id !== top.id).length;
-      const trackedSourceIds = selectedIds.filter((id) =>
-        hasTrack(animTimeline, id)
-      );
+      const pieceEls = buildPathBooleanPieceElements(result.output.pieces, base, op);
+      const nextElements = splicePathBooleanPieces(latestElements, base.id, top.id, pieceEls);
+      const trackedSourceIds = selectedIds.filter((id) => hasTrack(animTimeline, id));
       const nextTimeline = trackedSourceIds.reduce(
         (document, id) => removeTrack(document, id),
         animTimeline,
       );
       const committed = commit(
-        [...kept.slice(0, insertAt), ...pieceEls, ...kept.slice(insertAt)],
-        trackedSourceIds.length > 0
-          ? { animTimeline: nextTimeline }
-          : undefined,
+        nextElements,
+        trackedSourceIds.length > 0 ? { animTimeline: nextTimeline } : undefined,
         targetPageId
       );
       if (!committed) return;
@@ -629,16 +503,7 @@ export function createStudioPageVectorOps(
       return;
     }
 
-    const indexed = selectionEls
-      .map((el) => ({
-        el: el as DrawEl & El,
-        index: elementsAtStart.findIndex((element) => element.id === el.id),
-      }))
-      .sort((x, y) => x.index - y.index);
-    const base = indexed[0]!.el; // 아래(BACK 쪽)
-    const top = indexed[1]!.el; // 위
-    const baseSpec = drawElToStudioPathBooleanSpec(base)!;
-    const topSpec = drawElToStudioPathBooleanSpec(top)!;
+    const { base, top, baseSpec, topSpec } = orderPathBooleanSelectionPair(selectionEls, elementsAtStart);
 
     // 정점 상한 판정 — 동기 실행을 시작(runId 선점)하기 전에만 한다. 상한을 넘으면
     // 이 명령은 아무것도 선점·변경하지 않은 채 기존 Worker 경로에 위임한다.
@@ -721,45 +586,16 @@ export function createStudioPageVectorOps(
         setError(resolveStudioPathBooleanReasonCode(latestGate) ?? latestGate);
         return;
       }
-      const pieceEls = result.output.pieces.map((piece) => ({
-        ...studioPathBooleanPieceToDrawElSeed(piece, base),
-        id: uid(),
-        name: `도형 결합 ${studioPathBooleanOpLabel(op)}`,
-        ...(base.groupId ? { groupId: base.groupId } : {}),
-        ...(base.blendMode ? { blendMode: base.blendMode } : {}),
-        ...(base.noClip !== undefined ? { noClip: base.noClip } : {}),
-        ...(base.clipBelow !== undefined ? { clipBelow: base.clipBelow } : {}),
-        ...(base.alphaLocked !== undefined
-          ? { alphaLocked: base.alphaLocked }
-          : {}),
-        ...(base.maskSrc ? { maskSrc: base.maskSrc } : {}),
-        ...(base.maskEnabled !== undefined
-          ? { maskEnabled: base.maskEnabled }
-          : {}),
-        ...(base.layerRole ? { layerRole: base.layerRole } : {}),
-        ...(base.layerColor ? { layerColor: base.layerColor } : {}),
-      }) as El);
-      const latestBaseIndex = latestElements.findIndex(
-        (element) => element.id === base.id
-      );
-      const kept = latestElements.filter(
-        (element) => element.id !== base.id && element.id !== top.id
-      );
-      const insertAt = latestElements
-        .slice(0, latestBaseIndex)
-        .filter((element) => element.id !== top.id).length;
-      const trackedSourceIds = selectedIds.filter((id) =>
-        hasTrack(animTimeline, id)
-      );
+      const pieceEls = buildPathBooleanPieceElements(result.output.pieces, base, op);
+      const nextElements = splicePathBooleanPieces(latestElements, base.id, top.id, pieceEls);
+      const trackedSourceIds = selectedIds.filter((id) => hasTrack(animTimeline, id));
       const nextTimeline = trackedSourceIds.reduce(
         (document, id) => removeTrack(document, id),
         animTimeline,
       );
       const committed = commit(
-        [...kept.slice(0, insertAt), ...pieceEls, ...kept.slice(insertAt)],
-        trackedSourceIds.length > 0
-          ? { animTimeline: nextTimeline }
-          : undefined,
+        nextElements,
+        trackedSourceIds.length > 0 ? { animTimeline: nextTimeline } : undefined,
         targetPageId
       );
       if (!committed) return;
@@ -797,75 +633,4 @@ export function createStudioPageVectorOps(
     applyPathBooleanCombine,
     applyPathBooleanCombineSync,
   };
-}
-
-/* -------------------------------------------------------------------------- *
- * Settled-stroke centerline refit — opt-in enhancer seam (V12 §12.2 "Kurbo
- * centerline" in the product vector-path lane).
- * -------------------------------------------------------------------------- */
-
-/**
- * Explicit product gate for the settled-phase Kurbo centerline refit. The
- * capability ships default-OFF: with no options (or `enabled: false`) the seam
- * is a pure no-op — it touches nothing, calls no engine, and existing vector
- * ops stay byte-identical. Turning it on product-wide is an authority change
- * that requires the visual-equivalence gate first; until then only explicit
- * callers (tests, gated experiments) pass `enabled: true`.
- */
-export interface StudioSettledCenterlineRefitOptions {
-  readonly enabled: boolean;
-  /** Injected Kurbo fitter (studio-engine-vello fitPolylineToPath). */
-  readonly fitEngine: CenterlineFitEngine;
-  /** Kurbo fit tolerance in px (package default 0.35). */
-  readonly accuracy?: number;
-  /** Deviation gate in px (package default accuracy × 2). */
-  readonly maxDeviationPx?: number;
-}
-
-export type StudioSettledCenterlineRefitOutcome =
-  | { readonly kind: "disabled" }
-  | { readonly kind: "ineligible"; readonly reason: string }
-  | { readonly kind: "refit"; readonly refit: SettledCenterlineRefitResult };
-
-/**
- * Post-settle enhancer seam: refit a settled freehand stroke's CENTERLINE
- * (never the outline polygon — the package guard throws a typed
- * CenterlineRefitError on ring input; kurbo has measured non-termination on
- * sliver outlines) to a smooth editable bezier.
- *
- * The outcome is a PathIR proposal plus its numeric receipt; the DrawEl is
- * never mutated here. The document model has no fitted-centerline field yet,
- * so the sample polyline stays the persistence authority until the visual
- * gate and the model slice land — this seam ships the capability, not the
- * authority change. Package invariant violations (endpoint drift, deviation
- * beyond tolerance, degenerate fit) propagate as CenterlineRefitError: the
- * caller keeps the original stroke, never a silent approximation.
- */
-export function refitSettledStudioStrokeCenterline(
-  element: DrawEl,
-  options?: StudioSettledCenterlineRefitOptions,
-): StudioSettledCenterlineRefitOutcome {
-  if (options?.enabled !== true) return { kind: "disabled" };
-  if ((element.kind ?? "freehand") !== "freehand") {
-    return { kind: "ineligible", reason: "shape-stroke" };
-  }
-  if (element.mode === "eraser") {
-    // Refitting an eraser centerline would silently change erase coverage.
-    return { kind: "ineligible", reason: "eraser-stroke" };
-  }
-  const points = element.points;
-  if (points.length < 4 || points.length % 2 !== 0) {
-    return { kind: "ineligible", reason: "insufficient-points" };
-  }
-  const centerline: Array<readonly [number, number]> = [];
-  for (let at = 0; at < points.length; at += 2) {
-    centerline.push([points[at]!, points[at + 1]!] as const);
-  }
-  const refit = refitSettledCenterline(centerline, options.fitEngine, {
-    ...(options.accuracy !== undefined ? { accuracy: options.accuracy } : {}),
-    ...(options.maxDeviationPx !== undefined
-      ? { maxDeviationPx: options.maxDeviationPx }
-      : {}),
-  });
-  return { kind: "refit", refit };
 }

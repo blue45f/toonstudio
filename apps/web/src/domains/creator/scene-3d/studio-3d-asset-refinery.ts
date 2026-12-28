@@ -1,8 +1,9 @@
 import type {
   StudioAssetRightsManifestResult,
 } from "../assets/asset-rights-manifest";
-import type {
-  Studio3dAssetQualityPassport,
+import {
+  requiredText,
+  type Studio3dAssetQualityPassport,
 } from "./studio-3d-asset-quality";
 import type {
   Studio3dAssetSupplyDecision,
@@ -114,6 +115,7 @@ export const STUDIO_3D_ASSET_RELEASE_DIAGNOSTIC_CODES = [
   "ASSET_VERSION_MISMATCH",
   "REFINERY_NOT_APPROVED",
   "REFINERY_ERRORS_PRESENT",
+  "REFINERY_OUTPUT_MISSING",
   "QUALITY_NOT_APPROVED",
   "SUPPLY_NOT_APPROVED",
   "RIGHTS_PREFLIGHT_NOT_APPROVED",
@@ -146,21 +148,7 @@ export interface Studio3dAssetReleaseDecision {
 
 const STAGE_SET = new Set<string>(STUDIO_3D_ASSET_REFINERY_STAGES);
 const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
-
-function hasControlCharacters(value: string): boolean {
-  return Array.from(value).some(character => {
-    const codePoint = character.codePointAt(0);
-    return codePoint !== undefined && (codePoint < 32 || codePoint === 127);
-  });
-}
-
-function requiredText(value: string, field: string, maximumLength: number): string {
-  const normalized = value.normalize("NFKC").trim();
-  if (!normalized || normalized.length > maximumLength || hasControlCharacters(normalized)) {
-    throw new TypeError(`${field} 값이 올바르지 않습니다.`);
-  }
-  return normalized;
-}
+const PUBLISH_TRANSITION_TOKEN = Symbol("studio-3d-asset-refinery.publish");
 
 function timestamp(value: string): string {
   const parsed = Date.parse(value);
@@ -237,11 +225,26 @@ export function createStudio3dAssetRefineryReceipt(
   });
 }
 
-export function transitionStudio3dAssetRefinery(
+function hasPublishableHashedOutput(
+  outputs: readonly Studio3dAssetRefineryOutput[],
+): boolean {
+  return outputs.some((entry) =>
+    SHA256_PATTERN.test(entry.sha256.toLocaleLowerCase("en-US"))
+    && entry.kind.trim().length > 0
+    && entry.reference.trim().length > 0
+    && entry.kind.trim().toLocaleLowerCase("en-US") !== "source_master"
+  );
+}
+
+function applyRefineryTransition(
   receipt: Studio3dAssetRefineryReceipt,
-  input: Studio3dAssetRefineryTransitionInput
+  input: Studio3dAssetRefineryTransitionInput,
+  publishToken?: symbol,
 ): Studio3dAssetRefineryReceipt {
   if (!STAGE_SET.has(input.to)) throw new TypeError("알 수 없는 Refinery 단계입니다.");
+  if (input.to === "published" && publishToken !== PUBLISH_TRANSITION_TOKEN) {
+    throw new Error("3D 에셋은 publishStudio3dAsset 게이트를 통해서만 published 단계로 전환할 수 있습니다.");
+  }
   const allowedTransitions: readonly Studio3dAssetRefineryStage[] =
     STUDIO_3D_ASSET_REFINERY_TRANSITIONS[receipt.stage];
   if (!allowedTransitions.includes(input.to)) {
@@ -274,6 +277,13 @@ export function transitionStudio3dAssetRefinery(
   });
 }
 
+export function transitionStudio3dAssetRefinery(
+  receipt: Studio3dAssetRefineryReceipt,
+  input: Studio3dAssetRefineryTransitionInput
+): Studio3dAssetRefineryReceipt {
+  return applyRefineryTransition(receipt, input);
+}
+
 export function evaluateStudio3dAssetRelease(
   input: Studio3dAssetReleaseGateInput
 ): Studio3dAssetReleaseDecision {
@@ -298,6 +308,9 @@ export function evaluateStudio3dAssetRelease(
   }
   if (input.refinery.diagnostics.some(entry => entry.severity === "error")) {
     add("REFINERY_ERRORS_PRESENT", "Refinery 영수증에 해결되지 않은 오류가 남아 있습니다.");
+  }
+  if (!hasPublishableHashedOutput(input.refinery.outputs)) {
+    add("REFINERY_OUTPUT_MISSING", "공개 가능한 해시 검증 출력물이 최소 1개 필요합니다.");
   }
   if (!input.quality.readyForPublication) {
     add("QUALITY_NOT_APPROVED", "품질 점수, 하드 실패 또는 런타임 예산 기준을 통과하지 못했습니다.");
@@ -332,12 +345,25 @@ export function publishStudio3dAsset(
   input: Studio3dAssetReleaseGateInput,
   publication: Omit<Studio3dAssetRefineryTransitionInput, "to">
 ): Studio3dAssetRefineryReceipt {
-  const decision = evaluateStudio3dAssetRelease(input);
+  const event = freezeEvent(input.refinery.stage, { ...publication, to: "published" });
+  if (Date.parse(event.at) < Date.parse(input.refinery.history.at(-1)?.at ?? "")) {
+    throw new RangeError("Refinery 이벤트 시각은 이전 이벤트보다 빠를 수 없습니다.");
+  }
+  if ((event.resolvedDiagnosticCodes ?? []).length > 0) {
+    throw new Error("Refinery errors can only be resolved in the repaired stage.");
+  }
+  const decision = evaluateStudio3dAssetRelease({
+    ...input,
+    refinery: {
+      ...input.refinery,
+      diagnostics: Object.freeze([...input.refinery.diagnostics, ...event.diagnostics]),
+    },
+  });
   if (!decision.allowed) {
     throw new Error(`3D 에셋 공개가 차단되었습니다: ${decision.diagnostics.map(({ code }) => code).join(", ")}`);
   }
-  return transitionStudio3dAssetRefinery(input.refinery, {
+  return applyRefineryTransition(input.refinery, {
     ...publication,
     to: "published",
-  });
+  }, PUBLISH_TRANSITION_TOKEN);
 }

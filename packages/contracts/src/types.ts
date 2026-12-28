@@ -92,6 +92,9 @@ export interface Title {
   // 조회/관심 등 핵심 지표가 합성(추정)값일 때 true. 네이버가 공개 조회수 집계를 비공개로
   // 전환하면 viewCount가 0으로 내려오므로, 0 노출 방지용으로 보정한 작품을 추정으로 표시한다.
   statsEstimated?: boolean;
+  // 별점이 크롤 수집 시점의 실별점(예: 네이버 starScore > 0)이 아니라 합성/보정값일 때 true.
+  // viewCount=0 보정으로 statsEstimated가 켜져도 실별점이 수집된 경우 false로 출처를 보존한다.
+  ratingEstimated?: boolean;
   featured?: boolean; // 에디터 추천
   editorNote?: string; // 에디터 한줄평
   // 관련 정보(유튜브 영상·뉴스 기사·나무위키·블로그 등 실제 목적지 직링크) — 크롤러가 주기적으로
@@ -115,7 +118,7 @@ export interface RelatedInfoItem {
   badge?: string; // "공식 PV", "단독 보도" 등
 }
 
-// ── 회차 메타데이터 (크롤 수집 · apps/api/data/title-episodes.json 스냅샷) ─────────────
+// ── 회차 메타데이터 (크롤 수집 · data/catalog/title-episodes.json 스냅샷) ─────────────
 // 플랫폼이 공개하는 회차 목록 메타데이터만 담는다(번호·제목·공개일·썸네일). 컷 이미지
 // 본문은 수집하지 않는다. 웹 소비 계약(apps/web/src/domains/catalog/title-episodes.ts의
 // TitleEpisode)과 필드 단위로 동일하며, 상세 응답 루트의 episodes 로 공급된다.

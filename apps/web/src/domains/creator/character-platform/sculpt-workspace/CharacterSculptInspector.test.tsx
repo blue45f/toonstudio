@@ -252,16 +252,12 @@ function renderInspector(
 ) {
   const binding = options.binding ?? makeBinding();
   const h = options.h ?? makeHost();
+  const onApplied = vi.fn();
   const view = render(
-    <CharacterShaperInspector
-      h={h}
-      binding={binding}
-      slot={slot}
-      hoveredEntryId={options.hoveredEntryId ?? null}
-      onClose={options.onClose}
-    />,
+    <CharacterShaperInspector h={h} binding={binding} slot={slot} hoveredEntryId={options.hoveredEntryId ?? null}
+      onClose={options.onClose} onApplied={onApplied} />,
   );
-  return { ...view, binding, h };
+  return { ...view, binding, h, onApplied };
 }
 
 function commitRange(label: string, value: string) {
@@ -385,7 +381,8 @@ describe("CharacterShaperInspector per slot", () => {
     const original = renderInspector("hair", {
       binding: makeBinding({ recipe: makeRecipe({ slots: { ...makeRecipe().slots, hair: "hair:original" } }) }),
     });
-    expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("앞, 옆, 뒷머리 중 한 부위를 선택");
+    expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("부위별 커트나 추천 조합");
+    expect(screen.queryByTestId("shaper-hair-inspector-shortcuts")).toBeNull();
     fireEvent.click(screen.getByText("앞·옆·뒷머리 조합"));
     fireEvent.change(screen.getByRole("combobox", { name: "3분할 옆머리 파츠" }), { target: { value: "side-wave" } });
     expect(original.binding.commitHairParams).toHaveBeenLastCalledWith(
@@ -446,12 +443,57 @@ describe("CharacterShaperInspector per slot", () => {
     const call = (h.handleAvatarForgeChange as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
     expect(call.proportions.legLength).toBe(1.1);
     expect(call.proportions.presetId).toBeUndefined();
-    expect(screen.getByTestId("shaper-inspector-material-readout").textContent).toContain("필압선 1.5×0.3");
+    expect(screen.getByTestId("shaper-inspector-material-readout").textContent).toContain("모델 선색");
+    expect(screen.getByRole("switch", { name: "외곽선 강조" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByTestId("shaper-tripo-vrm-preflight").textContent).toContain("vrm_validate · S");
   });
 
+  it("음영 예시가 서로 다르고 선색과 0.05 단위 굵기를 입체 보기 전환 뒤에도 유지한다", () => {
+    const { binding } = renderInspector("face-shape");
+    const panel = within(screen.getByTestId("shaper-inspector-material-section"));
+    const readout = panel.getByTestId("shaper-inspector-material-readout");
+    const choices = within(panel.getByRole("group", { name: "음영과 선 비교" })).getAllByRole("button");
+    expect(choices).toHaveLength(4);
+    expect(new Set(choices.map(item => item.querySelector("stop")?.getAttribute("offset"))).size).toBe(4);
+    const scale = panel.getByRole("slider", { name: "외곽선 굵기 배율" });
+    expect(Array.from(scale.classList)).toEqual(expect.arrayContaining(["h-11", "min-w-11", "touch-pan-y", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent"]));
+    expect(choices.every(item => item.classList.contains("min-h-11") && item.classList.contains("min-w-11"))).toBe(true);
+    expect(["min", "max", "step"].map(attr => scale.getAttribute(attr))).toEqual(["0.4", "2.2", "0.05"]);
+    const ink = panel.getByRole("button", { name: "느와르 먹선 음영 스타일 적용" });
+    fireEvent.click(ink);
+    expect(ink.getAttribute("aria-pressed")).toBe("true");
+    expect(readout.textContent).toContain("#09090B");
+    expect(scale.getAttribute("aria-valuetext")).toBe("1.45×");
+    commitRange("외곽선 굵기 배율", "1.65");
+    expect(ink.getAttribute("aria-pressed")).toBe("false");
+    expect(readout.textContent).toContain("1.65×");
+    fireEvent.click(panel.getByRole("button", { name: "입체 보기" }));
+    expect(scale.hasAttribute("disabled")).toBe(true);
+    expect(readout.textContent).toContain("외곽선 숨김");
+    fireEvent.click(panel.getByRole("button", { name: "웹툰 음영" }));
+    expect(scale).toHaveProperty("value", "1.65");
+    expect(readout.textContent).toContain("#09090B");
+    fireEvent.click(panel.getByRole("switch", { name: "외곽선 강조" }));
+    expect(panel.getByRole("switch", { name: "외곽선 강조" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(panel.getByRole("button", { name: "음영과 선 초기화" }));
+    expect(scale).toHaveProperty("value", "1");
+    expect(readout.textContent).toContain("모델 선색");
+    expect(binding.commitColor).not.toHaveBeenCalled();
+  });
+
+  it("영어 화면에서도 캡처 중에는 음영과 선을 바꿀 수 없다", () => {
+    const lang = useI18n.getState().lang;
+    try {
+      useI18n.setState({ lang: "en" });
+      renderInspector("face-shape", { binding: makeBinding({ busyReason: "Capturing" }) });
+      const panel = screen.getByTestId("shaper-inspector-material-section");
+      expect(within(panel).getByRole("slider", { name: "Outline width multiplier" })).toBeTruthy();
+      expect(panel.querySelectorAll("button:enabled, input:enabled")).toHaveLength(0);
+    } finally { act(() => useI18n.setState({ lang })); }
+  });
+
   it("body sends a 2D-pad girth slider to the forge proportions as body shape", () => {
-    const { h } = renderInspector("body");
+    const { h, onApplied } = renderInspector("body");
     const pad = within(screen.getByTestId("studio-body-ratio-matrix-pad"));
     fireEvent.click(pad.getByRole("tab", { name: "하체" }));
     const thigh = pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement;
@@ -460,6 +502,9 @@ describe("CharacterShaperInspector per slot", () => {
     const call = (h.handleAvatarForgeChange as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
     expect(call.proportions.bodyShape).toEqual({ thighThickness: 0.4 });
     expect(call.proportions.legLength).toBe(1);
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(onApplied).toHaveBeenCalledWith("체형 매트릭스 적용됨");
+    expect(screen.queryByText(/체형 매트릭스 적용됨/u)).toBeNull();
   });
 
   it("body starts the pad from the persisted girth, keeps it on the next pad edit and follows outside changes", () => {
@@ -553,7 +598,7 @@ describe("CharacterShaperInspector per slot", () => {
   });
 
   it("top edits the garment color, its fit and the model's own costume meshes", () => {
-    const { h } = renderInspector("top");
+    const { h, binding, rerender, onApplied } = renderInspector("top");
 
     const hex = screen.getByLabelText("상의 색 HEX 값");
     fireEvent.change(hex, { target: { value: "#6e2434" } });
@@ -563,7 +608,14 @@ describe("CharacterShaperInspector per slot", () => {
     commitRange("상의 품", "1.2");
     expect(h.updateWardrobeEquip).toHaveBeenLastCalledWith("top", { fit: 1.2 });
 
-    fireEvent.click(screen.getByRole("button", { name: /상의 메시/u }));
+    const covered = screen.getByRole("button", { name: /상의 메시 자동 숨김/u });
+    expect(covered.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(covered);
+    expect(h.toggleCostumeMesh).not.toHaveBeenCalled();
+
+    rerender(<CharacterShaperInspector h={{ ...h, wardrobeAutoHide: false }} binding={binding} slot="top"
+      hoveredEntryId={null} onApplied={onApplied} />);
+    fireEvent.click(screen.getByRole("button", { name: /상의 메시 표시/u }));
     expect(h.toggleCostumeMesh).toHaveBeenCalledWith("Tops_01");
 
     fireEvent.click(screen.getByRole("button", { name: "상의 블랙으로 덮기" }));

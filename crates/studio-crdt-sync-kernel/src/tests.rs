@@ -310,3 +310,265 @@ fn cached_digest_invalidates_on_every_mutation_and_matches_fresh_recompute() {
         compute_canonical_digest_fnv1a64(&doc.elements, &doc.stroke_chunks, &doc.stroke_order)
     );
 }
+
+#[test]
+fn zero_alloc_batch_prevalidation_prevents_partial_mutation_and_tracks_o1_counts() {
+    let mut doc = StudioCrdtDocument::new(1);
+    doc.set_actor_layer_mask(50, LAYER_MASK_LETTERING);
+    assert_eq!(doc.live_element_count(), 0);
+    assert_eq!(doc.tombstone_element_count(), 0);
+    assert_eq!(doc.live_stroke_count(), 0);
+    assert_eq!(doc.tombstone_stroke_count(), 0);
+    // 툼스톤이 0개이면 O(1) 즉시 반환
+    assert_eq!(doc.compact_tombstones_before(u64::MAX), 0);
+
+    let initial_digest = doc.canonical_state_digest_fnv1a64();
+    // 1번 op는 정상, 2번 op는 권한 거부 -> 전체 배치 거부 및 문서 무변이 확인
+    let mixed_element_batch = vec![
+        CrdtElementOp {
+            element_id: "ok-1".into(),
+            cut_id: "cut-1".into(),
+            layer_kind: LayerDomainKind::Lineart,
+            timestamp: HlcTimestamp::new(1_000, 0, 1),
+            value: Some("good".into()),
+        },
+        CrdtElementOp {
+            element_id: "bad-2".into(),
+            cut_id: "cut-1".into(),
+            layer_kind: LayerDomainKind::Lineart,
+            timestamp: HlcTimestamp::new(1_001, 0, 50),
+            value: Some("blocked".into()),
+        },
+    ];
+    assert!(doc
+        .apply_remote_delta_batch(&mixed_element_batch, 1_010)
+        .is_err());
+    assert_eq!(doc.live_element_count(), 0);
+    assert_eq!(doc.get_live_value("ok-1"), None);
+    assert!(doc.state_vector().is_empty());
+    assert_eq!(doc.canonical_state_digest_fnv1a64(), initial_digest);
+
+    // 스트로크 배치 역시 혼합 권한 거부 시 문서 무변이
+    let f_ok = encode_raw_tsh1_frame(2_000 << 16, 1, 0, 4, &[0x02, 0x04]);
+    let f_bad = encode_raw_tsh1_frame(2_001 << 16, 50, 0, 4, &[0x06, 0x08]);
+    let mixed_tshb = encode_tshb_wire_batch(
+        0,
+        &[
+            TshbBatchEntryInput {
+                material_domain_id: "dom-1",
+                stroke_id: "st-ok",
+                fencing_epoch: 1,
+                tsh1_bytes: &f_ok,
+            },
+            TshbBatchEntryInput {
+                material_domain_id: "dom-1",
+                stroke_id: "st-bad",
+                fencing_epoch: 1,
+                tsh1_bytes: &f_bad,
+            },
+        ],
+    )
+    .unwrap();
+    assert!(doc
+        .ingest_binary_tshb_batch("dom-1", LayerDomainKind::Coloring, &mixed_tshb, 2_010)
+        .is_err());
+    assert!(doc
+        .ingest_binary_tshb_batch_compact("dom-1", LayerDomainKind::Coloring, &mixed_tshb, 2_010)
+        .is_err());
+    assert_eq!(doc.live_stroke_count(), 0);
+    assert_eq!(doc.tombstone_stroke_count(), 0);
+    assert_eq!(doc.canonical_state_digest_fnv1a64(), initial_digest);
+
+    // O(1) live/tombstone 전이(추가 -> 삭제 -> 부활 -> 삭제 -> 컴팩션) 검증
+    doc.apply_local_edit(
+        "e1".into(),
+        "c1".into(),
+        LayerDomainKind::Lineart,
+        Some("v1".into()),
+        100,
+    )
+    .unwrap();
+    assert_eq!((doc.live_element_count(), doc.tombstone_element_count()), (1, 0));
+    doc.apply_local_edit("e1".into(), "c1".into(), LayerDomainKind::Lineart, None, 200)
+        .unwrap();
+    assert_eq!((doc.live_element_count(), doc.tombstone_element_count()), (0, 1));
+    doc.undo_local(250).unwrap();
+    assert_eq!((doc.live_element_count(), doc.tombstone_element_count()), (1, 0));
+    doc.redo_local(300).unwrap();
+    assert_eq!((doc.live_element_count(), doc.tombstone_element_count()), (0, 1));
+    assert_eq!(doc.compact_tombstones_before(400), 1);
+    assert_eq!((doc.live_element_count(), doc.tombstone_element_count()), (0, 0));
+
+    // 스트로크 live/tombstone 전이 검증
+    doc.apply_local_stroke_chunk(
+        "s1".into(),
+        "wet-1".into(),
+        LayerDomainKind::Coloring,
+        1,
+        vec![1, 2],
+        500,
+    )
+    .unwrap();
+    assert_eq!((doc.live_stroke_count(), doc.tombstone_stroke_count()), (1, 0));
+    doc.undo_local_stroke(600).unwrap();
+    assert_eq!((doc.live_stroke_count(), doc.tombstone_stroke_count()), (0, 1));
+    doc.redo_local_stroke(700).unwrap();
+    assert_eq!((doc.live_stroke_count(), doc.tombstone_stroke_count()), (1, 0));
+    assert_eq!(doc.ordered_material_domain_strokes("wet-1").len(), 1);
+}
+
+#[test]
+fn verifies_tsh1_crc32_and_converges_across_out_of_order_binary_ingest() {
+    let f1 = encode_raw_tsh1_frame((1_005_u64 << 16) | 1, 11, 0, 3, &[0x02, 0x04, 0x06]);
+    let f2 = encode_raw_tsh1_frame(1_001_u64 << 16, 22, 1, 2, &[0x10, 0x20]);
+
+    let mut tampered = f1.clone();
+    tampered[24] ^= 0xFF;
+    assert!(verify_and_parse_tsh1_wire(&tampered).is_err());
+
+    let mut doc_a = StudioCrdtDocument::new(1);
+    let mut doc_b = StudioCrdtDocument::new(2);
+
+    doc_a
+        .ingest_binary_tsh1_stroke(
+            None,
+            "wet-oil-01".into(),
+            LayerDomainKind::Coloring,
+            2,
+            &f1,
+            1_010,
+        )
+        .unwrap();
+    doc_a
+        .ingest_binary_tsh1_stroke(
+            None,
+            "wet-oil-01".into(),
+            LayerDomainKind::Coloring,
+            1,
+            &f2,
+            1_010,
+        )
+        .unwrap();
+
+    doc_b
+        .ingest_binary_tsh1_stroke(
+            None,
+            "wet-oil-01".into(),
+            LayerDomainKind::Coloring,
+            1,
+            &f2,
+            1_010,
+        )
+        .unwrap();
+    doc_b
+        .ingest_binary_tsh1_stroke(
+            None,
+            "wet-oil-01".into(),
+            LayerDomainKind::Coloring,
+            2,
+            &f1,
+            1_010,
+        )
+        .unwrap();
+    doc_b
+        .ingest_binary_tsh1_stroke(
+            None,
+            "wet-oil-01".into(),
+            LayerDomainKind::Coloring,
+            2,
+            &f1,
+            1_010,
+        )
+        .unwrap();
+
+    assert_eq!(
+        doc_a.canonical_state_digest_fnv1a64(),
+        doc_b.canonical_state_digest_fnv1a64()
+    );
+    let ordered = doc_a.ordered_material_domain_strokes("wet-oil-01");
+    assert_eq!(ordered.len(), 2);
+    assert_eq!(ordered[0].fencing_epoch, 1);
+    assert_eq!(ordered[1].fencing_epoch, 2);
+}
+
+#[test]
+fn tshb_multi_stroke_batch_roundtrips_and_converges_with_individual_tsh1_ingest() {
+    let f1 = encode_raw_tsh1_frame((3_000_u64 << 16) | 2, 101, 0, 14, &[0x01, 0x03, 0x05]);
+    let f2 = encode_raw_tsh1_frame((2_990_u64 << 16) | 1, 202, 1, 8, &[0x11, 0x22]);
+
+    let batch_bytes = encode_tshb_wire_batch(
+        0,
+        &[
+            TshbBatchEntryInput {
+                material_domain_id: "cut-07:wet",
+                stroke_id: "st-batch-2",
+                fencing_epoch: 2,
+                tsh1_bytes: &f1,
+            },
+            TshbBatchEntryInput {
+                material_domain_id: "cut-07:wet",
+                stroke_id: "st-batch-1",
+                fencing_epoch: 1,
+                tsh1_bytes: &f2,
+            },
+        ],
+    )
+    .unwrap();
+    assert_eq!(&batch_bytes[0..4], b"TSHB");
+
+    let mut corrupt = batch_bytes.clone();
+    corrupt[16] ^= 0x40;
+    assert!(verify_and_decode_tshb_wire_batch(&corrupt).is_err());
+
+    let mut doc_batch = StudioCrdtDocument::new(1);
+    let ingested = doc_batch
+        .ingest_binary_tshb_batch("default-dom", LayerDomainKind::Coloring, &batch_bytes, 3_010)
+        .unwrap();
+    assert_eq!(ingested.len(), 2);
+
+    let mut doc_compact = StudioCrdtDocument::new(3);
+    let (compact_count, compact_samples) = doc_compact
+        .ingest_binary_tshb_batch_compact(
+            "default-dom",
+            LayerDomainKind::Coloring,
+            &batch_bytes,
+            3_010,
+        )
+        .unwrap();
+    assert_eq!((compact_count, compact_samples), (2, 22));
+
+    let mut doc_single = StudioCrdtDocument::new(2);
+    doc_single
+        .ingest_binary_tsh1_stroke(
+            Some("st-batch-1".into()),
+            "cut-07:wet".into(),
+            LayerDomainKind::Coloring,
+            1,
+            &f2,
+            3_010,
+        )
+        .unwrap();
+    doc_single
+        .ingest_binary_tsh1_stroke(
+            Some("st-batch-2".into()),
+            "cut-07:wet".into(),
+            LayerDomainKind::Coloring,
+            2,
+            &f1,
+            3_010,
+        )
+        .unwrap();
+
+    assert_eq!(
+        doc_batch.canonical_state_digest_fnv1a64(),
+        doc_single.canonical_state_digest_fnv1a64()
+    );
+    assert_eq!(
+        doc_compact.canonical_state_digest_fnv1a64(),
+        doc_single.canonical_state_digest_fnv1a64()
+    );
+    let ordered = doc_batch.ordered_material_domain_strokes("cut-07:wet");
+    assert_eq!(ordered.len(), 2);
+    assert_eq!(ordered[0].stroke_id, "st-batch-1");
+    assert_eq!(ordered[1].stroke_id, "st-batch-2");
+}

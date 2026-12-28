@@ -27,22 +27,15 @@ import {
   Users,
   WifiOff,
 } from "lucide-react";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import {
   resolveStudioProductionScope,
   type StudioProductionScope as ProductionScope,
 } from "./studio-production-scope";
+import { productionLocalDay } from "./studio-production-smart-views";
+import { MAX_SLIDES, MAX_TITLE_LENGTH } from "./studio-production-workspace-runtime";
 import {
   buildProductionVersionSnapshot,
   commitStudioProductionWorkspace,
@@ -302,9 +295,11 @@ function ModeNotice({ mode }: { readonly mode: StudioProductionWorkspaceMode }) 
 export function StudioProductionHubPage({
   surface,
   onOpenStudio,
+  hasOuterHeading = false,
 }: {
   readonly surface: StudioProductionSurface;
   readonly onOpenStudio: () => void;
+  readonly hasOuterHeading?: boolean;
 }) {
   const location = useLocation();
   const resolution = resolveStudioProductionScope(location);
@@ -318,12 +313,18 @@ export function StudioProductionHubPage({
       </section>
     );
   }
+  const mode = resolveStudioProductionWorkspaceMode({
+    scopeKey: resolution.scope.key,
+    search: location.search,
+    serverBacked: resolution.scope.key.startsWith("work:"),
+  });
   return (
     <StudioProductionHubWorkspace
-      key={resolution.scope.key}
+      key={`${resolution.scope.key}:${mode}`}
       surface={surface}
       scope={resolution.scope}
       onOpenStudio={onOpenStudio}
+      hasOuterHeading={hasOuterHeading}
     />
   );
 }
@@ -332,10 +333,12 @@ function StudioProductionHubWorkspace({
   surface,
   scope,
   onOpenStudio,
+  hasOuterHeading,
 }: {
   readonly surface: StudioProductionSurface;
   readonly scope: ProductionScope;
   readonly onOpenStudio: () => void;
+  readonly hasOuterHeading: boolean;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -408,17 +411,18 @@ function StudioProductionHubWorkspace({
   const workspaceRef = useRef(workspace);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const clientIdRef = useRef<string>(createStudioProductionClientId());
-  const inviteParameter = useMemo(
-    () => new URLSearchParams(location.search).get("invite"),
-    [location.search],
-  );
+  const loadEpochRef = useRef(0);
+  const mountedRef = useRef(true);
+  const inviteParameter = useMemo(() => new URLSearchParams(location.search).get("invite"), [location.search]);
 
   const adoptWorkspace = useCallback((next: ProductionWorkspace) => {
     workspaceRef.current = next;
     setWorkspace(next);
   }, []);
 
-  const reloadWorkspace = useCallback(async (showLoading: boolean) => {
+  const reloadWorkspace = useCallback(async (showLoading: boolean, signal?: AbortSignal) => {
+    const epoch = ++loadEpochRef.current;
+    const stale = () => !mountedRef.current || Boolean(signal?.aborted) || epoch !== loadEpochRef.current;
     if (mode === "demo") {
       adoptWorkspace(createDemoProductionWorkspace());
       setServerCapabilities(null);
@@ -430,16 +434,19 @@ function StudioProductionHubWorkspace({
     try {
       if (mode === "server-work" && serverWorkId) {
         const loaded = await loadStudioServerProductionWorkspace(serverWorkId);
+        if (stale()) return;
         adoptWorkspace(loaded.document);
         setServerCapabilities(loaded.capabilities);
       } else {
         const loaded = await loadStudioProductionWorkspace(scope.key);
+        if (stale()) return;
         adoptWorkspace(loaded ?? createEmptyProductionWorkspace(scope.key));
         setServerCapabilities(null);
       }
       setPersistence("saved");
       setLoadError(null);
     } catch (cause) {
+      if (stale()) return;
       adoptWorkspace(createEmptyProductionWorkspace(scope.key));
       setServerCapabilities(null);
       setPersistence("error");
@@ -448,7 +455,10 @@ function StudioProductionHubWorkspace({
   }, [adoptWorkspace, mode, scope.key, serverWorkId]);
 
   useEffect(() => {
-    void reloadWorkspace(true);
+    mountedRef.current = true;
+    const controller = new AbortController();
+    void reloadWorkspace(true, controller.signal);
+    return () => { mountedRef.current = false; controller.abort(); loadEpochRef.current += 1; };
   }, [reloadWorkspace]);
 
   useEffect(() => {
@@ -580,25 +590,15 @@ function StudioProductionHubWorkspace({
     try {
       if (mode === "server-work" && serverWorkId) {
         const current = workspaceRef.current;
-        const saved = await saveStudioServerProductionWorkspace(
-          serverWorkId,
-          current.revision,
-          update(current),
-        );
+        const saved = await saveStudioServerProductionWorkspace(serverWorkId, current.revision, update(current));
+        if (!mountedRef.current) return;
         adoptWorkspace(saved.document);
         setServerCapabilities(saved.capabilities);
       } else if (capabilities.canPersistLocally) {
-        const next = await commitStudioProductionWorkspace(
-          scope.key,
-          workspaceRef.current,
-          update,
-        );
+        const next = await commitStudioProductionWorkspace(scope.key, workspaceRef.current, update);
+        if (!mountedRef.current) return;
         adoptWorkspace(next);
-        channelRef.current?.postMessage(createStudioProductionWorkspaceInvalidation({
-          scopeKey: scope.key,
-          revision: next.revision,
-          sourceClientId: clientIdRef.current,
-        }));
+        channelRef.current?.postMessage(createStudioProductionWorkspaceInvalidation({ scopeKey: scope.key, revision: next.revision, sourceClientId: clientIdRef.current }));
       } else {
         setNotice(frozenStatus3Text("studio.frozenStatus3.hub.cannotSaveInMode", "현재 모드에서는 제작 운영 데이터를 저장할 수 없어요."));
         setPersistence("error");
@@ -607,6 +607,7 @@ function StudioProductionHubWorkspace({
       setPersistence("saved");
       setNotice(message);
     } catch (cause) {
+      if (!mountedRef.current) return;
       if (cause instanceof StudioProductionServerConflictError) {
         setNotice(cause.message);
         await reloadWorkspace(false);
@@ -617,17 +618,7 @@ function StudioProductionHubWorkspace({
     } finally {
       mutationPending.current = false;
     }
-  }, [
-    persistence,
-    adoptWorkspace,
-    capabilities.canEdit,
-    capabilities.canPersistLocally,
-    loadError,
-    mode,
-    reloadWorkspace,
-    scope.key,
-    serverWorkId,
-  ]);
+  }, [persistence, adoptWorkspace, capabilities.canEdit, capabilities.canPersistLocally, loadError, mode, reloadWorkspace, scope.key, serverWorkId]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -713,7 +704,7 @@ function StudioProductionHubWorkspace({
         id: createId("task"),
         title: "새 제작 작업",
         owner: "미배정",
-        due: new Date().toISOString().slice(0, 10),
+        due: productionLocalDay(new Date()),
         progress: 0,
         status: "todo",
         stage: "planning",
@@ -784,17 +775,16 @@ function StudioProductionHubWorkspace({
     }), `${snapshot.name} 상태를 복원했어요. 복원 전 상태는 자동 백업 체크포인트로 저장했어요.`);
   };
 
-  const addSlide = () => void commit((current) => ({
-    ...current,
-    slides: [
-      ...current.slides,
-      {
-        id: createId("slide"),
-        title: "새 슬라이드",
-        body: "핵심 메시지를 입력하세요.",
-      },
-    ],
-  }), "피치 슬라이드를 추가했어요.");
+  const addSlide = () => {
+    if (workspaceRef.current.slides.length >= MAX_SLIDES) {
+      setNotice(formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "피치 슬라이드는 최대 {v0}장까지 추가할 수 있어요."), { v0: String(MAX_SLIDES) }));
+      return;
+    }
+    void commit((current) => ({
+      ...current,
+      slides: [...current.slides, { id: createId("slide"), title: "새 슬라이드", body: "핵심 메시지를 입력하세요." }],
+    }), "피치 슬라이드를 추가했어요.");
+  };
 
   const savePitchDocument = (document: ProductionPitchDocument) => void commit((current) => ({
     ...current,
@@ -808,6 +798,7 @@ function StudioProductionHubWorkspace({
   }), "기획서를 피치 슬라이드에 반영했어요. 아래 PowerPoint 편집본에서 PPTX로 저장할 수 있어요.");
 
   const effectivePitchDocument = workspace.pitchDocument ?? pitchDocumentFromSlides(workspace.slides);
+  const SurfaceHeadingTag = hasOuterHeading ? "p" : "h1";
 
   return (
     <div
@@ -831,9 +822,9 @@ function StudioProductionHubWorkspace({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <Radio className="size-4 text-accent" aria-hidden="true" />
-              <p className="text-xs font-semibold text-fg-3">
+              <SurfaceHeadingTag className="text-xs font-semibold text-fg-3">
                 {SURFACE_META[surface].label}
-              </p>
+              </SurfaceHeadingTag>
               <Pill tone={releaseReady ? "success" : configured ? "warning" : "neutral"}>
                 {releaseReady ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 체크리스트 확인됨") : configured ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "확인할 내용 있음") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "시작 전")}
               </Pill>
@@ -842,12 +833,15 @@ function StudioProductionHubWorkspace({
             <input
               key={`${workspace.scopeKey}:${workspace.title}`}
               defaultValue={workspace.title}
+              maxLength={MAX_TITLE_LENGTH}
               aria-label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "프로젝트 제목")}
               disabled={!capabilities.canEdit || Boolean(loadError) || persistence === "loading" || persistence === "saving"}
               className="mt-0.5 min-h-11 w-full max-w-3xl bg-transparent text-base font-semibold tracking-tight outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:text-lg"
               onBlur={(event) => {
-                const title = event.currentTarget.value.trim();
-                if (!title || title === workspaceRef.current.title) return;
+                const title = event.currentTarget.value.trim().slice(0, MAX_TITLE_LENGTH).trim();
+                if (!title) { event.currentTarget.value = workspaceRef.current.title; return; }
+                event.currentTarget.value = title;
+                if (title === workspaceRef.current.title) return;
                 void commit((current) => ({ ...current, title }), "프로젝트 제목을 변경했어요.");
               }}
             />

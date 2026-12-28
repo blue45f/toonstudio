@@ -6,6 +6,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 
 const NATIVE_WIDTH = 721;
@@ -322,10 +323,7 @@ for (const width of [1440, 375]) {
         await page.addLocatorHandler(onboarding, async () => {
           await clickVisible(onboarding.locator('button[aria-label="나중에 설정"]'));
         });
-        await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-        await page.locator(mobile ? '[data-studio-clarity-more-trigger="true"]'
-          : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]')
-          .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+        await openDrawingEditor(page);
         await expect(page.locator("[data-studio-canvas-viewport]").first())
           .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 60_000 });
         const empty = await projectBackup(page, info, "before-import.json");

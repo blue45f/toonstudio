@@ -5,8 +5,11 @@ import { Command } from "cmdk";
 import { Search, X } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
 
-import { CommandPaletteAiIntentSection } from "./ai-assist/CommandPaletteAiIntentSection";
-import { dispatchPaletteAiIntent, dispatchPalettePipelineHandoff, resolveAiIntentPreviewItem } from "./ai-assist/command-palette-ai-intent";
+import { CommandPaletteAiIntentSection, CommandPaletteConfirmationBanner } from "./ai-assist/CommandPaletteAiIntentSection";
+import { dispatchNaturalCommandCandidate, dispatchPaletteAiIntent, dispatchPalettePipelineHandoff, resolveAiIntentPreviewItem } from "./ai-assist/command-palette-ai-intent";
+import { parseNaturalCommandIntent, type NaturalIntentActionCandidate } from "./ai-assist/natural-command-intent-parser";
+import { assistAmbiguousNaturalIntentOnDevice } from "./ai-assist/on-device-intent-assist";
+import { CommandPaletteVoiceButton } from "./CommandPaletteVoiceButton";
 import { localizePaletteCommands } from "./command-palette-copy-en";
 import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
 import { CommandPaletteCommandsGroup, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
@@ -17,7 +20,7 @@ import { CommandPalettePreview } from "./command-palette-preview";
 import { matchesCommandSearch, rankPaletteCommands, rankPalettePages, rankPaletteStudioTools, scoreCommandSearch } from "./command-palette-search";
 import { CommandPaletteUnavailableStudioSection } from "./command-palette-unavailable-section";
 import { CommandPaletteWorkflowLauncher } from "./command-palette-workflow-launcher";
-import { routeNaturalLanguageIntent, type StudioIntentRouteMatch } from "@/shared/architecture/studio-feature-graph";
+import type { StudioIntentRouteMatch } from "@/shared/architecture/studio-feature-graph";
 import type { StudioPipelineHandoffAction } from "@/shared/architecture/studio-production-pipeline-orchestrator";
 import { inspectStudioCommandExecutionFromPalette, requestStudioCommandExecutionFromPalette, requestStudioCommandSearchFromAppShell, studioCommandSearchBridgeListenerCount } from "@/shared/lib/studio-command-search-bridge";
 import type { UnavailableStudioFeatureMatch, UnifiedSearchSection } from "./unified-search";
@@ -61,6 +64,8 @@ export function CommandPalette({
   const [fuzzyExtras, setFuzzyExtras] = useState<FuzzyPaletteExtras>(EMPTY_FUZZY_EXTRAS);
   const [recentTitles, setRecentTitles] = useState<Title[]>([]);
   const [activeValue, setActiveValue] = useState<string>("");
+  const [pendingConfirmation, setPendingConfirmation] = useState<NaturalIntentActionCandidate | null>(null);
+  const [onDeviceAssist, setOnDeviceAssist] = useState<{ readonly query: string; readonly candidates: readonly NaturalIntentActionCandidate[] } | null>(null);
 
   const recentlyViewed = useApp((s) => s.recentlyViewed);
   const recentSearches = useApp((s) => s.recentSearches);
@@ -93,7 +98,7 @@ export function CommandPalette({
     playSfx(open ? "open" : "close");
     const previousOverflow = document.body.style.overflow;
     if (open) document.body.style.overflow = "hidden";
-    const id = open ? undefined : setTimeout(() => { setQ(""); setMode("all"); setActiveValue(""); }, 0);
+    const id = open ? undefined : setTimeout(() => { setQ(""); setMode("all"); setActiveValue(""); setPendingConfirmation(null); setOnDeviceAssist(null); }, 0);
     return () => {
       if (open) document.body.style.overflow = previousOverflow;
       if (id) clearTimeout(id);
@@ -204,7 +209,16 @@ export function CommandPalette({
 
   const executeCommand = (cmdId: string) => {
     const command = commands.find((c) => c.id === cmdId);
-    if (!command || imeGuard.isComposingNow() || !imeGuard.claimExecution({ closesSurface: false })) return;
+    if (!command || imeGuard.isComposingNow()) return;
+    if (command.destructive) {
+      const guarded = parseNaturalCommandIntent(command.title, { limit: 1 }).candidates[0];
+      if (guarded) {
+        setPendingConfirmation(guarded);
+        playSfx("tick");
+        return;
+      }
+    }
+    if (!imeGuard.claimExecution({ closesSurface: false })) return;
     command.action(createContext());
   };
 
@@ -299,6 +313,23 @@ export function CommandPalette({
     closePalette: () => onOpenChange(false),
     navigate: (href) => router.push(href),
   });
+  const executeNaturalIntent = (candidate: NaturalIntentActionCandidate, confirmedExplicitly = false) => {
+    const ran = dispatchNaturalCommandCandidate({
+      candidate,
+      effectiveQuery,
+      confirmedExplicitly,
+      isComposingNow: () => imeGuard.isComposingNow(),
+      claimExecution: () => imeGuard.claimExecution(),
+      addRecentSearch,
+      onRequireConfirmation: (guarded) => setPendingConfirmation(guarded),
+      onClearRecentSearches: clearRecentSearches,
+      toast,
+      playSfx,
+      closePalette: () => onOpenChange(false),
+      navigate: (href) => router.push(href),
+    });
+    if (ran) setPendingConfirmation(null);
+  };
   const executePipelineHandoff = (handoff: StudioPipelineHandoffAction) => dispatchPalettePipelineHandoff({
     handoff,
     isComposingNow: () => imeGuard.isComposingNow(),
@@ -315,6 +346,7 @@ export function CommandPalette({
     setMode(tabId);
     if (matchedPrefix) setQ(effectiveQuery);
     setActiveValue("");
+    setPendingConfirmation(null);
     inputRef.current?.focus();
   };
 
@@ -402,15 +434,34 @@ export function CommandPalette({
   const toolAliasMatchById = new Map(
     rankedStudioTools.filter((r) => r.matchedAlias).map((r) => [r.item.id, r.matchedAlias!]),
   );
-  const aiIntentMatches = useMemo((): readonly StudioIntentRouteMatch[] => {
-    if (matchedPrefix || activeMode !== "all" || effectiveQuery.length < 2) return [];
-    return routeNaturalLanguageIntent(effectiveQuery, { limit: 3, minScore: 22 });
-  }, [matchedPrefix, activeMode, effectiveQuery]);
-  const topAiIntent = aiIntentMatches[0] ?? null;
+  const parsedNaturalIntent = !matchedPrefix && activeMode === "all" && effectiveQuery.length >= 2
+    ? parseNaturalCommandIntent(effectiveQuery, { limit: 3 })
+    : null;
+  const naturalIntentCandidates: readonly NaturalIntentActionCandidate[] =
+    parsedNaturalIntent && onDeviceAssist?.query === effectiveQuery
+      ? onDeviceAssist.candidates
+      : (parsedNaturalIntent?.candidates ?? []);
+
+  // 결정론 해석이 모호할 때만 기기 내 Gemini Nano를 조용히 보조 호출한다(네트워크 0건).
+  useEffect(() => {
+    if (!open || matchedPrefix || activeMode !== "all" || effectiveQuery.length < 2 || effectiveQuery !== debouncedEffectiveQuery) return;
+    const snapshot = parseNaturalCommandIntent(effectiveQuery, { limit: 3 });
+    if (!snapshot.ambiguous || snapshot.isDestructive) return;
+    const controller = new AbortController();
+    void assistAmbiguousNaturalIntentOnDevice(effectiveQuery, snapshot, { signal: controller.signal }).then((assisted) => {
+      if (!controller.signal.aborted && assisted.usedOnDeviceModel) setOnDeviceAssist({ query: effectiveQuery, candidates: assisted.candidates });
+    });
+    return () => controller.abort();
+  }, [open, matchedPrefix, activeMode, effectiveQuery, debouncedEffectiveQuery]);
+
+  const topNaturalIntent = naturalIntentCandidates[0] ?? null;
   const topCommandScore = rankedCommands[0]?.score ?? 0;
   const topStudioToolScore = rankedStudioTools[0]?.score ?? 0;
-  const aiIntentTakesPriority = Boolean(
-    topAiIntent && topAiIntent.score >= 45 && topAiIntent.score >= Math.max(topCommandScore, topStudioToolScore),
+  const naturalIntentTakesPriority = Boolean(
+    topNaturalIntent && (
+      topNaturalIntent.requiresConfirmation
+      || (topNaturalIntent.score >= 45 && topNaturalIntent.score >= Math.max(topCommandScore, topStudioToolScore))
+    ),
   );
   const toolsBeforeCommands = effectiveQuery.length > 0 && visibleStudioTools.length > 0 && (visibleCommands.length === 0 || topStudioToolScore > topCommandScore);
   const directTitlesSet = new Set([
@@ -426,8 +477,8 @@ export function CommandPalette({
   const firstEditorFeature = editorReady ? visibleEditorFeatures[0] : undefined;
   const firstRankedValue = activeMode === "shortcuts"
     ? visibleShortcutItems[0]?.id ?? ""
-    : aiIntentTakesPriority && topAiIntent
-      ? `ai-intent-${topAiIntent.node.id}`
+    : naturalIntentTakesPriority && topNaturalIntent
+      ? `ai-intent-${topNaturalIntent.id}`
       : toolsBeforeCommands
         ? visibleStudioTools[0]?.id ?? ""
         : visibleCommands[0]?.id ?? visibleStudioTools[0]?.id
@@ -440,7 +491,7 @@ export function CommandPalette({
 
   let selectedItem: PaletteSelectedItem = null;
   if (activeValue.startsWith("ai-intent-")) {
-    selectedItem = resolveAiIntentPreviewItem(activeValue.slice(10), aiIntentMatches, PALETTE_STUDIO_TOOLS, commands, pages);
+    selectedItem = resolveAiIntentPreviewItem(activeValue.slice(10), naturalIntentCandidates, PALETTE_STUDIO_TOOLS, commands, pages);
   } else if (activeValue.startsWith("title-")) {
     const titleId = activeValue.replace("title-", "");
     const found = results.find((r) => r.id === titleId) || recentTitles.find((r) => r.id === titleId);
@@ -462,6 +513,8 @@ export function CommandPalette({
   if (!selectedItem && !/^(?:remove-recent-query|unavailable-studio|editor-feature)-/u.test(activeValue)) {
     if (activeMode === "shortcuts" && visibleShortcutItems.length > 0) {
       selectedItem = { type: "studio-tool", tool: visibleShortcutItems[0]! };
+    } else if (naturalIntentTakesPriority && topNaturalIntent) {
+      selectedItem = resolveAiIntentPreviewItem(topNaturalIntent.id, naturalIntentCandidates, PALETTE_STUDIO_TOOLS, commands, pages);
     } else if (toolsBeforeCommands && visibleStudioTools.length > 0) {
       selectedItem = { type: "studio-tool", tool: visibleStudioTools[0]! };
     } else if (results.length > 0) {
@@ -479,17 +532,19 @@ export function CommandPalette({
 
   const showEmptyResult = Boolean(
     effectiveQuery && !isSearching && !searchError && !isTagPrefix
-    && aiIntentMatches.length === 0 && results.length === 0 && visibleCommands.length === 0
+    && naturalIntentCandidates.length === 0 && results.length === 0 && visibleCommands.length === 0
     && visibleStudioTools.length === 0 && visibleEditorFeatures.length === 0
     && visiblePages.length === 0 && visibleShortcutItems.length === 0
     && unifiedCourseItems.length === 0 && unifiedHelpItems.length === 0 && unifiedAssetItems.length === 0,
   );
 
   const handleExecuteSelected = () => {
-    const activeAiIntent = activeValue.startsWith("ai-intent-")
-      ? aiIntentMatches.find((m) => `ai-intent-${m.node.id}` === activeValue) ?? null
-      : null;
-    if (activeAiIntent) { executeAiIntent(activeAiIntent); return; }
+    const activeNaturalIntent = activeValue.startsWith("ai-intent-")
+      ? naturalIntentCandidates.find((candidate) => `ai-intent-${candidate.id}` === activeValue) ?? null
+      : selectedItem?.type === "natural-intent"
+        ? selectedItem.candidate
+        : null;
+    if (activeNaturalIntent) { executeNaturalIntent(activeNaturalIntent); return; }
     if (!selectedItem) return;
     if (selectedItem.type === "title") {
       go(`/title/${selectedItem.title.slug}`, q);
@@ -580,14 +635,20 @@ export function CommandPalette({
             onValueChange={(value) => {
               setQ(value);
               setActiveValue("");
+              setPendingConfirmation(null);
             }}
-            placeholder={bi("작품 제목, 작가, 기능 명령, 스튜디오 도구 검색...", "Search titles, creators, commands and tools…")}
+            placeholder={bi("한 줄 실행 · 작품 제목, 작가, 기능 명령, 스튜디오 도구 검색...", "Run a one-line action or search titles, creators, commands and tools…")}
             className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base text-fg outline-none placeholder:text-fg-3"
+          />
+          <CommandPaletteVoiceButton
+            open={open}
+            language={language}
+            onTranscript={(transcript) => { setQ(transcript); setMode("all"); setActiveValue(""); setPendingConfirmation(null); inputRef.current?.focus(); }}
           />
           {q && (
             <button
               type="button"
-              onClick={() => { setQ(""); setActiveValue(""); inputRef.current?.focus(); }}
+              onClick={() => { setQ(""); setActiveValue(""); setPendingConfirmation(null); inputRef.current?.focus(); }}
               aria-label={bi("검색어 지우기", "Clear search")}
               className="flex size-11 shrink-0 items-center justify-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               title={bi("검색어 지우기", "Clear search")}
@@ -615,6 +676,14 @@ export function CommandPalette({
         <div id="command-palette-results" role="tabpanel" aria-labelledby={`command-palette-mode-${activeMode}`} className="command-palette-results flex h-[56dvh] max-h-[520px] min-h-0 min-w-0 flex-1 divide-x divide-line">
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-2 scrollbar-thin">
             <div role="group" aria-label={bi("검색 도구", "Search tools")} data-command-palette-controls>
+              <CommandPaletteConfirmationBanner
+                candidate={pendingConfirmation}
+                onConfirm={(candidate) => executeNaturalIntent(candidate, true)}
+                onCancel={() => {
+                  setPendingConfirmation(null);
+                  inputRef.current?.focus();
+                }}
+              />
               {effectiveQuery && isSearching && <LoadingState label={t("common.loading.search")} className="px-4 py-12" />}
               {!effectiveQuery && activeMode === "all" && !isTagPrefix && (
                 <CommandPaletteWorkflowLauncher
@@ -645,8 +714,8 @@ export function CommandPalette({
                 onSelectQuery={(selected) => { setQ(selected); setMode("titles"); }}
                 onRemoveRecentSearch={removeRecentSearch} onNavigate={go}
               />
-              {aiIntentTakesPriority && (
-                <CommandPaletteAiIntentSection query={effectiveQuery} matches={aiIntentMatches} onExecuteIntent={executeAiIntent} />
+              {naturalIntentTakesPriority && (
+                <CommandPaletteAiIntentSection query={effectiveQuery} matches={naturalIntentCandidates} onExecuteIntent={executeNaturalIntent} />
               )}
 
               {toolsBeforeCommands ? (
@@ -663,8 +732,8 @@ export function CommandPalette({
                 </>
               )}
 
-              {!aiIntentTakesPriority && (
-                <CommandPaletteAiIntentSection query={effectiveQuery} matches={aiIntentMatches} onExecuteIntent={executeAiIntent} />
+              {!naturalIntentTakesPriority && (
+                <CommandPaletteAiIntentSection query={effectiveQuery} matches={naturalIntentCandidates} onExecuteIntent={executeNaturalIntent} />
               )}
 
               <CommandPaletteTailSections

@@ -407,17 +407,32 @@ export function buildPublicCacheControl(
 }
 
 /** 동일 의미의 쿼리 파라미터 순서 차이를 정규화한 캐시 키 URL을 만든다. */
-export function buildCanonicalEdgeCacheKey(request) {
-  const url = new URL(request.url);
+export function buildCanonicalEdgeCacheKey(request, parsedUrl = undefined) {
+  const source = parsedUrl instanceof URL ? parsedUrl : null;
+  if (
+    source !== null
+    && source.search === ""
+    && source.hash === ""
+    && !source.href.includes("?")
+    && !source.href.includes("#")
+    && (source.pathname.length <= 1 || source.pathname.charCodeAt(source.pathname.length - 1) !== 47)
+  ) {
+    return source.href;
+  }
+  const url = new URL(source ? source.href : request.url);
   url.pathname = normalizePathname(url.pathname);
   url.hash = "";
-  const entries = [...url.searchParams.entries()].sort(
-    ([leftKey, leftValue], [rightKey, rightValue]) =>
-      leftKey.localeCompare(rightKey) || leftValue.localeCompare(rightValue),
-  );
-  url.search = "";
-  for (const [key, value] of entries) {
-    url.searchParams.append(key, value);
+  if (url.search !== "") {
+    const entries = [...url.searchParams.entries()].sort(
+      ([leftKey, leftValue], [rightKey, rightValue]) =>
+        leftKey.localeCompare(rightKey) || leftValue.localeCompare(rightValue),
+    );
+    url.search = "";
+    for (const [key, value] of entries) {
+      url.searchParams.append(key, value);
+    }
+  } else {
+    url.search = "";
   }
   return url.toString();
 }
@@ -462,16 +477,20 @@ function coreBypassDescriptor(routeKey, reason) {
  * `/api/*` 및 `/ws/*` 요청을 목적별 4-Lane 중 하나로 순수 분류한다.
  * 비정상 입력이나 알 수 없는 경로는 항상 `core-stateful-onpod`(캐시 우회)로 닫는다.
  */
-export function classifyApiLane(request) {
+export function classifyApiLane(request, providedUrl = undefined) {
   if (!request || typeof request.url !== "string" || !request.headers) {
     return coreBypassDescriptor("core-stateful", "invalid-request");
   }
 
   let parsedUrl;
-  try {
-    parsedUrl = new URL(request.url);
-  } catch {
-    return coreBypassDescriptor("core-stateful", "invalid-url");
+  if (providedUrl instanceof URL) {
+    parsedUrl = providedUrl;
+  } else {
+    try {
+      parsedUrl = new URL(request.url);
+    } catch {
+      return coreBypassDescriptor("core-stateful", "invalid-url");
+    }
   }
 
   const method = String(request.method ?? "").toUpperCase();
@@ -546,6 +565,8 @@ export function isEdgeCacheablePublicReadRequest(request) {
   return classifyApiLane(request).cacheable;
 }
 
+const OUTER_DOUBLE_QUOTES_PATTERN = /^"|"$/gu;
+
 function parseCacheControlTokens(rawHeader) {
   const directives = new Map();
   if (!rawHeader) return directives;
@@ -558,7 +579,7 @@ function parseCacheControlTokens(rawHeader) {
     } else {
       const key = trimmed.slice(0, eqIndex).trim().toLowerCase();
       const rawValue = trimmed.slice(eqIndex + 1).trim();
-      const value = rawValue.replace(/^"|"$/gu, "").toLowerCase();
+      const value = rawValue.replace(OUTER_DOUBLE_QUOTES_PATTERN, "").toLowerCase();
       directives.set(key, value);
     }
   }

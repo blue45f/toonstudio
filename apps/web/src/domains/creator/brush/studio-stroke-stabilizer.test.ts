@@ -788,4 +788,31 @@ describe("studio stroke stabilizer", () => {
     expect(fast.effectiveStrength).toBe(0);
     expect(fast.point).toEqual([200, 0]);
   });
+
+  it("isolates bridge committed state from caller mutations and avoids scratch bleed across modes", () => {
+    const bridge = createStudioStrokeStabilizerBridge();
+    const first = bridge.commit(
+      { x: 10, y: 20, timeStamp: 0, pointerType: "pen" },
+      { strength: 6, mode: "weighted" }
+    );
+    first.state.rawX = 9999;
+    first.state.outputX = -9999;
+
+    const weightedStep = bridge.commit(
+      { x: 42, y: 20, timeStamp: 16, pointerType: "pen" },
+      { strength: 6, mode: "weighted" }
+    );
+    expect(weightedStep.derivedPressure).toBeDefined();
+    expect(weightedStep.state.outputX).toBeGreaterThan(10);
+    expect(weightedStep.state.outputX).toBeLessThan(42);
+
+    const standardAfterWeighted = stabilizeStudioStrokeSample(
+      createStudioStrokeStabilizerState({ x: 0, y: 0, timeStamp: 0 }),
+      { x: 20, y: 10, timeStamp: 16 },
+      { strength: 4, mode: "standard" }
+    );
+    expect(standardAfterWeighted.derivedPressure).toBeUndefined();
+    expect(standardAfterWeighted.state).not.toHaveProperty("velocityX");
+    expect(standardAfterWeighted.state).not.toHaveProperty("velocityY");
+  });
 });

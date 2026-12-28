@@ -26,7 +26,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -144,6 +144,10 @@ export function StudioSaveSyncStatusCenter({
 
   const status = statusOverride ?? resolveSaveSyncStatus(journal, isOnline, isOpfsActive);
   const hasLocalReceipt = statusOverride ? status.lastSavedAt > 0 : journal.lastCheckpoint !== null;
+  const canCloseAfterLocalSave = !readOnlyTab && status.localDurable && hasLocalReceipt
+    && status.pendingOperationsCount === 0 && status.cloudSyncStatus !== "pending";
+  const localSavePending = !readOnlyTab && status.localDurable && !canCloseAfterLocalSave
+    && (status.pendingOperationsCount > 0 || status.cloudSyncStatus === "pending");
   if (status.pendingOperationsCount > 0) {
     peakPendingRef.current = Math.max(peakPendingRef.current, status.pendingOperationsCount);
   } else {
@@ -224,7 +228,7 @@ export function StudioSaveSyncStatusCenter({
     };
   }, [open, closeAndRestoreFocus]);
 
-  const view = resolveSaveRecoveryView(status, connectivity);
+  const view = resolveSaveRecoveryView(status, connectivity, { readOnlyTab });
   // 필 라벨은 복구 모델(view.kind)을 정본으로 삼는다 (C6, 2026-10-22):
   // 연결 모듈이 offline인데 저장 신호의 cloudSyncStatus가 아직 synced인
   // 구간에서 예전 분기는 "저장됨"으로 떨어지는 거짓 안심이 있었다 — 바와
@@ -234,22 +238,24 @@ export function StudioSaveSyncStatusCenter({
     : hasLocalReceipt
       ? bi("이 기기에 저장됨", "Saved on this device")
       : bi("아직 저장 기록 없음", "No save recorded yet");
-  const saveLabel = !status.localDurable
-    ? "저장 확인 필요"
-    : view.kind === "server-unavailable"
-      ? `${bi("서버 연결 안 됨", "Server unreachable")} · ${localSaveLabel}`
-      : view.kind === "reconnecting"
-        ? r3c07StatusText("studio.panelStatus.r3c07.saveSync.reconnecting", "연결 다시 확인 중")
-        : view.kind === "offline" || status.cloudSyncStatus === "offline"
-          ? `${bi("오프라인", "Offline")} · ${localSaveLabel}`
-          : localSaveLabel;
+  const saveLabel = readOnlyTab || view.kind === "readonly"
+    ? bi("다른 탭이 기기 저장 담당", "Another tab saves on this device")
+    : !status.localDurable
+      ? "저장 확인 필요"
+      : view.kind === "server-unavailable"
+        ? `${bi("서버 연결 안 됨", "Server unreachable")} · ${localSaveLabel}`
+        : view.kind === "reconnecting"
+          ? r3c07StatusText("studio.panelStatus.r3c07.saveSync.reconnecting", "연결 다시 확인 중")
+          : view.kind === "offline" || status.cloudSyncStatus === "offline"
+            ? `${bi("오프라인", "Offline")} · ${localSaveLabel}`
+            : localSaveLabel;
 
   const handleCopyDiagnostics = () => {
     const report = formatRecoveryDiagnostics(journal, status);
     diagnosticsCopy.copy("save-sync-diagnostics", report);
   };
 
-  const StatusIcon = !status.localDurable
+  const StatusIcon = !status.localDurable || readOnlyTab || view.kind === "readonly"
     ? TriangleAlert
     : view.kind === "offline" || status.cloudSyncStatus === "offline" || view.kind === "server-unavailable"
       ? CloudOff
@@ -261,7 +267,7 @@ export function StudioSaveSyncStatusCenter({
 
   const statusTone = !status.localDurable
     ? "text-danger"
-    : view.kind === "offline" || status.cloudSyncStatus === "offline" || view.kind === "server-unavailable"
+    : readOnlyTab || view.kind === "readonly" || view.kind === "offline" || status.cloudSyncStatus === "offline" || view.kind === "server-unavailable"
       ? "text-warning"
       : status.pendingOperationsCount > 0 || status.cloudSyncStatus === "pending"
         ? "text-accent"
@@ -273,6 +279,9 @@ export function StudioSaveSyncStatusCenter({
   const rawDrawingPending = !readOnlyTab && status.localDurable && (status.pendingOperationsCount > 0 || status.cloudSyncStatus === "pending");
   const drawingState = readOnlyTab ? "readonly" : !status.localDurable ? "failed"
     : rawDrawingPending ? "pending" : recorded ? "saved" : "empty";
+  useLayoutEffect(() => {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("toonstudio:save-sync-updated"));
+  }, [drawingState, hasLocalReceipt, status.pendingOperationsCount, status.cloudSyncStatus]);
   // 저장 중 상태를 잠시 "저장됨"으로 가리지 않는다. 깜빡임보다 정확한 표시가 우선이다.
   const visualDrawingState = drawingState;
   const drawingLabel = visualDrawingState === "readonly" ? bi("다른 탭이 기기 저장 담당", "Another tab saves on this device")
@@ -375,6 +384,35 @@ export function StudioSaveSyncStatusCenter({
           </div>
 
           <div data-studio-drawing-save-content={drawing ? "true" : undefined} className={drawing ? "studio-drawing-dialog-content" : undefined}>
+          <p
+            data-testid="studio-save-reassurance-banner"
+            className={
+              canCloseAfterLocalSave
+                ? "mt-2.5 flex items-center gap-1.5 rounded-lg border border-success/25 bg-success/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
+                : readOnlyTab || localSavePending
+                  ? "mt-2.5 flex items-center gap-1.5 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
+                  : "mt-2.5 flex items-center gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
+            }
+          >
+            {canCloseAfterLocalSave ? (
+              <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden />
+            ) : readOnlyTab ? (
+              <TriangleAlert className="size-3.5 shrink-0 text-warn" aria-hidden />
+            ) : localSavePending ? (
+              <Clock className="size-3.5 shrink-0 text-warn" aria-hidden />
+            ) : (
+              <TriangleAlert className="size-3.5 shrink-0 text-danger" aria-hidden />
+            )}
+            <span>
+              {canCloseAfterLocalSave
+                ? bi("창을 닫아도 이 기기에 자동 보관돼요", "Saved automatically on this device even if you close the tab")
+                : readOnlyTab
+                  ? bi("다른 탭에서 편집 중이라 이 탭의 변경은 저장되지 않아요", "Another tab controls editing and saving. Changes in this tab won't be saved")
+                  : localSavePending
+                    ? bi("이 기기 저장이 끝난 뒤 창을 닫아 주세요", "Wait until local saving finishes before closing this tab")
+                    : bi("이 기기 저장을 확인한 뒤 창을 닫아 주세요", "Check local saving before closing this tab")}
+            </span>
+          </p>
           <div className="mt-3 space-y-2 text-[0.75rem]">{deviceInfo}{!drawing ? <>{serverInfo}{recoveryInfo}</> : null}</div>
 
           <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-line/50 pt-3">
@@ -494,7 +532,10 @@ export function StudioSaveSyncStatusCenter({
         aria-haspopup="dialog"
         aria-labelledby={`${noticeSummaryId}-name ${noticeSummaryId}`}
         data-studio-drawing-save-summary={drawing ? "true" : undefined}
-        data-studio-local-save-state={drawing ? drawingState : undefined}
+        data-studio-local-save-state={drawingState}
+        data-studio-save-receipt={hasLocalReceipt ? "true" : "false"}
+        data-studio-pending-operations={String(status.pendingOperationsCount)}
+        data-studio-cloud-sync-status={status.cloudSyncStatus}
         data-studio-save-matched-page-id={cutMatch?.matchedPageId ?? undefined}
         data-studio-save-matched-page-label={cutMatch?.matchedPageLabel ?? undefined}
         aria-describedby={noticeSummaryId}

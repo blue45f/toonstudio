@@ -443,6 +443,12 @@ impl MembershipWalletLedger {
 
         if daily_limit > 0 {
             let (_, day_start, day_end) = kst_day_bounds(now_ms);
+            let refunded_refs: std::collections::HashSet<&str> = self
+                .ledger_entries
+                .iter()
+                .filter(|e| e.account_id == account_id && e.entry_type == "refund")
+                .filter_map(|e| e.reference_key.as_deref())
+                .collect();
             let used: u64 = self
                 .reservations
                 .iter()
@@ -450,11 +456,7 @@ impl MembershipWalletLedger {
                     r.account_id == account_id
                         && r.created_at_ms >= day_start
                         && r.created_at_ms < day_end
-                        && !self.ledger_entries.iter().any(|e| {
-                            e.account_id == account_id
-                                && e.entry_type == "refund"
-                                && e.reference_key.as_deref() == Some(r.id.as_str())
-                        })
+                        && !refunded_refs.contains(r.id.as_str())
                 })
                 .map(|r| match r.status.as_str() { "reserved" => r.requested_amount, "captured" => r.captured_amount, _ => 0 })
                 .fold(0, u64::saturating_add);
@@ -564,7 +566,7 @@ impl MembershipWalletLedger {
             return Err(ApiError::bad_request("실제 사용 크레딧이 올바르지 않아요."));
         }
         let mut remaining_capture = actual;
-        let mut lot_deltas = Vec::new();
+        let mut lot_deltas = Vec::with_capacity(self.reservations[pos].allocations.len());
         for alloc in &mut self.reservations[pos].allocations {
             let captured = alloc.allocated_amount.min(remaining_capture);
             alloc.captured_amount = captured;
@@ -596,24 +598,28 @@ impl MembershipWalletLedger {
 
         let reason = feature_key.clone().unwrap_or_else(|| "wallet-reservation".to_string());
         let ref_key = feature_key.unwrap_or_else(|| rid.clone());
-        if actual > 0 {
+        if actual > 0 && released > 0 {
             self.record_ledger(account_id.clone(), user_id.clone(), "studio_credit".into(), None, Some(rid.clone()), "capture", actual, 0, -(actual as i64), reason.clone(), Some(ref_key.clone()), format!("capture:{rid}"), json!({}), now_ms);
-        }
-        if released > 0 {
             self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid.clone()), "release", released, released as i64, -(released as i64), reason, Some(ref_key), format!("release:{rid}"), json!({}), now_ms);
+        } else if actual > 0 {
+            let idemp = format!("capture:{rid}");
+            self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid), "capture", actual, 0, -(actual as i64), reason, Some(ref_key), idemp, json!({}), now_ms);
+        } else if released > 0 {
+            let idemp = format!("release:{rid}");
+            self.record_ledger(account_id, user_id, "studio_credit".into(), None, Some(rid), "release", released, released as i64, -(released as i64), reason, Some(ref_key), idemp, json!({}), now_ms);
         }
         Ok(settled)
     }
 
     pub(crate) fn balance_json(&self, user_id: &str, asset: &str, now_ms: u64) -> Value {
         let acc = self.accounts.get(&account_map_key(user_id, asset));
-        let mut by_source_map: BTreeMap<String, u64> = BTreeMap::new();
+        let mut by_source_map: BTreeMap<&str, u64> = BTreeMap::new();
         for lot in &self.lots {
             if lot.user_id == user_id && lot.asset == asset && lot.expires_at_ms.is_none_or(|e| e > now_ms) {
-                *by_source_map.entry(lot.source.clone()).or_default() += lot.remaining_amount;
+                *by_source_map.entry(lot.source.as_str()).or_default() += lot.remaining_amount;
             }
         }
-        let by_source: Map<String, Value> = by_source_map.into_iter().map(|(k, v)| (k, json!(v))).collect();
+        let by_source: Map<String, Value> = by_source_map.into_iter().map(|(k, v)| (k.to_string(), json!(v))).collect();
         json!({
             "available": acc.map_or(0, |a| a.available_amount),
             "reserved": acc.map_or(0, |a| a.reserved_amount),
@@ -640,8 +646,7 @@ impl MembershipWalletLedger {
         let daily_limit = plan["entitlements"]["credit.dailyLimit"].as_u64().unwrap_or(0);
         self.ensure_monthly_membership_credits(user_id, plan_id, monthly_included, now_ms);
 
-        let level = self
-            .member_levels
+        self.member_levels
             .entry(user_id.to_string())
             .or_insert_with(|| MemberLevelRecord {
                 user_id: user_id.to_string(),
@@ -651,8 +656,8 @@ impl MembershipWalletLedger {
                 trust_score: 0,
                 updated_by: None,
                 updated_at_ms: now_ms,
-            })
-            .clone();
+            });
+        let level = &self.member_levels[user_id];
 
         let mut active_grants: Vec<&MembershipGrantRecord> = self
             .membership_grants

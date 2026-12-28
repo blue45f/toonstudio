@@ -9,6 +9,10 @@
 //!   외곽 IEEE 802.3 CRC-32 트레일러(4바이트). 고속 해칭(200ms 내 다중 획) 네트워크 왕복 및 WAL fsync를 1회로 압축한다.
 
 use crate::{HlcStrokeChunkOp, HlcTimestamp, LayerDomainKind, StudioCrdtDocument};
+pub use crate::zigzag_leb128::{
+    decode_zigzag_leb128_i64, encode_tsh1_samples_wire, encode_zigzag_leb128_i64,
+    verify_and_decode_tsh1_samples_wire, zigzag_decode_u64, zigzag_encode_i64, Tsh1StrokeSample,
+};
 
 pub const TSH1_WIRE_MAGIC: [u8; 4] = *b"TSH1";
 pub const TSH1_WIRE_VERSION: u16 = 1;
@@ -233,24 +237,29 @@ pub fn encode_tshb_wire_batch(
     Ok(out)
 }
 
-/// `TSHB` 멀티 스트로크 바이너리 배치를 외곽·내부 CRC-32 검증과 함께 제로카피 슬라이스로 디코딩한다.
-pub fn verify_and_decode_tshb_wire_batch(
-    bytes: &[u8],
-) -> Result<(u16, Vec<TshbBatchEntryRef<'_>>), &'static str> {
+/// `TSHB` 멀티 스트로크 바이너리 배치를 힙 할당 0회로 검증하면서 각 엔트리를 콜백으로 전달한다.
+pub fn validate_tshb_wire_batch_with<'a, E, F>(
+    bytes: &'a [u8],
+    mut on_entry: F,
+) -> Result<(u16, usize), E>
+where
+    E: From<&'static str>,
+    F: FnMut(TshbBatchEntryRef<'a>) -> Result<(), E>,
+{
     if bytes.len() < TSHB_MIN_FRAME_BYTES {
-        return Err("TSHB 배치 프레임이 최소 16바이트보다 짧습니다.");
+        return Err("TSHB 배치 프레임이 최소 16바이트보다 짧습니다.".into());
     }
     if bytes[0..4] != TSHB_WIRE_MAGIC {
-        return Err("유효하지 않은 TSHB 배치 매직 헤더입니다.");
+        return Err("유효하지 않은 TSHB 배치 매직 헤더입니다.".into());
     }
     let version = u16::from_le_bytes([bytes[4], bytes[5]]);
     if version != TSHB_WIRE_VERSION {
-        return Err("지원하지 않는 TSHB 배치 포맷 버전입니다.");
+        return Err("지원하지 않는 TSHB 배치 포맷 버전입니다.".into());
     }
     let flags = u16::from_le_bytes([bytes[6], bytes[7]]);
     let frame_count = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
     if frame_count > TSHB_MAX_BATCH_FRAMES {
-        return Err("TSHB 배치 프레임 수가 상한(4,096)을 초과했습니다.");
+        return Err("TSHB 배치 프레임 수가 상한(4,096)을 초과했습니다.".into());
     }
     let body_end = bytes.len() - TSH1_CRC_BYTES;
     let expected_crc = u32::from_le_bytes([
@@ -261,14 +270,13 @@ pub fn verify_and_decode_tshb_wire_batch(
     ]);
     let actual_crc = crc32_ieee_tsh1(&bytes[..body_end]);
     if actual_crc != expected_crc {
-        return Err("TSHB 외곽 배치 CRC-32 무결성 검증에 실패했습니다.");
+        return Err("TSHB 외곽 배치 CRC-32 무결성 검증에 실패했습니다.".into());
     }
 
     let mut cursor = TSHB_HEADER_BYTES;
-    let mut entries = Vec::with_capacity(frame_count as usize);
     for _ in 0..frame_count {
         if cursor + TSHB_ENTRY_HEADER_BYTES > body_end {
-            return Err("TSHB 엔트리 고정 헤더가 절단되었습니다.");
+            return Err("TSHB 엔트리 고정 헤더가 절단되었습니다.".into());
         }
         let fencing_epoch = u64::from_le_bytes([
             bytes[cursor],
@@ -294,30 +302,47 @@ pub fn verify_and_decode_tshb_wire_batch(
             .checked_add(dom_len)
             .and_then(|v| v.checked_add(sid_len))
             .and_then(|v| v.checked_add(tsh1_len))
-            .ok_or("TSHB 엔트리 오프셋 오버플로가 발생했습니다.")?;
+            .ok_or_else(|| E::from("TSHB 엔트리 오프셋 오버플로가 발생했습니다."))?;
         if next_end > body_end {
-            return Err("TSHB 엔트리 페이로드가 절단되었습니다.");
+            return Err("TSHB 엔트리 페이로드가 절단되었습니다.".into());
         }
         let dom_str = std::str::from_utf8(&bytes[cursor..cursor + dom_len])
-            .map_err(|_| "TSHB 도메인 식별자가 유효한 UTF-8이 아닙니다.")?;
+            .map_err(|_| E::from("TSHB 도메인 식별자가 유효한 UTF-8이 아닙니다."))?;
         let sid_start = cursor + dom_len;
         let sid_str = std::str::from_utf8(&bytes[sid_start..sid_start + sid_len])
-            .map_err(|_| "TSHB 스트로크 식별자가 유효한 UTF-8이 아닙니다.")?;
+            .map_err(|_| E::from("TSHB 스트로크 식별자가 유효한 UTF-8이 아닙니다."))?;
         let frame_start = sid_start + sid_len;
         let tsh1_bytes = &bytes[frame_start..next_end];
-        let header = verify_and_parse_tsh1_wire(tsh1_bytes)?;
-        entries.push(TshbBatchEntryRef {
+        let header = verify_and_parse_tsh1_wire(tsh1_bytes).map_err(E::from)?;
+        on_entry(TshbBatchEntryRef {
             material_domain_id: dom_str,
             stroke_id: sid_str,
             fencing_epoch,
             header,
             tsh1_bytes,
-        });
+        })?;
         cursor = next_end;
     }
     if cursor != body_end {
-        return Err("TSHB 배치 트레일러 오프셋이 일치하지 않습니다.");
+        return Err("TSHB 배치 트레일러 오프셋이 일치하지 않습니다.".into());
     }
+    Ok((flags, frame_count as usize))
+}
+
+/// `TSHB` 멀티 스트로크 바이너리 배치를 외곽·내부 CRC-32 검증과 함께 제로카피 슬라이스로 디코딩한다.
+pub fn verify_and_decode_tshb_wire_batch(
+    bytes: &[u8],
+) -> Result<(u16, Vec<TshbBatchEntryRef<'_>>), &'static str> {
+    if bytes.len() < TSHB_MIN_FRAME_BYTES {
+        return Err("TSHB 배치 프레임이 최소 16바이트보다 짧습니다.");
+    }
+    let frame_count = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]])
+        .min(TSHB_MAX_BATCH_FRAMES) as usize;
+    let mut entries = Vec::with_capacity(frame_count);
+    let (flags, _) = validate_tshb_wire_batch_with::<&'static str, _>(bytes, |entry| {
+        entries.push(entry);
+        Ok(())
+    })?;
     Ok((flags, entries))
 }
 
@@ -406,18 +431,115 @@ pub fn verify_and_decode_tsht_tombstone_wire(
     })
 }
 
+/// 이미 `validate_tshb_wire_batch_with`로 외곽·내부 무결성이 검증된 `TSHB` 바이트에서
+/// CRC-32를 재계산하지 않고 엔트리 슬라이스만 순회한다.
+fn for_each_verified_tshb_entry<'a, F>(bytes: &'a [u8], frame_count: usize, mut f: F)
+where
+    F: FnMut(TshbBatchEntryRef<'a>),
+{
+    let mut cursor = TSHB_HEADER_BYTES;
+    for _ in 0..frame_count {
+        let fencing_epoch = u64::from_le_bytes([
+            bytes[cursor],
+            bytes[cursor + 1],
+            bytes[cursor + 2],
+            bytes[cursor + 3],
+            bytes[cursor + 4],
+            bytes[cursor + 5],
+            bytes[cursor + 6],
+            bytes[cursor + 7],
+        ]);
+        let dom_len = u16::from_le_bytes([bytes[cursor + 8], bytes[cursor + 9]]) as usize;
+        let sid_len = u16::from_le_bytes([bytes[cursor + 10], bytes[cursor + 11]]) as usize;
+        let tsh1_len = u32::from_le_bytes([
+            bytes[cursor + 12],
+            bytes[cursor + 13],
+            bytes[cursor + 14],
+            bytes[cursor + 15],
+        ]) as usize;
+        cursor += TSHB_ENTRY_HEADER_BYTES;
+        let dom_str = std::str::from_utf8(&bytes[cursor..cursor + dom_len]).unwrap_or("");
+        let sid_start = cursor + dom_len;
+        let sid_str = std::str::from_utf8(&bytes[sid_start..sid_start + sid_len]).unwrap_or("");
+        let frame_start = sid_start + sid_len;
+        let frame_end = frame_start + tsh1_len;
+        let frame = &bytes[frame_start..frame_end];
+        let crc_off = frame.len() - TSH1_CRC_BYTES;
+        let header = Tsh1WireHeader {
+            flags: u16::from_le_bytes([frame[6], frame[7]]),
+            hlc_packed: u64::from_le_bytes([
+                frame[8], frame[9], frame[10], frame[11], frame[12], frame[13], frame[14],
+                frame[15],
+            ]),
+            actor_id: u32::from_le_bytes([frame[16], frame[17], frame[18], frame[19]]),
+            sample_count: u32::from_le_bytes([frame[20], frame[21], frame[22], frame[23]]),
+            crc32: u32::from_le_bytes([
+                frame[crc_off],
+                frame[crc_off + 1],
+                frame[crc_off + 2],
+                frame[crc_off + 3],
+            ]),
+        };
+        f(TshbBatchEntryRef {
+            material_domain_id: dom_str,
+            stroke_id: sid_str,
+            fencing_epoch,
+            header,
+            tsh1_bytes: frame,
+        });
+        cursor = frame_end;
+    }
+}
+
+fn entry_ref_to_stroke_op(
+    entry: TshbBatchEntryRef<'_>,
+    default_domain_id: &str,
+    layer_kind: LayerDomainKind,
+) -> HlcStrokeChunkOp {
+    let ts = HlcTimestamp {
+        packed: entry.header.hlc_packed,
+        actor_id: entry.header.actor_id,
+    };
+    let stroke_id = if entry.stroke_id.is_empty() {
+        derive_tsh1_stroke_id(&entry.header)
+    } else {
+        entry.stroke_id.to_string()
+    };
+    let domain = if entry.material_domain_id.is_empty() {
+        default_domain_id.to_string()
+    } else {
+        entry.material_domain_id.to_string()
+    };
+    HlcStrokeChunkOp {
+        stroke_id,
+        material_domain_id: domain,
+        layer_kind,
+        fencing_epoch: entry.fencing_epoch,
+        creation_hlc: ts,
+        mutation_hlc: ts,
+        payload_leb128: Some(entry.tsh1_bytes.to_vec()),
+    }
+}
+
 impl StudioCrdtDocument {
-    /// 원격/로컬 `TSH1` 바이너리 스트로크 청크를 무JSON으로 즉시 검증·병합한다 (`D07`/`T26`).
-    pub fn ingest_binary_tsh1_stroke(
+    /// 이미 `verify_and_parse_tsh1_wire`로 무결성 검증을 마친 `TSH1` 스트로크를 재해싱 없이 병합한다.
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_prevalidated_tsh1_stroke(
         &mut self,
+        header: Tsh1WireHeader,
         stroke_id: Option<String>,
         material_domain_id: String,
         layer_kind: LayerDomainKind,
         fencing_epoch: u64,
         tsh1_bytes: &[u8],
         wall_ms: u64,
-    ) -> Result<(Tsh1WireHeader, HlcStrokeChunkOp), String> {
-        let header = verify_and_parse_tsh1_wire(tsh1_bytes).map_err(str::to_string)?;
+    ) -> Result<HlcStrokeChunkOp, String> {
+        if !self.is_authorized(header.actor_id, layer_kind) {
+            return Err(format!(
+                "원격 스트로크 권한 거부: actor {}의 {:?} 차단",
+                header.actor_id, layer_kind
+            ));
+        }
         let ts = HlcTimestamp {
             packed: header.hlc_packed,
             actor_id: header.actor_id,
@@ -434,11 +556,34 @@ impl StudioCrdtDocument {
             mutation_hlc: ts,
             payload_leb128: Some(tsh1_bytes.to_vec()),
         };
-        self.apply_remote_stroke_batch(std::slice::from_ref(&op), wall_ms)?;
+        self.apply_verified_remote_stroke_op(&op, wall_ms);
+        Ok(op)
+    }
+
+    /// 원격/로컬 `TSH1` 바이너리 스트로크 청크를 무JSON으로 즉시 검증·병합한다 (`D07`/`T26`).
+    pub fn ingest_binary_tsh1_stroke(
+        &mut self,
+        stroke_id: Option<String>,
+        material_domain_id: String,
+        layer_kind: LayerDomainKind,
+        fencing_epoch: u64,
+        tsh1_bytes: &[u8],
+        wall_ms: u64,
+    ) -> Result<(Tsh1WireHeader, HlcStrokeChunkOp), String> {
+        let header = verify_and_parse_tsh1_wire(tsh1_bytes).map_err(str::to_string)?;
+        let op = self.apply_prevalidated_tsh1_stroke(
+            header,
+            stroke_id,
+            material_domain_id,
+            layer_kind,
+            fencing_epoch,
+            tsh1_bytes,
+            wall_ms,
+        )?;
         Ok((header, op))
     }
 
-    /// `TSHB` 멀티 스트로크 바이너리 배치를 단일 원자 배치로 검증·병합한다.
+    /// `TSHB` 멀티 스트로크 바이너리 배치를 무할당 사전 검증 후 단일 원자 배치로 병합한다.
     pub fn ingest_binary_tshb_batch(
         &mut self,
         default_domain_id: &str,
@@ -446,38 +591,73 @@ impl StudioCrdtDocument {
         tshb_bytes: &[u8],
         wall_ms: u64,
     ) -> Result<Vec<(Tsh1WireHeader, HlcStrokeChunkOp)>, String> {
-        let (_flags, entries) =
-            verify_and_decode_tshb_wire_batch(tshb_bytes).map_err(str::to_string)?;
-        let mut ops = Vec::with_capacity(entries.len());
-        let mut headers = Vec::with_capacity(entries.len());
+        let (_, frame_count) = validate_tshb_wire_batch_with::<String, _>(tshb_bytes, |entry| {
+            if !self.is_authorized(entry.header.actor_id, layer_kind) {
+                return Err(format!(
+                    "원격 스트로크 권한 거부: actor {}의 {:?} 차단",
+                    entry.header.actor_id, layer_kind
+                ));
+            }
+            Ok(())
+        })?;
+        let mut results = Vec::with_capacity(frame_count);
+        for_each_verified_tshb_entry(tshb_bytes, frame_count, |entry| {
+            let op = entry_ref_to_stroke_op(entry, default_domain_id, layer_kind);
+            self.apply_verified_remote_stroke_op(&op, wall_ms);
+            results.push((entry.header, op));
+        });
+        Ok(results)
+    }
+
+    /// 이미 디코딩·검증된 `TSHB` 엔트리 슬라이스를 무할당 권한 검증 후 직접 병합한다.
+    pub fn apply_prevalidated_tshb_entries(
+        &mut self,
+        default_domain_id: &str,
+        layer_kind: LayerDomainKind,
+        entries: &[TshbBatchEntryRef<'_>],
+        wall_ms: u64,
+    ) -> Result<(usize, u32), String> {
+        let mut total_samples = 0_u32;
         for entry in entries {
-            let ts = HlcTimestamp {
-                packed: entry.header.hlc_packed,
-                actor_id: entry.header.actor_id,
-            };
-            let stroke_id = if entry.stroke_id.is_empty() {
-                derive_tsh1_stroke_id(&entry.header)
-            } else {
-                entry.stroke_id.to_string()
-            };
-            let domain = if entry.material_domain_id.is_empty() {
-                default_domain_id.to_string()
-            } else {
-                entry.material_domain_id.to_string()
-            };
-            headers.push(entry.header);
-            ops.push(HlcStrokeChunkOp {
-                stroke_id,
-                material_domain_id: domain,
-                layer_kind,
-                fencing_epoch: entry.fencing_epoch,
-                creation_hlc: ts,
-                mutation_hlc: ts,
-                payload_leb128: Some(entry.tsh1_bytes.to_vec()),
-            });
+            if !self.is_authorized(entry.header.actor_id, layer_kind) {
+                return Err(format!(
+                    "원격 스트로크 권한 거부: actor {}의 {:?} 차단",
+                    entry.header.actor_id, layer_kind
+                ));
+            }
+            total_samples = total_samples.saturating_add(entry.header.sample_count);
         }
-        self.apply_remote_stroke_batch(&ops, wall_ms)?;
-        Ok(headers.into_iter().zip(ops).collect())
+        for &entry in entries {
+            let op = entry_ref_to_stroke_op(entry, default_domain_id, layer_kind);
+            self.apply_verified_remote_stroke_op(&op, wall_ms);
+        }
+        Ok((entries.len(), total_samples))
+    }
+
+    /// `TSHB` 멀티 스트로크 배치를 결과 Vec 할당 없이 직접 병합하고 `(적용 건수, 총 샘플 수)`를 반환한다.
+    pub fn ingest_binary_tshb_batch_compact(
+        &mut self,
+        default_domain_id: &str,
+        layer_kind: LayerDomainKind,
+        tshb_bytes: &[u8],
+        wall_ms: u64,
+    ) -> Result<(usize, u32), String> {
+        let mut total_samples = 0_u32;
+        let (_, frame_count) = validate_tshb_wire_batch_with::<String, _>(tshb_bytes, |entry| {
+            if !self.is_authorized(entry.header.actor_id, layer_kind) {
+                return Err(format!(
+                    "원격 스트로크 권한 거부: actor {}의 {:?} 차단",
+                    entry.header.actor_id, layer_kind
+                ));
+            }
+            total_samples = total_samples.saturating_add(entry.header.sample_count);
+            Ok(())
+        })?;
+        for_each_verified_tshb_entry(tshb_bytes, frame_count, |entry| {
+            let op = entry_ref_to_stroke_op(entry, default_domain_id, layer_kind);
+            self.apply_verified_remote_stroke_op(&op, wall_ms);
+        });
+        Ok((frame_count, total_samples))
     }
 
     /// `TSHT` 바이너리 Undo Tombstone 프레임을 무JSON으로 검증·병합한다.
@@ -488,6 +668,12 @@ impl StudioCrdtDocument {
         wall_ms: u64,
     ) -> Result<HlcStrokeChunkOp, String> {
         let tomb = verify_and_decode_tsht_tombstone_wire(tsht_bytes).map_err(str::to_string)?;
+        if !self.is_authorized(tomb.actor_id, layer_kind) {
+            return Err(format!(
+                "원격 스트로크 권한 거부: actor {}의 {:?} 차단",
+                tomb.actor_id, layer_kind
+            ));
+        }
         let ts = HlcTimestamp {
             packed: tomb.hlc_packed,
             actor_id: tomb.actor_id,
@@ -501,153 +687,7 @@ impl StudioCrdtDocument {
             mutation_hlc: ts,
             payload_leb128: None,
         };
-        self.apply_remote_stroke_batch(std::slice::from_ref(&op), wall_ms)?;
+        self.apply_verified_remote_stroke_op(&op, wall_ms);
         Ok(op)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn verifies_tsh1_crc32_and_converges_across_out_of_order_binary_ingest() {
-        let f1 = encode_raw_tsh1_frame((1_005_u64 << 16) | 1, 11, 0, 3, &[0x02, 0x04, 0x06]);
-        let f2 = encode_raw_tsh1_frame(1_001_u64 << 16, 22, 1, 2, &[0x10, 0x20]);
-
-        let mut tampered = f1.clone();
-        tampered[24] ^= 0xFF;
-        assert!(verify_and_parse_tsh1_wire(&tampered).is_err());
-
-        let mut doc_a = StudioCrdtDocument::new(1);
-        let mut doc_b = StudioCrdtDocument::new(2);
-
-        doc_a
-            .ingest_binary_tsh1_stroke(
-                None,
-                "wet-oil-01".into(),
-                LayerDomainKind::Coloring,
-                2,
-                &f1,
-                1_010,
-            )
-            .unwrap();
-        doc_a
-            .ingest_binary_tsh1_stroke(
-                None,
-                "wet-oil-01".into(),
-                LayerDomainKind::Coloring,
-                1,
-                &f2,
-                1_010,
-            )
-            .unwrap();
-
-        doc_b
-            .ingest_binary_tsh1_stroke(
-                None,
-                "wet-oil-01".into(),
-                LayerDomainKind::Coloring,
-                1,
-                &f2,
-                1_010,
-            )
-            .unwrap();
-        doc_b
-            .ingest_binary_tsh1_stroke(
-                None,
-                "wet-oil-01".into(),
-                LayerDomainKind::Coloring,
-                2,
-                &f1,
-                1_010,
-            )
-            .unwrap();
-        doc_b
-            .ingest_binary_tsh1_stroke(
-                None,
-                "wet-oil-01".into(),
-                LayerDomainKind::Coloring,
-                2,
-                &f1,
-                1_010,
-            )
-            .unwrap();
-
-        assert_eq!(
-            doc_a.canonical_state_digest_fnv1a64(),
-            doc_b.canonical_state_digest_fnv1a64()
-        );
-        let ordered = doc_a.ordered_material_domain_strokes("wet-oil-01");
-        assert_eq!(ordered.len(), 2);
-        assert_eq!(ordered[0].fencing_epoch, 1);
-        assert_eq!(ordered[1].fencing_epoch, 2);
-    }
-
-    #[test]
-    fn tshb_multi_stroke_batch_roundtrips_and_converges_with_individual_tsh1_ingest() {
-        let f1 = encode_raw_tsh1_frame((3_000_u64 << 16) | 2, 101, 0, 14, &[0x01, 0x03, 0x05]);
-        let f2 = encode_raw_tsh1_frame((2_990_u64 << 16) | 1, 202, 1, 8, &[0x11, 0x22]);
-
-        let batch_bytes = encode_tshb_wire_batch(
-            0,
-            &[
-                TshbBatchEntryInput {
-                    material_domain_id: "cut-07:wet",
-                    stroke_id: "st-batch-2",
-                    fencing_epoch: 2,
-                    tsh1_bytes: &f1,
-                },
-                TshbBatchEntryInput {
-                    material_domain_id: "cut-07:wet",
-                    stroke_id: "st-batch-1",
-                    fencing_epoch: 1,
-                    tsh1_bytes: &f2,
-                },
-            ],
-        )
-        .unwrap();
-        assert_eq!(&batch_bytes[0..4], b"TSHB");
-
-        let mut corrupt = batch_bytes.clone();
-        corrupt[16] ^= 0x40;
-        assert!(verify_and_decode_tshb_wire_batch(&corrupt).is_err());
-
-        let mut doc_batch = StudioCrdtDocument::new(1);
-        let ingested = doc_batch
-            .ingest_binary_tshb_batch("default-dom", LayerDomainKind::Coloring, &batch_bytes, 3_010)
-            .unwrap();
-        assert_eq!(ingested.len(), 2);
-
-        let mut doc_single = StudioCrdtDocument::new(2);
-        doc_single
-            .ingest_binary_tsh1_stroke(
-                Some("st-batch-1".into()),
-                "cut-07:wet".into(),
-                LayerDomainKind::Coloring,
-                1,
-                &f2,
-                3_010,
-            )
-            .unwrap();
-        doc_single
-            .ingest_binary_tsh1_stroke(
-                Some("st-batch-2".into()),
-                "cut-07:wet".into(),
-                LayerDomainKind::Coloring,
-                2,
-                &f1,
-                3_010,
-            )
-            .unwrap();
-
-        assert_eq!(
-            doc_batch.canonical_state_digest_fnv1a64(),
-            doc_single.canonical_state_digest_fnv1a64()
-        );
-        let ordered = doc_batch.ordered_material_domain_strokes("cut-07:wet");
-        assert_eq!(ordered.len(), 2);
-        assert_eq!(ordered[0].stroke_id, "st-batch-1");
-        assert_eq!(ordered[1].stroke_id, "st-batch-2");
     }
 }

@@ -89,7 +89,7 @@ import {
   type ExpressionAction,
 } from "./studio-vrm-poser-catalogs";
 import {
-  extractStudioVrmFingerRotations,
+  resolveStudioVrmPresetFingers,
   findPose,
   findPoseById,
 } from "./studio-vrm-poser-helpers";
@@ -225,7 +225,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     effectivePropRigMetrics,
     wardrobeAutoHide,
     physicsPreview,
-    vrmRef,
+    vrmRef, texturePaintRuntimeRef,
     directJointRotationTransactionRef,
     jointIkTransactionRef,
     persistentIkResolvedSignatureRef,
@@ -283,7 +283,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   function handlePoseSelect(poseId: string) {
     const pose = findPose(poseId);
     const strippedBones = stripFingerBones(pose.bones);
-    const poseFingers = extractStudioVrmFingerRotations(pose.bones, pose.id);
+    const poseFingers = resolveStudioVrmPresetFingers(vrmRef.current ?? vrm, pose, { lockedBones: lockedPoseBones });
     const nextTranslations = cloneStudioVrmPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
     const before = captureFullState();
     const presetPlan = createStudioVrmPoseApplyPlan({
@@ -1428,13 +1428,9 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   useEffect(() => {
     applyStudioVrmCostumeState(
       costumeMeshes,
-      mergeWardrobeCostumeVisibility(
-        costumeState,
-        wardrobeState,
-        costumeMeshes,
-        wardrobeAutoHide,
-      ),
+      mergeWardrobeCostumeVisibility(costumeState, wardrobeState, costumeMeshes, wardrobeAutoHide),
     );
+    texturePaintRuntimeRef.current?.refreshMaterialBindings();
   }, [costumeMeshes, costumeState, wardrobeAutoHide, wardrobeState]);
 
   const impl = h.__impl;

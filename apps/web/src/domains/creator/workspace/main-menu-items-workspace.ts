@@ -25,6 +25,7 @@ import {
 import { getLang } from "@/shared/lib/i18n-core";
 
 import { requestStudioAllToolsFromCommand } from "../inspector/toolbar-channel";
+import { setStudioCanvasFocusMode } from "../studio-shell/studio-canvas-focus-mode";
 import { isStudioMobileDeviceGuideViewport, openStudioMobileDeviceGuideFromCommand } from "../studio-shell/mobile-device-guide-channel";
 import { studioMainMenuReason } from "./main-menu-unavailable";
 
@@ -63,6 +64,7 @@ export function buildStudioWindowMenuItems({
       checked: state.uiDensityMode === undefined ? undefined : state.uiDensityMode === "simple",
       onSelect: () => {
         editor.setStudioUiDensity("simple");
+        setStudioCanvasFocusMode("full-tools");
       },
     },
     {
@@ -76,6 +78,7 @@ export function buildStudioWindowMenuItems({
       onSelect: () => {
         editor.setStudioUiDensity("focus");
         ui.collapseSidePanels();
+        setStudioCanvasFocusMode("focus");
       },
     },
     {
@@ -93,6 +96,7 @@ export function buildStudioWindowMenuItems({
         // 항목은 아무 가시 변화가 없고, 사용자는 되돌아갈 길이 없다고 느낀다(실측: 접힌
         // 상태에서 클릭 2연타에도 bodyLen 314 그대로).
         ui.expandSidePanels();
+        setStudioCanvasFocusMode("full-tools");
       },
     },
     {
@@ -103,6 +107,10 @@ export function buildStudioWindowMenuItems({
       labelEn: "All tools",
       icon: LayoutGrid,
       onSelect: () => {
+        if (state.uiDensityMode === "focus") {
+          editor.setStudioUiDensity("simple");
+        }
+        setStudioCanvasFocusMode("full-tools");
         requestStudioAllToolsFromCommand();
       },
     },

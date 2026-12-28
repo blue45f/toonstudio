@@ -460,7 +460,7 @@ describe("AC-004 Live Ink multipass capture, 2D cut persistence & 3D re-shoot re
       adapter, createStudioBg3dCaptureDocumentEnvironmentFingerprint(sceneBaseDocument, "desktop"),
     );
     onTestFinished(environment.dispose);
-    const session = {};
+    const session = { epoch: 1 };
     // 뷰포트와 같은 16:9 비율에서 LT 출력의 최소 높이(256px)를 확보한다.
     const pixelBudget = 960 * 540;
     let fovDegrees = 35;

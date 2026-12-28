@@ -378,6 +378,45 @@ export function createStudioVrmTextureUndoRecorder(
         budgetExceeded = true;
         return null;
       }
+      // before/after 할당 전 모든 타일·영역 경계를 검증해, 루프 중 복사 완료 즉시 snapshot을 해제해도
+      // 실패 시 cancel() 복원이 깨지지 않게 한다.
+      let validatedPayloadBytes = 0;
+      for (let index = 0; index < ordered.length; index += 1) {
+        const [key, dirtyRect] = ordered[index]!;
+        const tileX = key % tilesPerRow;
+        const tileY = Math.floor(key / tilesPerRow);
+        const localTileRect = tileRect(tileX, tileY);
+        const snapshot = snapshots.get(key);
+        const dirtyBytes = rectBytes(dirtyRect);
+        const expectedSnapshotBytes = rectBytes(localTileRect);
+        if (
+          !snapshot ||
+          dirtyBytes === null ||
+          expectedSnapshotBytes === null ||
+          snapshot.byteLength !== expectedSnapshotBytes ||
+          dirtyRect.x < localTileRect.x ||
+          dirtyRect.y < localTileRect.y ||
+          dirtyRect.x + dirtyRect.width > localTileRect.x + localTileRect.width ||
+          dirtyRect.y + dirtyRect.height > localTileRect.y + localTileRect.height ||
+          dirtyRect.x < 0 ||
+          dirtyRect.y < 0 ||
+          dirtyRect.x + dirtyRect.width > size.width ||
+          dirtyRect.y + dirtyRect.height > size.height
+        ) {
+          budgetExceeded = true;
+          return null;
+        }
+        const nextValidatedBytes = safeByteSum(validatedPayloadBytes, dirtyBytes);
+        if (nextValidatedBytes === null) {
+          budgetExceeded = true;
+          return null;
+        }
+        validatedPayloadBytes = nextValidatedBytes;
+      }
+      if (validatedPayloadBytes !== retainedRegionBytes) {
+        budgetExceeded = true;
+        return null;
+      }
       try {
         const before = new Uint8ClampedArray(retainedRegionBytes);
         const after = new Uint8ClampedArray(retainedRegionBytes);
@@ -397,6 +436,8 @@ export function createStudioVrmTextureUndoRecorder(
             budgetExceeded = true;
             return null;
           }
+          // 복사가 끝난 COW 타일은 즉시 Map에서 해제해 finish() 도중 상주 힙을 단조 감소시킨다.
+          snapshots.delete(key);
           const metadataOffset = index * 4;
           tileRects[metadataOffset] = dirtyRect.x;
           tileRects[metadataOffset + 1] = dirtyRect.y;

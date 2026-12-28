@@ -92,11 +92,15 @@ describe("Spectrum 차별화 코어 인게이지먼트 검증 (AC-013 ②·④·
 
     fireEvent.click(screen.getByRole("button", { name: "판타지" }));
     fireEvent.click(screen.getByRole("button", { name: "로맨스" }));
+    const step1More = screen.getByText("장르·전개·작품 더 고르기").closest("details") as HTMLDetailsElement;
+    step1More.open = true;
     fireEvent.click(screen.getByRole("button", { name: "#회귀·환생" }));
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
 
-    fireEvent.click(await screen.findByRole("button", { name: /다음/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "공포" }));
+    await screen.findByRole("heading", { name: "감상 강도" });
+    const avoidDetails = screen.getByText("회피 태그", { selector: "summary strong" }).closest("details") as HTMLDetailsElement;
+    avoidDetails.open = true;
+    fireEvent.click(screen.getByRole("button", { name: "공포" }));
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
 
     expect(await screen.findByText("회귀 아카데미")).toBeTruthy();

@@ -341,26 +341,31 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     if let Some(conflict_idx) = conflict_idx_opt {
                         existing.remove(conflict_idx);
                     }
-                    self.storage.stage_row_write(
-                        txn_id,
-                        &schema.name,
-                        pk_bytes.clone(),
-                        new_row.clone(),
-                    )?;
-                    emit_rag_hook_for_row(txn_id, &schema, &new_row, false, sink)?;
-                    if !use_pk_point_lookup {
-                        existing.push((pk_bytes, new_row.clone()));
+                    if use_pk_point_lookup && sink.is_none() && ins.returning.is_empty() {
+                        self.storage
+                            .stage_row_write(txn_id, &schema.name, pk_bytes, new_row)?;
+                    } else {
+                        self.storage.stage_row_write(
+                            txn_id,
+                            &schema.name,
+                            pk_bytes.clone(),
+                            new_row.clone(),
+                        )?;
+                        emit_rag_hook_for_row(txn_id, &schema, &new_row, false, sink)?;
+                        if !use_pk_point_lookup {
+                            existing.push((pk_bytes, new_row.clone()));
+                        }
+                        if !ins.returning.is_empty() {
+                            returning_rows.push(project_returning_row(
+                                &schema,
+                                &new_row,
+                                &ins.returning,
+                                params,
+                                txn_ts_ms,
+                            )?);
+                        }
                     }
                     affected += 1;
-                    if !ins.returning.is_empty() {
-                        returning_rows.push(project_returning_row(
-                            &schema,
-                            &new_row,
-                            &ins.returning,
-                            params,
-                            txn_ts_ms,
-                        )?);
-                    }
                     continue;
                 }
                 match &ins.on_conflict {
@@ -464,28 +469,38 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     }
                 }
             } else {
-                self.storage.stage_row_write(
-                    txn_id,
-                    &schema.name,
-                    pk_bytes.clone(),
-                    new_row.clone(),
-                )?;
-                emit_rag_hook_for_row(txn_id, &schema, &new_row, false, sink)?;
-                if !use_pk_point_lookup {
-                    existing.push((pk_bytes, new_row.clone()));
-                }
-                affected += 1;
-                if let Some(id_val) = new_row.first().and_then(DbValue::as_i64) {
-                    self.last_insert_rowid = Some(id_val);
-                }
-                if !ins.returning.is_empty() {
-                    returning_rows.push(project_returning_row(
-                        &schema,
-                        &new_row,
-                        &ins.returning,
-                        params,
-                        txn_ts_ms,
-                    )?);
+                if use_pk_point_lookup && sink.is_none() && ins.returning.is_empty() {
+                    let rowid = new_row.first().and_then(DbValue::as_i64);
+                    self.storage
+                        .stage_row_write(txn_id, &schema.name, pk_bytes, new_row)?;
+                    if let Some(id_val) = rowid {
+                        self.last_insert_rowid = Some(id_val);
+                    }
+                    affected += 1;
+                } else {
+                    self.storage.stage_row_write(
+                        txn_id,
+                        &schema.name,
+                        pk_bytes.clone(),
+                        new_row.clone(),
+                    )?;
+                    emit_rag_hook_for_row(txn_id, &schema, &new_row, false, sink)?;
+                    if !use_pk_point_lookup {
+                        existing.push((pk_bytes, new_row.clone()));
+                    }
+                    affected += 1;
+                    if let Some(id_val) = new_row.first().and_then(DbValue::as_i64) {
+                        self.last_insert_rowid = Some(id_val);
+                    }
+                    if !ins.returning.is_empty() {
+                        returning_rows.push(project_returning_row(
+                            &schema,
+                            &new_row,
+                            &ins.returning,
+                            params,
+                            txn_ts_ms,
+                        )?);
+                    }
                 }
             }
         }

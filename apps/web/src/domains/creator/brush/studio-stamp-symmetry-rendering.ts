@@ -1,4 +1,5 @@
 import {
+  drawStampStroke,
   drawStudioStampBrushDabs,
   planStudioStampBrushDabs,
   STUDIO_STAMP_BRUSH_MAX_DABS,
@@ -262,6 +263,17 @@ export function drawStudioStampStrokeWithSymmetry(
       }
       context.restore();
     }
+    return plan;
+  }
+  if (
+    plan.transforms.length === 1
+    && plan.transforms[0]
+    && isIdentityStampSymmetryTransform(plan.transforms[0])
+  ) {
+    // 대칭이 꺼진 획은 직접 재생과 같은 dab 순서·상태 복원을 써야 한다.
+    context.save();
+    drawStampStroke(context, style, points, pressures);
+    context.restore();
     return plan;
   }
   for (const dabs of plan.dabVariations) {

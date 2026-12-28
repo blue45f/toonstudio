@@ -228,6 +228,7 @@ export interface StudioToolBeltContentHandlers {
   toggleMaximize: () => void;
   splitFrameSelected: (orientation: "horizontal" | "vertical") => void;
   mergeSelectedCuts: () => void;
+  setPageCutCount: (request: import("../canvas/studio-cut-rows").StudioCutCountRequest) => Promise<string | null>;
   toggleSelectedFrameDiagonal: () => void;
   undo: () => void;
   updateAiSettings: (next: StudioAiSettings) => void;

@@ -42,7 +42,13 @@ function CutBody({ cut }: { readonly cut: HomeStoryCut }) {
 export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boolean }) {
   const bi = useBilingualLocalizer("domains.marketing.HomeBands");
   return (
-    <section className="home-cuts" data-home-band="start" data-home-motion={motionAllowed ? "on" : "off"} aria-label={bi("장면", "Scenes")}>
+    <section
+      className="home-cuts"
+      data-home-band="start"
+      data-first-screen-cards={HOME_STORY_CUTS.length}
+      data-home-motion={motionAllowed ? "on" : "off"}
+      aria-label={bi("장면", "Scenes")}
+    >
       <ol className="home-cuts__list">
         {HOME_STORY_CUTS.map((cut, index) => (
           <li key={cut.id} className="home-cut" data-cut={cut.id} data-top={index === 0 ? "flat" : HOME_STORY_CUTS[index - 1]?.edge} data-bottom={cut.edge}>

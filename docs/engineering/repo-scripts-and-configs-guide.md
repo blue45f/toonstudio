@@ -89,6 +89,7 @@ pnpm run check:package-scripts-catalog    # 스크립트 대상 경로·config/s
 | [`tsconfig.toonstudio-core.json`](../../tsconfig.toonstudio-core.json) | Studio 핵심 비-UI 도메인(아카이브·프리플라이트·로컬라이제이션 등) 집중 검증 | 스튜디오 코어 타깃 검증 |
 | [`tsconfig.toonstudio-ui.json`](../../tsconfig.toonstudio-ui.json) | Studio 셸·AI 핸드오프·내보내기 UI 컴포넌트 집중 검증 | 스튜디오 UI 타깃 검증 |
 | [`tsconfig.bg3d-runtime.json`](../../tsconfig.bg3d-runtime.json) | BG3D WebGPU 기즈모 런타임 Playwright·리포터 전용 검증 | `verify:studio-bg3d-webgpu-rotation` |
+| [`config/playwright/tsconfig.stage-authoring.json`](../../config/playwright/tsconfig.stage-authoring.json) | 3D 장면의 배역·소품·착석·원고 복구 검사 목록을 타입 검사와 Playwright가 함께 사용 | `pnpm run verify:studio-3d-stage:browser` |
 | [`tsconfig.learning.json`](../../tsconfig.learning.json) | 학습·교실 도메인(`apps/web/src/domains/learn/**`) 집중 검증 | 학습 도메인 타깃 검증 |
 | [`tsconfig.market-scope.json`](../../tsconfig.market-scope.json) | 마켓플레이스 판매자·공동구매 스코프 집중 검증 | 마켓 도메인 타깃 검증 |
 | [`tsconfig.type-coverage.json`](../../tsconfig.type-coverage.json) | `type-coverage --at-least 95` 측정 전용(테스트·생성물 제외) | `pnpm run check:type-coverage` |

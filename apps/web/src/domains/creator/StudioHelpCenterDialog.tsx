@@ -6,98 +6,64 @@
  * (4MB 대 WebGPU 어댑터 모듈)는 사용자가 누르기 전에는 돌지 않는다.
  */
 
-import { BookOpen, Bug, Command, Copy, Download, HelpCircle, LifeBuoy, RefreshCw, Scale, Stethoscope, X } from "lucide-react";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { BookOpen, Copy, Download, RefreshCw, Stethoscope, X } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { checkBrowserCompatibility, getBrowserInfo } from "../../platform/browser/browser-check";
-import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 
+import {
+  HelpCenterCallout as Callout,
+  HelpCenterDiagnosticsReportView as DiagnosticsReportView,
+  HelpCenterLicensePanel as LicensePanel,
+  HelpCenterSectionHeading as SectionHeading,
+  HelpCenterTerminologyPanel as TerminologyPanel,
+} from "./keymap-glossary/StudioHelpCenterSubpanels";
+import {
+  PANEL_TITLE,
+  SECTION_META,
+  type StudioHelpCenterDialogProps,
+} from "./keymap-glossary/help-center-meta";
 import { DiagnosticsProbeGaugeCard, StudioWorkspaceMiniMapCard } from "./manual/HelpDialogVisualCards";
+import { getStudioRenderBackend } from "./render/render-backend-beacon";
 import { getStudioGpuFabricCapabilities } from "./render/studio-gpu-fabric";
+import { scanStudioRecoveryStorage, studioRecoveryActions } from "./storage/recovery-guide";
+import { reclaimStudioStorage } from "./storage/storage-recovery-runtime";
+import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
+import { classifyStudioCapabilityTier } from "./studio-capability-tier";
+import { buildStudioToolHelp } from "./studio-current-tool-help";
+import { STUDIO_HELP_CENTER_SECTIONS } from "./studio-help-center-channel";
 import { studioBrowserStorageEstimator } from "./workspace/browser-storage-estimator";
 import {
+  STUDIO_BUG_REPORT_EXCLUDED,
+  STUDIO_BUG_REPORT_INCLUDED,
   buildStudioBugReportPackage,
   formatStudioBugReportJson,
   formatStudioBugReportMarkdown,
-  STUDIO_BUG_REPORT_EXCLUDED,
-  STUDIO_BUG_REPORT_INCLUDED,
 } from "./workspace/bug-report-package";
-import { classifyStudioCapabilityTier } from "./studio-capability-tier";
-import { buildStudioToolHelp } from "./studio-current-tool-help";
 import {
   buildStudioDiagnosticsReport,
   formatStudioDiagnosticsText,
 } from "./workspace/device-diagnostics";
 import { readStudioErrorJournal } from "./workspace/error-journal";
-import { STUDIO_HELP_CENTER_SECTIONS } from "./studio-help-center-channel";
-import { studioRecoveryActions, scanStudioRecoveryStorage } from "./storage/recovery-guide";
-import { getStudioRenderBackend } from "./render/render-backend-beacon";
-import { reclaimStudioStorage } from "./storage/storage-recovery-runtime";
-import {
-  filterStudioTerminologyRows,
-  STUDIO_TERMINOLOGY_VENDOR_LABELS,
-  studioTerminologyRows,
-  studioTerminologyVendorCounts,
-} from "./workspace/terminology-dictionary";
-import {
-  loadStudioGeneratedNotice,
-  studioEngineLicenseTable,
-} from "./workspace/third-party-notices";
+import { bugReportLine, recoveryActionCopy } from "./workspace/help-center-names";
+import { STUDIO_TERMINOLOGY_VENDOR_LABELS } from "./workspace/terminology-dictionary";
+import { useStudioReliabilityStatus } from "./workspace/use-studio-reliability-status";
 import { copyStudioText } from "./workspace/workbench-clipboard";
 import { STUDIO_Z_CLASS } from "./workspace/z-index";
-import { useStudioReliabilityStatus } from "./workspace/use-studio-reliability-status";
-import { bugReportLine, engineAreaName, engineName, recoveryActionCopy } from "./workspace/help-center-names";
-import { studioSearchCopy } from "./planning/studio-command-search-copy";
 
-import { useI18n } from "@/shared/lib/i18n";
-import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-
+import type { StudioRecoveryScan } from "./storage/recovery-guide";
 import type { StudioBugReportPackage } from "./workspace/bug-report-package";
 import type {
   StudioDiagnosticsAdapterInput,
   StudioDiagnosticsInput,
   StudioDiagnosticsReport,
 } from "./workspace/device-diagnostics";
-import type { StudioHelpCenterSection } from "./studio-help-center-channel";
-import type { StudioRecoveryScan } from "./storage/recovery-guide";
-import type { StudioGeneratedNoticeResult } from "./workspace/third-party-notices";
 
-export interface StudioHelpCenterDialogProps {
-  readonly open: boolean;
-  readonly section: StudioHelpCenterSection;
-  readonly toolCommandId: string | null;
-  readonly onSectionChange: (section: StudioHelpCenterSection) => void;
-  readonly onClose: () => void;
-}
+import { useI18n } from "@/shared/lib/i18n";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-const SECTION_META: Readonly<
-  Record<StudioHelpCenterSection, { label: readonly [ko: string, en: string]; icon: typeof HelpCircle }>
-> = {
-  "current-tool": { label: ["현재 도구", "Current tool"], icon: HelpCircle },
-  terminology: { label: ["용어 사전", "Terminology"], icon: Command },
-  diagnostics: { label: ["기기 진단", "Device check"], icon: Stethoscope },
-  recovery: { label: ["복구 가이드", "Recovery guide"], icon: LifeBuoy },
-  license: { label: ["라이선스 고지", "Licenses"], icon: Scale },
-  "bug-report": { label: ["버그 리포트", "Bug report"], icon: Bug },
-};
-
-const PANEL_TITLE: Readonly<Record<StudioHelpCenterSection, readonly [ko: string, en: string]>> = {
-  "current-tool": ["현재 도구 도움말", "Current tool help"],
-  terminology: ["다른 앱 용어 사전", "Terms from other apps"],
-  diagnostics: ["기기 · 브라우저 진단", "Device and browser check"],
-  recovery: ["복구 가이드", "Recovery guide"],
-  license: ["라이선스 · 서드파티 고지", "Licenses and third-party notices"],
-  "bug-report": ["버그 리포트 패키지", "Bug report"],
-};
-
-function Callout({ tone, children }: { tone: "info" | "warn"; children: ReactNode }) {
-  return <p className={tone === "warn" ? "rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg" : "rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-3"}>{children}</p>;
-}
-
-function SectionHeading({ children }: { children: ReactNode }) {
-  return <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wider text-fg-3 first:mt-0">{children}</h3>;
-}
+export type { StudioHelpCenterDialogProps };
 
 /* --------------------------------------------------------- diagnostics */
 
@@ -299,106 +265,6 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
   );
 }
 
-function TerminologyPanel() {
-  const bt = useBilingual("studio.helpCenter");
-  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
-  const korean = useI18n((state) => state.lang).startsWith("ko");
-  const [query, setQuery] = useState("");
-  // 다른 앱의 한국어 이름은 한국어 화면에서만 뜻이 있다.
-  const known = useMemo(() => studioTerminologyRows().filter(({ term }) => korean || !/[가-힣]/u.test(term)), [korean]);
-  const counts = useMemo(() => studioTerminologyVendorCounts(known), [known]);
-  const rows = useMemo(() => filterStudioTerminologyRows(query, "all", known), [known, query]);
-  const vendorName = (vendor: string) => vendor === "toonstudio" ? bt("이전 우리 이름", "Our earlier names") : STUDIO_TERMINOLOGY_VENDOR_LABELS[vendor] ?? vendor;
-  const shown = rows.slice(0, 200);
-
-  return (
-    <div className="space-y-3 text-sm text-fg">
-      <Callout tone="info">
-        {bt("카탈로그에 등록된 다른 앱 용어 별칭은 ", "Terms from other apps we know: ")}<b className="tabular-nums">{say("{count}건", "{count}", { count: known.length })}</b>{bt("이에요. F1 통합 검색도 같은 색인을 써요. 여기서는 훑어보고, 검색창에서는 바로 찾을 수 있어요.", ". F1 search uses the same list. Browse here, or go straight to one from the search box.")}
-      </Callout>
-      <label className="block">
-        <span className="sr-only">{bt("용어 검색", "Search terms")}</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-          placeholder={bt("예: Paint Bucket, 스포이트, Inherit Alpha", "Try Paint Bucket, Eyedropper, or Inherit Alpha")}
-          className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        />
-      </label>
-      <p className="text-xs text-fg-3">
-        {Object.entries(counts).map(([vendor, count]) => `${vendorName(vendor)} ${count}`).join(" · ")}
-      </p>
-      {rows.length === 0 ? (
-        <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.noMatchingTerm", "맞는 용어를 찾지 못했어요.")}</p>
-      ) : (
-        <>
-          <ul className="space-y-1">
-            {shown.map((row) => (
-              <li
-                key={`${row.vendor}:${row.term}:${row.ourId}`}
-                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card px-2.5 py-1.5"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-xs text-fg">
-                    {row.term}
-                    <span className="text-fg-3">
-                      {" → "}
-                      {bt(row.ourLabel, row.ourLabelEn ?? row.ourLabel)}
-                    </span>
-                  </span>
-                  <span className="block truncate text-xs text-fg-3">
-                    {vendorName(row.vendor)} · {studioSearchCopy(bt, row.location)}
-                  </span>
-                </span>
-                {row.shortcut ? (
-                  <kbd className="shrink-0 rounded border border-line bg-panel px-1.5 py-px text-xs text-fg-3">
-                    {studioSearchCopy(bt, row.shortcut)}
-                  </kbd>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          {rows.length > shown.length ? (
-            <p className="text-xs text-fg-3">
-              {say("{total}건 중 {shown}건만 보여 드렸어요. 검색어를 좁혀 보세요.", "Showing {shown} of {total}. Try a narrower search.", { total: rows.length, shown: shown.length })}
-            </p>
-          ) : null}
-        </>
-      )}
-    </div>
-  );
-}
-
-function DiagnosticsReportView({ report }: { report: StudioDiagnosticsReport }) {
-  return (
-    <div className="space-y-3">
-      {report.groups.map((group) => (
-        <section key={group.id}>
-          <SectionHeading>{group.label}</SectionHeading>
-          <dl className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
-            {group.fields.map((entry) => (
-              <div key={entry.id} className="flex gap-3 px-2.5 py-1.5">
-                <dt className="w-36 shrink-0 text-xs text-fg-3">{entry.label}</dt>
-                <dd className="min-w-0 flex-1 text-xs text-fg">
-                  <span className={entry.measured ? "" : "text-fg-3 italic"}>
-                    {entry.value}
-                  </span>
-                  {entry.detail ? (
-                    <span className="mt-0.5 block text-xs text-fg-3">
-                      {entry.detail}
-                    </span>
-                  ) : null}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
-    </div>
-  );
-}
-
 function RecoveryPanel() {
   const bt = useBilingual("studio.helpCenter");
   const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
@@ -524,96 +390,6 @@ function RecoveryPanel() {
       <Callout tone="info">
         {bt("복구 센터(파일 ▸ 복구 센터)는 아직 없어요. 위 조치는 모두 지금 화면에서 바로 할 수 있는 것만 적었어요.", "There is no recovery center in the File menu yet. Everything above can be done from this screen now.")}
       </Callout>
-    </div>
-  );
-}
-
-function LicensePanel() {
-  const bt = useBilingual("studio.helpCenter");
-  const say = (ko: string, en: string, values: Readonly<Record<string, string | number>>) => formatI18nTemplate(bt(ko, en), values);
-  const locale = useI18n((state) => state.lang);
-  const [notice, setNotice] = useState<StudioGeneratedNoticeResult | null>(null);
-  const table = useMemo(() => studioEngineLicenseTable(), []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void loadStudioGeneratedNotice({
-      baseUrl: import.meta.env.BASE_URL,
-    }).then((result) => {
-      if (!cancelled) setNotice(result);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return (
-    <div className="space-y-3 text-sm text-fg">
-      <SectionHeading>{bt("생성 서드파티 고지", "Third-party notices")}</SectionHeading>
-      {notice === null ? (
-        <p className="text-xs text-fg-3">{bt("고지 파일을 확인하고 있어요…", "Checking the notices file…")}</p>
-      ) : notice.status === "absent" ? (
-        <Callout tone="warn">
-          <code className="text-xs">{notice.url}</code>{say(" 를 불러오지 못했어요({reason}). 잠시 뒤 다시 열어 보세요.", " couldn't be loaded ({reason}). Try again in a moment.", { reason: notice.reason })}
-        </Callout>
-      ) : (
-        <>
-          <dl className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
-            {notice.summary.map((row) => (
-              <div key={row.label} className="flex gap-3 px-2.5 py-1.5">
-                <dt className="w-48 shrink-0 text-xs text-fg-3">{row.label}</dt>
-                <dd className="min-w-0 flex-1 break-all text-xs text-fg">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <details className="rounded-lg border border-line bg-card">
-            <summary className="flex min-h-11 cursor-pointer items-center px-3 py-2 text-xs tabular-nums text-fg">
-              {say("전체 고지 원문 보기 ({count}자)", "Read the full notices ({count} characters)", { count: notice.text.length.toLocaleString(locale) })}
-            </summary>
-            <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
-              {notice.text}
-            </pre>
-          </details>
-            <a href={notice.url} download className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <Download size={13} aria-hidden />{bt("고지 파일 내려받기", "Download the notices")}
-            </a>
-        </>
-      )}
-
-      <SectionHeading>{bt("엔진 후보 라이선스 게이트", "Engine license check")}</SectionHeading>
-      <Callout tone="info">
-        {say("{count}개 후보의 SPDX 표기를 실제 ", "Engines checked against our license policy just now: {count}. ", { count: table.rows.length })}{locale.startsWith("ko") ? <code className="text-xs">evaluateLicenseGate()</code> : null}{say(" 정책에 넣어 지금 계산한 판정이에요. 번들 허용 {bundled}종 · 격리 허용 {isolated}종.", "Can be built in: {bundled} · must stay separate: {isolated}.", { bundled: table.bundleAllowed.length, isolated: table.isolatedAllowed.length })}
-      </Callout>
-      <ul className="space-y-1">
-        {table.rows.map((row) => (
-          <li
-            key={row.id}
-            className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card px-2.5 py-1.5"
-          >
-            <span className="min-w-0">
-              <span className="block truncate text-xs text-fg">
-                {row.id} · {engineName(bt, row.name)}
-              </span>
-              <span className="block truncate text-xs text-fg-3">
-                {engineAreaName(bt, row.id, row.area)} · {row.license}
-              </span>
-            </span>
-            <span
-              className={
-                row.gate === "bundle"
-                  ? "shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs text-fg-3"
-                  : "shrink-0 rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs text-fg"
-              }
-            >
-              {row.gate === "bundle"
-                ? bt("번들 가능", "Built in")
-                : row.gate === "isolated"
-                  ? bt("격리 필요", "Keep separate")
-                  : bt("거부", "Rejected")}
-            </span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -821,7 +597,7 @@ export function StudioHelpCenterDialog({
             {section === "current-tool" ? (
               <CurrentToolPanel toolCommandId={toolCommandId} />
             ) : section === "terminology" ? (
-              <TerminologyPanel />
+              <TerminologyPanel emptyMessage={frozenStatus3Text("studio.frozenStatus3.help.noMatchingTerm", "맞는 용어를 찾지 못했어요.")} />
             ) : section === "recovery" ? (
               <RecoveryPanel />
             ) : section === "license" ? (

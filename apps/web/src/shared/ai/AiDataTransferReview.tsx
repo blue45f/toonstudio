@@ -46,8 +46,8 @@ export function AiDataTransferReview({ request, onComplete }: {
             <label className="block space-y-1 text-sm"><span>{t("shared.aiTransfer.review.user", "보낼 텍스트 전체")}</span><textarea readOnly rows={8} value={request.user} className="w-full resize-y rounded-lg border border-line bg-card p-3 font-mono text-xs leading-5 [overflow-wrap:anywhere] [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-accent" /></label>
             <details className="rounded-lg border border-line bg-card/50">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
-                <span>시스템 지침 보기</span>
-                <span className="text-xs font-normal tabular-nums text-fg-3">{request.system.length.toLocaleString("ko-KR")}자</span>
+                <span>{t("shared.aiTransfer.review.systemDisclosure", "시스템 지침 보기")}</span>
+                <span className="text-xs font-normal tabular-nums text-fg-3">{request.system.length.toLocaleString()} {t("shared.aiTransfer.review.characterCount", "자")}</span>
               </summary>
               <label className="block space-y-1 px-3 pb-3 text-sm"><span>{t("shared.aiTransfer.review.system", "작업 지시 전체")}</span><textarea readOnly rows={5} value={request.system} className="w-full resize-y rounded-lg border border-line bg-panel p-3 font-mono text-xs leading-5 [overflow-wrap:anywhere] [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-accent" /></label>
             </details>
@@ -56,13 +56,13 @@ export function AiDataTransferReview({ request, onComplete }: {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold">{t("shared.aiTransfer.review.class", "이번 내용의 종류")}</span>
               <span className="rounded-full border border-warn/35 bg-warn/10 px-2.5 py-0.5 text-xs font-semibold text-warn">
-                개인정보·민감정보는 전송할 수 없어요
+                {t("shared.aiTransfer.review.sensitiveBlocked", "개인정보·민감정보는 전송할 수 없어요")}
               </span>
             </div>
-            <div role="group" aria-label="전송 내용 종류 빠른 선택" className="grid gap-2 sm:grid-cols-2">
+            <div role="group" aria-label={t("shared.aiTransfer.review.quickClass", "전송 내용 종류 빠른 선택")} className="grid gap-2 sm:grid-cols-2">
               {([
-                ["public", "공개 텍스트"],
-                ["private", "비공개 창작 텍스트"],
+                ["public", t("shared.aiTransfer.review.quickPublic", "공개 텍스트")],
+                ["private", t("shared.aiTransfer.review.quickPrivate", "비공개 창작 텍스트")],
               ] as const).map(([value, label]) => {
                 const active = dataClass === value;
                 return (

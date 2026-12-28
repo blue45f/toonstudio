@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
+import { SheetHandle } from "./StudioBg3dSceneAssistantChrome";
 import { StageActorDetailTools } from "./StudioStageActorDetailView";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
@@ -33,7 +34,7 @@ function PropsTool() {
 
 function ActorTools({ actor, busy = false }: { actor?: WebtoonStageActor; busy?: boolean }) {
   return <StudioStageAssistantPanel arrange handle={null} detail="정밀 편집" onDetail={vi.fn()}>
-    <div className="scene-assistant__panel-scroll">
+    {inlineSteps => <div className="scene-assistant__panel-scroll">{inlineSteps}
       {actor && <>
         <StudioStageRecastPicker instanceId="lead" currentHash={"sha256:" + webtoonStageModel(actor, "mobile").sha256}
           profile="mobile" disabled={busy} onSpawn={vi.fn()} />
@@ -42,17 +43,17 @@ function ActorTools({ actor, busy = false }: { actor?: WebtoonStageActor; busy?:
         <PropsTool />
         <StageActorDetailTools detail={{ focus: () => null, disabled: false, restore: null, clear: vi.fn() }} locked={false} />
       </>}
-    </div>
+    </div>}
   </StudioStageAssistantPanel>;
 }
 
 function Fixture({ ready = true, arrange = true, onDetail = vi.fn() }) {
   return <StrictMode>
-    <StudioStageAssistantPanel arrange={arrange} title="배치·포즈" handle={null} detail="장면 템플릿" onDetail={onDetail}>
-      <div className="scene-assistant__panel-scroll">
+    <StudioStageAssistantPanel arrange={arrange} title="배치·포즈" steps={<button type="button">구도 단계</button>} handle={null} detail="장면 템플릿" onDetail={onDetail}>
+      {inlineSteps => <div className="scene-assistant__panel-scroll">{inlineSteps}
         <Pose />
         {ready && <Hands />}
-      </div>
+      </div>}
     </StudioStageAssistantPanel>
   </StrictMode>;
 }
@@ -149,7 +150,66 @@ describe("선택한 인물의 편집 도구로 이동", () => {
     }
   });
 
-  it("가로로 돌려 내용과 제목이 함께 움직이면 바깥 패널 안에서만 이동한다", () => {
+  it("표정 카드보다 짧은 화면에서는 단계 버튼만 본문으로 옮기고 도구와 편집 상태를 유지한다", () => {
+    const changes = new EventTarget();
+    let short = false;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() { return short && query.includes("orientation: portrait") && query.includes("max-height"); },
+      addEventListener: changes.addEventListener.bind(changes),
+      removeEventListener: changes.removeEventListener.bind(changes),
+    }));
+    try {
+      const { container } = render(<Fixture />);
+      const scroll = container.querySelector(".scene-assistant__panel-scroll");
+      const step = () => screen.getByRole("button", { name: "구도 단계" });
+      expect(scroll?.contains(step())).toBe(false);
+      const button = screen.getByRole("button", { name: "손 모양" });
+      fireEvent.click(button);
+      const gesture = screen.getByRole("button", { name: "주먹" });
+      for (const portrait of [true, false, true]) {
+        short = portrait;
+        act(() => { changes.dispatchEvent(new Event("change")); });
+        expect(scroll?.contains(step())).toBe(short);
+        expect(scroll?.contains(bar())).toBe(false);
+        expect(screen.getByRole("button", { name: "주먹" })).toBe(gesture);
+        expect(button.getAttribute("aria-expanded")).toBe("true");
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("짧은 가로 화면에서는 바로 접고 세로로 돌아오면 같은 손잡이로 높이를 늘린다", () => {
+    const changes = new EventTarget();
+    let horizontal = false;
+    const onChange = vi.fn();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() {
+        const minWidth = Number(query.match(/min-width: (\d+)px/u)?.[1]);
+        return horizontal && query.includes("orientation: landscape") && minWidth <= 568;
+      },
+      addEventListener: changes.addEventListener.bind(changes),
+      removeEventListener: changes.removeEventListener.bind(changes),
+    }));
+    try {
+      render(<SheetHandle state="half" onChange={onChange} buttonRef={null} placementActive={false} onOpenInsertSettings={undefined} />);
+      const handle = screen.getByRole("button", { name: "도구 패널 펼치기" });
+      horizontal = true;
+      act(() => { changes.dispatchEvent(new Event("change")); });
+      expect(screen.getByRole("button", { name: "도구 패널 접기" })).toBe(handle);
+      fireEvent.click(handle);
+      expect(onChange).toHaveBeenLastCalledWith("peek");
+      horizontal = false;
+      act(() => { changes.dispatchEvent(new Event("change")); });
+      expect(screen.getByRole("button", { name: "도구 패널 펼치기" })).toBe(handle);
+      fireEvent.click(handle);
+      expect(onChange).toHaveBeenLastCalledWith("full");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("같은 바로 가기가 가로 화면에서는 바깥 패널, 세로로 돌아오면 본문 안에서만 이동한다", () => {
     const { container } = render(<Fixture />);
     const panel = container.querySelector<HTMLElement>(".scene-assistant__panel");
     const content = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
@@ -166,6 +226,14 @@ describe("선택한 인물의 편집 도구로 이동", () => {
     expect(document.activeElement).toBe(target);
     fireEvent.keyDown(target, { key: "Escape" });
     expect(panel.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(pose);
+    content.style.overflowY = "auto";
+    vi.spyOn(content, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 140, 320, 130));
+    fireEvent.click(pose);
+    expect(panel.scrollTop).toBe(0);
+    expect(content.scrollTop).toBe(188);
+    expect(document.activeElement).toBe(target);
+    fireEvent.keyDown(target, { key: "Escape" });
     expect(document.activeElement).toBe(pose);
     expect(window.scrollY).toBe(0);
   });

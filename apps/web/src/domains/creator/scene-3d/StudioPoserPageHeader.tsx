@@ -48,16 +48,16 @@ export function StudioPoserPageHeader({ chrome, titleId, engineState, saveStatus
   readonly onCopyLink: () => void;
 }): ReactElement {
   return (
-    <header data-studio-mannequin-header="true" className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line/70 px-2">
+    <header data-studio-mannequin-header="true" className="flex min-h-14 shrink-0 items-center gap-1 border-b border-line/70 px-2 sm:gap-2 [&_[data-testid=studio-3d-mode-switcher]]:shrink-0">
       {chrome.leading}
       <h2 id={titleId} className="sr-only">3D 데생 인형</h2>
       <span className={engineState === "ready" ? "sr-only" : undefined}><StudioMannequinEngineStatusBadge state={engineState} /></span>
       <StudioPoserSaveNotice status={saveStatus} notice={notice} />
-      <ModalStatusSlot className="ml-auto flex min-w-0 items-center justify-end [&>[data-service-status-placement]]:max-h-11 [&_button]:size-11" />
+      <ModalStatusSlot className="ml-auto flex min-w-0 items-center justify-end [&>[data-service-status-placement]]:max-h-11 [&_button]:size-11 max-sm:[&_[data-service-status-placement]>.truncate]:sr-only max-sm:[&_[data-service-status-placement]]:gap-0 max-sm:[&_[data-service-status-placement]]:pr-0 max-sm:[&_[data-service-status-placement]]:pl-1.5" />
       <button type="button" onClick={onCapture} disabled={busy}
-        className="fx-press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        className="fx-press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-accent px-2 min-[430px]:gap-2 sm:px-4 text-sm font-bold text-on-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         {download ? <Download size={18} aria-hidden /> : <ArrowDownToLine size={18} aria-hidden />}
-        {download ? (isKo ? "PNG 저장" : "Save PNG") : (isKo ? "컷에 넣기" : "Add to cut")}
+        <span className="whitespace-nowrap max-[370px]:sr-only">{download ? (isKo ? "PNG 저장" : "Save PNG") : (isKo ? "컷에 넣기" : "Add to cut")}</span>
       </button>
       <MoreMenu label={isKo ? "포즈 더보기" : "More for this pose"} items={[
         ...chrome.more,
@@ -105,12 +105,10 @@ export function StudioPoserPageTools({ chrome, tool, fallback, isKo, onChoose }:
 }): ReactElement {
   return (
     <>
-      {chrome.tools.map((item) => (
-        <div key={item.id} hidden={tool !== item.id} data-poser-page-tool={item.id}
-          className="max-h-[46%] shrink-0 overflow-y-auto overscroll-contain border-t border-line/70 p-3">
-          {item.lazy && tool !== item.id ? null : item.content ?? fallback}
-        </div>
-      ))}
+      {chrome.tools.map((item) => {
+        const shown = tool === item.id || (tool === null && Boolean(item.defaultOpen));
+        return (<div key={item.id} hidden={!shown} data-poser-page-tool={item.id} className="max-h-[46%] shrink-0 overflow-y-auto overscroll-contain border-t border-line/70 p-3">{item.lazy && !shown ? null : item.content ?? fallback}</div>);
+      })}
       <StudioPoserToolRow tool={tool} tools={chrome.tools} isKo={isKo} onChoose={onChoose} />
     </>
   );

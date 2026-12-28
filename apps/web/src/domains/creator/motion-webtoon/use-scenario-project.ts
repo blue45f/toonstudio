@@ -256,7 +256,10 @@ export function useScenarioProject(
           try {
             const latest = await loadSavedScenarioDraft(actorId, valid);
             if (valid() && current.current === before && !latest.warning && !latest.blocked
-              && JSON.stringify(latest.draft.graph) === JSON.stringify(before.graph)) {
+              && JSON.stringify(latest.draft.graph) === JSON.stringify(before.graph)
+              && latest.receipt?.raw === storageReceipt.current?.raw
+              && latest.receipt?.actorId === storageReceipt.current?.actorId) {
+              storageReceipt.current = latest.receipt;
               hydrated.current = resumeReady;
             }
           } catch { /* 저장 결과를 확인하지 못하면 편집을 재개하지 않는다. */ }

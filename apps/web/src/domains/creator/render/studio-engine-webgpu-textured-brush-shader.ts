@@ -127,32 +127,46 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4f {
   let tip_value = textureSample(tip_texture, tip_sampler, padded_uv).r;
   let hardness_edge = max(1.0 / 65535.0, 1.0 - input.dynamics.x);
   let tip_coverage = smoothstep(0.0, hardness_edge, tip_value);
+  // Early-out after uniform tip sampling skips grain sampling and ALU on empty quad corners.
+  if (tip_coverage <= 0.0) {
+    return vec4f(0.0);
+  }
 
   let grain_kind = u32(input.flags.x + 0.5);
   let packed_grain_flags = u32(input.flags.y + 0.5);
-  let grain_space = packed_grain_flags & 1u;
-  let seed = u32(input.flags.z + 0.5) | (u32(input.flags.w + 0.5) << 16u);
-  let grain_position = select(
-    input.document,
-    input.document - input.grain_origin,
-    grain_space == 1u,
-  );
   let grain_invert = (packed_grain_flags & 2u) != 0u;
   let durable_r8 = (packed_grain_flags & 4u) != 0u;
-  let grain_cell = vec2i(floor(grain_position / input.dynamics.z));
-  let procedural_grain = integer_noise(grain_cell, seed);
-  let asset_uv = select(
-    grain_position / input.dynamics.z,
-    input.texture_info.zw,
-    durable_r8,
-  );
-  let asset_grain = textureSample(
-    grain_texture,
-    grain_sampler,
-    asset_uv,
-  ).r;
-  var grain_value = select(1.0, procedural_grain, grain_kind == 1u);
-  grain_value = select(grain_value, asset_grain, grain_kind == 2u);
+  var grain_value = 1.0;
+  if (grain_kind == 1u) {
+    let grain_space = packed_grain_flags & 1u;
+    let seed = u32(input.flags.z + 0.5) | (u32(input.flags.w + 0.5) << 16u);
+    let grain_position = select(
+      input.document,
+      input.document - input.grain_origin,
+      grain_space == 1u,
+    );
+    let grain_cell = vec2i(floor(grain_position / input.dynamics.z));
+    grain_value = integer_noise(grain_cell, seed);
+  } else if (grain_kind == 2u) {
+    var asset_uv = input.texture_info.zw;
+    if (!durable_r8) {
+      let grain_space = packed_grain_flags & 1u;
+      let grain_position = select(
+        input.document,
+        input.document - input.grain_origin,
+        grain_space == 1u,
+      );
+      asset_uv = grain_position / input.dynamics.z;
+    }
+    // Generic and durable R8 grain textures always allocate mipLevelCount == 1, so explicit LOD 0.0
+    // matches mip 0 sampling while staying valid in non-uniform control flow.
+    grain_value = textureSampleLevel(
+      grain_texture,
+      grain_sampler,
+      asset_uv,
+      0.0,
+    ).r;
+  }
   let grain_shaped = shaped_grain(
     grain_value,
     input.dynamics.w,

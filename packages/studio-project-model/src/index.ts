@@ -146,6 +146,7 @@ export {
   studioScopeKey,
   studioScopeDepth,
   studioScopeContains,
+  scopeRefSchema,
   scopeRefKey,
   scopeRefContains,
 } from "./graph/scope-ref";
@@ -153,7 +154,16 @@ export type {
   StudioScopeLevel,
   StudioScopeRefV1,
   StudioScopeIssue,
+  ScopeRef,
 } from "./graph/scope-ref";
+export {
+  reviewAnchorKindSchema,
+  reviewAnchorSchema,
+} from "./graph/review";
+export type {
+  ReviewAnchorKind,
+  ReviewAnchor,
+} from "./graph/review";
 export {
   isStudioRevisionImmutable, createStudioArtifact, createStudioArtifactRevision,
   deriveStudioArtifactRevision, assertStudioRevisionWritable, STUDIO_ARTIFACT_KINDS,
@@ -214,13 +224,13 @@ export type {
 } from "./assets/asset-lockfile";
 export {
   scopeContains, studioEntityIdSchema, sha256Schema, isoTimestampSchema, artifactKindSchema,
-  revisionKindSchema, blobRoleSchema, scopeRefSchema, projectAuthorityVersionSchema,
-  reviewAnchorKindSchema, reviewAnchorSchema, capabilityStatusSchema, capabilityCheckSchema,
+  revisionKindSchema, blobRoleSchema, projectAuthorityVersionSchema,
+  capabilityStatusSchema, capabilityCheckSchema,
   capabilityEvidenceSchema, capabilityLedgerEntrySchema,
 } from "./compat/project-graph";
 export type {
-  ArtifactKind, RevisionKind, BlobRole, ScopeRef, ProjectAuthorityVersion, ReviewAnchorKind,
-  ReviewAnchor, CapabilityLedgerEntry,
+  ArtifactKind, RevisionKind, BlobRole, ProjectAuthorityVersion,
+  CapabilityLedgerEntry,
 } from "./compat/project-graph";
 export {
   deriveStudioReviewPageMapping, createStudioReviewSpatialAnchor,

@@ -15,6 +15,7 @@ import type { El, FrameEl } from "../studio-element-model";
 import { translateCurrentBilingualValue } from "@/shared/lib/i18n-bilingual-copy";
 
 interface PictureSize {
+  readonly bg3dScene?: { readonly output: { readonly exportAspectRatio?: number | null } };
   readonly width: number;
   readonly height: number;
 }
@@ -24,6 +25,8 @@ type PlacedStudioBg3dImage = CanvasImageElement & { readonly frameClipId?: strin
 /** 새 배경을 넣을 곳. 컷을 고르지 않았으면 지금 화면에 보이는 곳에 놓는다. */
 export interface StudioBg3dInsertion {
   readonly cut?: FrameEl;
+  /** 다른 컷에 복제한 장면은 재촬영으로 중심이 바뀌어도 같은 컷에서만 보인다. */
+  readonly bindToCut?: boolean;
   readonly placement?: CanvasImagePlacement;
   /** 넣을 차례. 없으면 맨 앞이다. */
   readonly at?: number;
@@ -34,8 +37,12 @@ function coverCut(image: CanvasImageElement, source: PictureSize, cut: FrameEl, 
   const bounds = studioBg3dTargetCut(cut);
   if (!bounds) return image;
   const scale = Math.max(bounds.width / source.width, bounds.height / source.height);
-  // 반올림한 만큼 모자라 컷의 가장자리에 틈이 나지 않게 올려 잡는다.
-  const [width, height] = [Math.ceil(source.width * scale - 1e-6), Math.ceil(source.height * scale - 1e-6)];
+  // 컷 비율에 맞춘 촬영도 픽셀 수는 정수다. 원고에서 다시 올림하면 672 × 360 컷이 361px로 늘어난다.
+  // 분리 레이어의 허용 오차 안에서만 원래 테두리를 쓰고, 다른 구도는 넘치는 가장자리를 자른다.
+  const match = source.bg3dScene?.output.exportAspectRatio === bounds.width / bounds.height
+    && Math.abs(bounds.width * source.height / source.width - bounds.height) < 1;
+  const width = match ? bounds.width : Math.ceil(source.width * scale - 1e-6);
+  const height = match ? bounds.height : Math.ceil(width * (source.height / source.width) - 1e-6);
   const [x, y] = [bounds.x + (bounds.width - width) / 2, bounds.y + (bounds.height - height) / 2];
   const isClipped = panelContainingBounds({ x, y, w: width, h: height }, elements)?.id === cut.id;
   return { ...image, x, y, width, height, ...(isClipped ? {} : { frameClipId: cut.id }) };
@@ -63,12 +70,19 @@ function indexBehindCutContents(cut: FrameEl, elements: readonly El[], groups: r
   return elements.slice(at).some(erases) ? null : at;
 }
 
+export function planStudioBg3dCutPlacement(
+  cut: FrameEl, elements: readonly El[], groups: readonly LayerGroup[],
+): StudioBg3dInsertion | undefined {
+  if (!studioBg3dTargetCut(cut)) return undefined;
+  const at = indexBehindCutContents(cut, elements, groups);
+  return { cut, ...(at === null ? {} : { at }) };
+}
+
 export function planStudioBg3dInsertion(
   selected: El | null, elements: readonly El[], groups: readonly LayerGroup[], visiblePlacement: () => CanvasImagePlacement,
 ): StudioBg3dInsertion {
-  if (selected?.type !== "frame" || !studioBg3dTargetCut(selected)) return { placement: visiblePlacement() };
-  const at = indexBehindCutContents(selected, elements, groups);
-  return { cut: selected, ...(at === null ? {} : { at }) };
+  const cut = selected?.type === "frame" ? planStudioBg3dCutPlacement(selected, elements, groups) : undefined;
+  return cut ?? { placement: visiblePlacement() };
 }
 
 /** 찍은 그림의 새 레이어. `insertion`이 없으면 페이지 가운데에 놓는다. */
@@ -78,7 +92,10 @@ export function placeStudioBg3dImage(
 ): PlacedStudioBg3dImage {
   const image = createCanvasImageElement({ ...page, sourceWidth: source.width, sourceHeight: source.height, placement: insertion?.placement });
   if (!insertion) return image;
-  if (insertion.cut) return coverCut(image, source, insertion.cut, elements);
+  if (insertion.cut) {
+    const placed = coverCut(image, source, insertion.cut, elements);
+    return insertion.bindToCut ? { ...placed, frameClipId: insertion.cut.id } : placed;
+  }
   // 레이어를 만드는 쪽은 그림과 같은 비율만 받는다. 세로로 긴 그림은 폭을 반올림한 만큼 높이가 어긋난다.
   return { ...image, height: Math.max(1, Math.round((image.width * source.height) / source.width)) };
 }
@@ -92,4 +109,11 @@ export function describeStudioBg3dInsertion(insertion: StudioBg3dInsertion | und
     ? say("고른 컷에 맞춰 넣었어요. 컷 안의 그림과 말풍선은 그 앞에 보여요.", "Fitted to the selected cut, behind its art and balloons.")
     : say("고른 컷에 맞춰 맨 앞에 넣었어요. 가려진 것이 있으면 레이어 목록에서 순서를 바꿔 주세요.",
       "Fitted to the selected cut, in front of everything. Reorder it in the layer list if it hides something.");
+}
+
+export function describeStudioBg3dCutCopy(appended: boolean, linked: boolean) {
+  const panel = appended
+    ? say("원래 컷은 두고 다음 컷에 장면을 추가했어요.", "Added the scene to a new panel and kept the original.")
+    : say("원래 컷은 두고 고른 빈 컷에 장면을 추가했어요.", "Filled the selected empty panel and kept the original.");
+  return linked ? panel + " " + say("인물 원본은 공유하고 배치는 따로 저장했어요.", "Linked characters have separate placements.") : panel;
 }

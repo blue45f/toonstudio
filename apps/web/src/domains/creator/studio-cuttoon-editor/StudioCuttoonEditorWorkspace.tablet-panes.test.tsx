@@ -46,7 +46,13 @@ vi.mock("../StudioWorkspaceArrangementToolbar", () => ({ StudioWorkspaceArrangem
 vi.mock("../editor-client/studio-left-tool-rail-client", () => ({ createStudioLeftToolRailRuntime: () => ({ update: vi.fn() }) }));
 vi.mock("./StudioCuttoonEditorCanvasColumn", () => ({ StudioCuttoonEditorCanvasColumn: () => null }));
 vi.mock("./StudioCuttoonEditorPanels", () => ({ StudioCuttoonEditorPanels: () => null }));
-vi.mock("./StudioCuttoonEditorSessionDialogs", () => ({ StudioCuttoonEditorSessionDialogs: () => null }));
+const sessionDialogsSpy = vi.hoisted(() => ({ render: vi.fn() }));
+vi.mock("./StudioCuttoonEditorSessionDialogs", () => ({
+  StudioCuttoonEditorSessionDialogs: () => {
+    sessionDialogsSpy.render();
+    return <div data-testid="session-dialogs" />;
+  },
+}));
 vi.mock("./StudioCommandSearchStandby", () => ({ StudioCommandSearchStandby: () => null }));
 vi.mock("./StudioUndoNotice", () => ({ default: () => null }));
 
@@ -96,7 +102,7 @@ const openSheet = () => screen.getByRole("status").textContent;
 const pages = () => screen.findByTestId("pages");
 const inspector = () => screen.findByTestId("inspector");
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); revealedFrom.mockClear(); openInspectorRoute.mockClear(); resetStudioInspectorFocusForTest(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); revealedFrom.mockClear(); openInspectorRoute.mockClear(); sessionDialogsSpy.render.mockClear(); resetStudioInspectorFocusForTest(); });
 
 describe("작업면이 페이지·속성 칸을 그리는 방식", () => {
   it.each([[768, 1024], [820, 1180], [1023, 768]])("간결한 화면의 태블릿 %i×%i는 두 칸을 시트가 아니라 옆 칸으로 그린다", async (width, height) => {
@@ -276,5 +282,28 @@ describe("레이어 단추", () => {
     expect((await inspector()).dataset).toMatchObject({ open: "true", tab: "layers" });
     expect((await pages()).dataset.open).toBe("false");
     expect(layers().getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("필터·레이어 떼기 대화상자 지연 마운트", () => {
+  it("세션이 닫힌 초기 진입에는 대화상자 청크를 마운트하지 않고 열릴 때만 마운트한다", async () => {
+    setScreen(1280, 800);
+    const closedSession = {
+      isMobile: false, mobileSheet: null, setMobileSheet: vi.fn(), modalMobileSheet: null,
+      studioRootRef: { current: null }, visibleLeftPanelOpen: true, visibleRightPanelOpen: true,
+      studioOptionsBarsDrawModel: { libraryDockOpen: false },
+      studioMobileEditingDockHandlers: dock,
+      studioFilterPreparationBusy: false,
+      studioFilterSession: null,
+      studioLayerLiftUi: { open: false },
+    } as unknown as StudioCuttoonEditorViewSession;
+    const view = render(<StudioCuttoonEditorWorkspace {...closedSession} />);
+    await pages();
+    expect(sessionDialogsSpy.render).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("session-dialogs")).toBeNull();
+
+    view.rerender(<StudioCuttoonEditorWorkspace {...{ ...closedSession, studioFilterPreparationBusy: true }} />);
+    expect(await screen.findByTestId("session-dialogs")).toBeTruthy();
+    expect(sessionDialogsSpy.render).toHaveBeenCalled();
   });
 });

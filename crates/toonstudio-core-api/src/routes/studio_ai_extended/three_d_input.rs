@@ -490,7 +490,9 @@ pub(super) fn validate_create_input(
         }
     };
     let max_agg_b64 = (STUDIO_3D_INLINE_INPUT_MAX_BYTES * 4).div_ceil(3) + 128;
-    if total_b64_chars > max_agg_b64 {
+    // 패딩 허용치가 실제 파일 크기 예산을 늘리지 않도록 디코딩한 바이트도 합산한다.
+    let total_bytes: usize = images.iter().chain(model.iter()).map(|item| item.bytes.len()).sum();
+    if total_b64_chars > max_agg_b64 || total_bytes > STUDIO_3D_INLINE_INPUT_MAX_BYTES {
         return Err(ApiError::bad_request(
             "3D inline input exceeds the 10MB request budget. Use object storage for larger assets.",
         ));
@@ -525,6 +527,10 @@ pub(super) fn validate_create_input(
     }
 
     let provider_id = resolve_provider_id(opt_provider, provider_api_key);
+    if provider_id == VARCO_3D_PROVIDER_ID {
+        super::three_d_model_views::validate_model_views(mode, &images, &options)
+            .map_err(ApiError::bad_request)?;
+    }
     let (def_model, def_tier) = provider_defaults(provider_id);
     let trimmed_tier = options
         .get("tier")
@@ -555,7 +561,17 @@ pub(super) fn validate_create_input(
         return Err(ApiError::bad_request("3D 생성 요청 요약이 유효하지 않아요."));
     }
     let summary_val = serde_json::to_value(&summary).unwrap_or(Value::Null);
-    let canon = serde_json::to_string(&canonicalize_value(&summary_val)).unwrap_or_default();
+    // 같은 이미지도 촬영 방향과 API 종류가 다르면 다른 유료 작업이다.
+    let identity = if provider_id == VARCO_3D_PROVIDER_ID {
+        serde_json::json!({
+            "summary": summary_val,
+            "surface": options.get("surface").and_then(Value::as_str).unwrap_or("nc-openapi"),
+            "views": images.iter().map(|image| image.label.as_deref()).collect::<Vec<_>>(),
+        })
+    } else {
+        summary_val
+    };
+    let canon = serde_json::to_string(&canonicalize_value(&identity)).unwrap_or_default();
     let request_hash = sha256_hex(canon.as_bytes());
     let req_id_digest = sha256_hex(format!("{user_id}\0{idempotency_key}").as_bytes());
     let request_id = format!("studio-3d-{}", &req_id_digest[..24]);

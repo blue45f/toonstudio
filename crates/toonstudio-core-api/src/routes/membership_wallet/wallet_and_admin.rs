@@ -277,6 +277,27 @@ pub(in crate::routes) fn grant_fortune_use(
     mode: &str,
     now_ms: u64,
 ) -> Result<(), ApiError> {
+    if state.uses_pg17_direct("membership-wallet") {
+        let Some(uid) = ctx
+            .auth_user
+            .as_ref()
+            .map(|u| u.user_id.as_str())
+            .filter(|id| !id.trim().is_empty() && !id.contains('\0'))
+        else {
+            return Ok(());
+        };
+        if let Some(pool) = state.pg_rw.as_deref() {
+            let _ = crate::pg_rw::membership_wallet::rewards::grant_activity_points(
+                pool,
+                uid,
+                "fortune.used",
+                &random_uuid_v4(),
+                Some(&json!({ "mode": mode })),
+                false,
+            );
+        }
+        return Ok(());
+    }
     let Some(actor) = state.domain_actor(ctx)? else {
         return Ok(());
     };

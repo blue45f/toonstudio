@@ -63,6 +63,8 @@ export interface CharacterPoseDocumentV3 {
     readonly rotation: CharacterQuaternion;
   };
   readonly bones: Readonly<Record<string, CharacterQuaternion>>;
+  /** 전신 포즈가 정한 손. 직접 조형한 손은 다음 프리셋에서도 유지한다. */
+  readonly presetHands?: readonly ("left" | "right")[];
   readonly confidence: {
     readonly overall: number;
     readonly regions: Readonly<Partial<Record<CharacterPoseRegion, number>>>;
@@ -88,9 +90,20 @@ export class CharacterPoseV3Error extends Error {
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,255}$/u;
 const HASH = /^[a-f0-9]{8,128}$/iu;
-const REGIONS: readonly CharacterPoseRegion[] = [
-  "head", "torso", "left-arm", "right-arm", "left-leg", "right-leg", "left-hand", "right-hand",
-];
+const REGION_SET: Readonly<Record<CharacterPoseRegion, true>> = Object.freeze({
+  head: true,
+  torso: true,
+  "left-arm": true,
+  "right-arm": true,
+  "left-leg": true,
+  "right-leg": true,
+  "left-hand": true,
+  "right-hand": true,
+});
+
+function isPoseRegion(value: string): value is CharacterPoseRegion {
+  return Object.hasOwn(REGION_SET, value);
+}
 
 function finiteTuple(value: readonly number[], length: number): boolean {
   return value.length === length && value.every(Number.isFinite);
@@ -104,6 +117,44 @@ function assertId(value: string, field: string): void {
   if (!ID.test(value)) throw new CharacterPoseV3Error("CHARACTER_POSE_ID_INVALID", `${field} 형식이 올바르지 않아요.`);
 }
 
+function freezeVector3(value: CharacterVector3): CharacterVector3 {
+  return Object.freeze([value[0], value[1], value[2]]);
+}
+
+function freezeQuaternion(value: CharacterQuaternion): CharacterQuaternion {
+  return Object.freeze([value[0], value[1], value[2], value[3]]);
+}
+
+function freezeBones(
+  bones: Readonly<Record<string, CharacterQuaternion>>,
+): Readonly<Record<string, CharacterQuaternion>> {
+  return Object.freeze(Object.fromEntries(
+    Object.entries(bones).map(([bone, value]) => [bone, freezeQuaternion(value)]),
+  ));
+}
+
+function freezeLegacySource(legacy: CharacterPoseCandidateV2): CharacterPoseCandidateV2 {
+  return Object.freeze({
+    ...legacy,
+    root: Object.freeze({
+      ...legacy.root,
+      position: freezeVector3(legacy.root.position),
+      rotation: freezeQuaternion(legacy.root.rotation),
+    }),
+    bones: freezeBones(legacy.bones),
+    confidence: Object.freeze({
+      overall: legacy.confidence.overall,
+      regions: Object.freeze({ ...legacy.confidence.regions }),
+      joints: Object.freeze({ ...legacy.confidence.joints }),
+    }),
+    contacts: Object.freeze(legacy.contacts.map((contact) => Object.freeze({
+      ...contact,
+      target: freezeVector3(contact.target),
+    }))),
+    warnings: Object.freeze([...legacy.warnings]),
+  });
+}
+
 export function validateCharacterPoseDocumentV3(
   input: CharacterPoseDocumentV3,
 ): CharacterPoseDocumentV3 {
@@ -111,6 +162,11 @@ export function validateCharacterPoseDocumentV3(
     throw new CharacterPoseV3Error("CHARACTER_POSE_VERSION_UNSUPPORTED", "지원하지 않는 Pose 문서 버전이에요.");
   }
   assertId(input.poseId, "poseId");
+  const { presetHands } = input;
+  if (presetHands !== undefined && (!Array.isArray(presetHands) || presetHands.length > 2
+    || new Set(presetHands).size !== presetHands.length || Array.from(presetHands).some(side => side !== "left" && side !== "right"))) {
+    throw new CharacterPoseV3Error("CHARACTER_POSE_HANDS_INVALID", "포즈에 맞출 손을 확인해 주세요.");
+  }
   if (!Number.isSafeInteger(input.generationId) || input.generationId < 0) {
     throw new CharacterPoseV3Error("CHARACTER_POSE_GENERATION_INVALID", "Pose generationId가 올바르지 않아요.");
   }
@@ -121,7 +177,7 @@ export function validateCharacterPoseDocumentV3(
     throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", "전체 신뢰도는 0~1이어야 해요.");
   }
   for (const [region, value] of Object.entries(input.confidence.regions)) {
-    if (!REGIONS.includes(region as CharacterPoseRegion) || !bounded01(Number(value))) {
+    if (!isPoseRegion(region) || !bounded01(Number(value))) {
       throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", "영역 신뢰도가 올바르지 않아요.");
     }
   }
@@ -138,7 +194,7 @@ export function validateCharacterPoseDocumentV3(
     }
   }
   for (const [region, value] of Object.entries(input.regionWeights)) {
-    if (!REGIONS.includes(region as CharacterPoseRegion) || !bounded01(Number(value))) {
+    if (!isPoseRegion(region) || !bounded01(Number(value))) {
       throw new CharacterPoseV3Error("CHARACTER_POSE_REGION_WEIGHT_INVALID", "영역 가중치는 0~1이어야 해요.");
     }
   }
@@ -157,6 +213,9 @@ export function validateCharacterPoseDocumentV3(
     if (effector.rotation && !finiteTuple(effector.rotation, 4)) {
       throw new CharacterPoseV3Error("CHARACTER_POSE_EFFECTOR_INVALID", `${effector.id} 회전이 올바르지 않아요.`);
     }
+    if (effector.poleTarget && !finiteTuple(effector.poleTarget, 3)) {
+      throw new CharacterPoseV3Error("CHARACTER_POSE_EFFECTOR_INVALID", `${effector.id} Pole Target이 올바르지 않아요.`);
+    }
   }
   for (const contact of input.contacts) {
     acceptUnique(contact.id);
@@ -164,6 +223,9 @@ export function validateCharacterPoseDocumentV3(
     if (!finiteTuple(contact.target, 3) || !bounded01(contact.weight)
       || !Number.isFinite(contact.tolerance) || contact.tolerance < 0) {
       throw new CharacterPoseV3Error("CHARACTER_POSE_CONTACT_INVALID", `${contact.id} 접점이 올바르지 않아요.`);
+    }
+    if (contact.normal && !finiteTuple(contact.normal, 3)) {
+      throw new CharacterPoseV3Error("CHARACTER_POSE_CONTACT_INVALID", `${contact.id} 법선이 올바르지 않아요.`);
     }
   }
   for (const controller of input.fixedControllers) {
@@ -185,15 +247,29 @@ export function validateCharacterPoseDocumentV3(
   }
   return Object.freeze({
     ...input,
-    root: Object.freeze({ ...input.root }),
-    bones: Object.freeze({ ...input.bones }),
+    root: Object.freeze({
+      ...input.root,
+      position: freezeVector3(input.root.position),
+      rotation: freezeQuaternion(input.root.rotation),
+    }),
+    bones: freezeBones(input.bones),
+    ...(presetHands ? { presetHands: Object.freeze([...presetHands]) } : {}),
     confidence: Object.freeze({
       overall: input.confidence.overall,
       regions: Object.freeze({ ...input.confidence.regions }),
       joints: Object.freeze({ ...input.confidence.joints }),
     }),
-    effectors: Object.freeze(input.effectors.map((item) => Object.freeze({ ...item }))),
-    contacts: Object.freeze(input.contacts.map((item) => Object.freeze({ ...item }))),
+    effectors: Object.freeze(input.effectors.map((item) => Object.freeze({
+      ...item,
+      target: freezeVector3(item.target),
+      ...(item.rotation ? { rotation: freezeQuaternion(item.rotation) } : {}),
+      ...(item.poleTarget ? { poleTarget: freezeVector3(item.poleTarget) } : {}),
+    }))),
+    contacts: Object.freeze(input.contacts.map((item) => Object.freeze({
+      ...item,
+      target: freezeVector3(item.target),
+      ...(item.normal ? { normal: freezeVector3(item.normal) } : {}),
+    }))),
     fixedControllers: Object.freeze(input.fixedControllers.map((item) => Object.freeze({ ...item }))),
     regionWeights: Object.freeze({ ...input.regionWeights }),
     stylization: Object.freeze({ ...input.stylization }),
@@ -203,5 +279,6 @@ export function validateCharacterPoseDocumentV3(
       inputHash: input.solveReceipt.inputHash.toLowerCase(),
       warnings: Object.freeze([...input.solveReceipt.warnings]),
     }) : null,
+    ...(input.legacySource ? { legacySource: freezeLegacySource(input.legacySource) } : {}),
   });
 }

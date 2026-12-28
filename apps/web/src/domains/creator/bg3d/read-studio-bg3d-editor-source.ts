@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 
 const baseDir = import.meta.dirname ?? dirname(fileURLToPath(import.meta.url));
 
-/** Concatenate the BG3D editor split so source-scan tests can follow moved tokens. */
+export const studioBg3dInsertSignature = 'async function handleInsert(copy: StudioBg3dEditorHostBag["cutCopy"] = null)';
+
+/** 여러 파일로 나뉜 편집기의 호출 순서를 검사한다. */
 export function readStudioBg3dEditorSource(): string {
   return [
     "./StudioBackground3DTypes.ts",

@@ -3,6 +3,14 @@
     "pull_request": {
       "branches": [
         "main"
+      ],
+      "paths-ignore": [
+        "docs/**",
+        "**/*.md",
+        "openwiki/**",
+        "artifacts/**",
+        ".agents/**",
+        ".opencode/**"
       ]
     },
     "manual": true
@@ -61,6 +69,7 @@
         ".github/workflows/full-test-diagnostic.yml",
         "scripts/ci-failure-analytics.mjs",
         "scripts/ci-failure-analytics.test.mjs",
+        "scripts/lib/ci-failure-report-markdown.mjs",
         ".github/ci/full-test-diagnostic.suites.json",
         ".github/ci/select.mjs",
         ".github/actions/setup-toonstudio/action.yml"

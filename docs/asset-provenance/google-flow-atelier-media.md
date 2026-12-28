@@ -407,3 +407,39 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
   - 3D 주얼 아이콘 12종: `brush.webp` (`423ff49208a1c6d1`, `29,666` B), `poser.webp` (`a26a49ef4662c9ac`, `28,372` B), `sculpt.webp` (`2d0654918bf9b3c8`, `26,688` B), `convert.webp` (`80bb53be9649dfd5`, `42,708` B), `spatial.webp` (`dcd12787c0fd0a4d`, `38,400` B), `templates.webp` (`864fb00d42ce68d3`, `35,658` B), `mcp.webp` (`30199e8508112870`, `54,618` B), `promo.webp` (`6462e0250e59298d`, `56,528` B), `wallet.webp` (`1fe1f015c560cd33`, `51,066` B), `messages.webp` (`88e25a1e9c800159`, `38,658` B), `workflow.webp` (`f4514b39cb7a2690`, `29,822` B), `market.webp` (`24776df91a0bb160`, `62,462` B)
   - 채광 아틀리에 히어로 12종: `brush-lab-pigment-atelier-hero.webp` (`71dfb79c64da6a17`, `97,356` B), `character-convert-prism-atelier-hero.webp` (`a980c5d45a1b8893`, `110,212` B), `character-sculpt-bust-atelier-hero.webp` (`862be5f3c94549c2`, `109,126` B), `poser-lighting-rig-atelier-hero.webp` (`46e355bbf1317d88`, `102,388` B), `story-tools-pacing-atelier-hero.webp` (`ad1f16956675bba7`, `73,086` B), `spatial-reader-stage-atelier-hero.webp` (`3eac9d6a8eb79172`, `78,684` B), `studio-asset-drawer-atelier-hero.webp` (`fbc9a4c742cd46e2`, `105,800` B), `studio-templates-desk-atelier-hero.webp` (`0f770e1134321b29`, `92,354` B), `mcp-automation-relay-atelier-hero.webp` (`3f1eccd192a2f5b4`, `112,402` B), `studio-promo-screening-atelier-hero.webp` (`bd111a971c9f8abb`, `101,176` B), `trace-direction-vellum-atelier-hero.webp` (`ee146f3d5e1b4afc`, `98,144` B), `market-fit-workbench-atelier-hero.webp` (`f8c124998dc4c5e6`, `102,044` B)
   - Gemini Veo 릴·NotebookLM 2세트·자막: `reel-gemini-brush-pigment.mp4` (`a9ac2ae230a3c6f7`, `744,310` B), `reel-gemini-brush-pigment.webp` (`36a34c214dd9f7dc`, `30,062` B), `guide-craft-brush-character-3d.mp3` (`f6fae5bbbcb36548`, `1,440,713` B), `guide-craft-brush-character-3d.vtt` (`3048f9f0fac99f2e`, `873` B), `guide-automation-templates-market.mp3` (`f452d124e0aec152`, `1,440,713` B), `guide-automation-templates-market.vtt` (`230b2f36c67b3f9b`, `865` B), `nbvid-craft-brush-character-3d.mp4` (`674887b857d84ddd`, `2,417,379` B), `nbvid-craft-brush-character-3d-poster.webp` (`808735311c728e00`, `64,758` B), `nbvid-craft-brush-character-3d.vtt` (`2f0915ded51cc6c0`, `610` B), `nbvid-automation-templates-market.mp4` (`9021ac46cb2d3071`, `2,330,419` B), `nbvid-automation-templates-market-poster.webp` (`d85111aea87d5872`, `7,058` B), `nbvid-automation-templates-market.vtt` (`bfd3c589a28d610e`, `585` B), `nbvid-operability-icons.vtt` (`9b4babe81d96e139`, `1,123` B), `nbvid-workflow-3d-collab.vtt` (`c3909a1552339103`, `1,063` B)
+
+### 4.24 Google Vids 10초 미리보기 6종·Lyria 3 연주 배경음 4곡 및 한·영 자막 12종 (`2026-12-26` · `$0` 추가 과금)
+
+- **실측 구독 할당량·생성 경로 (`$0` 유료 초과 과금):** `2026-12-26` Google Vids 전용 구독 세션에서 유료 추가 결제·충전 없이 포함 할당량만 사용했다. 신규 정적 파일 **28개(`6,671,478` B, `6.36 MiB`, 미디어 16파일 고유 SHA-256 `16/16`, 중복·빈 파일 `0건`)**를 마스터링·검수해 정적 카탈로그와 홍보실 브리지에 연결했다.
+  - **영상 엔진 (`Google Vids — Omni (720p, 16:9, 10초, 변형 1개)`):** 실측 할당량 변화 **`10,000초 -> 9,930초`** (`70초` 사용: 최종 채택 6클립 + 권리 안전 점검 1클립 재촬영, 추가 과금 `$0`). 6편을 `960×540` `9.5초` MP4(`5,001,122` B)와 WebP 포스터 6종(`192,736` B)으로 마스터링하고 각 편마다 `.ko.vtt`·`.en.vtt` 자막 12종(`1,608` B, 영문 자막 한글 0자)을 짝지었다.
+  - **배경음 엔진 (`Google Vids — Lyria 3 (30초 • 연주곡)`):** 작업 단계별 연주 배경음 4곡(`30.7초`, MP3 `1,476,012` B, 추가 과금 `$0`)을 생성해 정규화했다.
+- **카탈로그 및 연결 표면 (접힌 `<details>` 6곳 전량 연결):** `apps/web/src/shared/audio/google-vids-atelier-pack.ts`, `apps/web/src/shared/components/GoogleVidsWalkthroughDock.tsx`(`preload="none"` 클릭 마운트 도크), `apps/web/src/domains/creator/promo/PromoGoogleFlowBridge.tsx`(`Google Vids 열기` 외부 링크, MP4 내려받기 안내, 접힌 `promo-google-vids-sample-fold`), `apps/web/src/domains/creator/CreateStartPage.tsx`(`create-vids-walkthrough-fold`), `apps/web/src/domains/legal/WebtoonWorkflowPage.tsx`(`workflow-vids-walkthrough-fold`), `apps/web/src/domains/catalog/GuidePage.tsx`(`guide-vids-walkthrough-fold`), `apps/web/src/domains/legal/CopyrightPage.tsx`(`copyright-vids-walkthrough-fold`), `apps/web/src/domains/creator/scene-3d/PoserLightingVisualStrip.tsx`(`poser-vids-walkthrough-fold`).
+
+| 구성 팩 | 출처·소비 | 수량·크기 | 저장 위치 |
+| --- | --- | --- | --- |
+| 10초 미리보기 MP4 | `Google Vids — Omni (720p, 16:9, 10초, 변형 1개)` (`10,000초 -> 9,930초`, `70초` 사용, `$0`) | `6편` (`960×540`, `5,001,122` B / `4.77 MiB`) | `apps/web/public/brand/google-vids-walkthroughs/` |
+| 미리보기 포스터 WebP | 위 6편 대표 프레임 추출 | `6종` (`960×540`, `192,736` B / `0.18 MiB`) | `apps/web/public/brand/google-vids-walkthroughs/` |
+| 작업 집중 연주 배경음 MP3 | `Google Vids — Lyria 3 (30초 • 연주곡)` (`$0`) | `4곡` (`30.7초`, `1,476,012` B / `1.41 MiB`) | `apps/web/public/audio/google-vids-lyria/` |
+| 한·영 자막 WebVTT | 6편 짝 자막 (`.ko.vtt` 6 + `.en.vtt` 6) | `12종` (`1,608` B) | `apps/web/public/brand/google-vids-walkthroughs/` |
+| **소계 · 합계** | 미디어 16파일 소계 `6,669,870` B + 자막 12종 `1,608` B | **총 28파일 (`6,671,478` B / `6.36 MiB`)** | 위 2개 디렉터리 |
+
+- **미디어 16파일 전량 SHA-256 (`16/16` 고유 확인):**
+
+| 파일명 | 크기 (B) | SHA-256 |
+| --- | --- | --- |
+| `vids-quickstart-draw.mp4` | `859,508` | `cc3fef3c2b1ca1ab67453c6e7d9b53a785cb3465e7950477fa58072ea2dcedc0` |
+| `vids-quickstart-draw.webp` | `22,438` | `9f991de72115ea9b4c48baec48916727cfad9eae742b5fbdbb686149a6c80a89` |
+| `vids-workflow-5steps.mp4` | `766,865` | `bbdac7f4e28a079c87468f82dc01ee8541cb26ae61d4b05982d897c695c37d83` |
+| `vids-workflow-5steps.webp` | `32,334` | `84026825dfed99d97097dfc1e818c50f0fe8de5f9968038c9de459d409a9f362` |
+| `vids-export-3choices.mp4` | `858,595` | `0b9b963483f09c55b4840a6be8c3fc62355e647b04c659bb1791cf7f88e73bbd` |
+| `vids-export-3choices.webp` | `39,562` | `9f95e3c785d3270de6ed0a2e408a6382e3cbdd3433cc0566f88e91aea72ae71e` |
+| `vids-rights-safe-check.mp4` | `757,412` | `f2ce30bd9fab39d7d3e1202110334cb8ebdb831c54df2e122544915f6ff4f839` |
+| `vids-rights-safe-check.webp` | `24,844` | `42222b01386edc819b586a7b442eba202a04e3264447a02beaf57fcb3eb3ee33` |
+| `vids-3d-pose-to-ink.mp4` | `849,382` | `971199d46ee72048c8d8cfc4e3a8ec52b69c59f5deac4b0d3604cbd20a6f1169` |
+| `vids-3d-pose-to-ink.webp` | `35,242` | `717e50cbf8da1979f61a3f0ed01bbc8e3c679454610677812999d7e879ed38e2` |
+| `vids-promo-trailer-cut.mp4` | `909,360` | `a4f212d285cfbd33ac1d8126edcd4f8cbd962c81bbf7c01754408074a1a9ee67` |
+| `vids-promo-trailer-cut.webp` | `38,316` | `992ee0e140a08d4f52cea674c8ef5288b5d83a209b64e45ceb62ab6d7a7292ea` |
+| `lyria-morning-ink-sketch.mp3` | `369,075` | `a81c040f97f88a0dcbaa82e8e810d86ce966bd547b423a5e1b9b7bdef4363e66` |
+| `lyria-celadon-3d-atelier.mp3` | `369,075` | `308a37e91f366dd248fd2e8699e990e2395439a26c0f7590748439ade79baabe` |
+| `lyria-manuscript-proof-calm.mp3` | `369,075` | `7b4a94d6efca369b9a7d974d0325083ab1a3ebef780bfec4c83a89d8cdc5fdc9` |
+| `lyria-trailer-opening-pulse.mp3` | `368,787` | `adb9b449cc06ecbeb84bb62be0edb6ec3fc01f75b7b90945bb9ea16eeaadb115` |

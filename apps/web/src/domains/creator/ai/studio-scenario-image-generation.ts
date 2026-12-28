@@ -62,7 +62,7 @@ function describeContinuityStates(states: NonNullable<ScenarioPreviewItem["conti
     .join(", ");
 }
 
-function reviewedCutPrompt(panel: ScenarioPreviewItem, characterContext: string, direction: string): string {
+function scenarioContinuityAnchors(panel: ScenarioPreviewItem): string {
   const beat = panel.continuity;
   const anchors = [
     ["등장인물", beat?.characterNames?.filter(Boolean).join(", ")],
@@ -71,10 +71,31 @@ function reviewedCutPrompt(panel: ScenarioPreviewItem, characterContext: string,
     ["의상", describeContinuityStates(beat?.costumes)],
     ["소품", describeContinuityStates(beat?.props)],
   ].filter(([, value]) => value?.trim()).map(([label, value]) => `${label}: ${value}`).join("\n");
+  return anchors ? `[이 컷의 연속성]\n${anchors}` : "";
+}
+
+function reviewedCutPrompt(panel: ScenarioPreviewItem, characterContext: string, direction: string): string {
+  const continuity = scenarioContinuityAnchors(panel);
   return [
     characterContext && `[캐릭터 바이블 — [고정] 설정 유지]\n${characterContext}`,
-    panel.imagePrompt, anchors && `[이 컷의 연속성]\n${anchors}`, direction,
+    panel.imagePrompt, continuity, direction,
   ].filter(value => value.trim()).join("\n\n");
+}
+
+function freeCutPrompt(
+  panel: ScenarioPreviewItem,
+  characterDescription: string,
+  characterContext: string,
+  direction: string,
+): string {
+  const continuity = scenarioContinuityAnchors(panel);
+  const characterSection = characterContext
+    ? `[캐릭터 바이블 — [고정] 설정 유지]\n${characterContext}`
+    : "";
+  // 무료 이미지 모델은 앞부분을 가장 잘 따르고 긴 설명은 잘리므로, 이 컷의 장면을 맨 앞에 둔다.
+  return [panel.imagePrompt, continuity, characterDescription, direction, characterSection]
+    .filter((value) => value.trim().length > 0)
+    .join("\n\n");
 }
 
 /** StudioPage's scenario preview state — the reviewed scenes the image executors fill in. */
@@ -312,6 +333,29 @@ export function createStudioScenarioImageGenerationExecutors(
       const freeClient = useFreeImage ? await loadFreeImageClient() : null;
       if (!isCurrent()) return;
       onStarted?.();
+      const batchTranslationCache = new Map<string, string>();
+      let batchChatAttempted = false;
+      if (
+        freeClient
+        && tasks.length > 1
+        && typeof freeClient.translateFreeImageBatchPrompts === "function"
+      ) {
+        const preloopPrompts = tasks
+          .map((task) => {
+            const panel = snapshot.items[task.index];
+            if (!panel || snapshot.comicContext || panel.worldPlaceSnapshot) return "";
+            return freeCutPrompt(panel, snapshot.characterDescription, characterContext, task.promptDirective);
+          })
+          .filter((prompt) => /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(prompt));
+        if (preloopPrompts.length > 0) {
+          batchChatAttempted = true;
+          const translated = await freeClient.translateFreeImageBatchPrompts(preloopPrompts, controller.signal);
+          if (!isCurrent() || controller.signal.aborted || scenarioCancelRef.current) return;
+          for (const [source, target] of translated) {
+            batchTranslationCache.set(source, target);
+          }
+        }
+      }
       for (let taskIndex = 0; taskIndex < tasks.length; taskIndex++) {
         if (scenarioCancelRef.current || controller.signal.aborted || !isCurrent()) break;
         const task = tasks[taskIndex];
@@ -347,16 +391,22 @@ export function createStudioScenarioImageGenerationExecutors(
           ? roleReferences.some((reference) => reference.role === "character")
           : scenarioImageReferenceResolution.hasCharacterReference || usesPreviewReference;
         const usesReference = usesRoleReferences || usesPreviewReference;
-        // 무료 이미지 모델은 앞부분을 가장 잘 따르고 긴 설명은 잘리므로, 이 컷의 장면을 맨 앞에 둔다.
         const requestPrompt = useFreeImage
-          ? [prepared.panel.imagePrompt, snapshot.characterDescription, task.promptDirective, characterContext]
-              .filter((value) => value.trim().length > 0)
-              .join("\n\n")
+          ? freeCutPrompt(prepared.panel, snapshot.characterDescription, characterContext, task.promptDirective)
           : hasCharacterAnchor
             ? reviewedImagePrompt
             : [snapshot.characterDescription, reviewedImagePrompt]
                 .filter((value) => value.trim().length > 0)
                 .join(", ");
+        const batchTranslationOptions = useFreeImage && tasks.length > 1
+          ? {
+              translationCache: batchTranslationCache,
+              skipTranslation: batchChatAttempted,
+            }
+          : {};
+        if (useFreeImage && tasks.length > 1 && /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(requestPrompt)) {
+          batchChatAttempted = true;
+        }
         const trackedReferenceAssetIds = useFreeImage
           ? roleReferences.map((reference) => reference.referenceId)
           : [
@@ -395,9 +445,14 @@ export function createStudioScenarioImageGenerationExecutors(
             signal: controller.signal,
             maxReferences: freeImageReferences.maxReferences,
             maxEdge: freeImageReferences.maxEdge, requireAllReferences: preserveInputs,
+            ...batchTranslationOptions,
           });
         } else if (freeClient) {
-          imageResult = await freeClient.generateFreeServerBackgroundImage(requestPrompt, { signal: controller.signal, preservePrompt: preserveInputs });
+          imageResult = await freeClient.generateFreeServerBackgroundImage(requestPrompt, {
+            signal: controller.signal,
+            preservePrompt: preserveInputs,
+            ...batchTranslationOptions,
+          });
         } else if (usesRoleReferences) {
           imageResult = await generateImageWithRoleReferences(
             aiSettings,
@@ -573,9 +628,7 @@ export function createStudioScenarioImageGenerationExecutors(
         : scenarioImageReferenceResolution.hasCharacterReference || usesPreviewReference;
       const usesReference = usesRoleReferences || usesPreviewReference;
       const requestPrompt = useFreeImage
-        ? [prepared.panel.imagePrompt, snapshot.characterDescription, defaultRecipe.promptDirective, characterContext]
-            .filter((value) => value.trim().length > 0)
-            .join("\n\n")
+        ? freeCutPrompt(prepared.panel, snapshot.characterDescription, characterContext, defaultRecipe.promptDirective)
         : hasCharacterAnchor
           ? reviewedImagePrompt
           : [snapshot.characterDescription, reviewedImagePrompt]

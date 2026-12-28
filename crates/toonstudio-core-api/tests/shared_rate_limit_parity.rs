@@ -1,11 +1,13 @@
 use bytes::Bytes;
 use serde_json::{json, Value};
-use toonstudio_core_api::crypto::{hex_encode, sha256_hex};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use toonstudio_core_api::crypto::{hex_encode, Sha256Hasher};
 use toonstudio_core_api::http_types::{parse_request_target, HttpMethod, HttpRequest, ResponseBody};
 use toonstudio_core_api::routes::shared_rate_limit::{
-    bucket_key, extract_raw_pathname, policy_for, RateLimitDecision, RateLimitGroup,
-    RateLimitPolicy, SharedRateLimiter, DEFAULT_MAXIMUM_BUCKETS, RATE_LIMITED_CODE,
-    RATE_LIMITED_MESSAGE, WINDOW_MS,
+    bucket_key, bucket_key_for_ip, extract_raw_pathname, policy_for, RateLimitDecision,
+    RateLimitGroup, RateLimitPolicy, SharedRateLimiter, DEFAULT_MAXIMUM_BUCKETS,
+    IDENTITY_KIND_IPV4, IDENTITY_KIND_IPV6, IDENTITY_KIND_RAW_CLIENT, IDENTITY_KIND_UNKNOWN,
+    IDENTITY_KIND_USER, RATE_LIMITED_CODE, RATE_LIMITED_MESSAGE, WINDOW_MS,
 };
 
 fn build_request(method: &str, raw_target: &str, headers: Vec<(&str, &str)>) -> HttpRequest {
@@ -39,8 +41,16 @@ fn body_json(res: &toonstudio_core_api::http_types::HttpResponse) -> Value {
     }
 }
 
+fn expected_framed_sha256_hex(group: RateLimitGroup, kind: u8, payload: &[u8]) -> String {
+    let mut hasher = Sha256Hasher::new();
+    hasher.update(&[group.tag(), kind]);
+    hasher.update(&(payload.len() as u64).to_be_bytes());
+    hasher.update(payload);
+    hex_encode(&hasher.finalize())
+}
+
 #[test]
-fn constants_and_bucket_key_match_sha256_hex_contract() {
+fn constants_and_bucket_key_match_length_delimited_binary_sha256_contract() {
     assert_eq!(WINDOW_MS, 60_000);
     assert_eq!(DEFAULT_MAXIMUM_BUCKETS, 20_000);
 
@@ -48,25 +58,84 @@ fn constants_and_bucket_key_match_sha256_hex_contract() {
     assert_eq!(std::mem::size_of_val(&user_key), 32);
     assert_eq!(
         hex_encode(&user_key),
-        sha256_hex(b"write\0user:creator-a")
+        expected_framed_sha256_hex(RateLimitGroup::Write, IDENTITY_KIND_USER, b"creator-a")
+    );
+    assert_eq!(
+        user_key,
+        bucket_key_for_ip(
+            RateLimitGroup::Write,
+            Some("creator-a"),
+            Some(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 9))),
+        )
     );
 
     let ip_key = bucket_key(RateLimitGroup::GuestToken, None, Some("203.0.113.9"));
+    let ip_v6_mapped = bucket_key(RateLimitGroup::GuestToken, None, Some("::ffff:203.0.113.9"));
+    let ip_direct = bucket_key_for_ip(
+        RateLimitGroup::GuestToken,
+        None,
+        Some(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 9))),
+    );
+    assert_eq!(ip_key, ip_v6_mapped);
+    assert_eq!(ip_key, ip_direct);
     assert_eq!(
         hex_encode(&ip_key),
-        sha256_hex(b"guest-token\0ip:203.0.113.9")
+        expected_framed_sha256_hex(
+            RateLimitGroup::GuestToken,
+            IDENTITY_KIND_IPV4,
+            &[203, 0, 113, 9],
+        )
+    );
+
+    let v6_addr = Ipv6Addr::new(0x2001, 0x0db8, 0, 0, 0, 0, 0, 1);
+    let v6_key = bucket_key(RateLimitGroup::Read, None, Some("2001:db8::1"));
+    assert_eq!(
+        v6_key,
+        bucket_key_for_ip(RateLimitGroup::Read, None, Some(IpAddr::V6(v6_addr)))
+    );
+    assert_eq!(
+        hex_encode(&v6_key),
+        expected_framed_sha256_hex(RateLimitGroup::Read, IDENTITY_KIND_IPV6, &v6_addr.octets())
     );
 
     let empty_user_fallback = bucket_key(RateLimitGroup::Read, Some(""), None);
     assert_eq!(
         hex_encode(&empty_user_fallback),
-        sha256_hex(b"read\0ip:unknown")
+        expected_framed_sha256_hex(RateLimitGroup::Read, IDENTITY_KIND_UNKNOWN, &[])
     );
 
     let empty_ip_fallback = bucket_key(RateLimitGroup::StudioEcosystem, None, Some(""));
     assert_eq!(
         hex_encode(&empty_ip_fallback),
-        sha256_hex(b"studio-ecosystem\0ip:unknown")
+        expected_framed_sha256_hex(RateLimitGroup::StudioEcosystem, IDENTITY_KIND_UNKNOWN, &[])
+    );
+
+    let non_ip_raw = bucket_key(RateLimitGroup::Write, None, Some("edge-opaque-token"));
+    assert_eq!(
+        hex_encode(&non_ip_raw),
+        expected_framed_sha256_hex(
+            RateLimitGroup::Write,
+            IDENTITY_KIND_RAW_CLIENT,
+            b"edge-opaque-token",
+        )
+    );
+
+    // 길이 구분 프레이밍 충돌 방지: 사용자 "a:b", "ip:203.0.113.9", 그룹/IP 경계 교차 금지
+    assert_ne!(
+        bucket_key(RateLimitGroup::Write, Some("a:b"), None),
+        bucket_key(RateLimitGroup::Read, Some("a:b"), None)
+    );
+    assert_ne!(
+        bucket_key(RateLimitGroup::Write, Some("203.0.113.9"), None),
+        bucket_key(RateLimitGroup::Write, None, Some("203.0.113.9"))
+    );
+    assert_ne!(
+        bucket_key(RateLimitGroup::Read, Some("ip:unknown"), None),
+        bucket_key(RateLimitGroup::Read, None, None)
+    );
+    assert_ne!(
+        bucket_key(RateLimitGroup::Write, Some("a\0b"), None),
+        bucket_key(RateLimitGroup::Write, Some("a"), Some("b"))
     );
 }
 

@@ -5,6 +5,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { StudioAppliedFilterPresentation } from "../filter/StudioAppliedFilterPresentation";
+import { StudioGeneratedModelContext, useStudioGenerated3dHostBridge } from "../ai/studio-generated-3d-product-bridge";
 import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
 import { useManuscriptColorCheck } from "../color/use-manuscript-color-check";
 import { StudioExportedStageContext } from "../export/studio-exported-look";
@@ -32,6 +33,7 @@ import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../re
 import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
+import { mountStudioFocusQuickControlsOwner, type StudioFocusQuickControlsOwnerHandle } from "../studio-shell/studio-focus-quick-controls-bridge";
 import { flushRegisteredStudioPendingStrokeCommits } from "./studio-pending-stroke-commit-flusher";
 import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
@@ -254,16 +256,82 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     () => !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(masterElements, []),
     [s.masterEditMode, s.activePage.hideMaster, masterElements],
   );
-  const colorWorkspaceOwnerKey = useMemo(
+  const pageOwnerKey = useMemo(
     () => JSON.stringify([s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId]),
     [s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId],
   );
+  const modelBridge = useStudioGenerated3dHostBridge(
+    pageOwnerKey, studioAuthUserId ?? null, s.admittedBg3dOpen, !s.masterEditMode && s.currentPageId === activePage.id,
+  );
+  const workColorScopeId = JSON.stringify([s.studioAuthUserId, s.effectiveWorkId ?? s.workId ?? null, s.saveIntentScope]);
+  const selectedBubble = s.selected?.type === "bubble"
+    && (s.marqueeIds.length === 0 || (s.marqueeIds.length === 1 && s.marqueeIds[0] === s.selected.id))
+    ? s.selected
+    : null;
+  const bubbleMutationLocked = Boolean(s.selectedContentMutationLocked || s.timelapseCapturing);
+  const selectedBubbleId = selectedBubble?.id ?? null;
+  const selectedBubbleText = selectedBubble?.text ?? null;
+  const selectedBubbleFontSize = selectedBubble?.fontSize ?? 24;
+  const selectedBubbleTextAlign = selectedBubble?.align ?? "center";
   const colorWorkspaceSelectionKey = useMemo(
     () => JSON.stringify([s.selectedId, s.marqueeIds, s.tool, s.layerMaskPaintActive]),
     [s.selectedId, s.marqueeIds, s.tool, s.layerMaskPaintActive],
   );
   const colorWorkspaceSessionRef = useRef(s);
   useLayoutEffect(() => { colorWorkspaceSessionRef.current = s; });
+  const focusQuickControlsOwnerValue = useMemo(() => ({
+    color: s.color,
+    strokeWidth: s.studioOptionsBarsDrawModel.strokeWidth,
+    setColor: (hex: string) => colorWorkspaceSessionRef.current.studioOptionsBarsHandlers.setColor(hex),
+    setStrokeWidth: (width: number) => colorWorkspaceSessionRef.current.studioOptionsBarsHandlers.setStrokeWidth(width),
+    addBubble: (variant: "speech" | "thought" | "shout") => colorWorkspaceSessionRef.current.addBubble(variant, undefined, true),
+    bubbleInlineState: selectedBubbleId !== null && selectedBubbleText !== null
+      ? {
+        text: selectedBubbleText,
+        fontSize: selectedBubbleFontSize,
+        textAlign: selectedBubbleTextAlign,
+      }
+      : undefined,
+    onChangeBubbleInline: selectedBubbleId !== null && !bubbleMutationLocked
+      ? (patch: { readonly text?: string; readonly fontSize?: number; readonly textAlign?: "left" | "center" | "right" }) => {
+        const cur = colorWorkspaceSessionRef.current;
+        const target = cur.selected?.type === "bubble" && cur.selected.id === selectedBubbleId
+          ? cur.selected
+          : null;
+        if (!target || cur.selectedContentMutationLocked || cur.timelapseCapturing) return;
+        const nextPatch = {
+          ...(patch.text !== undefined ? { text: patch.text } : {}),
+          ...(patch.fontSize !== undefined ? { fontSize: patch.fontSize } : {}),
+          ...(patch.textAlign !== undefined ? { align: patch.textAlign } : {}),
+        };
+        if (Object.keys(nextPatch).length > 0) {
+          cur.patchEl(target.id, nextPatch);
+        }
+      }
+      : undefined,
+  }), [
+    s.color,
+    s.studioOptionsBarsDrawModel.strokeWidth,
+    selectedBubbleId,
+    selectedBubbleText,
+    selectedBubbleFontSize,
+    selectedBubbleTextAlign,
+    bubbleMutationLocked,
+  ]);
+  const focusQuickControlsOwnerLatestRef = useRef(focusQuickControlsOwnerValue);
+  useLayoutEffect(() => { focusQuickControlsOwnerLatestRef.current = focusQuickControlsOwnerValue; });
+  const focusQuickControlsHandleRef = useRef<StudioFocusQuickControlsOwnerHandle | null>(null);
+  useEffect(() => {
+    const handle = mountStudioFocusQuickControlsOwner(focusQuickControlsOwnerLatestRef.current);
+    focusQuickControlsHandleRef.current = handle;
+    return () => {
+      if (focusQuickControlsHandleRef.current === handle) focusQuickControlsHandleRef.current = null;
+      handle.dispose();
+    };
+  }, []);
+  useEffect(() => {
+    focusQuickControlsHandleRef.current?.update(focusQuickControlsOwnerValue);
+  }, [focusQuickControlsOwnerValue]);
   const handleColorWorkspacePinnedChange = useCallback((pinned: boolean) => {
     const cur = colorWorkspaceSessionRef.current;
     cur.studioLeftToolRailHandlers.commitAppSettings({ ...cur.appSettings, general: { ...cur.appSettings.general, colorPanelPinned: pinned } });
@@ -277,7 +345,8 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   }, []);
   const colorPanelPinned = s.appSettings.general.colorPanelPinned === true;
   const colorWorkspaceValue = useMemo(() => ({
-    ownerKey: colorWorkspaceOwnerKey,
+    ownerKey: pageOwnerKey,
+    workId: workColorScopeId,
     selectionKey: colorWorkspaceSelectionKey,
     primary: s.color,
     secondary: s.studioOptionsBarsDrawModel.secondaryColor,
@@ -292,7 +361,8 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     onRequestSample: s.studioInspectorAsideHandlers.requestInspectorColorSample,
     manuscriptColorCheck,
   }), [
-    colorWorkspaceOwnerKey,
+    pageOwnerKey,
+    workColorScopeId,
     colorWorkspaceSelectionKey,
     s.color,
     s.studioOptionsBarsDrawModel.secondaryColor,
@@ -323,6 +393,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       onEditSafetyChange={handleStudioLiveEditSafetyChange}
       onAuthoritativeSaveBarrierChange={handleStudioCrdtAuthoritativeSaveBarrierChange}
     >
+    <StudioGeneratedModelContext.Provider value={modelBridge}>
     <StudioColorWorkspaceProvider value={colorWorkspaceValue}>
     <StudioToolHintPreferencesProvider
       mode={appSettings.general.toolHintMode}
@@ -350,6 +421,13 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       data-studio-device-kind={isMobile ? "mobile" : "desktop"}
       data-studio-editor="true"
       data-studio-app-shell="true"
+      data-studio-ui-preferences-ready={
+        s.uiBooleanPreferencesReady === undefined
+          ? undefined
+          : s.uiBooleanPreferencesReady
+            ? "true"
+            : "false"
+      }
       data-studio-watermark-persistence={watermarkPreferenceSnapshot.state}
       data-studio-history-entry-count={pagesHistory.length}
       data-studio-history-undo-depth={pagesHi}
@@ -563,6 +641,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     ) : null}
     </StudioToolHintPreferencesProvider>
     </StudioColorWorkspaceProvider>
+    </StudioGeneratedModelContext.Provider>
     </StudioLiveCollaborationProvider>
     </StudioScopedWriteAuthorityContext.Provider>
   );

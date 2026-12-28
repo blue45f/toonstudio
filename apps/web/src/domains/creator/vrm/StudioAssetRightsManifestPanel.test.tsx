@@ -115,6 +115,15 @@ describe("StudioAssetRightsManifestPanel", () => {
     expect(screen.getByText("금지")).toBeTruthy();
   });
 
+  it("공통 검토 오류를 존재하지 않는 소재 수로 표시하지 않는다", () => {
+    const result = buildStudioAssetRightsManifest({ workId: "synthetic", usages: [], now: NOW });
+    expect(result.manifest.summary.assetCount).toBe(0);
+    expect(result.manifest.summary.errorCount).toBeGreaterThan(0);
+    render(<StudioAssetRightsManifestPanel result={result} reviewer="" onReviewerChange={vi.fn()} />);
+    expect(screen.getByTestId("asset-rights-summary-pill").textContent).toContain("권리 검토 필요");
+    expect(screen.getByTestId("asset-rights-summary-pill").textContent).not.toContain("확인 필요한 소재");
+  });
+
   it("uses 44px mobile-safe controls and sends a minimal manual attestation", () => {
     const onReviewerChange = vi.fn();
     const onAttestationChange = vi.fn();

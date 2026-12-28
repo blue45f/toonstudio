@@ -57,22 +57,23 @@ describe("실제 결과와 연결된 내보내기 시각 선택", () => {
     expect(configuration.setExportTransparent).not.toHaveBeenCalled();
   });
 
-  it("배율과 타일 설명을 처음에는 접되 실제 선택값·경고는 숨기지 않는다", () => {
+  it("직접 고르기와 타일 설명을 처음에는 접되 실제 선택값·경고는 숨기지 않는다", () => {
     const configuration = props({ canvasWidth: 2000, exportScale: 2, watermark: { ...props().watermark, text: "" } });
     const { container } = render(<StudioExportBasicOptions {...configuration} />);
-    const scale = container.querySelector('[data-studio-export-resolution="true"]');
+    const manual = container.querySelector('[data-studio-export-manual="true"]');
     const extra = container.querySelector('[data-studio-export-output-details="true"]');
-    if (!(scale instanceof HTMLDetailsElement) || !(extra instanceof HTMLDetailsElement)) throw new Error("내보내기 상세 설정 누락");
-    const scaleToggle = scale.querySelector(":scope > summary"), extraToggle = extra.querySelector(":scope > summary");
-    if (!scaleToggle || !extraToggle) throw new Error("내보내기 상세 설정 펼침 누락");
-    expect(scaleToggle.textContent).toContain("이미지 크기 변경");
-    expect(scaleToggle.textContent).toContain("2×");
+    if (!(manual instanceof HTMLDetailsElement) || !(extra instanceof HTMLDetailsElement)) throw new Error("내보내기 상세 설정 누락");
+    const manualToggle = manual.querySelector(":scope > summary"), extraToggle = extra.querySelector(":scope > summary");
+    if (!manualToggle || !extraToggle) throw new Error("내보내기 상세 설정 펼침 누락");
+    expect(manualToggle.textContent).toContain("직접 고르기");
+    expect(manualToggle.textContent).toContain("2×");
+    expect(manual.querySelector("details")).toBeNull();
     // JSDOM 역할 조회는 닫힌 details의 가시성 판정이 아니다. 접힘과 동일 입력 보존을 검증한다.
-    const scaleChoice = within(scale).getByRole("button", { name: "3×", hidden: true });
+    const scaleChoice = within(manual).getByRole("button", { name: "3×", hidden: true });
     const tileInfo = extra.querySelector('[data-studio-export-tile-plan="true"]');
-    expect(scale.open).toBe(false);
+    expect(manual.open).toBe(false);
     expect(extra.open).toBe(false);
-    expect(scaleChoice.closest("details")).toBe(scale);
+    expect(scaleChoice.closest("details")).toBe(manual);
     expect(tileInfo).not.toBeNull();
     expect(tileInfo?.closest("details")).toBe(extra);
     const values = container.querySelector('[data-studio-export-output-summary="true"] dl');
@@ -80,15 +81,15 @@ describe("실제 결과와 연결된 내보내기 시각 선택", () => {
     expect(values?.textContent).toContain("문구 없음");
     const warning = screen.getByText("큰 이미지예요. 제출처의 가로·세로 제한을 확인하세요.", { exact: false });
     expect(warning.closest("details")).toBeNull();
-    fireEvent.click(scaleToggle);
-    expect(scale.open).toBe(true);
-    expect(within(scale).getByRole("button", { name: "3×" })).toBe(scaleChoice);
+    fireEvent.click(manualToggle);
+    expect(manual.open).toBe(true);
+    expect(within(manual).getByRole("button", { name: "3×" })).toBe(scaleChoice);
     fireEvent.click(scaleChoice);
     expect(configuration.setExportScale).toHaveBeenCalledExactlyOnceWith(3);
     expect(configuration.setExportPresetId).toHaveBeenCalledExactlyOnceWith(null);
-    fireEvent.click(scaleToggle);
-    expect(scale.open).toBe(false);
-    expect(scale.contains(scaleChoice)).toBe(true);
+    fireEvent.click(manualToggle);
+    expect(manual.open).toBe(false);
+    expect(manual.contains(scaleChoice)).toBe(true);
     fireEvent.click(extraToggle);
     expect(extra.open).toBe(true);
     expect(extra.querySelector('[data-studio-export-tile-plan="true"]')).toBe(tileInfo);

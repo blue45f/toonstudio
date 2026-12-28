@@ -5,6 +5,7 @@ import {
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
 } from "./lib/typecheck-memory-budget.mjs";
+import { parseArguments } from "./lib/typecheck-shards-args.mjs";
 import { createPersistentWorkerPool, createPersistentWorkerSession, readMemoryResources } from "./typecheck-shards-worker.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -496,4 +497,45 @@ test("분산 워커는 시작 힙을 조정해도 GC 후 V8 768MiB·호스트와
   assert.equal(decision({ heapAvailableBytes: 768 * MiB - 1 }).reuse, false);
   assert.equal(decision({ hostAvailableBytes: 2 * GiB - 1 }).reuse, false);
   assert.equal(decision({ processAvailableBytes: 2 * GiB - 1 }).reuse, false);
+});
+
+test("가용 메모리 부족으로 free-clamped된 워커 힙은 NODE_OPTIONS host-heap 승격으로 덮어쓰지 않는다", () => {
+  // 32GiB 로컬 머신에서 가용 메모리가 9.6GiB(또는 9.65GiB -> 7872MB)일 때
+  // agent-harness가 전달하는 NODE_OPTIONS=--max-old-space-size=12288이 힙을 다시 올리면 안 된다.
+  for (const [freeGiB, expectedHeapMb] of [[9.6, 7808], [9.65, 7872]]) {
+    const parsed = parseArguments(["--changed-only"], {
+      totalMemoryBytes: 32 * GiB,
+      freeMemoryBytes: freeGiB * GiB,
+      isCi: false,
+      env: { NODE_OPTIONS: "--max-old-space-size=12288" },
+    });
+    assert.equal(parsed.heapMb, expectedHeapMb);
+    assert.equal(parsed.tuningTier, "local-32g+free-clamped");
+    assert.equal(parsed.memoryGuard?.clamped, true);
+    const resolved = resolveRuntimeExecutionBudget(parsed, {
+      env: { NODE_OPTIONS: "--max-old-space-size=12288" },
+      totalMemoryBytes: 32 * GiB,
+      freeMemoryBytes: freeGiB * GiB,
+      isCi: false,
+    });
+    assert.equal(resolved.heapMb, expectedHeapMb);
+    assert.equal(resolved.tuningTier, "local-32g+free-clamped");
+    assert.equal(resolved.memoryGuard?.effectiveHeapMb, expectedHeapMb);
+  }
+  // parseArguments와 resolveRuntimeExecutionBudget 사이 가용 메모리가 소폭 반등해도
+  // 이미 free-clamped된 예산은 host-heap으로 다시 올리지 않는다.
+  const clampedAtParse = parseArguments(["--changed-only"], {
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 9.65 * GiB,
+    isCi: false,
+    env: {},
+  });
+  const afterBounce = resolveRuntimeExecutionBudget(clampedAtParse, {
+    env: { NODE_OPTIONS: "--max-old-space-size=12288" },
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 10.2 * GiB,
+    isCi: false,
+  });
+  assert.equal(afterBounce.heapMb, 7872);
+  assert.equal(afterBounce.tuningTier, "local-32g+free-clamped");
 });

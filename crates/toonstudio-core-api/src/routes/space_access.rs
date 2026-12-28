@@ -378,12 +378,106 @@ impl Access {
     }
 }
 
+pub(super) fn matches(path: &str) -> bool {
+    let mut segs = path.split('/').filter(|s| !s.is_empty());
+    matches!(
+        (segs.next(), segs.next(), segs.next(), segs.next()),
+        (Some("api"), Some("studio"), Some("space"), Some("access"))
+    )
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AccessRoute<'a> {
+    InviteVerify,
+    EntryCodeIssue,
+    EntryCodeVerify,
+    EntryCodeRevoke { id: &'a str },
+}
+
+/// `//`와 대문자 경로 세그먼트를 정규화하되 입장코드 `id` 원문 대소문자는 보존한다.
+fn parse_access_route(path: &str) -> Option<AccessRoute<'_>> {
+    let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    if segs.len() < 5
+        || !segs[0].eq_ignore_ascii_case("api")
+        || !segs[1].eq_ignore_ascii_case("studio")
+        || !segs[2].eq_ignore_ascii_case("space")
+        || !segs[3].eq_ignore_ascii_case("access")
+    {
+        return None;
+    }
+    match &segs[4..] {
+        [section, action]
+            if section.eq_ignore_ascii_case("invite")
+                && action.eq_ignore_ascii_case("verify") =>
+        {
+            Some(AccessRoute::InviteVerify)
+        }
+        [section] if section.eq_ignore_ascii_case("entry-codes") => {
+            Some(AccessRoute::EntryCodeIssue)
+        }
+        [section, action]
+            if section.eq_ignore_ascii_case("entry-codes")
+                && action.eq_ignore_ascii_case("verify") =>
+        {
+            Some(AccessRoute::EntryCodeVerify)
+        }
+        [section, id, action]
+            if section.eq_ignore_ascii_case("entry-codes")
+                && action.eq_ignore_ascii_case("revoke") =>
+        {
+            Some(AccessRoute::EntryCodeRevoke { id })
+        }
+        _ => None,
+    }
+}
+
+fn no_store_err(mut err: ApiError) -> ApiError {
+    err.headers
+        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
+    err.headers
+        .push(("Cache-Control".into(), "private, no-store".into()));
+    err
+}
+
+fn map_pg_rw_error(err: crate::pg_rw::PgRwError) -> ApiError {
+    use crate::pg_rw::PgRwError;
+    let mapped = match err {
+        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
+        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::NotFound(m) => ApiError::not_found(&m),
+        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
+        PgRwError::Conflict { code, message, details } => {
+            if let Some(c) = code {
+                ApiError::conflict(&c, &message, details)
+            } else {
+                ApiError::new(409, json!({ "statusCode": 409, "message": message }))
+            }
+        }
+        PgRwError::RateLimited(m) => ApiError::new(429, json!({ "statusCode": 429, "message": m })),
+        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => {
+            database_unavailable_503("studio-virtual-space-access")
+        }
+    };
+    no_store_err(mapped)
+}
+
 pub(super) fn verify_guest_permission(
     state: &CoreState,
     space_id: &str,
     credential: &str,
     permission: &str,
 ) -> Result<bool, ApiError> {
+    if state.config.is_pg17_domain_enabled("studio-virtual-space-access") {
+        let Some(pool) = state.pg_rw.as_deref() else {
+            return Err(no_store_err(database_unavailable_503(
+                "studio-virtual-space-access",
+            )));
+        };
+        return crate::pg_rw::space_access::verify_guest_permission(
+            pool, space_id, credential, permission,
+        )
+        .map_err(map_pg_rw_error);
+    }
     if permission != "presence" || !state.storage.is_ready() {
         return Ok(false);
     }
@@ -405,6 +499,57 @@ pub(super) fn verify_guest_permission(
     Ok(result.get("valid").and_then(Value::as_bool) == Some(true))
 }
 
+pub(super) fn handle_with_state(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &CoreState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if !matches(&req.normalized_lower_path) {
+        return Ok(None);
+    }
+    if state.config.is_pg17_domain_enabled("studio-virtual-space-access") {
+        let Some(pool) = state.pg_rw.as_deref() else {
+            return Err(no_store_err(database_unavailable_503(
+                "studio-virtual-space-access",
+            )));
+        };
+        let missing = || no_store_err(ApiError::not_found("입장 경로를 찾을 수 없어요."));
+        if req.method != HttpMethod::Post {
+            return Err(missing());
+        }
+        let route = parse_access_route(&req.path).ok_or_else(missing)?;
+        let value = match route {
+            AccessRoute::InviteVerify => crate::pg_rw::space_access::verify_invite(pool, &req.body),
+            AccessRoute::EntryCodeIssue => {
+                let uid = ctx
+                    .auth_user
+                    .as_ref()
+                    .map(|u| u.user_id.as_str())
+                    .filter(|s| !s.trim().is_empty())
+                    .ok_or_else(|| no_store_err(ApiError::forbidden("로그인이 필요해요.")))?;
+                crate::pg_rw::space_access::issue_entry_code(pool, uid, &req.body)
+            }
+            AccessRoute::EntryCodeVerify => {
+                crate::pg_rw::space_access::verify_entry_code(pool, &req.body)
+            }
+            AccessRoute::EntryCodeRevoke { id } => {
+                let uid = ctx
+                    .auth_user
+                    .as_ref()
+                    .map(|u| u.user_id.as_str())
+                    .filter(|s| !s.trim().is_empty())
+                    .ok_or_else(|| no_store_err(ApiError::forbidden("로그인이 필요해요.")))?;
+                crate::pg_rw::space_access::revoke_entry_code(pool, uid, id)
+            }
+        }
+        .map_err(map_pg_rw_error)?;
+        let mut res = HttpResponse::json(201, &value);
+        res.set_header("Cache-Control", "private, no-store");
+        return Ok(Some(res));
+    }
+    handle(req, ctx, state).map(Some)
+}
+
 pub(super) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -417,22 +562,49 @@ pub(super) fn handle(
     if !state.storage.is_ready() {
         return Err(unavailable());
     }
-    let parts = req
-        .path
-        .trim_end_matches('/')
-        .split('/')
-        .skip(5)
-        .collect::<Vec<_>>();
-    let value = match parts.as_slice() {
-        ["invite", "verify"] => invite(state, parse_json(req)?)?,
-        path => run_ledger(state, &state.access, false, |a| match path {
-            ["entry-codes"] => a.issue(state, ctx, parse_json(req)?),
-            ["entry-codes", "verify"] => a.verify(parse_json(req)?),
-            ["entry-codes", id, "revoke"] => a.revoke(state, ctx, id),
-            _ => Err(missing()),
+    let route = parse_access_route(&req.path).ok_or_else(missing)?;
+    let value = match route {
+        AccessRoute::InviteVerify => invite(state, parse_json(req)?)?,
+        route => run_ledger(state, &state.access, false, |a| match route {
+            AccessRoute::EntryCodeIssue => a.issue(state, ctx, parse_json(req)?),
+            AccessRoute::EntryCodeVerify => a.verify(parse_json(req)?),
+            AccessRoute::EntryCodeRevoke { id } => a.revoke(state, ctx, id),
+            AccessRoute::InviteVerify => Err(missing()),
         })?,
     };
     let mut res = HttpResponse::json(201, &value);
     res.set_header("Cache-Control", "private, no-store");
     Ok(res)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matches_and_parses_duplicate_slash_and_uppercase_access_routes() {
+        assert!(matches("/api/studio/space/access/entry-codes"));
+        assert!(matches("//api/studio/space//access//invite//verify"));
+        assert!(!matches("/api/studio/space/access-extra/entry-codes"));
+        assert_eq!(
+            parse_access_route("//API/Studio/Space//Access//INVITE/Verify/"),
+            Some(AccessRoute::InviteVerify)
+        );
+        assert_eq!(
+            parse_access_route("/api/studio/space/access//ENTRY-CODES/"),
+            Some(AccessRoute::EntryCodeIssue)
+        );
+        assert_eq!(
+            parse_access_route("/API/studio/space/access/entry-codes//VERIFY"),
+            Some(AccessRoute::EntryCodeVerify)
+        );
+        assert_eq!(
+            parse_access_route("/api/studio/space//access/Entry-Codes/CodeAbC123//REVOKE"),
+            Some(AccessRoute::EntryCodeRevoke { id: "CodeAbC123" })
+        );
+        assert_eq!(
+            parse_access_route("/api/studio/space/access/entry-codes/a/b/revoke"),
+            None
+        );
+    }
 }

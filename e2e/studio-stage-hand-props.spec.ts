@@ -8,9 +8,17 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
 import { openStageFilters,
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, settledStageFrame, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
+
+async function expectPortrait(change: Locator, name: string) {
+  await expect(change).toContainText(name, { timeout: PREPARE });
+  await expect.poll(() => change.evaluate(button => {
+    const image = button.querySelector("img");
+    return !!image && image.complete && image.naturalWidth > 0 && image.currentSrc === image.src;
+  }), { message: name + "의 현재 얼굴이 로드되어야 합니다.", timeout: PREPARE }).toBe(true);
+}
 
 async function selectActor(editor: Locator, count: number, name = "시안") {
   const picker = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
@@ -22,6 +30,7 @@ async function selectActor(editor: Locator, count: number, name = "시안") {
   await expect(picker).toHaveValue(id);
   const panel = editor.getByTestId("stage-grip-tools");
   await expect(panel).toBeVisible({ timeout: PREPARE });
+  await expectPortrait(editor.getByRole("button", { name: "배역 바꾸기", exact: true }), name);
   return { id, panel, picker };
 }
 
@@ -97,12 +106,48 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(point).toHaveAttribute("aria-pressed", "false");
           await redo(editor);
           await expect(point).toHaveAttribute("aria-pressed", "true");
+          const fineTune = fingers.locator("summary").filter({ hasText: "손가락 미세 조절" });
+          await activate(fineTune);
+          const index = fingers.getByRole("button", { name: "검지만 펴기", exact: true });
+          const curl = fingers.getByRole("slider", { name: "손가락 쥐기", exact: true });
+          // 손 전용 가리키기는 전신 지목 동작과 쥐기·벌림·엄지 값이 다르다. 재실행한 세 값을 함께 확인한다.
+          await expect(curl).toHaveValue("90");
+          await expect(fingers.getByRole("slider", { name: "손가락 벌림", exact: true })).toHaveValue("0");
+          await expect(fingers.getByRole("slider", { name: "엄지 맞섬", exact: true })).toHaveValue("72");
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await curl.press("Home");
+          await expect(curl).toHaveValue("0");
+          await expect(index).toBeDisabled();
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await checkStageAssistantLayout(page, info, "index-open");
+          await page.screenshot({ path: info.outputPath("index-open.png") });
+          await activate(toggle);
+          await expect(toggle).toHaveAttribute("aria-expanded", "false");
+          await activate(toggle);
+          await activate(fineTune);
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await curl.press("End");
+          await expect(curl).toHaveValue("100");
+          await expect(index).toBeEnabled();
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await page.screenshot({ path: info.outputPath("index-curl.png") });
+          await undo(editor);
+          await expect(curl).toHaveValue("0");
+          await redo(editor);
+          await expect(curl).toHaveValue("100");
+          await expect(index).toHaveAttribute("aria-pressed", "true");
+          await activate(fineTune);
+          await activate(point);
+          await expect(point).toHaveAttribute("aria-pressed", "true");
           const canvas = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
           const original = await renderedStageSample(canvas);
           await activate(editor.getByRole("group", { name: "선택 인물 확대" }).getByRole("button", { name: "왼손 크게 보기" }));
           const pointed = await renderedStageSample(canvas, original);
           const victory = fingers.getByTestId("unified-hand-preset-victory");
           const spread = fingers.getByTestId("unified-hand-preset-open-spread");
+          const presets = fingers.getByRole("group", { name: "손 모양 프리셋" });
+          await presets.evaluate(group => group.scrollIntoView({ block: "center", inline: "nearest" }));
+          await expect(presets).toBeInViewport({ ratio: 0.99 });
           await activate(victory);
           await expect(victory).toHaveAttribute("aria-pressed", "true");
           await expect(point).toHaveAttribute("aria-pressed", "false");
@@ -111,8 +156,26 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await page.screenshot({ path: info.outputPath("victory.png") });
           await activate(spread);
           await expect(spread).toHaveAttribute("aria-pressed", "true");
-          expect(changedArea(peace, await renderedStageSample(canvas))).toBeGreaterThan(0.01);
+          const fullySpread = await settledStageFrame(canvas);
+          expect(changedArea(peace, fullySpread.full)).toBeGreaterThan(0.01);
+          // 왼손을 확대한 이 구도에서 손끝은 중앙 표본의 아래 1/4에 놓인다. 손바닥은 두 동작에서 거의 같다.
+          const tips = (center: number[]) => center.slice(-center.length / 4);
+          const spreadTips = tips(fullySpread.center);
           await page.screenshot({ path: info.outputPath("spread.png") });
+          const flat = fingers.getByTestId("unified-hand-preset-flat");
+          await activate(flat);
+          await expect(flat).toHaveAttribute("aria-pressed", "true");
+          await expect(spread).toHaveAttribute("aria-pressed", "false");
+          await settledStageFrame(canvas, {
+            timeout: PREPARE, matchesCenter: center => changedArea(spreadTips, tips(center)) > 0.12,
+          });
+          await page.screenshot({ path: info.outputPath("flat-palm.png") });
+          await undo(editor);
+          await expect(spread).toHaveAttribute("aria-pressed", "true");
+          const restored = await settledStageFrame(canvas, {
+            timeout: PREPARE, matchesCenter: center => changedArea(spreadTips, tips(center)) < 0.01,
+          });
+          expect(changedArea(fullySpread.full, restored.full)).toBeLessThan(0.01);
           await undo(editor);
           await expect(victory).toHaveAttribute("aria-pressed", "true");
           await undo(editor);
@@ -121,6 +184,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(toggle);
         });
         await test.step("휴대폰과 손동작을 한 번에 추가하고 취소와 복원을 확인", async () => {
+          await expect(left).toHaveAttribute("aria-pressed", "true");
+          await activate(right);
           await expect(right).toHaveAttribute("aria-pressed", "true");
           const phone = panel.getByTestId("stage-grip-meshy-prop-handheld-smartphone");
           await expect(phone).toBeEnabled({ timeout: PREPARE });
@@ -217,7 +282,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const change = editor.getByRole("button", { name: "배역 바꾸기", exact: true });
           const choices = editor.getByRole("toolbar", { name: "새 배역 후보" });
           const expectCast = async (name: string) => {
-            await expect(change).toContainText(name, { timeout: PREPARE });
+            await expectPortrait(change, name);
             await expect(change).toBeEnabled({ timeout: PREPARE });
             await expect(picker).toHaveValue(id);
             await expect(picker.locator("option:checked")).toContainText(name);
@@ -231,6 +296,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(change).toHaveAttribute("aria-expanded", "true");
           await expect(choices.getByRole("button")).toHaveCount(21);
           await expect(choices.getByRole("button", { name: /^배역 교체 시안 /u })).toHaveCount(0);
+          await expect(change).toBeInViewport({ ratio: 0.98 });
+          await expect(editor.getByRole("searchbox", { name: "새 배역 검색" })).toBeInViewport({ ratio: 0.98 });
           await expect(choices.getByRole("button").first()).toBeInViewport({ ratio: 0.98 });
           await checkStageAssistantLayout(page, info, "recast");
           await page.screenshot({ path: info.outputPath("recast-choices.png") });
@@ -270,6 +337,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         if (!src) throw new Error("원고에 삽입한 장면이 없습니다.");
         const png = await verifyStageArtwork(page, info, src, "held-portrait");
         expect(Math.abs(png.width - png.height * 4 / 5)).toBeLessThanOrEqual(1);
+        expect(png).toEqual({ width: 1728, height: 2160 });
         expect(saved.scene.attachments).toHaveLength(4);
         expect(saved.scene.nodes).toHaveLength(4);
         const actor = saved.scene.nodes.find(node => node.name.startsWith(replacement));
@@ -334,10 +402,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const editor = await enter(page);
         const library = editor.getByTestId("webtoon-stage-library");
         await openStageFilters(library, activate);
+        const profile = await library.getAttribute("data-profile");
+        expect(["desktop", "mobile"]).toContain(profile);
+        if (mobile) expect(profile).toBe("mobile");
         await library.getByRole("searchbox", { name: "장면 검색" }).fill("벚꽃길");
         const walk = library.getByTestId("webtoon-stage-add-river-friends");
         await expect(walk).toBeVisible();
         await expect(walk.locator("img").first()).toHaveJSProperty("naturalWidth", 480, { timeout: PREPARE });
+        const preview = editor.locator(mobile ? "[data-stage-compact-preview] picture img" : "[data-stage-scene-preview] picture img");
+        await expect(preview).toHaveJSProperty("naturalWidth", mobile ? 480 : 960, { timeout: PREPARE });
+        expect(await preview.evaluate(img => new URL((img as HTMLImageElement).currentSrc).pathname))
+          .toBe("/assets/3d/webtoon-scenes/" + (mobile ? "" : "previews/") + "river-friends.webp");
         await activate(walk);
         await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         const { id, panel, picker } = await selectActor(editor, 5, "도진");
@@ -379,13 +454,36 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await editor.getByRole("combobox", { name: "삽입 비율" }).selectOption("16-9");
         await activate(primary);
         await expect(editor).toHaveAttribute("data-step", "finish");
+        const dialog = page.getByTestId("studio-bg3d-dialog");
         await activate(primary);
-        await waitForStageInsertion(page.getByTestId("studio-bg3d-dialog"), editor, info);
+        const cancel = dialog.getByRole("button", { name: "원고 넣기 취소", exact: true });
+        await expect(cancel).toBeFocused();
+        await expect(dialog.getByTestId("bg3d-insert-progress")).toBeVisible();
+        if (mobile) await activate(cancel);
+        else await page.keyboard.down("Enter");
+        await expect(editor.getByText(/원고 넣기를 취소했어요/u)).toBeVisible({ timeout: PREPARE });
+        await expect(dialog.getByTestId("bg3d-insert-progress")).toHaveCount(0);
+        await expect(primary).toBeEnabled();
+        await expect(primary).toBeFocused();
+        if (!mobile) {
+          // 같은 키를 누르고 있어도 취소 후 되돌아간 삽입 버튼이 다시 동작하지 않는다.
+          await page.keyboard.down("Enter");
+          await page.keyboard.up("Enter");
+          await expect(dialog.getByTestId("bg3d-insert-progress")).toHaveCount(0);
+          await expect(primary).toBeFocused();
+        }
+        await expect(editor).toHaveAttribute("data-step", "finish");
+        await activate(primary);
+        await waitForStageInsertion(dialog, editor, info);
         const saved = await readStage(page, info, "walk-document");
+        expect(saved.scene.output.exportAspectRatio).toBe(16 / 9);
         const inserted = saved.sheet.elements.find(layer => layer.id === saved.layerId);
         if (!inserted?.src) throw new Error("원고에 넣은 산책 장면을 찾지 못했어요.");
         const png = await verifyStageArtwork(page, info, inserted.src, "cherry-walk");
         expect(Math.abs(png.width - png.height * 16 / 9)).toBeLessThanOrEqual(1);
+        // 모바일은 4,194,304픽셀을 넘지 않는 가장 큰 정수 높이로 맞춘다.
+        const renderHeight = profile === "mobile" ? 1535 : 2160;
+        expect(png).toEqual({ width: Math.round(renderHeight * 16 / 9), height: renderHeight });
         expect(saved.scene.attachments).toHaveLength(6);
         expect(saved.scene.nodes).toHaveLength(6);
         const props = saved.scene.nodes.filter(node => node.handGrip);

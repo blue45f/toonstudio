@@ -175,7 +175,7 @@ export function createProductionDemoProject(): ProductionProjectAggregate {
   ];
 
   const assignments = [
-    ...base.assignments,
+    ...base.assignments.map((assignment) => ({ ...assignment, startsAt: "2026-08-01T00:00:00.000Z" })),
     {
       id: "assignment-story",
       projectId: PROJECT_ID,

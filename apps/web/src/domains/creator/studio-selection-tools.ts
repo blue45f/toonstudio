@@ -1272,19 +1272,21 @@ export function luminanceFieldFromRgba(
   width: number,
   height: number
 ): SelectionLuminanceField | null {
-  const w = Math.round(width);
-  const h = Math.round(height);
+  const w = Math.round(width), h = Math.round(height);
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
-  if (rgba.length < w * h * 4) return null;
-  const data = new Uint8ClampedArray(w * h);
-  for (let i = 0; i < w * h; i += 1) {
-    const o = i * 4;
-    // Rec.601 — 마술봉/플러드필과 같은 지각 가중치 계열. 알파는 흰 배경 합성으로 근사한다
-    // (투명 픽셀이 0(검정)으로 읽혀 실제 콘텐츠 경계보다 강한 가짜 가장자리를 만들지 않도록).
-    const a = (rgba[o + 3] ?? 255) / 255;
-    const lum =
-      0.299 * (rgba[o] ?? 0) + 0.587 * (rgba[o + 1] ?? 0) + 0.114 * (rgba[o + 2] ?? 0);
-    data[i] = Math.round(lum * a + 255 * (1 - a));
+  const pixelCount = w * h;
+  if (rgba.length < pixelCount * 4) return null;
+  const data = new Uint8ClampedArray(pixelCount);
+  const isByteArray = rgba instanceof Uint8ClampedArray || rgba instanceof Uint8Array;
+  // Rec.601 — 알파는 흰 배경 합성으로 근사한다(투명 픽셀이 검정 가짜 가장자리를 만들지 않도록).
+  for (let i = 0, o = 0; i < pixelCount; i += 1, o += 4) {
+    const r = isByteArray ? rgba[o]! : (rgba[o] ?? 0);
+    const g = isByteArray ? rgba[o + 1]! : (rgba[o + 1] ?? 0);
+    const b = isByteArray ? rgba[o + 2]! : (rgba[o + 2] ?? 0);
+    const aByte = isByteArray ? rgba[o + 3]! : (rgba[o + 3] ?? 255);
+    if (aByte === 255) data[i] = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+    else if (aByte === 0) data[i] = 255;
+    else { const a = aByte / 255; data[i] = Math.round((0.299 * r + 0.587 * g + 0.114 * b) * a + 255 * (1 - a)); }
   }
   return { width: w, height: h, data };
 }
@@ -1314,37 +1316,34 @@ export function snapLassoPointToEdge(
   field: SelectionLuminanceField,
   opts?: { searchRadiusPx?: number; minGradient?: number }
 ): SelPoint {
-  const w = field.width;
-  const h = field.height;
+  const w = field.width, h = field.height;
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return p;
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return p;
   const radius = Math.max(0, Math.round(opts?.searchRadiusPx ?? MAGNETIC_LASSO_SEARCH_RADIUS_PX));
   const minGradient = opts?.minGradient ?? MAGNETIC_LASSO_MIN_GRADIENT;
-  const fx = p.x * w - 0.5;
-  const fy = p.y * h - 0.5;
-  const cx = Math.min(w - 1, Math.max(0, Math.round(fx)));
-  const cy = Math.min(h - 1, Math.max(0, Math.round(fy)));
-  let bestX = -1;
-  let bestY = -1;
-  let bestScore = -Infinity;
-  let bestDistSq = Infinity;
-  for (let y = Math.max(0, cy - radius); y <= Math.min(h - 1, cy + radius); y += 1) {
-    for (let x = Math.max(0, cx - radius); x <= Math.min(w - 1, cx + radius); x += 1) {
-      const score = luminanceFieldGradientAt(field, x, y);
+  const fx = p.x * w - 0.5, fy = p.y * h - 0.5;
+  const maxX = w - 1, maxY = h - 1;
+  const cx = Math.min(maxX, Math.max(0, Math.round(fx))), cy = Math.min(maxY, Math.max(0, Math.round(fy)));
+  const yStart = Math.max(0, cy - radius), yEnd = Math.min(maxY, cy + radius);
+  const xStart = Math.max(0, cx - radius), xEnd = Math.min(maxX, cx + radius);
+  const data = field.data;
+  let bestX = -1, bestY = -1, bestScore = -Infinity, bestDistSq = Infinity;
+  for (let y = yStart; y <= yEnd; y += 1) {
+    const row = y * w, rowUp = (y > 0 ? y - 1 : 0) * w, rowDown = (y < maxY ? y + 1 : maxY) * w;
+    const dy = y - fy, dySq = dy * dy;
+    for (let x = xStart; x <= xEnd; x += 1) {
+      const lx = x > 0 ? x - 1 : 0, rx = x < maxX ? x + 1 : maxX;
+      const gdx = Number(data[row + rx] ?? 0) - Number(data[row + lx] ?? 0);
+      const gdy = Number(data[rowDown + x] ?? 0) - Number(data[rowUp + x] ?? 0);
+      const score = (gdx < 0 ? -gdx : gdx) + (gdy < 0 ? -gdy : gdy);
       if (score < minGradient) continue;
-      const dx = x - fx;
-      const dy = y - fy;
-      const distSq = dx * dx + dy * dy;
+      const dx = x - fx, distSq = dx * dx + dySq;
       if (score > bestScore || (score === bestScore && distSq < bestDistSq)) {
-        bestScore = score;
-        bestDistSq = distSq;
-        bestX = x;
-        bestY = y;
+        bestScore = score; bestDistSq = distSq; bestX = x; bestY = y;
       }
     }
   }
-  if (bestX < 0) return p;
-  return { x: (bestX + 0.5) / w, y: (bestY + 0.5) / h };
+  return bestX < 0 ? p : { x: (bestX + 0.5) / w, y: (bestY + 0.5) / h };
 }
 
 /**

@@ -26,7 +26,7 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[];
 
 // These native domains are still upstream-owned in hybrid Postgres mode.
 // Match before the broad /api/admin and /api/creator legacy prefixes.
-const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
+pub const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/socket.io", "studio-live"),
     ("/api/studio/projects", "studio-project-persistence"),
     ("/api/studio/shared-projects", "studio-project-persistence"),
@@ -94,6 +94,8 @@ const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/api/admin/quality/nestjs", "admin-nestjs-quality"),
     ("/api/admin/final-submission", "submission-review"),
     ("/api/admin/creator-support", "creator-support"),
+    ("/api/community/participation", "community-participation"),
+    ("/api/admin/community-participation", "community-participation"),
     ("/api/admin/trash/purge-expired", "studio-team-trash"),
     ("/api/creator/trash", "studio-team-trash"),
     ("/api/creator-support", "creator-support"),
@@ -103,7 +105,7 @@ const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/api/creator-marketplace", "creator-marketplace"),
 ];
 
-const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
+pub const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
     ("/api/auth/sso", "organization-sso"),
     ("/api/auth/oauth", "auth-oauth"),
     ("/api/auth/email/verification", "auth-email-verification"),
@@ -114,6 +116,7 @@ const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
     ("/api/admin/commerce", "commerce"),
     ("/api/kmas", "catalog-kmas"),
     ("/api/creator/uploads", "studio-chunked-upload"),
+    ("/api/creator/analytics", "creator-analytics"),
     ("/api/creator", "creator"),
     ("/api/config", "catalog-config"),
     ("/api/studio-project-library", "studio-project-library"),
@@ -121,9 +124,11 @@ const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
     ("/api/studio-ai", "studio-ai"),
     ("/api/studio/ai", "studio-ai"),
     ("/api/analytics/traffic", "traffic-analytics"),
+    ("/api/og", "og"),
     ("/api/me", "me"),
     ("/api/feedback", "feedback"),
     ("/api/business", "business-inquiry"),
+    ("/api/admin/business-inquiries", "business-inquiry"),
 ];
 
 fn matches_prefix(path: &str, prefix: &str) -> bool {
@@ -134,7 +139,9 @@ fn matches_prefix(path: &str, prefix: &str) -> bool {
 }
 
 pub(super) fn is_org_sso(path: &str) -> bool {
-    path.strip_prefix("/api/production/organizations/")
+    let collapsed = super::native_dispatch::collapsed_lower_path(path);
+    collapsed
+        .strip_prefix("/api/production/organizations/")
         .and_then(|p| p.split_once('/'))
         .is_some_and(|(id, rest)| !id.is_empty() && matches_prefix(rest, "sso"))
 }
@@ -160,6 +167,9 @@ pub fn identify_remaining_module_with_mode(
     path: &str,
     rust_db_authoritative: bool,
 ) -> Option<&'static str> {
+    if rust_db_authoritative && STRANGLER_PREFIXES.is_empty() {
+        return None;
+    }
     if super::education::is_education_lti_path(path) {
         return (!rust_db_authoritative).then_some("education-lti");
     }
@@ -173,7 +183,7 @@ pub fn identify_remaining_module_with_mode(
             | "/api/admin/production/operation-policy/preview"
             | "/api/admin/production/operation-policy/apply"
     ) {
-        return (!rust_db_authoritative).then_some("production-operation-policy");
+        return (!rust_db_authoritative).then_some("operation-policy");
     }
     if super::production_collaboration::matches_path(path) {
         return (!rust_db_authoritative).then_some("production-collaboration");
@@ -235,6 +245,20 @@ pub fn identify_remaining_module_with_mode(
     None
 }
 
+pub fn identify_remaining_module_for_config(
+    path: &str,
+    rust_db_authoritative: bool,
+    config: &ServerConfig,
+) -> Option<&'static str> {
+    let module = identify_remaining_module_with_mode(path, rust_db_authoritative)?;
+    let flag_domain = match module {
+        "auth-oauth" | "auth-email-verification" | "auth-password" | "auth-account-merge" => "auth",
+        "webhooks" if super::oauth_unlink_webhooks::matches_path(path) => "auth",
+        other => other,
+    };
+    (!config.is_pg17_domain_enabled(flag_domain)).then_some(module)
+}
+
 pub fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -250,7 +274,7 @@ pub fn handle_with_mode(
     rust_db_authoritative: bool,
 ) -> Result<HttpResponse, ApiError> {
     let Some(module_name) =
-        identify_remaining_module_with_mode(&req.normalized_lower_path, rust_db_authoritative)
+        identify_remaining_module_for_config(&req.normalized_lower_path, rust_db_authoritative, config)
     else {
         return Err(ApiError::not_found("Cannot handle route"));
     };
@@ -268,6 +292,8 @@ pub fn handle_with_mode(
         ));
     };
 
+    crate::http_metrics::lane("nest");
+    let _upstream = crate::http_metrics::stage("upstream");
     forward_http(req, ctx, upstream_origin)
 }
 
@@ -364,10 +390,13 @@ fn forward_http(
     let origin = UpstreamOrigin::parse(upstream_origin)?;
     let mut stream = UpstreamStream::connect(&origin, Duration::from_secs(15))?;
 
-    let mut out = BytesMut::with_capacity(512);
-    out.extend_from_slice(format!("{} {target} HTTP/1.1\r\n", req.method.as_str()).as_bytes());
-    out.extend_from_slice(format!("Host: {}\r\n", origin.host_header).as_bytes());
-    out.extend_from_slice(b"Connection: close\r\n");
+    let mut out = Vec::with_capacity(256 + req.headers.len() * 48);
+    out.extend_from_slice(req.method.as_str().as_bytes());
+    out.push(b' ');
+    out.extend_from_slice(target.as_bytes());
+    out.extend_from_slice(b" HTTP/1.1\r\nHost: ");
+    out.extend_from_slice(origin.host_header.as_bytes());
+    out.extend_from_slice(b"\r\nConnection: close\r\n");
     for (k, v) in &req.headers {
         if matches!(
             k.as_str(),
@@ -386,16 +415,24 @@ fn forward_http(
         {
             continue;
         }
-        out.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
+        out.extend_from_slice(k.as_bytes());
+        out.extend_from_slice(b": ");
+        out.extend_from_slice(v.as_bytes());
+        out.extend_from_slice(b"\r\n");
     }
-    out.extend_from_slice(format!("X-Request-Id: {}\r\n", ctx.request_id).as_bytes());
+    out.extend_from_slice(b"X-Request-Id: ");
+    out.extend_from_slice(ctx.request_id.as_bytes());
+    out.extend_from_slice(b"\r\n");
     if !req.body.is_empty()
         || matches!(
             req.method,
             HttpMethod::Post | HttpMethod::Put | HttpMethod::Patch
         )
     {
-        out.extend_from_slice(format!("Content-Length: {}\r\n", req.body.len()).as_bytes());
+        let mut lbuf = itoa::Buffer::new();
+        out.extend_from_slice(b"Content-Length: ");
+        out.extend_from_slice(lbuf.format(req.body.len()).as_bytes());
+        out.extend_from_slice(b"\r\n");
     }
     out.extend_from_slice(b"\r\n");
     write_pair(&mut stream, &out, &req.body)
@@ -495,6 +532,7 @@ pub fn handle_websocket_upgrade(
         write_ws_api_error(&mut client_stream, req, err, ctx, config);
         return;
     }
+    crate::http_metrics::lane("nest_ws");
     let mut upstream = match origin.connect_tcp(Duration::from_secs(10)) {
         Ok(s) => s,
         Err(err) => {
@@ -503,17 +541,25 @@ pub fn handle_websocket_upgrade(
         }
     };
 
-    let mut upgrade_wire = BytesMut::with_capacity(512);
-    upgrade_wire.extend_from_slice(format!("GET {target} HTTP/1.1\r\n").as_bytes());
-    upgrade_wire.extend_from_slice(format!("Host: {}\r\n", origin.host_header).as_bytes());
+    let mut upgrade_wire = Vec::with_capacity(256 + req.headers.len() * 48);
+    upgrade_wire.extend_from_slice(b"GET ");
+    upgrade_wire.extend_from_slice(target.as_bytes());
+    upgrade_wire.extend_from_slice(b" HTTP/1.1\r\nHost: ");
+    upgrade_wire.extend_from_slice(origin.host_header.as_bytes());
+    upgrade_wire.extend_from_slice(b"\r\n");
     for (k, v) in &req.headers {
         if matches!(k.as_str(), "host" | "x-request-id") || has_crlf_or_nul(k) || has_crlf_or_nul(v)
         {
             continue;
         }
-        upgrade_wire.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
+        upgrade_wire.extend_from_slice(k.as_bytes());
+        upgrade_wire.extend_from_slice(b": ");
+        upgrade_wire.extend_from_slice(v.as_bytes());
+        upgrade_wire.extend_from_slice(b"\r\n");
     }
-    upgrade_wire.extend_from_slice(format!("X-Request-Id: {}\r\n\r\n", ctx.request_id).as_bytes());
+    upgrade_wire.extend_from_slice(b"X-Request-Id: ");
+    upgrade_wire.extend_from_slice(ctx.request_id.as_bytes());
+    upgrade_wire.extend_from_slice(b"\r\n\r\n");
     if write_pair(&mut upstream, &upgrade_wire, buffered_tail).is_err() {
         let err = ApiError::new(
             502,
@@ -555,8 +601,10 @@ pub fn handle_websocket_upgrade(
         || (!buf.is_empty() && client_stream.write_all(&buf).is_err())
         || client_stream.flush().is_err()
     {
+        crate::http_metrics::finish(101, true, 0);
         return;
     }
+    crate::http_metrics::finish(101, false, 0);
 
     let _ = client_stream.set_write_timeout(None);
     let _ = upstream.set_write_timeout(None);
@@ -626,26 +674,37 @@ fn write_ws_http_response(stream: &mut TcpStream, res: HttpResponse) {
         ResponseBody::Bytes(b) => b,
         ResponseBody::SseFrames(_) | ResponseBody::SseChannel(_, _) => Bytes::new(),
     };
-    let mut wire = BytesMut::with_capacity(256);
-    wire.extend_from_slice(format!("HTTP/1.1 {} {reason}\r\n", res.status).as_bytes());
+    let mut ibuf = itoa::Buffer::new();
+    let mut lbuf = itoa::Buffer::new();
+    let mut wire = Vec::with_capacity(256 + res.headers.len() * 48);
+    wire.extend_from_slice(b"HTTP/1.1 ");
+    wire.extend_from_slice(ibuf.format(res.status).as_bytes());
+    wire.push(b' ');
+    wire.extend_from_slice(reason.as_bytes());
+    wire.extend_from_slice(b"\r\n");
     for (k, v) in &res.headers {
         if !k.eq_ignore_ascii_case("content-length")
             && !k.eq_ignore_ascii_case("connection")
             && !has_crlf_or_nul(k)
             && !has_crlf_or_nul(v)
         {
-            wire.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
+            wire.extend_from_slice(k.as_bytes());
+            wire.extend_from_slice(b": ");
+            wire.extend_from_slice(v.as_bytes());
+            wire.extend_from_slice(b"\r\n");
         }
     }
-    wire.extend_from_slice(
-        format!(
-            "Content-Length: {}\r\nConnection: close\r\n\r\n",
-            bytes.len()
-        )
-        .as_bytes(),
+    wire.extend_from_slice(b"Content-Length: ");
+    wire.extend_from_slice(lbuf.format(bytes.len()).as_bytes());
+    wire.extend_from_slice(b"\r\nConnection: close\r\n\r\n");
+    let failed = write_pair(stream, &wire, &bytes)
+        .and_then(|_| stream.flush())
+        .is_err();
+    crate::http_metrics::finish(
+        res.status,
+        failed,
+        if failed { 0 } else { bytes.len() as u64 },
     );
-    let _ = write_pair(stream, &wire, &bytes);
-    let _ = stream.flush();
 }
 
 fn write_ws_api_error(

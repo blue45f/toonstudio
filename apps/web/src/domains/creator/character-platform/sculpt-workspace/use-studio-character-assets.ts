@@ -28,7 +28,7 @@ function formatCharacterAssetError(
 }
 
 export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: CharacterAuthoringAuthorityHookResult,
-  activeId: string | undefined, select: (asset: StudioCharacterAsset) => void, open: boolean) {
+  activeId: string | undefined, select: (asset: StudioCharacterAsset, action?: "save-as") => void, open: boolean) {
   const bt = useBilingual("StudioCharacterAssets");
   const [entries, setEntries] = useState<readonly StudioCharacterAsset[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +81,7 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
       ++listVersion.current;
       setEntries(result.entries);
       bound.current = result.asset;
-      select(result.asset);
+      select(result.asset, "save-as");
       return result.asset;
     } catch (cause) {
       if (owner.current === authoring.authority) setError(formatCharacterAssetError(cause, bt));

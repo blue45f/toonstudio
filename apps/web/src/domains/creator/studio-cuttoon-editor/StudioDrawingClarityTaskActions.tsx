@@ -7,10 +7,14 @@ import { StudioDrawingToolDiagram } from "./StudioDrawingToolDiagram";
 import { STUDIO_DRAWING_TASK_ICONS } from "./studio-drawing-task-icons";
 import { StudioMobileQuickModeSlot } from "./StudioMobileQuickModeSlot";
 import { splitStudioMainMenuSections } from "../workspace/main-menu-model";
+import { normalizeStudioSearchText } from "../workspace/search-text";
+import { CUT_COUNT_TERMS } from "../workspace/studio-cut-count-terms";
 import type { StudioMainMenuItem } from "../workspace/main-menu-model";
 import type { StudioDrawingClarityAction, StudioDrawingClarityQuickAction } from "./StudioDrawingClarityMore";
 
 import "./StudioDrawingTaskActions.css";
+
+const cutCountTerms = [...CUT_COUNT_TERMS.ko, ...CUT_COUNT_TERMS.en].map(normalizeStudioSearchText);
 
 const TASKS = [
   { id: "document", ko: "원고와 레이어", en: "Draft and layers", ids: ["pages", "preview", "layers", "assets", "history"] },
@@ -52,7 +56,9 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
   const active = groups.find(task => task.id === taskId);
   const needle = query.trim().normalize("NFKC").toLocaleLowerCase();
   const matches = (name: string) => name.normalize("NFKC").toLocaleLowerCase().includes(needle);
-  const found = needle ? actions.filter(action => matches(action.label)) : [];
+  const term = normalizeStudioSearchText(needle);
+  const wantsCutCount = term.length > 0 && cutCountTerms.some(alias => alias.includes(term));
+  const found = needle ? actions.filter(action => matches(action.label) || (action.id === "cut" && wantsCutCount)) : [];
   const filters = needle ? filterItems?.filter(item => matches(item.label)) ?? [] : [];
   const directTools = DIRECT_TOOLS.flatMap(tool => {
     const action = actions.find(item => item.id === tool.id);

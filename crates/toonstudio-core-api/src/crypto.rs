@@ -460,30 +460,47 @@ fn b64val(b: u8) -> Option<u8> {
         _ => None,
     }
 }
-pub fn random_bytes_into(dst: &mut [u8]) -> std::io::Result<()> {
-    if dst.is_empty() {
-        return Ok(());
-    }
+fn with_urandom<T>(f: impl FnOnce(&mut File) -> std::io::Result<T>) -> std::io::Result<T> {
     URANDOM_FILE.with(|slot| {
         let mut guard = slot.borrow_mut();
         if guard.is_none() {
             *guard = Some(File::open("/dev/urandom")?);
         }
-        let file = guard.as_mut().ok_or_else(|| {
-            std::io::Error::other("/dev/urandom handle missing")
-        })?;
-        if let Err(err) = file.read_exact(dst) {
-            *guard = None;
-            return Err(err);
+        let file = guard
+            .as_mut()
+            .ok_or_else(|| std::io::Error::other("/dev/urandom handle missing"))?;
+        match f(file) {
+            Ok(val) => Ok(val),
+            Err(err) => {
+                *guard = None;
+                Err(err)
+            }
         }
-        Ok(())
     })
 }
 
+pub fn random_bytes_into(dst: &mut [u8]) -> std::io::Result<()> {
+    if dst.is_empty() {
+        return Ok(());
+    }
+    with_urandom(|file| file.read_exact(dst))
+}
+
 pub fn random_bytes(len: usize) -> std::io::Result<Vec<u8>> {
-    let mut buf = vec![0_u8; len];
-    random_bytes_into(&mut buf)?;
-    Ok(buf)
+    if len == 0 {
+        return Ok(Vec::new());
+    }
+    with_urandom(|file| {
+        let mut buf = Vec::with_capacity(len);
+        let read = file.by_ref().take(len as u64).read_to_end(&mut buf)?;
+        if read != len || buf.len() != len {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "failed to fill whole buffer",
+            ));
+        }
+        Ok(buf)
+    })
 }
 
 #[inline]
@@ -720,6 +737,9 @@ mod tests {
 
     #[test]
     fn password_hashing_and_iso8601_roundtrip() {
+        assert!(random_bytes(0).unwrap().is_empty());
+        let (r1, r2) = (random_bytes(16).unwrap(), random_bytes(16).unwrap());
+        assert_eq!((r1.len(), r2.len(), r1 != r2), (16, 16, true));
         let short_pw = hex_encode(&random_bytes(2).unwrap());
         assert!(password_policy_error(&short_pw).is_some());
         let pw = hex_encode(&random_bytes(16).unwrap());

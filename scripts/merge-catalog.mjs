@@ -9,8 +9,8 @@
 // 결과 수는 항상 base 이상이라 다운그레이드가 구조적으로 불가능하다.
 //
 // 사용:
-//   node scripts/merge-catalog.mjs <freshCrawl.json|.json.gz> [--base apps/api/data/catalog.json.gz] [--out <path>]
-// 인자 없는 fresh 경로는 필수. base/out 기본값은 apps/api/data/catalog.json.gz.
+//   node scripts/merge-catalog.mjs <freshCrawl.json|.json.gz> [--base data/catalog/catalog.json.gz] [--out <path>]
+// 인자 없는 fresh 경로는 필수. base/out 기본값은 data/catalog/catalog.json.gz.
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -18,7 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_CATALOG = path.join(ROOT, "apps/api/data/catalog.json.gz");
+const DEFAULT_CATALOG = path.join(ROOT, "data/catalog/catalog.json.gz");
 
 function parseArgs(argv) {
   const out = { fresh: null, base: DEFAULT_CATALOG, out: DEFAULT_CATALOG };

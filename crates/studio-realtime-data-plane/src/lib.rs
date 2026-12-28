@@ -2,126 +2,55 @@
 
 #![forbid(unsafe_code)]
 
-use serde::{Deserialize, Serialize};
+mod wire_framing;
+
+pub use wire_framing::{
+    AgentBranchCommand, CrdtRoomApplyRequest, CrdtRoomDeltaQuery, GlbBinaryPreflightReport,
+    LocalRoomEditItem, MeshPreflightPayload, Sq8SearchRequest, Sq8UpsertRequest,
+    TshbBatchApplySummary, TSHA_ACK_BYTES, TSHA_ACK_MAGIC,
+};
+
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, RwLock};
 use studio_crdt_sync_kernel::{
-    CrdtElementOp, HlcStrokeChunkOp, LayerDomainKind, StudioCrdtDocument, TSHB_WIRE_MAGIC,
+    verify_and_decode_tshb_wire_batch, verify_and_parse_tsh1_wire, CrdtElementOp, HlcStrokeChunkOp,
+    LayerDomainKind, StudioCrdtDocument, TSHB_WIRE_MAGIC,
 };
 use studio_glb_envelope::{
     inspect_glb_envelope, repair_mesh_and_ground, MeshBvh, MeshRepairOptions, MAX_JSON_BYTES,
 };
 use studio_llm_hybrid_store::{AgentBranchMemoryStore, ScalarQuantizedVectorStore};
+use wire_framing::{
+    write_binary_frame, write_json, CrdtApplyResponse, CrdtDeltaResponse, HealthLiveResponse,
+    Tsh1AckJson, TshbAckJson,
+};
 
 pub const CRDT_SHARD_COUNT: usize = 16;
 const MAX_WIRE_BODY_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_GLB_WIRE_BODY_BYTES: usize = 200 * 1024 * 1024;
 
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CrdtRoomApplyRequest {
-    pub room_id: String,
-    pub local_actor_id: u32,
-    #[serde(default)]
-    pub role_masks: HashMap<u32, u8>,
-    #[serde(default)]
-    pub local_edits: Vec<LocalRoomEditItem>,
-    #[serde(default)]
-    pub remote_ops: Vec<CrdtElementOp>,
-    pub wall_ms: u64,
-    pub compact_before_ms: Option<u64>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LocalRoomEditItem {
-    pub element_id: String,
-    pub cut_id: String,
-    pub layer_kind: LayerDomainKind,
-    pub value: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CrdtRoomDeltaQuery {
-    pub room_id: String,
-    #[serde(default)]
-    pub peer_state_vector: HashMap<u32, u64>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MeshPreflightPayload {
-    pub positions: Vec<[f32; 3]>,
-    pub indices: Vec<u32>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GlbBinaryPreflightReport {
-    pub valid: bool,
-    pub json_byte_length: usize,
-    pub bin_byte_length: usize,
-    pub pointer_bits: u32,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Sq8UpsertRequest {
-    pub doc_id: u64,
-    pub embedding: Vec<f32>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Sq8SearchRequest {
-    pub query_embedding: Vec<f32>,
-    pub top_k: usize,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(tag = "action", rename_all = "snake_case")]
-pub enum AgentBranchCommand {
-    Put {
-        branch: String,
-        key: String,
-        value_json: String,
-    },
-    Get {
-        branch: String,
-        key: String,
-    },
-    Fork {
-        parent: String,
-        child: String,
-    },
-    Merge {
-        child: String,
-    },
-    Rollback {
-        branch: String,
-    },
-}
+/// 룸 차분 스냅샷 결과 (`(delta_ops, state_vector)`).
+pub type RoomDeltaSnapshot = (Vec<CrdtElementOp>, HashMap<u32, u64>);
 
 pub struct RealtimeDataPlaneState {
     auth_token: String,
-    crdt_shards: [Mutex<HashMap<String, StudioCrdtDocument>>; CRDT_SHARD_COUNT],
-    sq8_store: Mutex<ScalarQuantizedVectorStore>,
-    agent_branches: Mutex<AgentBranchMemoryStore>,
+    crdt_shards: [RwLock<HashMap<String, StudioCrdtDocument>>; CRDT_SHARD_COUNT],
+    sq8_store: RwLock<ScalarQuantizedVectorStore>,
+    agent_branches: RwLock<AgentBranchMemoryStore>,
 }
 
 impl RealtimeDataPlaneState {
     pub fn new(auth_token: String, sq8_dimension: usize) -> Result<Self, String> {
         let sq8 = ScalarQuantizedVectorStore::new(sq8_dimension)?;
-        let shards = std::array::from_fn(|_| Mutex::new(HashMap::new()));
+        let shards = std::array::from_fn(|_| RwLock::new(HashMap::new()));
         Ok(Self {
             auth_token,
             crdt_shards: shards,
-            sq8_store: Mutex::new(sq8),
-            agent_branches: Mutex::new(AgentBranchMemoryStore::new()),
+            sq8_store: RwLock::new(sq8),
+            agent_branches: RwLock::new(AgentBranchMemoryStore::new()),
         })
     }
 
@@ -146,14 +75,45 @@ impl RealtimeDataPlaneState {
         diff == 0
     }
 
+    /// 16-샤드 읽기 락(`.read()`)으로 동시 스냅샷/조회를 병렬 처리한다.
     pub fn active_room_count(&self) -> usize {
         self.crdt_shards
             .iter()
-            .filter_map(|s| s.lock().ok().map(|m| m.len()))
+            .filter_map(|s| s.read().ok().map(|m| m.len()))
             .sum()
     }
 
-    /// Core API 프로세스 내 제로-TCP 직접 미러링 경로 (16-샤드 룸 격리 락).
+    /// 샤드 읽기 락(`.read()`)으로 룸의 정본 FNV-1a 다이제스트를 동시 조회한다.
+    pub fn read_room_digest(&self, room_id: &str) -> Result<Option<u64>, String> {
+        let shard_idx = Self::shard_index(room_id);
+        let shard = self.crdt_shards[shard_idx]
+            .read()
+            .map_err(|_| "realtime data plane crdt shard lock poisoned".to_string())?;
+        Ok(shard
+            .get(room_id)
+            .map(StudioCrdtDocument::canonical_state_digest_fnv1a64))
+    }
+
+    /// 샤드 읽기 락(`.read()`)으로 상대 피어의 State Vector 이후 차분 델타를 병렬 스냅샷한다.
+    pub fn read_room_delta(
+        &self,
+        room_id: &str,
+        peer_state_vector: &HashMap<u32, u64>,
+    ) -> Result<Option<RoomDeltaSnapshot>, String> {
+        let shard_idx = Self::shard_index(room_id);
+        let shard = self.crdt_shards[shard_idx]
+            .read()
+            .map_err(|_| "realtime data plane crdt shard lock poisoned".to_string())?;
+        let Some(doc) = shard.get(room_id) else {
+            return Ok(None);
+        };
+        Ok(Some((
+            doc.encode_delta_since(peer_state_vector),
+            doc.state_vector().clone(),
+        )))
+    }
+
+    /// Core API 프로세스 내 제로-TCP 직접 미러링 경로 (16-샤드 룸 격리 쓰기 락).
     pub fn mirror_stroke_ops(
         &self,
         room_id: &str,
@@ -162,7 +122,7 @@ impl RealtimeDataPlaneState {
     ) -> Result<u64, String> {
         let shard_idx = Self::shard_index(room_id);
         let mut shard = self.crdt_shards[shard_idx]
-            .lock()
+            .write()
             .map_err(|_| "realtime data plane crdt shard lock poisoned".to_string())?;
         let doc = shard
             .entry(room_id.to_string())
@@ -180,13 +140,44 @@ impl RealtimeDataPlaneState {
     ) -> Result<(), String> {
         let shard_idx = Self::shard_index(room_id);
         let mut shard = self.crdt_shards[shard_idx]
-            .lock()
+            .write()
             .map_err(|_| "realtime data plane crdt shard lock poisoned".to_string())?;
         let doc = shard
             .entry(room_id.to_string())
             .or_insert_with(|| StudioCrdtDocument::new(1));
         doc.apply_remote_stroke_batch(ops, wall_ms)?;
         Ok(())
+    }
+
+    /// `TSHB` 멀티 스트로크 바이너리 배치를 JSON 왕복 없이 16-샤드 룸에 직접 병합한다.
+    ///
+    /// 외곽·내부 CRC-32 및 프레임 디코딩을 샤드 락 바깥에서 완료한 뒤 최소 임계 구간만 쓰기 락을 점유한다.
+    pub fn apply_binary_tshb_batch(
+        &self,
+        room_id: &str,
+        default_domain_id: &str,
+        layer_kind: LayerDomainKind,
+        tshb_bytes: &[u8],
+        wall_ms: u64,
+    ) -> Result<TshbBatchApplySummary, String> {
+        let (_flags, entries) =
+            verify_and_decode_tshb_wire_batch(tshb_bytes).map_err(str::to_string)?;
+        let shard_idx = Self::shard_index(room_id);
+        let mut shard = self.crdt_shards[shard_idx]
+            .write()
+            .map_err(|_| "realtime data plane crdt shard lock poisoned".to_string())?;
+        let doc = shard
+            .entry(room_id.to_string())
+            .or_insert_with(|| StudioCrdtDocument::new(1));
+        let (ingested_count, sample_count) =
+            doc.apply_prevalidated_tshb_entries(default_domain_id, layer_kind, &entries, wall_ms)?;
+        let canonical_digest = doc.canonical_state_digest_fnv1a64();
+        Ok(TshbBatchApplySummary {
+            shard_index: shard_idx,
+            ingested_count,
+            sample_count,
+            canonical_digest,
+        })
     }
 }
 
@@ -197,23 +188,29 @@ pub fn handle_data_plane_connection(stream: TcpStream, state: &Arc<RealtimeDataP
     handle_data_plane_stream(reader_stream, stream, state);
 }
 
+fn write_lock_poisoned<W: Write>(writer: &mut W, lock_name: &str) {
+    let _ = write_json(
+        writer,
+        500,
+        &json!({"error":"internal_lock_poisoned","lock": lock_name}),
+    );
+}
+
 pub fn handle_data_plane_stream<R: Read, W: Write>(
     raw_reader: R,
     mut writer: W,
     state: &Arc<RealtimeDataPlaneState>,
 ) {
     let mut reader = BufReader::new(raw_reader);
-    let mut req_line = String::new();
+    let mut req_line = String::with_capacity(96);
     if reader.read_line(&mut req_line).unwrap_or(0) == 0 {
         return;
     }
-    let parts: Vec<&str> = req_line.split_whitespace().collect();
-    if parts.len() < 2 {
+    let mut req_parts = req_line.split_whitespace();
+    let (Some(method), Some(path)) = (req_parts.next(), req_parts.next()) else {
         let _ = write_json(&mut writer, 400, &json!({"error":"bad_request"}));
         return;
-    }
-    let method = parts[0];
-    let path = parts[1];
+    };
 
     let mut content_length: usize = 0;
     let mut content_type = String::new();
@@ -221,8 +218,10 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
     let mut room_header = String::new();
     let mut material_domain_header = String::new();
     let mut fencing_epoch_header: u64 = 0;
+    let mut wants_binary_ack = false;
+    let mut line = String::with_capacity(128);
     loop {
-        let mut line = String::new();
+        line.clear();
         if reader.read_line(&mut line).unwrap_or(0) == 0 {
             break;
         }
@@ -231,24 +230,37 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
             break;
         }
         if let Some((k, v)) = trimmed.split_once(':') {
-            let key = k.trim().to_ascii_lowercase();
+            let key = k.trim();
             let val = v.trim();
-            if key == "content-length" {
+            if key.eq_ignore_ascii_case("content-length") {
                 content_length = val.parse::<usize>().unwrap_or(0);
-            } else if key == "content-type" {
-                content_type = val.to_ascii_lowercase();
-            } else if key == "x-toonstudio-gateway-token" || key == "authorization" {
-                token = val
-                    .strip_prefix("Bearer ")
-                    .unwrap_or(val)
-                    .trim()
-                    .to_string();
-            } else if key == "x-toonstudio-room-id" {
-                room_header = val.to_string();
-            } else if key == "x-toonstudio-material-domain" {
-                material_domain_header = val.to_string();
-            } else if key == "x-toonstudio-fencing-epoch" {
+            } else if key.eq_ignore_ascii_case("content-type") {
+                content_type.clear();
+                content_type.push_str(val);
+                content_type.make_ascii_lowercase();
+            } else if key.eq_ignore_ascii_case("x-toonstudio-gateway-token")
+                || key.eq_ignore_ascii_case("authorization")
+            {
+                token.clear();
+                token.push_str(val.strip_prefix("Bearer ").unwrap_or(val).trim());
+            } else if key.eq_ignore_ascii_case("x-toonstudio-room-id") {
+                room_header.clear();
+                room_header.push_str(val);
+            } else if key.eq_ignore_ascii_case("x-toonstudio-material-domain") {
+                material_domain_header.clear();
+                material_domain_header.push_str(val);
+            } else if key.eq_ignore_ascii_case("x-toonstudio-fencing-epoch") {
                 fencing_epoch_header = val.parse::<u64>().unwrap_or(0);
+            } else if key.eq_ignore_ascii_case("accept") {
+                if val
+                    .as_bytes()
+                    .windows(24)
+                    .any(|w| w.eq_ignore_ascii_case(b"application/octet-stream"))
+                {
+                    wants_binary_ack = true;
+                }
+            } else if key.eq_ignore_ascii_case("x-toonstudio-binary-ack") && val == "1" {
+                wants_binary_ack = true;
             }
         }
     }
@@ -256,22 +268,19 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
     if method == "GET" && (path == "/health/live" || path == "/api/health/live") {
         let sq8_bytes = state
             .sq8_store
-            .lock()
+            .read()
             .map(|s| s.memory_footprint_bytes())
             .unwrap_or(0);
-        let _ = write_json(
-            &mut writer,
-            200,
-            &json!({
-                "status": "ok",
-                "runtime": "studio-realtime-data-plane-rs",
-                "arch": std::env::consts::ARCH,
-                "pointerBits": usize::BITS,
-                "crdtShards": CRDT_SHARD_COUNT,
-                "activeRooms": state.active_room_count(),
-                "sq8FootprintBytes": sq8_bytes
-            }),
-        );
+        let resp = HealthLiveResponse {
+            status: "ok",
+            runtime: "studio-realtime-data-plane-rs",
+            arch: std::env::consts::ARCH,
+            pointer_bits: usize::BITS,
+            crdt_shards: CRDT_SHARD_COUNT,
+            active_rooms: state.active_room_count(),
+            sq8_footprint_bytes: sq8_bytes,
+        };
+        let _ = write_json(&mut writer, 200, &resp);
         return;
     }
 
@@ -309,99 +318,110 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 return;
             };
             let shard_idx = RealtimeDataPlaneState::shard_index(&req.room_id);
-            let Ok(mut shard) = state.crdt_shards[shard_idx].lock() else {
-                return;
-            };
-            let doc = shard
-                .entry(req.room_id.clone())
-                .or_insert_with(|| StudioCrdtDocument::new(req.local_actor_id));
-
-            for (actor, mask) in req.role_masks {
-                doc.set_actor_layer_mask(actor, mask);
-            }
-
-            let mut emitted_local = Vec::with_capacity(req.local_edits.len());
-            for edit in req.local_edits {
-                match doc.apply_local_edit(
-                    edit.element_id,
-                    edit.cut_id,
-                    edit.layer_kind,
-                    edit.value,
-                    req.wall_ms,
-                ) {
-                    Ok(op) => emitted_local.push(op),
-                    Err(msg) => {
-                        let _ = write_json(
-                            &mut writer,
-                            403,
-                            &json!({"error":"role_guard_denied","message": msg}),
-                        );
-                        return;
+            let outcome = {
+                let Ok(mut shard) = state.crdt_shards[shard_idx].write() else {
+                    write_lock_poisoned(&mut writer, "crdt_shard");
+                    return;
+                };
+                let doc = shard
+                    .entry(req.room_id.clone())
+                    .or_insert_with(|| StudioCrdtDocument::new(req.local_actor_id));
+                for (actor, mask) in req.role_masks {
+                    doc.set_actor_layer_mask(actor, mask);
+                }
+                let mut emitted_local = Vec::with_capacity(req.local_edits.len());
+                let mut err_msg: Option<String> = None;
+                for edit in req.local_edits {
+                    match doc.apply_local_edit(
+                        edit.element_id,
+                        edit.cut_id,
+                        edit.layer_kind,
+                        edit.value,
+                        req.wall_ms,
+                    ) {
+                        Ok(op) => emitted_local.push(op),
+                        Err(msg) => {
+                            err_msg = Some(msg);
+                            break;
+                        }
                     }
                 }
-            }
-
-            let remote_applied = if req.remote_ops.is_empty() {
-                0
-            } else {
-                match doc.apply_remote_delta_batch(&req.remote_ops, req.wall_ms) {
-                    Ok(n) => n,
-                    Err(msg) => {
-                        let _ = write_json(
-                            &mut writer,
-                            403,
-                            &json!({"error":"role_guard_denied","message": msg}),
-                        );
-                        return;
+                if let Some(msg) = err_msg {
+                    Err(msg)
+                } else {
+                    let remote_res = if req.remote_ops.is_empty() {
+                        Ok(0)
+                    } else {
+                        doc.apply_remote_delta_batch(&req.remote_ops, req.wall_ms)
+                    };
+                    match remote_res {
+                        Ok(remote_applied) => {
+                            let compacted = req
+                                .compact_before_ms
+                                .map(|cutoff| doc.compact_tombstones_before(cutoff))
+                                .unwrap_or(0);
+                            Ok((
+                                emitted_local,
+                                remote_applied,
+                                compacted,
+                                doc.state_vector().clone(),
+                            ))
+                        }
+                        Err(msg) => Err(msg),
                     }
                 }
             };
-
-            let compacted = req
-                .compact_before_ms
-                .map(|cutoff| doc.compact_tombstones_before(cutoff))
-                .unwrap_or(0);
-
-            let _ = write_json(
-                &mut writer,
-                200,
-                &json!({
-                    "roomId": req.room_id,
-                    "shardIndex": shard_idx,
-                    "emittedLocalOps": emitted_local,
-                    "remoteAppliedCount": remote_applied,
-                    "compactedTombstones": compacted,
-                    "stateVector": doc.state_vector()
-                }),
-            );
+            match outcome {
+                Ok((emitted_local, remote_applied, compacted, state_vector)) => {
+                    let resp = CrdtApplyResponse {
+                        room_id: &req.room_id,
+                        shard_index: shard_idx,
+                        emitted_local_ops: &emitted_local,
+                        remote_applied_count: remote_applied,
+                        compacted_tombstones: compacted,
+                        state_vector: &state_vector,
+                    };
+                    let _ = write_json(&mut writer, 200, &resp);
+                }
+                Err(msg) => {
+                    let _ = write_json(
+                        &mut writer,
+                        403,
+                        &json!({"error":"role_guard_denied","message": msg}),
+                    );
+                }
+            }
         }
         ("POST", "/v1/crdt/rooms/delta") => {
             let Ok(req) = serde_json::from_slice::<CrdtRoomDeltaQuery>(&body) else {
                 let _ = write_json(&mut writer, 400, &json!({"error":"invalid_delta_query"}));
                 return;
             };
-            let shard_idx = RealtimeDataPlaneState::shard_index(&req.room_id);
-            let Ok(shard) = state.crdt_shards[shard_idx].lock() else {
-                return;
-            };
-            let Some(doc) = shard.get(&req.room_id) else {
-                let _ = write_json(
-                    &mut writer,
-                    200,
-                    &json!({"roomId": req.room_id, "deltaOps": []}),
-                );
-                return;
-            };
-            let delta = doc.encode_delta_since(&req.peer_state_vector);
-            let _ = write_json(
-                &mut writer,
-                200,
-                &json!({
-                    "roomId": req.room_id,
-                    "deltaOps": delta,
-                    "stateVector": doc.state_vector()
-                }),
-            );
+            match state.read_room_delta(&req.room_id, &req.peer_state_vector) {
+                Ok(Some((delta, sv))) => {
+                    let resp = CrdtDeltaResponse {
+                        room_id: &req.room_id,
+                        delta_ops: &delta,
+                        state_vector: Some(&sv),
+                    };
+                    let _ = write_json(&mut writer, 200, &resp);
+                }
+                Ok(None) => {
+                    let resp = CrdtDeltaResponse {
+                        room_id: &req.room_id,
+                        delta_ops: &[],
+                        state_vector: None,
+                    };
+                    let _ = write_json(&mut writer, 200, &resp);
+                }
+                Err(msg) => {
+                    let _ = write_json(
+                        &mut writer,
+                        500,
+                        &json!({"error":"internal_lock_poisoned","message": msg}),
+                    );
+                }
+            }
         }
         ("POST", "/v1/glb/preflight") => {
             if content_type.contains("application/octet-stream")
@@ -416,11 +436,7 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                             bin_byte_length: bin_len,
                             pointer_bits: usize::BITS,
                         };
-                        let _ = write_json(
-                            &mut writer,
-                            200,
-                            &serde_json::to_value(report).unwrap_or_else(|_| json!({})),
-                        );
+                        let _ = write_json(&mut writer, 200, &report);
                     }
                     Err(err) => {
                         let _ = write_json(
@@ -432,7 +448,6 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 }
                 return;
             }
-
             let Ok(mesh) = serde_json::from_slice::<MeshPreflightPayload>(&body) else {
                 let _ = write_json(&mut writer, 400, &json!({"error":"invalid_mesh_payload"}));
                 return;
@@ -467,18 +482,21 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 let _ = write_json(&mut writer, 400, &json!({"error":"invalid_sq8_upsert"}));
                 return;
             };
-            let Ok(mut store) = state.sq8_store.lock() else {
-                return;
+            let res = {
+                let Ok(mut store) = state.sq8_store.write() else {
+                    write_lock_poisoned(&mut writer, "sq8_store");
+                    return;
+                };
+                store
+                    .insert(req.doc_id, &req.embedding)
+                    .map(|()| store.memory_footprint_bytes())
             };
-            match store.insert(req.doc_id, &req.embedding) {
-                Ok(()) => {
+            match res {
+                Ok(footprint) => {
                     let _ = write_json(
                         &mut writer,
                         200,
-                        &json!({
-                            "status": "indexed",
-                            "footprintBytes": store.memory_footprint_bytes()
-                        }),
+                        &json!({"status": "indexed", "footprintBytes": footprint}),
                     );
                 }
                 Err(msg) => {
@@ -491,10 +509,14 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 let _ = write_json(&mut writer, 400, &json!({"error":"invalid_sq8_search"}));
                 return;
             };
-            let Ok(store) = state.sq8_store.lock() else {
-                return;
+            let res = {
+                let Ok(store) = state.sq8_store.read() else {
+                    write_lock_poisoned(&mut writer, "sq8_store");
+                    return;
+                };
+                store.search(&req.query_embedding, req.top_k)
             };
-            match store.search(&req.query_embedding, req.top_k) {
+            match res {
                 Ok(hits) => {
                     let _ = write_json(&mut writer, 200, &json!({ "hits": hits }));
                 }
@@ -508,28 +530,40 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
                 let _ = write_json(&mut writer, 400, &json!({"error":"invalid_branch_command"}));
                 return;
             };
-            let Ok(mut store) = state.agent_branches.lock() else {
-                return;
-            };
             let result: Result<Value, String> = match cmd {
-                AgentBranchCommand::Put {
-                    branch,
-                    key,
-                    value_json,
-                } => store
-                    .put_fact(&branch, key, value_json)
-                    .map(|()| json!({"ok": true})),
-                AgentBranchCommand::Get { branch, key } => store
-                    .get_fact(&branch, &key)
-                    .map(|fact| json!({"ok": true, "fact": fact})),
-                AgentBranchCommand::Fork { parent, child } => store
-                    .fork_branch(&parent, &child)
-                    .map(|()| json!({"ok": true})),
-                AgentBranchCommand::Merge { child } => store
-                    .merge_into_parent(&child)
-                    .map(|merged| json!({"ok": true, "mergedFacts": merged})),
-                AgentBranchCommand::Rollback { branch } => {
-                    store.rollback_branch(&branch).map(|()| json!({"ok": true}))
+                AgentBranchCommand::Get { branch, key } => {
+                    let Ok(store) = state.agent_branches.read() else {
+                        write_lock_poisoned(&mut writer, "agent_branches");
+                        return;
+                    };
+                    store
+                        .get_fact(&branch, &key)
+                        .map(|fact| json!({"ok": true, "fact": fact}))
+                }
+                other => {
+                    let Ok(mut store) = state.agent_branches.write() else {
+                        write_lock_poisoned(&mut writer, "agent_branches");
+                        return;
+                    };
+                    match other {
+                        AgentBranchCommand::Put {
+                            branch,
+                            key,
+                            value_json,
+                        } => store
+                            .put_fact(&branch, key, value_json)
+                            .map(|()| json!({"ok": true})),
+                        AgentBranchCommand::Fork { parent, child } => store
+                            .fork_branch(&parent, &child)
+                            .map(|()| json!({"ok": true})),
+                        AgentBranchCommand::Merge { child } => store
+                            .merge_into_parent(&child)
+                            .map(|merged| json!({"ok": true, "mergedFacts": merged})),
+                        AgentBranchCommand::Rollback { branch } => {
+                            store.rollback_branch(&branch).map(|()| json!({"ok": true}))
+                        }
+                        AgentBranchCommand::Get { .. } => unreachable!(),
+                    }
                 }
             };
             match result {
@@ -552,70 +586,103 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
             } else {
                 material_domain_header
             };
-            let shard_idx = RealtimeDataPlaneState::shard_index(&room_id);
-            let Ok(mut shard) = state.crdt_shards[shard_idx].lock() else {
-                return;
-            };
-            let doc = shard
-                .entry(room_id.clone())
-                .or_insert_with(|| StudioCrdtDocument::new(1));
             if body.len() >= 16 && body[0..4] == TSHB_WIRE_MAGIC {
-                match doc.ingest_binary_tshb_batch(
+                match state.apply_binary_tshb_batch(
+                    &room_id,
                     &domain_id,
                     LayerDomainKind::Coloring,
                     &body,
                     0,
                 ) {
-                    Ok(batch) => {
-                        let total_samples: u32 = batch.iter().map(|(h, _)| h.sample_count).sum();
-                        let digest = doc.canonical_state_digest_fnv1a64();
-                        let _ = write_json(
+                    Ok(summary) if wants_binary_ack => {
+                        let ack = summary.encode_tsha_ack_bytes();
+                        let _ = write_binary_frame(
                             &mut writer,
                             200,
-                            &json!({
-                                "roomId": room_id,
-                                "shardIndex": shard_idx,
-                                "materialDomainId": domain_id,
-                                "wireFormat": "tshb",
-                                "ingestedCount": batch.len(),
-                                "sampleCount": total_samples,
-                                "canonicalDigestHex": format!("{digest:016x}")
-                            }),
+                            "application/octet-stream",
+                            &ack,
+                        );
+                    }
+                    Ok(summary) => {
+                        let resp = TshbAckJson {
+                            room_id: &room_id,
+                            shard_index: summary.shard_index,
+                            material_domain_id: &domain_id,
+                            wire_format: "tshb",
+                            ingested_count: summary.ingested_count,
+                            sample_count: summary.sample_count,
+                            canonical_digest_hex: format!("{:016x}", summary.canonical_digest),
+                        };
+                        let _ = write_json(&mut writer, 200, &resp);
+                    }
+                    Err(msg) if msg.contains("lock poisoned") => {
+                        let _ = write_json(
+                            &mut writer,
+                            500,
+                            &json!({"error":"internal_lock_poisoned","message": msg}),
                         );
                     }
                     Err(msg) => {
-                        let _ = write_json(&mut writer, 422, &json!({"error":"invalid_tshb_batch","message": msg}));
+                        let _ = write_json(
+                            &mut writer,
+                            422,
+                            &json!({"error":"invalid_tshb_batch","message": msg}),
+                        );
                     }
                 }
             } else {
-                match doc.ingest_binary_tsh1_stroke(
-                    None,
-                    domain_id.clone(),
-                    LayerDomainKind::Coloring,
-                    fencing_epoch_header,
-                    &body,
-                    0,
-                ) {
-                    Ok((hdr, op)) => {
-                        let digest = doc.canonical_state_digest_fnv1a64();
+                let header = match verify_and_parse_tsh1_wire(&body) {
+                    Ok(hdr) => hdr,
+                    Err(msg) => {
                         let _ = write_json(
                             &mut writer,
-                            200,
-                            &json!({
-                                "roomId": room_id,
-                                "shardIndex": shard_idx,
-                                "materialDomainId": domain_id,
-                                "wireFormat": "tsh1",
-                                "strokeId": op.stroke_id,
-                                "actorId": hdr.actor_id,
-                                "hlcPacked": hdr.hlc_packed,
-                                "sampleCount": hdr.sample_count,
-                                "canonicalDigestHex": format!("{digest:016x}")
-                            }),
+                            422,
+                            &json!({"error":"invalid_tsh1_frame","message": msg}),
                         );
+                        return;
+                    }
+                };
+                let shard_idx = RealtimeDataPlaneState::shard_index(&room_id);
+                let outcome = {
+                    let Ok(mut shard) = state.crdt_shards[shard_idx].write() else {
+                        write_lock_poisoned(&mut writer, "crdt_shard");
+                        return;
+                    };
+                    let doc = shard
+                        .entry(room_id.clone())
+                        .or_insert_with(|| StudioCrdtDocument::new(1));
+                    doc.apply_prevalidated_tsh1_stroke(
+                        header,
+                        None,
+                        domain_id.clone(),
+                        LayerDomainKind::Coloring,
+                        fencing_epoch_header,
+                        &body,
+                        0,
+                    )
+                    .map(|op| (op.stroke_id, doc.canonical_state_digest_fnv1a64()))
+                };
+                match outcome {
+                    Ok((stroke_id, digest)) => {
+                        let resp = Tsh1AckJson {
+                            room_id: &room_id,
+                            shard_index: shard_idx,
+                            material_domain_id: &domain_id,
+                            wire_format: "tsh1",
+                            stroke_id: &stroke_id,
+                            actor_id: header.actor_id,
+                            hlc_packed: header.hlc_packed,
+                            sample_count: header.sample_count,
+                            canonical_digest_hex: format!("{digest:016x}"),
+                        };
+                        let _ = write_json(&mut writer, 200, &resp);
                     }
                     Err(msg) => {
-                        let _ = write_json(&mut writer, 422, &json!({"error":"invalid_tsh1_frame","message": msg}));
+                        let _ = write_json(
+                            &mut writer,
+                            422,
+                            &json!({"error":"invalid_tsh1_frame","message": msg}),
+                        );
                     }
                 }
             }
@@ -626,23 +693,71 @@ pub fn handle_data_plane_stream<R: Read, W: Write>(
     }
 }
 
-fn write_json<W: Write>(writer: &mut W, status: u16, body: &Value) -> std::io::Result<()> {
-    let reason = match status {
-        200 => "OK",
-        400 => "Bad Request",
-        401 => "Unauthorized",
-        403 => "Forbidden",
-        404 => "Not Found",
-        413 => "Payload Too Large",
-        422 => "Unprocessable Entity",
-        _ => "Error",
-    };
-    let bytes = serde_json::to_vec(body).unwrap_or_else(|_| b"{}".to_vec());
-    let head = format!(
-        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-        bytes.len()
-    );
-    writer.write_all(head.as_bytes())?;
-    writer.write_all(&bytes)?;
-    writer.flush()
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+    use studio_crdt_sync_kernel::{encode_tsh1_samples_wire, Tsh1StrokeSample};
+
+    fn send_req(state: &Arc<RealtimeDataPlaneState>, path: &str, ct: &str, body: &[u8]) -> String {
+        let mut raw = format!(
+            "POST {path} HTTP/1.1\r\nHost: localhost\r\nx-toonstudio-gateway-token: test-tok\r\nx-toonstudio-room-id: poison-room\r\nContent-Type: {ct}\r\nContent-Length: {}\r\n\r\n",
+            body.len()
+        )
+        .into_bytes();
+        raw.extend_from_slice(body);
+        let mut out = Vec::new();
+        handle_data_plane_stream(Cursor::new(raw), &mut out, state);
+        String::from_utf8(out).expect("utf8 http response")
+    }
+
+    #[test]
+    fn poisoned_rwlocks_return_http_500_json_instead_of_dropping_connection() {
+        let state = Arc::new(RealtimeDataPlaneState::new("test-tok".into(), 4).unwrap());
+        let idx = RealtimeDataPlaneState::shard_index("poison-room");
+        let _ = std::thread::spawn({
+            let s = Arc::clone(&state);
+            move || {
+                let _g = s.crdt_shards[idx].write().unwrap();
+                panic!("poison crdt");
+            }
+        })
+        .join();
+        let _ = std::thread::spawn({
+            let s = Arc::clone(&state);
+            move || {
+                let _g = s.sq8_store.write().unwrap();
+                panic!("poison sq8");
+            }
+        })
+        .join();
+        let _ = std::thread::spawn({
+            let s = Arc::clone(&state);
+            move || {
+                let _g = s.agent_branches.write().unwrap();
+                panic!("poison branch");
+            }
+        })
+        .join();
+
+        let tsh1 = encode_tsh1_samples_wire(
+            1 << 16,
+            1,
+            0,
+            &[Tsh1StrokeSample { x: 1.0, y: 2.0, t_ms: 0.0, pressure: 0.5 }],
+        )
+        .unwrap();
+        for (path, ct, body) in [
+            ("/v1/crdt/rooms/apply", "application/json", br#"{"roomId":"poison-room","localActorId":1,"wallMs":1}"#.as_slice()),
+            ("/v1/crdt/rooms/delta", "application/json", br#"{"roomId":"poison-room"}"#.as_slice()),
+            ("/v1/crdt/strokes/tsh1", "application/octet-stream", tsh1.as_slice()),
+            ("/v1/vector/sq8/upsert", "application/json", br#"{"docId":1,"embedding":[1,0,0,0]}"#.as_slice()),
+            ("/v1/vector/sq8/search", "application/json", br#"{"queryEmbedding":[1,0,0,0],"topK":1}"#.as_slice()),
+            ("/v1/agent-branch/op", "application/json", br#"{"action":"get","branch":"main","key":"k"}"#.as_slice()),
+        ] {
+            let res = send_req(&state, path, ct, body);
+            assert!(res.starts_with("HTTP/1.1 500 Internal Server Error"), "{path}: {res}");
+            assert!(res.contains("internal_lock_poisoned"), "{path}: {res}");
+        }
+    }
 }

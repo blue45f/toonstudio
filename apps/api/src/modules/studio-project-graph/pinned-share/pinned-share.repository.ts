@@ -53,7 +53,9 @@ async function decisions(client: PoolClient, shareId: string) {
 }
 async function ownerView(client: PoolClient, row: Row): Promise<PinnedShareOwnerView> {
   const snapshot = readSnapshot(row);
-  return pinnedShareOwnerViewSchema.parse({ id: row.id, input: snapshot.input, createdAt: snapshot.createdAt,
+  const { operationId: _operationId, ...publicInput } = snapshot.input;
+  void _operationId;
+  return pinnedShareOwnerViewSchema.parse({ id: row.id, input: publicInput, createdAt: snapshot.createdAt,
     expiresAt: snapshot.expiresAt, revokedAt: row.revokedAt?.toISOString() ?? null, feedback: await feedback(client, row.id),
     decisions: await decisions(client, row.id) });
 }

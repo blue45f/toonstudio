@@ -1,7 +1,8 @@
 //! 절두체 컬링·BVH·스프링본·VRAM C-ABI 진입점.
 
 use crate::wasm_ffi::{
-    check_regions, cmul_const, cmul_u32, opt_rw, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
+    check_regions, cmul_const, cmul_u32, cmul_u32_x4, opt_rw, reg_r, reg_w, ro, run_ffi, rw,
+    FfiCountExt,
 };
 use crate::{map_kernel_error, FFI_ERR_INVALID_DIMENSIONS};
 use studio_wasm_ffi_core::count_to_i32;
@@ -477,8 +478,8 @@ pub unsafe extern "C" fn wasm_scene3d_stitch_halo_tile_rgba(
     dst_y: u32,
 ) -> i32 {
     run_ffi(|| {
-        let tile_bytes = cmul_const(cmul_u32(tile_w, tile_h)?, 4)?;
-        let full_bytes = cmul_const(cmul_u32(full_w, full_h)?, 4)?;
+        let tile_bytes = cmul_u32_x4(tile_w, tile_h)?;
+        let full_bytes = cmul_u32_x4(full_w, full_h)?;
         check_regions(&[
             reg_r(tile_rgba_ptr, tile_bytes),
             reg_w(dst_rgba_ptr, full_bytes),

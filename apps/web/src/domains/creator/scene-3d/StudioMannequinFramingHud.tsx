@@ -17,20 +17,20 @@ import {
   STUDIO_MANNEQUIN_FOV_MIN_DEG,
   STUDIO_MANNEQUIN_LENS_PRESETS,
 } from "./studio-mannequin-quad-view";
+import type { StudioMannequinCameraOrbit } from "./perspective/studio-mannequin-camera-presets";
 import type { StudioMannequinProjection } from "./studio-mannequin-scene";
 
 export interface StudioMannequinFramingHudProps {
-  /** 프레이밍 프리셋이 가리키는 데생 인형 앵글로 카메라를 옮긴다. */
-  readonly onCameraPreset: (preset: (typeof VRM_FRAMING_PRESETS)[number]["mannequinAngle"]) => void;
+  readonly selectedOrbit?: StudioMannequinCameraOrbit | null;
   readonly projection?: StudioMannequinProjection;
   readonly quadView?: boolean;
   readonly onToggleQuadView?: (next: boolean) => void;
   readonly cameraFovDeg?: number;
-  readonly onCameraFovChange?: (fovDeg: number) => void;
+  readonly onCameraFovChange?: (fovDeg: number, orbit?: StudioMannequinCameraOrbit) => void;
 }
 
 export function StudioMannequinFramingHud({
-  onCameraPreset,
+  selectedOrbit,
   projection = "perspective",
   quadView = false,
   onToggleQuadView,
@@ -52,7 +52,9 @@ export function StudioMannequinFramingHud({
               key={preset.id}
               type="button"
               data-testid={`mannequin-vrm-cam-${preset.id}`}
-              onClick={() => onCameraPreset(preset.mannequinAngle)}
+              aria-pressed={selectedOrbit === preset.orbit && cameraFovDeg === preset.fovDeg}
+              disabled={!onCameraFovChange}
+              onClick={() => onCameraFovChange?.(preset.fovDeg, preset.orbit)}
               title={preset.descriptionKo}
               className="min-h-6 rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11 pointer-coarse:px-2.5"
             >

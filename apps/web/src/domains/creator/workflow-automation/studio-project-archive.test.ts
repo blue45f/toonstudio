@@ -116,6 +116,138 @@ describe("Studio project archive v3", () => {
     expect(JSON.parse(serializeStudioProjectArchiveV3(archive)).assets.revisions).toEqual([]);
   });
 
+  it("keeps legacyEmbeddedReferencesPresent true on partial migration and clears it when embedded bytes are gone", () => {
+    const migratedAsset = {
+      version: 2 as const,
+      assetId: "asset-image",
+      revisionId: "asset-image:r1",
+      contentHash: `sha256:${"a".repeat(64)}`,
+      mimeType: "image/png",
+      byteLength: 100,
+      width: 64,
+      height: 64,
+      durationMs: null,
+      origin: "upload" as const,
+      createdAt: NOW,
+      licenseRevisionId: null,
+    };
+
+    const partialPageSnapshot: StudioProjectSnapshot = {
+      ...snapshot(),
+      pagesList: [{
+        id: "page-1",
+        bg: "#ffffff",
+        bgGrad: null,
+        canvasH: 1280,
+        groups: [],
+        elements: [{
+          id: "img-1",
+          type: "image",
+          x: 0,
+          y: 0,
+          w: 100,
+          h: 100,
+          src: "data:image/png;base64,iVBORw0KGgo=",
+        } as unknown as StudioProjectSnapshot["pagesList"][number]["elements"][number]],
+      }],
+    };
+    const partialPageResult = migrateStudioProjectSnapshotV2ToArchiveV3({
+      snapshot: partialPageSnapshot,
+      archiveId: "archive-partial-page",
+      workScope: "work:episode-1",
+      createdAt: NOW,
+      sourceCoordinates: createEmptyStudioVersionCoordinates(),
+      assetRevisions: [migratedAsset],
+    });
+    expect(partialPageResult.archive.assets.legacyEmbeddedReferencesPresent).toBe(true);
+    expect(partialPageResult.archive.manifest.migrationReceipts[0].warnings).toHaveLength(1);
+
+    const partialMasterSnapshot: StudioProjectSnapshot = {
+      ...snapshot(),
+      master: {
+        elements: [{
+          id: "master-1",
+          type: "image",
+          x: 0,
+          y: 0,
+          w: 100,
+          h: 100,
+          src: "blob:https://www.toonstudio.cloud/legacy-ref",
+        } as unknown as NonNullable<StudioProjectSnapshot["master"]>["elements"][number]],
+      },
+    };
+    const partialMasterResult = migrateStudioProjectSnapshotV2ToArchiveV3({
+      snapshot: partialMasterSnapshot,
+      archiveId: "archive-partial-master",
+      workScope: "work:episode-1",
+      createdAt: NOW,
+      sourceCoordinates: createEmptyStudioVersionCoordinates(),
+      assetRevisions: [migratedAsset],
+    });
+    expect(partialMasterResult.archive.assets.legacyEmbeddedReferencesPresent).toBe(true);
+    expect(partialMasterResult.archive.manifest.migrationReceipts[0].warnings).toHaveLength(1);
+
+    const partialRawBinarySnapshot: StudioProjectSnapshot = {
+      ...snapshot(),
+      pagesList: [{
+        id: "page-1",
+        bg: "#ffffff",
+        bgGrad: null,
+        canvasH: 1280,
+        groups: [],
+        elements: [{
+          id: "img-bin",
+          type: "image",
+          x: 0,
+          y: 0,
+          w: 100,
+          h: 100,
+          rawBytes: new Uint8Array([137, 80, 78, 71]),
+        } as unknown as StudioProjectSnapshot["pagesList"][number]["elements"][number]],
+      }],
+    };
+    const partialRawBinaryResult = migrateStudioProjectSnapshotV2ToArchiveV3({
+      snapshot: partialRawBinarySnapshot,
+      archiveId: "archive-partial-binary",
+      workScope: "work:episode-1",
+      createdAt: NOW,
+      sourceCoordinates: createEmptyStudioVersionCoordinates(),
+      assetRevisions: [migratedAsset],
+    });
+    expect(partialRawBinaryResult.archive.assets.legacyEmbeddedReferencesPresent).toBe(true);
+    expect(partialRawBinaryResult.archive.manifest.migrationReceipts[0].warnings).toHaveLength(1);
+
+    const cleanSnapshot: StudioProjectSnapshot = {
+      ...snapshot(),
+      pagesList: [{
+        id: "page-1",
+        bg: "#ffffff",
+        bgGrad: null,
+        canvasH: 1280,
+        groups: [],
+        elements: [{
+          id: "img-clean",
+          type: "image",
+          x: 0,
+          y: 0,
+          w: 100,
+          h: 100,
+          src: "toonstudio-asset://sha256/aaaa",
+        } as unknown as StudioProjectSnapshot["pagesList"][number]["elements"][number]],
+      }],
+    };
+    const cleanResult = migrateStudioProjectSnapshotV2ToArchiveV3({
+      snapshot: cleanSnapshot,
+      archiveId: "archive-clean",
+      workScope: "work:episode-1",
+      createdAt: NOW,
+      sourceCoordinates: createEmptyStudioVersionCoordinates(),
+      assetRevisions: [migratedAsset],
+    });
+    expect(cleanResult.archive.assets.legacyEmbeddedReferencesPresent).toBe(false);
+    expect(cleanResult.archive.manifest.migrationReceipts[0].warnings).toEqual([]);
+  });
+
   it("rejects a primary selection outside the workspace selection set", () => {
     expect(() => migrateStudioProjectSnapshotV2ToArchiveV3({
       snapshot: snapshot(),
@@ -350,5 +482,54 @@ describe("Studio project archive v3", () => {
     expect(projected.characterBible?.characters).toHaveLength(
       snapshot().characterBible?.characters.length ?? 0,
     );
+  });
+
+  it("ignores non-media dialogue text starting with data: or blob: when assets are already migrated", () => {
+    const migratedAsset = {
+      version: 2 as const,
+      assetId: "asset-image",
+      revisionId: "asset-image:r1",
+      contentHash: `sha256:${"b".repeat(64)}`,
+      mimeType: "image/png",
+      byteLength: 100,
+      width: 64,
+      height: 64,
+      durationMs: null,
+      origin: "upload" as const,
+      createdAt: NOW,
+      licenseRevisionId: null,
+    };
+
+    const dialogueTextSnapshot: StudioProjectSnapshot = {
+      ...snapshot(),
+      pagesList: [{
+        id: "page-1",
+        bg: "#ffffff",
+        bgGrad: null,
+        canvasH: 1280,
+        groups: [],
+        elements: [{
+          id: "speech-1",
+          type: "text",
+          x: 0,
+          y: 0,
+          w: 100,
+          h: 40,
+          text: "data: sample caption",
+          label: "blob: speaker note",
+        } as unknown as StudioProjectSnapshot["pagesList"][number]["elements"][number]],
+      }],
+    };
+
+    const result = migrateStudioProjectSnapshotV2ToArchiveV3({
+      snapshot: dialogueTextSnapshot,
+      archiveId: "archive-dialogue-text",
+      workScope: "work:episode-1",
+      createdAt: NOW,
+      sourceCoordinates: createEmptyStudioVersionCoordinates(),
+      assetRevisions: [migratedAsset],
+    });
+    expect(result.archive.assets.legacyEmbeddedReferencesPresent).toBe(false);
+    expect(result.archive.manifest.migrationReceipts[0]?.warnings).toEqual([]);
   });
 });

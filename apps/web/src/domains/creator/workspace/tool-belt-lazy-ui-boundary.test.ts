@@ -182,7 +182,7 @@ describe("Studio ToolBelt intent-lazy popover boundary", () => {
       expect(namedImportIsTypeOnly(file, "./StudioToolBeltContent")).toBe(true);
       expect(source).not.toContain("StudioFloatingToolPopover");
       expect(source).not.toContain(`id="${id}"`);
-      expect(source).not.toContain("./StudioPage");
+      expect(source).not.toMatch(/["'](?:\.\.?\/)+StudioPage(?:\.tsx)?["']/u);
       expect(source).not.toContain("./StudioCuttoonEditorHost");
       expect(dynamicImports(file)).toEqual([]);
     }

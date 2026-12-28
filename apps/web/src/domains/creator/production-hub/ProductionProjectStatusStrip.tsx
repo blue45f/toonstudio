@@ -36,7 +36,14 @@ function StatusLink({ icon: Icon, label, value, to }: {
  * 다음 할 일 하나. 길을 누르면 진행·막힘·검수 대기·마감으로 가는 판이 열린다.
  * 새 상태를 만들지 않고 aggregate 파생만 쓴다. 작업이 없으면 없다고 적는다.
  */
-export function ProductionProjectStatusStrip({ aggregate }: { readonly aggregate: ProductionProjectAggregate }) {
+export function ProductionProjectStatusStrip({
+  aggregate,
+  showNextAction = true,
+}: {
+  readonly aggregate: ProductionProjectAggregate;
+  /** 개요 화면처럼 본문 상단 "지금 할 일" 카드가 주 CTA를 맡을 때는 중복 버튼을 숨긴다. */
+  readonly showNextAction?: boolean;
+}) {
   const bt = useBilingual("ProductionProjectStatusStrip");
   const { progress, urgent, nextStep, stops } = useMemo(() => {
     const now = new Date();
@@ -126,10 +133,12 @@ export function ProductionProjectStatusStrip({ aggregate }: { readonly aggregate
           {urgent ? <StatusLink icon={CalendarClock} label={urgent.title} value={dday ?? bt("마감 없음", "No deadline")} to={productionEpisodeRoomPath(projectId, urgent.episodeId)} /> : null}
         </ProductionPickerSheet>
       )}
-      <Link className={buttonClass({ size: "sm", className: "min-h-11 shrink-0 gap-1.5" })} to={nextAction.href}>
-        {nextAction.label}
-        <ArrowRight className="size-4" aria-hidden="true" />
-      </Link>
+      {showNextAction ? (
+        <Link className={buttonClass({ size: "sm", className: "min-h-11 shrink-0 gap-1.5" })} to={nextAction.href}>
+          {nextAction.label}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      ) : null}
     </section>
   );
 }

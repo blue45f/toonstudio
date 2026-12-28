@@ -1,4 +1,4 @@
-import type { Object3D } from "three";
+import type { Material, Object3D } from "three";
 
 const ATTACHMENT_NAME = /^(wardrobe:(outer|top|bottom|shoes)\b|prop:)/u;
 
@@ -12,7 +12,17 @@ export function isStudioAuthoredAttachment(object: Object3D): boolean {
   return false;
 }
 
+export const STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY = "studioVrmCustomPartMaterial";
 export const STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY = "studioVrmCustomPartOutline";
+
+/** 의상·소품에는 자체 배색이 있고, 직접 만든 헤어에는 뿌리부터 끝까지 정점마다 색이 들어 있다. */
+export function isStudioVrmAttachmentMaterial(material: Material): boolean {
+  const marker: unknown = material.userData?.[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY];
+  if (!marker || typeof marker !== "object" || !("role" in marker)) return false;
+  const { role } = marker;
+  return role === "garment" || role === "prop" || role === "garment-outline" || role === "prop-outline"
+    || role === "hair-outline" || (role === "hair" && material.vertexColors);
+}
 
 /** 셰이퍼가 추가한 파츠와 원본 VRM·환경을 구분한다. */
 export function isStudioVrmCustomPart(object: Object3D): boolean {

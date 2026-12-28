@@ -149,5 +149,9 @@ describe("WebtoonWorkflowPage CSV & URL filter", () => {
     expect(screen.getByText("제작 과정 주소 복사")).toBeTruthy();
     fireEvent.click(exportItem);
     expect(csv).toHaveBeenCalledWith("toonstudio-webtoon-workflow-ko.csv", expect.stringContaining("\uFEFF"));
+
+    const walkthroughFold = screen.getByTestId("workflow-vids-walkthrough-fold") as HTMLDetailsElement;
+    expect(walkthroughFold.open).toBe(false);
+    expect(screen.getByTestId("google-vids-walkthrough-dock-vids-workflow-5steps")).toBeTruthy();
   });
 });

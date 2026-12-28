@@ -61,7 +61,7 @@ async function assertPrepared(client: PoolClient, actor: string, intent: StudioR
   if (!prior || canonicalJson(prior) !== canonicalJson(intent)) invariant("preview-intent-unprepared");
 }
 
-async function workSource(client: PoolClient, actor: string, workId: string, _lock = false,
+async function workSource(client: PoolClient, actor: string, workId: string,
   writeContext?: StudioScopedWriteContext): Promise<SourceRow> {
   return loadStudioReviewCaptureSource(client, actor, workId, writeContext);
 }
@@ -114,7 +114,7 @@ export class StudioReviewPreviewProducerRepository {
   async prepare(actor: string, input: StudioReviewPreviewCapture): Promise<StudioReviewPreviewIntent> {
     const client = await dbPool.connect();
     try {
-      const source = await workSource(client, actor, input.workId, false, input.writeContext);
+      const source = await workSource(client, actor, input.workId, input.writeContext);
       const prior = await preparedReceipt(client, actor, input);
       if (prior) { await assertSourceRevision(client, prior, prior.projectId, prior.sourceRevisionScope); return prior; }
       verifySource(source, input);
@@ -152,7 +152,7 @@ export class StudioReviewPreviewProducerRepository {
     const head = revisions.find((revision) => revision.id === artifact.headRevisionId);
     if (!head) invariant("preview-head-version-mismatch");
     return transaction(async (connection) => {
-      const source = await workSource(connection, actor, input.workId, true, input.writeContext);
+      const source = await workSource(connection, actor, input.workId, input.writeContext);
       const prior = await preparedReceipt(connection, actor, input);
       if (prior) { await assertSourceRevision(connection, prior, prior.projectId, prior.sourceRevisionScope); return prior; }
       const sourceRevisionScope = await assertSourceRevision(connection, input, project.id);
@@ -187,7 +187,7 @@ export class StudioReviewPreviewProducerRepository {
 
   async assertPending(actor: string, intent: StudioReviewPreviewIntent): Promise<void> {
     await transaction(async (client) => {
-      verifySource(await workSource(client, actor, intent.workId, true, intent.writeContext), intent);
+      verifySource(await workSource(client, actor, intent.workId, intent.writeContext), intent);
       await assertSourceRevision(client, intent, intent.projectId, intent.sourceRevisionScope);
       await target(client, actor, intent, true);
       await assertPrepared(client, actor, intent);
@@ -197,7 +197,7 @@ export class StudioReviewPreviewProducerRepository {
 
   async status(actor: string, intent: StudioReviewPreviewIntent): Promise<StudioReviewPreviewCaptureStatus> {
     return transaction(async (client) => {
-      await workSource(client, actor, intent.workId, true, intent.writeContext);
+      await workSource(client, actor, intent.workId, intent.writeContext);
       await target(client, actor, intent, false);
       await assertPrepared(client, actor, intent);
       return await receipt(client, actor, intent) ?? { status: "pending" };
@@ -205,9 +205,10 @@ export class StudioReviewPreviewProducerRepository {
   }
 
   async findPrepared(actor: string, input: StudioReviewPreviewCapture): Promise<StudioReviewPreviewIntent | null> {
-    const client = await dbPool.connect();
-    try { await workSource(client, actor, input.workId, false, input.writeContext); return await preparedReceipt(client, actor, input); }
-    finally { client.release(); }
+    return transaction(async (client) => {
+      await workSource(client, actor, input.workId, input.writeContext);
+      return await preparedReceipt(client, actor, input);
+    });
   }
 
   async registerPage(actor: string, intent: StudioReviewPreviewIntent, ordinal: number,
@@ -215,7 +216,7 @@ export class StudioReviewPreviewProducerRepository {
     if (canonical.validator !== STUDIO_REVIEW_PREVIEW_VALIDATOR || studioReviewPreviewDigestBytes(canonical.bytes) !== canonical.sha256
       || object.byteLength !== canonical.bytes.byteLength || object.digest !== `sha256:${canonical.sha256}`) invariant("preview-validation-mismatch");
     await transaction(async (client) => {
-      verifySource(await workSource(client, actor, intent.workId, true, intent.writeContext), intent);
+      verifySource(await workSource(client, actor, intent.workId, intent.writeContext), intent);
       await assertSourceRevision(client, intent, intent.projectId, intent.sourceRevisionScope);
       await target(client, actor, intent, true);
       await assertPrepared(client, actor, intent);
@@ -247,7 +248,7 @@ export class StudioReviewPreviewProducerRepository {
   async complete(actor: string, input: StudioReviewPreviewComplete): Promise<StudioReviewPreviewCaptureStatus> {
     const { intent, pages } = input;
     return transaction(async (client) => {
-      const source = await workSource(client, actor, intent.workId, true, intent.writeContext);
+      const source = await workSource(client, actor, intent.workId, intent.writeContext);
       await assertSourceRevision(client, intent, intent.projectId, intent.sourceRevisionScope);
       const access = await target(client, actor, intent, false);
       await assertPrepared(client, actor, intent);
@@ -334,7 +335,9 @@ export class StudioReviewPreviewProducerRepository {
       }
       // Keep metadata monotonic across clock adjustment and legacy client-dated
       // artifacts without relaxing either database time constraint.
-      await client.query(`UPDATE studio_artifact SET "headRevisionId"=$2,"updatedAt"=GREATEST("createdAt","updatedAt",clock_timestamp()) WHERE id=$1`, [intent.artifactId, checkpointId]);
+      // Advance headRevisionId to the new submission revision whose child is review-snapshot,
+      // matching commitRevision() so later `approved` commits pass approval snapshot head checks.
+      await client.query(`UPDATE studio_artifact SET "headRevisionId"=$2,"updatedAt"=GREATEST("createdAt","updatedAt",clock_timestamp()) WHERE id=$1`, [intent.artifactId, submissionId]);
       const result: StoredReceipt = { status: "completed", fingerprint: studioReviewPreviewDigest(intent), subject: {
         schemaVersion: 1, workId: intent.workId, projectId: intent.projectId, artifactId: intent.artifactId,
         reviewId, revisionId, rootGraphHash: intent.sourceContentDigest } };
@@ -346,7 +349,8 @@ export class StudioReviewPreviewProducerRepository {
 
   async cancel(actor: string, intent: StudioReviewPreviewIntent): Promise<StudioReviewPreviewCaptureStatus> {
     return transaction(async (client) => {
-      await workSource(client, actor, intent.workId, true, intent.writeContext);
+      // 제한 편집과 일반 편집 모두 취소 전에 현재 원고 권한과 대상을 잠그고 확인한다.
+      await workSource(client, actor, intent.workId, intent.writeContext);
       const access = await target(client, actor, intent, false);
       await assertPrepared(client, actor, intent);
       const prior = await receipt(client, actor, intent);
@@ -359,9 +363,9 @@ export class StudioReviewPreviewProducerRepository {
   }
 
   async listCaptureAssets(actor: string, intent: StudioReviewPreviewIntent): Promise<readonly { assetId: string; sha256: string; generated: boolean }[]> {
-    const client = await dbPool.connect();
-    try {
-      await workSource(client, actor, intent.workId, false, intent.writeContext);
+    return transaction(async (client) => {
+      await workSource(client, actor, intent.workId, intent.writeContext);
+      await assertPrepared(client, actor, intent);
       const key = studioReviewPreviewIntentKey(actor, intent);
       const result = await client.query<{ assetId: string; sha256: string; generated: boolean }>(
         `SELECT asset."assetId", asset.sha256, EXISTS(SELECT 1 FROM creator_work_asset_storage_reference reference
@@ -369,7 +373,7 @@ export class StudioReviewPreviewProducerRepository {
          FROM creator_work_asset asset WHERE asset."workId"=$1 AND asset."uploadedBy"=$2 AND asset."assetId" LIKE $3`,
         [intent.workId, actor, `review-preview-${key}-%`]);
       return result.rows;
-    } finally { client.release(); }
+    });
   }
 }
 

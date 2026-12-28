@@ -52,6 +52,15 @@ describe("OpenRouter 요청 단위 미리보기", () => {
     expect(onComplete).toHaveBeenCalledExactlyOnceWith({ ...TEST_PUBLIC_TRANSFER_CONSENT, dataClass: "private" });
   });
 
+  it("영어 화면에서 분류 선택 카드와 시스템 지침을 영어로 표시한다", () => {
+    act(() => useI18n.setState({ lang: "en" }));
+    render(<AiDataTransferReview request={request} onComplete={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Public text" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Private creative text" })).toBeTruthy();
+    expect(screen.getByText("View system instructions")).toBeTruthy();
+    expect(screen.getByText("Personal or sensitive information cannot be sent")).toBeTruthy();
+  });
+
   it("실제 공통 텍스트 경로는 승인을 기다리고 다음 요청에서는 다시 확인한다", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "synthetic result" } }] }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -97,6 +106,9 @@ describe("OpenRouter 요청 단위 미리보기", () => {
     act(() => useI18n.setState({ lang: "en" }));
     expect(screen.getByText(/ToonStudio has not automatically verified/u)).toBeTruthy();
     expect(screen.getByText(/OpenRouter's own use of inputs and outputs/u)).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Allowed provider examples" })).toBeTruthy();
+    expect(screen.getByText("Add example")).toBeTruthy();
+    expect(screen.getByText("Manually confirmed")).toBeTruthy();
   });
 
   it("예시 제공자 칩은 confirmed를 false로 되돌리고, 분류 알약 버튼은 select와 동기화된다", () => {

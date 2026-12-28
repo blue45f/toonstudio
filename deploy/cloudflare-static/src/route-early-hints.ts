@@ -27,8 +27,9 @@ export const CROSS_ORIGIN_ISOLATION_HEADERS = Object.freeze({
 });
 
 export interface RouteEarlyHintRule {
-  /** 정확히 같은 경로이거나 `${prefix}/` 하위 경로에 적용한다. */
+  /** 정확히 같은 경로이거나(exact가 아닐 때) `${prefix}/` 하위 경로에 적용한다. */
   readonly prefix: string;
+  readonly exact?: boolean;
   readonly links: readonly string[];
 }
 
@@ -36,7 +37,11 @@ export interface RouteEarlyHintRule {
  * 저장소에 커밋되지 않고 `pnpm catalog:gen`(`scripts/build-static-catalog.ts`)이 `apps/web/public/data/`에
  * 만드는 힌트 대상. 계약 테스트와 `verify:early-hints`는 이 목록을 생성기 출력 목록과 대조한다.
  */
-export const BUILD_GENERATED_EARLY_HINT_TARGETS = Object.freeze(["/data/catalog/manifest.json"]);
+export const BUILD_GENERATED_EARLY_HINT_TARGETS = Object.freeze([
+  "/data/catalog/manifest.json",
+  "/data/home.json",
+  "/data/ranking/popular-all.json",
+]);
 
 /**
  * 저장소에 커밋되지 않고 `scripts/materialize-studio-wasm.mjs`가 `config/studio-wasm-artifacts.json`의
@@ -46,27 +51,67 @@ export const MATERIALIZED_WASM_EARLY_HINT_TARGETS = Object.freeze(["/wasm/studio
 
 const STATIC_CATALOG_MANIFEST_HINT =
   '</data/catalog/manifest.json>; rel=preload; as=fetch; type="application/json"; crossorigin';
+const HOME_SNAPSHOT_HINT =
+  '</data/home.json>; rel=preload; as=fetch; type="application/json"; crossorigin';
+const RANKING_POPULAR_ALL_HINT =
+  '</data/ranking/popular-all.json>; rel=preload; as=fetch; type="application/json"; crossorigin';
 const STUDIO_WASM_CORE_HINT =
   '</wasm/studio-wasm64-drawing-core.wasm>; rel=preload; as=fetch; type="application/wasm"; crossorigin';
 const STUDIO_KO_I18N_HINT =
   '</i18n/studio/ko.json>; rel=preload; as=fetch; type="application/json"; crossorigin';
+const EARLY_HINT_TARGET_PATTERN = /<([^>]+)>/u;
+const EMPTY_EARLY_HINTS: readonly string[] = Object.freeze([]);
 
-/** 경로 우선순위대로 첫 일치 규칙만 적용한다. */
+/**
+ * 경로 우선순위대로 첫 일치 규칙만 적용한다.
+ * `/`는 `CreatorHomeExperience`를 즉시 그려 `/data/home.json`을 요청하지 않으므로 제외하고,
+ * 실제로 `/data/home.json`을 첫 페인트에서 무조건 읽는 `/discover`에만 힌트를 둔다.
+ */
 export const ROUTE_EARLY_HINT_RULES: readonly RouteEarlyHintRule[] = Object.freeze([
-  { prefix: "/studio", links: [STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT] },
-  { prefix: "/draw-app", links: [STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT] },
-  { prefix: "/search", links: [STATIC_CATALOG_MANIFEST_HINT] },
-  { prefix: "/discover", links: [STATIC_CATALOG_MANIFEST_HINT] },
-  { prefix: "/explore", links: [STATIC_CATALOG_MANIFEST_HINT] },
-  { prefix: "/ranking", links: [STATIC_CATALOG_MANIFEST_HINT] },
+  { prefix: "/studio", links: Object.freeze([STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT]) },
+  { prefix: "/draw-app", links: Object.freeze([STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT]) },
+  { prefix: "/search", links: Object.freeze([STATIC_CATALOG_MANIFEST_HINT]) },
+  { prefix: "/discover", exact: true, links: Object.freeze([HOME_SNAPSHOT_HINT]) },
+  { prefix: "/explore", links: Object.freeze([STATIC_CATALOG_MANIFEST_HINT]) },
+  { prefix: "/ranking", links: Object.freeze([RANKING_POPULAR_ALL_HINT, STATIC_CATALOG_MANIFEST_HINT]) },
 ]);
+
+const DEFAULT_RULE_LINKS_WITHOUT_KO: ReadonlyMap<RouteEarlyHintRule, readonly string[]> = new Map(
+  ROUTE_EARLY_HINT_RULES.map((rule) => [
+    rule,
+    Object.freeze(rule.links.filter((link) => link !== STUDIO_KO_I18N_HINT).slice(0, MAX_ROUTE_SPECIFIC_EARLY_HINTS)),
+  ]),
+);
+
+const DEFAULT_RULE_LINKS_WITHOUT_RANKING_POPULAR: ReadonlyMap<RouteEarlyHintRule, readonly string[]> = new Map(
+  ROUTE_EARLY_HINT_RULES.map((rule) => [
+    rule,
+    Object.freeze(rule.links.filter((link) => link !== RANKING_POPULAR_ALL_HINT).slice(0, MAX_ROUTE_SPECIFIC_EARLY_HINTS)),
+  ]),
+);
+
+function isDefaultRankingSearch(search: string | null | undefined): boolean {
+  if (!search || search === "?") return true;
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  return (params.get("axis") ?? "popular").trim().toLowerCase() === "popular"
+    && (params.get("type") ?? "all").trim().toLowerCase() === "all"
+    && (params.get("period") ?? "weekly").trim().toLowerCase() === "weekly"
+    && (params.get("platform") ?? "all").trim().toLowerCase() === "all"
+    && (params.get("genre") ?? "all").trim().toLowerCase() === "all"
+    && (params.get("status") ?? "all").trim().toLowerCase() === "all"
+    && (params.get("pricing") ?? "all").trim().toLowerCase() === "all"
+    && !params.get("minRating")
+    && params.get("rising") !== "true"
+    && params.get("refresh") !== "true";
+}
 
 export function normalizeDocumentPath(pathname: string): string {
   return pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 }
 
 export function matchesRoutePrefix(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  return pathname === prefix
+    || (pathname.length > prefix.length && pathname.charCodeAt(prefix.length) === 47 && pathname.startsWith(prefix));
 }
 
 export function isCrossOriginIsolatedRoute(pathname: string): boolean {
@@ -76,7 +121,7 @@ export function isCrossOriginIsolatedRoute(pathname: string): boolean {
 
 /** `<target>; rel=preload; ...` 한 줄에서 대상 경로를 꺼낸다. */
 export function readEarlyHintTarget(linkValue: string): string | null {
-  const match = linkValue.match(/<([^>]+)>/u);
+  const match = EARLY_HINT_TARGET_PATTERN.exec(linkValue);
   return match ? match[1] ?? null : null;
 }
 
@@ -116,14 +161,28 @@ export function resolveRouteEarlyHintLinks(
   pathname: string,
   rules: readonly RouteEarlyHintRule[] = ROUTE_EARLY_HINT_RULES,
   acceptLanguage?: string | null,
+  search?: string | null,
 ): readonly string[] {
   const normalized = normalizeDocumentPath(pathname);
-  const rule = rules.find((candidate) => matchesRoutePrefix(normalized, candidate.prefix));
-  if (!rule) return [];
+  const rule = rules.find((candidate) => (
+    candidate.exact ? normalized === candidate.prefix : matchesRoutePrefix(normalized, candidate.prefix)
+  ));
+  if (!rule) return EMPTY_EARLY_HINTS;
   const includeKoreanStudioI18n = acceptLanguage === undefined || prefersKoreanAcceptLanguage(acceptLanguage);
+  const includeRankingPopularAll = isDefaultRankingSearch(search);
+  if (rules === ROUTE_EARLY_HINT_RULES) {
+    if (!includeKoreanStudioI18n && rule.links.includes(STUDIO_KO_I18N_HINT)) {
+      return DEFAULT_RULE_LINKS_WITHOUT_KO.get(rule) ?? EMPTY_EARLY_HINTS;
+    }
+    if (!includeRankingPopularAll && rule.links.includes(RANKING_POPULAR_ALL_HINT)) {
+      return DEFAULT_RULE_LINKS_WITHOUT_RANKING_POPULAR.get(rule) ?? EMPTY_EARLY_HINTS;
+    }
+    return rule.links;
+  }
   return rule.links
     .map((link) => link.trim())
     .filter((link) => link.length > 0 && readEarlyHintTarget(link) !== null)
     .filter((link) => includeKoreanStudioI18n || link !== STUDIO_KO_I18N_HINT)
+    .filter((link) => includeRankingPopularAll || link !== RANKING_POPULAR_ALL_HINT)
     .slice(0, MAX_ROUTE_SPECIFIC_EARLY_HINTS);
 }

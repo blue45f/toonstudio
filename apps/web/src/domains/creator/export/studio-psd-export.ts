@@ -12,6 +12,8 @@ import {
   assertPsdPixelBudget, capturePsdDrawNode, capturePsdElementNode, findPsdElementNode, PSD_EXPORT_MAX_DECODED_BYTES, psdShadowReach, readPsdDrawPixels,
 } from "./studio-psd-node-capture";
 import { groupPsdExportLayers, type StudioPsdFolder } from "./studio-psd-folder-structure";
+import { buildPsdLayerXmp } from "./studio-psd-stage-credit";
+import { PSD_EXPORT_MAX_FILE_BYTES } from "./studio-psd-xmp";
 /**
  * Studio PSD Layer Export — 레이어별 PSD(.psd) 내보내기.
  *
@@ -78,8 +80,6 @@ import type {
   PsdInterchangeProfile,
 } from "../studio-psd-import";
 import type { StudioExportStageLike, StudioSceneNodeLike } from "../canvas/studio-stage-handle-types";
-
-
 import { StudioPsdExportError, type PsdExportBlockingReason } from "./studio-psd-export-error";
 import { psdEditableText, psdTextHasRuby, psdTextTraitsOnlyDrawn, type PsdTextOnlyDrawn } from "./studio-psd-text-traits";
 
@@ -114,6 +114,9 @@ interface PsdElMeta {
 
 export interface PsdImageElLike extends PsdElMeta {
   type: "image";
+  hidden?: boolean;
+  bg3dLtBundleId?: unknown;
+  communityAssetCredit?: unknown;
   x: number;
   y: number;
   width: number;
@@ -289,8 +292,7 @@ export interface PsdRubyExportReceipt {
 
 /** 콜러가 Blob 생성·다운로드에 쓸 MIME 타입. */
 export const PSD_EXPORT_MIME = "image/vnd.adobe.photoshop";
-export const PSD_EXPORT_MAX_FILE_BYTES = 128 * 1024 * 1024;
-export { PSD_EXPORT_MAX_DECODED_BYTES };
+export { PSD_EXPORT_MAX_DECODED_BYTES, PSD_EXPORT_MAX_FILE_BYTES };
 export const PSD_EXPORT_MAX_DIMENSION_PX = 30_000;
 export const PSD_EXPORT_MAX_CANVAS_PIXELS = 32 * 1024 * 1024;
 export const PSD_EXPORT_MAX_LAYERS = 4_096;
@@ -1014,7 +1016,7 @@ function exportAdjustmentGraphPsd(input: {
   const escaped = metadata.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
   const graphXmp = '<rdf:Description rdf:about="" xmlns:tsadjust="https://toonstudio.cloud/ns/adjustment-graph/1.0/">'
     + `<tsadjust:manifest>${escaped}</tsadjust:manifest></rdf:Description>`;
-  const xmpMetadata = buildDialogueRubyExportXmp(rubyMetadata).replace("</rdf:RDF>", `${graphXmp}</rdf:RDF>`);
+  const xmpMetadata = buildPsdLayerXmp(elements, opts.groups, rubyMetadata, { stage, graphXmp });
   const width = Math.round(canvasW * scale);
   const height = Math.round(canvasH * scale);
   // Both the captured surface and its decoded ImageData are alive until the readback completes.
@@ -1239,7 +1241,7 @@ export async function exportPagePsd(
     }
 
     const elementNode = findPsdElementNode(stage, el.id);
-    if (!elementNode) {
+    if (!elementNode || (el.type === "image" && elementNode.isVisible?.() === false)) {
       skipped.push(`${label}: 캔버스에서 찾지 못해 건너뜀`);
       continue;
     }
@@ -1393,14 +1395,12 @@ export async function exportPagePsd(
   }
 
   const published = publishedPsdResolutionInfo();
-  const xmpMetadata = rubyMetadata.length > 0 ? buildDialogueRubyExportXmp(rubyMetadata) : undefined;
+  const xmpMetadata = buildPsdLayerXmp(capturedElements, opts.groups, rubyMetadata);
   const imageResources = published.imageResources || xmpMetadata
     ? { ...(published.imageResources ?? {}), ...(xmpMetadata ? { xmpMetadata } : {}) }
     : undefined;
   const psd: Psd = {
-    width: psdWidth,
-    height: psdHeight,
-    children,
+    width: psdWidth, height: psdHeight, children,
     ...(imageResources ? { imageResources } : {}),
   };
 

@@ -27,7 +27,14 @@ const lazyUiSource = readFileSync(
 
 describe("Studio live gesture preview viewport wiring", () => {
   it("keeps the high-frequency subscription inside the viewport leaf", () => {
-    expect(pageSource).toContain("new StudioLiveGesturePreviewRoomAdapter()");
+    // Intentional change: StudioLiveGesturePreviewRoomAdapter instantiation moved into
+    // createLazyGesturePreviewRoomAdapter() in useStudioLiveSessionRuntime.ts so the adapter
+    // chunk loads lazily on live-room activation rather than eagerly on studio boot.
+    expect(pageSource).toContain("() => createLazyGesturePreviewRoomAdapter()");
+    expect(pageSource).toMatch(
+      /import\(\s*["']\.\.\/\.\.\/live\/studio-live-gesture-preview-room-adapter["']\s*\)/,
+    );
+    expect(pageSource).toContain("const created = new Adapter({ pageId: activePageId })");
     expect(pageSource).toContain(
       "studioLiveGesturePreviewAdapter={studioLiveGesturePreviewAdapter}",
     );

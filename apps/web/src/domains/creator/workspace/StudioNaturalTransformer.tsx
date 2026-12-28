@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useState,
   type ComponentProps,
@@ -10,6 +11,7 @@ import {
   STUDIO_TRANSFORM_ROTATION_SNAPS,
   STUDIO_TRANSFORM_ROTATION_SNAP_TOLERANCE_DEG,
 } from "../selection/transform-interaction";
+import { installKonvaTransformerPointerGuard } from "./konva-transformer-pointer-guard";
 
 import type Konva from "konva";
 
@@ -55,6 +57,14 @@ export const StudioNaturalTransformer = forwardRef<
   ref,
 ) {
   const [modifiers, setModifiers] = useState<StudioTransformModifierState>(EMPTY_MODIFIERS);
+  const attachTransformerRef = useCallback(
+    (node: Konva.Transformer | null) => {
+      if (node) installKonvaTransformerPointerGuard(node);
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") return undefined;
@@ -95,7 +105,7 @@ export const StudioNaturalTransformer = forwardRef<
   return (
     <Transformer
       {...props}
-      ref={ref}
+      ref={attachTransformerRef}
       rotateEnabled={rotationEnabled}
       rotationSnaps={snapRotation ? STUDIO_TRANSFORM_ROTATION_SNAPS : []}
       rotationSnapTolerance={

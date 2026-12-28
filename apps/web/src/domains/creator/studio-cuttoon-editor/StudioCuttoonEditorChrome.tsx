@@ -6,8 +6,8 @@
 import { Lock, MessageCircle, UsersRound, Undo2, X } from "lucide-react";
 import { Suspense } from "react";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, StudioAppMenubar, StudioToolBelt, studioChromeIconClass } from "../workspace/chrome-ui";
-import { StudioBrushCatalogPortal, StudioPublishContextBanner } from "../studio-page-lazy-ui";
 import { StudioWorkModeBar } from "../project/StudioWorkModeBar";
+import { StudioPublishContextBanner } from "../studio-page-lazy-ui";
 import { studioUiDensityAllows } from "../studio-ui-density";
 import { returnFromStudioEditorInBrowser } from "../workspace/editor-return-navigation";
 import { LazyStudioMenubarContent } from "../project/page-modal-lazy-boundaries";
@@ -23,6 +23,7 @@ import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { StudioDrawingClarityBarFallback, StudioDrawingClarityEntry } from "./StudioDrawingClarityEntry";
 import { StudioEditorErrorFeedback } from "./StudioModalErrorNotice";
+import { StudioCuttoonBrushCatalogSlot } from "./StudioCuttoonBrushCatalogSlot";
 
 const StudioOptionsBars = lazyRetry(() => import("../StudioOptionsBars").then((module) => ({ default: module.StudioOptionsBars })), "StudioOptionsBars");
 const LazyStudioDrawingClarityBar = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityBar })), "StudioDrawingClarityBar");
@@ -376,7 +377,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           psdImportInputRef={psdImportInputRef}
           psdImportStatus={psdImportStatus}
           redoDisabled={menuEditRedoDisabled}
-          saving={saving}
+          saving={saving} saveSyncStore={s.saveSyncStore} activeTool={tool === "draw" ? (drawMode === "eraser" ? "eraser" : "pen") : "other"}
           setAiProvenanceOpen={setAiProvenanceOpen}
           setAnimaticTimelineOpen={setAnimaticTimelineOpen}
           setAssetRightsAuditOpen={setAssetRightsAuditOpen}
@@ -663,28 +664,15 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
       {/* 몰입 모드에서만 옵션 바가 메뉴바 밖(상태 레일 아래)에 남는다. 그 외에는 위 subRow. */}
       {mobileImmersive ? desktopOptionsBars : null}
 
-      {brushCatalogSession ? (
-        <Suspense fallback={null}>
-          <StudioBrushCatalogPortal
-            open
-            placement={brushCatalogSession.placement}
-            triggerElement={brushCatalogSession.trigger}
-            activeBrushId={activeCatalogBrush.id}
-            operation={drawMode === "eraser" ? "erase" : "paint"}
-            favoriteIds={proDrawPrefs.favoriteBrushIds}
-            recentIds={proDrawPrefs.recentBrushIds}
-            restoredView={
-              proDrawPrefs.brushLibraryView[drawMode === "eraser" ? "erase" : "paint"]
-            }
-            onViewStateChange={studioBrushCatalogHandlers.rememberView}
-            mobileKeyboardInset={mobileKeyboardInset}
-            onClose={studioBrushCatalogHandlers.close}
-            onSelect={applyStudioBrushCatalogSelection}
-            onSelectionLifecycle={studioBrushCatalogHandlers.selectionLifecycle}
-            onToggleFavorite={studioBrushCatalogHandlers.toggleFavorite}
-          />
-        </Suspense>
-      ) : null}
+      <StudioCuttoonBrushCatalogSlot
+        brushCatalogSession={brushCatalogSession}
+        activeBrushId={activeCatalogBrush.id}
+        drawMode={drawMode}
+        proDrawPrefs={proDrawPrefs}
+        mobileKeyboardInset={mobileKeyboardInset}
+        handlers={studioBrushCatalogHandlers}
+        onSelect={applyStudioBrushCatalogSelection}
+      />
 
       {/* Legacy tool belt: primary on mobile. Desktop menubar/rail own discovery. Keep the
           component mounted so its body portals can serve rail-triggered panels, but hide its DOM

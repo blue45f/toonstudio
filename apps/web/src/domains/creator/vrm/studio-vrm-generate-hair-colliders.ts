@@ -169,6 +169,8 @@ type BodyCapsule = {
   readonly offset: readonly [number, number, number];
   readonly tail: readonly [number, number, number];
   readonly nominal: number;
+  /** fitted 반경만큼 끝점을 안쪽으로 당겨 손목·손 관절에 빈틈을 남기지 않는다. */
+  readonly reachBone?: StudioVrmRigBone;
 };
 
 function bodyCapsules(rig: StudioVrmRig, unit: number): readonly BodyCapsule[] {
@@ -193,10 +195,10 @@ function bodyCapsules(rig: StudioVrmRig, unit: number): readonly BodyCapsule[] {
     },
     { name: "LeftUpperArm", bone: "leftUpperArm", offset: [0, 0, 0], tail: along("leftLowerArm", 0), nominal: 0.0245 * unit },
     { name: "RightUpperArm", bone: "rightUpperArm", offset: [0, 0, 0], tail: along("rightLowerArm", 0), nominal: 0.0245 * unit },
-    { name: "LeftLowerArm", bone: "leftLowerArm", offset: [0, 0, 0], tail: along("leftHand", lowerArm), nominal: lowerArm },
-    { name: "RightLowerArm", bone: "rightLowerArm", offset: [0, 0, 0], tail: along("rightHand", lowerArm), nominal: lowerArm },
-    { name: "LeftHand", bone: "leftHand", offset: [0, 0, 0], tail: along("leftMiddleProximal", hand), nominal: hand },
-    { name: "RightHand", bone: "rightHand", offset: [0, 0, 0], tail: along("rightMiddleProximal", hand), nominal: hand },
+    { name: "LeftLowerArm", bone: "leftLowerArm", offset: [0, 0, 0], tail: along("leftHand", lowerArm), nominal: lowerArm, reachBone: "leftHand" },
+    { name: "RightLowerArm", bone: "rightLowerArm", offset: [0, 0, 0], tail: along("rightHand", lowerArm), nominal: lowerArm, reachBone: "rightHand" },
+    { name: "LeftHand", bone: "leftHand", offset: [0, 0, 0], tail: along("leftMiddleProximal", hand), nominal: hand, reachBone: "leftMiddleProximal" },
+    { name: "RightHand", bone: "rightHand", offset: [0, 0, 0], tail: along("rightMiddleProximal", hand), nominal: hand, reachBone: "rightMiddleProximal" },
   ];
 }
 
@@ -235,25 +237,31 @@ function fitBodyCapsules(
       origin[1] + (offset[1] + tail[1]) / 2,
       origin[2] + (offset[2] + tail[2]) / 2,
     ]) ?? 1;
+    const nominal = meshVersion === 1 ? capsule.nominal * radiusFactor : capsule.nominal;
+    const tailFor = (radius: number): readonly [number, number, number] => {
+      if (!capsule.reachBone) return tail;
+      const x = rig.localTranslation[capsule.reachBone][0];
+      return [Math.sign(x) * Math.max(0, Math.abs(x) - radius), 0, 0];
+    };
     const clearance = (chains: StudioVrmHairRig["chains"], radius: number): number =>
       hairJointClearance(
         chains,
         origin,
-        (point) => segmentDistance(point, capsule.offset, capsule.tail) - radius,
+        (point) => segmentDistance(point, offset, tailFor(meshVersion === 1 ? radius : radius * radiusFactor)) - radius,
       );
-    const nominal = meshVersion === 1 ? capsule.nominal * radiusFactor : capsule.nominal;
     const floor = nominal * COLLIDER_MIN_FIT;
     const kept = hairRig.chains.filter((chain) => clearance([chain], floor) >= 0);
     const excludedChains = new Set(
       hairRig.chains.filter((chain) => !kept.includes(chain)).map((chain) => chain.id),
     );
+    const radius = fitRadiusInsideHair(nominal, (trial) => clearance(kept, trial)) * (meshVersion === 1 ? 1 : radiusFactor);
     return {
       name: capsule.name,
       bone: capsule.bone,
       node: boneNode(capsule.bone),
-      offset: capsule.offset,
-      tail: capsule.tail,
-      radius: fitRadiusInsideHair(nominal, (radius) => clearance(kept, radius)) * (meshVersion === 1 ? 1 : radiusFactor),
+      offset,
+      tail: tailFor(radius),
+      radius,
       excludedChains,
     };
   });

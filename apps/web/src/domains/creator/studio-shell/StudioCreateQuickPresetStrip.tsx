@@ -12,6 +12,10 @@ import {
 } from "./guided-flow/studio-guided-flow-catalog";
 import { GuidedGenreStarterDiagram } from "./guided-flow/GuidedGenreStarterCards";
 import { normalizeStudioProjectTitleDraft } from "./studio-project-title";
+import {
+  persistStudioFormatStarterBundle,
+  resolveStudioFormatStarterBundle,
+} from "./studio-workflow-stage-desk";
 
 const StudioSmartAutofillAssistantCard = React.lazy(
   () => import("../smart-form-autofill/StudioSmartAutofillAssistantCard"),
@@ -69,6 +73,9 @@ export function StudioCreateQuickPresetStrip({
   const activePreset = STUDIO_GUIDED_GENRE_STARTERS.find(
     (item) => item.quickPresetId === activePresetId,
   ) ?? null;
+  const activeStarterBundle = activePreset
+    ? resolveStudioFormatStarterBundle(activePreset.formatId)
+    : null;
 
   // 호스트가 고른 시작 구성을 props(activePresetId)로 돌려줬을 때만 상태 줄을 보인다. 제목은 여기서 볼 수 없어
   // "넣었어요"라고 단정하지 않고 확인할 곳을 안내한다.
@@ -80,6 +87,7 @@ export function StudioCreateQuickPresetStrip({
       const starter = resolveStarterForSmartAutofill(payload);
       const title = normalizeStudioProjectTitleDraft(payload.requiredValues.workPrompt);
       setAutofillPresetId(starter.quickPresetId);
+      persistStudioFormatStarterBundle(starter.formatId);
       if (title) onSelectPreset(starter, title);
       else onSelectPreset(starter);
     },
@@ -111,6 +119,7 @@ export function StudioCreateQuickPresetStrip({
               data-format-pigment={studioFormatPigmentDomain(preset.formatId)}
               onClick={() => {
                 setAutofillPresetId(null);
+                persistStudioFormatStarterBundle(preset.formatId);
                 onSelectPreset(preset);
               }}
               className={cn(
@@ -154,8 +163,14 @@ export function StudioCreateQuickPresetStrip({
                 `${activePreset.titleEn} preset is ready`,
               )}
             </strong>
-            {quickStartSummary ? (
-              <span className="mt-0.5 block text-xs text-fg-2 tabular-nums">{quickStartSummary}</span>
+            {activeStarterBundle ? (
+              <span
+                data-testid="studio-quick-preset-starter-summary"
+                title={quickStartSummary}
+                className="mt-0.5 block text-xs text-fg-2 [word-break:keep-all]"
+              >
+                {bt(activeStarterBundle.summaryKo, activeStarterBundle.summaryEn)}
+              </span>
             ) : null}
           </div>
           <button

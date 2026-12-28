@@ -12,7 +12,7 @@
 
 ## 데이터 계약과 정직한 표시
 
-- 입력: `apps/api/data/catalog.json.gz` (또는 기존 빌드 환경변수로 지정한 스냅샷).
+- 입력: `data/catalog/catalog.json.gz` (또는 기존 빌드 환경변수로 지정한 스냅샷).
 - 출력: 기존 `catalog:gen`의 `apps/web/public/data/research-index.json`. 별도의 예약 수집, DB, 외부 API, 새 패키지 의존성은 없다.
 - 제목·작가·형식·상태·기록 연도·장르·태그·플랫폼 ID만 사전/튜플 형식으로 저장한다. 표지 URL, 소개문, 본문, 조회수, 평점 및 추정 트렌드 점수는 제외한다.
 - `collectedAt`은 원본의 `crawledAt`이며 빌드 날짜로 바꾸지 않는다. 일부 KMAS 보강 날짜를 전체 수집 날짜와 별도로 표시한다. 원본에 날짜가 없으면 미상이다.

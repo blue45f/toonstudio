@@ -267,6 +267,7 @@ interface TextureRecord {
   readonly owners: Set<string>;
   state: "loading" | "ready" | "failed";
   unusedAt: number | null;
+  failedAt?: number;
   dispose?: () => void;
 }
 
@@ -276,6 +277,8 @@ export interface StudioCharacterTextureBackend {
   readonly load: (asset: StudioCharacterTextureAsset, complete: (success: boolean) => void) => () => void;
   readonly remove: (asset: StudioCharacterTextureAsset) => void;
 }
+
+export const STUDIO_CHARACTER_FAILED_RETRY_COOLDOWN_MS = 15_000;
 
 /** Scene-local residency; completion never retains a sprite or writes to a departed actor. */
 export class StudioCharacterAssetResidency {
@@ -287,6 +290,7 @@ export class StudioCharacterAssetResidency {
     private readonly backend: StudioCharacterTextureBackend,
     private readonly now: () => number = () => performance.now(),
     private readonly idleRetentionMs = 30_000,
+    private readonly failedRetryCooldownMs = STUDIO_CHARACTER_FAILED_RETRY_COOLDOWN_MS,
   ) {}
 
   use(owner: string, assets: readonly StudioCharacterTextureAsset[], displayedKey?: string): void {
@@ -306,26 +310,40 @@ export class StudioCharacterAssetResidency {
       if (record) {
         record.owners.add(owner);
         record.unusedAt = null;
-        continue;
-      }
-      record = { asset, owners: new Set([owner]), state: this.backend.has(asset) ? "ready" : "loading", unusedAt: null };
-      this.records.set(asset.key, record);
-      if (record.state !== "loading") continue;
-      const current = record;
-      const dispose = this.backend.load(asset, (success) => {
-        // The closure belongs to one scene generation and one request record only.
-        if (this.closed || this.records.get(asset.key) !== current || current.state !== "loading") return;
-        current.state = success ? "ready" : "failed";
-        current.dispose?.();
-        current.dispose = undefined;
-        if (current.owners.size === 0) {
-          if (success) this.backend.remove(asset);
-          this.records.delete(asset.key);
+        if (record.state !== "failed" || this.now() - (record.failedAt ?? 0) < this.failedRetryCooldownMs) {
+          continue;
         }
-      });
-      if (current.state === "loading") current.dispose = dispose;
-      else dispose();
+        record.state = "loading";
+        record.failedAt = undefined;
+      } else {
+        record = {
+          asset,
+          owners: new Set([owner]),
+          state: this.backend.has(asset) ? "ready" : "loading",
+          unusedAt: null,
+        };
+        this.records.set(asset.key, record);
+        if (record.state !== "loading") continue;
+      }
+      this.startLoad(record);
     }
+  }
+
+  private startLoad(current: TextureRecord): void {
+    const dispose = this.backend.load(current.asset, (success) => {
+      // The closure belongs to one scene generation and one request record only.
+      if (this.closed || this.records.get(current.asset.key) !== current || current.state !== "loading") return;
+      current.state = success ? "ready" : "failed";
+      current.failedAt = success ? undefined : this.now();
+      current.dispose?.();
+      current.dispose = undefined;
+      if (current.owners.size === 0) {
+        if (success) this.backend.remove(current.asset);
+        this.records.delete(current.asset.key);
+      }
+    });
+    if (current.state === "loading") current.dispose = dispose;
+    else dispose();
   }
 
   /** 소유자가 쓰던 에셋과 그 소유자의 선적재분(`<owner>:warm`)을 함께 반납한다. */

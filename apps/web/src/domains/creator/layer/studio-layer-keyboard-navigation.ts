@@ -10,12 +10,14 @@ export function selectStudioLayerKeyboardRange({
   anchorKey,
   targetKey,
   selectedIds,
+  baselineIds,
   additive,
 }: {
   readonly rows: readonly StudioLayerKeyboardRow[];
   readonly anchorKey: string;
   readonly targetKey: string;
   readonly selectedIds: readonly string[];
+  readonly baselineIds?: readonly string[];
   readonly additive: boolean;
 }): string[] {
   const anchor = rows.findIndex((row) => row.key === anchorKey);
@@ -24,7 +26,7 @@ export function selectStudioLayerKeyboardRange({
   const range = rows
     .slice(Math.min(anchor, target), Math.max(anchor, target) + 1)
     .flatMap((row) => row.itemIds);
-  return [...new Set(additive ? [...selectedIds, ...range] : range)].slice(0, 500);
+  return [...new Set(additive ? [...(baselineIds ?? selectedIds), ...range] : range)].slice(0, 500);
 }
 
 export interface StudioLayerTypeaheadState {

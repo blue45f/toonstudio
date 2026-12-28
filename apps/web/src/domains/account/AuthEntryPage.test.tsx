@@ -82,12 +82,15 @@ describe("AuthEntryPage", () => {
     // 자동 대화상자가 아니라 페이지 본문 폼(page 변형)으로 그린다.
     expect(form.getAttribute("data-variant")).toBe("page");
     expect(screen.queryByRole("dialog")).toBeNull();
-    // 폼 아래에는 작은 길(둘러보기·바로 그리기·더보기)과 약관 두 줄만 남는다. 설명 문단은 없다.
+    // 폼 아래에는 강조된 "로그인 없이 그리기" 경로, 저장 위치 한 줄, 닫힌 단일 깊이 <details>, 약관 두 줄만 남는다.
     const aside = screen.getByRole("group", { name: "로그인 없이" });
-    expect(within(aside).getByRole("link", { name: "둘러보기" }).getAttribute("href")).toBe("/home");
-    // 마법사 주소가 아니라 홈과 같은 폴백(/create). 누르면 원탭으로 새 웹툰을 연다(아래 시험).
-    expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/create");
-    expect(within(aside).getByRole("button", { name: "더보기" })).toBeTruthy();
+    const quickDraw = within(aside).getByRole("link", { name: /로그인 없이 그리기/ });
+    expect(quickDraw.getAttribute("href")).toBe("/create");
+    expect(quickDraw.className).toContain("min-h-11");
+    const disclosure = screen.getByTestId("auth-guest-options-disclosure") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector("details")).toBeNull();
+    expect(within(disclosure).getByRole("link", { name: "둘러보기" }).getAttribute("href")).toBe("/home");
     expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     const legal = screen.getByRole("navigation", { name: "약관" });
     expect(within(legal).getByRole("link", { name: "이용약관" }).getAttribute("href")).toBe("/terms");
@@ -120,26 +123,27 @@ describe("AuthEntryPage", () => {
     expect(container.querySelector(".auth-manuscript img")?.getAttribute("srcset")).toBeNull();
   });
 
-  it("게스트 시작은 '로그인 없이' 묶음의 첫 길 \"둘러보기\" 하나로만 있고, 누르면 게스트 세션을 열고 작업 홈으로 간다", () => {
+  it("게스트 둘러보기는 닫힌 보조 안내 안에 하나로만 있고, 누르면 게스트 세션을 열고 작업 홈으로 간다", () => {
     window.localStorage.clear();
     mocks.session = { data: null, ready: true, status: "unauthenticated", update: async () => null };
     render(entry("login"));
-    const aside = screen.getByRole("group", { name: "로그인 없이" });
-    const rows = within(aside).getAllByRole("link");
-    expect(rows[0]?.textContent).toBe("둘러보기");
+    const disclosure = screen.getByTestId("auth-guest-options-disclosure") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    disclosure.open = true;
+    const browse = within(disclosure).getByRole("link", { name: "둘러보기" });
     expect(screen.getAllByText("둘러보기")).toHaveLength(1);
     expect(getGuestIdentity()).toBeNull();
-    fireEvent.click(rows[0] as HTMLElement);
+    fireEvent.click(browse);
     expect(getGuestIdentity()).not.toBeNull();
     expect(screen.getByLabelText("location").textContent).toBe("/home");
     endGuestSession();
   });
 
-  it("\"바로 그리기\"는 홈과 같이 한 번에 새 웹툰 원고를 열고, 호버·포커스만으로는 만들지 않는다", async () => {
+  it("\"로그인 없이 그리기\"는 홈과 같이 한 번에 새 웹툰 원고를 열고, 호버·포커스만으로는 만들지 않는다", async () => {
     window.localStorage.clear();
     mocks.session = { data: null, ready: true, status: "unauthenticated", update: async () => null };
     render(entry("login"));
-    const start = screen.getByRole("link", { name: /바로 그리기/ });
+    const start = screen.getByRole("link", { name: /로그인 없이 그리기/ });
     fireEvent.mouseEnter(start);
     start.focus();
     await settle();
@@ -161,7 +165,7 @@ describe("AuthEntryPage", () => {
       throw new DOMException("Blocked test storage", "QuotaExceededError");
     });
     render(entry("signup"));
-    const start = screen.getByRole("link", { name: /Start drawing/ });
+    const start = screen.getByRole("link", { name: /Draw without signing in/ });
     fireEvent.click(start);
     await settle();
     expect(screen.getByLabelText("location").textContent).toBe("/auth/signup");
@@ -170,6 +174,7 @@ describe("AuthEntryPage", () => {
     expect(within(alert).getByRole("link", { name: /Draw without saving/ }).getAttribute("href")).toBe("/studio/canvas");
     expect(alert.textContent).not.toMatch(/[가-힣]/u);
     expect(start.textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByTestId("auth-guest-options-disclosure").textContent).not.toMatch(/[가-힣]/u);
   });
 
   it("uses the sign-up mode for the sign-up address", () => {

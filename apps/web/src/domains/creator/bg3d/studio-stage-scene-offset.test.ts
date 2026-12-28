@@ -2,12 +2,67 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import { describe, expect, it } from "vitest";
 
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
-import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
+import { placeStageSetBehindCast, resolveStageSceneOffset, type StageImportLayout } from "./studio-stage-scene-offset";
+import { planStageBundleLayout } from "./studio-stage-bundle-layout";
+import { resolveGenreStarterBundleSpawnPlan, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES } from "./studio-stage-mcp-asset-packs";
 import { planWebtoonStageScene, WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const character: StageSpawnSpec = {
   entry: webtoonStageModel("seoyun", "desktop"), footprintMeters: [0.7, 0.5],
 };
+
+describe("첫 장소를 인물 뒤에 놓기", () => {
+  const stage: StageImportLayout = {
+    role: "set", right: { x: 0, z: -1 }, nearPlane: 3, x: 1.6, z: -0.3,
+    obstacles: [
+      { cast: true, x: 0, z: 0, halfWidth: 0.24, halfDepth: 0.24 },
+      { cast: true, x: 0.6, z: -0.1, halfWidth: 0.24, halfDepth: 0.32 },
+    ],
+  };
+
+  it.each(["desktop", "mobile"] as const)("%s의 장소가 어느 방향에서도 두 사람과 겹치지 않고 소품 높이와 간격이 유지된다", profile => {
+    for (const { id } of STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES) {
+      const plan = planStageBundleLayout(resolveGenreStarterBundleSpawnPlan(id, [], profile));
+      expect(plan.length).toBeGreaterThan(0);
+      for (const angle of [0, Math.PI / 2, -Math.PI / 3, Math.PI]) {
+        const c = Math.cos(angle), s = Math.sin(angle);
+        const aligned = placeStageSetBehindCast({ ...stage, right: { x: c, z: -s } }, plan);
+        if (!aligned) throw new Error(id);
+        expect(aligned.map(item => item.entry)).toEqual(plan.map(item => item.entry));
+        let depth: number | undefined;
+        const edges: number[] = [];
+        for (const [index, item] of aligned.entries()) {
+          if (!item.positionOffset || !item.footprintMeters) throw new Error(id);
+          const [x, y, z] = item.positionOffset;
+          const source = plan[index];
+          if (!source.positionOffset) throw new Error(id);
+          const [px, py, pz] = source.positionOffset;
+          const horizontal = (x - stage.x) * c - (z - stage.z) * s;
+          const forward = (x - stage.x) * s + (z - stage.z) * c;
+          const yaw = source.rotationYRadians ?? 0;
+          expect(horizontal).toBeCloseTo(px + 0.3, 6);
+          expect(y).toBe(py);
+          expect(item.rotationYRadians).toBeCloseTo(yaw + angle, 6);
+          depth ??= forward - pz;
+          expect(forward - pz).toBeCloseTo(depth, 6);
+          const [width, length] = item.footprintMeters;
+          edges.push(forward + (width * Math.abs(Math.sin(yaw)) + length * Math.abs(Math.cos(yaw))) / 2);
+        }
+        expect(Math.max(...edges)).toBeCloseTo(-0.5, 6);
+      }
+    }
+  });
+
+  it("수직 구도, 수동 배치, 빈 장면이나 이미 가구가 있는 곳에는 적용하지 않는다", () => {
+    const plan = planStageBundleLayout(resolveGenreStarterBundleSpawnPlan("rooftop-afterschool-breeze", []));
+    expect(placeStageSetBehindCast(stage, plan)).toBeDefined();
+    expect(placeStageSetBehindCast({ ...stage, nearPlane: undefined }, plan)).toBeUndefined();
+    expect(placeStageSetBehindCast({ ...stage, obstacles: [] }, plan)).toBeUndefined();
+    expect(placeStageSetBehindCast({ ...stage, obstacles: [{ ...stage.obstacles[0], cast: false }] }, plan)).toBeUndefined();
+    expect(placeStageSetBehindCast(stage, [character])).toBeUndefined();
+    expect(placeStageSetBehindCast(stage, [{ entry: plan[0].entry }])).toBeUndefined();
+  });
+});
 
 const writer: StudioStageSpawnerHostLike = {
   sharedCharacters: [{

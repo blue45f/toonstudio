@@ -1,6 +1,8 @@
 import type { Title } from "@/shared/lib/types";
 import type { LucideIcon } from "lucide-react";
 
+import type { NaturalIntentActionCandidate } from "./ai-assist/natural-command-intent-parser";
+
 export type PaletteMode = "all" | "titles" | "commands" | "studio" | "pages" | "shortcuts";
 
 export type PaletteCompetitorVendor = "csp" | "photoshop" | "sketchup" | "procreate";
@@ -29,6 +31,7 @@ export interface PaletteCommand {
   studioCommandId?: string;
   description?: string;
   badge?: string;
+  destructive?: boolean;
   action: (ctx: CommandContext) => void | Promise<void>;
   getState?: () => { active: boolean; label: string };
 }
@@ -70,4 +73,5 @@ export type PaletteSelectedItem =
   | { type: "studio-tool"; tool: PaletteStudioTool }
   | { type: "page"; page: PalettePage }
   | { type: "recent-query"; query: string }
+  | { type: "natural-intent"; candidate: NaturalIntentActionCandidate }
   | null;

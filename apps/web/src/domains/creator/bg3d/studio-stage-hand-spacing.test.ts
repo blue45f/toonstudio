@@ -46,6 +46,25 @@ function span(points: Vector3[], prop: BgCustomModelInstance, angle: number) {
   return [min, max];
 }
 
+it("점프한 배역이 양손에 소품을 들었다 놓아 마지막 팔 관절이 사라져도 점프 높이가 남는다", async () => {
+  const { root } = await loadStageActor("taeoh", "mobile");
+  const actor = createBgCustomModelInstance("taeoh", 0);
+  const cup = createBgCustomModelInstance("cup", 1);
+  const standing = planStageHandPropPose(root, actor, cup, "cup", "left");
+  const pose = { enabled: true, weight: 1, soleLift: 0.18, joints: [] };
+  const jump = { ...actor, pose, position: new Vector3(...actor.position).add(new Vector3(0, 0.18, 0)).toArray() };
+  const left = planStageHandPropPose(root, jump, cup, "cup", "left");
+  if (!standing || !left?.[1].handGrip) throw new Error("왼손 소품 배치 실패");
+  expect(left[0].pose?.soleLift).toBe(pose.soleLift);
+  expect(left[1].position[1] - standing[1].position[1]).toBeCloseTo(0.18, 6);
+  const right = planStageHandPropPose(root, left[0], createBgCustomModelInstance("phone", 2), "phone", "right");
+  if (!right?.[1].handGrip) throw new Error("오른손 소품 배치 실패");
+  const released = releaseStageArm(root, right[0], right[1].handGrip);
+  expect(released).toEqual(left[0]);
+  if (!released) throw new Error("오른손 소품 해제 실패");
+  expect(releaseStageArm(root, released, left[1].handGrip)).toEqual(jump);
+});
+
 describe("인물 클로즈업에서 손 소품 구분", () => {
   it.each(["desktop", "mobile"] as const)("%s 배역 22명의 양손 소품이 정면과 사선에서 겹치지 않는다", async profile => {
     const edges = {

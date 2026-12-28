@@ -1,5 +1,8 @@
-import { Color, OrthographicCamera, PerspectiveCamera, Vector2 } from "three";
+import { Color, OrthographicCamera, PerspectiveCamera, Scene, Vector2 } from "three";
 
+import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
+import { readStudioBg3dRenderEffects } from "./studio-bg3d-render-effects-registry";
+import { renderStudioBg3dStillColor } from "./studio-bg3d-manuscript-ink";
 import { studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
 import { placeStudioBg3dViewTrack } from "./studio-bg3d-view-track-geometry";
 import { resizeStudioBg3dAuthoredOrthographicFrustum, usesStudioBg3dTrackPixels } from "./studio-bg3d-orthographic-frustum";
@@ -263,12 +266,18 @@ export function drawStudioBg3dView(
   camera: Camera,
   scene: Object3D,
   placement: StudioBg3dViewPlacement,
+  stillInk = false,
 ): void {
   if (placement.isOffscreen) return;
   const display = syncStudioBg3dViewCamera(camera, placement);
   const previousAutoClear = applyViewport(renderer, placement);
   try {
-    renderer.render(scene, display);
+    // 촬영용 렌즈와 후처리의 깊이·발광 패스에는 표시용 굵기가 넘어가지 않아야 한다.
+    if (stillInk && display === camera && renderer.getRenderTarget?.() === null && scene instanceof Scene
+      && !scene.overrideMaterial && !hasStudioBg3dRenderEffects(readStudioBg3dRenderEffects(scene))) {
+      const pixels = placement.height * (renderer.getPixelRatio?.() ?? 1);
+      renderStudioBg3dStillColor(renderer, scene, display, renderer.isWebGPURenderer ? Math.floor(pixels) : Math.round(pixels));
+    } else renderer.render(scene, display);
   } finally {
     finishViewport(renderer, previousAutoClear);
   }

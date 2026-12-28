@@ -6,7 +6,12 @@ import { setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION } from "@/shared/ai/user-ai-types";
 import { useI18n } from "@/shared/lib/i18n";
 
-import { generateFreeServerBackgroundImage, generateFreeServerCharacterImage, generateFreeServerReferenceImage } from "./studio-ai-free-image";
+import {
+  generateFreeServerBackgroundImage,
+  generateFreeServerCharacterImage,
+  generateFreeServerReferenceImage,
+  translateFreeImageBatchPrompts,
+} from "./studio-ai-free-image";
 import * as freeImageReference from "./studio-ai-free-image-reference";
 import {
   generateStudioServerFreeImage,
@@ -333,5 +338,34 @@ describe("서버 무료 이미지 AI 클라이언트", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(generateFreeServerBackgroundImage("   ")).resolves.toMatchObject({ ok: false, code: "invalid_input" });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("translateFreeImageBatchPrompts는 24개 비라틴 장면을 한 번의 /studio-ai/chat 호출로 번역해 장면당 2슬롯 소모를 막는다", async () => {
+    const koreanScenes = Array.from({ length: 24 }, (_, idx) => `${idx + 1}번 컷 비 오는 밤 골목`);
+    const { fetchMock, captured } = capturingFetch((path) => path === "/api/studio-ai/chat"
+      ? json({
+          content: JSON.stringify(koreanScenes.map((_, idx) => `Scene ${idx + 1} rainy night alley`)),
+          provider: "gemini",
+          model: "gemini-3.8-flash",
+        })
+      : json(IMAGE_RESPONSE));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const translated = await translateFreeImageBatchPrompts([...koreanScenes, koreanScenes[0]!, "already english"]);
+    const batchCache = new Map(translated);
+    for (const scene of koreanScenes) {
+      const generated = await generateFreeServerBackgroundImage(scene, {
+        translationCache: batchCache,
+        skipTranslation: true,
+      });
+      expect(generated.ok).toBe(true);
+    }
+
+    const chatCalls = captured.filter((entry) => entry.path === "/api/studio-ai/chat");
+    const imageCalls = captured.filter((entry) => entry.path === "/api/studio-ai/images");
+    expect(chatCalls).toHaveLength(1);
+    expect(imageCalls).toHaveLength(24);
+    expect(imageCalls[0]?.body).toMatchObject({ prompt: "Scene 1 rainy night alley" });
+    expect(imageCalls[23]?.body).toMatchObject({ prompt: "Scene 24 rainy night alley" });
   });
 });

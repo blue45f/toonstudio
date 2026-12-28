@@ -4,6 +4,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
+import { ATTRIBUTED_STAGE_MODELS } from "../contracts/studio-bg3d-attributed-props";
+import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { evaluateStudioBg3dAssetReview, isStudioBg3dAssetReviewReceipt } from "./studio-bg3d-asset-review";
 import { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS } from "./studio-bg3d-asset-review-receipts";
 import { STUDIO_BG3D_STAGE_VISUAL_REVIEW_RECEIPTS, STUDIO_BG3D_STAGE_VISUAL_OBSERVATIONS as observations } from "./studio-bg3d-stage-visual-review-receipts";
@@ -60,7 +62,11 @@ describe("Stage 배경의 파일별 시각 보류", () => {
       expect(observation?.views).toEqual(["front", "three-quarter", "back", "top"]);
     }
     expect(STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.filter((receipt) => receipt.checks.topology === "failed")).toHaveLength(8);
-    expect(STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.filter((receipt) => receipt.receiptId.startsWith("technical-") && Object.values(receipt.checks).every((result) => result === "passed"))).toHaveLength(6);
+    const passed = STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.filter(receipt =>
+      receipt.receiptId.startsWith("technical-") && Object.values(receipt.checks).every(result => result === "passed"));
+    const expected = [...STUDIO_BG3D_REVIEWED_PROPS, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE, ...ATTRIBUTED_STAGE_MODELS];
+    expect(passed.map(({ assetId, sha256 }) => assetId + "/" + sha256).sort())
+      .toEqual(expected.map(({ id, sha256 }) => id + "/" + sha256).sort());
   });
 
   it("보류된 원본의 저장 문서를 실제 parser와 hydration 경로로 복원하며 해시·배치·이름을 바꾸지 않는다", () => {

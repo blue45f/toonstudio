@@ -123,7 +123,7 @@ describe("라이브러리 해설 영역 1~4 · 숫자·상태 주장", () => {
 
   it("뼈 이름 허용 목록 55개·필수 뼈 15개·획 레인 9가지가 코드 상수와 같다", () => {
     const names = stringArrayLength(read("apps/web/src/domains/creator/vrm/humanoid-bones.ts"), "export const STUDIO_HUMANOID_BONE_NAMES");
-    const required = stringArrayLength(read("apps/web/src/domains/creator/vrm/studio-vrm-proportion-core.ts"), "export const STUDIO_VRM_REQUIRED_HUMANOID_BONES");
+    const required = stringArrayLength(read("apps/web/src/domains/creator/vrm/studio-vrm-proportion-schema.ts"), "export const STUDIO_VRM_REQUIRED_HUMANOID_BONES");
     const lanes = stringArrayLength(read("apps/web/src/domains/creator/brush/studio-stroke-surface-route.ts"), "export const STUDIO_STROKE_SURFACE_ROUTE_PRIORITY");
 
     const vrm = card("vrm-3d-characters", "vrm-format");

@@ -3,7 +3,12 @@ import { loadStudioBg3dModelLibraryModule } from "./studio-bg3d-model-library-lo
 import {
   admitAndCacheStudioBg3dModel,
   bindModelAttachment,
+  withStudioGeneric3dWorkflowMetadata,
 } from "./studio-bg3d-model-runtime-admission";
+import {
+  mergeStudioGeneric3dWorkflowMaps,
+  parseStudioGeneric3dWorkflowMetadata,
+} from "../workspace/generic-3d-workflow-metadata";
 import {
   assertStudioBg3dModelAttachmentAdmission,
   calculateStudioBg3dPlacedModelBytes,
@@ -137,9 +142,27 @@ export async function prepareStudioBg3dInplaceDerivative(
         "invalid-result",
         "저장된 파생본을 검증하지 못했어요.",
       );
-    const attachment =
+    const baseAttachment =
       ctx.attachments.get(record.id) ??
       library.createStudioBg3dModelAttachment(record);
+    const sourceWorkflow = parseStudioGeneric3dWorkflowMetadata(
+      ctx.attachments.get(originalModel.modelId),
+    );
+    const derivativeClassification =
+      ctx.genericModelClassifications?.get(originalModel.modelId) ??
+      sourceWorkflow?.classification ??
+      null;
+    const derivativeSourceFormat =
+      ctx.genericModelSourceFormats?.get(originalModel.modelId) ??
+      sourceWorkflow?.sourceFormat ??
+      null;
+    const attachment =
+      derivativeClassification || derivativeSourceFormat
+        ? withStudioGeneric3dWorkflowMetadata(baseAttachment, {
+            classification: derivativeClassification,
+            sourceFormat: derivativeSourceFormat,
+          })
+        : baseAttachment;
     const beforeModels = ctx.live.current.customModels;
     const unaffectedModels = beforeModels.filter(
       ({ id }) => id !== selected.entityId,
@@ -254,11 +277,13 @@ export async function prepareStudioBg3dInplaceDerivative(
                   "invalid-result",
                   "자산 참조를 연결하지 못했어요.",
                 );
-              const models = live.customModels.map((model) =>
-                model.id === selected.entityId
-                  ? { ...model, modelId: record.id, scale }
-                  : model,
-              );
+              const models = live.customModels.map((model) => {
+                if (model.id !== selected.entityId) return model;
+                const edited = { ...model, modelId: record.id, scale };
+                // 같은 원본을 다시 연결할 때만 자동 배치 표시를 유지한다.
+                if (record.contentHash !== originalEntry.record.contentHash) delete edited.stagePlacement;
+                return edited;
+              });
               assertStudioBg3dModelAttachmentAdmission({
                 models,
                 attachments: nextAttachments,
@@ -286,11 +311,12 @@ export async function prepareStudioBg3dInplaceDerivative(
                 );
               }
               const before = createStudioBg3dHistorySnapshot(live);
-              // Preflight is complete. The existing synchronous history/state transaction is the sole writer.
+              // 재개방한 장면의 노드에도 이전 첨부와 배치 표시가 남지 않도록 이력과 정본을 함께 갱신한다.
+              const document = projection.value.document;
               liveContext.commitHistory(
                 live.primitives,
                 models,
-                live.document,
+                document,
                 before,
                 {
                   commandId,
@@ -301,10 +327,26 @@ export async function prepareStudioBg3dInplaceDerivative(
               liveContext.attachments.set(record.id, attachment);
               liveContext.storageIds.set(attachment.id, record.id);
               liveContext.cache.set(studioBg3dModelCacheKey(record.id, backend), entry);
-              liveContext.replace({ customModels: models });
+              liveContext.replace({ customModels: models, document });
               committed = true;
               // UI notification is not the commit authority and cannot roll back a completed transaction.
               try {
+                if (derivativeClassification) {
+                  liveContext.setGenericModelClassifications?.((previous) =>
+                    mergeStudioGeneric3dWorkflowMaps(
+                      previous,
+                      new Map([[record.id, derivativeClassification]]),
+                    ),
+                  );
+                }
+                if (derivativeSourceFormat) {
+                  liveContext.setGenericModelSourceFormats?.((previous) =>
+                    mergeStudioGeneric3dWorkflowMaps(
+                      previous,
+                      new Map([[record.id, derivativeSourceFormat]]),
+                    ),
+                  );
+                }
                 liveContext.notify();
               } catch {
                 /* React will read the committed live snapshot on its next render. */
@@ -316,6 +358,27 @@ export async function prepareStudioBg3dInplaceDerivative(
             "stale",
             "닫히거나 교체된 장면에 결과를 적용하지 않았어요.",
           );
+        const refreshedContext = getContext();
+        if (refreshedContext.refreshLibrary) {
+          try {
+            await refreshedContext.refreshLibrary(() => {
+              const latest = getContext();
+              if (
+                !latest.isSessionCurrent(session) ||
+                latest.isMaterialBackendCurrent?.() === false ||
+                latest.renderer !== renderer ||
+                resolveStudioBg3dMaterialBackend(latest) !== backend
+              ) {
+                throw new Scene3dInplaceError(
+                  "stale",
+                  "세션이 바뀌어 모델 보관함 갱신을 건너뛰었어요.",
+                );
+              }
+            });
+          } catch {
+            /* 커밋 완료 후 보관함 목록 갱신 실패가 커밋 결과를 되돌리지는 않는다. */
+          }
+        }
       },
     };
   } catch (error) {

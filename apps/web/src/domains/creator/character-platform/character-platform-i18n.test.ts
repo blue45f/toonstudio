@@ -22,7 +22,7 @@ const CONSUMERS = {
 } as const;
 const POSE_ADAPTER = read("./pose-document/character-pose-runtime-adapter.ts");
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
-const OWNED = String.raw`studio\.character\.(?:poseV3\.(?:leftHand|rightHand|leftFoot|rightFoot|offset[0-2]|mirrorPose|shaperFixVector|cycleFixVector)|groom\.lock[A-Z][A-Za-z]*)`;
+const OWNED = String.raw`studio\.character\.(?:poseV3\.(?:leftHand|rightHand|leftFoot|rightFoot|offset[0-2]|mirrorPose|shaperFixVector|cycleFixVector)|groom\.(?:lock[A-Z][A-Za-z]*|previewControl))`;
 const OWNED_KEY = new RegExp(`^${OWNED}$`, "u");
 const OWNED_KEY_LITERAL = new RegExp(`"(${OWNED})"`, "gu");
 

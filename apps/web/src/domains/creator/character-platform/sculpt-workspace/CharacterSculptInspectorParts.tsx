@@ -28,7 +28,7 @@ export function InspectorSection({
 }) {
   const body = (
     <>
-      {hint ? <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{hint}</p> : null}
       <div className="mt-2 space-y-2">{children}</div>
     </>
   );
@@ -41,7 +41,7 @@ export function InspectorSection({
       >
         <summary
           className={cn(
-            "flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[0.78rem] font-bold text-fg [word-break:keep-all]",
+            "flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -58,7 +58,7 @@ export function InspectorSection({
   }
   return (
     <section className="border-t border-line/60 px-3 py-3 first:border-t-0" data-character-inspector-section={title}>
-      <h3 className="text-[0.78rem] font-bold text-fg [word-break:keep-all]">{title}</h3>
+      <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{title}</h3>
       {body}
     </section>
   );
@@ -110,8 +110,8 @@ export function InspectorToggleRow({
       )}
     >
       <span className="min-w-0 [word-break:keep-all]">
-        <span className={cn("block text-xs font-bold", checked ? "text-accent" : "text-fg-2")}>{label}</span>
-        {hint ? <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{hint}</span> : null}
+        <span className={cn("block text-sm font-bold", checked ? "text-accent" : "text-fg")}>{label}</span>
+        {hint ? <span className="mt-0.5 block text-xs leading-relaxed text-fg-2">{hint}</span> : null}
       </span>
       <SwitchIndicator checked={checked} />
     </button>

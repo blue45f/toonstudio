@@ -1,10 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { decodePng } from "image-js";
 
 import { openStudioAllTools } from "../../scripts/lib/studio-bg3d-ui-interactions";
 import { openStudioMainMenu } from "../../scripts/lib/studio-shell-interactions";
 
 import { attachBg3dEditorUiDiagnostics, prepareBg3dEditorUiEnvironment } from "./studio-bg3d-editor-ui-environment.mjs";
+import { waitForStudioCanvasTools } from "./studio-canvas-entry";
 
 export const PREPARE = 120_000;
 
@@ -68,8 +70,8 @@ export function createStudioStageJourney(baseURL: string | undefined, mobile: bo
     diagnostics.push(record);
     await prepareBg3dEditorUiEnvironment(current, origin, record, { localDraftOnly: true });
     await current.goto(url, { waitUntil: "domcontentloaded" });
-    await expect(current.locator('[data-studio-canvas-input-state="ready"]').filter({ visible: true }).first())
-      .toBeVisible({ timeout: PREPARE });
+    const ready = current.locator('[data-studio-canvas-input-state="ready"]').filter({ visible: true }).first();
+    await waitForStudioCanvasTools(current, ready, PREPARE);
   };
   const openTool = async (current: Page, tool: "vrm3d" | "bg3d") => {
     const tools = await openStudioAllTools(current);
@@ -175,6 +177,11 @@ export async function checkStagePanelEdges(assistant: Locator) {
 /** 실제 표시된 패널에서 클릭 영역과 가독성을 검사한다. 이동 중인 스크롤 바깥은 다음 조작에서 검사한다. */
 export async function checkStageAssistantLayout(page: Page, info: TestInfo, step: string, area: "scene" | "character" = "scene") {
   const selector = area === "character" ? '[data-character-shaper="true"]' : '[data-testid="studio-bg3d-scene-assistant"]';
+  await checkStudioToolLayout(page, info, step, selector);
+}
+
+/** 선택한 도구 안에서 화면에 드러난 조작 영역과 글자만 측정한다. */
+export async function checkStudioToolLayout(page: Page, info: TestInfo, step: string, selector: string) {
   const layout = await page.locator(selector).evaluate(async root => {
     await document.fonts.ready;
     const visible = (element: Element) => {
@@ -183,8 +190,20 @@ export async function checkStageAssistantLayout(page: Page, info: TestInfo, step
       const center = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
       return center !== null && element.contains(center);
     };
-    const images = Array.from(root.querySelectorAll("img")).filter(visible);
-    await Promise.all(images.map(img => img.decode().catch(() => false)));
+    // 배역 목록이 로딩 카드에서 실제 버튼으로 바뀌면 이전 이미지의 decode가 취소된다.
+    // 화면에 남아 있는 요소와 주소가 일치할 때만 그 결과로 레이아웃을 판정한다.
+    const shownImages = () => Array.from(root.querySelectorAll("img")).filter(visible);
+    let images = shownImages();
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const inputs = images.map(img => img.currentSrc || img.src);
+      await Promise.allSettled(images.map(img => img.decode()));
+      const current = shownImages();
+      const stable = current.length === images.length && current.every((img, i) =>
+        img === images[i] && (img.currentSrc || img.src) === inputs[i]);
+      images = current;
+      if (stable && images.every(img => img.complete)) break;
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    }
     const sizes = Array.from(root.querySelectorAll<HTMLElement>("button, select, a[href], summary, [role=button]"))
       .filter(visible).map(item => {
         const box = item.getBoundingClientRect();
@@ -192,7 +211,7 @@ export async function checkStageAssistantLayout(page: Page, info: TestInfo, step
       });
     return {
       overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
-      broken: images.filter(img => !img.naturalWidth).map(img => img.getAttribute("src")),
+      broken: images.filter(img => !img.complete || !img.naturalWidth || !img.naturalHeight).map(img => img.getAttribute("src")),
       small: sizes.filter(([, w, h]) => w < 44 || h < 44),
       buttons: sizes.length,
       images: images.length,
@@ -213,40 +232,51 @@ export async function checkStageAssistantLayout(page: Page, info: TestInfo, step
   expect.soft(measured.filter(item => item.ratio < 4.5), step).toEqual([]);
 }
 
-/** WebGL 캔버스가 같은 위치에서 다른 화면을 실제로 그렸는지 검사한다. */
-export async function frameSample(canvas: Locator, region: "full" | "center" = "full") {
-  const bytes = await canvas.screenshot();
-  return canvas.evaluate(async (_, { encoded, region }) => {
-    const png = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
-    const image = await createImageBitmap(new Blob([png], { type: "image/png" }));
-    try {
-      const context = new OffscreenCanvas(48, 32).getContext("2d");
-      if (!context) throw new Error("화면을 비교할 수 없습니다.");
-      if (region === "center") {
-        // 확대 대상만 비교하고 화면 가장자리의 선택 표시와 단축키는 제외한다.
-        context.drawImage(image, image.width / 4, image.height / 8, image.width / 2, image.height * 3 / 4, 0, 0, 48, 32);
-      } else {
-        context.drawImage(image, 0, 0, 48, 32);
-      }
-      return Array.from(context.getImageData(0, 0, 48, 32).data);
-    } finally {
-      image.close();
-    }
-  }, { encoded: bytes.toString("base64"), region });
+function stageFrame(bytes: Buffer) {
+  // 실제 브라우저 스크린샷을 한 번만 풀어 전체와 중앙을 같은 시점에 비교한다.
+  const image = decodePng(bytes);
+  function sample(center: boolean) {
+    const x = center ? image.width / 4 : 0;
+    const y = center ? image.height / 8 : 0;
+    const dx = (image.width - 2 * x) / 48;
+    const dy = (image.height - 2 * y) / 32;
+    // 출력 픽셀의 가운데를 원본 좌표로 옮겨 두 영역 모두 같은 방식으로 보간한다.
+    const scaled = image.transform([
+      [dx, 0, x + (dx - 1) / 2],
+      [0, dy, y + (dy - 1) / 2],
+    ], { width: 48, height: 32, inverse: true, borderType: "replicate", interpolationType: "bilinear" });
+    return Array.from(scaled.convertColor("RGBA").getRawImage().data);
+  }
+  return { full: sample(false), center: sample(true) };
 }
 
-/** 모델을 바꾸며 표면을 다시 만드는 단색 프레임은 원고 비교 기준으로 삼지 않는다. */
-export async function renderedStageSample(canvas: Locator, previous?: number[]) {
-  let current: number[] = [];
+/** 화면에서 모델을 바꿀 때 잠시 나타나는 단색 프레임은 기준으로 삼지 않는다. */
+export async function settledStageFrame(canvas: Locator, options: {
+  previous?: number[];
+  timeout?: number;
+  matchesCenter?: (center: number[]) => boolean;
+} = {}) {
+  const { previous, timeout = 30_000, matchesCenter } = options;
+  let current: ReturnType<typeof stageFrame> = { full: [], center: [] };
   await expect.poll(async () => {
-    const sample = await frameSample(canvas);
-    const colors = new Set(new Uint32Array(Uint8Array.from(sample).buffer));
-    const ready = colors.size > 80 && (!previous || changedArea(previous, sample) > 0.12)
-      && current.length === sample.length && changedArea(current, sample) < 0.035;
-    current = sample;
+    const frame = stageFrame(await canvas.screenshot());
+    const colors = new Set(new Uint32Array(Uint8Array.from(frame.full).buffer));
+    const ready = colors.size > 80 && (!previous || changedArea(previous, frame.full) > 0.12)
+      && current.full.length === frame.full.length && changedArea(current.full, frame.full) < 0.035
+      && (!matchesCenter || (matchesCenter(current.center) && matchesCenter(frame.center)));
+    current = frame;
     return ready;
-  }, { timeout: 30_000, message: "3D 인물과 장소가 함께 그려진 화면을 기다립니다." }).toBe(true);
+  }, { timeout, message: "3D 장면이 안정적으로 그려지기를 기다립니다." }).toBe(true);
   return current;
+}
+
+/** WebGL 캔버스가 같은 위치에서 다른 화면을 실제로 그렸는지 검사한다. */
+export async function frameSample(canvas: Locator, region: "full" | "center" = "full") {
+  return stageFrame(await canvas.screenshot())[region];
+}
+
+export async function renderedStageSample(canvas: Locator, previous?: number[], timeout = 30_000) {
+  return (await settledStageFrame(canvas, { previous, timeout })).full;
 }
 
 export function changedArea(previous: number[], next: number[]) {

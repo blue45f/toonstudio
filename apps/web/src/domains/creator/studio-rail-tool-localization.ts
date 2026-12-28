@@ -36,8 +36,29 @@ export function studioRailShortcutSuffix(authoredLabel: string): string | null {
 }
 
 /**
+ * 상태에 따라 레이블이 동적으로 바뀌는 도구의 활성 안내 문구.
+ * 정적 카탈로그 이름이 상태 문구(다각형 전환, 스마트 도형 켜기/끄기, 댓글 핀 취소,
+ * 애니메이션 이미지 선택 안내)를 덮어쓰지 않도록 유지한다.
+ */
+const STUDIO_RAIL_STATE_LABELS: Readonly<Record<string, readonly string[]>> = {
+  lasso: [
+    "자유 올가미 · 다시 누르면 다각형 올가미",
+    "다각형 올가미 · 다시 누르면 끄기",
+  ],
+  "smart-shape": ["스마트 도형 끄기", "스마트 도형 켜기"],
+  comment: ["댓글 핀 배치 취소"],
+  "frame-anim": ["이미지 선택하기"],
+};
+
+function isStateDependentRailLabel(toolId: string, authoredLabel: string): boolean {
+  const candidates = STUDIO_RAIL_STATE_LABELS[toolId];
+  return Boolean(candidates?.includes(authoredLabel.trim()));
+}
+
+/**
  * 도구막대 버튼 한 개의 표시 라벨. 로케일 팩에 같은 카탈로그 키가 있으면 한국어를 포함해
  * 반드시 그 이름을 사용하고, 저자가 붙인 단축키 표기만 뒤에 보존한다.
+ * 단, 현재 도구 상태를 알리는 동적 라벨은 카탈로그 정적 이름으로 덮어쓰지 않는다.
  */
 export function localizeStudioRailToolLabel(input: {
   readonly toolId: string | undefined;
@@ -47,6 +68,7 @@ export function localizeStudioRailToolLabel(input: {
 }): string {
   const { toolId, authoredLabel, lang, t } = input;
   if (!toolId || !t) return authoredLabel;
+  if (isStateDependentRailLabel(toolId, authoredLabel)) return authoredLabel;
   const translated = studioRailToolLabel(toolId as StudioRailToolId, t);
   if (isMissingTranslation(translated, toolId)) return authoredLabel;
   const shortcut = studioRailShortcutSuffix(authoredLabel);

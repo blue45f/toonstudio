@@ -370,29 +370,29 @@ async function main(): Promise<void> {
     await selectCategory(page, "pose", "pose");
     await page.screenshot({ path: join(OUT_DIR, "character-desktop-pose.png") });
 
-    // SHAPER 3차 MatCap 음영 슬라이더가 실제 Three.js MToon 뷰포트 픽셀을 바꾸는지 검증
+    // 접힌 음영 도구도 직접 열어 재질과 실제 화면 변화를 함께 확인한다.
     await selectCategory(page, "face", "face-shape");
-    const precisionButton = page.locator(DIALOG).getByRole("button", { name: "정밀 조절" }).first();
-    if (await precisionButton.isVisible().catch(() => false)
-      && (await precisionButton.getAttribute("aria-expanded")) === "false") {
-      await precisionButton.click();
+    const dialog = page.locator(DIALOG);
+    const precise = dialog.getByRole("tab", { name: "정밀 조절", exact: true });
+    if (await precise.getAttribute("aria-selected") !== "true") await precise.click();
+    const materials = dialog.getByTestId("shaper-inspector-material-section");
+    if (!await materials.isVisible()) await dialog.getByText("웹툰 음영 · 외곽선 스타일", { exact: true }).click();
+    const boundary = materials.getByRole("slider", { name: "그림자 경계 위치", exact: true });
+    await boundary.scrollIntoViewIfNeeded();
+    const savedBoundary = await boundary.inputValue();
+    const beforeShade = await viewportStats(page);
+    const target = savedBoundary === "0.88" ? "0.12" : "0.88";
+    await boundary.fill(target);
+    invariant(await boundary.inputValue() === target, "그림자 경계 위치가 바뀌지 않았습니다.");
+    let difference = 0;
+    for (let attempt = 0; attempt < 12 && difference <= 0.25; attempt++) {
+      await page.waitForTimeout(250);
+      difference = peakTileDelta(beforeShade, await viewportStats(page));
     }
-    const matcapSlider = page.locator(`${DIALOG} [data-testid="shaper-inspector-material-section"] input[aria-label="MatCap 음영 경계"]`);
-    if (await matcapSlider.isVisible().catch(() => false)) {
-      const beforeMatcap = await viewportStats(page);
-      await matcapSlider.fill("0.88");
-      await matcapSlider.dispatchEvent("change");
-      await page.waitForTimeout(800);
-      const afterMatcap = await viewportStats(page);
-      const matcapDelta = peakTileDelta(beforeMatcap, afterMatcap);
-      evidence.matcapSliderPeakTileDelta = matcapDelta;
-      invariant(matcapDelta > 0.25, `MatCap 음영 경계 슬라이더가 뷰포트 픽셀을 변경하지 못했습니다 (delta ${matcapDelta.toFixed(3)})`);
-      const resetMatcap = page.locator(`${DIALOG} button[aria-label="MatCap 재질 초기화"]`);
-      if (await resetMatcap.isVisible().catch(() => false)) {
-        await resetMatcap.click();
-        await page.waitForTimeout(400);
-      }
-    }
+    evidence.matcapSliderPeakTileDelta = difference;
+    invariant(difference > 0.25, `그림자 경계 이동이 화면에 반영되지 않았습니다 (차이 ${difference.toFixed(3)})`);
+    await materials.getByRole("button", { name: "음영과 선 초기화", exact: true }).click();
+    invariant(await boundary.inputValue() === "0.5", "초기화 후 그림자 경계 위치가 기본값과 다릅니다.");
 
     const nameGaps = await accessibleNameGaps(page);
     evidence.accessibleNameGaps = nameGaps;

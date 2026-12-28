@@ -8,7 +8,7 @@ import { createBrushStudioV6Program } from "../apps/web/src/domains/creator/brus
 import { createBrushStudioV6MaterialReceipt } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-receipt";
 import { studioDocumentPersistenceWorkId } from "../apps/web/src/domains/creator/project/document-persistence-scope";
 import { parseStudioWorkspaceRoute } from "../apps/web/src/domains/creator/project/workspace-route";
-import { serializeStudioAutosave, studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
+import { serializeStudioAutosaveBackup, studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 import { withStudioCaptureCpuProfile } from "../scripts/lib/studio-capture-cpu-profile";
 import { withStudioCaptureNativeTrace } from "../scripts/lib/studio-capture-native-trace";
 import { openStudioExportPanel, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
@@ -155,9 +155,9 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
   await openStudioExportPanel(page);
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
-  const resolution = panel.locator('[data-studio-export-resolution="true"]');
-  if (await resolution.getAttribute("open") === null) await resolution.locator("summary").click();
-  await expect(resolution).toHaveAttribute("open", "");
+  const manualFold = panel.locator('details[data-studio-export-manual="true"], details[data-studio-export-resolution="true"]').first();
+  if (await manualFold.getAttribute("open") === null) await manualFold.locator(":scope > summary").click();
+  await expect(manualFold).toHaveAttribute("open", "");
   await expect(panel.getByRole("button", { name: "2×", exact: true })).toHaveAttribute("aria-pressed", "true");
   const summary = panel.locator('[data-studio-export-output-summary="true"]');
   await expect(summary).toContainText(`PNG · ${width} × ${height} px`);
@@ -468,6 +468,24 @@ async function dismissObservedPigmentExportError(page: Page, error: Locator) {
   await expect(error).toHaveCount(0);
 }
 
+async function seedAndReopenPigmentDraft(page: Page, route: string, key: string, draft: PageState) {
+  const moduleUrl = await resolveDurableStudioAutosaveModuleUrl(page);
+  expect(moduleUrl).not.toBeNull();
+  await page.goto("/studio", { waitUntil: "domcontentloaded" }); // 편집기 writer lease를 먼저 반환한다.
+  // OPFS 세션이 저장 봉투를 붙이므로 pagesList가 최상위에 있는 원고 본문을 넘긴다.
+  await seedDurableStudioAutosaveDocument(page, key, serializeStudioAutosaveBackup({ version: 2, savedAt: new Date().toISOString(),
+    currentPageId: draft.id, pagesList: [draft] }), moduleUrl);
+  await page.goto(route, { waitUntil: "domcontentloaded" });
+  const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
+  await restoreIfPrompted(page, () => warning.isVisible());
+  await waitForEditorSettled(page);
+  expect(currentKey(page)).toBe(key);
+  await expect(warning).toContainText("색이 달라질 수 있어요");
+  const before = await savedPage(page, key, draft.id);
+  expect(records(before.elements).some((element) => element.legacyPigmentArchive !== undefined)).toBe(false);
+  return { warning, before };
+}
+
 for (const version of [1, 2] as const) {
   test(`실제 V${version} 원고의 원본 다운로드·명시 전환·undo/redo·재열기·내보내기`, async ({ page }, testInfo) => {
     const errors: string[] = [];
@@ -477,18 +495,8 @@ for (const version of [1, 2] as const) {
     await page.goto(route, { waitUntil: "domcontentloaded" });
     await waitForEditorSettled(page);
     const key = currentKey(page);
-    const moduleUrl = await resolveDurableStudioAutosaveModuleUrl(page);
-    expect(moduleUrl).not.toBeNull();
-    await page.goto("/studio", { waitUntil: "domcontentloaded" }); // 편집기 writer lease를 먼저 반환한다.
-    await seedDurableStudioAutosaveDocument(page, key, serializeStudioAutosave({ version: 2, savedAt: new Date().toISOString(),
-      currentPageId: fixture.page.id, pagesList: [fixture.page] }), moduleUrl);
-    await page.goto(route, { waitUntil: "domcontentloaded" });
-    const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
-    await restoreIfPrompted(page, () => warning.isVisible());
-    await expect(warning).toContainText("색이 달라질 수 있어요");
-    const before = await savedPage(page, key, fixture.page.id);
+    const { warning, before } = await seedAndReopenPigmentDraft(page, route, key, fixture.page);
     expect(records(before.elements).find((element) => element.id === fixture.source.id)).toEqual(fixture.source);
-    expect(records(before.elements).some((element) => element.legacyPigmentArchive !== undefined)).toBe(false);
 
     const originalDownload = page.waitForEvent("download");
     await warning.getByRole("button", { name: "원본 파일 내려받기", exact: true }).click();
@@ -557,18 +565,8 @@ if (process.env.TOONSTUDIO_PIGMENT_CLIP_CONTRAST === "1") {
       await waitForEditorSettled(page);
       const originalUrl = page.url();
       const key = currentKey(page);
-      const moduleUrl = await resolveDurableStudioAutosaveModuleUrl(page);
-      expect(moduleUrl).not.toBeNull();
-      await page.goto("/studio", { waitUntil: "domcontentloaded" }); // 편집기 writer lease를 먼저 반환한다.
-      await seedDurableStudioAutosaveDocument(page, key, serializeStudioAutosave({ version: 2, savedAt: new Date().toISOString(),
-        currentPageId: fixture.page.id, pagesList: [fixture.page] }), moduleUrl);
-      await page.goto(route, { waitUntil: "domcontentloaded" });
-      const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
-      await restoreIfPrompted(page, () => warning.isVisible());
-      await expect(warning).toContainText("색이 달라질 수 있어요");
-      const before = await savedPage(page, key, fixture.page.id);
+      const { warning, before } = await seedAndReopenPigmentDraft(page, route, key, fixture.page);
       expect(records(before.elements).find((element) => element.id === source.id)).toEqual(source);
-      expect(records(before.elements).some((element) => element.legacyPigmentArchive !== undefined)).toBe(false);
 
       const originalDownload = page.waitForEvent("download");
       await warning.getByRole("button", { name: "원본 파일 내려받기", exact: true }).click();
@@ -804,16 +802,16 @@ async function verifyClipSemanticExportSettings(page: Page, scale: ClipSemanticS
   const print = panel.locator('[data-studio-export-section="print"]');
   const openPrint = async () => {
     await openFoldsAround(print);
-    if (await print.getAttribute("open") === null) await print.locator("summary").click();
+    if (await print.getAttribute("open") === null) await print.locator(":scope > summary").click();
     await expect(print).toHaveAttribute("open", "");
   };
   await openPrint();
   // 이전 원고의 인쇄 목표는 기본 화면 preset으로 해제하며 배율은 아래에서 따로 선택한다.
   await print.getByTestId("export-geometry-preset-webtoon72").click();
   if (scale === 2) {
-    const resolution = panel.locator('[data-studio-export-resolution="true"]');
-    if (await resolution.getAttribute("open") === null) await resolution.locator("summary").click();
-    await expect(resolution).toHaveAttribute("open", "");
+    const manualFold = panel.locator('details[data-studio-export-manual="true"], details[data-studio-export-resolution="true"]').first();
+    if (await manualFold.getAttribute("open") === null) await manualFold.locator(":scope > summary").click();
+    await expect(manualFold).toHaveAttribute("open", "");
     const scaleButton = panel.locator('[data-studio-export-basic="true"]').getByRole("button", { name: "2×", exact: true });
     await scaleButton.click();
     await expect(scaleButton).toHaveAttribute("aria-pressed", "true");
@@ -1025,7 +1023,7 @@ if (process.env.TOONSTUDIO_PIGMENT_CLIP_CONTRAST === "1") {
     const routeFor = (suffix: string) => `/studio/draft/qa-clip-semantic-v28-${nonce}-${suffix}?workspace=draw`;
     const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
     const sourceRoute = routeFor("source");
-    const sourceKey = await seedClipSemanticDraft(page, sourceRoute, serializeStudioAutosave({
+    const sourceKey = await seedClipSemanticDraft(page, sourceRoute, serializeStudioAutosaveBackup({
       version: 2, savedAt: new Date().toISOString(), currentPageId: fixture.page.id, pagesList: [fixture.page],
     }), () => warning.isVisible());
     const before = await savedPage(page, sourceKey, fixture.page.id);

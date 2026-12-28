@@ -115,14 +115,20 @@ export function SerializationBufferShield({
 /** 개요 표면용 — aggregate에서 사실·주기·버퍼를 도출해 방패를 그린다. */
 export function AggregateBufferShield({
   aggregate,
-}: Readonly<{ aggregate: Pick<ProductionProjectAggregate, "episodes" | "releasePlans"> }>) {
+}: Readonly<{
+  aggregate: Pick<ProductionProjectAggregate, "episodes" | "releasePlans">
+    & Partial<Pick<ProductionProjectAggregate, "seasonPlans">>;
+}>) {
   const [today] = useState(() => productionSeoulDateIso(Date.now()));
   const digest = useMemo(() => {
     const facts = episodeBufferFacts(aggregate.episodes, aggregate.releasePlans ?? []);
+    const seasonCadence = [...(aggregate.seasonPlans ?? [])]
+      .filter((plan) => typeof plan.releaseCadenceDays === "number" && plan.releaseCadenceDays > 0)
+      .sort((left, right) => right.revision - left.revision)[0]?.releaseCadenceDays;
     const interval = deriveReleaseIntervalDays([
       ...(aggregate.releasePlans ?? []).map((plan) => plan.scheduledAt),
       ...aggregate.episodes.map((episode) => episode.plannedReleaseAt),
-    ]);
+    ], seasonCadence ?? DEFAULT_RELEASE_INTERVAL_DAYS);
     return {
       digest: deriveSerializationBuffer({
         episodes: facts,

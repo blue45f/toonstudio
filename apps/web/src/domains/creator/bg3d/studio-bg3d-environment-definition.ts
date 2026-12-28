@@ -11,7 +11,7 @@ export type StudioBg3dEnvironmentTheme =
   | "fantasy"
   | "science-fiction";
 
-export interface StudioBg3dEnvironmentProvenance {
+interface StudioBg3dUnattributedProvenance {
   readonly origin:
     | "original-procedural"
     | "original-procedural-with-cc0-sources"
@@ -58,6 +58,24 @@ export interface StudioBg3dEnvironmentProvenance {
   readonly sourceGlbSha256?: `sha256:${string}`;
 }
 
+type AttributedProvenance = Omit<StudioBg3dUnattributedProvenance,
+  "origin" | "author" | "generator" | "license" | "licenseUrl" | "attributionRequired" | "provider" | "blenderVersion"> & {
+  readonly blenderVersion: "4.3.2" | "5.3.0";
+  readonly origin: "ai-generated-free-plan" | "original-procedural-with-cc-by-reference";
+  readonly author: string;
+  readonly generator: "varco-3d" | "toonstudio-procedural";
+  readonly provider: "VARCO 3D";
+  readonly providerTaskId: string;
+  readonly sourceUrl: string;
+  readonly sourceGlbSha256: `sha256:${string}`;
+  readonly license: "CC BY 4.0";
+  readonly licenseUrl: "https://creativecommons.org/licenses/by/4.0/";
+  readonly attributionRequired: true;
+  readonly attribution: string;
+};
+
+export type StudioBg3dEnvironmentProvenance = StudioBg3dUnattributedProvenance | AttributedProvenance;
+
 export interface StudioBg3dEnvironmentCamera {
   readonly position: readonly [number, number, number];
   readonly target: readonly [number, number, number];
@@ -66,7 +84,7 @@ export interface StudioBg3dEnvironmentCamera {
 
 export interface StudioBg3dEnvironmentAsset {
   readonly id: string;
-  readonly kind?: "environment" | "prop";
+  readonly kind?: "environment" | "prop" | "character";
   readonly name: string;
   readonly description: string;
   readonly theme: StudioBg3dEnvironmentTheme;

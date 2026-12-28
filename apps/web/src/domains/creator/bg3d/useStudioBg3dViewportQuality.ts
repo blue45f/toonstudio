@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { collectDeviceSignals } from "./studio-bg3d-editor-derivations";
+import { collectDeviceSignals } from "./studio-bg3d-browser-device-signals";
 import { resolveStudioBg3dDeviceQuality, type StudioBg3dDeviceSignals } from "./studio-bg3d-device-quality";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 

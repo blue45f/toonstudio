@@ -6,6 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 import { applyImageFilters, buildImageFilters, registerStudioKonvaFilters, type KonvaLike } from "../render/studio-konva-filters";
 
 import { parseDialogueRubyExportXmp } from "../lettering/studio-dialogue-ruby-export";
+import { GALLERY_CURATOR, POTTERY_MENTOR, STAR_ATLAS_KEEPER, type AttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
+import { stageModelCreditLine } from "../contracts/studio-stage-render-credit";
+import { embedProvenanceMetadata, readEmbeddedProvenance } from "./studio-export-provenance-embed";
 
 import {
   exportPagePsd,
@@ -13,6 +16,7 @@ import {
   preflightPsdExport,
   PSD_EXPORT_MAX_DIMENSION_PX,
   type PsdExportEl,
+  type PsdImageElLike,
   type PsdTextElLike,
 } from "./studio-psd-export";
 
@@ -113,6 +117,66 @@ async function parseResult(result: Awaited<ReturnType<typeof exportPagePsd>>) {
     skipThumbnail: true,
   });
 }
+
+function stageImage(id: string, model: AttributedStageModel): PsdImageElLike {
+  return {
+    id, type: "image", x: 0, y: 0, width: 8, height: 8,
+    bg3dScene: {
+      nodes: [{ id: "placed", kind: "model", attachmentId: "source" }],
+      attachments: [{
+        id: "source", source: "bundled", hash: model.sha256, byteSize: model.byteSize, name: "private-file.glb", mime: "model/gltf-binary",
+        rights: { status: "licensed", commercialUse: true, attributionRequired: true,
+          attribution: model.provenance.attribution, licenseName: model.provenance.license },
+      }],
+    },
+  };
+}
+
+describe("페이지 PSD의 등록 모델 출처", () => {
+  it("캡처한 원본은 한 번씩만 기록하고 누락·실패한 레이어와 파일 이름은 제외한다", async () => {
+    const elements = [
+      stageImage("actor", POTTERY_MENTOR), stageImage("repeat", POTTERY_MENTOR),
+      stageImage("missing", STAR_ATLAS_KEEPER), stageImage("failed", GALLERY_CURATOR),
+    ];
+    const { stage, toCanvasById } = fakeStage(elements.filter(el => el.id !== "missing").map(el => ({
+      id: el.id, documentRect: { x: 0, y: 0, width: 8, height: 8 },
+    })));
+    toCanvasById.get("failed")?.mockImplementation(() => { throw new Error("capture"); });
+    const result = await exportPagePsd(stage, elements, 8, 8, 1);
+    const parsed = await parseResult(result);
+    expect(parsed.children).toHaveLength(2);
+    const xmp = parsed.imageResources?.xmpMetadata ?? "";
+    const xml = new DOMParser().parseFromString(xmp, "application/xml");
+    expect(xml.getElementsByTagName("dc:source")[0]?.textContent).toBe(stageModelCreditLine(POTTERY_MENTOR));
+    expect(xmp).not.toContain(STAR_ATLAS_KEEPER.provenance.sourceUrl);
+    expect(xmp).not.toContain(GALLERY_CURATOR.provenance.sourceUrl);
+    expect(xmp).not.toContain("private-file.glb");
+    expect(xmp).not.toContain("dc:rights");
+  });
+
+  it("최종 출처를 심은 파일에 루비·두 원본·학습 거부를 단일 XMP로 보존한다", async () => {
+    const rubySpans = [{ start: 0, end: 2, ruby: "안녕" }];
+    const elements = [stageImage("mentor", POTTERY_MENTOR), stageImage("curator", GALLERY_CURATOR),
+      textEl("ruby", { text: "漢字", rubySpans })];
+    const { stage } = fakeStage(elements.map(el => ({ id: el.id, documentRect: { x: 0, y: 0, width: 8, height: 8 } })));
+    const result = await exportPagePsd(stage, elements, 16, 16, 1);
+    const before = new Uint8Array(await result.blob.arrayBuffer());
+    const embedded = embedProvenanceMetadata(before, "psd", { aiContributionSource: "ai-assisted", tdmOptOut: true });
+    expect(embedded.verified).toBe(true);
+    expect(readEmbeddedProvenance(embedded.bytes)).toMatchObject({ aiIncluded: true, tdmOptOut: true });
+    const after = readPsd(embedded.bytes, { skipLayerImageData: true, skipCompositeImageData: true });
+    const xmp = after.imageResources?.xmpMetadata ?? "";
+    const xml = new DOMParser().parseFromString(xmp, "application/xml");
+    expect(xml.getElementsByTagName("parsererror")).toHaveLength(0);
+    expect(xml.getElementsByTagName("rdf:RDF")).toHaveLength(1);
+    expect(xml.getElementsByTagName("dc:source")[0]?.textContent?.split("\n")).toEqual([
+      stageModelCreditLine(POTTERY_MENTOR), stageModelCreditLine(GALLERY_CURATOR),
+    ]);
+    expect(parseDialogueRubyExportXmp(xmp)?.records[0]?.rubySpans).toEqual(rubySpans);
+    expect(after.children).toEqual((await parseResult(result)).children);
+    expect(embedProvenanceMetadata(embedded.bytes, "psd").bytes).toBe(embedded.bytes);
+  });
+});
 
 describe("PSD editable text one-way export", () => {
   it("자기 마스크가 적용된 픽셀을 PSD로 기록하고 원본 노드를 직접 캡처하지 않는다", async () => {

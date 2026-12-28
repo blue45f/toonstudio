@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 import { downloadStudioProjectBackup } from "./helpers/studio-project-backup";
 
@@ -129,7 +130,10 @@ async function selectLayer(page: Page, layer: ImageLayer): Promise<void> {
   await expect(row).toHaveAttribute("aria-selected", "true");
   // 레이어 트리의 키 입력과 모달을 벗어나 정본 펜 버튼으로 선택 ID를 보존한다.
   await closeInspector(page);
-  const pen = page.getByRole("button", { name: /^펜(?: [(]B[)])?$/u }).filter({ visible: true });
+  // 작업 단계에도 ‘펜’ 바로가기가 있다. 선택한 레이어를 유지하는 작화 도구의 펜으로 돌아간다.
+  const pen = page.getByRole("button", { name: /^펜(?: [(]B[)])?$/u })
+    .and(page.locator('[data-studio-rail-tool-id="pen"], [data-studio-mobile-editing-dock="true"] [data-studio-primary-action="draw"]'))
+    .filter({ visible: true });
   if (await pen.getAttribute("aria-pressed") !== "true") await clickVisible(pen);
   await expect(pen).toHaveAttribute("aria-pressed", "true");
 }
@@ -318,10 +322,7 @@ for (const width of [1440, 375]) {
         await page.addLocatorHandler(onboarding, async () => {
           await clickVisible(onboarding.locator('button[aria-label="나중에 설정"]'));
         });
-        await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-        await page.locator(mobile ? '[data-studio-clarity-more-trigger="true"]'
-          : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]')
-          .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+        await openDrawingEditor(page);
         await expect(page.locator("[data-studio-canvas-viewport]").first())
           .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 60_000 });
         // 캔버스 입력 ready와 별개인 정본 복구·백업 게이트를 첫 편집 전에 확인한다.

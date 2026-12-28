@@ -10,6 +10,7 @@ import { studioHistoryControlSelector } from "../scripts/lib/studio-verify-histo
 import { choosePoseFileOutput } from "./fixtures/poser-output";
 import { isPoserPage, openPoserPageTool, openPoserTool, poserPageFileItem } from "./fixtures/poser-page";
 import { closeDrawingInspector } from "./helpers/studio-ai-drawing-layer-ui";
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 import { restoreIfPrompted, waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { downloadStudioProjectBackup } from "./helpers/studio-project-backup";
@@ -337,12 +338,6 @@ async function capturePng(page: Page, poser: Locator, info: TestInfo, label: str
   await expect(poser.getByText(/^PNG로 저장했어요 \(/u)).toBeHidden({ timeout: 10_000 });
   return decoded;
 }
-async function openEditor(page: Page, url = "/studio/canvas") {
-  await page.goto(url, { waitUntil: "domcontentloaded" });
-  const entry = mobile(page) ? '[data-studio-clarity-more-trigger="true"]'
-    : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]';
-  await expect(page.locator(entry).filter({ visible: true }).first()).toBeVisible({ timeout: 120_000 });
-}
 async function readProjectPage(page: Page) {
   const download = await downloadStudioProjectBackup(page, undefined, "project", 30_000);
   expect(await download.failure()).toBeNull();
@@ -498,7 +493,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       expect(api.requests).toEqual([]);
 
       if (!mobile(page)) await verifyDuoTarget(poser, info, documentRestored, "page");
-      await openEditor(page); api.setOutput(await outputFixture(page));
+      await openDrawingEditor(page); api.setOutput(await outputFixture(page));
       const baseline = await projectElements(page);
       let modal = await openModalPoser(page, info, documentRestored);
       expect(api.requests).toEqual([]);
@@ -567,7 +562,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await expect.poll(() => api.requests.length, { timeout: 30_000 }).toBe(4);
       // 실제 페이지 전환으로 기존 생성 창을 폐기한 뒤 늦은 응답이 원고에 들어오지 않는지 읽는다.
       await page.goto("/studio/poser", { waitUntil: "domcontentloaded" }); api.release();
-      await openEditor(page, originalUrl);
+      await openDrawingEditor(page, originalUrl);
       await restoreIfPrompted(page, () => page.locator('[data-studio-canvas-viewport][data-studio-canvas-input-state="ready"]').first().isVisible());
       await waitForStudioPageRestored(page, appliedPage);
       await closeDrawingInspector(page);

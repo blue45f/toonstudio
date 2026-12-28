@@ -12,7 +12,8 @@ use std::sync::Mutex;
 use super::super::admin_production_changes::capture_storage::CaptureStorageBackend;
 use super::super::CoreState;
 use super::three_d_input::STUDIO_3D_MAX_ARTIFACT_BYTES;
-use super::three_d_providers_http::ProviderIdentity;
+use super::three_d_jobs_ledger::{StoredArtifactMetadata, MAX_3D_JOBS};
+use super::three_d_providers_http::{ProviderDownloadResult, ProviderIdentity};
 use crate::aes_gcm::{aes256_gcm_decrypt, aes256_gcm_encrypt};
 use crate::crypto::{base64url_decode, base64url_encode, random_bytes, random_uuid_v4, sha256, sha256_hex};
 use crate::security_middleware::ApiError;
@@ -49,12 +50,49 @@ struct InMemoryCacheInner {
     total_bytes: usize,
 }
 
+pub(super) enum PendingImport {
+    Downloaded(ProviderDownloadResult),
+    Stored(Box<StoredArtifactMetadata>),
+}
+
+impl PendingImport {
+    fn bytes(&self) -> usize {
+        match self {
+            Self::Downloaded(file) => file.bytes.len(),
+            Self::Stored(_) => 0,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct ThreeDArtifactRuntime {
     inner: Mutex<InMemoryCacheInner>,
+    // 유료 원본을 다시 요청하지 않고 저장만 재시도한다. 원장에는 원본을 넣지 않는다.
+    pending: Mutex<BTreeMap<String, (u64, PendingImport)>>,
 }
 
 impl ThreeDArtifactRuntime {
+    pub(super) fn defer_import(&self, job_id: &str, deadline: u64, model: PendingImport) -> bool {
+        let now = crate::crypto::unix_timestamp_ms();
+        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        pending.retain(|_, (expires, _)| *expires > now);
+        let used: usize = pending.values().map(|(_, file)| file.bytes()).sum();
+        if deadline <= now
+            || pending.len() >= MAX_3D_JOBS
+            || used.saturating_add(model.bytes()) > IN_MEMORY_MAX_TOTAL_BYTES
+        {
+            return false;
+        }
+        pending.insert(job_id.to_string(), (deadline, model));
+        true
+    }
+
+    pub(super) fn take_import(&self, job_id: &str, now: u64) -> Option<PendingImport> {
+        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        pending.retain(|_, (expires, _)| *expires > now);
+        pending.remove(job_id).map(|(_, file)| file)
+    }
+
     fn put(&self, sha256_key: &str, bytes: &[u8]) -> Result<(), ApiError> {
         if bytes.is_empty() || bytes.len() > IN_MEMORY_MAX_TOTAL_BYTES {
             return Err(artifact_storage_unavailable());

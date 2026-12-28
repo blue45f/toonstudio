@@ -528,6 +528,10 @@ export function evaluateStudioBg3dRoomAutoCutaway(
 }
 
 export interface StudioBg3dRoomBuildOptions {
+  /** 추가할 세트의 실측 위치가 있으면 도형 개수로 계산한 간격보다 우선한다. */
+  readonly anchorX?: number | undefined;
+  /** 배경을 통째로 볼 때는 초점 하나 외에 뒤쪽 소품을 가리는 천장과 가까운 벽도 걷는다. */
+  readonly revealInterior?: boolean;
   /** 주어지면 이 카메라(월드 좌표) 기준으로 자동 단면을 판정해 가려지는 벽을 숨김 상태로 만든다. */
   readonly autoCutawayCamera?: {
     readonly position: RoomVec3;
@@ -545,6 +549,11 @@ export interface StudioBg3dRoomBuildPlan {
   readonly anchorX: number;
 }
 
+export function studioBg3dRoomAnchorX(width: number, existingCount: number, measured?: number): number {
+  if (measured !== undefined && Number.isFinite(measured)) return measured;
+  return existingCount > 0 ? existingCount * (width / 6) : 0;
+}
+
 /**
  * 씬 템플릿과 같은 "결정적 X 오프셋 + uid" 전개. 테스트는 idFactory를 주입해 완전 결정적으로
  * 검증한다(프로덕션 ID는 공용 UUID 계약을 쓰며 지오메트리에는 영향 없음). 자동 단면 카메라를 주면
@@ -557,7 +566,7 @@ export function planStudioBg3dRoomBuild(
   options: StudioBg3dRoomBuildOptions = {},
 ): StudioBg3dRoomBuildPlan {
   const clamped = clampStudioBg3dRoomSpec(spec);
-  const anchorX = existingCount > 0 ? existingCount * (clamped.width / 6) : 0;
+  const anchorX = studioBg3dRoomAnchorX(clamped.width, existingCount, options.anchorX);
   const camera = options.autoCutawayCamera;
   // 카메라 값이 비정상이면(배열이 아님 등) 단면 없이 만든다 — 방 추가 자체가 막히면 안 된다.
   const local = camera && Array.isArray(camera.position) && Array.isArray(camera.target)
@@ -571,17 +580,19 @@ export function planStudioBg3dRoomBuild(
         ...local,
         roomWidth: clamped.width,
         roomDepth: clamped.depth,
-        wallHeight: clamped.wallHeight,
+        ...(options.revealInterior ? {} : { wallHeight: clamped.wallHeight }),
       })
     : new Set();
+  const aboveRoom = options.revealInterior && local && [...local.cameraPosition, ...local.focusPoint].every(Number.isFinite)
+    && local.cameraPosition[1] >= clamped.wallHeight && local.focusPoint[1] < clamped.wallHeight;
   const hideCeiling = local !== null && clamped.ceiling !== undefined && clamped.ceiling !== "none" &&
-    evaluateStudioBg3dRoomCeilingCutaway({
+    (aboveRoom || evaluateStudioBg3dRoomCeilingCutaway({
       ...local,
       roomWidth: clamped.width,
       roomDepth: clamped.depth,
       wallThickness: clamped.wallThickness,
       wallHeight: clamped.wallHeight,
-    });
+    }));
   const primitives = buildStudioBg3dRoomParts(clamped).map((part): BgPrimitive => ({
     id: idFactory(),
     kind: part.kind,

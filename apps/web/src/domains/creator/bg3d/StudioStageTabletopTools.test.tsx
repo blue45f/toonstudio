@@ -4,9 +4,12 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { BoxGeometry, Group, Mesh, type Object3D } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
+import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
@@ -39,6 +42,72 @@ function makeScene() {
 }
 
 describe("선택한 가구의 소품 도구", () => {
+  it.each(STAGE_TABLE_PROPS)("$entry.labelKo의 미리보기, 출처와 실제 치수가 하나의 원본을 가리킨다", ({ entry, asset }) => {
+    const { h, model } = makeScene();
+    const desk = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");
+    if (!desk) throw new Error("모바일 책상이 없습니다.");
+    h.modelLibrary[0].contentHash = desk.sha256;
+    h.primitiveObjectsRef.current.set(model.id, new Mesh(new BoxGeometry(1.125, 0.75, 0.659)));
+    const onAdd = vi.fn<AddStageFurniture>();
+    render(<StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />);
+    const card = screen.getByTestId("studio-tabletop-" + entry.id);
+    expect(card.getAttribute("aria-label")).toContain("기본 너비 " + Math.round(asset.bounds[0] * 100) + "cm · 탁상 소품 · 출처 표시 필수");
+    expect(card.querySelector("img")?.getAttribute("src")).toBe(asset.thumbnailUrl);
+    const summary = screen.getByText(entry.labelKo + " 출처와 이용 조건");
+    fireEvent.click(summary);
+    const credits = within(summary.closest("details")!);
+    expect(credits.getByText(entry.attribution!)).toBeTruthy();
+    expect(credits.getByRole("link", { name: "원본 보기" }).getAttribute("href")).toBe(entry.sourceUrl);
+    expect(credits.getByRole("link", { name: "CC BY 4.0" }).getAttribute("href")).toBe(entry.licenseUrl);
+    expect(onAdd).not.toHaveBeenCalled();
+    fireEvent.click(card);
+    expect(onAdd).toHaveBeenCalledOnce();
+    const [, specs, guard] = onAdd.mock.calls[0];
+    expect(specs).toHaveLength(1);
+    expect(specs[0].entry).toEqual({ ...entry, furnitureHeightMeters: expect.closeTo(asset.bounds[1], 8) });
+    expect(guard()).toBe(true);
+    h.selectedIdsRef.current = new Set();
+    expect(guard()).toBe(false);
+  });
+
+  it("모바일 원목 책상에서 물레 사진과 출처 조건을 한 줄 전체에 표시하고 한 대씩만 추가한다", () => {
+    const { h, scene, model } = makeScene();
+    const desk = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(entry => entry.fileName === "study-desk-mobile.glb");
+    if (!desk) throw new Error("모바일 책상이 없습니다.");
+    const onAdd = vi.fn<AddStageFurniture>();
+    const ui = <StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />;
+    const { rerender } = render(ui);
+    const buttonId = "studio-tabletop-pottery-wheel";
+    expect(screen.queryByTestId(buttonId)).toBeNull();
+    h.modelLibrary[0].contentHash = desk.sha256;
+    h.primitiveObjectsRef.current.set(model.id, new Mesh(new BoxGeometry(1.125, 0.75, 0.659)));
+    rerender(<StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />);
+    const card = screen.getByTestId(buttonId);
+    expect(card.getAttribute("aria-label")).toMatch(/탁상형 도예 물레 추가 · 기본 너비 46cm · CC BY 4.0 · blue45f · 출처 표시 필수/u);
+    expect(card.parentElement?.classList.contains("col-span-full")).toBe(true);
+    expect(card.querySelector("img")?.getAttribute("src")).toBe("/assets/3d/toonstudio-props/pottery-wheel.png");
+    fireEvent.click(screen.getByText("탁상형 도예 물레 출처와 이용 조건"));
+    const { provenance, sha256 } = POTTERY_WHEEL;
+    expect(screen.getByText(provenance.attribution)).toBeTruthy();
+    const credits = within(screen.getByText(provenance.attribution).closest("details")!);
+    expect(credits.getByRole("link", { name: "원본 보기" }).getAttribute("href")).toBe(provenance.sourceUrl);
+    expect(credits.getByRole("link", { name: "CC BY 4.0" }).getAttribute("href")).toBe(provenance.licenseUrl);
+    expect(onAdd).not.toHaveBeenCalled();
+    fireEvent.click(card);
+    const [, specs, guard] = onAdd.mock.calls[0];
+    expect(specs).toHaveLength(1);
+    expect(specs[0].entry).toMatchObject({ id: POTTERY_WHEEL.id, sha256: sha256.slice(7),
+      rightsLicenseTier: provenance.license, attribution: provenance.attribution });
+    expect(guard()).toBe(true);
+    const blocker = createBgCustomModelInstance("box", 1);
+    scene.customModels.push(blocker);
+    h.primitiveObjectsRef.current.set(blocker.id, new Mesh(new BoxGeometry(0.24, 1, 0.24)));
+    expect(guard()).toBe(false);
+    fireEvent.click(card);
+    expect(screen.getByRole("status").textContent).toContain("자리가 없어요");
+    expect(onAdd).toHaveBeenCalledOnce();
+  });
+
   it("버튼을 누를 때만 실제로 닿은 소품과 가구를 선택하고 원고와 추가 동작은 건드리지 않는다", () => {
     const { h, scene, model } = makeScene();
     const desk = STUDIO_STAGE_MESHY_PROP_PACK.find(entry => entry.id === "meshy-prop-korean-school-desk");
@@ -87,7 +156,10 @@ describe("선택한 가구의 소품 도구", () => {
     const onAdd = vi.fn<AddStageFurniture>();
     const { rerender, unmount } = render(<StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />);
     const buttons = within(screen.getByRole("region", { name: "상판에 소품 놓기" })).getAllByRole("button");
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(4);
+    expect(screen.getByTestId("studio-tabletop-cafe-handled-cup")).toBeTruthy();
+    expect(screen.getByTestId("studio-tabletop-album-camera")).toBeTruthy();
+    expect(screen.queryByTestId("studio-tabletop-eclipse-key")).toBeNull();
     expect(screen.getByTestId(cupButton).querySelector("img")?.getAttribute("src")).toContain("/catalog/meshy-prop-iced-coffee-cup.webp");
     fireEvent.click(screen.getByTestId(cupButton));
     const [, models, guard] = onAdd.mock.calls[0];

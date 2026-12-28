@@ -6,16 +6,21 @@ export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$APP_ROOT/deploy/trust/supaba
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=320}"
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 
+if [[ -r "$APP_ROOT/RELEASE_SHA" ]]; then
+  RELEASE_SHA="$(<"$APP_ROOT/RELEASE_SHA")"
+  export RELEASE_SHA
+fi
+
 ROLE="${API_RUNTIME_ROLE:-full}"
 RUNTIME_MODE="${CORE_API_RUNTIME_MODE:-mixed}"
 NEST_ENTRY="$APP_ROOT/apps/api/dist/apps/api/src/main.js"
 CORE_API_BIN="${CORE_API_BIN:-/usr/local/bin/toonstudio-core-api-server}"
 
 case "$RUNTIME_MODE" in
-  mixed|rust-standalone)
+  mixed|rust-standalone|rust-pg17-runtime)
     ;;
   *)
-    echo "error: unsupported CORE_API_RUNTIME_MODE='$RUNTIME_MODE' (expected 'mixed' or 'rust-standalone')" >&2
+    echo "error: unsupported CORE_API_RUNTIME_MODE='$RUNTIME_MODE' (expected 'mixed', 'rust-standalone', or 'rust-pg17-runtime')" >&2
     exit 1
     ;;
 esac
@@ -42,21 +47,7 @@ close_rust_shutdown_fifo() {
   fi
 }
 
-if [ "$RUNTIME_MODE" = "rust-standalone" ]; then
-  if [ ! -x "$CORE_API_BIN" ]; then
-    echo "error: toonstudio-core-api-server binary not executable: $CORE_API_BIN" >&2
-    exit 1
-  fi
-  if [ -n "${DATABASE_URL:-}" ] && [ -n "${TOONSTUDIO_RUST_DB_PATH:-}" ]; then
-    echo "error: TOONSTUDIO_RUST_DB_PATH must not be set alongside DATABASE_URL (split-brain guard)" >&2
-    exit 1
-  fi
-  if [ -n "${TOONSTUDIO_RUST_DB_PATH:-}" ]; then
-    DB_PARENT_DIR="$(dirname "$TOONSTUDIO_RUST_DB_PATH")"
-    if [ -n "$DB_PARENT_DIR" ] && [ "$DB_PARENT_DIR" != "." ]; then
-      mkdir -p "$DB_PARENT_DIR"
-    fi
-  fi
+run_rust_only_mode() {
   unset LEGACY_API_UPSTREAM_URL
   export PORT="${PORT:-3000}"
   export CORE_API_HOST="${CORE_API_HOST:-0.0.0.0}"
@@ -86,6 +77,53 @@ if [ "$RUNTIME_MODE" = "rust-standalone" ]; then
   done
   close_rust_shutdown_fifo
   exit "$EXIT_CODE"
+}
+
+if [ "$RUNTIME_MODE" = "rust-pg17-runtime" ]; then
+  if [ ! -x "$CORE_API_BIN" ]; then
+    echo "error: toonstudio-core-api-server binary not executable: $CORE_API_BIN" >&2
+    exit 1
+  fi
+  db_url_check="${DATABASE_URL:-}"
+  if [ -z "${db_url_check//[[:space:]]/}" ]; then
+    echo "error: DATABASE_URL is required in rust-pg17-runtime mode" >&2
+    exit 1
+  fi
+  write_dsn_check="${RUST_PG_WRITE_DSN:-}"
+  if [ -n "${write_dsn_check//[[:space:]]/}" ]; then
+    echo "error: RUST_PG_WRITE_DSN is forbidden in rust-pg17-runtime mode (split-brain guard)" >&2
+    exit 1
+  fi
+  if [ -n "${TOONSTUDIO_RUST_DB_PATH:-}" ]; then
+    echo "error: TOONSTUDIO_RUST_DB_PATH must not be set in rust-pg17-runtime mode (split-brain guard)" >&2
+    exit 1
+  fi
+  if [ -n "${TOONSTUDIO_RUST_DB_R2_ENDPOINT:-}" ] \
+    || [ -n "${TOONSTUDIO_RUST_DB_R2_BUCKET:-}" ] \
+    || [ -n "${TOONSTUDIO_RUST_DB_R2_ACCESS_KEY_ID:-}" ] \
+    || [ -n "${TOONSTUDIO_RUST_DB_R2_SECRET_ACCESS_KEY:-}" ]; then
+    echo "error: TOONSTUDIO_RUST_DB_R2_* must not be set in rust-pg17-runtime mode (split-brain guard)" >&2
+    exit 1
+  fi
+  run_rust_only_mode
+fi
+
+if [ "$RUNTIME_MODE" = "rust-standalone" ]; then
+  if [ ! -x "$CORE_API_BIN" ]; then
+    echo "error: toonstudio-core-api-server binary not executable: $CORE_API_BIN" >&2
+    exit 1
+  fi
+  if [ -n "${DATABASE_URL:-}" ] && [ -n "${TOONSTUDIO_RUST_DB_PATH:-}" ]; then
+    echo "error: TOONSTUDIO_RUST_DB_PATH must not be set alongside DATABASE_URL (split-brain guard)" >&2
+    exit 1
+  fi
+  if [ -n "${TOONSTUDIO_RUST_DB_PATH:-}" ]; then
+    DB_PARENT_DIR="$(dirname "$TOONSTUDIO_RUST_DB_PATH")"
+    if [ -n "$DB_PARENT_DIR" ] && [ "$DB_PARENT_DIR" != "." ]; then
+      mkdir -p "$DB_PARENT_DIR"
+    fi
+  fi
+  run_rust_only_mode
 fi
 
 if [ ! -f "$NEST_ENTRY" ]; then

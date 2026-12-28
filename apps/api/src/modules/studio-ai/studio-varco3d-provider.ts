@@ -4,6 +4,8 @@ import {
   STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
   Studio3dGenerationProviderError,
   type Studio3dGenerationArtifacts,
+  type Studio3dGenerationBinary,
+  type Studio3dGenerationOptions,
   type Studio3dGenerationCapabilities,
   type Studio3dGenerationJobIdentity,
   type Studio3dGenerationJobProgress,
@@ -13,16 +15,18 @@ import {
   type Studio3dGenerationRequest,
   type Studio3dGenerationSubmission,
 } from "./studio-3d-generation-provider";
+import { VARCO_IMAGE_MAX_BYTES, varcoModelViewError } from "./studio-3d-model-views";
+import { assertGlb } from "./studio-3d-provider-envelope";
 
 export const VARCO_3D_PROVIDER_ID = "varco-3d" as const;
 export const VARCO_3D_NC_OPENAPI_DEFAULT_BASE_URL = "https://openapi.ai.nc.com" as const;
-export const VARCO_3D_STUDIO_DEFAULT_BASE_URL = "https://3d.varco.ai/api/external-api" as const;
+export const VARCO_3D_STUDIO_DEFAULT_BASE_URL = "https://3d.varco.ai/api/rest/v1" as const;
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_FIRST_POLL_DELAY_MS = 3_000;
 const DEFAULT_MAX_POLL_DELAY_MS = 20_000;
 const DEFAULT_DEADLINE_MS = 10 * 60_000;
-const DEFAULT_MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_JSON_BYTES = 4 * 1024 * 1024;
 const MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
 
 export type Varco3dSurface = "nc-openapi" | "studio";
@@ -41,6 +45,15 @@ export interface Varco3dProviderConfig {
   readonly maxImageBytes?: number;
   readonly fetchImpl?: Varco3dFetch;
   readonly now?: () => number;
+}
+
+interface Varco3dGenerationRequest extends Omit<Studio3dGenerationRequest, "images" | "options"> {
+  readonly images?: readonly (Studio3dGenerationBinary & { readonly label?: string })[];
+  readonly options?: Omit<Studio3dGenerationOptions, "textureResolution"> & {
+    readonly surface?: Varco3dSurface;
+    readonly textureResolution?: Studio3dGenerationOptions["textureResolution"] | number;
+    readonly pose?: string;
+  };
 }
 
 export interface Varco3dArtifactsWithBinary extends Studio3dGenerationArtifacts {
@@ -101,32 +114,33 @@ function mapHttpFailure(
   payload: unknown,
 ): Studio3dGenerationProviderError {
   const rec = recordOf(payload);
+  const errorCode = recordOf(rec?.error)?.code;
   const rawMessage =
     boundedString(rec?.message, 240) ??
     boundedString(rec?.error, 240) ??
     `VARCO 3D rejected the request with HTTP ${status}.`;
-  if (status === 401 || status === 403) {
+  if (status === 401 || status === 403 || errorCode === "INVALID_API_KEY") {
     return new Studio3dGenerationProviderError({
       code: "authentication",
       message: "VARCO 3D authentication failed.",
       responseStatus: status,
-      providerCode: rawMessage,
     });
   }
   if (
     status === 402 ||
     rec?.statusCode === 402 ||
+    errorCode === "INSUFFICIENT_POINT" ||
     /no available credits/iu.test(rawMessage)
   ) {
     return new Studio3dGenerationProviderError({
       code: "provider-rejected",
-      message: `VARCO 3D credits are exhausted: ${rawMessage}`,
+      message: "VARCO 3D 생성 포인트가 부족해요.",
       retryable: false,
       responseStatus: 402,
       providerCode: VARCO_3D_CREDITS_EXHAUSTED_PROVIDER_CODE,
     });
   }
-  if (status === 429) {
+  if (status === 429 || errorCode === "RATE_LIMITED" || errorCode === "MAX_PARALLEL_EXECUTION") {
     return new Studio3dGenerationProviderError({
       code: "rate-limited",
       message: "VARCO 3D rate limit was reached.",
@@ -144,44 +158,56 @@ function mapHttpFailure(
   }
   return new Studio3dGenerationProviderError({
     code: "provider-rejected",
-    message: rawMessage,
+    message: "VARCO 3D에서 요청을 처리하지 못했어요.",
     responseStatus: status,
   });
 }
 
-function normalizeStatusToJobState(rawStatus: string, hasModelUrl: boolean): Studio3dGenerationJobState {
-  const upper = rawStatus.toUpperCase();
-  if (
-    hasModelUrl ||
-    upper === "COMPLETED" ||
-    upper === "DONE" ||
-    upper === "SUCCEEDED" ||
-    upper === "SUCCESS"
-  ) {
-    return "succeeded";
-  }
-  if (
-    upper === "FAILED" ||
-    upper === "ERROR" ||
-    upper === "CANCELLED" ||
-    upper === "CANCELED"
-  ) {
-    return "failed";
-  }
-  if (upper === "PENDING" || upper === "QUEUED") {
-    return "queued";
-  }
-  return "running";
+function invalidResponse(message: string): Studio3dGenerationProviderError {
+  return new Studio3dGenerationProviderError({ code: "invalid-response", message });
 }
 
-function clampPolygonCount(
-  requested: number | undefined,
-  surface: Varco3dSurface,
-): number {
-  const maxFaces = surface === "nc-openapi" ? 300_000 : 1_000_000;
-  const fallback = surface === "nc-openapi" ? 300_000 : 500_000;
-  if (typeof requested !== "number" || !Number.isFinite(requested)) return fallback;
-  return Math.max(1_000, Math.min(maxFaces, Math.round(requested)));
+function studioObjectPath(value: unknown): string {
+  const path = typeof value === "string"
+    ? /^(?:https:\/\/3d\.varco\.ai)?(\/api\/objects\/[0-9a-f]{32}\.(?:png|jpe?g|webp))$/u.exec(value)?.[1]
+    : undefined;
+  if (!path) throw invalidResponse("VARCO 3D 이미지 업로드 경로가 올바르지 않아요.");
+  return path;
+}
+
+function studioTaskId(value: unknown): string {
+  if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{1,240}$/u.test(value)) {
+    throw invalidResponse("VARCO 3D 작업 번호가 올바르지 않아요.");
+  }
+  return value;
+}
+
+function isStudioJob(job: Studio3dGenerationJobIdentity): boolean {
+  if (job.providerId !== VARCO_3D_PROVIDER_ID ||
+    (job.subscriptionKey !== "studio" && job.subscriptionKey !== "nc-openapi")) {
+    throw invalidResponse("VARCO 3D 작업 종류가 올바르지 않아요.");
+  }
+  if (job.subscriptionKey === "studio") studioTaskId(job.taskUuid);
+  return job.subscriptionKey === "studio";
+}
+
+function jobState(status: string, studio: boolean, payload: JsonRecord): Studio3dGenerationJobState {
+  if (status === "CANCELLED" || status === "CANCELED") {
+    throw new Studio3dGenerationProviderError({
+      code: "cancelled", providerCode: status, message: "VARCO 3D에서 생성을 취소했어요.",
+    });
+  }
+  if (status === "FAILED" || status === "ERROR" || status === "DELETED") {
+    throw new Studio3dGenerationProviderError({
+      code: "generation-failed", providerCode: status, message: "VARCO 3D 모델을 생성하지 못했어요.",
+    });
+  }
+  if (status === "COMPLETED") return "succeeded";
+  if (!studio && (["DONE", "SUCCEEDED", "SUCCESS"].includes(status) ||
+    boundedString(payload.model_url) || boundedString(payload.glbUrl))) return "succeeded";
+  if (status === "PENDING" || (!studio && status === "QUEUED")) return "queued";
+  if (!studio || status === "IN_PROGRESS") return "running";
+  throw invalidResponse("VARCO 3D 작업 상태가 올바르지 않아요.");
 }
 
 export class Varco3dProvider implements Studio3dGenerationProvider {
@@ -189,7 +215,7 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
   readonly #apiKey: string;
   readonly #surface: Varco3dSurface;
   readonly #ncOpenApiBaseUrl: string;
-  readonly #studioBaseUrl: string;
+  readonly #completedTasks = new WeakMap<Studio3dGenerationJobIdentity, string>();
   readonly #timeoutMs: number;
   readonly #maxImageBytes: number;
   readonly #fetch: Varco3dFetch;
@@ -203,17 +229,18 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
       config.ncOpenApiBaseUrl,
       VARCO_3D_NC_OPENAPI_DEFAULT_BASE_URL,
     );
-    this.#studioBaseUrl = sanitizeBaseUrl(
-      config.studioBaseUrl,
-      VARCO_3D_STUDIO_DEFAULT_BASE_URL,
-    );
+    if (config.studioBaseUrl && config.studioBaseUrl.replace(/\/+$/u, "") !== VARCO_3D_STUDIO_DEFAULT_BASE_URL) {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-request", message: "VARCO 3D Studio는 공식 API 주소만 사용할 수 있어요.",
+      });
+    }
     this.#timeoutMs =
       typeof config.timeoutMs === "number" &&
       Number.isFinite(config.timeoutMs) &&
-      config.timeoutMs >= 1_000
+      config.timeoutMs >= 1 && config.timeoutMs <= 2_147_483_647
         ? Math.round(config.timeoutMs)
         : DEFAULT_TIMEOUT_MS;
-    this.#maxImageBytes = config.maxImageBytes ?? DEFAULT_MAX_IMAGE_BYTES;
+    this.#maxImageBytes = config.maxImageBytes ?? VARCO_IMAGE_MAX_BYTES;
     this.#fetch = config.fetchImpl ?? fetch;
     this.#now = config.now ?? Date.now;
   }
@@ -241,182 +268,158 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
     }
   }
 
-  async #requestJson(
+  async #withResponse<T>(
     url: string,
     init: RequestInit,
     signal: AbortSignal,
-  ): Promise<{ readonly response: Response; readonly payload: JsonRecord }> {
-    if (signal.aborted) {
-      throw new Studio3dGenerationProviderError({
-        code: "cancelled",
-        message: "VARCO 3D request was cancelled.",
-      });
-    }
-    const timeoutController = new AbortController();
-    const timer = setTimeout(() => timeoutController.abort(), this.#timeoutMs);
+    consume: (response: Response, signal: AbortSignal) => Promise<T>,
+    allowModelRedirect = false,
+  ): Promise<T> {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const timer = setTimeout(abort, this.#timeoutMs);
     timer.unref?.();
-    const onAbort = () => timeoutController.abort();
-    signal.addEventListener("abort", onAbort, { once: true });
+    signal.addEventListener("abort", abort, { once: true });
     try {
-      const response = await this.#fetch(url, {
-        ...init,
-        signal: timeoutController.signal,
-      });
-      const text = await response.text();
-      let payload: JsonRecord = {};
-      if (text.trim()) {
-        try {
-          const parsed = JSON.parse(text) as unknown;
-          payload = recordOf(parsed) ?? { data: parsed };
-        } catch {
-          throw new Studio3dGenerationProviderError({
-            code: "invalid-response",
-            message: "VARCO 3D returned a non-JSON response.",
-            responseStatus: response.status,
-          });
+      signal.throwIfAborted();
+      const request = { signal: controller.signal, redirect: "manual" } as const;
+      let response = await this.#fetch(url, { ...init, ...request });
+      if (allowModelRedirect && response.status === 302) {
+        void response.body?.cancel().catch(() => undefined);
+        const location = response.headers.get("location");
+        if (!isPublicHttpsUrl(location)) throw invalidResponse("VARCO 3D 모델 파일 주소가 올바르지 않아요.");
+        const file = new URL(location);
+        if (file.origin === new URL(url).origin && file.pathname.startsWith("/api/rest/v1/tasks/")) {
+          throw invalidResponse("VARCO 3D 모델 파일 주소가 올바르지 않아요.");
         }
+        // 공개 파일 주소에는 키를 비롯한 원래 요청 헤더를 전달하지 않는다.
+        controller.signal.throwIfAborted();
+        response = await this.#fetch(location, { ...request, method: "GET" });
       }
-      return { response, payload };
+      if (response.redirected || (response.status >= 300 && response.status < 400)) {
+        void response.body?.cancel().catch(() => undefined);
+        throw invalidResponse("VARCO 3D에서 허용되지 않은 이동을 요청했어요.");
+      }
+      const value = await consume(response, controller.signal);
+      controller.signal.throwIfAborted();
+      return value;
+    } catch (error) {
+      if (signal.aborted) {
+        throw new Studio3dGenerationProviderError({ code: "cancelled", message: "VARCO 3D 요청이 중단됐어요." });
+      }
+      if (controller.signal.aborted) {
+        throw new Studio3dGenerationProviderError({
+          code: "timeout", message: "VARCO 3D 응답 시간이 초과됐어요.", retryable: true,
+        });
+      }
+      if (error instanceof Studio3dGenerationProviderError) throw error;
+      throw new Studio3dGenerationProviderError({
+        code: "provider-unavailable", message: "VARCO 3D 응답을 받을 수 없어요.", retryable: true,
+      });
     } finally {
       clearTimeout(timer);
-      signal.removeEventListener("abort", onAbort);
+      signal.removeEventListener("abort", abort);
     }
   }
 
+  async #requestJson(url: string, init: RequestInit, signal: AbortSignal): Promise<JsonRecord> {
+    return this.#withResponse(url, init, signal, async (response, responseSignal) => {
+      const bytes = await readBoundedBytes(response, MAX_JSON_BYTES, responseSignal);
+      let payload: JsonRecord | null;
+      try {
+        payload = recordOf(JSON.parse(new TextDecoder().decode(bytes)));
+      } catch {
+        payload = null;
+      }
+      if (!response.ok) throw mapHttpFailure(response.status, payload);
+      if (!payload) throw invalidResponse("VARCO 3D 응답 형식이 올바르지 않아요.");
+      return payload;
+    });
+  }
+
+  async #submitStudio(
+    images: NonNullable<Varco3dGenerationRequest["images"]>,
+    options: NonNullable<Varco3dGenerationRequest["options"]>,
+    signal: AbortSignal,
+  ): Promise<JsonRecord> {
+    const headers = { Authorization: `Bearer ${this.#apiKey}`, Accept: "application/json" };
+    const paths: Record<string, string> = {};
+    for (const image of images) {
+      const direction = images.length === 1 ? "front" : image.label!;
+      const upload = await this.#requestJson(`${VARCO_3D_STUDIO_DEFAULT_BASE_URL}/uploads`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/octet-stream" },
+        body: new Uint8Array(image.bytes),
+      }, signal);
+      paths[direction] = studioObjectPath(upload.url);
+    }
+    return this.#requestJson(`${VARCO_3D_STUDIO_DEFAULT_BASE_URL}/tasks/generate-textured-mesh`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        workspace: "personal",
+        images: paths,
+        topology: options.meshMode === "Quad" ? "quad" : "tri",
+        polygonCount: options.targetFaceCount ?? null,
+        textureSize: options.textureResolution ?? null,
+        usePbrTexture: options.material === "PBR",
+        useTPoseEdit: options.pose === "T-pose",
+      }),
+    }, signal);
+  }
+
   async submit(
-    request: Studio3dGenerationRequest,
+    request: Varco3dGenerationRequest,
     signal: AbortSignal,
   ): Promise<Studio3dGenerationSubmission> {
     this.#assertConfigured();
-    if (request.mode !== "image-to-3d" && request.mode !== "multiview-to-3d") {
-      throw new Studio3dGenerationProviderError({
-        code: "invalid-request",
-        message: `VARCO 3D supports image-to-3d and multiview-to-3d modes (received ${request.mode}).`,
-      });
-    }
+    const surface = request.options?.surface ?? this.#surface;
+    const options = { ...request.options, surface };
+    const issue = varcoModelViewError({ ...request, options }, this.#maxImageBytes);
+    if (issue) throw new Studio3dGenerationProviderError({ code: "invalid-request", message: issue });
     const images = request.images ?? [];
-    if (images.length === 0) {
-      throw new Studio3dGenerationProviderError({
-        code: "invalid-request",
-        message: "VARCO 3D generation requires at least one reference image.",
-      });
-    }
-    for (const img of images) {
-      if (img.bytes.byteLength < 1 || img.bytes.byteLength > this.#maxImageBytes) {
-        throw new Studio3dGenerationProviderError({
-          code: "invalid-request",
-          message: `VARCO 3D image ${img.filename} exceeds maximum allowed byte budget.`,
-        });
-      }
-    }
-
-    const effectiveSurface: Varco3dSurface =
-      request.mode === "multiview-to-3d" ? "studio" : this.#surface;
-    const form = new FormData();
-    const firstImage = images[0]!;
-
-    if (effectiveSurface === "nc-openapi") {
-      const faceType = request.options?.meshMode === "Quad" ? "quad" : "tri";
-      const faceNum = clampPolygonCount(request.options?.targetFaceCount, "nc-openapi");
-      const generateTexture = request.options?.material === "None" ? "false" : "true";
-      const seed = typeof request.options?.seed === "number" ? String(request.options.seed) : "-1";
-      form.append(
-        "image",
-        new Blob([new Uint8Array(firstImage.bytes)], { type: firstImage.mimeType }),
-        firstImage.filename,
-      );
-      form.append("target_face_type", faceType);
-      form.append("target_face_num", String(faceNum));
-      form.append("generate_texture", generateTexture);
-      form.append("seed", seed);
-
-      const { response, payload } = await this.#requestJson(
-        `${this.#ncOpenApiBaseUrl}/3d/varco/v1/image-to-3d`,
-        {
-          method: "POST",
-          headers: { OPENAPI_KEY: this.#apiKey, Accept: "application/json" },
-          body: form,
-        },
-        signal,
-      );
-      if (!response.ok) throw mapHttpFailure(response.status, payload);
-      const taskUuid = boundedString(payload.requestId) ?? boundedString(payload.taskId);
-      if (!taskUuid) {
-        throw new Studio3dGenerationProviderError({
-          code: "invalid-response",
-          message: "VARCO 3D OpenAPI submission did not return requestId.",
-          responseStatus: response.status,
-        });
-      }
-      return {
-        schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
-        providerId: this.providerId,
-        requestId: request.requestId,
-        taskUuid,
-        subscriptionKey: "nc-openapi",
-        jobUuids: [taskUuid],
-        consumedCredits: parseConsumedCredits(payload),
-        submittedAt: new Date(this.#now()).toISOString(),
-      };
-    }
-
-    const polygonCount = clampPolygonCount(request.options?.targetFaceCount, "studio");
-    const useAlpha = Boolean(request.options?.preserveAlpha);
-    form.append("useAlpha", String(useAlpha));
-    form.append("polygonCount", String(polygonCount));
-
-    let endpoint = `${this.#studioBaseUrl}/v2/generate`;
-    let subscriptionKey = "studio-v2";
-    if (request.mode === "multiview-to-3d") {
-      if (images.length < 2) {
-        throw new Studio3dGenerationProviderError({
-          code: "invalid-request",
-          message: "VARCO 3D multiview-to-3d requires at least front and back images.",
-        });
-      }
-      endpoint = `${this.#studioBaseUrl}/v1/mv/generate`;
-      subscriptionKey = "studio-mv";
-      const viewKeys = ["front", "back", "left", "right"] as const;
-      images.slice(0, 4).forEach((img, idx) => {
-        const key = viewKeys[idx] ?? "front";
-        form.append(key, new Blob([new Uint8Array(img.bytes)], { type: img.mimeType }), img.filename);
-      });
+    let payload: JsonRecord;
+    let taskUuid: string;
+    if (surface === "studio") {
+      payload = await this.#submitStudio(images, options, signal);
+      taskUuid = studioTaskId(payload.id);
     } else {
+      const firstImage = images[0]!;
+      const form = new FormData();
       form.append(
         "image",
         new Blob([new Uint8Array(firstImage.bytes)], { type: firstImage.mimeType }),
         firstImage.filename,
       );
-    }
-
-    const { response, payload } = await this.#requestJson(
-      endpoint,
-      {
+      form.append("target_face_type", options.meshMode === "Quad" ? "quad" : "tri");
+      form.append("target_face_num", String(options.targetFaceCount ?? 300_000));
+      form.append("generate_texture", options.material === "None" ? "false" : "true");
+      form.append("seed", String(options.seed ?? -1));
+      payload = await this.#requestJson(`${this.#ncOpenApiBaseUrl}/3d/varco/v1/image-to-3d`, {
         method: "POST",
-        headers: { "x-api-key": this.#apiKey, Accept: "application/json" },
+        headers: { OPENAPI_KEY: this.#apiKey, Accept: "application/json" },
         body: form,
-      },
-      signal,
-    );
-    if (!response.ok) throw mapHttpFailure(response.status, payload);
-    const taskUuid = boundedString(payload.taskId) ?? boundedString(payload.requestId);
-    if (!taskUuid) {
-      throw new Studio3dGenerationProviderError({
-        code: "invalid-response",
-        message: "VARCO 3D Studio submission did not return taskId.",
-        responseStatus: response.status,
-      });
+      }, signal);
+      const requestId = boundedString(payload.requestId) ?? boundedString(payload.taskId);
+      if (!requestId) throw invalidResponse("VARCO 3D OpenAPI가 작업 번호를 돌려주지 않았어요.");
+      taskUuid = requestId;
     }
     return {
       schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
       providerId: this.providerId,
       requestId: request.requestId,
       taskUuid,
-      subscriptionKey,
+      subscriptionKey: surface,
       jobUuids: [taskUuid],
       consumedCredits: parseConsumedCredits(payload),
       submittedAt: new Date(this.#now()).toISOString(),
     };
+  }
+
+  #ncResult(job: Studio3dGenerationJobIdentity, signal: AbortSignal): Promise<JsonRecord> {
+    return this.#requestJson(`${this.#ncOpenApiBaseUrl}/inference/result/${encodeURIComponent(job.taskUuid)}`, {
+      method: "GET", headers: { OPENAPI_KEY: this.#apiKey, Accept: "application/json" },
+    }, signal);
   }
 
   async poll(
@@ -424,28 +427,20 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
     signal: AbortSignal,
   ): Promise<Studio3dGenerationProgress> {
     this.#assertConfigured();
-    const isStudio = job.subscriptionKey.startsWith("studio");
-    const isMv = job.subscriptionKey === "studio-mv";
-    const url = isStudio
-      ? `${this.#studioBaseUrl}${isMv ? `/v1/mv/tasks/${job.taskUuid}` : `/v2/tasks/${job.taskUuid}`}`
-      : `${this.#ncOpenApiBaseUrl}/inference/result/${job.taskUuid}`;
-    const headers: Record<string, string> = isStudio
-      ? { "x-api-key": this.#apiKey, Accept: "application/json" }
-      : { OPENAPI_KEY: this.#apiKey, Accept: "application/json" };
-
-    const { response, payload } = await this.#requestJson(url, { method: "GET", headers }, signal);
-    if (!response.ok) throw mapHttpFailure(response.status, payload);
-
-    const rawStatus = boundedString(payload.status) ?? "running";
-    const hasModelUrl = Boolean(boundedString(payload.model_url) || boundedString(payload.glbUrl));
-    const state = normalizeStatusToJobState(rawStatus, hasModelUrl);
-    if (state === "failed") {
-      throw new Studio3dGenerationProviderError({
-        code: "generation-failed",
-        message: boundedString(payload.errorMessage) ?? boundedString(payload.error) ?? "VARCO 3D generation failed.",
-        providerCode: rawStatus,
-      });
+    const studio = isStudioJob(job);
+    this.#completedTasks.delete(job);
+    const payload = studio
+      ? await this.#requestJson(`${VARCO_3D_STUDIO_DEFAULT_BASE_URL}/tasks/${job.taskUuid}`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${this.#apiKey}`, Accept: "application/json" },
+        }, signal)
+      : await this.#ncResult(job, signal);
+    if (studio && payload.id !== job.taskUuid) {
+      throw invalidResponse("VARCO 3D 조회 결과의 작업 번호가 일치하지 않아요.");
     }
+    const rawStatus = boundedString(payload.status) ?? "running";
+    const state = jobState(rawStatus.toUpperCase(), studio, payload);
+    if (studio && state === "succeeded") this.#completedTasks.set(job, job.taskUuid);
     const jobs: Studio3dGenerationJobProgress[] = [
       {
         jobUuid: job.taskUuid,
@@ -468,57 +463,40 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
     signal: AbortSignal,
   ): Promise<Varco3dArtifactsWithBinary> {
     this.#assertConfigured();
-    const isStudio = job.subscriptionKey.startsWith("studio");
-    const metaUrl = isStudio
-      ? `${this.#studioBaseUrl}/v2/tasks/${job.taskUuid}/download-glb`
-      : `${this.#ncOpenApiBaseUrl}/inference/result/${job.taskUuid}`;
-    const headers: Record<string, string> = isStudio
-      ? { "x-api-key": this.#apiKey, Accept: "application/json" }
-      : { OPENAPI_KEY: this.#apiKey, Accept: "application/json" };
-
-    const { response, payload } = await this.#requestJson(
-      metaUrl,
-      { method: "GET", headers },
-      signal,
-    );
-    if (!response.ok) throw mapHttpFailure(response.status, payload);
-
-    const glbUrl = boundedString(payload.glbUrl) ?? boundedString(payload.model_url);
-    if (!glbUrl) {
-      throw new Studio3dGenerationProviderError({
-        code: "invalid-response",
-        message: "VARCO 3D download response did not include a GLB URL.",
-      });
+    const studio = isStudioJob(job);
+    let glbUrl: string;
+    if (studio) {
+      // 모델 내보내기마다 사용량이 차감된다. 같은 작업의 완료 확인 한 번당 한 번만 요청한다.
+      if (this.#completedTasks.get(job) !== job.taskUuid) {
+        throw new Studio3dGenerationProviderError({
+          code: "invalid-request", message: "VARCO 3D 작업 완료를 먼저 확인해 주세요.",
+        });
+      }
+      this.#completedTasks.delete(job);
+      glbUrl = `${VARCO_3D_STUDIO_DEFAULT_BASE_URL}/tasks/${job.taskUuid}/model?format=glb&pivotToBottom=true`;
+    } else {
+      const payload = await this.#ncResult(job, signal);
+      const url = payload.glbUrl ?? payload.model_url;
+      if (!isPublicHttpsUrl(url)) throw invalidResponse("VARCO 3D 모델 파일 주소가 올바르지 않아요.");
+      glbUrl = url;
     }
-    let parsedUrl: URL;
-    try {
-      parsedUrl = new URL(glbUrl);
-    } catch {
-      throw new Studio3dGenerationProviderError({
-        code: "invalid-response",
-        message: "VARCO 3D returned an insecure artifact URL.",
-      });
-    }
-    // 공개 https만 받는다. 로컬 개발용 http 루프백만 예외로 둔다.
-    const localDevUrl = parsedUrl.protocol === "http:"
-      && (parsedUrl.hostname === "127.0.0.1" || parsedUrl.hostname === "localhost");
-    if (!localDevUrl && !isPublicHttpsUrl(glbUrl)) {
-      throw new Studio3dGenerationProviderError({
-        code: "invalid-response",
-        message: "VARCO 3D returned an insecure artifact URL.",
-      });
-    }
-
-    const binaryResp = await this.#fetch(glbUrl, { method: "GET", redirect: "error", signal });
-    if (!binaryResp.ok) {
-      throw new Studio3dGenerationProviderError({
-        code: "provider-unavailable",
-        message: `VARCO 3D GLB binary download failed with HTTP ${binaryResp.status}.`,
-        retryable: binaryResp.status >= 500,
-        responseStatus: binaryResp.status,
-      });
-    }
-    const bytes = await readBoundedArtifactBytes(binaryResp);
+    // Node fetch가 gzip을 해제한 뒤 실제로 읽은 본문 크기와 GLB 헤더를 검증한다.
+    const bytes = await this.#withResponse(glbUrl, {
+      method: "GET",
+      ...(studio ? { headers: { Authorization: `Bearer ${this.#apiKey}`, "Accept-Encoding": "gzip" } } : {}),
+    }, signal, async (response, responseSignal) => {
+      if (!response.ok) {
+        void response.body?.cancel().catch(() => undefined);
+        throw mapHttpFailure(response.status, null);
+      }
+      const binary = await readBoundedBytes(response, MAX_ARTIFACT_BYTES, responseSignal);
+      try {
+        assertGlb(binary);
+      } catch {
+        throw invalidResponse("VARCO 3D 모델이 손상되었거나 전송이 끝나지 않았어요.");
+      }
+      return binary;
+    }, studio);
     const filename = `${job.taskUuid}.glb`;
     return {
       schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
@@ -533,30 +511,35 @@ export class Varco3dProvider implements Studio3dGenerationProvider {
   }
 }
 
-async function readBoundedArtifactBytes(response: Response): Promise<Uint8Array> {
-  const declared = Number(response.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > MAX_ARTIFACT_BYTES) {
-    throw new Studio3dGenerationProviderError({
-      code: "invalid-response",
-      message: "VARCO 3D GLB artifact exceeds the size limit.",
-    });
+async function readBoundedBytes(response: Response, limit: number, signal: AbortSignal): Promise<Uint8Array> {
+  const oversized = () => invalidResponse("VARCO 3D 응답이 허용된 용량을 넘었어요.");
+  if (Number(response.headers.get("content-length")) > limit) {
+    void response.body?.cancel().catch(() => undefined);
+    throw oversized();
   }
   if (!response.body) return new Uint8Array();
   const reader = response.body.getReader();
+  const abort = () => { void reader.cancel().catch(() => undefined); };
   const chunks: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > MAX_ARTIFACT_BYTES) {
-      await reader.cancel().catch(() => undefined);
-      throw new Studio3dGenerationProviderError({
-        code: "invalid-response",
-        message: "VARCO 3D GLB artifact exceeds the size limit.",
-      });
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    signal.throwIfAborted();
+    for (;;) {
+      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      if (done) break;
+      if (!value.byteLength) continue;
+      total += value.byteLength;
+      if (total > limit) {
+        abort();
+        throw oversized();
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } finally {
+    signal.removeEventListener("abort", abort);
+    reader.releaseLock();
   }
   const bytes = new Uint8Array(total);
   let offset = 0;

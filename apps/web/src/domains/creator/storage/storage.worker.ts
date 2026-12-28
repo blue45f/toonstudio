@@ -1,125 +1,47 @@
 import {
-  STUDIO_LARGE_DOCUMENT_DEFAULT_SHARD_BYTES,
-  STUDIO_LARGE_DOCUMENT_MAX_LOGICAL_BYTES,
-} from "../workspace/large-document-address-space";
-import {
   createStudioOpfsSyncAccessStore,
   isStudioOpfsSyncAccessError,
-  probeStudioOpfsSyncAccessCapability,
   type StudioOpfsSyncAccessStore,
 } from "./opfs-sync-access-store";
 import {
-  STUDIO_STORAGE_WORKER_MAX_JOURNAL_APPEND_BYTES,
-  STUDIO_STORAGE_WORKER_MAX_JOURNAL_BYTES,
-  STUDIO_STORAGE_WORKER_MAX_RANGE_BYTES,
-  STUDIO_STORAGE_WORKER_MAX_SESSION_WRITE_BYTES,
+  buildStorageCapabilityResponse,
+  checkWriteBudgetError,
+  commandOperation,
+  exactArrayBuffer,
+  isCommandRequest,
+  isNativeDedicatedWorkerScope,
+  maximumBigInt,
+  sessionStateSnapshot,
+  validateSessionError,
+  type ActiveStorageWorkerSession,
+  type StudioStorageWorkerRuntime,
+  type StudioStorageWorkerRuntimeOptions,
+  type StudioStorageWorkerScope,
+  type StudioStorageWorkerStoreFactory,
+  type StudioStorageWorkerStoreFactoryInput,
+} from "./storage-worker-operations";
+import {
   STUDIO_STORAGE_WORKER_PROTOCOL_VERSION,
   isStudioStorageWorkerRequest,
   studioStorageWorkerError,
   studioStorageWorkerLooseCorrelation,
   studioStorageWorkerResponseTransfers,
   type StudioStorageWorkerCommandRequest,
-  type StudioStorageWorkerCommandResponse,
   type StudioStorageWorkerErrorCode,
   type StudioStorageWorkerRequest,
   type StudioStorageWorkerResponse,
-  type StudioStorageWorkerSessionConfig,
   type StudioStorageWorkerSessionState,
 } from "./storage-worker-protocol";
 
-export interface StudioStorageWorkerScope {
-  readonly navigator?: {
-    readonly storage?: {
-      getDirectory(): Promise<unknown>;
-    };
-  };
-  readonly document?: unknown;
-  onmessage:
-    | ((event: MessageEvent<unknown>) => void)
-    | null;
-  onerror?:
-    | ((event: ErrorEvent) => boolean | void)
-    | null;
-  onunhandledrejection?:
-    | ((event: PromiseRejectionEvent) => void)
-    | null;
-  postMessage(
-    message: StudioStorageWorkerResponse,
-    transfer: Transferable[],
-  ): void;
-}
+export type {
+  StudioStorageWorkerRuntime,
+  StudioStorageWorkerRuntimeOptions,
+  StudioStorageWorkerScope,
+  StudioStorageWorkerStoreFactory,
+  StudioStorageWorkerStoreFactoryInput,
+};
 
-export interface StudioStorageWorkerStoreFactoryInput {
-  readonly documentId: string;
-  readonly shardBytes: bigint;
-  readonly role: "document" | "journal";
-  readonly scope: unknown;
-}
-
-export type StudioStorageWorkerStoreFactory = (
-  input: StudioStorageWorkerStoreFactoryInput,
-) => Promise<StudioOpfsSyncAccessStore>;
-
-export interface StudioStorageWorkerRuntimeOptions {
-  readonly scope: StudioStorageWorkerScope;
-  readonly createStore?: StudioStorageWorkerStoreFactory;
-}
-
-export interface StudioStorageWorkerRuntime {
-  readonly poisoned: boolean;
-  readonly activeSessionEpoch: number | null;
-  /** Test/host shutdown hook. It always closes the active sync handle set. */
-  dispose(): Promise<void>;
-}
-
-interface ActiveSession extends StudioStorageWorkerSessionState {
-  readonly config: StudioStorageWorkerSessionConfig;
-}
-
-function maximum(left: bigint, right: bigint): bigint {
-  return left > right ? left : right;
-}
-
-function exactArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  if (
-    bytes.buffer instanceof ArrayBuffer
-    && bytes.byteOffset === 0
-    && bytes.byteLength === bytes.buffer.byteLength
-  ) {
-    return bytes.buffer;
-  }
-  return Uint8Array.from(bytes).buffer;
-}
-
-function commandOperation(
-  request: Exclude<
-    StudioStorageWorkerCommandRequest,
-    {
-      readonly type:
-        | "studio-storage/open"
-        | "studio-storage/checkpoint-barrier";
-    }
-  >,
-): StudioStorageWorkerCommandResponse["operation"] {
-  switch (request.type) {
-    case "studio-storage/write":
-      return "write";
-    case "studio-storage/append-journal":
-      return "append-journal";
-    case "studio-storage/flush":
-      return "flush";
-    case "studio-storage/truncate":
-      return "truncate";
-    case "studio-storage/close":
-      return "close";
-  }
-}
-
-function isCommandRequest(
-  request: StudioStorageWorkerRequest,
-): request is StudioStorageWorkerCommandRequest {
-  return "commandSequence" in request;
-}
+type ActiveSession = ActiveStorageWorkerSession;
 
 class StudioStorageWorkerRuntimeImpl
 implements StudioStorageWorkerRuntime {
@@ -328,28 +250,7 @@ implements StudioStorageWorkerRuntime {
       { readonly type: "studio-storage/capability" }
     >,
   ): void {
-    const capability = probeStudioOpfsSyncAccessCapability(this.#scope);
-    this.#post({
-      version: STUDIO_STORAGE_WORKER_PROTOCOL_VERSION,
-      type: "studio-storage/capability-result",
-      requestSequence: request.requestSequence,
-      candidateSupported: capability.supported,
-      reason: capability.supported
-        ? "available"
-        : capability.reason,
-      requiresOpenProbe: true,
-      limits: {
-        maxRangeBytes: STUDIO_STORAGE_WORKER_MAX_RANGE_BYTES,
-        maxJournalAppendBytes:
-          STUDIO_STORAGE_WORKER_MAX_JOURNAL_APPEND_BYTES,
-        maxJournalBytes: STUDIO_STORAGE_WORKER_MAX_JOURNAL_BYTES,
-        maxSessionWriteBytes:
-          STUDIO_STORAGE_WORKER_MAX_SESSION_WRITE_BYTES,
-        maxLogicalBytes: STUDIO_LARGE_DOCUMENT_MAX_LOGICAL_BYTES,
-        defaultShardBytes:
-          STUDIO_LARGE_DOCUMENT_DEFAULT_SHARD_BYTES,
-      },
-    });
+    this.#post(buildStorageCapabilityResponse(this.#scope, request.requestSequence));
   }
 
   async #handleOpen(
@@ -450,45 +351,20 @@ implements StudioStorageWorkerRuntime {
       | { readonly type: "studio-storage/open" }
     >,
   ): ActiveSession | null {
-    const session = this.#session;
-    if (!session || !this.#documentStore || !this.#journalStore) {
-      this.#postError({
-        request,
-        code: "NOT_OPEN",
-        message: "Storage Worker 문서 세션이 열려 있지 않아요.",
-        recoverable: true,
-      });
+    const error = validateSessionError(
+      request,
+      this.#session,
+      this.#documentStore !== null && this.#journalStore !== null,
+    );
+    if (error) {
+      this.#postError({ request, code: error.code, message: error.message, recoverable: true });
       return null;
     }
-    if (request.sessionEpoch !== session.sessionEpoch) {
-      this.#postError({
-        request,
-        code: "STALE_EPOCH",
-        message: "요청의 세션 epoch가 현재 문서와 달라요.",
-        recoverable: true,
-      });
-      return null;
-    }
-    if (request.expectedRevision !== session.revision) {
-      this.#postError({
-        request,
-        code: "STALE_REVISION",
-        message: "요청의 문서 revision이 현재 상태와 달라요.",
-        recoverable: true,
-      });
-      return null;
-    }
-    return session;
+    return this.#session;
   }
 
   #state(session: ActiveSession): StudioStorageWorkerSessionState {
-    return {
-      sessionEpoch: session.sessionEpoch,
-      revision: session.revision,
-      dataByteLength: session.dataByteLength,
-      journalByteLength: session.journalByteLength,
-      sessionWrittenBytes: session.sessionWrittenBytes,
-    };
+    return sessionStateSnapshot(session);
   }
 
   #replaceSession(
@@ -516,26 +392,9 @@ implements StudioStorageWorkerRuntime {
     maximumBytes: bigint,
     label: "문서" | "저널",
   ): boolean {
-    const end = globalByteOffset + BigInt(byteLength);
-    if (end > maximumBytes) {
-      this.#postError({
-        request,
-        code: "BUDGET_EXCEEDED",
-        message: `쓰기 범위가 이 세션의 최대 ${label} 크기를 넘어요.`,
-        recoverable: true,
-      });
-      return false;
-    }
-    if (
-      session.sessionWrittenBytes + BigInt(byteLength)
-      > session.config.maxSessionWriteBytes
-    ) {
-      this.#postError({
-        request,
-        code: "BUDGET_EXCEEDED",
-        message: "이 세션의 누적 쓰기 바이트 예산을 초과했어요.",
-        recoverable: true,
-      });
+    const error = checkWriteBudgetError(session, globalByteOffset, byteLength, maximumBytes, label);
+    if (error) {
+      this.#postError({ request, code: error.code, message: error.message, recoverable: true });
       return false;
     }
     return true;
@@ -608,7 +467,7 @@ implements StudioStorageWorkerRuntime {
     );
     const next = this.#replaceSession(session, {
       revision: session.revision + 1,
-      dataByteLength: maximum(
+      dataByteLength: maximumBigInt(
         session.dataByteLength,
         request.globalByteOffset + BigInt(request.data.byteLength),
       ),
@@ -820,18 +679,7 @@ export function createStudioStorageWorkerRuntime(
   return new StudioStorageWorkerRuntimeImpl(options);
 }
 
-function isNativeDedicatedWorkerScope(
-  value: unknown,
-): value is StudioStorageWorkerScope {
-  return typeof value === "object"
-    && value !== null
-    && Object.prototype.toString.call(value)
-      === "[object DedicatedWorkerGlobalScope]"
-    && "postMessage" in value
-    && typeof (value as { readonly postMessage?: unknown }).postMessage
-      === "function";
-}
-
-if (isNativeDedicatedWorkerScope(globalThis)) {
-  createStudioStorageWorkerRuntime({ scope: globalThis });
+const workerGlobal: unknown = globalThis;
+if (isNativeDedicatedWorkerScope(workerGlobal)) {
+  createStudioStorageWorkerRuntime({ scope: workerGlobal });
 }

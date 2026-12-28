@@ -437,7 +437,7 @@ describe("Three WebGL Studio 3D capture adapter", () => {
 describe("WebGL HDR capture compatibility", () => {
   it("preserves HDR before tone mapping when float render targets are supported", async () => {
     const f = fixture({ floatColorBuffer: true });
-    expect(f.adapter.implementationRevision).toBe("studio-three-webgl-capture-adapter-v11-hdr-manuscript-ink");
+    expect(f.adapter.implementationRevision).toBe("studio-three-webgl-capture-adapter-v12-hdr-manuscript-ink");
     await f.adapter.capture({ width: 2, height: 2, includeDepth: false,
       background: { color: "#ffffff", alpha: 0 } });
     const sceneTarget = vi.mocked(f.renderer.setRenderTarget).mock.calls[0]?.[0];
@@ -545,6 +545,95 @@ describe("캡처 MSAA의 실제 컨텍스트 권위", () => {
   });
 });
 
+
+function softwareFixture() {
+  const f = fixture({ floatColorBuffer: true, capabilities: { isWebGL2: true, maxSamples: 4 } });
+  Object.assign(f.renderer, {
+    autoClearColor: true, autoClearDepth: true,
+    getContext: () => ({
+      getContextAttributes: () => ({ antialias: true }),
+      getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 0x9246 }),
+      getParameter: () => "ANGLE (SwiftShader Device (Subzero))",
+    }),
+  });
+  const adapter = createStudioBg3dThreeWebglCaptureAdapter(f);
+  return { ...f, adapter };
+}
+
+it("소프트웨어 원고는 카메라를 고정하고 색상과 깊이를 두 번 지우지 않으며 HDR과 4배 샘플을 유지한다", async () => {
+  const f = softwareFixture();
+  const { captureSoftwareManuscript: capture } = f.adapter;
+  if (!capture) throw new Error("소프트웨어 렌더러를 인식하지 못했습니다.");
+  const view = f.camera.projectionMatrix.clone();
+  const clears: boolean[] = [];
+  vi.mocked(f.renderer.render).mockImplementation(() => { clears.push(f.renderer.autoClear); });
+  const image = await capture({
+    width: 2048, height: 1081, background: { color: "#ffffff", alpha: 0 }, includeDepth: false, manuscriptCastInk: true,
+  }, vi.fn());
+  expect(image.rgba.length).toBe(2048 * 1081 * 4);
+  expect(f.camera.projectionMatrix).toEqual(view);
+  expect(clears).toEqual([true, false, true, false]);
+  expect(f.renderer.clear).not.toHaveBeenCalled();
+  const targets = vi.mocked(f.renderer.setRenderTarget).mock.calls
+    .map(call => call[0]).filter(target => target?.samples === 4);
+  expect(targets).toHaveLength(2);
+  for (const target of targets) {
+    expect(target?.texture).toMatchObject({ type: THREE.HalfFloatType });
+    expect(target?.height).toBeLessThan(560);
+  }
+  expectLiveRendererStateRestored(f);
+});
+
+it.each([
+  [THREE.UVMapping, 1, 1],
+  [THREE.UVMapping, 0, 2],
+  [THREE.EquirectangularReflectionMapping, 1, 2],
+] as const)("배경 매핑 %i, 불투명도 %i에서 한 장짜리 사진의 UV를 나눠 그리지 않는다", async (mapping, alpha, count) => {
+  const f = softwareFixture();
+  if (!f.adapter.captureSoftwareManuscript) throw new Error("소프트웨어 렌더러가 필요해요.");
+  const background = new THREE.Texture();
+  background.mapping = mapping;
+  f.scene.background = background;
+  const image = await f.adapter.captureSoftwareManuscript({
+    width: 2048, height: 1081, background: { color: "#ffffff", alpha }, includeDepth: false,
+  }, vi.fn());
+  expect(image.rgba.length).toBe(2048 * 1081 * 4);
+  expect(vi.mocked(f.renderer.render).mock.calls.filter(([scene]) => scene === f.scene)).toHaveLength(count);
+  expect(f.scene.background).toBe(background);
+  expectLiveRendererStateRestored(f);
+  background.dispose();
+});
+
+it("다음 구간 전에 인물 위치가 달라지면 원고를 섞거나 한 번 더 그리지 않는다", async () => {
+  const f = softwareFixture();
+  const actor = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial());
+  f.scene.add(actor);
+  const { captureSoftwareManuscript: capture } = f.adapter;
+  if (!capture) throw new Error("소프트웨어 렌더러를 인식하지 못했습니다.");
+  vi.mocked(f.renderer.readRenderTargetPixelsAsync).mockImplementationOnce(async (_target, _x, _y, _width, _height, pixels) => {
+    actor.position.x += 1;
+    return pixels;
+  });
+  await expect(capture({
+    width: 2048, height: 1080, includeDepth: false, background: { color: "#ffffff", alpha: 1 },
+  }, vi.fn())).rejects.toThrow("원고 분할 캡처 중 장면이 변경");
+  expect(f.renderer.readRenderTargetPixelsAsync).toHaveBeenCalledOnce();
+  expectLiveRendererStateRestored(f);
+});
+
+it("일반 렌더러에서 행이 홀수면 가운데를 보존하고 반환 뒤에도 원고 픽셀을 소유한다", async () => {
+  const f = fixture();
+  expect(f.adapter.captureSoftwareManuscript).toBeUndefined();
+  const result = await captureStudioBg3dRaster(f.adapter, {
+    width: 1, height: 5, includeDepth: false, background: { color: "#ffffff", alpha: 1 },
+  });
+  const input = vi.mocked(f.renderer.readRenderTargetPixelsAsync).mock.calls[0][5];
+  if (!(input instanceof Uint8Array)) throw new Error("픽셀 버퍼를 찾을 수 없습니다.");
+  input.fill(0);
+  expect(result.rgba).toEqual(Uint8ClampedArray.from([
+    0, 0, 0, 0, 10, 11, 12, 0, 7, 8, 9, 64, 4, 5, 6, 128, 1, 2, 3, 255,
+  ]));
+});
 
 it("keeps WebGL color targets alive after a restoration error until readback finishes", async () => {
   const fence = deferred<THREE.TypedArray>();

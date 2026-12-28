@@ -2,7 +2,7 @@
 import { errors, type Locator, type Page } from "playwright";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction, waitForStudioShellHydration } from "./studio-shell-interactions";
+import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction, waitForStudioCanvasMenu, waitForStudioShellHydration } from "./studio-shell-interactions";
 
 function isDomControlVisible(element: HTMLElement): boolean {
   if (element.closest("[hidden]")) return false;
@@ -211,6 +211,35 @@ describe("Studio 편집기 준비 진입점", () => {
     await expect(waitForStudioShellHydration(header(controls), 200)).resolves.toBeUndefined();
   });
 
+  it("빈 캔버스에 잠깐 뜬 메뉴 대신 집중 모드 전환을 기다리고 실제 메뉴를 확인한다", async () => {
+    const page = header(compact);
+    const editor = document.querySelector("section");
+    if (!editor) throw new Error("원고 편집기가 필요합니다.");
+    const root = document.documentElement;
+    const toggle = document.createElement("button");
+    toggle.dataset.studioCanvasFocusToggle = "show-all-tools";
+    toggle.textContent = "모든 도구 보기";
+    const showAll = vi.fn(() => {
+      toggle.remove();
+      root.dataset.studioCanvasFocusMode = "full-tools";
+      editor.innerHTML = inline;
+    });
+    toggle.onclick = showAll;
+    try {
+      const pending = waitForStudioCanvasMenu(page, 500);
+      root.dataset.studioCanvasFocusMode = "focus";
+      editor.replaceChildren(toggle);
+      await pending;
+      expect(showAll).toHaveBeenCalledOnce();
+      await waitForStudioCanvasMenu(page, 500);
+      expect(showAll).toHaveBeenCalledOnce();
+      document.body.replaceChildren();
+      await expect(waitForStudioCanvasMenu(page, 200)).rejects.toThrow("표시할 대상");
+    } finally {
+      delete root.dataset.studioCanvasFocusMode;
+    }
+  });
+
   it("같은 역할의 조작 입구가 둘이거나 하나도 없으면 중단한다", async () => {
     for (const controls of [compact + compact + more, inline + inline + more, more + more]) {
       await expect(waitForStudioShellHydration(header(controls), 200)).rejects.toThrow("정확히 하나");
@@ -280,6 +309,25 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     expect(state.projectOpens).toBe(0);
     expect(state.escapes).toBe(0);
     expect(state.selectedImage).toBe(true);
+  });
+
+  it.each(["compact", "inline"] as const)("집중 캔버스에서 모든 도구를 먼저 연 뒤 %s 메뉴로 원고를 내보낸다", async mode => {
+    const { page, standard } = standardMenuFixture(mode);
+    const tools = document.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger], [data-studio-standard-seven-menu]');
+    if (!tools) throw new Error("메뉴 단추 fixture가 없습니다.");
+    tools.hidden = true;
+    const toggle = document.createElement("button");
+    toggle.dataset.studioCanvasFocusToggle = "show-all-tools";
+    toggle.textContent = "모든 도구 보기";
+    toggle.onclick = () => {
+      toggle.remove();
+      tools.hidden = false;
+    };
+    document.body.append(toggle);
+    const menu = await openStudioMainMenu(page, "file");
+    await menu.locator('[data-studio-menu-item-id="export-json"]').click();
+    expect(standard.items).toEqual(["export-json"]);
+    expect(toggle.isConnected).toBe(false);
   });
 
   it("머리줄이 먼저 뜨고 메뉴 단추가 늦게 붙어도 기다렸다가 그 단추로 연다", async () => {

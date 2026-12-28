@@ -162,10 +162,10 @@ function semanticPassStatus(
 function psdPassPlan(
   pass: CharacterSemanticPassId,
   report: CharacterCompatibilityReport,
+  ready: boolean,
   hasSurfacePaint: boolean | undefined,
   createHairLayer: boolean | undefined,
 ): CharacterExportPassPlan {
-  const ready = report.grade !== "viewer";
   if (pass === "beauty") {
     return ready
       ? plan(pass, "planned", "현재 카메라의 캐릭터 미리보기를 저장해요.")
@@ -218,17 +218,18 @@ export function createCharacterExportPreflight(
   input: CreateCharacterExportPreflightInput,
 ): CharacterExportPreflight {
   ensureDimensions(input.width, input.height);
+  const ready = input.profile.status === "ready";
   const compatibility = input.compatibility ?? createCharacterCompatibilityReport(
     input.profile,
     { canonical: input.canonical },
   );
   const passes = input.format === "png"
     ? Object.freeze([
-        compatibility.grade === "viewer"
+        !ready
           ? plan("beauty", "skipped", "캐릭터 렌더가 아직 준비되지 않았어요.")
           : plan("beauty", "planned", "현재 카메라의 캐릭터 이미지를 저장해요."),
       ])
-    : Object.freeze(PSD_PASS_ORDER.map((passId) => psdPassPlan(passId, compatibility, input.hasSurfacePaint, input.createHairLayer)));
+    : Object.freeze(PSD_PASS_ORDER.map((passId) => psdPassPlan(passId, compatibility, ready, input.hasSurfacePaint, input.createHairLayer)));
   const plannedCount = passes.filter((item) => item.status === "planned").length;
   const conditionalCount = passes.filter((item) => item.status === "conditional").length;
   const skippedCount = passes.length - plannedCount - conditionalCount;
@@ -243,7 +244,7 @@ export function createCharacterExportPreflight(
       ? "direct-main-thread"
       : "tile-worker";
   const warnings: CharacterExportPreflightWarning[] = [];
-  if (compatibility.grade === "viewer") {
+  if (!ready) {
     warnings.push({ code: "model-not-ready", message: "캐릭터 렌더가 준비되지 않아 출력할 수 없어요." });
   } else if (compatibility.grade !== "canonical" && (compatibility.partialCount > 0 || compatibility.unsupportedCount > 0)) {
     warnings.push({

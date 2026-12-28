@@ -339,6 +339,7 @@ export function readStudioCuttoonEditorSource(): string {
     resolve(baseDir, "./StudioCuttoonEditorHosts.tsx"),
     resolve(baseDir, "./StudioCuttoonEditorDialogs.tsx"),
     resolve(baseDir, "./StudioCuttoonEditorChrome.tsx"),
+    resolve(baseDir, "./StudioCuttoonBrushCatalogSlot.tsx"),
     resolve(baseDir, "./StudioCuttoonEditorWorkspace.tsx"),
     resolve(baseDir, "./StudioCuttoonEditorCanvasColumn.tsx"),
     resolve(baseDir, "./StudioCuttoonEditorInspectorColumn.tsx"),

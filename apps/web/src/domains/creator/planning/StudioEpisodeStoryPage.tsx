@@ -34,6 +34,11 @@ import {
   type PlotDevelopmentSuggestion,
 } from "./studio-plot-development";
 
+import { episodeContinuationSource, episodeDisplayTitle, episodeSynopsisDraft } from "./studio-episode-continuation";
+import type { StoryDraft } from "./story-continuation";
+
+const LazyNextEpisodeDraft = lazy(() => import("./StudioNextEpisodeDraft").then(m => ({ default: m.StudioNextEpisodeDraft })));
+
 const LazyPlotrStoryAtelierWorkbench = lazy(() =>
   import("./story-beats/StoryBeatStoryAtelierWorkbench").then((m) => ({
     default: m.PlotrStoryAtelierWorkbench,
@@ -60,6 +65,7 @@ export interface StudioEpisodeStoryPageProps {
   readonly selectedEpisodeId?: string | null;
   readonly onSelectEpisode?: (episodeId: string) => void;
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
+  readonly onAppendEpisode?: (source: EpisodePlanWithSynopsis, next: StoryDraft) => boolean;
   readonly storyboardHrefForEpisode?: (episodeId: string) => string | null;
   readonly bible?: StudioStoryBible | null;
   readonly lore?: StudioWorldLore | null;
@@ -87,6 +93,7 @@ export function StudioEpisodeStoryPage({
   selectedEpisodeId,
   onSelectEpisode,
   onSavePlan,
+  onAppendEpisode,
   storyboardHrefForEpisode,
   bible,
   lore,
@@ -228,7 +235,7 @@ export function StudioEpisodeStoryPage({
                     className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg text-left text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <span className="min-w-0 truncate tabular-nums">
-                      {card.episodeNumber}화 {card.title}
+                      {episodeDisplayTitle(card, true, " ")}
                     </span>
                     <span
                       aria-hidden="true"
@@ -259,6 +266,7 @@ export function StudioEpisodeStoryPage({
               beats={beatsByEpisodeId?.[selected.episodeId]}
               genre={genre}
               onSavePlan={onSavePlan}
+              onAppendEpisode={onAppendEpisode}
               storyboardHref={storyboardHrefForEpisode?.(selected.episodeId) ?? null}
             />
             <details
@@ -312,6 +320,7 @@ function EpisodeSynopsisEditor({
   beats,
   genre,
   onSavePlan,
+  onAppendEpisode,
   storyboardHref,
 }: {
   readonly plan: EpisodePlanWithSynopsis;
@@ -320,6 +329,7 @@ function EpisodeSynopsisEditor({
   readonly beats?: readonly StudioStoryBeat[];
   readonly genre?: string;
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
+  readonly onAppendEpisode?: StudioEpisodeStoryPageProps["onAppendEpisode"];
   readonly storyboardHref: string | null;
 }) {
   const bt = useBilingual("StudioEpisodeStoryPage.handoff");
@@ -335,6 +345,7 @@ function EpisodeSynopsisEditor({
   const [dismissedIds, setDismissedIds] = useState<readonly string[]>([]);
   const [pendingSeed, setPendingSeed] = useState("");
   const [speaking, setSpeaking] = useState(false);
+  const [continuing, setContinuing] = useState(false);
 
   useEffect(() => () => {
     if (canUseSpeechSynthesis()) {
@@ -422,7 +433,25 @@ function EpisodeSynopsisEditor({
     openingHook.trim() || goal.trim() || synopsis.trim() || keyEvents.trim() || cliffhanger.trim(),
   );
 
-  return (
+  const dirty = goal !== (plan.goal ?? "") || synopsis !== (plan.synopsis ?? "")
+    || emotionFrom !== (plan.emotionalArc?.from ?? "") || emotionTo !== (plan.emotionalArc?.to ?? "")
+    || JSON.stringify(draft.turningPoints) !== JSON.stringify(plan.turningPoints)
+    || openingHook !== plan.openingHook || cliffhanger !== plan.cliffhanger;
+  const canExtend = season.status === "draft" && (!dirty || plan.status === "draft");
+  return <>
+    {onAppendEpisode && <div className="min-w-0">
+      <button type="button" aria-expanded={continuing} disabled={!canExtend && !continuing}
+        className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-card px-3.5 text-sm font-semibold text-fg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onClick={() => setContinuing(open => !open)}>
+        {bt("다음 화 초안 만들기", "Draft next episode")}
+      </button>
+      {!canExtend && <p className="mt-2 text-sm text-fg-2">{bt("시즌이 초안 상태여야 해요. 확정한 회차는 내용을 바꾸지 않고 이어 쓸 수 있어요.", "The season must be a draft. Leave finalized episodes unchanged to continue from them.")}</p>}
+      {continuing && <Suspense fallback={<p role="status">{bt("초안 도구를 여는 중…", "Opening draft tools…")}</p>}>
+        <LazyNextEpisodeDraft source={episodeContinuationSource(season, plans, draft)}
+          synopsis={{ format: episodeSynopsisDraft, saveCurrent: dirty }}
+          onCreate={next => canExtend && onAppendEpisode(dirty ? draft : plan, next)} onCancel={() => setContinuing(false)} />
+      </Suspense>}
+    </div>}
     <form
       aria-label={`${plan.episodeNumber}화 줄거리`}
       className="space-y-4 rounded-xl border border-line bg-panel p-4 sm:p-5"
@@ -682,5 +711,5 @@ function EpisodeSynopsisEditor({
         )}
       </section>
     </form>
-  );
+  </>;
 }

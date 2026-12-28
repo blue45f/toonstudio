@@ -17,7 +17,7 @@ pub mod catalog_kmas_book;
 mod catalog_reviews;
 pub mod catalog_stateless;
 mod client_limits;
-mod collab_hiring;
+pub(crate) mod collab_hiring;
 pub mod commerce;
 mod commerce_credit_orders;
 mod commerce_market_contract;
@@ -63,17 +63,21 @@ pub mod me;
 pub mod me_canon_world;
 pub mod me_validation;
 mod membership_operations;
-mod membership_wallet;
+pub(crate) mod membership_wallet;
 mod messaging;
 pub mod music_composition;
 pub(crate) mod native_dispatch;
-mod oauth_unlink_webhooks;
+mod native_dispatch_mixed;
+mod native_dispatch_subdomains;
+mod native_dispatch_table;
+pub(crate) mod oauth_unlink_webhooks;
 pub mod operation_policy;
 mod personal_cloud;
 pub mod production_collaboration;
 mod promotion;
 pub mod research;
 pub mod research_provider;
+mod response_compression;
 mod settlement;
 pub mod shared_rate_limit;
 mod space_access;
@@ -99,21 +103,18 @@ pub mod supporter_payment;
 mod team_billing;
 pub mod traffic_og;
 
-use bytes::Bytes;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use studio_realtime_data_plane::RealtimeDataPlaneState;
 
 use crate::catalog_episodes::TitleEpisodesStore;
 use crate::catalog_store::CatalogStore;
-use crate::config::ServerConfig;
+use crate::config::{CoreRuntimeMode, ServerConfig};
 use crate::crypto::unix_timestamp_ms;
-use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
+use crate::http_types::{HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, SystemOutboundHttpClient};
 use crate::pg_read::PgReadPool;
-use crate::routes::production_collaboration::gzip_response::{
-    accepts_gzip, gzip_compress, MIN_GZIP_BYTES,
-};
+use crate::pg_rw::PgRwPool;
 use crate::routes::studio_ai::StudioAiRuntime;
 use crate::rust_db_adapter::RustDbStorage;
 use crate::security_middleware::{
@@ -132,6 +133,7 @@ pub struct CoreState {
     ecosystem: std::sync::Mutex<creator_ecosystem::Ecosystem>,
     library_limits: client_limits::ClientLimits,
     order_limits: client_limits::ClientLimits,
+    business_inquiry_limits: business_inquiry::AnonRateLimiter,
     access: std::sync::Mutex<space_access::Access>,
     furniture_limits: space_decoration::Limits,
     decoration: std::sync::Mutex<space_decoration::Decoration>,
@@ -199,12 +201,17 @@ pub struct CoreState {
     pub commerce: Arc<commerce::CommerceState>,
     pub creator_studio: Arc<creator_studio_store::CreatorStudioState>,
     pub pg_read: Option<Arc<PgReadPool>>,
+    pub pg_rw: Option<Arc<PgRwPool>>,
+    pub auth_rate_limiter: crate::pg_rw::auth::rate_limit::AuthRateLimiter,
     pub rust_db_backend: String,
     pub rate_limiter: shared_rate_limit::SharedRateLimiter,
 }
 
 impl CoreState {
     pub fn try_new(config: ServerConfig) -> Result<Self, String> {
+        if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime {
+            return Self::try_with_storage(config, Arc::new(InMemoryStorage::new()), "pg17-direct");
+        }
         let explicit_wal = std::env::var("TOONSTUDIO_RUST_DB_PATH")
             .ok()
             .is_some_and(|v| !v.trim().is_empty());
@@ -247,6 +254,15 @@ impl CoreState {
             )),
             None => None,
         };
+        let pg_rw = match config.pg_rw_settings.as_ref() {
+            Some(settings) => Some(Arc::new(
+                PgRwPool::from_settings(settings).map_err(|e| e.to_string())?,
+            )),
+            None => None,
+        };
+        if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime && pg_rw.is_none() {
+            return Err("pg_rw pool is required in rust-pg17-runtime mode".into());
+        }
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
         let stroke_tsh1 = Arc::new(studio_strokes_tsh1::StudioStrokeTsh1Service::open_from_env()?);
@@ -263,6 +279,7 @@ impl CoreState {
             ecosystem: Default::default(),
             library_limits: Default::default(),
             order_limits: Default::default(),
+            business_inquiry_limits: Default::default(),
             access: Default::default(),
             furniture_limits: Default::default(),
             decoration: Default::default(),
@@ -321,17 +338,25 @@ impl CoreState {
             kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
             realtime_hub: Arc::new(crate::realtime::sio::server::RealtimeHub::new()),
             auth_extended: Arc::new(auth_extended::AuthExtendedState::new()),
+            auth_rate_limiter: crate::pg_rw::auth::rate_limit::AuthRateLimiter::new(),
             commerce: Arc::new(commerce::CommerceState::new()),
             creator_studio: Arc::new(creator_studio_store::CreatorStudioState::new()),
             pg_read,
+            pg_rw,
             rust_db_backend: rust_db_backend.into(),
             rate_limiter: shared_rate_limit::SharedRateLimiter::default(),
         };
-        state
-            .journal
-            .hydrate(&state)
-            .map_err(|_| "domain hydration failed")?;
+        if state.config.runtime_mode != CoreRuntimeMode::RustPg17Runtime {
+            state
+                .journal
+                .hydrate(&state)
+                .map_err(|_| "domain hydration failed")?;
+        }
         Ok(state)
+    }
+
+    pub fn uses_pg17_direct(&self, module: &str) -> bool {
+        self.pg_rw.is_some() && self.config.is_pg17_domain_enabled(module)
     }
 
     pub fn with_storage(
@@ -406,97 +431,6 @@ fn is_session_allowed_by_admin_console(
     .unwrap_or(false)
 }
 
-fn is_compressible_content_type(res: &HttpResponse) -> bool {
-    let Some((_, raw_ct)) = res
-        .headers
-        .iter()
-        .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
-    else {
-        return false;
-    };
-    let media = raw_ct.split(';').next().unwrap_or("").trim();
-    if media.eq_ignore_ascii_case("application/json") || media.eq_ignore_ascii_case("image/svg+xml")
-    {
-        return true;
-    }
-    media.len() > 5
-        && media.as_bytes()[..5].eq_ignore_ascii_case(b"text/")
-        && !media.eq_ignore_ascii_case("text/event-stream")
-}
-
-fn append_vary_accept_encoding(res: &mut HttpResponse) {
-    if let Some((_, existing)) = res
-        .headers
-        .iter_mut()
-        .find(|(k, _)| k.eq_ignore_ascii_case("vary"))
-    {
-        if existing
-            .split(',')
-            .any(|p| p.trim().eq_ignore_ascii_case("accept-encoding"))
-        {
-            return;
-        }
-        if existing.trim().is_empty() {
-            *existing = std::borrow::Cow::Borrowed("Accept-Encoding");
-        } else {
-            existing.to_mut().push_str(", Accept-Encoding");
-        }
-    } else {
-        res.set_header("Vary", "Accept-Encoding");
-    }
-}
-
-fn weaken_strong_etag(res: &mut HttpResponse) {
-    if let Some((_, val)) = res
-        .headers
-        .iter_mut()
-        .find(|(k, _)| k.eq_ignore_ascii_case("etag"))
-    {
-        let trimmed = val.trim();
-        if trimmed.starts_with('"') {
-            *val = std::borrow::Cow::Owned(format!("W/{trimmed}"));
-        }
-    }
-}
-
-fn maybe_gzip_response(req: &HttpRequest, res: &mut HttpResponse) {
-    if !matches!(req.method, HttpMethod::Get | HttpMethod::Head)
-        || res.status == 204
-        || res.status == 304
-        || (100..200).contains(&res.status)
-    {
-        return;
-    }
-    if res
-        .headers
-        .iter()
-        .any(|(k, _)| k.eq_ignore_ascii_case("content-encoding"))
-        || !is_compressible_content_type(res)
-    {
-        return;
-    }
-    let raw_len = match res.body {
-        ResponseBody::Bytes(ref body) => body.len(),
-        _ => return,
-    };
-    if raw_len < MIN_GZIP_BYTES {
-        return;
-    }
-    append_vary_accept_encoding(res);
-    if !accepts_gzip(req) {
-        return;
-    }
-    let gz = match res.body {
-        ResponseBody::Bytes(ref body) => gzip_compress(body),
-        _ => return,
-    };
-    if gz.len() < raw_len {
-        res.body = ResponseBody::Bytes(Bytes::from(gz));
-        res.set_header("Content-Encoding", "gzip");
-        weaken_strong_etag(res);
-    }
-}
-
 pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
     dispatch_from_peer(req, state, None)
 }
@@ -558,7 +492,7 @@ pub(crate) fn dispatch_from_peer(
 
     match native_dispatch::route_request(req, &ctx, resolved.pg_user.as_ref(), peer, state) {
         Ok(mut res) => {
-            maybe_gzip_response(req, &mut res);
+            response_compression::maybe_gzip_response(req, &mut res);
             apply_security_headers(&mut res, &state.config, &ctx.request_id);
             apply_cors_headers(req, &mut res, &state.config);
             res
@@ -611,6 +545,10 @@ pub fn dispatch_websocket_upgrade(
                 stroke_tsh1: Some(&state.stroke_tsh1),
                 stroke_user: stroke_user.as_deref(),
                 creator_state: &state.creator_studio,
+                pg17_stroke_active: studio_stroke_access::is_pg17_stroke_access_active(
+                    &state.config,
+                ),
+                pg_rw: state.pg_rw.as_deref(),
                 realtime_plane: state.realtime_plane.as_ref(),
             },
         );
@@ -637,76 +575,6 @@ mod tests {
     use super::*;
     use crate::aes_gcm::VerifiedSession;
     use crate::config::ServerConfig;
-    use crate::gzip_inflate::inflate_gzip;
-    use std::collections::HashMap;
-
-    #[test]
-    fn maybe_gzip_response_compresses_large_get_json_and_preserves_head_and_encoded() {
-        let big = serde_json::to_vec(&serde_json::json!({
-            "items": (0..60).map(|i| format!("웹툰 데이터 압축 테스트 항목 번호 {i}")).collect::<Vec<_>>()
-        }))
-        .unwrap();
-        let make_req = |method: HttpMethod, headers: Vec<(String, String)>| HttpRequest {
-            method,
-            raw_target: "/api/test".into(),
-            path: "/api/test".into(),
-            normalized_lower_path: "/api/test".into(),
-            raw_query: String::new(),
-            query: HashMap::new(),
-            headers,
-            body: Bytes::new(),
-        };
-
-        let mut res = HttpResponse::text(200, "application/json; charset=utf-8", big.clone());
-        res.set_header("ETag", "\"strong-123\"");
-        maybe_gzip_response(
-            &make_req(
-                HttpMethod::Get,
-                vec![("accept-encoding".into(), "gzip".into())],
-            ),
-            &mut res,
-        );
-        assert!(res
-            .headers
-            .iter()
-            .any(|(k, v)| k.eq_ignore_ascii_case("content-encoding") && v == "gzip"));
-        assert!(res
-            .headers
-            .iter()
-            .any(|(k, v)| k.eq_ignore_ascii_case("etag") && v == "W/\"strong-123\""));
-        assert!(res
-            .headers
-            .iter()
-            .any(|(k, v)| k.eq_ignore_ascii_case("vary") && v.contains("Accept-Encoding")));
-        let ResponseBody::Bytes(ref gz) = res.body else {
-            panic!("expected bytes body");
-        };
-        assert!(gz.len() < big.len());
-        assert_eq!(inflate_gzip(gz).unwrap(), big);
-
-        // HEAD도 GET과 동일한 압축/Vary/약한 ETag 메타데이터를 유지(본문은 HTTP 직렬화 시 제거)
-        let mut head_res = HttpResponse::text(200, "application/json; charset=utf-8", big.clone());
-        head_res.set_header("ETag", "\"strong-123\"");
-        maybe_gzip_response(
-            &make_req(
-                HttpMethod::Head,
-                vec![("accept-encoding".into(), "gzip".into())],
-            ),
-            &mut head_res,
-        );
-        assert!(head_res
-            .headers
-            .iter()
-            .any(|(k, v)| k.eq_ignore_ascii_case("content-encoding") && v == "gzip"));
-        assert!(head_res
-            .headers
-            .iter()
-            .any(|(k, v)| k.eq_ignore_ascii_case("vary") && v.contains("Accept-Encoding")));
-        assert!(head_res
-            .headers
-            .iter()
-            .any(|(k, v)| k.eq_ignore_ascii_case("etag") && v == "W/\"strong-123\""));
-    }
 
     #[test]
     fn admin_session_atomics_allow_lock_free_fast_path_and_enforce_global_and_user_revokes() {

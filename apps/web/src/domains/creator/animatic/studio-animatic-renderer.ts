@@ -1,4 +1,4 @@
-import { planStudioAnimaticPreview, sampleStudioAnimaticPreview, type StudioAnimaticDocument, type StudioAnimaticPreviewSample, type StudioAnimaticSegment } from "../timeline/animatic-timeline";
+import { planStudioAnimaticPreview, sampleStudioAnimaticPreview, type StudioAnimaticDocument, type StudioAnimaticPreviewPlan, type StudioAnimaticPreviewSample, type StudioAnimaticSegment } from "../timeline/animatic-timeline";
 import { buildStudioAnimaticSubtitleTrack, type StudioAnimaticSubtitleCue } from "./studio-animatic-subtitles";
 
 import type { StudioAnimaticWorkspaceSnapshot } from "./studio-animatic-workspace";
@@ -8,6 +8,9 @@ export type StudioAnimaticImages = ReadonlyMap<string, CanvasImageSource>;
 const subtitleTracks = new WeakMap<StudioAnimaticDocument, Map<string, StudioAnimaticSubtitleCue[]>>();
 
 function captionsAt(timeline: StudioAnimaticDocument, sample: StudioAnimaticPreviewSample) {
+  if (!timeline.segments.some((segment) => segment.cues.some((cue) => cue.kind !== "sfx" && cue.text.trim().length > 0))) {
+    return [];
+  }
   let bySegment = subtitleTracks.get(timeline);
   if (!bySegment) {
     bySegment = new Map();
@@ -34,6 +37,7 @@ export function drawStudioAnimaticFrame(
   snapshot: StudioAnimaticWorkspaceSnapshot,
   sample: StudioAnimaticPreviewSample,
   images: StudioAnimaticImages,
+  plan?: StudioAnimaticPreviewPlan | null,
 ): void {
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
@@ -71,7 +75,7 @@ export function drawStudioAnimaticFrame(
     const seen = new Set<string>();
     context.save();
     context.globalAlpha = sample.camera.opacity;
-    context.translate(width / 2 + sample.camera.panXPercent * width / 100, height / 2 + sample.camera.panYPercent * height / 100);
+    context.translate(width / 2 + sample.camera.panXPercent * width / 100, height / 2);
     context.scale(sample.camera.zoom, sample.camera.zoom);
     context.translate(-width / 2, -height / 2);
     for (const cut of snapshot.timeline.segments) {
@@ -87,9 +91,12 @@ export function drawStudioAnimaticFrame(
     context.restore();
   } else {
     if (sample.transitionKind === "fade" && sample.transitionProgress < 1 && sample.segmentIndex > 0) {
-      const planned = planStudioAnimaticPreview(snapshot.timeline, sample.reducedMotion);
-      if (planned.ok) {
-        const previous = sampleStudioAnimaticPreview(snapshot.timeline, planned.plan, planned.plan.segments[sample.segmentIndex]!.startMs - 1, sample.reducedMotion);
+      const resolvedPlan = plan ?? (() => {
+        const planned = planStudioAnimaticPreview(snapshot.timeline, sample.reducedMotion);
+        return planned.ok ? planned.plan : null;
+      })();
+      if (resolvedPlan) {
+        const previous = sampleStudioAnimaticPreview(snapshot.timeline, resolvedPlan, resolvedPlan.segments[sample.segmentIndex]!.startMs - 1, sample.reducedMotion);
         if (previous) drawCut(snapshot.timeline.segments[previous.segmentIndex]!, previous, 1);
       }
     }

@@ -53,6 +53,7 @@ const ANONYMOUS_PUBLIC_OPT_IN_VARY_TOKENS = Object.freeze(new Set([
 const ORIGIN_CONDITION_HEADERS = Object.freeze([
   "if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "if-range", "range",
 ]);
+const DIGITS_ONLY_PATTERN = /^\d+$/u;
 
 const keyOf = (keyRequest) => (typeof keyRequest === "string" ? keyRequest : keyRequest.url);
 const isWebSocketUpgradeRequest = (request) =>
@@ -65,9 +66,11 @@ function stripTrailingSlashes(pathname) {
   return end === pathname.length ? pathname : pathname.slice(0, end);
 }
 
-function buildShieldCacheKey(request) {
-  const canonicalUrl = buildCanonicalEdgeCacheKey(request);
-  const parsed = new URL(canonicalUrl);
+function buildShieldCacheKey(request, parsedUrl = undefined) {
+  const canonicalUrl = buildCanonicalEdgeCacheKey(request, parsedUrl);
+  const parsed = parsedUrl instanceof URL && parsedUrl.href === canonicalUrl
+    ? parsedUrl
+    : new URL(canonicalUrl);
   const pathname = stripTrailingSlashes(parsed.pathname);
   const requestOrigin = request?.headers?.get("origin")?.trim() ?? "";
   const hasForeignOrigin =
@@ -88,18 +91,19 @@ function buildShieldCacheKey(request) {
       hasForeignOrigin,
     };
   }
+  const mutated = parsed === parsedUrl ? new URL(canonicalUrl) : parsed;
   if (acceptVariant !== null) {
-    parsed.searchParams.set(INTERNAL_ACCEPT_VARIANT_PARAM, acceptVariant);
+    mutated.searchParams.set(INTERNAL_ACCEPT_VARIANT_PARAM, acceptVariant);
   }
   if (originVariant !== null) {
-    parsed.searchParams.set(INTERNAL_ORIGIN_VARIANT_PARAM, originVariant);
+    mutated.searchParams.set(INTERNAL_ORIGIN_VARIANT_PARAM, originVariant);
   }
   const flightKeyParts = [canonicalUrl];
   if (acceptVariant !== null) flightKeyParts.push(`accept=${acceptVariant}`);
   if (originVariant !== null) flightKeyParts.push(`origin=${originVariant}`);
   return {
     flightKey: flightKeyParts.join("\0"),
-    cacheKeyUrl: parsed.toString(),
+    cacheKeyUrl: mutated.toString(),
     keyedByAccept,
     keyedByOrigin,
     hasForeignOrigin,
@@ -155,7 +159,7 @@ function parseFiniteNumber(value) {
 
 function parseContentLength(headers) {
   const raw = headers.get("content-length")?.trim() ?? "";
-  if (!/^\d+$/u.test(raw)) return null;
+  if (!DIGITS_ONLY_PATTERN.test(raw)) return null;
   const parsed = Number(raw);
   return Number.isSafeInteger(parsed) ? parsed : null;
 }
@@ -407,8 +411,8 @@ export function createEdgeApiCacheCoalescer(options = {}) {
     return buildBypassResponse(await originFetch(request), classification, false);
   }
 
-  async function handle(request, originFetch, ctx) {
-    const classification = classifyApiLane(request);
+  async function handle(request, originFetch, ctx, parsedUrl = undefined) {
+    const classification = classifyApiLane(request, parsedUrl);
     const method = String(request?.method ?? "GET").toUpperCase();
     if (!classification.cacheable) {
       const originResponse = await originFetch(request);
@@ -422,7 +426,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       return buildBypassResponse(await originFetch(request), classification, false);
     }
 
-    const { flightKey, cacheKeyUrl, keyedByAccept, keyedByOrigin, hasForeignOrigin } = buildShieldCacheKey(request);
+    const { flightKey, cacheKeyUrl, keyedByAccept, keyedByOrigin, hasForeignOrigin } = buildShieldCacheKey(request, parsedUrl);
     if (hasForeignOrigin) {
       // 외부 출처(CORS) 요청은 동일 출처/무출처 공유 캐시를 읽거나 오염시키지 않고 원점으로 우회한다.
       return buildBypassResponse(await originFetch(request), classification, false);

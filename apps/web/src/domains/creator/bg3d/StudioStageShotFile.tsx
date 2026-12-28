@@ -10,6 +10,7 @@ import { stageShotCastReady, STAGE_SHOT_PSD_HEIGHT,
 import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { copyText } from "@/shared/lib/copy-text";
 
 type ShotFileHost = StageShotFilePort & StageFramingExportPort & StudioStageCharacterCaptureHost & {
   readonly error?: string | null;
@@ -42,6 +43,23 @@ function notice(status: FileStatus, bt: Translate) {
     case "stopped": return bt("파일을 만들지 못했어요. 장면을 확인해 주세요.", "Could not create the file. Check the scene.");
     default: return null;
   }
+}
+
+function StageShotCredit({ credit, bt }: { readonly credit: string; readonly bt: Translate }) {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  return (
+    <details className="min-w-0 rounded-lg border border-line px-2 text-xs text-fg-2">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold">{bt("3D 모델 출처 복사", "Copy 3D model credit")}</summary>
+      <textarea readOnly rows={3} aria-label={bt("3D 모델 출처", "3D model credit")} value={credit}
+        onFocus={event => event.currentTarget.select()}
+        className={cn("w-full rounded-lg border border-line bg-panel p-2 text-xs text-fg", STUDIO_FOCUS_RING)} />
+      <div className="flex flex-wrap items-center gap-2 pb-2">
+        <button type="button" className={cn("min-h-11 rounded-lg border border-line px-3 font-semibold text-fg", STUDIO_FOCUS_RING)}
+          onClick={() => void copyText(credit).then(setCopied)}>{bt("출처 복사", "Copy credit")}</button>
+        {copied !== null && <span role="status">{copied ? bt("복사했어요.", "Copied.") : bt("텍스트를 선택해 복사해 주세요.", "Select the text to copy it.")}</span>}
+      </div>
+    </details>
+  );
 }
 
 export function StudioStageShotFile({ h, disabled }: { readonly h: ShotFileHost; readonly disabled: boolean }) {
@@ -127,6 +145,7 @@ export function StudioStageShotFile({ h, disabled }: { readonly h: ShotFileHost;
             h.transparentInsert && bt("투명 배경", "Transparent background"), cast].filter(Boolean).join(" · ")}</span>
         </>}
       </p>
+      {typeof status === "object" && status.credit && <StageShotCredit key={status.name} credit={status.credit} bt={bt} />}
     </section>
   );
 }

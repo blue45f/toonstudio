@@ -393,8 +393,10 @@ body:has(> [data-character-shaper="true"]:not([hidden])) :is(
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-[data-character-shaper-layout="mobile"] [data-character-sheet-panel] [data-character-shaper-inspector-body] > header {
-  position: static;
+[data-character-shaper-inspector-body] :is(button, input:not([type="hidden"]), select, summary) {
+  min-width: 44px;
+  min-height: 44px;
+  scroll-margin-block: 8px;
 }
 [data-character-shaper-layout="mobile"][data-studio-3d-keyboard-open="true"] [data-character-shaper-camera-bar],
 [data-character-shaper-layout="mobile"][data-studio-3d-keyboard-open="true"] [data-character-shaper-rail] {
@@ -677,6 +679,8 @@ body:has(> [data-character-shaper="true"]:not([hidden])) :is(
   width: auto;
   margin: 0 6px 4px;
 }
+/* 검색창이 아래로 펼쳐져도 버튼 한 칸을 유지해, 터치 중 초점이 바뀌어도 부위 탭이 밀리지 않는다. */
+[data-character-phone-presets] [data-character-shelf-tools] > div:has(:focus, input:not(:placeholder-shown)) + label { grid-area: search; display: grid; }
 [data-character-phone-presets] [data-character-shelf-tools] > div:not(:focus-within) input:placeholder-shown {
   padding-inline: 0;
   cursor: pointer;

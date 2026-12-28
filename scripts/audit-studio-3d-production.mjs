@@ -328,6 +328,10 @@ function matchesEntrypointKeyword(text) {
 }
 
 async function inspectPage(page, target) {
+  await page.waitForFunction(() => [...document.images].every((img) => {
+    const rect = img.getBoundingClientRect();
+    return rect.width < 48 || rect.height < 48 || img.complete;
+  }), undefined, { timeout: 2_000 }).catch(() => undefined);
   return page.evaluate(({ deviceScaleFactor, keywords }) => {
     const matchesKeyword = (value) => {
       const lower = String(value ?? "").toLowerCase();
@@ -537,8 +541,10 @@ export function buildStudio3dAuditMarkdown(report) {
     `- Navigation failures: ${summary.navigationFailures}`,
     `- Uncaught page errors: ${summary.pageErrors}`,
     `- Broken visible images: ${summary.brokenImages}`,
+    `- Incomplete visible images: ${summary.incompleteImages ?? 0}`,
     `- Potentially upscaled visible images: ${summary.upscaledImages}`,
     `- Undersized visible canvas bitmaps: ${summary.blurryCanvases}`,
+    `- Targets with relevant canvas: ${summary.targetsWithRelevantCanvas ?? 0}/${targets.length}`,
     `- Actionable failed requests: ${overallFailed.actionableCount} (HTTP 4xx/5xx: ${overallFailed.httpErrorCount})`,
     `- Non-blocking aborted requests (ERR_ABORTED): ${overallFailed.abortedCount}`,
     `- Targets with WebGL: ${summary.webglTargets}/${targets.length}`,

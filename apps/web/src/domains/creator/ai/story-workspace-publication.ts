@@ -130,8 +130,9 @@ export async function saveStoryDraft(document: StoryWorkspaceDocument, actorId: 
 
 export function storyPublicWorkHref(work: WorkDetail): string | null {
   const policy = resolveCreatorPublicationReaderPolicy(work.doc);
-  return canShareCreatorWork(work, policy.directive)
-    ? creatorWorkHref(policy.directive.canonicalSlug.trim() || work.id) : null;
+  if (!canShareCreatorWork(work, policy.directive)) return null;
+  const publicSlug = policy.directive.visibility === "public" ? policy.directive.canonicalSlug.trim() : "";
+  return creatorWorkHref(publicSlug || work.id);
 }
 
 export function storyEditorHref(workId: string, remix = false): string {

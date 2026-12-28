@@ -1,21 +1,18 @@
 import { flushSync } from "react-dom";
 import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
 import { markedFramingOverviewLayout } from "./studio-stage-framing-export";
-import { selectStageShotFile, stageShotPsdHeight, type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt } from "./studio-stage-shot-file";
+import {
+  creditedStageShotArchivePngs, creditedStageShotArchivePsds, creditedStageShotFile, stageShotFileReceipt, stageShotPsdHeight,
+  type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt,
+} from "./studio-stage-shot-file";
 import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
 
-import {
-  cloneBgCustomModelInstances,
-  type BgCustomModelInstance,
-} from "../workspace/background-3d-model";
+import { cloneBgCustomModelInstances, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { clonePrimitives, type BgPrimitive } from "../studio-background-3d-primitives";
 
-import {
-  applyStudioBg3dViewportAfterTransition,
-  type BgViewportApi,
-} from "./studio-bg3d-camera-application";
+import { applyStudioBg3dViewportAfterTransition, type BgViewportApi } from "./studio-bg3d-camera-application";
 import {
   createStudioBg3dCaptureBackgroundSnapshot,
   studioBg3dCaptureBackgroundRequestFromSnapshot,
@@ -855,13 +852,15 @@ export function createStudioBg3dShotBatchExportRunner(
       }
 
       await assertRecoveryAccess();
-      let file: { blob: Blob; name: string };
+      let file: { blob: Blob; name: string; credit?: string };
       if (ctx.currentSceneFile) {
-        file = selectStageShotFile(ctx.currentSceneFile, images, layeredPsds);
+        file = await creditedStageShotFile(ctx.currentSceneFile, images, layeredPsds, currentDocument);
       } else {
-        const archiveProgress = (completed: number, total: number) =>
-          setShotBatchProgress({ stage: "archive", completed, total, label: "ZIP 패키지 생성" });
-        archiveProgress(0, images.length + layeredPsds.length + contactSheets.length + 1);
+        const creditedImages = await creditedStageShotArchivePngs(images, currentDocument, controller.signal);
+        const creditedContactSheets = await creditedStageShotArchivePngs(contactSheets, currentDocument, controller.signal);
+        const creditedLayeredPsds = await creditedStageShotArchivePsds(layeredPsds, currentDocument, controller.signal);
+        const archiveProgress = (completed: number, total: number) => setShotBatchProgress({ stage: "archive", completed, total, label: "ZIP 패키지 생성" });
+        archiveProgress(0, creditedImages.length + creditedLayeredPsds.length + creditedContactSheets.length + 1);
         const archiveOptions: StudioBg3dShotBatchBuildOptions = {
           signal: controller.signal,
           manifest: {
@@ -871,10 +870,10 @@ export function createStudioBg3dShotBatchExportRunner(
             }),
             skippedArtifacts, psdFallbacks, ...(contactSheetFallback ? { contactSheetFallback } : {}),
           },
-          layeredPsds, contactSheets,
+          layeredPsds: creditedLayeredPsds, contactSheets: creditedContactSheets,
           onProgress: progress => archiveProgress(progress.completedFiles, progress.totalFiles),
         };
-        const archive = await buildStudioBg3dShotBatchArchiveInWorker(images, archiveOptions);
+        const archive = await buildStudioBg3dShotBatchArchiveInWorker(creditedImages, archiveOptions);
         file = { blob: archive, name: ctx.markedFramingExport
           ? `toonstudio-framing-${batchPlan.shots.length}.zip` : "toonstudio-3d-shot-passes.zip" };
       }
@@ -908,9 +907,7 @@ export function createStudioBg3dShotBatchExportRunner(
             mode: recoverySession.mode,
             downloadRequested: true,
             // 캡처 크기는 기기 한도와 컷 비율에 따라 달라진다. 실제로 전달한 파일의 크기만 알린다.
-            ...(ctx.currentSceneFile && images[0] ? { sceneFile: {
-              name: file.name, width: images[0].width, height: images[0].height,
-            } } : {}),
+            ...(ctx.currentSceneFile && images[0] ? { sceneFile: stageShotFileReceipt(file, images[0]) } : {}),
             contactSheet: contactSheets.length ? "included" : contactSheetFallback,
             degradedReason: recoverySession.degradedReason,
           });

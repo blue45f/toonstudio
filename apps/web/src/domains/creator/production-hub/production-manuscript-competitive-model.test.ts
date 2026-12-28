@@ -1,3 +1,4 @@
+import { createProductionWorkflowProfile, validateProductionWorkflowMutation } from "@toonstudio/contracts/production-workflow";
 import { describe, expect, it } from "vitest";
 
 import { episodeScope, type ProductionProjectAggregate, type ProductionTask } from "@toonstudio/contracts/production";
@@ -139,5 +140,41 @@ describe("production manuscript competitive model", () => {
       selectedKeys: new Set(["ep-1:a"]), assignmentId: "new", dueAt: "2026-10-01T00:00:00.000Z", status: "internal-review", idFactory: () => "new-task" });
     expect(updates[0]).toMatchObject({ id: "task", assignmentIds: ["new"], reviewerAssignmentIds: ["reviewer"],
       outputDeliverableIds: ["deliverable"], dependencyTaskIds: ["dependency"], completionCriteria: ["keep"], status: "internal-review" });
+  });
+
+  it("creates new matrix tasks in draft and aligns processKey with workflowProfile steps", () => {
+    const p = process("a", "review-a");
+    const workflowProfile = createProductionWorkflowProfile("p", "solo", "2026-09-24T00:00:00.000Z");
+    const baseAggregate = {
+      projectId: "p",
+      tasks: [],
+      assignments: [],
+      deliverables: [],
+      submissions: [],
+      episodes: [{ id: "ep-1", projectId: "p", episodeId: "ep-1", revision: 1, state: "episode-planning",
+        narrativeRevisionRef: null, visualRevisionRef: null, integratedRevisionRef: null, activeHandoffId: null,
+        openBlockerCount: 0, storyLockApproved: false, thumbnailLockApproved: false, jointProofApproved: false,
+        creditPreflightPassed: false, publicationPreflightPassed: false, updatedAt: "2026-09-24T00:00:00.000Z" }],
+      workflowProfile,
+    } as unknown as ProductionProjectAggregate;
+
+    const updates = buildProductionMatrixTaskUpdates({
+      aggregate: baseAggregate,
+      cells: [{ key: "ep-1:a", episodeId: "ep-1", process: p, task: null, assigneeNames: [] }],
+      selectedKeys: new Set(["ep-1:a"]),
+      idFactory: () => "new-matrix-task",
+      now: "2026-09-24T00:00:00.000Z",
+    });
+
+    expect(updates[0]).toMatchObject({
+      id: "new-matrix-task",
+      processKey: "line-art",
+      status: "draft",
+    });
+    expect(validateProductionWorkflowMutation(
+      baseAggregate,
+      { ...baseAggregate, tasks: [...updates] },
+      "2026-09-24T00:00:00.000Z",
+    )).toEqual([]);
   });
 });

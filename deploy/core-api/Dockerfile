@@ -69,7 +69,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
       /build/crates/*/src \
       /build/crates/*/examples
 
-COPY apps/api/data /build/catalog-data
+COPY data/catalog /build/catalog-data
 COPY crates /build/crates
 RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
     find /build/crates -name '*.rs' -exec touch {} + \
@@ -130,7 +130,7 @@ COPY --chown=node:node deploy/trust /app/deploy/trust
 COPY --chown=node:node --chmod=0755 deploy/core-api/entrypoint.sh /app/deploy/core-api/entrypoint.sh
 COPY --chown=node:node apps/api/package.json /app/apps/api/package.json
 COPY --chown=node:node apps/api/node_modules /app/apps/api/node_modules
-COPY --chown=node:node apps/api/data /app/apps/api/data
+COPY --chown=node:node data/catalog /app/data/catalog
 COPY --chown=node:node apps/api/dist /app/apps/api/dist
 COPY --chown=node:node RELEASE_SHA /app/RELEASE_SHA
 

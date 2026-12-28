@@ -12,6 +12,7 @@ import {
 } from "./studio-command-catalog-base";
 
 import { STUDIO_BRUSH_LABELS } from "./brush/studio-brush-product-model";
+import { CUT_COUNT_TERMS } from "./workspace/studio-cut-count-terms";
 import {
   STUDIO_CSP_FILTER_PLUGIN_COMMANDS,
   STUDIO_CSP_FILTER_PLUGIN_MENU_ROWS_AFTER,
@@ -249,10 +250,12 @@ const CUT_TOOLS_COMMAND: StudioCommandCatalogEntry = {
   id: "insert.cut-tools",
   category: "insert",
   labels: [
-    { locale: "ko", label: "컷 나누기 · 컷 템플릿…", description: "컷 창을 열어 사선 컷을 넣고, 고른 컷을 가로·세로로 나누거나 두 컷을 합치고, 컷 템플릿을 골라요." },
-    { locale: "en", label: "Split cuts · cut layouts…", description: "Open the cut window to add a diagonal pair, split or merge the selected cuts, or pick a cut layout." },
+    { locale: "ko", label: "컷 나누기 · 컷 템플릿…", description: "페이지의 컷 수를 조절하거나, 컷을 나누고 합치거나, 사선 컷과 컷 템플릿을 골라요." },
+    { locale: "en", label: "Split cuts · cut layouts…", description: "Adjust the panel count on this page, split or merge panels, or choose a diagonal pair or layout." },
   ],
   aliases: [
+    ...ours("ko", ...CUT_COUNT_TERMS.ko),
+    ...ours("en", ...CUT_COUNT_TERMS.en),
     ...ours("ko", "컷 분할", "컷 틀", "컷 레이아웃", "컷 배치", "칸 분할", "패널 분할", "패널 레이아웃", "사선 컷", "대각선 컷", "4컷", "네 컷", "컷 합치기", "컷 병합", "칸 합치기", "패널 합치기", "프레임 합치기", "컷 이어 붙이기"),
     ...ours("en", "Split panel", "Panel layout", "Panel template", "Diagonal panel", "Merge cuts", "Merge panels"),
     { vendor: "csp", locale: "ko", term: "컷선 분할" },
@@ -637,4 +640,3 @@ export function studioCommandSurfacesFor(
   for (const origin of entry.origins) surfaces.add(SURFACE_BY_SOURCE[origin.source]);
   return [...surfaces];
 }
-

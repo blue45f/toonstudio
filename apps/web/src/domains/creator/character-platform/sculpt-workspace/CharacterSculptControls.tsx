@@ -249,10 +249,10 @@ export function CharacterRangeControl({
     <div data-character-range={label} className="rounded-xl border border-line/80 bg-card/70 p-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <label htmlFor={rangeId} className="block text-xs font-bold text-fg-2 [word-break:keep-all]">{label}</label>
-          {hint ? <p id={hintId} className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
+          <label htmlFor={rangeId} className="block text-sm font-bold text-fg [word-break:keep-all]">{label}</label>
+          {hint ? <p id={hintId} className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{hint}</p> : null}
         </div>
-        <output htmlFor={rangeId} aria-live="off" className="shrink-0 rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-2">
+        <output htmlFor={rangeId} aria-live="off" className="shrink-0 rounded-md border border-line bg-panel px-1.5 py-0.5 text-sm font-bold tabular-nums text-fg">
           {readout}
         </output>
       </div>
@@ -260,7 +260,7 @@ export function CharacterRangeControl({
         <input
           id={rangeId} type="range" min={spec.min} max={spec.max} step="any" value={shown} disabled={disabled}
           aria-label={label} aria-describedby={description} aria-valuetext={readout}
-          className="h-11 w-full min-w-0 cursor-pointer touch-pan-y accent-accent disabled:cursor-not-allowed disabled:opacity-45"
+          className={cn("h-11 w-full min-w-11 cursor-pointer touch-pan-y rounded-md accent-accent disabled:cursor-not-allowed disabled:opacity-45", STUDIO_FOCUS_RING)}
           onChange={(event) => preview(snapCharacterValue(Number(event.currentTarget.value), spec))}
           onPointerDown={(event) => {
             if (disabled || event.button !== 0 || pointerRef.current !== null) return;
@@ -280,12 +280,12 @@ export function CharacterRangeControl({
         <span aria-hidden title={formatCopy("기본값 {value}", "Default {value}")} className="pointer-events-none absolute bottom-1 h-1.5 w-px -translate-x-1/2 rounded-full bg-fg-3/70" style={{ left: `${markerPercent}%` }} />
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        <label htmlFor={numberId} className="shrink-0 text-xs font-semibold text-fg-3">{bt("값", "Value")}</label>
+        <label htmlFor={numberId} className="shrink-0 text-xs font-semibold text-fg-2">{bt("값", "Value")}</label>
         <input
           id={numberId} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
           value={text ?? formatCharacterNumber(shown, spec.step)} disabled={disabled}
           aria-label={formatCopy("{label} 값 입력", "{label} value input")} aria-invalid={error ? true : undefined} aria-describedby={description}
-          className={cn("min-h-11 w-20 min-w-0 rounded-lg border border-line bg-panel px-2 text-right text-xs font-semibold tabular-nums text-fg", STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
+          className={cn("min-h-11 w-20 min-w-11 rounded-lg border border-line bg-panel px-2 text-right text-sm font-semibold tabular-nums text-fg", STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
           onCompositionStart={() => { composingRef.current = true; }}
           onCompositionEnd={() => { composingRef.current = false; }}
           onChange={(event) => {

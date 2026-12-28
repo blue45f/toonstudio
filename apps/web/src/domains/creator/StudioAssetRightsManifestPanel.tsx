@@ -300,13 +300,16 @@ export function StudioAssetRightsManifestPanel({
   const visibleAssets = result.assets.slice(0, VISIBLE_ASSET_LIMIT);
   const ready = result.readyForPublishPreflight;
   const nonAllowedAssetCount = result.assets.filter((asset) => asset.commercialUse !== "allowed").length;
-  const attentionCount = nonAllowedAssetCount > 0 ? nonAllowedAssetCount : result.manifest.summary.errorCount;
-  const allCommercialAllowed = result.assets.length > 0 && attentionCount === 0;
+  const reviewErrorCount = result.manifest.summary.errorCount;
+  const needsAttention = nonAllowedAssetCount > 0 || reviewErrorCount > 0;
+  const allCommercialAllowed = result.assets.length > 0 && !needsAttention;
   const summaryPillLabel = allCommercialAllowed
     ? `사용 소재 ${result.manifest.summary.assetCount.toLocaleString("ko-KR")}개 · 모두 상업 이용 가능`
-    : result.assets.length === 0 && attentionCount === 0
-      ? "기록된 소재 0개"
-      : `확인 필요한 소재 ${attentionCount.toLocaleString("ko-KR")}개`;
+    : nonAllowedAssetCount > 0
+      ? `확인 필요한 소재 ${nonAllowedAssetCount.toLocaleString("ko-KR")}개`
+      : reviewErrorCount > 0
+        ? `권리 검토 필요 · 오류 ${reviewErrorCount.toLocaleString("ko-KR")}개`
+        : "기록된 소재 0개";
 
   const review = (status: "confirmed" | "rejected") => {
     if (!reviewerReady || disabled || !onAttestationChange) return;
@@ -363,7 +366,7 @@ export function StudioAssetRightsManifestPanel({
                 className={`rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums [word-break:keep-all] ${
                   allCommercialAllowed
                     ? "border-good/35 bg-good/10 text-good"
-                    : attentionCount > 0
+                    : needsAttention
                       ? "border-bad/35 bg-bad/10 text-bad"
                       : "border-line bg-panel text-fg-2"
                 }`}

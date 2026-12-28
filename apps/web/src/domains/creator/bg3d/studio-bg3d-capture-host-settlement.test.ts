@@ -1,5 +1,8 @@
 import { BoxGeometry, Group, Mesh, PerspectiveCamera, Scene } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
+import { captureSoftwareManuscript } from "./studio-bg3d-manuscript-bands";
+import { STUDIO_BG3D_TILE_PROFILE } from "./studio-bg3d-tile-plan";
 import { attachStudioBg3dEditorInsertHost } from "./studio-bg3d-editor-insert-host";
 import { attachStudioBg3dEditorCaptureHost } from "./studio-bg3d-editor-capture-host";
 import { acquireStudioBg3dCaptureAdapterAfterViewTransition, getStudioBg3dCaptureSourceSize, STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1 } from "./studio-bg3d-capture-adapter";
@@ -38,10 +41,10 @@ interface InsertActor {
   readonly linked?: StudioShared3dCharacterSource;
 }
 
-function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
+function fixture(pinned = false, actor?: InsertActor, mobileColor = false, edge = 256) {
   const base = createDefaultStudioBg3dSceneDocument();
   const profile = mobileColor ? "mobile" : "desktop";
-  let document: StudioBg3dSceneDocument = { ...base, output: { ...base.output, exportAspectRatio: 1, exportHeight: 256,
+  let document: StudioBg3dSceneDocument = { ...base, output: { ...base.output, exportAspectRatio: 1, exportHeight: edge,
     line: mobileColor
       ? { ...base.output.line, enabled: false, depthEnabled: false, depthOutlineOnly: false, distanceWidth: null, interiorSuppressionEnabled: false }
       : { ...base.output.line, depthEnabled: false, distanceWidth: { nearPx: 4, farPx: 1, referenceMeters: 20 } },
@@ -66,7 +69,8 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
   const adapter: StudioBg3dCaptureAdapter = { backend: "three-webgl", engineId: "three", engineVersion: "184",
     implementationRevision: "host-settlement-test", graphicsApi: "webgl2", profileId: STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1,
     getSourceSize: () => ({ width: 1600, height: 900 }), capture };
-  disposals.push(installCaptureSubmissionEnvironment(adapter, createStudioBg3dCaptureDocumentEnvironmentFingerprint(document, profile)).dispose);
+  const environment = installCaptureSubmissionEnvironment(adapter, createStudioBg3dCaptureDocumentEnvironmentFingerprint(document, profile));
+  disposals.push(environment.dispose);
   const session = studioBg3dModalOperationCoordinator.beginSession();
   disposals.push(() => { studioBg3dModalOperationCoordinator.endSession(session); });
   const sharedStageSessionScopeKey = `insert-session-${session.epoch}`;
@@ -80,7 +84,7 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
     sharedCharacters: linked ? [linked] : actor ? [{ elementId: "hero", scene: { model: { source: actor.source } } }] : [],
     includeSharedCharactersInCapture: Boolean(actor?.included), sharedStageMutationKind: "connect",
     sharedStageMaterializationKind: "editable-lt-bundle", sharedCharacterStatuses: linked ? { [linked.runtimeKey]: "ready" } : {},
-    deviceQuality: { profile, maxRenderPixels: 65_536 },
+    deviceQuality: { profile, maxRenderPixels: edge ** 2 },
     captureRef: { current: { adapter, camera } }, viewportApiRef: { current: null }, viewportHostRef: { current: null },
     placementSessionRef: { current: { phase: "idle" } }, placementActive: false, insertBlocked: false,
     insertBackgroundIntent: { ok: true }, transparentInsert: false, lineArtPreview: true,
@@ -105,9 +109,9 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
     createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot,
     acquireStudioBg3dCaptureAdapterAfterViewTransition, getStudioBg3dCaptureSourceSize,
     resolveStudioBg3dCaptureFrame, resolveStudioBg3dCaptureFrameCameraSettings, applyStudioBg3dCaptureFrameViewOffset: applyFrame,
-    resolveStudioBg3dLtCaptureSize, STUDIO_BG3D_LT_RENDER_MAX_PIXELS: 65_536, StudioBg3dLtRenderWorkerError,
+    resolveStudioBg3dLtCaptureSize, STUDIO_BG3D_LT_RENDER_MAX_PIXELS: edge ** 2, StudioBg3dLtRenderWorkerError,
     waitForStudioBg3dPaintFrame: async () => undefined,
-    setError: vi.fn(), setIsCapturing, setCaptureBackgroundSnapshot, setLineArtPreview,
+    setError: vi.fn(), setLibrarySaveNotice: vi.fn(), setIsCapturing, setCaptureBackgroundSnapshot, setLineArtPreview,
     encodeStudioBg3dLtLayers: () => ({ layers: [{ role: mobileColor ? "color" : "main-line", pngDataUrl: "layer" }], compositePngDataUrl: "composite" }),
     deriveStudioBg3dVanishingPoints: () => [],
     createStudioBg3dLinkedCharacterCapture: linked ? createStudioBg3dLinkedCharacterCapture : () => undefined,
@@ -120,7 +124,7 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
   attachStudioBg3dEditorCaptureHost(editor);
   const raster = (request: StudioBg3dCaptureRequest): StudioBg3dCapturedRaster => ({ width: request.width, height: request.height,
     rgba: new Uint8Array(request.width * request.height * 4), ...(request.includeDepth ? { depth: new Float32Array(request.width * request.height) } : {}) });
-  return { host, editor, camera, originalProjection, submitted, capture, abortRef, applyFrame, worker, insert, handoff, raster };
+  return { host, editor, camera, originalProjection, submitted, capture, abortRef, applyFrame, worker, insert, handoff, raster, environment };
 }
 
 async function beginPendingInsert(actor?: InsertActor) {
@@ -166,6 +170,23 @@ function mobileColorInsert(actor?: InsertActor) {
     width, height, layers: [{ role: "color" }],
   }));
   return { ...f, handler };
+}
+
+async function visibleViewport(f: ReturnType<typeof fixture>) {
+  const { JSDOM } = await import("jsdom");
+  const { window } = new JSDOM('<canvas width="1600" height="900"></canvas>');
+  const { document } = window;
+  const canvas = document.createElement("canvas"), drawImage = vi.fn();
+  const ctx = { drawImage, fillRect: vi.fn(), getImageData: () => {
+    const data = new Uint8ClampedArray(canvas.width * canvas.height * 4);
+    data.set([92, 61, 33, 255]);
+    return { data };
+  } };
+  Object.defineProperty(canvas, "getContext", { value: () => ctx });
+  const create = vi.spyOn(document, "createElement").mockReturnValueOnce(canvas);
+  disposals.push(() => { create.mockRestore(); window.close(); });
+  Object.assign(f.host.viewportHostRef, { current: document.body });
+  return { live: document.querySelector("canvas"), drawImage };
 }
 
 describe("다시 연 3D 원고 닫기", () => {
@@ -270,15 +291,118 @@ describe("선화 추출을 끈 모바일 컬러 원고", () => {
     expect(readStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey)).toBeNull();
   });
 
+  it("고해상도 두 번째 구간이 실패하면 배경만 있는 원고도 건드리지 않고 카메라와 선택을 돌려준다", async () => {
+    const f = fixture(false, undefined, true, 1536);
+    const { host } = f;
+    const dispose = vi.fn();
+    const band = vi.fn<(request: StudioBg3dCaptureRequest) => Promise<StudioBg3dCapturedRaster>>()
+      .mockImplementationOnce(async request => f.raster(request))
+      .mockRejectedValueOnce(new Error("촬영 중 재질 변경"));
+    host.captureRef.current.adapter.captureSoftwareManuscript = (request, check) =>
+      captureSoftwareManuscript(request, check, () => ({ profile: STUDIO_BG3D_TILE_PROFILE, capture: band, dispose }), () => f.capture(request));
+    host.selectedIdsRef.current.add("desk");
+    await host.handleInsert?.();
+    expect(band).toHaveBeenCalledTimes(2);
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(f.capture).not.toHaveBeenCalled();
+    expect(f.worker).not.toHaveBeenCalled();
+    expect(f.insert).not.toHaveBeenCalled();
+    expect(host.onClose).not.toHaveBeenCalled();
+    expect(host.setError).toHaveBeenLastCalledWith(expect.stringMatching(/원고를 변경하지 않았어요/u));
+    expect(host.captureInFlightRef.current).toBe(false);
+    expect(f.abortRef.current).toBeNull();
+    expect(f.camera.projectionMatrix.equals(f.originalProjection)).toBe(true);
+    expect(Array.from(host.selectedIdsRef.current)).toEqual(["desk"]);
+    expect(host.setIsCapturing.mock.calls).toEqual([[true], [false]]);
+    expect(host.setCaptureBackgroundSnapshot).toHaveBeenLastCalledWith(null);
+  });
+
   it.each([undefined, { source: "bundled", included: false }] as const)("배경만 출력하면 기존 대체 경로를 유지한다 (%j)", async actor => {
     const f = mobileColorInsert(actor);
+    const { live, drawImage } = await visibleViewport(f);
     await f.handler();
     expect(f.capture).toHaveBeenCalledOnce();
     expect(f.capture.mock.calls[0]?.[0].manuscriptCastInk).toBeUndefined();
+    expect(drawImage).toHaveBeenCalledWith(live, 350, 0, 900, 900, 0, 0, 256, 256);
     expect(f.worker).toHaveBeenCalledOnce();
+    expect(f.worker.mock.calls[0]?.[0].rgba[0]).toBe(92);
     expect(f.insert).toHaveBeenCalledOnce();
     expect(f.host.setError).not.toHaveBeenCalled();
   });
+
+  it("실제 뷰포트가 없으면 읽기 실패를 임시 그림으로 채우지 않는다", async () => {
+    const f = mobileColorInsert();
+    await f.handler();
+    expect(f.worker).not.toHaveBeenCalled();
+    expect(f.insert).not.toHaveBeenCalled();
+    expect(f.host.onClose).not.toHaveBeenCalled();
+    expect(f.host.setError).toHaveBeenCalledOnce();
+  });
+
+  it("대체 화면을 레이어로 변환하는 중 환경이 바뀌면 같은 설정이어도 원고에 적용하지 않는다", async () => {
+    const f = mobileColorInsert();
+    const { drawImage } = await visibleViewport(f);
+    f.worker.mockImplementationOnce(({ width, height }: StudioBg3dCapturedRaster) => {
+      disposals.push(f.environment.publish().dispose);
+      return { width, height, layers: [{ role: "color" }] };
+    });
+    await f.handler();
+    expect(drawImage).toHaveBeenCalledOnce();
+    expect(f.insert).not.toHaveBeenCalled();
+    expect(f.host.onClose).not.toHaveBeenCalled();
+    expect(f.host.setError).toHaveBeenLastCalledWith(expect.stringMatching(/배경과 조명/u));
+  });
+
+  it.each(["환경 준비 실패", "크롭 변경", "투영 변경"] as const)(
+    "환경 대기 중 %s 발생 시 제출과 대체를 막고 같은 창에서 재시도할 수 있다", async change => {
+      const f = fixture(false, undefined, true, 1536);
+      const { host, camera } = f;
+      const { drawImage } = await visibleViewport(f);
+      const ready = deferredCapture<boolean>();
+      disposals.push(f.environment.publish(ready.promise).dispose);
+      const software = vi.fn(async (request: StudioBg3dCaptureRequest) => f.raster(request));
+      host.captureRef.current.adapter.captureSoftwareManuscript = software;
+      host.selectedIdsRef.current.add("desk");
+      const draft = saveStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey, { document: host.sceneBaseDocument });
+      f.worker.mockImplementation(({ width, height }: StudioBg3dCapturedRaster) => ({ width, height, layers: [{ role: "color" }] }));
+      vi.useFakeTimers();
+      const job = host.handleInsert?.();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(camera.view?.enabled).toBe(true);
+      expect(software).not.toHaveBeenCalled();
+      if (change === "크롭 변경") {
+        camera.aspect = 4 / 3;
+        camera.clearViewOffset();
+        host.captureRef.current.adapter.getSourceSize = () => ({ width: 1200, height: 900 });
+      }
+      if (change === "투영 변경") camera.projectionMatrix.elements[0] = 3;
+      const previous = change === "환경 준비 실패" ? f.originalProjection : camera.projectionMatrix.clone();
+      ready.resolve(change !== "환경 준비 실패");
+      await job;
+      expect(f.capture).not.toHaveBeenCalled();
+      expect(software).not.toHaveBeenCalled();
+      expect(drawImage).not.toHaveBeenCalled();
+      expect(f.worker).not.toHaveBeenCalled();
+      expect(f.insert).not.toHaveBeenCalled();
+      expect(host.onClose).not.toHaveBeenCalled();
+      expect(host.setError).toHaveBeenLastCalledWith(expect.stringMatching(change === "환경 준비 실패" ? /배경과 조명/u : /구도/u));
+      expect(camera.projectionMatrix.equals(previous)).toBe(true);
+      expect(host.captureInFlightRef.current).toBe(false);
+      expect(f.abortRef.current).toBeNull();
+      expect(host.setLineArtPreview).toHaveBeenLastCalledWith(true);
+      expect([...host.selectedIdsRef.current]).toEqual(["desk"]);
+      expect(readStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey)).toBe(draft);
+
+      if (change === "투영 변경") camera.clearViewOffset();
+      disposals.push(f.environment.publish().dispose);
+      await host.handleInsert?.();
+      expect(software).toHaveBeenCalledOnce();
+      expect(camera.view?.enabled).toBe(false);
+      expect(f.insert).toHaveBeenCalledOnce();
+      expect(host.onClose).toHaveBeenCalledOnce();
+      expect(readStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey)).toBeNull();
+    },
+  );
 });
 
 it("원고 밖 인물을 확인할 때 취소하면 컷을 건드리지 않고 재시도에서만 같은 배치를 저장한다", async () => {
@@ -336,6 +460,52 @@ it("원고 밖 인물을 확인할 때 취소하면 컷을 건드리지 않고 �
 });
 
 describe("원고 삽입 응답의 편집 세션 소유권", () => {
+  it("직접 중단한 촬영도 제출이 끝난 뒤 잠금을 풀고, 선택과 원고를 유지한다", async () => {
+    vi.useFakeTimers();
+    const f = fixture(false);
+    const { host, abortRef, camera, originalProjection } = f;
+    host.selectedIdsRef.current.add("desk");
+    const job = host.handleInsert?.();
+    await vi.advanceTimersByTimeAsync(0);
+    const task = abortRef.current;
+    if (!(task instanceof StudioBg3dInsertTask)) throw new Error("촬영 중인 삽입 요청이 없어요.");
+    expect(task.read()).toBe("capturing");
+    task.cancel();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(task.read()).toBe("cancelling");
+    expect(host.captureInFlightRef.current).toBe(true);
+    expect(host.setIsCapturing).not.toHaveBeenCalledWith(false);
+    expect(host.setLibrarySaveNotice).not.toHaveBeenCalled();
+    const request = f.capture.mock.calls[0]?.[0];
+    if (!request) throw new Error("캡처 요청이 없어요.");
+    f.submitted.resolve(f.raster(request));
+    await job;
+    expect(host.captureInFlightRef.current).toBe(false);
+    expect(abortRef.current).toBeNull();
+    expect(host.setIsCapturing.mock.calls).toEqual([[true], [false]]);
+    expect(host.setLibrarySaveNotice).toHaveBeenCalledWith(expect.stringMatching(/원고 넣기를 취소/u));
+    expect(host.setError).not.toHaveBeenCalled();
+    expect(Array.from(host.selectedIdsRef.current)).toEqual(["desk"]);
+    expect(camera.projectionMatrix.equals(originalProjection)).toBe(true);
+    expect(f.worker).not.toHaveBeenCalled();
+    expect(f.insert).not.toHaveBeenCalled();
+    expect(host.onClose).not.toHaveBeenCalled();
+  });
+
+  it("원고에 넘긴 뒤의 늦은 취소를 무시하고 실제 수락 여부를 기다린다", async () => {
+    const f = await beginPendingInsert();
+    const task = f.abortRef.current;
+    if (!(task instanceof StudioBg3dInsertTask)) throw new Error("삽입 요청이 없어요.");
+    expect(task.read()).toBe("applying");
+    task.cancel();
+    expect(task.signal.aborted).toBe(false);
+    expect(f.host.onClose).not.toHaveBeenCalled();
+    f.response.resolve(true);
+    await f.job;
+    expect(f.host.onClose).toHaveBeenCalledOnce();
+    expect(f.host.setLibrarySaveNotice).not.toHaveBeenCalled();
+  });
+
   it.each(["성공", "거절", "예외"] as const)("이전 창의 늦은 %s 응답이 같은 원고에서 진행 중인 다음 삽입에 영향을 주지 않는다", async outcome => {
     const f = await beginPendingInsert();
     const { host, scope } = f;

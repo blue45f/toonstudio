@@ -462,8 +462,9 @@ export function syncStoryboardWithManuscript(input: StoryboardManuscriptSyncInpu
     const baseCutId = base?.cutId ?? manu.cutId;
     const storyMovedCut = story.cutId !== baseCutId;
     const manuMovedCut = manu.cutId !== baseCutId;
-    let resolvedCutId = story.cutId;
-    let resolvedCutOrderIndex = story.cutOrderIndex;
+    const manuscriptOnlyCutMove = manuMovedCut && !storyMovedCut;
+    let resolvedCutId = manuscriptOnlyCutMove ? manu.cutId : story.cutId;
+    let resolvedCutOrderIndex = manuscriptOnlyCutMove ? manu.cutOrderIndex : story.cutOrderIndex;
 
     if (storyMovedCut && manuMovedCut && story.cutId !== manu.cutId) {
       hadAnchorConflict = true;
@@ -477,7 +478,7 @@ export function syncStoryboardWithManuscript(input: StoryboardManuscriptSyncInpu
     const resolvedSize: SyncSize2D = shouldResize ? { widthPx: estimatedBox.recommendedWidthPx, heightPx: estimatedBox.recommendedHeightPx } : manu.size;
     const prevArea = Math.max(1, manu.size.widthPx * manu.size.heightPx);
     const overflowWarning = resolvedSize.widthPx > cutSafeWidthPx || resolvedSize.widthPx * resolvedSize.heightPx > prevArea * 1.45;
-    const cutOrderChanged = base !== undefined && resolvedCutOrderIndex !== base.cutOrderIndex;
+    const cutOrderChanged = !manuscriptOnlyCutMove && base !== undefined && resolvedCutOrderIndex !== base.cutOrderIndex;
     const readingOrderChanged = base !== undefined && story.readingOrderIndex !== base.readingOrderIndex;
 
     let syncStatus: AnchorSyncStatus = "unchanged";

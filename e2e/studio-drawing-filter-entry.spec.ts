@@ -16,12 +16,20 @@ const singleFilters = STUDIO_FILTER_DIALOG_CATALOG.map(({ kind }) => kind);
 async function downloadCurrentArtwork(page: Page, pngPath?: string, scale?: 1 | 2) {
   const panel = await openStudioExportPanel(page);
   if (scale) {
+    const manual = panel.locator('details[data-studio-export-manual="true"]');
     const sizeOptions = panel.locator('[data-studio-export-resolution="true"]');
-    const summary = sizeOptions.locator(":scope > summary");
-    await expect(summary).toContainText("이미지 크기 변경");
-    if (await sizeOptions.getAttribute("open") === null) await summary.press("Enter");
-    await sizeOptions.getByRole("button", { name: `${scale}×`, exact: true }).press("Enter");
-    await expect(summary).toContainText(`${scale}×`);
+    if (await manual.count() > 0) {
+      const summary = manual.locator(":scope > summary");
+      if (await manual.getAttribute("open") === null) await summary.press("Enter");
+      await sizeOptions.getByRole("button", { name: `${scale}×`, exact: true }).press("Enter");
+      await expect(summary).toContainText(`${scale}×`);
+    } else {
+      const summary = sizeOptions.locator(":scope > summary");
+      await expect(summary).toContainText("이미지 크기 변경");
+      if (await sizeOptions.getAttribute("open") === null) await summary.press("Enter");
+      await sizeOptions.getByRole("button", { name: `${scale}×`, exact: true }).press("Enter");
+      await expect(summary).toContainText(`${scale}×`);
+    }
   }
   const download = page.waitForEvent("download");
   await panel.getByRole("button", { name: "PNG로 내려받기", exact: true }).click();

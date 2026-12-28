@@ -132,7 +132,8 @@ function infrastructureProviders(
       billingBoundary: provider.billingBoundary,
       applicationHardCapRatio: provider.applicationHardCapRatio,
       trafficWeight: provider.trafficWeight,
-      enabled: enabledShardIds.has(shardId),
+      enabled: enabledShardIds.has(shardId)
+        && provider.lifecycleState !== "retired-forbidden",
     } satisfies InfrastructureProviderPolicy] as const;
   }));
 }
@@ -230,7 +231,8 @@ export class FederatedDataPlaneRouter {
     }
 
     const enabledCandidates = route.candidates.filter((shardId) =>
-      this.enabledShardIds.has(shardId));
+      this.enabledShardIds.has(shardId)
+      && this.providers.get(shardId)?.enabled === true);
     let values: readonly (FederatedDataPlaneQuotaSnapshot | null)[];
     try {
       values = await Promise.all(enabledCandidates.map((shardId) =>

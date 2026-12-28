@@ -10,6 +10,7 @@ import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-scene-document";
 import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import type { StageFormation } from "./studio-stage-formation";
+import { loadStageDrawing } from "./studio-stage-recast.test-fixture";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -61,6 +62,52 @@ function arrangeStep(h: StudioBg3dSceneAssistantHost) {
 }
 
 describe("장면 도우미에서 캐릭터 배치", () => {
+  it("두 인물을 함께 옮기다가 먼저 고른 한 명의 편집으로 돌아온다", () => {
+    const people = [
+      { id: "lead", modelId: "figure", name: "포즈 인형" },
+      { id: "partner", modelId: "other", name: "상대 인형" },
+    ];
+    const select = vi.fn(), selectOne = vi.fn();
+    const h = arrangeHost({
+      customModels: people, selectedCustomModel: people[1], selectedIds: new Set(["partner"]),
+      genericModelClassifications: new Map(people.map(person => [person.modelId, "character"])),
+      setSelectedIds: select, selectSceneEntity: selectOne, nudgeSceneSelection: vi.fn(),
+    });
+    const view = render(arrangeStep(h));
+    fireEvent.click(screen.getByRole("button", { name: "둘 함께 선택" }));
+    expect(select.mock.calls).toHaveLength(1);
+    expect([...select.mock.calls[0][0]]).toEqual(["partner", "lead"]);
+    const together = { ...h, selectedCustomModel: null, selectedIds: new Set(["partner", "lead"]) };
+    view.rerender(<SceneAssistantArrangeStep h={together} selectedCount={2} objectCount={2}
+      placementActive={false} busy={false} onReturnToChoose={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: /2개 함께 조정/u })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "한 명만 선택" }));
+    expect(selectOne).toHaveBeenCalledWith("partner", false);
+    for (const change of [{ locked: true }, { parentId: "prop" }, { visible: false }]) {
+      view.rerender(arrangeStep({ ...h, customModels: [{ ...people[0], ...change }, people[1]] }));
+      expect(screen.queryByRole("button", { name: "둘 함께 선택" })).toBeNull();
+    }
+    view.rerender(arrangeStep({ ...h, customModels: [...people, { ...people[0], id: "third" }] }));
+    expect(screen.queryByRole("button", { name: "둘 함께 선택" })).toBeNull();
+    expect(screen.getByRole("button", { name: "여러 개 선택" })).toBeTruthy();
+  });
+
+  it("간편 편집에서 뼈가 없는 인형의 원본이 준비되면 선택한 자리에 배역을 입힌다", async () => {
+    const { selection, model } = await loadStageDrawing();
+    const h = arrangeHost({ ...selection, selectedModelJoints: [], customModels: [model] });
+    const waiting = { ...h, selectedModelCacheEntry: null };
+    const recast = vi.fn();
+    const step = (host: StudioBg3dSceneAssistantHost) => <SceneAssistantArrangeStep h={host} selectedCount={1} objectCount={1}
+      placementActive={false} busy={false} onRecast={recast} onReturnToChoose={vi.fn()} />;
+    const view = render(step(waiting));
+    expect(screen.queryByRole("button", { name: "배역 입히기" })).toBeNull();
+    expect(readAssistantHostSnapshot(h)).not.toBe(readAssistantHostSnapshot(waiting));
+    view.rerender(step(h));
+    fireEvent.click(screen.getByRole("button", { name: "배역 입히기" }));
+    fireEvent.click(screen.getByRole("button", { name: /배역 입히기 서윤/u }));
+    expect(recast).toHaveBeenCalledExactlyOnceWith([{ entry: expect.objectContaining({ labelKo: "서윤" }), replaceActorId: model.id }]);
+  });
+
   it("간편 편집에서도 실제 표정만 제공하고 장면 복원과 인물 교체를 따라간다", () => {
     const model = { id: "lead", modelId: "actor", name: "주연" };
     const update = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCustomModelMorph"]>>(() => true);
@@ -120,6 +167,7 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(buttons.map(el => el.textContent)).toEqual(["평온·기본", "밝은 미소", "단호하게", "시무룩"]);
     expect(photos().map(img => img.getAttribute("src"))).toEqual(Array(4).fill("/assets/3d/webtoon-scenes/expressions/sian.webp"));
     expect(photos().map(img => Number.parseInt(img.style.left))).toEqual([0, -100, -200, -300]);
+    expect(within(panel()).getByTestId("unified-expr-slider-mouth").getAttribute("step")).toBe("0.01");
     fireEvent.error(photos()[2]);
     expect(photos()).toHaveLength(0);
     expect(within(panel()).getByRole("button", { name: "단호하게" }).hasAttribute("disabled")).toBe(false);
@@ -333,6 +381,7 @@ describe("장면 도우미에서 캐릭터 배치", () => {
       objectCount={2} placementActive={false} busy={false} onReturnToChoose={vi.fn()} />;
     rerender(view(selected));
     expect(picker).toHaveProperty("value", ":linked:lead");
+    expect(screen.getByRole("heading", { name: "루미 · 원고 인물 조정" })).toBeTruthy();
     expect(readAssistantHostSnapshot(h)).not.toBe(readAssistantHostSnapshot(selected));
     fireEvent.click(screen.getByRole("button", { name: "가로 +10 cm" }));
     expect(commit).toHaveBeenCalledWith({
@@ -384,6 +433,7 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     });
     const view = render(arrangeStep(h));
     const select = within(screen.getByRole("combobox", { name: "장면에서 편집할 물체" }));
+    expect(screen.getByRole("heading", { name: "2. 의자 조정" })).toBeTruthy();
     expect(select.getByRole("option", { name: "2. 의자" })).toHaveProperty("value", "left");
     expect(select.getByRole("option", { name: "3. 의자" })).toHaveProperty("value", "right");
     expect(select.queryByRole("option", { name: "물통" })).toBeNull();
@@ -401,11 +451,41 @@ describe("장면 도우미에서 캐릭터 배치", () => {
       placementActive={false} busy={false} onReturnToChoose={vi.fn()} />);
     expect(right.getAttribute("aria-checked")).toBe("true");
     expect(select.getByRole("option", { name: "2개 선택" })).toHaveProperty("selected", true);
+    expect(screen.getByRole("heading", { name: /2개 함께 조정.*2\. 의자 · 3\. 의자/u })).toBeTruthy();
+    expect(view.container.querySelector("[data-stage-selection-position]")).toBeNull();
     fireEvent.click(left);
     expect(choose.mock.calls).toEqual([["right", true], ["left", true]]);
     fireEvent.click(screen.getByRole("button", { name: "선택 해제" }));
     expect(clear).toHaveBeenCalledWith(new Set());
     expect(h.deleteSelected).not.toHaveBeenCalled();
+  });
+
+  it("조정 제목과 좌표가 선택을 따라가고 숨김·부모 좌표는 장면 위치로 표시하지 않는다", () => {
+    const name = "창가의 긴 이름$&" + "노트북".repeat(30);
+    const show = (id: string, x: number, hidden = false) => arrangeStep(arrangeHost({
+      selectSceneEntity: vi.fn(), selectedIds: new Set([id]), setSelectedIds: vi.fn(),
+      customModels: [
+        { ...desk, name: "책상", position: [0, 0, 0] },
+        { id: "laptop", name, position: [x, 0, 0.13], visible: !hidden },
+        { id: "attached", name: "컵", parentId: desk.id, position: [0.5, 0, 0.9] },
+      ],
+    }));
+    const view = render(show("laptop", -0.04));
+    const readout = () => view.container.querySelector("[data-stage-selection-position]");
+    const picker = screen.getByRole("combobox", { name: "장면에서 편집할 물체" });
+    expect(screen.getByRole("heading", { name: name + " 조정" })).toBeTruthy();
+    expect(readout()?.textContent).toContain("가로 -4 cm");
+    expect(readout()?.textContent).toContain("깊이 13 cm");
+    picker.focus();
+    view.rerender(show("laptop", -0.14));
+    expect(document.activeElement).toBe(picker);
+    expect(readout()?.textContent).toContain("가로 -14 cm");
+    view.rerender(show("laptop", 0, true));
+    expect(readout()).toBeNull();
+    expect(screen.queryByRole("heading", { name: name + " 조정" })).toBeNull();
+    view.rerender(show("attached", 0));
+    expect(screen.getByRole("heading", { name: "컵 조정" })).toBeTruthy();
+    expect(readout()).toBeNull();
   });
 
   it("물체가 숨겨지거나 부모가 잠기면 현재 선택을 일부만 삭제하거나 복제하지 않는다", () => {

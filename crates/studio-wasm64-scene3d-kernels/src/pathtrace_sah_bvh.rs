@@ -64,7 +64,6 @@ impl NodeBounds4 {
         }
     }
 
-    #[inline(always)]
     fn add(&mut self, td: &TriPrecomp) {
         let c = Vec4f::new(td.c[0], td.c[1], td.c[2], 0.0);
         self.bmin = self.bmin.pmin(td.bmin);
@@ -74,7 +73,7 @@ impl NodeBounds4 {
     }
 
     /// 역순 누적 시 `-0.0`/`+0.0` 동점 가능성만 배제해 전방 순회와 100% 비트 동등을 보장한다.
-    #[inline(always)]
+    #[inline(never)]
     fn has_no_zero(self) -> bool {
         let a = self.bmin.to_xyz();
         let b = self.bmax.to_xyz();
@@ -95,15 +94,49 @@ impl NodeBounds4 {
     }
 }
 
+#[derive(Clone, Copy)]
 struct BuildTask {
-    node: usize,
-    start: usize,
-    end: usize,
+    node: u32,
+    start: u32,
+    end: u32,
     depth: u32,
-    precomp: Option<NodeBounds4>,
+    precomp: NodeBounds4,
 }
 
-#[inline(always)]
+const BVH_STACK_CAP: usize = 32;
+
+#[inline(never)]
+fn scan_sah_bins(
+    boxes: &[BinBox; PATHTRACE_BVH_BINS],
+    cnts: &[i32; PATHTRACE_BVH_BINS],
+    reverse: bool,
+    out_area: &mut [f64; PATHTRACE_BVH_BINS],
+    out_count: &mut [i32; PATHTRACE_BVH_BINS],
+) {
+    let empty_bin = BinBox::empty();
+    let (mut amin, mut amax, mut acc) = (empty_bin.bmin, empty_bin.bmax, 0i32);
+    for step in 0..PATHTRACE_BVH_BINS {
+        let bi = if reverse {
+            PATHTRACE_BVH_BINS - 1 - step
+        } else {
+            step
+        };
+        let c = cnts[bi];
+        if c > 0 {
+            amin = amin.pmin(boxes[bi].bmin);
+            amax = amax.pmax(boxes[bi].bmax);
+            acc += c;
+        }
+        out_count[bi] = acc;
+        out_area[bi] = if acc > 0 {
+            surface_area(amin.to_xyz(), amax.to_xyz())
+        } else {
+            0.0
+        };
+    }
+}
+
+#[inline(never)]
 fn surface_area(lo: [f32; 3], hi: [f32; 3]) -> f64 {
     let dx = f64::from(hi[0]) - f64::from(lo[0]);
     let dy = f64::from(hi[1]) - f64::from(lo[1]);
@@ -247,14 +280,23 @@ pub fn build_pathtrace_sah_bvh(
 
     let mut node_count = 1usize;
     let mut max_depth = 0u32;
-    let mut stack: Vec<BuildTask> = Vec::with_capacity(64);
-    stack.push(BuildTask {
+    // 최대 깊이 30 이진 트리 DFS 스택은 31개를 넘지 않으므로 단일 `[BuildTask; 32]` + 비트마스크로 바운드 체크·`Option` 태그를 1회로 축약한다.
+    let mut stack = [BuildTask {
         node: 0,
         start: 0,
-        end: tri_count,
+        end: 0,
         depth: 0,
-        precomp: Some(root_bounds),
-    });
+        precomp: NodeBounds4::empty(),
+    }; BVH_STACK_CAP];
+    stack[0] = BuildTask {
+        node: 0,
+        start: 0,
+        end: tri_count as u32,
+        depth: 0,
+        precomp: root_bounds,
+    };
+    let mut stack_has_precomp = 1u32;
+    let mut stack_len = 1usize;
 
     let empty_bin = BinBox::empty();
     let mut bin_box = [[empty_bin; PATHTRACE_BVH_BINS]; 3];
@@ -264,27 +306,26 @@ pub fn build_pathtrace_sah_bvh(
     let mut suffix_area = [0.0_f64; PATHTRACE_BVH_BINS];
     let mut suffix_count = [0i32; PATHTRACE_BVH_BINS];
 
-    while let Some(BuildTask {
-        node,
-        start,
-        end,
-        depth,
-        precomp,
-    }) = stack.pop()
-    {
+    while stack_len > 0 {
+        stack_len -= 1;
+        let task = stack[stack_len];
+        let node = task.node as usize;
+        let start = task.start as usize;
+        let end = task.end as usize;
+        let depth = task.depth;
+        let has_precomp = (stack_has_precomp & (1u32 << stack_len)) != 0;
         if depth > max_depth {
             max_depth = depth;
         }
         let count = end - start;
-        let nb4 = match precomp {
-            Some(b) => b,
-            None => {
-                let mut b = NodeBounds4::empty();
-                for td in &tri_data[start..end] {
-                    b.add(td);
-                }
-                b
+        let nb4 = if has_precomp {
+            task.precomp
+        } else {
+            let mut b = NodeBounds4::empty();
+            for td in &tri_data[start..end] {
+                b.add(td);
             }
+            b
         };
 
         let n_lo = nb4.bmin.to_xyz();
@@ -367,37 +408,8 @@ pub fn build_pathtrace_sah_bvh(
                     continue;
                 }
                 let (boxes, cnts) = (&bin_box[axis], &bin_cnt[axis]);
-                let (mut amin, mut amax, mut acc) = (empty_bin.bmin, empty_bin.bmax, 0i32);
-                for bi in 0..PATHTRACE_BVH_BINS {
-                    let c = cnts[bi];
-                    if c > 0 {
-                        amin = amin.pmin(boxes[bi].bmin);
-                        amax = amax.pmax(boxes[bi].bmax);
-                        acc += c;
-                    }
-                    prefix_count[bi] = acc;
-                    prefix_area[bi] = if acc > 0 {
-                        surface_area(amin.to_xyz(), amax.to_xyz())
-                    } else {
-                        0.0
-                    };
-                }
-
-                let (mut amin, mut amax, mut acc) = (empty_bin.bmin, empty_bin.bmax, 0i32);
-                for bi in (0..PATHTRACE_BVH_BINS).rev() {
-                    let c = cnts[bi];
-                    if c > 0 {
-                        amin = amin.pmin(boxes[bi].bmin);
-                        amax = amax.pmax(boxes[bi].bmax);
-                        acc += c;
-                    }
-                    suffix_count[bi] = acc;
-                    suffix_area[bi] = if acc > 0 {
-                        surface_area(amin.to_xyz(), amax.to_xyz())
-                    } else {
-                        0.0
-                    };
-                }
+                scan_sah_bins(boxes, cnts, false, &mut prefix_area, &mut prefix_count);
+                scan_sah_bins(boxes, cnts, true, &mut suffix_area, &mut suffix_count);
 
                 for bi in 0..(PATHTRACE_BVH_BINS - 1) {
                     let (lc, rc) = (prefix_count[bi], suffix_count[bi + 1]);
@@ -472,20 +484,42 @@ pub fn build_pathtrace_sah_bvh(
         node_count += 2;
         out_node_meta[node * 2] = left as u32;
         out_node_meta[node * 2 + 1] = 0;
-        stack.push(BuildTask {
-            node: left + 1,
-            start: mid,
-            end,
-            depth: depth + 1,
-            precomp: right_precomp,
-        });
-        stack.push(BuildTask {
-            node: left,
-            start,
-            end: mid,
-            depth: depth + 1,
-            precomp: left_precomp,
-        });
+        let next_depth = depth + 1;
+        let r_slot = stack_len;
+        let (r_precomp, r_has) = match right_precomp {
+            Some(rb) => (rb, true),
+            None => (NodeBounds4::empty(), false),
+        };
+        stack[r_slot] = BuildTask {
+            node: (left + 1) as u32,
+            start: mid as u32,
+            end: end as u32,
+            depth: next_depth,
+            precomp: r_precomp,
+        };
+        if r_has {
+            stack_has_precomp |= 1u32 << r_slot;
+        } else {
+            stack_has_precomp &= !(1u32 << r_slot);
+        }
+        let l_slot = r_slot + 1;
+        let (l_precomp, l_has) = match left_precomp {
+            Some(lb) => (lb, true),
+            None => (NodeBounds4::empty(), false),
+        };
+        stack[l_slot] = BuildTask {
+            node: left as u32,
+            start: start as u32,
+            end: mid as u32,
+            depth: next_depth,
+            precomp: l_precomp,
+        };
+        if l_has {
+            stack_has_precomp |= 1u32 << l_slot;
+        } else {
+            stack_has_precomp &= !(1u32 << l_slot);
+        }
+        stack_len = l_slot + 1;
     }
 
     for i in 0..tri_count {

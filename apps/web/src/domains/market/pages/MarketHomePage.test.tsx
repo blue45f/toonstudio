@@ -105,13 +105,27 @@ describe("MarketHomePage", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" }));
   });
 
-  it("첫 화면은 제목·돋보기·종류 그림 여섯 장이고, 나머지 길은 거르기와 더보기에 있다", () => {
+  it("첫 화면은 단일 주 CTA·3개 이하 추천 시각 카드·투명 순위 안내를 먼저 보이고, 종류 벽과 보조 필터는 접힌 <details>에 둔다", () => {
     useResources.mockReturnValue(marketPage());
     const { container } = render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
 
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading.textContent).toBe("소재 마켓");
     const search = screen.getByRole("searchbox", { name: "찾고 싶은 소재" });
+    const primaryCta = screen.getByTestId("market-primary-cta");
+    expect(primaryCta.getAttribute("href")).toBe("/market/browse");
+    expect(screen.getByTestId("market-ranking-transparency-note").textContent).toContain("스폰서 순위 개입 없음");
+
+    const featured = screen.getByTestId("market-featured-cards");
+    expect(featured.querySelectorAll(":scope > li").length).toBeLessThanOrEqual(3);
+    expect(featured.querySelectorAll(":scope > li")).toHaveLength(3);
+
+    const categoriesDisclosure = screen.getByTestId("market-categories-disclosure") as HTMLDetailsElement;
+    expect(categoriesDisclosure.open).toBe(false);
+    const policyDisclosure = screen.getByTestId("market-filters-and-policy-disclosure") as HTMLDetailsElement;
+    expect(policyDisclosure.open).toBe(false);
+    expect(container.querySelector("details details")).toBeNull();
+
     const kinds = within(screen.getByRole("navigation", { name: "소재 종류" })).getAllByRole("link");
     expect(kinds.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["브러시", "/market/browse?kind=brush"],
@@ -131,12 +145,13 @@ describe("MarketHomePage", () => {
       ["/brand/ink-tide/tools/balloon.webp", ""],
       ["/brand/ink-tide/formats/stage.webp", ""],
     ]);
-    // 종류마다 그림 한 장. 이름은 그림 아래 이름표가 읽는다.
     expect(container.querySelectorAll(".market-kind-tiles .picture-tile__art")).toHaveLength(7);
+
     const recent = screen.getByRole("heading", { name: "최근" });
     expect(heading.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(search.compareDocumentPosition(kinds[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(kinds[5]!.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.compareDocumentPosition(primaryCta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(primaryCta.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(recent.compareDocumentPosition(categoriesDisclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("link", { name: "모두" }).getAttribute("href")).toBe("/market/browse");
     // 같은 곳으로 가는 두 번째 문·탭 줄·접힌 띠는 첫 화면에 없다.
     expect(screen.queryByRole("navigation", { name: "마켓 작업 선택" })).toBeNull();
@@ -190,7 +205,7 @@ describe("MarketHomePage", () => {
     expect(next.getByRole("link", { name: "복식·소품·배경 레퍼런스 찾기" }).getAttribute("href")).toBe("/research/assets");
   });
 
-  it("announces recent-resource skeleton loading", () => {
+  it("announces warm atelier drawer loading without cold gray skeleton boxes", () => {
     useResources.mockReturnValue(marketPage({ loading: true }));
 
     const { container } = render(
@@ -199,9 +214,16 @@ describe("MarketHomePage", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("status").textContent).toContain("최근 공유된 마켓 리소스");
-    expect(container.querySelector("ul[aria-busy='true']")).toBeTruthy();
-    expect(container.querySelectorAll("li[aria-hidden='true']")).toHaveLength(8);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("최근 공유된 마켓 리소스");
+    expect(status.getAttribute("aria-busy")).toBe("true");
+    expect(container.querySelector(".skeleton")).toBeNull();
+    const image = status.querySelector("img");
+    expect(image?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-market.webp");
+    expect(image?.getAttribute("width")).toBe("1280");
+    expect(image?.getAttribute("height")).toBe("720");
+    expect(within(status).getByRole("link", { name: "무료 소재 쓰기" }).getAttribute("href"))
+      .toBe("/studio/assets?view=essentials");
   });
 
   it("links the share CTA directly to the open Studio community share view", () => {
@@ -260,7 +282,8 @@ describe("MarketHomePage", () => {
   });
 
   it("shows the fatal recovery state only when no cached cards are available", () => {
-    useResources.mockReturnValue(marketPage({ error: "offline" }));
+    const reload = vi.fn();
+    useResources.mockReturnValue(marketPage({ error: "offline", reload }));
 
     render(
       <MemoryRouter>
@@ -269,16 +292,23 @@ describe("MarketHomePage", () => {
     );
 
     expect(screen.queryByTestId("resource-cached-resource")).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("최근 공유 리소스를 불러올 수 없어요");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("최근 공유 리소스를 불러올 수 없어요");
+    expect(alert.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-market.webp");
+    fireEvent.click(within(alert).getByRole("button", { name: "다시 시도" }));
+    expect(reload).toHaveBeenCalledOnce();
   });
 });
 
 
-it("빈 공개 마켓에서 가입 없는 기본 소재로 이동할 수 있다", () => {
+it("빈 공개 마켓에서 따뜻한 소재 서랍 삽화와 가입 없는 기본 소재 경로를 보여 준다", () => {
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
+  const empty = screen.getByTestId("market-home-empty");
+  expect(empty.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-market.webp");
   expect(screen.getByRole("link", { name: "무료 소재 쓰기" }).getAttribute("href"))
     .toBe("/studio/assets?view=essentials");
+  expect(screen.getByTestId("market-ranking-transparency-note").textContent).toContain("스폰서 순위 개입 없음");
 });
 
 it("사용권 안내는 접어 두되 네 가지 사용권 링크를 그대로 둔다", () => {
@@ -289,14 +319,26 @@ it("사용권 안내는 접어 두되 네 가지 사용권 링크를 그대로 �
   expect(within(guide).getAllByRole("link", { name: /사용권 전문 보기/ })).toHaveLength(4);
 });
 
-it("최근 공유는 휴대폰에서 처음 6개만 보이고 '더 보기'로 나머지를 펼친다", () => {
+it("최근 공유는 첫 화면에 최대 3개만 보이고 나머지는 접힌 단일 깊이 <details>에 수납한다", () => {
   const records = Array.from({ length: 8 }, (_, index) => ({ id: `r${index}`, tags: [`태그${index}`] }) as CreatorMarketplaceResourceRecord);
   useResources.mockReturnValue(marketPage({ items: records }));
-  render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
-  const cards = () => records.map((record) => screen.getByTestId(`resource-${record.id}`).closest("li") as HTMLElement);
-  expect(cards().map((card) => card.className.includes("max-sm:hidden"))).toEqual([false, false, false, false, false, false, true, true]);
-  fireEvent.click(screen.getByRole("button", { name: "최근 공유 2개 더 보기" }));
-  expect(cards().some((card) => card.className.includes("max-sm:hidden"))).toBe(false);
+  const { container } = render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
+  const featured = screen.getByTestId("market-featured-cards");
+  expect(within(featured).getAllByTestId(/^resource-/u).map((node) => node.dataset.testid)).toEqual([
+    "resource-r0",
+    "resource-r1",
+    "resource-r2",
+  ]);
+  const moreDisclosure = screen.getByTestId("market-more-catalog-disclosure") as HTMLDetailsElement;
+  expect(moreDisclosure.open).toBe(false);
+  expect(within(moreDisclosure).getAllByTestId(/^resource-/u).map((node) => node.dataset.testid)).toEqual([
+    "resource-r3",
+    "resource-r4",
+    "resource-r5",
+    "resource-r6",
+    "resource-r7",
+  ]);
+  expect(container.querySelector("details details")).toBeNull();
 });
 
 it("작업군은 모바일에서 옆으로 넘기는 한 줄로 묶이고 제작 순서를 유지한다", () => {
@@ -555,4 +597,76 @@ it("홈 필터는 서버 쿼리와 전체 목록 계속 보기 링크를 홈의 
   );
   expect(screen.getByRole("link", { name: "전체 목록에서 계속 보기" }).getAttribute("href"))
     .toBe("/market/browse?kind=3d-preset&commercial=true");
+});
+
+it("상단 1-클릭 상업 이용 가능만 토글 칩은 실제 라이선스 필터·URL·탐색 CTA와 연동하고 단일 강조 CTA 원칙을 지킨다", () => {
+  useResources.mockReturnValue(
+    marketPage({
+      items: [
+        { ...cachedRecord, id: "commercial-cc0", kind: "3d-asset", license: "cc0-1.0", containsAi: false },
+        { ...cachedRecord, id: "non-commercial", kind: "brush", license: "cc-by-nc-4.0", containsAi: false },
+        { ...cachedRecord, id: "commercial-std", kind: "brush", license: "toonstudio-standard", containsAi: true },
+      ],
+    }),
+  );
+
+  render(
+    <MemoryRouter initialEntries={["/market"]}>
+      <HistoryControls />
+      <MarketHomePage />
+    </MemoryRouter>,
+  );
+
+  const toggle = screen.getByRole("button", { name: "상업 이용 가능만" });
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  expect(toggle.className).toContain("min-h-11");
+  expect(toggle.className).toContain("[word-break:keep-all]");
+  expect(screen.getByTestId("resource-non-commercial")).toBeTruthy();
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  expect(toggle.className.split(/\s+/u)).not.toContain("bg-accent");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?rights=commercial");
+  expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({ commercial: true, sort: "newest" }));
+  expect(screen.getByTestId("resource-commercial-cc0")).toBeTruthy();
+  expect(screen.getByTestId("resource-commercial-std")).toBeTruthy();
+  expect(screen.queryByTestId("resource-non-commercial")).toBeNull();
+  expect(screen.getByTestId("market-primary-cta").getAttribute("href")).toBe("/market/browse?commercial=true");
+  expect(screen.getByTestId("market-ranking-transparency-note").textContent).toContain("스폰서 순위 개입 없음");
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market");
+  expect(screen.getByTestId("resource-non-commercial")).toBeTruthy();
+  expect(screen.getByTestId("market-primary-cta").getAttribute("href")).toBe("/market/browse");
+});
+
+it("빈 상태와 대기 상태에서는 상단 전체 소재 둘러보기만 채움 강조하고 무료 소재 쓰기는 1px 외곽선 보조 버튼으로 둔다", () => {
+  useResources.mockReturnValue(marketPage());
+  const { container, unmount } = render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
+
+  const primaryCta = screen.getByTestId("market-primary-cta");
+  const freeMaterialsLink = screen.getByRole("link", { name: "무료 소재 쓰기" });
+  expect(primaryCta.className.split(/\s+/u)).toContain("bg-accent");
+  expect(primaryCta.className.split(/\s+/u)).toContain("text-on-accent");
+  expect(freeMaterialsLink.getAttribute("href")).toBe("/studio/assets?view=essentials");
+  expect(freeMaterialsLink.className.split(/\s+/u)).not.toContain("bg-accent");
+  expect(freeMaterialsLink.className.split(/\s+/u)).toContain("border");
+  expect(freeMaterialsLink.className.split(/\s+/u)).toContain("border-line-strong");
+  expect(freeMaterialsLink.className).toContain("min-h-11");
+  expect(freeMaterialsLink.className).toContain("[word-break:keep-all]");
+
+  const solidAccentActions = [...container.querySelectorAll("a, button")].filter((node) => {
+    if (node.closest("details:not([open])")) return false;
+    const classes = node.className.split(/\s+/u);
+    return classes.includes("bg-accent") && classes.includes("text-on-accent");
+  });
+  expect(solidAccentActions).toEqual([primaryCta]);
+
+  unmount();
+  useResources.mockReturnValue(marketPage({ loading: true }));
+  render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
+  const loadingFreeLink = screen.getByRole("link", { name: "무료 소재 쓰기" });
+  expect(loadingFreeLink.className.split(/\s+/u)).not.toContain("bg-accent");
+  expect(loadingFreeLink.className.split(/\s+/u)).toContain("border-line-strong");
 });

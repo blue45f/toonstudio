@@ -52,6 +52,10 @@ describe("PoserLightingVisualStrip", () => {
 
     fireEvent.click(audioBtn);
     expect(document.querySelectorAll("audio")).toHaveLength(0);
+
+    const walkthroughFold = screen.getByTestId("poser-vids-walkthrough-fold") as HTMLDetailsElement;
+    expect(walkthroughFold.open).toBe(false);
+    expect(screen.getByTestId("google-vids-walkthrough-dock-vids-3d-pose-to-ink")).toBeTruthy();
   });
 
   it("EN 모드에서는 초기 렌더와 오디오 마운트 후 모두 한글이 0자다", () => {

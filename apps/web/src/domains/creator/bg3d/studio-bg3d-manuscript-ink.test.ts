@@ -1,8 +1,9 @@
 import { MToonMaterial } from "@pixiv/three-vrm";
+import { MToonNodeMaterial } from "@pixiv/three-vrm/nodes";
 import { BackSide, Bone, BoxGeometry, Group, Mesh, OrthographicCamera, PerspectiveCamera, Scene, Texture } from "three";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { registerStudioBg3dManuscriptActor, renderStudioBg3dManuscriptColor } from "./studio-bg3d-manuscript-ink";
+import { registerStudioBg3dManuscriptActor, renderStudioBg3dManuscriptColor, renderStudioBg3dStillColor } from "./studio-bg3d-manuscript-ink";
 
 const request = { width: 2840, height: 2160, background: { color: "#ffffff", alpha: 1 }, includeDepth: false, manuscriptCastInk: true };
 const resources = new Set<{ dispose(): void }>();
@@ -14,7 +15,7 @@ function outline(width = 0.0008) {
   return material;
 }
 
-function actor(scene: Scene, depth: number, materials: MToonMaterial[]) {
+function actor(scene: Scene, depth: number, materials: (MToonMaterial | MToonNodeMaterial)[]) {
   const root = new Group();
   const head = new Bone();
   head.position.z = -depth;
@@ -123,5 +124,56 @@ describe("원고 색상 패스의 번들 배우 외곽선", () => {
     remove?.();
     renderStudioBg3dManuscriptColor(renderer, scene, camera, request);
     expect(widths).toEqual([0.0008, 0.0008, 0.0008 * 3, 0.0008]);
+  });
+});
+
+describe.each([
+  ["WebGL", () => new MToonMaterial()],
+  ["WebGPU", () => new MToonNodeMaterial()],
+] as const)("장면에 배치한 %s 배우의 정지 화면", (_name, makeMaterial) => {
+  it("배우마다 깊이를 적용하고, 숨은 반입 모델과 공유한 선은 제외하고, 다음 촬영의 굵기를 지킨다", () => {
+    const scene = new Scene(), camera = new PerspectiveCamera(90);
+    const ink = (width: number) => {
+      const material = makeMaterial();
+      resources.add(material);
+      material.isOutline = true;
+      material.outlineWidthMode = "worldCoordinates";
+      material.outlineWidthFactor = width;
+      return material;
+    };
+    const hair = ink(0.0008), skin = ink(0.0015), far = ink(0.0008), shared = ink(0.0008);
+    const hidden = ink(0.0008), off = ink(0), user = ink(0.0008), screen = ink(0.0008);
+    screen.outlineWidthMode = "screenCoordinates";
+    const first = actor(scene, 1, [hair, hair, skin, shared, off, screen]);
+    const group = new Group();
+    group.add(first.scene);
+    scene.add(group);
+    const remove = registerStudioBg3dManuscriptActor(first, "bundled");
+    registerStudioBg3dManuscriptActor(actor(scene, 3, [far]), "bundled");
+    const imported = actor(scene, 1, [user, shared]);
+    imported.scene.visible = false;
+    registerStudioBg3dManuscriptActor(imported, "attachment");
+    const other = actor(scene, 2, [hidden]);
+    other.scene.visible = false;
+    registerStudioBg3dManuscriptActor(other, "bundled");
+    const version = hair.version;
+    const failure = new Error("표시 실패");
+    expect(() => renderStudioBg3dStillColor({ render() {
+      expect(hair.outlineWidthFactor).toBeCloseTo(0.0024, 8);
+      expect(skin.outlineWidthFactor).toBeCloseTo(0.00275, 8);
+      expect(far.outlineWidthFactor).toBe(0.0008 * 3);
+      for (const material of [shared, hidden, user, screen]) expect(material.outlineWidthFactor).toBe(0.0008);
+      expect(off.outlineWidthFactor).toBe(0);
+      throw failure;
+    } }, scene, camera, 1000)).toThrow(failure);
+    expect(hair.outlineWidthFactor).toBe(0.0008);
+    expect(hair.version).toBe(version);
+    expect(skin.outlineWidthFactor).toBe(0.0015);
+    expect(far.outlineWidthFactor).toBe(0.0008);
+    renderStudioBg3dManuscriptColor({ render() {
+      expect(hair.outlineWidthFactor).toBeCloseTo(2 * 1.15 / request.height, 8);
+    } }, scene, camera, request);
+    remove?.();
+    renderStudioBg3dStillColor({ render() { expect(hair.outlineWidthFactor).toBe(0.0008); } }, scene, camera, 1000);
   });
 });

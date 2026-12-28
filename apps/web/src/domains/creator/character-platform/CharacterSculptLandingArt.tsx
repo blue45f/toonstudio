@@ -1,3 +1,4 @@
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 // 캐릭터 셰이퍼 랜딩(/shaper) 전용 인라인 SVG 일러스트.
@@ -138,6 +139,7 @@ const PHOTO_LANDMARKS: readonly (readonly [number, number])[] = [
 const PALETTE_SWATCHES = [RAISED, ACCENT, FG_3, LINE_STRONG, CARD] as const;
 
 export function AiAssistArt({ className }: ArtProps) {
+  const bt = useBilingual("CharacterShaperLandingPage");
   return (
     <svg viewBox="0 0 200 120" aria-hidden="true" fill="none" className={cn("font-sans", className)}>
       <g transform="translate(10 8)">
@@ -179,7 +181,7 @@ export function AiAssistArt({ className }: ArtProps) {
         <rect width="66" height="12" rx="6" fill={PANEL} stroke={LINE} />
         <circle cx="8" cy="6" r="2.5" fill={ACCENT} />
         <text x="14" y="8.6" fontSize="6.5" fontWeight="600" fill={FG_2}>
-          기기 내 처리
+          {bt("기기 내 처리", "On-device")}
         </text>
       </g>
     </svg>
@@ -190,9 +192,16 @@ export function AiAssistArt({ className }: ArtProps) {
 /* 기능 ④ — 투명 PNG + 의미 단위 레이어 PSD                                    */
 /* -------------------------------------------------------------------------- */
 
-const PSD_LAYER_LABELS = ["주선", "하이라이트", "음영", "표면 드로잉", "밑색"] as const;
+const PSD_LAYER_LABELS = [
+  ["주선", "Line art"],
+  ["하이라이트", "Highlights"],
+  ["음영", "Shading"],
+  ["표면 드로잉", "Surface paint"],
+  ["밑색", "Base color"],
+] as const;
 
 export function OutputLayersArt({ className }: ArtProps) {
+  const bt = useBilingual("CharacterShaperLandingPage");
   return (
     <svg viewBox="0 0 200 120" aria-hidden="true" fill="none" className={cn("font-sans", className)}>
       <defs>
@@ -218,8 +227,8 @@ export function OutputLayersArt({ className }: ArtProps) {
           PNG
         </text>
       </g>
-      {PSD_LAYER_LABELS.map((label, index) => (
-        <g key={label} transform={`translate(96 ${16 + index * 18})`}>
+      {PSD_LAYER_LABELS.map(([ko, en], index) => (
+        <g key={ko} transform={`translate(96 ${16 + index * 18})`}>
           <path
             d="M10 0 H50 L40 12 H0 Z"
             fill={index === PSD_LAYER_LABELS.length - 1 ? ACCENT_SOFT : CARD}
@@ -228,7 +237,7 @@ export function OutputLayersArt({ className }: ArtProps) {
             strokeLinejoin="round"
           />
           <text x="58" y="9" fontSize="7" fontWeight="600" fill={FG_2}>
-            {label}
+            {bt(ko, en)}
           </text>
         </g>
       ))}

@@ -17,9 +17,9 @@ import { studioBg3dSixPassCopyUnavailableReason } from "../studio-cuttoon-editor
 import type { StudioMenu } from "../workspace/editor-tool-model";
 import { elBounds } from "../workspace/element-geometry";
 import { followStudioElementLinks } from "../workspace/element-links";
-import type { El, FrameEl } from "../studio-element-model";
-import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
-import { unnamedFrameLabel } from "../comic/studio-frame-folder-name";
+import type { El } from "../studio-element-model";
+import { projectStudioDocumentRectToViewRect, type StudioViewRotation } from "../studio-view-controls";
+import { appendStudioCutRows } from "../canvas/studio-cut-rows";
 import { uid } from "../workspace/studio-id";
 import {
   createLayerGroup,
@@ -34,6 +34,7 @@ import { copyStudioSmartShapeSnapshot } from "../workspace/smart-shape-copy";
 export interface StudioInsertedRow {
   readonly top: number;
   readonly height: number;
+  readonly columns?: { readonly left: number; readonly width: number; readonly documentWidth: number };
 }
 
 /**
@@ -50,6 +51,51 @@ export function studioInsertedRowScrollTop(
   return Math.max(0, top - 24);
 }
 
+interface StudioInsertedRowView {
+  readonly wrap: Pick<HTMLElement, "scrollTop" | "scrollLeft" | "clientWidth" | "clientHeight">;
+  readonly scale: number;
+  readonly rotation: StudioViewRotation;
+  readonly flipH: boolean;
+}
+
+/** 저장 직후의 페이지가 그대로일 때만, 화면에 그려진 배율과 방향으로 새 컷을 찾는다. */
+export function revealStudioInsertedRow(
+  row: StudioInsertedRow,
+  readPage: () => Pick<PageState, "canvasH"> | undefined,
+  readView: () => StudioInsertedRowView | null,
+) {
+  const page = readPage();
+  if (!page) return;
+  globalThis.requestAnimationFrame?.(() => {
+    if (readPage() !== page) return;
+    const view = readView();
+    if (!view) return;
+    const { wrap, scale, rotation, flipH } = view;
+    if (!(scale > 0 && wrap.clientWidth > 0 && wrap.clientHeight > 0)) return;
+    const horizontal = rotation === 90 || rotation === 270;
+    const projected = projectStudioDocumentRectToViewRect({
+      documentWidth: row.columns?.documentWidth ?? 1, documentHeight: page.canvasH,
+      x: row.columns?.left ?? 0, width: row.columns?.width ?? 1,
+      y: row.top, height: row.height, canvasRotation: rotation, canvasFlipH: flipH,
+    });
+    // 한 줄 전체를 추가했다면 읽는 방향만 옮긴다. 특정 컷은 화면에서 벗어난 축만 옮긴다.
+    if (horizontal || row.columns) {
+      const left = studioInsertedRowScrollTop(
+        { top: projected.x, height: projected.width },
+        { scale, scrollTop: wrap.scrollLeft, clientHeight: wrap.clientWidth },
+      );
+      if (left !== null) wrap.scrollLeft = left;
+    }
+    if (!horizontal || row.columns) {
+      const top = studioInsertedRowScrollTop(
+        { top: projected.y, height: projected.height },
+        { scale, scrollTop: wrap.scrollTop, clientHeight: wrap.clientHeight },
+      );
+      if (top !== null) wrap.scrollTop = top;
+    }
+  });
+}
+
 export function runStudioAddFrame({
   elements, groups, canvasH, canvasW = CANVAS_W, updateActivePage, setSelectedId, setTool,
 }: {
@@ -60,32 +106,12 @@ export function runStudioAddFrame({
   readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
   readonly setTool: (tool: "select" | "draw") => void;
 }): StudioInsertedRow {
-  const margin = 24;
-  const frames = elements.filter((e): e is FrameEl => e.type === "frame");
-  const bottomFrame = frames.reduce<FrameEl | null>(
-    (best, frame) => (!best || frame.y + frame.height > best.y + best.height ? frame : best),
-    null,
-  );
-  const height = Math.min(480, Math.max(220, Math.round(bottomFrame?.height ?? 360)));
-  const y = bottomFrame ? bottomFrame.y + bottomFrame.height + margin : margin;
-  const frame: FrameEl = {
-    id: uid(),
-    type: "frame",
-    x: margin,
-    y,
-    width: Math.max(1, canvasW - margin * 2),
-    height,
-  };
-  const folder = createFrameFolderGroupForNewFrame({ frameLabel: unnamedFrameLabel(), groupId: uid() });
-  updateActivePage({
-    elements: [...elements, frame],
-    groups: folder ? [...groups, folder] : [...groups],
-    // 끌어 놓은 컷은 자리가 소수다. 페이지 크기는 정수로만 정할 수 있으므로 올려 적는다.
-    canvasH: Math.ceil(Math.max(canvasH, y + height + margin)),
-  });
+  const { added, patch } = appendStudioCutRows(elements, groups, canvasW, canvasH, 1);
+  const frame = added[0]!;
+  updateActivePage(patch);
   setSelectedId(frame.id);
   setTool("select");
-  return { top: y, height };
+  return { top: frame.y, height: frame.height };
 }
 
 export function runStudioEcosystemSampleImportEffect({
@@ -191,7 +217,7 @@ export function runStudioInsertClip({
     const copied = { ...shifted, id: newIds[index] ?? e.id, groupId, hidden: false, locked: false };
     return copyStudioSmartShapeSnapshot(shifted, followStudioElementLinks(copied, idMap, false));
   });
-  const insertedElements = remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(newEls, idMap), masterEditMode);
+  const insertedElements = remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(newEls, idMap), masterEditMode, idMap);
   const clipGroups = masterEditMode
     ? []
     : missingLayerGroupIds(insertedElements, groups).map((groupId, index) =>

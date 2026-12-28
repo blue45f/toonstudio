@@ -8,7 +8,7 @@ import { TitlePoster } from "./title-poster";
 
 import type { Title } from "@/shared/lib/types";
 
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated } from "@/shared/lib/estimate";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { TYPE_LABEL } from "@/shared/lib/taxonomy";
 
@@ -133,7 +133,7 @@ export function Picker({
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm">{t.title}</span>
                 <span className="text-xs text-fg-3">
-                  {TYPE_LABEL[t.type]} · ★{statsAreEstimated(t) ? "≈" : ""}{t.stats.ratingAvg.toFixed(1)}
+                  {TYPE_LABEL[t.type]} · ★{ratingIsEstimated(t) ? "≈" : ""}{t.stats.ratingAvg.toFixed(1)}
                 </span>
               </span>
             </button>

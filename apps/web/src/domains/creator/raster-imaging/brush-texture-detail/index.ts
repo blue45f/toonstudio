@@ -39,10 +39,95 @@ import {
 } from "./multiscale-paper-tooth";
 import type { Km7Rgb01 } from "../../render/studio-webgpu-km7-spectral-core";
 
-export * from "./multiscale-paper-tooth";
-export * from "./impasto-raking-light-wgsl";
-export * from "./anisotropic-bristle-pickup";
-export * from "./brush-friction-audio-synth";
+export {
+  PAPER_TOOTH_PRESETS,
+  evaluatePaperContactTransfer,
+  generateMultiscalePaperTile,
+  sampleMultiscalePaperMip,
+} from "./multiscale-paper-tooth";
+export type {
+  GenerateMultiscalePaperTileOptions,
+  MultiscalePaperMipSample,
+  MultiscalePaperTile,
+  PaperContactTransferInput,
+  PaperContactTransferResult,
+  PaperToothPresetId,
+  PaperToothPresetSpec,
+} from "./multiscale-paper-tooth";
+export {
+  DEFAULT_IMPASTO_RAKING_LIGHT_PARAMS,
+  STUDIO_IMPASTO_DEFAULT_RAKING_ELEVATION_RAD,
+  STUDIO_IMPASTO_RAKING_LIGHT_ENTRY,
+  STUDIO_IMPASTO_RAKING_LIGHT_PARAM_FIELDS,
+  STUDIO_IMPASTO_RAKING_LIGHT_WGSL,
+  STUDIO_IMPASTO_RAKING_LIGHT_WORKGROUP_X,
+  STUDIO_IMPASTO_RAKING_LIGHT_WORKGROUP_Y,
+  applySgraffitoHeightCarving,
+  computeImpastoDispatchSize,
+  computeOverpaintReliefInheritance,
+  normalizeImpastoRakingLightParams,
+  packImpastoRakingLightUniforms,
+  shadeImpastoRakingLightCpu,
+} from "./impasto-raking-light-wgsl";
+export type {
+  ImpastoCpuShadeInput,
+  ImpastoCpuShadeOutput,
+  ImpastoRakingLightParams,
+  OverpaintReliefInput,
+  OverpaintReliefResult,
+  SgraffitoCarveDiagnostics,
+  SgraffitoCarveInput,
+} from "./impasto-raking-light-wgsl";
+export {
+  DUAL_GRANULATION_PIGMENT_PRESETS,
+  MAX_BRISTLE_STRAND_COUNT,
+  MIN_BRISTLE_STRAND_COUNT,
+  createMultiChannelBristleBank,
+  evaluateAnisotropicDryBrushStamp,
+  evaluateDualPigmentGranulationKm7,
+  measureDryBrushSplitGapFraction,
+  reloadBristleBank,
+  stepBristleBankCrossStroke,
+} from "./anisotropic-bristle-pickup";
+export type {
+  AnisotropicDryBrushInput,
+  AnisotropicDryBrushResult,
+  BristleBankStepResult,
+  BristleCrossStrokeStepInput,
+  BristleStrandDepositSample,
+  BristleStrandState,
+  CreateBristleBankOptions,
+  DualPigmentGranulationInput,
+  DualPigmentGranulationPair,
+  DualPigmentGranulationResult,
+  GranulatingPigmentSpec,
+  MultiChannelBristleBank,
+} from "./anisotropic-bristle-pickup";
+export {
+  BRUSH_FRICTION_MEDIUM_PROFILES,
+  MAX_SAFE_FRICTION_FREQ_HZ,
+  MAX_SAFE_FRICTION_GAIN,
+  MIN_SAFE_FRICTION_FREQ_HZ,
+  computeBrushFrictionSynthParams,
+  createBrushFrictionAudioController,
+  fillProceduralFrictionNoiseBuffer,
+} from "./brush-friction-audio-synth";
+export type {
+  BrushFrictionAcousticParams,
+  BrushFrictionAudioController,
+  BrushFrictionAudioStatus,
+  BrushFrictionMediumId,
+  BrushFrictionMediumProfile,
+  BrushFrictionStrokeInput,
+  CreateBrushFrictionAudioControllerOptions,
+  FrictionAudioBufferLike,
+  FrictionAudioContextLike,
+  FrictionAudioParamLike,
+  FrictionBiquadFilterNodeLike,
+  FrictionBufferSourceNodeLike,
+  FrictionGainNodeLike,
+  FrictionOscillatorNodeLike,
+} from "./brush-friction-audio-synth";
 
 export interface BrushTextureMaxStepInput {
   readonly paperTile: MultiscalePaperTile;

@@ -68,6 +68,12 @@ describe("bundle visualizer contract", () => {
     expect(viteConfig).not.toContain("emitFile: true");
   });
 
+  it("오프라인 편집 자원을 확인하는 번들 빌드 전에 고정 WASM을 준비한다", () => {
+    const prepare = workflow.indexOf("run: node scripts/materialize-studio-wasm.mjs");
+    expect(prepare).toBeGreaterThan(-1);
+    expect(workflow.indexOf("run: pnpm run bundle:visualize")).toBeGreaterThan(prepare);
+  });
+
   it("uploads the report as a CI artifact from the same path the config writes", () => {
     expect(workflow).toContain("pnpm run bundle:visualize");
     expect(workflow).toContain("actions/upload-artifact");

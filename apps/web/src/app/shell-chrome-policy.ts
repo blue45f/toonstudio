@@ -11,7 +11,7 @@
  * - 새 예외를 추가할 때는 이 목록만 고치고 표준 문서 표를 함께 갱신한다.
  */
 
-import { campusProtectedSearch } from "@/shared/lib/spatial-campus/campus-bindings";
+import { campusProtectedSearch } from "@/shared/lib/spatial-campus/campus-protected-search";
 
 /** 팀 영역 — `/team`과 그 하위 전체가 자체 셸을 소유한다. */
 export function isImmersiveTeamPath(normalizedPath: string): boolean {

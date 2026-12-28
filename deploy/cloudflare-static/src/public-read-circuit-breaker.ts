@@ -42,9 +42,10 @@ function cyrb53(value: string): number {
 export function orderedReadOrigins(
   request: Request,
   origins: readonly URL[],
+  parsedUrl?: URL,
 ): readonly URL[] {
   if (origins.length <= 1) return origins;
-  const url = new URL(request.url);
+  const url = parsedUrl ?? new URL(request.url);
   const edgeRequestId = request.headers.get("cf-ray")?.trim();
   const routingKey = edgeRequestId
     ? `${edgeRequestId}:${url.pathname}:${url.search}`

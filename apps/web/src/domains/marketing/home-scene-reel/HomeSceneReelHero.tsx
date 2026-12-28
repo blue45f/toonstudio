@@ -69,7 +69,7 @@ export function HomeSceneReelHero() {
         </p>
       </div>
       <div className="home-cover__context"><HomeNowCard /></div>
-      <div className="home-cover__dock">
+      <div className="home-cover__dock" data-primary-decision="draw">
         <Link
           className="scene-action home-cover__start"
           data-tone="fill"

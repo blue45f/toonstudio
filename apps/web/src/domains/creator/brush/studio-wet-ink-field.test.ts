@@ -9,6 +9,7 @@ import {
   readStudioWetInkCell,
   simulateStudioWetInkField,
   studioWetInkFieldDigest,
+  studioWetInkTileKey,
   type StudioWetInkField,
   type StudioWetInkFieldConfigInput,
   type StudioWetInkStrokeSample,
@@ -425,5 +426,49 @@ describe("incremental dirty bounds and renderer-neutral tile uploads", () => {
       }
     }
     expect(foundWhitePixel).toBe(true);
+  });
+
+  it("packs tile keys into collision-free 32-bit integers with string fallback and pools scratch buffers across ticks", () => {
+    const keys = new Set<number | string>();
+    for (const y of [-32_768, -1, 0, 1, 17, 32_767]) {
+      for (const x of [-32_768, -1, 0, 1, 17, 32_767]) {
+        const key = studioWetInkTileKey(x, y);
+        expect(typeof key).toBe("number");
+        expect(keys.has(key)).toBe(false);
+        keys.add(key);
+      }
+    }
+    expect(studioWetInkTileKey(32_768, 0)).toBe("32768:0");
+    expect(studioWetInkTileKey(0, -32_769)).toBe("0:-32769");
+    expect(studioWetInkTileKey(1.5, 0)).toBe("1.5:0");
+    expect(studioWetInkTileKey(1.5, 0)).not.toBe(studioWetInkTileKey(1, 0));
+    expect(studioWetInkTileKey(Number.NaN, 0)).toBe("NaN:0");
+
+    const target = field({ width: 64, height: 64, tileSize: 16 });
+    expect(deposit(target, [{ x: 24, y: 24, timeMs: 0, pressure: 0.8 }], { radius: 5 }).ok).toBe(true);
+    expect(simulateStudioWetInkField(target, 1).ok).toBe(true);
+    const tileKey = studioWetInkTileKey(1, 1);
+    const tile = target.tiles.get(tileKey)!;
+    const pooled = target.scratchTiles?.get(tileKey);
+    expect(pooled).toBeDefined();
+    const pairAfterTick1 = new Set([tile.water, pooled!.water]);
+    expect(pairAfterTick1.size).toBe(2);
+
+    expect(simulateStudioWetInkField(target, 4).ok).toBe(true);
+    const pairAfterTick5 = new Set([tile.water, target.scratchTiles!.get(tileKey)!.water]);
+    expect(pairAfterTick5).toEqual(pairAfterTick1);
+
+    // Partial channel aliasing (e.g. wetness/stain/optical density patched to alias scratch) is reallocated safely.
+    const scratchBeforeAlias = target.scratchTiles!.get(tileKey)!;
+    tile.wetness = scratchBeforeAlias.wetness;
+    expect(simulateStudioWetInkField(target, 1).ok).toBe(true);
+    const scratchAfterAlias = target.scratchTiles!.get(tileKey)!;
+    expect(scratchAfterAlias.wetness).not.toBe(tile.wetness);
+
+    // Evicted/cleared tiles are pruned from scratchTiles so stale entries are not retained.
+    const evictedKey = studioWetInkTileKey(99, 99);
+    target.scratchTiles!.set(evictedKey, scratchAfterAlias);
+    expect(simulateStudioWetInkField(target, 0).ok).toBe(true);
+    expect(target.scratchTiles!.has(evictedKey)).toBe(false);
   });
 });

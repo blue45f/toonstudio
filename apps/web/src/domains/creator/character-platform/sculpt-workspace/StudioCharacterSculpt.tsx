@@ -41,12 +41,15 @@ import {
   recordCharacterLabTelemetry,
 } from "./character-lab-cross-labs-telemetry";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
+import { ExpressionActor, hasOriginalExpressionLook, useExpressionActor } from "./character-expression-actor";
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
-import { syncCustomAttachmentQuality } from "./character-sculpt-custom-quality";
-import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
+import { syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
+import {
+  captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS, type ToonMaterialSettings,
+} from "./character-toon-material-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-sculpt-session-settings";
 import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSessionSettingsProvider";
@@ -116,40 +119,26 @@ export function StudioCharacterShaper({ recoverFromRenderFailure = true, ...prop
   );
 }
 
-function CharacterShaperMaterialSyncBridge({ h, initialOutline, setOutline, interactive = true }: {
+function CharacterShaperMaterialSyncBridge({ h, onMaterial, interactive = true }: {
   readonly h: ReturnType<typeof useStudioVrmPoserController>;
-  readonly initialOutline?: string | null;
-  readonly setOutline: (color: string | null) => void;
+  readonly onMaterial: (material: ToonMaterialSettings) => void;
   readonly interactive?: boolean;
 }) {
   const { shaperMaterial, setShaperMaterial } = useCharacterShaperMaterialSettings();
-  useLayoutEffect(() => {
-    // 편집 중에는 사용자가 고른 색이 우선한다. 다른 컷을 열 때만 저장된 색으로 시작한다.
-    setShaperMaterial(current => (current.outlineColorHex ?? null) === (initialOutline ?? null)
-      ? current : { ...current, outlineColorHex: initialOutline ?? null });
-  }, [initialOutline, setShaperMaterial]);
-  useLayoutEffect(() => {
-    setOutline(characterSurfaceInkSessionOutlineColor(shaperMaterial));
-  }, [setOutline, shaperMaterial]);
+  useLayoutEffect(() => onMaterial(shaperMaterial), [onMaterial, shaperMaterial]);
   const { vrm, captureRef, invalidateViewport } = h;
   useEffect(() => {
-    const runSync = () => {
-      const hostScene = (captureRef?.current as { readonly scene?: import("three").Object3D } | null | undefined)?.scene;
-      applyToonMaterialUniformsToVrm(vrm, shaperMaterial);
-      syncCustomAttachmentQuality([vrm?.scene, hostScene], shaperMaterial);
-      invalidateViewport?.();
-    };
-    runSync();
-    // 절차형 헤어·워드로브·소품이 비동기 마운트된 직후 프레임에도 본체 MToon 톤과 100% 일치시킨다.
+    const settle = syncCharacterShaperMaterials(vrm, () => captureRef?.current, shaperMaterial, invalidateViewport);
+    // 늦게 붙은 파츠를 확인하되 이미 그린 화면과 같으면 다음 렌더를 요청하지 않는다.
     const raf = typeof window !== "undefined" && typeof window.requestAnimationFrame === "function"
-      ? window.requestAnimationFrame(runSync)
+      ? window.requestAnimationFrame(settle)
       : null;
     return () => {
       if (raf !== null && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
         window.cancelAnimationFrame(raf);
       }
     };
-  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.avatarForgeState,
+  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.vrmCanvasRecoveryGeneration, h.avatarForgeState,
     h.avatarForgeReferencePreviewActive, h.wardrobeState, h.wardrobeSurfaceReceipts, h.vrmPropItems, h.costumeState]);
 
   useEffect(() => {
@@ -196,11 +185,16 @@ function CharacterShaperMaterialSyncBridge({ h, initialOutline, setOutline, inte
 function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, onOpenBackground, stageReturn, stageDestinations, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
   const bt = useBilingual("StudioCharacterShaper");
   const { open } = props;
+  const materialRef = useRef<ToonMaterialSettings>(DEFAULT_TOON_MATERIAL_SETTINGS);
   const [selection, setSelection] = useState<{
     origin: StudioVrmPoserProps["initialScene"]; asset: StudioCharacterAsset | null;
+    copiedMaterial?: ToonMaterialSettings;
   }>();
   const selected = selection?.origin === props.initialScene ? selection?.asset : undefined;
-  const setSelected = (asset: StudioCharacterAsset | null) => setSelection({ origin: props.initialScene, asset });
+  const copiedMaterial = selected ? selection?.copiedMaterial : undefined;
+  const setSelected = (asset: StudioCharacterAsset | null, action?: "save-as") => setSelection({
+    origin: props.initialScene, asset, ...(action === "save-as" ? { copiedMaterial: materialRef.current } : {}),
+  });
   // 캡처가 PNG 인코딩을 기다리는 동안 같은 모델의 다른 캐릭터나 다른 컷이 열릴 수 있다.
   const captureScope = useMemo(() => ({ open, scene: props.initialScene, selected }), [open, props.initialScene, selected]);
   const place = useRef<{ scope: typeof captureScope; insert: StudioVrmPoserProps["onInsert"] } | null>(null);
@@ -213,8 +207,21 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const documentId = selected === undefined ? placement?.characterDocumentId
     : selected && selected.modelId === h.activeModelId ? selected.documentId : undefined;
   const [advanced, setAdvanced] = useState(false);
-  const initialOutline = placement?.characterDocumentId === documentId ? placement?.characterDrawing?.outline : undefined;
-  const [outline, setOutline] = useState(initialOutline ?? null);
+  const initialMaterial = useMemo(() => {
+    if (copiedMaterial && captureScope.selected?.modelId === h.activeModelId) return { ...copiedMaterial };
+    const drawing = captureScope.open && h.activeModelId && placement?.characterDocumentId === documentId
+      ? placement?.characterDrawing : undefined;
+    return {
+      ...DEFAULT_TOON_MATERIAL_SETTINGS,
+      ...(drawing?.tone ?? { outlineColorHex: drawing?.outline ?? null }),
+    };
+  }, [captureScope, copiedMaterial, documentId, h.activeModelId, placement]);
+  const [outline, setOutline] = useState(() => characterSurfaceInkSessionOutlineColor(initialMaterial));
+  // 굵기·음영 슬라이더 중에는 작업실 전체를 다시 그리지 않고 펜선이 읽는 색만 구독한다.
+  const onMaterial = useCallback((value: ToonMaterialSettings) => {
+    materialRef.current = value;
+    setOutline(characterSurfaceInkSessionOutlineColor(value));
+  }, []);
   const runtimeBinding = useCharacterShaperBinding(h, { runtimeOnly: true });
   // 자동 새로 고침은 최신 원본의 외형을 요청한 작업이다. 직접 다시 열 때만 이 컷의 가닥·펜선을 복원한다.
   const initialPlacement = useMemo(() => {
@@ -233,21 +240,27 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const deliver = props.onInsert;
   const { admitOutput } = linked;
   const authoring = controller.authoring.authority;
+  const groomReady = controller.groom?.status === "ready" && !controller.groom.skippedGuideCount;
   const originalHair = runtimeBinding.profile.originalHairColors?.dominantMaterial ?? null;
   const captureDocument = useRef<ReturnType<typeof authoring.getSnapshot>["document"] | null>(null);
+  const captureTone = useRef<ToonMaterialSettings | null>(null);
   useLayoutEffect(() => {
     captureDocument.current = h.isCapturing ? authoring.getSnapshot().document : null;
+    captureTone.current = h.isCapturing ? materialRef.current : null;
   }, [authoring, h.isCapturing]);
   useLayoutEffect(() => {
     place.current = { scope: captureScope, insert: async result => {
       const { document, previewDocument } = authoring.getSnapshot();
-      if (previewDocument || (captureDocument.current && captureDocument.current !== document)) return false;
-      if (document.groom.groups.some(group => group.visible && group.guides.length)
-        && (controller.groom?.status !== "ready" || controller.groom.skippedGuideCount)) {
+      if (previewDocument || (captureDocument.current && captureDocument.current !== document)
+        || (captureTone.current && captureTone.current !== materialRef.current)) return false;
+      if (!groomReady && document.groom.groups.some(group => group.visible && group.guides.length)) {
         throw new Error(bt("헤어 가닥에서 가닥이 모두 보이는지 확인한 뒤 다시 시도해 주세요.",
           "Check that all hair guides are visible in the hair editor, then try again."));
       }
-      const captured = attachCharacterDrawing(result.scene, document, documentId, { originalHair, outline }, bt);
+      const material = materialRef.current;
+      const captured = attachCharacterDrawing(result.scene, document, documentId, {
+        originalHair, outline: characterSurfaceInkSessionOutlineColor(material), tone: captureCharacterTone(material),
+      }, bt);
       if (h.vrm && !matchesCharacterSurfaceInkProjection(h.vrm.scene, document.surfaceInk, document.model.assetId)) {
         throw new Error(bt("모델 표면과 맞지 않는 3D 펜선이 있어요. 펜선에서 해당 획을 수정하거나 숨긴 뒤 다시 시도해 주세요.",
           "Some 3D strokes no longer match the model. Edit or hide them in 3D ink, then try again."));
@@ -264,8 +277,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       return scene ? deliver({ ...result, scene }) : false;
     } };
     return () => { place.current = null; };
-  }, [admitOutput, assets, authoring, bt, captureScope, controller.groom, deliver, documentId, linkedCutCapture,
-    h.vrm, originalHair, outline, placement, stageReturn]);
+  }, [admitOutput, assets, authoring, bt, captureScope, deliver, documentId, groomReady, linkedCutCapture,
+    h.vrm, originalHair, placement, stageReturn]);
   // 프로젝트 파일 열기는 다른 모델로 바꿀 수 있으므로 캐릭터 자산 선택을 먼저 푼다(모델 바꾸기와 같은 규칙).
   // 열지 못하면(모델을 찾지 못함 등) 풀었던 선택과 컷 연결을 되돌린다.
   const projectFile = useCharacterProjectFile({ h, controller, onBeforeOpen: () => {
@@ -308,6 +321,16 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   // 카드에는 확정된 헤어를 표시하고 드래그 중인 모양은 편집 뷰에만 반영한다.
   const committedDocument = (controller.authoring.snapshot ?? controller.authoring.authority.getSnapshot()).document;
   const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
+  const expressionModel = typeof h.activeModelId === "string" ? h.activeModelId : null;
+  const expressionVrm = h.status === "ready" && binding.profile.status === "ready"
+    && binding.profile.modelId === expressionModel && !controller.hostRuntime.error ? h.vrm ?? null : null;
+  const expressions = binding.profile.expressions;
+  const originalExpressionLook = Boolean(expressionVrm && controller.authoring.hydrated && expressions.length
+    && hasOriginalExpressionLook(binding.snapshot)
+    && !committedDocument.groom.groups.some(group => group.visible && group.guides.length));
+  const expressionActor = useExpressionActor({
+    vrm: expressionVrm, modelId: expressionModel, original: originalExpressionLook, expressions,
+  });
   // 작업실 탭을 옮겨도 구성은 남기되 다른 원고나 원본 모델로 넘기지 않는다.
   const [ensemble, setEnsemble] = useState<{
     scope: typeof captureScope; modelId: string; state: CharacterShaperDuoSceneState;
@@ -410,8 +433,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
 
   if (!open) return null;
   if (linkedCutCapture) return (
-    <CharacterShaperSessionSettingsProvider gazeAvailable={false} locked>
-      <CharacterShaperMaterialSyncBridge h={h} initialOutline={initialOutline} setOutline={setOutline} interactive={false} />
+    <CharacterShaperSessionSettingsProvider initialMaterial={initialMaterial} gazeAvailable={false} locked>
+      <CharacterShaperMaterialSyncBridge h={h} onMaterial={onMaterial} interactive={false} />
       <div inert aria-hidden className="pointer-events-none fixed inset-0 -z-10 grid">
         <StudioVrmPoserViewport h={{ ...h, onLinkedCutPropStatus: linked.onLinkedCutPropStatus, onLinkedCutWardrobeStatus: linked.onLinkedCutWardrobeStatus }} presentation="shaper" />
       </div>
@@ -420,9 +443,10 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
 
   return (
     <CharacterShaperSessionSettingsProvider modelId={binding.profile.modelId} gazeAvailable={Boolean(h.vrm?.lookAt) && !h.webcamActive}
+      initialMaterial={initialMaterial}
       primaryMouseOrbit={canOrbitCharacterWithLeftMouse(h, controller.surfaceInk?.active)}
       locked={advanced || Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing)}>
-      <CharacterShaperMaterialSyncBridge h={h} initialOutline={initialOutline} setOutline={setOutline} />
+      <CharacterShaperMaterialSyncBridge h={h} onMaterial={onMaterial} interactive={!h.isCapturing} />
       {advanced ? (
         <>
           <StudioVrmPoserDialog h={stageControls ? { ...h, ...stageControls } : h} />
@@ -443,9 +467,17 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         </>
       ) : (
         <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
-          <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
-          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={!stageReturn && controller.authoring.hydrated ? documentId : undefined} />
-          <CharacterFaceRenderSourceBridge h={h} binding={binding} />
+          <ExpressionActor.Provider value={expressionActor}>
+            <StudioCharacterShaperDialog assets={dialogAssets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={stageReturn ? undefined : projectFile} />
+          </ExpressionActor.Provider>
+          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={stageReturn ? undefined : documentId}
+            readDrawing={() => {
+              if (!controller.authoring.hydrated || controller.surfaceInk?.inProgress) return null;
+              const { document, previewDocument } = authoring.getSnapshot();
+              if (previewDocument || (!groomReady && document.groom.groups.some(group => group.visible && group.guides.length))) return null;
+              return document;
+            }} />
+          <CharacterFaceRenderSourceBridge h={h} binding={binding} hydrated={controller.authoring.hydrated} hostRuntime={controller.hostRuntime} />
           <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
         </PerformanceGalleryModel.Provider>
       )}

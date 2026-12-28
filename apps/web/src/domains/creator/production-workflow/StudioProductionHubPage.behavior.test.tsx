@@ -276,4 +276,45 @@ describe("production hub durable user operations", () => {
     expect(screen.getByText("검증할 서버 초대 링크가 없어요")).toBeTruthy();
     expect(storage.kvSet).not.toHaveBeenCalled();
   });
+
+  it("uses local calendar date for new task due date instead of UTC date", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.setSystemTime(new Date("2026-09-07T23:30:00.000Z"));
+      vi.spyOn(Date.prototype, "getFullYear").mockReturnValue(2026);
+      vi.spyOn(Date.prototype, "getMonth").mockReturnValue(8);
+      vi.spyOn(Date.prototype, "getDate").mockReturnValue(8);
+      mount(); await saved();
+      fireEvent.click(screen.getByRole("button", { name: "작업 추가" }));
+      await screen.findByRole("heading", { name: "새 제작 작업" });
+      expect(row().tasks[0]!.due).toBe("2026-09-08");
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
+  it("enforces MAX_SLIDES = 200 before committing a new slide and keeps title bounded to 240 chars", async () => {
+    const slides = Array.from({ length: 200 }, (_, index) => ({ id: `slide-${index}`, title: `슬라이드 ${index + 1}`, body: "내용" }));
+    seed({ slides });
+    mount("present"); await saved();
+    const writesBefore = storage.kvSet.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "슬라이드 추가" }));
+    await screen.findByText(/최대 200장까지/);
+    expect(row().slides).toHaveLength(200);
+    expect(storage.kvSet).toHaveBeenCalledTimes(writesBefore);
+
+    const titleInput = screen.getByRole("textbox", { name: "프로젝트 제목" }) as HTMLInputElement;
+    expect(titleInput.getAttribute("maxlength")).toBe("240");
+    fireEvent.change(titleInput, { target: { value: "   " } });
+    fireEvent.blur(titleInput);
+    expect(titleInput.value).toBe(row().title);
+    expect(storage.kvSet).toHaveBeenCalledTimes(writesBefore);
+
+    const longTitle = `  ${"가".repeat(250)}  `;
+    fireEvent.change(titleInput, { target: { value: longTitle } });
+    fireEvent.blur(titleInput);
+    await waitFor(() => expect(row().title).toBe("가".repeat(240)));
+    expect(titleInput.value).toBe("가".repeat(240));
+  });
 });

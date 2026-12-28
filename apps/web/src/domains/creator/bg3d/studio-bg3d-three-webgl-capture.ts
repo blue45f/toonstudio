@@ -3,9 +3,11 @@ import { snapshotStudioBg3dDepthProjection } from "./studio-bg3d-three-depth-pro
 import { withStudioBg3dOutputObjectScope, createStudioBg3dScopedTiledCapture } from "./studio-bg3d-output-scope-capture";
 import { settleStudioBg3dSkpInteractions } from "./studio-bg3d-skp-interaction-runtime";
 import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
-import { assertStudioBg3dTiledSceneAdmission } from "./studio-bg3d-tiled-scene-admission";
+import { assertStudioBg3dTiledSceneAdmission, StudioBg3dTiledSceneUnsupportedError } from "./studio-bg3d-tiled-scene-admission";
 import { createStudioBg3dTiledCameraSession } from "./studio-bg3d-tiled-session";
 import { assertStudioBg3dMaterialCapture } from "./studio-bg3d-material-capture-policy";
+import { captureSoftwareManuscript } from "./studio-bg3d-manuscript-bands";
+import { stageUsesSoftwareRenderer } from "./studio-bg3d-stage-display";
 import { renderStudioBg3dManuscriptColor } from "./studio-bg3d-manuscript-ink";
 import { beginStudioMToonRasterScope } from "../mesh-materials/studio-mtoon-raster-scope";
 /** Three/WebGL implementation of the renderer-neutral Studio 3D capture contract. */
@@ -21,7 +23,6 @@ import {
 import { captureStudioBg3dThreeNormals } from "./studio-bg3d-three-normal-capture";
 import { hideStudioBg3dCaptureExcludedObjects, hideStudioBg3dDepthExcludedObjects } from "./studio-bg3d-capture-exclusion";
 import { captureStudioBg3dThreeDepth } from "./studio-bg3d-lt-three-depth";
-import { normalizeStudioBg3dRgbaReadback } from "./studio-bg3d-readback-normalize";
 import { createStudioBg3dThreeSixPassSceneGuard } from "./studio-bg3d-three-six-pass-scene-current";
 import { snapshotStudioBg3dCaptureCamera } from "./studio-bg3d-tile-camera";
 import { createStudioBg3dStraightAlphaOutputPass } from "./studio-bg3d-straight-alpha-output-pass";
@@ -33,6 +34,7 @@ import { assertStudioBg3dThreeSixPassScene, captureStudioBg3dThreeSixPassPlanes,
   linearizeStudioBg3dSixPassDepth } from "./studio-bg3d-three-six-pass-capture";
 
 import type {
+  StudioBg3dBandProgress,
   StudioBg3dCaptureAdapter,
   StudioBg3dCapturedRaster,
   StudioBg3dCaptureRequest,
@@ -130,6 +132,12 @@ async function captureStudioBg3dThreeWebglColor(input: {
   });
   outputTarget.texture.colorSpace = THREE.NoColorSpace;
   const outputPass = createStudioBg3dStraightAlphaOutputPass();
+  // 출력 패스는 깊이 없이 모든 픽셀의 직선 알파를 덮어쓴다. 효과용 중간 패스의 초기화 설정은 유지한다.
+  const writeOutput = (input: THREE.WebGLRenderTarget) => {
+    renderer.autoClear = false;
+    try { outputPass.render(renderer, outputTarget, input, 0, false); }
+    finally { renderer.autoClear = true; }
+  };
   const packed = new Uint8Array(request.width * request.height * 4);
   const unprocessedPacked = activeEffects ? new Uint8Array(packed.length) : undefined;
   const effects = activeEffects ? createStudioBg3dWebglRenderEffects() : undefined;
@@ -151,7 +159,8 @@ async function captureStudioBg3dThreeWebglColor(input: {
           request.background.alpha,
         );
         renderer.setRenderTarget(sceneTarget);
-        renderer.clear(true, true, true);
+        // Three의 기본 그리기가 색상과 깊이를 이미 비우면 MSAA 타깃을 두 번 초기화하지 않는다.
+        if (!renderer.autoClearColor || !renderer.autoClearDepth) renderer.clear(true, true, true);
         // Pin the background reference and yaw sampled at transaction entry. R3F effects or input
         // drafts that commit around this call cannot make the raster disagree with its document.
         scene.background = suppressSceneBackground ? null : capturedSceneBackground;
@@ -163,12 +172,12 @@ async function captureStudioBg3dThreeWebglColor(input: {
         // and output color space before RGBA8 readback so transparency and viewport color both agree.
         renderer.setClearColor(0x000000, 0);
         if (unprocessedPacked) {
-          outputPass.render(renderer, outputTarget, sceneTarget, 0, false);
+          writeOutput(sceneTarget);
           unprocessedReadback = renderer.readRenderTargetPixelsAsync(outputTarget, 0, 0, request.width, request.height, unprocessedPacked);
         }
         const depthTexture = effectDepth?.render(renderer, scene, camera, request.width, request.height);
         const processed = effects && activeEffects ? effects.render(renderer, sceneTarget, camera, activeEffects, depthTexture ?? null, scene) : sceneTarget;
-        outputPass.render(renderer, outputTarget, processed, 0, false);
+        writeOutput(processed);
         readback = renderer.readRenderTargetPixelsAsync(
           outputTarget,
           0,
@@ -198,14 +207,18 @@ async function captureStudioBg3dThreeWebglColor(input: {
     if (failed) throw failure;
     const rejected = settled.find((result) => result.status === "rejected");
     if (rejected?.status === "rejected") throw rejected.reason;
-    const rgba = normalizeStudioBg3dRgbaReadback({
-      width: request.width,
-      height: request.height,
-      rgba: packed,
-      // WebGL framebuffer readback starts at its bottom row; the capture contract is top-down.
-      flipY: true,
-    });
-    return { rgba, ...(unprocessedPacked ? { unprocessedRgba: normalizeStudioBg3dRgbaReadback({ width: request.width, height: request.height, rgba: unprocessedPacked, flipY: true }) } : {}) };
+    // 이 호출에서 만든 버퍼만 한 행씩 뒤집는다. 상위 어댑터의 원고용 방어 복사는 그대로 유지한다.
+    const stride = request.width * 4;
+    const row = new Uint8Array(stride);
+    const topDown = (bytes: Uint8Array) => {
+      for (let top = 0, bottom = bytes.length - stride; top < bottom; top += stride, bottom -= stride) {
+        row.set(bytes.subarray(top, top + stride));
+        bytes.copyWithin(top, bottom, bottom + stride);
+        bytes.set(row, bottom);
+      }
+      return new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    };
+    return { rgba: topDown(packed), ...(unprocessedPacked ? { unprocessedRgba: topDown(unprocessedPacked) } : {}) };
   } finally {
     // OutputPass owns a module-shared fullscreen geometry, so dispose only its per-capture
     // material. Chain nested try/finally so a single dispose failure never leaks GPU render targets.
@@ -339,13 +352,63 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
     };
   }
 
+  async function singleFrame(request: StudioBg3dCaptureRequest) {
+    settleStudioBg3dSkpInteractions(scene);
+    return withStudioBg3dOutputObjectScope(scene, renderer, async () => {
+      const scope = beginStudioMToonRasterScope(scene, "webgl", { registrationPolicy: "registered-only", prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) });
+      try { return await scope.submit({ fullHeight: request.height, height: request.height }, () => capture(request)); }
+      finally { scope.dispose(); }
+    });
+  }
+  function createTiledCapture() {
+    settleStudioBg3dSkpInteractions(scene);
+    assertStudioBg3dRenderEffectsUnsupported(scene, "타일 출력");
+    if (renderer.capabilities?.reversedDepthBuffer) throw new Error("Reversed-depth tiled capture is not supported.");
+    return createStudioBg3dScopedTiledCapture(scene, renderer, () => {
+      assertStudioBg3dTiledSceneAdmission(scene, "webgl");
+      return createStudioBg3dTiledCameraSession(camera, capture, THREE.WebGLCoordinateSystem,
+        beginStudioMToonRasterScope(scene, "webgl", { assertSceneCurrent: () => assertStudioBg3dTiledSceneAdmission(scene, "webgl"), prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) }));
+    });
+  }
+
+  function drawManuscript(request: StudioBg3dCaptureRequest, checkpoint: () => void, report?: StudioBg3dBandProgress) {
+    assertStudioBg3dCaptureRequest(request);
+    // 사진 배경은 전체 뷰포트와 카메라 창으로 UV를 정한다. 원고 일부의 크기로 재계산하면 사진이 반복된다.
+    if (request.background.alpha !== 0 && scene.background instanceof THREE.Texture && scene.background.mapping === THREE.UVMapping) {
+      checkpoint();
+      return singleFrame(request);
+    }
+    let inBands = false;
+    let checkScene: (() => void) | undefined;
+    const check = () => {
+      checkpoint();
+      if (!inBands) return;
+      const restore = hideStudioBg3dCaptureExcludedObjects(scene);
+      try {
+        if (checkScene) checkScene();
+        else checkScene = createStudioBg3dThreeSixPassSceneGuard(scene, renderer, "원고 분할");
+      } finally { restore(); }
+    };
+    return captureSoftwareManuscript(request, check, () => {
+      if (renderer.capabilities?.reversedDepthBuffer || hasStudioBg3dRenderEffects(readStudioBg3dRenderEffects(scene))) return null;
+      try {
+        const session = createTiledCapture();
+        inBands = true;
+        return session;
+      } catch (error) {
+        if (error instanceof StudioBg3dTiledSceneUnsupportedError) return null;
+        throw error;
+      }
+    }, () => singleFrame(request), report);
+  }
+
   return Object.freeze({
     backend: "three-webgl" as const,
     engineId: "three" as const,
     engineVersion: String(THREE.REVISION).toLowerCase(),
     implementationRevision: renderer.extensions?.has("EXT_color_buffer_float")
-      ? "studio-three-webgl-capture-adapter-v11-hdr-manuscript-ink"
-      : "studio-three-webgl-capture-adapter-v11-ldr-manuscript-ink",
+      ? "studio-three-webgl-capture-adapter-v12-hdr-manuscript-ink"
+      : "studio-three-webgl-capture-adapter-v12-ldr-manuscript-ink",
     normalProfile: STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
     ...(!renderer.capabilities?.reversedDepthBuffer && !renderer.capabilities?.logarithmicDepthBuffer
       ? { sixPassProfile: STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1 } as const : {}),
@@ -355,23 +418,8 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
       width: renderer.domElement.width,
       height: renderer.domElement.height,
     }),
-    async capture(request: StudioBg3dCaptureRequest) {
-      settleStudioBg3dSkpInteractions(scene);
-      return withStudioBg3dOutputObjectScope(scene, renderer, async () => {
-        const scope = beginStudioMToonRasterScope(scene, "webgl", { registrationPolicy: "registered-only", prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) });
-        try { return await scope.submit({ fullHeight: request.height, height: request.height }, () => capture(request)); }
-        finally { scope.dispose(); }
-      });
-    },
-    createTiledCapture: () => {
-      settleStudioBg3dSkpInteractions(scene);
-      assertStudioBg3dRenderEffectsUnsupported(scene, "타일 출력");
-      if (renderer.capabilities?.reversedDepthBuffer) throw new Error("Reversed-depth tiled capture is not supported.");
-      return createStudioBg3dScopedTiledCapture(scene, renderer, () => {
-        assertStudioBg3dTiledSceneAdmission(scene, "webgl");
-        return createStudioBg3dTiledCameraSession(camera, capture, THREE.WebGLCoordinateSystem,
-          beginStudioMToonRasterScope(scene, "webgl", { assertSceneCurrent: () => assertStudioBg3dTiledSceneAdmission(scene, "webgl"), prepareScene: () => hideStudioBg3dCaptureExcludedObjects(scene) }));
-      });
-    },
+    capture: singleFrame,
+    createTiledCapture,
+    ...(stageUsesSoftwareRenderer(renderer) ? { captureSoftwareManuscript: drawManuscript } : {}),
   });
 }

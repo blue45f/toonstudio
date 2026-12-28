@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, Clapperboard, Copy, Download, ExternalLink, Film, CircleHelp, Subtitles, X } from "lucide-react";
 
+import { GOOGLE_VIDS_URL } from "@/shared/audio/google-vids-atelier-pack";
+import { GoogleVidsWalkthroughDock } from "@/shared/components/GoogleVidsWalkthroughDock";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -474,6 +476,16 @@ export function PromoGoogleFlowBridge({
           <span>{bt("Google Flow 열기", "Open Google Flow")}</span>
           <ExternalLink size={14} aria-hidden="true" />
         </a>
+
+        <a
+          href={GOOGLE_VIDS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="promo-link-button inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span>{bt("Google Vids 열기", "Open Google Vids")}</span>
+          <ExternalLink size={14} aria-hidden="true" />
+        </a>
       </div>
 
       <details className="promo-shot-direction">
@@ -574,6 +586,23 @@ export function PromoGoogleFlowBridge({
             "MP4 or WebM up to 120MB. Previewed locally in this browser with keyframe extraction and SRT/VTT pairing.",
           )}
         </p>
+        <p className="promo-muted [word-break:keep-all]">
+          {bt(
+            "Google Vids에서 파일 > 다운로드 > MP4(.mp4)로 내려받은 영상도 바로 가져와 자막·콘티 컷에 연결할 수 있어요.",
+            "You can also import an MP4 (.mp4) exported via File > Download > MP4 in Google Vids and pair it with captions and storyboard cuts.",
+          )}
+        </p>
+
+        <details className="promo-shot-direction" data-testid="promo-google-vids-sample-fold">
+          <summary className="min-h-11 py-2.5 leading-6 font-semibold [word-break:keep-all]">
+            {bt("Google Vids 10초 예고편 예시 · 집중 배경음 미리보기", "Preview 10s Google Vids trailer sample & focus audio")}
+          </summary>
+          <GoogleVidsWalkthroughDock
+            videoId="vids-promo-trailer-cut"
+            audioId="lyria-trailer-opening-pulse"
+            className="mt-2"
+          />
+        </details>
 
         {importError ? (
           <p className="promo-notice [word-break:keep-all]" data-tone="error" role="alert">

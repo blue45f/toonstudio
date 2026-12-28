@@ -133,6 +133,17 @@ describe("global book search and saved sources", () => {
     expect(String(request.mock.calls[0]![0])).toContain("page=1");
   });
 
+  it("shows partial failure notice and provider error when one provider returns empty and another rejects", async () => {
+    request
+      .mockResolvedValueOnce(response("openlibrary", { items: [] }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    renderPage("?q=manga");
+    expect(await screen.findByText(/일부 제공처가 응답하지 않아 전체 판본을 확인하지 못했어요/u)).toBeTruthy();
+    expect(screen.getByText(/Google.*검색 제공처에 연결하지 못했어요/u)).toBeTruthy();
+    expect(screen.queryByText(/표시할 판본을 찾지 못했어요/u)).toBeNull();
+    expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
+  });
+
   it("paginates ISBN results through Open Library and returns to the previous page", async () => {
     request.mockResolvedValueOnce(response("openlibrary", { hasMore: true, page: 2 }));
     renderPage("?q=9784088820118&page=2");

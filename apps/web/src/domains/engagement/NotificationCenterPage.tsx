@@ -5,6 +5,7 @@ import {
   Archive,
   BellRing,
   CheckCheck,
+  ChevronDown,
   Clock3,
   Ellipsis,
   ExternalLink,
@@ -35,6 +36,7 @@ import { useRoleNotificationSettings } from "./use-role-notification-settings";
 
 import Link from "@/shared/navigation/router-link";
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -177,7 +179,7 @@ function NotificationCard({
     <article
       aria-label={display.title}
       className={cn(
-        "min-w-0 rounded-2xl border bg-card p-4 transition-colors sm:p-5",
+        "min-w-0 rounded-2xl border bg-card p-4 transition-colors motion-reduce:transition-none sm:p-5",
         read ? "border-line" : "border-accent/35 ring-1 ring-accent/10",
       )}
     >
@@ -354,6 +356,7 @@ export function NotificationCenterPage() {
   ];
   const moreItems: MoreItem[] = [
     { id: "notification-settings", label: t("알림 설정", "Notification settings"), icon: Settings2, to: "/settings/notifications" },
+    { id: "follow-releases", label: t("연재 알림 켜기", "Follow releases"), icon: BellRing, to: "/library?tab=alerts" },
     ...(filter !== "archived" && readActiveItems.length > 0
       ? [{ id: "archive-read", label: t(`읽은 알림 보관 (${readActiveItems.length})`, `Archive read (${readActiveItems.length})`), icon: Archive, onSelect: archiveAllRead }]
       : []),
@@ -364,8 +367,13 @@ export function NotificationCenterPage() {
     { id: "sample", label: t("샘플 알림 흐름", "Sample notifications"), icon: Eye, to: "/production/projects/sample-project/overview" },
   ];
 
-  // 받은 알림이 하나도 없으면 거를 것도 없다. 이미 고른 조건이 있으면 숨기지 않는다.
-  const nothingToFilter = notifications.length === 0 && filter === "all" && searchQuery.trim() === "";
+  const activeFilterLabel = filters.find((item) => item.value === filter)?.label ?? t("알림 필터", "Notification filter");
+  const trimmedQuery = searchQuery.trim();
+  const activeFilterSummary = filter !== "all" || trimmedQuery.length > 0
+    ? [filter !== "all" ? activeFilterLabel : null, trimmedQuery.length > 0 ? `"${trimmedQuery}"` : null]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
   const loading = (syncStatus === "loading" || !hydrated) && enabledActive.length === 0;
 
   return (
@@ -376,13 +384,12 @@ export function NotificationCenterPage() {
         title={t("알림", "Notifications")}
         titleId="notifications-title"
         corner={<SiteContextualSubNav pathnameOverride="/notifications" />}
-        action={unreadCount > 0
-          ? {
-              label: t("모두 읽음", "Mark all read"),
-              icon: CheckCheck,
-              onSelect: () => markAllNotificationsRead(enabledActive.filter((item) => !item.readAt).map((item) => item.id)),
-            }
-          : { label: t("연재 알림 켜기", "Follow releases"), icon: BellRing, to: "/library?tab=alerts" }}
+        action={{
+          label: t("모두 읽음", "Mark all read"),
+          icon: CheckCheck,
+          disabled: unreadCount === 0,
+          onSelect: () => markAllNotificationsRead(enabledActive.filter((item) => !item.readAt).map((item) => item.id)),
+        }}
         moreLabel={t("더보기", "More")}
         more={moreItems}
       />
@@ -468,39 +475,62 @@ export function NotificationCenterPage() {
         </div>
       ) : null}
 
-      {nothingToFilter ? null : <div className="mt-4 flex items-center gap-2">
-        <MoreMenu
-          label={t("알림 필터", "Notification filter")}
-          icon={ListFilter}
-          text={filters.find((item) => item.value === filter)?.label ?? t("알림 필터", "Notification filter")}
-          items={filters.map((item) => ({
-            id: item.value, label: item.label, active: filter === item.value, onSelect: () => selectFilter(item.value),
-          }))}
-        />
-        <label className="relative min-w-0 flex-1 sm:max-w-sm">
-          <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
-          <input
-            type="search"
-            data-testid="notification-search-input"
-            value={searchQuery}
-            onChange={(event) => updateSearchQuery(event.target.value)}
-            placeholder={t("알림 검색", "Search")}
-            aria-label={t("알림 제목·내용 검색", "Search notification title or body")}
-            className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          />
-        </label>
-        {searchQuery.trim().length > 0 ? (
-          <button
-            type="button"
-            data-testid="notification-search-clear"
-            aria-label={t("검색 지우기", "Clear search")}
-            onClick={() => updateSearchQuery("")}
-            className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 min-w-11 gap-1" })}
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>}
+      {loading ? null : (
+        <details
+          data-testid="notification-filters-disclosure"
+          className="group mt-4 rounded-2xl border border-line bg-panel/60"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2 text-sm font-bold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <ListFilter size={16} aria-hidden="true" className="shrink-0 text-accent" />
+              <span>{t("세부 필터", "Detailed filters")}</span>
+              {activeFilterSummary ? (
+                <span className="truncate rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold tabular-nums text-accent">
+                  {activeFilterSummary}
+                </span>
+              ) : null}
+            </span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="flex flex-wrap items-center gap-2 border-t border-line p-3 sm:p-4">
+            <MoreMenu
+              label={t("알림 필터", "Notification filter")}
+              icon={ListFilter}
+              text={activeFilterLabel}
+              items={filters.map((item) => ({
+                id: item.value, label: item.label, active: filter === item.value, onSelect: () => selectFilter(item.value),
+              }))}
+            />
+            <label className="relative min-w-0 flex-1 sm:max-w-sm">
+              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
+              <input
+                type="search"
+                data-testid="notification-search-input"
+                value={searchQuery}
+                onChange={(event) => updateSearchQuery(event.target.value)}
+                placeholder={t("알림 검색", "Search")}
+                aria-label={t("알림 제목·내용 검색", "Search notification title or body")}
+                className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              />
+            </label>
+            {trimmedQuery.length > 0 ? (
+              <button
+                type="button"
+                data-testid="notification-search-clear"
+                aria-label={t("검색 지우기", "Clear search")}
+                onClick={() => updateSearchQuery("")}
+                className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 min-w-11 gap-1" })}
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        </details>
+      )}
 
       {roleSettings && roleHiddenCount > 0 ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel/60 px-4 py-3">
@@ -557,43 +587,56 @@ export function NotificationCenterPage() {
             </button>
           </div>
         ) : (
-          <div role="status" data-testid="notification-empty-state" className="mt-10 rounded-2xl border border-dashed border-line bg-panel/40 px-5 py-8 text-center">
-            <BellRing className="mx-auto size-9 text-fg-3" aria-hidden="true" />
-            <p className="mt-3 text-base font-semibold text-fg-2 [word-break:keep-all]">
-              {filter === "archived"
-                ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요")
-                : filter === "unread"
-                  ? t("안 읽은 알림이 없어요", "Nothing unread")
-                  : filter === "all"
-                    ? engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")
-                    : t("이 종류의 알림이 없어요", "Nothing of this kind yet")}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {filter !== "all" ? (
-                <button
-                  type="button"
-                  onClick={() => selectFilter("all")}
-                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
-                >
-                  {t("전체 알림 보기", "View all notifications")}
-                </button>
-              ) : (
-                <Link
-                  href="/library?tab=alerts"
-                  className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
-                >
-                  <BellRing size={14} aria-hidden="true" />
-                  {t("연재 알림 설정하기", "Set up release alerts")}
-                </Link>
-              )}
-              <Link
-                href="/settings/notifications"
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
-              >
-                <Settings2 size={14} aria-hidden="true" />
-                {t("알림 설정", "Notification settings")}
-              </Link>
-            </div>
+          <div role="status" data-testid="notification-empty-state" className="mt-8">
+            <ActionableEmptyState
+              art="notifications"
+              imageLoading="eager"
+              icon={BellRing}
+              title={
+                filter === "archived"
+                  ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요")
+                  : filter === "unread"
+                    ? t("안 읽은 알림이 없어요", "Nothing unread")
+                    : filter === "all"
+                      ? engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")
+                      : t("이 종류의 알림이 없어요", "Nothing of this kind yet")
+              }
+              description={
+                filter === "archived"
+                  ? t(
+                    "읽고 정리한 알림을 보관하면 이곳에 차분히 모여 있어요.",
+                    "Archived notifications rest quietly here once you clear them.",
+                  )
+                  : filter === "unread"
+                    ? t(
+                      "모든 소식을 챙겨 보셨어요. 새 소식이 오면 이곳에 차분히 모아 둘게요.",
+                      "You're all caught up. New updates will wait quietly here.",
+                    )
+                    : filter === "all"
+                      ? t(
+                        "모든 소식을 챙겨 보셨어요. 새 회차나 작업 소식이 오면 이곳에 차분히 모아 둘게요.",
+                        "You're all caught up. New episodes and studio updates will wait quietly here.",
+                      )
+                      : t(
+                        "전체 알림으로 돌아가거나 관심 연재 알림을 켜 두실 수 있어요.",
+                        "Switch back to all notifications or turn on release alerts.",
+                      )
+              }
+              primary={
+                filter !== "all" ? (
+                  <button
+                    type="button"
+                    onClick={() => selectFilter("all")}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
+                  >
+                    {t("전체 알림 보기", "View all notifications")}
+                  </button>
+                ) : {
+                  href: "/library?tab=alerts",
+                  label: t("연재 알림 설정하기", "Set up release alerts"),
+                }
+              }
+            />
           </div>
         )
       ) : (

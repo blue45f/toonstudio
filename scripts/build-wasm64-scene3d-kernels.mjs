@@ -241,6 +241,7 @@ function maybeRunWasmOpt({ input, output, enableMemory64 }) {
     return { optimizedByWasmOpt: false };
   }
   const args = [
+    "--merge-similar-functions", "--duplicate-function-elimination", "--code-folding",
     "-Oz", "--converge", "--strip-debug", "--strip-producers", "--strip-target-features",
     "--low-memory-unused", "--coalesce-locals-learning",
     "--reorder-locals", "--reorder-functions", "--reorder-globals",

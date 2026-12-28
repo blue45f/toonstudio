@@ -7,10 +7,6 @@ import type {
   CreatorMarketplaceResourceLicense,
   CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
-import {
-  CREATOR_MARKETPLACE_STARTER_RECORDS,
-  matchesMarketplaceSearchQuery,
-} from "@/shared/lib/creator-marketplace-starter-catalog";
 import { isToonStudioStandardLicenseId } from "../assets/asset-rights-license-policy";
 import {
   getProductStudioMarketplaceRuntimeCompatibility,
@@ -90,7 +86,7 @@ function parseStarterCursor(cursor?: string): number | null {
   return Number.isSafeInteger(offset) && offset >= 0 ? offset : null;
 }
 
-function buildStarterPage(
+async function buildStarterPage(
   params: {
     readonly limit: number;
     readonly search?: string;
@@ -98,7 +94,12 @@ function buildStarterPage(
     readonly license?: CreatorMarketplaceResourceLicense;
   },
   offset: number,
-): MarketplaceLoadedPage {
+): Promise<MarketplaceLoadedPage> {
+  // 스타터 카탈로그(742KB)는 실제 폴백·페이지네이션 경로에서만 지연 로드한다.
+  const {
+    CREATOR_MARKETPLACE_STARTER_RECORDS,
+    matchesMarketplaceSearchQuery,
+  } = await import("@toonstudio/contracts/creator-marketplace-starter-catalog");
   const limit = Math.max(1, Math.min(params.limit, 48));
   let filtered = CREATOR_MARKETPLACE_STARTER_RECORDS;
   if (params.kind) {
@@ -171,7 +172,7 @@ export async function loadMarketplacePage(
     let hasMore = publicPage.hasMore;
     let nextCursor = publicPage.nextCursor;
     if (allowStarterFallback && !params.cursor && items.length === 0) {
-      const starter = buildStarterPage(params, 0);
+      const starter = await buildStarterPage(params, 0);
       if (starter.items.length > 0) {
         items = starter.items;
         hasMore = starter.hasMore;
@@ -181,7 +182,7 @@ export async function loadMarketplacePage(
     return { items, libraryEntries: [], ownedReleases: [], nextCursor, hasMore };
   } catch (caught: unknown) {
     if (!allowStarterFallback || signal.aborted || params.cursor) throw caught;
-    const starter = buildStarterPage(params, 0);
+    const starter = await buildStarterPage(params, 0);
     if (starter.items.length > 0) {
       return starter;
     }

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { CLUMP_CROSS_SEGMENTS, CLUMP_LENGTH_SEGMENTS, mergeHairSurfaces, setHairClumpGrid } from "./studio-vrm-hair-topology";
 import { blendStudioVrmHairRoots, createStudioVrmHairRootBlend } from "./studio-vrm-hair-lock-spine";
+import { braidedLinkSurface } from "./studio-vrm-hair-braid";
 import { hairCapAngle, taperedHairWidth, tuckedEarCurve, type HairCapContour } from "./studio-vrm-hair-surface-fit";
 import { lowBunCapAngle, lowBunSurface } from "./studio-vrm-low-bun";
 import { createStudioVrmHairDrape } from "./studio-vrm-hair-drape";
@@ -519,10 +520,10 @@ function createShellGeometry(
 ): THREE.BufferGeometry {
   const cut = shortHairCapStyle(part.id);
   const gathered = part.sectionCut === "low-bun";
-  const geometry = gathered ? new THREE.BufferGeometry()
+  const geometry = gathered || part.role === "braid" ? new THREE.BufferGeometry()
     : part.role === "cap" ? createCapGeometry(cut ?? (part.id === "cap-pixie"), contour) : new THREE.SphereGeometry(1, 28, 20);
-  if (gathered) {
-    const shell = lowBunSurface(part.role === "cap", RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS);
+  if (gathered || part.role === "braid") {
+    const shell = gathered ? lowBunSurface(part.role === "cap", RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS) : braidedLinkSurface(part);
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(shell.positions, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(shell.uvs.map((v, i) => i % 2 ? v : v * 4), 2));
     geometry.setIndex(shell.indices);

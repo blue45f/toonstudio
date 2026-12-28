@@ -34,7 +34,14 @@ export function select(suites, event, payload, files) {
       const branch = payload.pull_request?.base.ref ?? payload.ref?.replace(/^refs\/heads\//, '');
       if (trigger.branches && !trigger.branches.includes(branch)) continue;
       if (trigger.types && !trigger.types.includes(payload.action)) continue;
-      if (files && trigger.paths && !files.some(file => trigger.paths.some(pattern => matchesGlob(file, pattern)))) continue;
+      if (files) {
+        const ignored = trigger['paths-ignore'];
+        const relevant = ignored
+          ? files.filter(file => !ignored.some(pattern => matchesGlob(file, pattern)))
+          : files;
+        if (ignored && files.length && !relevant.length) continue;
+        if (trigger.paths && !relevant.some(file => trigger.paths.some(pattern => matchesGlob(file, pattern)))) continue;
+      }
     }
     if (suite.matrix) result[suite.matrix].push({ suite: name, timeout: suite.timeout, runner: suite.runner });
     else result.jobs.push(name);

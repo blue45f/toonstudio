@@ -35,7 +35,8 @@ use crate::skp_topology_and_hybrid_sculpt::{
     HYBRID_SCULPT_FLAG_HAS_DIRECTION, SCULPT_CSR_FLAG_DEDUP_SORTED,
 };
 use crate::wasm_ffi::{
-    check_regions, cmul_const, cmul_u32, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
+    check_regions, cmul_u32, cmul_u32_x4, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw,
+    FfiCountExt,
 };
 use crate::{map_kernel_error, FFI_ERR_INVALID_PARAMETER, SCENE3D_KERNELS_EXT_CAPABILITIES};
 
@@ -117,8 +118,8 @@ pub unsafe extern "C" fn wasm_scene3d_extract_lt_normal_edges(
     out_edges_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul_u32(width, height)?;
-        let rgba_len = cmul_const(px, 4)?;
+        let rgba_len = cmul_u32_x4(width, height)?;
+        let px = rgba_len >> 2;
         check_regions(&[
             reg_r(normal_rgba_ptr, rgba_len),
             reg_r(depth_ptr, px),
@@ -231,8 +232,7 @@ pub unsafe extern "C" fn wasm_scene3d_normalize_webgpu_rgba_readback(
     out_rgba_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul_u32(width, height)?;
-        let out_bytes = cmul_const(px, 4)?;
+        let out_bytes = cmul_u32_x4(width, height)?;
         let src_len = src_byte_len as usize;
         check_regions(&[reg_r(src_rgba_ptr, src_len), reg_w(out_rgba_ptr, out_bytes)])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
@@ -586,8 +586,8 @@ pub unsafe extern "C" fn studio_scene3d_lt_fused_line_responses(
     out_texture_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul_u32(width, height)?;
-        let rgba_len = cmul_const(px, 4)?;
+        let rgba_len = cmul_u32_x4(width, height)?;
+        let px = rgba_len >> 2;
         let depth_len = if depth_ptr.is_null() { 0 } else { px };
         let normal_len = if normal_rgba_ptr.is_null() {
             0

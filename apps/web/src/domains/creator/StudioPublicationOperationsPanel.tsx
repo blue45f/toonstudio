@@ -15,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  useEffect,
   useId,
   useRef,
   useState,
@@ -26,10 +25,34 @@ import {
 import { createPortal } from "react-dom";
 
 import {
-  PublicationAnalyticsChartVisual,
+  PublicationOperationsAnalyticsInsights,
+  PublicationOperationsCommittingField as CommittingTextField,
+} from "./production-workflow/PublicationOperationsSubsections";
+import {
+  ANALYTICS_DESTINATION_LABELS,
+  BUTTON_CLASS,
+  COMMON_TIME_ZONES,
+  FIELD_CLASS,
+  KIND_LABELS,
+  LABEL_CLASS,
+  PRIMARY_BUTTON_CLASS,
+  RECORDS_PER_PAGE,
+  RELEASE_DESTINATION_LABELS,
+  STATUS_LABELS,
+  browserTimeZone,
+  createReleaseId,
+  formatCount,
+  localDateString,
+  noticeClassName,
+  type ManualDraft,
+  type Notice,
+  type OperationsTab,
+} from "./production-workflow/publication-operations-helpers";
+import {
   PublicationOperationsHeaderStrip,
   PublicationScheduleTimelineVisual,
 } from "./review/export/PublishAndReviewVisualCards";
+import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import {
   computeStudioPublicationAnalytics,
   createEmptyStudioPublicationAnalyticsDocument,
@@ -38,13 +61,11 @@ import {
   mergeStudioPublicationAnalyticsRecords,
   normalizeStudioPublicationAnalyticsDocument,
   STUDIO_PUBLICATION_ANALYTICS_LIMITS,
-  type StudioPublicationAnalyticsDelta,
   type StudioPublicationAnalyticsDestination,
   type StudioPublicationAnalyticsDocument,
   type StudioPublicationAnalyticsImportResult,
   type StudioPublicationAnalyticsMergeResult,
 } from "./workspace/publication-analytics";
-import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import {
   addStudioReleaseScheduleItem,
   exportStudioReleaseScheduleIcalendar,
@@ -74,146 +95,6 @@ export interface StudioPublicationOperationsPanelProps {
   onScheduleChange: (schedule: StudioReleaseSchedule) => void;
   analyticsDocument: StudioPublicationAnalyticsDocument;
   onAnalyticsDocumentChange: (document: StudioPublicationAnalyticsDocument) => void;
-}
-
-type OperationsTab = "schedule" | "analytics";
-type NoticeTone = "success" | "warning" | "error";
-
-interface Notice {
-  tone: NoticeTone;
-  text: string;
-}
-
-interface ManualDraft {
-  destination: StudioPublicationAnalyticsDestination;
-  sourceLabel: string;
-  date: string;
-  episode: string;
-  title: string;
-  views: string;
-  likes: string;
-  comments: string;
-  subscribersGained: string;
-  revenue: string;
-  currency: string;
-}
-
-const FIELD_CLASS =
-  "w-full rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-3 hover:border-line-strong focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-[invalid=true]:border-bad disabled:cursor-not-allowed disabled:opacity-50";
-const BUTTON_CLASS =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
-const PRIMARY_BUTTON_CLASS =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
-const LABEL_CLASS = "mb-1 block text-xs font-semibold text-fg-2";
-
-const KIND_LABELS: Record<StudioReleaseItemKind, string> = {
-  episode: "회차",
-  milestone: "마일스톤",
-};
-const RELEASE_DESTINATION_LABELS: Record<StudioReleaseDestination, string> = {
-  generic: "일반",
-  webtoon: "WEBTOON CANVAS",
-  tapas: "Tapas",
-};
-const STATUS_LABELS: Record<StudioReleaseStatus, string> = {
-  draft: "초안",
-  review: "검토 중",
-  ready: "게시 준비",
-  scheduled: "예약 기록",
-  published: "게시 완료 기록",
-};
-const ANALYTICS_DESTINATION_LABELS: Record<StudioPublicationAnalyticsDestination, string> = {
-  webtoon: "WEBTOON",
-  tapas: "Tapas",
-  other: "기타",
-};
-const COMMON_TIME_ZONES = [
-  "Asia/Seoul",
-  "Asia/Tokyo",
-  "America/Los_Angeles",
-  "America/New_York",
-  "Europe/London",
-  "UTC",
-] as const;
-const RECORDS_PER_PAGE = 25;
-const TIMELINE_DISPLAY_LIMIT = 60;
-const numberFormatter = new Intl.NumberFormat("ko-KR");
-const decimalFormatter = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 6 });
-
-function localDateString(daysAhead = 0): string {
-  const date = new Date();
-  date.setDate(date.getDate() + daysAhead);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function browserTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Seoul";
-  } catch {
-    return "Asia/Seoul";
-  }
-}
-
-function createReleaseId(): string {
-  if (typeof globalThis.crypto?.randomUUID === "function") {
-    return `release_${globalThis.crypto.randomUUID()}`;
-  }
-  return `release_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function formatCount(value: number): string {
-  return numberFormatter.format(value);
-}
-
-function formatRate(value: number): string {
-  return `${decimalFormatter.format(value)}%`;
-}
-
-function formatRevenue(currency: string, total: number): string {
-  return `${currency} ${decimalFormatter.format(total)}`;
-}
-
-function formatDelta(delta: StudioPublicationAnalyticsDelta): string {
-  if (delta.direction === "flat") return "변화 없음";
-  const absolute = `${delta.absolute > 0 ? "+" : ""}${decimalFormatter.format(delta.absolute)}`;
-  if (delta.percentChange === null) return `${absolute} · 새 기준`;
-  const percent = `${delta.percentChange > 0 ? "+" : ""}${decimalFormatter.format(delta.percentChange)}%`;
-  return `${absolute} · ${percent}`;
-}
-
-function noticeClassName(tone: NoticeTone): string {
-  if (tone === "success") return "border-good/35 bg-good/10 text-good";
-  if (tone === "warning") return "border-warn/35 bg-warn/10 text-warn";
-  return "border-bad/35 bg-bad/10 text-bad";
-}
-
-interface CommittingTextFieldProps {
-  value: string;
-  onCommit: (value: string) => void;
-  label: string;
-  maxLength: number;
-  describedBy?: string;
-  invalid?: boolean;
-  multiline?: boolean;
-  placeholder?: string;
-  list?: string;
-}
-
-function CommittingTextField({
-  value, onCommit, label, maxLength, describedBy, invalid = false, multiline = false, placeholder, list,
-}: CommittingTextFieldProps) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  const shared = {
-    "aria-label": label, "aria-describedby": describedBy, "aria-invalid": invalid, className: FIELD_CLASS, maxLength,
-    onBlur: () => onCommit(draft),
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(event.target.value),
-    placeholder, value: draft,
-  };
-  return multiline ? <textarea {...shared} rows={2} /> : <input {...shared} list={list} />;
 }
 
 function DiagnosticLedger({ result, merge }: { result: StudioPublicationAnalyticsImportResult | null; merge: StudioPublicationAnalyticsMergeResult | null }) {
@@ -324,7 +205,6 @@ export function StudioPublicationOperationsPanel({
     safeRecordsPage * RECORDS_PER_PAGE,
     (safeRecordsPage + 1) * RECORDS_PER_PAGE
   );
-  const visibleTimeline = insights.timeline.slice(-TIMELINE_DISPLAY_LIMIT);
 
   function updateScheduleItem(itemId: string, patch: StudioReleaseScheduleItemPatch) {
     try {
@@ -750,44 +630,7 @@ export function StudioPublicationOperationsPanel({
 
               <div className="my-5 border-t border-line" />
 
-              <section aria-labelledby="analytics-summary-title">
-                <div className="flex flex-wrap items-end justify-between gap-2">
-                  <div><h3 id="analytics-summary-title" className="text-sm font-bold text-fg">성과 요약</h3><p className="mt-0.5 text-xs text-fg-3">각 행을 직접 기록한 관측값 하나로 보고 합산해요.</p></div>
-                  <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">{insights.summary.dateRange ? `${insights.summary.dateRange.from} — ${insights.summary.dateRange.to}` : "기록 없음"}</span>
-                </div>
-                <dl className="mt-3 grid grid-cols-2 divide-x divide-y divide-line overflow-hidden rounded-xl border border-line bg-card/30 sm:grid-cols-3 lg:grid-cols-6">
-                  {([ ["기록", insights.summary.recordCount], ["회차", insights.summary.episodeCount], ["조회", insights.summary.totals.views], ["좋아요", insights.summary.totals.likes], ["댓글", insights.summary.totals.comments], ["구독 증가", insights.summary.totals.subscribersGained] ] as const).map(([label, value]) => (
-                    <div key={label} className="min-w-0 px-3 py-3"><dt className="text-xs text-fg-3">{label}</dt><dd className="mt-1 font-display text-lg font-bold tabular-nums text-fg">{formatCount(value)}</dd></div>
-                  ))}
-                </dl>
-                <dl className="mt-3 flex flex-wrap divide-x divide-line rounded-xl border border-line bg-card/20 py-2.5 text-xs">
-                  <div className="min-w-[9rem] flex-1 px-3"><dt className="text-fg-3">좋아요율</dt><dd className="mt-0.5 font-display font-bold tabular-nums text-fg">{formatRate(insights.summary.rates.likeRatePercent)}</dd></div>
-                  <div className="min-w-[9rem] flex-1 px-3"><dt className="text-fg-3">댓글률</dt><dd className="mt-0.5 font-display font-bold tabular-nums text-fg">{formatRate(insights.summary.rates.commentRatePercent)}</dd></div>
-                  <div className="min-w-[9rem] flex-1 px-3"><dt className="text-fg-3">상호작용률</dt><dd className="mt-0.5 font-display font-bold tabular-nums text-fg">{formatRate(insights.summary.rates.interactionRatePercent)}</dd></div>
-                  <div className="min-w-[9rem] flex-1 px-3"><dt className="text-fg-3">조회 1천당 구독</dt><dd className="mt-0.5 font-display font-bold tabular-nums text-fg">{decimalFormatter.format(insights.summary.rates.subscribersPerThousandViews)}</dd></div>
-                </dl>
-                {insights.summary.revenue.length > 0 && <p className="mt-2 text-xs text-fg-2">통화별 수익 · {insights.summary.revenue.map(({ currency, total }) => formatRevenue(currency, total)).join(" · ")}</p>}
-              </section>
-
-              <div className="my-5 border-t border-line" />
-
-              <section aria-labelledby="destination-summary-title">
-                <h3 id="destination-summary-title" className="text-sm font-bold text-fg">게시처 비교</h3>
-                {insights.byDestination.length === 0 ? <p className="mt-3 rounded-xl border border-dashed border-line bg-card/20 px-3 py-6 text-center text-xs text-fg-3">기록을 가져오면 게시처별 합계가 나타나요.</p> : (
-                  <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[46rem] w-full text-left text-xs"><caption className="sr-only">게시처별 성과 합계와 반응률</caption><thead className="bg-raised/70 text-xs text-fg-3"><tr><th className="px-3 py-2 font-semibold">게시처</th><th className="px-3 py-2 text-right font-semibold">기록</th><th className="px-3 py-2 text-right font-semibold">조회</th><th className="px-3 py-2 text-right font-semibold">좋아요</th><th className="px-3 py-2 text-right font-semibold">댓글</th><th className="px-3 py-2 text-right font-semibold">구독 증가</th><th className="px-3 py-2 text-right font-semibold">상호작용률</th><th className="px-3 py-2 font-semibold">수익</th></tr></thead><tbody className="divide-y divide-line bg-card/25">{insights.byDestination.map((summary) => <tr key={summary.destination}><th className="px-3 py-2.5 font-semibold text-fg">{ANALYTICS_DESTINATION_LABELS[summary.destination]}</th><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.recordCount)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatCount(summary.totals.views)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.likes)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.comments)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.subscribersGained)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatRate(summary.rates.interactionRatePercent)}</td><td className="px-3 py-2.5 text-fg-2">{summary.revenue.map(({ currency, total }) => formatRevenue(currency, total)).join(" · ") || "—"}</td></tr>)}</tbody></table></div>
-                )}
-              </section>
-
-              <div className="my-5 border-t border-line" />
-
-              <section aria-labelledby="analytics-trend-title">
-                <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 id="analytics-trend-title" className="text-sm font-bold text-fg">날짜별 흐름</h3><p className="mt-0.5 text-xs text-fg-3">첫 관측일과 마지막 관측일의 단순한 차이예요. 원인이나 성장률은 추론하지 않아요.</p></div>{insights.timeline.length > TIMELINE_DISPLAY_LIMIT && <span className="text-xs text-fg-3">최근 {TIMELINE_DISPLAY_LIMIT}/{formatCount(insights.timeline.length)}일 표시</span>}</div>
-                {insights.trend && <dl className="mt-3 grid gap-2 rounded-xl border border-line bg-card/25 p-3 sm:grid-cols-2 lg:grid-cols-4">{([ ["조회", insights.trend.metrics.views], ["좋아요", insights.trend.metrics.likes], ["댓글", insights.trend.metrics.comments], ["구독 증가", insights.trend.metrics.subscribersGained] ] as const).map(([label, delta]) => <div key={label}><dt className="text-xs text-fg-3">{label} · {insights.trend?.fromDate} → {insights.trend?.toDate}</dt><dd className={`mt-0.5 text-xs font-semibold ${delta.direction === "down" ? "text-bad" : delta.direction === "flat" ? "text-fg-2" : "text-good"}`}>{formatDelta(delta)}</dd></div>)}</dl>}
-                <PublicationAnalyticsChartVisual timeline={visibleTimeline} byDestination={insights.byDestination} />
-                {visibleTimeline.length === 0 ? <p className="mt-3 rounded-xl border border-dashed border-line bg-card/20 px-3 py-6 text-center text-xs text-fg-3">두 날짜 이상의 기록이 쌓이면 변화도 함께 보여 줘요.</p> : (
-                  <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[42rem] w-full text-left text-xs"><caption className="sr-only">날짜별 분석 지표 합계</caption><thead className="bg-raised/70 text-xs text-fg-3"><tr><th className="px-3 py-2 font-semibold">날짜</th><th className="px-3 py-2 text-right font-semibold">기록</th><th className="px-3 py-2 text-right font-semibold">조회</th><th className="px-3 py-2 text-right font-semibold">좋아요</th><th className="px-3 py-2 text-right font-semibold">댓글</th><th className="px-3 py-2 text-right font-semibold">구독 증가</th><th className="px-3 py-2 font-semibold">수익</th></tr></thead><tbody className="divide-y divide-line bg-card/25">{visibleTimeline.map((point) => <tr key={point.date}><th className="px-3 py-2.5 font-display font-semibold tabular-nums text-fg">{point.date}</th><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.recordCount)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatCount(point.totals.views)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.likes)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.comments)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.subscribersGained)}</td><td className="px-3 py-2.5 text-fg-2">{point.revenue.map(({ currency, total }) => formatRevenue(currency, total)).join(" · ") || "—"}</td></tr>)}</tbody></table></div>
-                )}
-              </section>
+              <PublicationOperationsAnalyticsInsights insights={insights} />
 
               <div className="my-5 border-t border-line" />
 

@@ -12,7 +12,7 @@
 //     - stats.ratingDist (평점 분포 막대 — 상세에서만 사용)
 //
 // 생산자: scripts/build-static-catalog.ts / 소비자: src/catalog-static-engine.ts.
-// apps/api/data/catalog.json.gz(정규화 Title[] 교환 포맷)와 DB 스냅샷 계약은 건드리지 않는다.
+// data/catalog/catalog.json.gz(정규화 Title[] 교환 포맷)와 DB 스냅샷 계약은 건드리지 않는다.
 import type { Availability, RelatedInfoItem, Title, TitleCard, TitleStats } from "./types";
 
 // 카드 시놉시스 최대 길이(코드포인트) — 카드 UI는 line-clamp 1~3줄이라 이 이상은 노출되지 않는다.
@@ -20,7 +20,7 @@ export const SYNOPSIS_CARD_MAX = 160;
 
 // 상세 샤드 버킷 수 — 24k 작품 기준 버킷당 ~190편, 원시 ~30KB(전송 시 압축 ~7KB).
 // 위 수치는 24k 시점에 잰 값이다. 2026-10-08에 확인한 커밋된 카탈로그 스냅샷
-// (apps/api/data/catalog.json.gz)은 60,234편이라 버킷당 평균 약 470편(60,234 / 128)이고,
+// (data/catalog/catalog.json.gz)은 60,234편이라 버킷당 평균 약 470편(60,234 / 128)이고,
 // 이때의 샤드 크기는 다시 재지 않았다.
 export const DETAIL_SHARD_COUNT = 128;
 

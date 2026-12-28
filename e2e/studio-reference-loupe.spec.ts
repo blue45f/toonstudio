@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
 interface RuntimeEvidence {
@@ -117,10 +118,7 @@ for (const width of [1440, 375]) {
       test.setTimeout(180_000);
       const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
       await installGuestOfflineEnvironment(page, { dismissStartDock: true });
-      await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-      await page.locator(mobile ? '[data-studio-clarity-more-trigger="true"]'
-        : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]')
-        .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+      await openDrawingEditor(page);
       const referenceMenu = await openStudioMainMenu(page, "window");
       await clickVisible(referenceMenu.locator('[data-studio-menu-item-id="reference-window"]'));
       await closeProjectTools(page);

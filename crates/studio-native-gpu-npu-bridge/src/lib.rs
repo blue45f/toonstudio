@@ -14,6 +14,7 @@ use std::fmt;
 pub mod cpu_isa;
 pub mod ipc_protocol;
 pub mod lt_canonical_native;
+mod lt_row_kernels;
 pub mod parallel_pool;
 pub mod scene3d_batch_pipeline;
 pub mod scheduler;

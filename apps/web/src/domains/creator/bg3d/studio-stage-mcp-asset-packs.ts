@@ -5,8 +5,10 @@
  * 원본 메타데이터는 저장 문서 복원과 예산 계산에 유지한다.
  * 신규 선택과 배치 계획은 실제 파일별 검사 기록을 별도로 적용한다.
  */
+import { licensedPropFile } from "../contracts/studio-stage-licensed-models";
 import {
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_CATALOG_PROPS,
   STUDIO_STAGE_VERIFIED_PROP_PACK,
   type StudioStagePropSocketSlot,
   type StudioStagePropSocketSpec,
@@ -19,6 +21,7 @@ import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
 
 export {
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_CATALOG_PROPS,
   STUDIO_STAGE_VERIFIED_PROP_PACK,
   STUDIO_STAGE_TRIPO_SET_EXTRAS,
   type StudioStagePropSocketSlot,
@@ -28,7 +31,7 @@ export {
 
 export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEntry[] = Object.freeze([
   Object.freeze({
-    id: "tripo-stage-convenience-store",
+    ...licensedPropFile("tripo-stage-convenience-store"),
     furnitureHeightMeters: 2.9,
     kind: "stage-prop",
     defaultHeightMeters: null,
@@ -41,14 +44,12 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
     summaryKo: "Meshopt+WebP 압축 및 GLBForge 100점 무결성 검증을 통과한 3D 스테이지 에셋",
     summaryEn: "Meshopt+WebP compressed 3D stage asset verified at 100/100 GLBForge score",
     relativeDiskPath: "apps/web/public/models/tripo3d-mcp/tripo_h31_korean_convenience_store.glb",
-    byteLength: 1669120,
-    sha256: "b0dce15ee9b6ddaac15f33c0c566126ba67d10ac01af46123f1e2d22538ac324",
     triangles: 24000,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
   }),
   Object.freeze({
-    id: "tripo-stage-classroom-kit",
+    ...licensedPropFile("tripo-stage-classroom-kit"),
     furnitureHeightMeters: 2.18,
     kind: "stage-prop",
     defaultHeightMeters: null,
@@ -61,14 +62,12 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
     summaryKo: "Meshopt+WebP 압축 및 GLBForge 100점 무결성 검증을 통과한 3D 스테이지 에셋",
     summaryEn: "Meshopt+WebP compressed 3D stage asset verified at 100/100 GLBForge score",
     relativeDiskPath: "apps/web/public/models/tripo3d-mcp/tripo_h31_korean_classroom_furniture_kit.glb",
-    byteLength: 1278248,
-    sha256: "2b453f8a8d24770cf76a66d4f3d0e18f94db3f3948374a93e2dc22f780bf0d92",
     triangles: 23999,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
   }),
   Object.freeze({
-    id: "tripo-stage-street-cafe",
+    ...licensedPropFile("tripo-stage-street-cafe"),
     furnitureHeightMeters: 2.92,
     kind: "stage-prop",
     defaultHeightMeters: null,
@@ -81,14 +80,12 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
     summaryKo: "Meshopt+WebP 압축 및 GLBForge 100점 무결성 검증을 통과한 3D 스테이지 에셋",
     summaryEn: "Meshopt+WebP compressed 3D stage asset verified at 100/100 GLBForge score",
     relativeDiskPath: "apps/web/public/models/tripo3d-mcp/tripo_p2_quad_street_cafe_kit.glb",
-    byteLength: 166128,
-    sha256: "3c0f8a45d52e6ef42284546cb3d94c6da191b87ff9e36717fdbd9c6ca57b5f66",
     triangles: 23999,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
   }),
   Object.freeze({
-    id: "tripo-stage-rofan-courtyard",
+    ...licensedPropFile("tripo-stage-rofan-courtyard"),
     furnitureHeightMeters: 3.4,
     kind: "stage-prop",
     defaultHeightMeters: null,
@@ -101,14 +98,12 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
     summaryKo: "Meshopt+WebP 압축 및 GLBForge 100점 무결성 검증을 통과한 3D 스테이지 에셋",
     summaryEn: "Meshopt+WebP compressed 3D stage asset verified at 100/100 GLBForge score",
     relativeDiskPath: "apps/web/public/models/tripo3d-mcp/tripo_h31_romance_fantasy_palace_courtyard.glb",
-    byteLength: 1576404,
-    sha256: "912efa91db2c43143a5dfa383b0964ea0912daee82a8c5c503d62f219f96f2cc",
     triangles: 24000,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
   }),
   Object.freeze({
-    id: "tripo-stage-detective-office",
+    ...licensedPropFile("tripo-stage-detective-office"),
     furnitureHeightMeters: 1.73,
     kind: "stage-prop",
     defaultHeightMeters: null,
@@ -121,14 +116,12 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
     summaryKo: "Meshopt+WebP 압축 및 GLBForge 100점 무결성 검증을 통과한 3D 스테이지 에셋",
     summaryEn: "Meshopt+WebP compressed 3D stage asset verified at 100/100 GLBForge score",
     relativeDiskPath: "apps/web/public/models/tripo3d-mcp/tripo_h31_detective_office_desk_kit.glb",
-    byteLength: 1551716,
-    sha256: "55dc1ff9b660849dc4b7c88248e639a6fc3470fbd39a600c5010276e585e4895",
     triangles: 25668,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
   }),
   Object.freeze({
-    id: "tripo-stage-subway-turnstile",
+    ...licensedPropFile("tripo-stage-subway-turnstile"),
     furnitureHeightMeters: 2.45,
     kind: "stage-prop",
     defaultHeightMeters: null,
@@ -141,8 +134,6 @@ export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEn
     summaryKo: "Meshopt+WebP 압축 및 GLBForge 100점 무결성 검증을 통과한 3D 스테이지 에셋",
     summaryEn: "Meshopt+WebP compressed 3D stage asset verified at 100/100 GLBForge score",
     relativeDiskPath: "apps/web/public/models/tripo3d-mcp/tripo_h31_subway_turnstile_platform_kit.glb",
-    byteLength: 2033456,
-    sha256: "96a3f7dd60ef3f311ad04998416405bec47e8672103a179785bb85226355b8bf",
     triangles: 24999,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
@@ -179,11 +170,11 @@ export function selectableStageLocations(profile: StudioBg3dDeviceProfile) {
 
 // 같은 원고에 모바일·데스크톱 파일이 함께 들어갈 수 있어 비용과 출처는 파일별로 센다.
 const allFiles = [
-  ...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK,
+  ...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_CATALOG_PROPS,
   ...STAGE_ILLUSTRATED_LOCATIONS.desktop, ...STAGE_ILLUSTRATED_LOCATIONS.mobile,
 ];
 const filesByHash = new Map(allFiles.map(entry => [entry.sha256, entry]));
-const defaults = new Map([...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK,
+const defaults = new Map([...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_CATALOG_PROPS,
   ...STAGE_ILLUSTRATED_LOCATIONS.desktop].map(entry => [entry.id, entry]));
 
 export function stagePackFile(sha256: string) {

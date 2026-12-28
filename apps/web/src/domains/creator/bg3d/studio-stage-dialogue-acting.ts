@@ -7,7 +7,7 @@ import { normalizeStudioBg3dPoseLayer, type StudioBg3dQuaternion as Rotation } f
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG } from "./studio-stage-actor-catalog";
 import { reflectStageBody } from "./studio-stage-body-reflection";
 import {
-  resolveStageHumanoidJointMap, buildStageJointAngleOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS,
+  resolveStageHumanoidJointMap, buildStageJointAngleOverrides, stageEulerDegreesToQuaternion, STUDIO_STAGE_ACTING_POSE_PRESETS,
   type StudioStageActingPosePreset,
 } from "./studio-stage-pose-presets";
 import { STAGE_VRM_DIALOGUE_GESTURE, STAGE_VRM_ROOMY_SLEEVES } from "./studio-stage-vrm-gestures";
@@ -71,23 +71,67 @@ const fullSkirt: Angles = {
   leftUpperArm: [-8, -7, -66], leftLowerArm: [0, -32, -9], leftHand: [0, 9, -4],
 };
 
-function upperBody({ rig, actorId, saved, mirror }: Prepared, speaker: boolean, close: boolean) {
-  if (!neutral?.webtoonStandingDeg || !gesture?.webtoonStandingDeg || !relaxed) return "blocked";
-  const slots = resolveStageHumanoidJointMap(rig);
-  if (slots.size !== 17) return "blocked";
-  const turns = new Map(saved);
-  const small = actorId.endsWith("chibi-mascot");
-  const wide = small || actorId.endsWith("rofan-empress");
-  if (close && wide) return "distance";
-  const poseFor = (speaks: boolean, flip: boolean, near = close) => {
-    const part = speaks ? STAGE_VRM_DIALOGUE_GESTURE : small ? { ...listening, ...shortArms } : listening;
+type Slots = ReturnType<typeof resolveStageHumanoidJointMap>;
+
+function dialogueShape(actorId: string) {
+  return actorId.endsWith("chibi-mascot") ? "small" : actorId.endsWith("rofan-empress") ? "wide" : "regular";
+}
+
+const shapes = new Set(Array.from(actors.values(), actor => dialogueShape(actor.id)));
+
+function buildDialogueStance(slots: Slots, shape: ReturnType<typeof dialogueShape>) {
+  const wide = shape !== "regular";
+  function poseFor(speaks: boolean, flip: boolean, near: boolean) {
+    const part = speaks ? STAGE_VRM_DIALOGUE_GESTURE : shape === "small" ? { ...listening, ...shortArms } : listening;
     const angles = near ? (speaks ? quietExplanation : quietListening) : { ...(wide ? fullSkirt : freeArm), ...part };
     const body = buildStageJointAngleOverrides(slots, angles)
       .map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
     const roll = MathUtils.degToRad((flip ? 1 : -1) * (speaks ? 1 : 6));
     return { body: new Map((flip ? reflectStageBody(slots, body) : body).map(j => [j.jointKey, j.rotationOffset])), roll };
-  };
-  const next = poseFor(speaker, mirror);
+  }
+  return { wide, poseFor };
+}
+
+/** 배역을 바꿔도 모델 축에서 본 허리와 가슴의 회전은 같다. 양팔을 재검증할 때 내린 팔 쪽을 찾는다. */
+export function stageDialogueMirror(spine: Rotation, chest: Rotation) {
+  const mirror = ([x, y, z, w]: Rotation): Rotation => [x, -y, -z, w];
+  for (const pose of [STAGE_VRM_DIALOGUE_GESTURE, listening, quietExplanation, quietListening]) {
+    if (!pose.spine || !pose.chest) continue;
+    const lower = stageEulerDegreesToQuaternion(...pose.spine);
+    const upper = stageEulerDegreesToQuaternion(...pose.chest);
+    if (same(spine, lower) && same(chest, upper)) return false;
+    if (same(spine, mirror(lower)) && same(chest, mirror(upper))) return true;
+  }
+}
+
+/** 대화 중에는 손목을 따로 돌릴 수 있다. 교체할 때는 손목까지 원래 동작과 일치하는 경우만 받는다. */
+export function readStageDialogueStance(slots: Slots, saved: ReadonlyMap<string, Rotation>) {
+  if (slots.size !== 17 || saved.size < 8) return;
+  const wrists = new Set([slots.get("leftHand")?.key, slots.get("rightHand")?.key]);
+  let adjusted = false;
+  for (const shape of shapes) {
+    const { wide, poseFor } = buildDialogueStance(slots, shape);
+    for (const close of wide ? [false] : [false, true]) for (const speaker of [true, false]) {
+      for (const mirror of [false, true]) {
+        const { body } = poseFor(speaker, mirror, close);
+        if (body.size !== 8) return null;
+        const edits = [...body].filter(([key, rotation]) => !same(saved.get(key), rotation));
+        if (!edits.length) return { body, mirror };
+        if (edits.length === 1 || edits.every(([key]) => wrists.has(key))) adjusted = true;
+      }
+    }
+  }
+  return adjusted ? null : undefined;
+}
+
+function upperBody({ rig, actorId, saved, mirror }: Prepared, speaker: boolean, close: boolean) {
+  if (!neutral?.webtoonStandingDeg || !gesture?.webtoonStandingDeg || !relaxed) return "blocked";
+  const slots = resolveStageHumanoidJointMap(rig);
+  if (slots.size !== 17) return "blocked";
+  const turns = new Map(saved);
+  const { wide, poseFor } = buildDialogueStance(slots, dialogueShape(actorId));
+  if (close && wide) return "distance";
+  const next = poseFor(speaker, mirror, close);
   if (next.body.size !== 8) return "blocked";
   const wrists = new Set([slots.get("leftHand")?.key, slots.get("rightHand")?.key]);
   const core = [...next.body.keys()].filter(key => !wrists.has(key));
@@ -101,7 +145,7 @@ function upperBody({ rig, actorId, saved, mirror }: Prepared, speaker: boolean, 
   // 대화 중 자리를 옮겨도 직전의 거리·방향·역할로 만든 자세를 알아본다.
   const pair = (flip: boolean, near: boolean) => [poseFor(true, flip, near), poseFor(false, flip, near)].find(matches);
   const prior: Stance | undefined = matches(next) ? next : [preset(standing), { body: new Map<string, Rotation>() }].find(matches)
-    ?? [poseFor(!speaker, mirror), preset(gesture.webtoonStandingDeg), ...(wide ? [preset(stand)] : [])].find(matches)
+    ?? [poseFor(!speaker, mirror, close), preset(gesture.webtoonStandingDeg), ...(wide ? [preset(stand)] : [])].find(matches)
     ?? pair(!mirror, close)
     ?? (wide ? undefined : pair(mirror, !close) ?? pair(!mirror, !close));
   if (!prior) return "pose";
@@ -232,7 +276,7 @@ function direct(subject: Prepared, speaker: boolean, close: boolean) {
   function result() {
     if ([...turns].every(([key, value]) => same(saved.get(key), value))) return model;
     const joints = [...turns].map(([jointKey, rotationOffset]) => ({ jointKey, rotationOffset }));
-    const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
+    const pose = normalizeStudioBg3dPoseLayer({ ...model.pose, enabled: true, weight: 1, joints });
     return pose && pose.joints.length === joints.length ? { ...model, pose } : null;
   }
   return { eyes, look, result, turns };

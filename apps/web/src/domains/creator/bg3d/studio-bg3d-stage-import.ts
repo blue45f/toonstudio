@@ -1,3 +1,5 @@
+import { readDrawingFigure } from "../scene-3d/studio-mannequin-stage-descriptor";
+import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 import { frameStudioBg3dPlacedEnvironmentCamera } from "./studio-bg3d-environment-camera";
 import type { StudioBg3dLocationHost } from "./studio-bg3d-location-offer";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
@@ -21,7 +23,12 @@ import {
   isStillStudioBg3dNavigationView,
   sameStudioBg3dNavigationView,
 } from "./studio-bg3d-camera-navigation-history";
-import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
+import {
+  isStudioBg3dCameraNearClip,
+  isStudioBg3dOrthographicHeight,
+  resolveStudioBg3dCameraUpVector,
+} from "./studio-bg3d-camera-orientation";
+import { resolveStudioBg3dCaptureFrame, type StudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import { hasStudioBg3dTemplateContent } from "./studio-bg3d-measurement-template";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
@@ -58,6 +65,15 @@ export type StudioStageInitialCamera = Pick<StudioBg3dCameraSettings, "position"
   readonly scenery?: StudioStageScenery;
   readonly backdropOnly?: true;
   readonly frameInsideSet?: true;
+  /** 포즈 편집기에서 보던 실제 구도. 장면에는 이 화면에 맞춘 카메라 설정만 저장한다. */
+  readonly sourceFrame?: {
+    readonly aspect: number;
+    readonly projection: "orthographic" | "perspective";
+    readonly zoom: number;
+    readonly orthographicHeight?: number;
+    readonly nearClip: number;
+    readonly up: readonly [number, number, number];
+  };
   /** 카드의 세로 화각을 기준으로 한 투영 범위와 가장 먼 꼭짓점까지의 깊이(m). 첫 배치에만 쓴다. */
   readonly bundleFrame?: { readonly width: number; readonly height: number; readonly farDepth: number };
   readonly castGuide?: readonly [minX: number, maxX: number, cardLeft: number, cardRight: number, bottom: number, top: number];
@@ -74,6 +90,7 @@ export interface StudioStageImportCameraContext {
   readonly viewportApiRef: { readonly current: Pick<BgViewportApi, "readFramingState" | "applyView"> | null };
   readonly pendingInitialCameraRef: StudioBg3dPendingCameraTarget;
   readonly isFresh: () => boolean;
+  readonly canFrameFirstActor?: () => boolean;
   readonly canDressIncomingCast?: (scene: ImportScene) => boolean;
   readonly readHistoryCamera?: () => StudioBg3dCameraSettings | undefined;
   readonly readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;
@@ -82,16 +99,22 @@ export interface StudioStageImportCameraContext {
 type ImportScene = StudioBg3dModelImportActionsContext["physicsRuntimeSourceRef"]["current"];
 type ImportCommitContext = Pick<StudioBg3dModelImportActionsContext,
   "stageCamera" | "commitImmediateHistoryTransition" | "replaceCanonicalDocumentState" | "setSelectedIds" | "setRefTick"
->;
+> & Partial<Pick<StudioBg3dModelImportActionsContext, "modelRootCacheRef" | "materialBackend">>;
+
+/** 파일을 읽는 동안 구도를 조작했어도 모델 자체는 가져온다. 직접 지정한 카메라는 별도 경로다. */
+export function stageOpeningView(ctx: Pick<ImportCommitContext, "stageCamera">,
+  placements: StudioBg3dImportPlacements, camera: StudioStageInitialCamera | undefined) {
+  return camera && placements[0]?.frameFirstActor && ctx.stageCamera?.canFrameFirstActor?.() === false ? undefined : camera;
+}
 
 const CARD_ASPECT = 960 / 612;
 const DEFAULT_CAMERA = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
 
 /** 다운로드를 시작할 때와 장면을 바꾸기 직전에 모두 검사한다. 궤도 조작은 문서에 아직 없을 수 있다. */
-export function readUneditedStudioStageView(ctx: StudioStageImportCameraContext, scene: ImportScene) {
+export function readUneditedStudioStageView(ctx: StudioStageImportCameraContext, scene: ImportScene, strictLens = false) {
   const opening = ctx.readOpeningCamera?.();
   const initial = opening ?? DEFAULT_CAMERA;
-  const matches = (view: StudioBg3dCameraSettings) => opening
+  const matches = (view: StudioBg3dCameraSettings) => opening || strictLens
     ? isStillStudioBg3dNavigationView(view, initial) : sameStudioBg3dNavigationView(view, initial);
   if (!ctx.isFresh() || hasStudioBg3dTemplateContent(scene) || scene.document.nodes.length
     || scene.document.shots?.length || !matches(scene.document.camera)) return null;
@@ -153,6 +176,40 @@ function fitPortraitCast(camera: StudioStageInitialCamera, ratio: number, scaleY
   return isFiniteStudioBg3dNavigationView(view) ? view : null;
 }
 
+/** 인물과 카메라 사이의 거리를 바꾸면 앞뒤 인물 비례가 달라진다. 원래 화면 전체를 촬영 영역에 맞춘다. */
+function fitPosedFigureCamera(
+  camera: StudioStageInitialCamera,
+  source: NonNullable<StudioStageInitialCamera["sourceFrame"]>,
+  frame: StudioBg3dCaptureFrame,
+): StudioBg3dCameraSettings | null {
+  if (!source || !Number.isFinite(source.aspect) || source.aspect <= 0
+    || !Number.isFinite(source.zoom) || source.zoom <= 0
+    || (source.projection !== "orthographic" && source.projection !== "perspective")
+    || !isStudioBg3dCameraNearClip(source.nearClip)
+    || !Array.isArray(source.up) || source.up.length !== 3 || !source.up.every(Number.isFinite)
+    || Math.abs(Math.hypot(...source.up) - 1) > 1e-6) return null;
+  const { position, target } = camera;
+  const { projection, nearClip, orthographicHeight } = source;
+  const up = resolveStudioBg3dCameraUpVector({ position, target, up: source.up });
+  const scale = frame.scaleY * Math.max(1, source.aspect / frame.aspectRatio);
+  const requestedZoom = source.zoom / scale;
+  if (!Number.isFinite(requestedZoom) || requestedZoom <= 0) return null;
+  const zoom = Math.max(0.1, Math.min(100, requestedZoom));
+  const view: StudioBg3dCameraSettings = {
+    ...DEFAULT_CAMERA, position, target, fovDegrees: camera.fovDegrees, projection, nearClip, up, zoom,
+  };
+  // 원고의 확대 범위를 벗어나는 분량만 직교 높이 또는 세로 화각으로 옮긴다.
+  const correction = zoom / requestedZoom;
+  if (projection === "orthographic") {
+    if (!isStudioBg3dOrthographicHeight(orthographicHeight)) return null;
+    const height = orthographicHeight * correction;
+    return isStudioBg3dOrthographicHeight(height) ? { ...view, orthographicHeight: height } : null;
+  }
+  if (correction === 1) return view;
+  const fovDegrees = Math.atan(Math.tan(camera.fovDegrees * Math.PI / 360) * correction) * 360 / Math.PI;
+  return fovDegrees >= 10 && fovDegrees <= 120 ? { ...view, fovDegrees } : null;
+}
+
 /** 세로 컷은 배역을 기준으로, 배경 단독과 가로 컷은 원래 카드 전체를 기준으로 잡는다. */
 export function fitStudioStageInitialCamera(
   camera: StudioStageInitialCamera,
@@ -166,6 +223,7 @@ export function fitStudioStageInitialCamera(
   });
   if (!frame || camera.fovDegrees < 10 || camera.fovDegrees > 120
     || !isFiniteStudioBg3dNavigationView(camera)) return null;
+  if (camera.sourceFrame !== undefined) return fitPosedFigureCamera(camera, camera.sourceFrame, frame);
   if (camera.bundleFrame) {
     const { width, height, farDepth } = camera.bundleFrame;
     if (![width, height, farDepth].every(value => Number.isFinite(value) && value > 0)) return null;
@@ -199,17 +257,22 @@ export function fitStudioStageInitialCamera(
 }
 
 function applyInitialView(ctx: StudioStageImportCameraContext, scene: ImportScene, camera: StudioStageInitialCamera) {
-  const frame = readUneditedStudioStageView(ctx, scene);
+  const frame = readUneditedStudioStageView(ctx, scene, camera.sourceFrame !== undefined);
   if (!frame) return null;
-  const next = fitStudioStageInitialCamera(camera, frame.viewportAspect, scene.document.output.exportAspectRatio);
-  if (!next) return null;
   const viewport = ctx.viewportApiRef.current;
+  const { exportAspectRatio } = scene.document.output;
+  const aspect = !viewport && camera.sourceFrame ? exportAspectRatio ?? camera.sourceFrame.aspect : frame.viewportAspect;
+  const next = fitStudioStageInitialCamera(camera, aspect, exportAspectRatio);
+  if (!next) return null;
   const anchor = ctx.readHistoryCamera?.();
-  if (viewport && !viewport.applyView(next)) return null;
-  ctx.pendingInitialCameraRef.current = viewport ? null : next;
+  const previousPending = ctx.pendingInitialCameraRef.current;
+  // 투영이 달라지면 장면 갱신과 함께 카메라도 교체된다. 기존 카메라에 적용하거나 실패한 조작을 재시도하지 않는다.
+  const defer = !viewport || (camera.sourceFrame !== undefined
+    && (frame.view.projection ?? "perspective") !== next.projection);
+  if (viewport && !defer && !viewport.applyView(next)) return null;
   // 궤도 이동이 이미 기록된 경우 같은 구도에서 생긴 소수점 오차를 추가 편집으로 남기지 않는다.
   const before = anchor && sameStudioBg3dNavigationView(anchor, frame.view) ? anchor : scene.document.camera;
-  return { before, after: next };
+  return { before, after: next, previousPending, pending: defer ? next : null };
 }
 
 function hasDefaultStageLight(document: ImportScene["document"]) {
@@ -225,6 +288,9 @@ interface IncomingCastState {
   readonly initialDataUrl?: string;
   readonly canRedo?: boolean;
   readonly liveSharedSceneSession?: {
+    readonly characters?: readonly unknown[];
+    readonly omittedCharacterCount?: number;
+    readonly castBlocked?: boolean;
     readonly enteringElementId?: string;
     readonly enteringCast?: { readonly guests: readonly unknown[] };
   };
@@ -240,16 +306,24 @@ export function canDressIncomingStageCast(host: IncomingCastState, scene: Import
   const lead = session?.enteringElementId;
   const guests = session?.enteringCast?.guests.length;
   const { document, customModels } = scene;
+  // 포즈 편집기에서 두 인형을 함께 보냈거나 첫 인물만 가져온 새 장면도 같은 기준으로 꾸민다.
+  const standalone = !lead && !session?.enteringCast && !session?.castBlocked && !session?.characters?.length
+    && !session?.omittedCharacterCount && !host.sharedCharacters?.length && !host.sharedCharacterCaptureElementIds?.length
+    && customModels.length >= 1 && customModels.length <= 2 && customModels.every(model => model.visible !== false);
+  const connected = lead && host.sharedCharacters?.length === 1 && host.sharedCharacters[0].elementId === lead
+    && host.sharedCharacterCaptureElementIds?.length === 1 && host.sharedCharacterCaptureElementIds[0] === lead
+    && guests && guests <= 2 && guests === customModels.length;
   if (host.operation !== "insert" || host.initialScene || host.initialDataUrl || host.canRedo
-    || !lead || host.sharedCharacters?.length !== 1 || host.sharedCharacters[0].elementId !== lead
-    || host.sharedCharacterCaptureElementIds?.length !== 1 || host.sharedCharacterCaptureElementIds[0] !== lead
-    || !guests || guests > 2 || guests !== customModels.length || document.shots?.length
+    || (!standalone && !connected) || document.shots?.length
     || !hasDefaultStageLight(document) || hasStudioBg3dTemplateContent({ ...scene, customModels: [] })) return false;
   if (customModels.some(model => host.genericModelClassifications?.get(model.modelId) !== "character")
     || document.nodes.some(node => node.kind !== "model" || !customModels.some(model => model.id === node.id))) return false;
   // 기존 배경을 지운 뒤 다시 장소를 넣어도 첫 추가로 간주하지 않는다.
   return !host.historyRef?.current.some(state => state.primitives.length || state.customModels.some(previous =>
-    !customModels.some(model => previous.id === model.id && previous.modelId === model.modelId)));
+    !customModels.some(model => previous.id === model.id && (
+      previous.modelId === model.modelId
+      || (standalone && host.genericModelClassifications?.get(previous.modelId) === "character")
+    ))));
 }
 
 type FirstLocationHost = IncomingCastState & {
@@ -353,6 +427,21 @@ export function planImportedStageGrip(
   return pair;
 }
 
+/** 자세를 맞춘 두 인형이 한쪽만 움직이지 않게 한다. 소품 묶음은 기존 선택 방식을 따른다. */
+function importedDrawingPair(ctx: ImportCommitContext, placements: readonly BgCustomModelInstance[]) {
+  const cache = ctx.modelRootCacheRef?.current;
+  if (!cache || placements.length !== 2) return null;
+  const members = new Map<string, string>();
+  for (const model of placements) {
+    const entry = readStudioBg3dModelCacheEntry(cache, model.modelId, ctx.materialBackend);
+    const figure = entry && readDrawingFigure(entry.root);
+    if (!figure || model.parentId || model.locked || model.visible === false) return null;
+    members.set(figure.id, model.id);
+  }
+  const lead = members.get("lead"), partner = members.get("partner");
+  return lead && partner && lead !== partner ? new Set([lead, partner]) : null;
+}
+
 /** 영구 보관함과 세션 임시 배치가 모델 묶음과 구도를 한 번에 적용하고 되돌린다. */
 export function commitStudioBg3dModelImport(
   ctx: ImportCommitContext,
@@ -373,6 +462,7 @@ export function commitStudioBg3dModelImport(
   }
   const selected = grip?.[0] ?? placements[placements.length - 1];
   if (!selected) return;
+  const pair = grip || beforeReplacement ? null : importedDrawingPair(ctx, placements);
   const customModels = grip
     ? [...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]
     : [...current.customModels, ...placements];
@@ -392,7 +482,14 @@ export function commitStudioBg3dModelImport(
     label: grip ? "손에 소품 들기" : beforeReplacement ? "선택한 배경 교체" : "3D 모델 가져오기", source: "menu",
     ...(view ? { preserveBeforeCamera: true } : {}),
   });
-  ctx.replaceCanonicalDocumentState({ customModels, ...(view || light || beforeReplacement ? { document } : {}) });
-  ctx.setSelectedIds(new Set([selected.id]));
+  // 이력 기록에 성공하고 그동안 새 복원 요청이 들어오지 않은 경우에만 다음 뷰포트로 넘긴다.
+  if (view && ctx.stageCamera && ctx.stageCamera.pendingInitialCameraRef.current === view.previousPending) {
+    ctx.stageCamera.pendingInitialCameraRef.current = view.pending;
+  }
+  ctx.replaceCanonicalDocumentState({
+    ...(beforeReplacement && beforeReplacement.primitives.length !== current.primitives.length && { primitives: current.primitives }),
+    customModels, ...(view || light || beforeReplacement ? { document } : {}),
+  });
+  ctx.setSelectedIds(pair ?? new Set([selected.id]));
   ctx.setRefTick((n) => n + 1);
 }

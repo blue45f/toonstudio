@@ -3,9 +3,13 @@
  * 데생 인형의 손 · 발을 화면에서 끌면 닿을 수 있는 자리까지 따라오고 나머지 몸은 그대로인지, 실제 장면에 포인터를 보내 확인한다.
  * 어깨 · 고관절의 각도를 축마다 한계에서 자르면 손 · 발이 목표에서 벗어나고, 자른 자세에서 다음 각도를 다시 구하면 끈 길에 따라 자세가 달라진다.
  */
-import { MathUtils, Vector3, type Camera, type Scene } from "three";
+import { MathUtils, PerspectiveCamera, Vector3, type Camera, type Scene } from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { VRM_FRAMING_PRESETS } from "./studio-gen3d-ecosystem-engine";
+import { POSER_PHOTO_PRESETS } from "./poser-photo-presets";
+import { readStudioMannequinCaptureCamera } from "./studio-mannequin-capture-camera";
 import { computeStudioMannequinJointFrames } from "./studio-mannequin-forward-kinematics";
 import { buildStudioMannequinSpec, getStudioMannequinJointLimit, type StudioMannequinChainId, type StudioMannequinJointId } from "./studio-mannequin-model";
 import { createStudioMannequinRestPose, findStudioMannequinPosePreset, normalizeStudioMannequinPose, type StudioMannequinPose } from "./studio-mannequin-poses";
@@ -159,3 +163,93 @@ it("닿지 않는 곳으로 끌면 팔을 곧게 펴고 그쪽을 가리킨다",
 function effectorAndElbow(shown: StudioMannequinPose, chain: StudioMannequinChainId): Vector3[] {
   return [effector(shown, chain), at(shown, spec.chains[chain].midJointId)];
 }
+
+describe("사진 프리셋과 인형을 그리는 실제 카메라", () => {
+  it("여섯 자세 모두 가로·세로 화면에서 지정한 방향과 화각으로 캡처한다", () => {
+    const camera = view.camera;
+    if (!(camera instanceof PerspectiveCamera)) throw new Error("포저의 원근 카메라가 없습니다.");
+    for (const [width, height] of [[1440, 900], [375, 812]] as const) {
+      scene.resize(width, height);
+      for (const preset of POSER_PHOTO_PRESETS) {
+        const { cameraXDeg, cameraYDeg } = preset.fineTune;
+        scene.setPose(pose(preset.posePresetId));
+        scene.setCameraFovDeg!(preset.fovDeg, { cameraXDeg, cameraYDeg });
+        expect(readStudioMannequinCaptureCamera(camera, true), preset.id).toMatchObject({
+          projection: "perspective", fovDegrees: preset.fovDeg,
+          azimuthDegrees: (cameraYDeg + 360) % 360, elevationDegrees: cameraXDeg,
+        });
+      }
+    }
+  });
+
+  it("같은 화각에서도 방향은 바뀌고 수동 시점에서 화각만 바꾸면 방향은 그대로다", () => {
+    const camera = view.camera;
+    if (!(camera instanceof PerspectiveCamera)) throw new Error("포저의 원근 카메라가 없습니다.");
+    scene.setCameraFovDeg!(30, { cameraXDeg: 2, cameraYDeg: 86 });
+    scene.setCameraFovDeg!(30, { cameraXDeg: -4, cameraYDeg: -89 });
+    expect(readStudioMannequinCaptureCamera(camera, true)).toMatchObject({ elevationDegrees: -4, azimuthDegrees: 271 });
+    scene.setCameraPreset("back");
+    scene.setCameraFovDeg!(53);
+    expect(readStudioMannequinCaptureCamera(camera, true)).toMatchObject({ fovDegrees: 53, azimuthDegrees: 180 });
+  });
+});
+
+describe("인물 구도와 장면 전달용 카메라", () => {
+  it("4방향의 위치·타깃·화각만 사용해도 원래 인물의 화면 좌표가 같다", () => {
+    const camera = view.camera;
+    if (!(camera instanceof PerspectiveCamera)) throw new Error("포저의 원근 카메라가 없습니다.");
+    const target = new Vector3();
+    const update = OrbitControls.prototype.update;
+    const readTarget = vi.spyOn(OrbitControls.prototype, "update").mockImplementation(function (this: OrbitControls, ...args: Parameters<OrbitControls["update"]>) {
+      const result = update.apply(this, args);
+      target.copy(this.target);
+      return result;
+    });
+    try {
+      const body = pose("rest");
+      scene.setPose(body);
+      for (const [width, height] of [[1440, 900], [375, 812]] as const) {
+        scene.resize(width, height);
+        for (const preset of VRM_FRAMING_PRESETS) {
+          scene.setCameraFovDeg!(preset.fovDeg, preset.orbit);
+          camera.updateMatrixWorld(true);
+          const position = scene.getCameraWorldPosition!();
+          const stage = new PerspectiveCamera(scene.getCameraFovDeg!(), width / height, camera.near, camera.far);
+          stage.position.set(...position);
+          stage.lookAt(target);
+          stage.updateMatrixWorld(true);
+          expect(readStudioMannequinCaptureCamera(stage, preset.id !== "face")).toMatchObject({
+            azimuthDegrees: preset.orbit.cameraYDeg, fovDegrees: preset.fovDeg,
+          });
+          for (const joint of ["head", "neck", "rightFoot"] as const) {
+            const point = at(body, joint);
+            const projected = point.clone().project(stage);
+            expect(projected.distanceTo(point.project(camera))).toBeLessThan(1e-8);
+            if (preset.id === "face" && joint === "rightFoot") expect(Math.abs(projected.y)).toBeGreaterThan(1);
+            if (preset.id !== "face" || joint === "head") expect(Math.abs(projected.y)).toBeLessThan(1);
+          }
+        }
+      }
+    } finally {
+      readTarget.mockRestore();
+    }
+  });
+
+  it("얼굴 클로즈업은 선택한 상대의 방향을 따르고 화면 크기·렌즈를 바꿔도 전신으로 돌아가지 않는다", () => {
+    const camera = view.camera;
+    if (!(camera instanceof PerspectiveCamera)) throw new Error("포저의 원근 카메라가 없습니다.");
+    const body = pose("rest");
+    scene.setPartner!({ spec, pose: body, offset: [1.3, 0, 0], yawRad: Math.PI / 4 });
+    scene.setActiveFigure!("partner");
+    scene.setCameraFovDeg!(20, { cameraXDeg: 0, cameraYDeg: 0, focus: "face" });
+    scene.resize(375, 812);
+    scene.setCameraFovDeg!(32);
+    expect(readStudioMannequinCaptureCamera(camera, false)).toMatchObject({ azimuthDegrees: 45, fovDegrees: 32 });
+    const partner = new Vector3(1.3, 0, 0);
+    expect(Math.abs(at(body, "head").add(partner).project(camera).x)).toBeLessThan(0.5);
+    expect(Math.abs(at(body, "leftFoot").add(partner).project(camera).y)).toBeGreaterThan(1);
+    scene.frameAll!();
+    camera.updateMatrixWorld(true);
+    expect(Math.abs(at(body, "leftFoot").add(partner).project(camera).y)).toBeLessThan(1);
+  });
+});

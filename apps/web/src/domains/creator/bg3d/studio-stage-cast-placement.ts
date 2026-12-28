@@ -9,7 +9,10 @@ import { getStageLocationMarks, type StageActorMarks } from "./studio-stage-acto
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { planStageSoloActing } from "./studio-stage-solo-acting";
-import { stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
+import { stageBackdropBounds, stageBackdropForHash } from "./studio-stage-backdrop-placement";
+import { captureStageImportLayout, type StageImportLayout, type StageImportMark } from "./studio-stage-scene-offset";
+import { stageTabletop } from "./studio-stage-tabletop";
+import { isStageSupportModel, stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
 import type { StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 
 type Point = readonly [number, number, number];
@@ -38,6 +41,36 @@ export function readStageCastFrame(host: StudioStageSpawnerHostLike) {
     measured: Boolean(live && Number.isFinite(live.viewportAspect) && live.viewportAspect > 0),
     wide: (live?.viewportAspect ?? 0) >= 1 && (document?.output?.exportAspectRatio ?? 1) >= 1,
   };
+}
+
+/** 직접 가져온 인물의 폭을 나중에 잴 때도 첫 발점을 정한 촬영축과 같은 배경 경계를 쓴다. */
+export function captureStageCastLayout(
+  host: StudioStageSpawnerHostLike, view: View, mark: StageImportMark,
+  classify: Parameters<typeof captureStageImportLayout>[3],
+) {
+  const right = stageScreenRight(view);
+  if (!right || Math.abs(right.x * right.z) < 1e-7) return captureStageImportLayout(host, "character", view, classify, mark);
+  const toward = stageTowardCamera(right);
+  const [x, , z] = mark.position;
+  const resolve = createStageModelResolver(host);
+  const walls: StageImportLayout["obstacles"][number][] = [];
+  const layout = captureStageImportLayout(host, "character", view, model => {
+    const kind = classify(model);
+    if (kind !== "prop" || !model.modelId || !stageBackdropForHash(resolve(model).contentHash)) return kind;
+    const bounds = stageBackdropBounds(host.primitiveObjectsRef?.current.get(model.id), right);
+    if (!bounds) return kind;
+    const { min, max } = bounds;
+    if (max[1] > 0.01) walls.push({
+      cast: false, bottom: min[1],
+      x: (min[0] + max[0]) / 2 - x * right.x - z * right.z,
+      z: (min[2] + max[2]) / 2 - x * toward.x - z * toward.z,
+      halfWidth: (max[0] - min[0]) / 2, halfDepth: (max[2] - min[2]) / 2,
+    });
+    return null;
+  }, mark);
+  if (!layout || !walls.length) return layout;
+  const visible = walls.filter(wall => wall.z - wall.halfDepth < (layout.nearPlane ?? Infinity));
+  return { ...layout, obstacles: [...layout.obstacles, ...visible] };
 }
 
 function inScene(room: LocationRoom, point: Point) {
@@ -92,53 +125,94 @@ export function placeBundleCast(
   if (!models.length || (!host.attachmentByStorageModelIdRef && !host.modelLibrary?.length)) return;
   const resolve = createStageModelResolver(host);
   const rooms = new Set<string>();
+  const tables = new Set<string>();
+  const backdrops = new Set<string>();
+  const local = new Set<string>();
   let clearSet = !live?.primitives?.length;
   const props = models.filter(model => {
     if (model.visible === false || host.effectivelyVisibleLayerIds?.has(model.id) === false) {
       clearSet = false;
       return false;
     }
-    const { kind, contentHash } = resolve(model);
+    const { kind, contentHash, registeredProp } = resolve(model);
     const entry = contentHash && stagePackFile(contentHash.slice("sha256:".length));
     if (!entry || kind === "character" || model.handGrip || model.linkedSourceId || model.parentId
       || host.readyCloneIds?.has(model.id) === false || host.failedCloneIds?.has(model.id)) clearSet = false;
     if (entry && isStageSetLocation(entry)) rooms.add(model.id);
-    return kind !== "character";
+    if (kind === "character") return false;
+    // 분류가 비어 있는 내장 책상도 원본을 확인한 독립 소품이면 한 사람의 기준점으로 쓴다.
+    if (heights.length === 1 && contentHash && stageTabletop(contentHash)) {
+      if (kind === "prop" && !model.handGrip && !model.parentId && !model.linkedSourceId) tables.add(model.id);
+      return true;
+    }
+    // 다시 연 배경은 분류가 준비되기 전에도 첨부 검증값으로 식별한다. 같은 이름의 개인 파일에는 적용하지 않는다.
+    if (!entry && model.modelId && !model.handGrip && !model.parentId && !isStageSupportModel(host, model)) {
+      if (stageBackdropForHash(contentHash)) {
+        if (kind === "prop" && !model.linkedSourceId) backdrops.add(model.id);
+      } else if (!registeredProp && contentHash !== null && host.genericModelClassifications?.get(model.modelId) === "prop") {
+        local.add(model.id);
+      }
+    }
+    return true;
   });
-  if (!rooms.size) return;
+  const anchors = rooms.size ? rooms : tables.size ? tables : backdrops.size ? backdrops : local;
+  if (!anchors.size) return;
 
   const { view, viewportAspect, measured } = readStageCastFrame(host);
   const right = (view && stageScreenRight(view)) ?? { x: 1, z: 0 };
   const toward = stageTowardCamera(right);
   const eye = view ? view.position[0] * toward.x + view.position[2] * toward.z : Infinity;
   const selected = host.selectedIdsRef?.current ?? host.selectedIds;
+  const { radius, toe } = BUNDLE_CAST_CLEARANCE;
+  let deskAtOrigin = false;
   const objects = [];
   for (const { id } of [...props, ...(live?.primitives ?? [])]) {
     if (host.effectivelyVisibleLayerIds?.has(id) === false) continue;
     const root = host.primitiveObjectsRef?.current.get(id);
+    // 불러오지 못한 책상이나 배경의 임시 메시 또는 원점에 배우를 보내지 않는다.
+    if (anchors.has(id) && (tables.has(id) || backdrops.has(id))
+      && (host.failedCloneIds?.has(id) || host.readyCloneIds?.has(id) === false)) return [];
     if (host.failedCloneIds?.has(id)) continue;
-    const bounds = readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
+    const screen = backdrops.has(id) ? stageBackdropBounds(root, right) : undefined;
+    const bounds = screen ?? readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
     if (!bounds) {
       clearSet = false;
-      if (rooms.has(id)) return [];
+      if (anchors.has(id)) return [];
       continue;
     }
     const { min, max } = bounds;
-    const x = (max[0] + min[0]) / 2, z = (max[2] + min[2]) / 2;
+    const u = (max[0] + min[0]) / 2, v = (max[2] + min[2]) / 2;
     const w = (max[0] - min[0]) / 2, d = (max[2] - min[2]) / 2;
-    const across = x * right.x + z * right.z;
-    const center = x * toward.x + z * toward.z;
-    const depth = Math.abs(toward.x) * w + Math.abs(toward.z) * d;
+    const x = screen ? u * right.x + v * toward.x : u;
+    const z = screen ? u * right.z + v * toward.z : v;
+    const across = screen ? u : x * right.x + z * right.z;
+    const center = screen ? v : x * toward.x + z * toward.z;
+    const depth = screen ? d : Math.abs(toward.x) * w + Math.abs(toward.z) * d;
     // 카메라 뒤, 바닥 아래, 인물보다 높은 천장 장식은 동선을 막지 않는다.
-    if (center - depth >= eye || max[1] <= 0 || min[1] > Math.max(...heights)) continue;
+    if (max[1] <= 0 || min[1] > Math.max(...heights)) continue;
+    if (center - depth >= eye) {
+      if (tables.has(id) && Math.abs(x) < w + radius && Math.abs(z) < d + radius) deskAtOrigin = true;
+      continue;
+    }
     const front = center + depth;
-    const half = Math.abs(right.x) * w + Math.abs(right.z) * d;
+    const half = screen ? w : Math.abs(right.x) * w + Math.abs(right.z) * d;
     const distance = selected?.has(id) ? -1 : Math.hypot(x - (view?.target[0] ?? 0), z - (view?.target[2] ?? 0));
-    objects.push({ id, across, front, half, distance, x, y: (min[1] + max[1]) / 2, z });
+    objects.push({ id, across, center, back: center - depth, front, half, distance, x, y: (min[1] + max[1]) / 2, z });
   }
-  const room = objects.filter(item => rooms.has(item.id)).sort((a, b) => a.distance - b.distance)[0];
-  if (!room) return [];
-  const { radius, toe } = BUNDLE_CAST_CLEARANCE;
+  const room = objects.filter(item => anchors.has(item.id)).sort((a, b) => a.distance - b.distance)[0];
+  if (!room) {
+    if (rooms.size) return [];
+    if (!deskAtOrigin || !view) return;
+    // 화면 뒤의 책상을 따라가지 않는다. 원점이 막혔으면 현재 시선 앞의 빈 바닥에 선다.
+    const [x, , z] = view.target;
+    const across = x * right.x + z * right.z;
+    const depth = x * toward.x + z * toward.z;
+    const position: Point = [x, 0, z];
+    if (depth >= eye - radius || occupied.some(other => !enoughSpace(position, other))
+      || objects.some(item => Math.abs(across - item.across) < item.half + radius
+        && depth > item.back - radius && depth < item.front + radius)) return [];
+    return [{ position, rotationYRadians: facing(position, view.position) }];
+  }
   const frame = resolveStudioBg3dCaptureFrame({
     viewportWidth: 1000 * viewportAspect, viewportHeight: 1000, aspectRatio: live?.document?.output?.exportAspectRatio,
   });
@@ -184,6 +258,8 @@ export function placeBundleCast(
   let best: { score: number; points: Point[]; cropped: boolean } | undefined;
   // 낮은 책상을 가까이 찍은 컷에서는 정면에 서면 신발이 잘릴 수 있어 책상 양옆도 본다.
   const span = room.half + radius;
+  const table = tables.has(room.id);
+  const preferSide = table || (local.has(room.id) && room.half < 0.65);
   // 좁은 세로 구도에서도 두 사람을 담을 수 있도록 화면 중앙과 짧은 대화 거리도 확인한다.
   const slots = heights.length === 2 ? [[-0.56, 0.56], [-0.88, 0.88], [-1.22, 1.22], [-0.39, 0.39]] : [[0]];
   const center = view ? view.target[0] * right.x + view.target[2] * right.z - room.across : 0;
@@ -192,22 +268,30 @@ export function placeBundleCast(
   for (const pair of slots) for (const offset of offsets) {
     const columns = pair.map(slot => room.across + offset + slot);
     const beside = columns.every(x => Math.abs(x - room.across) >= span - 1e-6);
-    let front = room.front - (beside ? 0.5 : 0);
-    for (const item of objects) {
-      if (columns.some(x => Math.abs(x - item.across) < item.half + radius - 1e-6)) front = Math.max(front, item.front);
+    // 독립 책상 옆에서는 상판 위 물건을 가리지 않게 책상 중심과 같은 깊이에 선다.
+    let front = table && beside ? room.center - radius : room.front - (beside ? 0.5 : 0);
+    const overlaps = (item: typeof room) => columns.some(x => Math.abs(x - item.across) < item.half + radius - 1e-6);
+    for (const item of objects) if (overlaps(item)) front = Math.max(front, item.front);
+    const depths = [front + radius];
+    if (table && !beside && canProject && frame) {
+      // 좁은 구도에서 앞·옆 자리가 잘리면 다른 물건이 없는 책상 뒤도 살핀다.
+      const back = room.back - radius;
+      if (!objects.some(item => item.front > back - radius && item.back < room.back && overlaps(item))) depths.push(back);
     }
-    const depth = front + radius;
-    if (depth >= eye - radius) continue;
-    const points = columns.map((x): Point => [x * right.x + depth * toward.x, 0, x * right.z + depth * toward.z]);
-    if (!points.every(p => occupied.every(other => enoughSpace(p, other)))) continue;
-    const crop = Math.max(0, ...points.flatMap((p, j) => [extent(p, 0) - 0.96, extent(p, heights[j]) - 0.92]));
-    // 화면에서 머리·발이 잘리는 후보를 뒤로 미룬 뒤 정면에 가깝고 대화 거리가 짧은 자리부터 고른다.
-    const lateral = Math.abs(offset) === MIN_CAST_DISTANCE ? MARK_STEP * 2 : Math.abs(offset);
-    const distanceCost = pair[0] === -0.39 ? 0.85 : Math.abs(pair[0]) * 0.65;
-    const score = depth + lateral + 24 * crop + (beside ? 0.8 : 0) + distanceCost + obscured(points[0]);
-    const cropped = crop > 0;
-    if (!best || (best.cropped && !cropped) || (best.cropped === cropped && score < best.score)) {
-      best = { score, points, cropped };
+    for (const depth of depths) {
+      if (depth >= eye - radius) continue;
+      const points = columns.map((x): Point => [x * right.x + depth * toward.x, 0, x * right.z + depth * toward.z]);
+      if (!points.every(p => occupied.every(other => enoughSpace(p, other)))) continue;
+      const crop = Math.max(0, ...points.flatMap((p, j) => [extent(p, 0) - 0.96, extent(p, heights[j]) - 0.92]));
+      // 화면에서 머리·발이 잘리는 후보를 뒤로 미룬 뒤 정면에 가깝고 대화 거리가 짧은 자리부터 고른다.
+      const lateral = Math.abs(offset) === MIN_CAST_DISTANCE ? MARK_STEP * 2 : Math.abs(offset);
+      const distanceCost = pair[0] === -0.39 ? 0.85 : Math.abs(pair[0]) * 0.65;
+      // 책상 앞뒤의 기본 점수는 같게 두고 잘림과 가림이 줄어들 때만 뒷자리를 고른다.
+      const score = front + radius + lateral + 24 * crop + (beside === preferSide ? 0 : 0.8) + distanceCost + obscured(points[0]);
+      const cropped = crop > 0;
+      if (!best || (best.cropped && !cropped) || (best.cropped === cropped && score < best.score)) {
+        best = { score, points, cropped };
+      }
     }
   }
   if (!best) return [];

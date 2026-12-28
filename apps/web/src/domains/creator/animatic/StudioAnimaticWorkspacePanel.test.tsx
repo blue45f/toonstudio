@@ -6,11 +6,14 @@ import { exportStudioAnimaticVideo } from "./studio-animatic-video-export";
 import { createStudioAnimaticWorkspace, type StudioAnimaticWorkspaceDocument } from "./studio-animatic-workspace";
 import { StudioAnimaticWorkspacePanel } from "./StudioAnimaticWorkspacePanel";
 
+const mockRepo = vi.hoisted(() => ({
+  load: vi.fn(async (): Promise<StudioAnimaticWorkspaceDocument | null> => null),
+  putAsset: vi.fn(async (bytes: Uint8Array, mime: string) => ({ hash: `sha256:${"a".repeat(64)}` as const, bytes: bytes.byteLength, mime })),
+}));
+
 vi.mock("./studio-animatic-video-export", () => ({ exportStudioAnimaticVideo: vi.fn() }));
 vi.mock("./studio-animatic-workspace-persistence", () => ({
-  createStudioAnimaticWorkspaceRepository: () => ({
-    putAsset: async (bytes: Uint8Array, mime: string) => ({ hash: `sha256:${"a".repeat(64)}`, bytes: bytes.byteLength, mime }),
-  }),
+  createStudioAnimaticWorkspaceRepository: () => mockRepo,
 }));
 vi.mock("./use-studio-animatic-media", () => ({
   useStudioAnimaticMedia: () => ({ images: new Map(), audio: new Map(), busy: false, error: null }),
@@ -18,7 +21,11 @@ vi.mock("./use-studio-animatic-media", () => ({
 }));
 vi.mock("./StudioAnimaticCanvas", () => ({ StudioAnimaticCanvas: () => <div /> }));
 
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockRepo.load.mockResolvedValue(null);
+  mockRepo.putAsset.mockImplementation(async (bytes: Uint8Array, mime: string) => ({ hash: `sha256:${"a".repeat(64)}` as const, bytes: bytes.byteLength, mime }));
+});
 afterEach(cleanup);
 
 function renderWorkspace() {
@@ -106,5 +113,77 @@ describe("storyboard video preparation cancellation", () => {
     expect(call).toBeDefined();
     const after = call![1];
     expect(after.timeline.segments.length).toBe(workspace.timeline.segments.length + 3);
+  });
+
+  it("hides the video cancel button while capturing artwork progress", async () => {
+    const pages = [{ id: "page-1", name: "도입", canvasH: 1080 }, { id: "page-2", name: "전개", canvasH: 1080 }];
+    const workspace = createStudioAnimaticWorkspace(pages, "work-1");
+    let resolveSecondPage!: (canvases: HTMLCanvasElement[]) => void;
+    const makeCanvas = () => ({
+      width: 720,
+      height: 1080,
+      toBlob: (done: (blob: Blob) => void) => done({ arrayBuffer: async () => new ArrayBuffer(4) } as Blob),
+    } as unknown as HTMLCanvasElement);
+    const capturePages = vi.fn()
+      .mockResolvedValueOnce([makeCanvas()])
+      .mockImplementationOnce(() => new Promise<HTMLCanvasElement[]>((resolve) => { resolveSecondPage = resolve; }));
+
+    render(
+      <StudioAnimaticWorkspacePanel
+        workScope="work-1"
+        pages={pages}
+        workspace={workspace}
+        persistenceStatus={{ busy: false, error: null }}
+        onHydrate={vi.fn()}
+        onCommit={() => true}
+        capturePages={capturePages}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "원고 미리보기 갱신" }));
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "스토리보드 작업 진행률" })).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "영상 내보내기 취소" })).toBeNull();
+
+    resolveSecondPage([makeCanvas()]);
+    await waitFor(() => expect(screen.queryByRole("progressbar", { name: "스토리보드 작업 진행률" })).toBeNull());
+  });
+
+  it("does not restart async workspace hydration when onHydrate changes identity on rerender", async () => {
+    const pages = [{ id: "page-1", name: "도입", canvasH: 1080 }];
+    const loadedWorkspace = createStudioAnimaticWorkspace(pages, "work-1");
+    let resolveLoad!: (value: StudioAnimaticWorkspaceDocument | null) => void;
+    mockRepo.load.mockImplementationOnce(() => new Promise((resolve) => { resolveLoad = resolve; }));
+    const firstHydrate = vi.fn();
+    const secondHydrate = vi.fn();
+
+    const { rerender } = render(
+      <StudioAnimaticWorkspacePanel
+        workScope="work-1"
+        pages={pages}
+        workspace={null}
+        persistenceStatus={{ busy: false, error: null }}
+        onHydrate={firstHydrate}
+        onCommit={() => true}
+        capturePages={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(mockRepo.load).toHaveBeenCalledTimes(1));
+    rerender(
+      <StudioAnimaticWorkspacePanel
+        workScope="work-1"
+        pages={pages}
+        workspace={null}
+        persistenceStatus={{ busy: false, error: null }}
+        onHydrate={secondHydrate}
+        onCommit={() => true}
+        capturePages={vi.fn()}
+      />,
+    );
+    expect(mockRepo.load).toHaveBeenCalledTimes(1);
+
+    resolveLoad(loadedWorkspace);
+    await waitFor(() => expect(secondHydrate).toHaveBeenCalledWith(loadedWorkspace));
+    expect(firstHydrate).not.toHaveBeenCalled();
   });
 });

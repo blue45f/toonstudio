@@ -103,21 +103,66 @@ fn cmp_f32_slices(a: &[f32], b: &[f32]) -> Ordering {
     }
     a.len().cmp(&b.len())
 }
-pub fn encode_row(values: &[DbValue]) -> Result<Vec<u8>, ToonDbError> {
+/// 행 값 슬라이스를 직렬화할 때 필요한 정확한 바이트 길이를 사전 계산하고 제약을 검증한다.
+pub fn encoded_row_len(values: &[DbValue]) -> Result<usize, ToonDbError> {
     if values.len() > u16::MAX as usize {
         return Err(ToonDbError::Serialization(
             "행 컬럼 수가 제한을 초과했습니다".into(),
         ));
     }
-    let mut out = Vec::with_capacity(values.len() * 12 + 4);
+    let mut total = 2usize;
+    for val in values {
+        let add = match val {
+            DbValue::Null => 1,
+            DbValue::Int64(_) | DbValue::Float64(_) => 9,
+            DbValue::Text(s) => {
+                if s.len() > u32::MAX as usize {
+                    return Err(ToonDbError::Serialization(
+                        "필드 길이가 4GiB 제한을 초과했습니다".into(),
+                    ));
+                }
+                5usize
+                    .checked_add(s.len())
+                    .ok_or_else(|| ToonDbError::Serialization("행 직렬화 길이 오버플로".into()))?
+            }
+            DbValue::Blob(b) => {
+                if b.len() > u32::MAX as usize {
+                    return Err(ToonDbError::Serialization(
+                        "필드 길이가 4GiB 제한을 초과했습니다".into(),
+                    ));
+                }
+                5usize
+                    .checked_add(b.len())
+                    .ok_or_else(|| ToonDbError::Serialization("행 직렬화 길이 오버플로".into()))?
+            }
+            DbValue::F32Vec(vec) => {
+                if vec.len() > 65_536 {
+                    return Err(ToonDbError::Serialization(
+                        "벡터 차원이 허용 최대치(65536)를 초과했습니다".into(),
+                    ));
+                }
+                5 + vec.len() * 4
+            }
+        };
+        total = total
+            .checked_add(add)
+            .ok_or_else(|| ToonDbError::Serialization("행 직렬화 길이 오버플로".into()))?;
+    }
+    Ok(total)
+}
+
+pub fn encode_row(values: &[DbValue]) -> Result<Vec<u8>, ToonDbError> {
+    let exact_len = encoded_row_len(values)?;
+    let mut out = Vec::with_capacity(exact_len);
     out.extend_from_slice(&(values.len() as u16).to_le_bytes());
     for val in values {
-        encode_value_into(val, &mut out)?;
+        encode_value_into(val, &mut out);
     }
+    debug_assert_eq!(out.len(), exact_len);
     Ok(out)
 }
 
-fn encode_value_into(val: &DbValue, out: &mut Vec<u8>) -> Result<(), ToonDbError> {
+fn encode_value_into(val: &DbValue, out: &mut Vec<u8>) {
     match val {
         DbValue::Null => out.push(0),
         DbValue::Int64(v) => {
@@ -128,36 +173,23 @@ fn encode_value_into(val: &DbValue, out: &mut Vec<u8>) -> Result<(), ToonDbError
             out.push(2);
             out.extend_from_slice(&v.to_bits().to_le_bytes());
         }
-        DbValue::Text(s) => encode_len_bytes(3, s.as_bytes(), out)?,
-        DbValue::Blob(b) => encode_len_bytes(4, b, out)?,
-        DbValue::F32Vec(vec) => encode_f32_vec(vec, out)?,
+        DbValue::Text(s) => encode_len_bytes(3, s.as_bytes(), out),
+        DbValue::Blob(b) => encode_len_bytes(4, b, out),
+        DbValue::F32Vec(vec) => encode_f32_vec(vec, out),
     }
-    Ok(())
 }
-fn encode_len_bytes(tag: u8, bytes: &[u8], out: &mut Vec<u8>) -> Result<(), ToonDbError> {
-    if bytes.len() > u32::MAX as usize {
-        return Err(ToonDbError::Serialization(
-            "필드 길이가 4GiB 제한을 초과했습니다".into(),
-        ));
-    }
+fn encode_len_bytes(tag: u8, bytes: &[u8], out: &mut Vec<u8>) {
     out.push(tag);
     out.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
     out.extend_from_slice(bytes);
-    Ok(())
 }
 
-fn encode_f32_vec(vec: &[f32], out: &mut Vec<u8>) -> Result<(), ToonDbError> {
-    if vec.len() > 65_536 {
-        return Err(ToonDbError::Serialization(
-            "벡터 차원이 허용 최대치(65536)를 초과했습니다".into(),
-        ));
-    }
+fn encode_f32_vec(vec: &[f32], out: &mut Vec<u8>) {
     out.push(5);
     out.extend_from_slice(&(vec.len() as u32).to_le_bytes());
     for &v in vec {
         out.extend_from_slice(&v.to_bits().to_le_bytes());
     }
-    Ok(())
 }
 
 pub fn decode_row(bytes: &[u8]) -> Result<Vec<DbValue>, ToonDbError> {

@@ -6,13 +6,18 @@ mod documents;
 mod documents_story;
 mod handlers;
 mod ledger;
+mod pg17;
 
+#[cfg(test)]
+mod pg17_tests;
 #[cfg(test)]
 mod tests;
 
 pub use ledger::{
     StudioProjectDocRecord, StudioProjectMemberRecord, StudioProjectPersistenceLedger,
 };
+
+pub(super) const PG17_DOMAIN: &str = "studio-project-persistence";
 
 use std::sync::Mutex;
 
@@ -51,28 +56,36 @@ enum RouteAction<'a> {
     },
 }
 
+#[inline]
+fn kw(seg: &str, expected_lower: &str) -> bool {
+    seg.eq_ignore_ascii_case(expected_lower)
+}
+
 pub(crate) fn matches_path(path: &str) -> bool {
-    let trimmed = path.trim_end_matches('/');
-    if trimmed.eq_ignore_ascii_case("/api/studio/shared-projects") {
-        return true;
-    }
-    let Some(rest) = trimmed.strip_prefix("/api/studio/projects/").or_else(|| {
-        trimmed
-            .get(..21)
-            .filter(|p| p.eq_ignore_ascii_case("/api/studio/projects/"))
-            .map(|_| &trimmed[21..])
-    }) else {
-        return false;
-    };
-    let segs: Vec<&str> = rest.split('/').collect();
+    let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
     match segs.as_slice() {
-        [pid, tail] if !pid.is_empty() => {
+        [api, studio, shared]
+            if kw(api, "api") && kw(studio, "studio") && kw(shared, "shared-projects") =>
+        {
+            true
+        }
+        [api, studio, projects, pid, tail]
+            if kw(api, "api")
+                && kw(studio, "studio")
+                && kw(projects, "projects")
+                && !pid.is_empty() =>
+        {
             let lower = tail.to_ascii_lowercase();
             DocumentKind::from_segment(&lower).is_some()
                 || matches!(lower.as_str(), "access" | "members")
         }
-        [pid, m, sub]
-            if !pid.is_empty() && m.eq_ignore_ascii_case("members") && !sub.is_empty() =>
+        [api, studio, projects, pid, members, sub]
+            if kw(api, "api")
+                && kw(studio, "studio")
+                && kw(projects, "projects")
+                && !pid.is_empty()
+                && kw(members, "members")
+                && !sub.is_empty() =>
         {
             true
         }
@@ -81,17 +94,19 @@ pub(crate) fn matches_path(path: &str) -> bool {
 }
 
 fn parse_route<'a>(req: &'a HttpRequest) -> Option<RouteAction<'a>> {
-    let raw = req.path.trim_end_matches('/');
-    if raw.eq_ignore_ascii_case("/api/studio/shared-projects") {
-        return matches!(req.method, HttpMethod::Get | HttpMethod::Head)
-            .then_some(RouteAction::SharedProjects);
-    }
-    if raw.len() <= 21 || !raw[..21].eq_ignore_ascii_case("/api/studio/projects/") {
-        return None;
-    }
-    let segs: Vec<&str> = raw[21..].split('/').collect();
+    let segs: Vec<&'a str> = req.path.split('/').filter(|s| !s.is_empty()).collect();
     match (&req.method, segs.as_slice()) {
-        (HttpMethod::Get | HttpMethod::Head, [pid, tail]) if !pid.is_empty() => {
+        (HttpMethod::Get | HttpMethod::Head, [api, studio, shared])
+            if kw(api, "api") && kw(studio, "studio") && kw(shared, "shared-projects") =>
+        {
+            Some(RouteAction::SharedProjects)
+        }
+        (HttpMethod::Get | HttpMethod::Head, [api, studio, projects, pid, tail])
+            if kw(api, "api")
+                && kw(studio, "studio")
+                && kw(projects, "projects")
+                && !pid.is_empty() =>
+        {
             let lower = tail.to_ascii_lowercase();
             if let Some(kind) = DocumentKind::from_segment(&lower) {
                 return Some(RouteAction::GetDocument {
@@ -105,36 +120,50 @@ fn parse_route<'a>(req: &'a HttpRequest) -> Option<RouteAction<'a>> {
                 _ => None,
             }
         }
-        (HttpMethod::Put, [pid, tail]) if !pid.is_empty() => {
+        (HttpMethod::Put, [api, studio, projects, pid, tail])
+            if kw(api, "api")
+                && kw(studio, "studio")
+                && kw(projects, "projects")
+                && !pid.is_empty() =>
+        {
             let lower = tail.to_ascii_lowercase();
             DocumentKind::from_segment(&lower).map(|kind| RouteAction::SaveDocument {
                 project_id: pid,
                 kind,
             })
         }
-        (HttpMethod::Post, [pid, m, sub])
-            if !pid.is_empty()
-                && m.eq_ignore_ascii_case("members")
-                && sub.eq_ignore_ascii_case("respond") =>
+        (HttpMethod::Post, [api, studio, projects, pid, members, sub])
+            if kw(api, "api")
+                && kw(studio, "studio")
+                && kw(projects, "projects")
+                && !pid.is_empty()
+                && kw(members, "members")
+                && kw(sub, "respond") =>
         {
             Some(RouteAction::RespondMemberInvite { project_id: pid })
         }
-        (HttpMethod::Put, [pid, m, member_id])
-            if !pid.is_empty()
-                && m.eq_ignore_ascii_case("members")
+        (HttpMethod::Put, [api, studio, projects, pid, members, member_id])
+            if kw(api, "api")
+                && kw(studio, "studio")
+                && kw(projects, "projects")
+                && !pid.is_empty()
+                && kw(members, "members")
                 && !member_id.is_empty()
-                && !member_id.eq_ignore_ascii_case("respond") =>
+                && !kw(member_id, "respond") =>
         {
             Some(RouteAction::SaveMember {
                 project_id: pid,
                 member_id,
             })
         }
-        (HttpMethod::Delete, [pid, m, member_id])
-            if !pid.is_empty()
-                && m.eq_ignore_ascii_case("members")
+        (HttpMethod::Delete, [api, studio, projects, pid, members, member_id])
+            if kw(api, "api")
+                && kw(studio, "studio")
+                && kw(projects, "projects")
+                && !pid.is_empty()
+                && kw(members, "members")
                 && !member_id.is_empty()
-                && !member_id.eq_ignore_ascii_case("respond") =>
+                && !kw(member_id, "respond") =>
         {
             Some(RouteAction::RevokeMember {
                 project_id: pid,
@@ -154,5 +183,8 @@ pub(crate) fn handle(
     let Some(action) = parse_route(req) else {
         return Ok(None);
     };
+    if state.config.is_pg17_domain_enabled(PG17_DOMAIN) {
+        return pg17::dispatch(state.pg_rw.as_deref(), req, ctx, action).map(Some);
+    }
     handlers::dispatch(state, ledger, req, ctx, action).map(Some)
 }

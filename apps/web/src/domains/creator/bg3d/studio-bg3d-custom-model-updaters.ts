@@ -2,7 +2,7 @@ import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked } from "./studio-bg3d-object-ops";
-import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
+import { groundBgCustomModelPose, stageSoleLift } from "./studio-bg3d-pose-grounding";
 import {
   DEFAULT_STUDIO_BG3D_MORPH_LAYER,
   DEFAULT_STUDIO_BG3D_POSE_LAYER,
@@ -15,6 +15,7 @@ import {
 interface CustomModelPoseValue {
   readonly enabled?: boolean;
   readonly weight?: number;
+  readonly soleLift?: number;
   readonly joints: ReadonlyArray<{
     readonly jointKey: string;
     readonly rotationOffset?: readonly number[];
@@ -89,9 +90,11 @@ export function applyBgCustomModelPoseUpdate(
       ],
     };
   });
+  // 손·시선 등 부분 편집은 기존 높이를 잇는다. 빈 포즈로 초기화하거나 전신을 교체할 때만 내린다.
+  const soleLift = pose.soleLift !== undefined ? pose.soleLift : joints.length ? current.soleLift : undefined;
   // 같은 회전도 부호가 반대면 문서 어댑터는 정보 손실로 판단한다. 기록 전에 정본으로 만든다.
   const normalized = normalizeStudioBg3dPoseLayer({
-    enabled: pose.enabled ?? current.enabled, weight: pose.weight ?? current.weight, joints,
+    enabled: pose.enabled ?? current.enabled, weight: pose.weight ?? current.weight, soleLift, joints,
   });
   return normalized && normalized.joints.length === joints.length ? { ...model, pose: normalized } : model;
 }
@@ -109,11 +112,17 @@ export function planBgCustomModelPoseUpdate(
   const requested = typeof update === "function" ? update(model.pose ?? DEFAULT_STUDIO_BG3D_POSE_LAYER) : update;
   const next = applyBgCustomModelPoseUpdate(model, requested);
   if (JSON.stringify(model.pose) === JSON.stringify(next.pose)) return null;
-  const root = cache && readStudioBg3dModelCacheEntry(cache, model.modelId, backend)?.root;
-  const grounded = groundBgCustomModelPose(model, next, root);
+  const cached = cache && readStudioBg3dModelCacheEntry(cache, model.modelId, backend);
+  const root = cached?.root;
+  // 원고를 여는 중에 밑창을 재지 못한 채 점프 표시만 지우면 원래 바닥을 잃는다.
+  if (!root && stageSoleLift(model) !== stageSoleLift(next)) return null;
+  const grounded = groundBgCustomModelPose(model, next, root, cached?.record?.contentHash);
+  // 꺼진 포즈에서 프리셋을 누르면 회전과 함께 활성화 값도 들어온다. 이 한 번의 조작을 바로 기록한다.
+  const reactivated = model.pose && (!model.pose.enabled || model.pose.weight === 0)
+    && requested?.enabled && requested.weight === 1 && requested.joints !== model.pose.joints;
   return {
     customModels: models.map(item => item === model ? grounded : item),
-    command: typeof update !== "function" || requested?.enabled === undefined
+    command: typeof update !== "function" || requested?.enabled === undefined || reactivated
       ? { commandId: "studio.bg3d.model.pose", label: "인물 포즈 변경", source: "inspector" } as const
       : null,
   };

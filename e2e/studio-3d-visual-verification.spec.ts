@@ -22,6 +22,7 @@ import {
 
 import { findBg3dRotationGesture, readBg3dRotationFrame } from "./helpers/bg3d-rotation-ring";
 import { waitBg3dFrames } from "./helpers/studio-bg3d-rotation-ring";
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 
 /**
  * 실 브라우저에서 렌더된 프레임을 근거로 하는 Studio 3D 표면 전수 검증.
@@ -576,9 +577,7 @@ function collectFatalErrors(page: Page): string[] {
 
 async function openStudio(page: Page, path = "/studio/canvas?preset=illustration"): Promise<void> {
   await page.goto(path, { waitUntil: "domcontentloaded" });
-  await expect(page.locator(STUDIO_DOCUMENT_SCOPE).first()).toBeVisible({
-    timeout: 180_000,
-  });
+  await waitForStudioCanvasTools(page, page.locator(STUDIO_DOCUMENT_SCOPE).first(), 180_000);
   await waitForStudioShellHydration(page, 180_000);
 }
 
@@ -626,6 +625,60 @@ async function openBg3d(page: Page): Promise<void> {
   await openStudio3dRailTool(page, "bg3d");
   await expect(page.locator(BG3D_DIALOG)).toBeVisible({ timeout: 120_000 });
   await selectBg3dProfessionalMode(page);
+}
+
+async function readStudioDocumentSize(page: Page): Promise<{
+  readonly width: number;
+  readonly height: number;
+  readonly fits: boolean;
+}> {
+  const documentSurface = page.locator(STUDIO_DOCUMENT_SCOPE).first();
+  await expect(documentSurface).toBeVisible();
+  return documentSurface.evaluate((surface) => {
+    const viewport = surface.closest("[data-studio-canvas-viewport]");
+    if (!viewport) throw new Error("원고가 캔버스 보기 영역 안에 없습니다.");
+    const { clientWidth: width, clientHeight: height } = surface;
+    // 원고가 화면을 벗어나면 캡처에 하단 도구막대나 빈 배경이 섞인다.
+    return { width, height, fits: width <= viewport.clientWidth && height <= viewport.clientHeight - 64 };
+  });
+}
+
+async function captureEmptyStudioDocumentBaseline(page: Page, label: string) {
+  // 전체 배치의 배율 표시는 100% 복귀용이다. 보기 메뉴에서 한 단계씩 실제로 축소한다.
+  let fittedSize = await readStudioDocumentSize(page);
+  do {
+    const viewMenu = await openStudioMainMenu(page, "view");
+    const zoomOut = viewMenu.locator('[data-studio-menu-item-id="zoom-out"]');
+    await expect(zoomOut).toBeVisible();
+    if (fittedSize.fits) {
+      await page.keyboard.press("Escape");
+    } else {
+      await zoomOut.click();
+      await expect.poll(async () => (await readStudioDocumentSize(page)).height).toBeLessThan(fittedSize.height);
+    }
+    await expect(viewMenu).toBeHidden();
+    fittedSize = await readStudioDocumentSize(page);
+  } while (!fittedSize.fits);
+  const emptyCanvas = await waitForStableDocumentFrame(page, label);
+  return { fittedSize, emptyCanvas };
+}
+
+async function expectStudioDocumentChangedAfterInsert(
+  page: Page,
+  emptyCanvas: FrameStats,
+  label: string,
+): Promise<FrameStats> {
+  await dismissStudioStatusNotices(page);
+  const deselect = page.locator('[data-studio-selection-command-lane="true"]')
+    .getByRole("button", { name: "해제", exact: true });
+  if (await deselect.isVisible().catch(() => false)) {
+    await deselect.click();
+    await expect(deselect).toBeHidden();
+  }
+  await waitForFrameChange(page, STUDIO_DOCUMENT_SCOPE, emptyCanvas, label, 30_000, "color");
+  const insertedCanvas = await waitForStableDocumentFrame(page, `${label} 정착`);
+  expect(insertedCanvas.distinctColors).toBeGreaterThan(1);
+  return insertedCanvas;
 }
 
 test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
@@ -936,30 +989,8 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     const layerPanel = page.getByRole("region", { name: "전문 레이어 내비게이터", exact: true });
     await expect(layerPanel).toBeVisible();
     const documentSurface = page.locator(STUDIO_DOCUMENT_SCOPE).first();
-    await expect(documentSurface).toBeVisible();
-    const readDocumentSize = () => documentSurface.evaluate((surface) => {
-      const viewport = surface.closest("[data-studio-canvas-viewport]");
-      if (!viewport) throw new Error("원고가 캔버스 보기 영역 안에 없습니다.");
-      const { clientWidth: width, clientHeight: height } = surface;
-      // 원고가 화면을 벗어나면 캡처에 하단 도구막대나 빈 배경이 섞인다.
-      return { width, height, fits: width <= viewport.clientWidth && height <= viewport.clientHeight - 64 };
-    });
-    // 전체 배치의 배율 표시는 100% 복귀용이다. 보기 메뉴에서 한 단계씩 실제로 축소한다.
-    let fittedSize = await readDocumentSize();
-    do {
-      const viewMenu = await openStudioMainMenu(page, "view");
-      const zoomOut = viewMenu.locator('[data-studio-menu-item-id="zoom-out"]');
-      await expect(zoomOut).toBeVisible();
-      if (fittedSize.fits) {
-        await page.keyboard.press("Escape");
-      } else {
-        await zoomOut.click();
-        await expect.poll(async () => (await readDocumentSize()).height).toBeLessThan(fittedSize.height);
-      }
-      await expect(viewMenu).toBeHidden();
-      fittedSize = await readDocumentSize();
-    } while (!fittedSize.fits);
-    const emptyCanvas = await waitForStableDocumentFrame(page, "빈 원고 전체 보기");
+    const readDocumentSize = () => readStudioDocumentSize(page);
+    const { fittedSize, emptyCanvas } = await captureEmptyStudioDocumentBaseline(page, "빈 원고 전체 보기");
     const dialog = page.locator(BG3D_DIALOG);
     const shapes = dialog.locator('#bg3d-panel-body[aria-labelledby="bg3d-tab-shapes"]');
     const outliner = dialog.getByRole("tree", { name: "3D 장면 객체", exact: true });
@@ -1192,6 +1223,7 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     test.setTimeout(600_000);
     const fatal = collectFatalErrors(page);
     await openStudio(page);
+    const { emptyCanvas } = await captureEmptyStudioDocumentBaseline(page, "빈 원고 전체 보기 (3D 캐릭터)");
 
     await openStudio3dRailTool(page, "vrm3d");
     const advanced = await enterStudioCharacterAdvancedEditing(page, 120_000);
@@ -1235,6 +1267,7 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
       expect(inserted, `포즈 삽입이 캔버스에 반영되지 않았습니다: ${reason.slice(0, 400)}`).toBe(true);
     }
 
+    await expectStudioDocumentChangedAfterInsert(page, emptyCanvas, "3D 캐릭터 포즈 캔버스 합성");
     expect(fatal).toEqual([]);
   });
 
@@ -1242,33 +1275,43 @@ test.describe("Studio 3D 표면 실 브라우저 시각 검증", () => {
     test.setTimeout(420_000);
     const fatal = collectFatalErrors(page);
     await openStudio(page);
+    const { emptyCanvas } = await captureEmptyStudioDocumentBaseline(page, "빈 원고 전체 보기 (데생 인형)");
 
     const mannequinDialog = page.locator('[data-studio-mannequin-dialog="true"]');
     await openStudio3dRailTool(page, "mannequin3d");
     await expect(mannequinDialog).toBeVisible({ timeout: 120_000 });
 
     // 인형이 실제로 그려졌는지는 뷰포트 캔버스로만 판정한다 — 다이얼로그 전체를 재면 사이드바
-    // 색이 섞여 빈 뷰포트도 통과한다.
+    // 색이 섞여 빈 뷰포트도 통과한다. 초기 빈/로딩 기준 프레임과 비교해 실제 렌더 변화를 확인한다.
     const mannequinViewport = '[aria-label^="3D 데생 인형 뷰포트"]';
     await expect(page.locator(mannequinViewport)).toBeVisible({ timeout: 120_000 });
-    let rendered = false;
+    const initialViewport = await frameStats(page, mannequinViewport);
+    let renderedFrame: FrameStats | null = null;
     const mannequinDeadline = Date.now() + 150_000;
-    while (Date.now() < mannequinDeadline && !rendered) {
+    while (Date.now() < mannequinDeadline && !renderedFrame) {
       const stats = await frameStats(page, mannequinViewport);
-      rendered = stats.distinctColors > 16;
-      if (!rendered) await waitBg3dFrames(page, 15);
+      const changedFromInitial = initialViewport.distinctColors > 16
+        || peakColorTileDelta(stats, initialViewport) > 3;
+      if (stats.distinctColors > 16 && changedFromInitial) renderedFrame = stats;
+      else await waitBg3dFrames(page, 15);
     }
-    expect(rendered, "데생 인형이 뷰포트에 렌더되지 않았습니다.").toBe(true);
+    expect(renderedFrame, "데생 인형이 뷰포트에 렌더되지 않았습니다.").not.toBeNull();
 
     // 캔버스 삽입은 "카메라·캡처" 섹션이 소유한다.
     await expect(page.getByRole("button", { name: /카메라·캡처/ }).first()).toBeVisible();
     await page.getByRole("button", { name: /카메라·캡처/ }).first().click();
+    if (initialViewport.distinctColors > 16 && renderedFrame) {
+      await mannequinDialog.getByRole("group", { name: "카메라 앵글", exact: true })
+        .getByRole("button", { name: "측면", exact: true }).click();
+      await waitForFrameChange(page, mannequinViewport, renderedFrame, "데생 인형 뷰포트 카메라 전환", 30_000, "color");
+    }
     const capture = page.getByRole("button", { name: /캔버스로 캡처/ }).first();
     await expect(capture).toBeVisible({ timeout: 60_000 });
     await expect(capture).toBeEnabled({ timeout: 60_000 });
     await capture.click();
     await expect(mannequinDialog).toHaveCount(0, { timeout: 120_000 });
 
+    await expectStudioDocumentChangedAfterInsert(page, emptyCanvas, "3D 데생 인형 캔버스 캡처");
     expect(fatal).toEqual([]);
   });
 

@@ -188,7 +188,7 @@ export function resolveViewportKeycapStatusGuide(input: {
     return Object.freeze([
       makeGuideItem("Shift", "휠로 머리 길이 조절", "Shift+wheel length"),
       makeGuideItem("Alt", "휠로 컬 굽힘 조절", "Alt+wheel curl"),
-      makeGuideItem("=", "가닥 두께 +0.01m", "Increase strand width"),
+      makeGuideItem("=", "가닥 폭 +1cm", "Width +1 cm"),
     ]);
   }
   if (input.cameraStyle === "blender") {

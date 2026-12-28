@@ -20,7 +20,7 @@ export function DesktopHeaderNavigation({
   const inkStyle = useHeaderInkIndicator(navRef, currentSection);
 
   return (
-    <nav ref={navRef} aria-label={label} className="site-header__primary">
+    <nav ref={navRef} aria-label={label} data-section={currentSection ?? undefined} className="site-header__primary">
       {HEADER_PRIMARY_NAVIGATION.map((item) => (
         <HeaderPrimaryNavigationEntry key={item.id} item={item} locale={locale} currentSection={currentSection} isActive={isActive} />
       ))}

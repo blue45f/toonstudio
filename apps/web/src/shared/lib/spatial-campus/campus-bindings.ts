@@ -1,4 +1,7 @@
 import type { CampusBinding, CampusDistrictId, CampusSurface } from "./campus-model";
+import { campusProtectedSearch } from "./campus-protected-search";
+
+export { campusProtectedSearch } from "./campus-protected-search";
 
 const CHARACTER_EDITOR_ALIASES = ["creator-character-lab", "creator-studio-character-lab", "creator-research-character-3d"];
 
@@ -21,10 +24,6 @@ const NATIVE = new Set(["catalog-home", "workspace-home", "workspace-team", "wor
 const FOCUSED = new Set(["creator-studio-project-document", "creator-studio-draft-document", "creator-studio", "creator-studio-poser", "creator-studio-work-brush-lab", "creator-studio-remix-brush-lab", ...CHARACTER_EDITOR_ALIASES]);
 const PRIVATE_ROUTES = new Set(["community-creation-share", "market-cart", "creator-character-entry", "creator-character-shaper-alias", "legacy-manual", "legacy-manual-article", ...CHARACTER_EDITOR_ALIASES]);
 const PROTECTED = new Set(["community-creation-share", "market-cart", "admin", "account-auth-action", "pwa-offline", "production-external-review", "production-pinned-review", "production-version-share", "production-workspace-join", "market-checkout", "market-orders", "not-found", "team-people-join", "creator-character-onboarding", "engagement-taste-onboarding"]);
-const SENSITIVE_KEYS = /^(?:token|accessToken|refreshToken|shareToken|reviewToken|presentationToken|invite|invitation|code|state|credential|secret)$/iu;
-export function campusProtectedSearch(search: string): boolean {
-  return [...new URLSearchParams(search).keys()].some((key) => SENSITIVE_KEYS.test(key));
-}
 export function campusBinding(routeId: string, pathname: string, search = ""): CampusBinding | null {
   const districtId = CAMPUS_ROUTE_DISTRICTS.get(routeId);
   if (!districtId) return null;

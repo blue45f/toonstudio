@@ -205,20 +205,20 @@ export const OPS_SLIDES = [
       "Numbers are recorded; only structural contracts block the build.",
     ),
     facts: [
-      { value: "1.0 MiB", label: t("앱 진입 번들 raw · 참고 예산(0.5 MiB)의 2.1배", "App entry bundle, raw · 2.1× its 0.5 MiB reference") },
+      { value: "1.0 MiB", label: t("앱 진입 번들 raw · 참고 예산(0.5 MiB)의 2.0배", "App entry bundle, raw · 2.0× its 0.5 MiB reference") },
       { value: "7.2 MiB", label: t("스튜디오 라우트 raw · 참고 예산(2.9 MiB)의 2.5배", "Studio route, raw · 2.5× its 2.9 MiB reference") },
       { value: "없음", label: t("바이트·청크 수 상한(기록만, 마지막 승인 측정)", "Byte/chunk limit (recorded only, last accepted measurement)") },
       { value: "309", label: t("스튜디오 라우트 정적 청크 수(마지막 승인값)", "Static chunks in the Studio route (last accepted)") },
     ],
     points: [
-      t("참고 예산은 관찰값 — 둘 다 2배 넘음", "Reference budgets observed — both past 2×"),
+      t("참고 예산은 관찰값 — 약 2~2.5배", "Reference budgets observed — ~2–2.5×"),
       t("바이트·청크는 기록만 · 막는 건 구조 계약", "Bytes/chunks recorded; contracts block"),
       t("무거운 엔진 복귀는 가드가 차단", "A guard blocks heavy engines returning"),
     ],
     stack: ["Lazy routes", "Web Workers", "WASM", "Bundle budget"],
     notes: t(
-      "가계부로 말하면 목표 지출선은 이미 크게 넘었지만 지출액 한도로 막지는 않고 기록만 합니다. 막는 건 지연 로딩·워커 격리 같은 구조 규칙입니다. 앱 진입 번들은 1.0MiB로 참고의 2.1배, 스튜디오 라우트는 7.2MiB로 2.5배입니다.\n크기 상한은 2026-10-21에 없앴고(42a1c01c), 기록은 bundle-baseline.json에 남습니다. 다음은 AI 개발 방식입니다. 질문이 나오면 ‘Quality gates’ 카드를 엽니다.",
-      "In household-ledger terms, the target spending line is already far exceeded, and the spending is only recorded, not capped; what blocks are structural rules such as lazy loading and worker isolation. The reference budgets are observational: the app entry bundle is 1.0 MiB, 2.1 times its reference, and the Studio route is 7.2 MiB, 2.5 times its own.\nThe size cap was removed on 2026-10-21 (42a1c01c); the record stays in bundle-baseline.json. Next, how we build with AI. If asked, open the ‘Quality gates’ card.",
+      "가계부로 말하면 목표 지출선은 이미 크게 넘었지만 지출액 한도로 막지는 않고 기록만 합니다. 막는 건 지연 로딩·워커 격리 같은 구조 규칙입니다. 앱 진입 번들은 1.0MiB로 참고의 2.0배, 스튜디오 라우트는 7.2MiB로 2.5배입니다.\n크기 상한은 2026-10-21에 없앴고(42a1c01c), 기록은 bundle-baseline.json에 남습니다. 다음은 AI 개발 방식입니다. 질문이 나오면 ‘Quality gates’ 카드를 엽니다.",
+      "In household-ledger terms, the target spending line is already far exceeded, and the spending is only recorded, not capped; what blocks are structural rules such as lazy loading and worker isolation. The reference budgets are observational: the app entry bundle is 1.0 MiB, 2.0 times its reference, and the Studio route is 7.2 MiB, 2.5 times its own.\nThe size cap was removed on 2026-10-21 (42a1c01c); the record stays in bundle-baseline.json. Next, how we build with AI. If asked, open the ‘Quality gates’ card.",
     ),
     chapterId: "performance",
     evidence: [

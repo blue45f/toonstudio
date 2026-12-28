@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import { readStudioWebtoonOnboardingProfile } from "@/shared/lib/webtoon-production-onboarding";
+import * as creation from "../project/project-creation";
 import {
   loadFreshIdeasBridgeEnvelope,
   resetFreshIdeasBridgeEnvelope,
@@ -65,6 +66,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.localStorage.clear();
   window.sessionStorage.clear();
   clearPendingStudioScriptSeed();
@@ -745,5 +747,150 @@ describe("StudioProjectCreatePage", () => {
     const boundSeed = peekPendingStudioScriptSeed();
     expect(boundSeed?.targetWorkId).toBe(doc.id);
     expect(boundSeed?.scriptText).toContain("지우: 잃어버린 기억을 되찾고 싶다");
+  });
+
+  it("exposes 3 primary canvas presets and a direct 새 작품 시작 CTA on step 2 with >=44px hit targets", async () => {
+    renderCreate("/studio/new?lane=blank");
+    goStep(2);
+
+    const presetGroup = screen.getByTestId("studio-create-primary-canvas-presets");
+    const presetButtons = Array.from(presetGroup.querySelectorAll<HTMLButtonElement>("button[data-studio-canvas-preset]"));
+    expect(presetButtons).toHaveLength(3);
+    for (const button of presetButtons) {
+      expect(button.className).toContain("min-h-11");
+    }
+
+    const standardBtn = presetGroup.querySelector<HTMLButtonElement>('[data-studio-canvas-preset="webtoon-standard"]');
+    if (!standardBtn) throw new Error("표준 세로 웹툰 프리셋 버튼이 없습니다.");
+    fireEvent.click(standardBtn);
+    expect(standardBtn.getAttribute("aria-pressed")).toBe("true");
+
+    const directStart = screen.getByTestId("studio-create-direct-start");
+    expect(directStart.className).toContain("min-h-11");
+    expect(directStart.textContent).toContain("새 작품 시작");
+    fireEvent.click(directStart);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/d\//u);
+    });
+    const project = readStudioProjectLibrary(window.localStorage).projects[0]!;
+    const doc = readStudioProjectDocuments(window.localStorage, project.id).documents[0]!;
+    expect(doc).toMatchObject({ width: 800, height: 12800 });
+  });
+
+  it("shows Step-1 바로 그리기 storage failures inline in Step 1 and succeeds on retry without leaving step 1", async () => {
+    vi.spyOn(creation, "createStudioProjectWithInitialDocument").mockImplementationOnce(() => {
+      throw new Error("기기에 저장하지 못했어요");
+    });
+
+    const { container } = renderCreate("/studio/new?mode=custom");
+    const step1 = container.querySelector<HTMLDivElement>('[data-studio-create-step-panel="1"]')!;
+    expect(step1.hidden).toBe(false);
+
+    fireEvent.click(within(step1).getByRole("button", { name: "바로 그리기" }));
+    const alert = await within(step1).findByRole("alert");
+    expect(alert.textContent).toBe("기기에 저장하지 못했어요");
+    expect(step1.hidden).toBe(false);
+    expect(screen.getByLabelText("location").textContent).toBe("/studio/new?mode=custom");
+    expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(0);
+
+    fireEvent.click(within(step1).getByRole("button", { name: "바로 그리기" }));
+    await waitFor(() => expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(1));
+    expect(within(step1).queryByRole("alert")).toBeNull();
+    const loc = new URL(screen.getByLabelText("location").textContent!, "https://example.test");
+    expect(loc.pathname).toMatch(/^\/studio\/p\/[^/]+\/d\/[^/]+$/u);
+    expect(loc.searchParams.get("startTool")).toBe("draw");
+    expect(loc.searchParams.get("format")).toBe("vertical-webtoon");
+  });
+
+  it("shows Step-2 creation failures and retry failures inline in Step 2 before succeeding", async () => {
+    const spy = vi.spyOn(creation, "createStudioProjectWithInitialDocument")
+      .mockImplementationOnce(() => {
+        throw new Error("첫 번째 저장 실패");
+      })
+      .mockImplementationOnce(() => {
+        throw new Error("재시도 저장 실패");
+      });
+
+    const { container } = renderCreate("/studio/new?mode=custom");
+    goStep(2);
+    const step2 = container.querySelector<HTMLDivElement>('[data-studio-create-step-panel="2"]')!;
+    expect(step2.hidden).toBe(false);
+
+    const directStart = within(step2).getByTestId("studio-create-direct-start");
+    fireEvent.click(directStart);
+    expect((await within(step2).findByRole("alert")).textContent).toBe("첫 번째 저장 실패");
+    expect(step2.hidden).toBe(false);
+
+    fireEvent.click(directStart);
+    expect((await within(step2).findByRole("alert")).textContent).toBe("재시도 저장 실패");
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(0);
+
+    fireEvent.click(directStart);
+    await waitFor(() => expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(1));
+    expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/story$/u);
+  });
+
+  it.each([
+    {
+      entry: "/studio/new?mode=custom&lane=idea&start=files",
+      expectedNext: /파일 가져오기|import files/u,
+      expectedLocation: /^\/studio\/import\?projectId=[^&]+&format=vertical-webtoon$/u,
+    },
+    {
+      entry: "/studio/new?mode=custom&lane=idea&start=idea",
+      expectedNext: /이야기 기획|story planning/u,
+      expectedLocation: /^\/studio\/p\/[^/]+\/story$/u,
+    },
+    {
+      entry: "/studio/new?mode=custom&lane=idea&start=script",
+      expectedNext: /대본 작성|script writing/u,
+      expectedLocation: /^\/studio\/p\/[^/]+\/story\?view=script$/u,
+    },
+    {
+      entry: "/studio/new?mode=custom&onboarding=production",
+      expectedNext: /제작 계획에 맞춘 작업 화면|planned workspace/u,
+      expectedLocation: /^\/studio\/p\/[^/]+\/story\?/u,
+    },
+    {
+      entry: "/studio/new?mode=custom&kind=slides",
+      expectedNext: /편집기|editor/u,
+      expectedLocation: /^\/studio\/p\/[^/]+\/d\/[^?]+\?workspace=slides&uiMode=basic&startTool=select$/u,
+    },
+  ])("Step-1 quick launch preserves planned landing and label consistency for $entry", async ({ entry, expectedNext, expectedLocation }) => {
+    const { container } = renderCreate(entry);
+    goStep(1);
+    const step1 = container.querySelector<HTMLDivElement>('[data-studio-create-step-panel="1"]')!;
+    const bar = step1.querySelector<HTMLElement>('[data-studio-create-quick-launch-bar="1"]')!;
+    expect(bar.textContent).toMatch(expectedNext);
+
+    const quickLaunch = within(step1).getByRole("button", { name: /바로 시작|Start now/u });
+    fireEvent.click(quickLaunch);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("location").textContent).toMatch(expectedLocation);
+    });
+    const created = readStudioProjectLibrary(window.localStorage).projects;
+    expect(created).toHaveLength(1);
+    if (entry.includes("onboarding=production")) {
+      expect(readStudioWebtoonOnboardingProfile(window.localStorage, created[0]!.id)).not.toBeNull();
+    }
+    if (entry.includes("kind=slides")) {
+      expect(screen.getByLabelText("location").textContent).not.toContain("format=");
+    }
+  });
+
+  it("Step-1 quick launch honors a start choice changed interactively on Step 3", async () => {
+    const { container } = renderCreate("/studio/new?mode=custom");
+    fireEvent.click(startPointButton(container, "script"));
+    goStep(1);
+    const step1 = container.querySelector<HTMLDivElement>('[data-studio-create-step-panel="1"]')!;
+    expect(step1.querySelector('[data-studio-create-quick-launch-bar="1"]')?.textContent).toMatch(/대본 작성|script writing/u);
+
+    fireEvent.click(within(step1).getByRole("button", { name: /바로 시작|Start now/u }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/story\?view=script$/u);
+    });
   });
 });

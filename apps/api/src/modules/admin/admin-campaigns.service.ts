@@ -159,7 +159,7 @@ export class AdminCampaignsService {
           raisedAmountCents: campaignRaisedAmountCents(),
         });
 
-      void logAuditAction(
+      await logAuditAction(
         userId,
         "CAMPAIGN_UPDATE",
         "campaign",
@@ -196,7 +196,7 @@ export class AdminCampaignsService {
       });
 
     if (inserted) {
-      void logAuditAction(
+      await logAuditAction(
         userId,
         "CAMPAIGN_CREATE",
         "campaign",
@@ -220,26 +220,45 @@ export class AdminCampaignsService {
     const id = parseString(campaignId, "", 64);
     if (!id) throw new BadRequestException("캠페인 id가 필요해요.");
 
-    const [linkedRevenue] = await db
-      .select({ id: revenueLedger.id })
-      .from(revenueLedger)
-      .where(eq(revenueLedger.campaignId, id))
-      .limit(1);
-    if (linkedRevenue) {
-      throw new BadRequestException(
-        "후원 거래가 연결된 캠페인은 삭제할 수 없어요. 비활성화해 주세요.",
-      );
-    }
+    // `revenue_ledger.campaignId` FK가 `ON DELETE SET NULL`이라 잠금 없는 조회·삭제 사이
+    // 동시 후원이 끼어들면 연결 이력이 끊길 수 있어 행 잠금(`FOR UPDATE`)과 조건부 삭제로 직렬화한다.
+    const deleted = await db.transaction(async (tx) => {
+      const [campaign] = await tx
+        .select({ id: creatorCampaigns.id })
+        .from(creatorCampaigns)
+        .where(eq(creatorCampaigns.id, id))
+        .for("update");
+      if (!campaign?.id) {
+        throw new BadRequestException("삭제할 캠페인을 찾을 수 없어요.");
+      }
 
-    const [deleted] = await db
-      .delete(creatorCampaigns)
-      .where(eq(creatorCampaigns.id, id))
-      .returning({ id: creatorCampaigns.id });
-    if (!deleted?.id) {
-      throw new BadRequestException("삭제할 캠페인을 찾을 수 없어요.");
-    }
+      const [linkedRevenue] = await tx
+        .select({ id: revenueLedger.id })
+        .from(revenueLedger)
+        .where(eq(revenueLedger.campaignId, id))
+        .limit(1);
+      if (linkedRevenue) {
+        throw new BadRequestException(
+          "후원 거래가 연결된 캠페인은 삭제할 수 없어요. 비활성화해 주세요.",
+        );
+      }
 
-    void logAuditAction(userId, "CAMPAIGN_DELETE", "campaign", id, {});
+      const [removed] = await tx
+        .delete(creatorCampaigns)
+        .where(and(
+          eq(creatorCampaigns.id, id),
+          sql`not exists (select 1 from ${revenueLedger} where ${eq(revenueLedger.campaignId, creatorCampaigns.id)})`,
+        ))
+        .returning({ id: creatorCampaigns.id });
+      if (!removed?.id) {
+        throw new BadRequestException(
+          "후원 거래가 연결된 캠페인은 삭제할 수 없어요. 비활성화해 주세요.",
+        );
+      }
+      return removed;
+    });
+
+    await logAuditAction(userId, "CAMPAIGN_DELETE", "campaign", id, {});
     return { ok: true, deletedId: deleted.id };
   }
 }

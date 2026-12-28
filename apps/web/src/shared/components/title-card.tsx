@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type PointerEvent, type RefObject } from "react";
 import { playSfx, triggerParticleBurst } from "@/shared/fx";
 
 import { AvailabilityDots, PlatformTags } from "./availability";
@@ -15,7 +15,9 @@ import { RatingInline } from "./ui/stars";
 import type { Title } from "@/shared/lib/types";
 
 import { genreEn, STATUS_EN } from "@/shared/lib/catalog-names-en";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { isRenderableCoverUrl, proxiedCoverSrc } from "@/shared/lib/cover-proxy";
+import { ratingIsEstimated, statsAreEstimated } from "@/shared/lib/estimate";
+import { reducedMotion } from "@/shared/hooks/use-in-view";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useIsBookmarked } from "@/shared/lib/store";
 import { STATUS_LABEL } from "@/shared/lib/taxonomy";
@@ -116,6 +118,191 @@ function CoverStory({ title }: { title: Title }) {
   );
 }
 
+const MAX_FLIPBOOK_FRAMES = 3;
+const FLIPBOOK_INTERVAL_MS = 1000;
+
+function resolveFlipbookFrames(
+  coverImage: string | undefined,
+  previewImages: readonly string[] | undefined,
+): string[] {
+  if (!previewImages || previewImages.length === 0) return [];
+  const seen = new Set<string>();
+  const frames: string[] = [];
+  const push = (candidate: string | undefined) => {
+    if (!candidate) return;
+    const trimmed = candidate.trim();
+    if (!trimmed || seen.has(trimmed) || !isRenderableCoverUrl(trimmed)) return;
+    seen.add(trimmed);
+    frames.push(trimmed);
+  };
+  push(coverImage);
+  for (const item of previewImages) {
+    if (frames.length >= MAX_FLIPBOOK_FRAMES) break;
+    push(item);
+  }
+  return frames.length >= 2 ? frames : [];
+}
+
+function useCoverFlipbook(
+  coverImage: string | undefined,
+  previewImages: readonly string[] | undefined,
+) {
+  const [failedSrcs, setFailedSrcs] = useState<string[]>([]);
+  const [active, setActive] = useState(false);
+  const [hasRevealed, setHasRevealed] = useState(false);
+  const [cutIndex, setCutIndex] = useState(0);
+  const [motionReduced, setMotionReduced] = useState(() => reducedMotion());
+
+  const candidateFrames = resolveFlipbookFrames(coverImage, previewImages);
+  const frames = candidateFrames.filter((src) => !failedSrcs.includes(src));
+  const enabled = frames.length >= 2;
+  const safeIndex = enabled ? cutIndex % frames.length : 0;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof globalThis.matchMedia !== "function") return;
+    const mq = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setMotionReduced(mq.matches);
+    sync();
+    if (typeof mq.addEventListener !== "function") return;
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || !active || motionReduced || reducedMotion()) return;
+    const timer = setInterval(() => {
+      setCutIndex((prev) => (prev + 1) % frames.length);
+    }, FLIPBOOK_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [active, enabled, frames.length, motionReduced]);
+
+  const start = () => {
+    if (!enabled) return;
+    setActive(true);
+    setHasRevealed(true);
+  };
+
+  const stop = () => {
+    setActive(false);
+    setCutIndex(0);
+  };
+
+  const onPointerEnter = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return;
+    start();
+  };
+
+  const onFocusCapture = () => {
+    start();
+  };
+
+  const onBlurCapture = (event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget as Node | null;
+    if (next && event.currentTarget.contains(next)) return;
+    stop();
+  };
+
+  const onFrameError = (src: string) => {
+    setFailedSrcs((prev) => (prev.includes(src) ? prev : [...prev, src]));
+    setCutIndex(0);
+  };
+
+  return {
+    enabled,
+    frames,
+    safeIndex,
+    active,
+    hasRevealed,
+    onPointerEnter,
+    onPointerLeave: stop,
+    onFocusCapture,
+    onBlurCapture,
+    onFrameError,
+  };
+}
+
+function CoverFlipbookFrames({
+  coverImage,
+  frames,
+  safeIndex,
+  hasRevealed,
+  onFrameError,
+}: {
+  coverImage: string | undefined;
+  frames: readonly string[];
+  safeIndex: number;
+  hasRevealed: boolean;
+  onFrameError: (src: string) => void;
+}) {
+  if (!hasRevealed || frames.length < 2) return null;
+  const trimmedCover = coverImage?.trim();
+  return (
+    <>
+      {frames.map((src, index) => {
+        if (index === 0 && src === trimmedCover) return null;
+        return (
+          <img
+            key={src}
+            src={proxiedCoverSrc(src)}
+            alt=""
+            aria-hidden="true"
+            width={360}
+            height={480}
+            loading="lazy"
+            decoding="async"
+            data-flipbook-frame={index}
+            onError={() => onFrameError(src)}
+            onLoad={(event) => {
+              if (event.currentTarget.complete && event.currentTarget.naturalWidth === 0) {
+                onFrameError(src);
+              }
+            }}
+            className={cn(
+              "pointer-events-none absolute inset-0 z-[2] size-full object-cover transition-opacity duration-300 motion-reduce:transition-none",
+              index === safeIndex ? "opacity-100" : "opacity-0",
+            )}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+function CoverFlipbookDots({
+  count,
+  safeIndex,
+  active,
+}: {
+  count: number;
+  safeIndex: number;
+  active: boolean;
+}) {
+  if (count < 2) return null;
+  return (
+    <span
+      aria-hidden="true"
+      data-flipbook-dots=""
+      data-flipbook-index={safeIndex}
+      data-flipbook-count={count}
+      data-flipbook-active={active ? "true" : "false"}
+      className="pointer-events-none absolute inset-x-0 bottom-2.5 z-[6] flex justify-center"
+    >
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-scrim/60 px-2 py-1">
+        {Array.from({ length: count }, (_, idx) => (
+          <span
+            key={idx}
+            data-flipbook-dot={idx === safeIndex ? "active" : "idle"}
+            className={cn(
+              "h-1.5 rounded-full transition-[width,opacity] duration-200 motion-reduce:transition-none",
+              idx === safeIndex ? "w-3.5 bg-on-scrim opacity-100" : "w-1.5 bg-on-scrim/55 opacity-80",
+            )}
+          />
+        ))}
+      </span>
+    </span>
+  );
+}
+
 // 표준 그리드 카드 — 포스터 + 메타.
 // feature: 그리드의 리드 카드(가로 에디토리얼 레이아웃, 2칸 span).
 //   균일한 카드 매트릭스를 깨는 비대칭 리듬용.
@@ -130,6 +317,7 @@ export function TitleCard({
   hideOverlayText,
   className,
   index,
+  previewImages,
 }: {
   title: Title;
   rank?: number;
@@ -140,6 +328,8 @@ export function TitleCard({
   className?: string;
   /** 그리드 안에서의 0-base 위치 — 그리드만 넘긴다. 첫 행이면 표지가 priority가 된다. */
   index?: number;
+  /** 호버·포커스 시 넘겨 볼 추가 미리보기 컷 이미지 목록(최대 3컷, 단일 표지 카드와 호환). */
+  previewImages?: readonly string[];
 }) {
   const posterRef = useRef<HTMLDivElement>(null);
   const priority = index != null ? coverGridPriority(index) : undefined;
@@ -147,6 +337,10 @@ export function TitleCard({
   const price = bestPricing(title.availability);
   const artFirst = hideOverlayText ?? size === "sm";
   const primaryGenre = title.genres[0];
+  const flipbook = useCoverFlipbook(
+    title.coverImage,
+    title.ageRating === "19" ? undefined : previewImages,
+  );
   // 이미 관심 등록된 작품은 북마크를 상시 노출(그리드에서 한눈에 식별), 그 외엔 호버/포커스 시 노출.
   const saved = useIsBookmarked(title.id);
   const bookmarkReveal = saved
@@ -155,7 +349,15 @@ export function TitleCard({
 
   if (feature) {
     return (
-      <Card3D maxTilt={4.5} scale={1.015} className={cn("group relative block rounded-2xl", className)}>
+      <Card3D
+        maxTilt={4.5}
+        scale={1.015}
+        className={cn("group relative block rounded-2xl", className)}
+        onPointerEnter={flipbook.onPointerEnter}
+        onPointerLeave={flipbook.onPointerLeave}
+        onFocusCapture={flipbook.onFocusCapture}
+        onBlurCapture={flipbook.onBlurCapture}
+      >
       <CampusObjectSource objects={[{
                 id: title.id,
                 title: title.title,
@@ -165,9 +367,21 @@ export function TitleCard({
               }]} />
         <article className="relative flex transform-gpu gap-4 overflow-hidden rounded-2xl border border-line/70 bg-panel/40 p-3 backface-hidden transition-[box-shadow,border-color] duration-200 surface-hl group-hover:border-line-strong group-hover:shadow-[0_22px_48px_-16px_oklch(0.14_0.02_68/0.45)] group-focus-within:border-line-strong">
           <div ref={posterRef} className="relative w-[38%] max-w-[8.5rem] shrink-0 overflow-hidden rounded-[0.9rem]">
-            <div className="transition-transform duration-300 ease-out-expo group-hover:scale-[1.04]">
+            <div className="relative transition-transform duration-300 ease-out-expo group-hover:scale-[1.04]">
               <TitlePoster title={title} size={size} rank={rank} priority={priority} />
+              <CoverFlipbookFrames
+                coverImage={title.coverImage}
+                frames={flipbook.frames}
+                safeIndex={flipbook.safeIndex}
+                hasRevealed={flipbook.hasRevealed}
+                onFrameError={flipbook.onFrameError}
+              />
             </div>
+            <CoverFlipbookDots
+              count={flipbook.frames.length}
+              safeIndex={flipbook.safeIndex}
+              active={flipbook.active}
+            />
             <CoverSheen />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
@@ -183,7 +397,7 @@ export function TitleCard({
             <div className="mt-auto flex items-center justify-between gap-2 pt-1">
               <RatingInline
                 value={title.stats.ratingAvg}
-                estimated={statsAreEstimated(title)}
+                estimated={ratingIsEstimated(title)}
                 size="xs"
               />
               <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{bt(price.label, price.labelEn)}</span>
@@ -208,7 +422,15 @@ export function TitleCard({
   }
 
   return (
-    <Card3D maxTilt={4.5} scale={1.015} className={cn("group relative block rounded-2xl", className)}>
+    <Card3D
+      maxTilt={4.5}
+      scale={1.015}
+      className={cn("group relative block rounded-2xl", className)}
+      onPointerEnter={flipbook.onPointerEnter}
+      onPointerLeave={flipbook.onPointerLeave}
+      onFocusCapture={flipbook.onFocusCapture}
+      onBlurCapture={flipbook.onBlurCapture}
+    >
     <CampusObjectSource objects={[{
               id: title.id,
               title: title.title,
@@ -227,7 +449,19 @@ export function TitleCard({
               titleAs={artFirst ? "div" : "h3"}
               hideOverlayText={artFirst}
             />
+            <CoverFlipbookFrames
+              coverImage={title.coverImage}
+              frames={flipbook.frames}
+              safeIndex={flipbook.safeIndex}
+              hasRevealed={flipbook.hasRevealed}
+              onFrameError={flipbook.onFrameError}
+            />
             {artFirst ? null : <CoverStory title={title} />}
+            <CoverFlipbookDots
+              count={flipbook.frames.length}
+              safeIndex={flipbook.safeIndex}
+              active={flipbook.active}
+            />
             <CoverSheen />
           </div>
           {/* 호버 보더 */}
@@ -250,13 +484,13 @@ export function TitleCard({
               ) : (
                 <span className="min-w-0 truncate text-xs text-fg-3">{bt(STATUS_LABEL[title.status], STATUS_EN[title.status])}</span>
               )}
-              <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
+              <RatingInline value={title.stats.ratingAvg} estimated={ratingIsEstimated(title)} size="xs" />
             </div>
           </div>
         ) : (
           <div className="mt-2 flex min-h-6 items-center justify-between gap-2 px-1.5">
             <span className="flex min-w-0 items-center gap-2">
-              <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
+              <RatingInline value={title.stats.ratingAvg} estimated={ratingIsEstimated(title)} size="xs" />
               {title.availability.length > 0 ? (
                 <span className={cn("truncate text-xs font-medium", price.tone)}>{bt(price.label, price.labelEn)}</span>
               ) : (
@@ -317,8 +551,8 @@ export function TitleRow({ title, className }: { title: Title; className?: strin
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">
           <RatingInline
             value={title.stats.ratingAvg}
-            count={title.stats.ratingCount}
-            estimated={statsAreEstimated(title)}
+            count={statsAreEstimated(title) ? undefined : title.stats.ratingCount}
+            estimated={ratingIsEstimated(title)}
             size="xs"
           />
           {title.genres.slice(0, 2).map((g) => (

@@ -358,6 +358,38 @@ describe("Wave 94: 무인 야간 자율 마감 QA · 자가 복구 파이프라�
     expect(cutY).toBeLessThan(1120);
   });
 
+  it.each([
+    [0, 1200],
+    [0, 1100, 1100, 2200],
+    [2200, 1100, 0],
+    [-100, 1000, 2100],
+    [0, 1100, Number.NaN, 2200],
+    [0, Number.POSITIVE_INFINITY, 2200],
+    [],
+    [0],
+  ].map(cuts => ({ cuts })))("불완전하거나 비정상적인 분할선 $cuts 는 출고 가능으로 판정하지 않는다", ({ cuts }) => {
+    const master = createCleanEpisode({ canvasHeightPx: 2200, plannedSliceCutsY: cuts });
+    const original = computeEpisodeSnapshotSha256(master);
+    const scan = scanOvernightEpisodeDefects(master);
+    expect(scan.exportReady).toBe(false);
+    expect(scan.defects.some(defect => defect.subtype === "invalid-slice-plan")).toBe(true);
+    const run = runOvernightSelfHealingPipeline(master);
+    expect(run.exportReady).toBe(false);
+    expect(run.masterUnmutated).toBe(true);
+    expect(computeEpisodeSnapshotSha256(master)).toBe(original);
+    expect(run.stagingSnapshot.plannedSliceCutsY).toEqual(cuts);
+  });
+
+  it("전체 길이를 덮는 올바른 분할선은 바꾸지 않는다", () => {
+    const cuts = [0, 1100, 2200];
+    const master = createCleanEpisode({ canvasHeightPx: 2200, plannedSliceCutsY: cuts });
+    const run = runOvernightSelfHealingPipeline(master);
+    expect(run.exportReady).toBe(true);
+    expect(run.masterUnmutated).toBe(true);
+    expect(run.stagingSnapshot.plannedSliceCutsY).toEqual(cuts);
+    expect(run.appliedPatchCount).toBe(0);
+  });
+
   it("19. 단일 패널이 1280px을 넘어 빈 거터가 없으면 실패 닫힘(AUTO_ROLLED_BACK_REGRESSION) 처리한다", () => {
     const master = createCleanEpisode({
       platformSpec: "naver-webtoon",

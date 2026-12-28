@@ -2,8 +2,12 @@ import { readFileSync } from "node:fs";
 import { Box3, Group, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
+import { createStudioBg3dImportedInstances } from "./studio-bg3d-import-placement";
 import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-placement";
+import { potteryWheel } from "./studio-bg3d-pottery-wheel";
+import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { fitStudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { STUDIO_STAGE_POSE_MANNEQUIN_CATALOG } from "./studio-stage-actor-catalog";
 import { importStageActors, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -224,5 +228,149 @@ describe("장르 공간에 배우를 추가할 때의 발 위치", () => {
     const manual = { positionOffset: [2, 0.15, -0.5] as const, rotationYRadians: -0.22 };
     expect(await importStageActors(h, [{ entry, ...manual }], fetchModel)).toBe(true);
     expect(requests[1][4]?.[0]).toMatchObject({ position: manual.positionOffset, rotationYRadians: manual.rotationYRadians });
+  });
+});
+
+async function deskScene(profile: "desktop" | "mobile") {
+  const items = profile === "desktop" ? STUDIO_BG3D_REVIEWED_PROPS : STUDIO_BG3D_REVIEWED_PROPS_MOBILE;
+  const asset = items.find(item => item.fileName.startsWith("study-desk-"));
+  if (!asset) throw new Error("검수 책상이 없습니다.");
+  const { root } = await loadStageMesh(asset.url);
+  const model = { id: "desk", modelId: asset.id, name: "내 작업대" };
+  const host = {
+    customModels: [model],
+    attachmentByStorageModelIdRef: { current: new Map([[model.modelId, { hash: asset.sha256 }]]) },
+    primitiveObjectsRef: { current: new Map([[model.id, root]]) },
+  };
+  return { host, model, root, asset };
+}
+
+describe("검수 책상에 배역 한 명 추가", () => {
+  it.each(["desktop", "mobile"] as const)("%s의 이동·회전한 책상과 물레를 피하고 양옆 빈자리에 선다", async profile => {
+    const { host, root: desk } = await deskScene(profile);
+    const { root: wheel } = await loadStageMesh(potteryWheel.url);
+    desk.position.set(1.3, 0, -2.7);
+    desk.rotation.y = profile === "desktop" ? 0.57 : -1.2;
+    desk.scale.set(1.15, 1, 0.86);
+    const table = new Box3().setFromObject(desk, true);
+    const center = table.getCenter(new Vector3());
+    const offset = new Group().add(wheel);
+    wheel.position.set(...measureStudioBg3dPlacementAsset(wheel).localInsertionPoint).negate();
+    offset.position.copy(center).setY(table.max.y);
+    offset.rotation.y = desk.rotation.y;
+    host.primitiveObjectsRef.current.set("wheel", offset);
+    host.attachmentByStorageModelIdRef.current.set(potteryWheel.id, { hash: potteryWheel.sha256 });
+    host.customModels.push({ id: "wheel", modelId: potteryWheel.id, name: potteryWheel.name });
+    const view = {
+      projection: "perspective", position: [center.x, 1.4, center.z + 5], target: [center.x, 0.83, center.z],
+      up: [0, 1, 0], fovDegrees: 43,
+    } as const;
+    const viewportAspect = profile === "desktop" ? 949 / 721 : 340 / 280;
+    const scene = {
+      ...host, selectedIds: new Set(["wheel"]),
+      viewportApiRef: { current: { readFramingState: () => ({ view, viewportAspect }) } },
+      beginStageImport: () => ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: false }),
+    };
+    const entry = webtoonStageModel("seoyun", profile);
+    const [request] = await importCast(scene, [{ entry }]);
+    expect(request.frameFirstActor).toBeUndefined();
+    expect(request.poseId).toBe("relaxed-stand");
+    const first = request.position;
+    const second = first && placeBundleCast(scene, [first], [1.8])?.[0].position;
+    if (!first || !second) throw new Error("책상 양쪽의 발점이 필요해요.");
+    expect((first[0] - center.x) * (second[0] - center.x)).toBeLessThan(0);
+    expect(first[1]).toBe(0);
+    expect(first[2]).toBeCloseTo(center.z);
+    expect(request.rotationYRadians).toBeCloseTo(Math.atan2(center.x - first[0], 5));
+    // 배포한 배역에 실제 첫 포즈와 배율을 적용한 뒤 책상·물레의 월드 경계와 비교한다.
+    const { root } = await loadStageMesh(entry.assetUrl);
+    const [actor] = createStudioBg3dImportedInstances(entry.id, 2, [1, 1, 1],
+      { root, joints: collectStudioBg3dThreeJoints(root), normalizationScale: 1 }, undefined, request);
+    createStudioBg3dThreePoseController(root).applyFromRestPose(actor.pose);
+    const body = new Group().add(root);
+    body.position.set(...actor.position);
+    body.rotation.set(...actor.rotation);
+    body.scale.set(...actor.scale);
+    body.updateMatrixWorld(true);
+    const bounds = new Box3().setFromObject(body, true);
+    expect(bounds.intersectsBox(table)).toBe(false);
+    expect(bounds.intersectsBox(new Box3().setFromObject(offset, true))).toBe(false);
+    const manual = { entry, positionOffset: [0.2, 0.1, 0.4] as const, poseId: "walk-forward", rotationYRadians: -0.4 };
+    expect((await importCast(scene, [manual]))[0]).toMatchObject({
+      position: manual.positionOffset, rotationYRadians: manual.rotationYRadians, poseId: manual.poseId,
+    });
+  });
+
+  it("양옆이 좁은 세로 컷에서는 구도를 유지하고 책상 뒤에 서서 얼굴을 담는다", async () => {
+    const { host, model, root } = await deskScene("mobile");
+    const view = {
+      projection: "perspective", position: [0, 0.83, 2.3], target: [0, 0.83, 0],
+      up: [0, 1, 0], fovDegrees: 43,
+    } as const;
+    const viewportAspect = 375 / 812;
+    const scene = { ...host, viewportApiRef: { current: { readFramingState: () => ({ view, viewportAspect }) } } };
+    const placement = placeBundleCast(scene, [], [1.65])?.[0];
+    const camera = new PerspectiveCamera(50, viewportAspect);
+    if (!placement || !applyStudioBg3dViewToThreeCamera(camera, null, view)) throw new Error("배역을 놓을 수 없습니다.");
+    const [x, , z] = placement.position;
+    expect(z).toBeLessThan(new Box3().setFromObject(root, true).min.z - 0.3);
+    const head = new Vector3(x, 1.65, z).project(camera);
+    expect(Math.max(Math.abs(head.x), Math.abs(head.y), Math.abs(head.z))).toBeLessThan(1);
+
+    // 이미 다른 가구가 있다면 구도를 위해 그 안으로 발을 밀어 넣지 않는다.
+    const other = root.clone();
+    other.position.z = z;
+    host.primitiveObjectsRef.current.set("other", other);
+    host.customModels.push({ ...model, id: "other" });
+    const blocked = placeBundleCast({ ...scene, selectedIds: new Set([model.id]) }, [], [1.65])?.[0];
+    if (!blocked) throw new Error("책상 앞이나 옆의 빈자리가 필요해요.");
+    expect(blocked.position[2]).toBeGreaterThan(new Box3().setFromObject(other, true).max.z);
+  });
+
+  it("카메라 뒤의 책상이 원점을 차지하면 현재 시선 앞에 서고 숨긴 책상은 무시한다", async () => {
+    const { host, model, root } = await deskScene("desktop");
+    const view = {
+      projection: "perspective", position: [0, 1.4, 1], target: [0, 0.83, 4],
+      up: [0, 1, 0], fovDegrees: 43,
+    } as const;
+    const scene = { ...host, viewportApiRef: { current: { readView: () => view } } };
+    const [request] = await importCast(scene, [{ entry: webtoonStageModel("seoyun", "desktop") }]);
+    expect(request.position).toEqual([0, 0, 4]);
+    expect(Math.abs(request.rotationYRadians ?? 0)).toBeCloseTo(Math.PI);
+    expect(request.frameFirstActor).toBeUndefined();
+    expect(placeBundleCast(scene, [[0, 0, 4]], [1.7])).toEqual([]);
+    expect(placeBundleCast({ ...scene, customModels: [{ ...model, visible: false }] }, [], [1.7])).toBeUndefined();
+    root.position.x = 3;
+    expect(placeBundleCast(scene, [], [1.7])).toBeUndefined();
+  });
+
+  it("분류가 비어도 원본만 확인하고 숨김·연결·두 명·로딩 실패를 구분한다", async () => {
+    const { host, model, asset } = await deskScene("mobile");
+    const mark = (extra: StudioStageSpawnerHostLike = {}) => placeBundleCast({ ...host, ...extra }, [], [1.7]);
+    const first = mark()?.[0];
+    if (!first) throw new Error("책상 옆 빈자리가 없습니다.");
+    expect(Math.abs(first.position[0])).toBeGreaterThan(asset.bounds[0] / 2 + 0.3);
+    expect(mark({ modelLibrary: [{ id: model.modelId, contentHash: asset.sha256 }], attachmentByStorageModelIdRef: undefined }))
+      .toEqual([first]);
+    expect(mark({ modelLibrary: [{ id: model.modelId, contentHash: "sha256:" + "0".repeat(64) }] })).toBeUndefined();
+    for (const extra of [{ visible: false }, { parentId: "group" }, { linkedSourceId: "copy" }, { handGrip: { side: "left" } }] as const) {
+      expect(mark({ customModels: [{ ...model, ...extra }] })).toBeUndefined();
+    }
+    expect(mark({ effectivelyVisibleLayerIds: new Set() })).toBeUndefined();
+    expect(placeBundleCast(host, [], [1.7, 1.7])).toBeUndefined();
+    expect(mark({ readyCloneIds: new Set() })).toEqual([]);
+    expect(mark({ failedCloneIds: new Set([model.id]) })).toEqual([]);
+    expect(mark({ primitiveObjectsRef: { current: new Map() } })).toEqual([]);
+  });
+
+  it("선택한 독립 책상보다 기존 장르 공간의 발점을 우선한다", async () => {
+    const { host } = await placed(planStageBundleLayout(resolveGenreStarterBundleSpawnPlan("noir-detective-nightshift", [])));
+    const before = placeBundleCast(host, [], [1.7]);
+    const { root, model, asset } = await deskScene("desktop");
+    root.position.x = 10;
+    host.customModels.push(model);
+    host.primitiveObjectsRef.current.set(model.id, root);
+    host.attachmentByStorageModelIdRef.current.set(model.modelId, { hash: asset.sha256 });
+    expect(placeBundleCast({ ...host, selectedIds: new Set([model.id]) }, [], [1.7])).toEqual(before);
   });
 });

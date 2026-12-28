@@ -2,6 +2,9 @@
 import type { StudioBackground3DProps } from "./StudioBackground3DTypes";
 import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
+import { captureStudioBg3dOpeningCamera } from "./studio-bg3d-opening-camera";
+import { captureStageTemplateSwitch } from "./studio-bg3d-template-switch-plan";
+import { trackAssistantStageImport } from "./studio-bg3d-assistant-host";
 import { canDressIncomingStageCast, readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
 import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
 import { useStudioBg3dObjectClipboard } from "./useStudioBg3dObjectClipboard";
@@ -135,7 +138,12 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     onCancel: () => h.cancelCustomModelPlacement("3D 배치를 취소했어요."), onRotate: h.rotateCustomModelPlacement, onScale: h.scaleCustomModelPlacement,
     readPlacement: () => h.placementSessionRef.current.phase === "preview" ? h.placementSessionRef.current.placement : null,
     excludedNodeIds: smartPlacement.controller.excludedNodeIds };
+  const stageDownloadRef = R.useRef<{
+    controller: AbortController;
+    readCamera: ReturnType<typeof captureStudioBg3dOpeningCamera>;
+  } | null>(null);
   const stageCamera: StudioStageImportCameraContext = {
+    canFrameFirstActor: () => Boolean(stageDownloadRef.current?.readCamera?.(h)),
     readHistoryCamera: () => h.historyCommandTimelineRef.current?.readState().document.camera,
     readOpeningCamera: () => h.readOpeningCamera?.(),
     viewportApiRef: h.viewportApiRef,
@@ -148,26 +156,30 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   // 다운로드 도중에도 교체 직전에 보이는 복제본과 현재 조작 상태를 다시 확인한다.
   const recastHost = R.useRef(h);
   R.useLayoutEffect(() => { recastHost.current = h; });
-  h.canRecastStageFamily = (ids: readonly string[]) => {
+  const stageForEdit = () => {
     const live = recastHost.current;
     return live.open && !live.isRestoringScene && !live.sceneRecoveryError && !live.frozenCut && !live.physicsInteractionLocked
       && !live.isTransforming && !live.immersiveSceneActive && !live.placementActive
       && live.placementSessionRef.current.phase !== "preview" && !live.isCapturing && !live.isBatchRenderingShots
-      && !live.applyingTemplateId && !live.deletingModelId && !live.dollyZoom?.isActive()
-      && ids.every(id => !live.failedCloneIds?.has(id) && live.readyCloneIds?.has(id) !== false
+      && !live.applyingTemplateId && !live.deletingModelId && !live.dollyZoom?.isActive() ? live : null;
+  };
+  h.captureStageTemplateSwitch = (id, models) => captureStageTemplateSwitch(stageForEdit, id, models);
+  h.canRecastStageFamily = (ids: readonly string[]) => {
+    const live = stageForEdit();
+    return !!live && ids.every(id => !live.failedCloneIds?.has(id) && live.readyCloneIds?.has(id) !== false
         && live.effectivelyVisibleLayerIds?.has(id) !== false);
   };
-  const stageDownloadRef = R.useRef<AbortController | null>(null);
   R.useLayoutEffect(() => () => {
-    stageDownloadRef.current?.abort();
+    stageDownloadRef.current?.controller.abort();
     stageDownloadRef.current = null;
   }, [currentDraftOpenKey, props.cutDocumentKey, props.cutWorkId, effectiveEditorProps.initialScene, props.initialDataUrl]);
+  h.trackStageImport = insert => trackAssistantStageImport(stageDownloadRef, insert);
   h.beginStageImport = (): StudioStageImportSession | null => {
     const session = h.modalAssetSessionRef.current;
     if (!session || !h.open || h.isRestoringScene || !h.isModalAssetSessionCurrent(session)) return null;
-    stageDownloadRef.current?.abort();
+    stageDownloadRef.current?.controller.abort();
     const controller = new AbortController();
-    stageDownloadRef.current = controller;
+    stageDownloadRef.current = { controller, readCamera: captureStudioBg3dOpeningCamera(h) };
     return {
       signal: controller.signal,
       isCurrent: () => !controller.signal.aborted && h.open && !h.isRestoringScene
@@ -179,6 +191,8 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   const actions = createStudioBg3dModelImportActions({
     stageCamera,
     historyRef: h.historyRef,
+    historyCommandTimelineRef: h.historyCommandTimelineRef,
+    canRecastStageFamily: h.canRecastStageFamily,
     attachmentByStorageModelIdRef: h.attachmentByStorageModelIdRef,
     canAdmitSceneNodes: h.canAdmitSceneNodes,
     cancelCustomModelPlacement: h.cancelCustomModelPlacement,
@@ -239,6 +253,14 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     isMaterialBackendCurrent: h.isMaterialBackendCurrent,
     isBlocked: () => Boolean(h.dollyZoom?.isActive()) || h.captureInFlightRef.current || h.sceneRestoreAbortRef.current !== null || h.modelImportAbortRef.current !== null || h.destructiveMutationGuardRef.current.blocksClose || isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current) || h.placementSessionRef.current.phase === "preview",
     replace: h.replaceCanonicalDocumentState, commitHistory: h.commitImmediateHistoryTransition,
+    genericModelSourceFormats: h.genericModelSourceFormats,
+    genericModelClassifications: h.genericModelClassifications,
+    setGenericModelSourceFormats: h.setGenericModelSourceFormats,
+    setGenericModelClassifications: h.setGenericModelClassifications,
+    async refreshLibrary(assertCurrent) {
+      const entries = await R.listBg3dModelLibraryEntries(); assertCurrent();
+      h.setModelLibrary(entries); h.setModelLibraryStatus("ready");
+    },
     notify: () => h.setRefTick((value: number) => value + 1),
   });
   // SketchUp식 추론: 줄자 세션·장면 색인·기즈모 이동 스냅을 서비스 하나로 묶는다.

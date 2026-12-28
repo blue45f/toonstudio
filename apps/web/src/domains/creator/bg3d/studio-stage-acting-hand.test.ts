@@ -69,6 +69,9 @@ describe.each(["desktop", "mobile"] as const)("전신 지목 · %s", profile => 
     const waist = act(saved, "contrapposto-idle");
     expect(hand(waist)).toEqual(STAGE_WAIST_HAND);
     expect(hand(act(waist, "dramatic-point"))).toEqual(STAGE_POINTING_HAND);
+    const direct = act(original, "contrapposto-idle");
+    expect(hand(direct)).toEqual(STAGE_WAIST_HAND);
+    expect(hand(act(direct, "relaxed-stand"))).toEqual(hand(original));
 
     control.applyFromRestPose(saved.pose);
     root.updateMatrixWorld(true);
@@ -111,6 +114,32 @@ describe.each(["desktop", "mobile"] as const)("전신 지목 · %s", profile => 
   });
 });
 
+it.each(["desktop", "mobile"] as const)("%s 전신 초기화 후 다시 선택한 포즈의 양손 30마디를 원고에 남긴다", async profile => {
+  const { entry, joints, create, act } = await fixture("sian", profile);
+  const original = create("relaxed-stand");
+  const reset = applyBgCustomModelPoseUpdate(original, { joints: [] });
+  expect(reset.pose?.joints).toEqual([]);
+  const left = stageHandRig(joints, "left"), right = stageHandRig(joints, "right");
+  if (!left || !right || !original.pose) throw new Error("양손의 기본 자세가 필요합니다.");
+  const keys = new Set([...left.keys, ...right.keys]);
+  const fingers = (actor: BgCustomModelInstance) => actor.pose?.joints.filter(item => keys.has(item.jointKey));
+  for (const pose of ["dramatic-point", "contrapposto-idle", "relaxed-stand"]) {
+    const [saved] = reopenStageActors([act(reset, pose)], [entry]);
+    expect(fingers(saved)).toHaveLength(30);
+    expect(fingers(saved)).toEqual(fingers(create(pose)));
+  }
+  expect(fingers(act(reset, "dramatic-point", { modelLibrary: [] }))).toEqual([]);
+  for (const side of ["left", "right"] as const) {
+    const held = { id: "phone", parentId: reset.id, handGrip: { side } };
+    expect(fingers(act(reset, "dramatic-point", { getCustomModels: () => [reset, held] }))).toEqual([]);
+    const cleared = side === "left" ? left.keys : right.keys;
+    const partial = applyBgCustomModelPoseUpdate(original, {
+      joints: original.pose.joints.filter(item => !cleared.includes(item.jointKey)),
+    });
+    expect(fingers(act(partial, "dramatic-point"))?.filter(item => cleared.includes(item.jointKey))).toEqual([]);
+  }
+});
+
 it("반전해도 직접 바꾼 손·팔, 소품을 잡기 전의 손, 검증하지 않은 모델의 손은 바꾸지 않는다", async () => {
   const { joints, create, mirror } = await fixture("seoyun", "mobile");
   const point = create("dramatic-point");
@@ -140,7 +169,9 @@ it("손가락 수동 입력과 명시한 손 프리셋, 기본값으로 지운 �
   const pointing = create("dramatic-point");
   const right = stageHandRig(joints, "right"), left = stageHandRig(joints, "left");
   if (!right || !left || !original.pose || !pointing.pose) throw new Error("지목과 서기, 양손이 필요합니다.");
-  for (const [actor, poseId] of [[original, "dramatic-point"], [pointing, "walk-forward"]] as const) {
+  for (const [actor, poseId] of [
+    [original, "dramatic-point"], [original, "contrapposto-idle"], [pointing, "walk-forward"],
+  ] as const) {
     if (!actor.pose) throw new Error("포즈가 없습니다.");
     const base = actor.pose.joints;
     for (const id of ["index-point", "closed-fist", "phone-hold"]) {
@@ -155,6 +186,14 @@ it("손가락 수동 입력과 명시한 손 프리셋, 기본값으로 지운 �
     }
   }
   expect(stageActingHandChange(joints, original.pose.joints, "dramatic-point", true)).toEqual([]);
+  expect(stageActingHandChange(joints, original.pose.joints, "contrapposto-idle", true)).toEqual([]);
+  const waist = create("contrapposto-idle");
+  const wrist = joints.find(joint => joint.name.endsWith("RightHand"));
+  if (!waist.pose || !wrist) throw new Error("허리에 얹은 오른손이 필요합니다.");
+  const turned = waist.pose.joints.map(item => item.jointKey === wrist.key
+    ? { ...item, rotationOffset: [0.6, 0, 0, 0.8] as const } : item);
+  expect(stageActingHandChange(joints, turned, "dramatic-point")).toEqual([]);
+  expect(stageActingHandChange(joints, turned, "walk-forward")).toEqual([]);
   const head = joints.find(joint => joint.name.endsWith("Head"))?.key;
   const looked = pointing.pose.joints.filter(item => item.jointKey !== head);
   expect(stageActingHandChange(joints, looked, "relaxed-stand", true)).toHaveLength(15);

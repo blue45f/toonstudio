@@ -35,7 +35,24 @@ import {
   type ParsedTargetPath,
 } from "./writer-room/studio-writer-room-target-path";
 
-export * from "@toonstudio/contracts/studio-writer-room";
+export {
+  STUDIO_WRITER_ROOM_LIMITS, STUDIO_WRITER_ROOM_SFX_EMPHASIS, STUDIO_WRITER_ROOM_SFX_SCALES,
+  STUDIO_WRITER_ROOM_STAGES, STUDIO_WRITER_ROOM_SUGGESTION_STATUSES, STUDIO_WRITER_ROOM_VERSION,
+  StudioWriterRoomBeatSchema, StudioWriterRoomCaptureRequestSchema, StudioWriterRoomCaptureResponseSchema,
+  StudioWriterRoomCaptureSubjectSchema, StudioWriterRoomCompletionSchema, StudioWriterRoomDecisionSchema,
+  StudioWriterRoomDialogueSchema, StudioWriterRoomDocumentSchema, StudioWriterRoomEpisodeOutlineSchema,
+  StudioWriterRoomPanelSchema, StudioWriterRoomPremiseSchema, StudioWriterRoomSafeIdSchema,
+  StudioWriterRoomSceneSchema, StudioWriterRoomSfxSchema, StudioWriterRoomSfxStyleSchema,
+  StudioWriterRoomStagesSchema, StudioWriterRoomSuggestionSchema, StudioWriterRoomSuggestionValueSchema,
+  StudioWriterRoomSynopsisSchema,
+} from "@toonstudio/contracts/studio-writer-room";
+export type {
+  StudioWriterRoomBeat, StudioWriterRoomCaptureRequest, StudioWriterRoomCaptureResponse,
+  StudioWriterRoomCompletion, StudioWriterRoomDecision, StudioWriterRoomDialogue, StudioWriterRoomDocument,
+  StudioWriterRoomEpisodeOutline, StudioWriterRoomPanel, StudioWriterRoomPremise, StudioWriterRoomScene,
+  StudioWriterRoomSfx, StudioWriterRoomStage, StudioWriterRoomStages, StudioWriterRoomSuggestion,
+  StudioWriterRoomSuggestionStatus, StudioWriterRoomSuggestionValue, StudioWriterRoomSynopsis,
+} from "@toonstudio/contracts/studio-writer-room";
 export { StudioWriterRoomError, type StudioWriterRoomErrorCode } from "./status-i18n/studio-writer-room-error";
 export {
   StudioWriterRoomAdmissionError,

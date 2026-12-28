@@ -29,6 +29,7 @@ import {
 } from "./studio-bg3d-multi-transform";
 import { applyBgCustomModelTransformUpdate, planBgCustomModelPoseUpdate, type CustomModelPoseUpdateInput } from "./studio-bg3d-custom-model-updaters";
 import { bindStudioBg3dExpressionEdit } from "./studio-bg3d-expression-edit";
+import { finishStageCharacterGesture, previewStageCharacterGesture } from "./studio-bg3d-character-gesture";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) {
@@ -157,6 +158,8 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   ) {
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return;
     if (typeof patchOrField === "string" && (typeof optionsOrAxis !== "number" || typeof axisValue !== "number" || !Number.isFinite(axisValue))) return;
+    const model = physicsRuntimeSourceRef.current.customModels.find(item => item.id === id);
+    if (!model || isBgObjectTransformBlocked(model)) return;
     setCustomModels((prev: BgCustomModelInstance[]) =>
       applyBgCustomModelTransformUpdate(prev, id, patchOrField, optionsOrAxis, axisValue, snapSettings),
     );
@@ -201,12 +204,18 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   h.commitStagePairGaze = (request: StagePairGazeRequest) =>
     canEditRig() ? commitStagePairGaze({ ...handEditContext(), linkedHost: h }, request) : "blocked";
   h.commitStageHandProp = (request: StageHandPropRequest) => canEditRig() && commitStageHandProp(handEditContext(), request);
-  h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput) => {
-    if (!canEditRig()) return false;
+  h.finishStageHandGesture = id => finishStageCharacterGesture(h, "hand", id);
+  h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput, edit) => {
+    if (!canEditRig() || (edit && stageTransformBlocked())) return false;
+    if (!edit) finishStageCharacterGesture(h);
     const live = physicsRuntimeSourceRef.current;
     const plan = planStagePoseWithProps(handEditContext(), id, models =>
       planBgCustomModelPoseUpdate(models, id, update, modelRootCacheRef?.current, h.engineRuntime?.plan?.backend));
     if (!plan) return false;
+    if (edit === "hand-drag") {
+      previewStageCharacterGesture(h, "hand", id, plan.customModels);
+      return true;
+    }
     if (plan.command) commitImmediateHistoryTransition?.(live.primitives, plan.customModels, live.document, createStudioBg3dHistorySnapshot(live), plan.command);
     replaceCanonicalDocumentState({ customModels: plan.customModels });
     return true;
@@ -249,7 +258,8 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     const entity = entities.find((candidate: BgPrimitive | BgCustomModelInstance) => candidate.id === id);
     if (
       !entity ||
-      isBgObjectTransformBlocked(entity) ||
+      isBgObjectLocked(entity) ||
+      ("handGrip" in entity && entity.handGrip && entity.parentId === nextParentId) ||
       !canSetStudioBg3dParent(entities, id, nextParentId)
     ) {
       return;

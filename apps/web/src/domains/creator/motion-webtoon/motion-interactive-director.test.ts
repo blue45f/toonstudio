@@ -328,5 +328,15 @@ describe("branching plot planner & DAG validation", () => {
     expect(graph.nodes[0].choices[0].labelKo).toBe("직접 문을 연다");
     expect(graph.nodes[0].cutId).toBe("cut-1");
     expect(validateBranchingPlotGraph(graph).valid).toBe(true);
+    expect(validateBranchingPlotGraph(graph, { validCutIds: ["cut-1", "cut-2"] }).valid).toBe(true);
+
+    const staleCutValidation = validateBranchingPlotGraph(bindCliffhangerCut(graph, "preview-cut-2"), {
+      validCutIds: ["cut-1", "cut-2"],
+    });
+    expect(staleCutValidation.valid).toBe(false);
+    expect(staleCutValidation.issues.map((issue) => issue.code)).toContain("missing-cut");
+    expect(staleCutValidation.issues.find((issue) => issue.code === "missing-cut")?.messageKo).toBe(
+      `이번 회차에서 ‘${graph.nodes[0].titleKo}’ 분기에 연결한 컷을 찾을 수 없어요. (컷 ID preview-cut-2)`,
+    );
   });
 });

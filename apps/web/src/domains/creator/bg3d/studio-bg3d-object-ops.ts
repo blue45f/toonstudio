@@ -391,11 +391,11 @@ export function isBgObjectLocked(raw: { readonly locked?: unknown } | null | und
   return raw.locked === true;
 }
 
-/** Whether transform/gizmo edits should be rejected for the selected object. */
+/** 손에 든 소품의 로컬 변환은 쥐기 계산이 정한다. 부모인 인물의 움직임은 그대로 따라간다. */
 export function isBgObjectTransformBlocked(
-  raw: { readonly locked?: unknown; readonly visible?: unknown } | null | undefined
+  raw: { readonly locked?: unknown; readonly visible?: unknown; readonly handGrip?: unknown } | null | undefined
 ): boolean {
-  return isBgObjectLocked(raw);
+  return isBgObjectLocked(raw) || Boolean(raw?.handGrip);
 }
 
 export interface StudioBg3dLayerListItem {

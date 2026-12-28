@@ -18,7 +18,7 @@ import {
   type EnsemblePropJointSlot,
   type ResolvedEnsembleComicLighting,
 } from "../scene-3d/studio-3d-multi-actor-ensemble";
-import { STUDIO_STAGE_VERIFIED_PROP_PACK, type StudioStagePropSocketSlot } from "./studio-stage-mcp-prop-catalog";
+import { STUDIO_STAGE_CATALOG_PROPS, type StudioStagePropSocketSlot } from "./studio-stage-mcp-prop-catalog";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
 import { applyStagePose } from "./studio-stage-character-controls";
 import { resolveStageHumanoidJointMap, stageEulerDegreesToQuaternion } from "./studio-stage-pose-presets";
@@ -52,7 +52,7 @@ export interface UnifiedSceneLayoutResult {
 }
 
 const r3 = (v: number): number => Math.round((Number.isFinite(v) ? v : 0) * 1000) / 1000;
-const propCatalog = new Map(STUDIO_STAGE_VERIFIED_PROP_PACK.map((entry) => [entry.id, entry]));
+const propCatalog = new Map(STUDIO_STAGE_CATALOG_PROPS.map((entry) => [entry.id, entry]));
 
 function validPosition(value: Vec3) {
   return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
@@ -226,7 +226,7 @@ export function buildUnifiedSceneGraphTree(
     ? readSceneSeparation(host, models, nodes) : { bounds: {} };
   let overlaps: number | undefined;
   return {
-    rootId: "stage-root", nodes, environmentIds, characterIds, propIds, propCatalogCount: STUDIO_STAGE_VERIFIED_PROP_PACK.length,
+    rootId: "stage-root", nodes, environmentIds, characterIds, propIds, propCatalogCount: STUDIO_STAGE_CATALOG_PROPS.length,
     get separation() { return spacing(); },
     get overlapCount() { return overlaps ??= countOverlaps({ ...nodes, ...spacing().bounds }, [...characterIds, ...propIds]); },
   };

@@ -40,6 +40,7 @@ test("배경 저작의 실제 출력·저장·편집 회귀를 필수 3D 검사�
     "studio-bg3d-shot-thumbnail-viewport-owner.test.tsx",
     "studio-bg3d-shot-batch-scene-owner.test.ts",
     "studio-bg3d-shot-psd.test.ts",
+    "studio-stage-shot-psd-credit.test.ts",
     "StudioStageShotFile.test.tsx",
     "StudioBg3dSceneAssistantWorkspace.private-assets.test.tsx",
     "studio-bg3d-smart-placement-controller.test.ts",

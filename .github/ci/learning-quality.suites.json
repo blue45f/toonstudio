@@ -334,6 +334,31 @@
         ".github/ci/learning-quality.suites.json",
         ".github/ci/select.mjs",
         ".github/actions/setup-toonstudio/action.yml"
+      ],
+      "paths-ignore": [
+        "apps/web/**/*.md",
+        "apps/web/src/**/*.test.*",
+        "apps/web/src/**/*.spec.*",
+        "apps/web/src/**/__tests__/**",
+        "apps/web/src/**/__fixtures__/**",
+        "apps/web/tools/**",
+        "apps/web/tests/**",
+        "apps/web/scripts/**",
+        "apps/web/public/vrm/**",
+        "apps/web/public/assets/3d/**",
+        "apps/web/public/assets/virtual-studio/**",
+        "apps/web/src/domains/creator/brush/**",
+        "apps/web/src/domains/creator/vrm/**",
+        "apps/web/src/domains/creator/scene-3d/**",
+        "apps/web/src/domains/creator/character-platform/**",
+        "apps/web/src/domains/creator/filter/**",
+        "apps/web/src/domains/creator/layer/**",
+        "apps/web/src/domains/creator/live/**",
+        "apps/web/src/domains/creator/render/**",
+        "apps/web/src/domains/creator/export/**",
+        "apps/web/src/domains/creator/easy-comic/**",
+        "apps/web/src/domains/creator/motion-webtoon/**",
+        "apps/web/src/domains/creator/music/**"
       ]
     },
     "cron": [

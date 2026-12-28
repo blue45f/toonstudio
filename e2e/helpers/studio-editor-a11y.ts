@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Browser, type CDPSession, type Locator, type Page } from "@playwright/test";
 
+import { STUDIO_CANVAS_FOCUS_MODE_STORAGE_KEY } from "../../apps/web/src/domains/creator/studio-shell/studio-canvas-focus-mode";
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
@@ -26,6 +27,8 @@ import {
   type TraversalDirectionComparison,
 } from "../../scripts/lib/studio-editor-a11y-audit";
 
+import { waitForStudioCanvasTools } from "./studio-canvas-entry";
+
 /**
  * 열린 편집기(게스트·오프라인) 접근성 점검의 브라우저 쪽 도우미.
  * 판정 규칙은 `scripts/lib/studio-editor-a11y-audit.ts`(단위 시험이 고정)에 있고, 여기는 브라우저에서 입력을
@@ -40,6 +43,8 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] as const;
 export interface GuestEditorOptions {
   /** 빈 캔버스 시작 도크를 미리 접어 둔다. 첫 실행 화면을 시험할 때는 켜지 않는다. */
   readonly dismissStartDock?: boolean;
+  /** 집중 캔버스 기본 모드를 유지한다. 기본값(false)은 전체 도구 작업대("full-tools")를 연다. */
+  readonly keepCanvasFocusMode?: boolean;
 }
 
 /**
@@ -54,6 +59,9 @@ export async function installGuestOfflineEnvironment(page: Page, options: GuestE
         sessionStorage.setItem("toonstudio-compat-dismissed", "true");
         localStorage.setItem(seed.betaKey, seed.betaRevision);
         if (seed.dismissStartDock) localStorage.setItem("toonstudio.canvas-start-dock.v1", "collapsed");
+        if (!seed.keepCanvasFocusMode && localStorage.getItem(seed.focusModeKey) === null) {
+          localStorage.setItem(seed.focusModeKey, "full-tools");
+        }
       } catch {
         // 저장소를 못 쓰는 환경에서도 시험은 안내가 보이는 상태로 계속된다.
       }
@@ -62,12 +70,14 @@ export async function installGuestOfflineEnvironment(page: Page, options: GuestE
       betaKey: STUDIO_BETA_NOTICE_STORAGE_KEY,
       betaRevision: STUDIO_BETA_NOTICE_REVISION,
       dismissStartDock: options.dismissStartDock === true,
+      focusModeKey: STUDIO_CANVAS_FOCUS_MODE_STORAGE_KEY,
+      keepCanvasFocusMode: options.keepCanvasFocusMode === true,
     },
   );
 
   await page.route("**/api/**", async (route) => {
     const pathname = new URL(route.request().url()).pathname;
-    if (/\/auth\/session$/u.test(pathname)) {
+    if (pathname.endsWith("/auth/session")) {
       await route.fulfill({ status: 200, json: { authenticated: false, user: null } });
       return;
     }
@@ -88,7 +98,7 @@ export async function waitForEditorSettled(page: Page): Promise<void> {
   await page.locator("#studio-app-shell").waitFor({ state: "visible", timeout: 120_000 });
   // 기본 그리기·모바일은 단추, 저장된 전체 배치는 menuitem을 사용하므로 실제 표시된 명령을 기다린다.
   const menubar = page.locator("#studio-menubar");
-  await expect(menubar.locator('button:visible, [role="menuitem"]:visible').first()).toBeVisible({ timeout: 60_000 });
+  await waitForStudioCanvasTools(page, menubar.locator('button:visible, [role="menuitem"]:visible').first(), 60_000);
   await expect
     .poll(() => page.locator('[aria-busy="true"], [data-studio-lazy-surface]').count(), {
       timeout: 60_000,
@@ -151,9 +161,10 @@ export async function warmUpEditor(browser: Browser, baseURL: string | undefined
   });
   try {
     const page = await context.newPage();
-    await installGuestOfflineEnvironment(page, { dismissStartDock: true });
+    await installGuestOfflineEnvironment(page, { dismissStartDock: true, keepCanvasFocusMode: true });
     await page.goto(STUDIO_EDITOR_ROUTE, { waitUntil: "domcontentloaded", timeout: 300_000 });
-    await page.locator("#studio-app-shell").waitFor({ state: "visible", timeout: 300_000 });
+    // 저장된 설정이 없는 첫 진입에서는 집중 캔버스를 거쳐야 한다.
+    await page.locator('html[data-studio-canvas-focus-mode="focus"] #studio-app-shell').waitFor({ state: "visible", timeout: 300_000 });
     await waitForEditorSettled(page);
   } finally {
     await context.close();

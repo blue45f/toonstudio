@@ -29,8 +29,12 @@ use ws::handshake::{format_ws_switching_protocols, validate_ws_upgrade_request};
 
 pub const MAX_NATIVE_WS_CONNECTIONS: usize = 512;
 
+#[inline]
 fn matches_segment(path: &str, prefix: &str) -> bool {
-    path == prefix || path.starts_with(&format!("{prefix}/"))
+    path == prefix
+        || path
+            .strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with('/'))
 }
 
 pub fn is_native_realtime_path(path: &str, config: &ServerConfig) -> bool {
@@ -88,6 +92,8 @@ pub struct WsUpgradeContext<'a> {
     pub stop: &'a Arc<AtomicBool>,
     pub active_ws: &'a Arc<AtomicUsize>,
     pub creator_state: &'a crate::routes::creator_studio_store::CreatorStudioState,
+    pub pg17_stroke_active: bool,
+    pub pg_rw: Option<&'a crate::pg_rw::PgRwPool>,
     pub stroke_user: Option<&'a str>,
     pub stroke_tsh1: Option<&'a StudioStrokeTsh1Service>,
     pub realtime_plane: Option<&'a RealtimeDataPlaneState>,
@@ -129,8 +135,15 @@ pub fn handle_websocket_upgrade(
                 crate::http_types::reason_phrase(res.status),
                 body_bytes.len()
             );
-            let _ = stream.write_all(wire.as_bytes());
-            let _ = stream.write_all(body_bytes);
+            let failed = stream
+                .write_all(wire.as_bytes())
+                .and_then(|_| stream.write_all(body_bytes))
+                .is_err();
+            crate::http_metrics::finish(
+                res.status,
+                failed,
+                if failed { 0 } else { body_bytes.len() as u64 },
+            );
             return;
         }
     };
@@ -144,7 +157,9 @@ pub fn handle_websocket_upgrade(
             .filter(|room| !room.is_empty() && room.len() <= 160)
             .zip(ws_ctx.stroke_user)
             .filter(|(room, user)| {
-                crate::routes::studio_stroke_access::require_access(
+                crate::routes::studio_stroke_access::require_access_with_mode(
+                    ws_ctx.pg17_stroke_active,
+                    ws_ctx.pg_rw,
                     ws_ctx.creator_state,
                     user,
                     room,
@@ -153,9 +168,12 @@ pub fn handle_websocket_upgrade(
                 .is_ok()
             });
         let Some((room, user)) = authorized else {
-            let _ = stream.write_all(
-                b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-            );
+            let failed = stream
+                .write_all(
+                    b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                )
+                .is_err();
+            crate::http_metrics::finish(403, failed, 0);
             return;
         };
         Some((room.to_owned(), user.to_owned()))
@@ -165,17 +183,20 @@ pub fn handle_websocket_upgrade(
 
     if active_ws.fetch_add(1, Ordering::SeqCst) >= MAX_NATIVE_WS_CONNECTIONS {
         active_ws.fetch_sub(1, Ordering::SeqCst);
-        let _ = stream.write_all(
+        let failed = stream.write_all(
             b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-        );
+        ).is_err();
+        crate::http_metrics::finish(503, failed, 0);
         return;
     }
 
     let upgrade_bytes = format_ws_switching_protocols(&accept.accept_key);
     if stream.write_all(&upgrade_bytes).is_err() || stream.flush().is_err() {
         active_ws.fetch_sub(1, Ordering::SeqCst);
+        crate::http_metrics::finish(101, true, 0);
         return;
     }
+    crate::http_metrics::finish(101, false, 0);
 
     let is_eio = !is_raw_tscr_ws
         && (req.query.contains_key("EIO")
@@ -200,6 +221,8 @@ pub fn handle_websocket_upgrade(
         WsStrokeSessionDeps {
             raw_tscr_room,
             creator_state: Some(ws_ctx.creator_state),
+            pg17_stroke_active: ws_ctx.pg17_stroke_active,
+            pg_rw: ws_ctx.pg_rw,
             stroke_tsh1: ws_ctx.stroke_tsh1,
             realtime_plane: ws_ctx.realtime_plane,
         },

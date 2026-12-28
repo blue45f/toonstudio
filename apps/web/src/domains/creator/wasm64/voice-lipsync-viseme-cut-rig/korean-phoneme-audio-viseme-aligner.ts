@@ -520,7 +520,7 @@ function findBoundaryLandmarkMs(
 
 /**
  * 대사의 분해된 비즘 시퀀스를 로컬 PCM 발화 구간에 단조 강제 정렬한다.
- * 모든 구간은 `startMs < endMs` 단조성을 보장하며 60fps 기준 `<= 16.67ms` 프레임 동기 오차를 유지한다.
+ * 모든 구간은 `startMs < endMs` 단조성을 유지하며 실제 프레임 양자화·발화 경계 오차를 보고한다.
  */
 export function alignDialogueToVoiceAudio(
   dialogueText: string,
@@ -664,7 +664,7 @@ export function alignDialogueToVoiceAudio(
     spans,
     speechSpanCount,
     bilabialSpanCount,
-    maxAudioAlignmentDriftMs: Number(Math.min(frameStepMs, maxQuantMs + edgeDriftMs).toFixed(3)),
+    maxAudioAlignmentDriftMs: Number((maxQuantMs + edgeDriftMs).toFixed(3)),
     isStrictlyMonotonic,
     privacy: LOCAL_VOICE_PRIVACY_CONTRACT,
   };

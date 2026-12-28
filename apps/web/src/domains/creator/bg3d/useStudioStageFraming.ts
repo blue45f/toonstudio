@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
-import { resolveStageCameraSubjects, stageSubjectObject } from "./studio-bg3d-camera-composition";
+import { resolveStageCameraSubjects, stageFramingAspectRatio, stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
 import { readStudioBg3dSelectionBounds } from "./studio-bg3d-camera-selection";
 import { studioBg3dCameraFromPreset } from "./studio-bg3d-preset-camera";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
+import { readStudioStageFramingBatchBounds } from "./studio-stage-instanced-framing";
 
 type Host = StudioBg3dSceneAssistantHost;
 type Result = "waiting" | "applied" | "unavailable";
@@ -28,12 +29,12 @@ export function stageSceneViewKey(h: Host) {
   return JSON.stringify([
     roots.map(describe), linked.map(actor => [actor.key, actor.linked?.placementHash]),
     h.viewportApiRef?.current?.readFramingState()?.view ?? h.sceneBaseDocument?.camera,
-    h.sceneBaseDocument?.output?.exportAspectRatio,
+    stageFramingAspectRatio(h),
   ]);
 }
 
 export function fitVisibleStage(h: Host, preset?: string): Result {
-  if (!h.updateCameraLens || !h.open || h.isTransforming || h.placementActive || h.placementSession?.phase === "preview"
+  if (!h.updateCameraLens || !h.open || h.cameraFrameLocked || h.frozenCut || h.isTransforming || h.placementActive || h.placementSession?.phase === "preview"
     || h.isRestoringScene || h.isCapturing || h.isBatchRenderingShots || h.physicsInteractionLocked
     || h.immersiveSceneActive || h.readinessState?.phase === "error") return "unavailable";
   const { roots, linked, models } = subjects(h);
@@ -43,19 +44,22 @@ export function fitVisibleStage(h: Host, preset?: string): Result {
   }
   const framing = h.viewportApiRef?.current?.readFramingState();
   if (!framing || models.some(model => h.readyCloneIds && !h.readyCloneIds.has(model.id))) return "waiting";
-  const objects = [
-    ...roots.map(item => h.primitiveObjectsRef?.current.get(item.id)),
-    ...linked.map(actor => stageSubjectObject(h, actor)),
+  const visibleBounds = [
+    ...roots.map(item => {
+      const object = h.primitiveObjectsRef?.current.get(item.id);
+      if (object) return readStudioBg3dObjectWorldBounds(object, { visibleOnly: true });
+      // Selected models are transitioning back to individual render roots; wait for them.
+      return h.selectedIds?.has(item.id) ? null : readStudioStageFramingBatchBounds(h.primitiveObjectsRef, item);
+    }),
+    ...linked.map(actor => readStudioBg3dObjectWorldBounds(stageSubjectObject(h, actor), { visibleOnly: true })),
   ];
-  if (objects.some(object => !object)) return "waiting";
-  const bounds = readStudioBg3dSelectionBounds(objects, object =>
-    readStudioBg3dObjectWorldBounds(object, { visibleOnly: true }));
+  const bounds = readStudioBg3dSelectionBounds(visibleBounds, value => value);
   if (!bounds) return "waiting";
   const camera = preset ? studioBg3dCameraFromPreset(framing.view, preset) : framing.view;
   if (!camera) return "unavailable";
   const view = fitStudioBg3dCameraToBounds({
     bounds, camera, viewportAspect: framing.viewportAspect,
-    exportAspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
+    exportAspectRatio: stageFramingAspectRatio(h),
     ...(framing.orthographicFrustumAtZoomOne ? { orthographicFrustumAtZoomOne: framing.orthographicFrustumAtZoomOne } : {}),
   });
   if (!view) return "unavailable";
@@ -123,8 +127,8 @@ export function useStudioStageFraming(h: Host, blocked: boolean, onApplied: (pre
 
   return {
     status,
-    frameScene: (preset?: string) => setRequest({ ...(preset ? { preset } : {}) }),
-    chooseAngle: (preset: string) => {
+    frameScene: (preset?: string) => setRequest(preset ? { preset } : {}),
+    chooseAngle: (preset?: string) => {
       if (!blocked) setRequest({ preset, key: stageSceneViewKey(h) });
     },
   };

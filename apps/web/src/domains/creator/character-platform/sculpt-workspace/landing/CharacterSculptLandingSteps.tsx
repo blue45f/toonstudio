@@ -27,6 +27,7 @@ export function CharacterShaperLandingSteps() {
       <ol
         aria-label={bt("세 단계로 끝나는 작업 흐름", "A three-step workflow")}
         data-character-shaper-quick-steps="true"
+        data-first-screen-cards="3"
         className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:gap-4"
       >
         {QUICK_STEP_ORDER.map((id, index) => (

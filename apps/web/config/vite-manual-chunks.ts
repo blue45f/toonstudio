@@ -3,7 +3,7 @@ export const REACT_RUNTIME_MODULE_ID = /vite\/preload-helper|\/node_modules\/(?:
 export type StudioChunkPredicate = (id: string) => boolean;
 
 /**
- * 2026-10-16: 에디터 호스트가 정적으로 쓰고 지연 패널도 공유하는 무의존 잎 모듈(`domains/creator` 기준 경로).
+ * 2026-10-16: 에디터 호스트가 정적으로 쓰고 지연 패널도 공유하는 경량 모듈(`domains/creator` 기준 경로).
  *
  * 모듈마다 0.4~1.4 KiB 짜리 공유 청크가 따로 생겨 있었다. 작은 파일은 gzip 머리말·사전 시작 비용이 커서 원본 대비
  * 압축률이 나쁘고(500 B 파일이 ~350 B), 청크 수 상한(`check:studio-bundle`)도 이 자잘한 청크가 채운다. 이미 Studio
@@ -24,6 +24,14 @@ const STUDIO_TINY_EDITOR_LEAVES: readonly string[] = [
   "studio-floating-menu-layouts.ts",
   "canvas/studio-canvas-viewport-primitives.ts",
   "studio-cuttoon-editor/studio-touch-gesture-policy.ts",
+  // 원고 진입 때 함께 읽는 작은 모듈이다. 손바닥 판정은 위의 탭 정책과 아래의 입력 가드만 참조한다.
+  "studio-cuttoon-editor/studio-clarity-pane-opener.ts",
+  "studio-cuttoon-editor/studio-palm-rejection.ts",
+  "drawing/studio-touch-gesture-guard.ts",
+  "workspace/quickshape-labels.ts",
+  "filter/filter-dialog-intent.ts",
+  "layer/studio-layer-age.ts",
+  "runtime-leaves/studio-living-ink-gpu-constants.ts",
   "studio-vector-reference-source-budget-receipt.ts",
   "studio-stroke-focus-activity.ts",
   "studio-horizontal-wheel.ts",
@@ -263,7 +271,7 @@ export function createStudioManualChunks(predicates: {
       // Dependency-free leaves with the same entry-owner set; merging removes one request
       // without changing any static or lazy closure.
       // 2026-10-15: 매크로 기록·패스파인더 벡터 엔진·컬러드롭 제스처(와 그 유일한 의존성인 탭 판정)는
-      // 에디터 호스트가 정적으로 쓰고 지연 패널도 공유하는 무의존 잎 모듈이라 모듈마다 작은 공유
+      // 에디터 호스트가 정적으로 쓰고 지연 패널도 공유하는 경량 모듈이라 모듈마다 작은 공유
       // 청크가 따로 생겼다(Studio 라우트 정적 청크 +3). 이미 Studio 정적 폐포에 있는 이 그룹에
       // 합쳐 요청만 줄인다 — 패널·렌더러·Worker·상태 저장소는 넣지 않는다.
       // 2026-10-16: 팝오버 닫힘 훅(React 만 의존)과 SFX 프리셋 데이터(무의존)도 같은 사정이다 — 에디터 호스트가 정적으로

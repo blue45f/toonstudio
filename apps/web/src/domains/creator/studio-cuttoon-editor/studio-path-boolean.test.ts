@@ -16,6 +16,10 @@ import {
   studioShapeToPolygon,
   type StudioPathBooleanShapeSpec,
 } from "../studio-path-boolean";
+import {
+  aabbsStrictlyDisjoint,
+  polygonAabb,
+} from "../workspace/studio-path-boolean-geometry";
 import type { StudioPathRing } from "../vector/studio-polygon-union";
 
 import type { DrawEl, El } from "../studio-element-model";
@@ -330,6 +334,45 @@ describe("combineStudioShapePolygons / studioPathBooleanOutputFromPolygons", () 
       reason: "emptySubtract",
       reasonCode: "emptySubtract",
     });
+  });
+
+  it("AABB가 분리된 대칭 보우타이 자기교차 폴리곤도 union/subtract/exclude에서 누락 없이 해소하고 intersect만 즉시 빈 배열을 반환한다", async () => {
+    const bowtie: StudioPathRing = [
+      [0, 0],
+      [10, 10],
+      [10, 0],
+      [0, 10],
+    ];
+    const farRect: StudioPathRing = [
+      [100, 0],
+      [110, 0],
+      [110, 10],
+      [100, 10],
+    ];
+
+    const unionPolys = await combineStudioShapePolygons([bowtie], [farRect], "union");
+    expect(unionPolys).toHaveLength(3);
+
+    const subtractPolys = await combineStudioShapePolygons([bowtie], [farRect], "subtract");
+    expect(subtractPolys).toHaveLength(2);
+
+    const excludePolys = await combineStudioShapePolygons([bowtie], [farRect], "exclude");
+    expect(excludePolys).toHaveLength(3);
+
+    const intersectPolys = await combineStudioShapePolygons([bowtie], [farRect], "intersect");
+    expect(intersectPolys).toEqual([]);
+  });
+
+  it("polygonAabb 는 비유한 x 또는 y 좌표를 거부하고 null 을 반환한다", () => {
+    expect(polygonAabb([[[0, Number.NaN]]])).toBeNull();
+    expect(polygonAabb([[[0, 0], [10, Number.NaN], [10, 10]]])).toBeNull();
+    expect(polygonAabb([[[0, 0], [Number.POSITIVE_INFINITY, 10]]])).toBeNull();
+    expect(polygonAabb([[[0, Number.NEGATIVE_INFINITY], [10, 10]]])).toBeNull();
+    expect(polygonAabb([])).toBeNull();
+
+    const valid = polygonAabb([[[0, 0], [10, 10]]]);
+    expect(valid).toEqual({ minX: 0, minY: 0, maxX: 10, maxY: 10 });
+    expect(aabbsStrictlyDisjoint(polygonAabb([[[0, Number.NaN]]]), valid)).toBe(true);
   });
 });
 

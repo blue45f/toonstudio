@@ -1,8 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { STUDIO_OFFLINE_AUTOMATION_EVENT } from "../apps/web/src/domains/creator/offline/studio-offline-automation";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
 import type { ServiceCapabilitiesReport } from "../apps/web/src/platform/service-capability-state";
@@ -10,6 +13,55 @@ import type { ServiceCapabilitiesReport } from "../apps/web/src/platform/service
 test.beforeEach(async ({ page }) => {
   // 실제 원고 화면을 게스트로 열고, 각 검사의 연결 상태 응답은 뒤에서 구체적으로 등록한다.
   await installGuestOfflineEnvironment(page, { dismissStartDock: true });
+});
+
+/** 첫 조작에 배정한 시간 안에서 전체 도구를 표시하고 남은 시간만 돌려준다. */
+async function prepareManuscriptTools(page: Page, target: Locator, timeout = 60_000) {
+  const deadline = Date.now() + timeout;
+  await waitForStudioCanvasTools(page, target, timeout);
+  return Math.max(1, deadline - Date.now());
+}
+
+test.describe("모바일 원고 정보", () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+
+  test("연결 재확인이 나타나도 같은 위치를 한 번 눌러 원고를 저장한다", async ({ page, context }, info) => {
+    test.setTimeout(180_000);
+    const now = Date.now();
+    await page.clock.setFixedTime(now);
+    await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
+    const trigger = page.locator('[data-studio-mobile-document-trigger="true"]').filter({ visible: true });
+    const timeout = await prepareManuscriptTools(page, trigger, 120_000);
+    await trigger.tap({ timeout });
+    const sheet = page.locator('[data-studio-drawing-task="document"][open]');
+    const status = sheet.locator('[data-service-status-placement="modal-slot"]');
+    const save = sheet.locator('[data-studio-document-popover-item="save-file"]');
+    await expect(status).toHaveAttribute("data-service-degraded-banner", "warming", { timeout: 30_000 });
+    await expect(save).toBeEnabled();
+    await save.scrollIntoViewIfNeeded();
+    const before = await save.boundingBox();
+    if (!before) throw new Error("원고 저장 버튼이 보이지 않습니다.");
+    const x = before.x + before.width / 2;
+    const y = before.y + before.height / 2;
+    // 서비스 시작 후 첫 90초가 지나면 같은 실패에도 재확인 버튼이 나타난다.
+    await page.clock.setFixedTime(now + 91_000);
+    await context.setOffline(true);
+    await context.setOffline(false);
+    await expect(status).toHaveAttribute("data-service-degraded-banner", "degraded", { timeout: 30_000 });
+    await expect(status.getByRole("button").first()).toBeVisible();
+    const after = await save.boundingBox();
+    if (!after) throw new Error("연결 상태가 바뀐 뒤 저장 버튼이 사라졌습니다.");
+    expect(Math.abs(before.y - after.y)).toBeLessThanOrEqual(1);
+    expect(await save.evaluate((button, point) => button.contains(document.elementFromPoint(point.x, point.y)), { x, y })).toBe(true);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.touchscreen.tap(x, y)]);
+    await expect(sheet).toHaveCount(0);
+    expect(await file.failure()).toBeNull();
+    const path = info.outputPath("manuscript.json");
+    await file.saveAs(path);
+    expect(JSON.parse(await readFile(path, "utf8"))).toMatchObject({
+      format: { id: "toonstudio.studio-project" }, payload: { type: "project" },
+    });
+  });
 });
 
 async function expectSummaryInteractiveInHeader(header: ReturnType<Page["locator"]>, summary: ReturnType<Page["locator"]>) {
@@ -31,7 +83,8 @@ async function openManuscriptHeader(page: Page, expectInitialSummaryVisible: boo
   const canvas = page.locator("[data-studio-canvas-viewport]").first();
   const summary = header.getByRole("button", { name: /^저장 상태 열기/ });
   const notice = summary.locator("[data-studio-offline-important=true]");
-  await page.locator("[data-studio-offline-panel][data-studio-offline-presentation=status-center]").waitFor({ state: "attached", timeout: 60_000 });
+  const timeout = await prepareManuscriptTools(page, header);
+  await page.locator("[data-studio-offline-panel][data-studio-offline-presentation=status-center]").waitFor({ state: "attached", timeout });
   await expect(canvas).toBeVisible();
   // 초기 복구 뒤 작화 도구가 선택되는 전환까지 끝내고 같은 편집 상태의 기준 좌표를 읽는다.
   await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 60_000 });
@@ -289,9 +342,9 @@ test("좁은 화면에서도 원고 스크롤 미리보기의 주요 조작을 �
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 812 });
   await page.goto("/studio/draft/scroll-preview-touch-targets?language=ko", { waitUntil: "domcontentloaded" });
-  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute(
-    "data-studio-canvas-input-state", "ready", { timeout: 60_000 },
-  );
+  const canvas = page.locator("[data-studio-canvas-viewport]").first();
+  const timeout = await prepareManuscriptTools(page, canvas);
+  await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout });
   const file = await openStudioMainMenu(page, "file");
   await file.locator('[data-studio-menu-item-id="project"]').click();
   await page.getByRole("dialog", { name: "프로젝트 센터", exact: true })
@@ -299,7 +352,7 @@ test("좁은 화면에서도 원고 스크롤 미리보기의 주요 조작을 �
 
   const preview = page.getByRole("dialog", { name: "세로 스크롤 미리보기", exact: true });
   const controls = [
-    ...["좁게", "보통", "넓게", "리듬 분석", "피드백 핀", "자동 스크롤 재생", "현재 페이지로", "닫기"]
+    ...["폰 375px", "태블릿 768px", "와이드", "리듬 분석", "피드백 핀", "자동 스크롤 재생", "현재 페이지로", "닫기"]
       .map((name) => preview.getByRole("button", { name, exact: true })),
     preview.getByRole("combobox", { name: "자동 스크롤 속도" }),
   ];
@@ -316,7 +369,7 @@ test("좁은 화면에서도 원고 스크롤 미리보기의 주요 조작을 �
     }
   }
 
-  const wide = preview.getByRole("button", { name: "넓게", exact: true });
+  const wide = preview.getByRole("button", { name: "와이드", exact: true });
   await wide.focus();
   await page.keyboard.press("Enter");
   await expect(wide).toHaveAttribute("aria-pressed", "true");

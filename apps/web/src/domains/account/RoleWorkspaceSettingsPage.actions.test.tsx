@@ -14,6 +14,7 @@ import { buildRoleProfileCsv } from "./role-profile-csv";
 vi.mock("@/platform/me-client", () => ({
   getMyProfile: vi.fn(),
   updateMyProfile: vi.fn(),
+  subscribeMyProfile: vi.fn(() => () => undefined),
 }));
 
 vi.mock("./CreatorRoleProfileEditor", () => ({

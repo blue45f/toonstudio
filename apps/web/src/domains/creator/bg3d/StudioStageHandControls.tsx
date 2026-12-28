@@ -1,3 +1,4 @@
+"use no memo";
 import {
   ArrowRightLeft, ChevronDown, Coffee, Grab, GripVertical, Guitar, Hand, HandHelping, Pencil,
   Pointer, RotateCcw, Smartphone,
@@ -5,6 +6,8 @@ import {
 import { useId, useMemo, useState } from "react";
 
 import { useStageToolAnchor } from "./useStageToolAnchor";
+import { useStageCharacterSlider } from "./useStageCharacterSlider";
+import type { StageHandSelection } from "./useStageHandSelection";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -12,8 +15,8 @@ import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio
 import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
 import { canEditStageHands, type readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { readStageHand, stageHandRig, STAGE_OPEN_HAND, type StageHandValues } from "./studio-stage-hand-values";
-import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
-import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
+import { STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
+import { createStageModelResolver, stageHeroActorForHash, supportsStageHandGrip } from "./studio-stage-model-identity";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
   STAGE_POINTING_HAND, STUDIO_STAGE_HAND_POSE_PRESETS,
@@ -23,10 +26,21 @@ import {
 
 type Side = StageHandFingerPoseSpec["side"];
 type HandState = ReturnType<typeof readStageHand>;
+type Inputs = Partial<Record<HandState["side"], StageHandValues>>;
+type HandEdit = {
+  readonly id: string;
+  readonly modelId?: string;
+  readonly hash?: string | null;
+  readonly rigs: readonly NonNullable<ReturnType<typeof stageHandRig>>[];
+  readonly values: Inputs;
+  readonly pose?: object;
+  readonly pending?: readonly HandState[];
+};
 type Props = {
   readonly h: StageCharacterPoseHost;
   readonly joints: readonly StageJointDescriptorLike[];
   readonly held: ReturnType<typeof readStageHeldProps>;
+  readonly handSelection?: StageHandSelection;
   readonly busy: boolean;
   readonly collapsible?: boolean;
   readonly onNotice?: (message: string) => void;
@@ -49,8 +63,9 @@ const gestures = {
   "phone-hold": [Smartphone, "휴대폰", "Phone"],
   "weapon-pen-grip": [Pencil, "펜 잡기", "Pen"],
   "open-spread": [Hand, "활짝 펴기", "Spread"],
+  flat: [Hand, "하이파이브", "High five"],
   victory: [VictoryIcon, "브이", "Peace sign"],
-} as const satisfies Record<HandPosePresetId | "victory", readonly [typeof Hand | typeof VictoryIcon, string, string]>;
+} as const satisfies Record<HandPosePresetId | "victory" | "flat", readonly [typeof Hand | typeof VictoryIcon, string, string]>;
 
 // 두 목록의 주먹·펼친 손·휴대폰은 한 번씩만 보인다.
 const grips = HAND_QUICK_GRIP_PRESETS.filter(({ id }) =>
@@ -62,33 +77,55 @@ const sliders = [
 ] as const;
 
 const button = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-1.5 text-xs font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent disabled:opacity-50 [word-break:keep-all]";
-const tile = cn(button, "flex flex-col items-center justify-center gap-1 py-1.5");
+const tile = cn(button, "flex flex-col items-center justify-center gap-0.5 py-1 sm:gap-1 sm:py-1.5");
 
 function samePose(hand: HandState, values: StageHandValues) {
   const active = hand.values;
-  if (active === STAGE_POINTING_HAND && values.keepIndexExtended) return true;
+  if (active?.keepIndexExtended && values.keepIndexExtended
+    && hand.controls.every(key => active[key] === STAGE_POINTING_HAND[key])) return true;
   return active && hand.touched && active.gesture === values.gesture && hand.controls.every(key => active[key] === values[key])
     && (!hand.point || !!active.keepIndexExtended === !!values.keepIndexExtended);
 }
 
-export function StudioStageHandControls({ h, joints, held, busy, onNotice, collapsible = false }: Props) {
+export function StudioStageHandControls({ h, joints, held, handSelection, busy, onNotice, collapsible = false }: Props) {
   const bt = useBilingual("StudioStageHandControls");
   const uid = useId();
   const handAnchor = useStageToolAnchor("hands");
-  const [preference, select] = useState<Side>("both");
+  const [localSide, setLocalSide] = useState<Side>("both");
+  const preference = handSelection?.fingers ?? localSide;
+  const select = handSelection?.select ?? setLocalSide;
   const [opened, setOpened] = useState(false);
   const actor = h.selectedCustomModel;
   const leftHeld = Boolean(held.left);
   const rightHeld = Boolean(held.right);
   const expanded = !collapsible || opened;
+  const [last, setLast] = useState<HandEdit>();
   const offsets = actor?.pose?.joints;
-  const hash = expanded && actor && h.selectedModelJoints === joints ? createStageModelResolver(h)(actor).contentHash : null;
-  const verified = supportsStageHandGrip(hash);
+  // 접을 때 역산만 멈춘다. 같은 배역·리그·포즈라면 쥐기 0%에서의 검지 선택도 유지한다.
+  const hash = (expanded || last) && actor && h.selectedModelJoints === joints ? createStageModelResolver(h)(actor).contentHash : null;
+  const verified = Boolean(supportsStageHandGrip(hash) || stageHeroActorForHash(hash));
   const rigs = useMemo(() =>
     (["left", "right"] as const).filter(side => side === "left" ? !leftHeld : !rightHeld)
       .map(side => stageHandRig(joints, side, verified)).filter(rig => rig !== null),
   [joints, leftHeld, rightHeld, verified]);
-  const hands = useMemo(() => expanded ? rigs.map(rig => readStageHand(rig, offsets ?? [])) : [], [expanded, rigs, offsets]);
+  // 다른 배역이나 실행 취소로 바뀐 포즈에는 방금 조절한 손의 값을 넘기지 않는다.
+  const current = !h.isRestoringScene && actor && last && last.id === actor.id
+    && last.modelId === actor.modelId && last.hash === hash && last.rigs === rigs && h.selectedModelJoints === joints
+    && (!h.selectedIds || (h.selectedIds.size === 1 && h.selectedIds.has(actor.id)))
+    && (last.pending || last.pose === actor.pose) ? last : undefined;
+  const pending = current?.pose === actor?.pose ? current?.pending : undefined;
+  const inputs = current?.values;
+  const hands = useMemo(() => expanded
+    ? pending ?? rigs.map(rig => readStageHand(rig, offsets ?? [], inputs?.[rig.side])) : [],
+  [expanded, rigs, offsets, pending, inputs]);
+  const first = hands[0];
+  // 소품을 쥔 손은 편집에서만 뺀다. 이때 빈 손을 자동으로 소품의 대상으로 정하지 않는다.
+  const side = first && hands.length === 1 ? first.side : preference;
+  // 같은 동작 중에는 입력을 유지하고 손이나 모델이 바뀌면 이전 포인터의 캡처를 끊는다.
+  const sliderScope = first && JSON.stringify([actor?.id, actor?.modelId, side]);
+  const slider = useStageCharacterSlider(actor?.id, h.finishStageHandGesture, sliderScope);
+  if (last && !current) setLast(undefined);
+  else if (current?.pending && !pending) setLast({ ...current, pose: actor?.pose, pending: undefined });
   if (!actor || !h.updateCustomModelPose || !rigs.length) return null;
   const title = bt("손 모양", "Hand poses");
   const scope = rigs.length === 1 ? rigs[0].side === "left" ? bt("왼손", "Left") : bt("오른손", "Right")
@@ -103,10 +140,8 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
       </span>
     </button>
   );
-  const first = hands[0];
   if (!first) return toggle ? <div {...handAnchor}>{toggle}</div> : null;
 
-  const side = hands.length === 2 ? preference : first.side;
   const targets = hands.filter(hand => side === "both" || side === hand.side);
   const other = hands.find(hand => side !== "both" && hand.side !== side);
   const labels = { both: bt("양손", "Both"), left: bt("왼손", "Left"), right: bt("오른손", "Right") };
@@ -118,7 +153,7 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
     STUDIO_STAGE_HAND_POSE_PRESETS.map(({ id, spec }) => ({
       id, spec: illustrated && id === "open-spread" ? STAGE_OPEN_HAND : spec,
     }));
-  if (illustrated) presets.push({ id: "victory", spec: STAGE_VICTORY_HAND });
+  if (illustrated) presets.push({ id: "flat", spec: STAGE_FLAT_HAND }, { id: "victory", spec: STAGE_VICTORY_HAND });
   const names = targets.map(hand => {
     if (!hand.touched) return bt("기본", "Rest");
     const gesture = presets.find(({ spec }) => samePose(hand, spec));
@@ -128,32 +163,65 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
   });
   const pressed = (values: StageHandValues) => active && targets.every(hand => samePose(hand, values));
   const custom = targets.some(hand => !hand.values);
+  const remember = (changed: readonly HandState[], values: Inputs) => {
+    // 한쪽을 초기화하거나 복사해도 반대쪽에서 선택한 검지와 벌림은 그대로 둔다.
+    for (const hand of hands) {
+      if (!changed.includes(hand) && hand.complete && hand.touched && hand.values && hand.rotationMode === "pose") {
+        values[hand.side] = hand.values;
+      }
+    }
+    if (!values.left && !values.right) { setLast(undefined); return; }
+    const live = h.getSelectedCustomModel?.();
+    const pose = live?.id === actor.id && live.modelId === actor.modelId && "pose" in live ? live.pose : null;
+    // 정본을 동기 조회할 수 없는 경우에는 다음 포즈가 들어올 때 딱 한 번만 값을 대조한다.
+    const applied = pose && typeof pose === "object" && pose !== actor.pose ? pose : undefined;
+    setLast({ id: actor.id, modelId: actor.modelId, hash, rigs, values,
+      pose: applied ?? actor.pose, pending: applied ? undefined : hands });
+  };
+  const editable = () => {
+    if (busy || !canEditStageHands(h, actor, hands.map(hand => hand.side))) return false;
+    const live = h.getSelectedCustomModel?.() ?? h.selectedCustomModel;
+    if ((live && "pose" in live ? live.pose : undefined) !== actor.pose) return false;
+    return !h.selectedModelJoints || (h.selectedModelJoints === joints && createStageModelResolver(h)(actor).contentHash === hash);
+  };
   const edit = (
     selected: readonly HandState[],
     change: ((hand: HandState) => StageHandValues | null) | null,
     continuous = false,
   ) => {
     // 복사는 원본 손과 대상 손이 모두 비어 있을 때만 시작한다.
-    if (busy || !canEditStageHands(h, actor, hands.map(hand => hand.side))) return;
-    const keys = new Set(selected.flatMap(hand => hand.keys));
+    if (!editable()) return;
     const patch: Array<ReturnType<HandState["pose"]>[number]> = [];
+    const next: Inputs = {};
     if (change) {
       for (const hand of selected) {
         const values = change(hand);
         if (!values) return;
-        if (values.gesture && (!verified || h.selectedModelJoints !== joints
-          || createStageModelResolver(h)(actor).contentHash !== hash)) return;
+        if (values.gesture && (!verified || h.selectedModelJoints !== joints)) return;
         const fingers = hand.pose(values);
         if (!fingers.length) return;
+        if (hand.complete) next[hand.side] = values;
         patch.push(...fingers);
       }
     }
     const updated = applyStagePose(h, actor.id, current => {
-      const joints = [...current.joints.filter(joint => !keys.has(joint.jointKey)), ...patch];
-      // 드래그는 한 체크포인트에 모으고, 프리셋·복사·초기화는 각각 한 동작으로 기록한다.
+      if (!change) {
+        const keys = new Set(selected.flatMap(hand => hand.keys));
+        return { joints: current.joints.filter(joint => !keys.has(joint.jointKey)) };
+      }
+      // 이력은 배열 순서도 비교한다. 이미 있는 마디는 제자리에서 바꾸고 새 마디만 뒤에 붙인다.
+      const remaining = new Map(patch.map(joint => [joint.jointKey, joint]));
+      const joints = current.joints.map(joint => {
+        const replacement = remaining.get(joint.jointKey);
+        remaining.delete(joint.jointKey);
+        return replacement ?? joint;
+      });
+      joints.push(...remaining.values());
+      // 드래그만 한 동작으로 묶는다. 키보드·프리셋·복사·초기화는 입력마다 기록한다.
       return continuous ? { ...current, joints } : { joints };
-    });
-    if (!updated && !continuous) {
+    }, continuous ? "hand-drag" : undefined);
+    if (updated) remember(selected, next);
+    else if (!continuous) {
       onNotice?.(bt("손 모양이 그대로예요. 선택한 인물과 잠금을 확인해 주세요.", "Hand pose unchanged. Check the character and its lock."));
     }
   };
@@ -181,21 +249,27 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
         {(["left", "both", "right"] as const).filter(key => hands.length === 2 || key === first.side).map(key => (
           <button
             type="button" key={key} aria-pressed={side === key}
-            className={cn(button, "flex-1")} onClick={() => select(key)}
+            className={cn(button, "flex-1 touch-manipulation")} onClick={() => select(key)}
           >{labels[key]}</button>
         ))}
+        {collapsible && (leftHeld || rightHeld) && (
+          <span className={cn("flex flex-1 items-center justify-center text-xs text-fg-2 [word-break:keep-all]", leftHeld && "order-first")}>
+            {leftHeld ? bt("왼손에 소품을 들고 있어요", "Left hand holds a prop")
+              : bt("오른손에 소품을 들고 있어요", "Right hand holds a prop")}
+          </span>
+        )}
       </div>
       {active && side === "both" && names[0] !== names[1] && (
         <p className="flex flex-wrap justify-between gap-1 text-xs text-fg-2 [word-break:keep-all]">
           <span>{labels.left} · {names[0]}</span><span>{labels.right} · {names[1]}</span>
         </p>
       )}
-      <div className="grid grid-cols-6 gap-1.5">
+      <div role="group" aria-label={bt("손 모양 프리셋", "Hand presets")} className="grid grid-cols-6 gap-1.5">
         {presets.map(({ id, spec }, index) => {
           const [Icon, ko, en] = gestures[id];
           return (
             <button
-              type="button" key={id} className={cn(tile, illustrated && index >= 3 ? "col-span-3" : "col-span-2")}
+              type="button" key={id} className={cn(tile, illustrated && index >= 6 ? "col-span-3" : "col-span-2")}
               aria-pressed={pressed(spec)}
               data-testid={`unified-hand-preset-${id}`} onClick={() => edit(targets, () => spec)}
             ><Icon size={16} aria-hidden />{bt(ko, en)}</button>
@@ -208,9 +282,10 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
               type="button" key={grip.id} className={cn(tile, "col-span-2")} aria-pressed={pressed(grip)}
               data-testid={`unified-hand-pose-chip-${grip.id}`}
               onClick={() => {
-                if (busy || !canEditStageHands(h, actor, targets.map(hand => hand.side))) return;
+                if (!editable()) return;
                 const synced = applyMultiHandSyncToStageHost(h, grip.id, side);
                 if (!synced.syncedActorCount) onNotice?.(bt(synced.summaryKo, synced.summaryEn));
+                else remember(targets, side === "both" ? { left: grip, right: grip } : { [side]: grip });
               }}
             >
               <Icon size={16} aria-hidden />
@@ -231,7 +306,7 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
             {bt("손가락 미세 조절", "Fine-tune fingers")}
             <ChevronDown size={15} className="group-open/hand:rotate-180" aria-hidden />
           </summary>
-          <div className="space-y-1.5 border-t border-line p-2.5">
+          <div key={sliderScope} className="space-y-1.5 border-t border-line p-2.5">
             {sliders.map(([key, ko, en]) => {
               if (!targets.every(hand => hand.controls.includes(key))) return null;
               const amounts = targets.map(hand => Math.round((hand.values?.[key] ?? 0) * 100));
@@ -248,10 +323,7 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
                   <input
                     id={id} type="range" min={key === "spread01" ? -30 : 0} max={100} step={1}
                     value={value} aria-valuetext={display}
-                    onChange={(event) => {
-                      const next = Number(event.currentTarget.value) / 100;
-                      adjust({ [key]: next }, true);
-                    }}
+                    {...slider((value, dragging) => adjust({ [key]: value / 100 }, dragging))}
                     className="block min-h-11 w-full accent-accent"
                   />
                 </div>

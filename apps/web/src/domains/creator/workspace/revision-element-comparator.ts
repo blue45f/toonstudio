@@ -113,6 +113,7 @@ const ELEMENT_SOURCE_FIELDS = new Set([
   "activeFrameId",
   "bg",
   "bg3dLtBundleId",
+  "bg3dLtLicensedModelHashes",
   "bg3dLtRenderMode",
   "bg3dLtRole",
   "bg3dScene",

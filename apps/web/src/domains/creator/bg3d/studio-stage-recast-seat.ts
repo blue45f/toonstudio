@@ -1,24 +1,23 @@
 import { Group, MathUtils, Quaternion, Vector3, type Object3D } from "three";
-import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import { jsonStructuresEqual, MAX_WORLD_COORDINATE } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController, type StudioBg3dThreeJointDescriptor,
 } from "./studio-background-3d-rig";
-import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
-import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
+import { cloneStudioBg3dPoseRig, groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
-import { stageCafeSeatStatus, type StageCafeFixture } from "./studio-stage-cafe-seating";
+import { stageCafeSeatStatus } from "./studio-stage-cafe-seating";
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
 import { canRecastStageFace } from "./studio-stage-recast-anchor";
 import {
   buildStagePoseJointOverrides, resolveStageHumanoidJointMap, STUDIO_STAGE_ACTING_POSE_PRESETS,
 } from "./studio-stage-pose-presets";
+import { measureStageCafeFixture, type StageCafeFixture, type StageStoolKind } from "./studio-stage-seat-fixtures";
 import { findStageWebtoonSkin, measureStageSeatSupport, type StageSeatSupport } from "./studio-stage-seat-support";
 
 type Model = BgCustomModelInstance;
-type Stool = { readonly model: Model; readonly root: Object3D };
+type Stool = { readonly kind: StageStoolKind; readonly model: Model; readonly root: Object3D };
 type Turn = { readonly key: string; readonly axis: Vector3; readonly base: Quaternion };
 
 const seated = STUDIO_STAGE_ACTING_POSE_PRESETS.find(preset => preset.id === "chair-seated");
@@ -106,7 +105,8 @@ function placed(model: Model, copy: Object3D) {
 
 function posedSeat(model: Model, root: Object3D) {
   if (root.parent) return null;
-  const copy = clone(root);
+  const copy = cloneStudioBg3dPoseRig(root)?.copy;
+  if (!copy) return null;
   const frame = placed(model, copy);
   const skin = findStageWebtoonSkin(copy);
   if (!frame || !skin) return null;
@@ -136,18 +136,11 @@ function posedSeat(model: Model, root: Object3D) {
   return support && { support, measure, reach, joints: controller.joints };
 }
 
-function fixture({ model, root }: Stool): StageCafeFixture | null {
+function fixture({ kind, model, root }: Stool): StageCafeFixture | null {
   // 기울어진 의자는 경계의 최고점이 좌판이 아니다. 부모 좌표도 이 시점에는 알 수 없다.
   if (root.parent || model.morph?.enabled || model.rotation[0] !== 0 || model.rotation[2] !== 0) return null;
   const frame = placed(model, root.clone());
-  const bounds = frame && readStudioBg3dObjectWorldBounds(frame, { visibleOnly: true });
-  if (!bounds) return null;
-  const { min, max } = bounds;
-  if (min.some((value, axis) => value >= max[axis])) return null;
-  return {
-    kind: "linden-stool", heightMeters: max[1] - min[1],
-    position: [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2],
-  };
+  return frame && measureStageCafeFixture(kind, frame);
 }
 
 type Seated = Exclude<ReturnType<typeof posedSeat>, null | "standing">;

@@ -9,6 +9,10 @@ mod library_ops;
 mod library_projection;
 mod manifest_validation;
 mod moderation_ops;
+mod pg17;
+mod pg17_attachments;
+mod pg17_catalog_publish;
+mod pg17_social;
 mod photo_reviews;
 mod publish_and_moderation;
 mod recommendations;
@@ -33,6 +37,8 @@ mod tests_commerce_and_idempotency;
 mod tests_edge_cases;
 #[cfg(test)]
 mod tests_moderation_and_library;
+#[cfg(test)]
+mod tests_pg17;
 #[cfg(test)]
 mod tests_quota_and_ai;
 #[cfg(test)]
@@ -76,8 +82,6 @@ pub use types::{
     logical_pack_id, package_thread_id, MARKET_SOCIAL_BOUNDARY_MESSAGE,
 };
 
-const CANONICAL_ROOT: &str = "/api/creator/marketplace";
-const ALIAS_ROOT: &str = "/api/creator-marketplace";
 const CACHE_PRIVATE_NO_STORE: &str = "private, no-store, max-age=0";
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -465,19 +469,25 @@ impl CreatorMarketplaceAttachmentRuntime {
     }
 }
 
-/// `/api/creator/marketplace(/*)` 및 방어 별칭 `/api/creator-marketplace(/*)` 매칭.
+/// `/api/creator/marketplace(/*)` 및 방어 별칭 `/api/creator-marketplace(/*)` 매칭(`//` 병합).
 pub fn matches_path(path: &str) -> bool {
-    let lower = path.trim_end_matches('/').to_ascii_lowercase();
-    for root in [CANONICAL_ROOT, ALIAS_ROOT] {
-        if lower == root
-            || lower
-                .strip_prefix(root)
-                .is_some_and(|rest| rest.starts_with('/'))
-        {
-            return true;
-        }
+    let mut segs = path.split('/').filter(|s| !s.is_empty());
+    let Some(api) = segs.next() else {
+        return false;
+    };
+    if !api.eq_ignore_ascii_case("api") {
+        return false;
     }
-    false
+    let Some(second) = segs.next() else {
+        return false;
+    };
+    if second.eq_ignore_ascii_case("creator-marketplace") {
+        return true;
+    }
+    second.eq_ignore_ascii_case("creator")
+        && segs
+            .next()
+            .is_some_and(|third| third.eq_ignore_ascii_case("marketplace"))
 }
 
 /// 전역 소셜 경계 헬퍼: `me.rs`·일반 커뮤니티 API에서 마켓 예약 ID 변조를 차단할 때 사용한다.
@@ -489,38 +499,36 @@ pub fn is_market_social_reserved_id(id: &str) -> bool {
         || lower.starts_with("market-review")
 }
 
-fn split_subpath(req: &HttpRequest) -> Option<(Vec<&str>, Vec<&str>)> {
-    let lower_path = req.normalized_lower_path.trim_end_matches('/');
-    let orig_path = req.path.trim_end_matches('/');
-    let drop_count = if lower_path == CANONICAL_ROOT
-        || lower_path
-            .strip_prefix(CANONICAL_ROOT)
-            .is_some_and(|r| r.starts_with('/'))
+pub(super) fn split_subpath(req: &HttpRequest) -> Option<(Vec<String>, Vec<&str>)> {
+    let orig_all: Vec<&str> = req.path.split('/').filter(|s| !s.is_empty()).collect();
+    if orig_all
+        .first()
+        .is_none_or(|s| !s.eq_ignore_ascii_case("api"))
     {
-        3
-    } else if lower_path == ALIAS_ROOT
-        || lower_path
-            .strip_prefix(ALIAS_ROOT)
-            .is_some_and(|r| r.starts_with('/'))
+        return None;
+    }
+    let drop_count = if orig_all
+        .get(1)
+        .is_some_and(|s| s.eq_ignore_ascii_case("creator-marketplace"))
     {
         2
+    } else if orig_all
+        .get(1)
+        .is_some_and(|s| s.eq_ignore_ascii_case("creator"))
+        && orig_all
+            .get(2)
+            .is_some_and(|s| s.eq_ignore_ascii_case("marketplace"))
+    {
+        3
     } else {
         return None;
     };
-    let low_segs: Vec<&str> = lower_path
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .skip(drop_count)
-        .collect();
-    let orig_segs: Vec<&str> = orig_path
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .skip(drop_count)
-        .collect();
+    let orig_segs: Vec<&str> = orig_all.into_iter().skip(drop_count).collect();
+    let low_segs: Vec<String> = orig_segs.iter().map(|s| s.to_ascii_lowercase()).collect();
     Some((low_segs, orig_segs))
 }
 
-fn require_uuid_param(raw: &str, name: &str) -> Result<String, ApiError> {
+pub(super) fn require_uuid_param(raw: &str, name: &str) -> Result<String, ApiError> {
     if !is_valid_uuid(raw) {
         return Err(ApiError::bad_request(&format!(
             "{name} 파라미터는 유효한 UUID여야 해요."
@@ -536,10 +544,17 @@ pub(in crate::routes) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
+    if !matches_path(&req.path) {
+        return Ok(None);
+    }
+    if state.config.is_pg17_domain_enabled("creator-marketplace") {
+        return pg17::handle(state, runtime, req, ctx);
+    }
     let Some((low, orig)) = split_subpath(req) else {
         return Ok(None);
     };
-    match (&req.method, low.as_slice()) {
+    let low_refs: Vec<&str> = low.iter().map(String::as_str).collect();
+    match (&req.method, low_refs.as_slice()) {
         // ── Group A & F: /resources ──
         (HttpMethod::Get | HttpMethod::Head, ["resources"]) => {
             resources_catalog::handle_list_public(state, ledger, req, ctx).map(Some)

@@ -1,6 +1,8 @@
 /** 손 패드와 손 포즈 프리셋을 같은 마네킹 손가락 상태에 적용한다. */
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 
+import type { StudioMannequinDuoPlacement } from "./studio-mannequin-duo-composition";
+import type { StudioMannequinFigureId } from "./studio-mannequin-scene";
 import {
   mergeHandPadIntoFingerPose,
   type StudioMannequinFingerSplayMap,
@@ -37,6 +39,26 @@ export function resolveStudioMannequinLibraryHandState(id: string): StudioManneq
 
 export function relaxedMannequinHands(): StudioMannequinHandState {
   return { fingerPose: clampStudioMannequinFingerPose(undefined), leftSplayDeg: {}, rightSplayDeg: {} };
+}
+
+/** 배치할 때만 맞닿은 손을 편다. 손목은 접촉 계산이 정한 각도를 그대로 쓴다. */
+export function highFiveHands(
+  placement: StudioMannequinDuoPlacement,
+  figure: StudioMannequinFigureId,
+  current?: StudioMannequinHandState,
+): StudioMannequinHandState | undefined {
+  const { leadSide } = placement.corrections.handContacts;
+  if (placement.compositionId !== "duo-high-five" || !leadSide) return undefined;
+  const opened = resolveStudioMannequinLibraryHandState("high-five");
+  if (!opened) return undefined;
+  const side = figure === "lead" ? leadSide : leadSide === "left" ? "right" : "left";
+  const splay = side === "left" ? "leftSplayDeg" : "rightSplayDeg";
+  const hands = current ?? relaxedMannequinHands();
+  return {
+    ...hands,
+    fingerPose: { ...hands.fingerPose, [side]: opened.fingerPose[side] },
+    [splay]: opened[splay],
+  };
 }
 
 /** 기본 손만 있는 기존 원고에는 새 필드를 추가하지 않는다. */

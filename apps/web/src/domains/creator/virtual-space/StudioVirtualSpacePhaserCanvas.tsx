@@ -272,7 +272,7 @@ export function StudioVirtualSpacePhaserCanvas({
   guideTourRequest = null,
   onGuideTourChange,
   onLocalState,
-  onInteract,
+  onInteract, onInteractSheet,
   onNearbyInteractionChange,
   onPeerSelect,
   onCancelFollow,
@@ -326,7 +326,7 @@ export function StudioVirtualSpacePhaserCanvas({
   const snapshotRef = useRef(snapshot);
   const callbacksRef = useRef({
     onLocalState,
-    onInteract,
+    onInteract, onInteractSheet,
     onNearbyInteractionChange,
     onNpcInteract,
     onGuideTourChange,
@@ -353,7 +353,7 @@ export function StudioVirtualSpacePhaserCanvas({
   useEffect(() => {
     callbacksRef.current = {
       onLocalState,
-      onInteract,
+      onInteract, onInteractSheet,
       onNearbyInteractionChange,
       onNpcInteract,
       onGuideTourChange,
@@ -370,7 +370,7 @@ export function StudioVirtualSpacePhaserCanvas({
     };
   }, [
     onCancelFollow,
-    onInteract,
+    onInteract, onInteractSheet,
     onLocalState,
     onNearbyInteractionChange,
     onNpcInteract,
@@ -1423,7 +1423,7 @@ export function StudioVirtualSpacePhaserCanvas({
           if (decision.activateId) {
             const chosen = interactionById.get(decision.activateId) ?? (selection?.id === decision.activateId ? selection : null);
             if (chosen) {
-              callbacksRef.current.onInteract(chosen);
+              (selection?.id === decision.activateId ? callbacksRef.current.onInteract : (callbacksRef.current.onInteractSheet ?? callbacksRef.current.onInteract))(chosen);
               interactionFx?.activate(chosen, currentPoint, time, reducedMotion.matches);
             }
           } else if (interactPressed && !selection) {

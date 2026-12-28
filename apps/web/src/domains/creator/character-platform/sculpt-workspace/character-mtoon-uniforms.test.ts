@@ -124,6 +124,10 @@ describe.each([
       expect(part.outlineWidthFactor).toBeCloseTo(0.00092, 8);
       expect(part.userData.shaperHairInlineSuppressed).toBe(false);
     }
+    const guideColor = guide.outlineColorFactor.clone();
+    applyToonMaterialUniformsToVrm({ scene }, { outlineScale: 2.2, outlineColorHex: "#884411" });
+    expect(guide.outlineColorFactor.equals(guideColor)).toBe(true);
+    expect(guide.outlineWidthFactor).toBe(0.0008);
     for (const part of [skin, jacket, chair, none, disabled, guide, custom]) {
       expect(part.outlineLightingMixFactor).toBe(1);
       part.dispose();
@@ -140,31 +144,31 @@ describe.each([
     const settings = { ...DEFAULT_TOON_MATERIAL_SETTINGS, shadeColorHex: "#806040" };
     const sync = () => applyToonMaterialUniformsToVrm({ scene }, settings);
     const start = current.version;
-    expect(sync().updatedMaterials).toBe(1);
+    expect(sync()).toMatchObject({ updatedMaterials: 1, changedMaterials: 1 });
     const first = current.version;
     expect(first).toBe(start + 1);
-    expect(sync().updatedMaterials).toBe(1);
+    expect(sync()).toMatchObject({ updatedMaterials: 1, changedMaterials: 0 });
     expect(current.version).toBe(first);
 
     current.shadeColorFactor.r += 0.000001;
-    sync();
+    expect(sync().changedMaterials).toBe(1);
     expect(current.version).toBe(first + 1);
     const shift = current.shadingShiftFactor;
     current.shadingShiftFactor += 0.2;
-    sync();
+    expect(sync().changedMaterials).toBe(1);
     expect(current.version).toBe(first + 2);
     expect(current.shadingShiftFactor).toBe(shift);
 
     const defines = Object.assign(current, { defines: { CUSTOM_OUTLINE: 1 } }).defines;
-    sync();
+    expect(sync().changedMaterials).toBe(1);
     expect(current.version).toBe(first + 3);
     defines.CUSTOM_OUTLINE = 2;
-    sync();
+    expect(sync().changedMaterials).toBe(1);
     expect(current.version).toBe(first + 4);
     const added = makeMaterial();
     const addedVersion = added.version;
     scene.add(new Mesh(new BufferGeometry(), added));
-    sync();
+    expect(sync()).toMatchObject({ updatedMaterials: 2, changedMaterials: 1 });
     expect(added.version).toBe(addedVersion + 1);
     expect(current.version).toBe(first + 4);
 

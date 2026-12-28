@@ -16,6 +16,56 @@ import { assertCompleteCoverage, parseArguments, partitionFiles } from "./typech
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const root = fileURLToPath(new URL("../", import.meta.url));
 
+test("에셋 서재 회귀 검사만 원본 모델 대신 메타데이터와 번역을 내려받는다", async () => {
+  const workflow = await fs.readFile(path.join(root, ".github/workflows/_reusable-node-check.yml"), "utf8");
+  const job = parse(workflow).jobs.check;
+  const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+  assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
+  assert.equal(checkout.with["sparse-checkout"],
+    "${{ inputs.suite == 'studio-asset-library-regression' && env.STUDIO_ASSET_LIBRARY_INPUTS || '' }}");
+  const retained = [
+    ".github/actions/studio-asset-library-regression/action.yml",
+    "apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.test.tsx",
+    "apps/web/public/i18n/studio/ko.json",
+    "apps/web/public/i18n/app/en.json",
+    "apps/web/public/assets/3d/environments/hero-v1/manifest.json",
+    "apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json",
+    "apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json",
+    "apps/web/public/assets/studio/bundle-scenes-v1/manifest.json",
+    "apps/web/public/vrm/toonstudio-hero-v1/manifest.json",
+  ];
+  const omitted = [
+    "apps/web/public/assets/3d/environments/hero-v1/hanok_market_courtyard.glb",
+    "apps/web/public/assets/studio/bundle-scenes-v1/cover.png",
+    "apps/web/public/vrm/toonstudio-hero-v1/model.vrm",
+  ];
+  await assertSparseInputs(job.env.STUDIO_ASSET_LIBRARY_INPUTS, retained, omitted);
+});
+
+test("실패 분석기는 보고서 모듈이 바뀌어도 실행되며 최초 checkout만으로 분류기를 검사한다", async () => {
+  const suite = suiteSource("webtoon-ci-failure-summary");
+  const paths = sparsePatterns(suite);
+  const triggers = parse(suite).on.pull_request.paths;
+  const fixture = await fs.mkdtemp(path.join(os.tmpdir(), "ci-failure-checkout-"));
+  try {
+    for (const input of paths) {
+      assert.match(input, /^\/scripts\/(?:lib\/)?[\w-]+(?:\.test)?\.mjs$/u);
+      const file = input.slice(1);
+      assert.ok(triggers.includes(file), `변경 감지에서 빠진 입력 ${file}`);
+      const target = path.join(fixture, file);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.copyFile(path.join(root, file), target);
+    }
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    delete env.VITEST;
+    execFileSync(process.execPath, ["--test", "scripts/ci-failure-analytics.test.mjs"], { cwd: fixture, env });
+  } finally {
+    await fs.rm(fixture, { recursive: true, force: true });
+  }
+});
+
 test("자동 도메인 전체 타입 검사와 영수증 fallback도 작은 묶음을 실제 명령에 전달한다", async () => {
   const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
   const args = pkg.scripts["typecheck:web"].split(/\s+/u).slice(2);
@@ -188,10 +238,13 @@ test("접근성 체크아웃은 화면·글꼴·브랜드 영상과 검증 소�
     "apps/web/public/assets/virtual-studio/world/texture.webp",
     "apps/web/public/assets/3d/environment.hdr",
   ];
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "a11y-checkout-"));
+  await assertSparseInputs(checkout.with["sparse-checkout"], retained, omitted);
+});
+
+async function assertSparseInputs(patterns, retained, omitted) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "studio-inputs-"));
   const git = (...args) => execFileSync("git", args, {
-    cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
-    env: fixtureGitEnvironment(directory),
+    cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: fixtureGitEnvironment(directory),
   }).trim();
   try {
     git("init", "--quiet");
@@ -203,14 +256,14 @@ test("접근성 체크아웃은 화면·글꼴·브랜드 영상과 검증 소�
     const tree = git("write-tree");
     git("config", "core.sparseCheckout", "true");
     git("config", "core.sparseCheckoutCone", "false");
-    await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), checkout.with["sparse-checkout"]);
+    await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), patterns);
     git("read-tree", "-mu", tree);
     for (const file of retained) assert((await fs.stat(path.join(directory, file))).isFile(), file);
     for (const file of omitted) await assert.rejects(fs.access(path.join(directory, file)), { code: "ENOENT" });
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
-});
+}
 
 test("원고 백업 동작만 변경해도 PR과 main 양쪽에서 Creative 선화 복원을 검사한다", async () => {
   const workflow = parse(suiteSource("creative-workspace"));
@@ -287,6 +340,9 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     const require = createRequire(import.meta.url);
     const base = "./apps/web/src/domains/creator/bg3d/";
     const { STUDIO_STAGE_ALL_ACTOR_ENTRIES } = require(base + "studio-stage-actor-catalog.ts");
+    const { WORKSHOP_CAST, WORKSHOP_SCENE } = require(base + "studio-stage-workshop.ts");
+    const { ATTRIBUTED_STAGE_MODELS } = require(base + "../contracts/studio-bg3d-attributed-props.ts");
+    const { getStudioBg3dEnvironmentAsset } = require(base + "studio-bg3d-environment-catalog.ts");
     const {
       selectableStageLocations, STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
     } = require(base + "studio-stage-mcp-asset-packs.ts");
@@ -301,8 +357,15 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     process.stdout.write(JSON.stringify([...new Set([
       ...[...STUDIO_STAGE_ALL_ACTOR_ENTRIES, ...packs, ...models].flatMap(({ assetUrl, thumbnailUrl }) =>
         [assetUrl, thumbnailUrl].filter(Boolean)),
+      ...["ts-bg3d-hanok_market_courtyard-v6", "ts-bg3d-botanical_glasshouse-v1", "ts-bg3d-coastal_signal_station-v1"]
+        .map(id => getStudioBg3dEnvironmentAsset(id).url),
+      WORKSHOP_SCENE.thumbnailUrl,
+      ...WORKSHOP_CAST.map(({ id }) => folder + "poses/" + id + ".webp"),
+      ...ATTRIBUTED_STAGE_MODELS.map(({ id }) => getStudioBg3dEnvironmentAsset(id).url),
+      ...STUDIO_STAGE_ALL_ACTOR_ENTRIES.filter(({ assetUrl }) => assetUrl.includes("/toonstudio-props/workshop/"))
+        .map(({ assetUrl }) => assetUrl.replace(/\\.glb$/u, ".json")),
       folder + "webtoon-scene-manifest.json",
-      ...WEBTOON_STAGE_CAST.map((actor) => folder + "poses/" + actor + ".webp"),
+      ...WEBTOON_STAGE_CAST.flatMap((actor) => ["poses", "expressions"].map((kind) => folder + kind + "/" + actor + ".webp")),
       ...WEBTOON_STAGE_SCENES.flatMap(({ id }) => ["", "-set"].flatMap((suffix) => [
         folder + id + suffix + ".webp", folder + "previews/" + id + suffix + ".webp",
       ])),
@@ -316,10 +379,16 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     ])]));
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
   assert(urls.includes("/vrm/toonstudio-hero-v1/academy-female-blazer.vrm"));
+  assert(urls.includes("/assets/3d/toonstudio-props/pottery-wheel.glb"));
+  assert(urls.includes("/assets/3d/toonstudio-props/workshop/workshop-greeting.png"));
+  assert(urls.includes("/assets/3d/toonstudio-props/workshop/pottery-mentor.json"));
+  assert(urls.includes("/assets/3d/environments/refined-v6/hanok_market_courtyard.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/mint-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/riverside-promenade-desktop.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/dahye-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/poses/seoyun.webp"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/poses/pottery-mentor.webp"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/expressions/seoyun.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/window-call-set.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/bundle-noir-detective-nightshift.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/location-tripo-stage-detective-office.webp"));
@@ -327,6 +396,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   assertTrackedDocumentInputs([manifest, ...files].map((file) => `/${file}`), { cwd: root });
   const unrelated = [
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/workshop/unrelated.zip",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
@@ -377,7 +447,9 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
       } else {
         // 수동 세션의 기존 VRM 검사에는 자체 원본과 썸네일이 필요하다.
         const excluded = options?.eventName === "workflow_dispatch"
-          ? files.filter((file) => file.startsWith("apps/web/public/assets/3d/webtoon-scenes/"))
+          ? files.filter((file) =>
+            file.startsWith("apps/web/public/assets/3d/webtoon-scenes/")
+            || file.startsWith("apps/web/public/assets/3d/toonstudio-props/workshop/"))
           : files.filter((file) => /^apps\/web\/public\/(?:assets|vrm)\//u.test(file));
         assert.deepEqual(excluded.filter(restored), [], `${lane}: 불필요한 장면 입력입니다.`);
       }
@@ -387,7 +459,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   }
 });
 
-test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본을 최초 체크아웃한다", async () => {
+test("기반 회귀는 가상 작업실에서 읽는 VRM과 검수 가구만 최초 체크아웃한다", async () => {
   const workflow = suiteSource("ci");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
   const patterns = sparsePatterns(block, { shard: "studio-foundation" });
@@ -402,10 +474,15 @@ test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본�
   assert.match(heroCatalog, /url: `\/vrm\/toonstudio-hero-v1\/\$\{spec\.archetypeId\}\.vrm`/u);
   const hero = [...heroCatalog.matchAll(/archetypeId: "([a-z-]+)",/gu)].map((match) => `/vrm/toonstudio-hero-v1/${match[1]}.vrm`);
   assert.equal(hero.length, 8);
-  const models = [...hero, ...legacy].map((url) => `apps/web/public${url}`);
-  assert.equal(new Set(models).size, 17);
+  const furnitureSource = await fs.readFile(path.join(root,
+    "apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-generated-assets.ts"), "utf8");
+  const furniture = [...furnitureSource.matchAll(/url: "(\/assets\/3d\/[^"\n]+\.glb)"/gu)].map(match => match[1]);
+  assert.equal(new Set(furniture).size, 2);
+  assert.equal(new Set([...hero, ...legacy]).size, 17);
+  const models = [...hero, ...legacy, ...furniture].map((url) => `apps/web/public${url}`);
   assertTrackedDocumentInputs(models.map((file) => `/${file}`), { cwd: root });
-  const omitted = ["apps/web/public/vrm/unrelated.vrm", "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm"];
+  const omitted = ["apps/web/public/vrm/unrelated.vrm", "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/unrelated.glb"];
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "foundation-vrm-checkout-"));
   const git = (...args) => execFileSync("git", args, {
     cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
@@ -551,14 +628,22 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     const { SAMPLE_VRMS, selectableSampleVrmUrl } = require("./apps/web/src/domains/creator/vrm/vrm-library.ts");
     const { STUDIO_VRM_HERO_V1_SAMPLES } = require("./apps/web/src/domains/creator/vrm/studio-vrm-hero-catalog-entries.ts");
     const { STUDIO_BG3D_HERO_V1_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries.ts");
+    const { STUDIO_BG3D_HERO_V2_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries-bg3d.ts");
+    const { potteryWheel } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-pottery-wheel.ts");
     const { listStudioObjectInsertItems } = require("./apps/web/src/domains/creator/workspace/object-insert-catalog.ts");
     process.stdout.write(JSON.stringify({
       models: SAMPLE_VRMS.map(({ id }) => selectableSampleVrmUrl(id)).filter(Boolean),
       hero: STUDIO_VRM_HERO_V1_SAMPLES.map(({ url }) => url),
       thumbnails: STUDIO_VRM_HERO_V1_SAMPLES.map(({ thumbnailUrl }) => thumbnailUrl),
-      heroScenes: STUDIO_BG3D_HERO_V1_ENTRIES.flatMap(({ desktopAsset, mobileAsset }) => [
-        desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl,
-      ]),
+      heroScenes: [
+        ...STUDIO_BG3D_HERO_V1_ENTRIES.flatMap(({ desktopAsset, mobileAsset }) => [
+          desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl,
+        ]),
+        ...STUDIO_BG3D_HERO_V2_ENTRIES.flatMap(({ desktopAsset, mobileAsset, freestyleSvg }) => [
+          desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl, freestyleSvg.url,
+        ]),
+      ],
+      attributedProp: [potteryWheel.url, potteryWheel.thumbnailUrl, potteryWheel.url.replace(/\\.glb$/u, ".json")],
       insertAssets: listStudioObjectInsertItems().flatMap(({ assetUrl, thumbnailUrl }) => [assetUrl, thumbnailUrl].filter(Boolean)),
     }));
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
@@ -585,7 +670,9 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   assert.equal(props.length, 80 + clips.length);
   for (const clip of clips) assert(props.includes(`/assets/3d/${clip}.glb`));
   assert.equal(props.filter((url) => url.startsWith("/assets/3d/tripo_")).length, 12);
-  const propInputs = [...props, "/assets/3d/tripo-prop-manifest.json",
+  // 물레의 원본과 검수 기록은 해시로 대조하고, 장면 서랍에는 같은 모델의 미리보기를 쓴다.
+  assert.equal(new Set(catalog.attributedProp).size, 3);
+  const propInputs = [...props, ...catalog.attributedProp, "/assets/3d/tripo-prop-manifest.json",
     "/assets/3d/hair-accessory-manifest.json", ...clips.map((clip) => `/assets/3d/${clip}.webp`)];
   const prOnly = [...catalog.hero, ...backgrounds, ...catalog.heroScenes, ...insertPreviews, ...propInputs];
   const officeBase = "apps/web/public/assets/virtual-studio";
@@ -604,10 +691,11 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   const omitted = [
     "apps/web/public/vrm/unrelated.vrm",
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.png",
     "apps/web/public/assets/3d/environments/hero-v1/lineart/kr_atelier_cafe_interior-lineart.svg",
-    "apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/mobile.glb",
+    "apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/manifest.json",
     "apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/contact_sheet.png",
     "apps/web/public/assets/unrelated/large.glb",
     `${officeBase}/toon-office-v1/objects/desk-artist.webp`,

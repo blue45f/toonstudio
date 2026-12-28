@@ -113,7 +113,7 @@ describe("TasteOnboardingPage 빠른 프리셋·작품 검색·CSV 내보내기"
     expect(screen.getByRole("button", { name: /장르를 2개 이상 골라 주세요/ })).toHaveProperty("disabled", true);
   });
 
-  it("인기 작품 검색으로 카드를 필터링하고 4단계에서 취향 스펙트럼 CSV를 내려받는다", async () => {
+  it("인기 작품 검색으로 카드를 필터링하고 3단계 완료에서 취향 스펙트럼 CSV를 내려받는다", async () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:taste-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -125,6 +125,10 @@ describe("TasteOnboardingPage 빠른 프리셋·작품 검색·CSV 내보내기"
         </Routes>
       </MemoryRouter>,
     );
+
+    const step1More = screen.getByText("장르·전개·작품 더 고르기").closest("details") as HTMLDetailsElement;
+    expect(step1More.open).toBe(false);
+    step1More.open = true;
 
     expect(await screen.findByText("창공의 회귀자")).toBeTruthy();
     expect(screen.getByText("별빛 아틀리에")).toBeTruthy();
@@ -139,10 +143,11 @@ describe("TasteOnboardingPage 빠른 프리셋·작품 검색·CSV 내보내기"
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     await screen.findByRole("heading", { name: "감상 강도" });
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
-    await screen.findByRole("heading", { name: "회피 태그" });
-    fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     await screen.findByText("취향 스펙트럼이 완성됐어요");
 
+    const step3Options = screen.getByText("포맷·상태 설정 및 CSV 저장").closest("details") as HTMLDetailsElement;
+    expect(step3Options.open).toBe(false);
+    step3Options.open = true;
     const exportBtn = screen.getByTestId("taste-export-csv");
     expect(exportBtn.className).toContain("min-h-11");
     fireEvent.click(exportBtn);

@@ -2,6 +2,7 @@ import {
   Box3, BoxGeometry, BufferGeometry, EdgesGeometry, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments,
   Matrix4, Mesh, SkinnedMesh, Sphere, Vector3, Vector4, type Camera, type Object3D, type Scene,
 } from "three";
+import { readDrawingFigure } from "../scene-3d/studio-mannequin-stage-descriptor";
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 
 /** 이전 자세의 손·머리 경계가 새 자세의 레이 검사를 가로막지 않게 한다. 공유 지오메트리는 건드리지 않는다. */
@@ -55,7 +56,7 @@ function measureSelection(root: Object3D, playing: boolean): Box3 {
 }
 
 /** 관절 인물에는 여덟 모서리만 그린다. 각 선분의 끝은 원래 상자와 같은 로컬 경계이다. */
-function actorCornerMarks() {
+export function studioBg3dSelectionCorners() {
   const positions: number[] = [];
   for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) {
     positions.push(
@@ -80,8 +81,8 @@ export function createStudioBg3dModelSelection(scene: Scene, root: Object3D, id:
   frame.matrixAutoUpdate = false;
   frame.matrixWorldAutoUpdate = false;
   frame.visible = false;
-  const actor = Boolean(root.getObjectByProperty("isSkinnedMesh", true));
-  const edges = actor ? actorCornerMarks() : objectEdges();
+  const actor = Boolean(root.getObjectByProperty("isSkinnedMesh", true)) || readDrawingFigure(root) !== null;
+  const edges = actor ? studioBg3dSelectionCorners() : objectEdges();
   const clip = new Matrix4(), top = new Vector4(), bottom = new Vector4();
   const material = new LineBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false, transparent: true, opacity: 0.92 });
   const line = new LineSegments(edges, material);

@@ -5,6 +5,7 @@ import { PerspectiveCamera, Raycaster, Scene, Vector2 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dCanvasView } from "./StudioBg3dCanvasView";
+import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
 import { installStudioBg3dFrameBackpressure } from "./studio-bg3d-frame-backpressure";
 import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 
@@ -85,7 +86,7 @@ function mount(canvasRect: DOMRect, trackRect: DOMRect, props: { visible?: boole
   return {
     renderer, camera, portalScene, track, trackRectSpy: getBoundingClientRect, setTrackRect: setRect, setEvents, invalidate,
     setVisible: (visible) => result.rerender(view({ ...props, visible })),
-    frame: () => act(() => harness.frame?.callback({ gl: renderer, camera, scene: portalScene, invalidate })),
+    frame: () => act(() => harness.frame?.callback({ gl: renderer, camera, scene: portalScene, invalidate, frameloop: "demand" })),
     rerender: (node) => result.rerender(node),
     unmount: () => result.unmount(),
   };
@@ -118,6 +119,46 @@ describe("Studio BG3D CanvasView", () => {
     expect(renderer.render).toHaveBeenLastCalledWith(portalScene, camera);
     expect(renderer.setViewport).toHaveBeenLastCalledWith(-1, -1, 679.109375, 382);
     expect(renderer.setScissor).toHaveBeenLastCalledWith(-1, -1, 679.109375, 382);
+  });
+
+  it("관성이 끝난 주 화면에서만 배우의 선을 확인하고 별도 그리기나 프레임을 요청하지 않는다", () => {
+    const v = mount(new DOMRect(0, 0, 800, 600), new DOMRect(0, 0, 800, 600));
+    const f = createCameraNavigationFixture(), disconnect = f.controller.connect(f.owner);
+    const renderer = Object.assign(v.renderer, { getRenderTarget: () => null, xr: { isPresenting: false } });
+    const scan = vi.spyOn(v.portalScene, "traverse");
+    try {
+      v.rerender(<StudioBg3dCanvasView track={v.track} stillInkCamera={f.controller}><mesh /></StudioBg3dCanvasView>);
+      v.invalidate.mockClear();
+      f.frames(0, 3);
+      v.frame();
+      expect(scan).not.toHaveBeenCalled();
+      f.frames(48, 1);
+      v.frame();
+      expect(scan).toHaveBeenCalledOnce();
+      expect(f.controller.beginGesture()).toBe(true);
+      f.frames(80, 4);
+      v.frame();
+      f.controller.endGesture();
+      f.frames(160, 2);
+      v.frame();
+      expect(scan).toHaveBeenCalledOnce();
+      f.frames(192, 1);
+      v.frame();
+      expect(scan).toHaveBeenCalledTimes(2);
+      renderer.xr.isPresenting = true;
+      v.frame();
+      renderer.xr.isPresenting = false;
+      expect(v.invalidate).not.toHaveBeenCalled();
+      const copy = vi.fn();
+      v.rerender(<StudioBg3dCanvasView track={v.track} stillInkCamera={f.controller} copyFrame={copy}><mesh /></StudioBg3dCanvasView>);
+      v.frame();
+      expect(copy).toHaveBeenCalledOnce();
+      expect(scan).toHaveBeenCalledTimes(2);
+      expect(renderer.render).toHaveBeenCalledTimes(7);
+    } finally {
+      disconnect();
+      f.dispose();
+    }
   });
 
   it("주 뷰에 복사 요청이 생기면 새 프레임을 요청하고 렌더 직후에만 전달한다", () => {

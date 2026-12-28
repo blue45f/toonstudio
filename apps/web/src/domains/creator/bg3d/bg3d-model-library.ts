@@ -1,5 +1,6 @@
 import { resolveStudioBg3dLocalModelHash } from "./studio-bg3d-local-model-hash-resolution";
 import {
+  bundledEnvironmentImportMetadata,
   copyStudioBg3dBundledEnvironmentLibraryEntries,
 } from "./studio-bg3d-bundled-environment-library";
 import {
@@ -359,15 +360,7 @@ async function loadBundledEnvironmentRecord(
               Uint8Array.from(source.bytes).buffer as ArrayBuffer,
             ),
           },
-          rights: {
-            status: asset.provenance.license === "CC0-1.0" ? "public-domain" : "licensed",
-            commercialUse: asset.provenance.commercialUse,
-            attributionRequired: asset.provenance.attributionRequired,
-            licenseName: asset.provenance.license === "CC0-1.0"
-              ? "CC0 1.0"
-              : asset.provenance.license,
-          },
-          expectedSha256: asset.sha256,
+          ...bundledEnvironmentImportMetadata(asset),
         }, {
           // Passing the strictest product profile here means the catalog cannot claim usability for
           // a bundled scene that only a desktop document can admit. Runtime admission still repeats

@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 const MOBILE_WORKSPACE_LINKS = [
   { name: /^(홈|Home)$/u, href: "/", destination: '[data-reference-dashboard="true"]' },
   { name: /^(만들기|Create)$/u, href: "/create", destination: ".create-start-page h1" },
-  { name: /^(내 작업|My work)$/u, href: "/studio", destination: "main h1" },
+  { name: /^(내 작업|My work)$/u, href: "/studio", destination: "main h1:not([data-route-semantic-heading])" },
   { name: /^(연재 관리|Series)$/u, href: "/production", destination: ".manuscript-wall" },
 ];
 const MENU_TEXT = /^(메뉴|Menu)$/u;
@@ -59,6 +59,11 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
     await expect(page).toHaveURL(new URL(href, homeUrl).href);
     // 주소가 먼저 바뀌어도 목적지 렌더링과 메뉴 닫힘까지 기다린 후 돌아간다.
     await expect(page.locator(destination)).toBeVisible(MOBILE_ROUTE_WAIT);
+    if (href === "/studio") {
+      // 라우트의 임시 제목과 실제 제목이 한 프레임 겹칠 수 있다. 전환이 끝나면 실제 제목 하나만 남아야 한다.
+      await expect(page.locator("main h1")).toHaveCount(1, MOBILE_ROUTE_WAIT);
+      await expect(page.locator(destination)).toHaveText(/^(내 작업|My work)$/u, MOBILE_ROUTE_WAIT);
+    }
     if (href === "/production") {
       // The old hero preview was replaced by the actual interactive manuscript wall.
       const wall = page.locator(destination);
@@ -137,20 +142,34 @@ export async function assertStudioWorkspaceHome(page) {
   await expect(trigger).toBeFocused();
   await expect(home.locator(".workspace-statusbar")).toBeVisible();
 
-  // The task-first home keeps virtual-space entry explicit. A new visitor must
-  // choose a character first; a returning visitor still enters through a direct CTA.
-  const personalStudio = home.locator(".workspace-personal-studio-card");
+  // 가상 스튜디오를 키보드로 펼친 뒤 캐릭터 선택 여부에 맞는 입장 경로를 확인한다.
+  const disclosure = home.locator('[data-workspace-virtual-studio-disclosure="true"]');
+  const summary = disclosure.locator(":scope > summary");
+  const personalStudio = disclosure.locator(".workspace-personal-studio-card");
+  await expect(summary).toBeVisible();
+  await expect(disclosure).toHaveJSProperty("open", false);
+  await expect(personalStudio).toBeHidden();
+  await expect.poll(async () => (await summary.boundingBox())?.height ?? 0,
+    { message: "가상 스튜디오 펼치기 영역의 높이가 44px 이상이어야 합니다." }).toBeGreaterThanOrEqual(44);
+  await summary.press("Enter");
+  await expect(disclosure).toHaveJSProperty("open", true);
   await expect(personalStudio).toBeVisible();
-  const enter = personalStudio.locator(".workspace-personal-studio-actions .workspace-primary");
+  const characterReady = await personalStudio.getAttribute("data-character-ready");
+  assert(["true", "false"].includes(characterReady), "캐릭터 선택 상태를 확인할 수 없습니다.");
+  const enter = personalStudio.getByRole("link", {
+    name: characterReady === "true" ? /^(내 스튜디오 입장|Enter my studio)$/u : /^(캐릭터 선택|Choose character)$/u,
+  });
   await expect(enter).toBeVisible();
   await expect.poll(async () => (await enter.boundingBox())?.height ?? 0,
     { message: "The explicit spatial entry action must retain a 44px target" }).toBeGreaterThanOrEqual(44);
-  const characterReady = await personalStudio.getAttribute("data-character-ready");
   assert.equal(
     await enter.getAttribute("href"),
     characterReady === "true" ? "/studio/space" : "/onboarding/character?next=%2Fstudio%2Fspace",
     "Virtual-space entry must preserve the explicit character boundary",
   );
+  await summary.press("Space");
+  await expect(disclosure).toHaveJSProperty("open", false);
+  await expect(personalStudio).toBeHidden();
   await expect(home.locator('[data-studio-engine-status="ready"]')).toHaveCount(0);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Workspace must not overflow horizontally");
 }

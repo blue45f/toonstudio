@@ -7,7 +7,8 @@ import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-tr
 import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "../../vrm/studio-vrm-preset-retarget";
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
+import { resolveStudioVrmPresetFingers } from "../../vrm/studio-vrm-poser-helpers";
+import { stripFingerBones, type PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -23,8 +24,9 @@ export function applyMirroredHostPreset(
   const vrm: VRM | null = host.vrm;
   const locked: readonly string[] = Array.isArray(host.lockedPoseBones) ? host.lockedPoseBones : [];
   const plan = createStudioVrmPoseApplyPlan({
-    currentBones: {}, currentFingerEdits: {}, lockedBones: locked,
-    incomingBones: mirrorStudioVrmPoseBones(preset.bones, "all"),
+    currentBones: {}, currentFingerEdits: host.fingerEdits ?? {}, lockedBones: locked,
+    incomingBones: mirrorStudioVrmPoseBones(stripFingerBones(preset.bones), "all"),
+    incomingFingerEdits: resolveStudioVrmPresetFingers(vrm, preset, { mirrored: true, lockedBones: locked }),
     isBoneAvailable: bone => !vrm?.humanoid?.getNormalizedBoneNode || Boolean(vrm.humanoid.getNormalizedBoneNode(bone)),
     clampRotation: host.jointLimitsEnabled
       ? (bone, axis, radians) => clampStudioVrmJointDegrees(bone, axis, radians * 180 / Math.PI) * Math.PI / 180
@@ -35,10 +37,11 @@ export function applyMirroredHostPreset(
   }
   const turned: Record<string, unknown> = { ...retargetStudioVrmPresetPose(vrm, plan.bones) };
   for (const name of locked) if (Object.hasOwn(previousBones, name)) turned[name] = previousBones[name];
-  const bones = fitStudioVrmPresetToBody(vrm, preset, { bones: turned as PoseBoneMap }, { lockedBones: locked, mirrored: true });
+  const bones = fitStudioVrmPresetToBody(vrm, preset, { bones: turned as PoseBoneMap, fingerEdits: plan.fingerEdits }, { lockedBones: locked, mirrored: true });
   surface.setActivePoseId(preset.id);
   surface.setCustomBones(bones);
-  surface.setCustomYOffset(studioVrmPoseHeightOnFloor(vrm, { bones }, { clearanceM: preset.clearanceM }));
+  surface.setFingerEdits?.(plan.fingerEdits);
+  surface.setCustomYOffset(studioVrmPoseHeightOnFloor(vrm, { bones, fingerEdits: plan.fingerEdits }, { clearanceM: preset.clearanceM }));
   surface.setPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
   host.invalidateViewport?.();
   return null;

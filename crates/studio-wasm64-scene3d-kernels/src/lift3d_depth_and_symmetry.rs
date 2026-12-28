@@ -6,21 +6,6 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-use core::arch::wasm32::{
-    f64x2, f64x2_abs, f64x2_extract_lane, f64x2_lt, f64x2_mul, f64x2_pmax, f64x2_pmin, f64x2_splat,
-    f64x2_sub, i32x4, i32x4_abs, i32x4_all_true, i32x4_bitmask, i32x4_extract_lane, i32x4_ge,
-    i32x4_gt, i32x4_ne, i32x4_splat, i32x4_sub, u8x16, u8x16_bitmask, u8x16_eq, u8x16_splat,
-    v128_and,
-};
-#[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
-use core::arch::wasm64::{
-    f64x2, f64x2_abs, f64x2_extract_lane, f64x2_lt, f64x2_mul, f64x2_pmax, f64x2_pmin, f64x2_splat,
-    f64x2_sub, i32x4, i32x4_abs, i32x4_all_true, i32x4_bitmask, i32x4_extract_lane, i32x4_ge,
-    i32x4_gt, i32x4_ne, i32x4_splat, i32x4_sub, u8x16, u8x16_bitmask, u8x16_eq, u8x16_splat,
-    v128_and,
-};
-
 use crate::scalar_clamp_sort::clamp_f64;
 use crate::{clamp01_f64, pow_unit_f64, sqrt_f64, Scene3dKernelError};
 

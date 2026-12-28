@@ -16,6 +16,7 @@ import { stageHeldPropNudgeIssue, stageLiveSelectionIssue, stageSelectionNotice 
 import { releaseStageArm } from "./studio-stage-hand-prop-pose";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
+import { finishStageCharacterGesture } from "./studio-bg3d-character-gesture";
 import { resolveLinkedCloneRootId } from "./studio-bg3d-linked-clones";
 import { hasStageFormationChange, planStageFormationModels } from "./studio-stage-formation";
 import type { StudioBg3dSharedPlacementChange } from "./studio-bg3d-shared-stage-editor-session";
@@ -233,7 +234,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
   };
   const applyCommandHistoryStep = (direction: "undo" | "redo"): void => {
     if (!historyReady()) return;
-    h.finishStageFaceGesture?.();
+    finishStageCharacterGesture(h);
     let placement = readStudioBg3dSharedPlacementStep(commandHistoryRefs, direction);
     if (placement && (h.ltGradeDocumentGestureRef?.current || h.cameraLensGestureBeforeViewRef?.current)) {
       if (placementHistoryBlocked()) return;
@@ -520,7 +521,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
     if (!canEditSelection()) return;
     const live = physicsRuntimeSourceRef.current;
     const targets = stageFloorMovingIds(h, live.customModels, selectedIds, axis, direction);
-    const next = planStudioBg3dSelectionNudge(live, targets, axis, direction, h.primitiveObjectsRef?.current);
+    const next = planStudioBg3dSelectionNudge(live, targets, axis, direction, h.primitiveObjectsRef?.current, h);
     if (!next) {
       setError(stageSelectionNotice(stageHeldPropNudgeIssue(live.customModels, selectedIds) ?? "transform"));
       return;

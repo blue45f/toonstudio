@@ -4,8 +4,9 @@ import { expect, test } from "@playwright/test";
 
 import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 
+import { selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import {
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant,
+  changedArea, checkStageAssistantLayout, checkStudioToolLayout, createStudioStageJourney, frameSample, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
 const sets = [
@@ -19,6 +20,84 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   test.describe(width + "px 장소와 소품 묶음", () => {
     test.use({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce" });
+
+    test("정밀 편집에서 배경 연출을 고르고 카페와 추천 소품을 함께 배치한다", async ({ page, baseURL }, info) => {
+      test.setTimeout(240_000);
+      const { prepare, openTool, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
+      await prepare(page, "/studio/draft/editable-set-" + randomUUID() + "?workspace=draw");
+      await openTool(page, "bg3d");
+      const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+      await openStudioBg3dProfessionalMode(dialog, PREPARE);
+      const viewport = dialog.getByTestId("studio-bg3d-viewport");
+      const fallback = viewport.getByRole("button", { name: "WebGL2로 계속", exact: true }).filter({ visible: true }).first();
+      const canvas = viewport.locator("canvas:visible").first();
+      await expect(fallback.or(canvas).first()).toBeVisible({ timeout: PREPARE });
+      if (await fallback.isVisible()) {
+        await page.screenshot({ path: info.outputPath("choose-engine.png") });
+        await activate(fallback);
+      }
+      await expect(canvas).toBeVisible({ timeout: PREPARE });
+      await selectBg3dUiTask(dialog, "templates");
+      const toggle = dialog.getByTestId("bg3d-world-shaper-toggle");
+      await expect(toggle).toBeEnabled({ timeout: PREPARE });
+      if (await toggle.getAttribute("aria-expanded") !== "true") await activate(toggle);
+      const picker = dialog.getByTestId("bg3d-world-shaper-section");
+      const style = picker.getByTestId("bg3d-rea-competitor-select");
+      const readout = picker.getByTestId("bg3d-rea-competitor-readout");
+      const before = await readout.innerText();
+      await style.selectOption({ index: await style.evaluate(select => (select as HTMLSelectElement).selectedIndex === 0 ? 1 : 0) });
+      await expect(readout).not.toHaveText(before);
+      await style.evaluate(select => select.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: info.outputPath("set-style.png") });
+      const scene = picker.getByTestId("bg3d-varco3d-diorama-select");
+      await expect(scene.locator("option")).toHaveCount(22);
+      await scene.selectOption("diorama_modern_cafe");
+      const props = picker.getByRole("group", { name: "한국 웹툰 소품 선택" });
+      await expect(props.getByRole("button")).toHaveCount(21);
+      const table = props.getByTestId("bg3d-varco3d-prop-prop_cafe_table_set");
+      await expect(table).toHaveAttribute("aria-pressed", "true");
+      const card = picker.getByTestId("bg3d-varco3d-diorama-catalog-section");
+      const preview = card.getByRole("group", { name: "배치 전 미리보기" });
+      await expect(card.locator("canvas")).toHaveCount(0);
+      await activate(card.getByRole("button", { name: "구조 미리보기" }));
+      const drawing = preview.getByRole("img", { name: "배치 전 미리보기" });
+      await expect(drawing).toBeVisible({ timeout: PREPARE });
+      await drawing.evaluate(node => node.scrollIntoView({ block: "center" }));
+      const diagonal = await frameSample(drawing);
+      await page.screenshot({ path: info.outputPath("cafe-preview.png") });
+      const angle = preview.getByRole("slider");
+      await angle.press("Home");
+      await expect(angle).toHaveValue("-180");
+      await expect.poll(async () => changedArea(diagonal, await frameSample(drawing))).toBeGreaterThan(0.09);
+      const opposite = await frameSample(drawing);
+      const plan = preview.getByRole("button", { name: "평면 보기" });
+      await activate(plan);
+      await expect(plan).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(async () => changedArea(opposite, await frameSample(drawing))).toBeGreaterThan(0.09);
+      await drawing.evaluate(node => node.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: info.outputPath("cafe-plan.png") });
+      await checkStudioToolLayout(page, info, "set-preview", '[data-testid="bg3d-varco3d-diorama-catalog-section"]');
+      await activate(table);
+      await expect(table).toHaveAttribute("aria-pressed", "false");
+      await activate(card.getByRole("button", { name: "추천으로 되돌리기" }));
+      await expect(table).toHaveAttribute("aria-pressed", "true");
+      await activate(card.getByRole("button", { name: "미리보기 접기" }));
+      await expect(card.locator("canvas")).toHaveCount(0);
+      await table.scrollIntoViewIfNeeded();
+      await card.evaluate(node => node.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: info.outputPath("set-props.png") });
+      await checkStudioToolLayout(page, info, "set-props", '[data-testid="bg3d-varco3d-diorama-catalog-section"]');
+      const hit = await card.locator("select, button").evaluateAll(nodes =>
+        nodes.map(node => Math.min(node.getBoundingClientRect().width, node.getBoundingClientRect().height)));
+      expect(Math.min(...hit)).toBeGreaterThanOrEqual(44);
+      expect(await card.evaluate(node => Math.max(0, node.scrollWidth - node.clientWidth, document.documentElement.scrollWidth - innerWidth))).toBe(0);
+      const blank = await frameSample(canvas);
+      await activate(picker.getByTestId("bg3d-varco3d-diorama-build-btn"));
+      await expect(dialog.getByRole("status").filter({ hasText: "추가 완료" })).toBeVisible({ timeout: PREPARE });
+      await renderedStageSample(canvas, blank, 45_000);
+      await page.screenshot({ path: info.outputPath("placed-set.png") });
+      assertClean();
+    });
 
     test("정밀 편집을 거치지 않고 탐정 사무실에 인물을 추가한 뒤 배경만 남길 수 있다", async ({ page, baseURL }, info) => {
       test.setTimeout(360_000);
@@ -46,6 +125,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const firstTitle = await preview.locator("strong").innerText();
         await activate(assistant.getByRole("button", { name: "다음 장면 보기", exact: true }));
         await expect(preview.locator("strong")).not.toHaveText(firstTitle);
+        // 제목이 먼저 바뀐다. 브라우저가 화면 폭에 맞는 picture 원본을 선택하고 표시한 뒤 검사한다.
+        await expect.poll(() => preview.locator("picture img").evaluateAll(images =>
+          images.length === 1 && images.every(img => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)),
+        { timeout: PREPARE }).toBe(true);
         await checkStageAssistantLayout(page, info, "choose-another");
         await page.screenshot({ path: info.outputPath("choose-another.png") });
         await activate(assistant.getByRole("button", { name: "이전 장면 보기", exact: true }));
@@ -93,6 +176,28 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         await expect(entries).toHaveCount(4);
         await expect(assistant.locator("[data-stage-selected-object]")).toContainText("서윤");
+        const placement = assistant.locator("[data-stage-placement-card]");
+        const adjust = assistant.locator("[data-stage-transform-target]");
+        const location = placement.locator("[data-stage-selection-position]");
+        const floor = placement.getByRole("button", { name: "화면에서 발 위치 찍기", exact: true });
+        const visibleSelection = async () => {
+          await expect(floor).toBeEnabled({ timeout: PREPARE });
+          await expect(floor).toBeInViewport({ ratio: 0.99 });
+          await expect(objects).toBeInViewport({ ratio: 0.99 });
+          await expect(placement.getByRole("button", { name: "선택 해제" })).toBeInViewport({ ratio: 0.99 });
+          await expect(adjust).toContainText("서윤");
+          await expect(location).toContainText(/가로 -?\d+ cm.*깊이 -?\d+ cm/u);
+          expect(await placement.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        };
+        await visibleSelection();
+        if (mobile) {
+          await page.setViewportSize({ width: 320, height });
+          await visibleSelection();
+          await checkStageAssistantLayout(page, info, "office-compact");
+          await page.screenshot({ path: info.outputPath("office-compact.png") });
+          await page.setViewportSize({ width, height });
+          await visibleSelection();
+        }
         const pointPose = assistant.getByTestId("unified-pose-preset-dramatic-point");
         await expect(pointPose).toHaveAttribute("aria-pressed", String(mobile), { timeout: PREPARE });
         const withCast = await renderedStageSample(canvas);
@@ -119,7 +224,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           if (!original) throw new Error("탐정 책상의 노트북이 없어요.");
           await objects.selectOption(original);
           await expect(assistant.locator("[data-stage-selected-object]")).toContainText("노트북");
+          await expect(adjust).toContainText("노트북");
           const before = await readPosition();
+          await expect(location).toContainText("가로 " + before + " cm");
           await activate(assistant.getByRole("button", { name: "삭제", exact: true }));
           await expect(entries).toHaveCount(3);
           await expect(laptop).toHaveCount(0);
@@ -128,9 +235,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           if (!desk) throw new Error("탐정 사무실 책상이 없어요.");
           await objects.selectOption(desk);
           await expect(assistant.locator("[data-stage-selected-object]")).toContainText("탐정 사무실");
+          await expect(adjust).toContainText("탐정 사무실");
           const start = await readPosition();
           await activate(fine.getByRole("button", { name: "가로 -10 cm", exact: true }));
           await expect(offset).toHaveText((start - 10) + " cm");
+          await expect(location).toContainText("가로 " + (start - 10) + " cm");
           await activate(assistant.getByRole("button", { name: /^소품\s*가구/u }));
           await activate(open);
           await search.fill("야간 수사");
@@ -145,6 +254,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await objects.selectOption(restored);
           await expect(assistant.locator("[data-stage-selected-object]")).toContainText("노트북");
           expect(await readPosition()).toBe(before - 10);
+          await expect(adjust).toContainText("노트북");
+          await expect(location).toContainText("가로 " + (before - 10) + " cm");
           await renderedStageSample(canvas);
           await checkStageAssistantLayout(page, info, "office-restored");
           await page.screenshot({ path: info.outputPath("office-restored.png") });

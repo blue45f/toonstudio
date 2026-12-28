@@ -247,6 +247,14 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
     expect(screen.getByRole("combobox", { name: /^게시 목적지/ })).toBeTruthy();
   });
 
+  it("같은 웹툰 출고 형식에서 명시한 Tapas 목적지를 유지한다", () => {
+    const onProfileChange = vi.fn();
+    render(<StudioPublishPreflightPanel {...props({ profile: "tapas", onProfileChange })} />);
+    fireEvent.click(screen.getByTestId("publish-preflight-target-webtoon-platform"));
+    expect(onProfileChange).not.toHaveBeenCalled();
+    expect((screen.getByRole("combobox", { name: /^게시 목적지/ }) as HTMLSelectElement).value).toBe("tapas");
+  });
+
   it("기본값 채우기는 답변 항목만 채우고 명시 확인 체크박스는 건드리지 않는다", () => {
     const onComplianceChange = vi.fn();
     const onAiUsageChange = vi.fn();
@@ -286,5 +294,64 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
       />,
     );
     expect(screen.getByTestId("publish-preflight-remaining-chip").textContent).toBe("필수 확인 3개 남음");
+  });
+
+  it("긴 검사 목록 위에 권리·말풍선·규격 3초 신호등을 띄우고 1클릭으로 문제 항목을 열어 이동한다", () => {
+    const readyCompliance = normalizeStudioPublishCompliance({
+      audienceRating: "all",
+      contentFlags: { sexualContent: false, violence: false, strongLanguage: false },
+      thirdParty: { used: false, licensesConfirmed: false, attributionNotes: "" },
+      ownershipRightsConfirmed: true,
+      referenceRightsConfirmed: true,
+      aiDisclosureConfirmed: true,
+      policyReviewConfirmed: true,
+    });
+    const readyResult = validateStudioPublishPreflight({
+      title: "1화 테스트",
+      tags: ["판타지"],
+      pages: [
+        {
+          id: "p1",
+          reviewStatus: "approved",
+          reviewLocked: true,
+          images: [{ id: "img1", mimeType: "image/png", width: 800, height: 26_000, byteSize: 500_000 }],
+        },
+      ],
+    });
+
+    render(
+      <StudioPublishPreflightPanel
+        {...props({
+          profile: "webtoon",
+          compliance: readyCompliance,
+          complianceResult: validateStudioPublishCompliance(readyCompliance, "webtoon"),
+          result: readyResult,
+          documentWidthPx: 800,
+          documentHeightPx: 26_000,
+          bubbles: [{ id: "b1", text: "작은 글자", fontSizePx: 16, topY: 80, bottomY: 140 }],
+          assets: [{ assetId: "asset-nc", name: "비상업 소품", licenseCode: "CC-BY-NC" }],
+        })}
+      />,
+    );
+
+    const lights = screen.getByTestId("publish-preflight-traffic-lights");
+    expect(lights.querySelectorAll("button")).toHaveLength(3);
+
+    const rightsLight = screen.getByTestId("publish-preflight-traffic-rights");
+    const dialogueLight = screen.getByTestId("publish-preflight-traffic-dialogue");
+    expect(rightsLight.getAttribute("data-traffic-tone")).toBe("red");
+    expect(rightsLight.className).toContain("min-h-11");
+    expect(dialogueLight.getAttribute("data-traffic-tone")).toBe("yellow");
+
+    const rightsDetails = screen.getByTestId("publish-preflight-check-rights-bom") as HTMLDetailsElement;
+    expect(rightsDetails.open).toBe(false);
+    fireEvent.click(rightsLight);
+    expect(rightsDetails.open).toBe(true);
+
+    const legibilityDetails = screen.getByTestId("publish-preflight-check-legibility") as HTMLDetailsElement;
+    expect(legibilityDetails.open).toBe(false);
+    const legibilityIssue = screen.getByRole("button", { name: /모바일 가독성/u });
+    fireEvent.click(legibilityIssue);
+    expect(legibilityDetails.open).toBe(true);
   });
 });

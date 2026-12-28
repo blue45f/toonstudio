@@ -4,19 +4,9 @@
  * 외부 브라우저 스토리지·비결정론 난수·BigInt 리터럴 0건으로 온디바이스에서 100% 재현 가능하다.
  */
 
-// 1. 순수 32-bit CRC32 (IEEE 802.3) & SHA-256 (FIPS 180-4)
+import { calculateStudioCrc32 } from "../../studio-crc32";
 
-const CRC32_TABLE: Uint32Array = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let bit = 0; bit < 8; bit += 1) {
-      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
+// 1. 순수 32-bit CRC32 (IEEE 802.3) & SHA-256 (FIPS 180-4)
 
 const SHA256_K: readonly number[] = [
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -39,11 +29,7 @@ const toHex32 = (v: number): string => (v >>> 0).toString(16).padStart(8, "0");
 
 /** IEEE 802.3 32-bit CRC32 체크섬을 unsigned 정수로 계산한다. */
 export function computeCrc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < bytes.length; i += 1) {
-    crc = ((CRC32_TABLE[(crc ^ (bytes[i] ?? 0)) & 0xff] ?? 0) ^ (crc >>> 8)) >>> 0;
-  }
-  return (crc ^ 0xffffffff) >>> 0;
+  return calculateStudioCrc32(bytes);
 }
 
 /** CRC32 값을 8자리 소문자 16진수 문자열로 반환한다. */

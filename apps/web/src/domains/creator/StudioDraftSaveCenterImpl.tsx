@@ -1,4 +1,3 @@
-import { useStudioScopedDraftSaveState } from "./team-collab/studio-scoped-draft-save";
 import { Cloud, Database, Download, History, Loader2, RefreshCw, Save, X } from "lucide-react";
 import {
   lazy,
@@ -11,13 +10,41 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
+
+import {
+  reportStudioServerRequestFailure,
+  reportStudioServerRequestSuccess,
+} from "./offline/studio-connectivity";
+import { useStudioConnectivity } from "./offline/use-studio-connectivity";
+import { STUDIO_SERVER_AUTOSAVE_IDLE_MS } from "./project/page-editor-runtime-contracts";
+import {
+  StudioDraftSaveDeferredBanner,
+  StudioDraftSaveOfflineBanner,
+} from "./save-first/StudioDraftSaveNotices";
+import {
+  DIALOG_CLASS,
+  FLOATING_TRIGGER_CLASS,
+  INLINE_COMPACT_CLASS,
+  INLINE_TRIGGER_CLASS,
+  TRIGGER_CLASS,
+  newestRevisionCreatedAt,
+  safeCount,
+  stableWorkId,
+  type StudioDraftSaveCenterProps,
+  type StudioDraftSaveLeadershipView,
+} from "./save-first/draft-save-center-helpers";
 import {
   DraftSaveStatusCard as SaveStatusCard,
   DraftSaveStatusIcon as StatusIcon,
   StudioDraftSaveRecordMetrics,
 } from "./studio-cuttoon-editor/drawing-save/StudioDraftSaveRecordMetrics";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
+import {
+  useStudioMenubarPopoverPosition,
+  useStudioMenubarStatusSlot,
+} from "./studio-shell/studio-menubar-status-slot";
+import { useStudioScopedDraftSaveState } from "./team-collab/studio-scoped-draft-save";
+import { useStudioDurableSaveIntent } from "./use-studio-durable-save-intent";
 import {
   DRAFT_SAVE_TONE_CLASS as TONE_CLASS,
   extractStudioDraftSaveError,
@@ -37,93 +64,17 @@ import {
   writeStudioDraftSaveOutbox,
   type StudioDraftSaveOutboxStorage,
 } from "./workspace/draft-save-outbox";
-import { studioSaveIntentScopeKey, type StudioSaveIntentScope } from "./workspace/durable-save-intent";
-import { useStudioDurableSaveIntent } from "./use-studio-durable-save-intent";
-import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
-import { STUDIO_SERVER_AUTOSAVE_IDLE_MS } from "./project/page-editor-runtime-contracts";
+import { studioSaveIntentScopeKey } from "./workspace/durable-save-intent";
 import { useStudioReliabilityStatus } from "./workspace/use-studio-reliability-status";
-import {
-  reportStudioServerRequestFailure,
-  reportStudioServerRequestSuccess,
-} from "./offline/studio-connectivity";
-import { useStudioConnectivity } from "./offline/use-studio-connectivity";
-import {
-  useStudioMenubarPopoverPosition,
-  useStudioMenubarStatusSlot,
-} from "./studio-shell/studio-menubar-status-slot";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
 import { cn } from "@/shared/lib/utils";
+
+export type { StudioDraftSaveCenterProps };
 
 const StudioDurableSaveIntentPanel = lazy(() => import("./workspace/StudioDurableSaveIntentPanel")
   .then((module) => ({ default: module.StudioDurableSaveIntentPanel })));
-
-interface StudioDraftSaveWorkView {
-  readonly id?: string;
-  readonly revision?: number;
-}
-
-interface StudioDraftSaveSharedDocumentView {
-  readonly workId?: string;
-  readonly revision?: number;
-  readonly updatedAt?: string;
-}
-
-interface StudioDraftSaveRevisionView {
-  readonly revision?: number;
-  readonly createdAt?: string;
-}
-
-interface StudioDraftSaveLeadershipView {
-  readonly role: "leader" | "follower";
-  readonly basis: "web-lock" | "promoted-after-handover" | "locks-unavailable";
-}
-
-export interface StudioDraftSaveCenterProps {
-  readonly saveIntentScope?: StudioSaveIntentScope | null;
-  readonly offlineSceneNotice?: string | null;
-  readonly onDismissOfflineSceneNotice?: () => void;
-  readonly saving: boolean;
-  readonly workId?: string | null;
-  readonly workHydrated?: boolean;
-  readonly workHydrationFailed?: boolean;
-  readonly offlinePreviewPhase?: StudioDraftSaveCenterInput["offlinePreviewPhase"];
-  readonly pendingSaveIntent?: "draft" | "published" | null;
-  readonly loadedWork?: StudioDraftSaveWorkView | null;
-  readonly sharedDocument?: StudioDraftSaveSharedDocumentView | null;
-  readonly localCheckpointCount?: number;
-  readonly serverCurrentRevision?: number;
-  readonly serverRevisions?: readonly StudioDraftSaveRevisionView[];
-  readonly serverRevisionLoading?: boolean;
-  readonly serverRevisionError?: string | null;
-  readonly autosaveDocumentLeadership?: StudioDraftSaveLeadershipView | null;
-  readonly collaborationOperationSyncPending?: boolean;
-  readonly collaborationDocumentLocked?: boolean;
-  readonly error?: unknown;
-  readonly mobileImmersive?: boolean;
-  readonly canvasOnlyMode?: boolean;
-  readonly onSaveDraft: () => unknown;
-  readonly onContinuePendingSave?: () => unknown;
-  readonly onOpenVersions: () => void;
-  readonly onExportBackup: () => unknown;
-}
-
-/** 두 배치가 공유하는 저장 상태 버튼 모양(44px, 보이는 포커스 링). */
-const TRIGGER_CLASS = "flex min-h-11 items-center gap-2 rounded-full border text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-/** 모바일·캔버스 전용 화면의 부유 칩. */
-const FLOATING_TRIGGER_CLASS = "max-w-[min(17rem,calc(100vw-1.5rem))] px-3 py-2 shadow-lg hover:-translate-y-0.5 hover:shadow-xl motion-reduce:hover:translate-y-0";
-/**
- * 데스크톱 상단 바 칩. 경고·위험 상태는 xl부터, 정상·진행 상태는 2xl부터 문구를 보이고
- * 그보다 좁으면 아이콘만 남겨 메뉴 레인 폭을 지킨다. 상태 문구는 접근 이름(`저장 상태: …`)·
- * 툴팁·대화상자에 그대로 남고, 아이콘 모양도 상태마다 달라 색에만 의존하지 않는다.
- * 문구가 보이는 구간에서는 고정 너비(w-48)라 라벨 길이·서버 저장 시각 배지의 등장으로
- * 칩 폭이 변하지 않는다 — 동기화·저장 전이 때마다 메뉴바가 밀리는 흔들림을 막기 위함이다.
- */
-const INLINE_TRIGGER_CLASS = "shrink-0 justify-center px-2.5 hover:brightness-110";
-const INLINE_COMPACT_CLASS = {
-  urgent: { trigger: "max-xl:w-11 max-xl:px-0 xl:w-48", label: "max-xl:sr-only" },
-  calm: { trigger: "max-2xl:w-11 max-2xl:px-0 2xl:w-48", label: "max-2xl:sr-only" },
-} as const;
-const DIALOG_CLASS = "w-[min(26rem,calc(100vw-1rem))] max-h-[min(76dvh,46rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel/95 p-4 text-fg shadow-2xl [scrollbar-gutter:stable]";
 
 function readOutboxStorage(): StudioDraftSaveOutboxStorage | null {
   if (typeof window === "undefined") return null;
@@ -138,32 +89,6 @@ function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim()) return error.message.trim().slice(0, 500);
   if (typeof error === "string" && error.trim()) return error.trim().slice(0, 500);
   return frozenStatus4Text("studio.frozenStatus4.draft.serverSaveFailed", "서버 초안 저장 요청을 완료하지 못했어요.");
-}
-
-function safeCount(value: number): number {
-  return Number.isInteger(value) && value > 0 ? value : 0;
-}
-
-function stableWorkId(values: readonly unknown[]): string | null {
-  for (const value of values) {
-    if (typeof value === "string" && value.trim()) return value.trim();
-  }
-  return null;
-}
-
-function newestRevisionCreatedAt(
-  revisions: readonly StudioDraftSaveRevisionView[],
-): string | undefined {
-  let newest: { timestamp: number; createdAt: string } | null = null;
-  for (const revision of revisions) {
-    if (!revision.createdAt) continue;
-    const timestamp = Date.parse(revision.createdAt);
-    if (!Number.isFinite(timestamp) || timestamp <= 0) continue;
-    if (newest === null || timestamp > newest.timestamp) {
-      newest = { timestamp, createdAt: revision.createdAt };
-    }
-  }
-  return newest?.createdAt;
 }
 
 function leadershipBasisLabel(basis: StudioDraftSaveLeadershipView["basis"] | null): string {
@@ -677,20 +602,13 @@ export function StudioDraftSaveCenter({
           className={embedded ? "studio-drawing-draft-save-details" : cn(DIALOG_CLASS, dialogPlacementClass)}
           style={embedded ? undefined : popoverStyle}
         >
-          {offlineSceneNotice ? (
-            <div data-studio-offline-scene-notice="true" className="mb-3 flex items-start gap-2 rounded-xl border border-accent/35 bg-accent-soft/30 p-2.5 text-xs text-fg-2">
-              <p className="min-w-0 flex-1 break-words leading-relaxed">{offlineSceneNotice}</p>
-              {onDismissOfflineSceneNotice ? (
-                <button type="button" aria-label="알림 닫기" onClick={() => {
-                  onDismissOfflineSceneNotice();
-                  (dialogCloseRef.current ?? dialogRef.current?.closest("dialog")?.querySelector<HTMLButtonElement>('[aria-label="저장 상태 닫기"]'))?.focus({ preventScroll: true });
-                }}
-                  className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent-soft/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                  <X size={14} aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+          <StudioDraftSaveOfflineBanner
+            offlineSceneNotice={offlineSceneNotice}
+            onDismiss={onDismissOfflineSceneNotice ? () => {
+              onDismissOfflineSceneNotice();
+              (dialogCloseRef.current ?? dialogRef.current?.closest("dialog")?.querySelector<HTMLButtonElement>('[aria-label="저장 상태 닫기"]'))?.focus({ preventScroll: true });
+            } : undefined}
+          />
           <div className="flex items-start gap-3">
             <div className={cn("mt-0.5 rounded-xl border p-2", TONE_CLASS[model.tone])}>
               <StatusIcon tone={model.tone} className="h-5 w-5" />
@@ -736,24 +654,12 @@ export function StudioDraftSaveCenter({
 
           {!embedded ? recordMetrics : null}
 
-          {deferredSave ? (
-            <div className="mt-3 rounded-xl border border-warning/40 bg-warning-soft/20 p-3 text-xs text-warning">
-              <p className="font-bold">서버 저장 예약 보존 중</p>
-              <p className="mt-1 leading-relaxed">
-                {deferredSaveDurable
-                  ? "원고 본문은 복제하지 않고 저장하려던 기록만 이 탭의 세션 저장소에 남겼어요. 새로고침해도 다시 불러와요."
-                  : "지금 탭 메모리에만 예약돼 있어요. 새로고침하거나 탭을 닫기 전에 연결해서 저장해 주세요."}
-                {deferredSaveQueuedAt === null ? "" : ` · 예약 ${formatStudioDraftSaveTime(deferredSaveQueuedAt)}`}
-              </p>
-              <button
-                type="button"
-                onClick={cancelDeferredSave}
-                className="mt-2 min-h-9 rounded-lg border border-current/30 px-2.5 py-1.5 font-bold hover:bg-warning-soft/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                저장 예약 취소
-              </button>
-            </div>
-          ) : null}
+          <StudioDraftSaveDeferredBanner
+            deferredSave={deferredSave}
+            deferredSaveDurable={deferredSaveDurable}
+            deferredSaveQueuedAt={deferredSaveQueuedAt}
+            onCancel={cancelDeferredSave}
+          />
 
           {durableSaveIntent.enabled && (durableSaveIntent.entry || durableSaveIntent.phase === "writing" || durableSaveIntent.error) ? (
             <Suspense fallback={<p role="status">{frozenStatus4Text("studio.frozenStatus4.draft.intentOpening", "저장 대기 안내 여는 중…")}</p>}>

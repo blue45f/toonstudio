@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-sculpt-framing";
 import { DEFAULT_TOON_MATERIAL_SETTINGS } from "./character-toon-material-uniforms";
@@ -18,11 +18,15 @@ import type {
   CharacterShaperPsdOptions,
 } from "./character-sculpt-session-settings";
 import type { CameraControlStyle } from "./character-viewport-input-guide";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 /** 동일 작업실의 HUD·품질 검수·실제 출력이 한 세션 설정을 읽는다. */
-export function CharacterShaperSessionSettingsProvider({ children, modelId = null, gazeAvailable = false, locked = false, primaryMouseOrbit = true }: {
+export function CharacterShaperSessionSettingsProvider({
+  children, modelId = null, gazeAvailable = false, locked = false, primaryMouseOrbit = true,
+  initialMaterial = DEFAULT_TOON_MATERIAL_SETTINGS,
+}: {
   readonly children: ReactNode;
+  readonly initialMaterial?: ToonMaterialSettings;
   readonly modelId?: string | null;
   readonly gazeAvailable?: boolean;
   readonly locked?: boolean;
@@ -35,7 +39,17 @@ export function CharacterShaperSessionSettingsProvider({ children, modelId = nul
   const [cameraStyle, setCameraStyle] = useState<CameraControlStyle>("unity");
   const [gazeMode, setGazeMode] = useState<CharacterShaperGazeMode>("cam");
   const [gazeOffset, setGazeOffset] = useState<CharacterShaperGazeOffset>(DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET);
-  const [shaperMaterial, setShaperMaterial] = useState<ToonMaterialSettings>(DEFAULT_TOON_MATERIAL_SETTINGS);
+  // 같은 모델을 쓰는 다른 컷도 처음부터 저장된 재질로 그린다. 뷰포트와 카메라는 다시 만들지 않는다.
+  const [material, setMaterial] = useState({ source: initialMaterial, value: initialMaterial });
+  if (material.source !== initialMaterial) setMaterial({ source: initialMaterial, value: initialMaterial });
+  const shaperMaterial = material.value;
+  const setShaperMaterial = useCallback<Dispatch<SetStateAction<ToonMaterialSettings>>>(next => {
+    setMaterial(current => {
+      if (current.source !== initialMaterial) return current;
+      const value = typeof next === "function" ? next(current.value) : next;
+      return value === current.value ? current : { ...current, value };
+    });
+  }, [initialMaterial]);
   const [lensKeepSubjectSize, setLensKeepSubjectSize] = useState(true);
   const value = useMemo(
     () => ({
@@ -57,7 +71,8 @@ export function CharacterShaperSessionSettingsProvider({ children, modelId = nul
       lensKeepSubjectSize,
       setLensKeepSubjectSize,
     }),
-    [psdOptions, exportEdge, framing, cameraStyle, primaryMouseOrbit, locked, gazeMode, gazeOffset, shaperMaterial, lensKeepSubjectSize],
+    [psdOptions, exportEdge, framing, cameraStyle, primaryMouseOrbit, locked, gazeMode, gazeOffset,
+      shaperMaterial, setShaperMaterial, lensKeepSubjectSize],
   );
   useEffect(() => {
     if (locked || !gazeAvailable) return;

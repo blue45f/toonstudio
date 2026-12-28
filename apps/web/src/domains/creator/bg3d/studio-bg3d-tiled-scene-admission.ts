@@ -3,11 +3,16 @@ import { assertStudioBg3dRenderEffectsUnsupported } from "./studio-bg3d-render-e
 import { hideStudioBg3dCaptureExcludedObjects, isStudioBg3dEyeHighlight } from "./studio-bg3d-capture-exclusion";
 import { isStudioMToonRasterMaterial } from "../mesh-materials/studio-mtoon-raster-scope";
 import type { StudioMToonMaterialBackend } from "../mesh-materials/studio-mtoon-runtime-identity";
+/** 전체 화면은 지원하지만 같은 결과의 분할을 보장할 수 없는 경우에만 쓴다. */
+export class StudioBg3dTiledSceneUnsupportedError extends Error {
+  override readonly name = "StudioBg3dTiledSceneUnsupportedError";
+}
+
 /** Viewport-dependent stochastic/custom shading is not silently treated as tile-invariant. */
 export function assertStudioBg3dTiledSceneAdmission(scene: THREE.Scene, backend: StudioMToonMaterialBackend = "webgl"): void {
   assertStudioBg3dRenderEffectsUnsupported(scene, "타일 출력");
   if (scene.overrideMaterial)
-    throw new Error(
+    throw new StudioBg3dTiledSceneUnsupportedError(
       "A scene-wide override material cannot be mixed with exact tiled export.",
     );
   const restore = hideStudioBg3dCaptureExcludedObjects(scene);
@@ -17,7 +22,7 @@ export function assertStudioBg3dTiledSceneAdmission(scene: THREE.Scene, backend:
         (object as THREE.Points).isPoints ||
         (object as THREE.Sprite).isSprite
       )
-        throw new Error(
+        throw new StudioBg3dTiledSceneUnsupportedError(
           "Screen-sized point/sprite primitives are not supported by exact tiled output.",
         );
       const materials = (object as THREE.Mesh).material;
@@ -36,7 +41,7 @@ export function assertStudioBg3dTiledSceneAdmission(scene: THREE.Scene, backend:
           material.type === "LineMaterial" ||
           (!mtoon && !highlight && ((material as THREE.ShaderMaterial).isShaderMaterial || material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile))
         ) {
-          throw new Error(
+          throw new StudioBg3dTiledSceneUnsupportedError(
             "Transmissive, custom, stochastic or viewport-dependent materials require a tile-compatible shader adapter before high-resolution output.",
           );
         }
@@ -53,7 +58,7 @@ export function assertStudioBg3dTiledSceneAdmission(scene: THREE.Scene, backend:
             "MeshNormalNodeMaterial",
           ].includes(node.type)
         ) {
-          throw new Error(
+          throw new StudioBg3dTiledSceneUnsupportedError(
             "This custom node material has not been verified for tiled output.",
           );
         }
@@ -67,7 +72,7 @@ export function assertStudioBg3dTiledSceneAdmission(scene: THREE.Scene, backend:
               value != null,
           )
         ) {
-          throw new Error(
+          throw new StudioBg3dTiledSceneUnsupportedError(
             "Custom material node expressions require an explicit tile-compatible adapter.",
           );
         }

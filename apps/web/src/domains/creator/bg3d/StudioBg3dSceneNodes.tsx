@@ -42,6 +42,7 @@ import {
   STUDIO_BG3D_FRAME_QUALITY_WARMUP_SAMPLES,
 } from "./studio-bg3d-frame-quality-governor";
 import { isBgObjectVisible } from "./studio-bg3d-object-ops";
+import { registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
 import {
   StudioBg3dPrimitiveGeometryPool,
   synchronizeStudioBg3dRootMatrix,
@@ -690,6 +691,7 @@ export function BgCustomModelInstanceBatch({
   sourceRoot,
   attachmentHash,
   instances,
+  framingObjectsRef,
   onSelect,
   onSurfacePick,
   onSurfacePreview,
@@ -700,6 +702,7 @@ export function BgCustomModelInstanceBatch({
   sourceRoot: THREE.Object3D;
   attachmentHash?: string;
   instances: readonly BgCustomModelInstance[];
+  framingObjectsRef: object;
   onSelect: (id: string, isMulti: boolean) => void;
   onSurfacePick: (id: string, event: ThreeEvent<MouseEvent>) => boolean;
   onSurfacePreview?: (event: ThreeEvent<PointerEvent>) => void;
@@ -733,13 +736,15 @@ export function BgCustomModelInstanceBatch({
       unavailable();
       return;
     }
+    const unregisterFraming = registerStudioStageFramingBatch(framingObjectsRef, result, currentInstances);
     setBatch(result);
     cloneStatus(instanceIds, "ready");
     return () => {
+      unregisterFraming();
       result.dispose();
       cloneStatus(instanceIds, "pending");
     };
-  }, [batchKey, sourceRoot, attachmentHash]);
+  }, [batchKey, sourceRoot, attachmentHash, framingObjectsRef]);
   if (!batch) return null;
   return (
     <group

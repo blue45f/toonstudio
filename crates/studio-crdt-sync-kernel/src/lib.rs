@@ -13,21 +13,29 @@
 mod state_digest;
 pub mod tsh1_wire;
 pub mod wasm_c_abi;
+mod zigzag_leb128;
 
-use state_digest::{compute_canonical_digest_fnv1a64, CachedDigest, StrokeOrderKey};
+use state_digest::{
+    compute_canonical_digest_fnv1a64, CachedDigest, StrokeOrderKey, StrokeOrderKeyLike,
+    StrokeOrderProbe,
+};
 
 pub use tsh1_wire::{
-    crc32_ieee_tsh1, derive_tsh1_stroke_id, encode_raw_tsh1_frame, encode_tshb_wire_batch,
-    encode_tsht_tombstone_wire, verify_and_decode_tshb_wire_batch,
-    verify_and_decode_tsht_tombstone_wire, verify_and_parse_tsh1_wire, Tsh1WireHeader,
-    TshbBatchEntryInput, TshbBatchEntryRef, TshtTombstoneRef, TSH1_CRC_BYTES, TSH1_HEADER_BYTES,
-    TSH1_MIN_FRAME_BYTES, TSH1_WIRE_MAGIC, TSH1_WIRE_VERSION, TSHB_ENTRY_HEADER_BYTES,
-    TSHB_HEADER_BYTES, TSHB_MIN_FRAME_BYTES, TSHB_WIRE_MAGIC, TSHB_WIRE_VERSION,
-    TSHT_HEADER_BYTES, TSHT_MIN_FRAME_BYTES, TSHT_WIRE_MAGIC, TSHT_WIRE_VERSION,
+    crc32_ieee_tsh1, decode_zigzag_leb128_i64, derive_tsh1_stroke_id, encode_raw_tsh1_frame,
+    encode_tsh1_samples_wire, encode_tshb_wire_batch, encode_tsht_tombstone_wire,
+    encode_zigzag_leb128_i64, validate_tshb_wire_batch_with, verify_and_decode_tsh1_samples_wire,
+    verify_and_decode_tshb_wire_batch, verify_and_decode_tsht_tombstone_wire,
+    verify_and_parse_tsh1_wire, zigzag_decode_u64, zigzag_encode_i64, Tsh1StrokeSample,
+    Tsh1WireHeader, TshbBatchEntryInput, TshbBatchEntryRef, TshtTombstoneRef, TSH1_CRC_BYTES,
+    TSH1_HEADER_BYTES, TSH1_MIN_FRAME_BYTES, TSH1_WIRE_MAGIC, TSH1_WIRE_VERSION,
+    TSHB_ENTRY_HEADER_BYTES, TSHB_HEADER_BYTES, TSHB_MIN_FRAME_BYTES, TSHB_WIRE_MAGIC,
+    TSHB_WIRE_VERSION, TSHT_HEADER_BYTES, TSHT_MIN_FRAME_BYTES, TSHT_WIRE_MAGIC,
+    TSHT_WIRE_VERSION,
 };
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::ops::Bound;
 
 /// 64-bit Hybrid Logical Clock 타임스탬프 (물리 시각 48-bit << 16 | 논리 카운터 16-bit).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -182,6 +190,10 @@ pub struct StudioCrdtDocument {
     elements: BTreeMap<String, CrdtElementOp>,
     stroke_chunks: BTreeMap<String, HlcStrokeChunkOp>,
     stroke_order: BTreeSet<StrokeOrderKey>,
+    live_element_count: usize,
+    tombstone_element_count: usize,
+    live_stroke_count: usize,
+    tombstone_stroke_count: usize,
     cached_digest: CachedDigest,
     /// `actor_id -> 해당 액터로부터 수신한 최대 packed HLC` (State Vector)
     state_vector: HashMap<u32, u64>,
@@ -203,6 +215,10 @@ impl StudioCrdtDocument {
             elements: BTreeMap::new(),
             stroke_chunks: BTreeMap::new(),
             stroke_order: BTreeSet::new(),
+            live_element_count: 0,
+            tombstone_element_count: 0,
+            live_stroke_count: 0,
+            tombstone_stroke_count: 0,
             cached_digest: CachedDigest::new(),
             state_vector: HashMap::new(),
             actor_permissions,
@@ -211,6 +227,26 @@ impl StudioCrdtDocument {
             local_stroke_undo_stack: Vec::new(),
             local_stroke_redo_stack: Vec::new(),
         }
+    }
+
+    #[inline]
+    pub const fn live_element_count(&self) -> usize {
+        self.live_element_count
+    }
+
+    #[inline]
+    pub const fn tombstone_element_count(&self) -> usize {
+        self.tombstone_element_count
+    }
+
+    #[inline]
+    pub const fn live_stroke_count(&self) -> usize {
+        self.live_stroke_count
+    }
+
+    #[inline]
+    pub const fn tombstone_stroke_count(&self) -> usize {
+        self.tombstone_stroke_count
     }
 
     pub fn set_actor_layer_mask(&mut self, actor_id: u32, allowed_mask: u8) {
@@ -255,7 +291,7 @@ impl StudioCrdtDocument {
             timestamp: ts,
             value: value.clone(),
         };
-        self.merge_single_op(op.clone())?;
+        self.merge_single_op_ref(&op);
 
         self.local_undo_stack.push(UndoEntry {
             element_id,
@@ -268,13 +304,12 @@ impl StudioCrdtDocument {
         Ok(op)
     }
 
-    /// 원격 동료 델타 배치 병합 — 로컬 Undo/Redo 스택을 절대 건드리지 않는다.
+    /// 원격 동료 델타 배치 병합 — 무할당 권한 사전 검증 후 원자적으로 반영하며 로컬 Undo/Redo 스택을 건드리지 않는다.
     pub fn apply_remote_delta_batch(
         &mut self,
         ops: &[CrdtElementOp],
         wall_ms: u64,
     ) -> Result<usize, String> {
-        let mut applied = 0_usize;
         for op in ops {
             if !self.is_authorized(op.timestamp.actor_id, op.layer_kind) {
                 return Err(format!(
@@ -282,28 +317,52 @@ impl StudioCrdtDocument {
                     op.timestamp.actor_id, op.layer_kind
                 ));
             }
+        }
+        let mut applied = 0_usize;
+        for op in ops {
             self.clock.observe_remote(op.timestamp, wall_ms);
-            if self.merge_single_op(op.clone())? {
+            if self.merge_single_op_ref(op) {
                 applied += 1;
             }
         }
         Ok(applied)
     }
 
-    fn merge_single_op(&mut self, op: CrdtElementOp) -> Result<bool, String> {
+    fn merge_single_op_ref(&mut self, op: &CrdtElementOp) -> bool {
         let sv_entry = self.state_vector.entry(op.timestamp.actor_id).or_insert(0);
         if op.timestamp.packed > *sv_entry {
             *sv_entry = op.timestamp.packed;
         }
 
-        if let Some(existing) = self.elements.get(&op.element_id) {
+        let new_is_live = op.value.is_some();
+        if let Some(existing) = self.elements.get_mut(&op.element_id) {
             if existing.timestamp >= op.timestamp {
-                return Ok(false);
+                return false;
             }
+            let old_is_live = existing.value.is_some();
+            if old_is_live != new_is_live {
+                if new_is_live {
+                    self.tombstone_element_count -= 1;
+                    self.live_element_count += 1;
+                } else {
+                    self.live_element_count -= 1;
+                    self.tombstone_element_count += 1;
+                }
+            }
+            existing.cut_id.clone_from(&op.cut_id);
+            existing.layer_kind = op.layer_kind;
+            existing.timestamp = op.timestamp;
+            existing.value.clone_from(&op.value);
+        } else {
+            if new_is_live {
+                self.live_element_count += 1;
+            } else {
+                self.tombstone_element_count += 1;
+            }
+            self.elements.insert(op.element_id.clone(), op.clone());
         }
-        self.elements.insert(op.element_id.clone(), op);
         self.cached_digest.invalidate();
-        Ok(true)
+        true
     }
 
     /// `pointerup` 시 확정된 불변 HLC `ZigZag-LEB128` 브러시 스트로크 청크를 로컬 커밋한다 (`LOCAL_USER_ORIGIN`).
@@ -335,7 +394,7 @@ impl StudioCrdtDocument {
             mutation_hlc: ts,
             payload_leb128: Some(payload_leb128.clone()),
         };
-        self.merge_single_stroke_op(op.clone());
+        self.merge_single_stroke_op_ref(&op);
         self.local_stroke_undo_stack.push(StrokeUndoEntry {
             stroke_id,
             material_domain_id,
@@ -349,13 +408,12 @@ impl StudioCrdtDocument {
         Ok(op)
     }
 
-    /// 원격 피어의 HLC 스트로크 청크 배치를 역순·중복에 무관하게 결정론적으로 병합한다.
+    /// 원격 피어의 HLC 스트로크 청크 배치를 무할당 사전 검증 후 역순·중복에 무관하게 병합한다.
     pub fn apply_remote_stroke_batch(
         &mut self,
         ops: &[HlcStrokeChunkOp],
         wall_ms: u64,
     ) -> Result<usize, String> {
-        let mut applied = 0usize;
         for op in ops {
             if !self.is_authorized(op.mutation_hlc.actor_id, op.layer_kind) {
                 return Err(format!(
@@ -363,15 +421,26 @@ impl StudioCrdtDocument {
                     op.mutation_hlc.actor_id, op.layer_kind
                 ));
             }
-            self.clock.observe_remote(op.mutation_hlc, wall_ms);
-            if self.merge_single_stroke_op(op.clone()) {
+        }
+        let mut applied = 0usize;
+        for op in ops {
+            if self.apply_verified_remote_stroke_op(op, wall_ms) {
                 applied += 1;
             }
         }
         Ok(applied)
     }
 
-    fn merge_single_stroke_op(&mut self, op: HlcStrokeChunkOp) -> bool {
+    pub(crate) fn apply_verified_remote_stroke_op(
+        &mut self,
+        op: &HlcStrokeChunkOp,
+        wall_ms: u64,
+    ) -> bool {
+        self.clock.observe_remote(op.mutation_hlc, wall_ms);
+        self.merge_single_stroke_op_ref(op)
+    }
+
+    fn merge_single_stroke_op_ref(&mut self, op: &HlcStrokeChunkOp) -> bool {
         let sv_entry = self
             .state_vector
             .entry(op.mutation_hlc.actor_id)
@@ -379,20 +448,54 @@ impl StudioCrdtDocument {
         if op.mutation_hlc.packed > *sv_entry {
             *sv_entry = op.mutation_hlc.packed;
         }
-        if let Some(existing) = self.stroke_chunks.get(&op.stroke_id) {
+        let new_is_live = op.payload_leb128.is_some();
+        if let Some(existing) = self.stroke_chunks.get_mut(&op.stroke_id) {
             if existing.mutation_hlc >= op.mutation_hlc {
                 return false;
             }
-            let old_key = StrokeOrderKey::from_op(existing);
-            let new_key = StrokeOrderKey::from_op(&op);
-            if old_key != new_key {
-                self.stroke_order.remove(&old_key);
-                self.stroke_order.insert(new_key);
+            let old_is_live = existing.payload_leb128.is_some();
+            if old_is_live != new_is_live {
+                if new_is_live {
+                    self.tombstone_stroke_count -= 1;
+                    self.live_stroke_count += 1;
+                } else {
+                    self.live_stroke_count -= 1;
+                    self.tombstone_stroke_count += 1;
+                }
             }
+            let order_changed = existing.material_domain_id != op.material_domain_id
+                || existing.fencing_epoch != op.fencing_epoch
+                || existing.creation_hlc != op.creation_hlc;
+            if order_changed {
+                let old_probe = StrokeOrderProbe {
+                    material_domain_id: existing.material_domain_id.as_str(),
+                    fencing_epoch: existing.fencing_epoch,
+                    creation_hlc: existing.creation_hlc,
+                    stroke_id: existing.stroke_id.as_str(),
+                };
+                self.stroke_order
+                    .remove(&old_probe as &dyn StrokeOrderKeyLike);
+                self.stroke_order.insert(StrokeOrderKey::from_op(op));
+            }
+            if existing.material_domain_id != op.material_domain_id {
+                existing
+                    .material_domain_id
+                    .clone_from(&op.material_domain_id);
+            }
+            existing.layer_kind = op.layer_kind;
+            existing.fencing_epoch = op.fencing_epoch;
+            existing.creation_hlc = op.creation_hlc;
+            existing.mutation_hlc = op.mutation_hlc;
+            existing.payload_leb128.clone_from(&op.payload_leb128);
         } else {
-            self.stroke_order.insert(StrokeOrderKey::from_op(&op));
+            if new_is_live {
+                self.live_stroke_count += 1;
+            } else {
+                self.tombstone_stroke_count += 1;
+            }
+            self.stroke_order.insert(StrokeOrderKey::from_op(op));
+            self.stroke_chunks.insert(op.stroke_id.clone(), op.clone());
         }
-        self.stroke_chunks.insert(op.stroke_id.clone(), op);
         self.cached_digest.invalidate();
         true
     }
@@ -410,7 +513,7 @@ impl StudioCrdtDocument {
             mutation_hlc: ts,
             payload_leb128: entry.previous_payload.clone(),
         };
-        self.merge_single_stroke_op(op.clone());
+        self.merge_single_stroke_op_ref(&op);
         self.local_stroke_redo_stack.push(entry);
         Some(op)
     }
@@ -428,25 +531,35 @@ impl StudioCrdtDocument {
             mutation_hlc: ts,
             payload_leb128: entry.applied_payload.clone(),
         };
-        self.merge_single_stroke_op(op.clone());
+        self.merge_single_stroke_op_ref(&op);
         self.local_stroke_undo_stack.push(entry);
         Some(op)
     }
 
     /// 지정 `MaterialDomain` 내 활성 획들을 `(fencing_epoch, creation_hlc, stroke_id)` 정본 직렬 순서로 반환한다 (`D07`/`T26`).
     pub fn ordered_material_domain_strokes(&self, material_domain_id: &str) -> Vec<&HlcStrokeChunkOp> {
-        let mut list: Vec<&HlcStrokeChunkOp> = self
-            .stroke_chunks
-            .values()
-            .filter(|op| op.material_domain_id == material_domain_id && op.payload_leb128.is_some())
-            .collect();
-        list.sort_by(|a, b| {
-            a.fencing_epoch
-                .cmp(&b.fencing_epoch)
-                .then_with(|| a.creation_hlc.cmp(&b.creation_hlc))
-                .then_with(|| a.stroke_id.cmp(&b.stroke_id))
-        });
-        list
+        if self.live_stroke_count == 0 {
+            return Vec::new();
+        }
+        let start = StrokeOrderProbe {
+            material_domain_id,
+            fencing_epoch: 0,
+            creation_hlc: HlcTimestamp {
+                packed: 0,
+                actor_id: 0,
+            },
+            stroke_id: "",
+        };
+        let start_ref: &dyn StrokeOrderKeyLike = &start;
+        self.stroke_order
+            .range::<dyn StrokeOrderKeyLike, _>((Bound::Included(start_ref), Bound::Unbounded))
+            .take_while(|k| k.material_domain_id == material_domain_id)
+            .filter_map(|k| {
+                self.stroke_chunks
+                    .get(&k.stroke_id)
+                    .filter(|op| op.payload_leb128.is_some())
+            })
+            .collect()
     }
 
     /// 문서 전체의 요소 + HLC 스트로크 원장에 대한 결정론적 64비트 FNV-1a 상태 다이제스트를 산출한다 (`NFR-SYNC`).
@@ -472,7 +585,7 @@ impl StudioCrdtDocument {
             timestamp: ts,
             value: entry.previous_value.clone(),
         };
-        let _ = self.merge_single_op(op.clone());
+        let _ = self.merge_single_op_ref(&op);
         self.local_redo_stack.push(entry);
         Some(op)
     }
@@ -488,24 +601,27 @@ impl StudioCrdtDocument {
             timestamp: ts,
             value: entry.applied_value.clone(),
         };
-        let _ = self.merge_single_op(op.clone());
+        let _ = self.merge_single_op_ref(&op);
         self.local_undo_stack.push(entry);
         Some(op)
     }
 
     /// 상대 피어의 State Vector 이후에 발생한 차분 델타만 추출한다 (네트워크 대역폭 최소화).
     pub fn encode_delta_since(&self, peer_state_vector: &HashMap<u32, u64>) -> Vec<CrdtElementOp> {
-        self.elements
-            .values()
-            .filter(|op| {
-                let seen = peer_state_vector
-                    .get(&op.timestamp.actor_id)
-                    .copied()
-                    .unwrap_or(0);
-                op.timestamp.packed > seen
-            })
-            .cloned()
-            .collect()
+        let mut out = Vec::new();
+        if peer_state_vector.is_empty() {
+            out.reserve(self.elements.len());
+        }
+        for op in self.elements.values() {
+            let seen = peer_state_vector
+                .get(&op.timestamp.actor_id)
+                .copied()
+                .unwrap_or(0);
+            if op.timestamp.packed > seen {
+                out.push(op.clone());
+            }
+        }
+        out
     }
 
     pub fn state_vector(&self) -> &HashMap<u32, u64> {
@@ -520,11 +636,15 @@ impl StudioCrdtDocument {
 
     /// 기준 물리 시각 이전의 삭제 툼스톤을 메모리에서 회수한다.
     pub fn compact_tombstones_before(&mut self, cutoff_physical_ms: u64) -> usize {
+        if self.tombstone_element_count == 0 {
+            return 0;
+        }
         let before = self.elements.len();
         self.elements
             .retain(|_, op| op.value.is_some() || op.timestamp.physical_ms() >= cutoff_physical_ms);
         let removed = before - self.elements.len();
         if removed > 0 {
+            self.tombstone_element_count -= removed;
             self.cached_digest.invalidate();
         }
         removed

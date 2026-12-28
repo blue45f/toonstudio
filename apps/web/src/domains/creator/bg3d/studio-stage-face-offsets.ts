@@ -101,8 +101,7 @@ export function prepareStageFaceOffsets(root: Object3D, verifiedHash: string): v
     && !("isInterleavedBufferAttribute" in color) && color.array instanceof Uint8Array ? color.array : null;
   const frame = bindFrame(mesh);
   if (!frame) return;
-  const withBrows = source.fit.brow[7] > 0 || source.fit.brow[8] > 0;
-  const offsets = STAGE_FACE_CHANNELS.slice(0, withBrows ? 4 : 2).map(name => {
+  const offsets = STAGE_FACE_CHANNELS.slice(0, source.hasBrows ? 4 : 2).map(name => {
     const attr = new BufferAttribute(new Float32Array(source.vertices * 3), 3);
     attr.name = name;
     return attr;
@@ -127,9 +126,9 @@ export function prepareStageFaceOffsets(root: Object3D, verifiedHash: string): v
       if (rgba && source.fit.lipShade) shadeLipSeam(at, source.fit, blend * source.fit.lipShade, rgba, i);
       lips += 1;
     }
-    if (withBrows && liftBrows(at, source.fit, blend, delta)) { store(i, 2); brows += 1; }
+    if (source.hasBrows && liftBrows(at, source.fit, blend, delta)) { store(i, 2); brows += 1; }
   }
-  if (!lips || (withBrows && !brows)) return;
+  if (!lips || (source.hasBrows && !brows)) return;
   if (rgba) color.needsUpdate = true;
   mesh.geometry.morphTargetsRelative = true;
   mesh.geometry.morphAttributes.position = offsets;

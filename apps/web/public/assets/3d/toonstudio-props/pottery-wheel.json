@@ -1,0 +1,226 @@
+{
+  "title": "Mini Electric Pottery Wheel",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/1a1f3adf-5c56-4102-a36b-8186aef17a3d",
+  "changes": "본체 외피를 다시 구성하고 내부 조각을 정리했다. 회전판과 축, 동심원 홈을 재구성하고 축척·법선·정점 색상·재질·UV와 1024px 음영 지도를 조정했다.",
+  "checkedAt": "2026-12-26T11:19:14.473Z",
+  "checks": {
+    "Blender": {
+      "objects": [
+        {
+          "name": "Pottery wheel",
+          "vertices": 76986,
+          "edges": 216197,
+          "triangles": 139576,
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "uv_layers": 1,
+          "materials": [
+            "Celadon enamel and ivory splash pan",
+            "Machined aluminum"
+          ]
+        }
+      ],
+      "mesh_objects": 1,
+      "raw_vertices": 76986,
+      "welded_vertices": 69792,
+      "vertices_merged": 7194,
+      "triangles": 139576,
+      "raw_loose_vertices": 0,
+      "loose_edges": 0,
+      "blender_bounds_m": [
+        [
+          -0.22881628572940826,
+          -0.24875085055828094,
+          0
+        ],
+        [
+          0.22894689440727234,
+          0.24919845163822174,
+          0.27000001072883606
+        ]
+      ],
+      "blender_dimensions_xyz_m": [
+        0.4577631801366806,
+        0.4979493021965027,
+        0.27000001072883606
+      ],
+      "gltf_dimensions_xyz_m": [
+        0.4577631801366806,
+        0.27000001072883606,
+        0.4979493021965027
+      ],
+      "blender_floor_z_m": 0,
+      "gltf_floor_y_m": 0,
+      "grounded_within_1e_5_m": true,
+      "weld_rule": "월드 좌표가 정확히 일치하는 정점만 검사 중에 병합",
+      "zero_area_faces": 0,
+      "positive_area_below_1e_14_m2": 0,
+      "surface_area_m2": 1.3216954536988976,
+      "signed_volume_m3_if_closed": 0.029867042969149844,
+      "welded_loose_vertices": 0,
+      "surface_edges": 209364,
+      "boundary_edges": 0,
+      "more_than_two_faces_edges": 0,
+      "non_manifold_surface_edges": 0,
+      "same_winding_edges": 0,
+      "zero_length_surface_edges": 0,
+      "components_with_faces": 2,
+      "largest_components_faces": [
+        115000,
+        24576
+      ],
+      "connected_components_including_loose": 2,
+      "disconnected_fan_vertices_with_closed_edges": 0,
+      "non_manifold_vertices_including_loose": 0,
+      "non_manifold_edges_including_loose": 0,
+      "source": "pottery-wheel.glb",
+      "sha256": "567fc5ae83dc08aaa7ccfec124db03289fe785f4fe819f59f7db5e2888a96cc2",
+      "bytes": 4055152,
+      "blender": "5.3.0",
+      "meter_scale": 1
+    },
+    "Khronos glTF Validator": {
+      "uri": "pottery-wheel.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-26T11:06:09.877Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 0,
+        "numHints": 0,
+        "messages": [],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "VARCO 3D / local mesh cleanup",
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 4052296
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 1024,
+              "height": 1024,
+              "format": "rgb",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 2,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 2,
+        "totalVertexCount": 76986,
+        "totalTriangleCount": 139576,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 4
+      }
+    },
+    "Three.js": {
+      "revision": 187,
+      "triangles": 139576,
+      "drawCalls": 2,
+      "glError": 0,
+      "minY": 0,
+      "views": [
+        "front oblique",
+        "rear",
+        "top",
+        "underside"
+      ]
+    },
+    "glbforge desktop-hero": {
+      "score": 100,
+      "passed": true,
+      "profile": "desktop-hero",
+      "fileBytes": 4055152,
+      "triangles": 139576,
+      "vertices": 76986,
+      "drawCalls": 2,
+      "materials": 2,
+      "textures": [
+        {
+          "name": "Ambient occlusion",
+          "size": "1024x1024",
+          "mime": "image/png",
+          "bytes": 443342,
+          "hasAlpha": false,
+          "vramBytes": 5578424
+        }
+      ],
+      "textureBytesTotal": 443342,
+      "textureVramTotal": 5578424,
+      "bounds": [
+        0.4577631801366806,
+        0.27000001072883606,
+        0.4979493021965027
+      ],
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 7194,
+        "redundantVertices": 0,
+        "uniquePositions": 69792
+      },
+      "findings": []
+    },
+    "glbforge mobile-hero": {
+      "score": 100,
+      "passed": true,
+      "profile": "mobile-hero",
+      "fileBytes": 4055152,
+      "triangles": 139576,
+      "vertices": 76986,
+      "drawCalls": 2,
+      "materials": 2,
+      "textures": [
+        {
+          "name": "Ambient occlusion",
+          "size": "1024x1024",
+          "mime": "image/png",
+          "bytes": 443342,
+          "hasAlpha": false,
+          "vramBytes": 5578424
+        }
+      ],
+      "textureBytesTotal": 443342,
+      "textureVramTotal": 5578424,
+      "bounds": [
+        0.4577631801366806,
+        0.27000001072883606,
+        0.4979493021965027
+      ],
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 7194,
+        "redundantVertices": 0,
+        "uniquePositions": 69792
+      },
+      "findings": []
+    }
+  }
+}

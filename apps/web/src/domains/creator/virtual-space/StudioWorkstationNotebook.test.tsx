@@ -149,3 +149,44 @@ it("효과음·스탬프 탭은 가짜 3D 턴테이블 UI를 제거하고 44px �
     Object.defineProperty(window, "AudioContext", { configurable: true, writable: true, value: originalAudioContext });
   }
 });
+
+it("Portal 캔버스 마운트 직후 추가 상호작용 없이 초기 미리보기를 그린다", async () => {
+  const fillRect = vi.fn();
+  const clearRect = vi.fn();
+  const strokeRect = vi.fn();
+  const fillText = vi.fn();
+  const gradient = { addColorStop: vi.fn() };
+  const fakeCtx = {
+    clearRect,
+    fillRect,
+    strokeRect,
+    fillText,
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    quadraticCurveTo: vi.fn(),
+    arc: vi.fn(),
+    roundRect: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    createLinearGradient: vi.fn(() => gradient),
+    createRadialGradient: vi.fn(() => gradient),
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "round",
+    lineJoin: "round",
+    font: "",
+  } as unknown as CanvasRenderingContext2D;
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => fakeCtx) as unknown as typeof HTMLCanvasElement.prototype.getContext);
+
+  render(surface());
+  await saved();
+
+  await waitFor(() => {
+    expect(screen.getByTestId("workstation-redline-canvas")).toBeTruthy();
+    expect(clearRect).toHaveBeenCalled();
+    expect(fillRect).toHaveBeenCalled();
+    expect(fillText).toHaveBeenCalled();
+  });
+});

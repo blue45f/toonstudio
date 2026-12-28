@@ -310,7 +310,7 @@ describe("Studio canvas viewport module boundary", () => {
     const overlayLoaders = moduleShape("./studio-canvas-overlay-loaders.ts");
     expect(overlays.runtimeImports).toContain("./studio-canvas-overlay-loaders");
     expect(overlayLoaders.runtimeImports).toEqual(["react", "@/shared/lib/lazy-retry"]);
-    expect(overlayLoaders.dynamicImports).toEqual([offscreenLayer, "./StudioPrintFrameLayer"]);
+    expect(overlayLoaders.dynamicImports).toEqual([offscreenLayer, "./StudioPrintFrameLayer", "./StudioCanvasStatusRail"]);
     // The legacy facade re-exports print frames; it must not declare the same export again.
     const legacyRegistry = moduleShape("../studio-page-lazy-ui.ts");
     expect(legacyRegistry.topLevelDeclarations.has("StudioPrintFrameLayer")).toBe(false);

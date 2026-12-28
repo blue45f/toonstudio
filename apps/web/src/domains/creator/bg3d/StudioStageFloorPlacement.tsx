@@ -139,7 +139,8 @@ export function StudioStageFloorPlacement({ h, busy, viewport }: Props) {
   return (
     <>
       <button ref={button} type="button" disabled={movement.disabled} aria-pressed={active}
-        className={"flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg hover:bg-raised aria-pressed:bg-accent-soft disabled:opacity-60 " + STUDIO_FOCUS_RING}
+        className={"flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-accent bg-accent-soft px-2 text-sm font-semibold text-fg "
+          + "hover:bg-raised aria-pressed:bg-accent aria-pressed:text-on-accent disabled:opacity-60 " + STUDIO_FOCUS_RING}
         onClick={() => {
           if (active) return close();
           if (selectedFloorActor(h)?.scope !== subject.scope) return;
@@ -147,7 +148,7 @@ export function StudioStageFloorPlacement({ h, busy, viewport }: Props) {
           viewport.onOpen?.();
           setSession(subject.scope);
         }}>
-        <MapPin size={17} aria-hidden />{bt("화면에서 발 위치 찍기", "Place feet in view")}
+        <MapPin size={17} aria-hidden className="shrink-0" />{bt("화면에서 발 위치 찍기", "Place feet in view")}
       </button>
       {notice?.scope === subject.scope && <p role="status" className="text-xs text-fg [word-break:keep-all]">{notice.text}</p>}
       {movement.message && !movement.disabled && <p role="status" className="text-xs text-fg">{movement.message}</p>}

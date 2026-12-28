@@ -117,7 +117,7 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, 
   readonly applyTwoPointPerspective?: () => void;
   readonly resetTwoPointPerspective?: () => void;
   readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
-  readonly viewportApiRef?: { readonly current: Pick<BgViewportApi, "readFramingState"> | null };
+  readonly viewportApiRef?: { readonly current: (Pick<BgViewportApi, "readFramingState"> & Partial<Pick<BgViewportApi, "readView">>) | null };
   readonly updateCameraLens?: (updater: (prev: StageCameraLensState) => StageCameraLensState, exportAspectRatio?: number | null) => boolean | void;
   readonly captureCurrentShot?: () => void;
   readonly applyCameraPreset?: (presetId: string) => void;

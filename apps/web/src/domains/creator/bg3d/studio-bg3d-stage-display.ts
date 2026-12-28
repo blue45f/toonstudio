@@ -55,3 +55,12 @@ export function stageDisplayDpr(h: View, simplified: boolean, software = false):
   const dpr = Math.floor(Math.min(2, profile.dprMax, scale) * 4) / 4;
   return dpr > normal ? dpr : normal;
 }
+
+/** 분할·몰입 화면 및 촬영용 렌즈와 무관한 편집 화면에서만 배우의 가는 선을 보완한다. */
+export function canShowStageStillInk(
+  h: Pick<StudioBg3dEditorHostBag, "bg3dFrameLoop" | "effectiveIsQuadView" | "immersiveSceneActive"
+    | "lineArtPreview" | "isCapturing" | "isBatchRenderingShots" | "isTransforming" | "placementActive" | "isRestoringScene">,
+): boolean {
+  return h.bg3dFrameLoop === "demand" && !h.effectiveIsQuadView && !h.immersiveSceneActive && !h.lineArtPreview
+    && !h.isCapturing && !h.isBatchRenderingShots && !h.isTransforming && !h.placementActive && !h.isRestoringScene;
+}

@@ -1,22 +1,32 @@
-import { ChevronDown, Download, FilePlus2, PanelTopOpen, Trash2, Compass } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, FilePlus2, Trash2 } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import {
   buildStudioStoryAdaptationPlan,
+  resizeAdaptationPlan,
   buildWriterRoomFromStoryAdaptation,
   createStudioStoryDevelopmentDocument,
   storyDevelopmentStorageKey,
   type StudioStoryChapter,
   type StudioStoryDevelopmentDocument,
 } from "../planning/story-adaptation";
+import { previewStoryPanelCount } from "../planning/story-panel-count";
+import { canLinkPanel, chapterPanelPosition, panelSourceForChapter } from "../planning/story-panel-source";
+import { StudioCurrentPanelCount, StudioStoryPanelCount } from "../planning/StudioStoryPanelCount";
+import { nextChapterNumber, type StoryDraft } from "../planning/story-continuation";
 import { serializeStudioWriterRoomDocument } from "../studio-writer-room";
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import { formatNumber } from "@/shared/lib/format";
+import { insertStudioPanels, replanStudioChapter, updateStudioStoryPlan } from "./studio-story-plan-update";
+import { StudioChapterPanelLink } from "./StudioChapterPanelLink";
+import { StudioScriptPlanActions, type ScriptPlanAction } from "./StudioScriptPlanActions";
 
+const NextEpisodeDraft = lazy(() => import("../planning/StudioNextEpisodeDraft").then(module => ({ default: module.StudioNextEpisodeDraft })));
 const SceneOutline = lazy(() => import("../planning/StudioStorySceneOutline").then(module => ({ default: module.StudioStorySceneOutline })));
 const MoodboardExcerpt = lazy(() => import("../planning/StudioMoodboardScriptExcerpt").then(module => ({ default: module.StudioMoodboardScriptExcerpt })));
 
@@ -26,52 +36,52 @@ const FIELD =
 function normalizeStored(value: unknown): StudioStoryDevelopmentDocument | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Partial<StudioStoryDevelopmentDocument>;
-  if (candidate.version !== 1 || !Array.isArray(candidate.chapters)) return null;
+  if (candidate.version !== 1 || !Array.isArray(candidate.chapters) || candidate.chapters.length > 100) return null;
+  if ((candidate.title !== undefined && (typeof candidate.title !== "string" || candidate.title.length > 240))
+    || (candidate.logline !== undefined && (typeof candidate.logline !== "string" || candidate.logline.length > 1_000))
+    || (candidate.synopsis !== undefined && (typeof candidate.synopsis !== "string" || candidate.synopsis.length > 12_000))) return null;
   const chapters: StudioStoryChapter[] = candidate.chapters
-    .slice(0, 100)
     .filter((item): item is StudioStoryChapter => Boolean(
       item
-      && typeof item.id === "string"
-      && typeof item.title === "string"
-      && typeof item.body === "string"
+      && typeof item.id === "string" && item.id.length > 0 && item.id.length <= 120
+      && (item.episodeId === undefined || typeof item.episodeId === "string")
+      && typeof item.title === "string" && item.title.length <= 240
+      && typeof item.body === "string" && item.body.length <= 120_000
       && ["draft", "review", "locked"].includes(item.status),
-    ))
-    .map((item) => ({
-      id: item.id.slice(0, 120),
-      title: item.title.slice(0, 240),
-      body: item.body.slice(0, 120_000),
-      status: item.status,
-    }));
-  if (chapters.length === 0) return null;
+    ));
+  if (chapters.length === 0 || chapters.length !== candidate.chapters.length
+    || new Set(chapters.map(chapter => chapter.id)).size !== chapters.length) return null;
   return {
     version: 1,
     sourceKind: ["web-novel", "webtoon-script", "original"].includes(candidate.sourceKind ?? "")
       ? candidate.sourceKind as StudioStoryDevelopmentDocument["sourceKind"]
       : "web-novel",
-    title: String(candidate.title ?? "").slice(0, 240),
-    logline: String(candidate.logline ?? "").slice(0, 1_000),
-    synopsis: String(candidate.synopsis ?? "").slice(0, 12_000),
+    title: candidate.title ?? "",
+    logline: candidate.logline ?? "",
+    synopsis: candidate.synopsis ?? "",
     chapters,
+    lastEditedChapterId: chapters.find(item => item.id === candidate.lastEditedChapterId)?.id,
     updatedAt: typeof candidate.updatedAt === "string" ? candidate.updatedAt : new Date().toISOString(),
   };
 }
 
-function loadDevelopment(projectId: string): StudioStoryDevelopmentDocument {
-  if (typeof window === "undefined") return createStudioStoryDevelopmentDocument();
+function loadDevelopment(projectId: string) {
   try {
     const raw = window.localStorage.getItem(storyDevelopmentStorageKey(projectId));
-    return raw ? normalizeStored(JSON.parse(raw)) ?? createStudioStoryDevelopmentDocument() : createStudioStoryDevelopmentDocument();
-  } catch {
-    return createStudioStoryDevelopmentDocument();
-  }
+    if (raw === null) return { development: createStudioStoryDevelopmentDocument(), raw };
+    const development = normalizeStored(JSON.parse(raw));
+    if (development) return { development, raw };
+  } catch { /* 저장본을 읽지 못해도 화면에서 대본을 쓸 수 있게 둔다. */ }
+  return { development: createStudioStoryDevelopmentDocument(), raw: undefined };
 }
 
 function currentStoryChapter(projectId: string, development: StudioStoryDevelopmentDocument) {
-  const first = development.chapters[0]?.id ?? "";
+  // 회차를 읽기만 한 탭의 선택은 다른 창에서 이어 쓸 대본을 바꾸지 않는다.
+  const resume = development.lastEditedChapterId ?? development.chapters[0]?.id ?? "";
   try {
     const saved = window.sessionStorage.getItem(storyDevelopmentStorageKey(projectId) + ":chapter");
-    return development.chapters.find(chapter => chapter.id === saved)?.id ?? first;
-  } catch { return first; }
+    return development.chapters.find(chapter => chapter.id === saved)?.id ?? resume;
+  } catch { return resume; }
 }
 
 function downloadText(filename: string, text: string, type = "application/json") {
@@ -114,120 +124,217 @@ function adaptationWarningText(warning: string, bt: (ko: string, en: string) => 
   }
 }
 
-export function StudioStoryDevelopmentPanel({
-  projectId,
-  onApplyBeats,
-  focused = false,
-  currentPanelCount = 0,
-}: {
+export interface ChapterPanelTarget {
+  readonly chapter: StudioStoryChapter;
+  readonly titles: ReadonlyMap<string, string>;
+  readonly addPanel: (beat: Omit<StudioStoryBeat, "order">) => boolean;
+}
+
+interface StoryDevelopmentProps {
   readonly projectId: string;
   readonly focused?: boolean;
   readonly currentPanelCount?: number;
-  readonly onApplyBeats: (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => void;
-}) {
+  readonly currentBeats?: readonly StudioStoryBeat[];
+  readonly children?: (target: ChapterPanelTarget) => ReactNode;
+  readonly onApplyBeats: (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => boolean | void;
+}
+
+export function StudioStoryDevelopmentPanel(props: StoryDevelopmentProps) {
+  return <ProjectScript key={props.projectId} {...props} />;
+}
+
+function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats, currentPanelCount = currentBeats?.length ?? 0, children }: StoryDevelopmentProps) {
   const bt = useBilingual("StudioStoryDevelopmentPanel");
-  const [development, setDevelopment] = useState(() => loadDevelopment(projectId));
-  const [loadedProjectId, setLoadedProjectId] = useState(projectId);
+  const [initial] = useState(() => loadDevelopment(projectId));
+  const [development, setDevelopment] = useState(initial.development);
+  const lastStored = useRef(initial.raw);
+  const ko = useI18n(state => state.lang).startsWith("ko");
+  const [adjusting, setAdjusting] = useState(false);
+  const [analysisCount, setAnalysisCount] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const [chapterNotice, setChapterNotice] = useState("");
   const scriptRef = useRef<HTMLTextAreaElement>(null);
+  const scriptCountRef = useRef<HTMLInputElement>(null);
   const [selectedChapterId, setSelectedChapterId] = useState(() => currentStoryChapter(projectId, development));
   const [notice, setNotice] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"saving" | "saved" | "failed">("saving");
-  const [saveRetry, setSaveRetry] = useState(0);
-  const [confirmingReplace, setConfirmingReplace] = useState(false);
+  const [pending, setPending] = useState<ScriptPlanAction | null>(null);
+  const [removing, setRemoving] = useState<StudioStoryChapter | null>(null);
+  const [replan, setReplan] = useState<{ before: readonly StudioStoryBeat[]; after: readonly StudioStoryBeat[] } | null>(null);
+  const [planRevision, setPlanRevision] = useState(0);
 
-  useEffect(() => {
-    const next = loadDevelopment(projectId);
-    setDevelopment(next);
-    setLoadedProjectId(projectId);
-    setSelectedChapterId(currentStoryChapter(projectId, next));
-    setSaveState("saving");
-    setConfirmingReplace(false);
-  }, [projectId]);
-
-  useEffect(() => {
-    // Never write the previous project state during the scope-change render.
-    if (loadedProjectId !== projectId || typeof window === "undefined") return;
+  // 새 회차는 저장이 성공한 뒤에만 선택한다. 다른 탭에서 바뀐 대본은 덮어쓰지 않는다.
+  const persist = useCallback((document: StudioStoryDevelopmentDocument) => {
     try {
-      window.localStorage.setItem(storyDevelopmentStorageKey(projectId), JSON.stringify(development));
-      setSaveState("saved");
-    } catch {
-      setSaveState("failed");
-    }
-  }, [development, projectId, loadedProjectId, saveRetry]);
+      if (window.localStorage.getItem(storyDevelopmentStorageKey(projectId)) !== lastStored.current) return false;
+      const raw = document === initial.development && initial.raw ? initial.raw : JSON.stringify(document);
+      window.localStorage.setItem(storyDevelopmentStorageKey(projectId), raw);
+      lastStored.current = raw;
+      return true;
+    } catch { return false; }
+  }, [initial, projectId]);
+  useEffect(() => {
+    if (saveState === "saving") setSaveState(persist(development) ? "saved" : "failed");
+  }, [development, persist, saveState]);
 
   const chapter = development.chapters.find((item) => item.id === selectedChapterId)
-    ?? development.chapters[0]!;
+    ?? development.chapters[0];
   const selectedCards = typeof window === "undefined" ? [] : new URLSearchParams(window.location.search).getAll("boardCard");
-  const plan = useMemo(() => buildStudioStoryAdaptationPlan(chapter.body), [chapter.body]);
+  const rawPlan = useMemo(() => buildStudioStoryAdaptationPlan(chapter?.body ?? ""), [chapter?.body]);
+  const target = analysisCount ?? String(rawPlan.beats.length);
+  const preview = useMemo(() => previewStoryPanelCount(rawPlan.beats, Number(target), ko), [rawPlan, target, ko]);
+  const plan = useMemo(() => preview && preview.beats.length !== rawPlan.beats.length
+    ? resizeAdaptationPlan(rawPlan, preview) : rawPlan, [preview, rawPlan]);
+  if (!chapter) return null;
+  // 작품 전체에 추가한 컷을 첫 회차로 간주하면 조절·재분할 대상과 화면에 표시한 개수가 달라진다.
+  const chapterCount = currentBeats?.filter(beat => beat.sourceChapterId === chapter.id).length ?? 0;
+  const unplanned = currentBeats !== undefined && chapterCount === 0;
+  const preferAppend = unplanned && currentPanelCount > 0;
+  const insertAt = currentBeats ? chapterPanelPosition(currentBeats, development.chapters, chapter.id) : currentPanelCount;
+  const beforePanel = insertAt < currentPanelCount ? insertAt + 1 : null;
+  const titles = new Map(development.chapters.map((item, index) => [item.id, item.title.trim() || bt(`${index + 1}화`, `Chapter ${index + 1}`)]));
+  const available = currentBeats?.flatMap((beat, index) => canLinkPanel(beat, chapter, titles) ? [index] : []) ?? [];
+  const openScriptCount = () => {
+    const input = scriptCountRef.current;
+    if (!input) return;
+    const details = input.closest("details");
+    if (details) details.open = true;
+    setPending(null);
+    setAdjusting(false);
+    input.focus({ preventScroll: true });
+    input.scrollIntoView?.({ block: "center" });
+  };
+  const nextNumber = nextChapterNumber(development.chapters);
 
   const patchDevelopment = (patch: Partial<StudioStoryDevelopmentDocument>) => {
     setSaveState("saving");
-    setConfirmingReplace(false);
+    setPending(null);
     setDevelopment((current) => ({ ...current, ...patch, updatedAt: new Date().toISOString() }));
     setNotice(null);
   };
   const patchChapter = (patch: Partial<StudioStoryChapter>) => {
+    if (patch.body !== undefined) setAnalysisCount(null);
+    setChapterNotice("");
     setSaveState("saving");
-    setConfirmingReplace(false);
+    setPending(null);
     setDevelopment((current) => ({
       ...current,
       chapters: current.chapters.map((item) => item.id === chapter.id ? { ...item, ...patch } : item),
+      lastEditedChapterId: chapter.id,
       updatedAt: new Date().toISOString(),
     }));
     setNotice(null);
   };
 
-  const appendToCurrentChapter = (body: string) => {
-    if (loadedProjectId !== projectId || chapter.status === "locked" || body.length > 120_000) return false;
+  const scriptIsCurrent = () => {
     try {
-      if (window.localStorage.getItem(storyDevelopmentStorageKey(projectId)) !== JSON.stringify(development)) return false;
-    } catch { return false; }
+      if (saveState === "saved" && window.localStorage.getItem(storyDevelopmentStorageKey(projectId)) === lastStored.current) return true;
+    } catch { /* 저장본을 확인하지 못하면 회차에 연결된 컷도 바꾸지 않는다. */ }
+    setSaveState("failed");
+    return false;
+  };
+  const appendToCurrentChapter = (body: string) => {
+    if (chapter.status === "locked" || body.length > 120_000 || !scriptIsCurrent()) return false;
     patchChapter({ body });
     return true;
   };
 
   const selectChapter = (id: string) => {
+    setRemoving(null);
+    setDrafting(false);
+    setAdjusting(false);
+    setAnalysisCount(null);
+    setChapterNotice("");
     setSelectedChapterId(id);
+    setReplan(null);
     try { window.sessionStorage.setItem(storyDevelopmentStorageKey(projectId) + ":chapter", id); }
     catch { /* 탭의 선택을 기억하지 못해도 현재 대본은 계속 작업할 수 있다. */ }
-    setConfirmingReplace(false);
+    setPending(null);
     setNotice(null);
   };
-  const addChapter = () => {
-    if (development.chapters.length >= 100) return;
-    const index = development.chapters.length + 1;
-    const next: StudioStoryChapter = {
-      id: `chapter-${Date.now().toString(36)}`,
-      title: bt(`${index}화`, `Chapter ${index}`),
-      body: "",
-      status: "draft",
+  const appendChapter = (draft: StoryDraft) => {
+    if (development.chapters.length >= 100 || saveState !== "saved") return false;
+    if (draft.episodeId && development.chapters.some(item => item.episodeId === draft.episodeId)) return false;
+    const next: StudioStoryChapter = { ...draft, id: `chapter-${crypto.randomUUID()}`, status: "draft" };
+    const document = {
+      ...development, chapters: [...development.chapters, next],
+      lastEditedChapterId: next.id, updatedAt: new Date().toISOString(),
     };
-    patchDevelopment({ chapters: [...development.chapters, next] });
+    if (!persist(document)) return false;
+    setDevelopment(document);
     selectChapter(next.id);
+    if (draft.body) setChapterNotice(bt("새 회차에 초안을 저장했어요. 대본을 고치거나 컷으로 나눠 보세요.", "Draft saved as a new episode. Edit the script or split it into panels."));
+    scriptRef.current?.focus();
+    return true;
   };
-
+  const addChapter = () => {
+    if (!appendChapter({ title: bt(`${nextNumber}화`, `Chapter ${nextNumber}`), body: "" })) {
+      setChapterNotice(bt("회차를 추가하지 못했어요. 저장 공간이나 다른 탭의 변경을 확인해 주세요.", "Unable to add a chapter. Check storage or edits in another tab."));
+    }
+  };
   const removeChapter = () => {
-    if (development.chapters.length <= 1) return;
+    if (removing !== chapter || development.chapters.length <= 1 || chapter.status === "locked") return;
+    setRemoving(null);
     const remaining = development.chapters.filter((item) => item.id !== chapter.id);
-    patchDevelopment({ chapters: remaining });
+    const document = {
+      ...development, chapters: remaining,
+      lastEditedChapterId: development.lastEditedChapterId === chapter.id ? undefined : development.lastEditedChapterId,
+      updatedAt: new Date().toISOString(),
+    };
+    if (saveState !== "saved" || !persist(document)) {
+      setSaveState("failed");
+      return;
+    }
+    setDevelopment(document);
     selectChapter(remaining[0]?.id ?? "");
   };
 
-  const apply = (mode: "replace" | "append", confirmed = false) => {
-    if (plan.beats.length === 0) return;
-    if (focused && mode === "replace" && currentPanelCount > 0 && !confirmed) {
-      setConfirmingReplace(true);
-      return;
-    }
-    onApplyBeats(plan.beats, mode);
-    setConfirmingReplace(false);
-    setNotice(mode === "replace"
-      ? bt("현재 프로젝트 컷 계획을 이 변환 초안으로 교체했어요.", "Replaced the project beat plan with this adaptation draft.")
-      : bt("현재 프로젝트 컷 계획 뒤에 변환 초안을 추가했어요.", "Appended the adaptation draft to the project beat plan."));
+  const savePlan = (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => {
+    setPending(null);
+    setNotice(null);
+    if (!scriptIsCurrent() || onApplyBeats(beats, mode) === false) return false;
+    setChapterNotice("");
+    setReplan(null);
+    return true;
   };
+  const replacePlan = (beats: readonly StudioStoryBeat[]) => {
+    if (!savePlan(beats, "replace")) return false;
+    setPlanRevision(value => value + 1);
+    setAdjusting(false);
+    return true;
+  };
+  const apply = (mode: ScriptPlanAction) => {
+    if (!preview) return;
+    const source = panelSourceForChapter(chapter);
+    const beats = plan.beats.map(beat => ({ ...beat, ...source }));
+    if (mode === "chapter") {
+      if (!currentBeats) return;
+      const after = replanStudioChapter(currentBeats, chapter.id, beats, crypto.randomUUID());
+      if (!after || !savePlan(after, "replace")) return;
+      setReplan({ before: currentBeats, after });
+      setNotice(bt(`이 회차만 ${beats.length}컷으로 다시 나눴어요. 작품 전체는 ${after.length}컷이에요.`,
+        `Replanned this chapter as ${beats.length} panels. The project now has ${after.length}.`));
+    } else if (mode === "append" && currentBeats && beforePanel !== null) {
+      const added = updateStudioStoryPlan([], beats, mode, crypto.randomUUID());
+      if (!savePlan(insertStudioPanels(currentBeats, added, insertAt), "replace")) return;
+      setNotice(bt(`기존 ${beforePanel}번째 컷 앞에 이 회차 ${added.length}컷을 넣었어요.`,
+        `Inserted ${added.length} panels before the former panel ${beforePanel}.`));
+    } else {
+      if (!savePlan(beats, mode)) return;
+      setNotice(mode === "replace"
+        ? bt("현재 프로젝트 컷 계획을 이 변환 초안으로 교체했어요.", "Replaced the project beat plan with this adaptation draft.")
+        : bt("현재 프로젝트 컷 계획 뒤에 변환 초안을 추가했어요.", "Appended the adaptation draft to the project beat plan."));
+    }
+    setPlanRevision(value => value + 1);
+  };
+  const undoReplan = replan && JSON.stringify(currentBeats) === JSON.stringify(replan.after) ? () => {
+    if (!savePlan(replan.before, "replace")) return;
+    setPlanRevision(value => value + 1);
+    setNotice(bt("이 회차의 컷 계획을 되돌렸어요. 고친 대본은 그대로예요.", "Restored this chapter’s panel plan. Script edits are intact."));
+  } : undefined;
 
   const exportWriterRoom = () => {
-    if (plan.beats.length === 0) return;
+    if (!preview) return;
     const writerRoom = buildWriterRoomFromStoryAdaptation({ development, plan, chapterId: chapter.id });
     downloadText(
       `${(development.title || chapter.title || "story").replace(/[^a-z0-9가-힣_-]+/giu, "-")}-writer-room.json`,
@@ -239,14 +346,14 @@ export function StudioStoryDevelopmentPanel({
   const chapterStatusLabel = (status: StudioStoryChapter["status"]) =>
     status === "draft" ? bt("초안", "Draft") : status === "review" ? bt("검토", "Review") : bt("확정", "Locked");
   const chapterList = (
-    <aside>
+    <aside className="min-w-0">
           <div className="flex items-center justify-between gap-2">
             <b className="text-sm text-fg">{bt("회차", "Chapters")}</b>
-            <button type="button" disabled={development.chapters.length >= 100} onClick={addChapter} className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={bt("회차 추가", "Add chapter")}>
+            <button type="button" disabled={development.chapters.length >= 100} onClick={addChapter} className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} aria-label={bt("회차 추가", "Add chapter")}>
               <FilePlus2 size={16} aria-hidden="true" />
             </button>
           </div>
-          <div className="mt-3 space-y-1">
+          <div className="mt-3 max-h-64 space-y-1 overflow-y-auto xl:max-h-[60dvh]">
             {development.chapters.map((item) => (
               <button key={item.id} type="button" onClick={() => selectChapter(item.id)} className={cn(
                 "min-h-11 w-full rounded-xl border px-3 text-left text-xs font-bold",
@@ -261,22 +368,38 @@ export function StudioStoryDevelopmentPanel({
   );
   const chapterFields = (
           <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
-            <input className={FIELD} value={chapter.title} maxLength={240} onChange={(event) => patchChapter({ title: event.target.value })} aria-label={bt("회차 제목", "Chapter title")} />
+            <input className={FIELD} readOnly={chapter.status === "locked"} value={chapter.title} maxLength={240} onChange={(event) => patchChapter({ title: event.target.value })} aria-label={bt("회차 제목", "Chapter title")} />
             <select className={FIELD} value={chapter.status} onChange={(event) => patchChapter({ status: event.target.value as StudioStoryChapter["status"] })} aria-label={bt("회차 상태", "Chapter status")}>
               <option value="draft">{bt("초안", "Draft")}</option>
               <option value="review">{bt("검토", "Review")}</option>
               <option value="locked">{bt("확정", "Locked")}</option>
             </select>
-            {focused && development.chapters.length === 1 ? <button type="button" onClick={addChapter} className={buttonClass({ variant: "quiet" })}>
+            {focused && development.chapters.length === 1 ? <button type="button" onClick={addChapter} className={buttonClass({ variant: "quiet", className: "min-h-11" })}>
               <FilePlus2 size={16} aria-hidden="true" /> {bt("회차 추가", "Add chapter")}
-            </button> : <button type="button" disabled={development.chapters.length <= 1} onClick={removeChapter} className={buttonClass({ variant: "quiet", size: "icon" })} aria-label={bt("회차 삭제", "Delete chapter")}>
+            </button> : <button type="button" disabled={development.chapters.length <= 1 || chapter.status === "locked" || saveState !== "saved"}
+              aria-expanded={removing === chapter} onClick={() => { setPending(null); setRemoving(removing === chapter ? null : chapter); }}
+              className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} aria-label={bt("회차 삭제", "Delete chapter")}>
               <Trash2 size={16} aria-hidden="true" />
             </button>}
+            {removing === chapter && <div role="group" aria-label={bt("회차 삭제 확인", "Confirm chapter deletion")} data-studio-remove-chapter
+              className="min-w-0 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm leading-6 text-fg [overflow-wrap:anywhere] sm:col-span-3">
+              <p>{bt(`‘${titles.get(chapter.id)}’ 대본을 삭제할까요? 삭제한 대본은 되돌릴 수 없어요.`,
+                `Delete the script for “${titles.get(chapter.id)}”? You cannot undo this.`)}</p>
+              <p>{chapterCount > 0 ? bt(`연결된 ${chapterCount}컷은 컷 계획에 남아요. 원고 그림도 그대로예요.`,
+                `The ${chapterCount} linked panels and your artwork will stay in the project.`)
+                : bt("컷 계획과 원고 그림은 그대로예요.", "Your panel plan and artwork will stay in the project.")}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
+                  onClick={() => setRemoving(null)}>{bt("취소", "Cancel")}</button>
+                <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11 border-danger/50" })}
+                  onClick={removeChapter}>{bt("대본만 삭제", "Delete script only")}</button>
+              </div>
+            </div>}
           </div>
   );
 
-  return (
-    <section aria-labelledby="story-development-title">
+  return <>
+    <section aria-labelledby="story-development-title" className="min-w-0 [word-break:keep-all]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="story-development-title" className="text-lg font-bold text-fg">{bt("내 대본", "My script")}</h2>
         <span className="flex flex-wrap gap-x-3 text-sm font-semibold text-fg-2">
@@ -292,7 +415,7 @@ export function StudioStoryDevelopmentPanel({
       {saveState === "failed" ? (
         <div role="alert" className="mt-3 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-fg">
           <p>{bt("대본을 저장하지 못했어요. 이 화면의 내용은 유지돼요. 브라우저 저장 공간을 확인하고, 이동하기 전 대본을 복사해 두세요.", "The script could not be saved. Your text stays on this screen. Check browser storage and copy the script before leaving.")}</p>
-          <button type="button" className={buttonClass({ variant: "outline", className: "mt-2" })} onClick={() => { setSaveState("saving"); setSaveRetry((value) => value + 1); }}>{bt("저장 다시 시도", "Retry saving")}</button>
+          <button type="button" className={buttonClass({ variant: "outline", className: "mt-2 min-h-11" })} onClick={() => setSaveState("saving")}>{bt("저장 다시 시도", "Retry saving")}</button>
         </div>
       ) : null}
       <StoryDetails collapsed label={bt("작품 정보·줄거리 수정", "Edit project details and synopsis")}>
@@ -334,31 +457,65 @@ export function StudioStoryDevelopmentPanel({
               <div className="space-y-3 border-t border-line p-3">{chapterFields}{chapterList}</div>
             </details>
           )}
+          <div role="group" aria-label={bt("회차 초안과 컷 계획", "Episode drafts and panels")} className="mt-2 flex flex-wrap items-center gap-2">
+            <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
+              aria-expanded={drafting} disabled={development.chapters.length >= 100}
+              onClick={() => { setDrafting(!drafting); setAdjusting(false); setChapterNotice(""); setPending(null); }}>
+              <FilePlus2 size={16} aria-hidden="true" />{bt("다음 화 초안 만들기", "Draft next episode")}
+            </button>
+            {unplanned && rawPlan.beats.length > 0 && <button type="button" onClick={openScriptCount}
+              className={buttonClass({ variant: "outline", className: "min-h-11" })}>
+              {bt("이 회차 컷 나누기", "Plan this chapter")}
+            </button>}
+            {currentBeats && currentBeats.length > 0 && <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
+              aria-expanded={adjusting} onClick={() => { setAdjusting(!adjusting); setPending(null); }}>
+              {unplanned ? bt("작품 전체 컷 수 조절", "Adjust the entire project") : bt("컷 수 조절", "Adjust panel count")}
+            </button>}
+          </div>
+          {currentBeats && <StudioChapterPanelLink key={chapter.id} chapter={chapter} beats={currentBeats}
+            available={available} onReplace={replacePlan} />}
+          {currentBeats && currentBeats.length > 0 && <div hidden={!adjusting}><StudioCurrentPanelCount key={JSON.stringify([chapter.id, planRevision])} beats={currentBeats} chapterId={chapter.id} chapterTitle={chapter.title}
+            onReplace={beats => savePlan(beats, "replace")} /></div>}
+          {development.chapters.length >= 100 && <p className="mt-2 text-sm text-fg-2">{bt("한 작품에 회차를 100개까지 저장할 수 있어요.", "Each project holds up to 100 chapters.")}</p>}
+          {chapterNotice && <p role="status" className="mt-2 text-sm text-fg">{chapterNotice}</p>}
+          {drafting && <Suspense fallback={<p role="status">{bt("초안 도구를 여는 중…", "Opening draft tools…")}</p>}>
+            <NextEpisodeDraft key={chapter.id} projectId={projectId}
+              source={{ title: chapter.title, body: chapter.body, logline: development.logline, synopsis: development.synopsis, number: nextNumber }}
+              onCancel={() => setDrafting(false)} onCreate={appendChapter} />
+          </Suspense>}
           <textarea
+            readOnly={chapter.status === "locked"}
             className={cn(FIELD, "mt-2 min-h-64 resize-y font-serif leading-7")}
             value={chapter.body}
             ref={scriptRef}
+            rows={focused ? 10 : 6}
             aria-label={bt("대본", "Script")}
             maxLength={120000}
             onChange={(event) => patchChapter({ body: event.target.value })}
             placeholder={bt("웹소설 본문 또는 웹툰으로 전환할 대본을 붙여 넣으세요.", "Paste the web-novel chapter or script you want to adapt.")}
           />
 
-          {loadedProjectId === projectId && <Suspense fallback={null}>
+          <Suspense fallback={null}>
             <SceneOutline key={JSON.stringify([projectId, chapter.id])} body={chapter.body} locked={chapter.status === "locked"}
               onAppend={appendToCurrentChapter} onSelect={(start, end) => {
                 scriptRef.current?.focus();
                 scriptRef.current?.setSelectionRange(start, end);
               }} />
-          </Suspense>}
-          {selectedCards.length === 2 && loadedProjectId === projectId && (
+          </Suspense>
+          {selectedCards.length === 2 && (
             <Suspense fallback={<p role="status">연결한 카드를 여는 중…</p>}>
               <MoodboardExcerpt key={JSON.stringify([projectId, chapter.id, ...selectedCards])}
                 projectId={projectId} from={selectedCards[0]!} to={selectedCards[1]!} chapter={chapter} onAppend={appendToCurrentChapter} />
             </Suspense>
           )}
           <StoryDetails collapsed label={bt("대본을 새 컷 계획으로 나누기 (선택)", "Split the script into a new panel plan (optional)")}>
-          {focused ? <p className="text-sm leading-6 text-fg-2">{bt(`현재 ${currentPanelCount}컷은 그대로 유지돼요. 아래 ${plan.estimatedPanels}컷은 대본을 다시 분석한 제안이며, 교체를 확인하기 전에는 적용되지 않아요.`, `Your current ${currentPanelCount} panels stay unchanged. The ${plan.estimatedPanels} panels below are a new analysis and are not applied until you confirm replacement.`)}</p> : null}
+          {preferAppend ? <p className="text-sm leading-6 text-fg-2">
+            {beforePanel !== null
+              ? bt(`기존 ${beforePanel}번째 컷 앞에 이 회차를 넣어요. 다른 회차의 내용은 그대로예요.`,
+                `Insert this chapter before panel ${beforePanel}. Other chapters keep their content.`)
+              : bt(`‘기존 계획 뒤에 추가’를 누르면 앞의 ${currentPanelCount}컷을 그대로 두고 이 회차만 이어 붙여요.`,
+              `Append to current plan keeps your first ${currentPanelCount} panels and adds this chapter after them.`)}
+          </p> : focused ? <p className="text-sm leading-6 text-fg-2">{bt(`현재 ${currentPanelCount}컷은 그대로 유지돼요. 아래 ${plan.estimatedPanels}컷은 대본을 다시 분석한 제안이며, 교체를 확인하기 전에는 적용되지 않아요.`, `Your current ${currentPanelCount} panels stay unchanged. The ${plan.estimatedPanels} panels below are a new analysis and are not applied until you confirm replacement.`)}</p> : null}
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               [bt("원문", "Source"), formatNumber(chapter.body.length)],
@@ -373,6 +530,11 @@ export function StudioStoryDevelopmentPanel({
             ))}
           </div>
 
+          {rawPlan.beats.length > 0 && <div className="mt-4">
+            <StudioStoryPanelCount inputRef={scriptCountRef} label={bt("이 대본으로 만들 컷 수", "Panels for this script")} count={target}
+              beats={rawPlan.beats} preview={preview}
+              onChange={value => { setAnalysisCount(value); setPending(null); setNotice(null); }} />
+          </div>}
           {plan.warnings.length > 0 ? (
             <p className="mt-3 text-xs leading-5 text-warning">
               {bt("자동 변환 확인 항목", "Adaptation review")}: {Array.from(new Set(plan.warnings.map((warning) => adaptationWarningText(warning, bt)))).slice(0, 5).join(" ")}
@@ -380,27 +542,21 @@ export function StudioStoryDevelopmentPanel({
           ) : null}
           {notice ? <p role="status" className="mt-3 rounded-xl border border-success/30 bg-success-soft/15 px-3 py-2 text-xs font-semibold text-success">{notice}</p> : null}
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" disabled={plan.beats.length === 0} onClick={() => apply("replace")} className={buttonClass({ className: "gap-2" })}>
-              <Compass size={16} aria-hidden="true" /> {focused ? bt("새 컷 계획으로 교체", "Replace with the new plan") : bt("컷 계획으로 적용", "Apply as panel plan")}
-            </button>
-            <button type="button" disabled={plan.beats.length === 0} onClick={() => apply("append")} className={buttonClass({ variant: "outline", className: "gap-2" })}>
-              <PanelTopOpen size={16} aria-hidden="true" /> {bt("기존 계획 뒤에 추가", "Append to current plan")}
-            </button>
-            <button type="button" disabled={plan.beats.length === 0} onClick={exportWriterRoom} className={buttonClass({ variant: "quiet", className: "gap-2" })}>
-              <Download size={16} aria-hidden="true" /> {bt("Writer Room JSON", "Writer Room JSON")}
-            </button>
-          </div>
-          {confirmingReplace ? <div role="group" aria-label={bt("컷 계획 교체 확인", "Confirm panel plan replacement")} className="mt-3 rounded-xl border border-warn/40 bg-warn/10 p-3">
-            <p className="text-sm text-fg">{bt(`현재 ${currentPanelCount}컷 계획을 새 분석의 ${plan.beats.length}개 장면으로 교체할까요? 대본 원문은 유지돼요.`, `Replace the current ${currentPanelCount}-panel plan with ${plan.beats.length} newly analyzed beats? The source script stays unchanged.`)}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={buttonClass({ variant: "outline" })} onClick={() => setConfirmingReplace(false)}>{bt("취소", "Cancel")}</button>
-              <button type="button" className={buttonClass()} onClick={() => apply("replace", true)}>{bt("확인하고 교체", "Confirm replacement")}</button>
-            </div>
-          </div> : null}
+          <StudioScriptPlanActions current={currentPanelCount} chapterCount={chapterCount} target={preview ? plan.beats.length : null}
+            insertBefore={beforePanel} available={available.length} focused={focused} preferAppend={preferAppend} pending={pending} setPending={setPending}
+            onApply={apply} onUndo={undoReplan} onExport={exportWriterRoom} />
           </StoryDetails>
         </div>
       </div>
     </section>
-  );
+    {children?.({
+      chapter,
+      titles,
+      addPanel: beat => {
+        if (!currentBeats) return false;
+        const panel = { ...beat, ...panelSourceForChapter(chapter), order: insertAt };
+        return replacePlan(insertStudioPanels(currentBeats, [panel], insertAt));
+      },
+    })}
+  </>;
 }

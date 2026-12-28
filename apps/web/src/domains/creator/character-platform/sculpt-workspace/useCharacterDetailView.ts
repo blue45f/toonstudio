@@ -83,6 +83,10 @@ export function useCharacterDetailView(
       owner: binding.precisionEditor?.owner, scene: h.initialScene, model: h.vrm });
     return true;
   }
+  // 눈동자 세부 편집을 직접 열 때만 넓은 구도를 맞춘다. 이미 잡아 둔 얼굴 각도는 유지한다.
+  const inspectIris = (nextSlot: CharacterSlotKind) => {
+    if (nextSlot === "irises" && !session && !groomPreview && !returningToStage) inspect("face", "closeup", "front", true);
+  };
   // 얼굴과 헤어를 번갈아 편집할 때는 수동으로 맞춘 각도까지 보존한다. 손과 다른 편집 영역은 여기서 복귀한다.
   useLayoutEffect(() => {
     // 가이드가 바뀌어도 수동 회전과 직접 복귀를 덮어쓰지 않도록 첫 프레임에만 맞춘다.
@@ -125,8 +129,9 @@ export function useCharacterDetailView(
       if (session && (region === "face" || region === "hair")) inspect(region, "closeup", angle);
     },
     open: () => { if (region) inspect(region, partPreset(region, binding.handSide, h.activeCameraId)); },
-    // 손 포즈 탭을 직접 열 때만 넓은 구도를 맞춘다. 캡처·조작 잠금이 풀리거나 다시 렌더돼도 예약하지 않는다.
-    openForSlot: (nextSlot: CharacterSlotKind) => {
+    openIrisInspector: () => inspectIris(slot),
+    // 캡처나 조작 잠금이 끝났을 때 뒤늦게 확대하지 않는다.
+    openForSlot: (nextSlot: CharacterSlotKind, inspecting = false) => {
       if (session || groomPreview || (returningToStage && stageDetailUsed.current)) return;
       const target = detailRegion(nextSlot);
       if (!target) return;
@@ -134,6 +139,7 @@ export function useCharacterDetailView(
       if (target === "hand") {
         if (nextSlot !== slot) inspect(target, next, undefined, true);
       } else if (returningToStage) inspect(target, next);
+      else if (inspecting) inspectIris(nextSlot);
     },
     restore: () => !blocked() && Boolean(session?.camera.restore()),
     // 부위 안에서는 각도만 바꾸고 전신 등 일반 시점은 원래의 카메라 명령으로 넘긴다.

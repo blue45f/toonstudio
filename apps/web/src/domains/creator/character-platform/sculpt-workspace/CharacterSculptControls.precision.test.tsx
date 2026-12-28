@@ -19,6 +19,12 @@ function range(overrides: Partial<ComponentProps<typeof CharacterRangeControl>> 
 }
 
 describe("character precision interaction regressions", () => {
+  it("슬라이더와 직접 입력 모두 키보드 포커스와 44px 터치 영역을 제공한다", () => {
+    const { slider, number } = range();
+    expect(Array.from(slider.classList)).toEqual(expect.arrayContaining(["h-11", "min-w-11", "touch-pan-y", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent"]));
+    expect(Array.from(number.classList)).toEqual(expect.arrayContaining(["min-h-11", "min-w-11", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent"]));
+  });
+
   it("commits exactly once when preview updates the controlled prop", () => {
     const onCommit = vi.fn();
     function Controlled() {

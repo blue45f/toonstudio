@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronDown, Film, ImageOff } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Film, ImageOff, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useId, useState } from "react";
 import { useInRouterContext } from "react-router-dom";
 
@@ -6,6 +6,10 @@ import Link from "@/shared/navigation/router-link";
 
 import { PageMotionStoryboard } from "./PageMotionStoryboard";
 import { pageMotionStoryboardSource } from "./page-motion-storyboard-source";
+import {
+  GLOBAL_NOTICE_PRIORITY,
+  useGlobalNoticeBudget,
+} from "./site-experience/global-notice-budget";
 
 import "./page-motion-explainer.css";
 
@@ -106,10 +110,19 @@ export function PageMotionExplainerBanner({
   const policy = guidePolicy(videoSrc);
 
   const [expanded, setExpanded] = useState(() => !useCollapsedShell);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [seekTo, setSeekTo] = useState<{ readonly at: number; readonly key: number } | null>(null);
   const [failedStoryboard, setFailedStoryboard] = useState<string | null>(null);
   const [failedPoster, setFailedPoster] = useState<string | null>(null);
+  const noticeKey = `motion-guide:${id ?? heading}`;
+  const budget = useGlobalNoticeBudget({
+    id: noticeKey,
+    priority: GLOBAL_NOTICE_PRIORITY.motionGuide,
+    active: !useCollapsedShell || expanded,
+    storageKey: noticeKey,
+    storageScope: "local",
+  });
 
   const handleSelectStep = useCallback(
     (index: number) => {
@@ -166,8 +179,21 @@ export function PageMotionExplainerBanner({
       <header className={useCollapsedShell ? "pme-header sr-only" : "pme-header"}>
         {kicker ? <span className="sr-only">{kicker}</span> : null}
         <h2 id={headingId} className="pme-heading">{heading}</h2>
-        <span className="pme-duration-tag"><Film size={14} aria-hidden="true" />
-          {ko ? durationSeconds + "초" : durationSeconds + "s"}
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="pme-duration-tag"><Film size={14} aria-hidden="true" />
+            {ko ? durationSeconds + "초" : durationSeconds + "s"}
+          </span>
+          {!useCollapsedShell ? (
+            <button
+              type="button"
+              data-page-motion-explainer-dismiss="true"
+              aria-label={ko ? "안내 닫기" : "Hide guide"}
+              onClick={budget.dismiss}
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          ) : null}
         </span>
       </header>
 
@@ -213,20 +239,43 @@ export function PageMotionExplainerBanner({
             : <Link href={cta.href} className={ctaClassName}><span>{cta.label}</span><ArrowRight size={18} aria-hidden="true" /></Link>}
         </div>
 
-        <details className="pme-notes">
-          <summary className="min-h-11" aria-controls={summaryId}>
-            <span>{ko ? "설명" : "Details"}</span><ChevronDown size={16} aria-hidden="true" />
-          </summary>
-          <div id={summaryId} className="pme-notes-body">
-            <p className="pme-summary">{summary}</p>
-            <p id={detailId} className="pme-step-detail" data-testid="pme-active-step-detail">
-              <strong>{activeStep.label}</strong><span>{activeStep.detail}</span>
-            </p>
+        {useCollapsedShell ? (
+          <div className="pme-notes">
+            <button
+              type="button"
+              aria-expanded={notesOpen}
+              aria-controls={summaryId}
+              onClick={() => setNotesOpen((open) => !open)}
+              className="flex min-h-11 w-full items-center justify-between gap-2 text-xs font-semibold text-fg transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              <span>{ko ? "설명" : "Details"}</span>
+              <ChevronDown size={16} aria-hidden="true" className={notesOpen ? "rotate-180" : undefined} />
+            </button>
+            <div id={summaryId} hidden={!notesOpen} className="pme-notes-body">
+              <p className="pme-summary">{summary}</p>
+              <p id={detailId} className="pme-step-detail" data-testid="pme-active-step-detail">
+                <strong>{activeStep.label}</strong><span>{activeStep.detail}</span>
+              </p>
+            </div>
           </div>
-        </details>
+        ) : (
+          <details className="pme-notes">
+            <summary className="min-h-11" aria-controls={summaryId}>
+              <span>{ko ? "설명" : "Details"}</span><ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div id={summaryId} className="pme-notes-body">
+              <p className="pme-summary">{summary}</p>
+              <p id={detailId} className="pme-step-detail" data-testid="pme-active-step-detail">
+                <strong>{activeStep.label}</strong><span>{activeStep.detail}</span>
+              </p>
+            </div>
+          </details>
+        )}
       </div>
     </section>
   );
+
+  if (budget.dismissed || budget.yieldedByHigherPriority) return null;
 
   if (!useCollapsedShell) return bannerSection;
 

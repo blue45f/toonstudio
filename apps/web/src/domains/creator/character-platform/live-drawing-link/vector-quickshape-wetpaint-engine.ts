@@ -9,8 +9,10 @@
 import type { Vec3 } from "./character-live-link-engine";
 import type { Vec2 } from "./quickshape-colordrop-engine";
 
-export * from "./quickshape-colordrop-engine";
-export * from "./gravity-watercolor-engine";
+export { createDemoColorDropCanvas, createDemoQuickShapeStroke, recognizeAndSnapQuickShape, simulateColorDropFill } from "./quickshape-colordrop-engine";
+export type { ColorDropCanvasInput, ColorDropOptions, ColorDropResult, QuickShapeKind, QuickShapeResult, Vec2 } from "./quickshape-colordrop-engine";
+export { blowDry, createWetPaintGrid, depositWetWatercolor, stepGravityWatercolor, summarizeWetPaintGrid } from "./gravity-watercolor-engine";
+export type { GravityWatercolorStepConfig, GravityWatercolorStepResult, WetPaintGrid, WetPaintSummary } from "./gravity-watercolor-engine";
 
 export interface VectorStroke {
   readonly id: string;

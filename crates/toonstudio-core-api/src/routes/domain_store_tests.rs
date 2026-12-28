@@ -90,3 +90,14 @@ fn refresh_restore_and_skip_field_write_never_bump_revision_or_reseal() {
     assert!(!json_bytes_equal(br#"{"a":1,"b":2}"#, br#"{"a":2,"b":1}"#).unwrap());
     assert!(json_bytes_equal(br#"{"a":1,"b":2}"#, br#"{"b":2,"a":1}"#).unwrap());
 }
+
+#[test]
+fn seal_bytes_uses_fresh_random_iv_and_roundtrips() {
+    let key: [u8; 32] = random_bytes(32).unwrap().try_into().unwrap();
+    let plain = br#"{"secret":"sample"}"#;
+    let first = seal_bytes(AuthExtendedState::NAME, plain, &key).unwrap();
+    let second = seal_bytes(AuthExtendedState::NAME, plain, &key).unwrap();
+    assert_ne!(first, second);
+    assert_eq!(unseal_bytes(AuthExtendedState::NAME, &first, &key).unwrap(), plain);
+    assert_eq!(unseal_bytes(AuthExtendedState::NAME, &second, &key).unwrap(), plain);
+}

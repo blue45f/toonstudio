@@ -30,20 +30,47 @@ import {
   studioDrawHasEffectivePerSampleOrientation,
   studioDrawObjectRotationIsDropped,
 } from "./brush/studio-draw-object-transform";
-import { SHAPE_PARAM_RANGES } from "./brush/studio-stroke-shapes";
 import { BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT } from "./lettering/studio-bubble-text-fit";
+import {
+  DEFAULT_BUBBLE_FONT_SIZE,
+  DEFAULT_BUBBLE_TAIL_HEIGHT,
+  IDENTITY_RELATIVE_EPSILON,
+  UNIFORM_SCALE_RELATIVE_EPSILON,
+  composeRotation,
+  finite,
+  finiteEvenPoints,
+  finiteNonNegative,
+  finiteOptional,
+  finiteOptionalNonNegative,
+  finiteOptionalPositive,
+  finitePositive,
+  nearlyEqual,
+  scaleDrawShapeParams,
+  scaleFinite,
+  scaleFiniteForStrokePolicy,
+  scaleOptionalFinite,
+  scaleOptionalFiniteForStrokePolicy,
+  scalePointArray,
+  transformDocumentPointArray,
+  transformDrawSymmetry,
+  transformPosition,
+  unchanged,
+  validBounds,
+  validBoxGeometry,
+  validDrawShapeParams,
+  validDrawSymmetry,
+  validExtraTail,
+  validOptionalPoints,
+  type StudioGroupUniformResizeBounds,
+  type StudioGroupUniformResizeStrokeWidthPolicy,
+} from "./workspace/group-uniform-resize-geometry";
 
-import type { BubbleTailSpec } from "./lettering/studio-bubble-path";
 import type { El } from "./studio-element-model";
 
-export interface StudioGroupUniformResizeBounds {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export type StudioGroupUniformResizeStrokeWidthPolicy = "preserve" | "scale";
+export type {
+  StudioGroupUniformResizeBounds,
+  StudioGroupUniformResizeStrokeWidthPolicy,
+};
 
 export interface StudioGroupUniformResizeInput {
   readonly items: readonly El[];
@@ -64,248 +91,6 @@ export interface StudioGroupUniformResizeInput {
    * and Konva's `rotation` both use. Omitted or zero keeps the pure resize contract unchanged.
    */
   readonly rotationDeg?: number;
-}
-
-const UNIFORM_SCALE_RELATIVE_EPSILON = 1e-6;
-const IDENTITY_RELATIVE_EPSILON = 1e-9;
-const DEFAULT_BUBBLE_FONT_SIZE = 24;
-const DEFAULT_BUBBLE_TAIL_HEIGHT = 30;
-
-function unchanged(items: readonly El[]): El[] {
-  return [...items];
-}
-
-function finite(value: number): boolean {
-  return Number.isFinite(value);
-}
-
-function finiteNonNegative(value: number): boolean {
-  return finite(value) && value >= 0;
-}
-
-function finitePositive(value: number): boolean {
-  return finite(value) && value > 0;
-}
-
-function finiteOptional(value: number | undefined): boolean {
-  return value === undefined || finite(value);
-}
-
-function finiteOptionalNonNegative(value: number | undefined): boolean {
-  return value === undefined || finiteNonNegative(value);
-}
-
-function finiteOptionalPositive(value: number | undefined): boolean {
-  return value === undefined || finitePositive(value);
-}
-
-function finiteEvenPoints(
-  points: readonly number[] | undefined,
-  minimumLength: number
-): points is readonly number[] {
-  return (
-    points !== undefined &&
-    points.length >= minimumLength &&
-    points.length % 2 === 0 &&
-    points.every(finite)
-  );
-}
-
-function validOptionalPoints(
-  points: readonly number[] | undefined,
-  minimumLength: number
-): boolean {
-  return points === undefined || finiteEvenPoints(points, minimumLength);
-}
-
-function validBounds(
-  bounds: StudioGroupUniformResizeBounds,
-  requirePositiveSize: boolean
-): boolean {
-  return (
-    finite(bounds.x) &&
-    finite(bounds.y) &&
-    (requirePositiveSize ? finitePositive(bounds.width) : finiteNonNegative(bounds.width)) &&
-    (requirePositiveSize ? finitePositive(bounds.height) : finiteNonNegative(bounds.height))
-  );
-}
-
-function nearlyEqual(a: number, b: number, relativeEpsilon: number): boolean {
-  return Math.abs(a - b) <= relativeEpsilon * Math.max(1, Math.abs(a), Math.abs(b));
-}
-
-function validBoxGeometry(item: {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}): boolean {
-  return (
-    finite(item.x) &&
-    finite(item.y) &&
-    finiteNonNegative(item.width) &&
-    finiteNonNegative(item.height)
-  );
-}
-
-function validExtraTail(tail: BubbleTailSpec): boolean {
-  return (
-    finite(tail.ratio) &&
-    finiteNonNegative(tail.length) &&
-    finiteNonNegative(tail.base) &&
-    finiteOptional(tail.bend)
-  );
-}
-
-function validDrawShapeParams(
-  shapeParams: Extract<El, { type: "draw" }>["shapeParams"]
-): boolean {
-  return (
-    shapeParams === undefined ||
-    (finitePositive(shapeParams.starPoints) &&
-      finiteNonNegative(shapeParams.starInnerRatio) &&
-      finitePositive(shapeParams.polygonSides) &&
-      finiteNonNegative(shapeParams.cornerRadius))
-  );
-}
-
-function validDrawSymmetry(
-  symmetry: Extract<El, { type: "draw" }>["symmetry"]
-): boolean {
-  return (
-    symmetry === undefined ||
-    (finite(symmetry.centerX) &&
-      finite(symmetry.centerY) &&
-      finiteOptionalNonNegative(symmetry.radialCount))
-  );
-}
-
-function scaleFinite(value: number, scale: number): number | null {
-  const next = value * scale;
-  return finite(next) ? next : null;
-}
-
-function scaleOptionalFinite(
-  value: number | undefined,
-  scale: number
-): number | undefined | null {
-  if (value === undefined) return undefined;
-  return scaleFinite(value, scale);
-}
-
-function scaleFiniteForStrokePolicy(
-  value: number,
-  scale: number,
-  policy: StudioGroupUniformResizeStrokeWidthPolicy
-): number | null {
-  return policy === "scale" ? scaleFinite(value, scale) : value;
-}
-
-function scaleOptionalFiniteForStrokePolicy(
-  value: number | undefined,
-  scale: number,
-  policy: StudioGroupUniformResizeStrokeWidthPolicy
-): number | undefined | null {
-  if (value === undefined) return undefined;
-  return scaleFiniteForStrokePolicy(value, scale, policy);
-}
-
-/**
- * `translate(target) . rotate(theta) . scale . translate(-source)` applied to one document point.
- *
- * At theta = 0 this reduces to the original scale-and-translate exactly (cos 1, sin 0), so the
- * pure-resize path is unchanged rather than merely equivalent.
- */
-function transformPosition(
-  x: number,
-  y: number,
-  source: StudioGroupUniformResizeBounds,
-  target: StudioGroupUniformResizeBounds,
-  scale: number,
-  cos = 1,
-  sin = 0
-): { x: number; y: number } | null {
-  const u = (x - source.x) * scale;
-  const v = (y - source.y) * scale;
-  const nextX = target.x + u * cos - v * sin;
-  const nextY = target.y + u * sin + v * cos;
-  return finite(nextX) && finite(nextY) ? { x: nextX, y: nextY } : null;
-}
-
-/**
- * The stored angle a rotated member should carry, wrapped so repeated gestures cannot drift it.
- *
- * Konva reads this straight into `rotation`, and the payload validator has a finite range, so an
- * unwrapped sum would accumulate without bound across a long editing session.
- */
-function composeRotation(rotation: number, rotationDeg: number): number | null {
-  if (rotationDeg === 0) return rotation;
-  const sum = rotation + rotationDeg;
-  if (!finite(sum)) return null;
-  const wrapped = ((((sum + 180) % 360) + 360) % 360) - 180;
-  return wrapped === -180 ? 180 : wrapped;
-}
-
-function scalePointArray(points: readonly number[], scale: number): number[] | null {
-  const next = points.map((value) => value * scale);
-  return next.every(finite) ? next : null;
-}
-
-function transformDocumentPointArray(
-  points: readonly number[],
-  source: StudioGroupUniformResizeBounds,
-  target: StudioGroupUniformResizeBounds,
-  scale: number
-): number[] | null {
-  const next = points.map((value, index) =>
-    index % 2 === 0
-      ? target.x + (value - source.x) * scale
-      : target.y + (value - source.y) * scale
-  );
-  return next.every(finite) ? next : null;
-}
-
-function transformDrawSymmetry(
-  symmetry: Extract<El, { type: "draw" }>["symmetry"],
-  source: StudioGroupUniformResizeBounds,
-  target: StudioGroupUniformResizeBounds,
-  scale: number
-): Extract<El, { type: "draw" }>["symmetry"] | null {
-  if (symmetry === undefined) return undefined;
-  const center = transformPosition(
-    symmetry.centerX,
-    symmetry.centerY,
-    source,
-    target,
-    scale
-  );
-  return center
-    ? {
-        ...symmetry,
-        centerX: center.x,
-        centerY: center.y,
-      }
-    : null;
-}
-
-function scaleDrawShapeParams(
-  shapeParams: Extract<El, { type: "draw" }>["shapeParams"],
-  scale: number
-): Extract<El, { type: "draw" }>["shapeParams"] | null {
-  if (shapeParams === undefined) return undefined;
-  const scaled = scaleFinite(shapeParams.cornerRadius, scale);
-  if (scaled === null) return null;
-  // Clamp to what the renderer and the payload validator accept, exactly as the single-stroke
-  // planner does: an unclamped 200 on a radius-100 rectangle draws as 120, shows 120 in the
-  // inspector, and the next resize then compounds from the hidden 200. Keep the original
-  // reference when nothing moved so a no-op gesture cannot publish a mutation.
-  const cornerRadius = Math.min(
-    SHAPE_PARAM_RANGES.cornerRadius.max,
-    Math.max(SHAPE_PARAM_RANGES.cornerRadius.min, scaled)
-  );
-  return cornerRadius === shapeParams.cornerRadius
-    ? shapeParams
-    : { ...shapeParams, cornerRadius };
 }
 
 /**

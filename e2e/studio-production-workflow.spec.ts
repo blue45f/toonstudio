@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { studioHistoryControlSelector } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
 import type { Locator, Page } from "@playwright/test";
@@ -25,13 +26,9 @@ function observeExecutionRequests(page: Page): string[] {
   return requests;
 }
 
-async function openEditor(page: Page, mobile: boolean): Promise<void> {
+async function openEditor(page: Page): Promise<void> {
   await installGuestOfflineEnvironment(page, { dismissStartDock: true });
-  await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-  const entry = mobile
-    ? '[data-studio-clarity-more-trigger="true"]'
-    : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]';
-  await page.locator(entry).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+  await openDrawingEditor(page);
 }
 
 async function openProductionWorkflow(page: Page) {
@@ -78,7 +75,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const runtimeErrors: string[] = [];
       page.on("pageerror", error => runtimeErrors.push(error.message));
       const generationRequests = observeExecutionRequests(page);
-      await openEditor(page, mobile);
+      await openEditor(page);
       await expect(historyControl(page, "undo")).toBeDisabled();
       const workflow = await openProductionWorkflow(page);
       const layout = await workflow.evaluate(element => {
@@ -132,7 +129,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       page.on("pageerror", error => errors.push(error.message));
       page.on("crash", () => { errors.push("Chromium page crashed"); console.error("Chromium page crashed"); });
       const generationRequests = observeExecutionRequests(page);
-      await openEditor(page, mobile);
+      await openEditor(page);
       const source = await solidImage(page, "#845529");
       const normal = await solidImage(page, "#8080ff");
       const layers = await openStudioMainMenu(page, "layer");
@@ -211,7 +208,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const activate = async (target: Locator) => { if (mobile) await target.tap(); else await target.click(); };
       page.on("request", request => { if (/\.onnx(?:[?#]|$)/iu.test(new URL(request.url()).pathname)) modelRequests.push(request.url()); });
       const generationRequests = observeExecutionRequests(page);
-      await openEditor(page, mobile);
+      await openEditor(page);
       const source = await solidImage(page, "#845529");
       const layers = await openStudioMainMenu(page, "layer");
       const [picker] = await Promise.all([

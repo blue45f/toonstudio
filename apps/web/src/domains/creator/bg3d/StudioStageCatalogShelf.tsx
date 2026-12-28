@@ -6,11 +6,12 @@ import { StudioStageScenePreview, StudioStageEmptyPreview, type StudioStagePrevi
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import {
   STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
-  STUDIO_STAGE_VERIFIED_PROP_PACK,
+  STUDIO_STAGE_CATALOG_PROPS,
   selectableStageLocations,
   type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
+import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { stageBundlePreview, stageLocationPreview, WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -61,7 +62,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
   const terms = normalize(query).split(/\s+/u).filter(Boolean);
   const searching = terms.length > 0;
   const sets = selectableStageLocations(profile).filter(item => matches(terms, item));
-  const props = STUDIO_STAGE_VERIFIED_PROP_PACK.filter(item => matches(terms, item));
+  const props = STUDIO_STAGE_CATALOG_PROPS.filter(item => matches(terms, item) && canSelectStudioStageCatalogEntry(item));
   const surface = props.filter(item => ["deskSurface", "floorSnap"].includes(item.socketBinding?.slot ?? ""));
   const wearable = props.filter(item => !surface.includes(item));
   const bundles = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));
@@ -69,7 +70,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
   const model = (item: Item) => {
     const socket = item.socketBinding;
     const location = sets.includes(item);
-    const provider = item.providerId === "tripo-3d" ? "tripo" : "meshy";
+    const provider = item.providerId.replace("-3d", "");
     const height = item.furnitureHeightMeters && Math.round(item.furnitureHeightMeters * 100);
     const caption = socket ? bt(socket.labelKo, socket.labelEn)
       : height ? bt(`높이 ${height} cm`, `${height} cm tall`) : bt(item.badgeKo, item.badgeEn);
@@ -121,7 +122,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
       {preview && active && (
         <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption}
           source={active.thumbnail} fullSource={active.fullSource}
-          showSetOnly count={count} index={index} onPick={next => setPreviewId(cards[next].id)} onAdd={active.onAdd} />
+          showSetOnly busy={busy} count={count} index={index} onPick={next => setPreviewId(cards[next].id)} onAdd={active.onAdd} />
       )}
       {preview && !count && <StudioStageEmptyPreview surface={preview} busy={busy} onReset={() => search("")} />}
       <div className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card pl-3 focus-within:border-accent">

@@ -124,6 +124,11 @@
 }
 @media (max-width: 767px) {
   .studio-drawing-mobile-document-body[data-studio-document-sheet="true"] { display: grid; min-width: 0; gap: 12px; }
+  /* 재연결 버튼 44px과 안내의 상하 여백·테두리를 미리 확보해 누르던 저장 버튼이 밀리지 않게 한다. */
+  [data-studio-drawing-task="document"] .studio-drawing-task-service > [data-service-status-placement="modal-slot"] {
+    min-block-size: calc(3rem + 2px);
+    vertical-align: top;
+  }
   .studio-drawing-document-save-actions kbd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -7,6 +7,7 @@ import {
   buildStudioCadRectangleSketch,
   createStudioCadSketch,
   diagnoseStudioCadConstraints,
+  exportStudioCadStepAscii,
   snapStudioCadSketchAxes,
 } from "../studio-cad-kernel-lite";
 import {
@@ -281,7 +282,7 @@ describe("IFC/STEP AABB shell fidelity", () => {
     expect(ifc.extras?.windowCount).toBe(1);
     expect(ifc.extras?.columnCount).toBe(1);
     expect(ifc.extras?.beamCount).toBe(1);
-    expect((ifc.extras?.globalIds as string[]).length).toBeGreaterThan(0);
+    expect((ifc.extras?.globalIds as string[] | undefined)?.length).toBeGreaterThan(0);
     expect((ifc.extras?.storeys as string[])?.includes("L1")).toBe(true);
     expect(ifc.extras?.aabbVertexCount).toBe(8);
   });
@@ -352,6 +353,22 @@ describe("CAD constraint diagnostics deepenings", () => {
     expect(report.conflicts).toHaveLength(0);
     expect(report.satisfied.length).toBe(rect.constraints.length);
     expect(report.state === "fully-constrained" || report.degreesOfFreedom === 0).toBe(true);
+  });
+
+  it("exportStudioCadStepAscii safely floors non-multiple-of-3 positions and indices without RangeError", () => {
+    const exported = exportStudioCadStepAscii(
+      {
+        positions: new Float32Array([0, 0, 0, 1, 2, 3, 99]),
+        indices: new Uint32Array([0, 1, 2, 3, 4]),
+      },
+      "IrregularSolid",
+    );
+    expect(exported.pointCount).toBe(2);
+    expect(exported.faceCount).toBe(1);
+    expect(exported.text).toContain("#10=CARTESIAN_POINT('',(0,0,0));");
+    expect(exported.text).toContain("#11=CARTESIAN_POINT('',(1,2,3));");
+    expect(exported.text).not.toContain("#12=CARTESIAN_POINT");
+    expect(exported.bytes).toBe(exported.text.length);
   });
 });
 

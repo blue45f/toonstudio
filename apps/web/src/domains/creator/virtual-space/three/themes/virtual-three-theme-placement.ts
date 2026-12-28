@@ -87,6 +87,8 @@ export function virtualThreeThemeModelHeight(kind: VirtualThreeLayoutRoleKind, m
   if (kind === "tabletop") return 0.16;
   if (kind === "botanical") return /flower/iu.test(modelAssetId) ? 0.45 : 2.2;
   if (kind === "seating") return 0.9;
+  if (kind === "accent" && modelAssetId === VIRTUAL_THREE_THEME_MODEL_IDS.readingLamp) return 1.65;
+  if (kind === "workstation" && modelAssetId === VIRTUAL_THREE_THEME_MODEL_IDS.referenceDesk) return 0.75;
   if (kind === "workstation") return /table/iu.test(modelAssetId) ? 0.94 : /desk/iu.test(modelAssetId) ? 0.86 : 1.65;
   if (kind === "storage") return 1.85;
   if (kind === "enclosure") return 1.8;

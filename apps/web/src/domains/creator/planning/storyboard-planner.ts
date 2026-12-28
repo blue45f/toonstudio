@@ -19,6 +19,10 @@ export interface StudioStoryBeat {
    * episodeId 는 null 이 된다(어느 회차 것인지 단정하지 않음).
    */
   readonly episodeId?: string | null;
+  /** ‘내 대본’의 어느 회차에서 나눴는지. 시즌 기획의 episodeId와는 별도로 보관한다. */
+  readonly sourceChapterId?: string;
+  /** 컷 수 조절에서 만든 무대사 연출. 작가가 고치면 직접 쓴 컷과 같이 취급한다. */
+  readonly suggestedReaction?: string;
 }
 
 export interface StudioStoryboardShot {

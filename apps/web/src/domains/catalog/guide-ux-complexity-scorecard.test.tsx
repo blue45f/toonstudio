@@ -86,9 +86,10 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     expect(cardSrc).toContain("tabular-nums");
     expect(cardSrc).toContain("motion-reduce:transition-none");
 
-    // 2. GuidePage 소스 내 <details>(계산법 전체 + PillarFigure + 8축 목록 + 검산기 + UX 진단) 및 기본 접힘 유지
-    expect(guideSrc.match(/<details\b/gu)?.length).toBe(5);
+    // 2. GuidePage 소스 내 <details>(계산법 전체 + PillarFigure + 8축 목록 + 검산기 + UX 진단 + 10초 미리보기) 및 기본 접힘 유지
+    expect(guideSrc.match(/<details\b/gu)?.length).toBe(6);
     expect(guideSrc).toContain('data-testid="guide-ux-complexity-details"');
+    expect(guideSrc).toContain('data-testid="guide-vids-walkthrough-fold"');
     expect(guideSrc).toContain("<GuideUxComplexityScorecardCard");
 
     // 3. ExplorePage: 중복 ExploreResultsControls 제거 + 320px wrap + motion-reduce
@@ -157,9 +158,9 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     const details = screen.getByTestId("guide-ux-complexity-details") as HTMLDetailsElement;
     expect(details.open).toBe(false);
 
-    // 모든 <details>(문맥 안내 1 + 산식 4 + 8축 1 + 검산기 1 + UX 진단 1 = 8개)가 초기 닫힘 상태여서 첫 화면 인지 복잡도를 낮춘다
+    // 모든 <details>(문맥 안내 1 + 산식 4 + 8축 1 + 검산기 1 + UX 진단 1 + 10초 미리보기 1 = 9개)가 초기 닫힘 상태여서 첫 화면 인지 복잡도를 낮춘다
     const allDetails = document.querySelectorAll("details");
-    expect(allDetails).toHaveLength(8);
+    expect(allDetails).toHaveLength(9);
     for (const item of allDetails) {
       expect(item.open).toBe(false);
     }
@@ -185,11 +186,16 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     expect(within(card).getByTestId("guide-ux-row-guide")).toBeTruthy();
     expect(within(card).getByTestId("guide-ux-row-hiring-plaza")).toBeTruthy();
 
+    expect(screen.getByTestId("guide-vids-walkthrough-fold")).toBeTruthy();
+    expect((screen.getByTestId("guide-vids-walkthrough-fold") as HTMLDetailsElement).open).toBe(false);
+    expect(screen.getByTestId("google-vids-walkthrough-dock-vids-export-3choices")).toBeTruthy();
+
     // 영어 로케일 전환 시 한글 0건
     act(() => {
       useI18n.setState({ lang: "en" });
     });
     expect(details.textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByTestId("guide-vids-walkthrough-fold").textContent).not.toMatch(/[가-힣]/u);
     expect(within(details).getByRole("button", { name: "Explore Catalog" })).toBeTruthy();
   });
 });

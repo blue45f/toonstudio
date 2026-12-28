@@ -12,6 +12,7 @@ import {
 } from "../scripts/studio-bg3d-runtime-frame-comparison";
 
 import { readStudioBg3dRotationRing, waitBg3dFrames } from "./helpers/studio-bg3d-rotation-ring";
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 import { createBg3dCompositorSampler } from "./studio-bg3d-compositor-sampler";
 import { test } from "./studio-bg3d-runtime-diagnostics";
 
@@ -287,7 +288,7 @@ test("WebGPU 기즈모 연속 회전은 이전 실루엣을 누적하지 않는�
   });
   await page.setViewportSize({ width: 1_440, height: 1_000 });
   await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-  await expect(page.locator('[data-studio-editor="true"]')).toBeVisible({ timeout: READINESS_TIMEOUT_MS });
+  await waitForStudioCanvasTools(page, page.locator('[data-studio-editor="true"]'), READINESS_TIMEOUT_MS);
   const toolbarSettings = page.locator('[data-studio-rail-all-tools="true"]')
     .or(page.locator('[data-studio-tool-rail-settings="true"]').getByRole("button", { name: "전체 도구", exact: true }))
     .filter({ visible: true });

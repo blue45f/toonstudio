@@ -125,7 +125,7 @@ const result = spawnSync(
   "pnpm",
   buildEslintArgs(files, {
     fix,
-    cacheLocation: process.env.LINT_CACHE_LOCATION || "node_modules/.cache/eslint/quick/",
+    cacheLocation: process.env.LINT_CACHE_LOCATION || "node_modules/.cache/eslint/full/",
   }),
   {
     cwd: process.cwd(),

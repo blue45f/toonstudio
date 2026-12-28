@@ -15,8 +15,9 @@ import {
 import {
   EMPTY_STUDIO_VRM_TEXTURE_RECT,
   applyStudioVrmTexturePaintOp,
-  studioVrmTexturePaintOpRects,
-  unionStudioVrmTextureRect,
+  applyStudioVrmTexturePaintOps,
+  fillStudioVrmTexturePaintOpRects,
+  type MutableStudioVrmTextureRect,
   type StudioVrmTexturePaintApplyOptions,
   type StudioVrmTexturePaintOp,
 } from "./studio-vrm-texture-paint-ops";
@@ -354,9 +355,82 @@ export function normalizeScalarOrEmissiveChannelRegion(
   }
 }
 
-export type BakeSurfaceBrushOperationsResult =
+export function createStudioVrmOpRectScratch(): MutableStudioVrmTextureRect[] {
+  return [
+    { x: 0, y: 0, width: 0, height: 0 },
+    { x: 0, y: 0, width: 0, height: 0 },
+    { x: 0, y: 0, width: 0, height: 0 },
+    { x: 0, y: 0, width: 0, height: 0 },
+  ];
+}
+
+export type RecordedTexturePaintOpsResult =
   | Readonly<{ ok: true; changedTexels: number; dirtyRect: StudioVrmTextureRect }>
   | Readonly<{ ok: false; errorCode: StudioVrmTexturePaintRuntimeErrorCode }>;
+
+/**
+ * dab별 바운딩 박스/사각형 객체 할당 없이 Undo 레코딩·더티 영역 누적·픽셀 합성을 일괄 수행한다.
+ */
+export function recordAndApplyStudioVrmTexturePaintOps(input: Readonly<{
+  operations: readonly StudioVrmTexturePaintOp[];
+  pixels: Uint8ClampedArray;
+  size: StudioVrmTextureSize;
+  paintWrap: StudioVrmTexturePaintApplyOptions;
+  paintOptions: StudioVrmTexturePaintApplyOptions;
+  recorder: StudioVrmTextureUndoRecorder;
+  opRectScratch: MutableStudioVrmTextureRect[];
+  signal?: AbortSignal;
+}>): RecordedTexturePaintOpsResult {
+  const ops = input.operations;
+  const opRectPool = input.opRectScratch;
+  let dirtyMinX = input.size.width;
+  let dirtyMinY = input.size.height;
+  let dirtyMaxX = 0;
+  let dirtyMaxY = 0;
+  let hasDirty = false;
+
+  for (let i = 0; i < ops.length; i += 1) {
+    if (input.signal?.aborted) {
+      return { ok: false, errorCode: "source-read-aborted" };
+    }
+    const rectCount = fillStudioVrmTexturePaintOpRects(ops[i]!, input.size, input.paintWrap, opRectPool);
+    for (let r = 0; r < rectCount; r += 1) {
+      const rect = opRectPool[r]!;
+      if (!input.recorder.record(rect)) {
+        return { ok: false, errorCode: "history-budget" };
+      }
+      if (rect.width > 0 && rect.height > 0) {
+        const right = rect.x + rect.width;
+        const bottom = rect.y + rect.height;
+        if (!hasDirty) {
+          dirtyMinX = rect.x;
+          dirtyMinY = rect.y;
+          dirtyMaxX = right;
+          dirtyMaxY = bottom;
+          hasDirty = true;
+        } else {
+          if (rect.x < dirtyMinX) dirtyMinX = rect.x;
+          if (rect.y < dirtyMinY) dirtyMinY = rect.y;
+          if (right > dirtyMaxX) dirtyMaxX = right;
+          if (bottom > dirtyMaxY) dirtyMaxY = bottom;
+        }
+      }
+    }
+  }
+  if (input.signal?.aborted) {
+    return { ok: false, errorCode: "source-read-aborted" };
+  }
+  const changedTexels =
+    ops.length === 1
+      ? applyStudioVrmTexturePaintOp(input.pixels, input.size, ops[0]!, input.paintOptions)
+      : applyStudioVrmTexturePaintOps(input.pixels, input.size, ops, input.paintOptions);
+  const dirtyRect: StudioVrmTextureRect = hasDirty
+    ? { x: dirtyMinX, y: dirtyMinY, width: dirtyMaxX - dirtyMinX, height: dirtyMaxY - dirtyMinY }
+    : EMPTY_STUDIO_VRM_TEXTURE_RECT;
+  return { ok: true, changedTexels, dirtyRect };
+}
+
+export type BakeSurfaceBrushOperationsResult = RecordedTexturePaintOpsResult;
 
 /**
  * 표면 브러시 커밋 시 오퍼레이션 목록을 Undo 레코더와 함께 대상 픽셀 버퍼에 순차 베이킹한다.
@@ -370,26 +444,19 @@ export function bakeSurfaceBrushOperations(input: Readonly<{
   recorder: StudioVrmTextureUndoRecorder;
   signal?: AbortSignal;
 }>): BakeSurfaceBrushOperationsResult {
-  let changedTexels = 0;
-  let dirtyRect = EMPTY_STUDIO_VRM_TEXTURE_RECT;
-  for (const operation of input.operations) {
-    if (input.signal?.aborted) {
-      return { ok: false, errorCode: "source-read-aborted" };
-    }
-    const rects = studioVrmTexturePaintOpRects(operation, input.size, input.paintWrap);
-    if (!input.recorder.recordAll(rects)) {
-      return { ok: false, errorCode: "history-budget" };
-    }
-    for (const rect of rects) dirtyRect = unionStudioVrmTextureRect(dirtyRect, rect);
-    changedTexels += applyStudioVrmTexturePaintOp(
-      input.pixels,
-      input.size,
-      operation,
-      { ...input.paintWrap, originalPixels: input.originalPixels },
-    );
-  }
-  if (changedTexels === 0) {
+  const result = recordAndApplyStudioVrmTexturePaintOps({
+    operations: input.operations,
+    pixels: input.pixels,
+    size: input.size,
+    paintWrap: input.paintWrap,
+    paintOptions: { ...input.paintWrap, originalPixels: input.originalPixels },
+    recorder: input.recorder,
+    opRectScratch: createStudioVrmOpRectScratch(),
+    signal: input.signal,
+  });
+  if (!result.ok) return result;
+  if (result.changedTexels === 0) {
     return { ok: false, errorCode: "surface-operation-invalid" };
   }
-  return { ok: true, changedTexels, dirtyRect };
+  return result;
 }

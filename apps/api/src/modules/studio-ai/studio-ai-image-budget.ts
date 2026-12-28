@@ -34,9 +34,39 @@ export interface StudioAiImageUsageRecord {
   finishedAt: Date;
 }
 
+export interface StudioAiImageBudgetReserveInput {
+  userId: string;
+  provider: StudioAiFreeProviderId;
+  model: string;
+  requestUnits: number;
+  limits: StudioAiImageLimits;
+  startedAt: Date;
+}
+
+export type StudioAiImageBudgetDecision = "allowed" | "ledger_not_ready" | "user_limit" | "global_limit";
+
+export interface StudioAiImageBudgetReservation {
+  id: string;
+  decision: "allowed";
+  usageBefore: StudioAiImageBudgetUsage;
+}
+
+export interface StudioAiImageBudgetRejected {
+  id: null;
+  decision: Exclude<StudioAiImageBudgetDecision, "allowed">;
+  usageBefore: StudioAiImageBudgetUsage;
+}
+
+export type StudioAiImageBudgetReserveResult =
+  | StudioAiImageBudgetReservation
+  | StudioAiImageBudgetRejected;
+
 export interface StudioAiImageBudgetStore {
   todayUsage(userId: string): Promise<StudioAiImageBudgetUsage>;
   record(input: StudioAiImageUsageRecord): Promise<void>;
+  reserve(input: StudioAiImageBudgetReserveInput): Promise<StudioAiImageBudgetReserveResult>;
+  finalizeReservation(reservationId: string, input: StudioAiImageUsageRecord): Promise<void>;
+  releaseReservation(reservationId: string): Promise<void>;
 }
 
 export const STUDIO_AI_IMAGE_BUDGET_STORE = Symbol("STUDIO_AI_IMAGE_BUDGET_STORE");
@@ -75,8 +105,6 @@ export function resolveStudioAiImageLimits(env: EnvLike = process.env): StudioAi
   };
 }
 
-export type StudioAiImageBudgetDecision = "allowed" | "ledger_not_ready" | "user_limit" | "global_limit";
-
 /** 참조 이미지 생성 한 장이 서비스 전체 예산에서 차지하는 단위. */
 export const STUDIO_AI_REFERENCE_IMAGE_BUDGET_UNITS = 2;
 
@@ -105,10 +133,12 @@ export const STUDIO_AI_IMAGE_UNCOUNTED_STATUSES: ReadonlySet<StudioAiUsageStatus
 /** 테스트·단일 프로세스용 메모리 구현. 운영 배선은 Postgres 구현을 쓴다. */
 export class InMemoryStudioAiImageBudgetStore implements StudioAiImageBudgetStore {
   readonly records: StudioAiImageUsageRecord[] = [];
+  private readonly reservations = new Map<string, StudioAiImageUsageRecord>();
+  private nextReservationId = 0;
 
   constructor(private readonly ledgerReady = true) {}
 
-  async todayUsage(userId: string): Promise<StudioAiImageBudgetUsage> {
+  private usageSnapshot(userId: string): StudioAiImageBudgetUsage {
     // 그림을 만들기 전에 확정 거절된 호출은 장수에서 세지 않는다(원장 질의와 같은 규칙).
     const counted = this.records.filter((record) => !STUDIO_AI_IMAGE_UNCOUNTED_STATUSES.has(record.status));
     return {
@@ -118,7 +148,55 @@ export class InMemoryStudioAiImageBudgetStore implements StudioAiImageBudgetStor
     };
   }
 
+  async todayUsage(userId: string): Promise<StudioAiImageBudgetUsage> {
+    return this.usageSnapshot(userId);
+  }
+
   async record(input: StudioAiImageUsageRecord): Promise<void> {
     this.records.push(input);
+  }
+
+  async reserve(input: StudioAiImageBudgetReserveInput): Promise<StudioAiImageBudgetReserveResult> {
+    const usageBefore = this.usageSnapshot(input.userId);
+    const decision = studioAiImageBudgetDecision(usageBefore, input.limits, input.requestUnits);
+    if (decision !== "allowed") {
+      return { id: null, decision, usageBefore };
+    }
+    const id = `mem-image-${++this.nextReservationId}`;
+    const placeholder: StudioAiImageUsageRecord = {
+      userId: input.userId,
+      provider: input.provider,
+      model: input.model,
+      attemptCount: 1,
+      status: "network_error",
+      startedAt: input.startedAt,
+      finishedAt: input.startedAt,
+    };
+    this.records.push(placeholder);
+    this.reservations.set(id, placeholder);
+    return { id, decision: "allowed", usageBefore };
+  }
+
+  async finalizeReservation(reservationId: string, input: StudioAiImageUsageRecord): Promise<void> {
+    const placeholder = this.reservations.get(reservationId);
+    this.reservations.delete(reservationId);
+    if (!placeholder) {
+      this.records.push(input);
+      return;
+    }
+    placeholder.provider = input.provider;
+    placeholder.model = input.model;
+    placeholder.attemptCount = input.attemptCount;
+    placeholder.status = input.status;
+    placeholder.startedAt = input.startedAt;
+    placeholder.finishedAt = input.finishedAt;
+  }
+
+  async releaseReservation(reservationId: string): Promise<void> {
+    const placeholder = this.reservations.get(reservationId);
+    if (!placeholder) return;
+    this.reservations.delete(reservationId);
+    const index = this.records.indexOf(placeholder);
+    if (index >= 0) this.records.splice(index, 1);
   }
 }

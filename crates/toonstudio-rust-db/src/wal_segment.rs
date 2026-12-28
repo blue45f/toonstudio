@@ -136,7 +136,8 @@ pub fn encode_wal_segment(
             "WAL 세그먼트 최대 비압축 크기 초과".into(),
         ));
     }
-    let compressed = ZeroRunLz::compress(&raw)?;
+    let payload_crc32 = crc32_ieee(&raw);
+    let compressed = ZeroRunLz::compress_with_crc(&raw, payload_crc32)?;
     let header = WalSegmentHeader {
         timeline_id,
         segment_seq,
@@ -149,7 +150,7 @@ pub fn encode_wal_segment(
         frame_count: frames.len() as u32,
         uncompressed_len: raw.len() as u32,
         compressed_len: compressed.len() as u32,
-        payload_crc32: crc32_ieee(&raw),
+        payload_crc32,
         payload_sha256: sha256(&raw),
     };
     let mut out = Vec::with_capacity(WAL_SEGMENT_HEADER_SIZE + compressed.len());
@@ -168,16 +169,16 @@ pub fn decode_wal_segment(
             context: format!("WAL 세그먼트 길이 불일치: {} != {payload_end}", bytes.len()),
         });
     }
-    let raw = ZeroRunLz::decompress(
+    let (raw, actual_crc) = ZeroRunLz::decompress_with_crc(
         &bytes[WAL_SEGMENT_HEADER_SIZE..payload_end],
         (hdr.uncompressed_len as usize).min(MAX_SEGMENT_RAW_BYTES),
+        None,
     )?;
     if raw.len() != hdr.uncompressed_len as usize {
         return Err(ToonDbError::Corrupted {
             context: "WAL 세그먼트 비압축 길이가 헤더와 다릅니다".into(),
         });
     }
-    let actual_crc = crc32_ieee(&raw);
     if actual_crc != hdr.payload_crc32 {
         return Err(ToonDbError::ChecksumMismatch {
             expected: hdr.payload_crc32,

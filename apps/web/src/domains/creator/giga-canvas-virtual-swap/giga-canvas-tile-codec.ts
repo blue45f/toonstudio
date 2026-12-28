@@ -1,3 +1,4 @@
+import { finalizeStudioCrc32, updateStudioCrc32 } from "../studio-crc32";
 import { MAX_TILE_RAW_BYTES, MAX_TILE_ENCODED_BYTES, requireTileBytes } from "./giga-canvas-input-contract";
 import {
   tryWasmCrc32IeeeU8,
@@ -115,16 +116,6 @@ export function decompressTileRleDelta(compressed: Uint8Array): Uint8ClampedArra
   return restored;
 }
 
-const CRC32_FALLBACK_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let i = 0; i < 256; i += 1) {
-    let c = i;
-    for (let b = 0; b < 8; b += 1) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[i] = c >>> 0;
-  }
-  return t;
-})();
-
 /** Apple/PSD 표준 PackBits RLE 압축 (Rust WASM64/32 우선, 미예열 시 JS 폴백). */
 export function compressTilePackbitsRle(src: Uint8Array): Uint8Array {
   requireTileBytes(src, "Uint8Array", MAX_TILE_RAW_BYTES);
@@ -198,9 +189,5 @@ export function computeTileXorDeltaBytes(prev: Uint8Array, next: Uint8Array): Ui
 export function computeTileCrc32Ieee(data: Uint8Array, seedCrc = 0): number {
   const wasm = tryWasmCrc32IeeeU8(data, seedCrc);
   if (wasm !== null) return wasm >>> 0;
-  let crc = (~seedCrc) >>> 0;
-  for (let i = 0; i < data.length; i += 1) {
-    crc = ((crc >>> 8) ^ (CRC32_FALLBACK_TABLE[(crc ^ data[i]!) & 0xff] ?? 0)) >>> 0;
-  }
-  return (~crc) >>> 0;
+  return finalizeStudioCrc32(updateStudioCrc32((~seedCrc) >>> 0, data));
 }

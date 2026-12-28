@@ -100,7 +100,7 @@ export class AdminRevenueService {
         .where(eq(monetizationPlans.id, parsed.id))
         .returning();
 
-      void logAuditAction(userId, "PLAN_UPDATE", "plan", parsed.id, {
+      await logAuditAction(userId, "PLAN_UPDATE", "plan", parsed.id, {
         code: parsed.code,
         name: parsed.name,
         intervalDays: parsed.intervalDays,
@@ -136,7 +136,7 @@ export class AdminRevenueService {
       .returning();
 
     if (inserted) {
-      void logAuditAction(userId, "PLAN_CREATE", "plan", inserted.id, {
+      await logAuditAction(userId, "PLAN_CREATE", "plan", inserted.id, {
         code: parsed.code,
         name: parsed.name,
         intervalDays: parsed.intervalDays,
@@ -333,7 +333,7 @@ export class AdminRevenueService {
       throw new BadRequestException("상태 반영 후 이벤트를 읽어오지 못했어요.");
     }
 
-    void logAuditAction(
+    await logAuditAction(
       userId,
       "REVENUE_STATUS_CHANGE",
       "revenue",
@@ -401,7 +401,7 @@ export class AdminRevenueService {
       );
     }
 
-    void logAuditAction(
+    await logAuditAction(
       userId,
       "REVENUE_SETTLEMENT_CHANGE",
       "revenue",
@@ -467,7 +467,7 @@ export class AdminRevenueService {
       )
       .join("\n");
 
-    void logAuditAction(userId, "REVENUE_EXPORT_CSV", "revenue", null, {
+    await logAuditAction(userId, "REVENUE_EXPORT_CSV", "revenue", null, {
       exportedCount: rows.length,
     });
     return `${header}\n${body}`;
@@ -497,7 +497,7 @@ export class AdminRevenueService {
         this.setRevenueStatus(userId, id, { status, note }),
       ),
     );
-    void logAuditAction(
+    await logAuditAction(
       userId,
       "REVENUE_BULK_STATUS_CHANGE",
       "revenue",

@@ -677,7 +677,7 @@ export function StudioBg3dAssetLibraryPanel({
                     </span>
                     {bundledEnvironment ? (
                       <span className="inline-flex rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
-                        {getStudioBg3dBundledAssetKind(entry.id) === "prop" ? t("studio.bg3dPanelStatus.bundled.propBadge", "소품 · 제공자 약관") : bundledEnvironment.provenance.license === "CC0-1.0" ? t("studio.bg3dPanelStatus.bundled.cc0Badge", "환경 · CC0") : t("studio.bg3dPanelStatus.bundled.providerBadge", "환경 · 제공자 약관")}
+                        {bundledEnvironment.provenance.attributionRequired ? bundledEnvironment.provenance.license : getStudioBg3dBundledAssetKind(entry.id) === "prop" ? t("studio.bg3dPanelStatus.bundled.propBadge", "소품 · 제공자 약관") : bundledEnvironment.provenance.license === "CC0-1.0" ? t("studio.bg3dPanelStatus.bundled.cc0Badge", "환경 · CC0") : t("studio.bg3dPanelStatus.bundled.providerBadge", "환경 · 제공자 약관")}
                       </span>
                     ) : null}
                     <span

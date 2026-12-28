@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /** 직렬화·메시 복제 없이 순차 캡처 사이의 작화 상태 변경을 거부한다. */
-export function createStudioBg3dThreeSixPassSceneGuard(scene: THREE.Scene, renderer: THREE.WebGLRenderer): () => void {
+export function createStudioBg3dThreeSixPassSceneGuard(scene: THREE.Scene, renderer: THREE.WebGLRenderer, purpose = "6패스 LT"): () => void {
   const read = (): unknown[] => {
     const values: unknown[] = [renderer.toneMapping, renderer.toneMappingExposure, renderer.outputColorSpace,
       renderer.localClippingEnabled, renderer.shadowMap?.enabled, renderer.shadowMap?.type];
@@ -92,7 +92,7 @@ export function createStudioBg3dThreeSixPassSceneGuard(scene: THREE.Scene, rende
   return () => {
     const current = read();
     if (current.length !== initial.length || current.some((value, index) => !Object.is(value, initial[index]))) {
-      throw new Error("6패스 LT 캡처 중 장면이 변경됐어요. 애니메이션·턴테이블을 멈춘 뒤 다시 실행해 주세요.");
+      throw new Error(purpose + " 캡처 중 장면이 변경됐어요. 애니메이션·턴테이블을 멈춘 뒤 다시 실행해 주세요.");
     }
   };
 }

@@ -10,7 +10,7 @@ import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { StudioUnifiedStageFramingPanel } from "./StudioUnifiedStageCameraMatrixPanel";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
-import { composeStageCamera, resolveStageCameraSubjects } from "./studio-bg3d-camera-composition";
+import { composeStageCamera, resolveStageCameraSubjects, stageActorsReversed } from "./studio-bg3d-camera-composition";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { applyOrDeferStudioBg3dHistoryCamera } from "./studio-bg3d-camera-history-transition";
 import {
@@ -178,6 +178,50 @@ function expectGestureInOutput(gesture: ReturnType<typeof addGesture>, camera: P
     expect(Math.abs(p.z)).toBeLessThan(1);
   }
 }
+
+describe("대화 구도 도구의 좌우 순서", () => {
+  const a = [1.5, 1, -1] as const, b = [1.4, 1, 2] as const;
+  const view = { position: [0, 1, 5], target: [0, 1, 0], fovDegrees: 48 } as const;
+
+  it("화면에서 먼 인물과 가까운 인물을 실제 배치 순으로 표시하고 카메라를 바꾸면 다시 계산한다", () => {
+    const readFramingState = vi.fn(() => ({ view, viewportAspect: 1.5 }));
+    const h: StudioUnifiedStageHostLike = {
+      updateCameraLens: vi.fn(),
+      sceneBaseDocument: { camera: { ...view, projection: "orthographic" } },
+      viewportApiRef: { current: { readView: () => view, readFramingState } },
+      customModels: [{ id: "a", modelId: "far", name: "먼 인물", position: a },
+        { id: "b", modelId: "near", name: "가까운 인물", position: b }],
+      genericModelClassifications: new Map([["far", "character"], ["near", "character"]]),
+    };
+    const shots = (host: StudioUnifiedStageHostLike) =>
+      <StudioStageDialogueShots h={host} busy={false} onApplied={vi.fn()} />;
+    const panel = render(shots(h));
+    const speakers = () => screen.getAllByRole("button", { name: /가슴 위로 담기/u })
+      .map(button => button.getAttribute("aria-label"));
+    expect(speakers()).toEqual(["먼 인물 가슴 위로 담기", "가까운 인물 가슴 위로 담기"]);
+    expect(readFramingState).not.toHaveBeenCalled();
+    panel.rerender(shots({ ...h, viewportApiRef: { current: null } }));
+    expect(speakers()).toEqual(["가까운 인물 가슴 위로 담기", "먼 인물 가슴 위로 담기"]);
+  });
+
+  it("거리·수평 회전·더치 앵글이 다른 실제 카메라의 투영 순서와 일치한다", () => {
+    for (const up of [[0, 1, 0], [0.4, 0.916515139, 0]] as const) {
+      for (const position of [[0, 1, 5], [-3, 3, 7], [1, 1, -7]] as const) {
+        const settings = { ...view, position, up };
+        const camera = new PerspectiveCamera(view.fovDegrees, 1.4);
+        expect(applyStudioBg3dViewToThreeCamera(camera, null, settings)).toBe(true);
+        camera.updateMatrixWorld(true);
+        for (const second of [b, [1.6, 3, 1] as const]) {
+          const firstX = new Vector3(...a).project(camera).x;
+          const secondX = new Vector3(...second).project(camera).x;
+          expect(stageActorsReversed(a, second, settings)).toBe(secondX < firstX);
+        }
+      }
+    }
+    expect(stageActorsReversed(a, b)).toBe(true);
+    expect(stageActorsReversed(a, b, { ...view, projection: "orthographic" })).toBe(true);
+  });
+});
 
 describe("한 인물의 구도", () => {
   it.each([0.5, 2])("출력 비율 %s에서 얼굴·양손을 함께 맞추고 한 번에 취소할 수 있다", aspect => {

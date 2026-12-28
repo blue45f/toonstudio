@@ -12,10 +12,9 @@ use super::domain_store::{run_ledger, Ledger};
 use super::CoreState;
 use crate::crypto::{format_iso8601_utc, random_uuid_v4, unix_timestamp_ms, utc_day_key};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::security_middleware::{ApiError, RequestContext};
+use crate::pg_rw::{membership_operations as pg_ops, PgRwError, PgRwPool};
+use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 
-const USER_ROOT: &str = "/api/membership/operations";
-const ADMIN_ROOT: &str = "/api/admin/membership/operations";
 const CACHE_CONTROL_PRIVATE: &str = "private, no-store, max-age=0";
 const MB: u64 = 1_000_000;
 const GB: u64 = 1_000 * MB;
@@ -201,12 +200,55 @@ impl Ledger for MembershipOperationsLedger {
     }
 }
 
-pub(super) fn matches_path(normalized_lower_path: &str) -> bool {
-    matches_prefix(normalized_lower_path, USER_ROOT) || matches_prefix(normalized_lower_path, ADMIN_ROOT)
+enum OpsRoute<'a> {
+    Overview,
+    MarkNoticeSeen(&'a str),
+    PolicyHistory,
+    PendingRecoveries,
 }
 
-fn matches_prefix(path: &str, prefix: &str) -> bool {
-    path == prefix || path.strip_prefix(prefix).is_some_and(|r| r.starts_with('/'))
+pub(super) fn matches_path(path: &str) -> bool {
+    let mut segs = path.split('/').filter(|s| !s.is_empty());
+    if !segs.next().is_some_and(|s| s.eq_ignore_ascii_case("api")) {
+        return false;
+    }
+    match segs.next() {
+        Some(s) if s.eq_ignore_ascii_case("membership") => segs
+            .next()
+            .is_some_and(|s| s.eq_ignore_ascii_case("operations")),
+        Some(s) if s.eq_ignore_ascii_case("admin") => {
+            segs.next()
+                .is_some_and(|s| s.eq_ignore_ascii_case("membership"))
+                && segs
+                    .next()
+                    .is_some_and(|s| s.eq_ignore_ascii_case("operations"))
+        }
+        _ => false,
+    }
+}
+
+fn parse_route<'a>(
+    method: &HttpMethod,
+    lower: &[&'a str],
+    orig: &[&'a str],
+) -> Option<OpsRoute<'a>> {
+    match (method, lower) {
+        (HttpMethod::Get | HttpMethod::Head, ["api", "membership", "operations", "overview"]) => {
+            Some(OpsRoute::Overview)
+        }
+        (HttpMethod::Patch, ["api", "membership", "operations", "notices", _, "seen"]) => {
+            Some(OpsRoute::MarkNoticeSeen(orig.get(4).copied().unwrap_or(lower[4])))
+        }
+        (
+            HttpMethod::Get | HttpMethod::Head,
+            ["api", "admin", "membership", "operations", "policy-history"],
+        ) => Some(OpsRoute::PolicyHistory),
+        (
+            HttpMethod::Get | HttpMethod::Head,
+            ["api", "admin", "membership", "operations", "pending-recoveries"],
+        ) => Some(OpsRoute::PendingRecoveries),
+        _ => None,
+    }
 }
 
 pub(super) fn handle(
@@ -218,33 +260,106 @@ pub(super) fn handle(
     if !matches_path(&req.normalized_lower_path) {
         return Ok(None);
     }
-    let clean = req.path.trim_end_matches('/');
+    let lower: Vec<&str> = req
+        .normalized_lower_path
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
+    let orig: Vec<&str> = req.path.split('/').filter(|s| !s.is_empty()).collect();
+    let Some(route) = parse_route(&req.method, lower.as_slice(), orig.as_slice()) else {
+        return Ok(None);
+    };
+    if state.config.is_pg17_domain_enabled("membership-operations") {
+        let pool = state.pg_rw.as_deref().ok_or_else(|| {
+            private_no_store_err(database_unavailable_503("membership-operations"))
+        })?;
+        return dispatch_pg17(pool, route, req, ctx).map(Some);
+    }
     let now_ms = unix_timestamp_ms();
-    if let Some(rest) = clean.strip_prefix(USER_ROOT) {
-        let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
-        return match (&req.method, segs.as_slice()) {
-            (HttpMethod::Get | HttpMethod::Head, ["overview"]) => {
-                handle_overview(state, ledger, ctx, now_ms).map(Some)
-            }
-            (HttpMethod::Patch, ["notices", nid, "seen"]) => {
-                handle_mark_notice_seen(state, ledger, ctx, nid, now_ms).map(Some)
-            }
-            _ => Ok(None),
-        };
+    match route {
+        OpsRoute::Overview => handle_overview(state, ledger, ctx, now_ms),
+        OpsRoute::MarkNoticeSeen(nid) => handle_mark_notice_seen(state, ledger, ctx, nid, now_ms),
+        OpsRoute::PolicyHistory => handle_policy_history(state, ledger, req, ctx),
+        OpsRoute::PendingRecoveries => handle_pending_recoveries(state, ledger, req, ctx),
     }
-    if let Some(rest) = clean.strip_prefix(ADMIN_ROOT) {
-        let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
-        return match (&req.method, segs.as_slice()) {
-            (HttpMethod::Get | HttpMethod::Head, ["policy-history"]) => {
-                handle_policy_history(state, ledger, req, ctx).map(Some)
+    .map(Some)
+}
+
+fn private_no_store_err(mut err: ApiError) -> ApiError {
+    err.headers
+        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
+    err.headers
+        .push(("Cache-Control".into(), CACHE_CONTROL_PRIVATE.into()));
+    err
+}
+
+fn require_pg_uid(ctx: &RequestContext) -> Result<&str, ApiError> {
+    ctx.auth_user
+        .as_ref()
+        .map(|u| u.user_id.as_str())
+        .filter(|id| !id.trim().is_empty() && !id.contains('\0'))
+        .ok_or_else(|| private_no_store_err(ApiError::forbidden("로그인이 필요해요.")))
+}
+
+fn map_pg_rw_error(err: PgRwError) -> ApiError {
+    let mapped = match err {
+        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
+        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::NotFound(m) => ApiError::not_found(&m),
+        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
+        PgRwError::Conflict { code, message, details } => match code {
+            Some(c) => ApiError::conflict(&c, &message, details),
+            None => {
+                let mut body = json!({
+                    "statusCode": 409,
+                    "error": "Conflict",
+                    "message": message,
+                });
+                if let (Some(map), Some(Value::Object(extra))) = (body.as_object_mut(), details) {
+                    for (k, v) in extra {
+                        map.insert(k, v);
+                    }
+                }
+                ApiError::new(409, body)
             }
-            (HttpMethod::Get | HttpMethod::Head, ["pending-recoveries"]) => {
-                handle_pending_recoveries(state, ledger, req, ctx).map(Some)
-            }
-            _ => Ok(None),
-        };
+        },
+        PgRwError::RateLimited(m) => ApiError::new(
+            429,
+            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
+        ),
+        PgRwError::Unavailable(msg) | PgRwError::InvalidConfig(msg) => {
+            let redacted = crate::pg_tls::redact_pg_error_text(&msg, "");
+            eprintln!(
+                "{}",
+                json!({
+                    "level": "error",
+                    "event": "pg17_membership_operations_error",
+                    "message": redacted,
+                })
+            );
+            database_unavailable_503("membership-operations")
+        }
+    };
+    private_no_store_err(mapped)
+}
+
+fn dispatch_pg17(
+    pool: &PgRwPool,
+    route: OpsRoute<'_>,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+) -> Result<HttpResponse, ApiError> {
+    let uid = require_pg_uid(ctx)?;
+    let val = match route {
+        OpsRoute::Overview => pg_ops::get_overview(pool, uid),
+        OpsRoute::MarkNoticeSeen(nid) => pg_ops::mark_notice_seen(pool, uid, nid),
+        OpsRoute::PolicyHistory => pg_ops::list_policy_history(pool, uid, req.query_first("limit")),
+        OpsRoute::PendingRecoveries => {
+            pg_ops::list_pending_recoveries(pool, uid, req.query_first("limit"))
+        }
     }
-    Ok(None)
+    .map_err(map_pg_rw_error)?;
+    Ok(private_no_store_json(&val))
 }
 
 fn private_no_store_json(value: &Value) -> HttpResponse {

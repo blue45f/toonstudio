@@ -6,7 +6,12 @@ import { toonstudioPigment as cpuPigment } from "./latent-pigment-api";
 import { buildLatentPigmentGlsl, buildLatentPigmentWgsl, type LatentPigmentGlslOptions } from "./latent-pigment-shaders";
 import { createLatentPigmentWebGlResource, type LatentPigmentWebGlOptions } from "./latent-pigment-webgl";
 
-export * from "./latent-pigment-api";
+export {
+  LATENT_SIZE, floatRgbToLatent, latentToFloatRgb, latentToLinearFloatRgb, latentToRgb, lerp, lerpFloat,
+  lerpLinearFloat, linearFloatRgbToLatent, packLatentPigment, pigmentLinearToSrgb, pigmentSrgbToLinear,
+  rgbToLatent, unpackLatentPigment,
+} from "./latent-pigment-api";
+export type { PackedLatentPigment, PigmentColorInput, PigmentNumericColor, PigmentRgbInput, PigmentRgbObject } from "./latent-pigment-api";
 export { buildLatentPigmentWgsl, createLatentPigmentWebGlResource };
 
 /** 기본은 확장 없이 같은 Float32 바이트를 읽는 2D 보존 표와 GLSL100이다. */

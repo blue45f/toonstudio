@@ -94,6 +94,44 @@ describe("SiteArtSurfaceSpotlight (본문 안 다음 작업 줄)", () => {
     expect(screen.getAllByRole("navigation", { name: "다음 작업" })).toHaveLength(1);
   });
 
+  it("여러 여정의 다음 링크는 그룹 이름표를 표시하고 보조·실험실 링크는 닫힌 더 둘러보기 details로 접는다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/studio"]}>
+        <SiteNextLinks
+          links={[
+            { href: "/studio/comic", ko: "웹툰 만들기", en: "Webtoon" },
+            { href: "/production", ko: "연재 관리", en: "Production" },
+            { href: "/market", ko: "소재 마켓", en: "Asset Market" },
+            { href: "/studio/ai-lab", ko: "AI 창작 실험실", en: "AI Creative Lab" },
+            { href: "/brand-film", ko: "브랜드 필름", en: "Brand film" },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation", { name: "다음 작업" });
+    const primaryItems = [...nav.querySelectorAll(":scope > ul > li")];
+    expect(primaryItems.map((el) => el.getAttribute("data-journey-group"))).toEqual([
+      "draw",
+      "series-team",
+      "assets-learn",
+    ]);
+    expect(primaryItems.map((el) => el.querySelector("span")?.textContent)).toEqual([
+      "그리기",
+      "연재/팀",
+      "소재/배움",
+    ]);
+    const details = container.querySelector<HTMLDetailsElement>('details[data-site-next-explore-more="true"]');
+    expect(details).not.toBeNull();
+    expect(details?.open).toBe(false);
+    expect(details?.querySelector("details")).toBeNull();
+    expect(details?.querySelector("summary")?.textContent).toContain("더 둘러보기");
+    expect(details?.querySelector("summary")?.className).toContain("min-h-11");
+    expect([...(details?.querySelectorAll("a[href]") ?? [])].map((el) => el.getAttribute("href"))).toEqual([
+      "/studio/ai-lab",
+      "/brand-film",
+    ]);
+  });
+
   it("CSS에 빛 번짐·유리·그라데이션·원시 색이 없다", () => {
     const css = readFileSync("apps/web/src/shared/components/site-experience/site-art-ui.css", "utf8");
     expect(css).not.toMatch(/backdrop-filter|drop-shadow|gradient|box-shadow|#[0-9a-f]{3,8}\b|rgba?\(/iu);

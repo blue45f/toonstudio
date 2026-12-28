@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fs;
 use std::process::Command;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use toonstudio_core_api::crypto::random_uuid_v4;
 use toonstudio_core_api::http_server::start_server;
 use toonstudio_core_api::routes::domain_store::DomainStore;
@@ -24,10 +24,15 @@ use toonstudio_core_api::storage_types::UserRecord;
 
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
-struct EnvRestore(Vec<(String, Option<String>)>);
+struct EnvRestore {
+    // Drop 순서: Drop::drop이 saved를 먼저 원복한 뒤 빈 Vec이 drop되고 마지막에 _guard가 락을 해제한다.
+    saved: Vec<(String, Option<String>)>,
+    _guard: MutexGuard<'static, ()>,
+}
 
 impl EnvRestore {
     fn set(pairs: &[(&str, Option<&str>)]) -> Self {
+        let guard = ENV_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
         let mut saved = Vec::with_capacity(pairs.len());
         for (k, v) in pairs {
             saved.push(((*k).to_string(), std::env::var(k).ok()));
@@ -36,13 +41,16 @@ impl EnvRestore {
                 None => std::env::remove_var(k),
             }
         }
-        Self(saved)
+        Self {
+            saved,
+            _guard: guard,
+        }
     }
 }
 
 impl Drop for EnvRestore {
     fn drop(&mut self) {
-        for (k, prev) in self.0.drain(..) {
+        for (k, prev) in self.saved.drain(..).rev() {
             match prev {
                 Some(val) => std::env::set_var(&k, val),
                 None => std::env::remove_var(&k),
@@ -154,7 +162,10 @@ fn cutover_eight_domains_have_single_authority_in_inventory() {
 
 #[test]
 fn collab_hiring_public_gallery_rooms_media_503_and_team_flow() {
-    let (_app, handle) = spawn_server(base_config());
+    let (_app, handle) = {
+        let _env = EnvRestore::set(&[]);
+        spawn_server(base_config())
+    };
     let mut c = KeepAliveClient::connect(handle.addr());
 
     let gallery = c.send("GET", "/api/collaborations/career/gallery", &[], &[]);
@@ -400,7 +411,6 @@ fn fortune_and_membership_operations_end_to_end() {
 
 #[test]
 fn realtime_ticket_and_personal_cloud_sealed_journal_end_to_end() {
-    let _guard = ENV_LOCK.lock().expect("env lock");
     let _env = EnvRestore::set(&[
         ("STUDIO_REALTIME_TICKET_ENABLED", Some("true")),
         ("STUDIO_REALTIME_CLOUDFLARE_PROVIDER_ID", Some("cloudflare-realtime-v1")),
@@ -485,7 +495,6 @@ fn realtime_ticket_and_personal_cloud_sealed_journal_end_to_end() {
 #[test]
 fn r2_env_without_db_path_fails_closed_and_status_cache_control_splits_by_auth() {
     {
-        let _guard = ENV_LOCK.lock().expect("env lock");
         let _env = EnvRestore::set(&[
             ("TOONSTUDIO_RUST_DB_PATH", None),
             ("TOONSTUDIO_RUST_DB_R2_ENDPOINT", Some("https://acct.r2.cloudflarestorage.com")),
@@ -497,7 +506,10 @@ fn r2_env_without_db_path_fails_closed_and_status_cache_control_splits_by_auth()
         assert!(CoreState::try_new(base_config()).is_err());
     }
 
-    let (_app, handle) = spawn_server(base_config());
+    let (_app, handle) = {
+        let _env = EnvRestore::set(&[]);
+        spawn_server(base_config())
+    };
     let mut c = KeepAliveClient::connect(handle.addr());
     for path in [
         "/api/studio-ai/status",

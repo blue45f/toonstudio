@@ -26,6 +26,12 @@ pub const DEFAULT_MAXIMUM_BUCKETS: usize = 20_000;
 pub const RATE_LIMITED_CODE: &str = "rate_limited";
 pub const RATE_LIMITED_MESSAGE: &str = "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.";
 
+pub const IDENTITY_KIND_UNKNOWN: u8 = 0;
+pub const IDENTITY_KIND_USER: u8 = 1;
+pub const IDENTITY_KIND_IPV4: u8 = 2;
+pub const IDENTITY_KIND_IPV6: u8 = 3;
+pub const IDENTITY_KIND_RAW_CLIENT: u8 = 4;
+
 const GUEST_TOKEN_SUBSTRINGS: [&str; 6] = [
     "/creator/review/",
     "/handoff/guest-links",
@@ -50,6 +56,15 @@ impl RateLimitGroup {
             Self::StudioEcosystem => "studio-ecosystem",
             Self::Write => "write",
             Self::Read => "read",
+        }
+    }
+
+    pub const fn tag(self) -> u8 {
+        match self {
+            Self::GuestToken => 1,
+            Self::StudioEcosystem => 2,
+            Self::Write => 3,
+            Self::Read => 4,
         }
     }
 }
@@ -170,6 +185,19 @@ impl SharedRateLimiter {
         let raw_pathname = extract_raw_pathname(&req.raw_target);
         let policy = policy_for(req.method.as_str(), raw_pathname)?;
         let key = bucket_key(policy.group, authenticated_user_id, client_ip);
+        Some((policy, key))
+    }
+
+    /// 힙 할당 없이 `IpAddr` 바이트를 직접 SHA-256 해시하는 라이브 경로용 버킷 준비기.
+    pub fn prepare_authenticated_bucket_ip(
+        &self,
+        req: &HttpRequest,
+        authenticated_user_id: Option<&str>,
+        client_ip: Option<IpAddr>,
+    ) -> Option<(RateLimitPolicy, [u8; 32])> {
+        let raw_pathname = extract_raw_pathname(&req.raw_target);
+        let policy = policy_for(req.method.as_str(), raw_pathname)?;
+        let key = bucket_key_for_ip(policy.group, authenticated_user_id, client_ip);
         Some((policy, key))
     }
 
@@ -300,6 +328,18 @@ impl SharedRateLimiter {
         self.check_authenticated_request(req, authenticated_user_id, client_ip, unix_timestamp_ms())
     }
 
+    pub fn check_authenticated_request_ip_now(
+        &self,
+        req: &HttpRequest,
+        authenticated_user_id: Option<&str>,
+        client_ip: Option<IpAddr>,
+    ) -> Option<HttpResponse> {
+        let (policy, key) =
+            self.prepare_authenticated_bucket_ip(req, authenticated_user_id, client_ip)?;
+        self.check_prepared(policy, key, unix_timestamp_ms())
+            .into_response()
+    }
+
     /// 버킷을 생성하거나 카운트를 증가시키지 않고 이미 한도에 도달했는지만 선행 확인한다.
     pub fn peek_authenticated_request_now(
         &self,
@@ -370,21 +410,46 @@ pub fn policy_for(method: &str, raw_pathname: &str) -> Option<RateLimitPolicy> {
     })
 }
 
-pub fn bucket_key(group: RateLimitGroup, user_id: Option<&str>, client_ip: Option<&str>) -> [u8; 32] {
+#[inline]
+fn hash_bucket_key(group: RateLimitGroup, identity_kind: u8, payload: &[u8]) -> [u8; 32] {
     let mut hasher = Sha256Hasher::new();
-    hasher.update(group.as_str().as_bytes());
-    hasher.update(b"\0");
-    match user_id.filter(|id| !id.is_empty()) {
-        Some(id) => {
-            hasher.update(b"user:");
-            hasher.update(id.as_bytes());
-        }
-        None => {
-            hasher.update(b"ip:");
-            hasher.update(client_ip.filter(|ip| !ip.is_empty()).unwrap_or("unknown").as_bytes());
-        }
-    }
+    hasher.update(&[group.tag(), identity_kind]);
+    hasher.update(&(payload.len() as u64).to_be_bytes());
+    hasher.update(payload);
     hasher.finalize()
+}
+
+/// 그룹 태그 1B + 신원 종류 1B + 길이 8B(big-endian) + 본문 바이트의 길이 구분 프레이밍으로
+/// 힙 할당 없이 충돌 불가능한 `[u8; 32]` SHA-256 키를 생성한다.
+pub fn bucket_key_for_ip(
+    group: RateLimitGroup,
+    user_id: Option<&str>,
+    client_ip: Option<IpAddr>,
+) -> [u8; 32] {
+    if let Some(id) = user_id.filter(|id| !id.is_empty()) {
+        return hash_bucket_key(group, IDENTITY_KIND_USER, id.as_bytes());
+    }
+    match client_ip.map(|ip| ip.to_canonical()) {
+        Some(IpAddr::V4(v4)) => hash_bucket_key(group, IDENTITY_KIND_IPV4, &v4.octets()),
+        Some(IpAddr::V6(v6)) => hash_bucket_key(group, IDENTITY_KIND_IPV6, &v6.octets()),
+        None => hash_bucket_key(group, IDENTITY_KIND_UNKNOWN, &[]),
+    }
+}
+
+pub fn bucket_key(group: RateLimitGroup, user_id: Option<&str>, client_ip: Option<&str>) -> [u8; 32] {
+    if let Some(id) = user_id.filter(|id| !id.is_empty()) {
+        return hash_bucket_key(group, IDENTITY_KIND_USER, id.as_bytes());
+    }
+    let Some(raw) = client_ip.filter(|ip| !ip.is_empty()) else {
+        return hash_bucket_key(group, IDENTITY_KIND_UNKNOWN, &[]);
+    };
+    if let Some(addr) = parse_canonical_ip(raw) {
+        return match addr {
+            IpAddr::V4(v4) => hash_bucket_key(group, IDENTITY_KIND_IPV4, &v4.octets()),
+            IpAddr::V6(v6) => hash_bucket_key(group, IDENTITY_KIND_IPV6, &v6.octets()),
+        };
+    }
+    hash_bucket_key(group, IDENTITY_KIND_RAW_CLIENT, raw.as_bytes())
 }
 
 pub fn rate_limited_response(retry_after_secs: u64) -> HttpResponse {
@@ -448,16 +513,16 @@ fn single_header_value<'a>(req: &'a HttpRequest, name: &str) -> Option<&'a str> 
     found.filter(|value| !value.is_empty())
 }
 
-/// 신뢰 경계를 통과한 클라이언트 IP만 반환한다.
+/// 신뢰 경계를 통과한 클라이언트 IP를 힙 할당 없이 정규화 `IpAddr`로 반환한다.
 ///
 /// 비신뢰 직접 연결은 `X-Forwarded-For`·`CF-Connecting-IP` 스푸핑을 무시하고 `peer` 소켓 주소로
 /// 고정한다. 에지 출처 비밀(`x-toonstudio-origin-secret`)을 증명한 Cloudflare 에지 요청이나
 /// `AUTH_TRUSTED_PROXY_*` 허용 목록에 등록된 프록시 경유 요청에서만 전달 IP 헤더를 인정한다.
-pub fn resolve_rate_limit_client_ip(
+pub fn resolve_rate_limit_client_ip_addr(
     req: &HttpRequest,
     peer: Option<IpAddr>,
     config: &ServerConfig,
-) -> Option<String> {
+) -> Option<IpAddr> {
     let rle = &config.rate_limit_env;
     if rle.edge_client_ip_enabled {
         let edge_authenticated = config.edge_origin_secret.as_deref().is_some_and(|expected| {
@@ -468,7 +533,7 @@ pub fn resolve_rate_limit_client_ip(
             if let Some(addr) = single_header_value(req, "x-toonstudio-client-ip")
                 .and_then(parse_canonical_ip)
             {
-                return Some(addr.to_string());
+                return Some(addr);
             }
         }
     }
@@ -482,29 +547,42 @@ pub fn resolve_rate_limit_client_ip(
                                 parse_canonical_ip(raw)
                             }
                             TrustedIpHeader::XForwardedFor => rle.trusted_proxy_max_hops.and_then(|max_hops| {
-                                if raw.split(',').count() > max_hops {
-                                    return None;
+                                let mut hop_count = 0usize;
+                                let mut untrusted: Option<IpAddr> = None;
+                                let mut leftmost: Option<IpAddr> = None;
+                                for part in raw.rsplit(',') {
+                                    hop_count += 1;
+                                    if hop_count > max_hops {
+                                        return None;
+                                    }
+                                    let addr = parse_canonical_ip(part)?;
+                                    leftmost = Some(addr);
+                                    if untrusted.is_none()
+                                        && !rle.trusted_proxy_ips.contains(&addr)
+                                    {
+                                        untrusted = Some(addr);
+                                    }
                                 }
-                                let hops = raw
-                                    .split(',')
-                                    .map(parse_canonical_ip)
-                                    .collect::<Option<Vec<_>>>()?;
-                                hops.iter()
-                                    .rev()
-                                    .find(|addr| !rle.trusted_proxy_ips.contains(addr))
-                                    .or_else(|| hops.first())
-                                    .copied()
+                                untrusted.or(leftmost)
                             }),
                         };
                         if let Some(addr) = resolved {
-                            return Some(addr.to_string());
+                            return Some(addr);
                         }
                     }
                 }
             }
         }
     }
-    peer.map(|addr| addr.to_canonical().to_string())
+    peer.map(|addr| addr.to_canonical())
+}
+
+pub fn resolve_rate_limit_client_ip(
+    req: &HttpRequest,
+    peer: Option<IpAddr>,
+    config: &ServerConfig,
+) -> Option<String> {
+    resolve_rate_limit_client_ip_addr(req, peer, config).map(|addr| addr.to_string())
 }
 
 #[cfg(test)]

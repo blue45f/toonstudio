@@ -613,8 +613,7 @@ export interface StudioBrushDynamicsSample {
   tangentialPressure?: number;
   /** CSS px/ms. */
   speed?: number;
-  tiltX?: number;
-  tiltY?: number;
+  tiltX?: number; tiltY?: number; altitudeAngle?: number; azimuthAngle?: number;
   /** Pointer Events barrel rotation in degrees (0..359). */
   twist?: number;
   /** Stroke travel direction in degrees. */

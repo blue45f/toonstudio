@@ -24,6 +24,7 @@ describe("Virtual Studio independent place worlds", () => {
     expect(manifest).toBe(studioVirtualToonHqManifest(false));
     expect(validateStudioWorldManifest(manifest)).toEqual([]);
     expect(studioVirtualPlaceWorldScope(TOON_HQ_PLACE_ID)).toMatch(/^[a-f0-9]{64}$/u);
+    expect(studioVirtualPlaceWorldManifest("creator-cafe").version).toBeGreaterThanOrEqual(200);
   });
 
   it("builds one valid, tiled and portal-connected world per place", () => {
