@@ -585,7 +585,7 @@ export function StudioCheckpointPanel({
               onNavigateChange={onNavigateServerChange ? (location) => { if (interactionLocked) return; onNavigateServerChange(location); onClose(); } : undefined} />
           </div>
         ) : localComparison ? (
-          <div id={`${tabListId}-local-panel`} role="tabpanel" aria-label={formatI18nTemplate(bt("{name} 시각 비교", "{name} visual comparison"), { name: localComparison.target.name })} className="flex min-h-0 flex-1 flex-col">
+          <div id={`${tabListId}-local-panel`} role="tabpanel" aria-label={formatI18nTemplate(bt("{name} 구조 비교", "{name} layout comparison"), { name: localComparison.target.name })} className="flex min-h-0 flex-1 flex-col">
             {renderErrorAlert(error)}
             <StudioRevisionCompareView compareMode="checkpoint" targetRevision={localComparison.targetOrder} baseRevision={localComparison.baselineOrder}
               comparison={localComparison.comparison} visualCompare={localComparison.visualCompare} textDiffEntries={localComparison.textDiffEntries}
