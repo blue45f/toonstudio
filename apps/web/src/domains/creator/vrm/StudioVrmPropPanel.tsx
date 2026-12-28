@@ -240,7 +240,8 @@ function NumericDraftInput({
       restore();
       return;
     }
-    onCommit(Math.min(max, Math.max(min, next)));
+    const bounded = Math.min(max, Math.max(min, next));
+    if (bounded !== value) onCommit(bounded);
     restore();
   }
 
@@ -260,7 +261,6 @@ function NumericDraftInput({
         "min-h-11 w-full rounded-lg border border-line bg-panel px-1.5 text-right text-xs tabular-nums text-fg disabled:cursor-not-allowed disabled:opacity-45",
         FOCUS_RING
       )}
-      onFocus={() => setDraft(editableNumber(value, precision))}
       onChange={(event) => {
         const nextDraft = event.target.value;
         if (DECIMAL_DRAFT_PATTERN.test(nextDraft)) setDraft(nextDraft);
@@ -673,6 +673,15 @@ function SelectedEditor({
             description={bt(`${fitReferenceLabel(definition)} 실측값을 기준으로 안전 범위 안에서 배율을 맞춰요.`, "Uses the character’s measurements to size this prop.")}
             onChange={(autoScale) => updateRig({ autoScale })}
           />
+          {item.propId === "pencil" && isHandBone(item.bone) && (
+            <ToggleRow
+              label={bt("연필심 쪽 잡기", "Hold near the pencil tip")}
+              description={bt("끄면 지우개 쪽을 잡아요. 조정한 위치와 각도는 그대로 유지돼요.", "Turn off to hold the eraser end. Your position and angle adjustments stay in place.")}
+              checked={rig.anchorId === "writing-grip"}
+              disabled={disabled}
+              onChange={(writing) => updateRig({ anchorId: writing ? "writing-grip" : "primary" })}
+            />
+          )}
           {item.propId === "mic" && isHandBone(item.bone) && (
             <ToggleRow
               label={bt("마이크 손바닥 맞춤", "Fit to palm")}
@@ -852,8 +861,8 @@ function SelectedEditor({
             label={rig ? bt("미세 위치", "Position offset") : bt("위치", "Position")}
             min={-1}
             max={1}
-            step={0.01}
-            precision={2}
+            step={0.001}
+            precision={3}
             suffix=" m"
             value={position[axis]}
             onChange={(value) => updatePosition(axis, value)}
