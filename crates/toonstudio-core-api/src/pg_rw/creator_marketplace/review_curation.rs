@@ -504,8 +504,8 @@ mod tests {
         assert!(!INSERT_CURATION_AUDIT_SQL.contains("(now() AT TIME ZONE 'UTC')"));
         let audit_upper = INSERT_CURATION_AUDIT_SQL.to_ascii_uppercase();
         assert!(!audit_upper.contains("UPDATE ") && !audit_upper.contains("DELETE ") && !audit_upper.contains("TRUNCATE "));
-        for secret in ["reason", "updatedBy", "actorId", "audit"] {
-            assert!(!SELECT_PUBLIC_CURATIONS_SQL.contains(secret), "public leak {secret}");
+        for (idx, secret) in ["reason", "updatedBy", "actorId", "audit"].iter().enumerate() {
+            assert!(!SELECT_PUBLIC_CURATIONS_SQL.contains(secret), "public SQL leaked forbidden field #{idx}");
         }
         let pub_dto = PublicReviewCuration { placement: "featured".into(), revision: 2 }.to_public_json();
         assert_eq!(pub_dto.as_object().unwrap().len(), 2);

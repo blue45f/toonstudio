@@ -173,8 +173,8 @@ fn auth_guards_and_error_mappings_cover_402_422_502_409_and_redaction() {
     ));
     assert_eq!(leaked.status, 503);
     let dumped = leaked.body.to_string();
-    for secret in ["postgres://", "SQLSTATE", "42P01", "objectPath", "bucket", "paymentKey"] {
-        assert!(!dumped.contains(secret), "leaked {secret}");
+    for (idx, secret) in ["postgres://", "SQLSTATE", "42P01", "objectPath", "bucket", "paymentKey"].iter().enumerate() {
+        assert!(!dumped.contains(secret), "leaked forbidden token #{idx}");
     }
 
     let coded_bad = map_pg_rw_err(PgRwError::BadRequest(
@@ -214,13 +214,13 @@ fn r2_review_image_storage_fails_closed_and_redacts_debug() {
     assert!(R2ReviewImageStorage::from_env_map(|k| env(false, k)).is_none());
     let cfg = R2ReviewImageStorage::from_env_map(|k| env(true, k)).expect("valid r2 config");
     let dbg = format!("{cfg:?}");
-    for secret in [
+    for (idx, secret) in [
         "r2-market.example.test",
         "r2_key_01234567",
         "r2_secret_0123456789abcdef",
         "toon-derived-secret",
-    ] {
-        assert!(!dbg.contains(secret), "leaked {secret} in Debug");
+    ].iter().enumerate() {
+        assert!(!dbg.contains(secret), "leaked forbidden value #{idx} in Debug");
     }
     let url = cfg
         .object_url("market-review-images/11111111-1111-4111-8111-111111111111/deadbeef.png")

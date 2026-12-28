@@ -165,7 +165,7 @@ fn matches_path_and_lock_traversal_guards_enforce_slash_collapse() {
 fn auth_and_external_review_token_checks_reject_before_body_parsing() {
     let err = match require_actor_id(&ctx_for(None), "로그인이 필요해요.") {
         Err(e) => e,
-        Ok(id) => panic!("expected forbidden, got {id}"),
+        Ok(_) => panic!("expected forbidden"),
     };
     assert_eq!(err.status, 403);
     assert_private_no_store_err(&err);
@@ -267,15 +267,15 @@ fn voice_object_ref_requires_v2_and_public_json_omits_internal_fields() {
     };
     let pub_json: Value = rec.to_public_json(Some("https://signed.example.test/item"));
     let dumped = pub_json.to_string();
-    for secret in [
+    for (idx, secret) in [
         "objectPath",
         "providerId",
         "objectReference",
         "requestHash",
         "operationId",
         "deleteOperationId",
-    ] {
-        assert!(!dumped.contains(secret), "public JSON leaked {secret}");
+    ].iter().enumerate() {
+        assert!(!dumped.contains(secret), "public JSON leaked forbidden field #{idx}");
     }
 }
 
