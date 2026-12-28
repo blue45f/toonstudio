@@ -111,9 +111,13 @@ function CreatorContinuityTracker() {
     }
     return () => {
       cancelled = true;
-      void import("@/shared/runtime/intelligent-resource-cache").then((mod) => {
-        mod.getSharedResourceCache().releaseScope(`route:${pathname}`);
-      });
+      void import("@/shared/runtime/intelligent-resource-cache")
+        .then((mod) => {
+          mod.getSharedResourceCache().releaseScope(`route:${pathname}`);
+        })
+        .catch(() => {
+          // 선택적 캐시 스코프 해제 실패는 라우트 전환·종료를 막지 않는다.
+        });
     };
   }, [pathname, search]);
   return null;

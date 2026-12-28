@@ -50,13 +50,29 @@ function StretchedTitleLink({
   posterRef: RefObject<HTMLDivElement | null>;
 }) {
   const dwellTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (dwellTimerRef.current !== null) {
+        clearTimeout(dwellTimerRef.current);
+        dwellTimerRef.current = null;
+      }
+    };
+  }, []);
   const triggerPrefetch = () => {
-    void import("@/shared/navigation/predictive-prefetch").then((mod) => {
-      mod.prefetchCatalogTitleIntent({
-        slug: title.slug,
-        coverImage: title.coverImage,
+    void import("@/shared/navigation/predictive-prefetch")
+      .then((mod) => {
+        if (!mountedRef.current) return;
+        mod.prefetchCatalogTitleIntent({
+          slug: title.slug,
+          coverImage: title.coverImage,
+        });
+      })
+      .catch(() => {
+        // 선택적 선제 로딩 실패는 탐색 흐름을 막지 않는다.
       });
-    });
   };
   const cancelDwell = () => {
     if (dwellTimerRef.current !== null) {

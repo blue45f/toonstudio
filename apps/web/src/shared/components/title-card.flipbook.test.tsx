@@ -24,6 +24,12 @@ vi.mock("@/shared/components/ui/stars", () => ({ RatingInline: () => null }));
 vi.mock("@/shared/components/ui/chip", () => ({ GenreChip: () => null }));
 vi.mock("@/shared/components/ui/spectrum-bar", () => ({ GenreSpectrum: () => null }));
 vi.mock("@/shared/lib/store", () => ({ useIsBookmarked: () => false }));
+// 포커스 시 TitleCard가 예측 프리페치 모듈을 동적 import로 불러오는데,
+// 테스트 환경이 먼저 해제되면 Vitest EnvironmentTeardownError(compute-pressure)로
+// 스위트가 깨지는 경합이 있어 플립북 검증에 불필요한 프리페치만 차단한다.
+vi.mock("@/shared/navigation/predictive-prefetch", () => ({
+  prefetchCatalogTitleIntent: vi.fn(() => false),
+}));
 
 const baseTitle: Title = {
   id: "flip-test-1",
