@@ -73,6 +73,43 @@ describe("planning surfaces connect to the project story views", () => {
     });
   });
 
+  it("현재 회차를 저장해도 기획 문서에 기록된 작품 메타데이터를 유지한다", () => {
+    const storage = new MemoryStorage();
+    const initial = createInitialStudioProjectPlanning("project-1");
+    const metadata = { notes: ["작가 메모"], layout: { page: 2 } };
+    storage.setItem(studioPlanningStorageKey("project-1"), JSON.stringify({ ...initial, metadata }));
+    saveStudioEpisodePlan(storage, "project-1", { ...initial.plans[0]!, synopsis: "신호가 닿았다." });
+    expect(readStudioProjectPlanning(storage, "project-1")).toMatchObject({
+      metadata, plans: [{ synopsis: "신호가 닿았다.", revision: 2 }],
+    });
+  });
+
+  it("편집 중 삭제된 기획은 오래된 화면에서 다시 만들지 않는다", () => {
+    const storage = new MemoryStorage();
+    const initial = ensureStudioProjectPlanning(storage, "project-1");
+    const key = studioPlanningStorageKey("project-1");
+    storage.removeItem(key);
+    expect(() => saveStudioEpisodePlan(storage, "project-1", initial.plans[0]!, undefined, initial))
+      .toThrow("기획이 바뀌었거나 사라져");
+    expect(storage.getItem(key)).toBeNull();
+  });
+
+  it.each([
+    ["잘린 JSON", '{"schemaVersion":1,"plans":['],
+    ["불완전한 회차", JSON.stringify({ ...createInitialStudioProjectPlanning("project-1"), plans: [{}] })],
+    ["다른 작품의 기획", JSON.stringify(createInitialStudioProjectPlanning("project-2"))],
+  ] as const)("%s 항목을 읽지 못해도 첫 회차로 덮어쓰지 않는다", (_label, raw) => {
+    const storage = new MemoryStorage();
+    const key = studioPlanningStorageKey("project-1");
+    storage.setItem(key, raw);
+    expect(readStudioProjectPlanning(storage, "project-1")).toBeNull();
+    expect(() => ensureStudioProjectPlanning(storage, "project-1")).toThrow("기존 회차 기획을 읽지 못해");
+    expect(storage.getItem(key)).toBe(raw);
+    const plan = createInitialStudioProjectPlanning("project-1").plans[0]!;
+    expect(() => saveStudioEpisodePlan(storage, "project-1", plan)).toThrow("기존 회차 기획을 읽지 못해");
+    expect(storage.getItem(key)).toBe(raw);
+  });
+
   it("rejects planning snapshots for another project or with malformed plans", () => {
     const initial = createInitialStudioProjectPlanning("project-1", "2026-10-13T00:00:00.000Z");
     expect(parseStudioProjectPlanning(initial, "project-2")).toBeNull();

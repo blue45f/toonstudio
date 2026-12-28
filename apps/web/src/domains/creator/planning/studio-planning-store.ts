@@ -153,18 +153,21 @@ export function createInitialStudioProjectPlanning(
   });
 }
 
+function parseStoredPlanning(raw: string, projectId: string): StudioProjectPlanningState | null {
+  try {
+    return parseStudioProjectPlanning(JSON.parse(raw) as unknown, projectId);
+  } catch {
+    return null;
+  }
+}
+
 export function readStudioProjectPlanning(
   storage: StudioProjectDiagnosticSourceStorage,
   projectId: string,
 ): StudioProjectPlanningState | null {
   if (!projectId.trim()) return null;
   const raw = storage.getItem(storageKey(projectId));
-  if (raw === null) return null;
-  try {
-    return parseStudioProjectPlanning(JSON.parse(raw) as unknown, projectId);
-  } catch {
-    return null;
-  }
+  return raw === null ? null : parseStoredPlanning(raw, projectId);
 }
 
 export function writeStudioProjectPlanning(
@@ -181,15 +184,19 @@ export function writeStudioProjectPlanning(
   return parsed;
 }
 
-/** 저장된 기획 상태를 돌려주고, 없으면 초기 상태를 만들어 저장한 뒤 돌려준다. */
+/** 저장 키가 없을 때만 첫 회차를 만든다. 읽지 못한 기획은 그대로 둔다. */
 export function ensureStudioProjectPlanning(
   storage: StudioProjectDiagnosticSourceStorage,
   projectId: string,
   createdAt = new Date().toISOString(),
 ): StudioProjectPlanningState {
   const normalizedProjectId = requireProjectId(projectId);
-  const current = readStudioProjectPlanning(storage, normalizedProjectId);
-  if (current) return current;
+  const raw = storage.getItem(storageKey(normalizedProjectId));
+  if (raw !== null) {
+    const current = parseStoredPlanning(raw, normalizedProjectId);
+    if (!current) throw new Error("기존 회차 기획을 읽지 못해 새 기획을 만들지 않았어요.");
+    return current;
+  }
   const initial = createInitialStudioProjectPlanning(normalizedProjectId, createdAt);
   writeStudioProjectPlanning(storage, initial);
   return initial;
@@ -199,15 +206,22 @@ export function ensureStudioProjectPlanning(
  * 회차 계획 하나를 저장한다. episodeId 로 교체하고, 없으면 시즌 순서 끝에 붙인다.
  * revision 은 저장할 때마다 1 올린다 — 편집 표면의 초안은 로드 시점 revision 을
  * 그대로 들고 있으므로, 여기서 올려야 "저장된 판"과 "편집 중 초안"이 구분된다.
+ * 편집을 시작한 기획이 있으면 메모만 바뀌거나 저장본이 사라져도 저장을 중단한다.
  */
 export function saveStudioEpisodePlan(
   storage: StudioProjectDiagnosticSourceStorage,
   projectId: string,
   plan: EpisodePlanWithSynopsis,
   target?: StudioPlanningEventTarget,
+  expected?: StudioProjectPlanningState,
 ): StudioProjectPlanningState {
   const normalizedProjectId = requireProjectId(projectId);
-  const current = ensureStudioProjectPlanning(storage, normalizedProjectId);
+  const current = expected
+    ? readStudioProjectPlanning(storage, normalizedProjectId)
+    : ensureStudioProjectPlanning(storage, normalizedProjectId);
+  if (!current || (expected && JSON.stringify(current) !== JSON.stringify(expected))) {
+    throw new Error("편집 중 회차 기획이 바뀌었거나 사라져 저장하지 않았어요.");
+  }
   const saved: EpisodePlanWithSynopsis = Object.freeze({
     ...plan,
     projectId: normalizedProjectId,
@@ -226,8 +240,7 @@ export function saveStudioEpisodePlan(
   return writeStudioProjectPlanning(
     storage,
     Object.freeze({
-      schemaVersion: 1,
-      projectId: normalizedProjectId,
+      ...current,
       season,
       plans: Object.freeze(plans),
     }),
