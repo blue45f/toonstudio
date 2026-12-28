@@ -26,6 +26,8 @@ import type {
 import { extractEpisodeLines } from "./reverse-episode-parser";
 import { buildDialogueVoiceGuardProfiles } from "./reverse-worldview-export";
 
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 export type ContinuityGuardrailSeverity = "warn" | "error";
 
 export type ContinuityGuardrailKind =
@@ -539,10 +541,10 @@ export function evaluateReverseContinuityGuardrail(
             severity: "error",
             kind: "absent-character-reference",
             titleKo: `인물 이름 오타 의심: '${cleanSpeaker}' → '${bestTypo.character.name}'`,
-            detailKo: `화자 '${cleanSpeaker}'은(는) 역분석 인물 목록에 없지만 기존 인물 '${bestTypo.character.name}'과(와) 한 글자만 달라요.`,
+            detailKo: resolveJosa`화자 '${cleanSpeaker}'은(는) 역분석 인물 목록에 없지만 기존 인물 '${bestTypo.character.name}'과(와) 한 글자만 달라요.`,
             ...locFields,
             evidence: bestTypo.character.evidence.slice(0, 2),
-            suggestionKo: `기존 인물 '${bestTypo.character.name}'의 오타라면 화자 이름을 '${bestTypo.character.name}'(으)로 고쳐 주세요.`,
+            suggestionKo: resolveJosa`기존 인물 '${bestTypo.character.name}'의 오타라면 화자 이름을 '${bestTypo.character.name}'(으)로 고쳐 주세요.`,
           });
         } else {
           pushIssue({
@@ -550,7 +552,7 @@ export function evaluateReverseContinuityGuardrail(
             severity: "warn",
             kind: "absent-character-reference",
             titleKo: `미등록 신규 화자: '${cleanSpeaker}'`,
-            detailKo: `'${cleanSpeaker}'은(는) 역분석 세계관 인물 목록(${report.characters.length}명)에 없는 새 화자예요.`,
+            detailKo: resolveJosa`'${cleanSpeaker}'은(는) 역분석 세계관 인물 목록(${report.characters.length}명)에 없는 새 화자예요.`,
             ...locFields,
             evidence: [],
             suggestionKo: "새 등장인물이라면 스토리월드 인물 목록에 추가하고, 기존 인물의 별명이라면 별칭으로 등록해 주세요.",

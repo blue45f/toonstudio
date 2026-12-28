@@ -135,6 +135,28 @@ describe("reverse-continuity-guardrail", () => {
     expect(result.issues.some((item) => item.kind === "timeline-or-prop-conflict")).toBe(false);
   });
 
+  it("받침 없는 화자의 오타와 새 화자 안내에서도 이름에 맞는 조사를 붙인다", () => {
+    const { issues } = evaluateReverseContinuityGuardrail({
+      report: buildCanonReport(),
+      targetEpisodeNumber: 4,
+      speakerMap: { typo: "유라", guest: "아리" },
+      pages: [{
+        id: "scene",
+        name: "4화 2페이지",
+        elements: [
+          { id: "typo", type: "bubble", variant: "speech", text: "여기예요." },
+          { id: "guest", type: "bubble", variant: "speech", text: "곧 도착해요." },
+        ],
+      }],
+    });
+    const typo = issues.find(item => item.kind === "absent-character-reference" && item.elementId === "typo");
+    const guest = issues.find(item => item.kind === "absent-character-reference" && item.elementId === "guest");
+    expect(typo?.detailKo).toContain("'유라'는");
+    expect(typo?.detailKo).toContain("'유나'와");
+    expect(typo?.suggestionKo).toContain("'유나'로");
+    expect(guest?.detailKo).toContain("'아리'는");
+  });
+
   it("편집 거리 1 오타 인물명과 미등록 신규 화자를 구분하고 pages + speakerMap 입력을 지원한다", () => {
     expect(computeLevenshteinDistance("서준", "서진")).toBe(1);
     expect(computeLevenshteinDistance("서준", "도현")).toBe(2);
@@ -167,6 +189,9 @@ describe("reverse-continuity-guardrail", () => {
     expect(typoIssue?.severity).toBe("error");
     expect(typoIssue?.titleKo).toContain("오타 의심");
     expect(typoIssue?.titleKo).toContain("서준");
+    expect(typoIssue?.detailKo).toContain("'서진'은 역분석");
+    expect(typoIssue?.detailKo).toContain("'서준'과 한 글자");
+    expect(typoIssue?.suggestionKo).toContain("'서준'으로");
     expect(typoIssue?.pageId).toBe("page-1");
 
     const newSpeakerIssue = result.issues.find(
@@ -174,6 +199,7 @@ describe("reverse-continuity-guardrail", () => {
     );
     expect(newSpeakerIssue?.severity).toBe("warn");
     expect(newSpeakerIssue?.titleKo).toContain("미등록 신규 화자");
+    expect(newSpeakerIssue?.detailKo).toContain("'도현'은 역분석");
 
     // 별칭('한서준')은 오타가 아니라 서준으로 매칭되어 말투 가드가 동작해야 한다.
     expect(result.issues.some((item) => item.elementId === "el-voice" && item.kind === "absent-character-reference")).toBe(false);
