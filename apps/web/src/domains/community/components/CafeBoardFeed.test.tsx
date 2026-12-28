@@ -90,6 +90,25 @@ it("한국 시간 자정으로 글을 구분하고 기존 정렬, 댓글 수와 
   expect(mocks.get).toHaveBeenCalledTimes(1);
 });
 
+it("갤러리 카드와 보드 컨트롤에 44px 타깃·고정폭 수치·썸네일 헤어라인을 유지한다", async () => {
+  const samplePng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2XcAAAAASUVORK5CYII=";
+  mocks.get.mockResolvedValueOnce({ items: [{ ...post, images: [samplePng] }], hasMore: false });
+  render(page);
+  const galleryButton = await screen.findByRole("button", { name: "갤러리" });
+  expect(galleryButton.className).toContain("min-h-11");
+  expect(galleryButton.className).toContain("motion-reduce:transition-none");
+  fireEvent.click(galleryButton);
+
+  const cardLink = screen.getByRole("link", { name: /내 첫 글/u });
+  expect(cardLink.className).toContain("min-h-11");
+  expect(cardLink.className).toContain("[word-break:keep-all]");
+  expect(cardLink.className).toContain("motion-reduce:transition-none");
+  expect(cardLink.querySelector("div")?.className).toContain("outline-1");
+  expect(cardLink.querySelector("div")?.className).toContain("[[data-theme=light]_&]:outline-black/10");
+  expect(cardLink.querySelector("div")?.className).toContain("[[data-theme=dark]_&]:outline-white/10");
+  expect(cardLink.querySelectorAll("p.tabular-nums").length).toBeGreaterThanOrEqual(2);
+});
+
 it("동일 그룹 본인 글을 다시 확인하고 선택한 시각, 제목, 원문만 TXT와 JSON으로 내보낸다", async () => {
   await selectOwn();
   click("JSON 저장");

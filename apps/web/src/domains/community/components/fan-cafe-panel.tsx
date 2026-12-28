@@ -454,13 +454,7 @@ function FanCafePanelContent({
   ) : null;
   const showControls = !collapseFilters || searchOpen || hasActiveFilters || sort !== "recent" || autoRefreshEnabled || posts.length > 0;
   return (
-    <section
-      className={cn(
-        isUnifiedFlat || (feedFirst && scope === "pencafe")
-          ? "space-y-4"
-          : "space-y-4 rounded-2xl border border-line bg-panel/35 p-4 sm:p-5",
-      )}
-    >
+    <section className="space-y-4 [word-break:keep-all]">
       <CampusObjectSource
         objects={posts.slice(0, 24).map((post) => ({
           id: post.id,
@@ -508,7 +502,7 @@ function FanCafePanelContent({
                   type="button"
                   onClick={() => { resetSearch(); searchInputRef.current?.focus(); }}
                   aria-label={bi("검색어 지우기", "Clear search")}
-                  className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md text-fg-3 hover:text-fg"
+                  className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md text-fg-3 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
@@ -518,7 +512,7 @@ function FanCafePanelContent({
                 type="button"
                 onClick={() => { flushSync(() => setSearchOpen(true)); searchInputRef.current?.focus(); }}
                 aria-label={bi("글 검색 열기", "Open post search")}
-                className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-2 hover:text-fg"
+                className="grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-2 transition-colors duration-150 hover:border-accent/55 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               >
                 <Search size={18} aria-hidden="true" />
               </button>
@@ -537,7 +531,7 @@ function FanCafePanelContent({
               onTag={setSelectedTagFilter}
             />
             {postPulse > 0 ? (
-              <span className="ml-auto inline-flex items-center gap-1 rounded-md border border-accent/35 bg-accent-soft px-2 py-1 text-xs tabular-nums text-accent">
+              <span className="ml-auto inline-flex items-center gap-1 rounded-md border border-accent/35 bg-accent-soft px-2 py-1 text-xs tabular-nums text-accent [word-break:keep-all]">
                 <Bell size={12} aria-hidden="true" />
                 {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "새 글 ")}
                 {postPulse}
@@ -546,7 +540,7 @@ function FanCafePanelContent({
             ) : null}
           </div>
           {isUnifiedFlat && searchOpen && !loading && !loadError && posts.length > 0 && (
-            <p className="conversation-count" aria-live="polite">
+            <p className="conversation-count tabular-nums [word-break:keep-all]" aria-live="polite">
               {bi(`불러온 글 ${posts.length}개`, `${posts.length} posts loaded`)}
               {postTagSuggests.length > 0 && bi(" · 태그 숫자는 이 목록의 글 수예요.", " · Tag counts refer to this list.")}
             </p>
@@ -567,7 +561,7 @@ function FanCafePanelContent({
               <button
                 type="button"
                 onClick={refreshNow}
-                className="min-h-11 rounded-lg border border-line bg-raised px-2.5 font-medium text-fg transition-colors duration-150 hover:border-accent/50 motion-reduce:transition-none"
+                className="min-h-11 rounded-lg border border-line bg-raised px-2.5 font-medium text-fg [word-break:keep-all] transition-colors duration-150 hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               >
                 다시 확인
               </button>
@@ -603,7 +597,7 @@ function FanCafePanelContent({
                       setSelectedTagFilter(null);
                       setShowMyPostsOnly(false);
                     }}
-                    className="min-h-11 rounded-lg border border-line bg-raised px-4 text-sm font-medium text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none"
+                    className="min-h-11 rounded-lg border border-line bg-raised px-4 text-sm font-medium text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                   >
                     {bi("검색 조건 초기화", "Reset filters")}
                   </button>
@@ -645,7 +639,7 @@ function FanCafePanelContent({
             <button
               type="button"
               onClick={loadMore}
-              className="min-h-11 rounded-lg border border-line bg-panel px-3.5 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none"
+              className="min-h-11 rounded-lg border border-line bg-panel px-3.5 py-2 text-sm font-medium text-fg [word-break:keep-all] transition-colors duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
               {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "더 보기")}
             </button>
