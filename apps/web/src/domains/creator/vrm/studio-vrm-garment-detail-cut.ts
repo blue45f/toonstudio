@@ -11,6 +11,14 @@ export type GarmentPanelDetail =
   | "zip-tape" | "zip-teeth" | "zip-pockets" | "folded-hood"
   | "rib-lines" | "waistband" | "fly" | "side-pockets" | "seat-inset";
 
+/** 가디건의 열린 앞판과 민소매의 진동은 몸판 자체다. 단면을 공유하는 장식은 재지 않는다. */
+export function measuredTorsoPanel({ shape, bone, skinMode }: GarmentPart) {
+  if (shape.kind !== "lathe") return null;
+  if (shape.detail && shape.detail !== "tank-body" && shape.detail !== "knit-body") return null;
+  if (bone === "spine" && shape.profile.some((ring) => ring.depth !== undefined)) return shape;
+  return bone === "hips" && skinMode === "lower-body-drape" ? shape : null;
+}
+
 type ColorRegion = NonNullable<GarmentPart["colorRegion"]>;
 
 /** 장식도 몸판 전체의 단면·축·본을 갖는다. 단추 같은 작은 조각을 따로 스키닝하면 상체를 굽힐 때 떨어진다. */

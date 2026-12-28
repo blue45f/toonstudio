@@ -9,7 +9,7 @@
 //  - 부착 본은 VRM 필수 humanoid 본만 사용(spine/hips/팔다리/발) — chest·neck 등 옵셔널 본 미의존.
 
 import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document/character-garment-look";
-import { cardiganPanels, coveredShirtPanels, drapeKnitArmhole, everydayPanels, joinSleeveCap, hoodedJacketPanels, shirtPanels, sweaterPanels, tailoredOuterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
+import { cardiganPanels, coveredShirtPanels, drapeKnitArmhole, everydayPanels, hoodedJacketPanels, joinSleeveCap, measuredTorsoPanel, shirtPanels, sweaterPanels, tailoredOuterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
 import { cutStudioVrmBlazerPanels } from "./studio-vrm-blazer-cut";
 import { cutStudioVrmShoe } from "./studio-vrm-shoe-last";
 import { declareGarmentColorRegions } from "./studio-vrm-wardrobe-region-declarations";
@@ -1214,23 +1214,17 @@ export function measuredTorsoClearanceM(
   let narrowest = Infinity;
 
   for (const part of parts) {
-    if (part.shape.kind !== "lathe") continue;
-    // 가디건의 열린 앞판과 민소매의 진동은 몸판 자체다. 그 위에 덧댄 장식은 빼고 잰다.
-    const detail = part.shape.detail;
-    if (detail && detail !== "tank-body" && detail !== "knit-body") continue;
-    const measuredShell = part.bone === "spine"
-      && part.shape.profile.some((ring) => ring.depth !== undefined);
-    const measuredDrape = part.bone === "hips" && part.skinMode === "lower-body-drape";
-    if (!measuredShell && !measuredDrape) continue;
+    const shell = measuredTorsoPanel(part);
+    if (!shell) continue;
+    const measuredShell = part.bone === "spine";
 
     // 파츠는 로컬 centerY를 중심으로 놓이므로, 링의 로컬 y를 그 오프셋만큼 되돌려야 실루엣과
     // 같은 높이를 가리킨다. 오프셋은 항상 up 축 위에 있다(torsoShell·skirtCone이 그렇게 만든다).
     const centerY = part.offset[0] * m.up[0] + part.offset[1] * m.up[1] + part.offset[2] * m.up[2];
-    const hipsAnchored = part.bone === "hips";
-    for (const ring of part.shape.profile) {
-      if (part.shape.bodyTopY !== undefined && ring.y > part.shape.bodyTopY) continue;
+    for (const ring of shell.profile) {
+      if (shell.bodyTopY !== undefined && ring.y > shell.bodyTopY) continue;
       // 골반 부착 파츠의 로컬 높이는 hips 관절 기준이라 t로 옮기기 전에 spine 기준으로 맞춘다.
-      const spineLocalY = ring.y + (part.torsoCenterY ?? (centerY - (hipsAnchored ? m.hipsToSpine : 0)));
+      const spineLocalY = ring.y + (part.torsoCenterY ?? (centerY - (measuredShell ? 0 : m.hipsToSpine)));
       // 목뼈를 지난 옷깃은 실측한 몸통의 범위를 벗어난다.
       if (measuredShell && spineLocalY > m.spineToNeck + 1e-6) continue;
       const body = sampleBodySilhouette(silhouette, torsoT(m, spineLocalY));
