@@ -306,9 +306,10 @@ export function StoryMovieLiveStage({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-fg-2">스테레오 오디오 파형</span>
-            <label className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-fg">
+            <label className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
               <input
                 type="checkbox"
+                className="plotr-atelier-check"
                 data-testid="story-movie-lufs-master-toggle"
                 disabled={disabled || audioTooLong}
                 checked={broadcastMastering}

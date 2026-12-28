@@ -83,8 +83,8 @@ function ImageAnalysisSession({ input, selection, routeLabel, disabled = false, 
     <h3 id={`${id}-title`} className="text-base font-bold">{t("creatorMedia.imageAnalysis.title")}</h3>
     <p className="text-sm leading-6 text-fg-2">{t("creatorMedia.imageAnalysis.description")}</p>
     <p className="text-sm leading-6">{selection ? routeLabel : t("creatorMedia.imageAnalysis.noRoute")}</p>
-    <label className="flex min-h-11 items-start gap-2 py-2 text-sm leading-6">
-      <input type="checkbox" className="mt-1 size-5 shrink-0" checked={consent} disabled={disabled || busy || !selection} onChange={(event) => setConsent(event.target.checked)} />
+    <label className="flex items-center gap-1 text-sm leading-6">
+      <input type="checkbox" className="plotr-atelier-check" checked={consent} disabled={disabled || busy || !selection} onChange={(event) => setConsent(event.target.checked)} />
       <span>{t("creatorMedia.imageAnalysis.consent")}</span>
     </label>
     <div className="flex flex-wrap gap-2">
@@ -98,8 +98,8 @@ function ImageAnalysisSession({ input, selection, routeLabel, disabled = false, 
     {statusKey ? <p role="status" className="text-sm leading-6">{t(statusKey)}</p> : null}
     {candidate ? <div className="min-w-0 space-y-3 rounded-xl border border-line bg-card p-3">
       <h4 className="text-sm font-bold">{t("creatorMedia.imageAnalysis.review")}</h4>
-      <label className="flex min-h-11 items-start gap-2 py-2 text-sm leading-6">
-        <input type="checkbox" className="mt-1 size-5 shrink-0" checked={summary} disabled={disabled || busy} onChange={(event) => setSummary(event.target.checked)} />
+      <label className="flex items-start gap-1 text-sm leading-6">
+        <input type="checkbox" className="plotr-atelier-check" checked={summary} disabled={disabled || busy} onChange={(event) => setSummary(event.target.checked)} />
         <span><strong className="block">{t("creatorMedia.imageAnalysis.applySummary")}</strong>{candidate.result.summary}</span>
       </label>
       <ul className="space-y-2 text-sm leading-6">
@@ -110,8 +110,8 @@ function ImageAnalysisSession({ input, selection, routeLabel, disabled = false, 
           const line = input.cut.dialogues.find((entry) => entry.id === assignment.dialogueId);
           const character = candidate.result.characters.find((entry) => entry.id === assignment.characterId);
           if (!line || !character) return null;
-          return <label key={line.id} className="flex min-h-11 items-start gap-2 py-2 text-sm leading-6">
-            <input type="checkbox" className="mt-1 size-5 shrink-0" checked={selectedIds.includes(line.id)} disabled={disabled || busy}
+          return <label key={line.id} className="flex items-start gap-1 text-sm leading-6">
+            <input type="checkbox" className="plotr-atelier-check" checked={selectedIds.includes(line.id)} disabled={disabled || busy}
               onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, line.id] : current.filter((value) => value !== line.id))} />
             <span><strong className="block">{t("creatorMedia.imageAnalysis.assign", { speaker: character.label })}</strong>{line.text}</span>
           </label>;
