@@ -47,7 +47,7 @@ describe("search-client", () => {
     vi.restoreAllMocks();
   });
 
-  it("requests /api/search with no-store and parses the response", async () => {
+  it("requests GET /api/search with credentials: omit and cache: default", async () => {
     const payload = {
       items: [],
       typeCount: { webtoon: 0, webnovel: 0 },
@@ -61,7 +61,7 @@ describe("search-client", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [input, init] = mockFetch.mock.calls[0] as unknown as [RequestInfo | URL, RequestInit];
     expect(input).toBe("/api/search?sort=relevance&q=test");
-    expect(init).toMatchObject({ cache: "no-store" });
+    expect(init).toMatchObject({ cache: "default", credentials: "omit" });
   });
 
   it("dedupes identical in-flight search requests", async () => {
@@ -134,6 +134,7 @@ describe("search-client", () => {
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toBe("/api/search");
     expect(init?.method).toBe("POST");
+    expect(init).toMatchObject({ cache: "no-store", credentials: "include" });
     expect(new Headers(init?.headers).get("x-toonstudio-csrf")).toBe("1");
     expect(JSON.parse(String(init?.body))).toEqual({ ids: "work-159", page: "1", pageSize: "24" });
   });

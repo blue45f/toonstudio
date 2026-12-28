@@ -1,5 +1,5 @@
 import { restStatusText } from "../rest-status-i18n";
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -36,8 +36,7 @@ export function Picker({
     if (!query) return;
 
     const controller = new AbortController();
-    apiFetch(`/api/titles?q=${encodeURIComponent(query)}&limit=6`, {
-      cache: "no-store",
+    publicCatalogFetch(`/api/titles?q=${encodeURIComponent(query)}&limit=6`, {
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("search failed"))))

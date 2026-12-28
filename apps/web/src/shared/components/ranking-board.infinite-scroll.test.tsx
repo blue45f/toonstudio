@@ -10,7 +10,7 @@ import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { RankingBoard } from "./ranking-board";
 
 const boundary = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("@/platform/api", () => ({ apiFetch: boundary.fetch }));
+vi.mock("@/platform/api", () => ({ apiFetch: boundary.fetch, publicCatalogFetch: boundary.fetch }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useJsonLd: vi.fn() }));
 vi.mock("@/shared/lib/store", () => ({ useSavedTitleIds: () => new Set<string>() }));
 vi.mock("@/shared/hooks/use-media-query", () => ({ useMediaQuery: vi.fn(() => false) }));

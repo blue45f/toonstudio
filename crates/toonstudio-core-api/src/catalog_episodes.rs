@@ -255,25 +255,33 @@ pub fn apply_catalog_public_cache_headers(
     });
 }
 
-pub fn apply_catalog_public_cache_headers_with_env(
-    req: &HttpRequest,
-    res: &mut HttpResponse,
-    has_catalog_titles: bool,
-    env: &dyn Fn(&str) -> Option<String>,
-) {
+pub fn resolve_catalog_public_cache_ttl_secs() -> u32 {
+    resolve_catalog_public_cache_ttl_secs_with_env(&|k| std::env::var(k).ok())
+}
+
+pub fn resolve_catalog_public_cache_ttl_secs_with_env(env: &dyn Fn(&str) -> Option<String>) -> u32 {
     let kmas_merge_on_access = env("KMAS_PRV_KEY")
         .as_deref()
         .map(str::trim)
         .is_some_and(|v| !v.is_empty())
         && env("KMAS_MERGE_ON_ACCESS").as_deref().map(str::trim) != Some("0");
-    let ttl = if kmas_merge_on_access {
+    if kmas_merge_on_access {
         0
     } else {
         env("CATALOG_PUBLIC_CACHE_SECONDS")
             .and_then(|s| s.trim().parse::<u32>().ok())
             .unwrap_or(30)
             .clamp(0, 300)
-    };
+    }
+}
+
+pub fn apply_catalog_public_cache_headers_with_ttl(
+    req: &HttpRequest,
+    res: &mut HttpResponse,
+    has_catalog_titles: bool,
+    ttl: u32,
+) {
+    let ttl = ttl.clamp(0, 300);
     if crate::routes::native_dispatch::has_sensitive_auth_headers(req)
         || !has_catalog_titles
         || ttl == 0
@@ -290,6 +298,16 @@ pub fn apply_catalog_public_cache_headers_with_env(
         ),
     );
     res.set_header("Vary", CATALOG_PUBLIC_VARY);
+}
+
+pub fn apply_catalog_public_cache_headers_with_env(
+    req: &HttpRequest,
+    res: &mut HttpResponse,
+    has_catalog_titles: bool,
+    env: &dyn Fn(&str) -> Option<String>,
+) {
+    let ttl = resolve_catalog_public_cache_ttl_secs_with_env(env);
+    apply_catalog_public_cache_headers_with_ttl(req, res, has_catalog_titles, ttl);
 }
 #[cfg(test)]
 mod tests {

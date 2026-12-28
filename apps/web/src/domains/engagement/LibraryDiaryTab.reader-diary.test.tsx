@@ -11,7 +11,7 @@ import { rememberReaderDiaryIntent } from "./public/reader-diary-intent";
 
 const boundary = vi.hoisted(() => ({ actor: "reader-a", owner: "reader-a", appOwner: "reader-a" }));
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("@/platform/api", () => ({ apiFetch: api.fetch }));
+vi.mock("@/platform/api", () => ({ apiFetch: api.fetch, publicCatalogFetch: api.fetch }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => boundary.actor }));
 vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({ useAuthActorId: () => boundary.actor }));
 vi.mock("@/shared/lib/store", () => {

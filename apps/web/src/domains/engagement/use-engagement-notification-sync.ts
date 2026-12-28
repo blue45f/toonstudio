@@ -1,4 +1,4 @@
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { EngagementNotification } from "./engagement-model";
@@ -20,8 +20,7 @@ async function fetchTitles(ids: readonly string[], signal: AbortSignal): Promise
     chunks.push(ids.slice(index, index + TITLE_CHUNK_SIZE));
   }
   const responses = await Promise.all(chunks.map(async (chunk) => {
-    const response = await apiFetch(`/api/titles?ids=${encodeURIComponent(chunk.join(","))}`, {
-      cache: "no-store",
+    const response = await publicCatalogFetch(`/api/titles?ids=${encodeURIComponent(chunk.join(","))}`, {
       signal,
     });
     if (!response.ok) throw new Error(`연재 예정 작품 조회 실패 (${response.status})`);

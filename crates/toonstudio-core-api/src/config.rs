@@ -93,6 +93,14 @@ impl CoreRuntimeMode {
     }
 }
 
+#[path = "config_studio_live.rs"]
+mod config_studio_live;
+pub use config_studio_live::{
+    StudioLiveClusterAdapterConfig, StudioLivePostgresConfig,
+    STUDIO_LIVE_POSTGRES_POOL_DEFAULT_MAX, STUDIO_LIVE_POSTGRES_POOL_MAX_MAX,
+    STUDIO_LIVE_POSTGRES_POOL_MIN_MAX,
+};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConfigError {
     InvalidEdgeOriginSecret,
@@ -103,6 +111,7 @@ pub enum ConfigError {
     InvalidPort(String),
     InvalidLegacyUpstreamUrl(String),
     InvalidDatabaseUrl(String),
+    InvalidStudioLiveAdapter(String),
 }
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -122,6 +131,7 @@ impl fmt::Display for ConfigError {
                 write!(f, "LEGACY_API_UPSTREAM_URL is invalid: {val}")
             }
             Self::InvalidDatabaseUrl(msg) => write!(f, "{msg}"),
+            Self::InvalidStudioLiveAdapter(msg) => write!(f, "{msg}"),
         }
     }
 }
@@ -137,6 +147,7 @@ impl ConfigError {
             Self::InvalidPort(_) => "INVALID_PORT",
             Self::InvalidLegacyUpstreamUrl(_) => "INVALID_LEGACY_UPSTREAM_URL",
             Self::InvalidDatabaseUrl(_) => "INVALID_DATABASE_URL",
+            Self::InvalidStudioLiveAdapter(_) => "INVALID_STUDIO_LIVE_ADAPTER",
         }
     }
 }
@@ -257,7 +268,9 @@ pub struct ServerConfig {
     pub worker_threads: usize,
     pub allow_local_auto_verify_signup: bool,
     pub native_realtime_enabled: bool,
-    /// `STUDIO_LIVE_CLUSTER_ADAPTER`가 `memory`가 아닌 다중 인스턴스 어댑터(`postgres` 등)로 설정된 경우 `true`.
+    /// `STUDIO_LIVE_CLUSTER_ADAPTER` 검증 결과 (`memory` 기본값 | `postgres`).
+    pub studio_live_cluster_adapter: StudioLiveClusterAdapterConfig,
+    /// `STUDIO_LIVE_CLUSTER_ADAPTER`가 `postgres`로 설정된 경우 `true`.
     pub studio_live_multi_instance: bool,
     pub studio_live_voice_enabled: bool,
     pub studio_raster_asset_admission: Option<String>,
@@ -362,11 +375,9 @@ impl ServerConfig {
                 .as_deref(),
             Some("1" | "true" | "yes" | "on")
         );
-        let studio_live_multi_instance = get("STUDIO_LIVE_CLUSTER_ADAPTER")
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .is_some_and(|mode| !mode.eq_ignore_ascii_case("memory"));
+        let studio_live_cluster_adapter =
+            config_studio_live::resolve_studio_live_cluster_adapter(&get, &node_env)?;
+        let studio_live_multi_instance = studio_live_cluster_adapter.is_multi_instance();
         // NestJS `resolveStudioLiveFeaturePolicy`와 동일하게 정확한 `"true"`일 때만 활성화한다.
         let studio_live_voice_enabled = get("STUDIO_LIVE_VOICE_ENABLED").as_deref() == Some("true");
         let studio_raster_asset_admission = get("STUDIO_RASTER_ASSET_ADMISSION");
@@ -457,6 +468,7 @@ impl ServerConfig {
             worker_threads,
             allow_local_auto_verify_signup,
             native_realtime_enabled,
+            studio_live_cluster_adapter,
             studio_live_multi_instance,
             studio_live_voice_enabled,
             studio_raster_asset_admission,

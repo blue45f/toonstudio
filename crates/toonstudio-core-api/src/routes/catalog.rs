@@ -20,12 +20,17 @@ use super::catalog_stateless::{self, KmasCacheState};
 use super::native_dispatch::has_sensitive_auth_headers;
 use super::CoreState;
 use crate::catalog_episodes::{
-    apply_catalog_public_cache_headers, attach_title_episodes, TitleEpisodesStore,
+    apply_catalog_public_cache_headers, apply_catalog_public_cache_headers_with_ttl,
+    attach_title_episodes, resolve_catalog_public_cache_ttl_secs, TitleEpisodesStore,
+};
+use crate::catalog_query_cache::{
+    canonicalize_explore_query, canonicalize_home_query, canonicalize_titles_query,
+    is_public_cacheable_response, serve_or_build_catalog_query,
 };
 pub(super) use crate::catalog_store::title_score;
 use crate::catalog_store::{
-    platform_coverage_indexed, serve_cached_catalog_payload, sort_titles_vec, CachedCatalogPayload,
-    CatalogSnapshot, CatalogStore, CatalogTitle, GENRES,
+    platform_coverage_indexed, serve_cached_catalog_payload_with_ttl, sort_titles_vec,
+    CachedCatalogPayload, CatalogSnapshot, CatalogStore, CatalogTitle, GENRES,
 };
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
@@ -82,7 +87,7 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
             Ok(Some(res))
         }
         (HttpMethod::Get | HttpMethod::Head, "/api/titles") => {
-            list_titles(req, file, catalog).map(Some)
+            list_titles(req, viewer_id.is_some(), file, catalog).map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, p) if p.starts_with("/api/titles/") => {
             if let Some(id) = p
@@ -113,11 +118,16 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
             search_get(req, file, catalog).map(Some)
         }
         (HttpMethod::Post, "/api/search") => search_post(req, file, catalog).map(Some),
-        (HttpMethod::Get | HttpMethod::Head, "/api/home") => {
-            Ok(Some(get_home(req, file, catalog, pg_read, deps.state)))
-        }
+        (HttpMethod::Get | HttpMethod::Head, "/api/home") => Ok(Some(get_home(
+            req,
+            viewer_id.is_some(),
+            file,
+            catalog,
+            pg_read,
+            deps.state,
+        ))),
         (HttpMethod::Get | HttpMethod::Head, "/api/explore") => {
-            Ok(Some(get_explore(req, file, catalog)))
+            Ok(Some(get_explore(req, viewer_id.is_some(), file, catalog)))
         }
         (HttpMethod::Get | HttpMethod::Head, "/api/tags") => Ok(Some(get_tags(req, file, catalog))),
         (HttpMethod::Get | HttpMethod::Head, "/api/authors") => {
@@ -171,6 +181,7 @@ fn contains_ascii_icase(haystack: &str, needle_lower: &str) -> bool {
 
 fn list_titles(
     req: &HttpRequest,
+    viewer_present: bool,
     file: Option<&str>,
     catalog: &CatalogStore,
 ) -> Result<HttpResponse, ApiError> {
@@ -181,7 +192,8 @@ fn list_titles(
     if q.is_some_and(|s| s.len() > 200) {
         return Err(ApiError::bad_request("검색어는 200자 이하여야 해요."));
     }
-    let cache_eligible = !has_sensitive_auth_headers(req) && req.query.is_empty();
+    let canonical_key = canonicalize_titles_query(req);
+    let ttl_secs = resolve_catalog_public_cache_ttl_secs();
     let sort = req.query_first("sort").unwrap_or("popular");
     let limit = req
         .query_first("limit")
@@ -266,24 +278,17 @@ fn list_titles(
     };
 
     Ok(catalog.snapshot_read(file, |snap| {
-        let has_titles = !snap.titles.is_empty();
-        if cache_eligible {
-            if let Ok(guard) = snap.cached_titles_default.read() {
-                if let Some(ref payload) = *guard {
-                    return serve_cached_catalog_payload(req, payload, has_titles);
-                }
-            }
-            let payload = CachedCatalogPayload::from_json_bytes(build_bytes(snap));
-            let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_titles_default.write() {
-                *guard = Some(payload);
-            }
-            return res;
-        }
-        let bytes = build_bytes(snap);
-        let mut res = HttpResponse::text(200, "application/json; charset=utf-8", bytes);
-        apply_catalog_public_cache_headers(req, &mut res, has_titles);
-        res
+        serve_or_build_catalog_query(
+            req,
+            !snap.titles.is_empty(),
+            viewer_present,
+            snap.generation,
+            ttl_secs,
+            canonical_key,
+            &snap.cached_titles_default,
+            &snap.cached_titles_queries,
+            || build_bytes(snap),
+        )
     }))
 }
 
@@ -422,6 +427,7 @@ fn get_title_reviews(
 }
 fn get_home(
     req: &HttpRequest,
+    viewer_present: bool,
     file: Option<&str>,
     catalog: &CatalogStore,
     pg_read: Option<&PgReadPool>,
@@ -435,18 +441,21 @@ fn get_home(
         None => (count_standalone_public_reviews(state), "available"),
     };
     let kst_day_idx = (((unix_timestamp_ms() / 1000 + 9 * 3600) / 86_400 + 3) % 7) as usize;
-    let cache_eligible = !has_sensitive_auth_headers(req) && req.query.is_empty();
+    let ttl_secs = resolve_catalog_public_cache_ttl_secs();
+    let cache_eligible = !viewer_present
+        && !has_sensitive_auth_headers(req)
+        && reviews_status == "available"
+        && ttl_secs > 0
+        && canonicalize_home_query(req).is_some();
     let cache_key = (kst_day_idx, reviews_count, reviews_status);
+    let ttl = std::time::Duration::from_secs(u64::from(ttl_secs));
+    let now = std::time::Instant::now();
 
     catalog.snapshot_read(file, |snap| {
         let has_titles = !snap.titles.is_empty();
-        if cache_eligible {
-            if let Ok(guard) = snap.cached_home.read() {
-                if let Some((ref k, ref payload)) = *guard {
-                    if *k == cache_key {
-                        return serve_cached_catalog_payload(req, payload, has_titles);
-                    }
-                }
+        if cache_eligible && has_titles {
+            if let Some(payload) = snap.cached_home.get_at(&cache_key, snap.generation, now, ttl) {
+                return serve_cached_catalog_payload_with_ttl(req, &payload, has_titles, ttl_secs);
             }
             let payload = CachedCatalogPayload::from_json_bytes(build_home_json_bytes(
                 snap,
@@ -454,15 +463,21 @@ fn get_home(
                 reviews_count,
                 reviews_status,
             ));
-            let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_home.write() {
-                *guard = Some((cache_key, payload));
+            let res = serve_cached_catalog_payload_with_ttl(req, &payload, has_titles, ttl_secs);
+            if is_public_cacheable_response(&res) {
+                snap.cached_home
+                    .insert_at(cache_key, snap.generation, payload, now, ttl);
             }
             return res;
         }
         let bytes = build_home_json_bytes(snap, kst_day_idx, reviews_count, reviews_status);
         let mut res = HttpResponse::text(200, "application/json; charset=utf-8", bytes);
-        apply_catalog_public_cache_headers(req, &mut res, has_titles);
+        apply_catalog_public_cache_headers_with_ttl(
+            req,
+            &mut res,
+            has_titles,
+            if viewer_present { 0 } else { ttl_secs },
+        );
         res
     })
 }
@@ -525,8 +540,14 @@ fn build_explore_bytes(
     serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec())
 }
 
-fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) -> HttpResponse {
-    let cache_eligible = !has_sensitive_auth_headers(req) && req.query.is_empty();
+fn get_explore(
+    req: &HttpRequest,
+    viewer_present: bool,
+    file: Option<&str>,
+    catalog: &CatalogStore,
+) -> HttpResponse {
+    let canonical_key = canonicalize_explore_query(req);
+    let ttl_secs = resolve_catalog_public_cache_ttl_secs();
     let sort = req.query_first("sort").unwrap_or("popular").to_string();
     let show = req
         .query_first("show")
@@ -561,24 +582,197 @@ fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) ->
         adapted_only: req.query_first("adaptedOnly") == Some("true"),
     };
     catalog.snapshot_read(file, |snap| {
-        let has_titles = !snap.titles.is_empty();
-        if cache_eligible {
-            if let Ok(guard) = snap.cached_explore_default.read() {
-                if let Some(ref payload) = *guard {
-                    return serve_cached_catalog_payload(req, payload, has_titles);
-                }
-            }
-            let payload =
-                CachedCatalogPayload::from_json_bytes(build_explore_bytes(snap, &params, show));
-            let res = serve_cached_catalog_payload(req, &payload, has_titles);
-            if let Ok(mut guard) = snap.cached_explore_default.write() {
-                *guard = Some(payload);
-            }
-            return res;
-        }
-        let bytes = build_explore_bytes(snap, &params, show);
-        let mut response = HttpResponse::text(200, "application/json; charset=utf-8", bytes);
-        apply_catalog_public_cache_headers(req, &mut response, has_titles);
-        response
+        serve_or_build_catalog_query(
+            req,
+            !snap.titles.is_empty(),
+            viewer_present,
+            snap.generation,
+            ttl_secs,
+            canonical_key,
+            &snap.cached_explore_default,
+            &snap.cached_explore_queries,
+            || build_explore_bytes(snap, &params, show),
+        )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gzip_inflate::inflate_gzip;
+    use crate::http_types::{parse_request_target, ResponseBody};
+    use crate::storage::InMemoryStorage;
+    use bytes::Bytes;
+    use std::sync::Arc;
+
+    fn sample_state() -> CoreState {
+        let cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        let state = CoreState::with_storage(cfg, Arc::new(InMemoryStorage::new()), "in-memory");
+        let titles: Vec<CatalogTitle> = serde_json::from_value(json!((0..30)
+            .map(|i| json!({
+                "id": format!("t-{i}"),
+                "slug": format!("t-{i}"),
+                "type": "webtoon",
+                "title": format!("작품 {i}"),
+                "author": format!("작가 {i}"),
+                "genres": [if i % 2 == 0 { "로맨스" } else { "판타지" }],
+                "tags": ["회귀", "사이다"],
+                "synopsis": "공개 카탈로그 캐시 테스트용 줄거리입니다.",
+                "stats": { "views": (1000 - i * 10) as f64, "ratingAvg": 4.5, "ratingCount": 100.0 },
+                "availability": [{ "platformId": "naver", "pricing": "free" }],
+                "featured": i == 0
+            }))
+            .collect::<Vec<_>>()))
+        .unwrap();
+        state.catalog.seed_for_test(titles);
+        state
+    }
+
+    fn make_req(target: &str, headers: Vec<(String, String)>) -> HttpRequest {
+        let (path, normalized_lower_path, raw_query, query) = parse_request_target(target);
+        HttpRequest {
+            method: HttpMethod::Get,
+            raw_target: target.into(),
+            path,
+            normalized_lower_path,
+            raw_query,
+            query,
+            headers,
+            body: Bytes::new(),
+        }
+    }
+
+    fn header_val<'a>(res: &'a HttpResponse, name: &str) -> Option<&'a str> {
+        res.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_ref())
+    }
+
+    fn json_body(res: &HttpResponse) -> Value {
+        let ResponseBody::Bytes(ref b) = res.body else {
+            return Value::Null;
+        };
+        if header_val(res, "content-encoding") == Some("gzip") {
+            let inflated = inflate_gzip(b).unwrap();
+            serde_json::from_slice(&inflated).unwrap()
+        } else {
+            serde_json::from_slice(b).unwrap()
+        }
+    }
+
+    #[test]
+    fn list_titles_shares_canonical_entry_handles_gzip_and_bypasses_non_cacheable() {
+        let state = sample_state();
+        let req_a = make_req("/api/titles?sort=popular&limit=8", vec![]);
+        let res_a = list_titles(&req_a, false, None, &state.catalog).unwrap();
+        let etag_a = header_val(&res_a, "etag").unwrap().to_string();
+        assert_eq!(res_a.status, 200);
+        assert_eq!(json_body(&res_a)["items"].as_array().unwrap().len(), 8);
+
+        let req_b = make_req(
+            "/api/titles?limit=8&sort=popular",
+            vec![("accept-encoding".into(), "gzip".into())],
+        );
+        let res_b = list_titles(&req_b, false, None, &state.catalog).unwrap();
+        assert_eq!(header_val(&res_b, "etag"), Some(etag_a.as_str()));
+        assert_eq!(header_val(&res_b, "content-encoding"), Some("gzip"));
+        assert_eq!(json_body(&res_b)["items"].as_array().unwrap().len(), 8);
+        assert_eq!(
+            json_body(&res_b)["meta"]["generatedAt"],
+            json_body(&res_a)["meta"]["generatedAt"]
+        );
+
+        let req_304 = make_req(
+            "/api/titles?limit=8&sort=popular",
+            vec![("if-none-match".into(), etag_a.clone())],
+        );
+        assert_eq!(
+            list_titles(&req_304, false, None, &state.catalog)
+                .unwrap()
+                .status,
+            304
+        );
+
+        state.catalog.snapshot_read(None, |snap| {
+            assert_eq!(snap.cached_titles_queries.len(), 1);
+            assert_eq!(snap.cached_titles_queries.misses(), 1);
+            assert_eq!(snap.cached_titles_queries.hits(), 2);
+        });
+
+        for bypassed in [
+            "/api/titles?q=작품&limit=8",
+            "/api/titles?ids=t-0,t-1",
+            "/api/titles?sort=popular&limit=8&extra=1",
+            "/api/titles?sort=popular&limit=8&pad=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        ] {
+            let res = list_titles(&make_req(bypassed, vec![]), false, None, &state.catalog).unwrap();
+            assert_eq!(res.status, 200);
+        }
+        let viewer_res = list_titles(
+            &make_req("/api/titles?sort=rating&limit=12", vec![]),
+            true,
+            None,
+            &state.catalog,
+        )
+        .unwrap();
+        assert!(header_val(&viewer_res, "cache-control").unwrap().contains("no-store"));
+
+        state.catalog.snapshot_read(None, |snap| {
+            assert_eq!(snap.cached_titles_queries.len(), 1);
+            assert_eq!(snap.cached_titles_queries.misses(), 1);
+            assert_eq!(snap.cached_titles_queries.hits(), 2);
+        });
+    }
+
+    #[test]
+    fn explore_and_home_cache_canonical_public_entries_and_invalidate_on_reload() {
+        let state = sample_state();
+        let ex_a = get_explore(
+            &make_req("/api/explore?sort=popular&genre=%EB%A1%9C%EB%A7%A8%EC%8A%A4", vec![]),
+            false,
+            None,
+            &state.catalog,
+        );
+        let ex_b = get_explore(
+            &make_req(
+                "/api/explore?genres=%EB%A1%9C%EB%A7%A8%EC%8A%A4&sort=popular",
+                vec![("accept-encoding".into(), "gzip".into())],
+            ),
+            false,
+            None,
+            &state.catalog,
+        );
+        assert_eq!(header_val(&ex_a, "etag"), header_val(&ex_b, "etag"));
+        assert_eq!(header_val(&ex_b, "content-encoding"), Some("gzip"));
+        state.catalog.snapshot_read(None, |snap| {
+            assert_eq!(snap.cached_explore_queries.len(), 1);
+            assert_eq!(snap.cached_explore_queries.hits(), 1);
+        });
+
+        let home_a = get_home(&make_req("/api/home", vec![]), false, None, &state.catalog, None, &state);
+        let home_b = get_home(
+            &make_req("/api/home", vec![("accept-encoding".into(), "gzip".into())]),
+            false,
+            None,
+            &state.catalog,
+            None,
+            &state,
+        );
+        assert_eq!(header_val(&home_a, "etag"), header_val(&home_b, "etag"));
+        assert_eq!(header_val(&home_b, "content-encoding"), Some("gzip"));
+        let _home_q = get_home(&make_req("/api/home?bust=1", vec![]), false, None, &state.catalog, None, &state);
+        state.catalog.snapshot_read(None, |snap| {
+            assert_eq!(snap.cached_home.hits(), 1);
+            assert_eq!(snap.cached_home.misses(), 1);
+        });
+
+        let prev_gen = state.catalog.snapshot_read(None, |snap| snap.generation);
+        state.catalog.seed_for_test(vec![]);
+        state.catalog.snapshot_read(None, |snap| {
+            assert_ne!(snap.generation, prev_gen);
+            assert_eq!(snap.cached_explore_queries.len(), 0);
+            assert!(snap.cached_home.is_empty());
+        });
+    }
 }

@@ -4,7 +4,7 @@ import type { PlatformId, Title } from "@/shared/lib/types";
 
 import { withCsrfProtection } from "@/shared/lib/csrf";
 
-import { apiFetch, apiPath } from "@/platform/api";
+import { apiFetch, apiPath, publicCatalogFetch } from "@/platform/api";
 
 export type SearchCatalogMeta = {
   source: string;
@@ -157,11 +157,12 @@ export async function fetchSearchResponse(
   if (!request) {
     const params = new URLSearchParams(key);
     const savedQuery = params.has("ids");
-    const init: RequestInit = savedQuery ? withCsrfProtection({
-      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(params)),
-    }) : { cache: "no-store" };
-    const fromApi = () => apiFetch(apiPath(savedQuery ? "/search" : `/search?${key}`), init)
+    const fromApi = () => (savedQuery
+      ? apiFetch(apiPath("/search"), withCsrfProtection({
+          method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.fromEntries(params)),
+        }))
+      : publicCatalogFetch(apiPath(`/search?${key}`)))
       .then((response) => {
         if (!response.ok) throw new Error("search_request_failed");
         return response.json() as Promise<SearchResponse>;

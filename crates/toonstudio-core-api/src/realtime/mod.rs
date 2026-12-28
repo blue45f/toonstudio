@@ -2,6 +2,9 @@
 //! 순수 Rust 실시간 스택 (RFC 6455 WebSocket, Engine.IO v4, Socket.IO v5, WebRTC 시그널 릴레이, TSCR CRDT 브리지).
 
 pub mod crdt_bridge;
+pub mod pg_pubsub;
+mod pg_pubsub_preflight;
+pub mod pg_pubsub_wire;
 pub mod signal;
 pub mod sio;
 pub mod tscr_stroke_stream;

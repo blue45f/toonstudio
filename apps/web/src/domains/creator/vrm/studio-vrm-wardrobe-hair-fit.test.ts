@@ -53,8 +53,10 @@ describe("원본 장발과 겹쳐 입은 상의", () => {
     expect(characterSurfaceTopologyRevision("lumi", hair, vrm.scene)).toBe(revision);
     expect(hair.boundingBox).not.toBe(box);
     expect(hair.boundingSphere).not.toBe(sphere);
-    expect(hair.boundingBox.isEmpty()).toBe(false);
-    expect(hair.boundingSphere.radius).toBeGreaterThan(0);
+    expect(hair.boundingBox).not.toBeNull();
+    expect(hair.boundingSphere).not.toBeNull();
+    expect(hair.boundingBox?.isEmpty()).toBe(false);
+    expect(hair.boundingSphere?.radius).toBeGreaterThan(0);
     const at = new Vector3(), delta = new Vector3();
     let leftLocks = 0, rightLocks = 0, rootShift = 0, across = 0;
     for (let i = 0; i < before.count; i++) {

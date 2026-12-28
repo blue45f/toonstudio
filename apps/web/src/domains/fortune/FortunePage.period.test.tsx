@@ -61,6 +61,7 @@ vi.mock("motion/react", async () => {
 });
 vi.mock("@/platform/api", () => ({
   apiFetch: () => Promise.reject(new Error("테스트 환경 — API 없음")),
+  publicCatalogFetch: () => Promise.reject(new Error("테스트 환경 — API 없음")),
 }));
 vi.mock("@/shared/catalog/catalog-static", () => ({
   resolveAssetUrl: (url: string) => url,
