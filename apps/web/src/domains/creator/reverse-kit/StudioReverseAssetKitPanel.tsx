@@ -12,6 +12,7 @@ import { useCallback, useEffect, useId, useMemo, useState, type ChangeEvent, typ
 
 import { listSerialReverseAssetMetadata, type SerialReverseAssetMetadata, type SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-asset-store";
 import { StudioExportRightsGateNotice } from "../export/StudioExportRightsGateNotice";
+import { StudioSerialPropRegistrationNotice } from "./StudioSerialPropRegistrationNotice";
 import type { ExportRightsAuditStorage, ExportRightsGateMode } from "../export/studio-export-rights-gate";
 import { PANEL_IMPORT_RIGHTS_STATEMENT_KO } from "../panel-detect/panel-import-rights";
 import type { NamedFrequencyEntry } from "../storyworld/reverse-analysis/reverse-analysis-types";
@@ -138,6 +139,7 @@ export function StudioReverseAssetKitPanel({
 
   // 공유 저장 데이터(로케이션 · 스탬프 · 포즈 · 역자산 메타)
   const [stamps, setStamps] = useState<readonly ExtractedPropResult[]>([]);
+  const [stampStoreReceipt, setStampStoreReceipt] = useState<{ readonly store: typeof stampStore } | null>(null);
   const [locations, setLocations] = useState<readonly RecurringLocationRecord[]>([]);
   const [poses, setPoses] = useState<readonly UserPosePresetRecord[]>([]);
   const [serialBgAssets, setSerialBgAssets] = useState<readonly SerialReverseAssetMetadata[]>([]);
@@ -158,13 +160,15 @@ export function StudioReverseAssetKitPanel({
   const [backupAck, setBackupAck] = useState(false);
   const [bundling, setBundling] = useState(false);
 
-  const reloadStores = useCallback(async () => {
+  const reloadStores = useCallback(async (isCurrent: () => boolean) => {
     const [nextStamps, nextLocations, nextPoses, nextBg] = await Promise.all([
       listExtractedPropStamps(stampStore).catch(() => []),
       listRecurringLocations(locationStore).catch(() => []),
       listUserPosePresets(poseStore).catch(() => []),
       listSerialReverseAssetMetadata("serial-bg", serialStore).catch(() => []),
     ]);
+    if (!isCurrent()) return;
+    setStampStoreReceipt({ store: stampStore });
     setStamps(nextStamps);
     setLocations(nextLocations);
     setPoses(nextPoses);
@@ -172,7 +176,9 @@ export function StudioReverseAssetKitPanel({
   }, [locationStore, poseStore, serialStore, stampStore]);
 
   useEffect(() => {
-    void reloadStores();
+    let current = true;
+    void reloadStores(() => current);
+    return () => { current = false; };
   }, [reloadStores]);
 
   const kitInput = useMemo(
@@ -398,6 +404,8 @@ export function StudioReverseAssetKitPanel({
         ))}
       </div>
 
+      <StudioSerialPropRegistrationNotice stamps={stampStoreReceipt && stampStoreReceipt.store === stampStore ? stamps : []}
+        stampStore={stampStore} serialStore={serialStore} />
       {tab === "extract" ? (
         <div role="tabpanel" aria-label="소품 추출" className="space-y-3">
           <p className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2">

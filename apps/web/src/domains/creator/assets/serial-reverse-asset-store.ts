@@ -83,7 +83,8 @@ export type SerialReverseAssetStoreErrorCode =
   | "missing-sha256"
   | "invalid-record"
   | "corrupt-catalog"
-  | "catalog-write-conflict";
+  | "catalog-write-conflict"
+  | "catalog-identity-conflict";
 
 export class SerialReverseAssetStoreError extends Error {
   readonly code: SerialReverseAssetStoreErrorCode;
@@ -339,6 +340,7 @@ function parseCatalogRecords(raw: string | null): SerialReverseAssetMetadata[] {
 export async function saveSerialReverseAssetMetadata(
   input: SaveSerialReverseAssetInput,
   database?: SerialReverseAssetWriteDatabase,
+  options: { readonly insertOnly?: boolean } = {},
 ): Promise<SerialReverseAssetMetadata> {
   const assetId = normalizeText(input.assetId, MAX_TEXT_LENGTH);
   const name = normalizeText(input.name, MAX_TEXT_LENGTH);
@@ -373,7 +375,19 @@ export async function saveSerialReverseAssetMetadata(
   const target = database ?? (await defaultWriteDatabase());
   for (let attempt = 0; attempt < MAX_CATALOG_WRITE_ATTEMPTS; attempt += 1) {
     const raw = await target.kvGet(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE, SERIAL_ASSET_PROVENANCE_CATALOG_KEY);
-    const next = parseCatalogRecords(raw)
+    const records = parseCatalogRecords(raw);
+    if (options.insertOnly) {
+      const existing = records.find((entry) => entry.assetId === record.assetId);
+      if (existing) {
+        if (existing.contentHash !== record.contentHash || existing.role !== record.role) {
+          throw new SerialReverseAssetStoreError("catalog-identity-conflict", "같은 소재 ID의 기존 등록 내용이 달라 수정하지 않았어요.");
+        }
+        if (!database) replaceCache(records);
+        else indexRecordInCache(existing);
+        return existing;
+      }
+    }
+    const next = records
       .filter((entry) => entry.assetId !== record.assetId)
       .concat(record)
       .sort((a, b) => (a.assetId < b.assetId ? -1 : a.assetId > b.assetId ? 1 : 0));
