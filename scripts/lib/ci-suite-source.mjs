@@ -30,9 +30,11 @@ function triggers(suite, header) {
     for (const key of ["types", "branches"]) {
       if (filter[key]) text += `    ${key}: [${filter[key].join(", ")}]\n`;
     }
-    if (filter.paths) {
-      text += "    paths:\n";
-      for (const path of filter.paths) text += `      - '${path.replaceAll("'", "''")}'\n`;
+    for (const key of ["paths", "paths-ignore"]) {
+      if (filter[key]) {
+        text += `    ${key}:\n`;
+        for (const path of filter[key]) text += `      - '${path.replaceAll("'", "''")}'\n`;
+      }
     }
   }
   if (suite.cron) text += `  schedule:\n${suite.cron.map((cron) => `    - cron: "${cron}"\n`).join("")}`;
