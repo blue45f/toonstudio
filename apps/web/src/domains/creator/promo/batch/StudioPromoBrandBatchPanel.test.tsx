@@ -7,6 +7,21 @@ import { emptyPromoProject, type PromoProject } from "../promo-model";
 import { PROMO_BRAND_BATCH_HONEST_NOTICE_KO } from "./promo-brand-batch-queue";
 import { StudioPromoBrandBatchPanel } from "./StudioPromoBrandBatchPanel";
 
+const hoisted = vi.hoisted(() => ({
+  downloadPromoBlob: vi.fn(),
+}));
+
+vi.mock("../promo-media", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../promo-media")>();
+  return {
+    ...actual,
+    downloadPromoBlob: (blob: Blob, filename: string) => {
+      hoisted.downloadPromoBlob(blob, filename);
+      return actual.downloadPromoBlob(blob, filename);
+    },
+  };
+});
+
 const PNG = "data:image/png;base64,aGVsbG8=";
 
 function sampleProject(): PromoProject {
@@ -22,6 +37,7 @@ function sampleProject(): PromoProject {
 
 afterEach(() => {
   cleanup();
+  hoisted.downloadPromoBlob.mockClear();
   vi.restoreAllMocks();
 });
 
@@ -161,5 +177,76 @@ describe("StudioPromoBrandBatchPanel", () => {
     expect(new TextDecoder().decode(unzipped["animatic/keyframes/c1.png"])).toBe("hello");
     expect(unzipped["animatic/preview-animatic.webm"]).toEqual(fakeAnimaticBytes);
     expect(unzipped["timeline/project-handoff.json"]).toBeTruthy();
+  });
+
+  it("인계 ZIP 생성 중 exportPromoFrames 단계에서 취소(AbortError)하면 다운로드를 막고 중단 안내를 표시한다", async () => {
+    const origVideoEncoder = (globalThis as Record<string, unknown>).VideoEncoder;
+    const origVideoFrame = (globalThis as Record<string, unknown>).VideoFrame;
+
+    let resolveSupport: ((value: { readonly supported: boolean }) => void) | null = null;
+    class DeferredVideoEncoder {
+      static isConfigSupported() {
+        return new Promise<{ readonly supported: boolean }>((resolve) => {
+          resolveSupport = resolve;
+        });
+      }
+    }
+    class DummyVideoFrame {
+      close() { /* no-op */ }
+    }
+
+    Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: DeferredVideoEncoder });
+    Object.defineProperty(globalThis, "VideoFrame", { configurable: true, value: DummyVideoFrame });
+
+    try {
+      render(
+        <StudioPromoBrandBatchPanel
+          project={sampleProject()}
+          loadBrands={async () => ({ brands: [], warningKo: null })}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId("promo-batch-tab-handoff"));
+      fireEvent.click(screen.getByTestId("promo-handoff-zip-btn"));
+
+      const cancelBtn = await screen.findByTestId("promo-handoff-cancel-btn");
+      fireEvent.click(cancelBtn);
+      resolveSupport?.({ supported: true });
+
+      await waitFor(() => {
+        expect(screen.getByText("인계 ZIP 만들기를 멈췄어요.")).toBeTruthy();
+      });
+      expect(hoisted.downloadPromoBlob).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      if (origVideoEncoder === undefined) Reflect.deleteProperty(globalThis, "VideoEncoder");
+      else Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: origVideoEncoder });
+      if (origVideoFrame === undefined) Reflect.deleteProperty(globalThis, "VideoFrame");
+      else Object.defineProperty(globalThis, "VideoFrame", { configurable: true, value: origVideoFrame });
+    }
+  });
+
+  it("generateAnimatic이 AbortError를 던져도 오류 배너 없이 다운로드를 생략하고 중단 안내를 표시한다", async () => {
+    const generateAnimatic = vi.fn(async () => {
+      throw new DOMException("사용자 취소", "AbortError");
+    });
+
+    render(
+      <StudioPromoBrandBatchPanel
+        project={sampleProject()}
+        loadBrands={async () => ({ brands: [], warningKo: null })}
+        generateAnimatic={generateAnimatic}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("promo-batch-tab-handoff"));
+    fireEvent.click(screen.getByTestId("promo-handoff-zip-btn"));
+
+    await waitFor(() => {
+      expect(screen.getByText("인계 ZIP 만들기를 멈췄어요.")).toBeTruthy();
+    });
+    expect(generateAnimatic).toHaveBeenCalledTimes(1);
+    expect(hoisted.downloadPromoBlob).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

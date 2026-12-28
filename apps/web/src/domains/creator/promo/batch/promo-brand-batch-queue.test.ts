@@ -1,6 +1,10 @@
 import { unzipSync } from "fflate";
 import { describe, expect, it, vi } from "vitest";
 
+import {
+  DEFAULT_DEMO_CUTS_PANELS,
+  exportCutsMovingWebtoon,
+} from "../../browser-creation-tools/webcodecs-cuts-exporter";
 import { emptyPromoProject, type PromoProject } from "../promo-model";
 import {
   applyBrandAndLocaleToPromoProject,
@@ -338,14 +342,36 @@ describe("promo-brand-batch-queue", () => {
     Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: MockVideoEncoder });
 
     try {
+      const fakeVideoBytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);
+      const renderWebCodecsVideo = vi.fn(
+        async (
+          _proj: PromoProject,
+          _job: unknown,
+          _signal: AbortSignal,
+          onProgress: (ratio: number) => void,
+        ) => {
+          onProgress(0.5);
+          onProgress(1);
+          return new Blob([fakeVideoBytes], { type: "video/webm" });
+        },
+      );
       const jobs = planPromoBrandBatchJobs({
         brands: [brandOption("k1", "WebCodecsBrand")],
         locales: ["ko"],
         ratios: ["9:16"],
       });
-      const out = await runPromoBrandBatchQueue(jobs, project, { maxSimulatedFrames: 3 });
+      const out = await runPromoBrandBatchQueue(jobs, project, {
+        maxSimulatedFrames: 3,
+        renderWebCodecsVideo,
+      });
       expect(out[0]?.status).toBe("done");
       expect(out[0]?.result?.backend).toBe("webcodecs");
+      expect(out[0]?.result?.videoExtension).toBe("webm");
+      expect(out[0]?.result?.mimeType).toBe("video/webm");
+      expect(out[0]?.result?.videoBytes).toEqual(fakeVideoBytes);
+      expect(out[0]?.result?.totalBytes).toBe(fakeVideoBytes.byteLength);
+      expect(out[0]?.result?.summaryKo).toBe("WebCodecs로 WEBM 영상을 저장했어요.");
+      expect(renderWebCodecsVideo).toHaveBeenCalledTimes(1);
       expect(createdFrames).toHaveLength(3);
       expect(encodedFrames).toHaveLength(3);
       expect(encodedFrames.every((frame) => frame instanceof MockVideoFrame)).toBe(true);
@@ -353,6 +379,10 @@ describe("promo-brand-batch-queue", () => {
       expect(fakeCtx.fillRect).toHaveBeenCalled();
       expect(fakeCanvas.width).toBe(0);
       expect(fakeCanvas.height).toBe(0);
+
+      const packed = await buildPromoBrandBatchZipBytes(out);
+      const unzipped = unzipSync(packed.zipBytes);
+      expect(unzipped[`jobs/${jobs[0]!.slug}/video.webm`]).toEqual(fakeVideoBytes);
 
       // 직접 팩토리를 호출하고 호출자가 close를 생략해도 dispose()가 close()를 1회 보장한다.
       const before = createdFrames.length;
@@ -374,5 +404,161 @@ describe("promo-brand-batch-queue", () => {
       if (origVideoEncoder === undefined) Reflect.deleteProperty(globalThis, "VideoEncoder");
       else Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: origVideoEncoder });
     }
+  });
+
+  it("WebCodecs 영상 렌더링이 null을 돌려주거나 실패하면 스토리보드 JSON 폴백과 정직한 요약을 기록하고 AbortError는 중단한다", async () => {
+    const project = sampleProject();
+    const origVideoEncoder = (globalThis as Record<string, unknown>).VideoEncoder;
+
+    class MockVideoEncoder {
+      static async isConfigSupported() {
+        return { supported: true };
+      }
+      private readonly outputCb: (chunk: { readonly byteLength: number }) => void;
+      constructor(init: { readonly output: (chunk: { readonly byteLength: number }) => void }) {
+        this.outputCb = init.output;
+      }
+      configure() { /* no-op */ }
+      encode() {
+        this.outputCb({ byteLength: 256 });
+      }
+      async flush() { /* no-op */ }
+      close() { /* no-op */ }
+    }
+
+    Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: MockVideoEncoder });
+
+    try {
+      const jobs = planPromoBrandBatchJobs({
+        brands: [brandOption("k1", "NullFallbackBrand")],
+        locales: ["ko"],
+        ratios: ["9:16"],
+      });
+
+      const nullOut = await runPromoBrandBatchQueue(jobs, project, {
+        maxSimulatedFrames: 2,
+        renderWebCodecsVideo: vi.fn(async () => null),
+      });
+      expect(nullOut[0]?.status).toBe("done");
+      expect(nullOut[0]?.result?.backend).toBe("storyboard-json-fallback");
+      expect(nullOut[0]?.result?.mimeType).toBe("application/json");
+      expect(nullOut[0]?.result?.videoBytes).toBeUndefined();
+      expect(nullOut[0]?.result?.warnings.length).toBeGreaterThan(0);
+      expect(nullOut[0]?.result?.summaryKo).not.toContain("영상 준비 완료");
+      expect(nullOut[0]?.result?.summaryKo).toBe("SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.");
+
+      const errorOut = await runPromoBrandBatchQueue(jobs, project, {
+        maxSimulatedFrames: 2,
+        renderWebCodecsVideo: vi.fn(async () => {
+          throw new Error("브라우저 인코더 초기화 실패");
+        }),
+      });
+      expect(errorOut[0]?.status).toBe("done");
+      expect(errorOut[0]?.result?.backend).toBe("storyboard-json-fallback");
+      expect(errorOut[0]?.result?.warnings.some((w) => w.includes("브라우저 인코더 초기화 실패"))).toBe(true);
+      expect(errorOut[0]?.result?.summaryKo).not.toContain("영상 준비 완료");
+
+      const controller = new AbortController();
+      const abortOut = await runPromoBrandBatchQueue(jobs, project, {
+        signal: controller.signal,
+        maxSimulatedFrames: 2,
+        renderWebCodecsVideo: vi.fn(async () => {
+          controller.abort();
+          throw new DOMException("취소했어요.", "AbortError");
+        }),
+      });
+      expect(abortOut[0]?.status).toBe("cancelled");
+    } finally {
+      if (origVideoEncoder === undefined) Reflect.deleteProperty(globalThis, "VideoEncoder");
+      else Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: origVideoEncoder });
+    }
+  });
+
+  it("webcodecs-cuts-exporter는 encode 오류와 AbortSignal 취소 모두에서 encoder.close()를 정확히 1회 호출한다", async () => {
+    let errorCloseCount = 0;
+    let errorFrameCloseCount = 0;
+    let errorEncodeCalls = 0;
+    class FailingVideoEncoder {
+      static async isConfigSupported() {
+        return { supported: true };
+      }
+      configure() { /* no-op */ }
+      encode() {
+        errorEncodeCalls += 1;
+        if (errorEncodeCalls === 2) {
+          throw new Error("encode-failure");
+        }
+      }
+      async flush() { /* no-op */ }
+      close() {
+        errorCloseCount += 1;
+      }
+    }
+
+    await expect(
+      exportCutsMovingWebtoon(
+        DEFAULT_DEMO_CUTS_PANELS,
+        { targetDurationSec: 15, preferredCodec: "h264" },
+        {
+          maxSimulatedFrames: 4,
+          createFrame: () => ({
+            close: () => {
+              errorFrameCloseCount += 1;
+            },
+          }),
+          env: {
+            win: { VideoEncoder: FailingVideoEncoder } as unknown as NonNullable<
+              Parameters<typeof exportCutsMovingWebtoon>[2]
+            >["env"] extends infer E
+              ? E extends { readonly win?: infer W }
+                ? W
+                : never
+              : never,
+          },
+        },
+      ),
+    ).rejects.toThrow("encode-failure");
+    expect(errorCloseCount).toBe(1);
+    expect(errorFrameCloseCount).toBe(2);
+
+    let abortCloseCount = 0;
+    class AbortableVideoEncoder {
+      static async isConfigSupported() {
+        return { supported: true };
+      }
+      configure() { /* no-op */ }
+      encode() { /* no-op */ }
+      async flush() { /* no-op */ }
+      close() {
+        abortCloseCount += 1;
+      }
+    }
+
+    const controller = new AbortController();
+    await expect(
+      exportCutsMovingWebtoon(
+        DEFAULT_DEMO_CUTS_PANELS,
+        { targetDurationSec: 15, preferredCodec: "h264" },
+        {
+          signal: controller.signal,
+          maxSimulatedFrames: 4,
+          onProgress: (p) => {
+            if (p.encodedFrames === 1) {
+              controller.abort();
+            }
+          },
+          env: {
+            win: { VideoEncoder: AbortableVideoEncoder } as unknown as NonNullable<
+              Parameters<typeof exportCutsMovingWebtoon>[2]
+            >["env"] extends infer E
+              ? E extends { readonly win?: infer W }
+                ? W
+                : never
+              : never,
+          },
+        },
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(abortCloseCount).toBe(1);
   });
 });

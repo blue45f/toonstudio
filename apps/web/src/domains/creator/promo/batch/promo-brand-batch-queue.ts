@@ -20,6 +20,7 @@ import {
 import { resolveBrandKitPalette, type BrandKitLogo } from "../../workspace/brand-kit";
 import { getProductStudioBrandKitSqliteRepository, type StudioBrandKitSqliteRepository } from "../../workspace/brand-kit-sqlite-repository";
 import { drawPromoFrame, loadPromoImages, releasePromoTextCache, type PromoImages } from "../promo-canvas";
+import { exportPromoFrames } from "../promo-frame-export";
 import { localizePromoProject, planPromoLocale } from "../promo-locale-batch";
 import {
   PROMO_DEFAULT_PRESENTATION, PROMO_FPS, promoFrameCount, promoSrt, promoTimeline, promoVtt,
@@ -104,6 +105,12 @@ export interface PromoBrandBatchRunOptions {
   readonly includeStale?: boolean;
   readonly measurer?: BubbleTextMeasurer;
   readonly preferredCodec?: CutsPreferredCodec;
+  readonly renderWebCodecsVideo?: (
+    project: PromoProject,
+    job: PromoBrandBatchJob,
+    signal: AbortSignal,
+    onProgress: (ratio: number) => void,
+  ) => Promise<Blob | null>;
   readonly recordVideoFallback?: (project: PromoProject, signal: AbortSignal, onProgress: (ratio: number) => void) => Promise<Blob>;
   readonly maxSimulatedFrames?: number;
   readonly encodeJob?: PromoBrandBatchEncodeHook;
@@ -121,6 +128,10 @@ function stableHashHex(value: string): string {
 
 const validHex = (value: string | null | undefined) =>
   typeof value === "string" && HEX_COLOR_RE.test(value) ? value.toLowerCase() : null;
+
+function isAbortError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "name" in error && (error as { readonly name?: unknown }).name === "AbortError";
+}
 
 function decodeLogoDataUrl(logo: BrandKitLogo | null): PromoBrandBatchJobResult["logoFile"] {
   const match = logo ? DATA_URL_IMAGE_RE.exec(logo.dataUrl) : null;
@@ -406,39 +417,78 @@ async function defaultEncodeBatchJob(
         signal,
         maxSimulatedFrames,
         ...(frameFactory ? { createFrame: frameFactory.createFrame } : {}),
-        onProgress: (p) => onProgress(Math.min(90, p.percent)),
+        onProgress: (p) =>
+          onProgress(negotiated.backend === "webcodecs" ? Math.min(40, Math.round(p.percent * 0.4)) : Math.min(90, p.percent)),
       },
     );
   } finally {
     frameFactory?.dispose();
   }
   const jobWarnings = [...warnings];
-  let backend: PromoBrandBatchBackend = cutsResult.backend;
-  let mimeType = cutsResult.mimeType;
+  let backend: PromoBrandBatchBackend = "storyboard-json-fallback";
+  let mimeType = "application/json";
   let totalBytes = cutsResult.totalBytes;
   let videoBytes: Uint8Array | undefined;
   let videoExtension: "webm" | "mp4" | undefined;
-  let summaryKo = cutsResult.summaryKo;
+  let summaryKo = "SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.";
 
-  if (negotiated.backend === "mediarecorder-fallback" && options.recordVideoFallback) {
+  if (negotiated.backend === "webcodecs") {
+    const renderWebCodecsVideo =
+      options.renderWebCodecsVideo ??
+      (async (p: PromoProject, j: PromoBrandBatchJob, s: AbortSignal, prog: (ratio: number) => void) => {
+        if (typeof document === "undefined" || document.hidden) return null;
+        return exportPromoFrames(p, {
+          signal: s,
+          onProgress: prog,
+          shortSide: Math.min(j.width, j.height) >= 1080 ? 1080 : 720,
+        });
+      });
+    try {
+      const blob = await renderWebCodecsVideo(localizedProject, job, signal, (ratio) =>
+        onProgress(Math.min(98, 40 + Math.round(Math.max(0, Math.min(1, ratio)) * 58))),
+      );
+      if (signal.aborted) {
+        throw new DOMException("일괄 제작이 취소됐어요.", "AbortError");
+      }
+      if (blob && blob.size > 0) {
+        videoBytes = new Uint8Array(await blob.arrayBuffer());
+        videoExtension = blob.type.includes("mp4") ? "mp4" : "webm";
+        mimeType = blob.type || "video/webm";
+        totalBytes = videoBytes.byteLength;
+        backend = "webcodecs";
+        summaryKo = `WebCodecs로 ${videoExtension.toUpperCase()} 영상을 저장했어요.`;
+      } else {
+        jobWarnings.push(
+          typeof document !== "undefined" && document.hidden && !options.renderWebCodecsVideo
+            ? "백그라운드 탭에서는 WebCodecs 영상 인코딩을 진행할 수 없어 SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요."
+            : "WebCodecs 영상 파일을 생성하지 못해 SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.",
+        );
+      }
+    } catch (error) {
+      if (signal.aborted || isAbortError(error)) throw error;
+      jobWarnings.push(
+        `WebCodecs 영상 인코딩에 실패해 SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요: ${error instanceof Error ? error.message : "알 수 없는 오류"}`,
+      );
+    }
+  } else if (negotiated.backend === "mediarecorder-fallback" && options.recordVideoFallback) {
     try {
       const blob = await options.recordVideoFallback(localizedProject, signal, (ratio) => onProgress(Math.min(98, Math.round(ratio * 100))));
-      videoBytes = new Uint8Array(await blob.arrayBuffer());
-      videoExtension = blob.type.includes("mp4") ? "mp4" : "webm";
-      mimeType = blob.type || "video/webm";
-      totalBytes = videoBytes.byteLength;
-      summaryKo = `브라우저 녹화 폴백(${videoExtension.toUpperCase()})으로 저장했어요.`;
+      if (blob && blob.size > 0) {
+        videoBytes = new Uint8Array(await blob.arrayBuffer());
+        videoExtension = blob.type.includes("mp4") ? "mp4" : "webm";
+        mimeType = blob.type || "video/webm";
+        totalBytes = videoBytes.byteLength;
+        backend = "mediarecorder-fallback";
+        summaryKo = `브라우저 녹화 폴백(${videoExtension.toUpperCase()})으로 저장했어요.`;
+      } else {
+        jobWarnings.push("브라우저 영상 녹화 결과가 비어 있어 SRT·VTT·스토리보드 JSON으로 안전 퇴각했어요.");
+      }
     } catch (error) {
-      if (signal.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
-      backend = "storyboard-json-fallback";
-      mimeType = "application/json";
+      if (signal.aborted || isAbortError(error)) throw error;
       jobWarnings.push(`브라우저 영상 녹화에 실패해 SRT·VTT·스토리보드 JSON으로 안전 퇴각했어요: ${error instanceof Error ? error.message : "알 수 없는 오류"}`);
-      summaryKo = "SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.";
     }
-  } else if (negotiated.backend !== "webcodecs") {
-    backend = "storyboard-json-fallback";
+  } else {
     jobWarnings.push("WebCodecs 인코더를 쓸 수 없는 환경이라 SRT·VTT·스토리보드 JSON 패키지를 함께 담았어요.");
-    summaryKo = "SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.";
   }
   const brandOverlayJson = JSON.stringify({
     brandId: job.brand.id, brandName: job.brand.name, sourceKind: job.brand.sourceKind,
@@ -449,7 +499,7 @@ async function defaultEncodeBatchJob(
   const logoFile = decodeLogoDataUrl(job.brand.logo);
   onProgress(100);
   return {
-    backend, codecString: cutsResult.codecString, mimeType, encodedFrames: cutsResult.encodedFrames, totalBytes,
+    backend, codecString: backend === "webcodecs" ? cutsResult.codecString : null, mimeType, encodedFrames: cutsResult.encodedFrames, totalBytes,
     ...(videoBytes ? { videoBytes } : {}), ...(videoExtension ? { videoExtension } : {}),
     projectJson: JSON.stringify(localizedProject, null, 2), srt: promoSrt(localizedProject), vtt: promoVtt(localizedProject),
     storyboardJson: cutsResult.storyboardJson, brandOverlayJson, ...(logoFile ? { logoFile } : {}),
@@ -498,7 +548,7 @@ export async function runPromoBrandBatchQueue(
         jobs[index] = { ...jobs[index]!, status: "done", progress: 100, result, error: undefined };
         emit();
       } catch (error) {
-        if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) { cancelRest(index); break; }
+        if (controller.signal.aborted || isAbortError(error)) { cancelRest(index); break; }
         jobs[index] = { ...jobs[index]!, status: "failed", progress: 0, error: error instanceof Error ? error.message : "인코딩 중 알 수 없는 오류가 발생했어요." };
         emit();
       }

@@ -28,6 +28,10 @@ type PanelTab = "batch" | "handoff";
 const STATUS_LABELS: Record<PromoBrandBatchJob["status"], string> = { queued: "대기", encoding: "인코딩 중", done: "완료", failed: "실패", cancelled: "취소됨" };
 const BACKEND_LABELS = { webcodecs: "WebCodecs", "mediarecorder-fallback": "MediaRecorder", "storyboard-json-fallback": "SRT+JSON" } as const;
 
+function isAbortError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "name" in error && (error as { readonly name?: unknown }).name === "AbortError";
+}
+
 export interface StudioPromoBrandBatchPanelProps {
   readonly project: PromoProject;
   readonly disabled?: boolean;
@@ -189,7 +193,7 @@ export function StudioPromoBrandBatchPanel({
   const handleDownloadHandoffZip = async () => {
     const controller = new AbortController();
     abortRef.current = controller;
-    setPacking(true); setError(null);
+    setPacking(true); setError(null); setNotice(null);
     try {
       let animaticToBundle = effectiveAnimatic;
       if (!animaticToBundle) {
@@ -217,20 +221,34 @@ export function StudioPromoBrandBatchPanel({
               };
               setGeneratedAnimatic(animaticToBundle);
             }
-          } catch {
+          } catch (animaticError) {
+            if (controller.signal.aborted || isAbortError(animaticError)) {
+              throw animaticError;
+            }
             // 브라우저 인코더가 미지원·실패하더라도 원본 키프레임과 타임라인 인계는 유지한다.
           }
         }
+      }
+      if (controller.signal.aborted) {
+        throw new DOMException("인계 ZIP 만들기를 멈췄어요.", "AbortError");
       }
       const packed = await buildVideoHandoffPackageZip(project, {
         locales: chosenLocales, translationBundle, keyframes: projectKeyframes, animatic: animaticToBundle, previsRef, rightsMode,
         rightsAssets: effectiveRightsAssets, thirdPartyAttributionNotes: rightsNotes, personalBackupAcknowledged, enforceRightsGate: true,
       });
+      if (controller.signal.aborted) {
+        throw new DOMException("인계 ZIP 만들기를 멈췄어요.", "AbortError");
+      }
       downloadPromoBlob(uint8ToZipBlob(packed.zipBytes), packed.fileName);
       const msg = `외부 영상 툴 인계 ZIP(${packed.fileList.length}개 파일)을 저장했어요.`;
       setNotice(msg); onStatusMessage?.(msg);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "인계 ZIP을 만들지 못했어요."); }
-    finally { abortRef.current = null; setPacking(false); }
+    } catch (reason) {
+      if (controller.signal.aborted || isAbortError(reason)) {
+        setNotice("인계 ZIP 만들기를 멈췄어요.");
+      } else {
+        setError(reason instanceof Error ? reason.message : "인계 ZIP을 만들지 못했어요.");
+      }
+    } finally { abortRef.current = null; setPacking(false); }
   };
 
   const overallPercent = jobs.length ? Math.round(jobs.reduce((sum, j) => sum + (j.status === "done" ? 100 : j.progress), 0) / jobs.length) : 0;
@@ -345,9 +363,16 @@ export function StudioPromoBrandBatchPanel({
               {handoffPreviewFiles.map((filePath) => <li key={filePath} className="py-1.5 font-mono text-xs text-fg">{filePath}</li>)}
             </ul>
           ) : <p className="m-0 text-fg-2">컷을 추가하면 인계 ZIP에 들어갈 파일 목록이 표시돼요.</p>}
-          <button type="button" className="promo-primary promo-full min-h-11 px-4" data-testid="promo-handoff-zip-btn" disabled={busy || !project.panels.length || !rightsGate.canExport} onClick={() => void handleDownloadHandoffZip()}>
-            <Download size={14} aria-hidden className="mr-1 inline" />인계 ZIP 내려받기
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="promo-primary promo-full min-h-11 px-4" data-testid="promo-handoff-zip-btn" disabled={busy || !project.panels.length || !rightsGate.canExport} onClick={() => void handleDownloadHandoffZip()}>
+              <Download size={14} aria-hidden className="mr-1 inline" />인계 ZIP 내려받기
+            </button>
+            {packing ? (
+              <button type="button" className="min-h-11 px-3" data-testid="promo-handoff-cancel-btn" onClick={() => abortRef.current?.abort()}>
+                <Square size={14} aria-hidden className="mr-1 inline" />중단
+              </button>
+            ) : null}
+          </div>
         </div>
       )}
 
