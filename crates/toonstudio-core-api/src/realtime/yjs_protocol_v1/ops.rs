@@ -172,7 +172,16 @@ fn merge_client_structs(client: u64, raw: Vec<YjsStruct>) -> Result<Vec<YjsStruc
 
     let mut combined: Vec<YjsStruct> = Vec::with_capacity(placed.len() + merged_gcs.len());
     let mut p_idx = 0usize;
+    let mut covered_end: Option<u64> = None;
     for (mut g_start, g_end) in merged_gcs {
+        if let Some(ce) = covered_end {
+            if g_start < ce {
+                g_start = ce;
+            }
+        }
+        if g_start >= g_end {
+            continue;
+        }
         while p_idx < placed.len() {
             let p_start = placed[p_idx].id().clock;
             let p_end = p_start
@@ -180,6 +189,7 @@ fn merge_client_structs(client: u64, raw: Vec<YjsStruct>) -> Result<Vec<YjsStruc
                 .ok_or(YjsV1Error::Overflow)?;
             if p_end <= g_start {
                 combined.push(placed[p_idx].clone());
+                covered_end = Some(p_end);
                 p_idx += 1;
                 continue;
             }
@@ -190,6 +200,7 @@ fn merge_client_structs(client: u64, raw: Vec<YjsStruct>) -> Result<Vec<YjsStruc
                 push_gc_coalesced(&mut combined, client, g_start, p_start - g_start)?;
             }
             combined.push(placed[p_idx].clone());
+            covered_end = Some(p_end);
             p_idx += 1;
             g_start = p_end;
             if g_start >= g_end {

@@ -177,6 +177,7 @@ pub(crate) fn handle_screen_request_locked(
     conn_id: &str,
     payload: &Value,
     now_ms: u64,
+    verified_remote_target: Option<&(String, String)>,
     outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
 ) -> Value {
     let Some(obj) = require_strict_object(payload, &["workId", "targetConnectionId", "shareId"])
@@ -205,6 +206,7 @@ pub(crate) fn handle_screen_request_locked(
         conn_id,
         &work_id,
         &target_id,
+        verified_remote_target,
         "본인에게 화면 공유 접근을 요청할 수 없어요.",
     ) {
         Ok(sender) => sender,
@@ -229,6 +231,7 @@ pub(crate) fn handle_screen_access_locked(
     conn_id: &str,
     payload: &Value,
     now_ms: u64,
+    verified_remote_target: Option<&(String, String)>,
     outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
 ) -> Value {
     let Some(obj) =
@@ -261,6 +264,7 @@ pub(crate) fn handle_screen_access_locked(
         conn_id,
         &work_id,
         &target_id,
+        verified_remote_target,
         "본인에게 화면 공유 접근 결정을 보낼 수 없어요.",
     ) {
         Ok(sender) => sender,
@@ -364,6 +368,7 @@ fn verify_same_room_target(
     conn_id: &str,
     work_id: &str,
     target_id: &str,
+    verified_remote_target: Option<&(String, String)>,
     self_target_msg: &'static str,
 ) -> Result<(String, String), Value> {
     let room_key = room_key_for_work(work_id);
@@ -381,7 +386,9 @@ fn verify_same_room_target(
         .get(&room_key)
         .is_some_and(|r| r.members.contains(target_id))
         && guard.connections.contains_key(target_id);
-    if !in_same_room {
+    let in_remote_room = verified_remote_target
+        .is_some_and(|(rk, tid)| rk == &room_key && tid == target_id);
+    if !in_same_room && !in_remote_room {
         return Err(ack_err("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
     }
     Ok((sender.nsp.clone(), sender.display_name.clone()))

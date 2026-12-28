@@ -4,6 +4,7 @@
 pub mod crdt_bridge;
 pub mod pg_pubsub;
 mod pg_pubsub_preflight;
+mod pg_pubsub_room_rpc;
 pub mod pg_pubsub_wire;
 pub mod signal;
 pub mod sio;
