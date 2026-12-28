@@ -142,13 +142,23 @@ function awaitingOpeningActor(h: Props["h"]) {
     && !h.sharedCharacters[0].compatibility?.previewOmissions.length;
 }
 
+function catalogTemplate(h: Props["h"]) {
+  for (const node of h.primitives ?? []) {
+    const item = parseStudioBg3dTemplateInstanceNodeId(node.id);
+    if (item?.sourceKind === "catalog") return item.instanceId;
+  }
+}
+
 /** 목록은 가벼운 정지 화면만 그린다. 실제 3D 모델은 선택한 묶음에 한해 불러온다. */
 export function StudioWebtoonStageLibrary(props: Props) {
   const [localCast, setLocalCast] = useState<WebtoonStageCast | null>(null);
   if (!props.h.importMarketplaceModelFiles) return null;
   const target = props.goal === "background" ? readStudioStageReplacementTarget(props.h) : null;
   const cast = props.cast === undefined ? localCast : props.cast;
-  return <WebtoonStageChoices key={`${props.goal}:${target?.id ?? ""}`} {...props} target={target} preview={props.preview ?? null}
+  const template = props.goal === "background" ? catalogTemplate(props.h) : undefined;
+  // 실행 취소로 장소만 달라져도 숨겨진 소품 교체 선택을 새 장소로 넘기지 않는다.
+  return <WebtoonStageChoices key={JSON.stringify([props.goal, target?.id, template])} {...props}
+    target={target} template={template} preview={props.preview ?? null}
     cast={isWebtoonStageCast(cast) ? cast : null}
     onCastChange={next => {
       if (props.cast === undefined) setLocalCast(next);
@@ -156,7 +166,8 @@ export function StudioWebtoonStageLibrary(props: Props) {
     }} />;
 }
 
-function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange, preview }: Required<Props> & {
+function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onCastChange, preview }: Required<Props> & {
+  readonly template: string | undefined;
   readonly target: ReturnType<typeof readStudioStageReplacementTarget>;
 }) {
   const bt = useBilingual("StudioWebtoonStageLibrary");
@@ -185,8 +196,6 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   }
   const profile = chooseStageAssetProfile(h);
   const background = goal === "background";
-  const template = background ? h.primitives?.map(node => parseStudioBg3dTemplateInstanceNodeId(node.id))
-    .find(item => item?.sourceKind === "catalog")?.instanceId : undefined;
   const character = goal === "character";
   const filters: readonly LibraryFilter[] = background ? spaces : propFilters;
   const incoming = startsWithLinkedCast(h);

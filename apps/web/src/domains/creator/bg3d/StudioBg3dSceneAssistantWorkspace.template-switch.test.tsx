@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
+import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { createHost } from "./studio-bg3d-assistant-test-host";
 import { allocateStudioBg3dTemplateInstanceNodeIds } from "./studio-bg3d-template-instance";
 import * as spawner from "./studio-stage-actor-spawner";
@@ -30,6 +31,35 @@ describe("배경 바꾸기에서 장면 선택", () => {
     expect(confirm).toHaveBeenCalledTimes(hasScene ? 1 : 0);
     expect(frameScene).toHaveBeenCalledTimes(hasScene ? 0 : 1);
     expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("arrange");
+  });
+
+  it("같은 소품을 선택한 채 교실을 복원하면 가려진 소품 교체 설정은 초기화한다", () => {
+    const room = allocateStudioBg3dTemplateInstanceNodeIds({
+      sourceKind: "catalog", sourceId: "classroom", insertionOffset: 0, nodeCount: 111,
+      occupiedNodeIds: new Set(), createSeed: () => "my-room",
+    });
+    if (!room) throw new Error("교실을 만들지 못했어요.");
+    const host = {
+      importMarketplaceModelFiles: vi.fn(), deviceQuality: { profile: "mobile" },
+      customModels: [{ id: "stall", modelId: "shop", name: "가판대" }],
+      genericModelClassifications: new Map([["shop", "prop"]]), selectedIds: new Set(["stall"]),
+    };
+    const add = vi.fn<AddWebtoonModels>();
+    const view = (ids: readonly string[]) => <StudioWebtoonStageLibrary
+      h={{ ...host, primitives: ids.map(id => ({ id })) }} goal="background" busy={false} onAdd={add} />;
+    const { rerender } = render(view([]));
+    const swap = () => screen.getByRole("button", { name: "선택 교체" });
+    fireEvent.click(swap());
+    expect(swap().getAttribute("aria-pressed")).toBe("true");
+    rerender(view(room.nodeIds));
+    expect(screen.queryByRole("button", { name: "선택 교체" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "장면 검색" }), { target: { value: "오후의 커피" } });
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-coffee-break"));
+    const models = add.mock.calls[0][1];
+    expect(models[0].replaceTemplateInstance).toBe(room.instanceId);
+    expect(models.every(item => !item.replaceInstanceId && !item.replaceSetting)).toBe(true);
+    rerender(view([]));
+    expect(swap().getAttribute("aria-pressed")).toBe("false");
   });
 
   it.each(["catalog", "user"] as const)("%s 템플릿에서 교체와 일반 추가를 구분한다", async sourceKind => {
