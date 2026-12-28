@@ -15,16 +15,10 @@ import {
   type StudioExpressionPreset,
 } from "../studio-pose-presets";
 
-import {
-  resolveStudioVrmFingerAuthority,
-} from "./studio-vrm-auto-grip-authority";
-import {
-  parseAvatarForgeState,
-} from "./studio-vrm-avatar-forge";
+import { resolveStudioVrmFingerAuthority } from "./studio-vrm-auto-grip-authority";
+import { parseAvatarForgeState } from "./studio-vrm-avatar-forge";
 import { restStudioVrmBodyOnFloor } from "./studio-vrm-body-on-floor";
-import {
-  applyStudioVrmCostumeState,
-} from "./studio-vrm-costume-runtime";
+import { applyStudioVrmCostumeState } from "./studio-vrm-costume-runtime";
 import {
   createStudioVrmExpressionApplyPlan,
 } from "./studio-vrm-expression-apply";
@@ -283,7 +277,8 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   function handlePoseSelect(poseId: string) {
     const pose = findPose(poseId);
     const strippedBones = stripFingerBones(pose.bones);
-    const poseFingers = resolveStudioVrmPresetFingers(vrmRef.current ?? vrm, pose, { lockedBones: lockedPoseBones });
+    const hands = h.poseHandPolicyRef?.current;
+    const poseFingers = resolveStudioVrmPresetFingers(vrmRef.current ?? vrm, pose, { lockedBones: lockedPoseBones, keptHands: hands?.keptHands });
     const nextTranslations = cloneStudioVrmPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
     const before = captureFullState();
     const presetPlan = createStudioVrmPoseApplyPlan({
@@ -315,6 +310,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         ? {}
         : { expressionId: "neutral", expressionWeights: {} }),
     });
+    hands?.recordPreset(plan.fingerEdits, plan.appliedFingerBones);
     commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });
     setCustomYOffset(nextYOffset);
     setPoseTranslations(nextTranslations);
@@ -1270,14 +1266,13 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     setJointHandleStatus("");
     if (POSER_FINGER_BONES.includes(key)) {
       const shownRotation = fingerEdits[key] ? undefined : readStudioVrmAuthoredFingers(vrm)[key];
-      // Single source of truth: fingers go to fingerEdits only
+      const hands = h.poseHandPolicyRef?.current;
       setFingerEdits((prev: FingerRotationMap) => {
         const current = [...(prev[key] ?? shownRotation ?? [0, 0, 0])] as [number, number, number];
         current[axisIndex] = radians;
-        return {
-          ...prev,
-          [key]: jointLimitsEnabled ? clampStudioVrmJointRotation(key, current) : current,
-        };
+        const edited = { ...prev, [key]: jointLimitsEnabled ? clampStudioVrmJointRotation(key, current) : current };
+        hands?.recordHand(prev, edited, key.startsWith("left") ? "left" : "right");
+        return edited;
       });
       return;
     }
@@ -1318,7 +1313,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (vrmRef.current) applyPoserVisualState(vrmRef.current, { ...shown, yOffset, poseTranslations: cleared, bodyScale });
   }
 
-  function applyFingerPosePatch(patch: FingerRotationMap, preset?: { side: "left" | "right"; kind: StudioVrmHandPoseType }) {
+  function applyFingerPosePatch(side: "left" | "right", patch: FingerRotationMap, preset?: StudioVrmHandPoseType) {
     const humanoid = vrmRef.current?.humanoid;
     const applicable: FingerRotationMap = {};
     for (const [name, rotation] of Object.entries(patch)) {
@@ -1330,17 +1325,21 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         : rotation;
     }
     if (Object.keys(applicable).length === 0) return;
-    const fitted = preset ? fitStudioVrmHandPresetEdits(vrmRef.current, preset.side, preset.kind, applicable) : applicable;
-    setFingerEdits((prev: FingerRotationMap) => ({ ...prev,
-      ...(preset ? fitted : mergeStudioVrmFingerCurl(prev, applicable)) }));
+    const fitted = preset ? fitStudioVrmHandPresetEdits(vrmRef.current, side, preset, applicable) : applicable;
+    const hands = h.poseHandPolicyRef?.current;
+    setFingerEdits((prev: FingerRotationMap) => {
+      const edited = { ...prev, ...(preset ? fitted : mergeStudioVrmFingerCurl(prev, applicable)) };
+      hands?.recordHand(prev, edited, side);
+      return edited;
+    });
   }
 
   function updateFingerCurl(side: 'left' | 'right', curlDeg: number, finger?: StudioVrmFingerName) {
-    applyFingerPosePatch(createStudioVrmFingerCurlPose(side, curlDeg, finger));
+    applyFingerPosePatch(side, createStudioVrmFingerCurlPose(side, curlDeg, finger));
   }
 
   function applyHandPosePreset(side: 'left' | 'right', poseType: StudioVrmHandPoseType, source?: "card") {
-    applyFingerPosePatch(createStudioVrmHandPose(side, poseType, source), { side, kind: poseType });
+    applyFingerPosePatch(side, createStudioVrmHandPose(side, poseType, source), poseType);
   }
 
   function handleExpressionSelect(action: ExpressionAction) {

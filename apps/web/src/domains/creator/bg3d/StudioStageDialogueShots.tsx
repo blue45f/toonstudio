@@ -9,7 +9,9 @@ import {
   resolveStageCameraShot, resolveStageCast, resolveStageDialogueSequence,
   readPortraitReview, stageActorsReversed, type StagePortraitReview, type StageActorShot, type StageCameraHost,
 } from "./studio-bg3d-camera-composition";
-import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS } from "./studio-bg3d-scene-document";
+import type { FitStudioBg3dCameraToBoundsInput } from "./studio-bg3d-camera-framing";
+import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
+import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import type { StageDialoguePair } from "./useStageDialoguePair";
@@ -21,12 +23,17 @@ export interface StageActorFraming {
   readonly actorKeys: readonly string[];
   readonly aspectRatio: number | null;
   readonly review?: StagePortraitReview;
+  readonly portrait?: {
+    readonly anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"];
+    readonly view: StudioBg3dCameraSettings;
+  };
 }
 
 type Props = {
   readonly h: StageCameraHost & Pick<StudioBg3dSceneAssistantHost, "saveDialogueSequence" | "readLocationAlignment">
     & { readonly savedShots?: readonly unknown[] };
   readonly dialoguePair?: StageDialoguePair;
+  readonly framing?: StageActorFraming;
   readonly busy: boolean;
   readonly onApplied: (framing: StageActorFraming) => void;
 };
@@ -79,7 +86,7 @@ function ShotIcon({ focus }: { focus: Focus }) {
   );
 }
 
-export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: Props) {
+export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, framing }: Props) {
   const bt = useBilingual("StudioStageDialogueShots");
   const title = useId();
   const [notice, setNotice] = useState<string | null>(null);
@@ -89,7 +96,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
   if (stale && picker) return picker;
   const [a, b] = pair;
   if (!a?.position) return null;
-  const solo = !b;
+  const solo = pair.length === 1;
   // 버튼 순서에는 현재 시점만 필요하다. 저장할 때는 세 컷 모두 하나의 촬영 정보로 계산한다.
   const reversed = b?.position && stageActorsReversed(a.position, b.position,
     h.viewportApiRef?.current?.readView?.() ?? h.sceneBaseDocument?.camera);
@@ -116,7 +123,13 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
     return focus === "both" ? bt("두 사람 함께 담기", "Frame both actors") : bt(`${text} 가슴 위로 담기`, `Frame ${text} from the chest up`);
   };
   const roomForSequence = (h.savedShots?.length ?? 0) + 3 <= STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS;
-  const take = (choice: Option[0] | "sequence") => {
+  const portrait = solo && framing?.actorKeys.length === 1 && framing.actorKeys[0] === a.key
+    && framing.portrait ? framing : undefined;
+  const view = portrait && (h.viewportApiRef?.current?.readView?.() ?? h.sceneBaseDocument?.camera);
+  const active = portrait?.portrait && view && portrait.aspectRatio === (h.sceneBaseDocument?.output?.exportAspectRatio ?? null)
+    && sameStudioBg3dNavigationView(view, portrait.portrait.view, 1e-4) ? portrait.portrait : undefined;
+  const selectedAnchor = active && (active.anchor ?? (!active.view.lensShift?.[0] ? "center" : undefined));
+  const take = (choice: Option[0] | "sequence", anchor = active?.anchor) => {
     if (busy || !h.updateCameraLens || !ready) return;
     const subjects = resolveStageCast(h, dialoguePair?.selection);
     if (pair.length !== subjects.pair.length || pair.some((actor, index) => actor.key !== subjects.pair[index]?.key)) {
@@ -153,7 +166,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
       }
       return;
     }
-    const shot = resolveStageCameraShot(h, subjects, choice);
+    const shot = resolveStageCameraShot(h, subjects, choice, anchor);
     if (!shot) {
       setNotice(solo ? bt("인물이 표시되면 구도를 다시 골라 주세요.", "Choose the shot once the actor is visible.")
         : bt("두 인물이 보이는지 확인하고 조금 떨어뜨려 놓아 주세요.", "Make sure both actors are visible and spaced apart."));
@@ -168,6 +181,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
       : null);
     dialoguePair?.remember();
     onApplied({
+      ...(solo && { portrait: { anchor, view: shot.camera } }),
       choice, actorKeys: subjects.pair.map(actor => actor.key), review: readPortraitReview(shot, h.readLocationAlignment),
       aspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
     });
@@ -194,6 +208,32 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
           </button>
         ))}
       </div>
+      {portrait && (
+        <div role="group" aria-label={bt("구도 속 인물 위치", "Subject placement")} className="mt-2 grid grid-cols-3 gap-1.5">
+          {(["left", "center", "right"] as const).map((anchor, index) => {
+            const label = anchor === "left" ? bt("왼쪽", "Left") : anchor === "right" ? bt("오른쪽", "Right") : bt("가운데", "Center");
+            const hint = anchor === "left" ? bt("인물 오른쪽에 대사 자리 남기기", "Leave room for dialogue on the right")
+              : anchor === "right" ? bt("인물 왼쪽에 대사 자리 남기기", "Leave room for dialogue on the left")
+              : bt("인물을 컷 가운데에 담기", "Center the actor in the panel");
+            return (
+              <button key={anchor} type="button" disabled={busy || !ready} aria-pressed={selectedAnchor === anchor}
+                title={hint} aria-label={label} aria-describedby={`${title}-${anchor}`} onClick={() => take(portrait.choice, anchor)}
+                className={cn("flex min-h-11 min-w-11 flex-wrap items-center justify-center gap-1 rounded-lg border px-1 py-1 text-xs font-semibold text-fg [word-break:keep-all]",
+                  selectedAnchor === anchor ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised", STUDIO_FOCUS_RING)}>
+                <svg width="28" height="18" viewBox="0 0 28 18" aria-hidden fill="none">
+                  <rect x=".75" y=".75" width="26.5" height="16.5" rx="3" stroke="currentColor" strokeOpacity=".6" />
+                  <g fill="currentColor" transform={"translate(" + (9 + index * 5) + " 6)"}>
+                    <circle r="2.7" />
+                    <path d="M-5 8a5 5 0 0 1 10 0Z" />
+                  </g>
+                </svg>
+                {label}
+                <span className="sr-only" id={`${title}-${anchor}`}>{hint}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {!solo && h.saveDialogueSequence && (
         <button type="button" disabled={busy || !ready || !roomForSequence} onClick={() => take("sequence")}
           className={cn("mt-1.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-60 [word-break:keep-all]", STUDIO_FOCUS_RING)}>

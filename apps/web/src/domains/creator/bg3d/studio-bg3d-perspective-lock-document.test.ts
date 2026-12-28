@@ -119,6 +119,14 @@ describe("2점 투시의 정본·컷·카메라 명령 계약", () => {
     expect(report).toHaveBeenLastCalledWith(expect.stringContaining("정수직")); expect(update).not.toHaveBeenCalled();
   });
 
+  it("복원 중 좌표나 화각이 비어 있으면 같은 구도로 표시하지 않는다", () => {
+    const view = documentWith().camera;
+    const { position, target, fovDegrees } = view;
+    expect(sameStudioBg3dNavigationView({ position, target }, view)).toBe(false);
+    expect(sameStudioBg3dNavigationView({ fovDegrees, target }, view)).toBe(false);
+    expect(sameStudioBg3dNavigationView(view, { fovDegrees, position })).toBe(false);
+  });
+
   it("동일한 수평 구도라도 잠금을 켜고 끈 이력을 구분한다", () => {
     const free = documentWith().camera, locked = { ...free, twoPointLocked: true };
     expect(sameStudioBg3dNavigationView(free, { ...free, twoPointLocked: false })).toBe(true);

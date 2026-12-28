@@ -10,8 +10,37 @@ import {
 
 const original = createDefaultStudioVrmSceneDocument();
 const selection = { poseId: "사용자: 고개 숙이기", expressionId: "happy_custom" };
+const posed = { ...original, pose: { ...original.pose, fingerOverrides: {
+  leftIndexIntermediate: [0, 0, -0.24] as const, rightIndexIntermediate: [0, 0, 0.34] as const,
+} } };
 
 describe("포저 프리셋 선택을 보존하는 v6 문서", () => {
+  it("포즈 선택 ID와 무관하게 연결된 컷에서 전신 포즈를 따르는 손만 보존한다", () => {
+    for (const presetHands of [["left"], ["right"], ["left", "right"]]) {
+      const cut = { ...posed, characterDocumentId: "character:hero", presetHands };
+      const encoded = serializeStudioVrmSceneDocument(cut);
+      if (!encoded) throw new Error("컷의 손을 저장하지 못했습니다.");
+      const restored = parseStudioVrmSceneDocument(encoded);
+      expect(restored).toEqual(cut);
+      expect(Object.isFrozen(restored?.presetHands)).toBe(true);
+      expect(isWorkVrmCutActorScene(restored)).toBe(true);
+    }
+  });
+
+  it("연결·회전이 없거나 손 구분이 잘못된 표시는 원고와 팀 컷에서 모두 거절한다", () => {
+    const linked = { ...posed, characterDocumentId: "character:hero" };
+    for (const cut of [
+      { ...posed, presetHands: ["left"] },
+      { ...linked, pose: { ...original.pose, fingerOverrides: { leftIndexIntermediate: [0, 0, 0] } }, presetHands: ["right"] },
+      ...[null, {}, "left", [], ["left", "left"], ["right", "left", "right"], ["both"], ["right", 1]]
+        .map(presetHands => ({ ...linked, presetHands })),
+    ]) {
+      expect(serializeStudioVrmSceneDocument(cut)).toBeNull();
+      expect(parseStudioVrmSceneDocument(JSON.stringify(cut))).toBeNull();
+      expect(isWorkVrmCutActorScene(cut)).toBe(false);
+    }
+  });
+
   it.each([selection, { poseId: selection.poseId }, { expressionId: selection.expressionId }])(
     "선택한 항목만 직렬화하고 정규 문서와 팀 컷에서 같은 값으로 읽는다", (presetSelection) => {
       const document = { ...original, characterDocumentId: "character:hero", presetSelection };
@@ -69,7 +98,7 @@ describe("포저 프리셋 선택을 보존하는 v6 문서", () => {
   });
 
   it("프로젝트 ZIP과 팀 고정 컷의 정본을 왕복한다", async () => {
-    const vrmScene = { ...original, presetSelection: selection };
+    const vrmScene = { ...posed, characterDocumentId: "character:hero", presetSelection: selection, presetHands: ["left"] as const };
     const element = { id: "hero", type: "image", src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNYxeDyHwAENAHuKmjE9gAAAABJRU5ErkJggg==", vrmScene };
     const project = { version: "1.0", title: "배우 선택", pages: [
       { id: "p", bg: "#ffffff", bgGrad: null, canvasH: 1080, elements: [element] },

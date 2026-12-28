@@ -24,9 +24,8 @@ const UNIT_BOUNDS = Object.freeze({
   max: [1, 1, 1] as const,
 });
 
-function projectedCorners(
+function cameraForProjection(
   view: StudioBg3dCameraSettings,
-  bounds: StudioBg3dCameraFramingBounds,
   aspect: number,
   frustum = { width: 20, height: 10 },
   exportAspectRatio?: number,
@@ -41,9 +40,20 @@ function projectedCorners(
     const frame = resolveStudioBg3dCaptureFrame({
       viewportWidth: viewport.width, viewportHeight: viewport.height, aspectRatio: exportAspectRatio,
     });
-    expect(frame).not.toBeNull();
-    expect(applyStudioBg3dCaptureFrameViewOffset(camera, frame!, viewport)).not.toBeNull();
+    if (!frame) throw new Error("삽입 프레임을 계산하지 못했습니다.");
+    expect(applyStudioBg3dCaptureFrameViewOffset(camera, frame, viewport)).not.toBeNull();
   }
+  return camera;
+}
+
+function projectedCorners(
+  view: StudioBg3dCameraSettings,
+  bounds: StudioBg3dCameraFramingBounds,
+  aspect: number,
+  frustum = { width: 20, height: 10 },
+  exportAspectRatio?: number,
+) {
+  const camera = cameraForProjection(view, aspect, frustum, exportAspectRatio);
   const points: THREE.Vector3[] = [];
   for (const x of [bounds.min[0], bounds.max[0]]) {
     for (const y of [bounds.min[1], bounds.max[1]]) {
@@ -58,6 +68,103 @@ function projectedCorners(
   }
   return points;
 }
+
+describe("인물 컷의 가로 위치", () => {
+  const bounds = { min: [1, -1, 3], max: [3, 3, 5] } as const;
+  const center = new THREE.Vector3(2, 1, 4);
+  const padding = 1.25;
+  const padded = { min: [0.75, -1.5, 2.75], max: [3.25, 3.5, 5.25] } as const;
+  const anchors = [["left", 1 / 3], ["center", 1 / 2], ["right", 2 / 3]] as const;
+
+  for (const projection of ["perspective", "orthographic"] as const) {
+    it.each([
+      [1440 / 900, 9 / 16, 0.22, -0.11],
+      [375 / 812, 16 / 9, -0.24, 0.035],
+      [1, 0.25, -2, 0.075],
+      [1, 4, 2, -0.04],
+    ])(`${projection} 화면비 %s에서 출력비 %s로 잘라도 중심과 여덟 모서리의 여백을 지킨다`, (aspect, ratio, sx, sy) => {
+      const camera = { ...CAMERA, projection, zoom: 1.75, lensShift: [sx, sy], up: [0.6, 0.8, 0],
+        ...(projection === "orthographic" && { orthographicHeight: 12 }) } as const;
+      const frustum = { width: 12 * aspect, height: 12 };
+      const backward = new THREE.Vector3(...camera.position).sub(new THREE.Vector3(...camera.target)).normalize();
+      const right = new THREE.Vector3(...camera.up).cross(backward).normalize();
+      for (const [subjectAnchor, fraction] of anchors) {
+        const view = fitStudioBg3dCameraToBounds({
+          camera, bounds, padding, subjectAnchor, viewportAspect: aspect, exportAspectRatio: ratio,
+          orthographicFrustumAtZoomOne: frustum,
+        });
+        if (!view) throw new Error("가로 위치를 맞추지 못했습니다.");
+        expect(view).toMatchObject({ projection, up: camera.up, lensShift: camera.lensShift, fovDegrees: camera.fovDegrees });
+        if (projection === "perspective") expect(view.zoom).toBe(camera.zoom);
+        else expect(view.orthographicHeight).toBe(12);
+        const target = new THREE.Vector3(...view.target);
+        const direction = new THREE.Vector3(...view.position).sub(target).normalize();
+        expect(direction.distanceTo(backward)).toBeLessThan(1e-10);
+        expect(target.sub(center).cross(right).length()).toBeLessThan(1e-10);
+        const point = center.clone().project(cameraForProjection(view, aspect, frustum, ratio));
+        expect((point.x + 1) / 2).toBeCloseTo(fraction, 10);
+        expect(point.y).toBeCloseTo(2 * sy * Math.max(1, ratio / aspect), 10);
+        projectedCorners(view, padded, aspect, frustum, ratio);
+      }
+    });
+
+    it(`${projection} 가로 위치를 생략한 구도는 수평 렌즈 이동을 그대로 보여 준다`, () => {
+      const camera = { ...CAMERA, projection, lensShift: [0.12, -0.05] } as const;
+      const input = { camera, bounds, viewportAspect: 2, exportAspectRatio: 1, orthographicFrustumAtZoomOne: { width: 20, height: 10 } };
+      const original = fitStudioBg3dCameraToBounds(input);
+      const centered = fitStudioBg3dCameraToBounds({ ...input, subjectAnchor: "center" });
+      if (!original || !centered) throw new Error("중앙 구도를 계산하지 못했습니다.");
+      expect(original.target).toEqual(center.toArray());
+      expect(center.clone().project(cameraForProjection(original, 2, undefined, 1)).x).toBeCloseTo(-0.48, 10);
+      expect(center.clone().project(cameraForProjection(centered, 2, undefined, 1)).x).toBeCloseTo(0, 10);
+      const neutral = { ...input, camera: { ...camera, lensShift: [0, 0] as const } };
+      expect(fitStudioBg3dCameraToBounds({ ...neutral, subjectAnchor: "center" })).toEqual(fitStudioBg3dCameraToBounds(neutral));
+    });
+  }
+
+  it("화면 회전 직후 직교 카메라의 이전 폭 대신 실제 삽입 프레임의 폭을 따른다", () => {
+    const camera = { ...CAMERA, projection: "orthographic", lensShift: [0.08, 0.03] } as const;
+    const frustum = { width: 16, height: 9 };
+    const view = fitStudioBg3dCameraToBounds({
+      camera, bounds, padding, subjectAnchor: "right", viewportAspect: 9 / 16, exportAspectRatio: 0.5,
+      orthographicFrustumAtZoomOne: frustum,
+    });
+    if (!view) throw new Error("세로 화면으로 회전한 구도를 계산하지 못했습니다.");
+    const point = center.clone().project(cameraForProjection(view, 9 / 16, frustum, 0.5));
+    expect(point.x).toBeCloseTo(1 / 3, 10);
+    projectedCorners(view, padded, 9 / 16, frustum, 0.5);
+  });
+
+  it("깊이가 큰 피사체의 앞쪽 모서리까지 담되 남는 공간만큼 불필요하게 물러나지 않는다", () => {
+    const camera = { ...CAMERA, position: [0, 0, 8], lensShift: [-0.3, 0], twoPointLocked: true } as const;
+    const deep = { min: [-1, -0.25, -2], max: [1, 0.25, 2] } as const;
+    const view = fitStudioBg3dCameraToBounds({ camera, bounds: deep, viewportAspect: 1, padding: 1, subjectAnchor: "left" });
+    if (!view) throw new Error("깊이가 있는 피사체를 맞추지 못했습니다.");
+    expect(view.twoPointLocked).toBe(true);
+    expect(Math.min(...projectedCorners(view, deep, 1).map(point => point.x))).toBeCloseTo(-1, 10);
+    expect(new THREE.Vector3().project(cameraForProjection(view, 1)).x).toBeCloseTo(-1 / 3, 10);
+  });
+
+  it("정수직 시점과 가까운 절단면에서도 위쪽 축과 가로 위치를 지킨다", () => {
+    const camera = { ...CAMERA, position: [0, 10, 0], nearClip: 50 } as const;
+    const flat = { min: [-1, 0, -1], max: [1, 0, 1] } as const;
+    const view = fitStudioBg3dCameraToBounds({ camera, bounds: flat, viewportAspect: 1, subjectAnchor: "right" });
+    if (!view) throw new Error("수직 구도를 계산하지 못했습니다.");
+    expect(view.position[1] - view.target[1]).toBeGreaterThanOrEqual(50.5);
+    expect(new THREE.Vector3().project(cameraForProjection(view, 1)).x).toBeCloseTo(1 / 3, 10);
+    projectedCorners(view, flat, 1);
+  });
+
+  it("카메라 위치·거리·줌 또는 수직 렌즈 이동 한계 안에 담을 수 없으면 적용하지 않는다", () => {
+    const camera = { ...CAMERA, position: [0, 0, 5] } as const;
+    const input = { camera, bounds: UNIT_BOUNDS, viewportAspect: 1, subjectAnchor: "left", padding: 1 } as const;
+    expect(fitStudioBg3dCameraToBounds({ ...input, bounds: { min: [9999.8, -1, -1], max: [10000, 1, 1] } })).toBeNull();
+    expect(fitStudioBg3dCameraToBounds({ ...input, maxDistance: 4 })).toBeNull();
+    expect(fitStudioBg3dCameraToBounds({ ...input, camera: { ...camera, projection: "orthographic" },
+      orthographicFrustumAtZoomOne: { width: 2, height: 2 }, minZoom: 0.8 })).toBeNull();
+    expect(fitStudioBg3dCameraToBounds({ ...input, camera: { ...camera, lensShift: [0, 0.25] }, exportAspectRatio: 2 })).toBeNull();
+  });
+});
 
 describe("Studio BG3D camera framing", () => {
   it("명시한 높이를 보존한 채 실제 장면 절두체의 화면 맞춤 zoom을 계산한다", () => {
@@ -331,6 +438,7 @@ describe("Studio BG3D camera framing", () => {
     ["invalid near plane", { camera: { ...CAMERA, nearClip: 0 }, bounds: UNIT_BOUNDS, viewportAspect: 1 }],
     ["invalid up vector", { camera: { ...CAMERA, up: [0, 0, 0] }, bounds: UNIT_BOUNDS, viewportAspect: 1 }],
     ["invalid aspect", { camera: CAMERA, bounds: UNIT_BOUNDS, viewportAspect: 0 }],
+    ["invalid subject anchor", { camera: CAMERA, bounds: UNIT_BOUNDS, viewportAspect: 1, subjectAnchor: "outside" }],
     ["unframeable lens shift", { camera: { ...CAMERA, lensShift: [0.5, 0] }, bounds: UNIT_BOUNDS, viewportAspect: 1 }],
     ["lens target outside export crop", { camera: { ...CAMERA, lensShift: [0.2, 0] }, bounds: UNIT_BOUNDS, viewportAspect: 16 / 9, exportAspectRatio: 9 / 16 }],
     ["missing ortho frustum", { camera: { ...CAMERA, projection: "orthographic" }, bounds: UNIT_BOUNDS, viewportAspect: 1 }],

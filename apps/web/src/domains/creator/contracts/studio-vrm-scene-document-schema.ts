@@ -273,6 +273,8 @@ export interface StudioVrmSceneDocument {
   readonly version: typeof STUDIO_VRM_SCENE_DOCUMENT_VERSION;
   /** 라이브러리에서 제작한 캐릭터의 문서 ID. 같은 VRM을 쓰는 별개 캐릭터를 구분한다. */
   readonly characterDocumentId?: string;
+  /** 이 컷에서 전신 포즈를 따르는 손. 표시가 없는 쪽의 저장된 손가락은 그대로 유지한다. */
+  readonly presetHands?: readonly ("left" | "right")[];
   /** 원본을 나중에 편집해도 이 컷에서 확정한 헤어 가닥과 입체 펜선은 그대로 둔다. */
   readonly characterDrawing?: StudioVrmCharacterDrawing;
   /** 라이브러리에서 마지막으로 선택한 항목. 실제 관절·표정 값은 장면에 별도로 저장한다. */

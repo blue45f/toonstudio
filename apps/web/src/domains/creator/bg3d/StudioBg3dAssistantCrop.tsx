@@ -122,7 +122,7 @@ export function StudioBg3dAssistantCrop({
       setNotice({ framing: pending, text: live ? unavailable : changed });
       return;
     }
-    const shot = resolveStageCameraShot(h, live, pending.choice);
+    const shot = resolveStageCameraShot(h, live, pending.choice, pending.portrait?.anchor);
     if (!shot) {
       setNotice({ framing: pending, text: bt("인물이 보이도록 배치를 확인하고 다시 시도해 주세요.", "Check that the actors are visible and try again.") });
       return;
@@ -131,7 +131,10 @@ export function StudioBg3dAssistantCrop({
       setNotice({ framing: pending, text: bt("카메라 작업이 끝나면 다시 시도해 주세요.", "Try again once the camera is ready.") });
       return;
     }
-    const next = { ...pending, aspectRatio, review: readPortraitReview(shot, h.readLocationAlignment) };
+    const next = {
+      ...pending, aspectRatio, review: readPortraitReview(shot, h.readLocationAlignment),
+      ...(pending.portrait && { portrait: { ...pending.portrait, view: shot.camera } }),
+    };
     onApplied(next);
     setNotice({ framing: next, text: shot.usedFullBodyFallback
       ? bt("양손의 위치를 확인할 수 없어 전신으로 담았어요.", "Couldn’t locate both hands. Showing the whole actor.")

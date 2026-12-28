@@ -99,7 +99,9 @@ function setup(pair = false, targetCut?: StudioBg3dSceneAssistantHost["targetCut
     return Math.abs(point.x) < Math.min(1, (ratio ?? camera.aspect) / camera.aspect)
       && Math.abs(point.y) < Math.min(1, camera.aspect / (ratio ?? camera.aspect)) && Math.abs(point.z) < 1;
   };
-  return { host, save, change, commit, ready, models, objects, lead, partner, shoot, visible, refresh: () => rerender(workspace()) };
+  const panelX = (joint: Bone) => joint.getWorldPosition(new Vector3()).project(camera).x
+    / Math.min(1, (ratio ?? camera.aspect) / camera.aspect);
+  return { host, save, change, commit, ready, models, objects, lead, partner, shoot, visible, panelX, refresh: () => rerender(workspace()) };
 }
 
 describe("인물 구도와 작화의 공용 삽입 비율", () => {
@@ -239,6 +241,66 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
     fireEvent.click(screen.getByRole("button", { name: "대화 3컷 저장" }));
     expect(save).not.toHaveBeenCalled();
     expect(screen.getByText(/조금 떨어뜨려/)).toBeTruthy();
+  });
+
+  it("한 인물의 자리를 좌우로 조절해도 모델은 움직이지 않고 세로 컷에서도 양손을 함께 담는다", () => {
+    const { shoot, commit, visible, lead, host, panelX } = setup();
+    const placement = () => screen.getByRole("group", { name: "구도 속 인물 위치" });
+    const button = (name: string) => within(placement()).getByRole("button", { name });
+    const choose = (name: string) => fireEvent.click(button(name));
+    expect(screen.queryByRole("group", { name: "구도 속 인물 위치" })).toBeNull();
+    const before = lead.root.matrixWorld.clone();
+    shoot();
+    expect(button("가운데").getAttribute("aria-pressed")).toBe("true");
+    const middle = panelX(lead.head);
+    choose("왼쪽");
+    expect(panelX(lead.head)).toBeLessThan(middle - 0.2);
+    expect(visible(lead.tip)).toBe(true);
+    expect(button("왼쪽").getAttribute("aria-pressed")).toBe("true");
+    choose("오른쪽");
+    expect(panelX(lead.head)).toBeGreaterThan(middle + 0.2);
+    expect(commit).toHaveBeenCalledTimes(3);
+    expect(lead.root.matrixWorld.equals(before)).toBe(true);
+    expect(lead.model.position).toEqual([0, 0, 0]);
+    step("4. 작화 적용");
+    crop("9-16");
+    expect(commit).toHaveBeenCalledTimes(3);
+    apply();
+    expect(commit).toHaveBeenCalledTimes(4);
+    expect(visible(lead.head)).toBe(true);
+    expect(visible(lead.tip)).toBe(true);
+    const right = panelX(lead.head);
+    step("3. 구도 잡기");
+    expect(button("오른쪽").getAttribute("aria-pressed")).toBe("true");
+    choose("가운데");
+    expect(visible(lead.tip)).toBe(true);
+    expect(panelX(lead.head)).toBeLessThan(right - 0.12);
+    expect(host.handleInsert).not.toHaveBeenCalled();
+  });
+
+  it("선택한 배우가 달라지면 기존 인물의 여백을 적용하지 않는다", () => {
+    const { shoot, models, partner, refresh } = setup();
+    shoot();
+    const placement = () => screen.queryByRole("group", { name: "구도 속 인물 위치" });
+    expect(placement()).toBeTruthy();
+    models[0] = partner.model;
+    refresh();
+    expect(placement()).toBeNull();
+  });
+
+  it("여백 지정을 거절하면 이전 위치를 유지하고 다시 선택할 수 있다", () => {
+    const { shoot, commit, ready, refresh } = setup();
+    const button = () => within(screen.getByRole("group", { name: "구도 속 인물 위치" })).getByRole("button", { name: "왼쪽" });
+    shoot();
+    commit.mockReturnValueOnce(false);
+    fireEvent.click(button());
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button());
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    ready.clear();
+    refresh();
+    expect(button()).toHaveProperty("disabled", true);
+    expect(commit).toHaveBeenCalledTimes(3);
   });
 
   it("구도 단계에서 고른 세로 컷에 손끝까지 담고 작화 단계에서도 같은 비율을 쓴다", () => {
