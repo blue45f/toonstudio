@@ -101,6 +101,72 @@ fn pinned_from_row(row: &Row) -> Result<PinnedShareRecord, PgRwError> {
     })
 }
 
+fn validate_existing_pinned_op(
+    prev_work: &str,
+    prev_hash: &str,
+    expected_work: &str,
+    expected_hash: &str,
+) -> Result<(), PgRwError> {
+    if prev_work != expected_work || prev_hash != expected_hash {
+        return Err(conflict(
+            "studio_idempotency_conflict",
+            "같은 요청 ID가 다른 내용으로 이미 처리됐어요.",
+        ));
+    }
+    Ok(())
+}
+
+pub fn find_pinned_share_by_op_ro(
+    pool: &PgRwPool,
+    actor_id: &str,
+    work_id: &str,
+    operation_id: &str,
+    request_hash: &str,
+) -> Result<Option<PinnedShareRecord>, PgRwError> {
+    let actor = require_user_401(actor_id)?;
+    let wid = require_id(work_id, MAX_IDENTIFIER_CHARS)?;
+    let op_id = require_id(operation_id, MAX_IDENTIFIER_CHARS)?;
+    let req_hash = require_sha256_hex(request_hash)?;
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let acc = client
+                .query_opt(SELECT_SHARE_WORK_ACCESS_RO_SQL, &[&wid, &actor])
+                .await
+                .map_err(map_graph_pg_error)?
+                .ok_or_else(|| PgRwError::NotFound(NOT_FOUND_MSG.to_string()))?;
+            let owner: String = acc.try_get(0).map_err(decode_err)?;
+            let role: Option<String> = acc.try_get(1).map_err(decode_err)?;
+            let status: Option<String> = acc.try_get(2).map_err(decode_err)?;
+            let user_status: String = acc.try_get(3).map_err(decode_err)?;
+            if user_status != "active"
+                || !super::resolve_collaboration_access(&actor, &owner, role.as_deref(), status.as_deref())
+                    .manage_members
+            {
+                return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
+            }
+            let Some(prev) = client
+                .query_opt(CHECK_PINNED_OP_SQL, &[&actor, &op_id])
+                .await
+                .map_err(map_graph_pg_error)?
+            else {
+                return Ok(None);
+            };
+            let prev_id: String = prev.try_get(0).map_err(decode_err)?;
+            let prev_work: String = prev.try_get(1).map_err(decode_err)?;
+            let prev_hash: String = prev.try_get(2).map_err(decode_err)?;
+            validate_existing_pinned_op(&prev_work, &prev_hash, &wid, &req_hash)?;
+            let Some(row) = client
+                .query_opt(GET_PINNED_SHARE_FOR_OWNER_RO_SQL, &[&prev_id, &wid])
+                .await
+                .map_err(map_graph_pg_error)?
+            else {
+                return Ok(None);
+            };
+            pinned_from_row(&row).map(Some)
+        })
+    })
+}
+
 pub fn create_pinned_share(
     pool: &PgRwPool,
     actor_id: &str,
@@ -128,9 +194,7 @@ pub fn create_pinned_share(
             if let Some(prev) = tx.query_opt(CHECK_PINNED_OP_SQL, &[&actor, &op_id]).await.map_err(map_graph_pg_error)? {
                 let prev_work: String = prev.try_get(1).map_err(decode_err)?;
                 let prev_hash: String = prev.try_get(2).map_err(decode_err)?;
-                if prev_work != work_id || prev_hash != req_hash {
-                    return Err(conflict("studio_idempotency_conflict", "같은 요청 ID가 다른 내용으로 이미 처리됐어요."));
-                }
+                validate_existing_pinned_op(&prev_work, &prev_hash, &work_id, &req_hash)?;
                 return Ok(true);
             }
             let counts = tx.query_opt(COUNT_PINNED_SHARES_SQL, &[&work_id]).await.map_err(map_graph_pg_error)?
@@ -511,6 +575,7 @@ mod tests {
             (GET_PINNED_SHARE_BY_TOKEN_RO_SQL, 1),
             (GET_PINNED_SHARE_BY_PUBLIC_ID_RO_SQL, 1),
             (GET_PINNED_SHARE_FOR_OWNER_RO_SQL, 2),
+            (CHECK_PINNED_OP_SQL, 2),
             (CHECK_PINNED_SUPERSEDED_RO_SQL, 4),
             (CHECK_PINNED_SUPERSEDED_BY_ID_SQL, 1),
             (LIST_PUBLIC_SHOWCASE_RO_SQL, 1),
@@ -545,5 +610,20 @@ mod tests {
             assert_naive_utc_join_safe(sql);
             assert_sequential_placeholders(sql, n);
         }
+    }
+
+    #[test]
+    fn validate_existing_pinned_op_replays_matching_and_conflicts_on_mismatch() {
+        let h1 = "a".repeat(64);
+        let h2 = "b".repeat(64);
+        assert!(validate_existing_pinned_op("w1", &h1, "w1", &h1).is_ok());
+        assert!(matches!(
+            validate_existing_pinned_op("w2", &h1, "w1", &h1),
+            Err(PgRwError::Conflict { code: Some(ref c), .. }) if c == "studio_idempotency_conflict"
+        ));
+        assert!(matches!(
+            validate_existing_pinned_op("w1", &h2, "w1", &h1),
+            Err(PgRwError::Conflict { code: Some(ref c), .. }) if c == "studio_idempotency_conflict"
+        ));
     }
 }

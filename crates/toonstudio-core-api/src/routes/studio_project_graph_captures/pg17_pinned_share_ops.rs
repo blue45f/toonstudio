@@ -244,6 +244,23 @@ pub(super) fn owner_create(
     if subject.work_id != work_id {
         return Err(super::share_err_private("invalid-source"));
     }
+    let share_id = input["id"].as_str().unwrap_or("").to_string();
+    let op_id = input["operationId"].as_str().unwrap_or("").to_string();
+    let req_hash = canonical_sha256(&input);
+    // 권한 확인 직후, 현재 캡처·승인·스토리지 검증 전에 동일 operationId 재시도 결과를 먼저 반환한다.
+    if let Some(existing) =
+        pg_shares::find_pinned_share_by_op_ro(pool, actor_id, work_id, &op_id, &req_hash)
+            .map_err(map_share_pg_err)?
+    {
+        return Ok(private_json(
+            200,
+            &json!({
+                "share": super::pinned_share_owner_dto(&existing),
+                "token": Value::Null,
+                "replayed": true,
+            }),
+        ));
+    }
     let purpose = input["purpose"].as_str().unwrap_or("");
     let is_showcase = purpose == "showcase";
     let src = load_pinned_share_create_source(
@@ -283,9 +300,6 @@ pub(super) fn owner_create(
     let expires_in_hours = input["expiresInHours"].as_u64().unwrap_or(24);
     let created_at = format_iso8601_utc(now_ms);
     let expires_at = format_iso8601_utc(now_ms.saturating_add(expires_in_hours * 3_600_000));
-    let share_id = input["id"].as_str().unwrap_or("").to_string();
-    let op_id = input["operationId"].as_str().unwrap_or("").to_string();
-    let req_hash = canonical_sha256(&input);
     let raw_token = base64url_encode(
         &random_bytes(32).map_err(|_| super::share_err_private("unavailable"))?,
     );
