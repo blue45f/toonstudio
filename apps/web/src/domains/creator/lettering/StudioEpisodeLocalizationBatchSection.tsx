@@ -243,7 +243,7 @@ export function StudioEpisodeLocalizationBatchSection({
         signal: controller.signal,
         onProgress: setProgress,
       });
-      if (!outcome.cancelled && outcome.localeSummaries.some((summary) => summary.translatedCount > 0)) {
+      if (outcome.localeSummaries.some((summary) => summary.translatedCount > 0)) {
         resultBasePages.current = pages;
       }
       setResult(outcome);
