@@ -192,6 +192,7 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(video?.className).toContain("-outline-offset-1");
     expect(video?.className).toContain("outline-black/10");
     expect(video?.className).toContain("dark:outline-white/10");
+    expect(video?.className).toContain("[[data-theme=light]_&]:outline-black/10");
 
     const libraryCss = readFileSync(resolve(import.meta.dirname, "library-page.css"), "utf8");
     expect(libraryCss).toContain("min-block-size: 2.75rem");
@@ -199,6 +200,9 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(libraryCss).toContain("font-variant-numeric: tabular-nums");
     expect(libraryCss).toContain("outline-offset: -1px");
     expect(libraryCss).toContain('has([data-library-primary-cta="true"])');
+    expect(libraryCss).toContain("article:has(> [data-title-card-bookmark]) > div:first-child");
+    // 무제한 article 선택자가 감상 일기 탭(<article>) 헤더로 누수되지 않아야 한다.
+    expect(libraryCss).not.toMatch(/(?<![:\w-])article\s*>\s*div:first-child/u);
     expect(libraryCss).toContain("@media (prefers-reduced-motion: reduce)");
   });
 });

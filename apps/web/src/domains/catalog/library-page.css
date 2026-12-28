@@ -95,7 +95,7 @@
   outline-offset: -1px;
 }
 
-.library-page-layout article > div:first-child {
+.library-page-layout article:has(> [data-title-card-bookmark]) > div:first-child {
   border-radius: 1rem;
   padding: 0.25rem;
   transition-property: border-color, box-shadow;
@@ -103,7 +103,7 @@
   transition-timing-function: ease-out;
 }
 
-.library-page-layout article > div:first-child > div:first-child {
+.library-page-layout article:has(> [data-title-card-bookmark]) > div:first-child > div:first-child {
   border-radius: 0.75rem;
   outline: 1px solid var(--library-thumb-outline);
   outline-offset: -1px;
@@ -170,8 +170,8 @@
     .scene-action,
     [data-library-more-recent] > summary,
     [data-library-more-shelf] > summary,
-    article > div:first-child,
-    article > div:first-child > div:first-child,
+    article:has(> [data-title-card-bookmark]) > div:first-child,
+    article:has(> [data-title-card-bookmark]) > div:first-child > div:first-child,
     [data-library-recent-primary-list] a,
     [data-library-more-recent] a,
     a.atelier-chromatic-card

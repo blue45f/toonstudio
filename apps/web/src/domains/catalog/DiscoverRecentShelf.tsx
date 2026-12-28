@@ -19,7 +19,7 @@ export const DISCOVER_RECENT_LIMIT = 10;
 const DISCOVER_RECENT_LOOKUP_LIMIT = 24;
 
 const RECENT_THUMB_HAIRLINE =
-  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
 
 export function DiscoverRecentShelf() {
   const bt = useBilingual("DiscoverRecentShelf");

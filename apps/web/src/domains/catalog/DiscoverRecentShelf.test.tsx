@@ -139,6 +139,7 @@ describe("DiscoverRecentShelf", () => {
     expect(art?.className).toContain("-outline-offset-1");
     expect(art?.className).toContain("outline-black/10");
     expect(art?.className).toContain("dark:outline-white/10");
+    expect(art?.className).toContain("[[data-theme=light]_&]:outline-black/10");
     expect(art?.textContent?.trim()).toBe("");
     expect(art?.querySelector('img[data-cover-fallback="true"]')).not.toBeNull();
     expect((link.textContent ?? "").split("달빛 기행").length - 1).toBe(1);

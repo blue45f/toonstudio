@@ -171,7 +171,7 @@ export function LibraryPage() {
               poster={LIBRARY_REEL.posterSrc}
               src={LIBRARY_REEL.videoSrc}
               aria-label={bt(LIBRARY_REEL.titleKo, LIBRARY_REEL.titleEn)}
-              className="aspect-video w-full max-w-md rounded-xl bg-card outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]"
+              className="aspect-video w-full max-w-md rounded-xl bg-card outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]"
             >
               <track kind="captions" src={CAPTION_TRACK_SRC} srcLang="ko" label={bt("자막", "Captions")} />
             </video>

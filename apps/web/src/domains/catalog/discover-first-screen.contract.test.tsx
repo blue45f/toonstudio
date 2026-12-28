@@ -142,6 +142,7 @@ describe("탐색(/discover) 첫 화면 1결정 계약", () => {
     expect(firstPoster?.className).toContain("-outline-offset-1");
     expect(firstPoster?.className).toContain("outline-black/10");
     expect(firstPoster?.className).toContain("dark:outline-white/10");
+    expect(firstPoster?.className).toContain("[[data-theme=light]_&]:outline-black/10");
     expect(firstPoster?.textContent?.trim()).toBe("");
 
     // 장르 그림 목록은 첫 화면 밖 접힘(<details>)으로 내려간다.
@@ -231,6 +232,7 @@ describe("탐색(/discover) 첫 화면 1결정 계약", () => {
     expect(trackImg?.className).toContain("-outline-offset-1");
     expect(trackImg?.className).toContain("outline-black/10");
     expect(trackImg?.className).toContain("dark:outline-white/10");
+    expect(trackImg?.className).toContain("[[data-theme=light]_&]:outline-black/10");
     const primaryTrackLink = within(trackPanel).getAllByRole("link")[0];
     expect(primaryTrackLink?.classList.contains("bg-accent")).toBe(false);
     expect(primaryTrackLink?.classList.contains("border-line-strong")).toBe(true);

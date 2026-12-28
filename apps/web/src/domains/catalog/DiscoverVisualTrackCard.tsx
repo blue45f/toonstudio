@@ -92,7 +92,7 @@ function domainPigmentVars(domain: DiscoverDomainPigment) {
 }
 
 const ARTWORK_HAIRLINE_FRAME =
-  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
 
 function TrackVisualArtwork({
   src,

@@ -20,7 +20,7 @@ import { pickDiscoverReel } from "./discover-reel-pick";
 const SKELETON_CARD_KEYS = [0, 1, 2] as const;
 
 const THUMB_HAIRLINE_FRAME =
-  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
 
 // discover-cover-reel.css의 카드 안쪽 폭이다. wide 컨테이너의 양쪽 여백과 카드 테두리·안쪽 패딩을 빼고,
 // 3열에서는 카드 사이 간격 1.125rem 두 개도 뺀다. 첫 요청부터 맞는 표지를 받도록 sizes에 반영한다.
