@@ -27,6 +27,10 @@ import {
   type StudioWave3Runtime,
   type Wave3BackendTier,
 } from "./types";
+import {
+  fetchAndInstantiateWasmUrl,
+  normalizeWasmArrayBuffer,
+} from "../runtime-bridge/wasm64-cpu-tier";
 import { createDualAddressWidthWasmAdapter } from "../runtime-bridge/wasm64-memory64-abi-adapter";
 import {
   createWave3WasmRuntimeFromExports,
@@ -60,11 +64,6 @@ export interface LoadStudioWave3Options {
 
 function nowMs(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
-}
-
-function toArrayBuffer(input: Uint8Array | ArrayBuffer): ArrayBuffer {
-  if (input instanceof ArrayBuffer) return input;
-  return input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength) as ArrayBuffer;
 }
 
 /** 순수 JS 레퍼런스 기반 Wave-3 폴백 런타임을 생성한다 (WebAssembly 미지원/오프라인 안전 경로). */
@@ -106,25 +105,44 @@ export function createStudioWave3JsFallbackRuntime(): StudioWave3Runtime {
   };
 }
 
+function buildWave3RuntimeFromInstance(
+  instance: WebAssembly.Instance,
+  meta: {
+    readonly wasmUrl: string | null;
+    readonly backendHint: Wave3BackendTier;
+    readonly wasmByteLength: number;
+    readonly binaryBytes: Uint8Array | null;
+    readonly started: number;
+  },
+): StudioWave3Runtime {
+  if (!isWave3WasmExports(instance.exports)) {
+    throw new Error("studio-wasm64-extended-suite.wasm에 필수 Wave-3 export가 누락되었습니다");
+  }
+  const dual = createDualAddressWidthWasmAdapter<RawWave3WasmExports>(instance.exports, {
+    binaryBytes: meta.binaryBytes,
+  });
+  return createWave3WasmRuntimeFromExports(dual.adaptedExports, {
+    backend: meta.backendHint,
+    resolvedUrl: meta.wasmUrl,
+    wasmByteLength: meta.wasmByteLength,
+    loadElapsedMs: Math.max(0, nowMs() - meta.started),
+  });
+}
+
 /** 확보된 `studio-wasm64-extended-suite.wasm` 바이트에서 Wave-3 런타임을 직접 인스턴스화한다. */
 export async function createStudioWave3RuntimeFromBytes(
   wasmBytes: Uint8Array | ArrayBuffer,
   options: Pick<LoadStudioWave3Options, "wasmUrl" | "backendHint"> = {},
 ): Promise<StudioWave3Runtime> {
   const started = nowMs();
-  const buffer = toArrayBuffer(wasmBytes);
+  const buffer = normalizeWasmArrayBuffer(wasmBytes);
   const { instance } = await WebAssembly.instantiate(buffer, {});
-  if (!isWave3WasmExports(instance.exports)) {
-    throw new Error("studio-wasm64-extended-suite.wasm에 필수 Wave-3 export가 누락되었습니다");
-  }
-  const dual = createDualAddressWidthWasmAdapter<RawWave3WasmExports>(instance.exports, {
-    binaryBytes: new Uint8Array(buffer),
-  });
-  return createWave3WasmRuntimeFromExports(dual.adaptedExports, {
-    backend: options.backendHint ?? "wasm-relaxed-simd",
-    resolvedUrl: options.wasmUrl ?? null,
+  return buildWave3RuntimeFromInstance(instance, {
+    wasmUrl: options.wasmUrl ?? null,
+    backendHint: options.backendHint ?? "wasm-relaxed-simd",
     wasmByteLength: buffer.byteLength,
-    loadElapsedMs: Math.max(0, nowMs() - started),
+    binaryBytes: new Uint8Array(buffer),
+    started,
   });
 }
 
@@ -144,12 +162,14 @@ export async function loadStudioWave3Runtime(
     const fetchImpl = options.fetchFn ?? (typeof fetch === "function" ? fetch : null);
     if (!fetchImpl) throw new Error("fetch API를 사용할 수 없습니다");
     const url = options.wasmUrl ?? STUDIO_WASM64_WAVE3_URL;
-    const res = await fetchImpl(url);
-    if (!res.ok) throw new Error(`Wave-3 WASM fetch 실패 (${res.status}): ${url}`);
-    const bytes = await res.arrayBuffer();
-    return await createStudioWave3RuntimeFromBytes(bytes, {
+    const started = nowMs();
+    const fetched = await fetchAndInstantiateWasmUrl(url, fetchImpl);
+    return buildWave3RuntimeFromInstance(fetched.instance, {
       wasmUrl: url,
       backendHint: options.backendHint ?? "wasm-relaxed-simd",
+      wasmByteLength: fetched.byteLength,
+      binaryBytes: fetched.binaryBytes,
+      started,
     });
   } catch (err) {
     if (allowFallback) return createStudioWave3JsFallbackRuntime();

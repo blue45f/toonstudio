@@ -29,6 +29,7 @@ export const OrgWorldviewCommandSchema = z.discriminatedUnion("type", [
 ]);
 export const OrgWorldviewParamsSchema = z.object({ organizationId: identity, worldviewId: identity }).strict();
 export const OrgWorldviewListParamsSchema = z.object({ organizationId: identity }).strict();
+export const OrgWorldviewWorkParamsSchema = z.object({ workId: identity }).strict();
 export const OrgWorldviewChangesQuerySchema = z.object({ since: z.string().datetime({ offset: true }).optional() }).strict();
 
 const placementScope = z.enum(["personal", "work", "team", "organization", "market"]);
@@ -56,6 +57,7 @@ export const SharedLibraryListQuerySchema = z.object({
 export class OrgWorldviewCreateDto extends createZodDto(OrgWorldviewCreateSchema) {}
 export class OrgWorldviewParamsDto extends createZodDto(OrgWorldviewParamsSchema) {}
 export class OrgWorldviewListParamsDto extends createZodDto(OrgWorldviewListParamsSchema) {}
+export class OrgWorldviewWorkParamsDto extends createZodDto(OrgWorldviewWorkParamsSchema) {}
 export class OrgWorldviewChangesQueryDto extends createZodDto(OrgWorldviewChangesQuerySchema) {}
 export class SharedLibraryListQueryDto extends createZodDto(SharedLibraryListQuerySchema) {}
 export type OrgWorldviewCommand = z.infer<typeof OrgWorldviewCommandSchema>;

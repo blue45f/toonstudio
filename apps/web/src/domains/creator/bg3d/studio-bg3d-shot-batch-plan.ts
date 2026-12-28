@@ -1,5 +1,5 @@
 import { isStudioBg3dShotBatchNumberInRange, isStudioBg3dShotBatchIntegerInRange } from "./studio-bg3d-shot-batch-limits";
-import { STUDIO_BG3D_SHOT_FRAMING_PROFILE, copyStudioBg3dShotAspect, freezeStudioBg3dShotFramingOwner, hasValidStudioBg3dShotFraming, isStudioBg3dFrozenShotAspect, resolveStudioBg3dFrozenShotAspect, type StudioBg3dShotFramingProfile } from "./studio-bg3d-shot-framing-contract";
+import { isStudioBg3dShotFramingProfile, copyStudioBg3dShotAspect, freezeStudioBg3dShotFramingOwner, hasValidStudioBg3dShotFraming, isStudioBg3dFrozenShotAspect, resolveStudioBg3dFrozenShotAspect, type StudioBg3dShotFramingProfile } from "./studio-bg3d-shot-framing-contract";
 import { isStudioBg3dTilePipelineId, STUDIO_BG3D_TILED_PNG_PROFILE } from "./studio-bg3d-tiled-batch-policy";
 import { STUDIO_BG3D_TILED_OUTPUT_MAX_PIXELS } from "./studio-bg3d-tile-plan";
 /**
@@ -368,7 +368,7 @@ function validCaptureOwner(value: unknown): value is StudioBg3dShotBatchCaptureO
       return false;
     }
   }
-  return (owner.framingProfileId === undefined || owner.framingProfileId === STUDIO_BG3D_SHOT_FRAMING_PROFILE) && expectedIdentity !== null && owner.engineId === expectedIdentity[0] &&
+  return (owner.framingProfileId === undefined || isStudioBg3dShotFramingProfile(owner.framingProfileId)) && expectedIdentity !== null && owner.engineId === expectedIdentity[0] &&
     owner.graphicsApi === expectedIdentity[1] &&
     typeof owner.engineRevision === "string" && PROFILE_ID_PATTERN.test(owner.engineRevision) &&
     typeof owner.implementationRevision === "string" &&

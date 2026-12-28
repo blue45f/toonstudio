@@ -751,3 +751,26 @@ fn rust_pg17_runtime_mode_enforces_database_url_forbids_wal_and_clears_upstream(
     assert!(recorded.contains("MODE=rust-pg17-runtime\n"), "got:\n{recorded}");
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn dockerfile_defines_node_free_rust_pg17_runtime_between_standalone_and_final_runtime() {
+    let source = fs::read_to_string(dockerfile_path()).expect("read deploy/core-api/Dockerfile");
+    let stages = parse_dockerfile_stages(&source);
+    let pos = |name: &str| stages.iter().position(|s| s.alias.as_deref() == Some(name)).expect(name);
+    let (standalone_idx, pg17_idx, runtime_idx) = (pos("rust-standalone-runtime"), pos("rust-pg17-runtime"), pos("runtime"));
+    assert!(standalone_idx < pg17_idx && pg17_idx < runtime_idx && runtime_idx == stages.len() - 1);
+    let pg17 = &stages[pg17_idx];
+    assert!(pg17.image_ref.starts_with("debian:bookworm-slim@sha256:"));
+    let joined = |kw: &str| pg17.instructions.iter().filter(|l| l.split_whitespace().next().is_some_and(|k| k.eq_ignore_ascii_case(kw))).cloned().collect::<Vec<_>>().join("\n");
+    let (env, copy) = (joined("ENV"), joined("COPY"));
+    for req in ["CORE_API_RUNTIME_MODE=rust-pg17-runtime", "NODE_ENV=production", "PORT=3000"] {
+        assert!(env.contains(req), "missing ENV {req}:\n{env}");
+    }
+    for req in ["/usr/local/bin/toonstudio-core-api-server", "/app/catalog-data", "deploy/trust", "deploy/core-api/entrypoint.sh", "RELEASE_SHA"] {
+        assert!(copy.contains(req), "missing COPY {req}:\n{copy}");
+    }
+    assert!(!copy.contains("apps/api/"), "rust-pg17-runtime must not copy apps/api/: {copy}");
+    let user = pg17.instructions.iter().rev().find(|l| l.split_whitespace().next().is_some_and(|k| k.eq_ignore_ascii_case("USER"))).expect("USER");
+    assert!(!matches!(user.split_whitespace().nth(1), Some("root" | "0") | None));
+    assert!(pg17.instructions.iter().any(|l| l.trim() == r#"ENTRYPOINT ["/app/deploy/core-api/entrypoint.sh"]"#));
+}

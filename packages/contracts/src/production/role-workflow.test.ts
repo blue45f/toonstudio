@@ -234,8 +234,8 @@ describe("production role workcells", () => {
     }).map((entry) => entry.id)).toEqual([editor.id]);
   });
 
-  it("maps all 23 granular production roles to departments and least-privilege RBAC profiles", () => {
-    expect(PRODUCTION_ROLE_TYPES).toHaveLength(23);
+  it("maps all 27 granular production roles to departments and least-privilege RBAC profiles", () => {
+    expect(PRODUCTION_ROLE_TYPES).toHaveLength(27);
     for (const roleType of PRODUCTION_ROLE_TYPES) {
       expect(PRODUCTION_ROLE_LABELS[roleType]).toBeTruthy();
       expect(departmentForRole(roleType)).toBeTruthy();
@@ -254,6 +254,14 @@ describe("production role workcells", () => {
     expect(departmentForRole("background-assistant")).toBe("background");
     expect(departmentForRole("effect-assistant")).toBe("color");
     expect(departmentForRole("lettering-assistant")).toBe("lettering");
+    expect(departmentForRole("layout-artist")).toBe("storyboard");
+    expect(departmentForRole("key-animator")).toBe("line-art");
+    expect(departmentForRole("inbetween-animator")).toBe("line-art");
+    expect(departmentForRole("compositor")).toBe("color");
+    expect(inferProductionTaskDepartment(task({ id: "paint-bg-1", processKey: "paint-bg" }), [])).toBe("color");
+    expect(inferProductionTaskDepartment(task({ id: "compositing-1", processKey: "compositing" }), [])).toBe("color");
+    expect(inferProductionTaskDepartment(task({ id: "key-anim-1", processKey: "key-animation" }), [])).toBe("line-art");
+    expect(inferProductionTaskDepartment(task({ id: "inbetween-1", processKey: "inbetween" }), [])).toBe("line-art");
   });
 
   it("enforces least-privilege guardrails for specialized assistants and associates", () => {

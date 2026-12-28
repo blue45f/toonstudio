@@ -2,8 +2,15 @@
  * 독자 참여형 분기 플롯 플래너 & 선택 시뮬레이터 탭.
  */
 
-import { AlertTriangle, Check, CheckCircle2, Download, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Download, ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { JSX } from "react";
+
+import {
+  fromMotionPlot,
+  saveMotionPlotHandoff,
+  toCuttoonGraph,
+} from "../branching-cuttoon/branching-narrative-adapter";
+import { serializeBranchingCuttoon } from "../branching-cuttoon/model";
 
 import {
   addCliffhangerChoice,
@@ -277,23 +284,59 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
             <span className="font-mono text-[11px] text-fg-2 tabular-nums">
               {simPath.slice(-6).join(" → ")}
             </span>
-            <button
-              type="button"
-              data-testid="branching-download-json"
-              onClick={() =>
-                props.onDownloadFile(
-                  JSON.stringify({ graph: branchingGraph, validation: dagValidation }, null, 2),
-                  `motion-branching-plot-${episode.id}.json`,
-                  "application/json;charset=utf-8",
-                  "분기 플롯 DAG JSON을 내려받았어요.",
-                  "Downloaded branching plot JSON.",
-                )
-              }
-              className={`${btnClass} border border-line bg-card text-fg hover:border-accent/50`}
-            >
-              <Download size={14} aria-hidden="true" />
-              {pick("분기 JSON", "Export Plot JSON")}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="branching-export-cuttoon-json"
+                onClick={() =>
+                  props.onDownloadFile(
+                    serializeBranchingCuttoon(toCuttoonGraph(fromMotionPlot(branchingGraph))),
+                    `cuttoon-branching-${episode.id}.json`,
+                    "application/json;charset=utf-8",
+                    "분기 컷툰 형식으로 내려받았어요.",
+                    "Exported in branching cuttoon format.",
+                  )
+                }
+                className={`${btnClass} border border-line bg-card text-fg hover:border-accent/50`}
+              >
+                <Download size={14} aria-hidden="true" />
+                {pick("컷툰 형식 내보내기", "Export Cuttoon JSON")}
+              </button>
+              <button
+                type="button"
+                data-testid="branching-open-cuttoon-editor"
+                onClick={() => {
+                  const ok = saveMotionPlotHandoff(
+                    branchingGraph,
+                    typeof window !== "undefined" ? window.localStorage : null,
+                  );
+                  if (ok && typeof window !== "undefined") {
+                    window.location.assign("/studio/branching-cuttoon?handoff=motion-plot");
+                  }
+                }}
+                className={`${btnClass} border border-accent/45 bg-accent-soft text-fg hover:border-accent`}
+              >
+                <ExternalLink size={14} aria-hidden="true" />
+                {pick("컷툰 편집기에서 열기", "Open in Cuttoon Editor")}
+              </button>
+              <button
+                type="button"
+                data-testid="branching-download-json"
+                onClick={() =>
+                  props.onDownloadFile(
+                    JSON.stringify({ graph: branchingGraph, validation: dagValidation }, null, 2),
+                    `motion-branching-plot-${episode.id}.json`,
+                    "application/json;charset=utf-8",
+                    "분기 플롯 DAG JSON을 내려받았어요.",
+                    "Downloaded branching plot JSON.",
+                  )
+                }
+                className={`${btnClass} border border-line bg-card text-fg hover:border-accent/50`}
+              >
+                <Download size={14} aria-hidden="true" />
+                {pick("분기 JSON", "Export Plot JSON")}
+              </button>
+            </div>
           </div>
         </div>
       </div>

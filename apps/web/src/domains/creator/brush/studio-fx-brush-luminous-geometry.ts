@@ -94,6 +94,13 @@ const FX_LUMINOUS_MAX_FLATTENED_SEGMENTS = 262_144;
 const FX_LUMINOUS_MAX_SUBDIVISIONS = 16;
 const FX_LUMINOUS_ROUND_STEPS = 24;
 const FX_LUMINOUS_QUANTIZE_SCALE = 10_000;
+const POINT_EPS_SQ = POINT_EPS * POINT_EPS;
+
+function fastHypot2(dx: number, dy: number): number {
+  if (dx === 0 && dy === 0) return 0;
+  const s = dx * dx + dy * dy;
+  return s > 1e-300 && s < 1e300 ? Math.sqrt(s) : Math.hypot(dx, dy);
+}
 
 function quantizeFxLuminous(value: number): number {
   const result = Math.round(value * FX_LUMINOUS_QUANTIZE_SCALE)
@@ -112,9 +119,9 @@ function fxLuminousPointAtToScratch(
   const inverse = 1 - amount;
   if (segment.command === "cubic") {
     const inv2 = inverse * inverse;
-    const inv3 = inverse ** 3;
+    const inv3 = inv2 * inverse;
     const amt2 = amount * amount;
-    const amt3 = amount ** 3;
+    const amt3 = amt2 * amount;
     const c1 = 3 * inv2 * amount;
     const c2 = 3 * inverse * amt2;
     pointScratchX = inv3 * segment.moveX
@@ -155,7 +162,7 @@ function fxLuminousPointLineDistanceCoords(
   length: number,
 ): number {
   if (length <= POINT_EPS) {
-    return Math.hypot(px - sx, py - sy);
+    return fastHypot2(px - sx, py - sy);
   }
   return Math.abs(
     dy * px
@@ -176,7 +183,7 @@ function fxLuminousSubdivisionCount(
   const ey = segment.endY;
   const dx = ex - sx;
   const dy = ey - sy;
-  const length = Math.hypot(dx, dy);
+  const length = fastHypot2(dx, dy);
   const flatness = segment.command === "cubic"
     ? Math.max(
         fxLuminousPointLineDistanceCoords(
@@ -228,7 +235,10 @@ function fxLuminousSameCoords(
   bx: number,
   by: number,
 ): boolean {
-  return (ax === bx && ay === by) || Math.hypot(ax - bx, ay - by) <= POINT_EPS;
+  if (ax === bx && ay === by) return true;
+  const dx = ax - bx;
+  const dy = ay - by;
+  return dx * dx + dy * dy <= POINT_EPS_SQ;
 }
 
 export function resolveFxLuminousHaloWeight(
@@ -377,7 +387,10 @@ export function appendFxLuminousSections(
       nextFromY = toY;
 
       if (fromX === toX && fromY === toY) continue;
-      const length = Math.hypot(toX - fromX, toY - fromY);
+      const segDx = toX - fromX;
+      const segDy = toY - fromY;
+      if (segDx * segDx + segDy * segDy <= POINT_EPS_SQ) continue;
+      const length = fastHypot2(segDx, segDy);
       if (length <= POINT_EPS) continue;
 
       const fromResponseWidth = fromWidthScale + deltaWidthScale * fromProgress;

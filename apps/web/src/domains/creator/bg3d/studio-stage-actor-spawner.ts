@@ -1,5 +1,6 @@
 /** 무대에 배경·인물·소품을 함께 불러오고 두 사람의 위치와 시선을 맞춘다. */
 import { planWebtoonStageScene, WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { WORKSHOP_SCENE } from "./studio-stage-workshop";
 import { planStageBackdrop } from "./studio-stage-backdrop-placement";
 import { stageMascotPair } from "./studio-stage-mascot-pair";
 import { fetchBundledStageFile } from "./studio-stage-bundled-records";
@@ -14,9 +15,7 @@ import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studi
 import { readStudioBg3dObjectWorldBounds, type BgViewportApi } from "./studio-bg3d-camera-application";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
 import { isStudioStageCastModel, findStudioStageActorCatalogEntry, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
-import {
-  STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS, type StudioBg3dWebtoonAtmospherePreset, type StudioBg3dWebtoonAtmospherePresetId,
-} from "./studio-bg3d-lighting-studio";
+import { STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS, type StudioBg3dWebtoonAtmospherePreset, type StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import { captureStudioStageReplacement, type StudioStageImportReplacement, type StudioStageSettingItem, type StudioStageTemplateSwitch } from "./studio-bg3d-selected-model-replacement";
 import type { StudioBg3dPoseLayer, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStageDialogueLayout, planStageDialogueTurn, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
@@ -394,6 +393,7 @@ export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSet
 
 /** 재사용하는 소품을 빼기 전의 장면 카드와 대조한다. 직접 추가한 동일한 원본에는 소속을 붙이지 않는다. */
 function requestedStageScene(items: readonly StageSpawnSpec[]) {
+  if (items === WORKSHOP_SCENE.models) return WORKSHOP_SCENE.id;
   const camera = items[0]?.initialCamera;
   if (!camera || items[0].entry.kind !== "stage-prop" || items.slice(1).some(item => item.initialCamera)) return;
   const withCast = items.some(item => item.entry.kind !== "stage-prop");

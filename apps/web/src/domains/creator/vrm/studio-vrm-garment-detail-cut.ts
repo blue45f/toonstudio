@@ -1,7 +1,13 @@
 import type { GarmentPart, WardrobeMetrics } from "./studio-vrm-wardrobe";
 
 export type GarmentPanelDetail =
-  | "knit-inset" | "knit-edge" | "knit-buttons" | "knit-pockets" | "knit-hem"
+  | "crew-binding" | "v-binding" | "tank-body" | "armhole-inset" | "scoop-binding" | "shoulder-straps" | "breast-pocket"
+  | "sailor-collar" | "sailor-piping" | "ribbon" | "dress-collar" | "dress-sash"
+  | "shirt-placket" | "shirt-buttons" | "shirt-collar"
+  | "knit-body" | "knit-piping" | "knit-inset" | "knit-edge" | "knit-buttons" | "knit-pockets" | "knit-hem"
+  | "lapel-opening" | "medical-lapels" | "notched-lapels" | "welt-pockets" | "pen-clips"
+  | "double-buttons" | "medical-buttons" | "waist-belt" | "belt-clasp"
+  | "capelet" | "robe-braid" | "brooch" | "brooch-stone" | "robe-hem" | "breastplate" | "armor-trim"
   | "zip-tape" | "zip-teeth" | "zip-pockets" | "folded-hood"
   | "rib-lines" | "waistband" | "fly" | "side-pockets" | "seat-inset";
 
@@ -15,14 +21,88 @@ function panel(
   return { ...shell, shape: { ...shell.shape, detail }, colorRegion, color };
 }
 
-export function cardiganPanels(shell: GarmentPart): GarmentPart[] {
+export function shirtPanels(shell: GarmentPart): GarmentPart[] {
   return [
     shell,
-    panel(shell, "knit-inset", "trim", "#fff0d5"),
+    panel(shell, "shirt-placket", "body"),
+    panel(shell, "shirt-buttons", "trim", "#d8dce4"),
+    panel(shell, "shirt-collar", "collar", "#f2ece4"),
+  ];
+}
+
+/** 반팔의 주머니와 목둘레를 몸통과 같은 곡면에 재단해 가슴이나 겉옷 밖으로 튀어나가지 않게 한다. */
+export function everydayPanels(itemId: string, shell: GarmentPart): GarmentPart[] {
+  switch (itemId) {
+    case "tshirt":
+      return [shell, panel(shell, "crew-binding", "collar"), panel(shell, "breast-pocket", "pocket"),
+        panel(shell, "knit-hem", "hem")];
+    case "scrubs":
+      return [shell, panel(shell, "v-binding", "trim", "#a1dad3"), panel(shell, "breast-pocket", "pocket"),
+        panel(shell, "knit-pockets", "pocket"), panel(shell, "knit-hem", "hem")];
+    case "sailor":
+      return [shell, panel(shell, "sailor-collar", "collar", "#253761"),
+        panel(shell, "sailor-piping", "collar", "#f1edf0"), panel(shell, "ribbon", "bow", "#b52846")];
+    case "dress":
+      return [shell, panel(shell, "dress-collar", "collar", "#fff0e0"),
+        panel(shell, "dress-sash", "belt", "#9a5960")];
+    case "tank":
+      return [panel(shell, "tank-body", "body"), panel(shell, "armhole-inset", "strap", "#364660"),
+        panel(shell, "scoop-binding", "collar", "#f4f1e9"), panel(shell, "shoulder-straps", "collar", "#f4f1e9"),
+        panel(shell, "knit-hem", "hem")];
+    default:
+      return [shell];
+  }
+}
+
+/** 덮인 장식은 겉감 위로 비치지 않게 재단에서 빼고 열린 곳에서는 안옷 자체를 보여 준다. */
+export function coveredShirtPanels(parts: GarmentPart[], outer?: string) {
+  if (!outer) return parts;
+  const open = ["cardigan", "blazer", "coat", "labcoat"].includes(outer);
+  return parts.filter(({ shape }) => {
+    if (shape.kind !== "lathe" || !shape.detail) return true;
+    if (shape.detail === "tank-body" || shape.detail === "armhole-inset") return true;
+    if (!open) return false;
+    return !["breast-pocket", "knit-hem", "knit-pockets", "dress-sash"].includes(shape.detail);
+  });
+}
+
+export function cardiganPanels(shell: GarmentPart, layered = false): GarmentPart[] {
+  return [
+    layered ? panel(shell, "knit-body", "body") : shell,
+    layered ? panel(shell, "knit-piping", "trim", "#f9dec1") : panel(shell, "knit-inset", "trim", "#fff0d5"),
     panel(shell, "knit-edge", "hem", "#b37659"),
     panel(shell, "knit-pockets", "pocket"),
     panel(shell, "knit-buttons", "button", "#f8d58e"),
     panel(shell, "knit-hem", "hem"),
+  ];
+}
+
+/** 긴 겉옷은 가슴의 여밈과 골반 아래 자락을 따로 재단해 상체를 굽혀도 단추가 떠 있지 않게 한다. */
+export function tailoredOuterPanels(
+  id: "coat" | "robe" | "labcoat" | "armor", shell: GarmentPart, skirt: GarmentPart | null, layered: boolean,
+): GarmentPart[] {
+  const brass = (detail: GarmentPanelDetail, region: ColorRegion, color = "#d9ad62") =>
+    ({ ...panel(shell, detail, region, color), roughness: 0.42, metalness: 0.4 });
+  if (id === "armor") return [
+    shell, panel(shell, "breastplate", "body"), brass("armor-trim", "shoulder"),
+    { ...panel(shell, "waist-belt", "belt", "#46382f"), roughness: 0.84, metalness: 0.12 },
+    brass("belt-clasp", "belt"),
+  ];
+  if (!skirt) throw new Error("긴 겉옷의 아래 자락이 없습니다.");
+  if (id === "robe") return [
+    shell, skirt, panel(shell, "folded-hood", "hood"), panel(shell, "capelet", "hood", "#54406e"),
+    panel(shell, "robe-braid", "hood", "#e4c484"), brass("brooch", "hood"),
+    panel(shell, "brooch-stone", "hood", "#289585"), panel(skirt, "robe-hem", "hood", "#d9b574"),
+  ];
+  const body = layered ? panel(shell, "lapel-opening", "body") : shell;
+  if (id === "labcoat") return [
+    body, skirt, panel(shell, "medical-lapels", "collar", "#dfe8f5"),
+    panel(shell, "knit-pockets", "pocket"), panel(shell, "breast-pocket", "pocket"),
+    panel(shell, "pen-clips", "collar", "#37617c"), panel(shell, "medical-buttons", "collar", "#a2b3c4"),
+  ];
+  return [body, skirt, panel(shell, "notched-lapels", "collar", "#5b3c35"),
+    panel(shell, "welt-pockets", "body"), brass("double-buttons", "collar"),
+    panel(shell, "waist-belt", "collar", "#52382e"), brass("belt-clasp", "collar"),
   ];
 }
 
@@ -45,8 +125,8 @@ export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics): GarmentPa
   // 소매가 시작하는 어깨 관절까지 덮은 뒤 양쪽 쇄골을 따라 목 축으로 되돌린다.
   const w = m.shoulderW;
   const zScale = shell.squash?.[2] ?? 1;
-  const shoulder = Math.max(top.radius + Math.abs(top.centerX ?? 0), w * 0.58);
-  const radius = Math.max(chest.radius, shoulder, w * 0.6);
+  const shoulder = Math.max(top.radius + Math.abs(top.centerX ?? 0), w * 0.613);
+  const radius = Math.max(chest.radius, shoulder, w * 0.716);
   const chestDepth = chest.radius * (chest.depth ?? 1) / radius;
   const depth = Math.min(w * 0.41, Math.max(w * 0.35, top.radius * (top.depth ?? 1) * zScale));
   const centerZ = Math.max(-w * 0.04, Math.min(w * 0.04, top.centerZ ?? 0));
@@ -66,7 +146,7 @@ export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics): GarmentPa
         m.torso ? { ...chest, radius, depth: chestDepth } : chest,
         ring(top.y, shoulder, depth, centerZ),
         ring((top.y + neck) / 2, shoulder * 0.97, depth * 0.92, centerZ * 0.6),
-        ring(neck, shoulder * 0.89, depth * 0.82, centerZ * 0.3),
+        ring(neck, shoulder * 0.946, depth * 0.82, centerZ * 0.3),
         ring(neck + rise * 0.16, w * 0.42, w * 0.28),
         ring(neck + rise * 0.29, w * 0.33, w * 0.268),
         ring(neck + rise * 0.4, w * 0.28, w * 0.262),

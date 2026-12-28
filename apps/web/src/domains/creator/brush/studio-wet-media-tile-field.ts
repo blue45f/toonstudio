@@ -432,7 +432,11 @@ function inspectOpticalDensityField(
 }
 
 function freezeArray(values: readonly number[]): readonly number[] {
-  return Object.freeze(Array.from(values, canonicalNumber));
+  const copy = values.slice();
+  for (let i = 0; i < copy.length; i += 1) {
+    if (copy[i] === 0) copy[i] = 0;
+  }
+  return Object.freeze(copy);
 }
 
 function freezeOpticalDensity(
@@ -472,28 +476,26 @@ function freezeState(field: MutableField): StudioWetMediaTileFieldState {
 
 function mutableFromState(state: StudioWetMediaTileFieldState): MutableField {
   return {
-    width: state.width,
-    height: state.height,
-    tick: state.tick,
-    absorption: Array.from(state.absorption),
-    fiberDirectionRadians: Array.from(state.fiberDirectionRadians),
-    activeMask: Array.from(state.activeMask),
-    cutBoundaryMask: Array.from(state.cutBoundaryMask),
-    surfaceWater: Array.from(state.surfaceWater),
-    absorbedPaperWater: Array.from(state.absorbedPaperWater),
-    mobilePigmentMass: Array.from(state.mobilePigmentMass),
-    fixedPigmentMass: Array.from(state.fixedPigmentMass),
+    width: state.width, height: state.height, tick: state.tick,
+    absorption: state.absorption.slice(),
+    fiberDirectionRadians: state.fiberDirectionRadians.slice(),
+    activeMask: state.activeMask.slice(),
+    cutBoundaryMask: state.cutBoundaryMask.slice(),
+    surfaceWater: state.surfaceWater.slice(),
+    absorbedPaperWater: state.absorbedPaperWater.slice(),
+    mobilePigmentMass: state.mobilePigmentMass.slice(),
+    fixedPigmentMass: state.fixedPigmentMass.slice(),
     mobilePigmentOpticalDensity: [
-      Array.from(state.mobilePigmentOpticalDensity[0]),
-      Array.from(state.mobilePigmentOpticalDensity[1]),
-      Array.from(state.mobilePigmentOpticalDensity[2]),
+      state.mobilePigmentOpticalDensity[0].slice(),
+      state.mobilePigmentOpticalDensity[1].slice(),
+      state.mobilePigmentOpticalDensity[2].slice(),
     ],
     fixedPigmentOpticalDensity: [
-      Array.from(state.fixedPigmentOpticalDensity[0]),
-      Array.from(state.fixedPigmentOpticalDensity[1]),
-      Array.from(state.fixedPigmentOpticalDensity[2]),
+      state.fixedPigmentOpticalDensity[0].slice(),
+      state.fixedPigmentOpticalDensity[1].slice(),
+      state.fixedPigmentOpticalDensity[2].slice(),
     ],
-    rewetEnergy: Array.from(state.rewetEnergy),
+    rewetEnergy: state.rewetEnergy.slice(),
   };
 }
 
@@ -889,7 +891,7 @@ export function createStudioWetMediaTileField(
 
 function total(values: readonly number[]): number {
   let sum = 0;
-  for (const value of values) sum += value;
+  for (let i = 0, len = values.length; i < len; i += 1) sum += values[i]!;
   return sum;
 }
 
@@ -1218,23 +1220,24 @@ function forEachOpenPair(
   }
 }
 
+interface TickTopologyCache {
+  readonly cosFiber: Float64Array | null;
+  readonly sinFiber: Float64Array | null;
+  readonly edgeDegrees: Uint8Array | null;
+}
+
 function pairConductance(
-  field: MutableField,
-  left: number,
-  right: number,
-  axisX: number,
-  axisY: number,
-  anisotropy: number,
+  field: MutableField, left: number, right: number,
+  axisX: number, axisY: number, anisotropy: number,
+  cosFiber: Float64Array | null, sinFiber: Float64Array | null,
 ): number {
   if (anisotropy <= 0) return 1;
-  const leftAngle = field.fiberDirectionRadians[left]!;
-  const rightAngle = field.fiberDirectionRadians[right]!;
-  const leftAlignment =
-    (Math.cos(leftAngle) * axisX + Math.sin(leftAngle) * axisY) ** 2;
-  const rightAlignment =
-    (Math.cos(rightAngle) * axisX + Math.sin(rightAngle) * axisY) ** 2;
-  const alignment = (leftAlignment + rightAlignment) / 2;
-  return 1 - anisotropy + 2 * anisotropy * alignment;
+  const lc = cosFiber ? cosFiber[left]! : Math.cos(field.fiberDirectionRadians[left]!);
+  const ls = sinFiber ? sinFiber[left]! : Math.sin(field.fiberDirectionRadians[left]!);
+  const rc = cosFiber ? cosFiber[right]! : Math.cos(field.fiberDirectionRadians[right]!);
+  const rs = sinFiber ? sinFiber[right]! : Math.sin(field.fiberDirectionRadians[right]!);
+  const la = lc * axisX + ls * axisY, ra = rc * axisX + rs * axisY;
+  return 1 - anisotropy + anisotropy * (la * la + ra * ra);
 }
 
 function transferScalar(
@@ -1325,6 +1328,7 @@ function transferPigment(
 function diffuseWater(
   field: MutableField,
   settings: StudioWetMediaTileFieldSettings,
+  topo: TickTopologyCache,
 ): void {
   forEachOpenPair(field, (left, right, axisX, axisY) => {
     const difference = field.surfaceWater[left]! - field.surfaceWater[right]!;
@@ -1332,32 +1336,13 @@ function diffuseWater(
     const coefficient = Math.min(
       0.49,
       settings.waterDiffusionRate
-      * pairConductance(
-        field,
-        left,
-        right,
-        axisX,
-        axisY,
-        settings.anisotropy,
-      ),
+      * pairConductance(field, left, right, axisX, axisY, settings.anisotropy, topo.cosFiber, topo.sinFiber),
     );
     const requested = Math.abs(difference) * coefficient;
     if (difference > 0) {
-      transferScalar(
-        field.surfaceWater,
-        left,
-        right,
-        requested,
-        settings.maxCellWater,
-      );
+      transferScalar(field.surfaceWater, left, right, requested, settings.maxCellWater);
     } else {
-      transferScalar(
-        field.surfaceWater,
-        right,
-        left,
-        requested,
-        settings.maxCellWater,
-      );
+      transferScalar(field.surfaceWater, right, left, requested, settings.maxCellWater);
     }
   });
 }
@@ -1366,28 +1351,19 @@ function diffuseMobilePigment(
   field: MutableField,
   settings: StudioWetMediaTileFieldSettings,
   channelRates: StudioWetMediaPigmentChannelRates,
+  topo: TickTopologyCache,
 ): void {
   forEachOpenPair(field, (left, right, axisX, axisY) => {
     const wetMobility = Math.min(
       1,
-      (
-        field.surfaceWater[left]!
-        + field.surfaceWater[right]!
-      ) / (2 * settings.dryThreshold),
+      (field.surfaceWater[left]! + field.surfaceWater[right]!) / (2 * settings.dryThreshold),
     );
     if (wetMobility <= 0) return;
     const coefficient = Math.min(
       0.49,
       settings.pigmentDiffusionRate
       * wetMobility
-      * pairConductance(
-        field,
-        left,
-        right,
-        axisX,
-        axisY,
-        settings.anisotropy,
-      ),
+      * pairConductance(field, left, right, axisX, axisY, settings.anisotropy, topo.cosFiber, topo.sinFiber),
     );
     if (coefficient <= 0) return;
 
@@ -1453,6 +1429,7 @@ function applyBackrun(
   field: MutableField,
   settings: StudioWetMediaTileFieldSettings,
   metrics: TickMetrics,
+  topo: TickTopologyCache,
 ): void {
   if (settings.backrunRate <= 0) return;
   forEachOpenPair(field, (left, right, axisX, axisY) => {
@@ -1461,12 +1438,7 @@ function applyBackrun(
     const from = difference > 0 ? left : right;
     const to = difference > 0 ? right : left;
     const conductance = pairConductance(
-      field,
-      left,
-      right,
-      axisX,
-      axisY,
-      settings.anisotropy,
+      field, left, right, axisX, axisY, settings.anisotropy, topo.cosFiber, topo.sinFiber,
     );
     const energyRequested = Math.abs(difference)
       * settings.backrunRate
@@ -1549,13 +1521,20 @@ function openDegree(field: MutableField, index: number): number {
   return degree;
 }
 
+function buildEdgeDegrees(field: MutableField): Uint8Array {
+  const len = field.activeMask.length, degrees = new Uint8Array(len);
+  for (let i = 0; i < len; i += 1) if (field.activeMask[i] === 1) degrees[i] = openDegree(field, i);
+  return degrees;
+}
+
 function applyEdgePooling(
   field: MutableField,
   settings: StudioWetMediaTileFieldSettings,
   metrics: TickMetrics,
+  edgeDegrees: Uint8Array | null,
 ): void {
   if (settings.edgePoolingRate <= 0) return;
-  const degrees = field.activeMask.map((_, index) => openDegree(field, index));
+  const degrees = edgeDegrees ?? buildEdgeDegrees(field);
   forEachOpenPair(field, (left, right) => {
     const leftAffinity = 4 - degrees[left]!;
     const rightAffinity = 4 - degrees[right]!;
@@ -1688,11 +1667,12 @@ function advanceOneTick(
   settings: StudioWetMediaTileFieldSettings,
   metrics: TickMetrics,
   channelRates: StudioWetMediaPigmentChannelRates,
+  topo: TickTopologyCache,
 ): void {
-  diffuseWater(field, settings);
-  diffuseMobilePigment(field, settings, channelRates);
-  applyBackrun(field, settings, metrics);
-  applyEdgePooling(field, settings, metrics);
+  diffuseWater(field, settings, topo);
+  diffuseMobilePigment(field, settings, channelRates, topo);
+  applyBackrun(field, settings, metrics, topo);
+  applyEdgePooling(field, settings, metrics, topo.edgeDegrees);
   applyCellPhases(field, settings, metrics);
   field.tick += 1;
 }
@@ -1744,8 +1724,21 @@ export function advanceStudioWetMediaTileField(
     backrunPigmentMoved: 0,
   };
 
+  const cellCount = mutable.fiberDirectionRadians.length;
+  let cosFiber: Float64Array | null = null, sinFiber: Float64Array | null = null;
+  if (settings.value.anisotropy > 0) {
+    cosFiber = new Float64Array(cellCount); sinFiber = new Float64Array(cellCount);
+    for (let i = 0; i < cellCount; i += 1) {
+      const a = mutable.fiberDirectionRadians[i]!;
+      cosFiber[i] = Math.cos(a); sinFiber[i] = Math.sin(a);
+    }
+  }
+  const topo: TickTopologyCache = {
+    cosFiber, sinFiber,
+    edgeDegrees: settings.value.edgePoolingRate > 0 ? buildEdgeDegrees(mutable) : null,
+  };
   for (let tick = 0; tick < fixedTicksInput; tick += 1) {
-    advanceOneTick(mutable, settings.value, metrics, channelRates.value);
+    advanceOneTick(mutable, settings.value, metrics, channelRates.value, topo);
   }
 
   const frozenState = freezeState(mutable);

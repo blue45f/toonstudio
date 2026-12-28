@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 
 import {
   applyCc0AssetSubstitutions,
-  createDefaultPreflightRightsBom,
   FIVE_PLATFORM_PREFLIGHT_PRESETS,
   planSmartCutSafeSlices,
   runUnifiedFivePlatformPreflight,
@@ -37,10 +36,11 @@ export function StudioSmartSliceAndRightsSection({
   const [presetId, setPresetId] = useState<UnifiedPreflightPresetId>("naver");
   const [cc0Replaced, setCc0Replaced] = useState(false);
 
-  const baseRightsAssets = useMemo(
-    () => initialRightsBomAssets ?? createDefaultPreflightRightsBom(),
+  const baseRightsAssets = useMemo<readonly PreflightRightsBomAsset[]>(
+    () => initialRightsBomAssets ?? [],
     [initialRightsBomAssets],
   );
+  const hasConnectedRightsAssets = baseRightsAssets.length > 0;
 
   const substitutionOutcome = useMemo(
     () => applyCc0AssetSubstitutions(baseRightsAssets),
@@ -84,14 +84,20 @@ export function StudioSmartSliceAndRightsSection({
             </p>
           </div>
           <span
-            className={presetBadgeClass(unifiedResult.status)}
+            className={
+              !hasConnectedRightsAssets && unifiedResult.status === "READY"
+                ? "ppf-badge ppf-badge-warn"
+                : presetBadgeClass(unifiedResult.status)
+            }
             data-testid="ppf-five-preset-status"
           >
-            {unifiedResult.status === "READY"
-              ? "출고 가능"
-              : unifiedResult.status === "NEEDS_FIX"
-                ? "규격 변환 필요"
-                : "소재 사용권 확인 필요"}
+            {unifiedResult.status === "BLOCKED"
+              ? "소재 사용권 확인 필요"
+              : !hasConnectedRightsAssets
+                ? "소재 미확인"
+                : unifiedResult.status === "READY"
+                  ? "출고 가능"
+                  : "규격 변환 필요"}
           </span>
         </div>
 
@@ -132,14 +138,18 @@ export function StudioSmartSliceAndRightsSection({
           <div>
             <h4 className="ppf-title [word-break:keep-all]">상업 출고 불가 소재 확인 · 무료(CC0) 대체 추천</h4>
             <p className="ppf-subtitle [word-break:keep-all]" data-testid="ppf-rights-bom-summary">
-              {unifiedResult.rightsBomAudit.summaryKo}
+              {hasConnectedRightsAssets
+                ? unifiedResult.rightsBomAudit.summaryKo
+                : "실제 원고 소재를 연결해 점검하세요. 연결된 소재 출처가 없어 통과로 간주하지 않아요."}
             </p>
           </div>
           <span
             className={
               unifiedResult.rightsBomAudit.exportBlocked
                 ? "ppf-badge ppf-badge-bad tabular-nums"
-                : "ppf-badge ppf-badge-good tabular-nums"
+                : hasConnectedRightsAssets
+                  ? "ppf-badge ppf-badge-good tabular-nums"
+                  : "ppf-badge ppf-badge-warn tabular-nums"
             }
             data-testid="ppf-rights-bom-status"
           >
@@ -148,10 +158,15 @@ export function StudioSmartSliceAndRightsSection({
                 <ShieldAlert size={13} aria-hidden="true" />
                 차단 {unifiedResult.rightsBomAudit.blockedCount}건
               </>
-            ) : (
+            ) : hasConnectedRightsAssets ? (
               <>
                 <CheckCircle2 size={13} aria-hidden="true" />
                 전체 통과
+              </>
+            ) : (
+              <>
+                <ShieldAlert size={13} aria-hidden="true" />
+                소재 미연결
               </>
             )}
           </span>
@@ -160,8 +175,9 @@ export function StudioSmartSliceAndRightsSection({
         <div className="ppf-chip-row">
           <button
             type="button"
-            className={cc0Replaced ? "ppf-btn min-h-11 [word-break:keep-all]" : "ppf-btn ppf-btn-primary min-h-11 [word-break:keep-all]"}
+            className={cc0Replaced || substitutionOutcome.substitutions.length === 0 ? "ppf-btn min-h-11 [word-break:keep-all]" : "ppf-btn ppf-btn-primary min-h-11 [word-break:keep-all]"}
             data-testid="ppf-rights-apply-cc0"
+            disabled={!cc0Replaced && substitutionOutcome.substitutions.length === 0}
             onClick={() => setCc0Replaced((prev) => !prev)}
           >
             <Compass size={14} aria-hidden="true" />
@@ -171,25 +187,31 @@ export function StudioSmartSliceAndRightsSection({
           </button>
         </div>
 
-        <ul className="ppf-list" aria-label="사용 소재 권리 점검 목록">
-          {unifiedResult.rightsBomAudit.items.map((item) => (
-            <li key={item.asset.assetId} className="ppf-list-item">
-              <span>
-                <strong>{item.asset.name}</strong> ({item.asset.licenseCode})
-                {item.recommendedCc0
-                  ? ` → 추천 무료 소재(CC0): ${item.recommendedCc0.nameKo} (${item.matchReasonKo})`
-                  : " · 상업 출고 가능"}
-              </span>
-              <span
-                className={
-                  item.status === "BLOCKED" ? "ppf-badge ppf-badge-bad" : "ppf-badge ppf-badge-good"
-                }
-              >
-                {item.status === "BLOCKED" ? "출고 차단" : "통과"}
-              </span>
-            </li>
-          ))}
-        </ul>
+        {hasConnectedRightsAssets ? (
+          <ul className="ppf-list" aria-label="사용 소재 권리 점검 목록">
+            {unifiedResult.rightsBomAudit.items.map((item) => (
+              <li key={item.asset.assetId} className="ppf-list-item">
+                <span>
+                  <strong>{item.asset.name}</strong> ({item.asset.licenseCode})
+                  {item.recommendedCc0
+                    ? ` → 추천 무료 소재(CC0): ${item.recommendedCc0.nameKo} (${item.matchReasonKo})`
+                    : " · 상업 출고 가능"}
+                </span>
+                <span
+                  className={
+                    item.status === "BLOCKED" ? "ppf-badge ppf-badge-bad" : "ppf-badge ppf-badge-good"
+                  }
+                >
+                  {item.status === "BLOCKED" ? "출고 차단" : "통과"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="ppf-kpi-meta [word-break:keep-all]" data-testid="ppf-rights-bom-empty">
+            실제 원고 소재를 연결해 점검하세요. 현재 등록된 Rights BOM 소재가 없어 출고 통과로 판정하지 않아요.
+          </p>
+        )}
 
         {appliedSubstitutions.length > 0 ? (
           <p className="ppf-kpi-meta [word-break:keep-all]" data-testid="ppf-rights-substitution-log">

@@ -128,7 +128,7 @@ function workshopCard(bt: ReturnType<typeof useBilingual>) {
   if (models.length !== 3 || names.length !== 2 || !models.some(({ entry }) => entry.id === CERAMIC_WORKSHOP.id)) return null;
   const caption = [bt("공방과 두 인물", "Workshop and two characters"), ...names, ...authors, "CC BY 4.0"].join(" · ");
   return {
-    id: "workshop-greeting", label: bt(...workshopTitle), caption, models, thumbnail: thumbnailUrl,
+    id: WORKSHOP_SCENE.id, label: bt(...workshopTitle), caption, models, thumbnail: thumbnailUrl,
     layers: undefined, fullSource: undefined, text: searchText(models, ...workshopTitle, ...SCENERY_NAMES.room, caption),
   };
 }

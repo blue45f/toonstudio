@@ -4,10 +4,10 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { collectStudioVrmCostumeMeshes, applyStudioVrmCostumeState } from "../../src/domains/creator/vrm/studio-vrm-costume-runtime";
 import { mergeWardrobeCostumeVisibility } from "../../src/domains/creator/vrm/studio-vrm-wardrobe";
+import { planStudioVrmXpbdSkirtDeviceTier } from "../../src/domains/creator/vrm/studio-vrm-xpbd-skirt-device";
 import { measureStudioVrmWardrobeMetrics } from "../../src/domains/creator/vrm/StudioVrmWardrobePropsProjection";
 import {
   createStudioVrmXpbdSkirtAttachmentRuntime,
-  planStudioVrmXpbdSkirtDeviceTier,
   type StudioVrmXpbdSkirtAttachmentRuntime,
 } from "../../src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment";
 

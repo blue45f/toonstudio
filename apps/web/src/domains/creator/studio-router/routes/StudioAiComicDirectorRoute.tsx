@@ -620,7 +620,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
               <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
                 <div className="min-w-0 space-y-4">
                 <StudioComicDraftWorkbench session={session} disabled={scopeRejected || networkBusy} onChange={patchSession}
-                  prepareWorldContext={async signal => (await (await import("../../ai/world/studio-comic-world-generation")).prepareStudioComicWorldScene({}, actorId, signal, session.worldSelection, "planning")).promptContext}
+                  prepareWorldContext={async signal => (await import("../../ai/world/studio-org-worldview-context")).prepareCombinedStudioWorldContext({ ownerId: actorId, workId: session.workId, signal, selection: session.worldSelection })}
                   imageRecovery={imageRecovery} openImages={Boolean(imageRecovery.pending) || new URLSearchParams(location.search).get("tools")==="images"}
                   onComicUpdate={(issued, patch) => {
                     if (!mounted.current || draft.current !== issued || scopeRejected || networkBusy || pending.current || draft.conflicted) return false;

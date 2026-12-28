@@ -107,6 +107,8 @@ export const PRODUCTION_WORKFLOW_PRESETS = {
   "proof-heavy": "검수 강화 연재",
   "specialized-assistant-division": "세분화 어시 분업 연재",
   "story-adaptation-collaboration": "원작·각색·보조작가 협업",
+  "webnovel-review": "웹소설 검수",
+  "animation-production": "애니메이션 제작",
 } as const;
 export type ProductionWorkflowPreset = keyof typeof PRODUCTION_WORKFLOW_PRESETS;
 interface ProductionWorkflowPresetStage {
@@ -197,6 +199,29 @@ const PRODUCTION_WORKFLOW_PRESET_STAGES: Record<
       { key: "color", name: "채색", defaultRole: "colorist", estimateHours: 12, dependsOn: ["line-art"] },
       { key: "lettering", name: "식자", defaultRole: "letterer", estimateHours: 4, dependsOn: ["color"] },
       { key: "joint-proof", name: "최종 교정", defaultRole: "editor", estimateHours: 3, dependsOn: ["lettering"], reviewRequired: true },
+    ],
+  },
+  // 웹소설 원고를 접수해 교정·윤문, 설정·연속성 검수, 편집 승인을 차례로 거치는 흐름.
+  "webnovel-review": {
+    scale: "team",
+    stages: [
+      { key: "manuscript-intake", name: "원고 접수", defaultRole: "writer", estimateHours: 2, dependsOn: [], reviewRequired: false },
+      { key: "proofread-polish", name: "교정·윤문", defaultRole: "editor", estimateHours: 4, dependsOn: ["manuscript-intake"], reviewRequired: true },
+      { key: "continuity-check", name: "설정·연속성 검수", defaultRole: "associate-writer", estimateHours: 3, dependsOn: ["proofread-polish"], reviewRequired: true },
+      { key: "editorial-approval", name: "편집 승인", defaultRole: "editor", estimateHours: 2, dependsOn: ["continuity-check"], reviewRequired: true },
+    ],
+  },
+  // 레이아웃·원화·동화·배경 병렬·촬영 합성으로 이어지는 애니메이션 제작 흐름.
+  "animation-production": {
+    scale: "studio",
+    stages: [
+      { key: "story-lock", name: "대본·콘티 락", defaultRole: "writer", estimateHours: 8, dependsOn: [], reviewRequired: false },
+      { key: "layout", name: "레이아웃", defaultRole: "layout-artist", estimateHours: 10, dependsOn: ["story-lock"], reviewRequired: false },
+      { key: "key-animation", name: "원화·LO 수정", defaultRole: "key-animator", estimateHours: 18, dependsOn: ["layout"], reviewRequired: true },
+      { key: "inbetween", name: "동화·클린업", defaultRole: "inbetween-animator", estimateHours: 14, dependsOn: ["key-animation"], reviewRequired: false },
+      { key: "paint-bg", name: "동화 채색·미술 배경", defaultRole: "colorist", estimateHours: 16, dependsOn: ["layout"], reviewRequired: false },
+      { key: "compositing", name: "촬영·효과·합성", defaultRole: "compositor", estimateHours: 12, dependsOn: ["inbetween", "paint-bg"], reviewRequired: false },
+      { key: "final-proof", name: "시사·납품 검수", defaultRole: "editor", estimateHours: 6, dependsOn: ["compositing"], reviewRequired: true },
     ],
   },
 };

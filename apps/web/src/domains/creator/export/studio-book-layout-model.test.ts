@@ -6,6 +6,7 @@ import {
   bookPagePixelSize,
   checkBookPageElements,
   computeBookPageBoxes,
+  computeSpreadGutterBands,
   computeSpreadMediaBox,
   findBookTrimPreset,
   resolveBookPageSide,
@@ -54,13 +55,39 @@ describe("computeSpreadMediaBox / 프리셋", () => {
     expect(spread.height).toBeCloseTo(231 * MM_TO_PT, 5);
   });
 
-  it("프리셋 3종이 모두 유효하고 id로 찾힌다", () => {
-    expect(BOOK_TRIM_PRESETS.map((p) => p.id)).toEqual(["shingukpan", "b6", "a5"]);
+  it("프리셋 7종(단행본 3 + 그림책 4)이 모두 유효하고 id로 찾힌다", () => {
+    expect(BOOK_TRIM_PRESETS.map((p) => p.id)).toEqual([
+      "shingukpan",
+      "b6",
+      "a5",
+      "square-210",
+      "square-250",
+      "landscape-297x210",
+      "landscape-250x190",
+    ]);
     for (const preset of BOOK_TRIM_PRESETS) {
       expect(validateBookTrimSpec(preset.spec)).toEqual([]);
       expect(findBookTrimPreset(preset.id)).toBe(preset);
     }
     expect(findBookTrimPreset("nope")).toBeUndefined();
+  });
+
+  it("정사각 그림책 300dpi 도련 포함 픽셀과 펼침면 접지선 경고 밴드를 정확히 계산한다", () => {
+    const sq210 = findBookTrimPreset("square-210");
+    const sq250 = findBookTrimPreset("square-250");
+    if (!sq210 || !sq250) throw new Error("picture book preset missing");
+
+    expect(bookPagePixelSize(sq210.spec, 300)).toEqual({ width: 2551, height: 2551 });
+    expect(bookPagePixelSize(sq250.spec, 300)).toEqual({ width: 3024, height: 3024 });
+
+    const bands = computeSpreadGutterBands(sq210.spec);
+    expect(bands.totalWidthMm).toBe(426);
+    expect(bands.totalHeightMm).toBe(216);
+    expect(bands.centerFoldXMm).toBe(213);
+    expect(bands.gutterBandMm).toEqual({ xMm: 203, yMm: 3, widthMm: 20, heightMm: 210 });
+    expect(bands.leftSafeRectMm.xMm).toBe(15);
+    expect(bands.rightSafeRectMm.xMm).toBe(213 + 12 + 5);
+    expect(() => computeSpreadGutterBands(sq210.spec, -1)).toThrow();
   });
 });
 

@@ -65,10 +65,8 @@ import { VRM_PROPS, buildPropObject } from "./studio-vrm-props";
 import { resolveStudioVrmFrameLoop, type StudioVrmRenderActivity } from "./studio-vrm-render-policy";
 import { FALLBACK_WARDROBE_METRICS, buildGarmentParts } from "./studio-vrm-wardrobe";
 import { countDetectedVrmHairMeshes } from "./StudioVrmAvatarForge";
-import {
-  createStudioVrmXpbdSkirtAttachmentRuntime,
-  planStudioVrmXpbdSkirtDeviceTier,
-} from "./StudioVrmXpbdSkirtAttachment";
+import { planStudioVrmXpbdSkirtDeviceTier } from "./studio-vrm-xpbd-skirt-device";
+import { createStudioVrmXpbdSkirtAttachmentRuntime } from "./StudioVrmXpbdSkirtAttachment";
 
 function createBodyMToonVrm(options: { metaVersion?: "0" | "1" } = {}): {
   vrm: VRM;
@@ -448,7 +446,7 @@ describe("3D 커스터마이징 품질 회귀 검증 (헤어 · 의상 · 소품
     const geoDispose = vi.spyOn(runtime.surface.geometry, "dispose");
     const skelDispose = vi.spyOn(runtime.surface.skeleton, "dispose");
 
-    runtime.surface.updateMaterial("#8b2942", "wool");
+    runtime.surface.updateMaterial({ color: "#8b2942", fabricId: "wool" });
     expect((skirtOutline!.material as MToonMaterial).outlineColorFactor.equals(runtime.surface.material.outlineColorFactor)).toBe(true);
     runtime.retain();
     runtime.release();

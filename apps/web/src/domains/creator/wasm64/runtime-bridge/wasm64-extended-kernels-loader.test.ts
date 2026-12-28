@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   extractStudioPhotoSketchLineartRgba,
@@ -213,12 +213,11 @@ describe("Track-14 Real Rust WASM64 2차 실물 커널 4종 (XPBD · Wet-Paper �
     expect(rtFb32.backend).toBe("wasm32");
     rtFb32.dispose();
 
-    const rtSafari = await loadWave2KernelsRuntime({
-      validateFn: (b) => b === WASM_SCALAR_PROBE_BYTES,
-      fetchFn: async () => makeWasmResponse(wasm32Bytes),
-    });
-    expect(rtSafari.backend).toBe("wasm32");
-    rtSafari.dispose();
+    const rtSafari = await loadWave2KernelsRuntime({ validateFn: (b) => b === WASM_SCALAR_PROBE_BYTES, fetchFn: async () => makeWasmResponse(wasm32Bytes) });
+    expect(rtSafari.backend).toBe("wasm32"); rtSafari.dispose();
+    const sSpy = vi.spyOn(WebAssembly, "instantiateStreaming").mockRejectedValueOnce(new TypeError("stream off"));
+    const rtFb = await loadWave2KernelsRuntime({ forceBackend: "wasm32", fetchFn: async () => makeWasmResponse(wasm32Bytes) });
+    expect(sSpy).toHaveBeenCalledTimes(1); expect(rtFb.backend).toBe("wasm32"); rtFb.dispose(); sSpy.mockRestore();
 
     const rtOffline = await loadWave2KernelsRuntime({
       fetchFn: async () => new Response(null, { status: 503 }),

@@ -340,6 +340,36 @@ export function parseStudioVrmCustomPoseImport(
   return normalizeCustomPoses(remapped, { explicitImport: true });
 }
 
+function cloneCanonicalJsonNode(value: unknown, key: string, seen: WeakSet<object>): unknown {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") return Number.isFinite(value) ? (Object.is(value, -0) ? 0 : value) : null;
+  if (typeof value === "bigint") throw new TypeError("Do not know how to serialize a BigInt");
+  if (typeof value !== "object") return undefined;
+  const candidate = value as { toJSON?: (propKey: string) => unknown };
+  if (typeof candidate.toJSON === "function") return cloneCanonicalJsonNode(candidate.toJSON(key), key, seen);
+  if (seen.has(value)) throw new TypeError("Converting circular structure to JSON");
+  seen.add(value);
+  try {
+    if (Array.isArray(value)) {
+      const out = new Array<unknown>(value.length);
+      for (let i = 0; i < value.length; i += 1) {
+        const cloned = cloneCanonicalJsonNode(value[i], String(i), seen);
+        out[i] = cloned === undefined ? null : cloned;
+      }
+      return out;
+    }
+    const out: Record<string, unknown> = {};
+    const record = value as Record<string, unknown>;
+    for (const propKey of Object.keys(record)) {
+      const cloned = cloneCanonicalJsonNode(record[propKey], propKey, seen);
+      if (cloned !== undefined) out[propKey] = cloned;
+    }
+    return out;
+  } finally {
+    seen.delete(value);
+  }
+}
+
 function normalizeFullState(value: unknown): FullVrmState | null {
   let json: string;
   try {
@@ -356,7 +386,7 @@ function normalizeFullState(value: unknown): FullVrmState | null {
   }
   const state = deserializeFullVrmState(decoded);
   if (!state) return null;
-  return JSON.parse(JSON.stringify(state)) as FullVrmState;
+  return cloneCanonicalJsonNode(state, "", new WeakSet()) as FullVrmState;
 }
 
 function normalizeFullStateEntries(value: unknown): StudioVrmFullStateEntryV1[] {

@@ -662,52 +662,74 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                   </p>
                 )}
 
-                {canManageMembers && (
-                  <>
-                    <form className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto_auto]" onSubmit={submitInvite}>
-                      <label className="flex flex-col gap-2 text-sm font-semibold">{bt("이메일로 초대", "Invite by email")}
-                        <input type="email" required autoComplete="off" maxLength={320} className={fieldClass} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="name@example.com" /></label>
-                      <label className="flex flex-col gap-2 text-sm font-semibold">{bt("부여할 역할", "Role to grant")}
-                        <select className={fieldClass} value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InvitableOrganizationRole)}>
-                          {INVITABLE_ROLES.map((role) => (
-                            <option key={role} value={role} disabled={role === "admin" && myRole !== "owner"}>{bt(ORGANIZATION_ROLE_LABELS[role].ko, ORGANIZATION_ROLE_LABELS[role].en)}</option>
-                          ))}
-                        </select></label>
-                      <button type="submit" disabled={!inviteEmail.trim() || busy} className={`${buttonClass({ className: "min-h-11" })} self-end`}>{bt("초대 만들기", "Create invite")}</button>
-                    </form>
-                    {inviteToken && (
-                      <div className="mt-3 rounded-lg border border-line p-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-semibold [word-break:keep-all]">{bt("초대 토큰 (한 번만 보여요)", "Invite token (shown once)")}</p>
-                          <button type="button" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} onClick={() => void handleCopyInviteToken()}>
-                            {copiedInviteToken === "copied" ? bt("토큰 복사됨", "Token copied") : bt("토큰 복사", "Copy token")}
-                          </button>
+                {canManageMembers && (() => {
+                  const usedSeats = detail.organization.memberCount + detail.organization.pendingInvites;
+                  const memberLimit = detail.organization.memberLimit;
+                  const seatSuspended = memberLimit === 0;
+                  const seatFull = memberLimit !== undefined && usedSeats >= memberLimit;
+                  return (
+                    <>
+                      {memberLimit !== undefined && (
+                        <p id="org-seat-limit-status" role="status" className={`mt-5 rounded-lg border p-3 text-xs leading-5 [word-break:keep-all] ${seatFull ? "border-warn/40 bg-warn/10 text-fg" : "border-line bg-panel text-fg-2"}`}>
+                          {seatSuspended
+                            ? bt("팀 구독이 중단되어 새 초대를 만들 수 없어요. 팀 구독 탭에서 상태를 확인해 주세요.", "New invites are paused because the team subscription is suspended. Check the Team subscription tab.")
+                            : formatI18nTemplate(
+                              bt("현재 인원 {v0}명 / 상한 {v1}석 (대기 초대 {v2}건 포함 {v3}/{v1}석){v4}", "Members {v0} / limit {v1} seats (including {v2} pending: {v3}/{v1}){v4}"),
+                              {
+                                v0: detail.organization.memberCount,
+                                v1: memberLimit,
+                                v2: detail.organization.pendingInvites,
+                                v3: usedSeats,
+                                v4: seatFull ? bt(" · 좌석이 가득 찼어요.", " · Seat limit reached.") : "",
+                              },
+                            )}
+                        </p>
+                      )}
+                      <form className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto]" onSubmit={submitInvite}>
+                        <label className="flex flex-col gap-2 text-sm font-semibold">{bt("이메일로 초대", "Invite by email")}
+                          <input type="email" required autoComplete="off" maxLength={320} className={fieldClass} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="name@example.com" /></label>
+                        <label className="flex flex-col gap-2 text-sm font-semibold">{bt("부여할 역할", "Role to grant")}
+                          <select className={fieldClass} value={inviteRole} onChange={(event) => setInviteRole(event.target.value as InvitableOrganizationRole)}>
+                            {INVITABLE_ROLES.map((role) => (
+                              <option key={role} value={role} disabled={role === "admin" && myRole !== "owner"}>{bt(ORGANIZATION_ROLE_LABELS[role].ko, ORGANIZATION_ROLE_LABELS[role].en)}</option>
+                            ))}
+                          </select></label>
+                        <button type="submit" disabled={!inviteEmail.trim() || busy || seatFull} aria-describedby={memberLimit !== undefined ? "org-seat-limit-status" : undefined} className={`${buttonClass({ className: "min-h-11" })} self-end`}>{bt("초대 만들기", "Create invite")}</button>
+                      </form>
+                      {inviteToken && (
+                        <div className="mt-3 rounded-lg border border-line p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-semibold [word-break:keep-all]">{bt("초대 토큰 (한 번만 보여요)", "Invite token (shown once)")}</p>
+                            <button type="button" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} onClick={() => void handleCopyInviteToken()}>
+                              {copiedInviteToken === "copied" ? bt("토큰 복사됨", "Token copied") : bt("토큰 복사", "Copy token")}
+                            </button>
+                          </div>
+                          <code className="mt-1 block break-all text-sm">{inviteToken}</code>
+                          {copiedInviteToken !== "idle" && (
+                            <p role="status" className="mt-1.5 text-xs font-medium text-fg-2 [word-break:keep-all]">
+                              {copiedInviteToken === "copied" ? bt("초대 토큰을 클립보드에 복사했어요.", "Invite token copied to clipboard.") : bt("복사하지 못했어요. 위 토큰을 직접 선택해 복사해 주세요.", "Copy failed. Select and copy the token above.")}
+                            </p>
+                          )}
+                          <p className="mt-1 text-xs leading-6 text-fg-3 [word-break:keep-all]">{bt("초대할 분에게 이 토큰을 직접 전해 주세요. 받은 분이 이 화면 아래 '초대 수락'에 토큰을 붙여 넣으면 합류해요. 토큰은 7일 동안 쓸 수 있어요.", "Share this token with the invitee directly. They paste it into “Accept an invite” below to join. The token is valid for 7 days.")}</p>
                         </div>
-                        <code className="mt-1 block break-all text-sm">{inviteToken}</code>
-                        {copiedInviteToken !== "idle" && (
-                          <p role="status" className="mt-1.5 text-xs font-medium text-fg-2 [word-break:keep-all]">
-                            {copiedInviteToken === "copied" ? bt("초대 토큰을 클립보드에 복사했어요.", "Invite token copied to clipboard.") : bt("복사하지 못했어요. 위 토큰을 직접 선택해 복사해 주세요.", "Copy failed. Select and copy the token above.")}
-                          </p>
-                        )}
-                        <p className="mt-1 text-xs leading-6 text-fg-3 [word-break:keep-all]">{bt("초대할 분에게 이 토큰을 직접 전해 주세요. 받은 분이 이 화면 아래 '초대 수락'에 토큰을 붙여 넣으면 합류해요. 토큰은 7일 동안 쓸 수 있어요.", "Share this token with the invitee directly. They paste it into “Accept an invite” below to join. The token is valid for 7 days.")}</p>
-                      </div>
-                    )}
-                    {detail.invites.length > 0 && (
-                      <ul className="mt-4 space-y-2">
-                        {detail.invites.map((invite) => (
-                          <li key={invite.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3 text-sm">
-                            <span className="mr-auto">{invite.email} · {bt(ORGANIZATION_ROLE_LABELS[invite.role].ko, ORGANIZATION_ROLE_LABELS[invite.role].en)}</span>
-                            <span className="text-fg-3">{new Date(invite.expiresAt).toLocaleDateString(getCurrentUiLocale())} {bt("만료", "expires")}</span>
-                            <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => void runMutation(
-                              () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "revoke-invite", invitationId: invite.id }),
-                              bt("초대를 취소했어요.", "Invite revoked."),
-                            )}>{bt("초대 취소", "Revoke")}</button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </>
-                )}
+                      )}
+                      {detail.invites.length > 0 && (
+                        <ul className="mt-4 space-y-2">
+                          {detail.invites.map((invite) => (
+                            <li key={invite.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3 text-sm">
+                              <span className="mr-auto">{invite.email} · {bt(ORGANIZATION_ROLE_LABELS[invite.role].ko, ORGANIZATION_ROLE_LABELS[invite.role].en)}</span>
+                              <span className="text-fg-3">{new Date(invite.expiresAt).toLocaleDateString(getCurrentUiLocale())} {bt("만료", "expires")}</span>
+                              <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => void runMutation(
+                                () => commandOrganization(detail.organization.id, detail.organization.revision, { type: "revoke-invite", invitationId: invite.id }),
+                                bt("초대를 취소했어요.", "Invite revoked."),
+                              )}>{bt("초대 취소", "Revoke")}</button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  );
+                })()}
               </Card>
             )}
 

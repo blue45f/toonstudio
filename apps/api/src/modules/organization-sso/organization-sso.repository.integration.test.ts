@@ -87,6 +87,8 @@ describe.skipIf(!url)("organization sso server contract actual Postgres", () => 
     // 0109 조직 링크 표가 0085 팀 작업공간 표를 참조하므로 그 이전 이관부터 적용한다.
     await pool.query(migration("0085_production_team_workspace.sql"));
     await pool.query(migration("0109_production_organization.sql"));
+    await pool.query(migration("0136_team_subscription_billing.sql"));
+    await pool.query(migration("0137_team_subscription_tier.sql"));
     await pool.query(migration("0144_organization_sso.sql"));
     // 저장소는 SAML 확장(0147 kind·SAML 필드, 0152 서명 설정) 열까지 쓰므로 이어서 적용한다.
     await pool.query(migration("0147_organization_sso_saml.sql"));

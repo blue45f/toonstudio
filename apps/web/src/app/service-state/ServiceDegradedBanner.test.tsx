@@ -757,3 +757,30 @@ describe("좁은 모바일(<640px) 연결 준비 알약 비겹침 배치", () =>
     bounds.mockRestore();
   });
 });
+
+it("가상 스튜디오 .space-status-slot에 포털될 때만 상위 .space-hud에 data-status-slot-active를 반영한다", () => {
+  const hud = document.createElement("div");
+  hud.className = "space-hud";
+  const slot = document.createElement("div");
+  slot.className = "space-status-slot";
+  hud.appendChild(slot);
+  document.body.appendChild(hud);
+  const releaseSpaceSlot = registerModalStatusSlot(slot);
+  const view = renderBanner(true);
+  try {
+    expect(hud.getAttribute("data-status-slot-active")).toBe("true");
+    const otherModal = document.createElement("div");
+    document.body.appendChild(otherModal);
+    let releaseOther = () => {};
+    act(() => { releaseOther = registerModalStatusSlot(otherModal); });
+    expect(hud.hasAttribute("data-status-slot-active")).toBe(false);
+    act(() => { releaseOther(); });
+    otherModal.remove();
+    expect(hud.getAttribute("data-status-slot-active")).toBe("true");
+  } finally {
+    view.unmount();
+    releaseSpaceSlot();
+    hud.remove();
+  }
+  expect(hud.hasAttribute("data-status-slot-active")).toBe(false);
+});

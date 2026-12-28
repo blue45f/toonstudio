@@ -57,6 +57,7 @@ export function applyProductionCommand(
     case "upsert-task":
     case "upsert-task-batch":
     case "upsert-episode-operations":
+    case "batch-upsert-episode-operations":
     case "upsert-operations-record":
     case "apply-automation-execution":
     case "apply-schedule-scenario":

@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "f6b17f4efebfa2fd68eac357e4b38b7febae6eedc69d5972a53bee254409edf3",
+    "sha256": "1524b81105002f0aa21adbc30ce7acd8aee2cfdd8e8428acb4234a892e132d8b",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -60,8 +60,8 @@
       },
       {
         "path": "crates/studio-wasm64-fast-kernels/src",
-        "files": 38,
-        "sha256": "c64f9821d56cd7a1db4f76a2311b29191714bad4177b6ea1450c2e9e8a0841c5"
+        "files": 39,
+        "sha256": "d99012863cd2329aefbc2d2e27b66e6691309333aae489a21a4c7aae1abd4c76"
       },
       {
         "path": "crates/studio-wasm64-scene3d-kernels/Cargo.toml",
@@ -80,8 +80,8 @@
       },
       {
         "path": "crates/studio-wasm64-workflow-kernels/src",
-        "files": 13,
-        "sha256": "c0b17b5fbd35f1e02533c38a4afc456ff6787cdbec6b3b6c4f3473a1890dc4f7"
+        "files": 17,
+        "sha256": "97c76f72fbad2216b592cb79cf34cc8790ae23d90bb9733000293038c124edb0"
       },
       {
         "path": "crates/vendor/velato",
@@ -151,7 +151,7 @@
       {
         "path": "scripts/build-wasm64-workflow-kernels.mjs",
         "files": 1,
-        "sha256": "f527c58920169c084b8f0391aeea25d4256c61e77cdc7bb5b71d389da9ff6948"
+        "sha256": "533b3118b47d418a0ad07273ea5a7ec5402f6fad2c607b02fa2fd09a1d04f5e2"
       },
       {
         "path": "scripts/lib/wasm64-extended-suite-smoke.mjs",
@@ -206,14 +206,14 @@
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels.wasm",
       "assetName": "studio-wasm64-fast-kernels.wasm",
-      "sha256": "0e5d02be2f86ebd22f988bbe9c625595af726ab2093a3db4997b7429bc180fc9",
-      "byteLength": 154904
+      "sha256": "e97878f5f7ef1ff33474dd73dd3ca3dbd82af6d3f8702049c8ae5f2bdca419e6",
+      "byteLength": 157670
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm",
       "assetName": "studio-wasm64-fast-kernels-memory64.wasm",
-      "sha256": "28313de6bff769f420a7f4d1dc93f7b7e02630c04977ef863735bc2a43f1b690",
-      "byteLength": 160373
+      "sha256": "fc72e5286a054ae4766cd1f322d8b6399922d25501f9687e8078d59b1b1325d0",
+      "byteLength": 163323
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-scene3d-kernels.wasm",
@@ -230,14 +230,14 @@
     {
       "path": "apps/web/public/wasm/studio-wasm64-workflow-kernels.wasm",
       "assetName": "studio-wasm64-workflow-kernels.wasm",
-      "sha256": "24653d95e43bfd561e26faaaf149e86f2ecb0460a0e72854f1066eaa33ccec55",
-      "byteLength": 50919
+      "sha256": "aa7590b9d75fb0f63fb233fb8a021e6b49e72c8f0245836cbf9e065e07e2528a",
+      "byteLength": 71426
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-workflow-kernels-memory64.wasm",
       "assetName": "studio-wasm64-workflow-kernels-memory64.wasm",
-      "sha256": "6dab2472d61b3ab6406eb3122b6e0cbb6cbc39a321aec657a5363a463cccf8fa",
-      "byteLength": 53117
+      "sha256": "465c648558a0a2fec1909ad78895c11a5077dc53c332b213ce7b030454cdd95f",
+      "byteLength": 75352
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-drawing-core.wasm",

@@ -40,7 +40,7 @@ import { useCharacterGroomRuntime } from "../groom/use-character-groom-runtime";
 import { useCharacterPoseRuntime } from "../pose-document/use-character-pose-runtime";
 import { useCharacterRenderExtras } from "../runtime/use-character-render-extras";
 import { useCharacterDocumentBinding, type CharacterPoseHandSources } from "./use-character-document-binding";
-import { characterDocumentCompatibilityView } from "../application/character-sculpt-document-plan";
+import { characterDocumentCompatibilityView, characterRecipeWithHairCut } from "../application/character-sculpt-document-plan";
 import { projectCharacterGarmentLook } from "../application/character-garment-look-plan";
 import { characterGarmentLookKey } from "../../contracts/character-document/character-garment-look";
 import { characterEyeHighlightLookKey } from "../../contracts/character-document/character-eye-highlight";
@@ -283,11 +283,12 @@ export function useCharacterPlatformWorkbench(
     [binding.profile, canonicalManifest],
   );
 
+  const forge = useMemo(() => h.avatarForgeState ? sanitizeAvatarForgeState(h.avatarForgeState) : null, [h.avatarForgeState]);
   const document = useMemo(
     () => {
       const base = projectCharacterShaperDocument({
         documentId: options.documentId ?? `character-shaper:${modelId}`,
-        recipe: binding.recipe,
+        recipe: characterRecipeWithHairCut(binding.snapshot, binding.recipe),
         snapshot: binding.snapshot,
         profile: binding.profile,
         assetId: modelId,
@@ -308,9 +309,17 @@ export function useCharacterPlatformWorkbench(
         now: documentClock.createdAt,
       });
       const accessories = projectCharacterAccessories(base.recipe.accessories, h.vrmPropItems ?? []);
-      return { ...base, recipe: { ...base.recipe, accessories } };
+      // 부위 프리셋과 원고가 같은 커트 및 원본 표시 설정을 저장한다.
+      const slots = { ...base.recipe.slots };
+      if (slots.hair) {
+        const hair = (forge ?? createAvatarForgeState()).hair;
+        const overrides = Object.fromEntries(Object.entries(hair).map(([key, value]) => [`hair.${key}`, value]));
+        slots.hair = { ...slots.hair, overrides };
+      }
+      return { ...base, recipe: { ...base.recipe, slots, accessories } };
     },
     [
+      forge,
       h.vrmPropItems,
       binding.history.length,
       binding.profile,
@@ -350,11 +359,7 @@ export function useCharacterPlatformWorkbench(
     return validateCharacterDocumentV3({
       ...migrated,
       look: { ...migrated.look, ...(garments ? { garments } : {}), ...(eyeHighlight ? { eyeHighlight } : {}) },
-      deformation: h.avatarForgeState ? { layers: [...migrated.deformation.layers, characterBodyLayer(sanitizeAvatarForgeState(h.avatarForgeState))] } : migrated.deformation,
-      recipe: { ...migrated.recipe, slots: { ...migrated.recipe.slots,
-        ...(migrated.recipe.slots.hair ? { hair: { ...migrated.recipe.slots.hair,
-          overrides: Object.fromEntries(Object.entries(sanitizeAvatarForgeState(h.avatarForgeState ?? createAvatarForgeState()).hair)
-            .map(([key, value]) => [`hair.${key}`, value])) } } : {}) } },
+      deformation: forge ? { layers: [...migrated.deformation.layers, characterBodyLayer(forge)] } : migrated.deformation,
       pose: {
         ...migrated.pose,
         ...(presetHands ? { presetHands } : {}),
@@ -365,7 +370,7 @@ export function useCharacterPlatformWorkbench(
         },
       },
     });
-  }, [document, authoredFingers, presetHands, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, binding.snapshot.eyeHighlight]);
+  }, [document, authoredFingers, presetHands, forge, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, binding.snapshot.eyeHighlight]);
   const sourceFingerprint = useMemo(() => JSON.stringify({
     model: documentV3Projection.model,
     compatibility: documentV3Projection.compatibility,

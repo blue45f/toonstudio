@@ -64,8 +64,8 @@ pub(super) fn source_ip_string(client_ip: Option<IpAddr>) -> String {
     client_ip.map(|ip| ip.to_string()).unwrap_or_else(|| "unknown".to_string())
 }
 
-pub(super) fn no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+pub(super) fn no_store_json(status: u16, value: &impl serde::Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", NO_STORE);
     res.set_header("Pragma", "no-cache");
     res

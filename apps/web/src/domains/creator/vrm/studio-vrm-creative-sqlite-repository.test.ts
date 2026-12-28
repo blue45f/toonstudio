@@ -222,6 +222,9 @@ describe("VRM creative canonical decoders", () => {
     expect(serializeStudioVrmFullStateLibrary(
       parseCanonicalStudioVrmFullStateLibrary(stateJson),
     )).toBe(stateJson);
+    const decoded = parseCanonicalStudioVrmFullStateLibrary(stateJson).alpha!;
+    expect(Object.keys(decoded).every((key) => decoded[key as keyof FullVrmState] !== undefined)).toBe(true);
+    expect(Object.hasOwn(decoded, "costume")).toBe(false);
   });
 });
 

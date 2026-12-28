@@ -1,6 +1,6 @@
 import { Box } from "lucide-react";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { downloadBlob } from "../export/studio-export";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
@@ -25,6 +25,10 @@ import {
   paintStudioLift3dDepthPreview,
   paintStudioLift3dMaskPreview,
 } from "./studio-lift3d-preview-raster";
+import {
+  STUDIO_LIFT3D_HANDOFF_QUERY_KEY,
+  consumeStudioLift3dImageHandoff,
+} from "./studio-lift3d-image-handoff";
 import {
   loadStudioLift3dSampleDecodedFile,
   type StudioLift3dSamplePreset,
@@ -73,7 +77,9 @@ export interface StudioLift3dPageProps {
 export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProps) {
   useDocumentTitle("2D를 3D로 변환 · Studio");
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const subjectGroupName = useId();
+  const consumedHandoffTokenRef = useRef<string | null>(null);
 
   const [subject, setSubject] = useState<StudioLift3dSubject>(
     (STUDIO_LIFT3D_SUBJECTS as readonly string[]).includes(initialSubject ?? "")
@@ -200,6 +206,25 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
     },
     [selectSubject],
   );
+
+  // 역자산화 저장 바 등 다른 화면에서 넘어온 liftHandoff 토큰을 단 한 번 소비하고 주소를 정리한다.
+  useEffect(() => {
+    const token = searchParams.get(STUDIO_LIFT3D_HANDOFF_QUERY_KEY);
+    if (!token || consumedHandoffTokenRef.current === token) return;
+    consumedHandoffTokenRef.current = token;
+    const handoff = consumeStudioLift3dImageHandoff(token);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete(STUDIO_LIFT3D_HANDOFF_QUERY_KEY);
+    setSearchParams(nextParams, { replace: true });
+    if (!handoff) return;
+    if (handoff.subject && (STUDIO_LIFT3D_SUBJECTS as readonly string[]).includes(handoff.subject)) {
+      selectSubject(handoff.subject);
+    }
+    if (handoff.sourceRights) {
+      setLibraryRights("owned");
+    }
+    void onPickFile(handoff.file);
+  }, [onPickFile, searchParams, selectSubject, setSearchParams]);
 
   // 설정이 바뀔 때마다 변환을 다시 돌린다. 한 프레임 미뤄 두면 슬라이더를 끄는 동안의
   // 중간 값들이 자연스럽게 합쳐지고, 무거운 계산이 입력 반응을 막지 않는다.

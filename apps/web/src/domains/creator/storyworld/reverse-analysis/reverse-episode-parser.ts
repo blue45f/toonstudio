@@ -1,0 +1,313 @@
+import type { StoryworldProject } from "../studio-storyworld-causality";
+import type {
+  AnalysisEvidence,
+  EpisodeSource,
+  ParsedEpisodeLine,
+} from "./reverse-analysis-types";
+
+const MAX_EVIDENCE_PER_ITEM = 3;
+const MAX_QUOTE_LENGTH = 120;
+
+const NON_SPEAKER_LABELS = new Set([
+  "장소", "배경", "시간", "소품", "효과음", "sfx", "내레이션", "해설", "나레이션",
+  "지문", "액션", "카메라", "앵글", "샷", "컷", "cut", "scene", "int", "ext",
+  "제목", "메모", "노트", "주석", "비고", "bgm", "음악", "자막", "캡션", "상태",
+]);
+
+const TIME_CUE_PATTERNS: readonly RegExp[] = [
+  /그\s*다음\s*날(?:\s*(?:아침|낮|저녁|밤|새벽))?/gu,
+  /다음\s*날(?:\s*(?:아침|낮|저녁|밤|새벽))?/gu,
+  /이튿날/gu,
+  /그날\s*(?:아침|낮|저녁|밤|새벽)/gu,
+  /(?:이틀|사흘|나흘|며칠|몇\s*(?:일|주|달|년))\s*(?:뒤|후|전)/gu,
+  /\d{1,4}\s*(?:년|개월|달|주일|주|일|시간)\s*(?:뒤|후|전)/gu,
+  /\d{4}년(?:\s*\d{1,2}월)?/gu,
+  /한\s*(?:달|해|주)\s*(?:뒤|후|전)/gu,
+  /[[(（]\s*(?:회상|과거|플래시백|flashback)\s*[\])）]/giu,
+];
+
+const SHOT_TAG_PATTERNS: readonly { readonly label: string; readonly pattern: RegExp }[] = [
+  { label: "CU(클로즈업)", pattern: /(?:클로즈업|익스트림\s*클로즈업|\bECU\b|\bCU\b)/giu },
+  { label: "바스트샷", pattern: /(?:바스트\s*샷|바스트)/gu },
+  { label: "미디엄샷", pattern: /(?:미디엄\s*샷|미디엄|\bMS\b)/giu },
+  { label: "풀샷·롱샷", pattern: /(?:풀\s*샷|롱\s*샷|전신\s*샷|\bFS\b|\bLS\b)/giu },
+  { label: "와이드샷", pattern: /(?:와이드\s*샷|와이드|부감|\bWS\b)/giu },
+  { label: "하이앵글", pattern: /(?:하이\s*앵글|내려다보)/gu },
+  { label: "로우앵글", pattern: /(?:로우\s*앵글|올려다보)/gu },
+  { label: "오버숄더", pattern: /(?:오버\s*숄더|\bOTS\b)/giu },
+  { label: "POV(1인칭)", pattern: /\bPOV\b|1인칭\s*시점/giu },
+];
+
+const SILENCE_PATTERN = /[[(（]\s*(?:침묵|정적|무음|사이|여운|말\s*없음|silence)\s*[\])）]|^\.{2,}$|^…+$/iu;
+const ACTION_PATTERN = /(?:달려|뛰어|휘두르|막아|쓰러|폭발|충돌|추격|날아|피하|잡아|던지|부딪|격돌|밀치|베어|쏘아|도망|무너|깨지)/u;
+const FLASHBACK_PATTERN = /[[(（]\s*(?:회상|과거|플래시백|flashback|꿈|환상)\s*[\])）]|(?:과거의|회상\s*장면)/iu;
+
+const EPISODE_HEADING_PATTERNS: readonly RegExp[] = [
+  /^(?:#{1,3}\s*)?(?:제\s*)?(\d{1,4})\s*화(?:\s*[:\-–—.]?\s*(.*))?$/u,
+  /^(?:#{1,3}\s*)?(?:제\s*)?(\d{1,4})\s*장(?:\s*[:\-–—.]?\s*(.*))?$/u,
+  /^(?:#{1,3}\s*)?(?:EP|Episode)\.?\s*(\d{1,4})(?:\s*[:\-–—.]?\s*(.*))?$/iu,
+];
+
+export function clipQuote(text: string): string {
+  const normalized = text.replace(/\s+/gu, " ").trim();
+  return normalized.length <= MAX_QUOTE_LENGTH ? normalized : `${normalized.slice(0, MAX_QUOTE_LENGTH)}…`;
+}
+
+export function stableSlug(prefix: string, raw: string): string {
+  const clean = raw.trim().toLowerCase().replace(/\s+/gu, "-").replace(/[^a-z0-9가-힣_-]/gu, "");
+  if (clean.length > 0) return `${prefix}-${clean}`;
+  let hash = 0;
+  for (let i = 0; i < raw.length; i += 1) hash = (hash * 31 + raw.charCodeAt(i)) >>> 0;
+  return `${prefix}-${hash.toString(36)}`;
+}
+
+export function pushEvidence(bucket: AnalysisEvidence[], next: AnalysisEvidence): void {
+  if (bucket.length >= MAX_EVIDENCE_PER_ITEM) return;
+  if (bucket.some((item) => item.episodeNumber === next.episodeNumber && item.quote === next.quote)) return;
+  bucket.push(next);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStoryworldLike(value: unknown): value is StoryworldProject {
+  return isRecord(value) && Array.isArray(value.characters) && Array.isArray(value.scenes) && Array.isArray(value.facts);
+}
+
+export function parseEpisodeSourcesFromStoryworld(project: StoryworldProject): readonly EpisodeSource[] {
+  const characterNameById = new Map(project.characters.map((c) => [c.id, c.name]));
+  const setupLabelById = new Map((project.setupContracts ?? []).map((s) => [s.id, s.label]));
+  const motifLabelById = new Map((project.motifs ?? []).map((m) => [m.id, m.label]));
+  const grouped = new Map<number, typeof project.scenes[number][]>();
+  for (const scene of project.scenes) {
+    if (scene.disabled) continue;
+    const ep = typeof scene.episodeNumber === "number" && scene.episodeNumber > 0 ? scene.episodeNumber : 1;
+    const list = grouped.get(ep) ?? [];
+    list.push(scene);
+    grouped.set(ep, list);
+  }
+  const sortedEntries = [...grouped.entries()].sort(([a], [b]) => a - b);
+  if (sortedEntries.length === 0) {
+    return [{ episodeNumber: 1, title: project.title, rawText: "", format: "storyworld-json" }];
+  }
+  return sortedEntries.map(([episodeNumber, scenes]) => {
+    const ordered = [...scenes].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+    const lines: string[] = [];
+    ordered.forEach((scene, index) => {
+      lines.push(`컷 ${index + 1}: ${scene.title}`);
+      if (scene.locationId) lines.push(`장소: ${scene.locationId}`);
+      if (scene.source?.timeCues?.length) lines.push(`시간: ${scene.source.timeCues.join(", ")}`);
+      if (scene.participantIds?.length) lines.push(`등장: ${scene.participantIds.map((id) => characterNameById.get(id) ?? id).join(", ")}`);
+      if (scene.setupIds?.length) lines.push(`복선: ${scene.setupIds.map((id) => setupLabelById.get(id) ?? id).join(", ")}`);
+      if (scene.payoffIds?.length) lines.push(`회수: ${scene.payoffIds.map((id) => setupLabelById.get(id) ?? id).join(", ")}`);
+      if (scene.motifIds?.length) lines.push(`[소품: ${scene.motifIds.map((id) => motifLabelById.get(id) ?? id).join(", ")}]`);
+      if (scene.description?.trim()) lines.push(scene.description.trim());
+      if (scene.source?.excerpt?.trim()) lines.push(scene.source.excerpt.trim());
+      lines.push("");
+    });
+    return {
+      episodeNumber,
+      title: ordered[0]?.title ? `${episodeNumber}화 · ${ordered[0].title}` : `${episodeNumber}화`,
+      rawText: lines.join("\n").trim(),
+      format: "storyworld-json",
+    };
+  });
+}
+
+function parseJsonEpisodeList(raw: unknown, fallbackTitle: string): readonly EpisodeSource[] | null {
+  if (isStoryworldLike(raw)) return parseEpisodeSourcesFromStoryworld(raw);
+  const candidateList = Array.isArray(raw) ? raw : (isRecord(raw) && Array.isArray(raw.episodes) ? raw.episodes : null);
+  if (!candidateList) return null;
+  const parsed: EpisodeSource[] = [];
+  candidateList.forEach((item, index) => {
+    if (!isRecord(item)) return;
+    const textValue = typeof item.rawText === "string"
+      ? item.rawText
+      : (typeof item.text === "string" ? item.text : (typeof item.content === "string" ? item.content : ""));
+    if (!textValue.trim()) return;
+    const epNum = typeof item.episodeNumber === "number" && Number.isFinite(item.episodeNumber) && item.episodeNumber > 0
+      ? Math.floor(item.episodeNumber)
+      : index + 1;
+    const title = typeof item.title === "string" && item.title.trim() ? item.title.trim() : `${fallbackTitle} ${epNum}화`;
+    parsed.push({ episodeNumber: epNum, title, rawText: textValue, format: "dialogue-json" });
+  });
+  return parsed.length > 0 ? parsed : null;
+}
+
+export function parseEpisodeSourcesFromText(rawText: string, fallbackTitle = "연재 원고"): readonly EpisodeSource[] {
+  const trimmed = rawText.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      const parsedJson = parseJsonEpisodeList(JSON.parse(trimmed), fallbackTitle);
+      if (parsedJson) return parsedJson;
+    } catch {
+      // JSON 형태가 아니면 일반 원고 텍스트로 계속 읽는다.
+    }
+  }
+  const episodes: { episodeNumber: number; title: string; buffer: string[] }[] = [];
+  let current: { episodeNumber: number; title: string; buffer: string[] } | null = null;
+  for (const line of trimmed.split(/\r?\n/u)) {
+    const clean = line.trim();
+    let matched: { num: number; title: string } | null = null;
+    for (const pattern of EPISODE_HEADING_PATTERNS) {
+      const match = pattern.exec(clean);
+      if (match) {
+        matched = { num: Number.parseInt(match[1] ?? "1", 10), title: (match[2] ?? "").trim() };
+        break;
+      }
+    }
+    if (matched) {
+      if (current) episodes.push(current);
+      current = { episodeNumber: matched.num, title: matched.title || `${matched.num}화`, buffer: [] };
+      continue;
+    }
+    if (!current) current = { episodeNumber: 1, title: `${fallbackTitle} 1화`, buffer: [] };
+    current.buffer.push(line);
+  }
+  if (current) episodes.push(current);
+  return episodes.map((episode) => ({
+    episodeNumber: episode.episodeNumber,
+    title: episode.title,
+    rawText: episode.buffer.join("\n").trim(),
+  }));
+}
+
+export function collectTimeCues(text: string): readonly string[] {
+  const found: { text: string; at: number }[] = [];
+  for (const pattern of TIME_CUE_PATTERNS) {
+    pattern.lastIndex = 0;
+    for (const match of text.matchAll(pattern)) {
+      found.push({ text: match[0].replace(/\s+/gu, " ").trim(), at: match.index ?? 0 });
+    }
+  }
+  found.sort((a, b) => a.at - b.at);
+  const unique: string[] = [];
+  for (const item of found) {
+    if (!unique.includes(item.text)) unique.push(item.text);
+    if (unique.length >= 8) break;
+  }
+  return unique;
+}
+
+function collectShotTags(line: string): readonly string[] {
+  return SHOT_TAG_PATTERNS.filter((entry) => {
+    entry.pattern.lastIndex = 0;
+    return entry.pattern.test(line);
+  }).map((entry) => entry.label);
+}
+
+function collectPropHints(line: string): readonly string[] {
+  const hints: string[] = [];
+  for (const match of line.matchAll(/\[소품\s*[:：]\s*([^\]]+)\]/gu)) {
+    hints.push(...(match[1] ?? "").split(/[,·/]/u).map((part) => part.trim()).filter(Boolean));
+  }
+  return hints;
+}
+
+function stripOuterQuotes(value: string): string {
+  return value.trim().replace(/^["“「『']+|[”」』"']+$/gu, "").trim();
+}
+
+export function extractEpisodeLines(episode: EpisodeSource): {
+  readonly lines: readonly ParsedEpisodeLine[];
+  readonly hasExplicitCutMarkers: boolean;
+} {
+  const parsed: ParsedEpisodeLine[] = [];
+  let cutNumber = 1;
+  let seenCut = false;
+  let hasExplicitCutMarkers = false;
+  let isFlashback = false;
+  const base = (lineIndex: number, rawText: string) => ({
+    episodeNumber: episode.episodeNumber,
+    episodeTitle: episode.title,
+    lineIndex,
+    cutNumber,
+    rawText,
+    isFlashback,
+  });
+
+  episode.rawText.split(/\r?\n/u).forEach((raw, lineIndex) => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      parsed.push({ ...base(lineIndex, raw), kind: "blank", text: "", propHints: [], shotTags: [] });
+      return;
+    }
+    if (FLASHBACK_PATTERN.test(trimmed)) isFlashback = true;
+    const shotTags = collectShotTags(trimmed);
+    const propHints = collectPropHints(trimmed);
+
+    const cutMatch = /^(?:\[\s*)?(?:컷|CUT|Cut|S#|씬|장면)\s*(\d{1,4})(?:\s*\])?(?:\s*[:\-–—.]?\s*(.*))?$/u.exec(trimmed);
+    if (cutMatch) {
+      hasExplicitCutMarkers = true;
+      cutNumber = Number.parseInt(cutMatch[1] ?? "1", 10);
+      seenCut = true;
+      const tail = (cutMatch[2] ?? "").trim();
+      if (/[[(（]\s*(?:현재|복귀)\s*[\])）]/u.test(trimmed)) isFlashback = false;
+      parsed.push({
+        ...base(lineIndex, raw),
+        kind: "header",
+        text: tail,
+        locationHint: tail ? tail.replace(/[[(（][^\])）]*[\])）]/gu, "").trim() : undefined,
+        propHints,
+        shotTags,
+      });
+      return;
+    }
+
+    const locationHeader = /^(?:장소|배경|INT\.|EXT\.)\s*[:：]?\s*(.+)$/iu.exec(trimmed);
+    if (locationHeader) {
+      parsed.push({ ...base(lineIndex, raw), kind: "header", text: trimmed, locationHint: (locationHeader[1] ?? "").trim(), propHints, shotTags });
+      return;
+    }
+    if (SILENCE_PATTERN.test(trimmed)) {
+      if (seenCut && !hasExplicitCutMarkers) cutNumber += 1;
+      parsed.push({ ...base(lineIndex, raw), kind: "silence", text: trimmed, propHints, shotTags });
+      return;
+    }
+    const colonDialogue = /^([가-힣A-Za-z][가-힣A-Za-z0-9\s]{0,14})\s*[:：]\s*(.+)$/u.exec(trimmed);
+    if (colonDialogue && !NON_SPEAKER_LABELS.has((colonDialogue[1] ?? "").trim().toLowerCase())) {
+      seenCut = true;
+      parsed.push({ ...base(lineIndex, raw), kind: "dialogue", text: stripOuterQuotes(colonDialogue[2] ?? ""), speakerName: (colonDialogue[1] ?? "").trim(), propHints, shotTags });
+      return;
+    }
+    const bracketDialogue = /^\[([가-힣A-Za-z][가-힣A-Za-z0-9\s]{0,12})\]\s*(.+)$/u.exec(trimmed);
+    if (bracketDialogue) {
+      const candidate = (bracketDialogue[1] ?? "").trim();
+      if (!NON_SPEAKER_LABELS.has(candidate.toLowerCase()) && !candidate.startsWith("소품")) {
+        seenCut = true;
+        parsed.push({ ...base(lineIndex, raw), kind: "dialogue", text: stripOuterQuotes(bracketDialogue[2] ?? ""), speakerName: candidate, propHints, shotTags });
+        return;
+      }
+    }
+    const quotedMatch = /["“「]([^"”」]{1,220})["”」]/u.exec(trimmed);
+    if (quotedMatch) {
+      const around = trimmed.replace(quotedMatch[0], " ").trim();
+      const speakerHint = /([가-힣]{2,4})(?:이|가|은|는)\s*(?:말했|물었|외쳤|속삭였|중얼거렸|대답했|소리쳤|웃으며|째려보며)/u.exec(around);
+      seenCut = true;
+      parsed.push({ ...base(lineIndex, raw), kind: "dialogue", text: (quotedMatch[1] ?? "").trim(), speakerName: speakerHint?.[1], propHints, shotTags });
+      return;
+    }
+    seenCut = true;
+    const kind = ACTION_PATTERN.test(trimmed) || shotTags.length > 0 ? "action" : "narration";
+    parsed.push({ ...base(lineIndex, raw), kind, text: trimmed, propHints, shotTags });
+  });
+
+  if (!hasExplicitCutMarkers) {
+    let blockCut = 1;
+    let inContent = false;
+    return {
+      lines: parsed.map((line) => {
+        if (line.kind === "blank") {
+          if (inContent) { blockCut += 1; inContent = false; }
+          return { ...line, cutNumber: blockCut };
+        }
+        inContent = true;
+        return { ...line, cutNumber: blockCut };
+      }),
+      hasExplicitCutMarkers: false,
+    };
+  }
+  return { lines: parsed, hasExplicitCutMarkers: true };
+}

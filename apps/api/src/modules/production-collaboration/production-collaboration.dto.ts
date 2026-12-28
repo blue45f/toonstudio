@@ -925,14 +925,9 @@ const UpsertTaskBatchCommandSchema = z.object({
   expectedTasks: z.array(ProductionTaskSchema).max(10_000).default([]),
   expectedAbsentTaskIds: z.array(IdentitySchema).max(200).optional(),
 }).strict();
-const UpsertEpisodeOperationsCommandSchema = z.object({
-  type: z.literal("upsert-episode-operations"),
-  episodeId: IdentitySchema,
-  expectedWorkflowRevision: RevisionNumberSchema.optional(),
-  episode: EpisodeCollaborationSchema.optional(),
-  episodePlan: EpisodePlanSchema.optional(),
-  tasks: z.array(ProductionTaskSchema).max(64).default([]),
-}).strict();
+const EpisodeOperationsPayloadSchema = z.object({ episodeId: IdentitySchema, expectedWorkflowRevision: RevisionNumberSchema.optional(), episode: EpisodeCollaborationSchema.optional(), episodePlan: EpisodePlanSchema.optional(), tasks: z.array(ProductionTaskSchema).max(64).default([]) }).strict();
+const UpsertEpisodeOperationsCommandSchema = EpisodeOperationsPayloadSchema.extend({ type: z.literal("upsert-episode-operations") }).strict();
+const BatchUpsertEpisodeOperationsCommandSchema = z.object({ type: z.literal("batch-upsert-episode-operations"), items: z.array(EpisodeOperationsPayloadSchema).min(1).max(52) }).strict();
 const UpsertOperationsRecordCommandSchema = z.object({
   type: z.literal("upsert-operations-record"),
   expectedNotificationPolicy: ProductionNotificationPolicySchema.nullable().optional(),
@@ -1082,6 +1077,7 @@ export const ProductionCommandSchema = z.discriminatedUnion("type", [
   UpsertTaskCommandSchema,
   UpsertTaskBatchCommandSchema,
   UpsertEpisodeOperationsCommandSchema,
+  BatchUpsertEpisodeOperationsCommandSchema,
   UpsertOperationsRecordCommandSchema,
   ApplyAutomationExecutionCommandSchema,
   ApplyScheduleScenarioCommandSchema,

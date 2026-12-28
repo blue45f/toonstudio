@@ -8,7 +8,9 @@ import { OrgWorldviewRepository } from "./org-worldview.repository";
 
 const url = process.env.TEST_DATABASE_URL;
 const schema = `creco_wv_${randomUUID().replaceAll("-", "")}`;
-const migration = (name: string): string => readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8").replaceAll("public.", `"${schema}".`);
+const migration = (name: string): string => readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8")
+  .replaceAll("public.", `"${schema}".`)
+  .replaceAll("search_path = public,", `search_path = "${schema}",`);
 
 /**
  * 조직 세계관 서버 계약을 실제 Postgres에서 확인한다.
@@ -32,6 +34,8 @@ describe.skipIf(!url)("org worldview server contract actual Postgres", () => {
       CREATE TABLE production_project(id text PRIMARY KEY);`);
     await pool.query(migration("0085_production_team_workspace.sql"));
     await pool.query(migration("0109_production_organization.sql"));
+    await pool.query(migration("0136_team_subscription_billing.sql"));
+    await pool.query(migration("0137_team_subscription_tier.sql"));
     await pool.query(migration("0140_org_worldview.sql"));
     repository = new OrgWorldviewRepository(pool);
     organizations = new OrganizationRepository(pool);

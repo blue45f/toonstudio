@@ -1,5 +1,5 @@
 import { Box, ChevronDown, PenTool, ShieldCheck, Compass } from "lucide-react";
-import { useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import {
   getUnifiedAiAuxSettings,
@@ -12,6 +12,12 @@ import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { cn } from "@/shared/lib/utils";
 
 import { Studio3dGenerationHttpClient } from "./studio-3d-generation-client";
+import {
+  consumeStudioAi3dSeedRequest,
+  getPendingStudioAi3dSeedRequest,
+  subscribeStudioAi3dSeedRequests,
+  type StudioAi3dSeedRequest,
+} from "./studio-ai-3d-seed-handoff";
 import { STUDIO_3D_PROVIDERS, studio3dProviderKey } from "./studio-3d-provider-options";
 import { aiStatusText } from "./studio-ai-status-i18n";
 import { StudioAi3dGenerationPanel } from "./StudioAi3dGenerationPanel";
@@ -35,6 +41,20 @@ export function StudioAdvancedAiTools({
 }: StudioAdvancedAiToolsProps) {
   const [active, setActive] = useState<"stroke" | "three-d">("stroke");
   const [expanded, setExpanded] = useState(false);
+  const [seedRequest, setSeedRequest] = useState<StudioAi3dSeedRequest | null>(null);
+
+  useEffect(() => {
+    const applySeed = (candidate: StudioAi3dSeedRequest | null) => {
+      if (!candidate) return;
+      const consumed = consumeStudioAi3dSeedRequest(candidate.id);
+      if (!consumed) return;
+      setSeedRequest(consumed);
+      setActive("three-d");
+      setExpanded(true);
+    };
+    applySeed(getPendingStudioAi3dSeedRequest());
+    return subscribeStudioAi3dSeedRequests((request) => applySeed(request));
+  }, []);
   const rawId = useId().replace(/:/gu, "");
   const tabId = (tab: "stroke" | "three-d") => `studio-advanced-ai-${rawId}-tab-${tab}`;
   const panelId = (tab: "stroke" | "three-d") => `studio-advanced-ai-${rawId}-panel-${tab}`;
@@ -172,6 +192,8 @@ export function StudioAdvancedAiTools({
                 key={JSON.stringify([userId, hasProviderKey])}
                 client={client}
                 availableProviders={availableProviders}
+                seedFile={seedRequest?.file ?? null}
+                seedRequestId={seedRequest?.id ?? null}
                 onInsertArtifact={onInsertGenerated3d ? (job, blob, placement) => { if (job.artifactRevision) return onInsertGenerated3d({ blob, revisionId: job.artifactRevision.id, placement }); } : undefined}
                 onSaveArtifact={onSaveGenerated3d ? (job, blob) => job.artifactRevision && onSaveGenerated3d(blob, job.artifactRevision.id) : undefined}
                 onOpenTextureEditor={onEditGenerated3dTexture ? (job, blob) => job.artifactRevision && onEditGenerated3dTexture(blob, job.artifactRevision.id) : undefined}

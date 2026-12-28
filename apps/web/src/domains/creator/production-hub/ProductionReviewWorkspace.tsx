@@ -1,7 +1,8 @@
 import "./production-hub-i18n";
 import { ProductionPinnedReviewLink } from "./ProductionPinnedReviewLink";
 import { BadgeCheck, CheckCircle2, Columns2, Eye, GitCompareArrows, Layers3, ScanLine, ShieldAlert, XCircle } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { describeCreatorRoleLensTransition, type PreservedDraftEntry, type RoleTransitionSummary } from "./production-role-transition-model";
 
 import {
@@ -94,6 +95,10 @@ export interface ProductionReviewWorkspaceProps {
   readonly onDismissRoleTransition?: () => void;
 }
 
+const LazyNovelReviewAssistPanel = lazyRetry(
+  () => import("./ProductionNovelReviewAssistPanel").then((module) => ({ default: module.ProductionNovelReviewAssistPanel })),
+  "ProductionNovelReviewAssistPanel",
+);
 const REVIEW_MODE: readonly { readonly id: ReviewMode; readonly label: string; readonly icon: typeof Eye }[] = [
   { id: "vertical", label: "세로 원고", icon: Eye },
   { id: "compare", label: "나란히 비교", icon: Columns2 },
@@ -340,6 +345,9 @@ function ProductionReviewWorkspaceForProject({
     ? reviewAssignments.find((candidate) => candidate.id === assignmentChoice.id) ?? null
     : preferredAssignment && canDecide(preferredAssignment.id) ? preferredAssignment : reviewAssignments[0] ?? preferredAssignment;
   const answerOwner = oppositeAnswerOwner(aggregate, roleLens);
+  const novelAssistSteps = (["proofread-polish", "continuity-check"] as const).filter((key) =>
+    Boolean(aggregate.workflowProfile?.steps.some((step) => step.key === key))
+    || aggregate.tasks.some((task) => task.scope.kind === "episode" && task.scope.id === selectedEpisodeId && task.processKey === key));
   const decisions = submission && policy ? decisionsForProductionSubmission(aggregate, submission, policy, at) : [];
   const evaluation = policy && submission ? plainSubmissionApproval(policy, decisions) : null;
   const submissionBlockers = submission ? productionSubmissionBlockingClarifications(aggregate, submission) : [];
@@ -671,6 +679,13 @@ function ProductionReviewWorkspaceForProject({
       <div className="border-b border-line p-4">
         <EpisodeStageHandoffSection aggregate={aggregate} episodeId={selectedEpisodeId} targetStage="review" />
       </div>
+      {novelAssistSteps.length > 0 ? (
+        <div className="border-b border-line p-4">
+          <Suspense fallback={null}>
+            <LazyNovelReviewAssistPanel episodeId={selectedEpisodeId || undefined} activeSteps={novelAssistSteps} />
+          </Suspense>
+        </div>
+      ) : null}
 
       {submission ? <ProductionSubmissionVisualReview aggregate={aggregate} submission={submission} /> : null}
 

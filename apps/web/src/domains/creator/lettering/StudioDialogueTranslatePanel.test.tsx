@@ -712,3 +712,15 @@ describe("StudioDialogueTranslatePanel 인물 카드 — 현지화 QA", () => {
     expect(screen.queryByText(/고정어 “고마워”/)).toBeNull();
   });
 });
+
+describe("StudioDialogueTranslatePanel 일괄 현지화 토글", () => {
+  it("상단 일괄 현지화 토글을 누르면 지연 로드된 일괄 현지화 화면이 열린다", async () => {
+    renderPanel({ onCommitPages: vi.fn(() => true) });
+    const toggle = screen.getByRole("button", { name: "일괄 현지화" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(await screen.findByText("원문 읽기 경로 (3단)")).toBeTruthy();
+  });
+});

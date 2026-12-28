@@ -65,8 +65,18 @@ function lowpassAlpha(dtS: number, cutoffHz: number): number {
   return 1 / (1 + tau / Math.max(1e-5, dtS));
 }
 
+function fastHypot2(dx: number, dy: number): number {
+  if (dx === 0 && dy === 0) return 0;
+  const s = dx * dx + dy * dy;
+  return s > 1e-300 && s < 1e300 ? Math.sqrt(s) : Math.hypot(dx, dy);
+}
+
 function centripetalDt(ax: number, ay: number, bx: number, by: number): number {
-  return Math.max(1e-4, Math.sqrt(Math.hypot(bx - ax, by - ay)));
+  const dx = bx - ax;
+  const dy = by - ay;
+  const dSq = dx * dx + dy * dy;
+  if (dSq <= 1e-16) return 1e-4;
+  return Math.max(1e-4, Math.sqrt(dSq < 1e300 ? Math.sqrt(dSq) : Math.hypot(dx, dy)));
 }
 
 function evalQuinticCentripetalInto(
@@ -145,18 +155,18 @@ export function filter1EuroCentripetalSplineTs(
       const inY = cy - py;
       const outX = nx - cx;
       const outY = ny - cy;
-      const lenIn = Math.hypot(inX, inY);
-      const lenOut = Math.hypot(outX, outY);
+      const lenIn = fastHypot2(inX, inY);
+      const lenOut = fastHypot2(outX, outY);
       if (lenIn < MIN_MACRO_ARM_PX || lenOut < MIN_MACRO_ARM_PX) continue;
       const cosVal = (inX * outX + inY * outY) / (lenIn * lenOut);
       if (cosVal <= config.cornerCosThreshold) {
         const cdx = nx - px;
         const cdy = ny - py;
-        const clen = Math.max(1e-6, Math.hypot(cdx, cdy));
-        const perp = (idx: number): number =>
-          Math.abs((inXytp[idx * 4]! - px) * cdy - (inXytp[idx * 4 + 1]! - py) * cdx) / clen;
-        const dCurr = perp(i);
-        if (dCurr >= perp(i - 1) && dCurr >= perp(i + 1) && corners[i - 1] === 0) {
+        const clen = Math.max(1e-6, fastHypot2(cdx, cdy));
+        const dPrev = Math.abs((inXytp[(i - 1) * 4]! - px) * cdy - (inXytp[(i - 1) * 4 + 1]! - py) * cdx) / clen;
+        const dCurr = Math.abs((cx - px) * cdy - (cy - py) * cdx) / clen;
+        const dNext = Math.abs((inXytp[(i + 1) * 4]! - px) * cdy - (inXytp[(i + 1) * 4 + 1]! - py) * cdx) / clen;
+        if (dCurr >= dPrev && dCurr >= dNext && corners[i - 1] === 0) {
           corners[i] = 1;
         }
       }
@@ -200,7 +210,7 @@ export function filter1EuroCentripetalSplineTs(
         const ad = lowpassAlpha(dtS, DERIVATIVE_CUTOFF_HZ);
         dvx += (ivx - dvx) * ad;
         dvy += (ivy - dvy) * ad;
-        const fc = config.minCutoffHz + config.beta * Math.hypot(dvx, dvy);
+        const fc = config.minCutoffHz + config.beta * fastHypot2(dvx, dvy);
         const ap = lowpassAlpha(dtS, fc);
         fx += (rx - fx) * ap;
         fy += (ry - fy) * ap;
@@ -233,7 +243,7 @@ export function filter1EuroCentripetalSplineTs(
         const ad = lowpassAlpha(dtS, DERIVATIVE_CUTOFF_HZ);
         bdvx += (ivx - bdvx) * ad;
         bdvy += (ivy - bdvy) * ad;
-        const fc = config.minCutoffHz + config.beta * Math.hypot(bdvx, bdvy);
+        const fc = config.minCutoffHz + config.beta * fastHypot2(bdvx, bdvy);
         const ap = lowpassAlpha(dtS, fc);
         bx += (rx - bx) * ap;
         by += (ry - by) * ap;
@@ -396,9 +406,12 @@ export function filter1EuroCentripetalSplineTs(
       const k1x = curvatures[(seg + 1) * 2]!;
       const k1y = curvatures[(seg + 1) * 2 + 1]!;
 
+      const maxErr = config.maxChordErrorPx;
+      const useSqErr = maxErr >= 0 && maxErr < 1e150 && (maxErr === 0 || maxErr > 1e-150);
+      const maxErrSq = useSqErr ? maxErr * maxErr : 0;
       let steps = 1;
       while (steps < MAX_SUBDIV_STEPS) {
-        let worst = 0;
+        let exceeded = false;
         for (let st = 0; st < steps; st += 1) {
           const ua = st / steps;
           const ub = (st + 1) / steps;
@@ -406,13 +419,14 @@ export function filter1EuroCentripetalSplineTs(
           evalQuinticCentripetalInto(q0x, q0y, q1x, q1y, m0x, m0y, m1x, m1y, k0x, k0y, k1x, k1y, dt, ua, ptScratch, 0);
           evalQuinticCentripetalInto(q0x, q0y, q1x, q1y, m0x, m0y, m1x, m1y, k0x, k0y, k1x, k1y, dt, ub, ptScratch, 2);
           evalQuinticCentripetalInto(q0x, q0y, q1x, q1y, m0x, m0y, m1x, m1y, k0x, k0y, k1x, k1y, dt, um, ptScratch, 4);
-          const err = Math.hypot(
-            ptScratch[4]! - 0.5 * (ptScratch[0]! + ptScratch[2]!),
-            ptScratch[5]! - 0.5 * (ptScratch[1]! + ptScratch[3]!),
-          );
-          if (err > worst) worst = err;
+          const ex = ptScratch[4]! - 0.5 * (ptScratch[0]! + ptScratch[2]!);
+          const ey = ptScratch[5]! - 0.5 * (ptScratch[1]! + ptScratch[3]!);
+          if (useSqErr ? !(ex * ex + ey * ey <= maxErrSq) : !(fastHypot2(ex, ey) <= maxErr)) {
+            exceeded = true;
+            break;
+          }
         }
-        if (worst <= config.maxChordErrorPx) break;
+        if (!exceeded) break;
         steps *= 2;
       }
 
@@ -476,9 +490,9 @@ export function discreteCurvatureVariationEnergy(xytp: Float64Array, count: numb
     const y1 = xytp[i * 4 + 1]!;
     const x2 = xytp[(i + 1) * 4]!;
     const y2 = xytp[(i + 1) * 4 + 1]!;
-    const a = Math.hypot(x1 - x0, y1 - y0);
-    const b = Math.hypot(x2 - x1, y2 - y1);
-    const c = Math.hypot(x2 - x0, y2 - y0);
+    const a = fastHypot2(x1 - x0, y1 - y0);
+    const b = fastHypot2(x2 - x1, y2 - y1);
+    const c = fastHypot2(x2 - x0, y2 - y0);
     if (a < 1e-5 || b < 1e-5 || c < 1e-5) continue;
     const cross = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
     const kappa = (2 * cross) / (a * b * c);
@@ -565,7 +579,7 @@ export function integrateNormalizedBrushDepositionSoA(
 
     const dx = x - state.lastX;
     const dy = y - state.lastY;
-    const ds = Math.hypot(dx, dy);
+    const ds = fastHypot2(dx, dy);
     const dt = Math.max(0, tMs - state.lastTMs);
     const mass = params.depositPerPx * ds + params.depositPerMs * dt;
 

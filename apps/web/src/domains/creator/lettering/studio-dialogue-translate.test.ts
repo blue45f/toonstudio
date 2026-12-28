@@ -133,6 +133,15 @@ describe("buildTranslationPrompt", () => {
     const { user } = buildTranslationPrompt(items, "일본어", "");
     expect(JSON.parse(user)).toEqual(items);
   });
+
+  it("sourceLocaleLabel을 넘기면 원문 언어 라벨로 프롬프트를 구성하고 생략 시 한국어가 기본이다", () => {
+    const defaultPrompt = buildTranslationPrompt([{ id: "a", text: "안녕" }], "영어", "");
+    expect(defaultPrompt.system).toContain("한국어에서 영어로");
+
+    const jaPrompt = buildTranslationPrompt([{ id: "a", text: "行くよ" }], "한국어", "", "일본어");
+    expect(jaPrompt.system).toContain("일본어 웹툰·만화 대사");
+    expect(jaPrompt.system).toContain("일본어에서 한국어로");
+  });
 });
 
 describe("parseTranslationResponse", () => {

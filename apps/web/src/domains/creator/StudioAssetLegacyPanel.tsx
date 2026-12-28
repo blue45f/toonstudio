@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 
 import { completeStudioAssetInsertion } from "./assets/asset-insertion-outcome";
 import { insertStudioAssetWithBundleCredit } from "./catalog/studio-bundle-source-credit";
@@ -70,6 +70,12 @@ export function StudioAssetLegacyPanel({
     onUseSharedAsset,
     toggleAssetFavorite,
   } = toolBelt.stableHandlers;
+
+  useEffect(() => {
+    void import("./assets/serial-reverse-asset-store")
+      .then((mod) => mod.loadSerialReverseAssetCache())
+      .catch(() => undefined);
+  }, []);
 
   return (
     <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.assetLibrary", "소재 서재를 여는 중...")} />}>

@@ -1,8 +1,8 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
+import { registerEditorSummaryNotice, useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
 import {
@@ -215,6 +215,9 @@ export function StudioOfflinePanel() {
           : device?.navigationFallback
             ? bt("저장된 스튜디오 · 로컬 작업 중", "Saved Studio · Working locally")
             : bt("스튜디오 연결 상태", "Studio connection status"));
+
+  const offlineSummaryTarget = editor && importantSummary && !modalStatusHost ? editor.summary : null;
+  useLayoutEffect(() => (offlineSummaryTarget ? registerEditorSummaryNotice(offlineSummaryTarget, "offline-panel") : undefined), [offlineSummaryTarget]);
 
   if (!shouldShowPanel && !editor) return null;
 

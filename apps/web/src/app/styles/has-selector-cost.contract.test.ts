@@ -100,7 +100,7 @@ function restylesEverything(css: string): string[] {
  * 이 화면을 거쳐 온 뒤에는 시트가 문서에 남아 다른 화면에도 비용이 든다.
  */
 const KNOWN_RESTYLES: Readonly<Record<string, number>> = {
-  "domains/creator/virtual-space/hud/space-hud.css": 7,
+  "domains/creator/virtual-space/hud/space-hud.css": 1,
   "domains/creator/virtual-space/hud/space-top-left-work-drawer.css": 1,
 };
 

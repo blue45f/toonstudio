@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
 import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext, type StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
@@ -488,6 +489,10 @@ describe("도우미의 표시한 구도 렌더", () => {
     expect(request.height).toBeGreaterThan(640);
     expect(request.width / request.height).toBeCloseTo(9 / 16, 2);
     expect(s.context.shotBatchRecoveryRef.current?.plan.shots.map(shot => shot.shotId)).toEqual(["portrait"]);
+    expect(s.context.shotBatchRecoveryRef.current?.plan.captureOwner.framingProfileId).toBe(STUDIO_STAGE_SHOT_FRAMING_PROFILE);
+    expect(s.context.setShotBatchProgress).toHaveBeenLastCalledWith(expect.objectContaining({
+      markedFraming: true, viewportAspectRatio: s.f.original.document.output.exportAspectRatio ?? null,
+    }));
     expect(s.context.shotBatchRecoveryRef.current?.plan.files.map(file => file.path)).toEqual(["shots/001/beauty.png"]);
     await expect(save(["wide"])).resolves.toBe("stopped");
     s.context.shotBatchAbortRef.current?.abort();

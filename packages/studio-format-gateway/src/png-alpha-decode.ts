@@ -85,11 +85,9 @@ function crc32IeeeJsFallback(data: Uint8Array, seedCrc = 0): number {
   return (~crc) >>> 0;
 }
 
-export async function createPngCodecWasmAcceleratorFromBytes(
-  wasmBytes: Uint8Array | ArrayBuffer,
-): Promise<PngCodecWasmAccelerator> {
-  const bytes = wasmBytes instanceof Uint8Array ? wasmBytes.slice().buffer : wasmBytes.slice(0);
-  const { instance } = await WebAssembly.instantiate(bytes, {});
+function buildPngCodecWasmAcceleratorFromInstance(
+  instance: WebAssembly.Instance,
+): PngCodecWasmAccelerator {
   const exp = instance.exports as Record<string, unknown>;
   const memory = exp.memory as WebAssembly.Memory;
   const ptrBits = Number((exp.wasm_pointer_width_bits as () => number)());
@@ -151,6 +149,43 @@ export async function createPngCodecWasmAcceleratorFromBytes(
   };
 }
 
+export async function createPngCodecWasmAcceleratorFromBytes(
+  wasmBytes: Uint8Array | ArrayBuffer,
+): Promise<PngCodecWasmAccelerator> {
+  const bytes = wasmBytes instanceof Uint8Array ? wasmBytes.slice().buffer : wasmBytes.slice(0);
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  return buildPngCodecWasmAcceleratorFromInstance(instance);
+}
+
+async function instantiatePngCodecWasmUrl(url: string): Promise<WebAssembly.Instance> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`PNG WASM HTTP ${response.status} (${url})`);
+  }
+  const contentType = response.headers?.get("content-type") ?? "";
+  const canStream =
+    typeof WebAssembly.instantiateStreaming === "function" &&
+    contentType.toLowerCase().includes("application/wasm");
+  if (canStream) {
+    const cloneForFallback = typeof response.clone === "function" ? response.clone() : null;
+    try {
+      const streamed = await WebAssembly.instantiateStreaming(Promise.resolve(response), {});
+      void cloneForFallback?.body?.cancel?.().catch(() => undefined);
+      return streamed.instance;
+    } catch (streamErr) {
+      if (cloneForFallback) {
+        const buffer = await cloneForFallback.arrayBuffer();
+        const { instance } = await WebAssembly.instantiate(buffer, {});
+        return instance;
+      }
+      throw streamErr;
+    }
+  }
+  const buffer = await response.arrayBuffer();
+  const { instance } = await WebAssembly.instantiate(buffer, {});
+  return instance;
+}
+
 export function warmPngCodecWasmAccelerator(
   urls: readonly string[] = [
     "/wasm/studio-wasm64-fast-kernels-memory64.wasm",
@@ -163,9 +198,8 @@ export function warmPngCodecWasmAccelerator(
       if (typeof fetch !== "function" || typeof WebAssembly === "undefined") return null;
       for (const url of urls) {
         try {
-          const resp = await fetch(url);
-          if (!resp.ok) continue;
-          const accel = await createPngCodecWasmAcceleratorFromBytes(new Uint8Array(await resp.arrayBuffer()));
+          const instance = await instantiatePngCodecWasmUrl(url);
+          const accel = buildPngCodecWasmAcceleratorFromInstance(instance);
           registeredPngCodecWasmAccelerator = accel;
           return accel;
         } catch {

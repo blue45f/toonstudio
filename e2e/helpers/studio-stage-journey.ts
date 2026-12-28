@@ -232,7 +232,7 @@ export async function checkStudioToolLayout(page: Page, info: TestInfo, step: st
   expect.soft(measured.filter(item => item.ratio < 4.5), step).toEqual([]);
 }
 
-function stageFrame(bytes: Buffer) {
+export function stageFrame(bytes: Buffer) {
   // 실제 브라우저 스크린샷을 한 번만 풀어 전체와 중앙을 같은 시점에 비교한다.
   const image = decodePng(bytes);
   function sample(center: boolean) {

@@ -111,26 +111,28 @@ function fbm2d(x: number, y: number, seed: number, octaves: number): number {
 }
 
 function cellularEdge2d(x: number, y: number, seed: number): { f1: number; f2: number } {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  let f1 = 99; let f2 = 99;
+  const ix = Math.floor(x), iy = Math.floor(y);
+  let f1Sq = 9801, f2Sq = 9801;
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
-      const cx = ix + dx + 0.12 + 0.76 * hash2d(ix + dx, iy + dy, seed);
-      const cy = iy + dy + 0.12 + 0.76 * hash2d(ix + dx, iy + dy, seed + 521);
-      const dist = Math.hypot(x - cx, y - cy);
-      if (dist < f1) { f2 = f1; f1 = dist; } else if (dist < f2) { f2 = dist; }
+      const cx = ix + dx + 0.12 + 0.76 * hash2d(ix + dx, iy + dy, seed) - x;
+      const cy = iy + dy + 0.12 + 0.76 * hash2d(ix + dx, iy + dy, seed + 521) - y;
+      const dSq = cx * cx + cy * cy;
+      if (dSq < f1Sq) { f2Sq = f1Sq; f1Sq = dSq; } else if (dSq < f2Sq) { f2Sq = dSq; }
     }
   }
-  return { f1, f2 };
+  return { f1: Math.sqrt(f1Sq), f2: Math.sqrt(f2Sq) };
 }
 
 function sdRoundedBox(px: number, py: number, hx: number, hy: number, r: number): number {
-  const qx = Math.abs(px) - hx + r;
-  const qy = Math.abs(py) - hy + r;
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+  const qx = Math.abs(px) - hx + r, qy = Math.abs(py) - hy + r;
+  const ax = qx > 0 ? qx : 0, ay = qy > 0 ? qy : 0;
+  return Math.sqrt(ax * ax + ay * ay) + Math.min(Math.max(qx, qy), 0) - r;
 }
 
+const GRAPHITE_COS = Math.cos((28 * Math.PI) / 180), GRAPHITE_SIN = Math.sin((28 * Math.PI) / 180);
+const CHARCOAL_COS = Math.cos((6 * Math.PI) / 180), CHARCOAL_SIN = Math.sin((6 * Math.PI) / 180);
+const MARKER_COS = Math.cos((34 * Math.PI) / 180), MARKER_SIN = Math.sin((34 * Math.PI) / 180);
 interface HogBristleHair { readonly cx: number; readonly cy: number; readonly radius: number; readonly load: number; }
 interface CrayonLobe { readonly cx: number; readonly cy: number; readonly rx: number; readonly ry: number; }
 interface CrayonCrumb { readonly cx: number; readonly cy: number; readonly r: number; readonly strength: number; }
@@ -178,12 +180,9 @@ function buildWaxCrayonCrumbs(seed: number): readonly CrayonCrumb[] {
 
 function evalGraphitePencil6b(nx: number, ny: number, seed: number): number {
   // 28° 비대칭 연필심 마모면(선단 첨예, 후단 완만 테이퍼) + 파쇄된 흑연 결정 립
-  const angle = (28 * Math.PI) / 180;
-  const c = Math.cos(angle); const s = Math.sin(angle);
-  const bx = nx * c + ny * s; const by = -nx * s + ny * c;
-  const sx = bx - 0.16; const sy = by + 0.05;
-  const taper = sx > 0 ? Math.max(0.32, 1 - 0.62 * sx) : 1 + 0.18 * Math.abs(sx);
-  const radial = Math.hypot(sx / (sx > 0 ? 0.66 : 0.88), sy / (0.46 * taper));
+  const bx = nx * GRAPHITE_COS + ny * GRAPHITE_SIN, by = -nx * GRAPHITE_SIN + ny * GRAPHITE_COS, sx = bx - 0.16, sy = by + 0.05;
+  const taper = sx > 0 ? Math.max(0.32, 1 - 0.62 * sx) : 1 + 0.18 * Math.abs(sx), rx = sx / (sx > 0 ? 0.66 : 0.88), ry = sy / (0.46 * taper);
+  const radial = Math.sqrt(rx * rx + ry * ry);
   const silhouette = 1 - smoothstep(0.84, 1.04, radial + (fbm2d(bx * 6.5 + 3.1, by * 7.2 - 1.4, seed, 3) - 0.5) * 0.18);
   if (silhouette <= 0.001) return 0;
   const bevelPressure = smoothstep(-0.85, 0.55, sx) * 0.52 + 0.48;
@@ -194,14 +193,16 @@ function evalGraphitePencil6b(nx: number, ny: number, seed: number): number {
 }
 
 function evalWaxCrayonBlock(nx: number, ny: number, seed: number, crumbs: readonly CrayonCrumb[]): number {
-  let minField = 99;
+  let minFieldSq = 9801;
   for (let i = 0; i < WAX_CRAYON_LOBES.length; i += 1) {
     const lobe = WAX_CRAYON_LOBES[i];
-    if (lobe) minField = Math.min(minField, Math.hypot((nx - lobe.cx) / lobe.rx, (ny - lobe.cy) / lobe.ry));
+    if (!lobe) continue;
+    const lx = (nx - lobe.cx) / lobe.rx, ly = (ny - lobe.cy) / lobe.ry, dSq = lx * lx + ly * ly;
+    if (dSq < minFieldSq) minFieldSq = dSq;
   }
   const theta = Math.atan2(ny, nx);
   const jagged = 0.07 * Math.cos(3 * theta + 0.4) + 0.05 * Math.sin(5 * theta - 0.8);
-  const blockMask = 1 - smoothstep(0.86, 1.03, minField + jagged + (fbm2d(nx * 5.2 + 7, ny * 5.2 - 2, seed, 3) - 0.5) * 0.28);
+  const blockMask = 1 - smoothstep(0.86, 1.03, Math.sqrt(minFieldSq) + jagged + (fbm2d(nx * 5.2 + 7, ny * 5.2 - 2, seed, 3) - 0.5) * 0.28);
   let waxValue = 0;
   if (blockMask > 0.001) {
     const clump = fbm2d(nx * 8.5 - 3, ny * 8.5 + 4, seed + 31, 3);
@@ -212,18 +213,16 @@ function evalWaxCrayonBlock(nx: number, ny: number, seed: number, crumbs: readon
   for (let i = 0; i < crumbs.length; i += 1) {
     const crumb = crumbs[i];
     if (!crumb) continue;
-    const dist = Math.hypot(nx - crumb.cx, ny - crumb.cy);
-    if (dist < crumb.r * 1.35) {
-      crumbVal = Math.max(crumbVal, (1 - smoothstep(crumb.r * 0.45, crumb.r * 1.15, dist)) * crumb.strength);
+    const dx = nx - crumb.cx, dy = ny - crumb.cy, limit = crumb.r * 1.35, dSq = dx * dx + dy * dy;
+    if (dSq < limit * limit) {
+      crumbVal = Math.max(crumbVal, (1 - smoothstep(crumb.r * 0.45, crumb.r * 1.15, Math.sqrt(dSq))) * crumb.strength);
     }
   }
   return clamp01(Math.max(waxValue, crumbVal));
 }
 
 function evalSquareCharcoal(nx: number, ny: number, seed: number): number {
-  const angle = (6 * Math.PI) / 180;
-  const c = Math.cos(angle); const s = Math.sin(angle);
-  const rx = nx * c + ny * s; const ry = -nx * s + ny * c;
+  const rx = nx * CHARCOAL_COS + ny * CHARCOAL_SIN; const ry = -nx * CHARCOAL_SIN + ny * CHARCOAL_COS;
   const chipNoise = (fbm2d(rx * 11, ry * 11, seed + 13, 3) - 0.5) * 0.1;
   const sd = Math.max(
     sdRoundedBox(rx, ry, 0.74, 0.64, 0.05),
@@ -239,7 +238,8 @@ function evalSquareCharcoal(nx: number, ny: number, seed: number): number {
 }
 
 function evalSoftPastelChalk(nx: number, ny: number, seed: number): number {
-  const outerHalo = 1 - smoothstep(0.58, 1.04, Math.hypot(nx / 0.84, ny / 0.76) + (fbm2d(nx * 4.5, ny * 4.5, seed, 2) - 0.5) * 0.18);
+  const ex = nx / 0.84, ey = ny / 0.76;
+  const outerHalo = 1 - smoothstep(0.58, 1.04, Math.sqrt(ex * ex + ey * ey) + (fbm2d(nx * 4.5, ny * 4.5, seed, 2) - 0.5) * 0.18);
   if (outerHalo <= 0.001) return 0;
   // 다공성 분필 입자 클러스터: 중첩 미세 분필 알갱이 군집 + 다공성 공기 기공(크랙 선 방지)
   const clusterField = fbm2d(nx * 6.8 + 2.3, ny * 6.8 - 1.9, seed + 17, 3);
@@ -253,15 +253,15 @@ function evalSoftPastelChalk(nx: number, ny: number, seed: number): number {
 function evalSableWatercolor(nx: number, ny: number, seed: number): number {
   const yNorm = clamp01((ny + 0.86) / 1.66);
   const bellyWidth = 0.12 + 0.66 * Math.sin(Math.pow(yNorm, 0.72) * Math.PI);
-  const rShape = Math.hypot((Math.abs(nx) / Math.max(0.06, bellyWidth)) * 0.88, Math.max(0, Math.abs(ny - 0.03) / 0.84 - 0.12) * 1.08);
-  const r = rShape + (fbm2d(nx * 5.5 + 1.2, ny * 5.5 - 2.7, seed, 3) - 0.5) * 0.11;
+  const sx = (Math.abs(nx) / Math.max(0.06, bellyWidth)) * 0.88, sy = Math.max(0, Math.abs(ny - 0.03) / 0.84 - 0.12) * 1.08;
+  const r = Math.sqrt(sx * sx + sy * sy) + (fbm2d(nx * 5.5 + 1.2, ny * 5.5 - 2.7, seed, 3) - 0.5) * 0.11;
   const waterHalo = 1 - smoothstep(0.66, 1.08, r);
   if (waterHalo <= 0.001) return 0;
   // 외곽 미세 모세관 경계(커피링) + 중앙 세이블 붓모 갈라짐
-  const capillaryBand = Math.exp(-Math.pow((r - 0.79) / 0.085, 2));
+  const capT = (r - 0.79) / 0.085, capillaryBand = Math.exp(-(capT * capT));
   const innerWash = 0.56 + 0.16 * (1 - smoothstep(0, 0.75, r));
   const hairRibbons = 0.5 + 0.5 * Math.cos(nx * 34 + fbm2d(nx * 6, ny * 8, seed + 61, 2) * 2.4);
-  const centerSplit = Math.exp(-Math.pow(nx / 0.11, 2)) * smoothstep(0.55, -0.55, ny);
+  const splitT = nx / 0.11, centerSplit = Math.exp(-(splitT * splitT)) * smoothstep(0.55, -0.55, ny);
   const splitCut = 1 - 0.42 * centerSplit * (1 - hairRibbons) - 0.14 * (1 - hairRibbons) * smoothstep(0.3, -0.7, ny);
   return clamp01(waterHalo * (innerWash + 0.34 * capillaryBand) * splitCut);
 }
@@ -271,10 +271,11 @@ function evalHogBristleOil(nx: number, ny: number, hairs: readonly HogBristleHai
   for (let i = 0; i < hairs.length; i += 1) {
     const h = hairs[i];
     if (!h) continue;
-    const d = Math.hypot(nx - h.cx, ny - h.cy);
-    if (d < h.radius * 1.45) {
+    const dx = nx - h.cx, dy = ny - h.cy, limit = h.radius * 1.45, dSq = dx * dx + dy * dy;
+    if (dSq < limit * limit) {
+      const d = Math.sqrt(dSq);
       maxBristle = Math.max(maxBristle, (1 - smoothstep(h.radius * 0.55, h.radius * 1.02, d)) * h.load);
-      bridgeSum += Math.max(0, 1 - d / (h.radius * 1.45)) * 0.05;
+      bridgeSum += Math.max(0, 1 - d / limit) * 0.05;
     }
   }
   return clamp01(Math.max(maxBristle, Math.min(0.1, bridgeSum)));
@@ -294,13 +295,12 @@ function evalGpenNibElastic(nx: number, ny: number, pressure: number): number {
     const slitHalf = (0.01 + 0.036 * p) * (0.35 + 0.65 * ((ny - slitStart) / (0.28 - slitStart)));
     ink *= 0.18 + 0.82 * smoothstep(slitHalf * 0.55, slitHalf * 1.25, Math.abs(nx));
   }
-  return clamp01(ink * (0.22 + 0.78 * smoothstep(0.055 * widthScale, 0.095 * widthScale, Math.hypot(nx, ny - 0.29))));
+  const holeDy = ny - 0.29, holeR = Math.sqrt(nx * nx + holeDy * holeDy);
+  return clamp01(ink * (0.22 + 0.78 * smoothstep(0.055 * widthScale, 0.095 * widthScale, holeR)));
 }
 
 function evalMarkerChiselFelt(nx: number, ny: number, seed: number): number {
-  const angle = (34 * Math.PI) / 180;
-  const c = Math.cos(angle); const s = Math.sin(angle);
-  const u = nx * c + ny * s; const v = -nx * s + ny * c;
+  const u = nx * MARKER_COS + ny * MARKER_SIN; const v = -nx * MARKER_SIN + ny * MARKER_COS;
   const skewedU = u + v * 0.22;
   const fiberTip = (Math.sin(v * 72 + seed) * 0.5 + 0.5) * 0.038;
   const fiberSide = (valueNoise2d(u * 38, v * 8, seed + 19) - 0.5) * 0.022;
@@ -389,8 +389,8 @@ export function computeTipMaskStats(data: Float32Array, size: number, bristleCou
       if (val > 0.05) { active += 1; cxSum += (((x + 0.5) / size) * 2 - 1) * val; cySum += ny * val; }
       asymDiff += Math.abs(val - (data[mRow + (size - 1 - x)] ?? 0));
       if (x + 1 < size && y + 1 < size) {
-        const gMag = Math.hypot((data[row + x + 1] ?? 0) - val, (data[row + size + x] ?? 0) - val);
-        if (gMag > 0.08) { edgeGrad += gMag; edgeCount += 1; }
+        const gx = (data[row + x + 1] ?? 0) - val, gy = (data[row + size + x] ?? 0) - val, gSq = gx * gx + gy * gy;
+        if (gSq > 0.0064) { edgeGrad += Math.sqrt(gSq); edgeCount += 1; }
       }
     }
   }

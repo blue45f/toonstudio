@@ -59,18 +59,18 @@ export function useCharacterRoleWardrobe(
     });
   }, [authority, hydrated, wardrobeState, setWardrobeState]);
 
-  return (look?: CharacterRoleLook): CharacterAuthoringSessionEdit | undefined => {
+  return (change?: CharacterRoleLook | { readonly layers: WardrobeState }): CharacterAuthoringSessionEdit | undefined => {
     const session = ref.current;
     if (!session || session.owner !== authority || typeof setWardrobeState !== "function") {
-      if (look) throw new Error("의상 편집기를 준비하고 있어요.");
+      if (change) throw new Error("의상 편집기를 준비하고 있어요.");
       return undefined;
     }
-    if (!look && !session.active) return undefined;
+    if (!change && !session.active) return undefined;
     const wasActive = session.active;
     const before: WardrobeState = session.beforeCompare ?? wardrobeState ?? {};
-    const after = look ? dress(before, look) : session.baseline;
+    const after = !change ? session.baseline : "layers" in change ? change.layers : dress(before, change);
     return {
-      apply() { session.active = Boolean(look); setWardrobeState(after); },
+      apply() { session.active = Boolean(change); setWardrobeState(after); },
       undo() { session.active = wasActive; setWardrobeState(before); },
     };
   };

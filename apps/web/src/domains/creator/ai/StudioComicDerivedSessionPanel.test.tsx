@@ -8,6 +8,7 @@ import { persistStudioComicDerivedDraft } from "./studio-comic-derived-draft";
 import { StudioDirectorDraftSync } from "./studio-director-draft-sync";
 import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { readDirectorDeviceDraft } from "./studio-director-device-draft";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 
 const source = createStudioAiComicDirectorSession({ id: "source", title: "첫 회차", storyText: "원문" });
 beforeEach(() => useApp.setState({ userId: null, sessionToken: null, authGeneration: 0 }));
@@ -88,4 +89,21 @@ it.each(["로그아웃 뒤 같은 계정", "토큰 갱신"])("%s도 이전 요�
   });
   await screen.findByRole("alert");
   expect(state.opened).not.toHaveBeenCalled();
+});
+
+it("마지막 컷으로 다음 회차 요약·상태·오프닝을 자동 채운다", () => {
+  const withScenes = createStudioAiComicDirectorSession({
+    id: "with-scenes",
+    title: "첫 회차",
+    storyText: "원문",
+    scenes: layoutScenarioPanels([], 800, 1_280, [
+      { summary: "문을 열자 바람이 불었다", imagePrompt: "어두운 문", dialogue: "민준: 누구세요?", continuity: { location: "구관 복도", time: "밤" } },
+    ]).panels,
+  });
+  render(<StudioComicDerivedSessionPanel session={withScenes} onCreate={vi.fn(async () => {})} />);
+  fireEvent.click(screen.getByRole("button", { name: "다음 회차 시작" }));
+  fireEvent.click(screen.getByRole("button", { name: "마지막 컷으로 요약 자동 채우기" }));
+  expect((screen.getByLabelText("이전 회차 요약") as HTMLTextAreaElement).value).toContain("문을 열자 바람이 불었다");
+  expect((screen.getByLabelText("마지막 장면의 상태") as HTMLTextAreaElement).value).toContain("구관 복도");
+  expect((screen.getByLabelText("다음 오프닝 제안") as HTMLTextAreaElement).value).toContain("구관 복도");
 });

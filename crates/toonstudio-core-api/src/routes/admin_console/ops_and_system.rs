@@ -70,11 +70,11 @@ pub(super) fn handle_get_config(
     ledger: &Mutex<AdminConsoleLedger>,
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
-    let body = run_ledger(state, ledger, true, |data| {
+    run_ledger(state, ledger, true, |data| {
         let _actor = require_admin_actor(state, data, ctx, AdminAccessTier::Staff)?;
-        Ok(serde_json::to_value(state.storage.get_app_config()).unwrap_or_else(|_| json!({})))
+        Ok(())
     })?;
-    Ok(json_no_store(200, &body))
+    Ok(json_no_store(200, &state.storage.get_app_config()))
 }
 
 pub(super) fn handle_set_config(
@@ -83,7 +83,7 @@ pub(super) fn handle_set_config(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
-    let body = run_ledger(state, ledger, false, |data| {
+    let cfg = run_ledger(state, ledger, false, |data| {
         let actor = require_admin_actor(state, data, ctx, AdminAccessTier::AdminMutation)?;
         let map = require_body_object(req)
             .map_err(|_| bad_request_with_error("설정 변경 본문은 객체여야 해요."))?;
@@ -140,9 +140,9 @@ pub(super) fn handle_set_config(
             Value::Object(applied),
             &now_iso,
         );
-        Ok(serde_json::to_value(cfg).unwrap_or_else(|_| json!({})))
+        Ok(cfg)
     })?;
-    Ok(json_no_store(201, &body))
+    Ok(json_no_store(201, &cfg))
 }
 
 pub(super) fn dashboard_value(
@@ -367,7 +367,7 @@ pub(super) fn handle_set_maintenance_mode(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
-    let body = run_ledger(state, ledger, false, |data| {
+    let cfg = run_ledger(state, ledger, false, |data| {
         let actor = require_admin_actor(state, data, ctx, AdminAccessTier::AdminMutation)?;
         let map = require_body_object(req)?;
         let enabled = require_command_bool(map.get("enabled"), "enabled")?;
@@ -396,9 +396,9 @@ pub(super) fn handle_set_maintenance_mode(
             json!({ "enabled": enabled, "message": message }),
             &now_iso,
         );
-        Ok(serde_json::to_value(cfg).unwrap_or_else(|_| json!({})))
+        Ok(cfg)
     })?;
-    Ok(json_no_store(201, &body))
+    Ok(json_no_store(201, &cfg))
 }
 
 pub(super) fn handle_revoke_all_sessions(

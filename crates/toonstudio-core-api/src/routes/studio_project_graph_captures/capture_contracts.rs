@@ -218,7 +218,9 @@ pub(super) fn parse_capture_base(
         );
     }
     if let Some(wc) = obj.get("writeContext") {
-        if !wc.is_object() {
+        if crate::pg_rw::studio_project_graph::capture_scoped_write::parse_write_context(wc)
+            .is_none()
+        {
             return Err(ApiError::bad_request("writeContext 형식이 올바르지 않아요."));
         }
         out.insert("writeContext".into(), wc.clone());

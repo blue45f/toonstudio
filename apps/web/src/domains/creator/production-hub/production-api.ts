@@ -135,6 +135,14 @@ export interface ProductionMutationResponse {
   readonly derived?: unknown;
 }
 
+export interface ProductionBatchEpisodeOperationsItem {
+  readonly episodeId: string;
+  readonly expectedWorkflowRevision?: number;
+  readonly episode?: EpisodeCollaboration;
+  readonly episodePlan?: EpisodePlan;
+  readonly tasks: readonly ProductionTask[];
+}
+
 export type ProductionClientCommand =
   | SubmitProductionTaskOutputClientCommand
   | ResubmitForReviewCommand
@@ -183,6 +191,10 @@ export type ProductionClientCommand =
       readonly episode?: EpisodeCollaboration;
       readonly episodePlan?: EpisodePlan;
       readonly tasks: readonly ProductionTask[];
+    }
+  | {
+      readonly type: "batch-upsert-episode-operations";
+      readonly items: readonly ProductionBatchEpisodeOperationsItem[];
     }
   | {
       readonly type: "upsert-change-request";

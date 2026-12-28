@@ -39,10 +39,6 @@ fn unavailable_503() -> ApiError {
     with_no_store_err(database_unavailable_503(PG17_DOMAIN))
 }
 
-fn to_json_value<T: serde::Serialize>(value: &T) -> Result<Value, ApiError> {
-    serde_json::to_value(value).map_err(|_| unavailable_503())
-}
-
 pub(super) fn to_pg_kind(kind: DocumentKind) -> pg_spp::ProjectDocKind {
     match kind {
         DocumentKind::StoryStructureMap => pg_spp::ProjectDocKind::StoryStructureMap,
@@ -147,16 +143,14 @@ fn dispatch_with_pool(
     match action {
         RouteAction::SharedProjects => {
             let items = pg_spp::list_shared_projects(pool, &actor_id).map_err(map_pg_rw_err)?;
-            let val = to_json_value(&items)?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &items))
         }
         RouteAction::GetAccess { project_id } => {
             let project_id = parse_project_id(project_id)?;
             let owner_id = resolve_owner_id(req, &actor_id)?;
             let view = pg_spp::get_project_access(pool, &actor_id, &project_id, Some(&owner_id))
                 .map_err(map_pg_rw_err)?;
-            let val = to_json_value(&view)?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &view))
         }
         RouteAction::GetDocument { project_id, kind } => {
             let project_id = parse_project_id(project_id)?;
@@ -169,8 +163,7 @@ fn dispatch_with_pool(
                 Some(&owner_id),
             )
             .map_err(map_pg_rw_err)?;
-            let val = to_json_value(&view)?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &view))
         }
         RouteAction::SaveDocument { project_id, kind } => {
             let project_id = parse_project_id(project_id)?;
@@ -224,16 +217,14 @@ fn dispatch_with_pool(
                 },
             )
             .map_err(map_pg_rw_err)?;
-            let val = to_json_value(&saved)?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &saved))
         }
         RouteAction::ListMembers { project_id } => {
             let project_id = parse_project_id(project_id)?;
             let owner_id = resolve_owner_id(req, &actor_id)?;
             let list = pg_spp::list_project_members(pool, &actor_id, &project_id, Some(&owner_id))
                 .map_err(map_pg_rw_err)?;
-            let val = to_json_value(&list)?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &list))
         }
         RouteAction::SaveMember {
             project_id,
@@ -250,8 +241,7 @@ fn dispatch_with_pool(
                 pg_spp::SaveProjectMemberInput { role, expires_at },
             )
             .map_err(map_pg_rw_err)?;
-            let val = to_json_value(&saved)?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &saved))
         }
         RouteAction::RevokeMember {
             project_id,
@@ -261,8 +251,7 @@ fn dispatch_with_pool(
             let member_id = parse_user_id(member_id, "멤버")?;
             let revoked = pg_spp::revoke_project_member(pool, &actor_id, &project_id, &member_id)
                 .map_err(map_pg_rw_err)?;
-            let val = to_json_value(&revoked)?;
-            Ok(private_no_store_json(200, &val))
+            Ok(private_no_store_json(200, &revoked))
         }
         RouteAction::RespondMemberInvite { project_id } => {
             let project_id = parse_project_id(project_id)?;
@@ -276,8 +265,7 @@ fn dispatch_with_pool(
                 accept,
             )
             .map_err(map_pg_rw_err)?;
-            let val = to_json_value(&updated)?;
-            Ok(private_no_store_json(201, &val))
+            Ok(private_no_store_json(201, &updated))
         }
     }
 }

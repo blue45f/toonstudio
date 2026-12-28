@@ -270,7 +270,12 @@ pub fn handle_with_state(
 ) -> Result<Option<HttpResponse>, ApiError> {
     let Some(route) = parse_creator_support_route(&req.path) else { return Ok(None); };
     if !matches_method(&req.method, &route) { return Ok(None); }
-    if !state.uses_pg17_direct("creator-support") { return handle(req, ctx, state); }
+    if !state.uses_pg17_direct("creator-support") {
+        if state.config.is_pg17_domain_enabled("creator-support") {
+            return Err(database_unavailable_503("creator-support"));
+        }
+        return handle(req, ctx, state);
+    }
     let Some(pool) = state.pg_rw.as_deref() else { return Err(database_unavailable_503("creator-support")); };
     dispatch_pg17(route, req, ctx, pool).map(Some)
 }
@@ -474,5 +479,12 @@ mod tests {
         assert_eq!((err.status, err.body["code"].as_str(), err.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some("creator-support")));
         let serialized = err.body.to_string();
         assert!(!serialized.contains("topS3cr3tPw") && !serialized.contains("postgres://"));
+
+        let mut pg_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("creator-support".into());
+        let no_pool_state = CoreState::with_storage(pg_cfg, Arc::new(InMemoryStorage::new()), "pg17-direct");
+        let missing = handle_with_state(&make_req(HttpMethod::Get, "/api/creator-support/projects", json!({})), &ctx_for(None), &no_pool_state)
+            .err().expect("must fail closed 503 when pg_rw absent");
+        assert_eq!((missing.status, missing.body["code"].as_str(), missing.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some("creator-support")));
     }
 }

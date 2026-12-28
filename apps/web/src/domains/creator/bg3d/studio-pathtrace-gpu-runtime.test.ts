@@ -292,6 +292,66 @@ describe("버퍼/파이프라인 계약", () => {
     expect(state.buffers[state.buffers.length - 1].destroyed).toBe(true);
     runtime.dispose();
   });
+
+  it("readback 은 정렬 패딩을 제외하고 floatCount 만큼만 복사해 slice 0회 및 unmap 오염을 견딘다", async () => {
+    const { gpu, state } = createFakeGpu();
+    const runtime = await acquireStudioPathtraceGpuRuntime({ gpu });
+    if (!runtime) throw new Error("runtime");
+    const mapped = new ArrayBuffer(256);
+    new Float32Array(mapped).set([1.5, 2.5, 3.5, 99, 100]);
+    const origCreateBuffer = runtime.device.createBuffer.bind(runtime.device);
+    const staging = {
+      size: 256,
+      usage: 0x0009,
+      destroyed: false,
+      destroy() {
+        staging.destroyed = true;
+      },
+      mapAsync: () => Promise.resolve(),
+      getMappedRange: () => mapped,
+      unmap: () => {
+        new Float32Array(mapped).fill(Number.NaN);
+      },
+    };
+    const createSpy = vi
+      .spyOn(runtime.device, "createBuffer")
+      .mockImplementationOnce((descriptor) => origCreateBuffer(descriptor))
+      .mockImplementationOnce(() => staging as unknown as GPUBuffer);
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+    try {
+      const source = runtime.createAccumBuffer(12, "accum");
+      const result = await runtime.readbackFloats(source, 3);
+      expect(sliceSpy).not.toHaveBeenCalled();
+      expect(result.length).toBe(3);
+      expect(result.byteOffset).toBe(0);
+      expect(result.buffer.byteLength).toBe(12);
+      expect(result.buffer).not.toBe(mapped);
+      expect(Array.from(result)).toEqual([1.5, 2.5, 3.5]);
+      expect(staging.destroyed).toBe(true);
+      expect(state.submits).toBe(1);
+    } finally {
+      sliceSpy.mockRestore();
+      createSpy.mockRestore();
+      runtime.dispose();
+    }
+  });
+
+  it("readback 은 floatCount=0 이어도 0바이트 독립 Float32Array 를 돌려준다", async () => {
+    const { gpu } = createFakeGpu();
+    const runtime = await acquireStudioPathtraceGpuRuntime({ gpu });
+    if (!runtime) throw new Error("runtime");
+    const source = runtime.createAccumBuffer(16, "accum");
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+    try {
+      const result = await runtime.readbackFloats(source, 0);
+      expect(sliceSpy).not.toHaveBeenCalled();
+      expect(result.length).toBe(0);
+      expect(result.buffer.byteLength).toBe(0);
+    } finally {
+      sliceSpy.mockRestore();
+      runtime.dispose();
+    }
+  });
 });
 
 describe("누적 버퍼 크기 계산", () => {

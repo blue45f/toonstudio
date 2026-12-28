@@ -42,7 +42,7 @@ interface Props {
   readonly compact: boolean;
   readonly busy: boolean;
   readonly disabled: boolean;
-  readonly framing: StageActorFraming | undefined;
+  readonly readFraming: () => StageActorFraming | undefined;
   readonly selectRef: RefObject<HTMLSelectElement | null>;
   readonly onChange: (ratio: number | null) => void;
   readonly onApplied: (framing?: StageActorFraming) => void;
@@ -50,7 +50,7 @@ interface Props {
 
 /** 삽입 비율을 바꿔도 수동으로 조절한 구도는 건드리지 않는다. 요청할 때만 현재 자세를 다시 측정한다. */
 export function StudioBg3dAssistantCrop({
-  h, selection, destinationCut, compact, busy, disabled, framing, selectRef, onChange, onApplied,
+  h, selection, destinationCut, compact, busy, disabled, readFraming, selectRef, onChange, onApplied,
 }: Props) {
   const bt = useBilingual("StudioBg3dAssistantFinishStep");
   const aspectRatio = h.ltExportAspectRatio ?? null;
@@ -68,6 +68,7 @@ export function StudioBg3dAssistantCrop({
       : aspectPresetId.replace("-", ":"))
     : null;
 
+  const framing = readFraming();
   const pending = framing && framing.aspectRatio !== aspectRatio ? framing : null;
   const readSubjects = (last: StageActorFraming) => {
     const subjects = resolveStageCast(h, selection);
@@ -99,30 +100,31 @@ export function StudioBg3dAssistantCrop({
       return;
     }
     const subjects = actors.length === 1 ? resolveStageCast(h) : null;
+    const current = readFraming();
+    const anchor = current?.actorKeys.length === 1 && current.actorKeys[0] === actors[0]?.key && current.aspectRatio === aspectRatio
+      ? current.anchor : undefined;
     const shot = subjects?.pair.length === 1 && subjects.pair[0]?.key === actors[0]?.key
-      ? resolveStageCameraShot(h, subjects, "figure") : null;
+      ? resolveStageCameraShot(h, subjects, "figure", anchor) : null;
     const camera = shot ? shot.camera : fitStageCast(h, actors);
     if (!camera || h.updateCameraLens(current => ({ ...current, ...camera })) === false) {
       setNotice({ framing, text: unavailable });
       return;
     }
-    const review = shot && readPortraitReview(shot, h.readLocationAlignment);
-    if (review) {
-      onApplied({ choice: "figure", actorKeys: actors.map(actor => actor.key), aspectRatio, review });
-      setNotice(null);
-    } else {
-      onApplied();
-      setNotice({ text: bt("지금 보이는 인물을 전신으로 담았어요.", "Framed the full cast in view.") });
-    }
+    const next: StageActorFraming | undefined = shot ? {
+      choice: "figure", actorKeys: actors.map(actor => actor.key), aspectRatio,
+      anchor, view: shot.camera, review: readPortraitReview(shot, h.readLocationAlignment),
+    } : undefined;
+    onApplied(next);
+    setNotice(next?.review ? null : { framing: next, text: bt("지금 보이는 인물을 전신으로 담았어요.", "Framed the full cast in view.") });
   };
   const refit = () => {
-    if (!pending || disabled || busy || h.isTransforming || !h.updateCameraLens) return;
+    if (!pending || disabled || busy || h.isTransforming || !h.updateCameraLens || readFraming() !== pending) return;
     const live = readSubjects(pending);
     if (!live || live.pair.some(actor => actor.status !== "ready")) {
       setNotice({ framing: pending, text: live ? unavailable : changed });
       return;
     }
-    const shot = resolveStageCameraShot(h, live, pending.choice, pending.portrait?.anchor);
+    const shot = resolveStageCameraShot(h, live, pending.choice, pending.anchor);
     if (!shot) {
       setNotice({ framing: pending, text: bt("인물이 보이도록 배치를 확인하고 다시 시도해 주세요.", "Check that the actors are visible and try again.") });
       return;
@@ -132,8 +134,7 @@ export function StudioBg3dAssistantCrop({
       return;
     }
     const next = {
-      ...pending, aspectRatio, review: readPortraitReview(shot, h.readLocationAlignment),
-      ...(pending.portrait && { portrait: { ...pending.portrait, view: shot.camera } }),
+      ...pending, aspectRatio, view: shot.camera, review: readPortraitReview(shot, h.readLocationAlignment),
     };
     onApplied(next);
     setNotice({ framing: next, text: shot.usedFullBodyFallback

@@ -55,14 +55,19 @@ export function attachStudioBg3dEditorTemplateSwitchHost(h: StudioBg3dEditorTemp
     if (!template) return false;
 
     const live = physicsRuntimeSourceRef.current;
+    let adjustedName = "";
     const switchPlan = planStudioBg3dCatalogTemplateSwitch({
       primitives: live.primitives,
       customModels: live.customModels,
       document: live.document,
       sources: h,
+      onAdjustedSetting: name => { adjustedName = name; },
     });
     if (!switchPlan) {
-      setError(translateBilingualPair("StudioBg3dTemplateSwitch",
+      setError(adjustedName ? translateBilingualPair("StudioBg3dTemplateSwitch",
+        "‘{name}’의 위치나 방향, 크기가 바뀌어 교체를 멈췄어요. 방금 바꿨다면 ‘장면 실행 취소’ 후 다시 고르세요. 또는 ‘배치·포즈’에서 이 배경만 선택해 삭제하세요.",
+        "You moved, rotated or resized “{name}”, so we kept it. If that was your last edit, choose “Undo scene edit” and try again. You can also select and delete just this background in Arrange & pose.")
+        .replace("{name}", () => adjustedName) : translateBilingualPair("StudioBg3dTemplateSwitch",
         "배경을 교체하지 않았어요. 배경 수와 잠금, 연결된 외부 오브젝트와 저장한 구도를 확인해 주세요.",
         "The background was kept. Check for multiple backgrounds, locks, linked objects or saved views."));
       return false;

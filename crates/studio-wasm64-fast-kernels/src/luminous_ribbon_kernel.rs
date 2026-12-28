@@ -73,10 +73,13 @@ pub const LUMINOUS_ROUND_SIN_24: [f32; LUMINOUS_ROUND_STEPS] = [
     -0.258_819_04,
 ];
 
-#[inline(always)]
 fn round_nearest_ties_to_pos(v: f32) -> f32 {
     if !v.is_finite() {
         return 0.0;
+    }
+    // Finite f32 with |v| >= 2^23 is already an exact integer; avoids i64 saturation/wrap.
+    if v >= 8_388_608.0 || v <= -8_388_608.0 {
+        return v;
     }
     let truncated = v as i64;
     let frac = v - truncated as f32;
@@ -311,5 +314,44 @@ mod tests {
         for vi in 0..4 {
             assert!((out[8 + vi * 2 + 1] - 300_000.0).abs() <= 2.0);
         }
+    }
+
+    #[test]
+    fn round_and_quantize_handle_large_and_non_finite_values_without_wrap() {
+        assert_eq!(round_nearest_ties_to_pos(1e15), 1e15);
+        assert_eq!(round_nearest_ties_to_pos(-1e15), -1e15);
+        assert_eq!(round_nearest_ties_to_pos(8_388_608.0), 8_388_608.0);
+        assert_eq!(round_nearest_ties_to_pos(-8_388_608.0), -8_388_608.0);
+        assert_eq!(round_nearest_ties_to_pos(8_388_607.5), 8_388_608.0);
+        assert_eq!(round_nearest_ties_to_pos(-8_388_607.5), -8_388_607.0);
+        assert_eq!(round_nearest_ties_to_pos(0.5), 1.0);
+        assert_eq!(round_nearest_ties_to_pos(-0.5), 0.0);
+        assert_eq!(round_nearest_ties_to_pos(f32::NAN), 0.0);
+        assert_eq!(round_nearest_ties_to_pos(f32::INFINITY), 0.0);
+        assert_eq!(round_nearest_ties_to_pos(f32::NEG_INFINITY), 0.0);
+
+        let pos_big = quantize_luminous_f32(1e15);
+        assert!(pos_big.is_finite() && pos_big > 0.0);
+        assert!((pos_big - 1e15).abs() <= 1e15 * 1e-6);
+
+        let neg_big = quantize_luminous_f32(-1e15);
+        assert!(neg_big.is_finite() && neg_big < 0.0);
+        assert!((neg_big + 1e15).abs() <= 1e15 * 1e-6);
+
+        assert_eq!(quantize_luminous_f32(8_388_608.0), 8_388_608.0);
+        assert_eq!(quantize_luminous_f32(-8_388_608.0), -8_388_608.0);
+        // `8_388_607.5 * 10_000.0` rounds in f32 (ULP 8192) to `83_886_071_808.0`, so `/ 10_000.0` yields `±8_388_607.0`.
+        assert_eq!(quantize_luminous_f32(8_388_607.5), 8_388_607.0);
+        assert_eq!(quantize_luminous_f32(-8_388_607.5), -8_388_607.0);
+        assert_eq!(quantize_luminous_f32(0.5), 0.5);
+        assert_eq!(quantize_luminous_f32(-0.5), -0.5);
+        assert_eq!(quantize_luminous_f32(f32::NAN), 0.0);
+        assert_eq!(quantize_luminous_f32(f32::INFINITY), 0.0);
+        assert_eq!(quantize_luminous_f32(f32::NEG_INFINITY), 0.0);
+        assert_eq!(quantize_luminous_f32(-0.0).to_bits(), 0.0_f32.to_bits());
+        assert_eq!(
+            quantize_luminous_f32(-0.000_01).to_bits(),
+            0.0_f32.to_bits()
+        );
     }
 }

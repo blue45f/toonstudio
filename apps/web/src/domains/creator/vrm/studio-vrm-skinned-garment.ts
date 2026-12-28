@@ -1,13 +1,10 @@
 import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import * as THREE from "three";
+import { inspectGarmentTopology } from "./studio-vrm-garment-topology";
 import { buildGarmentDetail } from "./studio-vrm-garment-detail-geometry";
 import { buildStudioVrmBlazerGeometry, shapeStudioVrmBlazerSleeveCap } from "./studio-vrm-blazer-geometry";
 
-import type {
-  GarmentPart,
-  GarmentShape,
-  WardrobeBone,
-} from "./studio-vrm-wardrobe";
+import type { GarmentPart, GarmentShape, WardrobeBone } from "./studio-vrm-wardrobe";
 
 export const STUDIO_VRM_SKINNED_GARMENT_VERSION = 1 as const;
 export const STUDIO_VRM_SKINNED_GARMENT_VERTEX_BUDGET = 60_000;
@@ -866,15 +863,17 @@ function appendContinuousLimb(
   const shoulder = new THREE.Vector3(0, -upperHalf, 0).applyMatrix4(upperTransform);
   const upperEnd = new THREE.Vector3(0, upperHalf, 0).applyMatrix4(upperTransform);
   const lowerStart = new THREE.Vector3(0, -lowerHalf, 0).applyMatrix4(lowerTransform);
-  const elbow = torso ? upperEnd.add(lowerStart).multiplyScalar(0.5)
+  // 몸판과 연결된 셔츠도 별도 겉옷과 같은 팔 관절에 소매 단면을 맞춘다.
+  const fitted = !torso || upperPart.skinMode === "set-in-sleeve";
+  const elbow = !fitted ? upperEnd.add(lowerStart).multiplyScalar(0.5)
     : lowerBone.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInverse);
   const wrist = new THREE.Vector3(0, lowerHalf, 0).applyMatrix4(lowerTransform);
   if (![shoulder, elbow, wrist].every((point) => valuesAreFinite(point.toArray()))) return null;
   if (shoulder.distanceToSquared(elbow) <= GEOMETRY_EPSILON
     || elbow.distanceToSquared(wrist) <= GEOMETRY_EPSILON) return null;
 
-  const upperRadialScale = radialScale(upperPart, torso ? undefined : upperTransform);
-  const lowerRadialScale = radialScale(lowerPart, torso ? undefined : lowerTransform);
+  const upperRadialScale = radialScale(upperPart, fitted ? upperTransform : undefined);
+  const lowerRadialScale = radialScale(lowerPart, fitted ? lowerTransform : undefined);
   const radii = [
     upperPart.shape.rBottom * upperRadialScale,
     (upperPart.shape.rTop * upperRadialScale + lowerPart.shape.rBottom * lowerRadialScale) / 2,
@@ -884,8 +883,8 @@ function appendContinuousLimb(
 
   const upperRange = upperPart.skinJointRange;
   const lowerRange = lowerPart.skinJointRange;
-  const start = !torso && upperRange ? (-upperHalf - upperRange[0]) / (upperRange[1] - upperRange[0]) : 0;
-  const end = !torso && lowerRange ? (lowerHalf - lowerRange[0]) / (lowerRange[1] - lowerRange[0]) : 1;
+  const start = fitted && upperRange ? (-upperHalf - upperRange[0]) / (upperRange[1] - upperRange[0]) : 0;
+  const end = fitted && lowerRange ? (lowerHalf - lowerRange[0]) / (lowerRange[1] - lowerRange[0]) : 1;
   const centers: THREE.Vector3[] = [];
   const ringRadii: number[] = [];
   const ringInfluences: StudioVrmGarmentSkinInfluence[][] = [];
@@ -894,7 +893,7 @@ function appendContinuousLimb(
     const t = step / UPPER_SLEEVE_AXIAL_STEPS;
     centers.push(shoulder.clone().lerp(elbow, t));
     const cut = THREE.MathUtils.lerp(radii[0]!, upperPart.shape.rTop * upperRadialScale, t);
-    ringRadii.push(THREE.MathUtils.lerp(torso ? radii[0]! : cut, radii[1]!, torso ? t : smoothstep(0.6, 1, t)));
+    ringRadii.push(THREE.MathUtils.lerp(fitted ? cut : radii[0]!, radii[1]!, fitted ? smoothstep(0.6, 1, t) : t));
     ringInfluences.push(jointInfluences(upperBoneName, lowerBoneName, THREE.MathUtils.lerp(start, 1, t)));
   }
   const opposite = upperPart.skinMode === "set-in-sleeve"
@@ -912,10 +911,59 @@ function appendContinuousLimb(
     const t = step / UPPER_SLEEVE_AXIAL_STEPS;
     centers.push(elbow.clone().lerp(wrist, t));
     const cut = THREE.MathUtils.lerp(lowerPart.shape.rBottom * lowerRadialScale, radii[2]!, t);
-    ringRadii.push(THREE.MathUtils.lerp(radii[1]!, torso ? radii[2]! : cut, torso ? t : smoothstep(0, 0.4, t)));
+    ringRadii.push(THREE.MathUtils.lerp(radii[1]!, fitted ? cut : radii[2]!, fitted ? smoothstep(0, 0.4, t) : t));
     ringInfluences.push(jointInfluences(upperBoneName, lowerBoneName, 1 + end * t));
   }
 
+  return appendLimbRings(assembly, boneIndices, {
+    centers, ringRadii, ringInfluences, upperBoneName, upperMaterialIndex, lowerMaterialIndex, torso, shoulder,
+  });
+}
+
+/** 반팔은 위팔 기장만큼만 재단한다. 소매산의 중심선과 가슴에 붙는 비율은 긴 소매와 같다. */
+function appendShortSleeve(
+  assembly: GeometryAssembly, part: GarmentPart, upperMaterialIndex: number,
+  bones: ReadonlyMap<StudioVrmGarmentSkinBone, THREE.Bone>,
+  boneIndices: ReadonlyMap<StudioVrmGarmentSkinBone, number>, rootInverse: THREE.Matrix4,
+): SleeveTopologyRange | null {
+  const upperBoneName = part.bone;
+  const range = part.skinJointRange;
+  const arm = bones.get(upperBoneName);
+  const other = bones.get(upperBoneName === "leftUpperArm" ? "rightUpperArm" : "leftUpperArm");
+  if (!arm || !other || !range || part.shape.kind !== "cylinder") return null;
+  const transform = partRootTransform(part, arm, rootInverse);
+  if (!matrixIsFiniteAndInvertible(transform)) return null;
+  const joint = arm.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInverse);
+  const opposite = other.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInverse);
+  const elbow = new THREE.Vector3(0, range[1], 0).applyMatrix4(transform);
+  const scale = radialScale(part, transform);
+  const reach = (part.shape.h / 2 - range[0]) / (range[1] - range[0]);
+  if (!(reach > 0 && reach < 1)) return null;
+  // 긴팔과 어깨 단면을 정확히 공유하고 마지막 링만 반팔 기장에 놓는다.
+  const { rBottom, rTop } = part.shape;
+  const distances: number[] = [];
+  for (let i = 0; i / UPPER_SLEEVE_AXIAL_STEPS < reach - 1e-5; i++) distances.push(i / UPPER_SLEEVE_AXIAL_STEPS);
+  distances.push(reach);
+  const centers = distances.map(() => new THREE.Vector3());
+  const ringRadii = distances.map(t => scale * THREE.MathUtils.lerp(rBottom, rTop, t / reach));
+  const chest = bones.has("chest") ? "chest" : "spine";
+  const weights = shapeStudioVrmBlazerSleeveCap(centers, ringRadii, joint, opposite, elbow, distances);
+  const ringInfluences = weights.map((weight): StudioVrmGarmentSkinInfluence[] =>
+    weight > 0 ? [{ bone: upperBoneName, weight: 1 - weight }, { bone: chest, weight }]
+      : [{ bone: upperBoneName, weight: 1 }]);
+  return appendLimbRings(assembly, boneIndices, {
+    centers, ringRadii, ringInfluences, upperBoneName, upperMaterialIndex, torso: null, shoulder: joint,
+  });
+}
+
+function appendLimbRings(
+  assembly: GeometryAssembly, boneIndices: ReadonlyMap<StudioVrmGarmentSkinBone, number>,
+  { centers, ringRadii, ringInfluences, upperBoneName, upperMaterialIndex, lowerMaterialIndex, torso, shoulder }: {
+    centers: THREE.Vector3[]; ringRadii: number[]; ringInfluences: StudioVrmGarmentSkinInfluence[][];
+    upperBoneName: StudioVrmGarmentSkinBone; upperMaterialIndex: number; lowerMaterialIndex?: number;
+    torso: VertexRange | null; shoulder: THREE.Vector3;
+  },
+): SleeveTopologyRange | null {
   const tangents = centers.map((center, index) => {
     const previous = centers[Math.max(0, index - 1)]!;
     const next = centers[Math.min(centers.length - 1, index + 1)]!;
@@ -975,8 +1023,9 @@ function appendContinuousLimb(
   }
   // 관절의 정점 인덱스는 양쪽 재질이 함께 쓴다. 색과 무늬를 바꿔도 틈이 생기지 않는다.
   for (const materialIndex of [upperMaterialIndex, lowerMaterialIndex]) {
+    if (materialIndex === undefined) continue;
     const from = materialIndex === upperMaterialIndex ? 0 : UPPER_SLEEVE_AXIAL_STEPS;
-    for (let ring = from; ring < from + UPPER_SLEEVE_AXIAL_STEPS; ring += 1) {
+    for (let ring = from; ring < Math.min(centers.length - 1, from + UPPER_SLEEVE_AXIAL_STEPS); ring += 1) {
       const current = vertexStart + ring * ringStride;
       const next = current + ringStride;
       for (let radial = 0; radial < UPPER_SLEEVE_RADIAL_SEGMENTS; radial += 1) {
@@ -995,75 +1044,6 @@ function appendContinuousLimb(
     count: centers.length * ringStride,
     anchor,
   };
-}
-
-class IndexUnionFind {
-  private readonly parent: Int32Array;
-
-  private readonly rank: Uint8Array;
-
-  constructor(size: number) {
-    this.parent = new Int32Array(size);
-    this.rank = new Uint8Array(size);
-    for (let index = 0; index < size; index += 1) this.parent[index] = index;
-  }
-
-  find(value: number): number {
-    let root = value;
-    while (this.parent[root] !== root) root = this.parent[root]!;
-    while (this.parent[value] !== value) {
-      const next = this.parent[value]!;
-      this.parent[value] = root;
-      value = next;
-    }
-    return root;
-  }
-
-  union(left: number, right: number): void {
-    let leftRoot = this.find(left);
-    let rightRoot = this.find(right);
-    if (leftRoot === rightRoot) return;
-    if (this.rank[leftRoot]! < this.rank[rightRoot]!) [leftRoot, rightRoot] = [rightRoot, leftRoot];
-    this.parent[rightRoot] = leftRoot;
-    if (this.rank[leftRoot] === this.rank[rightRoot]) this.rank[leftRoot] += 1;
-  }
-}
-
-function topologyUnionFind(vertexCount: number, indices: readonly number[]): IndexUnionFind {
-  const unionFind = new IndexUnionFind(vertexCount);
-  for (let index = 0; index < indices.length; index += 3) {
-    const a = indices[index]!;
-    const b = indices[index + 1]!;
-    const c = indices[index + 2]!;
-    unionFind.union(a, b);
-    unionFind.union(b, c);
-    unionFind.union(c, a);
-  }
-  return unionFind;
-}
-
-function connectedComponentCount(vertexCount: number, indices: readonly number[]): number {
-  const unionFind = topologyUnionFind(vertexCount, indices);
-  const referenced = new Set(indices);
-  return new Set([...referenced].map((index) => unionFind.find(index))).size;
-}
-
-function upperBodyIsConnected(
-  vertexCount: number,
-  indices: readonly number[],
-  topology: UpperBodyTopologyMetadata,
-): boolean {
-  const unionFind = topologyUnionFind(vertexCount, indices);
-  const references = [
-    topology.leftSleeve.anchor,
-    topology.leftSleeve.start,
-    topology.leftSleeve.start + topology.leftSleeve.count - 1,
-    topology.rightSleeve.anchor,
-    topology.rightSleeve.start,
-    topology.rightSleeve.start + topology.rightSleeve.count - 1,
-  ];
-  const root = unionFind.find(references[0]!);
-  return references.every((index) => unionFind.find(index) === root);
 }
 
 function validateAssembly(
@@ -1268,7 +1248,11 @@ export function buildStudioVrmSkinnedGarment(
       for (let index = 0; index < input.parts.length; index += 1) {
         if (consumed.has(index)) continue;
         const lower = pairs.get(index);
-        const range = lower === undefined ? generic(index) : limb(index, lower, null);
+        const part = input.parts[index]!;
+        const short = part.skinMode === "set-in-sleeve" && !jointEnd(part, true) && boneNodes.has("spine")
+          && boneNodes.has("leftUpperArm") && boneNodes.has("rightUpperArm");
+        const range = lower !== undefined ? limb(index, lower, null)
+          : short ? appendShortSleeve(assembly, part, index, boneNodes, boneIndices, rootInverse) : generic(index);
         if (!range) throw new Error("invalid-topology");
       }
     }
@@ -1312,9 +1296,9 @@ export function buildStudioVrmSkinnedGarment(
     const receipt = unavailableReceipt(input, assemblyFailure, [], receiptStats);
     return unavailableBuildResult(receipt);
   }
-  const componentCount = connectedComponentCount(vertexCount, assembly.indices);
+  const { componentCount, connected } = inspectGarmentTopology(vertexCount, assembly.indices, upperTopology);
   receiptStats.connectedComponentCount = componentCount;
-  if (upperTopology && !upperBodyIsConnected(vertexCount, assembly.indices, upperTopology)) {
+  if (!connected) {
     const receipt = unavailableReceipt(input, "upper-template-disconnected", [], receiptStats);
     return unavailableBuildResult(receipt);
   }

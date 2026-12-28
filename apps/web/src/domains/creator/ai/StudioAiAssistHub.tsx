@@ -35,6 +35,7 @@ import { planStudioAiExecutionPreflight } from "./studio-ai-execution-preflight"
 import { AiAssistHubEntry } from "./assist/AiAssistHubEntry";
 import { StudioAgentEntryPanel } from "./StudioAgentEntryPanel";
 import { StudioAiProductionLaunchpad } from "./StudioAiProductionLaunchpad";
+import type { StudioAiComicDirectorApiClient } from "./studio-ai-comic-director-api";
 import type { StudioAgentRouteId } from "./studio-agent-entry";
 
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode } from "react";
@@ -83,6 +84,10 @@ export interface StudioAiAssistHubProps {
   scenarioDisabledReason?: string;
   onOpenSuperSuite?: () => void;
   onPreloadSuperSuite?: () => void;
+  /** Optional comic director API client for the step-by-step agent loop. */
+  directorApi?: StudioAiComicDirectorApiClient;
+  /** Optional credit balance hint shown alongside maxCredits cap input. */
+  creditBalance?: number | null;
   toolPanel: ReactNode;
   className?: string;
 }
@@ -106,6 +111,8 @@ export function StudioAiAssistHub({
   scenarioDisabledReason,
   onOpenSuperSuite,
   onPreloadSuperSuite,
+  directorApi,
+  creditBalance = null,
   toolPanel,
   className,
 }: StudioAiAssistHubProps): ReactElement {
@@ -256,6 +263,13 @@ export function StudioAiAssistHub({
           imageConfigured: imageConfigured || freeImageConfigured,
           availableRouteIds: agentAvailableRouteIds,
         }}
+        activeTool={activeTool}
+        directorApi={directorApi}
+        creditBalance={creditBalance}
+        connectionLabel={connectionLabel}
+        connectionOk={connectionOk}
+        freeImageConfigured={freeImageConfigured}
+        freeReferenceImageConfigured={freeReferenceImageConfigured}
         onOpenRoute={openAgentRoute}
       />
 

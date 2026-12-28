@@ -1,13 +1,17 @@
 #![forbid(unsafe_code)]
-//! `POST /api/studio-project-graph/review-captures/status` 전용 PG17 비잠금 읽기 조회 저장소.
+//! `POST /api/studio-project-graph/review-captures/status` 전용 PG17 조회 저장소.
 //!
-//! - `writeContext`가 포함된 제한 편집(scoped-write) 요청은 `studio-scoped-write-purpose` 미이관으로
-//!   라우트 계층에서 fail-closed `503`을 유지한다.
-//! - 여기서는 일반 편집 권한(`edit`)을 가진 작성자의 `studio_mutation_receipt` 기록만 비잠금으로 확인한다.
+//! - 일반 편집 권한(`edit`) 요청은 비잠금 읽기(`read_capture_status_ro`)로 확인한다.
+//! - `writeContext`가 포함된 제한 편집 요청은 트랜잭션 안에서 `capture_scoped_write` 현재성 검증을 거쳐
+//!   `studio_mutation_receipt` 기록을 반환한다(`read_capture_status_scoped_pg17`).
 
 use serde_json::{json, Map, Value};
 
 use super::capture_attestation::canonical_sha256_pg;
+use super::capture_write::{
+    assert_prepared_tx, lock_target_artifact_tx, lock_work_source_tx, terminal_receipt_tx,
+    CaptureTerminalStatus,
+};
 use super::shares::SELECT_SHARE_WORK_ACCESS_RO_SQL;
 use super::{
     conflict, decode_err, map_graph_pg_error, require_id, require_user_401,
@@ -192,6 +196,46 @@ pub fn read_capture_status_ro(
                     "studio_invariant_violation",
                     "캡처 영수증 상태가 올바르지 않아요.",
                 )),
+            }
+        })
+    })
+}
+
+/// `writeContext`가 포함된 검수 캡처 상태 조회(트랜잭션 내 현재 배정·정책·원고 잠금 검증).
+pub fn read_capture_status_scoped_pg17(
+    pool: &PgRwPool,
+    actor_id: &str,
+    intent: Value,
+) -> Result<CaptureStatusResult, PgRwError> {
+    let actor = require_user_401(actor_id)?;
+    let work_id = require_id(
+        intent.get("workId").and_then(Value::as_str).unwrap_or(""),
+        MAX_IDENTIFIER_CHARS,
+    )?;
+    let _ = require_id(
+        intent.get("projectId").and_then(Value::as_str).unwrap_or(""),
+        MAX_IDENTIFIER_CHARS,
+    )?;
+    let _ = require_id(
+        intent.get("artifactId").and_then(Value::as_str).unwrap_or(""),
+        MAX_IDENTIFIER_CHARS,
+    )?;
+    let _ = require_id(
+        intent.get("intentId").and_then(Value::as_str).unwrap_or(""),
+        MAX_IDENTIFIER_CHARS,
+    )?;
+
+    pool.with_rw_tx(move |tx| {
+        Box::pin(async move {
+            let _ = lock_work_source_tx(tx, &actor, &work_id, intent.get("writeContext")).await?;
+            let _ = lock_target_artifact_tx(tx, &intent, false).await?;
+            assert_prepared_tx(tx, &actor, &intent).await?;
+            match terminal_receipt_tx(tx, &actor, &intent).await? {
+                None => Ok(CaptureStatusResult::Pending),
+                Some(CaptureTerminalStatus::Cancelled) => Ok(CaptureStatusResult::Cancelled),
+                Some(CaptureTerminalStatus::Completed(subject)) => {
+                    Ok(CaptureStatusResult::Completed(subject))
+                }
             }
         })
     })

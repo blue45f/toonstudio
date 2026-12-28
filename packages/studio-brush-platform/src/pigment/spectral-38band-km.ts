@@ -79,6 +79,22 @@ const clamp01 = (v: number): number => (!Number.isFinite(v) || v <= 0 ? 0 : v >=
 export const spectralSrgbToLinear01 = (x: number): number => { const c = clamp01(x); return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
 export const spectralLinearToSrgb01 = (x: number): number => { const c = clamp01(x); return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; };
 
+const SRGB8_TO_LINEAR01 = Float64Array.from({ length: 256 }, (_, i) => spectralSrgbToLinear01(i / 255));
+const CIE_WX = Float64Array.from(CIE_1931_D65_WEIGHTS_X);
+const CIE_WY = Float64Array.from(CIE_1931_D65_WEIGHTS_Y);
+const CIE_WZ = Float64Array.from(CIE_1931_D65_WEIGHTS_Z);
+
+function srgb8ToLinear01(v: number): number {
+  const idx = v | 0;
+  return idx === v && idx >= 0 && idx <= 255 ? SRGB8_TO_LINEAR01[idx]! : spectralSrgbToLinear01(v / 255);
+}
+
+function fastHypot2(dx: number, dy: number): number {
+  if (dx === 0 && dy === 0) return 0;
+  const s = dx * dx + dy * dy;
+  return s > 1e-300 && s < 1e300 ? Math.sqrt(s) : Math.hypot(dx, dy);
+}
+
 export function linearSrgbToOklab(rgb: SpectralRgb01): OklabColor {
   const l = Math.cbrt(0.4122214708 * rgb.r + 0.5363325363 * rgb.g + 0.0514459929 * rgb.b);
   const m = Math.cbrt(0.2119034982 * rgb.r + 0.6806995451 * rgb.g + 0.1073969566 * rgb.b);
@@ -105,7 +121,10 @@ export function oklabToLinearSrgbUnclamped(lab: OklabColor): SpectralRgb01 {
 }
 
 export function oklabDeltaE(left: OklabColor, right: OklabColor): number {
-  return Math.hypot(left.L - right.L, left.a - right.a, left.b - right.b);
+  const dL = left.L - right.L, da = left.a - right.a, db = left.b - right.b;
+  if (dL === 0 && da === 0 && db === 0) return 0;
+  const s = dL * dL + da * da + db * db;
+  return s > 1e-300 && s < 1e300 ? Math.sqrt(s) : Math.hypot(dL, da, db);
 }
 
 export function oklabHueAngleDeg(lab: OklabColor): number {
@@ -164,7 +183,7 @@ export function compressDisplayP3ToLinearSrgbOklabSoftKnee(
   if (L <= 1e-6) return { r: 0, g: 0, b: 0 };
   if (L >= 1 - 1e-6) return { r: 1, g: 1, b: 1 };
 
-  const chroma = Math.hypot(lab.a, lab.b);
+  const chroma = fastHypot2(lab.a, lab.b);
   if (chroma <= 1e-7) {
     const neutral = oklabToLinearSrgbUnclamped({ L, a: 0, b: 0 });
     return { r: clamp01(neutral.r), g: clamp01(neutral.g), b: clamp01(neutral.b) };
@@ -210,7 +229,7 @@ export function spectralReflectance38ToLinearRgb(refl: ArrayLike<number>): Spect
   let X = 0, Y = 0, Z = 0;
   for (let i = 0; i < 38; i += 1) {
     const r = refl[i] ?? EPS;
-    X += r * CIE_1931_D65_WEIGHTS_X[i]!; Y += r * CIE_1931_D65_WEIGHTS_Y[i]!; Z += r * CIE_1931_D65_WEIGHTS_Z[i]!;
+    X += r * CIE_WX[i]!; Y += r * CIE_WY[i]!; Z += r * CIE_WZ[i]!;
   }
   return {
     r: clamp01(3.2409699419045213 * X - 1.5373831775700935 * Y - 0.4986107602930033 * Z),
@@ -323,18 +342,18 @@ export function sampleWetPigmentPickupSafe(
 
 function oklabLCh(rgb: SpectralRgb01) {
   const ok = linearSrgbToOklab(rgb);
-  return { L: ok.L, C: Math.hypot(ok.a, ok.b), hDeg: oklabHueAngleDeg(ok) };
+  return { L: ok.L, C: fastHypot2(ok.a, ok.b), hDeg: oklabHueAngleDeg(ok) };
 }
 
 function kmBlendInto(linA: SpectralRgb01, linB: SpectralRgb01, fA: number, fB: number, tsA: number, tsB: number) {
   linearRgbToSpectralReflectance38(linA, RA); linearRgbToSpectralReflectance38(linB, RB);
   let lumA = 0, lumB = 0;
-  for (let i = 0; i < 38; i += 1) { lumA += RA[i]! * CIE_1931_D65_WEIGHTS_Y[i]!; lumB += RB[i]! * CIE_1931_D65_WEIGHTS_Y[i]!; }
+  for (let i = 0; i < 38; i += 1) { lumA += RA[i]! * CIE_WY[i]!; lumB += RB[i]! * CIE_WY[i]!; }
   const cA = fA * fA * tsA * tsA * Math.max(EPS, lumA), cB = fB * fB * tsB * tsB * Math.max(EPS, lumB);
   const inv = 1 / Math.max(EPS, cA + cB);
   for (let i = 0; i < 38; i += 1) {
-    const rA = RA[i]!, rB = RB[i]!;
-    const ks = ((((1 - rA) * (1 - rA)) / (2 * rA)) * cA + (((1 - rB) * (1 - rB)) / (2 * rB)) * cB) * inv;
+    const rA = RA[i]!, rB = RB[i]!, dA = 1 - rA, dB = 1 - rB;
+    const ks = (((dA * dA) / (2 * rA)) * cA + ((dB * dB) / (2 * rB)) * cB) * inv;
     RM[i] = Math.max(EPS, 1 / (1 + ks + Math.sqrt(ks * ks + 2 * ks)));
   }
   return spectralReflectance38ToLinearRgb(RM);
@@ -391,28 +410,26 @@ export function mixSpectral38BandSrgb8Into(
     out[0] = bR; out[1] = bG; out[2] = bB;
     return out;
   }
-  LIN_A_SCRATCH.r = spectralSrgbToLinear01(aR / 255);
-  LIN_A_SCRATCH.g = spectralSrgbToLinear01(aG / 255);
-  LIN_A_SCRATCH.b = spectralSrgbToLinear01(aB / 255);
-  LIN_B_SCRATCH.r = spectralSrgbToLinear01(bR / 255);
-  LIN_B_SCRATCH.g = spectralSrgbToLinear01(bG / 255);
-  LIN_B_SCRATCH.b = spectralSrgbToLinear01(bB / 255);
+  LIN_A_SCRATCH.r = srgb8ToLinear01(aR);
+  LIN_A_SCRATCH.g = srgb8ToLinear01(aG);
+  LIN_A_SCRATCH.b = srgb8ToLinear01(aB);
+  LIN_B_SCRATCH.r = srgb8ToLinear01(bR);
+  LIN_B_SCRATCH.g = srgb8ToLinear01(bG);
+  LIN_B_SCRATCH.b = srgb8ToLinear01(bB);
   linearRgbToSpectralReflectance38(LIN_A_SCRATCH, RA);
   linearRgbToSpectralReflectance38(LIN_B_SCRATCH, RB);
   let lumA = 0, lumB = 0;
-  for (let i = 0; i < 38; i += 1) { lumA += RA[i]! * CIE_1931_D65_WEIGHTS_Y[i]!; lumB += RB[i]! * CIE_1931_D65_WEIGHTS_Y[i]!; }
+  for (let i = 0; i < 38; i += 1) { lumA += RA[i]! * CIE_WY[i]!; lumB += RB[i]! * CIE_WY[i]!; }
   const fA = 1 - mt, fB = mt;
   const cA = fA * fA * tsA * tsA * Math.max(EPS, lumA), cB = fB * fB * tsB * tsB * Math.max(EPS, lumB);
   const inv = 1 / Math.max(EPS, cA + cB);
-  for (let i = 0; i < 38; i += 1) {
-    const rA = RA[i]!, rB = RB[i]!;
-    const ks = ((((1 - rA) * (1 - rA)) / (2 * rA)) * cA + (((1 - rB) * (1 - rB)) / (2 * rB)) * cB) * inv;
-    RM[i] = Math.max(EPS, 1 / (1 + ks + Math.sqrt(ks * ks + 2 * ks)));
-  }
   let X = 0, Y = 0, Z = 0;
   for (let i = 0; i < 38; i += 1) {
-    const r = RM[i] ?? EPS;
-    X += r * CIE_1931_D65_WEIGHTS_X[i]!; Y += r * CIE_1931_D65_WEIGHTS_Y[i]!; Z += r * CIE_1931_D65_WEIGHTS_Z[i]!;
+    const rA = RA[i]!, rB = RB[i]!, dA = 1 - rA, dB = 1 - rB;
+    const ks = (((dA * dA) / (2 * rA)) * cA + ((dB * dB) / (2 * rB)) * cB) * inv;
+    const r = Math.fround(Math.max(EPS, 1 / (1 + ks + Math.sqrt(ks * ks + 2 * ks))));
+    RM[i] = r;
+    X += r * CIE_WX[i]!; Y += r * CIE_WY[i]!; Z += r * CIE_WZ[i]!;
   }
   out[0] = spectralLinearToSrgb01(clamp01(3.2409699419045213 * X - 1.5373831775700935 * Y - 0.4986107602930033 * Z)) * 255;
   out[1] = spectralLinearToSrgb01(clamp01(-0.9692436362808798 * X + 1.8759675015077206 * Y + 0.04155505740717561 * Z)) * 255;
@@ -429,8 +446,8 @@ export function mixSpectral38BandSrgb8(
   if (mt <= 0) return { r: a.r, g: a.g, b: a.b };
   if (mt >= 1) return { r: b.r, g: b.g, b: b.b };
   const out = kmBlendInto(
-    { r: spectralSrgbToLinear01(a.r / 255), g: spectralSrgbToLinear01(a.g / 255), b: spectralSrgbToLinear01(a.b / 255) },
-    { r: spectralSrgbToLinear01(b.r / 255), g: spectralSrgbToLinear01(b.g / 255), b: spectralSrgbToLinear01(b.b / 255) },
+    { r: srgb8ToLinear01(a.r), g: srgb8ToLinear01(a.g), b: srgb8ToLinear01(a.b) },
+    { r: srgb8ToLinear01(b.r), g: srgb8ToLinear01(b.g), b: srgb8ToLinear01(b.b) },
     1 - mt, mt, tsA, tsB,
   );
   return { r: spectralLinearToSrgb01(out.r) * 255, g: spectralLinearToSrgb01(out.g) * 255, b: spectralLinearToSrgb01(out.b) * 255 };

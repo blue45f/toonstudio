@@ -6,6 +6,9 @@ use bytes::Bytes;
 use serde_json::{json, Value};
 
 use super::pg17::{build_internal_object_ref, handle as pg17_handle, parse_preview_cursor};
+use super::pg17_capture_writes::{
+    handle_cancel, handle_complete, handle_prepare, handle_upload_page, validate_complete_pages,
+};
 use super::pg17_deliveries::delivery_public_dto;
 use super::pg17_media::{booth_public_dto, voice_public_dto};
 use super::pg17_pinned_shares::pinned_share_owner_dto;
@@ -19,6 +22,10 @@ use crate::pg_rw::studio_project_graph::capture_attestation::CaptureSubjectPin;
 use crate::pg_rw::studio_project_graph::capture_preview_objects::{
     classify_completed_preview_capture, ReviewPreviewBatchOutcome,
 };
+use crate::pg_rw::studio_project_graph::capture_write::parse_storage_object_spec;
+use crate::pg_rw::{PgRwPool};
+use crate::pg_read::PgReadSettings;
+use crate::pg_tls::PgConnectionMode;
 use crate::pg_rw::studio_project_graph::deliveries::ReviewDeliveryPublicRecord;
 use crate::pg_rw::studio_project_graph::media_assets::{
     BoothAssetPublicView, PrivateObjectRef, VoiceNotePublicView,
@@ -345,4 +352,148 @@ fn completed_preview_capture_allows_historical_read_and_checks_binding() {
         classify_completed_preview_capture(true, &other, &pin),
         Some(ReviewPreviewBatchOutcome::VersionMismatch)
     ));
+}
+
+fn closed_port_pool() -> PgRwPool {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    PgRwPool::from_settings(&PgReadSettings {
+        dsn: format!("{}://cap:hiddenPw@127.0.0.1:{port}/app?sslmode=disable", "postgres"),
+        max_size: 1,
+        connection_mode: PgConnectionMode::Direct,
+        extra_ca_paths: vec![],
+        cert_sha256_pin: None,
+    })
+    .unwrap()
+}
+
+#[test]
+fn capture_writes_enforce_auth_before_parse_write_context_503_and_strict_validation() {
+    let state = test_state();
+    let pool = closed_port_pool();
+    let unauth = ctx_with(None);
+    let actor = ctx_with(Some("u1"));
+    let bad_req = make_req(HttpMethod::Post, "/api/studio-project-graph/review-captures/prepare", json!(null));
+
+    // Auth runs before body/multipart parsing on all 4 capture write routes.
+    for res in [
+        handle_prepare(&pool, &bad_req, &unauth),
+        handle_upload_page(&state, &pool, &bad_req, &unauth, "bad"),
+        handle_complete(&pool, &bad_req, &unauth),
+        handle_cancel(&state, &pool, &bad_req, &unauth),
+    ] {
+        let err = res.err().expect("expected 401");
+        assert_eq!(err.status, 401);
+        assert!(has_header(&err, "cache-control", CACHE_PRIVATE_NO_STORE));
+    }
+
+    // Malformed writeContext fails closed 400 across capture routes; valid writeContext proceeds to PG17 (no unimplemented 503).
+    let cancel_bad_wc = make_req(
+        HttpMethod::Post,
+        "/api/studio-project-graph/review-captures/cancel",
+        json!({ "intent": { "writeContext": { "grantId": "g1" } } }),
+    );
+    let cancel_err = handle_cancel(&state, &pool, &cancel_bad_wc, &actor)
+        .err()
+        .expect("expected 400");
+    assert_eq!(cancel_err.status, 400);
+    assert!(has_header(&cancel_err, "cache-control", CACHE_PRIVATE_NO_STORE));
+
+    let valid_wc = json!({
+        "version": 1,
+        "policyVersion": 1,
+        "grantIds": ["g1"],
+        "creations": [],
+        "restorations": [],
+    });
+    let mut status_state = test_state();
+    status_state.pg_rw = Some(std::sync::Arc::new(pool));
+    let digest = "a".repeat(64);
+    let status_bad_wc = make_req(
+        HttpMethod::Post,
+        "/api/studio-project-graph/review-captures/status",
+        json!({
+            "intentId": "i1", "workId": "w1", "projectId": "p1", "artifactId": "a1",
+            "expectedHeadRevisionId": "r1", "expectedHeadRootGraphHash": digest,
+            "sourceServerRevision": 1, "sourceContentDigest": digest,
+            "pageCount": 1, "title": "검수", "deviceId": "d1",
+            "createdAt": "2026-12-27T00:00:00.000Z", "writeContext": { "grantId": "g1" }
+        }),
+    );
+    let status_bad_err = err_of(pg17_handle(&status_state, &status_bad_wc, &actor, None));
+    assert_eq!(status_bad_err.status, 400);
+    assert!(has_header(&status_bad_err, "cache-control", CACHE_PRIVATE_NO_STORE));
+
+    let status_valid_wc = make_req(
+        HttpMethod::Post,
+        "/api/studio-project-graph/review-captures/status",
+        json!({
+            "intentId": "i1", "workId": "w1", "projectId": "p1", "artifactId": "a1",
+            "expectedHeadRevisionId": "r1", "expectedHeadRootGraphHash": digest,
+            "sourceServerRevision": 1, "sourceContentDigest": digest,
+            "pageCount": 1, "title": "검수", "deviceId": "d1",
+            "createdAt": "2026-12-27T00:00:00.000Z", "writeContext": valid_wc
+        }),
+    );
+    let status_db_err = err_of(pg17_handle(&status_state, &status_valid_wc, &actor, None));
+    assert_ne!(
+        status_db_err.body.get("code").and_then(Value::as_str),
+        Some("studio_review_capture_pg17_unimplemented")
+    );
+    assert_eq!(status_db_err.body["code"], json!("DATABASE_UNAVAILABLE"));
+    assert!(has_header(&status_db_err, "cache-control", CACHE_PRIVATE_NO_STORE));
+
+    let cancel_valid_wc = make_req(
+        HttpMethod::Post,
+        "/api/studio-project-graph/review-captures/cancel",
+        json!({
+            "intent": {
+                "intentId": "i1", "workId": "w1", "projectId": "p1", "artifactId": "a1",
+                "expectedHeadRevisionId": "r1", "expectedHeadRootGraphHash": digest,
+                "sourceServerRevision": 1, "sourceContentDigest": digest,
+                "pageCount": 1, "title": "검수", "deviceId": "d1",
+                "createdAt": "2026-12-27T00:00:00.000Z", "writeContext": valid_wc
+            }
+        }),
+    );
+    let cancel_db_err = err_of(pg17_handle(&status_state, &cancel_valid_wc, &actor, None));
+    assert_ne!(
+        cancel_db_err.body.get("code").and_then(Value::as_str),
+        Some("studio_review_capture_pg17_unimplemented")
+    );
+    assert_eq!(cancel_db_err.body["code"], json!("DATABASE_UNAVAILABLE"));
+
+    // Strict complete pages validation (sequential ordinals, unique lowercase hex64).
+    let h1 = "a".repeat(64);
+    let h2 = "b".repeat(64);
+    let ok_pages = json!({ "pages": [{ "ordinal": 0, "sha256": h1 }, { "ordinal": 1, "sha256": h2 }] });
+    assert_eq!(validate_complete_pages(ok_pages.as_object().unwrap(), 2).unwrap().len(), 2);
+    for bad in [
+        json!({ "pages": [{ "ordinal": 0, "sha256": h1 }] }),
+        json!({ "pages": [{ "ordinal": 1, "sha256": h1 }, { "ordinal": 0, "sha256": h2 }] }),
+        json!({ "pages": [{ "ordinal": 0, "sha256": h1 }, { "ordinal": 1, "sha256": h1 }] }),
+        json!({ "pages": [{ "ordinal": 0, "sha256": h1, "extra": 1 }] }),
+    ] {
+        assert!(validate_complete_pages(bad.as_object().unwrap(), 2).is_err(), "{bad}");
+    }
+
+    // 0048 private object v2 spec validation rejects v1 / unknown provider / path mismatch.
+    let valid_obj = json!({
+        "contractVersion": CONTRACT_PRIVATE_OBJECT_V2,
+        "providerId": "cloudflare-r2",
+        "purpose": "derived",
+        "digest": format!("sha256:{h1}"),
+        "objectPath": format!("sha256/aa/{h1}"),
+        "byteLength": 128,
+        "contentType": "image/png",
+    });
+    assert!(parse_storage_object_spec(&valid_obj, "derived").is_ok());
+    assert!(parse_storage_object_spec(&valid_obj, "source").is_err());
+    let mut bad_v1 = valid_obj.clone();
+    bad_v1["contractVersion"] = json!("toonspectrum.supabase-object-storage.v1");
+    assert!(parse_storage_object_spec(&bad_v1, "derived").is_err());
+    let mut bad_prov = valid_obj;
+    bad_prov["providerId"] = json!("unknown-s3");
+    assert!(parse_storage_object_spec(&bad_prov, "derived").is_err());
 }

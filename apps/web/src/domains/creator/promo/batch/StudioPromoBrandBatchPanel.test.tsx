@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { emptyPromoProject, type PromoProject } from "../promo-model";
+import { PROMO_BRAND_BATCH_HONEST_NOTICE_KO } from "./promo-brand-batch-queue";
+import { StudioPromoBrandBatchPanel } from "./StudioPromoBrandBatchPanel";
+
+const PNG = "data:image/png;base64,aGVsbG8=";
+
+function sampleProject(): PromoProject {
+  return {
+    ...emptyPromoProject(),
+    title: "테스트 예고편",
+    cta: "지금 보기",
+    panels: [
+      { id: "c1", src: PNG, description: "오프닝", caption: "첫 대사", motion: "push-in", fit: "contain", weight: 1 },
+    ],
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("StudioPromoBrandBatchPanel", () => {
+  it("정직한 기술 경계 고지와 2탭 전환, 일괄 큐 실행·부분 실패 재시도를 제공한다", async () => {
+    let firstRun = true;
+    const encodeJob = vi.fn(async ({ job, localizedProject }) => {
+      if (job.brand.id === "kit-1" && firstRun) {
+        firstRun = false;
+        throw new Error("일시적 인코딩 실패");
+      }
+      return {
+        backend: "storyboard-json-fallback" as const,
+        codecString: null,
+        mimeType: "application/json",
+        encodedFrames: 3,
+        totalBytes: 24,
+        projectJson: JSON.stringify(localizedProject),
+        srt: "",
+        vtt: "WEBVTT\n",
+        storyboardJson: "{}",
+        brandOverlayJson: "{}",
+        warnings: [],
+        summaryKo: "ok",
+      };
+    });
+
+    render(
+      <StudioPromoBrandBatchPanel
+        project={sampleProject()}
+        loadBrands={async () => ({
+          brands: [{
+            id: "kit-1",
+            name: "블루 스튜디오",
+            brandColor: "#1d4ed8",
+            headingFont: "Pretendard, sans-serif",
+            bodyFont: "Pretendard, sans-serif",
+            paletteColors: ["#1d4ed8"],
+            logo: null,
+            sourceKind: "brand-kit",
+          }],
+          warningKo: null,
+        })}
+        encodeJob={encodeJob}
+      />,
+    );
+
+    expect(screen.getByText(PROMO_BRAND_BATCH_HONEST_NOTICE_KO)).toBeTruthy();
+    expect(screen.getByTestId("export-rights-gate-empty")).toBeTruthy();
+
+    fireEvent.click(await screen.findByLabelText(/블루 스튜디오/u));
+    expect(screen.getByTestId("promo-batch-combo-count").textContent).toContain("2 / 12건");
+
+    fireEvent.click(screen.getByTestId("promo-batch-start-btn"));
+    await waitFor(() => {
+      expect(screen.getByText(/실패 항목 재시도 \(1\)/u)).toBeTruthy();
+    });
+    expect(screen.getByTestId("promo-batch-zip-btn").hasAttribute("disabled")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: /실패 항목 재시도 \(1\)/u }));
+    await waitFor(() => {
+      expect(screen.getByTestId("promo-batch-zip-btn").textContent).toContain("(2)");
+    });
+    expect(encodeJob).toHaveBeenCalledTimes(3);
+  });
+
+  it("외부 영상 툴 인계 ZIP 탭에서 비상업 소재를 차단하고 개인 백업 확인 체크 후에만 활성화한다", async () => {
+    render(
+      <StudioPromoBrandBatchPanel
+        project={sampleProject()}
+        loadBrands={async () => ({ brands: [], warningKo: null })}
+        rightsAssets={[{
+          assetId: "asset-nc",
+          name: "비상업 음원",
+          licenseCode: "CC-BY-NC",
+          commercialAllowed: false,
+          verified: true,
+        }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("promo-batch-tab-handoff"));
+    const panel = screen.getByRole("tabpanel", { name: "외부 영상 툴 인계 ZIP" });
+    expect(within(panel).getByText("script/screenplay.fountain")).toBeTruthy();
+    expect(within(panel).getByText("timeline/markers.edl")).toBeTruthy();
+    expect(within(panel).getByText("rights-manifest.json")).toBeTruthy();
+
+    expect(screen.getByTestId("export-rights-gate-blocked")).toBeTruthy();
+    const downloadBtn = screen.getByTestId("promo-handoff-zip-btn");
+    expect(downloadBtn.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "개인 백업 모드" }));
+    expect(screen.getByTestId("export-rights-gate-override")).toBeTruthy();
+    expect(downloadBtn.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.click(screen.getByTestId("export-rights-gate-ack-checkbox"));
+    expect(downloadBtn.hasAttribute("disabled")).toBe(false);
+  });
+});

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { loadMigrationManifest } from "./run-production-database-migrations.mjs";
 
-const MIGRATION_ID = "0173_studio_byok_and_lora_guard";
+const MIGRATION_ID = "0174_studio_byok_and_lora_guard";
 
 function stripSqlComments(sql) {
   return sql.replace(/--[^\n]*/gu, "").replace(/\/\*[\s\S]*?\*\//gu, "");
@@ -13,7 +13,7 @@ function getMigration() {
   return migration;
 }
 
-test("0173 마이그레이션은 순수 추가형·재실행 안전 DDL만 포함하고 트랜잭션 타임아웃을 설정한다", () => {
+test("0174 마이그레이션은 순수 추가형·재실행 안전 DDL만 포함하고 트랜잭션 타임아웃을 설정한다", () => {
   const { contents } = getMigration();
   const code = stripSqlComments(contents);
 

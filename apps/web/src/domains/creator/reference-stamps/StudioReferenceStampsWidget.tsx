@@ -5,8 +5,11 @@
  * 그리고 웹툰 빈출 손 포즈 24종 와이어프레임 스탬프를 생성·복사·저장·삽입한다.
  */
 
-import { Check, Copy, Download, FlipHorizontal2, Hand, Layers2, Search, UserRound } from "lucide-react";
-import { useMemo, useState, type ChangeEvent, type ReactElement } from "react";
+import { Check, Copy, Download, FlipHorizontal2, Hand, Layers2, Package, Scissors, Search, Trash2, UserRound } from "lucide-react";
+import { Suspense, useEffect, useMemo, useState, type ChangeEvent, type ReactElement } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import type { ExtractedPropResult } from "../reverse-kit/slimsam-prop-extractor";
 
 import {
   buildHandPoseStampSvg,
@@ -26,8 +29,15 @@ import {
 
 import { cn } from "@/shared/lib/utils";
 
+const LazyReverseAssetKitPanel = lazyRetry(
+  () => import("../reverse-kit/StudioReverseAssetKitPanel").then((m) => ({ default: m.StudioReverseAssetKitPanel })),
+  "StudioReverseAssetKitPanel",
+);
+
+export type ReferenceStampTab = "turnaround" | "hand-stamps" | "extracted-stamps" | "reverse-kit";
+
 export interface ReferenceStampInsertPayload {
-  readonly kind: "turnaround-sheet" | "hand-pose-stamp";
+  readonly kind: "turnaround-sheet" | "hand-pose-stamp" | "extracted-prop";
   readonly id: string;
   readonly nameKo: string;
   readonly svg: string;
@@ -37,7 +47,7 @@ export interface ReferenceStampInsertPayload {
 }
 
 export interface StudioReferenceStampsWidgetProps {
-  readonly initialTab?: "turnaround" | "hand-stamps";
+  readonly initialTab?: ReferenceStampTab;
   readonly onInsertStamp?: (payload: ReferenceStampInsertPayload) => void;
   readonly className?: string;
 }
@@ -67,7 +77,8 @@ export function StudioReferenceStampsWidget({
   onInsertStamp,
   className,
 }: StudioReferenceStampsWidgetProps): ReactElement {
-  const [activeTab, setActiveTab] = useState<"turnaround" | "hand-stamps">(initialTab);
+  const [activeTab, setActiveTab] = useState<ReferenceStampTab>(initialTab);
+  const [extractedStamps, setExtractedStamps] = useState<readonly ExtractedPropResult[]>([]);
   const [headRatio, setHeadRatio] = useState<TurnaroundHeadRatio>(7);
   const [inkStyle, setInkStyle] = useState<ReferenceStampInkStyle>("blueprint");
   const [showLabels, setShowLabels] = useState(true);
@@ -80,6 +91,10 @@ export function StudioReferenceStampsWidget({
   const [flipHandHorizontal, setFlipHandHorizontal] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (activeTab !== "extracted-stamps") return;
+    void import("../reverse-kit/slimsam-prop-extractor").then((mod) => mod.listExtractedPropStamps()).then(setExtractedStamps).catch(() => setExtractedStamps([]));
+  }, [activeTab]);
 
   const turnaroundSheet = useMemo(
     () =>
@@ -185,41 +200,25 @@ export function StudioReferenceStampsWidget({
       <div
         role="tablist"
         aria-label="밑그림 스탬프 종류"
-        className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-card/70 p-1"
+        className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-card/70 p-1 sm:grid-cols-4"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "turnaround"}
-          onClick={() => setActiveTab("turnaround")}
-          className={cn(
-            "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
-            activeTab === "turnaround"
-              ? "bg-accent text-on-accent"
-              : "text-fg-2 hover:bg-raised hover:text-fg",
-          )}
-        >
-          <UserRound size={14} aria-hidden />
-          4방향 턴어라운드
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "hand-stamps"}
-          onClick={() => setActiveTab("hand-stamps")}
-          className={cn(
-            "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
-            activeTab === "hand-stamps"
-              ? "bg-accent text-on-accent"
-              : "text-fg-2 hover:bg-raised hover:text-fg",
-          )}
-        >
-          <Hand size={14} aria-hidden />
-          손 포즈 {HAND_POSE_WIREFRAME_STAMPS.length}종
-        </button>
+        {([
+          ["turnaround", "4방향 턴어라운드", UserRound],
+          ["hand-stamps", `손 포즈 ${HAND_POSE_WIREFRAME_STAMPS.length}종`, Hand],
+          ["extracted-stamps", "내 추출 스탬프", Scissors],
+          ["reverse-kit", "역자산 키트", Package],
+        ] as const).map(([id, label, Icon]) => (
+          <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)}
+            className={cn(
+              "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+              activeTab === id ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
+            )}>
+            <Icon size={14} aria-hidden /><span>{label}</span>
+          </button>
+        ))}
       </div>
 
-      {/* 공통 선화 스타일 & 옵션 */}
+      {activeTab === "turnaround" || activeTab === "hand-stamps" ? (
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="밑그림 선색">
         {INK_STYLES.map((styleId) => {
           const palette = REFERENCE_STAMP_PALETTES[styleId];
@@ -273,8 +272,44 @@ export function StudioReferenceStampsWidget({
           기준선 표기
         </button>
       </div>
+      ) : null}
 
-      {activeTab === "turnaround" ? (
+      {activeTab === "extracted-stamps" ? (
+        <div role="tabpanel" aria-label="내 추출 스탬프" className="space-y-2 [word-break:keep-all]">
+          {extractedStamps.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-fg-3">
+              저장한 추출 스탬프가 없어요. &lsquo;역자산 키트&rsquo; 탭에서 소품을 뽑아 보세요.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {extractedStamps.map((stamp) => (
+                <li key={stamp.stampId} className="flex items-center gap-2.5 py-2">
+                  <img src={stamp.dataUrl} alt={stamp.name} className="size-12 shrink-0 rounded border border-line bg-canvas object-contain" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-fg">{stamp.name}</p>
+                    <p className="text-fg-3">{stamp.width}×{stamp.height}px · 자기 확인(상업 미검증)</p>
+                  </div>
+                  {onInsertStamp ? (
+                    <button type="button" onClick={() => onInsertStamp({ kind: "extracted-prop", id: stamp.stampId, nameKo: stamp.name, svg: "", dataUrl: stamp.dataUrl, width: stamp.width, height: stamp.height })}
+                      className="min-h-11 rounded-lg bg-accent px-2.5 text-xs font-bold text-on-accent hover:bg-accent-2">삽입</button>
+                  ) : null}
+                  <button type="button" aria-label={`${stamp.name} 삭제`} onClick={async () => {
+                    const mod = await import("../reverse-kit/slimsam-prop-extractor");
+                    await mod.deleteExtractedPropStamp(stamp.stampId);
+                    setExtractedStamps((prev) => prev.filter((item) => item.stampId !== stamp.stampId));
+                  }} className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2 hover:bg-raised hover:text-bad"><Trash2 size={14} aria-hidden /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : activeTab === "reverse-kit" ? (
+        <div role="tabpanel" aria-label="작품 역자산 키트">
+          <Suspense fallback={<p role="status" className="py-4 text-center text-fg-3">역자산 키트를 불러오고 있어요…</p>}>
+            <LazyReverseAssetKitPanel onStampSaved={(saved) => setExtractedStamps((prev) => [saved, ...prev.filter((item) => item.stampId !== saved.stampId)])} />
+          </Suspense>
+        </div>
+      ) : activeTab === "turnaround" ? (
         <div role="tabpanel" aria-label="캐릭터 4방향 턴어라운드 시트" className="space-y-3">
           {/* 6~8등신 선택 */}
           <div className="space-y-1.5">

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { decodePng } from "image-js";
 
 import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { openStudioLayerNavigator } from "../scripts/lib/studio-shell-interactions";
@@ -8,7 +9,7 @@ import { openStudioLayerNavigator } from "../scripts/lib/studio-shell-interactio
 import { openBg3dUiCamera, selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene } from "./helpers/studio-linked-stage";
-import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 const BOX_X = 1;
 
@@ -44,6 +45,43 @@ async function greetingMargins(canvas: Locator) {
   }, screenshot.toString("base64"));
 }
 
+/** 흰 바닥 위 기본 인물의 갈색 머리와 양쪽 검은 신발을 찾는다. 테두리와 그림자는 제외한다. */
+async function readFullBody(canvas: Locator) {
+  await renderedStageSample(canvas, undefined, PREPARE);
+  const { width, height, data } = decodePng(await canvas.screenshot()).convertColor("RGBA").getRawImage();
+  let top = height, bottom = 0, hair = 0, hairX = 0;
+  const shoes = new Set<number>();
+  for (let y = 0; y < height; y++) {
+    for (let x = Math.ceil(width * 0.1); x < width * 0.65; x++) {
+      const i = (y * width + x) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      if (y < height * 0.35 && r > g + 10 && r < 145 && b < 85) {
+        top = Math.min(top, y);
+        hairX += x;
+        hair++;
+      }
+      if (y > height * 0.85 && Math.max(r, g, b) < 74) {
+        bottom = Math.max(bottom, y);
+        shoes.add(x);
+      }
+    }
+  }
+  // 머리와 발이 프레임에 모두 들어오고, 두 발 사이에 바닥이 보여야 한다.
+  expect(hair).toBeGreaterThan(50);
+  const center = hairX / hair;
+  expect(center / width).toBeGreaterThan(0.28);
+  expect(center / width).toBeLessThan(0.38);
+  expect(top / height).toBeGreaterThan(0.04);
+  expect(top / height).toBeLessThan(0.15);
+  expect(bottom / height).toBeGreaterThan(0.87);
+  expect(bottom / height).toBeLessThan(0.97);
+  const left = Math.min(...shoes), right = Math.max(...shoes);
+  expect(center - left).toBeGreaterThan(height * 0.05);
+  expect(right - center).toBeGreaterThan(height * 0.05);
+  expect(shoes.has(Math.round(center))).toBe(false);
+  return [top / height, bottom / height, center / width, left / width, right / width];
+}
+
 async function readScene(page: Page, info: TestInfo, label: string, boxId: string, actorX: number) {
   const result = await readLinkedScene(page, info, label);
   expect(result.placement.position[0]).toBeCloseTo(actorX, 4);
@@ -60,6 +98,60 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
     test.use({
       viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
+    });
+
+    test("컷 범위를 펼치고 접어도 전신 구도와 양발이 같은 자리에 보인다", async ({ page, baseURL }, info) => {
+      test.setTimeout(420_000);
+      const { prepare, diagnostics, openTool, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
+      try {
+        await prepare(page, "/studio/draft/portrait-frame-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "vrm3d");
+        const place = page.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        await activate(place);
+        const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        const assistant = await waitForStageAssistant(dialog, activate);
+        await expect(assistant.locator('[data-stage-character-capture="included"] [role="status"]'))
+          .toHaveText("원고 인물 1명 포함", { timeout: PREPARE });
+        const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        for (const [preset, aspect] of [["16-9", 16 / 9], ["9-16", 9 / 16]] as const) {
+          await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
+          await assistant.getByRole("combobox", { name: "삽입 비율" }).selectOption(preset);
+          const checkSize = () => expect.poll(async () => {
+            const bounds = await canvas.boundingBox();
+            return bounds ? Math.abs(bounds.width - bounds.height * aspect) : Infinity;
+          }, { timeout: PREPARE }).toBeLessThan(1.1);
+          await checkSize();
+          const full = assistant.getByTestId("stage-portrait-shots").getByRole("button", { name: /전신 담기$/u });
+          await expect(full).toBeEnabled({ timeout: PREPARE });
+          await activate(full);
+          const anchor = button(assistant.getByRole("group", { name: "구도 속 인물 위치" }), "왼쪽");
+          await activate(anchor);
+          await expect(anchor).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
+          const before = await readFullBody(canvas);
+          const verify = async () => {
+            await checkSize();
+            const after = await readFullBody(canvas);
+            after.forEach((value, i) => expect(Math.abs(value - before[i])).toBeLessThan(0.03));
+          };
+          await activate(assistant.locator(".scene-assistant__primary"));
+          await expect(assistant).toHaveAttribute("data-step", "finish");
+          await verify();
+          if (mobile) {
+            await activate(button(assistant, "컷 범위 보기"));
+            await expect(assistant).toHaveAttribute("data-sheet-state", "peek");
+            await verify();
+            await page.screenshot({ path: info.outputPath("preview-" + preset + ".png") });
+            await activate(button(assistant, "삽입 설정 열기"));
+            await expect(assistant).toHaveAttribute("data-sheet-state", "half");
+            await verify();
+          }
+          await checkStageAssistantLayout(page, info, "portrait-frame-" + preset);
+        }
+        assertClean();
+      } finally {
+        await info.attach("portrait-frame", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
     });
 
     test("직접 만든 캐릭터와 도형을 옮겨 캡처하고 원고를 다시 열어 같은 장면을 편집한다", async ({ page, context, baseURL }, info) => {

@@ -72,6 +72,11 @@ pub struct FortuneSnapshotLedger {
     budgets: BTreeMap<String, DailyBudget>,
 }
 
+/// 프로세스 로컬 운세 L1 캐시·일일 예산·서킷 브레이커 상태.
+/// `Ledger`를 구현하지 않으므로 `run_ledger`/`state.journal.run`으로 잘못 전달되지 않는다.
+#[derive(Default)]
+pub(crate) struct FortuneRuntimeState(FortuneSnapshotLedger);
+
 impl Ledger for FortuneSnapshotLedger {
     const NAME: &'static str = "fortune_public_snapshot";
 
@@ -531,9 +536,33 @@ fn calendar_snapshot_key(month: &str, policy_revision: &str) -> String {
         .collect();
     calendar_snapshot_key_for_baseline(month, &baseline, policy_revision)
 }
+fn with_fortune_ephemeral<R>(
+    state: &CoreState,
+    ledger: &Mutex<FortuneSnapshotLedger>,
+    read: bool,
+    op: impl FnOnce(&mut FortuneSnapshotLedger) -> R,
+) -> Result<R, ApiError> {
+    if state.config.runtime_mode == crate::config::CoreRuntimeMode::RustPg17Runtime
+        || state.config.is_pg17_domain_enabled("fortune")
+    {
+        let mut guard = state
+            .fortune_runtime
+            .lock()
+            .map_err(|_| database_unavailable_503("fortune_runtime"))?;
+        return Ok(op(&mut guard.0));
+    }
+    let mut out = None;
+    let _ = run_ledger(state, ledger, read, |d| {
+        out = Some(op(d));
+        Ok(Value::Null)
+    })?;
+    out.ok_or_else(|| database_unavailable_503(FortuneSnapshotLedger::NAME))
+}
 fn read_cached(ctx: SnapshotCtx<'_>, key: &str, now_ms: u64) -> Result<CacheLookup, ApiError> {
     let pool = pg17_snapshot_pool(ctx.state, ctx.cfg)?;
-    let val = run_ledger(ctx.state, ctx.ledger, true, |d| Ok(d.get_cached(key, now_ms).unwrap_or(Value::Null)))?;
+    let val = with_fortune_ephemeral(ctx.state, ctx.ledger, true, |d| {
+        d.get_cached(key, now_ms).unwrap_or(Value::Null)
+    })?;
     if !val.is_null() { return Ok(CacheLookup::Hit(val)); }
     let Some(pool) = pool else { return Ok(CacheLookup::Miss); };
     match pg_fortune_snapshot::get_snapshot(pool, key, &format_iso8601_utc(now_ms)) {
@@ -544,7 +573,9 @@ fn read_cached(ctx: SnapshotCtx<'_>, key: &str, now_ms: u64) -> Result<CacheLook
                 payload.get("expiresAt").and_then(Value::as_str).and_then(parse_iso8601_offset_ms).and_then(|v| u64::try_from(v).ok()),
             ) {
                 let raw = payload.clone();
-                let _ = run_ledger(ctx.state, ctx.ledger, false, |d| { d.put_cached(key.to_string(), raw, c, e, now_ms); Ok(Value::Null) });
+                let _ = with_fortune_ephemeral(ctx.state, ctx.ledger, false, |d| {
+                    d.put_cached(key.to_string(), raw, c, e, now_ms);
+                });
             }
             if let Some(obj) = payload.as_object_mut() {
                 if obj.get("status").and_then(Value::as_str) == Some("external") { obj.insert("status".into(), json!("external-cache")); }
@@ -555,22 +586,27 @@ fn read_cached(ctx: SnapshotCtx<'_>, key: &str, now_ms: u64) -> Result<CacheLook
     }
 }
 fn consume_slot(state: &CoreState, ledger: &Mutex<FortuneSnapshotLedger>, pid: &str, limit: u32, now_ms: u64) -> Result<Result<(), &'static str>, ApiError> {
-    let res = run_ledger(state, ledger, false, |d| Ok(match d.consume_slot(pid, limit, now_ms) { Ok(()) => Value::Null, Err(r) => json!(r) }))?;
-    Ok(match res.as_str() { None => Ok(()), Some("budget-exhausted") => Err("budget-exhausted"), _ => Err("provider-unavailable") })
+    let res = with_fortune_ephemeral(state, ledger, false, |d| d.consume_slot(pid, limit, now_ms).err())?;
+    Ok(match res { None => Ok(()), Some("budget-exhausted") => Err("budget-exhausted"), _ => Err("provider-unavailable") })
 }
 fn record_fail(state: &CoreState, ledger: &Mutex<FortuneSnapshotLedger>, pid: &str, now_ms: u64) -> Result<(), ApiError> {
-    let _ = run_ledger(state, ledger, false, |d| { d.record_failure(pid, now_ms); Ok(Value::Null) })?;
-    Ok(())
+    with_fortune_ephemeral(state, ledger, false, |d| d.record_failure(pid, now_ms))
 }
 fn store_ok(ctx: SnapshotCtx<'_>, pid: &str, key: String, payload: Value, now_ms: u64, exp: u64) -> Result<bool, ApiError> {
     if let Some(pool) = pg17_snapshot_pool(ctx.state, ctx.cfg)? {
         match pg_fortune_snapshot::put_snapshot(pool, &key, &payload, &format_iso8601_utc(now_ms), &format_iso8601_utc(exp)) {
             Ok(true) => {}
-            Ok(false) => { let _ = run_ledger(ctx.state, ctx.ledger, false, |d| { d.record_success(pid); Ok(Value::Null) })?; return Ok(true); }
+            Ok(false) => {
+                with_fortune_ephemeral(ctx.state, ctx.ledger, false, |d| d.record_success(pid))?;
+                return Ok(true);
+            }
             Err(err) => { log_pg_rw_snapshot_error("write", &err); return Ok(false); }
         }
     }
-    let _ = run_ledger(ctx.state, ctx.ledger, false, |d| { d.record_success(pid); d.put_cached(key, payload, now_ms, exp, now_ms); Ok(Value::Null) })?;
+    with_fortune_ephemeral(ctx.state, ctx.ledger, false, |d| {
+        d.record_success(pid);
+        d.put_cached(key, payload, now_ms, exp, now_ms);
+    })?;
     Ok(true)
 }
 
@@ -676,5 +712,44 @@ mod tests {
         assert_eq!(store_ok(snap_ctx, "fortune-free-horoscope", "k".into(), json!({}), 1_500, 2_500).expect_err("503").status, 503);
         let disabled_cfg = EnrichmentConfig::from_env(|_| None);
         assert!(pg17_snapshot_pool(&pg_state, &disabled_cfg).unwrap().is_none());
+    }
+
+    #[test]
+    fn ephemeral_throttle_and_l1_cache_bypass_journal_in_pg17_runtime_and_keep_standalone_wal() {
+        use crate::routes::domain_store::DomainStore;
+        use crate::rust_db_adapter::RustDbStorage;
+
+        // 1) rust-pg17-runtime: never mutates journal/WAL or FortuneSnapshotLedger.
+        let pg_db = Arc::new(RustDbStorage::open_in_memory().unwrap());
+        let mut pg_state = CoreState::with_storage(
+            ServerConfig::from_env_map(|_| None).unwrap(),
+            pg_db.clone(),
+            pg_db.backend_label(),
+        );
+        pg_state.config.runtime_mode = crate::config::CoreRuntimeMode::RustPg17Runtime;
+        let ledger = Mutex::new(FortuneSnapshotLedger::default());
+        let cfg = EnrichmentConfig::from_env(|_| None);
+        let snap = SnapshotCtx { state: &pg_state, ledger: &ledger, cfg: &cfg };
+
+        assert!(consume_slot(&pg_state, &ledger, "fortune-kasi", 2, 10_000).unwrap().is_ok());
+        record_fail(&pg_state, &ledger, "fortune-kasi", 10_000).unwrap();
+        assert!(store_ok(snap, "fortune-kasi", "k1".into(), json!({ "status": "external" }), 10_000, 20_000).unwrap());
+        assert!(matches!(read_cached(snap, "k1", 11_000).unwrap(), CacheLookup::Hit(_)));
+        assert!(pg_db.load(FortuneSnapshotLedger::NAME).unwrap().is_none());
+        assert!(ledger.lock().unwrap().snapshots.is_empty());
+        assert!(pg_state.fortune_runtime.lock().unwrap().0.snapshots.contains_key("k1"));
+
+        // 2) rust-standalone: preserves journal/WAL persistence.
+        let wal_db = Arc::new(RustDbStorage::open_in_memory().unwrap());
+        let wal_state = CoreState::with_storage(
+            ServerConfig::from_env_map(|_| None).unwrap(),
+            wal_db.clone(),
+            wal_db.backend_label(),
+        );
+        let wal_ledger = Mutex::new(FortuneSnapshotLedger::default());
+        let wal_snap = SnapshotCtx { state: &wal_state, ledger: &wal_ledger, cfg: &cfg };
+        assert!(store_ok(wal_snap, "fortune-kasi", "k-wal".into(), json!({ "status": "external" }), 10_000, 20_000).unwrap());
+        assert!(wal_db.load(FortuneSnapshotLedger::NAME).unwrap().is_some());
+        assert!(wal_ledger.lock().unwrap().snapshots.contains_key("k-wal"));
     }
 }

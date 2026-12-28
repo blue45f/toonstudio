@@ -16,6 +16,11 @@ import {
   type StudioObjectInsertItem,
 } from "./object-insert-catalog";
 import { extractStudioAssetAutotagMetadata } from "../asset-workspace/studio-asset-smart-autotag";
+import {
+  SERIAL_REVERSE_ASSET_ROLE_LABELS,
+  peekSerialReverseAssetMetadata,
+  type SerialReverseAssetRole,
+} from "../assets/serial-reverse-asset-store";
 
 import {
   SHARED_LIBRARY_SCOPE_LABELS,
@@ -447,9 +452,18 @@ function nativeToolItem(
   };
 }
 
+function resolveSerialRole(value: string | undefined): SerialReverseAssetRole | null {
+  if (value === "serial-fg" || value === "serial-bg" || value === "serial-prop") return value;
+  return null;
+}
+
 function localItem(asset: StudioAsset, index: number): StudioUnifiedAssetItem {
   const aiGenerated = asset.kind === "ai" || asset.rights?.sourceKind === "ai-generated";
-  const rightsConfirmed = asset.rights?.rightsConfirmed === true;
+  const serialMeta = peekSerialReverseAssetMetadata(asset.id)
+    ?? (asset.contentHash ? peekSerialReverseAssetMetadata(asset.contentHash) : null);
+  const serialRole = serialMeta?.role ?? resolveSerialRole(asset.kind);
+  const serialRoleLabel = serialRole ? SERIAL_REVERSE_ASSET_ROLE_LABELS[serialRole] : null;
+  const rightsConfirmed = asset.rights?.rightsConfirmed === true || serialMeta !== null;
   const autotag = extractStudioAssetAutotagMetadata(asset);
   const keywordSet = new Set([
     asset.id,
@@ -458,21 +472,33 @@ function localItem(asset: StudioAsset, index: number): StudioUnifiedAssetItem {
     asset.rights?.licenseLabel ?? "",
     aiGenerated ? "AI 생성" : "업로드",
     "내 소재", "내 에셋",
+    serialRole ?? "",
+    serialRoleLabel ?? "",
+    serialMeta?.episode ?? "",
+    ...(serialMeta?.tags ?? []),
+    ...(serialMeta?.palette ?? []),
     autotag.reusableBlock.roleLabelKo,
     ...autotag.allTags,
   ].filter(Boolean));
+  const badges = [
+    serialRoleLabel ?? (aiGenerated ? "AI" : "내 소재"),
+    serialMeta?.episode || null,
+    rightsConfirmed ? "권리 확인" : "개인 보관",
+  ].filter((value): value is string => Boolean(value));
+  const descriptionParts = [
+    `${asset.width} × ${asset.height}px`,
+    serialMeta?.episode ? `${serialMeta.episode}` : null,
+    serialRoleLabel ?? "내 라이브러리",
+  ].filter((value): value is string => Boolean(value));
   return {
     id: `local:${asset.id}`,
     category: "mine",
     scope: "mine",
-    title: asset.name,
-    description: `${asset.width} × ${asset.height}px · 내 라이브러리`,
-    categoryLabel: "내 소재",
+    title: serialMeta?.name ?? asset.name,
+    description: descriptionParts.join(" · "),
+    categoryLabel: serialRoleLabel ?? "내 소재",
     keywords: Object.freeze([...keywordSet]),
-    badges: Object.freeze([
-      aiGenerated ? "AI" : "내 소재",
-      rightsConfirmed ? "권리 확인" : "개인 보관",
-    ]),
+    badges: Object.freeze(badges),
     preview: { kind: "image", src: asset.dataUrl },
     useMode: "insert",
     useLabel: "소재 삽입",

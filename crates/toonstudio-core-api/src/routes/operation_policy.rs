@@ -72,6 +72,9 @@ pub fn handle_with_state(
         return Ok(None);
     }
     if !state.uses_pg17_direct("operation-policy") {
+        if state.config.is_pg17_domain_enabled("operation-policy") {
+            return Ok(Some(api_error_response(database_unavailable_503("operation-policy"))));
+        }
         return match handle(req, ctx, state.storage.as_ref()) {
             Ok(Some(res)) => Ok(Some(with_private_no_store(res))),
             Ok(None) => Ok(None),
@@ -375,5 +378,12 @@ mod tests {
         let json = body_json(pg_res);
         assert_eq!(json["code"], "DATABASE_UNAVAILABLE");
         assert!(!json.to_string().contains("s3cr3tPw"));
+
+        let mut pg_cfg = crate::config::ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("operation-policy".into());
+        let no_pool_state = CoreState::with_storage(pg_cfg, Arc::new(crate::storage::InMemoryStorage::new()), "pg17-direct");
+        let missing = handle_with_state(&req_pub, &admin_ctx, &no_pool_state).unwrap().unwrap();
+        assert_eq!(missing.status, 503);
+        assert_eq!(body_json(missing)["code"], "DATABASE_UNAVAILABLE");
     }
 }

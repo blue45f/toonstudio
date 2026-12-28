@@ -3,8 +3,8 @@
 
 use std::net::IpAddr;
 
-use serde::Deserialize;
-use serde_json::{json, Value};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{
@@ -101,7 +101,12 @@ struct RevokeMemberBody {
 
 fn default_kind_oidc() -> String { "oidc".to_string() }
 
-fn private_no_store_json(status: u16, value: &Value) -> HttpResponse {
+#[derive(Serialize)]
+struct ProvidersEnvelope<'a, T: Serialize> {
+    providers: &'a [T],
+}
+
+fn private_no_store_json(status: u16, value: &impl Serialize) -> HttpResponse {
     let mut res = no_store_json(status, value);
     res.set_header("Cache-Control", "private, no-store");
     res
@@ -222,7 +227,7 @@ fn discover(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) -> Resu
         return Err(err);
     }
     let providers = discover_providers_by_domain(pool, &email).map_err(map_pg_rw_err)?;
-    Ok(private_no_store_json(200, &json!({ "providers": providers })))
+    Ok(private_no_store_json(200, &ProvidersEnvelope { providers: &providers }))
 }
 
 fn start_sso(pid: &str, req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) -> HttpResponse {
@@ -412,11 +417,11 @@ fn handle_management(
     match (&req.method, segs.len(), sub2.as_str()) {
         (HttpMethod::Get, 3, "providers") => {
             let providers = list_providers_for_org(pool, actor_id, org_id).map_err(map_pg_rw_err)?;
-            Ok(Some(private_no_store_json(200, &json!({ "providers": providers }))))
+            Ok(Some(private_no_store_json(200, &ProvidersEnvelope { providers: &providers })))
         }
         (HttpMethod::Get, 4, "providers") => {
             let detail = get_provider_by_id(pool, actor_id, org_id, segs[3].trim()).map_err(map_pg_rw_err)?;
-            Ok(Some(private_no_store_json(200, &serde_json::to_value(detail).unwrap_or(Value::Null))))
+            Ok(Some(private_no_store_json(200, &detail)))
         }
         (HttpMethod::Post, 3, "providers") => {
             let input: CreateProviderBody = parse_strict_body(req)?;
@@ -433,7 +438,7 @@ fn handle_management(
                 saml_signing_certificate: sign_cert, allowed_domains: input.allowed_domains,
                 auto_provision: input.auto_provision, require_sso: input.require_sso, enabled: input.enabled,
             }).map_err(map_pg_rw_err)?;
-            Ok(Some(private_no_store_json(201, &serde_json::to_value(created).unwrap_or(Value::Null))))
+            Ok(Some(private_no_store_json(201, &created)))
         }
         (HttpMethod::Patch, 4, "providers") => {
             let input: UpdateProviderBody = parse_strict_body(req)?;
@@ -449,7 +454,7 @@ fn handle_management(
                 saml_signing_certificate: sign_cert, allowed_domains: input.allowed_domains,
                 auto_provision: input.auto_provision, require_sso: input.require_sso, enabled: input.enabled,
             }).map_err(map_pg_rw_err)?;
-            Ok(Some(private_no_store_json(200, &serde_json::to_value(updated).unwrap_or(Value::Null))))
+            Ok(Some(private_no_store_json(200, &updated)))
         }
         (HttpMethod::Delete, 4, "providers") => {
             let deleted = delete_provider(pool, actor_id, org_id, segs[3].trim()).map_err(map_pg_rw_err)?;

@@ -130,8 +130,8 @@ pub fn encode_tscr_envelope(kind: TscrKind, payload: &[u8]) -> Result<Vec<u8>, C
     out.push(kind as u8);
     out.push(TSCR_CODEC_RAW);
     out.push(0);
-    out.push(TSCR_HEADER_LEN as u8);
-    out.extend_from_slice(&[0u8; 3]);
+    out.extend_from_slice(&(TSCR_HEADER_LEN as u16).to_be_bytes());
+    out.extend_from_slice(&[0u8; 2]);
     out.extend_from_slice(&len_u32.to_be_bytes());
     out.extend_from_slice(&len_u32.to_be_bytes());
     out.extend_from_slice(&crc.to_be_bytes());

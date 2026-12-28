@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
@@ -52,6 +52,14 @@ export function StudioDrawingClarityProvider({
   const available = isStudioDrawingEditorRoute(s.location, s);
   const editorPresentation = available ? "integrated" : presentation;
   const active = available && !s.canvasOnlyMode && (!s.mobileImmersive || s.isMobile);
+  useLayoutEffect(() => {
+    if (typeof document === "undefined" || !active) return;
+    const root = document.documentElement;
+    root.setAttribute("data-studio-clarity", "true");
+    return () => {
+      root.removeAttribute("data-studio-clarity");
+    };
+  }, [active]);
   const workspace = s.workspaceState.activeWorkspaceId;
   const opened = openedByBucket[viewportBucket];
   const panelRequest = active && opened?.owner === owner && opened.workspace === workspace ? opened : null;

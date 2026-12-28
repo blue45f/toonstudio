@@ -18,7 +18,7 @@ const KEEPALIVE_POLL_INTERVAL: Duration = Duration::from_millis(1_000);
 const MAX_EMPTY_REQUEST_LINES: usize = 4;
 const MAX_TRAILER_LINES: usize = 32;
 const MAX_TRAILER_BYTES: usize = 8 * 1024;
-const BODY_STACK_BUF_BYTES: usize = 16 * 1024;
+const BODY_READ_CHUNK_BYTES: usize = 64 * 1024;
 const MAX_PREALLOC_BODY_BYTES: usize = 1_048_576;
 
 pub(super) enum ReadOutcome {
@@ -32,6 +32,11 @@ pub(super) enum ReadOutcome {
         path: String,
         headers: Vec<(String, String)>,
         limit: usize,
+    },
+    Forbidden {
+        path: String,
+        headers: Vec<(String, String)>,
+        message: &'static str,
     },
 }
 
@@ -264,11 +269,29 @@ fn parse_headers(
     })
 }
 
+fn has_session_credential(headers: &[(String, String)]) -> bool {
+    headers.iter().any(|(k, v)| {
+        (k.eq_ignore_ascii_case("authorization") || k.eq_ignore_ascii_case("cookie"))
+            && !v.trim().is_empty()
+    })
+}
+
+#[cfg(test)]
 pub(super) fn read_http_request(
     reader: &mut BufReader<TcpStream>,
     stop: &AtomicBool,
     line_scratch: &mut Vec<u8>,
     current_timeout: &mut Option<Duration>,
+) -> ReadOutcome {
+    read_http_request_with_guard(reader, stop, line_scratch, current_timeout, false)
+}
+
+pub(super) fn read_http_request_with_guard(
+    reader: &mut BufReader<TcpStream>,
+    stop: &AtomicBool,
+    line_scratch: &mut Vec<u8>,
+    current_timeout: &mut Option<Duration>,
+    raster_upload_admitted: bool,
 ) -> ReadOutcome {
     let (method, raw_target, is_http_11) =
         match read_request_line(reader, stop, line_scratch, current_timeout) {
@@ -286,6 +309,24 @@ pub(super) fn read_http_request(
         return ReadOutcome::BadRequest;
     };
     let (path, normalized_lower_path, raw_query, query) = parse_request_target(&raw_target);
+    if method == HttpMethod::Put
+        && crate::routes::studio_raster_asset::is_raster_asset_item_path(&normalized_lower_path)
+    {
+        if !has_session_credential(&headers) {
+            return ReadOutcome::Forbidden {
+                path,
+                headers,
+                message: crate::routes::studio_raster_asset::LOGIN_REQUIRED_MSG,
+            };
+        }
+        if !raster_upload_admitted {
+            return ReadOutcome::Forbidden {
+                path,
+                headers,
+                message: crate::routes::studio_raster_asset::ADMISSION_DISABLED_MSG,
+            };
+        }
+    }
     let limit = body_limit_for_path(&normalized_lower_path);
 
     let body = if is_chunked {
@@ -331,24 +372,38 @@ pub(super) fn read_http_request(
     }
 }
 
-fn read_exact_into(
-    reader: &mut BufReader<TcpStream>,
-    len: usize,
-    buf: &mut BytesMut,
-) -> Result<(), ()> {
+/// `http_types::read_into_buffer`와 같은 안전 패턴으로 `BytesMut` 여유 영역에 직접 읽고
+/// 오류·EOF 시 항상 `buf` 길이를 호출 전 오프셋으로 복원한다.
+fn read_exact_into(reader: &mut impl Read, len: usize, buf: &mut BytesMut) -> Result<(), ()> {
+    if len == 0 {
+        return Ok(());
+    }
+    let start_len = buf.len();
     buf.reserve(len.min(MAX_PREALLOC_BODY_BYTES));
-    let mut stack = [0u8; BODY_STACK_BUF_BYTES];
     let mut remaining = len;
     while remaining > 0 {
-        let want = remaining.min(stack.len());
-        match reader.read(&mut stack[..want]) {
-            Ok(0) => return Err(()),
-            Ok(n) => {
-                buf.extend_from_slice(&stack[..n]);
+        let want = remaining.min(BODY_READ_CHUNK_BYTES);
+        let offset = buf.len();
+        let Some(next_len) = offset.checked_add(want) else {
+            buf.truncate(start_len);
+            return Err(());
+        };
+        buf.resize(next_len, 0);
+        let read_res = loop {
+            match reader.read(&mut buf[offset..next_len]) {
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                other => break other,
+            }
+        };
+        match read_res {
+            Ok(n) if n > 0 && n <= want => {
+                buf.truncate(offset + n);
                 remaining -= n;
             }
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(_) => return Err(()),
+            _ => {
+                buf.truncate(start_len);
+                return Err(());
+            }
         }
     }
     Ok(())
@@ -536,5 +591,57 @@ mod tests {
         drop(c2);
         let err = read_body_chunked(&mut r2, claimed + 1024, &mut scratch).unwrap_err();
         assert!(!err);
+    }
+
+    #[test]
+    fn read_exact_into_reads_directly_handles_interrupted_and_restores_len_on_eof() {
+        struct FlakyReader<'a> {
+            data: &'a [u8],
+            pos: usize,
+            interrupt_next: bool,
+            max_step: usize,
+        }
+        impl Read for FlakyReader<'_> {
+            fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+                if self.interrupt_next {
+                    self.interrupt_next = false;
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::Interrupted,
+                        "interrupted",
+                    ));
+                }
+                if self.pos >= self.data.len() {
+                    return Ok(0);
+                }
+                let take = out.len().min(self.max_step).min(self.data.len() - self.pos);
+                out[..take].copy_from_slice(&self.data[self.pos..self.pos + take]);
+                self.pos += take;
+                Ok(take)
+            }
+        }
+
+        let payload: Vec<u8> = (0..(BODY_READ_CHUNK_BYTES + 1234))
+            .map(|i| (i % 251) as u8)
+            .collect();
+        let mut reader = FlakyReader {
+            data: &payload,
+            pos: 0,
+            interrupt_next: true,
+            max_step: 4093,
+        };
+        let mut buf = BytesMut::from(&b"hdr:"[..]);
+        read_exact_into(&mut reader, payload.len(), &mut buf).expect("exact read");
+        assert_eq!(&buf[..4], b"hdr:");
+        assert_eq!(&buf[4..], payload.as_slice());
+
+        let mut eof_reader = FlakyReader {
+            data: b"abc",
+            pos: 0,
+            interrupt_next: false,
+            max_step: 8,
+        };
+        let mut partial = BytesMut::from(&b"keep:"[..]);
+        assert!(read_exact_into(&mut eof_reader, 10, &mut partial).is_err());
+        assert_eq!(&partial[..], b"keep:");
     }
 }

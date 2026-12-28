@@ -17,6 +17,7 @@ import {
   discardStudioDialogueOcrSource,
   EMPTY_STUDIO_DIALOGUE_OCR_DRAFT_STORE,
   IDLE_STUDIO_DIALOGUE_OCR_SCAN,
+  listAllPagesStudioDialogueOcrCandidates,
   listStudioDialogueOcrCandidates,
   previewStudioDialogueOcrImport,
   resolveStudioDialogueOcrImportBlocker,
@@ -396,6 +397,15 @@ describe("화면 상태 도우미", () => {
     const loading = studioDialogueOcrScanProgress({ ...IDLE_STUDIO_DIALOGUE_OCR_SCAN, done: 3, total: 4 }, { phase: "loading" });
     expect(loading).toMatchObject({ phase: "loading", done: 0, total: 0 });
     expect(studioDialogueOcrScanProgress(loading, { phase: "read", done: 2, total: 9 })).toMatchObject({ phase: "read", done: 2, total: 9 });
+  });
+
+  it("전체 페이지 읽을 그림 후보에 pageIndex를 함께 붙인다", () => {
+    const secondStrip: ImageLayer = { ...STRIP, id: "strip-2", name: "둘째 원고" };
+    const candidates = listAllPagesStudioDialogueOcrCandidates([PAGE, makePage("p2", [secondStrip])], false);
+    expect(candidates.map((c) => ({ pageId: c.pageId, pageIndex: c.pageIndex, elementId: c.elementId }))).toEqual([
+      { pageId: "p1", pageIndex: 0, elementId: "strip" },
+      { pageId: "p2", pageIndex: 1, elementId: "strip-2" },
+    ]);
   });
 });
 

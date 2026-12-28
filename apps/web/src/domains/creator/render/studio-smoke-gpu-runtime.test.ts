@@ -178,6 +178,32 @@ describe("studio-smoke-gpu-runtime: 버퍼", () => {
     expect(staging.destroy).toHaveBeenCalledTimes(1);
     runtime!.dispose();
   });
+
+  it("readField 는 ArrayBuffer.prototype.slice 없이 복사해 unmap 오염에서 안전하다", async () => {
+    const harness = createFakeDevice();
+    const mapped = new Float32Array([0.5, 1.5, -2.25, 3.0]).buffer;
+    const runtime = await acquireStudioSmokeGpuRuntime({ gpu: fakeGpuFor(harness.device) });
+    const source = runtime!.createFieldBuffer(mapped.byteLength);
+    harness.createBuffer.mockImplementationOnce(() => ({
+      size: mapped.byteLength,
+      destroy: vi.fn(),
+      mapAsync: vi.fn(async () => undefined),
+      getMappedRange: vi.fn(() => mapped),
+      unmap: vi.fn(() => {
+        new Float32Array(mapped).fill(Number.NaN);
+      }),
+    }));
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+    try {
+      const values = await runtime!.readField(source, mapped.byteLength);
+      expect(sliceSpy).not.toHaveBeenCalled();
+      expect(values.buffer).not.toBe(mapped);
+      expect(Array.from(values)).toEqual([0.5, 1.5, -2.25, 3.0]);
+    } finally {
+      sliceSpy.mockRestore();
+      runtime!.dispose();
+    }
+  });
 });
 
 describe("studio-smoke-gpu-runtime: 디바이스 손실", () => {

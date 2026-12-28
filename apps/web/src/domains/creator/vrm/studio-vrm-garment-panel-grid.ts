@@ -25,12 +25,16 @@ export function createGarmentPanelGrid({ profile, bodyTopY }: GarmentShell) {
     const z = THREE.MathUtils.lerp(a.centerZ ?? 0, b.centerZ ?? 0, w);
     return [x + (radius + lift) * Math.sin(angle), y, z + (depth + lift) * Math.cos(angle)];
   }
-  function grid(rows: number, columns: number, at: (row: number, u: number) => Point, reverse = false) {
+  function grid(
+    rows: number, columns: number, at: (row: number, u: number) => Point, reverse = false,
+    coordinates?: (row: number, u: number) => readonly [number, number],
+  ) {
     const base = positions.length / 3;
     for (let row = 0; row <= rows; row++) {
       for (let col = 0; col <= columns; col++) {
         positions.push(...at(row, col / columns));
-        uvs.push(col / columns, row / rows);
+        if (coordinates) uvs.push(...coordinates(row, col / columns));
+        else uvs.push(col / columns, row / rows);
         if (row === rows || col === columns) continue;
         const a = base + row * (columns + 1) + col;
         const b = a + 1;

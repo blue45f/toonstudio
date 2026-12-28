@@ -72,4 +72,31 @@ describe("SpaceZoneSplash", () => {
     render(<SpaceZoneSplash input={{ ...MEETING, privateZone: true }} />);
     expect(screen.getByRole("status").textContent).toContain("프라이빗 구역");
   });
+
+  it("스플래시가 보이는 동안에만 상위 .space-hud에 data-zone-splash를 표시하고 종료·언마운트 시 해제한다", () => {
+    vi.useFakeTimers();
+    const view = render(
+      <div className="space-hud" data-testid="hud">
+        <SpaceZoneSplash input={{ ...MEETING, worldReady: false }} />
+      </div>,
+    );
+    const hud = screen.getByTestId("hud");
+    expect(hud.hasAttribute("data-zone-splash")).toBe(false);
+    view.rerender(
+      <div className="space-hud" data-testid="hud">
+        <SpaceZoneSplash input={MEETING} />
+      </div>,
+    );
+    expect(hud.getAttribute("data-zone-splash")).toBe("true");
+    act(() => { vi.advanceTimersByTime(STUDIO_ZONE_SPLASH_MS); });
+    expect(hud.hasAttribute("data-zone-splash")).toBe(false);
+    view.rerender(
+      <div className="space-hud" data-testid="hud">
+        <SpaceZoneSplash input={{ ...MEETING, roomId: "creator-cafe", labelKo: "카페", labelEn: "Cafe" }} />
+      </div>,
+    );
+    expect(hud.getAttribute("data-zone-splash")).toBe("true");
+    view.unmount();
+    expect(hud.hasAttribute("data-zone-splash")).toBe(false);
+  });
 });

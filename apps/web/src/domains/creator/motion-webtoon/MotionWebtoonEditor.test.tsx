@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -287,5 +289,27 @@ describe("MotionWebtoonEditor", () => {
     });
     expect(screen.getByTestId("mw-visual-direction-picker").textContent).not.toMatch(/[가-힣]/u);
     expect(container.querySelector(".mw-cutlist")?.textContent ?? "").not.toMatch(/[가-힣]/u);
+  });
+
+  it("모션북 · 역자산 2.5D 버튼은 한 줄 정렬과 44px 터치 높이를 보장하는 mw-btn-touch 클래스를 사용한다", () => {
+    render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} />);
+    const button = screen.getByRole("button", { name: "모션북 · 역자산 2.5D" });
+    expect(button.classList.contains("mw-btn-touch")).toBe(true);
+    expect(button.classList.contains("min-h-11")).toBe(true);
+
+    const css = readFileSync(
+      resolve(process.cwd(), "apps/web/src/domains/creator/motion-webtoon/motion-webtoon.css"),
+      "utf8",
+    );
+    const touchIdx = css.indexOf(".mw-btn-touch {");
+    const baseMinHeightIdx = css.indexOf("min-height: 2.25rem;");
+    expect(touchIdx).toBeGreaterThan(baseMinHeightIdx);
+    const touchBlock = css.slice(touchIdx, css.indexOf("}", touchIdx) + 1);
+    expect(touchBlock).toContain("display: inline-flex;");
+    expect(touchBlock).toContain("align-items: center;");
+    expect(touchBlock).toContain("gap: 0.375rem;");
+    expect(touchBlock).toContain("min-height: 2.75rem;");
+    expect(touchBlock).toContain("white-space: nowrap;");
+    expect(touchBlock).not.toContain("!important");
   });
 });

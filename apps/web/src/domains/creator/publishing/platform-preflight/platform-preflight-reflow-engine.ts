@@ -45,7 +45,6 @@ export {
 export {
   applyCc0AssetSubstitutions,
   CC0_REPLACEMENT_CATALOG,
-  createDefaultPreflightRightsBom,
   evaluateRightsBomForPreflight,
   FIVE_PLATFORM_PREFLIGHT_PRESETS,
   getUnifiedPlatformPreflightPreset,

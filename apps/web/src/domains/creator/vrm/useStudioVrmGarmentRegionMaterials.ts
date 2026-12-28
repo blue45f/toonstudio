@@ -4,11 +4,12 @@
  * 색 · 원단 · 영역만 바뀔 때 지오메트리 · 스켈레톤을 다시 만들면 현재 포즈가 새 바인드 포즈가 된다. 그래서 재질만
  * 갱신한다. 사용자 이미지 무늬는 디코드가 끝나면 한 번 더 적용한다.
  */
-import { useLayoutEffect, useState } from "react";
+import { useThree } from "@react-three/fiber";
+import { useLayoutEffect } from "react";
 
 import { createStudioVrmGarmentWeaveNormalTexture, syncStudioVrmGarmentOutlineColor } from "./studio-vrm-custom-part-material";
 import { STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
-import { applyGarmentRegionMaterial, type GarmentRegionMaterialTarget } from "./studio-vrm-garment-region-material";
+import { applyGarmentRegionMaterial, type GarmentPatternTiles, type GarmentRegionMaterialTarget } from "./studio-vrm-garment-region-material";
 import { isStudioVrmMtoonMaterial } from "./studio-vrm-mtoon-brand";
 
 import type { WardrobeEquip } from "./studio-vrm-wardrobe";
@@ -39,28 +40,33 @@ export function useStudioVrmGarmentRegionMaterials(
   entries: readonly { readonly object: THREE.Object3D }[],
   equip: WardrobeEquip,
 ): void {
-  const [imageRevision, setImageRevision] = useState(0);
+  const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => {
     const targets = collectGarmentRegionMaterialTargets(entries.map((entry) => entry.object))
       .filter((target) => target.material.userData.studioVrmGarmentPart || target.material.userData.studioVrmGarmentSourcePart);
     if (targets.length === 0) return;
-    const fabricChanged = targets.some((target) => target.material.userData.studioVrmGarmentFabricId !== equip.fabricId);
-    const replacementWeave = fabricChanged ? createStudioVrmGarmentWeaveNormalTexture(equip.fabricId) : null;
-    const retiredTextures = new Set<THREE.Texture>();
-    let replacementUsed = false;
     let cancelled = false;
-    const onImageReady = () => { if (!cancelled) setImageRevision((value) => value + 1); };
-    for (const target of targets) {
-      const previousWeave = target.material.normalMap;
-      const nextWeave = fabricChanged ? replacementWeave : previousWeave as THREE.DataTexture | null;
-      applyGarmentRegionMaterial(target, equip, nextWeave, { onImageReady });
-      if (replacementWeave && target.material.normalMap === replacementWeave) replacementUsed = true;
-      if (previousWeave && previousWeave !== target.material.normalMap) retiredTextures.add(previousWeave);
-    }
-    const primary = targets[0]?.material;
-    if (primary) for (const entry of entries) syncStudioVrmGarmentOutlineColor(entry.object, primary);
-    retiredTextures.forEach((texture) => texture.dispose());
-    if (replacementWeave && !replacementUsed) replacementWeave.dispose();
+    const paint = () => {
+      if (cancelled) return;
+      const tiles: GarmentPatternTiles = new Map();
+      const fabricChanged = targets.some(target => target.material.userData.studioVrmGarmentFabricId !== equip.fabricId);
+      const replacementWeave = fabricChanged ? createStudioVrmGarmentWeaveNormalTexture(equip.fabricId) : null;
+      const retiredTextures = new Set<THREE.Texture>();
+      let replacementUsed = false;
+      for (const target of targets) {
+        const previousWeave = target.material.normalMap;
+        const nextWeave = fabricChanged ? replacementWeave : previousWeave as THREE.DataTexture | null;
+        applyGarmentRegionMaterial(target, equip, nextWeave, { onImageReady: paint, tiles });
+        if (replacementWeave && target.material.normalMap === replacementWeave) replacementUsed = true;
+        if (previousWeave && previousWeave !== target.material.normalMap) retiredTextures.add(previousWeave);
+      }
+      const primary = targets[0]?.material;
+      if (primary) for (const entry of entries) syncStudioVrmGarmentOutlineColor(entry.object, primary);
+      retiredTextures.forEach(texture => texture.dispose());
+      if (replacementWeave && !replacementUsed) replacementWeave.dispose();
+      invalidate();
+    };
+    paint();
     return () => { cancelled = true; };
-  }, [entries, equip, imageRevision]);
+  }, [entries, equip, invalidate]);
 }

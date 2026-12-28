@@ -271,8 +271,8 @@ pub(super) fn with_private_no_store_err(mut err: ApiError) -> ApiError {
     err
 }
 
-pub(super) fn private_no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+pub(super) fn private_no_store_json(status: u16, value: &impl serde::Serialize) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", CACHE_PRIVATE_NO_STORE);
     res
 }
@@ -385,11 +385,6 @@ pub(super) fn optional_body_obj_value(req: &HttpRequest) -> Result<Option<Value>
     Ok(Some(Value::Object(map)))
 }
 
-fn serialize_config(cfg: pg_ops::AppConfig) -> Result<Value, ApiError> {
-    serde_json::to_value(cfg)
-        .map_err(|_| with_private_no_store_err(database_unavailable_503(ADMIN_DOMAIN)))
-}
-
 pub(super) fn handle(
     state: &CoreState,
     req: &HttpRequest,
@@ -423,14 +418,14 @@ fn dispatch(
         R::GetConfig => {
             let uid = require_actor_id(ctx, Staff)?;
             let cfg = pg_ops::get_config(pool, &uid).map_err(map_pg_rw_err)?;
-            Ok(private_no_store_json(200, &serialize_config(cfg)?))
+            Ok(private_no_store_json(200, &cfg))
         }
         R::SetConfig => {
             let uid = require_actor_id(ctx, AdminMutation)?;
             verify_actor_tier(pool, &uid, AdminMutation)?;
             let body = require_body_obj_value(req, Some("설정 변경 본문은 객체여야 해요."))?;
             let cfg = pg_ops::set_config(pool, &uid, &body).map_err(map_pg_rw_err)?;
-            Ok(private_no_store_json(201, &serialize_config(cfg)?))
+            Ok(private_no_store_json(201, &cfg))
         }
         R::GetDashboard => {
             let uid = require_actor_id(ctx, Staff)?;
@@ -459,7 +454,7 @@ fn dispatch(
             verify_actor_tier(pool, &uid, AdminMutation)?;
             let body = require_body_obj_value(req, None)?;
             let cfg = pg_ops::set_maintenance_mode(pool, &uid, &body).map_err(map_pg_rw_err)?;
-            Ok(private_no_store_json(201, &serialize_config(cfg)?))
+            Ok(private_no_store_json(201, &cfg))
         }
         R::RevokeAllSessions => {
             let uid = require_actor_id(ctx, AdminMutation)?;

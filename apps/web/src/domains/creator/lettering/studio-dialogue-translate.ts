@@ -142,14 +142,18 @@ export function chunkDialogueItemsForTranslation(
 export function buildTranslationPrompt(
   items: readonly DialogueTranslatableItem[],
   targetLocaleLabel: string,
-  glossary: string
+  glossary: string,
+  sourceLocaleLabel = "한국어"
 ): { system: string; user: string } {
+  const sourceLabel = sourceLocaleLabel.trim() || "한국어";
   const cardPayload = buildCardPromptPayload(items);
   const systemLines = [
-    "당신은 한국 웹툰 대사를 번역하는 전문 번역가입니다.",
+    sourceLabel === "한국어"
+      ? "당신은 한국 웹툰 대사를 번역하는 전문 번역가입니다."
+      : `당신은 ${sourceLabel} 웹툰·만화 대사를 번역하는 전문 번역가입니다.`,
     cardPayload
-      ? `아래 JSON 객체의 items 배열 각 항목을 한국어에서 ${targetLocaleLabel}로 번역하세요.`
-      : `아래 JSON 배열의 각 항목을 한국어에서 ${targetLocaleLabel}로 번역하세요.`,
+      ? `아래 JSON 객체의 items 배열 각 항목을 ${sourceLabel}에서 ${targetLocaleLabel}로 번역하세요.`
+      : `아래 JSON 배열의 각 항목을 ${sourceLabel}에서 ${targetLocaleLabel}로 번역하세요.`,
     "각 항목의 id는 그대로 유지하고 text만 번역 결과로 바꾸세요.",
     '번역 외 다른 설명 없이 원본과 같은 구조의 JSON 배열만 응답하세요. 예: [{"id":"a1","text":"..."}]',
     "말풍선 안에서 자연스럽게 읽히는 구어체로 번역하고, 원문의 줄바꿈이 나타내는 의미 단위를 보존하세요.",

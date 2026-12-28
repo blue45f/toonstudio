@@ -71,15 +71,12 @@ import {
   type PagePresenceEntry,
 } from "./page-edit-lock-model";
 import {
-  countOpenPins,
-  countOpenUrgentPins,
-  createEpisodeSampleCompareItems,
-  createEpisodeSampleComments,
-  deriveEpisodeApprovalGate,
-  EPISODE_SAMPLE_PAGE,
-  episodeRoomAssigneeOptions,
-  resolveEpisodeApprover,
+  countOpenPins, countOpenUrgentPins,
+  createEpisodeSampleCompareItems, createEpisodeSampleComments,
+  deriveEpisodeApprovalGate, EPISODE_SAMPLE_PAGE,
+  episodeRoomAssigneeOptions, resolveEpisodeApprover,
 } from "./production-episode-room-model";
+import { ProductionEpisodeNovelReviewGate } from "./ProductionEpisodeNovelReviewGate";
 import { reviewLaneLabel } from "./production-labels";
 import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionPill, ProductionSampleBadge } from "./production-ui";
@@ -1084,6 +1081,7 @@ function ScopedProductionEpisodeReviewRoom({
       <ProductionFold icon={GitBranch} label={bt("앞 단계에서 넘어온 것", "From earlier stages")} testId="episode-review-handoff">
         <EpisodeStageHandoffSection aggregate={aggregate} episodeId={episodeId} targetStage="review" />
       </ProductionFold>
+      <ProductionEpisodeNovelReviewGate aggregate={aggregate} episodeId={episodeId} />
       <div className="border-b border-line py-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg">

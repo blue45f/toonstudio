@@ -249,7 +249,8 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     ? ltUserPresetPayload.presets.find((preset) => preset.id === ltManagedUserPresetId) ?? null
     : null;
   // 복제할 컷의 비율은 원본 장면·자동 저장·실행 취소 이력에 넣지 않는다.
-  const ltExportAspectRatio = stageFramingAspectRatio(h);
+  // 묶음 촬영 중에는 각 컷의 비율이 편집 캔버스 크기와 캡처 소유권을 바꾸지 않게 한다.
+  const ltExportAspectRatio = stageFramingAspectRatio(h, h.shotBatchProgress?.viewportAspectRatio);
   // 세이프 프레임 오버레이와 라벨은 실제 캡처와 같은 식(같은 순수 함수)을 쓴다. 자동일 때만
   // 뷰포트 비율을 따르고, 고정 비율이면 패널 크기와 무관하게 같은 결과가 나온다.
   const ltCaptureSafeFrame = resolveStudioBg3dCaptureFrame({

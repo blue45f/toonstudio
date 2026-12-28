@@ -170,4 +170,5 @@ apps/api/src/platform/database/migrations/0169_studio_team_comment_visibility_ta
 apps/api/src/platform/database/migrations/0170_creator_marketplace_toonstudio_standard_license.sql
 apps/api/src/platform/database/migrations/0171_studio_3d_generation_storage.sql
 apps/api/src/platform/database/migrations/0172_traffic_web_vital.sql
-apps/api/src/platform/database/migrations/0173_studio_byok_and_lora_guard.sql
+apps/api/src/platform/database/migrations/0173_studio_branching_graph.sql
+apps/api/src/platform/database/migrations/0174_studio_byok_and_lora_guard.sql

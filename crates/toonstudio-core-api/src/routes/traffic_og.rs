@@ -16,8 +16,15 @@ use crate::security_middleware::{
 use crate::storage::CoreStorage;
 use crate::storage_types::TrafficEventRecord;
 
-mod render;
-use self::render::render_og;
+pub mod public;
+pub mod readers;
+pub mod render;
+
+#[cfg(test)]
+mod render_tests;
+
+use readers::{CatalogOnlyOgReaders, Pg17OgReaders};
+use render::render_og_response;
 
 const DEV_FALLBACK_TRAFFIC_SECRET: &str = "toonstudio-local-development";
 
@@ -52,18 +59,19 @@ pub fn handle(
         (HttpMethod::Post, "/api/analytics/traffic/share-event") if rust_db_authoritative => {
             record_traffic("share-event", req, config, storage).map(Some)
         }
-        // 혼합 모드에서는 작가·랭킹·창작물·커뮤니티 공유 페이지와 판본 대표 주소까지 아는
-        // NestJS 렌더러가 권위자다. 네이티브 렌더러는 작품·마켓·일부 허브만 알아서, 여기서
-        // 가로채면 나머지 공개 페이지가 검색 로봇에 404(noindex)로 나간다.
         (HttpMethod::Get, "/api/og") if rust_db_authoritative => {
-            Ok(Some(render_og(req, config, catalog)))
+            let readers = CatalogOnlyOgReaders {
+                catalog,
+                catalog_file: config.catalog_file.as_deref(),
+            };
+            Ok(Some(render_og_response(req, &config.canonical_host, &readers)))
         }
         _ => Ok(None),
     }
 }
 
 fn handle_traffic_kind(kind: pg_traffic::TrafficEventKind, req: &HttpRequest, state: &CoreState, rust_db_auth: bool) -> Result<Option<HttpResponse>, ApiError> {
-    if state.uses_pg17_direct("traffic-analytics") {
+    if state.uses_pg17_direct("traffic-analytics") || state.config.is_pg17_domain_enabled("traffic-analytics") {
         let pool = state.pg_rw.as_deref().ok_or_else(|| database_unavailable_503("traffic-analytics"))?;
         return record_traffic_pg17(kind, req, &state.config, pool).map(Some);
     }
@@ -77,10 +85,23 @@ pub fn handle_with_state(req: &HttpRequest, state: &CoreState, rust_db_auth: boo
     let path = req.normalized_lower_path.as_str();
     match (&req.method, path) {
         (HttpMethod::Post, p) if matches_traffic_path(p) => handle_traffic_kind(traffic_kind_from_path(p), req, state, rust_db_auth),
-        // 혼합 모드에서는 작가·랭킹·창작물·커뮤니티 공유 페이지와 판본 대표 주소까지 아는
-        // NestJS 렌더러가 권위자다. 네이티브 렌더러는 작품·마켓·일부 허브만 알아서, 여기서
-        // 가로채면 나머지 공개 페이지가 검색 로봇에 404(noindex)로 나간다.
-        (HttpMethod::Get, "/api/og") if rust_db_auth => Ok(Some(render_og(req, &state.config, &state.catalog))),
+        (HttpMethod::Get, "/api/og") if rust_db_auth || state.uses_pg17_direct("og") => {
+            let res = if let Some(pool) = state.pg_rw.as_deref() {
+                let readers = Pg17OgReaders {
+                    catalog: &state.catalog,
+                    catalog_file: state.config.catalog_file.as_deref(),
+                    pool,
+                };
+                render_og_response(req, &state.config.canonical_host, &readers)
+            } else {
+                let readers = CatalogOnlyOgReaders {
+                    catalog: &state.catalog,
+                    catalog_file: state.config.catalog_file.as_deref(),
+                };
+                render_og_response(req, &state.config.canonical_host, &readers)
+            };
+            Ok(Some(res))
+        }
         _ => Ok(None),
     }
 }
@@ -458,5 +479,17 @@ mod tests {
             .expect("expected 503");
         assert_eq!((db_err.status, db_err.body["code"].as_str()), (503, Some("DATABASE_UNAVAILABLE")));
         assert!(!db_err.body.to_string().contains("hiddenPw"));
+
+        let mut pg_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("traffic-analytics".into());
+        let no_pool_state = CoreState::with_storage(
+            pg_cfg,
+            std::sync::Arc::new(crate::storage::InMemoryStorage::new()),
+            "pg17-direct",
+        );
+        let missing = handle_with_state(&valid_pv, &no_pool_state, true)
+            .err()
+            .expect("must fail closed 503 when pg_rw absent");
+        assert_eq!((missing.status, missing.body["code"].as_str(), missing.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some("traffic-analytics")));
     }
 }

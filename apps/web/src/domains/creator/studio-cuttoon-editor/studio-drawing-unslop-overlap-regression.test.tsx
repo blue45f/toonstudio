@@ -162,7 +162,7 @@ describe("Wave 46A · 드로잉 툴 UI/UX 겹침 해소 회귀 계약", () => {
     expect(clarityCss).toContain("overscroll-behavior-x:contain");
     // 열린 브러시·페이지·레이어 패널과 플로팅 컨텍스트 바 비충돌
     expect(clarityCss).toContain("[data-studio-drawing-clarity-panel=brush],[data-studio-drawing-clarity-panel=pages]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context)");
-    expect(clarityCss).toContain("[data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context)");
+    expect(clarityCss).toContain("[data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true])[data-studio-shell-inspector-dock=right] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context)");
     // 우측 인스펙터 열림 시 오프라인 배지·플로팅 저장 센터 회피
     expect(clarityCss).toContain('[data-studio-shell-floating-target="offline-readiness"],[data-studio-draft-save-placement="floating"]');
     // 줌·회전 HUD와 상단 플로팅 컨텍스트 바 비충돌

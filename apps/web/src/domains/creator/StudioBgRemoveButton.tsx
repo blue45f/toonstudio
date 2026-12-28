@@ -1,12 +1,24 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import { Layers3, Loader2, Scissors, ShieldCheck } from "lucide-react";
-import { useId, useState } from "react";
+import { ArchiveRestore, ChevronDown, Layers3, Loader2, Scissors, ShieldCheck } from "lucide-react";
+import { Suspense, useId, useState } from "react";
 
 import { causeText } from "./workspace/cause-text";
 
 import { Segmented } from "@/shared/components/ui/segmented";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import type { StudioAssetWithContentHash } from "./assets/asset-library";
+import type { PanelImportRights } from "./panel-detect/panel-import-rights";
+import type { StudioPublishAiProvenance } from "./studio-publish-preflight";
+
+const LazyStudioReverseAssetSaveBar = lazyRetry(
+  () => import("./assets/StudioReverseAssetSaveBar").then((module) => ({
+    default: module.StudioReverseAssetSaveBar,
+  })),
+  "StudioReverseAssetSaveBar",
+);
 
 type BgRemoveSubject = "person" | "general";
 
@@ -16,6 +28,11 @@ interface StudioBgRemoveButtonProps {
   readonly onResult: (dataUrl: string) => void;
   readonly onOpenLayerLift?: () => void;
   readonly layerLiftDisabledReason?: string | null;
+  readonly assetName?: string;
+  readonly sourceRights?: PanelImportRights;
+  readonly aiProvenance?: StudioPublishAiProvenance;
+  readonly onSavedAsset?: (asset: StudioAssetWithContentHash) => void;
+  readonly onOpenByok3d?: () => void;
 }
 
 // One local extraction surface: the primary action preserves the source and creates layers;
@@ -25,15 +42,22 @@ export function StudioBgRemoveButton({
   onResult,
   onOpenLayerLift,
   layerLiftDisabledReason = null,
+  assetName,
+  sourceRights,
+  aiProvenance,
+  onSavedAsset,
+  onOpenByok3d,
 }: StudioBgRemoveButtonProps) {
   const bt = useBilingual("studio.backgroundRemove");
   const id = useId();
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
+  const reverseAssetPanelId = `${id}-reverse-asset`;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [subject, setSubject] = useState<BgRemoveSubject>("person");
   const [fallbackNote, setFallbackNote] = useState<string | null>(null);
+  const [reverseAssetOpen, setReverseAssetOpen] = useState(false);
 
   const run = async () => {
     if (busy) return;
@@ -166,6 +190,47 @@ export function StudioBgRemoveButton({
           <p role="status" className="text-xs leading-relaxed text-fg-2">
             {fallbackNote}
           </p>
+        ) : null}
+        <div className="h-px bg-line" aria-hidden />
+        <button
+          type="button"
+          aria-expanded={reverseAssetOpen}
+          aria-controls={reverseAssetPanelId}
+          onClick={() => setReverseAssetOpen((open) => !open)}
+          className="inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <ArchiveRestore size={14} className="text-accent" aria-hidden />
+            역자산화 · 내 소재 · 3D 보내기
+          </span>
+          <ChevronDown
+            size={14}
+            className={cn(
+              "shrink-0 text-fg-3 transition-transform motion-reduce:transition-none",
+              reverseAssetOpen && "rotate-180",
+            )}
+            aria-hidden
+          />
+        </button>
+        {reverseAssetOpen ? (
+          <div id={reverseAssetPanelId}>
+            <Suspense
+              fallback={
+                <p role="status" className="rounded-lg border border-line bg-card/50 px-3 py-2 text-xs text-fg-3">
+                  역자산화 도구를 불러오는 중이에요…
+                </p>
+              }
+            >
+              <LazyStudioReverseAssetSaveBar
+                src={src}
+                defaultName={assetName}
+                sourceRights={sourceRights}
+                aiProvenance={aiProvenance}
+                onSavedAsset={onSavedAsset}
+                onOpenByok3d={onOpenByok3d}
+              />
+            </Suspense>
+          </div>
         ) : null}
       </div>
     </section>

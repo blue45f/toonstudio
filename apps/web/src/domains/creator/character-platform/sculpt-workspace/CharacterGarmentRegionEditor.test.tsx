@@ -9,15 +9,14 @@ import { createWardrobeEquip, type WardrobeState } from "../../vrm/studio-vrm-wa
 import { collectStudioVrmCostumeMeshes } from "../../vrm/studio-vrm-costume-runtime";
 import { armGarmentRegionPick, getGarmentRegionPickSnapshot, publishGarmentRegionPick } from "../../vrm/studio-vrm-garment-region-pick";
 
+import * as garmentRegions from "./character-garment-regions";
 import { CharacterGarmentRegionEditor } from "./CharacterGarmentRegionEditor";
 import { garmentContrastRatio, garmentSwatchRingColor, koreanObjectParticle } from "./character-garment-regions";
-
-import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
 
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { VRM } from "@pixiv/three-vrm";
 
-afterEach(() => { cleanup(); armGarmentRegionPick(false); });
+afterEach(() => { vi.restoreAllMocks(); cleanup(); armGarmentRegionPick(false); });
 
 function host(wardrobe: WardrobeState, extra: Partial<StudioVrmPoserHost> = {}): StudioVrmPoserHost {
   return poserTestHost({
@@ -29,6 +28,12 @@ function host(wardrobe: WardrobeState, extra: Partial<StudioVrmPoserHost> = {}):
     updateCostume: vi.fn(),
     ...extra,
   });
+}
+
+const PATTERN_IMAGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
+function chooseImage(name: string) {
+  fireEvent.click(screen.getByRole("radio", { name: /깃/u }));
+  fireEvent.change(screen.getByLabelText(/이미지 고르기/u), { target: { files: [new File(["x"], name, { type: "image/png" })] } });
 }
 
 function shirt(): WardrobeState {
@@ -99,7 +104,7 @@ describe("G09 부위별 색 · 무늬 편집기", () => {
   it("문서 권한 모드: 바인딩이 있으면 호스트 대신 저작 문서 명령으로 확정하고, 거절 이유를 알린다", () => {
     const h = host(shirt());
     const commitGarmentLook = vi.fn((): { ok: boolean; reason: string | null } => ({ ok: true, reason: null }));
-    const binding = { commitGarmentLook } as unknown as CharacterShaperBinding;
+    const binding = { commitGarmentLook };
     const view = render(<CharacterGarmentRegionEditor h={h} binding={binding} wardrobeSlots={["top"]} costumeSlots={[]} locked={false} />);
     fireEvent.click(screen.getByRole("radio", { name: /깃/u }));
     const hex = screen.getByRole("textbox", { name: "깃 부위 HEX 값" });
@@ -112,6 +117,57 @@ describe("G09 부위별 색 · 무늬 편집기", () => {
     commitGarmentLook.mockReturnValueOnce({ ok: false, reason: "미리보기를 적용하거나 취소해 주세요." });
     fireEvent.change(screen.getByRole("combobox", { name: "무늬" }), { target: { value: "dots" } });
     expect(view.getByRole("status").textContent).toBe("미리보기를 적용하거나 취소해 주세요.");
+  });
+
+  it("나중에 고른 무늬만 적용하고 읽는 동안 바뀐 소매 색을 유지한다", async () => {
+    const first = Promise.withResolvers<string>(), second = Promise.withResolvers<string>();
+    const reader = vi.spyOn(garmentRegions, "readGarmentPatternImageFile")
+      .mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const h = host(shirt());
+    const edit = (owner: StudioVrmPoserHost) => <CharacterGarmentRegionEditor h={owner} wardrobeSlots={["top"]} costumeSlots={[]} locked={false} />;
+    const view = render(edit(h));
+    chooseImage("줄무늬.png");
+    chooseImage("꽃.png");
+    const next = host({ top: { ...shirt().top!, regions: { sleeve: { color: "#123456" } } } }, { vrm: h.vrm });
+    view.rerender(edit(next));
+    expect(reader).toHaveBeenCalledTimes(2);
+    await act(async () => second.resolve(PATTERN_IMAGE));
+    await act(async () => first.reject(new Error("지난 요청")));
+    expect(h.updateWardrobeEquip).not.toHaveBeenCalled();
+    expect(next.updateWardrobeEquip).toHaveBeenCalledTimes(1);
+    expect(next.updateWardrobeEquip).toHaveBeenCalledWith("top", { regions: {
+      sleeve: { color: "#123456" },
+      collar: { pattern: expect.objectContaining({ image: { dataUrl: PATTERN_IMAGE, mode: "tile" } }) },
+    } });
+    expect(screen.getByRole("status").textContent).toContain("이미지 무늬를 입혔어요.");
+  });
+
+  it.each(["모델 교체", "같은 층의 옷 교체", "다른 무늬 선택", "잠금", "닫기"])("%s 후에는 늦은 이미지를 버린다", async action => {
+    const pending = Promise.withResolvers<string>();
+    vi.spyOn(garmentRegions, "readGarmentPatternImageFile").mockReturnValueOnce(pending.promise);
+    const h = host(shirt());
+    const view = render(<CharacterGarmentRegionEditor h={h} wardrobeSlots={["top"]} costumeSlots={[]} locked={false} />);
+    chooseImage("꽃.png");
+    const next = action === "모델 교체" ? host(shirt())
+      : action === "같은 층의 옷 교체" ? host({ top: createWardrobeEquip("tshirt")! }, { vrm: h.vrm })
+      : action === "다른 무늬 선택" ? host({ top: { ...shirt().top!, regions: { collar: { pattern: {
+          kind: "dots", colors: ["#123456"], scale: 1, density: 0.5, rotation: 0, offset: [0, 0], projection: "auto",
+        } } } } }, { vrm: h.vrm }) : h;
+    if (action === "닫기") view.unmount();
+    else view.rerender(<CharacterGarmentRegionEditor h={next} wardrobeSlots={["top"]} costumeSlots={[]} locked={action === "잠금"} />);
+    await act(async () => pending.resolve(PATTERN_IMAGE));
+    expect(h.updateWardrobeEquip).not.toHaveBeenCalled();
+    expect(next.updateWardrobeEquip).not.toHaveBeenCalled();
+  });
+
+  it("원고가 무늬 적용을 거절하면 성공으로 안내하지 않는다", async () => {
+    vi.spyOn(garmentRegions, "readGarmentPatternImageFile").mockResolvedValueOnce(PATTERN_IMAGE);
+    const commitGarmentLook = vi.fn(() => ({ ok: false, reason: "다시 연 원고입니다." }));
+    const binding = { commitGarmentLook };
+    render(<CharacterGarmentRegionEditor h={host(shirt())} binding={binding} wardrobeSlots={["top"]} costumeSlots={[]} locked={false} />);
+    await act(async () => { chooseImage("꽃.png"); });
+    expect(commitGarmentLook).toHaveBeenCalledOnce();
+    expect(screen.getByRole("status").textContent).toBe("다시 연 원고입니다.");
   });
 
   it("잠기면 모든 조작이 막힌다", () => {

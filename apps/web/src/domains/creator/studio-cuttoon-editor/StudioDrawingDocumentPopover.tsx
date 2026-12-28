@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Clock3, Save, X } from "lucide-react";
-import { useContext, useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -204,6 +204,13 @@ export function StudioDrawingDocumentPopover({ session: s, stages, onTroubleshoo
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const open = anchor !== null;
+  const saveDotProblem = dot === "problem";
+  useLayoutEffect(() => {
+    const header = triggerRef.current?.closest<HTMLElement>(".studio-drawing-clarity-header");
+    if (!header || !saveDotProblem) return;
+    header.setAttribute("data-studio-save-dot-problem", "true");
+    return () => { header.removeAttribute("data-studio-save-dot-problem"); };
+  }, [saveDotProblem]);
   const close = () => { setAnchor(null); };
   useStudioRowPopoverDismiss(open, close, [triggerRef, panelRef], () => triggerRef.current, { escapeWithinSurface: true });
   const title = s.title.trim() || bt("제목 없는 원고", "Untitled draft");

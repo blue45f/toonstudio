@@ -140,28 +140,67 @@ export function computeSpreadMediaBox(spec: BookTrimSpec): PdfBox {
   return { x: 0, y: 0, width: mm(widthMm), height: mm(heightMm) };
 }
 
-/** 자주 쓰는 판형 프리셋. */
+/** 자주 쓰는 판형 프리셋(기존 0~2번 뒤 그림책 4종). */
+export const PICTURE_BOOK_EPUB_COMPAT_NOTICE =
+  "표준 EPUB3는 접근성 텍스트·선택적 오디오 위주이며, 탭 분기·핫스팟은 ToonStudio 웹 리더에서 동작해요.";
+
 export const BOOK_TRIM_PRESETS: ReadonlyArray<{
   readonly id: string;
   readonly label: string;
   readonly spec: BookTrimSpec;
+  readonly category?: "comic" | "picture-book";
 }> = [
-  {
-    id: "shingukpan",
-    label: "신국판 (152×225)",
-    spec: { trimWidthMm: 152, trimHeightMm: 225, bleedMm: 3, gutterMm: 5, safeMarginMm: 12 },
-  },
-  {
-    id: "b6",
-    label: "B6 (128×182)",
-    spec: { trimWidthMm: 128, trimHeightMm: 182, bleedMm: 3, gutterMm: 4, safeMarginMm: 10 },
-  },
-  {
-    id: "a5",
-    label: "A5 (148×210)",
-    spec: { trimWidthMm: 148, trimHeightMm: 210, bleedMm: 3, gutterMm: 5, safeMarginMm: 11 },
-  },
+  { id: "shingukpan", label: "신국판 (152×225)", category: "comic", spec: { trimWidthMm: 152, trimHeightMm: 225, bleedMm: 3, gutterMm: 5, safeMarginMm: 12 } },
+  { id: "b6", label: "B6 (128×182)", category: "comic", spec: { trimWidthMm: 128, trimHeightMm: 182, bleedMm: 3, gutterMm: 4, safeMarginMm: 10 } },
+  { id: "a5", label: "A5 (148×210)", category: "comic", spec: { trimWidthMm: 148, trimHeightMm: 210, bleedMm: 3, gutterMm: 5, safeMarginMm: 11 } },
+  { id: "square-210", label: "정사각 그림책 중형 (210×210)", category: "picture-book", spec: { trimWidthMm: 210, trimHeightMm: 210, bleedMm: 3, gutterMm: 5, safeMarginMm: 12 } },
+  { id: "square-250", label: "정사각 그림책 대형 (250×250)", category: "picture-book", spec: { trimWidthMm: 250, trimHeightMm: 250, bleedMm: 3, gutterMm: 6, safeMarginMm: 14 } },
+  { id: "landscape-297x210", label: "가로형 그림책 A4 (297×210)", category: "picture-book", spec: { trimWidthMm: 297, trimHeightMm: 210, bleedMm: 3, gutterMm: 5, safeMarginMm: 12 } },
+  { id: "landscape-250x190", label: "가로형 아동 그림책 (250×190)", category: "picture-book", spec: { trimWidthMm: 250, trimHeightMm: 190, bleedMm: 3, gutterMm: 5, safeMarginMm: 12 } },
 ];
+
+export interface SpreadRectMm {
+  readonly xMm: number;
+  readonly yMm: number;
+  readonly widthMm: number;
+  readonly heightMm: number;
+}
+
+export interface SpreadGutterBands {
+  readonly totalWidthMm: number;
+  readonly totalHeightMm: number;
+  readonly bleedMm: number;
+  readonly centerFoldXMm: number;
+  readonly warningHalfWidthMm: number;
+  readonly trimRectMm: SpreadRectMm;
+  readonly gutterBandMm: SpreadRectMm;
+  readonly leftSafeRectMm: SpreadRectMm;
+  readonly rightSafeRectMm: SpreadRectMm;
+  readonly mediaBoxPt: PdfBox;
+}
+
+/** 펼침면(좌상단 원점, mm) 기준 중앙 접지선·침범 경고 밴드(기본 ±10mm)·도련·안전 영역을 계산한다. */
+export function computeSpreadGutterBands(spec: BookTrimSpec, warningHalfWidthMm = 10): SpreadGutterBands {
+  assertValidSpec(spec);
+  if (!Number.isFinite(warningHalfWidthMm) || warningHalfWidthMm < 0 || warningHalfWidthMm > spec.trimWidthMm) {
+    throw new Error("접지선 경고 폭은 0mm 이상 재단 폭 이하로 지정해주세요.");
+  }
+  const totalWidthMm = spec.trimWidthMm * 2 + spec.bleedMm * 2;
+  const totalHeightMm = spec.trimHeightMm + spec.bleedMm * 2;
+  const centerFoldXMm = spec.bleedMm + spec.trimWidthMm;
+  const bandStart = Math.max(spec.bleedMm, centerFoldXMm - warningHalfWidthMm);
+  const bandEnd = Math.min(spec.bleedMm + spec.trimWidthMm * 2, centerFoldXMm + warningHalfWidthMm);
+  const safeHeightMm = Math.max(0, spec.trimHeightMm - spec.safeMarginMm * 2);
+  const safeWidthMm = Math.max(0, spec.trimWidthMm - spec.safeMarginMm * 2 - spec.gutterMm);
+  return {
+    totalWidthMm, totalHeightMm, bleedMm: spec.bleedMm, centerFoldXMm, warningHalfWidthMm,
+    trimRectMm: { xMm: spec.bleedMm, yMm: spec.bleedMm, widthMm: spec.trimWidthMm * 2, heightMm: spec.trimHeightMm },
+    gutterBandMm: { xMm: bandStart, yMm: spec.bleedMm, widthMm: Math.max(0, bandEnd - bandStart), heightMm: spec.trimHeightMm },
+    leftSafeRectMm: { xMm: spec.bleedMm + spec.safeMarginMm, yMm: spec.bleedMm + spec.safeMarginMm, widthMm: safeWidthMm, heightMm: safeHeightMm },
+    rightSafeRectMm: { xMm: centerFoldXMm + spec.safeMarginMm + spec.gutterMm, yMm: spec.bleedMm + spec.safeMarginMm, widthMm: safeWidthMm, heightMm: safeHeightMm },
+    mediaBoxPt: computeSpreadMediaBox(spec),
+  };
+}
 
 /** 프리셋 id 조회 — 없으면 undefined (호출자가 기본 프리셋으로 폴백할지 정한다). */
 export function findBookTrimPreset(id: string): (typeof BOOK_TRIM_PRESETS)[number] | undefined {

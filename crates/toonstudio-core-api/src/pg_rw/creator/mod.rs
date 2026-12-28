@@ -13,18 +13,31 @@
 //!   `invitationId`는 팀 멤버 목록 등 타인 노출 경로에는 금지하고 본인 초대함(`list_my_invitations`)에만 반환한다.
 
 pub mod assets_and_bundles;
+pub mod bg3d_bundle_chain;
+pub mod bg3d_bundle_contract;
+pub mod bg3d_bundles;
+pub(crate) mod bg3d_bundles_auth;
+pub(crate) mod bg3d_bundles_scope;
 pub mod bundles_and_bindings;
 pub mod collaborators;
 pub mod draft_rooms;
 pub mod production_and_workflow;
 pub mod publishing_and_social;
 pub mod review_links;
+pub mod review_task_completion;
+mod review_task_completion_invalidation;
 pub mod role_directory;
 pub mod series_and_directory;
 pub mod shared_asset_media;
 pub mod shared_assets;
 pub mod social_engagement;
 pub mod team_and_comments;
+pub mod work_asset_contract;
+pub mod work_asset_descriptor;
+pub mod work_asset_vrm_license;
+pub mod work_assets;
+pub mod work_assets_sql;
+pub mod work_assets_storage_refs;
 pub mod works_and_revisions;
 
 use deadpool_postgres::{Client, Transaction};

@@ -561,6 +561,7 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
               )
             }
             {...dialogueOcr.panelProps}
+            onCommitPages={commitPages}
             webtoonTheme={webtoonTheme}
             onRevealCue={selectDialogueElement}
           />

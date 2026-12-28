@@ -555,6 +555,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                             equip={equip}
                             metrics={wardrobeMetrics}
                             effectiveFit={fit?.effectiveFit ?? equip.fit}
+                            outfit={wardrobeFitReport.slots}
                             capturePaused={isCapturing}
                             rigRevision={proportionRigRevision}
                             onSurfaceReceipt={handleWardrobeSurfaceReceipt}

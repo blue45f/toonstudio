@@ -77,15 +77,22 @@ function statusText(input: {
   return { text: parts.join(" · "), accent: false };
 }
 
-export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, onInsertLtLayers, detailId, onHandNotice }: CharacterShaperViewportHudProps & {
+export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, onInsertLtLayers, detailId, onHandNotice, compactToolsOpen: controlledCompactToolsOpen, onCompactToolsOpenChange }: CharacterShaperViewportHudProps & {
   detailId?: string;
   onHandNotice?: (notice: { ok: boolean; text: string }) => void;
+  compactToolsOpen?: boolean;
+  onCompactToolsOpenChange?: (open: boolean) => void;
 }) {
   const settings = useCharacterShaperSessionSettings();
   const locale = useI18n((state) => state.lang);
   const bt = useBilingual("CharacterShaperViewportHud");
   const toolsPanelId = useId();
-  const [compactToolsOpen, setCompactToolsOpen] = useState(false);
+  const [internalCompactToolsOpen, setInternalCompactToolsOpen] = useState(false);
+  const compactToolsOpen = controlledCompactToolsOpen ?? internalCompactToolsOpen;
+  const setCompactToolsOpen = (next: boolean) => {
+    if (controlledCompactToolsOpen === undefined) setInternalCompactToolsOpen(next);
+    onCompactToolsOpenChange?.(next);
+  };
   const [ltOpen, setLtOpen] = useState(false);
   const [ltApplyError, setLtApplyError] = useState<string | null>(null);
   const [ltSource, setLtSource] = useState<StudioLtConvertDialogSource>({
@@ -353,7 +360,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
               aria-controls={toolsPanelId}
               aria-label={compactToolsOpen ? bt("보기 도구 접기", "Hide view tools") : bt("보기 도구 펼치기", "Show view tools")}
               title={compactToolsOpen ? bt("보기 도구 접기", "Hide view tools") : bt("보기 도구 펼치기", "Show view tools")}
-              onClick={() => setCompactToolsOpen((open) => !open)}
+              onClick={() => setCompactToolsOpen(!compactToolsOpen)}
               className={cn(
                 "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line/70 bg-panel/90 px-3 text-xs font-semibold text-fg-2 shadow-sm [word-break:keep-all]",
                 "transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none",
@@ -402,6 +409,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
 
       <div
         data-character-hud-status="true"
+        data-has-raise-hand={canShowRaise ? "true" : undefined}
         className={cn("absolute bottom-2 left-2 flex gap-1.5",
           compact && canShowRaise
             ? "pointer-events-none right-2 items-end justify-between"

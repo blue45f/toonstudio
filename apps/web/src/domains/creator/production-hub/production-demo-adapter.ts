@@ -13,6 +13,7 @@ import {
   activeAssignments,
   applyProductionSubmissionReviewToTasks,
   applySubmissionToDeliverable,
+  detectTaskDependencyCycles,
   planProductionReviewResubmission,
   createImmutableScopePackage,
   createPlanningSnapshot,
@@ -201,6 +202,34 @@ export function reduceProductionDemoCommand(
         (current, task) => replaceById(current, task),
         aggregate.tasks,
       );
+      return { ...base, episodes, episodePlans, tasks };
+    }
+    case "batch-upsert-episode-operations": {
+      const seenEpisodes = new Set<string>();
+      const seenTasks = new Set<string>();
+      let episodes = aggregate.episodes;
+      let episodePlans = aggregate.episodePlans;
+      let tasks = aggregate.tasks;
+      for (const item of command.items) {
+        if ((aggregate.workflowProfile || item.expectedWorkflowRevision !== undefined) && (aggregate.workflowProfile?.revision ?? 0) !== item.expectedWorkflowRevision) {
+          throw new Error(translate("productionHub.demo.workflowChangedSchedule", "제작 공정이 변경되었어요. 최신 설정에서 일정을 다시 확인하세요."));
+        }
+        if (seenEpisodes.has(item.episodeId)) throw new Error("일괄 회차 저장 목록에 중복 회차 식별자가 있어요.");
+        seenEpisodes.add(item.episodeId);
+        if (item.episode) episodes = replaceById(episodes, item.episode);
+        if (item.episodePlan) episodePlans = replaceById(episodePlans, item.episodePlan);
+        for (const task of item.tasks) {
+          if (seenTasks.has(task.id)) throw new Error("일괄 회차 저장 목록에 중복 작업 식별자가 있어요.");
+          seenTasks.add(task.id);
+          if (!tasks.some((entry) => entry.id === task.id) && task.status !== "draft") {
+            throw new Error("일괄 생성의 새 작업은 초안(draft) 상태여야 해요.");
+          }
+          tasks = replaceById(tasks, task);
+        }
+      }
+      if (detectTaskDependencyCycles(tasks).length > 0) {
+        throw new Error("회차 공정 의존성에 순환이 있어요.");
+      }
       return { ...base, episodes, episodePlans, tasks };
     }
     case "apply-automation-execution": {

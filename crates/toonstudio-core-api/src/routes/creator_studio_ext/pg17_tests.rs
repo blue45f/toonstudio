@@ -226,6 +226,8 @@ fn auth_runs_before_body_parsing_and_sanitizer_strips_forbidden_fields() {
         (HttpMethod::Post, "/api/creator/works/w1/team/comments"),
         (HttpMethod::Post, "/api/creator/role-profiles/batch"),
         (HttpMethod::Post, "/api/creator/works/w1/scoped-write"),
+        (HttpMethod::Get, "/api/creator/works/w1/production-tasks/%EC%84%A0%ED%99%94%20%EC%88%98%EC%A0%95%201/review-completion"),
+        (HttpMethod::Post, "/api/creator/works/w1/production-tasks/%EC%84%A0%ED%99%94%20%EC%88%98%EC%A0%95%201/review-completion"),
     ] {
         match pg17_ext::handle(&state, &raw_req(method, target, vec![], b"{bad-json"), &ctx_anon()) {
             Err(err) => {
@@ -234,6 +236,48 @@ fn auth_runs_before_body_parsing_and_sanitizer_strips_forbidden_fields() {
             }
             Ok(_) => panic!("expected 403 for anon on {target}"),
         }
+    }
+
+    // 잘못된 workId·추가 필드(completedBy)는 PG17 연결 전에 400 + private, no-store로 거부된다.
+    for (method, target, body) in [
+        (
+            HttpMethod::Get,
+            "/api/creator/works/bad!work/production-tasks/task-1/review-completion",
+            b"".as_slice(),
+        ),
+        (
+            HttpMethod::Post,
+            "/api/creator/works/w1/production-tasks/task-1/review-completion",
+            br#"{"requestId":"r1","baseRevision":1,"proofDigest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","confirmedCriteria":["A"],"completedBy":"spoof"}"#.as_slice(),
+        ),
+    ] {
+        match pg17_ext::handle(&state, &raw_req(method, target, vec![], body), &ctx_cookie("owner-1")) {
+            Err(err) => {
+                assert_eq!(err.status, 400, "expected 400 for {target}");
+                assert_eq!(err.body["code"], json!("studio_review_task_completion_criteria"));
+                assert_private_no_store_err(&err);
+            }
+            Ok(_) => panic!("expected 400 for {target}"),
+        }
+    }
+
+    // 유효한 입력은 DB 미도달 시 503으로 fail-closed 한다(오류 본문에 비밀번호 비노출).
+    match pg17_ext::handle(
+        &state,
+        &raw_req(
+            HttpMethod::Post,
+            "/api/creator/works/w1/production-tasks/%EC%84%A0%ED%99%94%20%EC%88%98%EC%A0%95%201/review-completion",
+            vec![],
+            br#"{"requestId":"r1","baseRevision":1,"proofDigest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","confirmedCriteria":["A"]}"#,
+        ),
+        &ctx_cookie("owner-1"),
+    ) {
+        Err(err) => {
+            assert_eq!(err.status, 503);
+            assert_private_no_store_err(&err);
+            assert!(!err.body.to_string().contains("S3cr3tCreatorPw"));
+        }
+        Ok(_) => panic!("expected fail-closed 503 for valid review-completion request"),
     }
 
     let mut payload = json!({

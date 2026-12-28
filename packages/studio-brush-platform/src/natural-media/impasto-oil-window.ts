@@ -55,6 +55,13 @@ export function ksRatioToReflectance(q: number): number {
   return f(clampReflectance(1 + qq - Math.sqrt(qq * (qq + 2))));
 }
 
+const NB_DX = [-1, 1, 0, 0] as const;
+const NB_DY = [0, 0, -1, 1] as const;
+
+function kmMixChannel(ra: number, rb: number, tt: number): number {
+  return ksRatioToReflectance(f(reflectanceToKsRatio(ra) * (1 - tt) + reflectanceToKsRatio(rb) * tt));
+}
+
 /** 선형 RGB 반사율 3채널 Kubelka-Munk 감산 안료 혼색. */
 export function kmMixRgb(
   a: readonly [number, number, number],
@@ -62,9 +69,7 @@ export function kmMixRgb(
   t: number,
 ): [number, number, number] {
   const tt = t < 0 ? 0 : t > 1 ? 1 : t;
-  const mixCh = (ra: number, rb: number): number =>
-    ksRatioToReflectance(f(reflectanceToKsRatio(ra) * (1 - tt) + reflectanceToKsRatio(rb) * tt));
-  return [mixCh(a[0], b[0]), mixCh(a[1], b[1]), mixCh(a[2], b[2])];
+  return [kmMixChannel(a[0], b[0], tt), kmMixChannel(a[1], b[1], tt), kmMixChannel(a[2], b[2], tt)];
 }
 
 /** 행 우선 유화 높이·젖음·색질량 로컬 윈도우. */
@@ -149,11 +154,10 @@ export function depositImpastoOilWindow(
     let cb = color[2];
     if (v0 > OIL_EPS && m0 > OIL_EPS) {
       const t = dv / (dv + mixing * m0 + 1e-9);
-      [cr, cg, cb] = kmMixRgb(
-        [(win.cr[o] ?? 0) / v0, (win.cg[o] ?? 0) / v0, (win.cb[o] ?? 0) / v0],
-        color,
-        t,
-      );
+      const tt = t < 0 ? 0 : t > 1 ? 1 : t;
+      cr = kmMixChannel((win.cr[o] ?? 0) / v0, color[0], tt);
+      cg = kmMixChannel((win.cg[o] ?? 0) / v0, color[1], tt);
+      cb = kmMixChannel((win.cb[o] ?? 0) / v0, color[2], tt);
     }
     const v1 = v0 + dv;
     win.height[o] = f((win.height[o] ?? 0) + dv);
@@ -200,16 +204,23 @@ export function updateImpastoOilCarry(
       sb += (q * (win.cb[o] ?? 0)) / v;
     }
   }
-  let c: [number, number, number] = [carry.r, carry.g, carry.b];
+  let cr = carry.r;
+  let cg = carry.g;
+  let cb = carry.b;
   if (mu > OIL_EPS) {
     const wMix = (pickup * mu) / (mu + depositTotal + 1e-9);
-    c = kmMixRgb(c, [sr / mu, sg / mu, sb / mu], wMix);
+    const tt = wMix < 0 ? 0 : wMix > 1 ? 1 : wMix;
+    cr = kmMixChannel(cr, sr / mu, tt);
+    cg = kmMixChannel(cg, sg / mu, tt);
+    cb = kmMixChannel(cb, sb / mu, tt);
   }
-  c = kmMixRgb(c, dabColor, OIL_RELOAD);
-  carry.r = c[0];
-  carry.g = c[1];
-  carry.b = c[2];
-  return c;
+  cr = kmMixChannel(cr, dabColor[0], OIL_RELOAD);
+  cg = kmMixChannel(cg, dabColor[1], OIL_RELOAD);
+  cb = kmMixChannel(cb, dabColor[2], OIL_RELOAD);
+  carry.r = cr;
+  carry.g = cg;
+  carry.b = cb;
+  return [cr, cg, cb];
 }
 
 /** 부피 보존 no-flux gather 이류 밀기(젖은 물감 + 색 동반 이동, KM 혼색). */
@@ -245,8 +256,6 @@ export function pushImpastoOilWindow(
   const outR = new Float32Array(win.cr);
   const outG = new Float32Array(win.cg);
   const outB = new Float32Array(win.cb);
-  const NB_DX = [-1, 1, 0, 0] as const;
-  const NB_DY = [0, 0, -1, 1] as const;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const o = y * w + x;
@@ -277,7 +286,10 @@ export function pushImpastoOilWindow(
           cb = qb;
         } else {
           const t = q / (q + mixing * (mr + incoming) + 1e-9);
-          [cr, cg, cb] = kmMixRgb([cr, cg, cb], [qr, qg, qb], t);
+          const tt = t < 0 ? 0 : t > 1 ? 1 : t;
+          cr = kmMixChannel(cr, qr, tt);
+          cg = kmMixChannel(cg, qg, tt);
+          cb = kmMixChannel(cb, qb, tt);
         }
         incoming += q;
       }
@@ -341,14 +353,22 @@ export function scrapeImpastoPaletteKnife(
   const dirX = new Int8Array(n);
   const dirY = new Int8Array(n);
 
-  for (let y = 0; y < h; y += 1) {
-    for (let x = 0; x < w; x += 1) {
+  const rSq = options.radius * options.radius;
+  const invRadius = 1 / options.radius;
+  const y0 = Math.max(0, Math.floor(options.centerY - options.radius));
+  const y1 = Math.min(h - 1, Math.ceil(options.centerY + options.radius));
+  const x0 = Math.max(0, Math.floor(options.centerX - options.radius));
+  const x1 = Math.min(w - 1, Math.ceil(options.centerX + options.radius));
+  for (let y = y0; y <= y1; y += 1) {
+    const dy = y - options.centerY;
+    const dySq = dy * dy;
+    for (let x = x0; x <= x1; x += 1) {
       const dx = x - options.centerX;
-      const dy = y - options.centerY;
-      const dist = Math.hypot(dx, dy);
-      if (dist > options.radius) continue;
+      const distSq = dx * dx + dySq;
+      if (distSq > rSq) continue;
+      const dist = Math.sqrt(distSq);
       const o = y * w + x;
-      const radialFalloff = 1 - (dist / options.radius) * 0.65;
+      const radialFalloff = 1 - dist * invRadius * 0.65;
       amount[o] = f(clampedStrength * radialFalloff);
       const cross = -dx * sinA + dy * cosA;
       if (Math.abs(cross) > options.radius * ridgeThreshold) {
@@ -393,8 +413,6 @@ export function stepImpastoBinghamLeveling(
     const outR = new Float32Array(win.cr);
     const outG = new Float32Array(win.cg);
     const outB = new Float32Array(win.cb);
-    const NB_DX = [-1, 1, 0, 0] as const;
-    const NB_DY = [0, 0, -1, 1] as const;
     for (let y = 0; y < h; y += 1) {
       for (let x = 0; x < w; x += 1) {
         const o = y * w + x;
@@ -470,7 +488,8 @@ export function computeImpastoReliefNormals(
       const xp = x + 1 < w ? x + 1 : x;
       const dhdx = ((win.height[y * w + xp] ?? 0) - (win.height[y * w + xm] ?? 0)) * 0.5 * reliefScale;
       const dhdy = ((win.height[yp * w + x] ?? 0) - (win.height[ym * w + x] ?? 0)) * 0.5 * reliefScale;
-      const invLen = 1 / Math.hypot(-dhdx, -dhdy, 1);
+      const lenSq = dhdx * dhdx + dhdy * dhdy + 1;
+      const invLen = lenSq < 1e300 ? 1 / Math.sqrt(lenSq) : 1 / Math.hypot(-dhdx, -dhdy, 1);
       const out = (y * w + x) * 3;
       normals[out] = f(-dhdx * invLen);
       normals[out + 1] = f(-dhdy * invLen);

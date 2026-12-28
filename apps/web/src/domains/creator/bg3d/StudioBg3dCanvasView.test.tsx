@@ -445,6 +445,22 @@ describe("Studio BG3D CanvasView", () => {
     expect(state.pointer.y).toBeCloseTo(0, 10);
   });
 
+  it("휴대폰에서 패널을 접어 촬영 칸만 이동해도 전신이 원래 위치에 남는다", () => {
+    const v = mount(new DOMRect(17, 169, 341, 192), new DOMRect(17, 169, 341, 192));
+    v.frame();
+    v.invalidate.mockClear();
+
+    // 같은 비율의 캔버스와 바로 위 래퍼는 그대로여서 바깥 트랙에서만 변경 알림이 온다.
+    v.setTrackRect(new DOMRect(17, 316, 341, 192));
+    v.renderer.setCanvasRect(new DOMRect(17, 316, 341, 192));
+    act(() => resizeCallbacks[0]!());
+    expect(v.invalidate).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 3; i++) v.frame();
+    expect(v.renderer.setScissor).toHaveBeenLastCalledWith(0, 0, 341, 192);
+    expect(v.renderer.setViewport).toHaveBeenLastCalledWith(0, 0, 341, 192);
+    expect(v.renderer.domElement.getBoundingClientRect).toHaveBeenCalledTimes(2);
+  });
+
   it("같은 크기의 배치 이동은 해당 범위의 좌표만 갱신하고 캐시와 구독 수명을 보존한다", () => {
     const addListener = vi.spyOn(document, "addEventListener");
     const removeListener = vi.spyOn(document, "removeEventListener");

@@ -171,13 +171,15 @@ describe("Studio background 3D bundle boundary", () => {
     // studio-bg3d-shot-batch-export-run.ts (editor split), so the runtime-loader boundary now lives
     // in that module. Both files still have to stay off the durable production chunks.
     const runImports = moduleImports("../bg3d/studio-bg3d-shot-batch-export-run.ts");
+    const planImports = moduleImports("../bg3d/studio-bg3d-shot-batch-capture-plan.ts");
+    const outputImports = moduleImports("../bg3d/studio-bg3d-shot-batch-output-file.ts");
     const loaderImports = moduleImports("../bg3d/studio-bg3d-shot-batch-runtime-loader.ts");
     const runtimeSource = readFileSync(
       new URL("../bg3d/studio-bg3d-shot-batch-runtime.ts", import.meta.url),
       "utf8",
     );
 
-    for (const editorImports of [imports, runImports]) {
+    for (const editorImports of [imports, runImports, planImports, outputImports]) {
       expect(editorImports.valueImports).not.toContain("./studio-bg3d-shot-batch-runtime");
       expect(editorImports.valueImports).not.toContain("./studio-bg3d-shot-artifact-pipeline");
       expect(editorImports.dynamicImports).not.toContain("./studio-bg3d-shot-batch-runtime");
@@ -200,7 +202,9 @@ describe("Studio background 3D bundle boundary", () => {
       "./studio-bg3d-shot-batch-runtime",
       "./studio-bg3d-shot-batch-recovery-store",
     ]);
-    expect(runImports.valueImports).toContain("./studio-bg3d-shot-batch-limits");
+    expect(runImports.valueImports).toContain("./studio-bg3d-shot-batch-capture-plan");
+    expect(runImports.valueImports).toContain("./studio-bg3d-shot-batch-output-file");
+    expect(planImports.valueImports).toContain("./studio-bg3d-shot-batch-limits");
     expect(bindingsSource).toContain('from "./studio-bg3d-shot-batch-pass-catalog"');
     expect(runtimeSource).toContain('from "./studio-bg3d-shot-artifact-pipeline"');
     expect(runtimeSource).not.toContain('from "./studio-bg3d-shot-batch-recovery-store"');

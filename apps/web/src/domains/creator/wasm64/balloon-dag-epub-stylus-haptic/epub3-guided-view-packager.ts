@@ -231,7 +231,7 @@ export function clampPanelAndComputeMagnification(
   };
 }
 
-function sortPanelsForDirection(
+export function sortPanelsForDirection(
   panels: readonly EpubRawPanelRegionInput[],
   direction: EpubProgressionDirection,
 ): EpubRawPanelRegionInput[] {

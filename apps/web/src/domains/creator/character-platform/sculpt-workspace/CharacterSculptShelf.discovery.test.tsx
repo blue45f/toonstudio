@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -172,7 +174,7 @@ describe("CharacterShaperShelf discovery integration", () => {
     expect(cards()).toHaveLength(items.length);
   });
 
-  it("휴대폰과 빠른 적용에서 루미 예시를 사진 밖에 표시하고 선택한 포즈 카드만 전달한다", ({ onTestFinished }) => {
+  it("휴대폰의 양반다리 검색 결과에 사진과 루미 예시를 나란히 표시하고 빠른 적용과 같은 포즈를 전달한다", ({ onTestFinished }) => {
     const images: { onload?: () => void }[] = [];
     vi.stubGlobal("Image", class {
       naturalWidth = 1280;
@@ -181,22 +183,40 @@ describe("CharacterShaperShelf discovery integration", () => {
       constructor() { images.push(this); }
     });
     onTestFinished(() => { vi.unstubAllGlobals(); });
-    const pose: CharacterSlotEntry = { ...entry("pose:xp_meditate", "명상", "accessory", true), slot: "pose",
+    const pose: CharacterSlotEntry = { ...entry("pose:xp_meditate", "명상", "accessory", true), slot: "pose", keywords: ["양반다리"],
       apply: { kind: "pose", presetId: "xp_meditate" }, order: 236 };
+    const chair: CharacterSlotEntry = { ...entry("pose:xp_chair_sit", "의자 앉기", "accessory"), slot: "pose",
+      apply: { kind: "pose", presetId: "xp_chair_sit" }, order: 410 };
     const base = binding();
-    const p = props({ compact: true, phone: true, slot: "pose", binding: {
-      ...base, profile: { ...base.profile, status: "ready" }, catalog: { ...base.catalog, entries: [pose] },
+    const p = props({ compact: true, phone: true, columns: 3, slot: "pose", binding: {
+      ...base, profile: { ...base.profile, status: "ready" }, catalog: { ...base.catalog, entries: [pose, chair] },
     } });
-    const { container } = render(<PerformanceGalleryModel.Provider value="vivi">
-      <div data-character-phone-presets=""><CharacterShaperShelf {...p} /></div>
+    const styles = readFileSync(join(import.meta.dirname, "character-pose-result.css"), "utf8");
+    const workspace = (query: string, phone = true) => <PerformanceGalleryModel.Provider value="hero-romance-female">
+      <style>{styles}</style>
+      <div data-character-phone-presets={phone || undefined}><CharacterShaperShelf {...p} phone={phone} query={query} /></div>
       <CharacterShaperPerformanceStrip binding={p.binding} onCommitEntry={p.onCommitEntry} />
-    </PerformanceGalleryModel.Provider>);
+    </PerformanceGalleryModel.Provider>;
+    const { container, rerender } = render(workspace("양반다리"));
+    const row = container.querySelector("[data-character-single-pose]");
+    const favorite = row?.querySelector("[data-character-favorite]");
+    if (!row || !favorite) throw new Error("단일 포즈와 즐겨찾기 버튼이 필요해요.");
+    expect(getComputedStyle(row).gridColumn).toBe("1 / -1");
+    expect(getComputedStyle(row).gridTemplateColumns).toContain("44px");
+    expect(getComputedStyle(favorite).position).toBe("static");
+    fireEvent.click(favorite);
+    expect(favorite.getAttribute("aria-pressed")).toBe("true");
+    expect(p.onCommitEntry).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("tab", { name: "포즈" }));
     expect(images).toHaveLength(1);
     act(() => images[0].onload?.());
     const phone = container.querySelector('[data-character-slot-card="pose:xp_meditate"]');
     const strip = container.querySelector('[data-character-performance-entry="pose:xp_meditate"]');
     if (!phone || !strip) throw new Error("명상 카드를 찾을 수 없어요.");
+    expect(phone.parentElement).toBe(row);
+    expect(getComputedStyle(phone).flexDirection).toBe("row");
+    expect(phone.getAttribute("aria-label")).toBe("명상");
+    expect(phone.querySelector('[data-character-performance-render="pose:xp_meditate"]')).toBeTruthy();
     expect(phone.querySelector("[data-character-slot-card-kind-label]")).toBeNull();
     expect(phone.querySelector('[data-character-slot-card-kind="stand-in"]')?.closest("span.absolute")).toBeNull();
     expect(strip.getAttribute("data-character-performance-source")).toBe("stand-in");
@@ -212,11 +232,20 @@ describe("CharacterShaperShelf discovery integration", () => {
     try {
       act(() => useI18n.setState({ lang: "en" }));
       expect(phone.textContent).toContain("Lumi demo");
+      expect(phone.textContent).toContain("For your character");
       expect(strip.getAttribute("title")).toContain("your selected character");
       expect(images).toHaveLength(1);
     } finally {
       act(() => useI18n.setState({ lang: originalLang }));
     }
+    rerender(workspace(""));
+    expect(container.querySelector("[data-character-single-pose]")).toBeNull();
+    expect(cards()).toHaveLength(2);
+    fireEvent.keyDown(cards()[0], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(cards()[1]);
+    rerender(workspace("양반다리", false));
+    expect(cardIds()).toEqual([pose.id]);
+    expect(container.querySelector("[data-character-single-pose]")).toBeNull();
   });
 
   it("휴대폰에서 필터를 열지 않고 수동 손만 선택하고 예약된 포즈 미리보기를 취소한다", () => {

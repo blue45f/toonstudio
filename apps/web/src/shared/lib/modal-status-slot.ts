@@ -24,6 +24,41 @@ export type ServiceStatusSlot = { readonly kind: "modal"; readonly element: HTML
 
 const slots: ServiceStatusSlot[] = [];
 const listeners = new Set<() => void>();
+const summaryNoticeTargets = new WeakMap<HTMLElement, { sources: Set<string>; targets: Set<HTMLElement> }>();
+
+const SUMMARY_NOTICE_ANCESTORS = [
+  'button[data-studio-drawing-save-summary="true"]',
+  ".studio-drawing-clarity-title",
+  ".studio-drawing-clarity-header",
+] as const;
+
+/** 요약 슬롯에 실제 포털 안내가 붙어 있음을 조상 크롬에 표시해 CSS :has(:not(:empty)) 스캔을 피한다. */
+export function registerEditorSummaryNotice(summary: HTMLElement, source: string): () => void {
+  let entry = summaryNoticeTargets.get(summary);
+  if (!entry) {
+    entry = { sources: new Set<string>(), targets: new Set<HTMLElement>() };
+    summaryNoticeTargets.set(summary, entry);
+  }
+  entry.sources.add(source);
+  entry.targets.add(summary);
+  for (const selector of SUMMARY_NOTICE_ANCESTORS) {
+    const ancestor = summary.closest<HTMLElement>(selector);
+    if (ancestor) entry.targets.add(ancestor);
+  }
+  for (const target of entry.targets) {
+    target.setAttribute("data-studio-notice-active", "true");
+  }
+  return () => {
+    const current = summaryNoticeTargets.get(summary);
+    if (!current) return;
+    current.sources.delete(source);
+    if (current.sources.size > 0) return;
+    for (const target of current.targets) {
+      target.removeAttribute("data-studio-notice-active");
+    }
+    summaryNoticeTargets.delete(summary);
+  };
+}
 
 function emit(): void {
   for (const listener of listeners) listener();

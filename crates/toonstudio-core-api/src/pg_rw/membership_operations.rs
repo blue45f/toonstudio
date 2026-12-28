@@ -44,6 +44,12 @@ const ACTIVITY_DAILY_LIMITS: [(&str, u64); 6] = [
 
 const ADVISORY_LOCK_OPS_SQL: &str =
     r#"SELECT pg_advisory_xact_lock(hashtextextended('membership-operations:' || $1::text, 0))"#;
+const ADVISORY_LOCK_STORAGE_SQL: &str =
+    r#"SELECT pg_advisory_xact_lock(hashtextextended('membership-storage:' || $1::text, 0))"#;
+const SELECT_USAGE_EVENT_EXISTS_SQL: &str = r#"SELECT id::text FROM public.membership_resource_usage_event WHERE "userId" = $1::text AND "sourceKey" = $2::text LIMIT 1"#;
+const INSERT_USAGE_EVENT_SQL: &str = r#"INSERT INTO public.membership_resource_usage_event (id, "userId", kind, "sourceKey", bytes, metadata) VALUES ($1::text, $2::text, $3::text, $4::text, $5::bigint, $6::jsonb) ON CONFLICT ("userId", "sourceKey") DO NOTHING"#;
+const SELECT_WORK_OWNER_SQL: &str =
+    r#"SELECT "userId"::text FROM public.creator_work WHERE id = $1::text LIMIT 1"#;
 // 읽기 전용 관리자 권한 검증 (`with_query_client` READ ONLY 호환, `FOR SHARE` 미사용).
 const SELECT_STAFF_ROLE_RO_SQL: &str = r#"SELECT LOWER("role")::text FROM public."user" WHERE "id" = $1::text AND "status" = 'active' LIMIT 1"#;
 const SELECT_WORK_ASSET_BYTES_SQL: &str = r#"SELECT COALESCE(SUM(a."byteSize"), 0)::bigint FROM public.creator_work_asset AS a INNER JOIN public.creator_work AS w ON w.id = a."workId" WHERE w."userId" = $1::text"#;
@@ -55,6 +61,7 @@ FROM (SELECT DISTINCT s.purpose, s.digest, s."byteLength"
     ON r.purpose = s.purpose AND r."objectDigest" = s.digest AND r.state = 'active'
   INNER JOIN public.creator_work AS w ON w.id = r."workId"
   WHERE w."userId" = $1::text AND s.state = 'active' AND s.purpose IN ('derived', 'export')) AS objects"#;
+const SELECT_GENERATED_REF_EXISTS_FOR_OWNER_SQL: &str = r#"SELECT 1 FROM public.creator_work_asset_storage_reference AS r INNER JOIN public.creator_work AS w ON w.id = r."workId" WHERE w."userId" = $1::text AND r.purpose = $2::text AND r."objectDigest" = $3::text AND r.state = 'active' LIMIT 1"#;
 const SELECT_OPTIONAL_STORAGE_TABLES_SQL: &str = r#"SELECT (to_regclass('public.studio_bg3d_bundle_revision') IS NOT NULL), (to_regclass('public.studio_work_vrm_cut') IS NOT NULL)"#;
 const SELECT_BG3D_BUNDLE_BYTES_SQL: &str = r#"SELECT COALESCE(SUM(b."reservedBytes"), 0)::bigint FROM public.studio_bg3d_bundle_revision AS b INNER JOIN public.creator_work AS w ON w.id = b."workId" WHERE w."userId" = $1::text"#;
 const SELECT_WORK_VRM_CUT_BYTES_SQL: &str = r#"SELECT COALESCE(SUM(octet_length(c."sceneText")), 0)::bigint FROM public.studio_work_vrm_cut AS c INNER JOIN public.creator_work AS w ON w.id = c."workId" WHERE w."userId" = $1::text"#;
@@ -332,6 +339,203 @@ async fn reconcile_state_and_notices_tx(
     Ok((derived, over_iso, grace_iso))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UploadQuotaViolation {
+    File,
+    Storage,
+    DailyUpload,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ResourceQuotaError {
+    pub quota: &'static str,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct EffectiveResourcePolicy {
+    pub plan_id: &'static str,
+    pub storage_bytes: u64,
+    pub warning_ratio: f64,
+    pub file_max_bytes: u64,
+    pub daily_upload_max_bytes: u64,
+}
+
+pub(crate) async fn resolve_effective_resource_policy_tx(
+    tx: &Transaction<'_>,
+    user_id: &str,
+) -> Result<EffectiveResourcePolicy, PgRwError> {
+    let grants = load_active_grants_tx(tx, user_id).await?;
+    let overrides = load_active_overrides_tx(tx).await?;
+    let plan_id = select_highest_plan(
+        grants
+            .iter()
+            .filter(|g| is_valid_plan_id(&g.plan_id))
+            .map(|g| g.plan_id.as_str()),
+    );
+    let base = base_plan_policy(plan_id);
+    let plan_ovr = overrides.get(&format!("plan:{plan_id}"));
+    Ok(EffectiveResourcePolicy {
+        plan_id,
+        storage_bytes: overridden_u64(plan_ovr, "storage.bytes", base.storage_bytes),
+        warning_ratio: overridden_ratio(plan_ovr, "storage.warningRatio", base.warning_ratio),
+        file_max_bytes: overridden_u64(plan_ovr, "upload.file.maxBytes", base.file_max_bytes),
+        daily_upload_max_bytes: overridden_u64(plan_ovr, "upload.daily.maxBytes", base.daily_upload_max_bytes),
+    })
+}
+
+pub(crate) async fn read_storage_usage_total_tx(
+    tx: &Transaction<'_>,
+    user_id: &str,
+) -> Result<u64, PgRwError> {
+    let (work_bytes, raster_bytes, generated_bytes) = read_storage_usage_tx(tx, user_id).await?;
+    Ok(work_bytes.saturating_add(raster_bytes).saturating_add(generated_bytes))
+}
+
+pub(crate) async fn read_daily_upload_bytes_tx(
+    tx: &Transaction<'_>,
+    user_id: &str,
+    now_ms: u64,
+) -> Result<u64, PgRwError> {
+    let (_, day_start_ms, day_end_ms) = kst_day_bounds(now_ms);
+    let (day_start_iso, day_end_iso) = (format_iso8601_utc(day_start_ms), format_iso8601_utc(day_end_ms));
+    let today_row = tx
+        .query_opt(SELECT_DAILY_UPLOAD_BYTES_SQL, &[&user_id, &day_start_iso, &day_end_iso])
+        .await
+        .map_err(map_pg_error)?;
+    Ok(match today_row {
+        Some(r) => non_negative_u64(r.try_get::<_, i64>(0).map_err(decode_err)?),
+        None => 0,
+    })
+}
+
+fn evaluate_upload_quota(
+    current_storage_bytes: u64,
+    daily_upload_bytes: u64,
+    incoming_bytes: u64,
+    largest_file_bytes: u64,
+    policy: &EffectiveResourcePolicy,
+) -> Option<UploadQuotaViolation> {
+    if incoming_bytes == 0 || largest_file_bytes == 0 || incoming_bytes > i64::MAX as u64 || largest_file_bytes > policy.file_max_bytes {
+        return Some(UploadQuotaViolation::File);
+    }
+    if current_storage_bytes.checked_add(incoming_bytes).is_none_or(|next| next > policy.storage_bytes) {
+        return Some(UploadQuotaViolation::Storage);
+    }
+    if daily_upload_bytes.checked_add(incoming_bytes).is_none_or(|next| next > policy.daily_upload_max_bytes) {
+        return Some(UploadQuotaViolation::DailyUpload);
+    }
+    None
+}
+
+async fn enforce_upload_quota_for_owner_inner_tx(
+    tx: &Transaction<'_>,
+    owner_user_id: &str,
+    incoming_bytes: u64,
+    largest_file_bytes: u64,
+    source_key: &str,
+    metadata: &Value,
+) -> Result<Result<(), UploadQuotaViolation>, PgRwError> {
+    if incoming_bytes == 0 || largest_file_bytes == 0 || incoming_bytes > i64::MAX as u64 {
+        return Ok(Err(UploadQuotaViolation::File));
+    }
+    tx.execute(ADVISORY_LOCK_STORAGE_SQL, &[&owner_user_id]).await.map_err(map_pg_error)?;
+    let policy = resolve_effective_resource_policy_tx(tx, owner_user_id).await?;
+    if tx.query_opt(SELECT_USAGE_EVENT_EXISTS_SQL, &[&owner_user_id, &source_key]).await.map_err(map_pg_error)?.is_some() {
+        return Ok(Ok(()));
+    }
+    let now_ms = unix_timestamp_ms();
+    let usage_total = read_storage_usage_total_tx(tx, owner_user_id).await?;
+    let daily_bytes = read_daily_upload_bytes_tx(tx, owner_user_id, now_ms).await?;
+    let _ = reconcile_state_and_notices_tx(tx, owner_user_id, policy.plan_id, usage_total, policy.storage_bytes, policy.warning_ratio, now_ms).await?;
+    if let Some(violation) = evaluate_upload_quota(usage_total, daily_bytes, incoming_bytes, largest_file_bytes, &policy) {
+        return Ok(Err(violation));
+    }
+    let event_id = random_uuid_v4();
+    let bytes_i64 = to_pg_bigint(incoming_bytes);
+    tx.execute(INSERT_USAGE_EVENT_SQL, &[&event_id, &owner_user_id, &"upload", &source_key, &bytes_i64, metadata]).await.map_err(map_pg_error)?;
+    let _ = reconcile_state_and_notices_tx(tx, owner_user_id, policy.plan_id, usage_total.saturating_add(incoming_bytes), policy.storage_bytes, policy.warning_ratio, now_ms).await?;
+    Ok(Ok(()))
+}
+
+/// 기존 PG17 트랜잭션 안에서 소유자 기준 멤버십 업로드 한도(파일/총 저장공간/일일)를 직렬화·검증·기록한다.
+pub(crate) async fn enforce_owner_upload_quota_tx(
+    tx: &Transaction<'_>,
+    owner_user_id: &str,
+    incoming_bytes: u64,
+    source_key: &str,
+    metadata: &Value,
+) -> Result<Result<(), UploadQuotaViolation>, PgRwError> {
+    enforce_upload_quota_for_owner_inner_tx(tx, owner_user_id, incoming_bytes, incoming_bytes, source_key, metadata).await
+}
+
+pub(crate) async fn enforce_upload_quota_tx(
+    tx: &Transaction<'_>,
+    work_id: &str,
+    incoming_bytes: u64,
+    largest_file_bytes: u64,
+    source_key: &str,
+    metadata: &Value,
+) -> Result<Result<(), ResourceQuotaError>, PgRwError> {
+    if incoming_bytes == 0 || largest_file_bytes == 0 {
+        return Ok(Err(ResourceQuotaError { quota: "file" }));
+    }
+    let owner_row = tx
+        .query_opt(SELECT_WORK_OWNER_SQL, &[&work_id])
+        .await
+        .map_err(map_pg_error)?
+        .ok_or_else(|| PgRwError::NotFound("원고를 찾지 못했어요.".into()))?;
+    let owner_user_id: String = owner_row.try_get(0).map_err(decode_err)?;
+    let res = enforce_upload_quota_for_owner_inner_tx(tx, &owner_user_id, incoming_bytes, largest_file_bytes, source_key, metadata).await?;
+    Ok(res.map_err(|v| ResourceQuotaError {
+        quota: match v {
+            UploadQuotaViolation::File => "file",
+            UploadQuotaViolation::Storage => "storage",
+            UploadQuotaViolation::DailyUpload => "daily-upload",
+        },
+    }))
+}
+
+pub(crate) async fn enforce_generated_storage_quota_tx(
+    tx: &Transaction<'_>,
+    work_id: &str,
+    purpose: &str,
+    digest: &str,
+    byte_length: u64,
+    source_key: &str,
+    metadata: &Value,
+) -> Result<Result<(), ResourceQuotaError>, PgRwError> {
+    if byte_length == 0 || byte_length > i64::MAX as u64 {
+        return Ok(Err(ResourceQuotaError { quota: "file" }));
+    }
+    let owner_row = tx
+        .query_opt(SELECT_WORK_OWNER_SQL, &[&work_id])
+        .await
+        .map_err(map_pg_error)?
+        .ok_or_else(|| PgRwError::NotFound("원고를 찾지 못했어요.".into()))?;
+    let owner_user_id: String = owner_row.try_get(0).map_err(decode_err)?;
+    tx.execute(ADVISORY_LOCK_STORAGE_SQL, &[&owner_user_id]).await.map_err(map_pg_error)?;
+    let policy = resolve_effective_resource_policy_tx(tx, &owner_user_id).await?;
+    if byte_length > policy.file_max_bytes {
+        return Ok(Err(ResourceQuotaError { quota: "file" }));
+    }
+    if tx.query_opt(SELECT_USAGE_EVENT_EXISTS_SQL, &[&owner_user_id, &source_key]).await.map_err(map_pg_error)?.is_some()
+        || tx.query_opt(SELECT_GENERATED_REF_EXISTS_FOR_OWNER_SQL, &[&owner_user_id, &purpose, &digest]).await.map_err(map_pg_error)?.is_some()
+    {
+        return Ok(Ok(()));
+    }
+    let now_ms = unix_timestamp_ms();
+    let usage_total = read_storage_usage_total_tx(tx, &owner_user_id).await?;
+    let _ = reconcile_state_and_notices_tx(tx, &owner_user_id, policy.plan_id, usage_total, policy.storage_bytes, policy.warning_ratio, now_ms).await?;
+    if usage_total.checked_add(byte_length).is_none_or(|next| next > policy.storage_bytes) {
+        return Ok(Err(ResourceQuotaError { quota: "storage" }));
+    }
+    let event_id = random_uuid_v4();
+    let bytes_i64 = to_pg_bigint(byte_length);
+    tx.execute(INSERT_USAGE_EVENT_SQL, &[&event_id, &owner_user_id, &"generated", &source_key, &bytes_i64, metadata]).await.map_err(map_pg_error)?;
+    let _ = reconcile_state_and_notices_tx(tx, &owner_user_id, policy.plan_id, usage_total.saturating_add(byte_length), policy.storage_bytes, policy.warning_ratio, now_ms).await?;
+    Ok(Ok(()))
+}
+
 /// `GET /api/membership/operations/overview`
 pub fn get_overview(pool: &PgRwPool, user_id: &str) -> Result<Value, PgRwError> {
     let uid = validate_actor_id(user_id, LOGIN_REQUIRED_MSG)?;
@@ -493,14 +697,16 @@ pub fn list_pending_recoveries(pool: &PgRwPool, admin_id: &str, raw_limit: Optio
 mod tests {
     use super::*;
 
-    const ALL_SQL: [&str; 17] = [
-        ADVISORY_LOCK_OPS_SQL, SELECT_STAFF_ROLE_RO_SQL, SELECT_WORK_ASSET_BYTES_SQL,
-        SELECT_RASTER_ASSET_BYTES_SQL, SELECT_GENERATED_OBJECT_BYTES_SQL,
-        SELECT_OPTIONAL_STORAGE_TABLES_SQL, SELECT_BG3D_BUNDLE_BYTES_SQL,
-        SELECT_WORK_VRM_CUT_BYTES_SQL, SELECT_DAILY_UPLOAD_BYTES_SQL, LOCK_RESOURCE_STATE_SQL,
-        UPSERT_RESOURCE_STATE_SQL, INSERT_NOTICE_SQL, COUNT_ACTIVITY_LOTS_GROUPED_SQL,
-        LIST_NOTICES_SQL, MARK_NOTICE_SEEN_SQL, LIST_POLICY_HISTORY_SQL,
-        LIST_PENDING_RECOVERIES_SQL,
+    const ALL_SQL: [&str; 22] = [
+        ADVISORY_LOCK_OPS_SQL, ADVISORY_LOCK_STORAGE_SQL, SELECT_USAGE_EVENT_EXISTS_SQL,
+        INSERT_USAGE_EVENT_SQL, SELECT_WORK_OWNER_SQL, SELECT_STAFF_ROLE_RO_SQL,
+        SELECT_WORK_ASSET_BYTES_SQL, SELECT_RASTER_ASSET_BYTES_SQL,
+        SELECT_GENERATED_OBJECT_BYTES_SQL, SELECT_GENERATED_REF_EXISTS_FOR_OWNER_SQL,
+        SELECT_OPTIONAL_STORAGE_TABLES_SQL,
+        SELECT_BG3D_BUNDLE_BYTES_SQL, SELECT_WORK_VRM_CUT_BYTES_SQL, SELECT_DAILY_UPLOAD_BYTES_SQL,
+        LOCK_RESOURCE_STATE_SQL, UPSERT_RESOURCE_STATE_SQL, INSERT_NOTICE_SQL,
+        COUNT_ACTIVITY_LOTS_GROUPED_SQL, LIST_NOTICES_SQL, MARK_NOTICE_SEEN_SQL,
+        LIST_POLICY_HISTORY_SQL, LIST_PENDING_RECOVERIES_SQL,
     ];
     const RO_SQL: [&str; 3] = [
         SELECT_STAFF_ROLE_RO_SQL, LIST_POLICY_HISTORY_SQL, LIST_PENDING_RECOVERIES_SQL,

@@ -11,7 +11,7 @@ import type { El } from "../studio-element-model";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 import { stageFramingAspectRatio } from "./studio-bg3d-camera-composition";
 import { studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
-import { createHost } from "./studio-bg3d-assistant-test-host";
+import { createHost, geometryPort } from "./studio-bg3d-assistant-test-host";
 import { listStudioBg3dCutTargets } from "./studio-bg3d-cut-targets";
 import { planStudioBg3dCutCopy } from "./studio-bg3d-panel-copy";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
@@ -136,6 +136,33 @@ function workshop(originalRatio: number | null = 1, page = makePage()) {
   };
   return { h, page, choose, picker, refresh: () => rerender(view()) };
 }
+
+it("다른 컷의 비율로 구도를 잡으면 같은 비율에 다시 맞추라고 하지 않고 인물 위치를 유지한다", () => {
+  const { h, choose, refresh } = workshop(16 / 9);
+  let view = scene.camera;
+  const updateCameraLens: typeof h.updateCameraLens = update => {
+    view = { ...view, ...update({ ...view }) };
+    return true;
+  };
+  Object.assign(h, {
+    ...geometryPort("lead"), customModels: [{ id: "lead", modelId: "actor", name: "민아" }],
+    genericModelClassifications: new Map([["actor", "character"]]), updateCameraLens,
+    viewportApiRef: { current: { readFramingState: () => ({ view, viewportAspect: 300 / 800 }) } },
+  });
+  choose("frame:other");
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  click("고른 컷 비율로 미리 보기");
+  refresh();
+  click("3. 구도 잡기");
+  click("민아 전신 담기");
+  const left = () => within(screen.getByRole("group", { name: "구도 속 인물 위치" })).getByRole("button", { name: "왼쪽" });
+  fireEvent.click(left());
+  expect(screen.queryByRole("button", { name: "이 비율에 다시 맞추기" })).toBeNull();
+  expect(h.sceneBaseDocument.output.exportAspectRatio).toBe(16 / 9);
+  expect(h.ltExportAspectRatio).toBe(300 / 800);
+  click("인물 전신 맞추기");
+  expect(left().getAttribute("aria-pressed")).toBe("true");
+});
 
 it("기본값은 현재 컷이고 다른 컷을 고른 뒤에만 복사한다", () => {
   const { h, page, picker, choose, refresh } = workshop();

@@ -60,6 +60,7 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_workflow_filter_1euro_catmull_rom",
   "wasm_workflow_encode_hlc_stroke_leb128",
   "wasm_workflow_decode_hlc_stroke_leb128",
+  "wasm_workflow_physics_particle_step_batch",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -179,7 +180,9 @@ function buildToolchainEnv(extraRustFlags) {
 
 function runCargoBuild({ target, extraRustFlags }) {
   const env = buildToolchainEnv(extraRustFlags);
-  const targetDir = join(CRATE_DIR, "target");
+  const targetDir = process.env.CARGO_TARGET_DIR
+    ? resolve(process.env.CARGO_TARGET_DIR)
+    : join(CRATE_DIR, "target");
   const args = [
     "+nightly",
     "build",

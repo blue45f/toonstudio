@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { assetWorkspaceText as bi } from "./asset-workspace/studio-unified-asset-workspace-model";
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
@@ -6,7 +6,11 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { STUDIO_RASTER_ASSETS } from "./render/studio-raster-assets";
 
 import { StudioAssetLegacyPanel } from "./StudioAssetLegacyPanel";
-import { insertStudioAssetWithBundleCredit, studioBundleSourceCreditProperties } from "./catalog/studio-bundle-source-credit";
+import { readSerialReverseAssetMetadata } from "./assets/serial-reverse-asset-store";
+import {
+  insertStudioAssetWithProvenance,
+  studioBundleSourceCreditProperties,
+} from "./catalog/studio-bundle-source-credit";
 import { StudioUnifiedAssetWorkspace } from "./StudioUnifiedAssetWorkspace";
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { BG_SCENES } from "./studio-bg-scenes";
@@ -110,41 +114,51 @@ function routeUnifiedAsset(
       return true;
     case "local": {
       assertInsertMutationAllowed(toolBelt);
+      const asset = item.source.value;
       const canvasWidth = studioPageCanvasWidth(toolBelt.activePage);
       const placement = resolveStudioInsertPlacement(placementMode, {
         canvasWidth,
         canvasHeight: toolBelt.canvasH,
         selectionBounds,
       });
-      if (item.source.value.kind === "bg3d" && handlers.insertSavedBg3dMaterial) {
-        return handlers.insertSavedBg3dMaterial(item.source.value, { placement });
+      if (asset.kind === "bg3d" && handlers.insertSavedBg3dMaterial) {
+        return handlers.insertSavedBg3dMaterial(asset, { placement });
       }
       if (!placement) {
-        return insertStudioAssetWithBundleCredit(item.source.value, handlers.addRenderedImage);
+        return insertStudioAssetWithProvenance(asset, handlers.addRenderedImage);
       }
       const placed = createCanvasImageElement({
-        id: `insert-preview:${item.source.value.id}`,
-        src: item.source.value.dataUrl,
+        id: `insert-preview:${asset.id}`,
+        src: asset.dataUrl,
         canvasWidth,
         canvasHeight: toolBelt.canvasH,
-        sourceWidth: item.source.value.width,
-        sourceHeight: item.source.value.height,
+        sourceWidth: asset.width,
+        sourceHeight: asset.height,
         placement,
       });
-      return handlers.addRenderedImage(
-        item.source.value.dataUrl,
-        item.source.value.width,
-        item.source.value.height,
-        undefined,
-        undefined,
-        {
-          ...studioBundleSourceCreditProperties(item.source.value),
-          x: placed.x,
-          y: placed.y,
-          width: placed.width,
-          height: placed.height,
-        },
-      );
+      return (async () => {
+        const serialMeta = (await readSerialReverseAssetMetadata(asset.id))
+          ?? (asset.contentHash ? await readSerialReverseAssetMetadata(asset.contentHash) : null);
+        return handlers.addRenderedImage(
+          asset.dataUrl,
+          asset.width,
+          asset.height,
+          serialMeta?.aiProvenance,
+          undefined,
+          {
+            ...studioBundleSourceCreditProperties(asset),
+            ...(serialMeta ? {
+              name: serialMeta.name,
+              sourceRights: serialMeta.sourceRights,
+              ...(serialMeta.aiProvenance ? { aiProvenance: serialMeta.aiProvenance } : {}),
+            } : {}),
+            x: placed.x,
+            y: placed.y,
+            width: placed.width,
+            height: placed.height,
+          },
+        );
+      })();
     }
     case "native-tool":
       toolBelt.setMenu(item.source.value.menu);
@@ -211,6 +225,19 @@ function routeInsertAction(
 export function StudioUnifiedAssetToolPopoverContent({
   toolBelt,
 }: StudioUnifiedAssetToolPopoverContentProps) {
+  const [, setSerialCacheVersion] = useState(0);
+  useEffect(() => {
+    let active = true;
+    void import("./assets/serial-reverse-asset-store")
+      .then((mod) => mod.loadSerialReverseAssetCache())
+      .then(() => {
+        if (active) setSerialCacheVersion((version) => version + 1);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   const selectionBounds = resolveSelectionBounds(toolBelt);
   const items = buildStudioUnifiedAssetCatalog({
     rasterAssets: STUDIO_RASTER_ASSETS,

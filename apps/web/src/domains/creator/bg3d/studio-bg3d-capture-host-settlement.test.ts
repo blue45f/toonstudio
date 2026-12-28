@@ -148,6 +148,20 @@ async function beginPendingInsert(actor?: InsertActor) {
   return { ...f, handler, response, job, scope: f.host.sharedStageSessionScopeKey };
 }
 
+it("소재 저장은 복사할 컷의 미리보기 비율만 사본에 담고 원본 장면은 바꾸지 않는다", async () => {
+  const { host, editor } = fixture();
+  const page = { id: "page", canvasW: 720, canvasH: 1280, bg: "#fff", bgGrad: null, groups: [], elements: [] };
+  editor.cutCopy = { source: { page, bundleId: "backdrop" }, frameId: null, previewAspectRatio: 16 / 9 };
+  const adapt = vi.spyOn(host, "tryAdaptStudioBg3dRuntimeToDocument");
+  // 촬영 권한을 얻기 직전까지 실행해 실제로 소재에 넘기는 장면을 검사한다.
+  editor.acquireSharedCharacterCaptureAuthority = () => null;
+  attachStudioBg3dEditorCaptureHost(editor);
+  await editor.handleSaveToLibrary();
+  expect(adapt.mock.calls[0]?.[0].baseDocument.output.exportAspectRatio).toBe(16 / 9);
+  expect(host.sceneBaseDocument.output.exportAspectRatio).toBe(1);
+  expect(host.setSceneBaseDocument).not.toHaveBeenCalled();
+});
+
 it.each([
   { source: "bundled", included: true, enabled: true },
   { source: "attachment", included: true, enabled: false },

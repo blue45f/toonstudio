@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! HTTP 응답 조건부 Gzip 압축 고속 경로 (`< 512 B` 및 비압축 바이너리 미디어 즉시 건너뜀).
+//! HTTP 응답 조건부 Gzip 압축 고속 경로 (`< 1024 B` 및 비압축 바이너리 미디어 즉시 건너뜀).
 
 use bytes::Bytes;
 use std::borrow::Cow;
@@ -9,11 +9,20 @@ use crate::routes::production_collaboration::gzip_response::{
     accepts_gzip, gzip_compress, MIN_GZIP_BYTES,
 };
 
-pub(crate) const GZIP_FAST_SKIP_BYTES: usize = 512;
-
 #[inline]
 fn starts_with_ignore_ascii_case(s: &str, prefix: &str) -> bool {
     s.len() >= prefix.len() && s.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
+}
+
+#[inline]
+fn has_structured_suffix(media: &str, suffix: &str) -> bool {
+    let Some((kind, subtype)) = media.split_once('/') else {
+        return false;
+    };
+    !kind.is_empty()
+        && subtype.len() > suffix.len()
+        && subtype.as_bytes()[subtype.len() - suffix.len()..]
+            .eq_ignore_ascii_case(suffix.as_bytes())
 }
 
 #[inline]
@@ -34,7 +43,12 @@ fn is_compressible_content_type(raw_ct: &str) -> bool {
     if is_non_compressible_media(media) {
         return false;
     }
-    if media.eq_ignore_ascii_case("application/json") {
+    if media.eq_ignore_ascii_case("application/json")
+        || media.eq_ignore_ascii_case("application/javascript")
+        || media.eq_ignore_ascii_case("application/xml")
+        || has_structured_suffix(media, "+json")
+        || has_structured_suffix(media, "+xml")
+    {
         return true;
     }
     media.len() > 5
@@ -80,6 +94,8 @@ fn weaken_strong_etag(res: &mut HttpResponse) {
     }
 }
 
+/// `HEAD`도 RFC 9110 `Content-Length`/`Content-Encoding`/`Vary`/`ETag` 일치를 위해 `GET`과 동일하게 압축하고,
+/// 실제 본문 바이트는 `http_server_write` 단계에서 제거한다.
 pub(super) fn maybe_gzip_response(req: &HttpRequest, res: &mut HttpResponse) {
     if !matches!(req.method, HttpMethod::Get | HttpMethod::Head)
         || res.status == 204
@@ -92,7 +108,7 @@ pub(super) fn maybe_gzip_response(req: &HttpRequest, res: &mut HttpResponse) {
         ResponseBody::Bytes(ref body) => body.len(),
         _ => return,
     };
-    if raw_len < GZIP_FAST_SKIP_BYTES || raw_len < MIN_GZIP_BYTES {
+    if raw_len < MIN_GZIP_BYTES {
         return;
     }
     let mut content_type: Option<&str> = None;
@@ -200,6 +216,74 @@ mod tests {
             .headers
             .iter()
             .any(|(k, v)| k.eq_ignore_ascii_case("etag") && v == "W/\"strong-123\""));
+        let ResponseBody::Bytes(ref head_gz) = head_res.body else {
+            panic!("expected bytes body for head");
+        };
+        assert_eq!(head_gz.len(), gz.len());
+    }
+
+    #[test]
+    fn maybe_gzip_response_respects_min_threshold_and_structured_content_types() {
+        let gzip_req = make_req(
+            HttpMethod::Get,
+            vec![("accept-encoding".into(), "gzip".into())],
+        );
+
+        let below_min = vec![b'a'; MIN_GZIP_BYTES - 1];
+        let mut below_res = HttpResponse::text(200, "text/plain; charset=utf-8", below_min);
+        maybe_gzip_response(&gzip_req, &mut below_res);
+        assert!(!below_res
+            .headers
+            .iter()
+            .any(|(k, _)| k.eq_ignore_ascii_case("content-encoding")));
+
+        let at_min = vec![b'a'; MIN_GZIP_BYTES];
+        let mut at_res = HttpResponse::text(200, "text/plain; charset=utf-8", at_min.clone());
+        maybe_gzip_response(&gzip_req, &mut at_res);
+        assert!(at_res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("content-encoding") && v == "gzip"));
+        let ResponseBody::Bytes(ref at_gz) = at_res.body else {
+            panic!("expected bytes body");
+        };
+        assert_eq!(inflate_gzip(at_gz).unwrap(), at_min);
+
+        let compressible_body = "console.log('toonstudio-compression-check');".repeat(48).into_bytes();
+        for ct in [
+            "application/javascript",
+            "application/javascript; charset=utf-8",
+            "application/xml",
+            "application/problem+json",
+            "application/ld+json; charset=utf-8",
+            "APPLICATION/VND.API+JSON",
+            "application/rss+xml",
+            "application/xhtml+xml; charset=utf-8",
+        ] {
+            let mut res = HttpResponse::text(200, ct, compressible_body.clone());
+            maybe_gzip_response(&gzip_req, &mut res);
+            assert!(
+                res.headers
+                    .iter()
+                    .any(|(k, v)| k.eq_ignore_ascii_case("content-encoding") && v == "gzip"),
+                "must gzip {ct}"
+            );
+            let ResponseBody::Bytes(ref gz) = res.body else {
+                panic!("expected bytes body");
+            };
+            assert_eq!(inflate_gzip(gz).unwrap(), compressible_body);
+        }
+
+        for skipped_ct in ["application/+json", "application/+xml", "+json", "text/event-stream"] {
+            let mut res = HttpResponse::text(200, skipped_ct, compressible_body.clone());
+            maybe_gzip_response(&gzip_req, &mut res);
+            assert!(
+                !res.headers
+                    .iter()
+                    .any(|(k, _)| k.eq_ignore_ascii_case("content-encoding")),
+                "must skip gzip for {skipped_ct}"
+            );
+        }
     }
 
     #[test]

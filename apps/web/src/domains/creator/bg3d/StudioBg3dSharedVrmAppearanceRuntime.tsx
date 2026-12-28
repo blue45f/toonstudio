@@ -753,6 +753,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
                 equip={equip}
                 metrics={preparedForIdentity.wardrobeMetrics}
                 effectiveFit={slotFit?.effectiveFit ?? equip.fit}
+                outfit={fitReport.slots}
                 rigRevision={preparedForIdentity.rigRevision}
                 onSurfaceReceipt={ignoreWardrobeSurfaceReceipt}
                 onAttachmentStatus={handleWardrobeAttachmentStatus}

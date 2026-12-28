@@ -3,7 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
 import { discImage, flatImage, verticalGradientImage } from "./studio-lift3d.test-fixture";
+import {
+  clearStudioLift3dImageHandoffsForTests,
+  registerStudioLift3dImageHandoff,
+  studioLift3dImageHandoffHref,
+} from "./studio-lift3d-image-handoff";
 import { StudioLift3dPage } from "./StudioLift3dPage";
 
 const decodeStudioLift3dFile = vi.hoisted(() => vi.fn());
@@ -501,5 +507,28 @@ describe("StudioLift3dPage", () => {
 
     expect(options).toEqual(["unknown", "owned", "public-domain"]);
     expect(options).not.toContain("licensed");
+  });
+
+  it("liftHandoff 토큰을 단 한 번 소비해 자동 변환하고 sourceRights가 있으면 owned로 초기화한다", async () => {
+    clearStudioLift3dImageHandoffsForTests();
+    decodeStudioLift3dFile.mockResolvedValue(decodedDisc());
+    const file = new File([new Uint8Array([1, 2, 3])], "handed-off.png", { type: "image/png" });
+    const sourceRights = createPanelImportRights({
+      confirmed: true,
+      attestedAt: "2026-12-27T10:00:00.000Z",
+      source: { fileName: "handed-off.png", mimeType: "image/png", sizeBytes: 3, width: 96, height: 96, sha256: "e".repeat(64) },
+    });
+    const handoff = registerStudioLift3dImageHandoff({ file, subject: "prop", sourceRights });
+
+    render(
+      <MemoryRouter initialEntries={[studioLift3dImageHandoffHref(handoff)]}>
+        <StudioLift3dPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(decodeStudioLift3dFile).toHaveBeenCalledWith(file));
+    await waitFor(() => expect(downloadButton().disabled).toBe(false), { timeout: 5_000 });
+    expect((screen.getByLabelText("이용 권리") as HTMLSelectElement).value).toBe("owned");
+    expect((screen.getByRole("radio", { name: /^소품/u }) as HTMLInputElement).checked).toBe(true);
   });
 });

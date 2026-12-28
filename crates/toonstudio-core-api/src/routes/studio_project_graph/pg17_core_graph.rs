@@ -307,14 +307,14 @@ fn get_project(pool: &PgRwPool, ctx: &RequestContext, raw_pid: &str) -> Result<H
     let actor = require_pg17_actor(ctx)?;
     let pid = require_entity_id(raw_pid, "projectId").map_err(with_no_store_err)?;
     let proj = pg_core::get_project(pool, &actor.id, pid).map_err(map_core_err)?;
-    Ok(no_store_json(200, &serde_json::to_value(proj).unwrap_or(Value::Null)))
+    Ok(no_store_json(200, &proj))
 }
 
 fn get_project_by_work(pool: &PgRwPool, ctx: &RequestContext, raw_wid: &str) -> Result<HttpResponse, ApiError> {
     let actor = require_pg17_actor(ctx)?;
     let wid = require_entity_id(raw_wid, "workId").map_err(with_no_store_err)?;
     let proj = pg_core_routes::get_project_by_work(pool, &actor.id, wid).map_err(map_core_err)?;
-    Ok(no_store_json(200, &serde_json::to_value(proj).unwrap_or(Value::Null)))
+    Ok(no_store_json(200, &proj))
 }
 
 fn create_artifact(pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext, raw_pid: &str) -> Result<HttpResponse, ApiError> {
@@ -383,7 +383,7 @@ fn list_revisions(pool: &PgRwPool, ctx: &RequestContext, raw_aid: &str) -> Resul
     let actor = require_pg17_actor(ctx)?;
     let aid = require_entity_id(raw_aid, "artifactId").map_err(with_no_store_err)?;
     let revs = pg_core::list_revisions(pool, &actor.id, aid, 200).map_err(map_core_err)?;
-    Ok(no_store_json(200, &serde_json::to_value(revs).unwrap_or_else(|_| json!([]))))
+    Ok(no_store_json(200, &revs))
 }
 
 fn parse_command_block(body: &Map<String, Value>, key_hash: &str, conflict_head: Option<&str>) -> Result<(String, String, Value, String, String, Value), ApiError> {
@@ -537,7 +537,7 @@ fn list_reviews(pool: &PgRwPool, ctx: &RequestContext, raw_aid: &str) -> Result<
     let actor = require_pg17_actor(ctx)?;
     let aid = require_entity_id(raw_aid, "artifactId").map_err(with_no_store_err)?;
     let rows = pg_reviews::list_reviews(pool, &actor.id, aid, 200).map_err(map_core_err)?;
-    Ok(no_store_json(200, &serde_json::to_value(rows).unwrap_or_else(|_| json!([]))))
+    Ok(no_store_json(200, &rows))
 }
 
 fn create_review(pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext, raw_aid: &str) -> Result<HttpResponse, ApiError> {

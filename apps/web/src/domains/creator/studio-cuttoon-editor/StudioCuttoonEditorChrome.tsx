@@ -324,6 +324,13 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
   const { retryButtonRef: marketplaceCloudSyncRetryButtonRef, statusRef: marketplaceCloudSyncStatusRef, focusRestoreRef: marketplaceCloudSyncFocusRestoreRef } =
     useStudioMarketplaceCloudSyncFocus({ densityShowsStatusRail, error, retry: studioMarketplaceCloudSyncRetry, retryPending: studioMarketplaceCloudSyncRetryPending, statusNotice: studioStatusNotice });
   const drawingAppHeaderActive = clarity?.presentation === "app" && !canvasOnlyMode && !mobileImmersive;
+  const statusRailOnlyInformationalNotice = Boolean(
+    densityShowsStatusRail && studioStatusNotice && !error
+    && !studioMarketplaceCloudSyncRetry && !layerMergeBusy && !macroSession.recording
+    && !(expectsSharedDocument && (!mobileImmersive || collaborationDocumentLocked))
+    && !(studioHistoryRetention.notice && !mobileImmersive && !canvasOnlyMode)
+    && !((publishContext.series || publishContext.challenge) && !mobileImmersive && !canvasOnlyMode),
+  );
   const desktopOptionsBars = !isMobile && !canvasOnlyMode && !drawingAppHeaderActive ? (
     <Suspense fallback={<div aria-hidden="true" className="min-h-16 shrink-0 border-b border-line bg-panel" />}>
       <StudioOptionsBars draw={studioOptionsBarsDrawModel} selection={studioOptionsBarsSelectionModel} stableHandlers={studioOptionsBarsHandlers} />
@@ -504,7 +511,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
       ) : null}
       {typeof window !== "undefined" && /(?:[?&])(?:export|focus|returnToExport)/iu.test(window.location.search) ? <Suspense fallback={null}><LazyStudioExportPreflightReturnBanner session={s} /></Suspense> : null}
 
-      <div data-studio-global-status-rail className={cn("relative shrink-0 px-2", mobileImmersive ? "max-h-[min(24dvh,10rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" : "empty:hidden")}>
+      <div data-studio-global-status-rail data-studio-informational-notice-only={statusRailOnlyInformationalNotice ? "true" : undefined} className={cn("relative shrink-0 px-2", mobileImmersive ? "max-h-[min(24dvh,10rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" : "empty:hidden")}>
         {densityShowsStatusRail && (error || studioStatusNotice) ? (
           <div data-studio-global-status-messages className={cn("flex flex-col gap-1 empty:hidden", !mobileImmersive && "absolute inset-x-2 top-0 z-[60]")}>
             {error ? <StudioEditorErrorFeedback session={s} /> : null}

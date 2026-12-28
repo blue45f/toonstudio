@@ -160,3 +160,46 @@ it("알 수 없는 저장 설정·출처는 복원을 거절하고 화풍 변경
   const plan = await planStudioComicDraft({ ...seed(), storyText: "새 사건" }, new AbortController().signal, execute());
   expect(hydrateStudioAiComicDirectorSession({ ...seed(), planningProvenance: plan.provenance })?.planningProvenance).toEqual(plan.provenance);
 });
+
+it("next-scene 모드는 전체 원고와 스크립트 파서를 우회하고 tail 전용 문맥과 append 기본값을 반환한다", async () => {
+  const existing = (await planStudioComicDraft(seed(), new AbortController().signal, execute())).scenes;
+  const invalidScriptText = "Page 1\nPanel 1\nPanel 1\n중복이라 full 모드면 실패해야 하는 원고";
+  const session = { ...seed(), storyText: invalidScriptText, scenes: existing };
+  const complete = execute();
+  complete.mockResolvedValueOnce({
+    ok: true,
+    data: {
+      provider: "gemini",
+      model: "fixture-next",
+      content: JSON.stringify({
+        scenes: [
+          { beatType: "escalation", summary: "계단에서 발소리", imagePrompt: "어두운 계단", dialogue: "민준: 누구야?" },
+          { beatType: "turn", summary: "그림자 정체", imagePrompt: "역광의 문", dialogue: "서연: 잠깐만!" },
+        ],
+      }),
+    },
+  });
+
+  const plan = await planStudioComicDraft(
+    session,
+    new AbortController().signal,
+    complete,
+    "조직 세계관 규칙",
+    2,
+    undefined,
+    { mode: "next-scene", branchDirection: "계단 위 인물과 마주친다" },
+  );
+
+  expect(plan.defaultApplyMode).toBe("append");
+  expect(plan.scenes).toHaveLength(2);
+  const [system, user] = complete.mock.calls[0] ?? [];
+  expect(system).toContain("다음 장면만 정확히 2개");
+  expect(user).toContain("<studio-continuation-tail>");
+  expect(user).not.toContain(invalidScriptText);
+  expect(user).toContain("계단 위 인물과 마주친다");
+
+  const fullSession = { ...session, scenes: Array.from({ length: 24 }, () => existing[0]!) };
+  await expect(
+    planStudioComicDraft(fullSession, new AbortController().signal, complete, "", 1, undefined, { mode: "next-scene" }),
+  ).rejects.toThrow("24컷");
+});

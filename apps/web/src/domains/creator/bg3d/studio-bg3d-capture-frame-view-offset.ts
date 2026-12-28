@@ -124,6 +124,12 @@ function readViewportAspect(viewport: {
   return Number.isFinite(aspect) && aspect > 0 ? aspect : null;
 }
 
+export function hasStudioBg3dCaptureProjection(camera: StudioBg3dCaptureFrameViewCamera | null) {
+  return camera?.isCamera === true && typeof camera.updateProjectionMatrix === "function" &&
+    ((typeof camera.aspect === "number" && Number.isFinite(camera.aspect) && camera.aspect > 0)
+      || readOrthoHorizontalBounds(camera) !== null);
+}
+
 function readOrthoHorizontalBounds(camera: StudioBg3dCaptureFrameViewCamera): {
   readonly left: number;
   readonly right: number;

@@ -10,22 +10,37 @@ import { isStudioBg3dSectionSource } from "./studio-bg3d-section-geometry";
 import { studioBg3dSectionThreePlane } from "./studio-bg3d-section-mesh";
 import type { StudioBg3dPlacementObjectsRef } from "./StudioBg3dPlacementPointerController";
 
+const _sectionNdc = new THREE.Vector2();
+const _sectionRaycaster = new THREE.Raycaster();
+const _sectionFloorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _sectionFloorHit = new THREE.Vector3();
+
+function allFiniteElements(elements: readonly number[]): boolean {
+  for (let i = 0; i < elements.length; i += 1) {
+    if (!Number.isFinite(elements[i])) return false;
+  }
+  return true;
+}
+
 export function pickStudioBg3dSectionPoint(input: {
   readonly camera: THREE.Camera; readonly objects: ReadonlyMap<string, THREE.Object3D>; readonly planes: readonly StudioBg3dSectionPlane[];
   readonly rect: Pick<DOMRect, "left" | "top" | "width" | "height">; readonly x: number; readonly y: number; readonly floor: boolean;
 }): { readonly point: StudioBg3dSectionVector; readonly normal: StudioBg3dSectionVector | null } | null {
-  const ndc = readStudioBg3dInferenceNdc(input.rect, input.x, input.y, new THREE.Vector2()); if (!ndc) return null;
+  const ndc = readStudioBg3dInferenceNdc(input.rect, input.x, input.y, _sectionNdc); if (!ndc) return null;
   input.camera.updateWorldMatrix(true, false);
-  if (![...input.camera.matrixWorld.elements, ...input.camera.projectionMatrix.elements].every(Number.isFinite)) return null;
-  const raycaster = new THREE.Raycaster(), roots = [...new Set(input.objects.values())].filter(isStudioBg3dSectionSource);
-  raycaster.layers.mask = input.camera.layers.mask;
+  if (!allFiniteElements(input.camera.matrixWorld.elements) || !allFiniteElements(input.camera.projectionMatrix.elements)) return null;
+  const roots = [...new Set(input.objects.values())].filter(isStudioBg3dSectionSource);
+  _sectionRaycaster.layers.mask = input.camera.layers.mask;
   roots.forEach((root) => root.updateWorldMatrix(true, true));
   const active = input.planes.filter((plane) => plane.enabled).map(studioBg3dSectionThreePlane);
-  const valid = (point: THREE.Vector3) => point.toArray().every((value) => Number.isFinite(value) && Math.abs(value) <= 10000)
+  const valid = (point: THREE.Vector3) =>
+    Number.isFinite(point.x) && Math.abs(point.x) <= 10000
+    && Number.isFinite(point.y) && Math.abs(point.y) <= 10000
+    && Number.isFinite(point.z) && Math.abs(point.z) <= 10000
     && isStudioBg3dPointInCameraDepth(input.camera, point) && active.every((plane) => plane.distanceToPoint(point) >= -1e-6);
   try {
-    raycaster.setFromCamera(ndc, input.camera);
-    for (const hit of raycaster.intersectObjects(roots, true)) {
+    _sectionRaycaster.setFromCamera(ndc, input.camera);
+    for (const hit of _sectionRaycaster.intersectObjects(roots, true)) {
       if (!(hit.object instanceof THREE.Mesh) || !isStudioBg3dSectionSource(hit.object) || !valid(hit.point)) continue;
       const materials = Array.isArray(hit.object.material) ? hit.object.material : [hit.object.material], material = materials[hit.face?.materialIndex ?? 0];
       if (!material?.visible || !material.colorWrite || (material.transparent && material.opacity === 0)) continue;
@@ -34,7 +49,7 @@ export function pickStudioBg3dSectionPoint(input: {
       return null;
     }
     if (input.floor) {
-      const point = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      const point = _sectionRaycaster.ray.intersectPlane(_sectionFloorPlane, _sectionFloorHit);
       if (point && valid(point)) return { point: [point.x, point.y, point.z], normal: null };
     }
   } catch { return null; }

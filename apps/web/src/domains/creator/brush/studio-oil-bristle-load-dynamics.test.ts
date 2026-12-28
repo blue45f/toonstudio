@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_OSS_OIL_FILM_RECIPE } from "../studio-oss-brush-kernels";
 import { planOilBrushDabs } from "../workspace/fx-brush";
 
 import {
@@ -54,6 +55,39 @@ describe("studio oil bristle load dynamics v1", () => {
     expect([...second.laneReservoir]).toEqual([...first.laneReservoir]);
     const reseeded = planStudioOilBristleLoadDynamics({ ...input, seed: 42 });
     expect([...reseeded.laneCapacity]).not.toEqual([...first.laneCapacity]);
+  });
+
+  it("keeps the historical Float64 contact arithmetic at the outer lane", () => {
+    const stationCount = 32;
+    const pressure = 0.3;
+    const speed = 0.6;
+    const initialLoad = 0.25;
+    const depletionRate = 64;
+    const plan = planStudioOilBristleLoadDynamics({
+      stationCount, laneCount: LANES, seed: 41,
+      pressures: constantSeries(stationCount, pressure),
+      speeds: constantSeries(stationCount, speed),
+      initialLoad, depletionRate,
+    });
+    const recipe = STUDIO_OSS_OIL_FILM_RECIPE;
+    const capacity = plan.laneCapacity[0]!;
+    let reservoir = capacity * initialLoad;
+    let filmDrive = 0, flattenDrive = 0, speedEma = 0;
+    for (let station = 0; station < stationCount; station += 1) {
+      speedEma += (speed - speedEma) * recipe.directionFilter;
+      const driveTarget = Math.min(1.48, Math.max(0, (pressure / 0.6) ** recipe.opaqueLinearize));
+      filmDrive = filmDrive * 0.75 + driveTarget * (1 - 0.75);
+      flattenDrive = flattenDrive * 0.75 + (pressure ** recipe.opaqueLinearize) * (1 - 0.75);
+      const drain = depletionRate * (1 / (recipe.dabsPerActualRadius * 64))
+        * (0.35 + 0.65 * pressure) * (0.55 + 0.9 * speedEma);
+      const edge = 1;
+      // Preserve the original addition followed by subtraction, not a grouped bias.
+      const contact = Math.min(1, Math.max(0, flattenDrive * (1.08 - edge * 0.55) + 0.12 - edge * 0.2));
+      const fade = Math.min(1, Math.max(0, reservoir / (capacity * 0.35))) ** 0.85;
+      expect(plan.laneFilmStrength[station * LANES]).toBe(filmDrive * fade);
+      reservoir -= Math.min(reservoir, drain * contact);
+    }
+    expect(plan.laneReservoir[0]).toBe(reservoir);
   });
 
   it("maps more pressure to a wider flattened footprint and a higher deposit", () => {

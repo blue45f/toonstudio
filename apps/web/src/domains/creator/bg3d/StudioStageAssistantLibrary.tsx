@@ -28,10 +28,16 @@ export function StudioStageAssistantLibrary({ h, goal, busy, preview, onBrowse, 
   const bt = useBilingual("StudioStageAssistantLibrary");
   const [source, setSource] = useState<"scene" | "catalog" | "file">("scene");
   const [notice, setNotice] = useState("");
+  if (h.placementActive || h.placementSession?.phase === "preview") {
+    return <p className="scene-assistant__notice [word-break:keep-all]" role="status">
+      {bt("다른 소재를 추가하려면 먼저 ‘이 위치에 배치’를 누르거나 배치를 취소해 주세요.",
+        "Choose “Place here” or cancel the current placement before adding another asset.")}
+    </p>;
+  }
   if (!h.importMarketplaceModelFiles || (goal === "character" && !h.beginStageImport)) return children;
   const file = Boolean(h.beginStageImport) && source === "file";
   const catalog = goal !== "character" && source === "catalog";
-  const canPlaceFile = !busy && !h.frozenCut && !h.placementActive && h.placementSession?.phase !== "preview";
+  const canPlaceFile = !busy && !h.frozenCut;
 
   const active = "bg-accent-soft text-fg shadow-sm ring-1 ring-inset ring-accent/60";
   const button = "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold [word-break:keep-all] disabled:opacity-60";

@@ -54,6 +54,7 @@ import {
   type NovelScriptDraft,
   type NovelSpeakerSource,
 } from "./workspace/novel-convert";
+import { StudioNovelEpisodeQueue } from "./workspace/StudioNovelEpisodeQueue";
 import type { StudioWriterRoomDocument } from "./studio-writer-room";
 import { readWrittenText, WRITTEN_TEXT_ACCEPT } from "./text-import/read-written-text";
 
@@ -69,6 +70,8 @@ export interface StudioNovelConvertPanelProps {
   /** 변환 결과를 작가실 문서로 반영한다 (수용 검증은 호출 측이 수행). */
   onApply: (document: StudioWriterRoomDocument) => void;
   onCancel: () => void;
+  workId?: string | null;
+  remixSourceWorkId?: string | null;
 }
 
 const FIELD_CLASS =
@@ -230,6 +233,8 @@ export function StudioNovelConvertPanel({
   characters,
   onApply,
   onCancel,
+  workId = null,
+  remixSourceWorkId = null,
 }: StudioNovelConvertPanelProps) {
   const { configuration } = useUserAi();
   const aiSummary = useMemo(() => summarizeAiKeyStatus(configuration), [configuration]);
@@ -424,6 +429,17 @@ export function StudioNovelConvertPanel({
           </button>
         </div>
       </section>
+
+      <StudioNovelEpisodeQueue
+        sourceText={sourceText}
+        characters={characters}
+        workId={workId}
+        remixSourceWorkId={remixSourceWorkId}
+        onSelectEpisode={(episodeText) => {
+          setSourceText(episodeText);
+          runConvert(episodeText);
+        }}
+      />
 
       {error ? (
         <p role="alert" className="mt-3 rounded-lg border border-bad/35 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad">

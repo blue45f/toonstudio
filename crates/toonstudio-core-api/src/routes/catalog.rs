@@ -76,11 +76,7 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
                         fallback
                     }
                 },
-                None => {
-                    let payload = serde_json::to_value(storage.get_app_config())
-                        .unwrap_or_else(|_| json!({}));
-                    HttpResponse::json(200, &payload)
-                }
+                None => HttpResponse::serializable_json(200, &storage.get_app_config()),
             };
             res.set_header("Cache-Control", "no-store");
             Ok(Some(res))

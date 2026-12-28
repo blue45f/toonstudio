@@ -72,6 +72,22 @@ describe("dip-pen-railroading-and-impasto", () => {
     expect(mixed[1]).toBeGreaterThan(mixed[2]);
   });
 
+  it.each([-0.5, -2])("임파스토 침착은 범위 밖 혼색 계수 %s 에도 KM 비율 제한을 보존한다", (mixing) => {
+    const win = createImpastoOilWindow(1, 1);
+    const dep = new Float32Array([1]);
+    const baseColor = [0.15, 0.55, 0.85] as const;
+    const dabColor = [0.9, 0.8, 0.1] as const;
+    depositImpastoOilWindow(win, dep, baseColor);
+    const v0 = win.height[0]! - win.base[0]!;
+    const originalColor = [win.cr[0]! / v0, win.cg[0]! / v0, win.cb[0]! / v0] as const;
+    const t = dep[0]! / (dep[0]! + mixing * win.wet[0]! + 1e-9);
+    const mixed = kmMixRgb(originalColor, dabColor, t);
+    depositImpastoOilWindow(win, dep, dabColor, mixing);
+    expect(win.height[0]).toBe(2);
+    expect(win.wet[0]).toBe(2);
+    expect([win.cr[0], win.cg[0], win.cb[0]]).toEqual(mixed.map((channel) => Math.fround(channel * 2)));
+  });
+
   it("유화 팔레트 나이프 스크레이프가 총 물감 부피를 보존하면서 중앙을 긁어 가장자리 둑(Ridge)을 형성한다", () => {
     const win = createImpastoOilWindow(15, 15);
     const dep = new Float32Array(15 * 15).fill(0.8);

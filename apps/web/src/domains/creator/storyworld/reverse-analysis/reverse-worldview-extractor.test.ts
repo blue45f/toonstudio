@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+
+import { STORYWORLD_DEMO_PROJECT } from "../studio-storyworld-causality";
+import {
+  extractEpisodeLines,
+  parseEpisodeSourcesFromStoryworld,
+  parseEpisodeSourcesFromText,
+} from "./reverse-episode-parser";
+import { extractReverseWorldviewCore } from "./reverse-worldview-extractor";
+
+const MULTI_EPISODE_SCRIPT = `
+1화: 옥상의 열쇠
+장소: 학교 옥상
+컷 1 [클로즈업]
+서준: "유나야, 이 열쇠를 왜 숨긴 거야?"
+유나: "선배, 비밀이니까 아직 묻지 마세요."
+[소품: 열쇠]
+청명길드가 학교 옥상을 감시하고 있었다.
+서준은 올해 19세였다.
+다음 날 아침
+
+2화: 밝혀진 진실
+장소: 학교 옥상
+컷 1 [와이드샷]
+서준: "열쇠의 정체는 결국 여기서 드러났구나."
+유나: "네, 그 편지는 청명길드가 보냈어요."
+[소품: 열쇠, 편지]
+서준은 이제 17세라고 우겼다.
+서준: "민호가 사망했어."
+민호: "아니, 나는 회상 아니야."
+`.trim();
+
+describe("reverse-worldview-extractor", () => {
+  it("다중 회차 스크립트·JSON·StoryworldProject 입력을 회차 배열로 파싱한다", () => {
+    const fromScript = parseEpisodeSourcesFromText(MULTI_EPISODE_SCRIPT);
+    expect(fromScript).toHaveLength(2);
+    expect(fromScript[0]?.episodeNumber).toBe(1);
+    expect(fromScript[1]?.episodeNumber).toBe(2);
+
+    const fromJson = parseEpisodeSourcesFromText(
+      JSON.stringify([{ episodeNumber: 3, title: "항구", text: "서준: \"도착했어.\"" }]),
+    );
+    expect(fromJson).toHaveLength(1);
+    expect(fromJson[0]?.episodeNumber).toBe(3);
+
+    const fromProject = parseEpisodeSourcesFromText(JSON.stringify(STORYWORLD_DEMO_PROJECT));
+    expect(fromProject.length).toBeGreaterThan(0);
+
+    const directProject = parseEpisodeSourcesFromStoryworld(STORYWORLD_DEMO_PROJECT);
+    expect(directProject.length).toBeGreaterThan(0);
+  });
+
+  it("인물·동시 출현 관계망·세력·로케이션·소품·타임라인·복선·충돌 후보를 실측/추정으로 구분해 추출한다", () => {
+    const episodes = parseEpisodeSourcesFromText(MULTI_EPISODE_SCRIPT);
+    const core = extractReverseWorldviewCore(episodes, { projectTitle: "옥상 프로젝트" });
+
+    const seojun = core.characters.find((c) => c.name === "서준");
+    const yuna = core.characters.find((c) => c.name === "유나");
+    expect(seojun?.basis).toBe("measured");
+    expect(seojun?.dialogueLineCount).toBe(3);
+    expect(seojun?.evidence[0]?.episodeNumber).toBe(1);
+    expect(yuna?.basis).toBe("measured");
+
+    const edge = core.relations.find(
+      (r) => (r.fromName === "서준" && r.toName === "유나") || (r.fromName === "유나" && r.toName === "서준"),
+    );
+    expect(edge).toBeDefined();
+    expect(edge?.basis).toBe("measured");
+    expect(edge?.coOccurrenceCount).toBeGreaterThanOrEqual(1);
+
+    expect(core.factions.some((f) => f.name === "청명길드")).toBe(true);
+    expect(core.locations.some((l) => l.name.includes("옥상"))).toBe(true);
+    expect(core.props.some((p) => p.name === "열쇠")).toBe(true);
+    expect(core.timeline[0]?.timeCues).toContain("다음 날 아침");
+
+    const secretForeshadow = core.foreshadows.find((f) => f.keyword === "비밀");
+    expect(secretForeshadow?.status).toBe("open");
+    expect(secretForeshadow?.basis).toBe("inferred");
+
+    const keyForeshadow = core.foreshadows.find((f) => f.keyword === "열쇠");
+    expect(keyForeshadow?.status).toBe("paid");
+
+    expect(core.conflicts.some((c) => c.kind === "age-or-time" && c.basis === "inferred")).toBe(true);
+    expect(core.conflicts.some((c) => c.kind === "status-reversal" && c.basis === "inferred")).toBe(true);
+    // '서준: "민호가 사망했어."'는 민호만 사망 대상으로 잡아 서준을 오탐하지 않아야 한다.
+    expect(core.conflicts.some((c) => c.kind === "status-reversal" && c.summary.includes("서준의 사망"))).toBe(false);
+  });
+
+  it("컷 표지가 없는 원고는 블록 단위 추정으로 표시하고 샷 태그를 추출한다", () => {
+    const { lines, hasExplicitCutMarkers } = extractEpisodeLines({
+      episodeNumber: 1,
+      title: "테스트",
+      rawText: "클로즈업으로 바라본 골목.\n\n서준이 물었다. \"괜찮아?\"",
+    });
+    expect(hasExplicitCutMarkers).toBe(false);
+    expect(lines.some((line) => line.shotTags.includes("CU(클로즈업)"))).toBe(true);
+    expect(lines.some((line) => line.kind === "dialogue" && line.speakerName === "서준")).toBe(true);
+  });
+});

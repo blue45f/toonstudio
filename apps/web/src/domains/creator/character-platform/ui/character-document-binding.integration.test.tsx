@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { Group, Mesh, MeshBasicMaterial } from "three";
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterPrecisionRange } from "../sculpt-workspace/CharacterPrecisionRange";
+import { CharacterShaperGarmentSection } from "../sculpt-workspace/CharacterSculptGarmentSection";
 import { CharacterShaperInspector } from "../sculpt-workspace/CharacterSculptInspector";
 import { StudioVroidShaperProPanel } from "../sculpt-workspace/StudioVroidSculptPanel";
 import { CharacterShaperHairInspector } from "../sculpt-workspace/CharacterSculptHairInspector";
@@ -161,6 +162,77 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     expect(current().h.avatarForgeState.hair.sidePart).toBeUndefined();
     await settle(() => current().binding.undo());
     expect(current().h.avatarForgeState.hair).toMatchObject({ style: "bob", sidePart: "side-hime", ...palette });
+  });
+
+  it("입힌 옷의 색을 직접 바꾼 뒤 실행 취소·다시 실행과 저장을 거쳐도 원고와 화면이 일치한다", async () => {
+    const { current, settle, unmount } = await renderReady();
+    const shirt = listCharacterSlotEntries("top").find(item => item.id === "top:shirt");
+    if (!shirt) throw new Error("셔츠 카드 누락");
+    await settle(() => { expect(current().binding.commit(shirt).ok).toBe(true); });
+    const original = current().h.wardrobeState.top?.color;
+    const before = current().binding.history.length;
+    const panel = render(<CharacterShaperGarmentSection h={current().h} slot="top" binding={current().binding} locked={false} />);
+    const input = screen.getByRole("textbox", { name: "상의 색 HEX 값" });
+    fireEvent.change(input, { target: { value: "#8471B0" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await settle();
+    expect(current().binding.history.length).toBe(before + 1);
+    expect(current().h.wardrobeState.top?.color).toBe("#8471b0");
+    expect(current().workbench.authoring.snapshot.document.look.colors.top).toBe("#8471b0");
+    await settle(() => current().binding.undo());
+    expect(current().h.wardrobeState.top?.color).toBe(original);
+    await settle(() => current().binding.redo());
+    expect(current().h.wardrobeState.top?.color).toBe("#8471b0");
+    await act(async () => { expect(await current().workbench.authoring.saveNow()).toBe(true); });
+    panel.unmount();
+    unmount();
+    const reopened = await renderReady();
+    expect(reopened.current().h.wardrobeState.top).toMatchObject({ itemId: "shirt", color: "#8471b0" });
+  });
+
+  it("겉옷 아래 셔츠의 색과 품을 따로 고치고 벗기기와 되돌리기를 한 번씩 적용한다", async () => {
+    const { current, settle } = await renderReady();
+    const inspector = () => <CharacterShaperGarmentSection h={current().h} slot="top" binding={current().binding} locked={false} />;
+    const panel = render(inspector());
+    const edit = async (action: () => void) => {
+      await settle(action);
+      panel.rerender(inspector());
+    };
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const color = (name: string, value: string) => {
+      const field = screen.getByRole("textbox", { name: name + " 색 HEX 값" });
+      fireEvent.change(field, { target: { value } });
+      fireEvent.keyDown(field, { key: "Enter" });
+    };
+    fireEvent.click(screen.getByText(/겹쳐 입기/u));
+    await edit(() => click("셔츠"));
+    expect(current().binding.recipe.slots.top).toBe("top:shirt");
+    fireEvent.click(screen.getByRole("tab", { name: /겉옷/u }));
+    await edit(() => click("가디건"));
+    expect(current().h.wardrobeState.top?.itemId).toBe("shirt");
+    expect(current().binding.recipe.slots.top).toBe("top:cardigan");
+    await edit(() => color("겉옷", "#cc5566"));
+    const before = current().binding.history.length;
+    await edit(() => color("상의", "#457890"));
+    expect(current().h.wardrobeState.outer?.color).toBe("#cc5566");
+    expect(current().h.wardrobeState.top?.color).toBe("#457890");
+    expect(current().binding.recipe.colors.top).toBe("#cc5566");
+    expect(current().binding.history.length).toBe(before + 1);
+    await edit(() => click("상의 품 늘리기"));
+    expect(current().h.wardrobeState.top?.fit).toBeCloseTo(1.01);
+    await edit(() => current().binding.undo());
+    expect(current().h.wardrobeState.top?.fit).toBe(1);
+    await edit(() => current().binding.redo());
+    await edit(() => click("가디건"));
+    expect(current().h.wardrobeState.outer).toBeUndefined();
+    expect(current().binding.recipe.slots.top).toBe("top:shirt");
+    expect(current().binding.recipe.colors.top).toBe("#457890");
+    expect(current().h.wardrobeState.top?.fit).toBeCloseTo(1.01);
+    await edit(() => current().binding.undo());
+    expect(current().h.wardrobeState.outer).toMatchObject({ itemId: "cardigan", color: "#cc5566" });
+    expect(current().h.wardrobeState.top).toMatchObject({ itemId: "shirt", color: "#457890", fit: 1.01 });
+    await edit(() => current().binding.redo());
+    expect(current().h.wardrobeState.outer).toBeUndefined();
   });
 
   it("미리보기 기본색 대신 원래 입은 상의 색으로 겉옷을 바꾸고 한 단계로 되돌린다", async () => {

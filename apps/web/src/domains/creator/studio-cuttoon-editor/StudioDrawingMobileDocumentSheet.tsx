@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -51,6 +51,13 @@ export function StudioDrawingMobileDocumentSheet({ session: s, pageLabel, onOpen
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const sheetId = useId();
+  const saveDotProblem = dot === "problem";
+  useLayoutEffect(() => {
+    const titleEl = triggerRef.current?.closest<HTMLElement>(".studio-drawing-clarity-title");
+    if (!titleEl || !saveDotProblem) return;
+    titleEl.setAttribute("data-studio-save-dot-problem", "true");
+    return () => { titleEl.removeAttribute("data-studio-save-dot-problem"); };
+  }, [saveDotProblem]);
   const title = s.title.trim() || bt("제목 없는 원고", "Untitled draft");
   // 파일로 저장은 메뉴의 실제 백업 명령(.json, 프로젝트 가져오기로 다시 연다)을 그대로 쓴다.
   const backup = s.studioMainMenuGroups.flatMap((group) => group.items).find((menuItem) => menuItem.commandId === "file.export-backup");

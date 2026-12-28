@@ -11,7 +11,9 @@ import {
 } from "../../domains/creator/studio-update-safety";
 
 afterEach(() => {
+  document.getElementById("toonstudio-sw-update")?.shadowRoot?.querySelector<HTMLButtonElement>(".dismiss")?.click();
   document.getElementById("toonstudio-sw-update")?.remove();
+  delete document.documentElement.dataset.studioSwUpdateOpen;
   resetStudioUpdateSafetyForTest();
   cleanup();
   vi.restoreAllMocks();
@@ -43,6 +45,7 @@ describe("service worker update safety prompt", () => {
 
     renderStudioServiceWorkerUpdatePrompt(onApply);
     const prompt = promptParts();
+    expect(document.documentElement.dataset.studioSwUpdateOpen).toBe("true");
     expect(prompt.apply.disabled).toBe(true);
     expect(prompt.apply.textContent).toContain("안전 상태 대기 중");
     expect(prompt.description.textContent).toBe("마지막 획이 아직 저장되지 않았습니다.");
@@ -56,6 +59,7 @@ describe("service worker update safety prompt", () => {
     expect(onApply).toHaveBeenCalledOnce();
     remove();
     fireEvent.click(prompt.dismiss);
+    expect(document.documentElement.hasAttribute("data-studio-sw-update-open")).toBe(false);
   });
 
   it("shows the live sync reason and never invokes apply while blocked", () => {
@@ -69,10 +73,32 @@ describe("service worker update safety prompt", () => {
 
     renderStudioServiceWorkerUpdatePrompt(onApply);
     const prompt = promptParts();
+    expect(document.documentElement.dataset.studioSwUpdateOpen).toBe("true");
     expect(prompt.title.textContent).toContain("저장과 동기화가 끝나면");
     expect(prompt.description.textContent).toContain("12개");
     fireEvent.click(prompt.apply);
     expect(onApply).not.toHaveBeenCalled();
     fireEvent.click(prompt.dismiss);
+    expect(document.documentElement.hasAttribute("data-studio-sw-update-open")).toBe(false);
+  });
+
+  it("clears data-studio-sw-update-open on direct removal without overwriting a remounted prompt", async () => {
+    renderStudioServiceWorkerUpdatePrompt(vi.fn(async () => undefined));
+    const first = promptParts().host;
+    expect(document.documentElement.getAttribute("data-studio-sw-update-open")).toBe("true");
+
+    first.remove();
+    await Promise.resolve();
+    expect(document.documentElement.hasAttribute("data-studio-sw-update-open")).toBe(false);
+
+    renderStudioServiceWorkerUpdatePrompt(vi.fn(async () => undefined));
+    const second = promptParts().host;
+    second.remove();
+    renderStudioServiceWorkerUpdatePrompt(vi.fn(async () => undefined));
+    await Promise.resolve();
+    expect(document.documentElement.getAttribute("data-studio-sw-update-open")).toBe("true");
+
+    fireEvent.click(promptParts().dismiss);
+    expect(document.documentElement.hasAttribute("data-studio-sw-update-open")).toBe(false);
   });
 });

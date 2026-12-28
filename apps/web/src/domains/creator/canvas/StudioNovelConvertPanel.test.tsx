@@ -178,4 +178,21 @@ describe("StudioNovelConvertPanel", () => {
     const applied = onApply.mock.calls[0]?.[0] as StudioWriterRoomDocument;
     expect(applied.stages.scenes.items.some((scene) => scene.id === "scene-old")).toBe(false);
   });
+
+  it("2화 이상 감지 시 회차 분할 대기열을 표시하고 선택한 회차를 변환기에 불러온다", () => {
+    const multiEpisode = [
+      "1화: 비 오는 날",
+      '민준이 말했다. "우산 챙겼어?"',
+      "",
+      "2화: 다음 날 아침",
+      '지연이 말했다. "늦었어!"',
+    ].join("\n");
+    renderPanel(createEmptyStudioWriterRoomDocument());
+    fireEvent.change(screen.getByLabelText("소설 원고"), { target: { value: multiEpisode } });
+    expect(screen.getByRole("region", { name: "회차 분할 대기열" })).not.toBeNull();
+    expect(screen.getByText(/2화 감지/)).not.toBeNull();
+    fireEvent.click(screen.getByRole("option", { name: /2화: 다음 날 아침/ }));
+    fireEvent.click(screen.getByRole("button", { name: "선택 회차 작가실 변환에 불러오기" }));
+    expect(screen.getByDisplayValue("늦었어!")).not.toBeNull();
+  });
 });

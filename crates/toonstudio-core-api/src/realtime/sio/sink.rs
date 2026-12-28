@@ -28,6 +28,10 @@ pub enum OutboundFrame {
         header_sio_text: Arc<str>,
         binary: Bytes,
     },
+    BinaryPacket {
+        header_sio_text: String,
+        binaries: Vec<Vec<u8>>,
+    },
 }
 
 #[derive(Clone)]
@@ -106,6 +110,22 @@ impl ClientSink {
                                 return false;
                             }
                         }
+                        OutboundFrame::BinaryPacket {
+                            header_sio_text,
+                            binaries,
+                        } => {
+                            let head_eio = format!("4{header_sio_text}");
+                            let head_ws = encode_server_frame(OpCode::Text, head_eio.as_bytes());
+                            if stream.write_all(&head_ws).is_err() {
+                                return false;
+                            }
+                            for binary in binaries {
+                                let bin_ws = encode_server_frame(OpCode::Binary, binary);
+                                if stream.write_all(&bin_ws).is_err() {
+                                    return false;
+                                }
+                            }
+                        }
                     }
                 }
                 stream.flush().is_ok()
@@ -155,6 +175,15 @@ impl ClientSink {
                     parts.push(format!("4{header_sio_text}"));
                     parts.push(format!("b{}", base64_std_encode(&binary)));
                 }
+                OutboundFrame::BinaryPacket {
+                    header_sio_text,
+                    binaries,
+                } => {
+                    parts.push(format!("4{header_sio_text}"));
+                    for binary in binaries {
+                        parts.push(format!("b{}", base64_std_encode(&binary)));
+                    }
+                }
             }
         }
         Some(parts)
@@ -172,6 +201,7 @@ impl ClientSink {
                 OutboundFrame::RawBinary(bin) => out.push(bin),
                 OutboundFrame::BinaryEventWithAttachment { binary, .. } => out.push(binary),
                 OutboundFrame::PreencodedBinaryEvent { binary, .. } => out.push(binary.to_vec()),
+                OutboundFrame::BinaryPacket { binaries, .. } => out.extend(binaries),
                 other => kept.push_back(other),
             }
         }

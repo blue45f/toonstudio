@@ -9,6 +9,7 @@ import {
   type OrganizationRole, type OrganizationSummary,
 } from "@toonstudio/contracts/production-organization";
 import type { OrganizationCommand } from "./organization.dto";
+import { resolveOrganizationMemberLimit } from "./organization-seat-limit";
 import { PRODUCTION_TEAM_POOL } from "./team-workspace.repository";
 
 interface OrganizationRow {
@@ -72,11 +73,13 @@ export class OrganizationRepository {
         AND accepted_at IS NULL AND expires_at>now()) pending,
       (SELECT count(*)::int FROM production_organization_link WHERE organization_id=$1) links`, [row.id]);
     const counts = result.rows[0];
+    const memberLimit = await resolveOrganizationMemberLimit(client, row.id);
     const guest = row.role === "guest";
     return { id: row.id, name: row.name, kind: row.kind, description: row.description,
       ownerUserId: row.owner_user_id, revision: row.revision, role: row.role,
       createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(),
       memberCount: counts.members,
+      memberLimit,
       pendingInvites: isOrganizationManager(row.role) ? counts.pending : 0,
       linkedWorkspaceCount: guest ? 0 : counts.links };
   }
@@ -201,7 +204,8 @@ export class OrganizationRepository {
           await client.query(`UPDATE production_organization_invite SET revoked_at=now() WHERE organization_id=$1
             AND revoked_at IS NULL AND accepted_at IS NULL AND (expires_at<=now() OR email=$2)`, [organizationId, input.email]);
           const count = await this.capacity(client, organizationId);
-          if (count >= ORGANIZATION_FREE_POLICY.membersPerOrganization) quota("members", count, ORGANIZATION_FREE_POLICY.membersPerOrganization);
+          const limit = await resolveOrganizationMemberLimit(client, organizationId);
+          if (count >= limit) quota("members", count, limit);
           const token = randomBytes(32).toString("base64url");
           const invitationId = randomUUID();
           const expiresAt = new Date(Date.now() + 7 * 86_400_000).toISOString();
@@ -313,17 +317,24 @@ export class OrganizationRepository {
       const request = { type: "accept-invite", ...input };
       const replay = await this.receipt(client, actor, input.mutationId, request);
       if (replay) return replay;
+      // 잠금 순서 통일(SSO JIT와의 데드락 방지): invite 행을 읽기만 해 organization_id를 얻은 뒤
+      // production_organization FOR UPDATE → production_organization_invite FOR UPDATE → team_subscription FOR SHARE 순으로 잠근다.
+      const inviteLookup = (await client.query<{ organization_id: string }>(
+        `SELECT organization_id FROM production_organization_invite WHERE token_hash=$1
+         AND revoked_at IS NULL AND expires_at>now()`, [hash(input.token)])).rows[0];
+      if (!inviteLookup) throw new NotFoundException("사용 가능한 초대가 없어요. 초대받은 이메일로 로그인해주세요.");
+      const row = (await client.query<{ revision: number }>("SELECT revision FROM production_organization WHERE id=$1 FOR UPDATE", [inviteLookup.organization_id])).rows[0];
+      if (!row) throw new NotFoundException("사용 가능한 초대가 없어요.");
       const invitation = (await client.query<{ id: string; organization_id: string; email: string; role: OrganizationRole; accepted_at: Date | null }>(
         `SELECT id,organization_id,email,role,accepted_at FROM production_organization_invite WHERE token_hash=$1
-         AND revoked_at IS NULL AND expires_at>now() FOR UPDATE`, [hash(input.token)])).rows[0];
+         AND organization_id=$2 AND revoked_at IS NULL AND expires_at>now() FOR UPDATE`, [hash(input.token), inviteLookup.organization_id])).rows[0];
       if (!invitation || invitation.email !== user.email.trim().toLowerCase()) throw new NotFoundException("사용 가능한 초대가 없어요. 초대받은 이메일로 로그인해주세요.");
-      const row = (await client.query<{ revision: number }>("SELECT revision FROM production_organization WHERE id=$1 FOR UPDATE", [invitation.organization_id])).rows[0];
-      if (!row) throw new NotFoundException("사용 가능한 초대가 없어요.");
       const member = await client.query("SELECT 1 FROM production_organization_member WHERE organization_id=$1 AND user_id=$2", [invitation.organization_id, actor]);
       if (invitation.accepted_at && !member.rowCount) throw new NotFoundException("이미 사용된 초대예요.");
       if (!member.rowCount) {
         const count = await this.capacity(client, invitation.organization_id);
-        if (count > ORGANIZATION_FREE_POLICY.membersPerOrganization) quota("members", count, ORGANIZATION_FREE_POLICY.membersPerOrganization);
+        const limit = await resolveOrganizationMemberLimit(client, invitation.organization_id);
+        if (count > limit) quota("members", count, limit);
         await client.query("INSERT INTO production_organization_member(organization_id,user_id,role) VALUES($1,$2,$3)", [invitation.organization_id, actor, invitation.role]);
       }
       await client.query("UPDATE production_organization_invite SET accepted_at=coalesce(accepted_at,now()) WHERE id=$1", [invitation.id]);

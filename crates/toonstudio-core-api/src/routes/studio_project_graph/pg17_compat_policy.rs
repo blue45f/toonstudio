@@ -8,7 +8,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde_json::{json, Map, Value};
+use serde::Serialize;
+use serde_json::{json, Value};
 
 use super::compatibility_and_policy::{parse_report_items, summarize_and_grade};
 use super::pg17::{
@@ -66,41 +67,81 @@ fn policy_err(status: u16, code: &str) -> ApiError {
     ))
 }
 
-fn compat_record_dto(r: &StudioCompatibilityReportRecord, source_media_type: &str) -> Value {
-    let mut m = Map::new();
-    m.insert("id".into(), json!(r.id));
-    if let Some(ref aid) = r.artifact_id {
-        m.insert("artifactId".into(), json!(aid));
-    }
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CompatSourceBlobDto<'a> {
+    id: String,
+    sha256: &'a str,
+    size: i64,
+    media_type: &'a str,
+    role: &'static str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CompatSourceDto<'a> {
+    source_file_name: &'a str,
+    source_format: &'a str,
+    source_hash: &'a str,
+    source_size: i64,
+    source_blob: CompatSourceBlobDto<'a>,
+    immutable: bool,
+    imported_at: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CompatReportDto<'a> {
+    id: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    artifact_id: Option<&'a str>,
+    source: CompatSourceDto<'a>,
+    grade: &'a str,
+    summary: &'a Value,
+    items: &'a Value,
+    requires_approval: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    approved_by: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    approved_at: Option<&'a str>,
+    created_at: &'a str,
+}
+
+fn compat_record_dto<'a>(
+    r: &'a StudioCompatibilityReportRecord,
+    source_media_type: &'a str,
+) -> CompatReportDto<'a> {
     let id_prefix = &r.source_hash[..32.min(r.source_hash.len())];
-    m.insert(
-        "source".into(),
-        json!({
-            "sourceFileName": r.source_file_name,
-            "sourceFormat": r.source_format,
-            "sourceHash": r.source_hash,
-            "sourceSize": r.source_size,
-            "sourceBlob": {
-                "id": format!("source-{id_prefix}"),
-                "sha256": r.source_hash,
-                "size": r.source_size,
-                "mediaType": source_media_type,
-                "role": "source",
+    let (approved_by, approved_at) = match (&r.approved_by, &r.approved_at) {
+        (Some(by), Some(at)) => (Some(by.as_str()), Some(at.as_str())),
+        _ => (None, None),
+    };
+    CompatReportDto {
+        id: &r.id,
+        artifact_id: r.artifact_id.as_deref(),
+        source: CompatSourceDto {
+            source_file_name: &r.source_file_name,
+            source_format: &r.source_format,
+            source_hash: &r.source_hash,
+            source_size: r.source_size,
+            source_blob: CompatSourceBlobDto {
+                id: format!("source-{id_prefix}"),
+                sha256: &r.source_hash,
+                size: r.source_size,
+                media_type: source_media_type,
+                role: "source",
             },
-            "immutable": true,
-            "importedAt": r.created_at,
-        }),
-    );
-    m.insert("grade".into(), json!(r.grade));
-    m.insert("summary".into(), r.summary.clone());
-    m.insert("items".into(), r.items.clone());
-    m.insert("requiresApproval".into(), json!(r.requires_approval));
-    if let (Some(ref by), Some(ref at)) = (&r.approved_by, &r.approved_at) {
-        m.insert("approvedBy".into(), json!(by));
-        m.insert("approvedAt".into(), json!(at));
+            immutable: true,
+            imported_at: &r.created_at,
+        },
+        grade: &r.grade,
+        summary: &r.summary,
+        items: &r.items,
+        requires_approval: r.requires_approval,
+        approved_by,
+        approved_at,
+        created_at: &r.created_at,
     }
-    m.insert("createdAt".into(), json!(r.created_at));
-    Value::Object(m)
 }
 
 fn list_reports(
@@ -111,11 +152,11 @@ fn list_reports(
     let actor = require_pg17_actor(ctx)?;
     let pid = require_entity_id(raw_pid, "projectId").map_err(with_no_store_err)?;
     let items = pg_reviews::list_compatibility_reports(pool, &actor.id, pid).map_err(map_pg_err)?;
-    let out: Vec<Value> = items
+    let out: Vec<CompatReportDto<'_>> = items
         .iter()
         .map(|it| compat_record_dto(&it.record, &it.source_media_type))
         .collect();
-    Ok(no_store_json(200, &Value::Array(out)))
+    Ok(no_store_json(200, &out))
 }
 
 fn create_report(

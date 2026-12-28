@@ -12,9 +12,10 @@ use super::{
     creator_ecosystem, creator_marketplace, creator_studio, creator_studio_ext, creator_support,
     customer_support, education, incidents, membership_operations, membership_wallet,
     operation_policy, production_collaboration, settlement, space_access, space_booking,
-    space_decoration, strangler_proxy, studio_ai, studio_ai_extended,
-    studio_project_graph_captures, studio_project_persistence, studio_scenario_node,
-    studio_strokes_tsh1, studio_team_trash, studio_uploads, supporter_payment, CoreState,
+    space_decoration, strangler_proxy, studio_ai, studio_ai_extended, studio_bg3d_bundle,
+    studio_project_graph_captures, studio_project_persistence, studio_raster_asset,
+    studio_remote_reference_image, studio_scenario_node, studio_strokes_tsh1, studio_team_trash,
+    studio_uploads, studio_work_asset, studio_writer_room_capture, supporter_payment, CoreState,
 };
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
@@ -159,9 +160,10 @@ pub(super) fn dispatch_studio(
         }
     }
     if crate::realtime::is_native_realtime_path(path, &state.config) {
-        return Ok(Some(crate::realtime::handle_polling_request(
+        return Ok(Some(crate::realtime::handle_polling_request_with_auth(
             &state.realtime_hub,
             req,
+            ctx.auth_user.clone(),
         )));
     }
     Ok(None)
@@ -208,7 +210,29 @@ pub(super) fn dispatch_creator(
                 return Ok(Some(res));
             }
         }
+        Some("reference-images") if studio_remote_reference_image::matches_path(path) => {
+            if let Some(res) =
+                studio_remote_reference_image::handle(req, ctx, &state.remote_reference_runtime)?
+            {
+                return Ok(Some(res));
+            }
+        }
         Some("works") => {
+            if studio_writer_room_capture::matches_path(path) {
+                if let Some(res) = studio_writer_room_capture::handle(state, req, ctx)? {
+                    return Ok(Some(res));
+                }
+            }
+            if studio_bg3d_bundle::matches_path(path) {
+                if let Some(res) = studio_bg3d_bundle::handle(state, req, ctx)? {
+                    return Ok(Some(res));
+                }
+            }
+            if studio_work_asset::matches_path(path) {
+                if let Some(res) = studio_work_asset::handle(state, req, ctx)? {
+                    return Ok(Some(res));
+                }
+            }
             if studio_project_graph_captures::matches_path(path) {
                 if let Some(res) = studio_project_graph_captures::handle(
                     state,
@@ -217,6 +241,11 @@ pub(super) fn dispatch_creator(
                     ctx,
                     peer,
                 )? {
+                    return Ok(Some(res));
+                }
+            }
+            if studio_raster_asset::matches_path(path) {
+                if let Some(res) = studio_raster_asset::handle(state, req, ctx)? {
                     return Ok(Some(res));
                 }
             }

@@ -1,5 +1,7 @@
 import type { CharacterShaperDuoSceneState } from "./character-sculpt-duo-scene";
 import type { CharacterEyeHighlightLookV3 } from "../../contracts/character-document/character-eye-highlight";
+import type { CharacterWardrobeChange } from "../application/character-garment-look-plan";
+import type { WardrobeSlot } from "../../vrm/studio-vrm-wardrobe";
 import type { CharacterGarmentLookV3 } from "../../contracts/character-document/character-garment-look";
 import type { CharacterSurfaceInkDocument } from "../../contracts/character-document/character-surface-ink";
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
@@ -206,6 +208,7 @@ export interface CharacterShaperBinding {
   commitExpression?(edit: CharacterExpressionEdit | null, label: string): void;
   commitColor(target: keyof CharacterRecipe["colors"], color: string | null): void;
   /** G09: 의상 부위별 색 · 무늬를 저작 문서 한 단계로 확정한다(문서 권한 모드). 없으면 편집기가 호스트를 바로 바꾼다. */
+  commitWardrobeLayer?(slot: WardrobeSlot, edit: CharacterWardrobeChange, label: string): { readonly ok: boolean; readonly reason: string | null };
   commitGarmentLook?(garments: CharacterGarmentLookV3 | undefined, label: string): { readonly ok: boolean; readonly reason: string | null };
   /**
    * G10: 눈 하이라이트 설정을 실행 취소 한 단계로 확정한다. 호스트 이력 바인딩은 자기 기록에, V3 문서 바인딩은 저작 문서

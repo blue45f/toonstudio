@@ -77,6 +77,8 @@ import {
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
 import type { StageShotFileAction } from "./studio-stage-shot-file";
 import { StudioBg3dInsertProgress } from "./StudioBg3dInsertProgress";
+import { StudioBg3dLayoutFlagsProvider } from "./StudioBg3dLayoutFlags";
+import { resolveBg3dEnginePanelState, useBg3dLayoutFlagsRegistry } from "./studio-bg3d-layout-flags";
 import { preventStudioBg3dInsertRepeat } from "./studio-bg3d-return-focus";
 import { StudioBg3dInsertTask } from "./studio-bg3d-insert-task";
 import {
@@ -379,6 +381,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     if (open && isBatchRenderingShots) batchCancel.current?.focus({ preventScroll: true });
   }, [open, isBatchRenderingShots]);
   useStudio3dVisualViewport(modalDialogRef, open);
+  const registerLayoutFlag = useBg3dLayoutFlagsRegistry(modalDialogRef, open);
   const storyBlocked = !open || isCapturing || isLiveCapturing || isBatchRenderingShots
     || deletingModelId !== null || h.isRestoringScene === true || h.physicsInteractionLocked === true;
   const hasContent = [h.primitives, h.customModels, h.sharedCharacterCaptureElementIds]
@@ -441,23 +444,17 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     else assistant.setActivePanelTab("templates");
     openDetails("templates");
   };
+  const showCameraHistory = Boolean(experienceMode === "simple" && hasContent && h.cameraNavigation && !detailMemory.bookmark && showActions);
   return (
-    <div
-      ref={modalDialogRef}
-      onKeyDownCapture={preventStudioBg3dInsertRepeat}
-      aria-hidden={!open || undefined}
-      aria-modal={open ? "true" : undefined}
-      aria-labelledby="studio-bg3d-dialog-title"
-      aria-describedby="studio-bg3d-dialog-description"
-      data-testid="studio-bg3d-dialog"
-      data-studio-3d-reference="tooncraft"
+    <div ref={modalDialogRef} onKeyDownCapture={preventStudioBg3dInsertRepeat}
+      aria-hidden={!open || undefined} aria-modal={open ? "true" : undefined}
+      aria-labelledby="studio-bg3d-dialog-title" aria-describedby="studio-bg3d-dialog-description"
+      data-testid="studio-bg3d-dialog" data-studio-3d-reference="tooncraft"
       data-studio-bg3d-workspace={experienceMode === "simple" ? "scene-assistant-v1" : "professional-v2"}
-      data-studio-bg3d-experience={experienceMode}
-      hidden={!open}
-      inert={!open ? true : undefined}
+      data-studio-bg3d-experience={experienceMode} data-bg3d-engine-panel={resolveBg3dEnginePanelState(open, h)}
+      hidden={!open} inert={!open ? true : undefined}
       className="fixed inset-0 z-[80] max-lg:overflow-y-auto max-lg:overscroll-contain bg-scrim/95 p-2 text-fg sm:p-4"
-      role={open ? "dialog" : undefined}
-      tabIndex={-1}
+      role={open ? "dialog" : undefined} tabIndex={-1}
       style={{
         paddingTop: "max(0.5rem, env(safe-area-inset-top))",
         paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))",
@@ -471,6 +468,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
           onClickCapture={openModeler}
           data-bg3d-workspace-header="true"
           data-bg3d-header-layout="compact-two-row"
+          data-has-camera-history={showCameraHistory || undefined}
           className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-line px-2.5 py-1.5 sm:flex-nowrap sm:items-center sm:gap-3 sm:px-5 sm:py-3"
         >
           <div
@@ -507,13 +505,14 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
           ) : null}
           <div
             data-bg3d-header-actions="true"
+            data-has-camera-history={showCameraHistory || undefined}
             className={studioBg3dClassNames(
               // 진행률이 모드 선택기를 대신해도 카메라의 뷰포트 높이와 투영 행렬은 유지한다.
               "order-2 flex min-h-[calc(2.75rem+2px)] shrink-0 items-center gap-1.5 sm:order-3 sm:min-h-[calc(3rem+2px)] sm:gap-2",
               (!h.readinessState || quietEngine) && "sm:ml-auto",
             )}
           >
-            {experienceMode === "simple" && hasContent && h.cameraNavigation && !detailMemory.bookmark && showActions && (
+            {showCameraHistory && h.cameraNavigation && (
               <StudioStageCameraHistory h={h} controller={h.cameraNavigation.controller}
                 activeShotId={sceneDoc.activeShotId ?? null} busy={storyBlocked} />
             )}
@@ -700,7 +699,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             />
           </div>
         ) : null}
-        <StoryRenderCapture.Provider value={storyCapture}>
+        <StudioBg3dLayoutFlagsProvider register={registerLayoutFlag}><StoryRenderCapture.Provider value={storyCapture}>
         <StudioStageFramingTraceBoundary enabled={experienceMode === "simple" && !storyBlocked}>
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
@@ -793,7 +792,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             onOpenProSuite={() => openDetails("view")} />, viewportMount)}
         </StudioBg3dCaptureInteractionBoundary>
         </StudioStageFramingTraceBoundary>
-        </StoryRenderCapture.Provider>
+        </StoryRenderCapture.Provider></StudioBg3dLayoutFlagsProvider>
       </div>
     </div>
   );

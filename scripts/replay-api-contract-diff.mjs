@@ -8,7 +8,6 @@
 // CI seed jobs supply NEST_PG17_SEED_SHA256 and RUST_PG17_SEED_SHA256 separately.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
@@ -18,8 +17,12 @@ const { values: opts } = parseArgs({ options: {
   inventory: { type: 'boolean' }, smoke: { type: 'boolean' },
 } });
 const modulesDir = fileURLToPath(new URL('../apps/api/src/modules/', import.meta.url));
-const requireWeb = createRequire(new URL('../apps/web/package.json', import.meta.url));
 const timeout = 10000;
+const WS_CONNECTING = 0;
+const WS_OPEN = 1;
+const SOCKET_NAMESPACE = '/studio-live';
+const MAX_BINARY_ATTACHMENTS = 256;
+const MAX_ERROR_MESSAGE_LENGTH = 500;
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const key = ({ module, method, route, event }) => JSON.stringify([module, method, route, event]);
 
@@ -184,27 +187,310 @@ async function eventStream(base, c) {
   }
 }
 
+const isPlainObject = value => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+const setOwn = (target, name, value) => Object.defineProperty(target, name, {
+  value, enumerable: true, writable: true, configurable: true,
+});
+const normalizeNamespace = raw => {
+  const trimmed = raw.trim().replace(/\/+$/u, '');
+  return !trimmed || trimmed === '/' ? '/' : trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+};
+const viewToArrayBuffer = view => {
+  const copy = new Uint8Array(view.byteLength);
+  copy.set(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
+  return copy.buffer;
+};
+
+function collectSecrets(source, secrets, sensitiveParent = false) {
+  if (typeof source === 'string') {
+    if (source && (sensitiveParent || source.length >= 4)) secrets.add(source);
+    return;
+  }
+  if (Array.isArray(source)) {
+    for (const item of source) collectSecrets(item, secrets, sensitiveParent);
+    return;
+  }
+  if (!isPlainObject(source)) return;
+  for (const [k, v] of Object.entries(source)) {
+    const isSensitive = sensitiveParent || /token|secret|auth|cookie|key|password/i.test(k);
+    collectSecrets(v, secrets, isSensitive);
+  }
+}
+
+function sanitizeSocketMessage(message, auth, headers) {
+  const secrets = new Set();
+  collectSecrets(auth, secrets);
+  collectSecrets(headers, secrets);
+  let clean = String(message ?? '');
+  for (const secret of secrets) clean = clean.split(secret).join('[redacted]');
+  return clean.slice(0, MAX_ERROR_MESSAGE_LENGTH);
+}
+
+function decodeSioPacket(raw) {
+  if (!raw) return null;
+  const kind = raw.charCodeAt(0) - 48;
+  if (kind < 0 || kind > 6) return null;
+  let rest = raw.slice(1), attachments = 0, nsp = '/', id = null;
+  if (kind === 5 || kind === 6) {
+    const dash = rest.indexOf('-');
+    if (dash <= 0 || !/^\d+$/u.test(rest.slice(0, dash))) return null;
+    attachments = Number(rest.slice(0, dash));
+    if (!Number.isSafeInteger(attachments) || attachments > MAX_BINARY_ATTACHMENTS) return null;
+    rest = rest.slice(dash + 1);
+  }
+  if (rest.startsWith('/')) {
+    const comma = rest.indexOf(',');
+    nsp = normalizeNamespace(comma === -1 ? rest : rest.slice(0, comma));
+    rest = comma === -1 ? '' : rest.slice(comma + 1);
+  }
+  const idMatch = /^\d+/u.exec(rest);
+  if (idMatch) {
+    const parsedId = Number(idMatch[0]);
+    if (!Number.isSafeInteger(parsedId)) return null;
+    id = parsedId;
+    rest = rest.slice(idMatch[0].length);
+  }
+  if (!rest) return { kind, attachments, nsp, id, data: undefined };
+  try { return { kind, attachments, nsp, id, data: JSON.parse(rest) }; } catch { return null; }
+}
+
+function reconstructBinary(value, buffers) {
+  if (Array.isArray(value)) {
+    const out = new Array(value.length);
+    for (let i = 0; i < value.length; i++) {
+      const resolved = reconstructBinary(value[i], buffers);
+      if (!resolved.ok) return resolved;
+      out[i] = resolved.value;
+    }
+    return { ok: true, value: out };
+  }
+  if (!isPlainObject(value)) return { ok: true, value };
+  if (value._placeholder === true && typeof value.num === 'number') {
+    return Number.isInteger(value.num) && value.num >= 0 && value.num < buffers.length
+      ? { ok: true, value: buffers[value.num] } : { ok: false };
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    const resolved = reconstructBinary(v, buffers);
+    if (!resolved.ok) return resolved;
+    setOwn(out, k, resolved.value);
+  }
+  return { ok: true, value: out };
+}
+
+function encodeSioPacket(kind, nsp, id, data) {
+  const normalizedNsp = normalizeNamespace(nsp);
+  const prefix = `4${kind}${normalizedNsp !== '/' ? `${normalizedNsp},` : ''}${id !== null ? String(id) : ''}`;
+  return data === undefined ? prefix : `${prefix}${JSON.stringify(data)}`;
+}
+
 async function socket(base, c) {
-  const { io } = requireWeb('socket.io-client');
-  const client = io(`${base}/studio-live`, { transports: ['websocket'], reconnection: false,
-    timeout, extraHeaders: c.headers, auth: c.auth, forceNew: true, autoConnect: false });
-  const receive = event => new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Socket event timed out')), timeout);
-    const finish = fn => value => { clearTimeout(timer); fn(value); };
-    client.once(event, finish(resolve));
-    client.once('connect_error', finish(reject));
-    client.once('disconnect', finish(reject));
-  });
+  const parsed = new URL(base);
+  const wsProtocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${wsProtocol}//${parsed.host}/socket.io/?EIO=4&transport=websocket`;
+  const headers = c.headers && typeof c.headers === 'object'
+    ? Object.fromEntries(Object.entries(c.headers).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]))
+    : undefined;
+  const hasHeaders = Boolean(headers && Object.keys(headers).length > 0);
+  const wsCtor = globalThis.WebSocket;
+  check(typeof wsCtor === 'function', 'Node built-in WebSocket is unavailable');
+
+  let ws;
+  let initError = null;
   try {
-    const connected = receive('connect');
-    client.connect();
-    await connected;
-    for (const s of c.setup ?? []) await client.timeout(timeout).emitWithAck(s.event, s.payload);
-    if (!c.replyEvent) return shape(await client.timeout(timeout).emitWithAck(c.event, c.payload));
-    const reply = receive(c.replyEvent);
-    client.emit(c.event, c.payload);
+    ws = hasHeaders ? new wsCtor(wsUrl, { headers }) : new wsCtor(wsUrl);
+    ws.binaryType = 'arraybuffer';
+  } catch (error) {
+    initError = sanitizeSocketMessage(error instanceof Error ? error.message : 'Socket initialization failed', c.auth, headers);
+  }
+  if (initError !== null) throw new Error(initError);
+
+  let connected = false;
+  let protocolClosed = false;
+  let nextAckId = 0;
+  let pendingBinary = null;
+  let connectWaiter = null;
+  const pendingAcks = new Map();
+  const eventWaiters = new Map();
+
+  const trySend = data => {
+    if (ws.readyState !== WS_OPEN) return false;
+    try { ws.send(data); return true; } catch { return false; }
+  };
+  const failAll = error => {
+    if (connectWaiter) {
+      const waiter = connectWaiter;
+      connectWaiter = null;
+      clearTimeout(waiter.timer);
+      waiter.reject(error);
+    }
+    for (const waiter of pendingAcks.values()) {
+      clearTimeout(waiter.timer);
+      waiter.reject(error);
+    }
+    pendingAcks.clear();
+    for (const list of eventWaiters.values()) {
+      for (const waiter of list) {
+        clearTimeout(waiter.timer);
+        waiter.reject(error);
+      }
+    }
+    eventWaiters.clear();
+  };
+  const dispatchPacket = (packet, buffers) => {
+    const resolved = buffers.length > 0 ? reconstructBinary(packet.data, buffers) : { ok: true, value: packet.data };
+    if (!resolved.ok) {
+      protocolClosed = true;
+      failAll(new Error('Invalid Socket.IO binary attachment'));
+      return;
+    }
+    const payload = resolved.value;
+    if (packet.kind === 0) {
+      connected = true;
+      if (connectWaiter) {
+        const waiter = connectWaiter;
+        connectWaiter = null;
+        clearTimeout(waiter.timer);
+        waiter.resolve();
+      }
+    } else if (packet.kind === 4) {
+      protocolClosed = true;
+      const rawMsg = typeof payload === 'string' && payload.trim() ? payload
+        : isPlainObject(payload) && typeof payload.message === 'string' && payload.message.trim() ? payload.message
+          : 'Socket connection rejected';
+      failAll(new Error(sanitizeSocketMessage(rawMsg, c.auth, headers)));
+    } else if (packet.kind === 1) {
+      protocolClosed = true;
+      failAll(new Error('Socket disconnected'));
+    } else if (packet.kind === 2 || packet.kind === 5) {
+      if (!Array.isArray(payload) || typeof payload[0] !== 'string') return;
+      const [eventName, firstArg] = payload;
+      const list = eventWaiters.get(eventName);
+      if (!list || !list.length) return;
+      const waiter = list.shift();
+      if (!list.length) eventWaiters.delete(eventName);
+      clearTimeout(waiter.timer);
+      waiter.resolve(firstArg);
+    } else if (packet.id !== null) {
+      const waiter = pendingAcks.get(packet.id);
+      if (!waiter) return;
+      pendingAcks.delete(packet.id);
+      clearTimeout(waiter.timer);
+      waiter.resolve(Array.isArray(payload) ? payload[0] : undefined);
+    }
+  };
+  const handleText = raw => {
+    if (!raw) return;
+    const tag = raw[0], rest = raw.slice(1);
+    if (tag === '0') {
+      trySend(encodeSioPacket(0, SOCKET_NAMESPACE, null, c.auth));
+      return;
+    }
+    if (tag === '2') {
+      trySend(`3${rest}`);
+      return;
+    }
+    if (tag === '1') {
+      protocolClosed = true;
+      failAll(new Error('Socket disconnected'));
+      return;
+    }
+    if (tag !== '4') return;
+    pendingBinary = null;
+    const packet = decodeSioPacket(rest);
+    if (!packet || packet.nsp !== SOCKET_NAMESPACE) return;
+    if ((packet.kind === 5 || packet.kind === 6) && packet.attachments > 0) {
+      pendingBinary = { packet, expected: packet.attachments, buffers: [] };
+      return;
+    }
+    dispatchPacket(packet, []);
+  };
+  const handleBinary = buffer => {
+    if (!pendingBinary) return;
+    pendingBinary.buffers.push(buffer);
+    if (pendingBinary.buffers.length < pendingBinary.expected) return;
+    const ready = pendingBinary;
+    pendingBinary = null;
+    dispatchPacket(ready.packet, ready.buffers);
+  };
+
+  ws.onmessage = event => {
+    if (protocolClosed) return;
+    if (typeof event.data === 'string') return handleText(event.data);
+    if (event.data instanceof ArrayBuffer) return handleBinary(event.data);
+    if (ArrayBuffer.isView(event.data)) return handleBinary(viewToArrayBuffer(event.data));
+    protocolClosed = true;
+    failAll(new Error('Unsupported WebSocket frame type'));
+  };
+  ws.onerror = () => { /* onclose always follows WebSocket errors and rejects pending waiters once. */ };
+  ws.onclose = () => {
+    if (protocolClosed) return;
+    failAll(new Error(connected ? 'Socket disconnected' : 'Socket connection failed'));
+  };
+
+  const waitForConnect = () => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      connectWaiter = null;
+      reject(new Error('Socket connect timed out'));
+    }, timeout);
+    connectWaiter = { resolve, reject, timer };
+  });
+  const waitForEvent = eventName => new Promise((resolve, reject) => {
+    const list = eventWaiters.get(eventName) ?? [];
+    const waiter = {
+      resolve,
+      reject,
+      timer: setTimeout(() => {
+        const current = eventWaiters.get(eventName);
+        if (current) {
+          const next = current.filter(item => item !== waiter);
+          if (next.length) eventWaiters.set(eventName, next);
+          else eventWaiters.delete(eventName);
+        }
+        reject(new Error('Socket event timed out'));
+      }, timeout),
+    };
+    list.push(waiter);
+    eventWaiters.set(eventName, list);
+  });
+  const emitWithAck = (eventName, payload) => new Promise((resolve, reject) => {
+    const ackId = nextAckId++;
+    const timer = setTimeout(() => {
+      pendingAcks.delete(ackId);
+      reject(new Error('Socket ack timed out'));
+    }, timeout);
+    pendingAcks.set(ackId, { resolve, reject, timer });
+    if (!trySend(encodeSioPacket(2, SOCKET_NAMESPACE, ackId, [eventName, payload]))) {
+      clearTimeout(timer);
+      pendingAcks.delete(ackId);
+      reject(new Error('Socket is not open'));
+    }
+  });
+
+  try {
+    await waitForConnect();
+    for (const s of c.setup ?? []) await emitWithAck(s.event, s.payload);
+    if (!c.replyEvent) return shape(await emitWithAck(c.event, c.payload));
+    const reply = waitForEvent(c.replyEvent);
+    if (!trySend(encodeSioPacket(2, SOCKET_NAMESPACE, null, [c.event, c.payload]))) {
+      failAll(new Error('Socket is not open'));
+    }
     return shape(await reply);
-  } finally { client.disconnect(); }
+  } finally {
+    const wasConnected = connected;
+    connected = false;
+    protocolClosed = true;
+    failAll(new Error('Socket closed'));
+    if (wasConnected && ws.readyState === WS_OPEN) trySend(encodeSioPacket(1, SOCKET_NAMESPACE, null));
+    ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+    if (ws.readyState === WS_CONNECTING || ws.readyState === WS_OPEN) {
+      try { ws.close(1000, 'client disconnect'); } catch { /* Socket is already closing. */ }
+    }
+  }
 }
 
 async function main() {

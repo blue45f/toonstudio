@@ -67,6 +67,19 @@ const STUDIO_BG3D_SHADOW_DEFAULT_DIRECTION = Object.freeze([
 ] as const);
 
 const modelLocalBoundsCache = new WeakMap<THREE.Object3D, StudioBg3dShadowBounds | null>();
+const _shadowPos = new THREE.Vector3();
+const _shadowScale = new THREE.Vector3();
+const _shadowQuat = new THREE.Quaternion();
+const _shadowEuler = new THREE.Euler(0, 0, 0, "XYZ");
+const _shadowLocalMatrix = new THREE.Matrix4();
+const _shadowWorldMatrix = new THREE.Matrix4();
+const _shadowCorner = new THREE.Vector3();
+const _shadowWorldMin = new THREE.Vector3();
+const _shadowWorldMax = new THREE.Vector3();
+const _shadowCenter = new THREE.Vector3();
+const _shadowHalf = new THREE.Vector3();
+const _shadowMin = new THREE.Vector3();
+const _shadowMax = new THREE.Vector3();
 
 function finiteVec3(value: StudioBg3dShadowVec3 | undefined): value is StudioBg3dShadowVec3 {
   return Boolean(
@@ -100,17 +113,19 @@ function expandedBounds(
   factor: number,
 ): StudioBg3dShadowBounds {
   const safeFactor = Number.isFinite(factor) ? Math.max(1, factor) : 1;
-  const center = new THREE.Vector3(
+  _shadowCenter.set(
     bounds.min[0] / 2 + bounds.max[0] / 2,
     bounds.min[1] / 2 + bounds.max[1] / 2,
     bounds.min[2] / 2 + bounds.max[2] / 2,
   );
-  const halfSize = new THREE.Vector3(
+  _shadowHalf.set(
     (bounds.max[0] - bounds.min[0]) / 2,
     (bounds.max[1] - bounds.min[1]) / 2,
     (bounds.max[2] - bounds.min[2]) / 2,
   ).multiplyScalar(safeFactor);
-  return freezeBounds(center.clone().sub(halfSize), center.clone().add(halfSize)) ?? bounds;
+  _shadowMin.copy(_shadowCenter).sub(_shadowHalf);
+  _shadowMax.copy(_shadowCenter).add(_shadowHalf);
+  return freezeBounds(_shadowMin, _shadowMax) ?? bounds;
 }
 
 /** Reads the same cached primitive BufferGeometry bounds used by the viewport mesh. */
@@ -143,28 +158,19 @@ export function readStudioBg3dShadowModelLocalBounds(
   return conservative;
 }
 
-function localMatrix(entity: StudioBg3dShadowSceneEntity): THREE.Matrix4 | null {
+function writeLocalMatrix(
+  entity: StudioBg3dShadowSceneEntity,
+  target: THREE.Matrix4,
+): THREE.Matrix4 | null {
   if (!finiteVec3(entity.position) || !finiteVec3(entity.rotation) || !finiteVec3(entity.scale)) {
     return null;
   }
-  const matrix = new THREE.Matrix4().compose(
-    new THREE.Vector3(...entity.position),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(...entity.rotation, "XYZ")),
-    new THREE.Vector3(...entity.scale),
-  );
-  return matrix.elements.every(Number.isFinite) ? matrix : null;
-}
-
-function boundsCorners(bounds: StudioBg3dShadowBounds): readonly THREE.Vector3[] {
-  const corners: THREE.Vector3[] = [];
-  for (const x of [bounds.min[0], bounds.max[0]]) {
-    for (const y of [bounds.min[1], bounds.max[1]]) {
-      for (const z of [bounds.min[2], bounds.max[2]]) {
-        corners.push(new THREE.Vector3(x, y, z));
-      }
-    }
-  }
-  return corners;
+  _shadowPos.set(entity.position[0], entity.position[1], entity.position[2]);
+  _shadowEuler.set(entity.rotation[0], entity.rotation[1], entity.rotation[2], "XYZ");
+  _shadowQuat.setFromEuler(_shadowEuler);
+  _shadowScale.set(entity.scale[0], entity.scale[1], entity.scale[2]);
+  target.compose(_shadowPos, _shadowQuat, _shadowScale);
+  return target.elements.every(Number.isFinite) ? target : null;
 }
 
 /**
@@ -176,8 +182,8 @@ export function collectStudioBg3dShadowSceneBounds(
 ): StudioBg3dCollectedShadowBounds {
   const hierarchy = resolveStudioBg3dHierarchy(entities);
   const entityById = new Map(entities.map((entity) => [entity.id, entity] as const));
-  const worldMin = new THREE.Vector3(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
-  const worldMax = new THREE.Vector3(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
+  _shadowWorldMin.set(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
+  _shadowWorldMax.set(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
   let includedEntityCount = 0;
   let rejectedEntityCount = 0;
   let clamped = false;
@@ -193,61 +199,82 @@ export function collectStudioBg3dShadowSceneBounds(
     if (!entry) break;
     const entity = entityById.get(entry.id);
     if (!entity) continue;
-    const local = localMatrix(entity);
+    const local = writeLocalMatrix(entity, _shadowLocalMatrix);
     const transformValid = entry.ancestorsValid && local !== null;
-    const world = transformValid ? entry.parentWorld.clone().multiply(local) : null;
+    const world = transformValid ? _shadowWorldMatrix.multiplyMatrices(entry.parentWorld, local) : null;
     const effectivelyVisible = entry.ancestorsVisible && entity.visible !== false;
 
     if (effectivelyVisible && entity.localBounds !== null) {
       if (!world || !finiteBounds(entity.localBounds)) {
         rejectedEntityCount += 1;
       } else {
-        const admittedCorners: THREE.Vector3[] = [];
+        const bMin = entity.localBounds.min;
+        const bMax = entity.localBounds.max;
+        let eMinX = Number.POSITIVE_INFINITY;
+        let eMinY = Number.POSITIVE_INFINITY;
+        let eMinZ = Number.POSITIVE_INFINITY;
+        let eMaxX = Number.NEGATIVE_INFINITY;
+        let eMaxY = Number.NEGATIVE_INFINITY;
+        let eMaxZ = Number.NEGATIVE_INFINITY;
+        let entityClamped = false;
         let entityValid = true;
-        for (const corner of boundsCorners(entity.localBounds)) {
-          corner.applyMatrix4(world);
-          if (![corner.x, corner.y, corner.z].every(Number.isFinite)) {
-            entityValid = false;
-            break;
+        for (let ix = 0; ix < 2 && entityValid; ix += 1) {
+          const lx = ix === 0 ? bMin[0] : bMax[0];
+          for (let iy = 0; iy < 2 && entityValid; iy += 1) {
+            const ly = iy === 0 ? bMin[1] : bMax[1];
+            for (let iz = 0; iz < 2; iz += 1) {
+              const lz = iz === 0 ? bMin[2] : bMax[2];
+              _shadowCorner.set(lx, ly, lz).applyMatrix4(world);
+              if (!Number.isFinite(_shadowCorner.x) || !Number.isFinite(_shadowCorner.y) || !Number.isFinite(_shadowCorner.z)) {
+                entityValid = false;
+                break;
+              }
+              const cx = THREE.MathUtils.clamp(_shadowCorner.x, -STUDIO_BG3D_SHADOW_MAX_WORLD_COORDINATE, STUDIO_BG3D_SHADOW_MAX_WORLD_COORDINATE);
+              const cy = THREE.MathUtils.clamp(_shadowCorner.y, -STUDIO_BG3D_SHADOW_MAX_WORLD_COORDINATE, STUDIO_BG3D_SHADOW_MAX_WORLD_COORDINATE);
+              const cz = THREE.MathUtils.clamp(_shadowCorner.z, -STUDIO_BG3D_SHADOW_MAX_WORLD_COORDINATE, STUDIO_BG3D_SHADOW_MAX_WORLD_COORDINATE);
+              if (cx !== _shadowCorner.x || cy !== _shadowCorner.y || cz !== _shadowCorner.z) entityClamped = true;
+              if (cx < eMinX) eMinX = cx;
+              if (cy < eMinY) eMinY = cy;
+              if (cz < eMinZ) eMinZ = cz;
+              if (cx > eMaxX) eMaxX = cx;
+              if (cy > eMaxY) eMaxY = cy;
+              if (cz > eMaxZ) eMaxZ = cz;
+            }
           }
-          for (const axis of ["x", "y", "z"] as const) {
-            const admitted = THREE.MathUtils.clamp(
-              corner[axis],
-              -STUDIO_BG3D_SHADOW_MAX_WORLD_COORDINATE,
-              STUDIO_BG3D_SHADOW_MAX_WORLD_COORDINATE,
-            );
-            if (admitted !== corner[axis]) clamped = true;
-            corner[axis] = admitted;
-          }
-          admittedCorners.push(corner);
         }
         if (!entityValid) {
           rejectedEntityCount += 1;
         } else {
-          for (const corner of admittedCorners) {
-            worldMin.min(corner);
-            worldMax.max(corner);
-          }
+          if (entityClamped) clamped = true;
+          if (eMinX < _shadowWorldMin.x) _shadowWorldMin.x = eMinX;
+          if (eMinY < _shadowWorldMin.y) _shadowWorldMin.y = eMinY;
+          if (eMinZ < _shadowWorldMin.z) _shadowWorldMin.z = eMinZ;
+          if (eMaxX > _shadowWorldMax.x) _shadowWorldMax.x = eMaxX;
+          if (eMaxY > _shadowWorldMax.y) _shadowWorldMax.y = eMaxY;
+          if (eMaxZ > _shadowWorldMax.z) _shadowWorldMax.z = eMaxZ;
           includedEntityCount += 1;
         }
       }
     }
 
     const children = hierarchy.childrenByParent.get(entity.id) ?? [];
-    for (let index = children.length - 1; index >= 0; index -= 1) {
-      const childId = children[index];
-      if (!childId) continue;
-      pending.push({
-        id: childId,
-        parentWorld: world ?? entry.parentWorld,
-        ancestorsValid: transformValid,
-        ancestorsVisible: effectivelyVisible,
-      });
+    if (children.length > 0) {
+      const childParentWorld = world ? world.clone() : entry.parentWorld;
+      for (let index = children.length - 1; index >= 0; index -= 1) {
+        const childId = children[index];
+        if (!childId) continue;
+        pending.push({
+          id: childId,
+          parentWorld: childParentWorld,
+          ancestorsValid: transformValid,
+          ancestorsVisible: effectivelyVisible,
+        });
+      }
     }
   }
 
   return Object.freeze({
-    bounds: includedEntityCount > 0 ? freezeBounds(worldMin, worldMax) : null,
+    bounds: includedEntityCount > 0 ? freezeBounds(_shadowWorldMin, _shadowWorldMax) : null,
     includedEntityCount,
     rejectedEntityCount,
     clamped,
@@ -386,29 +413,34 @@ export function fitStudioBg3dDirectionalShadowFrustum(input: {
   let maxY = Number.NEGATIVE_INFINITY;
   let minZ = Number.POSITIVE_INFINITY;
   let maxZ = Number.NEGATIVE_INFINITY;
-  for (const corner of boundsCorners({
-    min: [min.x, min.y, min.z],
-    max: [max.x, max.y, max.z],
-  })) {
-    const x = corner.dot(xAxis);
-    const y = corner.dot(yAxis);
-    const z = corner.dot(zAxis);
-    minX = Math.min(minX, x);
-    maxX = Math.max(maxX, x);
-    minY = Math.min(minY, y);
-    maxY = Math.max(maxY, y);
-    minZ = Math.min(minZ, z);
-    maxZ = Math.max(maxZ, z);
-    if (zAxis.y > 1e-4 && corner.y > groundY) {
-      const rawReceiverTravel = (corner.y - groundY) / zAxis.y;
-      const receiverTravel = Math.min(
-        STUDIO_BG3D_SHADOW_MAX_LIGHT_DISTANCE,
-        rawReceiverTravel,
-      );
-      if (receiverTravel !== rawReceiverTravel) clamped = true;
-      // A receiver hit travels exactly down -lightDirection, so its light-space X/Y is unchanged;
-      // only the far depth plane needs to include the ground shadow footprint.
-      minZ = Math.min(minZ, z - receiverTravel);
+  for (let ix = 0; ix < 2; ix += 1) {
+    const cx = ix === 0 ? min.x : max.x;
+    for (let iy = 0; iy < 2; iy += 1) {
+      const cy = iy === 0 ? min.y : max.y;
+      for (let iz = 0; iz < 2; iz += 1) {
+        const cz = iz === 0 ? min.z : max.z;
+        _shadowCorner.set(cx, cy, cz);
+        const x = _shadowCorner.dot(xAxis);
+        const y = _shadowCorner.dot(yAxis);
+        const z = _shadowCorner.dot(zAxis);
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+        minZ = Math.min(minZ, z);
+        maxZ = Math.max(maxZ, z);
+        if (zAxis.y > 1e-4 && _shadowCorner.y > groundY) {
+          const rawReceiverTravel = (_shadowCorner.y - groundY) / zAxis.y;
+          const receiverTravel = Math.min(
+            STUDIO_BG3D_SHADOW_MAX_LIGHT_DISTANCE,
+            rawReceiverTravel,
+          );
+          if (receiverTravel !== rawReceiverTravel) clamped = true;
+          // A receiver hit travels exactly down -lightDirection, so its light-space X/Y is unchanged;
+          // only the far depth plane needs to include the ground shadow footprint.
+          minZ = Math.min(minZ, z - receiverTravel);
+        }
+      }
     }
   }
 

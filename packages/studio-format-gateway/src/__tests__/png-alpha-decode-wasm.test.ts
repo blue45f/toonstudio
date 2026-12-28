@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { deflateSync } from "node:zlib";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   computePngCrc32,
   createPngCodecWasmAcceleratorFromBytes,
   decodePngToR8AlphaMask,
   registerPngCodecWasmAccelerator,
+  warmPngCodecWasmAccelerator,
 } from "../png-alpha-decode";
 
 const WASM_DIR = path.resolve(process.cwd(), "apps/web/public/wasm");
@@ -122,6 +123,45 @@ describe("PNG alpha decode Rust WASM64 & WASM32 live accelerator", () => {
       const badPng = png.slice();
       badPng[badPng.length - 20] ^= 0xff;
       expect(decodePngToR8AlphaMask(badPng, "alpha-only", { verifyCrc: true })).toBeNull();
+    }
+  });
+
+  it("prefers WebAssembly.instantiateStreaming and falls back on non-wasm MIME or streaming error", async () => {
+    const wasmBytes = new Uint8Array(readFileSync(path.join(WASM_DIR, "studio-wasm64-fast-kernels.wasm")));
+    const copyBuf = () => wasmBytes.slice().buffer;
+    const streamSpy = vi.spyOn(WebAssembly, "instantiateStreaming");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      fetchSpy.mockImplementation(async () => new Response(copyBuf(), {
+        status: 200,
+        headers: { "content-type": "application/wasm" },
+      }));
+      const streamed = await warmPngCodecWasmAccelerator(["/wasm/test-stream.wasm"]);
+      expect(streamed?.backend).toBe("wasm32");
+      expect(streamSpy).toHaveBeenCalledTimes(1);
+
+      registerPngCodecWasmAccelerator(null);
+      streamSpy.mockClear();
+      fetchSpy.mockImplementation(async () => new Response(copyBuf(), {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      }));
+      const mimeFallback = await warmPngCodecWasmAccelerator(["/wasm/test-mime.wasm"]);
+      expect(mimeFallback?.backend).toBe("wasm32");
+      expect(streamSpy).not.toHaveBeenCalled();
+
+      registerPngCodecWasmAccelerator(null);
+      streamSpy.mockRejectedValueOnce(new TypeError("stream failed"));
+      fetchSpy.mockImplementation(async () => new Response(copyBuf(), {
+        status: 200,
+        headers: { "content-type": "application/wasm" },
+      }));
+      const errFallback = await warmPngCodecWasmAccelerator(["/wasm/test-err.wasm"]);
+      expect(errFallback?.backend).toBe("wasm32");
+      expect(streamSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      streamSpy.mockRestore();
+      fetchSpy.mockRestore();
     }
   });
 });

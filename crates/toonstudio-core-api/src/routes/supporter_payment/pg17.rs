@@ -100,8 +100,8 @@ fn private_no_store_err(err: ApiError) -> ApiError {
     with_cache_control_err(err, CACHE_CONTROL_PRIVATE)
 }
 
-fn json_with_cache(status: u16, value: &Value, header: &str) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
+fn json_with_cache(status: u16, value: &impl Serialize, header: &str) -> HttpResponse {
+    let mut res = HttpResponse::serializable_json(status, value);
     res.set_header("Cache-Control", header);
     res
 }
@@ -169,11 +169,6 @@ fn map_pg_rw_error(err: PgRwError, cache_control: &str) -> ApiError {
         PgRwError::InvalidConfig(_) => log_pg_rw_unavailable("invalid_config"),
     };
     with_cache_control_err(mapped, cache_control)
-}
-
-fn to_json<T: Serialize>(value: T, cache_control: &str) -> Result<Value, ApiError> {
-    serde_json::to_value(value)
-        .map_err(|_| with_cache_control_err(database_unavailable_503(DOMAIN), cache_control))
 }
 
 fn parse_body(req: &HttpRequest, cache_control: &str) -> Result<Value, ApiError> {
@@ -304,13 +299,14 @@ fn parse_webhook_identity(body: &Value) -> (Option<&str>, Option<&str>) {
 }
 
 fn lookup_admin_entry(
+    status: u16,
     pool: &PgRwPool,
     actor_id: &str,
     id: &str,
     order_id: &str,
     mode: &str,
     fallback: &SupporterPaymentPublicEntry,
-) -> Result<Value, ApiError> {
+) -> Result<HttpResponse, ApiError> {
     let filters = AdminPaymentFilters {
         status: None,
         mode: Some(mode.to_string()),
@@ -320,8 +316,8 @@ fn lookup_admin_entry(
     let list = pg_sp::list_admin_payments(pool, actor_id, &filters)
         .map_err(|e| map_pg_rw_error(e, CACHE_CONTROL_PRIVATE))?;
     match list.items.into_iter().find(|item| item.id == id) {
-        Some(entry) => to_json(entry, CACHE_CONTROL_PRIVATE),
-        None => to_json(fallback, CACHE_CONTROL_PRIVATE),
+        Some(entry) => Ok(json_with_cache(status, &entry, CACHE_CONTROL_PRIVATE)),
+        None => Ok(json_with_cache(status, fallback, CACHE_CONTROL_PRIVATE)),
     }
 }
 
@@ -332,23 +328,29 @@ fn dispatch_public(
     pool: &PgRwPool,
     toss: &Toss<'_>,
     peer: Option<IpAddr>,
-) -> Result<Value, ApiError> {
+) -> Result<HttpResponse, ApiError> {
     let cfg = &state.config.supporter;
+    let status = route.status_code();
     let cc = route.cache_control();
     let map_err = |e| map_pg_rw_error(e, cc);
     let wrap_err = |e| with_cache_control_err(e, cc);
     match route {
-        Route::PublicFunding => {
-            to_json(pg_sp::get_funding_summary(pool, cfg.mode, unix_timestamp_ms()).map_err(map_err)?, cc)
-        }
-        Route::PublicSupporters => {
-            to_json(pg_sp::list_public_supporters(pool, cfg.mode, Some(parse_limit_i64(req))).map_err(map_err)?, cc)
-        }
+        Route::PublicFunding => Ok(json_with_cache(
+            status,
+            &pg_sp::get_funding_summary(pool, cfg.mode, unix_timestamp_ms()).map_err(map_err)?,
+            cc,
+        )),
+        Route::PublicSupporters => Ok(json_with_cache(
+            status,
+            &pg_sp::list_public_supporters(pool, cfg.mode, Some(parse_limit_i64(req)))
+                .map_err(map_err)?,
+            cc,
+        )),
         Route::PublicOrder(raw_id) => {
             let entry = pg_sp::get_order_by_order_id(pool, raw_id.trim())
                 .map_err(map_err)?
                 .ok_or_else(|| wrap_err(ApiError::not_found("후원 주문을 찾을 수 없어요.")))?;
-            to_json(entry, cc)
+            Ok(json_with_cache(status, &entry, cc))
         }
         Route::PublicCreateOrder => {
             state.order_limits.check(req, state, peer, 10, 600_000).map_err(wrap_err)?;
@@ -357,13 +359,16 @@ fn dispatch_public(
             })?;
             let input = parse_create_order_input(&parse_body(req, cc)?, mode)?;
             match pg_sp::create_order(pool, &input).map_err(map_err)? {
-                CreateOrderOutcome::SpamIgnored => Ok(json!({ "received": true })),
+                CreateOrderOutcome::SpamIgnored => Ok(json_with_cache(status, &json!({ "received": true }), cc)),
                 CreateOrderOutcome::Created(created) => {
-                    let mut out = to_json(created, cc)?;
-                    if let Some(obj) = out.as_object_mut() {
-                        obj.insert("clientKey".into(), json!(client_key));
+                    #[derive(Serialize)]
+                    #[serde(rename_all = "camelCase")]
+                    struct CreatedOrderWithKey<'a, T: Serialize> {
+                        #[serde(flatten)]
+                        created: &'a T,
+                        client_key: &'a str,
                     }
-                    Ok(out)
+                    Ok(json_with_cache(status, &CreatedOrderWithKey { created: &created, client_key }, cc))
                 }
             }
         }
@@ -371,7 +376,7 @@ fn dispatch_public(
             let body = parse_body(req, cc)?;
             let (order_id, payment_key, amount) = parse_confirm_fields(&body)?;
             match pg_sp::prepare_confirm(pool, order_id, payment_key, amount).map_err(map_err)? {
-                PrepareConfirmOutcome::AlreadySettled(entry) => to_json(entry, cc),
+                PrepareConfirmOutcome::AlreadySettled(entry) => Ok(json_with_cache(status, &entry, cc)),
                 PrepareConfirmOutcome::Ready(target) => {
                     let snap = toss
                         .fetch_snapshot(ReconcileParams {
@@ -385,11 +390,9 @@ fn dispatch_public(
                             action: Action::Confirm,
                         })
                         .map_err(wrap_err)?;
-                    to_json(
-                        pg_sp::apply_verified_payment(pool, &target.order_id, &target.payment_key, &snap, false)
-                            .map_err(map_err)?,
-                        cc,
-                    )
+                    let applied = pg_sp::apply_verified_payment(pool, &target.order_id, &target.payment_key, &snap, false)
+                        .map_err(map_err)?;
+                    Ok(json_with_cache(status, &applied, cc))
                 }
             }
         }
@@ -418,7 +421,7 @@ fn dispatch_public(
                         .map_err(map_err)?;
                 }
             }
-            Ok(json!({ "received": true }))
+            Ok(json_with_cache(status, &json!({ "received": true }), cc))
         }
         _ => Err(wrap_err(ApiError::not_found("후원 경로를 찾을 수 없어요."))),
     }
@@ -430,7 +433,8 @@ fn dispatch_admin(
     pool: &PgRwPool,
     toss: &Toss<'_>,
     actor_id: &str,
-) -> Result<Value, ApiError> {
+) -> Result<HttpResponse, ApiError> {
+    let status = route.status_code();
     let cc = CACHE_CONTROL_PRIVATE;
     let map_err = |e| map_pg_rw_error(e, cc);
     let wrap_err = |e| with_cache_control_err(e, cc);
@@ -442,9 +446,13 @@ fn dispatch_admin(
                 query: req.query_first("q").map(str::to_string),
                 limit: Some(parse_limit_i64(req)),
             };
-            to_json(pg_sp::list_admin_payments(pool, actor_id, &filters).map_err(map_err)?, cc)
+            let list = pg_sp::list_admin_payments(pool, actor_id, &filters).map_err(map_err)?;
+            Ok(json_with_cache(status, &list, cc))
         }
-        Route::AdminGetSettings => to_json(pg_sp::get_admin_settings(pool, actor_id).map_err(map_err)?, cc),
+        Route::AdminGetSettings => {
+            let settings = pg_sp::get_admin_settings(pool, actor_id).map_err(map_err)?;
+            Ok(json_with_cache(status, &settings, cc))
+        }
         Route::AdminUpdateSettings => {
             preflight_admin(pool, actor_id)?;
             let body = parse_body(req, cc)?;
@@ -454,14 +462,16 @@ fn dispatch_admin(
             let invalid = || private_no_store_err(ApiError::bad_request("월 목표 금액 또는 공개 후원자 벽 설정을 확인해 주세요."));
             let goal = body.get("monthlyGoalAmount").and_then(parse_i32_field).ok_or_else(invalid)?;
             let wall = body.get("publicWallEnabled").and_then(Value::as_bool).ok_or_else(invalid)?;
-            to_json(pg_sp::update_admin_settings(pool, actor_id, goal, wall).map_err(map_err)?, cc)
+            let updated = pg_sp::update_admin_settings(pool, actor_id, goal, wall).map_err(map_err)?;
+            Ok(json_with_cache(status, &updated, cc))
         }
         Route::AdminVisibility(raw_id) => {
             preflight_staff(pool, actor_id)?;
             let hidden = parse_body(req, cc)?.get("hidden").and_then(Value::as_bool).ok_or_else(|| {
                 private_no_store_err(ApiError::bad_request("공개 후원자 숨김 설정을 확인해 주세요."))
             })?;
-            to_json(pg_sp::set_public_visibility(pool, actor_id, raw_id.trim(), hidden).map_err(map_err)?, cc)
+            let updated = pg_sp::set_public_visibility(pool, actor_id, raw_id.trim(), hidden).map_err(map_err)?;
+            Ok(json_with_cache(status, &updated, cc))
         }
         Route::AdminResync(raw_id) => {
             let target = pg_sp::get_admin_payment_for_resync(pool, actor_id, raw_id.trim()).map_err(map_err)?;
@@ -479,14 +489,14 @@ fn dispatch_admin(
                 .map_err(wrap_err)?;
             let public_entry = pg_sp::apply_verified_payment(pool, &target.order_id, &target.payment_key, &snap, true)
                 .map_err(map_err)?;
-            lookup_admin_entry(pool, actor_id, &target.id, &target.order_id, &target.mode, &public_entry)
+            lookup_admin_entry(status, pool, actor_id, &target.id, &target.order_id, &target.mode, &public_entry)
         }
         Route::AdminCancel(raw_id) => {
             preflight_admin(pool, actor_id)?;
             let body = parse_body(req, cc)?;
             let reason = body.get("reason").and_then(Value::as_str).unwrap_or_default();
             match pg_sp::prepare_cancel(pool, raw_id.trim(), actor_id, reason).map_err(map_err)? {
-                PrepareCancelOutcome::AlreadyCanceled(entry) => to_json(*entry, cc),
+                PrepareCancelOutcome::AlreadyCanceled(entry) => Ok(json_with_cache(status, &*entry, cc)),
                 PrepareCancelOutcome::Ready(target) => {
                     let snap = toss
                         .fetch_snapshot(ReconcileParams {
@@ -508,7 +518,7 @@ fn dispatch_admin(
                         &target.reason,
                     )
                     .map_err(map_err)?;
-                    lookup_admin_entry(pool, actor_id, &target.id, &target.order_id, &target.mode, &public_entry)
+                    lookup_admin_entry(status, pool, actor_id, &target.id, &target.order_id, &target.mode, &public_entry)
                 }
             }
         }
@@ -536,13 +546,12 @@ pub(super) fn handle(
         cfg,
         client: state.outbound.as_ref(),
     };
-    let payload = if route.is_admin() {
+    if route.is_admin() {
         let actor_id = require_actor_id(ctx)?;
-        dispatch_admin(route, req, pool, &toss, actor_id)?
+        dispatch_admin(route, req, pool, &toss, actor_id)
     } else {
-        dispatch_public(route, req, state, pool, &toss, peer)?
-    };
-    Ok(json_with_cache(route.status_code(), &payload, route.cache_control()))
+        dispatch_public(route, req, state, pool, &toss, peer)
+    }
 }
 
 #[cfg(test)]

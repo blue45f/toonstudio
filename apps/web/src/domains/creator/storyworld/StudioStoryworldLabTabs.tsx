@@ -9,7 +9,9 @@ import {
   Compass,
   XCircle,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { resolveStoryworldIssue } from "../status-i18n/studio-producer-error-i18n-storyworld";
@@ -44,6 +46,53 @@ import {
   formatStoryworldMinutes,
   scoreTone,
 } from "./studio-storyworld-lab-display";
+
+const LazyStudioReverseWorldviewPanel = lazyRetry(
+  () => import("./reverse-analysis/StudioReverseWorldviewPanel").then((module) => ({
+    default: module.StudioReverseWorldviewPanel,
+  })),
+  "StudioReverseWorldviewPanel",
+);
+
+function ReverseWorldviewDisclosure({
+  project,
+  onApplyProject,
+  onOpenMergeSettings,
+}: {
+  readonly project: StoryworldProject;
+  readonly onApplyProject?: (next: StoryworldProject) => void;
+  readonly onOpenMergeSettings?: () => void;
+}) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details
+      className="rounded-xl border border-line bg-panel p-3"
+      data-testid="storyworld-reverse-worldview-disclosure"
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true);
+      }}
+    >
+      <summary
+        className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        onClick={() => setOpened(true)}
+      >
+        <span>역분석 · 역세계관 (연재 회차 → 바이블)</span>
+        <span className="font-mono text-xs text-fg-3">온디바이스 ₩0</span>
+      </summary>
+      {opened ? (
+        <div className="mt-3 border-t border-line pt-3">
+          <Suspense fallback={<p className="text-xs text-fg-2" role="status">역분석 도구를 여는 중이에요…</p>}>
+            <LazyStudioReverseWorldviewPanel
+              onApplyProject={onApplyProject}
+              onOpenMergeSettings={onOpenMergeSettings}
+              project={project}
+            />
+          </Suspense>
+        </div>
+      ) : null}
+    </details>
+  );
+}
 
 export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditElement }: {
   readonly project: StoryworldProject;
@@ -119,6 +168,7 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
           </Panel>
           <StudioIpExpansionPanel />
           <StudioStoryworldBibleDocumentsDisclosure project={project} />
+          <ReverseWorldviewDisclosure onOpenMergeSettings={onOpenData} project={project} />
         </div>
       </section>
     </div>
@@ -398,37 +448,43 @@ export function JsonTab({ project, onApply }: {
   };
   if (!editorOpen) {
     return (
-      <Panel
-        title="설정 불러오기 · 직접 고치기"
-        description="보통은 위쪽 '설정 불러오기'에서 파일을 골라 불러오는 방법이 가장 쉽고 안전해요. 설정을 글자 그대로 고쳐야 할 때만 직접 편집을 여세요."
-      >
-        <ol className="storyworld-import-steps">
-          <li>먼저 지금 설정을 '설정 파일로 저장'으로 보관해 두세요. 잘못 고쳐도 파일로 되돌릴 수 있어요.</li>
-          <li>직접 편집을 열면 인물, 사실, 장면을 적어 둔 글이 그대로 보여요.</li>
-          <li>다 고치면 '적용하고 다시 점검하기'를 누르세요. 형식이 어긋나면 적용되지 않고, 무엇이 문제인지와 다음에 할 일을 알려 드려요.</li>
-        </ol>
-        <div data-own-control-size="">
-          <button className="storyworld-button storyworld-button--primary min-h-11" onClick={() => setEditorOpen(true)} type="button">
-            직접 편집 열기
-          </button>
-        </div>
-      </Panel>
+      <div className="storyworld-tab-stack">
+        <Panel
+          title="설정 불러오기 · 직접 고치기"
+          description="보통은 위쪽 '설정 불러오기'에서 파일을 골라 불러오는 방법이 가장 쉽고 안전해요. 설정을 글자 그대로 고쳐야 할 때만 직접 편집을 여세요."
+        >
+          <ol className="storyworld-import-steps">
+            <li>먼저 지금 설정을 '설정 파일로 저장'으로 보관해 두세요. 잘못 고쳐도 파일로 되돌릴 수 있어요.</li>
+            <li>직접 편집을 열면 인물, 사실, 장면을 적어 둔 글이 그대로 보여요.</li>
+            <li>다 고치면 '적용하고 다시 점검하기'를 누르세요. 형식이 어긋나면 적용되지 않고, 무엇이 문제인지와 다음에 할 일을 알려 드려요.</li>
+          </ol>
+          <div data-own-control-size="">
+            <button className="storyworld-button storyworld-button--primary min-h-11" onClick={() => setEditorOpen(true)} type="button">
+              직접 편집 열기
+            </button>
+          </div>
+        </Panel>
+        <ReverseWorldviewDisclosure onApplyProject={onApply} project={project} />
+      </div>
     );
   }
   return (
-    <Panel
-      title="설정 직접 편집"
-      description="인물, 사실, 공개 범위, 인물이 아는 것을 글자 그대로 적어 고쳐요."
-      action={<button className="storyworld-button storyworld-button--primary min-h-11" onClick={apply} type="button"><Save aria-hidden size={16} /> 적용하고 다시 점검하기</button>}
-    >
-      <label className="storyworld-json-editor">
-        <span className="sr-only">세계관 설정 직접 편집</span>
-        <textarea onChange={(event) => setText(event.target.value)} spellCheck={false} value={text} />
-      </label>
-      {error ? <p className="storyworld-inline-error" role="alert"><XCircle aria-hidden size={16} />{error}</p> : null}
-      <div data-own-control-size="">
-        <button className="storyworld-text-button min-h-11 px-2" onClick={() => setEditorOpen(false)} type="button">편집 닫기</button>
-      </div>
-    </Panel>
+    <div className="storyworld-tab-stack">
+      <Panel
+        title="설정 직접 편집"
+        description="인물, 사실, 공개 범위, 인물이 아는 것을 글자 그대로 적어 고쳐요."
+        action={<button className="storyworld-button storyworld-button--primary min-h-11" onClick={apply} type="button"><Save aria-hidden size={16} /> 적용하고 다시 점검하기</button>}
+      >
+        <label className="storyworld-json-editor">
+          <span className="sr-only">세계관 설정 직접 편집</span>
+          <textarea onChange={(event) => setText(event.target.value)} spellCheck={false} value={text} />
+        </label>
+        {error ? <p className="storyworld-inline-error" role="alert"><XCircle aria-hidden size={16} />{error}</p> : null}
+        <div data-own-control-size="">
+          <button className="storyworld-text-button min-h-11 px-2" onClick={() => setEditorOpen(false)} type="button">편집 닫기</button>
+        </div>
+      </Panel>
+      <ReverseWorldviewDisclosure onApplyProject={onApply} project={project} />
+    </div>
   );
 }

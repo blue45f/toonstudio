@@ -74,6 +74,10 @@ export const PRODUCTION_ROLE_TYPES = [
   "background-assistant",
   "effect-assistant",
   "lettering-assistant",
+  "layout-artist",
+  "key-animator",
+  "inbetween-animator",
+  "compositor",
   "vendor",
 ] as const;
 export type ProductionRoleType = (typeof PRODUCTION_ROLE_TYPES)[number];
