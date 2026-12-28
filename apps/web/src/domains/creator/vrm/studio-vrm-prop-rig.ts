@@ -1315,7 +1315,7 @@ function autoGripPoseForContact(
   );
   const amount = gripFit * clamp(safeInfluence, 0, 1);
   if (definition.id === "smartphone" && item.rig?.mode === "auto") return phoneGripPose(hand, amount);
-  if (definition.id === "pencil" && anchor.id === "writing-grip" && item.rig?.mode === "auto") {
+  if (definition.id === "pencil" && item.rig?.mode === "auto") {
     const writingPose = pencilGripPose(hand, metrics, amount);
     if (writingPose) return writingPose;
   }

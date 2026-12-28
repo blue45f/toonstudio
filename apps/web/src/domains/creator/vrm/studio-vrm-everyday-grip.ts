@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 import { fitBookCoverToHand } from "./studio-vrm-book-cover-grip";
-import { fitPencilToHand } from "./studio-vrm-pencil-grip";
+import { fitPencilToHand, pencilEraserGripY } from "./studio-vrm-pencil-grip";
 import { fitPhoneToHand } from "./studio-vrm-phone-grip";
 import { microphoneGripSocket } from "./studio-vrm-microphone-grip";
 
@@ -65,7 +65,7 @@ export function measuredPropGripSocket(
   const mug = propId === "mug" && anchor.id === "handle-grip";
   const book = propId === "book" && anchor.id === "cover-grip";
   const phone = propId === "smartphone" && anchor.id === "primary" && autoFit;
-  const pencil = propId === "pencil" && anchor.id === "writing-grip" && autoFit;
+  const pencil = propId === "pencil" && autoFit;
   if (!hand || (!mug && !book && !phone && !pencil)) return null;
   const socket = metrics.handSockets[hand];
   if (socket.source !== "measured") return null;
@@ -86,6 +86,12 @@ export function measuredPropGripSocket(
   } else if (pencil) {
     const extraScale = Math.max(0, scale - referenceScale) * unitsPerMeter;
     if (!fitPencilToHand(hand, metrics, palmLength, extraScale, offset, x, y, z)) return null;
+    if (anchor.id === "primary") {
+      // 장착점은 금속 띠에 둔 채 축을 반 바퀴 뒤집고 손끝을 몸통으로 옮긴다.
+      y.negate();
+      z.negate();
+      offset.addScaledVector(y, (anchor.position[1] - pencilEraserGripY(scale, handSize)) * scale * unitsPerMeter);
+    }
   } else if (mug) {
     // 컵 입구는 손목 쪽, 컵 몸통은 검지 쪽에 두고 손잡이만 중지 안쪽으로 끼운다.
     const opening = autoFit ? mugHandleOpening(hand, metrics, palmLength) : null;

@@ -108,9 +108,14 @@ export function pencilGripPose(hand: PropHandBone, metrics: VrmPropRigMetrics, s
   return result;
 }
 
-/** 육각 단면의 가장 가까운 면과 깎인 부분까지의 간격. 입력은 장착점 기준 미터다. */
-export function pencilSurfaceDistance(point: Vector3, scale: number) {
-  const y = point.y / scale + PENCIL_GRIP_Y;
+/** 양쪽 모두 끝에서 43mm를 기준으로 집되 작은 연필은 금속 띠와 손가락 사이를 더 벌린다. */
+export function pencilEraserGripY(scale: number, handSize: number) {
+  return MathUtils.clamp(-0.0475 + 0.16 * handSize / scale, -0.027, -0.011);
+}
+
+/** 육각 단면의 가장 가까운 면과 깎인 부분까지의 간격. 입력은 손가락으로 쥔 중심 기준 미터다. */
+export function pencilSurfaceDistance(point: Vector3, scale: number, eraserY: number | null) {
+  const y = eraserY === null ? PENCIL_GRIP_Y + point.y / scale : eraserY - point.y / scale;
   const halfWidth = PENCIL_BARREL_RADIUS * Math.sqrt(3) / 2;
   const x = Math.abs(point.x), z = Math.abs(point.z);
   const hex = Math.max(z, x * Math.sqrt(3) / 2 + z / 2) - halfWidth * scale;

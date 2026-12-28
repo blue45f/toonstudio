@@ -47,7 +47,7 @@ export function usesDefaultFittedThumbGrip(item: PropInstance, metrics: VrmPropR
   const fittedAnchor = (item.propId === "mic" && rig?.anchorId === "palm-grip")
     || (item.propId === "mug" && rig?.anchorId === "handle-grip")
     || (item.propId === "smartphone" && rig?.anchorId === "primary")
-    || (item.propId === "pencil" && rig?.anchorId === "writing-grip")
+    || (item.propId === "pencil" && (rig?.anchorId === "writing-grip" || rig?.anchorId === "primary"))
     || (item.propId === "book" && rig?.anchorId === "cover-grip");
   return fittedAnchor && (hand === "rightHand" || hand === "leftHand")
     && metrics.handSockets[hand].source === "measured" && rig?.mode === "auto"

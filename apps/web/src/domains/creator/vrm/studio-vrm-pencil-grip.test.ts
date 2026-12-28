@@ -83,17 +83,20 @@ function skinContacts(vrm: VRM, side: "left" | "right", fit: ResolvedPropAttachm
 }
 
 describe("연필을 쥔 손", () => {
-  it.each([
+  const grips = [
     "sample", "AliciaSolid", "Sendagaya_Shino",
     ...["academy-female", "academy-female-blazer", "academy-male", "action-hunter", "chibi-mascot", "rofan-duke",
       "rofan-empress", "romance-female", "romance-male"].map(name => "toonstudio-hero-v1/" + name),
-  ].flatMap(name => [1, 0.2, 0.5, 2, 4].map(scale => [name, scale] as const)))("%s 양손으로 %s배 연필을 잡아도 엄지와 검지가 반대 면에 닿고 중지가 받친다", async (name, scale) => {
+  ].flatMap(name => [1, 0.2, 0.5, 2, 4].flatMap(scale =>
+    ["writing-grip", "primary"].map(anchor => [name, scale, anchor] as const)));
+
+  it.each(grips)("%s 양손의 %s배 연필에서 %s 쪽을 잡아도 엄지와 검지가 반대 면에 닿고 중지가 받친다", async (name, scale, anchorId) => {
     const vrm = await load(name);
     const metrics = measureVrmPropRigMetrics(vrm);
     const def = propDefById("pencil");
     const item = createPropInstance("pencil", "right");
     if (!def || !item?.rig) throw new Error("연필 장착점 누락");
-    const right = { ...item, rig: { ...item.rig, deltaScale: scale } };
+    const right = { ...item, rig: { ...item.rig, deltaScale: scale, anchorId } };
     const pair = [right, { ...right, uid: "left", bone: "leftHand" as const }];
     const pose = pickNaturalIdlePose(name);
     applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
@@ -109,20 +112,21 @@ describe("연필을 쥔 손", () => {
       const side = prop.bone === "leftHand" ? "left" : "right";
       const attachment = resolvePropAttachment(def, prop, metrics);
       const contacts = skinContacts(vrm, side, attachment);
-      const sign = side === "left" ? 1 : -1;
+      const writing = anchorId === "writing-grip";
+      const sign = (side === "left" ? 1 : -1) * (writing ? 1 : -1);
       for (const [part, { gap }] of contacts) expect(gap, side + part).toBeGreaterThan(-0.0008);
       for (const digit of ["Thumb", "Index", "Middle"]) {
         const contact = contacts.get(digit);
         if (!contact) throw new Error(side + digit + " 접촉점 누락");
         expect(contact.gap, side + digit).toBeLessThan(0.0015);
         if (scale >= 1) {
-          expect(contact.at.y).toBeGreaterThan(0.032);
-          expect(contact.at.y).toBeLessThan(0.074);
+          expect(contact.at.y).toBeGreaterThan(writing ? 0.032 : -0.0475);
+          expect(contact.at.y).toBeLessThan(writing ? 0.074 : -0.001);
         } else {
-          // 짧아져도 지우개나 흑연심을 쥐지 않고 필기 접점에서 14mm 이내를 잡는다.
+          // 짧아져도 지우개나 흑연심을 쥐지 않고 각 끝에서 43mm 떨어진 기준의 14mm 이내를 집는다.
           expect(contact.at.y).toBeGreaterThan(-0.0475);
           expect(contact.at.y).toBeLessThan(0.094);
-          expect(Math.abs(contact.at.y - attachment.anchor.position[1]) * attachment.scale).toBeLessThan(0.014);
+          expect(Math.abs(contact.at.y - (writing ? 0.058 : -0.027)) * attachment.scale).toBeLessThan(0.014);
         }
       }
       expect(contacts.get("Thumb")!.at.z * sign).toBeLessThan(0);
@@ -133,7 +137,7 @@ describe("연필을 쥔 손", () => {
     const changed = (edit: Partial<typeof rig>) => ({ ...item, rig: { ...rig, ...edit } });
     for (const prop of [
       changed({ gripFit: 0.82 }), changed({ deltaPosition: [0, 0.003, 0] }), changed({ deltaRotationDeg: [0, 0, 2] }),
-      changed({ autoFingerPose: false }), changed({ anchorId: "primary" }),
+      changed({ autoFingerPose: false }), changed({ mode: "custom" }),
     ]) {
       expect(createStudioVrmGripContactPasses(vrm, [prop], metrics, [])).toHaveLength(0);
     }

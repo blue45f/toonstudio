@@ -2,7 +2,7 @@ import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 
 import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
 import { PENCIL_BARREL_RADIUS } from "./studio-vrm-pencil";
-import { pencilSurfaceDistance } from "./studio-vrm-pencil-grip";
+import { pencilEraserGripY, pencilSurfaceDistance } from "./studio-vrm-pencil-grip";
 import { phoneSurfaceDistance } from "./studio-vrm-phone-grip";
 import { bookCoverDistance } from "./studio-vrm-book-cover-grip";
 import {
@@ -192,7 +192,7 @@ export function createFittedDigitContactPass(
   const mug = resolved.anchor.id === "handle-grip";
   const book = resolved.anchor.id === "cover-grip";
   const phone = propId === "smartphone" && resolved.anchor.id === "primary";
-  const pencil = propId === "pencil" && resolved.anchor.id === "writing-grip";
+  const pencil = propId === "pencil";
   const microphone = propId === "mic" && resolved.anchor.id === "palm-grip";
   const thumbOnly = digit === "Thumb" && (mug || resolved.anchor.id === "palm-grip");
   if (resolved.bone !== handName || !(book || phone || pencil || microphone || thumbOnly) || !resolved.usesSmartRig
@@ -209,6 +209,10 @@ export function createFittedDigitContactPass(
   ));
   // 손잡이의 고리 중심·중심선 반경·도자기 두께는 everyday_mug 메시의 로컬 미터 값이다.
   const scale = resolved.scale;
+  const eraserY = pencil && resolved.anchor.id === "primary" ? pencilEraserGripY(scale, handSize) : null;
+  const eraserOffset = eraserY !== null ? new Vector3(0, (eraserY - resolved.anchor.position[1]) * scale, 0)
+    .applyQuaternion(localRotation) : null;
+  if (eraserOffset) localRotation.multiply(new Quaternion(1, 0, 0, 0));
   const radiusRatio = PENCIL_BARREL_RADIUS * scale / handSize;
   const slimPencil = pencil && radiusRatio < 0.05;
   const writingSteps = slimPencil ? [5, 2.5, 1.25, 0.625, 0.3125, 0.15625]
@@ -216,7 +220,7 @@ export function createFittedDigitContactPass(
   // 엄지와 검지는 육각 몸통의 반대 면을 누르고 중지는 아래쪽에서 받친다.
   const contactSide = (side === "left" ? 1 : -1) * (digit === "Thumb" ? 1 : -1);
   const ringCenterOffset = (resolved.anchor.position[0] - 0.045) * scale;
-  const surfaceDistance = pencil ? (p: Vector3) => pencilSurfaceDistance(p, scale)
+  const surfaceDistance = pencil ? (p: Vector3) => pencilSurfaceDistance(p, scale, eraserY)
     : phone ? (p: Vector3) => phoneSurfaceDistance(p, resolved.anchor, scale, digit === "Thumb") : mug
     ? (p: Vector3) => Math.hypot(Math.hypot(p.x + ringCenterOffset, p.y) - 0.026 * scale, p.z) - 0.0065 * scale
     : book ? (p: Vector3) => bookCoverDistance(p, resolved.anchor.position[0], resolved.anchor.position[1], scale)
@@ -350,9 +354,12 @@ export function createFittedDigitContactPass(
     hand.updateWorldMatrix(true, false);
     const det = hand.matrixWorld.determinant();
     if (!Number.isFinite(det) || Math.abs(det) < 1e-12) { release(); return true; }
+    // 손목에서의 거리 제한도 금속 띠가 아닌 실제로 집는 위치에 적용한다.
+    hand.getWorldQuaternion(rotation);
     hand.localToWorld(center.set(...resolved.socketPosition));
+    if (eraserOffset) center.add(sample.copy(eraserOffset).applyQuaternion(rotation));
     if (center.distanceTo(hand.getWorldPosition(sample)) > handSize * 1.8) { release(); return true; }
-    hand.getWorldQuaternion(rotation).multiply(localRotation).normalize();
+    rotation.multiply(localRotation).normalize();
     inverseGrip.compose(center, rotation, worldScale).invert();
     const context = affine[0]!.multiplyMatrices(inverseGrip, hand.matrixWorld).elements;
     const current = read(), structure = shape();
