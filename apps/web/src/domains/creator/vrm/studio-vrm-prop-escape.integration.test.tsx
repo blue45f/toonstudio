@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { PerspectiveCamera } from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { createStudioVrmDetailCamera } from "./studio-vrm-detail-camera";
 import { openStudio } from "./studio-vrm-pose-history.test-fixture";
 import { createPropInstance, type PropInstance } from "./studio-vrm-props";
 import { StudioVrmPoserDialog } from "./StudioVrmPoserDialog";
@@ -23,7 +26,7 @@ afterEach(() => {
   useI18n.setState({ lang });
 });
 
-it("고급 편집에서 Escape는 손 선택과 입력 중인 값만 취소하고, 한 번 더 누르면 창을 닫는다", async () => {
+it("고급 편집에서 Escape로 손 선택과 수치 입력을 취소하고, 임시 확대를 해제한 뒤 창을 닫는다", async () => {
   useI18n.setState({ lang: "ko" });
   const studio = await openStudio({ withDocument: false });
   const pencil = createPropInstance("pencil", "left-pencil");
@@ -38,7 +41,14 @@ it("고급 편집에서 Escape는 손 선택과 입력 중인 값만 취소하�
     studio.h().setVrmPropItems(items);
     studio.h().setSelectedVrmPropUid(pencil.uid);
   });
+  const camera = new PerspectiveCamera(40, 9 / 13, 0.1, 35);
+  camera.position.set(0, 1.2, 2.4);
+  const orbit = new OrbitControls(camera);
+  orbit.target.set(0, 0.8, 0);
+  orbit.update();
+  const detail = createStudioVrmDetailCamera(camera, orbit, studio.vrm, vi.fn());
   const host = studio.h();
+  host.handleViewportReady({ detailView: detail, readCamera: detail.readCamera, zoomBy: vi.fn(), restoreCamera: vi.fn() });
   render(<StudioVrmPoserDialog h={host} />);
   const dialog = screen.getByRole("dialog");
   // jsdom에는 포인터 아래의 요소를 찾는 레이아웃 엔진이 없다.
@@ -57,6 +67,10 @@ it("고급 편집에서 Escape는 손 선택과 입력 중인 값만 취소하�
   expect(document.activeElement).toBe(origin);
   expect(host.onClose).not.toHaveBeenCalled();
 
+  const inspect = panel.getByRole("button", { name: "연필 부착부 확대 확인" });
+  const original = camera.position.toArray();
+  fireEvent.click(inspect);
+  expect(detail.active).toBe(true);
   const input = panel.getByRole<HTMLInputElement>("textbox", { name: "미세 위치 X축 직접 입력" });
   input.focus();
   fireEvent.change(input, { target: { value: "-0.025" } });
@@ -67,9 +81,15 @@ it("고급 편집에서 Escape는 손 선택과 입력 중인 값만 취소하�
   expect(input.value).toBe("0.003");
   expect(document.activeElement).toBe(input);
   expect(studio.h().vrmPropItems).toEqual(items);
+  expect(detail.active).toBe(true);
   fireEvent.keyDown(input, { key: "Escape", repeat: true });
   expect(fireEvent.keyDown(input, { key: "Escape", isComposing: true })).toBe(true);
   expect(host.onClose).not.toHaveBeenCalled();
+  expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
+  expect(host.onClose).not.toHaveBeenCalled();
+  expect(detail.active).toBe(false);
+  expect(camera.position.toArray()).toEqual(original);
+  expect(panel.getByRole("button", { name: "연필 부착부 확대 확인" })).toBe(inspect);
   expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
   expect(host.onClose).toHaveBeenCalledOnce();
 }, 60_000);

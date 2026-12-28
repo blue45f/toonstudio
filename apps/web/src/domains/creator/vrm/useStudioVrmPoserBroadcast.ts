@@ -569,6 +569,8 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
           return;
         }
         if (isCapturing) return;
+        // 편집 중인 값을 먼저 취소한 뒤에는 임시 확인 구도만 해제한다.
+        if (viewportApiRef.current?.detailView?.restore()) return;
         cancelActiveTexturePaintStroke();
         sharePoseAbortRef.current?.abort();
         onClose();
@@ -625,7 +627,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [broadcastPreviewActive, cancelActiveTexturePaintStroke, isCapturing, open, onClose, texturePaintStrokeActive]);
+  }, [broadcastPreviewActive, cancelActiveTexturePaintStroke, isCapturing, open, onClose, texturePaintStrokeActive, viewportApiRef]);
 
   // 자연 포즈도 모든 손가락을 저작값으로 포함하므로 자동 그립이 켜진 손에서는 소품
   // 접촉 결과를 최종 권위로 둔다. 자동 그립을 끄면 가려졌던 저작값이 즉시 복원된다.
