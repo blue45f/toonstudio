@@ -8,7 +8,7 @@
  */
 
 import { Download, FolderPlus, Loader2, MapPin, Package, Scissors, Trash2 } from "lucide-react";
-import { useEffect, useId, useMemo, useState, type ChangeEvent, type MouseEvent, type ReactElement } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type ReactElement } from "react";
 
 import { listSerialReverseAssetMetadata, type SerialReverseAssetMetadata, type SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-asset-store";
 import { StudioExportRightsGateNotice } from "../export/StudioExportRightsGateNotice";
@@ -142,6 +142,12 @@ export function StudioReverseAssetKitPanel({
   // 같은 저장소로 돌아와도 새 조회가 끝나기 전에는 이전 소재를 복구하거나 내보내지 않는다.
   const stores = useMemo(() => ({ stampStore, locationStore, poseStore, serialStore }),
     [stampStore, locationStore, poseStore, serialStore]);
+  const activeStores = useRef<typeof stores | null>(null);
+  useLayoutEffect(() => {
+    activeStores.current = stores;
+    return () => { if (activeStores.current === stores) activeStores.current = null; };
+  }, [stores]);
+  const ownsStoreCompletion = () => activeStores.current === stores;
   const [loadedStores, setLoadedStores] = useState<typeof stores | null>(null);
   const [savedStamps, setStamps] = useState<readonly ExtractedPropResult[]>([]);
   const [savedLocations, setLocations] = useState<readonly RecurringLocationRecord[]>([]);
@@ -167,7 +173,8 @@ export function StudioReverseAssetKitPanel({
   const [worldviewMd, setWorldviewMd] = useState(initialWorldviewMarkdown);
   const [bundleMode, setBundleMode] = useState<ExportRightsGateMode>("commercial");
   const [backupAck, setBackupAck] = useState(false);
-  const [bundling, setBundling] = useState(false);
+  const [bundlingOwner, setBundlingOwner] = useState<typeof stores | null>(null);
+  const bundling = bundlingOwner === stores;
 
   useEffect(() => {
     let current = true;
@@ -276,15 +283,16 @@ export function StudioReverseAssetKitPanel({
   }
 
   async function handleSaveStamp(): Promise<void> {
-    if (!extracted) return;
+    if (!extracted || !storesReady || !ownsStoreCompletion()) return;
     setErrorMsg(null);
     try {
       const saved = await saveExtractedPropStamp(extracted, { store: stampStore, serialStore });
+      if (!ownsStoreCompletion()) return;
       setStamps((prev) => [saved, ...prev.filter((item) => item.stampId !== saved.stampId)]);
       onStampSaved?.(saved);
       setStatus(`"${saved.name}" 스탬프를 내 추출 스탬프함에 저장했어요.`);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "스탬프를 저장하지 못했어요.");
+      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "스탬프를 저장하지 못했어요.");
     }
   }
 
@@ -309,6 +317,7 @@ export function StudioReverseAssetKitPanel({
   }
 
   async function handleAddLocation(): Promise<void> {
+    if (!storesReady || !ownsStoreCompletion()) return;
     setErrorMsg(null);
     try {
       const appearances = locEpisodes
@@ -329,6 +338,7 @@ export function StudioReverseAssetKitPanel({
         },
         locationStore,
       );
+      if (!ownsStoreCompletion()) return;
       setLocations((prev) => [saved, ...prev.filter((item) => item.locationId !== saved.locationId)]);
       setLocName("");
       setLocEpisodes("");
@@ -337,11 +347,12 @@ export function StudioReverseAssetKitPanel({
       setLocSceneRef("");
       setStatus(`"${saved.nameKo}" 장소를 로케이션 뱅크에 저장했어요.`);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "장소를 저장하지 못했어요.");
+      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "장소를 저장하지 못했어요.");
     }
   }
 
   async function handleImportLocations(): Promise<void> {
+    if (!storesReady || !ownsStoreCompletion()) return;
     setErrorMsg(null);
     try {
       const entries = parseLocationFrequencyJson(locImportJson);
@@ -349,19 +360,22 @@ export function StudioReverseAssetKitPanel({
         serialBgAssets,
         store: locationStore,
       });
+      if (!ownsStoreCompletion()) return;
       setLocations(next);
       setLocImportJson("");
       setStatus(`역세계관 로케이션 ${entries.filter((e) => e.kind === "location").length}건을 병합했어요.`);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "로케이션 빈도표를 불러오지 못했어요.");
+      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "로케이션 빈도표를 불러오지 못했어요.");
     }
   }
 
   async function handleDownloadBundle(): Promise<void> {
+    if (!storesReady || !ownsStoreCompletion() || bundling || !kitPlan.gate.canExport) return;
     setErrorMsg(null);
-    setBundling(true);
+    setBundlingOwner(stores);
     try {
       const result = await bundleReverseAssetKitZip(kitInput);
+      if (!ownsStoreCompletion()) return;
       const buffer = new ArrayBuffer(result.zipBytes.byteLength);
       new Uint8Array(buffer).set(result.zipBytes);
       const blob = new Blob([buffer], { type: "application/zip" });
@@ -375,9 +389,9 @@ export function StudioReverseAssetKitPanel({
       }
       setStatus(`"${result.fileName}"(${result.fileCount}개 파일 · ${formatBytes(result.totalBytes)})을 만들었어요.`);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "인계 키트 ZIP을 만들지 못했어요.");
+      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "인계 키트 ZIP을 만들지 못했어요.");
     } finally {
-      setBundling(false);
+      setBundlingOwner(owner => owner === stores ? null : owner);
     }
   }
 
@@ -485,7 +499,7 @@ export function StudioReverseAssetKitPanel({
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" onClick={() => void handleSaveStamp()}
+                <button type="button" onClick={() => void handleSaveStamp()} disabled={!storesReady}
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2">
                   <FolderPlus size={14} aria-hidden />스탬프로 저장
                 </button>
@@ -514,7 +528,7 @@ export function StudioReverseAssetKitPanel({
           <div className="flex flex-wrap gap-1.5">
             <input type="text" value={locSceneRef} onChange={(e) => setLocSceneRef(e.target.value)} placeholder="3D 배경 장면 ID(선택)" aria-label="3D 배경 장면 ID"
               className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus:border-accent focus:outline-none" />
-            <button type="button" onClick={() => void handleAddLocation()}
+            <button type="button" onClick={() => void handleAddLocation()} disabled={!storesReady}
               className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2">
               장소 저장
             </button>
@@ -523,7 +537,7 @@ export function StudioReverseAssetKitPanel({
             <textarea rows={2} value={locImportJson} onChange={(e) => setLocImportJson(e.target.value)}
               placeholder="역세계관 분석 JSON의 locations 빈도표를 붙여 넣어 가져와요" aria-label="역세계관 로케이션 JSON"
               className="w-full rounded-lg border border-line bg-card p-2 text-xs text-fg focus:border-accent focus:outline-none" />
-            <button type="button" onClick={() => void handleImportLocations()} disabled={!locImportJson.trim()}
+            <button type="button" onClick={() => void handleImportLocations()} disabled={!storesReady || !locImportJson.trim()}
               className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-45">
               역세계관 빈도표 가져오기 (배경 자산 자동 연결)
             </button>
@@ -542,8 +556,13 @@ export function StudioReverseAssetKitPanel({
                   <p className="text-fg-3">{loc.sourceRightsSummary}</p>
                 </div>
                 <button type="button" aria-label={`${loc.nameKo} 삭제`} onClick={async () => {
-                  await deleteRecurringLocation(loc.locationId, locationStore);
-                  setLocations((prev) => prev.filter((item) => item.locationId !== loc.locationId));
+                  if (!storesReady || !ownsStoreCompletion()) return;
+                  try {
+                    await deleteRecurringLocation(loc.locationId, locationStore);
+                    if (ownsStoreCompletion()) setLocations((prev) => prev.filter((item) => item.locationId !== loc.locationId));
+                  } catch (cause) {
+                    if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "장소를 삭제하지 못했어요.");
+                  }
                 }} className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2 hover:bg-raised hover:text-bad">
                   <Trash2 size={14} aria-hidden />
                 </button>
