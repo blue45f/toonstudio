@@ -54,7 +54,7 @@ export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, l
   }, [capturePaused, idleGripPoseId, passes]);
 
   function advanceFingers() {
-    // 머그와 책의 첫 표면 맞춤은 손가락 단위로 나누고, 완료된 손은 같은 프레임에 소품과 함께 표시한다.
+    // 소품의 첫 표면 맞춤은 손가락 단위로 나누고, 완료된 손은 같은 프레임에 소품과 함께 표시한다.
     const deadline = gripFrame.deadline() ?? Infinity;
     let index = nextFinger.current;
     while (index < passes.length) {

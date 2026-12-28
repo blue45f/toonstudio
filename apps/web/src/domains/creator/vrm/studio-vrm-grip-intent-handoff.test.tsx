@@ -5,6 +5,8 @@ import { act, renderHook } from "@testing-library/react";
 import { Group, Vector2 } from "three";
 import { expect, it, vi } from "vitest";
 
+import { StudioVrmGripContactRefine } from "./StudioVrmGripContactRefine";
+import * as contactPasses from "./studio-vrm-grip-contact-passes";
 import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
 import { DEFAULT_VRM_PROP_RIG_METRICS, type AutoGripFingerOverrides, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import { createPropInstance, type PropInstance } from "./studio-vrm-props";
@@ -164,4 +166,74 @@ it("3D 루트 연결 전에 모델을 교체하거나 편집기를 닫으면 해
   dom.unmount();
   await replacement;
   expect(pendingStudioVrmGripSettlement(next)).toBeUndefined();
+});
+
+it.each(["pencil", "smartphone", "mic"])("%s만 들어도 손끝 보정을 나눠 실행하고 완성된 프레임만 삽입한다", async id => {
+  const model = {} as VRM;
+  const metrics = measuredHands();
+  const locked: readonly string[] = [];
+  const item = prop(id);
+  const items = [item];
+  const dom = renderHook((input: readonly PropInstance[]) =>
+    useStudioVrmGripIntent(model, input, metrics, locked, undefined, 0), { initialProps: items });
+  const canvas = document.createElement("canvas");
+  const root = createRoot(canvas);
+  const run = vi.fn();
+  const runUntil = vi.fn((_deadline: number) => true).mockReturnValueOnce(false);
+  const release = vi.fn(() => false);
+  const solver = vi.spyOn(contactPasses, "createStudioVrmGripContactPasses").mockReturnValue([{ run, runUntil, release }]);
+  try {
+    await root.configure({ gl: renderer(canvas), frameloop: "never", dpr: 1, size: { width: 10, height: 10, top: 0, left: 0 } });
+    expect(dom.result.current?.eligible).toEqual([]);
+    const pending = pendingStudioVrmGripSettlement(model);
+    if (!pending) throw new Error("손끝 조정을 기다리지 않았습니다.");
+    const captured = vi.fn();
+    const finished = pending.then(captured);
+    const render: { store?: ReturnType<typeof root.render> } = {};
+    await act(async () => {
+      render.store = root.render(<StudioVrmGripContactRefine vrm={model} items={items} metrics={metrics}
+        lockedBones={locked} gripIntent={dom.result.current} />);
+    });
+    if (!render.store) throw new Error("3D 루트가 준비되지 않았습니다.");
+    const state = render.store.getState();
+    const start = performance.now();
+    state.advance(16);
+    expect(runUntil).toHaveBeenCalledTimes(1);
+    expect(runUntil.mock.calls[0][0]).toBeGreaterThanOrEqual(start);
+    expect(runUntil.mock.calls[0][0]).toBeLessThanOrEqual(performance.now() + 8);
+    await Promise.resolve();
+    expect(captured).not.toHaveBeenCalled();
+    state.advance(32);
+    await finished;
+    expect(captured).toHaveBeenCalledTimes(1);
+    expect(pendingStudioVrmGripSettlement(model)).toBeUndefined();
+    expect(run).not.toHaveBeenCalled();
+    dom.rerender([]);
+    expect(pendingStudioVrmGripSettlement(model)).toBeUndefined();
+  } finally {
+    dom.unmount();
+    await act(async () => root.unmount());
+    solver.mockRestore();
+  }
+});
+
+it("연필 배율을 바꾸면 이전 배율의 대기를 취소하고 수동 보정에서는 기다리지 않는다", async () => {
+  const model = {} as VRM;
+  const metrics = measuredHands();
+  const locked: readonly string[] = [];
+  const pencil = prop("pencil");
+  if (!pencil.rig) throw new Error("연필 장착점 누락");
+  const dom = renderHook((item: PropInstance) =>
+    useStudioVrmGripIntent(model, [item], metrics, locked, undefined, 0), { initialProps: pencil });
+  try {
+    const previous = expect(pendingStudioVrmGripSettlement(model)).rejects.toMatchObject({ name: "AbortError" });
+    dom.rerender({ ...pencil, rig: { ...pencil.rig, deltaScale: 0.6 } });
+    await previous;
+    const current = expect(pendingStudioVrmGripSettlement(model)).rejects.toMatchObject({ name: "AbortError" });
+    dom.rerender({ ...pencil, rig: { ...pencil.rig, autoFingerPose: false } });
+    await current;
+    expect(pendingStudioVrmGripSettlement(model)).toBeUndefined();
+  } finally {
+    dom.unmount();
+  }
 });

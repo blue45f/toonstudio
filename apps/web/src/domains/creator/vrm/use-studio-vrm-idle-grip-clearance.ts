@@ -24,7 +24,8 @@ export function useStudioVrmIdleGripClearance(
   const status = useRef<{ ticket: ReturnType<typeof createStudioVrmGripSettlement>; loads: number; arms: boolean; fingers: boolean; deadline: number } | null>(null);
   useLayoutEffect(() => {
     const eligible = intent?.eligible ?? idleGripClearanceItems(items, metrics, poseId);
-    if (!eligible.length) return;
+    // 팔 보정 대상이 없어도 손가락을 맞추는 동안에는 같은 시간 제한과 캡처 대기를 쓴다.
+    if (!eligible.length && !intent) return;
     const leases: StudioVrmPropAssetLease[] = [];
     let disposed = false;
     const ticket = intent?.attach(invalidate) ?? createStudioVrmGripSettlement(vrm, invalidate);

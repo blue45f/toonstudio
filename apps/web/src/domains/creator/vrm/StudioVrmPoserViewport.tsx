@@ -204,7 +204,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   const gripDisabled = webcamActive || broadcastPreviewActive || persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging || texturePaintInteractionEnabled;
   const idleGripPoseId = idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId;
   const contactLocks = useStudioVrmGripLocks(lockedPoseBones, h.autoGripFingerOverrides);
-  const gripIntent = useStudioVrmGripIntent(vrm, vrmPropItems, effectivePropRigMetrics, contactLocks, gripDisabled ? undefined : idleGripPoseId, proportionRigRevision);
+  const gripIntent = useStudioVrmGripIntent(gripDisabled ? null : vrm, vrmPropItems, effectivePropRigMetrics, contactLocks, idleGripPoseId, proportionRigRevision);
   const captureActive = Boolean(isCapturing || isThumbnailCapturing || isSharingPose || broadcastPreviewActive);
   const workbench = stillPreview && presentation === "shaper" && status === "ready" && Boolean(vrm)
     && !texturePaintModeSelected && !h.webcamLoading;

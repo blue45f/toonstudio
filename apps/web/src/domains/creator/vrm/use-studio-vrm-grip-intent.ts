@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { resolveStudioVrmGripLocks } from "./studio-vrm-auto-grip-authority";
-
+import { usesDefaultFittedThumbGrip } from "./studio-vrm-microphone-grip";
 import { createStudioVrmGripIntent } from "./studio-vrm-grip-settlement";
 import { idleGripClearanceItems } from "./studio-vrm-idle-grip-body-clearance";
 
@@ -30,7 +30,8 @@ export function useStudioVrmGripIntent(
   const intent = useMemo(() => {
     if (!vrm) return undefined;
     const eligible = idleGripClearanceItems(items, metrics, poseId);
-    if (!eligible.length) return undefined;
+    // 팔을 옮기지 않는 소품도 손가락별 표면 탐색과 완성 프레임 대기가 필요하다.
+    if (!eligible.length && !items.some(item => usesDefaultFittedThumbGrip(item, metrics))) return undefined;
     return createGripFrameIntent(vrm, eligible, locked, rigRevision);
   }, [vrm, items, metrics, locked, poseId, rigRevision]);
   useLayoutEffect(() => intent?.publish(), [intent]);
