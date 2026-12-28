@@ -45,7 +45,7 @@ function readDialogue(line: string): { speaker: string; text: string; narration:
   return QUOTE_ENDS[line[0] ?? ""] ? { speaker: "등장인물", text: line, narration: false } : null;
 }
 
-function nextQuote(line: string, current: string | null): string | null {
+export function nextScriptQuote(line: string, current: string | null): string | null {
   if (current) return closesQuote(line, current) ? null : current;
   const body = readDialogue(line.trim())?.text ?? "";
   const start = body[0] ?? "";
@@ -59,7 +59,7 @@ export function readStoryScriptLines(source: string) {
   let quote: string | null = null;
   for (const line of source.split("\n")) {
     const end = offset + line.length;
-    const next = nextQuote(line, quote);
+    const next = nextScriptQuote(line, quote);
     if (!next || end === source.length) {
       const dialogue = Boolean(quote || next || readDialogue(line.trim()));
       lines.push({ start, text: source.slice(start, end), dialogue });
@@ -122,10 +122,10 @@ export function scanStoryScript(script: string): StoryScriptBucket[] | null {
       const prelude = current.number === undefined ? current.lines : [];
       const rest = marker[5] ?? "";
       current = { number, lines: [...prelude, rest] };
-      openQuote = nextQuote(rest, null);
+      openQuote = nextScriptQuote(rest, null);
     } else {
       current.lines.push(line);
-      openQuote = nextQuote(line, openQuote);
+      openQuote = nextScriptQuote(line, openQuote);
     }
   }
   if (!foundMarker) return null;

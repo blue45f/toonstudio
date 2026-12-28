@@ -2,7 +2,11 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
+import * as clipboard from "@/shared/lib/copy-text";
 import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey } from "../planning/story-adaptation";
+import {
+  ensureStudioProjectPlanning, studioPlanningStorageKey, writeStudioProjectPlanning,
+} from "../planning/studio-planning-store";
 import { readStudioProjectFeatureSuite, updateStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
 import { StudioStoryDevelopmentPanel } from "./StudioStoryDevelopmentPanel";
 import { StudioProjectFeatureSuitePanel } from "./StudioProjectFeatureSuitePanel";
@@ -28,6 +32,17 @@ async function preview() {
   return screen.findByRole<HTMLTextAreaElement>("textbox", { name: "초안 대본" });
 }
 
+function preparePlans() {
+  const planning = ensureStudioProjectPlanning(localStorage, projectId);
+  const first = planning.plans[0]!;
+  const approved = { ...first, episodeNumber: 2, id: "plan-blue", episodeId: "blue", title: "불빛", synopsis: "등대가 꺼진다.", status: "approved" as const };
+  const draft = { ...first, episodeNumber: 2, id: "plan-green", episodeId: "green", title: "불빛", synopsis: "등대가 켜진다.", status: "draft" as const };
+  const save = (...plans: typeof first[]) => writeStudioProjectPlanning(localStorage, {
+    ...planning, plans: [first, ...plans], season: { ...planning.season, episodeOrder: [first, ...plans].map(item => item.episodeId) },
+  });
+  return { approved, draft, save, read: () => localStorage.getItem(studioPlanningStorageKey(projectId)) };
+}
+
 beforeEach(() => {
   useI18n.getState().setLang("ko");
   window.localStorage.clear();
@@ -37,6 +52,118 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); ai.mockReset(); window.localStorage.clear(); window.sessionStorage.clear(); });
 
 describe("내 대본에서 이어 쓰기", () => {
+  it("같은 번호와 제목의 여러 기획은 직접 선택하고 선택한 회차만 대본에 연결한다", async () => {
+    const { approved, draft, save, read } = preparePlans();
+    save(approved, { ...draft, id: "hidden", episodeId: "hidden", status: "archived" }, draft);
+    const before = read();
+    show();
+    const region = await open();
+    const select = within(region).getByRole<HTMLSelectElement>("combobox", { name: "가져올 기획" });
+    expect(select.value).toBe("");
+    expect(button("이 기획으로 대본 만들기").hasAttribute("disabled")).toBe(true);
+    expect(Array.from(select.options).map(o => o.value)).toEqual(["", "blue", "green"]);
+    expect(select.options[1]?.textContent).toContain("승인");
+    expect(select.options[2]?.textContent).toContain("초안");
+    fireEvent.change(select, { target: { value: draft.episodeId } });
+    const selected = within(region).getByLabelText<HTMLTextAreaElement>("선택한 기획");
+    expect(selected.readOnly).toBe(true);
+    expect(selected.value).toBe(draft.synopsis);
+    fireEvent.click(button("이 기획으로 대본 만들기"));
+    const body = screen.getByLabelText<HTMLTextAreaElement>("초안 대본").value;
+    expect(body).toContain(draft.synopsis);
+    expect(body).not.toContain(approved.synopsis);
+    fireEvent.click(button("새 회차로 추가"));
+    expect(script().value).toBe(body);
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toEqual([
+      original, expect.objectContaining({ episodeId: draft.episodeId, body, status: "draft" }),
+    ]);
+    expect(read()).toBe(before);
+    expect(ai).not.toHaveBeenCalled();
+  });
+
+  it.each(["후보 추가", "선택본 수정", "선택본 보관", "언어 왕복"])("기획을 가져온 뒤 %s 시 편집한 대본과 다른 탭의 기획을 함께 지킨다", async change => {
+    const { approved, draft, save, read } = preparePlans();
+    if (change === "후보 추가") save(draft);
+    else save(approved, draft);
+    show();
+    const region = await open();
+    if (change !== "후보 추가") fireEvent.change(within(region).getByLabelText("가져올 기획"), { target: { value: draft.episodeId } });
+    else expect(within(region).queryByLabelText("가져올 기획")).toBeNull();
+    fireEvent.click(button("이 기획으로 대본 만들기"));
+    const edited = "도윤이 옥상 문을 연다.";
+    fireEvent.change(screen.getByLabelText("초안 대본"), { target: { value: edited } });
+    if (change === "후보 추가") save(draft, approved);
+    else if (change === "선택본 보관") save(approved, { ...draft, status: "archived" });
+    else save(approved, { ...draft, synopsis: "새벽이 온다." });
+    if (change === "언어 왕복") {
+      act(() => { useI18n.getState().setLang("en"); });
+      act(() => { useI18n.getState().setLang("ko"); });
+    }
+    const storedPlan = read();
+    fireEvent.click(button("새 회차로 추가"));
+    expect(screen.getByRole("alert").textContent).toContain("기획이 바뀌었어요");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("초안 대본").value).toBe(edited);
+    expect(read()).toBe(storedPlan);
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toEqual([original]);
+  });
+
+  it("원하는 마지막 한 줄을 정해 세 전개를 비교하고 선택한 대본만 추가한다", async () => {
+    show();
+    const region = await open();
+    const line = "도윤: “무전기를 끄지 마.”";
+    fireEvent.change(within(region).getByRole("textbox", { name: /다음 화에 담을 일/u }), { target: { value: line } });
+    const pin = within(region).getByRole("switch", { name: /마지막 줄로 이번 화 끝내기/u });
+    expect(pin.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(pin);
+    expect(pin.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(button("초안 미리보기"));
+    const bodies = new Set<string>();
+    for (const name of ["단서 추적", "반전", "마음의 변화"]) {
+      fireEvent.click(button(name));
+      const body = screen.getByLabelText<HTMLTextAreaElement>("초안 대본").value;
+      expect(body.endsWith(line)).toBe(true);
+      expect(body.split(line)).toHaveLength(2);
+      bodies.add(body);
+    }
+    expect(bodies.size).toBe(3);
+    fireEvent.click(button("새 회차로 추가"));
+    expect(script().value.endsWith(line)).toBe(true);
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toEqual([original, expect.objectContaining({ body: script().value })]);
+    expect(ai).not.toHaveBeenCalled();
+  });
+
+  it("기준 대본이 바뀐 뒤에도 방향별 최신 초안을 모두 확인하고 복사한다", async () => {
+    const copy = vi.spyOn(clipboard, "copyText").mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [{ ...original, status: "draft" }] }));
+    show();
+    const draft = await preview();
+    fireEvent.change(draft, { target: { value: "덮어쓰기 전 문장" } });
+    fireEvent.click(button("단서 추적"));
+    fireEvent.change(screen.getByLabelText("새 회차 제목"), { target: { value: "사라진 등대" } });
+    fireEvent.change(draft, { target: { value: "불빛이 꺼진다.\n\n세 번 울린다." } });
+    fireEvent.click(button("반전"));
+    fireEvent.change(draft, { target: { value: "등대 불빛의 주인은 나였다." } });
+    fireEvent.change(script(), { target: { value: "파도가 거세진다." } });
+    expect(button("새 회차로 추가").hasAttribute("disabled")).toBe(true);
+    expect(copy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("초안 2개 모아 보기"));
+    const all = screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안");
+    expect(all.readOnly).toBe(true);
+    expect(all.value).toContain("사라진 등대");
+    expect(all.value).toContain("불빛이 꺼진다.\n\n세 번 울린다.");
+    expect(all.value.match(/등대 불빛의 주인은 나였다\./gu)).toHaveLength(1);
+    expect(all.value).not.toContain("덮어쓰기 전 문장");
+    expect(all.value).not.toContain("파도가 거세진다.");
+    fireEvent.click(button("초안 모두 복사"));
+    expect(await screen.findByText(/직접 복사해 주세요/u)).toBeDefined();
+    expect(all.selectionEnd - all.selectionStart).toBe(all.value.length);
+    fireEvent.click(button("초안 모두 복사"));
+    expect(await screen.findByText("초안 2개를 복사했어요.")).toBeDefined();
+    expect(copy).toHaveBeenCalledWith(all.value);
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toHaveLength(1);
+    expect(ai).not.toHaveBeenCalled();
+  });
+
   it("확정 회차를 보존하고 미리보기에서 고친 새 대본을 추가해 다시 연다", async () => {
     const view = show();
     expect(script().readOnly).toBe(true);
@@ -170,6 +297,32 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toEqual([
       original, expect.objectContaining({ body: "바닥에 작은 발자국이 있다." }),
     ]);
+  });
+
+  it.each(["other", undefined])("다른 회차나 미지정 컷(%s)을 건너뛰어 대사를 앞으로 옮기지 않는다", async other => {
+    updateStudioProjectFeatureSuite(localStorage, projectId, current => {
+      const first = { ...current.storyBeats[0]!, sourceChapterId: original.id, summary: "문을 연다.", dialogue: "", order: 0 };
+      const middle = { ...first, id: "middle", order: 1, sourceChapterId: other, summary: "낯선 손", dialogue: "기다려." };
+      const reaction = { ...first, id: "pause", order: 2, kind: "reaction" as const, suggestedReaction: "한숨", summary: "한숨" };
+      const answer = { ...first, id: "answer", order: 3, summary: "멈춘다." };
+      const last = { ...first, id: "end", order: 4, summary: "목소리", dialogue: "이 문을 열면 다시는 돌아올 수 없어." };
+      return { ...current, storyBeats: [first, middle, reaction, answer, last] };
+    });
+    const read = () => readStudioProjectFeatureSuite(localStorage, projectId)!.storyBeats;
+    const before = read();
+    render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" focusedStory />);
+    fireEvent.click(await screen.findByRole("button", { name: "컷 수 조절" }));
+    const count = screen.getByLabelText<HTMLInputElement>("현재 계획의 목표 컷 수");
+    expect(count.min).toBe("2");
+    fireEvent.change(count, { target: { value: "1" } });
+    expect(button("컷 수 적용").hasAttribute("disabled")).toBe(true);
+    fireEvent.change(count, { target: { value: "2" } });
+    fireEvent.click(button("컷 수 적용"));
+    expect(read().map(beat => beat.summary)).toEqual(["문을 연다.", "낯선 손", "멈춘다.\n목소리"]);
+    expect(read()[1]).toEqual(before[1]);
+    expect(read().at(-1)?.dialogue).toBe(before.at(-1)?.dialogue);
+    fireEvent.click(button("컷 수 조절 취소"));
+    expect(read()).toEqual(before);
   });
 
   it("기준 대본이 바뀌면 다른 방향으로 옮겨도 오래된 초안을 저장할 수 없다", async () => {

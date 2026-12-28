@@ -1,5 +1,5 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
-import { readStorySpeaker, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
+import { nextScriptQuote, readStorySpeaker, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export type StoryDirection = "clue" | "relationship" | "reversal";
@@ -21,6 +21,7 @@ export interface StoryContinuationInput {
   readonly direction: StoryDirection;
   readonly idea: string;
   readonly lead?: string;
+  readonly endOnLastEvent?: boolean;
   readonly ko: boolean;
 }
 
@@ -32,9 +33,10 @@ export function nextChapterNumber(chapters: readonly { title: string }[]): numbe
 }
 
 const compact = (text: string) => text.trim().replace(/\s+/gu, " ");
-const tail = (text: string, length: number) => {
+const tail = (text: string, length: number, prefix = "") => {
   const chars = Array.from(text);
-  return chars.length > length ? `…${chars.slice(-length).join("")}` : text;
+  const remaining = length - Array.from(prefix).length - 1;
+  return chars.length > length ? `${prefix}…${chars.slice(-remaining).join("")}` : text;
 };
 
 function scriptLine(text: string) {
@@ -43,9 +45,10 @@ function scriptLine(text: string) {
 }
 
 const CAST_GUIDE_HEADING = /^#{1,6}\s*(?:등장인물\s*가이드|Character\s+Guide)(?=$|[\s:：])/iu;
+const PRODUCTION_NOTE = /^(?:(?:카메라(?:·구도)?|효과음(?:·3D 힌트)?|Camera(?: & Shot)?|SFX(?: & 3D Stage)?|말풍선\s*\(다른 후보\)|Balloon\s*\(other\)|빈 칸|Empty|톤|Tone)\s*[:：]|(?:내 이야기 초안|My story draft)(?=\s*·|$))/iu;
 
 /** 인물 소개의 목록만 빼고, 바로 이어 쓴 대사나 다음 장면은 그대로 읽는다. */
-function continuationLines(body: string): string[] {
+function withoutCastGuide(body: string): string[] {
   const lines = body.split(/\r?\n/u);
   if (!body.includes("#")) return lines;
   let inGuide = false;
@@ -67,9 +70,26 @@ function continuationLines(body: string): string[] {
   });
 }
 
+/** 한 대사를 이루는 줄은 함께 읽고, 채택하지 않은 후보와 연출 메모는 전개를 정하기 전에 거른다. */
+function continuationLines(body: string): string[] {
+  const lines: string[] = [];
+  let quote: string | null = null;
+  for (const raw of withoutCastGuide(body)) {
+    const line = scriptLine(raw);
+    // 닫는 따옴표를 쓰기 전이라도 다음 장면을 앞 대사의 일부로 삼지 않는다.
+    if (quote && !matchNamedStudioScene(line) && !MARKDOWN_SUBHEADING.test(line)) {
+      if (raw.trim()) lines[lines.length - 1] += ` ${raw.trim()}`;
+      quote = nextScriptQuote(raw, quote);
+    } else {
+      lines.push(line);
+      quote = nextScriptQuote(line.replace(PRODUCTION_NOTE, "").trim(), null);
+    }
+  }
+  return lines.filter(line => !PRODUCTION_NOTE.test(line));
+}
+
 function recentScript(body: string, length: number): string {
-  const script = body.includes("#") ? continuationLines(body).join("\n") : body;
-  return script.trimEnd().slice(-length);
+  return continuationLines(body).join("\n").trimEnd().slice(-length);
 }
 
 /** 빠른 콘티와 ‘내 이야기’에서 온 대본의 마지막 줄은 효과음이나 대사 후보일 수 있다. */
@@ -77,11 +97,18 @@ export function storyEnding(source: StoryContinuationSource): string {
   if (source.nextOpening?.trim()) return compact(source.nextOpening);
   const lines = continuationLines(source.body);
   for (let i = lines.length - 1; i >= 0; i--) {
-    const line = scriptLine(lines[i] ?? "");
-    if (!line || matchNamedStudioScene(line) || /^(?:#|(?:컷|panel)\s*\d+|\[컷\s*\d+\]|(?:효과음|카메라|SFX|Camera|빈 칸|Empty|말풍선\(|Balloon \(|톤:|Tone:|내 이야기 초안|My story draft))/iu.test(line)) continue;
+    const line = lines[i];
+    if (!line || matchNamedStudioScene(line) || /^(?:#|(?:컷|panel)\s*\d+|\[컷\s*\d+\])/iu.test(line)) continue;
     const content = line.replace(/^(?:말풍선(?: 대사)?|장면(?: 연출)?|나레이션(?:\(이어서\))?|Balloon|Dialogue|Scene|Narration(?: \(next box\))?)\s*[:：]\s*/iu, "")
       .replace(/^\[(.*)\]$/u, "$1").trim();
     if (!content || /^[.…_\s□“”"「」『』-]+$/u.test(content)) continue;
+    const named = namedDialogue(content);
+    const speech = named?.text ?? content;
+    const quote = /^["“「『]/u.exec(speech)?.[0] ?? "";
+    if (named || quote) {
+      const prefix = named ? content.slice(0, -named.text.length).replace(/\s+/gu, " ") : "";
+      return tail(content, 180, prefix + quote);
+    }
     const lastSentence = content.split(/(?<=[.!?。！？])\s+/u).at(-1);
     return tail(lastSentence || content, 180);
   }
@@ -98,20 +125,22 @@ export function suggestStoryDirection(source: StoryContinuationSource): StoryDir
 const CONTINUATION_METADATA_SPEAKER = /^(?:대사|지문|말풍선(?: 대사)?|장면(?: 연출)?|톤|효과음(?:·3D 힌트)?|카메라(?:·구도)?|빈 칸|Empty|한 줄 로그라인|Logline|SFX|Tone|Action|Camera|Dialogue|Balloon|Scene|Narration|내 이야기 초안|My story draft)$/iu;
 const MARKDOWN_SUBHEADING = /^#{2,6}\s+\S/u;
 
+function namedDialogue(line: string) {
+  const dialogue = readStorySpeaker(line);
+  return dialogue?.text && /\p{L}/u.test(dialogue.speaker) && !CONTINUATION_METADATA_SPEAKER.test(dialogue.speaker)
+    ? dialogue : null;
+}
+
 export function readLastStoryScene(body: string) {
   const lines = continuationLines(body);
   let speaker: string | undefined;
   for (let i = lines.length - 1; i >= 0; i--) {
-    const raw = (lines[i] ?? "").trim();
-    if (MARKDOWN_SUBHEADING.test(raw)) return { speaker, location: null };
-    const line = scriptLine(raw);
+    const line = lines[i] ?? "";
+    if (MARKDOWN_SUBHEADING.test(line)) return { speaker, location: null };
     const heading = matchNamedStudioScene(line);
     if (heading) return { speaker, location: heading.location };
     if (speaker || !line) continue;
-    const dialogue = readStorySpeaker(line);
-    if (!dialogue?.text || !/\p{L}/u.test(dialogue.speaker)) continue;
-    if (CONTINUATION_METADATA_SPEAKER.test(dialogue.speaker)) continue;
-    speaker = dialogue.speaker;
+    speaker = namedDialogue(line)?.speaker;
   }
   return { speaker, location: null };
 }
@@ -121,6 +150,7 @@ export function draftStoryContinuation(input: StoryContinuationInput): StoryDraf
   const ending = storyEnding(source);
   const events = idea.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
   if (!ending && !events.length) return null;
+  const closing = input.endOnLastEvent ? events.pop() : undefined;
   if (source.nextOpening?.trim() && events[0] && compact(events[0]) === ending) events.shift();
   const { speaker, location } = readLastStoryScene(source.body);
   const lead = input.lead?.trim() || speaker;
@@ -139,7 +169,7 @@ export function draftStoryContinuation(input: StoryContinuationInput): StoryDraf
 
   // 작가가 건넨 사건이 있으면 별도의 소품이나 인물을 만들어 넣지 않는다. 마지막 사건은 끝 장면에 둔다.
   if (idea.trim() || source.nextOpening?.trim() || /남은 흔적|끝내 못 한 말|먼저 온 사람|a trace left behind|what went unsaid|someone got here first/iu.test(source.title)) {
-    const last = events.length > 1 ? events.pop() : undefined;
+    const last = closing ?? (events.length > 1 ? events.pop() : undefined);
     const first = events.length > 1 ? events.shift() : undefined;
     const middle = events.join("\n");
     if (direction === "relationship") return draft(pick("잠깐의 망설임", "A moment of hesitation"), [
