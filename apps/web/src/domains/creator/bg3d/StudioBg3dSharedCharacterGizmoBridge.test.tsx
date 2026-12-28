@@ -89,12 +89,12 @@ function makeCharacter(
 async function mountCast() {
   const canvas = document.createElement("canvas"), scene = new Scene(), root = createRoot(canvas);
   const noop = () => undefined;
+  const gl = {
+    domElement: canvas, render: noop, setSize: noop, setPixelRatio: noop, dispose: noop, forceContextLoss: noop,
+    xr: { addEventListener: noop, removeEventListener: noop, isPresenting: false },
+  };
   await root.configure({
-    gl: {
-      domElement: canvas, render: noop, setSize: noop, setPixelRatio: noop, dispose: noop, forceContextLoss: noop,
-      xr: { addEventListener: noop, removeEventListener: noop, isPresenting: false },
-    },
-    scene, size: { width: 320, height: 180, top: 0, left: 0 }, frameloop: "never", dpr: 1,
+    gl, scene, size: { width: 320, height: 180, top: 0, left: 0 }, frameloop: "never", dpr: 1,
   });
   const friend = makeCharacter({ elementId: "friend", position: [-2, 0, 1] });
   const dragging = vi.fn();
