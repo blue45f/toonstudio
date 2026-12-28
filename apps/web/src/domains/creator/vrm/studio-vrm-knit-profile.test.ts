@@ -6,7 +6,8 @@ import {
   disposeStudioVrmGarmentOwnedMatcap,
 } from "./studio-vrm-custom-part-material";
 import { buildGarmentDetail } from "./studio-vrm-garment-detail-geometry";
-import { buildGarmentParts, FALLBACK_WARDROBE_METRICS, measuredTorsoClearanceM, type WardrobeMetrics } from "./studio-vrm-wardrobe";
+import { measuredTorsoClearanceM } from "./studio-vrm-garment-clearance";
+import { buildGarmentParts, FALLBACK_WARDROBE_METRICS, type WardrobeMetrics } from "./studio-vrm-wardrobe";
 
 // 팔을 제외한 실측 단면을 1mm 단위로 단순화했다. 겨드랑이 한 줄이 유독 넓은 체형이다.
 const sections = [

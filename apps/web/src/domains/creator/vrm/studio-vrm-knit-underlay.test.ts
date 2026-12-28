@@ -6,9 +6,10 @@ import { describe, expect, it } from "vitest";
 import { buildBodySilhouette, type BodySilhouetteSample } from "./studio-vrm-body-silhouette";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
 import { measureKnitUnderlay, selectKnitMetrics } from "./studio-vrm-knit-underlay";
+import { measuredTorsoClearanceM } from "./studio-vrm-garment-clearance";
 import {
   applyWardrobeItemSelection, applyWardrobeSet, buildGarmentParts, FALLBACK_WARDROBE_METRICS,
-  measuredTorsoClearanceM, selectableWardrobeSetById, type WardrobeState,
+  selectableWardrobeSetById, type WardrobeState,
 } from "./studio-vrm-wardrobe";
 import { measureStudioVrmWardrobeMetrics } from "./StudioVrmWardrobePropsProjection";
 import { useStudioVrmWardrobeFit } from "./useStudioVrmWardrobeFit";

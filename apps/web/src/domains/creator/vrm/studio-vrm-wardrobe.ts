@@ -9,7 +9,7 @@
 //  - 부착 본은 VRM 필수 humanoid 본만 사용(spine/hips/팔다리/발) — chest·neck 등 옵셔널 본 미의존.
 
 import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document/character-garment-look";
-import { cardiganPanels, coveredShirtPanels, drapeKnitArmhole, everydayPanels, hoodedJacketPanels, joinSleeveCap, measuredTorsoPanel, shirtPanels, sweaterPanels, tailoredOuterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
+import { cardiganPanels, coveredShirtPanels, drapeKnitArmhole, everydayPanels, hoodedJacketPanels, joinSleeveCap, shirtPanels, sweaterPanels, tailoredOuterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
 import { cutStudioVrmBlazerPanels } from "./studio-vrm-blazer-cut";
 import { cutStudioVrmShoe } from "./studio-vrm-shoe-last";
 import { declareGarmentColorRegions } from "./studio-vrm-wardrobe-region-declarations";
@@ -20,7 +20,7 @@ import {
   type BodySilhouetteRing,
 } from "./studio-vrm-body-silhouette";
 import {
-  fittedLimbCuffRadius, maxLimbRadiusBetween, taperedLimbClearance,
+  fittedLimbCuffRadius, maxLimbRadiusBetween,
   sanitizeLimbProfiles,
   type LimbProfiles,
   type LimbSegmentId,
@@ -865,7 +865,7 @@ function garmentCut(m: WardrobeMetrics, profile: WardrobeFitProfile): GarmentCut
 }
 
 /** spine 로컬 높이 → 실루엣 t(hips 0 → 목 1). 실측에서 쓴 정규화와 같은 식이다. */
-function torsoT(m: WardrobeMetrics, spineLocalY: number): number {
+export function wardrobeTorsoHeightRatio(m: WardrobeMetrics, spineLocalY: number): number {
   return (spineLocalY + m.hipsToSpine) / (m.hipsToSpine + m.spineToNeck);
 }
 
@@ -955,7 +955,7 @@ function torsoShell(
       anchor + ((topY - anchor) * index) / (MEASURED_TORSO_RINGS - 1));
     if (anchor > bottomY + 1e-6) levels.unshift(bottomY);
     const profile = levels.map(y => {
-      const t = torsoT(m, y);
+      const t = wardrobeTorsoHeightRatio(m, y);
       const sample = sampleBodySilhouette(silhouette, t);
       const ring = latheRing(sample, clearance);
       if (opts.setInSleeves && sample.outerEllipse && t > 0.44) {
@@ -1038,7 +1038,7 @@ function shoulderYokes(cut: GarmentCut, parts: readonly GarmentPart[]): GarmentP
   if (sleeveR <= 0) return [];
 
   const shoulderY = m.spineToNeck * SHOULDER_YOKE_HEIGHT;
-  const ring = latheRing(sampleBodySilhouette(silhouette, torsoT(m, shoulderY)), cut.clearanceM);
+  const ring = latheRing(sampleBodySilhouette(silhouette, wardrobeTorsoHeightRatio(m, shoulderY)), cut.clearanceM);
   // Hip/chest width must never move a shoulder attachment away from its arm joint.
   const halfSpan = m.shoulderW * 0.5;
   const lateral = lateralAxis(m);
@@ -1088,12 +1088,12 @@ function skirtCone(
   const ease = opts.rTopMul ?? 1;
   const rTop = m.torso
     // 허리선은 hips 본 로컬 높이라 실루엣 t로 옮겨서 잰다(hips 관절 = t 0).
-    ? widestHipHalfWidth(m.torso, torsoT(m, topY - m.hipsToSpine)) + cut.clearanceM * ease
+    ? widestHipHalfWidth(m.torso, wardrobeTorsoHeightRatio(m, topY - m.hipsToSpine)) + cut.clearanceM * ease
     : Math.max(m.hipW * 0.95, m.shoulderW * 0.42) * ease;
   const rBottom = rTop * opts.flare;
   // 허리 단면의 깊이비도 실측에서 온다. 폭만 재고 깊이는 0.88 상수를 남겨 두면 골반이 얕은 몸에서
   // 치마가 앞뒤로 부풀고, 깊은 몸에서는 파고든다 — 한 축만 재는 것은 재지 않은 것과 비슷하다.
-  const waist = m.torso ? sampleBodySilhouette(m.torso, torsoT(m, topY - m.hipsToSpine)) : null;
+  const waist = m.torso ? sampleBodySilhouette(m.torso, wardrobeTorsoHeightRatio(m, topY - m.hipsToSpine)) : null;
   const depth = waist
     ? (Math.abs(waist.centerZ) + waist.halfDepth + cut.clearanceM * ease) / rTop
     : null;
@@ -1198,103 +1198,6 @@ function shoeParts(
     });
   }
   return parts;
-}
-
-/**
- * 실측 재단에서 이 아이템의 몸통 셸이 실제로 남기는 몸 여유(미터). 못 재면 null.
- *
- * 공식을 다시 쓰지 않고 **파츠를 만들어 잰다**. 여유분 계산이 재단과 보고서 두 곳에 따로 있으면
- * 반드시 어긋나고, 실제로 어긋났다 — 골격 재단은 반경 전체에 fit을 곱했지만 실측 재단은 여유분
- * 에만 곱하므로, 반경 배율을 가정한 보고서는 fit 한 칸이 벌어 주는 폭을 몇 배로 과대평가했다.
- */
-export function measuredTorsoClearanceM(
-  itemId: string,
-  metricsRaw: WardrobeMetrics,
-  fit = 1,
-  adjacentItemId?: string,
-): number | null {
-  const m = sanitizeWardrobeMetrics(metricsRaw);
-  const silhouette = m.torso;
-  if (!silhouette) return null;
-  // 함께 입는 옷에 맞춰 진동을 재단한다. 안옷 품 제한은 겉옷의 보정값이 정해진 뒤에만 건다.
-  const adjacent = adjacentItemId ? { itemId: adjacentItemId, effectiveFit: fit } : undefined;
-  const parts = buildGarmentParts(itemId, m, fit, adjacent);
-  let narrowest = Infinity;
-
-  for (const part of parts) {
-    const shell = measuredTorsoPanel(part);
-    if (!shell) continue;
-    const measuredShell = part.bone === "spine";
-
-    // 파츠는 로컬 centerY를 중심으로 놓이므로, 링의 로컬 y를 그 오프셋만큼 되돌려야 실루엣과
-    // 같은 높이를 가리킨다. 오프셋은 항상 up 축 위에 있다(torsoShell·skirtCone이 그렇게 만든다).
-    const centerY = part.offset[0] * m.up[0] + part.offset[1] * m.up[1] + part.offset[2] * m.up[2];
-    for (const ring of shell.profile) {
-      if (shell.bodyTopY !== undefined && ring.y > shell.bodyTopY) continue;
-      // 골반 부착 파츠의 로컬 높이는 hips 관절 기준이라 t로 옮기기 전에 spine 기준으로 맞춘다.
-      const spineLocalY = ring.y + (part.torsoCenterY ?? (centerY - (measuredShell ? 0 : m.hipsToSpine)));
-      // 목뼈를 지난 옷깃은 실측한 몸통의 범위를 벗어난다.
-      if (measuredShell && spineLocalY > m.spineToNeck + 1e-6) continue;
-      const body = sampleBodySilhouette(silhouette, torsoT(m, spineLocalY));
-      narrowest = Math.min(narrowest, ring.radius - Math.abs(body.centerX - (ring.centerX ?? 0)) - (measuredShell ? body.outerEllipse?.[0] ?? body.halfWidth : body.halfWidth));
-    }
-  }
-  return Number.isFinite(narrowest) ? narrowest : null;
-}
-
-/** 팔다리 본 → 실측 세그먼트·쪽 매핑. 소매·바짓단 클리어런스 측정의 기준표다. */
-const LIMB_BONE_SEGMENTS: Partial<Record<WardrobeBone, { segment: LimbSegmentId; side: Side }>> = {
-  leftUpperArm: { segment: "upperArm", side: "left" },
-  rightUpperArm: { segment: "upperArm", side: "right" },
-  leftLowerArm: { segment: "lowerArm", side: "left" },
-  rightLowerArm: { segment: "lowerArm", side: "right" },
-  leftUpperLeg: { segment: "upperLeg", side: "left" },
-  rightUpperLeg: { segment: "upperLeg", side: "right" },
-  leftLowerLeg: { segment: "lowerLeg", side: "left" },
-  rightLowerLeg: { segment: "lowerLeg", side: "right" },
-};
-
-/**
- * 실측 재단에서 이 아이템의 소매·바짓단이 실제로 남기는 몸 여유(미터). 못 재면 null.
- *
- * 몸통 버전(measuredTorsoClearanceM)과 같은 원칙 — 공식을 다시 쓰지 않고 파츠를 만들어 잰다.
- * 실린더 파츠마다 덮는 구간(s 범위)의 실측 최대 반경을 빼므로, 체형 모프가 팔다리를 굵게 만들면
- * 이 값은 즉시 줄어들고 핏 검사가 그 변화를 본다. 실측 프로파일이 없는 세그먼트의 파츠는
- * 건너뛴다 — 뼈 길이 비례식으로 만든 반경을 실측인 척 보고하지 않는다.
- */
-export function measuredLimbClearanceM(
-  itemId: string,
-  metricsRaw: WardrobeMetrics,
-  fit = 1,
-): number | null {
-  const m = sanitizeWardrobeMetrics(metricsRaw);
-  if (!m.limbs) return null;
-  const parts = buildGarmentParts(itemId, m, fit);
-  let narrowest = Infinity;
-
-  for (const part of parts) {
-    if (part.shape.kind !== "cylinder") continue;
-    const mapping = LIMB_BONE_SEGMENTS[part.bone];
-    if (!mapping) continue;
-    const profile = m.limbs[mapping.side][mapping.segment];
-    if (!profile) continue;
-    const limb = mapping.segment === "upperArm"
-      ? m.upperArm[mapping.side]
-      : mapping.segment === "lowerArm"
-        ? m.lowerArm[mapping.side]
-        : mapping.segment === "upperLeg"
-          ? m.upperLeg[mapping.side]
-          : m.lowerLeg[mapping.side];
-    if (limb.len <= 0) continue;
-    // 파츠 중심의 축 방향 좌표 ± 높이 절반이 덮는 구간이다. align이 축과 다르면(토러스 등)
-    // 실린더가 아니므로 여기 오지 않는다.
-    const axis = part.align ?? limb.axis;
-    const along = part.offset[0] * axis[0] + part.offset[1] * axis[1] + part.offset[2] * axis[2];
-    const fromS = Math.min(1, Math.max(0, (along - part.shape.h / 2) / limb.len));
-    const toS = Math.min(1, Math.max(0, (along + part.shape.h / 2) / limb.len));
-    narrowest = Math.min(narrowest, taperedLimbClearance(profile, fromS, toS, part.shape.rBottom, part.shape.rTop));
-  }
-  return Number.isFinite(narrowest) ? narrowest : null;
 }
 
 /** 실측 상의는 겉옷의 품 안에 넣되 사용자가 저장한 값은 유지한다. */
@@ -1626,7 +1529,7 @@ export function buildGarmentParts(
         waist.shape = {
           ...waist.shape,
           profile: waist.shape.profile.map(p => ({
-            ...latheRing(sampleBodySilhouette(torso, torsoT(m, p.y + y)), cut.clearanceM * 0.24 * f), y: p.y,
+            ...latheRing(sampleBodySilhouette(torso, wardrobeTorsoHeightRatio(m, p.y + y)), cut.clearanceM * 0.24 * f), y: p.y,
           })),
         };
       }

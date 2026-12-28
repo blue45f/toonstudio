@@ -9,11 +9,11 @@ import {
   inspectStudioVrmGarmentPoseEnvelope,
   studioVrmGarmentPoseAllowanceForRegions,
 } from "./studio-vrm-garment-pose-envelope";
+import { measuredTorsoClearanceM } from "./studio-vrm-garment-clearance";
 import {
   WARDROBE_FIT_MAX,
   WARDROBE_FIT_MIN,
   WARDROBE_SLOTS,
-  measuredTorsoClearanceM,
   resolveWardrobeLayerFit,
   sanitizeWardrobeMetrics,
   wardrobeItemById,

@@ -5,8 +5,9 @@ import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import {
   buildStudioVrmGarmentGeometry, planStudioVrmGarmentSkinInfluences, type StudioVrmGarmentSkinBone,
 } from "./studio-vrm-skinned-garment";
+import { measuredTorsoClearanceM } from "./studio-vrm-garment-clearance";
 import {
-  buildGarmentParts, createWardrobeEquip, FALLBACK_WARDROBE_METRICS, measuredTorsoClearanceM, mergeWardrobeCostumeVisibility,
+  buildGarmentParts, createWardrobeEquip, FALLBACK_WARDROBE_METRICS, mergeWardrobeCostumeVisibility,
   type WardrobeMetrics,
 } from "./studio-vrm-wardrobe";
 import { resolveGarmentPartColor } from "./studio-vrm-wardrobe-regions";

@@ -7,11 +7,11 @@ import {
   type LimbProfiles,
   type LimbSegmentId,
 } from "./studio-vrm-limb-profile";
+import { measuredLimbClearanceM } from "./studio-vrm-garment-clearance";
 import {
   FALLBACK_WARDROBE_METRICS,
   buildGarmentParts,
   createWardrobeEquip,
-  measuredLimbClearanceM,
   sanitizeWardrobeMetrics,
   type GarmentPart,
   type WardrobeMetrics,

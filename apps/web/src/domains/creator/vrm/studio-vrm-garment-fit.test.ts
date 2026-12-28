@@ -11,13 +11,13 @@ import {
   createStudioVrmGarmentFitReader,
   inspectStudioVrmGarmentFit,
 } from "./studio-vrm-garment-fit";
+import { measuredTorsoClearanceM } from "./studio-vrm-garment-clearance";
 import {
   FALLBACK_WARDROBE_METRICS,
   WARDROBE_FIT_MAX,
   WARDROBE_FIT_MIN,
   buildGarmentParts,
   createWardrobeEquip,
-  measuredTorsoClearanceM,
   wardrobeItemById,
   type WardrobeEquip,
   type WardrobeMetrics,
@@ -364,7 +364,7 @@ describe("실측 몸에서의 여유분 모델", () => {
     const top = equip("sweater", { fit: WARDROBE_FIT_MIN, fitMode: "auto" });
     const read = createStudioVrmGarmentFitReader();
     const maxClearance = cutClearance(top.itemId, knitBody, WARDROBE_FIT_MAX);
-    const measure = vi.spyOn(await import("./studio-vrm-wardrobe"), "measuredTorsoClearanceM");
+    const measure = vi.spyOn(await import("./studio-vrm-garment-clearance"), "measuredTorsoClearanceM");
     try {
       const raised = read({ top }, knitBody, raisedArm);
       const count = measure.mock.calls.length;
@@ -504,7 +504,7 @@ describe("포즈 연동 의상 여유", () => {
     };
     const read = createStudioVrmGarmentFitReader();
     const expected = inspectStudioVrmGarmentFit(wardrobe, BROAD_METRICS, { bones: raisedArmPose });
-    const measure = vi.spyOn(await import("./studio-vrm-wardrobe"), "measuredTorsoClearanceM");
+    const measure = vi.spyOn(await import("./studio-vrm-garment-clearance"), "measuredTorsoClearanceM");
     try {
       const initial = read(wardrobe, BROAD_METRICS, {});
       for (let index = 0; index < 100; index++) {

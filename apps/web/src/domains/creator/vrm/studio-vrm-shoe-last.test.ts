@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import { buildStudioVrmGarmentGeometry } from "./studio-vrm-skinned-garment";
+import { measuredLimbClearanceM } from "./studio-vrm-garment-clearance";
 import {
-  buildGarmentParts, createWardrobeEquip, FALLBACK_WARDROBE_METRICS, measuredLimbClearanceM,
+  buildGarmentParts, createWardrobeEquip, FALLBACK_WARDROBE_METRICS,
   parseWardrobeDocument, serializeWardrobe, type GarmentPart, type WardrobeMetrics,
 } from "./studio-vrm-wardrobe";
 import { resolveGarmentPartColor } from "./studio-vrm-wardrobe-regions";
