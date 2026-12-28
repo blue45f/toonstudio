@@ -18,7 +18,7 @@ export const stageActorPaintBarrier = { onPointerDown: blockPaint, onPointerMove
  * 팔 사이의 빈 공간에는 뒤쪽 소품이 그대로 잡혀야 한다.
  * 각 부위의 앞면까지 거리를 돌려줘 인물끼리 겹쳐도 카메라에 가까운 쪽부터 선택한다.
  */
-export function createStageActorRaycast(read: ReadBone): Object3D["raycast"] {
+export function createStageActorRaycast(read: ReadBone, model: Pick<Object3D, "visible">): Object3D["raycast"] {
   const regions: Region[] = [];
   const hips = read("hips");
   const head = read("head");
@@ -57,6 +57,8 @@ export function createStageActorRaycast(read: ReadBone): Object3D["raycast"] {
   const sphere = new Sphere();
   const axis = new Vector3(), relative = new Vector3();
   return function raycast(this: Object3D, raycaster, hits) {
+    // 선택 그룹은 원본 리그의 형제다. 착용 준비·실패로 리그를 숨긴 동안은 뒤쪽 소품으로 통과시킨다.
+    if (!model.visible) return;
     const { ray, near, far } = raycaster;
     scale.setFromMatrixScale(this.matrixWorld);
     const width = Math.max(scale.x, scale.z);

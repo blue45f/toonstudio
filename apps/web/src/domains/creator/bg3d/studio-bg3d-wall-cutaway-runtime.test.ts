@@ -26,7 +26,7 @@ describe("가려진 벽 너머의 인물과 소품 선택", () => {
     wall.add(panel);
     hips.position.y = 1.5;
     actor.add(hips);
-    actor.raycast = createStageActorRaycast(bone => bone === "hips" ? hips : null);
+    actor.raycast = createStageActorRaycast(bone => bone === "hips" ? hips : null, actor);
     const prop = new Mesh(new BoxGeometry(0.1, 0.1, 0.1), new MeshStandardMaterial());
     prop.position.set(0.55, 1.5, 0);
     root.add(wall, actor, prop);
