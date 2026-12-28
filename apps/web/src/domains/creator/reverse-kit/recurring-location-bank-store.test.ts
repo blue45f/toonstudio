@@ -106,4 +106,81 @@ describe("recurring-location-bank-store", () => {
     expect(persisted).toHaveLength(1);
     expect(await listRecurringLocations(store)).toEqual(persisted);
   });
+
+  it("일본어·중국어 등 비ASCII 장소 이름이 location 으로 충돌하지 않고 결정적·멱등 ID를 만든다", () => {
+    const tokyo = slugifyLocationId("東京駅");
+    const shinjuku = slugifyLocationId("新宿駅");
+    const shibuya109 = slugifyLocationId("渋谷 109");
+    const shinjuku109 = slugifyLocationId("新宿 109");
+    const beijing = slugifyLocationId("北京故宫");
+    const shanghai = slugifyLocationId("上海外滩");
+
+    expect(tokyo).not.toBe("location");
+    expect(tokyo).not.toBe(shinjuku);
+    expect(shibuya109).not.toBe(shinjuku109);
+    expect(beijing).not.toBe(shanghai);
+    // 결정적 + 멱등성 검증
+    expect(slugifyLocationId("東京駅")).toBe(tokyo);
+    expect(slugifyLocationId(tokyo)).toBe(tokyo);
+    expect(slugifyLocationId(shibuya109)).toBe(shibuya109);
+  });
+
+  it("동시 upsert·import·delete 요청이 직렬화되어 서로 덮어쓰지 않고 cameraEstimate 도 보존한다", async () => {
+    const map = new Map<string, string>();
+    let casInjectedConflict = false;
+    const jitterStore = {
+      async get(key: string) {
+        await new Promise((r) => setTimeout(r, 5));
+        return map.get(key) ?? null;
+      },
+      async set(key: string, value: string) {
+        await new Promise((r) => setTimeout(r, 5));
+        map.set(key, value);
+      },
+      async delete(key: string) { map.delete(key); },
+      async kvGet(_ns: string, key: string) {
+        await new Promise((r) => setTimeout(r, 4));
+        return map.get(key) ?? null;
+      },
+      async kvCompareAndSet(_ns: string, key: string, expected: string | null, next: string | null) {
+        await new Promise((r) => setTimeout(r, 4));
+        if (!casInjectedConflict) {
+          casInjectedConflict = true;
+          return false; // 첫 시도에서 CAS 경합을 강제해 재시도를 검증한다.
+        }
+        if ((map.get(key) ?? null) !== expected) return false;
+        if (next === null) map.delete(key);
+        else map.set(key, next);
+        return true;
+      },
+    };
+
+    await Promise.all([
+      upsertRecurringLocation({
+        nameKo: "東京駅",
+        appearances: [1],
+        cameraEstimate: {
+          perspectiveKind: "two-point",
+          horizonYRatio: 0.45,
+          pitchDeg: 10,
+          angleId: "eye-level",
+          fovDegrees: 42,
+          lensId: "standard",
+          confidence: 0.78,
+        },
+        now: () => 100,
+      }, jitterStore),
+      upsertRecurringLocation({ nameKo: "新宿駅", appearances: [2], now: () => 200 }, jitterStore),
+      upsertRecurringLocation({ nameKo: "옥상 정원", appearances: [3], now: () => 300 }, jitterStore),
+      persistImportedLocationsFromReverseWorldview([
+        { id: "loc-harbor", name: "부두 창고", kind: "location", count: 4, episodeNumbers: [1, 4], basis: "measured", evidence: [] },
+      ], { store: jitterStore, now: () => 400 }),
+    ]);
+
+    const all = await listRecurringLocations(jitterStore);
+    expect(all).toHaveLength(4);
+    const tokyoRecord = all.find((item) => item.nameKo === "東京駅");
+    expect(tokyoRecord?.cameraEstimate?.perspectiveKind).toBe("two-point");
+    expect(tokyoRecord?.cameraEstimate?.fovDegrees).toBe(42);
+  });
 });

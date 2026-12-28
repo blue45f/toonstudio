@@ -183,6 +183,39 @@ export function validateSourceDimensions(width: number, height: number): void {
   }
 }
 
+/**
+ * `object-contain` 미리보기 요소의 클릭 좌표를 실제 원본 이미지 픽셀 좌표로 변환한다.
+ * 레터박스 여백을 클릭하면 `null` 을 돌려줘 가장자리 픽셀 오클램핑을 막는다.
+ */
+export function mapObjectContainClickToSourcePoint(
+  clientX: number,
+  clientY: number,
+  rect: Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">,
+  sourceSize: { readonly width: number; readonly height: number },
+): { readonly x: number; readonly y: number } | null {
+  if (sourceSize.width <= 0 || sourceSize.height <= 0) return null;
+  if (rect.width <= 0 || rect.height <= 0) {
+    return {
+      x: Math.round(sourceSize.width * 0.5),
+      y: Math.round(sourceSize.height * 0.5),
+    };
+  }
+  const scale = Math.min(rect.width / sourceSize.width, rect.height / sourceSize.height);
+  const renderedWidth = sourceSize.width * scale;
+  const renderedHeight = sourceSize.height * scale;
+  const offsetX = (rect.width - renderedWidth) / 2;
+  const offsetY = (rect.height - renderedHeight) / 2;
+  const localX = clientX - rect.left - offsetX;
+  const localY = clientY - rect.top - offsetY;
+  if (localX < 0 || localX > renderedWidth || localY < 0 || localY > renderedHeight) {
+    return null;
+  }
+  return {
+    x: Math.max(0, Math.min(sourceSize.width - 1, Math.round((localX / renderedWidth) * sourceSize.width))),
+    y: Math.max(0, Math.min(sourceSize.height - 1, Math.round((localY / renderedHeight) * sourceSize.height))),
+  };
+}
+
 export function computeMaskBoundingBox(
   mask: Uint8Array,
   width: number,

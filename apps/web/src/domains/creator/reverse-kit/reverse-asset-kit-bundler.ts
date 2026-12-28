@@ -202,7 +202,7 @@ function buildKitWarnings(input: ReverseAssetKitInput, gate: ExportRightsGateRes
     warnings.push(`상업 이용 미확인·제한 항목 ${gate.blockedItems.length}건이 포함돼 있어요. 외부 공개·상업 납품 전 반드시 권리 증빙을 확인하세요.`);
   }
   if ((input.poses?.length ?? 0) > 0) {
-    warnings.push("포즈 프리셋은 화면의 카메라·관절 보정·체형·표정·조명 설정을 기록하며, 사진에서 자동 추출한 3D 관절이 아니에요.");
+    warnings.push("포즈 프리셋은 화면의 카메라·관절 보정·체형·표정·조명 설정과 선택적 온디바이스 3D 추정 관절을 함께 기록해요. 가려진 부위는 포저에서 보정 여부를 확인하세요.");
   }
   return Object.freeze(warnings);
 }

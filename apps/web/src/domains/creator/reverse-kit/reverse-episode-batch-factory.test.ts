@@ -1,0 +1,251 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
+  listSerialReverseAssetMetadata,
+  type SerialReverseAssetWriteDatabase,
+} from "../assets/serial-reverse-asset-store";
+import type { PanelDetectResult } from "../panel-detect/panel-detect-types";
+import type { PanelSourceImage } from "../panel-detect/panel-source-image";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import { listRecurringLocations } from "./recurring-location-bank-store";
+import {
+  batchSaveEpisodeReverseAssets,
+  clusterSimilarEpisodeCuts,
+  computePerceptualDHash,
+  decomposeEpisodeToCuts,
+  extractSubRasterRgba,
+  hammingDistance64,
+  type DecomposedEpisodeCut,
+} from "./reverse-episode-batch-factory";
+
+const PNG_1PX = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+function makeKvStore(defaultNamespace = SERIAL_ASSET_PROVENANCE_KV_NAMESPACE): StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase {
+  const map = new Map<string, string>();
+  return {
+    async get(key) { return map.get(`${defaultNamespace}:${key}`) ?? null; },
+    async set(key, value) { map.set(`${defaultNamespace}:${key}`, value); },
+    async delete(key) { map.delete(`${defaultNamespace}:${key}`); },
+    async kvGet(namespace, key) {
+      return map.get(`${namespace}:${key}`) ?? null;
+    },
+    async kvCompareAndSet(namespace, key, expected, next) {
+      const fullKey = `${namespace}:${key}`;
+      if ((map.get(fullKey) ?? null) !== expected) return false;
+      if (next === null) map.delete(fullKey);
+      else map.set(fullKey, next);
+      return true;
+    },
+  };
+}
+
+function buildPatternRgba(width: number, height: number, mode: "sunset" | "sunset-slight" | "checker-night"): Uint8ClampedArray {
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 4;
+      if (mode === "sunset" || mode === "sunset-slight") {
+        // 왼쪽에서 오른쪽으로 어두워지고 위쪽 하늘이 밝은 노을 장면
+        const shift = mode === "sunset-slight" ? 3 : 0;
+        const r = Math.max(0, Math.min(255, Math.round(240 - (x / width) * 140 + shift)));
+        const g = Math.max(0, Math.min(255, Math.round(160 - (y / height) * 90)));
+        const b = Math.max(0, Math.min(255, Math.round(90 + (y / height) * 40)));
+        rgba[i] = r;
+        rgba[i + 1] = g;
+        rgba[i + 2] = b;
+        rgba[i + 3] = 255;
+      } else {
+        // 오른쪽이 밝고 강한 격자 무늬의 밤 실내 장면(dHash 완전히 다름)
+        const bright = ((Math.floor(x / 6) + Math.floor(y / 6)) % 2 === 0 ? 40 : 210) + Math.round((x / width) * 45);
+        rgba[i] = Math.min(255, Math.round(bright * 0.4));
+        rgba[i + 1] = Math.min(255, Math.round(bright * 0.6));
+        rgba[i + 2] = Math.min(255, bright);
+        rgba[i + 3] = 255;
+      }
+    }
+  }
+  return rgba;
+}
+
+describe("reverse-episode-batch-factory", () => {
+  it("64비트 dHash 와 해밍 거리는 유사 이미지를 가깝게, 다른 이미지를 멀게 구분한다", () => {
+    const sunsetA = buildPatternRgba(72, 64, "sunset");
+    const sunsetB = buildPatternRgba(72, 64, "sunset-slight");
+    const night = buildPatternRgba(72, 64, "checker-night");
+
+    const hashA = computePerceptualDHash(sunsetA, 72, 64);
+    const hashB = computePerceptualDHash(sunsetB, 72, 64);
+    const hashNight = computePerceptualDHash(night, 72, 64);
+
+    expect(hashA).toMatch(/^[0-9a-f]{16}$/u);
+    expect(hammingDistance64(hashA, hashB)).toBeLessThanOrEqual(4);
+    expect(hammingDistance64(hashA, hashNight)).toBeGreaterThan(10);
+    expect(hammingDistance64("0000000000000000", "ffffffffffffffff")).toBe(64);
+    expect(() => hammingDistance64("not-hex!", "0")).toThrow(/dHash/);
+  });
+
+  it("권리 미확인 시 디코딩·컷 감지를 실행하지 않고 fail-closed 로 차단한다", async () => {
+    const loadSource = vi.fn();
+    const detectPanels = vi.fn();
+    const file = new File([new Uint8Array([1, 2, 3])], "ep1.png", { type: "image/png" });
+
+    await expect(
+      decomposeEpisodeToCuts(
+        { file, confirmedRights: false, episodeNumber: 1 },
+        { loadSource, detectPanels },
+      ),
+    ).rejects.toThrow(/권리/);
+
+    expect(loadSource).not.toHaveBeenCalled();
+    expect(detectPanels).not.toHaveBeenCalled();
+  });
+
+  it("세로 회차 이미지를 컷 단위로 분해·군집화하고 반복 로케이션과 역자산을 일괄 저장한다", async () => {
+    const width = 72;
+    const cutHeight = 64;
+    const totalHeight = cutHeight * 3;
+    const fullRgba = new Uint8ClampedArray(width * totalHeight * 4);
+    fullRgba.set(buildPatternRgba(width, cutHeight, "sunset"), 0);
+    fullRgba.set(buildPatternRgba(width, cutHeight, "checker-night"), width * cutHeight * 4);
+    fullRgba.set(buildPatternRgba(width, cutHeight, "sunset-slight"), width * cutHeight * 2 * 4);
+
+    const dispose = vi.fn();
+    const fakeSource: PanelSourceImage = {
+      fileName: "episode-03.png",
+      mimeType: "image/png",
+      sizeBytes: 4_096,
+      width,
+      height: totalHeight,
+      sha256: "f".repeat(64),
+      drawable: { width, height: totalHeight, readRgba: () => fullRgba, close: dispose },
+      readRaster: async () => ({ width, height: totalHeight, data: fullRgba }),
+      receipt: () => ({
+        fileName: "episode-03.png",
+        mimeType: "image/png",
+        sizeBytes: 4_096,
+        width,
+        height: totalHeight,
+        sha256: "f".repeat(64),
+      }),
+      dispose,
+    };
+
+    const fakeDetect: PanelDetectResult = {
+      version: 1,
+      width,
+      height: totalHeight,
+      analysis: { width, height: totalHeight, step: 1 },
+      gutter: { kind: "white", color: { r: 255, g: 255, b: 255 }, tolerance: 28, votes: 20 },
+      readingOrder: "webtoon",
+      panels: [
+        { id: "p-3", order: 3, x: 0, y: cutHeight * 2, width, height: cutHeight, confidence: 0.9, level: "high", warnings: [] },
+        { id: "p-1", order: 1, x: 0, y: 0, width, height: cutHeight, confidence: 0.95, level: "high", warnings: [] },
+        { id: "p-2", order: 2, x: 0, y: cutHeight, width, height: cutHeight, confidence: 0.92, level: "high", warnings: [] },
+      ],
+      undetectable: [],
+      ignored: [],
+      suggestions: [],
+      confidence: 0.92,
+      level: "high",
+      warnings: [],
+    };
+
+    const file = new File([new Uint8Array([137, 80, 78, 71])], "episode-03.png", { type: "image/png" });
+    const decomposed = await decomposeEpisodeToCuts(
+      {
+        file,
+        confirmedRights: true,
+        episodeNumber: 3,
+        nowIso: "2026-12-28T09:00:00.000Z",
+      },
+      {
+        loadSource: async () => fakeSource,
+        detectPanels: async () => fakeDetect,
+        cropCutToPng: async (raster, rect) => {
+          const { rgba, width: cw, height: ch } = extractSubRasterRgba(raster, rect);
+          return {
+            dataUrl: PNG_1PX,
+            bytes: Uint8Array.from([137, 80, 78, 71, rect.y & 0xff]),
+            rgba,
+            width: cw,
+            height: ch,
+          };
+        },
+      },
+    );
+
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(decomposed.cuts.map((c) => c.order)).toEqual([1, 2, 3]);
+    expect(decomposed.cuts[0]!.paletteHex.length).toBeGreaterThan(0);
+
+    // 1컷과 3컷(노을)이 하나의 반복 로케이션 클러스터로 묶이고 2컷(밤)은 별도 클러스터
+    expect(decomposed.clusters).toHaveLength(2);
+    const recurringCluster = decomposed.clusters.find((c) => c.isRecurring);
+    expect(recurringCluster).toBeDefined();
+    expect(recurringCluster?.cutOrders).toEqual([1, 3]);
+
+    // 일괄 저장 검증
+    const serialStore = makeKvStore();
+    const locationStore = makeKvStore();
+    const saved = await batchSaveEpisodeReverseAssets(
+      {
+        episodeNumber: decomposed.episodeNumber,
+        episodeLabel: decomposed.episodeLabel,
+        sourceRights: decomposed.sourceRights,
+        selectedCuts: decomposed.cuts.map((cut) => ({ cut })),
+        selectedClusters: [
+          { cluster: recurringCluster!, nameKo: "학교 옥상 노을", lightingNote: "서쪽 역광" },
+        ],
+        now: () => 5_000,
+      },
+      { serialStore, locationStore },
+    );
+
+    expect(saved.savedAssets).toHaveLength(3);
+    expect(saved.savedLocations).toHaveLength(1);
+    expect(saved.savedLocations[0]!.nameKo).toBe("학교 옥상 노을");
+    expect(saved.savedLocations[0]!.appearances).toEqual([3]);
+    expect(saved.savedLocations[0]!.bgAssetIds).toHaveLength(2);
+    expect(saved.savedLocations[0]!.cameraEstimate).toBeDefined();
+    expect(saved.savedLocations[0]!.verifiedCommercial).toBe(false);
+
+    expect(await listSerialReverseAssetMetadata("serial-bg", serialStore)).toHaveLength(3);
+    expect(await listRecurringLocations(locationStore)).toHaveLength(1);
+  });
+
+  it("clusterSimilarEpisodeCuts 는 임계값 이하 컷만 반복 군집으로 묶는다", () => {
+    const baseCut = (order: number, dHash: string): DecomposedEpisodeCut => ({
+      cutId: `cut-${order}`,
+      panelId: `p-${order}`,
+      order,
+      rect: { x: 0, y: 0, width: 64, height: 64 },
+      width: 64,
+      height: 64,
+      confidence: 0.9,
+      dataUrl: PNG_1PX,
+      contentHash: `sha256:${"a".repeat(64)}`,
+      paletteHex: ["#112233"],
+      dHash,
+      cameraEstimate: {
+        perspectiveKind: "one-point",
+        horizonYRatio: 0.5,
+        pitchDeg: 0,
+        angleId: "eye-level",
+        fovDegrees: 40,
+        lensId: "standard",
+        confidence: 0.7,
+      },
+    });
+    const clusters = clusterSimilarEpisodeCuts([
+      baseCut(1, "0000000000000000"),
+      baseCut(2, "000000000000000f"), // 해밍 거리 4 <= 10
+      baseCut(3, "ffffffffffffffff"), // 해밍 거리 64 > 10
+    ], 10);
+    expect(clusters).toHaveLength(2);
+    expect(clusters[0]!.cutIds).toEqual(["cut-1", "cut-2"]);
+    expect(clusters[0]!.isRecurring).toBe(true);
+    expect(clusters[1]!.cutIds).toEqual(["cut-3"]);
+    expect(clusters[1]!.isRecurring).toBe(false);
+  });
+});

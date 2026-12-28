@@ -74,7 +74,8 @@ import {
   STAGE_CAMERA_SHOT_SPECS,
 } from "../bg3d/studio-bg3d-camera-matrix";
 
-import { REF_POSE_LIMITATION_NOTICE_KO, REF_POSE_QUERY, consumeRefPoseOverlay, deleteUserPosePreset, listUserPosePresets, saveUserPosePreset, type RefPoseOverlayPayload, type UserPosePresetRecord } from "../reverse-kit/user-pose-preset-store";
+import { REF_POSE_LIMITATION_NOTICE_KO, REF_POSE_QUERY } from "../reverse-kit/user-pose-preset-store";
+import { usePoserExtractedPoseHandoff } from "../reverse-kit/use-poser-extracted-pose-handoff";
 
 const LazySceneToolsPanel = lazyRetry(
   () => import("./decal-lens-pose/StudioScene3dExpansionPanel").then((module) => ({ default: module.StudioScene3dExpansionPanel })),
@@ -185,12 +186,6 @@ export function StudioPoserPage(): ReactElement {
   const [activePhotoPresetId, setActivePhotoPresetId] = useState<PoserPhotoPresetId | null>(null);
   const [fineTune, setFineTune] = useState<PoserFineTuneValues>(DEFAULT_POSER_FINE_TUNE_VALUES);
   const [sheet, setSheet] = useState<"target" | "body" | "scene-tools" | "user-presets" | null>(null);
-  const [refPoseOverlay, setRefPoseOverlay] = useState<RefPoseOverlayPayload | null>(null);
-  const [refPoseVisible, setRefPoseVisible] = useState(true);
-  const [refPoseOpacity, setRefPoseOpacity] = useState(0.35);
-  const consumedRefPoseRef = useRef<string | null>(null);
-  const [userPresets, setUserPresets] = useState<readonly UserPosePresetRecord[]>([]);
-  const [presetNameInput, setPresetNameInput] = useState("");
   const refPoseParam = searchParams.get(REF_POSE_QUERY)?.trim() || null;
   const [activeExpression, setActiveExpression] = useState<QuickExpressionPresetId>("calm");
   const [activeBodyPreset, setActiveBodyPreset] = useState<StudioMannequinBodyPresetId>("neutral");
@@ -201,6 +196,24 @@ export function StudioPoserPage(): ReactElement {
   const panelWrapRef = useRef<HTMLDivElement | null>(null);
   const [panelNonce, setPanelNonce] = useState(0);
 
+  // 부팅이 10초 넘게 멈추거나 추출 포즈가 저장되면 패널을 다시 마운트해 상태를 반영한다.
+  const handleRetryBoot = useCallback(() => {
+    setPanelNonce((prev) => prev + 1);
+  }, []);
+
+  const {
+    refPoseOverlay, setRefPoseOverlay, refPoseVisible, setRefPoseVisible, refPoseOpacity, setRefPoseOpacity,
+    userPresets, presetNameInput, setPresetNameInput, loadUserPresets,
+    handleSaveUserPreset, handleDeleteUserPreset, handleApplyUserPreset,
+  } = usePoserExtractedPoseHandoff({
+    refPoseParam, validLensIds: CAMERA_LENSES.map((item) => item.id), validSolverIds: JOINT_SOLVERS.map((item) => item.id),
+    cameraLens, activeLensFovDeg: activeLens.fovDeg, selectedShotId, jointSolver, activePosePresetId, activeBodyPreset,
+    activeExpression, lightingMoodId: lightingMoodRequest.moodId, handGripId: handGripRequest.gripId,
+    applyBodyRef, quickActionRef, setCameraLens, setJointSolver, setSelectedShotId, setCameraRequest,
+    setActivePosePresetId, setActiveBodyPreset, setActiveExpression, setLightingMoodRequest, setHandGripRequest,
+    onReloadPanel: handleRetryBoot, pickLang,
+  });
+
   useEffect(() => {
     recordCharacterLabTelemetry({
       source: "poser-studio",
@@ -208,24 +221,6 @@ export function StudioPoserPage(): ReactElement {
       posePresetId: activePosePresetId,
     });
   }, [activeLens.lensMm, activePosePresetId]);
-  useEffect(() => {
-    if (!refPoseParam || consumedRefPoseRef.current === refPoseParam || typeof window === "undefined") return;
-    consumedRefPoseRef.current = refPoseParam;
-    const payload = consumeRefPoseOverlay(window.sessionStorage, refPoseParam);
-    if (payload) { setRefPoseOverlay(payload); setRefPoseVisible(true); }
-  }, [refPoseParam]);
-  const loadUserPresets = async () => { try { setUserPresets(await listUserPosePresets()); } catch { setUserPresets([]); } };
-  const handleSaveUserPreset = async () => {
-    try {
-      const saved = await saveUserPosePreset({ name: presetNameInput.trim() || pickLang(`내 포즈 ${userPresets.length + 1}`, `My pose ${userPresets.length + 1}`), cameraLensId: cameraLens, cameraFovDeg: activeLens.fovDeg, shotId: selectedShotId, jointSolverId: jointSolver, posePresetId: activePosePresetId, bodyPresetId: activeBodyPreset, expressionId: activeExpression, lightingMoodId: lightingMoodRequest.moodId, handGripId: handGripRequest.gripId, refOverlayHash: refPoseOverlay?.contentHash });
-      setUserPresets((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]); setPresetNameInput("");
-      toast(pickLang(`내 포즈 프리셋 "${saved.name}"을 저장했어요.`, `Saved pose preset "${saved.name}".`), { tone: "success", durationMs: 3_000 });
-    } catch (cause) { toast(cause instanceof Error ? cause.message : pickLang("포즈 프리셋 저장 실패", "Failed to save pose preset"), { tone: "error" }); }
-  };
-  // 부팅이 10초 넘게 멈추면 패널을 다시 마운트해 엔진 초기화를 처음부터 돌린다.
-  const handleRetryBoot = useCallback(() => {
-    setPanelNonce((prev) => prev + 1);
-  }, []);
 
   const urlProjectId = searchParams.get("project")?.trim() || searchParams.get("projectId")?.trim() || null;
   const activeProjectId = urlProjectId
@@ -673,7 +668,7 @@ export function StudioPoserPage(): ReactElement {
       </WorkbenchSheet>
       <WorkbenchSheet title={pickLang("내 포즈 프리셋", "My pose presets")} open={sheet === "user-presets"} onClose={() => setSheet(null)}>
         <div className="space-y-3 text-xs text-fg [word-break:keep-all]" data-testid="studio-poser-user-presets-sheet">
-          <p className="rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 leading-relaxed">{pickLang(REF_POSE_LIMITATION_NOTICE_KO, "Overlayed locally as a background guide. Automatic 3D joint extraction from photos is not supported.")}</p>
+          <p className="rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 leading-relaxed">{pickLang(REF_POSE_LIMITATION_NOTICE_KO, "Estimates 3D pose, hands, and expression locally with MediaPipe plus confidence scores; fine-tune occluded or stylized proportions manually over the background guide.")}</p>
           <div className="flex gap-1.5">
             <input type="text" value={presetNameInput} onChange={(e) => setPresetNameInput(e.target.value)} aria-label={pickLang("프리셋 이름", "Preset name")} placeholder={pickLang("예: 옥상 전투 기본자세", "e.g. Rooftop stance")} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus:border-accent focus:outline-none" />
             <button type="button" data-testid="studio-poser-save-user-preset" onClick={() => void handleSaveUserPreset()} className="min-h-11 shrink-0 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2">{pickLang("현재 포즈를 내 프리셋에 저장", "Save current pose")}</button>
@@ -681,14 +676,11 @@ export function StudioPoserPage(): ReactElement {
           <ul className="divide-y divide-line border-t border-line">
             {userPresets.length === 0 ? <li className="py-4 text-center text-fg-3">{pickLang("저장한 포즈 프리셋이 아직 없어요.", "No saved pose presets yet.")}</li> : userPresets.map((preset) => (
               <li key={preset.id} className="flex items-center justify-between gap-2 py-2">
-                <button type="button" className="min-h-11 min-w-0 flex-1 rounded-lg px-2 text-left hover:bg-raised" onClick={() => {
-                  if (CAMERA_LENSES.some((l) => l.id === preset.cameraLensId)) setCameraLens(preset.cameraLensId as (typeof CAMERA_LENSES)[number]["id"]);
-                  if (JOINT_SOLVERS.some((s) => s.id === preset.jointSolverId)) setJointSolver(preset.jointSolverId as (typeof JOINT_SOLVERS)[number]["id"]);
-                  setSelectedShotId(preset.shotId); setCameraRequest((prev) => ({ fovDeg: preset.cameraFovDeg, nonce: prev.nonce + 1 }));
-                  if (preset.posePresetId) { setActivePosePresetId(preset.posePresetId); void applyBodyRef.current?.({}, preset.posePresetId); }
-                  setSheet(null);
-                }}><span className="block truncate font-semibold text-fg">{preset.name}</span><span className="text-fg-3">{preset.shotId} · {Math.round(preset.cameraFovDeg)}°</span></button>
-                <button type="button" aria-label={pickLang(`${preset.name} 삭제`, `Delete ${preset.name}`)} className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2 hover:bg-raised hover:text-bad" onClick={async () => { await deleteUserPosePreset(preset.id); setUserPresets((prev) => prev.filter((item) => item.id !== preset.id)); }}><Trash2 size={14} aria-hidden /></button>
+                <button type="button" className="min-h-11 min-w-0 flex-1 rounded-lg px-2 text-left hover:bg-raised" onClick={() => { handleApplyUserPreset(preset); setSheet(null); }}>
+                  <span className="block truncate font-semibold text-fg">{preset.name}</span>
+                  <span className="text-fg-3">{preset.shotId} · {Math.round(preset.cameraFovDeg)}° · {preset.bodyPresetId}</span>
+                </button>
+                <button type="button" aria-label={pickLang(`${preset.name} 삭제`, `Delete ${preset.name}`)} className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2 hover:bg-raised hover:text-bad" onClick={() => void handleDeleteUserPreset(preset.id)}><Trash2 size={14} aria-hidden /></button>
               </li>
             ))}
           </ul>
@@ -699,7 +691,12 @@ export function StudioPoserPage(): ReactElement {
           <div data-testid="studio-poser-ref-overlay" className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-start">
             {refPoseVisible ? <img src={refPoseOverlay.pngDataUrl} alt={pickLang(`배경 참고: ${refPoseOverlay.name}`, `Reference: ${refPoseOverlay.name}`)} style={{ opacity: refPoseOpacity }} className="pointer-events-none h-full w-full object-contain" /> : null}
             <div className="pointer-events-auto absolute right-2 top-2 flex max-w-xs flex-wrap items-center gap-1.5 rounded-lg border border-line bg-panel/95 px-2 py-1.5 text-xs text-fg [word-break:keep-all]">
-              <span className="sr-only">{pickLang(REF_POSE_LIMITATION_NOTICE_KO, "Overlayed locally as a background guide. Automatic 3D joint extraction from photos is not supported.")}</span>
+              <span className="sr-only">{pickLang(REF_POSE_LIMITATION_NOTICE_KO, "Estimates 3D pose, hands, and expression locally with MediaPipe plus confidence scores; fine-tune occluded or stylized proportions manually over the background guide.")}</span>
+              {refPoseOverlay.extractedPose ? (
+                <span data-testid="studio-poser-extracted-confidence" className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-accent">
+                  {refPoseOverlay.extractedPose.status === "extracted" ? pickLang(`3D 추출 ${Math.round(refPoseOverlay.extractedPose.overallConfidence * 100)}%`, `3D ${Math.round(refPoseOverlay.extractedPose.overallConfidence * 100)}%`) : pickLang("오버레이 전용", "Overlay only")}
+                </span>
+              ) : null}
               <input type="range" min={0.1} max={0.85} step={0.05} value={refPoseOpacity} aria-label={pickLang("참고 오버레이 투명도", "Reference overlay opacity")} onChange={(e) => setRefPoseOpacity(Number(e.target.value))} className="min-h-11 w-20 accent-accent" />
               <button type="button" aria-label={pickLang(refPoseVisible ? "참고 숨기기" : "참고 보기", refPoseVisible ? "Hide reference" : "Show reference")} onClick={() => setRefPoseVisible((v) => !v)} className="grid size-11 place-items-center rounded-md border border-line bg-card">{refPoseVisible ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}</button>
               <button type="button" aria-label={pickLang("참고 닫기", "Dismiss reference")} onClick={() => setRefPoseOverlay(null)} className="grid size-11 place-items-center rounded-md border border-line bg-card"><X size={14} aria-hidden /></button>

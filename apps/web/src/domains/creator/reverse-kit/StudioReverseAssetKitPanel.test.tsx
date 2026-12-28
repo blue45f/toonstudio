@@ -3,21 +3,38 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-asset-store";
+import type { PanelDetectResult } from "../panel-detect/panel-detect-types";
+import type { PanelSourceImage } from "../panel-detect/panel-source-image";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { listSerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
 import { createSerialAssetTestStore } from "../assets/serial-reverse-asset-store.fixture";
 import { StudioReferenceStampsWidget } from "../reference-stamps/StudioReferenceStampsWidget";
+import { mapObjectContainClickToSourcePoint } from "./slimsam-prop-extractor";
 import { StudioReverseAssetKitPanel, type StudioReverseAssetKitPanelProps } from "./StudioReverseAssetKitPanel";
-import { REF_POSE_LIMITATION_NOTICE_KO } from "./user-pose-preset-store";
+import {
+  REF_POSE_LIMITATION_NOTICE_KO,
+  consumeRefPoseOverlay,
+} from "./user-pose-preset-store";
 
 const PNG_1PX = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-function makeKvStore(): StudioAsyncKeyValueStore {
+function makeKvStore(): StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase {
   const map = new Map<string, string>();
   return {
     async get(key) { return map.get(key) ?? null; },
     async set(key, value) { map.set(key, value); },
     async delete(key) { map.delete(key); },
+    async kvGet(namespace, key) {
+      return map.get(`${namespace}:${key}`) ?? null;
+    },
+    async kvCompareAndSet(namespace, key, expected, next) {
+      const fullKey = `${namespace}:${key}`;
+      if ((map.get(fullKey) ?? null) !== expected) return false;
+      if (next === null) map.delete(fullKey);
+      else map.set(fullKey, next);
+      return true;
+    },
   };
 }
 
@@ -146,5 +163,158 @@ describe("StudioReverseAssetKitPanel", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "역자산 키트" }));
     expect(await screen.findByTestId("studio-reverse-asset-kit-panel")).toBeTruthy();
+  });
+
+  it("object-contain 레터박스 여백 클릭은 차단하고 안내하며, 이미지 내부 클릭만 정확한 원본 좌표로 변환한다", async () => {
+    // 100x50 이미지가 200x200 박스에 object-contain 렌더링 -> scale=2, 200x100, offsetY=50
+    const rect = { left: 10, top: 20, width: 200, height: 200 };
+    expect(mapObjectContainClickToSourcePoint(110, 40, rect, { width: 100, height: 50 })).toBeNull();
+    expect(mapObjectContainClickToSourcePoint(110, 120, rect, { width: 100, height: 50 })).toEqual({ x: 50, y: 25 });
+
+    const segmentPoint = vi.fn();
+    render(
+      <StudioReverseAssetKitPanel
+        initialSourceDataUrl={PNG_1PX}
+        stampStore={makeKvStore()}
+        serialStore={makeKvStore()}
+        locationStore={makeKvStore()}
+        poseStore={makeKvStore()}
+        extractDeps={{
+          decodeImageRgba: async () => ({ width: 512, height: 512, rgba: new Uint8ClampedArray(512 * 512 * 4) }),
+          segmentPoint,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    const canvasBtn = screen.getByTestId("reverse-kit-extract-canvas");
+    vi.spyOn(canvasBtn, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, width: 400, height: 200, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}),
+    });
+    // 512x512 원본이 400x200에 들어가면 rendered 200x200, offsetX = 100 -> clientX=20 은 좌측 여백!
+    fireEvent.click(canvasBtn, { clientX: 20, clientY: 100 });
+    expect(await screen.findByText(/이미지 바깥 여백을 눌렀어요/)).toBeTruthy();
+    expect(segmentPoint).not.toHaveBeenCalled();
+  });
+
+  it("'3D 포즈 자동 추출 → 포저 열기'가 추출 결과를 sessionStorage 에 적재해 포저로 전달한다", async () => {
+    const onOpenPoserHref = vi.fn();
+    const world = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, visibility: 0.9, presence: 0.9 }));
+    const norm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.9, presence: 0.9 }));
+    world[11] = { x: 0.2, y: -0.4, z: 0, visibility: 0.95, presence: 0.95 };
+    world[12] = { x: -0.2, y: -0.4, z: 0, visibility: 0.95, presence: 0.95 };
+    world[13] = { x: 0.35, y: -0.2, z: 0, visibility: 0.95, presence: 0.95 };
+    world[14] = { x: -0.35, y: -0.2, z: 0, visibility: 0.95, presence: 0.95 };
+    world[15] = { x: 0.4, y: 0, z: 0, visibility: 0.95, presence: 0.95 };
+    world[16] = { x: -0.4, y: 0, z: 0, visibility: 0.95, presence: 0.95 };
+    world[23] = { x: 0.1, y: 0, z: 0, visibility: 0.95, presence: 0.95 };
+    world[24] = { x: -0.1, y: 0, z: 0, visibility: 0.95, presence: 0.95 };
+    world[25] = { x: 0.1, y: 0.4, z: 0, visibility: 0.95, presence: 0.95 };
+    world[26] = { x: -0.1, y: 0.4, z: 0, visibility: 0.95, presence: 0.95 };
+    world[27] = { x: 0.1, y: 0.8, z: 0, visibility: 0.95, presence: 0.95 };
+    world[28] = { x: -0.1, y: 0.8, z: 0, visibility: 0.95, presence: 0.95 };
+
+    render(
+      <StudioReverseAssetKitPanel
+        initialSourceDataUrl={PNG_1PX}
+        onOpenPoserHref={onOpenPoserHref}
+        stampStore={makeKvStore()}
+        serialStore={makeKvStore()}
+        locationStore={makeKvStore()}
+        poseStore={makeKvStore()}
+        poseExtractDeps={{
+          decodeImage: async () => ({ width: 512, height: 512 }),
+          detectPose: async () => ({ landmarks: [norm], worldLandmarks: [world] }),
+          detectHands: async () => ({ landmarks: [], worldLandmarks: [], handedness: [] }),
+          detectFace: async () => ({
+            faceBlendshapes: [{ categories: [{ categoryName: "mouthSmileLeft", score: 0.8 }, { categoryName: "mouthSmileRight", score: 0.82 }] }],
+          }),
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByTestId("reverse-kit-auto-extract-pose"));
+    await waitFor(() => expect(onOpenPoserHref).toHaveBeenCalledTimes(1), { timeout: 10_000 });
+
+    const href = String(onOpenPoserHref.mock.calls[0]?.[0] ?? "");
+    const refId = new URLSearchParams(href.split("?")[1]).get("refPose");
+    const payload = consumeRefPoseOverlay(sessionStorage, refId);
+    expect(payload?.extractedPose?.status).toBe("extracted");
+    expect(payload?.extractedPose?.expressionId).toBe("smile");
+  });
+
+  it("4번째 탭 '회차 일괄 분해'에서 컷 분해·반복 장소 저장·3D 배경 카메라 핸드오프를 수행한다", async () => {
+    const onOpenBg3dHref = vi.fn();
+    const w = 32;
+    const h = 64;
+    const rgba = new Uint8ClampedArray(w * h * 4).fill(180);
+    const fakeSource: PanelSourceImage = {
+      fileName: "ep1.png",
+      mimeType: "image/png",
+      sizeBytes: 512,
+      width: w,
+      height: h,
+      sha256: "b".repeat(64),
+      drawable: { width: w, height: h, readRgba: () => rgba, close: () => undefined },
+      readRaster: async () => ({ width: w, height: h, data: rgba }),
+      receipt: () => ({ fileName: "ep1.png", mimeType: "image/png", sizeBytes: 512, width: w, height: h, sha256: "b".repeat(64) }),
+      dispose: () => undefined,
+    };
+    const fakeDetect: PanelDetectResult = {
+      version: 1,
+      width: w,
+      height: h,
+      analysis: { width: w, height: h, step: 1 },
+      gutter: { kind: "white", color: { r: 255, g: 255, b: 255 }, tolerance: 28, votes: 10 },
+      readingOrder: "webtoon",
+      panels: [
+        { id: "p1", order: 1, x: 0, y: 0, width: w, height: 32, confidence: 0.9, level: "high", warnings: [] },
+        { id: "p2", order: 2, x: 0, y: 32, width: w, height: 32, confidence: 0.9, level: "high", warnings: [] },
+      ],
+      undetectable: [],
+      ignored: [],
+      suggestions: [],
+      confidence: 0.9,
+      level: "high",
+      warnings: [],
+    };
+
+    render(
+      <StudioReverseAssetKitPanel
+        initialTab="batch"
+        onOpenBg3dHref={onOpenBg3dHref}
+        stampStore={makeKvStore()}
+        serialStore={makeKvStore()}
+        locationStore={makeKvStore()}
+        poseStore={makeKvStore()}
+        batchDeps={{
+          loadSource: async () => fakeSource,
+          detectPanels: async () => fakeDetect,
+          cropCutToPng: async (_r, rect) => ({
+            dataUrl: PNG_1PX,
+            bytes: Uint8Array.from([137, 80, 78, 71, rect.y]),
+            rgba: new Uint8ClampedArray(rect.width * rect.height * 4).fill(180),
+            width: rect.width,
+            height: rect.height,
+          }),
+        }}
+      />,
+    );
+
+    const fileInput = screen.getByTestId("reverse-batch-file-input");
+    fireEvent.change(fileInput, {
+      target: { files: [new File([new Uint8Array([137, 80, 78, 71])], "ep1.png", { type: "image/png" })] },
+    });
+    fireEvent.click(screen.getByTestId("reverse-batch-rights-checkbox"));
+    fireEvent.click(screen.getByTestId("reverse-batch-decompose-button"));
+
+    expect(await screen.findByTestId("reverse-batch-bg3d-cluster-1")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("reverse-batch-bg3d-cluster-1"));
+    expect(onOpenBg3dHref).toHaveBeenCalledTimes(1);
+    expect(onOpenBg3dHref.mock.calls[0]?.[0]).toMatch(/^\/studio\/bg3d\?refCamera=/u);
+
+    fireEvent.click(screen.getByTestId("reverse-batch-save-button"));
+    expect(await screen.findByText(/한 번에 저장했어요/)).toBeTruthy();
   });
 });
