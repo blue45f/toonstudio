@@ -219,6 +219,51 @@ describe("원고 포즈 강도", () => {
     expect(reopened.recipe.handPose).toEqual(mirrored.recipe.handPose);
   });
 
+  it("같은 ID의 원고를 다시 열면 비교·되돌리기는 복원한 손과 외형을 쓰고 늦은 미리보기를 무시한다", async () => {
+    const { get, ready } = await fixture("xp_double_v", false, createAuthoringPoseVrm(), false);
+    const fist = findCharacterSlotEntry("hand-pose:fist");
+    const greet = findCharacterSlotEntry("pose:xp_wave_greeting");
+    if (!fist || !greet) throw new Error("주먹과 손인사 카드가 필요해요.");
+    const delayed = get().binding;
+    act(() => { expect(get().binding.commit(fist).ok).toBe(true); });
+    await ready();
+    const before = get().authoring.snapshot.document;
+    const saved = { ...before, look: { ...before.look, colors: { ...before.look.colors, iris: "#226644" } } };
+    act(() => get().authoring.authority.replaceDocument(saved));
+    await ready();
+    expect(get().binding.baselineRecipe.handPoses).toEqual({ left: fist.id, right: fist.id });
+    expect(get().binding.history.length).toBe(0);
+    act(() => { expect(delayed.preview?.(greet).ok).toBe(false); });
+    expect(get().authoring.snapshot.previewDocument).toBeNull();
+    act(() => { expect(get().binding.preview?.(greet).ok).toBe(true); });
+    act(() => {
+      delayed.cancelPreview?.();
+      expect(delayed.commitPreview?.(greet).ok).toBe(false);
+    });
+    expect(get().authoring.snapshot.previewDocument?.pose.poseId).toBe("xp_wave_greeting");
+    act(() => { get().binding.cancelPreview?.(); });
+    await ready();
+    act(() => { expect(get().binding.commit(greet).ok).toBe(true); });
+    await ready();
+    expect(get().authoring.snapshot.document.pose.poseId).toBe("xp_wave_greeting");
+    act(() => { get().binding.setCompareActive(true); });
+    const comparison = get().authoring.snapshot.previewDocument;
+    expect(comparison?.pose).toEqual(saved.pose);
+    expect(comparison?.look.colors.iris).toBe("#226644");
+    expect(comparison?.recipe.handPose).toEqual(saved.recipe.handPose);
+    act(() => { get().binding.setCompareActive(false); });
+    await ready();
+    act(() => { get().binding.resetToBaseline(); });
+    await ready();
+    const restored = get().authoring.snapshot.document;
+    expect(restored.pose).toEqual(saved.pose);
+    expect(restored.look.colors.iris).toBe("#226644");
+    expect(restored.recipe.handPose).toEqual(saved.recipe.handPose);
+    act(() => { get().binding.undo(); });
+    await ready();
+    expect(get().authoring.snapshot.document.pose.poseId).toBe("xp_wave_greeting");
+  });
+
   it("카드 없이 직접 고친 손도 표시하고 잠금과 같은 문서의 새 세션을 구분한다", async () => {
     const { get, ready } = await fixture();
     const before = get().authoring.snapshot.document;
