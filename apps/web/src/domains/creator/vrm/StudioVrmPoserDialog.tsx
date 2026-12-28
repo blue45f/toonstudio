@@ -1,6 +1,7 @@
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { StudioDeviceStorageMessage } from "../storage-feedback/StudioDeviceStorageMessage";
 import "../scene-3d/viewport-ui/studio-3d-reference-workspace.css";
+import "./studio-vrm-viewport-layout.css";
 /**
  * Studio VRM poser view slice extracted from `StudioVrmPoser.tsx` (behavior unchanged).
  * The caller passes one host object; this component destructures the original local names.
@@ -123,7 +124,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
         <header
           hidden={broadcastPreviewActive}
           className={cx(
-            "flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-line px-4 py-3 sm:px-5",
+            "studio-vrm-editor-heading flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-line px-4 py-3 sm:px-5",
             broadcastPreviewActive && "!hidden",
           )}
         >
@@ -132,7 +133,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
             <div className="min-w-0">
               <p className="eyebrow text-fg-2">{frame.text("eyebrow")}</p>
               <h2 id={dialogTitleId} className="mt-1 truncate text-lg font-bold tracking-tight text-fg sm:text-xl">{frame.text(h.cutPaintSession ? "paintTitle" : "title")}</h2>
-              <p id={dialogDescriptionId} className="mt-1 line-clamp-2 text-xs text-fg-3 sm:line-clamp-1">
+              <p id={dialogDescriptionId} data-studio-vrm-summary className="mt-1 line-clamp-2 text-xs text-fg-3 sm:line-clamp-1">
                 {h.cutPaintSession ? h.cutPaintSession.entry.name : shownModelName
                   ? frame.text(transparentBackground ? "addsTransparent" : "addsWithBackground", { model: shownModelName })
                   : frame.text("noModel")}
@@ -212,6 +213,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
         <div
           className={cx(
             "grid min-h-0 flex-1 grid-cols-1 lg:grid-rows-1",
+            !broadcastPreviewActive && "studio-vrm-editor-layout",
             broadcastPreviewActive
               ? "grid-rows-1 lg:grid-cols-1"
               : texturePaintModeSelected

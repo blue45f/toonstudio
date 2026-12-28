@@ -481,11 +481,13 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
                 <button
                   type="button"
                   data-character-shaper-return="true"
+                  aria-label={bt("기본 편집으로 돌아가기", "Back to basic editing")}
                   onClick={() => setAdvanced(false)}
                   className={RETURN_BUTTON_CLASS}
                 >
                   <ArrowLeft size={15} aria-hidden />
-                  {bt("기본 편집으로 돌아가기", "Back to basic editing")}
+                  <span data-studio-vrm-return-long>{bt("기본 편집으로 돌아가기", "Back to basic editing")}</span>
+                  <span data-studio-vrm-return-short className="hidden">{bt("기본 편집", "Basic")}</span>
                 </button>,
                 advancedRoot,
               )

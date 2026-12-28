@@ -301,7 +301,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                 "relative mx-auto flex h-full min-h-0 w-full items-center justify-center",
                 frameless
                   ? "max-h-none max-w-none p-0 lg:min-h-0"
-                  : "max-h-full max-w-[min(82vw,720px)] p-2 sm:p-5 lg:max-h-[calc(100dvh-12rem)] lg:min-h-[420px]",
+                  : "studio-vrm-framing",
               )}
             >
               <div
@@ -310,7 +310,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   "relative h-full min-h-0 overflow-hidden bg-transparent",
                   frameless
                     ? "max-h-none w-full rounded-none border-0 shadow-none lg:min-h-0"
-                    : "aspect-[9/13] max-h-full w-auto rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[390px]",
+                    : "studio-vrm-frame rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)]",
                 )}
                 style={{
                   cursor: texturePaintInteractionEnabled
@@ -624,149 +624,6 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   />
                 </Canvas>
 
-                {vrm && !broadcastPreviewActive && presentation === "poser" ? (
-                  <>
-                    {/* 손을 든 자세에서 관절 핸들(층 최대 80)이 단추를 덮지 않게 그 위에 둔다. */}
-                    <div className="absolute left-2.5 top-2.5 z-[81] flex flex-col gap-1.5">
-                      <StudioToolHintTarget
-                        hint={hints.undo}
-                        disabled={!viewportCanUndo}
-                        unavailableReason={captureLockReason ?? (texturePaintStrokeActive
-                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoPaintLocked", "표면 페인트 획을 마친 뒤 실행 취소할 수 있어요.")
-                          : !viewportCanUndo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoUnavailable", "되돌릴 캐릭터 변경이 없어요.") : undefined)}
-                        preferredSide="right"
-                      >
-                        <button
-                          type="button"
-                          aria-label={frame.text("undo")}
-                          disabled={!viewportCanUndo}
-                          className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
-                          onClick={doUndo}
-                        >
-                          <Undo2 size={16} aria-hidden />
-                        </button>
-                      </StudioToolHintTarget>
-                      <StudioToolHintTarget
-                        hint={hints.redo}
-                        disabled={!viewportCanRedo}
-                        unavailableReason={captureLockReason ?? (texturePaintStrokeActive
-                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoPaintLocked", "표면 페인트 획을 마친 뒤 다시 실행할 수 있어요.")
-                          : !viewportCanRedo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoUnavailable", "다시 적용할 캐릭터 변경이 없어요.") : undefined)}
-                        preferredSide="right"
-                      >
-                        <button
-                          type="button"
-                          aria-label={frame.text("redo")}
-                          disabled={!viewportCanRedo}
-                          className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
-                          onClick={doRedo}
-                        >
-                          <Redo2 size={16} aria-hidden />
-                        </button>
-                      </StudioToolHintTarget>
-                    </div>
-                    {photoPoseLowConfidenceOverlayVisible ? (
-                      <div
-                        className="absolute left-1/2 top-2.5 z-10 flex max-w-[calc(100%-4rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/40 bg-panel/92 py-1 pl-3 pr-1 text-xs font-bold text-warning shadow-sm"
-                        role="status"
-                      >
-                        <AlertTriangle size={11} aria-hidden className="shrink-0" />
-                        <span className="truncate">
-                          {frame.text("lowConfidence", { count: photoPoseLowConfidenceBones.length })}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={frame.text("lowConfidenceClose")}
-                          className="grid size-6 shrink-0 place-items-center rounded-full text-fg-3 hover:bg-raised hover:text-fg"
-                          onClick={() => setPhotoPoseLowConfidenceBones([])}
-                        >
-                          <X size={12} aria-hidden />
-                        </button>
-                      </div>
-                    ) : null}
-                    <div className="absolute right-2.5 top-2.5 z-[81] flex flex-col gap-1.5">
-                      <StudioToolHintTarget
-                        hint={hints.zoomIn}
-                        disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
-                        preferredSide="left"
-                      >
-                        <button type="button" aria-label={frame.text("zoomIn")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(0.82)}>
-                          <ZoomIn size={16} aria-hidden />
-                        </button>
-                      </StudioToolHintTarget>
-                      <StudioToolHintTarget
-                        hint={hints.zoomOut}
-                        disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
-                        preferredSide="left"
-                      >
-                        <button type="button" aria-label={frame.text("zoomOut")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(1.22)}>
-                          <ZoomOut size={16} aria-hidden />
-                        </button>
-                      </StudioToolHintTarget>
-                      <StudioToolHintTarget
-                        hint={hints.resetView}
-                        disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
-                        preferredSide="left"
-                      >
-                        <button type="button" aria-label={frame.text("resetView")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={handleViewReset}>
-                          <Maximize2 size={16} aria-hidden />
-                        </button>
-                      </StudioToolHintTarget>
-                      <StudioToolHintTarget
-                        hint={hints.turntable}
-                        disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
-                        unavailableReason={
-                          viewportCameraInteractionLocked
-                            ? frame.text("cameraLocked")
-                          : texturePaintModeSelected
-                            ? frame.text("turntableLocked")
-                            : undefined
-                        }
-                        preferredSide="left"
-                      >
-                        <button
-                          type="button"
-                          aria-label={frame.text(turntable ? "turntableStop" : "turntableStart")}
-                          aria-pressed={turntable}
-                          disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
-                          className={cx(
-                            VIEWPORT_BTN,
-                            turntable && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
-                            "disabled:cursor-not-allowed disabled:opacity-40",
-                          )}
-                          onClick={() => {
-                            setTurntable((v: boolean) => !v);
-                            setViewportHinted(true);
-                          }}
-                        >
-                          <RotateCw size={16} aria-hidden className={turntable ? "animate-spin motion-reduce:animate-none [animation-duration:3s]" : ""} />
-                        </button>
-                      </StudioToolHintTarget>
-                    </div>
-                    {texturePaintModeSelected || !viewportHinted ? (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center">
-                        <span
-                          className={cx(
-                            "rounded-full border px-3 py-1 text-xs font-medium shadow-sm",
-                            texturePaintModeSelected
-                              ? "border-accent/40 bg-panel/92 text-fg-2"
-                              : "border-line/70 bg-panel/85 text-fg-3",
-                          )}
-                        >
-                          {texturePaintModeSelected
-                            ? frame.text("tipPaint")
-                            : activePanelTab === "pose" && jointHandlesVisible
-                              ? frame.text("tipJoints")
-                              : frame.text("tipView")}
-                        </span>
-                      </div>
-                    ) : null}
-                  </>
-                ) : null}
-
                 {poseBalanceWarning && poseBalanceReport ? (
                   <div
                     className="absolute bottom-2.5 left-2.5 z-10 flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 rounded-2xl border border-warning/40 bg-panel/92 px-3 py-1 text-xs font-bold text-warning shadow-sm sm:max-w-[calc(100%-5rem)]"
@@ -792,6 +649,148 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   onSampleLoad={handleSampleLoad}
                 />
               </div>
+              {vrm && !broadcastPreviewActive && presentation === "poser" ? (
+                <>
+                  {/* 손을 든 자세에서 관절 핸들(층 최대 80)이 단추를 덮지 않게 그 위에 둔다. */}
+                  <div className="studio-vrm-history-tools">
+                    <StudioToolHintTarget
+                      hint={hints.undo}
+                      disabled={!viewportCanUndo}
+                      unavailableReason={captureLockReason ?? (texturePaintStrokeActive
+                        ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoPaintLocked", "표면 페인트 획을 마친 뒤 실행 취소할 수 있어요.")
+                        : !viewportCanUndo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoUnavailable", "되돌릴 캐릭터 변경이 없어요.") : undefined)}
+                      preferredSide="right"
+                    >
+                      <button
+                        type="button"
+                        aria-label={frame.text("undo")}
+                        disabled={!viewportCanUndo}
+                        className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
+                        onClick={doUndo}
+                      >
+                        <Undo2 size={16} aria-hidden />
+                      </button>
+                    </StudioToolHintTarget>
+                    <StudioToolHintTarget
+                      hint={hints.redo}
+                      disabled={!viewportCanRedo}
+                      unavailableReason={captureLockReason ?? (texturePaintStrokeActive
+                        ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoPaintLocked", "표면 페인트 획을 마친 뒤 다시 실행할 수 있어요.")
+                        : !viewportCanRedo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoUnavailable", "다시 적용할 캐릭터 변경이 없어요.") : undefined)}
+                      preferredSide="right"
+                    >
+                      <button
+                        type="button"
+                        aria-label={frame.text("redo")}
+                        disabled={!viewportCanRedo}
+                        className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
+                        onClick={doRedo}
+                      >
+                        <Redo2 size={16} aria-hidden />
+                      </button>
+                    </StudioToolHintTarget>
+                  </div>
+                  {photoPoseLowConfidenceOverlayVisible ? (
+                    <div
+                      className="absolute left-1/2 top-2.5 z-10 flex max-w-[calc(100%-8rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/40 bg-panel/92 py-1 pl-3 pr-1 text-xs font-bold text-warning shadow-sm"
+                      role="status"
+                    >
+                      <AlertTriangle size={11} aria-hidden className="shrink-0" />
+                      <span className="truncate">
+                        {frame.text("lowConfidence", { count: photoPoseLowConfidenceBones.length })}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={frame.text("lowConfidenceClose")}
+                        className="grid size-11 shrink-0 place-items-center rounded-full text-fg-3 hover:bg-raised hover:text-fg"
+                        onClick={() => setPhotoPoseLowConfidenceBones([])}
+                      >
+                        <X size={12} aria-hidden />
+                      </button>
+                    </div>
+                  ) : null}
+                  <div className="studio-vrm-camera-tools">
+                    <StudioToolHintTarget
+                      hint={hints.zoomIn}
+                      disabled={viewportCameraInteractionLocked}
+                      unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
+                      preferredSide="left"
+                    >
+                      <button type="button" aria-label={frame.text("zoomIn")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(0.82)}>
+                        <ZoomIn size={16} aria-hidden />
+                      </button>
+                    </StudioToolHintTarget>
+                    <StudioToolHintTarget
+                      hint={hints.zoomOut}
+                      disabled={viewportCameraInteractionLocked}
+                      unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
+                      preferredSide="left"
+                    >
+                      <button type="button" aria-label={frame.text("zoomOut")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(1.22)}>
+                        <ZoomOut size={16} aria-hidden />
+                      </button>
+                    </StudioToolHintTarget>
+                    <StudioToolHintTarget
+                      hint={hints.resetView}
+                      disabled={viewportCameraInteractionLocked}
+                      unavailableReason={viewportCameraInteractionLocked ? frame.text("cameraLocked") : undefined}
+                      preferredSide="left"
+                    >
+                      <button type="button" aria-label={frame.text("resetView")} disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={handleViewReset}>
+                        <Maximize2 size={16} aria-hidden />
+                      </button>
+                    </StudioToolHintTarget>
+                    <StudioToolHintTarget
+                      hint={hints.turntable}
+                      disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
+                      unavailableReason={
+                        viewportCameraInteractionLocked
+                          ? frame.text("cameraLocked")
+                        : texturePaintModeSelected
+                          ? frame.text("turntableLocked")
+                          : undefined
+                      }
+                      preferredSide="left"
+                    >
+                      <button
+                        type="button"
+                        aria-label={frame.text(turntable ? "turntableStop" : "turntableStart")}
+                        aria-pressed={turntable}
+                        disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
+                        className={cx(
+                          VIEWPORT_BTN,
+                          turntable && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
+                          "disabled:cursor-not-allowed disabled:opacity-40",
+                        )}
+                        onClick={() => {
+                          setTurntable((v: boolean) => !v);
+                          setViewportHinted(true);
+                        }}
+                      >
+                        <RotateCw size={16} aria-hidden className={turntable ? "animate-spin motion-reduce:animate-none [animation-duration:3s]" : ""} />
+                      </button>
+                    </StudioToolHintTarget>
+                  </div>
+                  {!poseBalanceWarning && (texturePaintModeSelected || !viewportHinted) ? (
+                    <div className="studio-vrm-camera-tip pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center">
+                      <span
+                        className={cx(
+                          "rounded-full border px-3 py-1 text-xs font-medium shadow-sm",
+                          texturePaintModeSelected
+                            ? "border-accent/40 bg-panel/92 text-fg-2"
+                            : "border-line/70 bg-panel/85 text-fg-3",
+                        )}
+                      >
+                        {texturePaintModeSelected
+                          ? frame.text("tipPaint")
+                          : activePanelTab === "pose" && jointHandlesVisible
+                            ? frame.text("tipJoints")
+                            : frame.text("tipView")}
+                      </span>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
             </div>
           </section>
   );
