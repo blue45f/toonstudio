@@ -66,6 +66,44 @@ export function coveredShirtPanels(parts: GarmentPart[], outer?: string) {
   });
 }
 
+type MeasuredSection = { y: number; radius: number; depth: number };
+
+/** 몸판과 소매산이 함께 감싸는 겨드랑이에서만 옆 여유를 나눈다. */
+export function joinSleeveCap(
+  ring: Pick<MeasuredSection, "radius" | "depth">,
+  outerWidth: number, height: number, shoulder: number, clearance: number, knit: boolean,
+) {
+  const inset = Math.min(1, (height - 0.44) / 0.15, Math.max(0, (0.86 - height) / 0.13));
+  // 단독 니트는 진동이 가장 넓은 곳에서 옆 여유의 절반가량을 소매가 담당한다.
+  // 겹옷과 재킷에는 안쪽 옷의 공간을 더 남긴다. 앞뒤 깊이는 어느 쪽도 줄이지 않는다.
+  const width = Math.max(outerWidth + clearance * (knit ? 0.56 : 0.87), shoulder * 0.56 + clearance);
+  const radius = ring.radius - inset * Math.max(0, ring.radius - width);
+  ring.depth *= ring.radius / radius;
+  ring.radius = radius;
+}
+
+/** 팔을 뺀 몸통의 진동 단면은 가슴 한 줄에서 가장 넓고 그 위아래에서 바로 꺾인다.
+ * 니트의 옆선을 겨드랑이에서 소매산까지 이어 주되, 앞뒤 두께와 원래 여유분은 지킨다. */
+export function drapeKnitArmhole(
+  profile: MeasuredSection[], hips: number, shoulderWidth: number,
+) {
+  // 긴 가디건과 짧은 니트가 같은 위치에서 소매와 만나도록 옷길이 대신 엉덩이 관절을 기준으로 한다.
+  const height = (profile.at(-1)?.y ?? hips) - hips;
+  if (height <= 0) return;
+  const chest = profile.reduce((width, ring) => ring.y > hips + height * 0.54 ? Math.max(width, ring.radius) : width, 0);
+  const sleeve = Math.min(shoulderWidth * 0.92, chest);
+  for (const ring of profile) {
+    const t = (ring.y - hips) / height;
+    if (t < 0.44) continue;
+    const rise = 0.86 + (t - 0.42) * 0.74;
+    const taper = 1 - (t - 0.675) * 0.56;
+    const radius = sleeve * Math.min(0.98, rise, taper);
+    if (ring.radius >= radius) continue;
+    ring.depth *= ring.radius / radius;
+    ring.radius = radius;
+  }
+}
+
 export function cardiganPanels(shell: GarmentPart, layered = false): GarmentPart[] {
   return [
     layered ? panel(shell, "knit-body", "body") : shell,
@@ -115,7 +153,7 @@ export function hoodedJacketPanels(shell: GarmentPart): GarmentPart[] {
 }
 
 /** 어깨에서 목까지 한 번에 짜야 몸을 숙여도 깃 아랫단이 몸판에서 떨어지지 않는다. */
-export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics): GarmentPart[] {
+export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics, layered: boolean): GarmentPart[] {
   if (shell.shape.kind !== "lathe") throw new Error("니트 몸판의 단면이 없습니다.");
   const { profile } = shell.shape;
   const bottom = profile[0], chest = profile.at(-2), top = profile.at(-1);
@@ -133,6 +171,7 @@ export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics): GarmentPa
   const centerY = shell.offset[0] * m.up[0] + shell.offset[1] * m.up[1] + shell.offset[2] * m.up[2];
   const neck = m.spineToNeck - centerY;
   const rise = m.spineToNeck * 0.09;
+  const rounded = !layered && m.torso?.rings.some(section => section.outerEllipse);
   const ring = (y: number, x: number, z: number, shift = 0) =>
     m.torso ? { y, radius: x, depth: z / (x * zScale), centerZ: shift } : { y, radius: x };
   const knit: GarmentPart = {
@@ -145,8 +184,8 @@ export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics): GarmentPa
         ...profile.slice(0, -2),
         m.torso ? { ...chest, radius, depth: chestDepth } : chest,
         ring(top.y, shoulder, depth, centerZ),
-        ring((top.y + neck) / 2, shoulder * 0.97, depth * 0.92, centerZ * 0.6),
-        ring(neck, shoulder * 0.946, depth * 0.82, centerZ * 0.3),
+        ring((top.y + neck) / 2, shoulder * (rounded ? 0.91 : 0.97), depth * 0.92, centerZ * 0.6),
+        ring(neck, shoulder * (rounded ? 0.744 : 0.946), depth * 0.82, centerZ * 0.3),
         ring(neck + rise * 0.16, w * 0.42, w * 0.28),
         ring(neck + rise * 0.29, w * 0.33, w * 0.268),
         ring(neck + rise * 0.4, w * 0.28, w * 0.262),

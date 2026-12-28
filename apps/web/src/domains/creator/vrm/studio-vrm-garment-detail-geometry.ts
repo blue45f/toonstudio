@@ -259,7 +259,14 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
       grid(inset.length - 1, 20, (i, u) => {
         const t = inset[i]!;
         return surface(t, (u * 2 - 1) * (facing(t) + 0.02), lift);
-      });
+      }, false, (i, u) => [u, i / (inset.length - 1) * 0.9]);
+      // 단독으로 입은 가디건은 안감의 둥근 목둘레를 같은 앞판에 감아 뜬다.
+      grid(5, 24, (i, u) => {
+        const v = i / 5;
+        const angle = (u * 2 - 1) * 0.88;
+        const t = 0.872 + 0.032 * v + 0.101 * angle ** 2;
+        return surface(t, angle, lift * (1.38 + Math.sin(Math.PI * v) * 0.99));
+      }, false, (i, u) => [u, 0.91 + i / 5 * 0.09]);
       break;
     case "knit-edge": {
       const middle = rows(0, 0.54, 12);
