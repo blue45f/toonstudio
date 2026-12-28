@@ -234,14 +234,14 @@ describe("StudioBg3dLightingStudio HDRI gallery", () => {
       expect(card.getAttribute("aria-pressed")).toBe(String(asset === null));
       const image = card.querySelector("img");
       if (!image) throw new Error(`${id} 인물 미리보기가 없습니다.`);
-      const url = "/assets/3d/toonstudio-props/workshop/gallery-runner.png";
+      const url = "/assets/3d/characters/thumbnails/manuscript-v1/sample-vrm.webp";
       expect(image.getAttribute("src")).toBe(url);
       expect(image.getAttribute("alt")).toBe("");
       expect(image.getAttribute("loading")).toBe("lazy");
       expect(image.style.filter).toContain("contrast");
       const file = readFileSync(resolve(PUBLIC_ROOT, url.slice(1)));
-      expect(file.toString("ascii", 1, 4)).toBe("PNG");
-      expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([800, 510]);
+      expect(file.toString("ascii", 8, 16)).toBe("WEBPVP8X");
+      expect([file.readUIntLE(24, 3) + 1, file.readUIntLE(27, 3) + 1]).toEqual([800, 800]);
       card.focus();
       expect(document.activeElement).toBe(card);
       fireEvent.error(image);

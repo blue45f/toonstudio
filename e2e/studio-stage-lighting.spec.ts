@@ -31,9 +31,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(sky).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
         await night.scrollIntoViewIfNeeded();
         await expect.poll(() => controls.locator("img").evaluateAll(images =>
-          images.filter(image => image instanceof HTMLImageElement && image.naturalWidth === 800 && image.naturalHeight === 510).length)).toBe(4);
+          images.filter(image => image instanceof HTMLImageElement && image.naturalWidth === 800 && image.naturalHeight === 800).length)).toBe(4);
+        if (mobile) {
+          const cards = controls.locator("button[data-testid^='bg3d-hdri-map-']");
+          await expect(cards).toHaveCount(4);
+          const rows = await cards.evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)));
+          expect(new Set(rows).size).toBe(1);
+        }
         await checkStagePanelEdges(assistant);
+        await controls.getByRole("group").evaluate(node => node.scrollIntoView({ block: "center" }));
         await checkStageAssistantLayout(page, info, "lighting-gallery");
+        await page.screenshot({ path: info.outputPath("lighting-gallery.png") });
         const start = await settledStageFrame(canvas, { timeout: PREPARE });
         const initial = await slider.inputValue();
         const hdr = page.waitForResponse(response =>

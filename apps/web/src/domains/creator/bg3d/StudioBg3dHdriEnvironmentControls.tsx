@@ -22,38 +22,33 @@ const ENVIRONMENTS = [null, ...STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS];
 
 type LightSwatch = StudioBg3dHdriEnvironmentAssetId | "procedural";
 
-// 원본(800×510)에서 전시 기획자의 윤곽을 따라 창가와 거리의 색을 비춰 본다.
-// 카드를 둘러볼 때는 조명 파일 세 개와 별도 WebGL 뷰어를 불러오지 않는다.
+// 캐릭터 편집기에 있는 루미의 정사각형 미리보기를 재사용한다.
+// 조명을 고르기 전에는 HDRI 세 장이나 추가 WebGL 뷰어를 불러오지 않는다.
 const PORTRAIT_OUTLINE = `polygon(
-  33.1% 61.8%, 35.6% 52.9%, 37.4% 47.3%, 38.4% 44.7%, 39.5% 43.5%, 45.1% 39.2%,
-  46% 36.9%, 46.8% 35.9%, 46.5% 33.5%, 45.6% 30.8%, 45.3% 29.8%, 44.9% 29.2%,
-  44.6% 26.7%, 44.9% 25.7%, 43.8% 26.1%, 44.3% 25.1%, 43.3% 24.9%, 42.6% 24.5%,
-  43.4% 24.3%, 43% 22.5%, 43.3% 21.2%, 44% 19.8%, 43.3% 19.6%, 44.4% 18.8%,
-  45.8% 16.7%, 46.9% 15.5%, 48.3% 14.7%, 47.8% 14.3%, 49.5% 14.7%, 50.8% 16.1%,
-  51.6% 15.5%, 52.5% 15.7%, 53.1% 16.1%, 54.4% 17.8%, 55% 19.8%, 55.4% 20.6%,
-  54.9% 21%, 55% 22.2%, 54.6% 24.1%, 54.1% 25.3%, 54.1% 27.3%, 53.6% 28.8%,
-  52.9% 29.8%, 52.5% 29.8%, 52.5% 34.9%, 53.8% 36.3%, 55.1% 38.8%, 61.8% 43.9%,
-  63.3% 45.7%, 64% 48.8%, 64.9% 52.9%, 66.3% 61.6%
+  5.5% 100%, 15.5% 79%, 18.8% 73%, 23.3% 67.8%, 25.7% 54%, 26.9% 43%, 27.5% 31%,
+  28.6% 23%, 30.7% 17.6%, 33.7% 13%, 37% 10%, 41.2% 7.6%, 45% 6%, 49.2% 6.2%,
+  51.6% 5.1%, 57% 5.9%, 62.4% 8.2%, 66.1% 11.6%, 69% 16%, 71.2% 21%, 72.8% 29%,
+  73.5% 42%, 74.8% 54%, 77.3% 67.8%, 80% 70.6%, 83.5% 76.5%, 94.8% 100%
 )`;
 const LIGHT_SWATCHES = {
   "procedural": {
     background: "linear-gradient(167deg, #6fbcfc, #9bd1ff 46%, #fff3ed 94%)",
-    filter: "saturate(.75) contrast(1.13)",
+    filter: "saturate(.94) contrast(1.03)",
     tint: "linear-gradient(178deg, #557fd96b, transparent 48%)",
   },
   "combination-room": {
     background: "linear-gradient(93deg, #958869, #e6d9c8 11%, #ddd8d4 17%, #f5f5fc 22%, #e6e9f0 32%, #babbc0 34%, #dbdce4 44%, #b3a994 76%, #9e8e61 85%, #cac09c)",
-    filter: "saturate(.78) contrast(1.12) brightness(.98)",
+    filter: "saturate(.90) contrast(1.05) brightness(.96)",
     tint: "linear-gradient(115deg,#fff3d67d,transparent 54%,#6b553466)",
   },
   "konigsallee": {
     background: "radial-gradient(circle at 17% 52%, #fff9e4 1%, #efbd7f 3%, transparent 6%),radial-gradient(circle at 79% 43%, #fe8686, transparent 4%),linear-gradient(9deg,#978a86,transparent 47%),linear-gradient(95deg,#29344b,#717890 18%,#252d42 23%,#b4bed9 52%,#afa8b2 67%,#474c5f 78%,#192132)",
-    filter: "saturate(.76) contrast(1.14)",
+    filter: "saturate(.81) contrast(1.08) brightness(.90)",
     tint: "linear-gradient(168deg,#6881ccac 12%,#576ac110 68%)",
   },
   "cobblestone-street-night": {
     background: "radial-gradient(circle at 28% 11%, #fffce7 3%, #ffda9e 5%, #5e3719 9%, transparent 20%),radial-gradient(circle at 9% 48%, #ffedbe 3%, #e6ad5e 5%, transparent 11%),linear-gradient(95deg, #472f13, #211309 32%, #131212 71%, #32506b 77%, #231409 85%)",
-    filter: "contrast(1.13) brightness(.91) saturate(.95)",
+    filter: "contrast(1.12) brightness(.81) saturate(1.12)",
     tint: "linear-gradient(120deg,#1f0a0566 16%,transparent 40%,#ffa851bc 62%)",
   },
 } satisfies Record<LightSwatch, { background: string; filter: string; tint: string }>;
@@ -63,20 +58,20 @@ function EnvironmentPortrait({ id }: { readonly id: LightSwatch }) {
   const { background, filter, tint } = LIGHT_SWATCHES[id];
   return (
     <span
-      className="relative flex aspect-[3/2] w-full items-center justify-center overflow-hidden rounded-md bg-raised"
+      className="relative flex aspect-square w-full md:aspect-[3/2] items-center justify-center overflow-hidden rounded-md bg-raised"
       style={failed ? undefined : { background }}
       aria-hidden
     >
       {failed ? <ImageOff size={18} className="text-fg-2" /> : (
         <span
-          className="absolute isolate"
-          style={{ width: "222.222%", left: "-60.556%", top: "-20.833%", clipPath: PORTRAIT_OUTLINE }}
+          className="absolute inset-x-0 top-0 isolate mx-auto w-full md:w-4/5"
+          style={{ clipPath: PORTRAIT_OUTLINE }}
         >
           <img
-            src="/assets/3d/toonstudio-props/workshop/gallery-runner.png"
+            src="/assets/3d/characters/thumbnails/manuscript-v1/sample-vrm.webp"
             alt=""
             width={800}
-            height={510}
+            height={800}
             draggable={false}
             loading="lazy"
             decoding="async"
@@ -157,7 +152,7 @@ export function StudioBg3dHdriEnvironmentControls({
         )}
       </p>
       <div
-        className="my-2 grid grid-cols-2 gap-2"
+        className="my-2 grid grid-cols-4 gap-1.5 md:grid-cols-2 md:gap-2"
         role="group"
         aria-labelledby={`${panelId}-hdri-env-title`}
       >
@@ -189,11 +184,11 @@ export function StudioBg3dHdriEnvironmentControls({
             >
               <EnvironmentPortrait id={id} />
               {selected && (
-                <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-fg text-panel" aria-hidden>
+                <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-fg text-panel md:right-2 md:top-2 md:size-5" aria-hidden>
                   <Check size={14} strokeWidth={3} />
                 </span>
               )}
-              <span className="max-w-full pb-0.5">
+              <span className="max-w-full pb-0.5 text-xs leading-snug">
                 {asset ? copy(asset.labelKo, asset.labelEn) : copy("장면 하늘", "Scene sky")}
               </span>
             </button>
@@ -259,16 +254,10 @@ export function StudioBg3dHdriEnvironmentControls({
           {copy("미리보기 출처", "Preview credits")}
         </summary>
         <p>{copy("조명 사진", "Lighting maps")} · Poly Haven (CC0)</p>
-        <p>{copy("인물", "Character")} · Gallery Curator © blue45f · VARCO 3D</p>
-        <p>{copy("미리보기는 인물의 구도와 색을 조정한 예시예요. 실제 빛은 장면에서 확인하세요.", "These color studies use a cropped, tinted portrait. Check the lighting in your scene.")}</p>
-        <div className="flex flex-wrap items-center gap-x-4">
-          <a href="/assets/3d/toonstudio-props/workshop/gallery-runner.json"
-            className="inline-flex min-h-11 items-center underline" target="_blank" rel="noopener noreferrer">
-            {copy("인물 제작 정보", "Character credits")}
-          </a>
-          <a href="https://creativecommons.org/licenses/by/4.0/"
-            className="inline-flex min-h-11 items-center underline" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
-        </div>
+        <p>{copy("인물", "Character")} · VRM1_Constraint_Twist_Sample © pixiv Inc.</p>
+        <p>{copy("루미의 얼굴에 조명 색을 입힌 예시예요. 실제 빛은 장면에서 확인하세요.", "These samples tint Lumi’s portrait. Check the lighting in your scene.")}</p>
+        <a href="https://vrm.dev/licenses/1.0/"
+          className="inline-flex min-h-11 items-center underline" target="_blank" rel="noopener noreferrer">VRM Public License 1.0</a>
       </details>
     </section>
   );
