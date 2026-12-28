@@ -226,9 +226,12 @@ test("실제 CI sparse pattern은 필수 배경 PNG 한 개를 포함하고 형�
   const block = workflow.match(/ {10}sparse-checkout: \|\r?\n((?: {12}.*\r?\n)+)/u)?.[1]; assert.ok(block);
   const patterns = block.split(/\r?\n/u).filter(Boolean).map((line) => line.slice(12)).join("\n") + "\n";
   const asset = "apps/web/public" + CREATOR_BACKGROUND_ASSET.path;
-  const included = [asset, "apps/web/src/keep.ts", "apps/web/public/brand/keep.webp", "package.json"];
+  const propsManifest = "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json";
+  const included = [asset, propsManifest, "apps/web/src/keep.ts", "apps/web/public/brand/keep.webp", "package.json"];
   const excluded = [asset.replace("background.png", "sibling.png"), asset.replace("jungle-temple", "another-scene"),
-    "apps/web/public/assets/studio/other/large.bin", "apps/web/public/assets/3d/large.glb", "apps/web/public/models/large.vrm",
+    "apps/web/public/assets/studio/other/large.bin", "apps/web/public/assets/3d/large.glb",
+    propsManifest.replace("manifest.json", "sibling.glb"), propsManifest.replace("manifest.json", "sibling.json"),
+    "apps/web/public/models/large.vrm",
     "artifacts/report.json", "docs/report.md", "tests/benchmarks/results/result.json"];
   const folder = mkdtempSync(join(tmpdir(), "creator-sparse-checkout-"));
   // 푸시 훅이 넘긴 작업 트리와 인덱스가 임시 저장소에 섞이지 않도록 한다.
