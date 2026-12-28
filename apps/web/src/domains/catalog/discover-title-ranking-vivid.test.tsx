@@ -27,6 +27,7 @@ const apiBoundary = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/platform/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/platform/api")>()),
   apiFetch: apiBoundary.fetch,
+  publicCatalogFetch: apiBoundary.fetch,
 }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useJsonLd: vi.fn() }));
 vi.mock("@/shared/fx", async (importOriginal) => ({

@@ -2,7 +2,8 @@
 //! 어쿠스틱 룸 도어/세션(7) PG17 직접 R/W 및 단일 인스턴스 `RealtimeHub` 바인딩 검증.
 //!
 //! - 공간 투표·월드 발행은 `pg17_space_poll_world`, 동의 기반 대화 4종은 `pg17_world_conversation`으로 위임한다.
-//! - 다중 인스턴스 모드(`STUDIO_LIVE_CLUSTER_ADAPTER != memory`)에서는 어댑터 RPC가 연결될 때까지 fail-closed `503`을 반환한다.
+//! - 다중 인스턴스 모드(`STUDIO_LIVE_CLUSTER_ADAPTER=postgres`)에서는 `pg_pubsub` 어댑터가 연결·준비된 경우에만
+//!   요청을 허용하며, 미연결·재연결·지연 상태에서는 fail-closed `503`을 반환한다.
 
 use std::collections::BTreeSet;
 
@@ -26,7 +27,7 @@ use crate::pg_rw::studio_project_graph::world_and_sessions::{
     self as pg_world, ChangeAcousticDoorInput,
 };
 use crate::pg_rw::{PgRwError, PgRwPool};
-use crate::realtime::sio::acoustic_binding::AcousticCoreBinding;
+use crate::realtime::sio::acoustic_binding::{AcousticBindingLookup, AcousticCoreBinding};
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 
@@ -125,6 +126,13 @@ pub(super) fn parse_positive_revision_str(
     Ok(s.to_string())
 }
 
+pub(super) fn ensure_multi_instance_ready(state: &CoreState) -> Result<(), ApiError> {
+    if state.config.studio_live_multi_instance && !state.realtime_hub.is_pg_pubsub_ready() {
+        return Err(acoustic_unavailable());
+    }
+    Ok(())
+}
+
 pub(super) fn verify_live_binding(
     state: &CoreState,
     work_id: &str,
@@ -133,19 +141,18 @@ pub(super) fn verify_live_binding(
     connection_id: &str,
     client_instance_id: &str,
 ) -> Result<AcousticCoreBinding, ApiError> {
-    if state.config.studio_live_multi_instance {
-        return Err(acoustic_unavailable());
+    ensure_multi_instance_ready(state)?;
+    match state.realtime_hub.lookup_acoustic_binding(
+        work_id,
+        user_id,
+        session_version,
+        connection_id,
+        client_instance_id,
+    ) {
+        AcousticBindingLookup::Found(binding) => Ok(binding),
+        AcousticBindingLookup::NotFound => Err(acoustic_err(503, "studio_acoustic_binding")),
+        AcousticBindingLookup::ClusterUnavailable => Err(acoustic_unavailable()),
     }
-    state
-        .realtime_hub
-        .verify_acoustic_binding(
-            work_id,
-            user_id,
-            session_version,
-            connection_id,
-            client_instance_id,
-        )
-        .ok_or_else(|| acoustic_err(503, "studio_acoustic_binding"))
 }
 
 fn finish_session_lease(
@@ -156,23 +163,27 @@ fn finish_session_lease(
     wid: &str,
     lease: AcousticSessionLeaseDto,
 ) -> Result<AcousticSessionLeaseDto, ApiError> {
-    let live = verify_live_binding(
+    let cur = match verify_live_binding(
         state,
         wid,
         &actor.id,
         sv,
         &lease.binding.connection_id,
         &lease.binding.client_instance_id,
-    );
-    let matches = live.is_ok_and(|cur| {
-        cur.connection_id == lease.binding.connection_id
-            && cur.client_instance_id == lease.binding.client_instance_id
-            && cur.joined_at == lease.binding.joined_at
-    });
-    if !matches {
-        if state.config.studio_live_multi_instance {
-            return Err(acoustic_unavailable());
+    ) {
+        Ok(b) => b,
+        Err(err) => {
+            if !state.config.studio_live_multi_instance {
+                let _ =
+                    pg_sessions::revoke_acoustic_session(pool, &actor.id, wid, &lease.session_epoch);
+            }
+            return Err(err);
         }
+    };
+    let matches = cur.connection_id == lease.binding.connection_id
+        && cur.client_instance_id == lease.binding.client_instance_id
+        && cur.joined_at == lease.binding.joined_at;
+    if !matches {
         let _ = pg_sessions::revoke_acoustic_session(pool, &actor.id, wid, &lease.session_epoch);
         return Err(acoustic_err(503, "studio_acoustic_binding"));
     }
@@ -342,7 +353,7 @@ fn change_acoustic_door(
         },
     )
     .map_err(map_acoustic_pg_err)?;
-    if !state.config.studio_live_multi_instance {
+    if !state.config.studio_live_multi_instance || state.realtime_hub.is_pg_pubsub_ready() {
         for raw in &res.invalidated_conversations {
             if raw.get("contract").and_then(Value::as_str) != Some("studio-acoustic-conversation-v1") {
                 continue;
@@ -441,9 +452,7 @@ fn read_open_intent(
     let idem_key = require_idempotency_key_no_store(req)?;
     let body = parse_json_object_no_store(req)?;
     let inp = parse_open(wid, &body).map_err(with_no_store_err)?;
-    if state.config.studio_live_multi_instance {
-        return Err(acoustic_unavailable());
-    }
+    ensure_multi_instance_ready(state)?;
     let receipt_key_hash =
         canonical_sha256(&json!({ "phase": "acoustic-session", "key": idem_key }));
     let world_pin = AcousticWorldPin {
@@ -493,9 +502,7 @@ fn read_acoustic_session(
         .and_then(Value::as_str)
         .filter(|s| is_uuid(s))
         .ok_or_else(|| with_no_store_err(ApiError::bad_request("sessionEpoch 오류")))?;
-    if state.config.studio_live_multi_instance {
-        return Err(acoustic_unavailable());
-    }
+    ensure_multi_instance_ready(state)?;
     let cur = pg_sessions::read_or_renew_acoustic_session(
         pool,
         &actor.id,
@@ -528,9 +535,7 @@ fn renew_acoustic_session(
         .ok_or_else(|| with_no_store_err(ApiError::bad_request("sessionEpoch 오류")))?;
     let expected_rev =
         parse_positive_revision_str(body.get("expectedLeaseRevision"), "expectedLeaseRevision")?;
-    if state.config.studio_live_multi_instance {
-        return Err(acoustic_unavailable());
-    }
+    ensure_multi_instance_ready(state)?;
     let prev = pg_sessions::read_or_renew_acoustic_session(
         pool,
         &actor.id,
@@ -541,19 +546,27 @@ fn renew_acoustic_session(
         None,
     )
     .map_err(map_acoustic_pg_err)?;
-    let live = verify_live_binding(
+    let cur = match verify_live_binding(
         state,
         wid,
         &actor.id,
         sv,
         &prev.binding.connection_id,
         &prev.binding.client_instance_id,
-    );
-    if !live.is_ok_and(|cur| {
-        cur.connection_id == prev.binding.connection_id
-            && cur.client_instance_id == prev.binding.client_instance_id
-            && cur.joined_at == prev.binding.joined_at
-    }) {
+    ) {
+        Ok(b) => b,
+        Err(err) => {
+            if !state.config.studio_live_multi_instance {
+                let _ =
+                    pg_sessions::revoke_acoustic_session(pool, &actor.id, wid, &prev.session_epoch);
+            }
+            return Err(err);
+        }
+    };
+    if cur.connection_id != prev.binding.connection_id
+        || cur.client_instance_id != prev.binding.client_instance_id
+        || cur.joined_at != prev.binding.joined_at
+    {
         let _ = pg_sessions::revoke_acoustic_session(pool, &actor.id, wid, &prev.session_epoch);
         return Err(acoustic_err(503, "studio_acoustic_binding"));
     }

@@ -28,6 +28,7 @@ const controls = vi.hoisted(() => ({
 vi.mock("@/platform/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/platform/api")>(),
   apiFetch: controls.apiFetch,
+  publicCatalogFetch: controls.apiFetch,
 }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => controls.session,

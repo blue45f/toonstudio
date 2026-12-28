@@ -11,6 +11,7 @@ import type { Title } from "@/shared/lib/types";
 const apiFetchMock = vi.fn();
 vi.mock("@/platform/api", () => ({
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
+  publicCatalogFetch: (...args: unknown[]) => apiFetchMock(...args),
 }));
 
 function makeTitle(id: string, title: string, author: string, genres: string[]): Title {

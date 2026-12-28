@@ -15,6 +15,7 @@ import { AuthMenuShell, AuthModalRequestHost } from "@/domains/auth/components/a
 import { AuthSessionProvider } from "@/domains/auth/components/session-provider";
 import {
   activeProjectIdFromLocation,
+  readActiveProjectContext,
   supportsActiveProjectBridge,
   writeActiveProjectContext,
 } from "@/domains/creator/studio-shell/active-project-context";
@@ -59,10 +60,44 @@ const AmbientExperienceHost = lazy(() => afterPublicFirstPaint(() => import("@/s
 const loadPwaShowcase = () => import("@/shared/pwa/PwaInstallShowcaseHost").then((m) => ({ default: m.PwaInstallShowcaseHost }));
 const PwaInstallShowcaseHost = lazy(() => afterPublicFirstPaint(loadPwaShowcase));
 const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/StudioPwaFileOpenNotice"));
-const PwaConnectionPulse = lazy(() => import("@/shared/pwa/PwaConnectionPulse").then((m) => ({ default: m.PwaConnectionPulse })));
+const PwaConnectionPulse = lazy(() => afterPublicFirstPaint(() => import("@/shared/pwa/PwaConnectionPulse").then((m) => ({ default: m.PwaConnectionPulse }))));
 const RouteEnterMotion = lazy(() => afterPublicFirstPaint(() => import("./RouteEnterMotion").then((m) => ({ default: m.RouteEnterMotion }))));
 const GlobalNoticeBudgetBridge = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/site-experience/GlobalNoticeBudgetBridge").then((m) => ({ default: m.GlobalNoticeBudgetBridge }))));
-const SiteConnectionNotice = lazy(() => import("@/shared/components/site-experience/SiteConnectionNotice").then((m) => ({ default: m.SiteConnectionNotice })));
+const SiteConnectionNotice = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/site-experience/SiteConnectionNotice").then((m) => ({ default: m.SiteConnectionNotice }))));
+
+const STUDIO_PROJECT_LIBRARY_STORAGE_KEY = "toonspectrum:studio-project-library:v1";
+const PROJECT_LIBRARY_EVENT = "toonspectrum:studio-project-library-updated";
+function hasActiveProjectBridgeHint(pathname: string, search: string): boolean {
+  if (activeProjectIdFromLocation(pathname, search)) return true;
+  if (typeof window === "undefined") return false;
+  try { return Boolean(readActiveProjectContext(window.sessionStorage) || (window.localStorage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY)?.length ?? 0) > 2); }
+  catch { return false; }
+}
+function DeferredStoreSync() {
+  const authenticated = useSession().status === "authenticated";
+  const [paintReady, setPaintReady] = useState(false);
+  useEffect(() => {
+    if (authenticated || paintReady) return;
+    let alive = true;
+    void afterPublicFirstPaint(() => Promise.resolve()).then(() => { if (alive) setPaintReady(true); });
+    return () => { alive = false; };
+  }, [authenticated, paintReady]);
+  if (!authenticated && !paintReady) return null;
+  return <Suspense fallback={null}><StoreSync /></Suspense>;
+}
+function DeferredActiveProjectContextBridge({ pathname, search }: { readonly pathname: string; readonly search: string }) {
+  const authenticated = useSession().status === "authenticated";
+  const [on, setOn] = useState(() => hasActiveProjectBridgeHint(pathname, search));
+  useEffect(() => {
+    if (on) return;
+    const sync = () => { if (authenticated || hasActiveProjectBridgeHint(pathname, search)) setOn(true); };
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener(PROJECT_LIBRARY_EVENT, sync);
+    return () => { window.removeEventListener("storage", sync); window.removeEventListener(PROJECT_LIBRARY_EVENT, sync); };
+  }, [on, authenticated, pathname, search]);
+  return on ? <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense> : null;
+}
 
 const PWA_SHOWCASE_EVENT = "toonstudio:open-install-showcase";
 function DeferredStudioPwaInstallShowcase({ studioEditor }: { readonly studioEditor: boolean }) {
@@ -399,7 +434,7 @@ export function AppShell({
         <ServiceCapabilityRuntime />
       </Suspense>
       <DeferredTooltipLayer studioEditor={studioEditor} />
-      <Suspense fallback={null}><StoreSync /></Suspense>
+      <DeferredStoreSync />
       <Suspense fallback={null}><GuestMigrationBridge /></Suspense>
       <AccountNudgeHost />
       <AuthModalRequestHost />
@@ -458,7 +493,7 @@ export function AppShell({
         >
           <div ref={registerShellNoticeSlot} className="site-notice-slot" />
           {publicCreativeRoute && supportsActiveProjectBridge(pathname) ? (
-            <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense>
+            <DeferredActiveProjectContextBridge pathname={pathname} search={search} />
           ) : null}
           <WorkspaceAccountContext.Provider value={accountSlot}>
             {activeCampus || activeTaskRoute ? (

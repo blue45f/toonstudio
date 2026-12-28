@@ -1,5 +1,5 @@
 import { restStatusText } from "../rest-status-i18n";
-import { apiFetch } from "@/platform/api";
+import { apiFetch, publicCatalogFetch } from "@/platform/api";
 import { Swords, ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
@@ -127,13 +127,11 @@ export function CompareView({
       const ids = [initialA, initialB].filter(Boolean).join(",");
       const [exact, popular] = await Promise.all([
         ids
-          ? apiFetch(`/api/titles?ids=${encodeURIComponent(ids)}`, {
-              cache: "no-store",
+          ? publicCatalogFetch(`/api/titles?ids=${encodeURIComponent(ids)}`, {
               signal: controller.signal,
             }).then((res) => (res.ok ? res.json() : { items: [] }))
           : Promise.resolve({ items: [] }),
-        apiFetch("/api/titles?sort=popular&limit=8", {
-          cache: "no-store",
+        publicCatalogFetch("/api/titles?sort=popular&limit=8", {
           signal: controller.signal,
         }).then((res) => (res.ok ? res.json() : { items: [] })),
       ]);

@@ -409,7 +409,7 @@ pub(crate) fn release_connection_locks_locked(
             "revision": lock.revision.to_string(),
         });
         let ev = SioPacket::event(nsp, None, STUDIO_LIVE_LOCK_UPDATE_EVENT, vec![update]);
-        RealtimeHub::queue_room_except(guard, members, None, ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key_for_work(work_id), members, None, ev, outgoing);
     }
 }
 
@@ -536,7 +536,7 @@ fn handle_lock_request_locked(
             });
             let members = room_members(guard, &room_key);
             let ev = SioPacket::event(&nsp, None, STUDIO_LIVE_LOCK_UPDATE_EVENT, vec![update]);
-            RealtimeHub::queue_room_except(guard, &members, None, ev, outgoing);
+            RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, ev, outgoing);
             json!({
                 "ok": true,
                 "data": {
@@ -644,7 +644,7 @@ fn handle_lock_release_locked(
         });
         let members = room_members(guard, &room_key);
         let ev = SioPacket::event(&nsp, None, STUDIO_LIVE_LOCK_UPDATE_EVENT, vec![update]);
-        RealtimeHub::queue_room_except(guard, &members, None, ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, ev, outgoing);
         data.insert("revision".into(), json!(rev));
     }
     json!({ "ok": true, "data": Value::Object(data) })

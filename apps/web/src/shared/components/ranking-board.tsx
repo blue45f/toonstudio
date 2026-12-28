@@ -1,6 +1,6 @@
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { restStatusText } from "../rest-status-i18n";
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import {
   AlertCircle,
   BookOpen,
@@ -231,8 +231,8 @@ export function RankingBoard({
       }
 
       try {
-        const res = await apiFetch(`/api/ranking?${url.toString()}`, {
-          cache: "no-store",
+        const res = await publicCatalogFetch(`/api/ranking?${url.toString()}`, {
+          ...(shouldForce ? { cache: "no-store" } : {}),
           signal: controller.signal,
         });
         if (!res.ok) throw new Error(restStatusText("rest.status.ranking.apiFailed", "랭킹 API 응답을 받지 못했어요."));

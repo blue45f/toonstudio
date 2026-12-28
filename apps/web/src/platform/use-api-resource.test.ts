@@ -19,7 +19,7 @@ describe("useApiResource fetch 계약", () => {
     vi.restoreAllMocks();
   });
 
-  it("200 응답을 JSON 으로 파싱하고 no-store 로 요청한다", async () => {
+  it("공개 카탈로그 200 응답은 credentials: omit과 cache: default로 요청한다", async () => {
     const payload = { hello: "world" };
     const mockFetch = vi.fn(
       async (_input: RequestInfo | URL, _init?: RequestInit) =>
@@ -31,7 +31,26 @@ describe("useApiResource fetch 계약", () => {
 
     expect(data).toEqual(payload);
     const request = mockFetch.mock.calls[0]![0] as unknown as Request;
-    expect(request.cache).toBe("no-store");
+    expect(request.cache).toBe("default");
+    expect(request.credentials).toBe("omit");
+  });
+
+  it("작품 상세와 댓글·커뮤니티 경로는 credentials: include와 cache: no-store를 유지한다", async () => {
+    const mockFetch = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    await fetchApiResource("/api/titles/fog-signal", "실패");
+    await fetchApiResource("/api/titles/123/reviews", "실패");
+    await fetchApiResource("/api/community/posts/1/replies", "실패");
+
+    for (const call of mockFetch.mock.calls) {
+      const request = call[0] as unknown as Request;
+      expect(request.cache).toBe("no-store");
+      expect(request.credentials).toBe("include");
+    }
   });
 
   it("loads public news snapshots from the web origin without an API prefix", async () => {

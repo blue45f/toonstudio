@@ -1,9 +1,34 @@
 import { isHTTPError } from "ky";
 import { useEffect, useState } from "react";
 
-import { api, httpStatus, READ_RETRY, toAppApiError } from "@/platform/api";
+import { api, httpStatus, publicCatalog, READ_RETRY, toAppApiError } from "@/platform/api";
 import type { ApiReadRetryOptions, AppApiError } from "@/platform/api";
 import { isAbortError } from "@/platform/api-error";
+
+// Rust Core API가 쿠키·세션·개인화 없이 public, s-maxage 헤더로 응답하는 비개인화 읽기 경로만 허용한다.
+// 작품 상세(/api/titles/:slug)와 리뷰·커뮤니티 경로는 viewer_id에 의존하므로 여기 넣지 않는다.
+const PUBLIC_CATALOG_EXACT_PATHS = new Set([
+  "/api/home",
+  "/api/explore",
+  "/api/tags",
+  "/api/authors",
+  "/api/calendar",
+  "/api/insights",
+  "/api/ranking",
+  "/api/titles",
+  "/api/search",
+  "/api/fortune/characters",
+]);
+
+function isPublicCatalogReadPath(url: string): boolean {
+  const pathname = url.split(/[?#]/u, 1)[0] ?? "";
+  if (PUBLIC_CATALOG_EXACT_PATHS.has(pathname)) return true;
+  if (pathname.startsWith("/api/authors/")) {
+    const rest = pathname.slice("/api/authors/".length);
+    return rest.length > 0 && !rest.includes("/");
+  }
+  return false;
+}
 
 // 404 를 흐름 제어(notFound)로 다루기 위한 센티넬 에러. 일반 에러와 구분한다.
 export class NotFoundError extends Error {
@@ -106,7 +131,8 @@ export async function fetchApiResource<T>(
 ): Promise<T> {
   if (!url.startsWith("/data/")) {
     try {
-      return await api.get<T>(url, { signal, errorMessage, retry: RESOURCE_READ_RETRY });
+      const read = isPublicCatalogReadPath(url) ? publicCatalog.get : api.get;
+      return await read<T>(url, { signal, errorMessage, retry: RESOURCE_READ_RETRY });
     } catch (error) {
       if (httpStatus(error) === 404) throw new NotFoundError();
       throw error;
