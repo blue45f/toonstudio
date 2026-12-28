@@ -6,9 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearStudioPaperSurfacePreviewCache,
   getStudioPaperSurfacePreviewTile,
+  paintStudioPaperSubstrateTileCanvas,
   studioPaperSurfacePreviewCacheStats,
   studioPaperSurfacePreviewOpacity,
 } from "./studio-paper-surface-preview";
+import {
+  createPaperHeightField,
+  STUDIO_PAPER_HEIGHT_CONTRAST_SHAPED_V2,
+} from "./studio-paper-texture";
 
 let latestPixels: Uint8ClampedArray | null = null;
 
@@ -108,5 +113,61 @@ describe("studio paper surface preview", () => {
       levels.add(latestPixels![index]!);
     }
     expect([...levels]).toEqual([255]);
+  });
+
+  it("matches the reference wrapped preview and substrate halo indexing bit-for-bit", () => {
+    const size = 32;
+    const field = createPaperHeightField({
+      kind: "cold-press",
+      seed: 41,
+      width: size,
+      height: size,
+      contrast: STUDIO_PAPER_HEIGHT_CONTRAST_SHAPED_V2,
+    });
+    getStudioPaperSurfacePreviewTile(
+      { kind: "cold-press", seed: 41 },
+      { size, grainStrength: 0.52, tintHex: "#f4efe6", grainOpacity: 0.85 },
+    );
+    const sample = (x: number, y: number): number => field.values[((y + size) % size) * size + ((x + size) % size)]!;
+    const expected = new Uint8ClampedArray(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const h = sample(x, y);
+        const left = sample(x - 1, y);
+        const right = sample(x + 1, y);
+        const up = sample(x, y - 1);
+        const down = sample(x, y + 1);
+        const relief = Math.min(1, Math.max(-1, (h - 0.5) * 4.4));
+        const slope = Math.min(1, Math.max(-1, ((left - right) * 0.72 + (up - down) * 0.48) * 8));
+        const curvature = Math.min(1, Math.max(-1, (h * 4 - left - right - up - down) * 10));
+        const tooth = Math.min(1, Math.max(-1, relief * 0.5 + slope * 0.35 + curvature * 0.15));
+        const lit = 1 + tooth * 0.52 * 0.85 * 0.72;
+        const o = (y * size + x) * 4;
+        expected[o] = Math.round(Math.min(255, Math.max(0, 0xf4 * lit)));
+        expected[o + 1] = Math.round(Math.min(255, Math.max(0, 0xef * lit)));
+        expected[o + 2] = Math.round(Math.min(255, Math.max(0, 0xe6 * lit)));
+        expected[o + 3] = 255;
+      }
+    }
+    expect(Array.from(latestPixels!)).toEqual(Array.from(expected));
+
+    const halo = 2;
+    const fieldWidth = size + halo * 2;
+    const signed = new Float32Array(fieldWidth * fieldWidth);
+    for (let i = 0; i < signed.length; i++) signed[i] = ((i * 19) % 200) / 100 - 1;
+    paintStudioPaperSubstrateTileCanvas(signed, size, { halo, relief: "flat", grainStrength: 0.6, tintHex: "#e0d0c0", grainOpacity: 0.9 });
+    const expectedSub = new Uint8ClampedArray(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const relief = Math.min(1, Math.max(-1, signed[(y + halo) * fieldWidth + (x + halo)]!));
+        const lit = 1 + Math.min(1, Math.max(-1, relief)) * 0.6 * 0.9;
+        const o = (y * size + x) * 4;
+        expectedSub[o] = Math.round(Math.min(255, Math.max(0, 0xe0 * lit)));
+        expectedSub[o + 1] = Math.round(Math.min(255, Math.max(0, 0xd0 * lit)));
+        expectedSub[o + 2] = Math.round(Math.min(255, Math.max(0, 0xc0 * lit)));
+        expectedSub[o + 3] = 255;
+      }
+    }
+    expect(Array.from(latestPixels!)).toEqual(Array.from(expectedSub));
   });
 });

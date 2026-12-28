@@ -1165,13 +1165,9 @@ export class StudioLivingInkWebGpuPureRuntime {
         "Living Ink WGSL runtime resolved an empty display frame; refusing to present a blank canvas.",
       );
     }
-    const rgba = new Uint8ClampedArray(pixels.byteLength);
-    rgba.set(pixels);
-    this.presentation.putImageData(
-      new ImageData(rgba, this.config.displayWidth, this.config.displayHeight),
-      0,
-      0,
-    );
+    const rgba = pixels.buffer instanceof ArrayBuffer && pixels.byteOffset === 0 && pixels.byteLength === pixels.buffer.byteLength
+      ? new Uint8ClampedArray(pixels.buffer) : new Uint8ClampedArray(pixels);
+    this.presentation.putImageData(new ImageData(rgba, this.config.displayWidth, this.config.displayHeight), 0, 0);
     return this.canvas.transferToImageBitmap();
   }
 
@@ -1199,24 +1195,24 @@ export class StudioLivingInkWebGpuPureRuntime {
     const encoder = this.device.createCommandEncoder();
     encoder.copyBufferToBuffer(this.display, 0, staging, 0, bytes);
     this.device.queue.submit([encoder.finish()]);
-    let f32: Float32Array;
+    let out: Uint8Array;
+    let mapped = false;
     try {
       await staging.mapAsync(GPUMapMode.READ);
+      mapped = true;
       this.assertActive();
-      f32 = new Float32Array(staging.getMappedRange().slice(0));
-      staging.unmap();
+      const f32 = new Float32Array(staging.getMappedRange());
+      out = new Uint8Array(this.displayCellCount() * 4);
+      // Straight 1:1 quantisation; keep alpha as wash coverage so untouched pixels stay transparent.
+      for (let index = 0; index < out.length; index += 4) {
+        out[index] = Math.round(clamp01(f32[index] ?? 0) * 255);
+        out[index + 1] = Math.round(clamp01(f32[index + 1] ?? 0) * 255);
+        out[index + 2] = Math.round(clamp01(f32[index + 2] ?? 0) * 255);
+        out[index + 3] = Math.round(clamp01(f32[index + 3] ?? 0) * 255);
+      }
     } finally {
+      if (mapped) { try { staging.unmap(); } catch { /* ignore */ } }
       try { staging.destroy(); } catch { /* ignore */ }
-    }
-    const out = new Uint8Array(this.displayCellCount() * 4);
-    // The resolve already ran on the display grid, so this is a straight 1:1 quantisation.
-    for (let index = 0; index < out.length; index += 4) {
-      out[index] = Math.round(clamp01(f32[index] ?? 0) * 255);
-      out[index + 1] = Math.round(clamp01(f32[index + 1] ?? 0) * 255);
-      out[index + 2] = Math.round(clamp01(f32[index + 2] ?? 0) * 255);
-      // Wash coverage, not a constant: an untouched page has to stay transparent so the committed
-      // page-sized layer cannot repaint the document background.
-      out[index + 3] = Math.round(clamp01(f32[index + 3] ?? 0) * 255);
     }
     return out;
   }

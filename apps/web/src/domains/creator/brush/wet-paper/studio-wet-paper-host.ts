@@ -257,8 +257,20 @@ function createRasterCanvas(raster: StudioWetPaperRaster): CanvasImageSource | n
   canvas.height = raster.height;
   const context = canvas.getContext("2d");
   if (!context || typeof context.createImageData !== "function") return null;
-  const image = context.createImageData(raster.width, raster.height);
-  image.data.set(raster.rgba);
+  const rgba = raster.rgba;
+  let image: ImageData;
+  if (
+    typeof ImageData === "function"
+    && rgba.buffer instanceof ArrayBuffer
+    && rgba.byteOffset === 0
+    && rgba.byteLength === rgba.buffer.byteLength
+    && rgba.byteLength === raster.width * raster.height * 4
+  ) {
+    image = new ImageData(rgba as Uint8ClampedArray<ArrayBuffer>, raster.width, raster.height);
+  } else {
+    image = context.createImageData(raster.width, raster.height);
+    image.data.set(rgba);
+  }
   context.putImageData(image, 0, 0);
   return canvas;
 }

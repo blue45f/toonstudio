@@ -5,6 +5,17 @@ import { validateNativeBrushClipEdges, validateNativeBrushOutputPixels } from ".
 
 import type { NativeBrushDocumentClipEdges, NativeBrushProbeFrame, NativeBrushSurface } from "./studio-native-brush-probe-contract";
 
+function toImageDataPixels(pixels: Uint8Array): Uint8ClampedArray<ArrayBuffer> {
+  if (
+    pixels.buffer instanceof ArrayBuffer
+    && pixels.byteOffset === 0
+    && pixels.byteLength === pixels.buffer.byteLength
+  ) {
+    return new Uint8ClampedArray(pixels.buffer);
+  }
+  return new Uint8ClampedArray(pixels);
+}
+
 export async function encodeNativeBrushDocumentFrame(
   frame: NativeBrushProbeFrame | null,
   surface: NativeBrushSurface,
@@ -28,7 +39,7 @@ export async function encodeNativeBrushDocumentFrame(
     if (frame?.kind === "bitmap") {
       context.drawImage(frame.bitmap, 0, 0);
     } else if (frame?.kind === "pixels") {
-      context.putImageData(new ImageData(new Uint8ClampedArray(frame.pixels), frame.width, frame.height), frame.x, frame.y);
+      context.putImageData(new ImageData(toImageDataPixels(frame.pixels), frame.width, frame.height), frame.x, frame.y);
     }
     if (frame.kind === "bitmap") {
       // GPU output needs one settled validation read. Native packed pixels need none.

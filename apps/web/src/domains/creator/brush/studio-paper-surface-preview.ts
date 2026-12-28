@@ -134,28 +134,30 @@ export function getStudioPaperSurfacePreviewTile(
   // directional slope/curvature makes fibres and tooth catch a virtual raking light while keeping
   // the tile seamless (all neighbour reads wrap at the boundary). Shaped-v2 preserves each paper's
   // declared amplitude, so smooth sheets stay restrained and rough sheets remain materially rough.
-  const sample = (x: number, y: number): number => {
-    const xx = (x + size) % size;
-    const yy = (y + size) % size;
-    return field.values[yy * size + xx]!;
-  };
+  const values = field.values;
+  let o = 0;
   for (let y = 0; y < size; y++) {
+    const row = y * size;
+    const upRow = (y === 0 ? size - 1 : y - 1) * size;
+    const downRow = (y === size - 1 ? 0 : y + 1) * size;
     for (let x = 0; x < size; x++) {
-      const h = sample(x, y);
-      const left = sample(x - 1, y);
-      const right = sample(x + 1, y);
-      const up = sample(x, y - 1);
-      const down = sample(x, y + 1);
+      const leftX = x === 0 ? size - 1 : x - 1;
+      const rightX = x === size - 1 ? 0 : x + 1;
+      const h = values[row + x]!;
+      const left = values[row + leftX]!;
+      const right = values[row + rightX]!;
+      const up = values[upRow + x]!;
+      const down = values[downRow + x]!;
       const relief = Math.min(1, Math.max(-1, (h - 0.5) * 4.4));
       const slope = Math.min(1, Math.max(-1, ((left - right) * 0.72 + (up - down) * 0.48) * 8));
       const curvature = Math.min(1, Math.max(-1, (h * 4 - left - right - up - down) * 10));
       const tooth = Math.min(1, Math.max(-1, relief * 0.5 + slope * 0.35 + curvature * 0.15));
       const lit = 1 + tooth * grainStrength * grainOpacity * 0.72;
-      const o = (y * size + x) * 4;
       data[o] = Math.round(Math.min(255, Math.max(0, r * lit)));
       data[o + 1] = Math.round(Math.min(255, Math.max(0, g * lit)));
       data[o + 2] = Math.round(Math.min(255, Math.max(0, b * lit)));
       data[o + 3] = 255;
+      o += 4;
     }
   }
   ctx.putImageData(image, 0, 0);
@@ -230,19 +232,20 @@ export function paintStudioPaperSubstrateTileCanvas(
     : null;
   const image = ctx.createImageData(size, size);
   const data = image.data;
+  let o = 0;
   for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const source = (y + halo) * fieldWidth + (x + halo);
+    let source = (y + halo) * fieldWidth + halo;
+    for (let x = 0; x < size; x++, source++) {
       const relief = Math.min(1, Math.max(-1, heightField[source]!));
       const base = shading
         ? (shading[source]! - 1) * 1.5 + relief * 0.38
         : relief;
       const lit = 1 + Math.min(1, Math.max(-1, base)) * grainStrength * grainOpacity;
-      const o = (y * size + x) * 4;
       data[o] = Math.round(Math.min(255, Math.max(0, r * lit)));
       data[o + 1] = Math.round(Math.min(255, Math.max(0, g * lit)));
       data[o + 2] = Math.round(Math.min(255, Math.max(0, b * lit)));
       data[o + 3] = 255;
+      o += 4;
     }
   }
   ctx.putImageData(image, 0, 0);

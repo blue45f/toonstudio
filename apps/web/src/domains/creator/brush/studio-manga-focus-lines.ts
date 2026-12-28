@@ -46,28 +46,35 @@ export function generateStudioMangaLinesPathData(
 
   if (settings.kind === "radial-focus" || settings.kind === "burst-flash") {
     // Both are radial, but burst-flash is generally sharper and can be tweaked
+    const angleStep = (Math.PI * 2) / numLines;
+    const angleJitterScale = settings.irregularity * angleStep;
+    const variationScale = settings.kind === "radial-focus" ? 0.5 : 0.8;
+    const rSpan = rOuter - rInner;
     for (let i = 0; i < numLines; i++) {
-      const angleOffset = rand() * settings.irregularity * ((Math.PI * 2) / numLines);
+      const angleOffset = rand() * angleJitterScale;
       const angle = (i / numLines) * Math.PI * 2 + angleOffset;
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
 
       const lengthVariation = rand() * settings.irregularity;
-      const variationScale = settings.kind === "radial-focus" ? 0.5 : 0.8;
-      const startR = rInner + lengthVariation * (rOuter - rInner) * variationScale;
+      const startR = rInner + lengthVariation * rSpan * variationScale;
       const endR = rOuter;
 
-      const startX = cx + Math.cos(angle) * startR;
-      const startY = cy + Math.sin(angle) * startR;
-      const endX = cx + Math.cos(angle) * endR;
-      const endY = cy + Math.sin(angle) * endR;
+      const startX = cx + cosA * startR;
+      const startY = cy + sinA * startR;
+      const endX = cx + cosA * endR;
+      const endY = cy + sinA * endR;
 
       // We want wedges (tapered lines)
       // Base of the wedge at endR (outer edge), point at startR (inner edge)
       const wedgeBaseWidth = settings.lineWidth * (1 + rand() * settings.irregularity);
       const perpAngle = angle + Math.PI / 2;
-      const p1X = endX + (Math.cos(perpAngle) * wedgeBaseWidth) / 2;
-      const p1Y = endY + (Math.sin(perpAngle) * wedgeBaseWidth) / 2;
-      const p2X = endX - (Math.cos(perpAngle) * wedgeBaseWidth) / 2;
-      const p2Y = endY - (Math.sin(perpAngle) * wedgeBaseWidth) / 2;
+      const halfPerpX = (Math.cos(perpAngle) * wedgeBaseWidth) / 2;
+      const halfPerpY = (Math.sin(perpAngle) * wedgeBaseWidth) / 2;
+      const p1X = endX + halfPerpX;
+      const p1Y = endY + halfPerpY;
+      const p2X = endX - halfPerpX;
+      const p2Y = endY - halfPerpY;
 
       path += `M ${startX.toFixed(2)},${startY.toFixed(2)} L ${p1X.toFixed(2)},${p1Y.toFixed(2)} L ${p2X.toFixed(
         2
@@ -76,6 +83,10 @@ export function generateStudioMangaLinesPathData(
   } else if (settings.kind === "parallel-speed") {
     const angle = settings.angle;
     const perpAngle = angle + Math.PI / 2;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const cosP = Math.cos(perpAngle);
+    const sinP = Math.sin(perpAngle);
 
     const diag = Math.sqrt(width * width + height * height);
     const centerWidth = width / 2;
@@ -90,18 +101,21 @@ export function generateStudioMangaLinesPathData(
       const length = diag * (0.5 + rand() * 0.5);
       const parallelEnd = parallelStart + length;
 
-      const sx = centerWidth + Math.cos(perpAngle) * perpPos + Math.cos(angle) * parallelStart;
-      const sy = centerHeight + Math.sin(perpAngle) * perpPos + Math.sin(angle) * parallelStart;
+      const perpX = centerWidth + cosP * perpPos;
+      const perpY = centerHeight + sinP * perpPos;
+      const sx = perpX + cosA * parallelStart;
+      const sy = perpY + sinA * parallelStart;
 
-      const ex = centerWidth + Math.cos(perpAngle) * perpPos + Math.cos(angle) * parallelEnd;
-      const ey = centerHeight + Math.sin(perpAngle) * perpPos + Math.sin(angle) * parallelEnd;
+      const ex = perpX + cosA * parallelEnd;
+      const ey = perpY + sinA * parallelEnd;
 
       const wedgeBaseWidth = settings.lineWidth * (1 + rand() * settings.irregularity);
-      
-      const p1X = sx + (Math.cos(perpAngle) * wedgeBaseWidth) / 2;
-      const p1Y = sy + (Math.sin(perpAngle) * wedgeBaseWidth) / 2;
-      const p2X = sx - (Math.cos(perpAngle) * wedgeBaseWidth) / 2;
-      const p2Y = sy - (Math.sin(perpAngle) * wedgeBaseWidth) / 2;
+      const halfPerpX = (cosP * wedgeBaseWidth) / 2;
+      const halfPerpY = (sinP * wedgeBaseWidth) / 2;
+      const p1X = sx + halfPerpX;
+      const p1Y = sy + halfPerpY;
+      const p2X = sx - halfPerpX;
+      const p2Y = sy - halfPerpY;
 
       // Point at the end (ex, ey), base at the start (sx, sy)
       path += `M ${ex.toFixed(2)},${ey.toFixed(2)} L ${p1X.toFixed(2)},${p1Y.toFixed(2)} L ${p2X.toFixed(

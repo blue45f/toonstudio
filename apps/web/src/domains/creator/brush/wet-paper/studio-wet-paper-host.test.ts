@@ -315,4 +315,46 @@ describe("wet-paper settled bake host (time-sliced, cached)", () => {
     expect(peekStudioWetPaperBakeResult(DABS, { ...settingsFor(), wetPaperEnvironment: NEUTRAL_ENVIRONMENT })).toBe(neutralResult);
     expect(peekStudioWetPaperBakeResult(DABS, tiltedSettings)).toBe(tiltedResult);
   });
+
+  it("uploads full ArrayBuffer rasters zero-copy when ImageData exists and safely copies subarrays", async () => {
+    class FakeImageData {
+      constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {}
+    }
+    const canvases = installFakeDocument();
+    vi.stubGlobal("ImageData", FakeImageData);
+    try {
+      const settings = normalizeStudioWetPaperBakeSettings({ seed: 11, phase: "settled", programId: "curtis-granulating-wash" });
+      if (!settings) throw new Error("settings");
+      const result = solveStudioWetPaperBakeUncached(DABS, settings);
+      const { createStudioWetPaperCanvasBake } = await import("./studio-wet-paper-host");
+      const fullRgba = new Uint8ClampedArray(2 * 2 * 4);
+      fullRgba[3] = 222;
+      createStudioWetPaperCanvasBake({
+        width: 2,
+        height: 2,
+        originXPx: 0,
+        originYPx: 0,
+        pixelPx: 1,
+        rgba: fullRgba,
+      } as Parameters<typeof createStudioWetPaperCanvasBake>[0]);
+      expect(canvases[0]!.pixels!.buffer).toBe(fullRgba.buffer);
+
+      const backing = new Uint8ClampedArray(fullRgba.length + 16);
+      const subRgba = backing.subarray(4, 4 + fullRgba.length);
+      subRgba[3] = 111;
+      createStudioWetPaperCanvasBake({
+        width: 2,
+        height: 2,
+        originXPx: 0,
+        originYPx: 0,
+        pixelPx: 1,
+        rgba: subRgba,
+      } as Parameters<typeof createStudioWetPaperCanvasBake>[0]);
+      expect(canvases[1]!.pixels!.buffer).not.toBe(backing.buffer);
+      expect(canvases[1]!.pixels![3]).toBe(111);
+      expect(result).toBeDefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

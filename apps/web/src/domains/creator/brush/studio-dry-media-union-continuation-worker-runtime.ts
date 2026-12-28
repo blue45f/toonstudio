@@ -1309,49 +1309,43 @@ export class StudioDryMediaUnionContinuationWorkerRuntime {
       readback.byteLength,
     );
     try {
+      const tileSize = STUDIO_DRY_MEDIA_UNION_CONTINUATION_TILE_SIZE;
+      const le32 = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+      const readback32 = le32 && (readback.byteOffset & 3) === 0 && (readback.byteLength & 3) === 0 ? new Uint32Array(readback.buffer, readback.byteOffset, readback.byteLength >>> 2) : null;
       for (const task of tasks) {
         for (let y = 0; y < task.height; y += 1) {
-          const globalY = task.globalY + y;
-          const tileY = Math.floor(
-            globalY / STUDIO_DRY_MEDIA_UNION_CONTINUATION_TILE_SIZE,
-          );
-          const destinationY = globalY
-            - tileY * STUDIO_DRY_MEDIA_UNION_CONTINUATION_TILE_SIZE;
-          let x = 0;
-          while (x < task.width) {
-            const globalX = task.globalX + x;
-            const tileX = Math.floor(
-              globalX / STUDIO_DRY_MEDIA_UNION_CONTINUATION_TILE_SIZE,
-            );
+          const globalY = task.globalY + y, tileY = Math.floor(globalY / tileSize), destinationY = globalY - tileY * tileSize;
+          const sourceRowBase = (task.atlasY + y) * usedWidth + task.atlasX;
+          for (let x = 0; x < task.width; ) {
+            const globalX = task.globalX + x, tileX = Math.floor(globalX / tileSize);
             const tile = active.tiles.get(tileKey(tileX, tileY));
             if (!tile) throw new Error("studio-dry-media-union-resident-tile-missing");
-            const destinationX = globalX
-              - tileX * STUDIO_DRY_MEDIA_UNION_CONTINUATION_TILE_SIZE;
-            const runLength = Math.min(task.width - x, tile.width - destinationX);
-            let changed = false;
-            for (let runX = 0; runX < runLength; runX += 1) {
-              const sourceOffset = (
-                (task.atlasY + y) * usedWidth + task.atlasX + x + runX
-              ) * 4;
-              const destinationOffset = (
-                destinationY * tile.width + destinationX + runX
-              ) * 4;
-              if (readback[sourceOffset + 3]!
-                <= tile.lease.rgba[destinationOffset + 3]!) continue;
-              tile.lease.rgba[destinationOffset] = readback[sourceOffset]!;
-              tile.lease.rgba[destinationOffset + 1] = readback[sourceOffset + 1]!;
-              tile.lease.rgba[destinationOffset + 2] = readback[sourceOffset + 2]!;
-              tile.lease.rgba[destinationOffset + 3] = readback[sourceOffset + 3]!;
-              const changedX = destinationX + runX;
-              tile.frameMinimumX = Math.min(tile.frameMinimumX, changedX);
-              tile.frameMinimumY = Math.min(tile.frameMinimumY, destinationY);
-              tile.frameMaximumX = Math.max(tile.frameMaximumX, changedX + 1);
-              tile.frameMaximumY = Math.max(tile.frameMaximumY, destinationY + 1);
-              changed = true;
+            const destinationX = globalX - tileX * tileSize, runLength = Math.min(task.width - x, tile.width - destinationX);
+            const tileRgba = tile.lease.rgba;
+            let minX = tile.frameMinimumX, maxX = tile.frameMaximumX, changed = false;
+            if (readback32 && (tileRgba.byteOffset & 3) === 0 && (tileRgba.byteLength & 3) === 0) {
+              const dst32 = new Uint32Array(tileRgba.buffer, tileRgba.byteOffset, tileRgba.byteLength >>> 2);
+              for (let runX = 0, sIdx = sourceRowBase + x, dIdx = destinationY * tile.width + destinationX; runX < runLength; runX += 1, sIdx += 1, dIdx += 1) {
+                const sv = readback32[sIdx]!;
+                if ((sv >>> 24) <= (dst32[dIdx]! >>> 24)) continue;
+                dst32[dIdx] = sv;
+                const cx = destinationX + runX; if (cx < minX) minX = cx; if (cx + 1 > maxX) maxX = cx + 1; changed = true;
+              }
+            } else {
+              for (let runX = 0, so = (sourceRowBase + x) * 4, dOff = (destinationY * tile.width + destinationX) * 4; runX < runLength; runX += 1, so += 4, dOff += 4) {
+                const sa = readback[so + 3]!;
+                if (sa <= tileRgba[dOff + 3]!) continue;
+                tileRgba[dOff] = readback[so]!; tileRgba[dOff + 1] = readback[so + 1]!; tileRgba[dOff + 2] = readback[so + 2]!; tileRgba[dOff + 3] = sa;
+                const cx = destinationX + runX; if (cx < minX) minX = cx; if (cx + 1 > maxX) maxX = cx + 1; changed = true;
+              }
             }
-            if (changed) tile.dirty = true;
-            tile.lastUsed = ++active.accessTick;
-            x += runLength;
+            if (changed) {
+              tile.frameMinimumX = minX; tile.frameMaximumX = maxX;
+              if (destinationY < tile.frameMinimumY) tile.frameMinimumY = destinationY;
+              if (destinationY + 1 > tile.frameMaximumY) tile.frameMaximumY = destinationY + 1;
+              tile.dirty = true;
+            }
+            tile.lastUsed = ++active.accessTick; x += runLength;
           }
         }
       }

@@ -637,4 +637,42 @@ describe("studio analytic soft-falloff linear-accumulation tone", () => {
       surfaceAllocations: 0,
     });
   });
+
+  it("preserves the historical alpha byte at a supported near-tie falloff sample", () => {
+    const raster = rasterizeStudioBrushSoftFalloffMaskRgba(1.2513554832870313, 32)!;
+    const x = raster.gutterPixels + 12;
+    const y = raster.gutterPixels;
+    const offset = (y * raster.surfaceSize + x) * 4;
+    expect(raster.pixels[offset + 3]).toBe(1);
+  });
+
+  it("matches Math.hypot + Math.pow bit-for-bit across exponents and linear accumulation", () => {
+    const srgbEncode = (linear: number): number => {
+      if (linear <= 0) return 0;
+      if (linear >= 1) return 1;
+      return linear <= 0.0031308
+        ? linear * 12.92
+        : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055;
+    };
+    for (const exponent of [0.05, 1, 2, 3.2, 32]) {
+      for (const tone of [undefined, STUDIO_BRUSH_SOFT_FALLOFF_LINEAR_ACCUMULATION_TONE] as const) {
+        const raster = rasterizeStudioBrushSoftFalloffMaskRgba(exponent, 64, tone)!;
+        const centre = raster.surfaceSize / 2;
+        const unitRadius = raster.resolution / 2;
+        for (let y = 0; y < raster.surfaceSize; y += 1) {
+          const ny = (y + 0.5 - centre) / unitRadius;
+          for (let x = 0; x < raster.surfaceSize; x += 1) {
+            const nx = (x + 0.5 - centre) / unitRadius;
+            const radius = Math.hypot(nx, ny);
+            const coverage = radius < 1 ? Math.pow(1 - radius, exponent) : 0;
+            const alpha = tone
+              ? (coverage <= 0 ? 0 : coverage >= 1 ? 1 : 1 - srgbEncode(1 - coverage))
+              : coverage;
+            const offset = (y * raster.surfaceSize + x) * 4;
+            expect(raster.pixels[offset + 3]).toBe(Math.round(Math.min(255, Math.max(0, alpha * 255))));
+          }
+        }
+      }
+    }
+  });
 });
