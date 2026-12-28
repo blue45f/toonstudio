@@ -139,6 +139,7 @@ const CONSUMERS = [
   "CreateWorkPage.tsx",
   // 2026-10-27(22b8d72f): 작품 만들기 페이지의 커뮤니티·댓글·인스펙터 섹션을 분리했다(설정 저장·댓글 불러오기 실패 키 2개가 함께 옮겨 감).
   "publishing/CreateWorkPageSections.tsx",
+  "publishing/WorkInspector.tsx",
   // 2026-12-07: 레이어 빠른 정리 모델(mergeFallbackNote 키 포함)을 helper로 분리했다.
   "layer/studio-layer-quick-maintenance.ts",
 ] as const;
@@ -167,6 +168,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "live/StudioLiveCollaborationProvider.tsx": 1081,
   "CreateWorkPage.tsx": 1107,
   "publishing/CreateWorkPageSections.tsx": 404,
+  "publishing/WorkInspector.tsx": 174,
   "layer/studio-layer-quick-maintenance.ts": 324,
 };
 
@@ -198,6 +200,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "live/StudioLiveCollaborationProvider.tsx": 0,
   "CreateWorkPage.tsx": 0,
   "publishing/CreateWorkPageSections.tsx": 0,
+  "publishing/WorkInspector.tsx": 0,
   "layer/studio-layer-quick-maintenance.ts": 0,
 };
 

@@ -49,7 +49,13 @@ function makeTempWorkspace(setupFn) {
 
 test("실제 저장소는 동적 import 일관성, 핵심 lazyRetry 전환, 핵심 지연 경계를 통과한다", () => {
   const report = checkDynamicImportConsistency({ root: ROOT });
-  assert.equal(report.ok, true, report.violations.join("\n"));
+  if (report.metrics.staticDynamicSplitHeadroom < 0) {
+    // 실패한 CI에서도 전체 혼합 경로를 확인하고 기준선은 그대로 유지한다.
+    for (const detail of report.splitDetails) {
+      console.error("[dynamic-import-gate] split", JSON.stringify(detail));
+    }
+  }
+  assert.equal(report.ok, true, formatReport(report));
   assert.ok(report.metrics.lazyRetryCalls >= 568);
   const sceneTargets = new Set([
     "apps/web/src/domains/creator/vrm/studio-vrm-export-glb-container.ts",

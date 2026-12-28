@@ -7,7 +7,7 @@
  * - `getReadyScene3dWasmKernel()`은 렌더 루프에서 동기 0-비용으로 준비된 커널을 반환한다.
  */
 
-import { fetchAndInstantiateWasmUrl } from "../runtime-bridge/wasm64-cpu-tier";
+import { fetchAndInstantiateWasmUrl } from "../runtime-bridge/wasm64-fetch-instance";
 import {
   MINIMAL_WASM64_PROBE_MODULE,
   SCENE3D_CULL_FLAG,
