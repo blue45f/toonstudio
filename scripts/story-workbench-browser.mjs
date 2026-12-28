@@ -425,6 +425,13 @@ try {
   check("숨김 파일 입력과 실제 파일 붙이기 버튼 연결", await chooser.element().getAttribute("data-testid") === "story-multimodal-file-input");
   await chooser.setFiles([]);
   for (const width of [1440, 375]) for (const theme of ["light", "dark", "contrast"]) await measureLayout(page, '[data-testid="plotr-story-atelier-workbench"]', "workbench", width, theme);
+  const mastering = page.getByTestId("story-movie-lufs-master-toggle");
+  const initiallyChecked = await mastering.isChecked();
+  await mastering.press("Space");
+  const toggled = await mastering.isChecked() !== initiallyChecked;
+  const focused = await mastering.evaluate((input) => input.matches(":focus-visible"));
+  await mastering.click({ position: { x: 3, y: 3 } });
+  check("키보드로 체크한 뒤 표시 바깥 여백을 눌러 원래 상태로 복원", focused && toggled && await mastering.isChecked() === initiallyChecked);
   await page.getByTestId("story-cut-image-preview").first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(artifacts, "story-original-preview-375-contrast.png"), animations: "disabled" });
   if (!svgOnly) {

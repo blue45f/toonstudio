@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useEffect, useState } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -122,13 +122,20 @@ describe("StudioEditorRoute local-source integration", () => {
   it("등록된 로컬 원고는 실제 콘티 인계 소비자를 열고 읽기 전용 편집 권한을 유지한다", async () => {
     const { project, document, href } = localFixture();
     const token = crypto.randomUUID();
-    observed.nativeReads.mockResolvedValue({ token, owner: "owner", projectId: project.id, documentId: document.id, createdAtIso: "2026-12-09T00:00:00.000Z", document: createPlotrDocumentFromTemplate(project.id, "rofan") });
+    const storyboard = createPlotrDocumentFromTemplate(project.id, "rofan");
+    observed.nativeReads.mockResolvedValue({
+      token, owner: "owner", projectId: project.id, documentId: document.id,
+      createdAtIso: "2026-12-09T00:00:00.000Z", document: storyboard,
+    });
     open(`${href}&storyHandoff=${token}`);
     const editor = await screen.findByTestId("editor");
     expect(editor.dataset.source).toBe("local");
-    expect(await screen.findByTestId("story-native-handoff")).toBeTruthy();
-    await waitFor(() => expect(observed.nativeReads).toHaveBeenCalledWith(token, project.id, document.id, "owner"));
-    expect(screen.getByRole("button", { name: "기존 원고 뒤에 새 페이지 추가" })).toHaveProperty("disabled", true);
+    // 편집기 뒤에 인계 화면이 따로 열린다. 원본을 읽는 중에도 추가 버튼은 잠겨 있다.
+    await act(() => vi.dynamicImportSettled());
+    const handoff = within(await screen.findByTestId("story-native-handoff"));
+    expect(await handoff.findByText(`${storyboard.title} · ${storyboard.cuts.length}컷`, { exact: false })).toBeTruthy();
+    expect(observed.nativeReads).toHaveBeenCalledWith(token, project.id, document.id, "owner");
+    expect(handoff.getByRole("button", { name: "기존 원고 뒤에 새 페이지 추가" })).toHaveProperty("disabled", true);
   });
 
   it("중복 인계 토큰이나 원격 원고 쿼리는 로컬 원본 인계의 권한을 열지 않는다", async () => {
