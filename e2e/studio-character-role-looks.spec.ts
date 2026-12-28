@@ -5,10 +5,10 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
-import { readStageSnapshot } from "./helpers/studio-linked-stage";
+import { closeStageSheet, readStageSnapshot, selectStageActor, waitForLinkedActor } from "./helpers/studio-linked-stage";
 import {
   changedArea, checkStageAssistantLayout, createStudioStageJourney, PREPARE,
-  renderedStageSample, settledStageFrame, waitForStageAssistant, waitForStageInsertion,
+  renderedStageSample, settledStageFrame, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 
 // 앱의 프리셋으로 기대값을 계산하면 잘못 연결된 카드도 통과한다. 원고에 남아야 할 특징을 따로 검사한다.
@@ -85,35 +85,6 @@ async function openRole(editor: Locator, role: Role, activate: Activate) {
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
   return card;
-}
-
-async function linkedActor(page: Page, activate: Activate) {
-  const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
-  const assistant = await waitForStageAssistant(dialog, activate);
-  // 바닥만 그려진 첫 프레임에서 다음 단계로 넘어가지 않는다.
-  await expect(assistant.locator('[data-stage-character-capture="included"] [role="status"]'))
-    .toHaveText("원고 인물 1명 포함", { timeout: PREPARE });
-  return { dialog, assistant };
-}
-
-async function selectActor(assistant: Locator) {
-  await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
-  const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
-  await expect(picker.locator("option:enabled")).toHaveCount(2, { timeout: PREPARE });
-  const actor = picker.locator('option[value^="linked:"]');
-  await expect(actor).toHaveCount(1);
-  const key = await actor.getAttribute("value");
-  if (!key) throw new Error("원고와 연결된 인물을 찾지 못했어요.");
-  if (await picker.inputValue() !== key) await picker.selectOption(key);
-  await expect(picker).toHaveValue(key);
-  await expect(button(assistant.getByTestId("linked-cast-position"), "가로 +10 cm")).toBeEnabled({ timeout: PREPARE });
-  return key;
-}
-
-async function closeSheet(page: Page, activate: Activate) {
-  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
-  if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
-  await expect(sheet).toBeHidden();
 }
 
 async function readRole(page: Page, info: TestInfo, role: Role, label: string) {
@@ -298,7 +269,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const original = await test.step("원고 인물의 키에 맞춰 배경을 놓고 전신을 촬영한다", async () => {
             await activate(place);
             await expect(editor).toBeHidden({ timeout: PREPARE });
-            const { dialog, assistant } = await linkedActor(page, activate);
+            const { dialog, assistant } = await waitForLinkedActor(page, activate);
             await activate(button(assistant, "장소 찾기"));
             await expect(button(assistant, "인물에 맞춤")).toHaveAttribute("aria-pressed", "true");
             await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("유리온실");
@@ -306,7 +277,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
               .getByRole("button", { name: /햇살 드는 유리온실.*인물에 맞춰 배치/u });
             await expect(garden).toBeEnabled({ timeout: PREPARE });
             await activate(garden);
-            await selectActor(assistant);
+            await selectStageActor(assistant);
             await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
             const shot = assistant.getByTestId("stage-portrait-shots").getByRole("button", { name: /전신 담기$/u });
             await expect(shot).toBeEnabled({ timeout: PREPARE });
@@ -332,15 +303,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await page.close();
             await prepare(current, url);
             await waitForStudioPageRestored(current, original.sheet);
-            await closeSheet(current, activate);
+            await closeStageSheet(current, activate);
             const restored = await readRole(current, info, role, prefix + "restored");
             expect(restored.snapshot).toEqual(original.snapshot);
             await selectStudioLayerThroughNavigator(current, restored.snapshot.backgroundId);
-            await closeSheet(current, activate);
+            await closeStageSheet(current, activate);
             await openTool(current, "bg3d");
-            const { assistant } = await linkedActor(current, activate);
+            const { assistant } = await waitForLinkedActor(current, activate);
             await activate(button(assistant, "2. 배치·포즈"));
-            expect(await selectActor(assistant)).toBe("linked:" + original.snapshot.actorId);
+            expect(await selectStageActor(assistant)).toBe("linked:" + original.snapshot.actorId);
             const edit = button(assistant, "원본 캐릭터 편집");
             await expect(edit).toBeEnabled({ timeout: PREPARE });
             await activate(edit);

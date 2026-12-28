@@ -1,8 +1,9 @@
 import { buffer } from "node:stream/consumers";
 
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import { downloadStudioProjectBackup } from "./studio-project-backup";
+import { type createStudioStageJourney, PREPARE, waitForStageAssistant } from "./studio-stage-journey";
 
 export const GREETING_POSE = "xp_wave_greeting";
 
@@ -73,6 +74,37 @@ export async function readStageSnapshot(page: Page, info: TestInfo, label: strin
   };
   await info.attach(label, { body: JSON.stringify(snapshot, null, 2), contentType: "application/json" });
   return { sheet, snapshot, placement: stage.characters[0].placement };
+}
+
+type Activate = ReturnType<typeof createStudioStageJourney>["activate"];
+
+export async function waitForLinkedActor(page: Page, activate: Activate) {
+  const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+  const assistant = await waitForStageAssistant(dialog, activate);
+  // 바닥만 그려진 첫 프레임에서 다음 단계로 넘어가지 않는다.
+  await expect(assistant.locator('[data-stage-character-capture="included"] [role="status"]'))
+    .toHaveText("원고 인물 1명 포함", { timeout: PREPARE });
+  return { dialog, assistant };
+}
+
+export async function selectStageActor(assistant: Locator) {
+  await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+  const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+  await expect(picker.locator("option:enabled")).toHaveCount(2, { timeout: PREPARE });
+  const actor = picker.locator('option[value^="linked:"]');
+  await expect(actor).toHaveCount(1);
+  const key = await actor.getAttribute("value");
+  if (!key) throw new Error("원고와 연결된 인물을 찾지 못했어요.");
+  if (await picker.inputValue() !== key) await picker.selectOption(key);
+  await expect(picker).toHaveValue(key);
+  await expect(assistant.getByTestId("linked-cast-position").getByRole("button", { name: "가로 +10 cm", exact: true }).filter({ visible: true })).toBeEnabled({ timeout: PREPARE });
+  return key;
+}
+
+export async function closeStageSheet(page: Page, activate: Activate) {
+  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+  if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+  await expect(sheet).toBeHidden();
 }
 
 export async function readLinkedScene(page: Page, info: TestInfo, label: string) {
