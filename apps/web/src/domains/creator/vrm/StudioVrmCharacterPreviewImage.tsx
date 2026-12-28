@@ -20,6 +20,9 @@ interface PendingPreview {
 
 const DEFAULT_FALLBACK_DELAY_MS = 1_200;
 
+const PREVIEW_HAIRLINE_FRAME =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
+
 function previewClassName(...values: Array<string | undefined>): string {
   return values
     .filter((value): value is string => Boolean(value))
@@ -110,7 +113,10 @@ export function StudioVrmCharacterPreviewImage({
 
   return (
     <span
-      className="relative block h-full w-full overflow-hidden"
+      className={previewClassName(
+        "relative block h-full w-full overflow-hidden rounded-[inherit]",
+        PREVIEW_HAIRLINE_FRAME,
+      )}
       data-preview-ready={isDisplayedReady ? "true" : "false"}
     >
       <img
