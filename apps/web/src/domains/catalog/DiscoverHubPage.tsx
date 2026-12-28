@@ -193,8 +193,12 @@ export function DiscoverHubPage() {
                 className="discover-hub-search-input"
               />
               {query ? (
-                <button type="button" onClick={clearQuery} aria-label={bt("검색어 지우기", "Clear search query")}
-                  className="discover-hub-search-clear">
+                <button
+                  type="button"
+                  onClick={clearQuery}
+                  aria-label={bt("검색어 지우기", "Clear search query")}
+                  className="discover-hub-search-clear min-h-11 min-w-11 motion-reduce:transition-none"
+                >
                   <X size={15} aria-hidden="true" />
                 </button>
               ) : null}
@@ -203,7 +207,7 @@ export function DiscoverHubPage() {
               type="submit"
               data-primary-decision="discover-search"
               aria-label={bt("작품 검색", "Search stories")}
-              className="discover-hub-submit"
+              className="discover-hub-submit min-h-11 [word-break:keep-all] motion-reduce:transform-none motion-reduce:transition-none"
             >
               <Search size={18} strokeWidth={2} aria-hidden="true" />
               <span>{bt("검색", "Search")}</span>

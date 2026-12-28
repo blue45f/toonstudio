@@ -82,13 +82,13 @@ export function LibraryPage() {
         more={moreItems}
       >
         {loggedIn ? null : (
-          <span data-testid="library-device-mark" className="library-head__mark" role="img" aria-label={deviceOnlyWarning} title={deviceOnlyWarning}>
+          <span data-testid="library-device-mark" className="library-head__mark min-h-11 min-w-11" role="img" aria-label={deviceOnlyWarning} title={deviceOnlyWarning}>
             <HardDrive size={18} strokeWidth={1.8} aria-hidden="true" />
           </span>
         )}
       </SceneHead>
       {storageOpen ? (
-        <div id="library-storage" className="library-head__storage">
+        <div id="library-storage" className="library-head__storage border-t border-line pt-3">
           <StorageDiagram signedIn={loggedIn} holds={LIBRARY_STORAGE_HOLDS} />
           <p className="text-sm text-fg-2 [word-break:keep-all]">
             {loggedIn
@@ -113,7 +113,7 @@ export function LibraryPage() {
           disclosureLabel={bt("서재 사운드 · 모션 릴 미리보기", "Shelf BGM & motion reel preview")}
           disclosureCount={2}
         >
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {bt(
               "서재·평가·감상 일기는 로컬 우선으로 보관되며, 상단 더보기 메뉴에서 탭 링크 복사와 저장 위치를 확인할 수 있어요.",
               "Your shelf, ratings, and reading diary stay local-first; use the top More menu to copy tab links or inspect storage.",
@@ -125,7 +125,7 @@ export function LibraryPage() {
                 type="button"
                 aria-pressed={heroAudioOpen}
                 onClick={() => setHeroAudioOpen((open) => !open)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent motion-reduce:transition-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-[border-color,background-color,color,transform] duration-150 ease-out hover:border-accent hover:bg-raised hover:text-accent active:scale-[0.98] [word-break:keep-all] motion-reduce:transform-none motion-reduce:transition-none"
               >
                 <Headphones size={14} aria-hidden="true" />
                 <span>
@@ -140,7 +140,7 @@ export function LibraryPage() {
                 type="button"
                 aria-pressed={heroVideoOpen}
                 onClick={() => setHeroVideoOpen((open) => !open)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent motion-reduce:transition-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-[border-color,background-color,color,transform] duration-150 ease-out hover:border-accent hover:bg-raised hover:text-accent active:scale-[0.98] [word-break:keep-all] motion-reduce:transform-none motion-reduce:transition-none"
               >
                 <Film size={14} aria-hidden="true" />
                 <span>
@@ -171,7 +171,7 @@ export function LibraryPage() {
               poster={LIBRARY_REEL.posterSrc}
               src={LIBRARY_REEL.videoSrc}
               aria-label={bt(LIBRARY_REEL.titleKo, LIBRARY_REEL.titleEn)}
-              className="aspect-video w-full max-w-md rounded-lg border border-line bg-card"
+              className="aspect-video w-full max-w-md rounded-xl bg-card outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]"
             >
               <track kind="captions" src={CAPTION_TRACK_SRC} srcLang="ko" label={bt("자막", "Captions")} />
             </video>
