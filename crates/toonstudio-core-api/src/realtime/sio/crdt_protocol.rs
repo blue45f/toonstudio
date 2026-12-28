@@ -76,6 +76,7 @@ pub fn is_crdt_wire_event(event_name: &str) -> bool {
     )
 }
 
+#[cfg(test)]
 pub(crate) fn dispatch_crdt_wire_event_at_ms(
     guard: &mut HubInner,
     conn_id: &str,
