@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,8 @@ import {
 import type { StudioExportPreviewPageLike } from "./studio-export-composite-preview";
 import type { ImageEl } from "../studio-element-model";
 import { StudioExportPrimaryActionBar } from "./StudioExportPrimaryActionBar";
+import { useStudioExportRightsGate } from "./studio-export-destinations";
+import { useStudioExportPageRightsGate } from "./use-studio-export-page-rights-gate";
 
 vi.mock("./studio-export", () => ({
   exportFormatLabel: (format: string) => (format === "jpg" ? "JPG" : format === "webp" ? "WebP" : "PNG"),
@@ -705,6 +707,16 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
       x: 0, y: 0, width: 400, height: 300, rotation: 0, builtinRasterAssetId: "builtin-raster-kv-late",
     };
 
+    const firstGateByPage = new Map<string, ReturnType<typeof useStudioExportPageRightsGate>["gate"]>();
+    const probe = renderHook(({ page }: { page: StudioExportPreviewPageLike }) => {
+      const result = useStudioExportPageRightsGate({ activePage: page });
+      if (!firstGateByPage.has(page.id)) firstGateByPage.set(page.id, result.gate);
+      return result;
+    }, { initialProps: { page: { id: "page-empty-probe", elements: [] } } });
+    probe.rerender({ page: { id: "page-kv-probe", elements: [kvImage] } });
+    expect(firstGateByPage.get("page-kv-probe")?.canExport).toBe(false);
+    probe.unmount();
+
     const view = render(
       <StudioExportPrimaryActionBar
         exportFormat="png" exportTransparent={false} activePage={{ id: "page-empty", elements: [] }}
@@ -737,11 +749,14 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
       },
     };
 
-    render(
+    const page = { id: "page-comm-dup", elements: [commImage] };
+    const findings = renderHook(({ page }) => useStudioExportRightsGate([page], page), { initialProps: { page } });
+    expect(findings.result.current.findings[0]?.canonicalAssetId).toBe("community:comm-dup-1");
+    const view = render(
       <StudioExportPrimaryActionBar
-        exportFormat="png" exportTransparent={false} activePage={{ id: "page-comm-dup", elements: [commImage] }}
+        exportFormat="png" exportTransparent={false} activePage={page}
         isExporting={false} locked={false} commercialRightsLocked
-        documentRightsFindings={[{ assetId: "comm-dup-1", name: "CC-BY-NC", licenseCode: "cc-by-nc-4.0", reasonKind: "non-commercial" }]}
+        documentRightsFindings={findings.result.current.findings}
         buttonRef={createRef<HTMLButtonElement>()} onDownload={onDownload}
       />,
     );
@@ -759,5 +774,20 @@ describe("StudioExportRightsGateNotice & StudioExportPrimaryActionBar", () => {
     expect(audits).toHaveLength(1);
     expect(audits[0]?.blockedCount).toBe(1);
     expect(audits[0]?.blockedAssetIds).toEqual(["community:comm-dup-1"]);
+
+    const aiImage: ImageEl = {
+      id: "comm-dup-1", type: "image", name: "별도 AI 이미지", src: "/fixture-ai.png",
+      x: 0, y: 0, width: 300, height: 300, rotation: 0,
+      aiProvenance: { action: "generated", provider: "cloudflare", model: "test-lineart", transport: "server", promptVersion: 1 },
+    };
+    const nextPage = { ...page, elements: [commImage, aiImage] };
+    findings.rerender({ page: nextPage });
+    expect(findings.result.current.findings.map((finding) => finding.canonicalAssetId)).toEqual(["community:comm-dup-1", "ai-provenance:comm-dup-1"]);
+    view.rerender(<StudioExportPrimaryActionBar
+      exportFormat="png" exportTransparent={false} activePage={nextPage} isExporting={false}
+      locked={false} commercialRightsLocked documentRightsFindings={findings.result.current.findings}
+      buttonRef={createRef<HTMLButtonElement>()} onDownload={onDownload}
+    />);
+    expect(screen.getByTestId("export-rights-gate-blocked").querySelectorAll("li")).toHaveLength(2);
   });
 });

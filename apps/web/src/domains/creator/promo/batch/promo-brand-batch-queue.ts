@@ -389,23 +389,12 @@ export async function createPromoSceneSlideFrameFactory(params: {
 function resolveMuxedWebCodecsCodecString(
   mimeType: string,
   usedDefaultPromoRenderer: boolean,
-  negotiatedCodecString: string | null,
 ): string | null {
   const codecsMatch = /codecs\s*=\s*["']?([^"';,\s]+)/iu.exec(mimeType);
   if (codecsMatch?.[1]) {
     return codecsMatch[1];
   }
-  if (usedDefaultPromoRenderer) {
-    return "vp8";
-  }
-  if (
-    mimeType.toLowerCase().includes("webm")
-    && negotiatedCodecString
-    && /^(?:avc1|hev1|hvc1)\b/iu.test(negotiatedCodecString)
-  ) {
-    return "vp8";
-  }
-  return negotiatedCodecString;
+  return usedDefaultPromoRenderer ? "vp8" : null;
 }
 
 async function defaultEncodeBatchJob(
@@ -480,7 +469,6 @@ async function defaultEncodeBatchJob(
         resolvedWebCodecsCodec = resolveMuxedWebCodecsCodecString(
           mimeType,
           !options.renderWebCodecsVideo,
-          cutsResult.codecString,
         );
         totalBytes = videoBytes.byteLength;
         backend = "webcodecs";

@@ -87,26 +87,21 @@ function isAssetRestricted(asset: ExportRightsGateAsset): boolean {
   return asset.commercialAllowed === false || asset.verified === false;
 }
 
-function canonicalAssetMergeKey(assetId: string): string {
-  return assetId.replace(/^(?:community|ai-provenance):/u, "");
-}
-
 function mergeAssetsById(
   sources: readonly (readonly ExportRightsGateAsset[])[],
 ): readonly ExportRightsGateAsset[] {
-  const byKey = new Map<string, ExportRightsGateAsset>();
+  const byId = new Map<string, ExportRightsGateAsset>();
   for (const list of sources) {
     for (const asset of list) {
-      const mergeKey = canonicalAssetMergeKey(asset.assetId);
-      const existing = byKey.get(mergeKey);
+      const existing = byId.get(asset.assetId);
       if (!existing) {
-        byKey.set(mergeKey, asset);
+        byId.set(asset.assetId, asset);
       } else if (!isAssetRestricted(existing) && isAssetRestricted(asset)) {
-        byKey.set(mergeKey, asset);
+        byId.set(asset.assetId, asset);
       }
     }
   }
-  return [...byKey.values()];
+  return [...byId.values()];
 }
 
 /**

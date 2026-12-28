@@ -6,6 +6,7 @@ import {
   exportCutsMovingWebtoon,
 } from "../../browser-creation-tools/webcodecs-cuts-exporter";
 import { emptyPromoProject, type PromoProject } from "../promo-model";
+import * as promoFrameExport from "../promo-frame-export";
 import {
   applyBrandAndLocaleToPromoProject,
   buildPromoBrandBatchZipBytes,
@@ -562,7 +563,7 @@ describe("promo-brand-batch-queue", () => {
     expect(abortCloseCount).toBe(1);
   });
 
-  it("WebCodecs WebM 출력 시 H.264 협상 문자열 대신 vp8로 기록하고, 명시적 codecs 파라미터는 그대로 보존한다", async () => {
+  it("기본 VP8 출력은 vp8, 외부 렌더러의 미확인 코덱은 null, 명시적 codecs는 그대로 기록한다", async () => {
     const project = sampleProject();
     const origDocument = globalThis.document;
     const origVideoFrame = (globalThis as Record<string, unknown>).VideoFrame;
@@ -610,20 +611,31 @@ describe("promo-brand-batch-queue", () => {
         ratios: ["9:16"],
       });
 
-      // 1) 순수 video/webm (codecs 미명시) -> H.264 협상 문자열 대신 "vp8"로 기록
+      // 1) 외부 WebM 렌더러가 코덱을 명시하지 않으면 추측하지 않는다.
       const webmPlainOut = await runPromoBrandBatchQueue(jobs, project, {
         preferredCodec: "h264",
         maxSimulatedFrames: 1,
         renderWebCodecsVideo: async () => new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "video/webm" }),
       });
       expect(webmPlainOut[0]?.result?.backend).toBe("webcodecs");
-      expect(webmPlainOut[0]?.result?.codecString).toBe("vp8");
+      expect(webmPlainOut[0]?.result?.codecString).toBeNull();
       const packed = await buildPromoBrandBatchZipBytes(webmPlainOut);
       const unzipped = unzipSync(packed.zipBytes);
       const manifest = JSON.parse(new TextDecoder().decode(unzipped["batch-manifest.json"])) as {
         jobs: Array<{ codecString: string | null }>;
       };
-      expect(manifest.jobs[0]?.codecString).toBe("vp8");
+      expect(manifest.jobs[0]?.codecString).toBeNull();
+
+      const renderDefault = vi.spyOn(promoFrameExport, "exportPromoFrames").mockResolvedValue(
+        new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "video/webm" }),
+      );
+      try {
+        const defaultOut = await runPromoBrandBatchQueue(jobs, project, { preferredCodec: "h264", maxSimulatedFrames: 1 });
+        expect(renderDefault).toHaveBeenCalledOnce();
+        expect(defaultOut[0]?.result?.codecString).toBe("vp8");
+      } finally {
+        renderDefault.mockRestore();
+      }
 
       // 2) 명시적 codecs="vp09.00.10.08" 보존
       const vp9Out = await runPromoBrandBatchQueue(jobs, project, {
