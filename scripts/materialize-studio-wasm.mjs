@@ -62,6 +62,13 @@ const OPTIONAL_SOURCE_ROOTS = Object.freeze([
     .flatMap((path) => ["build.rs", ".cargo", "rust-toolchain", "rust-toolchain.toml"].map((name) => `${path}/${name}`)),
   ".cargo", "rust-toolchain", "rust-toolchain.toml", "crates/.cargo", "crates/rust-toolchain", "crates/rust-toolchain.toml",
 ]);
+export const WASM_WORKSPACE_CRATE_NAMES = Object.freeze([
+  "studio-wasm-ffi-core",
+  "studio-wasm64-drawing-core",
+  "studio-wasm64-fast-kernels",
+  "studio-wasm64-scene3d-kernels",
+  "studio-wasm64-workflow-kernels",
+]);
 
 function fail(message) {
   throw new Error(`Studio WASM 준비 실패: ${message}`);
@@ -122,6 +129,159 @@ function sourceFiles(root, path) {
   );
 }
 
+function compareCodeUnits(left, right) {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function parseTomlBasicString(raw) {
+  if (!raw.startsWith("\"") || !raw.endsWith("\"") || raw.length < 2) {
+    fail(`crates/Cargo.lock 문자열 형식이 올바르지 않습니다: ${raw}`);
+  }
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch { fail(`crates/Cargo.lock 문자열을 해석할 수 없습니다: ${raw}`); }
+  if (typeof parsed !== "string") fail(`crates/Cargo.lock 문자열 값이 아닙니다: ${raw}`);
+  return parsed;
+}
+
+function parseInlineStringArray(raw) {
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch { fail(`crates/Cargo.lock dependencies 배열을 해석할 수 없습니다: ${raw}`); }
+  if (!Array.isArray(parsed) || parsed.some((entry) => typeof entry !== "string")) {
+    fail(`crates/Cargo.lock dependencies 항목은 문자열이어야 합니다.`);
+  }
+  return parsed;
+}
+
+function parseCargoLockPackages(lockText) {
+  const lines = lockText.replaceAll("\r\n", "\n").split("\n");
+  let section = "header";
+  let lockfileVersion = null;
+  let current = null;
+  let inDeps = false;
+  let allowMoreDeps = true;
+  let depItems = [];
+  const packages = [];
+  const flushPackage = () => {
+    if (!current) return;
+    if (typeof current.name !== "string" || typeof current.version !== "string") {
+      fail("crates/Cargo.lock [[package]]에 name과 version이 필요합니다.");
+    }
+    packages.push(current);
+    current = null;
+  };
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (inDeps) {
+      if (trimmed === "" || trimmed.startsWith("#")) continue;
+      if (trimmed === "]") {
+        current.dependencies = depItems;
+        inDeps = false;
+        allowMoreDeps = true;
+        depItems = [];
+        continue;
+      }
+      if (!allowMoreDeps) fail(`crates/Cargo.lock dependencies 배열에 쉼표가 누락됐습니다: ${trimmed}`);
+      const hasComma = trimmed.endsWith(",");
+      const itemRaw = hasComma ? trimmed.slice(0, -1).trimEnd() : trimmed;
+      depItems.push(parseTomlBasicString(itemRaw));
+      allowMoreDeps = hasComma;
+      continue;
+    }
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    if (trimmed === "[[package]]") { flushPackage(); current = Object.create(null); section = "package"; continue; }
+    if (trimmed === "[[patch.unused]]") { flushPackage(); section = "patch-unused"; continue; }
+    if (trimmed === "[metadata]") { flushPackage(); section = "metadata"; continue; }
+    if (trimmed.startsWith("[")) fail(`알 수 없는 crates/Cargo.lock 섹션입니다: ${trimmed}`);
+    if (section === "patch-unused" || section === "metadata") continue;
+    const match = /^([A-Za-z0-9_-]+)\s*=\s*(.+)$/u.exec(trimmed);
+    if (!match) fail(`crates/Cargo.lock 행을 해석할 수 없습니다: ${trimmed}`);
+    const [, key, value] = match;
+    if (section === "header") {
+      if (key === "version" && /^\d+$/u.test(value)) { lockfileVersion = Number(value); continue; }
+      fail(`알 수 없는 crates/Cargo.lock 헤더 항목입니다: ${key}`);
+    }
+    if (Object.hasOwn(current, key)) fail(`crates/Cargo.lock 패키지 필드가 중복됐습니다: ${key}`);
+    if (key === "dependencies") {
+      if (value === "[") { inDeps = true; allowMoreDeps = true; depItems = []; }
+      else current.dependencies = parseInlineStringArray(value);
+    } else {
+      current[key] = parseTomlBasicString(value);
+    }
+  }
+  if (inDeps) fail("crates/Cargo.lock dependencies 배열이 닫히지 않았습니다.");
+  flushPackage();
+  if (!Number.isSafeInteger(lockfileVersion) || lockfileVersion < 1) {
+    fail("crates/Cargo.lock version 헤더가 없거나 올바르지 않습니다.");
+  }
+  return { lockfileVersion, packages };
+}
+
+function packageIdentity(pkg) {
+  return `${pkg.name}\0${pkg.version}\0${pkg.source ?? ""}`;
+}
+
+function resolveCargoLockDependency(spec, packagesByName) {
+  const match = /^([^\s]+)(?: ([^\s]+)(?: \((.+)\))?)?$/u.exec(spec);
+  if (!match) fail(`crates/Cargo.lock 의존성 표기가 올바르지 않습니다: ${spec}`);
+  const [, name, version, source] = match;
+  const matches = (packagesByName.get(name) ?? []).filter((pkg) => (
+    (version === undefined || pkg.version === version)
+    && (source === undefined || pkg.source === source)
+  ));
+  if (matches.length !== 1) fail(`crates/Cargo.lock 의존성을 유일하게 찾을 수 없습니다: ${spec}`);
+  return matches[0];
+}
+
+/** 서버 전용 크레이트 변경이 WASM 출처 해시를 깨지 않도록 WASM 워크스페이스 크레이트의 도달 가능 의존성 폐포만 해싱한다. */
+export function computeCargoLockWasmClosureSha256(lockBytes) {
+  const { lockfileVersion, packages } = parseCargoLockPackages(Buffer.from(lockBytes).toString("utf8"));
+  const seenIds = new Set();
+  const packagesByName = new Map();
+  for (const pkg of packages) {
+    const id = packageIdentity(pkg);
+    if (seenIds.has(id)) fail(`crates/Cargo.lock에 중복 패키지가 있습니다: ${pkg.name}@${pkg.version}`);
+    seenIds.add(id);
+    const list = packagesByName.get(pkg.name) ?? [];
+    list.push(pkg);
+    packagesByName.set(pkg.name, list);
+  }
+  const visited = new Map();
+  const queue = [];
+  for (const rootName of WASM_WORKSPACE_CRATE_NAMES) {
+    const matches = packagesByName.get(rootName) ?? [];
+    if (matches.length !== 1) fail(`crates/Cargo.lock에서 WASM 루트 크레이트를 유일하게 찾을 수 없습니다: ${rootName}`);
+    const rootPkg = matches[0];
+    const id = packageIdentity(rootPkg);
+    visited.set(id, rootPkg);
+    queue.push(rootPkg);
+  }
+  while (queue.length > 0) {
+    const current = queue.pop();
+    for (const spec of current.dependencies ?? []) {
+      const target = resolveCargoLockDependency(spec, packagesByName);
+      const id = packageIdentity(target);
+      if (!visited.has(id)) {
+        visited.set(id, target);
+        queue.push(target);
+      }
+    }
+  }
+  const canonicalPackages = [...visited.values()]
+    .sort((left, right) => compareCodeUnits(left.name, right.name)
+      || compareCodeUnits(left.version, right.version)
+      || compareCodeUnits(left.source ?? "", right.source ?? ""))
+    .map((pkg) => {
+      const sorted = {};
+      for (const key of Object.keys(pkg).sort(compareCodeUnits)) {
+        sorted[key] = key === "dependencies" ? [...pkg[key]].sort(compareCodeUnits) : pkg[key];
+      }
+      return sorted;
+    });
+  return velloSha256(JSON.stringify({ lockfileVersion, path: "crates/Cargo.lock", packages: canonicalPackages }));
+}
+
 /** 산출물이 없는 새 checkout에서도 실제 빌드 입력만으로 출처를 계산한다. */
 export function collectStudioWasmSource(root = ROOT) {
   root = resolve(root);
@@ -137,9 +297,12 @@ export function collectStudioWasmSource(root = ROOT) {
   for (const path of [...ADDITIONAL_SOURCE_ROOTS, ...optional]) {
     if (roots.some((entry) => entry.path === path)) continue;
     const files = sourceFiles(root, path);
-    roots.push({ path, files: files.length, sha256: velloSha256(JSON.stringify(files)) });
+    const sha256 = path === "crates/Cargo.lock"
+      ? computeCargoLockWasmClosureSha256(readFileSync(join(root, path)))
+      : velloSha256(JSON.stringify(files));
+    roots.push({ path, files: files.length, sha256 });
   }
-  roots.sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
+  roots.sort((left, right) => compareCodeUnits(left.path, right.path));
   return { sha256: velloSha256(JSON.stringify(roots)), roots };
 }
 

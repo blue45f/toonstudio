@@ -6,12 +6,12 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "1524b81105002f0aa21adbc30ce7acd8aee2cfdd8e8428acb4234a892e132d8b",
+    "sha256": "f368999245ba13cf5bb6f92ed2c753e9a2aeda2f6b6267d503974fe4e5d8dc74",
     "roots": [
       {
         "path": "crates/Cargo.lock",
         "files": 1,
-        "sha256": "7c9f9a2fbf82b7f472c38a9a440cd56cc741fd07c145e085942e61b6429c514e"
+        "sha256": "9ff9a026ca39bf999d72ed945601889f8ca4d44d851df5b57fba401573e7e54c"
       },
       {
         "path": "crates/Cargo.toml",
