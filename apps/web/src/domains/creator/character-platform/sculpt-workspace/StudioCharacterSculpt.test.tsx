@@ -7,11 +7,15 @@ import {
   loadCrossLabsMeasuredTelemetry,
   resetCrossLabsMeasuredTelemetry,
 } from "./character-lab-cross-labs-telemetry";
+import * as materialSync from "./character-sculpt-material-sync";
 import { StudioCharacterShaper } from "./StudioCharacterSculpt";
+import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 
+import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
 
 const controllerCalls: unknown[] = [];
+let appearance: Partial<Pick<StudioVrmPoserHost, "avatarForgeState" | "wardrobeSurfaceReceipts">> = {};
 
 // 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
 vi.mock("./character-sculpt-entry", async (importOriginal) => ({
@@ -22,7 +26,7 @@ vi.mock("./character-sculpt-entry", async (importOriginal) => ({
 vi.mock("../../vrm/useStudioVrmPoserController", () => ({
   useStudioVrmPoserController: (props: unknown) => {
     controllerCalls.push(props);
-    return { status: "empty", dialogRef: { current: null } };
+    return { status: "empty", dialogRef: { current: null }, ...appearance };
   },
 }));
 
@@ -45,6 +49,9 @@ vi.mock("../../vrm/StudioVrmPoserDialog", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  appearance = {};
   controllerCalls.length = 0;
   resetCrossLabsMeasuredTelemetry();
 });
@@ -59,6 +66,46 @@ function props(overrides: Partial<StudioVrmPoserProps> = {}): StudioVrmPoserProp
 }
 
 describe("StudioCharacterShaper", () => {
+  it("그라데이션만 움직이면 첫 프레임의 파츠 확인을 유지하고 염색·톤·의상 교체와 재개방 때 다시 동기화한다", () => {
+    const frames = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.set(++id, callback);
+      return id;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (ticket: number) => frames.delete(ticket));
+    const sync = vi.spyOn(materialSync, "syncCharacterShaperMaterials");
+    const base = createAvatarForgeState();
+    const hair = { ...base.hair, style: "bob" as const };
+    appearance = { avatarForgeState: { ...base, hair } };
+    const editor = props();
+    const view = render(<StudioCharacterShaper {...editor} />);
+    expect(sync).toHaveBeenCalledOnce();
+    const settle = sync.mock.results[0]?.value;
+    const show = (changes: Partial<typeof base.hair>) => {
+      appearance = { ...appearance, avatarForgeState: { ...base, hair: { ...hair, ...changes } } };
+      view.rerender(<StudioCharacterShaper {...editor} />);
+    };
+    show({ gradientPosition: 0.2 });
+    show({ gradientPosition: 0.2, gradientSoftness: 0.6 });
+    show({});
+    expect(sync).toHaveBeenCalledOnce();
+    expect([...frames.values()]).toContain(settle);
+    show({ tipColor: "#ff8844", gradientPosition: 0.2 });
+    expect(sync).toHaveBeenCalledTimes(2);
+    expect([...frames.values()]).not.toContain(settle);
+    appearance = { ...appearance, wardrobeSurfaceReceipts: {} };
+    show({ tipColor: "#ff8844", gradientPosition: 0.4 });
+    expect(sync).toHaveBeenCalledTimes(3);
+    fireEvent.keyDown(document.body, { key: " ", code: "Space" });
+    expect(sync).toHaveBeenCalledTimes(4);
+    expect(sync.mock.lastCall?.[2].shaderMode).toBe("modeling");
+    view.rerender(<StudioCharacterShaper {...editor} open={false} />);
+    view.rerender(<StudioCharacterShaper {...editor} />);
+    expect(sync).toHaveBeenCalledTimes(5);
+    expect(sync.mock.lastCall?.[2].shaderMode).toBe("toon");
+  });
+
   it("renders nothing while closed but still builds the runtime so state survives a reopen", () => {
     const closedProps = props({ open: false });
     const { container } = render(<StudioCharacterShaper {...closedProps} />);

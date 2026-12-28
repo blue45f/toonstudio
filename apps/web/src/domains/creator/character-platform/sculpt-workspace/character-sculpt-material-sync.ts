@@ -1,14 +1,23 @@
 import { Color, Group, Mesh } from "three";
 
+import { studioVrmHairMaterialInputs } from "../../vrm/studio-vrm-hair-material-input";
 import { syncCustomAttachmentQuality } from "./character-sculpt-custom-quality";
 import { applyToonMaterialUniformsToVrm, type ToonMaterialSettings } from "./character-toon-material-uniforms";
 
+import type { AvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import type { Material, Object3D } from "three";
 
 interface MaterialScene {
   readonly scene?: Object3D | null;
   readonly gl?: unknown;
   readonly camera?: unknown;
+}
+
+/** 표정·흔들림 원본은 별도 참조로 확인해 드래그할 때마다 저장용 JSON 전체를 읽지 않는다. */
+export function characterForgeMaterialKey(state: AvatarForgeState | undefined) {
+  if (!state?.hair) return null;
+  const { hair, authoring: _authoring, ...appearance } = state;
+  return JSON.stringify({ ...appearance, hair: studioVrmHairMaterialInputs(hair) });
 }
 
 /**
