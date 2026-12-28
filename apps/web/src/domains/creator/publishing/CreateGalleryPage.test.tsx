@@ -227,19 +227,13 @@ describe("CreateGalleryPage", () => {
     expect(screen.queryByRole("group", { name: "적용된 필터" })).toBeNull();
   });
 
-  it("조건에 맞는 작품이 없으면 필터 초기화와 만들기 행동을 안내하고 콘티 수채 삽화를 연결한다", async () => {
+  it("조건에 맞는 작품이 없으면 필터 초기화와 만들기 행동을 안내하고 콘티 내장 아이콘을 연결한다", async () => {
     creatorClient.listWorks.mockResolvedValue([]);
     renderGallery("/showcase?content=process");
     expect(await screen.findByText("조건에 맞는 창작물이 아직 없어요.")).toBeTruthy();
     const empty = document.querySelector('[data-gallery-empty-state="works"]');
-    const img = empty?.querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-storyboard.webp");
-    expect(img?.getAttribute("width")).toBe("1280");
-    expect(img?.getAttribute("height")).toBe("720");
-    expect(img?.className).toContain("object-cover");
-    expect(img?.className).toContain("outline-1");
-    fireEvent.error(img as HTMLImageElement);
     expect(empty?.querySelector("img")).toBeNull();
+    expect(empty?.querySelector('[data-publishing-empty-art-fallback="storyboard"]')?.getAttribute("aria-hidden")).toBe("true");
 
     const clearButtons = screen.getAllByRole("button", { name: "필터 모두 지우기" });
     expect(clearButtons.length).toBeGreaterThanOrEqual(1);
@@ -271,16 +265,12 @@ describe("CreateGalleryPage", () => {
     expect(within(panel).getAllByRole("heading", { level: 3 })).toHaveLength(8);
   });
 
-  it("로그인하지 않으면 시리즈 만들기 진입을 보이지 않고 출판 빈 상태 삽화를 보여 준다", async () => {
+  it("로그인하지 않으면 시리즈 만들기 진입을 보이지 않고 출판 빈 상태 내장 아이콘을 보여 준다", async () => {
     renderGallery("/showcase?tab=series");
     await screen.findByText("아직 연재 시리즈가 없어요.");
     const empty = document.querySelector('[data-gallery-empty-state="series"]');
-    const img = empty?.querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-publish.webp");
-    expect(img?.getAttribute("width")).toBe("1280");
-    expect(img?.getAttribute("height")).toBe("720");
-    expect(img?.className).toContain("object-cover");
-    expect(img?.className).toContain("outline-1");
+    expect(empty?.querySelector("img")).toBeNull();
+    expect(empty?.querySelector('[data-publishing-empty-art-fallback="publish"]')?.getAttribute("aria-hidden")).toBe("true");
     expect(screen.queryByRole("button", { name: "연재 시작 마법사" })).toBeNull();
     expect(screen.queryByRole("button", { name: "새 시리즈 만들기" })).toBeNull();
   });
@@ -289,11 +279,11 @@ describe("CreateGalleryPage", () => {
     useApp.setState({ userId: "me" });
     renderGallery("/showcase?tab=series");
     await screen.findByText("아직 연재 시리즈가 없어요.");
-    // 로그인 상태 빈 시리즈 탭에서는 상단 SeriesCreateEntry에만 출판 삽화가 1회 렌더된다(이중 노출 방지).
-    expect(
-      document.querySelectorAll('img[src="/brand/atelier-editorial/atelier-spot-empty-publish.webp"]'),
-    ).toHaveLength(1);
-    expect(document.querySelector('[data-gallery-empty-state="series"] img')).toBeNull();
+    // 로그인 상태 빈 시리즈 탭에서는 상단 SeriesCreateEntry에만 출판 아이콘이 1회 렌더된다(이중 노출 방지).
+    expect(document.querySelectorAll('[data-publishing-empty-art-fallback="publish"]')).toHaveLength(1);
+    expect(document.querySelector('[data-series-create-entry="true"] [data-publishing-empty-art-fallback="publish"]')).not.toBeNull();
+    expect(document.querySelector('[data-gallery-empty-state="series"] [data-publishing-empty-art-fallback="publish"]')).toBeNull();
+    expect(document.querySelector('img[src*="atelier-spot-empty-"]')).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "연재 시작 마법사" }));
     expect(await screen.findByTestId("series-launch-wizard")).toBeTruthy();

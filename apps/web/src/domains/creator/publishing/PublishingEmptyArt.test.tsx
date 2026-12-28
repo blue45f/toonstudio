@@ -30,48 +30,26 @@ afterEach(() => {
 });
 
 describe("PublishingEmptyArt", () => {
-  it.each([
-    ["storyboard", "/brand/atelier-editorial/atelier-spot-empty-storyboard.webp"],
-    ["publish", "/brand/atelier-editorial/atelier-spot-empty-publish.webp"],
-  ] as const)("%s 삽화는 1280x720 규격과 안전 폴백(onError · naturalWidth=0)을 제공한다", (kind, expectedSrc) => {
-    const first = render(<PublishingEmptyArt kind={kind} />);
-    const img = first.container.querySelector("img");
-    expect(img).not.toBeNull();
-    expect(img?.getAttribute("src")).toBe(expectedSrc);
-    expect(img?.getAttribute("width")).toBe("1280");
-    expect(img?.getAttribute("height")).toBe("720");
-    expect(img?.className).toContain("object-cover");
-    expect(img?.className).toContain("outline-1");
-    expect(img?.className).toContain("-outline-offset-1");
-    expect(img?.className).toContain("[[data-theme=light]_&]:outline-black/10");
-    expect(img?.className).toContain("[[data-theme=dark]_&]:outline-white/10");
-
-    fireEvent.error(img as HTMLImageElement);
-    expect(first.container.querySelector("img")).toBeNull();
-    expect(first.container.querySelector(`[data-publishing-empty-art-fallback="${kind}"]`)).not.toBeNull();
-    first.unmount();
-
-    const second = render(<PublishingEmptyArt kind={kind} />);
-    const zeroWidthImg = second.container.querySelector("img") as HTMLImageElement;
-    Object.defineProperty(zeroWidthImg, "naturalWidth", { configurable: true, value: 0 });
-    fireEvent.load(zeroWidthImg);
-    expect(second.container.querySelector("img")).toBeNull();
-    expect(second.container.querySelector(`[data-publishing-empty-art-fallback="${kind}"]`)).not.toBeNull();
+  it.each(["storyboard", "publish"] as const)("%s 빈 상태는 신규 이미지 요청 없이 내장 아이콘을 즉시 제공한다", (kind) => {
+    const view = render(<PublishingEmptyArt kind={kind} />);
+    expect(view.container.querySelector("img")).toBeNull();
+    const fallback = view.container.querySelector(`[data-publishing-empty-art-fallback="${kind}"]`);
+    expect(fallback?.getAttribute("aria-hidden")).toBe("true");
+    expect(fallback?.className).toContain("size-11");
+    expect(fallback?.querySelector("svg")).not.toBeNull();
   });
 });
 
 describe("출판 온보딩·빈 상태 카드 연결", () => {
-  it("SeriesCreateEntry는 출판 수채 삽화와 1줄 안내, 44px 터치 버튼을 제공한다", () => {
+  it("SeriesCreateEntry는 내장 출판 아이콘과 1줄 안내, 44px 터치 버튼을 제공한다", () => {
     render(
       <MemoryRouter>
         <SeriesCreateEntry onCreated={vi.fn()} />
       </MemoryRouter>,
     );
     const entry = document.querySelector('[data-series-create-entry="true"]');
-    const img = entry?.querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-publish.webp");
-    expect(img?.getAttribute("width")).toBe("1280");
-    expect(img?.getAttribute("height")).toBe("720");
+    expect(entry?.querySelector("img")).toBeNull();
+    expect(entry?.querySelector('[data-publishing-empty-art-fallback="publish"]')?.getAttribute("aria-hidden")).toBe("true");
 
     const primary = screen.getByRole("button", { name: "연재 시작 마법사" });
     const secondary = screen.getByRole("button", { name: "새 시리즈 만들기" });
@@ -80,7 +58,7 @@ describe("출판 온보딩·빈 상태 카드 연결", () => {
     expect(secondary.className).toContain("min-h-11");
   });
 
-  it("WorkCommunityPanel은 만든 시리즈가 없을 때 출판 삽화와 시리즈 만들기 링크를 보여 준다", async () => {
+  it("WorkCommunityPanel은 만든 시리즈가 없을 때 내장 출판 아이콘과 시리즈 만들기 링크를 보여 준다", async () => {
     useApp.setState({ userId: "author-1" });
     const work = {
       id: "w-1",
@@ -103,10 +81,8 @@ describe("출판 온보딩·빈 상태 카드 연결", () => {
 
     expect(await screen.findByText("아직 만든 시리즈가 없어요.")).toBeTruthy();
     const emptyBlock = document.querySelector('[data-work-empty-series="true"]');
-    const img = emptyBlock?.querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-publish.webp");
-    expect(img?.getAttribute("width")).toBe("1280");
-    expect(img?.getAttribute("height")).toBe("720");
+    expect(emptyBlock?.querySelector("img")).toBeNull();
+    expect(emptyBlock?.querySelector('[data-publishing-empty-art-fallback="publish"]')?.getAttribute("aria-hidden")).toBe("true");
 
     const createSeriesLink = screen.getByRole("link", { name: "시리즈 만들기" });
     expect(createSeriesLink.getAttribute("href")).toBe("/showcase?tab=series");
