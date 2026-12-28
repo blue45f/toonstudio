@@ -1,6 +1,6 @@
 import { RefreshCw, RotateCcw, Server } from "lucide-react";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   loadStudioServerRevisions,
@@ -11,6 +11,7 @@ import {
   type StudioServerRevisionState,
 } from "./studio-production-server-revisions";
 
+import { getAuthSessionRevision, getAuthUserId, subscribeAuthSession } from "@/platform/auth-session-bridge";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat("ko-KR", {
@@ -20,68 +21,69 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat("ko-KR", {
 
 type LoadingState = "idle" | "loading" | "ready" | "error" | "restoring";
 
+// 게스트의 401 응답마다 세션 번호가 올라가도 조회가 반복되지 않게 한다.
+function revisionSession() {
+  return getAuthUserId() === null ? null : getAuthSessionRevision();
+}
+
 export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: string }) {
+  const session = useSyncExternalStore(subscribeAuthSession, revisionSession, revisionSession);
+  return <ServerVersions key={`${session}:${scopeKey}`} scopeKey={scopeKey} session={session} />;
+}
+
+function ServerVersions({ scopeKey, session }: { readonly scopeKey: string; readonly session: number | null }) {
   const workId = serverRevisionWorkId(scopeKey);
+  const request = useRef<AbortController | null>(null);
   const [state, setState] = useState<StudioServerRevisionState | null>(null);
   const [status, setStatus] = useState<LoadingState>(workId ? "loading" : "idle");
   const [error, setError] = useState<string | null>(null);
-  const mountedRef = useRef(true);
-  const requestIdRef = useRef(0);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  const refresh = useCallback(async () => {
-    if (!workId) return;
-    const requestId = requestIdRef.current + 1;
-    requestIdRef.current = requestId;
-    setStatus("loading");
+  const refresh = useCallback(async (target?: { state: StudioServerRevisionState; revision: number }) => {
+    if (!workId || session !== revisionSession()) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const { signal } = controller;
+    const expired = () => signal.aborted || session !== revisionSession();
+    if (!target) setState(null);
+    setStatus(target ? "restoring" : "loading");
     setError(null);
     try {
-      const next = await loadStudioServerRevisions(scopeKey);
-      if (!mountedRef.current || requestIdRef.current !== requestId) return;
+      const restoredRevision = target
+        ? await restoreStudioServerRevision(target.state, target.revision, signal)
+        : undefined;
+      if (expired()) return;
+      const next = await loadStudioServerRevisions(scopeKey, signal);
+      if (expired()) return;
+      if (restoredRevision !== undefined && next?.currentRevision !== restoredRevision) {
+        setState(null);
+        setStatus("error");
+        setError("복원은 완료됐지만 최신 revision 확인이 지연되고 있어요. 새로고침해 주세요.");
+        return;
+      }
       setState(next);
       setStatus(next ? "ready" : "idle");
     } catch (cause) {
-      if (!mountedRef.current || requestIdRef.current !== requestId) return;
+      if (expired()) return;
       setState(null);
       setStatus("error");
-      setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.serverVersions.loadFailed", "서버 원고 버전을 불러오지 못했어요."));
+      setError(cause instanceof Error ? cause.message : target
+        ? r3c04StatusText("studio.r3c04Status.production.serverVersions.restoreFailed", "서버 원고 버전을 복원하지 못했어요.")
+        : r3c04StatusText("studio.r3c04Status.production.serverVersions.loadFailed", "서버 원고 버전을 불러오지 못했어요."));
     }
-  }, [scopeKey, workId]);
+  }, [scopeKey, session, workId]);
 
   useEffect(() => {
     void refresh();
+    return () => request.current?.abort();
   }, [refresh]);
 
-  const restore = async (revision: number) => {
-    if (!state || status === "restoring" || revision === state.currentRevision) return;
+  const restore = (revision: number) => {
+    if (!state || status !== "ready" || revision === state.currentRevision) return;
     const accepted = globalThis.confirm(
       `서버 원고를 revision ${revision} 상태로 복원할까요? 현재 서버 원고는 새 revision으로 보존돼요.`,
     );
-    if (!accepted) return;
-    const requestId = requestIdRef.current + 1;
-    requestIdRef.current = requestId;
-    setStatus("restoring");
-    setError(null);
-    try {
-      const nextRevision = await restoreStudioServerRevision(state, revision);
-      const refreshed = await loadStudioServerRevisions(scopeKey);
-      if (!mountedRef.current || requestIdRef.current !== requestId) return;
-      setState(refreshed);
-      setStatus(refreshed ? "ready" : "idle");
-      if (refreshed?.currentRevision !== nextRevision) {
-        setError("복원은 완료됐지만 최신 revision 확인이 지연되고 있어요. 새로고침해 주세요.");
-      }
-    } catch (cause) {
-      if (!mountedRef.current || requestIdRef.current !== requestId) return;
-      setStatus("error");
-      setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.serverVersions.restoreFailed", "서버 원고 버전을 복원하지 못했어요."));
-    }
+    if (accepted) void refresh({ state, revision });
   };
 
   return (
@@ -166,8 +168,8 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
                 <button
                   type="button"
                   className={buttonClass({ variant: "outline", size: "sm" })}
-                  disabled={current || status === "restoring"}
-                  onClick={() => void restore(revision.revision)}
+                  disabled={current || status !== "ready"}
+                  onClick={() => restore(revision.revision)}
                 >
                   <RotateCcw className="size-4" aria-hidden="true" />
                   서버 복원
