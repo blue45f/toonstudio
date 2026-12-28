@@ -1,10 +1,11 @@
 import { useThree } from "@react-three/fiber";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 
 import {
   studioShared3dCharacterWorldTransform,
   type StudioShared3dCharacterSource,
+  type StudioShared3dCharacterStageTransform,
   type StudioShared3dCharacterTransformCommitHandler,
 } from "../workspace/shared-3d-scene-bridge";
 
@@ -14,6 +15,7 @@ import { useStudioBg3dLiveGizmoPoseSync } from "./useStudioBg3dLiveGizmoPoseSync
 
 export interface StudioBg3dSharedCharacterGizmoBridgeProps {
   readonly character: StudioShared3dCharacterSource;
+  readonly selectedGroupRef?: RefObject<THREE.Group | null>;
   readonly mode: "translate" | "rotate" | "scale";
   readonly space?: "world" | "local";
   readonly translationSnap: number | null;
@@ -24,17 +26,51 @@ export interface StudioBg3dSharedCharacterGizmoBridgeProps {
   readonly onCommitTransform: StudioShared3dCharacterTransformCommitHandler;
 }
 
-function clampAxis(value: number, min = -10, max = 10): number {
-  if (!Number.isFinite(value)) return 0;
-  return Number(Math.min(max, Math.max(min, value)).toFixed(4));
+function movedAxis(value: number, original: number): number {
+  if (!Number.isFinite(value) || value === original) return original;
+  return Number(Math.min(10, Math.max(-10, value)).toFixed(4));
 }
 
 function normalizeRadians(rad: number): number {
-  if (!Number.isFinite(rad)) return 0;
   let angle = rad % (Math.PI * 2);
   if (angle > Math.PI) angle -= Math.PI * 2;
   if (angle < -Math.PI) angle += Math.PI * 2;
-  return Number(angle.toFixed(4));
+  // ±π를 소수 넷째 자리로 반올림한 ±3.1416은 배치 계약의 허용 범위를 벗어난다.
+  return Math.max(-Math.PI, Math.min(Math.PI, Number(angle.toFixed(4))));
+}
+
+interface CharacterDrag {
+  readonly key: string;
+  readonly group: THREE.Group | null;
+  readonly notify: StudioBg3dSharedCharacterGizmoBridgeProps["onDraggingChanged"];
+}
+
+function readTransform(
+  object: THREE.Group,
+  original: StudioShared3dCharacterStageTransform,
+  mode: "translate" | "rotate",
+): StudioShared3dCharacterStageTransform {
+  if (mode === "rotate") {
+    const yaw = object.rotation.y;
+    if (!Number.isFinite(yaw) || yaw === original.rotationY) return original;
+    return { position: original.position, rotationY: normalizeRadians(yaw) };
+  }
+  const { x, y, z } = object.position;
+  const [ox, oy, oz] = original.position;
+  return { position: [movedAxis(x, ox), movedAxis(y, oy), movedAxis(z, oz)], rotationY: original.rotationY };
+}
+
+/** 이미 장면 좌표에 놓인 인물·선택 표시·그림자를 인물의 발밑 기준으로 함께 움직인다. */
+function previewTransform(
+  group: THREE.Group,
+  original: StudioShared3dCharacterStageTransform,
+  next: StudioShared3dCharacterStageTransform,
+) {
+  const [x, y, z] = next.position;
+  group.rotation.set(0, next.rotationY - original.rotationY, 0);
+  group.position.set(...original.position).applyQuaternion(group.quaternion);
+  group.position.set(x - group.position.x, y - group.position.y, z - group.position.z);
+  group.updateMatrix();
 }
 
 /**
@@ -43,6 +79,7 @@ function normalizeRadians(rad: number): number {
  */
 export function StudioBg3dSharedCharacterGizmoBridge({
   character,
+  selectedGroupRef,
   mode,
   space = "world",
   translationSnap,
@@ -54,6 +91,7 @@ export function StudioBg3dSharedCharacterGizmoBridge({
 }: StudioBg3dSharedCharacterGizmoBridgeProps) {
   const [proxyObject, setProxyObject] = useState<THREE.Group | null>(null);
   const draggingRef = useRef(false);
+  const activeDrag = useRef<CharacterDrag | null>(null);
   const invalidate = useThree((state) => state.invalidate);
 
   const previewOnly = character.compatibility.previewOmissions.length > 0;
@@ -77,50 +115,60 @@ export function StudioBg3dSharedCharacterGizmoBridge({
 
   const [worldX, worldY, worldZ] = world.position;
   const worldYaw = world.rotation[1];
+  const controlKey = `${character.runtimeKey}:${character.placementHash}:${effectiveMode}`;
 
-  useLayoutEffect(() => {
-    if (!proxyObject || draggingRef.current) return;
+  const releaseDrag = useCallback(() => {
+    const drag = activeDrag.current;
+    if (!drag) return;
+    activeDrag.current = null;
+    draggingRef.current = false;
+    if (drag.group) {
+      drag.group.position.set(0, 0, 0);
+      drag.group.quaternion.identity();
+      // 다음 렌더 전에 접지점을 다시 읽더라도 드래그 중의 월드 행렬이 남지 않게 한다.
+      drag.group.updateMatrixWorld(true);
+    }
+    drag.notify?.(false);
+    invalidate();
+  }, [invalidate]);
+
+  const resetProxy = useCallback(() => {
+    if (!proxyObject) return;
     proxyObject.position.set(worldX, worldY, worldZ);
-    proxyObject.rotation.set(0, worldYaw, 0);
+    // TransformControls가 quaternion을 갱신할 때도 y축이 ±180° 전 범위를 나타내야 한다.
+    proxyObject.rotation.set(0, worldYaw, 0, "YXZ");
     proxyObject.scale.set(1, 1, 1);
     proxyObject.updateMatrixWorld(true);
-  }, [
-    character.placementHash,
-    character.runtimeKey,
-    proxyObject,
-    worldX,
-    worldY,
-    worldZ,
-    worldYaw,
-  ]);
+  }, [proxyObject, worldX, worldY, worldZ, worldYaw]);
+
+  useLayoutEffect(() => {
+    if (!syncEnabled) return;
+    resetProxy();
+    // 선택·배치·조작 모드 변경이나 촬영 진입 시 드래그를 시작한 그룹만 원상 복구한다.
+    return releaseDrag;
+  }, [controlKey, releaseDrag, resetProxy, syncEnabled]);
 
   if (!syncEnabled) return null;
 
-  const commitFromProxy = () => {
-    if (!proxyObject) return;
-    const nextPosition = [
-      clampAxis(proxyObject.position.x),
-      clampAxis(proxyObject.position.y),
-      clampAxis(proxyObject.position.z),
-    ] as const;
-    const euler = new THREE.Euler().setFromQuaternion(proxyObject.quaternion, "YXZ");
-    const nextRotationY = normalizeRadians(euler.y);
+  const beginDrag = () => {
+    if (activeDrag.current) return;
+    cancelRemotePreview();
+    activeDrag.current = { key: controlKey, group: selectedGroupRef?.current ?? null, notify: onDraggingChanged };
+    draggingRef.current = true;
+    onDraggingChanged?.(true);
+  };
 
+  const commitFromProxy = () => {
+    if (!proxyObject || activeDrag.current?.key !== controlKey) return;
+    const transform = readTransform(proxyObject, character.stageTransform, effectiveMode);
+    releaseDrag();
     const result = onCommitTransform({
       elementId: character.elementId,
       expectedRuntimeKey: character.runtimeKey,
       expectedPlacementHash: character.placementHash,
-      transform: {
-        position: [nextPosition[0], nextPosition[1], nextPosition[2]],
-        rotationY: nextRotationY,
-      },
+      transform,
     });
-    if (!result.ok) {
-      // 커밋 거절 시 원래 정본 위치로 되돌린다.
-      proxyObject.position.set(world.position[0], world.position[1], world.position[2]);
-      proxyObject.rotation.set(0, world.rotation[1], 0);
-      proxyObject.updateMatrixWorld(true);
-    }
+    if (!result.ok || !result.changed) resetProxy();
   };
 
   return (
@@ -132,6 +180,7 @@ export function StudioBg3dSharedCharacterGizmoBridge({
       />
       {proxyObject ? (
         <StudioBg3dAttachedTransformControls
+          key={controlKey}
           object={proxyObject}
           mode={effectiveMode}
           space={effectiveMode === "rotate" ? "local" : space}
@@ -140,31 +189,30 @@ export function StudioBg3dSharedCharacterGizmoBridge({
           showZ={effectiveMode === "translate"}
           translationSnap={translationSnap}
           rotationSnap={rotationSnap}
+          cancelOnEscape
           onChange={() => {
-            if (draggingRef.current) publishDragPose(proxyObject);
+            const drag = activeDrag.current;
+            if (!draggingRef.current || drag?.key !== controlKey) return;
+            if (drag.group) {
+              const transform = readTransform(proxyObject, character.stageTransform, effectiveMode);
+              previewTransform(drag.group, character.stageTransform, transform);
+              invalidate();
+            }
+            publishDragPose(proxyObject);
           }}
           onDraggingChanged={(dragging) => {
-            draggingRef.current = dragging;
-            if (dragging) cancelRemotePreview();
-            onDraggingChanged?.(dragging);
+            if (dragging) beginDrag();
           }}
-          onMouseDown={() => {
-            draggingRef.current = true;
-            cancelRemotePreview();
-            onDraggingChanged?.(true);
-          }}
-          onMouseUp={() => {
-            draggingRef.current = false;
-            onDraggingChanged?.(false);
-            commitFromProxy();
+          onMouseDown={beginDrag}
+          onMouseUp={commitFromProxy}
+          onBeforeDragCancel={() => {
+            if (activeDrag.current?.key === controlKey) draggingRef.current = false;
           }}
           onDragCancel={() => {
-            draggingRef.current = false;
+            if (activeDrag.current?.key !== controlKey) return;
             cancelRemotePreview();
-            onDraggingChanged?.(false);
-            proxyObject.position.set(world.position[0], world.position[1], world.position[2]);
-            proxyObject.rotation.set(0, world.rotation[1], 0);
-            proxyObject.updateMatrixWorld(true);
+            releaseDrag();
+            resetProxy();
           }}
         />
       ) : null}

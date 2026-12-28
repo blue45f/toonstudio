@@ -153,9 +153,8 @@ export function characterSurfaceTriangle(mesh: Mesh, faceIndex: number, applyMor
     const coordinates = [position.getX(index), position.getY(index), position.getZ(index)];
     if (!coordinates.every(Number.isFinite)) return null;
     // Ribbon의 SkinnedMesh가 관절 변형을 담당하므로 morph만 먼저 적용한다.
-    const vertex = applyMorph
-      ? Mesh.prototype.getVertexPosition.call(mesh, index, new Vector3())
-      : new Vector3(position.getX(index), position.getY(index), position.getZ(index));
+    const vertex = new Vector3(position.getX(index), position.getY(index), position.getZ(index));
+    if (applyMorph) Mesh.prototype.getVertexAttribute.call(mesh, "position", index, vertex);
     if (![vertex.x, vertex.y, vertex.z].every(Number.isFinite)) return null;
     positions.push([vertex.x, vertex.y, vertex.z]);
     normals.push(normal ? [normal.getX(index), normal.getY(index), normal.getZ(index)] : [0, 0, 1]);

@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { SiteExperienceFrame } from "./SiteExperienceFrame";
 import { SiteNextSteps } from "./SiteNextSteps";
 import { SiteConnectionNotice } from "./SiteConnectionNotice";
+import { setPwaOfflinePulseActive } from "@/shared/pwa/pwa-offline-pulse-state";
 import { EXPERIENCE_MODE_KEY } from "./site-experience-model";
 import { PublicSiteAppearanceToggle } from "../public-site-appearance-toggle";
 import { RouteScrollRestoration } from "@/app/RouteScrollRestoration";
@@ -140,6 +141,27 @@ describe("non-studio experience controls", () => {
       expect(container.querySelector(".site-connection-status")?.textContent).toBe("");
     } finally {
       pulse.remove();
+      online.mockRestore();
+    }
+  });
+  it("MutationObserver 없이 PwaConnectionPulse 상태 구독만으로 중복 배너를 숨기고 되살린다", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const observeSpy = vi.spyOn(MutationObserver.prototype, "observe");
+    try {
+      const { container } = frame();
+      expect(observeSpy).not.toHaveBeenCalledWith(
+        document.body,
+        expect.objectContaining({ subtree: true }),
+      );
+      expect(container.querySelector(".site-connection-status")?.textContent).toMatch(/연결/);
+
+      act(() => setPwaOfflinePulseActive(true));
+      expect(container.querySelector(".site-connection-status")?.textContent).toBe("");
+
+      act(() => setPwaOfflinePulseActive(false));
+      expect(container.querySelector(".site-connection-status")?.textContent).toMatch(/연결/);
+    } finally {
+      setPwaOfflinePulseActive(false);
       online.mockRestore();
     }
   });

@@ -5,7 +5,7 @@ import {
   type BranchingNarrativeChoice,
   type BranchingNarrativeGraph,
   type BranchingNarrativeNode,
-} from "@toonstudio/contracts";
+} from "@toonstudio/contracts/branching-narrative-graph";
 
 import {
   MOTION_SCENE_MOODS,

@@ -72,6 +72,67 @@ fn is_valid_page_id(raw: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b':' | b'@' | b'/' | b'-'))
 }
 
+fn format_js_number(f: f64) -> Result<String, &'static str> {
+    if f == 0.0 {
+        return Ok("0".to_string());
+    }
+    let mut out = String::new();
+    let abs = if f.is_sign_negative() {
+        out.push('-');
+        -f
+    } else {
+        f
+    };
+    // serde_json 1.0.157 formats finite f64 via zmij (shortest round-half-to-even digits),
+    // matching ECMAScript tie-breaking unlike std::fmt's format!("{abs:e}").
+    let raw = serde_json::to_string(&abs).map_err(|_| "장면 직렬화 실패")?;
+    let (mantissa, base_exp) = match raw.split_once(['e', 'E']) {
+        Some((m, e)) => (m, e.parse::<i32>().unwrap_or(0)),
+        None => (raw.as_str(), 0),
+    };
+    let (int_part, frac_part) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let combined = format!("{int_part}{frac_part}");
+    let trimmed_left = combined.trim_start_matches('0');
+    let leading_zeros = (combined.len() - trimmed_left.len()) as i32;
+    let digits = trimmed_left.trim_end_matches('0');
+    let k = digits.len() as i32;
+    let exp = int_part.len() as i32 - 1 - leading_zeros + base_exp;
+    let n = exp + 1;
+    // Match ECMAScript Number::toString(10): fixed for -6 < n <= 21, exponential otherwise.
+    if k <= n && n <= 21 {
+        out.push_str(digits);
+        for _ in 0..(n - k) {
+            out.push('0');
+        }
+    } else if n > 0 && n <= 21 {
+        let split = n as usize;
+        out.push_str(&digits[..split]);
+        out.push('.');
+        out.push_str(&digits[split..]);
+    } else if n > -6 && n <= 0 {
+        out.push_str("0.");
+        for _ in 0..(-n) {
+            out.push('0');
+        }
+        out.push_str(digits);
+    } else {
+        let exp_out = n - 1;
+        if k == 1 {
+            out.push_str(digits);
+        } else {
+            out.push_str(&digits[..1]);
+            out.push('.');
+            out.push_str(&digits[1..]);
+        }
+        out.push('e');
+        if exp_out >= 0 {
+            out.push('+');
+        }
+        out.push_str(&exp_out.to_string());
+    }
+    Ok(out)
+}
+
 fn canonical_cut_value(val: &Value, out: &mut String) -> Result<(), &'static str> {
     match val {
         Value::Null => out.push('n'),
@@ -86,11 +147,7 @@ fn canonical_cut_value(val: &Value, out: &mut String) -> Result<(), &'static str
                 .filter(|v| v.is_finite())
                 .ok_or("장면에 유효하지 않은 수치가 있어요.")?;
             out.push_str("d:");
-            if f == 0.0 {
-                out.push('0');
-            } else {
-                out.push_str(&serde_json::to_string(n).map_err(|_| "장면 직렬화 실패")?);
-            }
+            out.push_str(&format_js_number(f)?);
         }
         Value::Array(arr) => {
             out.push_str("a:[");

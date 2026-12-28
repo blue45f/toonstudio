@@ -112,7 +112,7 @@ struct ChatRoom {
 pub struct ProjectSpaceRegistry {
     grants: HashMap<String, HashMap<String, ProjectSpaceGrant>>,
     sessions: HashMap<String, ProjectSpaceSession>,
-    rooms: HashMap<String, BTreeSet<String>>,
+    pub(super) rooms: HashMap<String, BTreeSet<String>>,
     identity_claims: HashMap<(String, String), IdentityClaim>,
     chats: HashMap<String, ChatRoom>,
 }
@@ -178,6 +178,73 @@ impl ProjectSpaceRegistry {
         }
         Some(grant.clone())
     }
+
+    pub(super) fn needs_reauthorization(
+        &self,
+        conn_id: &str,
+        user_id: &str,
+        project_id: &str,
+        now_ms: u64,
+    ) -> bool {
+        let Some(session) = self.sessions.get(conn_id) else {
+            return false;
+        };
+        if session.project_id != project_id
+            || session.user_id != user_id
+            || !self.owns_claim(&session.claim)
+        {
+            return false;
+        }
+        let session_cache_expires = session
+            .authorized_at_ms
+            .saturating_add(PROJECT_SPACE_ACCESS_CACHE_MS)
+            .min(session.session_expires_at_ms)
+            .min(session.authorization_expires_at_ms.unwrap_or(u64::MAX));
+        now_ms >= session_cache_expires
+            || self.current_grant(conn_id, project_id, user_id, now_ms).is_none()
+    }
+
+    pub(super) fn refresh_grant(&mut self, grant: ProjectSpaceGrant, now_ms: u64) -> bool {
+        if let Some(session) = self.sessions.get_mut(&grant.connection_id) {
+            if session.project_id != grant.project_id
+                || session.user_id != grant.user_id
+                || session.acl_work_id != grant.acl_work_id
+                || session.room_key != grant.room_key()
+            {
+                let conn_id = grant.connection_id.clone();
+                let project_id = grant.project_id.clone();
+                self.revoke_grant(&conn_id, &project_id);
+                return false;
+            }
+            session.authorized_at_ms = now_ms;
+            session.session_expires_at_ms = grant.session_expires_at_ms;
+            session.authorization_expires_at_ms = grant.authorization_expires_at_ms;
+        }
+        self.grant(grant);
+        true
+    }
+
+    #[cfg(test)]
+    pub(super) fn expire_cache_for_test(&mut self, conn_id: &str, project_id: &str, expired_at_ms: u64) {
+        if let Some(session) = self.sessions.get_mut(conn_id) {
+            if session.project_id == project_id {
+                session.authorized_at_ms = expired_at_ms.saturating_sub(PROJECT_SPACE_ACCESS_CACHE_MS);
+                session.authorization_expires_at_ms = Some(expired_at_ms);
+            }
+        }
+        if let Some(grant) = self.grants.get_mut(conn_id).and_then(|m| m.get_mut(project_id)) {
+            grant.authorization_expires_at_ms = Some(expired_at_ms);
+        }
+    }
+}
+
+pub(super) fn is_project_space_reauth_event(event_name: &str) -> bool {
+    matches!(
+        event_name,
+        "studio:project-space:peer"
+            | "studio:project-space:chat"
+            | "studio:project-space:chat:replay"
+    )
 }
 
 pub fn is_project_space_event(event_name: &str) -> bool {
@@ -335,7 +402,7 @@ fn handle_peer_locked(
             "payload": peer_payload,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &session.room_key, &members, Some(conn_id), ev, outgoing);
     ack_ok(json!({ "accepted": true }))
 }
 
@@ -443,7 +510,7 @@ fn handle_chat_locked(
             "message": msg_json,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &session.room_key, &members, Some(conn_id), ev, outgoing);
     ack_ok(msg_json)
 }
 

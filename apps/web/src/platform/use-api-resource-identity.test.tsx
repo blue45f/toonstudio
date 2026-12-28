@@ -5,7 +5,7 @@ import { useApiResource } from "./use-api-resource";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/platform/api", () => ({
-  api: { get: mocks.get }, READ_RETRY: {}, httpStatus: () => 0,
+  api: { get: mocks.get }, publicCatalog: { get: mocks.get }, READ_RETRY: {}, httpStatus: () => 0,
   toAppApiError: (_error: unknown, message: string) => ({ message }),
 }));
 function deferred<T>() {

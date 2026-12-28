@@ -288,7 +288,7 @@ describe("편집기 삽입과 멀티패스 내보내기의 선 설정 공유", (
     expect(read("studio-bg3d-editor-insert-host.ts")).toContain(
       "includeDepth: Boolean(ltSettingsSnapshot.sixPassLt) || studioBg3dLineNeedsDepth(ltSettingsSnapshot.line) || studioBg3dToneNeedsDepth(ltSettingsSnapshot.tone),",
     );
-    expect(read("studio-bg3d-shot-batch-export-run.ts")).toContain(
+    expect(read("studio-bg3d-shot-batch-capture-plan.ts")).toContain(
       "includeDepth: studioBg3dShotBatchNeedsDepth(applied.output.line, selectedShotBatchPasses, applied.output.tone),",
     );
     expect(read("studio-bg3d-shot-batch-plan.ts")).toContain(
@@ -298,6 +298,7 @@ describe("편집기 삽입과 멀티패스 내보내기의 선 설정 공유", (
     for (const name of [
       "studio-bg3d-editor-insert-host.ts",
       "studio-bg3d-shot-batch-export-run.ts",
+      "studio-bg3d-shot-batch-capture-plan.ts",
       "studio-bg3d-shot-batch-plan.ts",
     ]) {
       expect(read(name)).not.toMatch(/includeDepth(:|\s*=)\s*[\w.]*line\.depthEnabled/u);

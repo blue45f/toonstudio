@@ -2,6 +2,7 @@
  * Studio VRM poser runtime slice extracted from `StudioVrmPoser.tsx` (behavior unchanged).
  * The caller passes one host object; this hook destructures the original local names.
  */
+import { cloneJsonCompatibleValue } from "../../../shared/lib/json-clone";
 import {
   useEffect,
   useEffectEvent,
@@ -445,7 +446,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     }
     const historyGeneration = fullStateHistoryRef.current.generation;
     const timer = setTimeout(() => {
-      const snap = JSON.parse(JSON.stringify(captureFullState())) as FullVrmState;
+      const snap = cloneJsonCompatibleValue(captureFullState());
       if (snap.fingerOverrides) poseHandPolicyRef?.current?.recordSnapshot(snap.fingerOverrides);
       const currentHistory = fullStateHistoryRef.current;
       const nextHistory = appendStudioVrmFullStateHistory(

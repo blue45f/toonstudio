@@ -14,6 +14,7 @@ import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures
 import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
 import { createAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { createStudioVrmAvatarForgeFaceController } from "./studio-vrm-avatar-forge-face-controller";
+import * as partMaterials from "./studio-vrm-custom-part-material";
 import { rebuildStudioVrmNormalizedHumanoid } from "./studio-vrm-proportion-vrm-adapter";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -66,6 +67,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -103,6 +105,48 @@ async function mountForge(vrm: VRM, frameloop: "never" | "demand" = "never") {
 }
 
 describe("StudioVrmAvatarForge after the proportion rig rebuilds the normalized humanoid", () => {
+  it("그라데이션 조절과 취소는 본체 재질을 다시 읽지 않고 같은 머리의 정점색과 화면만 갱신한다", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    const sample = vi.spyOn(partMaterials, "sampleStudioVrmBodyMtoonProfile");
+    const vrm = createAuthoringPoseVrm();
+    const { show, state } = await mountForge(vrm, "demand");
+    await show(state);
+    expect(sample).toHaveBeenCalledOnce();
+    const [group] = attachedForgeGroups(vrm);
+    const view = group && getRootState(group)?.previousRoot?.getState();
+    const hair = group?.getObjectByName("ToonStudioAvatarForgeHair_AuthoredMerged");
+    if (!group || !view || !(hair instanceof THREE.Mesh)) throw new Error("생성 헤어가 화면에 붙지 않았습니다.");
+    const geometry: THREE.BufferGeometry = hair.geometry;
+    const colors = geometry.getAttribute("color");
+    const initial = colors.array.slice();
+    const material = hair.material;
+    const moved = { ...state, hair: { ...state.hair, gradientPosition: 0.25 } };
+    const softened = { ...moved, hair: { ...moved.hair, gradientSoftness: 0.4 } };
+    let previous = initial;
+    let tick = 0;
+    for (const input of [moved, softened, state]) {
+      view.advance(tick++);
+      await show(input);
+      expect(view.internal.frames).toBe(1);
+      expect(group.getObjectByName("ToonStudioAvatarForgeHair_AuthoredMerged")).toBe(hair);
+      expect(hair.material).toBe(material);
+      expect(hair.geometry).toBe(geometry);
+      expect(colors.array.some((value, index) => value !== previous[index])).toBe(true);
+      previous = colors.array.slice();
+    }
+    expect(colors.array.every((value, index) => value === initial[index])).toBe(true);
+    expect(sample).toHaveBeenCalledOnce();
+
+    const dyed = { ...moved, hair: { ...moved.hair, baseColor: "#663355" } };
+    await show(dyed);
+    expect(sample).toHaveBeenCalledTimes(2);
+    const longer = { ...dyed, hair: { ...dyed.hair, length: 1.25 } };
+    await show(longer);
+    expect(sample).toHaveBeenCalledTimes(3);
+    await show(longer, 1);
+    expect(sample).toHaveBeenCalledTimes(4);
+  });
+
   it("같은 포털은 프레임을 예약하지 않고 염색·원본 가시성·얼굴·몸 회전은 갱신한다", async () => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
     const vrm = createAuthoringPoseVrm();

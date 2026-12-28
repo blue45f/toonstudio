@@ -67,6 +67,77 @@ const button = (name: string) => screen.getByRole("button", { name });
 const back = () => button("원래 구도로 돌아가기");
 
 describe("캐릭터 작업실의 부위 임시 확대", () => {
+  it.each([false, true])("의상은 직접 확대하고 상의 앞뒤를 바꿔도 처음의 구도로 돌아간다 (장면 편집 %s)", returning => {
+    const { inspect, restore, h } = setup("face-shape", returning);
+    const presets = screen.getByRole("group", { name: "카메라 프리셋" });
+    const row = presets.parentElement;
+    if (!row) throw new Error("카메라 조작 줄을 찾지 못했습니다.");
+    presets.scrollLeft = row.scrollLeft = 140;
+    fireEvent.click(button("의상"));
+    expect(inspect).not.toHaveBeenCalled();
+    expect([row.scrollLeft, presets.scrollLeft]).toEqual([0, 0]);
+    const toggle = button("상의·겉옷 잠깐 확대");
+    expect(row.firstElementChild).toBe(toggle);
+    const quick = within(presets).getAllByRole("button");
+    expect(quick.map(control => control.textContent)).toEqual(["앞면", "뒷면", "전신"]);
+    for (const control of [toggle, ...quick]) {
+      expect(control.classList.contains("min-w-11") && control.classList.contains("min-h-11")).toBe(true);
+    }
+    fireEvent.click(toggle);
+    expect(button("상의·겉옷 앞면 확대").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("상의·겉옷 뒷면 확대"));
+    expect(button("상의·겉옷 뒷면 확대").getAttribute("aria-pressed")).toBe("true");
+    expect(back()).toBe(toggle);
+    expect(restore).not.toHaveBeenCalled();
+    fireEvent.click(back());
+    expect(restore).toHaveBeenCalledOnce();
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["inspectTorso", "inspectTorsoBack"]);
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(h.handleViewReset).not.toHaveBeenCalled();
+  });
+
+  it("상의·하의·신발과 얼굴 사이에서 이전 확대를 정리하며 부위를 바꾸기만 해서는 확대하지 않는다", () => {
+    const { inspect, restore, refresh, h } = setup("top", true);
+    fireEvent.click(button("상의·겉옷 뒷면 확대"));
+    expect(inspect).toHaveBeenCalledExactlyOnceWith("inspectTorsoBack", expect.any(Function), undefined);
+    refresh("bottom");
+    expect(restore).toHaveBeenCalledOnce();
+    fireEvent.click(button("하의 잠깐 확대"));
+    expect(button("하의 확대").getAttribute("aria-pressed")).toBe("true");
+    refresh("shoes");
+    expect(restore).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "하의 확대" })).toBeNull();
+    fireEvent.click(button("신발 확대"));
+    refresh("eyes");
+    expect(restore).toHaveBeenCalledTimes(3);
+    fireEvent.click(button("얼굴 잠깐 확대"));
+    refresh("top");
+    expect(restore).toHaveBeenCalledTimes(4);
+    expect(inspect.mock.calls.map(([id]) => id)).toEqual(["inspectTorsoBack", "inspectLowerBody", "inspectFeet", "closeup"]);
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    expect(h.handleViewReset).not.toHaveBeenCalled();
+  });
+
+  it("캡처 중이거나 발 위치를 찾지 못했을 때 원고 카메라로 명령을 넘기지 않는다", () => {
+    const { inspect, restore, refresh, onError, h } = setup("shoes");
+    h.captureOperationRef.current = "insert";
+    fireEvent.click(button("신발 확대"));
+    fireEvent.click(button("신발 잠깐 확대"));
+    h.captureOperationRef.current = null;
+    refresh("shoes", { compareActive: true });
+    expect(button("신발 확대")).toHaveProperty("disabled", true);
+    refresh("shoes", { compareActive: false });
+    expect(inspect).not.toHaveBeenCalled();
+    inspect.mockReturnValueOnce(false);
+    fireEvent.click(button("신발 확대"));
+    expect(onError).toHaveBeenCalledOnce();
+    expect(h.setActiveCameraId).not.toHaveBeenCalled();
+    fireEvent.click(button("신발 잠깐 확대"));
+    fireEvent.click(button("전신"));
+    expect(restore).toHaveBeenCalledOnce();
+    expect(h.setActiveCameraId).toHaveBeenCalledExactlyOnceWith("fullBody");
+  });
+
   it("가이드 미리보기만 임시로 확대하며 세 방향과 원래 구도를 한 줄에서 고를 수 있다", () => {
     const { inspect, restore, refresh, h } = setup("face-shape");
     refresh("face-shape", { previewEntryId: "groom-preview/panel/1", busyReason: "헤어를 만드는 중" });

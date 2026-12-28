@@ -444,3 +444,305 @@ fn project_space_caps_chat_rooms_at_32() {
         }
     }
 }
+
+#[test]
+fn join_ack_returns_active_lock_leases_and_matching_snapshot_revision() {
+    use std::collections::VecDeque;
+    use std::sync::{Arc, Mutex};
+
+    use crate::crypto::random_uuid_v4;
+    use crate::realtime::sio::lock_leases::STUDIO_LIVE_LOCK_REQUEST_EVENT;
+    use crate::realtime::sio::packet::SioPacket;
+    use crate::realtime::sio::room_types::ParticipantCapabilities;
+    use crate::realtime::sio::sink::ClientSink;
+
+    let connect = |hub: &RealtimeHub, eio_sid: &str, user_id: &str| {
+        let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
+        hub.open_eio_session(eio_sid, sink.clone());
+        hub.handle_sio_packet(
+            eio_sid,
+            SioPacket::connect("/studio-live", Some(json!({ "userId": user_id }))),
+            &[],
+        );
+        let conn_id = sink
+            .drain_polling_frames()
+            .expect("connect frames")[0]
+            .strip_prefix('4')
+            .and_then(|s| SioPacket::decode(s).ok())
+            .and_then(|p| p.data)
+            .and_then(|d| d["sid"].as_str().map(str::to_string))
+            .expect("sid");
+        assert!(hub.set_connection_participant_auth(
+            &conn_id,
+            ParticipantRole::Editor,
+            ParticipantCapabilities {
+                view: true,
+                comment: true,
+                edit: true,
+                manage_members: false,
+            },
+        ));
+        sink
+    };
+    let call_sio_ack = |hub: &RealtimeHub, eio_sid: &str, sink: &ClientSink, id: u64, ev: &str, payload: serde_json::Value| {
+        hub.handle_sio_packet(
+            eio_sid,
+            SioPacket::event("/studio-live", Some(id), ev, vec![payload]),
+            &[],
+        );
+        let raw = sink.drain_polling_frames().expect("ack frames");
+        raw.iter()
+            .filter_map(|f| f.strip_prefix('4').and_then(|s| SioPacket::decode(s).ok()))
+            .find(|p| p.id == Some(id))
+            .and_then(|p| p.data)
+            .and_then(|d| d.as_array().and_then(|a| a.first().cloned()))
+            .expect("ack payload")
+    };
+
+    let hub = RealtimeHub::new();
+    let alice_sink = connect(&hub, "e-ls-a", "u-ls-a");
+    let bob_sink = connect(&hub, "e-ls-b", "u-ls-b");
+
+    let alice_join = call_sio_ack(
+        &hub,
+        "e-ls-a",
+        &alice_sink,
+        1,
+        "studio:join",
+        json!({ "workId": "w-snap", "clientInstanceId": "c-a" }),
+    );
+    assert_eq!(alice_join["locks"], json!([]));
+    assert_eq!(alice_join["lockSnapshotRevision"], json!("0"));
+
+    let acq = call_sio_ack(
+        &hub,
+        "e-ls-a",
+        &alice_sink,
+        2,
+        STUDIO_LIVE_LOCK_REQUEST_EVENT,
+        json!({
+            "workId": "w-snap",
+            "resourceId": "page:p1",
+            "protocolVersion": 2,
+            "requestId": random_uuid_v4(),
+            "leaseMs": 20_000,
+        }),
+    );
+    assert_eq!(acq["ok"], json!(true));
+    let expected_lock = acq["data"]["lock"].clone();
+    assert_eq!(expected_lock["revision"], json!("1"));
+
+    let bob_join = call_sio_ack(
+        &hub,
+        "e-ls-b",
+        &bob_sink,
+        3,
+        "studio:join",
+        json!({ "workId": "w-snap", "clientInstanceId": "c-b" }),
+    );
+    assert_eq!(bob_join["lockSnapshotRevision"], json!("1"));
+    assert_eq!(bob_join["locks"], json!([expected_lock]));
+}
+
+#[test]
+fn project_space_reauthorizes_after_cache_expiry_and_denies_when_revoked() {
+    use std::collections::VecDeque;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    use crate::aes_gcm::VerifiedSession;
+    use crate::crypto::unix_timestamp_ms;
+    use crate::realtime::sio::packet::SioPacket;
+    use crate::realtime::sio::pg17_adapters::{RoomAuthorizer, WorkJoinGrant};
+    use crate::realtime::sio::project_space::PROJECT_SPACE_ACCESS_CACHE_MS;
+    use crate::realtime::sio::sink::ClientSink;
+
+    struct RotatingSpaceAuthorizer {
+        calls: AtomicUsize,
+        allow: AtomicBool,
+        can_comment: AtomicBool,
+        alt_acl_work: AtomicBool,
+    }
+
+    impl RoomAuthorizer for RotatingSpaceAuthorizer {
+        fn authorize_work(&self, _u: &str, _sv: i64, _w: &str) -> Option<WorkJoinGrant> {
+            None
+        }
+
+        fn authorize_project_space(
+            &self,
+            conn_id: &str,
+            user_id: &str,
+            sv: i64,
+            exp: u64,
+            project_id: &str,
+        ) -> Option<ProjectSpaceGrant> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            if !self.allow.load(Ordering::SeqCst) || sv != 3 || project_id != "proj-r" {
+                return None;
+            }
+            let acl_work_id = if self.alt_acl_work.load(Ordering::SeqCst) {
+                "w-rotated"
+            } else {
+                "w-orig"
+            };
+            let auth_exp = unix_timestamp_ms()
+                .saturating_add(PROJECT_SPACE_ACCESS_CACHE_MS)
+                .min(exp);
+            Some(ProjectSpaceGrant {
+                connection_id: conn_id.to_string(),
+                user_id: user_id.to_string(),
+                project_id: project_id.to_string(),
+                acl_work_id: acl_work_id.to_string(),
+                can_comment: self.can_comment.load(Ordering::SeqCst),
+                session_expires_at_ms: exp,
+                authorization_expires_at_ms: Some(auth_exp),
+            })
+        }
+    }
+
+    let hub = RealtimeHub::new();
+    let auth = Arc::new(RotatingSpaceAuthorizer {
+        calls: AtomicUsize::new(0),
+        allow: AtomicBool::new(true),
+        can_comment: AtomicBool::new(true),
+        alt_acl_work: AtomicBool::new(false),
+    });
+    hub.set_room_authorizer(auth.clone());
+
+    let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
+    let future_ms = unix_timestamp_ms().saturating_add(60_000);
+    hub.open_eio_session_with_auth(
+        "e-reauth",
+        sink.clone(),
+        Some(VerifiedSession {
+            user_id: "u-reauth".into(),
+            session_version: 3,
+            expires_at_ms: future_ms,
+        }),
+    );
+    hub.handle_sio_packet(
+        "e-reauth",
+        SioPacket::connect("/studio-live", Some(json!({ "userId": "u-reauth" }))),
+        &[],
+    );
+    let conn_id = sink
+        .drain_polling_frames()
+        .expect("connect frames")[0]
+        .strip_prefix('4')
+        .and_then(|s| SioPacket::decode(s).ok())
+        .and_then(|p| p.data)
+        .and_then(|d| d["sid"].as_str().map(str::to_string))
+        .expect("sid");
+
+    let send = |ev: &str, payload: serde_json::Value| {
+        hub.handle_sio_packet(
+            "e-reauth",
+            SioPacket::event("/studio-live", Some(7), ev, vec![payload]),
+            &[],
+        );
+        sink.drain_polling_frames()
+            .expect("ack frames")
+            .iter()
+            .filter_map(|raw| raw.strip_prefix('4').and_then(|s| SioPacket::decode(s).ok()))
+            .find(|p| p.id == Some(7))
+            .and_then(|p| p.data)
+            .and_then(|d| d.as_array().and_then(|a| a.first().cloned()))
+            .expect("ack payload")
+    };
+    let expire = || {
+        let expired = unix_timestamp_ms().saturating_sub(1);
+        hub.inner
+            .lock()
+            .expect("lock")
+            .project_spaces
+            .expire_cache_for_test(&conn_id, "proj-r", expired);
+    };
+
+    let subject = json!({ "kind": "project-space", "projectId": "proj-r" });
+    assert_eq!(
+        send(
+            "studio:project-space:join",
+            json!({ "subject": subject, "clientInstanceId": "tab-r" })
+        )["ok"],
+        json!(true)
+    );
+    assert_eq!(auth.calls.load(Ordering::SeqCst), 1);
+
+    assert_eq!(
+        send(
+            "studio:project-space:peer",
+            json!({ "subject": subject, "payload": { "kind": "presence", "state": "active" } })
+        )["ok"],
+        json!(true)
+    );
+    assert_eq!(auth.calls.load(Ordering::SeqCst), 1);
+
+    expire();
+    assert_eq!(
+        send(
+            "studio:project-space:peer",
+            json!({ "subject": subject, "payload": { "kind": "presence", "state": "idle" } })
+        )["ok"],
+        json!(true)
+    );
+    assert_eq!(auth.calls.load(Ordering::SeqCst), 2);
+
+    expire();
+    assert_eq!(
+        send(
+            "studio:project-space:chat",
+            json!({ "subject": subject, "clientMessageId": "m-1", "text": "hello" })
+        )["ok"],
+        json!(true)
+    );
+    assert_eq!(auth.calls.load(Ordering::SeqCst), 3);
+
+    expire();
+    let replay = send(
+        "studio:project-space:chat:replay",
+        json!({ "subject": subject, "after": 0 }),
+    );
+    assert_eq!(replay["ok"], json!(true));
+    assert_eq!(replay["data"]["latest"], json!(1));
+    assert_eq!(auth.calls.load(Ordering::SeqCst), 4);
+
+    auth.can_comment.store(false, Ordering::SeqCst);
+    expire();
+    assert_eq!(
+        send(
+            "studio:project-space:chat",
+            json!({ "subject": subject, "clientMessageId": "m-2", "text": "nope" })
+        )["code"],
+        json!("forbidden")
+    );
+    assert_eq!(auth.calls.load(Ordering::SeqCst), 5);
+    assert_eq!(
+        send(
+            "studio:project-space:chat:replay",
+            json!({ "subject": subject, "after": 0 })
+        )["ok"],
+        json!(true)
+    );
+
+    auth.alt_acl_work.store(true, Ordering::SeqCst);
+    expire();
+    assert_eq!(
+        send(
+            "studio:project-space:peer",
+            json!({ "subject": subject, "payload": { "kind": "presence", "state": "away" } })
+        )["code"],
+        json!("forbidden")
+    );
+
+    auth.alt_acl_work.store(false, Ordering::SeqCst);
+    auth.allow.store(false, Ordering::SeqCst);
+    expire();
+    assert_eq!(
+        send(
+            "studio:project-space:chat:replay",
+            json!({ "subject": subject, "after": 0 })
+        )["code"],
+        json!("forbidden")
+    );
+}

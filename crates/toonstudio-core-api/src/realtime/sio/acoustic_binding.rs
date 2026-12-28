@@ -18,6 +18,13 @@ const STUDIO_LIVE_AUTH_TICKET_MAX_TTL_SECS: u64 = 60;
 const MAX_TICKET_LEN: usize = 4_096;
 const MAX_SUB_CHARS: usize = 512;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AcousticBindingLookup {
+    Found(AcousticCoreBinding),
+    NotFound,
+    ClusterUnavailable,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AcousticCoreBinding {
@@ -210,9 +217,63 @@ impl super::server::RealtimeHub {
         }
     }
 
+    /// 로컬 또는 다중 인스턴스 pub/sub RPC로 소켓 음향 바인딩을 검증하고, 미연결·타임아웃을 `ClusterUnavailable`로 구분한다.
+    pub fn lookup_acoustic_binding(
+        &self,
+        work_id: &str,
+        user_id: &str,
+        session_version: i64,
+        connection_id: &str,
+        client_instance_id: &str,
+    ) -> AcousticBindingLookup {
+        if let Some(binding) = self.verify_acoustic_binding_local(
+            work_id,
+            user_id,
+            session_version,
+            connection_id,
+            client_instance_id,
+        ) {
+            return AcousticBindingLookup::Found(binding);
+        }
+        let pubsub = self.inner.lock().ok().and_then(|g| g.pg_pubsub.clone());
+        let Some(ps) = pubsub else {
+            return AcousticBindingLookup::NotFound;
+        };
+        match ps.query_remote_acoustic_binding(
+            work_id,
+            user_id,
+            session_version,
+            connection_id,
+            client_instance_id,
+        ) {
+            Ok(Some(binding)) => AcousticBindingLookup::Found(binding),
+            Ok(None) | Err(_) => AcousticBindingLookup::ClusterUnavailable,
+        }
+    }
+
     /// 단일 인스턴스 `RealtimeHub`에 실제 연결·입장한 소켓의 음향 바인딩을 검증한다.
     /// `session_version`·`user_id`는 서명 검증된 세션에서 추출된 값만 일치 처리하며 락을 DB 호출까지 보유하지 않는다.
     pub fn verify_acoustic_binding(
+        &self,
+        work_id: &str,
+        user_id: &str,
+        session_version: i64,
+        connection_id: &str,
+        client_instance_id: &str,
+    ) -> Option<AcousticCoreBinding> {
+        match self.lookup_acoustic_binding(
+            work_id,
+            user_id,
+            session_version,
+            connection_id,
+            client_instance_id,
+        ) {
+            AcousticBindingLookup::Found(binding) => Some(binding),
+            AcousticBindingLookup::NotFound | AcousticBindingLookup::ClusterUnavailable => None,
+        }
+    }
+
+    pub(crate) fn verify_acoustic_binding_local(
         &self,
         work_id: &str,
         user_id: &str,
@@ -258,8 +319,48 @@ impl super::server::RealtimeHub {
     }
 
     /// 단일 대상 소켓에만 음향 대화 무효화 힌트를 전송한다(방 브로드캐스트 금지).
+    /// 로컬에 없으면 연결된 PostgreSQL pub/sub 어댑터로 단일 대상 RPC를 전달한다.
     pub fn notify_acoustic_conversation_invalidation(
         &self,
+        connection_id: &str,
+        payload: &Value,
+    ) -> bool {
+        if connection_id.trim().is_empty() {
+            return false;
+        }
+        let Some(clean_payload) = validate_invalidation_payload(payload) else {
+            return false;
+        };
+        let (target, pubsub) = {
+            let Ok(guard) = self.inner.lock() else {
+                return false;
+            };
+            let local = guard.connections.get(connection_id).and_then(|conn| {
+                build_invalidation_frame(&conn.nsp, &clean_payload)
+                    .map(|frame| (conn.sink.clone(), frame))
+            });
+            (local, guard.pg_pubsub.clone())
+        };
+        if let Some((sink, frame)) = target {
+            return sink.send_frames(&[frame]);
+        }
+        if let Some(ps) = pubsub {
+            let env = crate::realtime::pg_pubsub_wire::ClusterEnvelope::acoustic_invalidate(
+                "/studio-live",
+                ps.node_id(),
+                crate::realtime::pg_pubsub_wire::AcousticInvalidatePayload {
+                    target_conn_id: connection_id.to_string(),
+                    payload: clean_payload,
+                },
+            );
+            return ps.enqueue_publish(env);
+        }
+        false
+    }
+
+    pub(crate) fn deliver_remote_acoustic_invalidation(
+        &self,
+        nsp: &str,
         connection_id: &str,
         payload: &Value,
     ) -> bool {
@@ -273,6 +374,9 @@ impl super::server::RealtimeHub {
             let Some(conn) = guard.connections.get(connection_id) else {
                 return false;
             };
+            if conn.nsp != nsp {
+                return false;
+            }
             build_invalidation_frame(&conn.nsp, payload).map(|frame| (conn.sink.clone(), frame))
         };
         match target {

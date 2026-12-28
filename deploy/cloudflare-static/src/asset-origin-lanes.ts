@@ -22,9 +22,11 @@ import {
   type R2BucketBinding,
 } from "./large-static-assets";
 import {
+  formatMissingAssetCacheKey,
   readR2ObjectResponse,
   scheduleEdgeCacheWrite,
   serveR2LargeAsset,
+  type BoundedTtlKeySet,
   type R2ResponseDecorators,
 } from "./r2-edge-cache";
 
@@ -677,6 +679,8 @@ async function tryNegotiatedR2MediaImage(
   decorators: R2ResponseDecorators,
   edgeCache: EdgeCacheStore | null,
   ctx?: EdgeExecutionContext,
+  parsedUrl?: URL,
+  missingMediaVariantCache?: BoundedTtlKeySet,
 ): Promise<Response | null> {
   if (!env.LARGE_ASSETS) return null;
   const preferredFormat = negotiateImageFormat(request.headers.get("accept"));
@@ -687,20 +691,18 @@ async function tryNegotiatedR2MediaImage(
       if (!candidate.isOriginal && preferredFormat === IMAGE_FORMATS.ORIGINAL && candidate.bucket === null) {
         return null;
       }
-      const variantDescriptor = candidate.contentType
-        ? { ...descriptor, contentType: candidate.contentType }
-        : descriptor;
+      const negKey = !candidate.isOriginal && missingMediaVariantCache
+        ? formatMissingAssetCacheKey(candidate.key, env.RELEASE_SHA)
+        : null;
+      if (negKey && missingMediaVariantCache?.has(negKey)) return null;
+      const variantDescriptor = candidate.contentType ? { ...descriptor, contentType: candidate.contentType } : descriptor;
+      let variantHadError = false;
+      const trackingReportError: EdgeErrorReporter = (...args) => { variantHadError = true; reportError(...args); };
       const response = await readR2ObjectResponse(
-        variantRequest,
-        candidate.key,
-        variantDescriptor,
-        env,
-        reportError,
-        decorators,
-        edgeCache,
-        ctx,
+        variantRequest, candidate.key, variantDescriptor, env, trackingReportError, decorators, edgeCache, ctx, parsedUrl,
       );
       if (response) r2Hit = true;
+      else if (negKey && !variantHadError && !variantRequest.signal?.aborted) missingMediaVariantCache?.mark(negKey);
       return response;
     },
   );
@@ -716,8 +718,9 @@ export async function handleLargeAssetGatewayRequest(options: {
   readonly decorators: R2ResponseDecorators;
   readonly edgeCache: EdgeCacheStore | null;
   readonly ctx?: EdgeExecutionContext;
+  readonly missingMediaVariantCache?: BoundedTtlKeySet;
 }): Promise<Response | null> {
-  const { request, requestUrl, env, fetcher, reportError, decorators, edgeCache, ctx } = options;
+  const { request, requestUrl, env, fetcher, reportError, decorators, edgeCache, ctx, missingMediaVariantCache } = options;
   // 대형 에셋은 R2 원본 그대로만 서빙한다(이중 압축 방지).
   const largeAsset = cloudflareLargeAssetDescriptor(requestUrl.pathname);
   const isNegotiatedMedia = Boolean(largeAsset?.staticFallback && isNegotiableAssetImageRequest(request, requestUrl));
@@ -733,7 +736,7 @@ export async function handleLargeAssetGatewayRequest(options: {
       edgeCache,
       ctx,
       tryR2: () => (isNegotiatedMedia
-        ? tryNegotiatedR2MediaImage(request, largeAsset, env, reportError, decorators, edgeCache, ctx)
+        ? tryNegotiatedR2MediaImage(request, largeAsset, env, reportError, decorators, edgeCache, ctx, requestUrl, missingMediaVariantCache)
         : serveR2LargeAsset(request, env, reportError, decorators, edgeCache, ctx, requestUrl)),
       tryStatic: async () => {
         if (!largeAsset.staticFallback) return null;
@@ -749,7 +752,9 @@ export async function handleLargeAssetGatewayRequest(options: {
     if (lanedResponse) return lanedResponse;
   } else {
     if (isNegotiatedMedia && largeAsset) {
-      const r2Response = await tryNegotiatedR2MediaImage(request, largeAsset, env, reportError, decorators, edgeCache, ctx);
+      const r2Response = await tryNegotiatedR2MediaImage(
+        request, largeAsset, env, reportError, decorators, edgeCache, ctx, requestUrl, missingMediaVariantCache,
+      );
       if (r2Response) return withAssetLaneHeader(r2Response, "r2-primary");
       return withAssetLaneHeader(
         decorators.withSecurityHeaders(await serveNegotiatedStaticImage(

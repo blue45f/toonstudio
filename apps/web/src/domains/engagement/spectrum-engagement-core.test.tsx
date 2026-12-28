@@ -16,6 +16,7 @@ import { TasteOnboardingPage } from "./TasteOnboardingPage";
 const apiFetchMock = vi.fn();
 vi.mock("@/platform/api", () => ({
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
+  publicCatalogFetch: (...args: unknown[]) => apiFetchMock(...args),
 }));
 
 vi.mock("@/shared/seo/use-document-title", () => ({

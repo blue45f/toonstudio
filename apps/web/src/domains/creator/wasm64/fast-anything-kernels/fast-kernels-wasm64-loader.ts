@@ -6,6 +6,7 @@
  * - `FAST_ANYTHING_DISABLE=1` 환경변수 또는 `forceJsFallback: true` 옵션으로 0ms 즉시 TS 레퍼런스 롤백
  */
 
+import { fetchAndInstantiateWasmUrl } from "../runtime-bridge/wasm64-cpu-tier";
 import {
   meijsterEdt2dSqF32Js,
   oilBristleStampAccumulateRgbaJs,
@@ -277,7 +278,7 @@ interface ScratchSlot {
 function createWasmRuntime(
   exportsObj: FastKernelsWasmExports,
   isMemory64: boolean,
-  memoryFlags: number,
+  memoryFlags: number | null,
 ): FastKernelsRuntime {
   const toPtr = (byteLen: number): WasmPtr => (isMemory64 ? BigInt(byteLen) : byteLen);
   const ptrToOffset = (ptr: WasmPtr): number => (typeof ptr === "bigint" ? Number(ptr) : ptr);
@@ -458,16 +459,18 @@ function createWasmRuntime(
   };
 }
 
-async function resolveWasmBytes(
-  directBytes: Uint8Array | undefined,
-  url: string,
-): Promise<Uint8Array> {
-  if (directBytes) return directBytes;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`WASM 바이너리 로드 실패(${response.status}): ${url}`);
+function finalizeFastKernelsInstance(
+  instance: WebAssembly.Instance,
+  expectMemory64: boolean,
+  memoryFlags: number | null,
+): FastKernelsRuntime {
+  const exportsObj = instance.exports as unknown as FastKernelsWasmExports;
+  const pointerBits = Number(exportsObj.wasm_pointer_width_bits());
+  const expectedBits = expectMemory64 ? 64 : 32;
+  if (pointerBits !== expectedBits) {
+    throw new Error(`포인터 비트폭 불일치: expected=${expectedBits}, actual=${pointerBits}`);
   }
-  return new Uint8Array(await response.arrayBuffer());
+  return createWasmRuntime(exportsObj, expectMemory64, memoryFlags);
 }
 
 async function instantiateFastKernelsBinary(
@@ -484,13 +487,27 @@ async function instantiateFastKernelsBinary(
   const copied = new Uint8Array(bytes.byteLength);
   copied.set(bytes);
   const { instance } = await WebAssembly.instantiate(copied, {});
-  const exportsObj = instance.exports as unknown as FastKernelsWasmExports;
-  const pointerBits = Number(exportsObj.wasm_pointer_width_bits());
-  const expectedBits = expectMemory64 ? 64 : 32;
-  if (pointerBits !== expectedBits) {
-    throw new Error(`포인터 비트폭 불일치: expected=${expectedBits}, actual=${pointerBits}`);
+  return finalizeFastKernelsInstance(instance, expectMemory64, memInfo.flags);
+}
+
+async function loadFastKernelsTarget(
+  directBytes: Uint8Array | undefined,
+  url: string,
+  expectMemory64: boolean,
+): Promise<FastKernelsRuntime> {
+  if (directBytes) return instantiateFastKernelsBinary(directBytes, expectMemory64);
+  const fetched = await fetchAndInstantiateWasmUrl(url, fetch);
+  if (fetched.binaryBytes) {
+    const memInfo = inspectWasmMemorySection(fetched.binaryBytes);
+    if (expectMemory64 && !memInfo.isMemory64) {
+      throw new Error(`memory64 플래그(0x04) 누락: flags=0x${memInfo.flags.toString(16)}`);
+    }
+    if (!expectMemory64 && memInfo.isMemory64) {
+      throw new Error(`wasm32 바이너리에 memory64 플래그가 설정됨: flags=0x${memInfo.flags.toString(16)}`);
+    }
+    return finalizeFastKernelsInstance(fetched.instance, expectMemory64, memInfo.flags);
   }
-  return createWasmRuntime(exportsObj, expectMemory64, memInfo.flags);
+  return finalizeFastKernelsInstance(fetched.instance, expectMemory64, null);
 }
 
 /**
@@ -514,27 +531,23 @@ export async function loadFastKernelsRuntime(
   const wasm32Url = options.wasm32Url ?? DEFAULT_WASM32_FAST_KERNELS_URL;
 
   if (mode === "wasm64") {
-    const bytes = await resolveWasmBytes(options.wasm64Bytes, wasm64Url);
-    return instantiateFastKernelsBinary(bytes, true);
+    return loadFastKernelsTarget(options.wasm64Bytes, wasm64Url, true);
   }
   if (mode === "wasm32") {
-    const bytes = await resolveWasmBytes(options.wasm32Bytes, wasm32Url);
-    return instantiateFastKernelsBinary(bytes, false);
+    return loadFastKernelsTarget(options.wasm32Bytes, wasm32Url, false);
   }
 
   // auto: memory64 우선 감지 및 로드 -> wasm32 폴백 -> JS 레퍼런스 안전 폴백
   if (supportsWasmMemory64()) {
     try {
-      const bytes64 = await resolveWasmBytes(options.wasm64Bytes, wasm64Url);
-      return await instantiateFastKernelsBinary(bytes64, true);
+      return await loadFastKernelsTarget(options.wasm64Bytes, wasm64Url, true);
     } catch {
       // wasm32 폴백 시도
     }
   }
 
   try {
-    const bytes32 = await resolveWasmBytes(options.wasm32Bytes, wasm32Url);
-    return await instantiateFastKernelsBinary(bytes32, false);
+    return await loadFastKernelsTarget(options.wasm32Bytes, wasm32Url, false);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return createJsFallbackRuntime(`wasm-load-fallback:${reason}`);

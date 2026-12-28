@@ -21,19 +21,21 @@ use crate::realtime::sio::{
     crdt_protocol::{
         cleanup_crdt_wire_connection_locked, cleanup_crdt_wire_for_work_locked,
         clear_crdt_receipts_for_empty_room_locked, dispatch_crdt_wire_event_at_ms,
-        is_crdt_wire_event, issue_join_crdt_wire_epoch_locked, CrdtWireState,
-        STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
+        is_crdt_wire_event, issue_join_crdt_wire_epoch_locked, sync_crdt_node_load_counts_locked,
+        CrdtWireState, STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
     },
     lock_leases::{
-        dispatch_lock_lease_event_at_ms, is_lock_lease_event, lock_snapshot_revision_locked,
+        dispatch_lock_lease_event_at_ms, is_lock_lease_event, lock_snapshot_json_locked,
         release_connection_locks_locked, LockLeaseState, STUDIO_LIVE_LOCK_PROTOCOL_VERSION,
         STUDIO_LIVE_LOCK_REVISION_VERSION,
     },
-    pg17_adapters::{evaluate_pre_join_auth, JoinAuthContext, PreJoinAuthOutcome, RoomAuthorizer},
+    pg17_adapters::{
+        apply_pre_join_auth_locked, prepare_pre_join_auth, PreJoinAuthOutcome, RoomAuthorizer,
+    },
     project_space::{cleanup_project_space_connection_locked, ProjectSpaceRegistry},
     room_types::{RateLimitLedger, RoomConnectionMeta, SioHandlerAck},
     screen_voice::{
-        cleanup_ephemeral_room_state_locked, dispatch_room_parity_event_locked,
+        cleanup_ephemeral_room_state_locked, dispatch_room_parity_event_with_remote_locked,
         emit_disconnect_ephemeral_cleanup_locked, is_room_parity_event,
     },
 };
@@ -84,6 +86,7 @@ pub(crate) struct HubInner {
     pub(crate) crdt_wire: CrdtWireState,
     pub(crate) lock_leases: LockLeaseState,
     pub(crate) room_authorizer: Option<Arc<dyn RoomAuthorizer>>,
+    pub(crate) pg_pubsub: Option<Arc<crate::realtime::pg_pubsub::StudioLivePgPubSub>>,
     next_actor_seed: u32,
 }
 
@@ -171,34 +174,8 @@ impl RealtimeHub {
 
     pub fn handle_sio_packet(&self, eio_sid: &str, pkt: SioPacket, binaries: &[Vec<u8>]) {
         let nsp = normalize_nsp(&pkt.nsp);
-        let pre_join = if matches!(pkt.kind, SioPacketKind::Event | SioPacketKind::BinaryEvent) {
-            pkt.event_name_and_args().and_then(|(ev, args)| {
-                if !matches!(ev, "studio:join" | "studio:project-space:join") {
-                    return None;
-                }
-                let payload = args.first().cloned().unwrap_or(Value::Null);
-                let ctx = {
-                    let guard = self.inner.lock().ok()?;
-                    let authorizer = guard.room_authorizer.clone()?;
-                    let conn_id = guard
-                        .eio_sessions
-                        .get(eio_sid)
-                        .and_then(|s| s.nsp_connections.get(&nsp))
-                        .cloned()?;
-                    let conn = guard.connections.get(&conn_id)?;
-                    JoinAuthContext {
-                        conn_id,
-                        user_id: conn.user_id.clone(),
-                        session_version: conn.session_version,
-                        session_expires_at_ms: conn.session_expires_at_ms,
-                        authorizer,
-                    }
-                };
-                Some(evaluate_pre_join_auth(ctx, ev, &payload, unix_timestamp_ms()))
-            })
-        } else {
-            None
-        };
+        let pre_join = prepare_pre_join_auth(self, eio_sid, &nsp, &pkt);
+        let remote_target = self.verify_remote_room_target_if_needed(eio_sid, &nsp, &pkt);
 
         let mut outgoing: Vec<(ClientSink, Vec<OutboundFrame>)> = Vec::new();
         {
@@ -225,6 +202,7 @@ impl RealtimeHub {
                         &pkt,
                         binaries,
                         pre_join,
+                        remote_target,
                         &mut outgoing,
                     );
                 }
@@ -323,6 +301,8 @@ impl RealtimeHub {
             sess.nsp_connections
                 .insert(nsp.to_string(), conn_id.clone());
         }
+        if let Some(ps) = guard.pg_pubsub.as_ref() { ps.ensure_namespace(nsp); }
+        sync_crdt_node_load_counts_locked(guard);
         let ok_pkt = SioPacket::connect(nsp, Some(json!({ "sid": conn_id })));
         outgoing.push((
             sess_sink,
@@ -339,6 +319,7 @@ impl RealtimeHub {
         pkt: &SioPacket,
         binaries: &[Vec<u8>],
         pre_join: Option<PreJoinAuthOutcome>,
+        verified_remote_target: Option<(String, String)>,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
         let Some(conn_id) = guard
@@ -357,57 +338,13 @@ impl RealtimeHub {
             None => return,
         };
         if let Some(outcome) = pre_join {
-            let now_ms = unix_timestamp_ms();
-            match outcome {
-                PreJoinAuthOutcome::NotNeeded => {}
-                PreJoinAuthOutcome::Denied(err_ack) => {
-                    if event_name == "studio:project-space:join" {
-                        if let Some(pid) = super::project_space::parse_subject(payload.get("subject")) {
-                            guard.project_spaces.revoke_grant(&conn_id, &pid);
-                        }
-                    }
-                    if let Some(ack_id) = pkt.id {
-                        outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![err_ack]).encode()))]));
-                    }
-                    return;
+            if let Err(err) =
+                apply_pre_join_auth_locked(guard, &conn_id, event_name, &payload, outcome)
+            {
+                if let Some(ack_id) = pkt.id {
+                    outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![err]).encode()))]));
                 }
-                PreJoinAuthOutcome::WorkAuthorized { conn_id: expected_id, user_id, session_version, grant } => {
-                    let valid = guard.connections.get_mut(&conn_id).is_some_and(|c| {
-                        let ok = c.connection_id == expected_id
-                            && c.user_id == user_id
-                            && c.session_version == Some(session_version)
-                            && c.session_expires_at_ms.is_some_and(|exp| exp > now_ms);
-                        if ok {
-                            c.meta.role = grant.role;
-                            c.meta.capabilities = grant.capabilities;
-                        }
-                        ok
-                    });
-                    if !valid {
-                        if let Some(ack_id) = pkt.id {
-                            let err = super::room_types::ack_err("forbidden", "이 작업실에 참가할 권한이 없어요.");
-                            outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![err]).encode()))]));
-                        }
-                        return;
-                    }
-                }
-                PreJoinAuthOutcome::ProjectSpaceAuthorized { conn_id: expected_id, user_id, session_version, grant } => {
-                    let valid = guard.connections.get(&conn_id).is_some_and(|c| {
-                        c.connection_id == expected_id
-                            && c.user_id == user_id
-                            && c.session_version == Some(session_version)
-                            && c.session_expires_at_ms.is_some_and(|exp| exp > now_ms)
-                    });
-                    if !valid {
-                        guard.project_spaces.revoke_grant(&conn_id, &grant.project_id);
-                        if let Some(ack_id) = pkt.id {
-                            let err = super::room_types::ack_err("forbidden", "프로젝트 공간에 참가할 수 없어요.");
-                            outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![err]).encode()))]));
-                        }
-                        return;
-                    }
-                    guard.project_spaces.grant(grant);
-                }
+                return;
             }
         }
 
@@ -417,11 +354,11 @@ impl RealtimeHub {
             "studio:leave" => SioHandlerAck::Json(Self::on_leave_locked(guard, &conn_id, &payload, outgoing)),
             "studio:lock" | "studio:unlock" => SioHandlerAck::Json(Self::on_lock_locked(guard, &conn_id, event_name == "studio:lock", &payload, outgoing)),
             "studio:cursor" | "studio:presence" | "studio:chat" | "studio:cut-focus" => SioHandlerAck::Json(Self::on_room_broadcast_locked(guard, &conn_id, event_name, &payload, outgoing)),
-            "studio:signal" | "studio:voice:signal" | "studio:direct:relay" => SioHandlerAck::Json(Self::on_signal_locked(guard, &conn_id, event_name, &payload, outgoing)),
+            "studio:signal" | "studio:voice:signal" | "studio:direct:relay" => SioHandlerAck::Json(Self::on_signal_locked(guard, &conn_id, event_name, &payload, verified_remote_target.as_ref(), outgoing)),
             "studio:crdt:binary:update" | "studio:crdt:binary:sync" => SioHandlerAck::Json(self.on_crdt_binary_locked(guard, &conn_id, event_name, &payload, binaries, outgoing)),
             ev if is_crdt_wire_event(ev) => dispatch_crdt_wire_event_at_ms(guard, &conn_id, ev, &payload, binaries, unix_timestamp_ms(), &mut deferred_broadcasts),
             ev if is_lock_lease_event(ev) => SioHandlerAck::Json(dispatch_lock_lease_event_at_ms(guard, &conn_id, ev, &payload, unix_timestamp_ms(), outgoing)),
-            ev if is_room_parity_event(ev) => SioHandlerAck::Json(dispatch_room_parity_event_locked(guard, &conn_id, ev, &payload, outgoing)),
+            ev if is_room_parity_event(ev) => SioHandlerAck::Json(dispatch_room_parity_event_with_remote_locked(guard, &conn_id, ev, &payload, verified_remote_target.as_ref(), outgoing)),
             _ => SioHandlerAck::Json(json!({ "ok": false, "error": "UNKNOWN_EVENT" })),
         };
         if let Some(ack_id) = pkt.id {
@@ -470,7 +407,6 @@ impl RealtimeHub {
             .or_insert_with(|| RoomState::new(next_seed));
         let newly_joined = room.members.insert(conn_id.to_string());
         let state_version = room.crdt.state_version;
-        let locks: Value = serde_json::to_value(&room.cut_locks).unwrap_or(json!({}));
         let peer_ids: Vec<String> = room.members.iter().cloned().collect();
         if let Some(conn) = guard.connections.get_mut(conn_id) {
             conn.rooms.insert(room_key.clone());
@@ -502,9 +438,11 @@ impl RealtimeHub {
                 "userName": display_name,
             })],
         );
-        Self::queue_room_except(guard, &peer_ids, Some(conn_id), joined_ev, outgoing);
+        Self::queue_room_broadcast(guard, &room_key, &peer_ids, Some(conn_id), joined_ev, outgoing);
         let crdt_wire_epoch = issue_join_crdt_wire_epoch_locked(guard, conn_id, work_id);
-        let lock_snapshot_rev = lock_snapshot_revision_locked(guard, work_id, unix_timestamp_ms()).to_string();
+        sync_crdt_node_load_counts_locked(guard);
+        let (locks, lock_snapshot_rev) =
+            lock_snapshot_json_locked(guard, work_id, unix_timestamp_ms());
         json!({
             "ok": true, "connectionId": conn_id, "workId": work_id, "peers": peers, "locks": locks, "stateVersion": state_version,
             "lockProtocolVersion": STUDIO_LIVE_LOCK_PROTOCOL_VERSION, "lockRevisionVersion": STUDIO_LIVE_LOCK_REVISION_VERSION,
@@ -550,7 +488,7 @@ impl RealtimeHub {
                 "studio:peer-left",
                 vec![json!({ "workId": work_id, "connectionId": conn_id })],
             );
-            Self::queue_room_except(guard, &members, None, left_ev, outgoing);
+            Self::queue_room_broadcast(guard, &room_key, &members, None, left_ev, outgoing);
             cleanup_crdt_wire_for_work_locked(guard, conn_id, work_id);
             release_connection_locks_locked(guard, conn_id, &nsp, work_id, &members, unix_timestamp_ms(), outgoing);
             cleanup_ephemeral_room_state_locked(guard, conn_id, &nsp, work_id, &members, outgoing);
@@ -559,6 +497,7 @@ impl RealtimeHub {
                 clear_crdt_receipts_for_empty_room_locked(guard, work_id);
             }
         }
+        sync_crdt_node_load_counts_locked(guard);
         json!({ "ok": true, "workId": work_id })
     }
 
@@ -621,7 +560,7 @@ impl RealtimeHub {
             },
             vec![json!({ "workId": work_id, "cutId": cut_id, "connectionId": conn_id })],
         );
-        Self::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+        Self::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), ev, outgoing);
         json!({ "ok": true, "workId": work_id, "cutId": cut_id, "locked": acquire })
     }
 
@@ -653,7 +592,7 @@ impl RealtimeHub {
             .map(|r| r.members.iter().cloned().collect())
             .unwrap_or_default();
         let ev = SioPacket::event(&nsp, None, event_name, vec![Value::Object(stamped)]);
-        Self::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+        Self::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), ev, outgoing);
         json!({ "ok": true })
     }
 
@@ -662,6 +601,7 @@ impl RealtimeHub {
         conn_id: &str,
         event_name: &str,
         payload: &Value,
+        verified_remote_target: Option<&(String, String)>,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) -> Value {
         let now_ms = unix_timestamp_ms();
@@ -685,20 +625,21 @@ impl RealtimeHub {
             let Some(members) = guard.rooms.get(&room_key).map(|r| &r.members) else {
                 return json!({ "ok": false, "code": "ROOM_JOIN_REQUIRED" });
             };
-            let targets = match verify_same_room_delivery(
+            let targets = match resolve_signal_targets(
                 &sender_rooms,
                 &relay.work_id,
                 members,
                 Some(&relay.target_connection_id),
+                verified_remote_target,
             ) {
-                Ok(list) => list.into_iter().map(str::to_string).collect::<Vec<_>>(),
+                Ok(list) => list,
                 Err(err) => {
                     return json!({ "ok": false, "code": err.code(), "message": err.message() })
                 }
             };
             let stamped = build_stamped_direct_relay_event(&relay, conn_id, &display_name);
             let ev = SioPacket::event(&nsp, None, event_name, vec![stamped]);
-            Self::queue_room_except(guard, &targets, Some(conn_id), ev, outgoing);
+            Self::queue_targets_broadcast(guard, &room_key, &targets, Some(conn_id), ev, outgoing);
             return json!({ "ok": true });
         }
 
@@ -710,18 +651,19 @@ impl RealtimeHub {
         let Some(members) = guard.rooms.get(&room_key).map(|r| &r.members) else {
             return json!({ "ok": false, "code": "ROOM_JOIN_REQUIRED" });
         };
-        let targets = match verify_same_room_delivery(
+        let targets = match resolve_signal_targets(
             &sender_rooms,
             &sig.work_id,
             members,
             sig.target_connection_id.as_deref(),
+            verified_remote_target,
         ) {
-            Ok(list) => list.into_iter().map(str::to_string).collect::<Vec<_>>(),
+            Ok(list) => list,
             Err(err) => return json!({ "ok": false, "code": err.code(), "message": err.message() }),
         };
         let stamped = build_stamped_signal_event(&sig, conn_id, &display_name);
         let ev = SioPacket::event(&nsp, None, event_name, vec![stamped]);
-        Self::queue_room_except(guard, &targets, Some(conn_id), ev, outgoing);
+        Self::queue_targets_broadcast(guard, &room_key, &targets, Some(conn_id), ev, outgoing);
         json!({ "ok": true })
     }
 
@@ -776,13 +718,38 @@ impl RealtimeHub {
                     "studio:peer-left",
                     vec![json!({ "workId": work_id, "connectionId": conn_id })],
                 );
-                Self::queue_room_except(guard, &members, None, left_ev, outgoing);
+                Self::queue_room_broadcast(guard, &room_key, &members, None, left_ev, outgoing);
                 if room_empty {
                     guard.rooms.remove(&room_key);
                     clear_crdt_receipts_for_empty_room_locked(guard, work_id);
                 }
             }
         }
+        sync_crdt_node_load_counts_locked(guard);
+    }
+}
+
+fn resolve_signal_targets(
+    sender_rooms: &BTreeSet<String>,
+    work_id: &str,
+    members: &BTreeSet<String>,
+    target_id: Option<&str>,
+    verified_remote_target: Option<&(String, String)>,
+) -> Result<Vec<String>, crate::realtime::signal::relay::SignalError> {
+    match verify_same_room_delivery(sender_rooms, work_id, members, target_id) {
+        Ok(list) => Ok(list.into_iter().map(str::to_string).collect()),
+        Err(crate::realtime::signal::relay::SignalError::CrossRoomTarget) => {
+            let room_key = room_key_for_work(work_id);
+            if let Some(target) = target_id {
+                if verified_remote_target
+                    .is_some_and(|(rk, tid)| rk == &room_key && tid == target)
+                {
+                    return Ok(vec![target.to_string()]);
+                }
+            }
+            Err(crate::realtime::signal::relay::SignalError::CrossRoomTarget)
+        }
+        Err(err) => Err(err),
     }
 }
 

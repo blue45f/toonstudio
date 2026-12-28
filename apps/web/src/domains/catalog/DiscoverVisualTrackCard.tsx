@@ -26,7 +26,6 @@ export interface DiscoverDestinationItem {
 interface TrackVisualSpec {
   readonly src: string;
   readonly domain: DiscoverDomainPigment;
-  readonly tag: readonly [string, string];
   readonly summaryKo: string;
   readonly summaryEn: string;
   readonly labelEn: string;
@@ -37,7 +36,6 @@ const TRACK_VISUAL_SPECS: Readonly<Record<DiscoverSerializationTrackId, TrackVis
   all: {
     src: "/assets/site-experience/site-art-v1/cards/nb-discover-spotlight-640.webp",
     domain: "3d",
-    tag: ["통합 트랙", "All tracks"],
     summaryKo: "정기 연재·자유 연재·기다리면 무료·짧은 컷츠를 한 화면에서 넘겨 봐요.",
     summaryEn: "Browse originals, open series, wait-free hits, and short cuts in one view.",
     labelEn: "All Unified Tracks",
@@ -46,7 +44,6 @@ const TRACK_VISUAL_SPECS: Readonly<Record<DiscoverSerializationTrackId, TrackVis
   originals: {
     src: "/assets/site-experience/site-art-v1/cards/nb-ranking-constellation-640.webp",
     domain: "draw",
-    tag: ["요일 정식", "Weekly"],
     summaryKo: "월~일 공식 연재작과 주간 화제작을 요일 흐름에 맞춰 찾아봐요.",
     summaryEn: "Follow Monday-to-Sunday official series and weekly spotlight picks.",
     labelEn: "Weekly Originals",
@@ -55,7 +52,6 @@ const TRACK_VISUAL_SPECS: Readonly<Record<DiscoverSerializationTrackId, TrackVis
   canvas: {
     src: "/assets/site-experience/site-art-v1/cards/nb-community-plaza-640.webp",
     domain: "collab",
-    tag: ["자유 연재", "Indie"],
     summaryKo: "작가가 자유롭게 올린 신작과 독자 추천으로 성장하는 도전작을 만나요.",
     summaryEn: "Discover creator-published indie series powered by reader momentum.",
     labelEn: "Open Canvas League",
@@ -64,7 +60,6 @@ const TRACK_VISUAL_SPECS: Readonly<Record<DiscoverSerializationTrackId, TrackVis
   "wait-free": {
     src: "/assets/site-experience/site-art-v1/cards/nb-library-archive-640.webp",
     domain: "market",
-    tag: ["무료 회차", "Wait-Free"],
     summaryKo: "시간마다 무료 회차가 열리는 인기작과 전편 무료 정주행작을 모았어요.",
     summaryEn: "Catch timer-unlocked hits and full-free bingeable stories together.",
     labelEn: "Wait-Until-Free (WUF)",
@@ -73,7 +68,6 @@ const TRACK_VISUAL_SPECS: Readonly<Record<DiscoverSerializationTrackId, TrackVis
   "cuts-short": {
     src: "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-640.webp",
     domain: "character",
-    tag: ["숏폼 컷츠", "Short Cuts"],
     summaryKo: "1분 안팎 세로 컷츠와 트레일러로 작품 분위기를 빠르게 미리 봐요.",
     summaryEn: "Preview story mood in under a minute with vertical cuts and trailers.",
     labelEn: "Short-form Cuts & Trailers",
@@ -97,6 +91,9 @@ function domainPigmentVars(domain: DiscoverDomainPigment) {
   };
 }
 
+const ARTWORK_HAIRLINE_FRAME =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
+
 function TrackVisualArtwork({
   src,
   alt,
@@ -112,7 +109,7 @@ function TrackVisualArtwork({
       <span
         aria-hidden="true"
         data-testid="discover-art-fallback"
-        className="grid aspect-video w-full place-items-center rounded-xl border border-line bg-panel px-3 text-center text-xs font-semibold text-fg-2"
+        className={`grid aspect-video w-full place-items-center rounded-lg bg-panel px-3 text-center text-xs font-semibold text-fg-2 [word-break:keep-all] ${ARTWORK_HAIRLINE_FRAME}`}
       >
         {fallbackLabel}
       </span>
@@ -130,12 +127,12 @@ function TrackVisualArtwork({
       loading="lazy"
       decoding="async"
       onError={() => setFailedSrc(src)}
-      className="aspect-video w-full rounded-xl border border-line/70 object-cover"
+      className={`aspect-video w-full rounded-lg bg-panel object-cover ${ARTWORK_HAIRLINE_FRAME}`}
     />
   );
 }
 
-/** 연재 트랙 선택 시 대형 16:9 리마스터 아트워크와 1줄 요약, 44px 진입 링크를 제공한다. */
+/** 연재 트랙 선택 시 동심 곡률의 16:9 아트워크와 1줄 요약, 44px 진입 링크를 제공한다. */
 export function DiscoverVisualTrackPanel({ track }: { readonly track: DiscoverSerializationTrack }) {
   const bt = useBilingual("DiscoverVisualTrackCard");
   const spec = TRACK_VISUAL_SPECS[track.id];
@@ -151,7 +148,7 @@ export function DiscoverVisualTrackPanel({ track }: { readonly track: DiscoverSe
       data-testid="discover-visual-track-panel"
       data-spectrum-domain={spec.domain}
       style={pigment.style}
-      className="atelier-chromatic-card ink-cascade mt-3 grid gap-4 p-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-center"
+      className="ink-cascade mt-3 grid gap-4 rounded-[1.25rem] border border-line bg-card p-3 transition-[border-color,background-color] duration-150 ease-out hover:border-line-strong focus-within:border-line-strong motion-reduce:transition-none sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-center"
     >
       <div className="min-w-0">
         <TrackVisualArtwork
@@ -161,14 +158,8 @@ export function DiscoverVisualTrackPanel({ track }: { readonly track: DiscoverSe
         />
       </div>
       <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold text-fg"
-            style={{ borderColor: pigment.border, backgroundColor: pigment.soft }}
-          >
-            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: pigment.main }} />
-            {bt(...spec.tag)}
-          </span>
+        <div className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: pigment.main }} />
           <strong className="text-sm font-semibold text-fg [word-break:keep-all]">{trackTitle}</strong>
         </div>
         <p className="min-w-0 text-xs leading-relaxed text-fg-2 [word-break:keep-all] sm:text-sm">
@@ -177,14 +168,22 @@ export function DiscoverVisualTrackPanel({ track }: { readonly track: DiscoverSe
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={track.primaryRoute}
-            className={buttonClass({ size: "sm", className: "ink-arrow min-h-11 gap-1.5 rounded-lg px-4 text-xs font-medium" })}
+            className={buttonClass({
+              variant: "outline",
+              size: "sm",
+              className: "ink-arrow min-h-11 gap-1.5 rounded-lg px-4 text-xs font-medium [word-break:keep-all] motion-reduce:transform-none motion-reduce:transition-none",
+            })}
           >
             {trackTitle} {bt("열기", "Open")}
             <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
           </Link>
           <Link
             href={track.secondaryRoute}
-            className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 rounded-lg px-3.5 text-xs font-medium" })}
+            className={buttonClass({
+              variant: "ghost",
+              size: "sm",
+              className: "min-h-11 rounded-lg px-3.5 text-xs font-medium [word-break:keep-all] motion-reduce:transform-none motion-reduce:transition-none",
+            })}
           >
             {bt(track.secondaryLabel, spec.secondaryEn)}
           </Link>
@@ -194,7 +193,7 @@ export function DiscoverVisualTrackPanel({ track }: { readonly track: DiscoverSe
   );
 }
 
-/** 탐색 보조 목적지 타일 그리드 — 역할별 도메인 안료 칩과 입체 호버 카드를 적용한다. */
+/** 탐색 보조 목적지 타일 그리드 — 중복 배지를 덜어 제목과 1줄 안내에 시선을 모은다. */
 export function DiscoverDestinationGrid({ destinations }: { readonly destinations: readonly DiscoverDestinationItem[] }) {
   const bt = useBilingual("DiscoverVisualTrackCard");
 
@@ -210,17 +209,10 @@ export function DiscoverDestinationGrid({ destinations }: { readonly destination
               icon={destination.icon}
               title={bt(...destination.title)}
               description={bt(...destination.body)}
-              badge={
-                <span
-                  aria-hidden="true"
-                  className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold text-fg"
-                  style={{ borderColor: pigment.border, backgroundColor: pigment.soft }}
-                >
-                  <span className="size-1.5 rounded-full" style={{ backgroundColor: pigment.main }} />
-                  {bt(...destination.chip)}
-                </span>
-              }
-              className={cn("atelier-chromatic-card h-full", destination.highlight ? "border-line-strong bg-panel" : undefined)}
+              className={cn(
+                "h-full min-h-11 duration-150 motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]",
+                destination.highlight ? "border-line-strong bg-panel" : undefined,
+              )}
             />
           </div>
         );

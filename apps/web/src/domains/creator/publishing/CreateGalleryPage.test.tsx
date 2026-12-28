@@ -227,13 +227,19 @@ describe("CreateGalleryPage", () => {
     expect(screen.queryByRole("group", { name: "적용된 필터" })).toBeNull();
   });
 
-  it("조건에 맞는 작품이 없으면 필터 초기화와 만들기 행동을 안내한다", async () => {
+  it("조건에 맞는 작품이 없으면 필터 초기화와 만들기 행동을 안내하고 콘티 내장 아이콘을 연결한다", async () => {
     creatorClient.listWorks.mockResolvedValue([]);
     renderGallery("/showcase?content=process");
     expect(await screen.findByText("조건에 맞는 창작물이 아직 없어요.")).toBeTruthy();
+    const empty = document.querySelector('[data-gallery-empty-state="works"]');
+    expect(empty?.querySelector("img")).toBeNull();
+    expect(empty?.querySelector('[data-publishing-empty-art-fallback="storyboard"]')?.getAttribute("aria-hidden")).toBe("true");
+
     const clearButtons = screen.getAllByRole("button", { name: "필터 모두 지우기" });
     expect(clearButtons.length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole("link", { name: "창작 스튜디오로 만들기" }).getAttribute("href")).toBe("/studio");
+    const createLink = screen.getByRole("link", { name: "창작 스튜디오로 만들기" });
+    expect(createLink.getAttribute("href")).toBe("/studio");
+    expect(createLink.className).toContain("min-h-11");
   });
 
   it("작품이 많으면 12개까지만 먼저 그리고 더 보기로 이어 붙인다", async () => {
@@ -259,9 +265,12 @@ describe("CreateGalleryPage", () => {
     expect(within(panel).getAllByRole("heading", { level: 3 })).toHaveLength(8);
   });
 
-  it("로그인하지 않으면 시리즈 만들기 진입을 보이지 않는다", async () => {
+  it("로그인하지 않으면 시리즈 만들기 진입을 보이지 않고 출판 빈 상태 내장 아이콘을 보여 준다", async () => {
     renderGallery("/showcase?tab=series");
     await screen.findByText("아직 연재 시리즈가 없어요.");
+    const empty = document.querySelector('[data-gallery-empty-state="series"]');
+    expect(empty?.querySelector("img")).toBeNull();
+    expect(empty?.querySelector('[data-publishing-empty-art-fallback="publish"]')?.getAttribute("aria-hidden")).toBe("true");
     expect(screen.queryByRole("button", { name: "연재 시작 마법사" })).toBeNull();
     expect(screen.queryByRole("button", { name: "새 시리즈 만들기" })).toBeNull();
   });
@@ -269,7 +278,14 @@ describe("CreateGalleryPage", () => {
   it("작가는 시리즈 탭에서 연재 시작 마법사를 열고 나중에 하기로 돌아올 수 있다", async () => {
     useApp.setState({ userId: "me" });
     renderGallery("/showcase?tab=series");
-    fireEvent.click(await screen.findByRole("button", { name: "연재 시작 마법사" }));
+    await screen.findByText("아직 연재 시리즈가 없어요.");
+    // 로그인 상태 빈 시리즈 탭에서는 상단 SeriesCreateEntry에만 출판 아이콘이 1회 렌더된다(이중 노출 방지).
+    expect(document.querySelectorAll('[data-publishing-empty-art-fallback="publish"]')).toHaveLength(1);
+    expect(document.querySelector('[data-series-create-entry="true"] [data-publishing-empty-art-fallback="publish"]')).not.toBeNull();
+    expect(document.querySelector('[data-gallery-empty-state="series"] [data-publishing-empty-art-fallback="publish"]')).toBeNull();
+    expect(document.querySelector('img[src*="atelier-spot-empty-"]')).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "연재 시작 마법사" }));
     expect(await screen.findByTestId("series-launch-wizard")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "나중에 하기" }));

@@ -48,6 +48,19 @@ describe("public shell integration", () => {
     expect(shell).toContain("{enhancedSite ? <SiteConnectionNotice /> : null}");
   });
 
+  it("PwaConnectionPulse·SiteConnectionNotice·비인증 StoreSync·미보유 프로젝트 브리지를 첫 페인트 뒤로 미룬다", () => {
+    expect(shell).toMatch(/const PwaConnectionPulse = lazy\(\(\) => afterPublicFirstPaint\(/u);
+    expect(shell).toMatch(/const SiteConnectionNotice = lazy\(\(\) => afterPublicFirstPaint\(/u);
+    const shellBody = shell.split("export function AppShell(")[1] ?? "";
+    expect(shellBody).toContain("<DeferredStoreSync />");
+    expect(shellBody).not.toContain("<StoreSync />");
+    expect(shell).toContain("if (!authenticated && !paintReady) return null;");
+    expect(shellBody).toContain("<DeferredActiveProjectContextBridge pathname={pathname} search={search} />");
+    expect(shellBody).not.toContain("<ActiveProjectContextBridge />");
+    expect(shell).toContain("const STUDIO_PROJECT_LIBRARY_STORAGE_KEY = \"toonspectrum:studio-project-library:v1\";");
+    expect(shell).toContain("window.localStorage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY)");
+  });
+
   it("retains a single lifecycle-preserving owner for history and late fragments", () => {
     expect(shell.match(/<RouteScrollRestoration\s*\/>/gu)).toHaveLength(1);
     expect(shell).not.toContain("<PublicSiteNavigationEffects");

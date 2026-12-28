@@ -4,6 +4,7 @@
 
 pub mod aes_gcm;
 pub mod catalog_episodes;
+pub mod catalog_query_cache;
 pub mod catalog_store;
 pub mod config;
 pub mod crypto;

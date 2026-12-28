@@ -141,7 +141,9 @@ export function characterSurfaceInkPairIssue(document: CharacterSurfaceInkDocume
 }
 
 function finiteTuple(value: readonly number[], tupleLength: number): boolean {
-  return value.length === tupleLength && value.every(Number.isFinite);
+  if (value.length !== tupleLength) return false;
+  for (let i = 0; i < tupleLength; i++) if (!Number.isFinite(value[i])) return false;
+  return true;
 }
 
 function unitValue(value: number): boolean {
@@ -168,21 +170,40 @@ function validSurfaceInkStyle(style: CharacterSurfaceInkStyle): boolean {
     && typeof style.frontFacesOnly === "boolean";
 }
 
+// 이 검증기가 직접 복사·동결한 레이어만 재사용한다. 사용자가 건넨 원본이나 겉만 동결한 배열은 등록하지 않는다.
+const validatedInkLayers = new WeakSet<CharacterSurfaceInkDocument["layers"]>();
+const anchorVectors = ["barycentric", "localNormal", "localTangent", "skinIndices", "skinWeights"];
+
+// 펼침 복사에서 알 수 없는 부가 객체가 남았다면 원본과 공유됐을 수 있다. 이런 문서는 계속 검증한다.
+function onlyCopiedBranches<T extends object>(record: T, copied: readonly string[]): boolean {
+  for (const key in record) {
+    const child = record[key];
+    if (child !== null && (typeof child === "object" || typeof child === "function") && !copied.includes(key)) return false;
+  }
+  return true;
+}
+
+function canReuseInkStroke(stroke: CharacterSurfaceInkStroke): boolean {
+  return onlyCopiedBranches(stroke, ["anchors", "style", "partScope"]) && onlyCopiedBranches(stroke.style, [])
+    && stroke.anchors.every(anchor => onlyCopiedBranches(anchor, anchorVectors));
+}
+
 /** Pure validation entry point safe to import from browser module Workers. */
 export function validateCharacterSurfaceInkDocument(
   document: CharacterSurfaceInkDocument,
 ): CharacterSurfaceInkDocument {
-  if (document.version !== 1
-    || !Array.isArray(document.layers)
-    || document.layers.length > CHARACTER_SURFACE_INK_MAX_LAYERS) {
+  const source = document.layers;
+  if (document.version !== 1 || !Array.isArray(source) || source.length > CHARACTER_SURFACE_INK_MAX_LAYERS) {
     throw new Error("3D 펜선 문서 버전을 읽을 수 없어요.");
   }
+  // 표정·체형을 바꾸면 같은 펜선도 다시 투영한다. 최상위 객체는 새로 만들어 그 신호를 보존한다.
+  if (validatedInkLayers.has(source)) return Object.freeze({ version: 1, layers: source });
   let strokeCount = 0;
   let anchorCount = 0;
   // 식별자는 safeId 로 만들어 실제 문서에서는 겹치지 않는다. 겹치면 손상된 데이터로 보고 읽지 않는다.
   const layerIds = new Set<string>();
   const strokeIds = new Set<string>();
-  const layers = document.layers.map((layer) => {
+  const layers = source.map((layer: CharacterSurfaceInkLayer) => {
     if (typeof layer.layerId !== "string" || layer.layerId.trim().length === 0
       || typeof layer.name !== "string" || layer.name.trim().length === 0
       || typeof layer.visible !== "boolean" || typeof layer.locked !== "boolean"
@@ -252,7 +273,11 @@ export function validateCharacterSurfaceInkDocument(
     return Object.freeze({ ...layer, strokes: Object.freeze(strokes) });
   });
   const validated: CharacterSurfaceInkDocument = Object.freeze({ version: 1, layers: Object.freeze(layers) });
-  return withoutOverusedCharacterSurfaceInkPairs(validated);
+  const result = withoutOverusedCharacterSurfaceInkPairs(validated);
+  if (result.layers.every(layer => onlyCopiedBranches(layer, ["strokes"]) && layer.strokes.every(canReuseInkStroke))) {
+    validatedInkLayers.add(result.layers);
+  }
+  return result;
 }
 
 /** 획이 셋 이상 묶인 짝은 어느 획이 진짜 짝인지 알 수 없으니, 그 짝의 모든 획에서 짝만 버린다. */

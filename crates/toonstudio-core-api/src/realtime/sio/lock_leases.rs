@@ -347,13 +347,18 @@ impl RealtimeHub {
     }
 }
 
-pub(crate) fn lock_snapshot_revision_locked(guard: &HubInner, work_id: &str, now_ms: u64) -> i64 {
-    guard
-        .lock_leases
-        .store
-        .snapshot(work_id, now_ms)
-        .map(|s| s.revision)
-        .unwrap_or(0)
+pub(crate) fn lock_snapshot_json_locked(
+    guard: &HubInner,
+    work_id: &str,
+    now_ms: u64,
+) -> (Value, String) {
+    match guard.lock_leases.store.snapshot(work_id, now_ms) {
+        Ok(snapshot) => {
+            let locks = snapshot.locks.iter().map(public_lock_json).collect();
+            (Value::Array(locks), snapshot.revision.to_string())
+        }
+        Err(_) => (Value::Array(Vec::new()), "0".to_string()),
+    }
 }
 
 pub(crate) fn dispatch_lock_lease_event_at_ms(
@@ -404,7 +409,7 @@ pub(crate) fn release_connection_locks_locked(
             "revision": lock.revision.to_string(),
         });
         let ev = SioPacket::event(nsp, None, STUDIO_LIVE_LOCK_UPDATE_EVENT, vec![update]);
-        RealtimeHub::queue_room_except(guard, members, None, ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key_for_work(work_id), members, None, ev, outgoing);
     }
 }
 
@@ -531,7 +536,7 @@ fn handle_lock_request_locked(
             });
             let members = room_members(guard, &room_key);
             let ev = SioPacket::event(&nsp, None, STUDIO_LIVE_LOCK_UPDATE_EVENT, vec![update]);
-            RealtimeHub::queue_room_except(guard, &members, None, ev, outgoing);
+            RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, ev, outgoing);
             json!({
                 "ok": true,
                 "data": {
@@ -639,7 +644,7 @@ fn handle_lock_release_locked(
         });
         let members = room_members(guard, &room_key);
         let ev = SioPacket::event(&nsp, None, STUDIO_LIVE_LOCK_UPDATE_EVENT, vec![update]);
-        RealtimeHub::queue_room_except(guard, &members, None, ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, ev, outgoing);
         data.insert("revision".into(), json!(rev));
     }
     json!({ "ok": true, "data": Value::Object(data) })

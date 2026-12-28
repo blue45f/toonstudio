@@ -370,10 +370,10 @@ export function StudioCommandSearchHost({
                 className="flex shrink-0 items-center gap-1"
                 aria-label={bt("단축키 Command K, Control K 또는 F1", "Shortcut Command K, Control K, or F1")}
               >
-                <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs">
+                <kbd className="inline-flex min-w-6 items-center justify-center rounded border border-line-strong/70 bg-card px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-fg-2 tabular-nums">
                   ⌘K
                 </kbd>
-                <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs">
+                <kbd className="inline-flex min-w-6 items-center justify-center rounded border border-line-strong/70 bg-card px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-fg-2 tabular-nums">
                   F1
                 </kbd>
               </span>

@@ -135,13 +135,22 @@ function texelsOf(tile: StudioBrushGrainTile): StudioBrushGrainTileTexels {
 }
 
 const texelCache = new Map<string, StudioBrushGrainTileTexels>();
+let texelObjectCache = new WeakMap<StudioBrushGrainTile, StudioBrushGrainTileTexels>();
 
-/** 정규화를 거친 타일의 텍셀. 같은 타일은 다시 굽지 않는다. */
+/** 정규화를 거친 타일의 텍셀. 같은 타일은 다시 굽지 않고 객체 정체성으로 우선 조회한다. */
 export function resolveStudioBrushGrainTileTexels(tile: StudioBrushGrainTile): StudioBrushGrainTileTexels {
+  const byObject = texelObjectCache.get(tile);
+  if (byObject) return byObject;
   const name = tile.kind === "builtin" ? tile.id : `${tile.width}x${tile.height}:${tile.data}`;
   const resolved = texelCache.get(name) ?? Object.freeze(texelsOf(tile));
   texelCache.delete(name);
   texelCache.set(name, resolved);
+  texelObjectCache.set(tile, resolved);
   if (texelCache.size > TEXEL_CACHE_LIMIT) texelCache.delete(texelCache.keys().next().value!);
   return resolved;
+}
+
+export function clearStudioBrushGrainTileCache(): void {
+  texelCache.clear();
+  texelObjectCache = new WeakMap();
 }

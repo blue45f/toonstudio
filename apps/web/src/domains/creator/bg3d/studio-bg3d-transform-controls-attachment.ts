@@ -1,6 +1,7 @@
 import { Scene, type Object3D } from "three";
 
 import { isStudioBg3dViewportControlTarget } from "./studio-bg3d-camera-application";
+import { consumeStudioBg3dReleaseClick } from "./studio-bg3d-viewport-click";
 import { isStudioBg3dReservedKeyEvent } from "./studio-bg3d-scene-keyboard";
 
 import type { TransformControls } from "three-stdlib";
@@ -142,6 +143,7 @@ export function watchStudioBg3dTransformControlsInterruption(
       cancelActiveDrag();
     }
     if (event.pointerId === activePointerId) {
+      if (controls.dragging && ownerWindow && domElement) consumeStudioBg3dReleaseClick(ownerWindow, domElement, event);
       activePointerId = null;
       requireButtons = false;
     }

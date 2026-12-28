@@ -5,9 +5,15 @@
 //!
 //! - 모든 작품 쓰기 경로에서 `"user" FOR SHARE`를 `creator_work FOR UPDATE`보다 먼저 획득한다.
 
+use deadpool_postgres::Transaction;
 use serde_json::{json, Value};
 use tokio_postgres::Row;
 
+use crate::pg_rw::creator::collaborators::LOCK_WORK_ACCESS_FOR_UPDATE_SQL;
+use crate::pg_rw::creator::production_guards::{
+    check_review_ref_work_ids, protected_production_operation, record_handoff_invalidations_tx,
+    validate_studio_production_review_changes_tx,
+};
 use crate::pg_rw::creator::review_task_completion::{
     record_completion_invalidations_tx, MONOTONIC_WS_CLOCK_SQL, NOW_UTC_US_SQL,
 };
@@ -17,6 +23,7 @@ use crate::pg_rw::creator::{
     ERR_CODE_IDEMPOTENCY_CONFLICT, ERR_CODE_REVISION_CONFLICT, FORBIDDEN_MSG, INVALID_INPUT_MSG,
     MAX_ID_UTF16_LEN, MAX_SCOPED_MUTATION_ID_UTF16_LEN, WORK_NOT_FOUND_MSG,
 };
+use crate::pg_rw::studio_project_graph::{resolve_collaboration_access, CollaborationAccess};
 use crate::pg_rw::{PgRwError, PgRwPool};
 
 pub use super::review_links::{
@@ -148,6 +155,57 @@ pub fn get_production_workspace(pool: &PgRwPool, actor_id: &str, work_id: &str) 
     })
 }
 
+/// `"user" FOR SHARE` -> `creator_work FOR UPDATE` 순서를 유지하고 소유자/관리자/편집자 권한을 검증한다.
+async fn lock_work_edit_access_tx(
+    tx: &Transaction<'_>,
+    actor: &str,
+    work_id: &str,
+) -> Result<(String, CollaborationAccess), PgRwError> {
+    let locked_actor = require_active_user_for_share_tx(tx, actor).await?;
+    let Some(access_row) = tx
+        .query_opt(LOCK_WORK_ACCESS_FOR_UPDATE_SQL, &[&work_id, &locked_actor.user_id])
+        .await
+        .map_err(map_creator_pg_error)?
+    else {
+        return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string()));
+    };
+    let owner_user_id: String = access_row.try_get(0).map_err(decode_err)?;
+    let is_deleted: bool = access_row.try_get(1).map_err(decode_err)?;
+    let membership_role: Option<String> = access_row.try_get(2).map_err(decode_err)?;
+    let membership_status: Option<String> = access_row.try_get(3).map_err(decode_err)?;
+    if is_deleted {
+        return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string()));
+    }
+    let access = resolve_collaboration_access(
+        &locked_actor.user_id,
+        &owner_user_id,
+        membership_role.as_deref(),
+        membership_status.as_deref(),
+    );
+    if !access.edit {
+        return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
+    }
+    Ok((owner_user_id, access))
+}
+
+pub(crate) fn empty_default_workspace_doc(work_id: &str) -> Value {
+    json!({
+        "schemaVersion": 3,
+        "revision": 0,
+        "scopeKey": format!("work:{work_id}"),
+        "title": "",
+        "tasks": [],
+        "reviews": [],
+        "hierarchy": [],
+        "roleAssignments": [],
+        "handoffs": [],
+        "versions": [],
+        "slides": [],
+        "members": [],
+        "inviteToken": Value::Null,
+    })
+}
+
 pub fn save_production_workspace(pool: &PgRwPool, actor_id: &str, work_id: &str, expected_revision: i32, mut document: Value) -> Result<Value, PgRwError> {
     let actor = require_actor_id(actor_id)?;
     let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
@@ -155,17 +213,16 @@ pub fn save_production_workspace(pool: &PgRwPool, actor_id: &str, work_id: &str,
     validate_production_document(&document)?;
     pool.with_rw_tx(move |tx| {
         Box::pin(async move {
-            let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
-            if work.is_deleted { return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string())); }
-            if work.owner_user_id != locked_actor.user_id { return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string())); }
+            let (owner_user_id, access) = lock_work_edit_access_tx(tx, &actor, &wid).await?;
             let stored = tx.query_opt(LOCK_PRODUCTION_WORKSPACE_SQL, &[&wid]).await.map_err(map_creator_pg_error)?;
             let (current_rev, current_doc) = match stored {
                 Some(ref r) => (r.try_get::<_, i32>(0).map_err(decode_err)?, r.try_get::<_, Value>(1).map_err(decode_err)?),
-                None => (0, json!({ "scopeKey": format!("work:{wid}"), "tasks": [], "hierarchy": [], "handoffs": [] })),
+                None => (0, empty_default_workspace_doc(&wid)),
             };
             if current_rev != expected_revision {
                 return Err(conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG));
             }
+            check_review_ref_work_ids(&wid, &document)?;
             let next_revision = current_rev.checked_add(1).ok_or_else(|| conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG))?;
             let now: String = if stored.is_some() {
                 tx.query_opt(MONOTONIC_WS_CLOCK_SQL, &[&wid, &current_rev]).await.map_err(map_creator_pg_error)?
@@ -180,14 +237,33 @@ pub fn save_production_workspace(pool: &PgRwPool, actor_id: &str, work_id: &str,
                 doc_obj.insert("updatedAt".to_string(), json!(now));
                 doc_obj.insert("inviteToken".to_string(), Value::Null);
             }
+            if !access.manage_members {
+                if let Some(msg) = protected_production_operation(&current_doc, &document) {
+                    return Err(PgRwError::Forbidden(msg.to_string()));
+                }
+            }
+            validate_studio_production_review_changes_tx(tx, &wid, &owner_user_id, &current_doc, &document).await?;
             record_completion_invalidations_tx(tx, &actor, &wid, &current_doc, &document, next_revision, &now).await?;
+            record_handoff_invalidations_tx(tx, &actor, &wid, &current_doc, &document, next_revision, &now).await?;
             let row = if stored.is_none() {
                 tx.query_one(INSERT_PRODUCTION_WORKSPACE_SQL, &[&wid, &document, &actor, &now]).await.map_err(map_creator_pg_error)?
             } else {
                 tx.query_opt(UPDATE_PRODUCTION_WORKSPACE_SQL, &[&wid, &expected_revision, &document, &actor, &now]).await.map_err(map_creator_pg_error)?
                     .ok_or_else(|| conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG))?
             };
-            Ok(json!({ "workId": wid, "revision": row.try_get::<_, i32>(0).map_err(decode_err)?, "updatedAt": row.try_get::<_, String>(1).map_err(decode_err)? }))
+            Ok(json!({
+                "workId": wid,
+                "revision": row.try_get::<_, i32>(0).map_err(decode_err)?,
+                "updatedAt": row.try_get::<_, String>(1).map_err(decode_err)?,
+                "capabilities": {
+                    "view": access.view,
+                    "edit": access.edit,
+                    "manageLinks": access.manage_members,
+                    "manageRoles": access.manage_members,
+                    "approve": access.manage_members,
+                    "publish": access.manage_members,
+                },
+            }))
         })
     })
 }
@@ -199,9 +275,7 @@ pub fn append_handoff_envelope(pool: &PgRwPool, actor_id: &str, work_id: &str, e
     if expected_revision < 1 { return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string())); }
     pool.with_rw_tx(move |tx| {
         Box::pin(async move {
-            let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
-            if work.is_deleted { return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string())); }
-            if work.owner_user_id != locked_actor.user_id { return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string())); }
+            let (_owner_user_id, _access) = lock_work_edit_access_tx(tx, &actor, &wid).await?;
             let Some(ws) = tx.query_opt(LOCK_PRODUCTION_WORKSPACE_SQL, &[&wid]).await.map_err(map_creator_pg_error)? else {
                 return Err(PgRwError::NotFound(WORKSPACE_NOT_FOUND_MSG.to_string()));
             };

@@ -707,10 +707,12 @@
 /api/studio-ai/comic-director/sessions
 /api/studio-ai/comic-director/sessions/:sessionId
 /api/studio-ai/comic-director/sessions/:sessionId/approval
+/api/studio-ai/comic-director/sessions/:sessionId/approve
 /api/studio-ai/comic-director/sessions/:sessionId/artifacts
 /api/studio-ai/comic-director/sessions/:sessionId/job-events
 /api/studio-ai/comic-director/sessions/:sessionId/jobs
 /api/studio-ai/comic-director/sessions/:sessionId/jobs/:jobId
+/api/studio-ai/comic-director/sessions/:sessionId/jobs/:jobId/events
 /api/studio-ai/comic-director/sessions/:sessionId/visual-bible
 /api/studio-ai/credit-cascade/burn-rate-plan
 /api/studio-ai/credit-cascade/cross-pipeline-plan
@@ -804,6 +806,7 @@
 /api/studio-project-graph/artifacts/:artifactId/revisions
 /api/studio-project-graph/artifacts/:artifactId/revisions/:revisionId/restore
 /api/studio-project-graph/artifacts/:artifactId/version-shares
+/api/studio-project-graph/artifacts/:artifactId/version-shares/:linkId
 /api/studio-project-graph/artifacts/:artifactId/version-shares/:linkId/revoke
 /api/studio-project-graph/compatibility-reports/:reportId/approve
 /api/studio-project-graph/projects

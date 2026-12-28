@@ -47,7 +47,7 @@ import { CharacterFaceRenderSourceBridge } from "./character-face-render-source"
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
-import { syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
+import { characterForgeMaterialKey, syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
 import {
   captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS, type ToonMaterialSettings,
 } from "./character-toon-material-uniforms";
@@ -128,6 +128,7 @@ function CharacterShaperMaterialSyncBridge({ h, onMaterial, interactive = true }
   const { shaperMaterial, setShaperMaterial } = useCharacterShaperMaterialSettings();
   useLayoutEffect(() => onMaterial(shaperMaterial), [onMaterial, shaperMaterial]);
   const { vrm, captureRef, invalidateViewport } = h;
+  const forgeMaterialKey = useMemo(() => characterForgeMaterialKey(h.avatarForgeState), [h.avatarForgeState]);
   useEffect(() => {
     const settle = syncCharacterShaperMaterials(vrm, () => captureRef?.current, shaperMaterial, invalidateViewport);
     // 늦게 붙은 파츠를 확인하되 이미 그린 화면과 같으면 다음 렌더를 요청하지 않는다.
@@ -139,7 +140,8 @@ function CharacterShaperMaterialSyncBridge({ h, onMaterial, interactive = true }
         window.cancelAnimationFrame(raf);
       }
     };
-  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.vrmCanvasRecoveryGeneration, h.avatarForgeState,
+  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.vrmCanvasRecoveryGeneration,
+    forgeMaterialKey, h.avatarForgeState?.authoring, h.proportionRigRevision,
     h.avatarForgeReferencePreviewActive, h.wardrobeState, h.wardrobeSurfaceReceipts, h.vrmPropItems, h.costumeState]);
 
   useEffect(() => {

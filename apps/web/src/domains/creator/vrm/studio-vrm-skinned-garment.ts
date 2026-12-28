@@ -2,7 +2,7 @@ import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import * as THREE from "three";
 import { inspectGarmentTopology } from "./studio-vrm-garment-topology";
 import { buildGarmentDetail } from "./studio-vrm-garment-detail-geometry";
-import { buildStudioVrmBlazerGeometry, shapeStudioVrmBlazerSleeveCap } from "./studio-vrm-blazer-geometry";
+import { alignStudioVrmSleeveCapNormals, buildStudioVrmBlazerGeometry, shapeStudioVrmBlazerSleeveCap } from "./studio-vrm-blazer-geometry";
 
 import type { GarmentPart, GarmentShape, WardrobeBone } from "./studio-vrm-wardrobe";
 
@@ -898,12 +898,14 @@ function appendContinuousLimb(
   }
   const opposite = upperPart.skinMode === "set-in-sleeve"
     && boneNodes.get(upperBoneName === "leftUpperArm" ? "rightUpperArm" : "leftUpperArm");
+  let capRings = 0;
   if (opposite) {
     const joint = upperBone.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInverse);
     const other = opposite.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInverse);
     const chest = boneIndices.has("chest") ? "chest" : "spine";
     shapeStudioVrmBlazerSleeveCap(centers, ringRadii, joint, other, elbow).forEach((weight, index) => {
       if (!weight) return;
+      capRings = index + 1;
       ringInfluences[index] = [{ bone: upperBoneName, weight: 1 - weight }, { bone: chest, weight }];
     });
   }
@@ -916,7 +918,7 @@ function appendContinuousLimb(
   }
 
   return appendLimbRings(assembly, boneIndices, {
-    centers, ringRadii, ringInfluences, upperBoneName, upperMaterialIndex, lowerMaterialIndex, torso, shoulder,
+    centers, ringRadii, ringInfluences, capRings, upperBoneName, upperMaterialIndex, lowerMaterialIndex, torso, shoulder,
   });
 }
 
@@ -952,16 +954,17 @@ function appendShortSleeve(
     weight > 0 ? [{ bone: upperBoneName, weight: 1 - weight }, { bone: chest, weight }]
       : [{ bone: upperBoneName, weight: 1 }]);
   return appendLimbRings(assembly, boneIndices, {
-    centers, ringRadii, ringInfluences, upperBoneName, upperMaterialIndex, torso: null, shoulder: joint,
+    centers, ringRadii, ringInfluences, capRings: weights.filter(w => w > 0).length,
+    upperBoneName, upperMaterialIndex, torso: null, shoulder: joint,
   });
 }
 
 function appendLimbRings(
   assembly: GeometryAssembly, boneIndices: ReadonlyMap<StudioVrmGarmentSkinBone, number>,
-  { centers, ringRadii, ringInfluences, upperBoneName, upperMaterialIndex, lowerMaterialIndex, torso, shoulder }: {
+  { centers, ringRadii, ringInfluences, capRings, upperBoneName, upperMaterialIndex, lowerMaterialIndex, torso, shoulder }: {
     centers: THREE.Vector3[]; ringRadii: number[]; ringInfluences: StudioVrmGarmentSkinInfluence[][];
     upperBoneName: StudioVrmGarmentSkinBone; upperMaterialIndex: number; lowerMaterialIndex?: number;
-    torso: VertexRange | null; shoulder: THREE.Vector3;
+    capRings: number; torso: VertexRange | null; shoulder: THREE.Vector3;
   },
 ): SleeveTopologyRange | null {
   const tangents = centers.map((center, index) => {
@@ -1014,6 +1017,7 @@ function appendLimbRings(
   }
 
   const ringStride = UPPER_SLEEVE_RADIAL_SEGMENTS + 1;
+  if (capRings) alignStudioVrmSleeveCapNormals(assembly, vertexStart, ringStride, capRings);
   const anchor = torso ? nearestVertex(assembly.positions, torso, shoulder) : vertexStart;
   let groupStart = assembly.indices.length;
   if (torso) {
@@ -1039,11 +1043,7 @@ function appendLimbRings(
     groupStart = assembly.indices.length;
   }
 
-  return {
-    start: vertexStart,
-    count: centers.length * ringStride,
-    anchor,
-  };
+  return { start: vertexStart, count: centers.length * ringStride, anchor };
 }
 
 function validateAssembly(

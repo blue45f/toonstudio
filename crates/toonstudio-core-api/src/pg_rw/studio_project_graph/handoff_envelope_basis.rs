@@ -7,6 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{json, Value};
 
+use crate::storage_graph::canonicalize_json;
+
 use super::capture_attestation::{canonical_sha256_pg, CaptureSubjectPin};
 pub use super::handoff_envelope_schema::{
     is_identity_id, is_opaque_task_id, is_sha256_hex_lower, parse_action_input,
@@ -15,6 +17,8 @@ pub use super::handoff_envelope_schema::{
 };
 
 pub const HANDOFF_ENVELOPE_CONTRACT: &str = "studio-handoff-envelope-v1";
+pub const HANDOFF_ENVELOPE_INVALIDATED_CONTRACT: &str = "studio-handoff-envelope-invalidated-v1";
+pub const HANDOFF_ENVELOPE_INVALIDATED_REASON: &str = "recipient-or-brief-changed";
 pub const HANDOFF_ACTION_CONTRACT: &str = "studio-handoff-envelope-action-v1";
 pub const COMPLETION_RECEIPT_CONTRACT: &str = "studio-review-task-completion-v1";
 
@@ -272,6 +276,89 @@ pub fn handoff_role_basis(document: &Value, role_id: &str) -> Option<Value> {
         "memberId": member_id,
         "roles": roles,
         "scope": hierarchy_lineage(document, node_id),
+    }))
+}
+
+/// `studioHandoffChangedRoles` 동치 (`current.roleAssignments` 기준 변경·삭제된 역할 ID 추출).
+pub fn handoff_changed_roles(current: &Value, next: &Value) -> Vec<String> {
+    let Some(roles) = current.get("roleAssignments").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    roles
+        .iter()
+        .filter_map(|role| role.get("id").and_then(Value::as_str))
+        .filter(|id| {
+            handoff_role_basis(current, id).map(|v| canonicalize_json(&v))
+                != handoff_role_basis(next, id).map(|v| canonicalize_json(&v))
+        })
+        .map(str::to_string)
+        .collect()
+}
+
+/// `studioHandoffBriefBasis` 동치 (`lockedFields` 정렬, `status`/`createdBy`/`assignedTo`/`updatedAt` 제외).
+pub fn handoff_brief_basis(document: &Value, handoff_id: &str) -> Option<Value> {
+    let brief = document
+        .get("handoffs")?
+        .as_array()?
+        .iter()
+        .find(|item| item.get("id").and_then(Value::as_str) == Some(handoff_id))?;
+    let mut locked_fields: Vec<String> = brief
+        .get("lockedFields")?
+        .as_array()?
+        .iter()
+        .map(|v| v.as_str().map(str::to_string))
+        .collect::<Option<_>>()?;
+    locked_fields.sort();
+    Some(json!({
+        "id": brief.get("id")?,
+        "hierarchyNodeId": brief.get("hierarchyNodeId")?,
+        "fromRole": brief.get("fromRole")?,
+        "toRole": brief.get("toRole")?,
+        "scenePurpose": brief.get("scenePurpose")?,
+        "emotionalBeat": brief.get("emotionalBeat")?,
+        "mustShow": brief.get("mustShow")?,
+        "continuityNotes": brief.get("continuityNotes")?,
+        "lockedFields": locked_fields,
+        "acceptanceCriteria": brief.get("acceptanceCriteria")?,
+    }))
+}
+
+/// `studioHandoffChangedBriefs` 동치 (`current.handoffs` 기준 변경·삭제된 인계 브리프 ID 추출).
+pub fn handoff_changed_briefs(current: &Value, next: &Value) -> Vec<String> {
+    let Some(briefs) = current.get("handoffs").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    briefs
+        .iter()
+        .filter_map(|brief| brief.get("id").and_then(Value::as_str))
+        .filter(|id| {
+            handoff_brief_basis(current, id).map(|v| canonicalize_json(&v))
+                != handoff_brief_basis(next, id).map(|v| canonicalize_json(&v))
+        })
+        .map(str::to_string)
+        .collect()
+}
+
+/// `studio-handoff-envelope-invalidated-v1` 영수증 정규 JSON (`studio-production.repository.ts:358-359`).
+pub fn build_handoff_invalidation_receipt(
+    work_id: &str,
+    envelope_id: &str,
+    workspace_revision: i32,
+) -> Value {
+    json!({
+        "contract": HANDOFF_ENVELOPE_INVALIDATED_CONTRACT,
+        "workId": work_id,
+        "envelopeId": envelope_id,
+        "workspaceRevision": workspace_revision,
+        "reason": HANDOFF_ENVELOPE_INVALIDATED_REASON,
+    })
+}
+
+/// `studio-handoff-envelope-invalidated-v1` 멱등 키 (`{ invalidation, actorUserId }`, 외곽 `"contract"` 없음).
+pub fn compute_handoff_invalidation_key(actor_user_id: &str, invalidation: &Value) -> String {
+    canonical_sha256_pg(&json!({
+        "invalidation": invalidation,
+        "actorUserId": actor_user_id,
     }))
 }
 

@@ -89,7 +89,7 @@ function colorCommand(revision = 2): CharacterAuthoringCommand {
 }
 
 describe("Character V3 authoring authority", () => {
-  it("포즈만 바꾸면 펜선을 유지하고 표정·모델·펜선이 바뀔 때는 다시 투영할 문서를 제공한다", () => {
+  it("포즈와 피부·눈·머리 색에는 펜선을 유지하고 표정·체형·의상·모델·획 변경에는 다시 투영한다", () => {
     const authority = new CharacterAuthoringAuthority(fixtureDocument());
     const before = authority.getSnapshot().document;
     const preview = (next: typeof before) => {
@@ -106,6 +106,22 @@ describe("Character V3 authoring authority", () => {
     expect(posed.surfaceInk).toBe(before.surfaceInk);
     expect(posed.groom).toBe(before.groom);
     expect(posed.geometryStrokes).toBe(before.geometryStrokes);
+    const colors = { ...before.look.colors, skin: "#eecbaa", iris: "#552211", hairBase: "#112233" };
+    const tinted = preview({ ...before, look: { ...before.look, colors } });
+    expect(tinted.surfaceInk).toBe(before.surfaceInk);
+    expect(tinted.look.colors).toEqual(colors);
+    const dressed = preview({ ...before, look: { ...before.look, colors: { ...colors, top: "#117766" } } });
+    expect(dressed.surfaceInk).not.toBe(before.surfaceInk);
+    const scaled = preview({ ...tinted, deformation: { layers: [{
+      kind: "proportion", layerId: "body", name: "체형", enabled: true, measurements: { legLength: 1.1 },
+    }] } });
+    expect(scaled.surfaceInk).not.toBe(before.surfaceInk);
+    expect(scaled.surfaceInk.layers).toBe(before.surfaceInk.layers);
+    const edited = preview({ ...tinted, surfaceInk: { ...before.surfaceInk,
+      layers: before.surfaceInk.layers.map(layer => ({ ...layer, opacity: 0.43 })),
+    } });
+    expect(edited.surfaceInk.layers[0].opacity).toBe(0.43);
+    expect(edited.surfaceInk.layers).not.toBe(before.surfaceInk.layers);
     const expression = preview({ ...before, expression: { ...before.expression, weights: { happy: 0.6 } } });
     expect(expression.surfaceInk).not.toBe(before.surfaceInk);
     expect(expression.surfaceInk).toEqual(before.surfaceInk);
