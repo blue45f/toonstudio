@@ -448,7 +448,10 @@ mod tests {
         let empty_buf = Vec::<u8>::new();
         let empty_str = std::str::from_utf8(&empty_buf).expect("empty utf8");
         assert!(!is_password_verification_bounded(empty_str));
-        assert!(!is_password_verification_bounded(&format!("{}\0{}", 'h', 'n')));
+        let mut bounded_with_nul = repeated_ascii('h', 1);
+        bounded_with_nul.push('\0');
+        bounded_with_nul.push_str(&repeated_ascii('n', 1));
+        assert!(!is_password_verification_bounded(&bounded_with_nul));
         assert!(is_password_verification_bounded(&repeated_ascii('a', 1)));
         assert!(is_password_verification_bounded(&repeated_ascii('a', 128)));
         assert!(!is_password_verification_bounded(&repeated_ascii('a', 129)));
