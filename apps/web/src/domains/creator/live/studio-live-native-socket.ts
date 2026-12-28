@@ -201,7 +201,11 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
     reconnectionDelayMax = 8_000, randomizationFactor = 0.25,
     timeout: timeoutMs = 15_000, ackTimeoutMs = DEFAULT_ACK_TIMEOUT_MS,
     WebSocketConstructor, random = Math.random,
-    setTimeout: scheduleTimeout = (h: () => void, d: number) => globalThis.setTimeout(h, Number.isFinite(d) ? Math.min(Math.max(Math.trunc(d), 0), MAX_TIMER_DELAY_MS) : 0),
+    setTimeout: scheduleTimeout = (h: () => void, d: number) => {
+      if (!Number.isFinite(d) || d <= 0) return globalThis.setTimeout(h, 0);
+      if (d > MAX_TIMER_DELAY_MS) return globalThis.setTimeout(h, MAX_TIMER_DELAY_MS);
+      return globalThis.setTimeout(h, Math.trunc(d));
+    },
     clearTimeout: cancelTimeout = (h: unknown) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
   } = options;
   const { wsUrl, nsp } = buildWebSocketTarget(endpoint, { path, namespace, locationOrigin });
@@ -310,10 +314,18 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
         const open = JSON.parse(rest) as unknown;
         if (isPlainObject(open)) {
           if (typeof open.pingInterval === "number" && Number.isFinite(open.pingInterval) && open.pingInterval > 0) {
-            pingIntervalMs = Math.min(MAX_PING_INTERVAL_MS, Math.max(MIN_PING_INTERVAL_MS, Math.trunc(open.pingInterval)));
+            pingIntervalMs = open.pingInterval > MAX_PING_INTERVAL_MS
+              ? MAX_PING_INTERVAL_MS
+              : open.pingInterval < MIN_PING_INTERVAL_MS
+                ? MIN_PING_INTERVAL_MS
+                : Math.trunc(open.pingInterval);
           }
           if (typeof open.pingTimeout === "number" && Number.isFinite(open.pingTimeout) && open.pingTimeout > 0) {
-            pingTimeoutMs = Math.min(MAX_PING_TIMEOUT_MS, Math.max(MIN_PING_TIMEOUT_MS, Math.trunc(open.pingTimeout)));
+            pingTimeoutMs = open.pingTimeout > MAX_PING_TIMEOUT_MS
+              ? MAX_PING_TIMEOUT_MS
+              : open.pingTimeout < MIN_PING_TIMEOUT_MS
+                ? MIN_PING_TIMEOUT_MS
+                : Math.trunc(open.pingTimeout);
           }
         }
       } catch { /* 비정상 OPEN JSON은 기본 하트비트 주기를 유지한다. */ }

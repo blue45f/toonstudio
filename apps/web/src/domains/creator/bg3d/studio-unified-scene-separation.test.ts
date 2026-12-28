@@ -13,6 +13,7 @@ import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-b
 import { loadStageActor } from "./studio-stage-actor.test-fixture";
 import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { placedWorkshopSeat } from "./studio-stage-seat.test-fixture";
 import { measureStageSeatSupport } from "./studio-stage-seat-support";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import {
@@ -102,6 +103,48 @@ describe("앉은 사람을 보존하는 장면 겹침 분리", () => {
     expect(result.lighting?.lights).toHaveLength(3);
     expect(host.commitStageFormation).not.toHaveBeenCalled();
     expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("작업 의자와 기존 의자 사이의 찻상을 한 자리로 묶고 분리할 때 가구를 옮기지 않는다 · 가방 동반 %s", async withBag => {
+    const { host, current, add } = room(true);
+    const lead = current.get("lead");
+    const seat = lead && measureStageSeatSupport(lead);
+    if (!seat) throw new Error("주연의 좌판을 찾지 못했습니다.");
+    const { entry, model: chair, group } = await placedWorkshopSeat({ ...seat, rotationY: -0.91 });
+    const index = host.customModels.findIndex(item => item.id === "lead-chair");
+    host.customModels[index] = { ...chair, id: "lead-chair" };
+    current.set("lead-chair", group);
+    host.modelLibrary.push({ id: entry.id, contentHash: "sha256:" + entry.sha256 });
+    expect(buildUnifiedSceneGraphTree(host, {}).overlapCount).toBe(0);
+    expect(applyUnifiedSceneLayoutAction(host, "bounding-separation", {})).toMatchObject({ ok: true, patches: [] });
+    expect(host.commitStageFormation).not.toHaveBeenCalled();
+    const visitor = add(model("visitor", "stage-vrm-robert"), new Group());
+    const bindings: Record<string, UnifiedSceneSocketBinding> = {};
+    if (withBag) {
+      add(model("bag", bag.id), new Group());
+      bindings.bag = binding(visitor.id);
+    }
+    const result = applyUnifiedSceneLayoutAction(host, "bounding-separation", bindings);
+    expect(result).toMatchObject({ ok: true, overlapCountAfter: 0 });
+    // 한 명만 움직이면 바뀐 축만 갱신하고, 연결된 가방도 움직이면 한 번에 되돌릴 수 있게 기록한다.
+    if (!withBag) {
+      expect(result.patches.map(item => item.nodeId)).toEqual(["visitor"]);
+      expect(host.commitStageFormation).not.toHaveBeenCalled();
+      const [patch] = result.patches;
+      expect(host.updateCustomModelTransform).toHaveBeenCalled();
+      expect(host.updateCustomModelTransform.mock.calls).toEqual(patch.position.flatMap((value, axis) =>
+        value === visitor.position[axis] ? [] : [[visitor.id, "position", axis, value]]));
+      return;
+    }
+    expect(result.patches.map(item => item.nodeId)).toEqual(["visitor", "bag"]);
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
+    expect(host.commitStageFormation).toHaveBeenCalledOnce();
+    const formation = host.commitStageFormation.mock.calls[0][0];
+    const after = planStageFormationModels(host.customModels, formation.models, "redo", {});
+    if (!after) throw new Error("겹침 분리 실패");
+    expect(after.filter(item => item.id !== visitor.id && item.id !== "bag"))
+      .toEqual(host.customModels.filter(item => item.id !== visitor.id && item.id !== "bag"));
+    expect(planStageFormationModels(after, formation.models, "undo", {})).toEqual(host.customModels);
   });
 
   it("의자와 찻상 사이에 선 인물과 가방만 한 번에 옮기고 되돌린다", () => {

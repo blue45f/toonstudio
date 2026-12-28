@@ -39,13 +39,14 @@ import { loadCharacterSurfaceInkDocument } from "../surface-ink/character-surfac
 import { useCharacterGroomRuntime } from "../groom/use-character-groom-runtime";
 import { useCharacterPoseRuntime } from "../pose-document/use-character-pose-runtime";
 import { useCharacterRenderExtras } from "../runtime/use-character-render-extras";
-import { useCharacterDocumentBinding } from "./use-character-document-binding";
+import { useCharacterDocumentBinding, type CharacterPoseHandSources } from "./use-character-document-binding";
 import { characterDocumentCompatibilityView } from "../application/character-sculpt-document-plan";
 import { projectCharacterGarmentLook } from "../application/character-garment-look-plan";
 import { characterGarmentLookKey } from "../../contracts/character-document/character-garment-look";
 import { characterEyeHighlightLookKey } from "../../contracts/character-document/character-eye-highlight";
 import { useCharacterEyeHighlightRuntime } from "../runtime/use-character-eye-highlight-runtime";
 import { useCharacterDocumentHostRuntime } from "./use-character-document-host-runtime";
+import { projectCharacterHostFingerBones } from "../runtime/character-finger-authoring-projection";
 import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource, type CharacterPoseRuntimeSource } from "../pose-document/character-pose-runtime-adapter";
 import { isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
@@ -326,6 +327,12 @@ export function useCharacterPlatformWorkbench(
 
   const rawBaseYaw: unknown = h.vrm?.scene?.userData?.[STUDIO_VRM_BASE_ROTATION_Y_KEY];
   const modelBaseYaw = typeof rawBaseYaw === "number" && Number.isFinite(rawBaseYaw) ? rawBaseYaw : 0;
+  const handSources = useMemo<CharacterPoseHandSources | undefined>(() =>
+    options.documentAuthority && document.documentId && h.vrm ? new WeakMap() : undefined,
+  [options.documentAuthority, document.documentId, h.vrm]);
+  const { presetHands, manualHands } = handSources?.get(h.fingerEdits) ?? {};
+  const authoredFingers = useMemo(() => projectCharacterHostFingerBones(h.vrm, h.fingerEdits, { manualHands }),
+    [h.vrm, h.fingerEdits, manualHands]);
   const documentV3Projection = useMemo(() => {
     const migrated = migrateCharacterDocumentV2ToV3(document);
     const runtime = readCharacterPoseRuntimeSource(h.vrm);
@@ -350,14 +357,15 @@ export function useCharacterPlatformWorkbench(
             .map(([key, value]) => [`hair.${key}`, value])) } } : {}) } },
       pose: {
         ...migrated.pose,
-        bones: { ...captured.bones, ...quaternionBones(customBones(h.customBones, runtime)) },
+        ...(presetHands ? { presetHands } : {}),
+        bones: { ...captured.bones, ...quaternionBones(customBones(h.customBones, runtime)), ...authoredFingers },
         root: {
           position: [translations?.[0] ?? captured.root.position[0], typeof h.customYOffset === "number" && Number.isFinite(h.customYOffset) ? h.customYOffset : captured.root.position[1], translations?.[2] ?? captured.root.position[2]],
           rotation: [rotation[0], rotation[1], rotation[2], rotation[3]],
         },
       },
     });
-  }, [document, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, binding.snapshot.eyeHighlight]);
+  }, [document, authoredFingers, presetHands, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, binding.snapshot.eyeHighlight]);
   const sourceFingerprint = useMemo(() => JSON.stringify({
     model: documentV3Projection.model,
     compatibility: documentV3Projection.compatibility,
@@ -367,7 +375,8 @@ export function useCharacterPlatformWorkbench(
     garments: characterGarmentLookKey(documentV3Projection.look.garments),
     eyeHighlight: characterEyeHighlightLookKey(documentV3Projection.look.eyeHighlight),
     expression: documentV3Projection.expression,
-    pose: { root: documentV3Projection.pose.root, bones: documentV3Projection.pose.bones, poseId: documentV3Projection.pose.poseId },
+    pose: { root: documentV3Projection.pose.root, bones: documentV3Projection.pose.bones,
+      poseId: documentV3Projection.pose.poseId, presetHands: documentV3Projection.pose.presetHands },
     transparent: documentV3Projection.output.transparent,
   }), [documentV3Projection]);
   const authoring = useCharacterAuthoringAuthority(
@@ -375,6 +384,7 @@ export function useCharacterPlatformWorkbench(
     sourceFingerprint,
     {
       placementScene: options.placementScene,
+      projectPlacementFingers: (fingers, hands) => projectCharacterHostFingerBones(h.vrm, fingers, { presetHands: hands }),
       modelBaseYaw,
       autosave: !options.readOnlyCapture,
       synchronizeProjection: options.documentAuthority !== true || options.legacyEditing === true,
@@ -387,7 +397,7 @@ export function useCharacterPlatformWorkbench(
       }),
     },
   );
-  const documentBinding = useCharacterDocumentBinding(binding, authoring, h);
+  const documentBinding = useCharacterDocumentBinding(binding, authoring, h, options.placementScene?.pose.fingerOverrides, handSources);
   const uiBinding = options.documentAuthority ? documentBinding : binding;
   const authorityDocument = characterDocumentCompatibilityView(authoring.snapshot.document);
   const documentV3 = authoring.snapshot.previewDocument ?? authoring.snapshot.document;

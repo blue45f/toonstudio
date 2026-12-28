@@ -1,0 +1,133 @@
+{
+  "title": "Workshop Satchel",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/8d3d3fbc-0856-46c9-80e0-c2afc42cec82",
+  "origin": "original-procedural-with-cc-by-reference",
+  "changes": "VARCO 3D의 시안을 참고해 툰스튜디오에서 구조와 치수, 재질을 직접 설계했다. 정점 색과 재질을 한 메시로 묶고 압축했다.",
+  "source": {
+    "format": "toonstudio-uncompressed-glb",
+    "bytes": 1279624,
+    "sha256": "sha256:1d8601c3f5341ec310714444bb89b29646f0caf99a8a574d3697449282c29695"
+  },
+  "asset": {
+    "id": "ceramic-courier",
+    "sha256": "sha256:21a586473843a06f428d223fcc379c683b24bd69b46e9fbb594de9864c0385c3",
+    "bytes": 796824,
+    "bounds": [
+      0.314818,
+      0.266,
+      0.122862
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "triangles": 27840,
+      "direction": 0,
+      "degenerate": 0,
+      "materialCount": 1,
+      "textures": [
+        [
+          768,
+          96
+        ],
+        [
+          768,
+          96
+        ]
+      ],
+      "hasVertexColors": true,
+      "hash": "21a586473843a06f428d223fcc379c683b24bd69b46e9fbb594de9864c0385c3",
+      "source": "decoded-meshopt",
+      "version": "4.3.2",
+      "meshCount": 1,
+      "uvSets": 1,
+      "groundMeters": 0.0,
+      "openEdges": 0,
+      "nonManifoldEdges": 0,
+      "bounds": [
+        0.314818,
+        0.266,
+        0.122862
+      ],
+      "decodedSha256": "sha256:226572412111364d7c6c88becb0dc8d82d3f03d4dbeeb2564c4e58e31f4a6cae"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 796824,
+      "score": 100,
+      "passed": true,
+      "triangles": 27840,
+      "vertices": 29826,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 14766,
+        "redundantVertices": 0,
+        "uniquePositions": 15060
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 9814
+        },
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 26862
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 796824,
+      "score": 100,
+      "passed": true,
+      "triangles": 27840,
+      "vertices": 29826,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 14766,
+        "redundantVertices": 0,
+        "uniquePositions": 15060
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 9814
+        },
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 26862
+        }
+      ],
+      "findings": []
+    }
+  },
+  "checkedAt": "2026-12-27T11:20:03.399Z"
+}

@@ -16,6 +16,33 @@ import { assertCompleteCoverage, parseArguments, partitionFiles } from "./typech
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const root = fileURLToPath(new URL("../", import.meta.url));
 
+test("에셋 서재 회귀 검사만 원본 모델 대신 메타데이터와 번역을 내려받는다", async () => {
+  const workflow = await fs.readFile(path.join(root, ".github/workflows/_reusable-node-check.yml"), "utf8");
+  const job = parse(workflow).jobs.check;
+  const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+  assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
+  assert.equal(checkout.with["sparse-checkout"],
+    "${{ inputs.suite == 'studio-asset-library-regression' && env.STUDIO_ASSET_LIBRARY_INPUTS || '' }}");
+  const retained = [
+    ".github/actions/studio-asset-library-regression/action.yml",
+    "apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.test.tsx",
+    "apps/web/public/i18n/studio/ko.json",
+    "apps/web/public/i18n/app/en.json",
+    "apps/web/public/assets/3d/environments/hero-v1/manifest.json",
+    "apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json",
+    "apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json",
+    "apps/web/public/assets/studio/bundle-scenes-v1/manifest.json",
+    "apps/web/public/vrm/toonstudio-hero-v1/manifest.json",
+  ];
+  const omitted = [
+    "apps/web/public/assets/3d/environments/hero-v1/hanok_market_courtyard.glb",
+    "apps/web/public/assets/studio/bundle-scenes-v1/cover.png",
+    "apps/web/public/vrm/toonstudio-hero-v1/model.vrm",
+  ];
+  await assertSparseInputs(job.env.STUDIO_ASSET_LIBRARY_INPUTS, retained, omitted);
+});
+
 test("실패 분석기는 보고서 모듈이 바뀌어도 실행되며 최초 checkout만으로 분류기를 검사한다", async () => {
   const suite = suiteSource("webtoon-ci-failure-summary");
   const paths = sparsePatterns(suite);
@@ -211,10 +238,13 @@ test("접근성 체크아웃은 화면·글꼴·브랜드 영상과 검증 소�
     "apps/web/public/assets/virtual-studio/world/texture.webp",
     "apps/web/public/assets/3d/environment.hdr",
   ];
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "a11y-checkout-"));
+  await assertSparseInputs(checkout.with["sparse-checkout"], retained, omitted);
+});
+
+async function assertSparseInputs(patterns, retained, omitted) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "studio-inputs-"));
   const git = (...args) => execFileSync("git", args, {
-    cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
-    env: fixtureGitEnvironment(directory),
+    cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: fixtureGitEnvironment(directory),
   }).trim();
   try {
     git("init", "--quiet");
@@ -226,14 +256,14 @@ test("접근성 체크아웃은 화면·글꼴·브랜드 영상과 검증 소�
     const tree = git("write-tree");
     git("config", "core.sparseCheckout", "true");
     git("config", "core.sparseCheckoutCone", "false");
-    await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), checkout.with["sparse-checkout"]);
+    await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), patterns);
     git("read-tree", "-mu", tree);
     for (const file of retained) assert((await fs.stat(path.join(directory, file))).isFile(), file);
     for (const file of omitted) await assert.rejects(fs.access(path.join(directory, file)), { code: "ENOENT" });
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
-});
+}
 
 test("원고 백업 동작만 변경해도 PR과 main 양쪽에서 Creative 선화 복원을 검사한다", async () => {
   const workflow = parse(suiteSource("creative-workspace"));
@@ -310,6 +340,9 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     const require = createRequire(import.meta.url);
     const base = "./apps/web/src/domains/creator/bg3d/";
     const { STUDIO_STAGE_ALL_ACTOR_ENTRIES } = require(base + "studio-stage-actor-catalog.ts");
+    const { WORKSHOP_CAST, WORKSHOP_SCENE } = require(base + "studio-stage-workshop.ts");
+    const { ATTRIBUTED_STAGE_MODELS } = require(base + "../contracts/studio-bg3d-attributed-props.ts");
+    const { getStudioBg3dEnvironmentAsset } = require(base + "studio-bg3d-environment-catalog.ts");
     const {
       selectableStageLocations, STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
     } = require(base + "studio-stage-mcp-asset-packs.ts");
@@ -324,6 +357,13 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     process.stdout.write(JSON.stringify([...new Set([
       ...[...STUDIO_STAGE_ALL_ACTOR_ENTRIES, ...packs, ...models].flatMap(({ assetUrl, thumbnailUrl }) =>
         [assetUrl, thumbnailUrl].filter(Boolean)),
+      ...["ts-bg3d-hanok_market_courtyard-v6", "ts-bg3d-botanical_glasshouse-v1", "ts-bg3d-coastal_signal_station-v1"]
+        .map(id => getStudioBg3dEnvironmentAsset(id).url),
+      WORKSHOP_SCENE.thumbnailUrl,
+      ...WORKSHOP_CAST.map(({ id }) => folder + "poses/" + id + ".webp"),
+      ...ATTRIBUTED_STAGE_MODELS.map(({ id }) => getStudioBg3dEnvironmentAsset(id).url),
+      ...STUDIO_STAGE_ALL_ACTOR_ENTRIES.filter(({ assetUrl }) => assetUrl.includes("/toonstudio-props/workshop/"))
+        .map(({ assetUrl }) => assetUrl.replace(/\\.glb$/u, ".json")),
       folder + "webtoon-scene-manifest.json",
       ...WEBTOON_STAGE_CAST.flatMap((actor) => ["poses", "expressions"].map((kind) => folder + kind + "/" + actor + ".webp")),
       ...WEBTOON_STAGE_SCENES.flatMap(({ id }) => ["", "-set"].flatMap((suffix) => [
@@ -339,10 +379,15 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     ])]));
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
   assert(urls.includes("/vrm/toonstudio-hero-v1/academy-female-blazer.vrm"));
+  assert(urls.includes("/assets/3d/toonstudio-props/pottery-wheel.glb"));
+  assert(urls.includes("/assets/3d/toonstudio-props/workshop/workshop-greeting.png"));
+  assert(urls.includes("/assets/3d/toonstudio-props/workshop/pottery-mentor.json"));
+  assert(urls.includes("/assets/3d/environments/refined-v6/hanok_market_courtyard.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/mint-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/riverside-promenade-desktop.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/dahye-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/poses/seoyun.webp"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/poses/pottery-mentor.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/expressions/seoyun.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/window-call-set.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/bundle-noir-detective-nightshift.webp"));
@@ -351,6 +396,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   assertTrackedDocumentInputs([manifest, ...files].map((file) => `/${file}`), { cwd: root });
   const unrelated = [
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/workshop/unrelated.zip",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",

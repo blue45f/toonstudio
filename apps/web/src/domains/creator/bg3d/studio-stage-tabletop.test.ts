@@ -20,6 +20,7 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document
 import { commitStudioBg3dModelImport } from "./studio-bg3d-stage-import";
 import { bundledStageRecord } from "./studio-stage-bundled-records";
 import { importStageActors } from "./studio-stage-actor-spawner";
+import { reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { isStageWearableProp, stageTabletop, tabletopChoices } from "./studio-stage-tabletop";
 import { planStageTabletop, selectedTabletop, type StageTabletopHost } from "./studio-stage-tabletop-scene";
@@ -76,6 +77,24 @@ const tables = [
 ];
 
 describe("상판에 소품 놓기", () => {
+  it("가방을 상판에 놓을 때 정점 반올림만 무시하고 작가가 바꾼 책상 배율은 따른다", () => {
+    const desk = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");
+    if (!desk) throw new Error("원목 책상 검수 파일이 없어요.");
+    const table = new Mesh(new BoxGeometry(1.125, 0.75, 0.659));
+    const host = hostFor(desk.sha256, table);
+    const height = () => plan(host, "ceramic-courier").spec.entry.furnitureHeightMeters;
+    expect(height()).toBe(0.266);
+    table.scale.set(1.2, 0.75, 1.5);
+    expect(height()).toBeCloseTo(0.266 * 0.75, 9);
+  });
+
+  it("공방 소품 중 손잡이 위치와 손가락 자세를 검수한 공구 가방만 손에 든다", () => {
+    expect(isStageWearableProp("ceramic-courier")).toBe(true);
+    for (const id of ["clay-flower-vase", "caster-wheel-bench", "cafe-handled-cup", "eclipse-key", "album-camera"]) {
+      expect(isStageWearableProp(id)).toBe(false);
+    }
+  });
+
   it("검수된 원목 서랍 책상 두 종류에만 물레의 실제 치수를 적용한다", () => {
     const { id } = POTTERY_WHEEL;
     expect(isStageWearableProp(id)).toBe(false);
@@ -312,6 +331,46 @@ describe("상판과 소품 함께 선택", () => {
     if (!anchor) throw new Error("가구를 선택하지 못했습니다.");
     return { h, desk, table, mug, drink, move, anchor, plan: () => planTabletopSelection(h, anchor) };
   }
+
+  it("모바일 책상의 공방 소품과 아이스 커피를 함께 선택하고 재개방 후에도 같은 받침에 맞춘다", () => {
+    const asset = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");
+    const surface = asset && stageTabletop(asset.sha256);
+    if (!asset || !surface) throw new Error("원목 책상 상판을 확인하세요.");
+    const h = { ...hostFor(asset.sha256, new Mesh(new BoxGeometry(...surface.size))), setSelectedIds: vi.fn() };
+    const [desk] = h.customModels;
+    const requested = ["eclipse-key", "cafe-handled-cup", "album-camera", "clay-flower-vase", "ceramic-courier", cup];
+    const items = tabletopChoices(surface).filter(({ entry }) => requested.includes(entry.id));
+    expect(items).toHaveLength(requested.length);
+    for (const [i, { entry, size }] of items.entries()) {
+      const model = createBgCustomModelInstance(entry.id, 0);
+      const mesh = new Mesh(new BoxGeometry(...size));
+      mesh.position.set((i % 3 - 1) * 0.33, surface.top - surface.size[1] / 2 + size[1] / 2, i < 3 ? -0.12 : 0.12);
+      model.position = mesh.position.toArray();
+      model.name = "진열 소품 " + (i + 1);
+      h.customModels.push(model);
+      h.primitiveObjectsRef.current.set(model.id, mesh);
+      h.attachmentByStorageModelIdRef.current.set(model.modelId, { hash: "sha256:" + entry.sha256 });
+    }
+    const ids = new Set(h.customModels.map(model => model.id));
+    const anchor = selectedTabletopSupport(h);
+    if (!anchor) throw new Error("책상을 선택하지 못했습니다.");
+    expect(planTabletopSelection(h, anchor)).toEqual(ids);
+
+    // 보관함에서 새 저장 ID를 받아도 장면의 별칭이나 이전 저장 키에 의존하지 않는다.
+    const entries = [{ id: desk.modelId, sha256: asset.sha256.slice(7), byteLength: asset.byteSize },
+      ...items.map(({ entry }) => entry)];
+    const restored = reopenStageActors(h.customModels, entries);
+    const reopened = {
+      ...h, customModels: restored,
+      attachmentByStorageModelIdRef: { current: new Map(entries.map((entry, i) =>
+        [restored[i].modelId, { hash: "sha256:" + entry.sha256 }] as const)) },
+    };
+    const support = selectedTabletopSupport(reopened);
+    if (!support) throw new Error("다시 연 책상을 선택하지 못했습니다.");
+    expect(planTabletopSelection(reopened, support)).toEqual(ids);
+    expect(stageTabletopContacts(reopened, restored, [], ids)).toEqual(
+      new Map(restored.slice(1).map(item => [item.id, desk.id] as const)));
+  });
 
   it("받침이 같은 원본의 복제본이어도 위치와 실제 지지면을 대조하고 중복할 때는 거절한다", () => {
     const { h, desk, drink, plan, move, table } = setup();

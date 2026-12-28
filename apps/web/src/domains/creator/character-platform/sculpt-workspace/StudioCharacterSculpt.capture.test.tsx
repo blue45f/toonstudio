@@ -114,6 +114,34 @@ it("같은 모델의 A 저장·B 선택 중에 도착하는 캡처를 거절하�
   } });
 });
 
+it("컷을 다시 확정할 때 이전 표시 대신 현재 전신 포즈를 따르는 손만 원고에 넘긴다", async () => {
+  const asset = fixture.assets[0];
+  const authority = fixture.authorities.get(asset.documentId)?.authority;
+  if (!authority) throw new Error("캐릭터 자산이 필요합니다.");
+  const before = authority.getSnapshot().document;
+  const base = createDefaultStudioVrmSceneDocument();
+  const scene = {
+    ...base, characterDocumentId: asset.documentId, presetHands: ["left", "right"] as const,
+    model: { source: "bundled" as const, id: fixture.modelId, name: "기본 모델" },
+    pose: { ...base.pose, fingerOverrides: { leftIndexDistal: [0, 0, -0.23] as const, rightIndexDistal: [0, 0, 0.31] as const } },
+  };
+  const place = vi.fn<StudioVrmPoserProps["onInsert"]>(() => true);
+  try {
+    authority.replaceDocument({ ...before, pose: { ...before.pose, presetHands: ["right"] } });
+    render(<StudioCharacterShaper open initialScene={scene} onInsert={place} onClose={vi.fn()} />);
+    await screen.findByRole("button", { name: asset.name });
+    const insert = fixture.capture.mock.lastCall?.[0].onInsert;
+    if (!insert) throw new Error("캡처 콜백이 필요합니다.");
+    expect(await insert({ scene, pngDataUrl: "data:image/png;base64,QQ==", width: 32, height: 32 })).toBe(true);
+    const delivered = place.mock.lastCall?.[0].scene;
+    expect(delivered?.presetHands).toEqual(["right"]);
+    expect(delivered?.pose.fingerOverrides).toEqual(scene.pose.fingerOverrides);
+    expect(scene.presetHands).toEqual(["left", "right"]);
+  } finally {
+    authority.replaceDocument(before);
+  }
+});
+
 it("같은 컷에서 저장소가 잠기면 원본 저장을 안내하고 원고를 갱신하지 않는다", async () => {
   const asset = fixture.assets[0];
   if (!asset) throw new Error("캐릭터 자산이 필요합니다.");

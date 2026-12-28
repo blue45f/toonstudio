@@ -74,6 +74,31 @@ function minimalPsd(): Uint8Array {
   return out;
 }
 
+function psdWithXmp(...packets: string[]): Uint8Array {
+  const base = minimalPsd();
+  const resources = packets.map(text => {
+    const bytes = new TextEncoder().encode(text);
+    const block = new Uint8Array(12 + bytes.length + bytes.length % 2);
+    const view = new DataView(block.buffer);
+    view.setUint32(0, 0x3842494d);
+    view.setUint16(4, 1060);
+    view.setUint32(8, bytes.length);
+    block.set(bytes, 12);
+    return block;
+  });
+  const length = resources.reduce((sum, block) => sum + block.length, 0);
+  const output = new Uint8Array(base.length + length);
+  output.set(base);
+  new DataView(output.buffer).setUint32(30, length);
+  let offset = 34;
+  for (const block of resources) {
+    output.set(block, offset);
+    offset += block.length;
+  }
+  output.set(base.subarray(34), offset);
+  return output;
+}
+
 function minimalTiff(): Uint8Array {
   const out = new Uint8Array(8 + 2 + 12 + 4);
   out.set(new TextEncoder().encode("II"), 0);
@@ -155,6 +180,24 @@ describe("PNG 외 형식 출처 표시 임베딩", () => {
     const resourcesLength = view.getUint32(30, false);
     expect(resourcesLength).toBeGreaterThan(0);
     expect(new TextDecoder().decode(embedded)).toContain("8BIM");
+  });
+
+  it("기존 PSD XMP의 문자 참조와 원문을 보존하고 리소스는 하나만 쓴다", () => {
+    const source = '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+      + "<dc:source>공방 &amp; 인물&#13;두 번째 줄</dc:source></rdf:Description>";
+    const packet = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+      + source + "</rdf:RDF></x:xmpmeta>";
+    const input = psdWithXmp(packet);
+    const embedded = expectEmbedded(input, "psd");
+    const view = new DataView(embedded.buffer, embedded.byteOffset);
+    expect(view.getUint16(38)).toBe(1060);
+    const dataSize = view.getUint32(42);
+    expect(view.getUint32(30)).toBe(12 + dataSize + dataSize % 2);
+    const xml = new TextDecoder().decode(embedded.subarray(46, 46 + dataSize));
+    expect(xml.split("<rdf:RDF")).toHaveLength(2);
+    expect(xml).toContain(source);
+    expect(() => embedProvenanceMetadata(psdWithXmp(packet, packet), "psd", INPUT)).toThrow(ProvenanceEmbedUnsupportedError);
+    expect(() => embedProvenanceMetadata(psdWithXmp("<broken>"), "psd", INPUT)).toThrow(ProvenanceEmbedUnsupportedError);
   });
 
   it("EPUB OPF 설명과 XMP 파일을 함께 심는다", () => {

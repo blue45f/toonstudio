@@ -192,4 +192,68 @@ describe("StudioHistoryFilmstripBar", () => {
     );
     expect(container.firstChild).toBeNull();
   });
+
+  it("체크포인트가 2개 이상일 때 각 필름스트립 카드에 44px 비교 버튼을 표시하고 클릭 시 해당 스냅샷을 넘긴다", () => {
+    const cpNew = makeCheckpoint("cp-2", "2차 선화", "2026-12-27T05:20:00.000Z", [
+      { id: "e1", type: "draw", points: [10, 20, 120, 80] },
+    ]);
+    const cpOld = makeCheckpoint("cp-1", "1차 스케치", "2026-12-27T05:00:00.000Z", []);
+    const onCompareCheckpoint = vi.fn();
+
+    const { rerender } = render(
+      <StudioHistoryFilmstripBar
+        mode="local"
+        interactionLocked={false}
+        checkpoints={[cpNew, cpOld]}
+        selectedCheckpointId={null}
+        onSelectCheckpointId={vi.fn()}
+        onRestoreCheckpoint={vi.fn()}
+        onCompareCheckpoint={onCompareCheckpoint}
+        serverRevisions={[]}
+        selectedServerRevisionNumber={null}
+        onSelectServerRevisionNumber={vi.fn()}
+        onReviewServerRevision={vi.fn()}
+        resumeState={null}
+        resumePageLabel={null}
+        resumeNotice={null}
+        canSaveResume={false}
+        canRestoreResume={false}
+        restoreResumeUnavailableReason={null}
+        onSaveResume={vi.fn()}
+        onRestoreResume={vi.fn()}
+        onClearResume={vi.fn()}
+      />,
+    );
+
+    const compareOld = screen.getByTestId("filmstrip-compare-cp-1");
+    expect(compareOld.className).toContain("min-h-11");
+    fireEvent.click(compareOld);
+    expect(onCompareCheckpoint).toHaveBeenCalledWith(cpOld);
+
+    rerender(
+      <StudioHistoryFilmstripBar
+        mode="local"
+        interactionLocked={false}
+        checkpoints={[cpNew]}
+        selectedCheckpointId={null}
+        onSelectCheckpointId={vi.fn()}
+        onRestoreCheckpoint={vi.fn()}
+        onCompareCheckpoint={onCompareCheckpoint}
+        serverRevisions={[]}
+        selectedServerRevisionNumber={null}
+        onSelectServerRevisionNumber={vi.fn()}
+        onReviewServerRevision={vi.fn()}
+        resumeState={null}
+        resumePageLabel={null}
+        resumeNotice={null}
+        canSaveResume={false}
+        canRestoreResume={false}
+        restoreResumeUnavailableReason={null}
+        onSaveResume={vi.fn()}
+        onRestoreResume={vi.fn()}
+        onClearResume={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId("filmstrip-compare-cp-2")).toBeNull();
+  });
 });

@@ -2,10 +2,10 @@
 // 호스트 객체의 참조를 유지한 채 값이 바뀌면 도우미와 공용 뷰포트를 함께 갱신한다.
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
-import type { StudioStagePreviewSurface } from "./StudioStageScenePreview"; import { useStagePreviewClosed } from "./use-stage-preview-closed";
+import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
+import { useStagePreviewClosed } from "./use-stage-preview-closed";
 import { ArrowLeft, ArrowRight, CircleUserRound, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, Undo2, Upload, UserPlus } from "lucide-react";
-import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { StudioGeneratedModelContext } from "../ai/studio-generated-3d-product-bridge";
 
 import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3dBg3dCutPanel";
@@ -258,8 +258,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const startWithCast = startsWithLinkedCast(h);
   // 원고에서 넘어온 인물은 복원 직후 촬영 대상에 등록된다. 그 사이에 빈 장면용 전체 목록을 펼치지 않는다.
   const waitingForCast = h.operation === "insert" && Boolean(h.liveSharedSceneSession?.enteringElementId);
-  const hasScene = Boolean(h.primitives?.length || h.customModels?.length || h.sharedCharacterCaptureElementIds?.length
-    || (h.operation === "update" && editor.mayApplyEmptySharedStageMutation));
+  const objectCount = (h.primitives?.length ?? 0) + (h.customModels?.length ?? 0) + (h.sharedCharacterCaptureElementIds?.length ?? 0);
+  const hasScene = Boolean(objectCount || (h.operation === "update" && editor.mayApplyEmptySharedStageMutation));
   const replacesScene = hasScene && !startWithCast;
   const [step, setStep] = useState<StudioBg3dAssistantStep>(replacesScene ? "arrange" : "choose");
   const setAssistantStep = h.setAssistantStep;
@@ -283,7 +283,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
-  const placementRequest = useRef<{ reveal: boolean } | null>(null);
+  const placementRequest = useRef<{ reveal: boolean; cancel?: () => void } | null>(null);
+  const foldedInsert = useRef<{ previous: typeof h.error; reveal: boolean } | null>(null);
   const panelAlert = useRef<HTMLDivElement>(null);
   const hydratedRef = useRef(false);
 
@@ -306,9 +307,6 @@ export function StudioBg3dSceneAssistantWorkspace({
     return () => window.clearInterval(interval);
   }, [h, onHostChange]);
 
-  const objectCount = (h.primitives?.length ?? 0)
-    + (h.customModels?.length ?? 0)
-    + (h.sharedCharacterCaptureElementIds?.length ?? 0);
   const modalOpen = h.open;
   const readinessPhase = h.readinessState?.phase ?? (h.isRestoringScene ? "initializing" : "ready");
   const restoringScene = Boolean(h.isRestoringScene) && readinessPhase !== "error";
@@ -335,8 +333,23 @@ export function StudioBg3dSceneAssistantWorkspace({
   const { scope } = framingSelection;
   useLayoutEffect(() => {
     setPlacementError(null);
-    return () => { placementRequest.current = null; };
+    return () => {
+      const request = placementRequest.current;
+      placementRequest.current = null;
+      foldedInsert.current = null;
+      if (request) { request.cancel?.(); setPreparingModel(null); }
+    };
   }, [modalOpen, step, goal, scope]);
+  // 접은 채 적용한 요청만 처리한다. 시트가 비율 선택란을 복원한 뒤 오류에 초점을 둔다.
+  useLayoutEffect(() => {
+    const request = foldedInsert.current;
+    if (!request) return;
+    if (narrow && sheetState === "peek") {
+      if (h.isCapturing) { request.previous = null; return; }
+      if (h.error && h.error !== request.previous) { request.reveal = true; openPanel(); return; }
+    } else if (narrow && request.reveal && h.error) panelAlert.current?.focus();
+    foldedInsert.current = null;
+  });
   // 큰 미리보기의 시작 단추는 준비 중 사라진다. 직접 패널을 열거나 다른 도구로 이동했다면 초점을 지킨다.
   useLayoutEffect(() => {
     const request = placementRequest.current;
@@ -349,12 +362,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     setCameraChoice(framing ?? "");
     (onHostChange ?? refreshMutableHost)();
   } };
-  const insertDisabled = !hasScene
-    || busy
-    || placementActive
-    || Boolean(h.insertBlocked)
-    || Boolean(h.immersiveSceneActive)
-    || Boolean(h.sharedStageUpdateBlockedReason) || Boolean(h.sixPassLtInsertUnavailableReason);
+  const insertDisabled = !hasScene || busy || placementActive || Boolean(h.insertBlocked || h.immersiveSceneActive
+    || h.sharedStageUpdateBlockedReason || h.sixPassLtInsertUnavailableReason);
   const framing = useStudioStageFraming(h, cameraControls.busy, setCameraChoice);
   const revealStage = () => { if (narrow && sheetState === "full") setSheetState("half"); };
   const actorDetail = useStageActorDetailView(h, cameraControls.busy, () => { revealStage(); cameraControls.onApplied(); }, detailMemory);
@@ -379,15 +388,11 @@ export function StudioBg3dSceneAssistantWorkspace({
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 
-  const changeStep = (next: StudioBg3dAssistantStep) => {
-    if (next === "finish" && placementActive) return;
-    if (studioBg3dAssistantStepIndex(next) > 0 && !hasScene) {
-      setStep("choose");
-      setSheetState("full");
-      return;
-    }
-    setStep(next);
-    setSheetState(next === "choose" ? "full" : "half");
+  const changeStep = (next: StudioBg3dAssistantStep | null) => {
+    if (!next || (next === "finish" && placementActive)) return;
+    const target = hasScene ? next : "choose";
+    setStep(target);
+    setSheetState(target === "choose" ? "full" : "half");
   };
 
   const replaceWithScene = (preset: StudioBg3dSceneChoice) => {
@@ -407,13 +412,14 @@ export function StudioBg3dSceneAssistantWorkspace({
     const created = h.addSceneTemplate(preset.templateId);
     if (!created) return;
     actorDetail.clear();
-    framing.frameScene(preset.cameraPreset);
+    if (!replacesScene) framing.frameScene(preset.cameraPreset);
     setStep("arrange");
     setSheetState("half");
   };
 
   const addAsset = async (asset: AssistantAsset) => {
     if (busy || !asset.canUse) return;
+    placementRequest.current = null;
     setPlacementError(null);
     setPreparingModel(asset.name);
     try {
@@ -441,6 +447,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const advance = () => {
     if (step === "finish") {
       if (insertDisabled || destination.blocked) return;
+      if (narrow && sheetState === "peek") foldedInsert.current = { previous: h.error, reveal: false };
       if (destination.add) return destination.add();
       // 새 컷의 기본 외곽선만 정리한다. 다시 연 컷은 이미 고른 재질선·깊이선 설정을 그대로 사용한다.
       const lineOverride = h.operation === "update" ? null : resolveStudioBg3dAssistantInsertLineOverride(outputStyle, h.ltLineSettings);
@@ -448,13 +455,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       else void h.handleInsert();
       return;
     }
-    const next = nextStudioBg3dAssistantStep(step);
-    if (next) changeStep(next);
-  };
-
-  const goBack = () => {
-    const previous = previousStudioBg3dAssistantStep(step);
-    if (previous) changeStep(previous);
+    changeStep(nextStudioBg3dAssistantStep(step));
   };
 
   const returnToChoose = (nextGoal: StudioBg3dAssistantGoal) => {
@@ -476,7 +477,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function" || typeof h.addComposite === "function";
   const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true, errorMessage?: string) => {
     if (busy) return;
-    const request = { reveal: Boolean(preview && narrow && sheetState === "peek") };
+    const request: NonNullable<typeof placementRequest.current> = { reveal: Boolean(preview && narrow && sheetState === "peek") };
     placementRequest.current = request;
     const fail = (message: string) => {
       if (placementRequest.current !== request) return;
@@ -486,7 +487,9 @@ export function StudioBg3dSceneAssistantWorkspace({
     setPlacementError(null);
     setPreparingModel(label);
     try {
-      const placed = await insert();
+      const task = h.trackStageImport?.(insert);
+      if (task) request.cancel = task.cancel;
+      const placed = await (task?.pending ?? insert());
       if (placementRequest.current !== request) return;
       if (!placed) return fail(errorMessage ?? bt(
         "배치하지 못했어요. 연결 상태와 저장 공간을 확인하고 다시 시도해 주세요.",
@@ -497,7 +500,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     } catch {
       fail(bt("모델을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.", "Couldn’t load the model. Check your connection and try again."));
     } finally {
-      setPreparingModel(null);
+      delete request.cancel;
+      if (placementRequest.current === request) setPreparingModel(null);
     }
   };
   const addPair = () => {
@@ -558,7 +562,8 @@ export function StudioBg3dSceneAssistantWorkspace({
       <StudioBg3dAssistantFrameStep
         lightingHost={h}
         dialogueControls={<>
-          <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} />
+          <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair}
+            framing={typeof cameraChoice === "string" ? undefined : cameraChoice} />
           <StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} selection={framingSelection} />
         </>}
         guideControls={h.setCompositionGuideMode && (
@@ -776,17 +781,12 @@ export function StudioBg3dSceneAssistantWorkspace({
           && <footer className="scene-assistant__footer"><div ref={setStartSlot} className="contents" /></footer> : <footer className="scene-assistant__footer">
           <div className="scene-assistant__footer-secondary">
             {step !== "choose" && (
-              <button type="button" onClick={goBack}>
+              <button type="button" onClick={() => changeStep(previousStudioBg3dAssistantStep(step))}>
                 <ArrowLeft size={15} aria-hidden /> {step === "frame" ? bt("배치로 돌아가기", "Back to placement") : "이전"}
               </button>
             )}
           </div>
-          <button
-            type="button"
-            className="scene-assistant__primary"
-            disabled={primaryDisabled}
-            onClick={advance}
-          >
+          <button type="button" className="scene-assistant__primary" disabled={primaryDisabled} onClick={advance}>
             {activeTaskBusy ? <Loader2 className="animate-spin motion-reduce:animate-none" size={17} aria-hidden /> : step === "finish" ? <ImagePlus size={17} aria-hidden /> : null}
             <span>{primaryLabel}</span>
             {!activeTaskBusy && step !== "finish" ? <ArrowRight size={16} aria-hidden /> : null}

@@ -13,7 +13,15 @@ export function hasVrmSceneFields(value: unknown, keys: readonly string[]): valu
 const root = ["kind", "version", "model", "pose", "expressions", "camera", "appearance", "rig", "props", "sceneProps",
   "lighting", "lightingTone", "physics", "env", "render", "surfacePaint"];
 
-const optionalRoot = ["characterDocumentId", "presetSelection", "characterDrawing"];
+const optionalRoot = ["characterDocumentId", "presetSelection", "characterDrawing", "presetHands"];
+
+/** 컷에 실제 손가락 값이 있는 쪽만 전신 포즈를 따를 수 있다. */
+export function isStudioVrmPresetHands(value: unknown, fingers: unknown): value is readonly ("left" | "right")[] {
+  return Array.isArray(value) && value.length > 0 && value.length <= 2
+    && new Set(value).size === value.length && typeof fingers === "object" && fingers !== null
+    && Array.from(value).every(side => (side === "left" || side === "right")
+      && STUDIO_VRM_FINGER_BONES.some(name => name.startsWith(side) && Object.hasOwn(fingers, name)));
+}
 
 export interface StudioVrmPresetSelection {
   readonly poseId?: string;
@@ -58,6 +66,8 @@ export function hasStudioVrmV6Fields(v: unknown): v is Fields & { rig: Fields; p
   return v.kind === "studio-vrm-scene" && v.version === 6
     && hasVrmSceneFields(v.rig, ["version", "jointProfile", "fullBodyIk", "footPlant", "floorHeight"])
     && hasVrmSceneFields(v.pose, ["bones", "yOffset", "bodyRotationY", "fingerOverrides", "translations", "ikConstraints"])
+    && (!Object.hasOwn(v, "presetHands") || (Object.hasOwn(v, "characterDocumentId")
+      && isStudioVrmPresetHands(v.presetHands, v.pose.fingerOverrides)))
     && hasVrmSceneFields(v.pose.translations, ["version", "root", "hips", "spine"]);
 }
 

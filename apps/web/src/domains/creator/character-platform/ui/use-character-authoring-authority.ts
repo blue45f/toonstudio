@@ -21,7 +21,7 @@ import {
   serializeCharacterDocumentV3,
   type CharacterDocumentV3,
 } from "../document/character-document-document";
-import { createCharacterPlacementSession, readCharacterPlacementContext, type CharacterPlacementScene } from "../document/character-placement-session";
+import { createCharacterPlacementSession, readCharacterPlacementContext, type CharacterPlacementScene, type ProjectPlacementFingers } from "../document/character-placement-session";
 import {
   isStudioLocalDatabaseOwnershipBusyError,
   STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT,
@@ -39,6 +39,7 @@ export interface UseCharacterAuthoringAuthorityOptions {
   readonly repository?: CharacterDocumentV3Repository;
   readonly autosave?: boolean;
   readonly placementScene?: CharacterPlacementScene;
+  readonly projectPlacementFingers?: ProjectPlacementFingers;
   readonly modelBaseYaw?: number;
   readonly enabled?: boolean;
   readonly synchronizeProjection?: boolean;
@@ -103,11 +104,13 @@ export function useCharacterAuthoringAuthority(
   const repository = options.repository ?? getCharacterDocumentV3Repository();
   const autosave = options.autosave !== false;
   const linkedCut = options.placementScene?.characterDocumentId === projection.documentId;
-  // 같은 모델·같은 문서로 복제한 두 컷도 각자 확정한 그림을 연다.
-  const drawing = linkedCut ? options.placementScene?.characterDrawing : undefined;
-  const drawingKey = useMemo(() => drawing && JSON.stringify(drawing), [drawing]);
-  const placed = useRef({ scene: options.placementScene, modelBaseYaw: options.modelBaseYaw ?? 0 });
-  placed.current = { scene: options.placementScene, modelBaseYaw: options.modelBaseYaw ?? 0 };
+  // 같은 원본에서 복제한 컷도 그림이나 손의 출처가 다르면 편집 세션을 분리한다.
+  const placement = linkedCut ? options.placementScene : undefined;
+  const placementKey = useMemo(() => placement && JSON.stringify([
+    placement.characterDrawing, placement.presetHands, placement.pose?.fingerOverrides,
+  ]), [placement]);
+  const placed = useRef(options);
+  placed.current = options;
   const enabled = options.enabled !== false;
   const initializeRef = useRef(options.initializeDocument);
   initializeRef.current = options.initializeDocument;
@@ -116,16 +119,16 @@ export function useCharacterAuthoringAuthority(
     readonly authority: CharacterAuthoringAuthority;
     readonly modelId: string;
     readonly linkedCut: boolean;
-    readonly drawingKey: string | undefined;
+    readonly placementKey: string | undefined;
   } | null>(null);
   if (!holder.current || holder.current.documentId !== projection.documentId
     || holder.current.modelId !== projection.model.assetId || holder.current.linkedCut !== linkedCut
-    || holder.current.drawingKey !== drawingKey) {
+    || holder.current.placementKey !== placementKey) {
     holder.current = {
       documentId: projection.documentId,
       modelId: projection.model.assetId,
       linkedCut,
-      drawingKey,
+      placementKey,
       authority: new CharacterAuthoringAuthority(projection),
     };
   }
@@ -187,9 +190,9 @@ export function useCharacterAuthoringAuthority(
     };
 
     const openPlacement = (seed: CharacterDocumentV3, stored: boolean) => {
-      const { scene, modelBaseYaw } = placed.current;
+      const { placementScene: scene, modelBaseYaw = 0, projectPlacementFingers } = placed.current;
       return linkedCut && scene
-        ? createCharacterPlacementSession(seed, readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw),
+        ? createCharacterPlacementSession(seed, readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw, projectPlacementFingers),
           repository, stored, scene.characterDrawing)
         : null;
     };

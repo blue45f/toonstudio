@@ -162,11 +162,24 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             expect.stringContaining("원고 인물"), expect.stringContaining("카시안"), "창가의 카페 1",
           ]));
           const seating = assistant.locator("[data-stage-seating]");
-          const summary = seating.locator("summary");
+          const summary = seating.locator(":scope > summary");
           await expect(summary).toHaveText("앉은 인물에 가구 맞추기");
           await activate(summary);
           await expect(seating).toHaveCSS("word-break", "keep-all");
-          const add = seating.getByRole("button", { name: "의자와 찻상" });
+          const credit = seating.locator("details").filter({ hasText: "작업 의자 출처와 이용 조건" });
+          await activate(credit.locator("summary"));
+          await expect(credit.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", /^https:\/\/creativecommons\.org\/licenses\/by\/4\.0\//u);
+          await activate(credit.locator("summary"));
+          const stool = seating.getByRole("button", { name: "작업 의자 놓기", exact: true });
+          await expect(stool).toBeEnabled({ timeout: PREPARE });
+          await activate(stool);
+          const workshop = await sceneObjects(picker, 5);
+          expect(workshop.map(item => item.name)).toEqual(expect.arrayContaining(["낮은 작업 의자 1", "낮은 작업 의자 2"]));
+          await expect(stool).toBeEnabled({ timeout: PREPARE });
+          await capture("workshop-seats");
+          await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
+          expect(await sceneObjects(picker, 3)).toEqual(before);
+          const add = seating.getByRole("button", { name: "의자와 찻상", exact: true });
           await expect(add).toBeEnabled({ timeout: PREPARE });
           await add.scrollIntoViewIfNeeded();
           await capture("furniture");
@@ -215,8 +228,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           };
           const checkPair = async () => {
             // 스툴이 10cm만 뒤처져도 겹침 오류다. 두 좌판이 따라왔을 때만 이미 배치됐다고 안내한다.
-            if (!await takeSeat.evaluate(el => el.hasAttribute("open"))) await activate(takeSeat.locator("summary"));
-            await activate(takeSeat.getByRole("button", { name: "의자만 놓기" }));
+            if (!await takeSeat.evaluate(el => el.hasAttribute("open"))) await activate(takeSeat.locator(":scope > summary"));
+            await activate(takeSeat.getByRole("button", { name: "청자빛 의자 놓기", exact: true }));
             await expect(takeSeat.getByRole("status")).toHaveText("이 자리에는 이미 가구가 있어요.");
             expect(await sceneObjects(picker, 6)).toEqual(options);
           };

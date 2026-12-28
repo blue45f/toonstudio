@@ -65,6 +65,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     open,
     onClose,
     dialogRef,
+    poseHandPolicyRef,
     closeButtonRef,
     status,
     vrm,
@@ -445,6 +446,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const historyGeneration = fullStateHistoryRef.current.generation;
     const timer = setTimeout(() => {
       const snap = JSON.parse(JSON.stringify(captureFullState())) as FullVrmState;
+      if (snap.fingerOverrides) poseHandPolicyRef?.current?.recordSnapshot(snap.fingerOverrides);
       const currentHistory = fullStateHistoryRef.current;
       const nextHistory = appendStudioVrmFullStateHistory(
         currentHistory,
@@ -461,6 +463,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
   }, [
     activeModelId,
     captureFullState,
+    poseHandPolicyRef,
     persistentIkCaptureIsReady,
     persistentIkReconciling,
     vrm,

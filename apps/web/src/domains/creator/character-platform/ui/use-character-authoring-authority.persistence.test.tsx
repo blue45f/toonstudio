@@ -5,7 +5,12 @@ import { Euler, Quaternion } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createEmptyCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
-import { createDefaultStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
+import { createDefaultStudioVrmSceneDocument, parseStudioVrmSceneDocument, serializeStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
+import { createRestingHand } from "../../vrm/studio-vrm-hand-poses";
+import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
+import { projectCharacterFingerAuthoringEdits, projectCharacterHostFingerBones, withCharacterCutPresetHands } from "../runtime/character-finger-authoring-projection";
+import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
+import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document";
 import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-document";
 import { CharacterDocumentV3Repository } from "../document/character-document-repository";
@@ -150,6 +155,97 @@ describe("캐릭터 저작 문서 저장 수명주기", () => {
     expect(hydrated.pose.root.rotation).toEqual(new Quaternion().setFromEuler(new Euler(0, 1.35, 0)).toArray());
     expect(hydrated.expression.weights).toEqual({ happy: .4 });
     expect((await repository.load(original.documentId))?.pose).toEqual(original.pose);
+  });
+
+  it.each(["0", "1"] as const)("VRM %s의 브이 컷을 다시 열어 엄지척을 해도 직접 고친 왼손과 원본은 보존한다", async version => {
+    const { repository } = fixture();
+    const model = createAuthoringPoseVrm(version);
+    const base = document();
+    const original = { ...base, pose: resolveCharacterPosePresetDocument(model, "xp_double_v", base.pose) };
+    await repository.save(original);
+    // VRM 0의 회전축 변환에서 생긴 -0은 저장하면 0으로 읽힌다. 저장된 원본끼리 비교한다.
+    const stored = await repository.load(base.documentId);
+    if (!stored) throw new Error("저장된 원본이 필요합니다.");
+    const pose = planCharacterPoseAuthoringInput({
+      source: model, previous: original.pose, kind: "manual", bones: {}, fingers: { leftIndexDistal: [0, 0, 0.38] },
+    });
+    const edited = { ...base, pose };
+    const scene = createDefaultStudioVrmSceneDocument();
+    const captured = withCharacterCutPresetHands({
+      ...scene, model: { source: "bundled", id: "hero", name: "주연" },
+      pose: { ...scene.pose, fingerOverrides: projectCharacterFingerAuthoringEdits(model, pose, {}) },
+    }, edited, true);
+    const linked = attachCharacterDrawing(captured, edited, base.documentId, { originalHair: null, outline: null }, ko => ko);
+    const encoded = serializeStudioVrmSceneDocument(linked);
+    const cut = encoded && parseStudioVrmSceneDocument(encoded);
+    if (!cut) throw new Error("손 모양을 저장한 컷이 필요합니다.");
+    expect(cut.presetHands).toEqual(["right"]);
+    expect(cut.presetSelection).toBeUndefined();
+    const view = renderHook(() => useCharacterAuthoringAuthority(original, "fp:cut", {
+      repository, placementScene: cut, synchronizeProjection: false,
+      projectPlacementFingers: (fingers, hands) => projectCharacterHostFingerBones(model, fingers, { presetHands: hands }),
+    }));
+    await flush();
+    expect(view.result.current.hydrated).toBe(true);
+    const opened = view.result.current.snapshot.document.pose;
+    expect(opened.presetHands).toEqual(["right"]);
+    expect(opened.bones.leftIndexDistal).toBeUndefined();
+    expect(opened.bones.rightIndexIntermediate).toBeDefined();
+    const cutFingers = cut.pose.fingerOverrides;
+    const locked = resolveCharacterPosePresetDocument(model, "xp_thumbs_up", opened, false, {
+      cutFingers, lockedBones: ["rightIndexProximal"],
+    });
+    expect(locked.bones.rightIndexIntermediate).toEqual(opened.bones.rightIndexIntermediate);
+    const thumb = resolveCharacterPosePresetDocument(model, "xp_thumbs_up", locked, false, { cutFingers });
+    expect(thumb.bones.rightIndexIntermediate).not.toEqual(opened.bones.rightIndexIntermediate);
+    expect(projectCharacterFingerAuthoringEdits(model, thumb, cutFingers).leftIndexDistal).toEqual(cutFingers.leftIndexDistal);
+    act(() => {
+      const current = view.result.current.snapshot.document;
+      view.result.current.dispatch({
+        commandId: "cut/thumbs-up", label: "이 컷에서 엄지척", source: "user",
+        expectedDocumentId: current.documentId, expectedRevision: current.revision,
+        operations: [{ kind: "set-pose", pose: thumb }],
+      });
+    });
+    expect(view.result.current.snapshot.document.pose.bones.rightIndexIntermediate).toEqual(thumb.bones.rightIndexIntermediate);
+    await act(async () => { expect(await view.result.current.saveNow()).toBe(true); });
+    view.unmount();
+    expect((await repository.load(base.documentId))?.pose).toEqual(stored.pose);
+  });
+
+  it("같은 손 각도라도 기존 컷에 자동 표시가 없으면 늦게 복원된 다른 컷의 출처를 따르지 않는다", async () => {
+    const { repository } = fixture();
+    const model = createAuthoringPoseVrm();
+    const base = document();
+    const scene = createDefaultStudioVrmSceneDocument();
+    const fingerOverrides = { ...createRestingHand("left"), ...createRestingHand("right") };
+    const cut = { ...scene, characterDocumentId: base.documentId, pose: { ...scene.pose, fingerOverrides } };
+    const fresh = withCharacterCutPresetHands(cut, base, true);
+    expect(fresh.presetHands).toEqual(["left", "right"]);
+    expect(withCharacterCutPresetHands(fresh, base, false)).toEqual(cut);
+    const pending = deferred<CharacterDocumentV3>();
+    const previous = { ...base, pose: { ...base.pose, presetHands: fresh.presetHands } };
+    vi.spyOn(repository, "load").mockReturnValueOnce(pending.promise).mockResolvedValue(previous);
+    const view = renderHook((placementScene: typeof fresh) => useCharacterAuthoringAuthority(previous, "fp:cut", {
+      repository, placementScene, synchronizeProjection: false,
+      projectPlacementFingers: (fingers, hands) => projectCharacterHostFingerBones(model, fingers, { presetHands: hands }),
+    }), { initialProps: fresh });
+    view.rerender(cut);
+    await flush();
+    expect(view.result.current.hydrated).toBe(true);
+    pending.resolve(previous);
+    await flush();
+    const manual = view.result.current.snapshot.document.pose;
+    expect(manual.presetHands).toBeUndefined();
+    const held = resolveCharacterPosePresetDocument(model, "xp_double_v", manual, false, { cutFingers: fingerOverrides });
+    expect(held.bones.leftIndexDistal).toBeUndefined();
+    expect(held.bones.rightIndexDistal).toBeUndefined();
+    view.rerender(fresh);
+    await flush();
+    const automatic = view.result.current.snapshot.document.pose;
+    expect(automatic.presetHands).toEqual(["left", "right"]);
+    expect(automatic.bones.leftIndexDistal).toBeDefined();
+    expect(automatic.bones.rightIndexDistal).toBeDefined();
   });
 
   it("같은 VRM을 쓰는 두 캐릭터의 8컷에서 외형은 6컷에만, 오른손 편집은 한 컷에만 반영한다", async () => {

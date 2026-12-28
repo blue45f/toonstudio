@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { enterStudioCharacterAdvancedEditing, openStudioLayerNavigator, runStudioClarityAction } from "../scripts/lib/studio-shell-interactions";
 
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 import { revealStudioClarityMenuTrigger } from "./helpers/studio-clarity-menu";
 import { runStudioEightCutTask } from "./helpers/studio-eight-cut-character-task";
 
@@ -15,7 +16,7 @@ for (const width of [1440, 390]) {
     const draftPath = `/studio/draft/character-selection-${width}`;
     await page.goto(draftPath, { waitUntil: "domcontentloaded" });
     const header = page.locator("[data-studio-drawing-clarity-header]:visible");
-    await expect(header).toBeVisible({ timeout: 120_000 });
+    await waitForStudioCanvasTools(page, header, 120_000);
     const canvas = page.locator("[data-studio-canvas-viewport]").first();
     await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
     await expect(page).toHaveURL((url) =>
@@ -83,7 +84,7 @@ for (const width of [1440, 390]) {
     const actor = rows.filter({ hasText: "도윤 (오피스 로맨스 남주)" });
     await expect(actor).toHaveCount(1);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(header).toBeVisible({ timeout: 120_000 });
+    await waitForStudioCanvasTools(page, header, 120_000);
     await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
     await openStudioLayerNavigator(page, 30_000);
     await expect(actor).toBeVisible({ timeout: 30_000 });
@@ -101,7 +102,8 @@ test("WebGL 준비 직후 작업실을 닫고 다시 열 때 이전 캔버스에
   page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => {
     const getContext: (contextId: string, options?: unknown) => RenderingContext | null = HTMLCanvasElement.prototype.getContext;
-    // 실제 WebGL 컨텍스트가 생긴 프레임에서 사용자가 닫기를 누르는 순서를 재현한다.
+    // 한 번 연 작업실에서 렌더러가 같은 컨텍스트를 여러 번 조회해도 닫기는 한 번만 누른다.
+    const closing = new WeakSet<Element>();
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
       configurable: true, writable: true,
       value(this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
@@ -110,7 +112,8 @@ test("WebGL 준비 직후 작업실을 닫고 다시 열 때 이전 캔버스에
         if (context && dialog && (args[0] === "webgl" || args[0] === "webgl2")) {
           queueMicrotask(() => {
             const close = dialog.querySelector<HTMLButtonElement>('[data-character-shaper-summary] button[aria-label="닫기"]');
-            if (!close?.isConnected || close.disabled) return;
+            if (!close?.isConnected || close.disabled || closing.has(dialog)) return;
+            closing.add(dialog);
             document.documentElement.dataset.qaPoserClosedOnGpu = String(
               Number(document.documentElement.dataset.qaPoserClosedOnGpu ?? 0) + 1,
             );
@@ -123,7 +126,7 @@ test("WebGL 준비 직후 작업실을 닫고 다시 열 때 이전 캔버스에
   });
   await page.goto("/studio/draft/poser-pending-frame?workspace=draw", { waitUntil: "commit" });
   const header = page.locator("[data-studio-drawing-clarity-header]:visible");
-  await header.first().waitFor({ state: "visible", timeout: 90_000 });
+  await waitForStudioCanvasTools(page, header.first(), 90_000);
   const trigger = await revealStudioClarityMenuTrigger(page, "3d");
   await trigger.focus({ timeout: 90_000 });
   await trigger.press("Enter");
@@ -134,6 +137,8 @@ test("WebGL 준비 직후 작업실을 닫고 다시 열 때 이전 캔버스에
     await expect(page.locator('[data-character-shaper="true"]')).toBeHidden();
     await expect(page).toHaveURL(url => url.searchParams.get("workspace") === "draw");
     await expect(header).toBeVisible();
+    // 원고가 복구되기 전에 작업실이 다시 열려 닫기가 중복되지 않아야 한다.
+    await expect(page.locator("html")).toHaveAttribute("data-qa-poser-closed-on-gpu", String(count));
   }
   expect(errors).toEqual([]);
 });

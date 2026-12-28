@@ -1,4 +1,4 @@
-import { Check, Plus, X } from "lucide-react";
+import { Check, Plus, ShieldCheck, X } from "lucide-react";
 
 import type { MarketBrowseQueryValues } from "../models/market-query";
 import type { MarketDisplaySortMode } from "../models/market-similar-resources";
@@ -14,21 +14,48 @@ interface Props {
 export function MarketBrowseQuickFilters({ query, displaySort, onChange }: Props) {
   const t = useBilingual("MarketBrowsePage");
   const choices = [
-    { key: "commercial", value: "true", selected: query.commercial === true, label: t("상업 연재 가능", "Allows commercial series") },
-    { key: "containsAi", value: "false", selected: query.containsAi === false, label: t("AI 미포함 공개", "Disclosed as AI-free") },
-  ];
+    {
+      key: "commercial",
+      value: "true",
+      selected: query.commercial === true,
+      label: t("상업 이용 가능만", "Commercial use only"),
+      testId: "market-browse-commercial-only-toggle",
+    },
+    {
+      key: "containsAi",
+      value: "false",
+      selected: query.containsAi === false,
+      label: t("AI 미포함 공개", "Disclosed as AI-free"),
+      testId: "market-browse-no-ai-toggle",
+    },
+  ] as const;
+
   return (
     <div role="group" className="market-quick-terms" aria-label={t("이용 조건 빠른 선택", "Quick usage filters")}>
-      {choices.map(({ key, value, selected, label }) => {
-        const Icon = selected ? Check : Plus;
-        return <button key={key} type="button" aria-pressed={selected} className="min-h-12"
-          onClick={() => onChange({ [key]: selected ? null : value })}>
-          <Icon size={15} aria-hidden="true" />{label}
-        </button>;
+      {choices.map(({ key, value, selected, label, testId }) => {
+        const Icon = selected ? Check : key === "commercial" ? ShieldCheck : Plus;
+        return (
+          <button
+            key={key}
+            type="button"
+            data-testid={testId}
+            aria-pressed={selected}
+            className="inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
+            onClick={() => onChange({ [key]: selected ? null : value })}
+          >
+            <Icon size={15} aria-hidden="true" className="shrink-0" />
+            <span>{label}</span>
+          </button>
+        );
       })}
       {displaySort !== "server" && (
-        <button type="button" className="min-h-12" onClick={() => onChange({ displaySort: null })}>
-          {t("보조 정렬 해제", "Clear secondary sort")}<X size={15} aria-hidden="true" />
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]"
+          onClick={() => onChange({ displaySort: null })}
+        >
+          <span>{t("보조 정렬 해제", "Clear secondary sort")}</span>
+          <X size={15} aria-hidden="true" className="shrink-0" />
         </button>
       )}
     </div>

@@ -12,9 +12,14 @@ const test: (name: string, run: () => void) => void = process.env.VITEST
   ? (await import("vitest")).test
   : (await import("node:test")).test;
 
-test("포즈 촬영은 공개 배역 22명 또는 지정한 한 명만 편집기의 8칸 순서로 다룬다", () => {
+test("포즈 촬영은 웹툰 배역 22명과 공방 인물 3명을 편집기의 8칸 순서로 다룬다", () => {
   const all = selectStudioPoseGallery("all");
-  assert.equal(all.actors.length, 22);
+  const workshop = selectStudioPoseGallery("workshop");
+  assert.deepEqual(workshop.actors.map(({ model }) => model), ["pottery-mentor", "gallery-runner", "heroine-scribe"]);
+  assert.deepEqual(selectStudioPoseGallery("workshop", "mobile"), workshop);
+  assert.equal(all.actors.length, 25);
+  assert.equal(new Set(all.actors.map(({ model }) => model)).size, 25);
+  assert.equal(all.actors.filter(({ entry }) => entry.rightsLicenseTier === "paid-api-commercial").length, 22);
   assert.equal(all.poses.length * POSE_TILE_WIDTH, 960);
   assert.equal(POSE_TILE_HEIGHT, 162);
   assert.equal(all.poses[7].poseId, "dramatic-point");
@@ -22,10 +27,14 @@ test("포즈 촬영은 공개 배역 22명 또는 지정한 한 명만 편집기
     const one = selectStudioPoseGallery(actor.model);
     assert.deepEqual(one.actors, [actor]);
     assert.deepEqual(one.poses, all.poses);
-    assert.equal(actor.entry.rightsLicenseTier, "paid-api-commercial");
+    if (workshop.actors.some(item => item.model === actor.model)) {
+      assert.equal(actor.entry.rightsLicenseTier, "CC BY 4.0");
+      assert.ok(actor.entry.attribution);
+      assert.equal(actor.entry.assetUrl, "/assets/3d/toonstudio-props/workshop/" + actor.model + ".glb");
+    } else assert.equal(actor.entry.rightsLicenseTier, "paid-api-commercial");
     assert.match(actor.entry.sha256, /^[a-f0-9]{64}$/u);
   }
-  for (const input of ["", "station", "seoyun.webp", "../seoyun"]) assert.throws(() => selectStudioPoseGallery(input));
+  for (const input of ["", "station", "seoyun.webp", "../seoyun", "../pottery-mentor", "ceramic-workshop", "pottery-wheel"]) assert.throws(() => selectStudioPoseGallery(input));
 });
 
 test("투명 여백, 가려진 손끝, 화면에서 짧아진 지목, 잘린 얼굴을 각각 거부한다", () => {
@@ -50,6 +59,7 @@ test("투명 여백, 가려진 손끝, 화면에서 짧아진 지목, 잘린 얼
 
 test("실제 지원하는 표정만 그림 순서에 넣고 선택한 한 배역도 같은 표정으로 촬영한다", () => {
   const actors = selectStudioPortraitGallery("all").actors;
+  assert.throws(() => selectStudioPortraitGallery("pottery-mentor"));
   assert.equal(actors.length, 22);
   assert.equal(actors.flatMap(actor => actor.expressions).length, 84);
   for (const actor of actors) {

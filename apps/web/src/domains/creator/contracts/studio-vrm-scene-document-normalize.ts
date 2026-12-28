@@ -8,6 +8,7 @@ import {
   UNSAFE_REFERENCE_PATTERN,
   containsControlCharacter,
   isStudioVrmCharacterDocumentId,
+  isStudioVrmPresetHands,
   normalizedDataOrNull,
   studioVrmPresetSelection,
 } from "@toonstudio/contracts/studio-vrm-scene-fields";
@@ -148,7 +149,8 @@ function safeCloneDataGraph(
     const keys = Object.keys(descriptors);
     if (keys.length > MAX_SAFE_GRAPH_OBJECT_KEYS) return undefined;
     const result: Record<string, unknown> = {};
-    for (const key of keys) {
+    // 원고 ZIP은 객체 키를 정렬한다. 입체선과 헤어까지 같은 순서로 복제하되 획과 가이드 배열은 그대로 둔다.
+    for (const key of keys.sort()) {
       const descriptor = descriptors[key];
       if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return undefined;
       const child = safeCloneDataGraph(descriptor.value, state, depth + 1);
@@ -720,16 +722,20 @@ function normalizeSurfacePaint(value: unknown): StudioVrmSurfacePaintSettings {
 }
 
 export function normalizeDecodedDocumentFields(value: Record<string, unknown>): StudioVrmSceneDocument {
+  const pose = normalizePose(value.pose);
+  const characterDocumentId = isStudioVrmCharacterDocumentId(value.characterDocumentId) ? value.characterDocumentId : undefined;
   const presetSelection = isRecord(value.presetSelection)
     ? studioVrmPresetSelection(value.presetSelection.poseId, value.presetSelection.expressionId)
     : undefined;
   return {
     kind: STUDIO_VRM_SCENE_DOCUMENT_KIND,
     version: STUDIO_VRM_SCENE_DOCUMENT_VERSION,
-    ...(isStudioVrmCharacterDocumentId(value.characterDocumentId) ? { characterDocumentId: value.characterDocumentId } : {}),
+    ...(characterDocumentId ? { characterDocumentId } : {}),
+    ...(characterDocumentId && isStudioVrmPresetHands(value.presetHands, pose.fingerOverrides)
+      ? { presetHands: [...value.presetHands] } : {}),
     ...(presetSelection ? { presetSelection } : {}),
     model: normalizeModel(value.model),
-    pose: normalizePose(value.pose),
+    pose,
     expressions: normalizeExpressions(value.expressions),
     camera: normalizeCamera(value.camera),
     appearance: normalizeAppearance(value.appearance),

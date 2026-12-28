@@ -30,6 +30,13 @@ import {
   type StudioEngineWebGpuBrushSurface,
 } from "./studio-webgpu-brush-runtime-types";
 import {
+  createWebGpuTimestampQuerySet,
+  createWebGpuTimestampReadback,
+  safeDestroyBuffer,
+  safeDestroyQuerySet,
+  type WebGpuTimestampReadback,
+} from "./studio-webgpu-timestamp-readback";
+import {
   STUDIO_WEBGPU_TILE_KM_COMPUTE_SHADER,
   WEBGPU_TILE_KM_CORE_DIM,
   WEBGPU_TILE_KM_HALO_PX,
@@ -194,28 +201,10 @@ function tryRecordPresentationRenderBundle(
   }
 }
 
-function safeDestroyBuffer(buffer: GPUBuffer | null): void {
-  if (!buffer) return;
-  try {
-    buffer.destroy();
-  } catch {
-    // Lost device has already retired the resource.
-  }
-}
-
 function safeDestroyTexture(texture: GPUTexture | null): void {
   if (!texture) return;
   try {
     texture.destroy();
-  } catch {
-    // Lost device has already retired the resource.
-  }
-}
-
-function safeDestroyQuerySet(querySet: GPUQuerySet | null): void {
-  if (!querySet) return;
-  try {
-    querySet.destroy();
   } catch {
     // Lost device has already retired the resource.
   }
@@ -373,7 +362,8 @@ export class StudioEngineWebGpuBrushRuntime {
   private readonly onDeviceLost: ((info: GPUDeviceLostInfo) => void) | undefined;
   private readonly zeroAllocScratch: WebGpuZeroAllocHotpathScratch =
     createWebGpuZeroAllocHotpathScratch();
-  private readonly timestampQuerySet: GPUQuerySet | null;
+  private timestampQuerySet: GPUQuerySet | null;
+  private timestampReadback: WebGpuTimestampReadback | null;
 
   private status: StudioEngineWebGpuBrushStats["status"] = "ready";
   private targetTexture: GPUTexture | null = null;
@@ -412,21 +402,8 @@ export class StudioEngineWebGpuBrushRuntime {
     this.maxSurfacePixels = options.maxSurfacePixels;
     this.maxInFlightSubmissions = options.maxInFlightSubmissions;
     this.onDeviceLost = options.onDeviceLost;
-    const maybeCreateQuerySet = (
-      this.device as Partial<Pick<GPUDevice, "createQuerySet" | "features">>
-    ).createQuerySet;
-    const hasTsFeature =
-      options.enableTimestampQuery &&
-      typeof maybeCreateQuerySet === "function" &&
-      typeof this.device.features?.has === "function" &&
-      this.device.features.has("timestamp-query");
-    this.timestampQuerySet = hasTsFeature
-      ? maybeCreateQuerySet.call(this.device, {
-          label: "Studio Engine Worker GPU pass timestamp query set",
-          type: "timestamp",
-          count: 4,
-        })
-      : null;
+    this.timestampQuerySet = createWebGpuTimestampQuerySet(this.device, options.enableTimestampQuery);
+    this.timestampReadback = createWebGpuTimestampReadback(this.device, this.timestampQuerySet);
     void this.device.lost.then((info) => this.handleDeviceLost(info));
   }
 
@@ -448,6 +425,12 @@ export class StudioEngineWebGpuBrushRuntime {
       maxInFlightSubmissions: this.maxInFlightSubmissions,
       renderBundleActive: this.presentationBundleTuple !== null,
       timestampQueryActive: this.timestampQuerySet !== null,
+      ...(this.timestampReadback?.isActive
+        ? {
+            lastBrushPassMs: this.timestampReadback.lastBrushPassMs,
+            lastPresentPassMs: this.timestampReadback.lastPresentPassMs,
+          }
+        : {}),
       cachedViewReuses: this.cachedViewReuses,
       pipelineSwitchesSaved: this.pipelineSwitchesSaved,
     });
@@ -625,7 +608,9 @@ export class StudioEngineWebGpuBrushRuntime {
         this.presentationBindGroup,
         this.presentationBundleTuple,
       );
+      this.timestampReadback?.encodeResolve(encoder, false);
       this.device.queue.submit([encoder.finish()]);
+      this.timestampReadback?.scheduleReadback();
       this.submissions += 1;
       this.scheduleFence();
       return true;
@@ -770,7 +755,9 @@ export class StudioEngineWebGpuBrushRuntime {
         this.presentationBundleTuple,
       );
 
+      this.timestampReadback?.encodeResolve(encoder, true);
       this.device.queue.submit([encoder.finish()]);
+      this.timestampReadback?.scheduleReadback();
       this.submissions += 1;
       this.scheduleFence();
       this.predictedScratchActive = false;
@@ -875,7 +862,9 @@ export class StudioEngineWebGpuBrushRuntime {
         scratchSurface.bundleTuple,
       );
 
+      this.timestampReadback?.encodeResolve(encoder, true);
       this.device.queue.submit([encoder.finish()]);
+      this.timestampReadback?.scheduleReadback();
       this.submissions += 1;
       this.scheduleFence();
       this.predictedScratchActive = true;
@@ -961,7 +950,6 @@ export class StudioEngineWebGpuBrushRuntime {
     if (this.status === "disposed") return;
     this.status = "disposed";
     this.releaseResources();
-    safeDestroyQuerySet(this.timestampQuerySet);
     safeUnconfigure(this.context);
     safeDestroyDevice(this.device, this.ownsDevice);
   }
@@ -1023,6 +1011,10 @@ export class StudioEngineWebGpuBrushRuntime {
     safeDestroyBuffer(this.instanceBuffer);
     safeDestroyTexture(this.targetTexture);
     safeDestroyTexture(this.predictedScratchCache?.texture ?? null);
+    this.timestampReadback?.destroy();
+    safeDestroyQuerySet(this.timestampQuerySet);
+    this.timestampReadback = null;
+    this.timestampQuerySet = null;
     this.instanceBuffer = null;
     this.targetTexture = null;
     this.targetTextureView = null;

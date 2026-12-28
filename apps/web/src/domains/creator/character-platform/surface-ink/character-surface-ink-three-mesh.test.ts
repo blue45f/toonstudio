@@ -41,6 +41,17 @@ function ribbonMaterial(ink: Mesh): MeshBasicMaterial {
   return ink.material;
 }
 describe("surface ink stable geometry identity", () => {
+  it("빈 레이어 목록을 직접 요청해도 원본 모델 장면은 순회하지 않는다", () => {
+    const f = fixture();
+    const scan = vi.spyOn(f.scene, "traverse");
+    const empty = createEmptyCharacterSurfaceInkDocument();
+    const group = rebuildCharacterSurfaceInkGroup(f.scene, empty, f.root);
+    expect(group.children).toHaveLength(empty.layers.length);
+    expect(ribbons(group)).toHaveLength(0);
+    expect(scan).not.toHaveBeenCalled();
+    disposeCharacterSurfaceInkGroup(group);
+  });
+
   it.each(["positions", "indices"] as const)("marks equal-count %s changes for reprojection without deleting the saved anchors", (kind) => {
     const f = fixture();
     if (kind === "positions") { f.geometry.attributes.position.setXYZ(0, 4, 5, 6); f.geometry.attributes.position.needsUpdate = true; }
@@ -110,6 +121,9 @@ describe("surface ink transform ownership", () => {
     const group = rebuildCharacterSurfaceInkGroup(f.scene, f.document);
     const ink = ribbons(group)[0];
     expect(ink).toBeInstanceOf(skinned ? SkinnedMesh : Mesh);
+    source.position.x = 0.4;
+    ink.updateMatrixWorld();
+    expect(ink.matrixWorld.elements[12]).toBeCloseTo(0.4);
     f.root.position.set(4, -2, 7);
     f.root.rotation.set(0.2, 0.7, -0.4);
     f.root.scale.set(1.5, 0.8, 2);
@@ -160,6 +174,133 @@ describe("표면 원본과 topology 안전성", () => {
 });
 
 describe("원본 앵커의 morph 표면 렌더링", () => {
+  it("표정을 바꿨다가 되돌릴 때만 리본 버퍼를 갱신하고 위치 이동과 해제 때 원본을 건드리지 않는다", () => {
+    const f = fixture();
+    f.geometry.morphTargetsRelative = true;
+    f.geometry.morphAttributes.position = [
+      new Float32BufferAttribute([0, 0, 2, 0, 0, 2, 0, 0, 2], 3),
+      new Float32BufferAttribute(new Float32Array(9), 3),
+    ];
+    f.mesh.updateMorphTargets();
+    const weights = f.mesh.morphTargetInfluences;
+    if (!weights) throw new Error("표정 가중치가 없습니다.");
+    const before = JSON.stringify(f.document);
+    const group = rebuildCharacterSurfaceInkGroup(f.scene, f.document, f.root);
+    const ink = ribbons(group)[0];
+    const geometry = ink.geometry, material = ribbonMaterial(ink);
+    const position = geometry.getAttribute("position");
+    if (!(position instanceof Float32BufferAttribute)) throw new Error("펜선 좌표가 없습니다.");
+    const initial = position.version;
+    const releaseGeometry = vi.spyOn(geometry, "dispose"), releaseMaterial = vi.spyOn(material, "dispose");
+    const releaseSource = vi.spyOn(f.geometry, "dispose");
+    weights[1] = 1;
+    f.scene.updateMatrixWorld(true);
+    expect(position.version).toBe(initial);
+    for (const [i, weight] of [0.5, 1, 0].entries()) {
+      weights[0] = weight;
+      f.scene.updateMatrixWorld(true);
+      expect(position.getZ(0)).toBeCloseTo(2 * weight + 0.001);
+      expect(geometry.boundingSphere?.center.z).toBeCloseTo(2 * weight + 0.001);
+      f.root.rotation.z += 0.3;
+      f.mesh.position.y += 0.1;
+      f.scene.updateMatrixWorld(true);
+      expect(position.version).toBe(initial + i + 1);
+      expect(ink.geometry).toBe(geometry);
+      expect(ink.geometry.getAttribute("position")).toBe(position);
+      expect(ink.material).toBe(material);
+    }
+    expect(JSON.stringify(f.document)).toBe(before);
+    expect(releaseGeometry).not.toHaveBeenCalled();
+    expect(releaseMaterial).not.toHaveBeenCalled();
+    disposeCharacterSurfaceInkGroup(group);
+    expect(group.children).toHaveLength(0);
+    disposeCharacterSurfaceInkGroup(group);
+    expect(releaseGeometry).toHaveBeenCalledOnce();
+    expect(releaseMaterial).toHaveBeenCalledOnce();
+    expect(releaseSource).not.toHaveBeenCalled();
+  });
+
+  it("표정 변경과 동시에 삼각형 순서가 달라지면 이전 앵커를 다른 표면에 붙이지 않는다", () => {
+    const f = fixture();
+    f.geometry.morphAttributes.position = [new Float32BufferAttribute([0, 0, 1, 1, 0, 1, 0, 1, 1], 3)];
+    f.mesh.updateMorphTargets();
+    const group = rebuildCharacterSurfaceInkGroup(f.scene, f.document);
+    const ink = ribbons(group)[0];
+    if (!f.mesh.morphTargetInfluences) throw new Error("표정 가중치가 없습니다.");
+    f.geometry.setIndex([2, 1, 0]);
+    f.mesh.morphTargetInfluences[0] = 1;
+    f.scene.updateMatrixWorld(true);
+    expect(ink.visible).toBe(false);
+    expect(ink.geometry.getAttribute("position").getZ(0)).toBeCloseTo(0.001);
+    f.geometry.setIndex([0, 1, 2]);
+    f.scene.updateMatrixWorld(true);
+    expect(ink.visible).toBe(true);
+    expect(ink.geometry.getAttribute("position").getZ(0)).toBeCloseTo(1.001);
+    disposeCharacterSurfaceInkGroup(group);
+  });
+
+  it("표정 수가 다른 메시로 교체할 때 가중치와 삼각형이 모두 호환돼야 새 표면에 획을 표시한다", () => {
+    const f = fixture();
+    f.geometry.morphTargetsRelative = true;
+    f.geometry.morphAttributes.position = [new Float32BufferAttribute(new Float32Array(9), 3)];
+    f.mesh.updateMorphTargets();
+    const group = rebuildCharacterSurfaceInkGroup(f.scene, f.document);
+    const ink = ribbons(group)[0];
+    const replacement = f.geometry.clone();
+    replacement.morphAttributes.position?.push(new Float32BufferAttribute([0, 0, 2, 0, 0, 2, 0, 0, 2], 3));
+    f.mesh.geometry = replacement;
+    f.scene.updateMatrixWorld(true);
+    expect(ink.visible).toBe(false);
+    replacement.setIndex([2, 1, 0]);
+    f.mesh.updateMorphTargets();
+    if (!f.mesh.morphTargetInfluences) throw new Error("표정 가중치가 없습니다.");
+    f.mesh.morphTargetInfluences[1] = 0.5;
+    f.scene.updateMatrixWorld(true);
+    expect(ink.visible).toBe(false);
+    replacement.setIndex([0, 1, 2]);
+    f.scene.updateMatrixWorld(true);
+    expect(ink.visible).toBe(true);
+    expect(ink.geometry.getAttribute("position").getZ(0)).toBeCloseTo(1.001);
+    f.mesh.geometry = f.geometry;
+    f.mesh.updateMorphTargets();
+    f.scene.updateMatrixWorld(true);
+    expect(ink.geometry.getAttribute("position").getZ(0)).toBeCloseTo(0.001);
+    disposeCharacterSurfaceInkGroup(group);
+    replacement.dispose();
+  });
+
+  it("잘못된 표정과 지우개 미리보기가 어느 순서로 풀려도 두 사유가 모두 사라진 뒤에만 획을 복원한다", () => {
+    const f = fixture();
+    f.geometry.morphTargetsRelative = true;
+    f.geometry.morphAttributes.position = [new Float32BufferAttribute([0, 0, 2, 0, 0, 2, 0, 0, 2], 3)];
+    f.mesh.updateMorphTargets();
+    const weights = f.mesh.morphTargetInfluences;
+    if (!weights) throw new Error("표정 가중치가 없습니다.");
+    const group = rebuildCharacterSurfaceInkGroup(f.scene, f.document);
+    const ink = ribbons(group)[0];
+    const change = (weight: number) => {
+      weights[0] = weight;
+      f.scene.updateMatrixWorld(true);
+    };
+    change(Number.NaN);
+    expect(ink.visible).toBe(false);
+    const restore = hideCharacterSurfaceInkStrokes(group, new Set(["ink"]));
+    change(0.5);
+    expect(ink.visible).toBe(false);
+    expect(ink.geometry.getAttribute("position").getZ(0)).toBeCloseTo(1.001);
+    restore();
+    expect(ink.visible).toBe(true);
+
+    const undo = hideCharacterSurfaceInkStrokes(group, new Set(["ink"]));
+    change(Number.NaN);
+    undo();
+    expect(ink.visible).toBe(false);
+    change(0);
+    expect(ink.visible).toBe(true);
+    expect(ink.geometry.getAttribute("position").getZ(0)).toBeCloseTo(0.001);
+    disposeCharacterSurfaceInkGroup(group);
+  });
+
   it("morph된 표면에 실제 ribbon 정점을 만들면서 저장 앵커와 topology를 유지한다", () => {
     const f = fixture();
     f.geometry.morphTargetsRelative = true;

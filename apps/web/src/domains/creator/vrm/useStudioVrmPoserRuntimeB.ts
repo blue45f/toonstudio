@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import {
   resolveStudioVrmPaintRuntimeError,
   resolveStudioVrmPaintRuntimeGuidance,
@@ -53,6 +53,7 @@ import {
 import { useStudioVrmPinnedFacing } from "./useStudioVrmPinnedFacing";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
+import type { StudioVrmPoseHandPolicy } from "./studio-vrm-pose-apply";
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import type { StudioVrmPoserAfterIk } from "./StudioVrmPoserHost";
 
@@ -192,6 +193,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     webcamActive,
   ]);
 
+  const poseHandPolicyRef = useRef<StudioVrmPoseHandPolicy | null>(null);
   // 현재 편집 상태를 직렬화 가능한 전체 스냅샷으로 캡처(undo 히스토리/공유와 동일 포맷).
   const captureFullState = useCallback(
     (): FullVrmState =>
@@ -544,29 +546,22 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     texturePaintSceneSyncRequired
     || (initialScene?.surfacePaint.textures.length ?? 0) > 0;
   const paintStatus = useStudioVrmSurfacePaintStatusText();
-  const texturePaintDisabledReason = !vrm
-    ? paintStatus("needsModel")
-    : broadcastPreviewActive
-      ? paintStatus("broadcastOpen")
-    : texturePaintSceneSyncRequired
-      ? paintStatus("preparingScene")
-      : texturePaintRestoreRequired && texturePaintPersistenceStatus === "idle"
-      ? paintStatus("preparingSaved")
-    : texturePaintPersistenceStatus === "restoring"
-      ? paintStatus("restoringSaved")
-      : texturePaintPersistenceStatus === "error"
-        ? texturePaintPersistenceError || paintStatus("savedUnrestored")
-    : webcamActive || webcamLoading
-      ? paintStatus("webcamOn")
-      : idleAnimation || physicsPreview
-        ? paintStatus("moving")
-        : isCapturing || isSharingPose || isThumbnailCapturing
-          ? paintStatus("capturing")
-          : persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging
-            ? paintStatus("posing")
-            : mannequinMode
-              ? paintStatus("dollView")
-              : "";
+  // 캡처·관절 조절 중 잠깐 잠기는 도구가 원고의 채색 지원 정보와 개정 번호를 바꾸면 안 된다.
+  const texturePaintModelBlocker = !vrm ? paintStatus("needsModel")
+    : texturePaintSceneSyncRequired ? paintStatus("preparingScene")
+    : texturePaintRestoreRequired && texturePaintPersistenceStatus === "idle" ? paintStatus("preparingSaved")
+    : texturePaintPersistenceStatus === "restoring" ? paintStatus("restoringSaved")
+    : texturePaintPersistenceStatus === "error" ? texturePaintPersistenceError || paintStatus("savedUnrestored")
+    : "";
+  const texturePaintDisabledReason = vrm && broadcastPreviewActive ? paintStatus("broadcastOpen")
+    : texturePaintModelBlocker || (
+      webcamActive || webcamLoading ? paintStatus("webcamOn")
+      : idleAnimation || physicsPreview ? paintStatus("moving")
+      : isCapturing || isSharingPose || isThumbnailCapturing ? paintStatus("capturing")
+      : persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging ? paintStatus("posing")
+      : mannequinMode ? paintStatus("dollView")
+      : ""
+    );
   const texturePaintInteractionEnabled =
     texturePaintModeSelected && texturePaintDisabledReason.length === 0;
   const texturePaintSampling = texturePaintSnapshot?.activeOperation === "sample";
@@ -751,6 +746,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
   });
 
   return Object.assign(h, {
+    poseHandPolicyRef,
     captureFullState,
     captureRenderState,
     captureVisualAuthorityIdentity,
@@ -758,6 +754,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     texturePaintModeSelected,
     texturePaintSceneSyncRequired,
     texturePaintRestoreRequired,
+    texturePaintModelReady: !texturePaintModelBlocker && !mannequinMode,
     texturePaintDisabledReason,
     texturePaintInteractionEnabled,
     texturePaintSampling,

@@ -1,9 +1,44 @@
-import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
+import { buildAvatarForgeHairParts, type AvatarForgeHairParams, type AvatarForgeHairPart, type AvatarForgeState } from "./studio-vrm-avatar-forge";
 
 export const UNIT_CAP_RADIUS = [0.56, 0.46, 0.54] as const;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
+}
+
+/** 옆 갈래가 따로 없는 묶음 머리는 앞머리에서 관자놀이와 볼의 잔머리를 뽑는다.
+ *  부위별 폭과 길이를 맞추기 전에 전개해야 저장한 색과 모양이 생성 파일에도 적용된다. */
+export function tiedHairWisps(
+  bang: AvatarForgeHairPart,
+  hair: Pick<AvatarForgeHairParams, "length" | "strandWidth">,
+): AvatarForgeHairPart[] {
+  const width = hair.strandWidth;
+  const temple = 0.26 * Math.min(1.1, hair.length);
+  const cheek = clamp(0.32 * hair.length, 0.22, 0.44) * 0.85;
+  const both = (shape: (side: "left" | "right", sign: number) => AvatarForgeHairPart) =>
+    [shape("left", -1), shape("right", 1)];
+  return [
+    ...both((side, sign) => ({
+      ...bang, id: "temple-wisp-" + side, role: "side", primitive: "tapered-capsule",
+      position: [sign * 0.41, -0.06, 0.18], rotation: [0.03, 0, -sign * 0.05],
+      scale: [0.105 * width, temple, 0.075 * width], taper: 0.68, curl: Math.max(bang.curl, 0.22),
+    })),
+    ...both((side, sign) => ({
+      ...bang, id: "cheek-wisp-" + side, role: "side", primitive: "tapered-capsule",
+      position: [sign * 0.365, -0.1, 0.225], rotation: [0.04, 0, sign * 0.09],
+      scale: [0.082 * width, cheek, 0.06 * width], taper: 0.78, curl: Math.max(bang.curl, 0.26),
+      wave: 0.16, waveFrequency: 2.2,
+    })),
+  ];
+}
+
+/** 생성용 메시와 물리 관절, 흔들림 편집기에서 같은 가닥 ID를 사용한다. */
+export function buildGeneratedHairParts(state: AvatarForgeState): AvatarForgeHairPart[] {
+  return buildAvatarForgeHairParts(state, (parts, hair) => {
+    if (hair.bangStyle === "none" || parts.some(part => part.shortLock || part.role === "side")) return parts;
+    const bang = parts.find(part => part.role === "bang");
+    return bang ? [...parts, ...tiedHairWisps(bang, hair)] : parts;
+  });
 }
 
 export const FLOWING_BACK_SHELL_IDS = new Set(["back", "wavy-back", "hime-back", "halfup-back"]);
@@ -116,7 +151,7 @@ export function fitHairEnds(parts: readonly AvatarForgeHairPart[], torso: number
       if (hime && part.id.startsWith("temple-bridge-")) end = Math.min(end, 0.47);
       if (hem && part.id.startsWith("hime-back-")) end = Math.min(end, hem * 0.96);
       if (hem && part.id.startsWith("wavy-inner-")) end = Math.min(end, hem * 0.97);
-      if (hem && part.id.startsWith("side-flow-")) end = Math.min(end, hem * 0.84);
+      if (hem && part.id.startsWith("side-flow-")) end = Math.min(end, (shell?.sideFlowHem ?? hem) * 0.84);
       if (hem && part.id.startsWith("back-drape-")) {
         const layer = part.id.endsWith("-center") ? 0.984 : part.id.includes("-outer-") ? 0.94 : 1.01;
         end = Math.min(end, hem * layer);

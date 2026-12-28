@@ -1,3 +1,4 @@
+import type { StudioPosePreset } from "../studio-pose-presets";
 import type { StudioVrmHandOnBody } from "./studio-vrm-hand-on-body";
 import type { StudioVrmHandRest } from "./studio-vrm-hand-rest";
 import type { StudioVrmHandsTogether } from "./studio-vrm-hands-together";
@@ -32,5 +33,6 @@ export type PosePreset = {
   handsInLap?: boolean;
   /** 손을 몸에 얹는 자세. 고를 때 적힌 자리에서 손이 살갗을 뚫거나 뜨지 않게만 옮긴다. */
   handsRest?: readonly StudioVrmHandRest[];
+  handStyles?: StudioPosePreset["handStyles"];
   bones: PoseBoneMap;
 };

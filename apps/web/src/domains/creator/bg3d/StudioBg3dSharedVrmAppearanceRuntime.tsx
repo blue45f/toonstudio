@@ -104,13 +104,11 @@ function wardrobeStateFromSource(source: StudioShared3dCharacterSource): Wardrob
     || projection.handProps.status === "unsupported"
   ) return {};
 
-  return Object.fromEntries(projection.wardrobe.slots.map((entry) => [entry.slot, {
-    itemId: entry.itemId,
-    color: entry.color,
-    fit: entry.fit,
-    fitMode: entry.fitMode,
-    fabricId: entry.fabricId,
-  }])) as WardrobeState;
+  const wardrobe: WardrobeState = {};
+  for (const { slot, itemId, color, fit, fitMode, fabricId, regions } of projection.wardrobe.slots) {
+    wardrobe[slot] = { itemId, color, fit, fitMode, fabricId, ...(regions ? { regions } : {}) };
+  }
+  return wardrobe;
 }
 
 function applyProjectionCostume({

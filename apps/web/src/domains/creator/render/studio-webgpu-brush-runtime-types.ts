@@ -220,6 +220,8 @@ export interface StudioEngineWebGpuBrushStats {
   readonly maxInFlightSubmissions: number;
   readonly renderBundleActive: boolean;
   readonly timestampQueryActive: boolean;
+  readonly lastBrushPassMs?: number | null;
+  readonly lastPresentPassMs?: number | null;
   readonly cachedViewReuses: number;
   readonly pipelineSwitchesSaved: number;
 }

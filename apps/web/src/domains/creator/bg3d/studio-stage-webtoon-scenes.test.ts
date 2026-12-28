@@ -13,7 +13,8 @@ import {
 import { fitStudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "./studio-bg3d-meshopt";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
-import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { WORKSHOP_CAST } from "./studio-stage-workshop";
+import { stagePoseSheetForHash, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { STAGE_COMPANIONS_BY_MODEL } from "./studio-stage-character-props";
 import { STUDIO_STAGE_VISUAL_REVIEW_HOLDS } from "./studio-stage-catalog-review";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -155,7 +156,14 @@ describe("웹툰 장면의 배경·인물·소품", () => {
       for (const profile of ["desktop", "mobile"] as const) {
         const hash = "sha256:" + webtoonStageModel(actor, profile).sha256;
         expect(stageWebtoonActorForHash(hash)).toBe(actor);
+        expect(stagePoseSheetForHash(hash)).toBe(`${WEBTOON_STAGE_FOLDER}/poses/${actor}.webp`);
       }
+    }
+    for (const { id, sha256 } of WORKSHOP_CAST) {
+      expect(stagePoseSheetForHash("sha256:" + sha256)).toBe(`${WEBTOON_STAGE_FOLDER}/poses/${id}.webp`);
+      expect(stagePoseSheetForHash(id)).toBeUndefined();
+    }
+    for (const actor of [...WEBTOON_STAGE_CAST, ...WORKSHOP_CAST.map(entry => entry.id)]) {
       const bytes = read(`${WEBTOON_STAGE_FOLDER}/poses/${actor}.webp`);
       expect(bytes.toString("ascii", 8, 16)).toBe("WEBPVP8X");
       expect(bytes.readUInt32LE(4) + 8).toBe(bytes.length);

@@ -1,0 +1,133 @@
+{
+  "title": "Blue Petal Cup",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/9aa8a403-521c-4878-bf4a-d4d90490bd31",
+  "origin": "original-procedural-with-cc-by-reference",
+  "changes": "VARCO 3D의 시안을 참고해 툰스튜디오에서 구조와 치수, 재질을 직접 설계했다. 정점 색과 재질을 한 메시로 묶고 압축했다.",
+  "source": {
+    "format": "toonstudio-uncompressed-glb",
+    "bytes": 607572,
+    "sha256": "sha256:512f39aca04f4aba9784ca5315c1905a5cdc30fc96dfe5ef2b92094ca10075b1"
+  },
+  "asset": {
+    "id": "cafe-handled-cup",
+    "sha256": "sha256:74304f86f453aab3aa67e791c1970e11581b48d3d34695d383c456ca1c2828c7",
+    "bytes": 326192,
+    "bounds": [
+      0.128223,
+      0.07,
+      0.095858
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "triangles": 24056,
+      "direction": 0,
+      "degenerate": 0,
+      "materialCount": 1,
+      "textures": [
+        [
+          768,
+          96
+        ],
+        [
+          768,
+          96
+        ]
+      ],
+      "hasVertexColors": true,
+      "hash": "74304f86f453aab3aa67e791c1970e11581b48d3d34695d383c456ca1c2828c7",
+      "source": "decoded-meshopt",
+      "version": "4.3.2",
+      "meshCount": 1,
+      "uvSets": 1,
+      "groundMeters": 0.0,
+      "openEdges": 0,
+      "nonManifoldEdges": 0,
+      "bounds": [
+        0.128224,
+        0.07,
+        0.095858
+      ],
+      "decodedSha256": "sha256:6b133f366797eaa46927a815ffc8bd2bbc5c493cf0573167e95d0ef48839c7aa"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 326192,
+      "score": 100,
+      "passed": true,
+      "triangles": 24056,
+      "vertices": 12258,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 0,
+        "redundantVertices": 0,
+        "uniquePositions": 12258
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 9714
+        },
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 10075
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 326192,
+      "score": 100,
+      "passed": true,
+      "triangles": 24056,
+      "vertices": 12258,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 0,
+        "redundantVertices": 0,
+        "uniquePositions": 12258
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 9714
+        },
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 10075
+        }
+      ],
+      "findings": []
+    }
+  },
+  "checkedAt": "2026-12-27T10:50:26.849Z"
+}

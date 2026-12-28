@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Euler, Group, Matrix4, MeshBasicMaterial, SphereGeometry, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Euler, Group, Matrix4, MeshBasicMaterial, PerspectiveCamera, SphereGeometry, Vector3 } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { computeBoundsTree, MeshBVH } from "three-mesh-bvh";
 import { expect, it } from "vitest";
@@ -113,6 +113,41 @@ function surface({ model, root, side }: DrawingContactActor) {
   return { geometry, tree, fingers };
 }
 
+/** 옥상의 옆모습 구도에서 피부 외곽선을 화면의 픽셀 중심마다 잘라낸다.
+ * 손끝 한 점만 닿고 손바닥 중앙으로 배경이 비치는 경우도 실제 삼각형으로 구별한다. */
+function projectedEdge(geometry: BufferGeometry, width: number, height: number, side: "left" | "right") {
+  const camera = new PerspectiveCamera(42, width / height, 0.05, 100);
+  camera.position.set(3.30759, 1.16807, 0.29735);
+  camera.lookAt(-0.01593, 0.99212, 0.29735);
+  camera.updateMatrixWorld(true);
+  const positions = geometry.getAttribute("position"), index = geometry.getIndex()?.array;
+  if (!index) throw new Error("손 표면의 삼각형 인덱스가 없습니다.");
+  const edge = new Float64Array(height).fill(side === "left" ? Infinity : -Infinity);
+  const projected = new Map<number, Vector3>();
+  function pixel(i: number) {
+    const cached = projected.get(i);
+    if (cached) return cached;
+    const v = new Vector3().fromBufferAttribute(positions, i).project(camera);
+    v.set((1 + v.x) * width / 2, (1 - v.y) * height / 2, 0);
+    projected.set(i, v);
+    return v;
+  }
+  const outer = side === "left" ? Math.min : Math.max;
+  for (let i = 0; i < index.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const a = pixel(index[i + j]), b = pixel(index[i + (j + 1) % 3]);
+      if (a.y === b.y) continue;
+      const lo = Math.max(0, Math.ceil(Math.min(a.y, b.y) - 0.5));
+      const hi = Math.min(height - 1, Math.floor(Math.max(a.y, b.y) - 0.5));
+      for (let y = lo; y <= hi; y++) {
+        const x = a.x + (b.x - a.x) * (y + 0.5 - a.y) / (b.y - a.y);
+        edge[y] = outer(edge[y], x);
+      }
+    }
+  }
+  return edge;
+}
+
 function unchangedExceptArm(actor: DrawingContactActor, result: DrawingContactActor["model"]) {
   const arm = stagePalmRig(actor.root)?.[actor.side];
   if (!arm) throw new Error("접촉한 팔의 관절을 찾을 수 없습니다.");
@@ -155,6 +190,19 @@ it.each(["mobile", "desktop"] as const)("%s 배역의 키와 손 모양이 달�
       if (!gap) throw new Error(`손이 1cm 이상 떨어졌습니다. ${label}`);
       expect(gap.distance * 1000, label).toBeGreaterThan(0.1);
       expect(gap.distance * 1000, label).toBeLessThan(4);
+      if (first === "seoyun" && second === "dojin") {
+        const [width, height] = profile === "desktop" ? [948, 721] : [339, 279];
+        const leading = projectedEdge(left.geometry, width, height, "left");
+        const trailing = projectedEdge(right.geometry, width, height, "right");
+        // 중지 뿌리 양옆의 면 전체에서 배경이 한 픽셀 이상 새지 않아야 한다.
+        const gaps = [];
+        for (let y = 0; y < height; y++) {
+          if (y + 0.5 > height * 0.178 && y + 0.5 < height * 0.23) gaps.push(leading[y] - trailing[y]);
+        }
+        expect(gaps.length).toBe(profile === "desktop" ? 38 : 14);
+        expect(gaps.every(Number.isFinite)).toBe(true);
+        expect(Math.max(...gaps), label).toBeLessThan(1);
+      }
       // 엄지나 손목만 닿고 네 손가락이 벌어진 경우도 각각 잡는다.
       for (const [hand, other] of [[left, right], [right, left]]) {
         expect(hand.fingers.some(p => other.tree.closestPointToPoint(p, undefined, 0, 0.01)), label).toBe(true);

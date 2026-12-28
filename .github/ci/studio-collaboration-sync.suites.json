@@ -403,6 +403,11 @@
         ".github/ci/studio-collaboration-sync.suites.json",
         ".github/ci/select.mjs",
         ".github/actions/setup-toonstudio/action.yml"
+      ],
+      "paths-ignore": [
+        "apps/web/src/**/*.css",
+        "apps/web/src/**/*.md",
+        "apps/api/src/**/*.md"
       ]
     },
     "push": {
@@ -428,6 +433,11 @@
         ".github/ci/studio-collaboration-sync.suites.json",
         ".github/ci/select.mjs",
         ".github/actions/setup-toonstudio/action.yml"
+      ],
+      "paths-ignore": [
+        "apps/web/src/**/*.css",
+        "apps/web/src/**/*.md",
+        "apps/api/src/**/*.md"
       ]
     }
   }

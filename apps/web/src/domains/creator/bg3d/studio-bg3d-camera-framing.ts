@@ -36,6 +36,8 @@ export interface FitStudioBg3dCameraToBoundsInput {
   readonly viewportAspect: number;
   /** Fit inside the actual exported safe frame when the document requests a fixed output ratio. */
   readonly exportAspectRatio?: number | null;
+  /** 삽입 프레임의 가로 1/3·중앙·2/3에 중심을 둔다. 생략하면 기존처럼 타깃을 물체 중심에 둔다. */
+  readonly subjectAnchor?: "left" | "center" | "right";
   /** Required only for an orthographic camera. Values are measured before camera.zoom. */
   readonly orthographicFrustumAtZoomOne?: StudioBg3dOrthographicFrustumAtZoomOne;
   /** Multiplicative subject margin. One means the projected bounds may touch the limiting edge. */
@@ -140,7 +142,7 @@ function projectBoundsCorners(
   bounds: NonNullable<ReturnType<typeof readBounds>>,
   padding: number,
   minimumRadius: number,
-): readonly StudioBg3dCameraFramingVec3[] {
+) {
   const rightVector = cross(resolveStudioBg3dCameraUpVector(camera), backward);
   const rightLength = Math.hypot(...rightVector);
   const right: StudioBg3dCameraFramingVec3 = [
@@ -160,23 +162,28 @@ function projectBoundsCorners(
       }
     }
   }
-  return corners;
+  return { corners, right };
 }
 
 function readLensMargins(
   lensShift: StudioBg3dCameraSettings["lensShift"],
   frame: { readonly scaleX: number; readonly scaleY: number },
-): { readonly horizontal: number; readonly vertical: number } | null {
+  anchor: FitStudioBg3dCameraToBoundsInput["subjectAnchor"],
+) {
   if (
     lensShift !== undefined && (!Array.isArray(lensShift) || lensShift.length !== 2 ||
     !finiteInRange(lensShift[0], -2, 2) || !finiteInRange(lensShift[1], -2, 2))
   ) return null;
-  // setViewOffset shifts the optical centre by two NDC units per normalized shift unit. A target
-  // centred on camera.target has no symmetric fit region once either shift reaches half a frame.
-  const horizontal = 1 / frame.scaleX - Math.abs(lensShift?.[0] ?? 0) * 2;
+  if (anchor !== undefined && anchor !== "left" && anchor !== "center" && anchor !== "right") return null;
+  // 뷰포트 NDC에서 렌즈 이동은 -2·sx다. 가로 위치를 지정한 경우만 이를 평행이동으로 상쇄한다.
+  const shift = (lensShift?.[0] ?? 0) * 2;
+  const halfWidth = 1 / frame.scaleX;
+  const x = anchor === "left" ? -halfWidth / 3 : anchor === "right" ? halfWidth / 3 : 0;
+  const horizontal = anchor === undefined ? halfWidth - Math.abs(shift) : halfWidth;
+  const offset = anchor === undefined ? 0 : shift + x;
   const vertical = 1 / frame.scaleY - Math.abs(lensShift?.[1] ?? 0) * 2;
-  return horizontal > MIN_LENS_MARGIN && vertical > MIN_LENS_MARGIN
-    ? { horizontal, vertical }
+  return horizontal - Math.abs(x) > MIN_LENS_MARGIN && vertical > MIN_LENS_MARGIN
+    ? { left: horizontal + x, right: horizontal - x, offset, vertical }
     : null;
 }
 
@@ -299,7 +306,7 @@ export function fitStudioBg3dCameraToBounds(
     viewportHeight: 1_000,
     aspectRatio: input.exportAspectRatio,
   });
-  const lensMargins = captureFrame ? readLensMargins(camera.lensShift, captureFrame) : null;
+  const lensMargins = captureFrame ? readLensMargins(camera.lensShift, captureFrame, input.subjectAnchor) : null;
   const zoomBounds = readZoomBounds(input.minZoom, input.maxZoom);
   const padding = input.padding ?? 1.15;
   const minimumRadius = input.minimumRadius ?? DEFAULT_MINIMUM_RADIUS;
@@ -314,26 +321,35 @@ export function fitStudioBg3dCameraToBounds(
     minDistance > maxDistance
   ) return null;
 
-  const corners = projectBoundsCorners(camera, direction.unit, bounds, padding, minimumRadius);
-  const nearSafeDistance = resolveStudioBg3dCameraNearClip(camera.nearClip)
-    + Math.max(...corners.map((corner) => corner[2]));
+  const { corners, right } = projectBoundsCorners(camera, direction.unit, bounds, padding, minimumRadius);
+  const near = resolveStudioBg3dCameraNearClip(camera.nearClip);
+  // 얇은 피사체도 OrbitControls가 적용 직후 거리를 늘려 가로 위치를 바꾸지 않게 한다.
+  const nearSafeDistance = Math.max(near + Math.max(...corners.map((corner) => corner[2])),
+    input.subjectAnchor === undefined ? 0 : near * 1.01);
   if (!Number.isFinite(nearSafeDistance) || nearSafeDistance > maxDistance) return null;
   const projection = camera.projection === "orthographic" ? "orthographic" : "perspective";
   const currentZoom = camera.zoom ?? 1;
+  const fittedView = (distance: number, zoom: number, offset: number) => {
+    const target = offset === 0 ? bounds.center : positionedAlongDirection(bounds.center, right, -offset);
+    if (!target) return null;
+    const position = positionedAlongDirection(target, direction.unit, distance);
+    return position ? freezeView(camera, position, target, zoom) : null;
+  };
 
   if (projection === "perspective") {
     const verticalTangent = Math.tan((camera.fovDegrees * Math.PI) / 360) / currentZoom;
-    const horizontalTangent = verticalTangent * input.viewportAspect * lensMargins.horizontal;
+    const horizontalTangent = verticalTangent * input.viewportAspect;
+    const offsetTangent = horizontalTangent * lensMargins.offset;
     const usableVerticalTangent = verticalTangent * lensMargins.vertical;
-    const requiredDistance = Math.max(nearSafeDistance, ...corners.map(([x, y, z]) => (
-      z + Math.max(Math.abs(x) / horizontalTangent, Math.abs(y) / usableVerticalTangent)
-    )));
+    const requiredDistance = Math.max(nearSafeDistance, ...corners.map(([x, y, z]) => {
+      // 중심을 지나는 광선에서 각 모서리까지의 가로 편차는 깊이 z에 따라 달라진다.
+      const dx = x + z * offsetTangent;
+      const side = dx < 0 ? lensMargins.left : lensMargins.right;
+      return z + Math.max(Math.abs(dx) / (horizontalTangent * side), Math.abs(y) / usableVerticalTangent);
+    }));
     if (!Number.isFinite(requiredDistance) || requiredDistance > maxDistance) return null;
     const distance = Math.max(minDistance, requiredDistance);
-    const position = positionedAlongDirection(bounds.center, direction.unit, distance);
-    return position
-      ? freezeView(camera, position, bounds.center, currentZoom)
-      : null;
+    return fittedView(distance, currentZoom, distance * offsetTangent);
   }
 
   const frustum = input.orthographicFrustumAtZoomOne;
@@ -345,15 +361,20 @@ export function fitStudioBg3dCameraToBounds(
   ) return null;
   const horizontalSpan = Math.max(...corners.map((corner) => Math.abs(corner[0]))) * 2;
   const verticalSpan = Math.max(...corners.map((corner) => Math.abs(corner[1]))) * 2;
+  const horizontal = Math.min(lensMargins.left, lensMargins.right);
+  // 화면 크기가 바뀐 직후에는 캡처가 현재 뷰포트 비율로 직교 폭을 다시 맞춘다.
+  const anchored = input.subjectAnchor !== undefined;
+  const height = anchored ? camera.orthographicHeight ?? frustum.height : frustum.height;
+  const width = anchored && (camera.orthographicHeight !== undefined || Math.abs(frustum.width / frustum.height - input.viewportAspect) > 1e-6)
+    ? height * input.viewportAspect : frustum.width;
   const requiredZoom = Math.min(
-    horizontalSpan > 0 ? (frustum.width * lensMargins.horizontal) / horizontalSpan : zoomBounds.maxZoom,
-    verticalSpan > 0 ? (frustum.height * lensMargins.vertical) / verticalSpan : zoomBounds.maxZoom,
+    horizontalSpan > 0 ? (width * horizontal) / horizontalSpan : zoomBounds.maxZoom,
+    verticalSpan > 0 ? (height * lensMargins.vertical) / verticalSpan : zoomBounds.maxZoom,
   );
   // Zooming farther out than the supported minimum is the only bounded case that cannot fit.
   if (!Number.isFinite(requiredZoom) || requiredZoom < zoomBounds.minZoom) return null;
   const zoom = Math.min(requiredZoom, zoomBounds.maxZoom);
   const distance = Math.max(direction.distance, minDistance, nearSafeDistance);
   if (!Number.isFinite(distance) || distance > maxDistance) return null;
-  const position = positionedAlongDirection(bounds.center, direction.unit, distance);
-  return position ? freezeView(camera, position, bounds.center, zoom) : null;
+  return fittedView(distance, zoom, width * lensMargins.offset / (2 * zoom));
 }

@@ -1,3 +1,4 @@
+import { studioHumanoidBonesForScope } from "../../vrm/humanoid-bones";
 import {
   validateCharacterDocumentV3,
   type CharacterDeformationLayerV3,
@@ -221,6 +222,11 @@ function mergeProjectionDelta(
   const deformation = Object.values(mergeRecordDelta(layerMap(current), layerMap(previous), layerMap(next)));
   const surfaceInk = changed(previous.surfaceInk, next.surfaceInk, current.surfaceInk);
   const poseChanged = previous.pose.poseId !== next.pose.poseId;
+  // 전신 카드와 실행 취소는 적용한 손의 출처를 복원한다. 직접 편집은 손가락이 바뀐 쪽만 해제한다.
+  const presetHands = next.pose.presetHands ?? current.pose.presetHands?.filter(side =>
+    studioHumanoidBonesForScope(`${side}-hand`).every(name =>
+      name === `${side}Hand` || sameValue(previous.pose.bones[name], next.pose.bones[name])),
+  );
   // 의상과 눈 하이라이트는 호환 화면에서 값이 바뀐 경우만 갱신하고 지운 필드는 생략한다.
   const { garments: currentGarments, eyeHighlight: currentHighlight, ...look } = current.look;
   const garments = changed(previous.look.garments, next.look.garments, currentGarments);
@@ -246,6 +252,9 @@ function mergeProjectionDelta(
     expression: changed(previous.expression, next.expression, current.expression),
     pose: {
       ...(poseChanged ? next.pose : current.pose),
+      ...(presetHands ? { presetHands } : {}),
+      fixedControllers: current.pose.fixedControllers,
+      contacts: current.pose.contacts,
       root: changed(previous.pose.root, next.pose.root, current.pose.root),
       bones: mergeRecordDelta(current.pose.bones, previous.pose.bones, next.pose.bones),
     },
@@ -586,6 +595,7 @@ export function dispatchCharacterAuthoringCommand(
 
 export class CharacterAuthoringAuthority {
   #document: CharacterDocumentV3;
+  #documentSession = {};
   #undo: HistoryEntry[] = [];
   #redo: HistoryEntry[] = [];
   #preview: PreviewState | null = null;
@@ -624,6 +634,9 @@ export class CharacterAuthoringAuthority {
 
   getSnapshot = (): CharacterAuthoringAuthoritySnapshot => this.#snapshot;
 
+  /** 같은 원고를 다시 열어도 이전 편집 세션의 임시 선택은 이어받지 않는다. */
+  get documentSession(): object { return this.#documentSession; }
+
   replaceDocument(
     document: CharacterDocumentV3,
     options: { readonly clearHistory?: boolean } = {},
@@ -635,6 +648,7 @@ export class CharacterAuthoringAuthority {
     this.#document = validated;
     this.#preview = null;
     if (options.clearHistory !== false) {
+      this.#documentSession = {};
       this.#undo = [];
       this.#redo = [];
     }

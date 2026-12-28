@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   applyStudioVrmTexturePaintOp,
@@ -330,5 +330,54 @@ describe("studio-vrm-texture-undo lifecycle", () => {
     expect(entry?.rect.y).toBe(0);
     applyStudioVrmTextureUndoEntry(target, SIZE, entry!, "undo");
     expect(target).toEqual(original);
+  });
+
+  it("releases each COW tile snapshot immediately during finish() while keeping undo/redo exact", () => {
+    const target = seededBuffer(SIZE);
+    const original = target.slice();
+    const recorder = paintWithRecording(target, [
+      { ...DAB, x: 16, y: 16 },
+      { ...DAB, x: 100, y: 100 },
+    ]);
+    const painted = target.slice();
+    const tileCount = recorder.recordedTileCount;
+    expect(tileCount).toBeGreaterThanOrEqual(2);
+
+    const deleteSpy = vi.spyOn(Map.prototype, "delete");
+    const entry = recorder.finish();
+    expect(entry).not.toBeNull();
+    expect(deleteSpy).toHaveBeenCalledTimes(tileCount);
+    deleteSpy.mockRestore();
+
+    // 완료 뒤 snapshots가 비워졌으므로 cancel()은 아무 타일도 건드리지 않는다.
+    expect(recorder.cancel()).toBe(0);
+    expect(buffersEqual(target, painted)).toBe(true);
+
+    expect(applyStudioVrmTextureUndoEntry(target, SIZE, entry!, "undo")).toBe(true);
+    expect(buffersEqual(target, original)).toBe(true);
+    expect(applyStudioVrmTextureUndoEntry(target, SIZE, entry!, "redo")).toBe(true);
+    expect(buffersEqual(target, painted)).toBe(true);
+  });
+
+  it("keeps snapshots intact for cancel() when finish() fails peak admission", () => {
+    const target = seededBuffer(SIZE);
+    const original = target.slice();
+    let allowPeak = true;
+    const recorder = createStudioVrmTextureUndoRecorder(
+      target,
+      SIZE,
+      64,
+      Number.MAX_SAFE_INTEGER,
+      () => allowPeak,
+    );
+    if (!recorder) throw new Error("recorder");
+    expect(recorder.record({ x: 0, y: 0, width: 64, height: 64 })).toBe(true);
+    target[0] = 255 - target[0]!;
+    allowPeak = false;
+    // 피크 재승인이 거부돼 finish()가 null을 돌려줘도 cancel() 복원이 온전히 남아야 한다.
+    expect(recorder.record({ x: 64, y: 0, width: 1, height: 1 })).toBe(false);
+    expect(recorder.finish()).toBeNull();
+    expect(recorder.cancel()).toBe(1);
+    expect(buffersEqual(target, original)).toBe(true);
   });
 });

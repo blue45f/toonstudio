@@ -3,7 +3,7 @@
  * pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 --scene last-bus --json
  * 장르 묶음은 --bundle palace-pets, 한 장소는 --location tripo-stage-detective-office를 지정한다.
  * 배역별 표정은 --expressions seoyun, 전체 배역은 --expressions all을 지정한다.
- * 배역별 투명 포즈 8칸은 --poses seoyun, 전체 배역은 --poses all을 지정한다.
+ * 투명 포즈 8칸은 --poses seoyun, 공방 인물은 --poses workshop, 전체는 --poses all을 지정한다.
  * 저장은 --write로만 실행한다. 카메라나 배역이 바뀌면 그 장면의 모든 그림을 함께 교체한다.
  */
 import assert from "node:assert/strict";
@@ -28,6 +28,7 @@ import {
   WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, webtoonStageModel,
   type StudioWebtoonScene,
 } from "../apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes";
+import { WORKSHOP_CAST } from "../apps/web/src/domains/creator/bg3d/studio-stage-workshop";
 import {
   PORTRAIT_EDGE, PORTRAIT_SHEET_BYTES, selectStudioPortraitGallery,
 } from "../apps/web/tools/browser-harnesses/studio-portrait-illustrations";
@@ -35,21 +36,45 @@ import {
   POSE_SHEET_BYTES, POSE_TILE_HEIGHT, POSE_TILE_WIDTH, selectStudioPoseGallery,
 } from "../apps/web/tools/browser-harnesses/studio-pose-illustrations";
 
+import type { StudioStageActorCatalogEntry } from "../apps/web/src/domains/creator/bg3d/studio-stage-actor-catalog";
 import type { renderStudioSceneIllustrations } from "../apps/web/tools/browser-harnesses/studio-scene-illustrations";
 
 const publicRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/web/public");
 const folder = join(publicRoot, WEBTOON_STAGE_FOLDER);
-const usage = "pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 [--scene last-bus | --bundle palace-pets | --location tripo-stage-detective-office | --poses seoyun | --poses all | --expressions all] [--dry-run | --write] [--json]";
+const usage = "pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 [--scene last-bus | --bundle palace-pets | --location tripo-stage-detective-office | --poses seoyun | --poses workshop | --poses all | --expressions all] [--dry-run | --write] [--json]";
 type Subject = StudioWebtoonScene | StudioStageGenreStarterBundle | StudioStageVerifiedMcpAssetEntry | ReturnType<typeof selectStudioPoseGallery> | ReturnType<typeof selectStudioPortraitGallery>;
 type CaptureWindow = Window & { captureStudioScene?: typeof renderStudioSceneIllustrations };
 type Capture = Awaited<ReturnType<typeof renderStudioSceneIllustrations>>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+async function workshopTriangles(model: string, entry: StudioStageActorCatalogEntry) {
+  const asset = WORKSHOP_CAST.find(actor => actor.id === model);
+  assert.ok(asset === entry && asset.kind === "rigged-character" && asset.rightsLicenseTier === "CC BY 4.0"
+    && asset.assetUrl === `/assets/3d/toonstudio-props/workshop/${model}.glb`
+    && asset.attribution && asset.licenseUrl === "https://creativecommons.org/licenses/by/4.0/",
+    "배포 목록에 등록된 공방 인물과 저작자 표시를 확인하세요.");
+  const receipt: unknown = JSON.parse(await readFile(join(publicRoot, asset.assetUrl.replace(/\.glb$/u, ".json")), "utf8"));
+  assert.ok(isRecord(receipt) && isRecord(receipt.asset) && isRecord(receipt.checks) && isRecord(receipt.checks.Blender),
+    "공방 인물의 원본과 Blender 검사 내역을 확인하세요.");
+  assert.equal(receipt.asset.id, model);
+  assert.equal(receipt.asset.sha256, "sha256:" + asset.sha256);
+  assert.equal(receipt.asset.bytes, asset.byteLength);
+  assert.equal(receipt.license, asset.rightsLicenseTier);
+  const count = receipt.checks.Blender.triangles;
+  assert.ok(typeof count === "number" && Number.isSafeInteger(count) && count > 0, "공방 인물의 삼각형 수를 확인하세요.");
+  return count;
+}
 
 async function verifyModels(scene: Subject) {
   const sources = new Map<string, Buffer>();
   const verified = [];
   for (const profile of ["desktop", "mobile"] as const) {
     let usedBytes = 0;
-    const members = "members" in scene || "actors" in scene
+    const members = "poses" in scene ? selectStudioPoseGallery(scene.id, profile).actors
+      : "members" in scene || "actors" in scene
       ? ("actors" in scene ? scene.actors.map(({ model }) => model)
         : [...new Set([...scene.members.map(member => member.model), ...WEBTOON_STAGE_CAST])])
         .map(model => ({ model, entry: webtoonStageModel(model, profile) }))
@@ -59,9 +84,18 @@ async function verifyModels(scene: Subject) {
     if ("assetUrl" in scene) assert.equal(members.length, 1, "촬영할 장소의 기기별 원본을 확인하세요.");
     if ("assetIds" in scene) assert.deepEqual(members.map(member => member.model), scene.assetIds);
     for (const { model, entry } of members) {
-      const { assetUrl, byteLength, sha256, triangles } = entry;
-      assert.ok(/^\/(?:assets\/3d\/webtoon-scenes|models\/(?:tripo3d|meshy)-mcp)\/[\w-]+\.glb$/u.test(assetUrl)
-        && entry.rightsLicenseTier === "paid-api-commercial", "촬영이 허용된 내부 장면 모델만 사용할 수 있습니다.");
+      const { assetUrl, byteLength, sha256 } = entry;
+      let triangles: number;
+      if ("triangles" in entry) {
+        assert.ok(/^\/(?:assets\/3d\/webtoon-scenes|models\/(?:tripo3d|meshy)-mcp)\/[\w-]+\.glb$/u.test(assetUrl)
+          && entry.rightsLicenseTier === "paid-api-commercial", "촬영이 허용된 내부 장면 모델만 사용할 수 있습니다.");
+        assert.ok(typeof entry.triangles === "number" && Number.isSafeInteger(entry.triangles) && entry.triangles > 0,
+          "장면 모델의 삼각형 수를 확인하세요.");
+        triangles = entry.triangles;
+      } else {
+        assert.ok("poses" in scene, "공방 배역은 개별 포즈로 촬영하세요.");
+        triangles = await workshopTriangles(model, entry);
+      }
       const result = await validateStudioBg3dGlb(await readFile(join(publicRoot, assetUrl)), {
         declared: { byteSize: byteLength, mimeType: "model/gltf-binary", sha256: "sha256:" + sha256 },
         budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, profile,

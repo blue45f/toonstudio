@@ -8,16 +8,18 @@ export function copyStudioBg3dNavigationView(view: StudioBg3dCameraSettings): St
 }
 
 /** 복원 중 카메라의 일부 좌표만 들어온 프레임은 이력에서 제외한다. */
-function hasNavigationVectors(view: StudioBg3dCameraSettings): boolean {
-  return Array.isArray(view?.position) && view.position.length === 3
+function hasNavigationFrame(view: Partial<StudioBg3dCameraSettings>): view is StudioBg3dCameraSettings {
+  return typeof view?.fovDegrees === "number" && Array.isArray(view.position) && view.position.length === 3
     && Array.isArray(view.target) && view.target.length === 3
     && (view.up === undefined || (Array.isArray(view.up) && view.up.length === 3))
     && (view.lensShift === undefined || (Array.isArray(view.lensShift) && view.lensShift.length === 2));
 }
 
 /** 점근적으로 감속하는 OrbitControls의 저장 값은 명시적인 허용 오차로 비교한다. */
-export function sameStudioBg3dNavigationView(a: StudioBg3dCameraSettings, b: StudioBg3dCameraSettings, epsilon = 1e-6): boolean {
-  if (!hasNavigationVectors(a) || !hasNavigationVectors(b)) return false;
+export function sameStudioBg3dNavigationView(
+  a: Partial<StudioBg3dCameraSettings>, b: Partial<StudioBg3dCameraSettings>, epsilon = 1e-6,
+): boolean {
+  if (!hasNavigationFrame(a) || !hasNavigationFrame(b)) return false;
   const near = (x: number, y: number) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) <= epsilon;
   const tuple = (x: readonly number[], y: readonly number[]) => x.length === y.length && x.every((value, i) => near(value, y[i]));
   return (a.projection ?? "perspective") === (b.projection ?? "perspective") && tuple(a.position, b.position) && tuple(a.target, b.target)
@@ -37,7 +39,7 @@ export function isStillStudioBg3dNavigationView(a: StudioBg3dCameraSettings, b: 
 }
 
 export function isFiniteStudioBg3dNavigationView(view: StudioBg3dCameraSettings): boolean {
-  if (!hasNavigationVectors(view)) return false;
+  if (!hasNavigationFrame(view)) return false;
   return [...view.position, ...view.target, ...(view.up ?? []), ...(view.lensShift ?? []), view.zoom ?? 1, view.fovDegrees,
     view.nearClip ?? 0.1, view.orthographicHeight ?? 10].every(Number.isFinite)
     && view.position.every(value => Math.abs(value) <= 10_000) && view.target.every(value => Math.abs(value) <= 10_000)

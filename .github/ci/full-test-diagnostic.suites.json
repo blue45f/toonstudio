@@ -3,6 +3,14 @@
     "pull_request": {
       "branches": [
         "main"
+      ],
+      "paths-ignore": [
+        "docs/**",
+        "**/*.md",
+        "openwiki/**",
+        "artifacts/**",
+        ".agents/**",
+        ".opencode/**"
       ]
     },
     "manual": true

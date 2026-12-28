@@ -7,7 +7,7 @@ import {
   type StudioBg3dWorldBounds,
 } from "./studio-bg3d-camera-application";
 import { readStudioBg3dSelectionBounds } from "./studio-bg3d-camera-selection";
-import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
+import { fitStudioBg3dCameraToBounds, type FitStudioBg3dCameraToBoundsInput } from "./studio-bg3d-camera-framing";
 import { stagePortraitVisibility } from "./studio-bg3d-portrait-visibility";
 import { createDialogueVisibilityCheck } from "./studio-bg3d-dialogue-visibility";
 import {
@@ -168,7 +168,7 @@ export function stageFramingAspectRatio(h: Pick<Host, "sceneBaseDocument" | "cut
     ? h.sceneBaseDocument?.output?.exportAspectRatio ?? null : h.cutCopy.previewAspectRatio;
 }
 
-export function readStageCameraComposition(h: Host) {
+export function readStageCameraComposition(h: Host, subjectAnchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"]) {
   const framing = h.viewportApiRef?.current?.readFramingState?.();
   if (h.viewportApiRef && !framing) return null;
   const fit = (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number) =>
@@ -178,6 +178,7 @@ export function readStageCameraComposition(h: Host) {
       viewportAspect: framing?.viewportAspect ?? 1,
       ...(framing?.orthographicFrustumAtZoomOne ? { orthographicFrustumAtZoomOne: framing.orthographicFrustumAtZoomOne } : {}),
       exportAspectRatio: stageFramingAspectRatio(h),
+      subjectAnchor,
       padding,
       minimumRadius: 0.02,
     });
@@ -263,9 +264,12 @@ export function resolveStageDialogueSequence(h: Host, subjects: Subjects) {
 }
 
 /** 한 번 측정한 자세로 화면과 이력에 적용할 카메라와 손 위치 확인 결과를 함께 구한다. */
-export function resolveStageCameraShot(h: Host, subjects: Subjects, composition: StageCameraComposition): StageFrameShot | null {
+export function resolveStageCameraShot(
+  h: Host, subjects: Subjects, composition: StageCameraComposition,
+  subjectAnchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"],
+): StageFrameShot | null {
   if (composition === "reset") return shot(initialCamera());
-  const setup = readStageCameraComposition(h);
+  const setup = readStageCameraComposition(h, subjects.pair.length === 1 ? subjectAnchor : undefined);
   if (!setup) return null;
   const { framing, fit, camera } = setup;
   if (composition === "headshot" || composition === "waistUp" || composition === "figure" || composition === "hands") {

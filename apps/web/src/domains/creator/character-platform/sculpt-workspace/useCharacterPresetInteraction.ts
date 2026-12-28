@@ -28,11 +28,7 @@ export function useCharacterPresetInteraction({
       commitCharacterPresetClick(entry, event, onCommit);
     },
     onPointerEnter: (event: PointerEvent<HTMLButtonElement>) => {
-      if (isContact(event)) { suppressFocusPreviewRef.current = true; return; }
-      suppressFocusPreviewRef.current = false;
-      pointerInsideRef.current = true;
-      onHover(entry.id);
-      startPreview();
+      suppressFocusPreviewRef.current = isContact(event);
     },
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
       suppressFocusPreviewRef.current = isContact(event);
@@ -46,6 +42,13 @@ export function useCharacterPresetInteraction({
       }
     },
     onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
+      // 창이 열리거나 목록이 바뀌면 멈춘 마우스 아래에서도 pointerenter가 발생한다.
+      // 실제로 카드를 가리킨 첫 움직임만 미리보기를 예약해야 장면 복귀 버튼이 잠기지 않는다.
+      if (event.pointerType === "mouse" && event.buttons === 0 && !pointerInsideRef.current) {
+        pointerInsideRef.current = true;
+        onHover(entry.id);
+        if (!focusedRef.current) startPreview();
+      }
       const contact = contactRef.current;
       if (contact?.active && Math.hypot(event.clientX - contact.x, event.clientY - contact.y) > 8) contact.cancelled = true;
     },

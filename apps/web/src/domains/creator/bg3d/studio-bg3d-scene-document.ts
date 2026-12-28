@@ -38,7 +38,7 @@ export type {
   StudioBg3dShotBackgroundOverride, StudioBg3dShotCameraOverride, StudioBg3dShotCreateRequest,
   StudioBg3dShotDirectionalLightOverride, StudioBg3dShotLightingOverride, StudioBg3dShotLineOutputOverride,
   StudioBg3dShotNodeVisibilityOverride, StudioBg3dShotOutputOverride, StudioBg3dShotRenderOverride,
-  StudioBg3dShotToneOutputOverride, StudioBg3dSixPassLtSettings, StudioBg3dSkyPresetId,
+  StudioBg3dShotToneOutputOverride, StudioBg3dSixPassLtSettings, StudioBg3dSkyPresetId, StudioBg3dStagePlacement,
   StudioBg3dTextureBudget, StudioBg3dTexturePaint, StudioBg3dTexturePaintPoint, StudioBg3dTexturePaintStroke,
   StudioBg3dToneMapping, StudioBg3dToneMode, StudioBg3dToneOutputSettings, StudioBg3dToneOutputType,
   StudioBg3dTonePattern, StudioBg3dTransform, StudioBg3dTwoBoneIkConstraint, StudioBg3dVec3,
