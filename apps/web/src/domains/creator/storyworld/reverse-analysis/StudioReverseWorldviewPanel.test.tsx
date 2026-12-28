@@ -141,6 +141,24 @@ describe("StudioReverseWorldviewPanel", () => {
     expect(screen.queryByRole("button", { name: "AI 심층 해석(선택)" })).toBeNull();
   });
 
+  it("파일을 읽는 동안 수동으로 적은 원고와 기존 분석 상태를 덮어쓰지 않는다", async () => {
+    render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
+    const textarea = screen.getByLabelText("역분석할 연재 회차 원고") as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: SAMPLE } });
+    fireEvent.click(screen.getByRole("button", { name: "역분석 실행 (₩0 온디바이스)" }));
+    let finishFile!: (text: string) => void;
+    const file = new File([""], "synthetic.txt", { type: "text/plain" });
+    Object.defineProperty(file, "text", { value: () => new Promise<string>((resolve) => { finishFile = resolve; }) });
+    fireEvent.change(screen.getByLabelText("역분석 파일 고르기"), { target: { files: [file] } });
+    const edited = '1화: 직접 쓴 원고\n민지: "이 내용은 남겨 주세요."';
+    fireEvent.change(textarea, { target: { value: edited } });
+    const status = screen.getByRole("status").textContent;
+    await act(async () => { finishFile('1화: 늦게 도착한 파일\n유나: "이전 파일"'); });
+    expect(textarea.value).toBe(edited);
+    expect(screen.getByRole("status").textContent).toBe(status);
+    expect(screen.getByRole("img", { name: "인물 동시 출현 관계망 그래프" })).toBeTruthy();
+  });
+
   it("현재 스토리월드를 네트워크 없이 바로 역분석할 수 있다", () => {
     render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
     fireEvent.click(screen.getByRole("button", { name: "현재 스토리월드 역분석" }));

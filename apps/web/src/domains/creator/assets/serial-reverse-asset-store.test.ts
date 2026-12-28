@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
 
 import {
   SERIAL_ASSET_PROVENANCE_CATALOG_KEY,
+  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
   SerialReverseAssetStoreError,
   clearSerialReverseAssetCacheForTests,
   listSerialReverseAssetMetadata,
@@ -14,11 +15,12 @@ import {
 } from "./serial-reverse-asset-store";
 
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type { StudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
 
 const SHA = "a".repeat(64);
 const ASSET_HASH = `sha256:${"b".repeat(64)}`;
 
-function createMemoryStore(): StudioAsyncKeyValueStore {
+function createMemoryStore(): StudioAsyncKeyValueStore & Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet"> {
   const map = new Map<string, string>();
   return {
     get: async (key) => map.get(key) ?? null,
@@ -27,6 +29,17 @@ function createMemoryStore(): StudioAsyncKeyValueStore {
     },
     delete: async (key) => {
       map.delete(key);
+    },
+    kvGet: async (namespace, key) => {
+      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+      return map.get(key) ?? null;
+    },
+    kvCompareAndSet: async (namespace, key, expected, next) => {
+      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+      if ((map.get(key) ?? null) !== expected) return false;
+      if (next === null) map.delete(key);
+      else map.set(key, next);
+      return true;
     },
   };
 }
@@ -132,6 +145,50 @@ describe("serial-reverse-asset-store", () => {
     ).rejects.toMatchObject({ code: "missing-sha256" });
 
     expect(() => panelImportRightsToStudioAssetRights(null)).toThrow(SerialReverseAssetStoreError);
+  });
+
+  it("같은 초기 카탈로그를 읽은 동시 저장도 서로의 소재를 잃지 않는다", async () => {
+    const store = createMemoryStore();
+    let readers = 0;
+    let release!: () => void;
+    const bothRead = new Promise<void>((resolve) => { release = resolve; });
+    const database = {
+      kvGet: async (namespace: string, key: string) => {
+        const raw = await store.kvGet(namespace, key);
+        if (++readers <= 2) {
+          if (readers === 2) release();
+          await bothRead;
+        }
+        return raw;
+      },
+      kvCompareAndSet: vi.fn(store.kvCompareAndSet),
+    };
+    const first = { assetId: "asset-a", contentHash: ASSET_HASH, name: "주인공", role: "serial-fg" as const, sourceRights: validRights() };
+    const second = { assetId: "asset-b", contentHash: `sha256:${"c".repeat(64)}`, name: "소품", role: "serial-prop" as const, sourceRights: validRights() };
+    await Promise.all([saveSerialReverseAssetMetadata(first, database), saveSerialReverseAssetMetadata(second, database)]);
+    expect(database.kvCompareAndSet).toHaveBeenCalledTimes(3);
+    expect(readers).toBe(3);
+    expect((await listSerialReverseAssetMetadata(undefined, store)).map((item) => item.assetId).sort()).toEqual(["asset-a", "asset-b"]);
+    expect(peekSerialReverseAssetMetadata("asset-a")?.name).toBe("주인공");
+    expect(peekSerialReverseAssetMetadata("asset-b")?.name).toBe("소품");
+  });
+
+  it("경합 한도 소진이나 저장 오류는 기존 카탈로그와 캐시를 바꾸지 않는다", async () => {
+    const store = createMemoryStore();
+    const first = { assetId: "existing", contentHash: ASSET_HASH, name: "주인공", role: "serial-fg" as const, sourceRights: validRights() };
+    await saveSerialReverseAssetMetadata(first, store);
+    const raw = await store.get(SERIAL_ASSET_PROVENANCE_CATALOG_KEY);
+    const input = { ...first, assetId: "failed", contentHash: `sha256:${"c".repeat(64)}` };
+    const conflict = vi.fn(async () => false);
+    await expect(saveSerialReverseAssetMetadata(input, { kvGet: store.kvGet, kvCompareAndSet: conflict })).rejects.toMatchObject({ code: "catalog-write-conflict" });
+    expect(conflict).toHaveBeenCalledTimes(4);
+    await expect(saveSerialReverseAssetMetadata(input, {
+      kvGet: store.kvGet,
+      kvCompareAndSet: async () => { throw new Error("synthetic storage unavailable"); },
+    })).rejects.toThrow("synthetic storage unavailable");
+    expect(await store.get(SERIAL_ASSET_PROVENANCE_CATALOG_KEY)).toBe(raw);
+    expect(peekSerialReverseAssetMetadata("existing")?.name).toBe("주인공");
+    expect(peekSerialReverseAssetMetadata("failed")).toBeNull();
   });
 
   it("손상된 카탈로그 JSON은 조용히 버리지 않고 오류를 던진다", async () => {

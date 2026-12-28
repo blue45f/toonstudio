@@ -68,18 +68,21 @@ function StudioReverseWorldviewPanelContent({
   );
   const [aiLoading, setAiLoading] = useState(false);
   const analysisRevisionRef = useRef(0);
+  const fileReadRevisionRef = useRef(0);
   const aiAbortRef = useRef<AbortController | null>(null);
 
   const invalidateAnalysis = () => {
     analysisRevisionRef.current += 1;
+    fileReadRevisionRef.current += 1;
     const previous = aiAbortRef.current;
     aiAbortRef.current = null;
     previous?.abort();
     setAiLoading(false);
-    return analysisRevisionRef.current;
+    return fileReadRevisionRef.current;
   };
   useEffect(() => () => {
     analysisRevisionRef.current += 1;
+    fileReadRevisionRef.current += 1;
     aiAbortRef.current?.abort();
     aiAbortRef.current = null;
   }, []);
@@ -117,12 +120,12 @@ function StudioReverseWorldviewPanelContent({
           return files.length > 1 ? `## ${file.name.replace(/\.[^.]+$/u, "")}\n${text}` : text;
         }),
       );
-      if (analysisRevisionRef.current !== revision) return;
+      if (fileReadRevisionRef.current !== revision) return;
       const joined = contents.join("\n\n").trim();
       setSourceText(joined);
       runTextAnalysis(joined);
     } catch {
-      if (analysisRevisionRef.current !== revision) return;
+      if (fileReadRevisionRef.current !== revision) return;
       setStatusMessage("파일을 읽지 못했어요. UTF-8 텍스트(.txt, .md, .json) 파일인지 확인해 주세요.");
     }
   };
@@ -217,6 +220,7 @@ function StudioReverseWorldviewPanelContent({
           id="reverse-worldview-input"
           onChange={(event) => {
             const next = event.target.value;
+            fileReadRevisionRef.current += 1;
             setSourceText(next);
             if (!next.trim()) {
               invalidateAnalysis();

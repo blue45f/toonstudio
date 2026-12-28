@@ -15,6 +15,7 @@ import {
 import type { StudioAssetRightsMetadata } from "./asset-library";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import { requireStudioAtomicKeyValueDatabase, type StudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
 
 export const SERIAL_ASSET_PROVENANCE_KV_NAMESPACE = "serial-asset-provenance-v1";
 export const SERIAL_ASSET_PROVENANCE_CATALOG_KEY = "catalog";
@@ -40,6 +41,8 @@ const MAX_TEXT_LENGTH = 160;
 const MAX_EPISODE_LENGTH = 48;
 const MAX_TAGS = 20;
 const MAX_PALETTE_COLORS = 6;
+const MAX_CATALOG_WRITE_ATTEMPTS = 4;
+type SerialReverseAssetWriteDatabase = Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet">;
 
 export type SerialReverseAssetRightsMetadata = StudioAssetRightsMetadata & {
   readonly commercialUse: "unknown";
@@ -79,7 +82,8 @@ export type SerialReverseAssetStoreErrorCode =
   | "rights-not-confirmed"
   | "missing-sha256"
   | "invalid-record"
-  | "corrupt-catalog";
+  | "corrupt-catalog"
+  | "catalog-write-conflict";
 
 export class SerialReverseAssetStoreError extends Error {
   readonly code: SerialReverseAssetStoreErrorCode;
@@ -288,8 +292,16 @@ async function defaultStore(): Promise<StudioAsyncKeyValueStore> {
   return database.asAsyncKeyValueStore(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
 }
 
+async function defaultWriteDatabase(): Promise<SerialReverseAssetWriteDatabase> {
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
+  return requireStudioAtomicKeyValueDatabase(await acquireStudioLocalDatabase());
+}
+
 async function loadCatalogRecords(store: StudioAsyncKeyValueStore): Promise<SerialReverseAssetMetadata[]> {
-  const raw = await store.get(SERIAL_ASSET_PROVENANCE_CATALOG_KEY);
+  return parseCatalogRecords(await store.get(SERIAL_ASSET_PROVENANCE_CATALOG_KEY));
+}
+
+function parseCatalogRecords(raw: string | null): SerialReverseAssetMetadata[] {
   if (raw === null) return [];
   let parsed: unknown;
   try {
@@ -326,7 +338,7 @@ async function loadCatalogRecords(store: StudioAsyncKeyValueStore): Promise<Seri
 
 export async function saveSerialReverseAssetMetadata(
   input: SaveSerialReverseAssetInput,
-  store?: StudioAsyncKeyValueStore,
+  database?: SerialReverseAssetWriteDatabase,
 ): Promise<SerialReverseAssetMetadata> {
   const assetId = normalizeText(input.assetId, MAX_TEXT_LENGTH);
   const name = normalizeText(input.name, MAX_TEXT_LENGTH);
@@ -358,20 +370,30 @@ export async function saveSerialReverseAssetMetadata(
     savedAt: Math.max(0, Math.floor(now())),
   });
 
-  const targetStore = store ?? (await defaultStore());
-  const existing = await loadCatalogRecords(targetStore);
-  const next = existing
-    .filter((entry) => entry.assetId !== record.assetId)
-    .concat(record)
-    .sort((a, b) => (a.assetId < b.assetId ? -1 : a.assetId > b.assetId ? 1 : 0));
-  const payload: PersistedSerialAssetCatalog = {
-    revision: SERIAL_ASSET_PROVENANCE_REVISION,
-    records: next,
-  };
-  await targetStore.set(SERIAL_ASSET_PROVENANCE_CATALOG_KEY, canonicalStringify(payload));
-  if (!store) replaceCache(next);
-  else indexRecordInCache(record);
-  return record;
+  const target = database ?? (await defaultWriteDatabase());
+  for (let attempt = 0; attempt < MAX_CATALOG_WRITE_ATTEMPTS; attempt += 1) {
+    const raw = await target.kvGet(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE, SERIAL_ASSET_PROVENANCE_CATALOG_KEY);
+    const next = parseCatalogRecords(raw)
+      .filter((entry) => entry.assetId !== record.assetId)
+      .concat(record)
+      .sort((a, b) => (a.assetId < b.assetId ? -1 : a.assetId > b.assetId ? 1 : 0));
+    const payload: PersistedSerialAssetCatalog = {
+      revision: SERIAL_ASSET_PROVENANCE_REVISION,
+      records: next,
+    };
+    const committed = await target.kvCompareAndSet(
+      SERIAL_ASSET_PROVENANCE_KV_NAMESPACE, SERIAL_ASSET_PROVENANCE_CATALOG_KEY,
+      raw, canonicalStringify(payload),
+    );
+    if (!committed) continue;
+    if (!database) replaceCache(next);
+    else indexRecordInCache(record);
+    return record;
+  }
+  throw new SerialReverseAssetStoreError(
+    "catalog-write-conflict",
+    "다른 소재의 저장과 겹쳤어요. 기존 기록은 유지했으니 다시 시도해 주세요.",
+  );
 }
 
 export async function readSerialReverseAssetMetadata(
