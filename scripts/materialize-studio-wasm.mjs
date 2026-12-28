@@ -81,6 +81,7 @@ function failRetryableHttp(status, path) {
 }
 
 class WasmDownloadTimeoutError extends Error {}
+class WasmDownloadTruncatedError extends Error {}
 
 function isRetryableTransportError(error) {
   if (!(error instanceof TypeError)) return false;
@@ -414,7 +415,9 @@ async function readDownload(response, artifact, signal) {
       received += chunk.value.byteLength;
     }
   } finally { reader.releaseLock(); }
-  if (received !== artifact.byteLength) fail(`다운로드 바이트 크기가 부족합니다: ${artifact.path}`);
+  if (received !== artifact.byteLength) {
+    throw new WasmDownloadTruncatedError(`Studio WASM 준비 실패: 다운로드 바이트 크기가 부족합니다: ${artifact.path}`);
+  }
   verifyBytes(bytes, artifact);
   return bytes;
 }
@@ -475,8 +478,8 @@ async function downloadArtifact(artifact, storage, fetchImpl, timeoutMs, parentS
       return await downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, parentSignal);
     } catch (error) {
       if (parentSignal?.aborted) throw error;
-      const retryable = error instanceof WasmDownloadTimeoutError || Boolean(error?.retryableHttpStatus)
-        || isRetryableTransportError(error);
+      const retryable = error instanceof WasmDownloadTimeoutError || error instanceof WasmDownloadTruncatedError
+        || Boolean(error?.retryableHttpStatus) || isRetryableTransportError(error);
       if (!retryable || attempt === MAX_DOWNLOAD_ATTEMPTS - 1) throw error;
       await waitForRetry(retryDelayMs(attempt, timeoutMs), parentSignal);
     }

@@ -395,7 +395,7 @@ test("다운로드 오류·손상·잘린 바이트·초과 스트림은 어떤 
       const corrupt = Buffer.from(bytes); corrupt[corrupt.length - 1] ^= 1;
       return new Response(corrupt);
     };
-    await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl }), /HTTP 404|SHA-256|크기|offline/u, kind);
+    await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl, ...(kind === "short" ? { timeoutMs: 80 } : {}) }), /HTTP 404|SHA-256|크기|offline/u, kind);
     assert.ok(absent(f), kind);
   }
 });
@@ -425,8 +425,61 @@ test("잘린 응답을 미리 할당한 버퍼의 0 바이트로 보충하지 �
   const bytes = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0, 0, 0, 0, 0]);
   artifact.sha256 = sha256(bytes); artifact.byteLength = bytes.length; f.save();
   for (const other of f.manifest.artifacts.slice(1)) f.install(other);
-  await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl: async () => new Response(bytes.subarray(0, 8)) }), /크기가 부족/u);
+  await assert.rejects(materializeStudioWasm({ root: f.root, timeoutMs: 80, fetchImpl: async () => new Response(bytes.subarray(0, 8)) }), /크기가 부족/u);
   assert.equal(existsSync(join(f.root, artifact.path)), false);
+});
+
+test("일시적으로 짧게 끝난 다운로드는 새 요청으로 전체 바이트를 검증한다", async (t) => {
+  const f = fixture(t);
+  const artifact = f.manifest.artifacts[0];
+  const targetCasFile = `${artifact.sha256}.wasm`;
+  let attempts = 0;
+  const result = await materializeStudioWasm({
+    root: f.root,
+    timeoutMs: 80,
+    fetchImpl: async (url, options) => {
+      if (new URL(url).pathname.split("/").at(-1) === targetCasFile) {
+        attempts += 1;
+        assert.ok(absent(f));
+        if (attempts === 1) {
+          const bytes = f.bytes.get(artifact.assetName);
+          return new Response(bytes.subarray(0, bytes.length - 1));
+        }
+      }
+      return f.fetchImpl(url, options);
+    },
+  });
+  assert.equal(attempts, 2);
+  assert.equal(result.verified, STUDIO_WASM_ARTIFACTS.length);
+  assert.equal(result.created, STUDIO_WASM_ARTIFACTS.length);
+  assert.ok(readFileSync(join(f.root, artifact.path)).equals(f.bytes.get(artifact.assetName)));
+});
+
+test("계속 짧게 끝나는 다운로드는 네 번만 시도하고 형제 파일도 게시하지 않는다", async (t) => {
+  const f = fixture(t);
+  const artifact = f.manifest.artifacts[1];
+  const targetCasFile = `${artifact.sha256}.wasm`;
+  let attempts = 0;
+  let completedSibling = false;
+  await assert.rejects(materializeStudioWasm({
+    root: f.root,
+    concurrency: 1,
+    timeoutMs: 80,
+    fetchImpl: async (url, options) => {
+      if (new URL(url).pathname.split("/").at(-1) === targetCasFile) {
+        attempts += 1;
+        assert.equal(completedSibling, true);
+        assert.ok(absent(f));
+        const bytes = f.bytes.get(artifact.assetName);
+        return new Response(bytes.subarray(0, bytes.length - 1));
+      }
+      const response = await f.fetchImpl(url, options);
+      completedSibling = true;
+      return response;
+    },
+  }), /다운로드 바이트 크기가 부족합니다/u);
+  assert.equal(attempts, 4);
+  assert.ok(absent(f));
 });
 
 test("R2 CAS 다운로드에서의 모든 HTTP 리다이렉트를 거부하고 게시하지 않는다", async (t) => {
