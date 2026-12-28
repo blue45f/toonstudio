@@ -260,7 +260,7 @@ export function StudioVrmPropAttachment({
       ? applyStudioVrmPropTint(gltfObject, instance.propId, instance.color)
       : null;
     const releaseProjection = onProjectionMount?.(instance.uid, object, smartGroupRef.current);
-    const restoreHarmonize = harmonizeStudioVrmPropObject(object, vrm, { propId: instance.propId });
+    const restoreHarmonize = harmonizeStudioVrmPropObject(object, vrm, { propId: instance.propId, includeOutlines: instance.propId !== "pencil" });
     return () => {
       releaseProjection?.();
       restoreHarmonize();

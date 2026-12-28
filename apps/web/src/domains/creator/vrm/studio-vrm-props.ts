@@ -9,6 +9,7 @@
 import { isStudioVrmHairClip, STUDIO_VRM_HAIR_CLIP_BASES, type StudioVrmHairClipId } from "./studio-vrm-hair-clips";
 import { anchor, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { buildOpenUmbrella, type UmbrellaGeometryFactory } from "./studio-vrm-open-umbrella";
+import { buildPencilGeometry, PENCIL_BARREL_RADIUS, PENCIL_GRIP_Y } from "./studio-vrm-pencil";
 import { geometrySourceForPropId, paintedPropRevision, type PaintedPropRevisionId } from "./studio-vrm-prop-assets";
 import { defaultPropRigScale, HAIR_CLIP_PROFILE, propFit as fit, propGrip as grip } from "./studio-vrm-prop-profile";
 import { TRIPO_PROP_BASES, TRIPO_PROP_PROFILES } from "./studio-vrm-tripo-prop-defs";
@@ -409,8 +410,12 @@ const PROP_PROFILES: Record<Exclude<OriginalVrmPropId, StudioVrmHairClipId>, Pro
   gloves: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("hand", 0.075, 0.72, 1.4) },
   choker: { anchors: [anchor("surface", "surface", [0, 0, -0.065])], fit: fit("none", 1, 0.72, 1.45) },
   pencil: {
-    anchors: [handAnchor("primary", "primary", [0, -0.06, 0], 0.005)],
-    grip: grip("pinch", 0.005, 28, 40),
+    // 새 연필은 심 쪽을 잡고, 지우개 쪽으로 맞춘 원고는 기존 접점과 수동 보정을 유지한다.
+    anchors: [
+      handAnchor("writing-grip", "primary", [0, PENCIL_GRIP_Y, 0], PENCIL_BARREL_RADIUS),
+      handAnchor("primary", "primary", [0, -0.060, 0], PENCIL_BARREL_RADIUS),
+    ],
+    grip: grip("pinch", PENCIL_BARREL_RADIUS, 28, 40),
     fit: fit("hand", 0.075, 0.72, 1.35),
   },
   camera: {
@@ -929,7 +934,7 @@ function parseV2Rig(raw: unknown, def: PropDef, primaryBone: PropAttachBone): Pr
 
   const requestedId = typeof value.anchorId === "string" ? value.anchorId : undefined;
   // 저장한 V2 컷에서 접점이 누락되면 당시의 기본 접점으로 복구한다.
-  const selectedAnchor = primaryPropAnchor(def, requestedId, ["mic", "mug", "book"].includes(def.id) ? "primary" : undefined);
+  const selectedAnchor = primaryPropAnchor(def, requestedId, ["mic", "mug", "book", "pencil"].includes(def.id) ? "primary" : undefined);
   const secondaryAnchor = def.anchors.find((candidate) => candidate.role === "secondary");
 
   let secondary: PropRigSecondary | undefined;
@@ -1533,7 +1538,7 @@ export function inspectVrmPropsDocumentForProjection(raw: unknown): VrmPropsProj
 export interface ThreeLike extends UmbrellaGeometryFactory {
   Group: new () => ThreeObject;
   Mesh: new (geometry: unknown, material: unknown) => ThreeObject;
-  MeshStandardMaterial: new (params: { color?: unknown; roughness?: number; metalness?: number; side?: unknown }) => unknown;
+  MeshStandardMaterial: new (params: { color?: unknown; roughness?: number; metalness?: number; side?: unknown; vertexColors?: boolean }) => unknown;
   BoxGeometry: new (w: number, h: number, d: number) => unknown;
   CylinderGeometry: new (
     rt: number,
@@ -1976,13 +1981,8 @@ export function buildPropObject(
       break;
     }
     case "pencil": {
-      group.add(mesh(new three.CylinderGeometry(0.006, 0.006, 0.14, 10), mat(0.55, 0.05)));
-      const tip = mesh(new three.ConeGeometry(0.006, 0.025, 10), mat(0.45, 0.05, "#f5e6c8"));
-      tip.position.set(0, 0.08, 0);
-      group.add(tip);
-      const lead = mesh(new three.ConeGeometry(0.0025, 0.012, 8), mat(0.4, 0.1, "#1c1c1c"));
-      lead.position.set(0, 0.095, 0);
-      group.add(lead);
+      const finish = new three.MeshStandardMaterial({ vertexColors: true, roughness: 0.56, metalness: 0.04 });
+      group.add(mesh(buildPencilGeometry(three, hex), finish));
       break;
     }
     case "camera": {
