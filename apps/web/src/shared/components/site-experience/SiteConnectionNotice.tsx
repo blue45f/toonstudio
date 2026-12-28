@@ -3,6 +3,10 @@ import { WifiOff, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
+  isPwaOfflinePulseActive,
+  subscribePwaOfflinePulse,
+} from "@/shared/pwa/pwa-offline-pulse-state";
+import {
   clearGlobalNoticeDismissal,
   GLOBAL_NOTICE_PRIORITY,
   useGlobalNoticeBudget,
@@ -15,7 +19,10 @@ const PWA_OFFLINE_PULSE_SELECTOR = '.pwa-pulse[data-state="offline"]';
 const OFFLINE_NOTICE_ID = "site-connection-offline";
 
 function hasActivePwaOfflinePulse(): boolean {
-  return typeof document !== "undefined" && document.querySelector(PWA_OFFLINE_PULSE_SELECTOR) !== null;
+  return (
+    isPwaOfflinePulseActive()
+    || (typeof document !== "undefined" && document.querySelector(PWA_OFFLINE_PULSE_SELECTOR) !== null)
+  );
 }
 
 /** Browser connectivity is not a server-health claim; never reload an unsaved form. */
@@ -49,16 +56,13 @@ export function SiteConnectionNotice() {
   }, []);
 
   useEffect(() => {
-    if (!offline || typeof document === "undefined" || !document.body) {
+    if (!offline) {
       setHandledByPulse(false);
-      return;
+      return undefined;
     }
     const check = () => setHandledByPulse(hasActivePwaOfflinePulse());
     check();
-    if (typeof MutationObserver === "undefined") return;
-    const observer = new MutationObserver(check);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state", "class"] });
-    return () => observer.disconnect();
+    return subscribePwaOfflinePulse(check);
   }, [offline]);
 
   return (
