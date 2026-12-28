@@ -185,6 +185,9 @@ describe("Studio user manual content", () => {
     expect(searchManual("여러 화 미리 짜기")[0]?.id).toBe("episode-flow");
     expect(step("episode-flow", "episode-sequence", 0)).toContain("한 화 기본 컷 수");
     expect(step("episode-flow", "episode-sequence", 2)).toContain("편수 조절");
+    expect(step("episode-flow", "episode-sequence", 2)).toContain("목차에서 각 화의 컷 수");
+    expect(step("episode-flow", "episode-sequence", 2)).toContain("편집할 회차");
+    expect(step("episode-flow", "episode-sequence", 3)).toContain("대본 확인");
     expect(step("episode-flow", "episode-sequence", 3)).toContain("기획이 하나인 회차 모두 선택");
     expect(step("episode-flow", "episode-sequence", 3)).toContain("회차 번호");
     expect(step("episode-flow", "episode-sequence", 4)).toContain("여러 화 컷 추가 취소");
