@@ -103,6 +103,14 @@ it("알리시아의 실제 치맛단과 컵 교선을 제거하고 두 손의 �
   createStudioVrmGripContactPasses(vrm, items, metrics, []).forEach(contact => contact.run());
   pass.run();
   expect(hand.getWorldPosition(new Vector3()).distanceTo(shifted)).toBeLessThan(1e-8);
+  // 대기 중에 옷을 다시 표시해도 숨긴 상태에서 시작한 계산이 팔을 덮어쓰지 않는다.
+  skirt.visible = false;
+  expect(pass.runUntil(-Infinity)).toBe(false);
+  expect(hand.getWorldPosition(new Vector3()).distanceTo(original)).toBeLessThan(1e-8);
+  skirt.visible = true;
+  pass.run();
+  expect(bodyHitsCloth()).toBe(false);
+  expect(hand.getWorldPosition(new Vector3()).distanceTo(shifted)).toBeLessThan(1e-8);
   expect(pass.release()).toBe(true);
   expect(hand.getWorldPosition(new Vector3()).distanceTo(original)).toBeLessThan(1e-8);
   expect(JSON.stringify(items)).toBe(manuscript);

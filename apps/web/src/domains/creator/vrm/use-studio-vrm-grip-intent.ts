@@ -27,16 +27,19 @@ export function useStudioVrmGripLocks<T extends string>(locked: readonly T[], gr
 export function useStudioVrmGripIntent(
   vrm: VRM | null, items: readonly PropInstance[], metrics: VrmPropRigMetrics,
   locked: readonly string[], poseId: string | undefined, rigRevision: number | undefined,
-  armLocks: StudioVrmPropArmLocks = null,
+  armLocks: StudioVrmPropArmLocks = null, visibility?: string,
 ) {
+  const eligible = useMemo(() => vrm ? idleGripClearanceItems(items, metrics, poseId)
+    .filter(item => armLocks !== "both" && armLocks !== item.bone) : [],
+  [vrm, items, metrics, poseId, armLocks]);
+  // 색만 바꾸거나 팔을 고정한 경우에는 캡처 대기를 다시 시작하지 않는다.
+  const costume = eligible.length ? visibility : undefined;
   const intent = useMemo(() => {
     if (!vrm) return undefined;
-    const eligible = idleGripClearanceItems(items, metrics, poseId)
-      .filter(item => armLocks !== "both" && armLocks !== item.bone);
     // 팔을 옮기지 않는 소품도 손가락별 표면 탐색과 완성 프레임 대기가 필요하다.
     if (!eligible.length && !items.some(item => usesDefaultFittedThumbGrip(item, metrics))) return undefined;
-    return createGripFrameIntent(vrm, eligible, locked, rigRevision);
-  }, [vrm, items, metrics, locked, poseId, rigRevision, armLocks]);
+    return { ...createGripFrameIntent(vrm, eligible, locked, rigRevision), costume };
+  }, [vrm, items, metrics, locked, rigRevision, eligible, costume]);
   useLayoutEffect(() => intent?.publish(), [intent]);
   return intent;
 }

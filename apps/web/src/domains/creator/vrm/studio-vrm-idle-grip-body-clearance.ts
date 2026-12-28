@@ -1,4 +1,4 @@
-import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
+import { Box3, MathUtils, Matrix4, Quaternion, SkinnedMesh, Vector3 } from "three";
 import { gripIntersectsBody, pencilClearanceSolid, bookSolids, gripBodySurface, turnGripSolids, type GripBodyCollisionSolid } from "./studio-vrm-grip-body-surface";
 import { mugCollisionSolid, mugFrontClearance } from "./studio-vrm-mug-collision-shape";
 import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
@@ -59,13 +59,16 @@ export function createIdleGripBodyClearance(vrm: VRM, item: PropInstance, metric
   const size = new Vector3().setScalar(fit.scale);
   const state = createVrmTwoBoneGripState();
   const basis = _idleScratch.mat4[0]!, comparison = _idleScratch.mat4[1]!;
+  // 사람이 그대로 서 있어도 치맛단이나 안쪽 옷만 숨길 수 있다. 매 프레임 메시를 다시 순회하지 않는다.
+  const surfaces: SkinnedMesh[] = [];
+  vrm.scene.traverse(node => { if (node instanceof SkinnedMesh) surfaces.push(node); });
   const key = () => {
     hips.updateWorldMatrix(true, false);
     basis.copy(hips.matrixWorld).invert();
     return [hand, leg, other].flatMap(bone => {
       bone.updateWorldMatrix(true, false);
       return [...comparison.multiplyMatrices(basis, bone.matrixWorld).elements];
-    }).concat(hips.getWorldScale(_idleScratch.vec3[0]!).toArray());
+    }).concat(hips.getWorldScale(_idleScratch.vec3[0]!).toArray(), surfaces.map(mesh => Number(mesh.visible)));
   };
   let previous: number[] | null = null;
   let pending: Generator<void> | null = null;

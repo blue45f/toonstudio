@@ -132,6 +132,29 @@ it("양손의 주 소품 중 고정한 팔만 몸에서 떼는 계산을 생략�
   }
 });
 
+it("의상의 실제 가림 범위가 바뀌고 팔이 자유로울 때만 새 보정 프레임을 기다린다", () => {
+  const model = createAuthoringPoseVrm(), metrics = measuredHands();
+  const items = [prop("pencil")], locks: string[] = [];
+  const dom = renderHook(({ visibility, pinned }: { visibility: string; pinned: boolean }) =>
+    useStudioVrmGripIntent(model, items, metrics, locks, "ni_weight_left", 1, pinned ? "both" : null, visibility),
+  { initialProps: { visibility: "[]", pinned: false } });
+  try {
+    const visible = dom.result.current;
+    expect(visible?.eligible).toEqual(items);
+    dom.rerender({ visibility: "[]", pinned: false });
+    expect(dom.result.current).toBe(visible);
+    dom.rerender({ visibility: '["cloth"]', pinned: false });
+    expect(dom.result.current).not.toBe(visible);
+    dom.rerender({ visibility: '["cloth"]', pinned: true });
+    const fixed = dom.result.current;
+    expect(fixed?.eligible).toEqual([]);
+    dom.rerender({ visibility: "[]", pinned: true });
+    expect(dom.result.current).toBe(fixed);
+  } finally {
+    dom.unmount();
+  }
+});
+
 it("손목을 잠근 컷과 PNG에만 지지를 끄고 원본·실행 취소용 설정과 수동 손가락을 보존한다", () => {
   const model = createAuthoringPoseVrm();
   const camera = createDefaultStudioVrmSceneDocument().camera;
