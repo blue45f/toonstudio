@@ -96,7 +96,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, fra
   if (stale && picker) return picker;
   const [a, b] = pair;
   if (!a?.position) return null;
-  const solo = !b;
+  const solo = pair.length === 1;
   // 버튼 순서에는 현재 시점만 필요하다. 저장할 때는 세 컷 모두 하나의 촬영 정보로 계산한다.
   const reversed = b?.position && stageActorsReversed(a.position, b.position,
     h.viewportApiRef?.current?.readView?.() ?? h.sceneBaseDocument?.camera);
