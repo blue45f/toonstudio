@@ -10,6 +10,7 @@ import {
   creatorWorkHref,
   showcaseGalleryHref,
 } from "./showcase-links";
+import { PublishingEmptyArt } from "./PublishingEmptyArt";
 import { pickSpotlightWork } from "./showcase-spotlight-model";
 import { useShowcaseResource } from "./use-showcase-resource";
 
@@ -188,9 +189,15 @@ export function ShowcaseSpotlight() {
           </button>
         </div>
       ) : spotlight.status === "ready" ? (
-        <div className="rounded-xl border border-dashed border-line bg-panel/35 p-3.5 sm:p-4" data-showcase-spotlight-state="empty">
-          <p className="text-sm font-medium text-fg">{bt("아직 조명할 작품이 없어요", "No works to spotlight yet")}</p>
-          <p className="mt-1 text-xs text-fg-2">{bt("공개된 작품이 생기면 이곳에서 소개해요.", "Public works will be introduced here when available.")}</p>
+        <div
+          className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-line bg-panel/35 p-3.5 sm:flex-row sm:items-center sm:p-4"
+          data-showcase-spotlight-state="empty"
+        >
+          <PublishingEmptyArt kind="publish" className="w-full max-w-[11rem] shrink-0 sm:w-36" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-fg [word-break:keep-all]">{bt("아직 조명할 작품이 없어요", "No works to spotlight yet")}</p>
+            <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">{bt("공개 작품이 올라오면 이곳에 소개해요.", "Public works appear here once shared.")}</p>
+          </div>
         </div>
       ) : (
         <SpotlightSkeleton />
