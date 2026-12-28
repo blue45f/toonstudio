@@ -1,5 +1,5 @@
 import { jsonStructuresEqual } from "../../contracts/studio-vrm-scene-document-normalize";
-import { heldOn, holdingHand } from "../../vrm/studio-vrm-prop-hands";
+import { heldOn, holdingHand, oppositeHand } from "../../vrm/studio-vrm-prop-hands";
 import { restoredPropSelection } from "../../vrm/studio-vrm-prop-placement";
 import { inspectAutoGripReadiness } from "../../vrm/studio-vrm-prop-rig";
 import { inspectVrmPropsDocumentForProjection, propDefById, VRM_PROPS_VERSION, type PropHandBone, type PropInstance } from "../../vrm/studio-vrm-props";
@@ -16,7 +16,14 @@ export function handHasTwoHandedItem(items: readonly PropInstance[], hand: PropH
 
 /** 고급 편집에서 따로 바꾼 손은 이후의 취소·다시 실행에서도 건드리지 않는다. */
 function replaceHeld(items: PropInstance[], from: readonly PropInstance[], snapshot: readonly PropInstance[], hands: readonly PropHandBone[]) {
-  const owned = hands.filter(hand => jsonStructuresEqual(heldOn(items, hand), heldOn(from, hand)));
+  const owned = hands.filter(hand => {
+    if (!jsonStructuresEqual(heldOn(items, hand), heldOn(from, hand))) return false;
+    // 지금 받치는 손에 물건을 넣거나, 따로 편집한 손을 복원할 물건의 보조 손으로 쓰지 않는다.
+    const needsBoth = handHasTwoHandedItem(items, hand) || heldOn(snapshot, hand).some(item => item.rig?.secondary?.enabled);
+    if (!needsBoth) return true;
+    const other = oppositeHand(hand);
+    return jsonStructuresEqual(heldOn(items, other), heldOn(from, other));
+  });
   if (!owned.length) return { items, owned };
   const applies = (item: PropInstance) => {
     const hand = holdingHand(item);

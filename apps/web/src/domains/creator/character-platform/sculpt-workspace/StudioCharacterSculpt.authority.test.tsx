@@ -317,6 +317,72 @@ describe("실제 StudioCharacterShaper의 authority 소유", () => {
     expect(observed.host?.selectedVrmPropUid).toBe(edited.uid);
   });
 
+  it.each([
+    { action: "실행 취소", held: "책", influence: 0.5 },
+    { action: "다시 실행", held: "책", influence: 0 },
+    { action: "실행 취소", held: "연필", influence: 0 },
+    { action: "다시 실행", held: "연필", influence: 0.5 },
+  ])("전체 변형 $action 중 고급 편집에서 든 $held 소품과 보조 손을 보호한다", async ({ action, held, influence }) => {
+    const book = createPropInstance("book", "book");
+    const pencil = createPropInstance("pencil", "pencil");
+    if (!book?.rig?.secondary || !pencil) throw new Error("양손으로 든 책과 오른손 연필이 필요합니다.");
+    book.rig.secondary.influence = influence;
+    const edited = held === "책" ? book : pencil;
+    const restored = held === "책" ? pencil : book;
+    const redo = action === "다시 실행";
+    const saved = redo ? [restored] : [];
+    const { authority } = await openHandEditor(saved);
+    act(() => { observed.host?.handleSaveFullLocal(); });
+    act(() => { observed.host?.setVrmPropItems(redo ? [] : [restored]); });
+    await act(async () => { expect(await observed.host?.handleLoadFullLocal("소품")).toBe(true); });
+    expect(observed.host?.vrmPropItems).toEqual(saved);
+    if (redo) act(() => { observed.binding?.undo(); });
+    expect(observed.host?.vrmPropItems).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "고급 편집 열기" }));
+    const back = await screen.findByRole("button", { name: "기본 편집으로 돌아가기" });
+    const after = [edited];
+    act(() => {
+      observed.host?.setVrmPropItems(after);
+      observed.host?.setSelectedVrmPropUid(edited.uid);
+    });
+    fireEvent.click(back);
+    await waitFor(() => expect(observed.binding?.busyReason).toBeFalsy());
+    for (const forward of [redo, !redo]) {
+      act(() => { if (forward) observed.binding?.redo(); else observed.binding?.undo(); });
+      expect(authority.getSnapshot().canRedo).toBe(!forward);
+      expect(observed.host?.vrmPropItems).toEqual(after);
+      expect(observed.host?.selectedVrmPropUid).toBe(edited.uid);
+    }
+  });
+
+  it("두 손에 따로 든 소품 중 고급 편집에서 보정한 손만 남기고 반대 손은 되돌린다", async () => {
+    const phone = createPropInstance("smartphone", "phone");
+    const pencil = createPropInstance("pencil", "pencil");
+    if (!phone || !pencil?.rig) throw new Error("스마트폰과 연필이 필요합니다.");
+    pencil.bone = "leftHand";
+    await openHandEditor([pencil, phone]);
+    act(() => { observed.host?.handleSaveFullLocal(); });
+    act(() => { observed.host?.setVrmPropItems([]); });
+    await act(async () => { expect(await observed.host?.handleLoadFullLocal("소품")).toBe(true); });
+    expect(observed.host?.vrmPropItems).toEqual([pencil, phone]);
+    fireEvent.click(screen.getByRole("button", { name: "고급 편집 열기" }));
+    const back = await screen.findByRole("button", { name: "기본 편집으로 돌아가기" });
+    const adjusted = { ...pencil, rig: { ...pencil.rig, deltaPosition: [0.003, 0, 0] as const } };
+    act(() => {
+      observed.host?.setVrmPropItems([adjusted, phone]);
+      observed.host?.setSelectedVrmPropUid(adjusted.uid);
+    });
+    fireEvent.click(back);
+    await waitFor(() => expect(observed.binding?.busyReason).toBeFalsy());
+    act(() => { observed.binding?.undo(); });
+    expect(observed.host?.vrmPropItems).toEqual([adjusted]);
+    expect(observed.host?.selectedVrmPropUid).toBe(adjusted.uid);
+    act(() => { observed.binding?.redo(); });
+    expect(observed.host?.vrmPropItems).toEqual([adjusted, phone]);
+    expect(observed.host?.selectedVrmPropUid).toBe(adjusted.uid);
+  });
+
   it.each([false, true])("고급에서도 다른 원고와 장면의 변형을 거부하고 고급 전용 상태는 그대로 연다 · 장면 복귀 %s", async stage => {
     render(<StudioCharacterShaper open onClose={() => undefined} onInsert={() => undefined} stageReturn={stage ? { check: () => null } : undefined} />);
     await waitFor(() => expect(observed.workbench?.authoring.hydrated).toBe(true));
