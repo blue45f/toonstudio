@@ -4,9 +4,10 @@
 use serde_json::{json, Value};
 
 use super::pg17_shared::{
-    clean_json_resp, kw, load_work_access_pg17, map_pg_rw_err, optional_viewer,
-    parse_bool_flag, parse_json_no_store, parse_query_i64, public_or_private_read_json,
-    require_actor_401, require_visible_work_pg17, sanitize_creator_json, with_no_store_err,
+    clean_json_resp, clean_personal_invitation_json_resp, kw, load_work_access_pg17, map_pg_rw_err,
+    optional_viewer, parse_bool_flag, parse_json_no_store, parse_query_i64,
+    public_or_private_read_json, require_actor_401, require_visible_work_pg17,
+    sanitize_creator_json, with_no_store_err,
 };
 use super::pg17_works::{merge_work_payload, opt_i32, opt_str};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -140,7 +141,7 @@ pub(super) fn dispatch_social_and_team(
         {
             let actor = require_actor_401(ctx)?;
             let out = pg_collab::list_my_invitations(pool, actor, parse_query_i64(req, "limit")).map_err(map_pg_rw_err)?;
-            Ok(Some(clean_json_resp(200, out)))
+            Ok(Some(clean_personal_invitation_json_resp(200, out)))
         }
         (Get | Head, [a, b, c, d])
             if kw(a, "api") && kw(b, "creator") && kw(c, "team") && kw(d, "works") =>

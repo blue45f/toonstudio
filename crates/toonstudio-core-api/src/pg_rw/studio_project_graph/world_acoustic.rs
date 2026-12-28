@@ -67,8 +67,10 @@ const UPDATE_WORLD_ARTIFACT_HEAD_SQL: &str =
     r#"UPDATE studio_artifact SET "headRevisionId" = $2::text, "updatedAt" = GREATEST("updatedAt", now()) WHERE id = $1::text"#;
 pub(super) const INCREMENT_ACOUSTIC_CLOCK_SQL: &str =
     r#"INSERT INTO creator_work_live_lock_clock ("workId", revision) VALUES ($1::text, 1) ON CONFLICT ("workId") DO UPDATE SET revision = creator_work_live_lock_clock.revision + 1, "updatedAt" = statement_timestamp() RETURNING revision::bigint"#;
-const COUNT_ACTIVE_ACOUSTIC_LEASES_SQL: &str =
-    r#"SELECT count(*)::bigint FROM creator_work_live_lock WHERE "workId" = $1::text AND "resourceId" LIKE $2::text AND "expiresAt" > statement_timestamp()"#;
+const SELECT_EXISTING_ACOUSTIC_LEASE_SQL: &str =
+    r#"SELECT "leaseId"::text FROM creator_work_live_lock WHERE "workId" = $1::text AND "resourceId" = $2::text AND "expiresAt" > statement_timestamp() LIMIT 1"#;
+const COUNT_OTHER_ACTIVE_ACOUSTIC_LEASES_SQL: &str =
+    r#"SELECT count(*)::bigint FROM creator_work_live_lock WHERE "workId" = $1::text AND "resourceId" LIKE $2::text AND "expiresAt" > statement_timestamp() AND "resourceId" <> $3::text"#;
 const INSERT_ACOUSTIC_LEASE_SQL: &str =
     r#"INSERT INTO creator_work_live_lock ("workId", "resourceId", "leaseId", "acquisitionId", "ownerConnectionId", "ownerName", revision, "expiresAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::bigint, statement_timestamp() + ($8::bigint::double precision * interval '1 millisecond'))"#;
 const DELETE_ACOUSTIC_LEASE_SQL: &str =
@@ -115,6 +117,7 @@ pub struct OpenAcousticSessionInput {
     pub expected_world_content_hash: String,
     pub zone_id: String,
     pub expected_door_epoch: String,
+    pub expected_session_epoch: Option<String>,
     pub session_epoch: String,
     pub resource_id: String,
     pub receipt_key_hash: String,
@@ -326,6 +329,10 @@ pub fn open_acoustic_session(
     let expected_world_hash = require_sha256_hex(&input.expected_world_content_hash)?;
     let zone_id = require_id(&input.zone_id, MAX_IDENTIFIER_CHARS)?;
     let expected_door_epoch = require_id(&input.expected_door_epoch, MAX_IDENTIFIER_CHARS)?;
+    let exp_session_epoch = match input.expected_session_epoch.as_deref() {
+        Some(ep) => Some(require_uuid_any(ep)?),
+        None => None,
+    };
     let aid = world_artifact_id_for(&wid);
     let epoch = require_uuid_any(&input.session_epoch)?;
     let resource_id = require_bounded_text(&input.resource_id, 1, 240)?;
@@ -400,8 +407,20 @@ pub fn open_acoustic_session(
                     replayed: true,
                 });
             }
+            let existing_epoch: Option<String> = tx
+                .query_opt(SELECT_EXISTING_ACOUSTIC_LEASE_SQL, &[&wid, &resource_id])
+                .await
+                .map_err(map_graph_pg_error)?
+                .map(|r| r.try_get(0).map_err(decode_err))
+                .transpose()?;
+            if existing_epoch != exp_session_epoch {
+                return Err(conflict(
+                    "studio_acoustic_stale",
+                    "음향 세션 상태가 이미 바뀌었어요.",
+                ));
+            }
             let session_like = format!("{STUDIO_ACOUSTIC_RESOURCE_PREFIX}session:%");
-            let count: i64 = tx.query_opt(COUNT_ACTIVE_ACOUSTIC_LEASES_SQL, &[&wid, &session_like]).await.map_err(map_graph_pg_error)?
+            let count: i64 = tx.query_opt(COUNT_OTHER_ACTIVE_ACOUSTIC_LEASES_SQL, &[&wid, &session_like, &resource_id]).await.map_err(map_graph_pg_error)?
                 .ok_or_else(|| conflict("studio_invariant_violation", "세션 수를 확인하지 못했어요."))?
                 .try_get(0).map_err(decode_err)?;
             if count >= STUDIO_ACOUSTIC_MAX_SESSIONS {
@@ -489,7 +508,8 @@ mod tests {
             (INSERT_WORLD_RECEIPT_SQL, 6),
             (UPDATE_WORLD_ARTIFACT_HEAD_SQL, 2),
             (INCREMENT_ACOUSTIC_CLOCK_SQL, 1),
-            (COUNT_ACTIVE_ACOUSTIC_LEASES_SQL, 2),
+            (SELECT_EXISTING_ACOUSTIC_LEASE_SQL, 2),
+            (COUNT_OTHER_ACTIVE_ACOUSTIC_LEASES_SQL, 3),
             (INSERT_ACOUSTIC_LEASE_SQL, 8),
             (DELETE_ACOUSTIC_LEASE_SQL, 2),
             (INVALIDATE_ZONE_LEASES_SQL, 4),

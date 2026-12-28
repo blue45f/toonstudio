@@ -35,15 +35,19 @@ pub const ADVISORY_LOCK_DELIVERY_OP_SQL: &str =
 const SELECT_WORK_MEMBER_RO_SQL: &str =
     r#"SELECT w."userId"::text, m.role::text, m.status::text, u.status::text, u.name::text, u."sessionVersion"::integer FROM creator_work w JOIN "user" u ON u.id = $2::text LEFT JOIN creator_work_collaborator m ON m."workId" = w.id AND m."userId" = $2::text WHERE w.id = $1::text AND w."deletedAt" IS NULL AND u."deletedAt" IS NULL AND u."mergedIntoUserId" IS NULL LIMIT 1"#;
 const LIST_DELIVERIES_RO_SQL: &str =
-    r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_delivery d WHERE d."workId" = $1::text AND ($2::boolean OR d."recipientUserId" = $3::text) AND ($4::boolean OR NOT (d.profile ? 'includeEditableSource')) ORDER BY d."createdAt" DESC, d.id ASC LIMIT 100"#;
+    r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), COALESCE(NULLIF(btrim(ru.name::text), ''), d."recipientUserId"::text) FROM studio_review_delivery d LEFT JOIN "user" ru ON ru.id = d."recipientUserId" WHERE d."workId" = $1::text AND ($2::boolean OR d."recipientUserId" = $3::text) AND ($4::boolean OR NOT (d.profile ? 'includeEditableSource')) ORDER BY d."createdAt" DESC, d.id ASC LIMIT 100"#;
 const GET_DELIVERY_RO_SQL: &str =
-    r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_delivery d WHERE d.id = $1::text AND d."workId" = $2::text LIMIT 1"#;
+    r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), COALESCE(NULLIF(btrim(ru.name::text), ''), d."recipientUserId"::text) FROM studio_review_delivery d LEFT JOIN "user" ru ON ru.id = d."recipientUserId" WHERE d.id = $1::text AND d."workId" = $2::text LIMIT 1"#;
+const GET_DELIVERY_FOR_ACCESS_INTERNAL_RO_SQL: &str =
+    r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), d."recipientBindingHash"::text FROM studio_review_delivery d WHERE d.id = $1::text AND d."workId" = $2::text LIMIT 1"#;
 const LIST_DELIVERY_EVENTS_RO_SQL: &str =
     r#"SELECT e."deliveryId"::text, e.sequence::bigint, e."actorUserId"::text, e.action::text, e.response, to_char((e."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_delivery_event e JOIN studio_review_delivery d ON d.id = e."deliveryId" WHERE e."deliveryId" = $1::text AND d."workId" = $2::text ORDER BY e.sequence ASC LIMIT 200"#;
 
 // 쓰기 트랜잭션 내부 SQL.
 const CHECK_EXISTING_DELIVERY_BY_OP_SQL: &str =
     r#"SELECT id::text, "workId"::text, "requestHash"::text FROM studio_review_delivery WHERE "createdBy" = $1::text AND "operationId" = $2::text FOR SHARE"#;
+const CHECK_EXISTING_DELIVERY_BY_OP_RO_SQL: &str =
+    r#"SELECT id::text, "workId"::text, "requestHash"::text FROM studio_review_delivery WHERE "createdBy" = $1::text AND "operationId" = $2::text LIMIT 1"#;
 const CHECK_EXISTING_EVENT_BY_OP_SQL: &str =
     r#"SELECT "deliveryId"::text, "requestHash"::text, response FROM studio_review_delivery_event WHERE "actorUserId" = $1::text AND "operationId" = $2::text LIMIT 1"#;
 const LOCK_DELIVERY_FOR_UPDATE_SQL: &str =
@@ -77,6 +81,8 @@ pub struct ReviewDeliveryPublicRecord {
     pub review_id: String,
     pub created_by: String,
     pub recipient_user_id: String,
+    #[serde(default)]
+    pub recipient_display_name: Option<String>,
     pub source: Value,
     pub source_digest: String,
     pub profile: Value,
@@ -146,6 +152,14 @@ pub struct DeliveryActionResult {
     pub replayed: bool,
 }
 
+/// 다운로드 권한 검증 결과 (`recipientBindingHash`는 내부 비교 후 폐기한다).
+pub struct DeliveryDownloadAccess {
+    pub record: ReviewDeliveryPublicRecord,
+    pub is_manager: bool,
+    pub current_recipient: bool,
+    pub recipient_can_receive_source: bool,
+}
+
 fn delivery_from_row(row: &Row) -> Result<ReviewDeliveryPublicRecord, PgRwError> {
     Ok(ReviewDeliveryPublicRecord {
         id: row.try_get(0).map_err(decode_err)?,
@@ -153,6 +167,7 @@ fn delivery_from_row(row: &Row) -> Result<ReviewDeliveryPublicRecord, PgRwError>
         review_id: row.try_get(2).map_err(decode_err)?,
         created_by: row.try_get(3).map_err(decode_err)?,
         recipient_user_id: row.try_get(4).map_err(decode_err)?,
+        recipient_display_name: None,
         source: row.try_get(5).map_err(decode_err)?,
         source_digest: row.try_get(6).map_err(decode_err)?,
         profile: row.try_get(7).map_err(decode_err)?,
@@ -200,32 +215,42 @@ async fn lock_operation_tx(
     Ok(())
 }
 
-async fn replay_event_tx(
-    tx: &Transaction<'_>,
-    actor_id: &str,
-    delivery_id: &str,
-    operation_id: &str,
-    request_hash: &str,
-) -> Result<Option<DeliveryActionResult>, PgRwError> {
-    let Some(row) = tx
-        .query_opt(CHECK_EXISTING_EVENT_BY_OP_SQL, &[&actor_id, &operation_id])
-        .await
-        .map_err(map_graph_pg_error)?
-    else {
-        return Ok(None);
-    };
-    let stored_id: String = row.try_get(0).map_err(decode_err)?;
-    let stored_hash: String = row.try_get(1).map_err(decode_err)?;
+fn check_replay_fields(stored_id: &str, stored_hash: &str, delivery_id: &str, request_hash: &str, resp: &Value) -> Result<DeliveryActionResult, PgRwError> {
     if stored_id != delivery_id || stored_hash != request_hash {
-        return Err(conflict(
-            "studio_review_delivery_operation_conflict",
-            "같은 요청 ID가 다른 납품 작업에 이미 쓰였어요.",
-        ));
+        return Err(conflict("studio_review_delivery_operation_conflict", "같은 요청 ID가 다른 납품 작업에 이미 쓰였어요."));
     }
-    let resp: Value = row.try_get(2).map_err(decode_err)?;
     let state = resp.get("state").and_then(Value::as_str).unwrap_or_default().to_string();
     let version = resp.get("version").and_then(Value::as_i64).and_then(|v| i32::try_from(v).ok()).unwrap_or(0);
-    Ok(Some(DeliveryActionResult { state, version, replayed: true }))
+    Ok(DeliveryActionResult { state, version, replayed: true })
+}
+
+fn decode_replay_row(row: &Row, delivery_id: &str, request_hash: &str) -> Result<DeliveryActionResult, PgRwError> {
+    let stored_id: String = row.try_get(0).map_err(decode_err)?;
+    let stored_hash: String = row.try_get(1).map_err(decode_err)?;
+    let resp: Value = row.try_get(2).map_err(decode_err)?;
+    check_replay_fields(&stored_id, &stored_hash, delivery_id, request_hash, &resp)
+}
+
+async fn replay_event_tx(tx: &Transaction<'_>, actor_id: &str, delivery_id: &str, operation_id: &str, request_hash: &str) -> Result<Option<DeliveryActionResult>, PgRwError> {
+    let Some(row) = tx.query_opt(CHECK_EXISTING_EVENT_BY_OP_SQL, &[&actor_id, &operation_id]).await.map_err(map_graph_pg_error)? else {
+        return Ok(None);
+    };
+    decode_replay_row(&row, delivery_id, request_hash).map(Some)
+}
+
+pub fn find_delivery_event_replay_ro(pool: &PgRwPool, actor_id: &str, delivery_id: &str, operation_id: &str, request_hash: &str) -> Result<Option<DeliveryActionResult>, PgRwError> {
+    let actor = require_user_401(actor_id)?;
+    let did = require_uuid_v1_to_5(delivery_id)?;
+    let op_id = require_id(operation_id, MAX_IDENTIFIER_CHARS)?;
+    let req_hash = require_sha256_hex(request_hash)?;
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let Some(row) = client.query_opt(CHECK_EXISTING_EVENT_BY_OP_SQL, &[&actor, &op_id]).await.map_err(map_graph_pg_error)? else {
+                return Ok(None);
+            };
+            decode_replay_row(&row, &did, &req_hash).map(Some)
+        })
+    })
 }
 
 async fn check_manager_ro(client: &PgRwClient<'_>, actor_id: &str, work_id: &str) -> Result<bool, PgRwError> {
@@ -242,6 +267,28 @@ async fn check_manager_ro(client: &PgRwClient<'_>, actor_id: &str, work_id: &str
         return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
     }
     Ok(resolve_collaboration_access(actor_id, &owner, role.as_deref(), status.as_deref()).manage_members)
+}
+
+fn delivery_with_recipient_from_row(row: &Row) -> Result<ReviewDeliveryPublicRecord, PgRwError> {
+    let mut rec = delivery_from_row(row)?;
+    rec.recipient_display_name = Some(row.try_get(22).map_err(decode_err)?);
+    Ok(rec)
+}
+fn check_existing_delivery_op(prev_wid: &str, prev_hash: &str, work_id: &str, req_hash: &str) -> Result<(), PgRwError> {
+    if prev_wid != work_id || prev_hash != req_hash {
+        return Err(conflict("studio_review_delivery_operation_conflict", "같은 요청 ID가 다른 내용으로 이미 처리됐어요."));
+    }
+    Ok(())
+}
+pub fn find_delivery_by_op_ro(pool: &PgRwPool, actor_id: &str, work_id: &str, operation_id: &str, request_hash: &str) -> Result<Option<ReviewDeliveryPublicRecord>, PgRwError> {
+    let (actor, wid, op_id, req_hash) = (require_user_401(actor_id)?, require_id(work_id, MAX_IDENTIFIER_CHARS)?, require_id(operation_id, MAX_IDENTIFIER_CHARS)?, require_sha256_hex(request_hash)?);
+    pool.with_query_client(move |client| Box::pin(async move {
+        let Some(prev) = client.query_opt(CHECK_EXISTING_DELIVERY_BY_OP_RO_SQL, &[&actor, &op_id]).await.map_err(map_graph_pg_error)? else { return Ok(None); };
+        let (prev_id, prev_wid, prev_hash): (String, String, String) = (prev.try_get(0).map_err(decode_err)?, prev.try_get(1).map_err(decode_err)?, prev.try_get(2).map_err(decode_err)?);
+        check_existing_delivery_op(&prev_wid, &prev_hash, &wid, &req_hash)?;
+        let row = client.query_opt(GET_DELIVERY_RO_SQL, &[&prev_id, &prev_wid]).await.map_err(map_graph_pg_error)?.ok_or_else(|| PgRwError::NotFound(NOT_FOUND_MSG.to_string()))?;
+        delivery_with_recipient_from_row(&row).map(Some)
+    }))
 }
 
 pub fn list_deliveries(
@@ -262,7 +309,7 @@ pub fn list_deliveries(
             if !manager && rows.is_empty() {
                 return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
             }
-            rows.iter().map(delivery_from_row).collect()
+            rows.iter().map(delivery_with_recipient_from_row).collect()
         })
     })
 }
@@ -284,11 +331,61 @@ pub fn get_delivery(
                 .await
                 .map_err(map_graph_pg_error)?
                 .ok_or_else(|| PgRwError::NotFound(NOT_FOUND_MSG.to_string()))?;
-            let record = delivery_from_row(&row)?;
+            let record = delivery_with_recipient_from_row(&row)?;
             if !manager && record.recipient_user_id != actor {
                 return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
             }
             Ok(record)
+        })
+    })
+}
+
+pub fn get_delivery_for_download_ro(
+    pool: &PgRwPool,
+    actor_id: &str,
+    work_id: &str,
+    delivery_id: &str,
+) -> Result<DeliveryDownloadAccess, PgRwError> {
+    let actor = require_user_401(actor_id)?;
+    let wid = require_id(work_id, MAX_IDENTIFIER_CHARS)?;
+    let did = require_uuid_v1_to_5(delivery_id)?;
+    pool.with_query_client(move |client| {
+        Box::pin(async move {
+            let is_manager = check_manager_ro(&client, &actor, &wid).await?;
+            let row = client
+                .query_opt(GET_DELIVERY_FOR_ACCESS_INTERNAL_RO_SQL, &[&did, &wid])
+                .await
+                .map_err(map_graph_pg_error)?
+                .ok_or_else(|| PgRwError::NotFound(NOT_FOUND_MSG.to_string()))?;
+            let record = delivery_from_row(&row)?;
+            let stored_hash: String = row.try_get(22).map_err(decode_err)?;
+            let is_recipient = actor == record.recipient_user_id;
+            let binding = if is_recipient || record.profile.get("includeEditableSource").is_some() {
+                super::capture_preview_objects::compute_recipient_binding_on_client(
+                    &client,
+                    &wid,
+                    &record.recipient_user_id,
+                )
+                .await?
+            } else {
+                None
+            };
+            let current_recipient = is_recipient
+                && binding
+                    .as_ref()
+                    .is_some_and(|b| b.digest == stored_hash);
+            let recipient_can_receive_source = binding
+                .as_ref()
+                .is_some_and(|b| b.can_receive_source && b.digest == stored_hash);
+            if !is_manager && !current_recipient {
+                return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
+            }
+            Ok(DeliveryDownloadAccess {
+                record,
+                is_manager,
+                current_recipient,
+                recipient_can_receive_source,
+            })
         })
     })
 }
@@ -390,12 +487,10 @@ pub fn prepare_delivery(
                 let prev_id: String = prev.try_get(0).map_err(decode_err)?;
                 let prev_wid: String = prev.try_get(1).map_err(decode_err)?;
                 let prev_hash: String = prev.try_get(2).map_err(decode_err)?;
-                if prev_wid != wid || prev_hash != req_hash {
-                    return Err(conflict("studio_review_delivery_operation_conflict", "같은 요청 ID가 다른 내용으로 이미 처리됐어요."));
-                }
+                check_existing_delivery_op(&prev_wid, &prev_hash, &wid, &req_hash)?;
                 let row = tx.query_opt(GET_DELIVERY_RO_SQL, &[&prev_id, &prev_wid]).await.map_err(map_graph_pg_error)?
                     .ok_or_else(|| PgRwError::NotFound(NOT_FOUND_MSG.to_string()))?;
-                return Ok((delivery_from_row(&row)?, true));
+                return Ok((delivery_with_recipient_from_row(&row)?, true));
             }
             let recipient_active = users.iter().any(|u| {
                 u.try_get::<_, String>(0).ok().as_deref() == Some(recipient.as_str())
@@ -632,6 +727,9 @@ mod tests {
             (SELECT_WORK_MEMBER_RO_SQL, 2),
             (LIST_DELIVERIES_RO_SQL, 4),
             (GET_DELIVERY_RO_SQL, 2),
+            (GET_DELIVERY_FOR_ACCESS_INTERNAL_RO_SQL, 2),
+            (CHECK_EXISTING_DELIVERY_BY_OP_RO_SQL, 2),
+            (CHECK_EXISTING_EVENT_BY_OP_SQL, 2),
             (LIST_DELIVERY_EVENTS_RO_SQL, 2),
         ] {
             assert_no_runtime_ddl(sql);
@@ -661,5 +759,34 @@ mod tests {
             assert_naive_utc_join_safe(sql);
             assert_sequential_placeholders(sql, n);
         }
+    }
+
+    #[test]
+    fn check_replay_fields_accepts_matching_event_and_rejects_conflicts() {
+        let did = "12345678-1234-4234-8234-1234567890ab";
+        let other_did = "87654321-1234-4234-8234-1234567890ab";
+        let hash = "a".repeat(64);
+        let other_hash = "b".repeat(64);
+        let resp = json!({ "state": "delivered", "version": 2 });
+
+        let ok = check_replay_fields(did, &hash, did, &hash, &resp).unwrap();
+        assert_eq!(ok.state, "delivered");
+        assert_eq!(ok.version, 2);
+        assert!(ok.replayed);
+
+        let hash_err = check_replay_fields(did, &other_hash, did, &hash, &resp).unwrap_err();
+        assert!(matches!(
+            hash_err,
+            PgRwError::Conflict { code: Some(ref c), .. } if c == "studio_review_delivery_operation_conflict"
+        ));
+
+        let id_err = check_replay_fields(other_did, &hash, did, &hash, &resp).unwrap_err();
+        assert!(matches!(
+            id_err,
+            PgRwError::Conflict { code: Some(ref c), .. } if c == "studio_review_delivery_operation_conflict"
+        ));
+        assert!(check_existing_delivery_op("w1", &hash, "w1", &hash).is_ok());
+        assert!(matches!(check_existing_delivery_op("w1", &other_hash, "w1", &hash), Err(PgRwError::Conflict { code: Some(ref c), .. }) if c == "studio_review_delivery_operation_conflict"));
+        assert!(matches!(check_existing_delivery_op("w2", &hash, "w1", &hash), Err(PgRwError::Conflict { code: Some(ref c), .. }) if c == "studio_review_delivery_operation_conflict"));
     }
 }

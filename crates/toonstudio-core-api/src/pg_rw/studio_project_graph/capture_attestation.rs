@@ -381,7 +381,7 @@ fn pinned_invalid_source() -> PgRwError {
     )
 }
 
-fn validate_pin_input(pin: &CaptureSubjectPin) -> Result<CaptureSubjectPin, PgRwError> {
+pub(crate) fn validate_pin_input(pin: &CaptureSubjectPin) -> Result<CaptureSubjectPin, PgRwError> {
     if pin.schema_version != 1 {
         return Err(comparison_unavailable());
     }
@@ -396,7 +396,7 @@ fn validate_pin_input(pin: &CaptureSubjectPin) -> Result<CaptureSubjectPin, PgRw
     })
 }
 
-async fn check_artifact_view_on_client(
+pub(crate) async fn check_artifact_view_on_client(
     client: &PgRwClient<'_>,
     actor: &str,
     pin: &CaptureSubjectPin,

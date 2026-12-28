@@ -1,4 +1,4 @@
-import { io } from "socket.io-client";
+import { createNativeStudioLiveSocket } from "./studio-live-native-socket";
 
 import {
   resolveStudioCloudflareRealtimeOrigin,
@@ -141,16 +141,11 @@ export function createSocketAtEndpoint(
   endpoint: string,
   auth: { sessionToken: string },
 ): StudioLiveSocketLike {
-  return io(
-    endpoint,
-    {
-      path: SOCKET_PATH,
-      transports: ["websocket"],
-      autoConnect: false,
-      ...STUDIO_LIVE_SOCKET_RETRY_POLICY,
-      auth,
-    }
-  ) as unknown as StudioLiveSocketLike;
+  return createNativeStudioLiveSocket(endpoint, {
+    path: SOCKET_PATH,
+    ...STUDIO_LIVE_SOCKET_RETRY_POLICY,
+    auth,
+  });
 }
 
 export function defaultCreateSocket(auth: { sessionToken: string }): StudioLiveSocketLike {
