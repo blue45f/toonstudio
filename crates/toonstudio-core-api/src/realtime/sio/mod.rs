@@ -14,6 +14,8 @@ pub mod pg17_crdt_guards;
 pub mod pg17_crdt_raster_guards;
 mod pg17_crdt_raster_schema;
 mod pg17_crdt_reader_caps;
+pub mod pg17_crdt_root_schema;
+pub mod pg17_crdt_shared3d_guards;
 pub mod pg17_crdt_store;
 mod pg_pubsub_bridge;
 pub mod project_space;

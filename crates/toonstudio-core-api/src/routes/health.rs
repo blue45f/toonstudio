@@ -413,12 +413,13 @@ fn capabilities_with_env(
     // `catalog`(파일+pg_read 조회)·`studio-music`(외부 Redis 과금 가드+pg_read 세션)은
     // PG17 직접 R/W나 무DB가 아니며, 다음 CRDT 패리티 항목이 남아 있으므로 `partial_pg17`은 true를 유지한다
     // (`TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME` 은 아래 항목을 모두 닫은 뒤에만 해제한다):
-    // 1) 전체 루트 스키마·공유 3D 스테이지·BG3D 번들/레거시 안료/에셋/R8 그레인·DB 조회 기반 admission 미연결 (`Pg17CrdtPersistenceStore`)
+    // 1) PG17 DB 조회 기반 CRDT admission 미연결(`bg3d` 봉인 참조·`legacy-pigment-archive` 기준선·`creator_works.doc` 프로젝션·work-asset/R8 실존 확인)
     // 2) 래스터 체크포인트 horizon 검사·컴팩션 작업 코디네이터 미연결 (`pg_rw::studio_live::crdt_store` SQL만 존재)
     // 3) scoped-write 효과 admission 미구현 (`supports_scoped_write() == false`, `has_write_context` 거절)
     // 4) 순수 Rust 코덱이 Yjs v1만 지원 (`yjs_protocol_v1`; Yjs v2 코덱/와이어 미구현)
     // 완료된 연결: 다중 인스턴스 pub/sub(`StudioLivePgPubSub`), `required_reader_capabilities` 강제(#4349),
-    // `creator_work_crdt_node_load` 클러스터 부하 하트비트(#4356), 래스터 루트 단조성·스키마·actor/Lamport admission(#4358).
+    // `creator_work_crdt_node_load` 하트비트(#4356), 래스터 단조성·스키마·actor/Lamport(#4358),
+    // 전체 루트 스키마·삭제 대상 실존·공유 3D·BG3D 형상·R8 그레인/워크 에셋 불변성(`Pg17CrdtPersistenceStore`).
     let partial_pg17 = is_partial_pg17(config);
     let partial_strangler = (!REMAINING_NEST_MODULES.is_empty() && !legacy_up) || partial_pg17;
     let wave_bc_state = if partial_pg17 {

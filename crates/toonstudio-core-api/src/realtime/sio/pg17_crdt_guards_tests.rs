@@ -17,6 +17,9 @@ use crate::realtime::sio::pg17_crdt_guards::{
     STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_PUBLIC_DRAFT_PROJECTION_CAPABILITY,
     STUDIO_RASTER_CHECKPOINTS_ROOT, STUDIO_READER_CAPABILITIES,
 };
+use crate::realtime::sio::pg17_crdt_root_schema::test_builders::{
+    valid_all_authoring_caps_update, valid_stroke_client_block,
+};
 use crate::realtime::sio::pg17_crdt_store::{
     build_sync_payload, validate_and_merge_hydration, validate_candidate_against_hydration,
 };
@@ -163,16 +166,19 @@ fn rejects_yjs_v2_headers_fail_closed() {
 fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() {
     let target = r#"["stroke","s-1"]"#;
     let base_snap = enc(
-        vec![ClientStructBlock {
-            client: 10,
-            structs: vec![root_map_item(
-                10,
-                0,
-                STUDIO_DELETION_OPS_ROOT,
-                VALID_UUID,
-                any_str(target),
-            )],
-        }],
+        vec![
+            valid_stroke_client_block(1, "s-1"),
+            ClientStructBlock {
+                client: 10,
+                structs: vec![root_map_item(
+                    10,
+                    0,
+                    STUDIO_DELETION_OPS_ROOT,
+                    VALID_UUID,
+                    any_str(target),
+                )],
+            },
+        ],
         vec![],
     );
     let hydration = hydration_with_snap(base_snap.clone(), vec![]);
@@ -471,8 +477,8 @@ fn extracts_and_enforces_reader_capabilities_on_sync_and_apply() {
                 10,
                 0,
                 STUDIO_BG3D_BUNDLE_REVISIONS_ROOT,
-                "rev-2",
-                any_str(r#"{"version":2}"#),
+                r#"["page-1","bundle-1","rev-2"]"#,
+                any_str(r#"{"bundleId":"bundle-1","manifestHash":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","pageId":"page-1","parentRevisionId":null,"renderRevisionId":"rev-2","version":2}"#),
             )],
         }],
         vec![],
@@ -534,33 +540,8 @@ fn extracts_and_enforces_reader_capabilities_on_sync_and_apply() {
         ]
     );
 
-    // 3. Authoring reader 전체(CRDT 관측 가능 항목) + 미해결 인과(key == None) 항목
-    let authoring_update = enc(
-        vec![ClientStructBlock {
-            client: 10,
-            structs: vec![
-                root_map_item(10, 0, "scene-element:e1", "prop:proceduralSvg", any_str("x")),
-                root_map_item(10, 1, "studio-page:p1", "prop:canvasW", ItemContent::Any(vec![Lib0Any::Int { negative: false, magnitude: 800 }])),
-                root_map_item(10, 2, "scene-element:e1", "prop:wrapInBox", ItemContent::Any(vec![Lib0Any::Bool(true)])),
-                root_map_item(10, 3, "layer-group:g1", "prop:compositePath", any_str("a/b")),
-                root_map_item(10, 4, "scene-element:e1", "prop:paintOrder", any_str("stroke")),
-                root_map_item(10, 5, "scene-element:e1", "prop:dynamicText", ItemContent::Any(vec![Lib0Any::Bool(true)])),
-                root_map_item(10, 6, "studio-page:p1", "prop:printFrames", any_str("x")),
-                root_map_item(10, 7, "studio-page:p1", "prop:grade", any_str("x")),
-                overwrite_item(
-                    10,
-                    8,
-                    YjsId { client: 99, clock: 5 },
-                    ItemContent::Any(vec![Lib0Any::Object(vec![(
-                        "legacyPigmentArchive".into(),
-                        Lib0Any::Bool(true),
-                    )])]),
-                ),
-                overwrite_item(10, 9, YjsId { client: 99, clock: 6 }, any_str("evenodd")),
-            ],
-        }],
-        vec![],
-    );
+    // 3. Authoring reader 전체(스키마 정합 CRDT 문서) + 미해결 인과(key == None) 항목
+    let authoring_update = valid_all_authoring_caps_update();
     let expected_authoring = vec![
         STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY.to_owned(),
         STUDIO_PROCEDURAL_SVG_CAPABILITY.to_owned(),
@@ -589,6 +570,31 @@ fn extracts_and_enforces_reader_capabilities_on_sync_and_apply() {
     )
     .expect("candidate with all caps");
     assert_eq!(ok.required_reader_capabilities, expected_authoring);
+    let unresolved_caps = enc(
+        vec![ClientStructBlock {
+            client: 10,
+            structs: vec![
+                overwrite_item(
+                    10,
+                    0,
+                    YjsId { client: 99, clock: 5 },
+                    ItemContent::Any(vec![Lib0Any::Object(vec![(
+                        "legacyPigmentArchive".into(),
+                        Lib0Any::Bool(true),
+                    )])]),
+                ),
+                overwrite_item(10, 1, YjsId { client: 99, clock: 6 }, any_str("evenodd")),
+            ],
+        }],
+        vec![],
+    );
+    assert_eq!(
+        extract_required_reader_capabilities(&decode_yjs_v1_strict(&unresolved_caps).unwrap()),
+        vec![
+            STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY.to_owned(),
+            STUDIO_CRDT_STROKE_FILL_RULE_CAPABILITY.to_owned(),
+        ]
+    );
 
     // 4. 일반 숫자 7은 payloadVersion 키 없이는 legacy-pigment를 요구하지 않는다.
     let plain_seven = enc(

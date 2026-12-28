@@ -24,6 +24,13 @@ use crate::realtime::sio::pg17_crdt_raster_guards::{
     assert_raster_appended_event_admission, check_raster_root_monotonicity,
     update_mentions_raster_root, validate_raster_root_state, RasterGuardError,
 };
+use crate::realtime::sio::pg17_crdt_root_schema::{
+    check_work_asset_identity_preservation, has_valid_studio_crdt_root_schema,
+};
+use crate::realtime::sio::pg17_crdt_shared3d_guards::{
+    check_shared3d_bg3d_r8_transition, update_mentions_shared3d_bg3d_r8,
+    validate_shared3d_bg3d_r8_state,
+};
 use crate::realtime::sio::room_types::{has_control_char, is_valid_rfc_uuid, MAX_WORK_ID_LEN};
 use crate::realtime::yjs_protocol_v1;
 
@@ -77,6 +84,7 @@ pub(crate) fn validate_and_merge_hydration(
     let mut prev_seq = 0i64;
     let mut deletion_root_seen = false;
     let mut raster_root_seen = false;
+    let mut shared3d_bg3d_r8_seen = false;
     let mut rolling_state: Option<(Vec<u8>, yjs_protocol_v1::YjsUpdate)> = None;
     if let Some(snap) = hydration.snapshot.as_ref() {
         if snap.compacted_sequence < 0
@@ -87,6 +95,9 @@ pub(crate) fn validate_and_merge_hydration(
         }
         let parsed_snap =
             decode_yjs_v1_strict(&snap.snapshot).map_err(|_| CrdtStoreError::StorageCorruption)?;
+        if !has_valid_studio_crdt_root_schema(&parsed_snap) {
+            return Err(CrdtStoreError::StorageCorruption);
+        }
         if update_mentions_deletion_root(&parsed_snap) {
             validate_deletion_root_state(&parsed_snap)
                 .map_err(|_| CrdtStoreError::StorageCorruption)?;
@@ -97,7 +108,12 @@ pub(crate) fn validate_and_merge_hydration(
                 .map_err(|_| CrdtStoreError::StorageCorruption)?;
             raster_root_seen = true;
         }
-        if deletion_root_seen || raster_root_seen {
+        if update_mentions_shared3d_bg3d_r8(&parsed_snap) {
+            validate_shared3d_bg3d_r8_state(&parsed_snap)
+                .map_err(|_| CrdtStoreError::StorageCorruption)?;
+            shared3d_bg3d_r8_seen = true;
+        }
+        if deletion_root_seen || raster_root_seen || shared3d_bg3d_r8_seen {
             rolling_state = Some((snap.snapshot.clone(), parsed_snap));
         }
         prev_seq = snap.compacted_sequence;
@@ -115,7 +131,14 @@ pub(crate) fn validate_and_merge_hydration(
             decode_yjs_v1_strict(&upd.payload).map_err(|_| CrdtStoreError::StorageCorruption)?;
         let touches_deletion = update_mentions_deletion_root(&parsed_upd);
         let touches_raster = update_mentions_raster_root(&parsed_upd);
-        if deletion_root_seen || touches_deletion || raster_root_seen || touches_raster {
+        let touches_shared3d_bg3d_r8 = update_mentions_shared3d_bg3d_r8(&parsed_upd);
+        if deletion_root_seen
+            || touches_deletion
+            || raster_root_seen
+            || touches_raster
+            || shared3d_bg3d_r8_seen
+            || touches_shared3d_bg3d_r8
+        {
             let (prev_bytes, prev_parsed) = if let Some(state) = rolling_state.take() {
                 state
             } else if slices.is_empty() {
@@ -148,6 +171,11 @@ pub(crate) fn validate_and_merge_hydration(
                     .map_err(|_| CrdtStoreError::StorageCorruption)?;
                 raster_root_seen = true;
             }
+            if shared3d_bg3d_r8_seen || touches_shared3d_bg3d_r8 {
+                check_shared3d_bg3d_r8_transition(&prev_parsed, &next_parsed)
+                    .map_err(|_| CrdtStoreError::StorageCorruption)?;
+                shared3d_bg3d_r8_seen = true;
+            }
             rolling_state = Some((next_bytes, next_parsed));
         }
         prev_seq = upd.sequence;
@@ -168,7 +196,9 @@ pub(crate) fn validate_and_merge_hydration(
         let parsed = decode_yjs_v1_strict(&merged).map_err(|_| CrdtStoreError::StorageCorruption)?;
         (merged, parsed)
     };
-    if merged_state.len() > STUDIO_CRDT_SNAPSHOT_MAX_BYTES {
+    if merged_state.len() > STUDIO_CRDT_SNAPSHOT_MAX_BYTES
+        || !has_valid_studio_crdt_root_schema(&merged_update)
+    {
         return Err(CrdtStoreError::StorageCorruption);
     }
     let server_state_vector = yjs_protocol_v1::encode_state_vector_from_update(&merged_state)
@@ -247,6 +277,9 @@ pub(crate) fn validate_candidate_against_hydration(
     }
     let merged_update =
         decode_yjs_v1_strict(&merged_state).map_err(|_| CrdtStoreError::InvalidPayload)?;
+    if !has_valid_studio_crdt_root_schema(&merged_update) {
+        return Err(CrdtStoreError::InvalidPayload);
+    }
     check_deletion_root_monotonicity(&before_update, &candidate_update, &merged_update)
         .map_err(|_| CrdtStoreError::InvalidPayload)?;
     check_no_client_raster_checkpoint_write(&before_update, &candidate_update, &merged_update)
@@ -260,6 +293,15 @@ pub(crate) fn validate_candidate_against_hydration(
                 .map_err(map_raster_guard_error)?;
         assert_raster_appended_event_admission(&transition, actor_user_id)
             .map_err(map_raster_guard_error)?;
+    }
+    check_work_asset_identity_preservation(&before_update, &merged_update)
+        .map_err(|_| CrdtStoreError::InvalidPayload)?;
+    if update_mentions_shared3d_bg3d_r8(&before_update)
+        || update_mentions_shared3d_bg3d_r8(&candidate_update)
+        || update_mentions_shared3d_bg3d_r8(&merged_update)
+    {
+        check_shared3d_bg3d_r8_transition(&before_update, &merged_update)
+            .map_err(|_| CrdtStoreError::InvalidPayload)?;
     }
     let required_reader_capabilities = extract_required_reader_capabilities(&merged_update);
     enforce_reader_capabilities(&required_reader_capabilities, reader_capabilities)?;
@@ -464,19 +506,13 @@ mod tests {
     use crate::pg_read::PgReadSettings;
     use crate::pg_rw::studio_live::crdt_store::{CrdtSnapshotRecord, CrdtUpdateRecord};
     use crate::pg_tls::PgConnectionMode;
+    use crate::realtime::sio::pg17_crdt_root_schema::test_builders::{
+        valid_large_stroke_update, valid_page_update,
+    };
 
     const EMPTY_UPDATE: &[u8] = &[0, 0];
     const EMPTY_SV: &[u8] = &[0];
-    // yjs@13.6.33: client 10 text "body" insert "hello" + map "meta" k="a"->"b"
-    const UA1_HEX: &str = "01030a00040104626f64790568656c6c6f2101046d657461016b01a80a0501770162010a010501";
-    const SVA1_HEX: &str = "010a07";
-    // yjs@13.6.33: client 20 from UA1 inserts "😀!" + map b=true
-    const UB1_HEX: &str = "01021400840a0405f09f9880212801046d65746101620178010a010501";
     const VALID_UUID: &str = "550e8400-e29b-41d4-a716-446655440000";
-
-    fn hex(s: &str) -> Vec<u8> {
-        crate::crypto::decode_test_hex(s)
-    }
 
     fn closed_pool() -> Arc<PgRwPool> {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
@@ -516,8 +552,9 @@ mod tests {
         assert_eq!(sync_empty.server_state_vector, EMPTY_SV);
         assert_eq!(sync_empty.server_sequence, 0);
 
-        let ua1 = hex(UA1_HEX);
-        let ub1 = hex(UB1_HEX);
+        let ua1 = valid_page_update(10, "p1");
+        let ub1 = valid_page_update(20, "p2");
+        let sv_a1 = yjs_protocol_v1::encode_state_vector_from_update(&ua1).expect("sv a1");
         let hydrated = CrdtHydrationState {
             snapshot: Some(CrdtSnapshotRecord {
                 work_id: "w-1".into(),
@@ -528,11 +565,11 @@ mod tests {
             updates: vec![mk_upd(4, ub1.clone())],
         };
         let sync_from_a1 =
-            build_sync_payload(&hydrated, &hex(SVA1_HEX), &[]).expect("sync from A1");
+            build_sync_payload(&hydrated, &sv_a1, &[]).expect("sync from A1");
         assert_eq!(sync_from_a1.server_sequence, 4);
         assert_eq!(
             yjs_protocol_v1::decode_state_vector_strict(&sync_from_a1.server_state_vector).unwrap(),
-            [(10, 7), (20, 4)].into_iter().collect()
+            [(10, 7), (20, 7)].into_iter().collect()
         );
         let diff_sv = yjs_protocol_v1::decode_update_strict(&sync_from_a1.diff).expect("decode diff");
         assert!(diff_sv.clients.iter().any(|c| c.client == 20));
@@ -554,18 +591,9 @@ mod tests {
         .expect("cand 64");
         assert!(cand.should_compact);
 
-        // 2 MiB 바이트 임계치 검사 (45건 × 46 KiB 이상 합산)
-        let big_payload = {
-            // Valid Yjs v1 update carrying a ContentBinary of ~46 KiB
-            let mut raw = vec![1, 1, 1, 0, 3, 1, 1, b'k'];
-            let body_len = 46 * 1024usize;
-            raw.push((body_len & 0x7f) as u8 | 0x80);
-            raw.push(((body_len >> 7) & 0x7f) as u8 | 0x80);
-            raw.push((body_len >> 14) as u8);
-            raw.extend(std::iter::repeat_n(0x42u8, body_len));
-            raw.push(0);
-            raw
-        };
+        // 2 MiB 바이트 임계치 검사 (45건 × 46 KiB 이상, 48 KiB 이하 합산)
+        let big_payload = valid_large_stroke_update(30, "s-big", 660);
+        assert!(big_payload.len() >= 46 * 1024 && big_payload.len() <= STUDIO_CRDT_UPDATE_MAX_BYTES);
         assert!(yjs_protocol_v1::validate_update(&big_payload).is_ok());
         let byte_updates: Vec<CrdtUpdateRecord> = (1..=45)
             .map(|seq| mk_upd(seq, big_payload.clone()))
