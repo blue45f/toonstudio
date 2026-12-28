@@ -84,7 +84,7 @@ export function StudioLayerGroupCompositeControls({
           {isListed ? null : <option value={mode}>{studioBlendModeName(bt, mode)}</option>}
         </select>
       </label>
-      <label className="text-xs font-semibold text-fg-3">
+      <label className="text-xs font-semibold tabular-nums text-fg-2">
         {bt("폴더 불투명도", "Folder opacity")} {opacity}%
         <input
           type="range"

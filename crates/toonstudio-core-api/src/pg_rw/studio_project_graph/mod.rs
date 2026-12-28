@@ -12,6 +12,8 @@
 
 pub mod access_and_core;
 pub mod capture_attestation;
+pub mod capture_preview_objects;
+pub mod capture_status;
 pub mod core_graph_reviews;
 mod core_graph_revisions;
 pub mod core_graph_routes;

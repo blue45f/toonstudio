@@ -544,29 +544,22 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     texturePaintSceneSyncRequired
     || (initialScene?.surfacePaint.textures.length ?? 0) > 0;
   const paintStatus = useStudioVrmSurfacePaintStatusText();
-  const texturePaintDisabledReason = !vrm
-    ? paintStatus("needsModel")
-    : broadcastPreviewActive
-      ? paintStatus("broadcastOpen")
-    : texturePaintSceneSyncRequired
-      ? paintStatus("preparingScene")
-      : texturePaintRestoreRequired && texturePaintPersistenceStatus === "idle"
-      ? paintStatus("preparingSaved")
-    : texturePaintPersistenceStatus === "restoring"
-      ? paintStatus("restoringSaved")
-      : texturePaintPersistenceStatus === "error"
-        ? texturePaintPersistenceError || paintStatus("savedUnrestored")
-    : webcamActive || webcamLoading
-      ? paintStatus("webcamOn")
-      : idleAnimation || physicsPreview
-        ? paintStatus("moving")
-        : isCapturing || isSharingPose || isThumbnailCapturing
-          ? paintStatus("capturing")
-          : persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging
-            ? paintStatus("posing")
-            : mannequinMode
-              ? paintStatus("dollView")
-              : "";
+  // 캡처·관절 조절 중 잠깐 잠기는 도구가 원고의 채색 지원 정보와 개정 번호를 바꾸면 안 된다.
+  const texturePaintModelBlocker = !vrm ? paintStatus("needsModel")
+    : texturePaintSceneSyncRequired ? paintStatus("preparingScene")
+    : texturePaintRestoreRequired && texturePaintPersistenceStatus === "idle" ? paintStatus("preparingSaved")
+    : texturePaintPersistenceStatus === "restoring" ? paintStatus("restoringSaved")
+    : texturePaintPersistenceStatus === "error" ? texturePaintPersistenceError || paintStatus("savedUnrestored")
+    : "";
+  const texturePaintDisabledReason = vrm && broadcastPreviewActive ? paintStatus("broadcastOpen")
+    : texturePaintModelBlocker || (
+      webcamActive || webcamLoading ? paintStatus("webcamOn")
+      : idleAnimation || physicsPreview ? paintStatus("moving")
+      : isCapturing || isSharingPose || isThumbnailCapturing ? paintStatus("capturing")
+      : persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging ? paintStatus("posing")
+      : mannequinMode ? paintStatus("dollView")
+      : ""
+    );
   const texturePaintInteractionEnabled =
     texturePaintModeSelected && texturePaintDisabledReason.length === 0;
   const texturePaintSampling = texturePaintSnapshot?.activeOperation === "sample";
@@ -758,6 +751,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     texturePaintModeSelected,
     texturePaintSceneSyncRequired,
     texturePaintRestoreRequired,
+    texturePaintModelReady: !texturePaintModelBlocker && !mannequinMode,
     texturePaintDisabledReason,
     texturePaintInteractionEnabled,
     texturePaintSampling,

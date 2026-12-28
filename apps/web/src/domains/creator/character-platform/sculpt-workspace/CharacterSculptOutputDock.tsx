@@ -134,6 +134,7 @@ export function CharacterShaperOutputDock({
   const t = useT();
   const bt = useBilingual("CharacterShaperOutputDock");
   const sheetId = useId();
+  const statusId = useId();
   const aliveRef = useRef(true);
   const hostRef = useRef(h);
   const exportRef = useRef<CharacterExportSession | null>(null);
@@ -592,6 +593,7 @@ export function CharacterShaperOutputDock({
       {/* 출력 중 안내가 카메라 크기를 바꾸지 않도록 도크 위 또는 시트 안에 둔다. */}
       <p
         role="status"
+        id={statusId}
         aria-live="polite"
         title={notice?.detail}
         className={cn(
@@ -676,8 +678,10 @@ export function CharacterShaperOutputDock({
             disabled={exportBlocked}
             data-character-dock-action="insert"
             aria-label={insertLabel}
+            aria-describedby={statusLine && !showSheet ? statusId : undefined}
             title={binding.compareActive ? bt("비교를 마친 뒤 원고에 적용할 수 있어요.", "Finish comparing before applying to the page.")
-              : h.returningToStage ? insertLabel : auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있어요" : "지금 화면 그대로 현재 페이지에 넣어요"}
+              : auditionActive ? bt("미리보기를 확정하거나 취소한 뒤 저장해 주세요.", "Apply or cancel the preview before saving.")
+                : h.returningToStage ? insertLabel : "지금 화면 그대로 현재 페이지에 넣어요"}
             onClick={insert}
             className={compact ? PRIMARY_ICON_BUTTON : PRIMARY_BUTTON}
           >

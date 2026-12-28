@@ -1,6 +1,7 @@
 import { Box3, BoxGeometry, Group, Mesh, OrthographicCamera, PerspectiveCamera, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { WORKSHOP_STOOL } from "../contracts/studio-bg3d-attributed-props";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createHost } from "./studio-bg3d-assistant-test-host";
@@ -28,10 +29,13 @@ import { stageFloorStep, type StagePlanShift } from "./studio-stage-floor-axis";
 import { resolveStageFloorSurfaceTarget } from "./studio-stage-floor-surface";
 import { resolveStageFloorTarget } from "./studio-stage-floor-target";
 import { readStageVerticalExtent, rememberStageModelFootprint } from "./studio-stage-model-contact";
+import { planStageCafeSeating } from "./studio-stage-cafe-seating";
+import { placedWorkshopSeat } from "./studio-stage-seat.test-fixture";
+import { stageSupportRooms } from "./studio-stage-support-surface";
 import { measureStageSeatSupport } from "./studio-stage-seat-support";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
-async function pose(poseId: string) {
+async function pose(poseId: string, rotationYRadians = 0) {
   const { root, entry } = await loadStageActor("seoyun", "desktop");
   const normalizationScale = computeAutoFitScale(measureBg3dObjectSize(root));
   root.scale.setScalar(normalizationScale);
@@ -39,7 +43,7 @@ async function pose(poseId: string) {
   const model = placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0),
     { root, normalizationScale, joints: collectStudioBg3dThreeJoints(root) }, undefined, {
       classification: "character", heightMeters: entry.defaultHeightMeters ?? undefined,
-      poseId, position: [0, 0.16, 0], rotationYRadians: 0,
+      poseId, position: [0, 0.16, 0], rotationYRadians,
     });
   const group = new Group().add(root);
   group.position.set(...model.position);
@@ -75,6 +79,19 @@ async function seatedFixture() {
     modelLibrary: [{ id: entry.id, name: entry.labelKo, canUse: true, thumbnail: null, contentHash: "sha256:" + entry.sha256 }],
   };
   return { group, root, h, height, leg, model, seat, stool, x, z };
+}
+
+async function workshopFixture(yaw: number, actorYaw = 0) {
+  const { host, group, model, root } = await pose("chair-seated", actorYaw);
+  const support = measureStageSeatSupport(root);
+  if (!support) throw new Error("좌판 높이 누락");
+  const seat = { ...support, rotationY: yaw };
+  const { entry, group: leg, model: stool } = await placedWorkshopSeat(seat);
+  host.primitiveObjectsRef.current.set(stool.id, leg);
+  const h = { ...host, customModels: [model, stool],
+    modelLibrary: [{ id: entry.id, name: entry.labelKo, canUse: true, thumbnail: null, contentHash: WORKSHOP_STOOL.sha256 }],
+  };
+  return { h, group, root, model, seat, stool, leg, x: seat.center[0], z: seat.center[2], height: seat.center[1] - seat.floorY };
 }
 
 function context(h: ReturnType<typeof createHost>) {
@@ -198,6 +215,79 @@ describe("현재 발 높이와 의자 접촉을 유지하는 화면 이동", () 
     } finally {
       remove?.();
     }
+  });
+
+  it("비스듬히 놓은 작업 의자의 실제 방석과 세 다리에 접점을 맞추고 의자만 돌려도 중심을 보존한다", async () => {
+    const { h, group, model, seat, stool, leg } = await workshopFixture(0.72);
+    const [x, y, z] = seat.center;
+    const contact = stageSeatedCompanion(h, group);
+    if (!contact || contact === "blocked") throw new Error("작업 의자 접점 누락");
+    expect(contact.id).toBe(stool.id);
+    expect(contact.fixture.kind).toBe("caster-wheel-bench");
+    expect(contact.fixture.feet).toHaveLength(3);
+    const points = [new Vector3(x, y, z), ...contact.fixture.feet!.map(foot =>
+      new Vector3(x + foot.x, seat.floorY, z + foot.z))];
+    const distance = points.map(() => Infinity);
+    leg.traverse(node => {
+      if (!(node instanceof Mesh)) return;
+      const positions = node.geometry.getAttribute("position");
+      const vertex = new Vector3();
+      for (let i = 0; i < positions.count; i++) {
+        vertex.fromBufferAttribute(positions, i).applyMatrix4(node.matrixWorld);
+        points.forEach((point, index) => { distance[index] = Math.min(distance[index], vertex.distanceTo(point)); });
+      }
+    });
+    expect(Math.max(...distance)).toBeLessThan(0.0001);
+    let live = { document, customModels: h.customModels, primitives: [] };
+    for (const [target, body] of [[stool, leg], [model, group]] as const) {
+      for (let i = 0; i < 24; i++) {
+        const next = planStudioBg3dSelectionNudge(live, new Set([target.id]), "turn", 1, h.primitiveObjectsRef.current, h);
+        const turned = next?.customModels.find(item => item.id === target.id);
+        if (!next || !turned) throw new Error("작업 의자 또는 인물 회전 실패");
+        live = { ...live, customModels: next.customModels };
+        body.position.set(...turned.position);
+        body.rotation.set(...turned.rotation);
+        const match = stageSeatedCompanion(h, group, live.customModels);
+        if (!match || match === "blocked") throw new Error("작업 의자 이탈");
+        expect(match.fixture.position[0]).toBeCloseTo(x, 6);
+        expect(match.fixture.position[2]).toBeCloseTo(z, 6);
+        expect(match.seat.center[0]).toBeCloseTo(x, 5);
+        expect(match.seat.center[2]).toBeCloseTo(z, 5);
+      }
+    }
+    expect(stageSeatedCompanion(h, group, [model, { ...stool, locked: true }])).toBe("blocked");
+    leg.rotation.x = 0.2;
+    expect(stageSeatedCompanion(h, group, [model, { ...stool, rotation: [0.2, leg.rotation.y, 0] }])).toBe("blocked");
+  });
+
+  it("의자 가운데와 발이 평평해도 뒷다리만 단차에 걸치면 첫 배치와 동반 이동을 막는다", async () => {
+    // 인물과 의자를 모두 오른쪽으로 돌려 단차 쪽으로 의자 뒷다리만 나오게 한다.
+    const { h, model, seat, stool } = await workshopFixture(Math.PI / 2, Math.PI / 2);
+    const room = steppedRoom();
+    h.primitiveObjectsRef.current.set(room.model.id, room.group);
+    const host = createHost({ ...h, customModels: [...h.customModels, room.model], selectedIds: new Set([model.id]) });
+    const place = () => planStageCafeSeating({
+      seats: [seat], existing: [], profile: "mobile", table: false, stool: "caster-wheel-bench", rooms: stageSupportRooms(host),
+    });
+    const feet = readStageCafeFurniture(h)?.[0].feet;
+    if (!feet) throw new Error("의자 다리 위치 누락");
+    room.curb.position.x = seat.center[0] + 0.8 + Math.max(...feet.map(foot => foot.x)) + 0.01;
+    expect(place().models).toHaveLength(1);
+    expect(planStudioBg3dSelectionNudge({ document, primitives: [], customModels: h.customModels },
+      new Set([stool.id]), "turn", 1, h.primitiveObjectsRef.current, host)).toBeNull();
+    room.curb.position.x = seat.center[0] - 0.8 - 0.13;
+    expect(place().reason).toBe("floor");
+    room.curb.position.x -= 0.1;
+    expect(place().models).toHaveLength(1);
+    const start = context(host);
+    expect(start.soles.length).toBeGreaterThan(0);
+    expect(resolveStageFloorShift({ ...start, companion: null }, left)).toEqual(left);
+    expect(resolveStageFloorShift(start, left)).toBe("seat");
+    const move = resolveStageFloorShift(start, { ...left, across: -10 });
+    if (!move || typeof move === "string") throw new Error("세 다리를 함께 단상에 올리지 못했습니다.");
+    expect(move.seatId).toBe(stool.id);
+    expect(move.rise).toBeCloseTo(0.12, 5);
+    expect(stageFloorMovingIds(host, h.customModels, new Set([model.id]), move, 1)).toEqual(new Set([model.id, stool.id]));
   });
 
   it("앉은 인물을 15도씩 한 바퀴 돌려도 좌판 중심과 의자를 놓치지 않는다", async () => {
@@ -392,8 +482,9 @@ describe("현재 발 높이와 의자 접촉을 유지하는 화면 이동", () 
     expect(host.commitStageFormation).not.toHaveBeenCalled();
   });
 
-  it("원고 인물과 상대역을 좌판에서 돌리고, 마주 보기로 옮긴 인물과 두 의자를 한 번에 되돌린다", async () => {
-    const lead = await seatedFixture(), guest = await seatedFixture();
+  it.each([false, true])("원고 인물과 상대역을 좌판에서 돌리고, 인물과 두 의자를 한 번에 되돌린다 · 작업 의자 혼용 %s", async mixed => {
+    const lead = mixed ? await workshopFixture(0) : await seatedFixture();
+    const guest = await seatedFixture();
     const distance = 1.6;
     guest.group.position.x += distance;
     guest.leg.position.x += distance;
@@ -402,7 +493,7 @@ describe("현재 발 높이와 의자 접촉을 유지하는 화면 이동", () 
     const actor = { ...guest.model, id: "guest", position: guest.group.position.toArray() };
     const chair = (source: typeof lead, id: string) => {
       const position = source.leg.position.toArray();
-      position[1] -= source.height / 2;
+      if (!mixed || source !== lead) position[1] -= source.height / 2;
       return { ...source.stool, id, position };
     };
     const leftSeat = chair(lead, "left"), rightSeat = chair(guest, "right");
@@ -419,6 +510,7 @@ describe("현재 발 높이와 의자 접촉을 유지하는 화면 이동", () 
     try {
       const commit = vi.fn((_formation: StageFormation) => true);
       const host = { ...lead.h, customModels: models, captureRef: { current: { camera } },
+        modelLibrary: mixed ? [...lead.h.modelLibrary, ...guest.h.modelLibrary] : lead.h.modelLibrary,
         primitiveObjectsRef: { current: new Map([[actor.id, guest.group], [leftSeat.id, lead.leg], [rightSeat.id, guest.leg]]) },
         sharedCharacters: [hero], sharedCharacterCaptureElementIds: [hero.elementId],
         sharedCharacterStatuses: { [hero.runtimeKey]: "ready" as const }, commitStageFormation: commit };
@@ -458,7 +550,8 @@ describe("현재 발 높이와 의자 접촉을 유지하는 화면 이동", () 
           if (!seat) throw new Error("좌판 접점 누락");
           expect(seat.center[0]).toBeCloseTo(stool.position[0], 5);
           expect(seat.center[1]).toBeCloseTo(stool.position[1] + source.height, 5);
-          expect(seat.center[2]).toBeCloseTo(stool.position[2], 5);
+          const offset = source.z - source.leg.position.z;
+          expect(seat.center[2]).toBeCloseTo(stool.position[2] + offset, 5);
           expect(Math.sin(seat.rotationY)).toBeCloseTo(command === line ? 0 : source === lead ? 1 : -1, 5);
         }
         const gap = command === move ? spacing.metres : command === line ? 0.95 : distance;

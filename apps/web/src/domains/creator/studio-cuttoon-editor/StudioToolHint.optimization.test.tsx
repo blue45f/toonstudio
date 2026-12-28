@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -138,5 +141,23 @@ describe("StudioToolHint optimized interaction", () => {
         Reflect.deleteProperty(globalThis, "visualViewport");
       }
     }
+  });
+
+  it("limits tooltip will-change strictly to compositor properties", () => {
+    const routeCss = readFileSync(
+      resolve(__dirname, "../../../shared/styles/studio-route.css"),
+      "utf8",
+    );
+    const blocks = [...routeCss.matchAll(/\[data-studio-tool-hint="true"\]\s*\{([^}]*)\}/g)].map(
+      (match) => match[1]!,
+    );
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const block of blocks) {
+      expect(block).not.toMatch(/will-change:[^;]*(width|left|top)/);
+    }
+    const compositorBlock = blocks.find((block) => block.includes("will-change:"));
+    expect(compositorBlock).toBeDefined();
+    expect(compositorBlock!).toContain("contain: layout style;");
+    expect(compositorBlock!).toContain("will-change: opacity, transform;");
   });
 });

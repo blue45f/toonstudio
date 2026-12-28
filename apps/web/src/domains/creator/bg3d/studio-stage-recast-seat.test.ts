@@ -17,6 +17,7 @@ import { mirrorStageBodyPose } from "./studio-stage-character-controls";
 import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
 import { recastStageActor } from "./studio-stage-recast-anchor";
 import { fitStageRecastSeat, restoreStageSeatPose } from "./studio-stage-recast-seat";
+import { placedWorkshopSeat } from "./studio-stage-seat.test-fixture";
 import {
   findStageWebtoonSkin, measureStageSeatSupport, measureStageWebtoonSoleY, type StageSeatSupport,
 } from "./studio-stage-seat-support";
@@ -84,7 +85,7 @@ async function stool(profile: Profile) {
     const model = placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0), source, undefined, {
       classification: "prop", position: [x, floor, z], heightMeters, rotationYRadians: seat.rotationY,
     });
-    return { model, root };
+    return { model, root, kind: "linden-stool" as const };
   };
 }
 
@@ -109,6 +110,22 @@ function checkContact(a: Actor, b: Actor, raw: Model, fitted: Model) {
   expect(acting(fitted)).toEqual(acting(raw));
   expect(restoreStageSeatPose(fitted, b.source.root).pose).toEqual(raw.pose);
 }
+
+it("회전한 작업 의자의 방석과 양발을 유지한 채 배역을 바꾸고 모호한 좌판은 거절한다", async () => {
+  const [a, b] = await Promise.all([seated("seoyun", "mobile"), seated("dahye", "desktop")]);
+  const own = await placedWorkshopSeat({ ...a.seat, rotationY: -1.17 });
+  const raw = recast(a, b);
+  const from = a.source.root, to = b.source.root;
+  const original = structuredClone(own.model);
+  const next = fitStageRecastSeat(a.model, raw, from, to, [own]);
+  if (!next) throw new Error("작업 의자에 앉은 배역을 교체하지 못했습니다.");
+  checkContact(a, b, raw, next);
+  expect(own.model).toEqual(original);
+  expect(own.root.parent).toBeNull();
+  const overlap = (await stool("desktop"))(a.seat);
+  expect(fitStageRecastSeat(a.model, raw, from, to, [own, overlap])).toBeNull();
+  expect(fitStageRecastSeat(a.model, raw, from, to, [{ ...own, model: move(own.model, 0, 0.05) }])).toBeNull();
+});
 
 it("표정이 있는 배역의 착석 위치와 실제 밑창을 보존하고 다시 연 원고에서도 일어선다", async () => {
   const [a, b, chair] = await Promise.all([seated("seoyun", "mobile"), seated("dahye", "desktop"), stool("mobile")]);
@@ -217,7 +234,7 @@ it.each([
 it("서 있거나 보이는 의자가 없으면 가구를 측정하지 않는다", async () => {
   const { model, source, place } = await seated("seoyun", "mobile");
   const empty = new Group();
-  const chair = { model: createBgCustomModelInstance("chair", 0), root: empty };
+  const chair = { model: createBgCustomModelInstance("chair", 0), root: empty, kind: "linden-stool" as const };
   const standing = place("relaxed-stand");
   expect(fitStageRecastSeat(standing, standing, source.root, source.root, [chair])).toBe(standing);
   expect(fitStageRecastSeat(model, model, empty, empty, [])).toBe(model);

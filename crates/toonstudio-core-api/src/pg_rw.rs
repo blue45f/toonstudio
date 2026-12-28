@@ -61,7 +61,10 @@ use tokio::runtime::{Builder as RuntimeBuilder, Runtime};
 use tokio_postgres::types::ToSql;
 use tokio_postgres::{Config as PgConfig, Row};
 
-use crate::pg_read::{build_connection_config, build_deadpool, PgReadSettings};
+use crate::pg_read::{
+    build_connection_config, build_deadpool, is_cached_plan_error, should_cache_tx_statements,
+    PgReadSettings,
+};
 use crate::pg_tls::{build_tls_client_config, parse_pg_dsn, redact_pg_error_text, ParsedPgDsn};
 
 const QUERY_TIMEOUT: Duration = Duration::from_secs(6);
@@ -207,9 +210,14 @@ pub(crate) fn build_tokio_pg_config(parsed: &ParsedPgDsn) -> PgConfig {
     build_connection_config(parsed, APPLICATION_NAME, build_rw_startup_options(parsed))
 }
 
-pub(crate) fn is_cached_plan_error(err: &tokio_postgres::Error) -> bool {
-    err.as_db_error()
-        .is_some_and(|db_err| db_err.code().code() == "0A000")
+tokio::task_local! {
+    static RW_TX_STATEMENT_CACHE_ENABLED: bool;
+}
+
+fn can_cache_rw_tx_statements() -> bool {
+    RW_TX_STATEMENT_CACHE_ENABLED
+        .try_with(|&enabled| enabled)
+        .unwrap_or(false)
 }
 
 pub enum PgRwClient<'a> {
@@ -265,6 +273,78 @@ async fn execute_cached(
     }
 }
 
+async fn query_tx_cached(
+    tx: &deadpool_postgres::Transaction<'_>,
+    sql: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<Vec<Row>, tokio_postgres::Error> {
+    let stmt = match tx.prepare_cached(sql).await {
+        Ok(stmt) => stmt,
+        Err(err) => {
+            if is_cached_plan_error(&err) {
+                tx.statement_cache.clear();
+            }
+            return Err(err);
+        }
+    };
+    match tx.query(&stmt, params).await {
+        Err(err) if is_cached_plan_error(&err) => {
+            // 트랜잭션 내부에서는 재시도하지 않고 캐시만 비워 다음 요청에서 재준비되게 한다.
+            tx.statement_cache.clear();
+            Err(err)
+        }
+        other => other,
+    }
+}
+
+async fn query_opt_tx_cached(
+    tx: &deadpool_postgres::Transaction<'_>,
+    sql: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<Option<Row>, tokio_postgres::Error> {
+    let stmt = match tx.prepare_cached(sql).await {
+        Ok(stmt) => stmt,
+        Err(err) => {
+            if is_cached_plan_error(&err) {
+                tx.statement_cache.clear();
+            }
+            return Err(err);
+        }
+    };
+    match tx.query_opt(&stmt, params).await {
+        Err(err) if is_cached_plan_error(&err) => {
+            // 트랜잭션 내부에서는 재시도하지 않고 캐시만 비워 다음 요청에서 재준비되게 한다.
+            tx.statement_cache.clear();
+            Err(err)
+        }
+        other => other,
+    }
+}
+
+async fn execute_tx_cached(
+    tx: &deadpool_postgres::Transaction<'_>,
+    sql: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<u64, tokio_postgres::Error> {
+    let stmt = match tx.prepare_cached(sql).await {
+        Ok(stmt) => stmt,
+        Err(err) => {
+            if is_cached_plan_error(&err) {
+                tx.statement_cache.clear();
+            }
+            return Err(err);
+        }
+    };
+    match tx.execute(&stmt, params).await {
+        Err(err) if is_cached_plan_error(&err) => {
+            // 트랜잭션 내부에서는 재시도하지 않고 캐시만 비워 다음 요청에서 재준비되게 한다.
+            tx.statement_cache.clear();
+            Err(err)
+        }
+        other => other,
+    }
+}
+
 impl PgRwClient<'_> {
     pub async fn query(
         &self,
@@ -273,6 +353,7 @@ impl PgRwClient<'_> {
     ) -> Result<Vec<Row>, tokio_postgres::Error> {
         match self {
             Self::Direct(c) => query_cached(c, sql, params).await,
+            Self::Tx(tx) if can_cache_rw_tx_statements() => query_tx_cached(tx, sql, params).await,
             Self::Tx(tx) => tx.query(sql, params).await,
         }
     }
@@ -284,6 +365,9 @@ impl PgRwClient<'_> {
     ) -> Result<Option<Row>, tokio_postgres::Error> {
         match self {
             Self::Direct(c) => query_opt_cached(c, sql, params).await,
+            Self::Tx(tx) if can_cache_rw_tx_statements() => {
+                query_opt_tx_cached(tx, sql, params).await
+            }
             Self::Tx(tx) => tx.query_opt(sql, params).await,
         }
     }
@@ -295,6 +379,9 @@ impl PgRwClient<'_> {
     ) -> Result<u64, tokio_postgres::Error> {
         match self {
             Self::Direct(c) => execute_cached(c, sql, params).await,
+            Self::Tx(tx) if can_cache_rw_tx_statements() => {
+                execute_tx_cached(tx, sql, params).await
+            }
             Self::Tx(tx) => tx.execute(sql, params).await,
         }
     }
@@ -361,14 +448,22 @@ impl PgRwPool {
     {
         let pool = &self.pool;
         let dsn = &self.redaction_dsn;
+        let cache_tx_statements = should_cache_tx_statements(self.parsed.uses_transaction_pooler);
         let res = self.runtime.block_on(async move {
-            tokio::time::timeout(QUERY_TIMEOUT, async move {
-                let client = pool.get().await.map_err(|e| {
-                    PgRwError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
-                })?;
-                op(client).await.map_err(|e| e.redact_unavailable(dsn))
-            })
-            .await
+            RW_TX_STATEMENT_CACHE_ENABLED
+                .scope(
+                    cache_tx_statements,
+                    tokio::time::timeout(QUERY_TIMEOUT, async move {
+                        let wait = crate::http_metrics::stage("pg_rw_wait");
+                        let client = pool.get().await.map_err(|e| {
+                            PgRwError::Unavailable(redact_pg_error_text(&e.to_string(), dsn))
+                        })?;
+                        drop(wait);
+                        let _operation = crate::http_metrics::stage("pg_rw_op");
+                        op(client).await.map_err(|e| e.redact_unavailable(dsn))
+                    }),
+                )
+                .await
         });
         match res {
             Ok(inner) => inner,
@@ -499,5 +594,41 @@ mod tests {
         let tx_err = tx_pool.ping().unwrap_err().to_string();
         assert!(!tx_err.contains("rwS3cr@tPass"));
         assert!(!tx_err.contains("rwS3cr%40tPass"));
+    }
+
+    #[test]
+    fn gates_rw_tx_statement_cache_by_pooler_mode_and_sqlstate() {
+        use crate::pg_read::is_cached_plan_sqlstate;
+
+        assert!(is_cached_plan_sqlstate("0A000"));
+        for other in ["26000", "42P05", "25P02", "42P01", "08006"] {
+            assert!(!is_cached_plan_sqlstate(other), "unexpected match for {other}");
+        }
+        assert!(should_cache_tx_statements(false));
+        assert!(!should_cache_tx_statements(true));
+        assert!(!can_cache_rw_tx_statements());
+
+        let rt = RuntimeBuilder::new_multi_thread()
+            .worker_threads(1)
+            .enable_io()
+            .enable_time()
+            .build()
+            .unwrap();
+        rt.block_on(async {
+            assert!(!can_cache_rw_tx_statements());
+            let direct = RW_TX_STATEMENT_CACHE_ENABLED
+                .scope(should_cache_tx_statements(false), async {
+                    can_cache_rw_tx_statements()
+                })
+                .await;
+            let pooled = RW_TX_STATEMENT_CACHE_ENABLED
+                .scope(should_cache_tx_statements(true), async {
+                    can_cache_rw_tx_statements()
+                })
+                .await;
+            assert!(direct);
+            assert!(!pooled);
+            assert!(!can_cache_rw_tx_statements());
+        });
     }
 }

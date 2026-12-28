@@ -121,7 +121,9 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
   const first = hands[0];
   // 소품을 쥔 손은 편집에서만 뺀다. 이때 빈 손을 자동으로 소품의 대상으로 정하지 않는다.
   const side = first && hands.length === 1 ? first.side : preference;
-  const slider = useStageCharacterSlider(actor?.id, h.finishStageHandGesture, first && side);
+  // 같은 동작 중에는 입력을 유지하고 손이나 모델이 바뀌면 이전 포인터의 캡처를 끊는다.
+  const sliderScope = first && JSON.stringify([actor?.id, actor?.modelId, side]);
+  const slider = useStageCharacterSlider(actor?.id, h.finishStageHandGesture, sliderScope);
   if (last && !current) setLast(undefined);
   else if (current?.pending && !pending) setLast({ ...current, pose: actor?.pose, pending: undefined });
   if (!actor || !h.updateCustomModelPose || !rigs.length) return null;
@@ -304,7 +306,7 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
             {bt("손가락 미세 조절", "Fine-tune fingers")}
             <ChevronDown size={15} className="group-open/hand:rotate-180" aria-hidden />
           </summary>
-          <div className="space-y-1.5 border-t border-line p-2.5">
+          <div key={sliderScope} className="space-y-1.5 border-t border-line p-2.5">
             {sliders.map(([key, ko, en]) => {
               if (!targets.every(hand => hand.controls.includes(key))) return null;
               const amounts = targets.map(hand => Math.round((hand.values?.[key] ?? 0) * 100));

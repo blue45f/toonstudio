@@ -19,6 +19,8 @@ export interface StudioVrmCostumeMeshEntry {
   /** 표시용 이름. */
   label: string;
   slot: CostumeSlot;
+  /** 원본 의상에 포함된 목 장식만 목을 덮는 옷 안에 가린다. */
+  readonly neckwear?: boolean;
   mesh: THREE.Mesh;
 }
 
@@ -101,7 +103,10 @@ export function collectStudioVrmCostumeMeshes(vrm: VRM): StudioVrmCostumeMeshEnt
     }
     seenKeys.add(key);
     // Do not clone or cache materials while collecting. Recolor owns the isolation boundary.
-    entries.push({ key, label: mesh.name || matNames[0] || "메시", slot: cls.slot, mesh });
+    // MToon은 같은 메시에 원래 재질과 선화 재질을 함께 붙인다.
+    const neckwear = cls.slot === "accessory" && matNames.length === materials.length && matNames.length > 0
+      && matNames.every(name => /(?:^|_)AccessoryNeck_\d+_CLOTH(?: \(Outline\))?$/i.test(name));
+    entries.push({ key, label: mesh.name || matNames[0] || "메시", slot: cls.slot, mesh, ...(neckwear && { neckwear }) });
   });
   return entries;
 }

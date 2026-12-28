@@ -16,12 +16,25 @@ jobs:
     timeout-minutes: ${{ inputs.timeout }}
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      STUDIO_ASSET_LIBRARY_INPUTS: |-
+        /*
+        !/apps/web/public/
+        /apps/web/public/i18n/app/
+        /apps/web/public/i18n/studio/
+        /apps/web/public/assets/3d/environments/*/manifest.json
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+        /apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json
+        /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+        /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
+        /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 1
           filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ inputs.suite == 'studio-asset-library-regression' && env.STUDIO_ASSET_LIBRARY_INPUTS || '' }}
       - uses: ./.github/actions/setup-toonstudio
       - if: inputs.suite == 'studio-competitor-replacement-certification'
         uses: ./.github/actions/studio-competitor-replacement-certification

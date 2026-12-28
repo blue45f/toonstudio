@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync, type SpawnOptions } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,38 +18,19 @@ import {
 } from "./native-gpu-npu-bridge-transport.js";
 
 import type { LoopbackGpuNpuBridgeServerHandle } from "./native-gpu-npu-bridge-transport.js";
-import type { ChildProcess, SpawnOptions } from "node:child_process";
 
-const mockDaemonScriptPaths = vi.hoisted(() => new Set<string>());
-
+// Windows는 .mjs를 직접 실행할 수 없다. 이 테스트가 생성한 파일만 현재 Node로 실행하고
+// Cargo가 빌드한 데몬과 양쪽 프로세스의 표준 입출력은 그대로 사용한다.
+let mockDaemonScript: string | undefined;
 vi.mock("node:child_process", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:child_process")>();
-  const { resolve: resolvePath } = await import("node:path");
-  const { spawn: realSpawn } = actual;
-
-  function wrappedSpawn(
-    command: string,
-    argsOrOptions?: readonly string[] | SpawnOptions,
-    options?: SpawnOptions,
-  ): ChildProcess {
-    if (typeof command === "string" && mockDaemonScriptPaths.has(resolvePath(command))) {
-      // Windows CreateProcess는 .mjs shebang을 직접 실행할 수 없으므로 node 실행기로 전달한다.
-      if (Array.isArray(argsOrOptions)) {
-        return realSpawn(process.execPath, [command, ...argsOrOptions], options ?? {});
-      }
-      return realSpawn(process.execPath, [command], (argsOrOptions as SpawnOptions | undefined) ?? {});
-    }
-    if (Array.isArray(argsOrOptions)) {
-      return options ? realSpawn(command, argsOrOptions, options) : realSpawn(command, argsOrOptions);
-    }
-    return argsOrOptions
-      ? realSpawn(command, argsOrOptions as SpawnOptions)
-      : realSpawn(command);
-  }
-
+  const childProcess = await importOriginal<typeof import("node:child_process")>();
   return {
-    ...actual,
-    spawn: wrappedSpawn as typeof actual.spawn,
+    ...childProcess,
+    spawn(command: string, args: readonly string[], options: SpawnOptions) {
+      return command === mockDaemonScript
+        ? childProcess.spawn(process.execPath, [command, ...args], options)
+        : childProcess.spawn(command, args, options);
+    },
   };
 });
 
@@ -478,7 +459,7 @@ describe("Wave 71 Desktop Daemon IPC Timeout & Sequence Integrity", () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
-    mockDaemonScriptPaths.clear();
+    mockDaemonScript = undefined;
     while (tempDirs.length > 0) {
       const dir = tempDirs.pop();
       if (dir) rmSync(dir, { recursive: true, force: true });
@@ -501,7 +482,6 @@ describe("Wave 71 Desktop Daemon IPC Timeout & Sequence Integrity", () => {
       payload: new TextEncoder().encode("alive=true"),
     });
     const script = [
-      "#!/usr/bin/env node",
       "const MODE = " + JSON.stringify(mode) + ";",
       "const TEMPLATE = Buffer.from(" + JSON.stringify(Buffer.from(responseBytes).toString("base64")) + ", 'base64');",
       "let rx = Buffer.alloc(0);",
@@ -534,9 +514,8 @@ describe("Wave 71 Desktop Daemon IPC Timeout & Sequence Integrity", () => {
       "process.stdin.resume();",
       "",
     ].join("\n");
-    writeFileSync(scriptPath, script, "utf8");
-    chmodSync(scriptPath, 0o755);
-    mockDaemonScriptPaths.add(resolve(scriptPath));
+    writeFileSync(scriptPath, script, { mode: 0o700 });
+    mockDaemonScript = scriptPath;
     return scriptPath;
   }
 
@@ -556,8 +535,7 @@ describe("Wave 71 Desktop Daemon IPC Timeout & Sequence Integrity", () => {
 
   it("closes a timed-out daemon and fails queued requests instead of resolving them with late responses", async () => {
     const mockBin = createMockDaemonScript("slow-first");
-    const env = { ...process.env, PATH: `${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ""}` };
-    const client = trackClient(new DesktopNativeGpuNpuDaemonClient({ binaryPath: mockBin, env }));
+    const client = trackClient(new DesktopNativeGpuNpuDaemonClient({ binaryPath: mockBin }));
     await client.start();
 
     const first = client.sendRawPacket(packetForSequence(BigInt(1)), 50);
@@ -577,8 +555,7 @@ describe("Wave 71 Desktop Daemon IPC Timeout & Sequence Integrity", () => {
 
   it("rejects mismatched response sequence numbers and terminates the tainted daemon", async () => {
     const mockBin = createMockDaemonScript("wrong-seq");
-    const env = { ...process.env, PATH: `${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ""}` };
-    const client = trackClient(new DesktopNativeGpuNpuDaemonClient({ binaryPath: mockBin, env }));
+    const client = trackClient(new DesktopNativeGpuNpuDaemonClient({ binaryPath: mockBin }));
     await client.start();
 
     const first = client.sendRawPacket(packetForSequence(BigInt(1)), 500);

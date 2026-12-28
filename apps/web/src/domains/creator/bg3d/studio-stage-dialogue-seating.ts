@@ -1,12 +1,13 @@
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
-import { blockedStageSeatMove, type StageCafeFixture } from "./studio-stage-cafe-seating";
+import { blockedStageSeatMove, shiftStageSeat } from "./studio-stage-cafe-seating";
 import type { resolveStageCast, StageDialogueActor, StudioStageModel } from "./studio-stage-dialogue-pair";
 import {
   hasLockedStageGrip, readStageCafeFurniture, stageActorTransformCurrent, stageBodySeat, stageSeatOrigin, stageSeatedCompanion,
 } from "./studio-stage-floor-contact";
 import { isStageFloorRise } from "./studio-stage-floor-axis";
 import type { StageFormationPatch } from "./studio-stage-formation";
+import { stageSeatIsLevel, type StageCafeFixture } from "./studio-stage-seat-fixtures";
 import type { StageSeatSupport } from "./studio-stage-seat-support";
 import { stageSupportYAt, type SupportRoom } from "./studio-stage-support-surface";
 
@@ -88,13 +89,14 @@ export function stageDialogueSeating(host: Host, cast: Cast, models: readonly St
       if (!entry?.position) return null;
       const [sx, sy, sz] = entry.position;
       chairs.push({ sourceType: "customModel", nodeId: chair.id, position: [sx + dx, sy + rise, sz + dz] });
-      const to = { ...seat, center: [x, seat.center[1] + rise, z] as const, floorY: seat.floorY + rise };
-      destinations.set(chair.id, { kind: "linden-stool", position: [x, to.floorY, z], heightMeters: to.center[1] - to.floorY });
+      const to = shiftStageSeat(chair.fixture, dx, rise, dz);
+      if (!stageSeatIsLevel(to, rooms)) return null;
+      destinations.set(chair.id, to);
       moves.push({ chair, to });
     }
     // 상대가 비운 의자 자리는 쓸 수 있다. 최종 위치가 겹치면 두 사람 모두 그대로 둔다.
     for (const { chair, to } of moves) {
-      if (chair.others.some(item => blockedStageSeatMove(chair.seat, to, destinations.get(item.id) ?? item))) return null;
+      if (chair.others.some(item => blockedStageSeatMove(chair.fixture, to, destinations.get(item.id) ?? item))) return null;
     }
     return result.concat(chairs);
   }

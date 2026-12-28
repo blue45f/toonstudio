@@ -9,7 +9,8 @@ import { getStageLocationMarks, type StageActorMarks } from "./studio-stage-acto
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { planStageSoloActing } from "./studio-stage-solo-acting";
-import { isWorkshopShelfHash } from "./studio-stage-workshop-placement";
+import { stageBackdropBounds, stageBackdropForHash } from "./studio-stage-backdrop-placement";
+import { captureStageImportLayout, type StageImportLayout, type StageImportMark } from "./studio-stage-scene-offset";
 import { stageTabletop } from "./studio-stage-tabletop";
 import { isStageSupportModel, stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
 import type { StageDialogueSpacing } from "./studio-stage-dialogue-layout";
@@ -40,6 +41,36 @@ export function readStageCastFrame(host: StudioStageSpawnerHostLike) {
     measured: Boolean(live && Number.isFinite(live.viewportAspect) && live.viewportAspect > 0),
     wide: (live?.viewportAspect ?? 0) >= 1 && (document?.output?.exportAspectRatio ?? 1) >= 1,
   };
+}
+
+/** 직접 가져온 인물의 폭을 나중에 잴 때도 첫 발점을 정한 촬영축과 같은 배경 경계를 쓴다. */
+export function captureStageCastLayout(
+  host: StudioStageSpawnerHostLike, view: View, mark: StageImportMark,
+  classify: Parameters<typeof captureStageImportLayout>[3],
+) {
+  const right = stageScreenRight(view);
+  if (!right || Math.abs(right.x * right.z) < 1e-7) return captureStageImportLayout(host, "character", view, classify, mark);
+  const toward = stageTowardCamera(right);
+  const [x, , z] = mark.position;
+  const resolve = createStageModelResolver(host);
+  const walls: StageImportLayout["obstacles"][number][] = [];
+  const layout = captureStageImportLayout(host, "character", view, model => {
+    const kind = classify(model);
+    if (kind !== "prop" || !model.modelId || !stageBackdropForHash(resolve(model).contentHash)) return kind;
+    const bounds = stageBackdropBounds(host.primitiveObjectsRef?.current.get(model.id), right);
+    if (!bounds) return kind;
+    const { min, max } = bounds;
+    if (max[1] > 0.01) walls.push({
+      cast: false, bottom: min[1],
+      x: (min[0] + max[0]) / 2 - x * right.x - z * right.z,
+      z: (min[2] + max[2]) / 2 - x * toward.x - z * toward.z,
+      halfWidth: (max[0] - min[0]) / 2, halfDepth: (max[2] - min[2]) / 2,
+    });
+    return null;
+  }, mark);
+  if (!layout || !walls.length) return layout;
+  const visible = walls.filter(wall => wall.z - wall.halfDepth < (layout.nearPlane ?? Infinity));
+  return { ...layout, obstacles: [...layout.obstacles, ...visible] };
 }
 
 function inScene(room: LocationRoom, point: Point) {
@@ -95,6 +126,7 @@ export function placeBundleCast(
   const resolve = createStageModelResolver(host);
   const rooms = new Set<string>();
   const tables = new Set<string>();
+  const backdrops = new Set<string>();
   const local = new Set<string>();
   let clearSet = !live?.primitives?.length;
   const props = models.filter(model => {
@@ -113,12 +145,17 @@ export function placeBundleCast(
       if (kind === "prop" && !model.handGrip && !model.parentId && !model.linkedSourceId) tables.add(model.id);
       return true;
     }
-    // 공방 선반과 외부 GLB는 보이는 면 앞에 배우를 세운다.
-    if (!entry && (!registeredProp || isWorkshopShelfHash(contentHash)) && model.modelId && !model.handGrip && !model.parentId
-      && host.genericModelClassifications?.get(model.modelId) === "prop" && !isStageSupportModel(host, model)) local.add(model.id);
+    // 다시 연 배경은 분류가 준비되기 전에도 첨부 검증값으로 식별한다. 같은 이름의 개인 파일에는 적용하지 않는다.
+    if (!entry && model.modelId && !model.handGrip && !model.parentId && !isStageSupportModel(host, model)) {
+      if (stageBackdropForHash(contentHash)) {
+        if (kind === "prop" && !model.linkedSourceId) backdrops.add(model.id);
+      } else if (!registeredProp && contentHash !== null && host.genericModelClassifications?.get(model.modelId) === "prop") {
+        local.add(model.id);
+      }
+    }
     return true;
   });
-  const anchors = rooms.size ? rooms : tables.size ? tables : local;
+  const anchors = rooms.size ? rooms : tables.size ? tables : backdrops.size ? backdrops : local;
   if (!anchors.size) return;
 
   const { view, viewportAspect, measured } = readStageCastFrame(host);
@@ -132,22 +169,25 @@ export function placeBundleCast(
   for (const { id } of [...props, ...(live?.primitives ?? [])]) {
     if (host.effectivelyVisibleLayerIds?.has(id) === false) continue;
     const root = host.primitiveObjectsRef?.current.get(id);
-    // 불러오지 못한 책상에는 임시 메시나 원점으로 배우를 보내지 않는다.
-    if (!rooms.size && tables.has(id)
+    // 불러오지 못한 책상이나 배경의 임시 메시 또는 원점에 배우를 보내지 않는다.
+    if (anchors.has(id) && (tables.has(id) || backdrops.has(id))
       && (host.failedCloneIds?.has(id) || host.readyCloneIds?.has(id) === false)) return [];
     if (host.failedCloneIds?.has(id)) continue;
-    const bounds = readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
+    const screen = backdrops.has(id) ? stageBackdropBounds(root, right) : undefined;
+    const bounds = screen ?? readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
     if (!bounds) {
       clearSet = false;
       if (anchors.has(id)) return [];
       continue;
     }
     const { min, max } = bounds;
-    const x = (max[0] + min[0]) / 2, z = (max[2] + min[2]) / 2;
+    const u = (max[0] + min[0]) / 2, v = (max[2] + min[2]) / 2;
     const w = (max[0] - min[0]) / 2, d = (max[2] - min[2]) / 2;
-    const across = x * right.x + z * right.z;
-    const center = x * toward.x + z * toward.z;
-    const depth = Math.abs(toward.x) * w + Math.abs(toward.z) * d;
+    const x = screen ? u * right.x + v * toward.x : u;
+    const z = screen ? u * right.z + v * toward.z : v;
+    const across = screen ? u : x * right.x + z * right.z;
+    const center = screen ? v : x * toward.x + z * toward.z;
+    const depth = screen ? d : Math.abs(toward.x) * w + Math.abs(toward.z) * d;
     // 카메라 뒤, 바닥 아래, 인물보다 높은 천장 장식은 동선을 막지 않는다.
     if (max[1] <= 0 || min[1] > Math.max(...heights)) continue;
     if (center - depth >= eye) {
@@ -155,7 +195,7 @@ export function placeBundleCast(
       continue;
     }
     const front = center + depth;
-    const half = Math.abs(right.x) * w + Math.abs(right.z) * d;
+    const half = screen ? w : Math.abs(right.x) * w + Math.abs(right.z) * d;
     const distance = selected?.has(id) ? -1 : Math.hypot(x - (view?.target[0] ?? 0), z - (view?.target[2] ?? 0));
     objects.push({ id, across, center, back: center - depth, front, half, distance, x, y: (min[1] + max[1]) / 2, z });
   }

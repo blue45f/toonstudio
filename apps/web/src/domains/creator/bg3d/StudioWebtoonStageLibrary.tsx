@@ -7,6 +7,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { findAttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import { parseStudioBg3dTemplateInstanceNodeId } from "./studio-bg3d-template-instance";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -16,15 +17,19 @@ import {
 import { StudioStageEmptyPreview, StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
+import { StudioStageBackdropReplacement } from "./StudioStageBackdropReplacement";
+import { STAGE_BACKDROPS } from "./studio-stage-scenery";
+import { frameStageTableProp } from "./studio-stage-table-prop-camera";
+import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { StudioStagePoseTile } from "./StudioStagePoseTile";
 import { STAGE_POSE_TILES } from "./useStageActingPoses";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
 import { isStudioStageCastModel, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { findStageCompanion, STAGE_COMPANIONS } from "./studio-stage-character-props";
-import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { stagePoseSheetForHash } from "./studio-stage-model-identity";
 import { canFitStageSetting } from "./studio-stage-setting-fit";
-import { CERAMIC_WORKSHOP, WORKSHOP_ASSETS, WORKSHOP_CAST, WORKSHOP_SCENE } from "./studio-stage-workshop";
+import { CERAMIC_WORKSHOP, WORKSHOP_ASSETS, WORKSHOP_CAST, WORKSHOP_SCENE, WORKSHOP_SEAT } from "./studio-stage-workshop";
 import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
   inWebtoonScreenOrder, isWebtoonStageCast, planWebtoonStageScene, WEBTOON_STAGE_CAST, webtoonStageIllustration,
@@ -46,10 +51,30 @@ const spaces = [...new Set(WEBTOON_STAGE_SCENES.map(scene => scene.scenery))];
 const FEATURED_COUNT = 4;
 const PAGE_SIZE = 12;
 
-// 네 장마다 독립 배우를 한 명씩 소개한다. 장면 배역과 전용 포즈 시트 목록은 그대로 둔다.
+// 장면의 추천 조합은 유지하면서 네 장마다 공방 인물을 한 명씩 소개한다.
 const castCards: (WebtoonStageActor | StudioStageActorCatalogEntry)[] = [...WEBTOON_STAGE_CAST];
 WORKSHOP_CAST.forEach((entry, index) => castCards.splice((index + 1) * FEATURED_COUNT - 1, 0, entry));
-const propCards = [...STAGE_COMPANIONS, CERAMIC_WORKSHOP, ...WEBTOON_STAGE_PROPS];
+const singleProps = [WORKSHOP_SEAT, ...STAGE_TABLE_PROPS];
+const propsWithSource = [...STAGE_BACKDROPS, ...singleProps];
+// 첫 네 칸에서 동물과 공간을 모두 둘러볼 수 있게 두 카탈로그의 첫 장면을 나란히 둔다.
+const propCards = [
+  ...STAGE_COMPANIONS, STAGE_BACKDROPS[0].entry, WEBTOON_STAGE_PROPS[0],
+  ...singleProps.map(({ entry }) => entry), ...STAGE_BACKDROPS.slice(1).map(({ entry }) => entry),
+  ...WEBTOON_STAGE_PROPS.slice(1),
+];
+const propFilters = ["backdrop", "furniture", "tabletop", "companion"] as const;
+type PropFilter = (typeof propFilters)[number];
+type LibraryFilter = Scenery | PropFilter;
+const filterNames = {
+  ...SCENERY_NAMES, backdrop: ["배경", "Sets"], furniture: ["가구", "Furniture"],
+  tabletop: ["탁상 소품", "Tabletop"], companion: ["반려동물", "Pets"],
+} as const;
+
+function propFilter(id: string): PropFilter {
+  if (findStageCompanion(id)) return "companion";
+  if (id === WORKSHOP_SEAT.entry.id || id === "linden-stool" || id === "linden-tea" || id === "mint") return "furniture";
+  return STAGE_TABLE_PROPS.some(({ entry }) => entry.id === id) ? "tabletop" : "backdrop";
+}
 const workshopTitle = ["공방에서 나눈 첫인사", "A first greeting in the workshop"] as const;
 
 function searchTerms(value: string) {
@@ -78,8 +103,8 @@ interface Props {
   readonly onCastChange?: (cast: WebtoonStageCast | null) => void;
 }
 
-/** 공방의 고정 구도는 빈 무대에만 맞는다. 다운로드 중에도 장면이 달라지면 일괄 배치를 취소한다. */
-function emptyWorkshopStage(h: Props["h"]) {
+/** 추천 구도는 빈 무대에만 맞는다. 불러오는 중 장면이 달라지면 기존 배치를 지킨다. */
+function emptyStage(h: Props["h"]) {
   const live = h.physicsRuntimeSourceRef?.current;
   return !h.frozenCut && !h.placementActive && h.placementSession?.phase !== "preview"
     && !h.hasPendingSharedCharacter && !h.liveSharedSceneSession?.enteringElementId
@@ -117,13 +142,23 @@ function awaitingOpeningActor(h: Props["h"]) {
     && !h.sharedCharacters[0].compatibility?.previewOmissions.length;
 }
 
+function catalogTemplate(h: Props["h"]) {
+  for (const node of h.primitives ?? []) {
+    const item = parseStudioBg3dTemplateInstanceNodeId(node.id);
+    if (item?.sourceKind === "catalog") return item.instanceId;
+  }
+}
+
 /** 목록은 가벼운 정지 화면만 그린다. 실제 3D 모델은 선택한 묶음에 한해 불러온다. */
 export function StudioWebtoonStageLibrary(props: Props) {
   const [localCast, setLocalCast] = useState<WebtoonStageCast | null>(null);
   if (!props.h.importMarketplaceModelFiles) return null;
   const target = props.goal === "background" ? readStudioStageReplacementTarget(props.h) : null;
   const cast = props.cast === undefined ? localCast : props.cast;
-  return <WebtoonStageChoices key={`${props.goal}:${target?.id ?? ""}`} {...props} target={target} preview={props.preview ?? null}
+  const template = props.goal === "background" ? catalogTemplate(props.h) : undefined;
+  // 실행 취소로 장소만 달라져도 숨겨진 소품 교체 선택을 새 장소로 넘기지 않는다.
+  return <WebtoonStageChoices key={JSON.stringify([props.goal, target?.id, template])} {...props}
+    target={target} template={template} preview={props.preview ?? null}
     cast={isWebtoonStageCast(cast) ? cast : null}
     onCastChange={next => {
       if (props.cast === undefined) setLocalCast(next);
@@ -131,7 +166,8 @@ export function StudioWebtoonStageLibrary(props: Props) {
     }} />;
 }
 
-function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange, preview }: Required<Props> & {
+function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onCastChange, preview }: Required<Props> & {
+  readonly template: string | undefined;
   readonly target: ReturnType<typeof readStudioStageReplacementTarget>;
 }) {
   const bt = useBilingual("StudioWebtoonStageLibrary");
@@ -142,7 +178,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const filterRegion = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [space, setSpace] = useState<Scenery | "">("");
+  const [space, setSpace] = useState<LibraryFilter | "">("");
   const [poseId, setPoseId] = useState("");
   const poseIndex = STAGE_POSE_TILES.findIndex(([id]) => id === poseId);
   const pose = poseIndex < 0 ? undefined : STAGE_POSE_TILES[poseIndex];
@@ -161,6 +197,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const profile = chooseStageAssetProfile(h);
   const background = goal === "background";
   const character = goal === "character";
+  const filters: readonly LibraryFilter[] = background ? spaces : propFilters;
   const incoming = startsWithLinkedCast(h);
   function castChoiceLabel(addActors: boolean) {
     if (!incoming) return addActors ? bt("인물과 함께", "With cast") : bt("배경만", "Set only");
@@ -171,7 +208,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     || h.customModels?.some(model => isStudioStageCastModel(model, h.genericModelClassifications)));
   const replaceTarget = replaceSelected ? target : null;
   const targetName = target?.name || bt("선택한 배경", "Selected set");
-  const withCast = setting === null && !replaceTarget && (includeCast ?? !hasActors);
+  const withCast = setting === null && !replaceTarget && (includeCast ?? (!hasActors && !template));
   const setOnly = background && !withCast && !replaceTarget;
   const choices = setting && h.beginStageImport ? readStudioStageSettingItems(h) : [];
   const linked = setOnly && setting === null && incoming;
@@ -185,7 +222,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const disabled = busy || awaitingCast || (setting !== null && (!anchor || stale || (fitting && !canFit)));
   const checkedIds = new Set(setting?.map(item => item.instanceId));
   const summary = setting?.map(item => `${item.ordinal}. ${item.name}`).join(" · ");
-  const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName : null;
+  const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName
+    : template ? bt("현재 배경", "Current set") : null;
   const replaceId = replaceTarget?.id;
   // 검색 입력과 미리보기 이동 때마다 배역·카메라 계획을 다시 만들지 않는다.
   const catalog = useMemo(() => (background
@@ -197,6 +235,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             ...(fitting && { fitSetting: scene.id }),
           };
           if (replaceId) return { ...item, replaceInstanceId: replaceId };
+          if (template) return { ...item, replaceTemplateInstance: template };
           if (linked && item.initialCamera) return { ...item, initialCamera: { ...item.initialCamera, ...scene.withCast } };
           return item;
         });
@@ -215,24 +254,29 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
         const source = entry.rightsLicenseTier === "CC BY 4.0"
           ? findAttributedStageModel("sha256:" + entry.sha256)?.provenance : undefined;
         const keywords: string[] = source ? [source.attribution] : [];
-        if (character && source) keywords.push(...(WORKSHOP_ASSETS.find(asset => asset.id === entry.id)?.tags ?? []));
+        if (source) {
+          const asset = character ? WORKSHOP_ASSETS.find(item => item.id === entry.id)
+            : propsWithSource.find(item => item.entry.id === entry.id)?.asset;
+          if (asset) keywords.push(...asset.tags);
+        }
         const height = entry.defaultHeightMeters ? `${Math.round(entry.defaultHeightMeters * 100)} cm · ` : "";
         const caption = source ? `${height}${source.author} · ${source.license}`
           : hasActors && findStageCompanion(entry.id) ? bt("인물 옆에 놓기", "Place beside cast") : bt(entry.badgeKo, entry.badgeEn);
         return {
           id: typeof model === "string" ? model : model.id,
           label: bt(entry.labelKo, entry.labelEn), caption, models,
-          thumbnail: entry.thumbnailUrl, fullSource: undefined, layers: undefined, scenery: undefined,
+          thumbnail: entry.thumbnailUrl, fullSource: undefined, layers: undefined,
+          scenery: character ? undefined : propFilter(typeof model === "string" ? model : model.id),
           text: searchText(models, ...keywords),
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
-    [anchor, background, bt, cast, character, fitting, hasActors, linked, profile, replaceId, setting, withCast]);
+    [anchor, background, bt, cast, character, fitting, hasActors, linked, profile, replaceId, setting, template, withCast]);
   const terms = searchTerms(query);
   const filtered = terms.length > 0 || Boolean(space);
   const cards = filtered ? catalog.filter(item =>
     (!space || item.scenery === space) && terms.every(term => item.text.includes(term))) : catalog;
   const offerWorkshop = background && withCast && !cast && !replacing && !awaitingCast && (!space || space === "room")
-    && emptyWorkshopStage(h);
+    && emptyStage(h);
   const greeting = useMemo(() => offerWorkshop ? workshopCard(bt) : null, [offerWorkshop, bt]);
   const workshop = greeting && terms.every(term => greeting.text.includes(term)) ? greeting : null;
   // 추천 카드는 목록 맨 위에 두되 미리보기에서는 기존 첫 장면에서 ‘이전’으로 바로 닿게 한다.
@@ -246,7 +290,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     focusAfterExpand.current = null;
     if (index !== null) grid.current?.querySelectorAll<HTMLButtonElement>("button")[index]?.focus();
   }, [limit]);
-  function changeFilter(text: string, nextSpace: Scenery | "") {
+  function changeFilter(text: string, nextSpace: LibraryFilter | "") {
     setQuery(text);
     setSpace(nextSpace);
     focusAfterExpand.current = null;
@@ -261,16 +305,23 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     // 출력에 인물을 다시 연결한 직후에는 카드가 갱신되기 전에 눌릴 수 있다.
     if (disabled || (autoCast && awaitingOpeningActor(h))) return;
     if (models === WORKSHOP_SCENE.models) {
-      const isCurrent = () => emptyWorkshopStage(h);
+      const isCurrent = () => emptyStage(h);
       if (workshop && !h.isUploadingModel && isCurrent() && models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))) {
         onAdd(label, models, isCurrent);
       }
       return;
     }
+    const prop = models.length === 1 && singleProps.find(item => item.entry === models[0].entry);
+    if (prop && !h.canUndo && !h.canRedo && emptyStage(h)) {
+      onAdd(label, [{
+        entry: prop.entry, positionOffset: [0, 0, 0], initialCamera: frameStageTableProp(prop.asset),
+      }], () => emptyStage(h) && canSelectStudioStageCatalogEntry(prop.entry));
+      return;
+    }
     onAdd(label, models);
   }
   // 빈 무대에서는 장면 그림부터 보인다. 이미 놓은 인물이나 배경이 있으면 바꿀 것을 바로 고르게 펼쳐 둔다.
-  const foldable = background && !hasActors && !target && setting === null;
+  const foldable = background && !template && !hasActors && !target && setting === null;
   const filtersFolded = foldable && !filtersOpen;
   const filterCount = [includeCast === false, cast && withCast, terms.length > 0, space].filter(Boolean).length;
   const castControls = background && (
@@ -285,7 +336,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
                 {castChoiceLabel(value)}
               </button>
             ))}
-            {target && (
+            {target && !template && (
               <button type="button" disabled={busy} aria-pressed={Boolean(replaceTarget)}
                 onClick={() => { setReplaceSelected(true); setSetting(null); }}
                 className={cn("inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold",
@@ -298,12 +349,12 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const card = ({ id, thumbnail, layers, label, caption, models }: (typeof cards)[number]) => {
     // 단독 배역의 검증된 파일만 비교한다. 자동 배치에는 poseId를 보내지 않아 장면별 연기를 유지한다.
     const solo = character && pose && models.length === 1 ? models[0] : undefined;
-    const actor = solo && stageWebtoonActorForHash("sha256:" + solo.entry.sha256);
+    const sheet = solo && stagePoseSheetForHash("sha256:" + solo.entry.sha256);
     const height = solo?.entry.defaultHeightMeters;
-    const choice = solo && pose && (actor || WORKSHOP_CAST.includes(solo.entry)) ? {
-      thumbnail: actor ? <StudioStagePoseTile actor={actor} index={poseIndex} /> : thumbnail,
-      caption: actor ? bt(pose[1], pose[2]) + (height ? ` · ${Math.round(height * 100)} cm` : "")
-        : bt(`대표 이미지 · 배치 시 ${pose[1]}`, `Reference image · ${pose[2]} on placement`) + " · " + caption,
+    const choice = solo && pose && sheet ? {
+      thumbnail: <StudioStagePoseTile src={sheet} index={poseIndex} />,
+      caption: bt(pose[1], pose[2]) + (solo.entry.rightsLicenseTier === "CC BY 4.0" ? " · " + caption
+        : height ? ` · ${Math.round(height * 100)} cm` : ""),
       models: [{ ...solo, poseId: pose[0] }],
     } : { thumbnail, caption, models };
     return <StudioStageAddCard key={id} testId={`webtoon-stage-add-${id}`}
@@ -365,7 +416,14 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       {background && withCast && !filtersFolded && (
         <StudioWebtoonCastPicker cast={cast} profile={profile} busy={busy} onChange={onCastChange} />
       )}
-      {setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
+      {template && <p className="text-xs leading-relaxed text-fg-2">
+        {bt("장면을 고르면 현재 배경을 교체해요. 배치한 인물과 소품은 그대로 둬요.",
+          "Choosing a scene replaces the current set and keeps placed characters and props.")}
+      </p>}
+      {!template && setOnly && setting === null && !filtered && (
+        <StudioStageBackdropReplacement host={h} busy={disabled} onAdd={onAdd} />
+      )}
+      {!template && setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
         <div className="grid min-w-0 gap-1.5 rounded-xl border border-line bg-panel p-1.5 text-xs text-fg">
           <button type="button" disabled={busy} aria-expanded={setting !== null}
             onClick={() => setSetting(setting ? null : [])}
@@ -487,14 +545,15 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             {STAGE_POSE_TILES.map(([id, ko, en]) => <option key={id} value={id}>{bt(ko, en)}</option>)}
           </select>
         )}
-        {background && (
-          <select data-select-native value={space} aria-label={bt("공간 필터", "Filter by setting")} disabled={busy}
-            onChange={event => changeFilter(query, spaces.find(id => id === event.currentTarget.value) ?? "")}
+        {!character && (
+          <select data-select-native value={space} disabled={busy}
+            aria-label={background ? bt("공간 필터", "Filter by setting") : bt("소품 종류", "Prop type")}
+            onChange={event => changeFilter(query, filters.find(id => id === event.currentTarget.value) ?? "")}
             className={cn("min-h-11 min-w-11 max-w-[44%] rounded-xl border bg-field px-2 text-sm font-medium",
               space ? "border-accent text-fg" : "border-line text-fg-2", STUDIO_FOCUS_RING)}>
-            <option value="">{bt("모든 공간", "All settings")}</option>
-            {spaces.map(id => {
-              const [ko, en] = SCENERY_NAMES[id];
+            <option value="">{background ? bt("모든 공간", "All settings") : bt("모든 종류", "All types")}</option>
+            {filters.map(id => {
+              const [ko, en] = filterNames[id];
               return <option key={id} value={id}>{bt(ko, en)}</option>;
             })}
           </select>

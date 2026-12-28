@@ -256,6 +256,8 @@ export interface ImageEl extends StudioElementLayerMetadata {
   vrmScene?: StudioVrmSceneDocument;
   /** 분리된 3D LT 레이어를 같은 원본 장면으로 다시 묶는 안정 식별자. */
   bg3dLtBundleId?: string;
+  /** LT 보조 레이어도 원본의 학습·재배포 제한을 유지한다. 등록된 유료 모델 해시만 허용한다. */
+  bg3dLtLicensedModelHashes?: readonly string[];
   /** 톤·재질선·주선 중 이 래스터 레이어의 역할. */
   bg3dLtRole?: StudioBg3dLtLayerRole;
   /** 레거시 단일 PNG인지 분리 출력인지 구분하는 재편집 메타데이터. */

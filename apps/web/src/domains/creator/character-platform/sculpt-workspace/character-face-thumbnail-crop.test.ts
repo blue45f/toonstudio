@@ -30,7 +30,7 @@ function mirrored(landmarks: CharacterFaceLandmarks): CharacterFaceLandmarks {
   return { ...landmarks, frontSign: -1, eyeCenter: flip(landmarks.eyeCenter), headCenter: flip(landmarks.headCenter) };
 }
 
-const KINDS: readonly CharacterFaceRenderKind[] = ["face-shape", "eyes", "irises", "nose", "mouth", "ears"];
+const KINDS: readonly CharacterFaceRenderKind[] = ["face-shape", "eyes", "irises", "nose", "mouth", "ears", "expression"];
 
 describe("얼굴 파츠 카드 크롭(G11)", () => {
   it("카드 종류마다 그 부위를 틀 가운데에 담고 4:5 비율을 지킨다", () => {
@@ -66,6 +66,17 @@ describe("얼굴 파츠 카드 크롭(G11)", () => {
     // 눈 · 입도 가운데 정사각형 안에 피사체가 들어온다.
     expect(Math.abs(eyes.target[1] - VRM1.eyeCenter[1]) + VRM1.eyeHalfHeight).toBeLessThan(eyes.halfWidth);
     expect(eyes.halfWidth).toBeGreaterThan(VRM1.eyeHalfWidth);
+  });
+
+  it("표정을 정면으로 확대해 정사각형 카드 안에 양 눈과 눈썹·턱을 담는다", () => {
+    const crop = characterFaceCrop("expression", VRM1);
+    expect(crop.viewDirection).toEqual([0, 0, 1]);
+    expect(crop.target[0]).toBe(VRM1.eyeCenter[0]);
+    expect(crop.halfWidth).toBeGreaterThan(VRM1.eyeHalfWidth);
+    expect(crop.halfWidth).toBeLessThan(VRM1.headHalfWidth);
+    expect(crop.target[1] - crop.halfWidth).toBeLessThan(VRM1.chinY);
+    expect(crop.target[1] + crop.halfWidth).toBeGreaterThan(VRM1.eyeCenter[1] + VRM1.eyeHalfHeight * 1.9);
+    expect(crop.target[1] + crop.halfHeight).toBeLessThan(VRM1.crownY);
   });
 
   it("정면 카드는 얼굴 앞에서, 코는 3/4 각도에서, 귀는 옆에서 찍는다", () => {

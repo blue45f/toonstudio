@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures__/character-authoring-vrm";
 import { collectCharacterEyeHighlightOverlays } from "../character-platform/runtime/character-eye-highlight-runtime";
+import { applyCharacterIrisTint } from "../character-platform/sculpt-workspace/character-sculpt-iris-tint";
 import { DEFAULT_CHARACTER_EYE_HIGHLIGHT } from "../contracts/character-document/character-eye-highlight";
 import { createStudioActorDrawing, studioActorVisibleDrawing } from "./studio-bg3d-actor-drawing";
 import {
@@ -45,7 +46,7 @@ function actorEyes(scene: THREE.Scene) {
     return { mesh, material: mesh.material };
   };
   return {
-    vrm, surfaces, geometry, reflection, overlays, first,
+    vrm, surfaces, geometry, iris, reflection, overlays, first,
     dispose() { geometry.dispose(); iris.dispose(); reflection.dispose(); scene.remove(vrm.scene); },
   };
 }
@@ -63,6 +64,67 @@ describe.each([
   ["WebGL", () => new MToonMaterial()],
   ["WebGPU", () => new MToonNodeMaterial()],
 ] as const)("배경 속 배우의 %s 툰 재질", (engine, makeMaterial) => {
+  it("홍채색만 있어도 작업실과 같은 명암을 보여 주고 동료 배우·흰자·소품에는 색을 옮기지 않는다", () => {
+    const geometry = new THREE.BufferGeometry(), texture = new THREE.Texture();
+    const create = () => {
+      const vrm = createAuthoringPoseVrm();
+      const iris = makeMaterial(), white = makeMaterial(), pin = makeMaterial();
+      iris.name = "EyeIris_00_EYE";
+      iris.map = texture;
+      iris.color.setRGB(0.18242, 0.08349, 0.03891);
+      iris.shadeColorFactor.setRGB(0.0871, 0.04337, 0.01327);
+      white.name = "EyeWhite_00_EYE";
+      pin.name = "EyeIris";
+      const accessory = new THREE.Group();
+      accessory.name = "prop:petalHairClip";
+      accessory.add(new THREE.Mesh(geometry, pin));
+      const mesh = new THREE.Mesh(geometry, [iris, white, iris]);
+      vrm.scene.add(mesh, accessory);
+      const original = [iris.color.clone(), iris.shadeColorFactor.clone()];
+      const dispose = () => { iris.dispose(); white.dispose(); pin.dispose(); };
+      return { vrm, mesh, iris, white, pin, original, dispose };
+    };
+    const a = create(), b = create(), editor = create();
+    const { eyeHighlight: _eyes, ...blank } = drawing;
+    const first = { ...blank, irisColor: "#34596a" };
+    const second = { ...blank, irisColor: "#6a4a34", tone: {} };
+    expect(studioActorVisibleDrawing(first)).toBe(first);
+    expect(studioActorVisibleDrawing({ ...blank, irisColor: null })).toBeUndefined();
+    const actor = createStudioActorDrawing(a.vrm, first, engine === "WebGPU", vi.fn());
+    const other = createStudioActorDrawing(b.vrm, second, engine === "WebGPU", vi.fn());
+    try {
+      expect(applyCharacterIrisTint(editor.vrm, first.irisColor)).toBe(1);
+      expect(actor.check()).toBe("ready");
+      expect(a.iris.color).toEqual(editor.iris.color);
+      expect(a.iris.shadeColorFactor).toEqual(editor.iris.shadeColorFactor);
+      expect(a.iris.map).toBe(texture);
+      expect(a.iris.userData.__characterIrisTintApplied).toBeUndefined();
+      expect(a.white.color.getHexString()).toBe("ffffff");
+      expect(a.pin.color.getHexString()).toBe("ffffff");
+      expect([b.iris.color, b.iris.shadeColorFactor]).toEqual(b.original);
+      expect(other.check()).toBe("ready");
+      expect(b.iris.color).not.toEqual(a.iris.color);
+      expect(applyCharacterIrisTint(editor.vrm, second.irisColor)).toBe(1);
+      expect(b.iris.color).toEqual(editor.iris.color);
+      expect(b.iris.shadeColorFactor).toEqual(editor.iris.shadeColorFactor);
+      const version = a.iris.version;
+      expect(actor.check()).toBe("ready");
+      expect(a.iris.version).toBe(version);
+      a.mesh.removeFromParent();
+      a.vrm.scene.add(b.mesh);
+      actor.dispose();
+      actor.dispose();
+      expect([a.iris.color, a.iris.shadeColorFactor]).toEqual(a.original);
+      expect(b.iris.color).toEqual(editor.iris.color);
+      other.dispose();
+      expect([b.iris.color, b.iris.shadeColorFactor]).toEqual(b.original);
+    } finally {
+      actor.dispose(); other.dispose();
+      a.dispose(); b.dispose(); editor.dispose();
+      geometry.dispose(); texture.dispose();
+    }
+  });
+
   it("가닥·펜선이 없는 배우도 첫 확인에서 준비하고 같은 모델의 상대역·공유 자원은 바꾸지 않는다", () => {
     const geometry = new THREE.BufferGeometry(), texture = new THREE.Texture();
     const disposeGeometry = vi.spyOn(geometry, "dispose"), disposeTexture = vi.spyOn(texture, "dispose");
@@ -118,6 +180,20 @@ describe.each([
 });
 
 describe("배경 속 배우의 눈 하이라이트", () => {
+  it("하이라이트를 기다리다 닫은 컷의 홍채색이 다음 배우에게 남지 않는다", async () => {
+    const a = actorEyes(new THREE.Scene());
+    const before = a.iris.color.clone();
+    const first = createStudioActorDrawing(a.vrm, { ...drawing, irisColor: "#34596a" }, false, vi.fn());
+    expect(first.check()).toBe("loading");
+    expect(a.iris.color).not.toEqual(before);
+    first.dispose();
+    const { actor } = await start(a.vrm);
+    expect(actor.check()).toBe("ready");
+    expect(a.iris.color).toEqual(before);
+    actor.dispose();
+    a.dispose();
+  });
+
   it("눈 설정만으로 준비를 기다리고, 꺼 둔 경우와 취소·재배치·해제 때 다른 배우나 원본을 건드리지 않는다", async () => {
     expect(studioActorVisibleDrawing(drawing)).toBe(drawing);
     expect(studioActorVisibleDrawing({ ...drawing, eyeHighlight: { ...eyes, enabled: false } })).toBeUndefined();

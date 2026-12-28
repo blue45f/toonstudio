@@ -1,5 +1,5 @@
-import { createPortal } from "@react-three/fiber";
-import { Fragment, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
+import { createPortal, getRootState } from "@react-three/fiber";
+import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import {
@@ -520,21 +520,48 @@ export function StudioVrmAvatarForge({
     verifyMorphs: morphCheckRef.current,
   }), [vrm, normalizedHead, hairObject, faceObject, safeState, faceController, rigRevision]);
 
-  if (!normalizedHead || !hairObject) return null;
-  // 정규화 리그를 다시 만들면 포털도 새 머리 본에 마운트한다.
-  return (
-    <Fragment key={normalizedHead.uuid}>
-      {createPortal(
-        <group name="ToonStudioAvatarForge" dispose={null} userData={{
-          [AVATAR_FORGE_MARKER]: true,
-          [AVATAR_FORGE_HEAD_FIT]: fit,
-          [AVATAR_FORGE_HAIR_IDENTITY]: hairGeometryIdentity,
-        }}>
-          <primitive object={hairObject} />
-          {faceObject && <primitive object={faceObject} />}
-        </group>,
-        normalizedHead,
-      )}
-    </Fragment>
-  );
+  // 패널만 바뀌었을 때 같은 포털에 새 userData를 주면 R3F가 화면 전체를 다시 그린다.
+  const portal = useRef<THREE.Group>(null);
+  const portalData = useMemo(() => ({
+    [AVATAR_FORGE_MARKER]: true,
+    [AVATAR_FORGE_HEAD_FIT]: fit,
+    [AVATAR_FORGE_HAIR_IDENTITY]: hairGeometryIdentity,
+  }), [fit, hairGeometryIdentity]);
+  // 염색·원본 모발·얼굴은 기존 객체에서 직접 바뀐다. 포털 자식을 유지해도 한 프레임이 필요하다.
+  useLayoutEffect(() => {
+    if (portal.current) getRootState(portal.current)?.invalidate();
+  }, [faceController, faceDecoration, facePreview, stableSemanticFaceMorphs, hideAuthoredHair, stableHair, hairMaterials]);
+  // 앞에서 마운트한 배우가 effect에서 몸을 돌린 다음에 비교한다. 카메라·렌더러 교체도 새 화면이다.
+  const displayed = useRef<{
+    gl: THREE.WebGLRenderer; camera: THREE.Camera; rotation: THREE.Quaternion;
+  } | null>(null);
+  useEffect(() => {
+    const view = portal.current && getRootState(portal.current);
+    if (!view) { displayed.current = null; return; }
+    const previous = displayed.current;
+    const rotation = vrm.scene.quaternion;
+    if (previous && previous.gl === view.gl && previous.camera === view.camera) {
+      if (previous.rotation.equals(rotation)) return;
+      previous.rotation.copy(rotation);
+    } else {
+      displayed.current = { gl: view.gl, camera: view.camera, rotation: rotation.clone() };
+    }
+    view.invalidate();
+  });
+
+  return useMemo(() => {
+    if (!normalizedHead || !hairObject) return null;
+    // 정규화 리그를 다시 만들면 포털도 새 머리 본에 마운트한다.
+    return (
+      <Fragment key={normalizedHead.uuid}>
+        {createPortal(
+          <group ref={portal} name="ToonStudioAvatarForge" dispose={null} userData={portalData}>
+            <primitive object={hairObject} />
+            {faceObject && <primitive object={faceObject} />}
+          </group>,
+          normalizedHead,
+        )}
+      </Fragment>
+    );
+  }, [normalizedHead, hairObject, faceObject, portalData]);
 }
