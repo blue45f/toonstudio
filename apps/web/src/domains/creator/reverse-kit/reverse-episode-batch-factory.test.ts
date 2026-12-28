@@ -6,6 +6,7 @@ import {
   type SerialReverseAssetWriteDatabase,
 } from "../assets/serial-reverse-asset-store";
 import type { PanelDetectResult } from "../panel-detect/panel-detect-types";
+import { createPanelImportRights } from "../panel-detect/panel-import-rights";
 import type { PanelSourceImage } from "../panel-detect/panel-source-image";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { listRecurringLocations } from "./recurring-location-bank-store";
@@ -247,5 +248,119 @@ describe("reverse-episode-batch-factory", () => {
     expect(clusters[0]!.isRecurring).toBe(true);
     expect(clusters[1]!.cutIds).toEqual(["cut-3"]);
     expect(clusters[1]!.isRecurring).toBe(false);
+  });
+
+  it("1화·2화를 연속 일괄 저장하면 동일 로케이션의 appearances가 [1, 2]로 누적되고 양쪽 bgAssetIds를 모두 보존한다", async () => {
+    const makeCut = (episode: number, order: number, hashChar: string): DecomposedEpisodeCut => ({
+      cutId: `ep${episode}-cut-0${order}-${hashChar.repeat(8)}`,
+      panelId: `p-${episode}-${order}`,
+      order,
+      rect: { x: 0, y: 0, width: 72, height: 64 },
+      width: 72,
+      height: 64,
+      confidence: 0.95,
+      dataUrl: PNG_1PX,
+      contentHash: `sha256:${hashChar.repeat(64)}`,
+      paletteHex: [episode === 1 ? "#d97757" : "#334155"],
+      dHash: "0000000000000000",
+      cameraEstimate: {
+        perspectiveKind: "one-point",
+        horizonYRatio: 0.5,
+        pitchDeg: 0,
+        angleId: "eye-level",
+        fovDegrees: 42,
+        lensId: "standard",
+        confidence: 0.8,
+      },
+    });
+
+    const ep1Cut1 = makeCut(1, 1, "1");
+    const ep1Cut2 = makeCut(1, 2, "2");
+    const ep2Cut1 = makeCut(2, 1, "3");
+    const ep2Cut2 = makeCut(2, 2, "4");
+    const sourceRights = createPanelImportRights({
+      confirmed: true,
+      attestedAt: "2026-12-28T09:00:00.000Z",
+      note: "연재 원고 자기 확인",
+      source: {
+        fileName: "ep.png",
+        mimeType: "image/png",
+        sizeBytes: 1024,
+        width: 72,
+        height: 128,
+        sha256: "e".repeat(64),
+      },
+    });
+
+    const serialStore = makeKvStore();
+    const locationStore = makeKvStore();
+
+    await batchSaveEpisodeReverseAssets(
+      {
+        episodeNumber: 1,
+        sourceRights,
+        selectedCuts: [{ cut: ep1Cut1 }, { cut: ep1Cut2 }],
+        selectedClusters: [
+          {
+            cluster: {
+              clusterId: "cluster-1",
+              suggestedNameKo: "반복 장소 후보 1",
+              cutIds: [ep1Cut1.cutId, ep1Cut2.cutId],
+              cutOrders: [1, 2],
+              representativeCutId: ep1Cut1.cutId,
+              representativeDataUrl: PNG_1PX,
+              paletteHex: ["#d97757"],
+              cameraEstimate: ep1Cut1.cameraEstimate,
+              isRecurring: true,
+            },
+            nameKo: "학교 옥상",
+            lightingNote: "노을 역광",
+          },
+        ],
+        now: () => 1_000,
+      },
+      { serialStore, locationStore },
+    );
+
+    const ep2Saved = await batchSaveEpisodeReverseAssets(
+      {
+        episodeNumber: 2,
+        sourceRights,
+        selectedCuts: [{ cut: ep2Cut1 }, { cut: ep2Cut2 }],
+        selectedClusters: [
+          {
+            cluster: {
+              clusterId: "cluster-1",
+              suggestedNameKo: "반복 장소 후보 1",
+              cutIds: [ep2Cut1.cutId, ep2Cut2.cutId],
+              cutOrders: [1, 2],
+              representativeCutId: ep2Cut1.cutId,
+              representativeDataUrl: PNG_1PX,
+              paletteHex: ["#334155"],
+              cameraEstimate: ep2Cut1.cameraEstimate,
+              isRecurring: true,
+            },
+            nameKo: "학교 옥상",
+          },
+        ],
+        now: () => 2_000,
+      },
+      { serialStore, locationStore },
+    );
+
+    expect(ep2Saved.savedLocations).toHaveLength(1);
+    const merged = ep2Saved.savedLocations[0]!;
+    expect(merged.appearances).toEqual([1, 2]);
+    expect(merged.appearanceCount).toBe(4);
+    expect(merged.bgAssetIds).toEqual(
+      [ep1Cut1.cutId, ep1Cut2.cutId, ep2Cut1.cutId, ep2Cut2.cutId].sort(),
+    );
+    expect(merged.lightingNote).toBe("노을 역광");
+    expect(merged.paletteHex).toEqual(["#334155", "#d97757"]);
+
+    const stored = await listRecurringLocations(locationStore);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]!.appearances).toEqual([1, 2]);
+    expect(stored[0]!.bgAssetIds).toEqual(merged.bgAssetIds);
   });
 });

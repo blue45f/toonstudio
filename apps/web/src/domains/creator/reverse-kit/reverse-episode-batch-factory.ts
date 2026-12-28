@@ -496,6 +496,7 @@ export async function batchSaveEpisodeReverseAssets(
         paletteHex: entry.cluster.paletteHex,
         lightingNote: entry.lightingNote ?? "",
         cameraEstimate: entry.cluster.cameraEstimate,
+        mergeExisting: true,
         now: selection.now,
       },
       stores.locationStore,

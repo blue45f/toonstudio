@@ -347,6 +347,12 @@ export function toExtractedPoseMetadata(
   });
 }
 
+function assertNotAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw new Error("3D 포즈 추출을 취소했어요.");
+  }
+}
+
 /**
  * 2D 컷 이미지에서 온디바이스 MediaPipe로 3D 포즈·손 파지·표정을 추출한다.
  * 인물이 없거나 포즈 검출이 불가능하면 `status: "overlay-only"` 폴백을 돌려준다.
@@ -359,14 +365,13 @@ export async function extract3dPoseFromCutImage(
     requireConfirmedSourceRights(input.sourceRights);
   }
   validateSourceImageDataUrl(input.sourceDataUrl);
-  if (input.signal?.aborted) {
-    throw new Error("3D 포즈 추출을 취소했어요.");
-  }
+  assertNotAborted(input.signal);
 
   const warnings: string[] = [];
   input.onProgress?.("loading-image");
   const decodeImage = deps.decodeImage ?? defaultDecodeCutImage;
   const image = await decodeImage(input.sourceDataUrl);
+  assertNotAborted(input.signal);
   if ("naturalWidth" in image && "naturalHeight" in image && image.naturalWidth > 0 && image.naturalHeight > 0) {
     validateSourceDimensions(image.naturalWidth, image.naturalHeight);
   } else if ("width" in image && "height" in image && image.width > 0 && image.height > 0) {
@@ -380,6 +385,7 @@ export async function extract3dPoseFromCutImage(
     import("../vrm/studio-vrm-photo-hand"),
     import("../scene-3d/studio-mannequin-photo-pose-apply"),
   ]);
+  assertNotAborted(input.signal);
 
   const delegate = input.delegate ?? "GPU";
 
@@ -392,9 +398,11 @@ export async function extract3dPoseFromCutImage(
       const detector = deps.loadPoseDetector
         ? await deps.loadPoseDetector()
         : (await trackingMod.initPhotoPoseLandmarker({ delegate })) as unknown as CutPoseDetectorHandle;
+      assertNotAborted(input.signal);
       rawPose = await detector.detect(image);
     }
   } catch (cause) {
+    assertNotAborted(input.signal);
     warnings.push(cause instanceof Error ? cause.message : "포즈 인식기를 불러오지 못했어요.");
     input.onProgress?.("done");
     return createOverlayOnlyFallback(
@@ -402,6 +410,7 @@ export async function extract3dPoseFromCutImage(
       warnings,
     );
   }
+  assertNotAborted(input.signal);
 
   let poseInference: ReturnType<typeof photoPoseMod.createStudioVrmPhotoPoseInferenceResult>;
   try {
@@ -425,6 +434,7 @@ export async function extract3dPoseFromCutImage(
     );
   }
 
+  assertNotAborted(input.signal);
   input.onProgress?.("detecting-hands");
   let handInference = photoHandMod.createStudioVrmPhotoHandUnavailableResult("model-unavailable");
   try {
@@ -433,11 +443,14 @@ export async function extract3dPoseFromCutImage(
       rawHands = await deps.detectHands(image);
     } else if (deps.loadHandDetector) {
       const detector = await deps.loadHandDetector();
+      assertNotAborted(input.signal);
       rawHands = await detector.detect(image);
     } else if (!deps.detectPose && !deps.loadPoseDetector) {
       const detector = (await trackingMod.initPhotoHandLandmarker({ delegate })) as unknown as CutPoseDetectorHandle;
+      assertNotAborted(input.signal);
       rawHands = await detector.detect(image);
     }
+    assertNotAborted(input.signal);
     if (rawHands !== null && rawHands !== undefined) {
       handInference = photoHandMod.createStudioVrmPhotoHandInferenceResult(rawHands, {
         mirror: false,
@@ -445,9 +458,11 @@ export async function extract3dPoseFromCutImage(
       });
     }
   } catch (cause) {
+    assertNotAborted(input.signal);
     warnings.push(cause instanceof Error ? cause.message : "손 모양 추출을 건너뛰었어요.");
     handInference = photoHandMod.createStudioVrmPhotoHandUnavailableResult("inference-failed");
   }
+  assertNotAborted(input.signal);
 
   input.onProgress?.("detecting-face");
   let expressionId: QuickExpressionPresetId = "calm";
@@ -459,14 +474,17 @@ export async function extract3dPoseFromCutImage(
       rawFace = await deps.detectFace(image);
     } else if (deps.loadFaceDetector) {
       const detector = await deps.loadFaceDetector();
+      assertNotAborted(input.signal);
       rawFace = await detector.detect(image);
     } else if (!deps.detectPose && !deps.loadPoseDetector) {
       const detector = (await initPhotoFaceLandmarker({
         delegate,
         signal: input.signal,
       })) as unknown as CutPoseDetectorHandle;
+      assertNotAborted(input.signal);
       rawFace = await detector.detect(image);
     }
+    assertNotAborted(input.signal);
     if (rawFace && typeof rawFace === "object") {
       const channels = trackingMod.processTrackingResult(rawFace as FaceLandmarkerResult);
       if (channels) {
@@ -484,8 +502,10 @@ export async function extract3dPoseFromCutImage(
       }
     }
   } catch (cause) {
+    assertNotAborted(input.signal);
     warnings.push(cause instanceof Error ? cause.message : "표정 추출을 건너뛰었어요.");
   }
+  assertNotAborted(input.signal);
 
   input.onProgress?.("solving");
   const handDetections = handInference.detections.map((detection) => ({

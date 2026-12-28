@@ -64,6 +64,7 @@ export interface UpsertRecurringLocationInput {
   readonly cameraEstimate?: BackgroundPerspectiveEstimate | null;
   readonly sourceRightsSummary?: string;
   readonly verifiedCommercial?: boolean;
+  readonly mergeExisting?: boolean;
   readonly now?: () => number;
 }
 
@@ -321,35 +322,84 @@ export async function upsertRecurringLocation(
   const nameKo = cleanText(input.nameKo, 80);
   if (!nameKo) throw new Error("장소 이름을 입력해 주세요.");
   const locationId = slugifyLocationId(input.locationId ?? nameKo);
-  const bgAssetIds = normalizeIds(input.bgAssetIds);
-  const appearances = normalizeEpisodes(input.appearances);
-  const cameraEstimate = input.cameraEstimate === null
+  const inputBgAssetIds = normalizeIds(input.bgAssetIds);
+  const inputAppearances = normalizeEpisodes(input.appearances);
+  const inputPalette = normalizePalette(input.paletteHex);
+  const parsedCameraEstimate = input.cameraEstimate === null
     ? undefined
     : parseBackgroundPerspectiveEstimate(input.cameraEstimate) ?? undefined;
-  const defaultSummary = bgAssetIds.length > 0
-    ? `연재 배경 자산 ${bgAssetIds.length}건 연결(자기 확인 · 상업 검증 별도 필요)`
-    : "연결 배경 자산 없음";
-  const record: RecurringLocationRecord = Object.freeze({
-    locationId,
-    nameKo,
-    appearances,
-    appearanceCount: input.appearanceCount ?? appearances.length,
-    basis: input.basis ?? "manual",
-    bgAssetIds,
-    ...(input.bg3dSceneRef?.trim() ? { bg3dSceneRef: cleanText(input.bg3dSceneRef, 120) } : {}),
-    paletteHex: normalizePalette(input.paletteHex),
-    lightingNote: cleanText(input.lightingNote ?? "", 240),
-    ...(cameraEstimate ? { cameraEstimate } : {}),
-    sourceRightsSummary: cleanText(input.sourceRightsSummary ?? defaultSummary, 200),
-    // 자기 확인 역자산(serial-bg)만 연결된 경우 상업 검증 완료로 올리지 않는다.
-    verifiedCommercial: input.verifiedCommercial === true && bgAssetIds.length === 0,
-    updatedAt: Math.max(0, Math.floor((input.now ?? Date.now)())),
+  const inputLightingNote = cleanText(input.lightingNote ?? "", 240);
+  const inputBg3dSceneRef = input.bg3dSceneRef?.trim()
+    ? cleanText(input.bg3dSceneRef, 120)
+    : undefined;
+  const updatedAt = Math.max(0, Math.floor((input.now ?? Date.now)()));
+
+  return mutateLocationCatalog(store, (existing) => {
+    const prev = input.mergeExisting === true
+      ? existing.find((entry) => entry.locationId === locationId)
+      : undefined;
+
+    const appearances = prev
+      ? normalizeEpisodes([...prev.appearances, ...inputAppearances])
+      : inputAppearances;
+    const bgAssetIds = prev
+      ? normalizeIds([...prev.bgAssetIds, ...inputBgAssetIds])
+      : inputBgAssetIds;
+    const paletteHex = prev
+      ? normalizePalette([...inputPalette, ...prev.paletteHex])
+      : inputPalette;
+
+    const inputCount = input.appearanceCount ?? inputAppearances.length;
+    let appearanceCount = inputCount;
+    if (prev) {
+      const prevEpisodes = new Set(prev.appearances);
+      const hasNewEpisode = inputAppearances.some((ep) => !prevEpisodes.has(ep));
+      appearanceCount = hasNewEpisode
+        ? prev.appearanceCount + inputCount
+        : Math.max(prev.appearanceCount, inputCount);
+    }
+
+    const lightingNote = prev
+      ? (inputLightingNote || prev.lightingNote)
+      : inputLightingNote;
+    const cameraEstimate = prev
+      ? (input.cameraEstimate === null ? undefined : (parsedCameraEstimate ?? prev.cameraEstimate))
+      : parsedCameraEstimate;
+    const bg3dSceneRef = prev
+      ? (inputBg3dSceneRef ?? prev.bg3dSceneRef)
+      : inputBg3dSceneRef;
+    const defaultSummary = bgAssetIds.length > 0
+      ? `연재 배경 자산 ${bgAssetIds.length}건 연결(자기 확인 · 상업 검증 별도 필요)`
+      : "연결 배경 자산 없음";
+    const sourceRightsSummary = input.sourceRightsSummary !== undefined
+      ? cleanText(input.sourceRightsSummary, 200)
+      : bgAssetIds.length > 0 || !prev
+        ? defaultSummary
+        : prev.sourceRightsSummary;
+
+    const record: RecurringLocationRecord = Object.freeze({
+      locationId,
+      nameKo,
+      appearances,
+      appearanceCount,
+      basis: input.basis ?? prev?.basis ?? "manual",
+      bgAssetIds,
+      ...(bg3dSceneRef ? { bg3dSceneRef } : {}),
+      paletteHex,
+      lightingNote,
+      ...(cameraEstimate ? { cameraEstimate } : {}),
+      sourceRightsSummary,
+      // 자기 확인 역자산(serial-bg)만 연결된 경우 상업 검증 완료로 올리지 않는다.
+      verifiedCommercial: input.verifiedCommercial === true && bgAssetIds.length === 0,
+      updatedAt,
+    });
+
+    return {
+      next: existing.filter((entry) => entry.locationId !== locationId).concat(record),
+      result: record,
+      changed: true,
+    };
   });
-  return mutateLocationCatalog(store, (existing) => ({
-    next: existing.filter((entry) => entry.locationId !== locationId).concat(record),
-    result: record,
-    changed: true,
-  }));
 }
 
 export async function deleteRecurringLocation(

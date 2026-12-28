@@ -183,4 +183,71 @@ describe("recurring-location-bank-store", () => {
     expect(tokyoRecord?.cameraEstimate?.perspectiveKind).toBe("two-point");
     expect(tokyoRecord?.cameraEstimate?.fovDegrees).toBe(42);
   });
+
+  it("mergeExisting=true로 연속 upsert하면 기존 회차·배경 자산·팔레트·조명·카메라를 손실 없이 병합한다", async () => {
+    const store = makeKvStore();
+    const initialCamera = {
+      perspectiveKind: "two-point" as const,
+      horizonYRatio: 0.48,
+      pitchDeg: 6,
+      angleId: "eye-level" as const,
+      fovDegrees: 40,
+      lensId: "standard" as const,
+      confidence: 0.81,
+    };
+
+    await upsertRecurringLocation({
+      nameKo: "학교 옥상",
+      appearances: [1],
+      appearanceCount: 2,
+      basis: "measured",
+      bgAssetIds: ["ep1-cut-01", "ep1-cut-03"],
+      bg3dSceneRef: "scene-rooftop-v1",
+      paletteHex: ["#111111", "#222222"],
+      lightingNote: "서쪽 노을 역광",
+      cameraEstimate: initialCamera,
+      now: () => 1_000,
+    }, store);
+
+    // 2화 병합: 새 회차가 있으므로 appearanceCount 합산(2 + 3 = 5), 새 색 우선 병합, 빈 lightingNote·미지정 cameraEstimate·bg3dSceneRef 유지
+    const mergedEp2 = await upsertRecurringLocation({
+      nameKo: "학교 옥상",
+      appearances: [2],
+      appearanceCount: 3,
+      basis: "measured",
+      bgAssetIds: ["ep2-cut-02", "ep2-cut-05"],
+      paletteHex: ["#ff5500", "#111111"],
+      lightingNote: "   ",
+      verifiedCommercial: true, // bgAssetIds가 있으므로 false 유지
+      mergeExisting: true,
+      now: () => 2_000,
+    }, store);
+
+    expect(mergedEp2.appearances).toEqual([1, 2]);
+    expect(mergedEp2.appearanceCount).toBe(5);
+    expect(mergedEp2.bgAssetIds).toEqual(["ep1-cut-01", "ep1-cut-03", "ep2-cut-02", "ep2-cut-05"]);
+    expect(mergedEp2.paletteHex).toEqual(["#ff5500", "#111111", "#222222"]);
+    expect(mergedEp2.lightingNote).toBe("서쪽 노을 역광");
+    expect(mergedEp2.cameraEstimate).toEqual(initialCamera);
+    expect(mergedEp2.bg3dSceneRef).toBe("scene-rooftop-v1");
+    expect(mergedEp2.verifiedCommercial).toBe(false);
+
+    // 같은 회차(2화) 재저장 시 중복 합산하지 않고 max 유지 + cameraEstimate: null은 명시 제거 + 새 lightingNote 반영
+    const reSavedEp2 = await upsertRecurringLocation({
+      nameKo: "학교 옥상",
+      appearances: [2],
+      appearanceCount: 3,
+      bgAssetIds: ["ep2-cut-02"],
+      lightingNote: "야간 가로등",
+      cameraEstimate: null,
+      mergeExisting: true,
+      now: () => 3_000,
+    }, store);
+
+    expect(reSavedEp2.appearances).toEqual([1, 2]);
+    expect(reSavedEp2.appearanceCount).toBe(5);
+    expect(reSavedEp2.bgAssetIds).toEqual(["ep1-cut-01", "ep1-cut-03", "ep2-cut-02", "ep2-cut-05"]);
+    expect(reSavedEp2.lightingNote).toBe("야간 가로등");
+    expect(reSavedEp2.cameraEstimate).toBeUndefined();
+  });
 });

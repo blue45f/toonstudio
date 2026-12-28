@@ -223,4 +223,77 @@ describe("reverse-cut-pose-extractor", () => {
       leftMiddleProximal: [0, 0, -0.1],
     }, ["left"])).toBe("open-hand");
   });
+
+  it("AbortSignal이 이미지 디코드·포즈·손·표정 단계 사이에서 취소되면 즉시 중단한다", async () => {
+    // 1) 이미지 디코드 직후 취소 → 포즈 추출기를 호출하지 않는다
+    const afterDecode = new AbortController();
+    const detectPose1 = vi.fn();
+    await expect(
+      extract3dPoseFromCutImage(
+        { sourceDataUrl: VALID_PNG, sourceRights: confirmedRights(), signal: afterDecode.signal },
+        {
+          decodeImage: async () => {
+            afterDecode.abort();
+            return { width: 512, height: 512 };
+          },
+          detectPose: detectPose1,
+        },
+      ),
+    ).rejects.toThrow(/취소/);
+    expect(detectPose1).not.toHaveBeenCalled();
+
+    // 2) 포즈 인식 중 취소 → overlay-only로 삼키지 않고 중단, 손 추출기 미호출
+    const duringPose = new AbortController();
+    const detectHands2 = vi.fn();
+    await expect(
+      extract3dPoseFromCutImage(
+        { sourceDataUrl: VALID_PNG, sourceRights: confirmedRights(), signal: duringPose.signal },
+        {
+          decodeImage: async () => ({ width: 512, height: 512 }),
+          detectPose: async () => {
+            duringPose.abort();
+            throw new Error("detector interrupted");
+          },
+          detectHands: detectHands2,
+        },
+      ),
+    ).rejects.toThrow(/취소/);
+    expect(detectHands2).not.toHaveBeenCalled();
+
+    // 3) 손 인식 직후 취소 → 표정 추출기 미호출
+    const afterHands = new AbortController();
+    const detectFace3 = vi.fn();
+    await expect(
+      extract3dPoseFromCutImage(
+        { sourceDataUrl: VALID_PNG, sourceRights: confirmedRights(), signal: afterHands.signal },
+        {
+          decodeImage: async () => ({ width: 512, height: 512 }),
+          detectPose: async () => makePoseLandmarks(false),
+          detectHands: async () => {
+            afterHands.abort();
+            return makeCurledHandResult();
+          },
+          detectFace: detectFace3,
+        },
+      ),
+    ).rejects.toThrow(/취소/);
+    expect(detectFace3).not.toHaveBeenCalled();
+
+    // 4) 표정 인식 직후 취소 → 결과 반환 대신 중단
+    const afterFace = new AbortController();
+    await expect(
+      extract3dPoseFromCutImage(
+        { sourceDataUrl: VALID_PNG, sourceRights: confirmedRights(), signal: afterFace.signal },
+        {
+          decodeImage: async () => ({ width: 512, height: 512 }),
+          detectPose: async () => makePoseLandmarks(false),
+          detectHands: async () => makeCurledHandResult(),
+          detectFace: async () => {
+            afterFace.abort();
+            return makeFaceResult([{ categoryName: "mouthSmileLeft", score: 0.9 }]);
+          },
+        },
+      ),
+    ).rejects.toThrow(/취소/);
+  });
 });
