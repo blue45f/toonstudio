@@ -77,6 +77,15 @@
   ],
   "entries": [
     {
+      "path": "config/playwright/tsconfig.stage-authoring.json",
+      "group": "playwright",
+      "purpose": "3D 장면에 인물과 소품을 배치하는 브라우저 시나리오와 그 타입 검사 대상을 한 목록에서 관리한다.",
+      "consumers": [
+        "config/playwright/playwright.stage-authoring.config.ts",
+        "package.json"
+      ]
+    },
+    {
       "path": "config/studio-wasm-artifacts.json",
       "group": "studio-media",
       "purpose": "소스 빌드 입력과 고정 릴리스 WASM 11개의 크기·SHA-256을 묶은 배포 원장",
