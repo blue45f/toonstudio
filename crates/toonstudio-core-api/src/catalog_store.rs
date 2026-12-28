@@ -7,7 +7,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
-use crate::catalog_episodes::apply_catalog_public_cache_headers;
+use crate::catalog_episodes::{
+    apply_catalog_public_cache_headers_with_ttl, resolve_catalog_public_cache_ttl_secs,
+};
+use crate::catalog_query_cache::{next_catalog_generation, CatalogQueryCache, PinnedCatalogSlot};
 use crate::crypto::sha256_hex;
 use crate::gzip_inflate::inflate_gzip;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
@@ -172,13 +175,27 @@ pub fn serve_cached_catalog_payload(
     payload: &CachedCatalogPayload,
     has_titles: bool,
 ) -> HttpResponse {
+    serve_cached_catalog_payload_with_ttl(
+        req,
+        payload,
+        has_titles,
+        resolve_catalog_public_cache_ttl_secs(),
+    )
+}
+
+pub fn serve_cached_catalog_payload_with_ttl(
+    req: &HttpRequest,
+    payload: &CachedCatalogPayload,
+    has_titles: bool,
+    ttl_secs: u32,
+) -> HttpResponse {
     if req
         .single_header("if-none-match")
         .is_some_and(|inm| etag_matches(inm, &payload.etag))
     {
         let mut res = HttpResponse::empty(304);
         res.set_header("ETag", &payload.etag);
-        apply_catalog_public_cache_headers(req, &mut res, has_titles);
+        apply_catalog_public_cache_headers_with_ttl(req, &mut res, has_titles, ttl_secs);
         return res;
     }
     let use_gzip = matches!(req.method, HttpMethod::Get | HttpMethod::Head)
@@ -208,7 +225,7 @@ pub fn serve_cached_catalog_payload(
             payload.json.clone()
         }),
     };
-    apply_catalog_public_cache_headers(req, &mut res, has_titles);
+    apply_catalog_public_cache_headers_with_ttl(req, &mut res, has_titles, ttl_secs);
     res
 }
 
@@ -267,11 +284,14 @@ pub struct CatalogSnapshot {
     pub static_platform_coverage: Value,
     pub available_platforms: Vec<String>,
     pub search_haystack_lower: Vec<String>,
-    pub cached_home: RwLock<Option<(HomeCacheKey, CachedCatalogPayload)>>,
-    pub cached_explore_default: RwLock<Option<CachedCatalogPayload>>,
+    pub generation: u64,
+    pub cached_home: PinnedCatalogSlot<HomeCacheKey>,
+    pub cached_explore_default: PinnedCatalogSlot<()>,
+    pub cached_explore_queries: CatalogQueryCache,
     pub cached_ranking_default: RwLock<Option<CachedCatalogPayload>>,
     pub cached_tags: RwLock<Option<CachedCatalogPayload>>,
-    pub cached_titles_default: RwLock<Option<CachedCatalogPayload>>,
+    pub cached_titles_default: PinnedCatalogSlot<()>,
+    pub cached_titles_queries: CatalogQueryCache,
     pub cached_search_default: RwLock<Option<CachedCatalogPayload>>,
     pub cached_authors: RwLock<Option<CachedCatalogPayload>>,
     pub cached_calendar: RwLock<Option<(usize, CachedCatalogPayload)>>,
@@ -485,11 +505,14 @@ fn build_snapshot(
         static_platform_coverage: json!(plat_counts),
         available_platforms,
         search_haystack_lower,
-        cached_home: RwLock::new(None),
-        cached_explore_default: RwLock::new(None),
+        generation: next_catalog_generation(),
+        cached_home: PinnedCatalogSlot::new(),
+        cached_explore_default: PinnedCatalogSlot::new(),
+        cached_explore_queries: CatalogQueryCache::new(),
         cached_ranking_default: RwLock::new(None),
         cached_tags: RwLock::new(None),
-        cached_titles_default: RwLock::new(None),
+        cached_titles_default: PinnedCatalogSlot::new(),
+        cached_titles_queries: CatalogQueryCache::new(),
         cached_search_default: RwLock::new(None),
         cached_authors: RwLock::new(None),
         cached_calendar: RwLock::new(None),
