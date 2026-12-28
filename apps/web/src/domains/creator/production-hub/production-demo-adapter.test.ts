@@ -1,8 +1,9 @@
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 
 import { verifyPlanningSnapshot, verifyScopePackageIntegrity } from "@toonstudio/contracts/production";
 
 import { createProductionDemoProject, PRODUCTION_DEMO_ANCHOR_AT } from "./production-demo";
+import { buildEpisodePipelinePlan } from "./production-episode-operations";
 import {
   openProductionDemoSession,
   productionDemoAdapter,
@@ -50,6 +51,22 @@ describe("production demo timeline", () => {
 });
 
 describe("production demo session", () => {
+  it("UTC 자정에 샘플을 열어도 PD가 참여하는 13화 표준 공정을 저장한다", ({ onTestFinished }) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-09-30T00:00:00.000Z") });
+    onTestFinished(() => { vi.useRealTimers(); });
+    const aggregate = openProductionDemoSession();
+    const episode = aggregate.episodes.find((entry) => entry.episodeId === "episode-13");
+    if (!episode) throw new Error("샘플 13화가 없습니다.");
+    const plan = buildEpisodePipelinePlan({
+      aggregate, episode, releaseAt: "2026-10-17T09:00:00.000Z", rebaselineExisting: true,
+    });
+    const saved = productionDemoAdapter.reduce(aggregate, {
+      type: "upsert-episode-operations", episodeId: episode.episodeId, tasks: plan.tasks,
+    });
+    expect(saved.tasks).toHaveLength(aggregate.tasks.length + 8);
+    expect(openProductionDemoSession()).toBe(saved);
+  });
+
   it("서버 검증이 없는 작업물 제출은 샘플 원고와 제출 이력을 바꾸지 않는다", () => {
     const original = productionDemoAdapter.create();
     const before = JSON.stringify(original);
