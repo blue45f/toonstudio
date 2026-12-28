@@ -20,6 +20,7 @@ use crate::realtime::crdt_bridge::{
     decode_tscr_envelope, CrdtRoomState, TscrEnvelope, TscrKind, YjsStateVector,
     MAX_CRDT_SYNC_DIFF_BYTES,
 };
+use crate::realtime::sio::crdt_node_load::CrdtNodeLoadTracker;
 use crate::realtime::signal::relay::room_key_for_work;
 use crate::realtime::sio::packet::resolve_binary_placeholder;
 use crate::realtime::sio::room_types::ack_err;
@@ -258,6 +259,15 @@ pub(crate) struct CrdtWireState {
     receipts: HashMap<String, WorkReceiptLedger>,
     pub(crate) quota: CrdtQuotaLimiter,
     pub(crate) store: Option<Arc<dyn CrdtPersistenceStore>>,
+    pub(crate) node_load: Arc<CrdtNodeLoadTracker>,
+}
+
+pub(crate) fn sync_crdt_node_load_counts_locked(guard: &HubInner) {
+    guard.crdt_wire.node_load.set_room_and_connection_counts(
+        guard.rooms.len(),
+        guard.crdt_wire.binary_rooms.len(),
+        guard.connections.len(),
+    );
 }
 
 impl RealtimeHub {
@@ -310,12 +320,14 @@ pub(crate) fn cleanup_crdt_wire_for_work_locked(
         guard.crdt_wire.selections.remove(conn_id);
     }
     remove_from_binary_room(&mut guard.crdt_wire.binary_rooms, work_id, conn_id);
+    sync_crdt_node_load_counts_locked(guard);
 }
 
 pub(crate) fn cleanup_crdt_wire_connection_locked(guard: &mut HubInner, conn_id: &str) {
     if let Some(prev) = guard.crdt_wire.selections.remove(conn_id) {
         remove_from_binary_room(&mut guard.crdt_wire.binary_rooms, &prev.work_id, conn_id);
     }
+    sync_crdt_node_load_counts_locked(guard);
 }
 
 pub(crate) fn clear_crdt_receipts_for_empty_room_locked(guard: &mut HubInner, work_id: &str) {
@@ -343,6 +355,10 @@ pub(crate) fn execute_sync_locked(
     state_vector: &[u8],
     reader_capabilities: &[String],
 ) -> Result<CrdtSyncPayload, CrdtStoreError> {
+    let _op_guard = guard
+        .crdt_wire
+        .node_load
+        .begin_operation(work_id, crate::crypto::unix_timestamp_ms())?;
     if let Some(store) = guard.crdt_wire.store.clone() {
         return store.sync_bytes(work_id, state_vector, reader_capabilities);
     }
@@ -384,6 +400,10 @@ pub(crate) fn execute_apply_update_locked(
     guard: &mut HubInner,
     input: CrdtApplyUpdateInput,
 ) -> Result<CrdtApplyUpdateOutput, CrdtStoreError> {
+    let _op_guard = guard
+        .crdt_wire
+        .node_load
+        .begin_operation(&input.work_id, input.now_ms)?;
     if let Some(store) = guard.crdt_wire.store.clone() {
         return store.apply_update(&input);
     }

@@ -28,7 +28,8 @@ pub use crate::realtime::sio::crdt_state::{
 pub(crate) use crate::realtime::sio::crdt_state::{
     cleanup_crdt_wire_connection_locked, cleanup_crdt_wire_for_work_locked,
     clear_crdt_receipts_for_empty_room_locked, execute_apply_update_locked, execute_sync_locked,
-    issue_join_crdt_wire_epoch_locked, map_store_error, CrdtWireState,
+    issue_join_crdt_wire_epoch_locked, map_store_error, sync_crdt_node_load_counts_locked,
+    CrdtWireState,
 };
 use crate::realtime::sio::packet::{resolve_binary_placeholder, SioPacket, SioPacketKind};
 use crate::realtime::sio::room_types::{
@@ -157,6 +158,7 @@ fn handle_wire_select_locked(guard: &mut HubInner, conn_id: &str, payload: &Valu
         .entry(work_id.clone())
         .or_default()
         .insert(conn_id.to_string());
+    sync_crdt_node_load_counts_locked(guard);
     ack_ok(json!({
         "protocolVersion": STUDIO_CRDT_PROTOCOL_VERSION,
         "wireVersion": STUDIO_CRDT_BINARY_WIRE_VERSION,

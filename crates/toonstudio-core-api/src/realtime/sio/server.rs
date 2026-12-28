@@ -21,8 +21,8 @@ use crate::realtime::sio::{
     crdt_protocol::{
         cleanup_crdt_wire_connection_locked, cleanup_crdt_wire_for_work_locked,
         clear_crdt_receipts_for_empty_room_locked, dispatch_crdt_wire_event_at_ms,
-        is_crdt_wire_event, issue_join_crdt_wire_epoch_locked, CrdtWireState,
-        STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
+        is_crdt_wire_event, issue_join_crdt_wire_epoch_locked, sync_crdt_node_load_counts_locked,
+        CrdtWireState, STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
     },
     lock_leases::{
         dispatch_lock_lease_event_at_ms, is_lock_lease_event, lock_snapshot_json_locked,
@@ -300,6 +300,7 @@ impl RealtimeHub {
                 .insert(nsp.to_string(), conn_id.clone());
         }
         if let Some(ps) = guard.pg_pubsub.as_ref() { ps.ensure_namespace(nsp); }
+        sync_crdt_node_load_counts_locked(guard);
         let ok_pkt = SioPacket::connect(nsp, Some(json!({ "sid": conn_id })));
         outgoing.push((
             sess_sink,
@@ -436,6 +437,7 @@ impl RealtimeHub {
         );
         Self::queue_room_broadcast(guard, &room_key, &peer_ids, Some(conn_id), joined_ev, outgoing);
         let crdt_wire_epoch = issue_join_crdt_wire_epoch_locked(guard, conn_id, work_id);
+        sync_crdt_node_load_counts_locked(guard);
         let (locks, lock_snapshot_rev) =
             lock_snapshot_json_locked(guard, work_id, unix_timestamp_ms());
         json!({
@@ -492,6 +494,7 @@ impl RealtimeHub {
                 clear_crdt_receipts_for_empty_room_locked(guard, work_id);
             }
         }
+        sync_crdt_node_load_counts_locked(guard);
         json!({ "ok": true, "workId": work_id })
     }
 
@@ -716,6 +719,7 @@ impl RealtimeHub {
                 }
             }
         }
+        sync_crdt_node_load_counts_locked(guard);
     }
 }
 
