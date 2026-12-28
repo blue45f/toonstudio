@@ -372,18 +372,18 @@ export function PublicBranchingWebtoonReader({
 
   if (loadState.kind === "loading") {
     return (
-      <main
+      <div
         data-testid="public-branching-reader-loading"
-        className="mx-auto flex min-h-[60vh] w-full max-w-xl items-center justify-center px-4 py-12 text-sm text-fg-2 [word-break:keep-all]"
+        className="mx-auto flex min-h-[60dvh] w-full max-w-xl items-center justify-center px-4 py-12 text-sm text-fg-2 [word-break:keep-all]"
       >
         분기 웹툰을 불러오고 있어요…
-      </main>
+      </div>
     );
   }
 
   if (loadState.kind === "not-found") {
     return (
-      <main
+      <div
         data-testid="public-branching-reader-not-found"
         className="mx-auto w-full max-w-xl space-y-3 px-4 py-16 text-center [word-break:keep-all]"
       >
@@ -395,13 +395,13 @@ export function PublicBranchingWebtoonReader({
             ? "모션 웹툰 분기 탭이나 분기형 컷툰 편집기에서 먼저 초안을 저장한 뒤 미리보기를 열어 주세요."
             : "비공개 상태이거나 주소가 바뀌었을 수 있어요. 작가에게 공개 링크를 다시 확인해 주세요."}
         </p>
-      </main>
+      </div>
     );
   }
 
   if (loadState.kind === "error" || !activeGraph || !readerState || !codex) {
     return (
-      <main
+      <div
         data-testid="public-branching-reader-error"
         className="mx-auto w-full max-w-xl space-y-3 px-4 py-16 text-center [word-break:keep-all]"
       >
@@ -409,7 +409,7 @@ export function PublicBranchingWebtoonReader({
         <p className="text-sm text-fg-2">
           {loadState.kind === "error" ? loadState.message : "표시할 장면 데이터가 아직 없어요."}
         </p>
-      </main>
+      </div>
     );
   }
 
@@ -431,7 +431,7 @@ export function PublicBranchingWebtoonReader({
     : `translate3d(${(depthOffset.x * 3).toFixed(2)}px, ${(depthOffset.y * 2).toFixed(2)}px, 0px)`;
 
   return (
-    <main
+    <div
       data-testid="public-branching-webtoon-reader"
       data-reduced-motion={prefersReducedMotion ? "true" : "false"}
       className="mx-auto w-full max-w-xl space-y-5 overflow-x-clip px-4 py-6 text-fg [word-break:keep-all]"
@@ -617,7 +617,7 @@ export function PublicBranchingWebtoonReader({
       </div>
 
       <BranchingReaderEndingCodex codex={codex} />
-    </main>
+    </div>
   );
 }
 
