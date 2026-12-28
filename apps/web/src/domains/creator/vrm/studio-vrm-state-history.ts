@@ -1,3 +1,4 @@
+import { jsonStructuresEqual } from "../contracts/studio-vrm-scene-document-normalize";
 import { POSER_FINGER_BONES } from "../studio-pose-presets";
 import {
   canRestoreFullVrmHistoryState,
@@ -38,6 +39,14 @@ export function studioVrmFingerEditsMatch(left: FingerRotationMap = {}, right: F
     const a = left[name], b = right[name];
     return a === b || (a && b && a.every((angle, axis) => Math.abs(angle - b[axis]) < 1e-7));
   });
+}
+
+const STAGE_INPUTS = ["props", "sceneProps", "lighting", "lightingTone", "env", "materialFx", "physics"] as const;
+
+/** 자동 기록 전에 실행 취소할 수 있는 손가락·소품·연출 입력만 비교한다. */
+export function studioVrmStageInputsMatch(recorded: FullVrmState, current: FullVrmState) {
+  return studioVrmFingerEditsMatch(recorded.fingerOverrides, current.fingerOverrides)
+    && STAGE_INPUTS.every(key => jsonStructuresEqual(recorded[key], current[key]));
 }
 
 function fullStateSnapshotsMatch(left: FullVrmState, right: FullVrmState): boolean {

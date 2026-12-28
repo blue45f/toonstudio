@@ -53,7 +53,7 @@ import {
   amendStudioVrmFullStateHistory,
   appendStudioVrmFullStateHistory,
   commitStudioVrmFullStateHistoryTransaction,
-  studioVrmFingerEditsMatch,
+  studioVrmStageInputsMatch,
 } from "./studio-vrm-state-history";
 import {
   restoreStudioVrmBroadcastImperativeState,
@@ -97,7 +97,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     broadcastFocusFrameRef,
     broadcastMutationLockSnapshotRef,
     fullStateHistoryRef,
-    pendingFingerHistoryRef,
+    pendingStageCaptureRef,
     isRestoringRef,
     setCanUndo,
     setCanRedo,
@@ -448,6 +448,9 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     setCustomBones(nextBones);
   }
 
+  // 이미 직렬화한 편집 값을 읽는다. 같은 구도가 다시 그려져도 자동 기록 타이머를 재시작하지 않는다.
+  const stageChanged = useEffectEvent((entry: ReturnType<typeof captureFullState>) =>
+    !studioVrmStageInputsMatch(entry, h.captureRenderState));
   // 편집이 멈추면(디바운스) 스냅샷을 히스토리에 적재. 복원 중 변경은 건너뛴다.
   useEffect(() => {
     if (
@@ -463,13 +466,13 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     const { entries, index, generation: historyGeneration } = fullStateHistoryRef.current;
     const entry = entries[index];
     if (entry && entry.modelId === activeModelId) {
-      const changed = !studioVrmFingerEditsMatch(entry.fingerOverrides, fingerEdits);
-      pendingFingerHistoryRef.current = changed ? fingerEdits : null;
+      const changed = stageChanged(entry);
+      pendingStageCaptureRef.current = changed ? captureFullState : null;
       setCanUndo(changed || index > 0);
       setCanRedo(!changed && index < entries.length - 1);
     }
     const timer = setTimeout(() => {
-      pendingFingerHistoryRef.current = null;
+      pendingStageCaptureRef.current = null;
       const snap = cloneJsonCompatibleValue(captureFullState());
       if (snap.fingerOverrides) poseHandPolicyRef?.current?.recordSnapshot(snap.fingerOverrides);
       const currentHistory = fullStateHistoryRef.current;
@@ -486,13 +489,13 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     }, 450);
     return () => {
       clearTimeout(timer);
-      pendingFingerHistoryRef.current = null;
+      pendingStageCaptureRef.current = null;
     };
   }, [
     activeModelId,
     captureFullState,
     fingerEdits,
-    pendingFingerHistoryRef,
+    pendingStageCaptureRef,
     poseHandPolicyRef,
     persistentIkCaptureIsReady,
     persistentIkReconciling,

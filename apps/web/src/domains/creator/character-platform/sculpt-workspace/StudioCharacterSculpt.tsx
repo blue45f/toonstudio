@@ -47,7 +47,7 @@ import { CharacterFaceRenderSourceBridge } from "./character-face-render-source"
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
-import { prepareSavedHandProps } from "./character-saved-hand-props";
+import { characterVariantView, prepareSavedCharacterEdit } from "./character-saved-stage";
 import { useCharacterHandItemCommand } from "./character-hand-item-command";
 import { characterForgeMaterialKey, syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
 import {
@@ -357,10 +357,10 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   };
   const [variantRequests] = useState(createCharacterVariantRequests);
   const variantSession = authoring.documentSession;
-  const variantProps = useRef({ session: variantSession, items: h.vrmPropItems });
+  const variantProps = useRef(characterVariantView(h, variantSession));
   useLayoutEffect(() => {
-    variantProps.current = { session: variantSession, items: h.vrmPropItems };
-  }, [variantSession, h.vrmPropItems]);
+    variantProps.current = characterVariantView(h, variantSession);
+  }, [variantSession, h]);
   const changeHandItem = useCharacterHandItemCommand(inputHost, controller.authoring, binding, variantProps, variantRequests,
     open && !advanced && !linkedCutCapture);
   const recallAppearance: RecallSavedAppearance = (name, source, scope) => {
@@ -419,7 +419,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
           || (h.savedFullStatesRef && h.savedFullStatesRef.current[name] !== variant)
           || (h.vrmRef && h.vrmRef.current !== h.vrm)
           || (h.activeModelIdRef && h.activeModelIdRef.current !== h.activeModelId)) return false;
-        const edit = prepareSavedHandProps(h, variant.props, variantProps, variantSession);
+        const edit = prepareSavedCharacterEdit(h, variant, variantProps, variantSession);
         return edit !== false && controller.authoring.importJson(variant.characterDocumentV3, edit);
       }
       if (h.handleLoadFullLocal(name) !== true) return false;
