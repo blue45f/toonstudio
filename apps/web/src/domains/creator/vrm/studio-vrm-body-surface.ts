@@ -291,6 +291,19 @@ export function lowestStudioVrmBodyPointsInPose(vrm: VRM, posed: VRM): ReadonlyM
 
 type VisitTriangle = (a: Vector3, b: Vector3, c: Vector3) => void;
 
+/** 허리에 손을 놓을 때만 지금 입은 상의 표면까지 잰다. 접지나 다른 접촉 부위의 원본 캐시는 바꾸지 않는다. */
+function waistSurfaces(vrm: VRM, body: SurfaceCache["drawn"]): SurfaceCache["drawn"] {
+  const dressed = [...body];
+  vrm.scene.traverseVisible(node => {
+    if (node instanceof SkinnedMesh && /^wardrobe:(?:top|outer):/u.test(node.name)
+      && node.userData.studioVrmGarmentMountRootUuid === vrm.scene.uuid
+      && node.userData.studioVrmSkinnedGarmentReceipt?.kind === "studio-vrm-skinned-garment-receipt") {
+      dressed.push([node, node.geometry]);
+    }
+  });
+  return dressed;
+}
+
 /**
  * `parts`의 살갗을 이루는 삼각형을 자세마다 하나씩 돌려 보는 함수. 어느 정점이 그 부위인지는 만들 때 한 번만 고른다.
  * 꼭짓점은 장면 좌표이고, `space`를 주면 그 좌표로 옮긴다. 이웃 삼각형이 꼭짓점을 함께 쓰므로 받은 점을 고치지 않는다.
@@ -298,9 +311,11 @@ type VisitTriangle = (a: Vector3, b: Vector3, c: Vector3) => void;
 export function createStudioVrmTriangles(
   vrm: VRM,
   parts: ReadonlySet<VRMHumanBoneName>,
+  surface: "body" | "waist" = "body",
 ): (posed: VRM, visit: VisitTriangle, space?: Matrix4) => void {
   const { resolve } = createPartResolver(vrm);
-  const skins = surfaceOf(vrm).drawn.flatMap(([mesh, { index, attributes: { position, skinIndex, skinWeight } }]) => {
+  const body = surfaceOf(vrm).drawn;
+  const skins = (surface === "waist" ? waistSurfaces(vrm, body) : body).flatMap(([mesh, { index, attributes: { position, skinIndex, skinWeight } }]) => {
     if (!(mesh instanceof SkinnedMesh) || !position || !skinIndex || !skinWeight) return [];
     const isWanted = mesh.skeleton.bones.map((bone) => {
       const part = resolve(bone);
