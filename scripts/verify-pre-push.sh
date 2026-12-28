@@ -53,7 +53,24 @@ else
   # 기본 로컬 푸시는 변경 범위(--changed-only, 워커 힙 <=3GB)로 검사하고 전역 설정 변경 시에만 전체 샤드로 폴백한다.
   node scripts/verify-workspace-package-links.mjs
   TOONSTUDIO_TYPECHECK_AUTO_TUNE=1 NODE_OPTIONS='--max-old-space-size=12288' node scripts/typecheck-shards.mjs --changed-only "--base=$BASE"
-  pnpm --filter @webtoon-nest/api run typecheck
+  need_api_typecheck=1
+  if [ -n "$CHANGED_FILES" ]; then
+    need_api_typecheck=0
+    while IFS= read -r changed_path; do
+      [ -n "$changed_path" ] || continue
+      case "$changed_path" in
+        apps/web/*|apps/admin-web/*|apps/brush-lab/*|apps/desktop/*|e2e/*|docs/*|*.md|*.mdc|.gitmessage.ko|.github/*) ;;
+        *) need_api_typecheck=1; break ;;
+      esac
+    done <<EOF
+$CHANGED_FILES
+EOF
+  fi
+  if [ "$need_api_typecheck" -eq 1 ]; then
+    pnpm --filter @webtoon-nest/api run typecheck
+  else
+    echo "API 영향 경로 변경이 없어 @webtoon-nest/api 타입 검사를 생략합니다."
+  fi
 fi
 
 if [ -n "$BASE" ]; then
