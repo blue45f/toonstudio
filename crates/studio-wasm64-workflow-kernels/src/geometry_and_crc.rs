@@ -2,7 +2,7 @@
 //! AABB 겹침 스윕, Barry-Goldman Centripetal Catmull-Rom 배치 보간, Slice-by-8 IEEE CRC-32 커널.
 
 use crate::auto_color_regions::WorkflowKernelError;
-use crate::scratch_pool::with_workflow_scratch_result;
+use crate::scratch_pool::{reset_and_try_reserve, with_workflow_scratch_result};
 use crate::simd_ops::eval_catmull_rom_sample_dispatch;
 
 const CRC32_IEEE_POLY: u32 = 0xEDB8_8320;
@@ -252,12 +252,8 @@ pub fn aabb_overlap_sweep(
     if protected_count > SWEEP_PRUNE_THRESHOLD {
         with_workflow_scratch_result(|pool| {
             let indices = &mut pool.rect_sort;
-            indices.clear();
-            if indices.capacity() < protected_count {
-                indices
-                    .try_reserve(protected_count - indices.capacity())
-                    .map_err(|_| WorkflowKernelError::AllocationFailed)?;
-            }
+            reset_and_try_reserve(indices, protected_count)
+                .map_err(|_| WorkflowKernelError::AllocationFailed)?;
             for idx in 0..protected_count {
                 indices.push((protected[idx * 4], idx));
             }

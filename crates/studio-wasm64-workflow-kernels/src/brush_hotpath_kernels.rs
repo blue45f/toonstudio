@@ -4,7 +4,7 @@
 
 use crate::auto_color_regions::WorkflowKernelError;
 use crate::geometry_and_crc::sqrt_f64_no_std;
-use crate::scratch_pool::with_workflow_scratch_result;
+use crate::scratch_pool::{reset_and_try_reserve, with_workflow_scratch_result};
 
 pub use crate::brush_hlc_codec::{
     decode_hlc_stroke_zigzag_leb128, encode_hlc_stroke_zigzag_leb128, DecodedHlcStrokeHeader,
@@ -335,23 +335,15 @@ pub fn filter_1euro_catmull_rom_subdivide(
 
     with_workflow_scratch_result(|pool| {
         let total_f64 = n * 12;
-        pool.stroke_f64.clear();
-        if pool.stroke_f64.capacity() < total_f64 {
-            pool.stroke_f64
-                .try_reserve(total_f64 - pool.stroke_f64.capacity())
-                .map_err(|_| WorkflowKernelError::AllocationFailed)?;
-        }
+        reset_and_try_reserve(&mut pool.stroke_f64, total_f64)
+            .map_err(|_| WorkflowKernelError::AllocationFailed)?;
         pool.stroke_f64.resize(total_f64, 0.0);
         let (filtered_and_temp, derivs) = pool.stroke_f64.split_at_mut(n * 8);
         let (filtered, temp_buf) = filtered_and_temp.split_at_mut(n * 4);
         let (tangents, curvatures) = derivs.split_at_mut(n * 2);
 
-        pool.corner_flags.clear();
-        if pool.corner_flags.capacity() < n {
-            pool.corner_flags
-                .try_reserve(n - pool.corner_flags.capacity())
-                .map_err(|_| WorkflowKernelError::AllocationFailed)?;
-        }
+        reset_and_try_reserve(&mut pool.corner_flags, n)
+            .map_err(|_| WorkflowKernelError::AllocationFailed)?;
         pool.corner_flags.resize(n, 0);
         let corners = &mut pool.corner_flags[..n];
 

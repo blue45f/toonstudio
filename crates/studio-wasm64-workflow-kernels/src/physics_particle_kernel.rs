@@ -16,7 +16,7 @@ pub(crate) use crate::physics_particle_math::{
     exp_f64_no_std, hypot_f64_no_std, sin_cos_f64_no_std,
 };
 pub use crate::physics_particle_math::{deterministic_signed, deterministic_unit, mix32};
-use crate::scratch_pool::with_workflow_scratch_result;
+use crate::scratch_pool::{reset_and_try_reserve, with_workflow_scratch_result};
 use crate::simd_ops::{fill_f32_splat_dispatch, integrate_particle_xy_dispatch};
 
 /// 영벡터 나눗셈 방지 하한.
@@ -431,12 +431,8 @@ pub fn simulate_physics_particle_batch(
 
     with_workflow_scratch_result(|pool| {
         let scratch_len = n * 2 + edge_count + if external_state.is_none() { state_len } else { 0 };
-        pool.stroke_f64.clear();
-        if pool.stroke_f64.capacity() < scratch_len {
-            pool.stroke_f64
-                .try_reserve(scratch_len - pool.stroke_f64.capacity())
-                .map_err(|_| WorkflowKernelError::AllocationFailed)?;
-        }
+        reset_and_try_reserve(&mut pool.stroke_f64, scratch_len)
+            .map_err(|_| WorkflowKernelError::AllocationFailed)?;
         pool.stroke_f64.resize(scratch_len, 0.0);
         let (acc_x, rem) = pool.stroke_f64.split_at_mut(n);
         let (acc_y, rem) = rem.split_at_mut(n);
