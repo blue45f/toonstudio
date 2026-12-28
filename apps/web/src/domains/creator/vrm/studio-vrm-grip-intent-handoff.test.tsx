@@ -173,6 +173,38 @@ it("의상의 실제 가림 범위가 바뀌고 팔이 자유로울 때만 새 �
   }
 });
 
+it("같은 모델의 실제 의상 표면이 교체되면 새 보정을 기다리고 색만 바뀌거나 팔이 잠겨 있으면 유지한다", () => {
+  const model = createAuthoringPoseVrm(), metrics = measuredHands();
+  const items = [prop("pencil")], locks: string[] = [];
+  const costumeMeshes = [] as const;
+  const dom = renderHook(({ signature, tint, pinned }: { signature: string | null; tint: string; pinned: boolean }) => {
+    const wardrobeSurfaceReceipts = signature ? { top: { mode: "skinned-shell-v1", signature } } : {};
+    const visibility = useStudioVrmGripVisibility({
+      costumeState: { hidden: [], recolor: { shirt: tint } },
+      wardrobeState: {}, costumeMeshes, wardrobeAutoHide: true, wardrobeSurfaceReceipts,
+    }, true);
+    return useStudioVrmGripIntent(model, items, metrics, locks, "ni_weight_left", 1, pinned ? "both" : null, visibility);
+  }, { initialProps: { signature: "old-fit", tint: "#deb182", pinned: false } });
+  try {
+    const original = dom.result.current;
+    expect(original?.eligible).toEqual(items);
+    dom.rerender({ signature: "old-fit", tint: "#722e44", pinned: false });
+    expect(dom.result.current).toBe(original);
+    dom.rerender({ signature: "new-fit", tint: "#722e44", pinned: false });
+    expect(dom.result.current).not.toBe(original);
+    const fitted = dom.result.current;
+    dom.rerender({ signature: null, tint: "#722e44", pinned: false });
+    expect(dom.result.current).not.toBe(fitted);
+    dom.rerender({ signature: "old-fit", tint: "#722e44", pinned: true });
+    const fixed = dom.result.current;
+    expect(fixed?.eligible).toEqual([]);
+    dom.rerender({ signature: "new-fit", tint: "#722e44", pinned: true });
+    expect(dom.result.current).toBe(fixed);
+  } finally {
+    dom.unmount();
+  }
+});
+
 it("손목을 잠근 컷과 PNG에만 지지를 끄고 원본·실행 취소용 설정과 수동 손가락을 보존한다", () => {
   const model = createAuthoringPoseVrm();
   const camera = createDefaultStudioVrmSceneDocument().camera;

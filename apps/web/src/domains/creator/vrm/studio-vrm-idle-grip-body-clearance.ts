@@ -59,20 +59,37 @@ export function createIdleGripBodyClearance(vrm: VRM, item: PropInstance, metric
   const size = new Vector3().setScalar(fit.scale);
   const state = createVrmTwoBoneGripState();
   const basis = _idleScratch.mat4[0]!, comparison = _idleScratch.mat4[1]!;
-  // 사람이 그대로 서 있어도 치맛단이나 안쪽 옷만 숨길 수 있다. 매 프레임 메시를 다시 순회하지 않는다.
+  // 실제 장착 의상은 같은 VRM의 루트에 연결된다. 루트 구성 변경 때만 메시를 다시 수집한다.
   const surfaces: SkinnedMesh[] = [];
-  vrm.scene.traverse(node => { if (node instanceof SkinnedMesh) surfaces.push(node); });
+  let sceneChildren: readonly Object3D[] = [];
+  function refreshSurfaces() {
+    const children = vrm.scene.children;
+    if (sceneChildren.length === children.length && sceneChildren.every((child, i) => child === children[i])) return;
+    sceneChildren = [...children];
+    surfaces.length = 0;
+    vrm.scene.traverse(node => { if (node instanceof SkinnedMesh) surfaces.push(node); });
+  }
+  function visibleSurfaceKey(mesh: SkinnedMesh) {
+    let visible = true;
+    for (let node: Object3D | null = mesh; node; node = node.parent) {
+      visible &&= node.visible;
+      if (node === vrm.scene) break;
+    }
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    return [mesh.id, Number(visible), materials.length, ...materials.map(material => Number(Boolean(material?.visible)))];
+  }
   const key = () => {
+    refreshSurfaces();
     hips.updateWorldMatrix(true, false);
     basis.copy(hips.matrixWorld).invert();
     return [hand, leg, other].flatMap(bone => {
       bone.updateWorldMatrix(true, false);
       return [...comparison.multiplyMatrices(basis, bone.matrixWorld).elements];
-    }).concat(hips.getWorldScale(_idleScratch.vec3[0]!).toArray(), surfaces.map(mesh => Number(mesh.visible)));
+    }).concat(hips.getWorldScale(_idleScratch.vec3[0]!).toArray(), surfaces.flatMap(visibleSurfaceKey));
   };
   let previous: number[] | null = null;
   let pending: Generator<void> | null = null;
-  const matches = (pose: number[]) => previous?.every((value, i) => Math.abs(value - pose[i]!) < 1e-7);
+  const matches = (pose: number[]) => previous !== null && previous.length === pose.length && previous.every((value, i) => Math.abs(value - pose[i]!) < 1e-7);
   const release = () => { pending = null; previous = null; return releaseVrmTwoBoneGripState(state); };
   function* solve() {
     if (pencil) solids ??= [pencilClearanceSolid(fit.scale)];

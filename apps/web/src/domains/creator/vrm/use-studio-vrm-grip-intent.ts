@@ -30,15 +30,23 @@ type CostumeVisibility = {
   wardrobeState: Parameters<typeof mergeWardrobeCostumeVisibility>[1];
   costumeMeshes: Parameters<typeof mergeWardrobeCostumeVisibility>[2];
   wardrobeAutoHide: boolean;
+  wardrobeSurfaceReceipts?: Readonly<Partial<Record<string, { readonly mode: string; readonly signature: string }>>>;
 };
 
 export function useStudioVrmGripVisibility(host: CostumeVisibility, enabled: boolean) {
-  const { costumeState, wardrobeState, costumeMeshes, wardrobeAutoHide } = host;
+  const { costumeState, wardrobeState, costumeMeshes, wardrobeAutoHide, wardrobeSurfaceReceipts } = host;
   return useMemo(() => {
-    if (!enabled || !costumeMeshes?.length) return;
-    const projected = mergeWardrobeCostumeVisibility(costumeState, wardrobeState, costumeMeshes, wardrobeAutoHide);
-    return JSON.stringify(projected.hidden.sort());
-  }, [costumeMeshes, costumeState, wardrobeAutoHide, enabled, wardrobeState]);
+    if (!enabled) return;
+    const surfaces = Object.entries(wardrobeSurfaceReceipts ?? {})
+      .sort(([a], [b]) => a.localeCompare(b))
+      .flatMap(([slot, receipt]) => receipt ? [[slot, receipt.mode, receipt.signature]] : []);
+    if (!costumeMeshes?.length && !surfaces.length) return;
+    // 실제 의상 부착·핏이 완료된 receipt도 포함한다. 원본 의상의 가림 목록이 같아도 새 표면을 탐색한다.
+    const hidden = costumeMeshes?.length
+      ? mergeWardrobeCostumeVisibility(costumeState, wardrobeState, costumeMeshes, wardrobeAutoHide).hidden.sort()
+      : [];
+    return JSON.stringify([hidden, surfaces]);
+  }, [costumeMeshes, costumeState, wardrobeAutoHide, enabled, wardrobeState, wardrobeSurfaceReceipts]);
 }
 
 export function useStudioVrmGripIntent(
