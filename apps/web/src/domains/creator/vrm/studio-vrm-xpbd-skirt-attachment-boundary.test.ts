@@ -8,6 +8,8 @@ const attachmentSource = readFileSync(
   new URL("./StudioVrmXpbdSkirtAttachment.tsx", import.meta.url),
   "utf8",
 );
+const deviceSource = readFileSync(new URL("./studio-vrm-xpbd-skirt-device.ts", import.meta.url), "utf8");
+const surfaceSource = readFileSync(new URL("./studio-vrm-xpbd-skirt-surface.ts", import.meta.url), "utf8");
 const projectionSource = readFileSync(
   new URL("./StudioVrmWardrobePropsProjection.tsx", import.meta.url),
   "utf8",
@@ -107,8 +109,9 @@ describe("Studio VRM XPBD skirt product boundary", () => {
   });
 
   it("caps SHA-heavy solves, updates capsules each sampled frame, and forbids duplicate generations", () => {
-    expect(attachmentSource).toContain("maxSolveHz: 20");
-    expect(attachmentSource).toContain("maxSolveHz: 10");
+    expect(attachmentSource).toContain('from "./studio-vrm-xpbd-skirt-device"');
+    expect(deviceSource).toContain("maxSolveHz: 20");
+    expect(deviceSource).toContain("maxSolveHz: 10");
     expect(attachmentSource).toContain("const poseSignature = readSelectedRuntimePoseSignature(runtime);");
     expect(attachmentSource).toContain(
       "const stepped = stepSelectedRuntime(runtime, topologyGeneration, poseGeneration);",
@@ -175,7 +178,8 @@ describe("Studio VRM XPBD skirt product boundary", () => {
   it("keeps the UI honest about unsupported self collision", () => {
     expect(poserSource).toContain("천 물리 · 자기충돌 X");
     expect(poserSource).toContain("자기 충돌은 아직 지원하지 않아요.");
-    expect(attachmentSource).toContain(
+    expect(attachmentSource).toContain('from "./studio-vrm-xpbd-skirt-surface"');
+    expect(surfaceSource).toContain(
       "selfCollisionEnabled: STUDIO_VRM_XPBD_SKIRT_SELF_COLLISION_ENABLED",
     );
   });

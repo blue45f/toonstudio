@@ -2,17 +2,17 @@
 
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import * as THREE from "three";
 
 import { recomputeAreaWeightedNormalsInto } from "../mesh-topology/editable-mesh-fast-normals";
+import { sampleStudioVrmBodyMtoonProfile, syncStudioVrmCustomPartToActiveVrm } from "./studio-vrm-custom-part-material";
 import {
-  attachStudioVrmGarmentOutlineMesh,
-  createStudioVrmGarmentMToonMaterial, createStudioVrmGarmentWeaveNormalTexture,
-  disposeStudioVrmGarmentOwnedMatcap, sampleStudioVrmBodyMtoonProfile,
-  syncStudioVrmCustomPartToActiveVrm, syncStudioVrmGarmentOutlineColor,
-  type StudioVrmBodyMtoonProfile,
-} from "./studio-vrm-custom-part-material";
-import { applyGarmentRegionMaterial } from "./studio-vrm-garment-region-material";
+  createStudioVrmXpbdSkirtSolveCadence, planStudioVrmXpbdSkirtDeviceTier, readStudioVrmXpbdSkirtDeviceSignals,
+  type StudioVrmXpbdSkirtDevicePlan, type StudioVrmXpbdSkirtSolveCadence,
+} from "./studio-vrm-xpbd-skirt-device";
+import {
+  createStudioVrmXpbdSkirtSurface,
+  type StudioVrmXpbdSkirtSurface, type StudioVrmXpbdSkirtSurfaceReceipt,
+} from "./studio-vrm-xpbd-skirt-surface";
 import {
   createStudioVrmSkirtBodyProfileHashScratch,
   measureStudioVrmSkirtBodyProfile,
@@ -32,8 +32,6 @@ import {
 } from "./studio-vrm-xpbd-skirt-rig-sampler";
 import { sanitizeWardrobeMetrics, type WardrobeEquip, type WardrobeMetrics, type WardrobeSlot } from "./studio-vrm-wardrobe";
 import {
-  STUDIO_VRM_XPBD_SKIRT_SELF_COLLISION_ENABLED,
-  STUDIO_VRM_XPBD_SKIRT_VERSION,
   createStudioVrmXpbdSkirtTopology,
   solveStudioVrmXpbdSkirtPose,
   type StudioVrmXpbdSkirtBodyProxies,
@@ -44,138 +42,12 @@ import {
   type StudioVrmXpbdSkirtVec3,
 } from "./studio-vrm-xpbd-skirt";
 
-import type { MToonMaterial, VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
 export { deriveStudioVrmXpbdSkirtMetrics };
 
 /** Runs after normalized pose/prop IK/VRM raw-bone commit and before R3F's automatic render. */
 export const VRM_FRAME_XPBD_SKIRT_PRIORITY = -0.5;
-
-export type StudioVrmXpbdSkirtDeviceTier = "desktop" | "mobile";
-
-export interface StudioVrmXpbdSkirtDeviceSignals {
-  readonly hardwareConcurrency?: number;
-  readonly deviceMemoryGb?: number;
-  readonly mobileUserAgent?: boolean;
-}
-
-export interface StudioVrmXpbdSkirtDevicePlan {
-  readonly tier: StudioVrmXpbdSkirtDeviceTier;
-  readonly segmentCount: number;
-  readonly pleatedRingCount: number;
-  readonly longSkirtRingCount: number;
-  readonly solverIterations: number;
-  readonly pleatedRestToPoseSteps: number;
-  readonly longSkirtRestToPoseSteps: number;
-  /** SHA-producing rest-to-pose solves are capped; lightweight pose sampling still runs per frame. */
-  readonly maxSolveHz: number;
-}
-
-const DESKTOP_DEVICE_PLAN: StudioVrmXpbdSkirtDevicePlan = Object.freeze({
-  tier: "desktop",
-  segmentCount: 48,
-  pleatedRingCount: 7,
-  longSkirtRingCount: 10,
-  solverIterations: 6,
-  pleatedRestToPoseSteps: 8,
-  longSkirtRestToPoseSteps: 12,
-  maxSolveHz: 20,
-});
-
-const MOBILE_DEVICE_PLAN: StudioVrmXpbdSkirtDevicePlan = Object.freeze({
-  tier: "mobile",
-  segmentCount: 24,
-  pleatedRingCount: 5,
-  longSkirtRingCount: 7,
-  solverIterations: 4,
-  pleatedRestToPoseSteps: 4,
-  longSkirtRestToPoseSteps: 6,
-  maxSolveHz: 10,
-});
-
-export function planStudioVrmXpbdSkirtDeviceTier(
-  signals: StudioVrmXpbdSkirtDeviceSignals,
-): StudioVrmXpbdSkirtDevicePlan {
-  const constrained = signals.mobileUserAgent === true
-    || (Number.isFinite(signals.hardwareConcurrency) && (signals.hardwareConcurrency ?? 0) <= 4)
-    || (Number.isFinite(signals.deviceMemoryGb) && (signals.deviceMemoryGb ?? 0) <= 4);
-  return constrained ? MOBILE_DEVICE_PLAN : DESKTOP_DEVICE_PLAN;
-}
-
-export interface StudioVrmXpbdSkirtSolveCadence {
-  readonly shouldSolve: (
-    deltaSeconds: number,
-    poseSignature: string,
-    captureActive: boolean,
-  ) => boolean;
-  readonly markSolved: (poseSignature: string) => void;
-}
-
-export function createStudioVrmXpbdSkirtSolveCadence(
-  maxSolveHz: number,
-): StudioVrmXpbdSkirtSolveCadence {
-  const safeMaxSolveHz = clamp(Number.isFinite(maxSolveHz) ? maxSolveHz : 1, 1, 60);
-  let elapsedSeconds = 0;
-  let lastSolvedPoseSignature: string | null = null;
-  let captureWasActive = false;
-  return {
-    shouldSolve(deltaSeconds, poseSignature, captureActive) {
-      elapsedSeconds = Math.min(
-        elapsedSeconds + Math.min(Math.max(deltaSeconds, 0), 0.25),
-        1,
-      );
-      const captureEdge = captureActive && !captureWasActive;
-      captureWasActive = captureActive;
-      const initialSolve = lastSolvedPoseSignature === null;
-      const poseChanged = poseSignature !== lastSolvedPoseSignature;
-      const cadenceReady = elapsedSeconds >= 1 / safeMaxSolveHz;
-      return initialSolve || captureEdge || (poseChanged && cadenceReady);
-    },
-    markSolved(poseSignature) {
-      elapsedSeconds = 0;
-      lastSolvedPoseSignature = poseSignature;
-    },
-  };
-}
-
-function readStudioVrmXpbdSkirtDeviceSignals(): StudioVrmXpbdSkirtDeviceSignals {
-  if (typeof navigator === "undefined") return {};
-  const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  return {
-    hardwareConcurrency: navigator.hardwareConcurrency,
-    deviceMemoryGb: deviceMemory,
-    mobileUserAgent: /Android|iPad|iPhone|iPod|Mobile/iu.test(navigator.userAgent),
-  };
-}
-
-export interface StudioVrmXpbdSkirtSurfaceReceipt {
-  readonly kind: "studio-vrm-xpbd-skirt-surface-receipt";
-  readonly version: typeof STUDIO_VRM_XPBD_SKIRT_VERSION;
-  readonly mode: "xpbd-skirt-v1";
-  readonly signature: string;
-  readonly garmentKind: StudioVrmXpbdSkirtKind;
-  readonly vertexCount: number;
-  readonly triangleCount: number;
-  readonly solverIterations: number;
-  readonly restToPoseSteps: number;
-  readonly deviceTier: StudioVrmXpbdSkirtDeviceTier;
-  readonly selfCollisionEnabled: false;
-}
-
-type SkirtAppearance = Pick<WardrobeEquip, "color" | "fabricId" | "regions">;
-
-export interface StudioVrmXpbdSkirtSurface {
-  readonly mesh: THREE.SkinnedMesh<THREE.BufferGeometry, MToonMaterial>;
-  readonly geometry: THREE.BufferGeometry;
-  readonly material: MToonMaterial;
-  readonly skeleton: THREE.Skeleton;
-  readonly receipt: StudioVrmXpbdSkirtSurfaceReceipt;
-  readonly disposed: boolean;
-  readonly retain: () => boolean;
-  readonly release: () => void;
-  readonly updateMaterial: (equip: SkirtAppearance, onImageReady?: () => void) => void;
-  readonly updateTopologyReceipt: (topology: StudioVrmXpbdSkirtTopology) => void;
-}
 
 export type StudioVrmXpbdSkirtAttachmentUnavailableCode =
   | "disposed"
@@ -394,136 +266,6 @@ function bodyProxies(
     };
   }
   return result;
-}
-
-function applySurfaceMaterial(
-  mesh: StudioVrmXpbdSkirtSurface["mesh"],
-  equip: SkirtAppearance,
-  onImageReady?: () => void,
-) {
-  const { material, geometry } = mesh;
-  const previous = material.normalMap;
-  const weave = material.userData.studioVrmGarmentFabricId === equip.fabricId
-    ? previous as THREE.DataTexture | null
-    : createStudioVrmGarmentWeaveNormalTexture(equip.fabricId);
-  applyGarmentRegionMaterial({ material, geometry }, equip, weave, onImageReady ? { onImageReady } : {});
-  syncStudioVrmGarmentOutlineColor(mesh, material);
-  if (previous && previous !== material.normalMap) previous.dispose();
-  if (weave && weave !== previous && weave !== material.normalMap) weave.dispose();
-}
-
-export function createStudioVrmXpbdSkirtSurface(
-  topology: StudioVrmXpbdSkirtTopology,
-  color: string,
-  fabricId: WardrobeEquip["fabricId"],
-  devicePlan: StudioVrmXpbdSkirtDevicePlan,
-  profile?: StudioVrmBodyMtoonProfile,
-): StudioVrmXpbdSkirtSurface {
-  const geometry = new THREE.BufferGeometry();
-  const positionArray = new Float32Array(topology.restPositions);
-  const indexArray = new Uint32Array(topology.triangleIndices);
-  const normalArray = new Float32Array(positionArray.length);
-  geometry.setAttribute("position", new THREE.BufferAttribute(positionArray, 3));
-  geometry.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(topology.uvs), 2));
-  geometry.setIndex(new THREE.BufferAttribute(indexArray, 1));
-  geometry.setAttribute("normal", new THREE.BufferAttribute(normalArray, 3));
-  const skinIndex = new Uint16Array(topology.particleCount * 4);
-  const skinWeight = new Float32Array(topology.particleCount * 4);
-  for (let particle = 0; particle < topology.particleCount; particle += 1) {
-    skinWeight[particle * 4] = 1;
-  }
-  geometry.setAttribute("skinIndex", new THREE.BufferAttribute(skinIndex, 4));
-  geometry.setAttribute("skinWeight", new THREE.BufferAttribute(skinWeight, 4));
-  if (!recomputeAreaWeightedNormalsInto(positionArray, indexArray, normalArray)) {
-    geometry.computeVertexNormals();
-  }
-
-  const weaveNormal = createStudioVrmGarmentWeaveNormalTexture(fabricId);
-  const material = createStudioVrmGarmentMToonMaterial(null, color, fabricId, weaveNormal, profile);
-  const mesh = new THREE.SkinnedMesh(geometry, material);
-  const rootBone = new THREE.Bone();
-  rootBone.name = `wardrobe-xpbd:${topology.kind}:surface-root`;
-  mesh.add(rootBone);
-  const skeleton = new THREE.Skeleton([rootBone]);
-  mesh.bind(skeleton);
-  mesh.name = `wardrobe:bottom:${topology.kind}:xpbd`;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  // The bounded cloth can leave its authored rest bounds on the very next frame.
-  mesh.frustumCulled = false;
-  mesh.userData.studioVrmXpbdSkirtTopologySha256 = topology.topologySha256;
-  const outlineMesh = profile ? attachStudioVrmGarmentOutlineMesh(mesh, material, profile) : null;
-
-  const restToPoseSteps = topology.kind === "pleated"
-    ? devicePlan.pleatedRestToPoseSteps
-    : devicePlan.longSkirtRestToPoseSteps;
-  let receipt: StudioVrmXpbdSkirtSurfaceReceipt = Object.freeze({
-    kind: "studio-vrm-xpbd-skirt-surface-receipt",
-    version: STUDIO_VRM_XPBD_SKIRT_VERSION,
-    mode: "xpbd-skirt-v1",
-    signature: `xpbd-skirt-v1:${topology.topologySha256}`,
-    garmentKind: topology.kind,
-    vertexCount: topology.particleCount,
-    triangleCount: topology.triangleCount,
-    solverIterations: devicePlan.solverIterations,
-    restToPoseSteps,
-    deviceTier: devicePlan.tier,
-    selfCollisionEnabled: STUDIO_VRM_XPBD_SKIRT_SELF_COLLISION_ENABLED,
-  });
-
-  let retainCount = 0;
-  let disposalGeneration = 0;
-  let disposed = false;
-  const disposeNow = () => {
-    if (disposed) return;
-    disposed = true;
-    if (outlineMesh) {
-      outlineMesh.removeFromParent();
-      const outlineMat = outlineMesh.material as THREE.Material;
-      outlineMat.dispose();
-    }
-    const normalMap = material.normalMap;
-    material.normalMap = null;
-    normalMap?.dispose();
-    disposeStudioVrmGarmentOwnedMatcap(material);
-    skeleton.dispose();
-    geometry.dispose();
-    material.dispose();
-  };
-  const surface: StudioVrmXpbdSkirtSurface = {
-    mesh,
-    geometry,
-    material,
-    skeleton,
-    get receipt() { return receipt; },
-    updateTopologyReceipt(nextTopology) {
-      if (disposed) return;
-      receipt = Object.freeze({ ...receipt, signature: `xpbd-skirt-v1:${nextTopology.topologySha256}` });
-      mesh.userData.studioVrmXpbdSkirtTopologySha256 = nextTopology.topologySha256;
-    },
-    get disposed() {
-      return disposed;
-    },
-    retain() {
-      if (disposed) return false;
-      retainCount += 1;
-      disposalGeneration += 1;
-      return true;
-    },
-    release() {
-      retainCount = Math.max(0, retainCount - 1);
-      if (retainCount > 0 || disposed) return;
-      const expectedGeneration = ++disposalGeneration;
-      queueMicrotask(() => {
-        if (disposed || retainCount > 0 || disposalGeneration !== expectedGeneration) return;
-        disposeNow();
-      });
-    },
-    updateMaterial(equip, onImageReady) {
-      if (!disposed) applySurfaceMaterial(mesh, equip, onImageReady);
-    },
-  };
-  return surface;
 }
 
 export function createStudioVrmXpbdSkirtAttachmentRuntime({

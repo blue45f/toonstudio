@@ -65,10 +65,8 @@ import { VRM_PROPS, buildPropObject } from "./studio-vrm-props";
 import { resolveStudioVrmFrameLoop, type StudioVrmRenderActivity } from "./studio-vrm-render-policy";
 import { FALLBACK_WARDROBE_METRICS, buildGarmentParts } from "./studio-vrm-wardrobe";
 import { countDetectedVrmHairMeshes } from "./StudioVrmAvatarForge";
-import {
-  createStudioVrmXpbdSkirtAttachmentRuntime,
-  planStudioVrmXpbdSkirtDeviceTier,
-} from "./StudioVrmXpbdSkirtAttachment";
+import { planStudioVrmXpbdSkirtDeviceTier } from "./studio-vrm-xpbd-skirt-device";
+import { createStudioVrmXpbdSkirtAttachmentRuntime } from "./StudioVrmXpbdSkirtAttachment";
 
 function createBodyMToonVrm(options: { metaVersion?: "0" | "1" } = {}): {
   vrm: VRM;

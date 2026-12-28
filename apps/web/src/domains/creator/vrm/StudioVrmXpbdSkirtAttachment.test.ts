@@ -11,11 +11,8 @@ import {
 import { primeGarmentPatternImage } from "./studio-vrm-garment-region-material";
 import { FALLBACK_WARDROBE_METRICS } from "./studio-vrm-wardrobe";
 import { STUDIO_VRM_XPBD_SKIRT_BUDGETS } from "./studio-vrm-xpbd-skirt";
-import {
-  createStudioVrmXpbdSkirtAttachmentRuntime,
-  createStudioVrmXpbdSkirtSolveCadence,
-  planStudioVrmXpbdSkirtDeviceTier,
-} from "./StudioVrmXpbdSkirtAttachment";
+import { createStudioVrmXpbdSkirtSolveCadence, planStudioVrmXpbdSkirtDeviceTier } from "./studio-vrm-xpbd-skirt-device";
+import { createStudioVrmXpbdSkirtAttachmentRuntime } from "./StudioVrmXpbdSkirtAttachment";
 
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 

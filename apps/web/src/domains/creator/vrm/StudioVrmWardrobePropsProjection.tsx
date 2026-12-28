@@ -60,8 +60,8 @@ import {
 import {
   StudioVrmXpbdSkirtAttachment,
   type StudioVrmXpbdSkirtCaptureSync,
-  type StudioVrmXpbdSkirtSurfaceReceipt,
 } from "./StudioVrmXpbdSkirtAttachment";
+import type { StudioVrmXpbdSkirtSurfaceReceipt } from "./studio-vrm-xpbd-skirt-surface";
 
 import type { MToonMaterial, VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
