@@ -1,7 +1,8 @@
 /**
  * 의존성 기록을 바탕으로 Rust·WASM64 전환 단계를 비교하는 예제.
  *
- * - 의존성 표는 2026-12-24에 저장소에서 센 기록이다. 원본 파일별 스캔 결과는 이 모듈에 포함하지 않는다.
+ * - 임포트 수는 2026-12-24에 저장소에서 센 기록이다. 원본 파일별 스캔 결과는 이 모듈에 포함하지 않는다.
+ * - 선언 버전과 루트 의존성 총수는 현재 package.json에 맞춰 갱신하며, 임포트 수를 다시 실측했다는 뜻은 아니다.
  * - 임포트 수는 `apps/web/src`의 .ts·.tsx 가운데 그 패키지(하위 경로 포함)를 부르는 import 구문이 있는 파일 수다.
  *   동적 import와 타입 import를 넣고, 주석과 문자열은 세지 않는다. 이름에 .test·.spec이 있으면 시험으로 센다.
  *   지난 기록은 글자를 찾아 세어 주석과 문자열이 몇 곳 섞여 있었다.
@@ -14,7 +15,7 @@ export const AUDIT_MEASURED_AT = "2026-12-24" as const;
 export const AUDIT_MANIFEST_PATH = "package.json" as const;
 export const AUDIT_SCANNED_DIRECTORY = "apps/web/src" as const;
 export const AUDIT_SCANNED_FILE_COUNT = 29625 as const;
-export const AUDIT_ROOT_RUNTIME_DEP_COUNT = 104 as const;
+export const AUDIT_ROOT_RUNTIME_DEP_COUNT = 103 as const;
 export const RUST_CORE_WASM_ARTIFACT_PATH = "apps/web/public/wasm/studio-wasm64-drawing-core.wasm" as const;
 export const RUST_CORE_WASM_MEASURED_BYTES = 49070 as const;
 
@@ -340,7 +341,7 @@ const MEASURED_TUPLE_ROWS: readonly CompactAuditTuple[] = [
     "WASM 인스턴스 없이 CSS/UI 색 변환을 즉시 처리해 Safari 초기 부트 부담 없음", "Handles UI/CSS color conversions without WASM init overhead on Safari",
     "트리셰이킹 단일 색공간 API 표면 유지 및 타 색 라이브러리 재유입 차단", "Keep single tree-shakeable color API surface and block re-introduction of duplicates",
     "색공간 4중첩 해소 후 남기는 유일한 경량 JS 색공간 변환 코어(운영 2파일 + @types/culori 보유)", "Single retained lightweight JS color-space helper after resolving 4x color overlap"],
-  ["three", "0.187.0", 615, 622, ["apps/web/src/domains/creator/StudioUnifiedAssetPreviewSurface.tsx", "apps/web/src/domains/creator/bg3d/StudioBackground3DTypes.ts"], "3d-cad-4-overlap", "keep-platform-core", "platform-retained", "Three.js WebGPU 3D 플랫폼 코어 유지 + studio-wasm64-drawing-core::simd_bvh_skinning_kernel (extended-3d)", 3,
+  ["three", "0.188.0", 615, 622, ["apps/web/src/domains/creator/StudioUnifiedAssetPreviewSurface.tsx", "apps/web/src/domains/creator/bg3d/StudioBackground3DTypes.ts"], "3d-cad-4-overlap", "keep-platform-core", "platform-retained", "Three.js WebGPU 3D 플랫폼 코어 유지 + studio-wasm64-drawing-core::simd_bvh_skinning_kernel (extended-3d)", 3,
     "Three.js WebGPU→WebGL2 자동 폴백 + Rust extended-3d 스키닝 wasm32 지원 유지", "Keep Three.js WebGPU->WebGL2 fallback alongside wasm32 extended-3d Rust skinning",
     "verify:studio-3d-professional-completion 및 VRM/BG3D 골든 캡처 동치 유지", "Maintain verify:studio-3d-professional-completion & VRM/BG3D golden capture parity",
     "1,237개 파일(운영 615파일)과 three-vrm/R3F 생태계 기반이므로 3D 단일 플랫폼 코어로 유지", "Deeply embedded across 1,237 files (615 prod) with three-vrm/R3F; retain as sole 3D core"],

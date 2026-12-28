@@ -22,6 +22,7 @@ import { StudioSceneTemplateBrowser } from "./catalog/studio-catalog-lazy-ui";
 import { StudioCharmBarToggleButton } from "./charm/StudioCharmBarControls";
 import { StudioCutLayoutList } from "./template/StudioCutLayoutList";
 import { completeStudioAssetInsertion } from "./assets/asset-insertion-outcome";
+import { loadSerialReverseAssetCache } from "./assets/serial-reverse-asset-store";
 import { insertStudioAssetWithBundleCredit } from "./catalog/studio-bundle-source-credit";
 import { TEMPLATES, groupTemplates } from "./assets/studio-page-templates";
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
@@ -197,9 +198,7 @@ export function StudioAssetToolPopoverBody({
 
   useEffect(() => {
     if (menu !== "asset") return;
-    void import("./assets/serial-reverse-asset-store")
-      .then((mod) => mod.loadSerialReverseAssetCache())
-      .catch(() => undefined);
+    void loadSerialReverseAssetCache().catch(() => undefined);
   }, [menu]);
 
   return (
