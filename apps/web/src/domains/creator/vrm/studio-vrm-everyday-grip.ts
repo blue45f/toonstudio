@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 import { fitBookCoverToHand } from "./studio-vrm-book-cover-grip";
+import { fitPencilToHand } from "./studio-vrm-pencil-grip";
 import { fitPhoneToHand } from "./studio-vrm-phone-grip";
 import { microphoneGripSocket } from "./studio-vrm-microphone-grip";
 
@@ -58,13 +59,14 @@ function mugHandleOpening(hand: PropHandBone, metrics: VrmPropRigMetrics, palmLe
 
 /** 실측 손바닥의 엄지 방향(X), 법선(Y), 손목에서 중지로 향하는 축(Z)으로 새 장착점을 잡는다. */
 export function measuredPropGripSocket(
-  propId: string, anchor: PropAnchorDef, hand: PropHandBone | null, metrics: VrmPropRigMetrics, scale: number, autoFit: boolean,
+  propId: string, anchor: PropAnchorDef, hand: PropHandBone | null, metrics: VrmPropRigMetrics, scale: number, autoFit: boolean, referenceScale: number,
 ): GripSocket | null {
   if (propId === "mic") return microphoneGripSocket(propId, anchor, hand, metrics, scale);
   const mug = propId === "mug" && anchor.id === "handle-grip";
   const book = propId === "book" && anchor.id === "cover-grip";
   const phone = propId === "smartphone" && anchor.id === "primary" && autoFit;
-  if (!hand || (!mug && !book && !phone)) return null;
+  const pencil = propId === "pencil" && anchor.id === "writing-grip" && autoFit;
+  if (!hand || (!mug && !book && !phone && !pencil)) return null;
   const socket = metrics.handSockets[hand];
   if (socket.source !== "measured") return null;
 
@@ -81,6 +83,9 @@ export function measuredPropGripSocket(
 
   if (phone) {
     if (!fitPhoneToHand(hand, metrics, anchor, scale, palmLength, offset, x, y, z)) return null;
+  } else if (pencil) {
+    const extraScale = Math.max(0, scale - referenceScale) * unitsPerMeter;
+    if (!fitPencilToHand(hand, metrics, palmLength, extraScale, offset, x, y, z)) return null;
   } else if (mug) {
     // 컵 입구는 손목 쪽, 컵 몸통은 검지 쪽에 두고 손잡이만 중지 안쪽으로 끼운다.
     const opening = autoFit ? mugHandleOpening(hand, metrics, palmLength) : null;

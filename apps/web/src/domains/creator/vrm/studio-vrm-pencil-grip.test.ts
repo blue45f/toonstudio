@@ -1,0 +1,141 @@
+import { readFileSync } from "node:fs";
+
+import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { describe, expect, it } from "vitest";
+
+import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
+import { createStudioVrmGripContactPasses } from "./studio-vrm-grip-contact-passes";
+import { buildPencilGeometry } from "./studio-vrm-pencil";
+import { applyFingerRotations, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones } from "./studio-vrm-poser-utils";
+import { createAutoGripFingerOverrides, measureVrmPropRigMetrics, resolvePropAttachment, type ResolvedPropAttachment } from "./studio-vrm-prop-rig";
+import { createPropInstance, propDefById } from "./studio-vrm-props";
+
+(globalThis as unknown as { self: typeof globalThis }).self = globalThis;
+
+async function load(name: string) {
+  const data = readFileSync(`apps/web/public/vrm/${name}.vrm`);
+  const loader = new GLTFLoader().register(parser => new VRMLoaderPlugin(parser));
+  const gltf = await loader.parseAsync(Uint8Array.from(data).buffer, "");
+  const vrm: VRM = gltf.userData.vrm;
+  if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
+  vrm.update(0);
+  return vrm;
+}
+
+// 접촉 계산식을 다시 쓰지 않고 표시 메시의 실제 육각 면과 깎인 부분까지 광선을 쏜다.
+function pencilFaces() {
+  const model = buildPencilGeometry(THREE, "#ebb461");
+  const vertex = (index: number) => new THREE.Vector3().fromBufferAttribute(model.getAttribute("position"), model.index!.getX(index));
+  const faces: THREE.Triangle[] = [];
+  for (let i = 0; i < model.index!.count; i += 3) faces.push(new THREE.Triangle(vertex(i), vertex(i + 1), vertex(i + 2)));
+  model.dispose();
+  return faces;
+}
+
+const faces = pencilFaces();
+function skinContacts(vrm: VRM, side: "left" | "right", fit: ResolvedPropAttachment) {
+  const hand = vrm.humanoid.getNormalizedBoneNode(`${side}Hand`);
+  if (!hand) throw new Error("손목 관절 누락");
+  const local = new THREE.Quaternion().setFromEuler(new THREE.Euler(...fit.rotationDeg.map(THREE.MathUtils.degToRad)));
+  const inverse = new THREE.Matrix4().compose(
+    hand.localToWorld(new THREE.Vector3(...fit.socketPosition)),
+    hand.getWorldQuaternion(new THREE.Quaternion()).multiply(local),
+    new THREE.Vector3().setScalar(fit.scale),
+  ).invert();
+  const bones = new Map<THREE.Object3D, string>();
+  for (const name of POSER_FINGER_BONES) {
+    if (!name.startsWith(side)) continue;
+    const raw = vrm.humanoid.getRawBoneNode(name);
+    const digit = name.match(/Thumb|Index|Middle|Ring|Little/u)?.[0];
+    if (raw && digit) bones.set(raw, digit);
+  }
+  const palm = vrm.humanoid.getRawBoneNode(`${side}Hand`);
+  if (palm) bones.set(palm, "Hand");
+  const contacts = new Map<string, { gap: number; at: THREE.Vector3 }>();
+  const ray = new THREE.Ray();
+  const hit = new THREE.Vector3();
+  const anchor = new THREE.Vector3(...fit.anchor.position);
+  const point = new THREE.Vector3();
+  vrm.scene.traverseVisible(mesh => {
+    if (!(mesh instanceof THREE.SkinnedMesh)) return;
+    const parts = mesh.skeleton.bones.map(bone => bones.get(bone));
+    if (!parts.some(Boolean)) return;
+    const indices = mesh.geometry.getAttribute("skinIndex");
+    const weights = mesh.geometry.getAttribute("skinWeight");
+    for (let i = 0; i < indices.count; i++) {
+      const part = parts[indices.getX(i)];
+      if (!part || weights.getX(i) < 0.5) continue;
+      mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse).add(anchor);
+      if (Math.hypot(point.x, point.z) > 0.025) continue;
+      ray.origin.set(0, point.y, 0);
+      ray.direction.set(point.x, 0, point.z).normalize();
+      for (const face of faces) {
+        if (!ray.intersectTriangle(face.a, face.b, face.c, false, hit)) continue;
+        const gap = hit.sub(point).dot(ray.direction) * -fit.scale;
+        if (gap < (contacts.get(part)?.gap ?? Infinity)) contacts.set(part, { gap, at: point.clone() });
+        break;
+      }
+    }
+  });
+  return contacts;
+}
+
+describe("연필을 쥔 손", () => {
+  it.each([
+    "sample", "AliciaSolid", "Sendagaya_Shino",
+    ...["academy-female", "academy-female-blazer", "academy-male", "action-hunter", "chibi-mascot", "rofan-duke",
+      "rofan-empress", "romance-female", "romance-male"].map(name => "toonstudio-hero-v1/" + name),
+  ].flatMap(name => [1, 0.2, 0.5, 2, 4].map(scale => [name, scale] as const)))("%s 양손으로 %s배 연필을 잡아도 엄지와 검지가 반대 면에 닿고 중지가 받친다", async (name, scale) => {
+    const vrm = await load(name);
+    const metrics = measureVrmPropRigMetrics(vrm);
+    const def = propDefById("pencil");
+    const item = createPropInstance("pencil", "right");
+    if (!def || !item?.rig) throw new Error("연필 장착점 누락");
+    const right = { ...item, rig: { ...item.rig, deltaScale: scale } };
+    const pair = [right, { ...right, uid: "left", bone: "leftHand" as const }];
+    const pose = pickNaturalIdlePose(name);
+    applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
+    applyFingerRotations(vrm, createAutoGripFingerOverrides(pair, propDefById, metrics));
+    correctVrmHangingHandPalmTwist(vrm);
+    const passes = createStudioVrmGripContactPasses(vrm, pair, metrics, []);
+    expect(passes).toHaveLength(6);
+    expect(createStudioVrmGripContactPasses(vrm, pair, metrics, ["rightHand", "leftMiddleDistal"])).toHaveLength(2);
+    for (const pass of passes) pass.run();
+    vrm.update(0);
+    vrm.scene.updateMatrixWorld(true);
+    for (const prop of pair) {
+      const side = prop.bone === "leftHand" ? "left" : "right";
+      const attachment = resolvePropAttachment(def, prop, metrics);
+      const contacts = skinContacts(vrm, side, attachment);
+      const sign = side === "left" ? 1 : -1;
+      for (const [part, { gap }] of contacts) expect(gap, side + part).toBeGreaterThan(-0.0008);
+      for (const digit of ["Thumb", "Index", "Middle"]) {
+        const contact = contacts.get(digit);
+        if (!contact) throw new Error(side + digit + " 접촉점 누락");
+        expect(contact.gap, side + digit).toBeLessThan(0.0015);
+        if (scale >= 1) {
+          expect(contact.at.y).toBeGreaterThan(0.032);
+          expect(contact.at.y).toBeLessThan(0.074);
+        } else {
+          // 짧아져도 지우개나 흑연심을 쥐지 않고 필기 접점에서 14mm 이내를 잡는다.
+          expect(contact.at.y).toBeGreaterThan(-0.0475);
+          expect(contact.at.y).toBeLessThan(0.094);
+          expect(Math.abs(contact.at.y - attachment.anchor.position[1]) * attachment.scale).toBeLessThan(0.014);
+        }
+      }
+      expect(contacts.get("Thumb")!.at.z * sign).toBeLessThan(0);
+      expect(contacts.get("Index")!.at.z * sign).toBeGreaterThan(0);
+      if (scale >= 0.5) expect(contacts.get("Middle")!.at.x).toBeLessThan(0);
+    }
+    const rig = right.rig;
+    const changed = (edit: Partial<typeof rig>) => ({ ...item, rig: { ...rig, ...edit } });
+    for (const prop of [
+      changed({ gripFit: 0.82 }), changed({ deltaPosition: [0, 0.003, 0] }), changed({ deltaRotationDeg: [0, 0, 2] }),
+      changed({ autoFingerPose: false }), changed({ anchorId: "primary" }),
+    ]) {
+      expect(createStudioVrmGripContactPasses(vrm, [prop], metrics, [])).toHaveLength(0);
+    }
+  });
+});

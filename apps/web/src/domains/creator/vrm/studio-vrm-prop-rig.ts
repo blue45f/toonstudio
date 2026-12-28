@@ -6,6 +6,7 @@ import {
 } from "./studio-vrm-hair-hand-equip-refiner";
 import { measuredHeadSocketFields, measureStudioVrmHeadSurface, studioVrmHeadwearSurfaceSocket } from "./studio-vrm-head-surface";
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
+import { pencilGripPose } from "./studio-vrm-pencil-grip";
 import { measurePalmDepth, phoneGripPose } from "./studio-vrm-phone-grip";
 import { measuredPropGripSocket } from "./studio-vrm-everyday-grip";
 import {
@@ -808,7 +809,7 @@ export function resolvePropAttachment(
   const fit = getPropFitStatus(def, instance, metrics);
   const baseScale = clamp(finite(def.defaultScale) ?? 1, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
   const scale = clamp(baseScale * fit.fitScale * deltaScale, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
-  const measuredGrip = measuredPropGripSocket(def.id, anchor, targetHand, metrics, scale, rig.mode === "auto");
+  const measuredGrip = measuredPropGripSocket(def.id, anchor, targetHand, metrics, scale, rig.mode === "auto", baseScale * fit.fitScale);
   const backpack = activeBackpackFit(def, instance, metrics.backpack);
   const activeSocket = measuredGrip ?? handSocket ?? headwearSocket ?? faceSocket
     ?? (backpack && backpackSocket(backpack, anchor, scale));
@@ -1329,6 +1330,10 @@ function autoGripPoseForContact(
   );
   const amount = gripFit * clamp(safeInfluence, 0, 1);
   if (definition.id === "smartphone" && item.rig?.mode === "auto") return phoneGripPose(hand, amount);
+  if (definition.id === "pencil" && anchor.id === "writing-grip" && item.rig?.mode === "auto") {
+    const writingPose = pencilGripPose(hand, metrics, amount);
+    if (writingPose) return writingPose;
+  }
   return fingerPoseForGrip(hand, definition.grip, anatomy, strength * amount);
 }
 

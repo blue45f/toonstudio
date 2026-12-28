@@ -1,6 +1,8 @@
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 
 import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
+import { PENCIL_BARREL_RADIUS } from "./studio-vrm-pencil";
+import { pencilSurfaceDistance } from "./studio-vrm-pencil-grip";
 import { phoneSurfaceDistance } from "./studio-vrm-phone-grip";
 import { bookCoverDistance } from "./studio-vrm-book-cover-grip";
 import {
@@ -190,9 +192,10 @@ export function createFittedDigitContactPass(
   const mug = resolved.anchor.id === "handle-grip";
   const book = resolved.anchor.id === "cover-grip";
   const phone = propId === "smartphone" && resolved.anchor.id === "primary";
+  const pencil = propId === "pencil" && resolved.anchor.id === "writing-grip";
   const microphone = propId === "mic" && resolved.anchor.id === "palm-grip";
   const thumbOnly = digit === "Thumb" && (mug || resolved.anchor.id === "palm-grip");
-  if (resolved.bone !== handName || !(book || phone || microphone || thumbOnly) || !resolved.usesSmartRig
+  if (resolved.bone !== handName || !(book || phone || pencil || microphone || thumbOnly) || !resolved.usesSmartRig
     || !Number.isFinite(handSize) || handSize <= 0 || !Number.isFinite(resolved.scale) || resolved.scale <= 0
     || locked.includes(handName) || names.some(name => locked.includes(name))) return null;
   const hand = vrm.humanoid?.getNormalizedBoneNode(handName);
@@ -206,8 +209,15 @@ export function createFittedDigitContactPass(
   ));
   // 손잡이의 고리 중심·중심선 반경·도자기 두께는 everyday_mug 메시의 로컬 미터 값이다.
   const scale = resolved.scale;
+  const radiusRatio = PENCIL_BARREL_RADIUS * scale / handSize;
+  const slimPencil = pencil && radiusRatio < 0.05;
+  const writingSteps = slimPencil ? [5, 2.5, 1.25, 0.625, 0.3125, 0.15625]
+    : radiusRatio > 0.09 ? [12, 7, 3.5, 1.75, 0.875, 0.45] : [7, 3.5, 1.75, 0.875, 0.45];
+  // 엄지와 검지는 육각 몸통의 반대 면을 누르고 중지는 아래쪽에서 받친다.
+  const contactSide = (side === "left" ? 1 : -1) * (digit === "Thumb" ? 1 : -1);
   const ringCenterOffset = (resolved.anchor.position[0] - 0.045) * scale;
-  const surfaceDistance = phone ? (p: Vector3) => phoneSurfaceDistance(p, resolved.anchor, scale, digit === "Thumb") : mug
+  const surfaceDistance = pencil ? (p: Vector3) => pencilSurfaceDistance(p, scale)
+    : phone ? (p: Vector3) => phoneSurfaceDistance(p, resolved.anchor, scale, digit === "Thumb") : mug
     ? (p: Vector3) => Math.hypot(Math.hypot(p.x + ringCenterOffset, p.y) - 0.026 * scale, p.z) - 0.0065 * scale
     : book ? (p: Vector3) => bookCoverDistance(p, resolved.anchor.position[0], resolved.anchor.position[1], scale)
       : (p: Vector3) => shaftDistance(p, scale, resolved.anchor.position[1]);
@@ -249,9 +259,18 @@ export function createFittedDigitContactPass(
       const distance = surfaceDistance(point) - skin.radius;
       penetration = Math.max(penetration, -distance);
       nearest = Math.min(nearest, Math.abs(distance));
+      if (slimPencil) {
+        // 가는 축은 손끝 사이에서 반대편으로 넘어가거나 심만 스쳐도 거리가 작다.
+        // 이 경우 몸통과 맞닿는 면 안에서만 손가락을 모은다.
+        const outside = Math.max(-point.y - 0.024 * scale, point.y - 0.013 * scale,
+          (digit === "Middle" ? point.x : point.z * contactSide) + 0.0024 * scale);
+        penetration = Math.max(penetration, Math.min(0.001 * scale - distance, outside));
+      }
       if (skin.pad) {
         // 엄지 끝은 앞표지, 받치는 손가락은 뒤표지에 닿게 한다.
         const faceGap = phone ? Math.max(0, digit === "Thumb" ? Math.max(0.0107 * scale - point.z, Math.abs(point.x) - 0.025 * scale) : point.z - 0.0013 * scale)
+          : pencil ? Math.max(0, Math.abs(point.y) - 0.0075 * scale,
+            (digit === "Middle" ? point.x : point.z * contactSide) + 0.002 * scale)
           : book ? Math.max(0, 0.019 * scale - (digit === "Thumb" ? point.z : -point.z))
           : mug ? Math.max(0, 0.012 * scale - point.y) : 0;
         terminal = Math.min(terminal, Math.hypot(distance, faceGap));
@@ -260,6 +279,7 @@ export function createFittedDigitContactPass(
     // A single grazing vertex must not hide a deeply intersecting phalanx.
     const angularCost = trial.reduce((sum, value, i) => sum + (value - input[i]!) ** 2, 0);
     const pad = Number.isFinite(terminal) ? terminal : nearest;
+    const padCost = slimPencil ? 1.5 * Math.max(0, pad - 0.0002) ** 2 : 0.6 * Math.max(0, pad - 0.001) ** 2;
     let posture = 0;
     if (microphone && digit !== "Thumb") {
       // 손잡이의 +Y축에서 각 손가락이 자기 뿌리 앞을 감게 한다. 끝마디는 중간마디를 따라
@@ -272,7 +292,7 @@ export function createFittedDigitContactPass(
         + (handSize * 0.1) ** 2 * (trial[0]! ** 2 + trial[1]! ** 2 + curl ** 2);
     }
     return posture + 25 * penetration ** 2 + Math.max(0, nearest - 0.0005) ** 2
-      + 0.6 * Math.max(0, pad - 0.001) ** 2 + angularCost * (handSize * (phone ? 0.036 : 0.009)) ** 2;
+      + padCost + angularCost * (handSize * (phone ? 0.036 : 0.009)) ** 2;
   }
 
   function* fit(input: number[], structure: number[], context: number[]) {
@@ -280,7 +300,7 @@ export function createFittedDigitContactPass(
     try {
       if (!cloud) {
         // 마이크의 가는 쪽은 새끼손가락 첫 마디까지 파고들 수 있어 세 마디를 함께 검사한다.
-        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone || microphone ? 1 : 2, phone && digit === "Thumb" ? 384 : MAX_POINTS) : [];
+        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone || pencil || microphone ? 1 : 2, (phone || pencil) && digit === "Thumb" ? 384 : MAX_POINTS) : [];
         if (!cloud.length) cloud = phalanxCapsules(frames, handSize);
       }
       if (!cloud.length) return;
@@ -290,10 +310,10 @@ export function createFittedDigitContactPass(
       const keys = digit === "Thumb" ? [1, 2, 0, 4, 5, 8] : [2, 5, 8, 1, 0];
       // 자동 그립의 가운데 마디는 손바닥 쪽으로 굽혀져 있다. 반대 축의 리그는 굽힘 제한도 그 축에 맞춘다.
       const bend = input[5]!, middle = limits[5]!;
-      const reversed = microphone && digit !== "Thumb" && (side === "right" ? bend < middle.hardMin : bend > middle.hardMax);
+      const reversed = (microphone || pencil) && digit !== "Thumb" && (side === "right" ? bend < middle.hardMin : bend > middle.hardMax);
       const maxDelta = MathUtils.degToRad(48);
-      for (const stepDeg of phone && digit !== "Thumb" ? [9, 4.5, 2.25, 1] : [24, 12, 6, 3, 1.5]) {
-        if (bestScore < 1e-8) break;
+      for (const stepDeg of pencil ? writingSteps : phone && digit !== "Thumb" ? [9, 4.5, 2.25, 1] : [24, 12, 6, 3, 1.5]) {
+        if (bestScore < (slimPencil ? 5e-10 : 1e-8)) break;
         const step = MathUtils.degToRad(stepDeg);
         for (const key of keys) {
           // 다음 프레임에 이어갈 때 시험 각도가 화면이나 원고에 남지 않게 한다.
