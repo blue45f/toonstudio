@@ -496,10 +496,10 @@ export const POSE_PRESETS: PosePreset[] = [
       head: rotate([d(8), 0, 0]),
       leftUpperArm: aim(0.13, -0.8, 0.59),
       leftLowerArm: aim(-0.55, 0.4, 0.72),
-      leftHand: rotate([d(10), d(-36), d(31)]),
+      leftHand: rotate([d(10), d(-36), d(30)]),
       rightUpperArm: aim(0.13, -0.8, 0.59),
       rightLowerArm: aim(-0.55, 0.4, 0.72),
-      rightHand: rotate([d(10), d(36), d(-31)]),
+      rightHand: rotate([d(10), d(36), d(-30)]),
     }),
   },
   {
