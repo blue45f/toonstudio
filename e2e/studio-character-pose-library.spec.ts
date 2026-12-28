@@ -58,7 +58,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(left).toHaveAttribute("aria-pressed", "true");
         await expect(right).toHaveAttribute("aria-pressed", "false");
         await inspect("hands-custom");
-        const query = editor.locator("[data-character-shaper-search]");
+        const query = editor.getByRole("searchbox", { name: "포즈 프리셋 검색" });
         await query.fill("양반다리");
         await expect(card("pose:xp_meditate")).toBeVisible();
         await expect(card("pose:xp_finger_heart")).toHaveCount(0);
