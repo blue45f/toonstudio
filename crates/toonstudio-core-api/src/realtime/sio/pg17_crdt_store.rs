@@ -20,6 +20,10 @@ use crate::realtime::sio::pg17_crdt_guards::{
     decode_yjs_v1_strict, enforce_reader_capabilities, extract_required_reader_capabilities,
     update_mentions_deletion_root, validate_deletion_root_state,
 };
+use crate::realtime::sio::pg17_crdt_raster_guards::{
+    assert_raster_appended_event_admission, check_raster_root_monotonicity,
+    update_mentions_raster_root, validate_raster_root_state, RasterGuardError,
+};
 use crate::realtime::sio::room_types::{has_control_char, is_valid_rfc_uuid, MAX_WORK_ID_LEN};
 use crate::realtime::yjs_protocol_v1;
 
@@ -72,6 +76,7 @@ pub(crate) fn validate_and_merge_hydration(
     );
     let mut prev_seq = 0i64;
     let mut deletion_root_seen = false;
+    let mut raster_root_seen = false;
     let mut rolling_state: Option<(Vec<u8>, yjs_protocol_v1::YjsUpdate)> = None;
     if let Some(snap) = hydration.snapshot.as_ref() {
         if snap.compacted_sequence < 0
@@ -86,6 +91,13 @@ pub(crate) fn validate_and_merge_hydration(
             validate_deletion_root_state(&parsed_snap)
                 .map_err(|_| CrdtStoreError::StorageCorruption)?;
             deletion_root_seen = true;
+        }
+        if update_mentions_raster_root(&parsed_snap) {
+            validate_raster_root_state(&parsed_snap)
+                .map_err(|_| CrdtStoreError::StorageCorruption)?;
+            raster_root_seen = true;
+        }
+        if deletion_root_seen || raster_root_seen {
             rolling_state = Some((snap.snapshot.clone(), parsed_snap));
         }
         prev_seq = snap.compacted_sequence;
@@ -102,7 +114,8 @@ pub(crate) fn validate_and_merge_hydration(
         let parsed_upd =
             decode_yjs_v1_strict(&upd.payload).map_err(|_| CrdtStoreError::StorageCorruption)?;
         let touches_deletion = update_mentions_deletion_root(&parsed_upd);
-        if deletion_root_seen || touches_deletion {
+        let touches_raster = update_mentions_raster_root(&parsed_upd);
+        if deletion_root_seen || touches_deletion || raster_root_seen || touches_raster {
             let (prev_bytes, prev_parsed) = if let Some(state) = rolling_state.take() {
                 state
             } else if slices.is_empty() {
@@ -125,9 +138,16 @@ pub(crate) fn validate_and_merge_hydration(
             }
             let next_parsed =
                 decode_yjs_v1_strict(&next_bytes).map_err(|_| CrdtStoreError::StorageCorruption)?;
-            check_deletion_root_monotonicity(&prev_parsed, &parsed_upd, &next_parsed)
-                .map_err(|_| CrdtStoreError::StorageCorruption)?;
-            deletion_root_seen = true;
+            if deletion_root_seen || touches_deletion {
+                check_deletion_root_monotonicity(&prev_parsed, &parsed_upd, &next_parsed)
+                    .map_err(|_| CrdtStoreError::StorageCorruption)?;
+                deletion_root_seen = true;
+            }
+            if raster_root_seen || touches_raster {
+                check_raster_root_monotonicity(&prev_parsed, &parsed_upd, &next_parsed)
+                    .map_err(|_| CrdtStoreError::StorageCorruption)?;
+                raster_root_seen = true;
+            }
             rolling_state = Some((next_bytes, next_parsed));
         }
         prev_seq = upd.sequence;
@@ -195,10 +215,20 @@ pub(crate) fn build_sync_payload(
     })
 }
 
+fn map_raster_guard_error(err: RasterGuardError) -> CrdtStoreError {
+    match err {
+        RasterGuardError::Forbidden => CrdtStoreError::Forbidden,
+        RasterGuardError::Mutation | RasterGuardError::InvalidPayload => {
+            CrdtStoreError::InvalidPayload
+        }
+    }
+}
+
 pub(crate) fn validate_candidate_against_hydration(
     hydration: &CrdtHydrationState,
     candidate_payload: &[u8],
     reader_capabilities: &[String],
+    actor_user_id: &str,
 ) -> Result<CandidateValidation, CrdtStoreError> {
     if candidate_payload.is_empty() || candidate_payload.len() > STUDIO_CRDT_UPDATE_MAX_BYTES {
         return Err(CrdtStoreError::InvalidPayload);
@@ -221,6 +251,16 @@ pub(crate) fn validate_candidate_against_hydration(
         .map_err(|_| CrdtStoreError::InvalidPayload)?;
     check_no_client_raster_checkpoint_write(&before_update, &candidate_update, &merged_update)
         .map_err(|_| CrdtStoreError::InvalidPayload)?;
+    if update_mentions_raster_root(&before_update)
+        || update_mentions_raster_root(&candidate_update)
+        || update_mentions_raster_root(&merged_update)
+    {
+        let transition =
+            check_raster_root_monotonicity(&before_update, &candidate_update, &merged_update)
+                .map_err(map_raster_guard_error)?;
+        assert_raster_appended_event_admission(&transition, actor_user_id)
+            .map_err(map_raster_guard_error)?;
+    }
     let required_reader_capabilities = extract_required_reader_capabilities(&merged_update);
     enforce_reader_capabilities(&required_reader_capabilities, reader_capabilities)?;
     let server_state_vector = yjs_protocol_v1::encode_state_vector_from_update(&merged_state)
@@ -331,6 +371,7 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
         let created_at = format_iso8601_utc(input.now_ms);
         let payload_for_validate = input.payload.clone();
         let readers_for_validate = input.reader_capabilities.clone();
+        let actor_for_validate = input.actor_user_id.clone();
         let captured_err: Arc<Mutex<Option<CrdtStoreError>>> = Arc::new(Mutex::new(None));
         let captured_val: Arc<Mutex<Option<CandidateValidation>>> = Arc::new(Mutex::new(None));
         let err_slot = Arc::clone(&captured_err);
@@ -348,6 +389,7 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
                 hydration,
                 &payload_for_validate,
                 &readers_for_validate,
+                &actor_for_validate,
             ) {
                 Ok(validated) => {
                     if let Ok(mut guard) = val_slot.lock() {
@@ -507,6 +549,7 @@ mod tests {
             },
             &ua1,
             &[],
+            "u-1",
         )
         .expect("cand 64");
         assert!(cand.should_compact);
@@ -534,6 +577,7 @@ mod tests {
             },
             &big_payload,
             &[],
+            "u-1",
         )
         .expect("cand bytes");
         assert!(cand_bytes.should_compact);
