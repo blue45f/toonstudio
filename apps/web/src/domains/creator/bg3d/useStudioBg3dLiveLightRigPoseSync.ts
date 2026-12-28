@@ -27,6 +27,14 @@ export const STUDIO_BG3D_LIGHT_RIG_INTENSITY_MAX_ENCODED = 20_000 as const;
 
 const DIRECTION_MIN_LENGTH = 1e-6;
 const U16_MAX = 0xffff;
+const REMOTE_PREVIEW_IDLE_MS = 2_000;
+
+interface LightPreview {
+  readonly light: THREE.DirectionalLight;
+  readonly position: THREE.Vector3;
+  readonly cameraUp: THREE.Vector3 | null;
+  intensity: number;
+}
 
 const _scratchPublishPos = { x: 0, y: 0, z: 1 };
 const _scratchPublishQuat = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
@@ -197,7 +205,8 @@ export function useStudioBg3dLiveLightRigPoseSync(
   options: StudioBg3dLiveLightRigPoseSyncOptions,
 ): StudioBg3dLiveLightRigPoseSyncHandle {
   const liveRef = useRef(options);
-  liveRef.current = options;
+  const previewRef = useRef<LightPreview | null>(null);
+  const expiryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const interpolatorRef = useRef<StudioSpatialPoseInterpolator | null>(null);
   const rafIdRef = useRef<number | null>(null);
@@ -223,7 +232,30 @@ export function useStudioBg3dLiveLightRigPoseSync(
   const cancelRemotePreview = useCallback(() => {
     cancelPendingRaf();
     interpolatorRef.current?.reset();
+    if (expiryRef.current !== null) {
+      clearTimeout(expiryRef.current);
+      expiryRef.current = null;
+    }
+    const preview = previewRef.current;
+    if (!preview) return;
+    previewRef.current = null;
+    const { light } = preview;
+    const { fit, intensity, invalidate } = liveRef.current;
+    // 마지막 원격 값이 남아 있는 항목만 돌려놓는다. 그 뒤의 로컬 조작은 보존한다.
+    if (light.position.equals(preview.position)) light.position.set(...fit.position);
+    if (light.intensity === preview.intensity) light.intensity = intensity;
+    if (preview.cameraUp) {
+      if (light.shadow.camera.up.equals(preview.cameraUp)) light.shadow.camera.up.set(...fit.cameraUp);
+      light.shadow.needsUpdate = true;
+    }
+    light.updateMatrixWorld(true);
+    invalidate();
   }, [cancelPendingRaf]);
+
+  useLayoutEffect(() => {
+    if (previewRef.current && previewRef.current.light !== options.lightRef.current) cancelRemotePreview();
+    liveRef.current = options;
+  });
 
   const applyPoseToLight = useCallback((pose: StudioSpatialPoseDatagram): boolean => {
     const current = liveRef.current;
@@ -242,6 +274,21 @@ export function useStudioBg3dLiveLightRigPoseSync(
     const { x: px, y: py, z: pz } = pose.position;
     if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz)) return false;
 
+    const previous = previewRef.current;
+    if (previous && (
+      previous.light !== light || !light.position.equals(previous.position)
+      || light.intensity !== previous.intensity
+      || (previous.cameraUp && !light.shadow.camera.up.equals(previous.cameraUp))
+    )) {
+      cancelRemotePreview();
+      return false;
+    }
+    const preview = previous ?? {
+      light, position: light.position.clone(), intensity: light.intensity,
+      cameraUp: current.castShadow ? light.shadow.camera.up.clone() : null,
+    };
+    previewRef.current = preview;
+
     let ndx: number;
     let ndy: number;
     let ndz: number;
@@ -257,23 +304,24 @@ export function useStudioBg3dLiveLightRigPoseSync(
     }
 
     const distance = resolveLightDistance(current.fit);
-    light.position.set(
+    preview.position.set(
       current.fit.target[0] + ndx * distance,
       current.fit.target[1] + ndy * distance,
       current.fit.target[2] + ndz * distance,
     );
-    light.intensity = unpacked.intensity;
+    light.position.copy(preview.position);
+    preview.intensity = unpacked.intensity;
+    light.intensity = preview.intensity;
     light.updateMatrixWorld(true);
-    if (current.castShadow && light.shadow) {
-      if (light.shadow.camera) {
-        if (Math.abs(ndy) < 0.98) light.shadow.camera.up.set(0, 1, 0);
-        else light.shadow.camera.up.set(0, 0, 1);
-      }
+    if (preview.cameraUp) {
+      if (Math.abs(ndy) < 0.98) preview.cameraUp.set(0, 1, 0);
+      else preview.cameraUp.set(0, 0, 1);
+      light.shadow.camera.up.copy(preview.cameraUp);
       light.shadow.needsUpdate = true;
     }
     current.invalidate();
     return true;
-  }, []);
+  }, [cancelRemotePreview]);
 
   const { fit } = options;
   const fitPosX = fit.position[0];
@@ -298,9 +346,12 @@ export function useStudioBg3dLiveLightRigPoseSync(
   } = fit;
 
   useLayoutEffect(() => {
+    // 촬영 진입 시 렌더러가 같은 장면을 읽기 전에 임시 조명을 걷는다.
     cancelRemotePreview();
   }, [
     options.slot,
+    options.enabled,
+    options.castShadow,
     fitPosX,
     fitPosY,
     fitPosZ,
@@ -326,10 +377,15 @@ export function useStudioBg3dLiveLightRigPoseSync(
   const active = options.slot !== undefined && options.enabled !== false;
 
   useEffect(() => {
-    if (!active) {
-      cancelRemotePreview();
-      return;
-    }
+    if (!active) return;
+
+    const requestStep = () => {
+      const id = globalThis.requestAnimationFrame(timestamp => {
+        // 이미 전달 대기 중이던 프레임은 다음 미리보기의 보간기를 건드리지 않는다.
+        if (rafIdRef.current === id) stepFrame(timestamp);
+      });
+      rafIdRef.current = id;
+    };
 
     const stepFrame = (rafTimestamp: number) => {
       rafIdRef.current = null;
@@ -353,10 +409,10 @@ export function useStudioBg3dLiveLightRigPoseSync(
           : wallNow;
       const stepped = interpolator.step(stepNow);
       if (!stepped) return;
-      applyPoseToLight(stepped);
+      if (!applyPoseToLight(stepped)) return;
 
       if (!interpolator.isSettled() && typeof globalThis.requestAnimationFrame === "function") {
-        rafIdRef.current = globalThis.requestAnimationFrame(stepFrame);
+        requestStep();
       }
     };
 
@@ -389,10 +445,6 @@ export function useStudioBg3dLiveLightRigPoseSync(
       const ndx = canonicalZero(rx / length);
       const ndy = canonicalZero(ry / length);
       const ndz = canonicalZero(rz / length);
-      fallbackDirRef.current.x = ndx;
-      fallbackDirRef.current.y = ndy;
-      fallbackDirRef.current.z = ndz;
-
       _scratchIncomingPose.actorId = pose.actorId;
       _scratchIncomingPose.sequence = pose.sequence;
       _scratchIncomingPos.x = ndx;
@@ -404,7 +456,12 @@ export function useStudioBg3dLiveLightRigPoseSync(
       const interpolator = getInterpolator();
       const outcome = interpolator.pushSample(_scratchIncomingPose, nowMs);
       if (outcome === "rejected") return;
+      fallbackDirRef.current.x = ndx;
+      fallbackDirRef.current.y = ndy;
+      fallbackDirRef.current.z = ndz;
       lastSampleMsRef.current = nowMs;
+      if (expiryRef.current !== null) clearTimeout(expiryRef.current);
+      expiryRef.current = setTimeout(cancelRemotePreview, REMOTE_PREVIEW_IDLE_MS);
 
       if (outcome === "snapped") {
         cancelPendingRaf();
@@ -418,7 +475,7 @@ export function useStudioBg3dLiveLightRigPoseSync(
         return;
       }
       if (!interpolator.isSettled() && rafIdRef.current === null) {
-        rafIdRef.current = globalThis.requestAnimationFrame(stepFrame);
+        requestStep();
       }
     });
 
