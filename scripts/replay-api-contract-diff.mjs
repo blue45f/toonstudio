@@ -21,7 +21,16 @@ const timeout = 10000;
 const WS_CONNECTING = 0;
 const WS_OPEN = 1;
 const SOCKET_NAMESPACE = '/studio-live';
-const MAX_BINARY_ATTACHMENTS = 256;
+// Match packages/contracts/src/studio-crdt-binary-envelope.ts and syncCrdtDocumentBinary():
+// up to 410 sync-diff fragments (ceil((16 MiB + 24 B) / 40 KiB)) plus 1 serverStateVector envelope.
+const STUDIO_CRDT_BINARY_HEADER_BYTES = 24;
+const STUDIO_CRDT_BINARY_SYNC_FRAGMENT_MAX_BYTES = 40 * 1024;
+const STUDIO_CRDT_BINARY_SYNC_MAX_BYTES = 16 * 1024 * 1024;
+const STUDIO_CRDT_BINARY_SYNC_MAX_FRAGMENTS = Math.ceil(
+  (STUDIO_CRDT_BINARY_SYNC_MAX_BYTES + STUDIO_CRDT_BINARY_HEADER_BYTES)
+    / STUDIO_CRDT_BINARY_SYNC_FRAGMENT_MAX_BYTES,
+);
+const MAX_BINARY_ATTACHMENTS = STUDIO_CRDT_BINARY_SYNC_MAX_FRAGMENTS + 1;
 const MAX_ERROR_MESSAGE_LENGTH = 500;
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const key = ({ module, method, route, event }) => JSON.stringify([module, method, route, event]);

@@ -100,7 +100,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
       expect(new Uint8Array(await first.arrayBuffer())).toEqual(BR_BYTES);
       expect(get).toHaveBeenCalledTimes(1);
       expect(get).toHaveBeenCalledWith(`${WASM_KEY}.br`);
-      expect(first.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+      expect(first.headers.get("cloudflare-cdn-cache-control")).toBeNull();
       expect(observedEncodeBody.length).toBeGreaterThan(0);
       expect(observedEncodeBody.every((mode) => mode === "manual")).toBe(true);
 
@@ -117,6 +117,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
       expect(second.headers.get("content-encoding")).toBe("br");
       expect(second.headers.get("vary")).toBe("Accept-Encoding");
       expect(second.headers.get("etag")).toBe(`"${WASM_SHA}-br"`);
+      expect(second.headers.get("cloudflare-cdn-cache-control")).toBeNull();
       expect(get).toHaveBeenCalledTimes(1);
       expect(observedEncodeBody.length).toBeGreaterThan(1);
       expect(observedEncodeBody.every((mode) => mode === "manual")).toBe(true);
@@ -154,7 +155,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-encoding")).toBeNull();
     expect(response.headers.get("x-toonstudio-wasm-cas-encoding")).toBeNull();
-    expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+    expect(response.headers.get("cloudflare-cdn-cache-control")).toBeNull();
     expect(response.headers.get("vary")).toBe("Accept-Encoding");
     expect(response.headers.get("etag")).toBe(`"${WASM_SHA}"`);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES);
@@ -169,7 +170,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     }), env);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-encoding")).toBeNull();
-    expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+    expect(response.headers.get("cloudflare-cdn-cache-control")).toBeNull();
     expect(response.headers.get("vary")).toBe("Accept-Encoding");
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES);
     expect(get).toHaveBeenCalledTimes(1);
@@ -183,7 +184,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     }), env);
     expect(response.status).toBe(206);
     expect(response.headers.get("content-encoding")).toBeNull();
-    expect(response.headers.get("cloudflare-cdn-cache-control")).toBe("no-store");
+    expect(response.headers.get("cloudflare-cdn-cache-control")).toBeNull();
     expect(response.headers.get("vary")).toBe("Accept-Encoding");
     expect(response.headers.get("content-range")).toBe(`bytes 0-3/${RAW_BYTES.byteLength}`);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES.subarray(0, 4));
@@ -279,5 +280,66 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("실제 caches.default처럼 CDN no-store·s-maxage=0을 거부하는 저장소에서도 .br과 원본이 엣지 캐시 HIT된다", async () => {
+    resetR2EdgeCacheStateForTests();
+    const backing = createMemoryEdgeCache();
+    const strictEdgeCache = {
+      match: (req: Request) => backing.match(req),
+      delete: (req: Request) => backing.delete ? backing.delete(req) : Promise.resolve(false),
+      async put(req: Request, res: Response) {
+        const cfCdnCc = res.headers.get("cloudflare-cdn-cache-control")?.toLowerCase() ?? "";
+        const cdnCc = res.headers.get("cdn-cache-control")?.toLowerCase() ?? "";
+        const cc = res.headers.get("cache-control")?.toLowerCase() ?? "";
+        if (/\bno-store\b/u.test(cfCdnCc) || /\bno-store\b/u.test(cdnCc) || /\bno-store\b/u.test(cc) || /\bs-maxage=0\b/u.test(cc)) {
+          return;
+        }
+        await backing.put(req, res);
+      },
+    };
+    const get = vi.fn(async (key: string) => {
+      if (key === `${WASM_KEY}.br`) return makeR2Object(BR_BYTES, `"${WASM_SHA}"`);
+      if (key === WASM_KEY) return makeR2Object(RAW_BYTES, `"${WASM_SHA}"`);
+      return null;
+    });
+    const env: CloudflareStaticEnv = {
+      ASSETS: { fetch: vi.fn(async () => new Response("unexpected", { status: 500 })) },
+      LARGE_ASSETS: { get, head: vi.fn(async () => null) },
+    };
+    const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache: strictEdgeCache });
+
+    const brFirst = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), env);
+    expect(brFirst.status).toBe(200);
+    expect(brFirst.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+    expect(brFirst.headers.get("cloudflare-cdn-cache-control")).toBeNull();
+    expect(brFirst.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(brFirst.headers.get("content-encoding")).toBe("br");
+    expect(brFirst.headers.get("vary")).toBe("Accept-Encoding");
+    expect(new Uint8Array(await brFirst.arrayBuffer())).toEqual(BR_BYTES);
+
+    const brSecond = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), env);
+    expect(brSecond.status).toBe(200);
+    expect(brSecond.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
+    expect(brSecond.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(brSecond.headers.get("cloudflare-cdn-cache-control")).toBeNull();
+    expect(brSecond.headers.get("content-encoding")).toBe("br");
+    expect(brSecond.headers.get("vary")).toBe("Accept-Encoding");
+    expect(new Uint8Array(await brSecond.arrayBuffer())).toEqual(BR_BYTES);
+    expect(get).toHaveBeenCalledTimes(1);
+
+    const rawFirst = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "identity" } }), env);
+    expect(rawFirst.status).toBe(200);
+    expect(rawFirst.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+    expect(rawFirst.headers.get("cloudflare-cdn-cache-control")).toBeNull();
+    expect(new Uint8Array(await rawFirst.arrayBuffer())).toEqual(RAW_BYTES);
+
+    const rawSecond = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "identity" } }), env);
+    expect(rawSecond.status).toBe(200);
+    expect(rawSecond.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
+    expect(rawSecond.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(rawSecond.headers.get("cloudflare-cdn-cache-control")).toBeNull();
+    expect(new Uint8Array(await rawSecond.arrayBuffer())).toEqual(RAW_BYTES);
+    expect(get).toHaveBeenCalledTimes(2);
   });
 });
