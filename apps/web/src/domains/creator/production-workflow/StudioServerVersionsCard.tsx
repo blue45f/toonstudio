@@ -1,6 +1,6 @@
 import { RefreshCw, RotateCcw, Server } from "lucide-react";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   loadStudioServerRevisions,
@@ -25,16 +25,29 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
   const [state, setState] = useState<StudioServerRevisionState | null>(null);
   const [status, setStatus] = useState<LoadingState>(workId ? "loading" : "idle");
   const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!workId) return;
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setStatus("loading");
     setError(null);
     try {
       const next = await loadStudioServerRevisions(scopeKey);
+      if (!mountedRef.current || requestIdRef.current !== requestId) return;
       setState(next);
       setStatus(next ? "ready" : "idle");
     } catch (cause) {
+      if (!mountedRef.current || requestIdRef.current !== requestId) return;
       setState(null);
       setStatus("error");
       setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.serverVersions.loadFailed", "서버 원고 버전을 불러오지 못했어요."));
@@ -51,17 +64,21 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
       `서버 원고를 revision ${revision} 상태로 복원할까요? 현재 서버 원고는 새 revision으로 보존돼요.`,
     );
     if (!accepted) return;
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     setStatus("restoring");
     setError(null);
     try {
       const nextRevision = await restoreStudioServerRevision(state, revision);
       const refreshed = await loadStudioServerRevisions(scopeKey);
+      if (!mountedRef.current || requestIdRef.current !== requestId) return;
       setState(refreshed);
       setStatus(refreshed ? "ready" : "idle");
       if (refreshed?.currentRevision !== nextRevision) {
         setError("복원은 완료됐지만 최신 revision 확인이 지연되고 있어요. 새로고침해 주세요.");
       }
     } catch (cause) {
+      if (!mountedRef.current || requestIdRef.current !== requestId) return;
       setStatus("error");
       setError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.serverVersions.restoreFailed", "서버 원고 버전을 복원하지 못했어요."));
     }
