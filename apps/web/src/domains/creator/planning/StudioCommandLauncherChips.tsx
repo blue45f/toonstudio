@@ -2,8 +2,8 @@ import { Download, History, Layers, LayoutGrid, MessageSquare, Pencil } from "lu
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { STUDIO_ICON_STROKE } from "./workspace/chrome-ui";
-import type { StudioSearchResult } from "./studio-command-search";
+import { STUDIO_ICON_STROKE } from "../workspace/chrome-ui";
+import type { StudioSearchResult } from "../studio-command-search";
 
 export type StudioCommandStageId = "all" | "draw" | "layer" | "balloon" | "export";
 

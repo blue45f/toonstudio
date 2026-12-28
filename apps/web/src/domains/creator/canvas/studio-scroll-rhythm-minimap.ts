@@ -9,7 +9,7 @@ import {
   STUDIO_SCROLL_RHYTHM_SFX_DENSE_PER_SCREEN,
   type ScrollRhythmEpisodeReport,
   type StudioScrollRhythmAnalysis,
-} from "./studio-scroll-rhythm";
+} from "../studio-scroll-rhythm";
 
 export type ScrollRhythmCutBandKind = "silent" | "dialogue" | "above-average";
 export type ScrollRhythmSegmentKind = "dialogue-above-average" | "empty-run";

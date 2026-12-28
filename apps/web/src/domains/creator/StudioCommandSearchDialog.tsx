@@ -31,7 +31,7 @@ import { studioSearchCopy, type StudioSearchBilingual } from "./planning/studio-
 import {
   StudioCommandLauncherChips, StudioCommandShortcutBadge,
   type StudioCommandRecentItem, type StudioCommandStageId,
-} from "./StudioCommandLauncherChips";
+} from "./planning/StudioCommandLauncherChips";
 import { handleStudioCommandSearchScopeKey } from "./planning/studio-command-search-scope-keyboard";
 import {
   STUDIO_COMMAND_SEARCH_SCOPE_KINDS, STUDIO_COMMAND_SEARCH_SCOPE_LABELS, STUDIO_COMMAND_SEARCH_SCOPES,

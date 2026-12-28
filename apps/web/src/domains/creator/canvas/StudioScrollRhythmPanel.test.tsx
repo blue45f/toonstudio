@@ -2,13 +2,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioScrollRhythmPanel } from "./StudioScrollRhythmPanel";
-import { StudioScrollRhythmSfxStrip } from "./StudioScrollRhythmSfxStrip";
+import { StudioScrollRhythmPanel } from "../StudioScrollRhythmPanel";
+import { StudioScrollRhythmSfxStrip } from "../StudioScrollRhythmSfxStrip";
 import {
   analyzeStudioScrollRhythm,
   deriveScrollRhythmReport,
   type ScrollRhythmEpisodeInput,
-} from "./studio-scroll-rhythm";
+} from "../studio-scroll-rhythm";
 import {
   buildScrollRhythmMinimap,
   buildScrollRhythmSfxMinimap,

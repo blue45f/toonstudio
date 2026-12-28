@@ -18,7 +18,7 @@ import {
   formatScrollRhythmPercent,
   formatScrollRhythmPixels,
   scrollRhythmBandKindLabel,
-} from "./studio-scroll-rhythm-minimap";
+} from "./canvas/studio-scroll-rhythm-minimap";
 
 import { cn } from "@/shared/lib/utils";
 

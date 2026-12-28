@@ -16,7 +16,7 @@ import {
   buildScrollRhythmSfxMinimap,
   formatScrollRhythmPixels,
   scrollRhythmSfxBandKindLabel,
-} from "./studio-scroll-rhythm-minimap";
+} from "./canvas/studio-scroll-rhythm-minimap";
 
 import { cn } from "@/shared/lib/utils";
 
